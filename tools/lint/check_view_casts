@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Fail when a th02 test casts away a g_ view's const to write through it.
+
+Takes the paths of C files under tests/th02. g_X views are read-only
+outside their own module by design; a test that casts one to a non-const
+pointer (directly, or through a #define) is a p_ view in disguise, same
+as writing through one with no cast at all. Setup belongs in the module's
+real public calls instead (Init/Reset/Set/... as the game calls them);
+a case no public call reaches is deleted, not poked around.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+CAST_RE = re.compile(r"\(\s*([\w ]*?)\*\s*\)\s*g_[A-Za-z]")
+MESSAGE = (
+    "casts a g_ view to a non-const pointer; set state through the "
+    "module's public calls instead"
+)
+
+
+def errors(lines: list[str]) -> list[int]:
+    """Return the indices of the lines that cast a g_ view's const away."""
+    found = []
+    for index, line in enumerate(lines):
+        code = line.split("//", 1)[0]
+        for match in CAST_RE.finditer(code):
+            if "const" not in match.group(1):
+                found.append(index)
+                break
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    paths = [Path(path) for path in (sys.argv[1:] if argv is None else argv)]
+    failed = False
+    for path in paths:
+        for index in errors(path.read_text().split("\n")):
+            failed = True
+            print(f"{path}:{index + 1}: {MESSAGE}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1304,7 +1304,7 @@ static void M_MidbossUpdateCore(
     M_MarisaRender(boss, patterns);
 }
 
-void Marisa_SelectPatterns(
+static void M_SelectPatterns(
     PATTERN_BANK *const patterns, const MARISA_ASSETS *const assets,
     const bool combat)
 {
@@ -1319,7 +1319,7 @@ void Marisa_SelectPatterns(
             : (assets->has_summon_palette ? assets->summon_palette : nullptr));
 }
 
-void Marisa_Place(BOSS_STATE *const boss)
+static void M_Place(BOSS_STATE *const boss)
 {
     boss->position[0] = boss->position[1] = (ENTITY_POINT) { 176, 64 };
     m_Marisa.position = boss->position[0];
@@ -1340,7 +1340,7 @@ static void M_DrawBody(
         m_Marisa.position.y, boss->sprite + 1);
 }
 
-void Marisa_DrawScene(
+static void M_DrawScene(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     M_DrawBody(boss, patterns);
@@ -1577,7 +1577,7 @@ static bool M_MarisaTalkUpdate(
             if (!M_MarisaTalkStep(input)) {
                 return false;
             }
-            Marisa_SelectPatterns(
+            M_SelectPatterns(
                 patterns,
                 assets->marisa.combat.next != 0 ? &assets->marisa : nullptr,
                 false);
@@ -1610,11 +1610,11 @@ static bool M_MarisaTalkUpdate(
             if (!M_MarisaTalkStep(input)) {
                 return false;
             }
-            Marisa_SelectPatterns(
+            M_SelectPatterns(
                 patterns,
                 assets->marisa.combat.next != 0 ? &assets->marisa : nullptr,
                 true);
-            Marisa_Place(boss);
+            M_Place(boss);
             M_MarisaTalkFade(PALETTE_WHITE_OUT, MARISA_TALK_WHITE_OUT);
             break;
         case MARISA_TALK_WHITE_OUT:
@@ -1625,7 +1625,7 @@ static bool M_MarisaTalkUpdate(
             Draw_BoxFill(g_Clip, 32, 16, 416, 320);
             Draw_ChargerOff();
             Draw_ClipSetPlayfield();
-            Marisa_DrawScene(boss, patterns);
+            M_DrawScene(boss, patterns);
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
             Audio_UpdateEffects();
             Boss_DrawBorder(patterns);
@@ -1647,7 +1647,7 @@ static bool M_MarisaTalkUpdate(
             }
             sequence->view.wipe(sequence->view.context);
             Video_Clear();
-            Marisa_DrawScene(boss, patterns);
+            M_DrawScene(boss, patterns);
             Result_Ignore(Gameplay_CopyPage(g_Stage->scroll.front));
             Video_AccessPage(g_Stage->scroll.back);
             Video_ShowPage(g_Stage->scroll.front);
@@ -1696,10 +1696,10 @@ static void M_Begin(
     const TH02_SESSION *const session)
 {
     if (assets->stages[session->stage].boxes == nullptr) {
-        Marisa_SelectPatterns(
+        M_SelectPatterns(
             patterns,
             assets->marisa.combat.next != 0 ? &assets->marisa : nullptr, true);
-        Marisa_Place(p_BossState);
+        M_Place(p_BossState);
     }
     M_BeginCore(p_BossState, (uint8_t)session->rank);
 }

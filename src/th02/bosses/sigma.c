@@ -20,9 +20,10 @@
 
 #include <string.h>
 
-// Forward declared: M_Phases draws Sigma's own body on every live phase,
-// ahead of its definition near the public API below.
-void Sigma_DrawBody(const BOSS_STATE *boss, const PATTERN_BANK *patterns);
+// Forward declared: the phases below draw Sigma's own body ahead of its
+// definition near the talk hooks.
+static void M_TalkDrawBody(
+    const BOSS_STATE *boss, const PATTERN_BANK *patterns);
 
 #define SIGMA_MIDBOSS_TILE_COUNT 30
 #define SIGMA_CIRCLE_COUNT 16
@@ -326,7 +327,7 @@ static void M_BodyHit(
             Player_Hit();
         }
     }
-    Sigma_DrawBody(boss, patterns);
+    M_TalkDrawBody(boss, patterns);
     boss->sprite = sprite;
 }
 
@@ -386,15 +387,15 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     const int16_t frame = boss->phase_frame;
     const ENTITY_POINT p = m_Sigma.position;
     if (frame < 10) {
-        Sigma_DrawBody(boss, patterns);
+        M_TalkDrawBody(boss, patterns);
         return false;
     }
     if (frame == 10) {
         m_Sigma.beam_width = 8;
-        Sigma_DrawBody(boss, patterns);
+        M_TalkDrawBody(boss, patterns);
         Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     } else if (frame < 90) {
-        Sigma_DrawBody(boss, patterns);
+        M_TalkDrawBody(boss, patterns);
         if (g_Stage->scroll.back == 0) {
             Draw_ChargerSetColor(15);
             Draw_CircleFill(
@@ -422,7 +423,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             Player_Hit();
         }
         m_Sigma.beam_width += 8;
-        Sigma_DrawBody(boss, patterns);
+        M_TalkDrawBody(boss, patterns);
     } else if (frame == 100) {
         m_Sigma.beam_left = Math16_Wrap((int32_t)p.x + 56 - m_Sigma.beam_width);
         m_Sigma.beam_right =
@@ -434,14 +435,14 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         boss->sprite = 134;
     } else if (frame <= 140) {
         M_Beam(15);
-        Sigma_DrawBody(boss, patterns);
+        M_TalkDrawBody(boss, patterns);
         M_BeamHit();
     } else if (frame < 180) {
         M_Beam(15);
         if (frame % 10 == 0) {
             boss->sprite = Math16_Wrap((int32_t)boss->sprite + 2);
         }
-        Sigma_DrawBody(boss, patterns);
+        M_TalkDrawBody(boss, patterns);
         M_BeamHit();
         const uint16_t offset = frame & 1;
         Video_SetSplit(
@@ -1096,7 +1097,7 @@ static void M_MidbossUpdateCore(BOSS_STATE *const boss)
     M_Tiles();
 }
 
-void Sigma_SelectPatterns(
+static void M_SelectPatterns(
     PATTERN_BANK *const patterns, const SIGMA_ASSETS *const assets)
 {
     if (assets == nullptr) {
@@ -1107,7 +1108,7 @@ void Sigma_SelectPatterns(
         assets->has_palette ? assets->palette : nullptr);
 }
 
-void Sigma_Begin(BOSS_STATE *const boss)
+static void M_TalkPlace(BOSS_STATE *const boss)
 {
     boss->position[0] = boss->position[1] = m_Sigma.position =
         (ENTITY_POINT) { 160, 48 };
@@ -1120,7 +1121,7 @@ void Sigma_Begin(BOSS_STATE *const boss)
     Shots_FreeAll();
 }
 
-void Sigma_DrawBody(
+static void M_TalkDrawBody(
     const BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     for (int part = 0; part < 2; part++) {
@@ -1184,7 +1185,7 @@ static void M_TalkSelectPatterns(
     const int bank)
 {
     (void)bank;
-    Sigma_SelectPatterns(
+    M_SelectPatterns(
         patterns, assets->sigma.patterns.next != 0 ? &assets->sigma : nullptr);
 }
 
@@ -1193,11 +1194,11 @@ static void M_Begin(
     const TH02_SESSION *const session)
 {
     if (assets->stages[session->stage].boxes == nullptr) {
-        Sigma_SelectPatterns(
+        M_SelectPatterns(
             patterns,
             assets->sigma.patterns.next != 0 ? &assets->sigma : nullptr);
         Draw_ClipSetPlayfield();
-        Sigma_Begin(p_BossState);
+        M_TalkPlace(p_BossState);
     }
 }
 
@@ -1233,8 +1234,8 @@ const BOSS_STRATEGY g_BossSigma = {
     .post_dialogue = true,
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
-    .talk = { .place = Sigma_Begin,
-              .draw_scene = Sigma_DrawBody,
+    .talk = { .place = M_TalkPlace,
+              .draw_scene = M_TalkDrawBody,
               .select_patterns = M_TalkSelectPatterns,
               .extra_background = true },
 };
