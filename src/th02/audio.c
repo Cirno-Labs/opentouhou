@@ -70,56 +70,56 @@ void Audio_Free(GAME_AUDIO *const output)
 RESULT (*g_AudioRenderClock)(GAME_AUDIO *output, PMD *pmd, size_t frames) =
     Audio_Render;
 
-void Audio_InitWait(MUSIC_WAIT *const wait)
+void Audio_InitFade(MUSIC_FADE *const fade)
 {
-    memset(wait, 0, sizeof(*wait));
+    memset(fade, 0, sizeof(*fade));
 }
 
-void Audio_StartWait(MUSIC_WAIT *const wait)
+void Audio_ClearFade(MUSIC_FADE *const fade)
 {
-    wait->timer_a = wait->volume = wait->speed = 0;
+    fade->timer_a = fade->volume = fade->speed = 0;
 }
 
-void Audio_StopWait(MUSIC_WAIT *const wait)
+void Audio_MuteFade(MUSIC_FADE *const fade)
 {
-    wait->volume = 255;
-    wait->speed = 0;
+    fade->volume = 255;
+    fade->speed = 0;
 }
 
-void Audio_AdvanceWait(MUSIC_WAIT *const wait, const uint32_t frames)
+void Audio_AdvanceFade(MUSIC_FADE *const fade, const uint32_t frames)
 {
-    const uint64_t time = wait->phase + (uint64_t)frames * M_SAMPLE_PERIOD;
+    const uint64_t time = fade->phase + (uint64_t)frames * M_SAMPLE_PERIOD;
     uint64_t overflows = time / M_TIMER_A_PERIOD;
-    wait->phase = (uint32_t)(time % M_TIMER_A_PERIOD);
+    fade->phase = (uint32_t)(time % M_TIMER_A_PERIOD);
     while (overflows-- != 0) {
-        wait->timer_a++;
-        if ((wait->timer_a & 7) == 0 && wait->speed != 0) {
-            const unsigned volume = (unsigned)wait->volume + wait->speed;
+        fade->timer_a++;
+        if ((fade->timer_a & 7) == 0 && fade->speed != 0) {
+            const unsigned volume = (unsigned)fade->volume + fade->speed;
             if (volume > 255) {
-                wait->volume = 255;
-                wait->speed = 0;
+                fade->volume = 255;
+                fade->speed = 0;
             } else {
-                wait->volume = (uint8_t)volume;
+                fade->volume = (uint8_t)volume;
             }
         }
     }
 }
 
-void Audio_FadeOutWait(MUSIC_WAIT *const wait, const uint8_t speed)
+void Audio_FadeOut(MUSIC_FADE *const fade, const uint8_t speed)
 {
     ASSERT(speed != 0 && speed < 128);
-    wait->speed = speed;
+    fade->speed = speed;
 }
 
-bool Audio_WaitReady(const MUSIC_WAIT *const wait)
+bool Audio_FadeDone(const MUSIC_FADE *const fade)
 {
-    return wait->volume == 255;
+    return fade->volume == 255;
 }
 
 static struct {
     PMD *pmd;
     GAME_AUDIO *output;
-    MUSIC_WAIT *wait;
+    MUSIC_FADE *fade;
     const INPUT_TIME_SAMPLE *samples;
     size_t count;
     uint32_t ordinals[INPUT_TIME_KIND_COUNT];
@@ -147,7 +147,7 @@ static void M_Render(uint64_t samples)
     while (samples != 0 && IS_OK(m_AudioClock.error)) {
         const uint32_t count =
             samples > UINT32_MAX ? UINT32_MAX : (uint32_t)samples;
-        Audio_AdvanceWait(m_AudioClock.wait, count);
+        Audio_AdvanceFade(m_AudioClock.fade, count);
         m_AudioClock.error =
             g_AudioRenderClock(m_AudioClock.output, m_AudioClock.pmd, count);
         samples -= count;
@@ -171,13 +171,13 @@ static void M_Advance(const uint64_t time)
 }
 
 void Audio_InitClock(
-    PMD *const pmd, GAME_AUDIO *const output, MUSIC_WAIT *const wait)
+    PMD *const pmd, GAME_AUDIO *const output, MUSIC_FADE *const fade)
 {
     Result_Ignore(m_AudioClock.error);
     memset(&m_AudioClock, 0, sizeof(m_AudioClock));
     m_AudioClock.pmd = pmd;
     m_AudioClock.output = output;
-    m_AudioClock.wait = wait;
+    m_AudioClock.fade = fade;
 }
 
 void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
@@ -188,7 +188,7 @@ void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
     m_AudioClock.effect_ordinal = 0;
     uint64_t frame;
     m_AudioClock.active = m_AudioClock.pmd != nullptr
-        && m_AudioClock.wait != nullptr && M_Sample(INPUT_TIME_FRAME, &frame);
+        && m_AudioClock.fade != nullptr && M_Sample(INPUT_TIME_FRAME, &frame);
     if (m_AudioClock.active && !m_AudioClock.initialized) {
         if (!M_Sample(INPUT_TIME_ORIGIN, &m_AudioClock.origin)) {
             if (IS_OK(m_AudioClock.error)) {
@@ -231,7 +231,7 @@ void Audio_End(void)
 {
     if (m_AudioClock.active) {
         Audio_Advance(INPUT_TIME_FRAME);
-    } else if (m_AudioClock.pmd != nullptr && m_AudioClock.wait != nullptr) {
+    } else if (m_AudioClock.pmd != nullptr && m_AudioClock.fade != nullptr) {
         M_Render(800);
     }
 }

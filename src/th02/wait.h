@@ -26,11 +26,19 @@ typedef enum {
     WAIT_MEASURE,
 } WAIT_KIND;
 
+typedef enum {
+    WAIT_KEY_RELEASE,
+    WAIT_KEY_PRESS,
+    WAIT_KEY_DONE,
+} WAIT_KEY_PHASE;
+
 typedef struct {
     WAIT_KIND kind;
     uint16_t count;
     uint16_t measure;
-    KEY_WAIT key;
+    WAIT_KEY_PHASE key_phase;
+    uint8_t key_frames_left;
+    bool key_pending;
     PALETTE_FADE fade;
     uint8_t key_frames;
     bool music;
@@ -54,8 +62,15 @@ void Wait_Delay(WAIT *wait, uint16_t frames);
 // Waits for count1 to change, without clearing it.
 void Wait_Edge(WAIT *wait);
 
-// Waits for a key release, then a press.
+// Waits for a key release, then a press, sampling every second VSync.
 void Wait_Key(WAIT *wait, const INPUT_SAMPLE *input);
+
+// Starts the same key wait stepped by Wait_StepKey instead, without
+// touching the VSync counters.
+void Wait_KeyFrames(WAIT *wait, const INPUT_SAMPLE *input);
+
+// Steps a Wait_KeyFrames wait by one frame; returns true once it ends.
+bool Wait_StepKey(WAIT *wait, const INPUT_SAMPLE *input);
 
 // Waits for a palette fade, advanced when count1 changes.
 void Wait_Fade(WAIT *wait, PALETTE_FADE_KIND kind, int16_t speed);

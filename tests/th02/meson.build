@@ -34,7 +34,7 @@ th02_tests = [
   {'name': 'fonts', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib'], 'deps': ['sdl3_ttf', 'text_system', 'cc_libm']},
   {'name': 'title', 'libs': ['core_io_lib'], 'fakes': ['tram']},
   {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
-  {'name': 'music_wait', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep']},
+  {'name': 'music_fade', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep']},
   {'name': 'game_over', 'deps': ['pc98_dep'], 'fakes': ['tram']},
   {'name': 'options', 'fakes': ['tram']},
   {'name': 'scores', 'libs': ['core_io_lib'], 'fakes': ['tram']},

@@ -27,38 +27,38 @@ void Audio_Free(GAME_AUDIO *output)
     Fake_Called("Audio_Free");
 }
 
-void Audio_InitWait(MUSIC_WAIT *wait)
+void Audio_InitFade(MUSIC_FADE *wait)
 {
-    Fake_Called("Audio_InitWait");
+    Fake_Called("Audio_InitFade");
 }
 
-void Audio_StartWait(MUSIC_WAIT *wait)
+void Audio_ClearFade(MUSIC_FADE *wait)
 {
-    Fake_Called("Audio_StartWait");
+    Fake_Called("Audio_ClearFade");
 }
 
-void Audio_StopWait(MUSIC_WAIT *wait)
+void Audio_MuteFade(MUSIC_FADE *wait)
 {
-    Fake_Called("Audio_StopWait");
+    Fake_Called("Audio_MuteFade");
 }
 
-void Audio_AdvanceWait(MUSIC_WAIT *wait, uint32_t frames)
+void Audio_AdvanceFade(MUSIC_FADE *wait, uint32_t frames)
 {
-    Fake_Called("Audio_AdvanceWait");
+    Fake_Called("Audio_AdvanceFade");
 }
 
-void Audio_FadeOutWait(MUSIC_WAIT *wait, uint8_t speed)
+void Audio_FadeOut(MUSIC_FADE *wait, uint8_t speed)
 {
-    Fake_Called("Audio_FadeOutWait");
+    Fake_Called("Audio_FadeOut");
 }
 
-bool Audio_WaitReady(const MUSIC_WAIT *wait)
+bool Audio_FadeDone(const MUSIC_FADE *wait)
 {
-    Fake_Called("Audio_WaitReady");
-    return Fake_GetReturn("Audio_WaitReady", 0) != 0;
+    Fake_Called("Audio_FadeDone");
+    return Fake_GetReturn("Audio_FadeDone", 0) != 0;
 }
 
-void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_WAIT *wait)
+void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_FADE *wait)
 {
     Fake_Called("Audio_InitClock");
 }

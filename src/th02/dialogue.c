@@ -54,12 +54,12 @@ DIALOGUE_RESULT Dialogue_UpdateBox(
     }
     ASSERT(sample != nullptr);
     if (dialogue->phase == DIALOGUE_CONFIRM_INPUT) {
-        Input_BeginWait(&dialogue->wait, sample);
+        Wait_KeyFrames(&dialogue->wait, sample);
         dialogue->phase = DIALOGUE_CONFIRM_FRAMES;
         return DIALOGUE_FRAME;
     }
     if (dialogue->phase == DIALOGUE_CONFIRM_FRAMES) {
-        if (Input_AdvanceWait(&dialogue->wait, sample)) {
+        if (Wait_StepKey(&dialogue->wait, sample)) {
             dialogue->runtime->box++;
             dialogue->phase = DIALOGUE_FINISHED;
             return DIALOGUE_DONE;

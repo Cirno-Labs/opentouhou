@@ -10,7 +10,7 @@
 typedef struct {
     ARENA arena;
     PMD *pmd;
-    MUSIC_WAIT wait;
+    MUSIC_FADE wait;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const fixture)
@@ -51,12 +51,12 @@ static void M_Init(FIXTURE *const fixture)
     CHECK(Result_Ignore(
         Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
     Pmd_Load(fixture->pmd, music);
-    Audio_InitWait(&fixture->wait);
+    Audio_InitFade(&fixture->wait);
 }
 
 static void M_Advance(FIXTURE *const fixture, const uint32_t frames)
 {
-    Audio_AdvanceWait(&fixture->wait, frames);
+    Audio_AdvanceFade(&fixture->wait, frames);
     Pmd_Render(fixture->pmd, nullptr, frames);
 }
 
@@ -105,12 +105,12 @@ TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
             FIXTURE fixture;
             M_Init(&fixture);
             M_Advance(&fixture, phases[phase]);
-            Audio_StartWait(&fixture.wait);
+            Audio_ClearFade(&fixture.wait);
             Pmd_Start(fixture.pmd);
             M_Advance(
                 &fixture, (uint32_t)((uint64_t)counts[count] * 737280 / 832));
             const uint8_t speed = count % 2 == 0 ? 15 : 40;
-            Audio_FadeOutWait(&fixture.wait, speed);
+            Audio_FadeOut(&fixture.wait, speed);
             Pmd_Fade(fixture.pmd, (int8_t)speed);
             const uint32_t blocks[] = { 1, 0, 137, 800, 2047 };
             uint32_t remaining = boundaries[phase][count].frames - 1;
@@ -120,10 +120,10 @@ TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
                 const uint32_t frames = block < remaining ? block : remaining;
                 M_Advance(&fixture, frames);
                 remaining -= frames;
-                CHECK(!Audio_WaitReady(&fixture.wait));
+                CHECK(!Audio_FadeDone(&fixture.wait));
             }
             M_Advance(&fixture, 1);
-            CHECK(Audio_WaitReady(&fixture.wait));
+            CHECK(Audio_FadeDone(&fixture.wait));
             CHECK_EQ_INT(
                 Pmd_Measure(fixture.pmd),
                 boundaries[phase][count].ready_measure);
@@ -144,28 +144,28 @@ TEST(scene_wait_releases_at_equality_before_driver_stop_and_preserves_phase)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Audio_StartWait(&fixture.wait);
+    Audio_ClearFade(&fixture.wait);
     Pmd_Start(fixture.pmd);
-    Audio_FadeOutWait(&fixture.wait, 15);
+    Audio_FadeOut(&fixture.wait, 15);
     Pmd_Fade(fixture.pmd, 15);
     const uint32_t equality = (uint32_t)((737280ull * 136 + 831) / 832);
     M_Advance(&fixture, equality - 1);
-    CHECK(!Audio_WaitReady(&fixture.wait));
+    CHECK(!Audio_FadeDone(&fixture.wait));
     M_Advance(&fixture, 1);
-    CHECK(Audio_WaitReady(&fixture.wait));
+    CHECK(Audio_FadeDone(&fixture.wait));
     CHECK_EQ_INT(fixture.wait.speed, 15);
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 155);
     M_Advance(&fixture, 776);
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 156);
     const uint32_t phase = fixture.wait.phase;
-    Audio_StartWait(&fixture.wait);
+    Audio_ClearFade(&fixture.wait);
     Pmd_Start(fixture.pmd);
     CHECK_EQ_INT(fixture.wait.phase, phase);
-    CHECK(!Audio_WaitReady(&fixture.wait));
+    CHECK(!Audio_FadeDone(&fixture.wait));
     M_Advance(&fixture, 17);
-    Audio_StopWait(&fixture.wait);
+    Audio_MuteFade(&fixture.wait);
     Pmd_Stop(fixture.pmd);
-    CHECK(Audio_WaitReady(&fixture.wait));
+    CHECK(Audio_FadeDone(&fixture.wait));
     M_Advance(&fixture, 800);
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
     Arena_Free(&fixture.arena);

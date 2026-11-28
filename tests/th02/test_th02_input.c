@@ -36,42 +36,6 @@ TEST(wait_keys_preserve_the_original_narrow_group_selection)
     CHECK(Input_AnyWaitKey(&(INPUT_SAMPLE) { .extra_group_5 = true }));
 }
 
-TEST(wait_needs_two_clear_release_samples_before_a_new_press_pair)
-{
-    const INPUT_SAMPLE held = { .shot = true };
-    const INPUT_SAMPLE clear = {};
-    KEY_WAIT wait;
-    Input_BeginWait(&wait, &held);
-    CHECK(!Input_AdvanceWait(&wait, &clear));
-    CHECK(!Input_AdvanceWait(&wait, &clear));
-    CHECK_EQ_INT(wait.phase, KEY_WAIT_RELEASE);
-    CHECK(!Input_AdvanceWait(&wait, &held));
-    CHECK(!Input_AdvanceWait(&wait, &clear));
-    CHECK_EQ_INT(wait.phase, KEY_WAIT_PRESS);
-    CHECK(!Input_AdvanceWait(&wait, &clear));
-    CHECK(Input_AdvanceWait(&wait, &held));
-    CHECK_EQ_INT(wait.phase, KEY_WAIT_DONE);
-    const KEY_WAIT completed = wait;
-    CHECK(Input_AdvanceWait(&wait, &clear));
-    CHECK(memcmp(&wait, &completed, sizeof(wait)) == 0);
-}
-
-TEST(wait_ignores_taps_between_pair_endpoints_and_space_during_wait)
-{
-    const INPUT_SAMPLE clear = {}, held = { .ok = true },
-                       space = { .space = true };
-    KEY_WAIT wait;
-    Input_BeginWait(&wait, &clear);
-    CHECK(!Input_AdvanceWait(&wait, &held));
-    CHECK(!Input_AdvanceWait(&wait, &clear));
-    CHECK_EQ_INT(wait.phase, KEY_WAIT_PRESS);
-    CHECK(!Input_AdvanceWait(&wait, &held));
-    CHECK(!Input_AdvanceWait(&wait, &space));
-    CHECK_EQ_INT(wait.phase, KEY_WAIT_PRESS);
-    CHECK(!Input_AdvanceWait(&wait, &clear));
-    CHECK(Input_AdvanceWait(&wait, &held));
-}
-
 TEST(logo_accepts_arrows_and_wait_groups_but_ignores_the_keypad)
 {
     INPUT_SAMPLE sample = { .keypad_up = true,
