@@ -41,6 +41,7 @@ typedef struct {
     bool fullscreen;
     // Holds the wall clock that Shell_GetWallClock returns.
     uint64_t wall_clock;
+    size_t save_settings_requests;
     FAKE_SHELL_REQUEST requests[FAKE_SHELL_REQUEST_COUNT];
     int32_t request_count;
 } FAKE_SHELL;

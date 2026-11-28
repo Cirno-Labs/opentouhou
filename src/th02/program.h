@@ -131,9 +131,6 @@ typedef struct {
     uint64_t host_origin;
 } PROGRAM;
 
-// Writable view of the program's state for its parts and tests.
-extern PROGRAM *const p_Program;
-
 // The game's description; VSync phase survives program handoffs.
 extern const GAME_DESC g_GameDesc;
 

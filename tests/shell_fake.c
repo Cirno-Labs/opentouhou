@@ -96,3 +96,8 @@ uint64_t Shell_GetWallClock(void)
 {
     return g_FakeShell.wall_clock;
 }
+
+void Shell_RequestSaveSettings(void)
+{
+    g_FakeShell.save_settings_requests++;
+}
