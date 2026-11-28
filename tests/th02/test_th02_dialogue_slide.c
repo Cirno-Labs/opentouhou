@@ -25,16 +25,16 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
+    Draw_ChargerInit();
     Stage_Init();
-    Tram_Init();
+    Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     memset(&m_Player, 0, sizeof(m_Player));
     Arena_Init(&fixture->arena, "dialogue slide test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 15, VIDEO_PAGE_SIZE);
-    Clip_Reset();
+    Draw_ClipReset();
     memset(&m_Tram, 0xa5, sizeof(m_Tram));
     PatternBank_Init(&fixture->patterns, &g_HeapAllocator);
     uint8_t pixels[32 * 48];

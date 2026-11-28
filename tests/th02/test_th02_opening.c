@@ -74,9 +74,9 @@ static void M_Init(FIXTURE *const fixture)
     Arena_Init(&fixture->arena, "opening scene", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     Video_Init(allocator);
-    Tram_Init();
-    Clip_Reset();
-    Grcg_Init();
+    Text_InitRam();
+    Draw_ClipReset();
+    Draw_ChargerInit();
     Palette_Init();
     fixture->settings = (TH02_SETTINGS) { .difficulty = TH02_DIFFICULTY_NORMAL,
                                           .music = TH02_MUSIC_FM,

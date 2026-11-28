@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/draw/private.h"
+#include "th02/display/draw.c"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -28,7 +28,7 @@ TEST(ordered_records_replace_covered_pixels_and_allow_color_zero)
     Video_AccessPage(1);
     Video_SetSplit(100, 123, 456);
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
-    Blit_RollPutTiny(&pattern, 3, 2);
+    M_BlitRollPutTiny(&pattern, 3, 2);
     CHECK_EQ_INT(g_Video.pages[1][2 * 640 + 3], 0);
     CHECK_EQ_INT(g_Video.pages[1][2 * 640 + 4], 0);
     CHECK_EQ_INT(g_Video.pages[1][2 * 640 + 5], 9);
@@ -50,13 +50,13 @@ TEST(cursor_wrap_includes_horizontal_byte_carry)
     const PATTERN pattern = { .size = 0x0210,
                               .data = data,
                               .storage_size = sizeof(data) };
-    Blit_RollPutTiny(&pattern, 640, 384);
+    M_BlitRollPutTiny(&pattern, 640, 384);
     CHECK_EQ_INT(g_Video.pages[0][385 * 640], 2);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 15], 2);
     CHECK_EQ_INT(g_Video.pages[0][0], 2);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE], 0);
     memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
-    Blit_RollPutTiny(&pattern, 639, 399);
+    M_BlitRollPutTiny(&pattern, 639, 399);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE - 1], 2);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE + 14], 2);
     CHECK_EQ_INT(g_Video.pages[0][639], 2);
@@ -77,7 +77,7 @@ TEST(empty_tiny_sprite_keeps_full_pages_and_state)
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
     const VIDEO before = g_Video;
-    Blit_RollPutTiny(&pattern, -1, 399);
+    M_BlitRollPutTiny(&pattern, -1, 399);
     CHECK(memcmp(&g_Video, &before, sizeof(g_Video)) == 0);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         CHECK_EQ_INT(g_Video.pages[0][pixel], 5);
@@ -103,11 +103,11 @@ TEST(converted_tiny_and_planar_sprites_agree_at_normal_positions)
         for (size_t top = 0; top < sizeof(tops) / sizeof(tops[0]); top++) {
             CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 16, 16, pixels, 0)));
             memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-            Blit_RollPut(&bank.entries[0], left, tops[top]);
+            M_BlitRollPut(&bank.entries[0], left, tops[top]);
             memcpy(expected, g_Video.pages[0], VIDEO_PAGE_SIZE);
             CHECK(Result_Ignore(PatternBank_ConvertTiny(&bank, 0)));
             memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-            Blit_RollPutTiny(&bank.entries[0], left, tops[top]);
+            M_BlitRollPutTiny(&bank.entries[0], left, tops[top]);
             CHECK(memcmp(g_Video.pages[0], expected, VIDEO_PAGE_SIZE) == 0);
         }
     }

@@ -21,7 +21,7 @@ TEST(shot_body_option_and_big_hit_wrap_and_clear_on_the_drawing_page)
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
+    Draw_ChargerInit();
 
     PATTERN_BANK patterns;
     PatternBank_Init(&patterns, &g_HeapAllocator);

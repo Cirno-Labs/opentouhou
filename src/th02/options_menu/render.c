@@ -1,5 +1,6 @@
 #include "th02/options_menu/render.h"
 
+#include "th02/display/video.h"
 #include "th02/menu.h"
 
 #include "core/base/assert.h"
@@ -32,7 +33,7 @@ static void M_Value(
 {
     const int16_t x = 400 - length * 8;
     const int16_t y = 256 + selection * 16;
-    Tram_PutGaijiString(x / 8, y / 16, value, attribute);
+    Text_PutGaijiString(x / 8, y / 16, value, attribute);
     ASSERT(g_Grcg->mode == 0);
     Video_RestoreRect16(x, y + 4, length * 16 + excess, 16);
     Draw_GaijiString(glyphs, x + 4, y + 4, 16, value, 0);
@@ -44,7 +45,7 @@ void OptionsMenuRender_Init(
 {
     Menu_Clear(console, clear_attribute);
     Video_ShowPage(1);
-    Grcg_Off();
+    Draw_ChargerOff();
     Video_CopyPage(0);
     for (size_t i = 0; i < 4; i++) {
         Draw_GaijiString(glyphs, 196, 260 + i * 16, 16, m_Labels[i], 0);
@@ -61,7 +62,7 @@ void OptionsMenuRender_Put(
     const uint16_t attribute)
 {
     if (selection >= 0 && selection < 4) {
-        Tram_PutGaijiString(24, 16 + selection, m_Labels[selection], attribute);
+        Text_PutGaijiString(24, 16 + selection, m_Labels[selection], attribute);
         if (selection == 0) {
             M_Value(
                 glyphs, 0, Menu_DifficultyName(settings->difficulty), 8, 0,
@@ -73,7 +74,7 @@ void OptionsMenuRender_Put(
             const int32_t digit =
                 selection == 2 ? settings->lives + 1 : settings->bombs;
             ASSERT(digit >= 0 && digit <= 5);
-            Tram_PutGaiji(49, 16 + selection, GAIJI_DIGIT_0 + digit, attribute);
+            Text_PutGaiji(49, 16 + selection, GAIJI_DIGIT_0 + digit, attribute);
             ASSERT(g_Grcg->mode == 0);
             Video_RestoreRect16(392, 260 + selection * 16, 32, 16);
             Draw_Gaiji(
@@ -82,14 +83,14 @@ void OptionsMenuRender_Put(
         }
     } else if (selection == 4) {
         const size_t value = settings->reduce_effects ? 2 : 1;
-        Tram_PutText(24, 20, &reduction[0].cells, UINT16_MAX, attribute);
-        Tram_PutText(45, 20, &reduction[value].cells, UINT16_MAX, attribute);
+        Text_PutText(24, 20, &reduction[0].cells, UINT16_MAX, attribute);
+        Text_PutText(45, 20, &reduction[value].cells, UINT16_MAX, attribute);
         ASSERT(g_Grcg->mode == 0);
         Video_RestoreRect16(360, 324, 128, 16);
         M_TextShadow(reduction, value, 364, 324);
     } else if (selection == 5) {
-        Tram_PutGaijiString(35, 21, m_Reset, attribute);
+        Text_PutGaijiString(35, 21, m_Reset, attribute);
     } else if (selection == 6) {
-        Tram_PutGaijiString(36, 23, m_Quit, attribute);
+        Text_PutGaijiString(36, 23, m_Quit, attribute);
     }
 }

@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th02/display/patterns.h"
 #include "th02/entity.h"
 #include "th02/input.h"
-#include "th02/patterns.h"
 
 typedef struct {
     ENTITY_POINT position[2];

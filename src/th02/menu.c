@@ -28,9 +28,9 @@ void Menu_Move(
 void Menu_Clear(TRAM_CONSOLE *const console, const uint8_t clear_attribute)
 {
     if (console != nullptr) {
-        TramConsole_Clear(console);
+        Text_ConsoleClear(console);
     } else {
-        Tram_Fill(' ', clear_attribute);
+        Text_Fill(' ', clear_attribute);
     }
 }
 

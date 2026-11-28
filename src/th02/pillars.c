@@ -1,7 +1,7 @@
 #include "th02/pillars.h"
 
 #include "th02/background.h"
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/player.h"
 #include "th02/sound_effects.h"
 

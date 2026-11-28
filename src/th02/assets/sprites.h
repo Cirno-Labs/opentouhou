@@ -7,10 +7,9 @@
 #include "th02/assets/scripts.h"
 #include "th02/assets/stages.h"
 #include "th02/assets/tiles.h"
-#include "th02/gaiji.h"
-#include "th02/patterns.h"
+#include "th02/display/patterns.h"
+#include "th02/display/text.h"
 #include "th02/pause_menu.h"
-#include "th02/tram.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"

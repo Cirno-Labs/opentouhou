@@ -1,9 +1,9 @@
 #include "tests/test.h"
 #include "th02/background/private.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 #include "th02/stage/private.h"
 #include "th02/stage/scroll.h"
-#include "th02/video.h"
 
 #include "core/base/arena.h"
 
@@ -47,7 +47,7 @@ TEST(map_end_keeps_the_display_split_and_skips_one_cycle_increment)
     Video_Init(Arena_Allocator(&arena));
     Video_SetSplit(123, 456, 789);
 
-    Grcg_SetColor(5);
+    Draw_ChargerSetColor(5);
     memset(&p_Background->scroll, 0, sizeof(p_Background->scroll));
     p_Background->scroll.map_row = 23;
     p_Background->scroll.line = 0;
@@ -98,7 +98,7 @@ TEST(scrolling_updates_both_pages_boundary_flags_and_the_display_split)
     for (size_t page = 0; page < 2; page++) {
         memset(g_Video.pages[page] + 576, 10 + page, 16);
     }
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     p_Background->sources[0] = 72;
     memset(&p_Background->scroll, 0, sizeof(p_Background->scroll));
@@ -134,7 +134,7 @@ TEST(finish_uses_live_speed_after_movement_without_changing_the_saved_move)
     Arena_Init(&arena, "live scroll speed", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Stage_Init();
-    Grcg_Init();
+    Draw_ChargerInit();
     for (size_t page = 0; page < 2; page++) {
         memset(g_Video.pages[page], 5, VIDEO_PAGE_SIZE);
         for (size_t row = 0; row < 16; row++) {

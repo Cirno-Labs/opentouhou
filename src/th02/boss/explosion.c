@@ -12,14 +12,14 @@ static void M_Sides(void)
     CLIP clip = *g_Clip;
     clip.left = 0;
     clip.right = VIDEO_WIDTH - 1;
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     const uint8_t pages[] = { g_Stage->scroll.front, g_Stage->scroll.back };
     for (size_t i = 0; i < ARRAY_SIZE(pages); i++) {
         Video_AccessPage(pages[i]);
         Draw_BoxFill(&clip, 16, 0, 31, 399);
         Draw_BoxFill(&clip, 416, 0, 431, 399);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_Circle(
@@ -95,9 +95,9 @@ void BossExplosion_Draw(
                 center_x, center_y, (int16_t)(240 - (frame - 2) * 8), true);
         }
         if (frame < 30) {
-            Grcg_SetColor((uint8_t)((frame & 1) * 11 + 4));
+            Draw_ChargerSetColor((uint8_t)((frame & 1) * 11 + 4));
             M_Circle(center_x, center_y, (int16_t)(240 - frame * 8), false);
-            Grcg_Off();
+            Draw_ChargerOff();
         }
         return;
     }

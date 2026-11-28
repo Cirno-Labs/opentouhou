@@ -89,7 +89,7 @@ TEST(firing_emits_real_shots_before_bomb_and_skips_the_second_cycle)
     Player_Init();
     Player_ResetPosition();
     m_Shots.weapon.cycle[1] = 0;
-    Tram_Init();
+    Text_InitRam();
     Score_Init();
     m_Score.bombs = 3;
     memset(&m_Performance, 0, sizeof(m_Performance));

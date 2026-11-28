@@ -1,7 +1,6 @@
 #include "th02/hud/panel.h"
 
-#include "th02/gaiji.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/base/assert.h"
 
@@ -37,19 +36,19 @@ uint8_t Hud_Put(
     const uint8_t power)
 {
     ASSERT(rank < 5);
-    Tram_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
+    Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
     Hud_Score(6, score->value);
     Hud_Continues(6, (int16_t)continues);
-    Tram_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
+    Text_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
     Hud_Score(4, score->highest);
     Hud_Continues(4, score->highest_continues);
-    Tram_PutGaijiString(57, 17, m_Lives, TRAM_YELLOW);
+    Text_PutGaijiString(57, 17, m_Lives, TRAM_YELLOW);
     Hud_Lives(score->lives);
-    Tram_PutGaijiString(57, 15, m_Bombs, TRAM_YELLOW);
+    Text_PutGaijiString(57, 15, m_Bombs, TRAM_YELLOW);
     Hud_Bombs(score->bombs);
-    Tram_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
+    Text_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
     const uint8_t level = Hud_Power(power);
-    Tram_PutGaijiString(
+    Text_PutGaijiString(
         57, 22, m_Ranks[rank],
         rank == 0       ? TRAM_GREEN
             : rank == 1 ? TRAM_CYAN

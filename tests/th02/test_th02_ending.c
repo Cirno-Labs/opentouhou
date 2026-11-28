@@ -36,14 +36,14 @@ static void M_Music(void *const context, const STORY_MUSIC song)
 static void M_Init(FIXTURE *const f)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
-    Tram_Init();
+    Draw_ChargerInit();
+    Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Ending owner test", 8 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
     g_VSync.count2 = 65500;
     PatternBank_Init(&f->assets.title, allocator);

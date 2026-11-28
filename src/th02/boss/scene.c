@@ -1,6 +1,6 @@
 #include "th02/boss/scene.h"
 
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/player.h"
 #include "th02/stage.h"
 
@@ -62,7 +62,7 @@ void BossScene_DrawFlash(
     const unsigned shift = (uint16_t)position.x & 7;
     const uint16_t start = (uint16_t)(position.x / 8 - (position.x % 8 < 0)
                                       + (int32_t)position.y * 80);
-    Grcg_SetColor(4);
+    Draw_ChargerSetColor(4);
     for (int part = 0; part < parts; part++) {
         const PATTERN *const pattern = M_Pattern(patterns, sprite + part);
         ASSERT(
@@ -97,5 +97,5 @@ void BossScene_DrawFlash(
             }
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }

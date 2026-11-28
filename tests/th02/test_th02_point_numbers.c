@@ -120,7 +120,7 @@ TEST(update_places_digits_then_zero_and_multiplier_and_preserves_video_state)
     Video_AccessPage(1);
     Video_SetSplit(100, 80, 160);
     memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
-    Grcg_Init();
+    Draw_ChargerInit();
 
     POINT_NUMBER_FONT font = {};
     font.rows[0][0] = 0x80;

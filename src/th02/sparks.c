@@ -1,9 +1,7 @@
 #include "th02/sparks.h"
 
 #include "th02/background.h"
-#include "th02/clip.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
 #include "th02/random.h"
 
 #include "core/base/assert.h"
@@ -108,7 +106,7 @@ void Sparks_Update(
     const PLAYFIELD_PAGES pages, const SPARK_IMAGES *const images)
 {
     ASSERT(pages.back < 2);
-    Grcg_SetColor(14);
+    Draw_ChargerSetColor(14);
     for (size_t i = 0; i < SPARK_COUNT; i++) {
         SPARK *const spark = &m_Sparks.slots[i];
         if (spark->state != ENTITY_ACTIVE) {
@@ -139,5 +137,5 @@ void Sparks_Update(
             M_Put(images, left, rolled, spark->age & 7);
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }

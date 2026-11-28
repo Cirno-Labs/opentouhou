@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "th02/background.h"
 #include "th02/background/private.h"
-#include "th02/grcg.c"
-#include "th02/video.h"
+#include "th02/display/draw.c"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 
@@ -18,7 +18,7 @@ TEST(dirty_tile_copy_uses_raw_image_id_and_current_page)
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 45, 67);
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     for (size_t row = 0; row < 16; row++) {
         memset(g_Video.pages[1] + (72 + row * 80) * 8, row | 0xa0, 16);
@@ -61,7 +61,7 @@ TEST(overlapping_rows_read_the_result_of_the_previous_row)
     for (size_t row = 0; row < 17; row++) {
         memset(g_Video.pages[0] + row * VIDEO_WIDTH, row & 15, VIDEO_WIDTH);
     }
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     Render_CopyLines(80, 0, 0, 16, TILE_COPY_ALL);
     for (size_t row = 0; row < 17; row++) {
@@ -81,8 +81,8 @@ TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 7, VIDEO_PAGE_SIZE);
 
-    Grcg_SetColor(11);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(11);
+    Draw_ChargerSetPlanes(1);
     memset(&p_Background->cache, 0, sizeof(p_Background->cache));
     p_Background->cache.mode = TILE_BLACK;
     p_Background->cache.columns[0] = p_Background->cache.dirty[0][1] = 1;
@@ -99,7 +99,7 @@ TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
     for (size_t plane = 0; plane < 4; plane++) {
         CHECK_EQ_INT(m_Grcg.tiles[plane], 0);
     }
-    Grcg_SetColor(5);
+    Draw_ChargerSetColor(5);
     m_Grcg.mode = 0xc3;
     p_Background->cache.mode = TILE_DISABLED;
     p_Background->cache.redraw_all = 1;
@@ -120,7 +120,7 @@ TEST(word_copy_uses_byte_lanes_when_only_one_address_is_odd)
     ARENA arena;
     Arena_Init(&arena, "tile byte lanes", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     for (size_t source = 0; source < 2; source++) {
         for (size_t destination = 16; destination < 18; destination++) {
@@ -146,7 +146,7 @@ TEST(set_both_updates_one_ring_entry_and_preserves_page_specific_sources)
     Arena_Init(&arena, "tile ring writes", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Grcg_SetColor(9);
+    Draw_ChargerSetColor(9);
     m_Grcg.mode = 0xc5;
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     p_Background->sources[9] = 72;
@@ -187,7 +187,7 @@ TEST(set_both_retains_ring_aliases_and_repeated_same_page_copies)
     ARENA arena;
     Arena_Init(&arena, "tile ring alias", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     p_Background->sources[7] = 0;
     memset(&p_Background->scroll, 0, sizeof(p_Background->scroll));
@@ -209,7 +209,7 @@ TEST(set_both_resolves_source_aliases_after_updating_copy_parameters_and_ring)
     ARENA arena;
     Arena_Init(&arena, "tile source aliases", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     memset(&p_Background->scroll, 0, sizeof(p_Background->scroll));
     p_Background->scroll.copy_top = -1;
@@ -266,7 +266,7 @@ TEST(dirty_and_partial_copies_read_live_source_aliases)
     ARENA arena;
     Arena_Init(&arena, "live tile source reads", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     memset(&p_Background->scroll, 0, sizeof(p_Background->scroll));
     p_Background->scroll.copy_height = 16;

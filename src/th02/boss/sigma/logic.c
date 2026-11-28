@@ -4,9 +4,8 @@
 #include "th02/boss/sigma.h"
 #include "th02/boss/strategy.h"
 #include "th02/bullets.h"
-#include "th02/clip.h"
-#include "th02/draw.h"
-#include "th02/palette.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/random.h"
@@ -199,9 +198,9 @@ static ENTITY_POINT M_Aim(void)
 
 static void M_OrbitCircle(const uint8_t color)
 {
-    Grcg_SetColor(color);
+    Draw_ChargerSetColor(color);
     Draw_Circle(m_Sigma.orbit_center.x, m_Sigma.orbit_center.y, 112);
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_SweepPellet(const uint8_t angle)
@@ -254,9 +253,9 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                 }
                 c->frame = 0;
                 c->radius -= 8;
-                Grcg_SetColor(15);
+                Draw_ChargerSetColor(15);
                 Draw_Circle(c->center.x, c->center.y, c->radius);
-                Grcg_Off();
+                Draw_ChargerOff();
             }
             if (c->flag == 1) {
                 const PATTERN *const pattern = &patterns->entries[c->cel];
@@ -267,9 +266,9 @@ static void M_Circles(const PATTERN_BANK *const patterns)
             }
         } else if (c->flag == 3) {
             if (g_Stage->scroll.back == (i & 1)) {
-                Grcg_SetColor(15);
+                Draw_ChargerSetColor(15);
                 Draw_CircleFill(c->center.x, c->center.y, c->radius);
-                Grcg_Off();
+                Draw_ChargerOff();
                 if (c->radius < c->radius_max) {
                     c->radius += 16;
                 }
@@ -292,12 +291,12 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                 Player_Hit();
             }
         } else if (c->flag == 4 && g_Stage->scroll.back == (i & 1)) {
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             Draw_CircleFill(c->center.x, c->center.y, (uint16_t)c->radius_max);
-            Grcg_Off();
-            Grcg_SetColor(0);
+            Draw_ChargerOff();
+            Draw_ChargerSetColor(0);
             Draw_CircleFill(c->center.x, c->center.y, c->radius);
-            Grcg_Off();
+            Draw_ChargerOff();
             if (c->radius >= c->radius_max) {
                 c->flag = 0;
             } else {
@@ -377,9 +376,9 @@ static void M_BeamHit(void)
 
 static void M_Beam(const uint8_t color)
 {
-    Grcg_SetColor(color);
+    Draw_ChargerSetColor(color);
     M_ByteBox(m_Sigma.beam_byte_left, 16, m_Sigma.beam_byte_right, 383);
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
@@ -397,26 +396,26 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     } else if (frame < 90) {
         Sigma_DrawBody(boss, patterns);
         if (g_Stage->scroll.back == 0) {
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             Draw_CircleFill(
                 Math16_Wrap((int32_t)p.x + 64), Math16_Wrap((int32_t)p.y + 64),
                 24);
-            Grcg_Off();
+            Draw_ChargerOff();
         }
         if (frame >= 50 && g_Stage->scroll.back != 0) {
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             Draw_VLine(g_Clip, Math16_Wrap((int32_t)p.x + 64), 16, 383);
-            Grcg_Off();
+            Draw_ChargerOff();
         }
         if (frame == 89) {
             SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame < 100) {
-        Grcg_SetColor(15);
+        Draw_ChargerSetColor(15);
         M_ByteBox(
             Math16_Wrap((int32_t)p.x + 64 - m_Sigma.beam_width) / 8, 16,
             Math16_Wrap((int32_t)p.x + 64 + m_Sigma.beam_width) / 8, 383);
-        Grcg_Off();
+        Draw_ChargerOff();
         const int16_t x = g_Player->position[g_Stage->scroll.front].x;
         if (Math16_Wrap((int32_t)p.x + 56 - m_Sigma.beam_width) < x
             && x < Math16_Wrap((int32_t)p.x + 40 + m_Sigma.beam_width)) {
@@ -598,13 +597,13 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
     }
     if (boss->phase_frame < 130) {
         if ((boss->phase_frame % 8) == 0) {
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             Draw_Circle(m_Sigma.orbit_center.x, m_Sigma.orbit_center.y, 112);
         } else if ((boss->phase_frame % 8) == 2) {
-            Grcg_SetColor(0);
+            Draw_ChargerSetColor(0);
             Draw_Circle(m_Sigma.orbit_center.x, m_Sigma.orbit_center.y, 112);
         }
-        Grcg_Off();
+        Draw_ChargerOff();
     } else if (boss->phase_frame < 450) {
         if (g_Stage->scroll.back == 0) {
             M_OrbitCircle(15);
@@ -1039,7 +1038,7 @@ static void M_Phases(BOSS_STATE *const boss)
 static void M_Rings(const bool reduce_effects)
 {
     m_Sigma.ring_angle += 8;
-    Grcg_SetColor(4);
+    Draw_ChargerSetColor(4);
     const unsigned step = reduce_effects ? 16 : 2;
     uint8_t radius = m_Sigma.ring_angle;
     for (int i = 0; i < 2; i++, radius += 128) {
@@ -1055,7 +1054,7 @@ static void M_Rings(const bool reduce_effects)
             }
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_Init(void)
@@ -1140,9 +1139,9 @@ static void M_InvalidateCore(BOSS_STATE *const boss)
     boss->position[g_Stage->scroll.back] =
         boss->position[g_Stage->scroll.front];
     const CLIP full = { 0, 0, 639, 399 };
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
-    Grcg_Off();
+    Draw_ChargerOff();
     for (int i = 0; i < SIGMA_CIRCLE_COUNT; i++) {
         if (m_Sigma.circles[i].flag == 2) {
             m_Sigma.circles[i].flag++;
@@ -1197,7 +1196,7 @@ static void M_Begin(
         Sigma_SelectPatterns(
             patterns,
             assets->sigma.patterns.next != 0 ? &assets->sigma : nullptr);
-        Clip_SetPlayfield();
+        Draw_ClipSetPlayfield();
         Sigma_Begin(p_BossState);
     }
 }

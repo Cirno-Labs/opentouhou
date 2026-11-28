@@ -3,7 +3,7 @@
 // What the main menu and the options menu share: cursor movement and the
 // difficulty rank names.
 
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/base/types.h"
 

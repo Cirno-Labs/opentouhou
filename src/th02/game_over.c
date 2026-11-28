@@ -1,9 +1,9 @@
 #include "th02/game_over.h"
 
+#include "th02/display/palette.h"
+#include "th02/display/text.h"
 #include "th02/hud.h"
 #include "th02/input.h"
-#include "th02/palette.h"
-#include "th02/tram.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -46,7 +46,7 @@ static void M_Blank(const uint16_t x, const uint16_t y)
 {
     const TRAM_CHARACTER space = { .code = ' ' };
     for (uint16_t i = 0; i < 16; i++) {
-        Tram_PutCharacter(x + i, y, &space, TRAM_WHITE);
+        Text_PutCharacter(x + i, y, &space, TRAM_WHITE);
     }
 }
 
@@ -54,22 +54,22 @@ static void M_Animate(void)
 {
     const uint16_t i = m_GameOver.row;
     M_Blank(18, i + 1);
-    Tram_PutGaijiString(18, i, m_GameOverText, TRAM_WHITE);
+    Text_PutGaijiString(18, i, m_GameOverText, TRAM_WHITE);
     M_Blank(18, 23 - i);
-    Tram_PutGaijiString(18, 24 - i, m_GameOverText, TRAM_WHITE);
+    Text_PutGaijiString(18, 24 - i, m_GameOverText, TRAM_WHITE);
     M_Blank(29 - i, 12);
-    Tram_PutGaijiString(30 - i, 12, m_GameOverText, TRAM_WHITE);
+    Text_PutGaijiString(30 - i, 12, m_GameOverText, TRAM_WHITE);
     M_Blank(i + 7, 12);
-    Tram_PutGaijiString(i + 6, 12, m_GameOverText, TRAM_WHITE);
+    Text_PutGaijiString(i + 6, 12, m_GameOverText, TRAM_WHITE);
     Wait_Delay(&m_GameOver.wait, 1);
 }
 
 static void M_Choices(void)
 {
-    Tram_PutGaijiString(
+    Text_PutGaijiString(
         24, 14, m_Yes,
         m_GameOver.yes ? (TRAM_WHITE | TRAM_REVERSE) : TRAM_WHITE);
-    Tram_PutGaijiString(
+    Text_PutGaijiString(
         25, 15, m_No,
         m_GameOver.yes ? TRAM_WHITE : (TRAM_WHITE | TRAM_REVERSE));
 }
@@ -98,11 +98,11 @@ void GameOver_Resume(void)
         m_GameOver.event = GAME_OVER_EXIT;
         return;
     }
-    Tram_PutGaijiString(18, 12, m_Continue, TRAM_WHITE);
+    Text_PutGaijiString(18, 12, m_Continue, TRAM_WHITE);
     m_GameOver.yes = true;
     M_Choices();
-    Tram_PutGaijiString(18, 20, m_Credit, TRAM_GREEN);
-    Tram_PutGaiji(
+    Text_PutGaijiString(18, 20, m_Credit, TRAM_GREEN);
+    Text_PutGaiji(
         32, 20, GAIJI_DIGIT_0 + 3 - m_GameOver.session->continues_used,
         TRAM_GREEN);
     m_GameOver.phase = GAME_OVER_CHOICE;

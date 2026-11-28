@@ -1,4 +1,4 @@
-#include "th02/patterns.h"
+#include "th02/display/patterns.h"
 
 #include <string.h>
 

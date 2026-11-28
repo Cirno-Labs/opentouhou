@@ -4,8 +4,8 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background/private.h"
-#include "th02/draw.h"
-#include "th02/palette.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
 #include "th02/random.h"
 #include "th02/sparks.h"
 #include "th02/stage_effects.c"
@@ -30,9 +30,9 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     memset(&m_Rng, 0, sizeof(m_Rng));
     memset(f, 0, sizeof(*f));
     Video_Init(&g_HeapAllocator);
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
-    Grcg_Init();
+    Draw_ChargerInit();
     f->slowdown = 1;
     Background_Init();
     StageEffects_Init();

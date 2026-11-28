@@ -1,6 +1,5 @@
 #include "tests/test.h"
-#include "th02/draw/private.h"
-#include "th02/draw/sprites.h"
+#include "th02/display/draw.c"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -29,7 +28,7 @@ TEST(planar_sprites_preserve_transparency_and_select_only_the_drawing_page)
     Video_SetSplit(100, 123, 456);
     for (int16_t left = 0; left < 16; left++) {
         memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
-        Blit_Put(&bank.entries[0], left, 10);
+        M_BlitPut(&bank.entries[0], left, 10);
         for (size_t y = 0; y < 2; y++) {
             for (size_t x = 0; x < 16; x++) {
                 CHECK_EQ_INT(
@@ -62,7 +61,7 @@ TEST(raw_color_bits_outside_coverage_are_ored_instead_of_discarded)
     data[4] = 0x80;
     data[8] = 0x20;
     memset(g_Video.pages[0], 4, VIDEO_PAGE_SIZE);
-    Blit_Put(&bank.entries[0], 0, 0);
+    M_BlitPut(&bank.entries[0], 0, 0);
     CHECK_EQ_INT(g_Video.pages[0][0], 2);
     CHECK_EQ_INT(g_Video.pages[0][1], 5);
     CHECK_EQ_INT(g_Video.pages[0][2], 12);
@@ -79,7 +78,7 @@ TEST(horizontal_overshoot_reaches_the_next_row_and_hidden_vram)
     uint8_t pixels[16];
     memset(pixels, 15, sizeof(pixels));
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 8, 2, pixels, 0)));
-    Blit_Put(&bank.entries[0], 639, 399);
+    M_BlitPut(&bank.entries[0], 639, 399);
     for (size_t i = VIDEO_VISIBLE_SIZE - 1; i < VIDEO_VISIBLE_SIZE + 7; i++) {
         CHECK_EQ_INT(g_Video.pages[0][i], 15);
     }
@@ -101,7 +100,7 @@ TEST(rolling_rows_keep_horizontal_carry_but_restart_after_row_399)
     memset(pixels, 2, 8);
     memset(pixels + 8, 3, 8);
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 8, 2, pixels, 0)));
-    Blit_RollPut(&bank.entries[0], 639, 399);
+    M_BlitRollPut(&bank.entries[0], 639, 399);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE - 1], 2);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE + 6], 2);
     CHECK_EQ_INT(g_Video.pages[0][639], 3);
@@ -122,7 +121,7 @@ TEST(rolling_sprites_retain_negative_rows_in_hidden_vram)
         memset(pixels + row * 8, (int)row + 2, 8);
     }
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 8, 4, pixels, 0)));
-    Blit_RollPut(&bank.entries[0], 368, -2);
+    M_BlitRollPut(&bank.entries[0], 368, -2);
     const size_t rows[] = {
         (VIDEO_PLANE_SIZE - 160) * 8,
         (VIDEO_PLANE_SIZE - 80) * 8,
@@ -148,12 +147,12 @@ TEST(raw_coordinate_bits_follow_unsigned_x_and_wrapped_byte_offsets)
     uint8_t pixels[16];
     memset(pixels, 7, sizeof(pixels));
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 8, 2, pixels, 0)));
-    Blit_Put(&bank.entries[0], -1, 0);
+    M_BlitPut(&bank.entries[0], -1, 0);
     CHECK_EQ_INT(g_Video.pages[0][65535], 7);
     CHECK_EQ_INT(g_Video.pages[0][65542], 7);
     CHECK_EQ_INT(g_Video.pages[0][0], 0);
     memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
-    Blit_Put(&bank.entries[0], 0, -1);
+    M_BlitPut(&bank.entries[0], 0, -1);
     CHECK_EQ_INT(g_Video.pages[0][(VIDEO_PLANE_SIZE - 80) * 8], 7);
     CHECK_EQ_INT(g_Video.pages[0][0], 7);
     PatternBank_Reset(&bank);

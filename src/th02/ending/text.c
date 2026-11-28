@@ -22,12 +22,12 @@ static ENDING_TEXT_EVENT M_Finish(ENDING_TEXT *const text)
 
 void EndingText_Clear(void)
 {
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     uint8_t *const page = g_Video.pages[g_Video.drawing_page];
     for (size_t y = 332; y < 348; y++) {
         memset(page + y * VIDEO_WIDTH + 144, 0, 352);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void EndingText_Put(

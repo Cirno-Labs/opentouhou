@@ -9,7 +9,7 @@
 
 #define PATTERN_LIMIT 512
 
-typedef struct {
+typedef struct PATTERN {
     uint16_t size;
     // Marks the first pattern appended from a BFNT file.
     bool sheet_start;

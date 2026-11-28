@@ -6,9 +6,9 @@
 #include "th02/boss/scene.h"
 #include "th02/boss/strategy.h"
 #include "th02/bullets.h"
-#include "th02/draw.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
 #include "th02/items.h"
-#include "th02/palette.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/score.h"
@@ -130,7 +130,7 @@ static void M_Palette(const uint8_t r, const uint8_t g, const uint8_t b)
 
 static void M_Circles(const uint8_t color)
 {
-    Grcg_SetColor(color);
+    Draw_ChargerSetColor(color);
     for (int scale = 1; scale <= 4; scale *= 2) {
         Draw_Circle(
             m_Mima.ball_origin.x, m_Mima.ball_origin.y,
@@ -215,7 +215,7 @@ static void M_BackgroundHalf(
     const int start)
 {
     const uint8_t radius = m_Mima.background_radius;
-    Grcg_SetColor(color);
+    Draw_ChargerSetColor(color);
     for (int i = start; i < start + 128; i += step) {
         const uint8_t angle = i;
         const int16_t x = Math16_PolarX(224, radius, angle);
@@ -224,12 +224,12 @@ static void M_BackgroundHalf(
             Draw_Dot(x, y, (radius >> 6) + 1);
         }
         if (disc && i == 256) {
-            Grcg_SetColor(m_Mima.disc_color);
+            Draw_ChargerSetColor(m_Mima.disc_color);
             Draw_CircleFill(224, 200, m_Mima.disc_radius);
-            Grcg_SetColor(color);
+            Draw_ChargerSetColor(color);
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_Rank(const uint8_t rank)
@@ -303,7 +303,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         m_Mima.beam_spread = 0;
         m_Mima.beam_tone = 100;
     } else if (boss->phase_frame < 170) {
-        Grcg_SetColor(13);
+        Draw_ChargerSetColor(13);
         angle_step = (0x40 - m_Mima.beam_spread);
         angle_step >>= 2;
         for (i = 0, angle = m_Mima.beam_spread; i < 9;
@@ -316,7 +316,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         if (boss->phase_frame >= 36) {
             m_Mima.beam_spread++;
         }
-        Grcg_Off();
+        Draw_ChargerOff();
         if (boss->phase_frame & 1) {
             m_Mima.beam_tone++;
         }
@@ -326,11 +326,11 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         boss->sprite = 134;
     } else if (boss->phase_frame <= 198) {
         M_Position(boss)->y = (272 - ((boss->phase_frame & 3) * 60));
-        Grcg_SetColor(13);
+        Draw_ChargerSetColor(13);
         angle = Random_RingU8And(0x7F);
         x = (angle + M_Position(boss)->x + 8);
         Draw_Line(g_Clip, x, 16, x, (384 - 1));
-        Grcg_Off();
+        Draw_ChargerOff();
         if (((M_Position(boss)->x + 16) < g_Player->current.x)
             && ((M_Position(boss)->x + 96) > g_Player->current.x)) {
             Player_Hit();
@@ -873,7 +873,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t rank)
             m_Mima.cue_radius += -2;
             if (boss->phase_frame != 80) {
                 M_Circles(13);
-                Grcg_Off();
+                Draw_ChargerOff();
             }
         }
     } else if (boss->phase_frame < 200) {
@@ -976,12 +976,12 @@ static void M_Control(
     if ((g_Stage->world.frame & 1) == 0) {
         if (!reduce_effects) {
             m_Mima.effect_radius += 8;
-            Grcg_SetColor(3);
+            Draw_ChargerSetColor(3);
             for (i = 0, radius = m_Mima.effect_radius; i < 2;
                  i++, radius += 0x80) {
                 M_Ring(radius);
             }
-            Grcg_Off();
+            Draw_ChargerOff();
         }
         if (m_Mima.phase & 1) {
             m_Mima.disc_pulse++;
@@ -1205,14 +1205,14 @@ static void M_BeginScene(BOSS_STATE *const boss, const uint8_t rank)
     Video_Clear();
     Video_AccessPage(g_Stage->scroll.back);
     Video_Clear();
-    Grcg_SetColor(11);
-    Clip_SetSidePanel();
+    Draw_ChargerSetColor(11);
+    Draw_ClipSetSidePanel();
     Video_AccessPage(g_Stage->scroll.front);
     Draw_BoxFill(g_Clip, 416, 0, 639, 399);
     Video_AccessPage(g_Stage->scroll.back);
     Draw_BoxFill(g_Clip, 416, 0, 639, 399);
-    Grcg_Off();
-    Clip_SetPlayfield();
+    Draw_ChargerOff();
+    Draw_ClipSetPlayfield();
 }
 
 static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
@@ -1221,7 +1221,7 @@ static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
     boss->position[g_Stage->scroll.back] =
         boss->position[g_Stage->scroll.front];
     const CLIP full = { 0, 0, 639, 399 };
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
     const int step = reduce_effects ? 4 : 1;
     M_BackgroundHalf(
@@ -1236,7 +1236,7 @@ static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
         m_Mima.trail_color, m_Mima.background_angle - 8, step, false, 256);
     M_BackgroundHalf(
         m_Mima.ring_color, m_Mima.background_angle++, step, false, 256);
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 MIMA_TRANSITION Mima_BeginTransition(
@@ -1269,13 +1269,13 @@ BOSS_RESULT Mima_EndTransition(BOSS_STATE *const boss, const bool continued)
         return BOSS_FINISHED;
     }
     Video_AccessPage(g_Stage->scroll.front);
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_BoxFill(
         g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
     Video_AccessPage(g_Stage->scroll.back);
     Draw_BoxFill(
         g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
-    Grcg_Off();
+    Draw_ChargerOff();
     m_Mima.form = 0;
     m_Mima.phase = MIMA_ATTACK_FINAL;
     boss->sprite = 128;

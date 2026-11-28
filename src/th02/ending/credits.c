@@ -170,11 +170,11 @@ bool Credits_Update(
                 M_Measure(9, CREDITS_HEADING, music_active);
                 return false;
             }
-            Grcg_SetColor(0);
+            Draw_ChargerSetColor(0);
             Draw_BoxFill(
                 g_Clip, 528, m_Credits.title_top + 4, 591,
                 m_Credits.title_top + 19);
-            Grcg_Off();
+            Draw_ChargerOff();
             M_Title(m_Credits.title_top);
             M_Version(m_Credits.title_top + 8);
             m_Credits.title_top += 4;

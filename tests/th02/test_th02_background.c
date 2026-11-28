@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "th02/background.h"
 #include "th02/background/private.h"
-#include "th02/grcg.h"
-#include "th02/video.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 
@@ -49,7 +49,7 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
     ARENA arena;
     Arena_Init(&arena, "cache alias drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     p_Background->sources[1] = 72;
     for (size_t y = 0; y < 400; y++) {
@@ -92,7 +92,7 @@ TEST(flush_uses_column_order_exact_all_flag_and_black_charger_sequence)
     ARENA arena;
     Arena_Init(&arena, "cache copy order", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     p_Background->sources[7] = 6;
     p_Background->sources[9] = 72;
@@ -128,7 +128,7 @@ TEST(flush_uses_column_order_exact_all_flag_and_black_charger_sequence)
     CHECK(
         memcmp(&p_Background->cache, &before, sizeof(p_Background->cache))
         == 0);
-    Grcg_SetColor(5);
+    Draw_ChargerSetColor(5);
     const GRCG charger = *g_Grcg;
     Background_RepaintDirty();
     CHECK(memcmp(&charger, g_Grcg, sizeof(charger)) == 0);

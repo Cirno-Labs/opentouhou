@@ -1,7 +1,6 @@
 #include "th02/hud/counters.h"
 
-#include "th02/gaiji.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/base/assert.h"
 
@@ -19,10 +18,10 @@ static const uint8_t m_Max[] = {
 static void M_Tally(const uint16_t y, const int8_t value, const uint8_t glyph)
 {
     for (int i = 0; i < value; i++) {
-        Tram_PutGaiji((uint16_t)(62 + i * 2), y, glyph, TRAM_WHITE);
+        Text_PutGaiji((uint16_t)(62 + i * 2), y, glyph, TRAM_WHITE);
     }
     for (int i = value; i < 5; i++) {
-        Tram_PutGaiji((uint16_t)(62 + i * 2), y, GAIJI_BLANK, TRAM_WHITE);
+        Text_PutGaiji((uint16_t)(62 + i * 2), y, GAIJI_BLANK, TRAM_WHITE);
     }
 }
 
@@ -33,13 +32,13 @@ void Hud_Score(const uint16_t y, int32_t value)
         const int16_t numeral = (int16_t)(value / divisor);
         value -= numeral * divisor;
         divisor /= 10;
-        Tram_PutGaiji(x, y, (uint8_t)(GAIJI_DIGIT_0 + numeral), TRAM_WHITE);
+        Text_PutGaiji(x, y, (uint8_t)(GAIJI_DIGIT_0 + numeral), TRAM_WHITE);
     }
 }
 
 void Hud_Continues(const uint16_t y, const int16_t value)
 {
-    Tram_PutGaiji(
+    Text_PutGaiji(
         70, y, (uint8_t)(GAIJI_DIGIT_0 + (value >= 10 ? 9 : value)),
         TRAM_WHITE);
 }
@@ -59,7 +58,7 @@ uint8_t Hud_Power(const uint8_t power)
     ASSERT(power < 84);
     const uint8_t level = m_Levels[power >> 2];
     if (level == 9) {
-        Tram_PutGaijiString(62, 20, m_Max, TRAM_WHITE);
+        Text_PutGaijiString(62, 20, m_Max, TRAM_WHITE);
     } else {
         uint8_t bar[] = {
             GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, 0,
@@ -71,7 +70,7 @@ uint8_t Hud_Power(const uint8_t power)
             remaining -= 16;
         }
         bar[i] = GAIJI_POWER_BAR + (((int)power - 1) & 15);
-        Tram_PutGaijiString(62, 20, bar, m_Colors[level]);
+        Text_PutGaijiString(62, 20, bar, m_Colors[level]);
     }
     return level;
 }

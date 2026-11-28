@@ -173,7 +173,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(m_Shots.slots[0].state, ENTITY_ACTIVE);
     uint8_t *const overlay = Mem_Alloc(VIDEO_VISIBLE_SIZE);
     const TRAM_FONT font = {};
-    Tram_Scanout(&game->assets.gaiji, &font, 0, true, overlay, VIDEO_WIDTH);
+    Text_Scanout(&game->assets.gaiji, &font, 0, true, overlay, VIDEO_WIDTH);
     CHECK_EQ_INT(overlay[16 * VIDEO_WIDTH + 32], 0);
     CHECK_EQ_INT(overlay[16 * VIDEO_WIDTH + 600], 1);
     Mem_Free(overlay);

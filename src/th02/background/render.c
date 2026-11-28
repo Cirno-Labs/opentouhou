@@ -1,6 +1,6 @@
 #include "th02/background/private.h"
-#include "th02/grcg.h"
-#include "th02/video.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -43,7 +43,7 @@ void Render_CopyRows(
         uint8_t pixels[16];
         memcpy(pixels, page + ((size_t)source + row * 80) * 8, sizeof(pixels));
         for (uint8_t plane = 0; plane < 4; plane++) {
-            Grcg_LoadTile(
+            Draw_ChargerLoadTile(
                 plane,
                 Video_ReadPlaneByte(
                     g_Video.drawing_page, plane,
@@ -110,5 +110,5 @@ void Background_SetTile(
     Render_CopyRows(destination, source, 16, TILE_COPY_ALL);
     Video_AccessPage(back);
     Render_CopyRows(destination, source, 16, TILE_COPY_ALL);
-    Grcg_Off();
+    Draw_ChargerOff();
 }

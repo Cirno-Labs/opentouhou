@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/gaiji.h"
+#include "th02/display/text.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -31,7 +31,7 @@ TEST(bfnt_registration_keeps_glyph_order_and_both_halves)
     CHECK(loaded);
     GAIJI bank;
     if (loaded) {
-        CHECK(Result_Ignore(Gaiji_Register(&bank, &font)));
+        CHECK(Result_Ignore(Text_RegisterGaiji(&bank, &font)));
     }
     Arena_Free(&arena);
     if (loaded) {
@@ -86,12 +86,12 @@ TEST(invalid_fonts_preserve_the_previous_bank)
             pixels[65535] = 255;
             break;
         }
-        CHECK(!Result_Ignore(Gaiji_Register(&bank, &font)));
+        CHECK(!Result_Ignore(Text_RegisterGaiji(&bank, &font)));
         CHECK(memcmp(&bank, &saved, sizeof(bank)) == 0);
         pixels[0] = 0;
         pixels[65535] = 0;
     }
-    CHECK(Result_Ignore(Gaiji_Register(&bank, &valid)));
+    CHECK(Result_Ignore(Text_RegisterGaiji(&bank, &valid)));
     for (size_t glyph = 0; glyph < 256; glyph++) {
         for (size_t y = 0; y < 16; y++) {
             CHECK_EQ_INT(bank.rows[glyph][y], 0);

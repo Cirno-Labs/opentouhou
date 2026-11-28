@@ -95,14 +95,14 @@ RESULT Program_Init(void)
     p_Program->display.font_saved = true;
     p_Program->assets.opening.title.glyphs = &p_Program->display.gaiji;
     Video_Init(Arena_Allocator(&p_Program->assets.arena));
-    Tram_Init();
-    TramDisplay_Init(&p_Program->display.text, 0);
-    TramConsole_Init(
+    Text_InitRam();
+    Text_DisplayInit(&p_Program->display.text, 0);
+    Text_ConsoleInit(
         &p_Program->display.console, TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     p_Program->display.console.cursor_visible = false;
     p_Program->display.console.system_line_visible = false;
-    Clip_Reset();
-    Grcg_Init();
+    Draw_ClipReset();
+    Draw_ChargerInit();
     Palette_Init();
 
     Session_Init(&p_Program->scenes.session);
@@ -112,7 +112,7 @@ RESULT Program_Init(void)
         &p_Program->assets.opening, &p_Program->scenes.session, &g_Th02Settings,
         &p_Program->scenes.scores, &p_Program->audio.sound,
         &p_Program->display.console, &opening_audio, 1);
-    MUST(Presenter_Init());
+    MUST(Present_Init());
     p_Program->initialized = true;
     return OK;
 }
@@ -120,8 +120,8 @@ RESULT Program_Init(void)
 static void M_Opening(const TH02_INPUT *const input)
 {
     Palette_SetTone(0);
-    TramConsole_Clear(&p_Program->display.console);
-    Clip_Reset();
+    Text_ConsoleClear(&p_Program->display.console);
+    Draw_ClipReset();
     p_Program->display.gaiji = p_Program->assets.opening.gaiji;
     p_Program->scenes.scene = TH02_SCENE_OPENING;
     if (p_Program->scenes.session.demo_num != 0) {
@@ -192,7 +192,7 @@ static void M_UpdateGameOver(const TH02_INPUT *const input)
 static void M_EnterEnding(void)
 {
     VSyncIrq_BeginProgram();
-    Clip_Reset();
+    Draw_ClipReset();
     p_Program->display.gaiji = p_Program->assets.ending.gaiji;
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(&p_Program->scenes.scores, &clears);
@@ -292,7 +292,7 @@ static void M_UpdateStageLeave(void)
         StageEffects_StopLightning();
     }
     ProgramAudio_Fade(40);
-    Clip_Reset();
+    Draw_ClipReset();
     Gameplay_BeginStage(
         &p_Program->assets.stages[p_Program->scenes.session.stage],
         &p_Program->assets.stage_patterns[p_Program->scenes.session.stage],
@@ -305,7 +305,7 @@ static bool M_Update(const void *const input)
     const TH02_INPUT *const raw = input;
     const bool edge = VSync_Advance(&p_Program->clock);
     if (edge) {
-        TramDisplay_VSync(&p_Program->display.text);
+        Text_DisplayVSync(&p_Program->display.text);
         if (g_Th02Hooks.on_vsync != nullptr) {
             g_Th02Hooks.on_vsync(g_Th02Hooks.arg);
         }
@@ -313,7 +313,7 @@ static bool M_Update(const void *const input)
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
         if (raw->clocks[i].key == TH02_CLOCK_SCANOUT_KEY) {
-            TramDisplay_Clock(
+            Text_DisplayClock(
                 &p_Program->display.text, raw->clocks[i].microseconds);
             break;
         }
@@ -394,7 +394,7 @@ static bool M_Update(const void *const input)
                 const TRAM_FONT font = Fonts_Tram(&p_Program->display.font);
                 Sprites_BuildBombTail(&font, demo, p_Program->assets.bomb_tail);
                 p_Program->display.gaiji = p_Program->assets.gameplay.gaiji;
-                Clip_Reset();
+                Draw_ClipReset();
                 Gameplay_Begin(
                     &p_Program->scenes.session, &p_Program->assets.gameplay,
                     &music,
@@ -423,10 +423,10 @@ static bool M_Update(const void *const input)
         return false;
     }
     const TRAM_FONT font = Fonts_Tram(&p_Program->display.font);
-    Presenter_Draw(
+    Present_Draw(
         text_visible, &p_Program->display.gaiji, &font,
         p_Program->display.text.first_cell,
-        TramDisplay_BlinkVisible(&p_Program->display.text));
+        Text_DisplayBlinkVisible(&p_Program->display.text));
     return true;
 }
 
@@ -487,7 +487,7 @@ void Program_Shutdown(void)
         p_Program->display.gaiji = p_Program->display.saved_gaiji;
         p_Program->display.font_saved = false;
     }
-    Presenter_Close();
+    Present_Close();
     Fonts_Close(&p_Program->display.font);
     AudioClock_Init(nullptr, nullptr, nullptr);
     GameAudio_Free(p_Program->audio.game);

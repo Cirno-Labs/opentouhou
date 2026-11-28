@@ -5,7 +5,7 @@
 // and portraits, both baked into MAIN.EXE and read from the data folder.
 
 #include "th02/assets/tiles.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/vfs.h"
 

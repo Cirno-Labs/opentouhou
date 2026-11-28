@@ -84,7 +84,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         memset(&m_Tram, 0x39, sizeof(m_Tram));
         TestClip_Set(0, 0, 639, 399);
 
-        Grcg_Init();
+        Draw_ChargerInit();
 
         Palette_Init();
         GAIJI glyphs;

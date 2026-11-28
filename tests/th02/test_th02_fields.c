@@ -41,21 +41,21 @@ TEST(original_text_keeps_unicode_and_source_byte_reveal_boundaries)
     memset(bytes, 0, sizeof(bytes));
     CHECK(strcmp(text.text, "Aあｱ") == 0);
 
-    Tram_Init();
+    Text_InitRam();
     const size_t used = arena.used;
-    Tram_PutText(79, 0, &text, 2, 0xabe1);
+    Text_PutText(79, 0, &text, 2, 0xabe1);
     CHECK_EQ_INT(m_Tram.codes[79], 'A');
     CHECK_EQ_INT(m_Tram.codes[80], 0x6102);
     CHECK_EQ_INT(m_Tram.codes[81], 0x6182);
     CHECK_EQ_INT(m_Tram.codes[82], 0);
     CHECK_EQ_INT(m_Tram.attributes[81], 0xabe1);
-    Tram_PutText(79, 0, &text, UINT16_MAX, 0x21);
+    Text_PutText(79, 0, &text, UINT16_MAX, 0x21);
     CHECK_EQ_INT(m_Tram.codes[80], 0x2204);
     CHECK_EQ_INT(m_Tram.codes[81], 0x2284);
     CHECK_EQ_INT(m_Tram.codes[82], 0xb1);
     CHECK_EQ_INT(m_Tram.attributes[82], 0x21);
     const TRAM before = m_Tram;
-    Tram_PutText(0, 0, &text, 0, 0);
+    Text_PutText(0, 0, &text, 0, 0);
     CHECK(memcmp(&m_Tram, &before, sizeof(m_Tram)) == 0);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
@@ -131,13 +131,13 @@ TEST(text_writes_keep_the_code_then_attribute_order_at_plane_boundaries)
     CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
 
     memset(&m_Tram, 0xa5, sizeof(m_Tram));
-    Tram_PutText(4095, 0, &text, 2, 0x4321);
+    Text_PutText(4095, 0, &text, 2, 0x4321);
     CHECK_EQ_INT(m_Tram.codes[4095], 'A');
     CHECK_EQ_INT(m_Tram.attributes[0], 0x6102);
     CHECK_EQ_INT(m_Tram.attributes[1], 0x6182);
     CHECK_EQ_INT(m_Tram.attributes[4095], 0x4321);
-    Tram_Init();
-    Tram_PutText(32767, 0, &text, UINT16_MAX, 0x21);
+    Text_InitRam();
+    Text_PutText(32767, 0, &text, UINT16_MAX, 0x21);
     CHECK_EQ_INT(m_Tram.codes[0], 0x2204);
     CHECK_EQ_INT(m_Tram.codes[1], 0x2284);
     CHECK_EQ_INT(m_Tram.codes[2], 'B');
@@ -150,12 +150,12 @@ TEST(single_character_writes_keep_ank_literals_and_wide_cell_attributes)
 {
     memset(&m_Tram, 0xa5, sizeof(m_Tram));
     const TRAM_CHARACTER space = { .code = ' ' };
-    Tram_PutCharacter(39, 24, &space, 0xe1);
+    Text_PutCharacter(39, 24, &space, 0xe1);
     CHECK_EQ_INT(m_Tram.codes[24 * 80 + 39], ' ');
     CHECK_EQ_INT(m_Tram.attributes[24 * 80 + 39], 0xe1);
     CHECK_EQ_INT(m_Tram.codes[24 * 80 + 40], 0xa5a5);
     const TRAM_CHARACTER nul = {};
-    Tram_PutCharacter(0, 0, &nul, 0x21);
+    Text_PutCharacter(0, 0, &nul, 0x21);
     CHECK_EQ_INT(m_Tram.codes[0], 0);
     CHECK_EQ_INT(m_Tram.attributes[0], 0x21);
     CHECK_EQ_INT(m_Tram.codes[1], 0xa5a5);
@@ -164,12 +164,12 @@ TEST(single_character_writes_keep_ank_literals_and_wide_cell_attributes)
     const uint8_t bytes[] = { 0x82, 0xa0 };
     TRAM_TEXT text;
     CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
-    Tram_PutCharacter(79, 0, &text.characters[0], 0x43e1);
+    Text_PutCharacter(79, 0, &text.characters[0], 0x43e1);
     CHECK_EQ_INT(m_Tram.codes[79], 0x2204);
     CHECK_EQ_INT(m_Tram.codes[80], 0x2284);
     CHECK_EQ_INT(m_Tram.attributes[79], 0x43e1);
     CHECK_EQ_INT(m_Tram.attributes[80], 0x43e1);
-    Tram_PutCharacter(32767, 0, &text.characters[0], 0x1234);
+    Text_PutCharacter(32767, 0, &text.characters[0], 0x1234);
     CHECK_EQ_INT(m_Tram.codes[0], 0x2284);
     CHECK_EQ_INT(m_Tram.attributes[0], 0x1234);
     Arena_Free(&arena);
@@ -185,8 +185,8 @@ TEST(single_code_conversion_preserves_extended_character_word_arithmetic)
     CHECK_EQ_INT(text.characters[0].code, 0x2177);
     CHECK_EQ_INT(text.characters[0].single_code, 0x21f7);
 
-    Tram_Init();
-    Tram_PutCharacter(0, 0, &text.characters[0], 0xe1);
+    Text_InitRam();
+    Text_PutCharacter(0, 0, &text.characters[0], 0xe1);
     CHECK_EQ_INT(m_Tram.codes[0], 0x21f7);
     CHECK_EQ_INT(m_Tram.codes[1], 0x21f7);
     Arena_Free(&arena);

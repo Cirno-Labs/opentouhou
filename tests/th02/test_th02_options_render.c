@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_tram_fixture.h"
+#include "th02/display/video.h"
 #include "th02/menu.h"
 #include "th02/options_menu/render.h"
 
@@ -18,8 +19,8 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    Grcg_Init();
-    Tram_Init();
+    Draw_ChargerInit();
+    Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Options renderer test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -34,7 +35,7 @@ TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
     FIXTURE fixture;
     M_Init(&fixture);
     TRAM_CONSOLE console;
-    TramConsole_Init(&console, 0x81);
+    Text_ConsoleInit(&console, 0x81);
     console.cursor_column = 31;
     console.cursor_row = 7;
     console.cursor_visible = console.system_line_visible = false;
@@ -97,8 +98,8 @@ TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Grcg_SetColor(7);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(7);
+    Draw_ChargerSetPlanes(1);
     const GRCG before = *g_Grcg;
     OptionsMenuRender_Put(
         &fixture.settings, &fixture.glyphs, fixture.text, 5, 0xc1);

@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_tram_fixture.h"
+#include "th02/display/text.h"
 #include "th02/stage/titles.c"
-#include "th02/tram.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -47,7 +47,7 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
     STAGE_TITLE_ASSETS assets;
     M_Assets(&g_HeapAllocator, &assets);
     for (uint8_t stage = 0; stage < 6; stage++) {
-        Tram_Init();
+        Text_InitRam();
         StageTitles_Begin(&assets, stage, false);
         CHECK_EQ_INT(m_Tram.codes[12 * 80 + 22], 0);
         StageTitles_Reveal();
@@ -84,7 +84,7 @@ TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
     STAGE_TITLE_ASSETS assets;
     M_Assets(&g_HeapAllocator, &assets);
 
-    Tram_Init();
+    Text_InitRam();
     StageTitles_Begin(&assets, 2, true);
     StageTitles_Reveal();
     const TRAM before = m_Tram;

@@ -1,10 +1,8 @@
 #include "th02/dialogue/render.h"
 
-#include "th02/clip.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 #include "th02/stage.h"
-#include "th02/video.h"
 
 #include "core/base/assert.h"
 
@@ -33,7 +31,7 @@ static void M_Wipe(void *const context)
 {
     DIALOGUE_RENDER *const render = context;
     for (uint16_t line = 0; line < 2; line++) {
-        Tram_PutText(14, 21 + line, &render->assets->blank, UINT16_MAX, 0xe1);
+        Text_PutText(14, 21 + line, &render->assets->blank, UINT16_MAX, 0xe1);
     }
 }
 
@@ -47,9 +45,9 @@ static void M_Face(void *const context, const int16_t image)
     }
     ASSERT(g_Grcg->mode == 0);
     if (image == 255) {
-        Grcg_SetColor(0);
+        Draw_ChargerSetColor(0);
         Draw_BoxFill(g_Clip, 40, top, 87, top + 47);
-        Grcg_Off();
+        Draw_ChargerOff();
         return;
     }
     ASSERT(image >= 0 && image + 34 < render->assets->faces.count);
@@ -77,7 +75,7 @@ static void M_Text(
         render->show_continues && box == render->continued_box && line == 0
         ? &render->continued_line
         : &render->assets->boxes[box].lines[line];
-    Tram_PutText(14, 21 + line, text, bytes, 0xe1);
+    Text_PutText(14, 21 + line, text, bytes, 0xe1);
 }
 
 DIALOGUE_VIEW DialogueRender_View(DIALOGUE_RENDER *const render)

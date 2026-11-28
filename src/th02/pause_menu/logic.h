@@ -2,8 +2,8 @@
 
 // The pause menu: Resume or Quit, with a confirmation prompt on Quit.
 
+#include "th02/display/palette.h"
 #include "th02/input.h"
-#include "th02/palette.h"
 #include "th02/pause_menu/render.h"
 
 typedef enum {

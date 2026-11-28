@@ -2,8 +2,8 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "th02/background.h"
 #include "th02/background/private.h"
-#include "th02/grcg.h"
-#include "th02/video.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -19,7 +19,7 @@ TEST(source_strip_initial_rows_and_full_redraw_keep_the_unfilled_last_row)
     memset(g_Video.pages[1], 12, VIDEO_PAGE_SIZE);
     Video_ShowPage(1);
     Video_SetSplit(123, 45, 67);
-    Grcg_Init();
+    Draw_ChargerInit();
     uint8_t pixels[TILE_SOURCE_COUNT * 256];
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
         memset(pixels + image * 256, image % 16, 256);
@@ -110,8 +110,8 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 7, VIDEO_PAGE_SIZE);
 
-    Grcg_SetColor(5);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(5);
+    Draw_ChargerSetPlanes(1);
     TestClip_Set(600, 20, 607, 25);
     memset(&p_Background->cache, 0, sizeof(p_Background->cache));
     p_Background->cache.mode = TILE_DISABLED;
@@ -143,7 +143,7 @@ TEST(source_strip_uses_only_loaded_tiles_and_blanks_unloaded_slots)
     Arena_Init(&arena, "TH02 bounded tile sources", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     const uint16_t counts[] = { 0, 1, 27, 99, 100, 101 };
-    Grcg_Init();
+    Draw_ChargerInit();
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {
         const uint16_t count = counts[c];
         uint8_t *const pixels = count == 0 ? nullptr : Mem_Alloc(count * 256);

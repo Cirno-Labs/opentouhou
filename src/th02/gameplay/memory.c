@@ -2,7 +2,7 @@
 
 #include "th02/bomb.h"
 #include "th02/demo.h"
-#include "th02/video.h"
+#include "th02/display/video.h"
 
 #include "core/base/assert.h"
 

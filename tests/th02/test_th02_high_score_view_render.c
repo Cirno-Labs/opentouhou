@@ -17,14 +17,14 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Tram_Init();
+    Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Video_Init(&g_HeapAllocator);
     memset(g_Video.pages[0], 7, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 7, VIDEO_PAGE_SIZE);
     memset(&m_Tram, 0x5a, sizeof(m_Tram));
-    Clip_Reset();
-    Grcg_Init();
+    Draw_ClipReset();
+    Draw_ChargerInit();
     Palette_Init();
     p_Palette->tone = 50;
     Saves_DefaultScores(&fixture->scores);

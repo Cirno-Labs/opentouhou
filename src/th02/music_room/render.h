@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/title.h"
 
 #define MUSIC_ROOM_TRACK_COUNT 15

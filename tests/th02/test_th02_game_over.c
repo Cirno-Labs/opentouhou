@@ -13,7 +13,7 @@ typedef struct {
 static void M_Begin(FIXTURE *const f)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Tram_Init();
+    Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     f->session.rank = 1;
