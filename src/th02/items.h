@@ -1,9 +1,9 @@
 #pragma once
 
 #include "th02/assets/sprites.h"
-#include "th02/entity.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
+#include "th02/playfield.h"
 #include "th02/random.h"
 
 #define ITEM_COUNT 20

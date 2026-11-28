@@ -4,8 +4,8 @@
 // miss animation.
 
 #include "th02/display/patterns.h"
-#include "th02/entity.h"
 #include "th02/input.h"
+#include "th02/playfield.h"
 
 typedef struct {
     ENTITY_POINT position[2];
@@ -117,3 +117,7 @@ void Player_ClearMissGameOver(void);
 // cadence; leaves player.hit=255 on game over.
 void Player_UpdateMiss(
     PLAYFIELD_PAGES pages, const PATTERN_BANK *patterns, uint8_t start_bombs);
+
+// Draws the player into a boss scene with both type-A options, whatever
+// the shot and power.
+void Player_DrawScene(const PATTERN_BANK *patterns);

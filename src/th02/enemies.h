@@ -5,7 +5,7 @@
 
 #include "th02/assets/stages.h"
 #include "th02/display/patterns.h"
-#include "th02/entity.h"
+#include "th02/playfield.h"
 
 #define ENEMY_COUNT 25
 

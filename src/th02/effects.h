@@ -7,7 +7,7 @@
 
 #include "th02/assets/sprites.h"
 #include "th02/display/draw.h"
-#include "th02/entity.h"
+#include "th02/playfield.h"
 
 #define SPARK_COUNT 64
 

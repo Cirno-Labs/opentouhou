@@ -12,7 +12,9 @@
 static GRCG m_Grcg;
 const GRCG *const g_Grcg = &m_Grcg;
 
-void Draw_ChargerWriteByte(const uint16_t offset, const uint8_t mask)
+// Writes one byte through the charger: tile mode stores the tiles, RMW
+// mode only the masked bits; with charging off, the blue plane gets mask.
+static void M_ChargerWriteByte(const uint16_t offset, const uint8_t mask)
 {
     for (uint8_t plane = 0; plane < 4; plane++) {
         if (m_Grcg.mode == 0) {
@@ -30,10 +32,10 @@ void Draw_ChargerWriteByte(const uint16_t offset, const uint8_t mask)
     }
 }
 
-void Draw_ChargerWriteWord(const uint16_t offset, const uint16_t mask)
+static void M_ChargerWriteWord(const uint16_t offset, const uint16_t mask)
 {
-    Draw_ChargerWriteByte(offset, mask >> 8);
-    Draw_ChargerWriteByte(offset + 1, mask & 255);
+    M_ChargerWriteByte(offset, mask >> 8);
+    M_ChargerWriteByte(offset + 1, mask & 255);
 }
 
 void Draw_ChargerInit(void)
@@ -46,7 +48,7 @@ void Draw_ChargerLoadTile(const uint8_t plane, const uint8_t byte)
     m_Grcg.tiles[plane] = byte;
 }
 
-void Draw_ChargerSetTiles(const uint8_t tile)
+static void M_ChargerSetTiles(const uint8_t tile)
 {
     memset(m_Grcg.tiles, tile, sizeof(m_Grcg.tiles));
 }
@@ -252,7 +254,7 @@ void Draw_BoxFill(
                 }
             }
             const uint16_t offset = y * 80 + byte;
-            Draw_ChargerWriteByte(offset, mask);
+            M_ChargerWriteByte(offset, mask);
         }
     }
 }
@@ -296,7 +298,7 @@ void Draw_VLine(
     }
     const uint8_t mask = 0x80u >> (x & 7);
     for (int32_t y = first; y <= last; y++) {
-        Draw_ChargerWriteByte(y * 80 + x / 8, mask);
+        M_ChargerWriteByte(y * 80 + x / 8, mask);
     }
 }
 
@@ -338,7 +340,7 @@ void Draw_Line(
     if (dx <= dy) {
         const uint32_t step = dx == dy ? 65536u : (uint32_t)dx * 65536u / dy;
         for (int32_t i = 0; i <= dy; i++) {
-            Draw_ChargerWriteByte(y1 * 80 + x1 / 8, 0x80u >> (x1 & 7));
+            M_ChargerWriteByte(y1 * 80 + x1 / 8, 0x80u >> (x1 & 7));
             error += step;
             x1 += error >> 16;
             error &= 65535;
@@ -351,7 +353,7 @@ void Draw_Line(
         for (int32_t x = x1; x <= x2; x++) {
             const uint16_t next = y1 * 80 + x / 16 * 2;
             if (next != address) {
-                Draw_ChargerWriteWord(address, mask);
+                M_ChargerWriteWord(address, mask);
                 address = next;
                 mask = 0;
             }
@@ -362,7 +364,7 @@ void Draw_Line(
                 error &= 65535;
             }
         }
-        Draw_ChargerWriteWord(address, mask);
+        M_ChargerWriteWord(address, mask);
     }
 }
 
@@ -1032,7 +1034,7 @@ static void M_BlitOverPut8(
 static void M_Tiles(const uint8_t tile)
 {
     Draw_ChargerOff();
-    Draw_ChargerSetTiles(tile);
+    M_ChargerSetTiles(tile);
 }
 
 void Draw_Sprite(

@@ -2,11 +2,11 @@
 
 // The scrolling tile background: the tiles on screen, which ones sprites
 // covered and need redrawing, the strip scrolling in from the map, the
-// files they come from, the stage's page scroll and its eye backdrop.
+// files they come from, and the stage's page scroll and its eye backdrop.
 
 #include "th02/assets/pictures.h"
 #include "th02/assets/tiles.h"
-#include "th02/entity.h"
+#include "th02/playfield.h"
 
 #define TILE_COLUMNS 24
 #define TILE_ROWS 25

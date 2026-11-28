@@ -1,7 +1,10 @@
 #pragma once
 
+// The slot states, points and pages that every playfield entity uses.
+
 #include "core/base/types.h"
 
+// The slot state of a playfield entity.
 typedef enum {
     ENTITY_FREE,
     ENTITY_ACTIVE,

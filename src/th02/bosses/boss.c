@@ -91,19 +91,6 @@ static int16_t M_SceneRoll(const int16_t top)
     return result >= 400 ? result - 400 : result;
 }
 
-void Boss_DrawPlayer(const PATTERN_BANK *const patterns)
-{
-    Draw_SpriteRoll(
-        M_ScenePattern(patterns, 0), g_Player->current.x,
-        M_SceneRoll(g_Player->current.y));
-    const ENTITY_POINT option = g_Player->option[g_Background->pages.back];
-    Draw_SpriteRollTiny(
-        M_ScenePattern(patterns, 72), option.x, M_SceneRoll(option.y));
-    Draw_SpriteRollTiny(
-        M_ScenePattern(patterns, 72), Math16_Wrap((int32_t)option.x + 48),
-        M_SceneRoll(option.y));
-}
-
 void Boss_DrawBorder(const PATTERN_BANK *const patterns)
 {
     const int16_t first = M_SceneRoll(320);
@@ -122,7 +109,7 @@ void Boss_DrawSummon(const PATTERN_BANK *const patterns)
         Draw_Sprite(
             M_ScenePattern(patterns, 128 + i), 96 + (i % 8) * 32, (i / 8) * 32);
     }
-    Boss_DrawPlayer(patterns);
+    Player_DrawScene(patterns);
     Boss_DrawBorder(patterns);
 }
 
