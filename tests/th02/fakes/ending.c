@@ -175,3 +175,13 @@ bool Ending_Update(const TH02_INPUT *input, bool music_active, uint16_t measure)
     Fake_Called("Ending_Update");
     return Fake_GetReturn("Ending_Update", 0) != 0;
 }
+
+RESULT Ending_Load(
+    VFS *files, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    ENDING_ASSETS *out)
+{
+    Fake_Called("Ending_Load");
+    return Fake_GetReturn("Ending_Load", 0) != 0
+        ? FAIL("Ending_Load fake failure")
+        : OK;
+}

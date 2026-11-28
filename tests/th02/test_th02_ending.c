@@ -6,7 +6,6 @@
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
-#include "th02/ending/assets.h"
 #include "th02/screens/ending.h"
 #include "th02/wait.h"
 
@@ -627,7 +626,7 @@ TEST(failed_cache_load_clears_all_views_and_leaves_the_group_to_its_owner)
     const DRAW_TEXT_FONT font = { M_FontFailure, &calls };
     const ENDING_ASSETS empty = {};
     CHECK(!Result_Ignore(
-        EndingAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
+        Ending_Load(files, &font, Arena_Allocator(&arena), &assets)));
     CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
     CHECK_EQ_INT(calls, 1);
     Vfs_Destroy(files);

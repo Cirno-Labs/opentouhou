@@ -53,3 +53,13 @@ void Opening_Shutdown(void)
 {
     Fake_Called("Opening_Shutdown");
 }
+
+RESULT Opening_Load(
+    VFS *files, TEXT_FONT *font, const ALLOCATOR *allocator,
+    OPENING_ASSETS *assets)
+{
+    Fake_Called("Opening_Load");
+    return Fake_GetReturn("Opening_Load", 0) != 0
+        ? FAIL("Opening_Load fake failure")
+        : OK;
+}

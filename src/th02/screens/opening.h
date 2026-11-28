@@ -1,9 +1,25 @@
 #pragma once
 
-#include "th02/opening/assets.h"
+#include "th02/assets/fonts.h"
 #include "th02/screens/main_menu.h"
 #include "th02/screens/menu.h"
 #include "th02/screens/music_room.h"
+#include "th02/screens/options.h"
+#include "th02/screens/scores.h"
+#include "th02/screens/shot_select.h"
+
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
+
+typedef struct {
+    BFNT logo;
+    GAIJI gaiji;
+    TITLE_ASSETS title;
+    OPTIONS_MENU_TEXT reduction[3];
+    HIGH_SCORE_VIEW_ASSETS scores;
+    MUSIC_ROOM_ASSETS music;
+    SHOT_SELECT_ASSETS shots;
+} OPENING_ASSETS;
 
 typedef struct {
     void (*title)(void *context, const TITLE_AUDIO_REQUEST *request);
@@ -49,3 +65,9 @@ OPENING_EVENTS Opening_Update(
     bool reference_edge, uint16_t keys, bool skip_logo);
 MAIN_MENU_EVENTS Opening_Resume(uint16_t keys);
 void Opening_Shutdown(void);
+
+// Loads the opening into an allocator group that outlives every scene;
+// failure leaves cleanup to the group.
+RESULT Opening_Load(
+    VFS *files, TEXT_FONT *font, const ALLOCATOR *allocator,
+    OPENING_ASSETS *assets);

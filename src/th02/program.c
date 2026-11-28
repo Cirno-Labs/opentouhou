@@ -18,7 +18,6 @@
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
-#include "th02/opening/assets.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/score.h"
@@ -283,7 +282,7 @@ static GAMEPLAY_MUSIC M_GameplayAudio(const bool demo)
 static RESULT M_LoadAssets(VFS *const files)
 {
     MUST(Demos_Load(files, m_Program.assets.demos));
-    RESULT result = OpeningAssets_Load(
+    RESULT result = Opening_Load(
         files, &m_Program.display.font,
         Arena_Allocator(&m_Program.assets.arena), &m_Program.assets.opening);
     if (IS_OK(result)) {
@@ -328,7 +327,7 @@ static RESULT M_LoadAssets(VFS *const files)
     }
     if (IS_OK(result)) {
         const DRAW_TEXT_FONT font = Fonts_Graphics(&m_Program.display.font);
-        result = EndingAssets_Load(
+        result = Ending_Load(
             files, &font, Arena_Allocator(&m_Program.assets.arena),
             &m_Program.assets.ending);
     }

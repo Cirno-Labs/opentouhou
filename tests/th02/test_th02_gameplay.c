@@ -12,7 +12,7 @@
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
-#include "th02/gameplay/gameplay.h"
+#include "th02/gameplay.h"
 #include "th02/player.h"
 #include "th02/session.h"
 #include "th02/shots.h"
