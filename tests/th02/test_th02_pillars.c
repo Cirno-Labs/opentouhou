@@ -1,7 +1,7 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_player_graphics.h"
-#include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
@@ -220,7 +220,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                     const int32_t values[] = {
                         m_Pillars.current.x,  m_Pillars.current.y,
                         m_Pillars.frames_new, m_Pillars.enabled,
-                        m_Player.hit,         m_Rng.cursor,
+                        m_Player.hit,         fake_Rng.cursor,
                         g_Grcg->mode,         g_Video.drawing_page,
                     };
                     for (size_t i = 0; i < ARRAY_SIZE(values); i++) {

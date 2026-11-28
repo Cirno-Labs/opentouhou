@@ -1,9 +1,9 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_player_fixture.h"
-#include "tests/th02/th02_random_fixture.h"
 #include "th02/bullets.c"
 #include "th02/bullets.h"
-#include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/random.h"
 
@@ -13,7 +13,7 @@ TEST(spawn_checks_keep_order_and_easy_slow_cycle)
 {
     Bullets_Init();
     Player_Init();
-    m_Performance.value = 0;
+    fake_Performance.value = 0;
     m_Spawn.slow_cycle = 255;
     M_InitSpawn(0);
     CHECK_EQ_INT(m_Spawn.slow_cycle, 255);
@@ -33,11 +33,11 @@ TEST(spawn_checks_keep_order_and_easy_slow_cycle)
     CHECK_EQ_INT(speed, 6);
     M_InitSpawn(1);
     speed = 256;
-    m_Performance.value = 256;
+    fake_Performance.value = 256;
     CHECK(!M_Tune(&speed));
     CHECK_EQ_INT(speed, 256);
     speed = 100;
-    m_Performance.value = -6;
+    fake_Performance.value = -6;
     CHECK(!M_Tune(&speed));
     CHECK_EQ_INT(speed, 88);
 }
@@ -105,11 +105,11 @@ TEST(pattern_directions_preserve_order_mirroring_and_unknown_codes)
 
 TEST(random_direction_consumes_angle_then_speed_across_cursor_wrap)
 {
-    memset(&m_Rng, 0, sizeof(m_Rng));
-    m_Rng.seed = 123;
-    m_Rng.cursor = 255;
-    m_Rng.ring[255] = 32;
-    m_Rng.ring[0] = 255;
+    memset(&fake_Rng, 0, sizeof(fake_Rng));
+    fake_Rng.seed = 123;
+    fake_Rng.cursor = 255;
+    fake_Rng.ring[255] = 32;
+    fake_Rng.ring[0] = 255;
     const BULLET_DIRECTION direction =
         M_Direction(BULLET_RANDOM_SPEED, 250, 250, INT16_MAX);
     CHECK_EQ_INT(direction.angle, 26);
@@ -117,6 +117,6 @@ TEST(random_direction_consumes_angle_then_speed_across_cursor_wrap)
     CHECK_EQ_INT(direction.next_index, 251);
     CHECK(direction.last);
     CHECK(!direction.aimed);
-    CHECK_EQ_INT(m_Rng.cursor, 1);
-    CHECK_EQ_INT(m_Rng.seed, 123);
+    CHECK_EQ_INT(fake_Rng.cursor, 1);
+    CHECK_EQ_INT(fake_Rng.seed, 123);
 }
