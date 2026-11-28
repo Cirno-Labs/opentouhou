@@ -13,13 +13,14 @@
 // against the score, with Monte Carlo tree search. A node is a run prefix
 // that survived; the root ends after the script's frames. Each iteration
 // descends from the root by UCB1, value + 0.02 * sqrt(ln(parent visits) /
-// visits), to the first node with fewer than 16 children, and plays one
-// new child segment after its run, followed by 90 frames without input. The
-// segment is either 150 frames of random holds or, for every second child, the
-// holds of the node's best child with one to three holds changed, lengthened,
-// shortened, swapped or replaced. A child whose setbacks rise in that time dies
-// and is never selected. Each visit, dead or alive, counts at every node above
-// it.
+// visits), to the first node with fewer than 16 children, and plays one new
+// child segment after its run, followed by a tail of random holds that it
+// reports the length of but that never drops the child. The segment is
+// either 150 frames of random holds or, for every second child, the holds
+// of the node's best child with one to three holds changed, lengthened,
+// shortened, swapped or replaced. A child whose setbacks rise during its
+// segment dies and is never selected. Each visit, dead or alive, counts at
+// every node above it.
 //
 // A node's value is the share of its siblings whose best descendant does
 // not beat its own, in score and then run length, times the share of its
@@ -34,8 +35,8 @@
 // candidates; it saves the run of that node, or of the best node in score
 // and then run length. With --minimize, the search instead grows one run by
 // random segments that add setbacks or end the game: they play up to 3000
-// frames, stop at the setback and need no idle frames. All randomness comes
-// from --seed, so the same arguments always give the same run.
+// frames and stop at the setback, with no tail. All randomness comes from
+// --seed, so the same arguments always give the same run.
 //
 // On Linux, a node's run continues from a snapshot (snapshot.h) at its end
 // instead of a fresh start. At most 256 snapshots live; a node whose
@@ -80,11 +81,6 @@ typedef struct {
     int32_t (*setbacks)(void);
     RECORDER_SCORE (*score)(void);
     bool (*has_ended)(void);
-    // Gives how many frames without input the search plays after each
-    // segment, in a throwaway copy, to drop a segment that ends where the
-    // player dies a moment later; they are not added to the run. nullptr
-    // gives 90.
-    int32_t (*idle_frames)(void);
     // Saves the run that has just played: frames input structs, one per
     // frame from the first.
     RESULT (*save)(const char *path, const void *inputs, int32_t frames);
