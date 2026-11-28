@@ -213,8 +213,8 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
     for (unsigned late_music = 0; late_music < 2; late_music++) {
         FIXTURE fixture;
         M_FixtureInit(&fixture);
-        MUSIC_WAIT wait;
-        Audio_InitWait(&wait);
+        MUSIC_FADE wait;
+        Audio_InitFade(&wait);
         MUSIC_REQUEST request = { 0 };
         fixture.music.entry = &wait;
         fixture.music.stage = M_StageMusic;
@@ -227,7 +227,7 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
             CHECK_EQ_INT(g_Stage->world.frame, 0);
             CHECK_EQ_INT(request.calls, 0);
         }
-        Audio_StopWait(&wait);
+        Audio_MuteFade(&wait);
         if (late_music == 0) {
             CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
             Wait_VSync();

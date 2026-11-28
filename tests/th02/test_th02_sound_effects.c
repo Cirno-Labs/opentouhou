@@ -102,10 +102,10 @@ TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_WAIT wait;
-    MUSIC_WAIT expected_wait;
-    Audio_InitWait(&wait);
-    Audio_InitWait(&expected_wait);
+    MUSIC_FADE wait;
+    MUSIC_FADE expected_wait;
+    Audio_InitFade(&wait);
+    Audio_InitFade(&expected_wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
@@ -121,7 +121,7 @@ TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
     Pmd_Render(sound.expected, nullptr, 480);
     Pmd_Effect(sound.expected, 16);
     TestSound_Check(&sound, -1);
-    Audio_AdvanceWait(&expected_wait, 960);
+    Audio_AdvanceFade(&expected_wait, 960);
     CHECK(memcmp(&wait, &expected_wait, sizeof(wait)) == 0);
     CHECK(!Audio_Failed());
     Audio_InitClock(nullptr, nullptr, nullptr);
@@ -132,8 +132,8 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_WAIT wait;
-    Audio_InitWait(&wait);
+    MUSIC_FADE wait;
+    Audio_InitFade(&wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
@@ -151,8 +151,8 @@ TEST(measured_clock_requires_its_origin)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_WAIT wait;
-    Audio_InitWait(&wait);
+    MUSIC_FADE wait;
+    Audio_InitFade(&wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
     const INPUT_TIME_SAMPLE clock = { .key = INPUT_TIME_FRAME,
                                       .microseconds = 1000000 };
@@ -168,10 +168,10 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_WAIT wait;
-    MUSIC_WAIT expected_wait;
-    Audio_InitWait(&wait);
-    Audio_InitWait(&expected_wait);
+    MUSIC_FADE wait;
+    MUSIC_FADE expected_wait;
+    Audio_InitFade(&wait);
+    Audio_InitFade(&expected_wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
@@ -183,7 +183,7 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     TestSound_Check(&sound, 2);
-    Audio_AdvanceWait(&expected_wait, 480);
+    Audio_AdvanceFade(&expected_wait, 480);
     CHECK(memcmp(&wait, &expected_wait, sizeof(wait)) == 0);
     CHECK(!Audio_Failed());
     Audio_InitClock(nullptr, nullptr, nullptr);

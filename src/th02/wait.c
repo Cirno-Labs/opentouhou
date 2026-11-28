@@ -1,5 +1,7 @@
 #include "th02/wait.h"
 
+#include "core/base/assert.h"
+
 #include <string.h>
 
 VSYNC_COUNTERS g_VSync;
@@ -34,14 +36,21 @@ static void M_Frames(WAIT *const wait, const uint16_t frames)
     g_VSync.count1 = 0;
 }
 
+static void M_BeginKey(WAIT *const wait, const INPUT_SAMPLE *const input)
+{
+    M_Begin(wait, WAIT_KEY);
+    wait->key_frames_left = 2;
+    wait->key_pending = Input_AnyWaitKey(input);
+}
+
 static bool M_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
 {
-    if (wait->key.phase == KEY_WAIT_DONE) {
+    if (wait->key_phase == WAIT_KEY_DONE) {
         return true;
     }
     while (wait->key_frames < 2 && wait->key_frames < g_VSync.count1) {
         wait->key_frames++;
-        if (Input_AdvanceWait(&wait->key, input)) {
+        if (Wait_StepKey(wait, input)) {
             return true;
         }
     }
@@ -71,9 +80,41 @@ void Wait_Edge(WAIT *const wait)
 
 void Wait_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
 {
-    M_Begin(wait, WAIT_KEY);
-    Input_BeginWait(&wait->key, input);
+    M_BeginKey(wait, input);
     M_Frames(wait, 2);
+}
+
+void Wait_KeyFrames(WAIT *const wait, const INPUT_SAMPLE *const input)
+{
+    M_BeginKey(wait, input);
+}
+
+bool Wait_StepKey(WAIT *const wait, const INPUT_SAMPLE *const input)
+{
+    ASSERT(
+        wait->key_phase >= WAIT_KEY_RELEASE
+        && wait->key_phase <= WAIT_KEY_DONE);
+    if (wait->key_phase == WAIT_KEY_DONE) {
+        return true;
+    }
+    ASSERT(wait->key_frames_left == 1 || wait->key_frames_left == 2);
+    wait->key_frames_left--;
+    if (wait->key_frames_left != 0) {
+        return false;
+    }
+    const bool held = Input_AnyWaitKey(input);
+    if (wait->key_phase == WAIT_KEY_RELEASE) {
+        if (!wait->key_pending && !held) {
+            wait->key_phase = WAIT_KEY_PRESS;
+        }
+    } else if (wait->key_pending || held) {
+        wait->key_phase = WAIT_KEY_DONE;
+        wait->key_pending = false;
+        return true;
+    }
+    wait->key_frames_left = 2;
+    wait->key_pending = held;
+    return false;
 }
 
 void Wait_Fade(

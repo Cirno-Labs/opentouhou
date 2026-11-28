@@ -105,18 +105,6 @@ typedef struct {
     size_t clock_count;
 } INPUT_SAMPLE;
 
-typedef enum {
-    KEY_WAIT_RELEASE,
-    KEY_WAIT_PRESS,
-    KEY_WAIT_DONE,
-} KEY_WAIT_PHASE;
-
-typedef struct {
-    KEY_WAIT_PHASE phase;
-    uint8_t frames_left;
-    bool pending;
-} KEY_WAIT;
-
 extern const INPUT_SCHEMA g_InputSchema;
 
 // Returns the key mask, keeping contradictory bits; Space and Z both shoot.
@@ -127,7 +115,3 @@ bool Input_LogoKey(const INPUT_SAMPLE *sample);
 
 // Reports a key in BIOS groups 5, 3 or 0, other than Space and movement.
 bool Input_AnyWaitKey(const INPUT_SAMPLE *sample);
-
-// Starts a release-then-press wait that samples every second frame.
-void Input_BeginWait(KEY_WAIT *wait, const INPUT_SAMPLE *sample);
-bool Input_AdvanceWait(KEY_WAIT *wait, const INPUT_SAMPLE *sample);

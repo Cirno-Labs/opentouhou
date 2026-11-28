@@ -3,7 +3,7 @@
 // The game's audio output: one stream in which the PMD music and the sound
 // effects share the music group, as they share one FM chip in the
 // original; the clock that keeps PMD's rendering in step with each
-// frame's measured samples; the fade wait a scene polls before it
+// frame's measured samples; the music fade a scene polls before it
 // switches songs; and the sound effects of huuma.efc, named by where the
 // game plays them (a sound that serves unrelated events lists the
 // others), queued to PMD by priority.
@@ -19,7 +19,7 @@ typedef struct {
     uint8_t timer_a;
     uint8_t volume;
     uint8_t speed;
-} MUSIC_WAIT;
+} MUSIC_FADE;
 
 // clang-format off
 typedef enum {
@@ -60,25 +60,28 @@ void Audio_Free(GAME_AUDIO *output);
 extern RESULT (*g_AudioRenderClock)(
     GAME_AUDIO *output, PMD *pmd, size_t frames);
 
-// Starts the wait clock at 48000 Hz with Timer A=0; StartWait and StopWait
-// keep its phase.
-void Audio_InitWait(MUSIC_WAIT *wait);
-void Audio_StartWait(MUSIC_WAIT *wait);
-void Audio_StopWait(MUSIC_WAIT *wait);
+// Starts the fade clock at 48000 Hz with Timer A=0.
+void Audio_InitFade(MUSIC_FADE *fade);
+
+// Sets full volume and stops the fade, keeping the clock's phase.
+void Audio_ClearFade(MUSIC_FADE *fade);
+
+// Sets attenuation 255 and stops the fade, keeping the clock's phase.
+void Audio_MuteFade(MUSIC_FADE *fade);
 
 // Advances by frames 48000-Hz samples, fading every eighth A count; the
 // fade speed clears only past 255, not at it.
-void Audio_AdvanceWait(MUSIC_WAIT *wait, uint32_t frames);
+void Audio_AdvanceFade(MUSIC_FADE *fade, uint32_t frames);
 
 // Starts a fade at speed 1..127.
-void Audio_FadeOutWait(MUSIC_WAIT *wait, uint8_t speed);
+void Audio_FadeOut(MUSIC_FADE *fade, uint8_t speed);
 
 // Reports whether attenuation reached 255.
-bool Audio_WaitReady(const MUSIC_WAIT *wait);
+bool Audio_FadeDone(const MUSIC_FADE *fade);
 
-// Binds the driver, output and fade wait until the next Init; output may
+// Binds the driver, output and music fade until the next Init; output may
 // be null.
-void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_WAIT *wait);
+void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_FADE *fade);
 
 // Begins a tick with its measured samples, valid during the tick; without
 // them the tick takes the fixed interval.

@@ -699,7 +699,7 @@ static void M_BeginStage(
     Enemies_ResetStage();
     Wait_Delay(&m_Gameplay.wait, 100);
     if (m_Gameplay.music.entry == nullptr
-        || Audio_WaitReady(m_Gameplay.music.entry)) {
+        || Audio_FadeDone(m_Gameplay.music.entry)) {
         M_FinishStageSetup();
     }
 }
@@ -845,7 +845,7 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }
     if (m_Gameplay.phase == GAMEPLAY_MUSIC_FADE) {
-        if (!Audio_WaitReady(m_Gameplay.music.entry)) {
+        if (!Audio_FadeDone(m_Gameplay.music.entry)) {
             return GAMEPLAY_RUNNING;
         }
         M_FinishStageSetup();
