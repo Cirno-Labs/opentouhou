@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_palette_fixture.h"
+#include "th02/assets/pictures.h"
 #include "th02/palette.h"
 
 #include "core/io/reader.h"
@@ -163,7 +164,7 @@ TEST(rgb_reads_only_one_palette_and_keeps_tone)
 
     Palette_Init();
     p_Palette->tone = -123;
-    CHECK(Result_Ignore(Palette_ReadRgb(&reader, p_Palette->colors)));
+    CHECK(Result_Ignore(Pictures_ReadPalette(&reader, p_Palette->colors)));
     CHECK_EQ_INT(Reader_Tell(&reader), 48);
     CHECK_EQ_INT(Reader_Remaining(&reader), 3);
     CHECK_EQ_INT(p_Palette->colors[0][0], 0);
@@ -185,7 +186,7 @@ TEST(rgb_short_stream_expands_the_retained_channels_without_rejecting_them)
     p_Palette->colors[1][1] = 0x24;
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(Result_Ignore(Palette_ReadRgb(&reader, p_Palette->colors)));
+    CHECK(Result_Ignore(Pictures_ReadPalette(&reader, p_Palette->colors)));
     CHECK_EQ_INT(Reader_Tell(&reader), 4);
     CHECK_EQ_INT(p_Palette->colors[0][0], 0x22);
     CHECK_EQ_INT(p_Palette->colors[0][1], 0x11);
@@ -196,7 +197,7 @@ TEST(rgb_short_stream_expands_the_retained_channels_without_rejecting_them)
     Reader_Close(&reader);
     p_Palette->colors[0][0] = 0x08;
     Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
-    CHECK(Result_Ignore(Palette_ReadRgb(&reader, p_Palette->colors)));
+    CHECK(Result_Ignore(Pictures_ReadPalette(&reader, p_Palette->colors)));
     CHECK_EQ_INT(p_Palette->colors[0][0], 0x88);
     CHECK(!Reader_Failed(&reader));
     Reader_Close(&reader);
@@ -210,7 +211,7 @@ TEST(rgb_prefailed_reader_keeps_the_palette_unchanged)
 
     Palette_Init();
     const PALETTE_STATE before = (*p_Palette);
-    CHECK(!Result_Ignore(Palette_ReadRgb(&reader, p_Palette->colors)));
+    CHECK(!Result_Ignore(Pictures_ReadPalette(&reader, p_Palette->colors)));
     CHECK(memcmp(&before, p_Palette, sizeof((*p_Palette))) == 0);
     Reader_Close(&reader);
 }
@@ -224,7 +225,7 @@ TEST(resource_rgb_decode_keeps_live_palette_independent)
     const uint8_t bytes[] = { 1, 2, 3 };
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(Result_Ignore(Palette_ReadRgb(&reader, colors)));
+    CHECK(Result_Ignore(Pictures_ReadPalette(&reader, colors)));
     Reader_Close(&reader);
     CHECK_EQ_INT(colors[0][0], 17);
     CHECK_EQ_INT(colors[0][1], 34);

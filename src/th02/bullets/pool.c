@@ -8,7 +8,6 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
-#include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
 
@@ -126,33 +125,6 @@ static void M_Pellet(
             offset -= 32000;
         }
     }
-}
-
-static RESULT M_Fill(
-    BULLET_IMAGES *const out, const uint8_t *const pellet,
-    const size_t pellet_size)
-{
-    FAIL_IF(pellet_size != 8, "Invalid pellet.bmp size");
-    for (size_t shift = 0; shift < 8; shift++) {
-        for (size_t row = 0; row < 8; row++) {
-            out->rows[shift][row] =
-                (uint16_t)((pellet[row] >> shift)
-                           | ((unsigned)pellet[row] << (16 - shift)));
-        }
-    }
-    return OK;
-}
-
-RESULT BulletImages_Load(VFS *const files, BULLET_IMAGES *const out)
-{
-    memset(out, 0, sizeof(*out));
-    uint8_t *pellet;
-    size_t pellet_size;
-    MUST(SpriteSheet_Load(
-        files, "pellet.bmp", 8, 8, &g_HeapAllocator, &pellet, &pellet_size));
-    const RESULT result = M_Fill(out, pellet, pellet_size);
-    Mem_Free(pellet);
-    return result;
 }
 
 void Bullets_Init(void)

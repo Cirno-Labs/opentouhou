@@ -40,10 +40,6 @@ void Palette_Reset(void);
 // Imports all eight channel bits and ignores alpha.
 void Palette_Import(const GFX_COLOR colors[16]);
 
-// Reads 4-bit RGB as value | (value << 4); as in retail, a short read keeps
-// the unread channels and expands them too.
-RESULT Palette_ReadRgb(READER *reader, uint8_t colors[16][3]);
-
 // Recolors the current palette in place from the reader's bytes.
 RESULT Palette_Recolor(READER *reader);
 

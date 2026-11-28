@@ -388,7 +388,7 @@ TEST(pellet_mask_loading_owns_pre_shifted_rows)
 {
     VFS *const vfs = Th02Test_Sprites();
     BULLET_IMAGES images;
-    CHECK(IS_OK(BulletImages_Load(vfs, &images)));
+    CHECK(IS_OK(Sprites_LoadBullets(vfs, &images)));
     CHECK_EQ_INT(images.rows[0][0], 0x003c);
     CHECK_EQ_INT(images.rows[7][7], 0x7800);
     Vfs_Destroy(vfs);
@@ -399,7 +399,7 @@ TEST(missing_pellet_sheet_leaves_images_empty)
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     BULLET_IMAGES images;
     memset(&images, 0xa5, sizeof(images));
-    CHECK(!Result_Ignore(BulletImages_Load(vfs, &images)));
+    CHECK(!Result_Ignore(Sprites_LoadBullets(vfs, &images)));
     CHECK_EQ_INT(images.rows[0][0], 0);
     Vfs_Destroy(vfs);
 }

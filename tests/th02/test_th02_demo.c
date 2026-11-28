@@ -14,13 +14,13 @@ TEST(recording_is_owned_and_requires_exact_word_count)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     DEMO_RECORD record;
-    CHECK(Result_Ignore(Demo_Read(&reader, &record)));
+    CHECK(Result_Ignore(Demos_Read(&reader, &record)));
     Reader_Close(&reader);
     memset(bytes, 0, sizeof(bytes));
     CHECK_EQ_INT(record.keys[0], 0x1234);
     CHECK_EQ_INT(record.keys[DEMO_INPUT_COUNT - 1], 0x8000);
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes) - 1, nullptr);
-    CHECK(!Result_Ignore(Demo_Read(&reader, &record)));
+    CHECK(!Result_Ignore(Demos_Read(&reader, &record)));
     Reader_Close(&reader);
     CHECK_EQ_INT(record.keys[0], 0);
     CHECK_EQ_INT(record.keys[DEMO_INPUT_COUNT - 1], 0);

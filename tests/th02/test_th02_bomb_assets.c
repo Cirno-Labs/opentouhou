@@ -1,8 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_sprites.h"
-#include "th02/bomb/assets.h"
-#include "th02/bomb/tail.h"
+#include "th02/assets/sprites.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -174,7 +173,7 @@ TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
     const TRAM_FONT font = { M_FontRow, rows };
     for (int32_t demo = 0; demo < 2; demo++) {
         memset(tail, 0xab, sizeof(tail));
-        BombTail_Build(&font, demo != 0, tail);
+        Sprites_BuildBombTail(&font, demo != 0, tail);
         const uint16_t next = demo != 0 ? 0x6f87 : 0x72f3;
         for (size_t i = 0; i < 24; i++) {
             CHECK_EQ_INT(
@@ -208,7 +207,7 @@ TEST(selected_cache_keeps_owned_pixels_masks_and_optional_text_after_close)
             Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
         BOMB_ASSETS assets;
         CHECK(Result_Log(
-            BombAssets_Load(files, type, &pixels.allocator, &assets),
+            Sprites_LoadBomb(files, type, &pixels.allocator, &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         CHECK_EQ_INT(source->opened[0], 1);
@@ -241,9 +240,9 @@ TEST(selected_cache_keeps_owned_pixels_masks_and_optional_text_after_close)
                 ((uint8_t *)assets.text)[i],
                 type == 1 ? (uint8_t)(i * 73 + 19) : 0);
         }
-        BombAssets_Free(&assets);
+        Sprites_FreeBomb(&assets);
         M_Empty(&assets);
-        BombAssets_Free(&assets);
+        Sprites_FreeBomb(&assets);
         CHECK_EQ_INT(pixels.live_blocks, 0);
         CHECK_EQ_INT(pixels.size_errors + readers.size_errors, 0);
     }
@@ -274,7 +273,7 @@ TEST(failures_close_readers_and_free_decoded_images_without_publishing_a_cache)
         }
         BOMB_ASSETS assets;
         CHECK(!Result_Ignore(
-            BombAssets_Load(files, 1, &pixels.allocator, &assets)));
+            Sprites_LoadBomb(files, 1, &pixels.allocator, &assets)));
         M_Empty(&assets);
         CHECK_EQ_INT(pixels.live_blocks, 0);
         CHECK_EQ_INT(readers.live_blocks, 0);

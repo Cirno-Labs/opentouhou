@@ -8,7 +8,6 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
-#include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
 
@@ -82,36 +81,6 @@ void Sparks_Add(
         slot = (slot + 1) % SPARK_COUNT;
     }
     m_Sparks.next = (uint8_t)(m_Sparks.next + count) & (SPARK_COUNT - 1);
-}
-
-static RESULT M_Fill(
-    SPARK_IMAGES *const out, const uint8_t *const sparks,
-    const size_t sparks_size)
-{
-    FAIL_IF(sparks_size != 8 * 8, "Invalid sparks.bmp size");
-    for (size_t shift = 0; shift < 8; shift++) {
-        for (size_t image = 0; image < 8; image++) {
-            for (size_t row = 0; row < 8; row++) {
-                out->rows[shift][image][row] =
-                    (uint16_t)((sparks[image * 8 + row] >> shift)
-                               | ((unsigned)sparks[image * 8 + row]
-                                  << (16 - shift)));
-            }
-        }
-    }
-    return OK;
-}
-
-RESULT SparkImages_Load(VFS *const files, SPARK_IMAGES *const out)
-{
-    memset(out, 0, sizeof(*out));
-    uint8_t *sparks;
-    size_t sparks_size;
-    MUST(SpriteSheet_Load(
-        files, "sparks.bmp", 8, 8, &g_HeapAllocator, &sparks, &sparks_size));
-    const RESULT result = M_Fill(out, sparks, sparks_size);
-    Mem_Free(sparks);
-    return result;
 }
 
 void Sparks_Invalidate(const PLAYFIELD_PAGES pages)

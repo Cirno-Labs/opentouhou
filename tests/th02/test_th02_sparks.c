@@ -15,7 +15,7 @@ TEST(loads_pre_shifted_mask_words_from_sparks_sheet)
 {
     VFS *const vfs = Th02Test_Sprites();
     SPARK_IMAGES images;
-    CHECK(IS_OK(SparkImages_Load(vfs, &images)));
+    CHECK(IS_OK(Sprites_LoadSparks(vfs, &images)));
     CHECK_EQ_INT(images.rows[0][0][0], 0x0010);
     CHECK_EQ_INT(images.rows[7][7][7], 0x7800);
     Vfs_Destroy(vfs);
@@ -26,7 +26,7 @@ TEST(missing_sparks_sheet_leaves_images_empty)
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     SPARK_IMAGES images;
     memset(&images, 0xa5, sizeof(images));
-    CHECK(!Result_Ignore(SparkImages_Load(vfs, &images)));
+    CHECK(!Result_Ignore(Sprites_LoadSparks(vfs, &images)));
     for (size_t i = 0; i < sizeof(images); i++) {
         CHECK_EQ_INT(((uint8_t *)&images)[i], 0);
     }

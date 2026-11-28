@@ -190,7 +190,7 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
     char *const directory = TestDir_Prepare("music-assets");
     uint8_t bytes[M_SIZE];
     M_Song(bytes);
-    char *path = TestDir_Join(directory, MusicAssets_Path(MUSIC_STAGE0));
+    char *path = TestDir_Join(directory, Music_Path(MUSIC_STAGE0));
     TestDir_Write(path, bytes, sizeof(bytes));
     Mem_Free(path);
     VFS *files = Vfs_Create(&g_HeapAllocator);
@@ -198,19 +198,17 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
     ARENA arena;
     Arena_Init(&arena, "song assets", 4 * 1024 * 1024);
     MUSIC_ASSETS assets;
-    CHECK(!Result_Ignore(
-        MusicAssets_Load(files, Arena_Allocator(&arena), &assets)));
+    CHECK(!Result_Ignore(Music_Load(files, Arena_Allocator(&arena), &assets)));
     const MUSIC_ASSETS empty = {};
     CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
     Arena_Reset(&arena);
     for (int i = 1; i < MUSIC_SONG_COUNT; i++) {
-        path = TestDir_Join(directory, MusicAssets_Path((MUSIC_ID)i));
+        path = TestDir_Join(directory, Music_Path((MUSIC_ID)i));
         TestDir_Write(path, bytes, sizeof(bytes));
         Mem_Free(path);
     }
     CHECK(Result_Log(
-        MusicAssets_Load(files, Arena_Allocator(&arena), &assets),
-        LOG_LEVEL_ERROR));
+        Music_Load(files, Arena_Allocator(&arena), &assets), LOG_LEVEL_ERROR));
     Vfs_Destroy(files);
     PMD *const pmd = M_Driver(Arena_Allocator(&arena));
     for (size_t i = 0; i < MUSIC_SONG_COUNT; i++) {
@@ -223,7 +221,7 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
         Pmd_Stop(pmd);
     }
     Arena_Free(&arena);
-    CHECK(MusicAssets_Path((MUSIC_ID)-1) == nullptr);
-    CHECK(MusicAssets_Path(MUSIC_SONG_COUNT) == nullptr);
+    CHECK(Music_Path((MUSIC_ID)-1) == nullptr);
+    CHECK(Music_Path(MUSIC_SONG_COUNT) == nullptr);
     Mem_Free(directory);
 }

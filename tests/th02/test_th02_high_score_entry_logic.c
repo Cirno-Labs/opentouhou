@@ -6,7 +6,7 @@
 TEST(registration_rejects_low_scores_and_preserves_name_tail_on_ties)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
     HIGH_SCORE_SECTION *const section = &scores.sections[0];
     for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
         section->records[i].name_glyphs[6] = 0x80 + i;
@@ -38,7 +38,7 @@ TEST(registration_rejects_low_scores_and_preserves_name_tail_on_ties)
 TEST(registration_last_glyph_enter_jump_precedes_bomb_and_cancel)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
     SCORE_RUN run = { .score = 10000 };
     M_MenuBegin(&scores.sections[0], &run, false);
     m_Menu.input_locked = 0;
@@ -58,7 +58,7 @@ TEST(registration_last_glyph_enter_jump_precedes_bomb_and_cancel)
 TEST(registration_enter_bypasses_bomb_and_repeat_delay_wrap_stays_locked)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
     SCORE_RUN run = { .score = 10000 };
     M_MenuBegin(&scores.sections[0], &run, false);
     m_Menu.input_locked = 1;

@@ -1,11 +1,9 @@
 #pragma once
 
-#include "th02/bomb/assets.h"
+#include "th02/assets/sprites.h"
 #include "th02/boss/fight.h"
 #include "th02/demo.h"
-#include "th02/gameplay/assets.h"
 #include "th02/music.h"
-#include "th02/stage/assets.h"
 
 typedef enum {
     GAMEPLAY_RUNNING,

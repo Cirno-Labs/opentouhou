@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th02/assets/sprites.h"
 #include "th02/boss.h"
-#include "th02/boss/mima/assets.h"
 #include "th02/boss/talk.h"
 
 // Shared between Mima's combat (logic.c) and her form-change script

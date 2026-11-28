@@ -33,7 +33,7 @@ static DRAW_TEXT M_Line(ARENA *const arena)
     FONT state = {};
     const DRAW_TEXT_FONT font = { M_Font, &state };
     DRAW_TEXT line;
-    CHECK(Result_Ignore(DrawText_Read(
+    CHECK(Result_Ignore(Fields_ReadGlyphs(
         &reader, sizeof(bytes), &font, Arena_Allocator(arena), &line)));
     Reader_Close(&reader);
     return line;
@@ -54,8 +54,8 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     FONT state = {};
     const DRAW_TEXT_FONT font = { M_Font, &state };
     ENDING_TEXT_SCRIPT script;
-    CHECK(Result_Ignore(
-        EndingText_Load(&reader, &font, Arena_Allocator(&arena), &script)));
+    CHECK(Result_Ignore(Scripts_LoadEndingStory(
+        &reader, &font, Arena_Allocator(&arena), &script)));
     CHECK_EQ_INT(Reader_Tell(&reader), sizeof(bytes));
     Reader_Close(&reader);
     memset(bytes, 0, sizeof(bytes));
@@ -90,8 +90,8 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizes[i], nullptr);
         ENDING_TEXT_SCRIPT script = { .count = 9 };
-        CHECK(!Result_Ignore(
-            EndingText_Load(&reader, &font, Arena_Allocator(&arena), &script)));
+        CHECK(!Result_Ignore(Scripts_LoadEndingStory(
+            &reader, &font, Arena_Allocator(&arena), &script)));
         CHECK(script.lines == nullptr);
         CHECK_EQ_INT(script.count, 0);
         Reader_Close(&reader);
@@ -185,7 +185,7 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_rank_strings)
     const DRAW_TEXT_FONT font = { M_Font, &state };
     ENDING_LABELS labels;
     CHECK(Result_Ignore(
-        EndingText_LoadLabels(&font, Arena_Allocator(&arena), &labels)));
+        Scripts_LoadEndingLabels(&font, Arena_Allocator(&arena), &labels)));
     CHECK(state.calls > 0);
     for (size_t i = 0; i < ENDING_LABEL_COUNT; i++) {
         CHECK(labels.text[i].count > 0);
@@ -200,7 +200,7 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_rank_strings)
     Arena_Init(&arena, "ending labels fail", 65536);
     state = (FONT) { .fail_at = 1 };
     CHECK(!Result_Ignore(
-        EndingText_LoadLabels(&font, Arena_Allocator(&arena), &labels)));
+        Scripts_LoadEndingLabels(&font, Arena_Allocator(&arena), &labels)));
     CHECK(labels.text[0].glyphs == nullptr);
     Arena_Free(&arena);
 }
@@ -224,7 +224,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     FONT state = {};
     const DRAW_TEXT_FONT font = { M_Font, &state };
     ENDING_TEXT_SCRIPT script;
-    CHECK(Result_Ignore(EndingText_LoadVerdict(
+    CHECK(Result_Ignore(Scripts_LoadEndingVerdict(
         &previous, &next, &font, Arena_Allocator(&arena), &script)));
     CHECK_EQ_INT(Reader_Remaining(&previous), 0);
     CHECK_EQ_INT(Reader_Remaining(&next), 0);
@@ -242,7 +242,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     CHECK_EQ_INT(script.lines[11].glyphs[46].rows[0], 0x8000);
     Reader_OpenBuffer(&previous, story, 46, nullptr);
     Reader_OpenBuffer(&next, titles, sizeof(titles), nullptr);
-    CHECK(!Result_Ignore(EndingText_LoadVerdict(
+    CHECK(!Result_Ignore(Scripts_LoadEndingVerdict(
         &previous, &next, &font, Arena_Allocator(&arena), &script)));
     CHECK(script.lines == nullptr);
     CHECK_EQ_INT(script.count, 0);

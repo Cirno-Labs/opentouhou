@@ -27,7 +27,7 @@ static void M_Init(FIXTURE *const fixture)
     Grcg_Init();
     Palette_Init();
     p_Palette->tone = 50;
-    HighScores_Defaults(&fixture->scores);
+    Saves_DefaultScores(&fixture->scores);
     for (int i = 0; i < 16; i++) {
         fixture->assets.palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
     }

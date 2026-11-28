@@ -163,7 +163,7 @@ TEST(images_and_color_bytes_outlive_the_namespace_and_release_exact_sizes)
     source->files[13].size = 3;
     VFS *const files = M_Mount(source);
     ENDING_IMAGES images;
-    CHECK(Result_Ignore(EndingImages_Load(files, &owned.allocator, &images)));
+    CHECK(Result_Ignore(Pictures_LoadEnding(files, &owned.allocator, &images)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(readers.live_blocks, 0);
     CHECK_EQ_INT(readers.size_errors, 0);
@@ -182,8 +182,8 @@ TEST(images_and_color_bytes_outlive_the_namespace_and_release_exact_sizes)
         CHECK_EQ_INT(images.colors[i].size, 48);
         CHECK_EQ_INT(images.colors[i].bytes[47], 47 + 12 + i);
     }
-    EndingImages_Free(&images);
-    EndingImages_Free(&images);
+    Pictures_FreeEnding(&images);
+    Pictures_FreeEnding(&images);
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);
 }
@@ -208,7 +208,7 @@ TEST(all_open_decode_and_dimension_failures_release_partial_images)
         VFS *const files = M_Mount(source);
         ENDING_IMAGES images;
         CHECK(!Result_Ignore(
-            EndingImages_Load(files, &owned.allocator, &images)));
+            Pictures_LoadEnding(files, &owned.allocator, &images)));
         const uint8_t *const bytes = (const uint8_t *)&images;
         for (size_t i = 0; i < sizeof(images); i++) {
             CHECK_EQ_INT(bytes[i], 0);
@@ -229,7 +229,7 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
     TestAllocator_Init(&owned);
     VFS *const files = M_Mount(M_Source(&readers));
     ENDING_IMAGES images;
-    CHECK(Result_Ignore(EndingImages_Load(files, &owned.allocator, &images)));
+    CHECK(Result_Ignore(Pictures_LoadEnding(files, &owned.allocator, &images)));
     Vfs_Destroy(files);
     Video_Init(&g_HeapAllocator);
     g_Video.drawing_page = 1;
@@ -275,7 +275,7 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
     CHECK_EQ_INT(g_Video.first_lines, 200);
     CHECK_EQ_INT(g_Video.first_address, 1234);
     CHECK_EQ_INT(g_Video.second_address, 5678);
-    EndingImages_Free(&images);
+    Pictures_FreeEnding(&images);
     Mem_Free(g_Video.pages[0]);
     CHECK_EQ_INT(owned.live_blocks, 0);
 }

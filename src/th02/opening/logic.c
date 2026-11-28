@@ -248,7 +248,7 @@ static void M_BeginProgram(void)
     }
     memset(&m_Opening.clears, 0, sizeof(m_Opening.clears));
     if (m_Opening.scores != nullptr) {
-        HighScores_GetClears(m_Opening.scores, &m_Opening.clears);
+        Saves_GetClears(m_Opening.scores, &m_Opening.clears);
     }
     VSyncIrq_BeginProgram();
     Video_SetSplit(400, 0, 0);

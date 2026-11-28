@@ -4,5 +4,5 @@
 // covered and need redrawing, the strip scrolling in from the map, and the
 // files they come from.
 
-#include "th02/background/assets.h"
+#include "th02/assets/tiles.h"
 #include "th02/background/background.h"

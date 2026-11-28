@@ -1,0 +1,152 @@
+#pragma once
+
+// The game's scripts and labels, decoded once as text RAM text or glyph
+// masks: the pause menu's five lines, the bonus labels, the dialogue boxes
+// and portraits, both baked into MAIN.EXE and read from the data folder.
+
+#include "th02/assets/tiles.h"
+#include "th02/tram.h"
+
+#include "core/vfs.h"
+
+typedef struct {
+    TRAM_TEXT labels[5];
+    ALLOCATOR allocator;
+} PAUSE_MENU_ASSETS;
+
+typedef struct {
+    TRAM_TEXT labels[10];
+    TRAM_TEXT point;
+    TRAM_TEXT times;
+    TRAM_TEXT equals;
+    ALLOCATOR allocator;
+} STAGE_BONUS_ASSETS;
+
+typedef struct {
+    TRAM_TEXT lines[2];
+} DIALOGUE_BOX;
+
+typedef struct {
+    ALLOCATOR allocator;
+    DIALOGUE_BOX *boxes;
+    uint8_t count;
+    TRAM_TEXT blank;
+    MPN faces;
+} DIALOGUE_ASSETS;
+
+#define ENDING_TEXT_LINE_BYTES 44
+
+typedef struct {
+    const DRAW_TEXT *lines;
+    uint16_t count;
+} ENDING_TEXT_SCRIPT;
+
+typedef enum {
+    ENDING_LABEL_VERSION,
+    ENDING_LABEL_CREDITS_TITLE,
+    ENDING_LABEL_PROGRAM,
+    ENDING_LABEL_GRAPHICS_1,
+    ENDING_LABEL_GRAPHICS_2,
+    ENDING_LABEL_GRAPHICS_3,
+    ENDING_LABEL_MUSIC,
+    ENDING_LABEL_TESTERS_1,
+    ENDING_LABEL_TESTERS_2,
+    ENDING_LABEL_TESTERS_3,
+    ENDING_LABEL_TESTERS_4,
+    ENDING_LABEL_TESTERS_5,
+    ENDING_LABEL_THANK_YOU,
+    ENDING_LABEL_SCORE,
+    ENDING_LABEL_CONTINUES,
+    ENDING_LABEL_RANK,
+    ENDING_LABEL_START_LIVES,
+    ENDING_LABEL_START_BOMBS,
+    ENDING_LABEL_SKILL,
+    ENDING_LABEL_COPYRIGHT,
+    ENDING_LABEL_COUNT,
+} ENDING_LABEL;
+
+typedef struct {
+    DRAW_TEXT text[ENDING_LABEL_COUNT];
+    uint8_t ranks[4][8];
+} ENDING_LABELS;
+
+typedef struct {
+    uint8_t counts[12];
+    uint8_t faces[12][22];
+    uint8_t stage4_intro[8];
+    uint8_t stage4_marisa[11];
+    uint8_t stage4_before[3];
+    uint8_t stage4_after[5];
+    uint8_t stage4_no_continue[5];
+    uint8_t stage5_continued[22];
+    uint8_t stage5_no_continue[17];
+    uint8_t stage5_form_continued[5];
+    uint8_t stage5_form_no_continue[4];
+    TRAM_CHARACTER digits[10];
+} DIALOGUE_SCRIPTS;
+
+typedef struct {
+    TRAM_TEXT stages[6];
+    TRAM_TEXT music[12];
+    TRAM_TEXT blank;
+    TRAM_TEXT music_blank;
+    uint8_t stage_label[16];
+    uint8_t extra_label[16];
+    uint8_t demo_label[10];
+    uint8_t halfwidths[6];
+    ALLOCATOR allocator;
+} STAGE_TITLE_ASSETS;
+
+// Loads the pause labels; the allocator must free individually.
+RESULT Scripts_LoadPauseLabels(
+    const ALLOCATOR *allocator, PAUSE_MENU_ASSETS *out);
+
+// Frees the labels once the pause menu closes; accepts zeroed storage.
+void Scripts_FreePauseLabels(PAUSE_MENU_ASSETS *assets);
+
+// Loads the bonus labels; the allocator must free individually.
+RESULT Scripts_LoadBonusLabels(
+    const ALLOCATOR *allocator, STAGE_BONUS_ASSETS *out);
+
+// Frees the labels; accepts an empty cache.
+void Scripts_FreeBonusLabels(STAGE_BONUS_ASSETS *assets);
+
+// Loads up to 64 80-byte boxes; the allocator must free individually.
+RESULT Scripts_LoadDialogue(
+    VFS *files, uint8_t stage, const ALLOCATOR *allocator,
+    DIALOGUE_ASSETS *out);
+
+// Frees the boxes once nothing draws them; accepts zeroed storage.
+void Scripts_FreeDialogue(DIALOGUE_ASSETS *assets);
+
+// Loads the stage and music titles; the allocator must free individually.
+RESULT Scripts_LoadStageTitles(
+    const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out);
+
+// Frees the titles; accepts an empty cache.
+void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *assets);
+
+// Loads the static dialogue tables.
+RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *out);
+
+// Loads the music room's per-track comments from music.txt, 42 bytes per
+// line with the first 40 decoded; out holds track_count*lines_per_track
+// entries in track-major order.
+RESULT Scripts_LoadMusicComments(
+    VFS *files, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    size_t track_count, size_t lines_per_track, DRAW_TEXT *out);
+
+// Loads 1..100 46-byte text records into a group that outlives the script.
+RESULT Scripts_LoadEndingStory(
+    READER *reader, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    ENDING_TEXT_SCRIPT *out);
+
+// Overlays twelve verdict titles on the story's records, keeping CR/LF and
+// the following bytes up to each terminator, as retail does.
+RESULT Scripts_LoadEndingVerdict(
+    READER *story, READER *titles, const DRAW_TEXT_FONT *font,
+    const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
+
+// Copies the built-in ending labels and rank strings into the group.
+RESULT Scripts_LoadEndingLabels(
+    const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_LABELS *out);

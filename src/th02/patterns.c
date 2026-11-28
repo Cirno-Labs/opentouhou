@@ -78,24 +78,6 @@ RESULT PatternBank_Put(
     return OK;
 }
 
-RESULT PatternBank_AppendBfnt(
-    PATTERN_BANK *const bank, const BFNT *const sprites)
-{
-    FAIL_IF(
-        sprites->bits_per_pixel != 4 || sprites->count <= 0
-            || sprites->count > PATTERN_LIMIT || sprites->pixels == nullptr,
-        "Invalid color BFNT patterns");
-    MUST(M_Dimensions(sprites->width, sprites->height));
-    const size_t image_size = (size_t)sprites->width * sprites->height;
-    for (int32_t image = 0; image < sprites->count; image++) {
-        MUST(PatternBank_Put(
-            bank, bank->next, sprites->width, sprites->height,
-            sprites->pixels + image_size * image, 0));
-        bank->entries[bank->next - 1].sheet_start = image == 0;
-    }
-    return OK;
-}
-
 RESULT PatternBank_ConvertTiny(PATTERN_BANK *const bank, const uint16_t slot)
 {
     FAIL_IF(

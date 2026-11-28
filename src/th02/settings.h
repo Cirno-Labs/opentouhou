@@ -4,8 +4,6 @@
 // original's eight-byte huuma.cfg is imported read-only.
 
 #include "core/config.h"
-#include "core/io/reader.h"
-#include "core/vfs/types.h"
 
 typedef enum {
     TH02_DIFFICULTY_EASY,
@@ -32,12 +30,3 @@ typedef struct {
 // The config.ini schema; lives holds spare lives, shown as lives + 1.
 extern const CONFIG_SCHEMA g_Th02SettingsSchema;
 extern TH02_SETTINGS g_Th02Settings;
-
-// Reads the original eight-byte settings, ignoring its resident segment
-// and debug byte.
-RESULT Settings_ReadOriginal(READER *reader, TH02_SETTINGS *out);
-
-// Imports the original settings read-only when config.ini is absent; an
-// empty config.ini counts as present.
-RESULT Settings_ImportOriginal(
-    VFS *original_files, const VFS *user_files, TH02_SETTINGS *settings);
