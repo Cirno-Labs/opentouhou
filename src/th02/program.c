@@ -1,11 +1,104 @@
 #include "th02/program.h"
 
+#include "th02/assets/archive.h"
+#include "th02/assets/demos.h"
+#include "th02/assets/fonts.h"
+#include "th02/assets/music.h"
+#include "th02/assets/saves.h"
+#include "th02/assets/sprites.h"
+#include "th02/audio.h"
+#include "th02/bomb.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/present.h"
+#include "th02/display/text.h"
+#include "th02/display/video.h"
+#include "th02/effects.h"
+#include "th02/gameplay.h"
+#include "th02/hud.h"
+#include "th02/input.h"
+#include "th02/items.h"
+#include "th02/opening/assets.h"
+#include "th02/performance.h"
+#include "th02/player.h"
+#include "th02/score.h"
+#include "th02/screens/bonus.h"
+#include "th02/screens/ending.h"
+#include "th02/screens/game_over.h"
+#include "th02/screens/opening.h"
+#include "th02/screens/options.h"
+#include "th02/screens/scores.h"
+#include "th02/session.h"
+#include "th02/stage.h"
 #include "th02/version.h"
+#include "th02/wait.h"
 
+#include "core/audio.h"
+#include "core/base/arena.h"
 #include "core/vfs.h"
+#include "pc98/pmd.h"
+#include "pc98/pmd_data.h"
+#include "shell/game.h"
 
 #include <string.h>
 #include <time.h>
+
+// Everything the program loads, in one arena.
+typedef struct {
+    ARENA arena;
+    OPENING_ASSETS opening;
+    GAMEPLAY_ASSETS gameplay;
+    MUSIC_ASSETS music;
+    ENDING_ASSETS ending;
+    PATTERN_BANK stage_patterns[6];
+    STAGE_ASSETS stages[6];
+    BOMB_ASSETS bombs[3];
+    uint8_t bomb_tail[BOMB_TAIL_SIZE];
+    DEMO_RECORD demos[3];
+} PROGRAM_ASSETS;
+
+// The music driver, its clock and the sound options.
+typedef struct {
+    PMD *pmd;
+    MUSIC_WAIT music_wait;
+    bool music_loaded;
+    GAME_AUDIO *game;
+    OPTIONS_MENU_SOUND sound;
+} PROGRAM_AUDIO;
+
+// Text RAM, the gaiji in use and the font.
+typedef struct {
+    TRAM_DISPLAY text;
+    TRAM_CONSOLE console;
+    GAIJI gaiji;
+    GAIJI saved_gaiji;
+    bool font_saved;
+    TEXT_FONT font;
+} PROGRAM_DISPLAY;
+
+// The current scene and the run it plays, with the pending saves.
+typedef struct {
+    TH02_SCENE scene;
+    MAIN_MENU_ACTION request;
+    TH02_SESSION session;
+    HIGH_SCORES scores;
+    bool save_scores;
+    bool save_settings;
+    HUD_WIPE stage_leave;
+} PROGRAM_SCENES;
+
+typedef struct {
+    PROGRAM_ASSETS assets;
+    PROGRAM_AUDIO audio;
+    PROGRAM_DISPLAY display;
+    PROGRAM_SCENES scenes;
+    bool failed;
+    VSYNC_CLOCK clock;
+    bool initialized;
+    bool live_clock_enabled;
+    TH02_CLOCK_SAMPLE live_clocks[3];
+    uint64_t host_origin;
+} PROGRAM;
 
 static const char *const m_DataFiles[] = { "TOUHOU.DAT", "東方封魔.録" };
 

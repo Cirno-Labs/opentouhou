@@ -12,6 +12,7 @@
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
+#include "th02/gameplay/gameplay.h"
 #include "th02/player.h"
 #include "th02/program.h"
 #include "th02/score.h"
