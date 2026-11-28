@@ -13,7 +13,6 @@
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
-#include "th02/gameplay/memory.h"
 #include "th02/player.h"
 #include "th02/program.h"
 #include "th02/score.h"
@@ -73,7 +72,7 @@ void Boss_SelectPatterns(
     PATTERN_BANK *const target, const PATTERN_BANK *const bank,
     const GFX_COLOR *const palette)
 {
-    GameplayMemory_SelectPatterns(bank);
+    Gameplay_SelectPatterns(bank);
     memcpy(
         &target->entries[128], &bank->entries[128],
         (PATTERN_LIMIT - 128) * sizeof(PATTERN));
