@@ -499,15 +499,19 @@ static RESULT M_Reach(M_SEARCH *const search, const int32_t node)
     return OK;
 }
 
-// Ranks a over b by proven reach first, then by score and run length, for
-// siblings that have both survived their own tail to about the same depth.
+// Ranks a over b by score first, then by proven reach, and the shorter run
+// first on a tie: the same score sooner is better, so a run gains nothing
+// by waiting.
 static bool M_Better(const M_NODE *const a, const M_NODE *const b)
 {
+    const int order = Recorder_CompareScores(a->score, b->score);
+    if (order != 0) {
+        return order > 0;
+    }
     if (a->reach != b->reach) {
         return a->reach > b->reach;
     }
-    const int order = Recorder_CompareScores(a->score, b->score);
-    return order != 0 ? order > 0 : a->frames > b->frames;
+    return a->frames < b->frames;
 }
 
 static bool M_IsGoal(const M_SEARCH *const search, const M_NODE *const node)
@@ -568,9 +572,12 @@ static int32_t M_AddNode(
     if (M_Better(node, &nodes[search->best])) {
         search->best = index;
         search->stalled = search->evaluated;
-        printf(
-            "best %d frames, score %lld, %d candidates\n", node->frames,
-            (long long)node->score.values[0], search->evaluated);
+        printf("best %d frames, score", node->frames);
+        for (int32_t i = 0; i < node->score.count; i++) {
+            printf(
+                "%s%lld", i == 0 ? " " : "/", (long long)node->score.values[i]);
+        }
+        printf(", %d candidates\n", search->evaluated);
         fflush(stdout);
     }
     if (search->goal < 0 && M_IsGoal(search, node)) {
@@ -711,8 +718,8 @@ static int32_t M_BestChild(const M_SEARCH *const search, const int32_t node)
     return best;
 }
 
-// Returns the live (not exhausted) child of node with the best reach,
-// score and run length, or -1 when it has none.
+// Returns the live (not exhausted) child of node with the best score,
+// reach and run length, or -1 when it has none.
 static int32_t M_BestLiveChild(const M_SEARCH *const search, const int32_t node)
 {
     const M_NODE *const nodes = search->nodes;

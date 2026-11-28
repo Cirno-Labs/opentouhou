@@ -87,8 +87,6 @@ typedef struct {
     int16_t turn_limit;
 } BULLETS;
 
-extern const BULLETS *const g_Bullets;
-
 // Clears the bullet pool and spawn state, once per MAIN process.
 void Bullets_Init(void);
 

@@ -49,7 +49,7 @@ th02_tests = [
   {'name': 'mpn', 'libs': ['core_io_lib']},
   {'name': 'items', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'random', 'score']},
   {'name': 'bomb', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'playfield', 'random', 'score']},
-  {'name': 'player', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'playfield', 'random', 'score']},
+  {'name': 'player', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['bullets', 'performance', 'playfield', 'random', 'score']},
   {'name': 'pillars', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['player', 'playfield', 'random']},
   {'name': 'enemies', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'random', 'score']},
   {'name': 'boss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['score']},
