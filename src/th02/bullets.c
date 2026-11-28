@@ -1,6 +1,10 @@
+#include "th02/bullets.h"
+
 #include "th02/background.h"
-#include "th02/bullets/private.h"
+#include "th02/bomb.h"
+#include "th02/bullets_private.h"
 #include "th02/display/draw.h"
+#include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/sparks.h"
@@ -10,9 +14,217 @@
 
 #include <string.h>
 
+// A pattern's spawn direction, as its bullet index resolves.
+typedef struct {
+    int16_t speed;
+    int16_t next_index;
+    uint8_t angle;
+    bool aimed;
+    bool last;
+} BULLET_DIRECTION;
+
+typedef struct {
+    int8_t rank;
+    int8_t speed_bias;
+    uint8_t base_layers;
+    uint8_t layers;
+    uint8_t slow_cycle;
+} BULLET_SPAWN;
+
 static BULLETS m_Bullets;
 const BULLETS *const g_Bullets = &m_Bullets;
 BULLETS *const p_Bullets = &m_Bullets;
+
+static BULLET_SPAWN m_Spawn;
+
+static int M_FanOffset(const int count, const int width, const int16_t index)
+{
+    int offset = width * (count == 2 ? 3 : count == 3 ? 8 : 6);
+    if (count == 2) {
+        if (index == 0) {
+            offset += 3;
+        } else if (index == 1) {
+            offset = -3 - offset;
+        }
+    } else if (count == 3) {
+        if (index == 0) {
+            offset = 0;
+        } else if (index == 1) {
+            offset += 8;
+        } else if (index == 2) {
+            offset = -8 - offset;
+        }
+    } else if (count == 4) {
+        if (index == 0) {
+            offset += 3;
+        } else if (index == 1) {
+            offset = -3 - offset;
+        } else if (index == 2) {
+            offset = 9 + offset * 3;
+        } else if (index == 3) {
+            offset = -9 - offset * 3;
+        }
+    } else {
+        if (index == 0) {
+            offset = 0;
+        } else if (index == 1) {
+            offset += 6;
+        } else if (index == 2) {
+            offset = -6 - offset;
+        } else if (index == 3) {
+            offset = 12 + offset * 2;
+        } else if (index == 4) {
+            offset = -12 - offset * 2;
+        }
+    }
+    return offset;
+}
+
+// Clears the spawn state, once per MAIN process.
+static void M_ClearSpawn(void)
+{
+    memset(&m_Spawn, 0, sizeof(m_Spawn));
+}
+
+// Sets the speed bias for rank: -10 on Easy, +12 on Lunatic, else zero.
+static void M_InitSpawn(const int8_t rank)
+{
+    m_Spawn.rank = rank;
+    m_Spawn.speed_bias = rank == 0 ? -10 : rank == 3 ? 12 : 0;
+    m_Spawn.base_layers = rank == 2 || rank == 3 ? 1 : 0;
+    m_Spawn.layers = m_Spawn.base_layers;
+}
+
+// Reports whether a spawn is outside X=24..416, Y=0..383, inclusive.
+static bool M_Outside(const int16_t left, const int16_t top)
+{
+    return left < 24 || left > 416 || top < 0 || top > 383;
+}
+
+// Tunes speed by performance and rank; returns true to skip the spawn, as
+// Easy does every other slow bullet. Other slow speeds clamp to 16.
+static bool M_Tune(int16_t *const speed)
+{
+    const int16_t product = Math16_Wrap((int32_t)*speed * g_Performance->value);
+    *speed = Math16_Wrap((int32_t)*speed + product / 48 + m_Spawn.speed_bias);
+    if (*speed >= 16) {
+        return false;
+    }
+    m_Spawn.slow_cycle++;
+    if (m_Spawn.rank == 0 && (m_Spawn.slow_cycle & 1) != 0) {
+        return true;
+    }
+    *speed = 16;
+    return false;
+}
+
+// Reports whether to skip a spawn that is outside, during a bomb or
+// rejected by tuning; gravity bullets skip tuning.
+static bool M_Skip(
+    const int16_t left, const int16_t top, const bool gravity,
+    int16_t *const speed)
+{
+    return M_Outside(left, top) || g_Bomb->active != 0
+        || (!gravity && M_Tune(speed));
+}
+
+// Replaces layers with base_layers*multiplier modulo 256.
+static void M_Layers(const uint8_t multiplier)
+{
+    m_Spawn.layers = (uint8_t)(m_Spawn.base_layers * multiplier);
+}
+
+// Steps to the next layer at half speed, +8 on Lunatic; returns false at
+// the last layer, or below speed 16, which keeps the lowered speed.
+static bool M_NextLayer(
+    int16_t *const layer, int16_t *const index, int16_t *const speed)
+{
+    if (*layer >= m_Spawn.layers) {
+        return false;
+    }
+    *speed = *speed / 2 - (*speed < 0 && *speed % 2 != 0);
+    if (m_Spawn.rank == 3) {
+        *speed += 8;
+    }
+    if (*speed < 16) {
+        return false;
+    }
+    (*layer)++;
+    *index = 0;
+    return true;
+}
+
+// Returns bullet index's direction in a pattern, drawing random angle then
+// speed and wrapping as retail does, even past the fan tables.
+static BULLET_DIRECTION M_Direction(
+    const int16_t pattern, const int16_t index, const uint8_t angle,
+    const int16_t speed)
+{
+    BULLET_DIRECTION result = { .speed = speed,
+                                .next_index = Math16_Wrap((int32_t)index + 1),
+                                .angle = angle,
+                                .aimed = true };
+    int offset = 0;
+    if (pattern >= BULLET_FAN2 && pattern <= BULLET_FAN5_WIDE_AIMED) {
+        const int code = pattern - 1;
+        const int count = code / 6 + 2;
+        offset = M_FanOffset(count, (code % 6) % 3, index);
+        result.last = index == count - 1;
+        result.aimed = code % 6 >= 3;
+    } else {
+        switch (pattern) {
+        case BULLET_FAN2_EXTRA_WIDE_AIMED:
+            offset = index == 0 ? 14 : index == 1 ? -14 : 11;
+            result.last = index == 1;
+            break;
+        case BULLET_AIMED:
+            result.last = true;
+            break;
+        case BULLET_SINGLE:
+            result.aimed = false;
+            result.last = true;
+            break;
+        case BULLET_RING2:
+            offset = index == 0 ? 0 : 128;
+            result.aimed = false;
+            result.last = index != 0;
+            break;
+        case BULLET_RING4:
+        case BULLET_RING8:
+        case BULLET_RING16:
+        case BULLET_RING32: {
+            const int count = pattern == BULLET_RING4 ? 4
+                : pattern == BULLET_RING8             ? 8
+                : pattern == BULLET_RING16            ? 16
+                                                      : 32;
+            offset = index * (256 / count);
+            result.aimed = false;
+            result.last = index >= count - 1;
+            break;
+        }
+        case BULLET_MIRROR:
+            offset = index == 0 ? 0 : 128 - angle * 2;
+            result.aimed = false;
+            result.last = index != 0;
+            break;
+        case BULLET_RANDOM_ONE:
+        case BULLET_RANDOM:
+        case BULLET_RANDOM_SPEED:
+            offset = Random_RingU8();
+            result.aimed = false;
+            result.last = pattern == BULLET_RANDOM_ONE || index >= angle;
+            if (pattern == BULLET_RANDOM_SPEED) {
+                result.speed =
+                    Math16_Wrap((int32_t)speed + Random_RingU8And(31));
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    result.angle = (uint8_t)(angle + offset);
+    return result;
+}
 
 static void M_Chase(
     BULLET *const bullet, const MATH16_VECTOR from, const MATH16_VECTOR target,
@@ -110,7 +322,7 @@ static void M_Special(
     }
 }
 
-static void M_Pellet(
+static void M_DrawPellet(
     const BULLET_IMAGES *const images, const int16_t left, const int16_t top)
 {
     const uint16_t scaled = (uint16_t)((uint16_t)top << 6);
@@ -129,7 +341,7 @@ static void M_Pellet(
 void Bullets_Init(void)
 {
     memset(&m_Bullets, 0, sizeof(m_Bullets));
-    BulletSpawn_Clear();
+    M_ClearSpawn();
 }
 
 void Bullets_ResetStage(const int8_t rank, const bool reduce_effects)
@@ -141,17 +353,16 @@ void Bullets_ResetStage(const int8_t rank, const bool reduce_effects)
     m_Bullets.motion_a = 1;
     m_Bullets.motion_b = 64;
     m_Bullets.turn_limit = 1;
-    BulletSpawn_Init(rank);
+    M_InitSpawn(rank);
 }
 
-static void M_Add(
+static void M_AddBullet(
     const uint8_t back, const int16_t left, const int16_t top,
     const uint8_t angle, const uint8_t pattern, const int16_t image,
     int16_t speed, const bool sprite)
 {
     ASSERT(back < 2);
-    if (BulletSpawn_Skip(
-            left, top, sprite && pattern == BULLET_MOTION_GRAVITY, &speed)) {
+    if (M_Skip(left, top, sprite && pattern == BULLET_MOTION_GRAVITY, &speed)) {
         return;
     }
     size_t slot = 0;
@@ -176,7 +387,7 @@ static void M_Add(
             MATH16_VECTOR velocity;
             if (!sprite || pattern < BULLET_MOTION_CHASE) {
                 const BULLET_DIRECTION direction =
-                    BulletSpawn_Direction(pattern, index, angle, speed);
+                    M_Direction(pattern, index, angle, speed);
                 index = direction.next_index;
                 last = direction.last;
                 if (direction.aimed) {
@@ -200,14 +411,14 @@ static void M_Add(
                 break;
             }
         }
-    } while (BulletSpawn_NextLayer(&layer, &index, &speed));
+    } while (M_NextLayer(&layer, &index, &speed));
 }
 
 void Bullets_AddPellets(
     const uint8_t back, const int16_t left, const int16_t top,
     const uint8_t angle, const uint8_t pattern, const int16_t speed)
 {
-    M_Add(back, left, top, angle, pattern, 0, speed, false);
+    M_AddBullet(back, left, top, angle, pattern, 0, speed, false);
 }
 
 void Bullets_AddSprites(
@@ -215,7 +426,7 @@ void Bullets_AddSprites(
     const uint8_t angle, const uint8_t motion, const int16_t image,
     const int16_t speed)
 {
-    M_Add(back, left, top, angle, motion, image, speed, true);
+    M_AddBullet(back, left, top, angle, motion, image, speed, true);
 }
 
 void Bullets_Invalidate(const PLAYFIELD_PAGES pages)
@@ -295,7 +506,7 @@ void Bullets_Update(
                 Draw_ChargerSetColor(15);
                 charging = true;
             }
-            M_Pellet(images, left, top);
+            M_DrawPellet(images, left, top);
         } else {
             Draw_ChargerOff();
             const PATTERN *const pattern = &patterns->entries[bullet->sprite];
@@ -320,5 +531,5 @@ void Bullets_SetTurnLimit(const int16_t turn_limit)
 
 void Bullets_SetSpawnLayers(const uint8_t multiplier)
 {
-    BulletSpawn_Layers(multiplier);
+    M_Layers(multiplier);
 }

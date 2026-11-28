@@ -5,7 +5,7 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
 #include "th02/boss/marisa/logic.c"
-#include "th02/bullets/private.h"
+#include "th02/bullets.c"
 #include "th02/performance.c"
 
 #include "core/base/memory.h"
@@ -560,7 +560,7 @@ TEST(marisa_edge_stars_read_random_position_before_speed)
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
     f.session.rank = 1;
-    BulletSpawn_Init(1);
+    M_InitSpawn(1);
     m_Performance.value = 48;
     Marisa_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);

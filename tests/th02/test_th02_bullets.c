@@ -5,9 +5,8 @@
 #include "tests/th02/th02_sprites.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
+#include "th02/bullets.c"
 #include "th02/bullets.h"
-#include "th02/bullets/private.h"
-#include "th02/bullets/spawn.c"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/random.h"
@@ -208,8 +207,8 @@ TEST(spawn_patterns_layers_pages_and_partial_pools_keep_state_and_rng)
                             m_Bomb.active = bomb;
                             m_Performance.value = performance[perf];
                             memset(p_Bullets, 0xa5, sizeof(*p_Bullets));
-                            BulletSpawn_Init(rank);
-                            BulletSpawn_Layers(2);
+                            M_InitSpawn(rank);
+                            M_Layers(2);
                             m_Spawn.slow_cycle = 255;
                             for (size_t i = 0; i < BULLET_COUNT; i++) {
                                 p_Bullets->slots[i].state = layout == 0
@@ -244,7 +243,7 @@ TEST(pellet_layers_preserve_unwritten_bytes_and_the_other_page)
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         p_Bullets->slots[i].state = ENTITY_FREE;
     }
-    BulletSpawn_Init(1);
+    M_InitSpawn(1);
     m_Spawn.layers = 2;
     Random_Reset();
     Player_Init();
@@ -278,7 +277,7 @@ TEST(partial_random_volley_consumes_only_allocated_slots)
         p_Bullets->slots[i].state = ENTITY_REMOVE;
     }
     p_Bullets->slots[4].state = p_Bullets->slots[149].state = ENTITY_FREE;
-    BulletSpawn_Init(3);
+    M_InitSpawn(3);
     Random_Reset();
     m_Rng.cursor = 255;
     m_Rng.ring[255] = 0;
@@ -303,7 +302,7 @@ TEST(partial_random_volley_consumes_only_allocated_slots)
 TEST(gravity_bypasses_tuning_but_full_and_rejected_spawns_keep_rng)
 {
     Bullets_Init();
-    BulletSpawn_Init(0);
+    M_InitSpawn(0);
     Random_Reset();
     Player_Init();
     m_Player.current = (ENTITY_POINT) { 208, 336 };

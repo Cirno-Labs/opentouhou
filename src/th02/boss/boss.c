@@ -4,7 +4,7 @@
 #include "th02/gameplay/memory.h"
 #include "th02/program.h"
 #include "th02/score.h"
-#include "th02/shots/hit.h"
+#include "th02/shots.h"
 #include "th02/stage.h"
 
 #include "pc98/zun/math16.h"

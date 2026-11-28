@@ -4,7 +4,7 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
-#include "th02/bullets/private.h"
+#include "th02/bullets_private.h"
 #include "th02/enemies.c"
 #include "th02/items.c"
 #include "th02/performance.c"

@@ -8,14 +8,13 @@
 #include "th02/bomb/logic.c"
 #include "th02/boss/fight.h"
 #include "th02/boss/rika.c"
-#include "th02/bullets/private.h"
+#include "th02/bullets.c"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/performance.c"
 #include "th02/pillars.h"
 #include "th02/player.h"
-#include "th02/shots/fire.c"
-#include "th02/shots/pool.c"
+#include "th02/shots.c"
 #include "th02/sparks.h"
 #include "th02/stage.c"
 #include "th02/stage_effects.c"
@@ -69,7 +68,7 @@ static void M_Init(FIXTURE *const f)
     Pillars_Init();
     Pillars_ResetStage(0);
     Bullets_Init();
-    BulletSpawn_Init(1);
+    M_InitSpawn(1);
     Score_Init();
     Player_Init();
     Sparks_Init();

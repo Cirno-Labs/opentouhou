@@ -2,7 +2,6 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/miss.h"
 #include "th02/player.h"
 #include "th02/shots.h"
 
@@ -137,7 +136,7 @@ void Items_ResetStage(const uint8_t rank)
     }
     m_Items.point_count = 0;
     PointNumbers_ResetStage(rank);
-    Miss_ClearGameOver();
+    Player_ClearMissGameOver();
 }
 
 void Items_Add(const int16_t left, const int16_t top, int16_t kind)
