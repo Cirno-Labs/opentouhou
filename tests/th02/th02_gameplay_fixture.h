@@ -7,7 +7,7 @@
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_stage_flow.c"
-#include "th02/boss/private.h"
+#include "th02/bosses/boss_private.h"
 #include "th02/enemies.h"
 #include "th02/items.h"
 #include "th02/player.h"

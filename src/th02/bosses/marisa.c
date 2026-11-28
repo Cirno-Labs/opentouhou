@@ -1,12 +1,9 @@
+#include "th02/bosses/marisa.h"
+
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/boss/explosion.h"
-#include "th02/boss/marisa.h"
-#include "th02/boss/private.h"
-#include "th02/boss/scene.h"
-#include "th02/boss/strategy.h"
-#include "th02/boss/talk.h"
+#include "th02/bosses/boss_private.h"
 #include "th02/bullets.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
@@ -552,21 +549,21 @@ static int M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     MARISA *const marisa = &m_Marisa;
     int zoom = 10;
 
-    BossExplosion_Draw(
+    Boss_DrawExplosion(
         patterns, boss->angle, (marisa->position.x + 40),
         (marisa->position.y + 40), marisa->defeat_frame);
     if (marisa->defeat_frame >= 24) {
         if (marisa->defeat_frame == 56) {
             boss->angle = 0x20;
         }
-        BossExplosion_Draw(
+        Boss_DrawExplosion(
             patterns, boss->angle, (marisa->position.x + 40),
             (marisa->position.y + 40), (marisa->defeat_frame - 24));
         if (marisa->defeat_frame >= 48) {
             if (marisa->defeat_frame == 80) {
                 boss->angle = 0x00;
             }
-            BossExplosion_Draw(
+            Boss_DrawExplosion(
                 patterns, boss->angle, (marisa->position.x + 40),
                 (marisa->position.y + 40), (marisa->defeat_frame - 48));
             if ((marisa->defeat_frame >= 64)
@@ -1334,7 +1331,7 @@ static void M_DrawBody(
 {
     if (boss->hit_flash != 0) {
         boss->hit_flash = 0;
-        BossScene_DrawFlash(patterns, boss->sprite, m_Marisa.position, 2, 96);
+        Boss_DrawFlash(patterns, boss->sprite, m_Marisa.position, 2, 96);
         return;
     }
     M_Rect(patterns, m_Marisa.position.x, m_Marisa.position.y, boss->sprite);
@@ -1347,7 +1344,7 @@ void Marisa_DrawScene(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     M_DrawBody(boss, patterns);
-    BossScene_DrawPlayer(patterns);
+    Boss_DrawPlayer(patterns);
 }
 
 static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
@@ -1529,28 +1526,28 @@ typedef struct {
     MARISA_TALK_PHASE phase;
 } MARISA_TALK;
 
-static MARISA_TALK m_Talk;
+static MARISA_TALK m_MarisaTalk;
 
-static bool M_TalkStep(const TH02_INPUT *const input)
+static bool M_MarisaTalkStep(const TH02_INPUT *const input)
 {
-    const bool ready = Dialogue_Update(&m_Talk.sequence, input);
-    Stage_SetKeys(m_Talk.runtime.keys);
+    const bool ready = Dialogue_Update(&m_MarisaTalk.sequence, input);
+    Stage_SetKeys(m_MarisaTalk.runtime.keys);
     return ready;
 }
 
-static void M_TalkFade(
+static void M_MarisaTalkFade(
     const PALETTE_FADE_KIND kind, const MARISA_TALK_PHASE phase)
 {
-    Wait_Fade(&m_Talk.wait, kind, 1);
-    m_Talk.phase = phase;
+    Wait_Fade(&m_MarisaTalk.wait, kind, 1);
+    m_MarisaTalk.phase = phase;
 }
 
-static bool M_TalkFadeReady(void)
+static bool M_MarisaTalkFadeReady(void)
 {
-    return Wait_Ready(&m_Talk.wait, nullptr, 0);
+    return Wait_Ready(&m_MarisaTalk.wait, nullptr, 0);
 }
 
-static void M_TalkBegin(
+static void M_MarisaTalkBegin(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const TH02_SESSION *const session, const bool post)
@@ -1559,13 +1556,13 @@ static void M_TalkBegin(
     (void)music;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     Dialogue_BeginPart(
-        &m_Talk.sequence, patterns, &assets->stages[session->stage],
-        &m_Talk.runtime, post ? scripts->faces[7] : scripts->stage4_intro,
+        &m_MarisaTalk.sequence, patterns, &assets->stages[session->stage],
+        &m_MarisaTalk.runtime, post ? scripts->faces[7] : scripts->stage4_intro,
         post ? scripts->counts[7] : 0);
-    m_Talk.phase = post ? MARISA_TALK_POST : MARISA_TALK_ENTER;
+    m_MarisaTalk.phase = post ? MARISA_TALK_POST : MARISA_TALK_ENTER;
 }
 
-static bool M_TalkUpdate(
+static bool M_MarisaTalkUpdate(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const TH02_SESSION *const session, const bool post,
@@ -1573,11 +1570,11 @@ static bool M_TalkUpdate(
 {
     (void)post;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
-    DIALOGUE_SEQUENCE *const sequence = &m_Talk.sequence;
+    DIALOGUE_SEQUENCE *const sequence = &m_MarisaTalk.sequence;
     while (true) {
-        switch (m_Talk.phase) {
+        switch (m_MarisaTalk.phase) {
         case MARISA_TALK_ENTER:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
             Marisa_SelectPatterns(
@@ -1585,32 +1582,32 @@ static bool M_TalkUpdate(
                 assets->marisa.combat.next != 0 ? &assets->marisa : nullptr,
                 false);
             Dialogue_NextPart(sequence, scripts->stage4_intro, 8);
-            m_Talk.phase = MARISA_TALK_INTRO;
+            m_MarisaTalk.phase = MARISA_TALK_INTRO;
             break;
         case MARISA_TALK_INTRO:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
-            Wait_Delay(&m_Talk.wait, 10);
-            m_Talk.phase = MARISA_TALK_WAIT;
+            Wait_Delay(&m_MarisaTalk.wait, 10);
+            m_MarisaTalk.phase = MARISA_TALK_WAIT;
             break;
         case MARISA_TALK_WAIT:
-            if (!Wait_Ready(&m_Talk.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_MarisaTalk.wait, nullptr, 0)) {
                 return false;
             }
             Dialogue_BeginSummon(
-                &m_Talk.summon, patterns, BossScene_DrawSummon);
-            m_Talk.phase = MARISA_TALK_APPEARANCE;
+                &m_MarisaTalk.summon, patterns, Boss_DrawSummon);
+            m_MarisaTalk.phase = MARISA_TALK_APPEARANCE;
             break;
         case MARISA_TALK_APPEARANCE:
-            if (!Dialogue_UpdateSummon(&m_Talk.summon)) {
+            if (!Dialogue_UpdateSummon(&m_MarisaTalk.summon)) {
                 return false;
             }
             Dialogue_NextPart(sequence, scripts->faces[6], scripts->counts[6]);
-            m_Talk.phase = MARISA_TALK_REVEAL;
+            m_MarisaTalk.phase = MARISA_TALK_REVEAL;
             break;
         case MARISA_TALK_REVEAL:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
             Marisa_SelectPatterns(
@@ -1618,10 +1615,10 @@ static bool M_TalkUpdate(
                 assets->marisa.combat.next != 0 ? &assets->marisa : nullptr,
                 true);
             Marisa_Place(boss);
-            M_TalkFade(PALETTE_WHITE_OUT, MARISA_TALK_WHITE_OUT);
+            M_MarisaTalkFade(PALETTE_WHITE_OUT, MARISA_TALK_WHITE_OUT);
             break;
         case MARISA_TALK_WHITE_OUT:
-            if (!M_TalkFadeReady()) {
+            if (!M_MarisaTalkFadeReady()) {
                 return false;
             }
             Draw_ChargerSetColor(0);
@@ -1631,21 +1628,21 @@ static bool M_TalkUpdate(
             Marisa_DrawScene(boss, patterns);
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
             Audio_UpdateEffects();
-            BossScene_DrawBorder(patterns);
-            M_TalkFade(PALETTE_WHITE_IN, MARISA_TALK_WHITE_IN);
+            Boss_DrawBorder(patterns);
+            M_MarisaTalkFade(PALETTE_WHITE_IN, MARISA_TALK_WHITE_IN);
             break;
         case MARISA_TALK_WHITE_IN:
-            if (!M_TalkFadeReady()) {
+            if (!M_MarisaTalkFadeReady()) {
                 return false;
             }
             if (music->boss != nullptr) {
                 music->boss(music->context);
             }
             Dialogue_NextPart(sequence, scripts->stage4_marisa, 11);
-            m_Talk.phase = MARISA_TALK_SCRIPT;
+            m_MarisaTalk.phase = MARISA_TALK_SCRIPT;
             break;
         case MARISA_TALK_SCRIPT:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
             sequence->view.wipe(sequence->view.context);
@@ -1654,36 +1651,36 @@ static bool M_TalkUpdate(
             Result_Ignore(GameplayMemory_CopyPage(g_Stage->scroll.front));
             Video_AccessPage(g_Stage->scroll.back);
             Video_ShowPage(g_Stage->scroll.front);
-            m_Talk.phase = MARISA_TALK_DONE;
+            m_MarisaTalk.phase = MARISA_TALK_DONE;
             return true;
         case MARISA_TALK_POST:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
             if (session->continues_used != 0) {
                 Dialogue_NextPart(sequence, scripts->stage4_before, 3);
-                m_Talk.phase = MARISA_TALK_BEFORE_CONTINUE;
+                m_MarisaTalk.phase = MARISA_TALK_BEFORE_CONTINUE;
             } else {
-                m_Talk.runtime.box += 8;
+                m_MarisaTalk.runtime.box += 8;
                 Dialogue_NextPart(sequence, scripts->stage4_no_continue, 5);
-                m_Talk.phase = MARISA_TALK_GENERIC;
+                m_MarisaTalk.phase = MARISA_TALK_GENERIC;
             }
             break;
         case MARISA_TALK_BEFORE_CONTINUE:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
             Dialogue_Continues(
-                &sequence->render, m_Talk.runtime.box, scripts->digits,
+                &sequence->render, m_MarisaTalk.runtime.box, scripts->digits,
                 session->continues_used);
             Dialogue_NextPart(sequence, scripts->stage4_after, 5);
-            m_Talk.phase = MARISA_TALK_GENERIC;
+            m_MarisaTalk.phase = MARISA_TALK_GENERIC;
             break;
         case MARISA_TALK_GENERIC:
-            if (!M_TalkStep(input)) {
+            if (!M_MarisaTalkStep(input)) {
                 return false;
             }
-            m_Talk.phase = MARISA_TALK_DONE;
+            m_MarisaTalk.phase = MARISA_TALK_DONE;
             return true;
         case MARISA_TALK_DONE:
             return true;
@@ -1740,5 +1737,5 @@ const BOSS_STRATEGY g_BossMarisa = {
     .post_dialogue = true,
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
-    .talk = { .begin = M_TalkBegin, .update = M_TalkUpdate },
+    .talk = { .begin = M_MarisaTalkBegin, .update = M_MarisaTalkUpdate },
 };

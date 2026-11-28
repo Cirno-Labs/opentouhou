@@ -4,7 +4,7 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
-#include "th02/boss/meira.c"
+#include "th02/bosses/meira.c"
 #include "th02/bullets.c"
 #include "th02/performance.c"
 
@@ -69,20 +69,20 @@ TEST(stage_two_midboss_enters_through_modules_and_activates_lightning)
     p_Stage->world.midboss_active = 1;
     const uint32_t world = g_Stage->world.frame;
     const int32_t session = f.session.frame;
-    BossFight_MidbossUpdate(
+    Boss_UpdateMidboss(
         &game->assets.patterns, f.session.stage, (uint8_t)f.session.rank);
     CHECK(m_Midboss.active);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 1);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[0].y, -16);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, -16);
-    CHECK_EQ_INT(BossFight_State()->defeated, 7);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 1);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[0].y, -16);
+    CHECK_EQ_INT(Boss_State()->position[1].y, -16);
+    CHECK_EQ_INT(Boss_State()->defeated, 7);
     CHECK_EQ_INT(m_Midboss.kill_frame, 13);
     CHECK_EQ_INT(m_Shots.target.x, 216);
     CHECK_EQ_INT(m_Shots.target.y, 65);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 1);
-    CHECK(BossFight_MidbossInvalidate(f.session.stage));
+    CHECK(Boss_InvalidateMidboss(f.session.stage));
     Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
@@ -111,18 +111,18 @@ TEST(
     shot->sprite = 50;
     shot->position[p_Stage->scroll.back] = (ENTITY_POINT) { 208 * 16, 80 * 16 };
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->damage, 71);
+    CHECK_EQ_INT(Boss_State()->damage, 71);
     CHECK_EQ_INT(m_Score.delta, 6);
     CHECK_EQ_INT(shot->age, 2);
     CHECK_EQ_INT(g_Sparks->next, 1);
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->damage, 71);
+    CHECK_EQ_INT(Boss_State()->damage, 71);
     CHECK_EQ_INT(m_Score.delta, 6);
     TestBossFight_State()->phase_frame = 319;
     shot->age = 0;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 320);
-    CHECK_EQ_INT(BossFight_State()->damage, 77);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 320);
+    CHECK_EQ_INT(Boss_State()->damage, 77);
     CHECK_EQ_INT(m_Score.delta, 12);
     CHECK_EQ_INT(shot->age, 2);
     CHECK_EQ_INT(g_Sparks->next, 2);
@@ -147,13 +147,13 @@ TEST(stage_two_midboss_defeat_clears_shared_flag_after_three_sprite_bursts)
     p_Stage->world.midboss_active = 1;
     m_Player.invincibility = 17;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->damage, 381);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 381);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(m_Score.delta, 1);
     p_Stage->scroll.line = 239;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->damage, 382);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 382);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(m_Score.delta, 20002);
     const uint16_t next = g_Sparks->next;
     unsigned expected = 0;
@@ -169,14 +169,14 @@ TEST(stage_two_midboss_defeat_clears_shared_flag_after_three_sprite_bursts)
         Background_SwapScroll();
     }
     CHECK_EQ_INT(expected, 72);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(m_Shots.target.x, -1);
     CHECK_EQ_INT(m_Shots.target.y, -1);
     CHECK_EQ_INT(m_Player.invincibility, 17);
     CHECK_EQ_INT(m_Score.delta, 20002);
     CHECK_EQ_INT(g_Stage->world.midboss_active, 1);
-    CHECK(!BossFight_MidbossInvalidate(f.session.stage));
+    CHECK(!Boss_InvalidateMidboss(f.session.stage));
     Arena_Free(&f.arena);
 }
 
@@ -229,14 +229,14 @@ TEST(stage_two_midboss_timeout_waits_for_no_hit_without_award_or_sound)
     m_Bomb.active = 1;
     p_Stage->world.frame = 2;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
-    CHECK_EQ_INT(BossFight_State()->damage, 381);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 381);
     CHECK_EQ_INT(m_Score.delta, 1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 4);
     p_Stage->world.frame = 3;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(m_Score.delta, 1);
     CHECK_EQ_INT(m_Midboss.kill_frame, 0);
     Audio_UpdateEffects();
@@ -274,13 +274,13 @@ TEST(meira_entry_preserves_clocks_flowers_and_attack_history)
     TestBossFight_State()->sprite = 141;
     M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, 48);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[1].y, 48);
     CHECK_EQ_INT(g_Stage->world.frame, 900);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 77);
-    CHECK_EQ_INT(BossFight_State()->damage, 0);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
-    CHECK_EQ_INT(BossFight_State()->angle, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 77);
+    CHECK_EQ_INT(Boss_State()->damage, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->angle, 0);
     CHECK_EQ_INT(g_Bullets->turn_limit, 2);
     CHECK_EQ_INT(m_Meira.kill_frame, 9);
     CHECK_EQ_INT(m_Meira.flower_fire_i, before.flower_fire_i);
@@ -323,7 +323,7 @@ TEST(meira_changes_phase_only_after_the_source_pattern_completes)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank),
         1);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Meira.pattern, 1);
     CHECK_EQ_INT(m_Meira.phase, MEIRA_OPENING);
     TestBossFight_State()->damage = 700;
@@ -341,7 +341,7 @@ TEST(meira_changes_phase_only_after_the_source_pattern_completes)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank),
         1);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Meira.pattern, 0);
     CHECK_EQ_INT(m_Meira.phase, MEIRA_PRESSURE);
     TestBossFight_State()->damage = 1501;
@@ -357,7 +357,7 @@ TEST(meira_changes_phase_only_after_the_source_pattern_completes)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank),
         1);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Meira.pattern, 0);
     CHECK_EQ_INT(m_Meira.phase, MEIRA_BILLIARDS);
     Arena_Free(&f.arena);
@@ -383,8 +383,8 @@ TEST(meira_lethal_hit_runs_flowers_and_clears_only_after_96_defeat_updates)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank),
         1);
-    CHECK_EQ_INT(BossFight_State()->damage, 2400);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 2400);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(m_Score.delta, 30001);
     CHECK_EQ_INT(m_Player.invincibility, 200);
     CHECK_EQ_INT(m_Player.hit, 1);
@@ -490,8 +490,8 @@ TEST(meira_trail_cleanup_requires_both_coordinates_to_differ)
     CHECK_EQ_INT(p_Background->cache.dirty[4][3], 0);
     CHECK_EQ_INT(p_Background->cache.dirty[10][7], 0);
     CHECK_EQ_INT(p_Background->cache.dirty[4][7], 1);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 224);
-    CHECK_EQ_INT(BossFight_State()->position[0].y, 80);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 224);
+    CHECK_EQ_INT(Boss_State()->position[0].y, 80);
     CHECK_EQ_INT(m_Meira.trail[0][0].x, 32);
     CHECK_EQ_INT(m_Meira.trail[0][0].y, 16);
     Arena_Free(&f.arena);

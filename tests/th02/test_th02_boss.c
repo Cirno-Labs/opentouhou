@@ -4,7 +4,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
-#include "th02/boss.h"
+#include "th02/bosses/boss.h"
 #include "th02/effects.c"
 #include "th02/effects.h"
 #include "th02/player.h"

@@ -5,8 +5,7 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
 #include "th02/bomb.c"
-#include "th02/boss/fight.h"
-#include "th02/boss/stones.c"
+#include "th02/bosses/stones.c"
 #include "th02/bullets.c"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
@@ -93,9 +92,8 @@ TEST(stage_three_midboss_keeps_shared_arrays_and_entrance_hit_ownership)
     m_Stones.midboss_position[0][p_Stage->scroll.back] =
         (ENTITY_POINT) { 7, 9 };
 
-    BossFight_MidbossUpdate(
-        &f.patterns, f.session.stage, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 1);
+    Boss_UpdateMidboss(&f.patterns, f.session.stage, (uint8_t)f.session.rank);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 1);
     CHECK_EQ_INT(m_Shots.target.x, 31);
     CHECK_EQ_INT(m_Shots.target.y, 25);
     CHECK_EQ_INT(m_Stones.midboss_position[0][0].x, 32);
@@ -118,8 +116,7 @@ TEST(stage_three_midboss_keeps_shared_arrays_and_entrance_hit_ownership)
     CHECK_EQ_INT(m_Stones.flag[4], 4);
     CHECK_EQ_INT(m_Stones.sprite[4], 160);
     p_BossState->phase_frame = 127;
-    BossFight_MidbossUpdate(
-        &f.patterns, f.session.stage, (uint8_t)f.session.rank);
+    Boss_UpdateMidboss(&f.patterns, f.session.stage, (uint8_t)f.session.rank);
     CHECK_EQ_INT(m_Stones.flag[0], 1);
     CHECK_EQ_INT(m_Stones.flag[1], 1);
     CHECK_EQ_INT(m_Score.delta, 40004);
@@ -153,7 +150,7 @@ TEST(stage_three_midboss_clock_reset_changes_the_second_actor_in_call_order)
     m_Stones.midboss_position[0][1] = (ENTITY_POINT) { 32, 100 };
     m_Stones.midboss_position[1][1] = (ENTITY_POINT) { 352, 100 };
     M_MidbossUpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 127);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 127);
     CHECK_EQ_INT(m_Stones.midboss_position[0][1].y, 100);
     CHECK_EQ_INT(m_Stones.midboss_position[1][1].y, 100);
     CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_FREE);
@@ -219,7 +216,7 @@ TEST(stones_begin_resets_shared_midboss_arrays_and_keeps_retained_history)
     M_BeginCore(p_BossState, (uint8_t)f.session.rank);
     CHECK_EQ_INT(g_Stage->world.frame, 12345);
     CHECK_EQ_INT(f.session.frame, session_frame);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Stones.flag[0], STONE_DORMANT);
     CHECK_EQ_INT(m_Stones.damage[0], 0);
     CHECK_EQ_INT(m_Stones.sprite[4], 148);
@@ -242,7 +239,7 @@ TEST(stones_begin_resets_shared_midboss_arrays_and_keeps_retained_history)
     CHECK_EQ_INT(m_Stones.spread, BULLET_FAN5_WIDE_AIMED);
     CHECK_EQ_INT(m_Stones.ring, BULLET_RING8);
     M_InitCore();
-    BossFight_Init();
+    Boss_InitFight();
     CHECK_EQ_INT(m_Stones.midboss_rounds, 0);
     CHECK_EQ_INT(m_Stones.kill_frame[4], 0);
     CHECK_EQ_INT(m_Stones.ring_flag[5], 0);
@@ -280,7 +277,7 @@ TEST(dormant_stones_consume_real_shots_without_accumulating_damage)
     CHECK_EQ_INT(m_Stones.flag[1], STONE_ACTIVE);
     CHECK_EQ_INT(m_Stones.sprite[0], 155);
     CHECK_EQ_INT(m_Stones.phase, STONES_INNER);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Stones.pattern_frame, 0);
     Arena_Free(&f.arena);
 }
@@ -316,7 +313,7 @@ TEST(stones_keep_individual_item_rewards_and_deferred_final_cleanup)
     }
     CHECK_EQ_INT(m_Stones.flag[4], STONE_REMOVE);
     CHECK_EQ_INT(m_Stones.kill_frame[4], 0);
-    CHECK_EQ_INT(BossFight_State()->angle, 224);
+    CHECK_EQ_INT(Boss_State()->angle, 224);
     CHECK_EQ_INT(
         M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank), 1);
     M_InvalidateCore();
