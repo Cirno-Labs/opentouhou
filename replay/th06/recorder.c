@@ -225,29 +225,10 @@ static int64_t M_BulletMargin(void)
     return nearest;
 }
 
-// Gives minus the horizontal distance to the nearest active enemy or
-// boss, so that lining the player's shots up under one scores higher.
-static int64_t M_EnemyPull(void)
-{
-    const float px = g_Player.pos.x;
-    float nearest = -1.0f;
-    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        const ENEMY *const enemy = &g_Enemies.enemies[i];
-        if (!enemy->flags.active) {
-            continue;
-        }
-        const float distance = fabsf(enemy->move.pos.x - px);
-        if (nearest < 0.0f || distance < nearest) {
-            nearest = distance;
-        }
-    }
-    return nearest < 0.0f ? 0 : -(int64_t)nearest;
-}
-
 // Gives the stage progress (the stage's frames, with a clear worth more
 // than any number of them), the boss phases passed so far, the damage
-// dealt since the last one, the margin to the nearest bullet or laser,
-// and the pull towards the nearest enemy.
+// dealt since the last one, the bombs left (a tiebreak, never traded for
+// frames) and the margin to the nearest bullet or laser.
 static RECORDER_SCORE M_Score(void)
 {
     return (RECORDER_SCORE) {
@@ -256,8 +237,8 @@ static RECORDER_SCORE M_Score(void)
                 + (g_GameManager.mode.game_cleared ? 1000000 : 0),
             m_BossPhases,
             m_Damage,
+            g_GameManager.player.bombs,
             M_BulletMargin(),
-            M_EnemyPull(),
         },
         .count = 5,
     };
