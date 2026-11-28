@@ -6,8 +6,7 @@
 #include "tests/th02/th02_sound.h"
 #include "th02/background_private.h"
 #include "th02/bomb.c"
-#include "th02/boss/fight.h"
-#include "th02/boss/rika.c"
+#include "th02/bosses/rika.c"
 #include "th02/bullets.c"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
@@ -136,14 +135,14 @@ TEST(rika_entry_preserves_phase_clock_and_attack_history)
     p_Stage->world.frame = 900;
     p_Stage->scroll.line = 399;
     M_BeginCore(p_BossState, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 177);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[0].y, 123);
-    CHECK_EQ_INT(BossFight_State()->damage, 0);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
-    CHECK_EQ_INT(BossFight_State()->sprite, 150);
-    CHECK_EQ_INT(BossFight_State()->angle, 32);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 177);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[0].y, 123);
+    CHECK_EQ_INT(Boss_State()->damage, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->sprite, 150);
+    CHECK_EQ_INT(Boss_State()->angle, 32);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(m_Rika.current.x, 192);
     CHECK_EQ_INT(m_Rika.current.y, 47);
@@ -173,14 +172,14 @@ TEST(rika_enters_pillar_attack_and_retains_source_attack_boundaries)
         M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank), 1);
     CHECK_EQ_INT(m_Rika.phase, RIKA_CENTER);
     CHECK_EQ_INT(m_Rika.frame, 1);
-    CHECK_EQ_INT(BossFight_State()->position[g_Stage->scroll.back].x, 191);
+    CHECK_EQ_INT(Boss_State()->position[g_Stage->scroll.back].x, 191);
     for (int frame = 2; frame <= 100; frame++) {
         M_InvalidateCore(p_BossState);
         CHECK_EQ_INT(
             M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank), 1);
     }
     CHECK_EQ_INT(m_Rika.phase, RIKA_HOLD);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(g_Pillars->frames_new, 64);
     CHECK_EQ_INT(g_Pillars->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Pillars->slots[0].frames, 64);
@@ -192,9 +191,9 @@ TEST(rika_enters_pillar_attack_and_retains_source_attack_boundaries)
         CHECK_EQ_INT(
             M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank), 1);
         if (frame == 260) {
-            CHECK_EQ_INT(BossFight_State()->sprite, 152);
+            CHECK_EQ_INT(Boss_State()->sprite, 152);
         } else if (frame == 270) {
-            CHECK_EQ_INT(BossFight_State()->sprite, 153);
+            CHECK_EQ_INT(Boss_State()->sprite, 153);
         }
     }
     CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_ACTIVE);
@@ -210,24 +209,23 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
     p_Stage->world.midboss_active = 1;
     const uint32_t world = g_Stage->world.frame;
     const int32_t session = f.session.frame;
-    BossFight_MidbossUpdate(
-        &f.patterns, f.session.stage, (uint8_t)f.session.rank);
+    Boss_UpdateMidboss(&f.patterns, f.session.stage, (uint8_t)f.session.rank);
     CHECK(m_Midboss.active);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 1);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 192);
-    CHECK_EQ_INT(BossFight_State()->position[0].y, -16);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, -16);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 1);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 192);
+    CHECK_EQ_INT(Boss_State()->position[0].y, -16);
+    CHECK_EQ_INT(Boss_State()->position[1].y, -16);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 1);
     CHECK_EQ_INT(m_Shots.target.x, 216);
     CHECK_EQ_INT(m_Shots.target.y, 64);
     Background_SwapScroll();
     for (int frame = 2; frame <= 17; frame++) {
-        CHECK(BossFight_MidbossInvalidate(f.session.stage));
-        BossFight_MidbossUpdate(
+        CHECK(Boss_InvalidateMidboss(f.session.stage));
+        Boss_UpdateMidboss(
             &f.patterns, f.session.stage, (uint8_t)f.session.rank);
         CHECK_EQ_INT(
-            BossFight_State()->position[g_Stage->scroll.back].y,
+            Boss_State()->position[g_Stage->scroll.back].y,
             -16 + (frame - 1) * 2);
         Background_SwapScroll();
     }
@@ -277,8 +275,8 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
         Stage_UpdateBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_RUNNING);
     CHECK_EQ_INT(g_Stage->world.progression, 1);
-    CHECK_EQ_INT(BossFight_State()->damage, 2260);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 2260);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(m_Score.delta, 1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 4);
@@ -290,8 +288,8 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
         Stage_UpdateBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_RUNNING);
     CHECK_EQ_INT(g_Stage->world.progression, 1);
-    CHECK_EQ_INT(BossFight_State()->damage, 2261);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 2261);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(m_Score.delta, 20002);
     CHECK_EQ_INT(g_Player->invincibility, 200);
     CHECK_EQ_INT(m_Rika.frame, 2);

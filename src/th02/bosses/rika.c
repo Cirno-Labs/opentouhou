@@ -1,9 +1,6 @@
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/boss.h"
-#include "th02/boss/explosion.h"
-#include "th02/boss/private.h"
-#include "th02/boss/strategy.h"
+#include "th02/bosses/boss_private.h"
 #include "th02/bullets.h"
 #include "th02/effects.h"
 #include "th02/pillars.h"
@@ -206,7 +203,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             M_Pattern(patterns, image), rika->current.x,
             Math16_Wrap((int32_t)rika->current.y + 16), 2);
     }
-    BossExplosion_Draw(
+    Boss_DrawExplosion(
         patterns, boss->angle, Math16_Wrap((int32_t)rika->current.x + 24), 112,
         rika->kill_frame);
     return false;

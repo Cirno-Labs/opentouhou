@@ -5,8 +5,7 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
-#include "th02/boss/mima/logic.c"
-#include "th02/boss/mima/transition.c"
+#include "th02/bosses/mima.c"
 
 #include "core/base/memory.h"
 
@@ -32,8 +31,7 @@ TEST(mima_banks_borrow_cached_patterns_and_import_palettes_without_dac_writes)
     const GFX_COLOR displayed = g_Video.palette[0];
     p_Palette->tone = 77;
     for (int bank = 0; bank < MIMA_BANK_COUNT; bank++) {
-        Mima_SelectPatterns(
-            &TestGameplay_State()->assets.patterns, &assets, bank);
+        M_SelectPatterns(&TestGameplay_State()->assets.patterns, &assets, bank);
         CHECK(
             TestGameplay_State()->assets.patterns.entries[128].data
             == assets.patterns[bank].entries[128].data);
@@ -44,10 +42,10 @@ TEST(mima_banks_borrow_cached_patterns_and_import_palettes_without_dac_writes)
         CHECK_EQ_INT(p_Palette->tone, 77);
         CHECK(memcmp(&displayed, &g_Video.palette[0], sizeof(displayed)) == 0);
     }
-    Mima_Place(TestBossFight_State());
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 144);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, 64);
-    CHECK_EQ_INT(BossFight_State()->sprite, 128);
+    M_Place(TestBossFight_State());
+    CHECK_EQ_INT(Boss_State()->position[0].x, 144);
+    CHECK_EQ_INT(Boss_State()->position[1].y, 64);
+    CHECK_EQ_INT(Boss_State()->sprite, 128);
     TestGameplay_State()->assets.patterns = f.assets.patterns;
     Sprites_FreeMima(&assets);
     CHECK_EQ_INT(assets.patterns[0].next, 0);
@@ -62,7 +60,7 @@ TEST(
     p_Stage->scroll.front = 0;
     p_Stage->scroll.back = 1;
     p_Stage->world.frame = 1234;
-    Mima_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     TestBossFight_State()->damage = 12;
     TestBossFight_State()->phase_frame = 91;
     TestBossFight_State()->hit_flash = 1;
@@ -88,12 +86,12 @@ TEST(
     CHECK_EQ_INT(g_Clip->bottom, 399);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(p_Background->cache.mode, TILE_DISABLED);
-    CHECK_EQ_INT(BossFight_State()->damage, 0);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 0);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
-    CHECK_EQ_INT(BossFight_State()->sprite, 128);
-    CHECK_EQ_INT(BossFight_State()->angle, 77);
+    CHECK_EQ_INT(Boss_State()->damage, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->sprite, 128);
+    CHECK_EQ_INT(Boss_State()->angle, 77);
     CHECK_EQ_INT(m_Shots.slots[0].state, ENTITY_FREE);
     CHECK_EQ_INT(g_Stage->world.frame, 1234);
     CHECK(memcmp(&m_Player, &player, sizeof(player)) == 0);
@@ -126,7 +124,7 @@ static void M_MimaPatterns(FIXTURE *const f)
         TestGameplay_State()->assets.patterns.entries[id] =
             f->assets.patterns.entries[id];
     }
-    Mima_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginScene(TestBossFight_State(), (uint8_t)f->session.rank);
 }
 
@@ -182,7 +180,7 @@ TEST(mima_real_hits_consume_shots_while_shielded_and_spheres_ignore_damage)
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
             f.session.reduce_effects),
         BOSS_RUNNING);
-    CHECK_EQ_INT(BossFight_State()->damage, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 0);
     CHECK_EQ_INT(m_Score.delta, 5);
     CHECK_EQ_INT(shot->age, 2);
     CHECK_EQ_INT(shot->velocity.y, -16);
@@ -193,7 +191,7 @@ TEST(mima_real_hits_consume_shots_while_shielded_and_spheres_ignore_damage)
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
             f.session.reduce_effects),
         BOSS_RUNNING);
-    CHECK_EQ_INT(BossFight_State()->damage, 5);
+    CHECK_EQ_INT(Boss_State()->damage, 5);
     CHECK_EQ_INT(m_Score.delta, 10);
     Shots_FreeAll();
     m_Bomb.active = 1;
@@ -206,7 +204,7 @@ TEST(mima_real_hits_consume_shots_while_shielded_and_spheres_ignore_damage)
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
             f.session.reduce_effects),
         BOSS_RUNNING);
-    CHECK_EQ_INT(BossFight_State()->damage, 6);
+    CHECK_EQ_INT(Boss_State()->damage, 6);
     CHECK_EQ_INT(m_Score.delta, 12);
     CHECK_EQ_INT(m_Mima.sphere_active[0], 1);
     CHECK_EQ_INT(m_Mima.inactive_spheres, 7);
@@ -232,8 +230,8 @@ TEST(mima_six_thousand_damage_awards_direct_score_without_ending_the_phase)
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
             f.session.reduce_effects),
         BOSS_RUNNING);
-    CHECK_EQ_INT(BossFight_State()->damage, 6000);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 6000);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(m_Score.value, 500123);
     CHECK_EQ_INT(m_Score.delta, 1);
     CHECK_EQ_INT(m_Player.invincibility, 200);
@@ -279,7 +277,7 @@ TEST(mima_first_form_wraps_pattern_seven_and_suspends_at_its_real_boundary)
             f.session.reduce_effects),
         BOSS_WAIT);
     CHECK_EQ_INT(m_Mima.phase, MIMA_FORM);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     const MIMA mima = m_Mima;
     const BOSS_STATE boss = (*TestBossFight_State());
     const RANDOM_STATE before_random = m_Rng;
@@ -366,7 +364,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
         banks.patterns[MIMA_BANK_SECOND] = g->assets.patterns;
         banks.patterns[MIMA_BANK_SECOND].next = 131;
         g->assets.bosses.mima = banks;
-        Mima_Place(TestBossFight_State());
+        M_Place(TestBossFight_State());
         M_BeginScene(TestBossFight_State(), (uint8_t)f.session.rank);
         m_Mima.phase = MIMA_FORM;
         m_Mima.form = 1;
@@ -375,7 +373,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
         TestBossFight_State()->hit_flash = 1;
         TestBossFight_State()->phase_frame = 99;
         TestBossFight_State()->damage = 1550;
-        m_Talk.runtime.box = 44;
+        m_MimaTalk.runtime.box = 44;
         m_Score.value = 12345;
         m_Score.delta = 48;
         RANDOM_STATE expected_random = m_Rng;
@@ -386,7 +384,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
         CHECK_EQ_INT(m_Score.value, 12393);
         CHECK_EQ_INT(m_Score.delta, 48);
         CHECK_EQ_INT(m_Mima.flash_cycle, 3);
-        CHECK_EQ_INT(BossFight_State()->hit_flash, 1);
+        CHECK_EQ_INT(Boss_State()->hit_flash, 1);
         bool ready = false;
         for (unsigned tick = 0; tick < 3000 && !ready && !m_Mima.ended;
              tick++) {
@@ -404,9 +402,9 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
             CHECK(m_Mima.ended);
             CHECK_EQ_INT(f.session.stage, 127);
             CHECK_EQ_INT(Gameplay_Update(nullptr), GAMEPLAY_ENDING);
-            CHECK_EQ_INT(m_Talk.runtime.box, 49);
+            CHECK_EQ_INT(m_MimaTalk.runtime.box, 49);
             CHECK_EQ_INT(m_Score.value, 62393);
-            CHECK_EQ_INT(BossFight_State()->phase_frame, 99);
+            CHECK_EQ_INT(Boss_State()->phase_frame, 99);
             CHECK_EQ_INT(g->assets.patterns.next, f.assets.patterns.next);
             CHECK(memcmp(&m_Rng, &expected_random, sizeof(RANDOM_STATE)) != 0);
         } else {
@@ -414,8 +412,8 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
             CHECK(!m_Mima.ended);
             CHECK_EQ_INT(m_Mima.phase, MIMA_ATTACK_FINAL);
             CHECK_EQ_INT(m_Mima.form, 0);
-            CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
-            CHECK_EQ_INT(BossFight_State()->damage, 0);
+            CHECK_EQ_INT(Boss_State()->phase_frame, 0);
+            CHECK_EQ_INT(Boss_State()->damage, 0);
             CHECK_EQ_INT(m_Mima.pattern_cycles, 0);
             CHECK_EQ_INT(m_Mima.pattern, pattern);
             CHECK_EQ_INT(m_Mima.damage_threshold, 1100);
@@ -428,7 +426,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
             CHECK_EQ_INT(m_Mima.disc_radius, 150);
             CHECK_EQ_INT(m_Mima.disc_base_radius, 150);
             CHECK_EQ_INT(m_Mima.damage_enable, 0);
-            CHECK_EQ_INT(m_Talk.runtime.box, 53);
+            CHECK_EQ_INT(m_MimaTalk.runtime.box, 53);
             CHECK_EQ_INT(g->assets.patterns.next, 131);
             CHECK_EQ_INT(m_Score.value, 12393);
             CHECK(memcmp(&m_Rng, &expected_random, sizeof(RANDOM_STATE)) == 0);
@@ -445,7 +443,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
             CHECK(m_Mima.ended);
             CHECK_EQ_INT(f.session.stage, 127);
             CHECK_EQ_INT(Gameplay_Update(nullptr), GAMEPLAY_ENDING);
-            CHECK_EQ_INT(m_Talk.runtime.box, 57);
+            CHECK_EQ_INT(m_MimaTalk.runtime.box, 57);
             CHECK_EQ_INT(m_Score.value, 123456);
             CHECK_EQ_INT(m_Score.delta, 73);
         }
@@ -478,16 +476,16 @@ TEST(mima_flash_consumes_every_fourth_pending_draw_and_keeps_other_page)
     TestBossFight_State()->position[back] = (ENTITY_POINT) { 145, 16 };
     TestBossFight_State()->hit_flash = 1;
     for (int draw = 1; draw <= 3; draw++) {
-        Mima_DrawBody(TestBossFight_State(), &g->assets.patterns);
+        M_DrawBodyFlash(TestBossFight_State(), &g->assets.patterns);
         CHECK_EQ_INT(m_Mima.flash_cycle, draw);
-        CHECK_EQ_INT(BossFight_State()->hit_flash, 1);
+        CHECK_EQ_INT(Boss_State()->hit_flash, 1);
         CHECK_EQ_INT(g_Video.pages[back][16 * 640 + 145], 6);
     }
     memset(g_Video.pages[back], 9, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[front], 11, VIDEO_PAGE_SIZE);
-    Mima_DrawBody(TestBossFight_State(), &g->assets.patterns);
+    M_DrawBodyFlash(TestBossFight_State(), &g->assets.patterns);
     CHECK_EQ_INT(m_Mima.flash_cycle, 4);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 0);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 0);
     for (int y = 0; y < 400; y++) {
         for (int x = 0; x < 640; x++) {
             CHECK_EQ_INT(
@@ -499,15 +497,15 @@ TEST(mima_flash_consumes_every_fourth_pending_draw_and_keeps_other_page)
     CHECK_EQ_INT(g_Video.drawing_page, back);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Grcg->tiles[2], 255);
-    Mima_DrawBody(TestBossFight_State(), &g->assets.patterns);
+    M_DrawBodyFlash(TestBossFight_State(), &g->assets.patterns);
     CHECK_EQ_INT(m_Mima.flash_cycle, 4);
     CHECK_EQ_INT(g_Video.pages[back][16 * 640 + 145], 6);
     m_Mima.flash_cycle = 255;
     TestBossFight_State()->hit_flash = 1;
     TestBossFight_State()->position[back].y = 383;
-    Mima_DrawBody(TestBossFight_State(), &g->assets.patterns);
+    M_DrawBodyFlash(TestBossFight_State(), &g->assets.patterns);
     CHECK_EQ_INT(m_Mima.flash_cycle, 0);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 0);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 0);
     CHECK_EQ_INT(g_Video.pages[back][383 * 640 + 145], 4);
     CHECK_EQ_INT(g_Video.pages[back][384 * 640 + 145], 9);
     Arena_Free(&f.arena);
@@ -523,18 +521,16 @@ TEST(mima_transition_requests_each_script_once_and_stays_inert_after_ending)
             &TestGameplay_State()->assets.patterns;
         m_Mima.phase = form != 0 ? MIMA_FORM : MIMA_POST;
         CHECK_EQ_INT(
-            Mima_BeginTransition(boss, patterns),
+            M_BeginTransition(boss, patterns),
             form != 0 ? MIMA_TRANSITION_FORM : MIMA_TRANSITION_POST);
         const MIMA waiting = m_Mima;
-        CHECK_EQ_INT(
-            Mima_BeginTransition(boss, patterns), MIMA_TRANSITION_WAIT);
+        CHECK_EQ_INT(M_BeginTransition(boss, patterns), MIMA_TRANSITION_WAIT);
         CHECK(memcmp(&m_Mima, &waiting, sizeof(waiting)) == 0);
-        CHECK_EQ_INT(Mima_EndTransition(boss, true), BOSS_FINISHED);
+        CHECK_EQ_INT(M_EndTransition(boss, true), BOSS_FINISHED);
         const SCORE score = *g_Score;
         const MIMA ended = m_Mima;
-        CHECK_EQ_INT(
-            Mima_BeginTransition(boss, patterns), MIMA_TRANSITION_ENDED);
-        CHECK_EQ_INT(Mima_EndTransition(boss, true), BOSS_FINISHED);
+        CHECK_EQ_INT(M_BeginTransition(boss, patterns), MIMA_TRANSITION_ENDED);
+        CHECK_EQ_INT(M_EndTransition(boss, true), BOSS_FINISHED);
         CHECK(memcmp(&m_Mima, &ended, sizeof(ended)) == 0);
         CHECK(memcmp(g_Score, &score, sizeof(score)) == 0);
         Arena_Free(&f.arena);
@@ -569,7 +565,7 @@ TEST(mima_hp_hook_waits_for_each_phase_setup_including_final_form)
         CHECK_EQ_INT(boss->damage, thresholds[i] - 1);
     }
     m_Mima.phase = MIMA_FORM;
-    CHECK_EQ_INT(Mima_EndTransition(boss, false), BOSS_RUNNING);
+    CHECK_EQ_INT(M_EndTransition(boss, false), BOSS_RUNNING);
     CHECK_EQ_INT(boss->damage, 1099);
     CHECK_EQ_INT(hp.count, ARRAY_SIZE(thresholds));
     CHECK(memcmp(hp.thresholds, thresholds, sizeof(thresholds)) == 0);

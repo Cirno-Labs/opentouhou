@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/boss/explosion.h"
+#include "th02/bosses/boss.h"
 
 typedef struct {
     unsigned count;

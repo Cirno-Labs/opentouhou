@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/boss/strategy.h"
+#include "th02/bosses/boss.h"
 
 // Stage 4's boss: a bit-circling witch whose pre-fight dialogue reveals
 // Mima alongside her; has her own stage 4 midboss.

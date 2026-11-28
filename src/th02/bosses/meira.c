@@ -1,10 +1,8 @@
-#include "th02/boss/meira.h"
+#include "th02/bosses/meira.h"
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/boss/explosion.h"
-#include "th02/boss/private.h"
-#include "th02/boss/strategy.h"
+#include "th02/bosses/boss_private.h"
 #include "th02/bullets.h"
 #include "th02/effects.h"
 #include "th02/player.h"
@@ -673,8 +671,8 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     const ENTITY_POINT position = *M_Position(boss);
     const int16_t x = Math16_Wrap((int32_t)position.x + 24);
     const int16_t y = Math16_Wrap((int32_t)position.y + 24);
-    BossExplosion_Draw(patterns, boss->angle, x, y, m->kill_frame);
-    BossExplosion_Draw(
+    Boss_DrawExplosion(patterns, boss->angle, x, y, m->kill_frame);
+    Boss_DrawExplosion(
         patterns, boss->angle, x, y, Math16_Wrap((int32_t)m->kill_frame - 24));
     Effects_AddSparks(
         g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 48),
