@@ -34,16 +34,16 @@ typedef struct {
 
 extern const SPARKS *const g_Sparks;
 
-#define STAGE_PARTICLE_COUNT 50
+#define WEATHER_PARTICLE_COUNT 50
 
 typedef struct {
     ENTITY_STATE state;
     ENTITY_POINT position[2];
     int16_t speed;
-} STAGE_PARTICLE;
+} WEATHER_PARTICLE;
 
 typedef struct {
-    STAGE_PARTICLE particles[STAGE_PARTICLE_COUNT];
+    WEATHER_PARTICLE particles[WEATHER_PARTICLE_COUNT];
     int16_t storm_frame;
     uint16_t rain_frame;
     uint16_t lightning_frame;
@@ -57,9 +57,9 @@ typedef struct {
     ENTITY_POINT dots[2][64];
     uint16_t portal_top;
     uint8_t stage;
-} STAGE_EFFECTS;
+} WEATHER;
 
-extern const STAGE_EFFECTS *const g_StageEffects;
+extern const WEATHER *const g_Weather;
 
 // Clears the sparks, once per MAIN process.
 void Effects_InitSparks(void);

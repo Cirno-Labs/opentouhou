@@ -7,8 +7,8 @@
 SPARKS fake_Sparks;
 const SPARKS *const g_Sparks = &fake_Sparks;
 
-STAGE_EFFECTS fake_StageEffects;
-const STAGE_EFFECTS *const g_StageEffects = &fake_StageEffects;
+WEATHER fake_Weather;
+const WEATHER *const g_Weather = &fake_Weather;
 
 void Effects_InitSparks(void)
 {
