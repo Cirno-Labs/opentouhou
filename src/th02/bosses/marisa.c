@@ -1347,7 +1347,7 @@ static void M_DrawScene(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     M_DrawBody(boss, patterns);
-    Boss_DrawPlayer(patterns);
+    Player_DrawScene(patterns);
 }
 
 static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)

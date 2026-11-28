@@ -392,3 +392,16 @@ void Player_UpdateMiss(
         Player_ClearHit();
     }
 }
+
+void Player_DrawScene(const PATTERN_BANK *const patterns)
+{
+    const int16_t scroll = g_Background->pages.line;
+    M_PutPlayer(patterns, m_Player.current, scroll, 0, false);
+    const ENTITY_POINT option = m_Player.option[g_Background->pages.back];
+    M_PutPlayer(patterns, option, scroll, 72, true);
+    M_PutPlayer(
+        patterns,
+        (ENTITY_POINT) { .x = Math16_Wrap((int32_t)option.x + 48),
+                         .y = option.y },
+        scroll, 72, true);
+}

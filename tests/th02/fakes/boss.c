@@ -44,11 +44,6 @@ void Boss_SelectPatterns(
     Fake_Called("Boss_SelectPatterns");
 }
 
-void Boss_DrawPlayer(const PATTERN_BANK *const patterns)
-{
-    Fake_Called("Boss_DrawPlayer");
-}
-
 void Boss_DrawBorder(const PATTERN_BANK *const patterns)
 {
     Fake_Called("Boss_DrawBorder");

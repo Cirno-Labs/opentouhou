@@ -45,19 +45,11 @@ void Draw_ChargerSetColor(uint8_t color);
 // Loads one plane's tile byte from VRAM for the next charged draw.
 void Draw_ChargerLoadTile(uint8_t plane, uint8_t byte);
 
-// Sets every plane's tile byte to the same value.
-void Draw_ChargerSetTiles(uint8_t tile);
-
 // Enables writes only to the selected B/R/G/I planes.
 void Draw_ChargerSetPlanes(uint8_t planes);
 
 // Disables charging, keeping the tile bytes.
 void Draw_ChargerOff(void);
-
-// Writes one byte through the charger: tile mode stores the tiles, RMW
-// mode only the masked bits; with charging off, the blue plane gets mask.
-void Draw_ChargerWriteByte(uint16_t offset, uint8_t mask);
-void Draw_ChargerWriteWord(uint16_t offset, uint16_t mask);
 
 // Initializes inclusive screen bounds (0,0)..(639,399).
 void Draw_ClipInit(CLIP *clip);

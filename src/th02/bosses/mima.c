@@ -1574,7 +1574,7 @@ static bool M_RunScript(
             Draw_BoxFill(g_Clip, 32, 0, 416, 399);
             Draw_ChargerOff();
             M_DrawBodyFlash(boss, patterns);
-            Boss_DrawPlayer(patterns);
+            Player_DrawScene(patterns);
             M_Effect(10, false);
             Boss_DrawBorder(patterns);
             M_Fade(talk, PALETTE_WHITE_IN, 3, MIMA_TALK_WINGED);
