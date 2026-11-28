@@ -13,11 +13,11 @@ static void M_Panel(
     const int16_t left, const int16_t top, const int16_t right,
     const int16_t bottom, const uint8_t color)
 {
-    Grcg_SetColor(color);
+    Draw_ChargerSetColor(color);
     Draw_RoundBoxFill(g_Clip, left + 8, top + 8, right + 8, bottom + 8, 8);
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_RoundBoxFill(g_Clip, left, top, right, bottom, 8);
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_Header(
@@ -47,7 +47,7 @@ void ShotSelectRender_Darken(const int16_t left, const int16_t top)
 {
     ASSERT(left >= 0 && (left & 7) == 0 && left + 192 <= VIDEO_WIDTH);
     ASSERT(top >= 0 && top + 144 <= VIDEO_HEIGHT);
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     uint8_t *const page = g_Video.pages[g_Video.drawing_page];
     for (size_t y = 0; y < 144; y++) {
         for (size_t x = 0; x < 192; x++) {
@@ -56,7 +56,7 @@ void ShotSelectRender_Darken(const int16_t left, const int16_t top)
             }
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void ShotSelectRender_Background(const uint8_t selection, const bool highlight)
@@ -103,7 +103,7 @@ void ShotSelectRender_Begin(
     Video_PutImage8(
         g_Clip, assets->background.view.pixels, assets->background.view.width,
         assets->background.view.height, 0, 0);
-    Grcg_Off();
+    Draw_ChargerOff();
     Video_CopyPage(1);
     Video_AccessPage(0);
     for (size_t i = 0; i < 3; i++) {

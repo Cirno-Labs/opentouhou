@@ -1,8 +1,7 @@
 #include "th02/point_numbers.h"
 
 #include "th02/background.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -123,7 +122,7 @@ void PointNumbers_Update(
     const PLAYFIELD_PAGES pages, const POINT_NUMBER_FONT *const font)
 {
     ASSERT(pages.back < 2);
-    Grcg_SetColor(m_PointNumbers.color);
+    Draw_ChargerSetColor(m_PointNumbers.color);
     for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
         POINT_NUMBER *const number = &m_PointNumbers.slots[i];
         if (number->state != ENTITY_ACTIVE) {
@@ -145,5 +144,5 @@ void PointNumbers_Update(
         }
         M_Number(font, number->left, top, number->value);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }

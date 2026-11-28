@@ -3,7 +3,7 @@
 // Text fields: the CP932 strings that the game's files hold, decoded into
 // characters for text RAM or rendered into glyph masks for Draw_Text.
 
-#include "th02/draw/glyphs.h"
+#include "th02/display/draw.h"
 
 #include "core/io/reader.h"
 

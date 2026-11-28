@@ -25,15 +25,15 @@ TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
 {
     memset(&m_Tram, 0x5a, sizeof(m_Tram));
     const TRAM before = m_Tram;
-    Hud_Number(4, 6, 0, 12345, TRAM_WHITE, true);
+    Text_PutNumber(4, 6, 0, 12345, TRAM_WHITE, true);
     CHECK(memcmp(&m_Tram, &before, sizeof(m_Tram)) == 0);
-    Hud_Number(4, 6, 5, 0, TRAM_WHITE, true);
+    Text_PutNumber(4, 6, 5, 0, TRAM_WHITE, true);
     CHECK_EQ_INT(m_Tram.codes[6 * 80 + 4], 0x5a5a);
     CHECK_EQ_INT(m_Tram.attributes[6 * 80 + 10], 0x5a5a);
     CHECK_EQ_INT(m_Tram.codes[6 * 80 + 12], 0x2057);
-    Hud_Number(4, 6, 5, -1, TRAM_WHITE, true);
+    Text_PutNumber(4, 6, 5, -1, TRAM_WHITE, true);
     CHECK_EQ_INT(m_Tram.codes[6 * 80 + 12], 0x1f57);
-    Hud_Number(0, 0, 3, 123456, TRAM_WHITE, true);
+    Text_PutNumber(0, 0, 3, 123456, TRAM_WHITE, true);
     CHECK_EQ_INT(m_Tram.codes[0], 0x2457);
     CHECK_EQ_INT(m_Tram.codes[2], 0x2557);
     CHECK_EQ_INT(m_Tram.codes[4], 0x2657);
@@ -41,7 +41,7 @@ TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
 
 TEST(bonus_rows_and_equation_keep_original_positions)
 {
-    Tram_Init();
+    Text_InitRam();
     const TRAM_CHARACTER character = { .code = 'L', .source_end = 1 };
     STAGE_BONUS_ASSETS assets = {};
     assets.labels[BONUS_EXTRA_TIME] = (TRAM_TEXT) {

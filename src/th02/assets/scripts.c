@@ -1,6 +1,6 @@
 #include "th02/assets/scripts.h"
 
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/base/assert.h"
 

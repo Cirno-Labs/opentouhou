@@ -4,7 +4,7 @@
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/assets/sprites.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
 #include "th02/stage/backdrop.h"
 
 #include "core/base/memory.h"
@@ -299,7 +299,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Video_SetSplit(200, 1234, 5678);
     TestClip_Set(0, 160, 639, 175);
 
-    Grcg_Init();
+    Draw_ChargerInit();
     const GRCG charger_before = *g_Grcg;
 
     Palette_Init();

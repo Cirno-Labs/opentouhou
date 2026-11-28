@@ -1,8 +1,8 @@
 #include "th02/ending/render.h"
 
+#include "th02/display/draw.h"
 #include "th02/ending/images.h"
 #include "th02/ending/text.h"
-#include "th02/grcg.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -69,8 +69,8 @@ static void M_RevealCell(
         }
     }
     Video_AccessPage(0);
-    Grcg_SetColor(0);
-    Grcg_Off();
+    Draw_ChargerSetColor(0);
+    Draw_ChargerOff();
 }
 
 void EndingRender_BeginRotation(
@@ -89,17 +89,17 @@ bool EndingRender_StepRotation(ENDING_ROTATION *const rotation)
     if (rotation->step > 20) {
         return true;
     }
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     if (rotation->step == 0 || rotation->step == 20) {
         Draw_BoxFill(g_Clip, 0, 0, 384, 399);
     }
     if (rotation->step == 20) {
-        Grcg_SetColor(15);
+        Draw_ChargerSetColor(15);
         Draw_Line(g_Clip, 356, 96, 356, 304);
         Draw_Line(g_Clip, 356, 304, 28, 304);
         Draw_Line(g_Clip, 28, 304, 28, 96);
         Draw_Line(g_Clip, 28, 96, 356, 96);
-        Grcg_Off();
+        Draw_ChargerOff();
         Palette_SetTone(200);
         rotation->step++;
         return true;
@@ -107,13 +107,13 @@ bool EndingRender_StepRotation(ENDING_ROTATION *const rotation)
     M_RotatedRectangle(rotation->radii[0], rotation->angles[0]);
     rotation->radii[0] = rotation->radii[1];
     rotation->angles[0] = rotation->angles[1];
-    Grcg_SetColor(4);
+    Draw_ChargerSetColor(4);
     for (size_t i = 1; i < 4; i++) {
         M_RotatedRectangle(rotation->radii[i], rotation->angles[i]);
         rotation->radii[i] = rotation->radii[i + 1];
         rotation->angles[i] = rotation->angles[i + 1];
     }
-    Grcg_SetColor(15);
+    Draw_ChargerSetColor(15);
     if (rotation->step < 16) {
         rotation->radii[4] -= 4;
         rotation->angles[4] = (uint8_t)(rotation->angles[4] + rotation->speed);
@@ -207,11 +207,12 @@ void EndingRender_Copy(
         const uint16_t last_word =
             (uint16_t)((source + (size_t)(rows - 1) * VIDEO_WIDTH) / 8 + 38);
         for (uint8_t plane = 0; plane < 4; plane++) {
-            Grcg_LoadTile(plane, Video_ReadPlaneByte(1, plane, last_word));
+            Draw_ChargerLoadTile(
+                plane, Video_ReadPlaneByte(1, plane, last_word));
         }
         Video_AccessPage(0);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void EndingRender_Credits(
@@ -236,9 +237,9 @@ void EndingRender_Credits(
         { ENDING_LABEL_TESTERS_5, 416, 296 },
     };
     static const uint8_t first[] = { 0, 1, 4, 5, 10 };
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_BoxFill(g_Clip, 416, 192, 639, 271);
-    Grcg_Off();
+    Draw_ChargerOff();
     for (size_t i = first[section]; i < first[section + 1]; i++) {
         const DRAW_TEXT *const text = &labels->text[lines[i].label];
         EndingText_Put(text, UINT16_MAX, lines[i].x, lines[i].y, 0x2f);

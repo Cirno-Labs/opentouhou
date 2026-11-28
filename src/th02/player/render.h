@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/entity.h"
 
 // Draws a body or tiny option sprite at position plus scroll, which wraps

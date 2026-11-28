@@ -120,7 +120,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             StageEffects_Invalidate(StageScroll_Pages());
             Background_RepaintDirty();
             StageFlow_UpdateEffects();
-            Grcg_Off();
+            Draw_ChargerOff();
             if ((uint16_t)g_Stage->world.midboss_row == g_Stage->scroll.rows) {
                 Stage_SetMidbossActive(true);
             }
@@ -273,7 +273,7 @@ static void M_Stage(void)
     Palette_SetToneQuiet(100);
     Palette_Import(stage->background.tiles.palette);
     Palette_Show();
-    Tram_FillAttributes(4, 1, 51, 23, 0x05);
+    Text_FillAttributes(4, 1, 51, 23, 0x05);
     Background_ShowStage();
     if (m_Gameplay.session->demo_num == 0
         && m_Gameplay.music.stage != nullptr) {
@@ -281,9 +281,9 @@ static void M_Stage(void)
     }
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
-        Grcg_SetColor(11);
+        Draw_ChargerSetColor(11);
         Draw_BoxFill(g_Clip, 416, 0, 575, 399);
-        Grcg_Off();
+        Draw_ChargerOff();
     }
     Hud_WipePlayfield();
     Video_ShowPage(1);
@@ -324,7 +324,7 @@ static void M_BeginStage(
     StageTitles_Begin(
         &m_Gameplay.assets.titles, session->stage, session->demo_num != 0);
     m_Gameplay.phase = GAMEPLAY_MUSIC_FADE;
-    Grcg_Off();
+    Draw_ChargerOff();
     ASSERT(
         g_Clip->left == 0 && g_Clip->top == 0 && g_Clip->right == 639
         && g_Clip->bottom == 399);
@@ -335,7 +335,7 @@ static void M_BeginStage(
     }
     Video_AccessPage(0);
     Video_ShowPage(0);
-    Tram_Fill(' ', 0x05);
+    Text_Fill(' ', 0x05);
     Player_ResetPosition();
     Bomb_ResetStage();
     Stage_Reset();

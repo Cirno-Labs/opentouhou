@@ -21,7 +21,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
+    Draw_ChargerInit();
 
     PATTERN_BANK patterns;
     PatternBank_Init(&patterns, &g_HeapAllocator);

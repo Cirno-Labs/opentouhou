@@ -7,13 +7,14 @@
 #include "th02/boss/strategy.h"
 #include "th02/boss/talk.h"
 #include "th02/bullets.h"
-#include "th02/clip.h"
 #include "th02/dialogue/render.h"
 #include "th02/dialogue/sequence.h"
 #include "th02/dialogue/summon.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/gameplay/memory.h"
 #include "th02/items.h"
-#include "th02/palette.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/random.h"
@@ -22,7 +23,6 @@
 #include "th02/sound_effects.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
-#include "th02/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -375,7 +375,7 @@ static void M_DotAdd(const int16_t left, const int16_t top, const uint8_t angle)
 
 static void M_DotsInvalidate(const bool reduce_effects)
 {
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     for (int i = 0; i < MARISA_DOT_COUNT; i++) {
         MARISA_DOT *const dot = &m_Marisa.dots[i];
         if (dot->flag == ENTITY_FREE) {
@@ -405,12 +405,12 @@ static void M_DotsInvalidate(const bool reduce_effects)
                 dot->position[g_Stage->scroll.front];
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_DotsUpdate(const bool reduce_effects)
 {
-    Grcg_SetColor(m_Marisa.background_color);
+    Draw_ChargerSetColor(m_Marisa.background_color);
     for (int i = 0; i < MARISA_DOT_COUNT; i++) {
         MARISA_DOT *const dot = &m_Marisa.dots[i];
         if (dot->flag != ENTITY_ACTIVE) {
@@ -437,7 +437,7 @@ static void M_DotsUpdate(const bool reduce_effects)
             Draw_Dot(left, top, dot->size);
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_BitClear(const int bit)
@@ -613,9 +613,9 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
         marisa->bit_flash[bit] = 0;
         marisa->bit_state[bit] = 2;
         Video_AccessPage(g_Stage->scroll.front);
-        Grcg_SetColor(0);
+        Draw_ChargerSetColor(0);
         M_BitClear(bit);
-        Grcg_Off();
+        Draw_ChargerOff();
         Video_AccessPage(g_Stage->scroll.back);
         marisa->bit_hits[bit] = 0;
         return 1;
@@ -629,7 +629,7 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
     MARISA *const marisa = &m_Marisa;
     int alive[MARISA_BIT_COUNT + 1];
     int count = 0;
-    Grcg_SetColor(3);
+    Draw_ChargerSetColor(3);
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
         if (marisa->bit_state[i] == 0) {
             alive[count++] = i;
@@ -643,7 +643,7 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
             g_Clip, *M_BitX(alive[i]) + 16, *M_BitY(alive[i]) + 16,
             *M_BitX(alive[i + 1]) + 16, *M_BitY(alive[i + 1]) + 16);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
         if (marisa->bit_state[i] < 1) {
             const int16_t left = *M_BitX(i);
@@ -1382,7 +1382,7 @@ static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
 static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
 {
     const CLIP full = { 0, 0, 639, 399 };
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
     M_DotsInvalidate(reduce_effects);
     *M_BossPosition(boss) = boss->position[g_Stage->scroll.front];
@@ -1392,7 +1392,7 @@ static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
                 m_Marisa.bit_position[g_Stage->scroll.front][i];
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static BOSS_RESULT M_UpdateCore(
@@ -1627,10 +1627,10 @@ static bool M_TalkUpdate(
             if (!M_TalkFadeReady()) {
                 return false;
             }
-            Grcg_SetColor(0);
+            Draw_ChargerSetColor(0);
             Draw_BoxFill(g_Clip, 32, 16, 416, 320);
-            Grcg_Off();
-            Clip_SetPlayfield();
+            Draw_ChargerOff();
+            Draw_ClipSetPlayfield();
             Marisa_DrawScene(boss, patterns);
             SoundEffects_Play(SOUND_EFFECT_ATTACK_RELEASE);
             SoundEffects_Update();

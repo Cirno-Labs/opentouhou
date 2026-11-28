@@ -856,7 +856,7 @@ static bool M_Ring(
             }
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
     return stones->ring_done >= TILE_COLUMNS;
 }
 

@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
-#include "th02/draw/private.h"
+#include "th02/display/draw.c"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -25,14 +25,14 @@ TEST(screen_edges_crop_shifted_pixels_without_touching_hidden_vram)
     }
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 16, 3, pixels, 0)));
 
-    Clip_Reset();
+    Draw_ClipReset();
     const int16_t lefts[] = { -17, -16, -15, -8,  -1,  0,  1,
                               7,   8,   15,  630, 639, 640 };
     const int16_t tops[] = { -3, -1, 0, 398, 399, 400 };
     for (size_t xi = 0; xi < sizeof(lefts) / sizeof(lefts[0]); xi++) {
         for (size_t yi = 0; yi < sizeof(tops) / sizeof(tops[0]); yi++) {
             memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-            Blit_PutRect(&bank.entries[0], g_Clip, lefts[xi], tops[yi]);
+            M_BlitPutRect(&bank.entries[0], g_Clip, lefts[xi], tops[yi]);
             for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
                 uint8_t expected = 9;
                 const int32_t x = (int32_t)(pixel % VIDEO_WIDTH) - lefts[xi];
@@ -58,9 +58,9 @@ TEST(unaligned_narrow_bounds_include_the_right_and_bottom_pixels)
     memset(pixels, 7, sizeof(pixels));
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 24, 4, pixels, 0)));
 
-    Clip_Reset();
+    Draw_ClipReset();
     TestClip_Set(5, 7, 13, 8);
-    Blit_PutRect(&bank.entries[0], g_Clip, -2, 6);
+    M_BlitPutRect(&bank.entries[0], g_Clip, -2, 6);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const size_t x = pixel % VIDEO_WIDTH;
         const size_t y = pixel / VIDEO_WIDTH;
@@ -69,7 +69,7 @@ TEST(unaligned_narrow_bounds_include_the_right_and_bottom_pixels)
             x >= 5 && x <= 13 && y >= 7 && y <= 8 ? 7 : 0);
     }
     TestClip_Set(639, 399, 639, 399);
-    Blit_PutRect(&bank.entries[0], g_Clip, 630, 398);
+    M_BlitPutRect(&bank.entries[0], g_Clip, 630, 398);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE - 1], 7);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE - 2], 0);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE], 0);
@@ -90,13 +90,13 @@ TEST(clipped_color_planes_keep_clear_and_or_semantics_and_video_state)
     data[4] = 0x80;
     data[8] = 0x20;
 
-    Clip_Reset();
+    Draw_ClipReset();
     TestClip_Set(1, 0, 2, 0);
     const CLIP before = *g_Clip;
     Video_AccessPage(1);
     Video_SetSplit(77, 123, 456);
     memset(g_Video.pages[1], 4, VIDEO_PAGE_SIZE);
-    Blit_PutRect(&bank.entries[0], g_Clip, 0, 0);
+    M_BlitPutRect(&bank.entries[0], g_Clip, 0, 0);
     CHECK_EQ_INT(g_Video.pages[1][0], 4);
     CHECK_EQ_INT(g_Video.pages[1][1], 5);
     CHECK_EQ_INT(g_Video.pages[1][2], 12);
@@ -121,15 +121,15 @@ TEST(signed_coordinate_overflow_preserves_the_unclipped_shortcut)
     memset(pixels, 7, sizeof(pixels));
     CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 16, 3, pixels, 0)));
 
-    Clip_Reset();
+    Draw_ClipReset();
     uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE);
     const int16_t positions[][2] = { { INT16_MAX, 0 }, { 0, INT16_MAX } };
     for (size_t i = 0; i < 2; i++) {
         memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-        Blit_Put(&bank.entries[0], positions[i][0], positions[i][1]);
+        M_BlitPut(&bank.entries[0], positions[i][0], positions[i][1]);
         memcpy(expected, g_Video.pages[0], VIDEO_PAGE_SIZE);
         memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-        Blit_PutRect(
+        M_BlitPutRect(
             &bank.entries[0], g_Clip, positions[i][0], positions[i][1]);
         CHECK(memcmp(g_Video.pages[0], expected, VIDEO_PAGE_SIZE) == 0);
     }

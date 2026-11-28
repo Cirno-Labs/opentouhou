@@ -1,14 +1,12 @@
 #include "th02/stage_effects.h"
 
 #include "th02/background.h"
-#include "th02/clip.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
-#include "th02/palette.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/random.h"
 #include "th02/sound_effects.h"
 #include "th02/sparks.h"
-#include "th02/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -75,7 +73,7 @@ static void M_Dot(const int16_t left, const uint16_t top, const uint8_t color)
 
 static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
 {
-    Grcg_SetColor(color);
+    Draw_ChargerSetColor(color);
     for (size_t i = 0; i < STAGE_PARTICLE_COUNT; i++) {
         STAGE_PARTICLE *const p = &m_StageEffects.particles[i];
         if (p->state != ENTITY_ACTIVE) {
@@ -94,7 +92,7 @@ static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
             M_Dot(point->x, top, color);
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
@@ -109,7 +107,7 @@ static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
         Palette_SetColor(13, thirteen, thirteen, (uint8_t)(255 - frame / 4));
         if (thirteen <= 128) {
             m_StageEffects.storm_frame = 1000;
-            Clip_SetPlayfield();
+            Draw_ClipSetPlayfield();
             Palette_SetColor(14, 224, 192, 176);
             Sparks_SetDrift(-1);
             m_StageEffects.lightning_frame = 1;
@@ -133,7 +131,7 @@ static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
 static void M_Rain(const PLAYFIELD_PAGES pages)
 {
     if (m_StageEffects.rain_clip_reset) {
-        Clip_SetPlayfield();
+        Draw_ClipSetPlayfield();
         m_StageEffects.rain_clip_reset = false;
         Sparks_SetDrift(-1);
     }
@@ -195,7 +193,7 @@ static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
         m_StageEffects.vortex_frame = 200;
     }
     Palette_Show();
-    Grcg_SetColor(7);
+    Draw_ChargerSetColor(7);
     for (unsigned i = 0; i < 64; i++) {
         const uint8_t angle = m_StageEffects.angle + i * 4;
         const int16_t left = Math16_PolarX(
@@ -209,7 +207,7 @@ static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
         }
         Draw_BoxFill(g_Clip, left, (int16_t)rolled, left, (int16_t)rolled);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 static void M_Portal(const PLAYFIELD_PAGES pages)
@@ -252,7 +250,7 @@ static void M_Portal(const PLAYFIELD_PAGES pages)
             top -= 400;
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void StageEffects_Init(void)

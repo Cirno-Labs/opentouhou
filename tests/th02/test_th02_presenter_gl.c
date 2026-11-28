@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_tram_fixture.h"
-#include "th02/presenter.h"
+#include "th02/display/present.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -112,7 +112,7 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
     Arena_Init(&arena, "presenter graphics", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     M_Pages();
-    CHECK(Result_Ignore(Presenter_Init()));
+    CHECK(Result_Ignore(Present_Init()));
     GFX_COLOR *const expected =
         Mem_Alloc(VIDEO_VISIBLE_SIZE * sizeof(*expected));
     const uint16_t cases[][3] = {
@@ -128,7 +128,7 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
             const VIDEO before = g_Video;
             M_Background(expected);
             Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
-            Presenter_Draw(false, nullptr, nullptr, 0, false);
+            Present_Draw(false, nullptr, nullptr, 0, false);
             M_CheckScreen(expected);
             CHECK(memcmp(&g_Video, &before, sizeof(g_Video)) == 0);
         }
@@ -148,8 +148,8 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
         }
     }
     Mem_Free(expected);
-    Presenter_Close();
-    Presenter_Close();
+    Present_Close();
+    Present_Close();
     Arena_Free(&arena);
 }
 
@@ -173,9 +173,9 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
     Arena_Init(&arena, "presenter text", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     M_Pages();
-    CHECK(Result_Ignore(Presenter_Init()));
+    CHECK(Result_Ignore(Present_Init()));
 
-    Tram_Init();
+    Text_InitRam();
     m_Tram.codes[4094] = 'A';
     m_Tram.codes[4095] = 'B';
     m_Tram.codes[0] = 'C';
@@ -215,11 +215,11 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
             }
         }
         Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
-        Presenter_Draw(mode != 2, &gaiji, &font, 4094, mode == 0);
+        Present_Draw(mode != 2, &gaiji, &font, 4094, mode == 0);
         M_CheckScreen(expected);
         CHECK(memcmp(&m_Tram, &before, sizeof(m_Tram)) == 0);
     }
     Mem_Free(expected);
-    Presenter_Close();
+    Present_Close();
     Arena_Free(&arena);
 }

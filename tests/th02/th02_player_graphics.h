@@ -4,9 +4,9 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "th02/background.h"
 #include "th02/background/private.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 #include "th02/player.h"
-#include "th02/video.h"
 
 #include "core/base/arena.h"
 
@@ -26,8 +26,8 @@ static inline void TestPlayerGraphics_Init(TEST_PLAYER_GRAPHICS *const graphics)
     Video_Init(allocator);
     memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
-    Clip_Reset();
-    Grcg_Init();
+    Draw_ClipReset();
+    Draw_ChargerInit();
     PatternBank_Init(&graphics->patterns, allocator);
     uint8_t body[32 * 48];
     uint8_t option[16 * 16];

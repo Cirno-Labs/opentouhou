@@ -2,10 +2,9 @@
 #include "th02/bomb.h"
 #include "th02/bomb/private.h"
 #include "th02/bullets.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
 #include "th02/hud.h"
-#include "th02/palette.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/random.h"
@@ -103,7 +102,7 @@ static bool M_TypeA(
     const uint8_t *const transition_tail, const bool fix_transition_overread)
 {
     const int16_t frame = m_Bomb.frame;
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     if (frame == 1) {
         memcpy(m_Bomb.color_zero, g_Palette->colors[0], 3);
         memcpy(m_Bomb.color_three, g_Palette->colors[3], 3);
@@ -111,7 +110,7 @@ static bool M_TypeA(
         Palette_Show();
     }
     if (frame < 32) {
-        Grcg_SetColor(3);
+        Draw_ChargerSetColor(3);
         M_Transition(
             assets, pages.scroll, transition_tail, fix_transition_overread);
     } else if (frame == 32) {
@@ -125,10 +124,10 @@ static bool M_TypeA(
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
     } else if (frame < 136) {
         if (frame > 64) {
-            Grcg_SetColor(11);
+            Draw_ChargerSetColor(11);
         }
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
-        Grcg_Off();
+        Draw_ChargerOff();
         if (frame <= 64) {
             const uint8_t value = (uint8_t)(256 - frame * 4);
             Palette_SetColor(0, value, 0, value);
@@ -154,7 +153,7 @@ static bool M_TypeA(
             }
         }
         if (frame < 86) {
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             if ((frame & 3) == 0) {
                 SoundEffects_Play(SOUND_EFFECT_BOMB_1);
             }
@@ -176,10 +175,10 @@ static bool M_TypeA(
     } else if (frame < 156) {
         Palette_SetTone(Math16_Wrap(880 - frame * 5));
     } else {
-        Grcg_Off();
+        Draw_ChargerOff();
         return true;
     }
-    Grcg_Off();
+    Draw_ChargerOff();
     return false;
 }
 
@@ -188,7 +187,7 @@ static bool M_TypeB(
     uint8_t *const slowdown, const bool reduce_effects,
     const uint8_t *const transition_tail, const bool fix_transition_overread)
 {
-    Grcg_SetColor(15);
+    Draw_ChargerSetColor(15);
     if (m_Bomb.frame < 32) {
         M_Transition(
             assets, pages.scroll, transition_tail, fix_transition_overread);
@@ -210,13 +209,13 @@ static bool M_TypeB(
             }
         }
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
-        Grcg_SetColor(4);
+        Draw_ChargerSetColor(4);
         M_BombParticles(assets, pages.scroll);
     } else if (m_Bomb.frame < 164) {
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
         *slowdown = 2;
         if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
-            Grcg_Off();
+            Draw_ChargerOff();
             BombRender_Illustration(assets, pages.scroll, 32, 84);
         }
         if ((m_Bomb.frame & 3) == 0) {
@@ -227,10 +226,10 @@ static bool M_TypeB(
             : frame <= 148                ? frame - 140
             : frame <= 156                ? frame - 148
                                           : frame - 156;
-        Grcg_SetColor(14);
+        Draw_ChargerSetColor(14);
         M_BombCircle(
             assets, pages.scroll, Math16_Wrap(ring * 32), (uint8_t)ring, false);
-        Grcg_Off();
+        Draw_ChargerOff();
         Palette_SetTone(Math16_Wrap(596 - frame * 3));
     } else if (m_Bomb.frame == 164) {
         SoundEffects_Play(SOUND_EFFECT_BOMB_2);
@@ -241,10 +240,10 @@ static bool M_TypeB(
     } else if (m_Bomb.frame < 184) {
         Palette_SetTone(Math16_Wrap(1020 - m_Bomb.frame * 5));
     } else {
-        Grcg_Off();
+        Draw_ChargerOff();
         return true;
     }
-    Grcg_Off();
+    Draw_ChargerOff();
     return false;
 }
 
@@ -258,7 +257,7 @@ static bool M_TypeC(
         3, 1, 2, 0, 0, 1, 1, 2, 2, 3, 1, 2, 3, 2, 1, 0, 1, 1, 2, 2, 3, 3, 4, 4,
     };
     const int16_t frame = m_Bomb.frame;
-    Grcg_SetColor(2);
+    Draw_ChargerSetColor(2);
     if (frame < 32) {
         M_Transition(
             assets, pages.scroll, transition_tail, fix_transition_overread);
@@ -276,9 +275,9 @@ static bool M_TypeC(
             Palette_SetTone(Math16_Wrap(frame * 5 - 300));
             *slowdown = 2;
         }
-        Grcg_SetColor(14);
+        Draw_ChargerSetColor(14);
         M_BombParticles(assets, pages.scroll);
-        Grcg_SetColor(1);
+        Draw_ChargerSetColor(1);
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y =
                 Math16_Wrap((int32_t)m_Bomb.columns[i].y + speeds[i]);
@@ -289,11 +288,11 @@ static bool M_TypeC(
     } else if (frame < 112) {
         Palette_SetTone(100);
         if ((frame & 1) != 0) {
-            Grcg_Off();
+            Draw_ChargerOff();
             BombRender_Illustration(assets, pages.scroll, 32, 16);
             SoundEffects_Play(SOUND_EFFECT_BOMB_2);
         } else {
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             Draw_BoxFill(g_Clip, 32, 0, 415, 399);
         }
     } else if (frame == 112) {
@@ -304,10 +303,10 @@ static bool M_TypeC(
     } else if (frame < 128) {
         Palette_SetTone(Math16_Wrap(740 - frame * 5));
     } else {
-        Grcg_Off();
+        Draw_ChargerOff();
         return true;
     }
-    Grcg_Off();
+    Draw_ChargerOff();
     return false;
 }
 
@@ -392,11 +391,11 @@ void Bomb_Update(
         if (m_Bomb.frame <= 32) {
             m_Bomb.circle_frame = Math16_Wrap((int32_t)m_Bomb.circle_frame + 1);
             m_Bomb.page_scroll[pages.back] = pages.scroll;
-            Grcg_SetColor(15);
+            Draw_ChargerSetColor(15);
             M_BombCircle(
                 assets, pages.scroll, Math16_Wrap(256 - m_Bomb.frame * 8),
                 (uint8_t)m_Bomb.frame, false);
-            Grcg_Off();
+            Draw_ChargerOff();
         } else if (m_Bomb.circle_frame == 0) {
             m_Bomb.frame = 0;
             m_Bomb.circle_done++;

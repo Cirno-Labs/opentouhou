@@ -1,7 +1,8 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "th02/assets/fonts.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -59,11 +60,11 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     CHECK_EQ_INT(view.row(view.context, 0, true, 0), 0);
     CHECK_EQ_INT(view.row(view.context, 256, false, 0), 0);
 
-    Tram_Init();
-    Tram_PutText(0, 0, &text.cells, UINT16_MAX, 0xe1);
+    Text_InitRam();
+    Text_PutText(0, 0, &text.cells, UINT16_MAX, 0xe1);
     GAIJI gaiji = {};
     uint8_t *const pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
-    Tram_Scanout(&gaiji, &view, 0, true, pixels, VIDEO_WIDTH);
+    Text_Scanout(&gaiji, &view, 0, true, pixels, VIDEO_WIDTH);
     CHECK_EQ_INT(pixels[0], 8);
     CHECK_EQ_INT(pixels[1], 0);
     CHECK_EQ_INT(pixels[10], 8);
@@ -76,9 +77,9 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     FontRegistry_Reset(false);
     Video_Init(Arena_Allocator(&arena));
 
-    Clip_Reset();
+    Draw_ClipReset();
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     Draw_Text(text.glyphs, text.count, 0, 0, 7);
     CHECK_EQ_INT(g_Video.pages[0][0], 0);

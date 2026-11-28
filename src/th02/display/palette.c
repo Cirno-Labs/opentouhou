@@ -1,5 +1,5 @@
 #include "th02/assets/pictures.h"
-#include "th02/palette_private.h"
+#include "th02/display/palette_private.h"
 
 #include "core/base/assert.h"
 

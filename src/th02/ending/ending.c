@@ -78,7 +78,7 @@ void Ending_Begin(
     m_Ending.route =
         session->continues_used == 0 ? ENDING_STORY_GOOD : ENDING_STORY_BAD;
     Palette_Import(assets->title_palette);
-    Grcg_Off();
+    Draw_ChargerOff();
     Video_SetSplit(400, 0, 0);
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
@@ -86,7 +86,7 @@ void Ending_Begin(
     }
     Video_AccessPage(0);
     Video_ShowPage(0);
-    Tram_Fill(' ', 0xe1);
+    Text_Fill(' ', 0xe1);
     Wait_Delay(&m_Ending.wait, 100);
 }
 

@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th02/display/patterns.h"
 #include "th02/entity.h"
-#include "th02/patterns.h"
 
 typedef struct {
     uint8_t frame;

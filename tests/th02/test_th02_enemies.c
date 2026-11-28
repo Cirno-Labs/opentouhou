@@ -45,7 +45,7 @@ static FIXTURE *M_New(void)
     Items_Init();
     Score_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
-    Grcg_Init();
+    Draw_ChargerInit();
     Background_Init();
     memset(&m_Rng, 0, sizeof(m_Rng));
     FIXTURE *const fixture = Mem_AllocZ(sizeof(*fixture));

@@ -1,7 +1,6 @@
 #include "th02/background.h"
 #include "th02/bullets/private.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/sparks.h"
@@ -293,19 +292,19 @@ void Bullets_Update(
         }
         if (pellet) {
             if (!charging) {
-                Grcg_SetColor(15);
+                Draw_ChargerSetColor(15);
                 charging = true;
             }
             M_Pellet(images, left, top);
         } else {
-            Grcg_Off();
+            Draw_ChargerOff();
             const PATTERN *const pattern = &patterns->entries[bullet->sprite];
             ASSERT(pattern->data != nullptr);
             Draw_SpriteRollTiny(pattern, left, top);
             charging = false;
         }
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void Bullets_SetMotion(const int16_t motion_a, const int16_t motion_b)

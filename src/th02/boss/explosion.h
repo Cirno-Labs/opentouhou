@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th02/draw.h"
-#include "th02/palette.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
 
 // Draws explosion frame 0..57; others draw nothing. Frame zero's side
 // clearing ignores X clipping, as retail does.

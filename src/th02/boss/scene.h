@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th02/display/patterns.h"
 #include "th02/entity.h"
-#include "th02/patterns.h"
 
 // Draws the player with both type-A options, whatever the shot and power.
 void BossScene_DrawPlayer(const PATTERN_BANK *patterns);

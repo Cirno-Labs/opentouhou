@@ -343,7 +343,7 @@ static FRAME_FIXTURE *M_Frame(void)
 {
     Bullets_Init();
     Player_Init();
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(&m_Rng, 0, sizeof(m_Rng));
     FRAME_FIXTURE *const fixture = Mem_AllocZ(sizeof(*fixture));
     Arena_Init(&fixture->arena, "bullet frame", 1024 * 1024);

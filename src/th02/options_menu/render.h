@@ -2,10 +2,9 @@
 
 // Drawing for the options menu, on both the graphics page and text RAM.
 
-#include "th02/draw.h"
-#include "th02/gaiji.h"
+#include "th02/display/draw.h"
+#include "th02/display/text.h"
 #include "th02/settings.h"
-#include "th02/tram.h"
 
 typedef DRAW_TEXT OPTIONS_MENU_TEXT;
 

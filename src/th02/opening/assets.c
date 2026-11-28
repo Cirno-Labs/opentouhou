@@ -3,7 +3,7 @@
 #include "th02/assets/pictures.h"
 #include "th02/assets/scripts.h"
 #include "th02/assets/sprites.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/base/cp932.h"
 #include "pc98/zun/pi.h"

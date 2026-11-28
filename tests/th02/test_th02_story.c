@@ -29,11 +29,11 @@ static void M_RecordMusic(void *const context, const STORY_MUSIC song)
 static void M_Init(FIXTURE *const f, const TH02_SESSION *const session)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     Video_Init(&g_HeapAllocator);
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
     VSyncIrq_BeginProgram();
     g_VSync.count1 = 65534;

@@ -9,7 +9,8 @@
 #include "th02/boss/fight.h"
 #include "th02/boss/rika.c"
 #include "th02/bullets/private.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 #include "th02/performance.c"
 #include "th02/pillars.h"
 #include "th02/player.h"
@@ -19,7 +20,6 @@
 #include "th02/stage/flow.c"
 #include "th02/stage/private.h"
 #include "th02/stage_effects.c"
-#include "th02/video.h"
 
 #include "core/base/arena.h"
 
@@ -35,14 +35,14 @@ static void M_Init(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
     Random_Reset();
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
     Arena_Init(&f->arena, "rika test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
     memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
-    Grcg_Init();
+    Draw_ChargerInit();
     PatternBank_Init(&f->patterns, allocator);
     uint8_t body[32 * 48];
     memset(body, 5, sizeof(body));

@@ -1,9 +1,9 @@
 #include "th02/stage/scroll.h"
 
 #include "th02/background.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 #include "th02/stage/private.h"
-#include "th02/video.h"
 
 #include "core/base/assert.h"
 
@@ -50,7 +50,7 @@ void StageScroll_Finish(void)
         }
         p_Stage->scroll.done =
             Background_Scroll(StageScroll_Pages(), p_Stage->scroll.speed);
-        Grcg_Off();
+        Draw_ChargerOff();
         if (p_Stage->scroll.done != 0) {
             p_Stage->scroll.line =
                 (int16_t)(uint16_t)(p_Stage->scroll.line + 1);

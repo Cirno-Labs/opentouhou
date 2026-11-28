@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "th02/background.h"
 #include "th02/background/private.h"
-#include "th02/grcg.h"
-#include "th02/video.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 
@@ -38,7 +38,7 @@ TEST(unsigned_map_wrap_and_signed_line_arithmetic_keep_dirty_bytes)
     ARENA arena;
     Arena_Init(&arena, "tile scroll wrap drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
     MAP_SECTION sections[MAP_SECTION_COUNT] = {};
     sections[7].tiles[0][23] = 99;
@@ -84,7 +84,7 @@ TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
             memset(g_Video.pages[page] + (72 + row * 80) * 8, row, 16);
         }
     }
-    Grcg_Init();
+    Draw_ChargerInit();
     for (size_t i = 0; i < TILE_SOURCE_COUNT; i++) {
         p_Background->sources[i] = 72;
     }

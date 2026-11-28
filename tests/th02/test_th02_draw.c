@@ -1,7 +1,8 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
-#include "th02/draw.h"
-#include "th02/tram.h"
+#include "th02/display/draw.h"
+#include "th02/display/text.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 
@@ -13,15 +14,15 @@ TEST(sprite_cleanup_controls_the_next_box_fill)
     Arena_Init(&arena, "draw test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Clip_Reset();
+    Draw_ClipReset();
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     uint8_t data[10] = {};
     const PATTERN pattern = { .size = 0x0102,
                               .data = data,
                               .storage_size = sizeof(data) };
-    Grcg_SetColor(7);
+    Draw_ChargerSetColor(7);
     Draw_Sprite(&pattern, 0, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
@@ -30,7 +31,7 @@ TEST(sprite_cleanup_controls_the_next_box_fill)
     Draw_BoxFill(g_Clip, 3, 0, 3, 0);
     CHECK_EQ_INT(g_Video.pages[0][3], 1);
     CHECK_EQ_INT(g_Video.pages[0][2], 0);
-    Grcg_SetColor(7);
+    Draw_ChargerSetColor(7);
     Draw_SpriteRect(&pattern, 0, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     Draw_SpritePlane(&pattern, 0, 0, 0, 0xa5ce);
@@ -47,16 +48,16 @@ TEST(rejected_rectangles_and_empty_tiny_sprites_preserve_the_charger)
     Arena_Init(&arena, "draw test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Clip_Reset();
+    Draw_ClipReset();
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     uint8_t data[160] = {};
     PATTERN pattern = { .size = 0x0210,
                         .data = data,
                         .storage_size = sizeof(data) };
-    Grcg_SetColor(1);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(1);
+    Draw_ChargerSetPlanes(1);
     const GRCG before = *g_Grcg;
     Draw_SpriteRect(&pattern, 640, 0);
     CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
@@ -85,9 +86,9 @@ TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
     Arena_Init(&arena, "gaiji drawing test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Clip_Reset();
+    Draw_ClipReset();
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     GAIJI bank = {};
     bank.rows[5][0] = 0x8101;
@@ -114,9 +115,9 @@ TEST(gaiji_carry_selects_the_original_next_code_including_id_255)
     Arena_Init(&arena, "gaiji carry test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Clip_Reset();
+    Draw_ClipReset();
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     GAIJI bank = {};
     bank.rows[127][0] = 0x8000;
@@ -145,9 +146,9 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
     Arena_Init(&arena, "gaiji string test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Clip_Reset();
+    Draw_ClipReset();
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     GAIJI bank = {};
     bank.rows[0][0] = 0xffff;
@@ -162,8 +163,8 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
     CHECK_EQ_INT(g_Video.pages[0][643], 10);
     CHECK_EQ_INT(g_Video.pages[0][659], 10);
     CHECK_EQ_INT(g_Video.pages[0][675], 10);
-    Grcg_SetColor(7);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(7);
+    Draw_ChargerSetPlanes(1);
     const uint8_t empty[] = { 0 };
     Draw_GaijiString(&bank, 0, 0, 16, empty, 12);
     CHECK_EQ_INT(g_Grcg->mode, 0);
@@ -180,7 +181,7 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
     ARENA arena;
     Arena_Init(&arena, "normal text test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
 
     const uint16_t rows[16] = { 0xa000 };
     const DRAW_TEXT_GLYPH glyph = { rows, false };
@@ -207,7 +208,7 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
     ARENA arena;
     Arena_Init(&arena, "normal text edge test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
 
     const uint16_t rows[16] = { 0x8000 };
     const DRAW_TEXT_GLYPH glyphs[] = { { rows, false },
@@ -236,7 +237,7 @@ TEST(normal_text_keeps_hidden_tail_and_negative_top_wrapping)
     ARENA arena;
     Arena_Init(&arena, "normal text address test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
 
     const uint16_t rows[16] = { 0x8000, 0, 0x8000 };
     const DRAW_TEXT_GLYPH glyph = { rows, true };
@@ -260,17 +261,17 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         Video_Init(Arena_Allocator(&arena));
         memset(g_Video.pages[1 - page], 6, VIDEO_PAGE_SIZE);
 
-        Clip_Reset();
+        Draw_ClipReset();
 
-        Grcg_Init();
+        Draw_ChargerInit();
 
         Video_AccessPage(page);
         Video_ShowPage(page);
-        Grcg_SetColor(2);
+        Draw_ChargerSetColor(2);
         Draw_BoxFill(g_Clip, 0, 0, 639, 399);
-        Grcg_SetColor(4);
+        Draw_ChargerSetColor(4);
         Draw_BoxFill(g_Clip, 64, 64, 127, 127);
-        Grcg_Off();
+        Draw_ChargerOff();
 
         PATTERN_BANK patterns;
         PatternBank_Init(&patterns, Arena_Allocator(&arena));
@@ -288,9 +289,9 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         }
         const DRAW_TEXT_GLYPH glyph = { rows, true };
         Draw_Text(&glyph, 1, 88, 88, 15);
-        Grcg_SetColor(3);
+        Draw_ChargerSetColor(3);
         Draw_BoxFill(g_Clip, 92, 92, 93, 93);
-        Grcg_Off();
+        Draw_ChargerOff();
 
         uint8_t *const screen = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
         Video_ScrollUp(399);
@@ -317,12 +318,12 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
             }
         }
 
-        Tram_Init();
+        Text_InitRam();
         GAIJI gaiji = {};
         gaiji.rows[1][0] = 0xffff;
-        Tram_PutGaiji(0, 0, 1, 0xe1);
+        Text_PutGaiji(0, 0, 1, 0xe1);
         const TRAM_FONT font = {};
-        Tram_Scanout(&gaiji, &font, 0, true, screen, 640);
+        Text_Scanout(&gaiji, &font, 0, true, screen, 640);
         for (size_t x = 0; x < 16; x++) {
             CHECK_EQ_INT(screen[x], 8);
         }
@@ -345,7 +346,7 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
     Video_Init(Arena_Allocator(&arena));
     TestClip_Set(0, 0, 0, 0);
 
-    Grcg_SetColor(14);
+    Draw_ChargerSetColor(14);
     const GRCG before = *g_Grcg;
 
     Video_AccessPage(1);
@@ -378,7 +379,7 @@ TEST(circle_dot_raw_word_crosses_red_to_green_before_row_address_wrap)
     ARENA arena;
     Arena_Init(&arena, "circle dot alias", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Grcg_Init();
+    Draw_ChargerInit();
 
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     Draw_Dot(-8, 0, 1);
@@ -388,7 +389,7 @@ TEST(circle_dot_raw_word_crosses_red_to_green_before_row_address_wrap)
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 3, 0), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 0), 255);
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
-    Grcg_SetColor(2);
+    Draw_ChargerSetColor(2);
     Draw_Dot(-8, 0, 1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 32767), 127);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 1, 32767), 255);
@@ -403,8 +404,8 @@ TEST(circle_dot_keeps_neighbors_with_an_empty_second_mask)
     Arena_Init(&arena, "circle dot masked write", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Grcg_SetColor(1);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(1);
+    Draw_ChargerSetPlanes(1);
 
     Draw_Dot(7, 0, 1);
     for (size_t x = 0; x < 17; x++) {
@@ -422,8 +423,8 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     Video_Init(Arena_Allocator(&arena));
     TestClip_Set(32, 16, 416, 320);
 
-    Grcg_Init();
-    Grcg_SetColor(13);
+    Draw_ChargerInit();
+    Draw_ChargerSetColor(13);
 
     Video_AccessPage(1);
     const GRCG before_charger = *g_Grcg;
@@ -454,23 +455,23 @@ TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
     Video_Init(Arena_Allocator(&arena));
     TestClip_Set(32, 0, 416, 399);
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
-    Grcg_SetColor(10);
-    Grcg_SetPlanes(15);
+    Draw_ChargerSetColor(10);
+    Draw_ChargerSetPlanes(15);
     Draw_CircleFill(225, 200, 0);
     for (int x = 223; x <= 232; x++) {
         CHECK_EQ_INT(g_Video.pages[0][200 * 640 + x], x == 225 ? 10 : 5);
     }
     memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
-    Grcg_SetColor(0);
-    Grcg_Off();
+    Draw_ChargerSetColor(0);
+    Draw_ChargerOff();
     Draw_CircleFill(224, 200, 0);
     CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 224], 5);
     CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 225], 4);
     CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 232], 5);
-    Grcg_SetColor(3);
+    Draw_ChargerSetColor(3);
     Draw_CircleFill(224, 200, 150);
     CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 224], 3);
     CHECK_EQ_INT(g_Video.pages[0][50 * 640 + 224], 3);

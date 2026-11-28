@@ -3,12 +3,12 @@
 #include "th02/assets/fonts.h"
 #include "th02/assets/saves.h"
 #include "th02/audio.h"
+#include "th02/display/present.h"
 #include "th02/ending.h"
 #include "th02/game_over.h"
 #include "th02/high_score_entry.h"
 #include "th02/main.h"
 #include "th02/opening.h"
-#include "th02/presenter.h"
 #include "th02/program/private.h"
 #include "th02/stage_bonus.h"
 #include "th02/stage_effects.h"
@@ -55,8 +55,8 @@ static void M_TestBeginProgram(void);
 #define Shell_GetUserFiles M_TestUserFiles
 #define Shell_RequestSaveSettings M_TestSettings
 #define GameAudio_Render M_TestAudio
-#define Presenter_Draw M_TestDraw
-#define Presenter_Close M_TestClose
+#define Present_Draw M_TestDraw
+#define Present_Close M_TestClose
 #define Fonts_Tram M_TestFont
 #define M_Render M_RenderClock
 #include "th02/audio_clock.c"
@@ -80,8 +80,8 @@ static void M_TestBeginProgram(void);
 #undef Shell_GetUserFiles
 #undef Shell_RequestSaveSettings
 #undef GameAudio_Render
-#undef Presenter_Draw
-#undef Presenter_Close
+#undef Present_Draw
+#undef Present_Close
 #undef Fonts_Tram
 
 typedef struct {

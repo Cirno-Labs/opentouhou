@@ -27,8 +27,8 @@ static FIXTURE *M_Init(void)
         memset(g_Video.pages[page], 6, VIDEO_PAGE_SIZE);
     }
     Video_SetSplit(123, 41, 82);
-    Clip_Reset();
-    Grcg_Init();
+    Draw_ClipReset();
+    Draw_ChargerInit();
     Palette_Init();
     memset(fixture->background, 2, sizeof(fixture->background));
     memset(fixture->menu_pixels, 4, sizeof(fixture->menu_pixels));

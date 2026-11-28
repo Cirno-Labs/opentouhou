@@ -3,8 +3,8 @@
 #include "th02/boss.h"
 #include "th02/boss/assets.h"
 #include "th02/boss/talk.h"
+#include "th02/display/patterns.h"
 #include "th02/input.h"
-#include "th02/patterns.h"
 #include "th02/session.h"
 
 // One boss's lifecycle, calling back into the shared boss state.
