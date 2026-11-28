@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "th02/background.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 

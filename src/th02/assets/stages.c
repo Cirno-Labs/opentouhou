@@ -1,6 +1,6 @@
 #include "th02/assets/stages.h"
 
-#include "th02/background/background.h"
+#include "th02/background.h"
 
 #include <string.h>
 

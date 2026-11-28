@@ -1,6 +1,5 @@
 #include "tests/test.h"
-#include "th02/background.h"
-#include "th02/background/private.h"
+#include "th02/background.c"
 #include "th02/display/draw.c"
 #include "th02/display/video.h"
 
@@ -63,7 +62,7 @@ TEST(overlapping_rows_read_the_result_of_the_previous_row)
     }
     Draw_ChargerInit();
     memset(p_Background->sources, 0, sizeof(p_Background->sources));
-    Render_CopyLines(80, 0, 0, 16, TILE_COPY_ALL);
+    M_CopyLines(80, 0, 0, 16, TILE_COPY_ALL);
     for (size_t row = 0; row < 17; row++) {
         for (size_t pixel = 0; pixel < 16; pixel++) {
             CHECK_EQ_INT(g_Video.pages[0][row * VIDEO_WIDTH + pixel], 0);
@@ -128,7 +127,7 @@ TEST(word_copy_uses_byte_lanes_when_only_one_address_is_odd)
                 g_Video.pages[0][x] = (x / 8) & 15;
             }
             p_Background->sources[0] = source;
-            Render_CopyLines(destination, 0, 0, 1, TILE_COPY_ALL);
+            M_CopyLines(destination, 0, 0, 1, TILE_COPY_ALL);
             const size_t swap = ((source ^ destination) & 1) * 8;
             for (size_t x = 0; x < 16; x++) {
                 CHECK_EQ_INT(
@@ -288,7 +287,7 @@ TEST(dirty_and_partial_copies_read_live_source_aliases)
     CHECK_EQ_INT(g_Video.pages[0][32], 9);
     scroll->row[0] = 32;
     scroll->row[1] = 0;
-    Render_CopyLines(80 * 100 + 4, 102, 1, 2, TILE_COPY_ALL);
+    M_CopyLines(80 * 100 + 4, 102, 1, 2, TILE_COPY_ALL);
     CHECK_EQ_INT(g_Video.pages[0][100 * VIDEO_WIDTH + 32], 9);
     CHECK_EQ_INT(g_Video.pages[0][101 * VIDEO_WIDTH + 32], 9);
     CHECK_EQ_INT(cache->images[0][0], 101);

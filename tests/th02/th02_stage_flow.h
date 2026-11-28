@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/stage/flow.h"
+#include "th02/boss/fight.h"
 
 typedef enum {
     TEST_BOSS_BEGIN,

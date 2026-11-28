@@ -4,7 +4,7 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/bomb/logic.c"
 #include "th02/boss/fight.h"
 #include "th02/boss/rika.c"
@@ -17,9 +17,9 @@
 #include "th02/shots/fire.c"
 #include "th02/shots/pool.c"
 #include "th02/sparks.h"
-#include "th02/stage/flow.c"
-#include "th02/stage/private.h"
+#include "th02/stage.c"
 #include "th02/stage_effects.c"
+#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 
@@ -222,7 +222,7 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
     CHECK_EQ_INT(g_StageEffects->storm_frame, 1);
     CHECK_EQ_INT(m_Shots.target.x, 216);
     CHECK_EQ_INT(m_Shots.target.y, 64);
-    StageScroll_Swap();
+    Background_SwapScroll();
     for (int frame = 2; frame <= 17; frame++) {
         CHECK(BossFight_MidbossInvalidate(f.session.stage));
         BossFight_MidbossUpdate(
@@ -230,16 +230,16 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
         CHECK_EQ_INT(
             BossFight_State()->position[g_Stage->scroll.back].y,
             -16 + (frame - 1) * 2);
-        StageScroll_Swap();
+        Background_SwapScroll();
     }
     StageEffects_Update(
-        StageScroll_Pages(), g_Stage->index, g_Stage->reduce_effects,
+        Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 2);
     CHECK_EQ_INT(p_Palette->colors[8][0], 176);
     m_StageEffects.storm_frame = 527;
     StageEffects_Update(
-        StageScroll_Pages(), g_Stage->index, g_Stage->reduce_effects,
+        Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 1000);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 1);
@@ -255,7 +255,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     M_Init(&f);
     f.session.frame = 713;
     Stage_Begin(f.session.stage, f.session.reduce_effects);
-    StageFlow_Begin(f.session.stage, f.session.reduce_effects);
+    Stage_BeginFlow(f.session.stage, f.session.reduce_effects);
     const BOSS_ASSETS assets = { 0 };
     const BOSS_MUSIC music = { 0 };
     const TH02_INPUT input = { 0 };
@@ -265,7 +265,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     p_Stage->scroll.line = 0;
     p_Stage->scroll.done = 1;
     CHECK_EQ_INT(
-        StageFlow_Enter(&f.patterns, &assets, &music, &f.session, &input),
+        Stage_EnterBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_BOSS_STARTED);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK(g_Pillars->enabled);
@@ -273,9 +273,9 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     p_BossState->phase_frame = 40;
     m_Bomb.active = 1;
     const uint16_t next = g_Sparks->next;
-    StageFlow_Invalidate(f.session.stage, f.session.reduce_effects);
+    Stage_InvalidateBoss(f.session.stage, f.session.reduce_effects);
     CHECK_EQ_INT(
-        StageFlow_Update(&f.patterns, &assets, &music, &f.session, &input),
+        Stage_UpdateBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_RUNNING);
     CHECK_EQ_INT(g_Stage->world.progression, 1);
     CHECK_EQ_INT(BossFight_State()->damage, 2260);
@@ -286,9 +286,9 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(
         g_Video.pages[g_Video.drawing_page][48 * VIDEO_WIDTH + 191], 15);
     p_Stage->world.frame = 2;
-    StageFlow_Invalidate(f.session.stage, f.session.reduce_effects);
+    Stage_InvalidateBoss(f.session.stage, f.session.reduce_effects);
     CHECK_EQ_INT(
-        StageFlow_Update(&f.patterns, &assets, &music, &f.session, &input),
+        Stage_UpdateBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_RUNNING);
     CHECK_EQ_INT(g_Stage->world.progression, 1);
     CHECK_EQ_INT(BossFight_State()->damage, 2261);
@@ -299,9 +299,9 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(g_Sparks->next, next);
     m_Bomb.active = 0;
     for (int frame = 1; frame <= 80; frame++) {
-        StageFlow_Invalidate(f.session.stage, f.session.reduce_effects);
+        Stage_InvalidateBoss(f.session.stage, f.session.reduce_effects);
         CHECK_EQ_INT(
-            StageFlow_Update(&f.patterns, &assets, &music, &f.session, &input),
+            Stage_UpdateBoss(&f.patterns, &assets, &music, &f.session, &input),
             STAGE_FLOW_RUNNING);
         CHECK_EQ_INT(g_Stage->world.progression, frame == 80 ? 2 : 1);
         CHECK_EQ_INT(m_Rika.kill_frame, frame == 80 ? 0 : frame);
@@ -312,7 +312,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(g_Stage->world.frame, 2);
     p_Stage->world.progression = 2;
     CHECK_EQ_INT(
-        StageFlow_End(&f.patterns, &assets, &music, &f.session, &input),
+        Stage_EndBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_CLEARED);
     CHECK_EQ_INT(g_Stage->world.progression, 2);
     CHECK_EQ_INT(f.session.stage, 0);

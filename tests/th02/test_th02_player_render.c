@@ -3,7 +3,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/player.h"
 
 #include "core/base/arena.h"

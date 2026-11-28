@@ -12,7 +12,7 @@
 #include "th02/items.h"
 #include "th02/player.h"
 #include "th02/stage.h"
-#include "th02/stage/private.h"
+#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 
@@ -116,7 +116,7 @@ static inline STAGE_FLOW_RESULT TestGameplay_FlowEnter(FIXTURE *const f)
         .transition = game->music.bosses.transition,
         .context = game->music.bosses.context,
     };
-    return StageFlow_Enter(
+    return Stage_EnterBoss(
         &game->assets.patterns, &game->assets.bosses, &music, game->session,
         &game->dialogue_input);
 }
@@ -129,7 +129,7 @@ static inline STAGE_FLOW_RESULT TestGameplay_FlowUpdate(FIXTURE *const f)
         .transition = game->music.bosses.transition,
         .context = game->music.bosses.context,
     };
-    return StageFlow_Update(
+    return Stage_UpdateBoss(
         &game->assets.patterns, &game->assets.bosses, &music, game->session,
         &game->dialogue_input);
 }
@@ -142,7 +142,7 @@ static inline STAGE_FLOW_RESULT TestGameplay_FlowEnd(FIXTURE *const f)
         .transition = game->music.bosses.transition,
         .context = game->music.bosses.context,
     };
-    return StageFlow_End(
+    return Stage_EndBoss(
         &game->assets.patterns, &game->assets.bosses, &music, game->session,
         &game->dialogue_input);
 }

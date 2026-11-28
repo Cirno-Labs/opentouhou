@@ -8,7 +8,7 @@
 #include "th02/display/video.h"
 #include "th02/player.h"
 #include "th02/stage.h"
-#include "th02/stage/private.h"
+#include "th02/stage_private.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"

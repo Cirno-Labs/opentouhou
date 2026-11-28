@@ -3,7 +3,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/bullets/private.h"
 #include "th02/enemies.c"
 #include "th02/items.c"
@@ -222,18 +222,18 @@ TEST(active_bomb_damages_stage_enemies_every_other_frame)
     }
     m_Enemies.count = 3;
     Enemies_Update(
-        StageScroll_Pages(), g_Stage->scroll.moved, &fixture.stage.data,
+        Background_ScrollPages(), g_Stage->scroll.moved, &fixture.stage.data,
         &game->assets.patterns, g_Stage->world.frame,
         (uint8_t)fixture.session.rank, 1);
     CHECK_EQ_INT(m_Enemies.slots[0].damage, 0);
-    Bomb_Activate(StageScroll_Pages());
+    Bomb_Activate(Background_ScrollPages());
     CHECK_EQ_INT(m_Bomb.active, 1);
     CHECK_EQ_INT(m_Score.bombs, 2);
     for (uint16_t frame = 0; frame < 3; frame++) {
         p_Stage->world.frame = frame;
         Enemies_Update(
-            StageScroll_Pages(), g_Stage->scroll.moved, &fixture.stage.data,
-            &game->assets.patterns, g_Stage->world.frame,
+            Background_ScrollPages(), g_Stage->scroll.moved,
+            &fixture.stage.data, &game->assets.patterns, g_Stage->world.frame,
             (uint8_t)fixture.session.rank, 1);
         CHECK_EQ_INT(m_Enemies.slots[0].damage, frame / 2 + 1);
         CHECK_EQ_INT(m_Enemies.slots[0].dying, frame == 2);
