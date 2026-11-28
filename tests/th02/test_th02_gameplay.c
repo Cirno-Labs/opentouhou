@@ -6,7 +6,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
-#include "th02/bullets_private.h"
+#include "th02/bullets.h"
 #include "th02/effects.c"
 #include "th02/enemies.c"
 #include "th02/items.c"
@@ -316,8 +316,8 @@ TEST(next_stage_keeps_run_state_and_resets_only_stage_state)
     fake_Performance.collected = 13;
     fake_Performance.dropped = 9;
     const PERFORMANCE performance = fake_Performance;
-    p_Bullets->slots[0].state = ENTITY_ACTIVE;
-    p_Bullets->slots[0].position[0].x = 17;
+    Bullets_AddPellets(0, 17, 100, 0, BULLET_SINGLE, 0);
+    const int16_t bullet_x = g_Bullets->slots[0].position[0].x;
     p_Background->pages.done = 1;
     p_Background->pages.rows = 115;
     TestStage_SetFrame(900);
@@ -360,8 +360,8 @@ TEST(next_stage_keeps_run_state_and_resets_only_stage_state)
     CHECK_EQ_INT(m_Shots.target.x, -1);
     CHECK_EQ_INT(fake_Rng.cursor, 78);
     CHECK(memcmp(&fake_Performance, &performance, sizeof(performance)) == 0);
-    CHECK_EQ_INT(p_Bullets->slots[0].state, ENTITY_FREE);
-    CHECK_EQ_INT(p_Bullets->slots[0].position[0].x, 17);
+    CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_FREE);
+    CHECK_EQ_INT(g_Bullets->slots[0].position[0].x, bullet_x);
     CHECK_EQ_INT(m_Bomb.active, 0);
     CHECK_EQ_INT(m_Bomb.stage_bombs, 0);
     CHECK_EQ_INT(g_Background->pages.done, 0);
