@@ -1,3 +1,4 @@
+#include "th02/bosses/boss.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/effects.h"
@@ -157,7 +158,7 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
     if (m_Flow.phase != STAGE_FLOW_ENTER) {
         return STAGE_FLOW_RUNNING;
     }
-    if (!BossFight_Begin(patterns, assets, music, session, input)) {
+    if (!Boss_BeginFight(patterns, assets, music, session, input)) {
         return STAGE_FLOW_WAIT;
     }
     Enemies_RemoveAll();
@@ -169,7 +170,7 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
 void Stage_InvalidateBoss(const uint8_t stage, const bool reduce_effects)
 {
     if (m_Flow.phase == STAGE_FLOW_FIGHT) {
-        BossFight_Invalidate(stage, reduce_effects);
+        Boss_InvalidateFight(stage, reduce_effects);
     }
 }
 void Stage_InvalidateEnemies(void)
@@ -206,7 +207,7 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(
         return STAGE_FLOW_RUNNING;
     }
     const BOSS_RESULT result =
-        BossFight_Update(patterns, assets, music, session, input);
+        Boss_Update(patterns, assets, music, session, input);
     if (result == BOSS_WAIT) {
         return STAGE_FLOW_WAIT;
     }
@@ -223,7 +224,7 @@ STAGE_FLOW_RESULT Stage_EndBoss(
         m_Flow.phase = STAGE_FLOW_LEAVE;
     }
     if (m_Flow.phase == STAGE_FLOW_LEAVE) {
-        if (!BossFight_End(patterns, assets, music, session, input)) {
+        if (!Boss_EndFight(patterns, assets, music, session, input)) {
             return STAGE_FLOW_WAIT;
         }
         m_Flow.phase = STAGE_FLOW_DONE;

@@ -13,7 +13,7 @@ static void M_ObservedDot(int16_t left, int16_t top, uint8_t size)
 }
 
 #define Draw_Dot M_ObservedDot
-#include "th02/boss/explosion.c"
+#include "th02/bosses/boss.c"
 #undef Draw_Dot
 
 void TestBossExplosion_Observe(TEST_BOSS_DOTS *dots)

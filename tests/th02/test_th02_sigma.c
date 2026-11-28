@@ -5,7 +5,7 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
-#include "th02/boss/sigma/logic.c"
+#include "th02/bosses/sigma.c"
 #include "th02/bullets.c"
 #include "th02/performance.c"
 
@@ -28,7 +28,7 @@ TEST(extra_tile_midboss_runs_three_waves_and_ends_without_damage_or_rewards)
     CHECK(!M_MidbossInvalidateCore());
     for (int frame = 1; frame <= 421; frame++) {
         M_MidbossUpdateCore(TestBossFight_State());
-        CHECK_EQ_INT(BossFight_State()->phase_frame, frame == 421 ? 0 : frame);
+        CHECK_EQ_INT(Boss_State()->phase_frame, frame == 421 ? 0 : frame);
         CHECK_EQ_INT(M_MidbossInvalidateCore(), frame <= 420);
         if (frame == 16) {
             CHECK_EQ_INT(m_Sigma.midboss_spread, 16);
@@ -48,7 +48,7 @@ TEST(extra_tile_midboss_runs_three_waves_and_ends_without_damage_or_rewards)
         CHECK_EQ_INT(m_Sigma.tiles[i].flag, 0);
     }
     CHECK_EQ_INT(m_Sigma.midboss_spread, 80);
-    CHECK_EQ_INT(BossFight_State()->damage, 123);
+    CHECK_EQ_INT(Boss_State()->damage, 123);
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 99);
     CHECK_EQ_INT(g_Stage->world.frame, world);
     CHECK_EQ_INT(f.session.frame, session_frame);
@@ -158,19 +158,19 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     const int32_t session = f.session.frame;
     Sigma_Begin(TestBossFight_State());
     for (int page = 0; page < 2; page++) {
-        CHECK_EQ_INT(BossFight_State()->position[page].x, 160);
-        CHECK_EQ_INT(BossFight_State()->position[page].y, 48);
+        CHECK_EQ_INT(Boss_State()->position[page].x, 160);
+        CHECK_EQ_INT(Boss_State()->position[page].y, 48);
     }
     CHECK_EQ_INT(m_Sigma.position.x, 160);
     CHECK_EQ_INT(m_Sigma.position.y, 48);
-    CHECK_EQ_INT(BossFight_State()->sprite, 128);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
-    CHECK_EQ_INT(BossFight_State()->damage, 0);
+    CHECK_EQ_INT(Boss_State()->sprite, 128);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 0);
     CHECK_EQ_INT(m_Sigma.phase, SIGMA_APPEAR);
     CHECK_EQ_INT(m_Sigma.circle_frame_mask, 7);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 7);
-    CHECK_EQ_INT(BossFight_State()->angle, 31);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 7);
+    CHECK_EQ_INT(Boss_State()->angle, 31);
     CHECK(m_Sigma.midboss_active);
     CHECK_EQ_INT(m_Sigma.midboss_spread, 144);
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 900);
@@ -217,8 +217,8 @@ TEST(sigma_background_carries_back_position_and_clears_only_the_playfield)
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
     M_InvalidateCore(TestBossFight_State());
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 111);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, 88);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 111);
+    CHECK_EQ_INT(Boss_State()->position[1].y, 88);
     CHECK_EQ_INT(m_Sigma.position.x, 160);
     for (int y = 0; y < 400; y++) {
         for (int x = 0; x < 640; x++) {
@@ -261,10 +261,10 @@ TEST(sigma_live_hit_draws_the_hit_sprite_then_restores_its_pattern)
             TestBossFight_State(), &g->assets.patterns,
             f.session.reduce_effects),
         1);
-    CHECK_EQ_INT(BossFight_State()->damage, 5);
+    CHECK_EQ_INT(Boss_State()->damage, 5);
     CHECK_EQ_INT(m_Score.delta, 5);
-    CHECK_EQ_INT(BossFight_State()->sprite, 128);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 0);
+    CHECK_EQ_INT(Boss_State()->sprite, 128);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 0);
     CHECK_EQ_INT(shot->age, 2);
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 1);
     CHECK_EQ_INT(g_Video.pages[1][48 * 640 + 160], 7);
@@ -294,8 +294,8 @@ TEST(sigma_defeat_awards_directly_and_excludes_its_animation_from_fight_time)
             TestBossFight_State(), &g->assets.patterns,
             f.session.reduce_effects),
         1);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Score.value, 300123);
     CHECK_EQ_INT(m_Score.delta, 17);
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 0);
@@ -318,7 +318,7 @@ TEST(sigma_defeat_awards_directly_and_excludes_its_animation_from_fight_time)
             CHECK_EQ_INT(g_Stage->world.slowdown, 1);
         }
     }
-    CHECK_EQ_INT(BossFight_State()->sprite, 140);
+    CHECK_EQ_INT(Boss_State()->sprite, 140);
     CHECK_EQ_INT(g_Stage->world.frame, 1);
     Arena_Free(&f.arena);
 }
@@ -407,7 +407,7 @@ TEST(sigma_sweep_reads_x_before_speed_and_keeps_the_frame_start_origin)
             f.session.reduce_effects),
         1);
     CHECK_EQ_INT(m_Rng.cursor, 2);
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 161);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 161);
     CHECK_EQ_INT(m_Sigma.position.x, 161);
     CHECK_EQ_INT(m_Sigma.bullet_origin.x, 220);
     CHECK_EQ_INT(m_Shots.target.x, 220);

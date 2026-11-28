@@ -4,7 +4,7 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
-#include "th02/boss/marisa/logic.c"
+#include "th02/bosses/marisa.c"
 #include "th02/bullets.c"
 #include "th02/performance.c"
 
@@ -22,22 +22,22 @@ TEST(stage_four_midboss_entry_targets_old_position_and_moves_page_zero)
     p_Stage->scroll.front = 0;
     p_Stage->scroll.line = 200;
     m_Marisa.position = (ENTITY_POINT) { 100, 80 };
-    BossFight_MidbossUpdate(
+    Boss_UpdateMidboss(
         &game->assets.patterns, f.session.stage, (uint8_t)f.session.rank);
     CHECK_EQ_INT(m_Shots.target.x, 124);
     CHECK_EQ_INT(m_Shots.target.y, 104);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 72);
-    CHECK_EQ_INT(BossFight_State()->position[0].y, -14);
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 64);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, -16);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 72);
+    CHECK_EQ_INT(Boss_State()->position[0].y, -14);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 64);
+    CHECK_EQ_INT(Boss_State()->position[1].y, -16);
     CHECK_EQ_INT(m_Marisa.midboss_page, 0);
     CHECK_EQ_INT(m_Marisa.midboss_bullet_top, 32);
-    CHECK_EQ_INT(BossFight_State()->sprite, 150);
+    CHECK_EQ_INT(Boss_State()->sprite, 150);
     CHECK(m_Marisa.midboss_active);
-    CHECK(BossFight_MidbossInvalidate(f.session.stage));
+    CHECK(Boss_InvalidateMidboss(f.session.stage));
     CHECK_EQ_INT(m_Marisa.midboss_page, 1);
-    CHECK_EQ_INT(BossFight_State()->position[1].x, 72);
-    CHECK_EQ_INT(BossFight_State()->position[1].y, -14);
+    CHECK_EQ_INT(Boss_State()->position[1].x, 72);
+    CHECK_EQ_INT(Boss_State()->position[1].y, -14);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     Arena_Free(&f.arena);
 }
@@ -60,22 +60,22 @@ TEST(stage_four_midboss_kill_requires_a_new_hit_inside_the_rolled_y_band)
     p_Stage->world.midboss_row = 944;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->damage, 400);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 400);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
     p_Stage->scroll.line = 49;
     p_Stage->world.frame = 1;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(m_Score.delta, 1);
     p_Stage->world.frame = 2;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
-    CHECK_EQ_INT(BossFight_State()->damage, 401);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 401);
     CHECK_EQ_INT(m_Score.delta, 50002);
     CHECK_EQ_INT(g_Items->slots[0].kind, ITEM_BOMB);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 0);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 0);
     m_Marisa.midboss_active = true;
     for (int frame = 0; frame < 64; frame++) {
         CHECK(M_MidbossInvalidateCore(TestBossFight_State()));
@@ -84,8 +84,8 @@ TEST(stage_four_midboss_kill_requires_a_new_hit_inside_the_rolled_y_band)
             (uint8_t)f.session.rank);
     }
     CHECK(!m_Marisa.midboss_active);
-    CHECK_EQ_INT(BossFight_State()->defeated, 2);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->defeated, 2);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
     CHECK_EQ_INT(m_Marisa.direction, -1);
     CHECK_EQ_INT(g_Stage->world.midboss_row, 1632);
     CHECK_EQ_INT(m_Shots.target.x, -1);
@@ -105,8 +105,8 @@ TEST(stage_four_second_midboss_enters_right_and_drops_a_life)
     p_Stage->scroll.line = 0;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 312);
-    CHECK_EQ_INT(BossFight_State()->sprite, 149);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 312);
+    CHECK_EQ_INT(Boss_State()->sprite, 149);
     m_Marisa.phase = 1;
     TestBossFight_State()->phase_frame = 3;
     TestBossFight_State()->position[0].y = 100;
@@ -116,7 +116,7 @@ TEST(stage_four_second_midboss_enters_right_and_drops_a_life)
     m_Score.lives = 4;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(g_Items->slots[0].kind, ITEM_LIFE);
     CHECK_EQ_INT(m_Score.delta, 50001);
     Arena_Free(&f.arena);
@@ -142,9 +142,9 @@ TEST(stage_four_midboss_timeout_does_not_award_and_stops_before_hit_testing)
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK(!m_Marisa.midboss_active);
     CHECK_EQ_INT(m_Marisa.position.x, 0);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
-    CHECK_EQ_INT(BossFight_State()->damage, 500);
-    CHECK_EQ_INT(BossFight_State()->defeated, 0);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 500);
+    CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(g_Stage->world.midboss_row, 1632);
     CHECK_EQ_INT(m_Score.delta, 0);
     CHECK_EQ_INT(g_Items->slots[0].state, ENTITY_FREE);
@@ -177,7 +177,7 @@ TEST(marisa_flash_uses_masks_and_keeps_shifted_edge_pixels)
     TestBossFight_State()->hit_flash = 1;
     m_Marisa.position = (ENTITY_POINT) { 415, 15 };
     M_DrawBody(TestBossFight_State(), &game->assets.patterns);
-    CHECK_EQ_INT(BossFight_State()->hit_flash, 0);
+    CHECK_EQ_INT(Boss_State()->hit_flash, 0);
     CHECK_EQ_INT(g_Video.pages[1][15 * 640 + 415], 15);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 414], 15);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 415], 4);
@@ -378,11 +378,11 @@ TEST(marisa_begin_preserves_world_and_retained_orb_history)
     Marisa_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     CHECK_EQ_INT(g_Stage->world.frame, 9216);
-    CHECK_EQ_INT(BossFight_State()->position[0].x, 176);
+    CHECK_EQ_INT(Boss_State()->position[0].x, 176);
     CHECK_EQ_INT(m_Marisa.position.y, 64);
-    CHECK_EQ_INT(BossFight_State()->sprite, 128);
-    CHECK_EQ_INT(BossFight_State()->phase_frame, 0);
-    CHECK_EQ_INT(BossFight_State()->angle, 224);
+    CHECK_EQ_INT(Boss_State()->sprite, 128);
+    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
+    CHECK_EQ_INT(Boss_State()->angle, 224);
     CHECK_EQ_INT(m_Marisa.bit_state[3], 2);
     CHECK_EQ_INT(m_Marisa.bit_flash[0], 7);
     CHECK_EQ_INT(m_Marisa.defeat_frame, 9);
@@ -473,7 +473,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank, f.session.reduce_effects),
         1);
-    CHECK_EQ_INT(BossFight_State()->damage, 0);
+    CHECK_EQ_INT(Boss_State()->damage, 0);
     CHECK_EQ_INT(m_Score.delta, 1);
     m_Marisa.damage_enable = 1;
     CHECK_EQ_INT(
@@ -481,7 +481,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank, f.session.reduce_effects),
         1);
-    CHECK_EQ_INT(BossFight_State()->damage, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 1);
     CHECK_EQ_INT(m_Score.delta, 2);
     m_Marisa.bit_state[0] = 0;
     m_Marisa.bit_position[p_Stage->scroll.back][0] =
@@ -491,7 +491,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank, f.session.reduce_effects),
         1);
-    CHECK_EQ_INT(BossFight_State()->damage, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 1);
     CHECK_EQ_INT(m_Marisa.bit_hits[0], 1);
     CHECK_EQ_INT(m_Score.delta, 4);
     p_Stage->world.frame = 2;
@@ -526,8 +526,8 @@ TEST(marisa_real_lethal_hit_runs_one_hundred_defeat_updates)
             TestBossFight_State(), &game->assets.patterns,
             (uint8_t)f.session.rank, f.session.reduce_effects),
         1);
-    CHECK_EQ_INT(BossFight_State()->defeated, 1);
-    CHECK_EQ_INT(BossFight_State()->damage, 900);
+    CHECK_EQ_INT(Boss_State()->defeated, 1);
+    CHECK_EQ_INT(Boss_State()->damage, 900);
     CHECK_EQ_INT(m_Score.delta, 20001);
     CHECK_EQ_INT(m_Player.invincibility, 200);
     CHECK_EQ_INT(m_Marisa.defeat_frame, 1);
@@ -546,7 +546,7 @@ TEST(marisa_real_lethal_hit_runs_one_hundred_defeat_updates)
             (uint8_t)f.session.rank, f.session.reduce_effects),
         2);
     CHECK_EQ_INT(m_Marisa.defeat_frame, 0);
-    CHECK_EQ_INT(BossFight_State()->defeated, 3);
+    CHECK_EQ_INT(Boss_State()->defeated, 3);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(m_Score.delta, 20001);
     Arena_Free(&f.arena);

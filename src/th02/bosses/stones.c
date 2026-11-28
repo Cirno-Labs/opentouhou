@@ -1,10 +1,8 @@
-#include "th02/boss/stones.h"
+#include "th02/bosses/stones.h"
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/boss/explosion.h"
-#include "th02/boss/private.h"
-#include "th02/boss/strategy.h"
+#include "th02/bosses/boss_private.h"
 #include "th02/bullets.h"
 #include "th02/effects.h"
 #include "th02/enemies.h"
@@ -324,12 +322,12 @@ static int M_Defeat(
     }
     if (stone == STONE_NORTH) {
         frames += 32;
-        BossExplosion_Draw(
+        Boss_DrawExplosion(
             patterns, boss->angle, (stones->position[STONE_NORTH].x + 8),
             (stones->position[STONE_NORTH].y + 8),
             stones->kill_frame[STONE_NORTH]);
         if (stones->kill_frame[STONE_NORTH] >= 24) {
-            BossExplosion_Draw(
+            Boss_DrawExplosion(
                 patterns, boss->angle, (stones->position[STONE_NORTH].x + 8),
                 (stones->position[STONE_NORTH].y + 8),
                 (stones->kill_frame[STONE_NORTH] - 24));

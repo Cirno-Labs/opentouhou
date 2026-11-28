@@ -3,7 +3,7 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
-#include "th02/boss/fight.h"
+#include "th02/bosses/boss.h"
 #include "th02/bullets.h"
 #include "th02/effects.h"
 #include "th02/enemies.h"
@@ -98,8 +98,8 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             Stage_InvalidateBoss(session->stage, session->reduce_effects);
             if (g_Stage->world.midboss_active != 0) {
                 Stage_SetMidbossActive(
-                    BossFight_HasMidboss(session->stage)
-                    && BossFight_MidbossInvalidate(session->stage));
+                    Boss_HasMidboss(session->stage)
+                    && Boss_InvalidateMidboss(session->stage));
             }
             Stage_InvalidateEnemies();
             Player_Invalidate(
@@ -159,8 +159,8 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                 return m_Gameplay.loop.wait = STAGE_EXTERNAL;
             }
             if (g_Stage->world.midboss_active != 0
-                && BossFight_HasMidboss(session->stage)) {
-                BossFight_MidbossUpdate(
+                && Boss_HasMidboss(session->stage)) {
+                Boss_UpdateMidboss(
                     &m_Gameplay.assets.patterns, session->stage,
                     (uint8_t)session->rank);
             }
@@ -312,7 +312,7 @@ static void M_BeginStage(
     ASSERT(bomb->shot_type == session->shot_type);
     m_Gameplay.stage = stage;
     m_Gameplay.bomb = bomb;
-    BossTalk_BeginStage();
+    Boss_BeginTalkStage();
     if (!m_Gameplay.fix_bomb_transition_overread) {
         ASSERT(m_Gameplay.bomb_transition_tail != nullptr);
         memcpy(
@@ -347,7 +347,7 @@ static void M_BeginStage(
     Background_DrawBackdrop(&m_Gameplay.assets.backdrop);
     Bullets_ResetStage(session->rank, session->reduce_effects);
     Audio_ResetEffects();
-    BossFight_BeginStage();
+    Boss_BeginFightStage();
     Random_Fill();
     Palette_SetTone(100);
     Stage_SetSlowdown(1);
@@ -421,7 +421,7 @@ void Gameplay_Begin(
     Items_Init();
     Bullets_Init();
     Enemies_Init();
-    BossFight_Init();
+    Boss_InitFight();
     Stage_Init();
     SESSION_ENTRY entry;
     Session_EnterMain(session, &entry);

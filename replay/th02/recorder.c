@@ -2,8 +2,7 @@
 
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
-#include "th02/boss.h"
-#include "th02/boss/fight.h"
+#include "th02/bosses/boss.h"
 #include "th02/bullets.h"
 #include "th02/input.h"
 #include "th02/player.h"
@@ -267,7 +266,7 @@ static bool M_Tick(const void *const input)
             m_Damage = 0;
         }
         if (g_Stage->world.progression == BOSS_RUNNING) {
-            m_Damage = BossFight_State()->damage;
+            m_Damage = Boss_State()->damage;
         }
         m_Setbacks += g_Score->lives < m_Lives ? m_Lives - g_Score->lives : 0;
         m_Lives = g_Score->lives;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/boss/fight.h"
+#include "th02/bosses/boss.h"
 
 typedef enum {
     TEST_BOSS_BEGIN,

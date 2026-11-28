@@ -1,9 +1,9 @@
+#include "th02/bosses/sigma.h"
+
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/boss/private.h"
-#include "th02/boss/sigma.h"
-#include "th02/boss/strategy.h"
+#include "th02/bosses/boss_private.h"
 #include "th02/bullets.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"

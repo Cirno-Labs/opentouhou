@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/boss/strategy.h"
+#include "th02/bosses/boss.h"
 
 // Stage 6's boss: a bare white room with a four-phase circling attack and
 // her own stage 6 midboss tiles.
