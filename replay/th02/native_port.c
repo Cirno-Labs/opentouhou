@@ -4,7 +4,6 @@
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
 #include "th02/display/video.h"
-#include "th02/opening/assets.h"
 #include "th02/program.h"
 #include "th02/screens/opening.h"
 #include "th02/settings.h"
