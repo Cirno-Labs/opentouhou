@@ -682,3 +682,28 @@ TEST(world_cleanup_restores_the_back_page_before_swapping_it)
     }
     Arena_Free(&f.arena);
 }
+
+TEST(demo_playback_clears_the_last_sample_and_live_input_without_overreading)
+{
+    DEMO_RECORD record = {};
+    record.keys[0] = 0x1020;
+    record.keys[DEMO_PLAY_COUNT - 1] = 0xffff;
+    DEMO demo;
+    M_DemoBegin(&demo, &record);
+    uint16_t keys = 0;
+    CHECK(M_DemoRead(&demo, &keys));
+    CHECK_EQ_INT(keys, 0x1020);
+    keys = 0x80;
+    CHECK(!M_DemoRead(&demo, &keys));
+    CHECK_EQ_INT(keys, 0);
+    CHECK_EQ_INT(demo.frame, 1);
+    CHECK(!M_DemoRead(&demo, &keys));
+    CHECK_EQ_INT(demo.frame, 1);
+    M_DemoBegin(&demo, &record);
+    for (unsigned i = 0; i < DEMO_PLAY_COUNT; i++) {
+        keys = 0;
+        CHECK_EQ_INT(M_DemoRead(&demo, &keys), i + 1 < DEMO_PLAY_COUNT);
+    }
+    CHECK_EQ_INT(keys, 0);
+    CHECK_EQ_INT(demo.frame, DEMO_PLAY_COUNT);
+}

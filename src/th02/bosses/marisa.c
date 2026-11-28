@@ -10,7 +10,7 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/effects.h"
-#include "th02/gameplay/memory.h"
+#include "th02/gameplay.h"
 #include "th02/items.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
@@ -1648,7 +1648,7 @@ static bool M_MarisaTalkUpdate(
             sequence->view.wipe(sequence->view.context);
             Video_Clear();
             Marisa_DrawScene(boss, patterns);
-            Result_Ignore(GameplayMemory_CopyPage(g_Stage->scroll.front));
+            Result_Ignore(Gameplay_CopyPage(g_Stage->scroll.front));
             Video_AccessPage(g_Stage->scroll.back);
             Video_ShowPage(g_Stage->scroll.front);
             m_MarisaTalk.phase = MARISA_TALK_DONE;

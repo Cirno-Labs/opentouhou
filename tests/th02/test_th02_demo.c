@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/demo.h"
+#include "th02/assets/demos.h"
 #include "th02/session.h"
 
 #include "core/io/reader.h"
@@ -25,31 +25,6 @@ TEST(recording_is_owned_and_requires_exact_word_count)
     Reader_Close(&reader);
     CHECK_EQ_INT(record.keys[0], 0);
     CHECK_EQ_INT(record.keys[DEMO_INPUT_COUNT - 1], 0);
-}
-
-TEST(playback_clears_the_last_sample_and_live_input_without_overreading)
-{
-    DEMO_RECORD record = {};
-    record.keys[0] = 0x1020;
-    record.keys[DEMO_PLAY_COUNT - 1] = 0xffff;
-    DEMO demo;
-    Demo_Begin(&demo, &record);
-    uint16_t keys = 0;
-    CHECK(Demo_Input(&demo, &keys));
-    CHECK_EQ_INT(keys, 0x1020);
-    keys = 0x80;
-    CHECK(!Demo_Input(&demo, &keys));
-    CHECK_EQ_INT(keys, 0);
-    CHECK_EQ_INT(demo.frame, 1);
-    CHECK(!Demo_Input(&demo, &keys));
-    CHECK_EQ_INT(demo.frame, 1);
-    Demo_Begin(&demo, &record);
-    for (unsigned i = 0; i < DEMO_PLAY_COUNT; i++) {
-        keys = 0;
-        CHECK_EQ_INT(Demo_Input(&demo, &keys), i + 1 < DEMO_PLAY_COUNT);
-    }
-    CHECK_EQ_INT(keys, 0);
-    CHECK_EQ_INT(demo.frame, DEMO_PLAY_COUNT);
 }
 
 TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
