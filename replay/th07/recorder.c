@@ -1,9 +1,12 @@
 #include "replay/bot/recorder.h"
 
+#include "th07/bullet.h"
 #include "th07/buttons.h"
+#include "th07/enemy.h"
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/player.h"
 #include "th07/replay/chain.h"
 #include "th07/scene.h"
 #include "th07/screens/result/saves.h"
@@ -18,12 +21,19 @@
 #include "core/vfs.h"
 #include "shell/game/files.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 // Records a th07 practice stage as th07record. The start values
 // difficulty, stage, character and shot choose it, as the title's
 // practice menu does.
+//
+// The score is the stage progress, then the boss phases passed, the
+// damage dealt to enemies since the last one, the margin to the nearest
+// bullet or laser, and the pull towards the nearest enemy, as
+// replay/th02/recorder.c scores a run but without the per-stage reset: a
+// practice run plays one stage.
 
 typedef enum {
     M_START_DIFFICULTY,
@@ -64,6 +74,11 @@ static int32_t m_Starts[M_START_COUNT] = { -1, -1, -1, -1 };
 static bool m_Started;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
+static int32_t m_BossPhases;
+static int32_t m_Damage;
+static bool m_EnemyActive[ENEMY_COUNT];
+static int32_t m_EnemyLife[ENEMY_COUNT];
+static int32_t m_EnemyMaxLife[ENEMY_COUNT];
 
 static RESULT M_SetStart(const char *const name, const char *const value)
 {
@@ -118,12 +133,48 @@ static RESULT M_Start(void)
     Scene_Request(SCENE_GAMEPLAY);
     m_Lives = (int32_t)g_GameManager.player.lives;
     m_Setbacks = 0;
+    m_BossPhases = 0;
+    m_Damage = 0;
+    memset(m_EnemyActive, 0, sizeof(m_EnemyActive));
+    memset(m_EnemyLife, 0, sizeof(m_EnemyLife));
+    memset(m_EnemyMaxLife, 0, sizeof(m_EnemyMaxLife));
     return OK;
 }
 
 static bool M_ScriptInput(const int32_t frame, void *const input)
 {
     return false;
+}
+
+// Counts a boss phase (and resets the damage) at each life bar that a
+// boss-flagged enemy gets, and the damage dealt to any enemy since then,
+// including the life left on an enemy that just died.
+static void M_TrackEnemies(void)
+{
+    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
+        const ENEMY *const enemy = &g_Enemies.enemies[i];
+        if (!enemy->flags.active) {
+            if (m_EnemyActive[i]) {
+                m_Damage += m_EnemyLife[i] > 0 ? m_EnemyLife[i] : 0;
+                m_EnemyActive[i] = false;
+            }
+            continue;
+        }
+        if (!m_EnemyActive[i]) {
+            m_EnemyActive[i] = true;
+            m_EnemyLife[i] = enemy->life;
+            m_EnemyMaxLife[i] = enemy->max_life;
+            continue;
+        }
+        if (enemy->flags.boss && enemy->max_life != m_EnemyMaxLife[i]) {
+            m_BossPhases++;
+            m_Damage = 0;
+        } else if (enemy->life < m_EnemyLife[i]) {
+            m_Damage += m_EnemyLife[i] - enemy->life;
+        }
+        m_EnemyLife[i] = enemy->life;
+        m_EnemyMaxLife[i] = enemy->max_life;
+    }
 }
 
 // Counts each life lost as a setback.
@@ -133,6 +184,7 @@ static bool M_Tick(const void *const input)
     const int32_t lives = (int32_t)g_GameManager.player.lives;
     m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
     m_Lives = lives;
+    M_TrackEnemies();
     return running;
 }
 
@@ -141,11 +193,82 @@ static int32_t M_Setbacks(void)
     return m_Setbacks;
 }
 
+// Gives the squared distance in pixels from the player's hitbox to the
+// nearest live bullet or laser, capped at 128 pixels, so that among runs
+// that got as far a run that ends clear of bullets ranks higher.
+static int64_t M_BulletMargin(void)
+{
+    const VEC3 pos = g_Player.pos;
+    int64_t nearest = 128 * 128;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING) {
+            continue;
+        }
+        const float dx = bullet->pos.x - pos.x;
+        const float dy = bullet->pos.y - pos.y;
+        const int64_t distance = (int64_t)(dx * dx + dy * dy);
+        if (distance < nearest) {
+            nearest = distance;
+        }
+    }
+    for (int32_t i = 0; i < LASER_COUNT; i++) {
+        const LASER *const laser = &g_Bullets.lasers[i];
+        if (!laser->active) {
+            continue;
+        }
+        const float dir_x = cosf(laser->angle);
+        const float dir_y = sinf(laser->angle);
+        const float along =
+            (pos.x - laser->pos.x) * dir_x + (pos.y - laser->pos.y) * dir_y;
+        const float lo = fminf(laser->start_offset, laser->end_offset);
+        const float hi = fmaxf(laser->start_offset, laser->end_offset);
+        const float t = fmaxf(lo, fminf(hi, along));
+        const float dx = pos.x - (laser->pos.x + dir_x * t);
+        const float dy = pos.y - (laser->pos.y + dir_y * t);
+        const int64_t distance = (int64_t)(dx * dx + dy * dy);
+        if (distance < nearest) {
+            nearest = distance;
+        }
+    }
+    return nearest;
+}
+
+// Gives minus the horizontal distance to the nearest active enemy or
+// boss, so that lining the player's shots up under one scores higher.
+static int64_t M_EnemyPull(void)
+{
+    const float px = g_Player.pos.x;
+    float nearest = -1.0f;
+    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
+        const ENEMY *const enemy = &g_Enemies.enemies[i];
+        if (!enemy->flags.active) {
+            continue;
+        }
+        const float distance = fabsf(enemy->move.pos.x - px);
+        if (nearest < 0.0f || distance < nearest) {
+            nearest = distance;
+        }
+    }
+    return nearest < 0.0f ? 0 : -(int64_t)nearest;
+}
+
+// Gives the stage progress (the stage's frames, with a clear worth more
+// than any number of them), the boss phases passed so far, the damage
+// dealt since the last one, the margin to the nearest bullet or laser,
+// and the pull towards the nearest enemy.
 static RECORDER_SCORE M_Score(void)
 {
     return (RECORDER_SCORE) {
-        .values = { g_GameManager.run.stage_frames, g_GameManager.score.value },
-        .count = 2,
+        .values = {
+            g_GameManager.run.stage_frames
+                + (g_GameManager.mode.game_cleared ? 1000000 : 0),
+            m_BossPhases,
+            m_Damage,
+            M_BulletMargin(),
+            M_EnemyPull(),
+        },
+        .count = 5,
     };
 }
 
