@@ -24,7 +24,9 @@
 // frames of random holds or, for every second one, the holds of the node's
 // best child with one to three holds changed, lengthened, shortened,
 // swapped or replaced; a child whose setbacks rise during its segment dies
-// and is never added.
+// and is never added. A node's first M_BRANCHES_MIN tries, and their
+// tails, never press the bomb role; its later tries draw it like any
+// other, so a bomb is tried only once quiet moves failed to extend reach.
 //
 // The tail is M_HORIZON_INIT (600) frames at first and doubles, up to the
 // --minimize segment, whenever the best node has not improved for 5000
