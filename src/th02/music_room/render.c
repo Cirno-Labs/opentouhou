@@ -1,6 +1,6 @@
 #include "th02/music_room/render.h"
 
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/music_room/private.h"
 
 #include "core/base/assert.h"
@@ -69,8 +69,8 @@ static void M_UpdateAndRenderPolygons(
 
 static void M_Clear(void)
 {
-    Grcg_SetColor(0);
-    Grcg_Off();
+    Draw_ChargerSetColor(0);
+    Draw_ChargerOff();
     Video_Clear();
 }
 
@@ -204,10 +204,10 @@ void MusicRoomRender_Frame(void)
         return;
     }
     M_Blue(false);
-    Grcg_SetColor(15);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(15);
+    Draw_ChargerSetPlanes(1);
     M_UpdateAndRenderPolygons(&m_Render.polygons, &m_Render.seed);
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void MusicRoomRender_Flip(

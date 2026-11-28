@@ -104,7 +104,7 @@ TEST(
     m_Mima.sphere_active[0] = 1;
     m_Mima.transition_started = true;
     m_Mima.ended = true;
-    Clip_Reset();
+    Draw_ClipReset();
     TestGameplay_Start(&f);
     CHECK_EQ_INT(m_Mima.phase, MIMA_APPEAR);
     CHECK_EQ_INT(m_Mima.flash_cycle, 0);

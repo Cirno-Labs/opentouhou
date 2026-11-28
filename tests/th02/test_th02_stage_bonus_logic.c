@@ -18,7 +18,7 @@ static void M_Init(FIXTURE *const f)
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     StageBonus_Init();
-    Tram_Init();
+    Text_InitRam();
     Palette_Init();
     Score_Init();
     m_Score.value = 99990;

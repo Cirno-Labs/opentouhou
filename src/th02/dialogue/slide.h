@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 
 typedef enum {
     DIALOGUE_SLIDE_FRAME,

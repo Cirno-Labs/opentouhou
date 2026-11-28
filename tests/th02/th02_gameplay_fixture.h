@@ -56,14 +56,14 @@ static inline void TestGameplay_FixtureInit(FIXTURE *const fixture)
     TestBossExplosion_Observe(nullptr);
     SoundEffects_Init(nullptr);
     memset(p_Palette, 0, sizeof(*p_Palette));
-    Grcg_Init();
-    Tram_Init();
+    Draw_ChargerInit();
+    Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Gameplay test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     Video_Init(allocator);
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
     Session_Init(&fixture->session);
     fixture->session.start_lives = 2;

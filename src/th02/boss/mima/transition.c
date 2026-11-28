@@ -3,16 +3,14 @@
 #include "th02/boss/mima/private.h"
 #include "th02/boss/private.h"
 #include "th02/boss/scene.h"
-#include "th02/clip.h"
 #include "th02/dialogue/sequence.h"
 #include "th02/dialogue/summon.h"
-#include "th02/draw/shapes.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/hud.h"
-#include "th02/palette.h"
 #include "th02/sound_effects.h"
 #include "th02/stage.h"
-#include "th02/video.h"
 
 #include "core/base/assert.h"
 
@@ -225,10 +223,10 @@ static bool M_RunScript(
             M_Fade(PALETTE_WHITE_OUT, 1, MIMA_TALK_WINGED_BEGIN);
             break;
         case MIMA_TALK_WINGED_BEGIN:
-            Clip_SetPlayfield();
-            Grcg_SetColor(0);
+            Draw_ClipSetPlayfield();
+            Draw_ChargerSetColor(0);
             Draw_BoxFill(g_Clip, 32, 0, 416, 399);
-            Grcg_Off();
+            Draw_ChargerOff();
             Mima_DrawBody(boss, patterns);
             BossScene_DrawPlayer(patterns);
             M_Effect(10, false);

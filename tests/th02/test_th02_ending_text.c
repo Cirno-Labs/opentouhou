@@ -110,7 +110,7 @@ TEST(ending_reveal_keeps_delays_and_clear_separate_from_input_requests)
             memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
             Video_AccessPage(1);
             TestClip_Set(0, 0, 0, 0);
-            Grcg_Init();
+            Draw_ChargerInit();
 
             ENDING_TEXT text;
             EndingText_Begin(&text, &line, 144, 332, 4, 6, 0x2f, fast != 0);

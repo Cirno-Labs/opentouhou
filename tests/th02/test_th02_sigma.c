@@ -190,14 +190,14 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     SIGMA retained = m_Sigma;
     g->phase = GAMEPLAY_DONE;
     g->loop.wait = STAGE_NEXT;
-    Clip_Reset();
+    Draw_ClipReset();
     Gameplay_BeginStage(&f.stage, &f.assets.patterns, &f.bomb);
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 0);
     CHECK(memcmp(&m_Sigma, &retained, sizeof(retained)) == 0);
     g->assets.patterns = f.assets.patterns;
     Sprites_FreeSigma(&assets);
     CHECK_EQ_INT(assets.patterns.next, 0);
-    Clip_Reset();
+    Draw_ClipReset();
     TestGameplay_Start(&f);
     const SIGMA empty = {};
     CHECK(memcmp(&m_Sigma, &empty, sizeof(empty)) == 0);

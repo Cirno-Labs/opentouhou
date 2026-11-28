@@ -18,13 +18,13 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "verdict", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     Video_Init(allocator);
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
     p_Palette->tone = 0;
     VSyncIrq_BeginProgram();

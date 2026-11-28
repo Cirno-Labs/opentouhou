@@ -7,7 +7,7 @@
 TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
 {
     for (unsigned leave = 0; leave < 2; leave++) {
-        Tram_Init();
+        Text_InitRam();
         for (unsigned i = 0; i < TRAM_PLANE_CELLS; i++) {
             m_Tram.codes[i] = 0x1234;
             m_Tram.attributes[i] = 0xabcd;

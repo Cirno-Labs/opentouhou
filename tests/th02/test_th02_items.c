@@ -27,7 +27,7 @@ static void M_Init(FIXTURE *const fixture)
     PointNumbers_ResetStage(4);
     Score_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
-    Tram_Init();
+    Text_InitRam();
     memset(&m_Rng, 0, sizeof(m_Rng));
     Player_Init();
 }

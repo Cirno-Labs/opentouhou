@@ -1,8 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_music_room_render.h"
-#include "th02/clip.h"
-#include "th02/grcg.h"
-#include "th02/video.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/memory.h"
 #include "pc98/zun/master_rng.h"
@@ -13,8 +12,8 @@
 static void M_InitVideo(void)
 {
     Video_Init(&g_HeapAllocator);
-    Clip_Reset();
-    Grcg_Init();
+    Draw_ClipReset();
+    Draw_ChargerInit();
 }
 
 TEST(initialization_uses_ninety_six_rng_outputs_and_is_not_repeated)

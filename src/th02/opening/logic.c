@@ -302,9 +302,9 @@ static MAIN_MENU_EVENTS M_Update(
             m_Opening.audio.save_settings(m_Opening.audio.context);
         }
         if (m_Opening.console != nullptr) {
-            TramConsole_Clear(m_Opening.console);
+            Text_ConsoleClear(m_Opening.console);
         } else {
-            Tram_Fill(' ', m_Opening.clear_attribute);
+            Text_Fill(' ', m_Opening.clear_attribute);
         }
         ShotSelect_Begin(
             m_Opening.session, m_Opening.shots,

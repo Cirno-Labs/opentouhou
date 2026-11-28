@@ -25,7 +25,7 @@ static void M_Init(FIXTURE *const fixture)
     Sparks_Init();
     Items_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
-    Tram_Init();
+    Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     TestPlayerGraphics_Init(&fixture->graphics);
     Player_Init();

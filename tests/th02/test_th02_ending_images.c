@@ -237,7 +237,7 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
     Video_SetSplit(200, 1234, 5678);
     TestClip_Set(0, 0, 639, 399);
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     GFX_COLOR initial[16];
     memcpy(initial, g_Video.palette, sizeof(initial));

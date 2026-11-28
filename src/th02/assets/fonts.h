@@ -4,7 +4,7 @@
 // else the built-in BDF pair, for both text RAM and graphics text.
 
 #include "th02/assets/fields.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include "core/text/font_rom.h"
 

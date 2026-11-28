@@ -199,9 +199,9 @@ static void M_Shift(void)
             page + y * 640 + m_Story.left - 4, page + y * 640 + m_Story.left,
             320);
     }
-    Grcg_SetColor(0);
+    Draw_ChargerSetColor(0);
     Draw_BoxFill(g_Clip, m_Story.left + 312, 100, m_Story.left + 319, 299);
-    Grcg_Off();
+    Draw_ChargerOff();
     m_Story.left -= 4;
     M_Delay(1, STORY_SHIFT);
 }

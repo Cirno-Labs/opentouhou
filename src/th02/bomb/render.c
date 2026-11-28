@@ -138,8 +138,8 @@ void BombRender_Text(const BOMB_ASSETS *const assets, const uint8_t frame)
             for (uint16_t half = 0; half < 2; half++) {
                 const uint8_t mask = half == 0 ? 0xf0 : 0x0f;
                 const uint16_t attribute = (*source & mask) != 0 ? 0x45 : 0xe1;
-                Tram_PutCharacter(x + half * 2, y, &space, attribute);
-                Tram_PutCharacter(x + half * 2 + 1, y, &space, attribute);
+                Text_PutCharacter(x + half * 2, y, &space, attribute);
+                Text_PutCharacter(x + half * 2 + 1, y, &space, attribute);
             }
             source++;
         }

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "th02/assets/pictures.h"
+#include "th02/display/palette.h"
 #include "th02/ending/ending.h"
 #include "th02/input.h"
-#include "th02/palette.h"
 #include "th02/session.h"
 
 // Draws an image, ignoring its file position, color key and X clipping.

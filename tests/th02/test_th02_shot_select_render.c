@@ -19,7 +19,7 @@ typedef struct {
 static void M_Begin(FIXTURE *const fixture)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Shot renderer test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -27,7 +27,7 @@ static void M_Begin(FIXTURE *const fixture)
     memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
     g_Video.visible_page = 1;
     Video_SetSplit(123, 456, 789);
-    Clip_Reset();
+    Draw_ClipReset();
     Palette_Init();
     fixture->session.shot_type = 2;
     fixture->session.frame = 1234;

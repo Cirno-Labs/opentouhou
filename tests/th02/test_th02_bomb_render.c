@@ -2,7 +2,7 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/bomb/private.h"
-#include "th02/grcg.c"
+#include "th02/display/draw.c"
 
 #include "core/base/arena.h"
 
@@ -18,8 +18,8 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    Grcg_Init();
-    Tram_Init();
+    Draw_ChargerInit();
+    Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Bomb rendering", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -27,7 +27,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
     TestClip_Set(0, 0, 1, 1);
-    Grcg_SetColor(14);
+    Draw_ChargerSetColor(14);
 }
 
 static void M_Free(FIXTURE *const fixture)
@@ -66,7 +66,7 @@ TEST(particle_and_smear_keep_byte_alignment_plane_masks_and_short_tail)
     BombRender_Particle(&fixture.assets, fixture.scroll, 39, 16, 2);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 32], 15);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 39], 9);
-    Grcg_SetColor(14);
+    Draw_ChargerSetColor(14);
     fixture.assets.particles[4][4] = 0x80;
     fixture.assets.particles[4][5] = 0x40;
     fixture.assets.particles[4][6] = 0x20;
@@ -123,7 +123,7 @@ TEST(illustration_rolls_opaque_pixels_without_using_palette_or_color_key)
         .transparent = 0,
         .pixels = (uint8_t *)pixels,
     };
-    Grcg_Off();
+    Draw_ChargerOff();
     BombRender_Illustration(&fixture.assets, fixture.scroll, 39, 0);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 47], 15);

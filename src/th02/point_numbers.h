@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th02/assets/sprites.h"
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/entity.h"
 
 #define POINT_NUMBER_COUNT 20

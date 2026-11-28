@@ -1,10 +1,10 @@
 #pragma once
 
 #include "th02/assets/saves.h"
-#include "th02/draw.h"
-#include "th02/palette.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/text.h"
 #include "th02/settings.h"
-#include "th02/tram.h"
 
 typedef struct {
     PATTERN logo[2];

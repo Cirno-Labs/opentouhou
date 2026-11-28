@@ -511,7 +511,7 @@ RESULT Sprites_LoadGaiji(
 {
     BFNT font;
     MUST(M_Bfnt(files, "mikoft.bft", mode, &g_HeapAllocator, &font));
-    const RESULT result = Gaiji_Register(out, &font);
+    const RESULT result = Text_RegisterGaiji(out, &font);
     Mem_Free((void *)font.pixels);
     return result;
 }

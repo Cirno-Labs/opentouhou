@@ -1,6 +1,6 @@
 #include "th02/high_score_view/render.h"
 
-#include "th02/gaiji.h"
+#include "th02/display/text.h"
 #include "th02/hud.h"
 
 #include "core/base/assert.h"
@@ -19,7 +19,7 @@ static const uint8_t m_Ranks[4][8] = {
 static void M_Character(const uint16_t x, const uint16_t y, const uint8_t code)
 {
     const TRAM_CHARACTER character = { .code = code };
-    Tram_PutCharacter(x, y, &character, TRAM_WHITE);
+    Text_PutCharacter(x, y, &character, TRAM_WHITE);
 }
 
 static void M_Number(
@@ -40,22 +40,22 @@ static void M_Table(
     const int32_t rank = settings->difficulty;
     ASSERT(rank >= 0 && rank < 4);
     const HIGH_SCORE_SECTION *const section = &scores->sections[rank];
-    Tram_PutGaijiString(22, 2, m_Title, TRAM_GREEN);
-    Tram_PutGaijiString(40, 2, m_Ranks[rank], TRAM_GREEN);
-    Tram_PutText(8, 4, &assets->header, UINT16_MAX, TRAM_GREEN);
+    Text_PutGaijiString(22, 2, m_Title, TRAM_GREEN);
+    Text_PutGaijiString(40, 2, m_Ranks[rank], TRAM_GREEN);
+    Text_PutText(8, 4, &assets->header, UINT16_MAX, TRAM_GREEN);
     for (int16_t i = 0; i < HIGH_SCORES_PLACES; i++) {
         const HIGH_SCORE_RECORD *const record = &section->records[i];
         ASSERT(
             memchr(record->name_glyphs, 0, HIGH_SCORES_NAME_GLYPHS) != nullptr);
         ASSERT(record->shot_type < 3);
         const uint16_t y = 7 + i;
-        Tram_PutGaijiString(12, y, record->name_glyphs, TRAM_WHITE);
-        Hud_Number(26, y, 8, record->score, TRAM_WHITE, false);
-        Tram_PutGaiji(
+        Text_PutGaijiString(12, y, record->name_glyphs, TRAM_WHITE);
+        Text_PutNumber(26, y, 8, record->score, TRAM_WHITE, false);
+        Text_PutGaiji(
             44, y,
             record->stage == 127 ? GAIJI_ALL : GAIJI_DIGIT_0 + record->stage,
             TRAM_WHITE);
-        Tram_PutText(
+        Text_PutText(
             48, y, &assets->shot_types[record->shot_type], UINT16_MAX,
             TRAM_WHITE);
         M_Number(56, y, record->year, 4);
@@ -65,18 +65,18 @@ static void M_Table(
         M_Number(64, y, (int8_t)record->day, 2);
     }
     for (int16_t i = 0; i < HIGH_SCORES_PLACES - 1; i++) {
-        Tram_PutGaiji(9, 7 + i, GAIJI_DIGIT_0 + 1 + i, TRAM_WHITE);
+        Text_PutGaiji(9, 7 + i, GAIJI_DIGIT_0 + 1 + i, TRAM_WHITE);
     }
-    Tram_PutGaiji(8, 16, GAIJI_DIGIT_0 + 1, TRAM_WHITE);
-    Tram_PutGaiji(10, 16, GAIJI_DIGIT_0, TRAM_WHITE);
+    Text_PutGaiji(8, 16, GAIJI_DIGIT_0 + 1, TRAM_WHITE);
+    Text_PutGaiji(10, 16, GAIJI_DIGIT_0, TRAM_WHITE);
 }
 
 static void M_Fill(void)
 {
-    Grcg_SetColor(10);
+    Draw_ChargerSetColor(10);
     Draw_BoxFill(
         g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void HighScoreViewRender_Begin(
@@ -89,7 +89,7 @@ void HighScoreViewRender_Begin(
     Video_Clear();
     Palette_Import(assets->palette);
     Palette_Show();
-    Clip_SetScoreTable();
+    Draw_ClipSetScoreTable();
     M_Fill();
     M_Table(scores, settings, assets);
     Video_AccessPage(0);
@@ -123,5 +123,5 @@ void HighScoreViewRender_Flip(
 
 void HighScoreViewRender_End(void)
 {
-    Clip_Reset();
+    Draw_ClipReset();
 }

@@ -1,9 +1,9 @@
 #include "tests/test.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
+#include "th02/display/text.h"
 #include "th02/hud.h"
 #include "th02/stage_bonus/logic.h"
-#include "th02/tram.h"
 
 #include <string.h>
 
@@ -49,7 +49,7 @@ static void M_Multiply(
 
 TEST(normal_bonus_preserves_request_order_and_awards_existing_delta)
 {
-    Tram_Init();
+    Text_InitRam();
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Score_Init();

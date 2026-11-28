@@ -2,13 +2,13 @@
 
 #include "th02/background.h"
 #include "th02/boss/strategy.h"
-#include "th02/clip.h"
 #include "th02/dialogue/sequence.h"
-#include "th02/palette.h"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/player.h"
 #include "th02/stage.h"
 #include "th02/stage/private.h"
-#include "th02/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -114,7 +114,7 @@ static bool M_UpdateCommon(
         if (talk->select_patterns != nullptr) {
             talk->select_patterns(patterns, assets, 0);
         }
-        Clip_SetPlayfield();
+        Draw_ClipSetPlayfield();
         sequence->intro_faces[0] = 255;
         sequence->intro_faces[1] = 0;
         sequence->intro_faces[2] = 255;

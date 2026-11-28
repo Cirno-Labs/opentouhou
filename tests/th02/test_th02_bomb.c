@@ -10,11 +10,11 @@
 #include "th02/background/private.h"
 #include "th02/bomb.h"
 #include "th02/bullets/private.h"
+#include "th02/display/text.h"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/sparks.h"
-#include "th02/tram.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -57,15 +57,15 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
     Score_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
+    Draw_ChargerInit();
     memset(&p_Background->cache, 0, sizeof(p_Background->cache));
-    Tram_Init();
+    Text_InitRam();
     memset(&m_Rng, 0, sizeof(m_Rng));
     memset(fixture, 0, sizeof(*fixture));
     memset(&m_Player, 0, sizeof(m_Player));
     Arena_Init(&fixture->arena, "Bomb controller", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    Clip_Reset();
+    Draw_ClipReset();
     fixture->assets.shot_type = type;
     fixture->assets.illustration = (PI_IMAGE) {
         .width = 8,

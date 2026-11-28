@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/patterns.h"
+#include "th02/display/patterns.h"
 
 #include "core/base/memory.h"
 

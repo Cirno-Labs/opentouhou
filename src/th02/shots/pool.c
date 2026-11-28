@@ -1,7 +1,7 @@
 #include "th02/shots/pool.h"
 
 #include "th02/background.h"
-#include "th02/draw.h"
+#include "th02/display/draw.h"
 #include "th02/shots/fire.h"
 #include "th02/shots/private.h"
 

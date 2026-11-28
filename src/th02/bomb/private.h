@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th02/assets/sprites.h"
-#include "th02/draw.h"
-#include "th02/tram.h"
+#include "th02/display/draw.h"
+#include "th02/display/text.h"
 
 // Draws one circle point without clipping; the origin must be in
 // X=25..415, Y=9..383. Requires RMW charging.

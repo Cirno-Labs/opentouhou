@@ -1,7 +1,6 @@
 #include "th02/hud/playfield.h"
 
-#include "th02/gaiji.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 #include <string.h>
 
@@ -10,7 +9,7 @@ void Hud_WipePlayfield(void)
     const TRAM_CHARACTER space = { .code = 0x20 };
     for (uint16_t y = 1; y < 24; y++) {
         for (uint16_t x = 4; x < 52; x++) {
-            Tram_PutCharacter(x, y, &space, TRAM_WHITE);
+            Text_PutCharacter(x, y, &space, TRAM_WHITE);
         }
     }
 }
@@ -25,7 +24,7 @@ static void M_Draw(const HUD_WIPE *const wipe)
             cel = 8;
         }
         for (uint16_t y = 1; y < 24; y++) {
-            Tram_PutGaiji(4 + x * 2, y, wipe->first + cel, TRAM_BLACK);
+            Text_PutGaiji(4 + x * 2, y, wipe->first + cel, TRAM_BLACK);
         }
     }
 }

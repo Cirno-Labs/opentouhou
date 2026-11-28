@@ -1,17 +1,16 @@
 #include "th02/dialogue/summon.h"
 
-#include "th02/clip.h"
-#include "th02/grcg.h"
+#include "th02/display/draw.h"
 
 #include <string.h>
 
 static void M_Circles(const int radius, const bool erase)
 {
-    Grcg_SetColor(erase ? 0 : 10);
+    Draw_ChargerSetColor(erase ? 0 : 10);
     Draw_CircleFill(224, 144, radius);
-    Grcg_SetColor(erase ? 0 : 13);
+    Draw_ChargerSetColor(erase ? 0 : 13);
     Draw_Circle(224, 144, (radius % 50) * 4);
-    Grcg_SetColor(erase ? 0 : 15);
+    Draw_ChargerSetColor(erase ? 0 : 15);
     Draw_Circle(224, 144, (radius % 30) * 7);
 }
 
@@ -23,7 +22,7 @@ void DialogueSummon_Begin(
     summon->patterns = patterns;
     summon->draw = draw;
     summon->radius = 150;
-    Clip_SetSummonArea();
+    Draw_ClipSetSummonArea();
     SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
     M_Circles(summon->radius, false);
     Wait_Delay(&summon->wait, 1);
@@ -47,10 +46,10 @@ bool DialogueSummon_Update(DIALOGUE_SUMMON *const summon)
             Wait_Delay(&summon->wait, 1);
             return false;
         }
-        Grcg_SetColor(0);
+        Draw_ChargerSetColor(0);
         Draw_BoxFill(
             g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
-        Grcg_Off();
+        Draw_ChargerOff();
         if (summon->draw != nullptr) {
             summon->draw(summon->patterns);
         }

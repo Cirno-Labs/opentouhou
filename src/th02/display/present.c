@@ -1,4 +1,4 @@
-#include "th02/presenter.h"
+#include "th02/display/present.h"
 
 #include "core/gfx/draw.h"
 #include "core/gfx/texture.h"
@@ -29,7 +29,7 @@ static const GFX_VERTEX m_Vertices[4] = {
     { { 0, VIDEO_HEIGHT, 0 }, { 255, 255, 255, 255 }, { 0, 1 } },
 };
 
-RESULT Presenter_Init(void)
+RESULT Present_Init(void)
 {
     memset(m_Layers, 0, sizeof(m_Layers));
     memset(m_Pixels, 0, sizeof(m_Pixels));
@@ -37,7 +37,7 @@ RESULT Presenter_Init(void)
         const RESULT result =
             GfxTexture_CreateIndexed(VIDEO_WIDTH, VIDEO_HEIGHT, &m_Layers[i]);
         if (!IS_OK(result)) {
-            Presenter_Close();
+            Present_Close();
             return result;
         }
         m_Pixels[i] = Mem_Alloc(VIDEO_VISIBLE_SIZE);
@@ -46,7 +46,7 @@ RESULT Presenter_Init(void)
     return OK;
 }
 
-void Presenter_Close(void)
+void Present_Close(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Layers); i++) {
         GfxTexture_Free(m_Layers[i]);
@@ -56,7 +56,7 @@ void Presenter_Close(void)
     memset(m_Pixels, 0, sizeof(m_Pixels));
 }
 
-void Presenter_Draw(
+void Present_Draw(
     const bool text_visible, const GAIJI *const gaiji,
     const TRAM_FONT *const font, const uint16_t first_cell,
     const bool blink_visible)
@@ -70,7 +70,7 @@ void Presenter_Draw(
     const GFX_STATE graphics = {};
     Gfx_DrawQuad(&graphics, m_Layers[0], m_Vertices, 0);
     if (text_visible) {
-        Tram_Scanout(
+        Text_Scanout(
             gaiji, font, first_cell, blink_visible, m_Pixels[1], VIDEO_WIDTH);
         GfxTexture_UploadIndices(m_Layers[1], screen, m_Pixels[1]);
         const GFX_STATE text = { .blend = GFX_BLEND_ALPHA };

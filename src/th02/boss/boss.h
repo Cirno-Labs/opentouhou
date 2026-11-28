@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th02/display/palette.h"
+#include "th02/display/patterns.h"
 #include "th02/entity.h"
-#include "th02/palette.h"
-#include "th02/patterns.h"
 
 #define BOSS_DEFEAT_INVINCIBILITY_FRAMES 200
 

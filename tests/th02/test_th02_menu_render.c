@@ -25,8 +25,8 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(p_Palette, 0, sizeof((*p_Palette)));
-    Grcg_Init();
-    Tram_Init();
+    Draw_ChargerInit();
+    Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Menu renderer test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -52,7 +52,7 @@ TEST(menu_clear_uses_live_console_state_instead_of_the_fallback_attribute)
     FIXTURE fixture;
     M_Init(&fixture);
     TRAM_CONSOLE console;
-    TramConsole_Init(&console, 0xc1);
+    Text_ConsoleInit(&console, 0xc1);
     console.cursor_visible = console.system_line_visible = false;
     console.cursor_column = 61;
     console.cursor_row = 19;
@@ -99,7 +99,7 @@ TEST(menu_init_copies_visible_background_and_keeps_hidden_video_and_text_tails)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Grcg_SetColor(15);
+    Draw_ChargerSetColor(15);
     p_Palette->tone = 50;
     g_Video.visible_page = g_Video.drawing_page = 1;
     Video_SetSplit(123, 456, 789);

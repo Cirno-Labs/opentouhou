@@ -2,9 +2,9 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sprites.h"
+#include "th02/display/draw.c"
 #include "th02/ending/render.h"
 #include "th02/ending/text.h"
-#include "th02/grcg.c"
 
 #include "core/base/memory.h"
 
@@ -27,7 +27,7 @@ TEST(staging_can_keep_the_previous_palette_until_the_credits_change)
     g_Video.visible_page = 0;
     Video_SetSplit(200, 1234, 5678);
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
+    Draw_ChargerInit();
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 
@@ -82,7 +82,7 @@ TEST(quarter_and_row_copies_read_mutable_page_one_and_leave_latched_tiles)
     Video_SetSplit(200, 1234, 5678);
     TestClip_Set(0, 350, 15, 399);
 
-    Grcg_Init();
+    Draw_ChargerInit();
 
     uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE * 2);
     memcpy(expected, g_Video.pages[0], VIDEO_PAGE_SIZE * 2);
@@ -95,7 +95,7 @@ TEST(quarter_and_row_copies_read_mutable_page_one_and_leave_latched_tiles)
         const int16_t left = step % 2 == 0 ? 160 : 32;
         const int16_t top = 100;
         g_Video.drawing_page = g_Video.visible_page = (uint8_t)(step % 2);
-        Grcg_SetColor(13);
+        Draw_ChargerSetColor(13);
         uint8_t *const source_page = expected + VIDEO_PAGE_SIZE;
         const size_t source = ((quarter / 2) * 200 + source_top) * VIDEO_WIDTH
             + (quarter % 2) * 320;
@@ -138,7 +138,7 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
 {
     Video_Init(&g_HeapAllocator);
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
+    Draw_ChargerInit();
 
     ENDING_LABELS labels = {};
     const uint16_t mask[16] = { 0x8000 };
@@ -219,8 +219,8 @@ TEST(reveal_reads_live_page_one_and_preserves_pixels_outside_each_mask)
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     TestClip_Set(0, 0, 0, 0);
-    Grcg_Init();
-    Grcg_SetPlanes(1);
+    Draw_ChargerInit();
+    Draw_ChargerSetPlanes(1);
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 
@@ -265,8 +265,8 @@ TEST(reveal_reads_live_page_one_and_preserves_pixels_outside_each_mask)
         }
         CHECK(memcmp(g_Video.palette, before_dac, sizeof(before_dac)) == 0);
     }
-    Grcg_SetColor(7);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(7);
+    Draw_ChargerSetPlanes(1);
     Video_AccessPage(1);
     CHECK(EndingRender_StepReveal(&reveal));
     CHECK(EndingRender_StepReveal(&reveal));
@@ -280,8 +280,8 @@ TEST(empty_reveal_keeps_pages_and_charger_but_still_has_three_waits)
     Video_Init(&g_HeapAllocator);
     Video_AccessPage(1);
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
-    Grcg_SetPlanes(1);
+    Draw_ChargerInit();
+    Draw_ChargerSetPlanes(1);
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
     const GRCG before = m_Grcg;
@@ -307,8 +307,8 @@ TEST(rotation_finishes_after_twenty_waits_and_keeps_the_live_page_and_clip)
     Video_ShowPage(0);
     Video_SetSplit(123, 456, 789);
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
-    Grcg_SetPlanes(1);
+    Draw_ChargerInit();
+    Draw_ChargerSetPlanes(1);
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 
@@ -354,8 +354,8 @@ TEST(rotation_finishes_after_twenty_waits_and_keeps_the_live_page_and_clip)
     CHECK_EQ_INT(g_Video.first_lines, 123);
     CHECK_EQ_INT(g_Video.first_address, 456);
     CHECK_EQ_INT(g_Video.second_address, 789);
-    Grcg_SetColor(7);
-    Grcg_SetPlanes(1);
+    Draw_ChargerSetColor(7);
+    Draw_ChargerSetPlanes(1);
     p_Palette->tone = 12;
     CHECK(EndingRender_StepRotation(&rotation));
     CHECK_EQ_INT(m_Grcg.mode, 0xce);

@@ -39,7 +39,7 @@ TEST(update_wraps_age_and_words_before_removal_and_preserves_other_page)
     Arena_Init(&arena, "spark update", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     TestClip_Set(0, 0, 639, 399);
-    Grcg_Init();
+    Draw_ChargerInit();
 
     SPARK_IMAGES images = {};
     memset(&m_Sparks, 0xa5, sizeof(m_Sparks));
@@ -96,7 +96,7 @@ TEST(sprite_masks_ignore_clip_and_roll_while_dots_obey_clip)
     Video_AccessPage(1);
     Video_SetSplit(100, 200, 300);
     TestClip_Set(0, 0, 10, 10);
-    Grcg_Init();
+    Draw_ChargerInit();
 
     SPARK_IMAGES images = {};
     images.rows[3][1][0] = 0x0240;

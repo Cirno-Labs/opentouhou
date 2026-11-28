@@ -15,9 +15,9 @@ void PauseMenuRender_Draw(
 {
     ASSERT(kind >= PAUSE_MENU_RESUME_TEXT && kind <= PAUSE_MENU_BLANK);
     if (kind < PAUSE_MENU_HEADING) {
-        Tram_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
+        Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
     } else {
-        Tram_PutGaijiString(
+        Text_PutGaijiString(
             x, y, kind == PAUSE_MENU_HEADING ? m_Heading : m_Blank, attribute);
     }
 }

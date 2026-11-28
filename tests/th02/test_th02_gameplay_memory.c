@@ -1,6 +1,6 @@
 #include "tests/test.h"
+#include "th02/display/video.h"
 #include "th02/gameplay/memory.h"
-#include "th02/video.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

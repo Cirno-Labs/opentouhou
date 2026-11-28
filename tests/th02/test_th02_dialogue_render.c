@@ -3,7 +3,7 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/dialogue/private.h"
-#include "th02/grcg.c"
+#include "th02/display/draw.c"
 #include "th02/stage.h"
 #include "th02/stage/private.h"
 
@@ -203,7 +203,7 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     TestClip_Set(100, 100, 101, 101);
-    Grcg_Init();
+    Draw_ChargerInit();
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 
@@ -248,8 +248,8 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     Video_Init(&g_HeapAllocator);
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
 
-    Clip_Reset();
-    Grcg_Init();
+    Draw_ClipReset();
+    Draw_ChargerInit();
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 

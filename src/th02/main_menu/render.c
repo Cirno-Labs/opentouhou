@@ -1,6 +1,6 @@
 #include "th02/main_menu/render.h"
 
-#include "th02/gaiji.h"
+#include "th02/display/text.h"
 
 #include "core/base/assert.h"
 
@@ -26,7 +26,7 @@ void MainMenuRender_Init(
 {
     Menu_Clear(console, clear_attribute);
     Video_ShowPage(1);
-    Grcg_Off();
+    Draw_ChargerOff();
     Video_CopyPage(0);
     for (size_t i = 0; i < 6; i++) {
         Draw_GaijiString(
@@ -47,12 +47,12 @@ void MainMenuRender_Put(
     if (selection >= 0 && selection < 6) {
         const uint16_t color =
             selection == 1 && !extra_unlocked ? TRAM_BLUE : attribute;
-        Tram_PutGaijiString(
+        Text_PutGaijiString(
             40 - m_Lengths[selection], 16 + selection, m_Items[selection],
             color);
     }
-    Tram_PutGaijiString(26, 23, m_Rank, TRAM_GREEN);
-    Tram_PutGaijiString(
+    Text_PutGaijiString(26, 23, m_Rank, TRAM_GREEN);
+    Text_PutGaijiString(
         38, 23, Menu_DifficultyName(settings->difficulty), TRAM_GREEN);
 }
 
@@ -69,7 +69,7 @@ void MainMenuRender_Restore(const TITLE_ASSETS *const assets)
         background->view.height, 0, 0);
     Palette_Import(assets->menu_palette);
     Palette_Show();
-    Grcg_Off();
+    Draw_ChargerOff();
     Video_CopyPage(0);
     Video_AccessPage(0);
 }

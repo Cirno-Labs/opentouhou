@@ -1,8 +1,8 @@
 #pragma once
 
-// Sets g_Clip directly for test setup, bypassing Clip_Set's screen
+// Sets g_Clip directly for test setup, bypassing Draw_ClipSet's screen
 // clamp.
-#include "th02/clip_private.h"
+#include "th02/display/draw_private.h"
 
 #include <string.h>
 

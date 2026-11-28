@@ -3,8 +3,8 @@
 // Drawing for name entry: the score table, the alphabet grid and the name
 // being typed.
 
+#include "th02/display/text.h"
 #include "th02/high_score_entry/logic.h"
-#include "th02/tram.h"
 
 // Draws the score table, names ending within seven bytes; place -1 leaves
 // the alphabet untouched.

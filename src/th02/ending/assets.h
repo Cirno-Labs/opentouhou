@@ -2,9 +2,9 @@
 
 #include "th02/assets/pictures.h"
 #include "th02/assets/scripts.h"
-#include "th02/draw.h"
-#include "th02/gaiji.h"
-#include "th02/patterns.h"
+#include "th02/display/draw.h"
+#include "th02/display/patterns.h"
+#include "th02/display/text.h"
 
 #include "core/gfx/types.h"
 #include "core/vfs.h"

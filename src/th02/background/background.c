@@ -1,8 +1,6 @@
 #include "th02/background/private.h"
-#include "th02/clip.h"
-#include "th02/draw.h"
-#include "th02/grcg.h"
-#include "th02/video.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -43,7 +41,7 @@ static void M_Flush(const TILE_COPY_MODE mode)
 {
     const bool black = p_Background->cache.mode == TILE_BLACK;
     if (black) {
-        Grcg_SetColor(0);
+        Draw_ChargerSetColor(0);
     }
     if (black || p_Background->cache.mode == TILE_IMAGES) {
         for (size_t x = 0; x < TILE_COLUMNS; x++) {
@@ -68,7 +66,7 @@ static void M_Flush(const TILE_COPY_MODE mode)
         }
     }
     if (black) {
-        Grcg_Off();
+        Draw_ChargerOff();
     }
     memset(p_Background->cache.dirty, 0, sizeof(p_Background->cache.dirty));
     memset(p_Background->cache.columns, 0, sizeof(p_Background->cache.columns));
@@ -146,10 +144,10 @@ void Background_RepaintAll(void)
         }
     } else {
         const CLIP vertical = { 0, g_Clip->top, 639, g_Clip->bottom };
-        Grcg_SetColor(0);
+        Draw_ChargerSetColor(0);
         Draw_BoxFill(&vertical, 32, 16, 423, 384);
     }
-    Grcg_Off();
+    Draw_ChargerOff();
 }
 
 void Background_RestoreIntensity(void)

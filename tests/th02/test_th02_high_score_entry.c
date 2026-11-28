@@ -13,7 +13,7 @@ static void M_Begin(
     FIXTURE *const f, const int32_t score, const bool ending,
     const TH02_INPUT *const input)
 {
-    Tram_Init();
+    Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     Saves_DefaultScores(&f->scores);
@@ -148,7 +148,7 @@ TEST(main_and_ending_keep_distinct_header_and_tenth_place_positions)
     HIGH_SCORES scores;
     Saves_DefaultScores(&scores);
     for (int ending = 0; ending < 2; ending++) {
-        Tram_Init();
+        Text_InitRam();
         HighScoreEntryRender_Table(&scores.sections[0], ending != 0, 9);
         CHECK_EQ_INT(m_Tram.codes[4 * 80 + 27 + ending], 0x3957);
         CHECK_EQ_INT(m_Tram.codes[4 * 80 + 41 + ending], 0x3c57);
@@ -183,7 +183,7 @@ TEST(controller_updates_the_rendered_name_and_alphabet_without_redrawing_table)
     HIGH_SCORES scores;
     Saves_DefaultScores(&scores);
 
-    Tram_Init();
+    Text_InitRam();
     const SCORE_RUN run = { .score = 12345, .stage = 127 };
     M_MenuBegin(&scores.sections[0], &run, true);
     M_MenuStep(0);

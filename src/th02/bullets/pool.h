@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th02/assets/sprites.h"
+#include "th02/display/patterns.h"
 #include "th02/entity.h"
-#include "th02/patterns.h"
 
 #define BULLET_COUNT 150
 

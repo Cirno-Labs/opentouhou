@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th02/assets/scripts.h"
-#include "th02/tram.h"
+#include "th02/display/text.h"
 
 // Starts the titles of stage 0..5, keeping assets bound until the stage
 // ends; demos show no music title.
