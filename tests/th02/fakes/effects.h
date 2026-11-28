@@ -8,4 +8,4 @@
 
 extern SPARKS fake_Sparks;
 
-extern STAGE_EFFECTS fake_StageEffects;
+extern WEATHER fake_Weather;
