@@ -56,7 +56,7 @@ static void M_Init(FIXTURE *const fixture)
     m_Player.option[0] = (ENTITY_POINT) { 180, 350 };
     m_Player.option[1] = (ENTITY_POINT) { 100, 300 };
     m_Player.option_sprite = 74;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.front = 1;
     Palette_Init();
     p_Palette->tone = 70;
     Score_Init();
@@ -98,7 +98,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         M_Init(&fixture);
         p_Background->cache.mode = TILE_DISABLED;
         const PLAYER player = m_Player;
-        const STAGE_SCROLL scroll = g_Stage->scroll;
+        const STAGE_SCROLL scroll = g_Background->pages;
         const TRAM_CHARACTER character = { .code = 'X', .source_end = 1 };
         const TRAM_TEXT text = { "X", &character, 1, 1 };
         DIALOGUE_BOX boxes[2] = {};
@@ -175,7 +175,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK_EQ_INT(m_Score.extends, 1);
         CHECK_EQ_INT(m_Score.lives, 5);
         CHECK(memcmp(&m_Player, &player, sizeof(player)) == 0);
-        CHECK(memcmp(&p_Stage->scroll, &scroll, sizeof(scroll)) == 0);
+        CHECK(memcmp(&p_Background->pages, &scroll, sizeof(scroll)) == 0);
         const DIALOGUE_SEQUENCE done = sequence;
         CHECK(Dialogue_Update(&sequence, nullptr));
         CHECK(memcmp(&done, &sequence, sizeof(done)) == 0);

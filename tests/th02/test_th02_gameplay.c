@@ -115,7 +115,7 @@ TEST(map_end_boss_waits_share_vsync_and_disable_ordinary_enemy_calls)
     const TH02_INPUT input = {};
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     TestGameplay_FinishReveal(&f, &input);
-    p_Stage->scroll.done = 1;
+    p_Background->pages.done = 1;
     bool complete = false;
     bool checked_gate = false;
     for (unsigned frame = 0; frame < 20 && !complete; frame++) {
@@ -222,8 +222,8 @@ TEST(active_bomb_damages_stage_enemies_every_other_frame)
     }
     m_Enemies.count = 3;
     Enemies_Update(
-        Background_ScrollPages(), g_Stage->scroll.moved, &fixture.stage.data,
-        &game->assets.patterns, g_Stage->world.frame,
+        Background_ScrollPages(), g_Background->pages.moved,
+        &fixture.stage.data, &game->assets.patterns, g_Stage->world.frame,
         (uint8_t)fixture.session.rank, 1);
     CHECK_EQ_INT(m_Enemies.slots[0].damage, 0);
     Bomb_Activate(Background_ScrollPages());
@@ -232,7 +232,7 @@ TEST(active_bomb_damages_stage_enemies_every_other_frame)
     for (uint16_t frame = 0; frame < 3; frame++) {
         p_Stage->world.frame = frame;
         Enemies_Update(
-            Background_ScrollPages(), g_Stage->scroll.moved,
+            Background_ScrollPages(), g_Background->pages.moved,
             &fixture.stage.data, &game->assets.patterns, g_Stage->world.frame,
             (uint8_t)fixture.session.rank, 1);
         CHECK_EQ_INT(m_Enemies.slots[0].damage, frame / 2 + 1);
@@ -264,7 +264,7 @@ TEST(reentry_rebinds_extra_and_selected_bomb_without_reloading)
             CHECK_EQ_INT(TestGameplay_State()->bomb_tail[0], 2);
             CHECK_EQ_INT(TestGameplay_State()->bomb_tail[71], 2);
         }
-        CHECK_EQ_INT(g_Stage->scroll.interval, 2);
+        CHECK_EQ_INT(g_Background->pages.interval, 2);
         CHECK_EQ_INT(g_Stage->world.midboss_row, 200);
         CHECK_EQ_INT(m_Player.option_sprite, 72 + shot);
         CHECK_EQ_INT(
@@ -317,8 +317,8 @@ TEST(next_stage_keeps_run_state_and_resets_only_stage_state)
     const PERFORMANCE performance = m_Performance;
     p_Bullets->slots[0].state = ENTITY_ACTIVE;
     p_Bullets->slots[0].position[0].x = 17;
-    p_Stage->scroll.done = 1;
-    p_Stage->scroll.rows = 115;
+    p_Background->pages.done = 1;
+    p_Background->pages.rows = 115;
     p_Stage->world.frame = 900;
     (*p_BossState) = (BOSS_STATE) {
         .position = { { 123, 45 }, { 124, 46 } },
@@ -363,8 +363,8 @@ TEST(next_stage_keeps_run_state_and_resets_only_stage_state)
     CHECK_EQ_INT(p_Bullets->slots[0].position[0].x, 17);
     CHECK_EQ_INT(m_Bomb.active, 0);
     CHECK_EQ_INT(m_Bomb.stage_bombs, 0);
-    CHECK_EQ_INT(g_Stage->scroll.done, 0);
-    CHECK_EQ_INT(g_Stage->scroll.rows, 0);
+    CHECK_EQ_INT(g_Background->pages.done, 0);
+    CHECK_EQ_INT(g_Background->pages.rows, 0);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(g_Stage->world.midboss_row, 80);
     CHECK_EQ_INT(Boss_State()->phase_frame, 0);
@@ -408,15 +408,15 @@ TEST(continue_resumes_same_stage_without_resetting_world_or_rng)
     m_Player.hit = 1;
     m_Shots.weapon.cycle[0] = 17;
     m_Shots.fire_cycle = 123;
-    p_Stage->scroll.page_lines[0] = 398;
-    p_Stage->scroll.page_lines[1] = 399;
+    p_Background->pages.page_lines[0] = 398;
+    p_Background->pages.page_lines[1] = 399;
     const RANDOM_STATE before_random = m_Rng;
     const PERFORMANCE performance = m_Performance;
     const uint16_t count2 = g_VSync.count2;
     const uint64_t edges = g_VSync.edges;
     const uint16_t world_frame = g_Stage->world.frame;
     const int32_t session_frame = f.session.frame;
-    const uint16_t rows = g_Stage->scroll.rows;
+    const uint16_t rows = g_Background->pages.rows;
     Gameplay_EndCredit(true);
     CHECK_EQ_INT(game->phase, GAMEPLAY_CONTINUE_COVER);
     CHECK_EQ_INT(m_Player.hit, 1);
@@ -444,15 +444,15 @@ TEST(continue_resumes_same_stage_without_resetting_world_or_rng)
     CHECK_EQ_INT(m_Shots.fire_cycle, 123);
     CHECK_EQ_INT(g_Stage->world.frame, world_frame);
     CHECK_EQ_INT(f.session.frame, session_frame);
-    CHECK_EQ_INT(g_Stage->scroll.rows, rows);
-    CHECK_EQ_INT(g_Stage->scroll.page_lines[0], 398);
-    CHECK_EQ_INT(g_Stage->scroll.page_lines[1], 399);
+    CHECK_EQ_INT(g_Background->pages.rows, rows);
+    CHECK_EQ_INT(g_Background->pages.page_lines[0], 398);
+    CHECK_EQ_INT(g_Background->pages.page_lines[1], 399);
     CHECK_EQ_INT(g_VSync.count1, 0);
     CHECK_EQ_INT(g_VSync.count2, (uint16_t)(count2 + 42));
     CHECK_EQ_INT(g_VSync.edges, edges + 42);
     CHECK(memcmp(&before_random, &m_Rng, sizeof(before_random)) == 0);
     CHECK(memcmp(&performance, &m_Performance, sizeof(performance)) == 0);
-    CHECK_EQ_INT(g_Video.drawing_page, g_Stage->scroll.back);
+    CHECK_EQ_INT(g_Video.drawing_page, g_Background->pages.back);
     CHECK_EQ_INT(game->loop.wait, STAGE_QUIT);
     for (unsigned i = 0; i < 42; i++) {
         Wait_VSync();
@@ -655,10 +655,10 @@ TEST(world_cleanup_restores_the_back_page_before_swapping_it)
     SPARK *const spark = &m_Sparks.slots[0];
     spark->state = ENTITY_REMOVE;
     spark->drawing = 1;
-    spark->position[g_Stage->scroll.back] =
+    spark->position[g_Background->pages.back] =
         (ENTITY_POINT) { 100 * 16, 100 * 16 };
-    const uint8_t back = g_Stage->scroll.back;
-    const uint8_t front = g_Stage->scroll.front;
+    const uint8_t back = g_Background->pages.back;
+    const uint8_t front = g_Background->pages.front;
     Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(spark->state, ENTITY_FREE);
@@ -671,8 +671,8 @@ TEST(world_cleanup_restores_the_back_page_before_swapping_it)
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video.visible_page, back);
     CHECK_EQ_INT(g_Video.drawing_page, front);
-    CHECK_EQ_INT(g_Stage->scroll.front, back);
-    CHECK_EQ_INT(g_Stage->scroll.back, front);
+    CHECK_EQ_INT(g_Background->pages.front, back);
+    CHECK_EQ_INT(g_Background->pages.back, front);
     CHECK_EQ_INT(g_Stage->world.frame, 1);
     for (unsigned x = 0; x < TILE_COLUMNS; x++) {
         CHECK_EQ_INT(p_Background->cache.columns[x], 0);

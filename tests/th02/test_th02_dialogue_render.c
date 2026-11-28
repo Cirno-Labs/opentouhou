@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
+#include "th02/background_private.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.c"
 #include "th02/stage.h"
@@ -207,7 +208,7 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 
-    memset(&p_Stage->scroll, 0, sizeof(p_Stage->scroll));
+    memset(&p_Background->pages, 0, sizeof(p_Background->pages));
     DIALOGUE_RENDER render = {
         .assets = &assets,
     };
@@ -218,7 +219,7 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     CHECK_EQ_INT(g_Video.pages[0][344 * 640 + 40], 1);
     CHECK_EQ_INT(g_Video.pages[0][360 * 640 + 40], 2);
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
-    p_Stage->scroll.line = 71;
+    p_Background->pages.line = 71;
     view.face(view.context, 0);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][400 * 640 + 40], 0);
@@ -253,9 +254,9 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     memcpy(
         m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
 
-    memset(&p_Stage->scroll, 0, sizeof(p_Stage->scroll));
+    memset(&p_Background->pages, 0, sizeof(p_Background->pages));
 
-    p_Stage->scroll.line = 71;
+    p_Background->pages.line = 71;
     DIALOGUE_RENDER render = {};
     const DIALOGUE_VIEW view = Dialogue_View(&render);
     view.face(view.context, 255);

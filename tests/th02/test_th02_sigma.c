@@ -17,8 +17,8 @@ TEST(extra_tile_midboss_runs_three_waves_and_ends_without_damage_or_rewards)
 {
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     TestBossFight_State()->phase_frame = 0;
     TestBossFight_State()->damage = 123;
     p_Stage->world.extra_boss_frames = 99;
@@ -61,9 +61,9 @@ TEST(extra_tile_midboss_emits_with_live_scroll_performance_and_bomb_state)
     for (int bombing = 0; bombing < 2; bombing++) {
         FIXTURE f;
         TestGameplay_FixtureInit(&f);
-        p_Stage->scroll.back = 1;
-        p_Stage->scroll.front = 0;
-        p_Stage->scroll.line = 399;
+        p_Background->pages.back = 1;
+        p_Background->pages.front = 0;
+        p_Background->pages.line = 399;
         TestBossFight_State()->phase_frame = 300;
         m_Performance.value = 96;
         m_Bomb.active = bombing;
@@ -134,8 +134,8 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     CHECK_EQ_INT(p_Palette->colors[0][0], 40);
     CHECK_EQ_INT(p_Palette->tone, 77);
     CHECK(memcmp(&dac, &g_Video.palette[0], sizeof(dac)) == 0);
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     TestBossFight_State()->damage = 123;
     TestBossFight_State()->phase_frame = 99;
     TestBossFight_State()->defeated = 1;
@@ -208,8 +208,8 @@ TEST(sigma_background_carries_back_position_and_clears_only_the_playfield)
 {
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
-    p_Stage->scroll.front = 0;
-    p_Stage->scroll.back = 1;
+    p_Background->pages.front = 0;
+    p_Background->pages.back = 1;
     TestBossFight_State()->position[0] = (ENTITY_POINT) { 111, 88 };
     TestBossFight_State()->position[1] = (ENTITY_POINT) { -1, -2 };
     m_Sigma.position = (ENTITY_POINT) { 160, 48 };
@@ -239,8 +239,8 @@ TEST(sigma_live_hit_draws_the_hit_sprite_then_restores_its_pattern)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const g = TestGameplay_State();
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     Video_AccessPage(1);
     M_TalkPlace(TestBossFight_State());
     uint8_t pixels[64 * 96];
@@ -276,8 +276,8 @@ TEST(sigma_defeat_awards_directly_and_excludes_its_animation_from_fight_time)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const g = TestGameplay_State();
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     p_Stage->world.frame = 1;
     Video_AccessPage(1);
     M_TalkPlace(TestBossFight_State());
@@ -328,8 +328,8 @@ TEST(sigma_circles_advance_on_background_and_change_hit_radius_before_testing)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const g = TestGameplay_State();
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     p_Stage->world.frame = 1;
     Video_AccessPage(0);
     M_TalkPlace(TestBossFight_State());
@@ -361,16 +361,16 @@ TEST(sigma_circles_advance_on_background_and_change_hit_radius_before_testing)
         1);
     CHECK_EQ_INT(c->radius, 24);
     CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 240], 0);
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     CHECK_EQ_INT(
         M_UpdateCore(
             TestBossFight_State(), &g->assets.patterns,
             f.session.reduce_effects),
         1);
     CHECK_EQ_INT(c->radius, 24);
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     for (int frame = 0; frame < 4; frame++) {
         CHECK_EQ_INT(
             M_UpdateCore(
@@ -387,8 +387,8 @@ TEST(sigma_sweep_reads_x_before_speed_and_keeps_the_frame_start_origin)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const g = TestGameplay_State();
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     Video_AccessPage(1);
     M_TalkPlace(TestBossFight_State());
     p_Stage->world.frame = 1;
@@ -424,12 +424,12 @@ TEST(sigma_dot_rings_apply_live_scroll_after_the_unrolled_point_guard)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const g = TestGameplay_State();
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     Video_AccessPage(1);
     M_TalkPlace(TestBossFight_State());
     m_Sigma.phase = 255;
-    p_Stage->scroll.line = 399;
+    p_Background->pages.line = 399;
     p_Stage->world.frame = 0;
     memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
     CHECK_EQ_INT(

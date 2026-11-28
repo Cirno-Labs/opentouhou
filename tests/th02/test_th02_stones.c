@@ -89,7 +89,7 @@ TEST(stage_three_midboss_keeps_shared_arrays_and_entrance_hit_ownership)
     m_Stones.damage[4] = 93;
     m_Stones.flag[4] = 4;
     m_Stones.sprite[4] = 160;
-    m_Stones.midboss_position[0][p_Stage->scroll.back] =
+    m_Stones.midboss_position[0][p_Background->pages.back] =
         (ENTITY_POINT) { 7, 9 };
 
     Boss_UpdateMidboss(&f.patterns, f.session.stage, (uint8_t)f.session.rank);
@@ -99,8 +99,8 @@ TEST(stage_three_midboss_keeps_shared_arrays_and_entrance_hit_ownership)
     CHECK_EQ_INT(m_Stones.midboss_position[0][0].x, 32);
     CHECK_EQ_INT(m_Stones.midboss_position[1][1].x, 352);
     CHECK_EQ_INT(m_Stones.midboss_position[1][0].y, -16);
-    p_Stage->scroll.line = 200;
-    p_Stage->scroll.moved = 1;
+    p_Background->pages.line = 200;
+    p_Background->pages.moved = 1;
     m_Bomb.active = 1;
     p_Stage->world.frame = 0;
     m_Stones.damage[0] = 280;
@@ -111,7 +111,7 @@ TEST(stage_three_midboss_keeps_shared_arrays_and_entrance_hit_ownership)
     CHECK_EQ_INT(m_Score.delta, 2);
     CHECK_EQ_INT(m_Stones.flag[0], 0);
     CHECK_EQ_INT(m_Stones.flag[1], 0);
-    CHECK_EQ_INT(m_Stones.midboss_position[0][g_Stage->scroll.back].y, -15);
+    CHECK_EQ_INT(m_Stones.midboss_position[0][g_Background->pages.back].y, -15);
     CHECK_EQ_INT(m_Stones.damage[4], 93);
     CHECK_EQ_INT(m_Stones.flag[4], 4);
     CHECK_EQ_INT(m_Stones.sprite[4], 160);
@@ -143,9 +143,9 @@ TEST(stage_three_midboss_clock_reset_changes_the_second_actor_in_call_order)
     FIXTURE f;
     M_Init(&f);
     f.session.stage = 2;
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
-    p_Stage->scroll.line = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
+    p_Background->pages.line = 0;
     p_BossState->phase_frame = 575;
     m_Stones.midboss_position[0][1] = (ENTITY_POINT) { 32, 100 };
     m_Stones.midboss_position[1][1] = (ENTITY_POINT) { 352, 100 };
@@ -173,9 +173,9 @@ TEST(stage_three_midboss_uses_real_shot_aging_and_raw_damage)
     FIXTURE f;
     M_Init(&f);
     f.session.stage = 2;
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
-    p_Stage->scroll.line = 0;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
+    p_Background->pages.line = 0;
     p_BossState->phase_frame = 128;
     m_Stones.midboss_position[0][0] = (ENTITY_POINT) { 32, 100 };
     m_Stones.midboss_position[1][0] = (ENTITY_POINT) { 352, 100 };
@@ -202,7 +202,7 @@ TEST(stones_begin_resets_shared_midboss_arrays_and_keeps_retained_history)
     FIXTURE f;
     M_Init(&f);
     f.session.stage = 2;
-    p_Stage->scroll.line = 350;
+    p_Background->pages.line = 350;
     p_Stage->world.frame = 12345;
     m_Stones.midboss_rounds = 4;
     m_Stones.midboss_position[0][0] = (ENTITY_POINT) { 32, 100 };
@@ -253,9 +253,9 @@ TEST(dormant_stones_consume_real_shots_without_accumulating_damage)
     M_Init(&f);
     f.session.stage = 2;
     M_BeginCore(p_BossState, (uint8_t)f.session.rank);
-    p_Stage->scroll.line = 0;
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.line = 0;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     SHOT *const shot = &m_Shots.slots[0];
     shot->state = ENTITY_ACTIVE;
     shot->position[0] = (ENTITY_POINT) { 144 * 16, 40 * 16 };
@@ -288,7 +288,7 @@ TEST(stones_keep_individual_item_rewards_and_deferred_final_cleanup)
     M_Init(&f);
     f.session.stage = 2;
     M_BeginCore(p_BossState, (uint8_t)f.session.rank);
-    p_Stage->scroll.line = 0;
+    p_Background->pages.line = 0;
     m_Stones.phase = STONES_NORTH_FINAL;
     m_Stones.pattern = 2;
     m_Bomb.active = 1;

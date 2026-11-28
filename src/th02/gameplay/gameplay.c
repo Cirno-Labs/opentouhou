@@ -374,10 +374,10 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             Items_Invalidate(Background_ScrollPages());
             Effects_InvalidateSparks(Background_ScrollPages());
             Bomb_Invalidate(Background_ScrollPages(), m_Gameplay.bomb);
-            if (g_Stage->scroll.row_changed != 0) {
+            if (g_Background->pages.row_changed != 0) {
                 Enemies_Spawn(
-                    &m_Gameplay.stage->data, g_Stage->scroll.back,
-                    (int16_t)g_Stage->scroll.rows,
+                    &m_Gameplay.stage->data, g_Background->pages.back,
+                    (int16_t)g_Background->pages.rows,
                     g_Stage->world.midboss_active);
                 Stage_ClearRowChange();
             }
@@ -385,7 +385,8 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             Background_RepaintDirty();
             Stage_UpdateEffects();
             Draw_ChargerOff();
-            if ((uint16_t)g_Stage->world.midboss_row == g_Stage->scroll.rows) {
+            if ((uint16_t)g_Stage->world.midboss_row
+                == g_Background->pages.rows) {
                 Stage_SetMidbossActive(true);
             }
             Background_AdvanceScroll();
@@ -553,7 +554,7 @@ static void M_Stage(void)
     Hud_WipePlayfield();
     Video_ShowPage(1);
     Video_AccessPage(0);
-    Stage_ResetPages();
+    Background_ResetPages();
     Hud_BeginWipe(&m_Gameplay.reveal, false);
     m_Gameplay.phase = GAMEPLAY_REVEAL;
 }
@@ -639,9 +640,9 @@ static void M_ContinueReset(void)
     Player_ResetStage(m_Gameplay.session->shot_type);
     Stage_ClearQuit();
     Player_BeginInvincibility(CONTINUE_INVINCIBILITY_FRAMES);
-    Video_AccessPage(g_Stage->scroll.front);
+    Video_AccessPage(g_Background->pages.front);
     Background_RepaintAll();
-    Video_AccessPage(g_Stage->scroll.back);
+    Video_AccessPage(g_Background->pages.back);
     Background_RepaintAll();
     Bullets_RemoveAll(Background_ScrollPages());
     Palette_SetTone(100);

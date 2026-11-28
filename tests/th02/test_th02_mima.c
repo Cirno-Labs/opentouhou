@@ -57,8 +57,8 @@ TEST(
 {
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
-    p_Stage->scroll.front = 0;
-    p_Stage->scroll.back = 1;
+    p_Background->pages.front = 0;
+    p_Background->pages.back = 1;
     p_Stage->world.frame = 1234;
     M_Place(TestBossFight_State());
     TestBossFight_State()->damage = 12;
@@ -172,7 +172,7 @@ TEST(mima_real_hits_consume_shots_while_shielded_and_spheres_ignore_damage)
     SHOT *const shot = &m_Shots.slots[0];
     shot->state = ENTITY_ACTIVE;
     shot->sprite = 50;
-    shot->position[p_Stage->scroll.back] =
+    shot->position[p_Background->pages.back] =
         (ENTITY_POINT) { 200 * 16, 104 * 16 };
     shot->velocity.y = -128;
     CHECK_EQ_INT(
@@ -197,7 +197,7 @@ TEST(mima_real_hits_consume_shots_while_shielded_and_spheres_ignore_damage)
     m_Bomb.active = 1;
     p_Stage->world.frame = 0;
     m_Mima.sphere_active[0] = 1;
-    m_Mima.sphere_position[g_Stage->scroll.back][0] =
+    m_Mima.sphere_position[g_Background->pages.back][0] =
         (ENTITY_POINT) { 300, 120 };
     CHECK_EQ_INT(
         M_UpdateCore(
@@ -309,20 +309,20 @@ TEST(mima_expanding_spheres_keep_the_source_birth_center_and_cleanup_guard)
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
             f.session.reduce_effects),
         BOSS_RUNNING);
-    CHECK_EQ_INT(m_Mima.sphere_position[g_Stage->scroll.back][0].x, 18);
-    CHECK_EQ_INT(m_Mima.sphere_position[g_Stage->scroll.back][0].y, 9);
+    CHECK_EQ_INT(m_Mima.sphere_position[g_Background->pages.back][0].x, 18);
+    CHECK_EQ_INT(m_Mima.sphere_position[g_Background->pages.back][0].y, 9);
     CHECK_EQ_INT(
         M_UpdateCore(
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
             f.session.reduce_effects),
         BOSS_RUNNING);
     CHECK_EQ_INT(m_Mima.expand_radius, 6);
-    CHECK_EQ_INT(m_Mima.sphere_position[g_Stage->scroll.back][0].x, 229);
-    CHECK_EQ_INT(m_Mima.sphere_position[g_Stage->scroll.back][0].y, 143);
+    CHECK_EQ_INT(m_Mima.sphere_position[g_Background->pages.back][0].x, 229);
+    CHECK_EQ_INT(m_Mima.sphere_position[g_Background->pages.back][0].y, 143);
     const int16_t tops[] = { -16, -15, 381, 382 };
     for (int i = 0; i < 4; i++) {
         m_Mima.sphere_active[i] = 2;
-        m_Mima.sphere_position[g_Stage->scroll.back][i] =
+        m_Mima.sphere_position[g_Background->pages.back][i] =
             (ENTITY_POINT) { 128, tops[i] };
     }
     M_InvalidateCore(TestBossFight_State(), f.session.reduce_effects);
@@ -330,7 +330,7 @@ TEST(mima_expanding_spheres_keep_the_source_birth_center_and_cleanup_guard)
     CHECK_EQ_INT(m_Mima.sphere_active[1], 0);
     CHECK_EQ_INT(m_Mima.sphere_active[2], 0);
     CHECK_EQ_INT(m_Mima.sphere_active[3], 2);
-    CHECK_EQ_INT(m_Mima.sphere_position[g_Stage->scroll.back][0].y, -16);
+    CHECK_EQ_INT(m_Mima.sphere_position[g_Background->pages.back][0].y, -16);
     Arena_Free(&f.arena);
 }
 
@@ -468,11 +468,11 @@ TEST(mima_flash_consumes_every_fourth_pending_draw_and_keeps_other_page)
     TestGameplay_FixtureInit(&f);
     M_MimaPatterns(&f);
     GAMEPLAY *const g = TestGameplay_State();
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
     Video_AccessPage(1);
-    const uint8_t back = g_Stage->scroll.back;
-    const uint8_t front = g_Stage->scroll.front;
+    const uint8_t back = g_Background->pages.back;
+    const uint8_t front = g_Background->pages.front;
     TestBossFight_State()->position[back] = (ENTITY_POINT) { 145, 16 };
     TestBossFight_State()->hit_flash = 1;
     for (int draw = 1; draw <= 3; draw++) {
