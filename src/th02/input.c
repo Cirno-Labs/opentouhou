@@ -6,63 +6,62 @@
 
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(
-        TH02_INPUT, up, "up", "dpad_up, left_stick_up",
+        INPUT_SAMPLE, up, "up", "dpad_up, left_stick_up",
         "joy_hat_up, joy_axis_1-"),
     INPUT_BUTTON(
-        TH02_INPUT, down, "down", "dpad_down, left_stick_down",
+        INPUT_SAMPLE, down, "down", "dpad_down, left_stick_down",
         "joy_hat_down, joy_axis_1+"),
     INPUT_BUTTON(
-        TH02_INPUT, left, "left", "dpad_left, left_stick_left",
+        INPUT_SAMPLE, left, "left", "dpad_left, left_stick_left",
         "joy_hat_left, joy_axis_0-"),
     INPUT_BUTTON(
-        TH02_INPUT, right, "right", "dpad_right, left_stick_right",
+        INPUT_SAMPLE, right, "right", "dpad_right, left_stick_right",
         "joy_hat_right, joy_axis_0+"),
-    INPUT_BUTTON(TH02_INPUT, keypad_up, "keypad_8", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, keypad_down, "keypad_2", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, keypad_left, "keypad_4", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, keypad_right, "keypad_6", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, up_left, "keypad_7", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, up_right, "keypad_9", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, down_left, "keypad_1", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, down_right, "keypad_3", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, shot, "z", "south", "joy_button_0"),
-    INPUT_BUTTON(TH02_INPUT, space, "space", nullptr, nullptr),
-    INPUT_BUTTON(TH02_INPUT, bomb, "x", "east", "joy_button_1"),
-    INPUT_BUTTON(TH02_INPUT, cancel, "escape", "back", "joy_button_3"),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_up, "keypad_8", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_down, "keypad_2", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_left, "keypad_4", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_right, "keypad_6", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, up_left, "keypad_7", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, up_right, "keypad_9", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, down_left, "keypad_1", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, down_right, "keypad_3", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, shot, "z", "south", "joy_button_0"),
+    INPUT_BUTTON(INPUT_SAMPLE, space, "space", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, bomb, "x", "east", "joy_button_1"),
+    INPUT_BUTTON(INPUT_SAMPLE, cancel, "escape", "back", "joy_button_3"),
     INPUT_BUTTON(
-        TH02_INPUT, ok, "return, keypad_enter", "start", "joy_button_2"),
-    INPUT_BUTTON(TH02_INPUT, q, "q", nullptr, nullptr),
+        INPUT_SAMPLE, ok, "return, keypad_enter", "start", "joy_button_2"),
+    INPUT_BUTTON(INPUT_SAMPLE, q, "q", nullptr, nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_0, "1, 2, 3, 4, 5, 6, 7", nullptr, nullptr),
+        INPUT_SAMPLE, extra_group_0, "1, 2, 3, 4, 5, 6, 7", nullptr, nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_3, "o, p, left_bracket, right_bracket, a, s, d",
+        INPUT_SAMPLE, extra_group_3,
+        "o, p, left_bracket, right_bracket, a, s, d", nullptr, nullptr),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, extra_group_5, "backslash, non_us_hash, c, v, b, n, m",
         nullptr, nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_5, "backslash, non_us_hash, c, v, b, n, m",
-        nullptr, nullptr),
-    INPUT_BUTTON(
-        TH02_INPUT, extra_group_1,
+        INPUT_SAMPLE, extra_group_1,
         "8, 9, 0, minus, equals, international_3, backspace, tab", nullptr,
         nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_2, "w, e, r, t, y, u, i", nullptr, nullptr),
+        INPUT_SAMPLE, extra_group_2, "w, e, r, t, y, u, i", nullptr, nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_4, "f, g, h, j, k, l, semicolon, apostrophe",
+        INPUT_SAMPLE, extra_group_4, "f, g, h, j, k, l, semicolon, apostrophe",
         nullptr, nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_6,
+        INPUT_SAMPLE, extra_group_6,
         "comma, period, slash, non_us_backslash, international_1, "
         "international_4, page_up, page_down",
         nullptr, nullptr),
     INPUT_BUTTON(
-        TH02_INPUT, extra_group_7, "insert, delete, home, end", nullptr,
+        INPUT_SAMPLE, extra_group_7, "insert, delete, home, end", nullptr,
         nullptr),
-    INPUT_BUTTON(TH02_INPUT, logo_aliases, "grave", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, logo_aliases, "grave", nullptr, nullptr),
 };
-const INPUT_SCHEMA g_Th02InputSchema =
-    INPUT_SCHEMA_OF(TH02_INPUT, m_Actions, 1);
+const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
 
-uint16_t Input_Sense(const TH02_INPUT *const sample)
+uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
 {
     return (sample->up || sample->keypad_up ? GAME_KEY_UP : 0)
         | (sample->down || sample->keypad_down ? GAME_KEY_DOWN : 0)
@@ -78,7 +77,7 @@ uint16_t Input_Sense(const TH02_INPUT *const sample)
         | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0);
 }
 
-bool Input_LogoKey(const TH02_INPUT *const sample)
+bool Input_LogoKey(const INPUT_SAMPLE *const sample)
 {
     return sample->up || sample->down || sample->left || sample->right
         || sample->shot || sample->space || sample->bomb || sample->cancel
@@ -89,21 +88,21 @@ bool Input_LogoKey(const TH02_INPUT *const sample)
         || sample->extra_group_7 || sample->logo_aliases;
 }
 
-bool Input_AnyWaitKey(const TH02_INPUT *const sample)
+bool Input_AnyWaitKey(const INPUT_SAMPLE *const sample)
 {
     return sample->shot || sample->bomb || sample->cancel || sample->ok
         || sample->extra_group_0 || sample->extra_group_3
         || sample->extra_group_5;
 }
 
-void Input_BeginWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
+void Input_BeginWait(KEY_WAIT *const wait, const INPUT_SAMPLE *const sample)
 {
     memset(wait, 0, sizeof(*wait));
     wait->frames_left = 2;
     wait->pending = Input_AnyWaitKey(sample);
 }
 
-bool Input_AdvanceWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
+bool Input_AdvanceWait(KEY_WAIT *const wait, const INPUT_SAMPLE *const sample)
 {
     ASSERT(wait->phase >= KEY_WAIT_RELEASE && wait->phase <= KEY_WAIT_DONE);
     if (wait->phase == KEY_WAIT_DONE) {

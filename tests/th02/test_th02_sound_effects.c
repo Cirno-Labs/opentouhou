@@ -107,11 +107,11 @@ TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
     Audio_InitWait(&wait);
     Audio_InitWait(&expected_wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
-    const TH02_CLOCK_SAMPLE clocks[] = {
-        { .key = TH02_CLOCK_FRAME, .microseconds = 1000000 },
-        { .key = TH02_CLOCK_ORIGIN, .microseconds = 1000000 },
-        { .key = TH02_CLOCK_EFFECT_KEY, .microseconds = 1010000 },
-        { .key = TH02_CLOCK_EFFECT_KEY + 1, .microseconds = 1020000 },
+    const INPUT_TIME_SAMPLE clocks[] = {
+        { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
+        { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
+        { .key = INPUT_TIME_EFFECT_KEY, .microseconds = 1010000 },
+        { .key = INPUT_TIME_EFFECT_KEY + 1, .microseconds = 1020000 },
     };
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
@@ -135,9 +135,9 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
     MUSIC_WAIT wait;
     Audio_InitWait(&wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
-    const TH02_CLOCK_SAMPLE clocks[] = {
-        { .key = TH02_CLOCK_FRAME, .microseconds = 1000000 },
-        { .key = TH02_CLOCK_ORIGIN, .microseconds = 1000000 },
+    const INPUT_TIME_SAMPLE clocks[] = {
+        { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
+        { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
     };
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
@@ -154,7 +154,7 @@ TEST(measured_clock_requires_its_origin)
     MUSIC_WAIT wait;
     Audio_InitWait(&wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
-    const TH02_CLOCK_SAMPLE clock = { .key = TH02_CLOCK_FRAME,
+    const INPUT_TIME_SAMPLE clock = { .key = INPUT_TIME_FRAME,
                                       .microseconds = 1000000 };
     Audio_Begin(&clock, 1);
     CHECK(Audio_Failed());
@@ -173,11 +173,11 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
     Audio_InitWait(&wait);
     Audio_InitWait(&expected_wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
-    const TH02_CLOCK_SAMPLE clocks[] = {
-        { .key = TH02_CLOCK_FRAME, .microseconds = 1000000 },
-        { .key = TH02_CLOCK_ORIGIN, .microseconds = 1000000 },
-        { .key = TH02_CLOCK_EFFECT_ENTRY_KEY, .microseconds = 1010000 },
-        { .key = TH02_CLOCK_EFFECT_KEY, .microseconds = 1020000 },
+    const INPUT_TIME_SAMPLE clocks[] = {
+        { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
+        { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
+        { .key = INPUT_TIME_EFFECT_ENTRY_KEY, .microseconds = 1010000 },
+        { .key = INPUT_TIME_EFFECT_KEY, .microseconds = 1020000 },
     };
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);

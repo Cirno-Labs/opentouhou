@@ -1167,7 +1167,7 @@ static BOSS_RESULT M_UpdateCore(
 
 static void M_Begin(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const TH02_SESSION *const session)
+    const BOSS_ASSETS *const assets, const SESSION *const session)
 {
     M_BeginCore(boss, (uint8_t)session->rank);
 }
@@ -1180,7 +1180,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    TH02_SESSION *const session, const TH02_INPUT *const input)
+    SESSION *const session, const INPUT_SAMPLE *const input)
 {
     return M_UpdateCore(boss, patterns, (uint8_t)session->rank);
 }

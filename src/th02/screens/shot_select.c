@@ -17,7 +17,7 @@ typedef enum {
 } SHOT_SELECT_PHASE;
 
 typedef struct {
-    TH02_SESSION *session;
+    SESSION *session;
     const SHOT_SELECT_ASSETS *assets;
     PALETTE_FADE fade;
     uint16_t keys;
@@ -52,7 +52,7 @@ static void M_Panel(
 }
 
 static void M_Header(
-    const TH02_SESSION *const session, const SHOT_SELECT_ASSETS *const assets)
+    const SESSION *const session, const SHOT_SELECT_ASSETS *const assets)
 {
     M_Panel(128, 16, 512, 48, 12);
     M_Text(&assets->choose, 144, 24, 12);
@@ -123,7 +123,7 @@ static void M_DescriptionRender(
 }
 
 static void M_BeginRender(
-    TH02_SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
+    SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
     const bool cleared[3])
 {
     ASSERT(g_Grcg->mode == 0);
@@ -224,7 +224,7 @@ void ShotSelect_Init(void)
 }
 
 void ShotSelect_Begin(
-    TH02_SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
+    SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
     const bool cleared[3])
 {
     ShotSelect_Init();

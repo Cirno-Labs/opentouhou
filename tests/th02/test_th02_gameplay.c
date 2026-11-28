@@ -30,7 +30,7 @@ typedef struct {
     ARENA arena;
 
     PALETTE_STATE before_palette;
-    TH02_SESSION session;
+    SESSION session;
     GAMEPLAY_ASSETS assets;
     STAGE_ASSETS stage;
     BOMB_ASSETS bomb;
@@ -68,25 +68,25 @@ static void M_FixtureInit(FIXTURE *const fixture)
     fixture->session.start_lives = 2;
     fixture->session.start_bombs = 3;
     fixture->session.frame = 713;
-    PatternBank_Init(&fixture->assets.patterns, allocator);
+    Patterns_Init(&fixture->assets.patterns, allocator);
     uint8_t body[32 * 48];
     uint8_t tiny[256];
     memset(body, 5, sizeof(body));
     memset(tiny, 9, sizeof(tiny));
     for (uint16_t slot = 0; slot < 48; slot++) {
         CHECK(Result_Ignore(
-            PatternBank_Put(&fixture->assets.patterns, slot, 32, 48, body, 0)));
+            Patterns_Put(&fixture->assets.patterns, slot, 32, 48, body, 0)));
     }
     for (uint16_t slot = 48; slot < 128; slot++) {
         CHECK(Result_Ignore(
-            PatternBank_Put(&fixture->assets.patterns, slot, 16, 16, tiny, 0)));
+            Patterns_Put(&fixture->assets.patterns, slot, 16, 16, tiny, 0)));
         CHECK(Result_Ignore(
-            PatternBank_ConvertTiny(&fixture->assets.patterns, slot)));
+            Patterns_ConvertTiny(&fixture->assets.patterns, slot)));
     }
     uint8_t boss[64 * 96];
     memset(boss, 6, sizeof(boss));
     for (uint16_t slot = 128; slot < 164; slot++) {
-        CHECK(Result_Ignore(PatternBank_Put(
+        CHECK(Result_Ignore(Patterns_Put(
             &fixture->assets.patterns, slot, 64, slot < 148 ? 64 : 96, boss,
             0)));
     }
@@ -107,7 +107,7 @@ static void M_FixtureInit(FIXTURE *const fixture)
     M_Start(fixture);
 }
 
-static void M_FinishReveal(FIXTURE *const f, const TH02_INPUT *const input)
+static void M_FinishReveal(FIXTURE *const f, const INPUT_SAMPLE *const input)
 {
     const int32_t session_frame = f->session.frame;
     for (unsigned i = 0; i < 42; i++) {
@@ -123,7 +123,7 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
     FIXTURE f;
     M_FixtureInit(&f);
     g_VSync.count1 = 100;
-    TH02_INPUT input = {};
+    INPUT_SAMPLE input = {};
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     M_FinishReveal(&f, &input);
     Wait_VSync();
@@ -150,7 +150,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(fake_Score.highest, 12345);
     CHECK_EQ_INT(fake_Score.highest_continues, 6);
     CHECK_EQ_INT(fixture.session.frame, 713);
-    TH02_INPUT input = { .right = true, .shot = true };
+    INPUT_SAMPLE input = { .right = true, .shot = true };
     for (size_t frame = 0; frame < 100; frame++) {
         Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
@@ -220,7 +220,7 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
         fixture.music.stage = M_StageMusic;
         fixture.music.bosses.context = &request;
         M_Start(&fixture);
-        const TH02_INPUT input = {};
+        const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99 + (late_music != 0 ? 37 : 0); i++) {
             Wait_VSync();
             CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
@@ -255,7 +255,7 @@ TEST(stage_entry_draws_both_source_strips)
         }
     }
     g_VSync.count1 = 100;
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     for (unsigned page = 0; page < 2; page++) {
         for (unsigned image = 0; image < TILE_SOURCE_COUNT; image++) {
@@ -278,7 +278,7 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
 {
     FIXTURE f;
     M_FixtureInit(&f);
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     g_VSync.count1 = 100;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     for (unsigned i = 0; i < 41; i++) {

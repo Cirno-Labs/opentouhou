@@ -39,7 +39,7 @@ void Ending_BeginText(
     Fake_Called("Ending_BeginText");
 }
 
-ENDING_TEXT_EVENT Ending_StepText(ENDING_TEXT *text, const TH02_INPUT *sample)
+ENDING_TEXT_EVENT Ending_StepText(ENDING_TEXT *text, const INPUT_SAMPLE *sample)
 {
     Fake_Called("Ending_StepText");
     return (ENDING_TEXT_EVENT) {};
@@ -77,8 +77,7 @@ void Ending_DrawCredits(const ENDING_LABELS *labels, ENDING_CREDIT section)
 
 void Ending_DrawVerdictRow(
     const ENDING_LABELS *labels, const ENDING_TEXT_SCRIPT *titles,
-    const GAIJI *gaiji, const TH02_SESSION *session, uint8_t row,
-    uint16_t style)
+    const GAIJI *gaiji, const SESSION *session, uint8_t row, uint16_t style)
 {
     Fake_Called("Ending_DrawVerdictRow");
 }
@@ -115,7 +114,7 @@ void Ending_BeginCredits(const ENDING_ASSETS *assets)
 }
 
 bool Ending_UpdateCredits(
-    const TH02_INPUT *input, bool music_active, uint16_t measure)
+    const INPUT_SAMPLE *input, bool music_active, uint16_t measure)
 {
     Fake_Called("Ending_UpdateCredits");
     return Fake_GetReturn("Ending_UpdateCredits", 0) != 0;
@@ -127,14 +126,14 @@ void Ending_InitStory(void)
 }
 
 void Ending_BeginStory(
-    const ENDING_ASSETS *assets, const TH02_SESSION *session, STORY_AUDIO music,
+    const ENDING_ASSETS *assets, const SESSION *session, STORY_AUDIO music,
     void *music_context)
 {
     Fake_Called("Ending_BeginStory");
 }
 
 bool Ending_UpdateStory(
-    const TH02_INPUT *input, bool music_active, uint16_t measure)
+    const INPUT_SAMPLE *input, bool music_active, uint16_t measure)
 {
     Fake_Called("Ending_UpdateStory");
     return Fake_GetReturn("Ending_UpdateStory", 0) != 0;
@@ -146,13 +145,13 @@ void Ending_InitVerdict(void)
 }
 
 void Ending_BeginVerdict(
-    const ENDING_ASSETS *assets, const TH02_SESSION *session,
-    ENDING_STORY route, uint16_t style)
+    const ENDING_ASSETS *assets, const SESSION *session, ENDING_STORY route,
+    uint16_t style)
 {
     Fake_Called("Ending_BeginVerdict");
 }
 
-bool Ending_UpdateVerdict(const TH02_INPUT *input)
+bool Ending_UpdateVerdict(const INPUT_SAMPLE *input)
 {
     Fake_Called("Ending_UpdateVerdict");
     return Fake_GetReturn("Ending_UpdateVerdict", 0) != 0;
@@ -164,13 +163,14 @@ void Ending_Init(void)
 }
 
 void Ending_Begin(
-    const ENDING_ASSETS *assets, const TH02_SESSION *session, STORY_AUDIO music,
+    const ENDING_ASSETS *assets, const SESSION *session, STORY_AUDIO music,
     void *music_context, bool extra_unlocked)
 {
     Fake_Called("Ending_Begin");
 }
 
-bool Ending_Update(const TH02_INPUT *input, bool music_active, uint16_t measure)
+bool Ending_Update(
+    const INPUT_SAMPLE *input, bool music_active, uint16_t measure)
 {
     Fake_Called("Ending_Update");
     return Fake_GetReturn("Ending_Update", 0) != 0;

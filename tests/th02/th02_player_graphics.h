@@ -26,33 +26,31 @@ static inline void TestPlayerGraphics_Init(TEST_PLAYER_GRAPHICS *const graphics)
     memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
     Draw_ClipReset();
     Draw_ChargerInit();
-    PatternBank_Init(&graphics->patterns, allocator);
+    Patterns_Init(&graphics->patterns, allocator);
     uint8_t body[32 * 48];
     uint8_t option[16 * 16];
     for (uint16_t sprite = 0; sprite < 10; sprite++) {
         memset(body, sprite + 1, sizeof(body));
         CHECK(Result_Ignore(
-            PatternBank_Put(&graphics->patterns, sprite, 32, 48, body, 0)));
+            Patterns_Put(&graphics->patterns, sprite, 32, 48, body, 0)));
     }
     uint8_t large[32 * 32];
     for (uint16_t sprite = 10; sprite < 48; sprite++) {
         memset(large, sprite % 15 + 1, sizeof(large));
         CHECK(Result_Ignore(
-            PatternBank_Put(&graphics->patterns, sprite, 32, 32, large, 0)));
+            Patterns_Put(&graphics->patterns, sprite, 32, 32, large, 0)));
     }
     for (uint16_t sprite = 48; sprite < 128; sprite++) {
         memset(option, sprite % 15 + 1, sizeof(option));
         CHECK(Result_Ignore(
-            PatternBank_Put(&graphics->patterns, sprite, 16, 16, option, 0)));
-        CHECK(Result_Ignore(
-            PatternBank_ConvertTiny(&graphics->patterns, sprite)));
+            Patterns_Put(&graphics->patterns, sprite, 16, 16, option, 0)));
+        CHECK(Result_Ignore(Patterns_ConvertTiny(&graphics->patterns, sprite)));
     }
     for (uint16_t sprite = 72; sprite <= 74; sprite++) {
         memset(option, sprite - 61, sizeof(option));
         CHECK(Result_Ignore(
-            PatternBank_Put(&graphics->patterns, sprite, 16, 16, option, 0)));
-        CHECK(Result_Ignore(
-            PatternBank_ConvertTiny(&graphics->patterns, sprite)));
+            Patterns_Put(&graphics->patterns, sprite, 16, 16, option, 0)));
+        CHECK(Result_Ignore(Patterns_ConvertTiny(&graphics->patterns, sprite)));
     }
 }
 

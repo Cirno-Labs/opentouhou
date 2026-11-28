@@ -25,7 +25,7 @@ typedef struct {
     uint16_t rows[16];
     STORY_MUSIC songs[2];
     size_t song_count;
-    TH02_SESSION session;
+    SESSION session;
     bool extra_unlocked;
 } ENDING_FIXTURE;
 
@@ -51,12 +51,12 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     Draw_ClipReset();
     Palette_Init();
     g_VSync.count2 = 65500;
-    PatternBank_Init(&f->assets.title, allocator);
+    Patterns_Init(&f->assets.title, allocator);
     uint8_t title[16 * 32];
     memset(title, 7, sizeof(title));
     for (uint16_t slot = 0; slot < 60; slot++) {
         CHECK(Result_Ignore(
-            PatternBank_Put(&f->assets.title, slot, 16, 32, title, 0)));
+            Patterns_Put(&f->assets.title, slot, 16, 32, title, 0)));
     }
     f->rows[0] = 0x8000;
     for (size_t glyph = 0; glyph < 22; glyph++) {
@@ -111,7 +111,7 @@ TEST(entry_retains_the_displayed_palette_through_the_initial_wait)
         memcpy(displayed, g_Video.palette, sizeof(displayed));
         M_EndingBegin(&f);
         CHECK(memcmp(displayed, g_Video.palette, sizeof(displayed)) == 0);
-        const TH02_INPUT input = {};
+        const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99; i++) {
             Wait_VSync();
             CHECK(!Ending_Update(&input, false, 0));
@@ -129,9 +129,9 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         M_EndingInit(&f);
         f.session.continues_used = route == 0 ? 0 : 1;
         f.session.shot_type = route == 0 ? 0 : 2;
-        const TH02_SESSION saved = f.session;
+        const SESSION saved = f.session;
         M_EndingBegin(&f);
-        TH02_INPUT input = { .shot = true };
+        INPUT_SAMPLE input = { .shot = true };
         CHECK(!Ending_Update(&input, false, 0));
         for (size_t frame = 0; frame < 99; frame++) {
             Wait_VSync();
@@ -169,7 +169,7 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     f.assets.images.images[ENDING_IMAGE_EXTRA_CLEAR].width = 320;
     f.assets.images.images[ENDING_IMAGE_EXTRA_CLEAR].height = 160;
     M_EndingBegin(&f);
-    TH02_INPUT input = { .shot = true };
+    INPUT_SAMPLE input = { .shot = true };
     for (unsigned i = 0; i < 100; i++) {
         Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
@@ -223,7 +223,7 @@ TEST(extra_without_normal_clear_markers_skips_the_finish_pictures)
     }
     TestPalette_FillColors(255);
     M_EndingBegin(&f);
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     for (unsigned i = 0; i < 100; i++) {
         Wait_VSync();
         CHECK_EQ_INT(Ending_Update(&input, false, 0), i == 99);
@@ -257,12 +257,12 @@ static void M_CreditsInit(CREDITS_FIXTURE *const f)
     Wait_BeginProgram();
     g_VSync.count1 = 65534;
     g_VSync.count2 = 65530;
-    PatternBank_Init(&f->assets.title, &g_HeapAllocator);
+    Patterns_Init(&f->assets.title, &g_HeapAllocator);
     uint8_t pixels[16 * 32];
     for (uint16_t i = 0; i < 55; i++) {
         memset(pixels, (int)(i / 5 + 1), sizeof(pixels));
         CHECK(Result_Ignore(
-            PatternBank_Put(&f->assets.title, i, 16, 32, pixels, 0)));
+            Patterns_Put(&f->assets.title, i, 16, 32, pixels, 0)));
     }
     f->rows[0] = 0x8000;
     f->glyph = (DRAW_TEXT_GLYPH) { f->rows, true };
@@ -291,7 +291,7 @@ static void M_CreditsInit(CREDITS_FIXTURE *const f)
 static void M_CreditsFree(CREDITS_FIXTURE *const f)
 {
     Pictures_FreeEnding(&f->assets.images);
-    PatternBank_Reset(&f->assets.title);
+    Patterns_Reset(&f->assets.title);
     Mem_Free(g_Video.pages[0]);
 }
 
@@ -301,7 +301,7 @@ TEST(credits_complete_with_music_or_fallback)
         CREDITS_FIXTURE f;
         M_CreditsInit(&f);
         const bool music = mode != 0;
-        const TH02_INPUT input = { .shot = true };
+        const INPUT_SAMPLE input = { .shot = true };
         CHECK_EQ_INT(g_VSync.count1, 65534);
         CHECK(!Ending_UpdateCredits(&input, music, UINT16_MAX));
         CHECK_EQ_INT(g_VSync.count1, 0);
@@ -342,7 +342,7 @@ TEST(active_music_polls_only_after_a_frame_and_fixes_each_gate_mode)
 {
     CREDITS_FIXTURE f;
     M_CreditsInit(&f);
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     CHECK(!Ending_UpdateCredits(&input, true, 5));
     for (size_t i = 0; i < 9; i++) {
         Wait_VSync();
@@ -376,8 +376,7 @@ static void M_StoryMusic(void *const context, const STORY_MUSIC song)
     }
 }
 
-static void M_StoryInit(
-    STORY_FIXTURE *const f, const TH02_SESSION *const session)
+static void M_StoryInit(STORY_FIXTURE *const f, const SESSION *const session)
 {
     TestPalette_Zero();
     Draw_ChargerInit();
@@ -423,14 +422,14 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
         for (uint8_t shot = 0; shot < 3; shot++) {
             size_t elapsed[2];
             for (size_t fast = 0; fast < 2; fast++) {
-                TH02_SESSION session = { .shot_type = shot,
-                                         .continues_used = route == 0 ? 2 : 0 };
-                const TH02_SESSION before = session;
+                SESSION session = { .shot_type = shot,
+                                    .continues_used = route == 0 ? 2 : 0 };
+                const SESSION before = session;
                 STORY_FIXTURE f;
                 M_StoryInit(&f, &session);
                 CHECK_EQ_INT(g_VSync.count1, 65534);
                 CHECK_EQ_INT(f.song_count, 0);
-                const TH02_INPUT input = { .shot = fast != 0 };
+                const INPUT_SAMPLE input = { .shot = fast != 0 };
                 CHECK(!Ending_UpdateStory(&input, fast != 0, UINT16_MAX));
                 size_t accepted = 0;
                 bool done = false;
@@ -470,7 +469,7 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
 typedef struct {
     ARENA arena;
 
-    TH02_SESSION session;
+    SESSION session;
     ENDING_ASSETS assets;
 } VERDICT_FIXTURE;
 
@@ -536,9 +535,9 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
 {
     VERDICT_FIXTURE *const fixture = Mem_Alloc(sizeof(*fixture));
     M_VerdictInit(fixture);
-    const TH02_SESSION session = fixture->session;
-    const TH02_INPUT none = {};
-    const TH02_INPUT ok = { .ok = true };
+    const SESSION session = fixture->session;
+    const INPUT_SAMPLE none = {};
+    const INPUT_SAMPLE ok = { .ok = true };
     CHECK_EQ_INT(g_VSync.count1, 65534);
     CHECK(!Ending_UpdateVerdict(&none));
     CHECK_EQ_INT(g_VSync.count1, 65534);
@@ -575,7 +574,7 @@ TEST(
 {
     VERDICT_FIXTURE *const fixture = Mem_Alloc(sizeof(*fixture));
     M_VerdictInit(fixture);
-    TH02_INPUT sample = { .shot = true };
+    INPUT_SAMPLE sample = { .shot = true };
     CHECK(!Ending_UpdateVerdict(&sample));
     for (size_t i = 0; i < 1509; i++) {
         Wait_VSync();
@@ -587,7 +586,7 @@ TEST(
         CHECK(!Ending_UpdateVerdict(&sample));
         CHECK_EQ_INT(g_VSync.count1, i % 2 == 0 ? 1 : 0);
     }
-    sample = (TH02_INPUT) { .space = true, .up = true, .q = true };
+    sample = (INPUT_SAMPLE) { .space = true, .up = true, .q = true };
     for (size_t i = 0; i < 12; i++) {
         Wait_VSync();
         CHECK(!Ending_UpdateVerdict(&sample));
@@ -740,7 +739,7 @@ TEST(ending_reveal_keeps_delays_and_clear_separate_from_input_requests)
 
             ENDING_TEXT text;
             Ending_BeginText(&text, &line, 144, 332, 4, 6, 0x2f, fast != 0);
-            const TH02_INPUT sample = { .shot = held != 0 };
+            const INPUT_SAMPLE sample = { .shot = held != 0 };
             ENDING_TEXT_EVENT event = Ending_StepText(&text, nullptr);
             size_t inputs = 0;
             size_t delays = 0;
@@ -791,7 +790,7 @@ TEST(empty_reveal_still_requests_twenty_holds)
     ENDING_TEXT text;
     const DRAW_TEXT line = {};
     Ending_BeginText(&text, &line, 0, 0, 0, 0, 0, false);
-    const TH02_INPUT sample = {};
+    const INPUT_SAMPLE sample = {};
     CHECK_EQ_INT(Ending_StepText(&text, nullptr).wait, ENDING_TEXT_INPUT);
     for (size_t i = 0; i < 20; i++) {
         const ENDING_TEXT_EVENT event = Ending_StepText(&text, &sample);
@@ -1305,7 +1304,7 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
         gaiji.rows[i][0] = (uint16_t)((i << 8) | i);
     }
     memset(gaiji.rows[0xcf], 0, sizeof(gaiji.rows[0xcf]));
-    TH02_SESSION session = {};
+    SESSION session = {};
     Ending_DrawVerdictRow(&labels, &script, &gaiji, &session, 1, 15);
     for (size_t x = 192; x < 320; x++) {
         CHECK_EQ_INT(g_Video.pages[0][128 * 640 + x], 0);
@@ -1319,7 +1318,7 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
     for (size_t i = 0; i < ARRAY_SIZE(skills); i++) {
         memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
         session.skill = skills[i];
-        const TH02_SESSION before = session;
+        const SESSION before = session;
         Ending_DrawVerdictRow(&labels, &script, &gaiji, &session, 6, 15);
         CHECK(memcmp(&session, &before, sizeof(session)) == 0);
         for (size_t x = 240; x < 256; x++) {

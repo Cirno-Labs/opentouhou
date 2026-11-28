@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-TH02_HOOKS g_Th02Hooks;
+PROGRAM_HOOKS g_ProgramHooks;
 
 const GAME_DESC g_GameDesc = {
     .id = "th02",
@@ -30,19 +30,19 @@ void Program_Shutdown(void)
     Fake_Called("Program_Shutdown");
 }
 
-void Th02_EnableLiveClock(void)
+void Program_EnableLiveClock(void)
 {
-    Fake_Called("Th02_EnableLiveClock");
+    Fake_Called("Program_EnableLiveClock");
 }
 
-bool Th02_Failed(void)
+bool Program_Failed(void)
 {
-    Fake_Called("Th02_Failed");
+    Fake_Called("Program_Failed");
     return false;
 }
 
-void Th02_View(TH02_VIEW *const out)
+void Program_View(PROGRAM_VIEW *const out)
 {
-    Fake_Called("Th02_View");
+    Fake_Called("Program_View");
     memset(out, 0, sizeof(*out));
 }

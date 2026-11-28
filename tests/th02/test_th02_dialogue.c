@@ -37,22 +37,22 @@ static void M_Init(FIXTURE *const fixture)
     memset(g_Video.pages[1], 15, VIDEO_PAGE_SIZE);
     Draw_ClipReset();
     memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
-    PatternBank_Init(&fixture->patterns, &g_HeapAllocator);
+    Patterns_Init(&fixture->patterns, &g_HeapAllocator);
     uint8_t pixels[32 * 48];
     memset(pixels, 1, sizeof(pixels));
-    CHECK(Result_Ignore(
-        PatternBank_Put(&fixture->patterns, 0, 32, 48, pixels, 0)));
+    CHECK(
+        Result_Ignore(Patterns_Put(&fixture->patterns, 0, 32, 48, pixels, 0)));
     memset(pixels, 4, sizeof(pixels));
     for (uint16_t image = 34; image <= 46; image++) {
         if (image <= 38 || image >= 42) {
             CHECK(Result_Ignore(
-                PatternBank_Put(&fixture->patterns, image, 32, 32, pixels, 0)));
+                Patterns_Put(&fixture->patterns, image, 32, 32, pixels, 0)));
         }
     }
     memset(pixels, 2, sizeof(pixels));
-    CHECK(Result_Ignore(
-        PatternBank_Put(&fixture->patterns, 72, 16, 16, pixels, 0)));
-    CHECK(Result_Ignore(PatternBank_ConvertTiny(&fixture->patterns, 72)));
+    CHECK(
+        Result_Ignore(Patterns_Put(&fixture->patterns, 72, 16, 16, pixels, 0)));
+    CHECK(Result_Ignore(Patterns_ConvertTiny(&fixture->patterns, 72)));
     fake_Player.current = (ENTITY_POINT) { 200, 330 };
     fake_Player.option[0] = (ENTITY_POINT) { 180, 350 };
     fake_Player.option[1] = (ENTITY_POINT) { 100, 300 };
@@ -68,7 +68,7 @@ static void M_Init(FIXTURE *const fixture)
 }
 static void M_Free(FIXTURE *const fixture)
 {
-    PatternBank_Reset(&fixture->patterns);
+    Patterns_Reset(&fixture->patterns);
     Arena_Free(&fixture->arena);
 }
 static uint16_t M_Finish(DIALOGUE_SLIDE *const slide)
@@ -215,7 +215,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         Dialogue_Begin(
             &sequence, &fixture.patterns, &assets, &scripts, &runtime, 0,
             post != 0);
-        TH02_INPUT input = { .shot = true };
+        INPUT_SAMPLE input = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &input));
         CHECK_EQ_INT(g_VSync.count1, 0);
         CHECK_EQ_INT(g_VSync.count2, 30);
@@ -628,7 +628,7 @@ static void M_Text(
     requests->order[requests->order_count++] = 't';
 }
 static void M_Reveal(
-    DIALOGUE *const dialogue, const TH02_INPUT *const sample,
+    DIALOGUE *const dialogue, const INPUT_SAMPLE *const sample,
     uint16_t *const frames)
 {
     DIALOGUE_RESULT result = Dialogue_UpdateBox(dialogue, nullptr);
@@ -675,7 +675,7 @@ TEST(unheld_reveal_waits_three_frames_per_pair_and_keeps_four_face_only_steps)
     CHECK_EQ_INT(dialogue.cursor, 6);
     CHECK_EQ_INT(dialogue.iterations, 0);
     CHECK_EQ_INT(requests.wipes, 1);
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     uint16_t frames = 0;
     M_Reveal(&dialogue, &input, &frames);
     M_Trace(&requests, 3);
@@ -695,7 +695,7 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     const DIALOGUE_VIEW view = { M_Wipe, M_Face, M_Text, &requests };
     DIALOGUE dialogue;
     Dialogue_BeginBox(&dialogue, &runtime, &view, 57);
-    const TH02_INPUT input = { .space = true };
+    const INPUT_SAMPLE input = { .space = true };
     uint16_t frames = 0;
     M_Reveal(&dialogue, &input, &frames);
     M_Trace(&requests, 1);
@@ -706,12 +706,12 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
     CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_PRESS);
-    const TH02_INPUT movement = { .up = true, .q = true };
+    const INPUT_SAMPLE movement = { .up = true, .q = true };
     for (size_t i = 0; i < 6; i++) {
         CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &movement), DIALOGUE_FRAME);
     }
     CHECK_EQ_INT(runtime.box, 9);
-    const TH02_INPUT shot = { .shot = true };
+    const INPUT_SAMPLE shot = { .shot = true };
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &shot), DIALOGUE_FRAME);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &shot), DIALOGUE_DONE);
     CHECK_EQ_INT(runtime.box, 10);
@@ -726,8 +726,8 @@ TEST(speed_changes_keep_loop_count_and_frame_resume_does_not_sample_keys)
     DIALOGUE_RUNTIME runtime = {};
     DIALOGUE dialogue;
     Dialogue_BeginBox(&dialogue, &runtime, nullptr, 0);
-    const TH02_INPUT idle = {};
-    const TH02_INPUT held = { .right = true };
+    const INPUT_SAMPLE idle = {};
+    const INPUT_SAMPLE held = { .right = true };
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
     CHECK_EQ_INT(runtime.keys, 0);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
@@ -747,11 +747,11 @@ TEST(confirmation_releases_held_key_and_keeps_byte_wrap_and_last_reveal_mask)
     DIALOGUE_RUNTIME runtime = { .box = 255 };
     DIALOGUE dialogue;
     Dialogue_BeginBox(&dialogue, &runtime, nullptr, 0);
-    const TH02_INPUT held = { .cancel = true };
+    const INPUT_SAMPLE held = { .cancel = true };
     uint16_t frames = 0;
     M_Reveal(&dialogue, &held, &frames);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_FRAME);
-    const TH02_INPUT idle = {};
+    const INPUT_SAMPLE idle = {};
     for (size_t i = 0; i < 2; i++) {
         CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
     }
@@ -760,7 +760,7 @@ TEST(confirmation_releases_held_key_and_keeps_byte_wrap_and_last_reveal_mask)
         CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
     }
     CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_PRESS);
-    const TH02_INPUT extra = { .extra_group_3 = true };
+    const INPUT_SAMPLE extra = { .extra_group_3 = true };
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_FRAME);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_DONE);
     CHECK_EQ_INT(runtime.box, 0);

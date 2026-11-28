@@ -9,7 +9,7 @@ void GameOver_Init(void)
     Fake_Called("GameOver_Init");
 }
 
-void GameOver_Begin(const TH02_SESSION *session)
+void GameOver_Begin(const SESSION *session)
 {
     Fake_Called("GameOver_Begin");
 }

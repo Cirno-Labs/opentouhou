@@ -27,7 +27,7 @@ typedef struct {
 // Starts a run; keep session and assets alive until done. Without the
 // bomb overread fix, a complete 72-byte tail is required.
 void Gameplay_Begin(
-    TH02_SESSION *session, const GAMEPLAY_ASSETS *assets,
+    SESSION *session, const GAMEPLAY_ASSETS *assets,
     const GAMEPLAY_MUSIC *music, const DEMO_RECORD *demo,
     int32_t highest_record, bool fix_bomb_transition_overread,
     const uint8_t *bomb_transition_tail);
@@ -43,7 +43,7 @@ void Gameplay_EndCredit(bool resume);
 
 // Runs one frame after Wait_VSync. ENDING follows the final boss's
 // dialogue; Extra returns CLEAR and shows its ending after the bonus.
-GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *input);
+GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *input);
 
 // Drops the borrowed session and assets.
 void Gameplay_Shutdown(void);

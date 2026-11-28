@@ -73,7 +73,7 @@ typedef struct {
 } STAGE_LOOP;
 
 typedef struct {
-    TH02_SESSION *session;
+    SESSION *session;
     const GAMEPLAY_ASSETS *source_assets;
     const STAGE_ASSETS *stage;
     const BOMB_ASSETS *bomb;
@@ -88,7 +88,7 @@ typedef struct {
     GAMEPLAY_PHASE phase;
     uint8_t bomb_tail[72];
     HUD_WIPE reveal;
-    TH02_INPUT dialogue_input;
+    INPUT_SAMPLE dialogue_input;
 } GAMEPLAY;
 
 #define CONTINUE_INVINCIBILITY_FRAMES 200
@@ -417,7 +417,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
         return m_Gameplay.loop.wait;
     }
     const BOSS_MUSIC *const music = &m_Gameplay.music.bosses;
-    TH02_SESSION *const session = m_Gameplay.session;
+    SESSION *const session = m_Gameplay.session;
     for (;;) {
         switch (m_Gameplay.loop.phase) {
         case STAGE_TICK_BEGIN:
@@ -640,7 +640,7 @@ static void M_BeginStage(
     const STAGE_ASSETS *const stage, const PATTERN_BANK *const patterns,
     const BOMB_ASSETS *const bomb)
 {
-    TH02_SESSION *const session = m_Gameplay.session;
+    SESSION *const session = m_Gameplay.session;
     ASSERT(session->stage < 6);
     ASSERT(stage->stage == session->stage);
     ASSERT(stage->data.map_count >= 3);
@@ -736,7 +736,7 @@ static GAMEPLAY_RESULT M_Result(void)
 }
 
 void Gameplay_Begin(
-    TH02_SESSION *const session, const GAMEPLAY_ASSETS *const assets,
+    SESSION *const session, const GAMEPLAY_ASSETS *const assets,
     const GAMEPLAY_MUSIC *const music, const DEMO_RECORD *const demo,
     const int32_t highest_record, const bool fix_bomb_transition_overread,
     const uint8_t *const bomb_transition_tail)
@@ -801,7 +801,7 @@ void Gameplay_BeginStage(
 void Gameplay_EndCredit(const bool resume)
 {
     ASSERT(m_Gameplay.phase == GAMEPLAY_DONE);
-    TH02_SESSION *const session = m_Gameplay.session;
+    SESSION *const session = m_Gameplay.session;
     if (session->score > session->highest_score) {
         session->highest_score = session->score;
     }
@@ -823,7 +823,7 @@ void Gameplay_EndCredit(const bool resume)
     m_Gameplay.phase = GAMEPLAY_CONTINUE_COVER;
 }
 
-GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *const input)
+GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
 {
     ASSERT(m_Gameplay.phase != GAMEPLAY_READY);
     if (m_Gameplay.phase == GAMEPLAY_DONE || m_Gameplay.session->stage == 127) {

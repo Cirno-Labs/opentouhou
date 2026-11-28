@@ -11,7 +11,7 @@ static void M_Init(ARENA *const arena, PATTERN_BANK *const bank)
 {
     Arena_Init(arena, "clipped sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
-    PatternBank_Init(bank, &g_HeapAllocator);
+    Patterns_Init(bank, &g_HeapAllocator);
 }
 
 // Deleted: unaligned_narrow_bounds_include_the_right_and_bottom_pixels and
@@ -30,7 +30,7 @@ TEST(screen_edges_crop_shifted_pixels_without_touching_hidden_vram)
     for (size_t i = 0; i < sizeof(pixels); i++) {
         pixels[i] = (i * 7) & 15;
     }
-    CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 16, 3, pixels, 0)));
+    CHECK(Result_Ignore(Patterns_Put(&bank, 0, 16, 3, pixels, 0)));
 
     Draw_ClipReset();
     const int16_t lefts[] = { -17, -16, -15, -8,  -1,  0,  1,
@@ -52,7 +52,7 @@ TEST(screen_edges_crop_shifted_pixels_without_touching_hidden_vram)
             }
         }
     }
-    PatternBank_Reset(&bank);
+    Patterns_Reset(&bank);
     Arena_Free(&arena);
 }
 
@@ -63,7 +63,7 @@ TEST(signed_coordinate_overflow_preserves_the_unclipped_shortcut)
     M_Init(&arena, &bank);
     uint8_t pixels[48];
     memset(pixels, 7, sizeof(pixels));
-    CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 16, 3, pixels, 0)));
+    CHECK(Result_Ignore(Patterns_Put(&bank, 0, 16, 3, pixels, 0)));
 
     Draw_ClipReset();
     uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE);
@@ -77,6 +77,6 @@ TEST(signed_coordinate_overflow_preserves_the_unclipped_shortcut)
         CHECK(memcmp(g_Video.pages[0], expected, VIDEO_PAGE_SIZE) == 0);
     }
     Mem_Free(expected);
-    PatternBank_Reset(&bank);
+    Patterns_Reset(&bank);
     Arena_Free(&arena);
 }

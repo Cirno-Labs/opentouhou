@@ -17,14 +17,14 @@ typedef struct {
     DRIVER *driver;
     uint32_t buttons;
     bool started;
-    ARRAY(TH02_CLOCK_SAMPLE) clocks;
+    ARRAY(INPUT_TIME_SAMPLE) clocks;
 } TH02_NATIVE;
 
 static bool M_Idle(void *context)
 {
-    TH02_VIEW view;
-    Th02_View(&view);
-    if (view.scene != TH02_SCENE_OPENING) {
+    PROGRAM_VIEW view;
+    Program_View(&view);
+    if (view.scene != PROGRAM_SCENE_OPENING) {
         return false;
     }
     const OPENING_SAMPLE opening = Opening_Sample();
@@ -37,7 +37,7 @@ static void M_Seed(void *context)
 
 static void M_Configure(void *context)
 {
-    g_Th02Settings.fix_bomb_transition_overread = false;
+    g_Settings.fix_bomb_transition_overread = false;
 }
 
 // Supplies the date and clock samples that the game's own input schema
@@ -45,7 +45,7 @@ static void M_Configure(void *context)
 static void M_PrepareInput(
     void *const context, DRIVER *const driver, void *const input)
 {
-    TH02_INPUT *const raw = input;
+    INPUT_SAMPLE *const raw = input;
     raw->date = Driver_Date(driver, raw->date);
     TH02_NATIVE *const native = context;
     for (size_t i = 0; i < raw->clock_count; i++) {
@@ -58,14 +58,14 @@ static void M_PrepareInput(
     for (size_t i = 0; i < count; i++) {
         Array_Append(
             &native->clocks,
-            ((TH02_CLOCK_SAMPLE) { .key = clocks[i].key,
+            ((INPUT_TIME_SAMPLE) { .key = clocks[i].key,
                                    .microseconds = clocks[i].microseconds }));
     }
     raw->clocks = native->clocks.items;
     raw->clock_count = count;
 }
 
-static void M_Start(void *const context, TH02_SESSION *const session)
+static void M_Start(void *const context, SESSION *const session)
 {
     TH02_NATIVE *const native = context;
     if (native->started) {
@@ -86,7 +86,7 @@ static void M_BossHp(
     Th02Start_ApplyBoss(starts, count, damage, threshold);
 }
 
-static void M_SampleMain(const TH02_VIEW *const view, uint32_t *const row)
+static void M_SampleMain(const PROGRAM_VIEW *const view, uint32_t *const row)
 {
     TH02_GAMEPLAY_SAMPLE sample;
     Th02_SampleGameplay(&sample);
@@ -116,9 +116,9 @@ static void M_Sample(void *const context, uint32_t *const row)
     memset(row, 0, TH02_COLUMN_COUNT * sizeof(*row));
     row[TH02_COLUMN_font_profile] = TH02_FONT_PROFILE_SHINONOME;
     row[TH02_COLUMN_buttons] = native->buttons;
-    TH02_VIEW view;
-    Th02_View(&view);
-    if (view.scene != TH02_SCENE_OPENING) {
+    PROGRAM_VIEW view;
+    Program_View(&view);
+    if (view.scene != PROGRAM_SCENE_OPENING) {
         row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
         if (view.ending_program) {
             row[TH02_COLUMN_count1] = g_VSync.count1;
@@ -146,10 +146,10 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_main_input] = opening.menu.main_input;
     row[TH02_COLUMN_options_ready] = opening.menu.options_ready;
     row[TH02_COLUMN_options_input] = opening.menu.options_input;
-    row[TH02_COLUMN_difficulty] = (uint32_t)g_Th02Settings.difficulty;
-    row[TH02_COLUMN_music] = (uint32_t)g_Th02Settings.music;
-    row[TH02_COLUMN_bombs] = (uint32_t)g_Th02Settings.bombs;
-    row[TH02_COLUMN_lives] = (uint32_t)g_Th02Settings.lives;
+    row[TH02_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;
+    row[TH02_COLUMN_music] = (uint32_t)g_Settings.music;
+    row[TH02_COLUMN_bombs] = (uint32_t)g_Settings.bombs;
+    row[TH02_COLUMN_lives] = (uint32_t)g_Settings.lives;
     row[TH02_COLUMN_reduce_effects] = view.reduce_effects;
 }
 
@@ -164,10 +164,10 @@ static void M_Hook(void *const context, DRIVER *const driver)
     TH02_NATIVE *const native = context;
     native->driver = driver;
     native->buttons = Driver_Buttons(driver, 0);
-    g_Th02Hooks.on_vsync = M_VSync;
-    g_Th02Hooks.on_start = M_Start;
-    g_Th02Hooks.on_boss = M_BossHp;
-    g_Th02Hooks.arg = native;
+    g_ProgramHooks.on_vsync = M_VSync;
+    g_ProgramHooks.on_start = M_Start;
+    g_ProgramHooks.on_boss = M_BossHp;
+    g_ProgramHooks.arg = native;
 }
 
 int main(int argc, char **argv)
@@ -187,5 +187,5 @@ int main(int argc, char **argv)
     };
     const int result = Native_Main(&port, argc, argv);
     Array_Free(&native.clocks);
-    return result == 0 && Th02_Failed() ? 2 : result;
+    return result == 0 && Program_Failed() ? 2 : result;
 }

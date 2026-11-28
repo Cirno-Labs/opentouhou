@@ -113,7 +113,7 @@ void Dialogue_BeginBox(
 // retail, text reveals two bytes at a time, four face-only steps end each
 // box, and confirming waits for its own release then press.
 DIALOGUE_RESULT Dialogue_UpdateBox(
-    DIALOGUE *dialogue, const TH02_INPUT *sample);
+    DIALOGUE *dialogue, const INPUT_SAMPLE *sample);
 
 // Starts the box's slide in, granting the pending score delta without
 // clearing it; disabled tiles draw black until the slide ends.
@@ -190,4 +190,4 @@ void Dialogue_Continue(
 
 // Runs one dialogue frame; returns true when done. Held input can reveal a
 // whole box in one call, but confirming takes counted release/press frames.
-bool Dialogue_Update(DIALOGUE_SEQUENCE *sequence, const TH02_INPUT *input);
+bool Dialogue_Update(DIALOGUE_SEQUENCE *sequence, const INPUT_SAMPLE *input);

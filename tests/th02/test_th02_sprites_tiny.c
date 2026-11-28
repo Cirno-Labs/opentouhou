@@ -92,7 +92,7 @@ TEST(converted_tiny_and_planar_sprites_agree_at_normal_positions)
     ARENA arena;
     M_Init(&arena);
     PATTERN_BANK bank;
-    PatternBank_Init(&bank, &g_HeapAllocator);
+    Patterns_Init(&bank, &g_HeapAllocator);
     uint8_t pixels[256];
     const uint8_t colors[] = { 0, 1, 3, 7, 15 };
     for (size_t pixel = 0; pixel < sizeof(pixels); pixel++) {
@@ -102,17 +102,17 @@ TEST(converted_tiny_and_planar_sprites_agree_at_normal_positions)
     const int16_t tops[] = { 0, 384, 385, 399 };
     for (int16_t left = 0; left < 16; left++) {
         for (size_t top = 0; top < sizeof(tops) / sizeof(tops[0]); top++) {
-            CHECK(Result_Ignore(PatternBank_Put(&bank, 0, 16, 16, pixels, 0)));
+            CHECK(Result_Ignore(Patterns_Put(&bank, 0, 16, 16, pixels, 0)));
             memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
             Draw_SpriteRoll(&bank.entries[0], left, tops[top]);
             memcpy(expected, g_Video.pages[0], VIDEO_PAGE_SIZE);
-            CHECK(Result_Ignore(PatternBank_ConvertTiny(&bank, 0)));
+            CHECK(Result_Ignore(Patterns_ConvertTiny(&bank, 0)));
             memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
             Draw_SpriteRollTiny(&bank.entries[0], left, tops[top]);
             CHECK(memcmp(g_Video.pages[0], expected, VIDEO_PAGE_SIZE) == 0);
         }
     }
     Mem_Free(expected);
-    PatternBank_Reset(&bank);
+    Patterns_Reset(&bank);
     Arena_Free(&arena);
 }

@@ -18,8 +18,8 @@
 #include <string.h>
 
 typedef struct {
-    TH02_SESSION session;
-    TH02_INPUT input;
+    SESSION session;
+    INPUT_SAMPLE input;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)

@@ -77,9 +77,9 @@ typedef struct {
 
 // The current scene and the run it plays, with the pending saves.
 typedef struct {
-    TH02_SCENE scene;
+    PROGRAM_SCENE scene;
     MAIN_MENU_ACTION request;
-    TH02_SESSION session;
+    SESSION session;
     HIGH_SCORES scores;
     bool save_scores;
     bool save_settings;
@@ -95,7 +95,7 @@ typedef struct {
     VSYNC_CLOCK clock;
     bool initialized;
     bool live_clock_enabled;
-    TH02_CLOCK_SAMPLE live_clocks[3];
+    INPUT_TIME_SAMPLE live_clocks[3];
     uint64_t host_origin;
 } PROGRAM;
 
@@ -107,9 +107,9 @@ const GAME_DESC g_GameDesc = {
     .version = GAME_VERSION,
     .logical_width = VIDEO_WIDTH,
     .logical_height = VIDEO_HEIGHT,
-    .input_schema = &g_Th02InputSchema,
-    .settings_schema = &g_Th02SettingsSchema,
-    .settings = &g_Th02Settings,
+    .input_schema = &g_InputSchema,
+    .settings_schema = &g_SettingsSchema,
+    .settings = &g_Settings,
     .data_files = m_DataFiles,
     .data_file_count = ARRAY_SIZE(m_DataFiles),
     .init = Program_Init,
@@ -119,11 +119,11 @@ const GAME_DESC g_GameDesc = {
 
 static PROGRAM m_Program;
 
-TH02_HOOKS g_Th02Hooks;
+PROGRAM_HOOKS g_ProgramHooks;
 
 static void M_StopMusic(void)
 {
-    Audio_Advance(TH02_CLOCK_STOP);
+    Audio_Advance(INPUT_TIME_STOP);
     Audio_StopWait(&m_Program.audio.music_wait);
     Pmd_Stop(m_Program.audio.pmd);
 }
@@ -131,7 +131,7 @@ static void M_StopMusic(void)
 static void M_LoadMusic(const MUSIC_ID song)
 {
     if (!Audio_Failed()) {
-        Audio_Advance(TH02_CLOCK_LOAD);
+        Audio_Advance(INPUT_TIME_LOAD);
         Audio_StopWait(&m_Program.audio.music_wait);
         m_Program.audio.music_loaded = true;
         Pmd_Load(m_Program.audio.pmd, m_Program.assets.music.songs[song]);
@@ -144,7 +144,7 @@ static void M_StartMusic(void)
         return;
     }
     if (m_Program.audio.sound.fm_possible && m_Program.audio.music_loaded) {
-        Audio_Advance(TH02_CLOCK_START);
+        Audio_Advance(INPUT_TIME_START);
         Audio_StartWait(&m_Program.audio.music_wait);
         Pmd_Start(m_Program.audio.pmd);
     } else {
@@ -256,7 +256,7 @@ static void M_InitSound(OPTIONS_MENU_SOUND *const sound)
 {
     memset(sound, 0, sizeof(*sound));
     sound->fm_available = true;
-    sound->fm_possible = g_Th02Settings.music != TH02_MUSIC_OFF;
+    sound->fm_possible = g_Settings.music != SETTINGS_MUSIC_OFF;
     sound->active = sound->fm_possible;
     sound->emit = M_OptionsMusic;
 }
@@ -341,7 +341,7 @@ static RESULT M_LoadAssets(VFS *const files)
 
 // Fills in the live wall clock and local date for the real program, unless
 // the caller already supplied clock samples or a date of its own.
-// Th02_EnableLiveClock gates this off everywhere else, so a test, a
+// Program_EnableLiveClock gates this off everywhere else, so a test, a
 // replay or a capture that leaves clock_count/date at zero keeps
 // AudioClock inactive and the date unspecified, instead of racing the
 // real clock.
@@ -350,17 +350,17 @@ static void M_PrepareInput(void *const input)
     if (!m_Program.live_clock_enabled) {
         return;
     }
-    TH02_INPUT *const raw = input;
+    INPUT_SAMPLE *const raw = input;
     if (raw->clock_count == 0) {
         m_Program.live_clocks[0] =
-            (TH02_CLOCK_SAMPLE) { .key = TH02_CLOCK_FRAME,
+            (INPUT_TIME_SAMPLE) { .key = INPUT_TIME_FRAME,
                                   .microseconds = Shell_GetWallClock() * 1000 };
-        m_Program.live_clocks[1] = (TH02_CLOCK_SAMPLE) {
-            .key = TH02_CLOCK_ORIGIN,
+        m_Program.live_clocks[1] = (INPUT_TIME_SAMPLE) {
+            .key = INPUT_TIME_ORIGIN,
             .microseconds = m_Program.host_origin,
         };
-        m_Program.live_clocks[2] = (TH02_CLOCK_SAMPLE) {
-            .key = TH02_CLOCK_SCANOUT_KEY,
+        m_Program.live_clocks[2] = (INPUT_TIME_SAMPLE) {
+            .key = INPUT_TIME_SCANOUT_KEY,
             .microseconds = m_Program.live_clocks[0].microseconds,
         };
         raw->clocks = m_Program.live_clocks;
@@ -382,7 +382,7 @@ RESULT Program_Init(void)
 {
     m_Program.display.font_saved = false;
     m_Program.initialized = false;
-    m_Program.scenes.scene = TH02_SCENE_OPENING;
+    m_Program.scenes.scene = PROGRAM_SCENE_OPENING;
     m_Program.scenes.request = MAIN_MENU_NONE;
     m_Program.scenes.save_scores = m_Program.scenes.save_settings =
         m_Program.failed = false;
@@ -400,7 +400,7 @@ RESULT Program_Init(void)
     MUST(Saves_LoadScores(
         files, Shell_GetUserFiles(), &m_Program.scenes.scores));
     Result_Log(
-        Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Th02Settings),
+        Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
     MUST(Fonts_Open(&m_Program.display.font));
     MUST(M_LoadAssets(files));
@@ -438,10 +438,10 @@ RESULT Program_Init(void)
     Palette_Init();
 
     Session_Init(&m_Program.scenes.session);
-    m_Program.scenes.session.reduce_effects = g_Th02Settings.reduce_effects;
+    m_Program.scenes.session.reduce_effects = g_Settings.reduce_effects;
     const OPENING_AUDIO opening_audio = M_OpeningAudio();
     Opening_Begin(
-        &m_Program.assets.opening, &m_Program.scenes.session, &g_Th02Settings,
+        &m_Program.assets.opening, &m_Program.scenes.session, &g_Settings,
         &m_Program.scenes.scores, &m_Program.audio.sound,
         &m_Program.display.console, &opening_audio, 1);
     MUST(Present_Init());
@@ -449,13 +449,13 @@ RESULT Program_Init(void)
     return OK;
 }
 
-static void M_Opening(const TH02_INPUT *const input)
+static void M_Opening(const INPUT_SAMPLE *const input)
 {
     Palette_SetTone(0);
     Text_ConsoleClear(&m_Program.display.console);
     Draw_ClipReset();
     m_Program.display.gaiji = m_Program.assets.opening.gaiji;
-    m_Program.scenes.scene = TH02_SCENE_OPENING;
+    m_Program.scenes.scene = PROGRAM_SCENE_OPENING;
     if (m_Program.scenes.session.demo_num != 0) {
         Opening_BeginDemoReturn(Input_Sense(input));
     } else {
@@ -464,26 +464,26 @@ static void M_Opening(const TH02_INPUT *const input)
     }
 }
 
-static void M_UpdateGameOver(const TH02_INPUT *input);
+static void M_UpdateGameOver(const INPUT_SAMPLE *input);
 
-static void M_UpdateRegistration(const TH02_INPUT *const input)
+static void M_UpdateRegistration(const INPUT_SAMPLE *const input)
 {
     const HIGH_SCORE_ENTRY_EVENTS event = Scores_UpdateEntry(input);
     if (event.save_section) {
         m_Program.scenes.save_scores = true;
     }
     if (event.result == HIGH_SCORE_ENTRY_COMPLETE) {
-        if (m_Program.scenes.scene == TH02_SCENE_ENDING_REGISTRATION) {
+        if (m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION) {
             M_Opening(input);
         } else {
             GameOver_Resume();
-            m_Program.scenes.scene = TH02_SCENE_GAME_OVER;
+            m_Program.scenes.scene = PROGRAM_SCENE_GAME_OVER;
             M_UpdateGameOver(input);
         }
     }
 }
 
-static void M_Registration(const TH02_INPUT *const input, const bool ending)
+static void M_Registration(const INPUT_SAMPLE *const input, const bool ending)
 {
     if (!ending) {
         Score_Set(m_Program.scenes.session.score);
@@ -502,11 +502,11 @@ static void M_Registration(const TH02_INPUT *const input, const bool ending)
         &m_Program.scenes.scores.sections[m_Program.scenes.session.rank], &run,
         ending, input);
     m_Program.scenes.scene =
-        ending ? TH02_SCENE_ENDING_REGISTRATION : TH02_SCENE_REGISTRATION;
+        ending ? PROGRAM_SCENE_ENDING_REGISTRATION : PROGRAM_SCENE_REGISTRATION;
     M_UpdateRegistration(input);
 }
 
-static void M_UpdateGameOver(const TH02_INPUT *const input)
+static void M_UpdateGameOver(const INPUT_SAMPLE *const input)
 {
     const GAME_OVER_EVENT event = GameOver_Update(Input_Sense(input));
     if (event == GAME_OVER_NAME) {
@@ -514,7 +514,7 @@ static void M_UpdateGameOver(const TH02_INPUT *const input)
     } else if (event == GAME_OVER_RESUME || event == GAME_OVER_EXIT) {
         Gameplay_EndCredit(event == GAME_OVER_RESUME);
         if (event == GAME_OVER_RESUME) {
-            m_Program.scenes.scene = TH02_SCENE_GAMEPLAY;
+            m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
         } else {
             M_Opening(input);
         }
@@ -531,7 +531,7 @@ static void M_EnterEnding(void)
     Ending_Begin(
         &m_Program.assets.ending, &m_Program.scenes.session, M_StoryAudio,
         nullptr, clears.extra_unlocked);
-    m_Program.scenes.scene = TH02_SCENE_ENDING;
+    m_Program.scenes.scene = PROGRAM_SCENE_ENDING;
 }
 
 static void M_Ending(const bool extra)
@@ -565,7 +565,7 @@ static void M_Ending(const bool extra)
     M_EnterEnding();
 }
 
-static void M_BeginBonus(const TH02_INPUT *const input)
+static void M_BeginBonus(const INPUT_SAMPLE *const input)
 {
     const STAGE_BONUS_RUN run = {
         .rank = m_Program.scenes.session.rank,
@@ -586,10 +586,10 @@ static void M_BeginBonus(const TH02_INPUT *const input)
             : 1,
         input);
     Stage_SetKeys(result.keys);
-    m_Program.scenes.scene = TH02_SCENE_BONUS;
+    m_Program.scenes.scene = PROGRAM_SCENE_BONUS;
 }
 
-static void M_UpdateBonus(const TH02_INPUT *const input)
+static void M_UpdateBonus(const INPUT_SAMPLE *const input)
 {
     if (!Bonus_Update(input)) {
         return;
@@ -606,7 +606,7 @@ static void M_UpdateBonus(const TH02_INPUT *const input)
         return;
     }
     Hud_BeginWipe(&m_Program.scenes.stage_leave, true);
-    m_Program.scenes.scene = TH02_SCENE_STAGE_LEAVE;
+    m_Program.scenes.scene = PROGRAM_SCENE_STAGE_LEAVE;
 }
 
 static void M_UpdateStageLeave(void)
@@ -629,49 +629,49 @@ static void M_UpdateStageLeave(void)
         &m_Program.assets.stages[m_Program.scenes.session.stage],
         &m_Program.assets.stage_patterns[m_Program.scenes.session.stage],
         &m_Program.assets.bombs[m_Program.scenes.session.shot_type]);
-    m_Program.scenes.scene = TH02_SCENE_GAMEPLAY;
+    m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
 }
 
 static bool M_Update(const void *const input)
 {
-    const TH02_INPUT *const raw = input;
+    const INPUT_SAMPLE *const raw = input;
     const bool edge = VSync_Advance(&m_Program.clock);
     if (edge) {
         Text_DisplayVSync(&m_Program.display.text);
-        if (g_Th02Hooks.on_vsync != nullptr) {
-            g_Th02Hooks.on_vsync(g_Th02Hooks.arg);
+        if (g_ProgramHooks.on_vsync != nullptr) {
+            g_ProgramHooks.on_vsync(g_ProgramHooks.arg);
         }
         Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
-        if (raw->clocks[i].key == TH02_CLOCK_SCANOUT_KEY) {
+        if (raw->clocks[i].key == INPUT_TIME_SCANOUT_KEY) {
             Text_DisplayClock(
                 &m_Program.display.text, raw->clocks[i].microseconds);
             break;
         }
     }
     bool text_visible = m_Program.display.text.visible;
-    if (m_Program.scenes.scene == TH02_SCENE_BONUS) {
+    if (m_Program.scenes.scene == PROGRAM_SCENE_BONUS) {
         M_UpdateBonus(raw);
-    } else if (m_Program.scenes.scene == TH02_SCENE_STAGE_LEAVE) {
+    } else if (m_Program.scenes.scene == PROGRAM_SCENE_STAGE_LEAVE) {
         M_UpdateStageLeave();
-    } else if (m_Program.scenes.scene == TH02_SCENE_GAME_OVER) {
+    } else if (m_Program.scenes.scene == PROGRAM_SCENE_GAME_OVER) {
         M_UpdateGameOver(raw);
     } else if (
-        m_Program.scenes.scene == TH02_SCENE_REGISTRATION
-        || m_Program.scenes.scene == TH02_SCENE_ENDING_REGISTRATION) {
+        m_Program.scenes.scene == PROGRAM_SCENE_REGISTRATION
+        || m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION) {
         M_UpdateRegistration(raw);
-    } else if (m_Program.scenes.scene == TH02_SCENE_ENDING) {
+    } else if (m_Program.scenes.scene == PROGRAM_SCENE_ENDING) {
         const bool music_active = m_Program.audio.sound.active;
         if (music_active) {
-            Audio_Advance(TH02_CLOCK_MEASURE);
+            Audio_Advance(INPUT_TIME_MEASURE);
         }
         const uint16_t measure =
             music_active ? Pmd_Measure(m_Program.audio.pmd) : 0;
         if (Ending_Update(raw, music_active, measure)) {
             M_Registration(raw, true);
         }
-    } else if (m_Program.scenes.scene == TH02_SCENE_GAMEPLAY) {
+    } else if (m_Program.scenes.scene == PROGRAM_SCENE_GAMEPLAY) {
         const GAMEPLAY_RESULT result = Gameplay_Update(raw);
         if (result == GAMEPLAY_ENDING) {
             M_Ending(false);
@@ -690,7 +690,7 @@ static bool M_Update(const void *const input)
             m_Program.scenes.session.bombs = g_Score->bombs;
             m_Program.scenes.session.start_power = (int8_t)g_Player->power;
             GameOver_Begin(&m_Program.scenes.session);
-            m_Program.scenes.scene = TH02_SCENE_GAME_OVER;
+            m_Program.scenes.scene = PROGRAM_SCENE_GAME_OVER;
         }
     } else {
         const bool skip = Input_LogoKey(raw);
@@ -706,7 +706,7 @@ static bool M_Update(const void *const input)
             const bool demo = events.action == MAIN_MENU_DEMO;
             if (demo) {
                 Session_BeginDemo(
-                    &m_Program.scenes.session, &g_Th02Settings, events.demo);
+                    &m_Program.scenes.session, &g_Settings, events.demo);
                 Session_ConfigureDemo(&m_Program.scenes.session);
                 m_Program.scenes.save_settings = true;
                 Opening_DemoStarted(events.demo);
@@ -714,9 +714,9 @@ static bool M_Update(const void *const input)
             if (!demo) {
                 M_FadeAudio(15);
             }
-            if (!demo && g_Th02Hooks.on_start != nullptr) {
-                g_Th02Hooks.on_start(
-                    g_Th02Hooks.arg, &m_Program.scenes.session);
+            if (!demo && g_ProgramHooks.on_start != nullptr) {
+                g_ProgramHooks.on_start(
+                    g_ProgramHooks.arg, &m_Program.scenes.session);
             }
             if (m_Program.scenes.session.stage == 127) {
                 M_EnterEnding();
@@ -735,7 +735,7 @@ static bool M_Update(const void *const input)
                         .sections[m_Program.scenes.session.rank]
                         .records[0]
                         .score,
-                    g_Th02Settings.fix_bomb_transition_overread,
+                    g_Settings.fix_bomb_transition_overread,
                     m_Program.assets.bomb_tail);
                 Gameplay_BeginStage(
                     &m_Program.assets.stages[m_Program.scenes.session.stage],
@@ -743,7 +743,7 @@ static bool M_Update(const void *const input)
                          .stage_patterns[m_Program.scenes.session.stage],
                     &m_Program.assets
                          .bombs[m_Program.scenes.session.shot_type]);
-                m_Program.scenes.scene = TH02_SCENE_GAMEPLAY;
+                m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
             }
         } else if (events.action != MAIN_MENU_NONE) {
             m_Program.scenes.request = events.action;
@@ -803,7 +803,7 @@ bool Program_Tick(const void *const input)
     if (m_Program.failed) {
         return false;
     }
-    TH02_INPUT raw = *(const TH02_INPUT *)input;
+    INPUT_SAMPLE raw = *(const INPUT_SAMPLE *)input;
     M_PrepareInput(&raw);
     Audio_Begin(raw.clocks, raw.clock_count);
     const bool running = !Audio_Failed() && M_Update(&raw);
@@ -849,27 +849,27 @@ void Program_Shutdown(void)
     memset(m_Program.assets.bombs, 0, sizeof(m_Program.assets.bombs));
     memset(m_Program.assets.bomb_tail, 0, sizeof(m_Program.assets.bomb_tail));
     memset(&m_Program.assets.ending, 0, sizeof(m_Program.assets.ending));
-    m_Program.scenes.scene = TH02_SCENE_OPENING;
+    m_Program.scenes.scene = PROGRAM_SCENE_OPENING;
 }
 
-void Th02_EnableLiveClock(void)
+void Program_EnableLiveClock(void)
 {
     m_Program.live_clock_enabled = true;
 }
 
-bool Th02_Failed(void)
+bool Program_Failed(void)
 {
     return m_Program.failed;
 }
 
-void Th02_View(TH02_VIEW *const out)
+void Program_View(PROGRAM_VIEW *const out)
 {
-    *out = (TH02_VIEW) {
+    *out = (PROGRAM_VIEW) {
         .scene = m_Program.scenes.scene,
         .frame = m_Program.scenes.session.frame,
         .stage = m_Program.scenes.session.stage,
         .reduce_effects = m_Program.scenes.session.reduce_effects,
-        .ending_program = m_Program.scenes.scene == TH02_SCENE_ENDING
-            || m_Program.scenes.scene == TH02_SCENE_ENDING_REGISTRATION,
+        .ending_program = m_Program.scenes.scene == PROGRAM_SCENE_ENDING
+            || m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION,
     };
 }

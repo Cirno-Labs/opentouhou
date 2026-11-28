@@ -14,7 +14,7 @@ typedef struct {
     uint8_t cursor;
 } RANDOM_STATE;
 
-extern const RANDOM_STATE *const g_Rng;
+extern const RANDOM_STATE *const g_Random;
 
 // Clears the ring and cursor and restores seed 1.
 void Random_Reset(void);

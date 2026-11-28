@@ -24,25 +24,25 @@ typedef struct {
 } PATTERN_BANK;
 
 // Initializes an empty bank; Reset it before initializing it again.
-void PatternBank_Init(PATTERN_BANK *bank, const ALLOCATOR *allocator);
-void PatternBank_Reset(PATTERN_BANK *bank);
+void Patterns_Init(PATTERN_BANK *bank, const ALLOCATOR *allocator);
+void Patterns_Reset(PATTERN_BANK *bank);
 
 // Adds a pattern of width a multiple of eight, sizes up to 255 and
 // five-plane size up to 65535; failure leaves the bank unchanged.
-RESULT PatternBank_Put(
+RESULT Patterns_Put(
     PATTERN_BANK *bank, uint16_t slot, int32_t width, int32_t height,
     const uint8_t *pixels, uint8_t key);
 
 // Converts a slot of even plane size and up to four colors to the tiny
 // format, which ordinary blitters cannot draw.
-RESULT PatternBank_ConvertTiny(PATTERN_BANK *bank, uint16_t slot);
+RESULT Patterns_ConvertTiny(PATTERN_BANK *bank, uint16_t slot);
 
 // Moves the cursor to 0..PATTERN_LIMIT, clearing no slots.
-RESULT PatternBank_SetNext(PATTERN_BANK *bank, uint16_t next);
+RESULT Patterns_SetNext(PATTERN_BANK *bank, uint16_t next);
 
 // Removes a slot; removing the last one also moves the cursor back past
 // empty slots.
-RESULT PatternBank_Cancel(PATTERN_BANK *bank, uint16_t slot);
+RESULT Patterns_Cancel(PATTERN_BANK *bank, uint16_t slot);
 
 // Frees the slots first..last of a nonempty bank, skipping absent ones.
-void PatternBank_Clean(PATTERN_BANK *bank, uint16_t first, uint16_t last);
+void Patterns_Clean(PATTERN_BANK *bank, uint16_t first, uint16_t last);

@@ -16,7 +16,7 @@ void Session_CancelStart(void)
     memset(&m_Start, 0, sizeof(m_Start));
 }
 
-void Session_Init(TH02_SESSION *const session)
+void Session_Init(SESSION *const session)
 {
     memset(session, 0, sizeof(*session));
     Session_CancelStart();
@@ -32,7 +32,7 @@ SESSION_EVENTS Session_BeginStart(const bool extra)
 }
 
 SESSION_EVENTS Session_FinishStart(
-    TH02_SESSION *const session, const TH02_SETTINGS *const settings)
+    SESSION *const session, const SETTINGS *const settings)
 {
     SESSION_EVENTS events = { .force_effect = SOUND_EFFECT_NONE };
     if (!m_Start.active) {
@@ -62,13 +62,12 @@ SESSION_EVENTS Session_FinishStart(
 }
 
 SESSION_EVENTS Session_BeginDemo(
-    TH02_SESSION *const session, const TH02_SETTINGS *const settings,
-    const uint8_t demo)
+    SESSION *const session, const SETTINGS *const settings, const uint8_t demo)
 {
     session->lives = session->start_lives = 2;
     session->bombs = session->start_bombs = 3;
     session->music = settings->music;
-    session->rank = TH02_DIFFICULTY_NORMAL;
+    session->rank = SETTINGS_DIFFICULTY_NORMAL;
     session->continues_used = 0;
     session->unused_3 = 0;
     session->demo_num = (int8_t)demo;
@@ -80,7 +79,7 @@ SESSION_EVENTS Session_BeginDemo(
     };
 }
 
-void Session_ConfigureDemo(TH02_SESSION *const session)
+void Session_ConfigureDemo(SESSION *const session)
 {
     static const uint8_t stages[] = { 3, 2, 1 };
     static const uint8_t shots[] = { 0, 2, 1 };
@@ -90,8 +89,7 @@ void Session_ConfigureDemo(TH02_SESSION *const session)
     session->frame = 18;
 }
 
-void Session_EnterMain(
-    const TH02_SESSION *const session, SESSION_ENTRY *const entry)
+void Session_EnterMain(const SESSION *const session, SESSION_ENTRY *const entry)
 {
     memset(entry, 0, sizeof(*entry));
     entry->stage = (int8_t)session->stage;

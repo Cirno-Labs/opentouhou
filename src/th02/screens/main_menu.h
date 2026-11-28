@@ -47,7 +47,7 @@ MAIN_MENU_SAMPLE MainMenu_Sample(void);
 void MainMenu_Init(void);
 
 void MainMenu_Begin(
-    TH02_SESSION *session, TH02_SETTINGS *settings, const TITLE_ASSETS *assets,
+    SESSION *session, SETTINGS *settings, const TITLE_ASSETS *assets,
     const OPTIONS_MENU_TEXT *option_text, OPTIONS_MENU_SOUND *sound,
     TRAM_CONSOLE *console, bool extra_unlocked, uint8_t demo);
 MAIN_MENU_EVENTS MainMenu_Update(uint16_t keys);

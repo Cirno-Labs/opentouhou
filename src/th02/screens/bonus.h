@@ -63,7 +63,7 @@ STAGE_BONUS_RESULT Bonus_Grant(
 // returns the amount and the sensed keys.
 STAGE_BONUS_RESULT Bonus_Begin(
     const STAGE_BONUS_ASSETS *assets, const STAGE_BONUS_RUN *run, bool extra,
-    uint8_t waits, const TH02_INPUT *input);
+    uint8_t waits, const INPUT_SAMPLE *input);
 
 // Runs one wait frame, ignoring movement and Space; returns true when done.
-bool Bonus_Update(const TH02_INPUT *input);
+bool Bonus_Update(const INPUT_SAMPLE *input);
