@@ -12,9 +12,10 @@
 // The recorder searches holds of role combinations (bot.h) directly
 // against the score, with a tree of proven reach. A node is a run prefix
 // that survived; the root ends after the script's frames. Each node also
-// carries a tail of random holds played once past its own end, never
-// dropping it, whose survival gives its reach: the longest run, its own or
-// any descendant's, that the tree has proven reachable from it. Each
+// carries 8 independent tails of random holds played once past its own
+// end, never dropping it, whose longest survival gives its reach: the
+// longest run, its own or any descendant's, that the tree has proven
+// reachable from it. Each
 // iteration descends from the root to a node with fewer than 4 tries, or
 // to the live child with the best reach, score and run length while its
 // reach beats the node's own tail; a node whose best child does not widens

@@ -23,6 +23,7 @@ test(
   ),
   env: { 'TEST_DIR': tests_tmp / 'recorder' },
   suite: 'unit',
+  timeout: 120,
 )
 
 foreach part : ['script', 'case', 'state', 'compare', 'driver']
