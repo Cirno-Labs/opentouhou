@@ -2,7 +2,7 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bosses/boss_private.h"
+#include "th02/bosses/boss.h"
 #include "th02/bullets.h"
 #include "th02/effects.h"
 #include "th02/enemies.h"
@@ -1166,34 +1166,35 @@ static BOSS_RESULT M_UpdateCore(
 }
 
 static void M_Begin(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const TH02_SESSION *const session)
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const TH02_SESSION *const session)
 {
-    M_BeginCore(p_BossState, (uint8_t)session->rank);
+    M_BeginCore(boss, (uint8_t)session->rank);
 }
 
-static void M_Invalidate(const bool reduce_effects)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     M_InvalidateCore();
 }
 
 static BOSS_RESULT M_Update(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
+    TH02_SESSION *const session, const TH02_INPUT *const input)
 {
-    return M_UpdateCore(p_BossState, patterns, (uint8_t)session->rank);
+    return M_UpdateCore(boss, patterns, (uint8_t)session->rank);
 }
 
-static bool M_MidbossInvalidate(void)
+static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
     return M_MidbossInvalidateCore();
 }
 
 static void M_MidbossUpdate(
-    const PATTERN_BANK *const patterns, const uint8_t rank)
+    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
+    const uint8_t rank)
 {
-    M_MidbossUpdateCore(p_BossState, patterns, rank);
+    M_MidbossUpdateCore(boss, patterns, rank);
 }
 
 const BOSS_STRATEGY g_BossStones = {

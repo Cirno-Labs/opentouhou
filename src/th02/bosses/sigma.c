@@ -3,7 +3,7 @@
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bosses/boss_private.h"
+#include "th02/bosses/boss.h"
 #include "th02/bullets.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -1194,40 +1194,41 @@ static void M_TalkSelectPatterns(
 }
 
 static void M_Begin(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const TH02_SESSION *const session)
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const TH02_SESSION *const session)
 {
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,
             assets->sigma.patterns.next != 0 ? &assets->sigma : nullptr);
         Draw_ClipSetPlayfield();
-        M_TalkPlace(p_BossState);
+        M_TalkPlace(boss);
     }
 }
 
-static void M_Invalidate(const bool reduce_effects)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
-    M_InvalidateCore(p_BossState);
+    M_InvalidateCore(boss);
 }
 
 static BOSS_RESULT M_Update(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
+    TH02_SESSION *const session, const TH02_INPUT *const input)
 {
-    return M_UpdateCore(p_BossState, patterns, session->reduce_effects);
+    return M_UpdateCore(boss, patterns, session->reduce_effects);
 }
 
-static bool M_MidbossInvalidate(void)
+static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
     return M_MidbossInvalidateCore();
 }
 
 static void M_MidbossUpdate(
-    const PATTERN_BANK *const patterns, const uint8_t rank)
+    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
+    const uint8_t rank)
 {
-    M_MidbossUpdateCore(p_BossState);
+    M_MidbossUpdateCore(boss);
 }
 
 const BOSS_STRATEGY g_BossSigma = {

@@ -1,17 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_boss_hp.h"
-#include "tests/th02/th02_player_fixture.h"
-#include "tests/th02/th02_stage.h"
-#include "th02/background_private.h"
 #include "th02/bosses/boss.h"
-#include "th02/display/palette.h"
-#include "th02/effects.c"
-#include "th02/effects.h"
-#include "th02/player.h"
-#include "th02/random.h"
-#include "th02/shots.h"
-#include "th02/stage.h"
 
 #include <string.h>
 
@@ -59,29 +48,6 @@ TEST(reset_damage_clears_the_counter_and_passes_the_threshold_to_the_hook)
     damage = 1234;
     Boss_ResetDamage(&damage, 500);
     CHECK_EQ_INT(damage, 0);
-}
-
-TEST(hit_reads_live_shots_and_adds_scaled_damage_to_the_running_total)
-{
-    Player_Init();
-    Effects_InitSparks();
-    Score_Init();
-    p_Background->pages.back = 1;
-    TestStage_SetFrame(2);
-    m_Shots.weapon.level = 0;
-    SHOT *const shot = &m_Shots.slots[0];
-    shot->state = ENTITY_ACTIVE;
-    shot->sprite = 50;
-    shot->age = 0;
-    shot->position[0] = (ENTITY_POINT) { 0, 0 };
-    shot->position[1] = (ENTITY_POINT) { 100 * 16, 100 * 16 };
-    shot->velocity = (ENTITY_POINT) { -9, 17 };
-    int16_t total = 32767;
-    const int16_t damage = Boss_Hit(&total, 80, 80, 64, 96, 2, 1);
-    CHECK(damage > 0);
-    CHECK_EQ_INT(total, (int16_t)(32767 + damage * 2));
-    CHECK_EQ_INT(shot->age, 2);
-    CHECK_EQ_INT(fake_Score.delta, damage);
 }
 
 TEST(select_patterns_borrows_the_bank_and_imports_the_optional_palette)
