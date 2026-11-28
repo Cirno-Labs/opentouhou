@@ -1,7 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_music_room_render.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 
 #include "core/base/memory.h"
 
@@ -19,7 +18,7 @@ typedef struct {
 
 static FIXTURE *M_Init(void)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     FIXTURE *const fixture = calloc(1, sizeof(*fixture));
     CHECK(fixture != nullptr);
     Video_Init(&g_HeapAllocator);
@@ -82,7 +81,7 @@ TEST(begin_composes_both_pages_and_keeps_the_initial_page_marker)
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(TestMusicRoomRender_State()->logical_page, 1);
-    CHECK_EQ_INT(p_Palette->tone, 100);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Video.palette[15].red, 255);
     CHECK_EQ_INT(TestMusicRoomRender_State()->seed, 42);
     CHECK(!TestMusicRoomRender_State()->polygons.initialized);

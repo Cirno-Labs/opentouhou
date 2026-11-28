@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
 #include "th02/display/draw.h"
@@ -73,7 +72,7 @@ TEST(source_strip_initial_rows_and_full_redraw_keep_the_unfilled_last_row)
     CHECK_EQ_INT(g_Video.pages[1][384 * 640 + 32], 12);
     CHECK_EQ_INT(g_Video.pages[0][32], 11);
     Video_AccessPage(0);
-    TestClip_Set(600, 200, 607, 201);
+    Draw_ClipReset();
     memset(&p_Background->scroll, 0, sizeof(p_Background->scroll));
     p_Background->scroll.map_row = 42;
     p_Background->scroll.line = 7;
@@ -112,7 +111,12 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
 
     Draw_ChargerSetColor(5);
     Draw_ChargerSetPlanes(1);
-    TestClip_Set(600, 20, 607, 25);
+    // The disabled-mode redraw builds its own vertical clip from
+    // g_Clip->top/bottom (left/right are its own fixed 32..423 box); the
+    // game only ever has the clip at one of the four presets, so use
+    // ScoreTable's 96..304 in place of the old arbitrary 20..25 to prove
+    // the same top/bottom gating.
+    Draw_ClipSetScoreTable();
     memset(&p_Background->cache, 0, sizeof(p_Background->cache));
     p_Background->cache.mode = TILE_DISABLED;
     p_Background->cache.redraw_all = 1;
@@ -127,7 +131,7 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
         const size_t y = pixel / VIDEO_WIDTH;
         CHECK_EQ_INT(
             g_Video.pages[0][pixel],
-            x >= 32 && x <= 423 && y >= 20 && y <= 25 ? 0 : 15);
+            x >= 32 && x <= 423 && y >= 96 && y <= 304 ? 0 : 15);
         CHECK_EQ_INT(g_Video.pages[1][pixel], 7);
     }
     CHECK_EQ_INT(g_Grcg->mode, 0);

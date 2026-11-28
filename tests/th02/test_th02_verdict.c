@@ -1,6 +1,5 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "th02/screens/ending.c"
 
 #include "core/base/arena.h"
@@ -17,7 +16,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     Draw_ChargerInit();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(fixture, 0, sizeof(*fixture));
@@ -26,7 +25,7 @@ static void M_Init(FIXTURE *const fixture)
     Video_Init(allocator);
     Draw_ClipReset();
     Palette_Init();
-    p_Palette->tone = 0;
+    Palette_SetToneQuiet(0);
     Wait_BeginProgram();
     g_VSync.count1 = 65534;
     g_VSync.count2 = 65530;
@@ -113,7 +112,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
         CHECK_EQ_INT(accepted, 1599);
         CHECK_EQ_INT(g_VSync.count1, 88);
         CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65530u + accepted));
-        CHECK_EQ_INT(p_Palette->tone, 0);
+        CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_Video.drawing_page, 0);
         CHECK_EQ_INT(g_Video.visible_page, 0);
         CHECK_EQ_INT(g_Grcg->mode, 0);

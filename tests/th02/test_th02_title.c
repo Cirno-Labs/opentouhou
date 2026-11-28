@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "th02/display/palette.h"
 #include "th02/screens/title.c"
 
 #include "core/base/arena.h"
@@ -21,7 +20,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
         Video_SetSplit(150, 20, 70);
 
         Palette_Init();
-        TestClip_Set(100, 1, 110, 1);
+        Draw_ClipReset();
         uint8_t pixels[3][32];
         TITLE_FLASH_IMAGE images[3];
         for (size_t i = 0; i < 3; i++) {
@@ -40,12 +39,12 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
             CHECK(!events.release_images && !events.complete);
             CHECK_EQ_INT(g_Video.visible_page, 1 - frame % 2);
             CHECK_EQ_INT(g_Video.drawing_page, drawing_page);
-            CHECK_EQ_INT(p_Palette->tone, frame % 3 == 0 ? 150 : 100);
+            CHECK_EQ_INT(g_Palette->tone, frame % 3 == 0 ? 150 : 100);
             const uint8_t color = frame < 5 ? 5 : frame < 10 ? 6 : 7;
             for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
                 CHECK_EQ_INT(
                     g_Video.pages[drawing_page][i],
-                    i >= 640 && i < 656 ? color : drawing_page + 2);
+                    i < 16 || (i >= 640 && i < 656) ? color : drawing_page + 2);
                 CHECK_EQ_INT(
                     g_Video.pages[drawing_page ^ 1][i], (drawing_page ^ 1) + 2);
             }
@@ -60,7 +59,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
         CHECK(!m_Flash.active);
         CHECK(m_Flash.images == nullptr);
         CHECK_EQ_INT(g_Video.visible_page, 0);
-        CHECK_EQ_INT(p_Palette->tone, 100);
+        CHECK_EQ_INT(g_Palette->tone, 100);
         const VIDEO complete = g_Video;
         for (size_t i = 0; i < 3; i++) {
             events = Title_AdvanceFlash();
@@ -82,7 +81,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
 
         memset(&fake_Tram, 0x39, sizeof(fake_Tram));
-        TestClip_Set(0, 0, 639, 399);
+        Draw_ClipReset();
 
         Draw_ChargerInit();
 
@@ -148,7 +147,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
                 frame_waits += events.count;
                 if (door_frames < 50) {
                     CHECK_EQ_INT(events.count, 1);
-                    CHECK_EQ_INT(p_Palette->tone, 200 - door_frames * 2);
+                    CHECK_EQ_INT(g_Palette->tone, 200 - door_frames * 2);
                     for (size_t y = 0; y < 25; y++) {
                         for (size_t x = 0; x < 80; x++) {
                             const bool open = door_frames >= 39
@@ -185,7 +184,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
             cold ? initial_midi && m_Title.midi_possible : initial_midi);
         CHECK_EQ_INT(g_Video.visible_page, 0);
         CHECK_EQ_INT(g_Video.drawing_page, 0);
-        CHECK_EQ_INT(p_Palette->tone, 100);
+        CHECK_EQ_INT(g_Palette->tone, 100);
         CHECK_EQ_INT(g_Grcg->mode, 0);
         for (size_t i = 0; i < 16; i++) {
             CHECK_EQ_INT(g_Video.palette[i].red, i * 17);

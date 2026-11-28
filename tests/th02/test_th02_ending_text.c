@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "th02/screens/ending.h"
 
 #include "core/base/arena.h"
@@ -109,7 +108,7 @@ TEST(ending_reveal_keeps_delays_and_clear_separate_from_input_requests)
             Video_Init(Arena_Allocator(&arena));
             memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
             Video_AccessPage(1);
-            TestClip_Set(0, 0, 0, 0);
+            Draw_ClipReset();
             Draw_ChargerInit();
 
             ENDING_TEXT text;

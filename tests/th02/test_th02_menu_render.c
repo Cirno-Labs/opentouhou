@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "th02/main_menu/render.h"
 
 #include "core/base/arena.h"
@@ -24,7 +23,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     Draw_ChargerInit();
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
@@ -33,7 +32,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
     memset(&fake_Tram, 0x99, sizeof(fake_Tram));
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Palette_Init();
     fixture->settings.difficulty = TH02_DIFFICULTY_NORMAL;
     fixture->background.view = (TITLE_FLASH_IMAGE) { fixture->pixels, 16, 2 };
@@ -100,11 +99,11 @@ TEST(menu_init_copies_visible_background_and_keeps_hidden_video_and_text_tails)
     FIXTURE fixture;
     M_Init(&fixture);
     Draw_ChargerSetColor(15);
-    p_Palette->tone = 50;
+    Palette_SetToneQuiet(50);
     g_Video.visible_page = g_Video.drawing_page = 1;
     Video_SetSplit(123, 456, 789);
     MainMenuRender_Init(&fixture.assets, &fixture.settings, fixture.console, 5);
-    CHECK_EQ_INT(p_Palette->tone, 50);
+    CHECK_EQ_INT(g_Palette->tone, 50);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.first_lines, 123);
@@ -130,11 +129,11 @@ TEST(score_return_keeps_text_and_tone_while_restoring_both_visible_pages)
     FIXTURE fixture;
     M_Init(&fixture);
     memset(fixture.pixels, 3, sizeof(fixture.pixels));
-    p_Palette->tone = 50;
+    Palette_SetToneQuiet(50);
     MainMenuRender_Restore(&fixture.assets);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(p_Palette->tone, 50);
+    CHECK_EQ_INT(g_Palette->tone, 50);
     for (size_t i = 0; i < TRAM_PLANE_CELLS; i++) {
         CHECK_EQ_INT(fake_Tram.codes[i], 0x9999);
         CHECK_EQ_INT(fake_Tram.attributes[i], 0x9999);
@@ -152,7 +151,7 @@ TEST(score_return_keeps_text_and_tone_while_restoring_both_visible_pages)
         CHECK_EQ_INT(g_Video.palette[i].red, 119);
         CHECK_EQ_INT(g_Video.palette[i].green, 0);
         CHECK_EQ_INT(g_Video.palette[i].blue, 0);
-        CHECK_EQ_INT(p_Palette->colors[i][0], 255);
+        CHECK_EQ_INT(g_Palette->colors[i][0], 255);
     }
     Arena_Free(&fixture.arena);
 }

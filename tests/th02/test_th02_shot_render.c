@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
@@ -20,7 +19,7 @@ TEST(shot_body_option_and_big_hit_wrap_and_clear_on_the_drawing_page)
     memset(g_Video.pages[1], 12, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
 
     PATTERN_BANK patterns;

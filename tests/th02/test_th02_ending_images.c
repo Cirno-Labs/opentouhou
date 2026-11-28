@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "th02/screens/ending.h"
 
 #include "core/base/memory.h"
@@ -235,7 +234,7 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
     g_Video.drawing_page = 1;
     g_Video.visible_page = 0;
     Video_SetSplit(200, 1234, 5678);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
 
     Draw_ChargerInit();
 
@@ -259,17 +258,17 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
     }
 
     Palette_Init();
-    p_Palette->tone = 76;
+    Palette_SetToneQuiet(76);
     Ending_ApplyImagePalette(&images, ENDING_IMAGE_CREDITS_3);
-    memset(p_Palette->colors, 0x23, sizeof(p_Palette->colors));
+    TestPalette_FillColors(0x23);
     images.colors[0].size = 3;
     memcpy(images.colors[0].bytes, (uint8_t[]) { 2, 0x1a, 0xe2 }, 3);
     Ending_RecolorImage(&images, ENDING_COLOR_CREDITS_1_B);
-    CHECK_EQ_INT(p_Palette->colors[0][0], 0x22);
-    CHECK_EQ_INT(p_Palette->colors[0][1], 0xba);
-    CHECK_EQ_INT(p_Palette->colors[0][2], 0xe2);
-    CHECK_EQ_INT(p_Palette->colors[1][0], 0x33);
-    CHECK_EQ_INT(p_Palette->tone, 76);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 0x22);
+    CHECK_EQ_INT(g_Palette->colors[0][1], 0xba);
+    CHECK_EQ_INT(g_Palette->colors[0][2], 0xe2);
+    CHECK_EQ_INT(g_Palette->colors[1][0], 0x33);
+    CHECK_EQ_INT(g_Palette->tone, 76);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.first_lines, 200);

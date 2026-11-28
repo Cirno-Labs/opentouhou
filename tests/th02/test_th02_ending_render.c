@@ -1,8 +1,7 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sprites.h"
-#include "th02/display/draw.c"
+#include "th02/display/draw.h"
+#include "th02/display/palette.h"
 #include "th02/screens/ending.h"
 
 #include "core/base/memory.h"
@@ -25,10 +24,12 @@ TEST(staging_can_keep_the_previous_palette_until_the_credits_change)
     M_Fill();
     g_Video.visible_page = 0;
     Video_SetSplit(200, 1234, 5678);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
-    memcpy(
-        m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
+    Draw_ChargerLoadTile(0, 1);
+    Draw_ChargerLoadTile(1, 2);
+    Draw_ChargerLoadTile(2, 3);
+    Draw_ChargerLoadTile(3, 4);
 
     ENDING_IMAGES images = {};
     PI_IMAGE *const image = &images.images[ENDING_IMAGE_CREDITS_2];
@@ -43,12 +44,12 @@ TEST(staging_can_keep_the_previous_palette_until_the_credits_change)
     }
 
     Palette_Init();
-    p_Palette->tone = 76;
-    const PALETTE_STATE before = (*p_Palette);
+    Palette_SetToneQuiet(76);
+    const PALETTE_STATE before = *g_Palette;
     GFX_COLOR dac[16];
     memcpy(dac, g_Video.palette, sizeof(dac));
     Ending_DrawStage(&images, ENDING_IMAGE_CREDITS_2, false);
-    CHECK(memcmp(&before, p_Palette, sizeof(before)) == 0);
+    CHECK(memcmp(&before, g_Palette, sizeof(before)) == 0);
     CHECK(memcmp(dac, g_Video.palette, sizeof(dac)) == 0);
     CHECK(memcmp(g_Video.pages[1], image->pixels, VIDEO_VISIBLE_SIZE) == 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
@@ -59,17 +60,17 @@ TEST(staging_can_keep_the_previous_palette_until_the_credits_change)
     }
     Ending_DrawStage(&images, ENDING_IMAGE_CREDITS_2, true);
     for (size_t i = 0; i < 16; i++) {
-        CHECK_EQ_INT(p_Palette->colors[i][0], i * 17);
-        CHECK_EQ_INT(p_Palette->colors[i][1], 255 - i * 17);
-        CHECK_EQ_INT(p_Palette->colors[i][2], 0);
+        CHECK_EQ_INT(g_Palette->colors[i][0], i * 17);
+        CHECK_EQ_INT(g_Palette->colors[i][1], 255 - i * 17);
+        CHECK_EQ_INT(g_Palette->colors[i][2], 0);
     }
-    CHECK_EQ_INT(p_Palette->tone, 76);
+    CHECK_EQ_INT(g_Palette->tone, 76);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.first_lines, 200);
     CHECK_EQ_INT(g_Video.first_address, 1234);
     CHECK_EQ_INT(g_Video.second_address, 5678);
-    CHECK(memcmp(m_Grcg.tiles, (uint8_t[]) { 1, 2, 3, 4 }, 4) == 0);
+    CHECK(memcmp(g_Grcg->tiles, (uint8_t[]) { 1, 2, 3, 4 }, 4) == 0);
     Mem_Free(image->pixels);
     Mem_Free(g_Video.pages[0]);
 }
@@ -79,7 +80,7 @@ TEST(quarter_and_row_copies_read_mutable_page_one_and_leave_latched_tiles)
     Video_Init(&g_HeapAllocator);
     M_Fill();
     Video_SetSplit(200, 1234, 5678);
-    TestClip_Set(0, 350, 15, 399);
+    Draw_ClipReset();
 
     Draw_ChargerInit();
 
@@ -107,7 +108,7 @@ TEST(quarter_and_row_copies_read_mutable_page_one_and_leave_latched_tiles)
         }
         Ending_CopyQuarter(left, top, quarter, source_top, rows);
         CHECK(memcmp(expected, g_Video.pages[0], VIDEO_PAGE_SIZE * 2) == 0);
-        CHECK_EQ_INT(m_Grcg.mode, 0);
+        CHECK_EQ_INT(g_Grcg->mode, 0);
         for (uint8_t plane = 0; plane < 4; plane++) {
             uint8_t bits = (13 & (1 << plane)) != 0 ? 255 : 0;
             if (rows != 0) {
@@ -120,7 +121,7 @@ TEST(quarter_and_row_copies_read_mutable_page_one_and_leave_latched_tiles)
                     }
                 }
             }
-            CHECK_EQ_INT(m_Grcg.tiles[plane], bits);
+            CHECK_EQ_INT(g_Grcg->tiles[plane], bits);
         }
         CHECK_EQ_INT(g_Video.drawing_page, rows == 0 ? step % 2 : 0);
         CHECK_EQ_INT(g_Video.visible_page, step % 2);
@@ -136,7 +137,7 @@ TEST(quarter_and_row_copies_read_mutable_page_one_and_leave_latched_tiles)
 TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
 {
     Video_Init(&g_HeapAllocator);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
 
     ENDING_LABELS labels = {};
@@ -217,11 +218,13 @@ TEST(reveal_reads_live_page_one_and_preserves_pixels_outside_each_mask)
     Video_Init(&g_HeapAllocator);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
-    TestClip_Set(0, 0, 0, 0);
+    Draw_ClipReset();
     Draw_ChargerInit();
     Draw_ChargerSetPlanes(1);
-    memcpy(
-        m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
+    Draw_ChargerLoadTile(0, 1);
+    Draw_ChargerLoadTile(1, 2);
+    Draw_ChargerLoadTile(2, 3);
+    Draw_ChargerLoadTile(3, 4);
 
     ENDING_REVEAL_MASKS masks;
     for (size_t y = 0; y < 16; y++) {
@@ -258,9 +261,9 @@ TEST(reveal_reads_live_page_one_and_preserves_pixels_outside_each_mask)
         CHECK_EQ_INT(g_Video.first_lines, 123);
         CHECK_EQ_INT(g_Video.first_address, 456);
         CHECK_EQ_INT(g_Video.second_address, 789);
-        CHECK_EQ_INT(m_Grcg.mode, 0);
+        CHECK_EQ_INT(g_Grcg->mode, 0);
         for (size_t plane = 0; plane < 4; plane++) {
-            CHECK_EQ_INT(m_Grcg.tiles[plane], 0);
+            CHECK_EQ_INT(g_Grcg->tiles[plane], 0);
         }
         CHECK(memcmp(g_Video.palette, before_dac, sizeof(before_dac)) == 0);
     }
@@ -269,7 +272,7 @@ TEST(reveal_reads_live_page_one_and_preserves_pixels_outside_each_mask)
     Video_AccessPage(1);
     CHECK(Ending_StepReveal(&reveal));
     CHECK(Ending_StepReveal(&reveal));
-    CHECK_EQ_INT(m_Grcg.mode, 0xce);
+    CHECK_EQ_INT(g_Grcg->mode, 0xce);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     Mem_Free(g_Video.pages[0]);
 }
@@ -278,12 +281,14 @@ TEST(empty_reveal_keeps_pages_and_charger_but_still_has_three_waits)
 {
     Video_Init(&g_HeapAllocator);
     Video_AccessPage(1);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
     Draw_ChargerSetPlanes(1);
-    memcpy(
-        m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
-    const GRCG before = m_Grcg;
+    Draw_ChargerLoadTile(0, 1);
+    Draw_ChargerLoadTile(1, 2);
+    Draw_ChargerLoadTile(2, 3);
+    Draw_ChargerLoadTile(3, 4);
+    const GRCG before = *g_Grcg;
 
     const ENDING_REVEAL_MASKS masks = {};
     ENDING_REVEAL reveal;
@@ -291,10 +296,10 @@ TEST(empty_reveal_keeps_pages_and_charger_but_still_has_three_waits)
     for (size_t step = 0; step < ENDING_REVEAL_STEPS; step++) {
         CHECK(!Ending_StepReveal(&reveal));
         CHECK_EQ_INT(g_Video.drawing_page, 1);
-        CHECK(memcmp(&m_Grcg, &before, sizeof(m_Grcg)) == 0);
+        CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
     }
     CHECK(Ending_StepReveal(&reveal));
-    CHECK(memcmp(&m_Grcg, &before, sizeof(m_Grcg)) == 0);
+    CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
     Mem_Free(g_Video.pages[0]);
 }
 
@@ -305,35 +310,37 @@ TEST(rotation_finishes_after_twenty_waits_and_keeps_the_live_page_and_clip)
     Video_AccessPage(1);
     Video_ShowPage(0);
     Video_SetSplit(123, 456, 789);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
     Draw_ChargerSetPlanes(1);
-    memcpy(
-        m_Grcg.tiles, (const uint8_t[4]) { 1, 2, 3, 4 }, sizeof(m_Grcg.tiles));
+    Draw_ChargerLoadTile(0, 1);
+    Draw_ChargerLoadTile(1, 2);
+    Draw_ChargerLoadTile(2, 3);
+    Draw_ChargerLoadTile(3, 4);
 
     Palette_Init();
-    p_Palette->tone = 73;
-    const PALETTE_STATE before = (*p_Palette);
+    Palette_SetToneQuiet(73);
+    const PALETTE_STATE before = *g_Palette;
     GFX_COLOR dac[16];
     memcpy(dac, g_Video.palette, sizeof(dac));
     ENDING_ROTATION rotation;
     Ending_BeginRotation(&rotation, 252, 41);
     CHECK_EQ_INT(g_Video.pages[1][0], 3);
-    CHECK_EQ_INT(m_Grcg.mode, 0xce);
+    CHECK_EQ_INT(g_Grcg->mode, 0xce);
     for (size_t step = 0; step < 20; step++) {
         CHECK(!Ending_StepRotation(&rotation));
-        CHECK_EQ_INT(m_Grcg.mode, 0xc0);
+        CHECK_EQ_INT(g_Grcg->mode, 0xc0);
         CHECK(
-            memcmp(p_Palette->colors, before.colors, sizeof(p_Palette->colors))
+            memcmp(g_Palette->colors, before.colors, sizeof(g_Palette->colors))
             == 0);
-        CHECK_EQ_INT(p_Palette->tone, 73);
+        CHECK_EQ_INT(g_Palette->tone, 73);
         CHECK(memcmp(dac, g_Video.palette, sizeof(dac)) == 0);
     }
     CHECK(Ending_StepRotation(&rotation));
-    CHECK_EQ_INT(p_Palette->tone, 200);
-    CHECK_EQ_INT(m_Grcg.mode, 0);
+    CHECK_EQ_INT(g_Palette->tone, 200);
+    CHECK_EQ_INT(g_Grcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(m_Grcg.tiles[plane], 255);
+        CHECK_EQ_INT(g_Grcg->tiles[plane], 255);
     }
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
         for (size_t x = 0; x <= 384; x++) {
@@ -355,9 +362,9 @@ TEST(rotation_finishes_after_twenty_waits_and_keeps_the_live_page_and_clip)
     CHECK_EQ_INT(g_Video.second_address, 789);
     Draw_ChargerSetColor(7);
     Draw_ChargerSetPlanes(1);
-    p_Palette->tone = 12;
+    Palette_SetToneQuiet(12);
     CHECK(Ending_StepRotation(&rotation));
-    CHECK_EQ_INT(m_Grcg.mode, 0xce);
-    CHECK_EQ_INT(p_Palette->tone, 12);
+    CHECK_EQ_INT(g_Grcg->mode, 0xce);
+    CHECK_EQ_INT(g_Palette->tone, 12);
     Mem_Free(g_Video.pages[0]);
 }
