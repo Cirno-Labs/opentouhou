@@ -8,16 +8,16 @@
 #include "core/base/utils.h"
 #include "shell/null.h"
 
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 #define M_SEGMENT_FRAMES 150
 #define M_LONGEST_SEGMENT 300
 #define M_LOSING_SEGMENT 3000
+#define M_BRANCHES_MIN 4
 #define M_BRANCHES 16
 #define M_HORIZON_INIT 600
-#define M_EXPLORATION 0.02
+#define M_STALL 5000
 #define M_DEFAULT_BUDGET 20000
 #define M_SNAPSHOTS 256
 
@@ -63,9 +63,6 @@ typedef struct {
     int32_t frames;
     int32_t depth;
     int32_t tries;
-    int32_t visits;
-    int32_t improved;
-    int32_t top;
     int32_t tail;
     int32_t reach;
     int32_t slot;
@@ -128,6 +125,7 @@ typedef struct {
     int32_t tip;
     int32_t goal;
     int32_t evaluated;
+    int32_t stalled;
     int32_t dead;
     uint64_t rng;
     M_SLOT slots[M_SNAPSHOTS];
@@ -354,20 +352,20 @@ static bool M_PlayCandidate(
         return true;
     }
     outcome->alive = true;
+    bool tail_ended = false;
     bool tail_lost = false;
     for (int32_t i = request->segment;
-         !minimize && i < request->count && !outcome->ended && !tail_lost;
-         i++) {
+         !minimize && i < request->count && !tail_ended && !tail_lost; i++) {
         const M_HOLD hold = holds[i];
         for (int32_t frame = 0;
-             frame < hold.frames && !outcome->ended && !tail_lost; frame++) {
+             frame < hold.frames && !tail_ended && !tail_lost; frame++) {
             Bot_WriteInput(search->bot, hold.roles, frame, search->input);
             if (!game->tick(search->input)) {
                 outcome->quit = true;
                 return false;
             }
             outcome->tail++;
-            outcome->ended = game->has_ended();
+            tail_ended = game->has_ended();
             tail_lost = game->setbacks() > setbacks;
         }
     }
@@ -495,8 +493,13 @@ static RESULT M_Reach(M_SEARCH *const search, const int32_t node)
     return OK;
 }
 
+// Ranks a over b by proven reach first, then by score and run length, for
+// siblings that have both survived their own tail to about the same depth.
 static bool M_Better(const M_NODE *const a, const M_NODE *const b)
 {
+    if (a->reach != b->reach) {
+        return a->reach > b->reach;
+    }
     const int order = Recorder_CompareScores(a->score, b->score);
     return order != 0 ? order > 0 : a->frames > b->frames;
 }
@@ -534,7 +537,6 @@ static int32_t M_AddNode(
         .parent = parent,
         .child = -1,
         .sibling = -1,
-        .top = index,
         .slot = -1,
         .first = search->holds.count,
         .frames = nodes[parent].frames + frames,
@@ -559,6 +561,7 @@ static int32_t M_AddNode(
     M_Raise(search, parent, node->reach);
     if (M_Better(node, &nodes[search->best])) {
         search->best = index;
+        search->stalled = search->evaluated;
         printf(
             "best %d frames, score %lld, %d candidates\n", node->frames,
             (long long)node->score.values[0], search->evaluated);
@@ -687,6 +690,8 @@ static void M_Refine(M_SEARCH *const search, const int32_t source)
 }
 
 // Returns the child of node with the best score, or -1 when it has none.
+// Returns the child of node with the best score, live or not, or -1 when
+// it has none.
 static int32_t M_BestChild(const M_SEARCH *const search, const int32_t node)
 {
     const M_NODE *const nodes = search->nodes;
@@ -699,91 +704,80 @@ static int32_t M_BestChild(const M_SEARCH *const search, const int32_t node)
     return best;
 }
 
-// Adds a visit to node and each node above it, and makes child, when not
-// -1, the best node of each that it beats.
-static void M_Backpropagate(
-    M_SEARCH *const search, const int32_t node, const int32_t child)
-{
-    M_NODE *const nodes = search->nodes;
-    for (int32_t at = node; at >= 0; at = nodes[at].parent) {
-        nodes[at].visits++;
-        if (at == child
-            || (child >= 0 && M_Better(&nodes[child], &nodes[nodes[at].top]))) {
-            nodes[at].top = child;
-            nodes[at].improved = nodes[at].visits;
-        }
-    }
-}
-
-// Marks node exhausted once it has all its children and none of them can
-// grow, then does the same for each node above it.
-static void M_Settle(M_SEARCH *const search, const int32_t node)
-{
-    M_NODE *const nodes = search->nodes;
-    for (int32_t at = node; at >= 0; at = nodes[at].parent) {
-        if (nodes[at].tries < M_BRANCHES) {
-            return;
-        }
-        for (int32_t child = nodes[at].child; child >= 0;
-             child = nodes[child].sibling) {
-            if (!nodes[child].exhausted) {
-                return;
-            }
-        }
-        nodes[at].exhausted = true;
-        M_Release(search, at);
-    }
-}
-
-// Returns the share of the other open siblings of node whose best node
-// does not beat node's, times the share of node's visits that came before
-// its best node last changed.
-static double M_Value(const M_SEARCH *const search, const int32_t node)
+// Returns the live (not exhausted) child of node with the best reach,
+// score and run length, or -1 when it has none.
+static int32_t M_BestLiveChild(const M_SEARCH *const search, const int32_t node)
 {
     const M_NODE *const nodes = search->nodes;
-    const M_NODE *const top = &nodes[nodes[node].top];
-    int32_t others = 0;
-    int32_t beaten = 0;
-    for (int32_t at = nodes[nodes[node].parent].child; at >= 0;
-         at = nodes[at].sibling) {
-        if (at != node && !nodes[at].exhausted) {
-            others++;
-            beaten += !M_Better(&nodes[nodes[at].top], top);
+    int32_t best = -1;
+    for (int32_t at = nodes[node].child; at >= 0; at = nodes[at].sibling) {
+        if (!nodes[at].exhausted
+            && (best < 0 || M_Better(&nodes[at], &nodes[best]))) {
+            best = at;
         }
     }
-    const double rank = others == 0 ? 1.0 : (double)beaten / others;
-    return rank * nodes[node].improved / nodes[node].visits;
+    return best;
 }
 
-// Descends from the root by UCB1 to the first node with fewer than
-// M_BRANCHES children.
-static int32_t M_Select(const M_SEARCH *const search)
+// Descends from the root to the node to expand next: one with fewer than
+// M_BRANCHES_MIN tries, so that every node gets a few alternatives before
+// anything commits to one of them; otherwise the live child with the best
+// reach, when it beats the node's own frames plus tail (a segment of
+// search beat one random tail). When no live child does, the node is
+// expanded further, up to M_BRANCHES tries, before it is marked exhausted,
+// its snapshot released, and the walk continues one level up: a subtree is
+// abandoned once its proven reach stops rising, not once it is enumerated.
+static int32_t M_Select(M_SEARCH *const search)
 {
-    const M_NODE *const nodes = search->nodes;
+    M_NODE *const nodes = search->nodes;
     int32_t at = 0;
-    while (nodes[at].tries >= M_BRANCHES) {
-        const double log_visits = log(nodes[at].visits);
-        int32_t pick = -1;
-        double most = 0.0;
-        for (int32_t child = nodes[at].child; child >= 0;
-             child = nodes[child].sibling) {
-            const M_NODE *const node = &nodes[child];
-            const double bound = M_Value(search, child)
-                + M_EXPLORATION * sqrt(log_visits / node->visits);
-            if (!node->exhausted && (pick < 0 || bound > most)) {
-                pick = child;
-                most = bound;
-            }
+    while (true) {
+        M_NODE *const node = &nodes[at];
+        if (node->tries < M_BRANCHES_MIN) {
+            return at;
         }
-        at = pick;
+        const int32_t best = M_BestLiveChild(search, at);
+        if (best >= 0 && nodes[best].reach >= node->frames + node->tail) {
+            at = best;
+            continue;
+        }
+        if (node->tries < M_BRANCHES) {
+            return at;
+        }
+        node->exhausted = true;
+        M_Release(search, at);
+        if (at == 0) {
+            return at;
+        }
+        at = node->parent;
     }
-    return at;
+}
+
+// Doubles the search's horizon, up to the --minimize segment, when the
+// best node has not improved for M_STALL candidates, and lets every
+// exhausted node retreat and widen again at the new horizon: a doom found
+// at a shorter horizon stays valid (the node stays exhausted only once it
+// widens again and still finds no child beating its tail), but a node that
+// looked merely stalled gets retried at the longer one.
+static void M_Deepen(M_SEARCH *const search)
+{
+    search->horizon = MIN(search->horizon * 2, M_LOSING_SEGMENT);
+    search->stalled = search->evaluated;
+    for (int32_t i = 0; i < search->node_count; i++) {
+        if (search->nodes[i].exhausted) {
+            search->nodes[i].exhausted = false;
+            search->nodes[i].tries = M_BRANCHES_MIN;
+        }
+    }
 }
 
 // Plays one new segment at the node that M_Select gives, at random or
-// refined from the node's best child, and backpropagates the visit.
+// refined from the node's best child.
 static RESULT M_Expand(M_SEARCH *const search)
 {
+    if (search->evaluated - search->stalled >= M_STALL) {
+        M_Deepen(search);
+    }
     const int32_t node = M_Select(search);
     const int32_t source = M_BestChild(search, node);
     if (search->nodes[node].tries % 2 == 0 || source < 0) {
@@ -797,10 +791,6 @@ static RESULT M_Expand(M_SEARCH *const search)
     MUST(M_Try(search, node, &child));
     if (child < 0) {
         search->dead++;
-        M_Backpropagate(search, node, -1);
-        M_Settle(search, node);
-    } else {
-        M_Backpropagate(search, child, child);
     }
     return OK;
 }
