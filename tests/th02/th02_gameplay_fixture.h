@@ -10,7 +10,6 @@
 #include "th02/items.h"
 #include "th02/player.h"
 #include "th02/stage.h"
-#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 

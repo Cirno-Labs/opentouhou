@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bomb.c"
 #include "th02/bosses/stones.c"
@@ -15,7 +16,6 @@
 #include "th02/pillars.h"
 #include "th02/player.c"
 #include "th02/shots.c"
-#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 
@@ -101,7 +101,7 @@ TEST(stage_three_midboss_keeps_shared_arrays_and_entrance_hit_ownership)
     p_Background->pages.line = 200;
     p_Background->pages.moved = 1;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     m_Stones.damage[0] = 280;
     m_Stones.damage[1] = 280;
     M_MidbossUpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank);
@@ -202,7 +202,7 @@ TEST(stones_begin_resets_shared_midboss_arrays_and_keeps_retained_history)
     M_Init(&f);
     f.session.stage = 2;
     p_Background->pages.line = 350;
-    p_Stage->world.frame = 12345;
+    TestStage_SetFrame(12345);
     m_Stones.midboss_rounds = 4;
     m_Stones.midboss_position[0][0] = (ENTITY_POINT) { 32, 100 };
     m_Stones.kill_frame[4] = 17;
@@ -291,7 +291,7 @@ TEST(stones_keep_individual_item_rewards_and_deferred_final_cleanup)
     m_Stones.phase = STONES_NORTH_FINAL;
     m_Stones.pattern = 2;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     for (int i = 0; i < STONE_COUNT; i++) {
         m_Stones.flag[i] = STONE_ACTIVE;
         m_Stones.damage[i] = i == STONE_NORTH ? 929 : i < 2 ? 139 : 119;

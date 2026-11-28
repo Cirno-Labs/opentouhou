@@ -71,9 +71,6 @@ void Stage_ClearQuit(void);
 // Sets the vsync frame count carried between waits.
 void Stage_SetVSyncCount(uint16_t count);
 
-// Clears the pending row-change flag.
-void Stage_ClearRowChange(void);
-
 // Sets whether the midboss is active.
 void Stage_SetMidbossActive(bool active);
 

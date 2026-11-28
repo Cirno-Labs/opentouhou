@@ -1,11 +1,12 @@
-#include "th02/background_private.h"
+#include "th02/stage.h"
+
+#include "th02/background.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/effects.h"
 #include "th02/enemies.h"
 #include "th02/pillars.h"
-#include "th02/stage_private.h"
 
 #include "core/base/assert.h"
 
@@ -13,7 +14,6 @@
 
 static STAGE_STATE m_Stage;
 const STAGE_STATE *const g_Stage = &m_Stage;
-STAGE_STATE *const p_Stage = &m_Stage;
 
 void Stage_Init(void)
 {
@@ -34,7 +34,7 @@ void Stage_Begin(const uint8_t stage, const bool reduce_effects)
 void Stage_Reset(void)
 {
     memset(&m_Stage.world, 0, sizeof(m_Stage.world));
-    memset(&p_Background->pages, 0, sizeof(p_Background->pages));
+    Background_ClearPages();
 }
 
 void Stage_SetKeys(const uint16_t keys)
@@ -75,11 +75,6 @@ void Stage_ClearQuit(void)
 void Stage_SetVSyncCount(const uint16_t count)
 {
     m_Stage.world.vsync_count = count;
-}
-
-void Stage_ClearRowChange(void)
-{
-    p_Background->pages.row_changed = 0;
 }
 
 void Stage_SetMidbossActive(const bool active)
@@ -174,7 +169,7 @@ void Stage_UpdateEffects(void)
     if (m_Flow.after_tile_effect) {
         Effects_UpdateWeather(
             Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
-            &p_Stage->world.slowdown);
+            &m_Stage.world.slowdown);
     }
 }
 void Stage_UpdateEnemies(

@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_gameplay_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bullets_private.h"
 #include "th02/effects.c"
@@ -187,7 +188,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(game->assets.patterns.entries[0].data[0], pattern_byte);
     CHECK_EQ_INT(game->assets.backdrop.image.pixels[0], 3);
     CHECK_EQ_INT(fixture.pixels[256], 12);
-    p_Stage->world.quit = 1;
+    Stage_Quit();
     Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_GAME_OVER);
     CHECK_EQ_INT(game->loop.wait, STAGE_QUIT);
@@ -230,7 +231,7 @@ TEST(active_bomb_damages_stage_enemies_every_other_frame)
     CHECK_EQ_INT(m_Bomb.active, 1);
     CHECK_EQ_INT(fake_Score.bombs, 2);
     for (uint16_t frame = 0; frame < 3; frame++) {
-        p_Stage->world.frame = frame;
+        TestStage_SetFrame(frame);
         Enemies_Update(
             Background_ScrollPages(), g_Background->pages.moved,
             &fixture.stage.data, &game->assets.patterns, g_Stage->world.frame,
@@ -319,7 +320,7 @@ TEST(next_stage_keeps_run_state_and_resets_only_stage_state)
     p_Bullets->slots[0].position[0].x = 17;
     p_Background->pages.done = 1;
     p_Background->pages.rows = 115;
-    p_Stage->world.frame = 900;
+    TestStage_SetFrame(900);
     (*p_BossState) = (BOSS_STATE) {
         .position = { { 123, 45 }, { 124, 46 } },
         .phase_frame = -32768,
@@ -392,7 +393,7 @@ TEST(continue_resumes_same_stage_without_resetting_world_or_rng)
         Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
-    p_Stage->world.quit = 1;
+    Stage_Quit();
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
         Wait_VSync();

@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_boss_hp.h"
 #include "tests/th02/th02_player_fixture.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/palette.h"
@@ -11,7 +12,6 @@
 #include "th02/random.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
-#include "th02/stage_private.h"
 
 #include <string.h>
 
@@ -67,7 +67,7 @@ TEST(hit_reads_live_shots_and_adds_scaled_damage_to_the_running_total)
     Effects_InitSparks();
     Score_Init();
     p_Background->pages.back = 1;
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     m_Shots.weapon.level = 0;
     SHOT *const shot = &m_Shots.slots[0];
     shot->state = ENTITY_ACTIVE;

@@ -133,6 +133,12 @@ void Background_DrawInitial(const MPN *tiles);
 void Background_ShowStage(void);
 
 // Zeros the page scroll's line and address, keeping its other fields.
+// Zeroes the page scroll, for a new stage.
+void Background_ClearPages(void);
+
+// Clears the row-change flag after the stage has consumed it.
+void Background_ClearRowChange(void);
+
 void Background_ResetScrollPosition(void);
 
 // Sets page scroll front to 1 and back to 0.

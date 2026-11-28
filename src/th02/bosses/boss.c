@@ -2,7 +2,6 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/background_private.h"
 #include "th02/bosses/boss_private.h"
 #include "th02/bosses/marisa.h"
 #include "th02/bosses/meira.h"
@@ -19,7 +18,6 @@
 #include "th02/score.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
-#include "th02/stage_private.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -452,7 +450,7 @@ bool Boss_PrepareTalk(const PATTERN_BANK *const patterns)
     if (m_Talk.prepared) {
         return true;
     }
-    STAGE_SCROLL *const scroll = &p_Background->pages;
+    const STAGE_SCROLL *const scroll = &g_Background->pages;
     ASSERT(scroll->front < 2 && scroll->back < 2);
     if (!m_Talk.prepare_started) {
         Player_SyncPositionY(scroll->front);
