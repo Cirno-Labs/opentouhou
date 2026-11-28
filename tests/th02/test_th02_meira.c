@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_gameplay_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bosses/meira.c"
 #include "th02/bullets.c"
@@ -66,7 +67,7 @@ TEST(stage_two_midboss_enters_through_modules_and_activates_lightning)
     }
     TestBossFight_State()->phase_frame = 0;
     TestBossFight_State()->position[0].y = 41;
-    p_Stage->world.midboss_active = 1;
+    Stage_SetMidbossActive(true);
     const uint32_t world = g_Stage->world.frame;
     const int32_t session = f.session.frame;
     Boss_UpdateMidboss(
@@ -83,9 +84,10 @@ TEST(stage_two_midboss_enters_through_modules_and_activates_lightning)
     CHECK_EQ_INT(m_Shots.target.y, 65);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 1);
     CHECK(Boss_InvalidateMidboss(f.session.stage));
+    uint8_t slowdown = g_Stage->world.slowdown;
     Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
-        &p_Stage->world.slowdown);
+        &slowdown);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 2);
     CHECK_EQ_INT(g_StageEffects->lightning_next, 100);
     CHECK_EQ_INT(g_Sparks->acceleration_x, -1);
@@ -104,7 +106,7 @@ TEST(
         (ENTITY_POINT) { 192, 64 };
     TestBossFight_State()->phase_frame = 100;
     TestBossFight_State()->damage = 70;
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     m_Shots.weapon.level = 0;
     SHOT *const shot = &m_Shots.slots[0];
     shot->state = ENTITY_ACTIVE;
@@ -145,7 +147,7 @@ TEST(stage_two_midboss_defeat_clears_shared_flag_after_three_sprite_bursts)
     TestBossFight_State()->damage = 380;
     p_Background->pages.line = 240;
     m_Bomb.active = 1;
-    p_Stage->world.midboss_active = 1;
+    Stage_SetMidbossActive(true);
     m_Player.invincibility = 17;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(Boss_State()->damage, 381);
@@ -228,14 +230,14 @@ TEST(stage_two_midboss_timeout_waits_for_no_hit_without_award_or_sound)
     TestBossFight_State()->damage = 380;
     p_Background->pages.line = 240;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(Boss_State()->damage, 381);
     CHECK_EQ_INT(fake_Score.delta, 1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 4);
-    p_Stage->world.frame = 3;
+    TestStage_SetFrame(3);
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(Boss_State()->defeated, 1);
     CHECK_EQ_INT(fake_Score.delta, 1);
@@ -252,7 +254,7 @@ TEST(meira_entry_preserves_clocks_flowers_and_attack_history)
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 1;
-    p_Stage->world.frame = 900;
+    TestStage_SetFrame(900);
     TestBossFight_State()->phase_frame = 77;
     M_MeiraDash(&f, 2);
     M_MeiraFlight(&f);

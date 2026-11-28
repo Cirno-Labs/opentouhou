@@ -24,7 +24,6 @@ RESULT Program_Init(void)
 
 bool Program_Tick(const void *const input)
 {
-    (void)input;
     Fake_Called("Program_Tick");
     return false;
 }

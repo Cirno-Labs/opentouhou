@@ -3,6 +3,7 @@
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_sound.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bomb.c"
 #include "th02/bosses/rika.c"
@@ -16,7 +17,6 @@
 #include "th02/player.h"
 #include "th02/shots.c"
 #include "th02/stage.c"
-#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 
@@ -113,7 +113,7 @@ TEST(rika_entry_preserves_phase_clock_and_attack_history)
         M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank),
         BOSS_RUNNING);
     p_BossState->damage = 700;
-    p_Stage->world.frame = 32;
+    TestStage_SetFrame(32);
     CHECK_EQ_INT(
         M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank),
         BOSS_RUNNING);
@@ -131,7 +131,7 @@ TEST(rika_entry_preserves_phase_clock_and_attack_history)
     p_BossState->position[0].y = 123;
     p_BossState->damage = 700;
     p_BossState->defeated = 1;
-    p_Stage->world.frame = 900;
+    TestStage_SetFrame(900);
     p_Background->pages.line = 399;
     M_BeginCore(p_BossState, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->phase_frame, 177);
@@ -205,7 +205,7 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
     FIXTURE f;
     M_Init(&f);
     p_Background->pages.line = 0;
-    p_Stage->world.midboss_active = 1;
+    Stage_SetMidbossActive(true);
     const uint32_t world = g_Stage->world.frame;
     const int32_t session = f.session.frame;
     Boss_UpdateMidboss(&f.patterns, f.session.stage, (uint8_t)f.session.rank);
@@ -228,15 +228,16 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
             -16 + (frame - 1) * 2);
         Background_SwapScroll();
     }
+    uint8_t slowdown = g_Stage->world.slowdown;
     Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
-        &p_Stage->world.slowdown);
+        &slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 2);
     CHECK_EQ_INT(g_Palette->colors[8][0], 176);
     m_StageEffects.storm_frame = 527;
     Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
-        &p_Stage->world.slowdown);
+        &slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 1000);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 1);
     CHECK_EQ_INT(g_Sparks->acceleration_x, -1);
@@ -257,7 +258,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     const TH02_INPUT input = { 0 };
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    p_Stage->world.frame = 713;
+    TestStage_SetFrame(713);
     p_Background->pages.line = 0;
     p_Background->pages.done = 1;
     CHECK_EQ_INT(
@@ -281,7 +282,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     TestSound_Check(&sound, 4);
     CHECK_EQ_INT(
         g_Video.pages[g_Video.drawing_page][48 * VIDEO_WIDTH + 191], 15);
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     Stage_InvalidateBoss(f.session.stage, f.session.reduce_effects);
     CHECK_EQ_INT(
         Stage_UpdateBoss(&f.patterns, &assets, &music, &f.session, &input),
@@ -306,7 +307,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(fake_Score.delta, 20002);
     CHECK_EQ_INT(f.session.frame, 713);
     CHECK_EQ_INT(g_Stage->world.frame, 2);
-    p_Stage->world.progression = 2;
+    Stage_SetProgression(2);
     CHECK_EQ_INT(
         Stage_EndBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_CLEARED);
