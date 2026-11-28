@@ -3,9 +3,9 @@
 // The stage's scripted enemies: spawning, their 64-byte movement scripts and
 // shot/collision handling.
 
+#include "th02/assets/stages.h"
 #include "th02/entity.h"
 #include "th02/patterns.h"
-#include "th02/stage/data.h"
 
 #define ENEMY_COUNT 25
 

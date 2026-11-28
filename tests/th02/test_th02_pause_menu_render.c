@@ -86,13 +86,14 @@ TEST(pause_labels_decode_the_built_in_text_and_free_cleanly)
     TEST_ALLOCATOR allocator;
     TestAllocator_Init(&allocator);
     PAUSE_MENU_ASSETS assets;
-    CHECK(Result_Ignore(PauseMenuAssets_Load(&allocator.allocator, &assets)));
+    CHECK(
+        Result_Ignore(Scripts_LoadPauseLabels(&allocator.allocator, &assets)));
     CHECK_EQ_STR(assets.labels[4].text, "　　はい、やめます。　");
     for (size_t i = 0; i < ARRAY_SIZE(assets.labels); i++) {
         CHECK(assets.labels[i].count > 0);
     }
-    PauseMenuAssets_Free(&assets);
+    Scripts_FreePauseLabels(&assets);
     CHECK_EQ_INT(allocator.live_blocks, 0);
     CHECK_EQ_INT(allocator.size_errors, 0);
-    PauseMenuAssets_Free(&assets);
+    Scripts_FreePauseLabels(&assets);
 }

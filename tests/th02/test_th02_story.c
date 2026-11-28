@@ -114,7 +114,7 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                     route == 0 ? (shot == 0 ? 3 : 3 + shot) : 5 + shot);
                 CHECK_EQ_INT(g_Video.pages[0][100 * 640 + 352], 0);
                 CHECK(Story_Update(nullptr, false, 0));
-                EndingImages_Free(&f.assets.images);
+                Pictures_FreeEnding(&f.assets.images);
                 Mem_Free(g_Video.pages[0]);
             }
             CHECK(elapsed[1] < elapsed[0]);

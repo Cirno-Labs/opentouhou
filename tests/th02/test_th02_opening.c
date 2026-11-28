@@ -375,11 +375,11 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
     for (int extra = 0; extra < 2; extra++) {
         FIXTURE fixture;
         M_Init(&fixture);
-        HighScores_Defaults(&fixture.scores);
+        Saves_DefaultScores(&fixture.scores);
         M_Begin(&fixture, &fixture.scores);
         for (uint8_t shot = 0; shot < 3; shot++) {
             CHECK_EQ_INT(
-                HighScores_RecordClear(&fixture.scores, shot, false, 0), shot);
+                Saves_RecordClear(&fixture.scores, shot, false, 0), shot);
         }
         M_Menu(&fixture);
         if (extra != 0) {
@@ -545,16 +545,16 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
 {
     FIXTURE f;
     M_Init(&f);
-    HighScores_Defaults(&f.scores);
+    Saves_DefaultScores(&f.scores);
     M_Begin(&f, &f.scores);
-    CHECK_EQ_INT(HighScores_RecordClear(&f.scores, 0, false, 0), 0);
-    CHECK_EQ_INT(HighScores_RecordClear(&f.scores, 1, false, 0), 1);
-    CHECK_EQ_INT(HighScores_RecordClear(&f.scores, 2, false, 1), -1);
+    CHECK_EQ_INT(Saves_RecordClear(&f.scores, 0, false, 0), 0);
+    CHECK_EQ_INT(Saves_RecordClear(&f.scores, 1, false, 0), 1);
+    CHECK_EQ_INT(Saves_RecordClear(&f.scores, 2, false, 1), -1);
     M_Menu(&f);
     M_Edge(&f, 0);
     M_Edge(&f, GAME_KEY_DOWN);
     CHECK_EQ_INT(MainMenu_Sample().selection, 2);
-    CHECK_EQ_INT(HighScores_RecordClear(&f.scores, 2, false, 0), 2);
+    CHECK_EQ_INT(Saves_RecordClear(&f.scores, 2, false, 0), 2);
     M_Edge(&f, 0);
     M_Edge(&f, GAME_KEY_UP);
     CHECK_EQ_INT(MainMenu_Sample().selection, 0);
@@ -569,7 +569,7 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     }
     M_Edge(&f, 0);
     CHECK_EQ_INT(M_Edge(&f, GAME_KEY_OK).action, MAIN_MENU_EXTRA);
-    CHECK_EQ_INT(HighScores_RecordClear(&f.scores, 1, true, 0), 3);
+    CHECK_EQ_INT(Saves_RecordClear(&f.scores, 1, true, 0), 3);
     f.scores.sections[1].cleared++;
     Opening_BeginProgram();
     M_Menu(&f);

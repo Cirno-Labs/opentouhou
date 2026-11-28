@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th02/stage/assets.h"
+#include "th02/assets/sprites.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -171,7 +171,7 @@ TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
         Vfs_MountSource(files, "", &source->base, 0);
         STAGE_ASSETS assets;
         CHECK(Result_Log(
-            StageAssets_Load(files, stage, &data.allocator, &bank, &assets),
+            Sprites_LoadStage(files, stage, &data.allocator, &bank, &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         Vfs_Destroy(files);
@@ -199,9 +199,9 @@ TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
         CHECK_EQ_INT(assets.data.line_count, 2);
         CHECK_EQ_INT(assets.data.declared_line_count, 3);
         CHECK_EQ_INT(assets.data.lines[0].position, 7);
-        StageAssets_Free(&assets);
+        Sprites_FreeStage(&assets);
         M_Empty(&assets);
-        StageAssets_Free(&assets);
+        Sprites_FreeStage(&assets);
         CHECK_EQ_INT(patterns.live_blocks, 131);
         CHECK_EQ_INT(data.live_blocks, 0);
         CHECK_EQ_INT(data.live_bytes, 0);
@@ -241,7 +241,7 @@ TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
         }
         saved = bank;
         STAGE_ASSETS assets;
-        CHECK(!Result_Ignore(StageAssets_Load(
+        CHECK(!Result_Ignore(Sprites_LoadStage(
             files, failure == 15 ? 6 : 3, &data.allocator, &bank, &assets)));
         M_Empty(&assets);
         CHECK(memcmp(&bank, &saved, sizeof(bank)) == 0);
@@ -280,7 +280,7 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     Vfs_MountSource(files, "", &source->base, 0);
     STAGE_ASSETS assets;
     CHECK(Result_Log(
-        StageAssets_Load(files, 5, &data.allocator, &bank, &assets),
+        Sprites_LoadStage(files, 5, &data.allocator, &bank, &assets),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(assets.pattern_first, 194);
     CHECK_EQ_INT(assets.pattern_count, 3);
@@ -288,7 +288,7 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     CHECK_EQ_INT(bank.entries[192].size, 0);
     CHECK(memcmp(&upper, &bank.entries[193], sizeof(upper)) == 0);
     CHECK_EQ_INT(patterns.live_blocks, 132);
-    StageAssets_Free(&assets);
+    Sprites_FreeStage(&assets);
     Vfs_Destroy(files);
     PatternBank_Reset(&bank);
     CHECK_EQ_INT(

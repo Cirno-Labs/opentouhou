@@ -555,7 +555,7 @@ void Enemies_Update(
         if (!render) {
             continue;
         }
-        const int16_t interval = StageData_AimedInterval(formation, rank);
+        const int16_t interval = Stages_AimedInterval(formation, rank);
         if (interval > 1 && enemy->age % interval == 0) {
             M_Pellet(enemy, formation, pages.back, 0);
         }

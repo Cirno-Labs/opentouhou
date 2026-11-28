@@ -75,7 +75,7 @@ static void M_Free(FIXTURE *const fixture)
 TEST(built_in_script_metadata_loads_counts_faces_and_digits)
 {
     DIALOGUE_SCRIPTS scripts;
-    CHECK(Result_Ignore(DialogueScripts_Load(&scripts)));
+    CHECK(Result_Ignore(Scripts_LoadDialogueScripts(&scripts)));
     CHECK_EQ_INT(scripts.counts[0], 16);
     CHECK_EQ_INT(scripts.counts[8], 0);
     CHECK_EQ_INT(scripts.faces[0][0], 0);

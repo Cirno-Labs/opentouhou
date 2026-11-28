@@ -1,9 +1,8 @@
 #pragma once
 
+#include "th02/assets/sprites.h"
 #include "th02/entity.h"
 #include "th02/patterns.h"
-
-#include "core/vfs.h"
 
 #define BULLET_COUNT 150
 
@@ -86,13 +85,6 @@ typedef struct {
 } BULLETS;
 
 extern const BULLETS *const g_Bullets;
-
-typedef struct {
-    uint16_t rows[8][8];
-} BULLET_IMAGES;
-
-// Loads the eight pre-shifted pellet masks.
-RESULT BulletImages_Load(VFS *files, BULLET_IMAGES *out);
 
 // Clears the bullet pool and spawn state, once per MAIN process.
 void Bullets_Init(void);

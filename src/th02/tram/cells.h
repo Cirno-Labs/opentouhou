@@ -3,7 +3,7 @@
 // Text RAM: the 80x25 text layer over the graphics, each cell a character
 // code and an attribute, and the writes that fill it.
 
-#include "th02/tram/text.h"
+#include "th02/assets/fields.h"
 
 #define TRAM_COLUMNS 80
 #define TRAM_ROWS 25

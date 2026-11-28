@@ -1,9 +1,8 @@
 #pragma once
 
+#include "th02/assets/sprites.h"
 #include "th02/draw.h"
 #include "th02/entity.h"
-
-#include "core/vfs.h"
 
 #define SPARK_COUNT 64
 
@@ -28,10 +27,6 @@ typedef struct {
     uint8_t age_limit;
 } SPARKS;
 
-typedef struct {
-    uint16_t rows[8][8][8];
-} SPARK_IMAGES;
-
 extern const SPARKS *const g_Sparks;
 
 // Clears the sparks, once per MAIN process.
@@ -43,9 +38,6 @@ void Sparks_ResetStage(bool reduce_effects);
 
 // Sets the horizontal drift applied to sparks.
 void Sparks_SetDrift(int16_t acceleration_x);
-
-// Loads the eight pre-shifted mask banks.
-RESULT SparkImages_Load(VFS *files, SPARK_IMAGES *out);
 
 // Adds sparks to the ring of 64, overwriting active ones; the cursor
 // advances even for counts that add none.

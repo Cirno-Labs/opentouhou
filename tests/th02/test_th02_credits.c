@@ -60,7 +60,7 @@ static void M_Init(FIXTURE *const f)
 
 static void M_Free(FIXTURE *const f)
 {
-    EndingImages_Free(&f->assets.images);
+    Pictures_FreeEnding(&f->assets.images);
     PatternBank_Reset(&f->assets.title);
     Mem_Free(g_Video.pages[0]);
 }

@@ -1,15 +1,10 @@
 #pragma once
 
+#include "th02/assets/sprites.h"
 #include "th02/draw.h"
 #include "th02/entity.h"
 
-#include "core/vfs.h"
-
 #define POINT_NUMBER_COUNT 20
-
-typedef struct {
-    uint8_t rows[13][8];
-} POINT_NUMBER_FONT;
 
 typedef struct {
     int16_t left;
@@ -30,9 +25,6 @@ extern const POINT_NUMBERS *const g_PointNumbers;
 
 // Clears the point numbers, once per MAIN process.
 void PointNumbers_Init(void);
-
-// Loads the point-number digits.
-RESULT PointNumberFont_Load(VFS *files, POINT_NUMBER_FONT *out);
 
 // Frees every slot at stage start, keeping payloads, and sets the rank's
 // operation; other ranks keep the previous one.

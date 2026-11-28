@@ -63,21 +63,17 @@ RESULT Program_Init(void)
     VSyncIrq_BeginApplication(&p_Program->clock);
     Arena_Init(&p_Program->assets.arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
-    MUST(ProgramAssets_Mount(files));
-    MUST(HighScoresFile_Load(
+    MUST(Archive_Mount(files));
+    MUST(Saves_LoadScores(
         files, Shell_GetUserFiles(), &p_Program->scenes.scores));
     Result_Log(
-        Settings_ImportOriginal(files, Shell_GetUserFiles(), &g_Th02Settings),
+        Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Th02Settings),
         LOG_LEVEL_WARNING);
-    MUST(TextFont_Open(&p_Program->display.font));
+    MUST(Fonts_Open(&p_Program->display.font));
     MUST(ProgramAssets_Load(files));
-    READER effects;
-    MUST(Vfs_Open(files, "huuma.efc", VFS_STREAM, &effects));
     PMD_EFFECTS *effect_bank;
-    const RESULT effects_loaded = PmdData_LoadEffects(
-        &effects, Arena_Allocator(&p_Program->assets.arena), &effect_bank);
-    Reader_Close(&effects);
-    MUST(effects_loaded);
+    MUST(Music_LoadEffects(
+        files, Arena_Allocator(&p_Program->assets.arena), &effect_bank));
     MUST(Pmd_Init(
         effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&p_Program->assets.arena),
         &p_Program->audio.pmd));
@@ -199,7 +195,7 @@ static void M_EnterEnding(void)
     Clip_Reset();
     p_Program->display.gaiji = p_Program->assets.ending.gaiji;
     HIGH_SCORE_CLEARS clears;
-    HighScores_GetClears(&p_Program->scenes.scores, &clears);
+    Saves_GetClears(&p_Program->scenes.scores, &clears);
     Ending_Begin(
         &p_Program->assets.ending, &p_Program->scenes.session,
         ProgramAudio_Story, nullptr, clears.extra_unlocked);
@@ -212,7 +208,7 @@ static void M_Ending(const bool extra)
         Palette_SetTone(0);
         if (p_Program->scenes.session.continues_used == 0) {
             p_Program->scenes.save_scores =
-                HighScores_RecordClear(
+                Saves_RecordClear(
                     &p_Program->scenes.scores,
                     p_Program->scenes.session.shot_type, false,
                     p_Program->scenes.session.continues_used)
@@ -268,7 +264,7 @@ static void M_UpdateBonus(const TH02_INPUT *const input)
     }
     if (p_Program->scenes.session.stage == 5) {
         p_Program->scenes.save_scores =
-            HighScores_RecordClear(
+            Saves_RecordClear(
                 &p_Program->scenes.scores, p_Program->scenes.session.shot_type,
                 true, p_Program->scenes.session.continues_used)
             >= 0;
@@ -395,8 +391,8 @@ static bool M_Update(const void *const input)
             } else {
                 const GAMEPLAY_MUSIC music = ProgramAudio_Gameplay(demo);
                 VSyncIrq_BeginProgram();
-                const TRAM_FONT font = TextFont_Tram(&p_Program->display.font);
-                BombTail_Build(&font, demo, p_Program->assets.bomb_tail);
+                const TRAM_FONT font = Fonts_Tram(&p_Program->display.font);
+                Sprites_BuildBombTail(&font, demo, p_Program->assets.bomb_tail);
                 p_Program->display.gaiji = p_Program->assets.gameplay.gaiji;
                 Clip_Reset();
                 Gameplay_Begin(
@@ -426,7 +422,7 @@ static bool M_Update(const void *const input)
     if (AudioClock_Failed()) {
         return false;
     }
-    const TRAM_FONT font = TextFont_Tram(&p_Program->display.font);
+    const TRAM_FONT font = Fonts_Tram(&p_Program->display.font);
     Presenter_Draw(
         text_visible, &p_Program->display.gaiji, &font,
         p_Program->display.text.first_cell,
@@ -443,8 +439,7 @@ static bool M_FinishTick(void)
     if (p_Program->scenes.save_scores) {
         p_Program->scenes.save_scores = false;
         success = Result_Log(
-            HighScoresFile_Save(
-                Shell_GetUserFiles(), &p_Program->scenes.scores),
+            Saves_SaveScores(Shell_GetUserFiles(), &p_Program->scenes.scores),
             LOG_LEVEL_ERROR);
     }
     if (p_Program->scenes.save_settings) {
@@ -493,7 +488,7 @@ void Program_Shutdown(void)
         p_Program->display.font_saved = false;
     }
     Presenter_Close();
-    TextFont_Close(&p_Program->display.font);
+    Fonts_Close(&p_Program->display.font);
     AudioClock_Init(nullptr, nullptr, nullptr);
     GameAudio_Free(p_Program->audio.game);
     p_Program->audio.game = nullptr;

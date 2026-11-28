@@ -3,7 +3,9 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sprites.h"
-#include "th02/gameplay/assets.h"
+#include "th02/assets/sprites.h"
+#include "th02/grcg.h"
+#include "th02/stage/backdrop.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -185,7 +187,7 @@ TEST(cache_outlives_namespace_and_program_and_releases_all_owned_patterns)
     CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
     GAMEPLAY_ASSETS *const assets = Mem_AllocZ(sizeof(*assets));
     CHECK(Result_Log(
-        GameplayAssets_Load(files, &patterns.allocator, assets),
+        Sprites_LoadGameplay(files, &patterns.allocator, assets),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(readers.live_blocks, 0);
     CHECK_EQ_INT(readers.size_errors, 0);
@@ -215,9 +217,9 @@ TEST(cache_outlives_namespace_and_program_and_releases_all_owned_patterns)
     CHECK_EQ_INT(assets->sprite_palette[3].red, 0x20);
     CHECK_EQ_INT(assets->sprite_palette[3].green, 0x30);
     CHECK_EQ_INT(assets->sprite_palette[3].blue, 0x10);
-    GameplayAssets_Free(assets);
+    Sprites_FreeGameplay(assets);
     M_Empty(assets);
-    GameplayAssets_Free(assets);
+    Sprites_FreeGameplay(assets);
     CHECK_EQ_INT(patterns.live_blocks, 0);
     CHECK_EQ_INT(patterns.live_bytes, 0);
     CHECK_EQ_INT(patterns.size_errors, 0);
@@ -259,7 +261,7 @@ TEST(every_open_and_decode_failure_closes_readers_and_frees_partial_cache)
             source->files[4] = M_Backdrop(true);
         }
         CHECK(!Result_Ignore(
-            GameplayAssets_Load(files, &patterns.allocator, assets)));
+            Sprites_LoadGameplay(files, &patterns.allocator, assets)));
         M_Empty(assets);
         CHECK_EQ_INT(patterns.live_blocks, 0);
         CHECK_EQ_INT(patterns.live_bytes, 0);
@@ -282,8 +284,8 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Vfs_MountSource(files, "", &source->base, 0);
     CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
     STAGE_BACKDROP backdrop;
-    CHECK(
-        Result_Ignore(StageBackdrop_Load(files, &owned.allocator, &backdrop)));
+    CHECK(Result_Ignore(
+        Pictures_LoadBackdrop(files, &owned.allocator, &backdrop)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(readers.live_blocks, 0);
     backdrop.image.has_position = true;
@@ -318,8 +320,8 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
         CHECK_EQ_INT(g_Video.pages[1][i], drawn ? (x % 2 == 0 ? 1 : 14) : 3);
     }
     CHECK_EQ_INT(owned.live_blocks, 1);
-    StageBackdrop_Free(&backdrop);
-    StageBackdrop_Free(&backdrop);
+    Pictures_FreeBackdrop(&backdrop);
+    Pictures_FreeBackdrop(&backdrop);
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);
     Mem_Free(g_Video.pages[0]);

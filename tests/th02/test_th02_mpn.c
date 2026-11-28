@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/mpn.h"
+#include "th02/assets/tiles.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -35,7 +35,8 @@ TEST(loads_planar_tiles_and_opaque_rgb_palette)
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     MPN tiles;
     const bool loaded = Result_Log(
-        Mpn_Load(&reader, Arena_Allocator(&arena), &tiles), LOG_LEVEL_ERROR);
+        Tiles_LoadSheet(&reader, Arena_Allocator(&arena), &tiles),
+        LOG_LEVEL_ERROR);
     CHECK(loaded);
     if (loaded) {
         CHECK_EQ_INT(tiles.count, 2);
@@ -71,8 +72,8 @@ TEST(rejects_every_truncated_prefix_without_arena_allocations)
         READER reader;
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         MPN tiles = { .count = 123 };
-        CHECK(
-            !Result_Ignore(Mpn_Load(&reader, Arena_Allocator(&arena), &tiles)));
+        CHECK(!Result_Ignore(
+            Tiles_LoadSheet(&reader, Arena_Allocator(&arena), &tiles)));
         CHECK_EQ_INT(tiles.count, 0);
         CHECK(tiles.pixels == nullptr);
         CHECK_EQ_INT(arena.used, 0);
@@ -91,7 +92,8 @@ TEST(rejects_bad_signature_without_arena_allocations)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     MPN tiles;
-    CHECK(!Result_Ignore(Mpn_Load(&reader, Arena_Allocator(&arena), &tiles)));
+    CHECK(!Result_Ignore(
+        Tiles_LoadSheet(&reader, Arena_Allocator(&arena), &tiles)));
     CHECK(tiles.pixels == nullptr);
     CHECK_EQ_INT(arena.used, 0);
     Reader_Close(&reader);
@@ -116,7 +118,8 @@ TEST(loads_all_256_tiles_and_leaves_trailing_bytes_unread)
     Reader_OpenBuffer(&reader, bytes, 54 + 256 * 128 + 1, nullptr);
     MPN tiles;
     const bool loaded = Result_Log(
-        Mpn_Load(&reader, Arena_Allocator(&arena), &tiles), LOG_LEVEL_ERROR);
+        Tiles_LoadSheet(&reader, Arena_Allocator(&arena), &tiles),
+        LOG_LEVEL_ERROR);
     CHECK(loaded);
     if (loaded) {
         CHECK_EQ_INT(tiles.count, 256);

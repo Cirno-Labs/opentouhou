@@ -16,7 +16,7 @@ static void M_Begin(
     Tram_Init();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
-    HighScores_Defaults(&f->scores);
+    Saves_DefaultScores(&f->scores);
     g_VSync.count2 = 65530;
     const SCORE_RUN run = { .score = score,
                             .stage = ending ? 127 : 2,
@@ -119,7 +119,7 @@ TEST(main_registration_score_uses_modulo_arithmetic_and_full_continue_word)
 TEST(table_keeps_blank_digits_and_alphabet_for_unqualified_score)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
     HIGH_SCORE_SECTION *const section = &scores.sections[0];
     section->records[0].score = 0;
     section->records[1].score = 100000000;
@@ -146,7 +146,7 @@ TEST(table_keeps_blank_digits_and_alphabet_for_unqualified_score)
 TEST(main_and_ending_keep_distinct_header_and_tenth_place_positions)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
     for (int ending = 0; ending < 2; ending++) {
         Tram_Init();
         HighScoreEntryRender_Table(&scores.sections[0], ending != 0, 9);
@@ -166,7 +166,7 @@ TEST(main_and_ending_keep_distinct_header_and_tenth_place_positions)
 TEST(name_cursor_can_write_terminator_glyph_without_clearing_following_cells)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
     scores.sections[0].records[2].name_glyphs[1] = 0;
 
     memset(&m_Tram, 0x5a, sizeof(m_Tram));
@@ -181,7 +181,7 @@ TEST(name_cursor_can_write_terminator_glyph_without_clearing_following_cells)
 TEST(controller_updates_the_rendered_name_and_alphabet_without_redrawing_table)
 {
     HIGH_SCORES scores;
-    HighScores_Defaults(&scores);
+    Saves_DefaultScores(&scores);
 
     Tram_Init();
     const SCORE_RUN run = { .score = 12345, .stage = 127 };

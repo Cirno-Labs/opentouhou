@@ -1,7 +1,7 @@
+#include "th02/assets/sprites.h"
 #include "th02/background.h"
 #include "th02/boss/explosion.h"
 #include "th02/boss/marisa.h"
-#include "th02/boss/marisa/assets.h"
 #include "th02/boss/private.h"
 #include "th02/boss/scene.h"
 #include "th02/boss/strategy.h"

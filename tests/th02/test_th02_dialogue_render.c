@@ -109,7 +109,7 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         Vfs_MountSource(files, "", &source->base, 0);
         DIALOGUE_ASSETS assets;
         CHECK(Result_Log(
-            DialogueAssets_Load(files, stage, &data.allocator, &assets),
+            Scripts_LoadDialogue(files, stage, &data.allocator, &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         Vfs_Destroy(files);
@@ -139,8 +139,8 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         CHECK_EQ_INT(m_Tram.codes[21 * 80 + 13], 0xa5a5);
         CHECK_EQ_INT(m_Tram.codes[22 * 80 + 50], 0xa5a5);
         CHECK_EQ_INT(m_Tram.codes[4095], 0xa5a5);
-        DialogueAssets_Free(&assets);
-        DialogueAssets_Free(&assets);
+        Scripts_FreeDialogue(&assets);
+        Scripts_FreeDialogue(&assets);
         M_Empty(&assets);
         CHECK_EQ_INT(data.live_blocks, 0);
         CHECK_EQ_INT(data.live_bytes, 0);
@@ -176,7 +176,7 @@ TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)
             source->portraits[4] = 189;
         }
         DIALOGUE_ASSETS assets;
-        CHECK(!Result_Ignore(DialogueAssets_Load(
+        CHECK(!Result_Ignore(Scripts_LoadDialogue(
             files, failure == 8 ? 6 : 2, &data.allocator, &assets)));
         M_Empty(&assets);
         CHECK_EQ_INT(readers.live_blocks, 0);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/bomb/assets.h"
+#include "th02/assets/sprites.h"
 #include "th02/gameplay.h"
 #include "th02/hud.h"
 #include "th02/pause_menu.h"

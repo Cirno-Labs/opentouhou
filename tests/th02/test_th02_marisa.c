@@ -634,7 +634,7 @@ TEST(marisa_borrows_banks_and_imports_logical_palettes_without_showing_them)
     CHECK_EQ_INT(p_Palette->tone, 77);
     CHECK(memcmp(&g_Video.palette[0], &displayed, sizeof(displayed)) == 0);
     TestGameplay_State()->assets.patterns = f.assets.patterns;
-    MarisaAssets_Free(&assets);
+    Sprites_FreeMarisa(&assets);
     CHECK_EQ_INT(assets.combat.next, 0);
     Arena_Free(&f.arena);
 }

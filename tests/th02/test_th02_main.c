@@ -1,17 +1,17 @@
 #include "tests/test.h"
 #include "tests/th02/th02_score_fixture.h"
+#include "th02/assets/fonts.h"
+#include "th02/assets/saves.h"
 #include "th02/audio.h"
 #include "th02/ending.h"
 #include "th02/game_over.h"
 #include "th02/high_score_entry.h"
-#include "th02/high_scores.h"
 #include "th02/main.h"
 #include "th02/opening.h"
 #include "th02/presenter.h"
 #include "th02/program/private.h"
 #include "th02/stage_bonus.h"
 #include "th02/stage_effects.h"
-#include "th02/text_font.h"
 
 static HIGH_SCORE_ENTRY_EVENTS M_TestRegistration(const TH02_INPUT *input);
 static void M_TestResume(void);
@@ -51,13 +51,13 @@ static void M_TestBeginProgram(void);
 #define GameOver_Update M_TestGameOver
 #define Opening_Update M_TestOpening
 #define Opening_BeginProgram M_TestBeginProgram
-#define HighScoresFile_Save M_TestSave
+#define Saves_SaveScores M_TestSave
 #define Shell_GetUserFiles M_TestUserFiles
 #define Shell_RequestSaveSettings M_TestSettings
 #define GameAudio_Render M_TestAudio
 #define Presenter_Draw M_TestDraw
 #define Presenter_Close M_TestClose
-#define TextFont_Tram M_TestFont
+#define Fonts_Tram M_TestFont
 #define M_Render M_RenderClock
 #include "th02/audio_clock.c"
 #undef M_Render
@@ -76,13 +76,13 @@ static void M_TestBeginProgram(void);
 #undef GameOver_Update
 #undef Opening_BeginProgram
 #undef Opening_Update
-#undef HighScoresFile_Save
+#undef Saves_SaveScores
 #undef Shell_GetUserFiles
 #undef Shell_RequestSaveSettings
 #undef GameAudio_Render
 #undef Presenter_Draw
 #undef Presenter_Close
-#undef TextFont_Tram
+#undef Fonts_Tram
 
 typedef struct {
     char events[64];
@@ -242,7 +242,7 @@ static void M_Begin(void)
     p_Program->scenes.request = MAIN_MENU_NONE;
     p_Program->scenes.scene = TH02_SCENE_REGISTRATION;
     Arena_Init(&p_Program->assets.arena, "Tick save test", 1024);
-    HighScores_Defaults(&p_Program->scenes.scores);
+    Saves_DefaultScores(&p_Program->scenes.scores);
     HighScoreEntry_Init();
     VSyncIrq_BeginApplication(&p_Program->clock);
     m_Test.registration =
@@ -462,7 +462,7 @@ TEST(ending_handoff_retains_mima_delta_and_commits_only_the_extra_delta)
             CHECK_EQ_INT(
                 p_Program->scenes.save_scores, extra == 0 && continued == 0);
             HIGH_SCORE_CLEARS clears;
-            HighScores_GetClears(&p_Program->scenes.scores, &clears);
+            Saves_GetClears(&p_Program->scenes.scores, &clears);
             CHECK_EQ_INT(clears.game[1], extra == 0 && continued == 0);
             g_GameDesc.shutdown();
         }

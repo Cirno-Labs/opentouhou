@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/dialogue/assets.h"
+#include "th02/assets/scripts.h"
 #include "th02/dialogue/box.h"
 
 typedef struct {

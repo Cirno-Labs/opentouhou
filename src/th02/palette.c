@@ -1,3 +1,4 @@
+#include "th02/assets/pictures.h"
 #include "th02/palette_private.h"
 
 #include "core/base/assert.h"
@@ -47,30 +48,9 @@ void Palette_Import(const GFX_COLOR colors[16])
     }
 }
 
-RESULT Palette_ReadRgb(READER *const reader, uint8_t colors[16][3])
-{
-    MUST(Reader_Result(reader));
-    const size_t remaining = Reader_Remaining(reader);
-    const size_t count = remaining < 48 ? remaining : 48;
-    for (size_t i = 0; i < count; i++) {
-        const uint8_t channel = Reader_ReadU8(reader);
-        if (Reader_Failed(reader)) {
-            break;
-        }
-        colors[i / 3][i % 3] = channel;
-    }
-    for (size_t i = 0; i < 16; i++) {
-        for (size_t channel = 0; channel < 3; channel++) {
-            const uint8_t value = colors[i][channel];
-            colors[i][channel] = (uint8_t)(value | (value << 4));
-        }
-    }
-    return Reader_Result(reader);
-}
-
 RESULT Palette_Recolor(READER *const reader)
 {
-    return Palette_ReadRgb(reader, m_Palette.colors);
+    return Pictures_ReadPalette(reader, m_Palette.colors);
 }
 
 void Palette_Show(void)
