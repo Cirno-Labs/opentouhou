@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
-#include "th02/ending/credits.c"
+#include "th02/screens/ending.c"
 
 #include "core/base/memory.h"
 
@@ -54,7 +54,7 @@ static void M_Init(FIXTURE *const f)
             }
         }
     }
-    Credits_Begin(&f->assets);
+    Ending_BeginCredits(&f->assets);
     CHECK(m_Credits.assets == &f->assets);
 }
 
@@ -73,18 +73,18 @@ TEST(credits_complete_with_music_or_fallback)
         const bool music = mode != 0;
         const TH02_INPUT input = { .shot = true };
         CHECK_EQ_INT(g_VSync.count1, 65534);
-        CHECK(!Credits_Update(&input, music, UINT16_MAX));
+        CHECK(!Ending_UpdateCredits(&input, music, UINT16_MAX));
         CHECK_EQ_INT(g_VSync.count1, 0);
         size_t accepted = 0;
         bool done = false;
         while (!done && accepted < 2200) {
             Wait_VSync();
             accepted++;
-            done = Credits_Update(&input, music, UINT16_MAX);
+            done = Ending_UpdateCredits(&input, music, UINT16_MAX);
             if (!done) {
                 const CREDITS before = m_Credits;
                 const uint16_t counter = g_VSync.count1;
-                CHECK(!Credits_Update(&input, !music, 0));
+                CHECK(!Ending_UpdateCredits(&input, !music, 0));
                 CHECK(memcmp(&before, &m_Credits, sizeof(before)) == 0);
                 CHECK_EQ_INT(g_VSync.count1, counter);
             }
@@ -105,7 +105,7 @@ TEST(credits_complete_with_music_or_fallback)
         }
         CHECK_EQ_INT(g_Video.pages[0][100 * 640 + 32], 11);
         CHECK_EQ_INT(g_Video.pages[1][0], 8);
-        CHECK(Credits_Update(nullptr, false, 0));
+        CHECK(Ending_UpdateCredits(nullptr, false, 0));
         M_Free(&f);
     }
 }
@@ -115,17 +115,17 @@ TEST(active_music_polls_only_after_a_frame_and_fixes_each_gate_mode)
     FIXTURE f;
     M_Init(&f);
     const TH02_INPUT input = {};
-    CHECK(!Credits_Update(&input, true, 5));
+    CHECK(!Ending_UpdateCredits(&input, true, 5));
     for (size_t i = 0; i < 9; i++) {
         Wait_VSync();
-        CHECK(!Credits_Update(&input, false, 5));
+        CHECK(!Ending_UpdateCredits(&input, false, 5));
         CHECK_EQ_INT(m_Credits.phase, CREDITS_MEASURE);
         CHECK_EQ_INT(g_VSync.count1, 0);
     }
-    CHECK(!Credits_Update(&input, false, 6));
+    CHECK(!Ending_UpdateCredits(&input, false, 6));
     CHECK_EQ_INT(m_Credits.title_frame, 0);
     Wait_VSync();
-    CHECK(!Credits_Update(&input, false, 6));
+    CHECK(!Ending_UpdateCredits(&input, false, 6));
     CHECK_EQ_INT(m_Credits.title_frame, 1);
     CHECK_EQ_INT(g_Video.pages[0][184 * 640 + 432], 1);
     M_Free(&f);

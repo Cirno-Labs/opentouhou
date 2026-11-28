@@ -1,5 +1,8 @@
 #pragma once
 
+// The stage-clear and Extra-clear bonus screen: awarding it, drawing it,
+// and the waits that hold it on screen.
+
 #include "th02/assets/scripts.h"
 #include "th02/input.h"
 
@@ -43,20 +46,24 @@ typedef struct {
     uint16_t keys;
 } STAGE_BONUS_RESULT;
 
+// Returns a view that draws the bonus with assets, with six total digits
+// in normal play or seven in Extra.
+STAGE_BONUS_VIEW Bonus_View(const STAGE_BONUS_ASSETS *assets);
+
 // Clears the bonus wait state, once at startup.
-void StageBonus_Init(void);
+void Bonus_Init(void);
 
 // Awards the stage bonus with retail's signed wrap; keys holds Up, the
 // mask the release/press wait senses. Then starts the given number of
 // release/press waits.
-STAGE_BONUS_RESULT StageBonus_Grant(
+STAGE_BONUS_RESULT Bonus_Grant(
     const STAGE_BONUS_RUN *run, bool extra, const STAGE_BONUS_VIEW *view);
 
 // Awards the bonus, then starts the given number of release/press waits;
 // returns the amount and the sensed keys.
-STAGE_BONUS_RESULT StageBonus_Begin(
+STAGE_BONUS_RESULT Bonus_Begin(
     const STAGE_BONUS_ASSETS *assets, const STAGE_BONUS_RUN *run, bool extra,
     uint8_t waits, const TH02_INPUT *input);
 
 // Runs one wait frame, ignoring movement and Space; returns true when done.
-bool StageBonus_Update(const TH02_INPUT *input);
+bool Bonus_Update(const TH02_INPUT *input);

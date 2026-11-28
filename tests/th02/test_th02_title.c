@@ -2,7 +2,7 @@
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
-#include "th02/title.c"
+#include "th02/screens/title.c"
 
 #include "core/base/arena.h"
 
@@ -29,13 +29,13 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
             images[i] = (TITLE_FLASH_IMAGE) { pixels[i], 16, 2 };
         }
         const VIDEO initial = g_Video;
-        TITLE_FLASH_EVENTS events = TitleFlash_Begin(images);
+        TITLE_FLASH_EVENTS events = Title_BeginFlash(images);
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_PILLAR);
         CHECK(!events.release_images && !events.complete);
         CHECK(memcmp(&g_Video, &initial, sizeof(g_Video)) == 0);
         CHECK_EQ_INT(g_Video.pages[drawing_page][640], drawing_page + 2);
         for (size_t frame = 0; frame < 18; frame++) {
-            events = TitleFlash_Advance();
+            events = Title_AdvanceFlash();
             CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
             CHECK(!events.release_images && !events.complete);
             CHECK_EQ_INT(g_Video.visible_page, 1 - frame % 2);
@@ -54,7 +54,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
             CHECK_EQ_INT(g_Video.second_address, 70);
         }
         CHECK(m_Flash.active);
-        events = TitleFlash_Advance();
+        events = Title_AdvanceFlash();
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
         CHECK(events.release_images && events.complete);
         CHECK(!m_Flash.active);
@@ -63,7 +63,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
         CHECK_EQ_INT(p_Palette->tone, 100);
         const VIDEO complete = g_Video;
         for (size_t i = 0; i < 3; i++) {
-            events = TitleFlash_Advance();
+            events = Title_AdvanceFlash();
             CHECK(events.complete && !events.release_images);
             CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
             CHECK(memcmp(&g_Video, &complete, sizeof(g_Video)) == 0);

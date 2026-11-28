@@ -3,7 +3,7 @@
 #include "tests/th02/th02_sound.h"
 #include "th02/display/text.h"
 #include "th02/hud.h"
-#include "th02/stage_bonus/logic.h"
+#include "th02/screens/bonus.h"
 
 #include <string.h>
 
@@ -62,7 +62,7 @@ TEST(normal_bonus_preserves_request_order_and_awards_existing_delta)
     const STAGE_BONUS_RUN before = run;
     REQUESTS requests = {};
     const STAGE_BONUS_VIEW view = { M_Begin, M_Row, M_Multiply, &requests };
-    const STAGE_BONUS_RESULT result = StageBonus_Grant(&run, false, &view);
+    const STAGE_BONUS_RESULT result = Bonus_Grant(&run, false, &view);
     CHECK_EQ_INT(result.sum, 1250);
     CHECK_EQ_INT(result.amount, 12500);
     CHECK_EQ_INT(result.keys, GAME_KEY_UP);
@@ -97,7 +97,7 @@ TEST(normal_bonus_wraps_word_rows_before_signed_division)
                                   .start_lives = 255 };
     REQUESTS requests = {};
     const STAGE_BONUS_VIEW view = { .row = M_Row, .context = &requests };
-    const STAGE_BONUS_RESULT result = StageBonus_Grant(&run, false, &view);
+    const STAGE_BONUS_RESULT result = Bonus_Grant(&run, false, &view);
     CHECK_EQ_INT(requests.rows[BONUS_RANK], 6144);
     CHECK_EQ_INT(requests.rows[BONUS_PERFORMANCE], 3000);
     CHECK_EQ_INT(requests.rows[BONUS_BOMBS], 2536);
@@ -119,7 +119,7 @@ TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
         REQUESTS requests = {};
         const STAGE_BONUS_VIEW view = { .multiply = M_Multiply,
                                         .context = &requests };
-        const STAGE_BONUS_RESULT result = StageBonus_Grant(&run, true, &view);
+        const STAGE_BONUS_RESULT result = Bonus_Grant(&run, true, &view);
         CHECK_EQ_INT(result.amount, amounts[i]);
         CHECK_EQ_INT(requests.digits, 7);
         CHECK_EQ_INT(m_Score.value, amounts[i]);
@@ -133,10 +133,10 @@ TEST(bonus_keeps_pending_delta_and_transfer_for_repeated_awards)
     m_Score.delta = 10;
     m_Score.transferred = 33;
     const STAGE_BONUS_RUN run = {};
-    StageBonus_Grant(&run, true, nullptr);
+    Bonus_Grant(&run, true, nullptr);
     CHECK_EQ_INT(m_Score.value, 110);
     CHECK_EQ_INT(m_Score.delta, 10);
     CHECK_EQ_INT(m_Score.transferred, 33);
-    StageBonus_Grant(&run, true, nullptr);
+    Bonus_Grant(&run, true, nullptr);
     CHECK_EQ_INT(m_Score.value, 120);
 }

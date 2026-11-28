@@ -67,11 +67,11 @@ typedef struct {
 } TITLE_EVENTS;
 
 // Starts the 18-frame title flash, requesting the pillar effect first.
-TITLE_FLASH_EVENTS TitleFlash_Begin(
+TITLE_FLASH_EVENTS Title_BeginFlash(
     const TITLE_FLASH_IMAGE images[TITLE_FLASH_IMAGE_COUNT]);
 
 // Advances the flash one frame; completion restores page zero.
-TITLE_FLASH_EVENTS TitleFlash_Advance(void);
+TITLE_FLASH_EVENTS Title_AdvanceFlash(void);
 
 // Clears the title state, once at startup.
 void Title_Init(void);

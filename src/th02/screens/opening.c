@@ -1,4 +1,4 @@
-#include "th02/opening/logic.h"
+#include "th02/screens/opening.h"
 
 #include "th02/high_score_view.h"
 #include "th02/shot_select.h"

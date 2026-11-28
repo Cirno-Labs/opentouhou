@@ -3,9 +3,9 @@
 #include "tests/th02/th02_menu.c"
 #include "tests/th02/th02_music_room.c"
 #include "tests/th02/th02_palette_fixture.h"
-#include "th02/opening/logic.c"
+#include "th02/screens/opening.c"
 #define M_Audio M_TitleAudio
-#include "th02/title.c"
+#include "th02/screens/title.c"
 #undef M_Audio
 
 #include "tests/test.h"

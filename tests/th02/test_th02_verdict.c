@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
-#include "th02/ending/verdict.c"
+#include "th02/screens/ending.c"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -69,7 +69,8 @@ static void M_Init(FIXTURE *const fixture)
             fixture->assets.masks.rows[step][y] = UINT16_MAX;
         }
     }
-    Verdict_Begin(&fixture->assets, &fixture->session, ENDING_STORY_GOOD, 0x2f);
+    Ending_BeginVerdict(
+        &fixture->assets, &fixture->session, ENDING_STORY_GOOD, 0x2f);
 }
 
 TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
@@ -82,7 +83,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
         const TH02_SESSION session = fixture->session;
         const TH02_INPUT none = {};
         CHECK_EQ_INT(g_VSync.count1, 65534);
-        CHECK(!Verdict_Update(&none));
+        CHECK(!Ending_UpdateVerdict(&none));
         CHECK_EQ_INT(m_Verdict.phase, VERDICT_FADE_IN);
         CHECK_EQ_INT(g_VSync.count1, 65534);
         uint16_t accepted = 0;
@@ -95,7 +96,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
                                             && m_Verdict.wait.key.phase
                                                 == KEY_WAIT_PRESS };
             const uint8_t before = m_Verdict.reveal.step;
-            done = Verdict_Update(&sample);
+            done = Ending_UpdateVerdict(&sample);
             if (m_Verdict.phase == VERDICT_REVEAL && m_Verdict.reveal.step == 1
                 && before != 1) {
                 CHECK(rows < ARRAY_SIZE(row_frames));
@@ -104,7 +105,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
                 rows++;
             }
             const VERDICT unchanged = m_Verdict;
-            CHECK_EQ_INT(Verdict_Update(&sample), done);
+            CHECK_EQ_INT(Ending_UpdateVerdict(&sample), done);
             CHECK(memcmp(&unchanged, &m_Verdict, sizeof(unchanged)) == 0);
         }
         CHECK(done);
@@ -117,7 +118,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
         CHECK_EQ_INT(g_Video.visible_page, 0);
         CHECK_EQ_INT(g_Grcg->mode, 0);
         CHECK(memcmp(&session, &fixture->session, sizeof(session)) == 0);
-        CHECK(Verdict_Update(nullptr));
+        CHECK(Ending_UpdateVerdict(nullptr));
         Arena_Free(&fixture->arena);
         Mem_Free(fixture);
     }
@@ -129,30 +130,30 @@ TEST(
     FIXTURE *const fixture = Mem_Alloc(sizeof(*fixture));
     M_Init(fixture);
     TH02_INPUT sample = { .shot = true };
-    CHECK(!Verdict_Update(&sample));
+    CHECK(!Ending_UpdateVerdict(&sample));
     while (m_Verdict.phase != VERDICT_CONFIRM) {
         Wait_VSync();
-        CHECK(!Verdict_Update(&sample));
+        CHECK(!Ending_UpdateVerdict(&sample));
     }
     for (size_t i = 0; i < 6; i++) {
         Wait_VSync();
-        CHECK(!Verdict_Update(&sample));
+        CHECK(!Ending_UpdateVerdict(&sample));
         CHECK_EQ_INT(g_VSync.count1, i % 2 == 0 ? 1 : 0);
         CHECK_EQ_INT(m_Verdict.wait.key.phase, KEY_WAIT_RELEASE);
     }
     sample = (TH02_INPUT) { .space = true, .up = true, .q = true };
     for (size_t i = 0; i < 12; i++) {
         Wait_VSync();
-        CHECK(!Verdict_Update(&sample));
+        CHECK(!Ending_UpdateVerdict(&sample));
         CHECK_EQ_INT(m_Verdict.phase, VERDICT_CONFIRM);
     }
     CHECK_EQ_INT(m_Verdict.wait.key.phase, KEY_WAIT_PRESS);
     sample.extra_group_0 = true;
     Wait_VSync();
-    CHECK(!Verdict_Update(&sample));
+    CHECK(!Ending_UpdateVerdict(&sample));
     CHECK_EQ_INT(m_Verdict.phase, VERDICT_CONFIRM);
     Wait_VSync();
-    CHECK(!Verdict_Update(&sample));
+    CHECK(!Ending_UpdateVerdict(&sample));
     CHECK_EQ_INT(m_Verdict.phase, VERDICT_FADE_OUT);
     CHECK_EQ_INT(g_VSync.count1, 2);
     Arena_Free(&fixture->arena);

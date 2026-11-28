@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
-#include "th02/ending/text.h"
+#include "th02/screens/ending.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -113,15 +113,15 @@ TEST(ending_reveal_keeps_delays_and_clear_separate_from_input_requests)
             Draw_ChargerInit();
 
             ENDING_TEXT text;
-            EndingText_Begin(&text, &line, 144, 332, 4, 6, 0x2f, fast != 0);
+            Ending_BeginText(&text, &line, 144, 332, 4, 6, 0x2f, fast != 0);
             const TH02_INPUT sample = { .shot = held != 0 };
-            ENDING_TEXT_EVENT event = EndingText_Step(&text, nullptr);
+            ENDING_TEXT_EVENT event = Ending_StepText(&text, nullptr);
             size_t inputs = 0;
             size_t delays = 0;
             while (event.wait != ENDING_TEXT_DONE) {
                 if (event.wait == ENDING_TEXT_INPUT) {
                     inputs++;
-                    event = EndingText_Step(&text, &sample);
+                    event = Ending_StepText(&text, &sample);
                     if (inputs == 1) {
                         CHECK_EQ_INT(g_Video.pages[1][332 * 640 + 144], 15);
                         CHECK_EQ_INT(g_Video.pages[1][332 * 640 + 160], 3);
@@ -134,7 +134,7 @@ TEST(ending_reveal_keeps_delays_and_clear_separate_from_input_requests)
                         CHECK_EQ_INT(event.frames, delays < 2 ? 6 : 2);
                     }
                     delays++;
-                    event = EndingText_Step(&text, nullptr);
+                    event = Ending_StepText(&text, nullptr);
                 }
             }
             CHECK_EQ_INT(inputs, 22);
@@ -154,7 +154,7 @@ TEST(ending_reveal_keeps_delays_and_clear_separate_from_input_requests)
             CHECK_EQ_INT(g_Grcg->mode, 0);
             CHECK_EQ_INT(g_Grcg->tiles[0], fast != 0 ? 0 : 255);
             CHECK_EQ_INT(
-                EndingText_Step(&text, nullptr).wait, ENDING_TEXT_DONE);
+                Ending_StepText(&text, nullptr).wait, ENDING_TEXT_DONE);
             Arena_Free(&arena);
         }
     }
@@ -164,15 +164,15 @@ TEST(empty_reveal_still_requests_twenty_holds)
 {
     ENDING_TEXT text;
     const DRAW_TEXT line = {};
-    EndingText_Begin(&text, &line, 0, 0, 0, 0, 0, false);
+    Ending_BeginText(&text, &line, 0, 0, 0, 0, 0, false);
     const TH02_INPUT sample = {};
-    CHECK_EQ_INT(EndingText_Step(&text, nullptr).wait, ENDING_TEXT_INPUT);
+    CHECK_EQ_INT(Ending_StepText(&text, nullptr).wait, ENDING_TEXT_INPUT);
     for (size_t i = 0; i < 20; i++) {
-        const ENDING_TEXT_EVENT event = EndingText_Step(&text, &sample);
+        const ENDING_TEXT_EVENT event = Ending_StepText(&text, &sample);
         CHECK_EQ_INT(event.wait, ENDING_TEXT_DELAY);
         CHECK_EQ_INT(event.frames, 2);
         CHECK_EQ_INT(
-            EndingText_Step(&text, nullptr).wait,
+            Ending_StepText(&text, nullptr).wait,
             i == 19 ? ENDING_TEXT_DONE : ENDING_TEXT_INPUT);
     }
 }

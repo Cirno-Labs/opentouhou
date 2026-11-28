@@ -1,4 +1,4 @@
-#include "th02/title.h"
+#include "th02/screens/title.h"
 
 #include <string.h>
 
@@ -78,7 +78,7 @@ static void M_Credits(void)
     Video_CopyPage(0);
 }
 
-TITLE_FLASH_EVENTS TitleFlash_Begin(
+TITLE_FLASH_EVENTS Title_BeginFlash(
     const TITLE_FLASH_IMAGE images[TITLE_FLASH_IMAGE_COUNT])
 {
     memset(&m_Flash, 0, sizeof(m_Flash));
@@ -88,7 +88,7 @@ TITLE_FLASH_EVENTS TitleFlash_Begin(
     return (TITLE_FLASH_EVENTS) { .force_effect = SOUND_EFFECT_PILLAR };
 }
 
-TITLE_FLASH_EVENTS TitleFlash_Advance(void)
+TITLE_FLASH_EVENTS Title_AdvanceFlash(void)
 {
     TITLE_FLASH_EVENTS events = { .force_effect = SOUND_EFFECT_NONE };
     if (!m_Flash.active) {
@@ -181,13 +181,13 @@ TITLE_EVENTS Title_Step(void)
         break;
     case TITLE_HOLD: {
         const TITLE_FLASH_EVENTS flash =
-            TitleFlash_Begin(m_Title.assets->flash);
+            Title_BeginFlash(m_Title.assets->flash);
         M_Audio(&events, TITLE_FORCE_EFFECT, false, flash.force_effect);
         m_Title.phase = TITLE_FLASHING;
         break;
     }
     case TITLE_FLASHING: {
-        const TITLE_FLASH_EVENTS flash = TitleFlash_Advance();
+        const TITLE_FLASH_EVENTS flash = Title_AdvanceFlash();
         if (flash.complete) {
             events.release_images = flash.release_images ? 0x1c : 0;
             m_Title.phase = TITLE_CREDITS;

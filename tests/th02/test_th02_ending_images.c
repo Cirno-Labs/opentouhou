@@ -2,7 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
-#include "th02/ending/images.h"
+#include "th02/screens/ending.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -245,7 +245,7 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
         memset(g_Video.pages[0], 3, VIDEO_PAGE_SIZE * 2);
         images.images[id].transparent = 14;
         images.images[id].x = images.images[id].y = 16;
-        EndingImages_Draw(&images, (ENDING_IMAGE)id);
+        Ending_DrawImage(&images, (ENDING_IMAGE)id);
         CHECK(memcmp(initial, g_Video.palette, sizeof(initial)) == 0);
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
             CHECK_EQ_INT(g_Video.pages[0][i], 3);
@@ -260,11 +260,11 @@ TEST(drawing_and_palette_changes_are_separate_and_keep_live_state)
 
     Palette_Init();
     p_Palette->tone = 76;
-    EndingImages_ApplyPalette(&images, ENDING_IMAGE_CREDITS_3);
+    Ending_ApplyImagePalette(&images, ENDING_IMAGE_CREDITS_3);
     memset(p_Palette->colors, 0x23, sizeof(p_Palette->colors));
     images.colors[0].size = 3;
     memcpy(images.colors[0].bytes, (uint8_t[]) { 2, 0x1a, 0xe2 }, 3);
-    EndingImages_Recolor(&images, ENDING_COLOR_CREDITS_1_B);
+    Ending_RecolorImage(&images, ENDING_COLOR_CREDITS_1_B);
     CHECK_EQ_INT(p_Palette->colors[0][0], 0x22);
     CHECK_EQ_INT(p_Palette->colors[0][1], 0xba);
     CHECK_EQ_INT(p_Palette->colors[0][2], 0xe2);
