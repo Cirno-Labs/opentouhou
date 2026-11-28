@@ -1,9 +1,8 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_boss_hp.h"
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
-#include "tests/th02/th02_random_fixture.h"
-#include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
 #include "th02/bosses/boss.h"
 #include "th02/effects.c"
@@ -82,7 +81,7 @@ TEST(hit_reads_live_shots_and_adds_scaled_damage_to_the_running_total)
     CHECK(damage > 0);
     CHECK_EQ_INT(total, (int16_t)(32767 + damage * 2));
     CHECK_EQ_INT(shot->age, 2);
-    CHECK_EQ_INT(m_Score.delta, damage);
+    CHECK_EQ_INT(fake_Score.delta, damage);
 }
 
 TEST(select_patterns_borrows_the_bank_and_imports_the_optional_palette)

@@ -1,10 +1,32 @@
 #include "tests/test.h"
-#include "tests/th02/th02_tram_fixture.h"
 #include "th02/display/text.h"
 
 #include "core/base/memory.h"
 
 #include <string.h>
+
+// g_Tram is read-only outside th02/display/text.c; this is the module's own
+// unit test, so setup that needs an exact code/attribute at a cell goes
+// through the real Text_PutCharacter entry point (which stores at any x/y,
+// including the hidden tail) instead of a write cast.
+static void M_FillAllCells(const uint16_t code, const uint16_t attribute)
+{
+    const TRAM_CHARACTER character = { .code = code, .wide = false };
+    for (int cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
+        Text_PutCharacter(
+            (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
+            &character, attribute);
+    }
+}
+
+static void M_PutCell(
+    const int cell, const uint16_t code, const uint16_t attribute)
+{
+    const TRAM_CHARACTER character = { .code = code, .wide = false };
+    Text_PutCharacter(
+        (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
+        &character, attribute);
+}
 
 TEST(console_clear_homes_the_software_cursor_and_keeps_hidden_cells_and_flags)
 {
@@ -14,7 +36,7 @@ TEST(console_clear_homes_the_software_cursor_and_keeps_hidden_cells_and_flags)
         0xe5,
     };
     for (size_t mode = 0; mode < ARRAY_SIZE(attributes); mode++) {
-        memset(&m_Tram, 0x99, sizeof(m_Tram));
+        M_FillAllCells(0x9999, 0x9999);
         TRAM_CONSOLE console;
         Text_ConsoleInit(&console, attributes[mode]);
         CHECK(console.cursor_visible && console.system_line_visible);
@@ -27,9 +49,9 @@ TEST(console_clear_homes_the_software_cursor_and_keeps_hidden_cells_and_flags)
         CHECK_EQ_INT(console.attribute, attributes[mode]);
         CHECK(!console.cursor_visible && !console.system_line_visible);
         for (size_t i = 0; i < TRAM_PLANE_CELLS; i++) {
-            CHECK_EQ_INT(m_Tram.codes[i], i < 2000 ? ' ' : 0x9999);
+            CHECK_EQ_INT(g_Tram->codes[i], i < 2000 ? ' ' : 0x9999);
             CHECK_EQ_INT(
-                m_Tram.attributes[i], i < 2000 ? attributes[mode] : 0x9999);
+                g_Tram->attributes[i], i < 2000 ? attributes[mode] : 0x9999);
         }
     }
 }
@@ -43,7 +65,7 @@ TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
     bank.rows[1][0] = 0xffff;
     Text_PutGaiji(8, 0, 1, 0xe3);
     Text_PutGaiji(10, 0, 1, 0xe1);
-    const TRAM saved = m_Tram;
+    const TRAM saved = *g_Tram;
     TRAM_DISPLAY display;
     Text_DisplayInit(&display, 2);
     display.first_cell = 8;
@@ -69,7 +91,7 @@ TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
     CHECK_EQ_INT(next, ARRAY_SIZE(transitions));
     CHECK_EQ_INT(display.first_cell, 8);
     CHECK(display.visible);
-    CHECK(memcmp(&m_Tram, &saved, sizeof(m_Tram)) == 0);
+    CHECK(memcmp(g_Tram, &saved, sizeof(*g_Tram)) == 0);
     Mem_Free(pixels);
 }
 
@@ -99,14 +121,14 @@ TEST(visible_fill_keeps_both_plane_tails)
 {
     Text_InitRam();
     for (size_t cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-        CHECK_EQ_INT(m_Tram.codes[cell], 0);
-        CHECK_EQ_INT(m_Tram.attributes[cell], 0);
+        CHECK_EQ_INT(g_Tram->codes[cell], 0);
+        CHECK_EQ_INT(g_Tram->attributes[cell], 0);
     }
-    memset(&m_Tram, 0xa5, sizeof(m_Tram));
+    M_FillAllCells(0xa5a5, 0xa5a5);
     Text_Fill(0x20, 0x1234);
     for (size_t cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-        CHECK_EQ_INT(m_Tram.codes[cell], cell < 2000 ? 0x20 : 0xa5a5);
-        CHECK_EQ_INT(m_Tram.attributes[cell], cell < 2000 ? 0x1234 : 0xa5a5);
+        CHECK_EQ_INT(g_Tram->codes[cell], cell < 2000 ? 0x20 : 0xa5a5);
+        CHECK_EQ_INT(g_Tram->attributes[cell], cell < 2000 ? 0x1234 : 0xa5a5);
     }
 }
 
@@ -114,20 +136,20 @@ TEST(gaiji_codes_keep_both_halves_and_spill_across_rows)
 {
     Text_InitRam();
     Text_PutGaiji(79, 0, 0x127f, 0x34e1);
-    CHECK_EQ_INT(m_Tram.codes[79], 0x7f56);
-    CHECK_EQ_INT(m_Tram.codes[80], 0xff56);
-    CHECK_EQ_INT(m_Tram.attributes[79], 0x34e1);
-    CHECK_EQ_INT(m_Tram.attributes[80], 0x34e1);
+    CHECK_EQ_INT(g_Tram->codes[79], 0x7f56);
+    CHECK_EQ_INT(g_Tram->codes[80], 0xff56);
+    CHECK_EQ_INT(g_Tram->attributes[79], 0x34e1);
+    CHECK_EQ_INT(g_Tram->attributes[80], 0x34e1);
     Text_PutGaiji(79, 24, 128, 0x21);
-    CHECK_EQ_INT(m_Tram.codes[1999], 0x57);
-    CHECK_EQ_INT(m_Tram.codes[2000], 0x8057);
-    CHECK_EQ_INT(m_Tram.attributes[2000], 0x21);
+    CHECK_EQ_INT(g_Tram->codes[1999], 0x57);
+    CHECK_EQ_INT(g_Tram->codes[2000], 0x8057);
+    CHECK_EQ_INT(g_Tram->attributes[2000], 0x21);
     Text_PutGaiji(0, 0, 0, 0xe1);
-    CHECK_EQ_INT(m_Tram.codes[0], 0x56);
-    CHECK_EQ_INT(m_Tram.codes[1], 0x8056);
+    CHECK_EQ_INT(g_Tram->codes[0], 0x56);
+    CHECK_EQ_INT(g_Tram->codes[1], 0x8056);
     Text_PutGaiji(2, 0, 255, 0xe1);
-    CHECK_EQ_INT(m_Tram.codes[2], 0x7f57);
-    CHECK_EQ_INT(m_Tram.codes[3], 0xff57);
+    CHECK_EQ_INT(g_Tram->codes[2], 0x7f57);
+    CHECK_EQ_INT(g_Tram->codes[3], 0xff57);
 }
 
 TEST(gaiji_strings_keep_overlap_and_offset_wrap)
@@ -139,40 +161,40 @@ TEST(gaiji_strings_keep_overlap_and_offset_wrap)
         0x0156, 0x8156, 0x0057, 0x8057, 0x7f57, 0xff57,
     };
     for (size_t cell = 0; cell < 6; cell++) {
-        CHECK_EQ_INT(m_Tram.codes[78 + cell], expected[cell]);
-        CHECK_EQ_INT(m_Tram.attributes[78 + cell], 0xabcd);
+        CHECK_EQ_INT(g_Tram->codes[78 + cell], expected[cell]);
+        CHECK_EQ_INT(g_Tram->attributes[78 + cell], 0xabcd);
     }
-    CHECK_EQ_INT(m_Tram.codes[84], 0);
+    CHECK_EQ_INT(g_Tram->codes[84], 0);
     const uint8_t empty[] = { 0 };
-    const TRAM before = m_Tram;
+    const TRAM before = *g_Tram;
     Text_PutGaijiString(0, 0, empty, 0);
-    CHECK(memcmp(&m_Tram, &before, sizeof(m_Tram)) == 0);
+    CHECK(memcmp(g_Tram, &before, sizeof(*g_Tram)) == 0);
     Text_PutGaijiString(32767, 0, glyphs, 0x1234);
-    CHECK_EQ_INT(m_Tram.codes[0], 0x8156);
-    CHECK_EQ_INT(m_Tram.codes[1], 0x0057);
-    CHECK_EQ_INT(m_Tram.codes[2], 0x8057);
-    CHECK_EQ_INT(m_Tram.codes[3], 0x7f57);
-    CHECK_EQ_INT(m_Tram.codes[4], 0xff57);
-    CHECK_EQ_INT(m_Tram.attributes[0], 0x1234);
-    CHECK_EQ_INT(m_Tram.attributes[4], 0x1234);
+    CHECK_EQ_INT(g_Tram->codes[0], 0x8156);
+    CHECK_EQ_INT(g_Tram->codes[1], 0x0057);
+    CHECK_EQ_INT(g_Tram->codes[2], 0x8057);
+    CHECK_EQ_INT(g_Tram->codes[3], 0x7f57);
+    CHECK_EQ_INT(g_Tram->codes[4], 0xff57);
+    CHECK_EQ_INT(g_Tram->attributes[0], 0x1234);
+    CHECK_EQ_INT(g_Tram->attributes[4], 0x1234);
     Text_PutGaiji(4096, 0, 2, 0x4321);
-    CHECK_EQ_INT(m_Tram.attributes[0], 0x0256);
-    CHECK_EQ_INT(m_Tram.attributes[1], 0x8256);
+    CHECK_EQ_INT(g_Tram->attributes[0], 0x0256);
+    CHECK_EQ_INT(g_Tram->attributes[1], 0x8256);
 }
 
 TEST(attribute_boxes_preserve_codes_and_other_cells)
 {
-    memset(&m_Tram, 0xa5, sizeof(m_Tram));
+    M_FillAllCells(0xa5a5, 0xa5a5);
     Text_FillAttributes(4, 1, 51, 23, 0x0501);
     Text_FillAttributes(79, 24, 79, 24, 0x8021);
     for (size_t cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-        CHECK_EQ_INT(m_Tram.codes[cell], 0xa5a5);
+        CHECK_EQ_INT(g_Tram->codes[cell], 0xa5a5);
         const size_t x = cell % 80;
         const size_t y = cell / 80;
         const uint16_t expected = cell == 1999       ? 0x8021
             : x >= 4 && x <= 51 && y >= 1 && y <= 23 ? 0x0501
                                                      : 0xa5a5;
-        CHECK_EQ_INT(m_Tram.attributes[cell], expected);
+        CHECK_EQ_INT(g_Tram->attributes[cell], expected);
     }
 }
 
@@ -199,8 +221,7 @@ TEST(scanout_alternates_custom_halves_and_pairs_normal_wide_glyphs)
         0x0156, 0x8257, 0x8156, 'A', 0x0156, 0x2321, 0x0156, 0x8156,
     };
     for (size_t cell = 0; cell < 8; cell++) {
-        m_Tram.codes[cell] = codes[cell];
-        m_Tram.attributes[cell] = cell == 6 ? 0x81 : 0xe1;
+        M_PutCell((int)cell, codes[cell], cell == 6 ? 0x81 : 0xe1);
     }
     uint8_t *const pixels = Mem_Alloc(640 * 400);
     Text_Scanout(&bank, &font, 0, true, pixels, 640);
@@ -225,13 +246,12 @@ TEST(scanout_preserves_hidden_reverse_blink_and_cross_cell_lines)
     Text_InitRam();
     GAIJI bank = {};
     const TRAM_FONT font = { M_FontRow, nullptr };
-    m_Tram.attributes[0] = 0xe5;
-    m_Tram.codes[1] = 'A';
-    m_Tram.attributes[1] = 0x63;
-    m_Tram.attributes[2] = 0x29;
-    m_Tram.attributes[3] = 0x81;
-    m_Tram.attributes[4] = 0x11;
-    m_Tram.attributes[5] = 0x44;
+    M_PutCell(0, 0, 0xe5);
+    M_PutCell(1, 'A', 0x63);
+    M_PutCell(2, 0, 0x29);
+    M_PutCell(3, 0, 0x81);
+    M_PutCell(4, 0, 0x11);
+    M_PutCell(5, 0, 0x44);
     uint8_t *const pixels = Mem_Alloc(640 * 400);
     Text_Scanout(&bank, &font, 0, false, pixels, 640);
     for (size_t y = 0; y < 16; y++) {
@@ -267,13 +287,10 @@ TEST(scanout_wraps_text_fetches_and_restarts_halves_at_each_row)
     for (size_t y = 0; y < 16; y++) {
         bank.rows[1][y] = 0x8001;
     }
-    m_Tram.codes[4095] = 0x0156;
-    m_Tram.codes[0] = 0x8156;
-    m_Tram.codes[79] = 0x8156;
-    m_Tram.attributes[4095] = 0xe1;
-    m_Tram.attributes[0] = 0xe1;
-    m_Tram.attributes[79] = 0xe1;
-    const TRAM before = m_Tram;
+    M_PutCell(4095, 0x0156, 0xe1);
+    M_PutCell(0, 0x8156, 0xe1);
+    M_PutCell(79, 0x8156, 0xe1);
+    const TRAM before = *g_Tram;
     const GAIJI bank_before = bank;
     const TRAM_FONT font = {};
     uint8_t *const pixels = Mem_Alloc(648 * 400);
@@ -288,7 +305,7 @@ TEST(scanout_wraps_text_fetches_and_restarts_halves_at_each_row)
             CHECK_EQ_INT(pixels[y * 648 + x], 0xa5);
         }
     }
-    CHECK(memcmp(&m_Tram, &before, sizeof(m_Tram)) == 0);
+    CHECK(memcmp(g_Tram, &before, sizeof(*g_Tram)) == 0);
     CHECK(memcmp(&bank, &bank_before, sizeof(bank)) == 0);
     Mem_Free(pixels);
 }

@@ -1,13 +1,13 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/random.h"
+#include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_player_graphics.h"
-#include "tests/th02/th02_random_fixture.h"
-#include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
 #include "th02/items.c"
 #include "th02/items.h"
-#include "th02/performance.c"
 #include "th02/player.h"
 
 #include <string.h>
@@ -24,9 +24,9 @@ static void M_Init(FIXTURE *const fixture)
     Items_Init();
     M_ResetPointNumbersStage(4);
     Score_Init();
-    memset(&m_Performance, 0, sizeof(m_Performance));
+    memset(&fake_Performance, 0, sizeof(fake_Performance));
     Text_InitRam();
-    memset(&m_Rng, 0, sizeof(m_Rng));
+    memset(&fake_Rng, 0, sizeof(fake_Rng));
     Player_Init();
 }
 
@@ -59,7 +59,7 @@ TEST(full_bank_consumes_overrides_and_wrapped_cycle_keeps_consecutive_attempts)
     Items_AddRandom(200, 300);
     CHECK_EQ_INT(m_Items.big_power, 0);
     CHECK_EQ_INT(m_Items.cycle, 99);
-    CHECK_EQ_INT(m_Rng.cursor, 0);
+    CHECK_EQ_INT(fake_Rng.cursor, 0);
     m_Items.frame = 123;
     m_Items.overflow = 17;
     m_Items.slots[0].age = 23;
@@ -80,16 +80,16 @@ TEST(full_bank_consumes_overrides_and_wrapped_cycle_keeps_consecutive_attempts)
     CHECK_EQ_INT(m_Items.slots[0].age, 23);
     CHECK_EQ_INT(m_Items.slots[0].speed_y, 99);
     m_Items.cycle = 255;
-    m_Rng.cursor = 255;
-    m_Rng.ring[255] = 18;
+    fake_Rng.cursor = 255;
+    fake_Rng.ring[255] = 18;
     Items_AddRandom(200, 300);
     CHECK_EQ_INT(m_Items.slots[0].kind, ITEM_BOMB);
     CHECK_EQ_INT(m_Items.cycle, 0);
-    CHECK_EQ_INT(m_Rng.cursor, 0);
+    CHECK_EQ_INT(fake_Rng.cursor, 0);
     Items_AddRandom(200, 300);
     CHECK_EQ_INT(m_Items.slots[1].kind, ITEM_POINT);
     CHECK_EQ_INT(m_Items.cycle, 1);
-    CHECK_EQ_INT(m_Rng.cursor, 1);
+    CHECK_EQ_INT(fake_Rng.cursor, 1);
     M_Free(&fixture);
 }
 
@@ -101,19 +101,19 @@ TEST(partial_recovery_uses_player_zone_and_gameover_drops_do_not_consume_rng)
         m_Items.slots[i].state = ENTITY_REMOVE;
     }
     m_Player.current.x = 128;
-    m_Rng.ring[0] = 1;
+    fake_Rng.ring[0] = 1;
     Items_Drop(300, 320);
     CHECK_EQ_INT(m_Items.slots[0].kind, ITEM_POWER);
     CHECK_EQ_INT(m_Items.slots[0].drift_x, 2);
     CHECK_EQ_INT(m_Items.slots[0].speed_y, -80);
     CHECK_EQ_INT(m_Items.slots[0].position[0].x, 300);
-    CHECK_EQ_INT(m_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Rng.cursor, 2);
     for (size_t i = 0; i < ITEM_COUNT; i++) {
         m_Items.slots[i].state = ENTITY_FREE;
     }
     m_Miss.item_gameover = 1;
     Items_Drop(300, 320);
-    CHECK_EQ_INT(m_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Rng.cursor, 2);
     for (size_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(m_Items.slots[i].kind, ITEM_BIG_POWER);
         CHECK_EQ_INT(m_Items.slots[i].state, ENTITY_ACTIVE);
@@ -134,10 +134,10 @@ TEST(capped_bomb_rewards_precede_removal_effect_skill_commit_and_ranked_delta)
         .position = { { 200, 1600 }, { 200, 1600 } },
     };
     m_Player.current = (ENTITY_POINT) { 200, 100 };
-    m_Score.bombs = 5;
-    m_Score.delta = 10;
-    m_Performance.collected = 16;
-    m_Performance.item_skill = INT16_MAX;
+    fake_Score.bombs = 5;
+    fake_Score.delta = 10;
+    fake_Performance.collected = 16;
+    fake_Performance.item_skill = INT16_MAX;
     Items_Update(
         (PLAYFIELD_PAGES) { 0, 0, 0 }, 4, &fixture.graphics.patterns,
         &fixture.font);
@@ -150,9 +150,9 @@ TEST(capped_bomb_rewards_precede_removal_effect_skill_commit_and_ranked_delta)
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 13);
-    CHECK_EQ_INT(m_Performance.collected, 0);
-    CHECK_EQ_INT(m_Performance.item_skill, INT16_MIN);
-    CHECK_EQ_INT(m_Score.delta, 10 + 6553 * 8);
+    CHECK_EQ_INT(fake_Performance.collected, 0);
+    CHECK_EQ_INT(fake_Performance.item_skill, INT16_MIN);
+    CHECK_EQ_INT(fake_Score.delta, 10 + 6553 * 8);
     TestSound_Free(&sound);
     M_Free(&fixture);
 }

@@ -1,6 +1,6 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_palette_fixture.h"
-#include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/hud.h"
 #include "th02/screens/bonus.c"
@@ -21,10 +21,10 @@ static void M_Init(FIXTURE *const f)
     Text_InitRam();
     Palette_Init();
     Score_Init();
-    m_Score.value = 99990;
-    m_Score.delta = 10;
-    m_Score.transferred = 17;
-    m_Score.lives = 4;
+    fake_Score.value = 99990;
+    fake_Score.delta = 10;
+    fake_Score.transferred = 17;
+    fake_Score.lives = 4;
     TestSound_Init(&f->sound);
     Audio_PlayEffect(SOUND_EFFECT_ITEM);
 }
@@ -41,10 +41,10 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
         Bonus_Begin(&f.assets, &run, false, 2, &held);
     CHECK_EQ_INT(result.amount, 2700);
     CHECK_EQ_INT(result.keys, GAME_KEY_UP);
-    CHECK_EQ_INT(m_Score.value, 102700);
-    CHECK_EQ_INT(m_Score.delta, 2710);
-    CHECK_EQ_INT(m_Score.transferred, 17);
-    CHECK_EQ_INT(m_Score.lives, 5);
+    CHECK_EQ_INT(fake_Score.value, 102700);
+    CHECK_EQ_INT(fake_Score.delta, 2710);
+    CHECK_EQ_INT(fake_Score.transferred, 17);
+    CHECK_EQ_INT(fake_Score.lives, 5);
     TestSound_Check(&f.sound, 8);
     CHECK_EQ_INT(p_Palette->tone, 62);
     for (unsigned i = 0; i < 8; i++) {
@@ -72,9 +72,9 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     Wait_VSync();
     CHECK(!Bonus_Update(&held));
     CHECK(!Bonus_Update(&release));
-    CHECK_EQ_INT(m_Score.value, 102700);
-    CHECK_EQ_INT(m_Score.delta, 2710);
-    CHECK_EQ_INT(m_Score.transferred, 17);
+    CHECK_EQ_INT(fake_Score.value, 102700);
+    CHECK_EQ_INT(fake_Score.delta, 2710);
+    CHECK_EQ_INT(fake_Score.transferred, 17);
     TestSound_Check(&f.sound, -1);
     CHECK_EQ_INT(p_Palette->tone, 62);
     CHECK_EQ_INT(m_Bonus.waits, 1);
@@ -91,9 +91,9 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK(!Bonus_Update(&held));
     Wait_VSync();
     CHECK(Bonus_Update(&held));
-    CHECK_EQ_INT(m_Score.value, 102700);
-    CHECK_EQ_INT(m_Score.delta, 2710);
-    CHECK_EQ_INT(m_Score.transferred, 17);
+    CHECK_EQ_INT(fake_Score.value, 102700);
+    CHECK_EQ_INT(fake_Score.delta, 2710);
+    CHECK_EQ_INT(fake_Score.transferred, 17);
     TestSound_Check(&f.sound, -1);
     const SCORE awarded = *g_Score;
     Bonus_Init();
@@ -108,17 +108,17 @@ TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
 {
     FIXTURE f;
     M_Init(&f);
-    m_Score.value = m_Score.delta = 0;
+    fake_Score.value = fake_Score.delta = 0;
     const STAGE_BONUS_RUN run = { .point_items = 1, .sigma_frames = 1234 };
     const TH02_INPUT input = {};
     const STAGE_BONUS_RESULT result =
         Bonus_Begin(&f.assets, &run, true, 1, &input);
     CHECK_EQ_INT(result.amount, 6876);
-    CHECK_EQ_INT(m_Score.value, 6876);
-    CHECK_EQ_INT(m_Score.delta, 6876);
+    CHECK_EQ_INT(fake_Score.value, 6876);
+    CHECK_EQ_INT(fake_Score.delta, 6876);
     TestSound_Check(&f.sound, -1);
     CHECK(!Bonus_Update(&input));
-    CHECK_EQ_INT(m_Score.value, 6876);
+    CHECK_EQ_INT(fake_Score.value, 6876);
     TH02_INPUT press = { .shot = true };
     for (unsigned frame = 0; frame < 4; frame++) {
         Wait_VSync();
@@ -133,6 +133,6 @@ TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
     CHECK_EQ_INT(m_Bonus.waits, 0);
     CHECK(Bonus_Update(nullptr));
     CHECK_EQ_INT(m_Bonus.waits, 0);
-    CHECK_EQ_INT(m_Score.value, 6876);
+    CHECK_EQ_INT(fake_Score.value, 6876);
     TestSound_Free(&f.sound);
 }

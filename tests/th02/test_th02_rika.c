@@ -1,8 +1,9 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/random.h"
+#include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
-#include "tests/th02/th02_random_fixture.h"
-#include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background_private.h"
 #include "th02/bomb.c"
@@ -12,7 +13,6 @@
 #include "th02/display/video.h"
 #include "th02/effects.c"
 #include "th02/effects.h"
-#include "th02/performance.c"
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/shots.c"
@@ -80,7 +80,7 @@ TEST(rika_first_attack_emits_aimed_triple_and_wide_fan)
 {
     FIXTURE f;
     M_Init(&f);
-    m_Performance.value = 0;
+    fake_Performance.value = 0;
     BOSS_STATE *const boss = p_BossState;
     M_BeginCore(boss, 1);
     boss->phase_frame = 63;
@@ -277,7 +277,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(g_Stage->world.progression, 1);
     CHECK_EQ_INT(Boss_State()->damage, 2260);
     CHECK_EQ_INT(Boss_State()->defeated, 0);
-    CHECK_EQ_INT(m_Score.delta, 1);
+    CHECK_EQ_INT(fake_Score.delta, 1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 4);
     CHECK_EQ_INT(
@@ -290,7 +290,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(g_Stage->world.progression, 1);
     CHECK_EQ_INT(Boss_State()->damage, 2261);
     CHECK_EQ_INT(Boss_State()->defeated, 1);
-    CHECK_EQ_INT(m_Score.delta, 20002);
+    CHECK_EQ_INT(fake_Score.delta, 20002);
     CHECK_EQ_INT(g_Player->invincibility, 200);
     CHECK_EQ_INT(m_Rika.frame, 2);
     CHECK_EQ_INT(g_Sparks->next, next);
@@ -304,7 +304,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
         CHECK_EQ_INT(m_Rika.kill_frame, frame == 80 ? 0 : frame);
     }
     CHECK_EQ_INT(g_Sparks->next, (next + 160) % SPARK_COUNT);
-    CHECK_EQ_INT(m_Score.delta, 20002);
+    CHECK_EQ_INT(fake_Score.delta, 20002);
     CHECK_EQ_INT(f.session.frame, 713);
     CHECK_EQ_INT(g_Stage->world.frame, 2);
     p_Stage->world.progression = 2;
