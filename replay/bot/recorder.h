@@ -44,7 +44,7 @@
 // without fork, each candidate plays its run from a fresh start, for the
 // same result.
 
-#define RECORDER_SCORE_MAX 4
+#define RECORDER_SCORE_MAX 5
 
 // How far a run got, compared in order: the first value decides, then the
 // next breaks ties.
