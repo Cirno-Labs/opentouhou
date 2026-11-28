@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
-#include "th02/sound_effects.h"
 #include "th02/wait.h"
 
 typedef struct {

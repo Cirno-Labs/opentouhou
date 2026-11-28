@@ -1,11 +1,11 @@
 #include "th02/stage_effects.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/random.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 
 #include "core/base/assert.h"
@@ -152,7 +152,7 @@ static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
         return;
     }
     if (frame == 168) {
-        SoundEffects_Play(SOUND_EFFECT_BLAST);
+        Audio_PlayEffect(SOUND_EFFECT_BLAST);
     } else if (frame < 200) {
         if (frame <= 180) {
             Palette_SetTone((frame & 1) * 70 + 100);

@@ -4,16 +4,6 @@
 
 #include <string.h>
 
-void Demo_ConfigureSession(TH02_SESSION *const session)
-{
-    static const uint8_t stages[] = { 3, 2, 1 };
-    static const uint8_t shots[] = { 0, 2, 1 };
-    ASSERT(session->demo_num >= 1 && session->demo_num <= 3);
-    session->stage = stages[session->demo_num - 1];
-    session->shot_type = shots[session->demo_num - 1];
-    session->frame = 18;
-}
-
 void Demo_Begin(DEMO *const demo, const DEMO_RECORD *const record)
 {
     memset(demo, 0, sizeof(*demo));

@@ -5,7 +5,6 @@
 // closing fade.
 
 #include "th02/assets/demos.h"
-#include "th02/session.h"
 
 #define DEMO_PLAY_COUNT (DEMO_INPUT_COUNT - 50)
 
@@ -14,9 +13,6 @@ typedef struct {
     uint16_t frame;
     bool ending;
 } DEMO;
-
-// Sets the demo's stage, shot and frame 18 in session.
-void Demo_ConfigureSession(TH02_SESSION *session);
 
 // Starts playing record, which must outlive the playback.
 void Demo_Begin(DEMO *demo, const DEMO_RECORD *record);

@@ -2,7 +2,7 @@
 
 #include "th02/display/palette.h"
 #include "th02/gameplay/memory.h"
-#include "th02/hooks.h"
+#include "th02/program.h"
 #include "th02/score.h"
 #include "th02/shots/hit.h"
 #include "th02/stage.h"
@@ -10,6 +10,11 @@
 #include "pc98/zun/math16.h"
 
 #include <string.h>
+
+// Replay hooks live on the program side (th02/program.h); the global that
+// backs them is defined here, the only th02_lib consumer, so boss/midboss
+// tests that link th02_lib alone need not also link th02_main_lib.
+TH02_HOOKS g_Th02Hooks;
 
 void Boss_ResetDamage(int16_t *const damage, const int16_t threshold)
 {

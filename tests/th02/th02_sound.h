@@ -1,7 +1,7 @@
 #pragma once
 
 #include "tests/test.h"
-#include "th02/sound_effects.h"
+#include "th02/audio.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -48,7 +48,7 @@ static inline void TestSound_Init(TEST_SOUND *const sound)
         Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &sound->actual)));
     CHECK(Result_Ignore(
         Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &sound->expected)));
-    SoundEffects_Init(sound->actual);
+    Audio_InitEffects(sound->actual);
 }
 
 static inline void TestSound_Check(TEST_SOUND *const sound, const int id)
@@ -65,7 +65,7 @@ static inline void TestSound_Check(TEST_SOUND *const sound, const int id)
 
 static inline void TestSound_Free(TEST_SOUND *const sound)
 {
-    SoundEffects_Init(nullptr);
+    Audio_InitEffects(nullptr);
     Arena_Free(&sound->arena);
 }
 

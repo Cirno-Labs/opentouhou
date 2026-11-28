@@ -54,7 +54,7 @@ static inline void TestGameplay_FixtureInit(FIXTURE *const fixture)
 {
     TestStageFlow_Boss(nullptr);
     TestBossExplosion_Observe(nullptr);
-    SoundEffects_Init(nullptr);
+    Audio_InitEffects(nullptr);
     memset(p_Palette, 0, sizeof(*p_Palette));
     Draw_ChargerInit();
     Text_InitRam();
@@ -153,7 +153,7 @@ static inline void TestGameplay_FinishReveal(
     CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_REVEAL);
     const int32_t session_frame = f->session.frame;
     for (unsigned i = 0; i < 42; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(input), GAMEPLAY_RUNNING);
         CHECK_EQ_INT(g_Stage->world.frame, 0);
         CHECK_EQ_INT(f->session.frame, session_frame);

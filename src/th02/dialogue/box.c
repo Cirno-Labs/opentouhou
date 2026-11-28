@@ -44,12 +44,12 @@ DIALOGUE_RESULT DialogueBox_Update(
     }
     ASSERT(sample != nullptr);
     if (dialogue->phase == DIALOGUE_CONFIRM_INPUT) {
-        GameInput_BeginWait(&dialogue->wait, sample);
+        Input_BeginWait(&dialogue->wait, sample);
         dialogue->phase = DIALOGUE_CONFIRM_FRAMES;
         return DIALOGUE_FRAME;
     }
     if (dialogue->phase == DIALOGUE_CONFIRM_FRAMES) {
-        if (GameInput_AdvanceWait(&dialogue->wait, sample)) {
+        if (Input_AdvanceWait(&dialogue->wait, sample)) {
             dialogue->runtime->box++;
             dialogue->phase = DIALOGUE_FINISHED;
             return DIALOGUE_DONE;
@@ -57,7 +57,7 @@ DIALOGUE_RESULT DialogueBox_Update(
         return DIALOGUE_FRAME;
     }
     ASSERT(dialogue->phase == DIALOGUE_REVEAL);
-    dialogue->runtime->keys = GameInput_Sense(sample);
+    dialogue->runtime->keys = Input_Sense(sample);
     const DIALOGUE_VIEW *const view = dialogue->view;
     if (view != nullptr && view->face != nullptr) {
         view->face(view->context, dialogue->face);

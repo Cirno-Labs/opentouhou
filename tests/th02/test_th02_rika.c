@@ -73,7 +73,7 @@ static void M_Init(FIXTURE *const f)
     Score_Init();
     Player_Init();
     Sparks_Init();
-    SoundEffects_Init(nullptr);
+    Audio_InitEffects(nullptr);
     Boss_Init(p_BossState);
     M_InitCore();
 }
@@ -281,7 +281,7 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     CHECK_EQ_INT(BossFight_State()->damage, 2260);
     CHECK_EQ_INT(BossFight_State()->defeated, 0);
     CHECK_EQ_INT(m_Score.delta, 1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 4);
     CHECK_EQ_INT(
         g_Video.pages[g_Video.drawing_page][48 * VIDEO_WIDTH + 191], 15);

@@ -76,7 +76,7 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     const STAGE_BONUS_ASSETS assets = {};
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    SoundEffects_Play(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(SOUND_EFFECT_ITEM);
     const STAGE_BONUS_VIEW view = StageBonusRender_View(&assets);
     Score_Init();
     m_Score.value = 99999;

@@ -4,10 +4,10 @@
 // opens while the tone falls, the flash over three images and the ZUN
 // credit, stepped one event at a time.
 
+#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
-#include "th02/sound_effects.h"
 
 #define TITLE_FLASH_IMAGE_COUNT 3
 

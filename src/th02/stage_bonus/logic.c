@@ -1,7 +1,7 @@
 #include "th02/stage_bonus/logic.h"
 
+#include "th02/audio.h"
 #include "th02/score.h"
-#include "th02/sound_effects.h"
 #include "th02/stage_bonus/render.h"
 #include "th02/wait.h"
 
@@ -95,9 +95,9 @@ STAGE_BONUS_RESULT StageBonus_Grant(
     }
     const int32_t amount = total_x10 / 10;
     Score_AddPoints((uint32_t)amount);
-    SoundEffects_Reset();
+    Audio_ResetEffects();
     Score_GrantBonus();
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     return (STAGE_BONUS_RESULT) { sum, amount, GAME_KEY_UP };
 }
 

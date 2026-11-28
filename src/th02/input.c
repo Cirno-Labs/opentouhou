@@ -62,7 +62,7 @@ static const INPUT_ACTION m_Actions[] = {
 const INPUT_SCHEMA g_Th02InputSchema =
     INPUT_SCHEMA_OF(TH02_INPUT, m_Actions, 1);
 
-uint16_t GameInput_Sense(const TH02_INPUT *const sample)
+uint16_t Input_Sense(const TH02_INPUT *const sample)
 {
     return (sample->up || sample->keypad_up ? GAME_KEY_UP : 0)
         | (sample->down || sample->keypad_down ? GAME_KEY_DOWN : 0)
@@ -78,7 +78,7 @@ uint16_t GameInput_Sense(const TH02_INPUT *const sample)
         | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0);
 }
 
-bool GameInput_LogoKey(const TH02_INPUT *const sample)
+bool Input_LogoKey(const TH02_INPUT *const sample)
 {
     return sample->up || sample->down || sample->left || sample->right
         || sample->shot || sample->space || sample->bomb || sample->cancel
@@ -89,21 +89,21 @@ bool GameInput_LogoKey(const TH02_INPUT *const sample)
         || sample->extra_group_7 || sample->logo_aliases;
 }
 
-bool GameInput_AnyWaitKey(const TH02_INPUT *const sample)
+bool Input_AnyWaitKey(const TH02_INPUT *const sample)
 {
     return sample->shot || sample->bomb || sample->cancel || sample->ok
         || sample->extra_group_0 || sample->extra_group_3
         || sample->extra_group_5;
 }
 
-void GameInput_BeginWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
+void Input_BeginWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
 {
     memset(wait, 0, sizeof(*wait));
     wait->frames_left = 2;
-    wait->pending = GameInput_AnyWaitKey(sample);
+    wait->pending = Input_AnyWaitKey(sample);
 }
 
-bool GameInput_AdvanceWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
+bool Input_AdvanceWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
 {
     ASSERT(wait->phase >= KEY_WAIT_RELEASE && wait->phase <= KEY_WAIT_DONE);
     if (wait->phase == KEY_WAIT_DONE) {
@@ -114,7 +114,7 @@ bool GameInput_AdvanceWait(KEY_WAIT *const wait, const TH02_INPUT *const sample)
     if (wait->frames_left != 0) {
         return false;
     }
-    const bool held = GameInput_AnyWaitKey(sample);
+    const bool held = Input_AnyWaitKey(sample);
     if (wait->phase == KEY_WAIT_RELEASE) {
         if (!wait->pending && !held) {
             wait->phase = KEY_WAIT_PRESS;

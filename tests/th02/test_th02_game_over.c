@@ -24,7 +24,7 @@ static void M_Begin(FIXTURE *const f)
 
 static GAME_OVER_EVENT M_Frame(const uint16_t keys)
 {
-    VSyncIrq_VSync();
+    Wait_VSync();
     return GameOver_Update(keys);
 }
 

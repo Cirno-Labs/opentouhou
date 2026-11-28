@@ -91,10 +91,10 @@ TEST(headless_render_and_failed_preparation_preserve_timeline)
     M_Init(&fresh);
     GAME_AUDIO *output = nullptr;
     CHECK(!Result_Ignore(
-        GameAudio_Prepare(Arena_Allocator(&fixture.arena), &output)));
+        Audio_Prepare(Arena_Allocator(&fixture.arena), &output)));
     CHECK(output == nullptr);
-    GameAudio_Free(output);
-    CHECK(Result_Ignore(GameAudio_Render(nullptr, fixture.pmd, 1600)));
+    Audio_Free(output);
+    CHECK(Result_Ignore(Audio_Render(nullptr, fixture.pmd, 1600)));
     OPNA_FRAME skipped[1600];
     OPNA_FRAME actual[800];
     OPNA_FRAME expected[800];
@@ -118,8 +118,8 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     M_Init(&actual);
     M_Init(&reference);
     GAME_AUDIO *output;
-    CHECK(Result_Ignore(
-        GameAudio_Prepare(Arena_Allocator(&actual.arena), &output)));
+    CHECK(
+        Result_Ignore(Audio_Prepare(Arena_Allocator(&actual.arena), &output)));
     CHECK(Result_Ignore(Audio_SetMasterVolume(0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_MUSIC, 0.25f)));
     float previous_input[2] = {};
@@ -137,7 +137,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
             fm = false;
         }
         Pmd_Render(reference.pmd, raw, count);
-        CHECK(Result_Ignore(GameAudio_Render(output, actual.pmd, count)));
+        CHECK(Result_Ignore(Audio_Render(output, actual.pmd, count)));
         M_Mix(mixed, (uint32_t)count);
         for (size_t i = 0; i < count; i++) {
             const int32_t tone = raw[i].ssg[0] + raw[i].ssg[1] + raw[i].ssg[2];
@@ -158,7 +158,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
         }
     }
     CHECK(fm && ssg);
-    GameAudio_Free(output);
+    Audio_Free(output);
     Audio_Shutdown();
     M_Close(&actual);
     M_Close(&reference);

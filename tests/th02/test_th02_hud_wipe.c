@@ -44,10 +44,10 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
             for (unsigned i = 0; i < 4; i++) {
                 CHECK(!Hud_UpdateWipe(&overlay));
             }
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK(!Hud_UpdateWipe(&overlay));
             CHECK(memcmp(&m_Tram, &expected, sizeof(m_Tram)) == 0);
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK_EQ_INT(Hud_UpdateWipe(&overlay), frame == 20);
         }
         CHECK_EQ_INT(g_VSync.count2, 79);

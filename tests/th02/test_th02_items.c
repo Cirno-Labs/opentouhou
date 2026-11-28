@@ -150,7 +150,7 @@ TEST(capped_bomb_rewards_precede_removal_effect_skill_commit_and_ranked_delta)
     CHECK_EQ_INT(m_PointNumbers.slots[0].age, 1);
     CHECK_EQ_INT(m_Items.slots[0].state, ENTITY_REMOVE);
     TestSound_Check(&sound, -1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 13);
     CHECK_EQ_INT(m_Performance.collected, 0);
     CHECK_EQ_INT(m_Performance.item_skill, INT16_MIN);

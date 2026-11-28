@@ -7,9 +7,8 @@
 #include "th02/ending.h"
 #include "th02/game_over.h"
 #include "th02/high_score_entry.h"
-#include "th02/main.h"
 #include "th02/opening.h"
-#include "th02/program/private.h"
+#include "th02/program.h"
 #include "th02/stage_bonus.h"
 #include "th02/stage_effects.h"
 
@@ -54,17 +53,10 @@ static void M_TestBeginProgram(void);
 #define Saves_SaveScores M_TestSave
 #define Shell_GetUserFiles M_TestUserFiles
 #define Shell_RequestSaveSettings M_TestSettings
-#define GameAudio_Render M_TestAudio
 #define Present_Draw M_TestDraw
 #define Present_Close M_TestClose
 #define Fonts_Tram M_TestFont
-#define M_Render M_RenderClock
-#include "th02/audio_clock.c"
-#undef M_Render
-#include "th02/main.c"
-#include "th02/program/assets.c"
-#include "th02/program/audio.c"
-#include "th02/program/scenes.c"
+#include "th02/program.c"
 
 #include <string.h>
 #undef Ending_Begin
@@ -79,7 +71,6 @@ static void M_TestBeginProgram(void);
 #undef Saves_SaveScores
 #undef Shell_GetUserFiles
 #undef Shell_RequestSaveSettings
-#undef GameAudio_Render
 #undef Present_Draw
 #undef Present_Close
 #undef Fonts_Tram
@@ -167,7 +158,7 @@ static OPENING_EVENTS M_TestOpening(
     const bool edge, const uint16_t keys, const bool skip)
 {
     M_Event('O');
-    m_Test.entry_fade_ready = MusicWait_Ready(&p_Program->audio.music_wait);
+    m_Test.entry_fade_ready = Audio_WaitReady(&p_Program->audio.music_wait);
     return (OPENING_EVENTS) { .menu = { .quit = m_Test.quit,
                                         .action = m_Test.action } };
 }
@@ -234,8 +225,9 @@ static bool M_Step(const TH02_INPUT *const input)
 static void M_Begin(void)
 {
     memset(&m_Test, 0, sizeof(m_Test));
-    AudioClock_Init((PMD *)&m_Test, nullptr, &p_Program->audio.music_wait);
-    MusicWait_Init(&p_Program->audio.music_wait);
+    g_AudioRenderClock = M_TestAudio;
+    Audio_InitClock((PMD *)&m_Test, nullptr, &p_Program->audio.music_wait);
+    Audio_InitWait(&p_Program->audio.music_wait);
     p_Program->scenes.save_scores = p_Program->scenes.save_settings =
         p_Program->failed = false;
     p_Program->initialized = true;
@@ -244,7 +236,7 @@ static void M_Begin(void)
     Arena_Init(&p_Program->assets.arena, "Tick save test", 1024);
     Saves_DefaultScores(&p_Program->scenes.scores);
     HighScoreEntry_Init();
-    VSyncIrq_BeginApplication(&p_Program->clock);
+    Wait_BeginApplication(&p_Program->clock);
     m_Test.registration =
         (HIGH_SCORE_ENTRY_EVENTS) { HIGH_SCORE_ENTRY_COMPLETE, true };
 }

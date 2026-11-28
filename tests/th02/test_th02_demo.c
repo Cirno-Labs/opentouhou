@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "th02/demo.h"
+#include "th02/session.h"
 
 #include "core/io/reader.h"
 
@@ -57,7 +58,7 @@ TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
         TH02_SESSION session = {
             .demo_num = i, .rank = 1, .score = 987, .start_lives = 2
         };
-        Demo_ConfigureSession(&session);
+        Session_ConfigureDemo(&session);
         CHECK_EQ_INT(session.stage, 4 - i);
         CHECK_EQ_INT(session.shot_type, i == 1 ? 0 : i == 2 ? 2 : 1);
         CHECK_EQ_INT(session.frame, 18);

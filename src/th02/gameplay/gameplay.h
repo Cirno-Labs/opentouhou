@@ -1,9 +1,9 @@
 #pragma once
 
 #include "th02/assets/sprites.h"
+#include "th02/audio.h"
 #include "th02/boss/fight.h"
 #include "th02/demo.h"
-#include "th02/music.h"
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -36,7 +36,7 @@ void Gameplay_BeginStage(
 // Ends the continue screen; session.score is in registration units.
 void Gameplay_EndCredit(bool resume);
 
-// Runs one frame after VSyncIrq_VSync. ENDING follows the final boss's
+// Runs one frame after Wait_VSync. ENDING follows the final boss's
 // dialogue; Extra returns CLEAR and shows its ending after the bonus.
 GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *input);
 

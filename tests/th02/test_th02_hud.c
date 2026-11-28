@@ -95,7 +95,7 @@ TEST(hud_full_draw_preserves_score_state_and_extend_sound_waits_for_update)
     Score_Update(false);
     CHECK_EQ_INT(m_Tram.codes[17 * 80 + 70], 0x256);
     TestSound_Check(&sound, -1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);
     CHECK_EQ_INT(m_Tram.codes[6 * 80 + 58], 0x2157);

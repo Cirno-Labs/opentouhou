@@ -63,7 +63,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK_EQ_INT(m_Miss.stage_misses, 1);
     CHECK_EQ_INT(m_Miss.active, 1);
     TestSound_Check(&sound, -1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
     CHECK_EQ_INT(g_Sparks->next, 16);
     CHECK_EQ_INT(g_Sparks->slots[0].position[0].x, 224 * 16);

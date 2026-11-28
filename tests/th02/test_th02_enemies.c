@@ -238,7 +238,7 @@ TEST(damage_uses_real_shots_items_sparks_score_and_lunatic_return_bullets)
     CHECK_EQ_INT(g_Items->slots[0].position[0].x, 112);
     CHECK_EQ_INT(g_Sparks->next, 1);
     CHECK_EQ_INT(p_Bullets->slots[0].state, ENTITY_ACTIVE);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&fixture->sound, 3);
     M_Update(fixture);
     CHECK_EQ_INT(g_Sparks->next, 9);
@@ -255,7 +255,7 @@ TEST(invincible_formations_and_script_return_carry_keep_their_order)
     M_Update(fixture);
     CHECK_EQ_INT(m_Enemies.slots[0].damage, 0);
     CHECK_EQ_INT(m_Enemies.slots[0].dying, 0);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&fixture->sound, 4);
     CHECK_EQ_INT(m_Score.delta, 1);
     m_Bomb.active = 0;
@@ -281,7 +281,7 @@ TEST(player_collision_uses_front_x_and_current_y_without_testing_protection)
     CHECK_EQ_INT(m_Player.hit, 1);
     CHECK_EQ_INT(m_Enemies.slots[0].dying, 1);
     CHECK_EQ_INT(m_Enemies.slots[0].wait_frame, 0);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&fixture->sound, -1);
     CHECK_EQ_INT(p_Shots->target.x, 108);
     M_Add(0, 0);
@@ -486,7 +486,7 @@ TEST(script_commands_pages_ranks_and_dying_slots_keep_state_pixels_and_sound)
                     Video_AccessPage(back);
                     M_Update(fixture);
                     hash = M_HashState(hash);
-                    SoundEffects_Update();
+                    Audio_UpdateEffects();
                     hash = TestSound_Hash(&fixture->sound, hash);
                 }
                 for (size_t page = 0; page < 2; page++) {

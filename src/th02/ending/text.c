@@ -78,7 +78,7 @@ ENDING_TEXT_EVENT EndingText_Step(
         return text->holds == 0 ? M_Finish(text) : M_Input(text);
     }
     ASSERT(sample != nullptr);
-    text->keys = GameInput_Sense(sample);
+    text->keys = Input_Sense(sample);
     const bool fast = text->fast_forward && text->keys != 0;
     if (text->phase == ENDING_TEXT_REVEAL) {
         const uint16_t cursor = text->cursor;

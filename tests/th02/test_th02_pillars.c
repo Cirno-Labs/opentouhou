@@ -66,12 +66,12 @@ TEST(spawn_uses_first_free_slot_and_rejects_only_full_pool_or_invalid_x)
     TestSound_Init(&sound);
     Pillars_Add(31, 80, 6, 0x6f);
     Pillars_Add(416, 80, 6, 0x6f);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     Pillars_SetSpawnInterval(48);
     for (unsigned i = 0; i < 13; i++) {
         Pillars_Add(i % 2 == 0 ? 32 : 415, 80, -1, 0x16f);
-        SoundEffects_Update();
+        Audio_UpdateEffects();
         TestSound_Check(&sound, i < 12 ? 6 : -1);
     }
     for (unsigned i = 0; i < 12; i++) {
@@ -83,7 +83,7 @@ TEST(spawn_uses_first_free_slot_and_rejects_only_full_pool_or_invalid_x)
     m_Pillars.slots[2].state = ENTITY_FREE;
     Pillars_Add(224, 112, 160, 0x67);
     CHECK_EQ_INT(m_Pillars.slots[2].position.x, 224);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 6);
     TestSound_Free(&sound);
     M_Free(&f);
@@ -162,13 +162,13 @@ TEST(pillar_grows_becomes_active_and_retracts_before_cleanup_releases_it)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Pillars_Add(224, 96, 3, 0x6f);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 6);
     bool removed = false;
     for (uint32_t frame = 0; frame < 128; frame++) {
         Pillars_Invalidate(M_Pages(0, f.scroll), frame);
         Pillars_Update(M_Pages(0, 399), frame, &f.graphics.patterns);
-        SoundEffects_Update();
+        Audio_UpdateEffects();
         TestSound_Check(&sound, frame == 24 ? 7 : -1);
         if (m_Pillars.slots[0].state == ENTITY_REMOVE) {
             CHECK_EQ_INT(m_Pillars.slots[0].phase, 9);
@@ -255,7 +255,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                                 * UINT64_C(1099511628211);
                         }
                     }
-                    SoundEffects_Update();
+                    Audio_UpdateEffects();
                     hash = TestSound_Hash(&sound, hash);
                     Video_AccessPage(g_Video.drawing_page ^ 1);
                 }

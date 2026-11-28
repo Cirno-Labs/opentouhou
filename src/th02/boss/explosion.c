@@ -1,7 +1,7 @@
 #include "th02/boss/explosion.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/sound_effects.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -87,7 +87,7 @@ void BossExplosion_Draw(
     }
     if (frame < 32) {
         if (frame == 1) {
-            SoundEffects_Play(SOUND_EFFECT_EXPLOSION);
+            Audio_PlayEffect(SOUND_EFFECT_EXPLOSION);
         }
         center_x = Math16_Wrap((int32_t)center_x + 7);
         if (frame >= 2) {
@@ -103,7 +103,7 @@ void BossExplosion_Draw(
     }
     frame -= 32;
     if (frame == 0) {
-        SoundEffects_Play(SOUND_EFFECT_BLAST);
+        Audio_PlayEffect(SOUND_EFFECT_BLAST);
     }
     if (frame >= 2) {
         M_Burst(patterns, angle, center_x, center_y, frame - 2, true);

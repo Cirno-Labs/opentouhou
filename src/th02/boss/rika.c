@@ -1,3 +1,4 @@
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
 #include "th02/boss/explosion.h"
@@ -8,7 +9,6 @@
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage_effects.h"
@@ -103,7 +103,7 @@ static bool M_Hit(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return false;
     }
     if (boss->damage <= 2260) {
-        SoundEffects_Play(SOUND_EFFECT_HIT);
+        Audio_PlayEffect(SOUND_EFFECT_HIT);
         Draw_SpriteRollPlane(
             M_Pattern(patterns, boss->sprite), m_Rika.current.x,
             m_Rika.current.y, 0, 0xffc0);
@@ -122,7 +122,7 @@ static void M_Fire(BOSS_STATE *const boss)
     if (boss->damage < 700) {
         rika->phase = RIKA_SWEEP;
         if ((boss->phase_frame & 63) == 0) {
-            SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
             Bullets_AddPellets(
                 g_Stage->scroll.back, left, 112, 0, rika->first_pattern, 50);
             Bullets_AddPellets(
@@ -132,7 +132,7 @@ static void M_Fire(BOSS_STATE *const boss)
         if ((g_Stage->world.frame & 31) == 0) {
             rika->angle = (uint8_t)(rika->angle + 24) % 128;
             left = Math16_Wrap((int32_t)rika->current.x + 8);
-            SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
             Bullets_AddPellets(
                 g_Stage->scroll.back, left, 112, rika->angle, BULLET_SINGLE,
                 54);
@@ -157,7 +157,7 @@ static void M_Fire(BOSS_STATE *const boss)
         if (rika->frame < 100) {
             boss->sprite = (rika->frame & 7) < 4 ? 150 : 151;
             if ((rika->frame & 31) == 0) {
-                SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+                Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
             }
         } else if (rika->frame == 100) {
             Pillars_SetSpawnInterval(64);
@@ -174,7 +174,7 @@ static void M_Fire(BOSS_STATE *const boss)
                 boss->sprite = 153;
             }
             if ((rika->frame & 15) == 0) {
-                SoundEffects_Play(SOUND_EFFECT_PILLAR);
+                Audio_PlayEffect(SOUND_EFFECT_PILLAR);
                 const uint8_t pattern = (rika->frame & 16) == 0
                     ? BULLET_FAN4_WIDE
                     : BULLET_FAN4_MEDIUM;
@@ -328,18 +328,18 @@ static void M_MidbossUpdateCore(
         if (Boss_Hit(&boss->damage, position->x, position->y, 64, 96, 1, 1)
             != 0) {
             if (boss->damage <= 300 || rolled >= 304) {
-                SoundEffects_Play(SOUND_EFFECT_HIT);
+                Audio_PlayEffect(SOUND_EFFECT_HIT);
                 Draw_SpriteRollPlane(
                     M_Pattern(patterns, 148), position->x, rolled, 0, 0xffc0);
             } else {
-                SoundEffects_Play(SOUND_EFFECT_BOSS_HEAVY_HIT);
+                Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
                 boss->defeated = 1;
                 Score_AddPoints(10000);
             }
             return;
         }
         if (Math16_Wrap(g_Stage->scroll.rows) >= 184 && position->y <= 304) {
-            SoundEffects_Play(SOUND_EFFECT_BOSS_HEAVY_HIT);
+            Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
             boss->defeated = 1;
             return;
         }
