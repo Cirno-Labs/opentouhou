@@ -1,5 +1,7 @@
 #include "th02/session.h"
 
+#include "core/base/assert.h"
+
 #include <string.h>
 
 typedef struct {
@@ -76,6 +78,16 @@ SESSION_EVENTS Session_BeginDemo(
         .save_settings = true,
         .enter_main = true,
     };
+}
+
+void Session_ConfigureDemo(TH02_SESSION *const session)
+{
+    static const uint8_t stages[] = { 3, 2, 1 };
+    static const uint8_t shots[] = { 0, 2, 1 };
+    ASSERT(session->demo_num >= 1 && session->demo_num <= 3);
+    session->stage = stages[session->demo_num - 1];
+    session->shot_type = shots[session->demo_num - 1];
+    session->frame = 18;
 }
 
 void Session_EnterMain(

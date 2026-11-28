@@ -108,7 +108,7 @@ TEST(firing_emits_real_shots_before_bomb_and_skips_the_second_cycle)
     CHECK_EQ_INT(m_Shots.slots[1].state, ENTITY_FREE);
     CHECK_EQ_INT(m_Shots.weapon.parameter[0], 0x34);
     TestSound_Check(&sound, -1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 9);
     CHECK_EQ_INT(m_Bomb.active, 1);
     CHECK_EQ_INT(m_Player.bomb_invincible, 1);
@@ -137,7 +137,7 @@ TEST(firing_emits_real_shots_before_bomb_and_skips_the_second_cycle)
     CHECK_EQ_INT(m_Shots.weapon.spread, -124);
     CHECK_EQ_INT(m_Shots.weapon.cycle[1], 1);
     Player_Controls(pages, 0);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     TestSound_Free(&sound);
     CHECK_EQ_INT(m_Shots.weapon.cooldown[1], 7);

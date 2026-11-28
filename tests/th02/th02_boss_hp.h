@@ -1,7 +1,7 @@
 #pragma once
 
 #include "tests/test.h"
-#include "th02/hooks.h"
+#include "th02/program.h"
 
 #include <string.h>
 

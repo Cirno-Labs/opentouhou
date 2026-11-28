@@ -81,7 +81,7 @@ static void M_Init(FIXTURE *const f)
     Enemies_Init();
     Items_Init();
     Sparks_Init();
-    SoundEffects_Init(nullptr);
+    Audio_InitEffects(nullptr);
     Boss_Init(p_BossState);
     M_InitCore();
 }

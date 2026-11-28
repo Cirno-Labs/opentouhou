@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/high_score_entry/logic.c"
-#include "th02/vsync_irq.h"
+#include "th02/wait.h"
 
 #include <string.h>
 
@@ -29,7 +29,7 @@ static void M_Begin(
 
 static HIGH_SCORE_ENTRY_EVENTS M_Frame(const TH02_INPUT *const input)
 {
-    VSyncIrq_VSync();
+    Wait_VSync();
     return HighScoreEntry_Update(input);
 }
 

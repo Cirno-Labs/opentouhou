@@ -103,7 +103,7 @@ static void M_Init(FIXTURE *const fixture)
 
 static MAIN_MENU_EVENTS M_Edge(FIXTURE *const fixture, const uint16_t keys)
 {
-    VSyncIrq_VSync();
+    Wait_VSync();
     return Opening_Update(true, keys, false).menu;
 }
 
@@ -111,7 +111,7 @@ static void M_Menu(FIXTURE *const fixture)
 {
     for (size_t i = 0; i < 250 && m_Opening.program.phase != OPENING_MENU;
          i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         const MAIN_MENU_EVENTS events =
             Opening_Update(true, 0, m_Opening.program.phase == OPENING_LOGO)
                 .menu;
@@ -130,7 +130,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         ticks++;
         const bool edge = VSync_Advance(&clock);
         if (edge) {
-            VSyncIrq_VSync();
+            Wait_VSync();
         }
         const OPENING_EVENTS opening = Opening_Update(edge, 0, false);
         const MAIN_MENU_EVENTS events = opening.menu;
@@ -162,7 +162,7 @@ TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
     Opening_Update(false, 0, true);
     Opening_Update(false, 0, false);
     CHECK_EQ_INT(m_Opening.program.phase, OPENING_LOGO);
-    VSyncIrq_VSync();
+    Wait_VSync();
     Opening_Update(true, 0, true);
     CHECK_EQ_INT(m_Opening.program.phase, OPENING_LOGO);
     M_Edge(&fixture, 0);
@@ -187,7 +187,7 @@ TEST(logo_skip_resets_the_visible_page_for_title)
     for (size_t i = 0; i < 3; i++) {
         M_Edge(&fixture, 0);
     }
-    VSyncIrq_VSync();
+    Wait_VSync();
     Opening_Update(true, 0, true);
     CHECK_EQ_INT(m_Opening.program.phase, OPENING_TITLE);
     CHECK_EQ_INT(g_Video.visible_page, 0);

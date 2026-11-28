@@ -1,11 +1,15 @@
 #pragma once
 
+// The program: its scene machine (opening, run, registration, game over,
+// bonus, ending), the resident state each scene reads and writes, replay
+// hooks, and the view a replay copies.
+
 #include "th02/assets/archive.h"
 #include "th02/assets/fonts.h"
+#include "th02/assets/music.h"
 #include "th02/assets/saves.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
-#include "th02/audio_clock.h"
 #include "th02/bomb.h"
 #include "th02/demo.h"
 #include "th02/display/draw.h"
@@ -20,26 +24,56 @@
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
-#include "th02/main.h"
 #include "th02/miss.h"
-#include "th02/music.h"
 #include "th02/opening.h"
 #include "th02/options_menu.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/session.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage_bonus.h"
 #include "th02/stage_effects.h"
-#include "th02/vsync_irq.h"
+#include "th02/wait.h"
 
 #include "core/audio.h"
 #include "core/base/arena.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd_data.h"
+#include "shell/game.h"
+
+typedef enum {
+    TH02_SCENE_OPENING,
+    TH02_SCENE_GAMEPLAY,
+    TH02_SCENE_ENDING,
+    TH02_SCENE_REGISTRATION,
+    TH02_SCENE_GAME_OVER,
+    TH02_SCENE_BONUS,
+    TH02_SCENE_STAGE_LEAVE,
+    TH02_SCENE_ENDING_REGISTRATION,
+} TH02_SCENE;
+
+typedef struct {
+    TH02_SCENE scene;
+    int32_t frame;
+    uint8_t stage;
+    bool reduce_effects;
+    bool ending_program;
+} TH02_VIEW;
+
+// Replay hooks: on_vsync runs before each reference VSync, and on_start
+// sets the start values after shot selection, before MAIN or MAINE.
+typedef struct {
+    void (*on_vsync)(void *arg);
+    void (*on_start)(void *arg, TH02_SESSION *session);
+    // Runs on each boss damage reset; threshold is the smallest damage that
+    // defeats the boss or advances its phase.
+    void (*on_boss)(void *arg, int16_t *damage, int16_t threshold);
+    void *arg;
+} TH02_HOOKS;
+
+extern TH02_HOOKS g_Th02Hooks;
 
 // Everything the program loads, in one arena.
 typedef struct {
@@ -101,24 +135,19 @@ typedef struct {
 // Writable view of the program's state for its parts and tests.
 extern PROGRAM *const p_Program;
 
-// Fills the options menu's sound state from the settings, with its
-// sound callback.
-void ProgramAudio_InitSound(OPTIONS_MENU_SOUND *sound);
+// The game's description; VSync phase survives program handoffs.
+extern const GAME_DESC g_GameDesc;
 
-// Returns the opening's title music, music room and settings save.
-OPENING_AUDIO ProgramAudio_Opening(void);
+// Reports whether a tick or shutdown failed since initialization.
+bool Th02_Failed(void);
 
-// Returns the stage and boss music, with the entry wait unless in a demo.
-GAMEPLAY_MUSIC ProgramAudio_Gameplay(bool demo);
+// Lets each tick sample the live wall clock and local
+// date instead of leaving them to the caller. Only the real program's
+// entry point calls this; a test, a replay or a capture never does.
+void Th02_EnableLiveClock(void);
 
-// Requests a story song, as the ending's STORY_AUDIO.
-void ProgramAudio_Story(void *context, STORY_MUSIC song);
-
-// Fades the music out at speed.
-void ProgramAudio_Fade(uint8_t speed);
-
-// Loads every asset the program keeps into its arena.
-RESULT ProgramAssets_Load(VFS *files);
+// Copies the state replays observe.
+void Th02_View(TH02_VIEW *out);
 
 // Starts the program at the launcher logo.
 RESULT Program_Init(void);

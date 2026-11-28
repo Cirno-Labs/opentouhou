@@ -55,7 +55,7 @@ TEST(score_update_draws_real_counters_and_awards_only_one_extend)
     CHECK_EQ_INT(m_Tram.codes[17 * TRAM_COLUMNS + 62], 0xa5a5);
     CHECK_EQ_INT(m_Score.extends, 1);
     TestSound_Check(&sound, -1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
     m_Score.delta = 1;
     m_Tram.codes[15 * TRAM_COLUMNS + 70] = 0xa5a5;
@@ -64,7 +64,7 @@ TEST(score_update_draws_real_counters_and_awards_only_one_extend)
     CHECK_EQ_INT(m_Tram.codes[6 * TRAM_COLUMNS + 68], 0x2157);
     CHECK_EQ_INT(m_Tram.codes[15 * TRAM_COLUMNS + 70], 0xa5a5);
     CHECK_EQ_INT(m_Score.extends, 2);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);
 }
@@ -89,11 +89,11 @@ TEST(score_bonus_keeps_delta_and_gives_no_capped_bomb_or_effect)
     CHECK_EQ_INT(m_Tram.codes[4 * TRAM_COLUMNS + 58], 0x2157);
     CHECK_EQ_INT(m_Tram.codes[15 * TRAM_COLUMNS + 62], 0xa5a5);
     CHECK_EQ_INT(m_Tram.codes[17 * TRAM_COLUMNS + 62], 0xa5a5);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     Score_GrantBonus();
     CHECK_EQ_INT(m_Score.value, 100001);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     TestSound_Free(&sound);
 }
@@ -253,7 +253,7 @@ TEST(real_hud_and_sound_preserve_transfer_bonus_and_threshold_boundaries)
                     hash = M_HashValue(hash, m_Tram.codes[cell]);
                     hash = M_HashValue(hash, m_Tram.attributes[cell]);
                 }
-                SoundEffects_Update();
+                Audio_UpdateEffects();
                 hash = TestSound_Hash(&sound, hash);
                 if (m_Score.extends == 8) {
                     break;

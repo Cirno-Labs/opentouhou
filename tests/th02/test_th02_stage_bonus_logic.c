@@ -26,7 +26,7 @@ static void M_Init(FIXTURE *const f)
     m_Score.transferred = 17;
     m_Score.lives = 4;
     TestSound_Init(&f->sound);
-    SoundEffects_Play(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(SOUND_EFFECT_ITEM);
 }
 
 TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
@@ -52,24 +52,24 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     }
     CHECK_EQ_INT(m_Bonus.wait.key_frames, 0);
     for (unsigned i = 0; i < 8; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!StageBonus_Update(&held));
     }
     CHECK_EQ_INT(m_Bonus.wait.key.phase, KEY_WAIT_RELEASE);
     const TH02_INPUT release = {};
     for (unsigned i = 0; i < 8; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!StageBonus_Update(&release));
     }
     CHECK_EQ_INT(m_Bonus.wait.key.phase, KEY_WAIT_PRESS);
     const TH02_INPUT ignored = { .space = true, .right = true };
     for (unsigned i = 0; i < 8; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!StageBonus_Update(&ignored));
     }
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!StageBonus_Update(&held));
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!StageBonus_Update(&held));
     CHECK(!StageBonus_Update(&release));
     CHECK_EQ_INT(m_Score.value, 102700);
@@ -79,17 +79,17 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK_EQ_INT(p_Palette->tone, 62);
     CHECK_EQ_INT(m_Bonus.waits, 1);
     for (unsigned i = 0; i < 6; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!StageBonus_Update(&held));
     }
     CHECK_EQ_INT(m_Bonus.wait.key.phase, KEY_WAIT_RELEASE);
     for (unsigned i = 0; i < 6; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!StageBonus_Update(&release));
     }
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!StageBonus_Update(&held));
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(StageBonus_Update(&held));
     CHECK_EQ_INT(m_Score.value, 102700);
     CHECK_EQ_INT(m_Score.delta, 2710);
@@ -121,12 +121,12 @@ TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
     CHECK_EQ_INT(m_Score.value, 6876);
     TH02_INPUT press = { .shot = true };
     for (unsigned frame = 0; frame < 4; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!StageBonus_Update(&input));
     }
     bool complete = false;
     for (unsigned frame = 0; frame < 4 && !complete; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         complete = StageBonus_Update(&press);
     }
     CHECK(complete);

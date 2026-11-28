@@ -391,7 +391,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
         for (unsigned tick = 0; tick < 3000 && !ready && !m_Mima.ended;
              tick++) {
             g->dialogue_input.shot = (tick / 8) % 2 != 0;
-            VSyncIrq_VSync();
+            Wait_VSync();
             const BOSS_RESULT result = M_MimaController(&f);
             CHECK(result == BOSS_WAIT || result == BOSS_RUNNING);
             ready = result == BOSS_RUNNING;
@@ -439,7 +439,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
             CHECK_EQ_INT(m_Score.value, 23456);
             for (unsigned tick = 0; tick < 3000 && !m_Mima.ended; tick++) {
                 g->dialogue_input.shot = (tick / 8) % 2 != 0;
-                VSyncIrq_VSync();
+                Wait_VSync();
                 CHECK_EQ_INT(M_MimaController(&f), BOSS_WAIT);
             }
             CHECK(m_Mima.ended);

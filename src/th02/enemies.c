@@ -1,5 +1,6 @@
 #include "th02/enemies.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bullets.h"
 #include "th02/display/draw.h"
@@ -8,7 +9,6 @@
 #include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 
 #include "core/base/assert.h"
@@ -164,7 +164,7 @@ static int16_t M_Script(
         return 2;
     case 0x11:
         enemy->wait_frame = 0;
-        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         enemy->dying = 1;
         return 2;
     case 0x20:
@@ -249,7 +249,7 @@ static int16_t M_Script(
         enemy->clip_y = 1;
         break;
     case 0xa8:
-        SoundEffects_Play(PARAM(1));
+        Audio_PlayEffect(PARAM(1));
         length = 2;
         break;
     case 0xab:
@@ -505,7 +505,7 @@ void Enemies_Update(
                 M_EnemyHit(enemy, formation, pages.front, input);
             if (damage != 0) {
                 if (formation->hp == -2) {
-                    SoundEffects_Play(SOUND_EFFECT_HIT);
+                    Audio_PlayEffect(SOUND_EFFECT_HIT);
                 } else {
                     render = false;
                     enemy->damage =
@@ -520,7 +520,7 @@ void Enemies_Update(
                         } else {
                             Items_AddRandom(item_left, top);
                         }
-                        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+                        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
                         Score_AddPoints((uint32_t)formation->score);
                         if (rank == 3) {
                             Bullets_AddPellets(
@@ -533,7 +533,7 @@ void Enemies_Update(
                         }
                         enemy->dying = 1;
                     } else {
-                        SoundEffects_Play(SOUND_EFFECT_HIT);
+                        Audio_PlayEffect(SOUND_EFFECT_HIT);
                         top = Math16_Wrap((int32_t)top + pages.scroll);
                         if (top >= 400) {
                             top -= 400;

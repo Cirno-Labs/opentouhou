@@ -23,7 +23,7 @@ void DialogueSummon_Begin(
     summon->draw = draw;
     summon->radius = 150;
     Draw_ClipSetSummonArea();
-    SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+    Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     M_Circles(summon->radius, false);
     Wait_Delay(&summon->wait, 1);
 }
@@ -39,7 +39,7 @@ bool DialogueSummon_Update(DIALOGUE_SUMMON *const summon)
     if (summon->radius != 0) {
         M_Circles(summon->radius, true);
         Palette_SetTone((int16_t)(((150 - summon->radius) / 3) * 2 + 100));
-        SoundEffects_Update();
+        Audio_UpdateEffects();
         summon->radius--;
         if (summon->radius != 0) {
             M_Circles(summon->radius, false);

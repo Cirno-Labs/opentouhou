@@ -129,7 +129,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK_EQ_INT(m_Score.delta, 200);
         unsigned enter_frames = 1;
         while (sequence.phase == DIALOGUE_SEQUENCE_ENTER && enter_frames < 24) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK(!DialogueSequence_Update(&sequence, &input));
             if (sequence.phase == DIALOGUE_SEQUENCE_ENTER) {
                 enter_frames++;
@@ -143,24 +143,24 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK_EQ_INT(m_Tram.codes[21 * 80 + 14], 'X');
         CHECK_EQ_INT(m_Tram.codes[22 * 80 + 14], 'X');
         for (unsigned i = 0; i < 5; i++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK(!DialogueSequence_Update(&sequence, &input));
             CHECK_EQ_INT(runtime.box, 1);
         }
         input.shot = false;
         for (unsigned i = 0; i < 4; i++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK(!DialogueSequence_Update(&sequence, &input));
             CHECK_EQ_INT(runtime.box, 1);
         }
         input.shot = true;
-        VSyncIrq_VSync();
+        Wait_VSync();
         const bool ready = DialogueSequence_Update(&sequence, &input);
         CHECK_EQ_INT(ready, post);
         CHECK_EQ_INT(runtime.box, 2);
         unsigned leave_frames = 0;
         while (sequence.phase != DIALOGUE_SEQUENCE_DONE && leave_frames < 25) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             DialogueSequence_Update(&sequence, &input);
             leave_frames++;
             CHECK(leave_frames <= 24);

@@ -89,7 +89,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
 static void M_Activate(FIXTURE *const fixture)
 {
     Bomb_Activate(fixture->pages);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     fixture->pcm = TestSound_Hash(&fixture->sound, fixture->pcm);
 }
 
@@ -98,7 +98,7 @@ static void M_Update(FIXTURE *const fixture)
     Bomb_Update(
         fixture->pages, &fixture->assets, &fixture->slowdown, fixture->reduce,
         fixture->transition_tail, fixture->fix_transition_overread);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     fixture->pcm = TestSound_Hash(&fixture->sound, fixture->pcm);
 }
 

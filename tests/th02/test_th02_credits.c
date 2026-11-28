@@ -23,7 +23,7 @@ static void M_Init(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Draw_ClipReset();
     Palette_Init();
-    VSyncIrq_BeginProgram();
+    Wait_BeginProgram();
     g_VSync.count1 = 65534;
     g_VSync.count2 = 65530;
     PatternBank_Init(&f->assets.title, &g_HeapAllocator);
@@ -78,7 +78,7 @@ TEST(credits_complete_with_music_or_fallback)
         size_t accepted = 0;
         bool done = false;
         while (!done && accepted < 2200) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             accepted++;
             done = Credits_Update(&input, music, UINT16_MAX);
             if (!done) {
@@ -117,14 +117,14 @@ TEST(active_music_polls_only_after_a_frame_and_fixes_each_gate_mode)
     const TH02_INPUT input = {};
     CHECK(!Credits_Update(&input, true, 5));
     for (size_t i = 0; i < 9; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Credits_Update(&input, false, 5));
         CHECK_EQ_INT(m_Credits.phase, CREDITS_MEASURE);
         CHECK_EQ_INT(g_VSync.count1, 0);
     }
     CHECK(!Credits_Update(&input, false, 6));
     CHECK_EQ_INT(m_Credits.title_frame, 0);
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!Credits_Update(&input, false, 6));
     CHECK_EQ_INT(m_Credits.title_frame, 1);
     CHECK_EQ_INT(g_Video.pages[0][184 * 640 + 432], 1);

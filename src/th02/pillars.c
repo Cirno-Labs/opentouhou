@@ -1,9 +1,9 @@
 #include "th02/pillars.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/player.h"
-#include "th02/sound_effects.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -103,7 +103,7 @@ void Pillars_Add(
             p->duration = duration;
             p->cel = 0;
             p->pattern = (uint8_t)pattern;
-            SoundEffects_Play(SOUND_EFFECT_PILLAR);
+            Audio_PlayEffect(SOUND_EFFECT_PILLAR);
             return;
         }
     }
@@ -169,7 +169,7 @@ void Pillars_Update(
                 p->phase++;
             }
             if (p->phase == 4) {
-                SoundEffects_Play(SOUND_EFFECT_PILLAR_FALL);
+                Audio_PlayEffect(SOUND_EFFECT_PILLAR_FALL);
             }
         } else if (p->phase == 4) {
             p->duration = Math16_Wrap((int32_t)p->duration - 1);

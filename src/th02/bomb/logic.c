@@ -1,3 +1,4 @@
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/bomb/private.h"
@@ -9,7 +10,6 @@
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/score.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 
 #include "core/base/assert.h"
@@ -155,19 +155,19 @@ static bool M_TypeA(
         if (frame < 86) {
             Draw_ChargerSetColor(15);
             if ((frame & 3) == 0) {
-                SoundEffects_Play(SOUND_EFFECT_BOMB_1);
+                Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
             }
             M_BombParticles(assets, pages.scroll);
         }
         if (frame == 86) {
-            SoundEffects_Play(SOUND_EFFECT_BOMB_3);
+            Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
         }
     } else if (frame == 136) {
         Palette_SetColor(
             0, m_Bomb.color_zero[0], m_Bomb.color_zero[1],
             m_Bomb.color_zero[2]);
         Palette_Show();
-        SoundEffects_Play(SOUND_EFFECT_BOMB_2);
+        Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         Background_SetMode(m_Bomb.tile_modes[0]);
         *slowdown = 1;
         Palette_SetTone(200);
@@ -199,7 +199,7 @@ static bool M_TypeB(
     } else if (m_Bomb.frame < 132) {
         if (m_Bomb.frame > 32 && (m_Bomb.frame & 3) == 0) {
             if ((m_Bomb.frame & 7) == 4) {
-                SoundEffects_Play(SOUND_EFFECT_BOMB_2);
+                Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
             }
             BombRender_Text(assets, m_Bomb.row);
             m_Bomb.row++;
@@ -219,7 +219,7 @@ static bool M_TypeB(
             BombRender_Illustration(assets, pages.scroll, 32, 84);
         }
         if ((m_Bomb.frame & 3) == 0) {
-            SoundEffects_Play(SOUND_EFFECT_BOMB_1);
+            Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
         }
         const int16_t frame = m_Bomb.frame;
         const int16_t ring = frame <= 140 ? frame - 132
@@ -232,7 +232,7 @@ static bool M_TypeB(
         Draw_ChargerOff();
         Palette_SetTone(Math16_Wrap(596 - frame * 3));
     } else if (m_Bomb.frame == 164) {
-        SoundEffects_Play(SOUND_EFFECT_BOMB_2);
+        Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         Background_SetMode(m_Bomb.tile_modes[1]);
         *slowdown = 1;
         Palette_SetTone(200);
@@ -268,7 +268,7 @@ static bool M_TypeC(
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y = 20;
         }
-        SoundEffects_Play(SOUND_EFFECT_BOMB_3);
+        Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
     } else if (frame < 100) {
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
         if (frame >= 80) {
@@ -290,7 +290,7 @@ static bool M_TypeC(
         if ((frame & 1) != 0) {
             Draw_ChargerOff();
             BombRender_Illustration(assets, pages.scroll, 32, 16);
-            SoundEffects_Play(SOUND_EFFECT_BOMB_2);
+            Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         } else {
             Draw_ChargerSetColor(15);
             Draw_BoxFill(g_Clip, 32, 0, 415, 399);
@@ -344,7 +344,7 @@ void Bomb_Activate(const PLAYFIELD_PAGES pages)
     m_Bomb.frame = 0;
     m_Bomb.stage_bombs++;
     Performance_CountBomb();
-    SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+    Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     m_Bomb.center = (ENTITY_POINT) { 220, 196 };
     m_Bomb.circle_frame = 0;
     m_Bomb.circle_done = 0;

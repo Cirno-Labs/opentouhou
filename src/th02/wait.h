@@ -1,11 +1,21 @@
 #pragma once
 
-// Waits that span frames: a number of VSyncs, the next VSync, a key, a
-// palette fade or a song measure, checked each frame until they end.
+// VSync counters, and the waits that span frames built on them: a number
+// of VSyncs, the next VSync, a key, a palette fade or a song measure,
+// checked each frame until they end.
 
 #include "th02/display/palette.h"
 #include "th02/input.h"
-#include "th02/vsync_irq.h"
+
+#include "pc98/vsync.h"
+
+typedef struct {
+    uint16_t count1;
+    uint16_t count2;
+    uint64_t edges;
+} VSYNC_COUNTERS;
+
+extern VSYNC_COUNTERS g_VSync;
 
 typedef enum {
     WAIT_READY,
@@ -25,6 +35,15 @@ typedef struct {
     uint8_t key_frames;
     bool music;
 } WAIT;
+
+// The original's VSync interrupt handler's counters, cleared with the
+// application or the program; edges is a serial of display edges that
+// only the application clears.
+void Wait_BeginApplication(VSYNC_CLOCK *clock);
+
+// Clears the program's counters, keeping the edge serial.
+void Wait_BeginProgram(void);
+void Wait_VSync(void);
 
 // Clears the pending wait, leaving both interrupt counters.
 void Wait_Cancel(WAIT *wait);

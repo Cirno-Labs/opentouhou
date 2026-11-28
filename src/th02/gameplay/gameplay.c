@@ -1,5 +1,6 @@
 #include "th02/gameplay.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/boss/fight.h"
@@ -12,7 +13,6 @@
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/shots/fire.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage/flow.h"
@@ -45,7 +45,7 @@ static bool M_DemoInput(void)
             return false;
         }
         Stage_Quit();
-        SoundEffects_Reset();
+        Audio_ResetEffects();
         return true;
     }
     return true;
@@ -93,7 +93,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                 Stage_ClearQuit();
                 return m_Gameplay.loop.wait = STAGE_QUIT;
             }
-            SoundEffects_Update();
+            Audio_UpdateEffects();
             StageTitles_Update(g_Stage->world.frame);
             StageTitles_UpdateMusic();
             StageScroll_Begin();
@@ -346,7 +346,7 @@ static void M_BeginStage(
     Hud_WipePlayfield();
     StageBackdrop_Draw(&m_Gameplay.assets.backdrop);
     Bullets_ResetStage(session->rank, session->reduce_effects);
-    SoundEffects_Reset();
+    Audio_ResetEffects();
     BossFight_BeginStage();
     Random_Fill();
     Palette_SetTone(100);
@@ -363,7 +363,7 @@ static void M_BeginStage(
     Enemies_ResetStage();
     Wait_Delay(&m_Gameplay.wait, 100);
     if (m_Gameplay.music.entry == nullptr
-        || MusicWait_Ready(m_Gameplay.music.entry)) {
+        || Audio_WaitReady(m_Gameplay.music.entry)) {
         M_FinishStageSetup();
     }
 }
@@ -510,7 +510,7 @@ GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *const input)
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }
     if (m_Gameplay.phase == GAMEPLAY_MUSIC_FADE) {
-        if (!MusicWait_Ready(m_Gameplay.music.entry)) {
+        if (!Audio_WaitReady(m_Gameplay.music.entry)) {
             return GAMEPLAY_RUNNING;
         }
         M_FinishStageSetup();
@@ -530,7 +530,7 @@ GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *const input)
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }
     Stage_SetVSyncCount(g_VSync.count1);
-    const uint16_t keys = GameInput_Sense(input);
+    const uint16_t keys = Input_Sense(input);
     STAGE_EVENT event = M_Step(keys);
     while (event == STAGE_INPUT || event == STAGE_PAUSE_INPUT) {
         event = M_Step(keys);

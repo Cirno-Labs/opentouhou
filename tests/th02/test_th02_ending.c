@@ -108,7 +108,7 @@ TEST(entry_retains_the_displayed_palette_through_the_initial_wait)
         CHECK(memcmp(displayed, g_Video.palette, sizeof(displayed)) == 0);
         const TH02_INPUT input = {};
         for (unsigned i = 0; i < 99; i++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK(!Ending_Update(&input, false, 0));
             CHECK(memcmp(displayed, g_Video.palette, sizeof(displayed)) == 0);
         }
@@ -129,7 +129,7 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         CHECK(!Ending_Update(&input, false, 0));
         CHECK_EQ_INT(m_Ending.phase, ENDING_PREPARE);
         for (size_t frame = 0; frame < 99; frame++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK(!Ending_Update(&input, false, 0));
             CHECK_EQ_INT(m_Ending.phase, ENDING_PREPARE);
         }
@@ -137,7 +137,7 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         unsigned phases = 0;
         size_t frame;
         for (frame = 99; frame < 15000 && !done; frame++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             input.shot = m_Ending.phase == ENDING_VERDICT
                     && m_Verdict.phase == VERDICT_CONFIRM
                 ? (frame % 8 >= 4)
@@ -178,7 +178,7 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     M_Begin(&f);
     TH02_INPUT input = { .shot = true };
     for (unsigned i = 0; i < 100; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
     }
     CHECK_EQ_INT(m_Ending.phase, ENDING_FINISH_IN);
@@ -188,17 +188,17 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     CHECK(!Ending_Update(&input, false, 0));
     CHECK(memcmp(&waiting, &m_Ending, sizeof(waiting)) == 0);
     for (unsigned i = 0; i < 35; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
     }
     CHECK_EQ_INT(m_Ending.phase, ENDING_FINISH_HOLD);
     CHECK_EQ_INT(p_Palette->tone, 100);
     for (unsigned i = 0; i < 149; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
         CHECK_EQ_INT(m_Ending.phase, ENDING_FINISH_HOLD);
     }
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!Ending_Update(&input, false, 0));
     CHECK_EQ_INT(m_Ending.phase, ENDING_FINISH_KEY);
     CHECK_EQ_INT(g_Video.pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
@@ -207,17 +207,17 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     CHECK_EQ_INT(f.song_count, 0);
     input.shot = false;
     for (unsigned i = 0; i < 4; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
     }
     input.shot = true;
     for (unsigned i = 0; i < 4 && m_Ending.phase == ENDING_FINISH_KEY; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
     }
     CHECK_EQ_INT(m_Ending.phase, ENDING_FINISH_OUT);
     for (unsigned i = 0; i < 86; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Ending_Update(&input, false, 0), i == 85);
     }
     CHECK_EQ_INT(p_Palette->tone, 0);
@@ -237,7 +237,7 @@ TEST(extra_without_normal_clear_markers_skips_the_finish_pictures)
     M_Begin(&f);
     const TH02_INPUT input = {};
     for (unsigned i = 0; i < 100; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Ending_Update(&input, false, 0), i == 99);
     }
     CHECK_EQ_INT(m_Ending.phase, ENDING_DONE);

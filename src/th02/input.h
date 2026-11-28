@@ -2,10 +2,54 @@
 
 // The input that one frame samples: the PC-98 key groups the game reads,
 // the keys it maps them to, the date and the clock samples.
-
-#include "th02/clock.h"
+//
+// Clock samples are host times, within one frame, at which the game
+// reached points that matter for its audio. The game logic steps per
+// frame, but on the PC-98 the music plays on PMD's own timer, so which
+// part of a song a frame meets depends on how much real time the frames
+// before it took. A DOSBox-X capture records these times and a replay
+// hands them back with the frame's input, so that music and effects
+// start on the same audio sample as in the capture. Live play fills only
+// the frame and scanout times. The music wait and the text layer's
+// timing read them as well.
 
 #include "core/input/schema.h"
+
+// The points that a frame can pass several times. The nth sample of a kind
+// within one frame has key n * TH02_CLOCK_KIND_COUNT + kind.
+typedef enum {
+    // The frame's VSync.
+    TH02_CLOCK_FRAME,
+    // The zero of the audio time: PMD's first write of 3Fh to port 18Ah.
+    TH02_CLOCK_ORIGIN,
+    // PMD's function 6.
+    TH02_CLOCK_LOAD,
+    // The return from PMD's song start.
+    TH02_CLOCK_START,
+    // PMD's song stop.
+    TH02_CLOCK_STOP,
+    // The game reads the song's measure.
+    TH02_CLOCK_MEASURE,
+    TH02_CLOCK_KIND_COUNT,
+} TH02_CLOCK_KIND;
+
+// The remaining keys sit in ranges of their own above the kinds' keys,
+// which case scripts store as numbers, so the values never change.
+
+// The frame's scanout, once per frame.
+#define TH02_CLOCK_SCANOUT_KEY 65536
+
+// The return from the frame's nth sound effect call is this plus n.
+#define TH02_CLOCK_EFFECT_KEY 131072
+
+// The entry of the frame's nth sound effect call is this plus n, taken
+// before a pending interrupt runs on the return.
+#define TH02_CLOCK_EFFECT_ENTRY_KEY 196608
+
+typedef struct {
+    uint32_t key;
+    uint64_t microseconds;
+} TH02_CLOCK_SAMPLE;
 
 typedef enum {
     GAME_KEY_UP = 0x0001,
@@ -76,14 +120,14 @@ typedef struct {
 extern const INPUT_SCHEMA g_Th02InputSchema;
 
 // Returns the key mask, keeping contradictory bits; Space and Z both shoot.
-uint16_t GameInput_Sense(const TH02_INPUT *sample);
+uint16_t Input_Sense(const TH02_INPUT *sample);
 
 // Reports a key that skips the logo; keypad directions do not.
-bool GameInput_LogoKey(const TH02_INPUT *sample);
+bool Input_LogoKey(const TH02_INPUT *sample);
 
 // Reports a key in BIOS groups 5, 3 or 0, other than Space and movement.
-bool GameInput_AnyWaitKey(const TH02_INPUT *sample);
+bool Input_AnyWaitKey(const TH02_INPUT *sample);
 
 // Starts a release-then-press wait that samples every second frame.
-void GameInput_BeginWait(KEY_WAIT *wait, const TH02_INPUT *sample);
-bool GameInput_AdvanceWait(KEY_WAIT *wait, const TH02_INPUT *sample);
+void Input_BeginWait(KEY_WAIT *wait, const TH02_INPUT *sample);
+bool Input_AdvanceWait(KEY_WAIT *wait, const TH02_INPUT *sample);

@@ -35,7 +35,7 @@ static void M_Init(FIXTURE *const f, const TH02_SESSION *const session)
     Video_Init(&g_HeapAllocator);
     Draw_ClipReset();
     Palette_Init();
-    VSyncIrq_BeginProgram();
+    Wait_BeginProgram();
     g_VSync.count1 = 65534;
     g_VSync.count2 = 65530;
     f->rows[0] = 0x8000;
@@ -86,7 +86,7 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                 size_t accepted = 0;
                 bool done = false;
                 for (size_t tick = 0; tick < 15000 && !done; tick++) {
-                    VSyncIrq_VSync();
+                    Wait_VSync();
                     accepted++;
                     done = Story_Update(&input, fast != 0, UINT16_MAX);
                     if (!done) {
