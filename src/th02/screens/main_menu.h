@@ -2,10 +2,16 @@
 
 // The main menu: Start, Extra, Scores, Options, Music Room and Quit.
 
+#include "th02/display/draw.h"
+#include "th02/display/text.h"
 #include "th02/input.h"
-#include "th02/main_menu/render.h"
+#include "th02/screens/menu.h"
 #include "th02/screens/options.h"
+#include "th02/screens/title.h"
 #include "th02/session.h"
+#include "th02/settings.h"
+
+// The main menu: Start, Extra, Scores, Options, Music Room and Quit.
 
 typedef enum {
     MAIN_MENU_NONE,

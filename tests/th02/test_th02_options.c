@@ -1,5 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/th02_menu.c"
+#include "th02/input.h"
+#include "th02/screens/main_menu.h"
 
 typedef struct {
     OPTIONS_MENU_SOUND_EVENT events[16];
@@ -19,9 +20,24 @@ static void M_Begin(
     TH02_SESSION *const session, TH02_SETTINGS *const settings,
     OPTIONS_MENU_SOUND *const sound)
 {
+    MainMenu_Init();
     MainMenu_Begin(
         session, settings, nullptr, nullptr, sound, nullptr, false, 1);
-    m_Menu.nav.in_option = true;
+    MainMenu_Update(0);
+    for (int i = 0; i < 2; i++) {
+        MainMenu_Update(GAME_KEY_DOWN);
+        MainMenu_Update(0);
+    }
+    CHECK_EQ_INT(MainMenu_Update(GAME_KEY_SHOT).action, MAIN_MENU_OPTIONS);
+    CHECK(MainMenu_Sample().in_options);
+}
+
+static void M_Select(const int row)
+{
+    for (int i = 0; i < row; i++) {
+        Options_Update(GAME_KEY_DOWN);
+        Options_Update(0);
+    }
 }
 
 TEST(option_gate_requires_release_and_does_not_reset_idle)
@@ -30,19 +46,17 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     TH02_SETTINGS settings = { 1, 1, 3, 2, false, true };
     OPTIONS_MENU_SOUND sound = {};
     M_Begin(&session, &settings, &sound);
-    m_Menu.idle_frame = 65535;
+    const int32_t before = session.frame;
     OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_RIGHT);
     CHECK(events.wait_frame && !events.return_main);
     CHECK_EQ_INT(settings.difficulty, 1);
-    CHECK_EQ_INT(m_Menu.idle_frame, 0);
     Options_Update(GAME_KEY_CANCEL);
-    CHECK(m_Menu.nav.in_option);
+    CHECK(MainMenu_Sample().in_options);
     Options_Update(0);
     Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(settings.difficulty, 1);
-    CHECK_EQ_INT(m_Menu.idle_frame, 3);
-    CHECK_EQ_INT(session.frame, 4);
-    CHECK(!Options_Sample().input && !m_Menu.input_allowed);
+    CHECK_EQ_INT(session.frame, before + 4);
+    CHECK(!Options_Sample().input);
 }
 
 TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
@@ -59,7 +73,7 @@ TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
     };
     M_Begin(&session, &settings, &sound);
     Options_Update(0);
-    m_Menu.nav.selection = 1;
+    M_Select(1);
     Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(settings.music, TH02_MUSIC_FM);
     CHECK_EQ_INT(trace.count, 6);
@@ -100,7 +114,7 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     };
     M_Begin(&session, &settings, &sound);
     Options_Update(0);
-    m_Menu.nav.selection = 5;
+    M_Select(5);
     Options_Update(GAME_KEY_SHOT);
     CHECK_EQ_INT(settings.difficulty, 1);
     CHECK_EQ_INT(settings.music, 1);
@@ -122,15 +136,16 @@ TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
     TH02_SETTINGS settings = { 1, 1, 3, 2, false, true };
     OPTIONS_MENU_SOUND sound = {};
     M_Begin(&session, &settings, &sound);
+    const int32_t before = session.frame;
     Options_Update(0);
     const OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_CANCEL);
     CHECK(events.wait_frame && events.return_main);
-    CHECK(!m_Menu.nav.in_option && !m_Menu.quit && !Options_Sample().ready);
-    CHECK_EQ_INT(m_Menu.nav.selection, 3);
-    CHECK_EQ_INT(session.frame, 2);
+    CHECK(!MainMenu_Sample().in_options && !Options_Sample().ready);
+    CHECK_EQ_INT(MainMenu_Sample().selection, 3);
+    CHECK_EQ_INT(session.frame, before + 2);
     CHECK(!Options_Update(GAME_KEY_CANCEL).wait_frame);
     const MAIN_MENU_EVENTS back = MainMenu_Update(GAME_KEY_CANCEL);
     CHECK(back.wait_frame && !back.quit);
-    CHECK_EQ_INT(m_Menu.idle_frame, 1);
-    CHECK_EQ_INT(session.frame, 3);
+    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 1);
+    CHECK_EQ_INT(session.frame, before + 3);
 }

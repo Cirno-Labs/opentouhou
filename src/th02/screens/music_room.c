@@ -1,12 +1,70 @@
-#include "th02/music_room/render.h"
+#include "th02/screens/music_room.h"
 
 #include "th02/display/draw.h"
-#include "th02/music_room/private.h"
+#include "th02/input.h"
 
 #include "core/base/assert.h"
+#include "core/base/types.h"
 #include "pc98/zun/master_rng.h"
+#include "pc98/zun/math16.h"
 
 #include <string.h>
+
+// Shared state of the music room's renderer: the captured page snapshots
+// and the polygon animation that carries over between visits.
+
+#define MUSIC_POLYGON_COUNT 16
+
+typedef struct {
+    int16_t x;
+    int16_t y_subpixel;
+    int16_t velocity_x;
+    int16_t velocity_y_subpixel;
+    uint8_t angle;
+    int8_t angular_velocity;
+} MUSIC_POLYGON;
+
+// Keeps polygon motion across visits, with pixel X, Q12.4 Y and velocity.
+typedef struct {
+    MUSIC_POLYGON polygons[MUSIC_POLYGON_COUNT];
+    bool initialized;
+} MUSIC_POLYGONS;
+
+typedef struct {
+    uint8_t blue[MUSIC_ROOM_BLUE_SIZE];
+    uint8_t comment[4][MUSIC_ROOM_COMMENT_BACKGROUND_SIZE];
+} MUSIC_ROOM_BUFFERS;
+
+typedef struct {
+    const MUSIC_ROOM_ASSETS *assets;
+    const TITLE_ASSETS *menu;
+    MUSIC_ROOM_BUFFERS buffers;
+    MUSIC_POLYGONS polygons;
+    uint32_t seed;
+    uint8_t logical_page;
+} MUSIC_ROOM_RENDER_STATE;
+
+typedef enum {
+    MUSIC_ROOM_RELEASE,
+    MUSIC_ROOM_CONTROLS,
+    MUSIC_ROOM_COMMENT,
+    MUSIC_ROOM_EXIT_RELEASE,
+    MUSIC_ROOM_DONE,
+} MUSIC_ROOM_PHASE;
+
+typedef struct {
+    uint8_t playing;
+    bool midi_possible;
+    bool midi_active;
+    MUSIC_ROOM_AUDIO audio;
+    void *audio_context;
+    MUSIC_ROOM_PHASE phase;
+    uint16_t pending_keys;
+    uint8_t selection;
+    uint8_t next_visible_page;
+} MUSIC_ROOM;
+
+static MUSIC_ROOM m_Room;
 
 static MUSIC_ROOM_RENDER_STATE m_Render;
 
@@ -121,7 +179,7 @@ static void M_CommentBackground(const bool capture)
     }
 }
 
-void MusicRoomRender_Track(const uint8_t selection, const uint8_t color)
+static void M_Track(const uint8_t selection, const uint8_t color)
 {
     if (m_Render.assets == nullptr) {
         return;
@@ -136,7 +194,7 @@ void MusicRoomRender_Track(const uint8_t selection, const uint8_t color)
         text->glyphs, text->count, 16, (selection + 6) * 16, color | 0x20);
 }
 
-void MusicRoomRender_Comment(const uint8_t selection)
+static void M_Comment(const uint8_t selection)
 {
     if (m_Render.assets == nullptr) {
         return;
@@ -154,13 +212,13 @@ void MusicRoomRender_Comment(const uint8_t selection)
     M_Blue(true);
 }
 
-void MusicRoomRender_Init(void)
+static void M_InitRender(void)
 {
     memset(&m_Render, 0, sizeof(m_Render));
     m_Render.seed = 1;
 }
 
-void MusicRoomRender_Begin(
+static void M_BeginRender(
     const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const menu,
     const uint8_t selection)
 {
@@ -184,7 +242,7 @@ void MusicRoomRender_Begin(
     Video_AccessPage(1);
     M_Image(&m_Render.assets->background);
     for (uint8_t i = 0; i <= MUSIC_ROOM_QUIT; i++) {
-        MusicRoomRender_Track(i, i == selection ? 15 : 3);
+        M_Track(i, i == selection ? 15 : 3);
     }
     Video_CopyPage(0);
     Video_AccessPage(1);
@@ -192,13 +250,13 @@ void MusicRoomRender_Begin(
     M_Blue(true);
     M_CommentBackground(true);
     Video_AccessPage(1);
-    MusicRoomRender_Comment(selection);
+    M_Comment(selection);
     Video_AccessPage(0);
-    MusicRoomRender_Comment(selection);
+    M_Comment(selection);
     Palette_SetTone(100);
 }
 
-void MusicRoomRender_Frame(void)
+static void M_Frame(void)
 {
     if (m_Render.assets == nullptr) {
         return;
@@ -210,8 +268,7 @@ void MusicRoomRender_Frame(void)
     Draw_ChargerOff();
 }
 
-void MusicRoomRender_Flip(
-    const uint8_t drawing_page, const uint8_t visible_page)
+static void M_Flip(const uint8_t drawing_page, const uint8_t visible_page)
 {
     if (m_Render.assets == nullptr) {
         return;
@@ -221,7 +278,7 @@ void MusicRoomRender_Flip(
     Video_AccessPage(drawing_page);
 }
 
-void MusicRoomRender_End(void)
+static void M_End(void)
 {
     if (m_Render.assets == nullptr) {
         return;
@@ -235,4 +292,131 @@ void MusicRoomRender_End(void)
     Palette_Show();
     Video_CopyPage(0);
     Video_AccessPage(0);
+}
+
+static MUSIC_ROOM_EVENTS M_Animate(void)
+{
+    M_Frame();
+    const uint8_t visible_page = m_Room.next_visible_page;
+    m_Room.next_visible_page ^= 1;
+    M_Flip(m_Room.next_visible_page, visible_page);
+    return (MUSIC_ROOM_EVENTS) { .wait_frame = true };
+}
+
+static void M_Audio(const MUSIC_ROOM_AUDIO_ACTION action)
+{
+    if (m_Room.audio != nullptr) {
+        const MUSIC_ROOM_AUDIO_REQUEST request = { action, m_Room.selection,
+                                                   m_Room.midi_active };
+        m_Room.audio(m_Room.audio_context, &request);
+    }
+}
+
+static void M_Play(void)
+{
+    const bool midi_active = m_Room.midi_active;
+    m_Room.midi_active = m_Room.midi_possible;
+    M_Audio(MUSIC_ROOM_LOAD);
+    m_Room.midi_active = false;
+    M_Audio(MUSIC_ROOM_LOAD);
+    m_Room.midi_active = midi_active;
+    M_Audio(MUSIC_ROOM_PLAY);
+    m_Room.playing = m_Room.selection;
+}
+
+void MusicRoom_Init(void)
+{
+    memset(&m_Room, 0, sizeof(m_Room));
+    M_InitRender();
+}
+
+void MusicRoom_Reset(void)
+{
+    const uint8_t playing = m_Room.playing;
+    memset(&m_Room, 0, sizeof(m_Room));
+    m_Room.playing = playing;
+}
+
+void MusicRoom_Begin(
+    const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const menu,
+    const bool midi_possible, const bool midi_active,
+    const MUSIC_ROOM_AUDIO audio, void *const audio_context)
+{
+    ASSERT(m_Room.playing < MUSIC_ROOM_TRACK_COUNT);
+    const uint8_t playing = m_Room.playing;
+    memset(&m_Room, 0, sizeof(m_Room));
+    m_Room.playing = playing;
+    m_Room.midi_possible = midi_possible;
+    m_Room.midi_active = midi_active;
+    m_Room.audio = audio;
+    m_Room.audio_context = audio_context;
+    m_Room.selection = m_Room.playing;
+    m_Room.next_visible_page = 1;
+    M_BeginRender(assets, menu, m_Room.selection);
+}
+
+MUSIC_ROOM_EVENTS MusicRoom_Update(const uint16_t keys)
+{
+    if (m_Room.phase == MUSIC_ROOM_DONE) {
+        return (MUSIC_ROOM_EVENTS) { .done = true };
+    }
+    if (m_Room.phase == MUSIC_ROOM_COMMENT) {
+        M_Comment(m_Room.selection);
+        m_Room.phase = (m_Room.pending_keys & GAME_KEY_CANCEL) != 0
+            ? MUSIC_ROOM_EXIT_RELEASE
+            : MUSIC_ROOM_RELEASE;
+    }
+    for (;;) {
+        if (m_Room.phase == MUSIC_ROOM_EXIT_RELEASE) {
+            if (keys != 0) {
+                return M_Animate();
+            }
+            M_End();
+            m_Room.phase = MUSIC_ROOM_DONE;
+            return (MUSIC_ROOM_EVENTS) { .done = true };
+        }
+        if (m_Room.phase == MUSIC_ROOM_RELEASE) {
+            if (keys != 0) {
+                return M_Animate();
+            }
+            m_Room.phase = MUSIC_ROOM_CONTROLS;
+        }
+        if ((keys & GAME_KEY_UP) != 0) {
+            M_Track(m_Room.selection, 3);
+            m_Room.selection =
+                m_Room.selection > 0 ? m_Room.selection - 1 : MUSIC_ROOM_QUIT;
+            if (m_Room.selection == MUSIC_ROOM_TRACK_COUNT) {
+                m_Room.selection--;
+            }
+            M_Track(m_Room.selection, 15);
+        }
+        if ((keys & GAME_KEY_DOWN) != 0) {
+            M_Track(m_Room.selection, 3);
+            m_Room.selection =
+                m_Room.selection < MUSIC_ROOM_QUIT ? m_Room.selection + 1 : 0;
+            if (m_Room.selection == MUSIC_ROOM_TRACK_COUNT) {
+                m_Room.selection++;
+            }
+            M_Track(m_Room.selection, 15);
+        }
+        if ((keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
+            if (m_Room.selection == MUSIC_ROOM_QUIT) {
+                m_Room.phase = MUSIC_ROOM_EXIT_RELEASE;
+                continue;
+            }
+            M_Play();
+            M_Comment(m_Room.selection);
+            m_Room.pending_keys = keys;
+            m_Room.phase = MUSIC_ROOM_COMMENT;
+            return M_Animate();
+        }
+        if ((keys & GAME_KEY_CANCEL) != 0) {
+            m_Room.phase = MUSIC_ROOM_EXIT_RELEASE;
+            continue;
+        }
+        if (keys == 0) {
+            return M_Animate();
+        }
+        m_Room.phase = MUSIC_ROOM_RELEASE;
+    }
 }

@@ -1,7 +1,7 @@
 #include "th02/screens/opening.h"
 
-#include "th02/high_score_view.h"
-#include "th02/shot_select.h"
+#include "th02/screens/scores.h"
+#include "th02/screens/shot_select.h"
 #include "th02/wait.h"
 
 #include "pc98/zun/bfnt.h"
@@ -93,7 +93,7 @@ static bool M_Title(void)
 
 static MAIN_MENU_EVENTS M_Scores(const uint16_t keys)
 {
-    const HIGH_SCORE_VIEW_EVENTS events = HighScoreView_Update(keys);
+    const HIGH_SCORE_VIEW_EVENTS events = Scores_UpdateView(keys);
     if (events.done) {
         m_Opening.program.phase = OPENING_SUSPENDED;
         return Opening_Resume(0);
@@ -104,7 +104,7 @@ static MAIN_MENU_EVENTS M_Scores(const uint16_t keys)
 
 static MAIN_MENU_EVENTS M_ReturnScores(const uint16_t keys)
 {
-    const HIGH_SCORE_VIEW_EVENTS events = HighScoreView_Update(keys);
+    const HIGH_SCORE_VIEW_EVENTS events = Scores_UpdateView(keys);
     if (events.done) {
         Video_ShowPage(0);
         Video_AccessPage(0);
@@ -189,7 +189,7 @@ static MAIN_MENU_EVENTS M_MenuEvents(
     }
     if (events.action == MAIN_MENU_SCORES && m_Opening.scores != nullptr) {
         m_Opening.program.phase = OPENING_SCORES;
-        HighScoreView_Begin(
+        Scores_BeginView(
             m_Opening.scores, m_Opening.settings, &m_Opening.assets->scores,
             events.score_frames);
         return M_Scores(keys);
@@ -356,7 +356,7 @@ void Opening_Begin(
     Session_CancelStart();
     MainMenu_Init();
     ShotSelect_Init();
-    HighScoreView_Init();
+    Scores_InitView();
     MusicRoom_Init();
     m_Opening.assets = assets;
     m_Opening.session = session;
@@ -386,7 +386,7 @@ void Opening_BeginProgram(void)
     Session_CancelStart();
     MainMenu_Init();
     ShotSelect_Init();
-    HighScoreView_Init();
+    Scores_InitView();
     MusicRoom_Reset();
     M_BeginProgram();
 }
@@ -396,7 +396,7 @@ void Opening_BeginDemoReturn(const uint16_t keys)
     Opening_BeginProgram();
     if (m_Opening.scores != nullptr) {
         Palette_SetTone(100);
-        HighScoreView_Begin(
+        Scores_BeginView(
             m_Opening.scores, m_Opening.settings, &m_Opening.assets->scores,
             350);
         m_Opening.program.phase = OPENING_RETURN_SCORES;
@@ -436,6 +436,6 @@ void Opening_Shutdown(void)
     Session_CancelStart();
     MainMenu_Init();
     ShotSelect_Init();
-    HighScoreView_Init();
+    Scores_InitView();
     MusicRoom_Init();
 }
