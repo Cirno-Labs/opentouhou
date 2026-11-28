@@ -2,7 +2,6 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bosses/boss_private.h"
 #include "th02/bosses/marisa.h"
 #include "th02/bosses/meira.h"
 #include "th02/bosses/mima.h"
@@ -523,7 +522,6 @@ bool Boss_UpdateTalk(
 }
 
 static BOSS_STATE m_BossState;
-BOSS_STATE *const p_BossState = &m_BossState;
 
 const BOSS_STATE *Boss_State(void)
 {
@@ -552,7 +550,7 @@ bool Boss_BeginFight(
     }
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
     if (strategy != nullptr) {
-        strategy->begin(patterns, assets, session);
+        strategy->begin(&m_BossState, patterns, assets, session);
     }
     return true;
 }
@@ -561,7 +559,7 @@ void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 {
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
     if (strategy != nullptr) {
-        strategy->invalidate(reduce_effects);
+        strategy->invalidate(&m_BossState, reduce_effects);
     }
 }
 
@@ -574,7 +572,8 @@ BOSS_RESULT Boss_Update(
     if (strategy == nullptr) {
         return BOSS_FINISHED;
     }
-    return strategy->update(patterns, assets, music, session, input);
+    return strategy->update(
+        &m_BossState, patterns, assets, music, session, input);
 }
 
 bool Boss_EndFight(
@@ -598,7 +597,7 @@ bool Boss_InvalidateMidboss(const uint8_t stage)
 {
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
     return strategy != nullptr && strategy->midboss_invalidate != nullptr
-        && strategy->midboss_invalidate();
+        && strategy->midboss_invalidate(&m_BossState);
 }
 
 void Boss_UpdateMidboss(
@@ -606,7 +605,7 @@ void Boss_UpdateMidboss(
 {
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
     if (strategy != nullptr && strategy->midboss_update != nullptr) {
-        strategy->midboss_update(patterns, rank);
+        strategy->midboss_update(&m_BossState, patterns, rank);
     }
 }
 

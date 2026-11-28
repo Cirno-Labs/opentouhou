@@ -3,7 +3,7 @@
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bosses/boss_private.h"
+#include "th02/bosses/boss.h"
 #include "th02/bullets.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
@@ -1394,8 +1394,8 @@ static BOSS_RESULT M_UpdateCore(
 }
 
 static void M_Begin(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const TH02_SESSION *const session)
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const TH02_SESSION *const session)
 {
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
@@ -1403,26 +1403,26 @@ static void M_Begin(
             assets->mima.patterns[MIMA_BANK_FIRST].next != 0 ? &assets->mima
                                                              : nullptr,
             MIMA_BANK_FIRST);
-        M_Place(p_BossState);
+        M_Place(boss);
     }
-    M_BeginScene(p_BossState, (uint8_t)session->rank);
+    M_BeginScene(boss, (uint8_t)session->rank);
 }
 
-static void M_Invalidate(const bool reduce_effects)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
-    M_InvalidateCore(p_BossState, reduce_effects);
+    M_InvalidateCore(boss, reduce_effects);
 }
 
 static BOSS_RESULT M_Update(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
+    TH02_SESSION *const session, const TH02_INPUT *const input)
 {
     const BOSS_RESULT result = M_UpdateCore(
-        p_BossState, patterns, (uint8_t)session->rank, session->reduce_effects);
+        boss, patterns, (uint8_t)session->rank, session->reduce_effects);
     if (result == BOSS_WAIT) {
         const BOSS_RESULT transition = g_BossMima.talk.transition(
-            p_BossState, patterns, assets, music, session, input);
+            boss, patterns, assets, music, session, input);
         if (transition == BOSS_FINISHED) {
             session->stage = 127;
             return BOSS_WAIT;

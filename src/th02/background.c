@@ -1,4 +1,5 @@
-#include "th02/background_private.h"
+#include "th02/background.h"
+
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -15,7 +16,6 @@ typedef enum {
 
 static BACKGROUND m_Background;
 const BACKGROUND *const g_Background = &m_Background;
-BACKGROUND *const p_Background = &m_Background;
 
 static int16_t M_Row(const int16_t value)
 {

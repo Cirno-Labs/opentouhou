@@ -83,18 +83,19 @@ typedef struct {
     // Resets the boss's state, once at program start.
     void (*init)(void);
     void (*begin)(
-        PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
+        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
         const TH02_SESSION *session);
-    void (*invalidate)(bool reduce_effects);
+    void (*invalidate)(BOSS_STATE *boss, bool reduce_effects);
     BOSS_RESULT (*update)(
-        PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
+        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
         const BOSS_MUSIC *music, TH02_SESSION *session,
         const TH02_INPUT *input);
     // Whether a fight ends with the shared post-battle dialogue.
     bool post_dialogue;
     // Optional midboss operations, nullptr when the stage has none.
-    bool (*midboss_invalidate)(void);
-    void (*midboss_update)(const PATTERN_BANK *patterns, uint8_t rank);
+    bool (*midboss_invalidate)(BOSS_STATE *boss);
+    void (*midboss_update)(
+        BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank);
     // The stage's dialogue entrance/reveal hooks; see talk.h.
     BOSS_TALK_HOOKS talk;
 } BOSS_STRATEGY;
