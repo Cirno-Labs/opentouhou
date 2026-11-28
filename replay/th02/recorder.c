@@ -348,13 +348,6 @@ static RECORDER_SCORE M_Score(void)
     return score;
 }
 
-// Gives no idle frames while a boss fights: standing still for 90 frames
-// under its patterns would kill every candidate.
-static int32_t M_IdleFrames(void)
-{
-    return m_InGameplay && g_Stage->world.progression == BOSS_RUNNING ? 0 : 90;
-}
-
 // Ends the run when play ends, as at a game over or the ending.
 static bool M_HasEnded(void)
 {
@@ -451,7 +444,6 @@ int main(int argc, char **argv)
         .tick = M_Tick,
         .setbacks = M_Setbacks,
         .score = M_Score,
-        .idle_frames = M_IdleFrames,
         .has_ended = M_HasEnded,
         .save = M_Save,
         .stop = M_Stop,
