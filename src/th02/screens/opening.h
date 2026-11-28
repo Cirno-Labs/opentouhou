@@ -1,9 +1,9 @@
 #pragma once
 
-#include "th02/main_menu.h"
-#include "th02/music_room.h"
 #include "th02/opening/assets.h"
+#include "th02/screens/main_menu.h"
 #include "th02/screens/menu.h"
+#include "th02/screens/music_room.h"
 
 typedef struct {
     void (*title)(void *context, const TITLE_AUDIO_REQUEST *request);

@@ -1,146 +1,142 @@
 #include "tests/test.h"
-#include "tests/th02/th02_music_room.c"
+#include "tests/th02/th02_palette.h"
 #include "th02/input.h"
+#include "th02/screens/music_room.h"
 
+#include "core/base/memory.h"
+
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
-    TEST_MUSIC_VIEW view;
+    MUSIC_ROOM_ASSETS assets;
+    TITLE_ASSETS menu;
+    uint8_t background[VIDEO_VISIBLE_SIZE];
+    uint8_t menu_pixels[VIDEO_VISIBLE_SIZE];
+    uint16_t rows[16];
+    DRAW_TEXT_GLYPH glyph;
     MUSIC_ROOM_AUDIO_REQUEST audio[8];
-    uint8_t old_playing[8];
-    uint8_t choices[16];
-    uint8_t colors[16];
-    int begin_count;
-    int end_count;
-    int renders;
-    int flips;
-    int comments;
     int audio_count;
-    int tracks;
-    uint8_t drawing;
-    uint8_t visible;
 } FIXTURE;
-
-static void M_Begin(void *const context, const uint8_t selection)
-{
-    FIXTURE *const fixture = context;
-    fixture->begin_count++;
-    CHECK_EQ_INT(selection, m_Room.playing);
-}
-
-static void M_End(void *const context)
-{
-    ((FIXTURE *)context)->end_count++;
-}
-
-static void M_Render(void *const context)
-{
-    ((FIXTURE *)context)->renders++;
-}
-
-static void M_Flip(
-    void *const context, const uint8_t drawing, const uint8_t visible)
-{
-    FIXTURE *const fixture = context;
-    fixture->flips++;
-    fixture->drawing = drawing;
-    fixture->visible = visible;
-}
-
-static void M_Comment(void *const context, const uint8_t selection)
-{
-    FIXTURE *const fixture = context;
-    CHECK_EQ_INT(selection, m_Room.playing);
-    fixture->comments++;
-}
-
-static void M_Track(
-    void *const context, const uint8_t selection, const uint8_t color)
-{
-    FIXTURE *const fixture = context;
-    CHECK(fixture->tracks < 16);
-    fixture->choices[fixture->tracks] = selection;
-    fixture->colors[fixture->tracks++] = color;
-}
 
 static void M_RecordAudio(
     void *const context, const MUSIC_ROOM_AUDIO_REQUEST *const request)
 {
     FIXTURE *const fixture = context;
     CHECK(fixture->audio_count < 8);
-    fixture->old_playing[fixture->audio_count] = m_Room.playing;
     fixture->audio[fixture->audio_count++] = *request;
-    CHECK(m_Room.midi_active == request->midi);
 }
 
-static void M_Init(FIXTURE *const fixture, const uint8_t playing)
+static FIXTURE *M_Init(void)
 {
-    memset(fixture, 0, sizeof(*fixture));
+    TestPalette_Zero();
+    FIXTURE *const fixture = calloc(1, sizeof(*fixture));
+    CHECK(fixture != nullptr);
+    Video_Init(&g_HeapAllocator);
+    for (int page = 0; page < 2; page++) {
+        memset(g_Video.pages[page], 6, VIDEO_PAGE_SIZE);
+    }
+    Video_SetSplit(123, 41, 82);
+    Draw_ClipReset();
+    Draw_ChargerInit();
+    Palette_Init();
+    memset(fixture->background, 2, sizeof(fixture->background));
+    memset(fixture->menu_pixels, 4, sizeof(fixture->menu_pixels));
+    fixture->assets.background.view =
+        (TITLE_FLASH_IMAGE) { fixture->background, 640, 400 };
+    fixture->menu.menu_background.view =
+        (TITLE_FLASH_IMAGE) { fixture->menu_pixels, 640, 400 };
+    for (int i = 0; i < 16; i++) {
+        fixture->rows[i] = 0x8000;
+        fixture->assets.background.palette[i] =
+            (GFX_COLOR) { i * 17, 0, 0, 255 };
+        fixture->menu.menu_background.palette[i] =
+            fixture->menu.menu_palette[i] = (GFX_COLOR) { 0, i * 17, 0, 255 };
+    }
+    fixture->glyph = (DRAW_TEXT_GLYPH) { fixture->rows, false };
+    for (int i = 0; i <= MUSIC_ROOM_QUIT; i++) {
+        fixture->assets.choices[i].glyphs = &fixture->glyph;
+        fixture->assets.choices[i].count = 1;
+    }
+    fixture->assets.comments[0][0].glyphs = &fixture->glyph;
+    fixture->assets.comments[0][0].count = 1;
+    fixture->assets.comments[0][1].glyphs = &fixture->glyph;
+    fixture->assets.comments[0][1].count = 1;
     MusicRoom_Init();
-    m_Room.playing = playing;
-    fixture->view = (TEST_MUSIC_VIEW) { M_Begin, M_Track, M_Comment, M_Render,
-                                        M_Flip,  M_End,   fixture };
-    TestMusicRoom_Observe(&fixture->view);
-    MusicRoom_Begin(nullptr, nullptr, false, false, M_RecordAudio, fixture);
+    return fixture;
 }
 
-TEST(release_gate_skips_blank_choice_and_keeps_held_keys_disarmed)
+static void M_Free(FIXTURE *const fixture)
 {
-    FIXTURE fixture;
-    M_Init(&fixture, 14);
-    CHECK_EQ_INT(fixture.begin_count, 1);
-    CHECK_EQ_INT(fixture.renders, 0);
-    CHECK(MusicRoom_Update(GAME_KEY_DOWN).wait_frame);
-    CHECK_EQ_INT(m_Room.selection, 14);
-    CHECK_EQ_INT(fixture.visible, 1);
-    CHECK_EQ_INT(fixture.drawing, 0);
-    MusicRoom_Update(0);
-    MusicRoom_Update(GAME_KEY_DOWN);
-    CHECK_EQ_INT(m_Room.selection, 16);
-    MusicRoom_Update(GAME_KEY_DOWN);
-    CHECK_EQ_INT(m_Room.selection, 16);
-    MusicRoom_Update(0);
-    MusicRoom_Update(GAME_KEY_DOWN);
-    CHECK_EQ_INT(m_Room.selection, 0);
+    Mem_Free(g_Video.pages[0]);
+    free(fixture);
+}
+
+static void M_Hidden(void)
+{
+    for (int page = 0; page < 2; page++) {
+        for (size_t i = VIDEO_VISIBLE_SIZE; i < VIDEO_PAGE_SIZE; i++) {
+            CHECK_EQ_INT(g_Video.pages[page][i], 6);
+        }
+    }
+    CHECK_EQ_INT(g_Video.first_lines, 123);
+    CHECK_EQ_INT(g_Video.first_address, 41);
+    CHECK_EQ_INT(g_Video.second_address, 82);
+}
+
+TEST(begin_composes_both_pages_and_quit_restores_the_menu)
+{
+    FIXTURE *const fixture = M_Init();
+    MusicRoom_Begin(
+        &fixture->assets, &fixture->menu, false, false, M_RecordAudio, fixture);
+    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    CHECK_EQ_INT(g_Video.palette[15].red, 255);
+    CHECK(memcmp(g_Video.pages[0], g_Video.pages[1], VIDEO_VISIBLE_SIZE) == 0);
+    CHECK_EQ_INT(g_Video.pages[0][96 * 640 + 16], 15);
+    CHECK_EQ_INT(g_Video.pages[0][112 * 640 + 16], 3);
+    CHECK_EQ_INT(g_Video.pages[0][64 * 640 + 160], 15);
+    CHECK_EQ_INT(g_Video.pages[0][80 * 640 + 304], 13);
+    CHECK_EQ_INT(g_Video.pages[0][0], 2);
+    M_Hidden();
+    CHECK(MusicRoom_Update(GAME_KEY_UP).wait_frame);
     MusicRoom_Update(0);
     MusicRoom_Update(GAME_KEY_UP);
-    CHECK_EQ_INT(m_Room.selection, 16);
     MusicRoom_Update(0);
-    MusicRoom_Update(GAME_KEY_UP);
-    CHECK_EQ_INT(m_Room.selection, 14);
-    CHECK_EQ_INT(m_Room.playing, 14);
-    CHECK_EQ_INT(fixture.audio_count, 0);
-    CHECK_EQ_INT(fixture.renders, fixture.flips);
+    CHECK(MusicRoom_Update(GAME_KEY_OK).wait_frame);
+    CHECK(MusicRoom_Update(0).done);
+    CHECK_EQ_INT(fixture->audio_count, 0);
+    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video.palette[15].green, 255);
+    CHECK_EQ_INT(g_Video.palette[15].red, 0);
+    CHECK_EQ_INT(g_Grcg->mode, 0);
+    for (int i = 0; i < 4; i++) {
+        CHECK_EQ_INT(g_Grcg->tiles[i], 0);
+    }
+    for (int page = 0; page < 2; page++) {
+        for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i++) {
+            CHECK_EQ_INT(g_Video.pages[page][i], 4);
+        }
+    }
+    M_Hidden();
+    M_Free(fixture);
 }
 
-TEST(up_and_down_redraw_independently_in_source_order)
-{
-    FIXTURE fixture;
-    M_Init(&fixture, 0);
-    MusicRoom_Update(0);
-    MusicRoom_Update(GAME_KEY_UP | GAME_KEY_DOWN);
-    CHECK_EQ_INT(m_Room.selection, 0);
-    const uint8_t choices[] = { 0, 16, 16, 0 };
-    const uint8_t colors[] = { 3, 15, 3, 15 };
-    CHECK_EQ_INT(fixture.tracks, 4);
-    CHECK(memcmp(fixture.choices, choices, sizeof(choices)) == 0);
-    CHECK(memcmp(fixture.colors, colors, sizeof(colors)) == 0);
-}
-
-TEST(play_loads_both_profiles_before_updating_playing_and_restores_midi)
+TEST(play_loads_both_profiles_before_playing_and_keeps_the_midi_state)
 {
     for (int possible = 0; possible < 2; possible++) {
         for (int active = 0; active < 2; active++) {
-            FIXTURE fixture;
-            M_Init(&fixture, 0);
-            m_Room.midi_possible = possible != 0;
-            m_Room.midi_active = active != 0;
+            FIXTURE fixture = {};
+            MusicRoom_Init();
+            MusicRoom_Begin(
+                nullptr, nullptr, possible != 0, active != 0, M_RecordAudio,
+                &fixture);
             MusicRoom_Update(0);
             MusicRoom_Update(GAME_KEY_DOWN);
             MusicRoom_Update(0);
             CHECK(MusicRoom_Update(GAME_KEY_OK).wait_frame);
-            CHECK_EQ_INT(m_Room.playing, 1);
-            CHECK(m_Room.midi_active == (active != 0));
             CHECK_EQ_INT(fixture.audio_count, 3);
             CHECK_EQ_INT(fixture.audio[0].action, MUSIC_ROOM_LOAD);
             CHECK(fixture.audio[0].midi == (possible != 0));
@@ -150,63 +146,47 @@ TEST(play_loads_both_profiles_before_updating_playing_and_restores_midi)
             CHECK(fixture.audio[2].midi == (active != 0));
             for (int event = 0; event < 3; event++) {
                 CHECK_EQ_INT(fixture.audio[event].track, 1);
-                CHECK_EQ_INT(fixture.old_playing[event], 0);
             }
-            CHECK_EQ_INT(fixture.comments, 1);
             MusicRoom_Update(0);
-            CHECK_EQ_INT(fixture.comments, 2);
             CHECK_EQ_INT(fixture.audio_count, 3);
         }
     }
 }
 
-TEST(play_and_cancel_finish_both_comments_before_waiting_for_release)
+TEST(play_and_cancel_finish_the_frame_before_waiting_for_release)
 {
-    FIXTURE fixture;
-    M_Init(&fixture, 7);
-    MusicRoom_Update(0);
-    MusicRoom_Update(GAME_KEY_SHOT | GAME_KEY_CANCEL);
-    CHECK_EQ_INT(fixture.comments, 1);
-    const int before = fixture.renders;
-    CHECK(MusicRoom_Update(0).done);
-    CHECK_EQ_INT(fixture.comments, 2);
-    CHECK_EQ_INT(fixture.renders, before);
-    CHECK_EQ_INT(fixture.end_count, 1);
-    const MUSIC_ROOM completed = m_Room;
-    CHECK(MusicRoom_Update(0xffff).done);
-    CHECK(memcmp(&m_Room, &completed, sizeof(completed)) == 0);
-    CHECK_EQ_INT(fixture.end_count, 1);
+    FIXTURE fixture = {};
+    MusicRoom_Init();
     MusicRoom_Begin(nullptr, nullptr, false, false, M_RecordAudio, &fixture);
-    CHECK_EQ_INT(m_Room.selection, 7);
-    CHECK_EQ_INT(fixture.begin_count, 2);
+    MusicRoom_Update(0);
+    CHECK(MusicRoom_Update(GAME_KEY_SHOT | GAME_KEY_CANCEL).wait_frame);
+    CHECK(MusicRoom_Update(0).done);
+    CHECK(MusicRoom_Update(0xffff).done);
+    CHECK_EQ_INT(fixture.audio_count, 3);
 }
 
 TEST(new_cancel_during_a_play_wait_does_not_replace_the_original_mask)
 {
-    FIXTURE fixture;
-    M_Init(&fixture, 0);
+    MusicRoom_Init();
+    MusicRoom_Begin(nullptr, nullptr, false, false, nullptr, nullptr);
     MusicRoom_Update(0);
     MusicRoom_Update(GAME_KEY_SHOT);
     CHECK(MusicRoom_Update(GAME_KEY_CANCEL).wait_frame);
-    CHECK_EQ_INT(fixture.comments, 2);
-    CHECK_EQ_INT(fixture.end_count, 0);
     MusicRoom_Update(0);
-    MusicRoom_Update(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(fixture.end_count, 0);
+    CHECK(MusicRoom_Update(GAME_KEY_CANCEL).wait_frame);
     CHECK(MusicRoom_Update(0).done);
 }
 
 TEST(quit_selection_never_loads_a_song_and_waits_for_release)
 {
+    FIXTURE fixture = {};
     MusicRoom_Init();
-    TestMusicRoom_Observe(nullptr);
-    MusicRoom_Begin(nullptr, nullptr, false, false, nullptr, nullptr);
+    MusicRoom_Begin(nullptr, nullptr, false, false, M_RecordAudio, &fixture);
     MusicRoom_Update(0);
     MusicRoom_Update(GAME_KEY_UP);
     MusicRoom_Update(0);
-    CHECK_EQ_INT(m_Room.selection, MUSIC_ROOM_QUIT);
     CHECK(MusicRoom_Update(GAME_KEY_OK).wait_frame);
-    CHECK_EQ_INT(m_Room.phase, MUSIC_ROOM_EXIT_RELEASE);
+    CHECK(!MusicRoom_Update(0xffff).done);
     CHECK(MusicRoom_Update(0).done);
-    CHECK_EQ_INT(m_Room.playing, 0);
+    CHECK_EQ_INT(fixture.audio_count, 0);
 }

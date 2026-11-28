@@ -1,6 +1,21 @@
 #pragma once
 
-#include "th02/music_room/render.h"
+// The Music Room: the track list, its comments and the drifting polygons.
+
+#include "th02/display/draw.h"
+#include "th02/screens/title.h"
+
+#define MUSIC_ROOM_TRACK_COUNT 15
+#define MUSIC_ROOM_QUIT 16
+#define MUSIC_ROOM_COMMENT_LINES 20
+#define MUSIC_ROOM_BLUE_SIZE 32000
+#define MUSIC_ROOM_COMMENT_BACKGROUND_SIZE 12800
+
+typedef struct {
+    TITLE_IMAGE background;
+    DRAW_TEXT choices[MUSIC_ROOM_QUIT + 1];
+    DRAW_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
+} MUSIC_ROOM_ASSETS;
 
 typedef enum {
     MUSIC_ROOM_LOAD,

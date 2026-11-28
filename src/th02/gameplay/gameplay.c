@@ -10,9 +10,9 @@
 #include "th02/enemies.h"
 #include "th02/hud.h"
 #include "th02/items.h"
-#include "th02/pause_menu.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
+#include "th02/screens/pause.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
 #include "th02/wait.h"
@@ -393,7 +393,7 @@ static void M_BeginLoop(void)
 
 static STAGE_EVENT M_Pause(const uint16_t keys)
 {
-    const PAUSE_MENU_EVENT event = PauseMenu_Update(keys);
+    const PAUSE_MENU_EVENT event = Pause_Update(keys);
     const PAUSE_MENU_RESULT result = event.result;
     Stage_SetKeys(event.keys);
     if (result == PAUSE_MENU_FRAME) {
@@ -518,7 +518,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             Effects_UpdateSparks(
                 Background_ScrollPages(), &m_Gameplay.assets.sparks);
             if ((g_Stage->world.keys & GAME_KEY_CANCEL) != 0) {
-                PauseMenu_Begin(&m_Gameplay.assets.pause, g_Stage->world.keys);
+                Pause_Begin(&m_Gameplay.assets.pause, g_Stage->world.keys);
                 m_Gameplay.loop.phase = STAGE_TICK_PAUSE;
                 const STAGE_EVENT event = M_Pause(0);
                 if (event != STAGE_RUNNING) {
@@ -750,7 +750,7 @@ void Gameplay_Begin(
     }
     m_Gameplay.fix_bomb_transition_overread = fix_bomb_transition_overread;
     m_Gameplay.bomb_transition_tail = bomb_transition_tail;
-    PauseMenu_Init();
+    Pause_Init();
     Score_Init();
     Player_Init();
     Effects_InitSparks();
@@ -881,5 +881,5 @@ void Gameplay_Shutdown(void)
 {
     M_MemoryShutdown();
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
-    PauseMenu_Init();
+    Pause_Init();
 }

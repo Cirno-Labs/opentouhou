@@ -1,10 +1,10 @@
 #pragma once
 
 #include "th02/assets/fonts.h"
-#include "th02/high_score_view/render.h"
-#include "th02/music_room/render.h"
+#include "th02/screens/music_room.h"
 #include "th02/screens/options.h"
-#include "th02/shot_select/render.h"
+#include "th02/screens/scores.h"
+#include "th02/screens/shot_select.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"

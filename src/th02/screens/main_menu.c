@@ -1,4 +1,8 @@
-#include "th02/main_menu/logic.h"
+#include "th02/screens/main_menu.h"
+
+#include "th02/display/text.h"
+
+#include "core/base/assert.h"
 
 #include <string.h>
 
@@ -23,10 +27,80 @@ typedef struct {
 static MAIN_MENU m_Menu;
 static OPTIONS_MENU_CONTEXT m_OptionsContext;
 
+static const uint8_t m_Start[] = { 0xbc, 0xbd, 0xaa, 0xbb, 0xbd, 0 };
+static const uint8_t m_Extra[] = { 0xae, 0xc1, 0xbd, 0xbb, 0xaa, 0xcf,
+                                   0xbc, 0xbd, 0xaa, 0xbb, 0xbd, 0 };
+static const uint8_t m_Scores[] = {
+    0xb1, 0xb2, 0xbc, 0xac, 0xb8, 0xbb, 0xae, 0
+};
+static const uint8_t m_Options[] = { 0xb8, 0xb9, 0xbd, 0xb2, 0xb8, 0xb6, 0 };
+static const uint8_t m_Music[] = { 0xb7, 0xbe, 0xbc, 0xb2, 0xac, 0xcf,
+                                   0xb7, 0xb8, 0xad, 0xae, 0 };
+static const uint8_t m_Quit[] = { 0xba, 0xbe, 0xb2, 0xbd, 0 };
+static const uint8_t m_Rank[] = { 0xbb, 0xaa, 0xb6, 0xb4, 0 };
+static const uint8_t *const m_Items[] = {
+    m_Start, m_Extra, m_Scores, m_Options, m_Music, m_Quit,
+};
+static const uint8_t m_Lengths[] = { 5, 11, 7, 6, 10, 4 };
+
+static void M_InitRender(
+    const TITLE_ASSETS *const assets, const TH02_SETTINGS *const settings,
+    TRAM_CONSOLE *const console, const uint8_t clear_attribute)
+{
+    Menu_Clear(console, clear_attribute);
+    Video_ShowPage(1);
+    Draw_ChargerOff();
+    Video_CopyPage(0);
+    for (size_t i = 0; i < 6; i++) {
+        Draw_GaijiString(
+            assets->glyphs, 324 - m_Lengths[i] * 8, 260 + i * 16, 16,
+            m_Items[i], 0);
+    }
+    Draw_GaijiString(assets->glyphs, 212, 372, 16, m_Rank, 0);
+    Draw_GaijiString(
+        assets->glyphs, 308, 372, 16, Menu_DifficultyName(settings->difficulty),
+        0);
+    Video_ShowPage(0);
+}
+
+static void M_PutRender(
+    const TH02_SETTINGS *const settings, const bool extra_unlocked,
+    const int8_t selection, const uint16_t attribute)
+{
+    if (selection >= 0 && selection < 6) {
+        const uint16_t color =
+            selection == 1 && !extra_unlocked ? TRAM_BLUE : attribute;
+        Text_PutGaijiString(
+            40 - m_Lengths[selection], 16 + selection, m_Items[selection],
+            color);
+    }
+    Text_PutGaijiString(26, 23, m_Rank, TRAM_GREEN);
+    Text_PutGaijiString(
+        38, 23, Menu_DifficultyName(settings->difficulty), TRAM_GREEN);
+}
+
+static void M_Restore(const TITLE_ASSETS *const assets)
+{
+    const TITLE_IMAGE *const background = &assets->menu_background;
+    ASSERT(g_Grcg->mode == 0);
+    Video_AccessPage(1);
+    Video_ShowPage(0);
+    Palette_Import(background->palette);
+    Palette_Show();
+    Video_PutImage8(
+        g_Clip, background->view.pixels, background->view.width,
+        background->view.height, 0, 0);
+    Palette_Import(assets->menu_palette);
+    Palette_Show();
+    Draw_ChargerOff();
+    Video_CopyPage(0);
+    Video_AccessPage(0);
+}
+
 static void M_Put(const int8_t selection, const uint16_t attribute)
 {
     if (m_Menu.assets != nullptr) {
-        MainMenuRender_Put(
+        M_PutRender(
             m_Menu.settings, m_Menu.nav.extra_unlocked, selection, attribute);
     }
 }
@@ -134,7 +208,7 @@ MAIN_MENU_EVENTS MainMenu_Update(const uint16_t keys)
         m_Menu.input_allowed = false;
         m_Menu.initialized = true;
         if (m_Menu.assets != nullptr) {
-            MainMenuRender_Init(
+            M_InitRender(
                 m_Menu.assets, m_Menu.settings, m_Menu.console,
                 m_Menu.clear_attribute);
         }
@@ -199,7 +273,7 @@ MAIN_MENU_EVENTS MainMenu_Resume(const uint16_t keys)
     m_Menu.pending = MAIN_MENU_NONE;
     if (pending == MAIN_MENU_SCORES) {
         if (m_Menu.assets != nullptr) {
-            MainMenuRender_Restore(m_Menu.assets);
+            M_Restore(m_Menu.assets);
         }
         m_Menu.initialized = false;
     } else if (pending == MAIN_MENU_MUSIC) {
