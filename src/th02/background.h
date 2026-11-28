@@ -42,16 +42,6 @@ typedef struct {
     uint16_t count;
 } TILE_SCROLL_MAP;
 
-typedef struct {
-    TILE_CACHE cache;
-    TILE_SCROLL scroll;
-    TILE_SCROLL_MAP map;
-    uint16_t sources[TILE_SOURCE_COUNT];
-    uint8_t last_source;
-} BACKGROUND;
-
-extern const BACKGROUND *const g_Background;
-
 // The stage's page scroll: how far it has moved, which pages are the
 // front, back and currently scrolling one.
 typedef struct {
@@ -69,6 +59,17 @@ typedef struct {
     uint8_t front;
     uint8_t back;
 } STAGE_SCROLL;
+
+typedef struct {
+    TILE_CACHE cache;
+    TILE_SCROLL scroll;
+    TILE_SCROLL_MAP map;
+    uint16_t sources[TILE_SOURCE_COUNT];
+    uint8_t last_source;
+    STAGE_SCROLL pages;
+} BACKGROUND;
+
+extern const BACKGROUND *const g_Background;
 
 // Clears the whole background, once per run.
 void Background_Init(void);
@@ -131,11 +132,23 @@ void Background_DrawInitial(const MPN *tiles);
 // onto page 1 directly, then redraws it from the cache onto page 0.
 void Background_ShowStage(void);
 
+// Zeros the page scroll's line and address, keeping its other fields.
+void Background_ResetScrollPosition(void);
+
+// Sets page scroll front to 1 and back to 0.
+void Background_ResetPages(void);
+
 // Clears only the stage scroll's per-page positions.
 void Background_InitScrollPages(void);
 
 // Saves the current scroll line and back-page history for cleanup.
 void Background_BeginScroll(void);
+
+// Sets the page scroll's speed and row interval for a stage's flow.
+void Background_SetScrollRate(uint8_t speed, uint8_t interval);
+
+// Stops the page scroll's palette cycling (boss fights run without it).
+void Background_StopCycling(void);
 
 // Scrolls by the byte speed with signed-word wrap, adding 400 only once
 // when negative. Requires a nonzero interval while enabled.

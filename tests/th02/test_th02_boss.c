@@ -4,6 +4,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
+#include "th02/background_private.h"
 #include "th02/bosses/boss.h"
 #include "th02/effects.c"
 #include "th02/effects.h"
@@ -66,7 +67,7 @@ TEST(hit_reads_live_shots_and_adds_scaled_damage_to_the_running_total)
     Player_Init();
     Effects_InitSparks();
     Score_Init();
-    p_Stage->scroll.back = 1;
+    p_Background->pages.back = 1;
     p_Stage->world.frame = 2;
     m_Shots.weapon.level = 0;
     SHOT *const shot = &m_Shots.slots[0];

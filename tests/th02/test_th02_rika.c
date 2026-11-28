@@ -92,8 +92,8 @@ TEST(rika_first_attack_emits_aimed_triple_and_wide_fan)
         const BULLET *const bullet = &g_Bullets->slots[i];
         CHECK_EQ_INT(bullet->state, ENTITY_ACTIVE);
         CHECK_EQ_INT(bullet->kind, BULLET_PELLET);
-        CHECK_EQ_INT(bullet->position[g_Stage->scroll.back].x, 219 * 16);
-        CHECK_EQ_INT(bullet->position[g_Stage->scroll.back].y, 112 * 16);
+        CHECK_EQ_INT(bullet->position[g_Background->pages.back].x, 219 * 16);
+        CHECK_EQ_INT(bullet->position[g_Background->pages.back].y, 112 * 16);
         if (i >= 3) {
             CHECK_EQ_INT(bullet->velocity.x, velocities[i - 3].x);
             CHECK_EQ_INT(bullet->velocity.y, velocities[i - 3].y);
@@ -133,7 +133,7 @@ TEST(rika_entry_preserves_phase_clock_and_attack_history)
     p_BossState->damage = 700;
     p_BossState->defeated = 1;
     p_Stage->world.frame = 900;
-    p_Stage->scroll.line = 399;
+    p_Background->pages.line = 399;
     M_BeginCore(p_BossState, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->phase_frame, 177);
     CHECK_EQ_INT(Boss_State()->position[0].x, 192);
@@ -172,7 +172,7 @@ TEST(rika_enters_pillar_attack_and_retains_source_attack_boundaries)
         M_UpdateCore(p_BossState, &f.patterns, (uint8_t)f.session.rank), 1);
     CHECK_EQ_INT(m_Rika.phase, RIKA_CENTER);
     CHECK_EQ_INT(m_Rika.frame, 1);
-    CHECK_EQ_INT(Boss_State()->position[g_Stage->scroll.back].x, 191);
+    CHECK_EQ_INT(Boss_State()->position[g_Background->pages.back].x, 191);
     for (int frame = 2; frame <= 100; frame++) {
         M_InvalidateCore(p_BossState);
         CHECK_EQ_INT(
@@ -205,7 +205,7 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
 {
     FIXTURE f;
     M_Init(&f);
-    p_Stage->scroll.line = 0;
+    p_Background->pages.line = 0;
     p_Stage->world.midboss_active = 1;
     const uint32_t world = g_Stage->world.frame;
     const int32_t session = f.session.frame;
@@ -225,7 +225,7 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
         Boss_UpdateMidboss(
             &f.patterns, f.session.stage, (uint8_t)f.session.rank);
         CHECK_EQ_INT(
-            Boss_State()->position[g_Stage->scroll.back].y,
+            Boss_State()->position[g_Background->pages.back].y,
             -16 + (frame - 1) * 2);
         Background_SwapScroll();
     }
@@ -259,8 +259,8 @@ TEST(default_stage_one_boss_hits_defeats_and_finishes_through_stage_flow)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     p_Stage->world.frame = 713;
-    p_Stage->scroll.line = 0;
-    p_Stage->scroll.done = 1;
+    p_Background->pages.line = 0;
+    p_Background->pages.done = 1;
     CHECK_EQ_INT(
         Stage_EnterBoss(&f.patterns, &assets, &music, &f.session, &input),
         STAGE_FLOW_BOSS_STARTED);

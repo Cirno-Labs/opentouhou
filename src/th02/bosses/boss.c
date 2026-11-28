@@ -2,6 +2,7 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
+#include "th02/background_private.h"
 #include "th02/bosses/boss_private.h"
 #include "th02/bosses/marisa.h"
 #include "th02/bosses/meira.h"
@@ -54,7 +55,7 @@ int16_t Boss_Hit(
 {
     const SHOT_HIT_INPUT input = {
         .frame = g_Stage->world.frame,
-        .back = g_Stage->scroll.back,
+        .back = g_Background->pages.back,
         .bomb_frame_mask = bomb_frame_mask,
     };
     const int16_t damage = Shots_Hit(input, left, top, width, height);
@@ -88,7 +89,7 @@ static const PATTERN *M_ScenePattern(
 
 static int16_t M_SceneRoll(const int16_t top)
 {
-    const int16_t result = Math16_Wrap((int32_t)top + g_Stage->scroll.line);
+    const int16_t result = Math16_Wrap((int32_t)top + g_Background->pages.line);
     return result >= 400 ? result - 400 : result;
 }
 
@@ -97,7 +98,7 @@ void Boss_DrawPlayer(const PATTERN_BANK *const patterns)
     Draw_SpriteRoll(
         M_ScenePattern(patterns, 0), g_Player->current.x,
         M_SceneRoll(g_Player->current.y));
-    const ENTITY_POINT option = g_Player->option[g_Stage->scroll.back];
+    const ENTITY_POINT option = g_Player->option[g_Background->pages.back];
     Draw_SpriteRollTiny(
         M_ScenePattern(patterns, 72), option.x, M_SceneRoll(option.y));
     Draw_SpriteRollTiny(
@@ -178,7 +179,8 @@ static void M_ExplosionSides(void)
     clip.left = 0;
     clip.right = VIDEO_WIDTH - 1;
     Draw_ChargerSetColor(0);
-    const uint8_t pages[] = { g_Stage->scroll.front, g_Stage->scroll.back };
+    const uint8_t pages[] = { g_Background->pages.front,
+                              g_Background->pages.back };
     for (size_t i = 0; i < ARRAY_SIZE(pages); i++) {
         Video_AccessPage(pages[i]);
         Draw_BoxFill(&clip, 16, 0, 31, 399);
@@ -199,9 +201,10 @@ static void M_ExplosionCircle(
             continue;
         }
         if (cleanup) {
-            Background_Mark(g_Stage->scroll.line, left, top, size, size);
+            Background_Mark(g_Background->pages.line, left, top, size, size);
         } else {
-            int16_t rolled = Math16_Wrap((int32_t)top + g_Stage->scroll.line);
+            int16_t rolled =
+                Math16_Wrap((int32_t)top + g_Background->pages.line);
             if (rolled >= 400) {
                 rolled -= 400;
             }
@@ -225,9 +228,10 @@ static void M_ExplosionBurst(
             continue;
         }
         if (cleanup) {
-            Background_Mark(g_Stage->scroll.line, left, top, 16, 16);
+            Background_Mark(g_Background->pages.line, left, top, 16, 16);
         } else if (left > 16) {
-            int16_t rolled = Math16_Wrap((int32_t)top + g_Stage->scroll.line);
+            int16_t rolled =
+                Math16_Wrap((int32_t)top + g_Background->pages.line);
             if (rolled >= 400) {
                 rolled -= 400;
             }
@@ -245,8 +249,8 @@ void Boss_DrawExplosion(
     if (frame < 0 || frame >= 58) {
         return;
     }
-    ASSERT(g_Stage->scroll.front < 2 && g_Stage->scroll.back < 2);
-    ASSERT(g_Stage->scroll.line >= 0 && g_Stage->scroll.line <= 400);
+    ASSERT(g_Background->pages.front < 2 && g_Background->pages.back < 2);
+    ASSERT(g_Background->pages.line >= 0 && g_Background->pages.line <= 400);
     if (frame == 0) {
         M_ExplosionSides();
     }
@@ -287,8 +291,8 @@ void Boss_DrawExplosion(
     if (frame <= 20) {
         const uint16_t offset = frame & 1;
         Video_SetSplit(
-            400 - g_Stage->scroll.line,
-            (uint16_t)(g_Stage->scroll.line * 40 + offset), offset);
+            400 - g_Background->pages.line,
+            (uint16_t)(g_Background->pages.line * 40 + offset), offset);
         Stage_SetSlowdown(3);
     }
 }
@@ -448,11 +452,11 @@ bool Boss_PrepareTalk(const PATTERN_BANK *const patterns)
     if (m_Talk.prepared) {
         return true;
     }
-    STAGE_SCROLL *const scroll = &p_Stage->scroll;
+    STAGE_SCROLL *const scroll = &p_Background->pages;
     ASSERT(scroll->front < 2 && scroll->back < 2);
     if (!m_Talk.prepare_started) {
         Player_SyncPositionY(scroll->front);
-        Stage_ResetScrollPosition();
+        Background_ResetScrollPosition();
         Video_AccessPage(0);
         Video_Clear();
         Video_AccessPage(1);

@@ -2,7 +2,6 @@
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
-#include "th02/stage_private.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -393,70 +392,93 @@ bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
     return false;
 }
 
+void Background_ResetScrollPosition(void)
+{
+    p_Background->pages.line = 0;
+    p_Background->pages.address = 0;
+}
+void Background_ResetPages(void)
+{
+    p_Background->pages.front = 1;
+    p_Background->pages.back = 0;
+}
 void Background_InitScrollPages(void)
 {
-    p_Stage->scroll.page_lines[0] = p_Stage->scroll.page_lines[1] = 0;
+    p_Background->pages.page_lines[0] = p_Background->pages.page_lines[1] = 0;
 }
 void Background_BeginScroll(void)
 {
-    ASSERT(p_Stage->scroll.back < 2);
-    p_Stage->scroll.previous = p_Stage->scroll.line;
-    p_Stage->scroll.line = p_Stage->scroll.page_lines[p_Stage->scroll.back];
+    ASSERT(p_Background->pages.back < 2);
+    p_Background->pages.previous = p_Background->pages.line;
+    p_Background->pages.line =
+        p_Background->pages.page_lines[p_Background->pages.back];
+}
+void Background_SetScrollRate(const uint8_t speed, const uint8_t interval)
+{
+    p_Background->pages.speed = speed;
+    p_Background->pages.interval = interval;
+}
+void Background_StopCycling(void)
+{
+    p_Background->pages.cycle = 255;
 }
 void Background_AdvanceScroll(void)
 {
-    ASSERT(p_Stage->scroll.back < 2);
-    p_Stage->scroll.moved = 0;
-    p_Stage->scroll.line = p_Stage->scroll.previous;
-    if (p_Stage->scroll.done == 0) {
-        ASSERT(p_Stage->scroll.interval != 0);
-        if (p_Stage->scroll.cycle % p_Stage->scroll.interval == 0) {
-            p_Stage->scroll.line = (int16_t)(uint16_t)(p_Stage->scroll.line
-                                                       - p_Stage->scroll.speed);
-            if (p_Stage->scroll.line < 0) {
-                p_Stage->scroll.line =
-                    (int16_t)(uint16_t)(p_Stage->scroll.line + 400);
+    ASSERT(p_Background->pages.back < 2);
+    p_Background->pages.moved = 0;
+    p_Background->pages.line = p_Background->pages.previous;
+    if (p_Background->pages.done == 0) {
+        ASSERT(p_Background->pages.interval != 0);
+        if (p_Background->pages.cycle % p_Background->pages.interval == 0) {
+            p_Background->pages.line =
+                (int16_t)(uint16_t)(p_Background->pages.line
+                                    - p_Background->pages.speed);
+            if (p_Background->pages.line < 0) {
+                p_Background->pages.line =
+                    (int16_t)(uint16_t)(p_Background->pages.line + 400);
             }
-            p_Stage->scroll.moved = p_Stage->scroll.speed;
+            p_Background->pages.moved = p_Background->pages.speed;
         }
     }
-    p_Stage->scroll.page_lines[p_Stage->scroll.back] = p_Stage->scroll.line;
+    p_Background->pages.page_lines[p_Background->pages.back] =
+        p_Background->pages.line;
 }
 void Background_FinishScroll(void)
 {
-    if (p_Stage->scroll.moved != 0) {
-        p_Stage->scroll.address =
-            (uint16_t)((uint16_t)p_Stage->scroll.line * 40u);
-        if (((uint16_t)p_Stage->scroll.line & 7u) == 0) {
-            p_Stage->scroll.rows++;
-            p_Stage->scroll.row_changed = 1;
+    if (p_Background->pages.moved != 0) {
+        p_Background->pages.address =
+            (uint16_t)((uint16_t)p_Background->pages.line * 40u);
+        if (((uint16_t)p_Background->pages.line & 7u) == 0) {
+            p_Background->pages.rows++;
+            p_Background->pages.row_changed = 1;
         }
-        p_Stage->scroll.done =
-            Background_Scroll(Background_ScrollPages(), p_Stage->scroll.speed);
+        p_Background->pages.done = Background_Scroll(
+            Background_ScrollPages(), p_Background->pages.speed);
         Draw_ChargerOff();
-        if (p_Stage->scroll.done != 0) {
-            p_Stage->scroll.line =
-                (int16_t)(uint16_t)(p_Stage->scroll.line + 1);
+        if (p_Background->pages.done != 0) {
+            p_Background->pages.line =
+                (int16_t)(uint16_t)(p_Background->pages.line + 1);
             return;
         }
-        Video_SetSplit(400 - p_Stage->scroll.line, p_Stage->scroll.address, 0);
+        Video_SetSplit(
+            400 - p_Background->pages.line, p_Background->pages.address, 0);
     }
-    p_Stage->scroll.cycle++;
+    p_Background->pages.cycle++;
 }
 void Background_SwapScroll(void)
 {
-    ASSERT(p_Stage->scroll.front < 2 && p_Stage->scroll.back < 2);
-    p_Stage->scroll.front = p_Stage->scroll.back;
-    Video_ShowPage(p_Stage->scroll.front);
-    p_Stage->scroll.back ^= 1;
-    Video_AccessPage(p_Stage->scroll.back);
+    ASSERT(p_Background->pages.front < 2 && p_Background->pages.back < 2);
+    p_Background->pages.front = p_Background->pages.back;
+    Video_ShowPage(p_Background->pages.front);
+    p_Background->pages.back ^= 1;
+    Video_AccessPage(p_Background->pages.back);
 }
 PLAYFIELD_PAGES Background_ScrollPages(void)
 {
     return (PLAYFIELD_PAGES) {
-        .back = g_Stage->scroll.back,
-        .front = g_Stage->scroll.front,
-        .scroll = g_Stage->scroll.line,
+        .back = g_Background->pages.back,
+        .front = g_Background->pages.front,
+        .scroll = g_Background->pages.line,
     };
 }
 
