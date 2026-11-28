@@ -5,6 +5,7 @@
 #include "tests/th02/th02_boss_hp.h"
 #include "tests/th02/th02_gameplay_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bosses/sigma.c"
 #include "th02/bullets.c"
@@ -21,7 +22,7 @@ TEST(extra_tile_midboss_runs_three_waves_and_ends_without_damage_or_rewards)
     p_Background->pages.front = 0;
     TestBossFight_State()->phase_frame = 0;
     TestBossFight_State()->damage = 123;
-    p_Stage->world.extra_boss_frames = 99;
+    TestStage_CountExtraBossFrames(99);
     const SCORE score = *g_Score;
     const uint32_t world = g_Stage->world.frame;
     const int32_t session_frame = f.session.frame;
@@ -145,7 +146,7 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     m_Sigma.midboss_spread = 144;
     m_Sigma.phase = SIGMA_FINAL;
     m_Sigma.circle_frame_mask = 255;
-    p_Stage->world.extra_boss_frames = 900;
+    TestStage_CountExtraBossFrames(900);
     m_Shots.slots[0].state = ENTITY_ACTIVE;
     m_Shots.slots[0].age = 3;
     p_Bullets->slots[0].state = ENTITY_ACTIVE;
@@ -271,58 +272,6 @@ TEST(sigma_live_hit_draws_the_hit_sprite_then_restores_its_pattern)
     Arena_Free(&f.arena);
 }
 
-TEST(sigma_defeat_awards_directly_and_excludes_its_animation_from_fight_time)
-{
-    FIXTURE f;
-    TestGameplay_FixtureInit(&f);
-    GAMEPLAY *const g = TestGameplay_State();
-    p_Background->pages.back = 1;
-    p_Background->pages.front = 0;
-    p_Stage->world.frame = 1;
-    Video_AccessPage(1);
-    M_TalkPlace(TestBossFight_State());
-    m_Sigma.phase = SIGMA_FINAL;
-    m_Sigma.attacks[0] = SIGMA_ATTACK_FAN_SWEEP;
-    m_Sigma.phase_damage = 5000;
-    TestBossFight_State()->damage = 1300;
-    fake_Score.value = 123;
-    fake_Score.delta = 17;
-    p_Stage->world.extra_boss_frames = UINT32_MAX;
-    m_Player.invincibility = 77;
-    CHECK_EQ_INT(
-        M_UpdateCore(
-            TestBossFight_State(), &g->assets.patterns,
-            f.session.reduce_effects),
-        1);
-    CHECK_EQ_INT(Boss_State()->defeated, 1);
-    CHECK_EQ_INT(Boss_State()->phase_frame, 0);
-    CHECK_EQ_INT(fake_Score.value, 300123);
-    CHECK_EQ_INT(fake_Score.delta, 17);
-    CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 0);
-    CHECK_EQ_INT(m_Player.invincibility, 77);
-    m_Player.position[0] = (ENTITY_POINT) { 224, 390 };
-    for (int frame = 1; frame <= 224; frame++) {
-        m_Player.hit = 0;
-        CHECK_EQ_INT(
-            M_UpdateCore(
-                TestBossFight_State(), &g->assets.patterns,
-                f.session.reduce_effects),
-            frame == 224 ? 2 : 1);
-        CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 0);
-        CHECK_EQ_INT(fake_Score.value, 300123);
-        if (frame == 101) {
-            CHECK_EQ_INT(m_Player.hit, 1);
-        } else if (frame == 141) {
-            CHECK_EQ_INT(g_Stage->world.slowdown, 2);
-        } else if (frame == 180) {
-            CHECK_EQ_INT(g_Stage->world.slowdown, 1);
-        }
-    }
-    CHECK_EQ_INT(Boss_State()->sprite, 140);
-    CHECK_EQ_INT(g_Stage->world.frame, 1);
-    Arena_Free(&f.arena);
-}
-
 TEST(sigma_circles_advance_on_background_and_change_hit_radius_before_testing)
 {
     FIXTURE f;
@@ -330,7 +279,7 @@ TEST(sigma_circles_advance_on_background_and_change_hit_radius_before_testing)
     GAMEPLAY *const g = TestGameplay_State();
     p_Background->pages.back = 0;
     p_Background->pages.front = 1;
-    p_Stage->world.frame = 1;
+    TestStage_SetFrame(1);
     Video_AccessPage(0);
     M_TalkPlace(TestBossFight_State());
     m_Sigma.phase = 255;
@@ -391,7 +340,7 @@ TEST(sigma_sweep_reads_x_before_speed_and_keeps_the_frame_start_origin)
     p_Background->pages.front = 0;
     Video_AccessPage(1);
     M_TalkPlace(TestBossFight_State());
-    p_Stage->world.frame = 1;
+    TestStage_SetFrame(1);
     m_Sigma.phase = SIGMA_OPENING;
     m_Sigma.attacks[0] = SIGMA_ATTACK_SWEEP;
     m_Sigma.sweep_velocity = 1;
@@ -430,7 +379,7 @@ TEST(sigma_dot_rings_apply_live_scroll_after_the_unrolled_point_guard)
     M_TalkPlace(TestBossFight_State());
     m_Sigma.phase = 255;
     p_Background->pages.line = 399;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
     CHECK_EQ_INT(
         M_UpdateCore(

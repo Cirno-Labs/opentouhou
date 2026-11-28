@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_gameplay_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bosses/marisa.c"
 #include "th02/bullets.c"
@@ -56,19 +57,19 @@ TEST(stage_four_midboss_kill_requires_a_new_hit_inside_the_rolled_y_band)
     TestBossFight_State()->phase_frame = 2;
     TestBossFight_State()->damage = 399;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
-    p_Stage->world.midboss_row = 944;
+    TestStage_SetFrame(0);
+    Stage_SetMidbossRow(944);
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->damage, 400);
     CHECK_EQ_INT(Boss_State()->defeated, 0);
     p_Background->pages.line = 49;
-    p_Stage->world.frame = 1;
+    TestStage_SetFrame(1);
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(fake_Score.delta, 1);
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->defeated, 1);
@@ -101,7 +102,7 @@ TEST(stage_four_second_midboss_enters_right_and_drops_a_life)
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
     m_Marisa.direction = -1;
-    p_Stage->world.midboss_row = 1632;
+    Stage_SetMidbossRow(1632);
     p_Background->pages.line = 0;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
@@ -112,7 +113,7 @@ TEST(stage_four_second_midboss_enters_right_and_drops_a_life)
     TestBossFight_State()->position[0].y = 100;
     TestBossFight_State()->damage = 399;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     fake_Score.lives = 4;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
@@ -137,7 +138,7 @@ TEST(stage_four_midboss_timeout_does_not_award_and_stops_before_hit_testing)
     TestBossFight_State()->phase_frame = 51;
     TestBossFight_State()->damage = 500;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK(!m_Marisa.midboss_active);
@@ -246,7 +247,7 @@ TEST(marisa_particles_spawn_move_and_retain_the_pool_across_begin)
     M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
-    p_Stage->world.frame = 1;
+    TestStage_SetFrame(1);
     p_Background->pages.back = 0;
     p_Background->pages.front = 1;
     memset(fake_Rng.ring, 0, sizeof(fake_Rng.ring));
@@ -270,7 +271,7 @@ TEST(marisa_particles_spawn_move_and_retain_the_pool_across_begin)
     CHECK_EQ_INT(dot->flag, ENTITY_ACTIVE);
     CHECK_EQ_INT(dot->speed, 28);
     m_Marisa.phase = 3;
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     dot->speed = 254;
     dot->angle = 0;
     CHECK_EQ_INT(
@@ -330,7 +331,7 @@ TEST(marisa_particles_cull_before_drawing_and_move_skipped_slots)
     M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     p_Background->pages.back = 0;
     p_Background->pages.front = 1;
     f.session.reduce_effects = true;
@@ -370,7 +371,7 @@ TEST(marisa_begin_preserves_world_and_retained_orb_history)
     TestGameplay_FixtureInit(&f);
     M_MarisaPatterns(&f);
     f.session.stage = 3;
-    p_Stage->world.frame = 9216;
+    TestStage_SetFrame(9216);
     m_Marisa.bit_flash[0] = 7;
     m_Marisa.defeat_frame = 9;
     m_Marisa.drift_toggle = 254;
@@ -467,7 +468,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
     m_Marisa.phase = 2;
     m_Marisa.pattern = 1;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     CHECK_EQ_INT(
         M_UpdateCore(
             TestBossFight_State(), &game->assets.patterns,
@@ -494,7 +495,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
     CHECK_EQ_INT(Boss_State()->damage, 1);
     CHECK_EQ_INT(m_Marisa.bit_hits[0], 1);
     CHECK_EQ_INT(fake_Score.delta, 4);
-    p_Stage->world.frame = 2;
+    TestStage_SetFrame(2);
     CHECK_EQ_INT(
         M_UpdateCore(
             TestBossFight_State(), &game->assets.patterns,
@@ -520,7 +521,7 @@ TEST(marisa_real_lethal_hit_runs_one_hundred_defeat_updates)
     m_Marisa.damage_enable = 1;
     TestBossFight_State()->damage = 899;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     CHECK_EQ_INT(
         M_UpdateCore(
             TestBossFight_State(), &game->assets.patterns,
@@ -568,7 +569,7 @@ TEST(marisa_edge_stars_read_random_position_before_speed)
     m_Marisa.pattern = 4;
     m_Marisa.edge_direction = -1;
     TestBossFight_State()->phase_frame = 139;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     fake_Rng.cursor = 0;
     for (int i = 0; i < RANDOM_RING_SIZE; i++) {
         fake_Rng.ring[i] = (uint8_t)i;

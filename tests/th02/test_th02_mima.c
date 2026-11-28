@@ -4,6 +4,7 @@
 #include "tests/th02/th02_boss_hp.h"
 #include "tests/th02/th02_gameplay_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
+#include "tests/th02/th02_stage.h"
 #include "th02/background_private.h"
 #include "th02/bosses/mima.c"
 
@@ -59,7 +60,7 @@ TEST(
     TestGameplay_FixtureInit(&f);
     p_Background->pages.front = 0;
     p_Background->pages.back = 1;
-    p_Stage->world.frame = 1234;
+    TestStage_SetFrame(1234);
     M_Place(TestBossFight_State());
     TestBossFight_State()->damage = 12;
     TestBossFight_State()->phase_frame = 91;
@@ -134,10 +135,10 @@ TEST(mima_suspension_preserves_stage_progression)
     TestGameplay_FixtureInit(&f);
     M_MimaPatterns(&f);
     f.session.stage = 4;
-    p_Stage->index = 4;
+    Stage_Begin(4, g_Stage->reduce_effects);
     m_Flow.phase = STAGE_FLOW_FIGHT;
     m_Mima.phase = MIMA_FORM;
-    p_Stage->world.progression = 1;
+    Stage_SetProgression(1);
     const MIMA mima = m_Mima;
     const BOSS_STATE boss = (*TestBossFight_State());
     const RANDOM_STATE random = fake_Rng;
@@ -195,7 +196,7 @@ TEST(mima_real_hits_consume_shots_while_shielded_and_spheres_ignore_damage)
     CHECK_EQ_INT(fake_Score.delta, 10);
     Shots_FreeAll();
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     m_Mima.sphere_active[0] = 1;
     m_Mima.sphere_position[g_Background->pages.back][0] =
         (ENTITY_POINT) { 300, 120 };
@@ -224,7 +225,7 @@ TEST(mima_six_thousand_damage_awards_direct_score_without_ending_the_phase)
     TestBossFight_State()->damage = 5999;
     fake_Score.value = 123;
     m_Bomb.active = 1;
-    p_Stage->world.frame = 0;
+    TestStage_SetFrame(0);
     CHECK_EQ_INT(
         M_UpdateCore(
             TestBossFight_State(), &g->assets.patterns, (uint8_t)f.session.rank,
@@ -348,7 +349,7 @@ TEST(mima_form_dialogue_resumes_once_or_aborts_before_final_score_commit)
         TestGameplay_FixtureInit(&f);
         GAMEPLAY *const g = TestGameplay_State();
         f.session.stage = 4;
-        p_Stage->index = 4;
+        Stage_Begin(4, g_Stage->reduce_effects);
         m_Flow.phase = STAGE_FLOW_FIGHT;
         f.session.continues_used = continued;
         DIALOGUE_BOX boxes[57] = {};

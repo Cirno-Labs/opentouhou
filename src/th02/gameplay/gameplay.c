@@ -14,7 +14,6 @@
 #include "th02/player.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
-#include "th02/stage_private.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -379,7 +378,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                     &m_Gameplay.stage->data, g_Background->pages.back,
                     (int16_t)g_Background->pages.rows,
                     g_Stage->world.midboss_active);
-                Stage_ClearRowChange();
+                Background_ClearRowChange();
             }
             Effects_InvalidateWeather(Background_ScrollPages());
             Background_RepaintDirty();

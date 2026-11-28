@@ -27,19 +27,19 @@ static void M_Mark(const int index)
     const int cells = TILE_COLUMNS * TILE_ROWS;
     ASSERT(index >= -cells - 2 && index <= cells + TILE_COLUMNS);
     if (index == -cells - 2) {
-        p_Background->cache.mode = TILE_IMAGES;
+        m_Background.cache.mode = TILE_IMAGES;
     } else if (index < -1) {
         const int image = index + cells + 1;
-        p_Background->cache.images[image / TILE_COLUMNS][image % TILE_COLUMNS] =
+        m_Background.cache.images[image / TILE_COLUMNS][image % TILE_COLUMNS] =
             1;
     } else if (index == -1) {
-        p_Background->cache.reserved = 1;
+        m_Background.cache.reserved = 1;
     } else if (index < TILE_COLUMNS * TILE_ROWS) {
-        p_Background->cache.dirty[index / TILE_ROWS][index % TILE_ROWS] = 1;
+        m_Background.cache.dirty[index / TILE_ROWS][index % TILE_ROWS] = 1;
     } else if (index < TILE_COLUMNS * TILE_ROWS + TILE_COLUMNS) {
-        p_Background->cache.columns[index - TILE_COLUMNS * TILE_ROWS] = 1;
+        m_Background.cache.columns[index - TILE_COLUMNS * TILE_ROWS] = 1;
     } else {
-        p_Background->cache.redraw_all = 1;
+        m_Background.cache.redraw_all = 1;
     }
 }
 
@@ -52,16 +52,16 @@ static void M_CheckWords(const uint16_t offset, const int16_t height)
 static uint8_t M_SourceTail(const size_t byte)
 {
     if (byte < 2) {
-        return (uint8_t)((uint16_t)p_Background->scroll.copy_top >> (byte * 8));
+        return (uint8_t)((uint16_t)m_Background.scroll.copy_top >> (byte * 8));
     }
     if (byte < 4) {
-        return (uint8_t)((uint16_t)p_Background->scroll.copy_height
+        return (uint8_t)((uint16_t)m_Background.scroll.copy_height
                          >> ((byte - 2) * 8));
     }
     if (byte < 28) {
-        return p_Background->scroll.row[byte - 4];
+        return m_Background.scroll.row[byte - 4];
     }
-    return ((const uint8_t *)&p_Background->cache)[byte - 28];
+    return ((const uint8_t *)&m_Background.cache)[byte - 28];
 }
 static void M_CopyRows(
     const uint16_t destination, const uint16_t source, const int16_t height,
@@ -94,7 +94,7 @@ static void M_CopyRows(
 uint16_t Background_Source(const uint8_t image)
 {
     if (image < TILE_SOURCE_COUNT) {
-        return p_Background->sources[image];
+        return m_Background.sources[image];
     }
     const size_t byte = (size_t)(image - TILE_SOURCE_COUNT) * 2;
     return (uint16_t)(M_SourceTail(byte)
@@ -119,19 +119,19 @@ static void M_Black(const uint16_t destination)
 }
 static void M_Flush(const TILE_COPY_MODE mode)
 {
-    const bool black = p_Background->cache.mode == TILE_BLACK;
+    const bool black = m_Background.cache.mode == TILE_BLACK;
     if (black) {
         Draw_ChargerSetColor(0);
     }
-    if (black || p_Background->cache.mode == TILE_IMAGES) {
+    if (black || m_Background.cache.mode == TILE_IMAGES) {
         for (size_t x = 0; x < TILE_COLUMNS; x++) {
-            if (p_Background->cache.redraw_all != 1
-                && p_Background->cache.columns[x] == 0) {
+            if (m_Background.cache.redraw_all != 1
+                && m_Background.cache.columns[x] == 0) {
                 continue;
             }
             for (size_t y = 0; y < TILE_ROWS; y++) {
-                if (p_Background->cache.redraw_all != 1
-                    && p_Background->cache.dirty[x][y] == 0) {
+                if (m_Background.cache.redraw_all != 1
+                    && m_Background.cache.dirty[x][y] == 0) {
                     continue;
                 }
                 const uint16_t destination = 4 + x * 2 + y * 1280;
@@ -139,7 +139,7 @@ static void M_Flush(const TILE_COPY_MODE mode)
                     M_Black(destination);
                 } else {
                     M_CopyLines(
-                        destination, p_Background->cache.images[y][x], 0, 16,
+                        destination, m_Background.cache.images[y][x], 0, 16,
                         mode);
                 }
             }
@@ -148,9 +148,9 @@ static void M_Flush(const TILE_COPY_MODE mode)
     if (black) {
         Draw_ChargerOff();
     }
-    memset(p_Background->cache.dirty, 0, sizeof(p_Background->cache.dirty));
-    memset(p_Background->cache.columns, 0, sizeof(p_Background->cache.columns));
-    p_Background->cache.redraw_all = 0;
+    memset(m_Background.cache.dirty, 0, sizeof(m_Background.cache.dirty));
+    memset(m_Background.cache.columns, 0, sizeof(m_Background.cache.columns));
+    m_Background.cache.redraw_all = 0;
 }
 
 void Background_Init(void)
@@ -160,25 +160,25 @@ void Background_Init(void)
 
 void Background_SetMode(const TILE_MODE mode)
 {
-    p_Background->cache.mode = (uint8_t)mode;
+    m_Background.cache.mode = (uint8_t)mode;
 }
 
 void Background_MarkAll(void)
 {
-    p_Background->cache.redraw_all = 1;
+    m_Background.cache.redraw_all = 1;
 }
 
 void Background_Reset(void)
 {
-    p_Background->cache.mode = TILE_IMAGES;
-    p_Background->cache.redraw_all = 0;
+    m_Background.cache.mode = TILE_IMAGES;
+    m_Background.cache.redraw_all = 0;
 }
 
 void Background_Mark(
     const int16_t scroll, const int16_t left, const int16_t top,
     const int16_t width, const int16_t height)
 {
-    if (p_Background->cache.mode == TILE_DISABLED) {
+    if (m_Background.cache.mode == TILE_DISABLED) {
         return;
     }
     const int tile_left = M_Row(left) - 2;
@@ -200,7 +200,7 @@ void Background_Mark(
             M_Mark(x * TILE_ROWS + row);
             y = Math16_Wrap((int32_t)y + 16);
         } while (y <= bottom);
-        p_Background->cache.columns[x] = 1;
+        m_Background.cache.columns[x] = 1;
     }
 }
 
@@ -211,15 +211,15 @@ void Background_RepaintDirty(void)
 
 void Background_RepaintAll(void)
 {
-    p_Background->scroll.copy_top = 0;
-    p_Background->scroll.copy_height = 16;
-    if (p_Background->cache.mode == TILE_IMAGES) {
+    m_Background.scroll.copy_top = 0;
+    m_Background.scroll.copy_height = 16;
+    if (m_Background.cache.mode == TILE_IMAGES) {
         for (size_t y = 0; y < TILE_ROWS; y++) {
             for (size_t x = 0; x < TILE_COLUMNS; x++) {
                 M_CopyLines(
-                    4 + y * 1280 + x * 2, p_Background->cache.images[y][x],
-                    p_Background->scroll.copy_top,
-                    p_Background->scroll.copy_height, TILE_COPY_ALL);
+                    4 + y * 1280 + x * 2, m_Background.cache.images[y][x],
+                    m_Background.scroll.copy_top,
+                    m_Background.scroll.copy_height, TILE_COPY_ALL);
             }
         }
     } else {
@@ -232,7 +232,7 @@ void Background_RepaintAll(void)
 
 void Background_RestoreIntensity(void)
 {
-    ASSERT(p_Background->cache.mode != TILE_BLACK);
+    ASSERT(m_Background.cache.mode != TILE_BLACK);
     M_Flush(TILE_COPY_INTENSITY);
 }
 
@@ -258,39 +258,38 @@ void Background_SetSources(const MPN *const tiles)
         M_Put(pixels, left, top);
         Video_AccessPage(0);
         M_Put(pixels, left, top);
-        p_Background->sources[image] = left / 8 + top * 80;
+        m_Background.sources[image] = left / 8 + top * 80;
     }
-    p_Background->last_source = (uint8_t)(tiles->count - 1);
+    m_Background.last_source = (uint8_t)(tiles->count - 1);
     Video_AccessPage(0);
 }
 
 void Background_DrawInitial(const MPN *const tiles)
 {
-    ASSERT(g_Grcg->mode == 0 && p_Background->map.count >= 3);
+    ASSERT(g_Grcg->mode == 0 && m_Background.map.count >= 3);
     for (size_t y = 0; y < 24; y++) {
-        const uint8_t section = p_Background->map.order[y / MAP_SECTION_ROWS];
+        const uint8_t section = m_Background.map.order[y / MAP_SECTION_ROWS];
         ASSERT(section < MAP_SECTION_COUNT);
-        const uint8_t *const row = p_Background->map.map->sections[section]
-                                       .tiles[y % MAP_SECTION_ROWS];
+        const uint8_t *const row =
+            m_Background.map.map->sections[section].tiles[y % MAP_SECTION_ROWS];
         for (size_t x = 0; x < TILE_COLUMNS; x++) {
             ASSERT(row[x] < tiles->count);
             M_Put(
                 tiles->pixels + (size_t)row[x] * 256, 32 + x * 16,
                 368 - y * 16);
         }
-        memcpy(p_Background->cache.images[23 - y], row, TILE_COLUMNS);
+        memcpy(m_Background.cache.images[23 - y], row, TILE_COLUMNS);
     }
 }
 
 void Background_ShowStage(void)
 {
     for (size_t y = 0; y < 24; y++) {
-        const uint8_t section = p_Background->map.order[y / MAP_SECTION_ROWS];
+        const uint8_t section = m_Background.map.order[y / MAP_SECTION_ROWS];
         ASSERT(section < MAP_SECTION_COUNT);
         memcpy(
-            p_Background->cache.images[23 - y],
-            p_Background->map.map->sections[section]
-                .tiles[y % MAP_SECTION_ROWS],
+            m_Background.cache.images[23 - y],
+            m_Background.map.map->sections[section].tiles[y % MAP_SECTION_ROWS],
             TILE_COLUMNS);
     }
     Video_AccessPage(1);
@@ -298,7 +297,7 @@ void Background_ShowStage(void)
         for (size_t x = 0; x < TILE_COLUMNS; x++) {
             M_CopyLines(
                 (uint16_t)(4 + y * 1280 + x * 2),
-                p_Background->cache.images[y][x], 0, 16, TILE_COPY_ALL);
+                m_Background.cache.images[y][x], 0, 16, TILE_COPY_ALL);
         }
     }
     Video_AccessPage(0);
@@ -316,10 +315,10 @@ void Background_SetTile(
     const int16_t index = Math16_Wrap((int32_t)row * TILE_COLUMNS + column);
     ASSERT(
         index >= -1
-        && (int32_t)index + 1 < (int32_t)sizeof(p_Background->cache));
-    p_Background->scroll.copy_top = 0;
-    p_Background->scroll.copy_height = 16;
-    ((uint8_t *)&p_Background->cache)[index + 1] = image;
+        && (int32_t)index + 1 < (int32_t)sizeof(m_Background.cache));
+    m_Background.scroll.copy_top = 0;
+    m_Background.scroll.copy_height = 16;
+    ((uint8_t *)&m_Background.cache)[index + 1] = image;
     const uint16_t scaled = (uint16_t)((uint16_t)(row * 16) << 6);
     const uint16_t destination =
         (uint16_t)(left / 8 - (left % 8 < 0) + scaled + (scaled >> 2));
@@ -334,12 +333,12 @@ void Background_SetTile(
 void Background_SetMap(
     const MAP *const map, const uint8_t *const order, const uint16_t count)
 {
-    p_Background->map = (TILE_SCROLL_MAP) { map, order, count };
+    m_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
 void Background_ResetScroll(void)
 {
-    p_Background->scroll.map_row = 23;
-    p_Background->scroll.line = 0;
+    m_Background.scroll.map_row = 23;
+    m_Background.scroll.line = 0;
 }
 bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
 {
@@ -347,35 +346,34 @@ bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
     const uint8_t front = pages.front;
     const uint8_t back = pages.back;
     ASSERT(screen_line >= 0 && screen_line < 400);
-    p_Background->scroll.line =
-        (int8_t)((uint8_t)p_Background->scroll.line - (uint8_t)speed);
-    if (p_Background->scroll.line < 0) {
-        p_Background->scroll.line =
-            (int8_t)(uint8_t)(p_Background->scroll.line + 16);
-        p_Background->scroll.map_row++;
-        const uint16_t section =
-            p_Background->scroll.map_row / MAP_SECTION_ROWS;
-        if (section >= p_Background->map.count) {
+    m_Background.scroll.line =
+        (int8_t)((uint8_t)m_Background.scroll.line - (uint8_t)speed);
+    if (m_Background.scroll.line < 0) {
+        m_Background.scroll.line =
+            (int8_t)(uint8_t)(m_Background.scroll.line + 16);
+        m_Background.scroll.map_row++;
+        const uint16_t section = m_Background.scroll.map_row / MAP_SECTION_ROWS;
+        if (section >= m_Background.map.count) {
             return true;
         }
-        const uint8_t index = p_Background->map.order[section];
+        const uint8_t index = m_Background.map.order[section];
         ASSERT(index < MAP_SECTION_COUNT);
-        const size_t row = p_Background->scroll.map_row % MAP_SECTION_ROWS;
+        const size_t row = m_Background.scroll.map_row % MAP_SECTION_ROWS;
         for (size_t x = 0; x < TILE_COLUMNS; x++) {
             const uint8_t image =
-                p_Background->map.map->sections[index].tiles[row][x];
-            p_Background->scroll.row[x] =
-                p_Background->cache.images[screen_line / 16][x] = image;
+                m_Background.map.map->sections[index].tiles[row][x];
+            m_Background.scroll.row[x] =
+                m_Background.cache.images[screen_line / 16][x] = image;
         }
     }
-    p_Background->scroll.copy_top = p_Background->scroll.line;
-    p_Background->scroll.copy_height = speed;
+    m_Background.scroll.copy_top = m_Background.scroll.line;
+    m_Background.scroll.copy_height = speed;
     uint16_t destination = screen_line * 80 + 4;
     Video_AccessPage(front);
     for (size_t x = 0; x < TILE_COLUMNS; x++) {
         M_CopyLines(
-            destination, p_Background->scroll.row[x],
-            p_Background->scroll.copy_top, p_Background->scroll.copy_height,
+            destination, m_Background.scroll.row[x],
+            m_Background.scroll.copy_top, m_Background.scroll.copy_height,
             TILE_COPY_ALL);
         destination += 2;
     }
@@ -383,95 +381,105 @@ bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
     for (int x = TILE_COLUMNS - 1; x >= -1; x--) {
         destination -= 2;
         const uint8_t image = x >= 0
-            ? p_Background->scroll.row[x]
-            : (uint16_t)p_Background->scroll.copy_height >> 8;
+            ? m_Background.scroll.row[x]
+            : (uint16_t)m_Background.scroll.copy_height >> 8;
         M_CopyLines(
-            destination, image, p_Background->scroll.copy_top,
-            p_Background->scroll.copy_height, TILE_COPY_ALL);
+            destination, image, m_Background.scroll.copy_top,
+            m_Background.scroll.copy_height, TILE_COPY_ALL);
     }
     return false;
 }
 
+void Background_ClearPages(void)
+{
+    memset(&m_Background.pages, 0, sizeof(m_Background.pages));
+}
+
+void Background_ClearRowChange(void)
+{
+    m_Background.pages.row_changed = 0;
+}
+
 void Background_ResetScrollPosition(void)
 {
-    p_Background->pages.line = 0;
-    p_Background->pages.address = 0;
+    m_Background.pages.line = 0;
+    m_Background.pages.address = 0;
 }
 void Background_ResetPages(void)
 {
-    p_Background->pages.front = 1;
-    p_Background->pages.back = 0;
+    m_Background.pages.front = 1;
+    m_Background.pages.back = 0;
 }
 void Background_InitScrollPages(void)
 {
-    p_Background->pages.page_lines[0] = p_Background->pages.page_lines[1] = 0;
+    m_Background.pages.page_lines[0] = m_Background.pages.page_lines[1] = 0;
 }
 void Background_BeginScroll(void)
 {
-    ASSERT(p_Background->pages.back < 2);
-    p_Background->pages.previous = p_Background->pages.line;
-    p_Background->pages.line =
-        p_Background->pages.page_lines[p_Background->pages.back];
+    ASSERT(m_Background.pages.back < 2);
+    m_Background.pages.previous = m_Background.pages.line;
+    m_Background.pages.line =
+        m_Background.pages.page_lines[m_Background.pages.back];
 }
 void Background_SetScrollRate(const uint8_t speed, const uint8_t interval)
 {
-    p_Background->pages.speed = speed;
-    p_Background->pages.interval = interval;
+    m_Background.pages.speed = speed;
+    m_Background.pages.interval = interval;
 }
 void Background_StopCycling(void)
 {
-    p_Background->pages.cycle = 255;
+    m_Background.pages.cycle = 255;
 }
 void Background_AdvanceScroll(void)
 {
-    ASSERT(p_Background->pages.back < 2);
-    p_Background->pages.moved = 0;
-    p_Background->pages.line = p_Background->pages.previous;
-    if (p_Background->pages.done == 0) {
-        ASSERT(p_Background->pages.interval != 0);
-        if (p_Background->pages.cycle % p_Background->pages.interval == 0) {
-            p_Background->pages.line =
-                (int16_t)(uint16_t)(p_Background->pages.line
-                                    - p_Background->pages.speed);
-            if (p_Background->pages.line < 0) {
-                p_Background->pages.line =
-                    (int16_t)(uint16_t)(p_Background->pages.line + 400);
+    ASSERT(m_Background.pages.back < 2);
+    m_Background.pages.moved = 0;
+    m_Background.pages.line = m_Background.pages.previous;
+    if (m_Background.pages.done == 0) {
+        ASSERT(m_Background.pages.interval != 0);
+        if (m_Background.pages.cycle % m_Background.pages.interval == 0) {
+            m_Background.pages.line =
+                (int16_t)(uint16_t)(m_Background.pages.line
+                                    - m_Background.pages.speed);
+            if (m_Background.pages.line < 0) {
+                m_Background.pages.line =
+                    (int16_t)(uint16_t)(m_Background.pages.line + 400);
             }
-            p_Background->pages.moved = p_Background->pages.speed;
+            m_Background.pages.moved = m_Background.pages.speed;
         }
     }
-    p_Background->pages.page_lines[p_Background->pages.back] =
-        p_Background->pages.line;
+    m_Background.pages.page_lines[m_Background.pages.back] =
+        m_Background.pages.line;
 }
 void Background_FinishScroll(void)
 {
-    if (p_Background->pages.moved != 0) {
-        p_Background->pages.address =
-            (uint16_t)((uint16_t)p_Background->pages.line * 40u);
-        if (((uint16_t)p_Background->pages.line & 7u) == 0) {
-            p_Background->pages.rows++;
-            p_Background->pages.row_changed = 1;
+    if (m_Background.pages.moved != 0) {
+        m_Background.pages.address =
+            (uint16_t)((uint16_t)m_Background.pages.line * 40u);
+        if (((uint16_t)m_Background.pages.line & 7u) == 0) {
+            m_Background.pages.rows++;
+            m_Background.pages.row_changed = 1;
         }
-        p_Background->pages.done = Background_Scroll(
-            Background_ScrollPages(), p_Background->pages.speed);
+        m_Background.pages.done = Background_Scroll(
+            Background_ScrollPages(), m_Background.pages.speed);
         Draw_ChargerOff();
-        if (p_Background->pages.done != 0) {
-            p_Background->pages.line =
-                (int16_t)(uint16_t)(p_Background->pages.line + 1);
+        if (m_Background.pages.done != 0) {
+            m_Background.pages.line =
+                (int16_t)(uint16_t)(m_Background.pages.line + 1);
             return;
         }
         Video_SetSplit(
-            400 - p_Background->pages.line, p_Background->pages.address, 0);
+            400 - m_Background.pages.line, m_Background.pages.address, 0);
     }
-    p_Background->pages.cycle++;
+    m_Background.pages.cycle++;
 }
 void Background_SwapScroll(void)
 {
-    ASSERT(p_Background->pages.front < 2 && p_Background->pages.back < 2);
-    p_Background->pages.front = p_Background->pages.back;
-    Video_ShowPage(p_Background->pages.front);
-    p_Background->pages.back ^= 1;
-    Video_AccessPage(p_Background->pages.back);
+    ASSERT(m_Background.pages.front < 2 && m_Background.pages.back < 2);
+    m_Background.pages.front = m_Background.pages.back;
+    Video_ShowPage(m_Background.pages.front);
+    m_Background.pages.back ^= 1;
+    Video_AccessPage(m_Background.pages.back);
 }
 PLAYFIELD_PAGES Background_ScrollPages(void)
 {

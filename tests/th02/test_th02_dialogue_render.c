@@ -5,7 +5,6 @@
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/stage.h"
-#include "th02/stage_private.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
