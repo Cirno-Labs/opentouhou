@@ -75,6 +75,7 @@ Rules:
 - `bool` states a fact. A function that can fail returns a result type
   instead, so the signature says which of the two it is.
 - No `(void)unused;` statements.
+- Unused parameters keep their names.
 - Reset a global or module variable with `memset`, then assign its
   non-zero fields, never with a compound literal: MinGW builds the
   literal on the stack, and a large struct overflows it.
