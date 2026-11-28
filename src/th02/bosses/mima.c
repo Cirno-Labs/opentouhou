@@ -125,10 +125,6 @@ typedef struct {
 } M_OPERATION;
 
 typedef struct {
-    DIALOGUE_SEQUENCE sequence;
-    DIALOGUE_SUMMON summon;
-    DIALOGUE_RUNTIME runtime;
-    WAIT wait;
     MIMA_TALK_PHASE phase;
     MIMA_TALK_PHASE after_wait;
     uint16_t continues;
@@ -1418,18 +1414,8 @@ static BOSS_RESULT M_Update(
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     TH02_SESSION *const session, const TH02_INPUT *const input)
 {
-    const BOSS_RESULT result = M_UpdateCore(
+    return M_UpdateCore(
         boss, patterns, (uint8_t)session->rank, session->reduce_effects);
-    if (result == BOSS_WAIT) {
-        const BOSS_RESULT transition = g_BossMima.talk.transition(
-            boss, patterns, assets, music, session, input);
-        if (transition == BOSS_FINISHED) {
-            session->stage = 127;
-            return BOSS_WAIT;
-        }
-        return transition;
-    }
-    return result;
 }
 
 static const M_OPERATION m_Post[] = {
@@ -1449,18 +1435,19 @@ static void M_Music(
     }
 }
 
-static void M_Delay(const uint16_t frames, const MIMA_TALK_PHASE after)
+static void M_Delay(
+    BOSS_TALK *const talk, const uint16_t frames, const MIMA_TALK_PHASE after)
 {
-    Wait_Delay(&m_MimaTalk.wait, frames);
+    Wait_Delay(&talk->wait, frames);
     m_MimaTalk.after_wait = after;
     m_MimaTalk.phase = MIMA_TALK_DELAY;
 }
 
 static void M_Fade(
-    const PALETTE_FADE_KIND kind, const int16_t speed,
+    BOSS_TALK *const talk, const PALETTE_FADE_KIND kind, const int16_t speed,
     const MIMA_TALK_PHASE after)
 {
-    Wait_Fade(&m_MimaTalk.wait, kind, speed);
+    Wait_Fade(&talk->wait, kind, speed);
     m_MimaTalk.after_wait = after;
     m_MimaTalk.phase = MIMA_TALK_FADE;
 }
@@ -1475,27 +1462,27 @@ static void M_Effect(const uint8_t id, const bool force)
     }
 }
 
-static void M_Post(void)
+static void M_Post(BOSS_TALK *const talk)
 {
     ASSERT(m_MimaTalk.operation < ARRAY_SIZE(m_Post));
     const M_OPERATION operation = m_Post[m_MimaTalk.operation];
     if (operation.kind == M_FLASH) {
-        M_Fade(PALETTE_WHITE_OUT, 0, MIMA_TALK_FLASH_FORCE);
+        M_Fade(talk, PALETTE_WHITE_OUT, 0, MIMA_TALK_FLASH_FORCE);
     } else if (operation.kind == M_DELAY) {
         m_MimaTalk.operation++;
-        M_Delay(operation.frames, MIMA_TALK_POST_RUN);
+        M_Delay(talk, operation.frames, MIMA_TALK_POST_RUN);
     } else if (operation.kind == M_WHITE_OUT) {
-        M_Fade(PALETTE_WHITE_OUT, operation.frames, MIMA_TALK_DONE);
+        M_Fade(talk, PALETTE_WHITE_OUT, operation.frames, MIMA_TALK_DONE);
     }
 }
 
 static void M_BeginScript(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const uint16_t continues,
-    const MIMA_SCRIPT script)
+    BOSS_TALK *const talk, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
+    const uint16_t continues, const MIMA_SCRIPT script)
 {
     ASSERT(
-        m_MimaTalk.runtime.box
+        talk->runtime.box
         == (script == MIMA_SCRIPT_PRE               ? 0
                 : script == MIMA_SCRIPT_FORM_DEFEAT ? 44
                                                     : 53));
@@ -1508,26 +1495,26 @@ static void M_BeginScript(
         Hud_WipePlayfield();
         M_Music(music, BOSS_MUSIC_STOP);
         Dialogue_BeginBare(
-            &m_MimaTalk.sequence, patterns, &assets->stages[4],
-            &m_MimaTalk.runtime, nullptr, 0);
-        Dialogue_Update(&m_MimaTalk.sequence, nullptr);
+            &talk->sequence, patterns, &assets->stages[4], &talk->runtime,
+            nullptr, 0);
+        Dialogue_Update(&talk->sequence, nullptr);
         m_MimaTalk.phase = MIMA_TALK_POST_RUN;
     } else {
         Dialogue_BeginPart(
-            &m_MimaTalk.sequence, patterns, &assets->stages[4],
-            &m_MimaTalk.runtime, nullptr, 0);
+            &talk->sequence, patterns, &assets->stages[4], &talk->runtime,
+            nullptr, 0);
         m_MimaTalk.phase =
             script == MIMA_SCRIPT_PRE ? MIMA_TALK_ENTER : MIMA_TALK_FORM_BEGIN;
     }
 }
 
 static bool M_RunScript(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const TH02_INPUT *const input)
 {
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
-    DIALOGUE_SEQUENCE *const sequence = &m_MimaTalk.sequence;
+    DIALOGUE_SEQUENCE *const sequence = &talk->sequence;
     while (true) {
         switch (m_MimaTalk.phase) {
         case MIMA_TALK_ENTER:
@@ -1542,14 +1529,14 @@ static bool M_RunScript(
             if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
-            M_Delay(10, MIMA_TALK_APPEARANCE_BEGIN);
+            M_Delay(talk, 10, MIMA_TALK_APPEARANCE_BEGIN);
             break;
         case MIMA_TALK_APPEARANCE_BEGIN:
-            Dialogue_BeginSummon(&m_MimaTalk.summon, patterns, Boss_DrawSummon);
+            Dialogue_BeginSummon(&talk->summon, patterns, Boss_DrawSummon);
             m_MimaTalk.phase = MIMA_TALK_APPEARANCE;
             break;
         case MIMA_TALK_APPEARANCE:
-            if (!Dialogue_UpdateSummon(&m_MimaTalk.summon)) {
+            if (!Dialogue_UpdateSummon(&talk->summon)) {
                 return false;
             }
             M_SelectPatterns(patterns, &assets->mima, MIMA_BANK_FIRST);
@@ -1567,7 +1554,7 @@ static bool M_RunScript(
             if (m_MimaTalk.continues != 0) {
                 Dialogue_NextPart(sequence, scripts->stage5_continued, 22);
             } else {
-                m_MimaTalk.runtime.box += 22;
+                talk->runtime.box += 22;
                 Dialogue_NextPart(sequence, scripts->stage5_no_continue, 17);
             }
             m_MimaTalk.phase = MIMA_TALK_BRANCH;
@@ -1577,9 +1564,9 @@ static bool M_RunScript(
                 return false;
             }
             if (m_MimaTalk.continues != 0) {
-                m_MimaTalk.runtime.box += 17;
+                talk->runtime.box += 17;
             }
-            M_Fade(PALETTE_WHITE_OUT, 1, MIMA_TALK_WINGED_BEGIN);
+            M_Fade(talk, PALETTE_WHITE_OUT, 1, MIMA_TALK_WINGED_BEGIN);
             break;
         case MIMA_TALK_WINGED_BEGIN:
             Draw_ClipSetPlayfield();
@@ -1590,7 +1577,7 @@ static bool M_RunScript(
             Boss_DrawPlayer(patterns);
             M_Effect(10, false);
             Boss_DrawBorder(patterns);
-            M_Fade(PALETTE_WHITE_IN, 3, MIMA_TALK_WINGED);
+            M_Fade(talk, PALETTE_WHITE_IN, 3, MIMA_TALK_WINGED);
             break;
         case MIMA_TALK_WINGED:
             M_Music(music, BOSS_MUSIC_START);
@@ -1611,7 +1598,7 @@ static bool M_RunScript(
             if (m_MimaTalk.continues != 0) {
                 Dialogue_NextPart(sequence, scripts->stage5_form_continued, 5);
             } else {
-                m_MimaTalk.runtime.box += 5;
+                talk->runtime.box += 5;
                 Dialogue_NextPart(
                     sequence, scripts->stage5_form_no_continue, 4);
             }
@@ -1623,7 +1610,7 @@ static bool M_RunScript(
             }
             if (m_MimaTalk.continues != 0) {
                 M_Music(music, BOSS_MUSIC_FADE);
-                M_Fade(PALETTE_WHITE_OUT, 10, MIMA_TALK_FORM_END);
+                M_Fade(talk, PALETTE_WHITE_OUT, 10, MIMA_TALK_FORM_END);
             } else {
                 M_SelectPatterns(patterns, &assets->mima, MIMA_BANK_SECOND);
                 Dialogue_SlideOut(sequence);
@@ -1631,12 +1618,12 @@ static bool M_RunScript(
             }
             break;
         case MIMA_TALK_FORM_END:
-            M_Delay(50, MIMA_TALK_DONE);
+            M_Delay(talk, 50, MIMA_TALK_DONE);
             break;
         case MIMA_TALK_POST_RUN:
             ASSERT(m_MimaTalk.operation < ARRAY_SIZE(m_Post));
             if (m_Post[m_MimaTalk.operation].kind != M_BOX) {
-                M_Post();
+                M_Post(talk);
                 break;
             }
             if (!m_MimaTalk.box_active) {
@@ -1652,11 +1639,11 @@ static bool M_RunScript(
         case MIMA_TALK_FLASH_FORCE:
             M_Effect(5, true);
             m_MimaTalk.operation++;
-            M_Fade(PALETTE_WHITE_IN, 0, MIMA_TALK_POST_RUN);
+            M_Fade(talk, PALETTE_WHITE_IN, 0, MIMA_TALK_POST_RUN);
             break;
         case MIMA_TALK_FADE:
         case MIMA_TALK_DELAY:
-            if (!Wait_Ready(&m_MimaTalk.wait, nullptr, 0)) {
+            if (!Wait_Ready(&talk->wait, nullptr, 0)) {
                 return false;
             }
             m_MimaTalk.phase = m_MimaTalk.after_wait;
@@ -1670,34 +1657,33 @@ static bool M_RunScript(
     }
 }
 
-static void M_MimaTalkBegin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+static void M_TalkBegin(
+    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const TH02_SESSION *const session, const bool post)
 {
     (void)boss;
     (void)post;
     M_BeginScript(
-        patterns, assets, music, session->continues_used, MIMA_SCRIPT_PRE);
+        talk, patterns, assets, music, session->continues_used,
+        MIMA_SCRIPT_PRE);
 }
 
-static bool M_MimaTalkUpdate(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+static bool M_TalkUpdate(
+    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const TH02_SESSION *const session, const bool post,
     const TH02_INPUT *const input)
 {
     (void)session;
     (void)post;
-    const bool ready = M_RunScript(boss, patterns, assets, music, input);
-    Stage_SetKeys(m_MimaTalk.runtime.keys);
-    return ready;
+    return M_RunScript(talk, boss, patterns, assets, music, input);
 }
 
-static BOSS_RESULT M_MimaTransition(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+static BOSS_RESULT M_Transition(
+    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const TH02_SESSION *const session, const TH02_INPUT *const input)
+    TH02_SESSION *const session, const TH02_INPUT *const input)
 {
     if (assets->stages[4].boxes == nullptr) {
         return BOSS_WAIT;
@@ -1708,17 +1694,18 @@ static BOSS_RESULT M_MimaTransition(
     }
     if (transition != MIMA_TRANSITION_WAIT) {
         M_BeginScript(
-            patterns, assets, music, session->continues_used,
+            talk, patterns, assets, music, session->continues_used,
             transition == MIMA_TRANSITION_FORM ? MIMA_SCRIPT_FORM_DEFEAT
                                                : MIMA_SCRIPT_POST);
     }
-    const bool ready = M_RunScript(boss, patterns, assets, music, input);
-    Stage_SetKeys(m_MimaTalk.runtime.keys);
+    const bool ready = M_RunScript(talk, boss, patterns, assets, music, input);
+    Stage_SetKeys(talk->runtime.keys);
     if (!ready) {
         return BOSS_WAIT;
     }
     if (M_EndTransition(boss, session->continues_used != 0) == BOSS_FINISHED) {
-        return BOSS_FINISHED;
+        session->stage = 127;
+        return BOSS_WAIT;
     }
     return BOSS_RUNNING;
 }
@@ -1729,7 +1716,9 @@ const BOSS_STRATEGY g_BossMima = {
     .invalidate = M_Invalidate,
     .update = M_Update,
     .post_dialogue = false,
-    .talk = { .begin = M_MimaTalkBegin,
-              .update = M_MimaTalkUpdate,
-              .transition = M_MimaTransition },
+    .talk = {
+        .begin = M_TalkBegin,
+        .update = M_TalkUpdate,
+        .transition = M_Transition,
+    },
 };
