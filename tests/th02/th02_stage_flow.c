@@ -17,7 +17,7 @@ static bool M_TestEnd(
 #define BossFight_Invalidate M_TestInvalidate
 #define BossFight_Update M_TestUpdate
 #define BossFight_End M_TestEnd
-#include "th02/stage/flow.c"
+#include "th02/stage.c"
 #undef BossFight_Begin
 #undef BossFight_Invalidate
 #undef BossFight_Update

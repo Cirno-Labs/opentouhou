@@ -11,7 +11,7 @@
 #include "th02/sparks.c"
 #include "th02/sparks.h"
 #include "th02/stage.h"
-#include "th02/stage/private.h"
+#include "th02/stage_private.h"
 
 #include <string.h>
 

@@ -3,7 +3,7 @@
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/bomb/logic.c"
 #include "th02/boss/fight.h"
 #include "th02/boss/stones.c"
@@ -20,8 +20,8 @@
 #include "th02/shots/fire.c"
 #include "th02/shots/pool.c"
 #include "th02/sparks.h"
-#include "th02/stage/private.h"
 #include "th02/stage_effects.h"
+#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 

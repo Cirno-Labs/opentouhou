@@ -3,7 +3,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/boss/meira.c"
 #include "th02/bullets/private.h"
 #include "th02/performance.c"
@@ -84,7 +84,7 @@ TEST(stage_two_midboss_enters_through_modules_and_activates_lightning)
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 1);
     CHECK(BossFight_MidbossInvalidate(f.session.stage));
     StageEffects_Update(
-        StageScroll_Pages(), g_Stage->index, g_Stage->reduce_effects,
+        Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 2);
     CHECK_EQ_INT(g_StageEffects->lightning_next, 100);
@@ -166,7 +166,7 @@ TEST(stage_two_midboss_defeat_clears_shared_flag_after_three_sprite_bursts)
         CHECK_EQ_INT(g_Sparks->next, (next + expected) % SPARK_COUNT);
         CHECK_EQ_INT(m_Midboss.active, frame != 64);
         CHECK_EQ_INT(m_Midboss.kill_frame, frame == 64 ? 0 : frame);
-        StageScroll_Swap();
+        Background_SwapScroll();
     }
     CHECK_EQ_INT(expected, 72);
     CHECK_EQ_INT(BossFight_State()->phase_frame, 0);

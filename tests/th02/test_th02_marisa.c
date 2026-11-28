@@ -3,7 +3,7 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/boss/marisa/logic.c"
 #include "th02/bullets/private.h"
 #include "th02/performance.c"

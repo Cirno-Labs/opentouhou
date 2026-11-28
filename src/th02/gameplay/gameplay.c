@@ -15,9 +15,8 @@
 #include "th02/shots/fire.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
-#include "th02/stage/flow.h"
-#include "th02/stage/private.h"
 #include "th02/stage_effects.h"
+#include "th02/stage_private.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -55,7 +54,7 @@ static void M_BeginLoop(void)
 {
     m_Gameplay.loop.phase = STAGE_TICK_BEGIN;
     m_Gameplay.loop.wait = STAGE_RUNNING;
-    StageScroll_InitPages();
+    Background_InitScrollPages();
 }
 
 static STAGE_EVENT M_Pause(const uint16_t keys)
@@ -94,22 +93,23 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                 return m_Gameplay.loop.wait = STAGE_QUIT;
             }
             Audio_UpdateEffects();
-            StageTitles_Update(g_Stage->world.frame);
-            StageTitles_UpdateMusic();
-            StageScroll_Begin();
-            StageFlow_Invalidate(session->stage, session->reduce_effects);
+            Stage_UpdateTitle(g_Stage->world.frame);
+            Stage_UpdateMusicTitle();
+            Background_BeginScroll();
+            Stage_InvalidateBoss(session->stage, session->reduce_effects);
             if (g_Stage->world.midboss_active != 0) {
                 Stage_SetMidbossActive(
                     BossFight_HasMidboss(session->stage)
                     && BossFight_MidbossInvalidate(session->stage));
             }
-            StageFlow_InvalidateEnemies();
-            Player_Invalidate(StageScroll_Pages(), session->reduce_effects);
-            Bullets_Invalidate(StageScroll_Pages());
-            Pillars_Invalidate(StageScroll_Pages(), g_Stage->world.frame);
-            Items_Invalidate(StageScroll_Pages());
-            Sparks_Invalidate(StageScroll_Pages());
-            Bomb_Invalidate(StageScroll_Pages(), m_Gameplay.bomb);
+            Stage_InvalidateEnemies();
+            Player_Invalidate(
+                Background_ScrollPages(), session->reduce_effects);
+            Bullets_Invalidate(Background_ScrollPages());
+            Pillars_Invalidate(Background_ScrollPages(), g_Stage->world.frame);
+            Items_Invalidate(Background_ScrollPages());
+            Sparks_Invalidate(Background_ScrollPages());
+            Bomb_Invalidate(Background_ScrollPages(), m_Gameplay.bomb);
             if (g_Stage->scroll.row_changed != 0) {
                 Enemies_Spawn(
                     &m_Gameplay.stage->data, g_Stage->scroll.back,
@@ -117,14 +117,14 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                     g_Stage->world.midboss_active);
                 Stage_ClearRowChange();
             }
-            StageEffects_Invalidate(StageScroll_Pages());
+            StageEffects_Invalidate(Background_ScrollPages());
             Background_RepaintDirty();
-            StageFlow_UpdateEffects();
+            Stage_UpdateEffects();
             Draw_ChargerOff();
             if ((uint16_t)g_Stage->world.midboss_row == g_Stage->scroll.rows) {
                 Stage_SetMidbossActive(true);
             }
-            StageScroll_Advance();
+            Background_AdvanceScroll();
             m_Gameplay.loop.phase = STAGE_TICK_INPUT;
             return m_Gameplay.loop.wait = STAGE_INPUT;
 
@@ -137,14 +137,14 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             if (!M_DemoInput()) {
                 return m_Gameplay.loop.wait = STAGE_EXTERNAL;
             }
-            Player_Controls(StageScroll_Pages(), g_Stage->world.keys);
+            Player_Controls(Background_ScrollPages(), g_Stage->world.keys);
             uint8_t slowdown = g_Stage->world.slowdown;
             Bomb_Update(
-                StageScroll_Pages(), m_Gameplay.bomb, &slowdown,
+                Background_ScrollPages(), m_Gameplay.bomb, &slowdown,
                 session->reduce_effects, m_Gameplay.bomb_tail,
                 m_Gameplay.fix_bomb_transition_overread);
             Stage_SetSlowdown(slowdown);
-            StageFlow_UpdateEnemies(
+            Stage_UpdateEnemies(
                 &m_Gameplay.stage->data, &m_Gameplay.assets.patterns,
                 (uint8_t)session->rank);
             m_Gameplay.loop.phase = STAGE_TICK_BOSS;
@@ -152,7 +152,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
 
         case STAGE_TICK_BOSS: {
             g_VSync.count1 = g_Stage->world.vsync_count;
-            const STAGE_FLOW_RESULT result = StageFlow_Update(
+            const STAGE_FLOW_RESULT result = Stage_UpdateBoss(
                 &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, music,
                 session, &m_Gameplay.dialogue_input);
             Stage_SetVSyncCount(g_VSync.count1);
@@ -166,21 +166,21 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                     (uint8_t)session->rank);
             }
             if (Player_Update(
-                    StageScroll_Pages(), g_Stage->world.frame,
+                    Background_ScrollPages(), g_Stage->world.frame,
                     session->reduce_effects, &m_Gameplay.assets.patterns,
                     session->start_bombs)) {
                 Stage_Quit();
             }
             Items_Update(
-                StageScroll_Pages(), (uint8_t)session->rank,
+                Background_ScrollPages(), (uint8_t)session->rank,
                 &m_Gameplay.assets.patterns, &m_Gameplay.assets.numbers);
             Pillars_Update(
-                StageScroll_Pages(), g_Stage->world.frame,
+                Background_ScrollPages(), g_Stage->world.frame,
                 &m_Gameplay.assets.patterns);
             Bullets_Update(
-                StageScroll_Pages(), g_Stage->world.frame,
+                Background_ScrollPages(), g_Stage->world.frame,
                 &m_Gameplay.assets.patterns, &m_Gameplay.assets.bullets);
-            Sparks_Update(StageScroll_Pages(), &m_Gameplay.assets.sparks);
+            Sparks_Update(Background_ScrollPages(), &m_Gameplay.assets.sparks);
             if ((g_Stage->world.keys & GAME_KEY_CANCEL) != 0) {
                 PauseMenu_Begin(&m_Gameplay.assets.pause, g_Stage->world.keys);
                 m_Gameplay.loop.phase = STAGE_TICK_PAUSE;
@@ -212,7 +212,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
         }
 
         case STAGE_TICK_FINISH:
-            StageScroll_Finish();
+            Background_FinishScroll();
             if (g_Stage->world.slowdown == 1) {
                 Stage_SetVSyncCount(0);
             }
@@ -224,18 +224,18 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                 return m_Gameplay.loop.wait = STAGE_FRAME_WAIT;
             }
             Stage_SetVSyncCount(0);
-            StageScroll_Swap();
+            Background_SwapScroll();
             m_Gameplay.loop.phase = STAGE_TICK_ENTER;
             break;
 
         case STAGE_TICK_ENTER: {
             g_VSync.count1 = g_Stage->world.vsync_count;
-            const STAGE_FLOW_RESULT result = StageFlow_Enter(
+            const STAGE_FLOW_RESULT result = Stage_EnterBoss(
                 &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, music,
                 session, &m_Gameplay.dialogue_input);
             Stage_SetVSyncCount(g_VSync.count1);
             if (result == STAGE_FLOW_BOSS_STARTED) {
-                StageTitles_Boss();
+                Stage_BeginBossTitle();
             }
             if (result == STAGE_FLOW_WAIT) {
                 return m_Gameplay.loop.wait = STAGE_EXTERNAL;
@@ -248,7 +248,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
 
         case STAGE_TICK_EXIT: {
             g_VSync.count1 = g_Stage->world.vsync_count;
-            const STAGE_FLOW_RESULT result = StageFlow_End(
+            const STAGE_FLOW_RESULT result = Stage_EndBoss(
                 &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, music,
                 session, &m_Gameplay.dialogue_input);
             Stage_SetVSyncCount(g_VSync.count1);
@@ -321,7 +321,7 @@ static void M_BeginStage(
     }
     m_Gameplay.assets = *m_Gameplay.source_assets;
     m_Gameplay.assets.patterns = *patterns;
-    StageTitles_Begin(
+    Stage_BeginTitle(
         &m_Gameplay.assets.titles, session->stage, session->demo_num != 0);
     m_Gameplay.phase = GAMEPLAY_MUSIC_FADE;
     Draw_ChargerOff();
@@ -344,14 +344,14 @@ static void M_BeginStage(
         g_Score, session->continues_used, (uint8_t)session->rank,
         g_Player->power));
     Hud_WipePlayfield();
-    StageBackdrop_Draw(&m_Gameplay.assets.backdrop);
+    Background_DrawBackdrop(&m_Gameplay.assets.backdrop);
     Bullets_ResetStage(session->rank, session->reduce_effects);
     Audio_ResetEffects();
     BossFight_BeginStage();
     Random_Fill();
     Palette_SetTone(100);
     Stage_SetSlowdown(1);
-    StageFlow_Begin(session->stage, session->reduce_effects);
+    Stage_BeginFlow(session->stage, session->reduce_effects);
     Stage_Begin(session->stage, session->reduce_effects);
     Background_Reset();
     Background_ResetScroll();
@@ -378,7 +378,7 @@ static void M_ContinueReset(void)
     Background_RepaintAll();
     Video_AccessPage(g_Stage->scroll.back);
     Background_RepaintAll();
-    Bullets_RemoveAll(StageScroll_Pages());
+    Bullets_RemoveAll(Background_ScrollPages());
     Palette_SetTone(100);
     Hud_BeginWipe(&m_Gameplay.reveal, false);
     m_Gameplay.phase = GAMEPLAY_CONTINUE_REVEAL;
@@ -525,7 +525,7 @@ GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *const input)
         if (!Hud_UpdateWipe(&m_Gameplay.reveal)) {
             return GAMEPLAY_RUNNING;
         }
-        StageTitles_Reveal();
+        Stage_RevealTitle();
         M_BeginLoop();
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }

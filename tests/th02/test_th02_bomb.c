@@ -7,7 +7,7 @@
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/background.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/bomb.h"
 #include "th02/bullets/private.h"
 #include "th02/display/text.h"

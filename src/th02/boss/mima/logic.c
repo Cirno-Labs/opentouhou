@@ -1251,7 +1251,7 @@ MIMA_TRANSITION Mima_BeginTransition(
     m_Mima.transition_started = true;
     if (m_Mima.phase == MIMA_FORM) {
         Shots_FreeAll();
-        Bullets_RemoveAll(StageScroll_Pages());
+        Bullets_RemoveAll(Background_ScrollPages());
     }
     M_DrawBody(boss, patterns);
     return m_Mima.phase == MIMA_FORM ? MIMA_TRANSITION_FORM

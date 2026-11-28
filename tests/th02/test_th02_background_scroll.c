@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "th02/background.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
