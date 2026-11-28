@@ -6,7 +6,7 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
 #include "th02/boss/sigma/logic.c"
-#include "th02/bullets/private.h"
+#include "th02/bullets.c"
 #include "th02/performance.c"
 
 #include "core/base/memory.h"
@@ -67,7 +67,7 @@ TEST(extra_tile_midboss_emits_with_live_scroll_performance_and_bomb_state)
         TestBossFight_State()->phase_frame = 300;
         m_Performance.value = 96;
         m_Bomb.active = bombing;
-        BulletSpawn_Init(SESSION_EXTRA_RANK);
+        M_InitSpawn(SESSION_EXTRA_RANK);
         m_Sigma.tiles[0] = (SIGMA_MIDBOSS_TILE) {
             .flag = 6,
             .frame = 7,
@@ -397,7 +397,7 @@ TEST(sigma_sweep_reads_x_before_speed_and_keeps_the_frame_start_origin)
     m_Sigma.sweep_velocity = 1;
     TestBossFight_State()->phase_frame = 20;
     m_Performance.value = 0;
-    BulletSpawn_Init(SESSION_EXTRA_RANK);
+    M_InitSpawn(SESSION_EXTRA_RANK);
     m_Rng.cursor = 0;
     m_Rng.ring[0] = 17;
     m_Rng.ring[1] = 3;

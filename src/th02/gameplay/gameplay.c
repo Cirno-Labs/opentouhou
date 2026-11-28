@@ -12,7 +12,7 @@
 #include "th02/items.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
-#include "th02/shots/fire.h"
+#include "th02/shots.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage_effects.h"

@@ -6,7 +6,6 @@
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/items.h"
-#include "th02/miss.h"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/shots.h"
@@ -165,7 +164,7 @@ TEST(miss_byte_overflow_and_last_life_bomb_wrap_preserve_partial_state)
     FIXTURE fixture;
     M_Init(&fixture);
     m_Miss.frame = 255;
-    Miss_Update(
+    Player_UpdateMiss(
         (PLAYFIELD_PAGES) { 1, 0, 0 }, &fixture.graphics.patterns,
         fixture.start_bombs);
     CHECK_EQ_INT(m_Miss.frame, 0);
@@ -179,7 +178,7 @@ TEST(miss_byte_overflow_and_last_life_bomb_wrap_preserve_partial_state)
     m_Miss.frame = 42;
     m_Score.lives = 1;
     fixture.start_bombs = 255;
-    Miss_Update(
+    Player_UpdateMiss(
         (PLAYFIELD_PAGES) { 1, 0, 0 }, &fixture.graphics.patterns,
         fixture.start_bombs);
     CHECK_EQ_INT(m_Score.lives, 0);

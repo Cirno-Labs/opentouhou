@@ -7,18 +7,15 @@
 #include "th02/bomb/logic.c"
 #include "th02/boss/fight.h"
 #include "th02/boss/stones.c"
-#include "th02/bullets/private.h"
+#include "th02/bullets.c"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/enemies.c"
 #include "th02/items.h"
-#include "th02/miss.c"
 #include "th02/performance.c"
 #include "th02/pillars.h"
-#include "th02/player/logic.c"
-#include "th02/player/render.c"
-#include "th02/shots/fire.c"
-#include "th02/shots/pool.c"
+#include "th02/player.c"
+#include "th02/shots.c"
 #include "th02/sparks.h"
 #include "th02/stage_effects.h"
 #include "th02/stage_private.h"
@@ -71,13 +68,13 @@ static void M_Init(FIXTURE *const f)
     Pillars_Init();
     Pillars_ResetStage(2);
     Bullets_Init();
-    BulletSpawn_Init(0);
+    M_InitSpawn(0);
     Score_Init();
     Shots_Init();
     Shots_ResetTarget();
     Player_Init();
     Bomb_Init();
-    Miss_Init();
+    Player_InitMiss();
     Enemies_Init();
     Items_Init();
     Sparks_Init();

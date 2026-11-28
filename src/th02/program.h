@@ -24,7 +24,6 @@
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
-#include "th02/miss.h"
 #include "th02/opening.h"
 #include "th02/options_menu.h"
 #include "th02/performance.h"

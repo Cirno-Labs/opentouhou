@@ -5,7 +5,7 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
 #include "th02/boss/meira.c"
-#include "th02/bullets/private.h"
+#include "th02/bullets.c"
 #include "th02/performance.c"
 
 #include <string.h>
@@ -186,7 +186,7 @@ TEST(stage_two_midboss_chase_bullets_read_live_performance_page_and_bomb)
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.rank = 1;
-    BulletSpawn_Init(1);
+    M_InitSpawn(1);
     TestBossFight_State()->position[0] = TestBossFight_State()->position[1] =
         (ENTITY_POINT) { 192, 64 };
     TestBossFight_State()->phase_frame = 383;
