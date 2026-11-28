@@ -124,7 +124,7 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     const uint8_t *const owner = f.assets.patterns.entries[128].data;
     const GFX_COLOR dac = g_Video.palette[0];
     p_Palette->tone = 77;
-    Sigma_SelectPatterns(&g->assets.patterns, &assets);
+    M_SelectPatterns(&g->assets.patterns, &assets);
     CHECK(g->assets.patterns.entries[0].data == startup);
     CHECK(f.assets.patterns.entries[128].data == owner);
     CHECK(
@@ -156,7 +156,7 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     const PLAYER player = m_Player;
     const uint32_t world = g_Stage->world.frame;
     const int32_t session = f.session.frame;
-    Sigma_Begin(TestBossFight_State());
+    M_TalkPlace(TestBossFight_State());
     for (int page = 0; page < 2; page++) {
         CHECK_EQ_INT(Boss_State()->position[page].x, 160);
         CHECK_EQ_INT(Boss_State()->position[page].y, 48);
@@ -179,7 +179,7 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_REMOVE);
     CHECK_EQ_INT(g_Bullets->slots[1].state, ENTITY_FREE);
     Video_AccessPage(0);
-    Sigma_DrawBody(TestBossFight_State(), &g->assets.patterns);
+    M_TalkDrawBody(TestBossFight_State(), &g->assets.patterns);
     CHECK_EQ_INT(g_Video.pages[0][48 * 640 + 160], 6);
     CHECK_EQ_INT(g_Video.pages[0][143 * 640 + 287], 6);
     CHECK(memcmp(g_Score, &score, sizeof(score)) == 0);
@@ -242,7 +242,7 @@ TEST(sigma_live_hit_draws_the_hit_sprite_then_restores_its_pattern)
     p_Stage->scroll.back = 1;
     p_Stage->scroll.front = 0;
     Video_AccessPage(1);
-    Sigma_Begin(TestBossFight_State());
+    M_TalkPlace(TestBossFight_State());
     uint8_t pixels[64 * 96];
     memset(pixels, 7, sizeof(pixels));
     for (uint16_t id = 130; id < 132; id++) {
@@ -280,7 +280,7 @@ TEST(sigma_defeat_awards_directly_and_excludes_its_animation_from_fight_time)
     p_Stage->scroll.front = 0;
     p_Stage->world.frame = 1;
     Video_AccessPage(1);
-    Sigma_Begin(TestBossFight_State());
+    M_TalkPlace(TestBossFight_State());
     m_Sigma.phase = SIGMA_FINAL;
     m_Sigma.attacks[0] = SIGMA_ATTACK_FAN_SWEEP;
     m_Sigma.phase_damage = 5000;
@@ -332,7 +332,7 @@ TEST(sigma_circles_advance_on_background_and_change_hit_radius_before_testing)
     p_Stage->scroll.front = 1;
     p_Stage->world.frame = 1;
     Video_AccessPage(0);
-    Sigma_Begin(TestBossFight_State());
+    M_TalkPlace(TestBossFight_State());
     m_Sigma.phase = 255;
     m_Sigma.circle_hitbox_shrink = 4;
     SIGMA_CIRCLE *const c = &m_Sigma.circles[0];
@@ -390,7 +390,7 @@ TEST(sigma_sweep_reads_x_before_speed_and_keeps_the_frame_start_origin)
     p_Stage->scroll.back = 1;
     p_Stage->scroll.front = 0;
     Video_AccessPage(1);
-    Sigma_Begin(TestBossFight_State());
+    M_TalkPlace(TestBossFight_State());
     p_Stage->world.frame = 1;
     m_Sigma.phase = SIGMA_OPENING;
     m_Sigma.attacks[0] = SIGMA_ATTACK_SWEEP;
@@ -427,7 +427,7 @@ TEST(sigma_dot_rings_apply_live_scroll_after_the_unrolled_point_guard)
     p_Stage->scroll.back = 1;
     p_Stage->scroll.front = 0;
     Video_AccessPage(1);
-    Sigma_Begin(TestBossFight_State());
+    M_TalkPlace(TestBossFight_State());
     m_Sigma.phase = 255;
     p_Stage->scroll.line = 399;
     p_Stage->world.frame = 0;
@@ -450,7 +450,7 @@ TEST(sigma_hp_hook_reapplies_at_phase_resets_and_uses_final_defeat_threshold)
     TEST_BOSS_HP hp;
     TestBossHp_Begin(&hp);
     BOSS_STATE *const boss = TestBossFight_State();
-    Sigma_Begin(boss);
+    M_TalkPlace(boss);
     CHECK_EQ_INT(boss->damage, 1799);
     static const SIGMA_PHASE phases[] = {
         SIGMA_OPENING,
