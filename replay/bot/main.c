@@ -213,10 +213,15 @@ static uint32_t M_Random(uint64_t *const state, const uint32_t n)
 }
 
 // Draws each role that presses a button with odds of one in two, or one in
-// eight for a role of several frames.
-static uint32_t M_RandomRoles(const BOT *const bot, uint64_t *const rng)
+// eight for a role of several frames, leaving out the bomb role while
+// quiet is set: a node's first M_BRANCHES_MIN tries, and their tails, try
+// quiet moves only, so that a bombing segment is tried once they have
+// failed to extend reach, where it bombs early in itself.
+static uint32_t M_RandomRoles(
+    const BOT *const bot, uint64_t *const rng, const bool quiet)
 {
-    const uint32_t mapped = Bot_GetRoles(bot);
+    const uint32_t mapped =
+        Bot_GetRoles(bot) & (quiet ? ~(1u << BOT_ROLE_bomb) : ~0u);
     uint32_t roles = 0;
     for (int32_t i = 0; i < BOT_ROLE_COUNT; i++) {
         const uint32_t odds = bot->roles[i].count > 1 ? 8 : 2;
@@ -235,10 +240,11 @@ static M_HOLD M_FitHold(const BOT *const bot, M_HOLD hold)
     return hold;
 }
 
-static M_HOLD M_RandomHold(const BOT *const bot, uint64_t *const rng)
+static M_HOLD M_RandomHold(
+    const BOT *const bot, uint64_t *const rng, const bool quiet)
 {
     const M_HOLD hold = {
-        .roles = M_RandomRoles(bot, rng),
+        .roles = M_RandomRoles(bot, rng, quiet),
         .frames = m_HoldFrames[M_Random(rng, ARRAY_SIZE(m_HoldFrames))],
     };
     return M_FitHold(bot, hold);
@@ -614,14 +620,14 @@ static RESULT M_Try(
 
 // Appends search->horizon frames of random holds to the candidate, the tail
 // that a non-minimizing search reports but never lets drop the candidate.
-static void M_AppendTail(M_SEARCH *const search)
+static void M_AppendTail(M_SEARCH *const search, const bool quiet)
 {
     if (search->args->minimize) {
         return;
     }
     M_HOLDS *const candidate = &search->candidate;
     for (int32_t frames = 0; frames < search->horizon;) {
-        M_HOLD hold = M_RandomHold(search->bot, &search->rng);
+        M_HOLD hold = M_RandomHold(search->bot, &search->rng, quiet);
         hold.frames = MIN(hold.frames, search->horizon - frames);
         frames += hold.frames;
         M_AddHold(candidate, hold);
@@ -630,26 +636,27 @@ static void M_AppendTail(M_SEARCH *const search)
 
 // Fills the candidate with random holds of one segment, or of the longest
 // segment with --minimize, then its tail.
-static void M_Explore(M_SEARCH *const search)
+static void M_Explore(M_SEARCH *const search, const bool quiet)
 {
     M_HOLDS *const candidate = &search->candidate;
     const int32_t length =
         search->args->minimize ? M_LOSING_SEGMENT : M_SEGMENT_FRAMES;
     candidate->count = 0;
     for (int32_t frames = 0; frames < length;) {
-        M_HOLD hold = M_RandomHold(search->bot, &search->rng);
+        M_HOLD hold = M_RandomHold(search->bot, &search->rng, quiet);
         hold.frames = MIN(hold.frames, length - frames);
         frames += hold.frames;
         M_AddHold(candidate, hold);
     }
     search->segment = candidate->count;
-    M_AppendTail(search);
+    M_AppendTail(search, quiet);
 }
 
 // Fills the candidate with the holds of source, with one to three of them
 // changed, lengthened, shortened, swapped with the next or replaced, then
 // its tail.
-static void M_Refine(M_SEARCH *const search, const int32_t source)
+static void M_Refine(
+    M_SEARCH *const search, const int32_t source, const bool quiet)
 {
     M_HOLDS *const candidate = &search->candidate;
     uint64_t *const rng = &search->rng;
@@ -664,7 +671,7 @@ static void M_Refine(M_SEARCH *const search, const int32_t source)
         const int32_t at = (int32_t)M_Random(rng, (uint32_t)candidate->count);
         switch (M_Random(rng, 5)) {
         case 0:
-            holds[at].roles = M_RandomRoles(search->bot, rng);
+            holds[at].roles = M_RandomRoles(search->bot, rng, quiet);
             break;
         case 1:
             holds[at].frames *= 2;
@@ -680,13 +687,13 @@ static void M_Refine(M_SEARCH *const search, const int32_t source)
             }
             break;
         default:
-            holds[at] = M_RandomHold(search->bot, rng);
+            holds[at] = M_RandomHold(search->bot, rng, quiet);
             break;
         }
         holds[at] = M_FitHold(search->bot, holds[at]);
     }
     search->segment = candidate->count;
-    M_AppendTail(search);
+    M_AppendTail(search, quiet);
 }
 
 // Returns the child of node with the best score, or -1 when it has none.
@@ -780,10 +787,11 @@ static RESULT M_Expand(M_SEARCH *const search)
     }
     const int32_t node = M_Select(search);
     const int32_t source = M_BestChild(search, node);
+    const bool quiet = search->nodes[node].tries < M_BRANCHES_MIN;
     if (search->nodes[node].tries % 2 == 0 || source < 0) {
-        M_Explore(search);
+        M_Explore(search, quiet);
     } else {
-        M_Refine(search, source);
+        M_Refine(search, source, quiet);
     }
     search->nodes[node].tries++;
     search->evaluated++;
@@ -799,7 +807,7 @@ static RESULT M_Expand(M_SEARCH *const search)
 // survives.
 static RESULT M_Descend(M_SEARCH *const search)
 {
-    M_Explore(search);
+    M_Explore(search, false);
     search->evaluated++;
     int32_t child;
     MUST(M_Try(search, search->tip, &child));
