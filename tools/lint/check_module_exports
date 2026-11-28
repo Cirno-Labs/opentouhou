@@ -4,11 +4,9 @@ declare.
 
 Takes the paths of C files. For each src/th02/<name>.c, every non-static
 top-level definition (a function, or a g_-style variable) must have its
-name appear somewhere in src/th02/<name>.h, or in a private.h this step
-has not folded yet (<name>_private.h beside it, or private.h in its
-directory): the header (or, while one still exists, the private header
-too) is then the whole export surface of the module, with nothing
-reachable from outside it that neither says so. A name is only checked
+name appear somewhere in src/th02/<name>.h: the header is then the whole
+export surface of the module, with nothing reachable from outside it
+that it does not declare. A name is only checked
 by text search, so a coincidental substring match in a comment or an
 unrelated declaration is not told apart from the real one; this check is
 a floor, not a full linker-level audit.
@@ -48,24 +46,13 @@ def main(argv: list[str] | None = None) -> int:
         header = path.with_suffix(".h")
         if not header.exists():
             continue
-        texts = [header.read_text(encoding="utf-8")]
-        private_names = []
-        private_header = path.parent / f"{path.stem}_private.h"
-        if private_header.exists():
-            texts.append(private_header.read_text(encoding="utf-8"))
-            private_names.append(private_header.name)
-        dir_private = path.parent / "private.h"
-        if dir_private.exists():
-            texts.append(dir_private.read_text(encoding="utf-8"))
-            private_names.append(dir_private.name)
-        header_text = "\n".join(texts)
+        header_text = header.read_text(encoding="utf-8")
         source_lines = path.read_text(encoding="utf-8").split("\n")
         for index, export_name in exports(source_lines):
             if not re.search(rf"\b{re.escape(export_name)}\b", header_text):
                 print(
                     f"{name}:{index + 1}: {export_name} is defined here but "
                     f"not declared in {header.name}"
-                    + (f" or {', '.join(private_names)}" if private_names else "")
                 )
                 failed = True
     return 1 if failed else 0
