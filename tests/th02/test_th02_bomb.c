@@ -11,10 +11,10 @@
 #include "th02/bomb.h"
 #include "th02/bullets_private.h"
 #include "th02/display/text.h"
+#include "th02/effects.h"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/random.h"
-#include "th02/sparks.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -52,7 +52,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture, const uint8_t type)
 {
-    Sparks_Init();
+    Effects_InitSparks();
     Bullets_Init();
     Score_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));

@@ -5,11 +5,11 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/boss.h"
+#include "th02/effects.c"
+#include "th02/effects.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/shots.h"
-#include "th02/sparks.c"
-#include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage_private.h"
 
@@ -64,7 +64,7 @@ TEST(reset_damage_clears_the_counter_and_passes_the_threshold_to_the_hook)
 TEST(hit_reads_live_shots_and_adds_scaled_damage_to_the_running_total)
 {
     Player_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     Score_Init();
     p_Stage->scroll.back = 1;
     p_Stage->world.frame = 2;

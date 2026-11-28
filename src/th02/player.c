@@ -4,12 +4,12 @@
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/display/draw.h"
+#include "th02/effects.h"
 #include "th02/hud.h"
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -58,7 +58,7 @@ static void M_PutPlayer(
 static void M_MissSparks(const uint8_t back, const int16_t count)
 {
     const ENTITY_POINT position = m_Player.position[back];
-    Sparks_Add(
+    Effects_AddSparks(
         back, Math16_Wrap((int32_t)position.x + 16),
         (uint16_t)(position.y + 24), 128, count, true);
 }

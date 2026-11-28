@@ -4,12 +4,12 @@
 #include "th02/background.h"
 #include "th02/bullets.h"
 #include "th02/display/draw.h"
+#include "th02/effects.h"
 #include "th02/items.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -299,7 +299,7 @@ static void M_Dying(
     const int16_t image = Math16_Wrap(
         (formation->kill_pattern_offset == 0 ? 10 : 0) + enemy->wait_frame / 3);
     if (enemy->wait_frame == 0) {
-        Sparks_Add(
+        Effects_AddSparks(
             pages.back, Math16_Wrap((int32_t)position->x + 16),
             (uint16_t)Math16_Wrap((int32_t)position->y + 16), 20, 8, false);
     }

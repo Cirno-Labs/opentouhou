@@ -17,6 +17,7 @@
 #include "th02/display/present.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
+#include "th02/effects.h"
 #include "th02/ending.h"
 #include "th02/game_over.h"
 #include "th02/gameplay.h"
@@ -30,10 +31,8 @@
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/session.h"
-#include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage_bonus.h"
-#include "th02/stage_effects.h"
 #include "th02/wait.h"
 
 #include "core/audio.h"

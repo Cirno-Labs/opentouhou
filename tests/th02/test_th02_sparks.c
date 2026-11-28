@@ -3,8 +3,8 @@
 #include "tests/th02/th02_sprites.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
-#include "th02/sparks.c"
-#include "th02/sparks.h"
+#include "th02/effects.c"
+#include "th02/effects.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -43,7 +43,7 @@ TEST(update_wraps_age_and_words_before_removal_and_preserves_other_page)
 
     SPARK_IMAGES images = {};
     memset(&m_Sparks, 0xa5, sizeof(m_Sparks));
-    Sparks_Init();
+    Effects_InitSparks();
     CHECK_EQ_INT(m_Sparks.next, 0);
     CHECK_EQ_INT(m_Sparks.acceleration_x, 0);
     CHECK_EQ_INT(m_Sparks.sprite_interval, 0);
@@ -65,7 +65,7 @@ TEST(update_wraps_age_and_words_before_removal_and_preserves_other_page)
         .position = { { INT16_MAX, 1600 }, { 3200, 3200 } },
         .velocity = { 1, INT16_MAX },
     };
-    Sparks_Update((PLAYFIELD_PAGES) { 0, 0, 0 }, &images);
+    Effects_UpdateSparks((PLAYFIELD_PAGES) { 0, 0, 0 }, &images);
     CHECK_EQ_INT(m_Sparks.slots[0].age, 0);
     CHECK_EQ_INT(m_Sparks.slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(m_Sparks.slots[0].velocity.x, 2);
@@ -101,7 +101,7 @@ TEST(sprite_masks_ignore_clip_and_roll_while_dots_obey_clip)
     SPARK_IMAGES images = {};
     images.rows[3][1][0] = 0x0240;
     images.rows[3][1][7] = 0x0080;
-    Sparks_Init();
+    Effects_InitSparks();
     m_Sparks.age_limit = 48;
     m_Sparks.slots[0] = (SPARK) {
         .state = ENTITY_ACTIVE,
@@ -112,7 +112,7 @@ TEST(sprite_masks_ignore_clip_and_roll_while_dots_obey_clip)
         .state = ENTITY_ACTIVE,
         .position = { { 100 * 16, 100 * 16 } },
     };
-    Sparks_Update((PLAYFIELD_PAGES) { 0, 0, 299 }, &images);
+    Effects_UpdateSparks((PLAYFIELD_PAGES) { 0, 0, 299 }, &images);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 97], 14);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 110], 14);
     CHECK_EQ_INT(g_Video.pages[1][6 * 640 + 96], 14);
@@ -130,7 +130,7 @@ TEST(cleanup_marks_different_footprints_and_copies_opposite_front)
 {
     memset(&p_Background->cache, 0, sizeof(p_Background->cache));
     p_Background->cache.mode = TILE_BLACK;
-    Sparks_Init();
+    Effects_InitSparks();
     m_Sparks.slots[0] = (SPARK) {
         .state = ENTITY_ACTIVE,
         .position = { { 47 * 16, 31 * 16 }, { 100 * 16, 100 * 16 } },
@@ -138,7 +138,7 @@ TEST(cleanup_marks_different_footprints_and_copies_opposite_front)
     m_Sparks.slots[1] = m_Sparks.slots[0];
     m_Sparks.slots[1].state = ENTITY_REMOVE;
     m_Sparks.slots[1].drawing = 14;
-    Sparks_Invalidate((PLAYFIELD_PAGES) { 0, 0, 0 });
+    Effects_InvalidateSparks((PLAYFIELD_PAGES) { 0, 0, 0 });
     CHECK_EQ_INT(m_Sparks.slots[0].position[1].x, 47 * 16);
     CHECK_EQ_INT(m_Sparks.slots[0].position[0].y, 31 * 16);
     CHECK_EQ_INT(m_Sparks.slots[1].state, ENTITY_FREE);
@@ -149,7 +149,7 @@ TEST(cleanup_marks_different_footprints_and_copies_opposite_front)
 
 TEST(spawn_overwrites_live_ring_slots_and_keeps_other_page_and_defaults)
 {
-    Sparks_Init();
+    Effects_InitSparks();
     m_Sparks.next = 63;
     m_Sparks.acceleration_x = -9;
     m_Sparks.age_limit = 48;
@@ -166,7 +166,7 @@ TEST(spawn_overwrites_live_ring_slots_and_keeps_other_page_and_defaults)
             .preferred = 14,
         };
     }
-    Sparks_Add(1, -2049, 801, INT16_MAX, 2, false);
+    Effects_AddSparks(1, -2049, 801, INT16_MAX, 2, false);
     CHECK_EQ_INT(m_Sparks.next, 1);
     CHECK_EQ_INT(m_Sparks.acceleration_x, -9);
     CHECK_EQ_INT(m_Sparks.age_limit, 48);
@@ -197,9 +197,9 @@ TEST(spawn_overwrites_live_ring_slots_and_keeps_other_page_and_defaults)
 
 TEST(sprite_burst_wraps_angle_numerator_and_nonpositive_counts_only_move_cursor)
 {
-    Sparks_Init();
+    Effects_InitSparks();
     m_Sparks.next = 63;
-    Sparks_Add(0, 100, 400, 256, 130, true);
+    Effects_AddSparks(0, 100, 400, 256, 130, true);
     CHECK_EQ_INT(m_Sparks.next, 1);
     CHECK_EQ_INT(m_Sparks.slots[63].position[0].x, 1600);
     CHECK_EQ_INT(m_Sparks.slots[63].position[0].y, 0);
@@ -207,9 +207,9 @@ TEST(sprite_burst_wraps_angle_numerator_and_nonpositive_counts_only_move_cursor)
     CHECK_EQ_INT(m_Sparks.slots[63].velocity.x, 255);
     CHECK_EQ_INT(m_Sparks.slots[63].velocity.y, 25);
     const SPARKS before = m_Sparks;
-    Sparks_Add(1, 0, 0, 0, 0, true);
+    Effects_AddSparks(1, 0, 0, 0, 0, true);
     CHECK(memcmp(&m_Sparks, &before, sizeof(m_Sparks)) == 0);
-    Sparks_Add(1, 0, 0, 0, -2, true);
+    Effects_AddSparks(1, 0, 0, 0, -2, true);
     CHECK_EQ_INT(m_Sparks.next, 63);
     CHECK(memcmp(m_Sparks.slots, before.slots, sizeof(m_Sparks.slots)) == 0);
 }

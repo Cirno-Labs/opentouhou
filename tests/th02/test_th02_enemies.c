@@ -7,13 +7,13 @@
 #include "th02/background.h"
 #include "th02/background_private.h"
 #include "th02/bullets.c"
+#include "th02/effects.h"
 #include "th02/enemies.c"
 #include "th02/enemies.h"
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/shots_private.h"
-#include "th02/sparks.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -39,7 +39,7 @@ typedef struct {
 
 static FIXTURE *M_New(void)
 {
-    Sparks_Init();
+    Effects_InitSparks();
     Bullets_Init();
     Enemies_Init();
     Items_Init();

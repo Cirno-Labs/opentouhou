@@ -5,6 +5,7 @@
 #include "th02/bomb.h"
 #include "th02/boss/fight.h"
 #include "th02/bullets.h"
+#include "th02/effects.h"
 #include "th02/enemies.h"
 #include "th02/gameplay/memory.h"
 #include "th02/gameplay/private.h"
@@ -13,9 +14,7 @@
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 #include "th02/stage.h"
-#include "th02/stage_effects.h"
 #include "th02/stage_private.h"
 
 #include "core/base/assert.h"
@@ -108,7 +107,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             Bullets_Invalidate(Background_ScrollPages());
             Pillars_Invalidate(Background_ScrollPages(), g_Stage->world.frame);
             Items_Invalidate(Background_ScrollPages());
-            Sparks_Invalidate(Background_ScrollPages());
+            Effects_InvalidateSparks(Background_ScrollPages());
             Bomb_Invalidate(Background_ScrollPages(), m_Gameplay.bomb);
             if (g_Stage->scroll.row_changed != 0) {
                 Enemies_Spawn(
@@ -117,7 +116,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
                     g_Stage->world.midboss_active);
                 Stage_ClearRowChange();
             }
-            StageEffects_Invalidate(Background_ScrollPages());
+            Effects_InvalidateWeather(Background_ScrollPages());
             Background_RepaintDirty();
             Stage_UpdateEffects();
             Draw_ChargerOff();
@@ -180,7 +179,8 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             Bullets_Update(
                 Background_ScrollPages(), g_Stage->world.frame,
                 &m_Gameplay.assets.patterns, &m_Gameplay.assets.bullets);
-            Sparks_Update(Background_ScrollPages(), &m_Gameplay.assets.sparks);
+            Effects_UpdateSparks(
+                Background_ScrollPages(), &m_Gameplay.assets.sparks);
             if ((g_Stage->world.keys & GAME_KEY_CANCEL) != 0) {
                 PauseMenu_Begin(&m_Gameplay.assets.pause, g_Stage->world.keys);
                 m_Gameplay.loop.phase = STAGE_TICK_PAUSE;
@@ -417,8 +417,7 @@ void Gameplay_Begin(
     PauseMenu_Init();
     Score_Init();
     Player_Init();
-    PointNumbers_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     Items_Init();
     Bullets_Init();
     Enemies_Init();

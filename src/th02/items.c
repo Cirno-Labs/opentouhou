@@ -2,6 +2,7 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
+#include "th02/display/draw.h"
 #include "th02/player.h"
 #include "th02/shots.h"
 
@@ -12,6 +13,161 @@
 
 static ITEMS m_Items;
 const ITEMS *const g_Items = &m_Items;
+
+typedef struct {
+    int16_t left;
+    int16_t top[2];
+    uint16_t value;
+    uint8_t state;
+    uint8_t age;
+} POINT_NUMBER;
+
+#define POINT_NUMBER_COUNT 20
+
+typedef struct {
+    POINT_NUMBER slots[POINT_NUMBER_COUNT];
+    uint8_t color;
+    uint8_t operation;
+    uint8_t operand;
+} POINT_NUMBERS;
+
+static POINT_NUMBERS m_PointNumbers;
+
+static void M_Glyph(
+    const POINT_NUMBER_FONT *const font, const int16_t left, const int16_t top,
+    const uint8_t glyph, const uint8_t color)
+{
+    ASSERT(glyph < ARRAY_SIZE(font->rows));
+    const int32_t column = left / 8 - (left % 8 < 0);
+    const uint16_t scaled = (uint16_t)((uint16_t)top << 6);
+    uint16_t offset = (uint16_t)(column + scaled + (scaled >> 2));
+    const uint32_t shift = (uint16_t)left & 7;
+    for (size_t row = 0; row < 8; row++) {
+        const uint8_t bits = font->rows[glyph][row];
+        Draw_MaskByte(offset, (uint8_t)(bits >> shift), color);
+        if (shift != 0) {
+            Draw_MaskByte(
+                (uint32_t)offset + 1, (uint8_t)((uint32_t)bits << (8 - shift)),
+                color);
+        }
+        offset = (uint16_t)(offset + 80);
+        if ((int16_t)offset >= 32000) {
+            offset -= 32000;
+        }
+    }
+}
+
+static void M_Digits(
+    const POINT_NUMBER_FONT *const font, int16_t left, const int16_t top,
+    uint16_t value)
+{
+    static const uint16_t powers[] = { 1000, 100, 10, 1 };
+    bool started = false;
+    for (size_t digit = 0; digit < ARRAY_SIZE(powers); digit++) {
+        const uint8_t glyph = (uint8_t)(value / powers[digit]);
+        value %= powers[digit];
+        if (glyph != 0 || started) {
+            started = true;
+            M_Glyph(font, left, top, glyph, m_PointNumbers.color);
+        }
+        left = Math16_Wrap((int32_t)left + 8);
+    }
+    M_Glyph(font, left, top, 0, m_PointNumbers.color);
+    M_Glyph(
+        font, Math16_Wrap((int32_t)left + 8), top, m_PointNumbers.operation,
+        m_PointNumbers.color);
+    M_Glyph(
+        font, Math16_Wrap((int32_t)left + 16), top, m_PointNumbers.operand,
+        m_PointNumbers.color);
+}
+
+static void M_InitPointNumbers(void)
+{
+    memset(&m_PointNumbers, 0, sizeof(m_PointNumbers));
+}
+
+static void M_ResetPointNumbersStage(const uint8_t rank)
+{
+    for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
+        m_PointNumbers.slots[i].state = ENTITY_FREE;
+    }
+    m_PointNumbers.color = 15;
+    switch (rank) {
+    case 0:
+    case 1:
+        m_PointNumbers.operation = m_PointNumbers.operand = 12;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        m_PointNumbers.operation = 10;
+        m_PointNumbers.operand = (uint8_t)(1u << (rank - 1));
+        break;
+    }
+}
+
+static void M_AddPointNumber(
+    const int16_t left, const int16_t top, const uint16_t value)
+{
+    for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
+        POINT_NUMBER *const number = &m_PointNumbers.slots[i];
+        if (number->state == ENTITY_FREE) {
+            number->state = ENTITY_ACTIVE;
+            number->age = 0;
+            number->value = value;
+            number->left = left;
+            number->top[0] = number->top[1] = top;
+            return;
+        }
+    }
+}
+
+static void M_InvalidatePointNumbers(const PLAYFIELD_PAGES pages)
+{
+    ASSERT(pages.back < 2 && pages.front < 2);
+    for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
+        POINT_NUMBER *const number = &m_PointNumbers.slots[i];
+        if (number->state == ENTITY_FREE) {
+            continue;
+        }
+        Background_Mark(
+            pages.scroll, number->left, number->top[pages.back], 64, 8);
+        if (number->state == ENTITY_REMOVE) {
+            number->state = ENTITY_FREE;
+        } else {
+            number->top[pages.back] = number->top[pages.front];
+        }
+    }
+}
+
+static void M_UpdatePointNumbers(
+    const PLAYFIELD_PAGES pages, const POINT_NUMBER_FONT *const font)
+{
+    ASSERT(pages.back < 2);
+    Draw_ChargerSetColor(m_PointNumbers.color);
+    for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
+        POINT_NUMBER *const number = &m_PointNumbers.slots[i];
+        if (number->state != ENTITY_ACTIVE) {
+            continue;
+        }
+        if (number->age > 6) {
+            number->top[pages.back] =
+                Math16_Wrap((int32_t)number->top[pages.back] - 1);
+            if (number->age > 24) {
+                number->state = ENTITY_REMOVE;
+                continue;
+            }
+        }
+        number->age++;
+        int16_t top =
+            Math16_Wrap((int32_t)number->top[pages.back] + pages.scroll);
+        if (top >= 400) {
+            top -= 400;
+        }
+        M_Digits(font, number->left, top, number->value);
+    }
+    Draw_ChargerOff();
+}
 
 static const uint8_t m_Ring[] = { 0, 1, 0, 1, 1, 0, 0, 1, 1, 0 };
 static const uint8_t m_Sprites[] = { 68, 69, 70, 71, 87 };
@@ -24,7 +180,7 @@ static const int16_t m_Bonus[] = {
 
 static void M_PointNumber(const uint16_t value)
 {
-    PointNumbers_Add(
+    M_AddPointNumber(
         Math16_Wrap((int32_t)m_Items.current.x - 12), m_Items.current.y, value);
 }
 
@@ -126,6 +282,7 @@ static bool M_Collect(ITEM *const item)
 void Items_Init(void)
 {
     memset(&m_Items, 0, sizeof(m_Items));
+    M_InitPointNumbers();
 }
 
 void Items_ResetStage(const uint8_t rank)
@@ -135,7 +292,7 @@ void Items_ResetStage(const uint8_t rank)
         m_Items.slots[i].state = ENTITY_FREE;
     }
     m_Items.point_count = 0;
-    PointNumbers_ResetStage(rank);
+    M_ResetPointNumbersStage(rank);
     Player_ClearMissGameOver();
 }
 
@@ -239,7 +396,7 @@ void Items_Invalidate(const PLAYFIELD_PAGES pages)
             item->state = ENTITY_FREE;
         }
     }
-    PointNumbers_Invalidate(pages);
+    M_InvalidatePointNumbers(pages);
 }
 
 void Items_Update(
@@ -301,7 +458,7 @@ void Items_Update(
         }
         Score_AddPoints((uint32_t)m_Items.frame_score);
     }
-    PointNumbers_Update(pages, font);
+    M_UpdatePointNumbers(pages, font);
 }
 
 void Items_BeginSession(const uint8_t stage)

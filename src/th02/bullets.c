@@ -4,10 +4,10 @@
 #include "th02/bomb.h"
 #include "th02/bullets_private.h"
 #include "th02/display/draw.h"
+#include "th02/effects.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/random.h"
-#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -346,7 +346,7 @@ void Bullets_Init(void)
 
 void Bullets_ResetStage(const int8_t rank, const bool reduce_effects)
 {
-    Sparks_ResetStage(reduce_effects);
+    Effects_ResetSparksStage(reduce_effects);
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         m_Bullets.slots[i].state = ENTITY_FREE;
     }
