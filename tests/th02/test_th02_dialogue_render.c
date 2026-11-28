@@ -2,7 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
-#include "th02/dialogue/private.h"
+#include "th02/dialogue.h"
 #include "th02/display/draw.c"
 #include "th02/stage.h"
 #include "th02/stage_private.h"
@@ -124,7 +124,7 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
 
         memset(&m_Tram, 0xa5, sizeof(m_Tram));
         DIALOGUE_RENDER render = { .assets = &assets };
-        const DIALOGUE_VIEW view = DialogueRender_View(&render);
+        const DIALOGUE_VIEW view = Dialogue_View(&render);
         data.allocations_left = 0;
         view.wipe(view.context);
         CHECK_EQ_INT(m_Tram.codes[21 * 80 + 14], 0x2101);
@@ -211,7 +211,7 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     DIALOGUE_RENDER render = {
         .assets = &assets,
     };
-    const DIALOGUE_VIEW view = DialogueRender_View(&render);
+    const DIALOGUE_VIEW view = Dialogue_View(&render);
     view.face(view.context, 0);
     CHECK_EQ_INT(g_Video.pages[0][328 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][328 * 640 + 56], 1);
@@ -257,7 +257,7 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 
     p_Stage->scroll.line = 71;
     DIALOGUE_RENDER render = {};
-    const DIALOGUE_VIEW view = DialogueRender_View(&render);
+    const DIALOGUE_VIEW view = Dialogue_View(&render);
     view.face(view.context, 255);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 87], 0);
@@ -298,8 +298,8 @@ TEST(continue_digits_preserve_source_reveal_boundaries_and_immutable_text)
     const unsigned counts[] = { 1, 9, 10, 99 };
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {
         DIALOGUE_RENDER render = { .assets = &assets };
-        DialogueRender_Continues(&render, 0, digits, (uint16_t)counts[c]);
-        const DIALOGUE_VIEW view = DialogueRender_View(&render);
+        Dialogue_Continues(&render, 0, digits, (uint16_t)counts[c]);
+        const DIALOGUE_VIEW view = Dialogue_View(&render);
         for (uint16_t bytes = 0; bytes <= 16; bytes++) {
             memset(&m_Tram, 0xa5, sizeof(m_Tram));
             view.text(view.context, 0, 0, bytes);

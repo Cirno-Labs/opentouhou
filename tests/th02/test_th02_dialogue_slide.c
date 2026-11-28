@@ -5,7 +5,7 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/background_private.h"
-#include "th02/dialogue/private.h"
+#include "th02/dialogue.h"
 #include "th02/player.h"
 #include "th02/stage.h"
 #include "th02/stage_private.h"
@@ -75,12 +75,12 @@ static void M_Free(FIXTURE *const fixture)
 static uint16_t M_Finish(DIALOGUE_SLIDE *const slide)
 {
     uint16_t frames = 0;
-    while (DialogueSlide_Update(slide) == DIALOGUE_SLIDE_FRAME) {
+    while (Dialogue_UpdateSlide(slide) == DIALOGUE_SLIDE_FRAME) {
         frames++;
         CHECK(frames <= 24);
     }
     const DIALOGUE_SLIDE before = *slide;
-    CHECK_EQ_INT(DialogueSlide_Update(slide), DIALOGUE_SLIDE_DONE);
+    CHECK_EQ_INT(Dialogue_UpdateSlide(slide), DIALOGUE_SLIDE_DONE);
     CHECK(memcmp(&before, slide, sizeof(before)) == 0);
     return frames;
 }
@@ -94,7 +94,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(p_Palette->tone, 70);
     DIALOGUE_SLIDE slide;
-    DialogueSlide_BeginEnter(&slide, &fixture.patterns);
+    Dialogue_BeginSlideEnter(&slide, &fixture.patterns);
     CHECK_EQ_INT(m_Score.value, 100100);
     CHECK_EQ_INT(m_Score.delta, 200);
     CHECK_EQ_INT(m_Score.transferred, 17);
@@ -110,10 +110,10 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(g_Video.first_lines, 400);
     CHECK_EQ_INT(slide.top, 320);
     CHECK_EQ_INT(slide.bottom, 352);
-    CHECK_EQ_INT(DialogueSlide_Update(&slide), DIALOGUE_SLIDE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateSlide(&slide), DIALOGUE_SLIDE_FRAME);
     CHECK_EQ_INT(slide.left, 384);
     CHECK_EQ_INT(g_Video.pages[1][330 * 640 + 200], 15);
-    CHECK_EQ_INT(DialogueSlide_Update(&slide), DIALOGUE_SLIDE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateSlide(&slide), DIALOGUE_SLIDE_FRAME);
     CHECK_EQ_INT(g_Video.pages[1][330 * 640 + 200], 1);
     CHECK_EQ_INT(g_Video.pages[1][350 * 640 + 180], 2);
     CHECK_EQ_INT(g_Video.pages[1][300 * 640 + 100], 15);
@@ -134,13 +134,13 @@ TEST(entry_and_exit_keep_exact_frame_counts_and_restore_only_disabled_tiles)
         const PLAYER player = m_Player;
         const STAGE_SCROLL scroll = g_Stage->scroll;
         DIALOGUE_SLIDE slide;
-        DialogueSlide_BeginEnter(&slide, &fixture.patterns);
+        Dialogue_BeginSlideEnter(&slide, &fixture.patterns);
         CHECK_EQ_INT(slide.top, 399);
         CHECK_EQ_INT(slide.bottom, 31);
         CHECK_EQ_INT(M_Finish(&slide), 23);
         CHECK_EQ_INT(slide.left, 32);
         CHECK_EQ_INT(slide.restore_disabled, modes[i] == TILE_DISABLED);
-        DialogueSlide_BeginLeave(&slide, &fixture.patterns);
+        Dialogue_BeginSlideLeave(&slide, &fixture.patterns);
         CHECK_EQ_INT(M_Finish(&slide), 24);
         CHECK_EQ_INT(slide.left, -352);
         CHECK(!slide.restore_disabled);
@@ -166,7 +166,7 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
     p_Stage->scroll.back = p_Stage->scroll.front;
     p_Background->cache.mode = TILE_DISABLED;
     DIALOGUE_SLIDE slide = {};
-    DialogueSlide_BeginLeave(&slide, &fixture.patterns);
+    Dialogue_BeginSlideLeave(&slide, &fixture.patterns);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(M_Finish(&slide), 24);
     CHECK_EQ_INT(p_Background->cache.mode, TILE_DISABLED);

@@ -2,7 +2,7 @@
 
 #include "th02/background.h"
 #include "th02/boss/strategy.h"
-#include "th02/dialogue/sequence.h"
+#include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -42,7 +42,7 @@ static BOSS_TALK m_Talk;
 
 static bool M_DialogueStep(const TH02_INPUT *const input)
 {
-    const bool ready = DialogueSequence_Update(&m_Talk.sequence, input);
+    const bool ready = Dialogue_Update(&m_Talk.sequence, input);
     Stage_SetKeys(m_Talk.runtime.keys);
     return ready;
 }
@@ -65,7 +65,7 @@ static void M_BeginGeneric(
 {
     (void)boss;
     (void)music;
-    DialogueSequence_Begin(
+    Dialogue_Begin(
         &m_Talk.sequence, patterns, &assets->stages[session->stage],
         &assets->scripts, &m_Talk.runtime, session->stage, post);
     m_Talk.phase = BOSS_TALK_GENERIC;
@@ -83,14 +83,14 @@ static void M_Begin(
     }
     if (talk->extra_background) {
         Background_SetMode(TILE_DISABLED);
-        DialogueSequence_BeginPart(
+        Dialogue_BeginPart(
             &m_Talk.sequence, patterns, &assets->stages[session->stage],
             &m_Talk.runtime, nullptr, 0);
         m_Talk.phase = BOSS_TALK_EXTRA_ENTER;
         return;
     }
     if (talk->place != nullptr) {
-        DialogueSequence_BeginIntro(
+        Dialogue_BeginIntro(
             &m_Talk.sequence, patterns, &assets->stages[session->stage],
             &m_Talk.runtime, session->stage);
         m_Talk.phase = BOSS_TALK_INTRO;
@@ -118,11 +118,11 @@ static bool M_UpdateCommon(
         sequence->intro_faces[0] = 255;
         sequence->intro_faces[1] = 0;
         sequence->intro_faces[2] = 255;
-        DialogueSequence_NextPart(sequence, sequence->intro_faces, 3);
+        Dialogue_NextPart(sequence, sequence->intro_faces, 3);
         m_Talk.phase = BOSS_TALK_INTRO;
     }
     if (m_Talk.phase == BOSS_TALK_INTRO) {
-        if (!DialogueSequence_Update(sequence, input)) {
+        if (!Dialogue_Update(sequence, input)) {
             Stage_SetKeys(m_Talk.runtime.keys);
             return false;
         }
@@ -146,10 +146,10 @@ static bool M_UpdateCommon(
         if (!M_FadeReady()) {
             return false;
         }
-        DialogueSequence_Continue(sequence, &assets->scripts, stage);
+        Dialogue_Continue(sequence, &assets->scripts, stage);
         m_Talk.phase = BOSS_TALK_GENERIC;
     }
-    const bool ready = DialogueSequence_Update(sequence, input);
+    const bool ready = Dialogue_Update(sequence, input);
     Stage_SetKeys(m_Talk.runtime.keys);
     if (ready && !post && talk->music_after && !m_Talk.music_started
         && music->boss != nullptr) {

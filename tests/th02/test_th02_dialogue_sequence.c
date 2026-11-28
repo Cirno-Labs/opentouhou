@@ -5,7 +5,7 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/background_private.h"
-#include "th02/dialogue/sequence.h"
+#include "th02/dialogue.h"
 #include "th02/player.h"
 #include "th02/stage.h"
 #include "th02/stage_private.h"
@@ -114,23 +114,23 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         g_VSync.count2 = 30;
         g_VSync.edges = 40;
         DIALOGUE_SEQUENCE sequence;
-        DialogueSequence_Begin(
+        Dialogue_Begin(
             &sequence, &fixture.patterns, &assets, &scripts, &runtime, 0,
             post != 0);
         TH02_INPUT input = { .shot = true };
-        CHECK(!DialogueSequence_Update(&sequence, &input));
+        CHECK(!Dialogue_Update(&sequence, &input));
         CHECK_EQ_INT(g_VSync.count1, 0);
         CHECK_EQ_INT(g_VSync.count2, 30);
         CHECK_EQ_INT(g_VSync.edges, 40);
         const DIALOGUE_SEQUENCE waiting = sequence;
-        CHECK(!DialogueSequence_Update(&sequence, &input));
+        CHECK(!Dialogue_Update(&sequence, &input));
         CHECK(memcmp(&waiting, &sequence, sizeof(sequence)) == 0);
         CHECK_EQ_INT(m_Score.value, 100100);
         CHECK_EQ_INT(m_Score.delta, 200);
         unsigned enter_frames = 1;
         while (sequence.phase == DIALOGUE_SEQUENCE_ENTER && enter_frames < 24) {
             Wait_VSync();
-            CHECK(!DialogueSequence_Update(&sequence, &input));
+            CHECK(!Dialogue_Update(&sequence, &input));
             if (sequence.phase == DIALOGUE_SEQUENCE_ENTER) {
                 enter_frames++;
             }
@@ -144,24 +144,24 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK_EQ_INT(m_Tram.codes[22 * 80 + 14], 'X');
         for (unsigned i = 0; i < 5; i++) {
             Wait_VSync();
-            CHECK(!DialogueSequence_Update(&sequence, &input));
+            CHECK(!Dialogue_Update(&sequence, &input));
             CHECK_EQ_INT(runtime.box, 1);
         }
         input.shot = false;
         for (unsigned i = 0; i < 4; i++) {
             Wait_VSync();
-            CHECK(!DialogueSequence_Update(&sequence, &input));
+            CHECK(!Dialogue_Update(&sequence, &input));
             CHECK_EQ_INT(runtime.box, 1);
         }
         input.shot = true;
         Wait_VSync();
-        const bool ready = DialogueSequence_Update(&sequence, &input);
+        const bool ready = Dialogue_Update(&sequence, &input);
         CHECK_EQ_INT(ready, post);
         CHECK_EQ_INT(runtime.box, 2);
         unsigned leave_frames = 0;
         while (sequence.phase != DIALOGUE_SEQUENCE_DONE && leave_frames < 25) {
             Wait_VSync();
-            DialogueSequence_Update(&sequence, &input);
+            Dialogue_Update(&sequence, &input);
             leave_frames++;
             CHECK(leave_frames <= 24);
         }
@@ -177,7 +177,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK(memcmp(&m_Player, &player, sizeof(player)) == 0);
         CHECK(memcmp(&p_Stage->scroll, &scroll, sizeof(scroll)) == 0);
         const DIALOGUE_SEQUENCE done = sequence;
-        CHECK(DialogueSequence_Update(&sequence, nullptr));
+        CHECK(Dialogue_Update(&sequence, nullptr));
         CHECK(memcmp(&done, &sequence, sizeof(done)) == 0);
         M_Free(&fixture);
     }

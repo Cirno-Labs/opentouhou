@@ -4,8 +4,7 @@
 #include "th02/boss/mima/private.h"
 #include "th02/boss/private.h"
 #include "th02/boss/scene.h"
-#include "th02/dialogue/sequence.h"
-#include "th02/dialogue/summon.h"
+#include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -145,13 +144,13 @@ static void M_BeginScript(
     if (script == MIMA_SCRIPT_POST) {
         Hud_WipePlayfield();
         M_Music(music, BOSS_MUSIC_STOP);
-        DialogueSequence_BeginBare(
+        Dialogue_BeginBare(
             &m_Talk.sequence, patterns, &assets->stages[4], &m_Talk.runtime,
             nullptr, 0);
-        DialogueSequence_Update(&m_Talk.sequence, nullptr);
+        Dialogue_Update(&m_Talk.sequence, nullptr);
         m_Talk.phase = MIMA_TALK_POST_RUN;
     } else {
-        DialogueSequence_BeginPart(
+        Dialogue_BeginPart(
             &m_Talk.sequence, patterns, &assets->stages[4], &m_Talk.runtime,
             nullptr, 0);
         m_Talk.phase =
@@ -169,26 +168,26 @@ static bool M_RunScript(
     while (true) {
         switch (m_Talk.phase) {
         case MIMA_TALK_ENTER:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             Mima_SelectPatterns(patterns, &assets->mima, MIMA_BANK_SUMMON);
-            DialogueSequence_NextPart(sequence, m_Talk.faces, 2);
+            Dialogue_NextPart(sequence, m_Talk.faces, 2);
             m_Talk.phase = MIMA_TALK_INTRO;
             break;
         case MIMA_TALK_INTRO:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             M_Delay(10, MIMA_TALK_APPEARANCE_BEGIN);
             break;
         case MIMA_TALK_APPEARANCE_BEGIN:
-            DialogueSummon_Begin(
+            Dialogue_BeginSummon(
                 &m_Talk.summon, patterns, BossScene_DrawSummon);
             m_Talk.phase = MIMA_TALK_APPEARANCE;
             break;
         case MIMA_TALK_APPEARANCE:
-            if (!DialogueSummon_Update(&m_Talk.summon)) {
+            if (!Dialogue_UpdateSummon(&m_Talk.summon)) {
                 return false;
             }
             Mima_SelectPatterns(patterns, &assets->mima, MIMA_BANK_FIRST);
@@ -196,25 +195,23 @@ static bool M_RunScript(
             m_Talk.phase = MIMA_TALK_COMMON;
             break;
         case MIMA_TALK_COMMON:
-            DialogueSequence_NextPart(sequence, m_Talk.faces, 2);
+            Dialogue_NextPart(sequence, m_Talk.faces, 2);
             m_Talk.phase = MIMA_TALK_BRANCH_BEGIN;
             break;
         case MIMA_TALK_BRANCH_BEGIN:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             if (m_Talk.continues != 0) {
-                DialogueSequence_NextPart(
-                    sequence, scripts->stage5_continued, 22);
+                Dialogue_NextPart(sequence, scripts->stage5_continued, 22);
             } else {
                 m_Talk.runtime.box += 22;
-                DialogueSequence_NextPart(
-                    sequence, scripts->stage5_no_continue, 17);
+                Dialogue_NextPart(sequence, scripts->stage5_no_continue, 17);
             }
             m_Talk.phase = MIMA_TALK_BRANCH;
             break;
         case MIMA_TALK_BRANCH:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             if (m_Talk.continues != 0) {
@@ -235,32 +232,31 @@ static bool M_RunScript(
             break;
         case MIMA_TALK_WINGED:
             M_Music(music, BOSS_MUSIC_START);
-            DialogueSequence_NextPart(sequence, &m_Talk.faces[1], 1);
+            Dialogue_NextPart(sequence, &m_Talk.faces[1], 1);
             sequence->leave = true;
             m_Talk.phase = MIMA_TALK_LEAVE;
             break;
         case MIMA_TALK_LEAVE:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             m_Talk.phase = MIMA_TALK_DONE;
             return true;
         case MIMA_TALK_FORM_BEGIN:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             if (m_Talk.continues != 0) {
-                DialogueSequence_NextPart(
-                    sequence, scripts->stage5_form_continued, 5);
+                Dialogue_NextPart(sequence, scripts->stage5_form_continued, 5);
             } else {
                 m_Talk.runtime.box += 5;
-                DialogueSequence_NextPart(
+                Dialogue_NextPart(
                     sequence, scripts->stage5_form_no_continue, 4);
             }
             m_Talk.phase = MIMA_TALK_FORM_BOXES;
             break;
         case MIMA_TALK_FORM_BOXES:
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             if (m_Talk.continues != 0) {
@@ -268,7 +264,7 @@ static bool M_RunScript(
                 M_Fade(PALETTE_WHITE_OUT, 10, MIMA_TALK_FORM_END);
             } else {
                 Mima_SelectPatterns(patterns, &assets->mima, MIMA_BANK_SECOND);
-                DialogueSequence_SlideOut(sequence);
+                Dialogue_SlideOut(sequence);
                 m_Talk.phase = MIMA_TALK_LEAVE;
             }
             break;
@@ -282,10 +278,10 @@ static bool M_RunScript(
                 break;
             }
             if (!m_Talk.box_active) {
-                DialogueSequence_NextPart(sequence, &m_Talk.faces[1], 1);
+                Dialogue_NextPart(sequence, &m_Talk.faces[1], 1);
                 m_Talk.box_active = true;
             }
-            if (!DialogueSequence_Update(sequence, input)) {
+            if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
             m_Talk.box_active = false;
