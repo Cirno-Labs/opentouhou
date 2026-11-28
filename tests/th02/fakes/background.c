@@ -25,11 +25,9 @@ void Background_MarkAll(void)
     fake_Background.cache.redraw_all = 1;
 }
 
-void Background_Reset(void)
+void Background_BeginStage(void)
 {
-    Fake_Called("Background_Reset");
-    fake_Background.cache.mode = TILE_IMAGES;
-    fake_Background.cache.redraw_all = 0;
+    Fake_Called("Background_BeginStage");
 }
 
 void Background_Mark(
@@ -74,13 +72,6 @@ void Background_SetMap(
     fake_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
 
-void Background_ResetScroll(void)
-{
-    Fake_Called("Background_ResetScroll");
-    fake_Background.scroll.map_row = 23;
-    fake_Background.scroll.line = 0;
-}
-
 bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
 {
     Fake_Called("Background_Scroll");
@@ -114,9 +105,9 @@ void Background_ClearRowChange(void)
     fake_Background.pages.row_changed = 0;
 }
 
-void Background_ResetScrollPosition(void)
+void Background_RewindPages(void)
 {
-    Fake_Called("Background_ResetScrollPosition");
+    Fake_Called("Background_RewindPages");
     fake_Background.pages.line = 0;
     fake_Background.pages.address = 0;
 }
@@ -128,9 +119,9 @@ void Background_ResetPages(void)
     fake_Background.pages.back = 0;
 }
 
-void Background_InitScrollPages(void)
+void Background_ClearPageLines(void)
 {
-    Fake_Called("Background_InitScrollPages");
+    Fake_Called("Background_ClearPageLines");
     fake_Background.pages.page_lines[0] = 0;
     fake_Background.pages.page_lines[1] = 0;
 }

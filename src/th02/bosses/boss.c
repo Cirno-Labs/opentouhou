@@ -415,7 +415,7 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
     ASSERT(scroll->front < 2 && scroll->back < 2);
     if (!m_Flow.prepare_started) {
         Player_SyncPositionY(scroll->front);
-        Background_ResetScrollPosition();
+        Background_RewindPages();
         Video_AccessPage(0);
         Video_Clear();
         Video_AccessPage(1);

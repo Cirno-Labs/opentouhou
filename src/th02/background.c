@@ -168,10 +168,12 @@ void Background_MarkAll(void)
     m_Background.cache.redraw_all = 1;
 }
 
-void Background_Reset(void)
+void Background_BeginStage(void)
 {
     m_Background.cache.mode = TILE_IMAGES;
     m_Background.cache.redraw_all = 0;
+    m_Background.scroll.map_row = 23;
+    m_Background.scroll.line = 0;
 }
 
 void Background_Mark(
@@ -335,11 +337,6 @@ void Background_SetMap(
 {
     m_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
-void Background_ResetScroll(void)
-{
-    m_Background.scroll.map_row = 23;
-    m_Background.scroll.line = 0;
-}
 bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
 {
     const int16_t screen_line = pages.scroll;
@@ -400,7 +397,7 @@ void Background_ClearRowChange(void)
     m_Background.pages.row_changed = 0;
 }
 
-void Background_ResetScrollPosition(void)
+void Background_RewindPages(void)
 {
     m_Background.pages.line = 0;
     m_Background.pages.address = 0;
@@ -410,7 +407,7 @@ void Background_ResetPages(void)
     m_Background.pages.front = 1;
     m_Background.pages.back = 0;
 }
-void Background_InitScrollPages(void)
+void Background_ClearPageLines(void)
 {
     m_Background.pages.page_lines[0] = m_Background.pages.page_lines[1] = 0;
 }

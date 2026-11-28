@@ -388,7 +388,7 @@ static void M_BeginLoop(void)
 {
     m_Gameplay.loop.phase = STAGE_TICK_BEGIN;
     m_Gameplay.loop.wait = STAGE_RUNNING;
-    Background_InitScrollPages();
+    Background_ClearPageLines();
 }
 
 static STAGE_EVENT M_Pause(const uint16_t keys)
@@ -689,8 +689,7 @@ static void M_BeginStage(
     Stage_SetSlowdown(1);
     Stage_BeginFlow(session->stage, session->reduce_effects);
     Stage_Begin(session->stage, session->reduce_effects);
-    Background_Reset();
-    Background_ResetScroll();
+    Background_BeginStage();
     Background_SetMap(
         &stage->background.map, stage->data.map, stage->data.map_count);
     Background_SetSources(&stage->background.tiles);
