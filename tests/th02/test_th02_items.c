@@ -9,7 +9,6 @@
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/player.h"
-#include "th02/point_numbers.c"
 
 #include <string.h>
 
@@ -23,8 +22,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     TestPlayerGraphics_Init(&fixture->graphics);
     Items_Init();
-    PointNumbers_Init();
-    PointNumbers_ResetStage(4);
+    M_ResetPointNumbersStage(4);
     Score_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
     Text_InitRam();
@@ -167,7 +165,7 @@ TEST(cleanup_marks_old_pixels_then_copies_front_position_before_freeing)
         .state = ENTITY_REMOVE,
         .position = { { 208, -1 }, { 300, 5120 } },
     };
-    PointNumbers_Add(96, 48, 123);
+    M_AddPointNumber(96, 48, 123);
     m_PointNumbers.slots[0].top[1] = 64;
     Items_Invalidate((PLAYFIELD_PAGES) { 0, 1, 0 });
     const TILE_CACHE expected = {

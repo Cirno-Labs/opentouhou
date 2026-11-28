@@ -6,6 +6,7 @@
 #include "th02/boss/private.h"
 #include "th02/boss/strategy.h"
 #include "th02/bullets.h"
+#include "th02/effects.h"
 #include "th02/enemies.h"
 #include "th02/items.h"
 #include "th02/pillars.h"
@@ -13,7 +14,6 @@
 #include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -139,12 +139,12 @@ static void M_MidbossDefeat(const PATTERN_BANK *const patterns, const int i)
     const ENTITY_POINT position = *M_MidbossPosition(i);
     const int16_t x = Math16_Wrap((int32_t)position.x + 32);
     const int16_t y = Math16_Wrap((int32_t)position.y + 16);
-    Sparks_Add(g_Stage->scroll.back, x, (uint16_t)y, 60, 1, false);
+    Effects_AddSparks(g_Stage->scroll.back, x, (uint16_t)y, 60, 1, false);
     const int16_t image = 10 + stones->midboss_kill_frame[i] / 6;
     stones->midboss_kill_frame[i] =
         Math16_Wrap((int32_t)stones->midboss_kill_frame[i] + 1);
     if (stones->midboss_kill_frame[i] >= 48) {
-        Sparks_Add(g_Stage->scroll.back, x, (uint16_t)y, 128, 32, true);
+        Effects_AddSparks(g_Stage->scroll.back, x, (uint16_t)y, 128, 32, true);
         stones->midboss_kill_frame[i] = 0;
         stones->flag[i] = STONE_MIDBOSS_REMOVED;
         Shots_ResetTarget();
@@ -313,7 +313,7 @@ static int M_Defeat(
     int16_t vram_top;
 
     frames = 64;
-    Sparks_Add(
+    Effects_AddSparks(
         g_Stage->scroll.back, (stones->position[stone].x + 16),
         (stones->position[stone].y + 12), (5 << 4), 2, false);
     patnum = 10;

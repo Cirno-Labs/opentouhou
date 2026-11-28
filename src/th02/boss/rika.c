@@ -5,13 +5,12 @@
 #include "th02/boss/private.h"
 #include "th02/boss/strategy.h"
 #include "th02/bullets.h"
+#include "th02/effects.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 #include "th02/stage.h"
-#include "th02/stage_effects.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -191,7 +190,7 @@ static void M_Fire(BOSS_STATE *const boss)
 static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     RIKA *const rika = &m_Rika;
-    Sparks_Add(
+    Effects_AddSparks(
         g_Stage->scroll.back, Math16_Wrap((int32_t)rika->current.x + 32), 128,
         50, 2, false);
     const int16_t image = Math16_Wrap((int32_t)rika->kill_frame - 32) / 8 + 10;
@@ -222,9 +221,9 @@ static void M_MidbossDefeat(
     midboss->kill_frame = Math16_Wrap((int32_t)midboss->kill_frame + 1);
     const int16_t left = Math16_Wrap((int32_t)position->x + 32);
     const uint16_t top = (uint16_t)(position->y + 48);
-    Sparks_Add(g_Stage->scroll.back, left, top, 60, 1, false);
+    Effects_AddSparks(g_Stage->scroll.back, left, top, 60, 1, false);
     if (midboss->kill_frame >= 64) {
-        Sparks_Add(g_Stage->scroll.back, left, top, 128, 48, true);
+        Effects_AddSparks(g_Stage->scroll.back, left, top, 128, 48, true);
         midboss->kill_frame = 0;
         boss->phase_frame = 0;
         Shots_ResetTarget();
@@ -290,7 +289,7 @@ static void M_MidbossUpdateCore(
         boss->damage = 0;
         midboss->sprite = 148;
         midboss->active = true;
-        StageEffects_StartStorm();
+        Effects_StartStorm();
         return;
     }
     int16_t rolled;

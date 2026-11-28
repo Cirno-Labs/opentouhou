@@ -526,10 +526,10 @@ static void M_UpdateStageLeave(void)
     const uint8_t completed_stage = p_Program->scenes.session.stage;
     p_Program->scenes.session.stage++;
     if (completed_stage < 2) {
-        Sparks_SetDrift(0);
+        Effects_SetSparkDrift(0);
     }
     if (completed_stage == 0) {
-        StageEffects_StopLightning();
+        Effects_StopLightning();
     }
     M_FadeAudio(40);
     Draw_ClipReset();

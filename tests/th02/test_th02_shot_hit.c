@@ -2,11 +2,11 @@
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
+#include "th02/effects.c"
+#include "th02/effects.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/shots.h"
-#include "th02/sparks.c"
-#include "th02/sparks.h"
 
 static SHOT M_Shot(const uint8_t sprite, const uint8_t option)
 {
@@ -32,7 +32,7 @@ static int16_t M_Hit(
 TEST(body_hits_slow_velocity_shift_large_shots_and_keep_score_high_word)
 {
     Player_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     m_Sparks.next = 63;
     Score_Init();
     m_Score.value = 1234;
@@ -63,7 +63,7 @@ TEST(body_hits_slow_velocity_shift_large_shots_and_keep_score_high_word)
 TEST(options_use_the_narrower_right_edge_and_keep_damaging_after_hit_animation)
 {
     Player_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     Score_Init();
     m_Shots.weapon.level = 0;
     const SHOT_HIT_INPUT input = {};
@@ -89,7 +89,7 @@ TEST(options_use_the_narrower_right_edge_and_keep_damaging_after_hit_animation)
 TEST(strict_edges_last_three_slots_and_bomb_mask_preserve_their_distinct_rules)
 {
     Player_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     Score_Init();
     m_Score.delta = INT32_MAX;
     m_Shots.weapon.level = 9;
@@ -179,7 +179,7 @@ TEST(hit_levels_pages_masks_and_bounds_preserve_state_and_rng)
                     for (size_t mask = 0; mask < ARRAY_SIZE(masks); mask++) {
                         for (size_t box = 0; box < ARRAY_SIZE(bounds); box++) {
                             Player_Init();
-                            Sparks_Init();
+                            Effects_InitSparks();
                             Score_Init();
                             Random_Reset();
                             Random_Seed(0x23456789);

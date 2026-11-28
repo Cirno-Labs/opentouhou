@@ -4,20 +4,19 @@
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
-#include "th02/bomb/logic.c"
+#include "th02/bomb.c"
 #include "th02/boss/fight.h"
 #include "th02/boss/stones.c"
 #include "th02/bullets.c"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
+#include "th02/effects.h"
 #include "th02/enemies.c"
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/pillars.h"
 #include "th02/player.c"
 #include "th02/shots.c"
-#include "th02/sparks.h"
-#include "th02/stage_effects.h"
 #include "th02/stage_private.h"
 
 #include "core/base/arena.h"
@@ -64,7 +63,7 @@ static void M_Init(FIXTURE *const f)
     }
     Stage_Init();
     Background_Init();
-    StageEffects_Init();
+    Effects_InitWeather();
     Pillars_Init();
     Pillars_ResetStage(2);
     Bullets_Init();
@@ -77,7 +76,7 @@ static void M_Init(FIXTURE *const f)
     Player_InitMiss();
     Enemies_Init();
     Items_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     Audio_InitEffects(nullptr);
     Boss_Init(p_BossState);
     M_InitCore();

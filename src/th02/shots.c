@@ -4,11 +4,11 @@
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/display/draw.h"
+#include "th02/effects.h"
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/shots_private.h"
-#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -600,12 +600,12 @@ int16_t Shots_Hit(
                     damage += m_BodyDamage[level];
                 }
             }
-            Sparks_Add(
+            Effects_AddSparks(
                 input.back, x, (uint16_t)Math16_ToPixel(position->y), 30, 1,
                 false);
         } else {
             if (shot->age == 1) {
-                Sparks_Add(input.back, x, (uint16_t)y, 40, 1, false);
+                Effects_AddSparks(input.back, x, (uint16_t)y, 40, 1, false);
                 shot->age = 2;
             }
             damage += m_OptionDamage[level];

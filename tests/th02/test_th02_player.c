@@ -7,10 +7,10 @@
 #include "th02/background_private.h"
 #include "th02/bullets.h"
 #include "th02/bullets_private.h"
+#include "th02/effects.h"
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/player.h"
-#include "th02/sparks.h"
 
 #include <string.h>
 
@@ -195,7 +195,7 @@ TEST(update_uses_post_decrement_blinking_and_gameover_skips_normal_drawing)
     };
     Score_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
-    Sparks_Init();
+    Effects_InitSparks();
     Items_Init();
     CHECK(!Player_Update(
         (PLAYFIELD_PAGES) { 0, 0, 399 }, 0, false, &graphics.patterns, 0));

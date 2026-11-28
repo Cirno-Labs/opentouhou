@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_tram_fixture.h"
-#include "th02/bomb/private.h"
+#include "th02/bomb.c"
 #include "th02/display/draw.c"
 
 #include "core/base/arena.h"
@@ -42,7 +42,7 @@ TEST(circle_shifts_across_bytes_rolls_rows_and_ignores_clip)
     fixture.scroll = 383;
     fixture.assets.particles[4][0] = 0x81;
     fixture.assets.particles[4][1] = 0x40;
-    BombRender_CirclePoint(&fixture.assets, fixture.scroll, 33, 16);
+    M_BombCirclePoint(&fixture.assets, fixture.scroll, 33, 16);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 33], 14);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 40], 14);
     CHECK_EQ_INT(g_Video.pages[1][34], 14);
@@ -51,8 +51,8 @@ TEST(circle_shifts_across_bytes_rolls_rows_and_ignores_clip)
     CHECK_EQ_INT(m_Grcg.mode, 0xc0);
     CHECK_EQ_INT(m_Grcg.tiles[0], 0);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
-    BombRender_CirclePoint(&fixture.assets, fixture.scroll, 24, 16);
-    BombRender_CirclePoint(&fixture.assets, fixture.scroll, 33, 8);
+    M_BombCirclePoint(&fixture.assets, fixture.scroll, 24, 16);
+    M_BombCirclePoint(&fixture.assets, fixture.scroll, 33, 8);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 24], 9);
     M_Free(&fixture);
 }
@@ -63,7 +63,7 @@ TEST(particle_and_smear_keep_byte_alignment_plane_masks_and_short_tail)
     M_Init(&fixture);
     m_Grcg.mode = 0xc1;
     fixture.assets.particles[2][0] = 0x80;
-    BombRender_Particle(&fixture.assets, fixture.scroll, 39, 16, 2);
+    M_Particle(&fixture.assets, fixture.scroll, 39, 16, 2);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 32], 15);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 39], 9);
     Draw_ChargerSetColor(14);
@@ -71,7 +71,7 @@ TEST(particle_and_smear_keep_byte_alignment_plane_masks_and_short_tail)
     fixture.assets.particles[4][5] = 0x40;
     fixture.assets.particles[4][6] = 0x20;
     fixture.assets.particles[4][7] = 0xff;
-    BombRender_Smear(&fixture.assets, fixture.scroll, 48, 16);
+    M_Smear(&fixture.assets, fixture.scroll, 48, 16);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 48], 14);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 55], 14);
     CHECK_EQ_INT(g_Video.pages[1][17 * 640 + 48], 14);
@@ -87,7 +87,7 @@ TEST(transition_reaches_row_399_and_text_keeps_outer_cells_and_sheet_padding)
     M_Init(&fixture);
     uint8_t frame[72] = {};
     frame[71] = 1;
-    BombRender_Transition(fixture.scroll, frame);
+    M_DrawTransition(fixture.scroll, frame);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 415], 14);
     CHECK_EQ_INT(g_Video.pages[1][383 * 640 + 415], 9);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 416], 9);
@@ -97,7 +97,7 @@ TEST(transition_reaches_row_399_and_text_keeps_outer_cells_and_sheet_padding)
     fixture.assets.text[17][0] = 0x10;
     fixture.assets.text[17][275] = 0x01;
     memset(fixture.assets.text[17] + 276, 0xff, 12);
-    BombRender_Text(&fixture.assets, 17);
+    M_Text(&fixture.assets, 17);
     CHECK_EQ_INT(m_Tram.codes[84], 0x20);
     CHECK_EQ_INT(m_Tram.attributes[84], 0x45);
     CHECK_EQ_INT(m_Tram.attributes[85], 0x45);
@@ -124,7 +124,7 @@ TEST(illustration_rolls_opaque_pixels_without_using_palette_or_color_key)
         .pixels = (uint8_t *)pixels,
     };
     Draw_ChargerOff();
-    BombRender_Illustration(&fixture.assets, fixture.scroll, 39, 0);
+    M_Illustration(&fixture.assets, fixture.scroll, 39, 0);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 47], 15);
     CHECK_EQ_INT(g_Video.pages[1][32], 0);

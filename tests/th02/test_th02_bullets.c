@@ -7,11 +7,11 @@
 #include "th02/background_private.h"
 #include "th02/bullets.c"
 #include "th02/bullets.h"
+#include "th02/effects.c"
+#include "th02/effects.h"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/random.h"
-#include "th02/sparks.c"
-#include "th02/sparks.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

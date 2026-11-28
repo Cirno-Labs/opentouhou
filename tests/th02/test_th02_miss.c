@@ -5,11 +5,11 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram_fixture.h"
+#include "th02/effects.h"
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/player.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 
 #include <string.h>
 
@@ -21,7 +21,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    Sparks_Init();
+    Effects_InitSparks();
     Items_Init();
     memset(&m_Performance, 0, sizeof(m_Performance));
     Text_InitRam();
