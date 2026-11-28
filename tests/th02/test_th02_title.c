@@ -1,7 +1,8 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
 #include "th02/display/palette.h"
-#include "th02/screens/title.c"
+#include "th02/display/video.h"
+#include "th02/screens/title.h"
 
 #include "core/base/arena.h"
 
@@ -52,12 +53,9 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
             CHECK_EQ_INT(g_Video.first_address, 20);
             CHECK_EQ_INT(g_Video.second_address, 70);
         }
-        CHECK(m_Flash.active);
         events = Title_AdvanceFlash();
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
         CHECK(events.release_images && events.complete);
-        CHECK(!m_Flash.active);
-        CHECK(m_Flash.images == nullptr);
         CHECK_EQ_INT(g_Video.visible_page, 0);
         CHECK_EQ_INT(g_Palette->tone, 100);
         const VIDEO complete = g_Video;
@@ -125,8 +123,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
                     effects++;
                     break;
                 case TITLE_LOAD_MENU_SONG:
-                    CHECK_EQ_INT(
-                        request.midi, m_Title.midi_possible && loads == 0);
+                    CHECK_EQ_INT(request.midi, midi_possible && loads == 0);
                     loads++;
                     break;
                 case TITLE_FORCE_EFFECT:
@@ -137,8 +134,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
                     CHECK(false);
                     break;
                 case TITLE_PLAY_SONG:
-                    CHECK_EQ_INT(
-                        request.midi, initial_midi && m_Title.midi_possible);
+                    CHECK_EQ_INT(request.midi, initial_midi && midi_possible);
                     plays++;
                     break;
                 }
@@ -175,13 +171,9 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         CHECK_EQ_INT(vsync_waits, 103);
         CHECK_EQ_INT(effects, 1);
         CHECK_EQ_INT(forced, 1);
-        CHECK_EQ_INT(loads, cold ? m_Title.midi_possible ? 2 : 1 : 0);
+        CHECK_EQ_INT(loads, cold ? midi_possible ? 2 : 1 : 0);
         CHECK_EQ_INT(plays, cold ? 1 : 0);
         CHECK_EQ_INT(releases, 31);
-        CHECK_EQ_INT(m_Title.demo_num, 0);
-        CHECK_EQ_INT(
-            m_Title.midi_active,
-            cold ? initial_midi && m_Title.midi_possible : initial_midi);
         CHECK_EQ_INT(g_Video.visible_page, 0);
         CHECK_EQ_INT(g_Video.drawing_page, 0);
         CHECK_EQ_INT(g_Palette->tone, 100);
@@ -203,9 +195,9 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
             CHECK_EQ_INT(fake_Tram.codes[i], 0x3939);
             CHECK_EQ_INT(fake_Tram.attributes[i], 0x3939);
         }
-        m_Title.assets = nullptr;
         const TITLE_EVENTS done = Title_Step();
         CHECK_EQ_INT(done.wait, TITLE_COMPLETE);
+        CHECK_EQ_INT(done.demo_num, 0);
         CHECK_EQ_INT(done.audio_count, 0);
         CHECK_EQ_INT(done.release_images, 0);
         Arena_Free(&arena);

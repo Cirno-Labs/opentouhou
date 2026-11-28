@@ -1,6 +1,12 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/tram.h"
+#include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/screens/main_menu.h"
+
+#include "core/base/arena.h"
+
+#include <string.h>
 
 typedef struct {
     OPTIONS_MENU_SOUND_EVENT events[16];
@@ -148,4 +154,139 @@ TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
     CHECK(back.wait_frame && !back.quit);
     CHECK_EQ_INT(MainMenu_Sample().idle_frame, 1);
     CHECK_EQ_INT(session.frame, before + 3);
+}
+
+typedef struct {
+    ARENA arena;
+
+    GAIJI glyphs;
+    TITLE_ASSETS assets;
+    TH02_SESSION session;
+    TH02_SETTINGS settings;
+    OPTIONS_MENU_TEXT text[3];
+    OPTIONS_MENU_SOUND sound;
+    TRAM_CONSOLE console;
+    MENU_NAV nav;
+    uint16_t idle_frame;
+    OPTIONS_MENU_CONTEXT context;
+} RENDER_FIXTURE;
+
+static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
+{
+    Draw_ChargerInit();
+    Text_InitRam();
+    memset(f, 0, sizeof(*f));
+    Arena_Init(&f->arena, "Options renderer test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&f->arena));
+    memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
+    memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
+    memset(&fake_Tram, 0x99, sizeof(fake_Tram));
+    f->settings = (TH02_SETTINGS) { 1, 1, 3, 2, false, true };
+    f->assets.glyphs = &f->glyphs;
+    Text_ConsoleInit(&f->console, 0x81);
+    f->console.cursor_column = 31;
+    f->console.cursor_row = 7;
+    f->nav = (MENU_NAV) { .selection = selection, .in_option = true };
+    f->context = (OPTIONS_MENU_CONTEXT) {
+        .session = &f->session,
+        .settings = &f->settings,
+        .assets = &f->assets,
+        .text = f->text,
+        .sound = &f->sound,
+        .console = &f->console,
+        .clear_attribute = 5,
+        .nav = &f->nav,
+        .idle_frame = &f->idle_frame,
+    };
+    Options_Init();
+    Options_Begin(&f->context);
+}
+
+TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
+{
+    RENDER_FIXTURE f;
+    M_RenderInit(&f, 0);
+    f.console.cursor_visible = f.console.system_line_visible = false;
+    Menu_Clear(&f.console, 5);
+    CHECK_EQ_INT(f.console.cursor_column, 0);
+    CHECK_EQ_INT(f.console.cursor_row, 0);
+    CHECK_EQ_INT(fake_Tram.attributes[0], 0x81);
+    CHECK_EQ_INT(fake_Tram.attributes[2000], 0x9999);
+    CHECK_EQ_INT(g_Video.pages[0][0], 9);
+    CHECK(!f.console.cursor_visible && !f.console.system_line_visible);
+    Arena_Free(&f.arena);
+}
+
+TEST(option_values_restore_the_source_width_and_select_page_zero)
+{
+    RENDER_FIXTURE f;
+    M_RenderInit(&f, 2);
+    f.glyphs.rows[0xa3][0] = 0x8000;
+    g_Video.drawing_page = g_Video.visible_page = 1;
+    CHECK(Options_Update(0).wait_frame);
+    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 49], 0x2357);
+    CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 49], TRAM_WHITE);
+    CHECK_EQ_INT(fake_Tram.attributes[19 * 80 + 49], TRAM_YELLOW);
+    memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
+    Options_Update(GAME_KEY_DOWN);
+    CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 49], TRAM_YELLOW);
+    CHECK_EQ_INT(fake_Tram.attributes[19 * 80 + 49], TRAM_WHITE);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        const bool restored =
+            i / 640 >= 292 && i / 640 < 324 && i % 640 >= 392 && i % 640 < 424;
+        CHECK_EQ_INT(
+            g_Video.pages[0][i],
+            i == 292 * 640 + 396 || i == 308 * 640 + 396 ? 0
+                : restored                               ? 3
+                : i < VIDEO_VISIBLE_SIZE                 ? 6
+                                                         : 9);
+        CHECK_EQ_INT(g_Video.pages[1][i], 3);
+    }
+    Arena_Free(&f.arena);
+}
+
+TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
+{
+    RENDER_FIXTURE f;
+    M_RenderInit(&f, 1);
+    f.settings.music = TH02_MUSIC_MIDI;
+    Options_Update(0);
+    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 42], 0x4f57);
+    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 44], 0x3657);
+    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 50], 0x3757);
+    CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 50], TRAM_YELLOW);
+    CHECK_EQ_INT(fake_Tram.codes[17 * 80 + 24], 0x3757);
+    CHECK_EQ_INT(fake_Tram.codes[17 * 80 + 47], 0x3757);
+    CHECK_EQ_INT(fake_Tram.codes[17 * 80 + 53], 0x3257);
+    CHECK_EQ_INT(fake_Tram.attributes[17 * 80 + 54], TRAM_WHITE);
+    Arena_Free(&f.arena);
+}
+
+TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
+{
+    RENDER_FIXTURE f;
+    M_RenderInit(&f, 5);
+    Draw_ChargerSetColor(7);
+    Draw_ChargerSetPlanes(1);
+    Options_Update(0);
+    CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 35], 0x3b57);
+    CHECK_EQ_INT(fake_Tram.attributes[21 * 80 + 35], TRAM_WHITE);
+    CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 36], 0x3a57);
+    CHECK_EQ_INT(fake_Tram.attributes[23 * 80 + 36], TRAM_YELLOW);
+    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Grcg->mode, 0);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        CHECK_EQ_INT(g_Video.pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
+        CHECK_EQ_INT(g_Video.pages[1][i], 6);
+    }
+    CHECK_EQ_INT(fake_Tram.codes[0], ' ');
+    CHECK_EQ_INT(fake_Tram.attributes[0], 0x81);
+    for (size_t i = 2000; i < TRAM_PLANE_CELLS; i++) {
+        CHECK_EQ_INT(fake_Tram.codes[i], 0x9999);
+        CHECK_EQ_INT(fake_Tram.attributes[i], 0x9999);
+    }
+    Arena_Free(&f.arena);
 }
