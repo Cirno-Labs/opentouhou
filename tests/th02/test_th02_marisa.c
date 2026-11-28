@@ -201,7 +201,7 @@ TEST(marisa_orb_clear_ignores_x_clip_and_keeps_bytebox_row_traversal)
     TestGameplay_FixtureInit(&f);
     M_MarisaPatterns(&f);
     GAMEPLAY *const game = TestGameplay_State();
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
     p_Stage->scroll.front = 1;
@@ -243,7 +243,7 @@ TEST(marisa_particles_spawn_move_and_retain_the_pool_across_begin)
     TestGameplay_FixtureInit(&f);
     M_MarisaPatterns(&f);
     GAMEPLAY *const game = TestGameplay_State();
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
     p_Stage->world.frame = 1;
@@ -288,7 +288,7 @@ TEST(marisa_particle_cleanup_copies_pages_and_frees_skipped_slots)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     M_MarisaPatterns(&f);
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     p_Stage->scroll.back = 0;
     p_Stage->scroll.front = 1;
@@ -327,7 +327,7 @@ TEST(marisa_particles_cull_before_drawing_and_move_skipped_slots)
     TestGameplay_FixtureInit(&f);
     M_MarisaPatterns(&f);
     GAMEPLAY *const game = TestGameplay_State();
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
     p_Stage->world.frame = 2;
@@ -375,7 +375,7 @@ TEST(marisa_begin_preserves_world_and_retained_orb_history)
     m_Marisa.defeat_frame = 9;
     m_Marisa.drift_toggle = 254;
     m_Marisa.edge_direction = -1;
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     CHECK_EQ_INT(g_Stage->world.frame, 9216);
     CHECK_EQ_INT(Boss_State()->position[0].x, 176);
@@ -414,7 +414,7 @@ TEST(marisa_orbs_count_hit_calls_and_keep_real_shot_aging)
     f.session.stage = 3;
     p_Stage->scroll.back = 0;
     p_Stage->scroll.front = 1;
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 2;
     m_Marisa.pattern = 1;
@@ -462,7 +462,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
     M_MarisaPatterns(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 2;
     m_Marisa.pattern = 1;
@@ -513,7 +513,7 @@ TEST(marisa_real_lethal_hit_runs_one_hundred_defeat_updates)
     M_MarisaPatterns(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 2;
     m_Marisa.pattern = 1;
@@ -562,7 +562,7 @@ TEST(marisa_edge_stars_read_random_position_before_speed)
     f.session.rank = 1;
     M_InitSpawn(1);
     m_Performance.value = 48;
-    Marisa_Place(TestBossFight_State());
+    M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 2;
     m_Marisa.pattern = 4;
@@ -613,8 +613,7 @@ TEST(marisa_borrows_banks_and_imports_logical_palettes_without_showing_them)
     const PATTERN stage = f.assets.patterns.entries[128];
     const GFX_COLOR displayed = g_Video.palette[0];
     p_Palette->tone = 77;
-    Marisa_SelectPatterns(
-        &TestGameplay_State()->assets.patterns, &assets, false);
+    M_SelectPatterns(&TestGameplay_State()->assets.patterns, &assets, false);
     CHECK(
         TestGameplay_State()->assets.patterns.entries[128].data
         == assets.summon.entries[128].data);
@@ -623,8 +622,7 @@ TEST(marisa_borrows_banks_and_imports_logical_palettes_without_showing_them)
     CHECK_EQ_INT(p_Palette->colors[0][0], 12);
     CHECK_EQ_INT(p_Palette->tone, 77);
     CHECK(memcmp(&g_Video.palette[0], &displayed, sizeof(displayed)) == 0);
-    Marisa_SelectPatterns(
-        &TestGameplay_State()->assets.patterns, &assets, true);
+    M_SelectPatterns(&TestGameplay_State()->assets.patterns, &assets, true);
     CHECK(
         TestGameplay_State()->assets.patterns.entries[128].data
         == assets.combat.entries[128].data);
