@@ -1,4 +1,6 @@
-#include "th02/pause_menu/logic.h"
+#include "th02/screens/pause.h"
+
+#include "core/base/assert.h"
 
 #include <string.h>
 
@@ -20,14 +22,44 @@ typedef struct {
     PAUSE_MENU_RESULT result;
 } PAUSE;
 
+typedef enum {
+    PAUSE_MENU_RESUME_TEXT,
+    PAUSE_MENU_QUIT_TEXT,
+    PAUSE_MENU_PROMPT,
+    PAUSE_MENU_NO_TEXT,
+    PAUSE_MENU_YES_TEXT,
+    PAUSE_MENU_HEADING,
+    PAUSE_MENU_BLANK,
+} PAUSE_MENU_DRAW_KIND;
+
 static PAUSE m_Pause;
+
+static const uint8_t m_Heading[] = {
+    0xb9, 0xaa, 0xbe, 0xbc, 0xae, 0xcf, 0xb7, 0xae, 0xb6, 0xbe, 0,
+};
+static const uint8_t m_Blank[] = {
+    0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0,
+};
+
+static void M_DrawRender(
+    const PAUSE_MENU_ASSETS *const assets, const PAUSE_MENU_DRAW_KIND kind,
+    const uint16_t x, const uint16_t y, const uint16_t attribute)
+{
+    ASSERT(kind >= PAUSE_MENU_RESUME_TEXT && kind <= PAUSE_MENU_BLANK);
+    if (kind < PAUSE_MENU_HEADING) {
+        Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
+    } else {
+        Text_PutGaijiString(
+            x, y, kind == PAUSE_MENU_HEADING ? m_Heading : m_Blank, attribute);
+    }
+}
 
 static void M_Draw(
     const PAUSE_MENU_DRAW_KIND kind, const uint16_t x, const uint16_t y,
     const uint16_t attribute)
 {
     if (m_Pause.assets != nullptr) {
-        PauseMenuRender_Draw(m_Pause.assets, kind, x, y, attribute);
+        M_DrawRender(m_Pause.assets, kind, x, y, attribute);
     }
 }
 
@@ -141,12 +173,12 @@ static PAUSE_MENU_RESULT M_Update(const uint16_t keys)
     return PAUSE_MENU_FRAME;
 }
 
-void PauseMenu_Init(void)
+void Pause_Init(void)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
 }
 
-void PauseMenu_Begin(const PAUSE_MENU_ASSETS *const assets, const uint16_t keys)
+void Pause_Begin(const PAUSE_MENU_ASSETS *const assets, const uint16_t keys)
 {
     m_Pause.assets = assets;
     m_Pause.keys = keys;
@@ -158,7 +190,7 @@ void PauseMenu_Begin(const PAUSE_MENU_ASSETS *const assets, const uint16_t keys)
     M_Tone(70);
 }
 
-PAUSE_MENU_EVENT PauseMenu_Update(const uint16_t keys)
+PAUSE_MENU_EVENT Pause_Update(const uint16_t keys)
 {
     const PAUSE_MENU_RESULT result = M_Update(keys);
     return (PAUSE_MENU_EVENT) { .result = result, .keys = m_Pause.keys };

@@ -1,8 +1,20 @@
 #pragma once
 
+// The shot type selection before a run.
+
+#include "th02/display/draw.h"
 #include "th02/input.h"
+#include "th02/screens/title.h"
 #include "th02/session.h"
-#include "th02/shot_select/render.h"
+
+typedef struct {
+    TITLE_IMAGE background;
+    TITLE_FLASH_IMAGE portraits[3];
+    DRAW_TEXT descriptions[3][3];
+    DRAW_TEXT choose;
+    DRAW_TEXT extra_note[2];
+    DRAW_TEXT cleared;
+} SHOT_SELECT_ASSETS;
 
 typedef enum {
     SHOT_SELECT_INPUT,

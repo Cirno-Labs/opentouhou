@@ -378,7 +378,7 @@ static void M_UpdateGameOver(const TH02_INPUT *input);
 
 static void M_UpdateRegistration(const TH02_INPUT *const input)
 {
-    const HIGH_SCORE_ENTRY_EVENTS event = HighScoreEntry_Update(input);
+    const HIGH_SCORE_ENTRY_EVENTS event = Scores_UpdateEntry(input);
     if (event.save_section) {
         p_Program->scenes.save_scores = true;
     }
@@ -408,7 +408,7 @@ static void M_Registration(const TH02_INPUT *const input, const bool ending)
         .day = (uint8_t)(date % 100),
         .month = (uint8_t)(date / 100 % 100),
     };
-    HighScoreEntry_Begin(
+    Scores_BeginEntry(
         &p_Program->scenes.scores.sections[p_Program->scenes.session.rank],
         &run, ending, input);
     p_Program->scenes.scene =
@@ -459,7 +459,7 @@ static void M_Ending(const bool extra)
     } else {
         Score_Commit();
     }
-    p_Program->scenes.session.score = HighScoreEntry_MainScore(
+    p_Program->scenes.session.score = Scores_MainScore(
         g_Score->value, p_Program->scenes.session.continues_used);
     p_Program->scenes.session.highest_score =
         p_Program->scenes.session.highest_score > g_Score->value
@@ -594,7 +594,7 @@ static bool M_Update(const void *const input)
             M_BeginBonus(raw);
         } else if (result != GAMEPLAY_RUNNING) {
             Score_Commit();
-            p_Program->scenes.session.score = HighScoreEntry_MainScore(
+            p_Program->scenes.session.score = Scores_MainScore(
                 g_Score->value, p_Program->scenes.session.continues_used);
             p_Program->scenes.session.lives = g_Score->lives;
             p_Program->scenes.session.bombs = g_Score->bombs;
@@ -747,7 +747,7 @@ void Program_Shutdown(void)
         &p_Program->scenes.stage_leave, 0,
         sizeof(p_Program->scenes.stage_leave));
     Ending_Init();
-    HighScoreEntry_Init();
+    Scores_InitEntry();
     GameOver_Init();
     p_Program->scenes.save_scores = p_Program->scenes.save_settings = false;
     memset(&p_Program->assets.gameplay, 0, sizeof(p_Program->assets.gameplay));

@@ -5,13 +5,13 @@
 #include "th02/audio.h"
 #include "th02/display/present.h"
 #include "th02/effects.h"
-#include "th02/high_score_entry.h"
 #include "th02/opening/assets.h"
 #include "th02/program.h"
 #include "th02/screens/bonus.h"
 #include "th02/screens/ending.h"
 #include "th02/screens/game_over.h"
 #include "th02/screens/opening.h"
+#include "th02/screens/scores.h"
 
 static HIGH_SCORE_ENTRY_EVENTS M_TestRegistration(const TH02_INPUT *input);
 static void M_TestResume(void);
@@ -46,7 +46,7 @@ static void M_TestBeginProgram(void);
 #define Bonus_Update M_TestBonus
 #define Ending_Update M_TestEndingUpdate
 #define Pmd_Measure M_TestMeasure
-#define HighScoreEntry_Update M_TestRegistration
+#define Scores_UpdateEntry M_TestRegistration
 #define GameOver_Resume M_TestResume
 #define GameOver_Update M_TestGameOver
 #define Opening_Update M_TestOpening
@@ -64,7 +64,7 @@ static void M_TestBeginProgram(void);
 #undef Bonus_Update
 #undef Ending_Update
 #undef Pmd_Measure
-#undef HighScoreEntry_Update
+#undef Scores_UpdateEntry
 #undef GameOver_Resume
 #undef GameOver_Update
 #undef Opening_BeginProgram
@@ -236,7 +236,7 @@ static void M_Begin(void)
     p_Program->scenes.scene = TH02_SCENE_REGISTRATION;
     Arena_Init(&p_Program->assets.arena, "Tick save test", 1024);
     Saves_DefaultScores(&p_Program->scenes.scores);
-    HighScoreEntry_Init();
+    Scores_InitEntry();
     Wait_BeginApplication(&p_Program->clock);
     m_Test.registration =
         (HIGH_SCORE_ENTRY_EVENTS) { HIGH_SCORE_ENTRY_COMPLETE, true };
