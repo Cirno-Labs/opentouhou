@@ -1188,7 +1188,6 @@ static void M_TalkSelectPatterns(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const int bank)
 {
-    (void)bank;
     M_SelectPatterns(
         patterns, assets->sigma.patterns.next != 0 ? &assets->sigma : nullptr);
 }

@@ -199,7 +199,6 @@ static uint16_t M_Bonus(void)
 
 static void M_CollectPower(const int16_t top)
 {
-    (void)top;
     if (g_Player->power < 80) {
         Player_AddPower(1);
         Shots_SetWeaponLevel(Hud_Power(g_Player->power));
@@ -233,7 +232,6 @@ static void M_CollectPoint(const int16_t top)
 
 static void M_CollectBomb(const int16_t top)
 {
-    (void)top;
     if (g_Score->bombs < 5) {
         Score_GrantBomb();
         M_Score(1000);
@@ -248,7 +246,6 @@ static void M_CollectBomb(const int16_t top)
 
 static void M_CollectBigPower(const int16_t top)
 {
-    (void)top;
     if (g_Player->power < 70) {
         Player_AddPower(10);
         M_Score(1);
@@ -266,7 +263,6 @@ static void M_CollectBigPower(const int16_t top)
 
 static void M_CollectLife(const int16_t top)
 {
-    (void)top;
     if (g_Score->lives < 5) {
         Score_GrantLife();
         Hud_Lives(g_Score->lives);

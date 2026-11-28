@@ -1528,8 +1528,6 @@ static void M_TalkBegin(
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const SESSION *const session, const bool post)
 {
-    (void)boss;
-    (void)music;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     Dialogue_BeginPart(
         &talk->sequence, patterns, &assets->stages[session->stage],
@@ -1544,7 +1542,6 @@ static bool M_TalkUpdate(
     const SESSION *const session, const bool post,
     const INPUT_SAMPLE *const input)
 {
-    (void)post;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     DIALOGUE_SEQUENCE *const sequence = &talk->sequence;
     while (true) {

@@ -1662,8 +1662,6 @@ static void M_TalkBegin(
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const SESSION *const session, const bool post)
 {
-    (void)boss;
-    (void)post;
     M_BeginScript(
         talk, patterns, assets, music, session->continues_used,
         MIMA_SCRIPT_PRE);
@@ -1675,8 +1673,6 @@ static bool M_TalkUpdate(
     const SESSION *const session, const bool post,
     const INPUT_SAMPLE *const input)
 {
-    (void)session;
-    (void)post;
     return M_RunScript(talk, boss, patterns, assets, music, input);
 }
 
