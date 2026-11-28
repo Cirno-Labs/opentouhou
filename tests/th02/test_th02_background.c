@@ -36,7 +36,7 @@ TEST(init_clears_every_part)
     Background_Mark(0, 32, 16, 16, 16);
     Background_SetMap(nullptr, nullptr, 3);
     Background_SetScrollRate(2, 4);
-    Background_ResetScroll();
+    Background_BeginStage();
     Background_Init();
     const uint8_t *const bytes = (const uint8_t *)g_Background;
     for (size_t i = 0; i < sizeof(*g_Background); i++) {
@@ -44,13 +44,13 @@ TEST(init_clears_every_part)
     }
 }
 
-TEST(reset_keeps_dirty_bytes_and_restores_image_mode)
+TEST(stage_begin_keeps_dirty_bytes_and_restores_image_mode)
 {
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_MarkAll();
     Background_Mark(0, 32, 16, 16, 16);
-    Background_Reset();
+    Background_BeginStage();
     CHECK_EQ_INT(g_Background->cache.mode, TILE_IMAGES);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.dirty[0][1], 1);
@@ -271,7 +271,7 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
     uint8_t pixels[10 * 256] = {};
     const MPN images = { .count = 10, .pixels = pixels };
     Background_SetSources(&images);
-    Background_ResetScroll();
+    Background_BeginStage();
     Draw_ChargerSetColor(9);
     Draw_ChargerSetPlanes(10);
     for (size_t page = 0; page < 2; page++) {
@@ -355,7 +355,7 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
-    Background_ResetScroll();
+    Background_BeginStage();
     CHECK_EQ_INT(g_Background->scroll.map_row, 23);
     CHECK_EQ_INT(g_Background->scroll.line, 0);
     const TILE_CACHE before = g_Background->cache;
@@ -383,7 +383,7 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
     const MAP tiles = { sections };
     const uint8_t order[] = { 0, 1, 2, 3 };
     Background_SetMap(&tiles, order, 4);
-    Background_ResetScroll();
+    Background_BeginStage();
     Background_SetMode(TILE_BLACK);
     CHECK(!Background_Scroll(
         (PLAYFIELD_PAGES) { .back = 2, .front = 3, .scroll = 16 }, 1));
@@ -422,7 +422,7 @@ TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
     const MAP tiles = { sections };
     const uint8_t order[] = { 0, 1, 2, 3 };
     Background_SetMap(&tiles, order, 4);
-    Background_ResetScroll();
+    Background_BeginStage();
     Background_SetMode(TILE_IMAGES);
     CHECK(!Background_Scroll(
         (PLAYFIELD_PAGES) { .back = 0, .front = 1, .scroll = 398 }, 2));
@@ -460,8 +460,8 @@ TEST(page_scroll_setters_store_their_fields)
     CHECK_EQ_INT(g_Background->pages.speed, 0);
     CHECK_EQ_INT(g_Background->pages.front, 0);
     CHECK_EQ_INT(g_Background->pages.cycle, 0);
-    Background_InitScrollPages();
-    Background_ResetScrollPosition();
+    Background_ClearPageLines();
+    Background_RewindPages();
     CHECK_EQ_INT(g_Background->pages.page_lines[0], 0);
     CHECK_EQ_INT(g_Background->pages.line, 0);
     CHECK_EQ_INT(g_Background->pages.address, 0);
@@ -526,7 +526,7 @@ TEST(source_strip_initial_rows_and_full_redraw_keep_the_unfilled_last_row)
     CHECK_EQ_INT(g_Video.pages[0][32], 11);
     Video_AccessPage(0);
     Draw_ClipReset();
-    Background_ResetScroll();
+    Background_BeginStage();
     const TILE_CACHE before = g_Background->cache;
     Background_RepaintAll();
     CHECK(
