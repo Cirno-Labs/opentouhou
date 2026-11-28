@@ -15,7 +15,7 @@ typedef struct {
 
 static void M_BeginEntry(
     FIXTURE *const f, const int32_t score, const bool ending,
-    const TH02_INPUT *const input)
+    const INPUT_SAMPLE *const input)
 {
     Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
@@ -31,7 +31,7 @@ static void M_BeginEntry(
     Scores_BeginEntry(&f->scores.sections[1], &run, ending, input);
 }
 
-static HIGH_SCORE_ENTRY_EVENTS M_Frame(const TH02_INPUT *const input)
+static HIGH_SCORE_ENTRY_EVENTS M_Frame(const INPUT_SAMPLE *const input)
 {
     Wait_VSync();
     return Scores_UpdateEntry(input);
@@ -41,7 +41,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 {
     for (size_t ending = 0; ending < 2; ending++) {
         FIXTURE f;
-        TH02_INPUT input = { .shot = true };
+        INPUT_SAMPLE input = { .shot = true };
         M_BeginEntry(&f, 123456, ending != 0, &input);
         HIGH_SCORE_RECORD *const record = &f.scores.sections[1].records[0];
         CHECK_EQ_INT(record->score, 123456);
@@ -79,7 +79,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
 {
     FIXTURE f;
-    TH02_INPUT input = { .shot = true };
+    INPUT_SAMPLE input = { .shot = true };
     M_BeginEntry(&f, 999, false, &input);
     const HIGH_SCORES saved = f.scores;
     for (size_t frame = 0; frame < 8; frame++) {
@@ -151,7 +151,7 @@ TEST(view_any_nonzero_gameplay_mask_exits_after_a_clear_poll)
 
 typedef struct {
     HIGH_SCORES scores;
-    TH02_SETTINGS settings;
+    SETTINGS settings;
     HIGH_SCORE_VIEW_ASSETS assets;
     uint8_t logo[160];
 } VIEW_FIXTURE;

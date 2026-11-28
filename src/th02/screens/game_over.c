@@ -22,7 +22,7 @@ typedef enum {
 } GAME_OVER_PHASE;
 
 typedef struct {
-    const TH02_SESSION *session;
+    const SESSION *session;
     WAIT wait;
     GAME_OVER_PHASE phase;
     GAME_OVER_EVENT event;
@@ -79,7 +79,7 @@ void GameOver_Init(void)
     memset(&m_GameOver, 0, sizeof(m_GameOver));
 }
 
-void GameOver_Begin(const TH02_SESSION *const session)
+void GameOver_Begin(const SESSION *const session)
 {
     GameOver_Init();
     m_GameOver.session = session;

@@ -55,7 +55,7 @@ void Wait_Delay(WAIT *wait, uint16_t frames);
 void Wait_Edge(WAIT *wait);
 
 // Waits for a key release, then a press.
-void Wait_Key(WAIT *wait, const TH02_INPUT *input);
+void Wait_Key(WAIT *wait, const INPUT_SAMPLE *input);
 
 // Waits for a palette fade, advanced when count1 changes.
 void Wait_Fade(WAIT *wait, PALETTE_FADE_KIND kind, int16_t speed);
@@ -65,4 +65,4 @@ void Wait_Measure(WAIT *wait, uint16_t measure, bool music);
 
 // Reports whether the wait is over; a zeroed wait is. Key waits need input
 // and measure waits the current measure.
-bool Wait_Ready(WAIT *wait, const TH02_INPUT *input, uint16_t measure);
+bool Wait_Ready(WAIT *wait, const INPUT_SAMPLE *input, uint16_t measure);

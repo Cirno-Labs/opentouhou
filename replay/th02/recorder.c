@@ -61,7 +61,7 @@ static uint8_t m_Stage;
 static int32_t m_BossPhases;
 static int32_t m_Damage;
 
-static void M_OnStart(void *const arg, TH02_SESSION *const session)
+static void M_OnStart(void *const arg, SESSION *const session)
 {
     if (!m_StartApplied) {
         m_StartApplied = true;
@@ -205,15 +205,16 @@ static RESULT M_Start(void)
     MUST(ShellBuiltin_Mount(Shell_GetFiles()));
     MUST(ShellFonts_Reset(false));
     M_MountUserFiles();
-    Config_SetDefaults(&g_Th02SettingsSchema, &g_Th02Settings);
-    g_Th02Settings.fix_bomb_transition_overread = true;
+    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    g_Settings.fix_bomb_transition_overread = true;
     m_StartApplied = false;
     m_InGameplay = false;
     m_Frame = 0;
     m_Setbacks = 0;
     m_BossPhases = 0;
     m_Damage = 0;
-    g_Th02Hooks = (TH02_HOOKS) { .on_start = M_OnStart, .on_boss = M_OnBoss };
+    g_ProgramHooks =
+        (PROGRAM_HOOKS) { .on_start = M_OnStart, .on_boss = M_OnBoss };
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -223,17 +224,17 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
     if (frame >= M_BOT_FRAME && m_InGameplay) {
         return false;
     }
-    *(TH02_INPUT *)input = (TH02_INPUT) {
+    *(INPUT_SAMPLE *)input = (INPUT_SAMPLE) {
         .ok = frame == 700 || frame == 701,
         .shot = frame == 780 || frame == 781 || frame >= 1000,
     };
     return true;
 }
 
-static bool M_IsPlaying(const TH02_SCENE scene)
+static bool M_IsPlaying(const PROGRAM_SCENE scene)
 {
-    return scene == TH02_SCENE_GAMEPLAY || scene == TH02_SCENE_BONUS
-        || scene == TH02_SCENE_STAGE_LEAVE;
+    return scene == PROGRAM_SCENE_GAMEPLAY || scene == PROGRAM_SCENE_BONUS
+        || scene == PROGRAM_SCENE_STAGE_LEAVE;
 }
 
 // Gives the game the clock samples that the native backend's frame clock
@@ -241,20 +242,20 @@ static bool M_IsPlaying(const TH02_SCENE scene)
 // Counts each life lost in play as a setback and keeps the boss's damage.
 static bool M_Tick(const void *const input)
 {
-    TH02_INPUT raw = *(const TH02_INPUT *)input;
+    INPUT_SAMPLE raw = *(const INPUT_SAMPLE *)input;
     const uint64_t frame = (uint64_t)ceil(m_Frame * 1000.0 / 60.0) * 1000;
-    const TH02_CLOCK_SAMPLE clocks[] = {
-        { .key = TH02_CLOCK_FRAME, .microseconds = frame },
-        { .key = TH02_CLOCK_ORIGIN, .microseconds = 0 },
-        { .key = TH02_CLOCK_SCANOUT_KEY, .microseconds = frame },
+    const INPUT_TIME_SAMPLE clocks[] = {
+        { .key = INPUT_TIME_FRAME, .microseconds = frame },
+        { .key = INPUT_TIME_ORIGIN, .microseconds = 0 },
+        { .key = INPUT_TIME_SCANOUT_KEY, .microseconds = frame },
     };
     raw.clocks = clocks;
     raw.clock_count = sizeof(clocks) / sizeof(clocks[0]);
     m_Frame++;
     const bool running = g_GameDesc.tick(&raw);
-    TH02_VIEW view;
-    Th02_View(&view);
-    if (!m_InGameplay && view.scene == TH02_SCENE_GAMEPLAY) {
+    PROGRAM_VIEW view;
+    Program_View(&view);
+    if (!m_InGameplay && view.scene == PROGRAM_SCENE_GAMEPLAY) {
         m_InGameplay = true;
         m_Stage = view.stage;
         m_Lives = g_Score->lives;
@@ -332,8 +333,8 @@ static int32_t M_IdleFrames(void)
 // Ends the run when play ends, as at a game over or the ending.
 static bool M_HasEnded(void)
 {
-    TH02_VIEW view;
-    Th02_View(&view);
+    PROGRAM_VIEW view;
+    Program_View(&view);
     return m_InGameplay && !M_IsPlaying(view.scene);
 }
 
@@ -342,8 +343,8 @@ static uint32_t M_Buttons(const uint8_t *const input)
     uint32_t buttons = 0;
     for (size_t i = 0; i < g_Th02Harness.binding_count; i++) {
         const BINDING *const binding = &g_Th02Harness.bindings[i];
-        for (size_t j = 0; j < g_Th02InputSchema.count; j++) {
-            const INPUT_ACTION *const action = &g_Th02InputSchema.actions[j];
+        for (size_t j = 0; j < g_InputSchema.count; j++) {
+            const INPUT_ACTION *const action = &g_InputSchema.actions[j];
             if (strcmp(action->name, binding->name) == 0
                 && *(const bool *)(input + action->offset)) {
                 buttons |= binding->mask;
@@ -390,8 +391,8 @@ static RESULT M_Save(
     }
     uint32_t held = 0;
     for (int32_t i = 0; i < frames; i++) {
-        const uint32_t buttons = M_Buttons(
-            (const uint8_t *)inputs + (size_t)i * g_Th02InputSchema.size);
+        const uint32_t buttons =
+            M_Buttons((const uint8_t *)inputs + (size_t)i * g_InputSchema.size);
         if (buttons != held) {
             fprintf(file, "input %" PRId32 " ", i);
             M_WriteButtons(file, buttons);
@@ -416,7 +417,7 @@ int main(int argc, char **argv)
 {
     const RECORDER_GAME game = {
         .program = "th02record",
-        .input_schema = &g_Th02InputSchema,
+        .input_schema = &g_InputSchema,
         .bot_ini = "replay/th02/bot.ini",
         .max_frames = 400000,
         .set_start = M_SetStart,

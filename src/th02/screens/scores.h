@@ -56,17 +56,17 @@ void Scores_InitEntry(void);
 // qualify only waits for release and press.
 void Scores_BeginEntry(
     HIGH_SCORE_SECTION *section, const SCORE_RUN *run, bool ending,
-    const TH02_INPUT *input);
+    const INPUT_SAMPLE *input);
 
 // Runs one frame; a completed entry requests save_section once.
-HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const TH02_INPUT *input);
+HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input);
 
 void Scores_InitView(void);
 
 // Shows the scores for duration+1 frames and a 20-frame hold; null assets
 // run it without drawing.
 void Scores_BeginView(
-    const HIGH_SCORES *scores, const TH02_SETTINGS *settings,
+    const HIGH_SCORES *scores, const SETTINGS *settings,
     const HIGH_SCORE_VIEW_ASSETS *assets, uint16_t duration);
 
 // Runs one frame; after a clear poll, the next nonzero mask exits.

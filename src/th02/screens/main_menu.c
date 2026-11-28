@@ -8,8 +8,8 @@
 
 typedef struct {
     MENU_NAV nav;
-    TH02_SESSION *session;
-    TH02_SETTINGS *settings;
+    SESSION *session;
+    SETTINGS *settings;
     const TITLE_ASSETS *assets;
     const OPTIONS_MENU_TEXT *option_text;
     OPTIONS_MENU_SOUND *sound;
@@ -44,7 +44,7 @@ static const uint8_t *const m_Items[] = {
 static const uint8_t m_Lengths[] = { 5, 11, 7, 6, 10, 4 };
 
 static void M_InitRender(
-    const TITLE_ASSETS *const assets, const TH02_SETTINGS *const settings,
+    const TITLE_ASSETS *const assets, const SETTINGS *const settings,
     TRAM_CONSOLE *const console, const uint8_t clear_attribute)
 {
     Menu_Clear(console, clear_attribute);
@@ -64,7 +64,7 @@ static void M_InitRender(
 }
 
 static void M_PutRender(
-    const TH02_SETTINGS *const settings, const bool extra_unlocked,
+    const SETTINGS *const settings, const bool extra_unlocked,
     const int8_t selection, const uint16_t attribute)
 {
     if (selection >= 0 && selection < 6) {
@@ -165,7 +165,7 @@ void MainMenu_Init(void)
 }
 
 void MainMenu_Begin(
-    TH02_SESSION *const session, TH02_SETTINGS *const settings,
+    SESSION *const session, SETTINGS *const settings,
     const TITLE_ASSETS *const assets,
     const OPTIONS_MENU_TEXT *const option_text, OPTIONS_MENU_SOUND *const sound,
     TRAM_CONSOLE *const console, const bool extra_unlocked, const uint8_t demo)

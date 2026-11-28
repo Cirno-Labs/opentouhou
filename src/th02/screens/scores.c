@@ -162,7 +162,7 @@ static void M_Number(
 }
 
 static void M_Table(
-    const HIGH_SCORES *const scores, const TH02_SETTINGS *const settings,
+    const HIGH_SCORES *const scores, const SETTINGS *const settings,
     const HIGH_SCORE_VIEW_ASSETS *const assets)
 {
     const int32_t rank = settings->difficulty;
@@ -208,7 +208,7 @@ static void M_Fill(void)
 }
 
 static void M_ViewBegin(
-    const HIGH_SCORES *const scores, const TH02_SETTINGS *const settings,
+    const HIGH_SCORES *const scores, const SETTINGS *const settings,
     const HIGH_SCORE_VIEW_ASSETS *const assets)
 {
     Video_AccessPage(0);
@@ -439,7 +439,7 @@ void Scores_InitEntry(void)
 
 void Scores_BeginEntry(
     HIGH_SCORE_SECTION *const section, const SCORE_RUN *const run,
-    const bool ending, const TH02_INPUT *const input)
+    const bool ending, const INPUT_SAMPLE *const input)
 {
     Scores_InitEntry();
     Hud_WipePlayfield();
@@ -449,7 +449,7 @@ void Scores_BeginEntry(
     }
 }
 
-HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const TH02_INPUT *const input)
+HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *const input)
 {
     for (;;) {
         switch (m_Entry.event.result) {
@@ -484,7 +484,7 @@ void Scores_InitView(void)
 }
 
 void Scores_BeginView(
-    const HIGH_SCORES *const scores, const TH02_SETTINGS *const settings,
+    const HIGH_SCORES *const scores, const SETTINGS *const settings,
     const HIGH_SCORE_VIEW_ASSETS *const assets, const uint16_t duration)
 {
     ASSERT(duration <= 32766);

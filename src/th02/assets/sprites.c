@@ -27,7 +27,7 @@ static RESULT M_AppendPatterns(
         "Invalid color BFNT patterns");
     const size_t image_size = (size_t)sprites->width * sprites->height;
     for (int32_t image = 0; image < sprites->count; image++) {
-        MUST(PatternBank_Put(
+        MUST(Patterns_Put(
             bank, bank->next, sprites->width, sprites->height,
             sprites->pixels + image_size * image, 0));
         bank->entries[bank->next - 1].sheet_start = image == 0;
@@ -58,8 +58,8 @@ RESULT Sprites_LoadMarisa(
     MARISA_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    PatternBank_Init(&out->summon, allocator);
-    PatternBank_Init(&out->combat, allocator);
+    Patterns_Init(&out->summon, allocator);
+    Patterns_Init(&out->combat, allocator);
     out->summon.next = out->combat.next = 128;
     RESULT result = M_AppendBfnt(
         files, "mima.bft", &out->summon, out->summon_palette,
@@ -82,8 +82,8 @@ RESULT Sprites_LoadMarisa(
 
 void Sprites_FreeMarisa(MARISA_ASSETS *const assets)
 {
-    PatternBank_Reset(&assets->summon);
-    PatternBank_Reset(&assets->combat);
+    Patterns_Reset(&assets->summon);
+    Patterns_Reset(&assets->combat);
     memset(assets, 0, sizeof(*assets));
 }
 
@@ -104,7 +104,7 @@ RESULT Sprites_LoadMima(
 {
     memset(out, 0, sizeof(*out));
     for (int i = 0; i < MIMA_BANK_COUNT; i++) {
-        PatternBank_Init(&out->patterns[i], allocator);
+        Patterns_Init(&out->patterns[i], allocator);
         out->patterns[i].next = 128;
     }
     RESULT result = OK;
@@ -123,7 +123,7 @@ RESULT Sprites_LoadMima(
 void Sprites_FreeMima(MIMA_ASSETS *const assets)
 {
     for (int i = 0; i < MIMA_BANK_COUNT; i++) {
-        PatternBank_Reset(&assets->patterns[i]);
+        Patterns_Reset(&assets->patterns[i]);
     }
     memset(assets, 0, sizeof(*assets));
 }
@@ -132,7 +132,7 @@ RESULT Sprites_LoadSigma(
     VFS *const files, const ALLOCATOR *const allocator, SIGMA_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    PatternBank_Init(&out->patterns, allocator);
+    Patterns_Init(&out->patterns, allocator);
     out->patterns.next = 128;
     RESULT result = M_AppendBfnt(
         files, "stage5b1.bft", &out->patterns, out->palette, &out->has_palette);
@@ -149,7 +149,7 @@ RESULT Sprites_LoadSigma(
 
 void Sprites_FreeSigma(SIGMA_ASSETS *const assets)
 {
-    PatternBank_Reset(&assets->patterns);
+    Patterns_Reset(&assets->patterns);
     memset(assets, 0, sizeof(*assets));
 }
 
@@ -191,7 +191,7 @@ static RESULT M_StageRegister(
         "Stage patterns exceed bank capacity");
     for (uint16_t slot = 193; slot-- > 128;) {
         if (patterns->entries[slot].size != 0) {
-            Result_Ignore(PatternBank_Cancel(patterns, slot));
+            Result_Ignore(Patterns_Cancel(patterns, slot));
         }
     }
     out->pattern_first = patterns->next;
@@ -218,12 +218,12 @@ RESULT Sprites_LoadStage(
     out->allocator = *allocator;
     out->stage = stage;
     PATTERN_BANK *const loaded = Mem_Alloc(sizeof(*loaded));
-    PatternBank_Init(loaded, &patterns->allocator);
+    Patterns_Init(loaded, &patterns->allocator);
     RESULT result = M_StageLoad(files, loaded, out);
     if (IS_OK(result)) {
         result = M_StageRegister(patterns, loaded, out);
     }
-    PatternBank_Reset(loaded);
+    Patterns_Reset(loaded);
     Mem_Free(loaded);
     if (!IS_OK(result)) {
         Sprites_FreeStage(out);
@@ -367,7 +367,7 @@ static RESULT M_GameplayLoad(VFS *const files, GAMEPLAY_ASSETS *const assets)
         MUST(result, "%s", sheets[i].path);
     }
     for (uint16_t slot = 48; slot < 128; slot++) {
-        MUST(PatternBank_ConvertTiny(&assets->patterns, slot));
+        MUST(Patterns_ConvertTiny(&assets->patterns, slot));
     }
     return Sprites_LoadGaiji(files, VFS_IN_MEMORY, &assets->gaiji);
 }
@@ -377,7 +377,7 @@ RESULT Sprites_LoadGameplay(
     GAMEPLAY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    PatternBank_Init(&out->patterns, allocator);
+    Patterns_Init(&out->patterns, allocator);
     const RESULT result = M_GameplayLoad(files, out);
     if (!IS_OK(result)) {
         Sprites_FreeGameplay(out);
@@ -397,7 +397,7 @@ void Sprites_FreeGameplay(GAMEPLAY_ASSETS *const assets)
     Scripts_FreeStageTitles(&assets->titles);
     Scripts_FreeBonusLabels(&assets->bonus);
     Pictures_FreeBackdrop(&assets->backdrop);
-    PatternBank_Reset(&assets->patterns);
+    Patterns_Reset(&assets->patterns);
     memset(assets, 0, sizeof(*assets));
 }
 
@@ -526,7 +526,7 @@ RESULT Sprites_LoadScoreHeader(
         || sprites.bits_per_pixel != 4) {
         result = FAIL("op_h.bft must contain two 64 by 32 sprites");
     } else {
-        PatternBank_Init(out, allocator);
+        Patterns_Init(out, allocator);
         result = M_AppendPatterns(out, &sprites);
     }
     Mem_Free((void *)sprites.pixels);
@@ -544,7 +544,7 @@ RESULT Sprites_LoadEndingTitles(
         || title.bits_per_pixel != 4) {
         result = FAIL("endft.bft must contain sixty 16 by 32 sprites");
     } else {
-        PatternBank_Init(out, allocator);
+        Patterns_Init(out, allocator);
         result = M_AppendPatterns(out, &title);
         memcpy(palette, title.palette, sizeof(title.palette));
     }

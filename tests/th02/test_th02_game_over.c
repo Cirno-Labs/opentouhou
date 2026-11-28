@@ -8,7 +8,7 @@
 #include <string.h>
 
 typedef struct {
-    TH02_SESSION session;
+    SESSION session;
 } FIXTURE;
 
 static void M_Begin(FIXTURE *const f)

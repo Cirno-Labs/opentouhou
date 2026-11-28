@@ -83,7 +83,7 @@ static void M_Row(
     *sum = M_Word((int32_t)*sum + value / 10);
 }
 
-static void M_Wait(const TH02_INPUT *const input)
+static void M_Wait(const INPUT_SAMPLE *const input)
 {
     m_Bonus.complete = false;
     Wait_Key(&m_Bonus.wait, input);
@@ -148,7 +148,7 @@ STAGE_BONUS_RESULT Bonus_Grant(
 
 STAGE_BONUS_RESULT Bonus_Begin(
     const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_RUN *const run,
-    const bool extra, const uint8_t waits, const TH02_INPUT *const input)
+    const bool extra, const uint8_t waits, const INPUT_SAMPLE *const input)
 {
     ASSERT(waits != 0);
     Bonus_Init();
@@ -159,7 +159,7 @@ STAGE_BONUS_RESULT Bonus_Begin(
     return result;
 }
 
-bool Bonus_Update(const TH02_INPUT *const input)
+bool Bonus_Update(const INPUT_SAMPLE *const input)
 {
     if (m_Bonus.complete) {
         return true;

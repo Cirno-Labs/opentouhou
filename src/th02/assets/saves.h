@@ -68,9 +68,9 @@ RESULT Saves_LoadScores(VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 // Writes HUUHI.DAT to the user files, replacing it atomically.
 RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores);
 
-RESULT Saves_ReadSettings(READER *reader, TH02_SETTINGS *out);
+RESULT Saves_ReadSettings(READER *reader, SETTINGS *out);
 
 // Imports the original settings read-only when config.ini is absent; an
 // empty config.ini counts as present.
 RESULT Saves_ImportSettings(
-    VFS *original_files, const VFS *user_files, TH02_SETTINGS *settings);
+    VFS *original_files, const VFS *user_files, SETTINGS *settings);

@@ -273,14 +273,14 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         Draw_ChargerOff();
 
         PATTERN_BANK patterns;
-        PatternBank_Init(&patterns, Arena_Allocator(&arena));
+        Patterns_Init(&patterns, Arena_Allocator(&arena));
         uint8_t pixels[256];
         for (size_t y = 0; y < 16; y++) {
             for (size_t x = 0; x < 16; x++) {
                 pixels[y * 16 + x] = x >= y ? 9 : 0;
             }
         }
-        CHECK(Result_Ignore(PatternBank_Put(&patterns, 0, 16, 16, pixels, 0)));
+        CHECK(Result_Ignore(Patterns_Put(&patterns, 0, 16, 16, pixels, 0)));
         Draw_SpriteRect(&patterns.entries[0], 80, 80);
         uint16_t rows[16];
         for (size_t y = 0; y < 16; y++) {

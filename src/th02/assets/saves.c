@@ -255,10 +255,10 @@ RESULT Saves_LoadScores(
     return OK;
 }
 
-RESULT Saves_ReadSettings(READER *const reader, TH02_SETTINGS *const out)
+RESULT Saves_ReadSettings(READER *const reader, SETTINGS *const out)
 {
-    TH02_SETTINGS settings;
-    Config_SetDefaults(&g_Th02SettingsSchema, &settings);
+    SETTINGS settings;
+    Config_SetDefaults(&g_SettingsSchema, &settings);
     settings.difficulty = Reader_ReadI8(reader);
     settings.music = Reader_ReadI8(reader);
     settings.bombs = Reader_ReadI8(reader);
@@ -267,11 +267,12 @@ RESULT Saves_ReadSettings(READER *const reader, TH02_SETTINGS *const out)
     Reader_Skip(reader, 3);
     MUST(Reader_Result(reader));
     FAIL_IF(
-        settings.difficulty < TH02_DIFFICULTY_EASY
-            || settings.difficulty > TH02_DIFFICULTY_LUNATIC,
+        settings.difficulty < SETTINGS_DIFFICULTY_EASY
+            || settings.difficulty > SETTINGS_DIFFICULTY_LUNATIC,
         "Invalid huuma.cfg difficulty: %d", settings.difficulty);
     FAIL_IF(
-        settings.music < TH02_MUSIC_OFF || settings.music > TH02_MUSIC_MIDI,
+        settings.music < SETTINGS_MUSIC_OFF
+            || settings.music > SETTINGS_MUSIC_MIDI,
         "Invalid huuma.cfg music mode: %d", settings.music);
     FAIL_IF(
         settings.bombs < 0 || settings.bombs > 3, "Invalid huuma.cfg bombs: %d",
@@ -289,7 +290,7 @@ RESULT Saves_ReadSettings(READER *const reader, TH02_SETTINGS *const out)
 
 RESULT Saves_ImportSettings(
     VFS *const original_files, const VFS *const user_files,
-    TH02_SETTINGS *const settings)
+    SETTINGS *const settings)
 {
     if (Vfs_Exists(user_files, "config.ini")
         || !Vfs_Exists(original_files, "huuma.cfg")) {

@@ -25,12 +25,12 @@ void Scores_InitEntry(void)
 
 void Scores_BeginEntry(
     HIGH_SCORE_SECTION *section, const SCORE_RUN *run, bool ending,
-    const TH02_INPUT *input)
+    const INPUT_SAMPLE *input)
 {
     Fake_Called("Scores_BeginEntry");
 }
 
-HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const TH02_INPUT *input)
+HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input)
 {
     Fake_Called("Scores_UpdateEntry");
     return fake_Scores.entry;
@@ -42,7 +42,7 @@ void Scores_InitView(void)
 }
 
 void Scores_BeginView(
-    const HIGH_SCORES *scores, const TH02_SETTINGS *settings,
+    const HIGH_SCORES *scores, const SETTINGS *settings,
     const HIGH_SCORE_VIEW_ASSETS *assets, uint16_t duration)
 {
     Fake_Called("Scores_BeginView");

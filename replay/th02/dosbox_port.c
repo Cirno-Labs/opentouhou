@@ -14,7 +14,7 @@ static VSYNC_CLOCK m_Clock;
 static bool m_Started;
 static uint32_t m_PmdBase;
 static bool m_ClockOrigin;
-static uint32_t m_ClockOrdinals[TH02_CLOCK_KIND_COUNT];
+static uint32_t m_ClockOrdinals[INPUT_TIME_KIND_COUNT];
 static uint32_t m_EffectOrdinal;
 static struct {
     uint32_t address;
@@ -149,7 +149,7 @@ static bool M_Advance(void *context)
 {
     memset(m_ClockOrdinals, 0, sizeof(m_ClockOrdinals));
     m_EffectOrdinal = 0;
-    Dosbox_RecordClock(TH02_CLOCK_FRAME, Dosbox_Now());
+    Dosbox_RecordClock(INPUT_TIME_FRAME, Dosbox_Now());
     const time_t now = time(nullptr);
     const struct tm *const date = localtime(&now);
     if (date != nullptr) {
@@ -307,8 +307,8 @@ static void M_OnSite(void *context, const uint8_t id)
         m_LastSource = M_Byte(Dosbox_Regs().ds, 0x089d);
     } else if (id == M_SITE_MEASURE) {
         const uint32_t key =
-            m_ClockOrdinals[TH02_CLOCK_MEASURE]++ * TH02_CLOCK_KIND_COUNT
-            + TH02_CLOCK_MEASURE;
+            m_ClockOrdinals[INPUT_TIME_MEASURE]++ * INPUT_TIME_KIND_COUNT
+            + INPUT_TIME_MEASURE;
         Dosbox_RecordClock(key, Dosbox_Now());
     } else if (id == 18) {
         M_Start();
@@ -347,40 +347,40 @@ static void M_ObserveSite(void *context, const uint32_t address)
     if (!m_ClockOrigin && address == m_PmdBase + 0x53b5 && regs.dx == 0x18a
         && (uint8_t)regs.ax == 0x3f) {
         m_ClockOrigin = true;
-        Dosbox_RecordClock(TH02_CLOCK_ORIGIN, Dosbox_Now());
+        Dosbox_RecordClock(INPUT_TIME_ORIGIN, Dosbox_Now());
         Dosbox_RemoveObserver(address);
     } else if (address == m_PmdBase + 0x116) {
-        TH02_CLOCK_KIND kind;
+        INPUT_TIME_KIND kind;
         switch (regs.ax >> 8) {
         case 0:
             m_PmdStart.address =
                 (uint32_t)M_Word(regs.ss, (uint16_t)(regs.sp + 2)) * 16
                 + M_Word(regs.ss, regs.sp);
             m_PmdStart.key =
-                m_ClockOrdinals[TH02_CLOCK_START]++ * TH02_CLOCK_KIND_COUNT
-                + TH02_CLOCK_START;
+                m_ClockOrdinals[INPUT_TIME_START]++ * INPUT_TIME_KIND_COUNT
+                + INPUT_TIME_START;
             Dosbox_ObserveSite(m_PmdStart.address);
             return;
         case 0x0c:
             Dosbox_RecordClock(
-                TH02_CLOCK_EFFECT_ENTRY_KEY + m_EffectOrdinal, Dosbox_Now());
+                INPUT_TIME_EFFECT_ENTRY_KEY + m_EffectOrdinal, Dosbox_Now());
             m_PmdStart.address =
                 (uint32_t)M_Word(regs.ss, (uint16_t)(regs.sp + 2)) * 16
                 + M_Word(regs.ss, regs.sp);
-            m_PmdStart.key = TH02_CLOCK_EFFECT_KEY + m_EffectOrdinal++;
+            m_PmdStart.key = INPUT_TIME_EFFECT_KEY + m_EffectOrdinal++;
             Dosbox_ObserveSite(m_PmdStart.address);
             return;
         case 1:
-            kind = TH02_CLOCK_STOP;
+            kind = INPUT_TIME_STOP;
             break;
         case 6:
-            kind = TH02_CLOCK_LOAD;
+            kind = INPUT_TIME_LOAD;
             break;
         default:
             return;
         }
         const uint32_t key =
-            m_ClockOrdinals[kind]++ * TH02_CLOCK_KIND_COUNT + kind;
+            m_ClockOrdinals[kind]++ * INPUT_TIME_KIND_COUNT + kind;
         Dosbox_RecordClock(key, Dosbox_Now());
     }
 }
@@ -462,7 +462,7 @@ static void M_Sample(void *context, uint32_t *const row)
 
 static void M_FrameEnd(void *context)
 {
-    Dosbox_RecordClock(TH02_CLOCK_SCANOUT_KEY, Dosbox_Now());
+    Dosbox_RecordClock(INPUT_TIME_SCANOUT_KEY, Dosbox_Now());
 }
 
 static const DOSBOX_PORT m_Port = {

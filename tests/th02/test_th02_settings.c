@@ -10,7 +10,7 @@
 
 #include <string.h>
 
-static void M_Check(const TH02_SETTINGS *actual, const TH02_SETTINGS *expected)
+static void M_Check(const SETTINGS *actual, const SETTINGS *expected)
 {
     CHECK_EQ_INT(actual->difficulty, expected->difficulty);
     CHECK_EQ_INT(actual->music, expected->music);
@@ -22,14 +22,14 @@ static void M_Check(const TH02_SETTINGS *actual, const TH02_SETTINGS *expected)
         expected->fix_bomb_transition_overread);
 }
 
-static TH02_SETTINGS M_Defaults(void)
+static SETTINGS M_Defaults(void)
 {
-    TH02_SETTINGS settings = {};
-    Config_SetDefaults(&g_Th02SettingsSchema, &settings);
+    SETTINGS settings = {};
+    Config_SetDefaults(&g_SettingsSchema, &settings);
     return settings;
 }
 
-static RESULT M_Read(const uint8_t *bytes, size_t size, TH02_SETTINGS *out)
+static RESULT M_Read(const uint8_t *bytes, size_t size, SETTINGS *out)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
@@ -40,16 +40,16 @@ static RESULT M_Read(const uint8_t *bytes, size_t size, TH02_SETTINGS *out)
 
 TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
 {
-    const TH02_SETTINGS defaults = M_Defaults();
-    const TH02_SETTINGS stock = { 1, 1, 3, 2, false, true };
+    const SETTINGS defaults = M_Defaults();
+    const SETTINGS stock = { 1, 1, 3, 2, false, true };
     M_Check(&defaults, &stock);
     CHECK(defaults.fix_bomb_transition_overread);
-    M_Check(&g_Th02Settings, &stock);
-    const TH02_SETTINGS selected = { 3, 2, 0, 4, true, false };
+    M_Check(&g_Settings, &stock);
+    const SETTINGS selected = { 3, 2, 0, 4, true, false };
     const char *text = "[video]\nfullscreen = true\n";
     INI *ini;
     CHECK(Result_Ignore(Ini_Parse(text, strlen(text), &g_HeapAllocator, &ini)));
-    Config_Save(&g_Th02SettingsSchema, ini, &selected);
+    Config_Save(&g_SettingsSchema, ini, &selected);
     CHECK_EQ_STR(Ini_Get(ini, "game", "difficulty"), "lunatic");
     CHECK_EQ_STR(Ini_Get(ini, "game", "music"), "midi");
     CHECK_EQ_STR(Ini_Get(ini, "game", "lives"), "4");
@@ -65,8 +65,8 @@ TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
     INI *restored;
     CHECK(Result_Ignore(
         Ini_Parse((const char *)bytes, size, &g_HeapAllocator, &restored)));
-    TH02_SETTINGS loaded;
-    Config_Load(&g_Th02SettingsSchema, restored, &loaded);
+    SETTINGS loaded;
+    Config_Load(&g_SettingsSchema, restored, &loaded);
     M_Check(&loaded, &selected);
     CHECK(!loaded.fix_bomb_transition_overread);
     Ini_Free(restored);
@@ -77,7 +77,7 @@ TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
         "[game]\ndifficulty = extra\nmusic = invalid\nbombs = 4\nlives = "
         "-1\nreduce_effects = invalid\n";
     CHECK(Result_Ignore(Ini_Parse(text, strlen(text), &g_HeapAllocator, &ini)));
-    Config_Load(&g_Th02SettingsSchema, ini, &loaded);
+    Config_Load(&g_SettingsSchema, ini, &loaded);
     M_Check(&loaded, &stock);
     Ini_Free(ini);
 }
@@ -98,12 +98,11 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
                         bytes[5] = rank * 17;
                         bytes[6] = music * 63;
                         bytes[7] = 0xff;
-                        TH02_SETTINGS settings;
+                        SETTINGS settings;
                         CHECK(Result_Ignore(
                             M_Read(bytes, sizeof(bytes), &settings)));
-                        const TH02_SETTINGS expected = { rank,        music,
-                                                         bombs,       lives,
-                                                         reduce != 0, true };
+                        const SETTINGS expected = { rank,  music,       bombs,
+                                                    lives, reduce != 0, true };
                         M_Check(&settings, &expected);
                     }
                 }
@@ -112,12 +111,12 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
     }
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    TH02_SETTINGS settings;
+    SETTINGS settings;
     CHECK(Result_Ignore(Saves_ReadSettings(&reader, &settings)));
     CHECK_EQ_INT(Reader_Tell(&reader), 8);
     CHECK_EQ_INT(Reader_Remaining(&reader), 3);
     Reader_Skip(&reader, 4);
-    const TH02_SETTINGS before = settings;
+    const SETTINGS before = settings;
     CHECK(!Result_Ignore(Saves_ReadSettings(&reader, &settings)));
     M_Check(&settings, &before);
     Reader_Close(&reader);
@@ -125,10 +124,10 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
 
 TEST(invalid_original_records_leave_output_unchanged)
 {
-    const TH02_SETTINGS before = { 2, 0, 1, 4, true, false };
+    const SETTINGS before = { 2, 0, 1, 4, true, false };
     const uint8_t original[] = { 1, 1, 3, 2, 0, 0x00, 0x48, 0 };
     for (size_t size = 0; size < sizeof(original); size++) {
-        TH02_SETTINGS settings = before;
+        SETTINGS settings = before;
         CHECK(!Result_Ignore(M_Read(original, size, &settings)));
         M_Check(&settings, &before);
     }
@@ -138,7 +137,7 @@ TEST(invalid_original_records_leave_output_unchanged)
             uint8_t bytes[sizeof(original)];
             memcpy(bytes, original, sizeof(bytes));
             bytes[field] = value;
-            TH02_SETTINGS settings = before;
+            SETTINGS settings = before;
             CHECK(!Result_Ignore(M_Read(bytes, sizeof(bytes), &settings)));
             M_Check(&settings, &before);
         }
@@ -164,10 +163,10 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
         CHECK(
             Result_Ignore(Vfs_MountDir(original, "", original_dir, 0, false)));
         CHECK(Result_Ignore(Vfs_MountDir(user, "", user_dir, 0, false)));
-        TH02_SETTINGS settings = M_Defaults();
+        SETTINGS settings = M_Defaults();
         CHECK(Result_Ignore(Saves_ImportSettings(original, user, &settings)));
-        const TH02_SETTINGS expected = names[i] == nullptr
-            ? (TH02_SETTINGS) { 3, 2, 1, 4, true, true }
+        const SETTINGS expected = names[i] == nullptr
+            ? (SETTINGS) { 3, 2, 1, 4, true, true }
             : M_Defaults();
         M_Check(&settings, &expected);
         READER reader;
@@ -186,8 +185,8 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
         Mem_Free(original_dir);
     }
     VFS *empty = Vfs_Create(&g_HeapAllocator);
-    TH02_SETTINGS settings = M_Defaults();
-    const TH02_SETTINGS before = settings;
+    SETTINGS settings = M_Defaults();
+    const SETTINGS before = settings;
     CHECK(Result_Ignore(Saves_ImportSettings(empty, empty, &settings)));
     M_Check(&settings, &before);
     Vfs_Destroy(empty);
@@ -202,8 +201,8 @@ TEST(invalid_optional_import_reports_failure_without_changing_settings)
     VFS *const original = Vfs_Create(&g_HeapAllocator);
     VFS *const user = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(original, "", directory, 0, false)));
-    TH02_SETTINGS settings = M_Defaults();
-    const TH02_SETTINGS before = settings;
+    SETTINGS settings = M_Defaults();
+    const SETTINGS before = settings;
     CHECK(!Result_Ignore(Saves_ImportSettings(original, user, &settings)));
     M_Check(&settings, &before);
     Vfs_Destroy(user);

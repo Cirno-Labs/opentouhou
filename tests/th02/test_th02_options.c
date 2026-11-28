@@ -23,7 +23,7 @@ static void M_RecordSound(
 }
 
 static void M_Begin(
-    TH02_SESSION *const session, TH02_SETTINGS *const settings,
+    SESSION *const session, SETTINGS *const settings,
     OPTIONS_MENU_SOUND *const sound)
 {
     MainMenu_Init();
@@ -48,8 +48,8 @@ static void M_Select(const int row)
 
 TEST(option_gate_requires_release_and_does_not_reset_idle)
 {
-    TH02_SESSION session = {};
-    TH02_SETTINGS settings = { 1, 1, 3, 2, false, true };
+    SESSION session = {};
+    SETTINGS settings = { 1, 1, 3, 2, false, true };
     OPTIONS_MENU_SOUND sound = {};
     M_Begin(&session, &settings, &sound);
     const int32_t before = session.frame;
@@ -67,8 +67,8 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
 
 TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
 {
-    TH02_SESSION session = {};
-    TH02_SETTINGS settings = { 1, 1, 3, 2, false, true };
+    SESSION session = {};
+    SETTINGS settings = { 1, 1, 3, 2, false, true };
     TRACE trace = {};
     OPTIONS_MENU_SOUND sound = {
         .midi_possible = true,
@@ -81,7 +81,7 @@ TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
     Options_Update(0);
     M_Select(1);
     Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
-    CHECK_EQ_INT(settings.music, TH02_MUSIC_FM);
+    CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_FM);
     CHECK_EQ_INT(trace.count, 6);
     for (size_t i = 0; i < trace.count; i++) {
         CHECK_EQ_INT(trace.events[i].action, i % 3);
@@ -91,12 +91,12 @@ TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
     CHECK(trace.events[3].midi_active && trace.events[3].active);
     CHECK(!trace.events[5].midi_active && !trace.events[5].active);
     CHECK(sound.fm_possible && !sound.active && !sound.midi_active);
-    settings.music = TH02_MUSIC_MIDI;
+    settings.music = SETTINGS_MUSIC_MIDI;
     sound.active = sound.midi_active = true;
     trace.count = 0;
     Options_Update(0);
     Options_Update(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(settings.music, TH02_MUSIC_OFF);
+    CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_OFF);
     CHECK_EQ_INT(trace.count, 1);
     CHECK_EQ_INT(trace.events[0].action, OPTIONS_MENU_SOUND_STOP);
     CHECK(trace.events[0].midi_active && trace.events[0].active);
@@ -106,10 +106,8 @@ TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
 
 TEST(reset_restores_defaults_and_the_resident_reset_marker)
 {
-    TH02_SESSION session = { .score = 1234,
-                             .reduce_effects = true,
-                             .unused_2 = -7 };
-    TH02_SETTINGS settings = { 3, 0, 0, 4, true, false };
+    SESSION session = { .score = 1234, .reduce_effects = true, .unused_2 = -7 };
+    SETTINGS settings = { 3, 0, 0, 4, true, false };
     TRACE trace = {};
     OPTIONS_MENU_SOUND sound = {
         .fm_available = true,
@@ -138,8 +136,8 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
 
 TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
 {
-    TH02_SESSION session = {};
-    TH02_SETTINGS settings = { 1, 1, 3, 2, false, true };
+    SESSION session = {};
+    SETTINGS settings = { 1, 1, 3, 2, false, true };
     OPTIONS_MENU_SOUND sound = {};
     M_Begin(&session, &settings, &sound);
     const int32_t before = session.frame;
@@ -161,8 +159,8 @@ typedef struct {
 
     GAIJI glyphs;
     TITLE_ASSETS assets;
-    TH02_SESSION session;
-    TH02_SETTINGS settings;
+    SESSION session;
+    SETTINGS settings;
     OPTIONS_MENU_TEXT text[3];
     OPTIONS_MENU_SOUND sound;
     TRAM_CONSOLE console;
@@ -181,7 +179,7 @@ static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
     memset(&fake_Tram, 0x99, sizeof(fake_Tram));
-    f->settings = (TH02_SETTINGS) { 1, 1, 3, 2, false, true };
+    f->settings = (SETTINGS) { 1, 1, 3, 2, false, true };
     f->assets.glyphs = &f->glyphs;
     Text_ConsoleInit(&f->console, 0x81);
     f->console.cursor_column = 31;
@@ -251,7 +249,7 @@ TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
 {
     RENDER_FIXTURE f;
     M_RenderInit(&f, 1);
-    f.settings.music = TH02_MUSIC_MIDI;
+    f.settings.music = SETTINGS_MUSIC_MIDI;
     Options_Update(0);
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 42], 0x4f57);
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 44], 0x3657);

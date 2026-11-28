@@ -99,8 +99,8 @@ void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
 
 STAGE_FLOW_RESULT Stage_EnterBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, const SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     Fake_Called("Stage_EnterBoss");
     return (STAGE_FLOW_RESULT)Fake_GetReturn(
@@ -131,8 +131,8 @@ void Stage_UpdateEnemies(
 
 STAGE_FLOW_RESULT Stage_UpdateBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     Fake_Called("Stage_UpdateBoss");
     return (STAGE_FLOW_RESULT)Fake_GetReturn(
@@ -141,8 +141,8 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(
 
 STAGE_FLOW_RESULT Stage_EndBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, const SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     Fake_Called("Stage_EndBoss");
     return (STAGE_FLOW_RESULT)Fake_GetReturn(

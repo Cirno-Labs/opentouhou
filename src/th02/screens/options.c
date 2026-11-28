@@ -67,7 +67,7 @@ static void M_InitRender(
 }
 
 static void M_PutRender(
-    const TH02_SETTINGS *const settings, const GAIJI *const glyphs,
+    const SETTINGS *const settings, const GAIJI *const glyphs,
     const OPTIONS_MENU_TEXT reduction[3], const int8_t selection,
     const uint16_t attribute)
 {
@@ -141,14 +141,14 @@ static void M_Determine(OPTIONS_MENU_SOUND *const sound)
 static void M_Restart(void)
 {
     OPTIONS_MENU_SOUND *const sound = m_Options.context->sound;
-    if (m_Options.context->settings->music == TH02_MUSIC_OFF) {
+    if (m_Options.context->settings->music == SETTINGS_MUSIC_OFF) {
         sound->fm_possible = false;
         M_Emit(sound, OPTIONS_MENU_SOUND_STOP);
         sound->active = false;
     } else {
         M_Emit(sound, OPTIONS_MENU_SOUND_STOP);
         sound->midi_active =
-            m_Options.context->settings->music == TH02_MUSIC_MIDI
+            m_Options.context->settings->music == SETTINGS_MUSIC_MIDI
             && sound->midi_possible;
         M_Determine(sound);
         M_Emit(sound, OPTIONS_MENU_SOUND_PLAY);
@@ -165,7 +165,7 @@ static int32_t M_Ring(
 static void M_Change(const int32_t direction)
 {
     const int8_t selection = m_Options.context->nav->selection;
-    TH02_SETTINGS *const settings = m_Options.context->settings;
+    SETTINGS *const settings = m_Options.context->settings;
     M_Put(selection, TRAM_YELLOW);
     switch (selection) {
     case 0:
@@ -192,10 +192,10 @@ static void M_Change(const int32_t direction)
 
 static void M_Reset(void)
 {
-    TH02_SETTINGS *const settings = m_Options.context->settings;
-    TH02_SESSION *const session = m_Options.context->session;
-    settings->difficulty = TH02_DIFFICULTY_NORMAL;
-    settings->music = TH02_MUSIC_FM;
+    SETTINGS *const settings = m_Options.context->settings;
+    SESSION *const session = m_Options.context->session;
+    settings->difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    settings->music = SETTINGS_MUSIC_FM;
     M_Restart();
     settings->lives = 2;
     settings->bombs = 3;

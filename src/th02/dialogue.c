@@ -37,7 +37,7 @@ void Dialogue_BeginBox(
 }
 
 DIALOGUE_RESULT Dialogue_UpdateBox(
-    DIALOGUE *const dialogue, const TH02_INPUT *const sample)
+    DIALOGUE *const dialogue, const INPUT_SAMPLE *const sample)
 {
     if (dialogue->phase == DIALOGUE_FINISHED) {
         return DIALOGUE_DONE;
@@ -487,7 +487,7 @@ void Dialogue_Continue(
 }
 
 bool Dialogue_Update(
-    DIALOGUE_SEQUENCE *const sequence, const TH02_INPUT *const input)
+    DIALOGUE_SEQUENCE *const sequence, const INPUT_SAMPLE *const input)
 {
     if (sequence->phase == DIALOGUE_SEQUENCE_DONE) {
         return true;

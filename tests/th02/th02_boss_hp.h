@@ -23,11 +23,11 @@ static void TestBossHp_Apply(
 static inline void TestBossHp_Begin(TEST_BOSS_HP *const hp)
 {
     memset(hp, 0, sizeof(*hp));
-    g_Th02Hooks.on_boss = TestBossHp_Apply;
-    g_Th02Hooks.arg = hp;
+    g_ProgramHooks.on_boss = TestBossHp_Apply;
+    g_ProgramHooks.arg = hp;
 }
 
 static inline void TestBossHp_End(void)
 {
-    memset(&g_Th02Hooks, 0, sizeof(g_Th02Hooks));
+    memset(&g_ProgramHooks, 0, sizeof(g_ProgramHooks));
 }

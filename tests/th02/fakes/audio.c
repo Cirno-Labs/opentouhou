@@ -63,12 +63,12 @@ void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_WAIT *wait)
     Fake_Called("Audio_InitClock");
 }
 
-void Audio_Begin(const TH02_CLOCK_SAMPLE *samples, size_t count)
+void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count)
 {
     Fake_Called("Audio_Begin");
 }
 
-void Audio_Advance(TH02_CLOCK_KIND kind)
+void Audio_Advance(INPUT_TIME_KIND kind)
 {
     Fake_Called("Audio_Advance");
 }

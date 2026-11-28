@@ -16,40 +16,40 @@
 #include "core/input/schema.h"
 
 // The points that a frame can pass several times. The nth sample of a kind
-// within one frame has key n * TH02_CLOCK_KIND_COUNT + kind.
+// within one frame has key n * INPUT_TIME_KIND_COUNT + kind.
 typedef enum {
     // The frame's VSync.
-    TH02_CLOCK_FRAME,
+    INPUT_TIME_FRAME,
     // The zero of the audio time: PMD's first write of 3Fh to port 18Ah.
-    TH02_CLOCK_ORIGIN,
+    INPUT_TIME_ORIGIN,
     // PMD's function 6.
-    TH02_CLOCK_LOAD,
+    INPUT_TIME_LOAD,
     // The return from PMD's song start.
-    TH02_CLOCK_START,
+    INPUT_TIME_START,
     // PMD's song stop.
-    TH02_CLOCK_STOP,
+    INPUT_TIME_STOP,
     // The game reads the song's measure.
-    TH02_CLOCK_MEASURE,
-    TH02_CLOCK_KIND_COUNT,
-} TH02_CLOCK_KIND;
+    INPUT_TIME_MEASURE,
+    INPUT_TIME_KIND_COUNT,
+} INPUT_TIME_KIND;
 
 // The remaining keys sit in ranges of their own above the kinds' keys,
 // which case scripts store as numbers, so the values never change.
 
 // The frame's scanout, once per frame.
-#define TH02_CLOCK_SCANOUT_KEY 65536
+#define INPUT_TIME_SCANOUT_KEY 65536
 
 // The return from the frame's nth sound effect call is this plus n.
-#define TH02_CLOCK_EFFECT_KEY 131072
+#define INPUT_TIME_EFFECT_KEY 131072
 
 // The entry of the frame's nth sound effect call is this plus n, taken
 // before a pending interrupt runs on the return.
-#define TH02_CLOCK_EFFECT_ENTRY_KEY 196608
+#define INPUT_TIME_EFFECT_ENTRY_KEY 196608
 
 typedef struct {
     uint32_t key;
     uint64_t microseconds;
-} TH02_CLOCK_SAMPLE;
+} INPUT_TIME_SAMPLE;
 
 typedef enum {
     GAME_KEY_UP = 0x0001,
@@ -98,12 +98,12 @@ typedef struct {
     bool logo_aliases;
     // Local date as YYYYMMDD.
     uint32_t date;
-    // The frame's clock samples (th02/clock.h): the times at which the
+    // The frame's clock samples: the times at which the
     // frame reached its audio points, from the host or a replay. Valid
     // until the tick returns.
-    const TH02_CLOCK_SAMPLE *clocks;
+    const INPUT_TIME_SAMPLE *clocks;
     size_t clock_count;
-} TH02_INPUT;
+} INPUT_SAMPLE;
 
 typedef enum {
     KEY_WAIT_RELEASE,
@@ -117,17 +117,17 @@ typedef struct {
     bool pending;
 } KEY_WAIT;
 
-extern const INPUT_SCHEMA g_Th02InputSchema;
+extern const INPUT_SCHEMA g_InputSchema;
 
 // Returns the key mask, keeping contradictory bits; Space and Z both shoot.
-uint16_t Input_Sense(const TH02_INPUT *sample);
+uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Reports a key that skips the logo; keypad directions do not.
-bool Input_LogoKey(const TH02_INPUT *sample);
+bool Input_LogoKey(const INPUT_SAMPLE *sample);
 
 // Reports a key in BIOS groups 5, 3 or 0, other than Space and movement.
-bool Input_AnyWaitKey(const TH02_INPUT *sample);
+bool Input_AnyWaitKey(const INPUT_SAMPLE *sample);
 
 // Starts a release-then-press wait that samples every second frame.
-void Input_BeginWait(KEY_WAIT *wait, const TH02_INPUT *sample);
-bool Input_AdvanceWait(KEY_WAIT *wait, const TH02_INPUT *sample);
+void Input_BeginWait(KEY_WAIT *wait, const INPUT_SAMPLE *sample);
+bool Input_AdvanceWait(KEY_WAIT *wait, const INPUT_SAMPLE *sample);

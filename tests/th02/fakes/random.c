@@ -5,7 +5,7 @@
 #include <string.h>
 
 RANDOM_STATE fake_Rng;
-const RANDOM_STATE *const g_Rng = &fake_Rng;
+const RANDOM_STATE *const g_Random = &fake_Rng;
 
 void Random_Reset(void)
 {

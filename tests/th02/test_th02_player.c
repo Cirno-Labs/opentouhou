@@ -128,19 +128,19 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Draw_ChargerInit();
 
     PATTERN_BANK patterns;
-    PatternBank_Init(&patterns, &g_HeapAllocator);
+    Patterns_Init(&patterns, &g_HeapAllocator);
     uint8_t body[32 * 48];
     uint8_t option[16 * 16];
     memset(body, 5, sizeof(body));
     body[0] = 0;
     memset(option, 9, sizeof(option));
-    CHECK(Result_Ignore(PatternBank_Put(&patterns, 0, 32, 48, body, 0)));
-    CHECK(Result_Ignore(PatternBank_Put(&patterns, 72, 16, 16, option, 0)));
-    CHECK(Result_Ignore(PatternBank_ConvertTiny(&patterns, 72)));
+    CHECK(Result_Ignore(Patterns_Put(&patterns, 0, 32, 48, body, 0)));
+    CHECK(Result_Ignore(Patterns_Put(&patterns, 72, 16, 16, option, 0)));
+    CHECK(Result_Ignore(Patterns_ConvertTiny(&patterns, 72)));
     for (uint16_t sprite = 52; sprite <= 53; sprite++) {
-        CHECK(Result_Ignore(
-            PatternBank_Put(&patterns, sprite, 16, 16, option, 0)));
-        CHECK(Result_Ignore(PatternBank_ConvertTiny(&patterns, sprite)));
+        CHECK(
+            Result_Ignore(Patterns_Put(&patterns, sprite, 16, 16, option, 0)));
+        CHECK(Result_Ignore(Patterns_ConvertTiny(&patterns, sprite)));
     }
     Background_Init();
     Background_SetMode(TILE_BLACK);
@@ -184,7 +184,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     CHECK_EQ_INT(g_Video.first_lines, 123);
     CHECK_EQ_INT(g_Video.first_address, 456);
     CHECK_EQ_INT(g_Video.second_address, 789);
-    PatternBank_Reset(&patterns);
+    Patterns_Reset(&patterns);
     TestSound_Free(&sound);
     Arena_Free(&arena);
 }

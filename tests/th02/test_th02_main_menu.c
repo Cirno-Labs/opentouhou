@@ -10,8 +10,8 @@
 typedef struct {
     ARENA arena;
     GAIJI glyphs;
-    TH02_SESSION session;
-    TH02_SETTINGS settings;
+    SESSION session;
+    SETTINGS settings;
     TRAM_CONSOLE console;
     TITLE_IMAGE background;
     uint8_t pixels[32];
@@ -32,7 +32,7 @@ static void M_Init(FIXTURE *const fixture)
     Draw_ClipReset();
     Palette_Init();
     Text_ConsoleInit(&fixture->console, 0xc1);
-    fixture->settings.difficulty = TH02_DIFFICULTY_NORMAL;
+    fixture->settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
     fixture->background.view = (TITLE_FLASH_IMAGE) { fixture->pixels, 16, 2 };
     fixture->assets.glyphs = &fixture->glyphs;
     fixture->assets.menu_background = fixture->background;
@@ -174,8 +174,8 @@ TEST(score_return_restores_both_visible_pages_and_keeps_the_tone)
 
 TEST(unreleased_keys_allow_idle_demo_and_demo_return_only_finishes_the_frame)
 {
-    TH02_SESSION session = { .frame = INT32_MAX };
-    TH02_SETTINGS settings = {};
+    SESSION session = { .frame = INT32_MAX };
+    SETTINGS settings = {};
     MainMenu_Init();
     MainMenu_Begin(
         &session, &settings, nullptr, nullptr, nullptr, nullptr, true, 3);
@@ -205,8 +205,8 @@ TEST(unreleased_keys_allow_idle_demo_and_demo_return_only_finishes_the_frame)
 
 TEST(option_selection_and_cancel_still_complete_one_frame_before_quit)
 {
-    TH02_SESSION session = { .frame = -1 };
-    TH02_SETTINGS settings = {};
+    SESSION session = { .frame = -1 };
+    SETTINGS settings = {};
     MainMenu_Init();
     MainMenu_Begin(
         &session, &settings, nullptr, nullptr, nullptr, nullptr, true, 1);
