@@ -28,6 +28,8 @@ const GAME_DESC g_GameDesc = {
 static PROGRAM m_Program;
 PROGRAM *const p_Program = &m_Program;
 
+TH02_HOOKS g_Th02Hooks;
+
 static void M_StopMusic(void)
 {
     Audio_Advance(TH02_CLOCK_STOP);
