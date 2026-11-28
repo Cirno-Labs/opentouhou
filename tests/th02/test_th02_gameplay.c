@@ -22,7 +22,7 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
     TH02_INPUT input = {};
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     TestGameplay_FinishReveal(&f, &input);
-    VSyncIrq_VSync();
+    Wait_VSync();
     input.cancel = true;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Stage->world.keys, GAME_KEY_CANCEL);
@@ -119,7 +119,7 @@ TEST(map_end_boss_waits_share_vsync_and_disable_ordinary_enemy_calls)
     bool complete = false;
     bool checked_gate = false;
     for (unsigned frame = 0; frame < 20 && !complete; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         complete = Gameplay_Update(&input) != GAMEPLAY_RUNNING;
         if (m_Flow.phase == STAGE_FLOW_FIGHT && !checked_gate) {
             checked_gate = true;
@@ -158,11 +158,11 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(fixture.session.frame, 713);
     TH02_INPUT input = { .right = true, .shot = true };
     for (size_t frame = 0; frame < 99; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
         CHECK_EQ_INT(game->phase, GAMEPLAY_PREPARE);
     }
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     TestGameplay_FinishReveal(&fixture, &input);
     CHECK_EQ_INT(game->phase, GAMEPLAY_STAGE);
@@ -178,7 +178,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(overlay[16 * VIDEO_WIDTH + 600], 1);
     Mem_Free(overlay);
     for (size_t frame = 0; frame < 32; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
     CHECK_EQ_INT(g_Stage->world.frame, 32);
@@ -188,7 +188,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(game->assets.backdrop.image.pixels[0], 3);
     CHECK_EQ_INT(fixture.pixels[256], 12);
     p_Stage->world.quit = 1;
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_GAME_OVER);
     CHECK_EQ_INT(game->loop.wait, STAGE_QUIT);
     const uint32_t frame = g_Stage->world.frame;
@@ -284,7 +284,7 @@ TEST(next_stage_keeps_run_state_and_resets_only_stage_state)
     m_Flow.phase = STAGE_FLOW_DONE;
     bool done = false;
     for (size_t frame = 0; frame < 160 && !done; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         done = Gameplay_Update(&input) != GAMEPLAY_RUNNING;
     }
     CHECK(done);
@@ -389,13 +389,13 @@ TEST(continue_resumes_same_stage_without_resetting_world_or_rng)
     GAMEPLAY *const game = TestGameplay_State();
     const TH02_INPUT input = {};
     for (size_t frame = 0; frame < 152; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
     p_Stage->world.quit = 1;
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         done = Gameplay_Update(&input) != GAMEPLAY_RUNNING;
     }
     CHECK(done);
@@ -423,7 +423,7 @@ TEST(continue_resumes_same_stage_without_resetting_world_or_rng)
     for (unsigned i = 0; i < 42; i++) {
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
         CHECK_EQ_INT(game->phase, GAMEPLAY_CONTINUE_COVER);
-        VSyncIrq_VSync();
+        Wait_VSync();
     }
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(game->phase, GAMEPLAY_CONTINUE_REVEAL);
@@ -455,7 +455,7 @@ TEST(continue_resumes_same_stage_without_resetting_world_or_rng)
     CHECK_EQ_INT(g_Video.drawing_page, g_Stage->scroll.back);
     CHECK_EQ_INT(game->loop.wait, STAGE_QUIT);
     for (unsigned i = 0; i < 42; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
     CHECK_EQ_INT(game->phase, GAMEPLAY_STAGE);
@@ -472,23 +472,23 @@ TEST(gameplay_sound_requests_wait_for_the_next_sound_update)
     TestGameplay_Start(&fixture);
     const TH02_INPUT input = {};
     for (unsigned i = 0; i < 100; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
     TestGameplay_FinishReveal(&fixture, &input);
-    SoundEffects_Play(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(SOUND_EFFECT_ITEM);
     TestSound_Check(&sound, -1);
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     TestSound_Check(&sound, 13);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     TestSound_Check(&sound, -1);
-    SoundEffects_Play(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(SOUND_EFFECT_ITEM);
     TestGameplay_Start(&fixture);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     TestSound_Free(&sound);
     Arena_Free(&fixture.arena);
@@ -513,7 +513,7 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
         FIXTURE fixture;
         TestGameplay_FixtureInit(&fixture);
         MUSIC_WAIT wait;
-        MusicWait_Init(&wait);
+        Audio_InitWait(&wait);
         MUSIC_REQUEST request = { TestGameplay_State(), 0 };
         fixture.music.entry = &wait;
         fixture.music.stage = M_StageMusic;
@@ -521,7 +521,7 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
         TestGameplay_Start(&fixture);
         const TH02_INPUT input = {};
         for (unsigned i = 0; i < 99; i++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
             CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_MUSIC_FADE);
             CHECK_EQ_INT(g_Stage->world.frame, 0);
@@ -529,25 +529,25 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
         }
         if (late_music != 0) {
             for (unsigned i = 0; i < 37; i++) {
-                VSyncIrq_VSync();
+                Wait_VSync();
                 CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
                 CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_MUSIC_FADE);
                 CHECK_EQ_INT(g_Stage->world.frame, 0);
                 CHECK_EQ_INT(request.calls, 0);
             }
         }
-        MusicWait_Stop(&wait);
+        Audio_StopWait(&wait);
         if (late_music == 0) {
             CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
             CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_PREPARE);
-            VSyncIrq_VSync();
+            Wait_VSync();
         }
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
         CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_REVEAL);
         TestGameplay_FinishReveal(&fixture, &input);
         CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_STAGE);
         CHECK_EQ_INT(request.calls, 1);
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
         CHECK_EQ_INT(request.calls, 1);
         Arena_Free(&fixture.arena);
@@ -559,7 +559,7 @@ TEST(stage_music_fade_precedes_item_and_extend_resets)
     FIXTURE f;
     TestGameplay_FixtureInit(&f);
     MUSIC_WAIT wait;
-    MusicWait_Init(&wait);
+    Audio_InitWait(&wait);
     f.music.entry = &wait;
     TestGameplay_Start(&f);
     CHECK_EQ_INT(m_Rng.cursor, 0);
@@ -577,7 +577,7 @@ TEST(stage_music_fade_precedes_item_and_extend_resets)
         CHECK_EQ_INT(m_Score.delta, 123);
         CHECK_EQ_INT(m_Score.extends, 5);
     }
-    MusicWait_Stop(&wait);
+    Audio_StopWait(&wait);
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(m_Rng.cursor, 1);
     CHECK_EQ_INT(m_Items.slots[0].state, ENTITY_FREE);
@@ -645,7 +645,7 @@ TEST(world_cleanup_restores_the_back_page_before_swapping_it)
     g_VSync.count1 = 100;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     for (unsigned i = 0; i < 41; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
     CHECK_EQ_INT(TestGameplay_State()->phase, GAMEPLAY_REVEAL);
@@ -659,7 +659,7 @@ TEST(world_cleanup_restores_the_back_page_before_swapping_it)
         (ENTITY_POINT) { 100 * 16, 100 * 16 };
     const uint8_t back = g_Stage->scroll.back;
     const uint8_t front = g_Stage->scroll.front;
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(spark->state, ENTITY_FREE);
     CHECK_EQ_INT(g_Video.pages[back][100 * VIDEO_WIDTH + 100], 12);
@@ -667,7 +667,7 @@ TEST(world_cleanup_restores_the_back_page_before_swapping_it)
     CHECK_EQ_INT(g_Video.visible_page, front);
     CHECK_EQ_INT(g_Video.drawing_page, back);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video.visible_page, back);
     CHECK_EQ_INT(g_Video.drawing_page, front);

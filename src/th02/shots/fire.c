@@ -1,10 +1,10 @@
 #include "th02/shots/fire.h"
 
+#include "th02/audio.h"
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/shots/private.h"
-#include "th02/sound_effects.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -348,7 +348,7 @@ void Shots_Fire(const uint8_t back, const uint16_t keys)
         if (weapon->cooldown[0] == 0) {
             M_Parameters(weapon);
             M_Emit(back);
-            SoundEffects_Play(SOUND_EFFECT_SHOT);
+            Audio_PlayEffect(SOUND_EFFECT_SHOT);
             weapon->cooldown[0] = 8;
             weapon->cycle[0]++;
             first_fired = true;
@@ -379,7 +379,7 @@ void Shots_Fire(const uint8_t back, const uint16_t keys)
             weapon->cooldown[1] = 8;
             weapon->cycle[1]++;
         } else {
-            SoundEffects_Play(SOUND_EFFECT_SHOT);
+            Audio_PlayEffect(SOUND_EFFECT_SHOT);
             weapon->cooldown[1]--;
         }
     }

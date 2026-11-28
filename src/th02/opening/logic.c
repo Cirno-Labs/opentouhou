@@ -250,7 +250,7 @@ static void M_BeginProgram(void)
     if (m_Opening.scores != nullptr) {
         Saves_GetClears(m_Opening.scores, &m_Opening.clears);
     }
-    VSyncIrq_BeginProgram();
+    Wait_BeginProgram();
     Video_SetSplit(400, 0, 0);
     Video_ShowPage(0);
     Video_AccessPage(0);

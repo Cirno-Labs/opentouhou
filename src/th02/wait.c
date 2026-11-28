@@ -2,6 +2,26 @@
 
 #include <string.h>
 
+VSYNC_COUNTERS g_VSync;
+
+void Wait_BeginApplication(VSYNC_CLOCK *const clock)
+{
+    memset(clock, 0, sizeof(*clock));
+    memset(&g_VSync, 0, sizeof(g_VSync));
+}
+
+void Wait_BeginProgram(void)
+{
+    g_VSync.count1 = g_VSync.count2 = 0;
+}
+
+void Wait_VSync(void)
+{
+    g_VSync.edges++;
+    g_VSync.count1 = (uint16_t)(g_VSync.count1 + 1u);
+    g_VSync.count2 = (uint16_t)(g_VSync.count2 + 1u);
+}
+
 static void M_Begin(WAIT *const wait, const WAIT_KIND kind)
 {
     memset(wait, 0, sizeof(*wait));
@@ -21,7 +41,7 @@ static bool M_Key(WAIT *const wait, const TH02_INPUT *const input)
     }
     while (wait->key_frames < 2 && wait->key_frames < g_VSync.count1) {
         wait->key_frames++;
-        if (GameInput_AdvanceWait(&wait->key, input)) {
+        if (Input_AdvanceWait(&wait->key, input)) {
             return true;
         }
     }
@@ -52,7 +72,7 @@ void Wait_Edge(WAIT *const wait)
 void Wait_Key(WAIT *const wait, const TH02_INPUT *const input)
 {
     M_Begin(wait, WAIT_KEY);
-    GameInput_BeginWait(&wait->key, input);
+    Input_BeginWait(&wait->key, input);
     M_Frames(wait, 2);
 }
 

@@ -1,12 +1,12 @@
 #include "th02/miss.h"
 
+#include "th02/audio.h"
 #include "th02/hud.h"
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 
 #include "core/base/assert.h"
@@ -59,7 +59,7 @@ void Miss_Update(
     ASSERT(pages.back < 2);
 
     if (m_Miss.frame == 0) {
-        SoundEffects_Play(SOUND_EFFECT_BOSS_HEAVY_HIT);
+        Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
         m_Miss.active = 1;
         m_Miss.stage_misses++;
         Score_Commit();

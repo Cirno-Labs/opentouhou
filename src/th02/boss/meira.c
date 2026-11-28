@@ -1,5 +1,6 @@
 #include "th02/boss/meira.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss/explosion.h"
 #include "th02/boss/private.h"
@@ -9,7 +10,6 @@
 #include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sound_effects.h"
 #include "th02/sparks.h"
 #include "th02/stage.h"
 #include "th02/stage_effects.h"
@@ -85,7 +85,7 @@ static void M_Flash(
     const BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
     const int16_t top)
 {
-    SoundEffects_Play(SOUND_EFFECT_HIT);
+    Audio_PlayEffect(SOUND_EFFECT_HIT);
     Draw_SpriteRollPlane(
         M_Pattern(patterns, 136), boss->position[g_Stage->scroll.back].x, top,
         0, 0xffc0);
@@ -213,7 +213,7 @@ static void M_Flowers(const PATTERN_BANK *const patterns, const uint8_t rank)
             continue;
         }
         if (p->frame == 0) {
-            SoundEffects_Play(SOUND_EFFECT_ATTACK_RELEASE);
+            Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
             p->position.x = Math16_Wrap((int32_t)p->position.x - 8);
             p->position.y = Math16_Wrap((int32_t)p->position.y - 8);
         } else if (p->frame >= 32) {
@@ -262,10 +262,10 @@ static void M_Drop(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 10) {
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
     } else if (frame == 50) {
-        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         boss->sprite = 143;
     } else if (frame > 50 && frame <= 90) {
         ENTITY_POINT *const position = M_Position(boss);
@@ -334,11 +334,11 @@ static void M_Cross(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 50) {
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
         m->flower_group = m->spread_pattern;
     } else if (frame == 99) {
-        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         boss->sprite = 149 - m->direction;
         m->flower_sprite = m->direction + 120;
         m->flower_frames = 80;
@@ -350,7 +350,7 @@ static void M_Cross(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_sprite = 121 - m->direction;
         m->flower_frames = Math16_Wrap((int32_t)m->flower_frames - 1);
         if (frame == 135) {
-            SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame >= 136 && frame < 156) {
         M_Move(boss, -8, -8);
@@ -375,10 +375,10 @@ static void M_Fan(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 50) {
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
     } else if (frame == 99) {
-        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         boss->sprite = 143;
         m->speed[0] = 32;
     } else if (frame >= 100 && frame < 116) {
@@ -404,11 +404,11 @@ static void M_Rapid(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 50) {
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
         m->flower_group = BULLET_RANDOM_ONE;
     } else if (frame == 99) {
-        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         boss->sprite = 143;
         m->speed[1] = 32;
     } else if (frame >= 100 && frame < 120) {
@@ -440,12 +440,12 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     if (frame == 50) {
         m->direction =
             Math16_Wrap((int32_t)position->x + 16) < g_Player->current.x;
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
         m->flower_group = BULLET_RANDOM_ONE;
         m->flower_speed = 48;
     } else if (frame == 99) {
-        SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         boss->sprite = m->direction + 148;
         m->flower_sprite = m->direction + 120;
         m->flower_frames = 20;
@@ -457,7 +457,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_sprite = 121 - m->direction;
         m->flower_frames = 20;
         if (frame == 135) {
-            SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame >= 136 && frame < 152) {
         M_Move(boss, 8, 8);
@@ -467,7 +467,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_sprite = m->direction + 120;
         m->flower_frames = 20;
         if (frame == 171) {
-            SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame >= 172 && frame < 188) {
         M_Move(boss, 8, -8);
@@ -477,7 +477,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_sprite = 121 - m->direction;
         m->flower_frames = 20;
         if (frame == 207) {
-            SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame >= 208 && frame < 224) {
         M_Move(boss, -8, -8);
@@ -491,7 +491,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 static void M_MeiraBurst(BOSS_STATE *const boss)
 {
     const ENTITY_POINT position = *M_Position(boss);
-    SoundEffects_Play(SOUND_EFFECT_PATTERN_FIRE);
+    Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
     boss->sprite = 143;
     Bullets_AddPellets(
         g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 24),
@@ -505,7 +505,7 @@ static void M_Triple(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 50) {
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
         m_Meira.flower_group = BULLET_RANDOM_ONE;
     } else if (frame == 99 || frame == 108 || frame == 116) {
@@ -526,7 +526,7 @@ static void M_OpenBilliards(
         return;
     }
     if (frame == 50) {
-        SoundEffects_Play(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
         Bullets_SetTurnLimit(5);
     } else if (frame >= 99) {
@@ -655,7 +655,7 @@ static void M_HitAndDraw(
             &boss->damage, Math16_Wrap((int32_t)position.x + 8), position.y, 48,
             48, 1, 1)
         != 0) {
-        SoundEffects_Play(SOUND_EFFECT_HIT);
+        Audio_PlayEffect(SOUND_EFFECT_HIT);
         Draw_SpriteRollPlane(
             M_Pattern(patterns, boss->sprite), position.x, top, 0, 0xffc0);
         if (boss->damage >= 2400) {
@@ -751,7 +751,7 @@ static void M_MidbossUpdateCore(
             if (boss->damage <= 380 || top >= 304) {
                 M_Flash(boss, patterns, top);
             } else {
-                SoundEffects_Play(SOUND_EFFECT_BOSS_HEAVY_HIT);
+                Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
                 boss->defeated = 1;
                 Score_AddPoints(20000);
             }

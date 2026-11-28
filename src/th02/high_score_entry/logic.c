@@ -247,7 +247,7 @@ HIGH_SCORE_ENTRY_EVENTS HighScoreEntry_Update(const TH02_INPUT *const input)
     for (;;) {
         switch (m_Entry.event.result) {
         case HIGH_SCORE_ENTRY_INPUT:
-            m_Entry.event = M_MenuStep(GameInput_Sense(input));
+            m_Entry.event = M_MenuStep(Input_Sense(input));
             if (m_Entry.event.result == HIGH_SCORE_ENTRY_COMPLETE) {
                 return M_Complete();
             }

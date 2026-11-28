@@ -1,4 +1,5 @@
 #include "th02/assets/sprites.h"
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss/mima/private.h"
 #include "th02/boss/private.h"
@@ -9,7 +10,6 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/hud.h"
-#include "th02/sound_effects.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -106,10 +106,10 @@ static void M_Fade(
 static void M_Effect(const uint8_t id, const bool force)
 {
     if (force) {
-        SoundEffects_Force(id);
+        Audio_ForceEffect(id);
     } else {
-        SoundEffects_Play(id);
-        SoundEffects_Update();
+        Audio_PlayEffect(id);
+        Audio_UpdateEffects();
     }
 }
 

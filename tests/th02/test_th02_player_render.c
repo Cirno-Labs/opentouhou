@@ -52,7 +52,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     CHECK_EQ_INT(m_Shots.slots[0].position[1].x, 216 * 16);
     CHECK_EQ_INT(m_Shots.slots[0].position[0].x, 0);
     TestSound_Check(&sound, -1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 1);
     CHECK(!Player_Update(pages, 0, false, &patterns, 0));
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 208], 12);

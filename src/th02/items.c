@@ -1,10 +1,10 @@
 #include "th02/items.h"
 
+#include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/miss.h"
 #include "th02/player.h"
 #include "th02/shots.h"
-#include "th02/sound_effects.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -114,12 +114,12 @@ static bool M_Collect(ITEM *const item)
         if (g_Score->lives < 5) {
             Score_GrantLife();
             Hud_Lives(g_Score->lives);
-            SoundEffects_Play(SOUND_EFFECT_EXTEND);
+            Audio_PlayEffect(SOUND_EFFECT_EXTEND);
         }
         break;
     }
     item->state = ENTITY_REMOVE;
-    SoundEffects_Play(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(SOUND_EFFECT_ITEM);
     Performance_CommitCollection();
     return true;
 }

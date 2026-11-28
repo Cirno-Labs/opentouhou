@@ -1,7 +1,7 @@
 #include "replay/dosbox/dosbox.h"
 #include "replay/harness/state.h"
 #include "replay/th02/harness.h"
-#include "th02/clock.h"
+#include "th02/input.h"
 
 #include "core/base/utils.h"
 #include "pc98/vsync.h"

@@ -232,14 +232,14 @@ TEST(stage_two_midboss_timeout_waits_for_no_hit_without_award_or_sound)
     CHECK_EQ_INT(BossFight_State()->defeated, 0);
     CHECK_EQ_INT(BossFight_State()->damage, 381);
     CHECK_EQ_INT(m_Score.delta, 1);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, 4);
     p_Stage->world.frame = 3;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(BossFight_State()->defeated, 1);
     CHECK_EQ_INT(m_Score.delta, 1);
     CHECK_EQ_INT(m_Midboss.kill_frame, 0);
-    SoundEffects_Update();
+    Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     TestSound_Free(&sound);
     Arena_Free(&f.arena);

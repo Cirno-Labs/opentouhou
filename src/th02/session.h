@@ -4,8 +4,8 @@
 // its resident segment: rank, stage, score, power, lives, bombs and the
 // continues used, set up for a new game or an Extra start.
 
+#include "th02/audio.h"
 #include "th02/settings.h"
-#include "th02/sound_effects.h"
 
 #define SESSION_EXTRA_RANK 4
 
@@ -70,6 +70,9 @@ SESSION_EVENTS Session_FinishStart(
 // Starts a demo, keeping stage, score, power, frame and high score.
 SESSION_EVENTS Session_BeginDemo(
     TH02_SESSION *session, const TH02_SETTINGS *settings, uint8_t demo);
+
+// Sets the demo's stage, shot and frame 18 in session.
+void Session_ConfigureDemo(TH02_SESSION *session);
 
 // Fills the MAIN entry from the start counters, not the remaining ones,
 // with zero power raised to one.

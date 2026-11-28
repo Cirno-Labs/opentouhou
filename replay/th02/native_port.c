@@ -4,10 +4,10 @@
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
 #include "th02/display/video.h"
-#include "th02/main.h"
 #include "th02/opening.h"
+#include "th02/program.h"
 #include "th02/settings.h"
-#include "th02/vsync_irq.h"
+#include "th02/wait.h"
 
 #include "shell/game/files.h"
 

@@ -1,10 +1,250 @@
-#include "th02/program/private.h"
+#include "th02/program.h"
+
+#include "th02/version.h"
+
+#include "core/vfs.h"
 
 #include <string.h>
 #include <time.h>
 
+static const char *const m_DataFiles[] = { "TOUHOU.DAT", "東方封魔.録" };
+
+const GAME_DESC g_GameDesc = {
+    .id = "th02",
+    .title = "東方封魔録 ~ the Story of Eastern Wonderland",
+    .version = GAME_VERSION,
+    .logical_width = VIDEO_WIDTH,
+    .logical_height = VIDEO_HEIGHT,
+    .input_schema = &g_Th02InputSchema,
+    .settings_schema = &g_Th02SettingsSchema,
+    .settings = &g_Th02Settings,
+    .data_files = m_DataFiles,
+    .data_file_count = ARRAY_SIZE(m_DataFiles),
+    .init = Program_Init,
+    .tick = Program_Tick,
+    .shutdown = Program_Shutdown,
+};
+
 static PROGRAM m_Program;
 PROGRAM *const p_Program = &m_Program;
+
+static void M_StopMusic(void)
+{
+    Audio_Advance(TH02_CLOCK_STOP);
+    Audio_StopWait(&p_Program->audio.music_wait);
+    Pmd_Stop(p_Program->audio.pmd);
+}
+
+static void M_LoadMusic(const MUSIC_ID song)
+{
+    if (!Audio_Failed()) {
+        Audio_Advance(TH02_CLOCK_LOAD);
+        Audio_StopWait(&p_Program->audio.music_wait);
+        p_Program->audio.music_loaded = true;
+        Pmd_Load(p_Program->audio.pmd, p_Program->assets.music.songs[song]);
+    }
+}
+
+static void M_StartMusic(void)
+{
+    if (Audio_Failed()) {
+        return;
+    }
+    if (p_Program->audio.sound.fm_possible && p_Program->audio.music_loaded) {
+        Audio_Advance(TH02_CLOCK_START);
+        Audio_StartWait(&p_Program->audio.music_wait);
+        Pmd_Start(p_Program->audio.pmd);
+    } else {
+        M_StopMusic();
+    }
+}
+
+static void M_TitleMusic(
+    void *const context, const TITLE_AUDIO_REQUEST *const request)
+{
+    if (request->midi) {
+        return;
+    }
+    if (request->action == TITLE_STOP_SONG) {
+        if (p_Program->audio.sound.active) {
+            M_StopMusic();
+        }
+    } else if (request->action == TITLE_LOAD_MENU_SONG) {
+        M_LoadMusic(MUSIC_OP);
+    } else if (request->action == TITLE_PLAY_SONG) {
+        M_StartMusic();
+    } else if (request->action == TITLE_FORCE_EFFECT) {
+        Audio_ForceEffect(request->effect);
+    }
+}
+
+static void M_RoomMusic(
+    void *const context, const MUSIC_ROOM_AUDIO_REQUEST *const request)
+{
+    static const MUSIC_ID songs[MUSIC_ROOM_TRACK_COUNT] = {
+        MUSIC_OP,     MUSIC_STAGE0, MUSIC_STAGE1, MUSIC_STAGE2, MUSIC_STAGE3,
+        MUSIC_STAGE4, MUSIC_BOSS1,  MUSIC_BOSS4,  MUSIC_BOSS2,  MUSIC_BOSS3,
+        MUSIC_MIMA,   MUSIC_END1,   MUSIC_ENDING, MUSIC_STAGE5, MUSIC_BOSS5,
+    };
+    if (request->midi || request->track >= MUSIC_ROOM_TRACK_COUNT) {
+        return;
+    }
+    if (request->action == MUSIC_ROOM_LOAD) {
+        M_LoadMusic(songs[request->track]);
+    } else {
+        M_StartMusic();
+    }
+}
+
+static void M_OptionsMusic(
+    void *const context, const OPTIONS_MENU_SOUND_EVENT *const event)
+{
+    if (event->action == OPTIONS_MENU_SOUND_STOP) {
+        M_StopMusic();
+    } else if (
+        event->action == OPTIONS_MENU_SOUND_PLAY && !event->midi_active) {
+        M_StartMusic();
+    }
+}
+
+static void M_StoryAudio(void *const context, const STORY_MUSIC song)
+{
+    M_LoadMusic(song == STORY_MUSIC_INTRO ? MUSIC_END1 : MUSIC_ENDING);
+    M_StartMusic();
+}
+
+static void M_StageMusic(void *const context)
+{
+    if (p_Program->audio.sound.active) {
+        M_StopMusic();
+    }
+    M_LoadMusic((MUSIC_ID)(MUSIC_STAGE0 + p_Program->scenes.session.stage));
+    M_StartMusic();
+}
+
+static void M_BossMusic(void *const context)
+{
+    static const MUSIC_ID songs[] = {
+        MUSIC_BOSS1, MUSIC_BOSS4, MUSIC_BOSS2,
+        MUSIC_BOSS3, MUSIC_MIMA,  MUSIC_BOSS5,
+    };
+    if (p_Program->audio.sound.active) {
+        M_StopMusic();
+    }
+    M_LoadMusic(songs[p_Program->scenes.session.stage]);
+    M_StartMusic();
+}
+
+static void M_FadeAudio(const uint8_t speed)
+{
+    if (p_Program->audio.sound.active) {
+        Audio_FadeOutWait(&p_Program->audio.music_wait, speed);
+        Pmd_Fade(p_Program->audio.pmd, (int8_t)speed);
+    }
+}
+
+static void M_MimaMusic(void *const context, const BOSS_MUSIC_REQUEST request)
+{
+    if (request == BOSS_MUSIC_START) {
+        M_BossMusic(context);
+    } else if (request == BOSS_MUSIC_STOP) {
+        M_StopMusic();
+    } else {
+        M_FadeAudio(10);
+    }
+}
+
+static void M_SaveSettings(void *const context)
+{
+    p_Program->scenes.save_settings = true;
+}
+
+static void M_InitSound(OPTIONS_MENU_SOUND *const sound)
+{
+    memset(sound, 0, sizeof(*sound));
+    sound->fm_available = true;
+    sound->fm_possible = g_Th02Settings.music != TH02_MUSIC_OFF;
+    sound->active = sound->fm_possible;
+    sound->emit = M_OptionsMusic;
+}
+
+static OPENING_AUDIO M_OpeningAudio(void)
+{
+    return (OPENING_AUDIO) {
+        .title = M_TitleMusic,
+        .music = M_RoomMusic,
+        .save_settings = M_SaveSettings,
+    };
+}
+
+static GAMEPLAY_MUSIC M_GameplayAudio(const bool demo)
+{
+    return (GAMEPLAY_MUSIC) {
+        .entry = demo ? nullptr : &p_Program->audio.music_wait,
+        .stage = M_StageMusic,
+        .bosses = { .boss = M_BossMusic, .transition = M_MimaMusic },
+    };
+}
+
+static RESULT M_LoadAssets(VFS *const files)
+{
+    MUST(Demos_Load(files, p_Program->assets.demos));
+    RESULT result = OpeningAssets_Load(
+        files, &p_Program->display.font,
+        Arena_Allocator(&p_Program->assets.arena), &p_Program->assets.opening);
+    if (IS_OK(result)) {
+        result = Sprites_LoadGameplay(
+            files, Arena_Allocator(&p_Program->assets.arena),
+            &p_Program->assets.gameplay);
+    }
+    if (IS_OK(result)) {
+        for (uint8_t shot = 0; IS_OK(result) && shot < 3; shot++) {
+            result = Sprites_LoadBomb(
+                files, shot, Arena_Allocator(&p_Program->assets.arena),
+                &p_Program->assets.bombs[shot]);
+        }
+        if (IS_OK(result)) {
+            result = Sprites_LoadMarisa(
+                files, Arena_Allocator(&p_Program->assets.arena),
+                &p_Program->assets.gameplay.bosses.marisa);
+        }
+        if (IS_OK(result)) {
+            result = Sprites_LoadMima(
+                files, Arena_Allocator(&p_Program->assets.arena),
+                &p_Program->assets.gameplay.bosses.mima);
+        }
+        if (IS_OK(result)) {
+            result = Sprites_LoadSigma(
+                files, Arena_Allocator(&p_Program->assets.arena),
+                &p_Program->assets.gameplay.bosses.sigma);
+        }
+        for (uint8_t stage = 0; IS_OK(result) && stage < 6; stage++) {
+            p_Program->assets.stage_patterns[stage] =
+                p_Program->assets.gameplay.patterns;
+            result = Sprites_LoadStage(
+                files, stage, Arena_Allocator(&p_Program->assets.arena),
+                &p_Program->assets.stage_patterns[stage],
+                &p_Program->assets.stages[stage]);
+            if (IS_OK(result)) {
+                result = Scripts_LoadDialogue(
+                    files, stage, Arena_Allocator(&p_Program->assets.arena),
+                    &p_Program->assets.gameplay.bosses.stages[stage]);
+            }
+        }
+    }
+    if (IS_OK(result)) {
+        const DRAW_TEXT_FONT font = Fonts_Graphics(&p_Program->display.font);
+        result = EndingAssets_Load(
+            files, &font, Arena_Allocator(&p_Program->assets.arena),
+            &p_Program->assets.ending);
+    }
+    if (IS_OK(result)) {
+        result = Music_Load(
+            files, Arena_Allocator(&p_Program->assets.arena),
+            &p_Program->assets.music);
+    }
+    return result;
+}
 
 // Fills in the live wall clock and local date for the real program, unless
 // the caller already supplied clock samples or a date of its own.
@@ -55,12 +295,12 @@ RESULT Program_Init(void)
         p_Program->failed = false;
     StageBonus_Init();
     p_Program->audio.pmd = nullptr;
-    MusicWait_Init(&p_Program->audio.music_wait);
+    Audio_InitWait(&p_Program->audio.music_wait);
     p_Program->audio.music_loaded = false;
-    AudioClock_Init(nullptr, nullptr, nullptr);
+    Audio_InitClock(nullptr, nullptr, nullptr);
     p_Program->audio.game = nullptr;
-    SoundEffects_Init(nullptr);
-    VSyncIrq_BeginApplication(&p_Program->clock);
+    Audio_InitEffects(nullptr);
+    Wait_BeginApplication(&p_Program->clock);
     Arena_Init(&p_Program->assets.arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
     MUST(Archive_Mount(files));
@@ -70,7 +310,7 @@ RESULT Program_Init(void)
         Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Th02Settings),
         LOG_LEVEL_WARNING);
     MUST(Fonts_Open(&p_Program->display.font));
-    MUST(ProgramAssets_Load(files));
+    MUST(M_LoadAssets(files));
     PMD_EFFECTS *effect_bank;
     MUST(Music_LoadEffects(
         files, Arena_Allocator(&p_Program->assets.arena), &effect_bank));
@@ -78,18 +318,18 @@ RESULT Program_Init(void)
         effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&p_Program->assets.arena),
         &p_Program->audio.pmd));
     p_Program->host_origin = Shell_GetWallClock() * 1000;
-    SoundEffects_Init(p_Program->audio.pmd);
+    Audio_InitEffects(p_Program->audio.pmd);
     if (Audio_IsInitialized()) {
         Result_Log(
-            GameAudio_Prepare(
+            Audio_Prepare(
                 Arena_Allocator(&p_Program->assets.arena),
                 &p_Program->audio.game),
             LOG_LEVEL_WARNING);
     }
-    AudioClock_Init(
+    Audio_InitClock(
         p_Program->audio.pmd, p_Program->audio.game,
         &p_Program->audio.music_wait);
-    ProgramAudio_InitSound(&p_Program->audio.sound);
+    M_InitSound(&p_Program->audio.sound);
     p_Program->display.saved_gaiji = p_Program->display.gaiji;
     p_Program->display.gaiji = p_Program->assets.opening.gaiji;
     p_Program->display.font_saved = true;
@@ -107,7 +347,7 @@ RESULT Program_Init(void)
 
     Session_Init(&p_Program->scenes.session);
     p_Program->scenes.session.reduce_effects = g_Th02Settings.reduce_effects;
-    const OPENING_AUDIO opening_audio = ProgramAudio_Opening();
+    const OPENING_AUDIO opening_audio = M_OpeningAudio();
     Opening_Begin(
         &p_Program->assets.opening, &p_Program->scenes.session, &g_Th02Settings,
         &p_Program->scenes.scores, &p_Program->audio.sound,
@@ -125,10 +365,10 @@ static void M_Opening(const TH02_INPUT *const input)
     p_Program->display.gaiji = p_Program->assets.opening.gaiji;
     p_Program->scenes.scene = TH02_SCENE_OPENING;
     if (p_Program->scenes.session.demo_num != 0) {
-        Opening_BeginDemoReturn(GameInput_Sense(input));
+        Opening_BeginDemoReturn(Input_Sense(input));
     } else {
         Opening_BeginProgram();
-        Opening_Update(false, GameInput_Sense(input), GameInput_LogoKey(input));
+        Opening_Update(false, Input_Sense(input), Input_LogoKey(input));
     }
 }
 
@@ -176,7 +416,7 @@ static void M_Registration(const TH02_INPUT *const input, const bool ending)
 
 static void M_UpdateGameOver(const TH02_INPUT *const input)
 {
-    const GAME_OVER_EVENT event = GameOver_Update(GameInput_Sense(input));
+    const GAME_OVER_EVENT event = GameOver_Update(Input_Sense(input));
     if (event == GAME_OVER_NAME) {
         M_Registration(input, false);
     } else if (event == GAME_OVER_RESUME || event == GAME_OVER_EXIT) {
@@ -191,14 +431,14 @@ static void M_UpdateGameOver(const TH02_INPUT *const input)
 
 static void M_EnterEnding(void)
 {
-    VSyncIrq_BeginProgram();
+    Wait_BeginProgram();
     Draw_ClipReset();
     p_Program->display.gaiji = p_Program->assets.ending.gaiji;
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(&p_Program->scenes.scores, &clears);
     Ending_Begin(
-        &p_Program->assets.ending, &p_Program->scenes.session,
-        ProgramAudio_Story, nullptr, clears.extra_unlocked);
+        &p_Program->assets.ending, &p_Program->scenes.session, M_StoryAudio,
+        nullptr, clears.extra_unlocked);
     p_Program->scenes.scene = TH02_SCENE_ENDING;
 }
 
@@ -291,7 +531,7 @@ static void M_UpdateStageLeave(void)
     if (completed_stage == 0) {
         StageEffects_StopLightning();
     }
-    ProgramAudio_Fade(40);
+    M_FadeAudio(40);
     Draw_ClipReset();
     Gameplay_BeginStage(
         &p_Program->assets.stages[p_Program->scenes.session.stage],
@@ -309,7 +549,7 @@ static bool M_Update(const void *const input)
         if (g_Th02Hooks.on_vsync != nullptr) {
             g_Th02Hooks.on_vsync(g_Th02Hooks.arg);
         }
-        VSyncIrq_VSync();
+        Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
         if (raw->clocks[i].key == TH02_CLOCK_SCANOUT_KEY) {
@@ -332,7 +572,7 @@ static bool M_Update(const void *const input)
     } else if (p_Program->scenes.scene == TH02_SCENE_ENDING) {
         const bool music_active = p_Program->audio.sound.active;
         if (music_active) {
-            AudioClock_Advance(TH02_CLOCK_MEASURE);
+            Audio_Advance(TH02_CLOCK_MEASURE);
         }
         const uint16_t measure =
             music_active ? Pmd_Measure(p_Program->audio.pmd) : 0;
@@ -361,9 +601,9 @@ static bool M_Update(const void *const input)
             p_Program->scenes.scene = TH02_SCENE_GAME_OVER;
         }
     } else {
-        const bool skip = GameInput_LogoKey(raw);
+        const bool skip = Input_LogoKey(raw);
         const OPENING_EVENTS opening =
-            Opening_Update(edge, GameInput_Sense(raw), skip);
+            Opening_Update(edge, Input_Sense(raw), skip);
         const MAIN_MENU_EVENTS events = opening.menu;
         text_visible &= !opening.hide_text;
         if (events.quit) {
@@ -375,12 +615,12 @@ static bool M_Update(const void *const input)
             if (demo) {
                 Session_BeginDemo(
                     &p_Program->scenes.session, &g_Th02Settings, events.demo);
-                Demo_ConfigureSession(&p_Program->scenes.session);
+                Session_ConfigureDemo(&p_Program->scenes.session);
                 p_Program->scenes.save_settings = true;
                 Opening_DemoStarted(events.demo);
             }
             if (!demo) {
-                ProgramAudio_Fade(15);
+                M_FadeAudio(15);
             }
             if (!demo && g_Th02Hooks.on_start != nullptr) {
                 g_Th02Hooks.on_start(
@@ -389,8 +629,8 @@ static bool M_Update(const void *const input)
             if (p_Program->scenes.session.stage == 127) {
                 M_EnterEnding();
             } else {
-                const GAMEPLAY_MUSIC music = ProgramAudio_Gameplay(demo);
-                VSyncIrq_BeginProgram();
+                const GAMEPLAY_MUSIC music = M_GameplayAudio(demo);
+                Wait_BeginProgram();
                 const TRAM_FONT font = Fonts_Tram(&p_Program->display.font);
                 Sprites_BuildBombTail(&font, demo, p_Program->assets.bomb_tail);
                 p_Program->display.gaiji = p_Program->assets.gameplay.gaiji;
@@ -418,8 +658,8 @@ static bool M_Update(const void *const input)
             return false;
         }
     }
-    AudioClock_End();
-    if (AudioClock_Failed()) {
+    Audio_End();
+    if (Audio_Failed()) {
         return false;
     }
     const TRAM_FONT font = Fonts_Tram(&p_Program->display.font);
@@ -446,8 +686,8 @@ static bool M_FinishTick(void)
         p_Program->scenes.save_settings = false;
         Shell_RequestSaveSettings();
     }
-    if (AudioClock_Failed()) {
-        const RESULT error = AudioClock_TakeError();
+    if (Audio_Failed()) {
+        const RESULT error = Audio_TakeError();
         Result_Log(error, LOG_LEVEL_ERROR);
         success = false;
     }
@@ -473,8 +713,8 @@ bool Program_Tick(const void *const input)
     }
     TH02_INPUT raw = *(const TH02_INPUT *)input;
     M_PrepareInput(&raw);
-    AudioClock_Begin(raw.clocks, raw.clock_count);
-    const bool running = !AudioClock_Failed() && M_Update(&raw);
+    Audio_Begin(raw.clocks, raw.clock_count);
+    const bool running = !Audio_Failed() && M_Update(&raw);
     const bool success = M_FinishTick();
     return running && success;
 }
@@ -489,13 +729,13 @@ void Program_Shutdown(void)
     }
     Present_Close();
     Fonts_Close(&p_Program->display.font);
-    AudioClock_Init(nullptr, nullptr, nullptr);
-    GameAudio_Free(p_Program->audio.game);
+    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_Free(p_Program->audio.game);
     p_Program->audio.game = nullptr;
     if (p_Program->audio.pmd != nullptr) {
         Pmd_Stop(p_Program->audio.pmd);
     }
-    SoundEffects_Init(nullptr);
+    Audio_InitEffects(nullptr);
     p_Program->audio.pmd = nullptr;
     Arena_Free(&p_Program->assets.arena);
     Gameplay_Shutdown();

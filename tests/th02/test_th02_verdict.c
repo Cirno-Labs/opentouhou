@@ -27,7 +27,7 @@ static void M_Init(FIXTURE *const fixture)
     Draw_ClipReset();
     Palette_Init();
     p_Palette->tone = 0;
-    VSyncIrq_BeginProgram();
+    Wait_BeginProgram();
     g_VSync.count1 = 65534;
     g_VSync.count2 = 65530;
     fixture->session.score = 123400;
@@ -89,7 +89,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
         uint8_t rows = 0;
         bool done = false;
         for (size_t tick = 0; tick < 3000 && !done; tick++) {
-            VSyncIrq_VSync();
+            Wait_VSync();
             accepted++;
             const TH02_INPUT sample = { .ok = m_Verdict.phase == VERDICT_CONFIRM
                                             && m_Verdict.wait.key.phase
@@ -131,27 +131,27 @@ TEST(
     TH02_INPUT sample = { .shot = true };
     CHECK(!Verdict_Update(&sample));
     while (m_Verdict.phase != VERDICT_CONFIRM) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Verdict_Update(&sample));
     }
     for (size_t i = 0; i < 6; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Verdict_Update(&sample));
         CHECK_EQ_INT(g_VSync.count1, i % 2 == 0 ? 1 : 0);
         CHECK_EQ_INT(m_Verdict.wait.key.phase, KEY_WAIT_RELEASE);
     }
     sample = (TH02_INPUT) { .space = true, .up = true, .q = true };
     for (size_t i = 0; i < 12; i++) {
-        VSyncIrq_VSync();
+        Wait_VSync();
         CHECK(!Verdict_Update(&sample));
         CHECK_EQ_INT(m_Verdict.phase, VERDICT_CONFIRM);
     }
     CHECK_EQ_INT(m_Verdict.wait.key.phase, KEY_WAIT_PRESS);
     sample.extra_group_0 = true;
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!Verdict_Update(&sample));
     CHECK_EQ_INT(m_Verdict.phase, VERDICT_CONFIRM);
-    VSyncIrq_VSync();
+    Wait_VSync();
     CHECK(!Verdict_Update(&sample));
     CHECK_EQ_INT(m_Verdict.phase, VERDICT_FADE_OUT);
     CHECK_EQ_INT(g_VSync.count1, 2);

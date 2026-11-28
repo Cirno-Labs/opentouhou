@@ -143,7 +143,7 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
     const PLAYFIELD_PAGES pages = { .back = 0, .front = 1, .scroll = 399 };
     for (unsigned frame = 1; frame <= 1000; frame++) {
         M_Update(&f, 2, false, pages);
-        SoundEffects_Update();
+        Audio_UpdateEffects();
         TestSound_Check(&sound, frame == 168 ? 14 : -1);
         if (frame == 168) {
             CHECK_EQ_INT(f.slowdown, 1);
@@ -375,7 +375,7 @@ TEST(
                     StageEffects_Invalidate(pages);
                     M_Update(&f, stage, reduced != 0, pages);
                     hash = M_HashState(&f, hash);
-                    SoundEffects_Update();
+                    Audio_UpdateEffects();
                     hash = TestSound_Hash(&sound, hash);
                 }
                 TestSound_Free(&sound);

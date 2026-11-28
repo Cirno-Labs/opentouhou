@@ -1,9 +1,14 @@
 #include "th02/audio.h"
 
 #include "core/audio/live.h"
+#include "core/base/assert.h"
+
+#include <string.h>
 
 #define M_BLOCK_FRAMES 800
 #define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
+#define M_TIMER_A_PERIOD 737280
+#define M_SAMPLE_PERIOD 832
 
 struct GAME_AUDIO {
     AUDIO_LIVE *input;
@@ -13,8 +18,7 @@ struct GAME_AUDIO {
     float previous_output[2];
 };
 
-RESULT GameAudio_Prepare(
-    const ALLOCATOR *const allocator, GAME_AUDIO **const out)
+RESULT Audio_Prepare(const ALLOCATOR *const allocator, GAME_AUDIO **const out)
 {
     *out = nullptr;
     const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
@@ -26,7 +30,7 @@ RESULT GameAudio_Prepare(
     return OK;
 }
 
-RESULT GameAudio_Render(GAME_AUDIO *const output, PMD *const pmd, size_t frames)
+RESULT Audio_Render(GAME_AUDIO *const output, PMD *const pmd, size_t frames)
 {
     if (output == nullptr) {
         Pmd_Render(pmd, nullptr, frames);
@@ -55,10 +59,253 @@ RESULT GameAudio_Render(GAME_AUDIO *const output, PMD *const pmd, size_t frames)
     return OK;
 }
 
-void GameAudio_Free(GAME_AUDIO *const output)
+void Audio_Free(GAME_AUDIO *const output)
 {
     if (output != nullptr) {
         AudioLive_Free(output->input);
         output->input = nullptr;
     }
+}
+
+RESULT (*g_AudioRenderClock)(GAME_AUDIO *output, PMD *pmd, size_t frames) =
+    Audio_Render;
+
+void Audio_InitWait(MUSIC_WAIT *const wait)
+{
+    memset(wait, 0, sizeof(*wait));
+}
+
+void Audio_StartWait(MUSIC_WAIT *const wait)
+{
+    wait->timer_a = wait->volume = wait->speed = 0;
+}
+
+void Audio_StopWait(MUSIC_WAIT *const wait)
+{
+    wait->volume = 255;
+    wait->speed = 0;
+}
+
+void Audio_AdvanceWait(MUSIC_WAIT *const wait, const uint32_t frames)
+{
+    const uint64_t time = wait->phase + (uint64_t)frames * M_SAMPLE_PERIOD;
+    uint64_t overflows = time / M_TIMER_A_PERIOD;
+    wait->phase = (uint32_t)(time % M_TIMER_A_PERIOD);
+    while (overflows-- != 0) {
+        wait->timer_a++;
+        if ((wait->timer_a & 7) == 0 && wait->speed != 0) {
+            const unsigned volume = (unsigned)wait->volume + wait->speed;
+            if (volume > 255) {
+                wait->volume = 255;
+                wait->speed = 0;
+            } else {
+                wait->volume = (uint8_t)volume;
+            }
+        }
+    }
+}
+
+void Audio_FadeOutWait(MUSIC_WAIT *const wait, const uint8_t speed)
+{
+    ASSERT(speed != 0 && speed < 128);
+    wait->speed = speed;
+}
+
+bool Audio_WaitReady(const MUSIC_WAIT *const wait)
+{
+    return wait->volume == 255;
+}
+
+static struct {
+    PMD *pmd;
+    GAME_AUDIO *output;
+    MUSIC_WAIT *wait;
+    const TH02_CLOCK_SAMPLE *samples;
+    size_t count;
+    uint32_t ordinals[TH02_CLOCK_KIND_COUNT];
+    uint32_t effect_ordinal;
+    uint64_t origin;
+    uint64_t rendered;
+    bool initialized;
+    bool active;
+    RESULT error;
+} m_AudioClock;
+
+static bool M_Sample(const uint32_t key, uint64_t *const out)
+{
+    for (size_t i = 0; i < m_AudioClock.count; i++) {
+        if (m_AudioClock.samples[i].key == key) {
+            *out = m_AudioClock.samples[i].microseconds;
+            return true;
+        }
+    }
+    return false;
+}
+
+static void M_Render(uint64_t samples)
+{
+    while (samples != 0 && IS_OK(m_AudioClock.error)) {
+        const uint32_t count =
+            samples > UINT32_MAX ? UINT32_MAX : (uint32_t)samples;
+        Audio_AdvanceWait(m_AudioClock.wait, count);
+        m_AudioClock.error =
+            g_AudioRenderClock(m_AudioClock.output, m_AudioClock.pmd, count);
+        samples -= count;
+    }
+}
+
+static void M_Advance(const uint64_t time)
+{
+    if (time < m_AudioClock.origin) {
+        if (IS_OK(m_AudioClock.error)) {
+            m_AudioClock.error = FAIL("Music clock precedes its origin");
+        }
+        return;
+    }
+    const uint64_t elapsed = time - m_AudioClock.origin;
+    const uint64_t target = elapsed / 1000 * 48 + elapsed % 1000 * 48 / 1000;
+    if (target > m_AudioClock.rendered) {
+        M_Render(target - m_AudioClock.rendered);
+        m_AudioClock.rendered = target;
+    }
+}
+
+void Audio_InitClock(
+    PMD *const pmd, GAME_AUDIO *const output, MUSIC_WAIT *const wait)
+{
+    Result_Ignore(m_AudioClock.error);
+    memset(&m_AudioClock, 0, sizeof(m_AudioClock));
+    m_AudioClock.pmd = pmd;
+    m_AudioClock.output = output;
+    m_AudioClock.wait = wait;
+}
+
+void Audio_Begin(const TH02_CLOCK_SAMPLE *const samples, const size_t count)
+{
+    m_AudioClock.samples = samples;
+    m_AudioClock.count = count;
+    memset(m_AudioClock.ordinals, 0, sizeof(m_AudioClock.ordinals));
+    m_AudioClock.effect_ordinal = 0;
+    uint64_t frame;
+    m_AudioClock.active = m_AudioClock.pmd != nullptr
+        && m_AudioClock.wait != nullptr && M_Sample(TH02_CLOCK_FRAME, &frame);
+    if (m_AudioClock.active && !m_AudioClock.initialized) {
+        if (!M_Sample(TH02_CLOCK_ORIGIN, &m_AudioClock.origin)) {
+            if (IS_OK(m_AudioClock.error)) {
+                m_AudioClock.error = FAIL("Music clock has no origin");
+            }
+            return;
+        }
+        m_AudioClock.initialized = true;
+    }
+    Audio_Advance(TH02_CLOCK_FRAME);
+}
+
+void Audio_Advance(const TH02_CLOCK_KIND kind)
+{
+    if (!m_AudioClock.active) {
+        return;
+    }
+    uint64_t time;
+    const uint32_t key =
+        m_AudioClock.ordinals[kind]++ * TH02_CLOCK_KIND_COUNT + kind;
+    if (M_Sample(key, &time) || M_Sample(TH02_CLOCK_FRAME, &time)) {
+        M_Advance(time);
+    }
+}
+
+void Audio_Effect(PMD *const pmd)
+{
+    if (!m_AudioClock.active || pmd != m_AudioClock.pmd) {
+        return;
+    }
+    uint64_t time;
+    const uint32_t ordinal = m_AudioClock.effect_ordinal++;
+    if (M_Sample(TH02_CLOCK_EFFECT_ENTRY_KEY + ordinal, &time)
+        || M_Sample(TH02_CLOCK_EFFECT_KEY + ordinal, &time)) {
+        M_Advance(time);
+    }
+}
+
+void Audio_End(void)
+{
+    if (m_AudioClock.active) {
+        Audio_Advance(TH02_CLOCK_FRAME);
+    } else if (m_AudioClock.pmd != nullptr && m_AudioClock.wait != nullptr) {
+        M_Render(800);
+    }
+}
+
+bool Audio_Failed(void)
+{
+    return !IS_OK(m_AudioClock.error);
+}
+
+RESULT Audio_TakeError(void)
+{
+    const RESULT error = m_AudioClock.error;
+    memset(&m_AudioClock.error, 0, sizeof(m_AudioClock.error));
+    return error;
+}
+
+static const struct {
+    uint8_t priority[33];
+    uint8_t hold[33];
+} m_Rules = {
+    .priority = { 0,  0,  32, 9, 2, 16, 5, 6, 48, 8, 9, 5, 16, 10, 17, 12, 32,
+                  32, 16, 0,  0, 0, 0,  0, 0, 0,  0, 0, 0, 0,  0,  0,  0 },
+    .hold = { 0,  0,  36, 16, 4, 16, 8, 10, 48, 80, 24, 17, 11, 4, 80, 16, 48,
+              74, 32, 0,  0,  0, 0,  0, 0,  0,  0,  0,  0,  0,  0, 0,  0 },
+};
+
+static PMD *m_Pmd;
+static uint8_t m_Playing = 255;
+static uint8_t m_Frame;
+
+void Audio_InitEffects(PMD *const pmd)
+{
+    m_Pmd = pmd;
+    Audio_ResetEffects();
+}
+
+void Audio_ResetEffects(void)
+{
+    m_Playing = 255;
+    m_Frame = 0;
+}
+
+void Audio_PlayEffect(const SOUND_EFFECT id)
+{
+    if (m_Pmd == nullptr) {
+        return;
+    }
+    ASSERT(id >= 0 && id < 33);
+    if (m_Playing == 255) {
+        m_Playing = (uint8_t)id;
+    } else if (m_Rules.priority[m_Playing] <= m_Rules.priority[id]) {
+        m_Playing = (uint8_t)id;
+        m_Frame = 0;
+    }
+}
+
+void Audio_UpdateEffects(void)
+{
+    if (m_Pmd == nullptr || m_Playing == 255) {
+        return;
+    }
+    if (m_Frame == 0) {
+        Audio_Effect(m_Pmd);
+        Pmd_Effect(m_Pmd, m_Playing);
+    }
+    m_Frame++;
+    if (m_Rules.hold[m_Playing] < m_Frame) {
+        Audio_ResetEffects();
+    }
+}
+
+void Audio_ForceEffect(const SOUND_EFFECT id)
+{
+    Audio_ResetEffects();
+    Audio_PlayEffect(id);
+    Audio_UpdateEffects();
 }

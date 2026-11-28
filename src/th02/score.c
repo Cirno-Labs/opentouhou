@@ -1,7 +1,7 @@
 #include "th02/score.h"
 
+#include "th02/audio.h"
 #include "th02/hud.h"
-#include "th02/sound_effects.h"
 
 #include "core/base/assert.h"
 
@@ -38,13 +38,13 @@ static void M_Render(const bool bombs)
         if (m_Score.lives < 5) {
             m_Score.lives++;
             Hud_Lives(m_Score.lives);
-            SoundEffects_Play(SOUND_EFFECT_EXTEND);
+            Audio_PlayEffect(SOUND_EFFECT_EXTEND);
         } else if (bombs) {
             if (m_Score.bombs < 5) {
                 m_Score.bombs++;
                 Hud_Bombs(m_Score.bombs);
             }
-            SoundEffects_Play(SOUND_EFFECT_EXTEND);
+            Audio_PlayEffect(SOUND_EFFECT_EXTEND);
         }
         m_Score.extends++;
     }
