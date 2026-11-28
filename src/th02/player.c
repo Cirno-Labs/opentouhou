@@ -1,11 +1,15 @@
-#include "th02/player/logic.h"
+#include "th02/player.h"
 
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
-#include "th02/miss.h"
-#include "th02/player/render.h"
+#include "th02/display/draw.h"
+#include "th02/hud.h"
+#include "th02/items.h"
+#include "th02/performance.h"
+#include "th02/score.h"
 #include "th02/shots.h"
+#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -13,16 +17,56 @@
 #include <string.h>
 
 #define BOMB_END_INVINCIBILITY_FRAMES 70
+#define MISS_INVINCIBILITY_FRAMES 220
 
 static PLAYER m_Player;
 const PLAYER *const g_Player = &m_Player;
 
+static MISS m_Miss;
+const MISS *const g_Miss = &m_Miss;
+
+static const uint8_t m_Power[] = { 1, 1, 4, 8, 16, 24, 32, 40, 52, 64 };
+
 static void M_Protect(void)
 {
     if (m_Player.bomb_invincible != 0
-        || (m_Player.invincibility != 0 && g_Miss->active == 0)) {
+        || (m_Player.invincibility != 0 && m_Miss.active == 0)) {
         m_Player.hit = 0;
     }
+}
+
+// Draws a body or tiny option sprite at position plus scroll, which wraps
+// to a word and drops 400 once.
+static void M_PutPlayer(
+    const PATTERN_BANK *const patterns, const ENTITY_POINT position,
+    const int16_t scroll, const uint16_t sprite, const bool tiny)
+{
+    int16_t top = Math16_Wrap((int32_t)position.y + scroll);
+    if (top >= 400) {
+        top -= 400;
+    }
+    ASSERT(sprite < PATTERN_LIMIT);
+    const PATTERN *const pattern = &patterns->entries[sprite];
+    ASSERT(pattern->data != nullptr);
+    if (tiny) {
+        Draw_SpriteRollTiny(pattern, position.x, top);
+    } else {
+        Draw_SpriteRoll(pattern, position.x, top);
+    }
+}
+
+static void M_MissSparks(const uint8_t back, const int16_t count)
+{
+    const ENTITY_POINT position = m_Player.position[back];
+    Sparks_Add(
+        back, Math16_Wrap((int32_t)position.x + 16),
+        (uint16_t)(position.y + 24), 128, count, true);
+}
+
+static void M_MissItems(const uint8_t back)
+{
+    const ENTITY_POINT position = m_Player.position[back];
+    Items_Drop(position.x, position.y);
 }
 
 void Player_Init(void)
@@ -30,7 +74,7 @@ void Player_Init(void)
     memset(&m_Player, 0, sizeof(m_Player));
     m_Player.power = 1;
     m_Player.option_sprite = 72;
-    Miss_Init();
+    Player_InitMiss();
     Shots_Init();
     Bomb_Init();
 }
@@ -42,7 +86,7 @@ void Player_ResetStage(const uint8_t type)
     Shots_ResetStage(type);
     m_Player.invincibility = 0;
     m_Player.bomb_invincible = 0;
-    Miss_ResetStage();
+    Player_ResetMissStage();
     m_Player.hit = 0;
     m_Player.option_sprite = 72 + type;
     static const int8_t speeds[] = { 5, 4, 3 };
@@ -174,7 +218,7 @@ bool Player_Update(
     }
     Shots_Update(pages, reduce_effects, frame, patterns);
     if (m_Player.hit != 0) {
-        Miss_Update(pages, patterns, start_bombs);
+        Player_UpdateMiss(pages, patterns, start_bombs);
         if (m_Player.hit == 255) {
             m_Player.hit = 0;
             return true;
@@ -182,19 +226,19 @@ bool Player_Update(
         return false;
     }
     if ((m_Player.invincibility & 3u) < 3) {
-        PlayerRender_Put(
+        M_PutPlayer(
             patterns, m_Player.current, pages.scroll, (uint16_t)m_Player.sprite,
             false);
     }
     if (m_Player.power >= 8) {
-        PlayerRender_Put(
+        M_PutPlayer(
             patterns, m_Player.option[pages.back], pages.scroll,
             m_Player.option_sprite, true);
         const ENTITY_POINT right = {
             Math16_Wrap((int32_t)m_Player.option[pages.back].x + 48),
             m_Player.option[pages.back].y,
         };
-        PlayerRender_Put(
+        M_PutPlayer(
             patterns, right, pages.scroll, m_Player.option_sprite, true);
     }
     return false;
@@ -275,4 +319,76 @@ void Player_MoveMissY(const uint8_t back, const int16_t dy)
 {
     m_Player.position[back].y =
         Math16_Wrap((int32_t)m_Player.position[back].y + dy);
+}
+
+void Player_InitMiss(void)
+{
+    memset(&m_Miss, 0, sizeof(m_Miss));
+}
+
+void Player_ResetMissStage(void)
+{
+    m_Miss.stage_misses = 0;
+    m_Miss.frame = 0;
+    m_Miss.active = 0;
+}
+
+void Player_ClearMissGameOver(void)
+{
+    m_Miss.item_gameover = 0;
+}
+
+void Player_UpdateMiss(
+    const PLAYFIELD_PAGES pages, const PATTERN_BANK *const patterns,
+    const uint8_t start_bombs)
+{
+    ASSERT(pages.back < 2);
+
+    if (m_Miss.frame == 0) {
+        Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+        m_Miss.active = 1;
+        m_Miss.stage_misses++;
+        Score_Commit();
+        Performance_CountMiss();
+        M_MissSparks(pages.back, 16);
+    }
+    Player_SyncCurrent(pages.back);
+    m_Miss.frame++;
+    if (m_Miss.frame < 24) {
+        M_PutPlayer(
+            patterns, m_Player.position[pages.back], pages.scroll,
+            4 + (m_Miss.frame >> 2), false);
+    } else if (m_Miss.frame == 24) {
+        Player_BeginInvincibility(MISS_INVINCIBILITY_FRAMES);
+        Performance_MissPenalty();
+        M_MissSparks(pages.back, 32);
+        if (g_Score->lives == 0) {
+            m_Miss.frame = 0;
+            m_Miss.item_gameover = 1;
+            M_MissItems(pages.back);
+            m_Miss.item_gameover = 0;
+            Player_Kill();
+        } else {
+            ASSERT(g_Shots->weapon.level < sizeof(m_Power));
+            Player_SetPower(m_Power[g_Shots->weapon.level]);
+            Shots_SetWeaponLevel(Hud_Power(m_Player.power));
+            M_MissItems(pages.back);
+        }
+    } else if (m_Miss.frame < 43) {
+        Player_MoveMissY(pages.back, 4);
+    } else if (m_Miss.frame == 43) {
+        Score_LoseLife((int8_t)start_bombs);
+        Hud_Lives(g_Score->lives);
+        Hud_Bombs(g_Score->bombs);
+        M_MissSparks(pages.back, 16);
+        Player_Respawn();
+    } else if (m_Miss.frame < 68) {
+        Player_MoveMissY(pages.back, -2);
+        M_PutPlayer(
+            patterns, m_Player.position[pages.back], pages.scroll, 0, false);
+    } else {
+        m_Miss.frame = 0;
+        m_Miss.active = 0;
+        Player_ClearHit();
+    }
 }

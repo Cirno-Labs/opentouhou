@@ -9,7 +9,7 @@
 #include "th02/background.h"
 #include "th02/background_private.h"
 #include "th02/bomb.h"
-#include "th02/bullets/private.h"
+#include "th02/bullets_private.h"
 #include "th02/display/text.h"
 #include "th02/performance.c"
 #include "th02/player.h"

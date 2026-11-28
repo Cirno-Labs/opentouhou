@@ -6,13 +6,13 @@
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
-#include "th02/bullets/private.h"
+#include "th02/bullets.c"
 #include "th02/enemies.c"
 #include "th02/enemies.h"
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/player.h"
-#include "th02/shots/private.h"
+#include "th02/shots_private.h"
 #include "th02/sparks.h"
 
 #include "core/base/arena.h"
@@ -80,7 +80,7 @@ static FIXTURE *M_New(void)
     m_Player.current = (ENTITY_POINT) { 300, 300 };
     m_Player.position[1] = m_Player.current;
     Random_Reset();
-    BulletSpawn_Init(1);
+    M_InitSpawn(1);
     fixture->pages = (PLAYFIELD_PAGES) { 0, 1, 0 };
     fixture->rank = 1;
     fixture->bomb_frame_mask = 1;

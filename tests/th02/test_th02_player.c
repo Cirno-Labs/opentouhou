@@ -6,7 +6,7 @@
 #include "th02/background.h"
 #include "th02/background_private.h"
 #include "th02/bullets.h"
-#include "th02/bullets/private.h"
+#include "th02/bullets_private.h"
 #include "th02/items.h"
 #include "th02/performance.c"
 #include "th02/player.h"
