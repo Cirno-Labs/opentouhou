@@ -143,22 +143,6 @@ void Boss_BeginTalkStage(void)
     Fake_Called("Boss_BeginTalkStage");
 }
 
-bool Boss_PrepareTalk(const PATTERN_BANK *const patterns)
-{
-    Fake_Called("Boss_PrepareTalk");
-    return Fake_GetReturn("Boss_PrepareTalk", 1) != 0;
-}
-
-bool Boss_UpdateTalk(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const TH02_SESSION *const session, const bool post,
-    const TH02_INPUT *const input)
-{
-    Fake_Called("Boss_UpdateTalk");
-    return Fake_GetReturn("Boss_UpdateTalk", 1) != 0;
-}
-
 const BOSS_STRATEGY *Boss_GetStrategy(const uint8_t stage)
 {
     Fake_Called("Boss_GetStrategy");
