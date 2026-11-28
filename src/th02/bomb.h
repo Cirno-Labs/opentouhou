@@ -4,7 +4,7 @@
 // the assets they draw from.
 
 #include "th02/assets/sprites.h"
-#include "th02/entity.h"
+#include "th02/playfield.h"
 
 typedef struct {
     int16_t frame;

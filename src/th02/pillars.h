@@ -4,7 +4,7 @@
 // the player can collide with.
 
 #include "th02/display/patterns.h"
-#include "th02/entity.h"
+#include "th02/playfield.h"
 
 #define PILLAR_COUNT 12
 

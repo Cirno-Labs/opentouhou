@@ -4,7 +4,7 @@
 // test enemies and bosses use against them.
 
 #include "th02/display/patterns.h"
-#include "th02/entity.h"
+#include "th02/playfield.h"
 
 #include "core/base/types.h"
 

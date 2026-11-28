@@ -4,8 +4,8 @@
 #include "th02/dialogue.h"
 #include "th02/display/palette.h"
 #include "th02/display/patterns.h"
-#include "th02/entity.h"
 #include "th02/input.h"
+#include "th02/playfield.h"
 #include "th02/session.h"
 #include "th02/wait.h"
 
@@ -130,9 +130,6 @@ int16_t Boss_Hit(
 // imports the optional palette without showing it.
 void Boss_SelectPatterns(
     PATTERN_BANK *target, const PATTERN_BANK *bank, const GFX_COLOR *palette);
-
-// Draws the player with both type-A options, whatever the shot and power.
-void Boss_DrawPlayer(const PATTERN_BANK *patterns);
 
 // Draws the stationary two-row dialogue border using cached startup patterns.
 void Boss_DrawBorder(const PATTERN_BANK *patterns);

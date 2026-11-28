@@ -142,3 +142,8 @@ void Player_UpdateMiss(
 {
     Fake_Called("Player_UpdateMiss");
 }
+
+void Player_DrawScene(const PATTERN_BANK *const patterns)
+{
+    Fake_Called("Player_DrawScene");
+}
