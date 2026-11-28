@@ -1,7 +1,8 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_player_graphics.h"
-#include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
@@ -9,7 +10,6 @@
 #include "th02/bullets_private.h"
 #include "th02/effects.h"
 #include "th02/items.h"
-#include "th02/performance.c"
 #include "th02/player.h"
 
 #include <string.h>
@@ -91,8 +91,8 @@ TEST(firing_emits_real_shots_before_bomb_and_skips_the_second_cycle)
     m_Shots.weapon.cycle[1] = 0;
     Text_InitRam();
     Score_Init();
-    m_Score.bombs = 3;
-    memset(&m_Performance, 0, sizeof(m_Performance));
+    fake_Score.bombs = 3;
+    memset(&fake_Performance, 0, sizeof(fake_Performance));
     Bullets_Init();
     memset(p_Background, 0, sizeof(*p_Background));
     const PLAYFIELD_PAGES pages = { 0, 1, 0 };
@@ -113,8 +113,8 @@ TEST(firing_emits_real_shots_before_bomb_and_skips_the_second_cycle)
     CHECK_EQ_INT(m_Bomb.active, 1);
     CHECK_EQ_INT(m_Player.bomb_invincible, 1);
     CHECK_EQ_INT(m_Bomb.stage_bombs, 1);
-    CHECK_EQ_INT(m_Score.bombs, 2);
-    CHECK_EQ_INT(m_Performance.total_bombs, 1);
+    CHECK_EQ_INT(fake_Score.bombs, 2);
+    CHECK_EQ_INT(fake_Performance.total_bombs, 1);
     CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_REMOVE);
     CHECK_EQ_INT(g_Bullets->slots[0].position[0].x, 120 * 16);
     CHECK_EQ_INT(p_Background->cache.columns[4], 1);
@@ -194,7 +194,7 @@ TEST(update_uses_post_decrement_blinking_and_gameover_skips_normal_drawing)
         .sprite = 52,
     };
     Score_Init();
-    memset(&m_Performance, 0, sizeof(m_Performance));
+    memset(&fake_Performance, 0, sizeof(fake_Performance));
     Effects_InitSparks();
     Items_Init();
     CHECK(!Player_Update(
