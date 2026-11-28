@@ -31,7 +31,6 @@ typedef struct {
 } BULLET_SPAWN;
 
 static BULLETS m_Bullets;
-const BULLETS *const g_Bullets = &m_Bullets;
 
 static BULLET_SPAWN m_Spawn;
 
