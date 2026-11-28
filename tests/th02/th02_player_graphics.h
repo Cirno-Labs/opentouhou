@@ -2,7 +2,6 @@
 
 #include "tests/test.h"
 #include "th02/background.h"
-#include "th02/background_private.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/player.h"
@@ -19,7 +18,7 @@ typedef struct {
 static inline void TestPlayerGraphics_Init(TEST_PLAYER_GRAPHICS *const graphics)
 {
     memset(graphics, 0, sizeof(*graphics));
-    memset(&p_Background->cache, 0, sizeof(p_Background->cache));
+    Background_Init();
     Arena_Init(&graphics->arena, "player graphics test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&graphics->arena);
     Video_Init(allocator);
