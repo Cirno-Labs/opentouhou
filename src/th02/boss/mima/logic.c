@@ -1,6 +1,6 @@
+#include "th02/assets/sprites.h"
 #include "th02/background.h"
 #include "th02/boss/mima.h"
-#include "th02/boss/mima/assets.h"
 #include "th02/boss/mima/private.h"
 #include "th02/boss/private.h"
 #include "th02/boss/scene.h"

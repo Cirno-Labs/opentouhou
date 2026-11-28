@@ -14,7 +14,7 @@ TEST(font_is_owned_and_copied_from_pointnum_sheet)
 {
     VFS *const vfs = Th02Test_Sprites();
     POINT_NUMBER_FONT font;
-    CHECK(IS_OK(PointNumberFont_Load(vfs, &font)));
+    CHECK(IS_OK(Sprites_LoadPointNumbers(vfs, &font)));
     static const uint8_t glyph0[8] = { 0, 56, 68, 130, 130, 130, 68, 56 };
     CHECK(memcmp(font.rows[0], glyph0, sizeof(glyph0)) == 0);
     static const uint8_t blank[8] = {};
@@ -27,7 +27,7 @@ TEST(missing_pointnum_sheet_leaves_font_empty)
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     POINT_NUMBER_FONT font;
     memset(&font, 0xa5, sizeof(font));
-    CHECK(!Result_Ignore(PointNumberFont_Load(vfs, &font)));
+    CHECK(!Result_Ignore(Sprites_LoadPointNumbers(vfs, &font)));
     for (size_t i = 0; i < sizeof(font); i++) {
         CHECK_EQ_INT(((uint8_t *)&font)[i], 0);
     }

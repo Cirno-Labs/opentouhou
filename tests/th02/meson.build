@@ -12,6 +12,7 @@ foreach part : [
     'sprites_rect',
     'sprites_tiny',
     'sprites',
+    'asset_sprites',
     'clip',
     'video',
     'tiny',
@@ -69,10 +70,10 @@ executable(
   dependencies: [sdl3, avcodec, avutil, swscale, cc_libm],
 )
 test(
-  'th02/text_font',
+  'th02/fonts',
   executable(
-    'test_th02_text_font',
-    'test_th02_text_font.c',
+    'test_th02_fonts',
+    'test_th02_fonts.c',
     implicit_include_directories: false,
     link_with: [th02_lib, core_text_lib, core_image_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3_ttf, sdl3, text_system, cc_libm],
@@ -279,7 +280,7 @@ foreach part : ['wait']
     suite: 'unit',
   )
 endforeach
-foreach part : ['tram_text', 'gaiji', 'palette', 'mpn']
+foreach part : ['fields', 'gaiji', 'palette', 'mpn']
   test(
     'th02/' + part,
     executable(
@@ -347,10 +348,10 @@ foreach part : [
   )
 endforeach
 test(
-  'th02/stage_data',
+  'th02/stages',
   executable(
-    'test_th02_stage_data',
-    'test_th02_stage_data.c',
+    'test_th02_stages',
+    'test_th02_stages.c',
     implicit_include_directories: false,
     link_with: [th02_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3],
@@ -359,7 +360,7 @@ test(
 )
 foreach part : [
   'stage_assets', 'stage_scroll', 'stage_titles', 'stage_bonus',
-  'stage_bonus_logic', 'stage_bonus_assets', 'stage_bonus_render',
+  'stage_bonus_logic', 'scripts', 'stage_bonus_render',
 ]
   test(
     'th02/' + part,
@@ -376,12 +377,12 @@ foreach part : [
   )
 endforeach
 test(
-  'th02/high_scores_format',
+  'th02/saves_format',
   executable(
-    'test_th02_high_scores_format',
-    'test_th02_high_scores_format.c',
+    'test_th02_saves_format',
+    'test_th02_saves_format.c',
     implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
+    link_with: [th02_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3],
   ),
   suite: 'unit',
@@ -398,10 +399,10 @@ test(
   suite: 'unit',
 )
 test(
-  'th02/background_assets',
+  'th02/tiles',
   executable(
-    'test_th02_background_assets',
-    'test_th02_background_assets.c',
+    'test_th02_tiles',
+    'test_th02_tiles.c',
     implicit_include_directories: false,
     link_with: [th02_lib, core_vfs_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3],
@@ -409,17 +410,17 @@ test(
   suite: 'unit',
 )
 test(
-  'th02/high_scores_file',
+  'th02/saves_file',
   executable(
-    'test_th02_high_scores_file',
-    'test_th02_high_scores_file.c',
+    'test_th02_saves_file',
+    'test_th02_saves_file.c',
     implicit_include_directories: false,
-    link_with: [th02_lib, core_vfs_lib, core_io_lib, core_base_lib],
+    link_with: [th02_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3],
   ),
   suite: 'unit',
   env: {
-    'TEST_DIR': tests_tmp / 'th02' / 'high_scores_file',
+    'TEST_DIR': tests_tmp / 'th02' / 'saves_file',
   },
 )
 

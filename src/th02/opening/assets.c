@@ -1,22 +1,14 @@
 #include "th02/opening/assets.h"
 
+#include "th02/assets/pictures.h"
+#include "th02/assets/scripts.h"
+#include "th02/assets/sprites.h"
 #include "th02/tram.h"
 
 #include "core/base/cp932.h"
 #include "pc98/zun/pi.h"
 
 #include <string.h>
-
-static RESULT M_Bfnt(
-    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
-    BFNT *const out)
-{
-    READER reader;
-    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-    const RESULT result = Bfnt_Load(&reader, allocator, out);
-    Reader_Close(&reader);
-    return result;
-}
 
 // Reads CP932 for text into a text RAM field, with the zero terminator
 // as part of the field when terminated.
@@ -29,7 +21,7 @@ static RESULT M_Text(
     const size_t size = strlen(bytes) + (terminated ? 1 : 0);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result = TramText_Read(&reader, size, allocator, out);
+    const RESULT result = Fields_ReadTram(&reader, size, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -45,7 +37,8 @@ static RESULT M_GraphicsText(
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result = DrawText_Read(&reader, size, font, allocator, out);
+    const RESULT result =
+        Fields_ReadGlyphs(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -55,12 +48,8 @@ static RESULT M_Image(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
     TITLE_IMAGE *const out)
 {
-    READER reader;
-    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     PI_IMAGE image;
-    const RESULT result = Pi_Load(&reader, allocator, &image);
-    Reader_Close(&reader);
-    MUST(result, "%s", path);
+    MUST(Pictures_LoadPi(files, path, VFS_STREAM, allocator, &image));
     FAIL_IF(
         image.width > VIDEO_WIDTH || image.height > VIDEO_HEIGHT
             || (image.width & 1) != 0,
@@ -87,25 +76,15 @@ static RESULT M_Scores(
     VFS *const files, const ALLOCATOR *const allocator,
     HIGH_SCORE_VIEW_ASSETS *const assets)
 {
-    BFNT sprites;
-    MUST(M_Bfnt(files, "op_h.bft", &g_HeapAllocator, &sprites));
-    if (sprites.width != 64 || sprites.height != 32 || sprites.count != 2
-        || sprites.bits_per_pixel != 4) {
-        Mem_Free((void *)sprites.pixels);
-        return FAIL("op_h.bft must contain two 64 by 32 sprites");
-    }
     PATTERN_BANK bank;
-    PatternBank_Init(&bank, allocator);
-    const RESULT registered = PatternBank_AppendBfnt(&bank, &sprites);
-    Mem_Free((void *)sprites.pixels);
-    MUST(registered);
+    MUST(Sprites_LoadScoreHeader(files, allocator, &bank));
     memcpy(assets->logo, bank.entries, sizeof(assets->logo));
 
     uint8_t colors[16][3];
     Palette_DefaultColors(colors);
     READER rgb;
     MUST(Vfs_Open(files, "op_h.rgb", VFS_STREAM, &rgb));
-    const RESULT loaded = Palette_ReadRgb(&rgb, colors);
+    const RESULT loaded = Pictures_ReadPalette(&rgb, colors);
     Reader_Close(&rgb);
     MUST(loaded);
     for (size_t i = 0; i < 16; i++) {
@@ -212,21 +191,9 @@ static RESULT M_Music(
         MUST(M_GraphicsText(
             m_MusicChoices[i], font, allocator, &assets->choices[i]));
     }
-    READER comments;
-    MUST(Vfs_Open(files, "music.txt", VFS_STREAM, &comments));
-    RESULT result = OK;
-    for (size_t track = 0; track < MUSIC_ROOM_TRACK_COUNT && IS_OK(result);
-         track++) {
-        for (size_t line = 0; line < MUSIC_ROOM_COMMENT_LINES && IS_OK(result);
-             line++) {
-            READER field = Reader_Slice(&comments, 42);
-            result = DrawText_Read(
-                &field, 40, font, allocator, &assets->comments[track][line]);
-            Reader_Close(&field);
-        }
-    }
-    Reader_Close(&comments);
-    return result;
+    return Scripts_LoadMusicComments(
+        files, font, allocator, MUSIC_ROOM_TRACK_COUNT,
+        MUSIC_ROOM_COMMENT_LINES, &assets->comments[0][0]);
 }
 
 // The options menu's three reduce-effects labels from OP.EXE.
@@ -240,17 +207,8 @@ static RESULT M_Load(
     VFS *const files, TEXT_FONT *const font, const ALLOCATOR *const allocator,
     OPENING_ASSETS *const assets)
 {
-    MUST(M_Bfnt(files, "TOUHOU.DAT", allocator, &assets->logo));
-    FAIL_IF(
-        assets->logo.width != 64 || assets->logo.height != 16
-            || assets->logo.count != 16 || !assets->logo.has_palette
-            || assets->logo.bits_per_pixel != 4,
-        "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
-    BFNT gaiji;
-    MUST(M_Bfnt(files, "mikoft.bft", &g_HeapAllocator, &gaiji));
-    const RESULT registered = Gaiji_Register(&assets->gaiji, &gaiji);
-    Mem_Free((void *)gaiji.pixels);
-    MUST(registered);
+    MUST(Sprites_LoadLogo(files, allocator, &assets->logo));
+    MUST(Sprites_LoadGaiji(files, VFS_STREAM, &assets->gaiji));
     MUST(M_Image(files, "op2.pi", allocator, &assets->title.menu_background));
     MUST(M_Image(files, "op.pi", allocator, &assets->title.title_background));
     static const char *const names[] = { "opa.pi", "opb.pi", "opc.pi" };
@@ -269,14 +227,14 @@ static RESULT M_Load(
     }
     READER rgb;
     MUST(Vfs_Open(files, "op.rgb", VFS_STREAM, &rgb));
-    const RESULT result = Palette_ReadRgb(&rgb, colors);
+    const RESULT result = Pictures_ReadPalette(&rgb, colors);
     Reader_Close(&rgb);
     MUST(result);
     for (size_t i = 0; i < 16; i++) {
         assets->title.menu_palette[i] =
             (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
     }
-    const DRAW_TEXT_FONT view = TextFont_Graphics(font);
+    const DRAW_TEXT_FONT view = Fonts_Graphics(font);
     for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
         MUST(M_GraphicsText(
             m_Reduction[i], &view, allocator, &assets->reduction[i]));

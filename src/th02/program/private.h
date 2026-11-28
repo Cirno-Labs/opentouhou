@@ -1,9 +1,12 @@
 #pragma once
 
+#include "th02/assets/archive.h"
+#include "th02/assets/fonts.h"
+#include "th02/assets/saves.h"
+#include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/audio_clock.h"
 #include "th02/bomb.h"
-#include "th02/bomb/tail.h"
 #include "th02/clip.h"
 #include "th02/demo.h"
 #include "th02/ending.h"
@@ -11,7 +14,6 @@
 #include "th02/gameplay.h"
 #include "th02/grcg.h"
 #include "th02/high_score_entry.h"
-#include "th02/high_scores.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
@@ -31,7 +33,6 @@
 #include "th02/stage.h"
 #include "th02/stage_bonus.h"
 #include "th02/stage_effects.h"
-#include "th02/text_font.h"
 #include "th02/tram.h"
 #include "th02/video.h"
 #include "th02/vsync_irq.h"
@@ -116,9 +117,6 @@ void ProgramAudio_Story(void *context, STORY_MUSIC song);
 
 // Fades the music out at speed.
 void ProgramAudio_Fade(uint8_t speed);
-
-// Mounts the game's archive into files.
-RESULT ProgramAssets_Mount(VFS *files);
 
 // Loads every asset the program keeps into its arena.
 RESULT ProgramAssets_Load(VFS *files);

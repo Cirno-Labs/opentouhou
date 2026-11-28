@@ -3,7 +3,7 @@
 // Name entry after a run qualifies for the score table, with the
 // not-qualified release/press wait around it.
 
-#include "th02/high_scores.h"
+#include "th02/assets/saves.h"
 #include "th02/input.h"
 
 typedef struct {

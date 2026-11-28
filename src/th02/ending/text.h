@@ -40,21 +40,6 @@ typedef struct {
     ENDING_TEXT_PHASE phase;
 } ENDING_TEXT;
 
-// Loads 1..100 46-byte text records into a group that outlives the script.
-RESULT EndingText_Load(
-    READER *reader, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
-    ENDING_TEXT_SCRIPT *out);
-
-// Overlays twelve verdict titles on the story's records, keeping CR/LF and
-// the following bytes up to each terminator, as retail does.
-RESULT EndingText_LoadVerdict(
-    READER *story, READER *titles, const DRAW_TEXT_FONT *font,
-    const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
-
-// Copies the built-in labels and rank strings into the script's group.
-RESULT EndingText_LoadLabels(
-    const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_LABELS *out);
-
 // Clears the text line at X=144..495, Y=332..347, ignoring clipping.
 void EndingText_Clear(void);
 

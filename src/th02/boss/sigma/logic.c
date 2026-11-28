@@ -1,7 +1,7 @@
+#include "th02/assets/sprites.h"
 #include "th02/background.h"
 #include "th02/boss/private.h"
 #include "th02/boss/sigma.h"
-#include "th02/boss/sigma/assets.h"
 #include "th02/boss/strategy.h"
 #include "th02/bullets.h"
 #include "th02/clip.h"

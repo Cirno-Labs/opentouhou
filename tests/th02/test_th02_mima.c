@@ -49,7 +49,7 @@ TEST(mima_banks_borrow_cached_patterns_and_import_palettes_without_dac_writes)
     CHECK_EQ_INT(BossFight_State()->position[1].y, 64);
     CHECK_EQ_INT(BossFight_State()->sprite, 128);
     TestGameplay_State()->assets.patterns = f.assets.patterns;
-    MimaAssets_Free(&assets);
+    Sprites_FreeMima(&assets);
     CHECK_EQ_INT(assets.patterns[0].next, 0);
     Arena_Free(&f.arena);
 }

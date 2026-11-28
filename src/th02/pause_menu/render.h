@@ -2,7 +2,7 @@
 
 // Drawing for the pause menu's prompt and labels.
 
-#include "th02/pause_menu/assets.h"
+#include "th02/assets/scripts.h"
 
 typedef enum {
     PAUSE_MENU_RESUME_TEXT,

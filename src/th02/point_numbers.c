@@ -6,7 +6,6 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
-#include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
 
@@ -59,23 +58,6 @@ static void M_Number(
     M_Glyph(
         font, Math16_Wrap((int32_t)left + 16), top, m_PointNumbers.operand,
         m_PointNumbers.color);
-}
-
-RESULT PointNumberFont_Load(VFS *const files, POINT_NUMBER_FONT *const out)
-{
-    memset(out, 0, sizeof(*out));
-    uint8_t *glyphs;
-    size_t glyphs_size;
-    MUST(SpriteSheet_Load(
-        files, "pointnum.bmp", 8, 8, &g_HeapAllocator, &glyphs, &glyphs_size));
-    RESULT result = OK;
-    if (glyphs_size != sizeof(out->rows)) {
-        result = FAIL("Invalid pointnum.bmp size");
-    } else {
-        memcpy(out->rows, glyphs, sizeof(out->rows));
-    }
-    Mem_Free(glyphs);
-    return result;
 }
 
 void PointNumbers_Init(void)

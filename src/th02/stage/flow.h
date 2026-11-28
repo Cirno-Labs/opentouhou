@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th02/assets/stages.h"
 #include "th02/boss/fight.h"
-#include "th02/stage/data.h"
 
 typedef enum {
     STAGE_FLOW_WAIT,

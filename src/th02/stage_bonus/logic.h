@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th02/assets/scripts.h"
 #include "th02/input.h"
-#include "th02/stage_bonus/assets.h"
 
 typedef enum {
     BONUS_RANK,

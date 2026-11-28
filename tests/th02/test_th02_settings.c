@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "th02/assets/saves.h"
 #include "th02/settings.h"
 
 #include "core/base/memory.h"
@@ -32,7 +33,7 @@ static RESULT M_Read(const uint8_t *bytes, size_t size, TH02_SETTINGS *out)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result = Settings_ReadOriginal(&reader, out);
+    const RESULT result = Saves_ReadSettings(&reader, out);
     Reader_Close(&reader);
     return result;
 }
@@ -112,12 +113,12 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     TH02_SETTINGS settings;
-    CHECK(Result_Ignore(Settings_ReadOriginal(&reader, &settings)));
+    CHECK(Result_Ignore(Saves_ReadSettings(&reader, &settings)));
     CHECK_EQ_INT(Reader_Tell(&reader), 8);
     CHECK_EQ_INT(Reader_Remaining(&reader), 3);
     Reader_Skip(&reader, 4);
     const TH02_SETTINGS before = settings;
-    CHECK(!Result_Ignore(Settings_ReadOriginal(&reader, &settings)));
+    CHECK(!Result_Ignore(Saves_ReadSettings(&reader, &settings)));
     M_Check(&settings, &before);
     Reader_Close(&reader);
 }
@@ -164,8 +165,7 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
             Result_Ignore(Vfs_MountDir(original, "", original_dir, 0, false)));
         CHECK(Result_Ignore(Vfs_MountDir(user, "", user_dir, 0, false)));
         TH02_SETTINGS settings = M_Defaults();
-        CHECK(
-            Result_Ignore(Settings_ImportOriginal(original, user, &settings)));
+        CHECK(Result_Ignore(Saves_ImportSettings(original, user, &settings)));
         const TH02_SETTINGS expected = names[i] == nullptr
             ? (TH02_SETTINGS) { 3, 2, 1, 4, true, true }
             : M_Defaults();
@@ -188,7 +188,7 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
     VFS *empty = Vfs_Create(&g_HeapAllocator);
     TH02_SETTINGS settings = M_Defaults();
     const TH02_SETTINGS before = settings;
-    CHECK(Result_Ignore(Settings_ImportOriginal(empty, empty, &settings)));
+    CHECK(Result_Ignore(Saves_ImportSettings(empty, empty, &settings)));
     M_Check(&settings, &before);
     Vfs_Destroy(empty);
 }
@@ -204,7 +204,7 @@ TEST(invalid_optional_import_reports_failure_without_changing_settings)
     CHECK(Result_Ignore(Vfs_MountDir(original, "", directory, 0, false)));
     TH02_SETTINGS settings = M_Defaults();
     const TH02_SETTINGS before = settings;
-    CHECK(!Result_Ignore(Settings_ImportOriginal(original, user, &settings)));
+    CHECK(!Result_Ignore(Saves_ImportSettings(original, user, &settings)));
     M_Check(&settings, &before);
     Vfs_Destroy(user);
     Vfs_Destroy(original);

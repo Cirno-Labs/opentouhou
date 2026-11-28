@@ -4,7 +4,8 @@
 // from BFNT files and its blitters draw by number. The tiny format packs
 // small images of up to four colors for the tiny blitters.
 
-#include "pc98/zun/bfnt.h"
+#include "core/base/memory.h"
+#include "core/base/result.h"
 
 #define PATTERN_LIMIT 512
 
@@ -31,9 +32,6 @@ void PatternBank_Reset(PATTERN_BANK *bank);
 RESULT PatternBank_Put(
     PATTERN_BANK *bank, uint16_t slot, int32_t width, int32_t height,
     const uint8_t *pixels, uint8_t key);
-
-// Appends a BFNT's images; when the bank fills, those already added stay.
-RESULT PatternBank_AppendBfnt(PATTERN_BANK *bank, const BFNT *sprites);
 
 // Converts a slot of even plane size and up to four colors to the tiny
 // format, which ordinary blitters cannot draw.

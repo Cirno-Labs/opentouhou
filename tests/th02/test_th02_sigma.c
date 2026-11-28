@@ -195,7 +195,7 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 0);
     CHECK(memcmp(&m_Sigma, &retained, sizeof(retained)) == 0);
     g->assets.patterns = f.assets.patterns;
-    SigmaAssets_Free(&assets);
+    Sprites_FreeSigma(&assets);
     CHECK_EQ_INT(assets.patterns.next, 0);
     Clip_Reset();
     TestGameplay_Start(&f);
