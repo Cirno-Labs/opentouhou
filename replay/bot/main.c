@@ -11,6 +11,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#if SNAPSHOT_AVAILABLE
+    #include <errno.h>
+    #include <sys/wait.h>
+    #include <unistd.h>
+#endif
+
 #define M_SEGMENT_FRAMES 150
 #define M_LONGEST_SEGMENT 300
 #define M_LOSING_SEGMENT 3000
@@ -20,6 +26,7 @@
 #define M_STALL 5000
 #define M_DEFAULT_BUDGET 20000
 #define M_SNAPSHOTS 256
+#define M_TAILS 8
 
 typedef struct {
     const char *data;
@@ -78,17 +85,21 @@ typedef enum {
     M_PLAY_CANDIDATE,
 } M_PLAY;
 
-// Leads a request to a snapshot, before count holds.
+// Leads a request to a snapshot, before count holds: request->segment
+// holds of the candidate's own segment, then one run of holds per tail,
+// tails[t] long.
 typedef struct {
     M_PLAY play;
     int32_t limit;
     int32_t segment;
     int32_t count;
+    int32_t tail_count;
+    int32_t tails[M_TAILS];
 } M_REQUEST;
 
 // Tells how a play went: the game quit, or the candidate's frames, score,
-// end, tail length (how far the holds past the segment got) and whether it
-// survived.
+// end, tail length (the longest of its tails survived past the segment)
+// and whether it survived.
 typedef struct {
     bool quit;
     bool alive;
@@ -114,6 +125,8 @@ typedef struct {
     M_HOLDS holds;
     M_HOLDS candidate;
     int32_t segment;
+    int32_t tails[M_TAILS];
+    int32_t tail_count;
     int32_t horizon;
     M_HOLDS request;
     M_NODE *nodes;
@@ -318,14 +331,11 @@ static RESULT M_Replay(M_SEARCH *const search, const int32_t node)
 }
 
 // Plays the candidate's segment (the first request->segment holds), up to
-// the limit, the game's end or a rise of the setbacks, then, without
-// --minimize, its tail (the holds from request->segment to request->count),
-// which reports how far it got but never drops the candidate. With
-// --minimize, only a rise of the setbacks or the game's end keeps the
-// segment, and there is no tail. A candidate that may survive keeps its
-// state at the end of its segment in copy, when not null, and returns true
-// in that snapshot.
-static bool M_PlayCandidate(
+// the limit, the game's end or a rise of the setbacks. With --minimize,
+// only a rise of the setbacks or the game's end keeps the segment. A
+// candidate that may survive keeps its state at the end of its segment in
+// copy, when not null, and returns true in that snapshot.
+static bool M_PlaySegment(
     const M_SEARCH *const search, const M_REQUEST *const request,
     const M_HOLD *const holds, SNAPSHOT_COPY *const copy,
     M_OUTCOME *const outcome)
@@ -358,25 +368,88 @@ static bool M_PlayCandidate(
         return true;
     }
     outcome->alive = true;
-    bool tail_ended = false;
-    bool tail_lost = false;
-    for (int32_t i = request->segment;
-         !minimize && i < request->count && !tail_ended && !tail_lost; i++) {
-        const M_HOLD hold = holds[i];
-        for (int32_t frame = 0;
-             frame < hold.frames && !tail_ended && !tail_lost; frame++) {
-            Bot_WriteInput(search->bot, hold.roles, frame, search->input);
-            if (!game->tick(search->input)) {
-                outcome->quit = true;
-                return false;
-            }
-            outcome->tail++;
-            tail_ended = game->has_ended();
-            tail_lost = game->setbacks() > setbacks;
-        }
-    }
     return false;
 }
+
+// Plays one tail of count holds from the current state and returns how
+// many frames of it survived before the game ended or a setback; never
+// drops the candidate it is played for. Sets *quit when the game quit.
+static int32_t M_PlayTail(
+    const M_SEARCH *const search, const M_HOLD *const holds,
+    const int32_t count, bool *const quit)
+{
+    const RECORDER_GAME *const game = search->game;
+    const int32_t setbacks = game->setbacks();
+    int32_t length = 0;
+    bool ended = false;
+    bool lost = false;
+    for (int32_t i = 0; i < count && !ended && !lost; i++) {
+        const M_HOLD hold = holds[i];
+        for (int32_t frame = 0; frame < hold.frames && !ended && !lost;
+             frame++) {
+            Bot_WriteInput(search->bot, hold.roles, frame, search->input);
+            if (!game->tick(search->input)) {
+                *quit = true;
+                return length;
+            }
+            length++;
+            ended = game->has_ended();
+            lost = game->setbacks() > setbacks;
+        }
+    }
+    return length;
+}
+
+#if SNAPSHOT_AVAILABLE
+// Plays every tail of request in its own forked child of the copy, from
+// the segment's end state, and returns the longest one survived. Leaks no
+// process or descriptor: each child exits once it has written its length,
+// and this waits for every one before returning.
+static int32_t M_PlayTailsForked(
+    const M_SEARCH *const search, const M_HOLD *const tails,
+    const M_REQUEST *const request)
+{
+    int pipes[M_TAILS][2];
+    pid_t pids[M_TAILS];
+    const M_HOLD *at = tails;
+    for (int32_t t = 0; t < request->tail_count; t++) {
+        pids[t] = -1;
+        if (pipe(pipes[t]) == 0) {
+            const pid_t pid = fork();
+            if (pid == 0) {
+                close(pipes[t][0]);
+                bool quit = false;
+                const int32_t length =
+                    M_PlayTail(search, at, request->tails[t], &quit);
+                write(pipes[t][1], &length, sizeof(length));
+                _exit(0);
+            }
+            close(pipes[t][1]);
+            if (pid > 0) {
+                pids[t] = pid;
+            } else {
+                close(pipes[t][0]);
+            }
+        }
+        at += request->tails[t];
+    }
+    int32_t best = 0;
+    for (int32_t t = 0; t < request->tail_count; t++) {
+        if (pids[t] < 0) {
+            continue;
+        }
+        int32_t length = 0;
+        if (read(pipes[t][0], &length, sizeof(length))
+            == (ssize_t)sizeof(length)) {
+            best = MAX(best, length);
+        }
+        close(pipes[t][0]);
+        int status = 0;
+        while (waitpid(pids[t], &status, 0) < 0 && errno == EINTR) {}
+    }
+    return best;
+}
+#endif
 
 // Serves a request in a copy of a snapshot, which keeps the end of a path
 // or of a candidate as a new snapshot.
@@ -395,8 +468,16 @@ static bool M_Serve(
         if (!outcome.quit && Snapshot_Keep(copy)) {
             return true;
         }
-    } else if (M_PlayCandidate(search, &header, holds, copy, &outcome)) {
-        return true;
+    } else {
+        if (M_PlaySegment(search, &header, holds, copy, &outcome)) {
+            return true;
+        }
+#if SNAPSHOT_AVAILABLE
+        if (outcome.alive && !search->args->minimize) {
+            outcome.tail =
+                M_PlayTailsForked(search, holds + header.segment, &header);
+        }
+#endif
     }
     Snapshot_Reply(copy, &outcome, sizeof(outcome));
     return false;
@@ -588,19 +669,22 @@ static int32_t M_AddNode(
 
 // Plays the candidate after the run of parent, from the parent's snapshot
 // or from a fresh start, and adds it as a child when it survives, or gives
-// -1.
+// -1. Without a snapshot, each tail replays the parent and the segment
+// again, from a fresh start, so both modes give the same result.
 static RESULT M_Try(
     M_SEARCH *const search, const int32_t parent, int32_t *const child)
 {
     *child = -1;
-    const M_REQUEST request = {
+    M_REQUEST request = {
         .play = M_PLAY_CANDIDATE,
         .limit =
             MIN(search->args->minimize ? M_LOSING_SEGMENT : M_LONGEST_SEGMENT,
                 search->game->max_frames - search->nodes[parent].frames),
         .segment = search->segment,
         .count = search->candidate.count,
+        .tail_count = search->tail_count,
     };
+    memcpy(request.tails, search->tails, sizeof(request.tails));
     M_OUTCOME outcome;
     SNAPSHOT kept = { .fd = -1 };
     if (search->forked) {
@@ -610,8 +694,29 @@ static RESULT M_Try(
             &kept));
     } else {
         MUST(M_Replay(search, parent));
-        M_PlayCandidate(
+        M_PlaySegment(
             search, &request, search->candidate.holds, nullptr, &outcome);
+        if (outcome.alive && !search->args->minimize) {
+            int32_t best = 0;
+            int32_t offset = request.segment;
+            for (int32_t t = 0; t < request.tail_count; t++) {
+                if (t > 0) {
+                    M_OUTCOME discard;
+                    MUST(M_Replay(search, parent));
+                    M_PlaySegment(
+                        search, &request, search->candidate.holds, nullptr,
+                        &discard);
+                }
+                bool quit = false;
+                const int32_t length = M_PlayTail(
+                    search, search->candidate.holds + offset, request.tails[t],
+                    &quit);
+                FAIL_IF(quit, "the game quit during the run");
+                best = MAX(best, length);
+                offset += request.tails[t];
+            }
+            outcome.tail = best;
+        }
     }
     FAIL_IF(outcome.quit, "the game quit during the run");
     if (outcome.alive) {
@@ -625,20 +730,27 @@ static RESULT M_Try(
     return OK;
 }
 
-// Appends search->horizon frames of random holds to the candidate, the tail
-// that a non-minimizing search reports but never lets drop the candidate.
+// Appends M_TAILS independent runs of search->horizon frames of random
+// holds to the candidate, the tails a non-minimizing search reports (the
+// longest survived) but never lets drop the candidate.
 static void M_AppendTail(M_SEARCH *const search, const bool quiet)
 {
+    search->tail_count = 0;
     if (search->args->minimize) {
         return;
     }
     M_HOLDS *const candidate = &search->candidate;
-    for (int32_t frames = 0; frames < search->horizon;) {
-        M_HOLD hold = M_RandomHold(search->bot, &search->rng, quiet);
-        hold.frames = MIN(hold.frames, search->horizon - frames);
-        frames += hold.frames;
-        M_AddHold(candidate, hold);
+    for (int32_t t = 0; t < M_TAILS; t++) {
+        const int32_t start = candidate->count;
+        for (int32_t frames = 0; frames < search->horizon;) {
+            M_HOLD hold = M_RandomHold(search->bot, &search->rng, quiet);
+            hold.frames = MIN(hold.frames, search->horizon - frames);
+            frames += hold.frames;
+            M_AddHold(candidate, hold);
+        }
+        search->tails[t] = candidate->count - start;
     }
+    search->tail_count = M_TAILS;
 }
 
 // Fills the candidate with random holds of one segment, or of the longest
