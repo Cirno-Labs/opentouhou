@@ -302,93 +302,60 @@ typedef enum {
     BOSS_TALK_WHITE_OUT,
     BOSS_TALK_WHITE_IN,
     BOSS_TALK_GENERIC,
-    BOSS_TALK_DONE,
 } BOSS_TALK_PHASE;
 
 typedef struct {
-    DIALOGUE_SEQUENCE sequence;
-    DIALOGUE_RUNTIME runtime;
-    WAIT wait;
     BOSS_TALK_PHASE phase;
     bool started;
     bool post;
     bool music_started;
     bool prepare_started;
     bool prepared;
-} BOSS_TALK;
+} BOSS_TALK_FLOW;
 
 static BOSS_TALK m_Talk;
-
-static bool M_TalkDialogueStep(const TH02_INPUT *const input)
-{
-    const bool ready = Dialogue_Update(&m_Talk.sequence, input);
-    Stage_SetKeys(m_Talk.runtime.keys);
-    return ready;
-}
+static BOSS_TALK_FLOW m_Flow;
+static BOSS_STATE m_BossState;
 
 static void M_TalkFade(
     const PALETTE_FADE_KIND kind, const BOSS_TALK_PHASE phase)
 {
     Wait_Fade(&m_Talk.wait, kind, 1);
-    m_Talk.phase = phase;
-}
-
-static bool M_TalkFadeReady(void)
-{
-    return Wait_Ready(&m_Talk.wait, nullptr, 0);
-}
-
-static void M_TalkBeginGeneric(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const TH02_SESSION *const session, const bool post)
-{
-    (void)boss;
-    (void)music;
-    Dialogue_Begin(
-        &m_Talk.sequence, patterns, &assets->stages[session->stage],
-        &assets->scripts, &m_Talk.runtime, session->stage, post);
-    m_Talk.phase = BOSS_TALK_GENERIC;
+    m_Flow.phase = phase;
 }
 
 static void M_TalkBegin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
+    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const TH02_SESSION *const session, const bool post,
     const BOSS_TALK_HOOKS *const talk)
 {
-    if (post) {
-        M_TalkBeginGeneric(boss, patterns, assets, music, session, post);
-        return;
-    }
-    if (talk->extra_background) {
+    const DIALOGUE_ASSETS *const stage = &assets->stages[session->stage];
+    if (!post && talk->extra_background) {
         Background_SetMode(TILE_DISABLED);
         Dialogue_BeginPart(
-            &m_Talk.sequence, patterns, &assets->stages[session->stage],
-            &m_Talk.runtime, nullptr, 0);
-        m_Talk.phase = BOSS_TALK_EXTRA_ENTER;
-        return;
-    }
-    if (talk->place != nullptr) {
+            &m_Talk.sequence, patterns, stage, &m_Talk.runtime, nullptr, 0);
+        m_Flow.phase = BOSS_TALK_EXTRA_ENTER;
+    } else if (!post && talk->place != nullptr) {
         Dialogue_BeginIntro(
-            &m_Talk.sequence, patterns, &assets->stages[session->stage],
-            &m_Talk.runtime, session->stage);
-        m_Talk.phase = BOSS_TALK_INTRO;
-        return;
+            &m_Talk.sequence, patterns, stage, &m_Talk.runtime, session->stage);
+        m_Flow.phase = BOSS_TALK_INTRO;
+    } else {
+        Dialogue_Begin(
+            &m_Talk.sequence, patterns, stage, &assets->scripts,
+            &m_Talk.runtime, session->stage, post);
+        m_Flow.phase = BOSS_TALK_GENERIC;
     }
-    M_TalkBeginGeneric(boss, patterns, assets, music, session, post);
 }
 
-static bool M_TalkUpdateCommon(
+static bool M_TalkUpdate(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
     const TH02_SESSION *const session, const bool post,
     const TH02_INPUT *const input, const BOSS_TALK_HOOKS *const talk)
 {
-    const uint8_t stage = session->stage;
     DIALOGUE_SEQUENCE *const sequence = &m_Talk.sequence;
-    if (m_Talk.phase == BOSS_TALK_EXTRA_ENTER) {
-        if (!M_TalkDialogueStep(input)) {
+    if (m_Flow.phase == BOSS_TALK_EXTRA_ENTER) {
+        if (!Dialogue_Update(sequence, input)) {
             return false;
         }
         if (talk->select_patterns != nullptr) {
@@ -399,59 +366,53 @@ static bool M_TalkUpdateCommon(
         sequence->intro_faces[1] = 0;
         sequence->intro_faces[2] = 255;
         Dialogue_NextPart(sequence, sequence->intro_faces, 3);
-        m_Talk.phase = BOSS_TALK_INTRO;
+        m_Flow.phase = BOSS_TALK_INTRO;
     }
-    if (m_Talk.phase == BOSS_TALK_INTRO) {
+    if (m_Flow.phase == BOSS_TALK_INTRO) {
         if (!Dialogue_Update(sequence, input)) {
-            Stage_SetKeys(m_Talk.runtime.keys);
             return false;
         }
         ASSERT(talk->place != nullptr);
         talk->place(boss);
         M_TalkFade(PALETTE_WHITE_OUT, BOSS_TALK_WHITE_OUT);
     }
-    if (m_Talk.phase == BOSS_TALK_WHITE_OUT) {
-        if (!M_TalkFadeReady()) {
+    if (m_Flow.phase == BOSS_TALK_WHITE_OUT) {
+        if (!Wait_Ready(&m_Talk.wait, nullptr, 0)) {
             return false;
         }
         ASSERT(talk->draw_scene != nullptr);
         talk->draw_scene(boss, patterns);
         if (music->boss != nullptr) {
             music->boss(music->context);
-            m_Talk.music_started = true;
+            m_Flow.music_started = true;
         }
         M_TalkFade(PALETTE_WHITE_IN, BOSS_TALK_WHITE_IN);
     }
-    if (m_Talk.phase == BOSS_TALK_WHITE_IN) {
-        if (!M_TalkFadeReady()) {
+    if (m_Flow.phase == BOSS_TALK_WHITE_IN) {
+        if (!Wait_Ready(&m_Talk.wait, nullptr, 0)) {
             return false;
         }
-        Dialogue_Continue(sequence, &assets->scripts, stage);
-        m_Talk.phase = BOSS_TALK_GENERIC;
+        Dialogue_Continue(sequence, &assets->scripts, session->stage);
+        m_Flow.phase = BOSS_TALK_GENERIC;
     }
     const bool ready = Dialogue_Update(sequence, input);
-    Stage_SetKeys(m_Talk.runtime.keys);
-    if (ready && !post && talk->music_after && !m_Talk.music_started
+    if (ready && !post && talk->music_after && !m_Flow.music_started
         && music->boss != nullptr) {
         music->boss(music->context);
-        m_Talk.music_started = true;
+        m_Flow.music_started = true;
     }
     return ready;
 }
 
-void Boss_BeginTalkStage(void)
+// Prepares the dialogue with a one-VSync wait; returns true when ready.
+static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
 {
-    memset(&m_Talk, 0, sizeof(m_Talk));
-}
-
-bool Boss_PrepareTalk(const PATTERN_BANK *const patterns)
-{
-    if (m_Talk.prepared) {
+    if (m_Flow.prepared) {
         return true;
     }
     const STAGE_SCROLL *const scroll = &g_Background->pages;
     ASSERT(scroll->front < 2 && scroll->back < 2);
-    if (!m_Talk.prepare_started) {
+    if (!m_Flow.prepare_started) {
         Player_SyncPositionY(scroll->front);
         Background_ResetScrollPosition();
         Video_AccessPage(0);
@@ -459,7 +420,7 @@ bool Boss_PrepareTalk(const PATTERN_BANK *const patterns)
         Video_AccessPage(1);
         Video_Clear();
         Wait_Delay(&m_Talk.wait, 1);
-        m_Talk.prepare_started = true;
+        m_Flow.prepare_started = true;
         return false;
     }
     if (!Wait_Ready(&m_Talk.wait, nullptr, 0)) {
@@ -475,15 +436,17 @@ bool Boss_PrepareTalk(const PATTERN_BANK *const patterns)
     const PATTERN *const pattern = &patterns->entries[72];
     Draw_SpriteRollTiny(pattern, option.x, option.y);
     Draw_SpriteRollTiny(pattern, Math16_Wrap((int32_t)option.x + 48), option.y);
-    m_Talk.prepared = true;
+    m_Flow.prepared = true;
     return true;
 }
 
-bool Boss_UpdateTalk(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const TH02_SESSION *const session, const bool post,
-    const TH02_INPUT *const input)
+// Runs the stage's pre- or post-fight dialogue through its strategy's talk
+// hooks; returns true when done. Skips the dialogue when its stage text or
+// strategy is missing.
+static bool M_UpdateTalk(
+    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
+    const BOSS_MUSIC *const music, const TH02_SESSION *const session,
+    const bool post, const TH02_INPUT *const input)
 {
     const uint8_t stage = session->stage;
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
@@ -491,37 +454,39 @@ bool Boss_UpdateTalk(
         return true;
     }
     const BOSS_TALK_HOOKS *const talk = &strategy->talk;
-    if (!post && !m_Talk.started && talk->prepare != nullptr) {
-        talk->prepare(boss);
+    if (!post && !m_Flow.started && talk->prepare != nullptr) {
+        talk->prepare(&m_BossState);
     }
     if (assets->stages[stage].boxes == nullptr) {
         return true;
     }
-    if (!m_Talk.started || m_Talk.post != post) {
-        if (!post && stage >= 3 && !Boss_PrepareTalk(patterns)) {
+    if (!m_Flow.started || m_Flow.post != post) {
+        if (!post && stage >= 3 && !M_PrepareTalk(patterns)) {
             return false;
         }
-        m_Talk.started = true;
-        m_Talk.post = post;
+        m_Flow.started = true;
+        m_Flow.post = post;
         if (!post && talk->music_before && music->boss != nullptr) {
             music->boss(music->context);
-            m_Talk.music_started = true;
+            m_Flow.music_started = true;
         }
         if (talk->begin != nullptr) {
-            talk->begin(boss, patterns, assets, music, session, post);
+            talk->begin(
+                &m_Talk, &m_BossState, patterns, assets, music, session, post);
         } else {
-            M_TalkBegin(boss, patterns, assets, music, session, post, talk);
+            M_TalkBegin(patterns, assets, session, post, talk);
         }
     }
-    if (talk->update != nullptr) {
-        return talk->update(
-            boss, patterns, assets, music, session, post, input);
-    }
-    return M_TalkUpdateCommon(
-        boss, patterns, assets, music, session, post, input, talk);
+    const bool ready = talk->update != nullptr
+        ? talk->update(
+              &m_Talk, &m_BossState, patterns, assets, music, session, post,
+              input)
+        : M_TalkUpdate(
+              &m_BossState, patterns, assets, music, session, post, input,
+              talk);
+    Stage_SetKeys(m_Talk.runtime.keys);
+    return ready;
 }
-
-static BOSS_STATE m_BossState;
 
 const BOSS_STATE *Boss_State(void)
 {
@@ -534,6 +499,12 @@ void Boss_InitFight(void)
     Boss_InitAllStrategies();
 }
 
+void Boss_BeginTalkStage(void)
+{
+    memset(&m_Talk, 0, sizeof(m_Talk));
+    memset(&m_Flow, 0, sizeof(m_Flow));
+}
+
 void Boss_BeginFightStage(void)
 {
     Boss_BeginStage(&m_BossState);
@@ -544,8 +515,7 @@ bool Boss_BeginFight(
     const BOSS_MUSIC *const music, const TH02_SESSION *const session,
     const TH02_INPUT *const input)
 {
-    if (!Boss_UpdateTalk(
-            &m_BossState, patterns, assets, music, session, false, input)) {
+    if (!M_UpdateTalk(patterns, assets, music, session, false, input)) {
         return false;
     }
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
@@ -572,8 +542,13 @@ BOSS_RESULT Boss_Update(
     if (strategy == nullptr) {
         return BOSS_FINISHED;
     }
-    return strategy->update(
-        &m_BossState, patterns, assets, music, session, input);
+    const BOSS_RESULT result =
+        strategy->update(&m_BossState, patterns, assets, music, session, input);
+    if (result != BOSS_WAIT || strategy->talk.transition == nullptr) {
+        return result;
+    }
+    return strategy->talk.transition(
+        &m_Talk, &m_BossState, patterns, assets, music, session, input);
 }
 
 bool Boss_EndFight(
@@ -583,8 +558,7 @@ bool Boss_EndFight(
 {
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
     return strategy == nullptr || !strategy->post_dialogue
-        || Boss_UpdateTalk(
-               &m_BossState, patterns, assets, music, session, true, input);
+        || M_UpdateTalk(patterns, assets, music, session, true, input);
 }
 
 bool Boss_HasMidboss(const uint8_t stage)

@@ -887,7 +887,9 @@ const BOSS_STRATEGY g_BossMeira = {
     .post_dialogue = true,
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
-    .talk = { .prepare = M_Prepare,
-              .place = M_Place,
-              .draw_scene = M_DrawEntrance },
+    .talk = {
+        .prepare = M_Prepare,
+        .place = M_Place,
+        .draw_scene = M_DrawEntrance,
+    },
 };

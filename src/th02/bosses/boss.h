@@ -1,11 +1,13 @@
 #pragma once
 
 #include "th02/assets/sprites.h"
+#include "th02/dialogue.h"
 #include "th02/display/palette.h"
 #include "th02/display/patterns.h"
 #include "th02/entity.h"
 #include "th02/input.h"
 #include "th02/session.h"
+#include "th02/wait.h"
 
 #define BOSS_DEFEAT_INVINCIBILITY_FRAMES 200
 
@@ -40,22 +42,32 @@ typedef struct {
     void *context;
 } BOSS_MUSIC;
 
+// The dialogue state that every boss talk shares, reset at stage entry.
+typedef struct {
+    DIALOGUE_SEQUENCE sequence;
+    DIALOGUE_RUNTIME runtime;
+    DIALOGUE_SUMMON summon;
+    WAIT wait;
+} BOSS_TALK;
+
 // One stage's talk hooks: the common flow fades out, lets the boss place
 // itself and draw its reveal, fades in and continues the script; a boss
 // whose dialogue doesn't fit that shape sets begin/update instead, taking
-// over the whole flow. Every hook is optional except where noted.
+// over the whole flow. The talk's keys go to the stage after each update.
+// Every hook is optional except where noted.
 typedef struct {
     // One-time setup before the first box of the pre-fight dialogue runs
     // (Meira forces her entrance sprite here).
     void (*prepare)(BOSS_STATE *boss);
     // Overrides the common flow below; begin and update are set together.
     void (*begin)(
-        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const BOSS_MUSIC *music, const TH02_SESSION *session, bool post);
+        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
+        const TH02_SESSION *session, bool post);
     bool (*update)(
-        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const BOSS_MUSIC *music, const TH02_SESSION *session, bool post,
-        const TH02_INPUT *input);
+        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
+        const TH02_SESSION *session, bool post, const TH02_INPUT *input);
     // Common flow: required unless begin/update override it.
     void (*place)(BOSS_STATE *boss);
     void (*draw_scene)(const BOSS_STATE *boss, const PATTERN_BANK *patterns);
@@ -69,13 +81,12 @@ typedef struct {
     bool extra_background;
     bool music_before;
     bool music_after;
-    // Runs the boss's own post-defeat form change, when it has one (Mima);
-    // reached through Boss_GetStrategy(stage)->talk.transition by the
-    // boss's own update, once it lands.
+    // Runs the boss's mid-fight dialogue (Mima's form change) while its
+    // update returns BOSS_WAIT, and returns the fight's result instead.
     BOSS_RESULT (*transition)(
-        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const BOSS_MUSIC *music, const TH02_SESSION *session,
-        const TH02_INPUT *input);
+        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
+        TH02_SESSION *session, const TH02_INPUT *input);
 } BOSS_TALK_HOOKS;
 
 // One boss's lifecycle, calling back into the shared boss state.
@@ -96,7 +107,7 @@ typedef struct {
     bool (*midboss_invalidate)(BOSS_STATE *boss);
     void (*midboss_update)(
         BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank);
-    // The stage's dialogue entrance/reveal hooks; see talk.h.
+    // The stage's dialogue entrance/reveal hooks.
     BOSS_TALK_HOOKS talk;
 } BOSS_STRATEGY;
 
@@ -184,17 +195,6 @@ void Boss_UpdateMidboss(
 
 // Clears dialogue cursors and entrance state at stage entry.
 void Boss_BeginTalkStage(void);
-
-// Prepares the dialogue with a one-VSync wait; returns true when ready.
-bool Boss_PrepareTalk(const PATTERN_BANK *patterns);
-
-// Runs the stage's pre- or post-fight dialogue through its strategy's talk
-// hooks; returns true when done. Skips the dialogue when its stage text or
-// strategy is missing (no boss landed on that stage yet).
-bool Boss_UpdateTalk(
-    BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-    const BOSS_MUSIC *music, const TH02_SESSION *session, bool post,
-    const TH02_INPUT *input);
 
 // Returns the lifecycle of the stage's boss, or nullptr when it hasn't
 // landed yet; callers must handle a null result without crashing.

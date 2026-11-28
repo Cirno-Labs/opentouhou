@@ -1205,5 +1205,7 @@ const BOSS_STRATEGY g_BossStones = {
     .post_dialogue = true,
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
-    .talk = { .music_after = true },
+    .talk = {
+        .music_after = true,
+    },
 };

@@ -1239,8 +1239,10 @@ const BOSS_STRATEGY g_BossSigma = {
     .post_dialogue = true,
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
-    .talk = { .place = M_TalkPlace,
-              .draw_scene = M_TalkDrawBody,
-              .select_patterns = M_TalkSelectPatterns,
-              .extra_background = true },
+    .talk = {
+        .place = M_TalkPlace,
+        .draw_scene = M_TalkDrawBody,
+        .select_patterns = M_TalkSelectPatterns,
+        .extra_background = true,
+    },
 };
