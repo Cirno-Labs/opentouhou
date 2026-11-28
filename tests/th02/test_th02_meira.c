@@ -38,7 +38,7 @@ static void M_MeiraFlight(FIXTURE *const f)
     M_BeginCore(TestBossFight_State(), (uint8_t)f->session.rank);
     TestBossFight_State()->damage = 701;
     M_MeiraStep(f, 90);
-    TestBossFight_State()->position[g_Stage->scroll.back] =
+    TestBossFight_State()->position[g_Background->pages.back] =
         (ENTITY_POINT) { 16, 48 };
     M_MeiraStep(f, 80);
     TestBossFight_State()->damage = 1501;
@@ -109,7 +109,8 @@ TEST(
     SHOT *const shot = &m_Shots.slots[0];
     shot->state = ENTITY_ACTIVE;
     shot->sprite = 50;
-    shot->position[p_Stage->scroll.back] = (ENTITY_POINT) { 208 * 16, 80 * 16 };
+    shot->position[p_Background->pages.back] =
+        (ENTITY_POINT) { 208 * 16, 80 * 16 };
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(Boss_State()->damage, 71);
     CHECK_EQ_INT(m_Score.delta, 6);
@@ -142,7 +143,7 @@ TEST(stage_two_midboss_defeat_clears_shared_flag_after_three_sprite_bursts)
         (ENTITY_POINT) { 192, 64 };
     TestBossFight_State()->phase_frame = 320;
     TestBossFight_State()->damage = 380;
-    p_Stage->scroll.line = 240;
+    p_Background->pages.line = 240;
     m_Bomb.active = 1;
     p_Stage->world.midboss_active = 1;
     m_Player.invincibility = 17;
@@ -150,7 +151,7 @@ TEST(stage_two_midboss_defeat_clears_shared_flag_after_three_sprite_bursts)
     CHECK_EQ_INT(Boss_State()->damage, 381);
     CHECK_EQ_INT(Boss_State()->defeated, 0);
     CHECK_EQ_INT(m_Score.delta, 1);
-    p_Stage->scroll.line = 239;
+    p_Background->pages.line = 239;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(Boss_State()->damage, 382);
     CHECK_EQ_INT(Boss_State()->defeated, 1);
@@ -201,7 +202,7 @@ TEST(stage_two_midboss_chase_bullets_read_live_performance_page_and_bomb)
     CHECK_EQ_INT(g_Bullets->slots[0].position[0].y, 96 * 16);
     TestBossFight_State()->phase_frame = 391;
     m_Performance.value = 24;
-    p_Stage->scroll.back = 1;
+    p_Background->pages.back = 1;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
     CHECK_EQ_INT(g_Bullets->slots[1].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Bullets->slots[1].speed, 45);
@@ -225,7 +226,7 @@ TEST(stage_two_midboss_timeout_waits_for_no_hit_without_award_or_sound)
         (ENTITY_POINT) { 192, 64 };
     TestBossFight_State()->phase_frame = 1600;
     TestBossFight_State()->damage = 380;
-    p_Stage->scroll.line = 240;
+    p_Background->pages.line = 240;
     m_Bomb.active = 1;
     p_Stage->world.frame = 2;
     M_MidbossUpdateCore(TestBossFight_State(), &game->assets.patterns);
@@ -327,11 +328,11 @@ TEST(meira_changes_phase_only_after_the_source_pattern_completes)
     CHECK_EQ_INT(m_Meira.pattern, 1);
     CHECK_EQ_INT(m_Meira.phase, MEIRA_OPENING);
     TestBossFight_State()->damage = 700;
-    TestBossFight_State()->position[g_Stage->scroll.back] =
+    TestBossFight_State()->position[g_Background->pages.back] =
         (ENTITY_POINT) { 16, 48 };
     M_MeiraStep(&f, 80);
     CHECK_EQ_INT(m_Meira.pattern, 2);
-    TestBossFight_State()->position[p_Stage->scroll.back].x = 192;
+    TestBossFight_State()->position[p_Background->pages.back].x = 192;
     M_MeiraStep(&f, 155);
     CHECK_EQ_INT(m_Meira.pattern, 3);
     TestBossFight_State()->damage = 701;
@@ -453,7 +454,7 @@ TEST(meira_flowers_keep_easy_parity_wrap_and_deferred_cleanup)
     CHECK_EQ_INT(m_Meira.flower_fire_i, 1);
     CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(
-        g_Bullets->slots[0].position[g_Stage->scroll.back].x,
+        g_Bullets->slots[0].position[g_Background->pages.back].x,
         (origin.x + 12) * 16);
     CHECK_EQ_INT(g_Bullets->slots[1].state, ENTITY_FREE);
     CHECK_EQ_INT(m_Meira.flowers[0].flag, ENTITY_REMOVE);
@@ -478,12 +479,12 @@ TEST(meira_trail_cleanup_requires_both_coordinates_to_differ)
         TestBossFight_State()->position[0] = trail[i];
         M_MeiraStep(&f, (int16_t)(55 + i * 8));
     }
-    p_Stage->scroll.back = 1;
+    p_Background->pages.back = 1;
     TestBossFight_State()->position[1] = (ENTITY_POINT) { 32, 16 };
     M_MeiraStep(&f, 49);
     memset(&p_Background->cache, 0, sizeof(p_Background->cache));
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     TestBossFight_State()->position[0] = (ENTITY_POINT) { 192, 48 };
     TestBossFight_State()->position[1] = (ENTITY_POINT) { 224, 80 };
     M_InvalidateCore(TestBossFight_State());

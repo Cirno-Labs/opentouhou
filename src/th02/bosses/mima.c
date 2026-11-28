@@ -158,7 +158,7 @@ static MIMA m_Mima;
 
 static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 {
-    return &boss->position[g_Stage->scroll.back];
+    return &boss->position[g_Background->pages.back];
 }
 
 static ENTITY_POINT M_Aim(const int16_t x, const int16_t y, const int16_t speed)
@@ -180,17 +180,17 @@ static void M_MoveToward(BOSS_STATE *const boss)
 static void M_Star(const int delta)
 {
     Bullets_AddSprites(
-        g_Stage->scroll.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
+        g_Background->pages.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
         m_Mima.star_angle + delta, BULLET_MOTION_BOUNCE_VERTICAL, 85, 80);
 }
 
 static void M_RandomPair(void)
 {
     Bullets_AddSprites(
-        g_Stage->scroll.back, m_Mima.ball_origin.x, m_Mima.ball_origin.y, 2,
+        g_Background->pages.back, m_Mima.ball_origin.x, m_Mima.ball_origin.y, 2,
         BULLET_RANDOM_SPEED, 86, 60);
     Bullets_AddPellets(
-        g_Stage->scroll.back, m_Mima.ball_origin.x, m_Mima.ball_origin.y, 2,
+        g_Background->pages.back, m_Mima.ball_origin.x, m_Mima.ball_origin.y, 2,
         BULLET_RANDOM_SPEED, 60);
 }
 
@@ -239,7 +239,7 @@ static void M_BodyHit(BOSS_STATE *const boss)
             Player_BeginInvincibility(BOSS_DEFEAT_INVINCIBILITY_FRAMES);
         }
     }
-    const ENTITY_POINT player = g_Player->position[g_Stage->scroll.front];
+    const ENTITY_POINT player = g_Player->position[g_Background->pages.front];
     if (player.x > Math16_Wrap((int32_t)p.x + 16)
         && player.x < Math16_Wrap((int32_t)p.x + 112) && player.y > p.y
         && player.y < Math16_Wrap((int32_t)p.y + 80)) {
@@ -255,10 +255,12 @@ static void M_Spheres(const PATTERN_BANK *const patterns)
             m_Mima.inactive_spheres++;
             continue;
         }
-        const ENTITY_POINT p = m_Mima.sphere_position[g_Stage->scroll.back][i];
+        const ENTITY_POINT p =
+            m_Mima.sphere_position[g_Background->pages.back][i];
         int16_t ignored = 0;
         Boss_Hit(&ignored, Math16_Wrap((int32_t)p.x + 4), p.y, 24, 32, 0, 1);
-        const ENTITY_POINT player = g_Player->position[g_Stage->scroll.front];
+        const ENTITY_POINT player =
+            g_Player->position[g_Background->pages.front];
         if (player.x > Math16_Wrap((int32_t)p.x - 16)
             && player.x < Math16_Wrap((int32_t)p.x + 16)
             && player.y > Math16_Wrap((int32_t)p.y - 16)
@@ -272,9 +274,10 @@ static void M_Spheres(const PATTERN_BANK *const patterns)
 static void M_SphereCleanup(void)
 {
     for (int i = 0; i < MIMA_SPHERE_COUNT; i++) {
-        const ENTITY_POINT p = m_Mima.sphere_position[g_Stage->scroll.back][i];
+        const ENTITY_POINT p =
+            m_Mima.sphere_position[g_Background->pages.back][i];
         if (m_Mima.sphere_active[i] != 0 && p.y > -16 && p.y < 382) {
-            Background_Mark(g_Stage->scroll.line, p.x, p.y, 32, 32);
+            Background_Mark(g_Background->pages.line, p.x, p.y, 32, 32);
             if (m_Mima.sphere_active[i] == 2) {
                 m_Mima.sphere_active[i] = 0;
             }
@@ -345,11 +348,11 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t rank)
     }
     if ((boss->phase_frame % 32) == 0) {
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.pellet_origin.x,
+            g_Background->pages.back, m_Mima.pellet_origin.x,
             m_Mima.pellet_origin.y, (Random_RingU8And(0x0F) + 0x38),
             m_Mima.ring, 60);
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.pellet_origin.x,
+            g_Background->pages.back, m_Mima.pellet_origin.x,
             m_Mima.pellet_origin.y, 0x00, m_Mima.groups[m_Mima.form], 40);
     }
 }
@@ -426,7 +429,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
                 angle = BULLET_RING32;
             }
             Bullets_AddPellets(
-                g_Stage->scroll.back, m_Mima.shot_origin.x,
+                g_Background->pages.back, m_Mima.shot_origin.x,
                 m_Mima.shot_origin.y, 0x00, angle, 60);
         }
     } else {
@@ -470,10 +473,12 @@ static void M_Orbit(
     } else if (boss->phase_frame < 96) {
         m_Mima.orbit_radius = Math16_Wrap((int32_t)m_Mima.orbit_radius + (4));
         for (i = 0, angle = m_Mima.orbit_angle; i < 4; i++, angle += 0x40) {
-            m_Mima.sphere_position[g_Stage->scroll.back][i].x = Math16_PolarX(
-                (m_Mima.orbit_center.x >> 4), m_Mima.orbit_radius, angle);
-            m_Mima.sphere_position[g_Stage->scroll.back][i].y = Math16_PolarY(
-                (m_Mima.orbit_center.y >> 4), m_Mima.orbit_radius, angle);
+            m_Mima.sphere_position[g_Background->pages.back][i].x =
+                Math16_PolarX(
+                    (m_Mima.orbit_center.x >> 4), m_Mima.orbit_radius, angle);
+            m_Mima.sphere_position[g_Background->pages.back][i].y =
+                Math16_PolarY(
+                    (m_Mima.orbit_center.y >> 4), m_Mima.orbit_radius, angle);
         }
     } else {
         m_Mima.orbit_center.x =
@@ -495,23 +500,23 @@ static void M_Orbit(
                 Bullets_SetSpawnLayers(0);
                 for (i = 0; i < 4; i++) {
                     left =
-                        (m_Mima.sphere_position[g_Stage->scroll.back][i].x
+                        (m_Mima.sphere_position[g_Background->pages.back][i].x
                          + 12);
                     top =
-                        (m_Mima.sphere_position[g_Stage->scroll.back][i].y
+                        (m_Mima.sphere_position[g_Background->pages.back][i].y
                          + 12);
                     for (j = 0,
                         angle = ((i * 0x40) + m_Mima.orbit_angle - 0x40);
                          j < 16; j++, angle += 8) {
                         Bullets_AddPellets(
-                            g_Stage->scroll.back, left, top, angle,
+                            g_Background->pages.back, left, top, angle,
                             BULLET_SINGLE, 35);
                     }
                     for (j = 0,
                         angle = ((i * 0x40) + m_Mima.orbit_angle - 0x3C);
                          j < 16; j++, angle += 8) {
                         Bullets_AddPellets(
-                            g_Stage->scroll.back, left, top, angle,
+                            g_Background->pages.back, left, top, angle,
                             BULLET_SINGLE, (35 - j));
                     }
                     m_Mima.sphere_active[i] = 2;
@@ -539,14 +544,14 @@ static void M_Orbit(
                 angle = (m_Mima.orbit_angle + 8);
                 for (i = 0; i < 4; i++, angle += 0x40) {
                     left =
-                        (m_Mima.sphere_position[g_Stage->scroll.back][i].x
+                        (m_Mima.sphere_position[g_Background->pages.back][i].x
                          + 12);
                     top =
-                        (m_Mima.sphere_position[g_Stage->scroll.back][i].y
+                        (m_Mima.sphere_position[g_Background->pages.back][i].y
                          + 12);
                     for (j = 0; j < 48; j += 12) {
                         Bullets_AddPellets(
-                            g_Stage->scroll.back, left, top, (angle + j),
+                            g_Background->pages.back, left, top, (angle + j),
                             BULLET_SINGLE, (j + 35));
                     }
                 }
@@ -577,10 +582,12 @@ static void M_Orbit(
             boss->sprite = 128;
         }
         for (i = 0, angle = m_Mima.orbit_angle; i < 4; i++, angle += 0x40) {
-            m_Mima.sphere_position[g_Stage->scroll.back][i].x = Math16_PolarX(
-                (m_Mima.orbit_center.x >> 4), m_Mima.orbit_radius, angle);
-            m_Mima.sphere_position[g_Stage->scroll.back][i].y = Math16_PolarY(
-                (m_Mima.orbit_center.y >> 4), m_Mima.orbit_radius, angle);
+            m_Mima.sphere_position[g_Background->pages.back][i].x =
+                Math16_PolarX(
+                    (m_Mima.orbit_center.x >> 4), m_Mima.orbit_radius, angle);
+            m_Mima.sphere_position[g_Background->pages.back][i].y =
+                Math16_PolarY(
+                    (m_Mima.orbit_center.y >> 4), m_Mima.orbit_radius, angle);
         }
     }
     m_Mima.orbit_angle += 5;
@@ -643,8 +650,9 @@ static void M_Spiral(BOSS_STATE *const boss, const uint8_t rank)
     }
     if ((boss->phase_frame > 100) && ((boss->phase_frame % (8 - rank)) == 0)) {
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
-            m_Mima.spiral_angle, m_Mima.ball_group, m_Mima.spiral_speed);
+            g_Background->pages.back, m_Mima.lower_origin.x,
+            m_Mima.lower_origin.y, m_Mima.spiral_angle, m_Mima.ball_group,
+            m_Mima.spiral_speed);
         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
     }
 }
@@ -668,27 +676,27 @@ static void M_Fan(BOSS_STATE *const boss, const uint8_t rank)
         boss->sprite = 134;
     } else if (boss->phase_frame <= 132) {
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
-            m_Mima.fan_angle, BULLET_MIRROR, 90);
+            g_Background->pages.back, m_Mima.lower_origin.x,
+            m_Mima.lower_origin.y, m_Mima.fan_angle, BULLET_MIRROR, 90);
         m_Mima.fan_angle += 3;
     } else if (boss->phase_frame <= 150) {
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
-            m_Mima.fan_angle, BULLET_MIRROR, 90);
+            g_Background->pages.back, m_Mima.lower_origin.x,
+            m_Mima.lower_origin.y, m_Mima.fan_angle, BULLET_MIRROR, 90);
         m_Mima.fan_angle += -3;
     } else if (boss->phase_frame <= 226) {
         if ((boss->phase_frame % 8) == 1) {
             if (m_Mima.form == 0) {
                 Bullets_AddPellets(
-                    g_Stage->scroll.back, m_Mima.lower_origin.x,
+                    g_Background->pages.back, m_Mima.lower_origin.x,
                     m_Mima.lower_origin.y, 0x40, BULLET_FAN3, 90);
             } else {
                 Bullets_AddPellets(
-                    g_Stage->scroll.back, m_Mima.lower_origin.x,
+                    g_Background->pages.back, m_Mima.lower_origin.x,
                     m_Mima.lower_origin.y, (Random_RingU8And(0x3F) + 0x20),
                     BULLET_SINGLE, 80);
                 Bullets_AddPellets(
-                    g_Stage->scroll.back, m_Mima.lower_origin.x,
+                    g_Background->pages.back, m_Mima.lower_origin.x,
                     m_Mima.lower_origin.y, (Random_RingU8And(0x3F) + 0x20),
                     BULLET_SINGLE, 80);
             }
@@ -815,21 +823,22 @@ static void M_Cross(BOSS_STATE *const boss, const uint8_t rank)
         boss->sprite = 134;
         m_Mima.cross_angle = 0x04;
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
-            (m_Mima.cross_angle + 8), BULLET_FAN3, 80);
+            g_Background->pages.back, m_Mima.lower_origin.x,
+            m_Mima.lower_origin.y, (m_Mima.cross_angle + 8), BULLET_FAN3, 80);
         Bullets_AddPellets(
-            g_Stage->scroll.back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
-            (0x78 - m_Mima.cross_angle), BULLET_FAN3, 80);
+            g_Background->pages.back, m_Mima.lower_origin.x,
+            m_Mima.lower_origin.y, (0x78 - m_Mima.cross_angle), BULLET_FAN3,
+            80);
         m_Mima.cross_angle += 10;
     } else if (boss->phase_frame <= 160) {
         if ((boss->phase_frame % 10) == 0) {
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
             Bullets_AddPellets(
-                g_Stage->scroll.back, m_Mima.lower_origin.x,
+                g_Background->pages.back, m_Mima.lower_origin.x,
                 m_Mima.lower_origin.y, (m_Mima.cross_angle + 8), BULLET_FAN3,
                 80);
             Bullets_AddPellets(
-                g_Stage->scroll.back, m_Mima.lower_origin.x,
+                g_Background->pages.back, m_Mima.lower_origin.x,
                 m_Mima.lower_origin.y, (0x78 - m_Mima.cross_angle), BULLET_FAN3,
                 80);
             m_Mima.cross_angle += 10;
@@ -873,26 +882,29 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
     } else {
         m_Mima.expand_radius = Math16_Wrap((int32_t)m_Mima.expand_radius + (2));
         for (i = 0, angle = m_Mima.expand_angle; i < 4; i++, angle += 0x40) {
-            m_Mima.sphere_position[g_Stage->scroll.back][i].x = Math16_PolarX(
-                m_Mima.expand_center.x, m_Mima.expand_radius, angle);
-            m_Mima.sphere_position[g_Stage->scroll.back][i].y = Math16_PolarY(
-                m_Mima.expand_center.y, m_Mima.expand_radius, angle);
+            m_Mima.sphere_position[g_Background->pages.back][i].x =
+                Math16_PolarX(
+                    m_Mima.expand_center.x, m_Mima.expand_radius, angle);
+            m_Mima.sphere_position[g_Background->pages.back][i].y =
+                Math16_PolarY(
+                    m_Mima.expand_center.y, m_Mima.expand_radius, angle);
             if (((180 - (rank * 16)) < m_Mima.expand_radius)
                 && ((boss->phase_frame & 3) == 0)) {
                 Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
-                if ((m_Mima.sphere_position[g_Stage->scroll.back][i].x > 0)
-                    && (m_Mima.sphere_position[g_Stage->scroll.back][i].x
+                if ((m_Mima.sphere_position[g_Background->pages.back][i].x > 0)
+                    && (m_Mima.sphere_position[g_Background->pages.back][i].x
                         < 0x1A0)
-                    && (m_Mima.sphere_position[g_Stage->scroll.back][i].y > 0)
-                    && (m_Mima.sphere_position[g_Stage->scroll.back][i].y
+                    && (m_Mima.sphere_position[g_Background->pages.back][i].y
+                        > 0)
+                    && (m_Mima.sphere_position[g_Background->pages.back][i].y
                         < 0x190)) {
                     pellet_angle = (m_Mima.form == 0)
                         ? ((i * 0x40) + m_Mima.expand_angle + 0x40)
                         : ((i * 0x40) + m_Mima.expand_angle + 0x60);
                     Bullets_AddPellets(
-                        g_Stage->scroll.back,
-                        m_Mima.sphere_position[g_Stage->scroll.back][i].x,
-                        m_Mima.sphere_position[g_Stage->scroll.back][i].y,
+                        g_Background->pages.back,
+                        m_Mima.sphere_position[g_Background->pages.back][i].x,
+                        m_Mima.sphere_position[g_Background->pages.back][i].y,
                         pellet_angle, BULLET_SINGLE, 128);
                 }
             }
@@ -919,7 +931,7 @@ static void M_Balls(BOSS_STATE *const boss, const uint8_t rank)
         if (boss->phase_frame & 1) {
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
             Bullets_AddSprites(
-                g_Stage->scroll.back, m_Mima.ball_origin.x,
+                g_Background->pages.back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, m_Mima.ball_angle, BULLET_MIRROR, 86, 50);
             m_Mima.ball_angle += m_Mima.angle_step;
         }
@@ -971,11 +983,11 @@ static void M_AimedBalls(BOSS_STATE *const boss, const uint8_t rank)
     if (boss->phase_frame < 190) {
         if ((boss->phase_frame & 0x1F) == 0) {
             Bullets_AddSprites(
-                g_Stage->scroll.back, m_Mima.ball_origin.x,
+                g_Background->pages.back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, 0, BULLET_FAN5_MEDIUM_AIMED, 86, 90);
         } else if ((boss->phase_frame & 0x1F) == 16) {
             Bullets_AddSprites(
-                g_Stage->scroll.back, m_Mima.ball_origin.x,
+                g_Background->pages.back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, 0, BULLET_FAN4_MEDIUM_AIMED, 86, 90);
         }
     } else {
@@ -1202,7 +1214,7 @@ static void M_Control(
 static void M_DrawBody(
     const BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
-    const ENTITY_POINT position = boss->position[g_Stage->scroll.back];
+    const ENTITY_POINT position = boss->position[g_Background->pages.back];
     for (int part = 0; part < 3; part++) {
         const int id = boss->sprite + part;
         ASSERT(id >= 0 && id < PATTERN_LIMIT);
@@ -1273,15 +1285,15 @@ static void M_BeginScene(BOSS_STATE *const boss, const uint8_t rank)
     }
     M_Rank(rank);
     Background_SetMode(TILE_DISABLED);
-    Video_AccessPage(g_Stage->scroll.front);
+    Video_AccessPage(g_Background->pages.front);
     Video_Clear();
-    Video_AccessPage(g_Stage->scroll.back);
+    Video_AccessPage(g_Background->pages.back);
     Video_Clear();
     Draw_ChargerSetColor(11);
     Draw_ClipSetSidePanel();
-    Video_AccessPage(g_Stage->scroll.front);
+    Video_AccessPage(g_Background->pages.front);
     Draw_BoxFill(g_Clip, 416, 0, 639, 399);
-    Video_AccessPage(g_Stage->scroll.back);
+    Video_AccessPage(g_Background->pages.back);
     Draw_BoxFill(g_Clip, 416, 0, 639, 399);
     Draw_ChargerOff();
     Draw_ClipSetPlayfield();
@@ -1290,8 +1302,8 @@ static void M_BeginScene(BOSS_STATE *const boss, const uint8_t rank)
 static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
 {
     M_SphereCleanup();
-    boss->position[g_Stage->scroll.back] =
-        boss->position[g_Stage->scroll.front];
+    boss->position[g_Background->pages.back] =
+        boss->position[g_Background->pages.front];
     const CLIP full = { 0, 0, 639, 399 };
     Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
@@ -1340,11 +1352,11 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
         m_Mima.ended = true;
         return BOSS_FINISHED;
     }
-    Video_AccessPage(g_Stage->scroll.front);
+    Video_AccessPage(g_Background->pages.front);
     Draw_ChargerSetColor(0);
     Draw_BoxFill(
         g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
-    Video_AccessPage(g_Stage->scroll.back);
+    Video_AccessPage(g_Background->pages.back);
     Draw_BoxFill(
         g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
     Draw_ChargerOff();

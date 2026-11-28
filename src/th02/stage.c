@@ -1,3 +1,4 @@
+#include "th02/background_private.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
@@ -33,7 +34,7 @@ void Stage_Begin(const uint8_t stage, const bool reduce_effects)
 void Stage_Reset(void)
 {
     memset(&m_Stage.world, 0, sizeof(m_Stage.world));
-    memset(&m_Stage.scroll, 0, sizeof(m_Stage.scroll));
+    memset(&p_Background->pages, 0, sizeof(p_Background->pages));
 }
 
 void Stage_SetKeys(const uint16_t keys)
@@ -78,7 +79,7 @@ void Stage_SetVSyncCount(const uint16_t count)
 
 void Stage_ClearRowChange(void)
 {
-    m_Stage.scroll.row_changed = 0;
+    p_Background->pages.row_changed = 0;
 }
 
 void Stage_SetMidbossActive(const bool active)
@@ -94,18 +95,6 @@ void Stage_AdvanceFrame(void)
 void Stage_SetProgression(const uint8_t progression)
 {
     m_Stage.world.progression = progression;
-}
-
-void Stage_ResetScrollPosition(void)
-{
-    m_Stage.scroll.line = 0;
-    m_Stage.scroll.address = 0;
-}
-
-void Stage_ResetPages(void)
-{
-    m_Stage.scroll.front = 1;
-    m_Stage.scroll.back = 0;
 }
 
 typedef enum {
@@ -137,17 +126,18 @@ void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
     static const int16_t midboss_rows[] = { 116, 80, 103, 944, -1, 200 };
     Stage_SetMidbossRow(midboss_rows[stage]);
     Stage_SetProgression(0);
-    p_Stage->scroll.speed = stage == 3 ? 2 : 1;
-    p_Stage->scroll.interval = stage == 3 || stage == 4 ? 1
-        : stage == 5                                    ? 2
-                                                        : 4;
+    Background_SetScrollRate(
+        stage == 3 ? 2 : 1,
+        stage == 3 || stage == 4 ? 1
+            : stage == 5         ? 2
+                                 : 4);
 }
 STAGE_FLOW_RESULT Stage_EnterBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const BOSS_MUSIC *const music, const TH02_SESSION *const session,
     const TH02_INPUT *const input)
 {
-    if (m_Flow.phase == STAGE_FLOW_SCROLL && g_Stage->scroll.done == 1) {
+    if (m_Flow.phase == STAGE_FLOW_SCROLL && g_Background->pages.done == 1) {
         Stage_SetProgression(1);
         if (g_Stage->index == 3) {
             m_Flow.after_tile_effect = false;
@@ -163,7 +153,7 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
     }
     Enemies_RemoveAll();
     m_Flow.enemy_updates = false;
-    p_Stage->scroll.cycle = 255;
+    Background_StopCycling();
     m_Flow.phase = STAGE_FLOW_FIGHT;
     return STAGE_FLOW_BOSS_STARTED;
 }
@@ -193,7 +183,7 @@ void Stage_UpdateEnemies(
 {
     if (m_Flow.enemy_updates) {
         Enemies_Update(
-            Background_ScrollPages(), g_Stage->scroll.moved, data, patterns,
+            Background_ScrollPages(), g_Background->pages.moved, data, patterns,
             g_Stage->world.frame, rank, 1);
     }
 }

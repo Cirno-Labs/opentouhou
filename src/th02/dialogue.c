@@ -96,15 +96,15 @@ static void M_BeginSlide(
     DIALOGUE_SLIDE *const slide, const PATTERN_BANK *const patterns,
     const bool leave)
 {
-    ASSERT(g_Stage->scroll.front < 2 && g_Stage->scroll.back < 2);
-    ASSERT(g_Stage->scroll.line >= 0 && g_Stage->scroll.line < 400);
+    ASSERT(g_Background->pages.front < 2 && g_Background->pages.back < 2);
+    ASSERT(g_Background->pages.line >= 0 && g_Background->pages.line < 400);
     ASSERT(g_Grcg->mode == 0);
     slide->patterns = patterns;
     slide->leave = leave;
     slide->pending = false;
     slide->done = false;
     slide->left = leave ? 32 : 400;
-    slide->top = M_Top(320, g_Stage->scroll.line);
+    slide->top = M_Top(320, g_Background->pages.line);
     slide->bottom = M_Top(32, slide->top);
 }
 
@@ -124,13 +124,13 @@ static void M_PutSlide(
 static int16_t M_DrawSlide(const DIALOGUE_SLIDE *const slide)
 {
     const PATTERN_BANK *const patterns = slide->patterns;
-    Background_Mark(g_Stage->scroll.line, 32, 320, 384, 80);
+    Background_Mark(g_Background->pages.line, 32, 320, 384, 80);
     Background_RepaintDirty();
     M_PutSlide(
         patterns, 0, g_Player->current.x,
-        M_Top(g_Player->current.y, g_Stage->scroll.line), false);
-    const ENTITY_POINT option = g_Player->option[g_Stage->scroll.back];
-    const int16_t top = M_Top(option.y, g_Stage->scroll.line);
+        M_Top(g_Player->current.y, g_Background->pages.line), false);
+    const ENTITY_POINT option = g_Player->option[g_Background->pages.back];
+    const int16_t top = M_Top(option.y, g_Background->pages.line);
     M_PutSlide(patterns, 72, option.x, top, true);
     M_PutSlide(patterns, 72, Math16_Wrap((int32_t)option.x + 48), top, true);
     int16_t left = slide->left;
@@ -151,9 +151,9 @@ void Dialogue_BeginSlideEnter(
     memset(slide, 0, sizeof(*slide));
     Hud_WipePlayfield();
     Score_GrantBonus();
-    Video_ScrollUp(g_Stage->scroll.line);
+    Video_ScrollUp(g_Background->pages.line);
     Palette_SetTone(100);
-    Video_AccessPage(g_Stage->scroll.front);
+    Video_AccessPage(g_Background->pages.front);
     Hud_WipePlayfield();
     M_BeginSlide(slide, patterns, false);
     slide->restore_disabled = g_Background->cache.mode == TILE_DISABLED;
@@ -182,7 +182,7 @@ DIALOGUE_SLIDE_RESULT Dialogue_UpdateSlide(DIALOGUE_SLIDE *const slide)
                     Background_SetMode(TILE_DISABLED);
                     slide->restore_disabled = false;
                 }
-                Video_AccessPage(g_Stage->scroll.back);
+                Video_AccessPage(g_Background->pages.back);
             }
             slide->done = true;
             return DIALOGUE_SLIDE_DONE;
@@ -284,8 +284,8 @@ static void M_Wipe(void *const context)
 static void M_Face(void *const context, const int16_t image)
 {
     DIALOGUE_RENDER *const render = context;
-    ASSERT(g_Stage->scroll.line >= 0 && g_Stage->scroll.line < 400);
-    int16_t top = 328 + g_Stage->scroll.line;
+    ASSERT(g_Background->pages.line >= 0 && g_Background->pages.line < 400);
+    int16_t top = 328 + g_Background->pages.line;
     if (top >= 400) {
         top -= 400;
     }

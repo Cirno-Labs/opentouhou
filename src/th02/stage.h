@@ -24,7 +24,6 @@ typedef struct {
 
 typedef struct {
     STAGE_WORLD world;
-    STAGE_SCROLL scroll;
     uint8_t index;
     bool reduce_effects;
 } STAGE_STATE;
@@ -83,13 +82,6 @@ void Stage_AdvanceFrame(void);
 
 // Sets the boss fight progression.
 void Stage_SetProgression(uint8_t progression);
-
-// Zeros the scroll line and address; talk resets them at stage entry.
-void Stage_ResetScrollPosition(void);
-
-// Sets the front and back pages to 1 and 0; gameplay resets them at stage
-// entry.
-void Stage_ResetPages(void);
 
 // Sets the scroll rules and clears progression at stage entry.
 void Stage_BeginFlow(uint8_t stage, bool reduce_effects);

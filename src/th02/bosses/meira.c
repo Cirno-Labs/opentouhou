@@ -84,13 +84,13 @@ static void M_Flash(
 {
     Audio_PlayEffect(SOUND_EFFECT_HIT);
     Draw_SpriteRollPlane(
-        M_Pattern(patterns, 136), boss->position[g_Stage->scroll.back].x, top,
-        0, 0xffc0);
+        M_Pattern(patterns, 136), boss->position[g_Background->pages.back].x,
+        top, 0, 0xffc0);
 }
 
 static int16_t M_RolledTop(const int16_t top)
 {
-    int16_t rolled = Math16_Wrap((int32_t)top + g_Stage->scroll.line);
+    int16_t rolled = Math16_Wrap((int32_t)top + g_Background->pages.line);
     if (rolled < 0) {
         rolled = Math16_Wrap((int32_t)rolled + 400);
     } else if (rolled >= 400) {
@@ -103,10 +103,10 @@ static void M_MidbossDefeat(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     MEIRA_MIDBOSS *const midboss = &m_Midboss;
-    const ENTITY_POINT position = boss->position[g_Stage->scroll.back];
+    const ENTITY_POINT position = boss->position[g_Background->pages.back];
     if (midboss->kill_frame < 48 && (midboss->kill_frame & 15) == 5) {
         Effects_AddSparks(
-            g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 32),
+            g_Background->pages.back, Math16_Wrap((int32_t)position.x + 32),
             (uint16_t)(position.y + 32), 128, 24, true);
     }
     const int16_t image = 10 + (midboss->kill_frame >> 3);
@@ -119,7 +119,7 @@ static void M_MidbossDefeat(
         Shots_ResetTarget();
         return;
     }
-    int16_t top = Math16_Wrap((int32_t)position.y + g_Stage->scroll.line);
+    int16_t top = Math16_Wrap((int32_t)position.y + g_Background->pages.line);
     if (top >= 400) {
         top -= 400;
     }
@@ -132,22 +132,22 @@ static void M_MidbossFire(const BOSS_STATE *const boss)
     if (frame % 8 != 0 || frame % 192 >= 64) {
         return;
     }
-    const ENTITY_POINT position = boss->position[g_Stage->scroll.back];
+    const ENTITY_POINT position = boss->position[g_Background->pages.back];
 
     Bullets_AddSprites(
-        g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 28),
+        g_Background->pages.back, Math16_Wrap((int32_t)position.x + 28),
         Math16_Wrap((int32_t)position.y + 32), (uint8_t)(frame * 4),
         BULLET_MOTION_CHASE, 84, 30);
 }
 
 static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 {
-    return &boss->position[g_Stage->scroll.back];
+    return &boss->position[g_Background->pages.back];
 }
 
 static int16_t M_Top(const int16_t top)
 {
-    int16_t rolled = Math16_Wrap((int32_t)top + g_Stage->scroll.line);
+    int16_t rolled = Math16_Wrap((int32_t)top + g_Background->pages.line);
     if (rolled >= 400) {
         rolled -= 400;
     }
@@ -161,7 +161,7 @@ static void M_Billiards(BOSS_STATE *const boss, const int count)
     for (int i = 0; i < count; i++) {
         const uint8_t angle = Random_RingU8();
         Bullets_AddSprites(
-            g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 24),
+            g_Background->pages.back, Math16_Wrap((int32_t)position.x + 24),
             Math16_Wrap((int32_t)position.y + 24), angle, BULLET_MOTION_BOUNCE,
             122 + (i & 1), 54);
     }
@@ -216,7 +216,7 @@ static void M_Flowers(const PATTERN_BANK *const patterns, const uint8_t rank)
         } else if (p->frame >= 32) {
             if ((meira->flower_fire_i & 1) <= rank) {
                 Bullets_AddPellets(
-                    g_Stage->scroll.back,
+                    g_Background->pages.back,
                     Math16_Wrap((int32_t)p->position.x + 12),
                     Math16_Wrap((int32_t)p->position.y + 12), p->angle,
                     p->group, p->speed);
@@ -381,7 +381,7 @@ static void M_Fan(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     } else if (frame >= 100 && frame < 116) {
         if ((frame & 1) != 0) {
             Bullets_AddPellets(
-                g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 24),
+                g_Background->pages.back, Math16_Wrap((int32_t)position.x + 24),
                 Math16_Wrap((int32_t)position.y + 32), 64, m->fan_pattern,
                 m->speed[0]);
             m->speed[0] = Math16_Wrap((int32_t)m->speed[0] + 11);
@@ -411,7 +411,8 @@ static void M_Rapid(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     } else if (frame >= 100 && frame < 120) {
         if ((frame & 1) != 0) {
             Bullets_AddPellets(
-                g_Stage->scroll.back, Math16_Wrap((int32_t)position->x + 24),
+                g_Background->pages.back,
+                Math16_Wrap((int32_t)position->x + 24),
                 Math16_Wrap((int32_t)position->y + 32), 0, m->burst_pattern,
                 m->speed[1]);
             m->speed[1] = Math16_Wrap((int32_t)m->speed[1] + 11);
@@ -491,7 +492,7 @@ static void M_MeiraBurst(BOSS_STATE *const boss)
     Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
     boss->sprite = 143;
     Bullets_AddPellets(
-        g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 24),
+        g_Background->pages.back, Math16_Wrap((int32_t)position.x + 24),
         Math16_Wrap((int32_t)position.y + 32), 0, m_Meira.burst_pattern, 74);
 }
 
@@ -542,7 +543,7 @@ static void M_Flight(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     if (frame < 50) {
         return;
     }
-    ENTITY_POINT *const trail = m->trail[g_Stage->scroll.back];
+    ENTITY_POINT *const trail = m->trail[g_Background->pages.back];
     if ((frame & 7) == 0) {
         trail[0] = trail[1];
         trail[1] = trail[2];
@@ -675,7 +676,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     Boss_DrawExplosion(
         patterns, boss->angle, x, y, Math16_Wrap((int32_t)m->kill_frame - 24));
     Effects_AddSparks(
-        g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 48),
+        g_Background->pages.back, Math16_Wrap((int32_t)position.x + 48),
         (uint16_t)(position.y + 48), 60, 1, false);
     const int16_t image = Math16_Wrap((int32_t)m->kill_frame - 32) / 10 + 10;
     m->kill_frame = Math16_Wrap((int32_t)m->kill_frame + 1);
@@ -701,10 +702,10 @@ static void M_Init(void)
 
 static bool M_MidbossInvalidateCore(BOSS_STATE *const boss)
 {
-    const uint8_t back = g_Stage->scroll.back;
-    const uint8_t front = g_Stage->scroll.front;
+    const uint8_t back = g_Background->pages.back;
+    const uint8_t front = g_Background->pages.front;
     const ENTITY_POINT position = boss->position[back];
-    Background_Mark(g_Stage->scroll.line, position.x, position.y, 64, 64);
+    Background_Mark(g_Background->pages.line, position.x, position.y, 64, 64);
     boss->position[back] = boss->position[front];
     return m_Midboss.active;
 }
@@ -712,7 +713,7 @@ static bool M_MidbossInvalidateCore(BOSS_STATE *const boss)
 static void M_MidbossUpdateCore(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
-    ENTITY_POINT *const position = &boss->position[g_Stage->scroll.back];
+    ENTITY_POINT *const position = &boss->position[g_Background->pages.back];
     Shots_SetTarget(
         (ENTITY_POINT) { 216, Math16_Wrap((int32_t)position->y + 24) });
     boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
@@ -723,7 +724,7 @@ static void M_MidbossUpdateCore(
         Effects_StartLightning();
         return;
     }
-    const int16_t image = ((g_Stage->scroll.line >> 1) & 3) + 137;
+    const int16_t image = ((g_Background->pages.line >> 1) & 3) + 137;
     int16_t top;
     if (boss->phase_frame < 320) {
         if ((boss->phase_frame & 3) == 0) {
@@ -769,7 +770,7 @@ static void M_Place(BOSS_STATE *const boss)
 static void M_DrawEntrance(
     const BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
-    const ENTITY_POINT position = boss->position[g_Stage->scroll.back];
+    const ENTITY_POINT position = boss->position[g_Background->pages.back];
     Draw_SpriteRoll(M_Pattern(patterns, boss->sprite), position.x, M_Top(48));
 }
 
@@ -791,15 +792,16 @@ static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
 
 static void M_InvalidateCore(BOSS_STATE *const boss)
 {
-    const uint8_t back = g_Stage->scroll.back;
-    const uint8_t front = g_Stage->scroll.front;
+    const uint8_t back = g_Background->pages.back;
+    const uint8_t front = g_Background->pages.front;
     const ENTITY_POINT position = boss->position[back];
-    Background_Mark(g_Stage->scroll.line, position.x, position.y, 64, 64);
+    Background_Mark(g_Background->pages.line, position.x, position.y, 64, 64);
     if (m_Meira.trail_active) {
         for (size_t i = 0; i < MEIRA_TRAIL_COUNT; i++) {
             const ENTITY_POINT trail = m_Meira.trail[back][i];
             if (trail.x != position.x && trail.y != position.y) {
-                Background_Mark(g_Stage->scroll.line, trail.x, trail.y, 64, 64);
+                Background_Mark(
+                    g_Background->pages.line, trail.x, trail.y, 64, 64);
             }
             m_Meira.trail[back][i] = m_Meira.trail[front][i];
         }
@@ -809,7 +811,7 @@ static void M_InvalidateCore(BOSS_STATE *const boss)
         MEIRA_FLOWER *const p = &m_Meira.flowers[i];
         if (p->flag != ENTITY_FREE) {
             Background_Mark(
-                g_Stage->scroll.line, p->position.x, p->position.y, 32, 32);
+                g_Background->pages.line, p->position.x, p->position.y, 32, 32);
             if (p->flag == ENTITY_REMOVE) {
                 p->flag = ENTITY_FREE;
             }

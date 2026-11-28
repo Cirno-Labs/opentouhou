@@ -18,9 +18,9 @@ TEST(stage_four_midboss_entry_targets_old_position_and_moves_page_zero)
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
-    p_Stage->scroll.back = 1;
-    p_Stage->scroll.front = 0;
-    p_Stage->scroll.line = 200;
+    p_Background->pages.back = 1;
+    p_Background->pages.front = 0;
+    p_Background->pages.line = 200;
     m_Marisa.position = (ENTITY_POINT) { 100, 80 };
     Boss_UpdateMidboss(
         &game->assets.patterns, f.session.stage, (uint8_t)f.session.rank);
@@ -48,7 +48,7 @@ TEST(stage_four_midboss_kill_requires_a_new_hit_inside_the_rolled_y_band)
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
-    p_Stage->scroll.line = 48;
+    p_Background->pages.line = 48;
     m_Marisa.position = (ENTITY_POINT) { 192, 48 };
     TestBossFight_State()->position[0] = TestBossFight_State()->position[1] =
         m_Marisa.position;
@@ -62,7 +62,7 @@ TEST(stage_four_midboss_kill_requires_a_new_hit_inside_the_rolled_y_band)
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->damage, 400);
     CHECK_EQ_INT(Boss_State()->defeated, 0);
-    p_Stage->scroll.line = 49;
+    p_Background->pages.line = 49;
     p_Stage->world.frame = 1;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
@@ -102,7 +102,7 @@ TEST(stage_four_second_midboss_enters_right_and_drops_a_life)
     f.session.stage = 3;
     m_Marisa.direction = -1;
     p_Stage->world.midboss_row = 1632;
-    p_Stage->scroll.line = 0;
+    p_Background->pages.line = 0;
     M_MidbossUpdateCore(
         TestBossFight_State(), &game->assets.patterns, (uint8_t)f.session.rank);
     CHECK_EQ_INT(Boss_State()->position[0].x, 312);
@@ -128,7 +128,7 @@ TEST(stage_four_midboss_timeout_does_not_award_and_stops_before_hit_testing)
     TestGameplay_FixtureInit(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
-    p_Stage->scroll.line = 0;
+    p_Background->pages.line = 0;
     m_Marisa.midboss_active = true;
     m_Marisa.phase = 1;
     m_Marisa.direction = -1;
@@ -204,8 +204,8 @@ TEST(marisa_orb_clear_ignores_x_clip_and_keeps_bytebox_row_traversal)
     M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
-    p_Stage->scroll.front = 1;
-    p_Stage->scroll.back = 0;
+    p_Background->pages.front = 1;
+    p_Background->pages.back = 0;
     m_Marisa.bit_state[0] = 1;
     m_Marisa.bit_flash[0] = 47;
     m_Marisa.bit_hits[0] = 110;
@@ -247,8 +247,8 @@ TEST(marisa_particles_spawn_move_and_retain_the_pool_across_begin)
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
     p_Stage->world.frame = 1;
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     memset(m_Rng.ring, 0, sizeof(m_Rng.ring));
     const uint8_t cursor = m_Rng.cursor;
     CHECK_EQ_INT(
@@ -290,8 +290,8 @@ TEST(marisa_particle_cleanup_copies_pages_and_frees_skipped_slots)
     M_MarisaPatterns(&f);
     M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     f.session.reduce_effects = true;
     MARISA_DOT *const alive = &m_Marisa.dots[0];
     *alive = (MARISA_DOT) {
@@ -331,8 +331,8 @@ TEST(marisa_particles_cull_before_drawing_and_move_skipped_slots)
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 3;
     p_Stage->world.frame = 2;
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     f.session.reduce_effects = true;
     m_Marisa.dots[0] = (MARISA_DOT) {
         .flag = ENTITY_ACTIVE,
@@ -412,8 +412,8 @@ TEST(marisa_orbs_count_hit_calls_and_keep_real_shot_aging)
     M_MarisaPatterns(&f);
     GAMEPLAY *const game = TestGameplay_State();
     f.session.stage = 3;
-    p_Stage->scroll.back = 0;
-    p_Stage->scroll.front = 1;
+    p_Background->pages.back = 0;
+    p_Background->pages.front = 1;
     M_Place(TestBossFight_State());
     M_BeginCore(TestBossFight_State(), (uint8_t)f.session.rank);
     m_Marisa.phase = 2;
@@ -484,7 +484,7 @@ TEST(marisa_bomb_masks_and_body_multiplier_keep_distinct_damage_gates)
     CHECK_EQ_INT(Boss_State()->damage, 1);
     CHECK_EQ_INT(m_Score.delta, 2);
     m_Marisa.bit_state[0] = 0;
-    m_Marisa.bit_position[p_Stage->scroll.back][0] =
+    m_Marisa.bit_position[p_Background->pages.back][0] =
         (ENTITY_POINT) { 300, 120 };
     CHECK_EQ_INT(
         M_UpdateCore(
@@ -581,12 +581,12 @@ TEST(marisa_edge_stars_read_random_position_before_speed)
     CHECK_EQ_INT(m_Rng.cursor, 20);
     const BULLET *const first = &g_Bullets->slots[0];
     const BULLET *const second = &g_Bullets->slots[1];
-    CHECK_EQ_INT(first->position[g_Stage->scroll.back].x, 177 * 16);
-    CHECK_EQ_INT(first->position[g_Stage->scroll.back].y, 16 * 16);
+    CHECK_EQ_INT(first->position[g_Background->pages.back].x, 177 * 16);
+    CHECK_EQ_INT(first->position[g_Background->pages.back].y, 16 * 16);
     CHECK_EQ_INT(first->angle, 48);
     CHECK_EQ_INT(first->speed, 36);
-    CHECK_EQ_INT(second->position[g_Stage->scroll.back].x, 32 * 16);
-    CHECK_EQ_INT(second->position[g_Stage->scroll.back].y, 83 * 16);
+    CHECK_EQ_INT(second->position[g_Background->pages.back].x, 32 * 16);
+    CHECK_EQ_INT(second->position[g_Background->pages.back].y, 83 * 16);
     CHECK_EQ_INT(second->speed, 40);
     Arena_Free(&f.arena);
 }
