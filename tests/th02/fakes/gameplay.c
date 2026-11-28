@@ -1,4 +1,4 @@
-#include "th02/gameplay/gameplay.h"
+#include "th02/gameplay.h"
 
 #include "tests/th02/fakes/fake.h"
 
