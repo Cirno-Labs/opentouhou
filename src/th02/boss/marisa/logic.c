@@ -8,9 +8,7 @@
 #include "th02/boss/strategy.h"
 #include "th02/boss/talk.h"
 #include "th02/bullets.h"
-#include "th02/dialogue/render.h"
-#include "th02/dialogue/sequence.h"
-#include "th02/dialogue/summon.h"
+#include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -1535,7 +1533,7 @@ static MARISA_TALK m_Talk;
 
 static bool M_TalkStep(const TH02_INPUT *const input)
 {
-    const bool ready = DialogueSequence_Update(&m_Talk.sequence, input);
+    const bool ready = Dialogue_Update(&m_Talk.sequence, input);
     Stage_SetKeys(m_Talk.runtime.keys);
     return ready;
 }
@@ -1560,7 +1558,7 @@ static void M_TalkBegin(
     (void)boss;
     (void)music;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
-    DialogueSequence_BeginPart(
+    Dialogue_BeginPart(
         &m_Talk.sequence, patterns, &assets->stages[session->stage],
         &m_Talk.runtime, post ? scripts->faces[7] : scripts->stage4_intro,
         post ? scripts->counts[7] : 0);
@@ -1586,7 +1584,7 @@ static bool M_TalkUpdate(
                 patterns,
                 assets->marisa.combat.next != 0 ? &assets->marisa : nullptr,
                 false);
-            DialogueSequence_NextPart(sequence, scripts->stage4_intro, 8);
+            Dialogue_NextPart(sequence, scripts->stage4_intro, 8);
             m_Talk.phase = MARISA_TALK_INTRO;
             break;
         case MARISA_TALK_INTRO:
@@ -1600,16 +1598,15 @@ static bool M_TalkUpdate(
             if (!Wait_Ready(&m_Talk.wait, nullptr, 0)) {
                 return false;
             }
-            DialogueSummon_Begin(
+            Dialogue_BeginSummon(
                 &m_Talk.summon, patterns, BossScene_DrawSummon);
             m_Talk.phase = MARISA_TALK_APPEARANCE;
             break;
         case MARISA_TALK_APPEARANCE:
-            if (!DialogueSummon_Update(&m_Talk.summon)) {
+            if (!Dialogue_UpdateSummon(&m_Talk.summon)) {
                 return false;
             }
-            DialogueSequence_NextPart(
-                sequence, scripts->faces[6], scripts->counts[6]);
+            Dialogue_NextPart(sequence, scripts->faces[6], scripts->counts[6]);
             m_Talk.phase = MARISA_TALK_REVEAL;
             break;
         case MARISA_TALK_REVEAL:
@@ -1644,7 +1641,7 @@ static bool M_TalkUpdate(
             if (music->boss != nullptr) {
                 music->boss(music->context);
             }
-            DialogueSequence_NextPart(sequence, scripts->stage4_marisa, 11);
+            Dialogue_NextPart(sequence, scripts->stage4_marisa, 11);
             m_Talk.phase = MARISA_TALK_SCRIPT;
             break;
         case MARISA_TALK_SCRIPT:
@@ -1664,12 +1661,11 @@ static bool M_TalkUpdate(
                 return false;
             }
             if (session->continues_used != 0) {
-                DialogueSequence_NextPart(sequence, scripts->stage4_before, 3);
+                Dialogue_NextPart(sequence, scripts->stage4_before, 3);
                 m_Talk.phase = MARISA_TALK_BEFORE_CONTINUE;
             } else {
                 m_Talk.runtime.box += 8;
-                DialogueSequence_NextPart(
-                    sequence, scripts->stage4_no_continue, 5);
+                Dialogue_NextPart(sequence, scripts->stage4_no_continue, 5);
                 m_Talk.phase = MARISA_TALK_GENERIC;
             }
             break;
@@ -1677,10 +1673,10 @@ static bool M_TalkUpdate(
             if (!M_TalkStep(input)) {
                 return false;
             }
-            DialogueRender_Continues(
+            Dialogue_Continues(
                 &sequence->render, m_Talk.runtime.box, scripts->digits,
                 session->continues_used);
-            DialogueSequence_NextPart(sequence, scripts->stage4_after, 5);
+            Dialogue_NextPart(sequence, scripts->stage4_after, 5);
             m_Talk.phase = MARISA_TALK_GENERIC;
             break;
         case MARISA_TALK_GENERIC:

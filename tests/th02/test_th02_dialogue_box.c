@@ -44,12 +44,12 @@ static void M_Reveal(
     DIALOGUE *const dialogue, const TH02_INPUT *const sample,
     uint16_t *const frames)
 {
-    DIALOGUE_RESULT result = DialogueBox_Update(dialogue, nullptr);
+    DIALOGUE_RESULT result = Dialogue_UpdateBox(dialogue, nullptr);
     while (dialogue->phase != DIALOGUE_CONFIRM_INPUT) {
         if (result == DIALOGUE_FRAME) {
             (*frames)++;
         }
-        result = DialogueBox_Update(dialogue, sample);
+        result = Dialogue_UpdateBox(dialogue, sample);
     }
     CHECK_EQ_INT(result, DIALOGUE_INPUT);
 }
@@ -84,7 +84,7 @@ TEST(unheld_reveal_waits_three_frames_per_pair_and_keeps_four_face_only_steps)
     REQUESTS requests = {};
     const DIALOGUE_VIEW view = { M_Wipe, M_Face, M_Text, &requests };
     DIALOGUE dialogue;
-    DialogueBox_Begin(&dialogue, &runtime, &view, 255);
+    Dialogue_BeginBox(&dialogue, &runtime, &view, 255);
     CHECK_EQ_INT(runtime.keys, 0xabcd);
     CHECK_EQ_INT(runtime.box, 9);
     CHECK_EQ_INT(dialogue.cursor, 6);
@@ -110,30 +110,30 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     REQUESTS requests = {};
     const DIALOGUE_VIEW view = { M_Wipe, M_Face, M_Text, &requests };
     DIALOGUE dialogue;
-    DialogueBox_Begin(&dialogue, &runtime, &view, 57);
+    Dialogue_BeginBox(&dialogue, &runtime, &view, 57);
     const TH02_INPUT input = { .space = true };
     uint16_t frames = 0;
     M_Reveal(&dialogue, &input, &frames);
     M_Trace(&requests, 1);
     CHECK_EQ_INT(frames, 0);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &input), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
     CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_RELEASE);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &input), DIALOGUE_FRAME);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &input), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
     CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_PRESS);
     const TH02_INPUT movement = { .up = true, .q = true };
     for (size_t i = 0; i < 6; i++) {
-        CHECK_EQ_INT(DialogueBox_Update(&dialogue, &movement), DIALOGUE_FRAME);
+        CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &movement), DIALOGUE_FRAME);
     }
     CHECK_EQ_INT(runtime.box, 9);
     const TH02_INPUT shot = { .shot = true };
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &shot), DIALOGUE_FRAME);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &shot), DIALOGUE_DONE);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &shot), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &shot), DIALOGUE_DONE);
     CHECK_EQ_INT(runtime.box, 10);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
     const DIALOGUE completed = dialogue;
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, nullptr), DIALOGUE_DONE);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, nullptr), DIALOGUE_DONE);
     CHECK(memcmp(&completed, &dialogue, sizeof(dialogue)) == 0);
     M_Trace(&requests, 1);
 }
@@ -142,20 +142,20 @@ TEST(speed_changes_keep_loop_count_and_frame_resume_does_not_sample_keys)
 {
     DIALOGUE_RUNTIME runtime = {};
     DIALOGUE dialogue;
-    DialogueBox_Begin(&dialogue, &runtime, nullptr, 0);
+    Dialogue_BeginBox(&dialogue, &runtime, nullptr, 0);
     const TH02_INPUT idle = {};
     const TH02_INPUT held = { .right = true };
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &held), DIALOGUE_INPUT);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
     CHECK_EQ_INT(runtime.keys, 0);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &idle), DIALOGUE_FRAME);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &held), DIALOGUE_INPUT);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
     CHECK_EQ_INT(runtime.keys, 0);
     CHECK_EQ_INT(dialogue.cursor, 6);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &held), DIALOGUE_INPUT);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
     CHECK_EQ_INT(dialogue.cursor, 8);
     CHECK_EQ_INT(dialogue.iterations, 2);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &idle), DIALOGUE_FRAME);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, nullptr), DIALOGUE_INPUT);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, nullptr), DIALOGUE_INPUT);
     CHECK_EQ_INT(dialogue.cursor, 10);
     CHECK_EQ_INT(dialogue.iterations, 3);
 }
@@ -164,23 +164,23 @@ TEST(confirmation_releases_held_key_and_keeps_byte_wrap_and_last_reveal_mask)
 {
     DIALOGUE_RUNTIME runtime = { .box = 255 };
     DIALOGUE dialogue;
-    DialogueBox_Begin(&dialogue, &runtime, nullptr, 0);
+    Dialogue_BeginBox(&dialogue, &runtime, nullptr, 0);
     const TH02_INPUT held = { .cancel = true };
     uint16_t frames = 0;
     M_Reveal(&dialogue, &held, &frames);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &held), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_FRAME);
     const TH02_INPUT idle = {};
     for (size_t i = 0; i < 2; i++) {
-        CHECK_EQ_INT(DialogueBox_Update(&dialogue, &idle), DIALOGUE_FRAME);
+        CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
     }
     CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_RELEASE);
     for (size_t i = 0; i < 2; i++) {
-        CHECK_EQ_INT(DialogueBox_Update(&dialogue, &idle), DIALOGUE_FRAME);
+        CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
     }
     CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_PRESS);
     const TH02_INPUT extra = { .extra_group_3 = true };
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &extra), DIALOGUE_FRAME);
-    CHECK_EQ_INT(DialogueBox_Update(&dialogue, &extra), DIALOGUE_DONE);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_FRAME);
+    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_DONE);
     CHECK_EQ_INT(runtime.box, 0);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_CANCEL);
 }
