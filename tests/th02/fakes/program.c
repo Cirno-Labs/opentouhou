@@ -6,9 +6,6 @@
 
 TH02_HOOKS g_Th02Hooks;
 
-static PROGRAM m_Program;
-PROGRAM *const p_Program = &m_Program;
-
 const GAME_DESC g_GameDesc = {
     .id = "th02",
     .init = Program_Init,

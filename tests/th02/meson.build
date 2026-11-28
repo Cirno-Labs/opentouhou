@@ -152,16 +152,23 @@ test(
   ),
   suite: 'unit',
 )
-# Links the real program.c, so no program fake here.
+# Boots the real program (th02_main_lib) over fakes of every loader and
+# screen it calls, so no program fake here.
 test(
-  'th02/main',
+  'th02/program',
   executable(
-    'test_th02_main',
-    'test_th02_main.c',
-    'fakes/score.c',
+    'test_th02_program',
+    'test_th02_program.c',
+    files('../shell_fake.c') + shell_null_files,
+    'fakes/fake.c', 'fakes/archive.c', 'fakes/audio.c', 'fakes/bonus.c',
+    'fakes/demos.c', 'fakes/ending.c', 'fakes/ending_assets.c',
+    'fakes/fonts.c', 'fakes/game_over.c', 'fakes/gameplay.c',
+    'fakes/music.c', 'fakes/opening.c', 'fakes/opening_assets.c',
+    'fakes/present.c', 'fakes/saves.c', 'fakes/score.c', 'fakes/scores.c',
+    'fakes/scripts.c', 'fakes/sprites.c',
     implicit_include_directories: false,
-    link_with: [th02_lib, builtin_libs['th02'], core_io_lib, core_vfs_lib, core_hash_lib, core_audio_lib, core_base_lib],
-    dependencies: [shell_game_dep, pc98_dep, sdl3],
+    link_with: [th02_main_lib, th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_audio_lib, core_base_lib],
+    dependencies: [core_dep, pc98_dep, sdl3],
   ),
   suite: 'unit',
 )
