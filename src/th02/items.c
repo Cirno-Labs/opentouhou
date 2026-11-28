@@ -197,6 +197,89 @@ static uint16_t M_Bonus(void)
     return (uint16_t)m_Bonus[m_Items.overflow];
 }
 
+static void M_CollectPower(const int16_t top)
+{
+    (void)top;
+    if (g_Player->power < 80) {
+        Player_AddPower(1);
+        Shots_SetWeaponLevel(Hud_Power(g_Player->power));
+        m_Items.overflow = 0;
+        M_Score(1);
+    } else {
+        if (m_Items.overflow < 42) {
+            m_Items.overflow++;
+        }
+        M_Score(M_Bonus());
+        Performance_AddCollection(1);
+    }
+    Performance_AddCollection(1);
+    M_PointNumber(M_Bonus());
+}
+
+static void M_CollectPoint(const int16_t top)
+{
+    m_Items.point_count = Math16_Wrap((int32_t)m_Items.point_count + 1);
+    uint16_t value;
+    if (top <= 64) {
+        Performance_AddCollection(8);
+        value = 5120;
+    } else {
+        value = (uint16_t)(2800 - top * 7);
+        Performance_AddCollection(value >= 2000 ? 4 : value >= 1000 ? 2 : 1);
+    }
+    M_PointNumber(value);
+    M_Score(value);
+}
+
+static void M_CollectBomb(const int16_t top)
+{
+    (void)top;
+    if (g_Score->bombs < 5) {
+        Score_GrantBomb();
+        M_Score(1000);
+        M_PointNumber(1000);
+        Hud_Bombs(g_Score->bombs);
+    } else {
+        M_Score(6553);
+        M_PointNumber(6553);
+        Performance_AddCollection(16);
+    }
+}
+
+static void M_CollectBigPower(const int16_t top)
+{
+    (void)top;
+    if (g_Player->power < 70) {
+        Player_AddPower(10);
+        M_Score(1);
+        m_Items.overflow = 0;
+    } else {
+        m_Items.overflow = m_Items.overflow < 38
+            ? Math16_Wrap((int32_t)m_Items.overflow + 5)
+            : 42;
+        Player_SetPower(80);
+        M_Score(M_Bonus());
+    }
+    M_PointNumber(M_Bonus());
+    Shots_SetWeaponLevel(Hud_Power(g_Player->power));
+}
+
+static void M_CollectLife(const int16_t top)
+{
+    (void)top;
+    if (g_Score->lives < 5) {
+        Score_GrantLife();
+        Hud_Lives(g_Score->lives);
+        Audio_PlayEffect(SOUND_EFFECT_EXTEND);
+    }
+}
+
+static void (*m_Collectors[])(int16_t top) = {
+    [ITEM_POWER] = M_CollectPower, [ITEM_POINT] = M_CollectPoint,
+    [ITEM_BOMB] = M_CollectBomb,   [ITEM_BIG_POWER] = M_CollectBigPower,
+    [ITEM_LIFE] = M_CollectLife,
+};
+
 static bool M_Collect(ITEM *const item)
 {
     const int16_t top = m_Items.current.y;
@@ -204,75 +287,7 @@ static bool M_Collect(ITEM *const item)
         || top > Math16_Wrap((int32_t)g_Player->current.y + 24)) {
         return false;
     }
-    switch (item->kind) {
-    case ITEM_POWER:
-        if (g_Player->power < 80) {
-            Player_AddPower(1);
-            Shots_SetWeaponLevel(Hud_Power(g_Player->power));
-            m_Items.overflow = 0;
-            M_Score(1);
-        } else {
-            if (m_Items.overflow < 42) {
-                m_Items.overflow++;
-            }
-            M_Score(M_Bonus());
-            Performance_AddCollection(1);
-        }
-        Performance_AddCollection(1);
-        M_PointNumber(M_Bonus());
-        break;
-    case ITEM_POINT: {
-        m_Items.point_count = Math16_Wrap((int32_t)m_Items.point_count + 1);
-        uint16_t value;
-        if (top <= 64) {
-            Performance_AddCollection(8);
-            value = 5120;
-        } else {
-            value = (uint16_t)(2800 - top * 7);
-            Performance_AddCollection(
-                value >= 2000       ? 4
-                    : value >= 1000 ? 2
-                                    : 1);
-        }
-        M_PointNumber(value);
-        M_Score(value);
-        break;
-    }
-    case ITEM_BOMB:
-        if (g_Score->bombs < 5) {
-            Score_GrantBomb();
-            M_Score(1000);
-            M_PointNumber(1000);
-            Hud_Bombs(g_Score->bombs);
-        } else {
-            M_Score(6553);
-            M_PointNumber(6553);
-            Performance_AddCollection(16);
-        }
-        break;
-    case ITEM_BIG_POWER:
-        if (g_Player->power < 70) {
-            Player_AddPower(10);
-            M_Score(1);
-            m_Items.overflow = 0;
-        } else {
-            m_Items.overflow = m_Items.overflow < 38
-                ? Math16_Wrap((int32_t)m_Items.overflow + 5)
-                : 42;
-            Player_SetPower(80);
-            M_Score(M_Bonus());
-        }
-        M_PointNumber(M_Bonus());
-        Shots_SetWeaponLevel(Hud_Power(g_Player->power));
-        break;
-    case ITEM_LIFE:
-        if (g_Score->lives < 5) {
-            Score_GrantLife();
-            Hud_Lives(g_Score->lives);
-            Audio_PlayEffect(SOUND_EFFECT_EXTEND);
-        }
-        break;
-    }
+    m_Collectors[item->kind](top);
     item->state = ENTITY_REMOVE;
     Audio_PlayEffect(SOUND_EFFECT_ITEM);
     Performance_CommitCollection();

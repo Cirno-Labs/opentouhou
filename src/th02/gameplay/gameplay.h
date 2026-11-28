@@ -1,9 +1,11 @@
 #pragma once
 
+#include "th02/assets/demos.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/bosses/boss.h"
-#include "th02/demo.h"
+
+#include "core/base/result.h"
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -42,3 +44,11 @@ GAMEPLAY_RESULT Gameplay_Update(const TH02_INPUT *input);
 
 // Drops the borrowed session and assets.
 void Gameplay_Shutdown(void);
+
+// Frees the gameplay working set's slots 128 and up and reloads patterns,
+// mirroring retail's stage-local pattern bank; a no-op outside a run.
+void Gameplay_SelectPatterns(const PATTERN_BANK *patterns);
+
+// Copies the other page through the working set's 32000 scratch bytes;
+// fails, changing nothing, when they are not free.
+RESULT Gameplay_CopyPage(uint8_t destination);

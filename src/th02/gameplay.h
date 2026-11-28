@@ -5,4 +5,3 @@
 
 #include "th02/assets/sprites.h"
 #include "th02/gameplay/gameplay.h"
-#include "th02/gameplay/memory.h"

@@ -6,6 +6,17 @@
 #include "th02/pause_menu.h"
 #include "th02/wait.h"
 
+// The three recorded demos that the title screen plays: 7000 input words
+// each, played from frame 18 of their stage until live input or the
+// closing fade.
+#define DEMO_PLAY_COUNT (DEMO_INPUT_COUNT - 50)
+
+typedef struct {
+    const DEMO_RECORD *record;
+    uint16_t frame;
+    bool ending;
+} DEMO;
+
 typedef enum {
     STAGE_RUNNING,
     STAGE_INPUT,

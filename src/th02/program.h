@@ -5,13 +5,13 @@
 // hooks, and the view a replay copies.
 
 #include "th02/assets/archive.h"
+#include "th02/assets/demos.h"
 #include "th02/assets/fonts.h"
 #include "th02/assets/music.h"
 #include "th02/assets/saves.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
-#include "th02/demo.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/present.h"
