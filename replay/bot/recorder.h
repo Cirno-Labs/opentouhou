@@ -10,25 +10,25 @@
 // RECORDER_GAME; Recorder_Main parses the command line with core/args.
 //
 // The recorder searches holds of role combinations (bot.h) directly
-// against the score, with Monte Carlo tree search. A node is a run prefix
-// that survived; the root ends after the script's frames. Each iteration
-// descends from the root by UCB1, value + 0.02 * sqrt(ln(parent visits) /
-// visits), to the first node with fewer than 16 children, and plays one new
-// child segment after its run, followed by a tail of random holds that it
-// reports the length of but that never drops the child. The segment is
-// either 150 frames of random holds or, for every second child, the holds
-// of the node's best child with one to three holds changed, lengthened,
-// shortened, swapped or replaced. A child whose setbacks rise during its
-// segment dies and is never selected. Each visit, dead or alive, counts at
-// every node above it.
+// against the score, with a tree of proven reach. A node is a run prefix
+// that survived; the root ends after the script's frames. Each node also
+// carries a tail of random holds played once past its own end, never
+// dropping it, whose survival gives its reach: the longest run, its own or
+// any descendant's, that the tree has proven reachable from it. Each
+// iteration descends from the root to a node with fewer than 4 tries, or
+// to the live child with the best reach, score and run length while its
+// reach beats the node's own tail; a node whose best child does not widens
+// instead, up to 16 tries, before it is marked exhausted and the walk
+// continues one level up (its reach already raised its ancestors', so the
+// retreat loses no proven ground). A new child's segment is either 150
+// frames of random holds or, for every second one, the holds of the node's
+// best child with one to three holds changed, lengthened, shortened,
+// swapped or replaced; a child whose setbacks rise during its segment dies
+// and is never added.
 //
-// A node's value is the share of its siblings whose best descendant does
-// not beat its own, in score and then run length, times the share of its
-// visits that came before that descendant was found. The first factor
-// keeps the order of scores without knowing their scale; the second sends
-// the search away from a branch that stopped improving, back to a sibling
-// or an ancestor's sibling. A node whose children all died or ran out is
-// never selected again.
+// The tail is M_HORIZON_INIT (600) frames at first and doubles, up to the
+// --minimize segment, whenever the best node has not improved for 5000
+// candidates; an exhausted node then widens again at the new length.
 //
 // The search ends at a node whose game ended, that reached the frame cap or
 // the --until value, when every node ran out, or after a budget of
