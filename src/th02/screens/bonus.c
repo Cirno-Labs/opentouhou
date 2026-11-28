@@ -1,13 +1,17 @@
-#include "th02/stage_bonus/logic.h"
+#include "th02/screens/bonus.h"
 
 #include "th02/audio.h"
+#include "th02/display/palette.h"
+#include "th02/display/text.h"
+#include "th02/hud.h"
 #include "th02/score.h"
-#include "th02/stage_bonus/render.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
 
 #include <string.h>
+
+static const uint8_t m_Title[] = { 0xab, 0xb8, 0xb6, 0xbe, 0xbc, 0 };
 
 typedef struct {
     WAIT wait;
@@ -16,6 +20,47 @@ typedef struct {
 } BONUS;
 
 static BONUS m_Bonus;
+
+static void M_ViewBegin(void *const context, const bool extra)
+{
+    Hud_WipePlayfield();
+    Palette_SetTone(62);
+    Text_PutGaijiString(24, 4, m_Title, 0xe1);
+}
+
+static void M_ViewRow(
+    void *const context, const STAGE_BONUS_LABEL label, const int16_t value)
+{
+    ASSERT(label >= BONUS_RANK && label <= BONUS_EXTRA_TIME);
+    const STAGE_BONUS_ASSETS *const assets = context;
+    const uint16_t row =
+        label < BONUS_EXTRA_CLEAR ? label : label - BONUS_EXTRA_CLEAR;
+    const uint16_t y = 6 + row * 2;
+    Text_PutText(8, y, &assets->labels[label], UINT16_MAX, 0xe1);
+    Text_PutNumber(22, y, 5, value, TRAM_WHITE, true);
+}
+
+static void M_ViewMultiply(
+    void *const context, const int16_t points, const int32_t sum_x10,
+    const int32_t total_x10, const uint8_t digits)
+{
+    ASSERT(digits == 6 || digits == 7);
+    const STAGE_BONUS_ASSETS *const assets = context;
+    Text_PutText(6, 18, &assets->point, UINT16_MAX, 0xe1);
+    Text_PutNumber(10, 18, 3, points, TRAM_WHITE, true);
+    Text_PutText(18, 18, &assets->times, UINT16_MAX, 0xe1);
+    Text_PutNumber(22, 18, 5, sum_x10, TRAM_WHITE, true);
+    Text_PutText(34, 18, &assets->equals, UINT16_MAX, 0xe1);
+    Text_PutNumber(50 - digits * 2, 18, digits, total_x10, TRAM_WHITE, true);
+}
+
+// Returns a view that draws the bonus with assets, with six total digits
+// in normal play or seven in Extra.
+STAGE_BONUS_VIEW Bonus_View(const STAGE_BONUS_ASSETS *const assets)
+{
+    return (STAGE_BONUS_VIEW) { M_ViewBegin, M_ViewRow, M_ViewMultiply,
+                                (void *)assets };
+}
 
 static int16_t M_Word(const int32_t value)
 {
@@ -44,12 +89,12 @@ static void M_Wait(const TH02_INPUT *const input)
     Wait_Key(&m_Bonus.wait, input);
 }
 
-void StageBonus_Init(void)
+void Bonus_Init(void)
 {
     memset(&m_Bonus, 0, sizeof(m_Bonus));
 }
 
-STAGE_BONUS_RESULT StageBonus_Grant(
+STAGE_BONUS_RESULT Bonus_Grant(
     const STAGE_BONUS_RUN *const run, const bool extra,
     const STAGE_BONUS_VIEW *const view)
 {
@@ -101,20 +146,20 @@ STAGE_BONUS_RESULT StageBonus_Grant(
     return (STAGE_BONUS_RESULT) { sum, amount, GAME_KEY_UP };
 }
 
-STAGE_BONUS_RESULT StageBonus_Begin(
+STAGE_BONUS_RESULT Bonus_Begin(
     const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_RUN *const run,
     const bool extra, const uint8_t waits, const TH02_INPUT *const input)
 {
     ASSERT(waits != 0);
-    StageBonus_Init();
+    Bonus_Init();
     m_Bonus.waits = waits;
-    const STAGE_BONUS_VIEW view = StageBonusRender_View(assets);
-    const STAGE_BONUS_RESULT result = StageBonus_Grant(run, extra, &view);
+    const STAGE_BONUS_VIEW view = Bonus_View(assets);
+    const STAGE_BONUS_RESULT result = Bonus_Grant(run, extra, &view);
     M_Wait(input);
     return result;
 }
 
-bool StageBonus_Update(const TH02_INPUT *const input)
+bool Bonus_Update(const TH02_INPUT *const input)
 {
     if (m_Bonus.complete) {
         return true;

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th02/display/draw.h"
+#include "th02/screens/title.h"
 #include "th02/session.h"
-#include "th02/title.h"
 
 typedef struct {
     TITLE_IMAGE background;

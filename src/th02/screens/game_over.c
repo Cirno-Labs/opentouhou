@@ -1,4 +1,4 @@
-#include "th02/game_over.h"
+#include "th02/screens/game_over.h"
 
 #include "th02/display/palette.h"
 #include "th02/display/text.h"

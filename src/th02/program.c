@@ -293,7 +293,7 @@ RESULT Program_Init(void)
     p_Program->scenes.request = MAIN_MENU_NONE;
     p_Program->scenes.save_scores = p_Program->scenes.save_settings =
         p_Program->failed = false;
-    StageBonus_Init();
+    Bonus_Init();
     p_Program->audio.pmd = nullptr;
     Audio_InitWait(&p_Program->audio.music_wait);
     p_Program->audio.music_loaded = false;
@@ -485,7 +485,7 @@ static void M_BeginBonus(const TH02_INPUT *const input)
         .start_lives = p_Program->scenes.session.start_lives,
         .sigma_frames = g_Stage->world.extra_boss_frames,
     };
-    const STAGE_BONUS_RESULT result = StageBonus_Begin(
+    const STAGE_BONUS_RESULT result = Bonus_Begin(
         &p_Program->assets.gameplay.bonus, &run,
         p_Program->scenes.session.stage == 5,
         p_Program->scenes.session.stage < 2
@@ -499,7 +499,7 @@ static void M_BeginBonus(const TH02_INPUT *const input)
 
 static void M_UpdateBonus(const TH02_INPUT *const input)
 {
-    if (!StageBonus_Update(input)) {
+    if (!Bonus_Update(input)) {
         return;
     }
     if (p_Program->scenes.session.stage == 5) {
@@ -740,7 +740,7 @@ void Program_Shutdown(void)
     Arena_Free(&p_Program->assets.arena);
     Gameplay_Shutdown();
     Opening_Shutdown();
-    StageBonus_Init();
+    Bonus_Init();
     memset(
         &p_Program->scenes.stage_leave, 0,
         sizeof(p_Program->scenes.stage_leave));

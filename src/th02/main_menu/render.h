@@ -4,9 +4,9 @@
 
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
-#include "th02/menu.h"
+#include "th02/screens/menu.h"
+#include "th02/screens/title.h"
 #include "th02/settings.h"
-#include "th02/title.h"
 
 void MainMenuRender_Init(
     const TITLE_ASSETS *assets, const TH02_SETTINGS *settings,

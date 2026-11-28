@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th02/display/draw.h"
-#include "th02/title.h"
+#include "th02/screens/title.h"
 
 #define MUSIC_ROOM_TRACK_COUNT 15
 #define MUSIC_ROOM_QUIT 16

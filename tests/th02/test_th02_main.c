@@ -5,12 +5,13 @@
 #include "th02/audio.h"
 #include "th02/display/present.h"
 #include "th02/effects.h"
-#include "th02/ending.h"
-#include "th02/game_over.h"
 #include "th02/high_score_entry.h"
-#include "th02/opening.h"
+#include "th02/opening/assets.h"
 #include "th02/program.h"
-#include "th02/stage_bonus.h"
+#include "th02/screens/bonus.h"
+#include "th02/screens/ending.h"
+#include "th02/screens/game_over.h"
+#include "th02/screens/opening.h"
 
 static HIGH_SCORE_ENTRY_EVENTS M_TestRegistration(const TH02_INPUT *input);
 static void M_TestResume(void);
@@ -42,7 +43,7 @@ static bool M_TestBonus(const TH02_INPUT *input);
 static void M_TestBeginProgram(void);
 
 #define Ending_Begin M_TestEnding
-#define StageBonus_Update M_TestBonus
+#define Bonus_Update M_TestBonus
 #define Ending_Update M_TestEndingUpdate
 #define Pmd_Measure M_TestMeasure
 #define HighScoreEntry_Update M_TestRegistration
@@ -60,7 +61,7 @@ static void M_TestBeginProgram(void);
 
 #include <string.h>
 #undef Ending_Begin
-#undef StageBonus_Update
+#undef Bonus_Update
 #undef Ending_Update
 #undef Pmd_Measure
 #undef HighScoreEntry_Update
