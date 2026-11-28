@@ -59,16 +59,6 @@ static int32_t m_Frame;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
 static uint8_t m_Stage;
-static int32_t m_BossPhases;
-static int32_t m_Damage;
-// Hold every damage counter that on_boss has reset in the current stage.
-// The stones boss (th02/boss/stones.c) resets all five of its stones at
-// once, before any of them takes a hit, so their counters all start at 0
-// together and their sum is the damage dealt since: a single boss's one
-// counter sums the same way.
-#define M_BOSS_DAMAGE_MAX 5
-static int16_t *m_BossDamagePtrs[M_BOSS_DAMAGE_MAX];
-static int32_t m_BossDamageCount;
 
 static void M_OnStart(void *const arg, SESSION *const session)
 {
@@ -78,21 +68,10 @@ static void M_OnStart(void *const arg, SESSION *const session)
     }
 }
 
-// Counts the boss's damage resets, one as the boss starts and one for each
-// phase that it clears, and tracks damage's counter among m_BossDamagePtrs
-// if it is not there yet.
+// Applies the boss start values at each damage reset of a boss.
 static void M_OnBoss(
     void *const arg, int16_t *const damage, const int16_t threshold)
 {
-    m_BossPhases++;
-    m_Damage = 0;
-    bool tracked = false;
-    for (int32_t i = 0; i < m_BossDamageCount; i++) {
-        tracked = tracked || m_BossDamagePtrs[i] == damage;
-    }
-    if (!tracked && m_BossDamageCount < M_BOSS_DAMAGE_MAX) {
-        m_BossDamagePtrs[m_BossDamageCount++] = damage;
-    }
     Th02Start_ApplyBoss(m_Starts, m_StartCount, damage, threshold);
 }
 
@@ -228,9 +207,6 @@ static RESULT M_Start(void)
     m_InGameplay = false;
     m_Frame = 0;
     m_Setbacks = 0;
-    m_BossPhases = 0;
-    m_Damage = 0;
-    m_BossDamageCount = 0;
     Hooks_Set((HOOKS) {
         .on_start = M_OnStart,
         .on_boss = M_OnBoss,
@@ -283,16 +259,6 @@ static bool M_Tick(const void *const input)
     if (m_InGameplay && M_IsPlaying(view.scene)) {
         if (view.stage != m_Stage) {
             m_Stage = view.stage;
-            m_BossPhases = 0;
-            m_Damage = 0;
-            m_BossDamageCount = 0;
-        }
-        if (g_Stage->world.progression == BOSS_RUNNING) {
-            int32_t damage = 0;
-            for (int32_t i = 0; i < m_BossDamageCount; i++) {
-                damage += *m_BossDamagePtrs[i];
-            }
-            m_Damage = damage;
         }
         m_Setbacks += g_Score->lives < m_Lives ? m_Lives - g_Score->lives : 0;
         m_Lives = g_Score->lives;
@@ -305,46 +271,17 @@ static int32_t M_Setbacks(void)
     return m_Setbacks;
 }
 
-// Gives the squared distance in pixels from the player's hitbox to the
-// nearest active bullet, capped at 64 pixels, so that among runs that got
-// as far a run that ends clear of bullets ranks higher.
-static int64_t M_BulletMargin(void)
-{
-    const int32_t px = g_Player->current.x + 16;
-    const int32_t py = g_Player->current.y + 24;
-    int64_t nearest = 64 * 64;
-    for (int i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->slots[i];
-        if (bullet->state != ENTITY_ACTIVE) {
-            continue;
-        }
-        for (int page = 0; page < 2; page++) {
-            const int32_t dx = bullet->position[page].x + 4 - px;
-            const int32_t dy = bullet->position[page].y + 4 - py;
-            const int64_t distance = (int64_t)dx * dx + (int64_t)dy * dy;
-            if (distance < nearest) {
-                nearest = distance;
-            }
-        }
-    }
-    return nearest;
-}
-
-// Gives the stage, the boss's damage resets so far in it and the damage
-// dealt since the last one, which stays after the boss's end, then the
-// margin to the nearest bullet. The game's score stays out, so that the
-// run's length, which breaks ties, leads through the stage and past the
-// boss.
+// Gives the stage, then the game's own score with the points still
+// counting up: a run scores by killing, collecting and getting on through
+// the stage, and a dialogue or any wait adds nothing to it.
 static RECORDER_SCORE M_Score(void)
 {
-    RECORDER_SCORE score = { .count = 4 };
+    RECORDER_SCORE score = { .count = 2 };
     if (!m_InGameplay) {
         return score;
     }
     score.values[0] = m_Stage;
-    score.values[1] = m_BossPhases;
-    score.values[2] = m_Damage;
-    score.values[3] = M_BulletMargin();
+    score.values[1] = (int64_t)g_Score->value + g_Score->delta;
     return score;
 }
 

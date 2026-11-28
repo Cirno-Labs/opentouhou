@@ -63,7 +63,10 @@ choices, or the start fields of a th01 case. The recorder grows the run
 by Monte Carlo tree search over prefixes without a setback, such as a
 lost life, made of random and mutated segments of holds; `--seed` seeds
 the search. Each game scores its runs: th01 by the boss's phase or the
-cards removed, th06 and th07 by the stage frames. The run ends with the
+cards removed, th02 by the stage and then the game's score, th06 and
+th07 by a clear and then the game's score; among runs that score the
+same, the shorter one wins, so a run gains nothing by waiting. The run
+ends with the
 game, at the game's frame cap, or with `--until` once the first value of
 its score reaches a value; when the search runs out first (after
 `--budget` candidates, or the game's own budget), the recorder saves its

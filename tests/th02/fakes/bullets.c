@@ -5,7 +5,6 @@
 #include <string.h>
 
 BULLETS fake_Bullets;
-const BULLETS *const g_Bullets = &fake_Bullets;
 
 void Bullets_Init(void)
 {

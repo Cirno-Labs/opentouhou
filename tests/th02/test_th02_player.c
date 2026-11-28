@@ -1,4 +1,6 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/bullets.h"
+#include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
@@ -100,11 +102,9 @@ TEST(firing_emits_real_shots_before_bomb)
     Score_Init();
     fake_Score.bombs = 3;
     memset(&fake_Performance, 0, sizeof(fake_Performance));
-    Bullets_Init();
+    Fake_Reset();
     Background_Init();
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
-    Bullets_AddPellets(0, 100, 100, 0, BULLET_SINGLE, 16);
-    CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_ACTIVE);
     Player_Controls(GAME_KEY_SHOT | GAME_KEY_BOMB);
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 216 * 16);
@@ -119,7 +119,7 @@ TEST(firing_emits_real_shots_before_bomb)
     CHECK_EQ_INT(g_Bomb->stage_bombs, 1);
     CHECK_EQ_INT(fake_Score.bombs, 2);
     CHECK_EQ_INT(fake_Performance.total_bombs, 1);
-    CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_REMOVE);
+    CHECK_EQ_INT(Fake_CallCount("Bullets_RemoveAll"), 1);
     CHECK_EQ_INT(g_Shots->weapon.cooldown[0], 8);
     CHECK_EQ_INT(g_Shots->weapon.cycle[0], 1);
     TestSound_Free(&sound);
