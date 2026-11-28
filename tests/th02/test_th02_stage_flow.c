@@ -4,7 +4,7 @@
 #include "th02/enemies.c"
 #include "th02/enemies.h"
 #include "th02/stage.h"
-#include "th02/stage/private.h"
+#include "th02/stage_private.h"
 
 #include <string.h>
 
@@ -77,7 +77,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     p_Stage->scroll.rows = 123;
     p_Stage->scroll.cycle = 7;
     f->boss = (TEST_BOSS) { M_Boss, f };
-    StageFlow_Begin(stage, reduced);
+    Stage_BeginFlow(stage, reduced);
     TestStageFlow_Boss(&f->boss);
 }
 
@@ -103,24 +103,24 @@ TEST(stage_flow_selects_rules_and_does_not_start_a_boss_early)
                 m_Flow.after_tile_effect,
                 stage < 3 || (stage == 3 && reduced == 0));
             CHECK_EQ_INT(
-                StageFlow_Enter(
+                Stage_EnterBoss(
                     nullptr, nullptr, nullptr, &f.session, &f.input),
                 STAGE_FLOW_RUNNING);
             CHECK_EQ_INT(g_Stage->world.progression, 0);
             p_Stage->scroll.done = 2;
             CHECK_EQ_INT(
-                StageFlow_Enter(
+                Stage_EnterBoss(
                     nullptr, nullptr, nullptr, &f.session, &f.input),
                 STAGE_FLOW_RUNNING);
             CHECK_EQ_INT(f.begins, 0);
             CHECK_EQ_INT(
-                StageFlow_Update(
+                Stage_UpdateBoss(
                     nullptr, nullptr, nullptr, &f.session, &f.input),
                 STAGE_FLOW_RUNNING);
             CHECK_EQ_INT(g_Stage->world.progression, 0);
             p_Stage->world.progression = 2;
             CHECK_EQ_INT(
-                StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+                Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
                 STAGE_FLOW_RUNNING);
             CHECK_EQ_INT(f.begins, 0);
             CHECK_EQ_INT(f.updates, 0);
@@ -137,7 +137,7 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
         f.begin_wait = f.end_wait = 1;
         p_Stage->scroll.done = 1;
         CHECK_EQ_INT(
-            StageFlow_Enter(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EnterBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_WAIT);
         CHECK_EQ_INT(m_Enemies.count, 3);
         CHECK_EQ_INT(m_Enemies.slots[0].state, ENTITY_ACTIVE);
@@ -145,7 +145,7 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
         CHECK_EQ_INT(p_Palette->colors[0][0], stage == 2 ? 0 : 0x70);
         CHECK_EQ_INT(g_Stage->world.frame, 159);
         CHECK_EQ_INT(
-            StageFlow_Enter(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EnterBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_BOSS_STARTED);
         CHECK_EQ_INT(m_Enemies.count, 0);
         CHECK_EQ_INT(m_Enemies.slots[0].state, ENTITY_REMOVE);
@@ -155,30 +155,30 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
         CHECK(!m_Flow.enemy_updates);
         CHECK(!m_Flow.after_tile_effect || stage != 3);
         CHECK_EQ_INT(
-            StageFlow_Enter(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EnterBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
         CHECK_EQ_INT(f.begins, 2);
-        StageFlow_Invalidate(f.session.stage, false);
+        Stage_InvalidateBoss(f.session.stage, false);
         CHECK_EQ_INT(f.draws, 1);
         f.progression = 1;
         CHECK_EQ_INT(
-            StageFlow_Update(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_UpdateBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
         CHECK_EQ_INT(g_Stage->world.progression, 1);
         CHECK_EQ_INT(
-            StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
         p_Stage->world.progression = 2;
         memset(p_Palette->colors[0], 0x90, 3);
         CHECK_EQ_INT(
-            StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_WAIT);
         CHECK_EQ_INT(p_Palette->colors[0][0], stage == 2 ? 0 : 0x90);
         CHECK_EQ_INT(
-            StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_CLEARED);
         CHECK_EQ_INT(
-            StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_CLEARED);
         CHECK_EQ_INT(f.ends, 2);
         CHECK_EQ_INT(g_Stage->world.frame, 159);
@@ -192,20 +192,20 @@ TEST(stage_flow_keeps_a_running_boss_until_an_explicit_clear)
     f.boss.call = nullptr;
     p_Stage->scroll.done = 1;
     CHECK_EQ_INT(
-        StageFlow_Enter(nullptr, nullptr, nullptr, &f.session, &f.input),
+        Stage_EnterBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
         STAGE_FLOW_BOSS_STARTED);
     for (unsigned i = 0; i < 20; i++) {
         CHECK_EQ_INT(
-            StageFlow_Update(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_UpdateBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
         CHECK_EQ_INT(g_Stage->world.progression, 1);
         CHECK_EQ_INT(
-            StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+            Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
     }
     p_Stage->world.progression = 2;
     CHECK_EQ_INT(
-        StageFlow_End(nullptr, nullptr, nullptr, &f.session, &f.input),
+        Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
         STAGE_FLOW_CLEARED);
     CHECK_EQ_INT(f.ends, 0);
 }

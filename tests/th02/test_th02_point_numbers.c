@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/background.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/point_numbers.c"
 #include "th02/point_numbers.h"
 

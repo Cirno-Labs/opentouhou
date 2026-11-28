@@ -1116,7 +1116,7 @@ void Sigma_Begin(BOSS_STATE *const boss)
     boss->sprite = 128;
     m_Sigma.phase = SIGMA_APPEAR;
     m_Sigma.circle_frame_mask = 7;
-    Bullets_RemoveAll(StageScroll_Pages());
+    Bullets_RemoveAll(Background_ScrollPages());
     Shots_FreeAll();
 }
 

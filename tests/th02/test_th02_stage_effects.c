@@ -3,7 +3,7 @@
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_random_fixture.h"
 #include "tests/th02/th02_sound.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/random.h"

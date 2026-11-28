@@ -4,8 +4,8 @@
 #include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/assets/sprites.h"
+#include "th02/background.h"
 #include "th02/display/draw.h"
-#include "th02/stage/backdrop.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -304,7 +304,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
 
     Palette_Init();
     p_Palette->tone = 50;
-    StageBackdrop_Draw(&backdrop);
+    Background_DrawBackdrop(&backdrop);
     CHECK_EQ_INT(p_Palette->tone, 50);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);

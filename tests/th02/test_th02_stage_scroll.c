@@ -1,9 +1,8 @@
 #include "tests/test.h"
-#include "th02/background/private.h"
+#include "th02/background_private.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
-#include "th02/stage/private.h"
-#include "th02/stage/scroll.h"
+#include "th02/stage_private.h"
 
 #include "core/base/arena.h"
 
@@ -17,23 +16,23 @@ TEST(cleanup_uses_the_page_position_and_movement_uses_the_saved_position)
     p_Stage->scroll.page_lines[1] = 300;
     p_Stage->scroll.speed = 1;
     p_Stage->scroll.interval = 4;
-    StageScroll_Begin();
+    Background_BeginScroll();
     CHECK_EQ_INT(p_Stage->scroll.previous, 100);
     CHECK_EQ_INT(p_Stage->scroll.line, 200);
-    StageScroll_Advance();
+    Background_AdvanceScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 99);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[0], 99);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[1], 300);
     CHECK_EQ_INT(p_Stage->scroll.moved, 1);
     p_Stage->scroll.back = 1;
     p_Stage->scroll.cycle = 1;
-    StageScroll_Begin();
+    Background_BeginScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 300);
-    StageScroll_Advance();
+    Background_AdvanceScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 99);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[1], 99);
     CHECK_EQ_INT(p_Stage->scroll.moved, 0);
-    StageScroll_InitPages();
+    Background_InitScrollPages();
     CHECK_EQ_INT(p_Stage->scroll.page_lines[0], 0);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[1], 0);
     CHECK_EQ_INT(p_Stage->scroll.line, 99);
@@ -63,7 +62,7 @@ TEST(map_end_keeps_the_display_split_and_skips_one_cycle_increment)
     p_Stage->scroll.cycle = 255;
     p_Stage->scroll.moved = 1;
     p_Stage->scroll.front = 1;
-    StageScroll_Finish();
+    Background_FinishScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 400);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[0], 399);
     CHECK_EQ_INT(p_Stage->scroll.address, 15960);
@@ -74,18 +73,18 @@ TEST(map_end_keeps_the_display_split_and_skips_one_cycle_increment)
     CHECK_EQ_INT(g_Video.second_address, 789);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Grcg->tiles[0], 255);
-    StageScroll_Swap();
+    Background_SwapScroll();
     CHECK_EQ_INT(p_Stage->scroll.front, 0);
     CHECK_EQ_INT(p_Stage->scroll.back, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
-    StageScroll_Begin();
+    Background_BeginScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 0);
-    StageScroll_Advance();
+    Background_AdvanceScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 400);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[1], 400);
     CHECK_EQ_INT(p_Stage->scroll.moved, 0);
-    StageScroll_Finish();
+    Background_FinishScroll();
     CHECK_EQ_INT(p_Stage->scroll.cycle, 0);
     Arena_Free(&arena);
 }
@@ -111,7 +110,7 @@ TEST(scrolling_updates_both_pages_boundary_flags_and_the_display_split)
     p_Stage->scroll.cycle = 255;
     p_Stage->scroll.moved = 1;
     p_Stage->scroll.front = 1;
-    StageScroll_Finish();
+    Background_FinishScroll();
     CHECK_EQ_INT(p_Stage->scroll.rows, 0);
     CHECK_EQ_INT(p_Stage->scroll.row_changed, 1);
     CHECK_EQ_INT(p_Stage->scroll.address, 0);
@@ -148,14 +147,14 @@ TEST(finish_uses_live_speed_after_movement_without_changing_the_saved_move)
     p_Stage->scroll.interval = 1;
     p_Stage->scroll.front = 1;
     p_Background->scroll.line = 2;
-    StageScroll_Begin();
+    Background_BeginScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 42);
-    StageScroll_Advance();
+    Background_AdvanceScroll();
     CHECK_EQ_INT(p_Stage->scroll.line, 98);
     CHECK_EQ_INT(p_Stage->scroll.moved, 2);
     CHECK_EQ_INT(p_Stage->scroll.page_lines[0], 98);
     p_Stage->scroll.speed = 1;
-    StageScroll_Finish();
+    Background_FinishScroll();
     CHECK_EQ_INT(p_Background->scroll.copy_top, 1);
     CHECK_EQ_INT(p_Background->scroll.copy_height, 1);
     CHECK_EQ_INT(p_Stage->scroll.moved, 2);
