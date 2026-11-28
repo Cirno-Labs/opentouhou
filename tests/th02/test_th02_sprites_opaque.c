@@ -1,5 +1,6 @@
 #include "tests/test.h"
-#include "th02/display/draw.c"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 
@@ -16,7 +17,7 @@ TEST(opaque_copies_ignore_coverage_round_x_and_overwrite_zero)
                               .storage_size = sizeof(data) };
     Video_AccessPage(1);
     memset(g_Video.pages[1], 15, VIDEO_PAGE_SIZE);
-    M_BlitOverPut8(&pattern, 7, 0);
+    Draw_SpriteOpaque(&pattern, 7, 0);
     CHECK_EQ_INT(g_Video.pages[1][0], 1);
     CHECK_EQ_INT(g_Video.pages[1][1], 2);
     CHECK_EQ_INT(g_Video.pages[1][2], 4);
@@ -39,11 +40,11 @@ TEST(hidden_rows_and_physical_plane_aliases_are_preserved)
     const PATTERN pattern = { .size = 0x0102,
                               .data = data,
                               .storage_size = sizeof(data) };
-    M_BlitOverPut8(&pattern, 0, 400);
+    Draw_SpriteOpaque(&pattern, 0, 400);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE], 1);
     CHECK_EQ_INT(g_Video.pages[0][VIDEO_VISIBLE_SIZE + 1], 2);
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
-    M_BlitOverPut8(&pattern, 0, -1);
+    Draw_SpriteOpaque(&pattern, 0, -1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, VIDEO_PLANE_SIZE - 80), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 1, VIDEO_PLANE_SIZE - 80), 0x80);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 2, VIDEO_PLANE_SIZE - 80), 0x40);

@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "th02/display/draw.c"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 
@@ -20,7 +20,7 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
                               .data = data,
                               .storage_size = sizeof(data) };
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-    M_BlitZoom(&pattern, g_Clip, 1, 1, 2);
+    Draw_SpriteZoom(&pattern, 1, 1, 2);
     CHECK_EQ_INT(g_Video.pages[0][641], 1);
     CHECK_EQ_INT(g_Video.pages[0][2 * 640 + 2], 1);
     CHECK_EQ_INT(g_Video.pages[0][643], 2);
@@ -30,7 +30,7 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
     CHECK_EQ_INT(g_Grcg->tiles[0], 0);
     CHECK_EQ_INT(g_Grcg->tiles[1], 255);
     data[0] = 255;
-    M_BlitZoom(&pattern, g_Clip, 1, 1, 2);
+    Draw_SpriteZoom(&pattern, 1, 1, 2);
     CHECK_EQ_INT(g_Video.pages[0][645], 9);
     Arena_Free(&arena);
 }
@@ -49,12 +49,12 @@ TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
                               .data = data,
                               .storage_size = sizeof(data) };
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-    M_BlitZoom(&pattern, g_Clip, 2, 2, 0);
+    Draw_SpriteZoom(&pattern, 2, 2, 0);
     CHECK_EQ_INT(g_Video.pages[0][641], 2);
     CHECK_EQ_INT(g_Video.pages[0][2 * 640 + 2], 2);
     CHECK_EQ_INT(g_Video.pages[0][640], 9);
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-    M_BlitZoom(&pattern, g_Clip, 5, 5, -1);
+    Draw_SpriteZoom(&pattern, 5, 5, -1);
     CHECK_EQ_INT(g_Video.pages[0][3 * 640 + 2], 2);
     CHECK_EQ_INT(g_Video.pages[0][5 * 640 + 4], 2);
     CHECK_EQ_INT(g_Video.pages[0][5 * 640 + 5], 1);
@@ -76,13 +76,13 @@ TEST(endpoint_overflow_and_empty_images_preserve_charger_and_page_rules)
                               .data = data,
                               .storage_size = sizeof(data) };
     Video_AccessPage(1);
-    M_BlitZoom(&pattern, g_Clip, INT16_MAX, 0, 2);
+    Draw_SpriteZoom(&pattern, INT16_MAX, 0, 2);
     CHECK_EQ_INT(g_Video.pages[1][0], 1);
     CHECK_EQ_INT(g_Video.pages[1][2 * 640 - 1], 1);
     CHECK_EQ_INT(g_Video.pages[0][0], 0);
     memset(data, 0, sizeof(data));
     Draw_ChargerSetColor(7);
-    M_BlitZoom(&pattern, g_Clip, 0, 0, 3);
+    Draw_SpriteZoom(&pattern, 0, 0, 3);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Grcg->tiles[0], 255);
     CHECK_EQ_INT(g_Grcg->tiles[1], 255);

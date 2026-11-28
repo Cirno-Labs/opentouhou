@@ -1,8 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "th02/bomb.c"
-#include "th02/display/draw.c"
+#include "th02/display/draw.h"
 
 #include "core/base/arena.h"
 
@@ -26,7 +25,7 @@ static void M_Init(FIXTURE *const fixture)
     Video_AccessPage(1);
     memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
-    TestClip_Set(0, 0, 1, 1);
+    Draw_ClipReset();
     Draw_ChargerSetColor(14);
 }
 
@@ -48,8 +47,8 @@ TEST(circle_shifts_across_bytes_rolls_rows_and_ignores_clip)
     CHECK_EQ_INT(g_Video.pages[1][34], 14);
     CHECK_EQ_INT(g_Video.pages[1][32], 9);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 33], 6);
-    CHECK_EQ_INT(m_Grcg.mode, 0xc0);
-    CHECK_EQ_INT(m_Grcg.tiles[0], 0);
+    CHECK_EQ_INT(g_Grcg->mode, 0xc0);
+    CHECK_EQ_INT(g_Grcg->tiles[0], 0);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     M_BombCirclePoint(&fixture.assets, fixture.scroll, 24, 16);
     M_BombCirclePoint(&fixture.assets, fixture.scroll, 33, 8);
@@ -61,7 +60,7 @@ TEST(particle_and_smear_keep_byte_alignment_plane_masks_and_short_tail)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    m_Grcg.mode = 0xc1;
+    Draw_ChargerSetPlanes(14);
     fixture.assets.particles[2][0] = 0x80;
     M_Particle(&fixture.assets, fixture.scroll, 39, 16, 2);
     CHECK_EQ_INT(g_Video.pages[1][16 * 640 + 32], 15);
@@ -114,7 +113,7 @@ TEST(illustration_rolls_opaque_pixels_without_using_palette_or_color_key)
     FIXTURE fixture;
     M_Init(&fixture);
     fixture.scroll = 399;
-    TestClip_Set(100, 0, 101, 399);
+    Draw_ClipReset();
     const uint8_t pixels[16 * 2] = { 0, 1, 2,  3,  4,  5,  6,  7,
                                      8, 9, 10, 11, 12, 13, 14, 15 };
     fixture.assets.illustration = (PI_IMAGE) {
@@ -128,7 +127,7 @@ TEST(illustration_rolls_opaque_pixels_without_using_palette_or_color_key)
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 47], 15);
     CHECK_EQ_INT(g_Video.pages[1][32], 0);
-    CHECK_EQ_INT(m_Grcg.mode, 0);
-    CHECK_EQ_INT(m_Grcg.tiles[0], 0);
+    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_Grcg->tiles[0], 0);
     M_Free(&fixture);
 }

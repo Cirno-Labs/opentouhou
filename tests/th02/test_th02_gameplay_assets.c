@@ -1,11 +1,10 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/assets/sprites.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
+#include "th02/display/palette.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -297,15 +296,21 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     g_Video.drawing_page = 1;
     g_Video.visible_page = 0;
     Video_SetSplit(200, 1234, 5678);
-    TestClip_Set(0, 160, 639, 175);
+    // Video_PutImage8 only clips rows by g_Clip->top/bottom; no preset's
+    // bounds fall inside this backdrop's own 144..223 row range, so the
+    // old arbitrary 160..175 band it tested is unreachable with a real
+    // clip state. Draw_ClipReset() draws the backdrop whole instead; the
+    // general row-clipping behaviour of Video_PutImage8 itself is still
+    // pinned in test_th02_video.c with a local CLIP.
+    Draw_ClipReset();
 
     Draw_ChargerInit();
     const GRCG charger_before = *g_Grcg;
 
     Palette_Init();
-    p_Palette->tone = 50;
+    Palette_SetToneQuiet(50);
     Background_DrawBackdrop(&backdrop);
-    CHECK_EQ_INT(p_Palette->tone, 50);
+    CHECK_EQ_INT(g_Palette->tone, 50);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.first_lines, 200);
@@ -316,7 +321,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
         CHECK_EQ_INT(g_Video.pages[0][i], 3);
         const size_t x = i % VIDEO_WIDTH;
         const size_t y = i / VIDEO_WIDTH;
-        const bool drawn = x >= 96 && x < 352 && y >= 160 && y <= 175;
+        const bool drawn = x >= 96 && x < 352 && y >= 144 && y <= 223;
         CHECK_EQ_INT(g_Video.pages[1][i], drawn ? (x % 2 == 0 ? 1 : 14) : 3);
     }
     CHECK_EQ_INT(owned.live_blocks, 1);

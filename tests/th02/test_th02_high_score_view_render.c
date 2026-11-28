@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "th02/high_score_view/render.h"
 
 #include "core/base/memory.h"
@@ -16,7 +15,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Video_Init(&g_HeapAllocator);
@@ -26,7 +25,7 @@ static void M_Init(FIXTURE *const fixture)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
-    p_Palette->tone = 50;
+    Palette_SetToneQuiet(50);
     Saves_DefaultScores(&fixture->scores);
     for (int i = 0; i < 16; i++) {
         fixture->assets.palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
@@ -46,7 +45,7 @@ TEST(begin_preserves_hidden_memory_and_shows_the_inclusive_purple_rectangle)
         &fixture.scores, &fixture.settings, &fixture.assets);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.visible_page, 1);
-    CHECK_EQ_INT(p_Palette->tone, 50);
+    CHECK_EQ_INT(g_Palette->tone, 50);
     CHECK_EQ_INT(g_Clip->left, 128);
     CHECK_EQ_INT(g_Clip->right, 512);
     CHECK_EQ_INT(g_Clip->top, 96);

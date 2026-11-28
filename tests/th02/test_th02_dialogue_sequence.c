@@ -1,8 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "th02/background_private.h"
 #include "th02/dialogue.h"
@@ -24,7 +23,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     Draw_ChargerInit();
     Stage_Init();
     Text_InitRam();
@@ -58,7 +57,7 @@ static void M_Init(FIXTURE *const fixture)
     m_Player.option_sprite = 74;
     p_Background->pages.front = 1;
     Palette_Init();
-    p_Palette->tone = 70;
+    Palette_SetToneQuiet(70);
     Score_Init();
     fake_Score.value = 99900;
     fake_Score.delta = 200;

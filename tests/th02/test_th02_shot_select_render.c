@@ -1,6 +1,5 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "th02/shot_select/logic.h"
 
 #include "core/base/arena.h"
@@ -18,7 +17,7 @@ typedef struct {
 
 static void M_Begin(FIXTURE *const fixture)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     Draw_ChargerInit();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Shot renderer test", 1024 * 1024);
@@ -72,17 +71,17 @@ TEST(shot_init_keeps_clean_background_page_and_darkens_alternate_portrait_dots)
     CHECK_EQ_INT(g_Video.visible_page, 1);
     CHECK_EQ_INT(g_Video.first_lines, 123);
     CHECK_EQ_INT(g_Video.first_address, 456);
-    CHECK_EQ_INT(p_Palette->tone, 0);
+    CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(M_Fade(), 35);
-    CHECK_EQ_INT(p_Palette->tone, 100);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(ShotSelect_VSync());
     for (size_t i = 0; i < 3; i++) {
         fixture.assets.portraits[i].pixels = nullptr;
     }
     ShotSelect_BeginFadeOut();
     CHECK_EQ_INT(M_Fade(), 18);
-    CHECK_EQ_INT(p_Palette->tone, 0);
+    CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK(ShotSelect_VSync());
     Arena_Free(&fixture.arena);
 }
@@ -116,7 +115,7 @@ TEST(shot_checkerboard_ignores_clip_and_preserves_the_other_page)
     FIXTURE fixture;
     M_Begin(&fixture);
     M_Fade();
-    TestClip_Set(5, 7, 13, 8);
+    Draw_ClipReset();
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 7, VIDEO_PAGE_SIZE);
     g_Video.drawing_page = 1;

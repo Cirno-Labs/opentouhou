@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sound.h"
+#include "th02/display/palette.h"
 #include "th02/hud.h"
 #include "th02/screens/bonus.h"
 
@@ -66,7 +66,7 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     memset(&fake_Tram, 0x5a, sizeof(fake_Tram));
 
     Palette_Init();
-    const PALETTE_STATE before = (*p_Palette);
+    const PALETTE_STATE before = *g_Palette;
     memset(&g_Video, 0, sizeof(g_Video));
     g_Video.drawing_page = 1;
     g_Video.visible_page = 1;
@@ -88,9 +88,9 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     CHECK_EQ_INT(fake_Score.value, 112499);
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);
-    CHECK_EQ_INT(p_Palette->tone, 62);
+    CHECK_EQ_INT(g_Palette->tone, 62);
     CHECK(
-        memcmp(p_Palette->colors, before.colors, sizeof(p_Palette->colors))
+        memcmp(g_Palette->colors, before.colors, sizeof(g_Palette->colors))
         == 0);
     CHECK_EQ_INT(g_Video.palette[15].red, 102);
     CHECK_EQ_INT(g_Video.drawing_page, 1);

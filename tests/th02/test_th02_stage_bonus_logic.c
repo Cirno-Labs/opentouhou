@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/hud.h"
 #include "th02/screens/bonus.c"
@@ -14,7 +14,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const f)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     Bonus_Init();
@@ -46,7 +46,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK_EQ_INT(fake_Score.transferred, 17);
     CHECK_EQ_INT(fake_Score.lives, 5);
     TestSound_Check(&f.sound, 8);
-    CHECK_EQ_INT(p_Palette->tone, 62);
+    CHECK_EQ_INT(g_Palette->tone, 62);
     for (unsigned i = 0; i < 8; i++) {
         CHECK(!Bonus_Update(&held));
     }
@@ -76,7 +76,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK_EQ_INT(fake_Score.delta, 2710);
     CHECK_EQ_INT(fake_Score.transferred, 17);
     TestSound_Check(&f.sound, -1);
-    CHECK_EQ_INT(p_Palette->tone, 62);
+    CHECK_EQ_INT(g_Palette->tone, 62);
     CHECK_EQ_INT(m_Bonus.waits, 1);
     for (unsigned i = 0; i < 6; i++) {
         Wait_VSync();

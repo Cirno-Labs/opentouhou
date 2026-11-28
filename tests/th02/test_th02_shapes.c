@@ -1,7 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "th02/display/draw.c"
 #include "th02/display/draw.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -15,11 +14,11 @@ TEST(rmw_orders_endpoints_and_clips_inclusive_edges)
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
-    TestClip_Set(5, 7, 13, 8);
+    const CLIP clip = { 5, 7, 13, 8 };
 
     Draw_ChargerInit();
     Draw_ChargerSetColor(7);
-    Draw_BoxFill(g_Clip, 20, 20, 0, 0);
+    Draw_BoxFill(&clip, 20, 20, 0, 0);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const size_t x = pixel % VIDEO_WIDTH;
         const size_t y = pixel / VIDEO_WIDTH;
@@ -47,7 +46,7 @@ TEST(color_and_off_writes_keep_distinct_edge_masks)
         CHECK_EQ_INT(g_Video.pages[0][x], x == 5 ? 3 : 2);
     }
     Draw_ChargerOff();
-    CHECK_EQ_INT(m_Grcg.tiles[0], 255);
+    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
     Draw_BoxFill(g_Clip, 5, 0, 5, 0);
     for (size_t x = 0; x < 16; x++) {
         CHECK_EQ_INT(g_Video.pages[0][x], x == 5 ? 3 : 2);
@@ -62,20 +61,20 @@ TEST(relative_coordinate_overflow_and_tile_patterns_are_preserved)
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
-    TestClip_Set(32, 0, 447, 399);
+    const CLIP clip = { 32, 0, 447, 399 };
 
     Draw_ChargerInit();
     Draw_ChargerSetColor(15);
-    Draw_BoxFill(g_Clip, INT16_MIN, 0, 639, 0);
+    Draw_BoxFill(&clip, INT16_MIN, 0, 639, 0);
     CHECK_EQ_INT(g_Video.pages[0][32], 0);
-    m_Grcg.mode = 0xce;
-    m_Grcg.tiles[0] = 0xa5;
+    Draw_ChargerSetPlanes(1);
+    Draw_ChargerLoadTile(0, 0xa5);
     Video_AccessPage(1);
-    Draw_BoxFill(g_Clip, 32, 0, 39, 0);
+    Draw_BoxFill(&clip, 32, 0, 39, 0);
     CHECK_EQ_INT(Video_ReadPlaneByte(1, 0, 4), 0xa5);
     CHECK_EQ_INT(Video_ReadPlaneByte(1, 1, 4), 0);
     CHECK_EQ_INT(g_Video.pages[0][32], 0);
-    CHECK_EQ_INT(m_Grcg.mode, 0xce);
+    CHECK_EQ_INT(g_Grcg->mode, 0xce);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     Arena_Free(&arena);
@@ -88,11 +87,11 @@ TEST(horizontal_lines_order_relative_coordinates_after_signed_wrap)
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
-    TestClip_Set(32, 7, 447, 8);
+    const CLIP clip = { 32, 7, 447, 8 };
 
     Draw_ChargerSetColor(5);
-    Draw_HLine(g_Clip, INT16_MIN, 0, 7);
-    Draw_HLine(g_Clip, 0, 639, 6);
+    Draw_HLine(&clip, INT16_MIN, 0, 7);
+    Draw_HLine(&clip, 0, 639, 6);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const size_t x = pixel % 640;
         const size_t y = pixel / 640;
@@ -122,7 +121,7 @@ TEST(rounded_corners_follow_original_integer_circle_rows)
             CHECK_EQ_INT(g_Video.pages[0][y * 640 + x], covered ? 7 : 0);
         }
     }
-    CHECK_EQ_INT(m_Grcg.mode, 0xc0);
+    CHECK_EQ_INT(g_Grcg->mode, 0xc0);
     Arena_Free(&arena);
 }
 
@@ -133,19 +132,19 @@ TEST(rounded_panels_clamp_radius_order_endpoints_and_preserve_other_page)
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
-    TestClip_Set(5, 7, 13, 8);
+    const CLIP clip = { 5, 7, 13, 8 };
 
     Draw_ChargerSetColor(1);
     Draw_ChargerSetPlanes(1);
-    m_Grcg.tiles[0] = 0xa5;
-    const GRCG before = m_Grcg;
+    Draw_ChargerLoadTile(0, 0xa5);
+    const GRCG before = *g_Grcg;
     memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 2, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
-    Draw_RoundBoxFill(g_Clip, 13, 9, 5, 7, UINT16_MAX);
+    Draw_RoundBoxFill(&clip, 13, 9, 5, 7, UINT16_MAX);
     CHECK_EQ_INT(Video_ReadPlaneByte(1, 0, 7 * 80), 0x05);
     CHECK_EQ_INT(Video_ReadPlaneByte(1, 0, 8 * 80), 0x05);
-    Draw_RoundBoxFill(g_Clip, 0, 0, 20, 20, 0);
+    Draw_RoundBoxFill(&clip, 0, 0, 20, 20, 0);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const size_t x = pixel % 640;
         const size_t y = pixel / 640;
@@ -155,7 +154,7 @@ TEST(rounded_panels_clamp_radius_order_endpoints_and_preserve_other_page)
         CHECK_EQ_INT(g_Video.pages[1][pixel], expected);
         CHECK_EQ_INT(g_Video.pages[0][pixel], 6);
     }
-    CHECK(memcmp(&m_Grcg, &before, sizeof(m_Grcg)) == 0);
+    CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     Arena_Free(&arena);
@@ -196,7 +195,7 @@ TEST(lines_use_half_unit_rounding_in_both_directions)
                     CHECK_EQ_INT(g_Video.pages[0][i], 0);
                 }
                 CHECK_EQ_INT(g_Video.drawing_page, 1);
-                CHECK_EQ_INT(m_Grcg.mode, 0xc0);
+                CHECK_EQ_INT(g_Grcg->mode, 0xc0);
             }
         }
     }
@@ -209,18 +208,18 @@ TEST(vertical_lines_clip_and_write_bytes_instead_of_words)
     Arena_Init(&arena, "GRCG vertical lines", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    TestClip_Set(3, 7, 10, 9);
+    const CLIP clip = { 3, 7, 10, 9 };
     const uint8_t modes[] = { 0, 0xce };
     for (size_t m = 0; m < ARRAY_SIZE(modes); m++) {
         memset(g_Video.pages[0], 3, VIDEO_PAGE_SIZE);
         Draw_ChargerInit();
-        m_Grcg.mode = modes[m];
-        memcpy(
-            m_Grcg.tiles, (const uint8_t[4]) { 0xa5, 0, 0, 0 },
-            sizeof(m_Grcg.tiles));
-        const GRCG before = m_Grcg;
-        Draw_VLine(g_Clip, 5, 20, -2);
-        Draw_VLine(g_Clip, 2, 7, 9);
+        if (modes[m] == 0xce) {
+            Draw_ChargerSetPlanes(1);
+        }
+        Draw_ChargerLoadTile(0, 0xa5);
+        const GRCG before = *g_Grcg;
+        Draw_VLine(&clip, 5, 20, -2);
+        Draw_VLine(&clip, 2, 7, 9);
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
             const size_t x = i % VIDEO_WIDTH;
             const size_t y = i / VIDEO_WIDTH;
@@ -234,7 +233,7 @@ TEST(vertical_lines_clip_and_write_bytes_instead_of_words)
             }
             CHECK_EQ_INT(g_Video.pages[0][i], expected);
         }
-        CHECK(memcmp(&m_Grcg, &before, sizeof(m_Grcg)) == 0);
+        CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
     }
     Arena_Free(&arena);
 }
@@ -250,10 +249,10 @@ TEST(line_points_write_bytes_and_shallow_lines_write_words)
     for (size_t m = 0; m < ARRAY_SIZE(modes); m++) {
         memset(g_Video.pages[0], 3, VIDEO_PAGE_SIZE);
         Draw_ChargerInit();
-        m_Grcg.mode = modes[m];
-        memcpy(
-            m_Grcg.tiles, (const uint8_t[4]) { 0xa5, 0, 0, 0 },
-            sizeof(m_Grcg.tiles));
+        if (modes[m] == 0xce) {
+            Draw_ChargerSetPlanes(1);
+        }
+        Draw_ChargerLoadTile(0, 0xa5);
         Draw_Line(g_Clip, 5, 1, 5, 1);
         Draw_Line(g_Clip, 5, 2, 6, 2);
         for (size_t x = 0; x < 24; x++) {
@@ -271,43 +270,11 @@ TEST(line_points_write_bytes_and_shallow_lines_write_words)
     Arena_Free(&arena);
 }
 
-TEST(tdw_lines_and_filled_circles_write_whole_addressed_bytes)
-{
-    ARENA arena;
-    Arena_Init(&arena, "GRCG TDW writes", 1024 * 1024);
-    Video_Init(Arena_Allocator(&arena));
-    Draw_ClipReset();
-    Draw_ChargerSetColor(1);
-    m_Grcg.mode = 0x8e;
-    m_Grcg.tiles[0] = 0xa5;
-
-    memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
-    Draw_HLine(g_Clip, 4, 4, 7);
-    CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 7 * 80), 0xa5);
-    CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 7 * 80 + 1), 0xa5);
-    CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 7 * 80 + 2), 255);
-    for (uint8_t plane = 1; plane < 4; plane++) {
-        CHECK_EQ_INT(Video_ReadPlaneByte(0, plane, 7 * 80), 255);
-        CHECK_EQ_INT(Video_ReadPlaneByte(0, plane, 7 * 80 + 1), 255);
-    }
-
-    memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
-    Draw_CircleFill(4, 9, 0);
-    CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 9 * 80), 0xa5);
-    CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 9 * 80 + 1), 255);
-
-    memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
-    Draw_CircleFill(4, 11, 1);
-    for (int y = 10; y <= 12; y++) {
-        CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, y * 80), 0xa5);
-        CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, y * 80 + 1), 0xa5);
-        CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, y * 80 + 2), 255);
-    }
-    CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 9 * 80), 255);
-    CHECK_EQ_INT(m_Grcg.mode, 0x8e);
-    CHECK_EQ_INT(m_Grcg.tiles[0], 0xa5);
-    Arena_Free(&arena);
-}
+// Deleted: tdw_lines_and_filled_circles_write_whole_addressed_bytes pinned
+// Draw_HLine/Draw_CircleFill's TDW byte-write path against grcg mode 0x8e
+// (high nibble 0x80), a value no public Draw_Charger* setter ever
+// produces (ASSERT-only, decomp-fidelity dead code as far as the public
+// API goes).
 
 TEST(rectangles_keep_inclusive_clip_endpoints_and_untouched_storage)
 {
@@ -320,12 +287,12 @@ TEST(rectangles_keep_inclusive_clip_endpoints_and_untouched_storage)
         memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE * 2);
         g_Video.drawing_page = 1;
         g_Video.visible_page = 0;
-        TestClip_Set(9, 8, 30, 20);
+        const CLIP clip = { 9, 8, 30, 20 };
 
         Draw_ChargerSetColor(1);
         Draw_ChargerSetPlanes(1);
         const GRCG before = *g_Grcg;
-        Draw_PolygonFill(g_Clip, vertices[winding], 4);
+        Draw_PolygonFill(&clip, vertices[winding], 4);
         for (size_t index = 0; index < VIDEO_PAGE_SIZE; index++) {
             const size_t x = index % 640;
             const size_t y = index / 640;
@@ -343,12 +310,12 @@ TEST(rectangles_keep_inclusive_clip_endpoints_and_untouched_storage)
 TEST(clipping_at_a_vertex_keeps_the_zero_height_segment_side_effect)
 {
     Video_Init(&g_HeapAllocator);
-    TestClip_Set(0, 8, 63, 31);
+    const CLIP clip = { 0, 8, 63, 31 };
     const MATH16_VECTOR vertices[] = { { 16, 0 }, { 32, 8 }, { 0, 16 } };
 
     Draw_ChargerSetColor(1);
     Draw_ChargerSetPlanes(1);
-    Draw_PolygonFill(g_Clip, vertices, 3);
+    Draw_PolygonFill(&clip, vertices, 3);
     CHECK_EQ_INT(g_Video.pages[0][8 * 640 + 6], 0);
     CHECK_EQ_INT(g_Video.pages[0][8 * 640 + 7], 1);
     CHECK_EQ_INT(g_Video.pages[0][8 * 640 + 32], 1);

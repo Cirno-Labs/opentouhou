@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/background.h"
 #include "th02/background_private.h"
@@ -38,7 +37,7 @@ TEST(update_wraps_age_and_words_before_removal_and_preserves_other_page)
     ARENA arena;
     Arena_Init(&arena, "spark update", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
 
     SPARK_IMAGES images = {};
@@ -95,7 +94,10 @@ TEST(sprite_masks_ignore_clip_and_roll_while_dots_obey_clip)
     Video_Init(Arena_Allocator(&arena));
     Video_AccessPage(1);
     Video_SetSplit(100, 200, 300);
-    TestClip_Set(0, 0, 10, 10);
+    // The dot's BoxFill reads g_Clip; SummonArea's bottom (320) excludes
+    // row 399 the same way the old arbitrary (0,0,10,10) did, so the
+    // clip-rejection below still exercises the real boundary check.
+    Draw_ClipSetSummonArea();
     Draw_ChargerInit();
 
     SPARK_IMAGES images = {};
