@@ -287,7 +287,9 @@ TEST(a_dead_end_sends_the_search_to_another_branch)
     m_Spring = 700;
     m_MostTrapX = -50;
     // Plays every candidate in this process, where m_MostTrapX sees it.
-    const char *const extra[] = { "--no-fork" };
+    // --seed picks one where a quiet try crosses safely early, since the
+    // default seed's first 4 do not with several independent tails.
+    const char *const extra[] = { "--no-fork", "--seed", "8" };
     int32_t frames;
     M_INPUT *const inputs =
         M_Record("trap", &m_Game, extra, ARRAY_SIZE(extra), &frames);
