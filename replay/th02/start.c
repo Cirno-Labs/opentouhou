@@ -3,8 +3,7 @@
 #include "replay/th02/harness.h"
 
 void Th02Start_Apply(
-    const START_VALUE *const starts, const size_t count,
-    TH02_SESSION *const session)
+    const START_VALUE *const starts, const size_t count, SESSION *const session)
 {
     for (size_t i = 0; i < count; i++) {
         const uint32_t value = starts[i].value;

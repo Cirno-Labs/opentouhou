@@ -34,7 +34,7 @@ static void M_Frames(WAIT *const wait, const uint16_t frames)
     g_VSync.count1 = 0;
 }
 
-static bool M_Key(WAIT *const wait, const TH02_INPUT *const input)
+static bool M_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
 {
     if (wait->key.phase == KEY_WAIT_DONE) {
         return true;
@@ -69,7 +69,7 @@ void Wait_Edge(WAIT *const wait)
     wait->count = g_VSync.count1;
 }
 
-void Wait_Key(WAIT *const wait, const TH02_INPUT *const input)
+void Wait_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
 {
     M_Begin(wait, WAIT_KEY);
     Input_BeginWait(&wait->key, input);
@@ -93,7 +93,7 @@ void Wait_Measure(WAIT *const wait, const uint16_t measure, const bool music)
 }
 
 bool Wait_Ready(
-    WAIT *const wait, const TH02_INPUT *const input, const uint16_t measure)
+    WAIT *const wait, const INPUT_SAMPLE *const input, const uint16_t measure)
 {
     switch (wait->kind) {
     case WAIT_READY:

@@ -8,7 +8,7 @@
 
 typedef struct {
     ARENA arena;
-    TH02_SESSION session;
+    SESSION session;
     SHOT_SELECT_ASSETS assets;
     uint8_t background[32];
     uint8_t portrait[32];

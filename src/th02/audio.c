@@ -120,9 +120,9 @@ static struct {
     PMD *pmd;
     GAME_AUDIO *output;
     MUSIC_WAIT *wait;
-    const TH02_CLOCK_SAMPLE *samples;
+    const INPUT_TIME_SAMPLE *samples;
     size_t count;
-    uint32_t ordinals[TH02_CLOCK_KIND_COUNT];
+    uint32_t ordinals[INPUT_TIME_KIND_COUNT];
     uint32_t effect_ordinal;
     uint64_t origin;
     uint64_t rendered;
@@ -180,7 +180,7 @@ void Audio_InitClock(
     m_AudioClock.wait = wait;
 }
 
-void Audio_Begin(const TH02_CLOCK_SAMPLE *const samples, const size_t count)
+void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
 {
     m_AudioClock.samples = samples;
     m_AudioClock.count = count;
@@ -188,9 +188,9 @@ void Audio_Begin(const TH02_CLOCK_SAMPLE *const samples, const size_t count)
     m_AudioClock.effect_ordinal = 0;
     uint64_t frame;
     m_AudioClock.active = m_AudioClock.pmd != nullptr
-        && m_AudioClock.wait != nullptr && M_Sample(TH02_CLOCK_FRAME, &frame);
+        && m_AudioClock.wait != nullptr && M_Sample(INPUT_TIME_FRAME, &frame);
     if (m_AudioClock.active && !m_AudioClock.initialized) {
-        if (!M_Sample(TH02_CLOCK_ORIGIN, &m_AudioClock.origin)) {
+        if (!M_Sample(INPUT_TIME_ORIGIN, &m_AudioClock.origin)) {
             if (IS_OK(m_AudioClock.error)) {
                 m_AudioClock.error = FAIL("Music clock has no origin");
             }
@@ -198,18 +198,18 @@ void Audio_Begin(const TH02_CLOCK_SAMPLE *const samples, const size_t count)
         }
         m_AudioClock.initialized = true;
     }
-    Audio_Advance(TH02_CLOCK_FRAME);
+    Audio_Advance(INPUT_TIME_FRAME);
 }
 
-void Audio_Advance(const TH02_CLOCK_KIND kind)
+void Audio_Advance(const INPUT_TIME_KIND kind)
 {
     if (!m_AudioClock.active) {
         return;
     }
     uint64_t time;
     const uint32_t key =
-        m_AudioClock.ordinals[kind]++ * TH02_CLOCK_KIND_COUNT + kind;
-    if (M_Sample(key, &time) || M_Sample(TH02_CLOCK_FRAME, &time)) {
+        m_AudioClock.ordinals[kind]++ * INPUT_TIME_KIND_COUNT + kind;
+    if (M_Sample(key, &time) || M_Sample(INPUT_TIME_FRAME, &time)) {
         M_Advance(time);
     }
 }
@@ -221,8 +221,8 @@ void Audio_Effect(PMD *const pmd)
     }
     uint64_t time;
     const uint32_t ordinal = m_AudioClock.effect_ordinal++;
-    if (M_Sample(TH02_CLOCK_EFFECT_ENTRY_KEY + ordinal, &time)
-        || M_Sample(TH02_CLOCK_EFFECT_KEY + ordinal, &time)) {
+    if (M_Sample(INPUT_TIME_EFFECT_ENTRY_KEY + ordinal, &time)
+        || M_Sample(INPUT_TIME_EFFECT_KEY + ordinal, &time)) {
         M_Advance(time);
     }
 }
@@ -230,7 +230,7 @@ void Audio_Effect(PMD *const pmd)
 void Audio_End(void)
 {
     if (m_AudioClock.active) {
-        Audio_Advance(TH02_CLOCK_FRAME);
+        Audio_Advance(INPUT_TIME_FRAME);
     } else if (m_AudioClock.pmd != nullptr && m_AudioClock.wait != nullptr) {
         M_Render(800);
     }

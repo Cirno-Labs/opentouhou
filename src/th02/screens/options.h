@@ -48,8 +48,8 @@ typedef struct {
 // What the main menu hands the options menu: the shared state the main
 // menu owns, and the nav and idle counter the two menus share.
 typedef struct {
-    TH02_SESSION *session;
-    TH02_SETTINGS *settings;
+    SESSION *session;
+    SETTINGS *settings;
     const TITLE_ASSETS *assets;
     const OPTIONS_MENU_TEXT *text;
     OPTIONS_MENU_SOUND *sound;

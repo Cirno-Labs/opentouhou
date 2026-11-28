@@ -11,8 +11,7 @@
 
 // Writes the start values other than boss_hp into the session that the
 // first Start handoff passes.
-void Th02Start_Apply(
-    const START_VALUE *starts, size_t count, TH02_SESSION *session);
+void Th02Start_Apply(const START_VALUE *starts, size_t count, SESSION *session);
 
 // Writes the start value boss_hp, if any, as the remaining damage of a
 // boss or phase whose damage counter has just been cleared.

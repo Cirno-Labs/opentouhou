@@ -12,7 +12,7 @@ typedef enum {
 void GameOver_Init(void);
 
 // Starts the game over screen for session, which must outlive it.
-void GameOver_Begin(const TH02_SESSION *session);
+void GameOver_Begin(const SESSION *session);
 
 // Runs one frame. The continue prompt needs a new press, with Down over Up
 // and Cancel over confirmation.

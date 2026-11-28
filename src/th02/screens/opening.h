@@ -45,9 +45,8 @@ OPENING_SAMPLE Opening_Sample(void);
 
 // Starts the opening at the launcher logo.
 void Opening_Begin(
-    const OPENING_ASSETS *assets, TH02_SESSION *session,
-    TH02_SETTINGS *settings, const HIGH_SCORES *scores,
-    OPTIONS_MENU_SOUND *sound, TRAM_CONSOLE *console,
+    const OPENING_ASSETS *assets, SESSION *session, SETTINGS *settings,
+    const HIGH_SCORES *scores, OPTIONS_MENU_SOUND *sound, TRAM_CONSOLE *console,
     const OPENING_AUDIO *audio, uint8_t next_demo);
 
 // Reenters OP without the logo, keeping the music room's state and

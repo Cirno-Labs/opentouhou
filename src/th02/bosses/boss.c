@@ -41,8 +41,8 @@ void Boss_BeginStage(BOSS_STATE *const boss)
 void Boss_ResetDamage(int16_t *const damage, const int16_t threshold)
 {
     *damage = 0;
-    if (g_Th02Hooks.on_boss != nullptr) {
-        g_Th02Hooks.on_boss(g_Th02Hooks.arg, damage, threshold);
+    if (g_ProgramHooks.on_boss != nullptr) {
+        g_ProgramHooks.on_boss(g_ProgramHooks.arg, damage, threshold);
     }
 }
 
@@ -327,7 +327,7 @@ static void M_TalkFade(
 
 static void M_TalkBegin(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const TH02_SESSION *const session, const bool post,
+    const SESSION *const session, const bool post,
     const BOSS_TALK_HOOKS *const talk)
 {
     const DIALOGUE_ASSETS *const stage = &assets->stages[session->stage];
@@ -351,8 +351,8 @@ static void M_TalkBegin(
 static bool M_TalkUpdate(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
     const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const TH02_SESSION *const session, const bool post,
-    const TH02_INPUT *const input, const BOSS_TALK_HOOKS *const talk)
+    const SESSION *const session, const bool post,
+    const INPUT_SAMPLE *const input, const BOSS_TALK_HOOKS *const talk)
 {
     DIALOGUE_SEQUENCE *const sequence = &m_Talk.sequence;
     if (m_Flow.phase == BOSS_TALK_EXTRA_ENTER) {
@@ -446,8 +446,8 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
 // strategy is missing.
 static bool M_UpdateTalk(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const TH02_SESSION *const session,
-    const bool post, const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, const SESSION *const session,
+    const bool post, const INPUT_SAMPLE *const input)
 {
     const uint8_t stage = session->stage;
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
@@ -513,8 +513,8 @@ void Boss_BeginFightStage(void)
 
 bool Boss_BeginFight(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, const SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     if (!M_UpdateTalk(patterns, assets, music, session, false, input)) {
         return false;
@@ -536,8 +536,8 @@ void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 
 BOSS_RESULT Boss_Update(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
     if (strategy == nullptr) {
@@ -554,8 +554,8 @@ BOSS_RESULT Boss_Update(
 
 bool Boss_EndFight(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const TH02_SESSION *const session,
-    const TH02_INPUT *const input)
+    const BOSS_MUSIC *const music, const SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
     return strategy == nullptr || !strategy->post_dialogue

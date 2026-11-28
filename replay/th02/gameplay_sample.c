@@ -13,8 +13,8 @@ void Th02_SampleGameplay(TH02_GAMEPLAY_SAMPLE *const out)
         .lives = g_Score->lives,
         .bombs = g_Score->bombs,
         .power = g_Player->power,
-        .rng = g_Rng->seed,
-        .rng_cursor = g_Rng->cursor,
+        .rng = g_Random->seed,
+        .rng_cursor = g_Random->cursor,
         .player_x = g_Player->current.x,
         .player_y = g_Player->current.y,
     };

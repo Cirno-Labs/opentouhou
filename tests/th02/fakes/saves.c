@@ -73,7 +73,7 @@ RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores)
         : OK;
 }
 
-RESULT Saves_ReadSettings(READER *reader, TH02_SETTINGS *out)
+RESULT Saves_ReadSettings(READER *reader, SETTINGS *out)
 {
     Fake_Called("Saves_ReadSettings");
     return Fake_GetReturn("Saves_ReadSettings", 0) != 0
@@ -82,7 +82,7 @@ RESULT Saves_ReadSettings(READER *reader, TH02_SETTINGS *out)
 }
 
 RESULT Saves_ImportSettings(
-    VFS *original_files, const VFS *user_files, TH02_SETTINGS *settings)
+    VFS *original_files, const VFS *user_files, SETTINGS *settings)
 {
     Fake_Called("Saves_ImportSettings");
     return Fake_GetReturn("Saves_ImportSettings", 0) != 0

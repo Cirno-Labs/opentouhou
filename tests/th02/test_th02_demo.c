@@ -30,7 +30,7 @@ TEST(recording_is_owned_and_requires_exact_word_count)
 TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
 {
     for (int i = 1; i <= 3; i++) {
-        TH02_SESSION session = {
+        SESSION session = {
             .demo_num = i, .rank = 1, .score = 987, .start_lives = 2
         };
         Session_ConfigureDemo(&session);

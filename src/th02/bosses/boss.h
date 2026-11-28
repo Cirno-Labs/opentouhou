@@ -63,11 +63,11 @@ typedef struct {
     void (*begin)(
         BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
         const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-        const TH02_SESSION *session, bool post);
+        const SESSION *session, bool post);
     bool (*update)(
         BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
         const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-        const TH02_SESSION *session, bool post, const TH02_INPUT *input);
+        const SESSION *session, bool post, const INPUT_SAMPLE *input);
     // Common flow: required unless begin/update override it.
     void (*place)(BOSS_STATE *boss);
     void (*draw_scene)(const BOSS_STATE *boss, const PATTERN_BANK *patterns);
@@ -85,8 +85,8 @@ typedef struct {
     // update returns BOSS_WAIT, and returns the fight's result instead.
     BOSS_RESULT (*transition)(
         BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-        TH02_SESSION *session, const TH02_INPUT *input);
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music, SESSION *session,
+        const INPUT_SAMPLE *input);
 } BOSS_TALK_HOOKS;
 
 // One boss's lifecycle, calling back into the shared boss state.
@@ -95,12 +95,11 @@ typedef struct {
     void (*init)(void);
     void (*begin)(
         BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const TH02_SESSION *session);
+        const SESSION *session);
     void (*invalidate)(BOSS_STATE *boss, bool reduce_effects);
     BOSS_RESULT (*update)(
         BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const BOSS_MUSIC *music, TH02_SESSION *session,
-        const TH02_INPUT *input);
+        const BOSS_MUSIC *music, SESSION *session, const INPUT_SAMPLE *input);
     // Whether a fight ends with the shared post-battle dialogue.
     bool post_dialogue;
     // Optional midboss operations, nullptr when the stage has none.
@@ -165,7 +164,7 @@ void Boss_BeginFightStage(void);
 // Returns true at once when the stage's boss hasn't landed yet.
 bool Boss_BeginFight(
     PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-    const TH02_SESSION *session, const TH02_INPUT *input);
+    const SESSION *session, const INPUT_SAMPLE *input);
 
 // Invalidates the background under the stage's boss.
 void Boss_InvalidateFight(uint8_t stage, bool reduce_effects);
@@ -174,13 +173,13 @@ void Boss_InvalidateFight(uint8_t stage, bool reduce_effects);
 // Finishes at once when the stage's boss hasn't landed yet.
 BOSS_RESULT Boss_Update(
     PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-    TH02_SESSION *session, const TH02_INPUT *input);
+    SESSION *session, const INPUT_SAMPLE *input);
 
 // Runs the post-fight dialogue, if any, without awarding again; returns
 // true when done.
 bool Boss_EndFight(
     PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-    const TH02_SESSION *session, const TH02_INPUT *input);
+    const SESSION *session, const INPUT_SAMPLE *input);
 
 // Reports whether the stage has a landed midboss.
 bool Boss_HasMidboss(uint8_t stage);

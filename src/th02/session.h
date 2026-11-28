@@ -32,7 +32,7 @@ typedef struct {
     int16_t skill;
     int16_t unused_4;
     int32_t highest_score;
-} TH02_SESSION;
+} SESSION;
 
 typedef struct {
     SOUND_EFFECT force_effect;
@@ -53,7 +53,7 @@ typedef struct {
 } SESSION_ENTRY;
 
 // Clears the session, once per process; new games keep reserved fields.
-void Session_Init(TH02_SESSION *session);
+void Session_Init(SESSION *session);
 
 // Cancels a pending new game.
 void Session_CancelStart(void);
@@ -64,16 +64,15 @@ SESSION_EVENTS Session_BeginStart(bool extra);
 
 // Starts the new game, keeping frame, skill, shot, debug and reduced effects;
 // Extra starts at rank 4, stage 5, with two spare lives and one bomb.
-SESSION_EVENTS Session_FinishStart(
-    TH02_SESSION *session, const TH02_SETTINGS *settings);
+SESSION_EVENTS Session_FinishStart(SESSION *session, const SETTINGS *settings);
 
 // Starts a demo, keeping stage, score, power, frame and high score.
 SESSION_EVENTS Session_BeginDemo(
-    TH02_SESSION *session, const TH02_SETTINGS *settings, uint8_t demo);
+    SESSION *session, const SETTINGS *settings, uint8_t demo);
 
 // Sets the demo's stage, shot and frame 18 in session.
-void Session_ConfigureDemo(TH02_SESSION *session);
+void Session_ConfigureDemo(SESSION *session);
 
 // Fills the MAIN entry from the start counters, not the remaining ones,
 // with zero power raised to one.
-void Session_EnterMain(const TH02_SESSION *session, SESSION_ENTRY *entry);
+void Session_EnterMain(const SESSION *session, SESSION_ENTRY *entry);

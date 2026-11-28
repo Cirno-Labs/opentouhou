@@ -6,17 +6,17 @@
 #include "core/config.h"
 
 typedef enum {
-    TH02_DIFFICULTY_EASY,
-    TH02_DIFFICULTY_NORMAL,
-    TH02_DIFFICULTY_HARD,
-    TH02_DIFFICULTY_LUNATIC,
-} TH02_DIFFICULTY;
+    SETTINGS_DIFFICULTY_EASY,
+    SETTINGS_DIFFICULTY_NORMAL,
+    SETTINGS_DIFFICULTY_HARD,
+    SETTINGS_DIFFICULTY_LUNATIC,
+} SETTINGS_DIFFICULTY;
 
 typedef enum {
-    TH02_MUSIC_OFF,
-    TH02_MUSIC_FM,
-    TH02_MUSIC_MIDI,
-} TH02_MUSIC;
+    SETTINGS_MUSIC_OFF,
+    SETTINGS_MUSIC_FM,
+    SETTINGS_MUSIC_MIDI,
+} SETTINGS_MUSIC;
 
 typedef struct {
     int32_t difficulty;
@@ -25,8 +25,8 @@ typedef struct {
     int32_t lives;
     bool reduce_effects;
     bool fix_bomb_transition_overread;
-} TH02_SETTINGS;
+} SETTINGS;
 
 // The config.ini schema; lives holds spare lives, shown as lives + 1.
-extern const CONFIG_SCHEMA g_Th02SettingsSchema;
-extern TH02_SETTINGS g_Th02Settings;
+extern const CONFIG_SCHEMA g_SettingsSchema;
+extern SETTINGS g_Settings;

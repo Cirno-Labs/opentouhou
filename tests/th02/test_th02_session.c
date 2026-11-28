@@ -3,9 +3,9 @@
 
 #include <string.h>
 
-static TH02_SESSION M_Seed(void)
+static SESSION M_Seed(void)
 {
-    return (TH02_SESSION) {
+    return (SESSION) {
         .stage = 3,
         .debug = 1,
         .score = 1234567,
@@ -31,8 +31,7 @@ static TH02_SESSION M_Seed(void)
     };
 }
 
-static void M_Check(
-    const TH02_SESSION *const actual, const TH02_SESSION *const expected)
+static void M_Check(const SESSION *const actual, const SESSION *const expected)
 {
     CHECK_EQ_INT(actual->stage, expected->stage);
     CHECK_EQ_INT(actual->debug, expected->debug);
@@ -60,7 +59,7 @@ static void M_Check(
 
 TEST(initialization_clears_the_native_session)
 {
-    TH02_SESSION session;
+    SESSION session;
     memset(&session, 0xa5, sizeof(session));
     Session_Init(&session);
     const uint8_t *const bytes = (const uint8_t *)&session;
@@ -72,9 +71,9 @@ TEST(initialization_clears_the_native_session)
 TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
 {
     for (int32_t extra = 0; extra < 2; extra++) {
-        TH02_SESSION session = M_Seed();
-        const TH02_SESSION before = session;
-        TH02_SETTINGS settings = { 2, 0, 0, 4, false, true };
+        SESSION session = M_Seed();
+        const SESSION before = session;
+        SETTINGS settings = { 2, 0, 0, 4, false, true };
         SESSION_EVENTS events = Session_BeginStart(extra != 0);
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_ITEM);
         CHECK_EQ_INT(events.wait_frames, 20);
@@ -86,7 +85,7 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
         CHECK_EQ_INT(events.wait_frames, 0);
         CHECK(events.save_settings && events.select_shot && !events.enter_main);
-        TH02_SESSION expected = before;
+        SESSION expected = before;
         expected.stage = extra != 0 ? 5 : 0;
         expected.rank = extra != 0 ? 4 : 2;
         expected.music = 2;
@@ -114,9 +113,9 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
 
 TEST(cancelled_start_cannot_apply_an_old_extra_credit_to_a_new_run)
 {
-    TH02_SESSION session = M_Seed();
-    const TH02_SESSION before = session;
-    const TH02_SETTINGS settings = { .difficulty = 2, .lives = 4, .bombs = 3 };
+    SESSION session = M_Seed();
+    const SESSION before = session;
+    const SETTINGS settings = { .difficulty = 2, .lives = 4, .bombs = 3 };
     Session_BeginStart(true);
     Session_CancelStart();
     const SESSION_EVENTS cancelled = Session_FinishStart(&session, &settings);
@@ -131,9 +130,9 @@ TEST(cancelled_start_cannot_apply_an_old_extra_credit_to_a_new_run)
 
 TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
 {
-    TH02_SESSION session = M_Seed();
-    TH02_SESSION expected = session;
-    const TH02_SETTINGS settings = { 3, 0, 0, 4, false, true };
+    SESSION session = M_Seed();
+    SESSION expected = session;
+    const SETTINGS settings = { 3, 0, 0, 4, false, true };
     const SESSION_EVENTS events = Session_BeginDemo(&session, &settings, 255);
     CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
     CHECK_EQ_INT(events.wait_frames, 0);
@@ -151,7 +150,7 @@ TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
 
 TEST(main_entry_uses_start_counters_and_preserves_nonzero_power_bits)
 {
-    TH02_SESSION session = M_Seed();
+    SESSION session = M_Seed();
     session.stage = 0x80;
     session.start_lives = 0xff;
     session.start_bombs = 0x80;

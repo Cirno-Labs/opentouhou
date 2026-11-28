@@ -33,8 +33,7 @@ void ShotSelect_Init(void);
 // Draws the shot selection with the mode's clear flags and starts the
 // black-in fade.
 void ShotSelect_Begin(
-    TH02_SESSION *session, const SHOT_SELECT_ASSETS *assets,
-    const bool cleared[3]);
+    SESSION *session, const SHOT_SELECT_ASSETS *assets, const bool cleared[3]);
 
 // Starts input on the middle choice after the black-in fade.
 void ShotSelect_BeginInput(void);

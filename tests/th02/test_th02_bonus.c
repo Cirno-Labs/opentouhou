@@ -268,7 +268,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     const STAGE_BONUS_RUN run = {
         .rank = 1, .point_items = 2, .start_bombs = 3, .start_lives = 2
     };
-    const TH02_INPUT held = { .shot = true };
+    const INPUT_SAMPLE held = { .shot = true };
     const STAGE_BONUS_RESULT result =
         Bonus_Begin(&f.assets, &run, false, 2, &held);
     CHECK_EQ_INT(result.amount, 2700);
@@ -286,12 +286,12 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
         Wait_VSync();
         CHECK(!Bonus_Update(&held));
     }
-    const TH02_INPUT release = {};
+    const INPUT_SAMPLE release = {};
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
         CHECK(!Bonus_Update(&release));
     }
-    const TH02_INPUT ignored = { .space = true, .right = true };
+    const INPUT_SAMPLE ignored = { .space = true, .right = true };
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
         CHECK(!Bonus_Update(&ignored));
@@ -335,7 +335,7 @@ TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
     M_Init(&f);
     fake_Score.value = fake_Score.delta = 0;
     const STAGE_BONUS_RUN run = { .point_items = 1, .sigma_frames = 1234 };
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     const STAGE_BONUS_RESULT result =
         Bonus_Begin(&f.assets, &run, true, 1, &input);
     CHECK_EQ_INT(result.amount, 6876);
@@ -344,7 +344,7 @@ TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
     TestSound_Check(&f.sound, -1);
     CHECK(!Bonus_Update(&input));
     CHECK_EQ_INT(fake_Score.value, 6876);
-    TH02_INPUT press = { .shot = true };
+    INPUT_SAMPLE press = { .shot = true };
     for (unsigned frame = 0; frame < 4; frame++) {
         Wait_VSync();
         CHECK(!Bonus_Update(&input));

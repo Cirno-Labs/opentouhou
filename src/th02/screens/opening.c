@@ -40,8 +40,8 @@ typedef struct {
 
 typedef struct {
     const OPENING_ASSETS *assets;
-    TH02_SESSION *session;
-    TH02_SETTINGS *settings;
+    SESSION *session;
+    SETTINGS *settings;
     OPTIONS_MENU_SOUND *sound;
     TRAM_CONSOLE *console;
     OPENING_AUDIO audio;
@@ -590,8 +590,8 @@ OPENING_SAMPLE Opening_Sample(void)
 }
 
 void Opening_Begin(
-    const OPENING_ASSETS *const assets, TH02_SESSION *const session,
-    TH02_SETTINGS *const settings, const HIGH_SCORES *const scores,
+    const OPENING_ASSETS *const assets, SESSION *const session,
+    SETTINGS *const settings, const HIGH_SCORES *const scores,
     OPTIONS_MENU_SOUND *const sound, TRAM_CONSOLE *const console,
     const OPENING_AUDIO *const audio, const uint8_t next_demo)
 {

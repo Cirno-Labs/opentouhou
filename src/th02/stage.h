@@ -87,7 +87,7 @@ void Stage_BeginFlow(uint8_t stage, bool reduce_effects);
 // entrance completes.
 STAGE_FLOW_RESULT Stage_EnterBoss(
     PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-    const TH02_SESSION *session, const TH02_INPUT *input);
+    const SESSION *session, const INPUT_SAMPLE *input);
 
 void Stage_InvalidateBoss(uint8_t stage, bool reduce_effects);
 
@@ -105,12 +105,12 @@ void Stage_UpdateEnemies(
 // result; WAIT suspends the stage.
 STAGE_FLOW_RESULT Stage_UpdateBoss(
     PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-    TH02_SESSION *session, const TH02_INPUT *input);
+    SESSION *session, const INPUT_SAMPLE *input);
 
 // Runs the defeat dialogue once, before the stage bonus.
 STAGE_FLOW_RESULT Stage_EndBoss(
     PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-    const TH02_SESSION *session, const TH02_INPUT *input);
+    const SESSION *session, const INPUT_SAMPLE *input);
 
 // Starts the titles of stage 0..5, keeping assets bound until the stage
 // ends; demos show no music title.

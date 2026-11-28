@@ -18,7 +18,7 @@ typedef struct {
     uint16_t continues_used;
 } START;
 
-static void M_Start(void *const context, TH02_SESSION *const session)
+static void M_Start(void *const context, SESSION *const session)
 {
     const START *const start = context;
     Fake_Called("on_start");
@@ -36,10 +36,10 @@ static void M_Begin(START *const start)
     memset(&fake_Opening, 0, sizeof(fake_Opening));
     memset(&fake_Scores, 0, sizeof(fake_Scores));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
-    memset(&g_Th02Hooks, 0, sizeof(g_Th02Hooks));
+    memset(&g_ProgramHooks, 0, sizeof(g_ProgramHooks));
     Score_Init();
-    g_Th02Hooks.on_start = M_Start;
-    g_Th02Hooks.arg = start;
+    g_ProgramHooks.on_start = M_Start;
+    g_ProgramHooks.arg = start;
     CHECK(IS_OK(g_GameDesc.init()));
     Fake_Reset();
 }
@@ -47,7 +47,7 @@ static void M_Begin(START *const start)
 // Runs one tick and returns the names the fakes logged during it, after
 // the audio and present calls every tick makes are removed. A test calls
 // Fake_Reset before the tick when it also sets return values.
-static bool M_Tick(const TH02_INPUT *const input, char trace[256])
+static bool M_Tick(const INPUT_SAMPLE *const input, char trace[256])
 {
     const int first = Fake_CallTotal();
     const bool running = g_GameDesc.tick(input);
@@ -64,10 +64,10 @@ static bool M_Tick(const TH02_INPUT *const input, char trace[256])
     return running;
 }
 
-static TH02_VIEW M_View(void)
+static PROGRAM_VIEW M_View(void)
 {
-    TH02_VIEW view;
-    Th02_View(&view);
+    PROGRAM_VIEW view;
+    Program_View(&view);
     return view;
 }
 
@@ -79,18 +79,18 @@ TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
     START start = { .rank = 1, .stage = 127 };
     M_Begin(&start);
     fake_Opening.events.menu.action = MAIN_MENU_START;
-    const TH02_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     char trace[256];
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, m_StartEnding);
-    CHECK(!Th02_Failed());
-    CHECK_EQ_INT(M_View().scene, TH02_SCENE_ENDING);
+    CHECK(!Program_Failed());
+    CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_ENDING);
     CHECK(M_View().ending_program);
     CHECK_EQ_INT(M_View().stage, 127);
     fake_Opening.events.menu.action = MAIN_MENU_NONE;
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Ending_Update");
-    CHECK_EQ_INT(M_View().scene, TH02_SCENE_ENDING);
+    CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_ENDING);
     g_GameDesc.shutdown();
 }
 
@@ -99,7 +99,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     START start = { .rank = 1, .stage = 127, .continues_used = 1 };
     M_Begin(&start);
     fake_Opening.events.menu.action = MAIN_MENU_START;
-    const TH02_INPUT input = { .date = 20261231 };
+    const INPUT_SAMPLE input = { .date = 20261231 };
     char trace[256];
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, m_StartEnding);
@@ -109,12 +109,12 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     fake_Scores.entry.result = HIGH_SCORE_ENTRY_FRAME;
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Ending_Update Scores_BeginEntry Scores_UpdateEntry");
-    CHECK_EQ_INT(M_View().scene, TH02_SCENE_ENDING_REGISTRATION);
+    CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_ENDING_REGISTRATION);
     CHECK(M_View().ending_program);
     Fake_Reset();
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry");
-    CHECK_EQ_INT(M_View().scene, TH02_SCENE_ENDING_REGISTRATION);
+    CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_ENDING_REGISTRATION);
     fake_Scores.entry =
         (HIGH_SCORE_ENTRY_EVENTS) { HIGH_SCORE_ENTRY_COMPLETE, true };
     CHECK(M_Tick(&input, trace));
@@ -122,9 +122,9 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
         trace,
         "Scores_UpdateEntry Opening_BeginProgram Opening_Update "
         "Saves_SaveScores");
-    CHECK_EQ_INT(M_View().scene, TH02_SCENE_OPENING);
+    CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_OPENING);
     CHECK(!M_View().ending_program);
-    CHECK(!Th02_Failed());
+    CHECK(!Program_Failed());
     g_GameDesc.shutdown();
 }
 
@@ -134,7 +134,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
         START start = { .rank = 1, .stage = 127 };
         M_Begin(&start);
         fake_Opening.events.menu.action = MAIN_MENU_START;
-        const TH02_INPUT input = {};
+        const INPUT_SAMPLE input = {};
         char trace[256];
         CHECK(M_Tick(&input, trace));
         fake_Opening.events.menu.action = MAIN_MENU_NONE;
@@ -145,7 +145,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
         Fake_Return(Saves_SaveScores, audio == 0);
         Fake_Return(Audio_Failed, audio != 0);
         CHECK(!M_Tick(&input, trace));
-        CHECK(Th02_Failed());
+        CHECK(Program_Failed());
         CHECK_EQ_STR(
             trace,
             audio == 0 ? "Ending_Update Scores_BeginEntry Scores_UpdateEntry "
@@ -154,7 +154,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
         CHECK(!M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "");
         g_GameDesc.shutdown();
-        CHECK(Th02_Failed());
+        CHECK(Program_Failed());
     }
 }
 
@@ -166,11 +166,11 @@ TEST(quitting_and_unavailable_scenes_stop_the_program)
         fake_Opening.events.menu.quit = quit != 0;
         fake_Opening.events.menu.action =
             quit != 0 ? MAIN_MENU_NONE : MAIN_MENU_SCORES;
-        const TH02_INPUT input = {};
+        const INPUT_SAMPLE input = {};
         char trace[256];
         CHECK(!M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "Opening_Update");
-        CHECK_EQ_INT(Th02_Failed(), quit == 0);
+        CHECK_EQ_INT(Program_Failed(), quit == 0);
         g_GameDesc.shutdown();
     }
 }
@@ -181,28 +181,28 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_opening)
         START start = { .rank = 1, .stage = 2 };
         M_Begin(&start);
         fake_Opening.events.menu.action = MAIN_MENU_START;
-        const TH02_INPUT input = {};
+        const INPUT_SAMPLE input = {};
         char trace[256];
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace,
             "Opening_Update on_start Sprites_BuildBombTail Gameplay_Begin "
             "Gameplay_BeginStage");
-        CHECK_EQ_INT(M_View().scene, TH02_SCENE_GAMEPLAY);
+        CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_GAMEPLAY);
         CHECK_EQ_INT(M_View().stage, 2);
         fake_Opening.events.menu.action = MAIN_MENU_NONE;
         Fake_Reset();
         Fake_Return(Gameplay_Update, GAMEPLAY_GAME_OVER);
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "Gameplay_Update Scores_MainScore GameOver_Begin");
-        CHECK_EQ_INT(M_View().scene, TH02_SCENE_GAME_OVER);
+        CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_GAME_OVER);
         Fake_Reset();
         Fake_Return(GameOver_Update, GAME_OVER_NAME);
         fake_Scores.entry.result = HIGH_SCORE_ENTRY_FRAME;
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace, "GameOver_Update Scores_BeginEntry Scores_UpdateEntry");
-        CHECK_EQ_INT(M_View().scene, TH02_SCENE_REGISTRATION);
+        CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_REGISTRATION);
         CHECK(!M_View().ending_program);
         Fake_Reset();
         fake_Scores.entry.result = HIGH_SCORE_ENTRY_COMPLETE;
@@ -218,8 +218,8 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_opening)
                           "Opening_Update");
         CHECK_EQ_INT(
             M_View().scene,
-            resume != 0 ? TH02_SCENE_GAMEPLAY : TH02_SCENE_OPENING);
-        CHECK(!Th02_Failed());
+            resume != 0 ? PROGRAM_SCENE_GAMEPLAY : PROGRAM_SCENE_OPENING);
+        CHECK(!Program_Failed());
         g_GameDesc.shutdown();
     }
 }
@@ -231,7 +231,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
                         .stage = extra != 0 ? 5 : 0 };
         M_Begin(&start);
         fake_Opening.events.menu.action = MAIN_MENU_START;
-        const TH02_INPUT input = {};
+        const INPUT_SAMPLE input = {};
         char trace[256];
         CHECK(M_Tick(&input, trace));
         fake_Opening.events.menu.action = MAIN_MENU_NONE;
@@ -239,7 +239,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         Fake_Return(Gameplay_Update, GAMEPLAY_CLEAR);
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "Gameplay_Update Bonus_Begin");
-        CHECK_EQ_INT(M_View().scene, TH02_SCENE_BONUS);
+        CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_BONUS);
         Fake_Reset();
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "Bonus_Update");
@@ -251,23 +251,23 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
                 trace,
                 "Bonus_Update Saves_RecordClear Scores_MainScore "
                 "Saves_GetClears Ending_Begin Saves_SaveScores");
-            CHECK_EQ_INT(M_View().scene, TH02_SCENE_ENDING);
+            CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_ENDING);
             CHECK_EQ_INT(M_View().stage, 127);
         } else {
             CHECK_EQ_STR(trace, "Bonus_Update");
-            CHECK_EQ_INT(M_View().scene, TH02_SCENE_STAGE_LEAVE);
+            CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_STAGE_LEAVE);
             size_t ticks = 0;
-            while (M_View().scene == TH02_SCENE_STAGE_LEAVE && ticks < 100) {
+            while (M_View().scene == PROGRAM_SCENE_STAGE_LEAVE && ticks < 100) {
                 Fake_Reset();
                 CHECK(M_Tick(&input, trace));
                 ticks++;
             }
             CHECK_EQ_STR(trace, "Gameplay_BeginStage");
-            CHECK_EQ_INT(M_View().scene, TH02_SCENE_GAMEPLAY);
+            CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_GAMEPLAY);
             CHECK_EQ_INT(M_View().stage, 1);
             CHECK(ticks > 1);
         }
-        CHECK(!Th02_Failed());
+        CHECK(!Program_Failed());
         g_GameDesc.shutdown();
     }
 }

@@ -25,14 +25,13 @@ static RESULT M_Dimensions(const int32_t width, const int32_t height)
     return OK;
 }
 
-void PatternBank_Init(
-    PATTERN_BANK *const bank, const ALLOCATOR *const allocator)
+void Patterns_Init(PATTERN_BANK *const bank, const ALLOCATOR *const allocator)
 {
     memset(bank, 0, sizeof(*bank));
     bank->allocator = *allocator;
 }
 
-void PatternBank_Reset(PATTERN_BANK *const bank)
+void Patterns_Reset(PATTERN_BANK *const bank)
 {
     for (uint16_t slot = 0; slot < PATTERN_LIMIT; slot++) {
         M_Free(bank, slot);
@@ -40,7 +39,7 @@ void PatternBank_Reset(PATTERN_BANK *const bank)
     bank->next = 0;
 }
 
-RESULT PatternBank_Put(
+RESULT Patterns_Put(
     PATTERN_BANK *const bank, const uint16_t slot, const int32_t width,
     const int32_t height, const uint8_t *const pixels, const uint8_t key)
 {
@@ -78,7 +77,7 @@ RESULT PatternBank_Put(
     return OK;
 }
 
-RESULT PatternBank_ConvertTiny(PATTERN_BANK *const bank, const uint16_t slot)
+RESULT Patterns_ConvertTiny(PATTERN_BANK *const bank, const uint16_t slot)
 {
     FAIL_IF(
         slot >= bank->next || bank->entries[slot].data == nullptr,
@@ -124,14 +123,14 @@ RESULT PatternBank_ConvertTiny(PATTERN_BANK *const bank, const uint16_t slot)
     return OK;
 }
 
-RESULT PatternBank_SetNext(PATTERN_BANK *const bank, const uint16_t next)
+RESULT Patterns_SetNext(PATTERN_BANK *const bank, const uint16_t next)
 {
     FAIL_IF(next > PATTERN_LIMIT, "Invalid pattern append cursor");
     bank->next = next;
     return OK;
 }
 
-RESULT PatternBank_Cancel(PATTERN_BANK *const bank, const uint16_t slot)
+RESULT Patterns_Cancel(PATTERN_BANK *const bank, const uint16_t slot)
 {
     FAIL_IF(
         slot >= bank->next || bank->entries[slot].size == 0,
@@ -146,11 +145,11 @@ RESULT PatternBank_Cancel(PATTERN_BANK *const bank, const uint16_t slot)
     return OK;
 }
 
-void PatternBank_Clean(
+void Patterns_Clean(
     PATTERN_BANK *const bank, const uint16_t first, const uint16_t last)
 {
     const uint16_t end = last < bank->next ? last + 1 : bank->next;
     for (uint16_t slot = first; slot < end; slot++) {
-        Result_Ignore(PatternBank_Cancel(bank, slot));
+        Result_Ignore(Patterns_Cancel(bank, slot));
     }
 }

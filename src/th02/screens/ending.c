@@ -105,7 +105,7 @@ void Ending_BeginText(
 }
 
 ENDING_TEXT_EVENT Ending_StepText(
-    ENDING_TEXT *const text, const TH02_INPUT *const sample)
+    ENDING_TEXT *const text, const INPUT_SAMPLE *const sample)
 {
     if (text->phase == ENDING_TEXT_FINISHED) {
         return (ENDING_TEXT_EVENT) { ENDING_TEXT_DONE, 0 };
@@ -376,8 +376,8 @@ void Ending_DrawCredits(
 
 void Ending_DrawVerdictRow(
     const ENDING_LABELS *const labels, const ENDING_TEXT_SCRIPT *const titles,
-    const GAIJI *const gaiji, const TH02_SESSION *const session,
-    const uint8_t row, const uint16_t style)
+    const GAIJI *const gaiji, const SESSION *const session, const uint8_t row,
+    const uint16_t style)
 {
     ASSERT(row <= 8 && row != 7);
     ASSERT(session->rank >= 0 && session->rank < 4);
@@ -564,7 +564,7 @@ void Ending_BeginCredits(const ENDING_ASSETS *const assets)
 }
 
 bool Ending_UpdateCredits(
-    const TH02_INPUT *const input, const bool music_active,
+    const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
     for (;;) {
@@ -902,7 +902,7 @@ void Ending_InitStory(void)
 }
 
 void Ending_BeginStory(
-    const ENDING_ASSETS *const assets, const TH02_SESSION *const session,
+    const ENDING_ASSETS *const assets, const SESSION *const session,
     const STORY_AUDIO music, void *const music_context)
 {
     ASSERT(session->shot_type <= 2);
@@ -917,7 +917,7 @@ void Ending_BeginStory(
 }
 
 bool Ending_UpdateStory(
-    const TH02_INPUT *const input, const bool music_active,
+    const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
     for (;;) {
@@ -1056,7 +1056,7 @@ typedef enum {
 
 typedef struct {
     const ENDING_ASSETS *assets;
-    const TH02_SESSION *session;
+    const SESSION *session;
     ENDING_STORY route;
     uint16_t style;
     WAIT wait;
@@ -1094,7 +1094,7 @@ void Ending_InitVerdict(void)
 }
 
 void Ending_BeginVerdict(
-    const ENDING_ASSETS *const assets, const TH02_SESSION *const session,
+    const ENDING_ASSETS *const assets, const SESSION *const session,
     const ENDING_STORY route, const uint16_t style)
 {
     ASSERT(route >= ENDING_STORY_BAD && route < ENDING_STORY_COUNT);
@@ -1105,7 +1105,7 @@ void Ending_BeginVerdict(
     m_Verdict.style = style;
 }
 
-bool Ending_UpdateVerdict(const TH02_INPUT *const input)
+bool Ending_UpdateVerdict(const INPUT_SAMPLE *const input)
 {
     for (;;) {
         switch (m_Verdict.phase) {
@@ -1204,7 +1204,7 @@ typedef enum {
 
 typedef struct ENDING {
     const ENDING_ASSETS *assets;
-    const TH02_SESSION *session;
+    const SESSION *session;
     STORY_AUDIO music;
     void *music_context;
     bool extra_unlocked;
@@ -1240,7 +1240,7 @@ void Ending_Init(void)
 }
 
 void Ending_Begin(
-    const ENDING_ASSETS *const assets, const TH02_SESSION *const session,
+    const ENDING_ASSETS *const assets, const SESSION *const session,
     const STORY_AUDIO music, void *const music_context,
     const bool extra_unlocked)
 {
@@ -1271,7 +1271,7 @@ void Ending_Begin(
 }
 
 bool Ending_Update(
-    const TH02_INPUT *const input, const bool music_active,
+    const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
     for (;;) {

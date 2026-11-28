@@ -131,7 +131,8 @@ void Ending_BeginText(
 // Runs one typing step, returning INPUT before it samples input. Keeps
 // retail's counter resets on zero frames and fast-forward delays; only
 // fast_forward clears the line at the end.
-ENDING_TEXT_EVENT Ending_StepText(ENDING_TEXT *text, const TH02_INPUT *sample);
+ENDING_TEXT_EVENT Ending_StepText(
+    ENDING_TEXT *text, const INPUT_SAMPLE *sample);
 
 // Starts a rotation at a byte speed in either direction, drawing nothing.
 void Ending_BeginRotation(
@@ -159,8 +160,7 @@ void Ending_DrawCredits(const ENDING_LABELS *labels, ENDING_CREDIT section);
 // starting lives 0..4 and bombs 0..5. Skill 77 has its own title.
 void Ending_DrawVerdictRow(
     const ENDING_LABELS *labels, const ENDING_TEXT_SCRIPT *titles,
-    const GAIJI *gaiji, const TH02_SESSION *session, uint8_t row,
-    uint16_t style);
+    const GAIJI *gaiji, const SESSION *session, uint8_t row, uint16_t style);
 
 // Loads the three reveal masks, bit 15 leftmost.
 RESULT Ending_LoadRevealMasks(VFS *files, ENDING_REVEAL_MASKS *out);
@@ -183,45 +183,45 @@ void Ending_BeginCredits(const ENDING_ASSETS *assets);
 // Runs the credits paced by music measures, or 100 frames per gate
 // without music; returns true when done.
 bool Ending_UpdateCredits(
-    const TH02_INPUT *input, bool music_active, uint16_t measure);
+    const INPUT_SAMPLE *input, bool music_active, uint16_t measure);
 
 void Ending_InitStory(void);
 
 // Starts the story for the current shot type, the good one only without
 // continues. Requires page zero, charging off and full-screen clipping.
 void Ending_BeginStory(
-    const ENDING_ASSETS *assets, const TH02_SESSION *session, STORY_AUDIO music,
+    const ENDING_ASSETS *assets, const SESSION *session, STORY_AUDIO music,
     void *music_context);
 
 // Runs the story; returns true when done. The measure-five gate waits for
 // the music, or 100 frames without it.
 bool Ending_UpdateStory(
-    const TH02_INPUT *input, bool music_active, uint16_t measure);
+    const INPUT_SAMPLE *input, bool music_active, uint16_t measure);
 
 void Ending_InitVerdict(void);
 
 // Starts the verdict, changing no counter, page or palette until Update.
 // Requires charging off; keep session and assets alive until done.
 void Ending_BeginVerdict(
-    const ENDING_ASSETS *assets, const TH02_SESSION *session,
-    ENDING_STORY route, uint16_t style);
+    const ENDING_ASSETS *assets, const SESSION *session, ENDING_STORY route,
+    uint16_t style);
 
 // Runs the verdict; returns true when done. Frame delays clear count1,
 // while fades keep the counters.
-bool Ending_UpdateVerdict(const TH02_INPUT *input);
+bool Ending_UpdateVerdict(const INPUT_SAMPLE *input);
 
 void Ending_Init(void);
 
 // Starts the ending at stage 127; it unlocks Extra after a clear without
 // continues, and the Extra ending needs all normal clears.
 void Ending_Begin(
-    const ENDING_ASSETS *assets, const TH02_SESSION *session, STORY_AUDIO music,
+    const ENDING_ASSETS *assets, const SESSION *session, STORY_AUDIO music,
     void *music_context, bool extra_unlocked);
 
 // Runs the ending, paced by music progression or counted waits; returns
 // true when done.
 bool Ending_Update(
-    const TH02_INPUT *input, bool music_active, uint16_t measure);
+    const INPUT_SAMPLE *input, bool music_active, uint16_t measure);
 
 // Loads the ending into the allocator group, which must outlive every
 // scene; discard the group on failure.

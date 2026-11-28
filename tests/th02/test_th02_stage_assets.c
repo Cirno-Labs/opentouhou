@@ -134,12 +134,12 @@ static void M_Pattern(PATTERN_BANK *const bank, const uint16_t slot)
 {
     uint8_t pixels[16];
     memset(pixels, 7, sizeof(pixels));
-    CHECK(Result_Ignore(PatternBank_Put(bank, slot, 8, 2, pixels, 0)));
+    CHECK(Result_Ignore(Patterns_Put(bank, slot, 8, 2, pixels, 0)));
 }
 
 static void M_Startup(PATTERN_BANK *const bank, TEST_ALLOCATOR *const allocator)
 {
-    PatternBank_Init(bank, &allocator->allocator);
+    Patterns_Init(bank, &allocator->allocator);
     for (uint16_t slot = 0; slot < 128; slot++) {
         M_Pattern(bank, slot);
     }
@@ -206,7 +206,7 @@ TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
         CHECK_EQ_INT(data.live_blocks, 0);
         CHECK_EQ_INT(data.live_bytes, 0);
     }
-    PatternBank_Reset(&bank);
+    Patterns_Reset(&bank);
     CHECK_EQ_INT(patterns.live_blocks, 0);
     CHECK_EQ_INT(
         readers.size_errors + data.size_errors + patterns.size_errors, 0);
@@ -235,9 +235,9 @@ TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
         } else if (failure == 12) {
             source->files[1].bytes[5] = 0;
         } else if (failure == 13) {
-            CHECK(Result_Ignore(PatternBank_SetNext(&bank, 511)));
+            CHECK(Result_Ignore(Patterns_SetNext(&bank, 511)));
         } else if (failure == 14) {
-            CHECK(Result_Ignore(PatternBank_Cancel(&bank, 2)));
+            CHECK(Result_Ignore(Patterns_Cancel(&bank, 2)));
         }
         saved = bank;
         STAGE_ASSETS assets;
@@ -250,11 +250,11 @@ TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
         CHECK_EQ_INT(data.live_bytes, 0);
         CHECK_EQ_INT(patterns.live_blocks, failure >= 14 ? 128 : 129);
         if (failure == 13) {
-            CHECK(Result_Ignore(PatternBank_SetNext(&bank, 131)));
+            CHECK(Result_Ignore(Patterns_SetNext(&bank, 131)));
         }
         Vfs_Destroy(files);
     }
-    PatternBank_Reset(&bank);
+    Patterns_Reset(&bank);
     CHECK_EQ_INT(patterns.live_blocks, 0);
     CHECK_EQ_INT(
         readers.size_errors + data.size_errors + patterns.size_errors, 0);
@@ -274,7 +274,7 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     M_Pattern(&bank, 193);
     const PATTERN upper = bank.entries[193];
     M_Pattern(&bank, 194);
-    CHECK(Result_Ignore(PatternBank_SetNext(&bank, 194)));
+    CHECK(Result_Ignore(Patterns_SetNext(&bank, 194)));
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     SOURCE *const source = M_Source(&readers, 5);
     Vfs_MountSource(files, "", &source->base, 0);
@@ -290,7 +290,7 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     CHECK_EQ_INT(patterns.live_blocks, 132);
     Sprites_FreeStage(&assets);
     Vfs_Destroy(files);
-    PatternBank_Reset(&bank);
+    Patterns_Reset(&bank);
     CHECK_EQ_INT(
         patterns.live_blocks + data.live_blocks + readers.live_blocks, 0);
     CHECK_EQ_INT(

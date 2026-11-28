@@ -18,8 +18,8 @@
 typedef struct {
     ARENA arena;
     GAIJI gaiji;
-    TH02_SESSION session;
-    TH02_SETTINGS settings;
+    SESSION session;
+    SETTINGS settings;
     HIGH_SCORES scores;
     OPENING_ASSETS assets;
     OPTIONS_MENU_SOUND sound;
@@ -76,10 +76,10 @@ static void M_Init(FIXTURE *const fixture)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
-    fixture->settings = (TH02_SETTINGS) { .difficulty = TH02_DIFFICULTY_NORMAL,
-                                          .music = TH02_MUSIC_FM,
-                                          .bombs = 3,
-                                          .lives = 2 };
+    fixture->settings = (SETTINGS) { .difficulty = SETTINGS_DIFFICULTY_NORMAL,
+                                     .music = SETTINGS_MUSIC_FM,
+                                     .bombs = 3,
+                                     .lives = 2 };
     Session_Init(&fixture->session);
     fixture->assets.logo = (BFNT) { .width = 64, .height = 16, .count = 16 };
     fixture->assets.logo.pixels = Allocator_AllocZ(allocator, 64 * 16 * 16);
@@ -253,7 +253,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK(!Opening_Sample().menu.options_input);
     M_Edge(0);
     M_Edge(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(fixture.settings.difficulty, TH02_DIFFICULTY_HARD);
+    CHECK_EQ_INT(fixture.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     CHECK(!Opening_Sample().menu.in_options);
@@ -263,7 +263,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK(!Opening_Sample().menu.main_ready);
     M_Edge(0);
     CHECK(Opening_Sample().menu.main_ready);
-    CHECK_EQ_INT(fixture.settings.difficulty, TH02_DIFFICULTY_HARD);
+    CHECK_EQ_INT(fixture.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
     Arena_Free(&fixture.arena);
 }
 
