@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_palette_fixture.h"
-#include "th02/ending/story.c"
+#include "th02/screens/ending.c"
 
 #include "core/base/memory.h"
 
@@ -63,7 +63,7 @@ static void M_Init(FIXTURE *const f, const TH02_SESSION *const session)
             }
         }
     }
-    Story_Begin(&f->assets, session, M_RecordMusic, f);
+    Ending_BeginStory(&f->assets, session, M_RecordMusic, f);
     CHECK(m_Story.assets == &f->assets);
 }
 
@@ -82,16 +82,17 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                 CHECK_EQ_INT(g_VSync.count1, 65534);
                 CHECK_EQ_INT(f.song_count, 0);
                 const TH02_INPUT input = { .shot = fast != 0 };
-                CHECK(!Story_Update(&input, fast != 0, UINT16_MAX));
+                CHECK(!Ending_UpdateStory(&input, fast != 0, UINT16_MAX));
                 size_t accepted = 0;
                 bool done = false;
                 for (size_t tick = 0; tick < 15000 && !done; tick++) {
                     Wait_VSync();
                     accepted++;
-                    done = Story_Update(&input, fast != 0, UINT16_MAX);
+                    done = Ending_UpdateStory(&input, fast != 0, UINT16_MAX);
                     if (!done) {
                         const STORY saved = m_Story;
-                        CHECK(!Story_Update(&input, fast != 0, UINT16_MAX));
+                        CHECK(
+                            !Ending_UpdateStory(&input, fast != 0, UINT16_MAX));
                         CHECK(memcmp(&saved, &m_Story, sizeof(saved)) == 0);
                     }
                 }
@@ -113,7 +114,7 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                     g_Video.pages[0][100 * 640 + 36],
                     route == 0 ? (shot == 0 ? 3 : 3 + shot) : 5 + shot);
                 CHECK_EQ_INT(g_Video.pages[0][100 * 640 + 352], 0);
-                CHECK(Story_Update(nullptr, false, 0));
+                CHECK(Ending_UpdateStory(nullptr, false, 0));
                 Pictures_FreeEnding(&f.assets.images);
                 Mem_Free(g_Video.pages[0]);
             }

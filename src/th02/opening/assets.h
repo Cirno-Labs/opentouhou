@@ -3,7 +3,7 @@
 #include "th02/assets/fonts.h"
 #include "th02/high_score_view/render.h"
 #include "th02/music_room/render.h"
-#include "th02/options_menu/render.h"
+#include "th02/screens/options.h"
 #include "th02/shot_select/render.h"
 
 #include "core/vfs.h"

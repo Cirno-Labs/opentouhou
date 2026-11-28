@@ -1,7 +1,5 @@
 #include "th02/assets/sprites.h"
-#include "th02/ending/images.h"
-#include "th02/ending/render.h"
-#include "th02/ending/text.h"
+#include "th02/screens/ending.h"
 
 #include <string.h>
 
@@ -32,7 +30,7 @@ static RESULT M_Load(
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     MUST(Scripts_LoadEndingLabels(font, allocator, &out->labels));
-    MUST(EndingRender_LoadRevealMasks(files, &out->masks));
+    MUST(Ending_LoadRevealMasks(files, &out->masks));
     static const char *const paths[ENDING_STORY_COUNT] = { "end1.txt",
                                                            "end2.txt" };
     for (size_t i = 0; i < ENDING_STORY_COUNT; i++) {

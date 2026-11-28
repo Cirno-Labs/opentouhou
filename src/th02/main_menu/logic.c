@@ -72,7 +72,7 @@ static MAIN_MENU_EVENTS M_Tail(
 
 MAIN_MENU_SAMPLE MainMenu_Sample(void)
 {
-    const OPTIONS_MENU_SAMPLE options = OptionsMenu_Sample();
+    const OPTIONS_MENU_SAMPLE options = Options_Sample();
     return (MAIN_MENU_SAMPLE) {
         .selection = m_Menu.nav.selection,
         .idle_frame = m_Menu.idle_frame,
@@ -87,7 +87,7 @@ MAIN_MENU_SAMPLE MainMenu_Sample(void)
 void MainMenu_Init(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    OptionsMenu_Init();
+    Options_Init();
 }
 
 void MainMenu_Begin(
@@ -117,14 +117,14 @@ void MainMenu_Begin(
     m_OptionsContext.clear_attribute = m_Menu.clear_attribute;
     m_OptionsContext.nav = &m_Menu.nav;
     m_OptionsContext.idle_frame = &m_Menu.idle_frame;
-    OptionsMenu_Begin(&m_OptionsContext);
+    Options_Begin(&m_OptionsContext);
 }
 
 MAIN_MENU_EVENTS MainMenu_Update(const uint16_t keys)
 {
     MAIN_MENU_EVENTS events = { .quit = m_Menu.quit };
     if (m_Menu.nav.in_option) {
-        const OPTIONS_MENU_EVENTS options = OptionsMenu_Update(keys);
+        const OPTIONS_MENU_EVENTS options = Options_Update(keys);
         return (MAIN_MENU_EVENTS) { .wait_frame = options.wait_frame };
     }
     if (m_Menu.suspended) {

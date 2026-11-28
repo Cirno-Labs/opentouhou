@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/display/video.h"
-#include "th02/menu.h"
-#include "th02/options_menu/render.h"
+#include "th02/screens/menu.h"
+#include "th02/screens/options.c"
 
 #include "core/base/arena.h"
 
@@ -56,8 +56,7 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
     M_Init(&fixture);
     g_Video.drawing_page = g_Video.visible_page = 1;
     fixture.glyphs.rows[0xa3][0] = 0x8000;
-    OptionsMenuRender_Put(
-        &fixture.settings, &fixture.glyphs, fixture.text, 2, 0x35e1);
+    M_PutRender(&fixture.settings, &fixture.glyphs, fixture.text, 2, 0x35e1);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.visible_page, 1);
     CHECK_EQ_INT(m_Tram.codes[18 * 80 + 49], 0x2357);
@@ -79,14 +78,12 @@ TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    OptionsMenuRender_Put(
-        &fixture.settings, &fixture.glyphs, fixture.text, 0, 0xc1);
+    M_PutRender(&fixture.settings, &fixture.glyphs, fixture.text, 0, 0xc1);
     CHECK_EQ_INT(m_Tram.codes[16 * 80 + 42], 0x4f57);
     CHECK_EQ_INT(m_Tram.codes[16 * 80 + 44], 0x3657);
     CHECK_EQ_INT(m_Tram.codes[16 * 80 + 50], 0x3757);
     fixture.settings.music = TH02_MUSIC_MIDI;
-    OptionsMenuRender_Put(
-        &fixture.settings, &fixture.glyphs, fixture.text, 1, 0xe1);
+    M_PutRender(&fixture.settings, &fixture.glyphs, fixture.text, 1, 0xe1);
     CHECK_EQ_INT(m_Tram.codes[17 * 80 + 24], 0x3757);
     CHECK_EQ_INT(m_Tram.codes[17 * 80 + 47], 0x3757);
     CHECK_EQ_INT(m_Tram.codes[17 * 80 + 53], 0x3257);
@@ -101,16 +98,13 @@ TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
     Draw_ChargerSetColor(7);
     Draw_ChargerSetPlanes(1);
     const GRCG before = *g_Grcg;
-    OptionsMenuRender_Put(
-        &fixture.settings, &fixture.glyphs, fixture.text, 5, 0xc1);
-    OptionsMenuRender_Put(
-        &fixture.settings, &fixture.glyphs, fixture.text, 6, 0xe1);
-    OptionsMenuRender_Put(
-        &fixture.settings, &fixture.glyphs, fixture.text, -1, 0);
+    M_PutRender(&fixture.settings, &fixture.glyphs, fixture.text, 5, 0xc1);
+    M_PutRender(&fixture.settings, &fixture.glyphs, fixture.text, 6, 0xe1);
+    M_PutRender(&fixture.settings, &fixture.glyphs, fixture.text, -1, 0);
     CHECK(memcmp(g_Grcg, &before, sizeof(before)) == 0);
     CHECK_EQ_INT(m_Tram.codes[21 * 80 + 35], 0x3b57);
     CHECK_EQ_INT(m_Tram.codes[23 * 80 + 36], 0x3a57);
-    OptionsMenuRender_Init(&fixture.glyphs, fixture.text, fixture.console, 5);
+    M_InitRender(&fixture.glyphs, fixture.text, fixture.console, 5);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);

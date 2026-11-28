@@ -4,7 +4,7 @@
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram_fixture.h"
 #include "th02/hud.h"
-#include "th02/stage_bonus/render.h"
+#include "th02/screens/bonus.h"
 
 #include <string.h>
 
@@ -47,7 +47,7 @@ TEST(bonus_rows_and_equation_keep_original_positions)
     assets.labels[BONUS_EXTRA_TIME] = (TRAM_TEXT) {
         .text = "L", .characters = &character, .count = 1, .source_size = 1
     };
-    const STAGE_BONUS_VIEW view = StageBonusRender_View(&assets);
+    const STAGE_BONUS_VIEW view = Bonus_View(&assets);
     view.row(view.context, BONUS_EXTRA_TIME, 10);
     CHECK_EQ_INT(m_Tram.codes[12 * 80 + 8], 'L');
     CHECK_EQ_INT(m_Tram.codes[12 * 80 + 28], 0x2157);
@@ -77,14 +77,14 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Audio_PlayEffect(SOUND_EFFECT_ITEM);
-    const STAGE_BONUS_VIEW view = StageBonusRender_View(&assets);
+    const STAGE_BONUS_VIEW view = Bonus_View(&assets);
     Score_Init();
     m_Score.value = 99999;
     m_Score.lives = 5;
     const STAGE_BONUS_RUN run = {
         .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
     };
-    StageBonus_Grant(&run, false, &view);
+    Bonus_Grant(&run, false, &view);
     CHECK_EQ_INT(m_Score.value, 112499);
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);

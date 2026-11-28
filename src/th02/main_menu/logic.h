@@ -4,7 +4,7 @@
 
 #include "th02/input.h"
 #include "th02/main_menu/render.h"
-#include "th02/options_menu.h"
+#include "th02/screens/options.h"
 #include "th02/session.h"
 
 typedef enum {
