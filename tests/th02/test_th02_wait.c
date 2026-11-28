@@ -96,3 +96,39 @@ TEST(raw_wait_completes_on_a_counter_change_and_keeps_delay_counts)
     Wait_Delay(&delay, 1);
     CHECK(!Wait_Ready(&delay, nullptr, 0));
 }
+
+TEST(key_frames_needs_two_clear_release_samples_before_a_new_press_pair)
+{
+    const INPUT_SAMPLE held = { .shot = true };
+    const INPUT_SAMPLE clear = {};
+    WAIT wait;
+    Wait_KeyFrames(&wait, &held);
+    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK_EQ_INT(wait.key_phase, WAIT_KEY_RELEASE);
+    CHECK(!Wait_StepKey(&wait, &held));
+    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK_EQ_INT(wait.key_phase, WAIT_KEY_PRESS);
+    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK(Wait_StepKey(&wait, &held));
+    CHECK_EQ_INT(wait.key_phase, WAIT_KEY_DONE);
+    const WAIT completed = wait;
+    CHECK(Wait_StepKey(&wait, &clear));
+    CHECK(memcmp(&wait, &completed, sizeof(wait)) == 0);
+}
+
+TEST(key_frames_ignores_taps_between_pair_endpoints_and_space_during_wait)
+{
+    const INPUT_SAMPLE clear = {}, held = { .ok = true },
+                       space = { .space = true };
+    WAIT wait;
+    Wait_KeyFrames(&wait, &clear);
+    CHECK(!Wait_StepKey(&wait, &held));
+    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK_EQ_INT(wait.key_phase, WAIT_KEY_PRESS);
+    CHECK(!Wait_StepKey(&wait, &held));
+    CHECK(!Wait_StepKey(&wait, &space));
+    CHECK_EQ_INT(wait.key_phase, WAIT_KEY_PRESS);
+    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK(Wait_StepKey(&wait, &held));
+}

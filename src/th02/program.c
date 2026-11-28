@@ -59,7 +59,7 @@ typedef struct {
 // The music driver, its clock and the sound options.
 typedef struct {
     PMD *pmd;
-    MUSIC_WAIT music_wait;
+    MUSIC_FADE music_fade;
     bool music_loaded;
     GAME_AUDIO *game;
     OPTIONS_MENU_SOUND sound;
@@ -124,7 +124,7 @@ PROGRAM_HOOKS g_ProgramHooks;
 static void M_StopMusic(void)
 {
     Audio_Advance(INPUT_TIME_STOP);
-    Audio_StopWait(&m_Program.audio.music_wait);
+    Audio_MuteFade(&m_Program.audio.music_fade);
     Pmd_Stop(m_Program.audio.pmd);
 }
 
@@ -132,7 +132,7 @@ static void M_LoadMusic(const MUSIC_ID song)
 {
     if (!Audio_Failed()) {
         Audio_Advance(INPUT_TIME_LOAD);
-        Audio_StopWait(&m_Program.audio.music_wait);
+        Audio_MuteFade(&m_Program.audio.music_fade);
         m_Program.audio.music_loaded = true;
         Pmd_Load(m_Program.audio.pmd, m_Program.assets.music.songs[song]);
     }
@@ -145,7 +145,7 @@ static void M_StartMusic(void)
     }
     if (m_Program.audio.sound.fm_possible && m_Program.audio.music_loaded) {
         Audio_Advance(INPUT_TIME_START);
-        Audio_StartWait(&m_Program.audio.music_wait);
+        Audio_ClearFade(&m_Program.audio.music_fade);
         Pmd_Start(m_Program.audio.pmd);
     } else {
         M_StopMusic();
@@ -231,7 +231,7 @@ static void M_BossMusic(void *const context)
 static void M_FadeAudio(const uint8_t speed)
 {
     if (m_Program.audio.sound.active) {
-        Audio_FadeOutWait(&m_Program.audio.music_wait, speed);
+        Audio_FadeOut(&m_Program.audio.music_fade, speed);
         Pmd_Fade(m_Program.audio.pmd, (int8_t)speed);
     }
 }
@@ -273,7 +273,7 @@ static OPENING_AUDIO M_OpeningAudio(void)
 static GAMEPLAY_MUSIC M_GameplayAudio(const bool demo)
 {
     return (GAMEPLAY_MUSIC) {
-        .entry = demo ? nullptr : &m_Program.audio.music_wait,
+        .entry = demo ? nullptr : &m_Program.audio.music_fade,
         .stage = M_StageMusic,
         .bosses = { .boss = M_BossMusic, .transition = M_MimaMusic },
     };
@@ -388,7 +388,7 @@ RESULT Program_Init(void)
         m_Program.failed = false;
     Bonus_Init();
     m_Program.audio.pmd = nullptr;
-    Audio_InitWait(&m_Program.audio.music_wait);
+    Audio_InitFade(&m_Program.audio.music_fade);
     m_Program.audio.music_loaded = false;
     Audio_InitClock(nullptr, nullptr, nullptr);
     m_Program.audio.game = nullptr;
@@ -420,7 +420,7 @@ RESULT Program_Init(void)
             LOG_LEVEL_WARNING);
     }
     Audio_InitClock(
-        m_Program.audio.pmd, m_Program.audio.game, &m_Program.audio.music_wait);
+        m_Program.audio.pmd, m_Program.audio.game, &m_Program.audio.music_fade);
     M_InitSound(&m_Program.audio.sound);
     m_Program.display.saved_gaiji = m_Program.display.gaiji;
     m_Program.display.gaiji = m_Program.assets.opening.gaiji;

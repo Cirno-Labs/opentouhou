@@ -37,7 +37,7 @@ typedef enum {
 typedef struct {
     DIALOGUE_RUNTIME *runtime;
     const DIALOGUE_VIEW *view;
-    KEY_WAIT wait;
+    WAIT wait;
     DIALOGUE_PHASE phase;
     int16_t face;
     uint16_t cursor;

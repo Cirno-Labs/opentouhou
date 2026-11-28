@@ -19,7 +19,7 @@ typedef enum {
 } GAMEPLAY_RESULT;
 
 typedef struct {
-    const MUSIC_WAIT *entry;
+    const MUSIC_FADE *entry;
     void (*stage)(void *context);
     BOSS_MUSIC bosses;
 } GAMEPLAY_MUSIC;

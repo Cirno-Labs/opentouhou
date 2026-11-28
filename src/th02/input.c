@@ -1,9 +1,5 @@
 #include "th02/input.h"
 
-#include "core/base/assert.h"
-
-#include <string.h>
-
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(
         INPUT_SAMPLE, up, "up", "dpad_up, left_stick_up",
@@ -93,37 +89,4 @@ bool Input_AnyWaitKey(const INPUT_SAMPLE *const sample)
     return sample->shot || sample->bomb || sample->cancel || sample->ok
         || sample->extra_group_0 || sample->extra_group_3
         || sample->extra_group_5;
-}
-
-void Input_BeginWait(KEY_WAIT *const wait, const INPUT_SAMPLE *const sample)
-{
-    memset(wait, 0, sizeof(*wait));
-    wait->frames_left = 2;
-    wait->pending = Input_AnyWaitKey(sample);
-}
-
-bool Input_AdvanceWait(KEY_WAIT *const wait, const INPUT_SAMPLE *const sample)
-{
-    ASSERT(wait->phase >= KEY_WAIT_RELEASE && wait->phase <= KEY_WAIT_DONE);
-    if (wait->phase == KEY_WAIT_DONE) {
-        return true;
-    }
-    ASSERT(wait->frames_left == 1 || wait->frames_left == 2);
-    wait->frames_left--;
-    if (wait->frames_left != 0) {
-        return false;
-    }
-    const bool held = Input_AnyWaitKey(sample);
-    if (wait->phase == KEY_WAIT_RELEASE) {
-        if (!wait->pending && !held) {
-            wait->phase = KEY_WAIT_PRESS;
-        }
-    } else if (wait->pending || held) {
-        wait->phase = KEY_WAIT_DONE;
-        wait->pending = false;
-        return true;
-    }
-    wait->frames_left = 2;
-    wait->pending = held;
-    return false;
 }

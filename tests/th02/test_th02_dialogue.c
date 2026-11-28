@@ -702,10 +702,10 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     CHECK_EQ_INT(frames, 0);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
-    CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_RELEASE);
+    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_RELEASE);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
-    CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_PRESS);
+    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_PRESS);
     const INPUT_SAMPLE movement = { .up = true, .q = true };
     for (size_t i = 0; i < 6; i++) {
         CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &movement), DIALOGUE_FRAME);
@@ -755,11 +755,11 @@ TEST(confirmation_releases_held_key_and_keeps_byte_wrap_and_last_reveal_mask)
     for (size_t i = 0; i < 2; i++) {
         CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
     }
-    CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_RELEASE);
+    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_RELEASE);
     for (size_t i = 0; i < 2; i++) {
         CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
     }
-    CHECK_EQ_INT(dialogue.wait.phase, KEY_WAIT_PRESS);
+    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_PRESS);
     const INPUT_SAMPLE extra = { .extra_group_3 = true };
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_FRAME);
     CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_DONE);
