@@ -1,67 +1,158 @@
-foreach part : [
-    'input',
-    'tram',
-    'hud',
-    'hud_wipe',
-    'score',
-    'draw',
-    'shapes',
-    'sprites_opaque',
-    'sprites_zoom',
-    'sprites_plane',
-    'sprites_rect',
-    'sprites_tiny',
-    'sprites',
-    'asset_sprites',
-    'clip',
-    'video',
-    'tiny',
-    'patterns',
-    'performance',
-    'background',
-    'background_scroll',
-    'background_setup',
-    'background_render',
+# Each entry describes one th02 test executable beyond its own
+# 'test_th02_<name>.c': extra sources, extra libs and deps (named as
+# variables, resolved below with get_variable), its suite env, whether it
+# needs the built-in sprite sheets, and whether it wants the default
+# program fake (fakes/program.c + fakes/fake.c; 'program: false' omits
+# it). A fake is a complete definition of its module's header, so on
+# every linker here it is never shadowed by th02_lib's real member (see
+# th02-step11-design-fable.md section 2).
+th02_tests = [
+  {'name': 'input'},
+  {'name': 'tram'},
+  {'name': 'hud'},
+  {'name': 'hud_wipe'},
+  {'name': 'score'},
+  {'name': 'draw'},
+  {'name': 'shapes'},
+  {'name': 'sprites_opaque'},
+  {'name': 'sprites_zoom'},
+  {'name': 'sprites_plane'},
+  {'name': 'sprites_rect'},
+  {'name': 'sprites_tiny'},
+  {'name': 'sprites'},
+  {'name': 'asset_sprites'},
+  {'name': 'clip'},
+  {'name': 'video'},
+  {'name': 'tiny'},
+  {'name': 'patterns'},
+  {'name': 'performance'},
+  {'name': 'background'},
+  {'name': 'background_scroll'},
+  {'name': 'background_setup'},
+  {'name': 'background_render'},
+  {'name': 'sparks', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
+  {'name': 'point_numbers', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
+  {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
+  {'name': 'bullets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
+  {'name': 'gameplay_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
+  {'name': 'ending_render', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
+  {'name': 'fonts', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib'], 'deps': ['sdl3_ttf', 'text_system', 'cc_libm']},
+  {'name': 'title', 'libs': ['core_io_lib']},
+  {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
+  {'name': 'music_wait', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep']},
+  {'name': 'game_over', 'deps': ['pc98_dep']},
+  {'name': 'high_score_entry', 'libs': ['core_io_lib']},
+  {'name': 'high_score_entry_logic', 'libs': ['core_io_lib']},
+  {'name': 'high_score_view'},
+  {'name': 'high_score_view_render', 'libs': ['core_io_lib']},
+  {'name': 'pause_menu'},
+  {'name': 'pause_menu_render'},
+  {'name': 'menu'},
+  {'name': 'options'},
+  {'name': 'menu_render', 'libs': ['core_io_lib']},
+  {'name': 'options_render'},
+  {'name': 'music_polygons', 'sources': ['th02_music_room_render.c'], 'libs': ['core_io_lib'], 'deps': ['pc98_dep']},
+  {'name': 'music_room', 'deps': ['pc98_dep']},
+  {'name': 'music_room_render', 'sources': ['th02_music_room_render.c'], 'libs': ['core_io_lib'], 'deps': ['pc98_dep']},
+  {'name': 'music_data', 'libs': ['core_vfs_lib', 'core_io_lib'], 'deps': ['pc98_dep'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'music_data'}},
+  {'name': 'wait', 'deps': ['pc98_dep']},
+  {'name': 'fields', 'libs': ['core_io_lib']},
+  {'name': 'gaiji', 'libs': ['core_io_lib']},
+  {'name': 'palette', 'libs': ['core_io_lib']},
+  {'name': 'mpn', 'libs': ['core_io_lib']},
+  {'name': 'items', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'miss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'bomb', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'bomb_render', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'shots', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'shot_fire', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'shot_hit', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'shot_render', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'player', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'player_render', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'bullet_spawn', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'pillars', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_effects', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'enemies', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'shot_select', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'shot_select_render', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'dialogue_box', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'dialogue_render', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'dialogue_sequence', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'dialogue_slide', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'boss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'boss_strategy', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'meira', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'rika', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stones', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'marisa', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'mima', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'sigma', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_flow', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'gameplay', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'gameplay_memory', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'story', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'credits', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'verdict', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'ending', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'ending_assets', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'ending_images', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'ending_text', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stages', 'libs': ['core_io_lib']},
+  {'name': 'stage_assets', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_scroll', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_titles', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_bonus', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_bonus_logic', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'scripts', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'stage_bonus_render', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
+  {'name': 'saves_format', 'libs': ['core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib']},
+  {'name': 'background_map', 'libs': ['core_io_lib']},
+  {'name': 'tiles', 'libs': ['core_vfs_lib', 'core_io_lib']},
+  {'name': 'saves_file', 'libs': ['core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'saves_file'}},
+  {'name': 'settings', 'libs': ['core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'settings'}},
+  {'name': 'demo', 'libs': ['core_vfs_lib', 'core_io_lib']},
+  {'name': 'audio', 'sources': ['../audio_backend_fake.c'], 'libs': ['core_audio_lib', 'core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
+  {'name': 'opening', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
 ]
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_base_lib],
-      dependencies: [sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-# These load the built-in sprite sheets from src/th02/sprites.
-foreach part : [
-  'sparks',
-  'point_numbers',
-  'bomb_assets',
-  'bullets',
-  'gameplay_assets',
-  'ending_render',
-]
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [
-        th02_lib, core_image_lib, core_io_lib, core_vfs_lib, core_hash_lib,
-        core_base_lib,
-      ],
-      dependencies: [pc98_dep, sdl3],
-    ),
-    suite: 'unit',
-    env: {
+
+foreach t : th02_tests
+  t_name = t.get('name')
+  t_sources = ['test_th02_' + t_name + '.c'] + t.get('sources', [])
+  if t.get('program', true)
+    t_sources += ['fakes/program.c', 'fakes/fake.c']
+  endif
+  t_libs = [th02_lib]
+  foreach l : t.get('libs', [])
+    t_libs += [get_variable(l)]
+  endforeach
+  t_libs += [core_base_lib]
+  t_deps = [sdl3]
+  foreach d : t.get('deps', [])
+    t_deps += [get_variable(d)]
+  endforeach
+  if t.get('sprites', false)
+    t_env = {
       'TEST_SPRITE_DIR': meson.project_source_root() / 'src' / 'th02' / 'sprites',
-    },
+    }
+  else
+    t_env = t.get('env', {})
+  endif
+  test(
+    'th02/' + t_name,
+    executable(
+      'test_th02_' + t_name,
+      t_sources,
+      implicit_include_directories: false,
+      link_with: t_libs,
+      dependencies: t_deps,
+    ),
+    suite: 'unit',
+    env: t_env,
   )
 endforeach
+
+# One-off executables and tests outside the common th02_lib+sdl3 shape.
 executable(
   'test_th02_presenter_gl',
   'test_th02_presenter_gl.c',
@@ -70,389 +161,11 @@ executable(
   dependencies: [sdl3, avcodec, avutil, swscale, cc_libm],
 )
 test(
-  'th02/fonts',
-  executable(
-    'test_th02_fonts',
-    'test_th02_fonts.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_text_lib, core_image_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3_ttf, sdl3, text_system, cc_libm],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/title',
-  executable(
-    'test_th02_title',
-    'test_th02_title.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-foreach part : ['sound_effects']
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_hash_lib, core_io_lib, core_base_lib],
-      dependencies: [sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-foreach part : ['music_wait']
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_hash_lib, core_io_lib, core_base_lib],
-      dependencies: [pc98_dep, sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-test(
-  'th02/game_over',
-  executable(
-    'test_th02_game_over',
-    'test_th02_game_over.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/high_score_entry',
-  executable(
-    'test_th02_high_score_entry',
-    'test_th02_high_score_entry.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/high_score_entry_logic',
-  executable(
-    'test_th02_high_score_entry_logic',
-    'test_th02_high_score_entry_logic.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/high_score_view',
-  executable(
-    'test_th02_high_score_view',
-    'test_th02_high_score_view.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/high_score_view_render',
-  executable(
-    'test_th02_high_score_view_render',
-    'test_th02_high_score_view_render.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-foreach part : ['pause_menu', 'pause_menu_render']
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_base_lib],
-      dependencies: [sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-foreach part : ['menu', 'options']
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_base_lib],
-      dependencies: [sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-test(
-  'th02/menu_render',
-  executable(
-    'test_th02_menu_render',
-    'test_th02_menu_render.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/options_render',
-  executable(
-    'test_th02_options_render',
-    'test_th02_options_render.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/music_polygons',
-  executable(
-    'test_th02_music_polygons',
-    'test_th02_music_polygons.c',
-    'th02_music_room_render.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/music_room',
-  executable(
-    'test_th02_music_room',
-    'test_th02_music_room.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/music_room_render',
-  executable(
-    'test_th02_music_room_render',
-    'test_th02_music_room_render.c',
-    'th02_music_room_render.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/music_data',
-  executable(
-    'test_th02_music_data',
-    'test_th02_music_data.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_vfs_lib, core_io_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
-  ),
-  suite: 'unit',
-  env: {'TEST_DIR': tests_tmp / 'th02' / 'music_data'},
-)
-foreach part : ['wait']
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_base_lib],
-      dependencies: [pc98_dep, sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-foreach part : ['fields', 'gaiji', 'palette', 'mpn']
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [th02_lib, core_io_lib, core_base_lib],
-      dependencies: [sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-foreach part : [
-  'items',
-  'miss',
-  'bomb',
-  'bomb_render',
-  'shots',
-  'shot_fire',
-  'shot_hit',
-  'shot_render',
-  'player',
-  'player_render',
-  'bullet_spawn',
-  'pillars',
-  'stage_effects',
-  'enemies',
-  'shot_select',
-  'shot_select_render',
-  'dialogue_box',
-  'dialogue_render',
-  'dialogue_sequence',
-  'dialogue_slide',
-  'boss',
-  'boss_strategy',
-  'meira',
-  'rika',
-  'stones',
-  'marisa',
-  'mima',
-  'sigma',
-  'stage_flow',
-  'gameplay',
-  'gameplay_memory',
-  'story',
-  'credits',
-  'verdict',
-  'ending',
-  'ending_assets',
-  'ending_images',
-  'ending_text',
-]
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [
-        th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_base_lib,
-      ],
-      dependencies: [pc98_dep, sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-test(
-  'th02/stages',
-  executable(
-    'test_th02_stages',
-    'test_th02_stages.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-foreach part : [
-  'stage_assets', 'stage_scroll', 'stage_titles', 'stage_bonus',
-  'stage_bonus_logic', 'scripts', 'stage_bonus_render',
-]
-  test(
-    'th02/' + part,
-    executable(
-      'test_th02_' + part,
-      'test_th02_' + part + '.c',
-      implicit_include_directories: false,
-      link_with: [
-        th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_base_lib,
-      ],
-      dependencies: [pc98_dep, sdl3],
-    ),
-    suite: 'unit',
-  )
-endforeach
-test(
-  'th02/saves_format',
-  executable(
-    'test_th02_saves_format',
-    'test_th02_saves_format.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/background_map',
-  executable(
-    'test_th02_background_map',
-    'test_th02_background_map.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/tiles',
-  executable(
-    'test_th02_tiles',
-    'test_th02_tiles.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_vfs_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/saves_file',
-  executable(
-    'test_th02_saves_file',
-    'test_th02_saves_file.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-  env: {
-    'TEST_DIR': tests_tmp / 'th02' / 'saves_file',
-  },
-)
-
-test(
-  'th02/settings',
-  executable(
-    'test_th02_settings',
-    'test_th02_settings.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_config_lib, core_ini_lib, core_vfs_lib,
-      core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-  env: {'TEST_DIR': tests_tmp / 'th02' / 'settings'},
-)
-test(
-  'th02/demo',
-  executable(
-    'test_th02_demo',
-    'test_th02_demo.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_vfs_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-test(
   'th02/session',
   executable(
     'test_th02_session',
     'test_th02_session.c',
+    'fakes/program.c', 'fakes/fake.c',
     implicit_include_directories: false,
     link_with: [test_lib, th02_lib],
   ),
@@ -463,20 +176,9 @@ test(
   executable(
     'test_th02_random',
     'test_th02_random.c',
+    'fakes/program.c', 'fakes/fake.c',
     implicit_include_directories: false,
     link_with: [th02_lib, core_base_lib],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/audio',
-  executable(
-    'test_th02_audio',
-    'test_th02_audio.c',
-    '../audio_backend_fake.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_audio_lib, core_hash_lib, core_io_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3, avcodec, avutil, avformat, swresample, cc_libm],
   ),
   suite: 'unit',
 )
@@ -491,17 +193,7 @@ test(
   ),
   suite: 'unit',
 )
-test(
-  'th02/opening',
-  executable(
-    'test_th02_opening',
-    'test_th02_opening.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
-  ),
-  suite: 'unit',
-)
+# Links the real program.c, so no program fake here.
 test(
   'th02/main',
   executable(
