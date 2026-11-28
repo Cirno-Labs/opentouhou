@@ -8,7 +8,6 @@
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/random.h"
-#include "th02/shots_private.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -38,7 +37,6 @@ typedef struct {
 
 static SHOTS m_Shots;
 const SHOTS *const g_Shots = &m_Shots;
-SHOTS *const p_Shots = &m_Shots;
 
 static const int16_t m_OptionOffsets[] = { 0, 48, -8, 56, -16, 64 };
 static const int16_t m_BodyDamage[] = { 5, 5, 4, 4, 3, 3, 3, 2, 2, 1 };
@@ -72,17 +70,17 @@ static void M_PutShot(
 void Shots_Init(void)
 {
     memset(&m_Shots, 0, sizeof(m_Shots));
-    p_Shots->option_frames_per_age = 4;
-    p_Shots->weapon.parameter[0] = 64;
-    p_Shots->weapon.parameter[1] = 76;
-    p_Shots->weapon.cycle[0] = p_Shots->weapon.cycle[1] = 255;
+    m_Shots.option_frames_per_age = 4;
+    m_Shots.weapon.parameter[0] = 64;
+    m_Shots.weapon.parameter[1] = 76;
+    m_Shots.weapon.cycle[0] = m_Shots.weapon.cycle[1] = 255;
     Shots_ResetTarget();
 }
 
 void Shots_FreeAll(void)
 {
     for (size_t i = 0; i < SHOT_COUNT; i++) {
-        p_Shots->slots[i].state = ENTITY_FREE;
+        m_Shots.slots[i].state = ENTITY_FREE;
     }
 }
 
@@ -90,15 +88,15 @@ void Shots_ResetStage(const uint8_t type)
 {
     ASSERT(type < 3);
     Shots_FreeAll();
-    p_Shots->option_active = 0;
+    m_Shots.option_active = 0;
     if (type == 2) {
-        p_Shots->option_frames_per_age = 3;
+        m_Shots.option_frames_per_age = 3;
     }
     static const uint8_t maximums[] = { 48, 52, 125 };
-    p_Shots->weapon.spread = 0;
-    p_Shots->weapon.maximum[0] = maximums[type];
+    m_Shots.weapon.spread = 0;
+    m_Shots.weapon.maximum[0] = maximums[type];
     if (type != 0) {
-        p_Shots->weapon.maximum[1] = type == 1 ? 55 : 59;
+        m_Shots.weapon.maximum[1] = type == 1 ? 55 : 59;
     }
     Shots_ResetTarget();
 }
@@ -108,7 +106,7 @@ void Shots_Invalidate(const PLAYFIELD_PAGES pages, const bool reduce_effects)
     ASSERT(pages.back < 2 && pages.front < 2);
     bool option_alive = false;
     for (size_t i = 0; i < SHOT_COUNT; i++) {
-        SHOT *const shot = &p_Shots->slots[i];
+        SHOT *const shot = &m_Shots.slots[i];
         if (shot->state == ENTITY_FREE) {
             continue;
         }
@@ -126,7 +124,7 @@ void Shots_Invalidate(const PLAYFIELD_PAGES pages, const bool reduce_effects)
         option_alive |= shot->from_option != 0;
     }
     if (!option_alive) {
-        p_Shots->option_active = 0;
+        m_Shots.option_active = 0;
     }
 }
 
@@ -138,7 +136,7 @@ void Shots_Update(
     static const uint16_t big_hits[] = { 39, 39, 39, 40, 41, 47 };
     uint8_t skip = (uint8_t)reduce_effects << pages.back;
     for (size_t i = 0; i < SHOT_COUNT; i++, skip ^= 3) {
-        SHOT *const shot = &p_Shots->slots[i];
+        SHOT *const shot = &m_Shots.slots[i];
         if (shot->state != ENTITY_ACTIVE) {
             continue;
         }
@@ -157,11 +155,11 @@ void Shots_Update(
             top -= 400;
         }
         if (shot->from_option == 0) {
-            p_Shots->frames[i]++;
+            m_Shots.frames[i]++;
             if (shot->age == 0) {
                 if (skip != 2) {
                     const uint16_t sprite = shot->sprite
-                        + (shot->sprite >= 50 ? p_Shots->frames[i] & 1 : 0);
+                        + (shot->sprite >= 50 ? m_Shots.frames[i] & 1 : 0);
                     M_PutShot(patterns, left, top, sprite, true);
                 }
             } else {
@@ -182,8 +180,8 @@ void Shots_Update(
             }
         } else {
             if (shot->age > 1) {
-                ASSERT(p_Shots->option_frames_per_age != 0);
-                if (frame % (uint32_t)(int32_t)p_Shots->option_frames_per_age
+                ASSERT(m_Shots.option_frames_per_age != 0);
+                if (frame % (uint32_t)(int32_t)m_Shots.option_frames_per_age
                     == 0) {
                     shot->age++;
                     if (shot->age > 4) {
@@ -206,15 +204,15 @@ void Shots_Update(
 
 static void M_PrepareC(const uint8_t level)
 {
-    p_Shots->fire_cycle++;
+    m_Shots.fire_cycle++;
     if (level >= 2) {
-        p_Shots->weapon.parameter[0] = 124;
+        m_Shots.weapon.parameter[0] = 124;
     }
 }
 
 static BODY_SHOT M_BodyA(const uint8_t i)
 {
-    SHOTS_WEAPON *const weapon = &p_Shots->weapon;
+    SHOTS_WEAPON *const weapon = &m_Shots.weapon;
     const uint8_t level = weapon->level;
     BODY_SHOT shot = { 8, 0xc0, 0, false };
     if (level == 1) {
@@ -262,7 +260,7 @@ static BODY_SHOT M_BodyA(const uint8_t i)
 
 static BODY_SHOT M_BodyB(const uint8_t i)
 {
-    SHOTS_WEAPON *const weapon = &p_Shots->weapon;
+    SHOTS_WEAPON *const weapon = &m_Shots.weapon;
     const uint8_t level = weapon->level;
     BODY_SHOT shot = { 8, 0xc0, 0, false };
     if (level == 1 || level == 2) {
@@ -293,11 +291,11 @@ static BODY_SHOT M_BodyB(const uint8_t i)
             weapon->parameter[0] = 50;
         }
         if (i >= 2) {
-            if (p_Shots->target.y > 0) {
+            if (m_Shots.target.y > 0) {
                 const int16_t y = Math16_Wrap(
-                    (int32_t)p_Shots->target.y - g_Player->current.y - 32);
+                    (int32_t)m_Shots.target.y - g_Player->current.y - 32);
                 const int16_t x = Math16_Wrap(
-                    (int32_t)p_Shots->target.x - g_Player->current.x
+                    (int32_t)m_Shots.target.x - g_Player->current.x
                     - shot.offset);
                 shot.angle = Math16_Angle(y, x) + Random_RingU8And(7) - 3;
             } else {
@@ -310,7 +308,7 @@ static BODY_SHOT M_BodyB(const uint8_t i)
 
 static BODY_SHOT M_BodyC(const uint8_t i)
 {
-    SHOTS_WEAPON *const weapon = &p_Shots->weapon;
+    SHOTS_WEAPON *const weapon = &m_Shots.weapon;
     const uint8_t level = weapon->level;
     BODY_SHOT shot = { 8, 0xc0, 0, false };
     if (level >= 3 && level <= 5) {
@@ -318,7 +316,7 @@ static BODY_SHOT M_BodyC(const uint8_t i)
     } else if (level >= 6 && level <= 8) {
         shot.angle = Random_RingU8And(7) + 0xbc;
     } else if (level == 9) {
-        shot.last = p_Shots->fire_cycle % 3 == 0 ? 4 : 0;
+        shot.last = m_Shots.fire_cycle % 3 == 0 ? 4 : 0;
         if (i != 0) {
             if (i == 1) {
                 weapon->parameter[0] = 49;
@@ -335,8 +333,8 @@ static bool M_OptionReadyB(const uint8_t level)
     if (level < 2) {
         return false;
     }
-    p_Shots->unused_target_x = level == 9 ? p_Shots->target.x : -1;
-    return p_Shots->option_active == 0;
+    m_Shots.unused_target_x = level == 9 ? m_Shots.target.x : -1;
+    return m_Shots.option_active == 0;
 }
 
 static bool M_OptionReadyC(const uint8_t level)
@@ -345,18 +343,18 @@ static bool M_OptionReadyC(const uint8_t level)
         return false;
     }
     if (level == 2) {
-        return p_Shots->option_active == 0;
+        return m_Shots.option_active == 0;
     }
     if (level == 3) {
-        return p_Shots->fire_cycle % 5 == 0;
+        return m_Shots.fire_cycle % 5 == 0;
     }
     if (level < 6) {
-        return (p_Shots->fire_cycle & 3) == 0;
+        return (m_Shots.fire_cycle & 3) == 0;
     }
     if (level < 9) {
-        return p_Shots->fire_cycle % 3 == 0;
+        return m_Shots.fire_cycle % 3 == 0;
     }
-    return (p_Shots->fire_cycle & 1) == 0;
+    return (m_Shots.fire_cycle & 1) == 0;
 }
 
 static OPTION_SHOT M_OptionB(const uint8_t level, const uint8_t i)
@@ -396,25 +394,25 @@ static OPTION_SHOT M_OptionC(const uint8_t level, const uint8_t i)
         static const int16_t y[] = { -160, -160, -140, -140, -120, -120 };
         shot.x = x[i];
         shot.y = y[i];
-        shot.last = (p_Shots->fire_cycle & 3) == 0 ? 5 : 3;
+        shot.last = (m_Shots.fire_cycle & 3) == 0 ? 5 : 3;
     }
     return shot;
 }
 
 void Shots_ResetTarget(void)
 {
-    p_Shots->target = (ENTITY_POINT) { -1, -1 };
-    p_Shots->unused_target_x = -1;
+    m_Shots.target = (ENTITY_POINT) { -1, -1 };
+    m_Shots.unused_target_x = -1;
 }
 
 void Shots_SetWeaponLevel(const uint8_t level)
 {
-    p_Shots->weapon.level = level;
+    m_Shots.weapon.level = level;
 }
 
 void Shots_SetTarget(const ENTITY_POINT target)
 {
-    p_Shots->target = target;
+    m_Shots.target = target;
 }
 
 static void M_Parameters(SHOTS_WEAPON *const weapon)
@@ -426,7 +424,7 @@ static void M_Parameters(SHOTS_WEAPON *const weapon)
 static void M_Emit(const uint8_t back)
 {
     const uint8_t type = g_Player->shot_type;
-    ASSERT(type < 3 && back < 2 && p_Shots->weapon.level <= 9);
+    ASSERT(type < 3 && back < 2 && m_Shots.weapon.level <= 9);
     static const SHOT_STRATEGY strategies[] = {
         { .body = M_BodyA },
         { .body = M_BodyB,
@@ -438,14 +436,14 @@ static void M_Emit(const uint8_t back)
           .option = M_OptionC },
     };
     const SHOT_STRATEGY *const strategy = &strategies[type];
-    const uint8_t level = p_Shots->weapon.level;
+    const uint8_t level = m_Shots.weapon.level;
     if (strategy->prepare != nullptr) {
         strategy->prepare(level);
     }
     bool main_done = false;
     uint8_t i = 0;
     for (size_t slot = 0; slot < SHOT_COUNT; slot++) {
-        SHOT *const shot = &p_Shots->slots[slot];
+        SHOT *const shot = &m_Shots.slots[slot];
         if (shot->state != ENTITY_FREE) {
             continue;
         }
@@ -464,7 +462,7 @@ static void M_Emit(const uint8_t back)
             }
             const MATH16_VECTOR velocity = Math16_Vector(192, body.angle);
             shot->velocity = (ENTITY_POINT) { velocity.x, velocity.y };
-            shot->sprite = p_Shots->weapon.parameter[0];
+            shot->sprite = m_Shots.weapon.parameter[0];
             shot->from_option = 0;
             if (i == body.last) {
                 if (strategy->option == nullptr) {
@@ -486,23 +484,23 @@ static void M_Emit(const uint8_t back)
                                      g_Player->option[back].x + option.offset)),
                                  Math16_FromPixel(g_Player->option[back].y) };
             shot->velocity = (ENTITY_POINT) { option.x, option.y };
-            shot->sprite = p_Shots->weapon.parameter[1];
+            shot->sprite = m_Shots.weapon.parameter[1];
             shot->from_option = 1;
             if (i == option.last) {
-                p_Shots->option_active = 1;
+                m_Shots.option_active = 1;
                 return;
             }
         }
         i++;
     }
     if (strategy->option == nullptr) {
-        p_Shots->option_active = 0;
+        m_Shots.option_active = 0;
     }
 }
 
 void Shots_Fire(const uint8_t back, const uint16_t keys)
 {
-    SHOTS_WEAPON *const weapon = &p_Shots->weapon;
+    SHOTS_WEAPON *const weapon = &m_Shots.weapon;
     if ((keys & GAME_KEY_SHOT) != 0) {
         if (weapon->cycle[0] == 255) {
             weapon->cycle[0] = weapon->cooldown[0] = 0;
@@ -571,7 +569,7 @@ int16_t Shots_Hit(
     const int16_t option_right = Math16_Wrap((int32_t)minimum_x + width);
     int16_t damage = 0;
     for (size_t i = 0; i < 35; i++) {
-        SHOT *const shot = &p_Shots->slots[i];
+        SHOT *const shot = &m_Shots.slots[i];
         if (shot->state != ENTITY_ACTIVE
             || (shot->from_option == 0 && shot->age != 0)) {
             continue;

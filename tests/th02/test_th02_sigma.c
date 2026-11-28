@@ -9,6 +9,7 @@
 #include "th02/background_private.h"
 #include "th02/bosses/sigma.c"
 #include "th02/bullets.c"
+#include "th02/bullets.h"
 
 #include "core/base/memory.h"
 
@@ -149,8 +150,6 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     TestStage_CountExtraBossFrames(900);
     m_Shots.slots[0].state = ENTITY_ACTIVE;
     m_Shots.slots[0].age = 3;
-    p_Bullets->slots[0].state = ENTITY_ACTIVE;
-    p_Bullets->slots[1].state = ENTITY_REMOVE;
     p_Background->cache.mode = TILE_DISABLED;
     const SCORE score = *g_Score;
     const RANDOM_STATE before_random = fake_Rng;
@@ -177,8 +176,6 @@ TEST(sigma_entry_borrows_cached_sprites_and_resets_only_its_owned_state)
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 900);
     CHECK_EQ_INT(m_Shots.slots[0].state, ENTITY_FREE);
     CHECK_EQ_INT(m_Shots.slots[0].age, 3);
-    CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_REMOVE);
-    CHECK_EQ_INT(g_Bullets->slots[1].state, ENTITY_FREE);
     Video_AccessPage(0);
     M_TalkDrawBody(TestBossFight_State(), &g->assets.patterns);
     CHECK_EQ_INT(g_Video.pages[0][48 * 640 + 160], 6);

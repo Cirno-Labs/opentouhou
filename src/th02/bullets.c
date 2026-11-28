@@ -2,7 +2,6 @@
 
 #include "th02/background.h"
 #include "th02/bomb.h"
-#include "th02/bullets_private.h"
 #include "th02/display/draw.h"
 #include "th02/effects.h"
 #include "th02/performance.h"
@@ -33,7 +32,6 @@ typedef struct {
 
 static BULLETS m_Bullets;
 const BULLETS *const g_Bullets = &m_Bullets;
-BULLETS *const p_Bullets = &m_Bullets;
 
 static BULLET_SPAWN m_Spawn;
 
