@@ -1,16 +1,18 @@
+#include "th02/bomb.h"
+
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bomb.h"
-#include "th02/bomb/private.h"
 #include "th02/bullets.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
+#include "th02/display/text.h"
+#include "th02/display/video.h"
+#include "th02/effects.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/score.h"
-#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -19,6 +21,164 @@
 
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
+
+static uint16_t M_Offset(
+    const int16_t scroll, const int16_t left, const int16_t top)
+{
+    int16_t rolled = Math16_Wrap((int32_t)top + scroll);
+    if (rolled >= 400) {
+        rolled -= 400;
+    }
+    const uint16_t scaled = (uint16_t)((uint16_t)rolled << 6);
+    const int32_t column = left / 8 - (left % 8 < 0);
+    return (uint16_t)(column + scaled + (scaled >> 2));
+}
+
+static uint16_t M_NextRow(const uint16_t offset)
+{
+    uint16_t next = (uint16_t)(offset + 80);
+    if ((int16_t)next >= 32000) {
+        next -= 32000;
+    }
+    return next;
+}
+
+static void M_Byte(const uint16_t offset, const uint8_t mask)
+{
+    ASSERT((g_Grcg->mode & 0xf0) == 0xc0);
+    uint8_t *const pixels =
+        g_Video.pages[g_Video.drawing_page] + (size_t)(offset & 0x7fff) * 8;
+    const uint8_t enabled = ~g_Grcg->mode & 15;
+    for (uint8_t bit = 0; bit < 8; bit++) {
+        const uint8_t dot = 0x80u >> bit;
+        if ((mask & dot) == 0) {
+            continue;
+        }
+        uint8_t color = 0;
+        for (uint8_t plane = 0; plane < 4; plane++) {
+            if ((g_Grcg->tiles[plane] & dot) != 0) {
+                color |= 1u << plane;
+            }
+        }
+        pixels[bit] = (pixels[bit] & ~enabled) | (color & enabled);
+    }
+}
+
+static void M_Block(uint16_t offset)
+{
+    for (size_t row = 0; row < 16; row++) {
+        M_Byte(offset, 255);
+        M_Byte((uint16_t)(offset + 1), 255);
+        offset = M_NextRow(offset);
+    }
+}
+
+static void M_BombCirclePoint(
+    const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
+    const int16_t top)
+{
+    if (left <= 24 || left >= 416 || top <= 8 || top >= 384) {
+        return;
+    }
+    uint16_t offset = M_Offset(scroll, left, top);
+    const uint8_t shift = (uint16_t)left & 7;
+    for (size_t row = 0; row < 8; row++) {
+        const uint16_t bits = assets->particles[4][row];
+        const uint16_t rotated =
+            (uint16_t)((bits >> shift) | (bits << (16 - shift)));
+        M_Byte(offset, (uint8_t)rotated);
+        M_Byte((uint16_t)(offset + 1), (uint8_t)(rotated >> 8));
+        offset = M_NextRow(offset);
+    }
+}
+
+static void M_Particle(
+    const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
+    const int16_t top, const uint8_t image)
+{
+    ASSERT(image < 4);
+    uint16_t offset = M_Offset(scroll, left, top);
+    for (size_t row = 0; row < 8; row++) {
+        M_Byte(offset, assets->particles[image][row]);
+        offset = M_NextRow(offset);
+    }
+}
+
+static void M_Smear(
+    const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
+    const int16_t bottom)
+{
+    ASSERT(bottom <= 384);
+    uint16_t offset = M_Offset(scroll, left, 16);
+    int16_t y = 16;
+    size_t row = 4;
+    uint8_t mask = 255;
+    do {
+        M_Byte(offset, mask);
+        offset = M_NextRow(offset);
+        y++;
+        if (y >= bottom) {
+            mask = assets->particles[4][row++];
+        }
+    } while (row < 8);
+}
+
+static void M_BombTiles(
+    const int16_t scroll, const int16_t left, const int16_t top,
+    const uint8_t bits)
+{
+    uint16_t offset = M_Offset(scroll, left, top);
+    for (uint8_t bit = 0; bit < 8; bit++) {
+        if ((bits & (0x80u >> bit)) != 0) {
+            M_Block(offset);
+        }
+        offset = (uint16_t)(offset + 2);
+    }
+}
+
+static void M_DrawTransition(const int16_t scroll, const uint8_t frame[72])
+{
+    for (int16_t row = 0; row < 24; row++) {
+        for (int16_t group = 0; group < 3; group++) {
+            M_BombTiles(
+                scroll, 32 + group * 128, 16 + row * 16,
+                frame[row * 3 + group]);
+        }
+    }
+}
+
+static void M_Text(const BOMB_ASSETS *const assets, const uint8_t frame)
+{
+    ASSERT(assets->shot_type == 1 && frame < 18);
+    const uint8_t *source = assets->text[frame];
+    const TRAM_CHARACTER space = { .code = 0x20 };
+    for (uint16_t y = 1; y <= 23; y++) {
+        for (uint16_t x = 4; x < 52; x += 4) {
+            for (uint16_t half = 0; half < 2; half++) {
+                const uint8_t mask = half == 0 ? 0xf0 : 0x0f;
+                const uint16_t attribute = (*source & mask) != 0 ? 0x45 : 0xe1;
+                Text_PutCharacter(x + half * 2, y, &space, attribute);
+                Text_PutCharacter(x + half * 2 + 1, y, &space, attribute);
+            }
+            source++;
+        }
+    }
+}
+
+static void M_Illustration(
+    const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
+    const int16_t top)
+{
+    ASSERT(g_Grcg->mode == 0);
+    const PI_IMAGE *const image = &assets->illustration;
+    int16_t rolled = Math16_Wrap((int32_t)top + scroll);
+    if (rolled >= 400) {
+        rolled -= 400;
+    }
+    Video_PutImage8(
+        g_Clip, image->pixels, (int16_t)image->width, (int16_t)image->height,
+        left, rolled);
+}
 
 typedef struct {
     bool (*update)(
@@ -46,7 +206,7 @@ static void M_BombCircle(
                 Background_Mark(scroll, left, top, 8, 8);
             }
         } else {
-            BombRender_CirclePoint(assets, scroll, left, top);
+            M_BombCirclePoint(assets, scroll, left, top);
         }
     }
 }
@@ -71,7 +231,7 @@ static void M_BombParticles(
                 continue;
             }
         }
-        BombRender_Particle(
+        M_Particle(
             assets, scroll_line, m_Bomb.particles[i].x, m_Bomb.particles[i].y,
             m_Bomb.ages[i] - 1);
     }
@@ -93,7 +253,7 @@ static void M_Transition(
     } else {
         frame = (const uint8_t *)assets->transition[image];
     }
-    BombRender_Transition(scroll_line, frame);
+    M_DrawTransition(scroll_line, frame);
 }
 
 static bool M_TypeA(
@@ -137,11 +297,11 @@ static bool M_TypeA(
             }
             Palette_Show();
         } else {
-            Sparks_Add(pages.back, 212, 190, 50, 1, false);
+            Effects_AddSparks(pages.back, 212, 190, 50, 1, false);
             if (frame == 70) {
                 Palette_SetTone(100);
             } else if (!reduce_effects || (frame & 1) != 0) {
-                BombRender_Illustration(assets, pages.scroll, 112, 90);
+                M_Illustration(assets, pages.scroll, 112, 90);
             }
             if (frame >= 86) {
                 const uint8_t tint = frame % 3 != 0 ? 255 : 160;
@@ -201,7 +361,7 @@ static bool M_TypeB(
             if ((m_Bomb.frame & 7) == 4) {
                 Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
             }
-            BombRender_Text(assets, m_Bomb.row);
+            M_Text(assets, m_Bomb.row);
             m_Bomb.row++;
             if (m_Bomb.row >= 18) {
                 Hud_WipePlayfield();
@@ -216,7 +376,7 @@ static bool M_TypeB(
         *slowdown = 2;
         if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
             Draw_ChargerOff();
-            BombRender_Illustration(assets, pages.scroll, 32, 84);
+            M_Illustration(assets, pages.scroll, 32, 84);
         }
         if ((m_Bomb.frame & 3) == 0) {
             Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
@@ -281,7 +441,7 @@ static bool M_TypeC(
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y =
                 Math16_Wrap((int32_t)m_Bomb.columns[i].y + speeds[i]);
-            BombRender_Smear(
+            M_Smear(
                 assets, pages.scroll, (int16_t)(i * 8 + 32),
                 m_Bomb.columns[i].y);
         }
@@ -289,7 +449,7 @@ static bool M_TypeC(
         Palette_SetTone(100);
         if ((frame & 1) != 0) {
             Draw_ChargerOff();
-            BombRender_Illustration(assets, pages.scroll, 32, 16);
+            M_Illustration(assets, pages.scroll, 32, 16);
             Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         } else {
             Draw_ChargerSetColor(15);

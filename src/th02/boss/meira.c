@@ -6,13 +6,12 @@
 #include "th02/boss/private.h"
 #include "th02/boss/strategy.h"
 #include "th02/bullets.h"
+#include "th02/effects.h"
 #include "th02/player.h"
 #include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 #include "th02/stage.h"
-#include "th02/stage_effects.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -108,7 +107,7 @@ static void M_MidbossDefeat(
     MEIRA_MIDBOSS *const midboss = &m_Midboss;
     const ENTITY_POINT position = boss->position[g_Stage->scroll.back];
     if (midboss->kill_frame < 48 && (midboss->kill_frame & 15) == 5) {
-        Sparks_Add(
+        Effects_AddSparks(
             g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 32),
             (uint16_t)(position.y + 32), 128, 24, true);
     }
@@ -677,7 +676,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     BossExplosion_Draw(patterns, boss->angle, x, y, m->kill_frame);
     BossExplosion_Draw(
         patterns, boss->angle, x, y, Math16_Wrap((int32_t)m->kill_frame - 24));
-    Sparks_Add(
+    Effects_AddSparks(
         g_Stage->scroll.back, Math16_Wrap((int32_t)position.x + 48),
         (uint16_t)(position.y + 48), 60, 1, false);
     const int16_t image = Math16_Wrap((int32_t)m->kill_frame - 32) / 10 + 10;
@@ -723,7 +722,7 @@ static void M_MidbossUpdateCore(
         boss->position[0] = boss->position[1] = (ENTITY_POINT) { 192, -16 };
         boss->damage = 0;
         m_Midboss.active = true;
-        StageEffects_StartLightning();
+        Effects_StartLightning();
         return;
     }
     const int16_t image = ((g_Stage->scroll.line >> 1) & 3) + 137;

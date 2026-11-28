@@ -83,7 +83,7 @@ TEST(stage_two_midboss_enters_through_modules_and_activates_lightning)
     CHECK_EQ_INT(m_Shots.target.y, 65);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 1);
     CHECK(BossFight_MidbossInvalidate(f.session.stage));
-    StageEffects_Update(
+    Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->lightning_frame, 2);

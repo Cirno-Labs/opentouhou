@@ -5,10 +5,10 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "th02/background_private.h"
 #include "th02/bullets_private.h"
+#include "th02/effects.c"
 #include "th02/enemies.c"
 #include "th02/items.c"
 #include "th02/performance.c"
-#include "th02/sparks.c"
 
 #include "core/base/memory.h"
 

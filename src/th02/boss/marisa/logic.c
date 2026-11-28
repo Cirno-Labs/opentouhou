@@ -14,6 +14,7 @@
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
+#include "th02/effects.h"
 #include "th02/gameplay/memory.h"
 #include "th02/items.h"
 #include "th02/pillars.h"
@@ -21,7 +22,6 @@
 #include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
-#include "th02/sparks.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -195,7 +195,7 @@ static void M_MidbossDefeat(
 {
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame % 24 == 0) {
-        Sparks_Add(
+        Effects_AddSparks(
             g_Stage->scroll.back, Math16_Wrap((int32_t)marisa->position.x + 32),
             (uint16_t)(marisa->position.y + 32), 128, 24, true);
     }
@@ -573,7 +573,7 @@ static int M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
                 (marisa->position.y + 40), (marisa->defeat_frame - 48));
             if ((marisa->defeat_frame >= 64)
                 && ((marisa->defeat_frame & 0x0F) == 0)) {
-                Sparks_Add(
+                Effects_AddSparks(
                     g_Stage->scroll.back, (marisa->position.x + 48),
                     (marisa->position.y + 48), 136, 24, true);
             }
@@ -603,7 +603,7 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
 
     int patnum;
 
-    Sparks_Add(
+    Effects_AddSparks(
         g_Stage->scroll.back, ((*M_BitX(bit)) + 16), ((*M_BitY(bit)) + 16), 60,
         2, false);
     patnum = 10;

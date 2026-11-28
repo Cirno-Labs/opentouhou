@@ -5,19 +5,19 @@
 #include "tests/th02/th02_score_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background_private.h"
-#include "th02/bomb/logic.c"
+#include "th02/bomb.c"
 #include "th02/boss/fight.h"
 #include "th02/boss/rika.c"
 #include "th02/bullets.c"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
+#include "th02/effects.c"
+#include "th02/effects.h"
 #include "th02/performance.c"
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/shots.c"
-#include "th02/sparks.h"
 #include "th02/stage.c"
-#include "th02/stage_effects.c"
 #include "th02/stage_private.h"
 
 #include "core/base/arena.h"
@@ -64,14 +64,14 @@ static void M_Init(FIXTURE *const f)
     }
     Stage_Init();
     Background_Init();
-    StageEffects_Init();
+    Effects_InitWeather();
     Pillars_Init();
     Pillars_ResetStage(0);
     Bullets_Init();
     M_InitSpawn(1);
     Score_Init();
     Player_Init();
-    Sparks_Init();
+    Effects_InitSparks();
     Audio_InitEffects(nullptr);
     Boss_Init(p_BossState);
     M_InitCore();
@@ -231,13 +231,13 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
             -16 + (frame - 1) * 2);
         Background_SwapScroll();
     }
-    StageEffects_Update(
+    Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 2);
     CHECK_EQ_INT(p_Palette->colors[8][0], 176);
     m_StageEffects.storm_frame = 527;
-    StageEffects_Update(
+    Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 1000);

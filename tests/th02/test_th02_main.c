@@ -4,13 +4,13 @@
 #include "th02/assets/saves.h"
 #include "th02/audio.h"
 #include "th02/display/present.h"
+#include "th02/effects.h"
 #include "th02/ending.h"
 #include "th02/game_over.h"
 #include "th02/high_score_entry.h"
 #include "th02/opening.h"
 #include "th02/program.h"
 #include "th02/stage_bonus.h"
-#include "th02/stage_effects.h"
 
 static HIGH_SCORE_ENTRY_EVENTS M_TestRegistration(const TH02_INPUT *input);
 static void M_TestResume(void);

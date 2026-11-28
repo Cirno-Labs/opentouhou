@@ -1,4 +1,4 @@
-#include "th02/stage_effects.h"
+#include "th02/effects.h"
 
 #include "th02/audio.h"
 #include "th02/background.h"
@@ -6,12 +6,142 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/random.h"
-#include "th02/sparks.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
+
+static SPARKS m_Sparks;
+const SPARKS *const g_Sparks = &m_Sparks;
+
+static void M_PutSpark(
+    const SPARK_IMAGES *const images, const int16_t left, const uint16_t top,
+    const uint8_t image)
+{
+    const uint16_t scaled = (uint16_t)(top << 6);
+    uint16_t offset = (uint16_t)(left / 8 + scaled + (scaled >> 2));
+    const uint32_t shift = (uint16_t)left & 7;
+    for (size_t row = 0; row < 8; row++) {
+        const uint16_t bits = images->rows[shift][image][row];
+        Draw_MaskByte(offset, (uint8_t)bits, 14);
+        Draw_MaskByte((uint32_t)offset + 1, (uint8_t)(bits >> 8), 14);
+        offset = (uint16_t)(offset + 80);
+        if ((int16_t)offset >= 32000) {
+            offset -= 32000;
+        }
+    }
+}
+
+void Effects_InitSparks(void)
+{
+    memset(&m_Sparks, 0, sizeof(m_Sparks));
+}
+
+void Effects_ResetSparksStage(const bool reduce_effects)
+{
+    m_Sparks.sprite_interval = reduce_effects ? 7 : 1;
+    m_Sparks.age_limit = reduce_effects ? 24 : 48;
+    for (size_t i = 0; i < SPARK_COUNT; i++) {
+        SPARK *const spark = &m_Sparks.slots[i];
+        spark->state = ENTITY_FREE;
+        spark->angle = (uint8_t)Random_U15();
+        spark->base_speed = Random_U15() & 63;
+        spark->preferred = (i & m_Sparks.sprite_interval) == 0 ? 14 : 0;
+    }
+}
+
+void Effects_SetSparkDrift(const int16_t acceleration_x)
+{
+    m_Sparks.acceleration_x = acceleration_x;
+}
+
+void Effects_AddSparks(
+    const uint8_t back, const int16_t left, uint16_t top, const int16_t speed,
+    const int16_t count, const bool as_sprite)
+{
+    ASSERT(back < 2 && m_Sparks.next < SPARK_COUNT);
+    if (top >= 400) {
+        top -= 400;
+    }
+    const ENTITY_POINT position = { Math16_FromPixel(left),
+                                    Math16_FromPixel((int16_t)top) };
+    uint16_t slot = m_Sparks.next;
+    for (int32_t i = 0; i < count; i++) {
+        SPARK *const spark = &m_Sparks.slots[slot];
+        spark->state = ENTITY_ACTIVE;
+        spark->age = 0;
+        spark->position[back] = position;
+        spark->drawing = as_sprite ? 14 : spark->preferred;
+        const int16_t length =
+            as_sprite ? speed : Math16_Wrap((int32_t)speed + spark->base_speed);
+        const int32_t angle =
+            as_sprite ? Math16_Wrap(i * 256) / count : spark->angle;
+        const MATH16_VECTOR velocity = Math16_Vector(length, angle);
+        spark->velocity = (ENTITY_POINT) { velocity.x, velocity.y };
+        slot = (slot + 1) % SPARK_COUNT;
+    }
+    m_Sparks.next = (uint8_t)(m_Sparks.next + count) & (SPARK_COUNT - 1);
+}
+
+void Effects_InvalidateSparks(const PLAYFIELD_PAGES pages)
+{
+    ASSERT(pages.back < 2 && pages.front < 2);
+    for (size_t i = 0; i < SPARK_COUNT; i++) {
+        SPARK *const spark = &m_Sparks.slots[i];
+        if (spark->state == ENTITY_FREE) {
+            continue;
+        }
+        const ENTITY_POINT position = spark->position[pages.back];
+        const int16_t size = spark->drawing == 0 ? 1 : 8;
+        Background_Mark(
+            pages.scroll, Math16_ToPixel(position.x),
+            Math16_ToPixel(position.y), size, size);
+        if (spark->state == ENTITY_REMOVE) {
+            spark->state = ENTITY_FREE;
+        } else {
+            spark->position[pages.front ^ 1] = spark->position[pages.front];
+        }
+    }
+}
+
+void Effects_UpdateSparks(
+    const PLAYFIELD_PAGES pages, const SPARK_IMAGES *const images)
+{
+    ASSERT(pages.back < 2);
+    Draw_ChargerSetColor(14);
+    for (size_t i = 0; i < SPARK_COUNT; i++) {
+        SPARK *const spark = &m_Sparks.slots[i];
+        if (spark->state != ENTITY_ACTIVE) {
+            continue;
+        }
+        ENTITY_POINT *const position = &spark->position[pages.back];
+        position->x = Math16_Wrap((int32_t)position->x + spark->velocity.x);
+        spark->velocity.x =
+            Math16_Wrap((int32_t)spark->velocity.x + m_Sparks.acceleration_x);
+        position->y = Math16_Wrap((int32_t)position->y + spark->velocity.y);
+        const int16_t left = Math16_ToPixel(position->x);
+        const int16_t top = Math16_ToPixel(position->y);
+        spark->velocity.y = Math16_Wrap((int32_t)spark->velocity.y + 1);
+        spark->age++;
+        if (left < 32 || left >= 408 || top <= 8 || top >= 384
+            || spark->age > m_Sparks.age_limit) {
+            spark->state = ENTITY_REMOVE;
+            continue;
+        }
+        uint16_t rolled = (uint16_t)((int32_t)top + pages.scroll);
+        if (rolled >= 400) {
+            rolled -= 400;
+        }
+        if (spark->drawing == 0) {
+            const int16_t y = Math16_Wrap(rolled);
+            Draw_BoxFill(g_Clip, left, y, left, y);
+        } else {
+            M_PutSpark(images, left, rolled, spark->age & 7);
+        }
+    }
+    Draw_ChargerOff();
+}
 
 static STAGE_EFFECTS m_StageEffects;
 const STAGE_EFFECTS *const g_StageEffects = &m_StageEffects;
@@ -109,7 +239,7 @@ static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
             m_StageEffects.storm_frame = 1000;
             Draw_ClipSetPlayfield();
             Palette_SetColor(14, 224, 192, 176);
-            Sparks_SetDrift(-1);
+            Effects_SetSparkDrift(-1);
             m_StageEffects.lightning_frame = 1;
         }
         Palette_Show();
@@ -133,7 +263,7 @@ static void M_Rain(const PLAYFIELD_PAGES pages)
     if (m_StageEffects.rain_clip_reset) {
         Draw_ClipSetPlayfield();
         m_StageEffects.rain_clip_reset = false;
-        Sparks_SetDrift(-1);
+        Effects_SetSparkDrift(-1);
     }
     m_StageEffects.rain_frame++;
     if ((m_StageEffects.rain_frame & 1) == 0) {
@@ -253,19 +383,19 @@ static void M_Portal(const PLAYFIELD_PAGES pages)
     Draw_ChargerOff();
 }
 
-void StageEffects_Init(void)
+void Effects_InitWeather(void)
 {
     memset(&m_StageEffects, 0, sizeof(m_StageEffects));
     m_StageEffects.rain_clip_reset = true;
 }
 
-void StageEffects_ResetStage(const uint8_t stage)
+void Effects_ResetWeatherStage(const uint8_t stage)
 {
     m_StageEffects.stage = stage;
     m_StageEffects.vortex_frame = 0;
 }
 
-void StageEffects_Invalidate(const PLAYFIELD_PAGES pages)
+void Effects_InvalidateWeather(const PLAYFIELD_PAGES pages)
 {
     ASSERT(pages.back < 2 && pages.front < 2);
     if (m_StageEffects.stage < 2) {
@@ -290,7 +420,7 @@ void StageEffects_Invalidate(const PLAYFIELD_PAGES pages)
     }
 }
 
-void StageEffects_Update(
+void Effects_UpdateWeather(
     const PLAYFIELD_PAGES pages, const uint8_t stage, const bool reduce_effects,
     uint8_t *const slowdown)
 {
@@ -306,17 +436,17 @@ void StageEffects_Update(
     }
 }
 
-void StageEffects_StartStorm(void)
+void Effects_StartStorm(void)
 {
     m_StageEffects.storm_frame = 1;
 }
 
-void StageEffects_StartLightning(void)
+void Effects_StartLightning(void)
 {
     m_StageEffects.lightning_frame = 1;
 }
 
-void StageEffects_StopLightning(void)
+void Effects_StopLightning(void)
 {
     m_StageEffects.lightning_frame = 0;
 }

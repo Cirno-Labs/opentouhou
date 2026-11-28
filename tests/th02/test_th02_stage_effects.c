@@ -6,9 +6,9 @@
 #include "th02/background_private.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
+#include "th02/effects.c"
+#include "th02/effects.h"
 #include "th02/random.h"
-#include "th02/sparks.h"
-#include "th02/stage_effects.c"
 
 #include "core/base/memory.h"
 
@@ -25,7 +25,7 @@ static PLAYFIELD_PAGES M_Pages(const uint8_t back, const uint8_t front)
 
 static void M_Init(FIXTURE *const f, const uint8_t stage)
 {
-    Sparks_Init();
+    Effects_InitSparks();
     memset(p_Palette, 0, sizeof((*p_Palette)));
     memset(&m_Rng, 0, sizeof(m_Rng));
     memset(f, 0, sizeof(*f));
@@ -35,15 +35,15 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     Draw_ChargerInit();
     f->slowdown = 1;
     Background_Init();
-    StageEffects_Init();
-    StageEffects_ResetStage(stage);
+    Effects_InitWeather();
+    Effects_ResetWeatherStage(stage);
 }
 
 static void M_Update(
     FIXTURE *const f, const uint8_t stage, const bool reduce_effects,
     const PLAYFIELD_PAGES pages)
 {
-    StageEffects_Update(pages, stage, reduce_effects, &f->slowdown);
+    Effects_UpdateWeather(pages, stage, reduce_effects, &f->slowdown);
 }
 
 static void M_Free(void)
@@ -69,7 +69,7 @@ TEST(weather_waits_for_activation_and_keeps_persistent_state_between_stages)
     CHECK_EQ_INT(p_Palette->colors[14][0], 224);
     m_StageEffects.vortex_frame = 900;
     m_StageEffects.particles[0].state = ENTITY_ACTIVE;
-    StageEffects_ResetStage(1);
+    Effects_ResetWeatherStage(1);
     CHECK_EQ_INT(m_StageEffects.stage, 1);
     CHECK_EQ_INT(m_StageEffects.vortex_frame, 0);
     CHECK_EQ_INT(m_StageEffects.storm_frame, 1000);
@@ -98,12 +98,12 @@ TEST(weather_spawns_after_ring_draw_and_cleans_both_page_footprints)
     CHECK_EQ_INT(g_Video.pages[0][20 * 640 + 300], 3);
     CHECK_EQ_INT(g_Video.pages[0][21 * 640 + 301], 3);
     CHECK_EQ_INT(g_Grcg->mode, 0);
-    StageEffects_Invalidate(M_Pages(1, 0));
+    Effects_InvalidateWeather(M_Pages(1, 0));
     CHECK_EQ_INT(p->position[1].x, 300);
     CHECK_EQ_INT(p->position[1].y, 20);
     CHECK_EQ_INT(p_Background->cache.columns[17], 1);
     p->state = ENTITY_REMOVE;
-    StageEffects_Invalidate(M_Pages(1, 0));
+    Effects_InvalidateWeather(M_Pages(1, 0));
     CHECK_EQ_INT(p->state, ENTITY_FREE);
     M_Free();
 }
@@ -345,7 +345,7 @@ TEST(
                 M_Init(&f, stage);
                 TEST_SOUND sound;
                 TestSound_Init(&sound);
-                StageEffects_ResetStage(stage);
+                Effects_ResetWeatherStage(stage);
                 m_StageEffects.storm_frame = first[start];
                 m_StageEffects.rain_frame = start == 3 ? UINT16_MAX : 0;
                 m_StageEffects.lightning_frame = lightning[start];
@@ -372,7 +372,7 @@ TEST(
                         .scroll = (int16_t)((frame * 7 + 399) % 400),
                     };
                     Video_AccessPage(pages.back);
-                    StageEffects_Invalidate(pages);
+                    Effects_InvalidateWeather(pages);
                     M_Update(&f, stage, reduced != 0, pages);
                     hash = M_HashState(&f, hash);
                     Audio_UpdateEffects();

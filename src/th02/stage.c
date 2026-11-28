@@ -1,8 +1,8 @@
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
+#include "th02/effects.h"
 #include "th02/enemies.h"
 #include "th02/pillars.h"
-#include "th02/stage_effects.h"
 #include "th02/stage_private.h"
 
 #include "core/base/assert.h"
@@ -18,7 +18,7 @@ void Stage_Init(void)
     memset(&m_Stage, 0, sizeof(m_Stage));
     Background_Init();
     Pillars_Init();
-    StageEffects_Init();
+    Effects_InitWeather();
 }
 
 void Stage_Begin(const uint8_t stage, const bool reduce_effects)
@@ -26,7 +26,7 @@ void Stage_Begin(const uint8_t stage, const bool reduce_effects)
     m_Stage.index = stage;
     m_Stage.reduce_effects = reduce_effects;
     Pillars_ResetStage(stage);
-    StageEffects_ResetStage(stage);
+    Effects_ResetWeatherStage(stage);
 }
 
 void Stage_Reset(void)
@@ -181,7 +181,7 @@ void Stage_InvalidateEnemies(void)
 void Stage_UpdateEffects(void)
 {
     if (m_Flow.after_tile_effect) {
-        StageEffects_Update(
+        Effects_UpdateWeather(
             Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
             &p_Stage->world.slowdown);
     }
