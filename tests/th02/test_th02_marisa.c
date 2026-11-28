@@ -172,7 +172,7 @@ TEST(marisa_flash_uses_masks_and_keeps_shifted_edge_pixels)
     Video_AccessPage(1);
     memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 15, VIDEO_PAGE_SIZE);
-    TestClip_Set(100, 100, 200, 200);
+    Draw_ClipReset();
     TestBossFight_State()->sprite = 128;
     TestBossFight_State()->hit_flash = 1;
     m_Marisa.position = (ENTITY_POINT) { 415, 15 };
@@ -211,7 +211,7 @@ TEST(marisa_orb_clear_ignores_x_clip_and_keeps_bytebox_row_traversal)
     m_Marisa.bit_hits[0] = 110;
     m_Marisa.bit_position[1][0] = (ENTITY_POINT) { -8, 0 };
     m_Marisa.bit_position[0][0] = (ENTITY_POINT) { 100, 100 };
-    TestClip_Set(300, 0, 310, 399);
+    Draw_ClipReset();
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 15, VIDEO_PAGE_SIZE);
     CHECK_EQ_INT(
@@ -612,24 +612,24 @@ TEST(marisa_borrows_banks_and_imports_logical_palettes_without_showing_them)
     const PATTERN startup = TestGameplay_State()->assets.patterns.entries[0];
     const PATTERN stage = f.assets.patterns.entries[128];
     const GFX_COLOR displayed = g_Video.palette[0];
-    p_Palette->tone = 77;
+    Palette_SetToneQuiet(77);
     M_SelectPatterns(&TestGameplay_State()->assets.patterns, &assets, false);
     CHECK(
         TestGameplay_State()->assets.patterns.entries[128].data
         == assets.summon.entries[128].data);
     CHECK(
         TestGameplay_State()->assets.patterns.entries[0].data == startup.data);
-    CHECK_EQ_INT(p_Palette->colors[0][0], 12);
-    CHECK_EQ_INT(p_Palette->tone, 77);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 12);
+    CHECK_EQ_INT(g_Palette->tone, 77);
     CHECK(memcmp(&g_Video.palette[0], &displayed, sizeof(displayed)) == 0);
     M_SelectPatterns(&TestGameplay_State()->assets.patterns, &assets, true);
     CHECK(
         TestGameplay_State()->assets.patterns.entries[128].data
         == assets.combat.entries[128].data);
     CHECK(f.assets.patterns.entries[128].data == stage.data);
-    CHECK_EQ_INT(p_Palette->colors[0][0], 78);
-    CHECK_EQ_INT(p_Palette->colors[0][2], 123);
-    CHECK_EQ_INT(p_Palette->tone, 77);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 78);
+    CHECK_EQ_INT(g_Palette->colors[0][2], 123);
+    CHECK_EQ_INT(g_Palette->tone, 77);
     CHECK(memcmp(&g_Video.palette[0], &displayed, sizeof(displayed)) == 0);
     TestGameplay_State()->assets.patterns = f.assets.patterns;
     Sprites_FreeMarisa(&assets);

@@ -2,14 +2,13 @@
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background_private.h"
 #include "th02/bomb.c"
 #include "th02/bosses/rika.c"
 #include "th02/bullets.c"
 #include "th02/display/draw.h"
+#include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/effects.c"
 #include "th02/effects.h"
@@ -233,7 +232,7 @@ TEST(stage_one_midboss_enters_through_live_modules_and_activates_weather)
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
         &p_Stage->world.slowdown);
     CHECK_EQ_INT(g_StageEffects->storm_frame, 2);
-    CHECK_EQ_INT(p_Palette->colors[8][0], 176);
+    CHECK_EQ_INT(g_Palette->colors[8][0], 176);
     m_StageEffects.storm_frame = 527;
     Effects_UpdateWeather(
         Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,

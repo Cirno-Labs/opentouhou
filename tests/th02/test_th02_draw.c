@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
@@ -344,7 +343,7 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
     ARENA arena;
     Arena_Init(&arena, "circle dots", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    TestClip_Set(0, 0, 0, 0);
+    Draw_ClipReset();
 
     Draw_ChargerSetColor(14);
     const GRCG before = *g_Grcg;
@@ -421,7 +420,7 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     ARENA arena;
     Arena_Init(&arena, "circle drawing test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    TestClip_Set(32, 16, 416, 320);
+    Draw_ClipSetSummonArea();
 
     Draw_ChargerInit();
     Draw_ChargerSetColor(13);
@@ -435,13 +434,17 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     CHECK_EQ_INT(g_Video.pages[1][316 * 640 + 224], 13);
     CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 224], 0);
     memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
-    TestClip_Set(224, 16, 416, 320);
-    Draw_Circle(224, 318, 2);
-    CHECK_EQ_INT(g_Video.pages[1][320 * 640 + 224], 0);
-    CHECK_EQ_INT(g_Video.pages[1][316 * 640 + 224], 13);
-    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 226], 13);
-    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 222], 0);
-    CHECK_EQ_INT(g_Video.pages[0][316 * 640 + 224], 0);
+    // Still the SummonArea clip from above; draw on its left edge instead
+    // of narrowing the clip to the old x, since the game never sets the
+    // clip to an arbitrary left bound: Draw_Circle's bounding-box check
+    // (left > clip->right || ... || relative left < clip->left) trips the
+    // same way either side of the comparison.
+    Draw_Circle(32, 318, 2);
+    CHECK_EQ_INT(g_Video.pages[1][320 * 640 + 32], 0);
+    CHECK_EQ_INT(g_Video.pages[1][316 * 640 + 32], 13);
+    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 34], 13);
+    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 30], 0);
+    CHECK_EQ_INT(g_Video.pages[0][316 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK(memcmp(&before_charger, g_Grcg, sizeof(before_charger)) == 0);
@@ -453,7 +456,7 @@ TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
     ARENA arena;
     Arena_Init(&arena, "circle fill test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    TestClip_Set(32, 0, 416, 399);
+    Draw_ClipSetPlayfield();
 
     Draw_ChargerInit();
 

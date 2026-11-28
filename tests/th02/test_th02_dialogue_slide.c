@@ -1,8 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/tram.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "th02/background_private.h"
 #include "th02/dialogue.h"
@@ -24,7 +23,7 @@ typedef struct {
 
 static void M_Init(FIXTURE *const fixture)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     Draw_ChargerInit();
     Stage_Init();
     Text_InitRam();
@@ -58,7 +57,7 @@ static void M_Init(FIXTURE *const fixture)
     m_Player.option_sprite = 74;
     p_Background->pages.front = 1;
     Palette_Init();
-    p_Palette->tone = 70;
+    Palette_SetToneQuiet(70);
     Score_Init();
     fake_Score.value = 99900;
     fake_Score.delta = 200;
@@ -92,7 +91,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     const PLAYER player = m_Player;
     const STAGE_SCROLL scroll = g_Background->pages;
     CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(p_Palette->tone, 70);
+    CHECK_EQ_INT(g_Palette->tone, 70);
     DIALOGUE_SLIDE slide;
     Dialogue_BeginSlideEnter(&slide, &fixture.patterns);
     CHECK_EQ_INT(fake_Score.value, 100100);
@@ -104,7 +103,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(fake_Tram.codes[6 * TRAM_COLUMNS + 58], 0x2157);
     CHECK_EQ_INT(fake_Tram.codes[4 * TRAM_COLUMNS + 58], 0x2157);
     CHECK_EQ_INT(fake_Tram.codes[17 * TRAM_COLUMNS + 70], 0x0256);
-    CHECK_EQ_INT(p_Palette->tone, 100);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.first_lines, 400);
@@ -162,7 +161,7 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
     FIXTURE fixture;
     M_Init(&fixture);
     const SCORE score = *g_Score;
-    const PALETTE_STATE before_palette = (*p_Palette);
+    const PALETTE_STATE before_palette = *g_Palette;
     p_Background->pages.back = p_Background->pages.front;
     p_Background->cache.mode = TILE_DISABLED;
     DIALOGUE_SLIDE slide = {};
@@ -172,6 +171,6 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
     CHECK_EQ_INT(p_Background->cache.mode, TILE_DISABLED);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK(memcmp(g_Score, &score, sizeof(score)) == 0);
-    CHECK(memcmp(p_Palette, &before_palette, sizeof(before_palette)) == 0);
+    CHECK(memcmp(g_Palette, &before_palette, sizeof(before_palette)) == 0);
     M_Free(&fixture);
 }

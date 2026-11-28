@@ -2,9 +2,7 @@
 
 #include "tests/test.h"
 #include "tests/th02/th02_boss_explosion.c"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_gameplay.c"
-#include "tests/th02/th02_palette_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_stage_flow.c"
 #include "th02/bosses/boss_private.h"
@@ -55,7 +53,6 @@ static inline void TestGameplay_FixtureInit(FIXTURE *const fixture)
     TestStageFlow_Boss(nullptr);
     TestBossExplosion_Observe(nullptr);
     Audio_InitEffects(nullptr);
-    memset(p_Palette, 0, sizeof(*p_Palette));
     Draw_ChargerInit();
     Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));

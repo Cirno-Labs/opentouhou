@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
+#include "th02/display/draw.h"
 #include "th02/display/video.h"
 
 #include "core/base/arena.h"
@@ -223,12 +223,12 @@ TEST(image_draw_rounds_width_and_x_and_wraps_at_screen_bottom)
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     Video_SetDac(3, 1, 2, 3);
-    TestClip_Set(300, 0, 310, 399);
+    const CLIP clip = { 300, 0, 310, 399 };
     const uint8_t pixels[30] = {
         0,  1,  2,  3, 4, 5,  6,  7,  8,  9,  8,  9, 10, 11, 12,
         13, 14, 15, 0, 1, 15, 14, 13, 12, 11, 10, 9, 8,  7,  6,
     };
-    Video_PutImage8(g_Clip, pixels, 10, 3, 15, 399);
+    Video_PutImage8(&clip, pixels, 10, 3, 15, 399);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video.pages[0][i], 7);
         uint8_t expected = 11;
@@ -259,8 +259,8 @@ TEST(image_draw_clips_y_and_screen_right_and_accepts_empty_images)
     for (size_t row = 0; row < 403; row++) {
         memset(pixels + row * 16, row & 15, 16);
     }
-    TestClip_Set(100, 1, 200, 2);
-    Video_PutImage8(g_Clip, pixels, 16, 403, 639, 399);
+    const CLIP clip = { 100, 1, 200, 2 };
+    Video_PutImage8(&clip, pixels, 16, 403, 639, 399);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         const size_t y = i / 640;
         const size_t x = i % 640;
@@ -270,10 +270,10 @@ TEST(image_draw_clips_y_and_screen_right_and_accepts_empty_images)
     }
     uint8_t before[VIDEO_PAGE_SIZE];
     memcpy(before, g_Video.pages[0], sizeof(before));
-    Video_PutImage8(g_Clip, nullptr, 0, 10, 0, 0);
-    Video_PutImage8(g_Clip, nullptr, 16, 0, 0, 0);
-    Video_PutImage8(g_Clip, nullptr, 6, 10, 0, 0);
-    Video_PutImage8(g_Clip, nullptr, 16, 10, 640, 0);
+    Video_PutImage8(&clip, nullptr, 0, 10, 0, 0);
+    Video_PutImage8(&clip, nullptr, 16, 0, 0, 0);
+    Video_PutImage8(&clip, nullptr, 6, 10, 0, 0);
+    Video_PutImage8(&clip, nullptr, 16, 10, 640, 0);
     CHECK(memcmp(before, g_Video.pages[0], sizeof(before)) == 0);
     Arena_Free(&arena);
 }

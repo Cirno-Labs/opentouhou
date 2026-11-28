@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_stage_flow.c"
 #include "th02/background_private.h"
 #include "th02/enemies.c"
@@ -62,14 +62,14 @@ static bool M_Boss(
 
 static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
 {
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     memset(f, 0, sizeof(*f));
     Stage_Init();
     Stage_Begin(stage, reduced);
     f->session.stage = stage;
     Palette_Init();
     Enemies_Init();
-    memset(p_Palette->colors[0], 0x70, 3);
+    Palette_SetColor(0, 0x70, 0x70, 0x70);
     m_Enemies.count = 3;
     m_Enemies.slots[0].state = ENTITY_ACTIVE;
     m_Enemies.slots[1].state = ENTITY_REMOVE;
@@ -143,7 +143,7 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
         CHECK_EQ_INT(m_Enemies.count, 3);
         CHECK_EQ_INT(m_Enemies.slots[0].state, ENTITY_ACTIVE);
         CHECK_EQ_INT(g_Background->pages.cycle, 7);
-        CHECK_EQ_INT(p_Palette->colors[0][0], stage == 2 ? 0 : 0x70);
+        CHECK_EQ_INT(g_Palette->colors[0][0], stage == 2 ? 0 : 0x70);
         CHECK_EQ_INT(g_Stage->world.frame, 159);
         CHECK_EQ_INT(
             Stage_EnterBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
@@ -170,11 +170,11 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
             Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
         p_Stage->world.progression = 2;
-        memset(p_Palette->colors[0], 0x90, 3);
+        Palette_SetColor(0, 0x90, 0x90, 0x90);
         CHECK_EQ_INT(
             Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_WAIT);
-        CHECK_EQ_INT(p_Palette->colors[0][0], stage == 2 ? 0 : 0x90);
+        CHECK_EQ_INT(g_Palette->colors[0][0], stage == 2 ? 0 : 0x90);
         CHECK_EQ_INT(
             Stage_EndBoss(nullptr, nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_CLEARED);

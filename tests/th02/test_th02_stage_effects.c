@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/random.h"
-#include "tests/th02/th02_clip_fixture.h"
-#include "tests/th02/th02_palette_fixture.h"
+#include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background_private.h"
 #include "th02/display/draw.h"
@@ -26,7 +25,7 @@ static PLAYFIELD_PAGES M_Pages(const uint8_t back, const uint8_t front)
 static void M_Init(FIXTURE *const f, const uint8_t stage)
 {
     Effects_InitSparks();
-    memset(p_Palette, 0, sizeof((*p_Palette)));
+    TestPalette_Zero();
     memset(&fake_Rng, 0, sizeof(fake_Rng));
     memset(f, 0, sizeof(*f));
     Video_Init(&g_HeapAllocator);
@@ -66,7 +65,7 @@ TEST(weather_waits_for_activation_and_keeps_persistent_state_between_stages)
     CHECK_EQ_INT(g_Sparks->acceleration_x, -1);
     CHECK_EQ_INT(g_Clip->left, 32);
     CHECK_EQ_INT(g_Clip->right, 416);
-    CHECK_EQ_INT(p_Palette->colors[14][0], 224);
+    CHECK_EQ_INT(g_Palette->colors[14][0], 224);
     m_StageEffects.vortex_frame = 900;
     m_StageEffects.particles[0].state = ENTITY_ACTIVE;
     Effects_ResetWeatherStage(1);
@@ -124,13 +123,13 @@ TEST(full_weather_pool_consumes_spawn_position_without_consuming_speed)
     M_Update(&f, 1, false, M_Pages(0, 1));
     CHECK_EQ_INT(fake_Rng.cursor, 2);
     CHECK_EQ_INT(m_StageEffects.lightning_next, 120);
-    CHECK_EQ_INT(p_Palette->tone, 100);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     m_StageEffects.lightning_next = 65532;
     m_StageEffects.lightning_frame = 65531;
     m_StageEffects.rain_frame = 0;
     M_Update(&f, 1, false, M_Pages(0, 1));
     CHECK_EQ_INT(fake_Rng.cursor, 2);
-    CHECK_EQ_INT(p_Palette->tone, 100);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     M_Free();
 }
 
@@ -149,7 +148,7 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
             CHECK_EQ_INT(f.slowdown, 1);
         } else if (frame == 169) {
             CHECK_EQ_INT(f.slowdown, 3);
-            CHECK_EQ_INT(p_Palette->tone, 170);
+            CHECK_EQ_INT(g_Palette->tone, 170);
             CHECK_EQ_INT(g_Video.first_lines, 1);
             CHECK_EQ_INT(g_Video.first_address, 15961);
             CHECK_EQ_INT(g_Video.second_address, 1);
@@ -157,9 +156,9 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
             CHECK_EQ_INT(f.slowdown, 1);
             CHECK_EQ_INT(m_StageEffects.radius, 0);
             CHECK_EQ_INT(m_StageEffects.angle, 1);
-            CHECK_EQ_INT(p_Palette->colors[0][0], 100);
+            CHECK_EQ_INT(g_Palette->colors[0][0], 100);
         } else if (frame == 600) {
-            CHECK_EQ_INT(p_Palette->colors[0][2], 100);
+            CHECK_EQ_INT(g_Palette->colors[0][2], 100);
         }
     }
     CHECK_EQ_INT(m_StageEffects.vortex_frame, 200);
@@ -278,7 +277,7 @@ static uint64_t M_HashState(const FIXTURE *const f, uint64_t hash)
         g_Clip->top,
         g_Clip->right,
         g_Clip->bottom,
-        p_Palette->tone,
+        g_Palette->tone,
         g_Grcg->mode,
         g_Video.first_lines,
         g_Video.first_address,
@@ -319,7 +318,7 @@ static uint64_t M_HashState(const FIXTURE *const f, uint64_t hash)
     }
     for (size_t i = 0; i < 16; i++) {
         for (size_t channel = 0; channel < 3; channel++) {
-            hash = M_HashValue(hash, p_Palette->colors[i][channel]);
+            hash = M_HashValue(hash, g_Palette->colors[i][channel]);
         }
     }
     hash = M_HashValue(hash, fake_Rng.seed);

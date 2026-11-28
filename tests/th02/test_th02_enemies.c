@@ -2,7 +2,6 @@
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
@@ -52,7 +51,7 @@ static FIXTURE *M_New(void)
     Arena_Init(&fixture->arena, "enemy tests", 1024 * 1024);
     TestSound_Init(&fixture->sound);
     Video_Init(Arena_Allocator(&fixture->arena));
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     fixture->data = (STAGE_DATA) { .formation_count = 2,
                                    .script_count = 2,
                                    .line_count = 2,

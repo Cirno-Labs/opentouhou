@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/background.h"
@@ -347,7 +346,7 @@ static FRAME_FIXTURE *M_Frame(void)
     FRAME_FIXTURE *const fixture = Mem_AllocZ(sizeof(*fixture));
     Arena_Init(&fixture->arena, "bullet frame", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     m_Player.current = (ENTITY_POINT) { 208, 336 };
     fixture->patterns.entries[50] = (PATTERN) {
         .size = 0x0210,

@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/th02/th02_clip_fixture.h"
 #include "tests/th02/th02_player_fixture.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
@@ -20,7 +19,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     memset(g_Video.pages[1], 12, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
-    TestClip_Set(0, 0, 639, 399);
+    Draw_ClipReset();
     Draw_ChargerInit();
 
     PATTERN_BANK patterns;
