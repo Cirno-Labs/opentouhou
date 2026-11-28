@@ -25,11 +25,6 @@
 
 #include <string.h>
 
-// Replay hooks live on the program side (th02/program.h); the global that
-// backs them is defined here, the only th02_lib consumer, so boss/midboss
-// tests that link th02_lib alone need not also link th02_main_lib.
-TH02_HOOKS g_Th02Hooks;
-
 void Boss_Init(BOSS_STATE *const boss)
 {
     memset(boss, 0, sizeof(*boss));
