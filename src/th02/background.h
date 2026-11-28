@@ -80,8 +80,10 @@ void Background_SetMode(TILE_MODE mode);
 // Marks every tile dirty for the next RepaintDirty.
 void Background_MarkAll(void);
 
-// Sets image mode and clears only redraw_all.
-void Background_Reset(void);
+// Starts a stage: sets image mode, clears only redraw_all, and sets map
+// row 23 and line zero, keeping the dirty state, the copy parameters and
+// the pending row.
+void Background_BeginStage(void);
 
 // Marks the tiles under a rectangle dirty. Like retail, indices in
 // [-602,624] past the array alias the adjacent fields; the wrapped bottom
@@ -112,10 +114,6 @@ void Background_SetTile(
 // Sets the scrolled map's sections, order and count.
 void Background_SetMap(const MAP *map, const uint8_t *order, uint16_t count);
 
-// Sets map row 23 and line zero, keeping the copy parameters and the
-// pending row.
-void Background_ResetScroll(void);
-
 // Copies one scrolled row at speed pixels; returns true at the map's end.
 // The last image at X=16 takes copy_height's high byte, as retail does.
 bool Background_Scroll(PLAYFIELD_PAGES pages, uint8_t speed);
@@ -132,20 +130,20 @@ void Background_DrawInitial(const MPN *tiles);
 // onto page 1 directly, then redraws it from the cache onto page 0.
 void Background_ShowStage(void);
 
-// Zeros the page scroll's line and address, keeping its other fields.
 // Zeroes the page scroll, for a new stage.
 void Background_ClearPages(void);
 
 // Clears the row-change flag after the stage has consumed it.
 void Background_ClearRowChange(void);
 
-void Background_ResetScrollPosition(void);
+// Zeroes the page scroll's line and address, keeping its other fields.
+void Background_RewindPages(void);
 
 // Sets page scroll front to 1 and back to 0.
 void Background_ResetPages(void);
 
-// Clears only the stage scroll's per-page positions.
-void Background_InitScrollPages(void);
+// Clears only the page scroll's per-page lines.
+void Background_ClearPageLines(void);
 
 // Saves the current scroll line and back-page history for cleanup.
 void Background_BeginScroll(void);
