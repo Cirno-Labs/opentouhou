@@ -5,6 +5,7 @@
 
 #include "th03/input.h"
 #include "th03/screens/opening.h"
+#include "th03/screens/selection.h"
 #include "th03/session.h"
 
 #include "shell/game.h"
@@ -14,11 +15,18 @@ typedef enum {
     PROGRAM_OPENING,
 } PROGRAM_KIND;
 
+typedef enum {
+    PROGRAM_TITLE_MENU,
+    PROGRAM_SELECTION,
+} PROGRAM_SCENE;
+
 typedef struct {
     PROGRAM_KIND program;
+    PROGRAM_SCENE scene;
     SESSION session;
     INPUT_FRAME input;
     OPENING_VIEW opening;
+    SELECTION_VIEW selection;
     OPENING_ACTION action;
     uint16_t count1;
     uint16_t count2;
