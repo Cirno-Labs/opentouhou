@@ -23,6 +23,7 @@ foreach name : [
         'fakes/data.c',
         'fakes/saves.c',
         'fakes/fonts.c',
+        'fakes/present.c',
       ] + shell_null_files : [],
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],
@@ -69,4 +70,12 @@ test(
     dependencies: [pc98_dep, test_deps, sdl3],
   ),
   suite: 'unit',
+)
+
+executable(
+  'test_th03_presenter_gl',
+  'test_th03_presenter_gl.c',
+  implicit_include_directories: false,
+  link_with: [test_lib, th03_lib, core_gfx_gl_lib],
+  dependencies: [core_dep, pc98_dep, test_deps, sdl3],
 )

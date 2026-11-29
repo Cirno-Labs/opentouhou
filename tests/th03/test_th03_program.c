@@ -1,6 +1,8 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/saves.h"
+#include "th03/display/text.h"
+#include "th03/display/video.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/program.h"
@@ -43,6 +45,8 @@ TEST(startup_ticks_and_shutdown_repeat)
         CHECK(view.initialized);
         CHECK_EQ_INT(view.ticks, 60);
         CHECK_EQ_INT(view.refreshes, 56);
+        CHECK_EQ_INT(g_Text->blink_frame, 56);
+        CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
         CHECK_EQ_INT(view.session.paletted[0], 1);
         samples[0].cancel = true;
         CHECK(!g_GameDesc.tick(samples));
