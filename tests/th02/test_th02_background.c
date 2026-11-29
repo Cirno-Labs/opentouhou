@@ -382,7 +382,7 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
     Background_SetMap(nullptr, nullptr, 3);
     M_ScrollPages();
     M_ScrollFrame(1);
-    CHECK_EQ_INT(g_Background->pages.done, 1);
+    CHECK_EQ_INT(g_Background->page_scroll.done, 1);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.line, 15);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 0);
@@ -409,7 +409,7 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
     Background_SetMode(TILE_BLACK);
     M_ScrollPages();
     M_ScrollFrame(1);
-    CHECK_EQ_INT(g_Background->pages.done, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.done, 0);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.line, 15);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 15);
@@ -421,7 +421,7 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
     CHECK_EQ_INT(g_Background->cache.columns[0], 0);
     CHECK_EQ_INT(g_Background->cache.dirty[23][24], 0);
     M_ScrollFrame(1);
-    CHECK_EQ_INT(g_Background->pages.done, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.done, 0);
     CHECK_EQ_INT(g_Background->scroll.line, 14);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 14);
@@ -449,7 +449,7 @@ TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
     Background_SetMode(TILE_IMAGES);
     M_ScrollPages();
     M_ScrollFrame(2);
-    CHECK_EQ_INT(g_Background->pages.done, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.done, 0);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.line, 14);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 14);
@@ -475,20 +475,20 @@ TEST(page_scroll_setters_store_their_fields)
     Background_SetScrollRate(2, 4);
     Background_ResetPages();
     Background_StopCycling();
-    CHECK_EQ_INT(g_Background->pages.speed, 2);
-    CHECK_EQ_INT(g_Background->pages.interval, 4);
-    CHECK_EQ_INT(g_Background->pages.front, 1);
-    CHECK_EQ_INT(g_Background->pages.back, 0);
-    CHECK_EQ_INT(g_Background->pages.cycle, 255);
+    CHECK_EQ_INT(g_Background->page_scroll.speed, 2);
+    CHECK_EQ_INT(g_Background->page_scroll.interval, 4);
+    CHECK_EQ_INT(g_BackgroundPages->front, 1);
+    CHECK_EQ_INT(g_BackgroundPages->back, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.cycle, 255);
     Background_ClearPages();
-    CHECK_EQ_INT(g_Background->pages.speed, 0);
-    CHECK_EQ_INT(g_Background->pages.front, 0);
-    CHECK_EQ_INT(g_Background->pages.cycle, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.speed, 0);
+    CHECK_EQ_INT(g_BackgroundPages->front, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.cycle, 0);
     Background_ClearPageLines();
     Background_RewindPages();
-    CHECK_EQ_INT(g_Background->pages.page_lines[0], 0);
-    CHECK_EQ_INT(g_Background->pages.line, 0);
-    CHECK_EQ_INT(g_Background->pages.address, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.page_lines[0], 0);
+    CHECK_EQ_INT(g_BackgroundPages->scroll, 0);
+    CHECK_EQ_INT(g_Background->page_scroll.address, 0);
 }
 
 TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
