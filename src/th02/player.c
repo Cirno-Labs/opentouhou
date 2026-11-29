@@ -125,27 +125,28 @@ static void M_Move(const uint8_t back, const int16_t dx, const int16_t dy)
     m_Player.current.x = m_Player.position[back].x = x;
 }
 
-void Player_Invalidate(const PLAYFIELD_PAGES pages, const bool reduce_effects)
+void Player_Invalidate(const bool reduce_effects)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
-    Shots_Invalidate(pages, reduce_effects);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
+    Shots_Invalidate(reduce_effects);
     Background_Mark(
-        pages.scroll, m_Player.position[pages.back].x,
-        m_Player.position[pages.back].y, 32, 48);
+        g_PlayfieldPages->scroll, m_Player.position[g_PlayfieldPages->back].x,
+        m_Player.position[g_PlayfieldPages->back].y, 32, 48);
     Background_Mark(
-        pages.scroll, m_Player.option[pages.back].x,
-        m_Player.option[pages.back].y, 16, 16);
+        g_PlayfieldPages->scroll, m_Player.option[g_PlayfieldPages->back].x,
+        m_Player.option[g_PlayfieldPages->back].y, 16, 16);
     const ENTITY_POINT right = {
-        Math16_Wrap(m_Player.option[pages.back].x + 48),
-        m_Player.option[pages.back].y,
+        Math16_Wrap(m_Player.option[g_PlayfieldPages->back].x + 48),
+        m_Player.option[g_PlayfieldPages->back].y,
     };
-    Background_Mark(pages.scroll, right.x, right.y, 16, 16);
-    m_Player.position[pages.back] = m_Player.position[pages.front];
+    Background_Mark(g_PlayfieldPages->scroll, right.x, right.y, 16, 16);
+    m_Player.position[g_PlayfieldPages->back] =
+        m_Player.position[g_PlayfieldPages->front];
 }
 
-void Player_Controls(const PLAYFIELD_PAGES pages, const uint16_t keys)
+void Player_Controls(const uint16_t keys)
 {
-    const uint8_t back = pages.back;
+    const uint8_t back = g_PlayfieldPages->back;
     ASSERT(back < 2);
     M_Protect();
     if (m_Player.hit != 0) {
@@ -212,7 +213,7 @@ void Player_Controls(const PLAYFIELD_PAGES pages, const uint16_t keys)
     m_Player.option[back].y = Math16_Wrap(m_Player.current.y + 16 - dy);
     Shots_Fire(back, keys);
     if ((keys & GAME_KEY_BOMB) != 0) {
-        Bomb_Activate(pages);
+        Bomb_Activate();
     }
 }
 
@@ -244,10 +245,9 @@ static void M_SyncCurrent(const uint8_t back)
 }
 
 static void M_UpdateMiss(
-    const PLAYFIELD_PAGES pages, const PATTERN_BANK *const patterns,
-    const uint8_t start_bombs)
+    const PATTERN_BANK *const patterns, const uint8_t start_bombs)
 {
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
 
     if (m_Miss.frame == 0) {
         Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
@@ -255,42 +255,43 @@ static void M_UpdateMiss(
         m_Miss.stage_misses++;
         Score_Commit();
         Performance_CountMiss();
-        M_MissSparks(pages.back, 16);
+        M_MissSparks(g_PlayfieldPages->back, 16);
     }
-    M_SyncCurrent(pages.back);
+    M_SyncCurrent(g_PlayfieldPages->back);
     m_Miss.frame++;
     if (m_Miss.frame < 24) {
         M_PutPlayer(
-            patterns, m_Player.position[pages.back], pages.scroll,
-            4 + (m_Miss.frame >> 2), false);
+            patterns, m_Player.position[g_PlayfieldPages->back],
+            g_PlayfieldPages->scroll, 4 + (m_Miss.frame >> 2), false);
     } else if (m_Miss.frame == 24) {
         Player_BeginInvincibility(MISS_INVINCIBILITY_FRAMES);
         Performance_MissPenalty();
-        M_MissSparks(pages.back, 32);
+        M_MissSparks(g_PlayfieldPages->back, 32);
         if (g_Score->lives == 0) {
             m_Miss.frame = 0;
             m_Miss.item_gameover = 1;
-            M_MissItems(pages.back);
+            M_MissItems(g_PlayfieldPages->back);
             m_Miss.item_gameover = 0;
             M_Kill();
         } else {
             ASSERT(g_Shots->weapon.level < sizeof(m_Power));
             Player_SetPower(m_Power[g_Shots->weapon.level]);
             Shots_SetWeaponLevel(Hud_Power(m_Player.power));
-            M_MissItems(pages.back);
+            M_MissItems(g_PlayfieldPages->back);
         }
     } else if (m_Miss.frame < 43) {
-        M_MoveMissY(pages.back, 4);
+        M_MoveMissY(g_PlayfieldPages->back, 4);
     } else if (m_Miss.frame == 43) {
         Score_LoseLife((int8_t)start_bombs);
         Hud_Lives(g_Score->lives);
         Hud_Bombs(g_Score->bombs);
-        M_MissSparks(pages.back, 16);
+        M_MissSparks(g_PlayfieldPages->back, 16);
         M_Respawn();
     } else if (m_Miss.frame < 68) {
-        M_MoveMissY(pages.back, -2);
+        M_MoveMissY(g_PlayfieldPages->back, -2);
         M_PutPlayer(
-            patterns, m_Player.position[pages.back], pages.scroll, 0, false);
+            patterns, m_Player.position[g_PlayfieldPages->back],
+            g_PlayfieldPages->scroll, 0, false);
     } else {
         m_Miss.frame = 0;
         m_Miss.active = 0;
@@ -299,18 +300,17 @@ static void M_UpdateMiss(
 }
 
 bool Player_Update(
-    const PLAYFIELD_PAGES pages, const uint32_t frame,
-    const bool reduce_effects, const PATTERN_BANK *const patterns,
-    const uint8_t start_bombs)
+    const uint32_t frame, const bool reduce_effects,
+    const PATTERN_BANK *const patterns, const uint8_t start_bombs)
 {
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
     M_Protect();
     if (m_Player.invincibility != 0) {
         m_Player.invincibility--;
     }
-    Shots_Update(pages, reduce_effects, frame, patterns);
+    Shots_Update(reduce_effects, frame, patterns);
     if (m_Player.hit != 0) {
-        M_UpdateMiss(pages, patterns, start_bombs);
+        M_UpdateMiss(patterns, start_bombs);
         if (m_Player.hit == 255) {
             m_Player.hit = 0;
             return true;
@@ -319,19 +319,20 @@ bool Player_Update(
     }
     if ((m_Player.invincibility & 3u) < 3) {
         M_PutPlayer(
-            patterns, m_Player.current, pages.scroll, (uint16_t)m_Player.sprite,
-            false);
+            patterns, m_Player.current, g_PlayfieldPages->scroll,
+            (uint16_t)m_Player.sprite, false);
     }
     if (m_Player.power >= 8) {
         M_PutPlayer(
-            patterns, m_Player.option[pages.back], pages.scroll,
-            m_Player.option_sprite, true);
+            patterns, m_Player.option[g_PlayfieldPages->back],
+            g_PlayfieldPages->scroll, m_Player.option_sprite, true);
         const ENTITY_POINT right = {
-            Math16_Wrap(m_Player.option[pages.back].x + 48),
-            m_Player.option[pages.back].y,
+            Math16_Wrap(m_Player.option[g_PlayfieldPages->back].x + 48),
+            m_Player.option[g_PlayfieldPages->back].y,
         };
         M_PutPlayer(
-            patterns, right, pages.scroll, m_Player.option_sprite, true);
+            patterns, right, g_PlayfieldPages->scroll, m_Player.option_sprite,
+            true);
     }
     return false;
 }

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/player.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
@@ -32,9 +33,9 @@ static void M_Free(FIXTURE *const f)
     TestPlayerGraphics_Free(&f->graphics);
 }
 
-static PLAYFIELD_PAGES M_Pages(const uint8_t back, const int16_t scroll)
+static void M_SetPages(const uint8_t back, const int16_t scroll)
 {
-    return (PLAYFIELD_PAGES) { back, back, scroll };
+    fake_Playfield = (PLAYFIELD_PAGES) { back, back, scroll };
 }
 
 TEST(stage_reset_frees_pillars_and_enables_only_stages_three_and_five)
@@ -46,10 +47,12 @@ TEST(stage_reset_frees_pillars_and_enables_only_stages_three_and_five)
         Pillars_Add(224, 96, 160, 0x6f);
         Pillars_ResetStage(stage);
         memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
-        Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
+        M_SetPages(0, 0);
+        Pillars_Update(0, &f.graphics.patterns);
         CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 0);
         Pillars_Add(224, 96, 3, 0x6f);
-        Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
+        M_SetPages(0, 0);
+        Pillars_Update(0, &f.graphics.patterns);
         CHECK_EQ_INT(
             g_Video->pages[0][88 * 640 + 216], stage == 3 || stage == 5);
     }
@@ -81,10 +84,12 @@ TEST(startup_cleanup_advances_cel_before_update)
     FIXTURE f;
     M_Init(&f);
     Pillars_Add(224, 96, 3, 0x6f);
-    Pillars_Invalidate(M_Pages(0, f.scroll), 0);
+    M_SetPages(0, f.scroll);
+    Pillars_Invalidate(0);
     CHECK_EQ_INT(g_Background->cache.dirty[11][5], 1);
     CHECK_EQ_INT(g_Background->cache.dirty[13][7], 1);
-    Pillars_Update(M_Pages(0, 399), 0, &f.graphics.patterns);
+    M_SetPages(0, 399);
+    Pillars_Update(0, &f.graphics.patterns);
     CHECK_EQ_INT(g_Video->pages[0][87 * 640 + 216], 2);
     CHECK_EQ_INT(g_Video->pages[0][87 * 640 + 247], 2);
     CHECK_EQ_INT(g_Video->pages[0][86 * 640 + 216], 0);
@@ -97,11 +102,14 @@ TEST(disabled_pillars_are_inert_and_enabling_keeps_existing_slots)
     M_Init(&f);
     Pillars_ResetStage(0);
     Pillars_Add(224, 96, 3, 0x6f);
-    Pillars_Invalidate(M_Pages(0, f.scroll), 0);
-    Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
+    M_SetPages(0, f.scroll);
+    Pillars_Invalidate(0);
+    M_SetPages(0, 0);
+    Pillars_Update(0, &f.graphics.patterns);
     CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 0);
     Pillars_Enable();
-    Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
+    M_SetPages(0, 0);
+    Pillars_Update(0, &f.graphics.patterns);
     CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 1);
     M_Free(&f);
 }
@@ -117,12 +125,15 @@ TEST(pillar_grows_becomes_active_and_retracts_in_forty_one_frames)
     TestSound_Check(&sound, 6);
     uint32_t frame;
     for (frame = 0; frame <= 40; frame++) {
-        Pillars_Invalidate(M_Pages(0, f.scroll), frame);
-        Pillars_Update(M_Pages(0, 399), frame, &f.graphics.patterns);
+        M_SetPages(0, f.scroll);
+        Pillars_Invalidate(frame);
+        M_SetPages(0, 399);
+        Pillars_Update(frame, &f.graphics.patterns);
         Audio_UpdateEffects();
         TestSound_Check(&sound, frame == 24 ? 7 : -1);
     }
-    Pillars_Invalidate(M_Pages(0, f.scroll), frame);
+    M_SetPages(0, f.scroll);
+    Pillars_Invalidate(frame);
     TestSound_Free(&sound);
     CHECK_EQ_INT(g_Video->pages[0][103 * 640 + 224], 15);
     M_Free(&f);
@@ -158,9 +169,10 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                 for (uint32_t frame = 0; frame < 160; frame++) {
                     f.scroll =
                         rolling != 0 ? (int16_t)((frame * 7 + 399) % 400) : 0;
-                    Pillars_Invalidate(M_Pages(0, f.scroll), frame + 1);
-                    Pillars_Update(
-                        M_Pages(0, f.scroll), frame, &f.graphics.patterns);
+                    M_SetPages(0, f.scroll);
+                    Pillars_Invalidate(frame + 1);
+                    M_SetPages(0, f.scroll);
+                    Pillars_Update(frame, &f.graphics.patterns);
                     const int32_t values[] = {
                         g_Player->hit,
                         fake_Rng.cursor,

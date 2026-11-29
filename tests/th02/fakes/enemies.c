@@ -24,7 +24,7 @@ void Enemies_Spawn(
     Fake_Called("Enemies_Spawn");
 }
 
-void Enemies_Invalidate(const PLAYFIELD_PAGES pages)
+void Enemies_Invalidate(void)
 {
     Fake_Called("Enemies_Invalidate");
 }
@@ -36,9 +36,9 @@ void Enemies_RemoveAll(void)
 }
 
 void Enemies_Update(
-    const PLAYFIELD_PAGES pages, const uint8_t scrolled,
-    const STAGE_DATA *const data, const PATTERN_BANK *const patterns,
-    const uint32_t frame, const uint8_t rank, const uint8_t bomb_frame_mask)
+    const uint8_t scrolled, const STAGE_DATA *const data,
+    const PATTERN_BANK *const patterns, const uint32_t frame,
+    const uint8_t rank, const uint8_t bomb_frame_mask)
 {
     Fake_Called("Enemies_Update");
 }

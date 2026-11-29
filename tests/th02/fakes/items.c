@@ -42,14 +42,13 @@ void Items_Drop(int16_t left, int16_t top)
     Fake_Called("Items_Drop");
 }
 
-void Items_Invalidate(PLAYFIELD_PAGES pages)
+void Items_Invalidate(void)
 {
     Fake_Called("Items_Invalidate");
 }
 
 void Items_Update(
-    PLAYFIELD_PAGES pages, uint8_t rank, const PATTERN_BANK *patterns,
-    const POINT_NUMBER_FONT *font)
+    uint8_t rank, const PATTERN_BANK *patterns, const POINT_NUMBER_FONT *font)
 {
     Fake_Called("Items_Update");
 }

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_palette.h"
@@ -22,7 +23,6 @@ typedef struct {
 
     BOMB_ASSETS assets;
 
-    PLAYFIELD_PAGES pages;
     uint8_t slowdown;
     uint32_t frame;
     bool reduce;
@@ -72,7 +72,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
     Palette_SetToneQuiet(100);
     TestPalette_FillColors(87);
     fake_Score.bombs = 3;
-    fixture->pages = (PLAYFIELD_PAGES) { 0, 1, 0 };
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
     fixture->slowdown = 1;
     Background_SetMode(TILE_IMAGES);
     fixture->transition_tail = fixture->tail;
@@ -83,7 +83,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
 
 static void M_Activate(FIXTURE *const fixture)
 {
-    Bomb_Activate(fixture->pages);
+    Bomb_Activate();
     Audio_UpdateEffects();
     fixture->pcm = TestSound_Hash(&fixture->sound, fixture->pcm);
 }
@@ -91,7 +91,7 @@ static void M_Activate(FIXTURE *const fixture)
 static void M_Update(FIXTURE *const fixture)
 {
     Bomb_Update(
-        fixture->pages, &fixture->assets, &fixture->slowdown, fixture->reduce,
+        &fixture->assets, &fixture->slowdown, fixture->reduce,
         fixture->transition_tail, fixture->fix_transition_overread);
     Audio_UpdateEffects();
     fixture->pcm = TestSound_Hash(&fixture->sound, fixture->pcm);
@@ -119,7 +119,7 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
             M_Activate(&fixture);
             size_t ticks = 0;
             while (g_Bomb->active != 0 && ticks < 256) {
-                Bomb_Invalidate(fixture.pages, &fixture.assets);
+                Bomb_Invalidate(&fixture.assets);
                 M_Update(&fixture);
                 BOMB_SNAPSHOT observed = {};
                 observed.bomb = *g_Bomb;
@@ -168,9 +168,9 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
                     CHECK_EQ_INT(observed.slowdown, before->slowdown);
                     CHECK(observed.pcm == before->pcm);
                 }
-                fixture.pages.front = fixture.pages.back;
-                fixture.pages.back ^= 1;
-                Video_AccessPage(fixture.pages.back);
+                fake_Playfield.front = fake_Playfield.back;
+                fake_Playfield.back ^= 1;
+                Video_AccessPage(fake_Playfield.back);
                 ticks++;
             }
             CHECK_EQ_INT(ticks, type == 2 ? 162 : 190);

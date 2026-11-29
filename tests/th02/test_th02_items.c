@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/player.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_graphics.h"
@@ -89,9 +90,8 @@ TEST(capped_bomb_rewards_precede_removal_effect_skill_commit_and_ranked_delta)
     fake_Score.delta = 10;
     fake_Performance.collected = 16;
     fake_Performance.item_skill = INT16_MAX;
-    Items_Update(
-        (PLAYFIELD_PAGES) { 0, 0, 0 }, 4, &fixture.graphics.patterns,
-        &fixture.font);
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, 0 };
+    Items_Update(4, &fixture.graphics.patterns, &fixture.font);
     CHECK_EQ_INT(g_Items->slots[0].state, ENTITY_REMOVE);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
