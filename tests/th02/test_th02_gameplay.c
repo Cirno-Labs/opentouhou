@@ -6,6 +6,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_sprites.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
@@ -57,7 +58,7 @@ static void M_FixtureInit(FIXTURE *const fixture)
     Fake_Reset();
     Draw_ChargerInit();
     Text_InitRam();
-    memset(&g_VSync, 0, sizeof(g_VSync));
+    TestVSync_Set(0, 0, 0);
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Gameplay test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
@@ -122,7 +123,7 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
 {
     FIXTURE f;
     M_FixtureInit(&f);
-    g_VSync.count1 = 100;
+    TestVSync_SetFrame(100);
     INPUT_SAMPLE input = {};
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     M_FinishReveal(&f, &input);
@@ -130,7 +131,7 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
     input.cancel = true;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Stage->world.keys, GAME_KEY_CANCEL);
-    CHECK_EQ_INT(g_VSync.count1, 0);
+    CHECK_EQ_INT(g_VSync->count1, 0);
     const uint32_t frame = g_Stage->world.frame;
     input.cancel = false;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
@@ -192,7 +193,7 @@ TEST(reentry_rebinds_extra_and_selected_shot_without_reloading)
         CHECK_EQ_INT(g_Background->page_scroll.interval, 2);
         CHECK_EQ_INT(g_Stage->world.midboss_row, 200);
         CHECK_EQ_INT(g_Player->option_sprite, 72 + shot);
-        CHECK_EQ_INT(g_VSync.count1, 0);
+        CHECK_EQ_INT(g_VSync->count1, 0);
     }
     Arena_Free(&fixture.arena);
 }
@@ -238,7 +239,7 @@ TEST(stage_entry_draws_both_source_strips)
             }
         }
     }
-    g_VSync.count1 = 100;
+    TestVSync_SetFrame(100);
     const INPUT_SAMPLE input = {};
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     for (unsigned page = 0; page < 2; page++) {
@@ -263,7 +264,7 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
     FIXTURE f;
     M_FixtureInit(&f);
     const INPUT_SAMPLE input = {};
-    g_VSync.count1 = 100;
+    TestVSync_SetFrame(100);
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     for (unsigned i = 0; i < 41; i++) {
         Wait_VSync();

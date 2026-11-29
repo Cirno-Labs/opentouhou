@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/hud.h"
 
 #include <string.h>
@@ -12,15 +13,13 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
             fake_Tram.codes[i] = 0x1234;
             fake_Tram.attributes[i] = 0xabcd;
         }
-        memset(&g_VSync, 0, sizeof(g_VSync));
-        g_VSync.count1 = 91;
-        g_VSync.count2 = 37;
-        g_VSync.edges = 105;
+        TestVSync_Set(91, 37, 0);
+        const uint64_t edges = g_VSync->edges;
         HUD_WIPE overlay;
         Hud_BeginWipe(&overlay, leave != 0);
-        CHECK_EQ_INT(g_VSync.count1, 0);
-        CHECK_EQ_INT(g_VSync.count2, 37);
-        CHECK_EQ_INT(g_VSync.edges, 105);
+        CHECK_EQ_INT(g_VSync->count1, 0);
+        CHECK_EQ_INT(g_VSync->count2, 37);
+        CHECK_EQ_INT(g_VSync->edges, edges);
         for (unsigned frame = 0; frame < 21; frame++) {
             TRAM expected;
             for (unsigned i = 0; i < TRAM_PLANE_CELLS; i++) {
@@ -50,9 +49,9 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
             Wait_VSync();
             CHECK_EQ_INT(Hud_UpdateWipe(&overlay), frame == 20);
         }
-        CHECK_EQ_INT(g_VSync.count2, 79);
-        CHECK_EQ_INT(g_VSync.edges, 147);
-        CHECK_EQ_INT(g_VSync.count1, 2);
+        CHECK_EQ_INT(g_VSync->count2, 79);
+        CHECK_EQ_INT(g_VSync->edges, edges + 42);
+        CHECK_EQ_INT(g_VSync->count1, 2);
         const TRAM final = fake_Tram;
         CHECK(Hud_UpdateWipe(&overlay));
         CHECK(memcmp(&fake_Tram, &final, sizeof(fake_Tram)) == 0);

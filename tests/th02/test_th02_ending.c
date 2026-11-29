@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/assets/pictures.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
@@ -42,14 +43,13 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     TestPalette_Zero();
     Draw_ChargerInit();
     Text_InitRam();
-    memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Ending owner test", 8 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
     Draw_ClipReset();
     Palette_Init();
-    g_VSync.count2 = 65500;
+    TestVSync_Set(0, 65500, 0);
     Patterns_Init(&f->assets.title, allocator);
     uint8_t title[16 * 32];
     memset(title, 7, sizeof(title));
@@ -185,7 +185,7 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         CHECK_EQ_INT(frame, ENDING_FRAMES[route]);
         CHECK_EQ_INT(M_Songs(), 2);
         CHECK_EQ_INT(Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_ENDING);
-        CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + frame));
+        CHECK_EQ_INT(g_VSync->count2, (uint16_t)(65500 + frame));
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_Video->pages[0][0], 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -291,17 +291,17 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
             credits += M_Songs() == 2;
             CHECK(!Ending_Update(&input, music, UINT16_MAX));
             if (M_Songs() == 2 && !M_VerdictShown()) {
-                const uint16_t counter = g_VSync.count1;
+                const uint16_t counter = g_VSync->count1;
                 const VIDEO before = *g_Video;
                 CHECK(!Ending_Update(&input, !music, 0));
                 CHECK(memcmp(&before, g_Video, sizeof(before)) == 0);
-                CHECK_EQ_INT(g_VSync.count1, counter);
+                CHECK_EQ_INT(g_VSync->count1, counter);
             }
         }
         CHECK(M_VerdictShown());
         CHECK_EQ_INT(accepted, music ? 2496 : 4080);
         CHECK_EQ_INT(credits, music ? 699 : 2283);
-        CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + accepted));
+        CHECK_EQ_INT(g_VSync->count2, (uint16_t)(65500 + accepted));
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_Grcg->mode, 0);
         CHECK_EQ_INT(M_Songs(), 2);
@@ -334,7 +334,7 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                     }
                 }
                 elapsed[fast] = accepted;
-                CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + accepted));
+                CHECK_EQ_INT(g_VSync->count2, (uint16_t)(65500 + accepted));
                 CHECK(memcmp(&f.session, &before, sizeof(before)) == 0);
                 CHECK_EQ_INT(M_Songs(), 2);
                 CHECK_EQ_INT(
@@ -376,7 +376,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     ENDING_FIXTURE *const f = M_VerdictInit();
     M_RunToVerdict(f);
     const SESSION session = f->session;
-    const uint16_t start = g_VSync.count2;
+    const uint16_t start = g_VSync->count2;
     const INPUT_SAMPLE none = {};
     const INPUT_SAMPLE ok = { .ok = true };
     uint16_t accepted = 0;
@@ -395,8 +395,8 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     }
     CHECK(done);
     CHECK_EQ_INT(accepted, 1603);
-    CHECK_EQ_INT(g_VSync.count1, 88);
-    CHECK_EQ_INT(g_VSync.count2, (uint16_t)(start + accepted));
+    CHECK_EQ_INT(g_VSync->count1, 88);
+    CHECK_EQ_INT(g_VSync->count2, (uint16_t)(start + accepted));
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -416,11 +416,11 @@ TEST(
         Wait_VSync();
         CHECK(!Ending_Update(&sample, false, 0));
     }
-    CHECK_EQ_INT(g_VSync.count1, 0);
+    CHECK_EQ_INT(g_VSync->count1, 0);
     for (size_t i = 0; i < 6; i++) {
         Wait_VSync();
         CHECK(!Ending_Update(&sample, false, 0));
-        CHECK_EQ_INT(g_VSync.count1, i % 2 == 0 ? 1 : 0);
+        CHECK_EQ_INT(g_VSync->count1, i % 2 == 0 ? 1 : 0);
     }
     sample = (INPUT_SAMPLE) { .space = true, .up = true, .q = true };
     for (size_t i = 0; i < 12; i++) {
@@ -432,12 +432,12 @@ TEST(
     CHECK(!Ending_Update(&sample, false, 0));
     Wait_VSync();
     CHECK(!Ending_Update(&sample, false, 0));
-    CHECK_EQ_INT(g_VSync.count1, 2);
+    CHECK_EQ_INT(g_VSync->count1, 2);
     for (size_t i = 0; i < 86; i++) {
         Wait_VSync();
         CHECK_EQ_INT(Ending_Update(&sample, false, 0), i == 85);
     }
-    CHECK_EQ_INT(g_VSync.count1, 88);
+    CHECK_EQ_INT(g_VSync->count1, 88);
     M_VerdictFree(f);
 }
 

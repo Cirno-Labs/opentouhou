@@ -5,6 +5,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/background.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
@@ -229,19 +230,16 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         scripts.counts[post] = 1;
         scripts.faces[post][0] = 255;
         DIALOGUE_RUNTIME runtime = { .box = 1 };
-        memset(&g_VSync, 0, sizeof(g_VSync));
-        g_VSync.count1 = 20;
-        g_VSync.count2 = 30;
-        g_VSync.edges = 40;
+        TestVSync_Set(20, 30, 10);
         DIALOGUE_SEQUENCE sequence;
         Dialogue_Begin(
             &sequence, &fixture.patterns, &assets, &scripts, &runtime, 0,
             post != 0);
         INPUT_SAMPLE input = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &input));
-        CHECK_EQ_INT(g_VSync.count1, 0);
-        CHECK_EQ_INT(g_VSync.count2, 30);
-        CHECK_EQ_INT(g_VSync.edges, 40);
+        CHECK_EQ_INT(g_VSync->count1, 0);
+        CHECK_EQ_INT(g_VSync->count2, 30);
+        CHECK_EQ_INT(g_VSync->edges, 40);
         const DIALOGUE_SEQUENCE waiting = sequence;
         CHECK(!Dialogue_Update(&sequence, &input));
         CHECK(memcmp(&waiting, &sequence, sizeof(sequence)) == 0);
