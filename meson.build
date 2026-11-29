@@ -140,6 +140,7 @@ if build_games
   games = {}
   subdir('src/th01')
   subdir('src/th02')
+  subdir('src/th03')
   subdir('src/th06')
   subdir('src/th07')
 

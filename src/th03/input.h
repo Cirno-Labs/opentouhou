@@ -1,0 +1,69 @@
+#pragma once
+
+// Samples both controller slots and the original single/P1/P2 keyboard
+// groups. Shell input contains two consecutive INPUT_SAMPLE values.
+
+#include "core/input/schema.h"
+
+typedef enum {
+    GAME_KEY_UP = 1,
+    GAME_KEY_DOWN = 2,
+    GAME_KEY_LEFT = 4,
+    GAME_KEY_RIGHT = 8,
+    GAME_KEY_BOMB = 0x10,
+    GAME_KEY_SHOT = 0x20,
+    GAME_KEY_UP_LEFT = 0x100,
+    GAME_KEY_DOWN_LEFT = 0x200,
+    GAME_KEY_UP_RIGHT = 0x400,
+    GAME_KEY_DOWN_RIGHT = 0x800,
+    GAME_KEY_CANCEL = 0x1000,
+    GAME_KEY_OK = 0x2000,
+    GAME_KEY_Q = 0x4000,
+} GAME_KEY;
+
+typedef struct {
+    bool up;
+    bool down;
+    bool left;
+    bool right;
+    bool space;
+    bool cancel;
+    bool ok;
+    bool q;
+    bool shot;
+    bool bomb;
+    bool p1_up;
+    bool p1_down;
+    bool p1_left;
+    bool p1_right;
+    bool p1_up_left;
+    bool p1_up_right;
+    bool p1_down_left;
+    bool p1_down_right;
+    bool p2_up;
+    bool p2_down;
+    bool p2_left;
+    bool p2_right;
+    bool p2_up_left;
+    bool p2_up_right;
+    bool p2_down_left;
+    bool p2_down_right;
+    bool p2_shot;
+    bool p2_bomb;
+    bool pad_up;
+    bool pad_down;
+    bool pad_left;
+    bool pad_right;
+    uint64_t frame_microseconds;
+    uint64_t origin_microseconds;
+} INPUT_SAMPLE;
+
+typedef struct {
+    uint16_t single;
+    uint16_t players[2];
+} INPUT_FRAME;
+
+extern const INPUT_SCHEMA g_InputSchema;
+
+// Keeps contradictory direction bits and dedicated diagonal keys.
+INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2]);

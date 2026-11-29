@@ -1,0 +1,98 @@
+#include "th03/input.h"
+
+static const INPUT_ACTION m_Actions[] = {
+    INPUT_BUTTON(INPUT_SAMPLE, up, "up", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, down, "down", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, left, "left", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, right, "right", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, space, "space", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, cancel, "escape", "back", nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, ok, "return, keypad_enter", "start", nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, q, "q", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, shot, "z", "south", "joy_button_0"),
+    INPUT_BUTTON(INPUT_SAMPLE, bomb, "x", "east", "joy_button_1"),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_up, "t", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_down, "b", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_left, "f", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_right, "h", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_up_left, "r", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_up_right, "y", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_down_left, "v", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p1_down_right, "n", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_up, "keypad_8", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_down, "keypad_2", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_left, "keypad_4", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_right, "keypad_6", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_up_left, "keypad_7", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_up_right, "keypad_9", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_down_left, "keypad_1", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_down_right, "keypad_3", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_shot, "left", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, p2_bomb, "right", nullptr, nullptr),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_up, nullptr, "dpad_up, left_stick_up",
+        "joy_hat_up, joy_axis_1-"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_down, nullptr, "dpad_down, left_stick_down",
+        "joy_hat_down, joy_axis_1+"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_left, nullptr, "dpad_left, left_stick_left",
+        "joy_hat_left, joy_axis_0-"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_right, nullptr, "dpad_right, left_stick_right",
+        "joy_hat_right, joy_axis_0+"),
+};
+
+static const INPUT_CLOCK_FIELD m_Clocks[] = {
+    INPUT_CLOCK(INPUT_SAMPLE, frame_microseconds, INPUT_CLOCK_FRAME),
+    INPUT_CLOCK(INPUT_SAMPLE, origin_microseconds, INPUT_CLOCK_HOST_ORIGIN),
+};
+
+const INPUT_SCHEMA g_InputSchema =
+    INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 2);
+
+static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
+{
+    return (sample->pad_up ? GAME_KEY_UP : 0)
+        | (sample->pad_down ? GAME_KEY_DOWN : 0)
+        | (sample->pad_left ? GAME_KEY_LEFT : 0)
+        | (sample->pad_right ? GAME_KEY_RIGHT : 0);
+}
+
+INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2])
+{
+    const INPUT_SAMPLE *const first = &samples[0];
+    const INPUT_SAMPLE *const second = &samples[1];
+    const uint16_t p1 = (first->p1_up ? GAME_KEY_UP : 0)
+        | (first->p1_down ? GAME_KEY_DOWN : 0)
+        | (first->p1_left ? GAME_KEY_LEFT : 0)
+        | (first->p1_right ? GAME_KEY_RIGHT : 0)
+        | (first->p1_up_left ? GAME_KEY_UP_LEFT : 0)
+        | (first->p1_up_right ? GAME_KEY_UP_RIGHT : 0)
+        | (first->p1_down_left ? GAME_KEY_DOWN_LEFT : 0)
+        | (first->p1_down_right ? GAME_KEY_DOWN_RIGHT : 0)
+        | (first->shot ? GAME_KEY_SHOT : 0) | (first->bomb ? GAME_KEY_BOMB : 0)
+        | M_Pad(first);
+    const uint16_t keypad = (first->p2_up ? GAME_KEY_UP : 0)
+        | (first->p2_down ? GAME_KEY_DOWN : 0)
+        | (first->p2_left ? GAME_KEY_LEFT : 0)
+        | (first->p2_right ? GAME_KEY_RIGHT : 0)
+        | (first->p2_up_left ? GAME_KEY_UP_LEFT : 0)
+        | (first->p2_up_right ? GAME_KEY_UP_RIGHT : 0)
+        | (first->p2_down_left ? GAME_KEY_DOWN_LEFT : 0)
+        | (first->p2_down_right ? GAME_KEY_DOWN_RIGHT : 0);
+    const uint16_t single = p1 | keypad | (first->up ? GAME_KEY_UP : 0)
+        | (first->down ? GAME_KEY_DOWN : 0) | (first->left ? GAME_KEY_LEFT : 0)
+        | (first->right ? GAME_KEY_RIGHT : 0)
+        | (first->space ? GAME_KEY_SHOT : 0)
+        | (first->cancel ? GAME_KEY_CANCEL : 0) | (first->ok ? GAME_KEY_OK : 0)
+        | (first->q ? GAME_KEY_Q : 0);
+    return (INPUT_FRAME) {
+        .single = single,
+        .players = { p1,
+                     keypad | M_Pad(second)
+                         | (first->p2_shot || second->shot ? GAME_KEY_SHOT : 0)
+                         | (first->p2_bomb || second->bomb ? GAME_KEY_BOMB
+                                                           : 0) }
+    };
+}
