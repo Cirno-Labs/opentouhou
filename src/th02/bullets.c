@@ -3,6 +3,7 @@
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/display/draw.h"
+#include "th02/display/video.h"
 #include "th02/effects.h"
 #include "th02/performance.h"
 #include "th02/player.h"
