@@ -1,0 +1,90 @@
+#include "th03/display/video.h"
+
+#include "core/base/assert.h"
+
+#include <string.h>
+
+static VIDEO m_Video;
+static uint8_t *m_Pages[2];
+const VIDEO *const g_Video = &m_Video;
+
+void Video_Init(const ALLOCATOR *const allocator)
+{
+    memset(&m_Video, 0, sizeof(m_Video));
+    uint8_t *const pages = Allocator_AllocZ(allocator, VIDEO_PAGE_SIZE * 2);
+    for (size_t page = 0; page < 2; page++) {
+        m_Pages[page] = pages + page * VIDEO_PAGE_SIZE;
+        m_Video.pages[page] = m_Pages[page];
+    }
+    for (size_t i = 0; i < 16; i++) {
+        m_Video.palette[i].alpha = 255;
+    }
+}
+
+void Video_AccessPage(const uint8_t page)
+{
+    m_Video.drawing_page = page & 1;
+}
+
+void Video_ShowPage(const uint8_t page)
+{
+    m_Video.visible_page = page & 1;
+}
+
+void Video_SetMode(const VIDEO_MODE mode)
+{
+    ASSERT(mode == VIDEO_400_LINES || mode == VIDEO_200_LINES);
+    m_Video.mode = mode;
+}
+
+void Video_Clear(void)
+{
+    const size_t size = m_Video.mode == VIDEO_200_LINES ? VIDEO_VISIBLE_SIZE / 2
+                                                        : VIDEO_VISIBLE_SIZE;
+    memset(m_Pages[m_Video.drawing_page], 0, size);
+}
+
+void Video_CopyPage(const uint8_t destination)
+{
+    Video_AccessPage(destination);
+    const size_t size = m_Video.mode == VIDEO_200_LINES ? VIDEO_VISIBLE_SIZE / 2
+                                                        : VIDEO_VISIBLE_SIZE;
+    memcpy(
+        m_Pages[m_Video.drawing_page], m_Pages[m_Video.drawing_page ^ 1], size);
+}
+
+void Video_WritePixel(
+    const uint32_t index, const uint8_t keep, const uint8_t bits)
+{
+    ASSERT(index < VIDEO_PAGE_SIZE);
+    uint8_t *const pixel = m_Pages[m_Video.drawing_page] + index;
+    *pixel = ((*pixel & keep) | bits) & 15;
+}
+
+void Video_Scanout(uint8_t *const pixels, const size_t stride)
+{
+    ASSERT(stride >= VIDEO_WIDTH);
+    const uint8_t *const page = m_Pages[m_Video.visible_page];
+    for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
+        const size_t row = m_Video.mode == VIDEO_200_LINES ? y / 2 : y;
+        memcpy(pixels + y * stride, page + row * VIDEO_WIDTH, VIDEO_WIDTH);
+    }
+}
+
+void Video_SetPalette(const GFX_COLOR palette[16])
+{
+    memcpy(m_Video.palette, palette, sizeof(m_Video.palette));
+}
+
+void Video_SetDac(
+    const uint8_t index, const uint8_t red, const uint8_t green,
+    const uint8_t blue)
+{
+    ASSERT(index < 16);
+    m_Video.palette[index] = (GFX_COLOR) {
+        (uint8_t)((red & 15) * 17),
+        (uint8_t)((green & 15) * 17),
+        (uint8_t)((blue & 15) * 17),
+        255,
+    };
+}

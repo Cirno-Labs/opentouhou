@@ -9,6 +9,9 @@ foreach name : [
   'scripts',
   'fonts',
   'patterns',
+  'video',
+  'palette',
+  'text',
 ]
   test(
     'th03/' + name,
