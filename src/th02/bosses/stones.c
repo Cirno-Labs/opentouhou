@@ -105,7 +105,7 @@ static const PATTERN *M_Pattern(
 
 static int16_t M_Top(const int16_t top)
 {
-    int16_t rolled = Math16_Wrap((int32_t)top + g_BackgroundPages->scroll);
+    int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
     if (rolled >= 400) {
         rolled -= 400;
     }
@@ -135,12 +135,12 @@ static void M_MidbossDefeat(const PATTERN_BANK *const patterns, const int i)
 {
     STONES *const stones = &m_Stones;
     const ENTITY_POINT position = *M_MidbossPosition(i);
-    const int16_t x = Math16_Wrap((int32_t)position.x + 32);
-    const int16_t y = Math16_Wrap((int32_t)position.y + 16);
+    const int16_t x = Math16_Wrap(position.x + 32);
+    const int16_t y = Math16_Wrap(position.y + 16);
     Effects_AddSparks(g_BackgroundPages->back, x, (uint16_t)y, 60, 1, false);
     const int16_t image = 10 + stones->midboss_kill_frame[i] / 6;
     stones->midboss_kill_frame[i] =
-        Math16_Wrap((int32_t)stones->midboss_kill_frame[i] + 1);
+        Math16_Wrap(stones->midboss_kill_frame[i] + 1);
     if (stones->midboss_kill_frame[i] >= 48) {
         Effects_AddSparks(
             g_BackgroundPages->back, x, (uint16_t)y, 128, 32, true);
@@ -151,8 +151,7 @@ static void M_MidbossDefeat(const PATTERN_BANK *const patterns, const int i)
         const int16_t top = M_Top(position.y);
         Draw_SpriteRoll(M_Pattern(patterns, image), position.x, top);
         Draw_SpriteRoll(
-            M_Pattern(patterns, image), Math16_Wrap((int32_t)position.x + 32),
-            top);
+            M_Pattern(patterns, image), Math16_Wrap(position.x + 32), top);
     }
 }
 
@@ -162,7 +161,7 @@ static void M_MidbossFire(
     STONES *const stones = &m_Stones;
     ENTITY_POINT *const position = M_MidbossPosition(i);
     const int16_t velocity = i == 0 ? 8 : -8;
-    const int16_t top = Math16_Wrap((int32_t)position->y + 12);
+    const int16_t top = Math16_Wrap(position->y + 12);
     const int16_t frame = boss->phase_frame;
     if (frame < 152) {
         if (frame == 128) {
@@ -173,21 +172,21 @@ static void M_MidbossFire(
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] + velocity);
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position->x + 28),
-                top, stones->midboss_angle[i], BULLET_SINGLE, 40);
+                g_BackgroundPages->back, Math16_Wrap(position->x + 28), top,
+                stones->midboss_angle[i], BULLET_SINGLE, 40);
         }
     } else if (frame < 192) {
-        position->x = Math16_Wrap((int32_t)position->x + velocity);
+        position->x = Math16_Wrap(position->x + velocity);
         if ((frame & 7) == 0) {
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] + velocity * 2);
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position->x + 28),
-                top, (uint8_t)(128 - stones->midboss_angle[i]),
+                g_BackgroundPages->back, Math16_Wrap(position->x + 28), top,
+                (uint8_t)(128 - stones->midboss_angle[i]),
                 rank != 0 ? BULLET_FAN4_MEDIUM : BULLET_FAN2_MEDIUM, 40);
         }
     } else if (frame < 352) {
-        position->y = Math16_Wrap((int32_t)position->y + 2);
+        position->y = Math16_Wrap(position->y + 2);
         if (position->y >= 400) {
             position->y -= 400;
         }
@@ -196,27 +195,27 @@ static void M_MidbossFire(
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] - velocity);
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position->x + 28),
-                top, stones->midboss_angle[i], BULLET_SINGLE, 50);
+                g_BackgroundPages->back, Math16_Wrap(position->x + 28), top,
+                stones->midboss_angle[i], BULLET_SINGLE, 50);
         }
     } else if (frame < 416) {
-        position->x = Math16_Wrap((int32_t)position->x - velocity);
+        position->x = Math16_Wrap(position->x - velocity);
         if ((frame & 3) == 0) {
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] - velocity);
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position->x + 28),
-                top, stones->midboss_angle[i], BULLET_SINGLE, 50);
+                g_BackgroundPages->back, Math16_Wrap(position->x + 28), top,
+                stones->midboss_angle[i], BULLET_SINGLE, 50);
         }
     } else if (frame < 576) {
-        position->y = Math16_Wrap((int32_t)position->y - 2);
+        position->y = Math16_Wrap(position->y - 2);
         if (position->y < 0) {
-            position->y = Math16_Wrap((int32_t)position->y + 400);
+            position->y = Math16_Wrap(position->y + 400);
         }
         if (frame % 60 == 0) {
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position->x + 28),
-                top, 0, BULLET_AIMED, 40);
+                g_BackgroundPages->back, Math16_Wrap(position->x + 28), top, 0,
+                BULLET_AIMED, 40);
         }
     } else {
         boss->phase_frame = 127;
@@ -227,8 +226,8 @@ static int16_t M_MidbossHit(const int i)
 {
     const ENTITY_POINT position = *M_MidbossPosition(i);
     return Boss_Hit(
-        &m_Stones.damage[i], Math16_Wrap((int32_t)position.x + 12), position.y,
-        40, 30, 1, 1);
+        &m_Stones.damage[i], Math16_Wrap(position.x + 12), position.y, 40, 30,
+        1, 1);
 }
 
 static void M_RollPut(
@@ -363,7 +362,7 @@ static void M_Hits(void)
     int i;
     int damage;
 
-    stones->pattern_frame = Math16_Wrap((int32_t)stones->pattern_frame + 1);
+    stones->pattern_frame = Math16_Wrap(stones->pattern_frame + 1);
     for (i = 0; i < STONE_COUNT; i++) {
         if (stones->flag[i] > STONE_ACTIVE) {
             continue;
@@ -375,7 +374,7 @@ static void M_Hits(void)
             continue;
         }
         stones->flash[i] = 1;
-        stones->damage[i] = Math16_Wrap((int32_t)stones->damage[i] + damage);
+        stones->damage[i] = Math16_Wrap(stones->damage[i] + damage);
         if (((i == STONE_NORTH)            ? 930
                  : (i <= STONE_INNER_EAST) ? 140
                                            : 120)
@@ -899,9 +898,9 @@ static void M_MidbossUpdate(
     STONES *const stones = &m_Stones;
     const int target = stones->flag[0] == STONE_MIDBOSS_ACTIVE ? 0 : 1;
     const ENTITY_POINT position = *M_MidbossPosition(target);
-    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap((int32_t)position.x + 24),
-                                     Math16_Wrap((int32_t)position.y + 16) });
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(position.x + 24),
+                                     Math16_Wrap(position.y + 16) });
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const int16_t frame = boss->phase_frame;
     if (frame == 1) {
         for (int i = 0; i < STONE_MIDBOSS_COUNT; i++) {
@@ -916,7 +915,7 @@ static void M_MidbossUpdate(
         stones->sprite[0] = (g_BackgroundPages->scroll & 3) + 144;
         for (int i = 0; i < STONE_MIDBOSS_COUNT; i++) {
             ENTITY_POINT *const p = M_MidbossPosition(i);
-            p->y = Math16_Wrap((int32_t)p->y + g_Background->page_scroll.moved);
+            p->y = Math16_Wrap(p->y + g_Background->page_scroll.moved);
             const bool hit = M_MidbossHit(i) != 0;
             M_MidbossDraw(patterns, i, hit);
         }
@@ -1008,7 +1007,7 @@ static BOSS_RESULT M_Update(
     int i;
     int removed = 0;
 
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     stones->frames = (int32_t)((uint32_t)stones->frames + 1);
     M_Hits();
     M_Draw(patterns);

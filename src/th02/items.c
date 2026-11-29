@@ -70,14 +70,14 @@ static void M_Digits(
             started = true;
             M_Glyph(font, left, top, glyph, m_PointNumbers.color);
         }
-        left = Math16_Wrap((int32_t)left + 8);
+        left = Math16_Wrap(left + 8);
     }
     M_Glyph(font, left, top, 0, m_PointNumbers.color);
     M_Glyph(
-        font, Math16_Wrap((int32_t)left + 8), top, m_PointNumbers.operation,
+        font, Math16_Wrap(left + 8), top, m_PointNumbers.operation,
         m_PointNumbers.color);
     M_Glyph(
-        font, Math16_Wrap((int32_t)left + 16), top, m_PointNumbers.operand,
+        font, Math16_Wrap(left + 16), top, m_PointNumbers.operand,
         m_PointNumbers.color);
 }
 
@@ -151,16 +151,14 @@ static void M_UpdatePointNumbers(
             continue;
         }
         if (number->age > 6) {
-            number->top[pages.back] =
-                Math16_Wrap((int32_t)number->top[pages.back] - 1);
+            number->top[pages.back] = Math16_Wrap(number->top[pages.back] - 1);
             if (number->age > 24) {
                 number->state = ENTITY_REMOVE;
                 continue;
             }
         }
         number->age++;
-        int16_t top =
-            Math16_Wrap((int32_t)number->top[pages.back] + pages.scroll);
+        int16_t top = Math16_Wrap(number->top[pages.back] + pages.scroll);
         if (top >= 400) {
             top -= 400;
         }
@@ -181,7 +179,7 @@ static const int16_t m_Bonus[] = {
 static void M_PointNumber(const uint16_t value)
 {
     M_AddPointNumber(
-        Math16_Wrap((int32_t)m_Items.current.x - 12), m_Items.current.y, value);
+        Math16_Wrap(m_Items.current.x - 12), m_Items.current.y, value);
 }
 
 static void M_Score(const uint16_t value)
@@ -217,7 +215,7 @@ static void M_CollectPower(const int16_t top)
 
 static void M_CollectPoint(const int16_t top)
 {
-    m_Items.point_count = Math16_Wrap((int32_t)m_Items.point_count + 1);
+    m_Items.point_count = Math16_Wrap(m_Items.point_count + 1);
     uint16_t value;
     if (top <= 64) {
         Performance_AddCollection(8);
@@ -251,9 +249,8 @@ static void M_CollectBigPower(const int16_t top)
         M_Score(1);
         m_Items.overflow = 0;
     } else {
-        m_Items.overflow = m_Items.overflow < 38
-            ? Math16_Wrap((int32_t)m_Items.overflow + 5)
-            : 42;
+        m_Items.overflow =
+            m_Items.overflow < 38 ? Math16_Wrap(m_Items.overflow + 5) : 42;
         Player_SetPower(80);
         M_Score(M_Bonus());
     }
@@ -280,7 +277,7 @@ static bool M_Collect(ITEM *const item)
 {
     const int16_t top = m_Items.current.y;
     if (top < g_Player->current.y
-        || top > Math16_Wrap((int32_t)g_Player->current.y + 24)) {
+        || top > Math16_Wrap(g_Player->current.y + 24)) {
         return false;
     }
     m_Collectors[item->kind](top);
@@ -415,7 +412,7 @@ void Items_Update(
     const PATTERN_BANK *const patterns, const POINT_NUMBER_FONT *const font)
 {
     ASSERT(pages.back < 2);
-    m_Items.frame = Math16_Wrap((int32_t)m_Items.frame + 1);
+    m_Items.frame = Math16_Wrap(m_Items.frame + 1);
     m_Items.frame_score = 0;
     for (size_t i = 0; i < ITEM_COUNT; i++) {
         ITEM *const item = &m_Items.slots[i];
@@ -424,9 +421,9 @@ void Items_Update(
         }
         ENTITY_POINT *const position = &item->position[pages.back];
         if (item->speed_y <= 0) {
-            position->x = Math16_Wrap((int32_t)position->x + item->drift_x);
+            position->x = Math16_Wrap(position->x + item->drift_x);
         }
-        position->y = Math16_Wrap((int32_t)position->y + item->speed_y);
+        position->y = Math16_Wrap(position->y + item->speed_y);
         m_Items.current =
             (ENTITY_POINT) { position->x, Math16_ToPixel(position->y) };
         if (m_Items.current.y < 0) {
@@ -440,18 +437,15 @@ void Items_Update(
             item->state = ENTITY_REMOVE;
             continue;
         }
-        item->age = Math16_Wrap((int32_t)item->age + 1);
-        item->speed_y = Math16_Wrap((int32_t)item->speed_y + 1);
+        item->age = Math16_Wrap(item->age + 1);
+        item->speed_y = Math16_Wrap(item->speed_y + 1);
         if (g_Player->hit == 0
-            && m_Items.current.x
-                >= Math16_Wrap((int32_t)g_Player->current.x - 8)
-            && m_Items.current.x
-                <= Math16_Wrap((int32_t)g_Player->current.x + 24)
+            && m_Items.current.x >= Math16_Wrap(g_Player->current.x - 8)
+            && m_Items.current.x <= Math16_Wrap(g_Player->current.x + 24)
             && M_Collect(item)) {
             continue;
         }
-        m_Items.current.y =
-            Math16_Wrap((int32_t)m_Items.current.y + pages.scroll);
+        m_Items.current.y = Math16_Wrap(m_Items.current.y + pages.scroll);
         if (m_Items.current.y >= 400) {
             m_Items.current.y -= 400;
         }

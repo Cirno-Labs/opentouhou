@@ -429,7 +429,7 @@ static EDGE M_Edge(const int16_t from, const int16_t to, int16_t height)
     if (height == 0) {
         height = 1;
     }
-    const int16_t difference = Math16_Wrap((int32_t)to - from);
+    const int16_t difference = Math16_Wrap(to - from);
     const int16_t quotient = M_Divide(difference, height);
     const int32_t remainder = difference % height;
     const uint32_t magnitude = remainder < 0 ? -remainder : remainder;
@@ -437,7 +437,7 @@ static EDGE M_Edge(const int16_t from, const int16_t to, int16_t height)
     ASSERT(fraction <= UINT16_MAX);
     return (EDGE) {
         .x = from,
-        .step = Math16_Wrap((int32_t)quotient - (remainder < 0)),
+        .step = Math16_Wrap(quotient - (remainder < 0)),
         .fraction = (uint16_t)(remainder < 0 ? 0u - fraction : fraction),
         .error = 0x8000,
     };
@@ -447,7 +447,7 @@ static void M_Advance(EDGE *const edge)
 {
     const uint32_t sum = (uint32_t)edge->error + edge->fraction;
     edge->error = (uint16_t)sum;
-    edge->x = Math16_Wrap((int32_t)edge->x + edge->step + (sum > UINT16_MAX));
+    edge->x = Math16_Wrap(edge->x + edge->step + (sum > UINT16_MAX));
 }
 
 static void M_Span(
@@ -457,8 +457,8 @@ static void M_Span(
     if (row > (clip->bottom - clip->top) * 80) {
         return;
     }
-    int16_t left = Math16_Wrap((int32_t)a - clip->left);
-    int16_t right = Math16_Wrap((int32_t)b - clip->left);
+    int16_t left = Math16_Wrap(a - clip->left);
+    int16_t right = Math16_Wrap(b - clip->left);
     if (left < 0 && right < 0) {
         return;
     }
@@ -509,7 +509,7 @@ static void M_Trapezoid(
         M_Advance(a);
         M_Advance(b);
         row = (uint16_t)(row + 80u);
-        rows = Math16_Wrap((int32_t)rows - 1);
+        rows = Math16_Wrap(rows - 1);
     } while (rows >= 0);
 }
 
@@ -525,13 +525,13 @@ static EDGE M_ClipEdge(
 {
     int16_t x = from.x;
     if (from.y < top) {
-        const int16_t delta_x = Math16_Wrap((int32_t)from.x - to.x);
-        const int16_t delta_y = Math16_Wrap((int32_t)top - from.y);
-        const int16_t height = Math16_Wrap((int32_t)from.y - to.y);
+        const int16_t delta_x = Math16_Wrap(from.x - to.x);
+        const int16_t delta_y = Math16_Wrap(top - from.y);
+        const int16_t height = Math16_Wrap(from.y - to.y);
         x = Math16_Wrap(
             (int32_t)x + M_Divide((int32_t)delta_x * delta_y, height));
     }
-    return M_Edge(x, to.x, Math16_Wrap((int32_t)to.y - top));
+    return M_Edge(x, to.x, Math16_Wrap(to.y - top));
 }
 
 void Draw_PolygonFill(
@@ -596,24 +596,24 @@ void Draw_PolygonFill(
             ? vertices[left].y
             : vertices[right].y;
         if (bottom <= end) {
-            M_Trapezoid(clip, &a, &b, top, Math16_Wrap((int32_t)bottom - top));
+            M_Trapezoid(clip, &a, &b, top, Math16_Wrap(bottom - top));
             return;
         }
-        M_Trapezoid(clip, &a, &b, top, Math16_Wrap((int32_t)end - 1 - top));
+        M_Trapezoid(clip, &a, &b, top, Math16_Wrap(end - 1 - top));
         top = end;
         if (top == vertices[left].y) {
             previous_left = left;
             left = M_Next(left, count, -1);
             a = M_Edge(
                 vertices[previous_left].x, vertices[left].x,
-                Math16_Wrap((int32_t)vertices[left].y - top));
+                Math16_Wrap(vertices[left].y - top));
         }
         if (top == vertices[right].y) {
             previous_right = right;
             right = M_Next(right, count, 1);
             b = M_Edge(
                 vertices[previous_right].x, vertices[right].x,
-                Math16_Wrap((int32_t)vertices[right].y - top));
+                Math16_Wrap(vertices[right].y - top));
         }
     }
 }
@@ -647,14 +647,14 @@ static void M_CirclePoint(const int x, const int relative_y)
 
 static bool M_CirclePair(const int16_t x, const int dx, const int relative_y)
 {
-    const int16_t left = Math16_Wrap((int32_t)x - dx);
+    const int16_t left = Math16_Wrap(x - dx);
     if (dx != 0 && left >= g_Clip->left) {
         if (left > g_Clip->right) {
             return false;
         }
         M_CirclePoint(left, relative_y);
     }
-    const int16_t right = Math16_Wrap((int32_t)x + dx);
+    const int16_t right = Math16_Wrap(x + dx);
     if (right >= g_Clip->left && right <= g_Clip->right) {
         M_CirclePoint(right, relative_y);
     }
@@ -667,7 +667,7 @@ static void M_CirclePart(
 {
     const int height = g_Clip->bottom - g_Clip->top;
     if (dy != 0) {
-        const int16_t top = Math16_Wrap((int32_t)relative_y - dy);
+        const int16_t top = Math16_Wrap(relative_y - dy);
         if (top > height) {
             return;
         }
@@ -675,7 +675,7 @@ static void M_CirclePart(
             return;
         }
     }
-    const int16_t bottom = Math16_Wrap((int32_t)relative_y + dy);
+    const int16_t bottom = Math16_Wrap(relative_y + dy);
     if (bottom >= 0 && bottom <= height - clipped) {
         M_CirclePair(x, dx, bottom);
     }
@@ -708,17 +708,17 @@ void Draw_Circle(const int16_t x, const int16_t y, const uint16_t radius)
     }
     const CLIP *const clip = g_Clip;
     const int height = clip->bottom - clip->top;
-    const int16_t relative_y = Math16_Wrap((int32_t)y - clip->top);
-    const int16_t top = Math16_Wrap((int32_t)relative_y - radius);
-    const int16_t bottom = Math16_Wrap((int32_t)relative_y + radius);
-    const int16_t left = Math16_Wrap((int32_t)x - radius);
-    const int16_t right = Math16_Wrap((int32_t)x + radius);
+    const int16_t relative_y = Math16_Wrap(y - clip->top);
+    const int16_t top = Math16_Wrap(relative_y - radius);
+    const int16_t bottom = Math16_Wrap(relative_y + radius);
+    const int16_t left = Math16_Wrap(x - radius);
+    const int16_t right = Math16_Wrap(x + radius);
     if (top > height || bottom < 0 || left > clip->right
         || right < clip->left) {
         return;
     }
     const bool clipped = top < 0 || bottom > height
-        || Math16_Wrap((int32_t)left - clip->left) < 0 || right > clip->right;
+        || Math16_Wrap(left - clip->left) < 0 || right > clip->right;
     int dx = radius;
     int dy = 0;
     int error = radius;
@@ -751,19 +751,19 @@ void Draw_CircleFill(const int16_t x, const int16_t y, const uint16_t radius)
     int error = radius;
     do {
         M_HLine(
-            g_Clip, Math16_Wrap((int32_t)x - dx), Math16_Wrap((int32_t)x + dx),
-            Math16_Wrap((int32_t)y - dy));
+            g_Clip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
+            Math16_Wrap(y - dy));
         M_HLine(
-            g_Clip, Math16_Wrap((int32_t)x - dx), Math16_Wrap((int32_t)x + dx),
-            Math16_Wrap((int32_t)y + dy));
+            g_Clip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
+            Math16_Wrap(y + dy));
         error -= dy * 2 + 1;
         if (error < 0) {
             M_HLine(
-                g_Clip, Math16_Wrap((int32_t)x - dy),
-                Math16_Wrap((int32_t)x + dy), Math16_Wrap((int32_t)y - dx));
+                g_Clip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
+                Math16_Wrap(y - dx));
             M_HLine(
-                g_Clip, Math16_Wrap((int32_t)x - dy),
-                Math16_Wrap((int32_t)x + dy), Math16_Wrap((int32_t)y + dx));
+                g_Clip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
+                Math16_Wrap(y + dx));
             dx--;
             error += dx * 2;
         }

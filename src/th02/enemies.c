@@ -31,8 +31,8 @@ static void M_Pellet(
     const ENTITY_POINT *const position = &enemy->position[back];
 
     Bullets_AddPellets(
-        back, Math16_Wrap((int32_t)position->x + formation->bullet_offset_x),
-        Math16_Wrap((int32_t)position->y + formation->bullet_offset_y), angle,
+        back, Math16_Wrap(position->x + formation->bullet_offset_x),
+        Math16_Wrap(position->y + formation->bullet_offset_y), angle,
         enemy->bullet_pattern, enemy->bullet_speed);
 }
 
@@ -40,8 +40,8 @@ static void M_Move(
     ENEMY *const enemy, const uint8_t back, const int16_t x, const int16_t y)
 {
     ENTITY_POINT *const position = &enemy->position[back];
-    position->x = Math16_Wrap((int32_t)position->x + x);
-    position->y = Math16_Wrap((int32_t)position->y + y);
+    position->x = Math16_Wrap(position->x + x);
+    position->y = Math16_Wrap(position->y + y);
     enemy->velocity_x = (int8_t)(uint8_t)x;
     enemy->velocity_y = (int8_t)(uint8_t)y;
 }
@@ -91,8 +91,8 @@ static int16_t M_Script(
         const MATH16_VECTOR vector = Math16_Aim(
             (MATH16_VECTOR) { position->x, position->y },
             (MATH16_VECTOR) {
-                Math16_Wrap((int32_t)g_Player->current.x + 24),
-                Math16_Wrap((int32_t)g_Player->current.y + 16),
+                Math16_Wrap(g_Player->current.x + 24),
+                Math16_Wrap(g_Player->current.y + 16),
             },
             M_Read(script, (int32_t)enemy->script_ip + 2), 0);
         M_Move(enemy, pages.back, vector.x, vector.y);
@@ -101,21 +101,21 @@ static int16_t M_Script(
         break;
     }
     case 0x02:
-        position->y = Math16_Wrap((int32_t)position->y + scrolled);
+        position->y = Math16_Wrap(position->y + scrolled);
         length = 2;
         waiting = true;
         break;
     case 0x03:
     case 0x07: {
         const int16_t p =
-            Math16_Wrap((int32_t)enemy->script_ip + (command == 3 ? 3 : 2));
+            Math16_Wrap(enemy->script_ip + (command == 3 ? 3 : 2));
         const uint8_t divisor = M_Read(script, (int32_t)p + 1);
         ASSERT(divisor != 0);
         const int sign = command == 3
             ? (M_Read(script, (int32_t)enemy->script_ip + 2) == 0 ? -1 : 1)
             : (enemy->spawned_left == 1 ? -1 : 1);
         if (enemy->wait_frame % divisor == 0) {
-            enemy->loop_i = Math16_Wrap((int32_t)enemy->loop_i + sign);
+            enemy->loop_i = Math16_Wrap(enemy->loop_i + sign);
         }
         const uint8_t angle = (uint8_t)(M_Read(script, p) + enemy->loop_i);
         const MATH16_VECTOR vector =
@@ -126,7 +126,7 @@ static int16_t M_Script(
         break;
     }
     case 0x0b: {
-        const int16_t p = Math16_Wrap((int32_t)enemy->script_ip + 2);
+        const int16_t p = Math16_Wrap(enemy->script_ip + 2);
         const int sign = M_Read(script, p) == 0 ? -1 : 1;
         const uint8_t angle =
             (uint8_t)(M_Read(script, (int32_t)p + 1) + enemy->loop_i);
@@ -175,7 +175,7 @@ static int16_t M_Script(
                 : command == 0x21 ? PARAM(1)
                                   : (uint8_t)enemy->loop_i);
         if (command == 0x22) {
-            enemy->loop_i = Math16_Wrap((int32_t)enemy->loop_i + PARAM(1));
+            enemy->loop_i = Math16_Wrap(enemy->loop_i + PARAM(1));
         }
         length = command == 0x20 ? 1 : 2;
         break;
@@ -188,13 +188,12 @@ static int16_t M_Script(
     case 0x26:
     case 0x27: {
         const int16_t left =
-            Math16_Wrap((int32_t)position->x + formation->bullet_offset_x);
-        int16_t top =
-            Math16_Wrap((int32_t)position->y + formation->bullet_offset_y);
+            Math16_Wrap(position->x + formation->bullet_offset_x);
+        int16_t top = Math16_Wrap(position->y + formation->bullet_offset_y);
         if (command != 0x24) {
-            top = Math16_Wrap((int32_t)PARAM(1) - pages.scroll);
+            top = Math16_Wrap(PARAM(1) - pages.scroll);
             if (top < 0) {
-                top = Math16_Wrap((int32_t)top + 400);
+                top = Math16_Wrap(top + 400);
             }
         }
         if (command == 0x26) {
@@ -219,11 +218,11 @@ static int16_t M_Script(
         int16_t *const counter =
             command == 0xa1 ? &enemy->loop_i : &enemy->loop_j;
         const int16_t previous = *counter;
-        *counter = Math16_Wrap((int32_t)*counter + 1);
+        *counter = Math16_Wrap(*counter + 1);
         if (previous < PARAM(2)) {
             enemy->script_ip = PARAM(1);
         } else {
-            enemy->script_ip = Math16_Wrap((int32_t)enemy->script_ip + 3);
+            enemy->script_ip = Math16_Wrap(enemy->script_ip + 3);
             if (command == 0xa7) {
                 *counter = 0;
             }
@@ -270,14 +269,14 @@ static int16_t M_Script(
     }
 #undef PARAM
     if (waiting) {
-        enemy->wait_frame = Math16_Wrap((int32_t)enemy->wait_frame + 1);
+        enemy->wait_frame = Math16_Wrap(enemy->wait_frame + 1);
         if (M_Read(script, (int32_t)ip + 1) <= enemy->wait_frame) {
-            enemy->script_ip = Math16_Wrap((int32_t)enemy->script_ip + length);
+            enemy->script_ip = Math16_Wrap(enemy->script_ip + length);
             enemy->wait_frame = 0;
         }
         return 0;
     }
-    enemy->script_ip = Math16_Wrap((int32_t)enemy->script_ip + length);
+    enemy->script_ip = Math16_Wrap(enemy->script_ip + length);
     return 1;
 }
 
@@ -299,15 +298,15 @@ static void M_Dying(
         (formation->kill_pattern_offset == 0 ? 10 : 0) + enemy->wait_frame / 3);
     if (enemy->wait_frame == 0) {
         Effects_AddSparks(
-            pages.back, Math16_Wrap((int32_t)position->x + 16),
-            (uint16_t)Math16_Wrap((int32_t)position->y + 16), 20, 8, false);
+            pages.back, Math16_Wrap(position->x + 16),
+            (uint16_t)Math16_Wrap(position->y + 16), 20, 8, false);
     }
-    enemy->wait_frame = Math16_Wrap((int32_t)enemy->wait_frame + 1);
+    enemy->wait_frame = Math16_Wrap(enemy->wait_frame + 1);
     if (enemy->wait_frame >= 24) {
         enemy->state = ENTITY_REMOVE;
         return;
     }
-    int16_t top = Math16_Wrap((int32_t)position->y + pages.scroll);
+    int16_t top = Math16_Wrap(position->y + pages.scroll);
     if (top >= 400) {
         top -= 400;
     }
@@ -324,10 +323,10 @@ static int16_t M_EnemyHit(
     const int16_t player_left = g_Player->position[front].x;
     if (formation->player_collision_disabled == 0
         && enemy->collision_disabled == 0
-        && player_left > Math16_Wrap((int32_t)left - 16)
-        && player_left < Math16_Wrap((int32_t)left + 16)
-        && g_Player->current.y > Math16_Wrap((int32_t)top - 16)
-        && g_Player->current.y < Math16_Wrap((int32_t)top + 16)) {
+        && player_left > Math16_Wrap(left - 16)
+        && player_left < Math16_Wrap(left + 16)
+        && g_Player->current.y > Math16_Wrap(top - 16)
+        && g_Player->current.y < Math16_Wrap(top + 16)) {
         enemy->wait_frame = 0;
         Player_Hit();
         enemy->dying = 1;
@@ -401,7 +400,7 @@ void Enemies_Spawn(
             }
         }
     }
-    m_Enemies.line = Math16_Wrap((int32_t)m_Enemies.line + 1);
+    m_Enemies.line = Math16_Wrap(m_Enemies.line + 1);
 }
 
 void Enemies_Invalidate(const PLAYFIELD_PAGES pages)
@@ -482,7 +481,7 @@ void Enemies_Update(
         if (formation->image_count != 0 && enemy->animation == 1) {
             ASSERT(formation->frames_per_image != 0);
             if (enemy->age % formation->frames_per_image == 0) {
-                enemy->image = Math16_Wrap((int32_t)enemy->image + 1);
+                enemy->image = Math16_Wrap(enemy->image + 1);
                 if (enemy->image >= formation->image_count) {
                     enemy->image = 0;
                 }
@@ -495,9 +494,8 @@ void Enemies_Update(
                 continue;
             }
             if (top < 360 && top > target_top) {
-                Shots_SetTarget(
-                    (ENTITY_POINT) { Math16_Wrap((int32_t)left + 8),
-                                     Math16_Wrap((int32_t)top + 8) });
+                Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(left + 8),
+                                                 Math16_Wrap(top + 8) });
                 target_top = top;
             }
             const int16_t damage =
@@ -507,12 +505,10 @@ void Enemies_Update(
                     Audio_PlayEffect(SOUND_EFFECT_HIT);
                 } else {
                     render = false;
-                    enemy->damage =
-                        Math16_Wrap((int32_t)enemy->damage + damage);
+                    enemy->damage = Math16_Wrap(enemy->damage + damage);
                     if (enemy->damage >= formation->hp) {
                         enemy->wait_frame = 0;
-                        const int16_t item_left =
-                            Math16_Wrap((int32_t)left + 12);
+                        const int16_t item_left = Math16_Wrap(left + 12);
                         if (formation->item > 1) {
                             Items_Add(
                                 item_left, top, formation->item - ITEM_BOMB);
@@ -533,12 +529,12 @@ void Enemies_Update(
                         enemy->dying = 1;
                     } else {
                         Audio_PlayEffect(SOUND_EFFECT_HIT);
-                        top = Math16_Wrap((int32_t)top + pages.scroll);
+                        top = Math16_Wrap(top + pages.scroll);
                         if (top >= 400) {
                             top -= 400;
                         }
                         if (top < 0) {
-                            top = Math16_Wrap((int32_t)top + 400);
+                            top = Math16_Wrap(top + 400);
                         }
                         Draw_SpriteRollPlane(
                             M_EnemyPattern(
@@ -559,12 +555,12 @@ void Enemies_Update(
             M_Pellet(enemy, formation, pages.back, 0);
         }
         if (formation->pattern != 0) {
-            top = Math16_Wrap((int32_t)position->y + pages.scroll);
+            top = Math16_Wrap(position->y + pages.scroll);
             if (top >= 400) {
                 top -= 400;
             }
             if (top < 0) {
-                top = Math16_Wrap((int32_t)top + 400);
+                top = Math16_Wrap(top + 400);
             }
             Draw_SpriteRoll(
                 M_EnemyPattern(

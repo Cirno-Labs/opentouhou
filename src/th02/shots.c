@@ -562,11 +562,11 @@ int16_t Shots_Hit(
     const uint8_t level = g_Shots->weapon.level;
     const bool bombing = g_Bomb->active != 0;
     ASSERT(level < 10 && input.back < 2);
-    const int16_t body_right = Math16_Wrap((int32_t)left + width);
-    const int16_t minimum_x = Math16_Wrap((int32_t)left - 8);
-    const int16_t minimum_y = Math16_Wrap((int32_t)top - 8);
-    const int16_t maximum_y = Math16_Wrap((int32_t)minimum_y + height);
-    const int16_t option_right = Math16_Wrap((int32_t)minimum_x + width);
+    const int16_t body_right = Math16_Wrap(left + width);
+    const int16_t minimum_x = Math16_Wrap(left - 8);
+    const int16_t minimum_y = Math16_Wrap(top - 8);
+    const int16_t maximum_y = Math16_Wrap(minimum_y + height);
+    const int16_t option_right = Math16_Wrap(minimum_x + width);
     int16_t damage = 0;
     for (size_t i = 0; i < 35; i++) {
         SHOT *const shot = &m_Shots.slots[i];
@@ -590,8 +590,8 @@ int16_t Shots_Hit(
                 shot->velocity.y = M_Eighth(shot->velocity.y);
                 if (shot->sprite >= 120) {
                     shot->age = 1;
-                    position->x = Math16_Wrap((int32_t)position->x - 128);
-                    position->y = Math16_Wrap((int32_t)position->y - 128);
+                    position->x = Math16_Wrap(position->x - 128);
+                    position->y = Math16_Wrap(position->y - 128);
                     damage += m_LargeDamage[level];
                 } else {
                     shot->age = 2;

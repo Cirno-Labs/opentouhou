@@ -104,8 +104,8 @@ static bool M_Outside(const int16_t left, const int16_t top)
 // Easy does every other slow bullet. Other slow speeds clamp to 16.
 static bool M_Tune(int16_t *const speed)
 {
-    const int16_t product = Math16_Wrap((int32_t)*speed * g_Performance->value);
-    *speed = Math16_Wrap((int32_t)*speed + product / 48 + m_Spawn.speed_bias);
+    const int16_t product = Math16_Wrap(*speed * g_Performance->value);
+    *speed = Math16_Wrap(*speed + product / 48 + m_Spawn.speed_bias);
     if (*speed >= 16) {
         return false;
     }
@@ -160,7 +160,7 @@ static BULLET_DIRECTION M_Direction(
     const int16_t speed)
 {
     BULLET_DIRECTION result = { .speed = speed,
-                                .next_index = Math16_Wrap((int32_t)index + 1),
+                                .next_index = Math16_Wrap(index + 1),
                                 .angle = angle,
                                 .aimed = true };
     int offset = 0;
@@ -213,8 +213,7 @@ static BULLET_DIRECTION M_Direction(
             result.aimed = false;
             result.last = pattern == BULLET_RANDOM_ONE || index >= angle;
             if (pattern == BULLET_RANDOM_SPEED) {
-                result.speed =
-                    Math16_Wrap((int32_t)speed + Random_RingU8And(31));
+                result.speed = Math16_Wrap(speed + Random_RingU8And(31));
             }
             break;
         default:
@@ -249,8 +248,8 @@ static void M_Special(
         Math16_ToPixel(bullet->position[back].y),
     };
     const MATH16_VECTOR target = {
-        Math16_Wrap((int32_t)g_Player->current.x + 8),
-        Math16_Wrap((int32_t)g_Player->current.y + 8),
+        Math16_Wrap(g_Player->current.x + 8),
+        Math16_Wrap(g_Player->current.y + 8),
     };
     MATH16_VECTOR velocity;
     switch (bullet->motion) {
@@ -283,7 +282,7 @@ static void M_Special(
         break;
     case BULLET_MOTION_GRAVITY:
         bullet->velocity.y =
-            Math16_Wrap((int32_t)bullet->velocity.y + m_Bullets.motion_a);
+            Math16_Wrap(bullet->velocity.y + m_Bullets.motion_a);
         break;
     case BULLET_MOTION_DRIFT:
     case BULLET_MOTION_DRIFT_CHASE:
@@ -391,8 +390,8 @@ static void M_AddBullet(
                 last = direction.last;
                 if (direction.aimed) {
                     const MATH16_VECTOR target = {
-                        Math16_Wrap((int32_t)g_Player->current.x + 12),
-                        Math16_Wrap((int32_t)g_Player->current.y + 20),
+                        Math16_Wrap(g_Player->current.x + 12),
+                        Math16_Wrap(g_Player->current.y + 20),
                     };
                     velocity = Math16_Aim(
                         (MATH16_VECTOR) { left, top }, target, direction.speed,
@@ -470,8 +469,8 @@ void Bullets_Update(
             continue;
         }
         ENTITY_POINT *const position = &bullet->position[pages.back];
-        position->x = Math16_Wrap((int32_t)position->x + bullet->velocity.x);
-        position->y = Math16_Wrap((int32_t)position->y + bullet->velocity.y);
+        position->x = Math16_Wrap(position->x + bullet->velocity.x);
+        position->y = Math16_Wrap(position->y + bullet->velocity.y);
         if (bullet->kind == BULLET_SPRITE) {
             M_Special(bullet, pages.back, frame);
         }
@@ -483,20 +482,20 @@ void Bullets_Update(
         }
         const bool pellet = bullet->kind == BULLET_PELLET;
         const int16_t minimum_x =
-            Math16_Wrap((int32_t)g_Player->current.x + (pellet ? 7 : -3));
+            Math16_Wrap(g_Player->current.x + (pellet ? 7 : -3));
         const int16_t maximum_x =
-            Math16_Wrap((int32_t)g_Player->current.x + (pellet ? 17 : 19));
+            Math16_Wrap(g_Player->current.x + (pellet ? 17 : 19));
         const int16_t minimum_y =
-            Math16_Wrap((int32_t)g_Player->current.y + (pellet ? 12 : 4));
+            Math16_Wrap(g_Player->current.y + (pellet ? 12 : 4));
         const int16_t maximum_y =
-            Math16_Wrap((int32_t)g_Player->current.y + (pellet ? 22 : 24));
+            Math16_Wrap(g_Player->current.y + (pellet ? 22 : 24));
         if (left >= minimum_x && left < maximum_x && top >= minimum_y
             && top <= maximum_y) {
             Player_Hit();
             bullet->state = ENTITY_REMOVE;
             continue;
         }
-        top = Math16_Wrap((int32_t)top + pages.scroll);
+        top = Math16_Wrap(top + pages.scroll);
         if (top >= 400) {
             top -= 400;
         }

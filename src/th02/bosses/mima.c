@@ -170,7 +170,7 @@ static void M_MoveToward(BOSS_STATE *const boss)
     ENTITY_POINT *const p = M_Position(boss);
     p->x = Math16_Wrap(
         (int32_t)p->x
-        + (Math16_Wrap((int32_t)p->x + 64) < g_Player->current.x ? 2 : -2));
+        + (Math16_Wrap(p->x + 64) < g_Player->current.x ? 2 : -2));
 }
 
 static void M_Star(const int delta)
@@ -224,8 +224,8 @@ static void M_BodyHit(BOSS_STATE *const boss)
     }
     const ENTITY_POINT p = *M_Position(boss);
     if (Boss_Hit(
-            &boss->damage, Math16_Wrap((int32_t)p.x + 48),
-            Math16_Wrap((int32_t)p.y + 32), 64, 64, m_Mima.damage_enable, 1)
+            &boss->damage, Math16_Wrap(p.x + 48), Math16_Wrap(p.y + 32), 64, 64,
+            m_Mima.damage_enable, 1)
         != 0) {
         boss->hit_flash = 1;
         if (boss->damage >= 6000) {
@@ -236,9 +236,8 @@ static void M_BodyHit(BOSS_STATE *const boss)
         }
     }
     const ENTITY_POINT player = g_Player->position[g_BackgroundPages->front];
-    if (player.x > Math16_Wrap((int32_t)p.x + 16)
-        && player.x < Math16_Wrap((int32_t)p.x + 112) && player.y > p.y
-        && player.y < Math16_Wrap((int32_t)p.y + 80)) {
+    if (player.x > Math16_Wrap(p.x + 16) && player.x < Math16_Wrap(p.x + 112)
+        && player.y > p.y && player.y < Math16_Wrap(p.y + 80)) {
         Player_Hit();
     }
 }
@@ -254,13 +253,12 @@ static void M_Spheres(const PATTERN_BANK *const patterns)
         const ENTITY_POINT p =
             m_Mima.sphere_position[g_BackgroundPages->back][i];
         int16_t ignored = 0;
-        Boss_Hit(&ignored, Math16_Wrap((int32_t)p.x + 4), p.y, 24, 32, 0, 1);
+        Boss_Hit(&ignored, Math16_Wrap(p.x + 4), p.y, 24, 32, 0, 1);
         const ENTITY_POINT player =
             g_Player->position[g_BackgroundPages->front];
-        if (player.x > Math16_Wrap((int32_t)p.x - 16)
-            && player.x < Math16_Wrap((int32_t)p.x + 16)
-            && player.y > Math16_Wrap((int32_t)p.y - 16)
-            && player.y < Math16_Wrap((int32_t)p.y + 16)) {
+        if (player.x > Math16_Wrap(p.x - 16) && player.x < Math16_Wrap(p.x + 16)
+            && player.y > Math16_Wrap(p.y - 16)
+            && player.y < Math16_Wrap(p.y + 16)) {
             Player_Hit();
         }
         Draw_SpriteRect(&patterns->entries[137 + (i & 3)], p.x, p.y);
@@ -323,17 +321,17 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t rank)
         boss->sprite = 131;
     }
     if (boss->phase_frame < 66) {
-        M_Position(boss)->x = Math16_Wrap((int32_t)M_Position(boss)->x - (2));
+        M_Position(boss)->x = Math16_Wrap(M_Position(boss)->x - (2));
         if (M_Position(boss)->x <= 32) {
             boss->phase_frame = 66;
         }
     } else if (boss->phase_frame < 178) {
-        M_Position(boss)->x = Math16_Wrap((int32_t)M_Position(boss)->x + (2));
+        M_Position(boss)->x = Math16_Wrap(M_Position(boss)->x + (2));
         if (M_Position(boss)->x >= 256) {
             boss->phase_frame = 178;
         }
     } else if (boss->phase_frame < 234) {
-        M_Position(boss)->x = Math16_Wrap((int32_t)M_Position(boss)->x - (2));
+        M_Position(boss)->x = Math16_Wrap(M_Position(boss)->x - (2));
         if (M_Position(boss)->x <= 144) {
             boss->phase_frame = 234;
         }
@@ -414,7 +412,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         Palette_SetTone(m_Mima.beam_tone);
     } else if (boss->phase_frame <= 262) {
         boss->sprite = 128;
-        M_Position(boss)->y = Math16_Wrap((int32_t)M_Position(boss)->y - (4));
+        M_Position(boss)->y = Math16_Wrap(M_Position(boss)->y - (4));
         if (M_Position(boss)->y <= 64) {
             boss->phase_frame = 263;
         }
@@ -467,7 +465,7 @@ static void M_Orbit(
             m_Mima.sphere_active[i] = 1;
         }
     } else if (boss->phase_frame < 96) {
-        m_Mima.orbit_radius = Math16_Wrap((int32_t)m_Mima.orbit_radius + (4));
+        m_Mima.orbit_radius = Math16_Wrap(m_Mima.orbit_radius + (4));
         for (i = 0, angle = m_Mima.orbit_angle; i < 4; i++, angle += 0x40) {
             m_Mima.sphere_position[g_BackgroundPages->back][i].x =
                 Math16_PolarX(
@@ -478,9 +476,9 @@ static void M_Orbit(
         }
     } else {
         m_Mima.orbit_center.x =
-            Math16_Wrap((int32_t)m_Mima.orbit_center.x + ((*velocity_x)));
+            Math16_Wrap(m_Mima.orbit_center.x + ((*velocity_x)));
         m_Mima.orbit_center.y =
-            Math16_Wrap((int32_t)m_Mima.orbit_center.y + ((*velocity_y)));
+            Math16_Wrap(m_Mima.orbit_center.y + ((*velocity_y)));
         m_Mima.orbit_radius = Math16_Wrap(
             (int32_t)m_Mima.orbit_radius + (m_Mima.orbit_direction));
         if (m_Mima.orbit_burst_mode == 0) {
@@ -876,7 +874,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
             m_Mima.sphere_active[i] = 1;
         }
     } else {
-        m_Mima.expand_radius = Math16_Wrap((int32_t)m_Mima.expand_radius + (2));
+        m_Mima.expand_radius = Math16_Wrap(m_Mima.expand_radius + (2));
         for (i = 0, angle = m_Mima.expand_angle; i < 4; i++, angle += 0x40) {
             m_Mima.sphere_position[g_BackgroundPages->back][i].x =
                 Math16_PolarX(
@@ -998,12 +996,11 @@ static void M_Advance(BOSS_STATE *const boss)
     if (boss->phase_frame == 0) {
         if ((boss->damage >= m_Mima.damage_threshold)
             || (m_Mima.pattern_cycles > m_Mima.max_patterns)) {
-            m_Mima.phase = Math16_Wrap((int32_t)m_Mima.phase + 1);
+            m_Mima.phase = Math16_Wrap(m_Mima.phase + 1);
             m_Mima.damage_enable = 0;
             m_Mima.pattern_cycles = 0;
         } else {
-            m_Mima.pattern_cycles =
-                Math16_Wrap((int32_t)m_Mima.pattern_cycles + 1);
+            m_Mima.pattern_cycles = Math16_Wrap(m_Mima.pattern_cycles + 1);
             if (m_Mima.pattern_cycles >= m_Mima.min_patterns) {
                 m_Mima.damage_enable = 1;
             }
@@ -1030,7 +1027,7 @@ static void M_Advance(BOSS_STATE *const boss)
     }
     if (boss->phase_frame < 10) {
         M_Position(boss)->y =
-            Math16_Wrap((int32_t)M_Position(boss)->y + (m_Mima.move_y));
+            Math16_Wrap(M_Position(boss)->y + (m_Mima.move_y));
     }
 }
 
@@ -1041,7 +1038,7 @@ static void M_Control(
     uint8_t radius;
     int i;
 
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     Shots_SetTarget(
         (ENTITY_POINT) { M_Position(boss)->x + 72, M_Position(boss)->y + 56 });
     m_Mima.shot_origin.x = (M_Position(boss)->x + 32);
@@ -1217,7 +1214,7 @@ static void M_DrawBody(
         const PATTERN *const pattern = &patterns->entries[id];
         ASSERT(pattern->data != nullptr);
         Draw_SpriteRect(
-            pattern, Math16_Wrap((int32_t)position.x + part * 48), position.y);
+            pattern, Math16_Wrap(position.x + part * 48), position.y);
     }
 }
 
