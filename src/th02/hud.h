@@ -20,9 +20,6 @@ typedef struct {
 // gaiji, and the continues cell stays separate.
 void Hud_Score(uint16_t y, int32_t value);
 
-// Draws continues capped at nine; negative values pick raw gaiji.
-void Hud_Continues(uint16_t y, int16_t value);
-
 // Draws the lives; as in retail, negative counts blank the cells before
 // and counts above five spill into the cells after.
 void Hud_Lives(int8_t value);

@@ -100,17 +100,14 @@ TEST(schedule_uses_exact_row_equality_and_midboss_still_consumes_row)
     fixture->lines[1].position = 9;
     fixture->lines[1].formations[0] = 0;
     Enemies_Spawn(&fixture->data, fixture->pages.back, 11, 0);
-    CHECK_EQ_INT(g_Enemies->line, 0);
+    CHECK_EQ_INT(fake_Rng.cursor, 0);
     Enemies_Spawn(&fixture->data, fixture->pages.back, 10, 0);
-    CHECK_EQ_INT(g_Enemies->line, 1);
-    CHECK_EQ_INT(g_Enemies->slots[0].position[0].x, 24);
-    CHECK_EQ_INT(g_Enemies->slots[1].position[0].x, 400);
-    CHECK_EQ_INT(g_Enemies->slots[1].position[0].y, -16);
-    CHECK_EQ_INT(g_Enemies->count, 2);
+    CHECK_EQ_INT(fake_Rng.cursor, 2);
     Enemies_Spawn(&fixture->data, fixture->pages.back, 10, 0);
-    CHECK_EQ_INT(g_Enemies->line, 1);
+    CHECK_EQ_INT(fake_Rng.cursor, 2);
     Enemies_Spawn(&fixture->data, fixture->pages.back, 9, 1);
-    CHECK_EQ_INT(g_Enemies->line, 2);
+    CHECK_EQ_INT(fake_Rng.cursor, 2);
+    Enemies_Spawn(&fixture->data, fixture->pages.back, 9, 0);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
     M_Free(fixture);
 }

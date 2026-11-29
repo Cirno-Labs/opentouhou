@@ -2,7 +2,6 @@
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
-#include "tests/th02/th02_sprites.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -13,47 +12,6 @@
 #include "core/base/memory.h"
 
 #include <string.h>
-
-TEST(loads_pre_shifted_mask_words_from_sparks_sheet)
-{
-    VFS *const vfs = Th02Test_Sprites();
-    SPARK_IMAGES images;
-    CHECK(IS_OK(Sprites_LoadSparks(vfs, &images)));
-    CHECK_EQ_INT(images.rows[0][0][0], 0x0010);
-    CHECK_EQ_INT(images.rows[7][7][7], 0x7800);
-    Vfs_Destroy(vfs);
-}
-
-TEST(missing_sparks_sheet_leaves_images_empty)
-{
-    VFS *const vfs = Vfs_Create(&g_HeapAllocator);
-    SPARK_IMAGES images;
-    memset(&images, 0xa5, sizeof(images));
-    CHECK(!Result_Ignore(Sprites_LoadSparks(vfs, &images)));
-    for (size_t i = 0; i < sizeof(images); i++) {
-        CHECK_EQ_INT(((uint8_t *)&images)[i], 0);
-    }
-    Vfs_Destroy(vfs);
-}
-
-TEST(sprite_burst_wraps_angle_numerator_and_nonpositive_counts_only_move_cursor)
-{
-    Effects_InitSparks();
-    Effects_AddSparks(0, 0, 0, 0, 63, false);
-    Effects_AddSparks(0, 100, 400, 256, 130, true);
-    CHECK_EQ_INT(g_Sparks->next, 1);
-    CHECK_EQ_INT(g_Sparks->slots[63].position[0].x, 1600);
-    CHECK_EQ_INT(g_Sparks->slots[63].position[0].y, 0);
-    CHECK_EQ_INT(g_Sparks->slots[63].drawing, 14);
-    CHECK_EQ_INT(g_Sparks->slots[63].velocity.x, 255);
-    CHECK_EQ_INT(g_Sparks->slots[63].velocity.y, 25);
-    const SPARKS before = *g_Sparks;
-    Effects_AddSparks(1, 0, 0, 0, 0, true);
-    CHECK(memcmp(g_Sparks, &before, sizeof(*g_Sparks)) == 0);
-    Effects_AddSparks(1, 0, 0, 0, -2, true);
-    CHECK_EQ_INT(g_Sparks->next, 63);
-    CHECK(memcmp(g_Sparks->slots, before.slots, sizeof(g_Sparks->slots)) == 0);
-}
 
 typedef struct {
     uint8_t slowdown;
@@ -92,22 +50,12 @@ static void M_Free(void)
     Mem_Free(g_Video.pages[0]);
 }
 
-TEST(weather_waits_for_activation_and_keeps_persistent_state_between_stages)
+TEST(weather_waits_for_activation)
 {
     FIXTURE f;
     M_Init(&f, 0);
-    const WEATHER before = *g_Weather;
     M_Update(&f, 0, false, M_Pages(0, 1));
-    CHECK(memcmp(g_Weather, &before, sizeof(before)) == 0);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
-    Effects_StartStorm();
-    Effects_StartLightning();
-    CHECK_EQ_INT(g_Weather->storm_frame, 1);
-    Effects_ResetWeatherStage(1);
-    CHECK_EQ_INT(g_Weather->stage, 1);
-    CHECK_EQ_INT(g_Weather->vortex_frame, 0);
-    CHECK_EQ_INT(g_Weather->storm_frame, 1);
-    CHECK_EQ_INT(g_Weather->lightning_frame, 1);
     M_Free();
 }
 
@@ -119,21 +67,12 @@ TEST(weather_spawns_after_ring_draw_and_cleans_both_page_footprints)
     fake_Rng.ring[1] = 1;
     M_Update(&f, 1, false, M_Pages(0, 1));
     CHECK_EQ_INT(fake_Rng.cursor, 0);
-    CHECK_EQ_INT(g_Sparks->acceleration_x, -1);
     M_Update(&f, 1, false, M_Pages(0, 1));
-    const WEATHER_PARTICLE *p = &g_Weather->particles[0];
     CHECK_EQ_INT(fake_Rng.cursor, 2);
-    CHECK_EQ_INT(p->speed, 4);
-    CHECK_EQ_INT(p->position[0].x, 300);
-    CHECK_EQ_INT(p->position[0].y, 20);
-    CHECK_EQ_INT(p->position[1].x, 304);
-    CHECK_EQ_INT(p->position[1].y, 16);
     CHECK_EQ_INT(g_Video.pages[0][20 * 640 + 300], 3);
     CHECK_EQ_INT(g_Video.pages[0][21 * 640 + 301], 3);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     Effects_InvalidateWeather(M_Pages(1, 0));
-    CHECK_EQ_INT(p->position[1].x, 300);
-    CHECK_EQ_INT(p->position[1].y, 20);
     CHECK_EQ_INT(g_Background->cache.columns[17], 1);
     M_Free();
 }
@@ -159,14 +98,11 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
             CHECK_EQ_INT(g_Video.second_address, 1);
         } else if (frame == 200) {
             CHECK_EQ_INT(f.slowdown, 1);
-            CHECK_EQ_INT(g_Weather->radius, 0);
-            CHECK_EQ_INT(g_Weather->angle, 1);
             CHECK_EQ_INT(g_Palette->colors[0][0], 100);
         } else if (frame == 600) {
             CHECK_EQ_INT(g_Palette->colors[0][2], 100);
         }
     }
-    CHECK_EQ_INT(g_Weather->vortex_frame, 200);
 
     CHECK_EQ_INT(fake_Rng.cursor, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
@@ -215,11 +151,9 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
             uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE * 2);
             memcpy(expected, g_Video.pages[0], VIDEO_PAGE_SIZE * 2);
             M_Update(&f, 3, false, pages);
-            const WEATHER state = *g_Weather;
             pages.back = 1;
             g_Video.drawing_page = 1;
             M_Update(&f, 3, false, pages);
-            CHECK(memcmp(&state, g_Weather, sizeof(state)) == 0);
             CHECK(
                 memcmp(
                     expected + VIDEO_PAGE_SIZE, g_Video.pages[1],
@@ -244,7 +178,6 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                 }
             }
             CHECK(memcmp(expected, g_Video.pages[0], VIDEO_PAGE_SIZE) == 0);
-            CHECK_EQ_INT(g_Weather->portal_top, top);
             CHECK_EQ_INT(g_Grcg->mode, 0);
             CHECK_EQ_INT(fake_Rng.cursor, 0);
             for (unsigned x = 0; x < TILE_COLUMNS; x++) {

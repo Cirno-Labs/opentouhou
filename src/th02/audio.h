@@ -49,17 +49,8 @@ typedef enum {
 // and effects; requires initialized core audio.
 RESULT Audio_Prepare(const ALLOCATOR *allocator, GAME_AUDIO **out);
 
-// Renders frames of music and effects; a null output advances them
-// silently.
-RESULT Audio_Render(GAME_AUDIO *output, PMD *pmd, size_t frames);
-
 // Frees the output before Audio_Shutdown and its allocator; accepts null.
 void Audio_Free(GAME_AUDIO *output);
-
-// The render call the clock makes each tick; tests swap it for a double
-// to avoid a real audio device.
-extern RESULT (*g_AudioRenderClock)(
-    GAME_AUDIO *output, PMD *pmd, size_t frames);
 
 // Starts the fade clock at 48000 Hz with Timer A=0.
 void Audio_InitFade(MUSIC_FADE *fade);
@@ -69,10 +60,6 @@ void Audio_ClearFade(MUSIC_FADE *fade);
 
 // Sets attenuation 255 and stops the fade, keeping the clock's phase.
 void Audio_MuteFade(MUSIC_FADE *fade);
-
-// Advances by frames 48000-Hz samples, fading every eighth A count; the
-// fade speed clears only past 255, not at it.
-void Audio_AdvanceFade(MUSIC_FADE *fade, uint32_t frames);
 
 // Starts a fade at speed 1..127.
 void Audio_FadeOut(MUSIC_FADE *fade, uint8_t speed);
@@ -89,9 +76,6 @@ void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_FADE *fade);
 void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
 void Audio_Advance(INPUT_TIME_KIND kind);
 
-// Advances to the next measured effect call, using its entry sample, else
-// its completion sample.
-void Audio_Effect(PMD *pmd);
 void Audio_End(void);
 
 bool Audio_Failed(void);

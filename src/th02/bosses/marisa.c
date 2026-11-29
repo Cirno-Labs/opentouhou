@@ -1619,7 +1619,7 @@ static bool M_TalkUpdate(
             if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
-            sequence->view.wipe(sequence->view.context);
+            Dialogue_Wipe(sequence);
             Video_Clear();
             M_DrawScene(boss, patterns);
             Result_Ignore(Gameplay_CopyPage(g_Background->pages.front));

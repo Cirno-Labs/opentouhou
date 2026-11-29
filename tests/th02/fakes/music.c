@@ -7,12 +7,6 @@
 
 #include <string.h>
 
-const char *Music_Path(MUSIC_ID id)
-{
-    Fake_Called("Music_Path");
-    return nullptr;
-}
-
 RESULT Music_Load(VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out)
 {
     Fake_Called("Music_Load");

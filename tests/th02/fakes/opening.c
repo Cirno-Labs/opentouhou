@@ -42,12 +42,6 @@ OPENING_EVENTS Opening_Update(
     return fake_Opening.events;
 }
 
-MAIN_MENU_EVENTS Opening_Resume(uint16_t keys)
-{
-    Fake_Called("Opening_Resume");
-    return (MAIN_MENU_EVENTS) {};
-}
-
 void Opening_Shutdown(void)
 {
     Fake_Called("Opening_Shutdown");

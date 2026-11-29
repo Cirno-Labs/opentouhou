@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
+#include "th02/audio.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/screens/title.h"
@@ -10,63 +11,72 @@
 
 TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
 {
-    for (uint8_t drawing_page = 0; drawing_page < 2; drawing_page++) {
-        ARENA arena;
-        Arena_Init(&arena, "Title flash test", 1024 * 1024);
-        Video_Init(Arena_Allocator(&arena));
-        memset(g_Video.pages[0], 2, VIDEO_PAGE_SIZE);
-        memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
-        Video_AccessPage(drawing_page);
-        Video_ShowPage(drawing_page ^ 1);
-        Video_SetSplit(150, 20, 70);
+    ARENA arena;
+    Arena_Init(&arena, "Title flash test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    memset(g_Video.pages[0], 2, VIDEO_PAGE_SIZE);
+    memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
+    Video_SetSplit(150, 20, 70);
 
-        Palette_Init();
-        Draw_ClipReset();
-        uint8_t pixels[3][32];
-        TITLE_FLASH_IMAGE images[3];
-        for (size_t i = 0; i < 3; i++) {
-            memset(pixels[i], i + 5, sizeof(pixels[i]));
-            images[i] = (TITLE_FLASH_IMAGE) { pixels[i], 16, 2 };
-        }
-        const VIDEO initial = g_Video;
-        TITLE_FLASH_EVENTS events = Title_BeginFlash(images);
-        CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_PILLAR);
-        CHECK(!events.release_images && !events.complete);
-        CHECK(memcmp(&g_Video, &initial, sizeof(g_Video)) == 0);
-        CHECK_EQ_INT(g_Video.pages[drawing_page][640], drawing_page + 2);
-        for (size_t frame = 0; frame < 18; frame++) {
-            events = Title_AdvanceFlash();
-            CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
-            CHECK(!events.release_images && !events.complete);
-            CHECK_EQ_INT(g_Video.visible_page, 1 - frame % 2);
-            CHECK_EQ_INT(g_Video.drawing_page, drawing_page);
-            CHECK_EQ_INT(g_Palette->tone, frame % 3 == 0 ? 150 : 100);
-            const uint8_t color = frame < 5 ? 5 : frame < 10 ? 6 : 7;
-            for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-                CHECK_EQ_INT(
-                    g_Video.pages[drawing_page][i],
-                    i < 16 || (i >= 640 && i < 656) ? color : drawing_page + 2);
-                CHECK_EQ_INT(
-                    g_Video.pages[drawing_page ^ 1][i], (drawing_page ^ 1) + 2);
-            }
-            CHECK_EQ_INT(g_Video.first_lines, 150);
-            CHECK_EQ_INT(g_Video.first_address, 20);
-            CHECK_EQ_INT(g_Video.second_address, 70);
-        }
-        events = Title_AdvanceFlash();
-        CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
-        CHECK(events.release_images && events.complete);
-        CHECK_EQ_INT(g_Video.visible_page, 0);
-        CHECK_EQ_INT(g_Palette->tone, 100);
-        const VIDEO complete = g_Video;
-        for (size_t i = 0; i < 3; i++) {
-            events = Title_AdvanceFlash();
-            CHECK(events.complete && !events.release_images);
-            CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
-            CHECK(memcmp(&g_Video, &complete, sizeof(g_Video)) == 0);
-        }
-        Arena_Free(&arena);
+    Palette_Init();
+    Draw_ClipReset();
+    uint8_t pixels[3][32];
+    const uint8_t title_pixels[32] = { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+                                       2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+                                       2, 2, 2, 2, 2, 2, 2, 2, 2, 2 };
+    const uint8_t menu_pixels[32] = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+                                      3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+                                      3, 3, 3, 3, 3, 3, 3, 3, 3, 3 };
+    TITLE_ASSETS assets = {
+        .menu_background.view = { menu_pixels, 16, 2 },
+        .title_background.view = { title_pixels, 16, 2 },
+    };
+    for (size_t i = 0; i < 3; i++) {
+        memset(pixels[i], i + 5, sizeof(pixels[i]));
+        assets.flash[i] = (TITLE_FLASH_IMAGE) { pixels[i], 16, 2 };
     }
+    Title_Begin(&assets, 3, false, false);
+    TITLE_EVENTS events = { 0 };
+    for (size_t calls = 0; calls < 64; calls++) {
+        events = Title_Step();
+        if (events.audio_count != 0
+            && events.audio[0].action == TITLE_FORCE_EFFECT) {
+            break;
+        }
+    }
+    CHECK_EQ_INT(events.audio_count, 1);
+    CHECK_EQ_INT(events.audio[0].action, TITLE_FORCE_EFFECT);
+    CHECK_EQ_INT(events.audio[0].effect, SOUND_EFFECT_PILLAR);
+    CHECK_EQ_INT(events.wait, TITLE_READY);
+    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video.pages[0][640], 2);
+    for (size_t frame = 0; frame < 18; frame++) {
+        events = Title_Step();
+        CHECK_EQ_INT(events.audio_count, 0);
+        CHECK_EQ_INT(events.release_images, 0);
+        CHECK_EQ_INT(events.wait, TITLE_WAIT_FRAMES);
+        CHECK_EQ_INT(events.count, 1);
+        CHECK_EQ_INT(g_Video.visible_page, 1 - frame % 2);
+        CHECK_EQ_INT(g_Video.drawing_page, 0);
+        CHECK_EQ_INT(g_Palette->tone, frame % 3 == 0 ? 150 : 100);
+        const uint8_t color = frame < 5 ? 5 : frame < 10 ? 6 : 7;
+        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+            CHECK_EQ_INT(
+                g_Video.pages[0][i],
+                i < 16 || (i >= 640 && i < 656) ? color : 2);
+            CHECK_EQ_INT(g_Video.pages[1][i], 3);
+        }
+        CHECK_EQ_INT(g_Video.first_lines, 150);
+        CHECK_EQ_INT(g_Video.first_address, 20);
+        CHECK_EQ_INT(g_Video.second_address, 70);
+    }
+    events = Title_Step();
+    CHECK_EQ_INT(events.audio_count, 0);
+    CHECK_EQ_INT(events.release_images, 0x1c);
+    CHECK_EQ_INT(events.wait, TITLE_READY);
+    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    Arena_Free(&arena);
 }
 
 TEST(title_sequence_preserves_demo_branches_and_distinct_waits)

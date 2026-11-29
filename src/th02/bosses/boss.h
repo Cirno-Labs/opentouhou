@@ -110,9 +110,6 @@ typedef struct {
     BOSS_TALK_HOOKS talk;
 } BOSS_STRATEGY;
 
-// Initializes a boss state, with the angle at 0x20.
-void Boss_Init(BOSS_STATE *boss);
-
 // Clears only the phase frame, damage, defeat and hit-flash flags.
 void Boss_BeginStage(BOSS_STATE *boss);
 
@@ -191,10 +188,3 @@ void Boss_UpdateMidboss(
 
 // Clears dialogue cursors and entrance state at stage entry.
 void Boss_BeginTalkStage(void);
-
-// Returns the lifecycle of the stage's boss, or nullptr when it hasn't
-// landed yet; callers must handle a null result without crashing.
-const BOSS_STRATEGY *Boss_GetStrategy(uint8_t stage);
-
-// Resets every landed boss module's state, once at program start.
-void Boss_InitAllStrategies(void);

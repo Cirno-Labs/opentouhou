@@ -47,9 +47,6 @@ typedef struct {
 // are already in these units.
 int32_t Scores_MainScore(int32_t internal_score, uint16_t continues);
 
-// Returns the gaiji at alphabet column 0..16, row 0..2.
-uint8_t Scores_Alphabet(uint8_t col, uint8_t row);
-
 void Scores_InitEntry(void);
 
 // Starts the name entry for a run's score and date; a score that does not

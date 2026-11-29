@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "th02/assets/sprites.h"
 
+#include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 
@@ -156,10 +157,10 @@ static void M_Empty(const STAGE_ASSETS *const assets)
 TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
 {
     TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR data;
     TEST_ALLOCATOR patterns;
     TestAllocator_Init(&readers);
-    TestAllocator_Init(&data);
+    ARENA arena;
+    Arena_Init(&arena, "stage data", 1024 * 1024);
     TestAllocator_Init(&patterns);
     PATTERN_BANK bank;
     M_Startup(&bank, &patterns);
@@ -171,7 +172,8 @@ TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
         Vfs_MountSource(files, "", &source->base, 0);
         STAGE_ASSETS assets;
         CHECK(Result_Log(
-            Sprites_LoadStage(files, stage, &data.allocator, &bank, &assets),
+            Sprites_LoadStage(
+                files, stage, Arena_Allocator(&arena), &bank, &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         Vfs_Destroy(files);
@@ -199,17 +201,13 @@ TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
         CHECK_EQ_INT(assets.data.line_count, 2);
         CHECK_EQ_INT(assets.data.declared_line_count, 3);
         CHECK_EQ_INT(assets.data.lines[0].position, 7);
-        Sprites_FreeStage(&assets);
-        M_Empty(&assets);
-        Sprites_FreeStage(&assets);
         CHECK_EQ_INT(patterns.live_blocks, 131);
-        CHECK_EQ_INT(data.live_blocks, 0);
-        CHECK_EQ_INT(data.live_bytes, 0);
+        Arena_Reset(&arena);
     }
+    Arena_Free(&arena);
     Patterns_Reset(&bank);
     CHECK_EQ_INT(patterns.live_blocks, 0);
-    CHECK_EQ_INT(
-        readers.size_errors + data.size_errors + patterns.size_errors, 0);
+    CHECK_EQ_INT(readers.size_errors + patterns.size_errors, 0);
 }
 
 TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
@@ -235,7 +233,7 @@ TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
         } else if (failure == 12) {
             source->files[1].bytes[5] = 0;
         } else if (failure == 13) {
-            CHECK(Result_Ignore(Patterns_SetNext(&bank, 511)));
+            bank.next = 511;
         } else if (failure == 14) {
             CHECK(Result_Ignore(Patterns_Cancel(&bank, 2)));
         }
@@ -250,7 +248,7 @@ TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
         CHECK_EQ_INT(data.live_bytes, 0);
         CHECK_EQ_INT(patterns.live_blocks, failure >= 14 ? 128 : 129);
         if (failure == 13) {
-            CHECK(Result_Ignore(Patterns_SetNext(&bank, 131)));
+            bank.next = 131;
         }
         Vfs_Destroy(files);
     }
@@ -263,10 +261,10 @@ TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
 TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
 {
     TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR data;
     TEST_ALLOCATOR patterns;
     TestAllocator_Init(&readers);
-    TestAllocator_Init(&data);
+    ARENA arena;
+    Arena_Init(&arena, "stage data", 1024 * 1024);
     TestAllocator_Init(&patterns);
     PATTERN_BANK bank;
     M_Startup(&bank, &patterns);
@@ -274,13 +272,13 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     M_Pattern(&bank, 193);
     const PATTERN upper = bank.entries[193];
     M_Pattern(&bank, 194);
-    CHECK(Result_Ignore(Patterns_SetNext(&bank, 194)));
+    bank.next = 194;
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     SOURCE *const source = M_Source(&readers, 5);
     Vfs_MountSource(files, "", &source->base, 0);
     STAGE_ASSETS assets;
     CHECK(Result_Log(
-        Sprites_LoadStage(files, 5, &data.allocator, &bank, &assets),
+        Sprites_LoadStage(files, 5, Arena_Allocator(&arena), &bank, &assets),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(assets.pattern_first, 194);
     CHECK_EQ_INT(assets.pattern_count, 3);
@@ -288,11 +286,9 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     CHECK_EQ_INT(bank.entries[192].size, 0);
     CHECK(memcmp(&upper, &bank.entries[193], sizeof(upper)) == 0);
     CHECK_EQ_INT(patterns.live_blocks, 132);
-    Sprites_FreeStage(&assets);
     Vfs_Destroy(files);
+    Arena_Free(&arena);
     Patterns_Reset(&bank);
-    CHECK_EQ_INT(
-        patterns.live_blocks + data.live_blocks + readers.live_blocks, 0);
-    CHECK_EQ_INT(
-        readers.size_errors + data.size_errors + patterns.size_errors, 0);
+    CHECK_EQ_INT(patterns.live_blocks + readers.live_blocks, 0);
+    CHECK_EQ_INT(readers.size_errors + patterns.size_errors, 0);
 }

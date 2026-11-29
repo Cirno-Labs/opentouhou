@@ -5,7 +5,6 @@
 #include <string.h>
 
 static TRAM m_Tram;
-const TRAM *const g_Tram = &m_Tram;
 
 static uint16_t M_Segment(const uint16_t y)
 {
@@ -235,11 +234,11 @@ void Text_Scanout(
         for (size_t x = 0; x < TRAM_COLUMNS; x++) {
             const size_t index =
                 (first_cell + row * TRAM_COLUMNS + x) % TRAM_PLANE_CELLS;
-            const uint16_t code = g_Tram->codes[index];
+            const uint16_t code = m_Tram.codes[index];
             TRAM_CELL *const cell = &cells[x];
             *cell = (TRAM_CELL) {
                 .code = code & 0x7f7f,
-                .attribute = (uint8_t)g_Tram->attributes[index],
+                .attribute = (uint8_t)m_Tram.attributes[index],
             };
             if (kanji_right) {
                 cell->code = previous;

@@ -272,24 +272,6 @@ void Background_SetSources(const MPN *const tiles)
     Video_AccessPage(0);
 }
 
-void Background_DrawInitial(const MPN *const tiles)
-{
-    ASSERT(g_Grcg->mode == 0 && m_Background.map.count >= 3);
-    for (size_t y = 0; y < 24; y++) {
-        const uint8_t section = m_Background.map.order[y / MAP_SECTION_ROWS];
-        ASSERT(section < MAP_SECTION_COUNT);
-        const uint8_t *const row =
-            m_Background.map.map->sections[section].tiles[y % MAP_SECTION_ROWS];
-        for (size_t x = 0; x < TILE_COLUMNS; x++) {
-            ASSERT(row[x] < tiles->count);
-            M_Put(
-                tiles->pixels + (size_t)row[x] * 256, 32 + x * 16,
-                368 - y * 16);
-        }
-        memcpy(m_Background.cache.images[23 - y], row, TILE_COLUMNS);
-    }
-}
-
 void Background_ShowStage(void)
 {
     for (size_t y = 0; y < 24; y++) {
@@ -344,7 +326,9 @@ void Background_SetMap(
     m_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
 
-bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
+// Copies one scrolled row at speed pixels; returns true at the map's end.
+// The last image at X=16 takes copy_height's high byte, as retail does.
+static bool M_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
 {
     const int16_t screen_line = pages.scroll;
     const uint8_t front = pages.front;
@@ -471,8 +455,8 @@ void Background_FinishScroll(void)
             m_Background.pages.rows++;
             m_Background.pages.row_changed = 1;
         }
-        m_Background.pages.done = Background_Scroll(
-            Background_ScrollPages(), m_Background.pages.speed);
+        m_Background.pages.done =
+            M_Scroll(Background_ScrollPages(), m_Background.pages.speed);
         Draw_ChargerOff();
         if (m_Background.pages.done != 0) {
             m_Background.pages.line =

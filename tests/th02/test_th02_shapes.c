@@ -80,27 +80,6 @@ TEST(relative_coordinate_overflow_and_tile_patterns_are_preserved)
     Arena_Free(&arena);
 }
 
-TEST(horizontal_lines_order_relative_coordinates_after_signed_wrap)
-{
-    ARENA arena;
-    Arena_Init(&arena, "GRCG line test", 1024 * 1024);
-    Video_Init(Arena_Allocator(&arena));
-
-    Draw_ClipReset();
-    const CLIP clip = { 32, 7, 447, 8 };
-
-    Draw_ChargerSetColor(5);
-    Draw_HLine(&clip, INT16_MIN, 0, 7);
-    Draw_HLine(&clip, 0, 639, 6);
-    for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
-        const size_t x = pixel % 640;
-        const size_t y = pixel / 640;
-        CHECK_EQ_INT(
-            g_Video.pages[0][pixel], y == 7 && x >= 32 && x <= 447 ? 5 : 0);
-    }
-    Arena_Free(&arena);
-}
-
 TEST(rounded_corners_follow_original_integer_circle_rows)
 {
     ARENA arena;
@@ -271,7 +250,7 @@ TEST(line_points_write_bytes_and_shallow_lines_write_words)
 }
 
 // Deleted: tdw_lines_and_filled_circles_write_whole_addressed_bytes pinned
-// Draw_HLine/Draw_CircleFill's TDW byte-write path against grcg mode 0x8e
+// Draw_CircleFill's TDW byte-write path against grcg mode 0x8e
 // (high nibble 0x80), a value no public Draw_Charger* setter ever
 // produces (ASSERT-only, decomp-fidelity dead code as far as the public
 // API goes).

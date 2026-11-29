@@ -4,22 +4,9 @@
 
 #include <string.h>
 
-STAGE_BONUS_VIEW Bonus_View(const STAGE_BONUS_ASSETS *assets)
-{
-    Fake_Called("Bonus_View");
-    return (STAGE_BONUS_VIEW) {};
-}
-
 void Bonus_Init(void)
 {
     Fake_Called("Bonus_Init");
-}
-
-STAGE_BONUS_RESULT Bonus_Grant(
-    const STAGE_BONUS_RUN *run, bool extra, const STAGE_BONUS_VIEW *view)
-{
-    Fake_Called("Bonus_Grant");
-    return (STAGE_BONUS_RESULT) {};
 }
 
 STAGE_BONUS_RESULT Bonus_Begin(

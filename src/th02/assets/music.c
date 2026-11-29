@@ -10,11 +10,6 @@ static const char *const m_Paths[MUSIC_SONG_COUNT] = {
     "boss5.m",  "mima.m",   "op.m",     "end1.m",   "ending.m",
 };
 
-const char *Music_Path(const MUSIC_ID id)
-{
-    return (uint32_t)id < MUSIC_SONG_COUNT ? m_Paths[id] : nullptr;
-}
-
 RESULT Music_Load(
     VFS *const files, const ALLOCATOR *const allocator, MUSIC_ASSETS *const out)
 {

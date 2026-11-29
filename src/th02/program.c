@@ -102,22 +102,6 @@ typedef struct {
 
 static const char *const m_DataFiles[] = { "TOUHOU.DAT", "東方封魔.録" };
 
-const GAME_DESC g_GameDesc = {
-    .id = "th02",
-    .title = "東方封魔録 ~ the Story of Eastern Wonderland",
-    .version = GAME_VERSION,
-    .logical_width = VIDEO_WIDTH,
-    .logical_height = VIDEO_HEIGHT,
-    .input_schema = &g_InputSchema,
-    .settings_schema = &g_SettingsSchema,
-    .settings = &g_Settings,
-    .data_files = m_DataFiles,
-    .data_file_count = ARRAY_SIZE(m_DataFiles),
-    .init = Program_Init,
-    .tick = Program_Tick,
-    .shutdown = Program_Shutdown,
-};
-
 static PROGRAM m_Program;
 
 PROGRAM_HOOKS g_ProgramHooks;
@@ -379,7 +363,7 @@ static void M_PrepareInput(void *const input)
     }
 }
 
-RESULT Program_Init(void)
+static RESULT M_Init(void)
 {
     m_Program.display.font_saved = false;
     m_Program.initialized = false;
@@ -807,7 +791,7 @@ static bool M_FinishTick(void)
     return success;
 }
 
-bool Program_Tick(const void *const input)
+static bool M_Tick(const void *const input)
 {
     if (m_Program.failed) {
         return false;
@@ -820,7 +804,7 @@ bool Program_Tick(const void *const input)
     return running && success;
 }
 
-void Program_Shutdown(void)
+static void M_Shutdown(void)
 {
     M_FinishTick();
     m_Program.initialized = false;
@@ -883,3 +867,19 @@ void Program_View(PROGRAM_VIEW *const out)
             || m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION,
     };
 }
+
+const GAME_DESC g_GameDesc = {
+    .id = "th02",
+    .title = "東方封魔録 ~ the Story of Eastern Wonderland",
+    .version = GAME_VERSION,
+    .logical_width = VIDEO_WIDTH,
+    .logical_height = VIDEO_HEIGHT,
+    .input_schema = &g_InputSchema,
+    .settings_schema = &g_SettingsSchema,
+    .settings = &g_Settings,
+    .data_files = m_DataFiles,
+    .data_file_count = ARRAY_SIZE(m_DataFiles),
+    .init = M_Init,
+    .tick = M_Tick,
+    .shutdown = M_Shutdown,
+};

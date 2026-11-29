@@ -69,14 +69,26 @@ static void M_MissItems(const uint8_t back)
     Items_Drop(position.x, position.y);
 }
 
+static void M_InitMiss(void)
+{
+    memset(&m_Miss, 0, sizeof(m_Miss));
+}
+
 void Player_Init(void)
 {
     memset(&m_Player, 0, sizeof(m_Player));
     m_Player.power = 1;
     m_Player.option_sprite = 72;
-    Player_InitMiss();
+    M_InitMiss();
     Shots_Init();
     Bomb_Init();
+}
+
+static void M_ResetMissStage(void)
+{
+    m_Miss.stage_misses = 0;
+    m_Miss.frame = 0;
+    m_Miss.active = 0;
 }
 
 void Player_ResetStage(const uint8_t type)
@@ -86,7 +98,7 @@ void Player_ResetStage(const uint8_t type)
     Shots_ResetStage(type);
     m_Player.invincibility = 0;
     m_Player.bomb_invincible = 0;
-    Player_ResetMissStage();
+    M_ResetMissStage();
     m_Player.hit = 0;
     m_Player.option_sprite = 72 + type;
     static const int8_t speeds[] = { 5, 4, 3 };
@@ -102,7 +114,7 @@ void Player_ResetPosition(void)
     }
 }
 
-void Player_Move(const uint8_t back, const int16_t dx, const int16_t dy)
+static void M_Move(const uint8_t back, const int16_t dx, const int16_t dy)
 {
     ASSERT(back < 2);
     int16_t y = Math16_Wrap((int32_t)m_Player.position[back].y + dy);
@@ -195,7 +207,7 @@ void Player_Controls(const PLAYFIELD_PAGES pages, const uint16_t keys)
         dx += dx < 0 ? back : dx > 0 ? -back : 0;
         dy += dy < 0 ? back : dy > 0 ? -back : 0;
     }
-    Player_Move(back, dx, dy);
+    M_Move(back, dx, dy);
     m_Player.option[back].x =
         Math16_Wrap((int32_t)m_Player.current.x - 16 - dx);
     m_Player.option[back].y =
@@ -203,6 +215,89 @@ void Player_Controls(const PLAYFIELD_PAGES pages, const uint16_t keys)
     Shots_Fire(back, keys);
     if ((keys & GAME_KEY_BOMB) != 0) {
         Bomb_Activate(pages);
+    }
+}
+
+static void M_ClearHit(void)
+{
+    m_Player.hit = 0;
+}
+
+static void M_Kill(void)
+{
+    m_Player.hit = 255;
+}
+
+static void M_MoveMissY(const uint8_t back, const int16_t dy)
+{
+    m_Player.position[back].y =
+        Math16_Wrap((int32_t)m_Player.position[back].y + dy);
+}
+
+static void M_Respawn(void)
+{
+    for (size_t page = 0; page < 2; page++) {
+        m_Player.position[page] = (ENTITY_POINT) { 208, 366 };
+    }
+}
+
+static void M_SyncCurrent(const uint8_t back)
+{
+    m_Player.current = m_Player.position[back];
+}
+
+static void M_UpdateMiss(
+    const PLAYFIELD_PAGES pages, const PATTERN_BANK *const patterns,
+    const uint8_t start_bombs)
+{
+    ASSERT(pages.back < 2);
+
+    if (m_Miss.frame == 0) {
+        Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+        m_Miss.active = 1;
+        m_Miss.stage_misses++;
+        Score_Commit();
+        Performance_CountMiss();
+        M_MissSparks(pages.back, 16);
+    }
+    M_SyncCurrent(pages.back);
+    m_Miss.frame++;
+    if (m_Miss.frame < 24) {
+        M_PutPlayer(
+            patterns, m_Player.position[pages.back], pages.scroll,
+            4 + (m_Miss.frame >> 2), false);
+    } else if (m_Miss.frame == 24) {
+        Player_BeginInvincibility(MISS_INVINCIBILITY_FRAMES);
+        Performance_MissPenalty();
+        M_MissSparks(pages.back, 32);
+        if (g_Score->lives == 0) {
+            m_Miss.frame = 0;
+            m_Miss.item_gameover = 1;
+            M_MissItems(pages.back);
+            m_Miss.item_gameover = 0;
+            M_Kill();
+        } else {
+            ASSERT(g_Shots->weapon.level < sizeof(m_Power));
+            Player_SetPower(m_Power[g_Shots->weapon.level]);
+            Shots_SetWeaponLevel(Hud_Power(m_Player.power));
+            M_MissItems(pages.back);
+        }
+    } else if (m_Miss.frame < 43) {
+        M_MoveMissY(pages.back, 4);
+    } else if (m_Miss.frame == 43) {
+        Score_LoseLife((int8_t)start_bombs);
+        Hud_Lives(g_Score->lives);
+        Hud_Bombs(g_Score->bombs);
+        M_MissSparks(pages.back, 16);
+        M_Respawn();
+    } else if (m_Miss.frame < 68) {
+        M_MoveMissY(pages.back, -2);
+        M_PutPlayer(
+            patterns, m_Player.position[pages.back], pages.scroll, 0, false);
+    } else {
+        m_Miss.frame = 0;
+        m_Miss.active = 0;
+        M_ClearHit();
     }
 }
 
@@ -218,7 +313,7 @@ bool Player_Update(
     }
     Shots_Update(pages, reduce_effects, frame, patterns);
     if (m_Player.hit != 0) {
-        Player_UpdateMiss(pages, patterns, start_bombs);
+        M_UpdateMiss(pages, patterns, start_bombs);
         if (m_Player.hit == 255) {
             m_Player.hit = 0;
             return true;
@@ -249,16 +344,6 @@ void Player_Hit(void)
     m_Player.hit = 1;
 }
 
-void Player_ClearHit(void)
-{
-    m_Player.hit = 0;
-}
-
-void Player_Kill(void)
-{
-    m_Player.hit = 255;
-}
-
 void Player_BeginInvincibility(const uint8_t frames)
 {
     m_Player.invincibility = frames;
@@ -272,13 +357,6 @@ void Player_SetPower(const uint8_t power)
 void Player_AddPower(const int16_t delta)
 {
     m_Player.power = (uint8_t)(m_Player.power + delta);
-}
-
-void Player_Respawn(void)
-{
-    for (size_t page = 0; page < 2; page++) {
-        m_Player.position[page] = (ENTITY_POINT) { 208, 366 };
-    }
 }
 
 void Player_SyncOptions(const uint8_t from, const uint8_t to)
@@ -310,87 +388,9 @@ void Player_PlaceOption(const uint8_t page)
     };
 }
 
-void Player_SyncCurrent(const uint8_t back)
-{
-    m_Player.current = m_Player.position[back];
-}
-
-void Player_MoveMissY(const uint8_t back, const int16_t dy)
-{
-    m_Player.position[back].y =
-        Math16_Wrap((int32_t)m_Player.position[back].y + dy);
-}
-
-void Player_InitMiss(void)
-{
-    memset(&m_Miss, 0, sizeof(m_Miss));
-}
-
-void Player_ResetMissStage(void)
-{
-    m_Miss.stage_misses = 0;
-    m_Miss.frame = 0;
-    m_Miss.active = 0;
-}
-
 void Player_ClearMissGameOver(void)
 {
     m_Miss.item_gameover = 0;
-}
-
-void Player_UpdateMiss(
-    const PLAYFIELD_PAGES pages, const PATTERN_BANK *const patterns,
-    const uint8_t start_bombs)
-{
-    ASSERT(pages.back < 2);
-
-    if (m_Miss.frame == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
-        m_Miss.active = 1;
-        m_Miss.stage_misses++;
-        Score_Commit();
-        Performance_CountMiss();
-        M_MissSparks(pages.back, 16);
-    }
-    Player_SyncCurrent(pages.back);
-    m_Miss.frame++;
-    if (m_Miss.frame < 24) {
-        M_PutPlayer(
-            patterns, m_Player.position[pages.back], pages.scroll,
-            4 + (m_Miss.frame >> 2), false);
-    } else if (m_Miss.frame == 24) {
-        Player_BeginInvincibility(MISS_INVINCIBILITY_FRAMES);
-        Performance_MissPenalty();
-        M_MissSparks(pages.back, 32);
-        if (g_Score->lives == 0) {
-            m_Miss.frame = 0;
-            m_Miss.item_gameover = 1;
-            M_MissItems(pages.back);
-            m_Miss.item_gameover = 0;
-            Player_Kill();
-        } else {
-            ASSERT(g_Shots->weapon.level < sizeof(m_Power));
-            Player_SetPower(m_Power[g_Shots->weapon.level]);
-            Shots_SetWeaponLevel(Hud_Power(m_Player.power));
-            M_MissItems(pages.back);
-        }
-    } else if (m_Miss.frame < 43) {
-        Player_MoveMissY(pages.back, 4);
-    } else if (m_Miss.frame == 43) {
-        Score_LoseLife((int8_t)start_bombs);
-        Hud_Lives(g_Score->lives);
-        Hud_Bombs(g_Score->bombs);
-        M_MissSparks(pages.back, 16);
-        Player_Respawn();
-    } else if (m_Miss.frame < 68) {
-        Player_MoveMissY(pages.back, -2);
-        M_PutPlayer(
-            patterns, m_Player.position[pages.back], pages.scroll, 0, false);
-    } else {
-        m_Miss.frame = 0;
-        m_Miss.active = 0;
-        Player_ClearHit();
-    }
 }
 
 void Player_DrawScene(const PATTERN_BANK *const patterns)

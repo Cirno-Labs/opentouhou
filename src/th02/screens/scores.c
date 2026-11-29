@@ -78,10 +78,16 @@ static void M_NameString(
     Text_PutGaijiString(10, 6 + place, name, attribute);
 }
 
+static uint8_t M_Letter(const uint8_t col, const uint8_t row)
+{
+    ASSERT(col < 17 && row < 3);
+    return m_Alphabet[row][col];
+}
+
 static void M_EntryAlphabet(
     const uint8_t col, const uint8_t row, const uint16_t attribute)
 {
-    Text_PutGaiji(10 + col * 2, 18 + row, Scores_Alphabet(col, row), attribute);
+    Text_PutGaiji(10 + col * 2, 18 + row, M_Letter(col, row), attribute);
 }
 
 static void M_EntryTable(
@@ -284,12 +290,6 @@ int32_t Scores_MainScore(const int32_t internal_score, const uint16_t continues)
     return (int32_t)((uint32_t)internal_score * 10u + continues);
 }
 
-uint8_t Scores_Alphabet(const uint8_t col, const uint8_t row)
-{
-    ASSERT(col < 17 && row < 3);
-    return m_Alphabet[row][col];
-}
-
 static void M_MenuInit(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
@@ -380,7 +380,7 @@ static HIGH_SCORE_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
         uint8_t *const name = m_Menu.section->records[m_Menu.place].name_glyphs;
         if ((keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
             if (m_Menu.row != 2 || m_Menu.col < 13) {
-                name[m_Menu.name_pos] = Scores_Alphabet(m_Menu.col, m_Menu.row);
+                name[m_Menu.name_pos] = M_Letter(m_Menu.col, m_Menu.row);
                 if (m_Menu.name_pos == 5) {
                     M_Alphabet(TRAM_WHITE);
                     m_Menu.col = 16;

@@ -11,7 +11,63 @@
 
 #include <string.h>
 
-void Ending_DrawImage(
+typedef enum {
+    ENDING_TEXT_INPUT,
+    ENDING_TEXT_DELAY,
+    ENDING_TEXT_DONE,
+} ENDING_TEXT_WAIT;
+
+typedef struct {
+    ENDING_TEXT_WAIT wait;
+    uint16_t frames;
+} ENDING_TEXT_EVENT;
+
+typedef enum {
+    ENDING_TEXT_BEGIN,
+    ENDING_TEXT_REVEAL,
+    ENDING_TEXT_REVEAL_WAIT,
+    ENDING_TEXT_HOLD,
+    ENDING_TEXT_HOLD_WAIT,
+    ENDING_TEXT_FINISHED,
+} ENDING_TEXT_PHASE;
+
+typedef struct {
+    const DRAW_TEXT *line;
+    int16_t left;
+    int16_t top;
+    uint16_t length;
+    uint16_t cursor;
+    uint16_t frames_per_pair;
+    uint16_t style;
+    uint16_t keys;
+    uint8_t holds;
+    bool fast_forward;
+    ENDING_TEXT_PHASE phase;
+} ENDING_TEXT;
+
+typedef struct {
+    int16_t radii[5];
+    uint8_t angles[5];
+    uint8_t speed;
+    uint8_t step;
+} ENDING_ROTATION;
+
+typedef enum {
+    ENDING_CREDIT_PROGRAM,
+    ENDING_CREDIT_GRAPHICS,
+    ENDING_CREDIT_MUSIC,
+    ENDING_CREDIT_TESTERS,
+} ENDING_CREDIT;
+
+typedef struct {
+    const ENDING_REVEAL_MASKS *masks;
+    int16_t left;
+    int16_t top;
+    uint16_t columns;
+    uint8_t step;
+} ENDING_REVEAL;
+
+static void M_DrawImage(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image)
 {
     ASSERT((uint32_t)image < ENDING_IMAGE_COUNT && g_Grcg->mode == 0);
@@ -22,7 +78,7 @@ void Ending_DrawImage(
         0, 0);
 }
 
-void Ending_ApplyImagePalette(
+static void M_ApplyImagePalette(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image)
 {
     ASSERT((uint32_t)image < ENDING_IMAGE_COUNT);
@@ -30,7 +86,7 @@ void Ending_ApplyImagePalette(
     Palette_Show();
 }
 
-void Ending_RecolorImage(
+static void M_RecolorImage(
     const ENDING_IMAGES *const images, const ENDING_COLOR color)
 {
     ASSERT((uint32_t)color < ENDING_COLOR_COUNT);
@@ -51,16 +107,7 @@ static ENDING_TEXT_EVENT M_Input(ENDING_TEXT *const text)
     return (ENDING_TEXT_EVENT) { ENDING_TEXT_INPUT, 0 };
 }
 
-static ENDING_TEXT_EVENT M_FinishText(ENDING_TEXT *const text)
-{
-    if (text->fast_forward) {
-        Ending_ClearText();
-    }
-    text->phase = ENDING_TEXT_FINISHED;
-    return (ENDING_TEXT_EVENT) { ENDING_TEXT_DONE, 0 };
-}
-
-void Ending_ClearText(void)
+static void M_ClearText(void)
 {
     Draw_ChargerSetColor(0);
     uint8_t *const page = g_Video.pages[g_Video.drawing_page];
@@ -70,7 +117,16 @@ void Ending_ClearText(void)
     Draw_ChargerOff();
 }
 
-void Ending_PutText(
+static ENDING_TEXT_EVENT M_FinishText(ENDING_TEXT *const text)
+{
+    if (text->fast_forward) {
+        M_ClearText();
+    }
+    text->phase = ENDING_TEXT_FINISHED;
+    return (ENDING_TEXT_EVENT) { ENDING_TEXT_DONE, 0 };
+}
+
+static void M_PutText(
     const DRAW_TEXT *const line, const uint16_t bytes, const int16_t left,
     const int16_t top, const uint16_t style)
 {
@@ -87,7 +143,7 @@ void Ending_PutText(
     Draw_Text(line->glyphs, count, left, top, style);
 }
 
-void Ending_BeginText(
+static void M_BeginText(
     ENDING_TEXT *const text, const DRAW_TEXT *const line, const int16_t left,
     const int16_t top, const uint16_t length, const uint16_t frames_per_pair,
     const uint16_t style, const bool fast_forward)
@@ -104,7 +160,8 @@ void Ending_BeginText(
     text->holds = 20;
 }
 
-ENDING_TEXT_EVENT Ending_StepText(
+// Keeps retail's counter resets on zero frames and fast-forward delays.
+static ENDING_TEXT_EVENT M_StepText(
     ENDING_TEXT *const text, const INPUT_SAMPLE *const sample)
 {
     if (text->phase == ENDING_TEXT_FINISHED) {
@@ -123,8 +180,7 @@ ENDING_TEXT_EVENT Ending_StepText(
     if (text->phase == ENDING_TEXT_REVEAL) {
         const uint16_t cursor = text->cursor;
         text->cursor += 2;
-        Ending_PutText(
-            text->line, text->cursor, text->left, text->top, text->style);
+        M_PutText(text->line, text->cursor, text->left, text->top, text->style);
         if (fast && (cursor & 3) == 0) {
             return M_Input(text);
         }
@@ -202,7 +258,7 @@ static void M_RevealCell(
     Draw_ChargerOff();
 }
 
-void Ending_BeginRotation(
+static void M_BeginRotation(
     ENDING_ROTATION *const rotation, const uint8_t speed, const uint8_t angle)
 {
     memset(rotation, 0, sizeof(*rotation));
@@ -213,7 +269,7 @@ void Ending_BeginRotation(
     }
 }
 
-bool Ending_StepRotation(ENDING_ROTATION *const rotation)
+static bool M_StepRotation(ENDING_ROTATION *const rotation)
 {
     if (rotation->step > 20) {
         return true;
@@ -252,7 +308,8 @@ bool Ending_StepRotation(ENDING_ROTATION *const rotation)
     return false;
 }
 
-RESULT Ending_LoadRevealMasks(VFS *const files, ENDING_REVEAL_MASKS *const out)
+static RESULT M_LoadRevealMasks(
+    VFS *const files, ENDING_REVEAL_MASKS *const out)
 {
     memset(out, 0, sizeof(*out));
     uint8_t *verdict;
@@ -276,7 +333,8 @@ RESULT Ending_LoadRevealMasks(VFS *const files, ENDING_REVEAL_MASKS *const out)
     return result;
 }
 
-void Ending_BeginReveal(
+// Even an empty row takes three ten-frame waits.
+static void M_BeginReveal(
     ENDING_REVEAL *const reveal, const ENDING_REVEAL_MASKS *const masks,
     const int16_t left, const int16_t top, const uint16_t columns)
 {
@@ -290,7 +348,7 @@ void Ending_BeginReveal(
     reveal->columns = columns;
 }
 
-bool Ending_StepReveal(ENDING_REVEAL *const reveal)
+static bool M_StepReveal(ENDING_REVEAL *const reveal)
 {
     if (reveal->step == ENDING_REVEAL_STEPS) {
         return true;
@@ -304,18 +362,18 @@ bool Ending_StepReveal(ENDING_REVEAL *const reveal)
     return false;
 }
 
-void Ending_DrawStage(
+static void M_DrawStage(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image,
     const bool apply_palette)
 {
     Video_AccessPage(1);
     if (apply_palette) {
-        Ending_ApplyImagePalette(images, image);
+        M_ApplyImagePalette(images, image);
     }
-    Ending_DrawImage(images, image);
+    M_DrawImage(images, image);
 }
 
-void Ending_CopyQuarter(
+static void M_CopyQuarter(
     const int16_t left, const int16_t top, const uint8_t quarter,
     const int16_t source_top, const int16_t rows)
 {
@@ -343,7 +401,8 @@ void Ending_CopyQuarter(
     Draw_ChargerOff();
 }
 
-void Ending_DrawCredits(
+// As in retail, the last two lines fall below the cleared rectangle.
+static void M_DrawCredits(
     const ENDING_LABELS *const labels, const ENDING_CREDIT section)
 {
     ASSERT(
@@ -370,11 +429,12 @@ void Ending_DrawCredits(
     Draw_ChargerOff();
     for (size_t i = first[section]; i < first[section + 1]; i++) {
         const DRAW_TEXT *const text = &labels->text[lines[i].label];
-        Ending_PutText(text, UINT16_MAX, lines[i].x, lines[i].y, 0x2f);
+        M_PutText(text, UINT16_MAX, lines[i].x, lines[i].y, 0x2f);
     }
 }
 
-void Ending_DrawVerdictRow(
+// Skill 77 has its own title.
+static void M_DrawVerdictRow(
     const ENDING_LABELS *const labels, const ENDING_TEXT_SCRIPT *const titles,
     const GAIJI *const gaiji, const SESSION *const session, const uint8_t row,
     const uint16_t style)
@@ -387,8 +447,7 @@ void Ending_DrawVerdictRow(
     const ENDING_LABEL label =
         row == 8 ? ENDING_LABEL_COPYRIGHT : ENDING_LABEL_THANK_YOU + row;
     const int16_t top = 96 + row * 32;
-    Ending_PutText(
-        &labels->text[label], UINT16_MAX, row == 0 ? 24 : 64, top, style);
+    M_PutText(&labels->text[label], UINT16_MAX, row == 0 ? 24 : 64, top, style);
     switch (row) {
     case 1:
         M_Score(gaiji, session->score, top);
@@ -433,7 +492,7 @@ void Ending_DrawVerdictRow(
             divisor /= 10;
         }
         Draw_GaijiString(gaiji, 192, top, 16, digits, 15);
-        Ending_PutText(
+        M_PutText(
             &titles->lines[M_SkillTitle(skill)], UINT16_MAX, 240, top, style);
         break;
     }
@@ -521,7 +580,7 @@ static void M_Version(const int16_t top)
 
 static void M_StageCredits(const ENDING_IMAGE image, const bool palette)
 {
-    Ending_DrawStage(&m_Credits.assets->images, image, palette);
+    M_DrawStage(&m_Credits.assets->images, image, palette);
     Video_AccessPage(0);
 }
 
@@ -532,38 +591,37 @@ static void M_PictureCredits(void)
         M_StageCredits(ENDING_IMAGE_CREDITS_1, true);
     }
     if (image == 2 || image == 5) {
-        Ending_CopyQuarter(32, 100, m_Pictures[image].quarter, 0, 200);
+        M_CopyQuarter(32, 100, m_Pictures[image].quarter, 0, 200);
     }
     if (image == 7) {
-        Ending_ApplyImagePalette(
-            &m_Credits.assets->images, ENDING_IMAGE_CREDITS_3);
+        M_ApplyImagePalette(&m_Credits.assets->images, ENDING_IMAGE_CREDITS_3);
     }
     if (m_Pictures[image].section >= 0) {
-        Ending_DrawCredits(
+        M_DrawCredits(
             &m_Credits.assets->labels,
             (ENDING_CREDIT)m_Pictures[image].section);
     }
     if (m_Pictures[image].color >= 0) {
-        Ending_RecolorImage(
+        M_RecolorImage(
             &m_Credits.assets->images, (ENDING_COLOR)m_Pictures[image].color);
     }
-    Ending_BeginRotation(
+    M_BeginRotation(
         &m_Credits.rotation, m_Pictures[image].speed, m_Pictures[image].angle);
 }
 
-void Ending_InitCredits(void)
+static void M_InitCredits(void)
 {
     memset(&m_Credits, 0, sizeof(m_Credits));
 }
 
-void Ending_BeginCredits(const ENDING_ASSETS *const assets)
+static void M_BeginCredits(const ENDING_ASSETS *const assets)
 {
-    Ending_InitCredits();
+    M_InitCredits();
     m_Credits.assets = assets;
     m_Credits.title_top = 184;
 }
 
-bool Ending_UpdateCredits(
+static bool M_UpdateCredits(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
@@ -615,7 +673,7 @@ bool Ending_UpdateCredits(
             return false;
 
         case CREDITS_HEADING:
-            Ending_BeginText(
+            M_BeginText(
                 &m_Credits.text,
                 &m_Credits.assets->labels.text[ENDING_LABEL_CREDITS_TITLE], 432,
                 192, 20, 12, 0x2f, false);
@@ -628,7 +686,7 @@ bool Ending_UpdateCredits(
             }
             ENDING_TEXT_EVENT event;
             do {
-                event = Ending_StepText(&m_Credits.text, input);
+                event = M_StepText(&m_Credits.text, input);
             } while (event.wait == ENDING_TEXT_INPUT);
             if (event.wait == ENDING_TEXT_DELAY) {
                 M_DelayCredits(event.frames);
@@ -647,12 +705,11 @@ bool Ending_UpdateCredits(
             if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
                 return false;
             }
-            if (!Ending_StepRotation(&m_Credits.rotation)) {
+            if (!M_StepRotation(&m_Credits.rotation)) {
                 M_DelayCredits(1);
                 return false;
             }
-            Ending_CopyQuarter(
-                32, 100, m_Pictures[m_Credits.image].quarter, 0, 200);
+            M_CopyQuarter(32, 100, m_Pictures[m_Credits.image].quarter, 0, 200);
             M_DelayCredits(4);
             m_Credits.phase = CREDITS_PICTURE_HOLD;
             return false;
@@ -663,8 +720,7 @@ bool Ending_UpdateCredits(
             }
             Palette_SetTone(100);
             if (m_Credits.image == 0) {
-                Ending_DrawCredits(
-                    &m_Credits.assets->labels, ENDING_CREDIT_PROGRAM);
+                M_DrawCredits(&m_Credits.assets->labels, ENDING_CREDIT_PROGRAM);
             } else if (m_Credits.image == 2 || m_Credits.image == 6) {
                 M_StageCredits(
                     m_Credits.image == 2 ? ENDING_IMAGE_CREDITS_2
@@ -784,12 +840,12 @@ static void M_StoryMusic(const STORY_MUSIC song)
 
 static void M_StageStory(const ENDING_IMAGE image)
 {
-    Ending_DrawStage(&m_Story.assets->images, image, true);
+    M_DrawStage(&m_Story.assets->images, image, true);
 }
 
 static void M_PictureStory(const uint8_t quarter)
 {
-    Ending_CopyQuarter(160, 100, quarter, 0, 200);
+    M_CopyQuarter(160, 100, quarter, 0, 200);
 }
 
 static void M_BeforeLine(void)
@@ -821,7 +877,7 @@ static void M_BeforeLine(void)
         } else if (line == 12 || line == 29 || line == 53 || line == 75) {
             M_PictureStory(3);
         } else if (line == 14) {
-            Ending_RecolorImage(&m_Story.assets->images, ENDING_COLOR_STORY_3);
+            M_RecolorImage(&m_Story.assets->images, ENDING_COLOR_STORY_3);
         } else if (line == 16 || line == 40 || line == 67 || line == 84) {
             M_FadeStory(PALETTE_BLACK_OUT, 2, STORY_CHANGE_PICTURE);
         }
@@ -842,7 +898,7 @@ static void M_Line(void)
     const ENDING_TEXT_SCRIPT *const script =
         &m_Story.assets->story[m_Story.route];
     ASSERT(m_Story.line < script->count);
-    Ending_BeginText(
+    M_BeginText(
         &m_Story.text, &script->lines[m_Story.line], 144, 332, 44, speed,
         (uint16_t)(0x20 | (color == 0 ? 15 : color)), m_Story.line != last);
     m_Story.phase = STORY_LINE;
@@ -878,7 +934,7 @@ static void M_Scroll(void)
     for (size_t y = 300; y-- > 102;) {
         memmove(page + y * 640 + 160, page + (y - 2) * 640 + 160, 320);
     }
-    Ending_CopyQuarter(160, 100, 3, (int16_t)(198 - m_Story.scroll * 2), 2);
+    M_CopyQuarter(160, 100, 3, (int16_t)(198 - m_Story.scroll * 2), 2);
     m_Story.scroll++;
     M_DelayStory(1, STORY_SCROLL);
 }
@@ -898,17 +954,17 @@ static void M_Shift(void)
     M_DelayStory(1, STORY_SHIFT);
 }
 
-void Ending_InitStory(void)
+static void M_InitStory(void)
 {
     memset(&m_Story, 0, sizeof(m_Story));
 }
 
-void Ending_BeginStory(
+static void M_BeginStory(
     const ENDING_ASSETS *const assets, const SESSION *const session,
     const STORY_AUDIO music, void *const music_context)
 {
     ASSERT(session->shot_type <= 2);
-    Ending_InitStory();
+    M_InitStory();
     m_Story.assets = assets;
     m_Story.music = music;
     m_Story.music_context = music_context;
@@ -918,7 +974,7 @@ void Ending_BeginStory(
     m_Story.left = 160;
 }
 
-bool Ending_UpdateStory(
+static bool M_UpdateStory(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
@@ -953,8 +1009,7 @@ bool Ending_UpdateStory(
             break;
 
         case STORY_LINE: {
-            const ENDING_TEXT_EVENT event =
-                Ending_StepText(&m_Story.text, input);
+            const ENDING_TEXT_EVENT event = M_StepText(&m_Story.text, input);
             if (event.wait == ENDING_TEXT_DELAY) {
                 M_DelayStory(event.frames, STORY_LINE);
             } else if (event.wait == ENDING_TEXT_DONE) {
@@ -993,7 +1048,7 @@ bool Ending_UpdateStory(
 
         case STORY_CREDITS_MUSIC:
             M_StoryMusic(STORY_MUSIC_CREDITS);
-            Ending_ClearText();
+            M_ClearText();
             M_FadeStory(PALETTE_WHITE_IN, 4, STORY_MEASURE_BEGIN);
             break;
 
@@ -1090,30 +1145,29 @@ static void M_FadeVerdict(
     m_Verdict.phase = phase;
 }
 
-void Ending_InitVerdict(void)
+static void M_InitVerdict(void)
 {
     memset(&m_Verdict, 0, sizeof(m_Verdict));
 }
 
-void Ending_BeginVerdict(
+static void M_BeginVerdict(
     const ENDING_ASSETS *const assets, const SESSION *const session,
     const ENDING_STORY route, const uint16_t style)
 {
     ASSERT(route >= ENDING_STORY_BAD && route < ENDING_STORY_COUNT);
-    Ending_InitVerdict();
+    M_InitVerdict();
     m_Verdict.assets = assets;
     m_Verdict.session = session;
     m_Verdict.route = route;
     m_Verdict.style = style;
 }
 
-bool Ending_UpdateVerdict(const INPUT_SAMPLE *const input)
+static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
 {
     for (;;) {
         switch (m_Verdict.phase) {
         case VERDICT_PREPARE:
-            Ending_DrawStage(
-                &m_Verdict.assets->images, ENDING_IMAGE_VERDICT, true);
+            M_DrawStage(&m_Verdict.assets->images, ENDING_IMAGE_VERDICT, true);
             Video_CopyPage(0);
             M_FadeVerdict(PALETTE_BLACK_IN, 4, VERDICT_FADE_IN);
             return false;
@@ -1134,13 +1188,13 @@ bool Ending_UpdateVerdict(const INPUT_SAMPLE *const input)
             const VERDICT_ROW_LAYOUT *const row = &m_Rows[m_Verdict.row];
             if (row->draw) {
                 Video_AccessPage(1);
-                Ending_DrawVerdictRow(
+                M_DrawVerdictRow(
                     &m_Verdict.assets->labels,
                     &m_Verdict.assets->verdict[m_Verdict.route],
                     &m_Verdict.assets->gaiji, m_Verdict.session, row->row,
                     m_Verdict.style);
             }
-            Ending_BeginReveal(
+            M_BeginReveal(
                 &m_Verdict.reveal, &m_Verdict.assets->masks, row->left,
                 (int16_t)(96 + row->row * 32), row->columns);
             m_Verdict.phase = VERDICT_REVEAL;
@@ -1151,7 +1205,7 @@ bool Ending_UpdateVerdict(const INPUT_SAMPLE *const input)
             if (!Wait_Ready(&m_Verdict.wait, nullptr, 0)) {
                 return false;
             }
-            if (!Ending_StepReveal(&m_Verdict.reveal)) {
+            if (!M_StepReveal(&m_Verdict.reveal)) {
                 M_DelayVerdict(10);
                 return false;
             }
@@ -1227,8 +1281,8 @@ static void M_FinishEnding(void)
     if (m_Ending.session->rank == SESSION_EXTRA_RANK) {
         Palette_SetTone(0);
     }
-    Ending_ApplyImagePalette(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
-    Ending_DrawImage(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
+    M_ApplyImagePalette(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
+    M_DrawImage(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
     M_FadeEnding(PALETTE_BLACK_IN, 2);
     m_Ending.phase = ENDING_FINISH_IN;
 }
@@ -1236,9 +1290,9 @@ static void M_FinishEnding(void)
 void Ending_Init(void)
 {
     memset(&m_Ending, 0, sizeof(m_Ending));
-    Ending_InitStory();
-    Ending_InitCredits();
-    Ending_InitVerdict();
+    M_InitStory();
+    M_InitCredits();
+    M_InitVerdict();
 }
 
 void Ending_Begin(
@@ -1290,31 +1344,31 @@ bool Ending_Update(
                 M_FinishEnding();
                 return false;
             }
-            Ending_BeginStory(
+            M_BeginStory(
                 m_Ending.assets, m_Ending.session, m_Ending.music,
                 m_Ending.music_context);
             m_Ending.phase = ENDING_STORY_SCENE;
             break;
 
         case ENDING_STORY_SCENE:
-            if (!Ending_UpdateStory(input, music_active, measure)) {
+            if (!M_UpdateStory(input, music_active, measure)) {
                 return false;
             }
-            Ending_BeginCredits(m_Ending.assets);
+            M_BeginCredits(m_Ending.assets);
             m_Ending.phase = ENDING_CREDITS;
             break;
 
         case ENDING_CREDITS:
-            if (!Ending_UpdateCredits(input, music_active, measure)) {
+            if (!M_UpdateCredits(input, music_active, measure)) {
                 return false;
             }
-            Ending_BeginVerdict(
+            M_BeginVerdict(
                 m_Ending.assets, m_Ending.session, m_Ending.route, 0x2f);
             m_Ending.phase = ENDING_VERDICT;
             break;
 
         case ENDING_VERDICT:
-            if (!Ending_UpdateVerdict(input)) {
+            if (!M_UpdateVerdict(input)) {
                 return false;
             }
             if (m_Ending.extra_unlocked
@@ -1342,8 +1396,8 @@ bool Ending_Update(
                 m_Ending.session->rank == SESSION_EXTRA_RANK
                 ? ENDING_IMAGE_EXTRA_CLEAR
                 : ENDING_IMAGE_EXTRA_UNLOCK;
-            Ending_ApplyImagePalette(&m_Ending.assets->images, image);
-            Ending_DrawImage(&m_Ending.assets->images, image);
+            M_ApplyImagePalette(&m_Ending.assets->images, image);
+            M_DrawImage(&m_Ending.assets->images, image);
             Wait_Key(&m_Ending.wait, input);
             m_Ending.phase = ENDING_FINISH_KEY;
             return false;
@@ -1398,7 +1452,7 @@ static RESULT M_LoadAll(
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     MUST(Scripts_LoadEndingLabels(font, allocator, &out->labels));
-    MUST(Ending_LoadRevealMasks(files, &out->masks));
+    MUST(M_LoadRevealMasks(files, &out->masks));
     static const char *const paths[ENDING_STORY_COUNT] = { "end1.txt",
                                                            "end2.txt" };
     for (size_t i = 0; i < ENDING_STORY_COUNT; i++) {

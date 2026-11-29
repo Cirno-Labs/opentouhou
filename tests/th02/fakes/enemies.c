@@ -5,7 +5,6 @@
 #include <string.h>
 
 ENEMIES fake_Enemies;
-const ENEMIES *const g_Enemies = &fake_Enemies;
 
 void Enemies_Init(void)
 {
@@ -16,13 +15,6 @@ void Enemies_Init(void)
 void Enemies_ResetStage(void)
 {
     Fake_Called("Enemies_ResetStage");
-}
-
-void Enemies_Add(
-    const uint8_t back, const int16_t left, const int16_t top,
-    const uint8_t slot, const int16_t formation)
-{
-    Fake_Called("Enemies_Add");
 }
 
 void Enemies_Spawn(

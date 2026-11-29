@@ -6,27 +6,6 @@
 #include "th02/display/patterns.h"
 #include "th02/playfield.h"
 
-#define PILLAR_COUNT 12
-
-typedef struct {
-    uint8_t state;
-    uint8_t phase;
-    ENTITY_POINT position;
-    int16_t frames;
-    int16_t duration;
-    uint8_t cel;
-    uint8_t pattern;
-} PILLAR;
-
-typedef struct {
-    PILLAR slots[PILLAR_COUNT];
-    ENTITY_POINT current;
-    uint8_t frames_new;
-    bool enabled;
-} PILLARS;
-
-extern const PILLARS *const g_Pillars;
-
 // Clears the pillars, once per run.
 void Pillars_Init(void);
 

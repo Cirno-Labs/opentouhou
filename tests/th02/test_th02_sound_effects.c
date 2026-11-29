@@ -103,9 +103,7 @@ TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     MUSIC_FADE wait;
-    MUSIC_FADE expected_wait;
     Audio_InitFade(&wait);
-    Audio_InitFade(&expected_wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
@@ -121,8 +119,10 @@ TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
     Pmd_Render(sound.expected, nullptr, 480);
     Pmd_Effect(sound.expected, 16);
     TestSound_Check(&sound, -1);
-    Audio_AdvanceFade(&expected_wait, 960);
-    CHECK(memcmp(&wait, &expected_wait, sizeof(wait)) == 0);
+    // 960 samples are one Timer A overflow and 61440 of the next.
+    CHECK_EQ_INT(wait.phase, 61440);
+    CHECK_EQ_INT(wait.timer_a, 1);
+    CHECK_EQ_INT(wait.volume + wait.speed, 0);
     CHECK(!Audio_Failed());
     Audio_InitClock(nullptr, nullptr, nullptr);
     TestSound_Free(&sound);
@@ -169,9 +169,7 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     MUSIC_FADE wait;
-    MUSIC_FADE expected_wait;
     Audio_InitFade(&wait);
-    Audio_InitFade(&expected_wait);
     Audio_InitClock(sound.actual, nullptr, &wait);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
@@ -183,8 +181,8 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     TestSound_Check(&sound, 2);
-    Audio_AdvanceFade(&expected_wait, 480);
-    CHECK(memcmp(&wait, &expected_wait, sizeof(wait)) == 0);
+    CHECK_EQ_INT(wait.phase, 480 * 832);
+    CHECK_EQ_INT(wait.timer_a + wait.volume + wait.speed, 0);
     CHECK(!Audio_Failed());
     Audio_InitClock(nullptr, nullptr, nullptr);
     TestSound_Free(&sound);

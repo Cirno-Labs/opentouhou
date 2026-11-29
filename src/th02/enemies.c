@@ -17,7 +17,6 @@
 #include <string.h>
 
 static ENEMIES m_Enemies;
-const ENEMIES *const g_Enemies = &m_Enemies;
 
 static uint8_t M_Read(const STAGE_SCRIPT *const script, const int32_t offset)
 {
@@ -351,7 +350,7 @@ void Enemies_ResetStage(void)
     m_Enemies.line = 0;
 }
 
-void Enemies_Add(
+static void M_Add(
     const uint8_t back, const int16_t left, const int16_t top,
     const uint8_t slot, const int16_t formation)
 {
@@ -395,7 +394,7 @@ void Enemies_Spawn(
         ASSERT(formation >= 0 && formation < data->formation_count);
         for (uint8_t slot = 0; slot < ENEMY_COUNT; slot++) {
             if (m_Enemies.slots[slot].state == ENTITY_FREE) {
-                Enemies_Add(
+                M_Add(
                     back, (int16_t)((column + 1) * 8 + 16),
                     data->formations[formation].spawn_top, slot, formation);
                 break;

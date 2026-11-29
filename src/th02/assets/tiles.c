@@ -51,22 +51,8 @@ RESULT Tiles_LoadSheet(
     return OK;
 }
 
-static RESULT M_Load(
-    VFS *const files, char *const path, BACKGROUND_ASSETS *const out)
-{
-    READER reader;
-    MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT map = Tiles_LoadMap(&reader, &out->allocator, &out->map);
-    Reader_Close(&reader);
-    MUST(map, "%s", path);
-    memcpy(path + 7, "mpn", 3);
-    MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT tiles = Tiles_LoadSheet(&reader, &out->allocator, &out->tiles);
-    Reader_Close(&reader);
-    return tiles;
-}
-
-RESULT Tiles_LoadMap(
+// Loads a map, skipping its unchecked ten-byte header.
+static RESULT M_LoadMap(
     READER *const reader, const ALLOCATOR *const allocator, MAP *const out)
 {
     *out = (MAP) {};
@@ -87,6 +73,21 @@ RESULT Tiles_LoadMap(
     memcpy(loaded, sections, sizeof(sections));
     out->sections = loaded;
     return OK;
+}
+
+static RESULT M_Load(
+    VFS *const files, char *const path, BACKGROUND_ASSETS *const out)
+{
+    READER reader;
+    MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader), "%s", path);
+    const RESULT map = M_LoadMap(&reader, &out->allocator, &out->map);
+    Reader_Close(&reader);
+    MUST(map, "%s", path);
+    memcpy(path + 7, "mpn", 3);
+    MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader), "%s", path);
+    const RESULT tiles = Tiles_LoadSheet(&reader, &out->allocator, &out->tiles);
+    Reader_Close(&reader);
+    return tiles;
 }
 
 RESULT Tiles_Load(
