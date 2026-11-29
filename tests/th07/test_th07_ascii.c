@@ -34,6 +34,7 @@ static ANM_INSTR m_Instrs[] = {
     INSTR(20),
     INSTR(-1),
 };
+
 static ANM_SCRIPT m_Scripts[8];
 
 static void M_WriteAnm(const char *const name)

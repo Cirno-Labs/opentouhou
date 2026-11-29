@@ -138,6 +138,7 @@ static RESULT M_LoadBody(
     Reader_Close(&reader);
     return result;
 }
+
 static RESULT M_LoadMasks(
     VFS *const vfs, const ALLOCATOR *const a, B20J_ASSETS *const out)
 {
@@ -149,6 +150,7 @@ static RESULT M_LoadMasks(
     out->flake = shapes + 2 * 8;
     return OK;
 }
+
 static RESULT M_ValidateAssets(const B20J_ASSETS *const a)
 {
     FAIL_IF(a == nullptr, "Missing Konngara assets");
@@ -184,6 +186,7 @@ static RESULT M_ValidateAssets(const B20J_ASSETS *const a)
         "Missing Konngara shape masks");
     return OK;
 }
+
 static RESULT M_LoadAssets(
     VFS *const vfs, const ALLOCATOR *const a, void *const data)
 {
@@ -206,12 +209,14 @@ static RESULT M_LoadAssets(
     *out = loaded;
     return OK;
 }
+
 static void M_Init(void)
 {
     memset(&m_B20J, 0, sizeof(m_B20J));
     m_B20J.ray_previous_x = 999;
     m_B20J.ray_previous_y = 999;
 }
+
 static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const B20J_ASSETS *const assets = data;
@@ -235,6 +240,7 @@ static uint16_t M_Random(const B20J_ASSETS *const assets)
 {
     return MasterRng_Next(&g_Rng);
 }
+
 static void M_Pi(
     const B20J_ASSETS *const assets, const PI_IMAGE *const image,
     const bool colorkey)
@@ -250,6 +256,7 @@ static void M_Pi(
         Palette_Set(&g_Palette, &g_Palette.resource);
     }
 }
+
 static void M_Grx(const B20J_ASSETS *const assets, const int16_t image)
 {
     const GRX *const grx = &assets->body.images[image];
@@ -262,10 +269,12 @@ static void M_Grx(const B20J_ASSETS *const assets, const int16_t image)
                                .key = -1 };
     Video_Blit(&view, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0);
 }
+
 static void M_Head(const B20J_ASSETS *const assets, const int16_t direction)
 {
     BossEntity_Put(&m_B20J.head, 280, 80, direction);
 }
+
 static void M_Face(
     const B20J_ASSETS *const assets, const int16_t expression,
     const int16_t direction)
@@ -277,6 +286,7 @@ static void M_Face(
             &m_B20J.face, 280, 128, (expression - 1) * 3 + direction);
     }
 }
+
 static void M_Direction(
     const B20J_ASSETS *const assets, const int16_t direction)
 {
@@ -295,6 +305,7 @@ static void M_Direction(
     }
     m_B20J.face_direction = direction;
 }
+
 static void M_Expression(
     const B20J_ASSETS *const assets, const int16_t expression)
 {
@@ -311,6 +322,7 @@ static void M_Expression(
     }
     m_B20J.face_expression = expression;
 }
+
 static void M_SlashPut(const B20J_ASSETS *const assets, const int16_t image)
 {
     Video_SelectDrawingPage(1);
@@ -318,10 +330,12 @@ static void M_SlashPut(const B20J_ASSETS *const assets, const int16_t image)
     Video_SelectDrawingPage(0);
     M_Grx(assets, image);
 }
+
 static void M_White(const B20J_ASSETS *const assets)
 {
     Palette_SetColor(&g_Palette, 9, 15, 15, 15);
 }
+
 static void M_WhiteIn(const B20J_ASSETS *const assets)
 {
     int8_t *const col = g_Palette.saved.colors[9];
@@ -336,6 +350,7 @@ static void M_WhiteIn(const B20J_ASSETS *const assets)
     }
     Palette_Set(&g_Palette, &g_Palette.saved);
 }
+
 static void M_BlackOut(const B20J_ASSETS *const assets)
 {
     PALETTE *const colors = &g_Palette.saved;
@@ -348,6 +363,7 @@ static void M_BlackOut(const B20J_ASSETS *const assets)
     }
     Palette_Set(&g_Palette, colors);
 }
+
 static void M_BeginEntrance(const void *const data)
 {
     const B20J_ASSETS *const assets = data;
@@ -376,6 +392,7 @@ static void M_BeginEntrance(const void *const data)
     m_B20J.entrance_stage = B20J_ENTRANCE_SCROLL;
     m_B20J.entrance_active = true;
 }
+
 static bool M_ResumeEntrance(
     const void *const data, const BOSS_CONTEXT *const ctx)
 {
@@ -530,6 +547,7 @@ static void M_Single(
         g_Session.settings.difficulty, x, y, angle, speed, PELLET_REGULAR, 0, 0,
         0);
 }
+
 static void M_Rain(
     const B20J_ASSETS *const assets, const int16_t x, const int16_t y,
     const uint8_t angle, const int16_t speed)
@@ -538,16 +556,19 @@ static void M_Rain(
         g_Session.settings.difficulty, x, y, angle, speed, PELLET_GRAVITY, 1, 0,
         0);
 }
+
 static void M_Group(
     const B20J_ASSETS *const assets, const int16_t x, const int16_t y,
     const int16_t group, const int16_t speed)
 {
     Pellets_AddGroup(g_Session.settings.difficulty, x, y, group, speed);
 }
+
 static uint8_t M_Angle(const int32_t y, const int32_t x)
 {
     return Math16_Angle(Math16_Wrap(y), Math16_Wrap(x));
 }
+
 static void M_Diamond(
     const B20J_ASSETS *const assets, const int16_t left, const int16_t top,
     const uint8_t color)
@@ -565,11 +586,13 @@ static void M_Diamond(
         }
     }
 }
+
 static void M_Erase(
     const B20J_ASSETS *const assets, const int16_t left, const int16_t top)
 {
     Sprite_Restore16(left, top, 16, 8);
 }
+
 static void M_Cross(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -657,11 +680,13 @@ static void M_Cross(const B20J_ASSETS *const assets)
     }
     m_B20J.diamond_edges_frame = 0;
 }
+
 static void M_CupFire(const B20J_ASSETS *const assets, const uint8_t angle)
 {
     M_Single(assets, 328, 188, angle, m_B20J.pattern_state);
     M_Single(assets, 296, 188, angle, m_B20J.pattern_state);
 }
+
 static void M_Cup(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -693,6 +718,7 @@ static void M_Cup(const B20J_ASSETS *const assets)
         m_B20J.status.frame = 0;
     }
 }
+
 static void M_SnakeAim(
     B20J_SNAKES *const s, const B20J_ASSETS *const assets, const int32_t i,
     const int16_t target, const int16_t speed)
@@ -701,6 +727,7 @@ static void M_SnakeAim(
     angle += M_Random(assets) % 2 == 0 ? 40 : -40;
     s->velocity[i] = Math16_Vector(speed, angle);
 }
+
 static void M_SnakeSpawn(
     B20J_SNAKES *const s, const B20J_ASSETS *const assets, const int32_t i,
     const int16_t x, const int16_t y)
@@ -711,6 +738,7 @@ static void M_SnakeSpawn(
     }
     M_SnakeAim(s, assets, i, g_Player->left, 6);
 }
+
 static void M_SnakesUpdate(
     B20J_SNAKES *const s, const B20J_ASSETS *const assets, const int32_t count)
 {
@@ -744,6 +772,7 @@ static void M_SnakesUpdate(
         }
     }
 }
+
 static void M_Snakes(const B20J_ASSETS *const assets, const bool four)
 {
     B20J_SNAKES *const s = four ? &m_B20J.four_snakes : &m_B20J.two_snakes;
@@ -810,6 +839,7 @@ static void M_Snakes(const B20J_ASSETS *const assets, const bool four)
         m_B20J.status.frame = 0;
     }
 }
+
 static void M_Rows(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -875,6 +905,7 @@ static void M_Rows(const B20J_ASSETS *const assets)
         M_Diamond(assets, m_B20J.row_left, m_B20J.row_top, 6);
     }
 }
+
 static void M_Spray(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -904,6 +935,7 @@ static void M_Spray(const B20J_ASSETS *const assets)
         m_B20J.status.frame = 0;
     }
 }
+
 static void M_Ray(
     const B20J_ASSETS *const assets, const int16_t dx, const int16_t dy)
 {
@@ -920,6 +952,7 @@ static void M_Ray(
     m_B20J.ray_x = Math16_Wrap(m_B20J.ray_x + dx);
     m_B20J.ray_y = Math16_Wrap(m_B20J.ray_y + dy);
 }
+
 static void M_Edges(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -978,6 +1011,7 @@ static void M_Edges(const B20J_ASSETS *const assets)
         M_Rain(assets, m_B20J.ray_x, m_B20J.ray_y, M_Random(assets) & 127, 32);
     }
 }
+
 static void M_SlashAnimate(const B20J_ASSETS *const assets)
 {
     const int16_t frames[] = { 50, 60, 100, 120, 140, 160, 170 };
@@ -997,6 +1031,7 @@ static void M_SlashAnimate(const B20J_ASSETS *const assets)
         m_B20J.direction_can_change = true;
     }
 }
+
 static void M_SlashFire(const B20J_ASSETS *const assets, const int32_t pattern)
 {
     const int16_t x = m_B20J.slash_left[pattern];
@@ -1011,6 +1046,7 @@ static void M_SlashFire(const B20J_ASSETS *const assets, const int32_t pattern)
         M_Group(assets, x, y, PELLET_GROUP_SINGLE_AIMED, m_B20J.pattern_state);
     }
 }
+
 static void M_Slash(const B20J_ASSETS *const assets, const int32_t pattern)
 {
     if (m_B20J.status.frame == 10) {
@@ -1071,6 +1107,7 @@ static void M_Slash(const B20J_ASSETS *const assets, const int32_t pattern)
             m_B20J.slash_top[pattern] - (128 / (20 / last_interval)));
     }
 }
+
 static void M_Lasers(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -1099,6 +1136,7 @@ static void M_Lasers(const B20J_ASSETS *const assets)
         M_Group(assets, 410, 70, PELLET_GROUP_THREE_WIDE_AIMED, 72);
     }
 }
+
 static void M_Sleeve(const B20J_ASSETS *const assets)
 {
     if (m_B20J.status.frame == 10) {
@@ -1134,6 +1172,7 @@ static void M_BeginDeath(const B20J_ASSETS *const assets)
     m_B20J.defeat_stage = B20J_DEFEAT_KUJI;
     m_B20J.animation_frame = 7;
 }
+
 static bool M_Death(const B20J_ASSETS *const assets)
 {
     if (!Wait_Ready(&m_B20J.wait, 0)) {
@@ -1229,6 +1268,7 @@ static bool M_Death(const B20J_ASSETS *const assets)
         }
     }
 }
+
 static void M_Hit(void)
 {
     const uint8_t colors[] = { 3, 4, 5 };
@@ -1239,6 +1279,7 @@ static void M_Hit(void)
         &m_B20J.hit, &m_B20J.status.hp, &m_B20J.boss_palette, colors, 3, 10000,
         collision, (BOSS_SHOT_HITBOX) { 288, 120, 96, 40 });
 }
+
 static void M_Next(const B20J_ASSETS *const assets, const int8_t phase)
 {
     m_B20J.status.phase = phase;
@@ -1250,6 +1291,7 @@ static void M_Next(const B20J_ASSETS *const assets, const int8_t phase)
         M_Expression(assets, 0);
     }
 }
+
 static void M_Pattern(const B20J_ASSETS *const assets, const int16_t pattern)
 {
     switch (pattern) {
@@ -1293,6 +1335,7 @@ static void M_Pattern(const B20J_ASSETS *const assets, const int16_t pattern)
         break;
     }
 }
+
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const B20J_ASSETS *const assets = data;

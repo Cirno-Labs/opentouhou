@@ -41,20 +41,24 @@ static const char *const m_RankLabels[] = {
     "　ハード　　",
     "ルナティック",
 };
+
 static const char *const m_Places[] = {
     "　靈　神　", "太元帥明王", "　天　仙　", "　神　仙　", "　地　仙　",
     "　人　仙　", "　仙　女　", "陰　陽　師", "靈　媒　師", "修　業　者",
 };
+
 static const char *const m_Symbols[] = {
     "！", "？", "＃", "＆", "＊", "§", "☆",  "◆",  "∞",
     "∴",  "♂",  "♀",  "…",  "“",  "”", "／", "．", "・",
 };
+
 static const char *const m_Headers[] = {
     "　霊　位　",
     "　　名　　前　　",
     "　　得　　点　　",
     "ステージ・ルート",
 };
+
 static const char m_Title[] = "東方靈異伝　強者の記録　";
 static const char m_Digits[][4] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",

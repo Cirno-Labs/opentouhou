@@ -16,6 +16,7 @@ static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(GAME_INPUT, shoot, "z", "south", "joy_button_0"),
     INPUT_BUTTON(GAME_INPUT, bomb, "x", "east", "joy_button_1"),
 };
+
 static const INPUT_SCHEMA m_Schema = INPUT_SCHEMA_OF(GAME_INPUT, m_Actions, 1);
 
 typedef struct {
@@ -25,6 +26,7 @@ typedef struct {
 static const INPUT_ACTION m_HotkeyActions[] = {
     INPUT_BUTTON(HOTKEYS, screenshot, "f12", nullptr, nullptr),
 };
+
 static const INPUT_SCHEMA m_Hotkeys =
     INPUT_SCHEMA_OF(HOTKEYS, m_HotkeyActions, 1);
 

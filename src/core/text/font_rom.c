@@ -57,6 +57,7 @@ static const char *const m_FullRegistries[] = {
     "JISX0208.1983",
     "JISX0208.1990",
 };
+
 static const char *const m_HalfRegistries[] = { "JISX0201.1976" };
 
 static const char *M_Name(const READER *const reader)

@@ -15,6 +15,7 @@ typedef ARRAY(char *) M_NAMES;
 static const char *const m_FontExtensions[] = {
     ".ttf", ".ttc", ".otf", ".otc", nullptr,
 };
+
 static const char *const m_FileExtensions[] = {
     ".bdf",
     ".bmp",

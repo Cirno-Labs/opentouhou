@@ -12,6 +12,7 @@ static const INPUT_ACTION m_Actions[] = {
 #undef M_BUTTON
 #undef M_STICK
 };
+
 const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(TH07_INPUT, m_Actions, 1);
 BUTTONS g_Buttons;
 

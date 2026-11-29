@@ -42,6 +42,7 @@ static ANM_INSTR m_Instrs[] = {
     INSTR(20, 0),
     INSTR(-1, 0),
 };
+
 static ANM_SCRIPT m_Script = { m_Instrs, 9, 0 };
 
 static void M_Setup(void)

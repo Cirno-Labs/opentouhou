@@ -20,6 +20,7 @@ static const GFX_COLOR m_TextPalette[9] = {
     { 255, 255, 0, 255 },   // Yellow
     { 255, 255, 255, 255 }, // White
 };
+
 // clang-format on
 
 static const GFX_VERTEX m_Vertices[4] = {

@@ -23,6 +23,7 @@ typedef struct {
     PATTERN_BANK patterns;
     PALETTE_STATE before_palette;
 } FIXTURE;
+
 static void M_Init(FIXTURE *const fixture)
 {
     TestPalette_Zero();
@@ -66,11 +67,13 @@ static void M_Init(FIXTURE *const fixture)
     fake_Score.transferred = 17;
     fake_Score.lives = 4;
 }
+
 static void M_Free(FIXTURE *const fixture)
 {
     Patterns_Reset(&fixture->patterns);
     Arena_Free(&fixture->arena);
 }
+
 static uint16_t M_Finish(DIALOGUE_SLIDE *const slide)
 {
     uint16_t frames = 0;
@@ -83,6 +86,7 @@ static uint16_t M_Finish(DIALOGUE_SLIDE *const slide)
     CHECK(memcmp(&before, slide, sizeof(before)) == 0);
     return frames;
 }
+
 TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
 {
     FIXTURE fixture;
@@ -120,6 +124,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK(memcmp(&fake_Background.pages, &scroll, sizeof(scroll)) == 0);
     M_Free(&fixture);
 }
+
 TEST(entry_and_exit_keep_exact_frame_counts_and_restore_only_disabled_tiles)
 {
     const uint8_t modes[] = { TILE_BLACK, TILE_IMAGES, TILE_DISABLED, 3, 255 };
@@ -153,6 +158,7 @@ TEST(entry_and_exit_keep_exact_frame_counts_and_restore_only_disabled_tiles)
         M_Free(&fixture);
     }
 }
+
 TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
 {
     FIXTURE fixture;
@@ -171,6 +177,7 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
     CHECK(memcmp(g_Palette, &before_palette, sizeof(before_palette)) == 0);
     M_Free(&fixture);
 }
+
 TEST(built_in_script_metadata_loads_counts_faces_and_digits)
 {
     DIALOGUE_SCRIPTS scripts;
@@ -189,6 +196,7 @@ TEST(built_in_script_metadata_loads_counts_faces_and_digits)
         CHECK_EQ_INT(scripts.digits[i].source_end, 2);
     }
 }
+
 TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
 {
     for (unsigned post = 0; post < 2; post++) {
@@ -280,6 +288,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         M_Free(&fixture);
     }
 }
+
 typedef struct {
     VFS_SOURCE base;
     TEST_ALLOCATOR *readers;
@@ -290,6 +299,7 @@ typedef struct {
     uint8_t stage;
     int32_t fail;
 } SOURCE;
+
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
     const SOURCE *const source = (const SOURCE *)base;
@@ -297,6 +307,7 @@ static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
     name[5] += source->stage;
     return strcmp(path, name) == 0 || strcmp(path, "miko_k.mpn") == 0;
 }
+
 static RESULT M_Open(
     VFS_SOURCE *const base, const char *const path, const VFS_MODE mode,
     READER *const out)
@@ -311,15 +322,18 @@ static RESULT M_Open(
         out, bytes, size, &source->readers->allocator, nullptr);
     return OK;
 }
+
 static void M_Close(VFS_SOURCE *const source)
 {
     Mem_Free(source);
 }
+
 static const VFS_SOURCE_FUNCS m_Funcs = {
     .contains = M_Contains,
     .open = M_Open,
     .close = M_Close,
 };
+
 static SOURCE *M_Source(TEST_ALLOCATOR *const readers, const uint8_t stage)
 {
     SOURCE *const source = Mem_AllocZ(sizeof(*source));
@@ -351,6 +365,7 @@ static SOURCE *M_Source(TEST_ALLOCATOR *const readers, const uint8_t stage)
     }
     return source;
 }
+
 static void M_Empty(const DIALOGUE_ASSETS *const assets)
 {
     const uint8_t *const bytes = (const uint8_t *)assets;
@@ -358,6 +373,7 @@ static void M_Empty(const DIALOGUE_ASSETS *const assets)
         CHECK_EQ_INT(bytes[i], 0);
     }
 }
+
 TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
 {
     TEST_ALLOCATOR readers;
@@ -409,6 +425,7 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
     }
     CHECK_EQ_INT(readers.size_errors + data.size_errors, 0);
 }
+
 TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)
 {
     TEST_ALLOCATOR readers;
@@ -446,6 +463,7 @@ TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)
     }
     CHECK_EQ_INT(readers.size_errors + data.size_errors, 0);
 }
+
 TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
 {
     DIALOGUE_ASSETS assets = {};
@@ -503,6 +521,7 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     Mem_Free(g_Video.pages[0]);
     Mem_Free(assets.faces.pixels);
 }
+
 TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 {
     Video_Init(&g_HeapAllocator);
@@ -532,6 +551,7 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     }
     Mem_Free(g_Video.pages[0]);
 }
+
 TEST(continue_digits_preserve_source_reveal_boundaries_and_immutable_text)
 {
     TRAM_CHARACTER characters[8];
@@ -594,6 +614,7 @@ TEST(continue_digits_preserve_source_reveal_boundaries_and_immutable_text)
         CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 24], characters[5].code);
     }
 }
+
 typedef struct {
     uint16_t bytes[128];
     uint8_t lines[128];
@@ -605,18 +626,21 @@ typedef struct {
     char order[256];
     uint16_t order_count;
 } REQUESTS;
+
 static void M_Wipe(void *const context)
 {
     REQUESTS *const requests = context;
     requests->wipes++;
     requests->order[requests->order_count++] = 'w';
 }
+
 static void M_Face(void *const context, const int16_t face)
 {
     REQUESTS *const requests = context;
     requests->faces[requests->face_count++] = face;
     requests->order[requests->order_count++] = 'f';
 }
+
 static void M_Text(
     void *const context, const uint8_t box, const uint8_t line,
     const uint16_t bytes)
@@ -627,6 +651,7 @@ static void M_Text(
     requests->bytes[requests->text_count++] = bytes;
     requests->order[requests->order_count++] = 't';
 }
+
 static void M_Reveal(
     DIALOGUE *const dialogue, const INPUT_SAMPLE *const sample,
     uint16_t *const frames)
@@ -640,6 +665,7 @@ static void M_Reveal(
     }
     CHECK_EQ_INT(result, DIALOGUE_INPUT);
 }
+
 static void M_Trace(const REQUESTS *const requests, const uint16_t repeats)
 {
     CHECK_EQ_INT(requests->wipes, 1);
@@ -663,6 +689,7 @@ static void M_Trace(const REQUESTS *const requests, const uint16_t repeats)
         }
     }
 }
+
 TEST(unheld_reveal_waits_three_frames_per_pair_and_keeps_four_face_only_steps)
 {
     DIALOGUE_RUNTIME runtime = { .keys = 0xabcd, .box = 9 };
@@ -688,6 +715,7 @@ TEST(unheld_reveal_waits_three_frames_per_pair_and_keeps_four_face_only_steps)
         CHECK_EQ_INT(requests.faces[i], 255);
     }
 }
+
 TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
 {
     DIALOGUE_RUNTIME runtime = { .box = 9 };
@@ -721,6 +749,7 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     CHECK(memcmp(&completed, &dialogue, sizeof(dialogue)) == 0);
     M_Trace(&requests, 1);
 }
+
 TEST(speed_changes_keep_loop_count_and_frame_resume_does_not_sample_keys)
 {
     DIALOGUE_RUNTIME runtime = {};
@@ -742,6 +771,7 @@ TEST(speed_changes_keep_loop_count_and_frame_resume_does_not_sample_keys)
     CHECK_EQ_INT(dialogue.cursor, 10);
     CHECK_EQ_INT(dialogue.iterations, 3);
 }
+
 TEST(confirmation_releases_held_key_and_keeps_byte_wrap_and_last_reveal_mask)
 {
     DIALOGUE_RUNTIME runtime = { .box = 255 };

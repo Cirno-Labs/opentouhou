@@ -41,6 +41,7 @@ static const char *const m_PlayerTitles[3][6] = {
         "　アムリタ",
     },
 };
+
 // clang-format on
 
 static void M_Audio(const ENDING_AUDIO command)

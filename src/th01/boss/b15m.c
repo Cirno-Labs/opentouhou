@@ -233,29 +233,35 @@ static uint16_t M_Random(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     return MasterRng_Next(&g_Rng);
 }
+
 static int16_t M_CenterX(const int16_t form)
 {
     return Math16_Wrap(form ? m_B15M.bat.left + 24 : m_B15M.girl.left + 64);
 }
+
 static int16_t M_CenterY(const int16_t form)
 {
     return Math16_Wrap(form ? m_B15M.bat.top + 16 : m_B15M.girl.top + 48);
 }
+
 static void M_Sync(void)
 {
     m_B15M.attack.left = m_B15M.girl.left;
     m_B15M.attack.top = m_B15M.girl.top;
 }
+
 static int16_t M_RandomLeft(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
     return M_Random(assets, miko) % 512;
 }
+
 static int16_t M_RandomTop(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
     return 64 + M_Random(assets, miko) % 136;
 }
+
 static void M_Snap(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     M_Sync();
@@ -264,6 +270,7 @@ static void M_Snap(const B15M_ASSETS *const assets, const PTN *const miko)
         m_B15M.background, 128);
     Video_SelectDrawingPage(0);
 }
+
 static void M_Background(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     M_Sync();
@@ -276,6 +283,7 @@ static void M_Background(const B15M_ASSETS *const assets, const PTN *const miko)
         &image, (GFX_RECT) { 0, 0, 128, 96 }, m_B15M.girl.left / 8 * 8,
         m_B15M.girl.top);
 }
+
 static void M_Unlock(
     BOSS_ENTITY *const e, const B15M_ASSETS *const assets,
     const PTN *const miko, const int16_t image, const bool restore)
@@ -284,6 +292,7 @@ static void M_Unlock(
     e->image = image;
     BossEntity_LockedMovePut(e, 0, 0, 3, restore);
 }
+
 static void M_Both(
     const B15M_ASSETS *const assets, const PTN *const miko,
     BOSS_ENTITY *const e, const int16_t image, const bool erase_page0)
@@ -297,6 +306,7 @@ static void M_Both(
     }
     M_Unlock(e, assets, miko, image, false);
 }
+
 static void M_PutBoth(
     BOSS_ENTITY *const e, const B15M_ASSETS *const assets,
     const PTN *const miko, const int16_t image)
@@ -306,6 +316,7 @@ static void M_PutBoth(
     Video_SelectDrawingPage(0);
     M_Unlock(e, assets, miko, image, false);
 }
+
 static void M_Attack(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     if (m_B15M.status.frame % 8 == 0) {
@@ -314,6 +325,7 @@ static void M_Attack(const B15M_ASSETS *const assets, const PTN *const miko)
         M_PutBoth(&m_B15M.attack, assets, miko, 2);
     }
 }
+
 static void M_Grc(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t left,
     const int16_t top, const int16_t image, const uint8_t color)
@@ -346,6 +358,7 @@ static void M_Grc(
         }
     }
 }
+
 static void M_Star8(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t left,
     const int16_t top)
@@ -363,12 +376,14 @@ static void M_Star8(
         }
     }
 }
+
 static void M_GrcErase(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y)
 {
     Sprite_Restore16(x, y, 48, 32);
 }
+
 static void M_Circle(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const int16_t radius, const uint8_t color,
@@ -376,12 +391,14 @@ static void M_Circle(
 {
     Shape_EllipseArcPut(x, y, radius, radius, color, step, start, end);
 }
+
 static void M_EraseCircle(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const int16_t radius, const uint8_t step)
 {
     Shape_EllipseArcErase(x, y, radius, radius, step, 0, 255);
 }
+
 static void M_BigCircle(
     const B15M_ASSETS *const assets, const PTN *const miko, const uint8_t color)
 {
@@ -389,6 +406,7 @@ static void M_BigCircle(
         assets, miko, M_CenterX(B15M_FORM_GIRL), M_CenterY(B15M_FORM_GIRL), 128,
         color, 1, 0, 255);
 }
+
 static void M_EraseBigCircle(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -396,6 +414,7 @@ static void M_EraseBigCircle(
         assets, miko, M_CenterX(B15M_FORM_GIRL), M_CenterY(B15M_FORM_GIRL), 128,
         1);
 }
+
 static void M_SummonDots(
     const B15M_ASSETS *const assets, const PTN *const miko,
     B15M_CIRCLE *const circle, const int16_t x, const int16_t y,
@@ -411,6 +430,7 @@ static void M_SummonDots(
         assets, miko, x, y, 128, 7, 1, (uint8_t)(a + 192), (uint8_t)(a + 194));
     circle->angle = (uint8_t)(a + 2);
 }
+
 static bool M_SummonFlash(
     const B15M_ASSETS *const assets, const PTN *const miko,
     B15M_CIRCLE *const circle, const int16_t start, const int16_t end)
@@ -443,12 +463,14 @@ static bool M_SummonFlash(
     }
     return false;
 }
+
 static void M_Group(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const PELLET_GROUP group, const int16_t speed)
 {
     Pellets_AddGroup(g_Session.settings.difficulty, x, y, group, speed);
 }
+
 static void M_FormGroup(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t form,
     const PELLET_GROUP group, const int16_t speed)
@@ -457,6 +479,7 @@ static void M_FormGroup(
         assets, miko, Math16_Wrap(M_CenterX(form) - 4),
         Math16_Wrap(M_CenterY(form) - 4), group, speed);
 }
+
 static void M_Single(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const uint8_t angle, const int16_t speed,
@@ -465,6 +488,7 @@ static void M_Single(
     Pellets_AddSingle(
         g_Session.settings.difficulty, x, y, angle, speed, motion, ms, 0, 0);
 }
+
 static void M_Laser(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t slot,
     const int16_t x, const int16_t y, const int16_t tx, const int16_t ty,
@@ -472,6 +496,7 @@ static void M_Laser(
 {
     ShootoutLasers_Spawn(slot % 10, x, y, tx, ty, speed, 7, age, width);
 }
+
 static void M_Hit(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t form)
 {
@@ -486,6 +511,7 @@ static void M_Hit(
         &m_B15M.hit, &m_B15M.status.hp, &m_B15M.boss_palette, colors, 4, 7000,
         BossEntity_HitTestOrb(e), box);
 }
+
 static void M_Next(const int8_t phase, const int16_t pattern)
 {
     m_B15M.status.phase = phase;
@@ -494,6 +520,7 @@ static void M_Next(const int8_t phase, const int16_t pattern)
     m_B15M.pattern = pattern;
     m_B15M.teleport_done = false;
 }
+
 static void M_Common(void)
 {
     m_B15M.status.frame = Math16_Wrap(m_B15M.status.frame + 1);
@@ -502,6 +529,7 @@ static void M_Common(void)
         M_Sync();
     }
 }
+
 static int16_t M_SurroundX(
     const B15M_ASSETS *const assets, const PTN *const miko,
     const BOSS_ENTITY *const e, const bool bat)
@@ -509,12 +537,14 @@ static int16_t M_SurroundX(
     return Math16_Wrap(
         e->left + M_Random(assets, miko) % 192 - (bat ? 72 : 32));
 }
+
 static int16_t M_SurroundY(
     const B15M_ASSETS *const assets, const PTN *const miko,
     const BOSS_ENTITY *const e, const bool bat)
 {
     return Math16_Wrap(e->top + M_Random(assets, miko) % 128 - (bat ? 48 : 32));
 }
+
 static void M_Rifts(
     const B15M_ASSETS *const assets, const PTN *const miko, B15M_RIFTS *const r,
     const bool bat, const int16_t start, const int16_t end,
@@ -543,6 +573,7 @@ static void M_Rifts(
     }
     Sound_Effect(SOUND_EFFECT_PELLET);
 }
+
 static bool M_Teleport(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y)
@@ -623,6 +654,7 @@ static bool M_Teleport(
     }
     return false;
 }
+
 static void M_TrailCopy(const int32_t i, const int16_t x, const int16_t y)
 {
     for (int32_t t = 2; t > 0; t--) {
@@ -632,6 +664,7 @@ static void M_TrailCopy(const int32_t i, const int16_t x, const int16_t y)
     m_B15M.trail_x[i][0] = x;
     m_B15M.trail_y[i][0] = y;
 }
+
 static void M_Trail(
     const B15M_ASSETS *const assets, const PTN *const miko, const int32_t i,
     const int16_t x, const int16_t y, const int16_t valid)
@@ -655,6 +688,7 @@ static void M_Trail(
         M_Grc(assets, miko, m_B15M.trail_x[i][1], m_B15M.trail_y[i][1], 1, 8);
     }
 }
+
 static bool M_Entrance(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     if (!m_B15M.entrance_active) {
@@ -796,6 +830,7 @@ static int16_t M_LasersAcross(
     }
     return 1;
 }
+
 static int16_t M_RandomMissiles(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -819,6 +854,7 @@ static int16_t M_RandomMissiles(
     }
     return 2;
 }
+
 static int16_t M_CirclePellets(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -849,6 +885,7 @@ static int16_t M_CirclePellets(
     }
     return 3;
 }
+
 static int16_t M_Phase1(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t id)
 {
@@ -865,6 +902,7 @@ static int16_t M_Phase1(
         return 0;
     }
 }
+
 static void M_StarLines(
     const B15M_ASSETS *const assets, const PTN *const miko, const bool erase,
     const uint8_t color)
@@ -887,6 +925,7 @@ static void M_StarLines(
         }
     }
 }
+
 static int16_t M_Star(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     B15M_CIRCLE *const circle = &m_B15M.star_circle;
@@ -938,6 +977,7 @@ static int16_t M_Star(const B15M_ASSETS *const assets, const PTN *const miko)
     }
     return 0;
 }
+
 static int16_t M_CurvedRings(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -977,6 +1017,7 @@ static int16_t M_CurvedRings(
     }
     return 1;
 }
+
 static int16_t M_SphereClusters(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -1028,6 +1069,7 @@ static int16_t M_SphereClusters(
     }
     return 2;
 }
+
 static int16_t M_RandomRifts(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -1060,6 +1102,7 @@ static int16_t M_RandomRifts(
     }
     return 3;
 }
+
 static int16_t M_Phase3(
     const B15M_ASSETS *const assets, const PTN *const miko, const int16_t id)
 {
@@ -1091,6 +1134,7 @@ static void M_TransformResult(void)
         m_B15M.form = m_B15M.transform_bat ? B15M_FORM_BAT : B15M_FORM_GIRL;
     }
 }
+
 static bool M_TransformFinish(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -1130,6 +1174,7 @@ static bool M_TransformFinish(
     m_B15M.transform_stage = B15M_TRANSFORM_SWAPPED;
     return Wait_Scroll(&m_B15M.wait, 400);
 }
+
 static bool M_Transform(
     const B15M_ASSETS *const assets, const PTN *const miko, const bool bat)
 {
@@ -1147,10 +1192,12 @@ static bool M_Transform(
     }
     return M_TransformFinish(assets, miko);
 }
+
 static int16_t M_Abs(const int16_t value)
 {
     return value < 0 ? Math16_Wrap(-(int32_t)value) : value;
 }
+
 static int16_t M_BatFly(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     if (m_B15M.status.frame < 3) {
@@ -1183,6 +1230,7 @@ static int16_t M_BatFly(const B15M_ASSETS *const assets, const PTN *const miko)
     }
     return 0;
 }
+
 static void M_BatPattern(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     switch (m_B15M.bat_pattern) {
@@ -1226,6 +1274,7 @@ static void M_BatPattern(const B15M_ASSETS *const assets, const PTN *const miko)
         break;
     }
 }
+
 static void M_SymmetricFire(
     const B15M_ASSETS *const assets, const PTN *const miko, const uint8_t angle,
     const int16_t speed)
@@ -1238,6 +1287,7 @@ static void M_SymmetricFire(
         assets, miko, M_CenterX(B15M_FORM_GIRL), y, angle, speed,
         PELLET_REGULAR, 0);
 }
+
 static int16_t M_SymmetricArc(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -1269,6 +1319,7 @@ static int16_t M_SymmetricArc(
     }
     return 1;
 }
+
 static void M_SafetyAfterHit(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -1288,6 +1339,7 @@ static void M_SafetyAfterHit(
         M_FormGroup(assets, miko, 0, PELLET_GROUP_SINGLE_AIMED, 72);
     }
 }
+
 static int16_t M_Safety(
     const B15M_ASSETS *const assets, const PTN *const miko,
     const uint64_t host_tick)
@@ -1363,6 +1415,7 @@ static int16_t M_Safety(
     }
     return 1;
 }
+
 static int16_t M_AimedRing(
     const B15M_ASSETS *const assets, const PTN *const miko)
 {
@@ -1411,6 +1464,7 @@ static int16_t M_AimedRing(
     }
     return 1;
 }
+
 static int16_t M_GirlPhase5(
     const B15M_ASSETS *const assets, const PTN *const miko,
     const uint64_t host_tick)
@@ -1447,6 +1501,7 @@ static int16_t M_GirlPhase5(
     }
     return 0;
 }
+
 static void M_ResetPhase5(void)
 {
     m_B15M.phase5_subphase = 0;
@@ -1454,6 +1509,7 @@ static void M_ResetPhase5(void)
     m_B15M.girl_pattern = 0;
     m_B15M.girl_subphase = 0;
 }
+
 static void M_AfterTransform(void)
 {
     if (m_B15M.call_phase == B15M_PHASE_TRANSFORM) {
@@ -1473,6 +1529,7 @@ static void M_AfterTransform(void)
         }
     }
 }
+
 static bool M_Phase5(
     const B15M_ASSETS *const assets, const PTN *const miko,
     const uint64_t host_tick)
@@ -1506,6 +1563,7 @@ static bool M_Phase5(
     }
     return true;
 }
+
 static bool M_Death(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     if (!BossDefeat_Resume(
@@ -1517,6 +1575,7 @@ static bool M_Death(const B15M_ASSETS *const assets, const PTN *const miko)
     m_B15M.finished = true;
     return true;
 }
+
 static bool M_Tail(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     if (m_B15M.call_phase == B15M_PHASE_FORMS) {
@@ -1534,6 +1593,7 @@ static bool M_Tail(const B15M_ASSETS *const assets, const PTN *const miko)
     }
     return true;
 }
+
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const B15M_ASSETS *const assets = data;

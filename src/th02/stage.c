@@ -99,11 +99,13 @@ typedef enum {
     STAGE_FLOW_LEAVE,
     STAGE_FLOW_DONE,
 } STAGE_FLOW_PHASE;
+
 typedef struct {
     STAGE_FLOW_PHASE phase;
     bool enemy_updates;
     bool after_tile_effect;
 } STAGE_FLOW;
+
 static STAGE_FLOW m_Flow;
 static void M_Black(void)
 {
@@ -112,6 +114,7 @@ static void M_Black(void)
         Palette_Show();
     }
 }
+
 void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
 {
     ASSERT(stage < 6);
@@ -127,6 +130,7 @@ void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
             : stage == 5         ? 2
                                  : 4);
 }
+
 STAGE_FLOW_RESULT Stage_EnterBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const BOSS_MUSIC *const music, const SESSION *const session,
@@ -152,18 +156,21 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
     m_Flow.phase = STAGE_FLOW_FIGHT;
     return STAGE_FLOW_BOSS_STARTED;
 }
+
 void Stage_InvalidateBoss(const uint8_t stage, const bool reduce_effects)
 {
     if (m_Flow.phase == STAGE_FLOW_FIGHT) {
         Boss_InvalidateFight(stage, reduce_effects);
     }
 }
+
 void Stage_InvalidateEnemies(void)
 {
     if (m_Flow.enemy_updates) {
         Enemies_Invalidate(Background_ScrollPages());
     }
 }
+
 void Stage_UpdateEffects(void)
 {
     if (m_Flow.after_tile_effect) {
@@ -172,6 +179,7 @@ void Stage_UpdateEffects(void)
             &m_Stage.world.slowdown);
     }
 }
+
 void Stage_UpdateEnemies(
     const STAGE_DATA *const data, const PATTERN_BANK *const patterns,
     const uint8_t rank)
@@ -182,6 +190,7 @@ void Stage_UpdateEnemies(
             g_Stage->world.frame, rank, 1);
     }
 }
+
 STAGE_FLOW_RESULT Stage_UpdateBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const BOSS_MUSIC *const music, SESSION *const session,
@@ -199,6 +208,7 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(
     Stage_SetProgression((uint8_t)result);
     return STAGE_FLOW_RUNNING;
 }
+
 STAGE_FLOW_RESULT Stage_EndBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const BOSS_MUSIC *const music, const SESSION *const session,
@@ -227,6 +237,7 @@ typedef struct {
     bool demo;
     bool banner_active;
 } STAGE_TITLES;
+
 static STAGE_TITLES m_Titles;
 void Stage_BeginTitle(
     const STAGE_TITLE_ASSETS *const assets, const uint8_t stage,
@@ -241,6 +252,7 @@ void Stage_BeginTitle(
     m_Titles.music_id = stage * 2;
     m_Titles.music_timer = demo ? 0 : 1;
 }
+
 void Stage_RevealTitle(void)
 {
     const STAGE_TITLE_ASSETS *const assets = m_Titles.assets;
@@ -260,6 +272,7 @@ void Stage_RevealTitle(void)
             &assets->stages[m_Titles.stage], UINT16_MAX, 0xe1);
     }
 }
+
 void Stage_UpdateTitle(const uint32_t frame)
 {
     if (!m_Titles.banner_active || frame != 160) {
@@ -271,6 +284,7 @@ void Stage_UpdateTitle(const uint32_t frame)
     }
     m_Titles.banner_active = false;
 }
+
 void Stage_UpdateMusicTitle(void)
 {
     if (m_Titles.music_timer == 0) {
@@ -288,6 +302,7 @@ void Stage_UpdateMusicTitle(void)
         m_Titles.music_timer = 0;
     }
 }
+
 void Stage_BeginBossTitle(void)
 {
     m_Titles.music_id = m_Titles.stage * 2 + 1;

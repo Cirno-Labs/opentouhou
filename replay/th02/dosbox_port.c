@@ -20,6 +20,7 @@ static struct {
     uint32_t address;
     uint32_t key;
 } m_PmdStart;
+
 static uint8_t m_Graphics[2][640 * 400];
 static uint8_t m_Palette[16 * 4];
 // MAIN's last tile source index, as its source setup starts.
@@ -38,6 +39,7 @@ enum {
     M_SITE_MEASURE = 32,
     M_SITE_TILE_SOURCES,
 };
+
 static const char *const m_Programs[] = { "ZUN.COM", "OP.EXE", "MAIN.EXE",
                                           "MAINE.EXE" };
 static const DOSBOX_SITE m_Sites[] = {
@@ -108,6 +110,7 @@ static const DOSBOX_KEY m_Keys[] = {
     { M_ok, 0x1c, '\r' },
     { M_q, 0x10, 'q' },
 };
+
 static const char *const m_Private[] = { "HUUMA.CFG", "HUUHI.DAT" };
 
 static uint8_t M_Byte(const uint16_t segment, const uint16_t offset)

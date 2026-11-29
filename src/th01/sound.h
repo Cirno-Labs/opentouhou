@@ -25,6 +25,7 @@ typedef enum {
     SOUND_EFFECT_SHOT_HIT   = 16, // A shot deflects a pellet or hits a boss.
     SOUND_EFFECT_TIME_UP    = 17, // The stage timer runs out.
 } SOUND_EFFECT;
+
 // clang-format on
 
 // Ignores effects, playback, fades and stops while gameplay music is off.

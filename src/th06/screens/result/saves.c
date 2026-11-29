@@ -37,6 +37,7 @@ typedef struct {
 static M_SAVES m_Saves = {
     .clock = { .date = "01/01/00" },
 };
+
 static bool m_RefusesReplays;
 
 static void M_FreePending(M_PENDING *const pending)
