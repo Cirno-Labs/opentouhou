@@ -1,6 +1,6 @@
 th03_lib = static_library(
   'th03_lib',
-  'hooks.c', 'input.c', 'random.c', 'session.c', 'settings.c', 'wait.c', 'scheduler.c', 'assets/fonts.c', 'display/patterns.c', 'assets/data.c', 'assets/sprites.c', 'assets/scripts.c', 'assets/saves.c',
+  'hooks.c', 'input.c', 'random.c', 'session.c', 'settings.c', 'wait.c', 'scheduler.c', 'assets/fonts.c', 'display/patterns.c', 'display/video.c', 'display/palette.c', 'display/text.c', 'assets/data.c', 'assets/sprites.c', 'assets/scripts.c', 'assets/saves.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
 )
