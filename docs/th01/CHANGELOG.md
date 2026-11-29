@@ -1,7 +1,8 @@
 # th01 changelog
 
-## Unreleased
+## 1.0.1 (2026-11-29)
 
+- Added the web player, which plays the game in a browser.
 - Added folder selection to the web player.
 - Added support for more editions of the game, such as fan translations.
 - Added support for zip and PC-98 hard disk image (.hdi) files to
