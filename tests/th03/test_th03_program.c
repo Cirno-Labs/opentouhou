@@ -1,5 +1,7 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
+#include "tests/th03/fakes/music.h"
+#include "tests/th03/fakes/saves.h"
 #include "th03/input.h"
 #include "th03/program.h"
 
@@ -54,5 +56,29 @@ TEST(archive_failure_is_reported_before_the_program_can_tick)
     fake_DataFailure = false;
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(partially_loaded_assets_can_be_released_and_retried)
+{
+    fake_MusicFailure = true;
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    g_GameDesc.shutdown();
+    fake_MusicFailure = false;
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(unlocks_are_loaded_into_the_resident_session)
+{
+    fake_CharactersUnlocked = true;
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    CHECK(view.session.characters_unlocked);
+    g_GameDesc.shutdown();
+    fake_CharactersUnlocked = false;
     NullShell_CloseFiles();
 }
