@@ -75,11 +75,11 @@ void Stage_AdvanceFrame(void);
 // Sets the scroll rules and clears progression at stage entry.
 void Stage_BeginFlow(uint8_t stage, bool reduce_effects);
 
-// Enters the boss after the page swap; returns BOSS_STARTED once when the
+// Enters the boss after the page swap with fight, which stays bound until
+// Stage_EndBoss clears the stage; returns BOSS_STARTED once when the
 // entrance completes.
 STAGE_FLOW_RESULT Stage_EnterBoss(
-    PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const SESSION *session,
-    const INPUT_SAMPLE *input);
+    const BOSS_FIGHT *fight, const INPUT_SAMPLE *input);
 
 void Stage_InvalidateBoss(uint8_t stage, bool reduce_effects);
 
@@ -95,14 +95,10 @@ void Stage_UpdateEnemies(
 
 // Runs one boss frame during the fight, setting progression from its
 // result; WAIT suspends the stage.
-STAGE_FLOW_RESULT Stage_UpdateBoss(
-    PATTERN_BANK *patterns, const BOSS_ASSETS *assets, SESSION *session,
-    const INPUT_SAMPLE *input);
+STAGE_FLOW_RESULT Stage_UpdateBoss(const INPUT_SAMPLE *input);
 
 // Runs the defeat dialogue once, before the stage bonus.
-STAGE_FLOW_RESULT Stage_EndBoss(
-    PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const SESSION *session,
-    const INPUT_SAMPLE *input);
+STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *input);
 
 // Starts the titles of stage 0..5, keeping assets bound until the stage
 // ends; demos show no music title.

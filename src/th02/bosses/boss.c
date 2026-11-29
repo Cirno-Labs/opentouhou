@@ -300,6 +300,7 @@ typedef struct {
 static BOSS_TALK m_Talk;
 static BOSS_TALK_FLOW m_Flow;
 static BOSS_STATE m_BossState;
+static BOSS_FIGHT m_Fight;
 
 static const MUSIC_ID m_BossSongs[] = {
     MUSIC_BOSS1, MUSIC_BOSS4, MUSIC_BOSS2, MUSIC_BOSS3, MUSIC_MIMA, MUSIC_BOSS5,
@@ -453,11 +454,11 @@ static const BOSS_STRATEGY *M_GetStrategy(const uint8_t stage)
 // Runs the stage's pre- or post-fight dialogue through its strategy's talk
 // hooks; returns true when done. Skips the dialogue when its stage text or
 // strategy is missing.
-static bool M_UpdateTalk(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const SESSION *const session, const bool post,
-    const INPUT_SAMPLE *const input)
+static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
 {
+    PATTERN_BANK *const patterns = m_Fight.patterns;
+    const BOSS_ASSETS *const assets = m_Fight.assets;
+    const SESSION *const session = m_Fight.session;
     const uint8_t stage = session->stage;
     const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     if (strategy == nullptr) {
@@ -478,15 +479,13 @@ static bool M_UpdateTalk(
         m_Flow.started = true;
         m_Flow.post = post;
         if (custom != nullptr) {
-            custom->begin(
-                &m_Talk, &m_BossState, patterns, assets, session, post);
+            custom->begin(&m_Talk, &m_BossState, &m_Fight, post);
         } else {
             M_TalkBegin(patterns, assets, session, post, talk);
         }
     }
     const bool ready = custom != nullptr
-        ? custom->update(
-              &m_Talk, &m_BossState, patterns, assets, session, post, input)
+        ? custom->update(&m_Talk, &m_BossState, &m_Fight, post, input)
         : M_TalkUpdate(
               &m_BossState, patterns, assets, session, post, input, talk);
     Stage_SetKeys(m_Talk.runtime.keys);
@@ -525,15 +524,15 @@ void Boss_BeginFightStage(void)
 }
 
 bool Boss_BeginFight(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const SESSION *const session, const INPUT_SAMPLE *const input)
+    const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
 {
-    if (!M_UpdateTalk(patterns, assets, session, false, input)) {
+    m_Fight = *fight;
+    if (!M_UpdateTalk(false, input)) {
         return false;
     }
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(m_Fight.session->stage);
     if (strategy != nullptr) {
-        strategy->begin(&m_BossState, patterns, assets, session);
+        strategy->begin(&m_BossState, &m_Fight);
     }
     return true;
 }
@@ -546,31 +545,24 @@ void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
     }
 }
 
-BOSS_RESULT Boss_Update(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    SESSION *const session, const INPUT_SAMPLE *const input)
+BOSS_RESULT Boss_Update(const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(m_Fight.session->stage);
     if (strategy == nullptr) {
         return BOSS_FINISHED;
     }
-    const BOSS_RESULT result = strategy->update(
-        &m_BossState, patterns, (uint8_t)session->rank,
-        session->reduce_effects);
+    const BOSS_RESULT result = strategy->update(&m_BossState, &m_Fight);
     if (result != BOSS_WAIT || strategy->transition == nullptr) {
         return result;
     }
-    return strategy->transition(
-        &m_Talk, &m_BossState, patterns, assets, session, input);
+    return strategy->transition(&m_Talk, &m_BossState, &m_Fight, input);
 }
 
-bool Boss_EndFight(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const SESSION *const session, const INPUT_SAMPLE *const input)
+bool Boss_EndFight(const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(m_Fight.session->stage);
     return strategy == nullptr || !strategy->post_dialogue
-        || M_UpdateTalk(patterns, assets, session, true, input);
+        || M_UpdateTalk(true, input);
 }
 
 bool Boss_HasMidboss(const uint8_t stage)

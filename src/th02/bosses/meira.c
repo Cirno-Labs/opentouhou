@@ -766,10 +766,10 @@ static void M_DrawEntrance(
     Draw_SpriteRoll(M_Pattern(patterns, boss->sprite), position.x, M_Top(48));
 }
 
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
+static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    const BOSS_ASSETS *const assets = fight->assets;
+    const SESSION *const session = fight->session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_Place(boss);
     }
@@ -818,9 +818,10 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 }
 
 static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank, const bool reduce_effects)
+    BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    const PATTERN_BANK *const patterns = fight->patterns;
+    const uint8_t rank = (uint8_t)fight->session->rank;
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const ENTITY_POINT position = *M_Position(boss);
     Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(position.x + 40),
