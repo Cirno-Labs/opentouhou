@@ -85,19 +85,6 @@ void Effects_InitSparks(void)
     memset(&m_Sparks, 0, sizeof(m_Sparks));
 }
 
-void Effects_ResetSparksStage(const bool reduce_effects)
-{
-    m_Sparks.sprite_interval = reduce_effects ? 7 : 1;
-    m_Sparks.age_limit = reduce_effects ? 24 : 48;
-    for (size_t i = 0; i < SPARK_COUNT; i++) {
-        SPARK *const spark = &m_Sparks.slots[i];
-        spark->state = ENTITY_FREE;
-        spark->angle = (uint8_t)Random_U15();
-        spark->base_speed = Random_U15() & 63;
-        spark->preferred = (i & m_Sparks.sprite_interval) == 0 ? 14 : 0;
-    }
-}
-
 void Effects_SetSparkDrift(const int16_t acceleration_x)
 {
     m_Sparks.acceleration_x = acceleration_x;
@@ -425,8 +412,17 @@ void Effects_InitWeather(void)
     m_Weather.rain_clip_reset = true;
 }
 
-void Effects_ResetWeatherStage(const uint8_t stage)
+void Effects_BeginStage(const uint8_t stage, const bool reduce_effects)
 {
+    m_Sparks.sprite_interval = reduce_effects ? 7 : 1;
+    m_Sparks.age_limit = reduce_effects ? 24 : 48;
+    for (size_t i = 0; i < SPARK_COUNT; i++) {
+        SPARK *const spark = &m_Sparks.slots[i];
+        spark->state = ENTITY_FREE;
+        spark->angle = (uint8_t)Random_U15();
+        spark->base_speed = Random_U15() & 63;
+        spark->preferred = (i & m_Sparks.sprite_interval) == 0 ? 14 : 0;
+    }
     m_Weather.stage = stage;
     m_Weather.vortex_frame = 0;
 }

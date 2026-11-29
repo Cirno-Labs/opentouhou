@@ -91,11 +91,14 @@ static void M_ResetMissStage(void)
     m_Miss.active = 0;
 }
 
-void Player_ResetStage(const uint8_t type)
+void Player_BeginStage(const uint8_t type)
 {
     ASSERT(type < 3);
+    for (size_t page = 0; page < 2; page++) {
+        m_Player.position[page] = (ENTITY_POINT) { 208, 336 };
+    }
     m_Player.shot_type = type;
-    Shots_ResetStage(type);
+    Shots_BeginStage(type);
     m_Player.invincibility = 0;
     m_Player.bomb_invincible = 0;
     M_ResetMissStage();
@@ -105,13 +108,6 @@ void Player_ResetStage(const uint8_t type)
     static const int8_t diagonals[] = { 4, 3, 3 };
     m_Player.speed_x = m_Player.speed_y = speeds[type];
     m_Player.diagonal_x = m_Player.diagonal_y = diagonals[type];
-}
-
-void Player_ResetPosition(void)
-{
-    for (size_t page = 0; page < 2; page++) {
-        m_Player.position[page] = (ENTITY_POINT) { 208, 336 };
-    }
 }
 
 static void M_Move(const uint8_t back, const int16_t dx, const int16_t dy)

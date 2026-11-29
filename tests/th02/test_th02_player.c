@@ -39,9 +39,8 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Shots->weapon.parameter[0], 64);
     CHECK_EQ_INT(g_Shots->weapon.parameter[1], 76);
     CHECK_EQ_INT(g_Shots->weapon.cycle[0], 255);
-    Player_ResetStage(0);
     Player_SetPower(9);
-    Player_ResetPosition();
+    Player_BeginStage(0);
     CHECK_EQ_INT(g_Player->position[0].x, 208);
     CHECK_EQ_INT(g_Player->position[1].y, 336);
     CHECK_EQ_INT(g_Player->power, 9);
@@ -59,16 +58,16 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Player->current.x, 390);
     CHECK_EQ_INT(g_Player->current.y, 16);
     Player_Hit();
-    Player_ResetPosition();
-    CHECK_EQ_INT(g_Player->position[1].x, 208);
     CHECK_EQ_INT(g_Player->hit, 1);
+    Player_BeginStage(0);
+    CHECK_EQ_INT(g_Player->position[1].x, 208);
+    CHECK_EQ_INT(g_Player->hit, 0);
 }
 
 TEST(keypad_priority_page_speed_and_clamp_effects_keep_option_positions)
 {
     Player_Init();
-    Player_ResetStage(0);
-    Player_ResetPosition();
+    Player_BeginStage(0);
     fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, 0 };
     for (unsigned frame = 0; frame < 200; frame++) {
         Player_Controls(GAME_KEY_UP_LEFT);
@@ -96,7 +95,7 @@ TEST(firing_emits_real_shots_before_bomb)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Player_Init();
-    Player_ResetPosition();
+    Player_BeginStage(0);
     Text_InitRam();
     Score_Init();
     fake_Score.bombs = 3;
@@ -159,7 +158,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Player_Init();
-    Player_ResetPosition();
+    Player_BeginStage(0);
     Player_SetPower(8);
     fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, scroll };
     Player_Controls(GAME_KEY_SHOT);
@@ -209,7 +208,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TEST_PLAYER_GRAPHICS graphics;
     TestPlayerGraphics_Init(&graphics);
     Player_Init();
-    Player_ResetPosition();
+    Player_BeginStage(0);
     Random_Reset();
     memset(fake_Rng.ring, 1, sizeof(fake_Rng.ring));
     fake_Playfield = (PLAYFIELD_PAGES) {};

@@ -170,14 +170,6 @@ void Background_MarkAll(void)
     m_Background.cache.redraw_all = 1;
 }
 
-void Background_BeginStage(void)
-{
-    m_Background.cache.mode = TILE_IMAGES;
-    m_Background.cache.redraw_all = 0;
-    m_Background.scroll.map_row = 23;
-    m_Background.scroll.line = 0;
-}
-
 void Background_Mark(
     const int16_t scroll, const int16_t left, const int16_t top,
     const int16_t width, const int16_t height)
@@ -240,7 +232,7 @@ void Background_RestoreIntensity(void)
     M_Flush(TILE_COPY_INTENSITY);
 }
 
-void Background_SetSources(const MPN *const tiles)
+static void M_SetSources(const MPN *const tiles)
 {
     ASSERT(g_DrawGrcg->mode == 0);
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
@@ -307,10 +299,16 @@ void Background_SetTile(
     Draw_ChargerOff();
 }
 
-void Background_SetMap(
-    const MAP *const map, const uint8_t *const order, const uint16_t count)
+void Background_BeginStage(
+    const MAP *const map, const uint8_t *const order, const uint16_t count,
+    const MPN *const tiles)
 {
+    m_Background.cache.mode = TILE_IMAGES;
+    m_Background.cache.redraw_all = 0;
+    m_Background.scroll.map_row = 23;
+    m_Background.scroll.line = 0;
     m_Background.map = (TILE_SCROLL_MAP) { map, order, count };
+    M_SetSources(tiles);
 }
 
 // Copies one scrolled row at speed pixels; returns true at the map's end.

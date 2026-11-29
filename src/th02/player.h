@@ -39,12 +39,10 @@ extern const MISS *const g_PlayerMiss;
 // setup keep weapon and animation history.
 void Player_Init(void);
 
-// Resets the player for shot type 0..2 at stage start, keeping power,
-// positions, cadence and slots; type zero keeps the second maximum.
-void Player_ResetStage(uint8_t type);
-
-// Resets only the positions on both pages.
-void Player_ResetPosition(void);
+// Resets the player for shot type 0..2 at stage start and after a
+// continue, placing it at (208,336) on both pages and keeping power,
+// cadence and slots; type zero keeps the second maximum.
+void Player_BeginStage(uint8_t type);
 
 // Invalidates the tiles under the player and both options, even below
 // option power.

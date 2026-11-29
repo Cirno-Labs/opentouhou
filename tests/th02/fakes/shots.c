@@ -17,9 +17,9 @@ void Shots_FreeAll(void)
     Fake_Called("Shots_FreeAll");
 }
 
-void Shots_ResetStage(uint8_t type)
+void Shots_BeginStage(uint8_t type)
 {
-    Fake_Called("Shots_ResetStage");
+    Fake_Called("Shots_BeginStage");
 }
 
 void Shots_Invalidate(bool reduce_effects)

@@ -30,7 +30,7 @@ static void M_Init(BOSS_STATE *const boss)
     boss->angle = 0x20;
 }
 
-void Boss_BeginStage(BOSS_STATE *const boss)
+void Boss_ResetState(BOSS_STATE *const boss)
 {
     boss->phase_frame = 0;
     boss->damage = 0;
@@ -509,15 +509,11 @@ void Boss_InitFight(void)
     M_InitAllStrategies();
 }
 
-void Boss_BeginTalkStage(void)
+void Boss_BeginStage(void)
 {
     memset(&m_Talk, 0, sizeof(m_Talk));
     memset(&m_Flow, 0, sizeof(m_Flow));
-}
-
-void Boss_BeginFightStage(void)
-{
-    Boss_BeginStage(&m_BossState);
+    Boss_ResetState(&m_BossState);
 }
 
 bool Boss_BeginFight(

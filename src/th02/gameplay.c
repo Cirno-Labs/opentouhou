@@ -410,7 +410,7 @@ static void M_Stage(void)
 
 static void M_FinishStageSetup(void)
 {
-    Items_ResetStage((uint8_t)m_Gameplay.session->rank);
+    Items_BeginStage((uint8_t)m_Gameplay.session->rank);
     Score_InitExtends();
     m_Gameplay.phase = GAMEPLAY_PREPARE;
 }
@@ -427,7 +427,6 @@ static void M_BeginStage(
     ASSERT(bomb->shot_type == session->shot_type);
     m_Gameplay.stage = stage;
     m_Gameplay.bomb = bomb;
-    Boss_BeginTalkStage();
     if (!m_Gameplay.fix_bomb_transition_overread) {
         ASSERT(m_Gameplay.bomb_transition_tail != nullptr);
         memcpy(
@@ -436,8 +435,6 @@ static void M_BeginStage(
     }
     m_Gameplay.assets = *m_Gameplay.source_assets;
     m_Gameplay.assets.patterns = *patterns;
-    Stage_BeginTitle(
-        &m_Gameplay.assets.titles, session->stage, session->demo_num != 0);
     m_Gameplay.phase = GAMEPLAY_MUSIC_FADE;
     Draw_ChargerOff();
     ASSERT(
@@ -451,30 +448,27 @@ static void M_BeginStage(
     Video_AccessPage(0);
     Video_ShowPage(0);
     Text_Fill(' ', 0x05);
-    Player_ResetPosition();
-    Bomb_ResetStage();
-    Stage_Reset();
+    Bomb_BeginStage();
     Random_Seed((uint32_t)session->frame);
     Shots_SetWeaponLevel(Hud_Put(
         g_Score, session->continues_used, (uint8_t)session->rank,
         g_Player->power));
     Hud_WipePlayfield();
     Background_DrawBackdrop(&m_Gameplay.assets.backdrop);
-    Bullets_ResetStage(session->rank, session->reduce_effects);
+    Effects_BeginStage(session->stage, session->reduce_effects);
+    Bullets_BeginStage(session->rank);
     Audio_ResetEffects();
-    Boss_BeginFightStage();
+    Boss_BeginStage();
     Random_Fill();
     Palette_SetTone(100);
-    Stage_SetSlowdown(1);
-    Stage_BeginFlow(session->stage, session->reduce_effects);
-    Stage_Begin(session->stage, session->reduce_effects);
-    Background_BeginStage();
-    Background_SetMap(
-        &stage->background.map, stage->data.map, stage->data.map_count);
-    Background_SetSources(&stage->background.tiles);
-    Player_ResetStage(m_Gameplay.session->shot_type);
-    Stage_ClearQuit();
-    Enemies_ResetStage();
+    Stage_Begin(
+        &m_Gameplay.assets.titles, session->stage, session->demo_num != 0,
+        session->reduce_effects);
+    Background_BeginStage(
+        &stage->background.map, stage->data.map, stage->data.map_count,
+        &stage->background.tiles);
+    Player_BeginStage(session->shot_type);
+    Enemies_BeginStage();
     Wait_Delay(&m_Gameplay.wait, 100);
     if (session->demo_num != 0 || Audio_SongFaded()) {
         M_FinishStageSetup();
@@ -483,8 +477,7 @@ static void M_BeginStage(
 
 static void M_ContinueReset(void)
 {
-    Player_ResetPosition();
-    Player_ResetStage(m_Gameplay.session->shot_type);
+    Player_BeginStage(m_Gameplay.session->shot_type);
     Stage_ClearQuit();
     Player_BeginInvincibility(CONTINUE_INVINCIBILITY_FRAMES);
     Video_AccessPage(g_PlayfieldPages->front);

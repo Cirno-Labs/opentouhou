@@ -28,7 +28,6 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
 {
     Effects_InitSparks();
     TestPalette_Zero();
-    memset(&fake_Rng, 0, sizeof(fake_Rng));
     memset(f, 0, sizeof(*f));
     TestVideo_Init();
     Draw_ClipReset();
@@ -37,7 +36,8 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     f->slowdown = 1;
     Background_Init();
     Effects_InitWeather();
-    Effects_ResetWeatherStage(stage);
+    Effects_BeginStage(stage, false);
+    memset(&fake_Rng, 0, sizeof(fake_Rng));
 }
 
 static void M_Update(
@@ -124,7 +124,7 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
             M_Init(&f, 3);
             static uint8_t pixels[TILE_SOURCE_COUNT * 256];
             const MPN tiles = { .count = TILE_SOURCE_COUNT, .pixels = pixels };
-            Background_SetSources(&tiles);
+            Background_BeginStage(nullptr, nullptr, 0, &tiles);
             for (int16_t row = 0; row < TILE_ROWS; row++) {
                 for (int16_t column = 0; column < TILE_COLUMNS; column++) {
                     Background_SetTile(

@@ -11,7 +11,7 @@ void Pillars_Init(void);
 
 // Frees every slot at stage start, enabling pillars on stages 3 and 5;
 // keeps payloads and the current position.
-void Pillars_ResetStage(uint8_t stage);
+void Pillars_BeginStage(uint8_t stage);
 
 // Enables the pillars, keeping their state.
 void Pillars_Enable(void);

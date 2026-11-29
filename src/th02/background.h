@@ -77,10 +77,13 @@ void Background_SetMode(TILE_MODE mode);
 // Marks every tile dirty for the next RepaintDirty.
 void Background_MarkAll(void);
 
-// Starts a stage: sets image mode, clears only redraw_all, and sets map
-// row 23 and line zero, keeping the dirty state, the copy parameters and
-// the pending row.
-void Background_BeginStage(void);
+// Starts a stage: sets image mode, clears only redraw_all, sets map row 23
+// and line zero, keeping the dirty state, the copy parameters and the
+// pending row, then binds the map's sections, order and count and writes
+// all 100 tile sources, blank past the loaded count, where the original
+// copies whatever follows its tile buffer. Requires disabled charging.
+void Background_BeginStage(
+    const MAP *map, const uint8_t *order, uint16_t count, const MPN *tiles);
 
 // Marks the tiles under a rectangle dirty. Like retail, indices in
 // [-602,624] past the array alias the adjacent fields; the wrapped bottom
@@ -107,13 +110,6 @@ uint16_t Background_Source(uint8_t image);
 // on front then back, even for equal pages; sources resolve after the write.
 void Background_SetTile(
     uint8_t front, uint8_t back, int16_t left, int16_t top, uint8_t image);
-
-// Sets the scrolled map's sections, order and count.
-void Background_SetMap(const MAP *map, const uint8_t *order, uint16_t count);
-
-// Writes all 100 sources, blank past the loaded count, where the original
-// copies whatever follows its tile buffer; requires disabled charging.
-void Background_SetSources(const MPN *tiles);
 
 // Shows a stage's first screen: fills the cache from the map, copies it
 // onto page 1 directly, then redraws it from the cache onto page 0.

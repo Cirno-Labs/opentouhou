@@ -92,9 +92,9 @@ extern const BULLETS *const g_Bullets;
 // Clears the bullet pool and spawn state, once per MAIN process.
 void Bullets_Init(void);
 
-// Frees every slot at stage start, drawing two random values per spark.
-// Keeps slot history, the spawn's slow_cycle and the RNG.
-void Bullets_ResetStage(int8_t rank, bool reduce_effects);
+// Frees every slot at stage start. Keeps slot history, the spawn's
+// slow_cycle and the RNG.
+void Bullets_BeginStage(int8_t rank);
 
 // Fires pellets of a pattern aimed at player+(12,20); as in retail, a full
 // pool skips the pattern's RNG but still tunes speed.

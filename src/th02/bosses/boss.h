@@ -113,7 +113,7 @@ typedef struct {
 } BOSS_STRATEGY;
 
 // Clears only the phase frame, damage, defeat and hit-flash flags.
-void Boss_BeginStage(BOSS_STATE *boss);
+void Boss_ResetState(BOSS_STATE *boss);
 
 // Clears a damage counter, then passes the replay hook the smallest damage
 // that defeats the boss or advances its phase.
@@ -153,9 +153,6 @@ int16_t Boss_GetDamage(void);
 // Initializes the boss state and every landed boss, once per MAIN process.
 void Boss_InitFight(void);
 
-// Clears the damage, phase and defeat state at stage entry.
-void Boss_BeginFightStage(void);
-
 // Starts the stage's boss with fight, which stays bound until
 // Boss_EndFight returns true. Returns true at once when the stage's boss
 // hasn't landed yet.
@@ -183,5 +180,6 @@ bool Boss_InvalidateMidboss(uint8_t stage);
 void Boss_UpdateMidboss(
     const PATTERN_BANK *patterns, uint8_t stage, uint8_t rank);
 
-// Clears dialogue cursors and entrance state at stage entry.
-void Boss_BeginTalkStage(void);
+// Clears the dialogue cursors, the entrance state and the damage, phase and
+// defeat state at stage entry.
+void Boss_BeginStage(void);

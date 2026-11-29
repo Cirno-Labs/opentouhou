@@ -84,7 +84,7 @@ void Shots_FreeAll(void)
     }
 }
 
-void Shots_ResetStage(const uint8_t type)
+void Shots_BeginStage(const uint8_t type)
 {
     ASSERT(type < 3);
     Shots_FreeAll();

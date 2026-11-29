@@ -26,7 +26,7 @@ static void M_Init(FIXTURE *const f)
     Player_Init();
     Background_Init();
     Pillars_Init();
-    Pillars_ResetStage(3);
+    Pillars_BeginStage(3);
 }
 
 static void M_Free(FIXTURE *const f)
@@ -46,7 +46,7 @@ TEST(stage_reset_frees_pillars_and_enables_only_stages_three_and_five)
     for (uint8_t stage = 0; stage < 6; stage++) {
         Pillars_Enable();
         Pillars_Add(224, 96, 160, 0x6f);
-        Pillars_ResetStage(stage);
+        Pillars_BeginStage(stage);
         TestVideo_Fill(0, 0);
         M_SetPages(0, 0);
         Pillars_Update(0, &f.graphics.patterns);
@@ -101,7 +101,7 @@ TEST(disabled_pillars_are_inert_and_enabling_keeps_existing_slots)
 {
     FIXTURE f;
     M_Init(&f);
-    Pillars_ResetStage(0);
+    Pillars_BeginStage(0);
     Pillars_Add(224, 96, 3, 0x6f);
     M_SetPages(0, f.scroll);
     Pillars_Invalidate(0);

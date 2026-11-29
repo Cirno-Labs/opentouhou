@@ -76,7 +76,7 @@ static FIXTURE *M_New(void)
     fake_Player.current = (ENTITY_POINT) { 300, 300 };
     fake_Player.position[1] = fake_Player.current;
     Random_Reset();
-    Bullets_ResetStage(1, false);
+    Bullets_BeginStage(1);
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
     fixture->rank = 1;
     fixture->bomb_frame_mask = 1;
