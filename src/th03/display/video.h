@@ -38,6 +38,11 @@ void Video_Clear(void);
 // Copies 200 or 400 rows from the other page and selects destination.
 void Video_CopyPage(uint8_t destination);
 
+// Copies a rectangle within the stored 640x400 area, preserving overlap.
+void Video_CopyRect(
+    uint8_t source_page, int16_t source_left, int16_t source_top, int16_t width,
+    int16_t height, int16_t left, int16_t top);
+
 // Writes indexed bits through display operations; index includes the tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 

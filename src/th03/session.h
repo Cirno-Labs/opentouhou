@@ -1,7 +1,7 @@
 #pragma once
 
 // Owns the original resident state across opening, battle and MAINL handoffs.
-// Paletted character IDs 1..18 pair two palette banks for each character.
+// Character ID zero is unselected; IDs 1..18 pair two palette banks.
 
 #include "th03/settings.h"
 

@@ -6,6 +6,8 @@ TEST(handoffs_preserve_resident_lifetimes)
     SESSION session;
     const SETTINGS settings = { .music = 1, .keys = 2, .rank = 3 };
     Session_Init(&session, &settings);
+    CHECK_EQ_INT(session.paletted[0], 0);
+    CHECK_EQ_INT(session.paletted[1], 0);
     session.characters_unlocked = true;
     session.seed = 12345;
     session.paletted[0] = 17;

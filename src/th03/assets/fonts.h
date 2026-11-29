@@ -5,6 +5,7 @@
 // loading; simulation and drawing use the resulting masks.
 
 #include "core/text/font_rom.h"
+#include "pc98/zun/bfnt.h"
 
 typedef struct {
     FONT_ROM *rom;
@@ -28,3 +29,11 @@ RESULT Fonts_LoadGlyph(
 // Unsupported selectors are blank. Bit 15 is the leftmost pixel.
 uint16_t Fonts_TramRow(
     const TEXT_FONT *font, uint16_t selector, bool wide, uint8_t row);
+
+// Resolves one Unicode character through text RAM's ANK/JIS selectors.
+RESULT Fonts_LoadTramGlyph(
+    const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);
+
+// Resolves the 256 two-color 16x16 gaiji in a decoded BFNT bank.
+// Keeps out unchanged if the bank does not have the required geometry.
+RESULT Fonts_LoadGaiji(const BFNT *bank, TEXT_GLYPH out[256]);

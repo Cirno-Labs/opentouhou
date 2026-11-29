@@ -32,6 +32,12 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK_EQ_INT(glyph.rows[0], 0x4100);
     CHECK_EQ_INT(glyph.rows[1], 0);
     CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0x8000);
+    CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, U'A', &glyph)));
+    CHECK_EQ_INT(glyph.rows[0], 0x8000);
+    CHECK_EQ_INT(glyph.advance, 8);
+    CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, U'あ', &glyph)));
+    CHECK_EQ_INT(glyph.rows[0], 0x8001);
+    CHECK_EQ_INT(glyph.advance, 16);
     CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "｡", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
     CHECK_EQ_INT(glyph.advance, 8);
@@ -74,4 +80,31 @@ TEST(bundled_bdf_pair_supplies_graphics_and_tram_after_invalid_rom)
     CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0xa500);
     Fonts_Close(&font);
     FontRegistry_Reset(false);
+}
+
+TEST(gaiji_masks_resolve_without_recoloring_and_reject_other_banks)
+{
+    uint8_t *const pixels = Mem_AllocZ(256 * 256);
+    TEXT_GLYPH *const glyphs = Mem_AllocZ(256 * sizeof(*glyphs));
+    pixels[255 * 256] = 1;
+    pixels[255 * 256 + 15] = 1;
+    pixels[255 * 256 + 255] = 1;
+    BFNT bank = { .width = 16,
+                  .height = 16,
+                  .count = 256,
+                  .bits_per_pixel = 1,
+                  .pixels = pixels };
+    CHECK(Result_Ignore(Fonts_LoadGaiji(&bank, glyphs)));
+    CHECK_EQ_INT(glyphs[255].rows[0], 0x8001);
+    CHECK_EQ_INT(glyphs[255].rows[15], 1);
+    CHECK_EQ_INT(glyphs[255].advance, 16);
+    CHECK_EQ_INT(glyphs[254].rows[0], 0);
+    bank.bits_per_pixel = 4;
+    CHECK(!Result_Ignore(Fonts_LoadGaiji(&bank, glyphs)));
+    CHECK_EQ_INT(glyphs[255].rows[0], 0x8001);
+    bank.bits_per_pixel = 1;
+    bank.count = 255;
+    CHECK(!Result_Ignore(Fonts_LoadGaiji(&bank, glyphs)));
+    Mem_Free(glyphs);
+    Mem_Free(pixels);
 }

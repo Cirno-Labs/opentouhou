@@ -3,14 +3,16 @@
 // Describes TH03's foundation state and original keyboard groups to the
 // shared replay driver. Keyboard P1 and P2 can be held independently.
 //
-// Reference profile 1 takes the HDI whose hash is in dosbox_main.c. It runs
+// Reference profile 2 takes the HDI whose hash is in dosbox_main.c. It runs
 // the verified original OP.BAK, since that image's OP.EXE is patched. A
 // generated DOS launcher executes the backup without renaming or extracting
 // it. The image is opened read-only; its copy-on-write layer keeps every
 // guest change in emulator RAM. These changes disappear on exit and do not
 // persist in work/. This profile uses the shared 386/normal-core DOSBox
 // configuration, no SAJ joystick and the Shinonome BDF pair. It is a pinned
-// private profile, not a canonical dump claim.
+// private profile, not a canonical dump claim. Its frame clock follows the
+// harness's 60 Hz input timeline, independent of instruction arrival times.
+// VSyncs and original counter waits still run through the recorded sites.
 //
 // Current comparisons cover startup scalars, sensed keyboard masks and
 // clock metadata. Scene, battle, raster and audio parity are separate work.
