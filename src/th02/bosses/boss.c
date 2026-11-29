@@ -53,7 +53,7 @@ int16_t Boss_Hit(
 {
     const SHOT_HIT_INPUT input = {
         .frame = g_Stage->world.frame,
-        .back = g_BackgroundPages->back,
+        .back = g_PlayfieldPages->back,
         .bomb_frame_mask = bomb_frame_mask,
     };
     const int16_t damage = Shots_Hit(input, left, top, width, height);
@@ -87,7 +87,7 @@ static const PATTERN *M_ScenePattern(
 
 static int16_t M_SceneRoll(const int16_t top)
 {
-    const int16_t result = Math16_Wrap(top + g_BackgroundPages->scroll);
+    const int16_t result = Math16_Wrap(top + g_PlayfieldPages->scroll);
     return result >= 400 ? result - 400 : result;
 }
 
@@ -163,8 +163,7 @@ static void M_ExplosionSides(void)
     clip.left = 0;
     clip.right = VIDEO_WIDTH - 1;
     Draw_ChargerSetColor(0);
-    const uint8_t pages[] = { g_BackgroundPages->front,
-                              g_BackgroundPages->back };
+    const uint8_t pages[] = { g_PlayfieldPages->front, g_PlayfieldPages->back };
     for (size_t i = 0; i < ARRAY_SIZE(pages); i++) {
         Video_AccessPage(pages[i]);
         Draw_BoxFill(&clip, 16, 0, 31, 399);
@@ -185,9 +184,9 @@ static void M_ExplosionCircle(
             continue;
         }
         if (cleanup) {
-            Background_Mark(g_BackgroundPages->scroll, left, top, size, size);
+            Background_Mark(g_PlayfieldPages->scroll, left, top, size, size);
         } else {
-            int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
+            int16_t rolled = Math16_Wrap(top + g_PlayfieldPages->scroll);
             if (rolled >= 400) {
                 rolled -= 400;
             }
@@ -211,9 +210,9 @@ static void M_ExplosionBurst(
             continue;
         }
         if (cleanup) {
-            Background_Mark(g_BackgroundPages->scroll, left, top, 16, 16);
+            Background_Mark(g_PlayfieldPages->scroll, left, top, 16, 16);
         } else if (left > 16) {
-            int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
+            int16_t rolled = Math16_Wrap(top + g_PlayfieldPages->scroll);
             if (rolled >= 400) {
                 rolled -= 400;
             }
@@ -231,8 +230,8 @@ void Boss_DrawExplosion(
     if (frame < 0 || frame >= 58) {
         return;
     }
-    ASSERT(g_BackgroundPages->front < 2 && g_BackgroundPages->back < 2);
-    ASSERT(g_BackgroundPages->scroll >= 0 && g_BackgroundPages->scroll <= 400);
+    ASSERT(g_PlayfieldPages->front < 2 && g_PlayfieldPages->back < 2);
+    ASSERT(g_PlayfieldPages->scroll >= 0 && g_PlayfieldPages->scroll <= 400);
     if (frame == 0) {
         M_ExplosionSides();
     }
@@ -273,8 +272,8 @@ void Boss_DrawExplosion(
     if (frame <= 20) {
         const uint16_t offset = frame & 1;
         Video_SetSplit(
-            400 - g_BackgroundPages->scroll,
-            (uint16_t)(g_BackgroundPages->scroll * 40 + offset), offset);
+            400 - g_PlayfieldPages->scroll,
+            (uint16_t)(g_PlayfieldPages->scroll * 40 + offset), offset);
         Stage_SetSlowdown(3);
     }
 }
@@ -408,9 +407,9 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
     if (m_Flow.prepared) {
         return true;
     }
-    ASSERT(g_BackgroundPages->front < 2 && g_BackgroundPages->back < 2);
+    ASSERT(g_PlayfieldPages->front < 2 && g_PlayfieldPages->back < 2);
     if (!m_Flow.prepare_started) {
-        Player_SyncPositionY(g_BackgroundPages->front);
+        Player_SyncPositionY(g_PlayfieldPages->front);
         Background_RewindPages();
         Video_AccessPage(0);
         Video_Clear();
@@ -424,12 +423,12 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
         return false;
     }
     Video_ScrollUp(0);
-    Video_AccessPage(g_BackgroundPages->front);
+    Video_AccessPage(g_PlayfieldPages->front);
     Draw_SpriteRoll(
         &patterns->entries[0], g_Player->current.x, g_Player->current.y);
-    Player_PlaceOption(g_BackgroundPages->back);
-    Player_SyncOptions(g_BackgroundPages->back, g_BackgroundPages->front);
-    const ENTITY_POINT option = g_Player->option[g_BackgroundPages->back];
+    Player_PlaceOption(g_PlayfieldPages->back);
+    Player_SyncOptions(g_PlayfieldPages->back, g_PlayfieldPages->front);
+    const ENTITY_POINT option = g_Player->option[g_PlayfieldPages->back];
     const PATTERN *const pattern = &patterns->entries[72];
     Draw_SpriteRollTiny(pattern, option.x, option.y);
     Draw_SpriteRollTiny(pattern, Math16_Wrap(option.x + 48), option.y);

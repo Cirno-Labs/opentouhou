@@ -29,6 +29,7 @@ th02_lib = static_library(
   'shots.c',
   'bomb.c',
   'background.c',
+  'playfield.c',
   'hud.c',
   'input.c',
   'screens/menu.c',

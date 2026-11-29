@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th02/fakes/background.h"
 #include "tests/th02/fakes/player.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_tram.h"
@@ -59,7 +60,7 @@ static void M_Init(FIXTURE *const fixture)
     fake_Player.option[0] = (ENTITY_POINT) { 180, 350 };
     fake_Player.option[1] = (ENTITY_POINT) { 100, 300 };
     fake_Player.option_sprite = 74;
-    fake_Background.pages.front = 1;
+    fake_Playfield.front = 1;
     Palette_Init();
     Palette_SetToneQuiet(70);
     Score_Init();
@@ -105,7 +106,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     M_Init(&fixture);
     const PLAYER player = fake_Player;
     const STAGE_SCROLL scroll = g_Background->page_scroll;
-    const PLAYFIELD_PAGES pages = *g_BackgroundPages;
+    const PLAYFIELD_PAGES pages = *g_PlayfieldPages;
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Palette->tone, 70);
     DIALOGUE_SEQUENCE sequence;
@@ -135,7 +136,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(g_Video->pages[1][320 * 640 + 384], 4);
     CHECK(memcmp(&fake_Player, &player, sizeof(player)) == 0);
     CHECK(memcmp(&fake_Background.page_scroll, &scroll, sizeof(scroll)) == 0);
-    CHECK(memcmp(&fake_Background.pages, &pages, sizeof(pages)) == 0);
+    CHECK(memcmp(&fake_Playfield, &pages, sizeof(pages)) == 0);
     M_Free(&fixture);
 }
 
@@ -146,10 +147,10 @@ TEST(entry_and_exit_keep_exact_frame_counts)
         FIXTURE fixture;
         M_Init(&fixture);
         fake_Background.cache.mode = modes[i];
-        fake_Background.pages.scroll = 79;
+        fake_Playfield.scroll = 79;
         const PLAYER player = fake_Player;
         const STAGE_SCROLL scroll = g_Background->page_scroll;
-        const PLAYFIELD_PAGES pages = *g_BackgroundPages;
+        const PLAYFIELD_PAGES pages = *g_PlayfieldPages;
         DIALOGUE_SEQUENCE sequence;
         DIALOGUE_RUNTIME runtime = {};
         M_Enter(&fixture, &sequence, &runtime);
@@ -157,7 +158,7 @@ TEST(entry_and_exit_keep_exact_frame_counts)
         Dialogue_SlideOut(&sequence);
         CHECK_EQ_INT(M_Finish(&sequence), 24);
         CHECK_EQ_INT(fake_Background.cache.mode, modes[i]);
-        CHECK_EQ_INT(g_Video->drawing_page, g_BackgroundPages->back);
+        CHECK_EQ_INT(g_Video->drawing_page, g_PlayfieldPages->back);
         CHECK_EQ_INT(g_Grcg->mode, 0);
         CHECK_EQ_INT(g_Grcg->tiles[0], 0);
         CHECK_EQ_INT(g_Grcg->tiles[1], 255);
@@ -166,7 +167,7 @@ TEST(entry_and_exit_keep_exact_frame_counts)
         CHECK(memcmp(&fake_Player, &player, sizeof(player)) == 0);
         CHECK(
             memcmp(&fake_Background.page_scroll, &scroll, sizeof(scroll)) == 0);
-        CHECK(memcmp(&fake_Background.pages, &pages, sizeof(pages)) == 0);
+        CHECK(memcmp(&fake_Playfield, &pages, sizeof(pages)) == 0);
         M_Free(&fixture);
     }
 }
@@ -181,7 +182,7 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
     M_Finish(&sequence);
     const SCORE score = *g_Score;
     const PALETTE_STATE before_palette = *g_Palette;
-    fake_Background.pages.back = fake_Background.pages.front;
+    fake_Playfield.back = fake_Playfield.front;
     fake_Background.cache.mode = TILE_DISABLED;
     Dialogue_SlideOut(&sequence);
     CHECK_EQ_INT(M_Finish(&sequence), 24);
@@ -219,7 +220,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         fake_Background.cache.mode = TILE_DISABLED;
         const PLAYER player = fake_Player;
         const STAGE_SCROLL scroll = g_Background->page_scroll;
-        const PLAYFIELD_PAGES pages = *g_BackgroundPages;
+        const PLAYFIELD_PAGES pages = *g_PlayfieldPages;
         const TEXT_CHARACTER character = { .code = 'X', .source_end = 1 };
         const TEXT_STRING text = { "X", &character, 1, 1 };
         DIALOGUE_BOX boxes[2] = {};
@@ -295,7 +296,7 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK(memcmp(&fake_Player, &player, sizeof(player)) == 0);
         CHECK(
             memcmp(&fake_Background.page_scroll, &scroll, sizeof(scroll)) == 0);
-        CHECK(memcmp(&fake_Background.pages, &pages, sizeof(pages)) == 0);
+        CHECK(memcmp(&fake_Playfield, &pages, sizeof(pages)) == 0);
         const DIALOGUE_SEQUENCE done = sequence;
         CHECK(Dialogue_Update(&sequence, nullptr));
         CHECK(memcmp(&done, &sequence, sizeof(done)) == 0);
@@ -497,14 +498,14 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
 
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
-    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
+    memset(&fake_Playfield, 0, sizeof(fake_Playfield));
     M_ShowFace(&assets, 0);
     CHECK_EQ_INT(g_Video->pages[0][328 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video->pages[0][328 * 640 + 56], 1);
     CHECK_EQ_INT(g_Video->pages[0][344 * 640 + 40], 1);
     CHECK_EQ_INT(g_Video->pages[0][360 * 640 + 40], 2);
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
-    fake_Background.pages.scroll = 71;
+    fake_Playfield.scroll = 71;
     M_ShowFace(&assets, 0);
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video->pages[0][400 * 640 + 40], 0);
@@ -543,9 +544,9 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
-    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
+    memset(&fake_Playfield, 0, sizeof(fake_Playfield));
 
-    fake_Background.pages.scroll = 71;
+    fake_Playfield.scroll = 71;
     DIALOGUE_BOX box = {};
     const DIALOGUE_ASSETS assets = { .boxes = &box, .count = 1 };
     M_ShowFace(&assets, 255);
@@ -591,7 +592,7 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
     Draw_ChargerInit();
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
-    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
+    memset(&fake_Playfield, 0, sizeof(fake_Playfield));
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {
         TestTram_Fill(0xa5, 0xa5);
         const uint8_t faces[] = { 255 };
@@ -629,7 +630,7 @@ static void M_BeginBox(
     Draw_ChargerInit();
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
-    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
+    memset(&fake_Playfield, 0, sizeof(fake_Playfield));
     Dialogue_BeginBare(sequence, nullptr, &m_Boxes10, runtime, faces, 1);
 }
 
