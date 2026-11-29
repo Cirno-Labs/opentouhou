@@ -9,7 +9,6 @@
 #include "th02/assets/tiles.h"
 #include "th02/display/patterns.h"
 #include "th02/display/text.h"
-#include "th02/screens/pause.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
