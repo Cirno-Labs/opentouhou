@@ -53,6 +53,7 @@ typedef struct {
     STAGE_ASSETS stages[6];
     BOMB_ASSETS bombs[3];
     uint8_t bomb_tail[BOMB_TAIL_SIZE];
+    uint8_t bomb_slack[BOMB_TAIL_SLACK];
     DEMO_RECORD demos[3];
 } PROGRAM_ASSETS;
 
@@ -724,7 +725,15 @@ static bool M_Update(const void *const input)
                 const GAMEPLAY_MUSIC music = M_GameplayAudio(demo);
                 Wait_BeginProgram();
                 const TRAM_FONT font = Fonts_Tram(&m_Program.display.font);
-                Sprites_BuildBombTail(&font, demo, m_Program.assets.bomb_tail);
+                static const uint8_t no_slack[BOMB_TAIL_SLACK];
+                Sprites_BuildBombTail(
+                    &font, demo, demo ? no_slack : m_Program.assets.bomb_slack,
+                    m_Program.assets.bomb_tail);
+                if (demo) {
+                    Sprites_DemoBombSlack(
+                        &m_Program.assets.gameplay.patterns,
+                        m_Program.assets.bomb_slack);
+                }
                 m_Program.display.gaiji = m_Program.assets.gameplay.gaiji;
                 Draw_ClipReset();
                 Gameplay_Begin(
@@ -848,6 +857,7 @@ void Program_Shutdown(void)
     memset(m_Program.assets.stages, 0, sizeof(m_Program.assets.stages));
     memset(m_Program.assets.bombs, 0, sizeof(m_Program.assets.bombs));
     memset(m_Program.assets.bomb_tail, 0, sizeof(m_Program.assets.bomb_tail));
+    memset(m_Program.assets.bomb_slack, 0, sizeof(m_Program.assets.bomb_slack));
     memset(&m_Program.assets.ending, 0, sizeof(m_Program.assets.ending));
     m_Program.scenes.scene = PROGRAM_SCENE_OPENING;
 }
