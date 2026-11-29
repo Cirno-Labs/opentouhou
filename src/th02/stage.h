@@ -7,7 +7,6 @@
 #include "th02/assets/scripts.h"
 #include "th02/assets/sprites.h"
 #include "th02/assets/stages.h"
-#include "th02/background.h"
 #include "th02/bosses/boss.h"
 
 typedef struct {
