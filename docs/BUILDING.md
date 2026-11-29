@@ -399,11 +399,12 @@ The workflow publishes every program whose `version.txt` names a
 version that the release index does not have, from the commit it runs
 on. A version without a changelog section waits until `tools/bump`
 writes it. The workflow builds and publishes othpatch first, then the
-games, whose packages take the othpatch that they ship from the index.
-For each program, `tools/release_index` uploads the files to the R2
-bucket and then adds the release to the index, and the workflow pushes
-the tag `<product>-vX.Y.Z`, such as `oth06-v1.2.0`. A run without
-unreleased versions does nothing. There are no GitHub releases.
+games, whose packages take the othpatch that they ship from the index,
+with their web packages. For each program, `tools/release_index`
+uploads the files to the R2 bucket and then adds the release to the
+index, and the workflow pushes the tag `<product>-vX.Y.Z`, such as
+`oth06-v1.2.0`. A run without unreleased versions does nothing. There
+are no GitHub releases.
 
 The bucket, the release index and the tags name a game by its product
 name, the name of its executable: `oth06` for th06. othpatch keeps its
@@ -432,7 +433,7 @@ repository variable `PRERELEASE_ENABLE` is `true`. It holds the game
 packages with the othpatch that they ship, each game's web package
 (listed in the index under the platform `Web`), the othpatch of the
 commit, and each program's unreleased changes. It includes the games
-with a development version. A release has no web packages.
+with a development version.
 
 The manual "Delete the releases" workflow deletes every release from
 the bucket and the index and keeps the snapshot. It asks for the word
