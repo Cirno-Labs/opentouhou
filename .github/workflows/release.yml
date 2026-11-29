@@ -219,6 +219,18 @@ jobs:
       packages: games
       release_index_url: ${{ vars.R2_PUBLIC_URL && format('{0}/releases.json?run={1}-{2}', vars.R2_PUBLIC_URL, github.run_id, github.run_attempt) || '' }}
 
+  # The web packages ship no othpatch, so they need no release index.
+  games_web:
+    name: Games, Web
+    needs: plan
+    if: needs.plan.outputs.games != ''
+    uses: ./.github/workflows/job_build.yml
+    with:
+      platform: web
+      target: release
+      release: true
+      packages: games
+
   games:
     name: Publish the games
     needs:
@@ -227,6 +239,7 @@ jobs:
       - games_win
       - games_win_test
       - games_mac
+      - games_web
     if: ${{ !failure() && !cancelled() && needs.plan.outputs.games != '' }}
     runs-on: ubuntu-latest
     environment: release
