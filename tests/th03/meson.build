@@ -12,6 +12,7 @@ foreach name : [
   'video',
   'palette',
   'text',
+  'draw',
 ]
   test(
     'th03/' + name,

@@ -18,6 +18,14 @@ typedef struct {
     const SPRITE_PIXEL *pixels;
 } SPRITE_BANK;
 
+// Views a rectangle of a decoded indexed atlas, without owning its pixels.
+typedef struct {
+    const uint8_t *pixels;
+    uint16_t width;
+    uint16_t height;
+    uint16_t stride;
+} SPRITE_VIEW;
+
 // Gives the allocator ownership of the pixels; malformed headers allocate
 // nothing. MRS alpha drawing skips an entire 32-pixel group with no mask bits.
 RESULT Sprites_LoadCdg(
