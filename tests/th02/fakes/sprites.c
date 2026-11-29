@@ -114,9 +114,16 @@ void Sprites_FreeBomb(BOMB_ASSETS *assets)
 }
 
 void Sprites_BuildBombTail(
-    const TRAM_FONT *font, bool demo, uint8_t out[BOMB_TAIL_SIZE])
+    const TRAM_FONT *font, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
+    uint8_t out[BOMB_TAIL_SIZE])
 {
     Fake_Called("Sprites_BuildBombTail");
+}
+
+void Sprites_DemoBombSlack(
+    const PATTERN_BANK *patterns, uint8_t slack[BOMB_TAIL_SLACK])
+{
+    Fake_Called("Sprites_DemoBombSlack");
 }
 
 RESULT Sprites_LoadLogo(VFS *files, const ALLOCATOR *allocator, BFNT *out)
