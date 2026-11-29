@@ -67,7 +67,7 @@ static bool M_Tick(const INPUT_SAMPLE *const input, char trace[256])
 static PROGRAM_VIEW M_View(void)
 {
     PROGRAM_VIEW view;
-    Program_View(&view);
+    Program_GetView(&view);
     return view;
 }
 

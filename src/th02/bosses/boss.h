@@ -161,8 +161,8 @@ void Boss_DrawExplosion(
     const PATTERN_BANK *patterns, uint8_t angle, int16_t center_x,
     int16_t center_y, int16_t frame);
 
-// Returns the live boss or midboss state.
-const BOSS_STATE *Boss_State(void);
+// Returns the live boss's damage counter.
+int16_t Boss_GetDamage(void);
 
 // Initializes the boss state and every landed boss, once per MAIN process.
 void Boss_InitFight(void);

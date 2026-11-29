@@ -41,8 +41,8 @@ bool Program_Failed(void)
     return false;
 }
 
-void Program_View(PROGRAM_VIEW *const out)
+void Program_GetView(PROGRAM_VIEW *const out)
 {
-    Fake_Called("Program_View");
+    Fake_Called("Program_GetView");
     memset(out, 0, sizeof(*out));
 }

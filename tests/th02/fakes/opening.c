@@ -6,9 +6,9 @@
 
 FAKE_OPENING fake_Opening;
 
-OPENING_SAMPLE Opening_Sample(void)
+OPENING_SAMPLE Opening_GetSample(void)
 {
-    Fake_Called("Opening_Sample");
+    Fake_Called("Opening_GetSample");
     return (OPENING_SAMPLE) {};
 }
 

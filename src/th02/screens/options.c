@@ -207,6 +207,13 @@ static void M_Reset(void)
     }
 }
 
+static OPTIONS_MENU_EVENTS M_Report(OPTIONS_MENU_EVENTS events)
+{
+    events.sample.ready = m_Options.initialized;
+    events.sample.input = m_Options.input_allowed;
+    return events;
+}
+
 static void M_Quit(void)
 {
     m_Options.context->nav->selection = 3;
@@ -225,20 +232,12 @@ void Options_Begin(const OPTIONS_MENU_CONTEXT *const context)
     m_Options.context = context;
 }
 
-OPTIONS_MENU_SAMPLE Options_Sample(void)
-{
-    return (OPTIONS_MENU_SAMPLE) {
-        .ready = m_Options.initialized,
-        .input = m_Options.input_allowed,
-    };
-}
-
 OPTIONS_MENU_EVENTS Options_Update(const uint16_t keys)
 {
     OPTIONS_MENU_EVENTS events = {};
     MENU_NAV *const nav = m_Options.context->nav;
     if (!nav->in_option) {
-        return events;
+        return M_Report(events);
     }
     if (!m_Options.initialized) {
         m_Options.initialized = true;
@@ -293,5 +292,5 @@ OPTIONS_MENU_EVENTS Options_Update(const uint16_t keys)
         (uint16_t)(*m_Options.context->idle_frame + 1u);
     events.wait_frame = true;
     events.return_main = !nav->in_option;
-    return events;
+    return M_Report(events);
 }

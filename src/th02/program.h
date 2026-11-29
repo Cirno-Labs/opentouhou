@@ -3,6 +3,7 @@
 // The program: its scene machine (opening, run, registration, game over,
 // bonus, ending), its replay hooks and the view a replay copies.
 
+#include "th02/screens/opening.h"
 #include "th02/session.h"
 
 #include "shell/game.h"
@@ -24,6 +25,8 @@ typedef struct {
     uint8_t stage;
     bool reduce_effects;
     bool ending_program;
+    OPENING_SAMPLE opening;
+    int16_t boss_damage;
 } PROGRAM_VIEW;
 
 // Replay hooks: on_vsync runs before each reference VSync, and on_start
@@ -50,5 +53,6 @@ bool Program_Failed(void);
 // entry point calls this; a test, a replay or a capture never does.
 void Program_EnableLiveClock(void);
 
-// Copies the state replays observe.
-void Program_View(PROGRAM_VIEW *out);
+// Copies the state replays observe, the one place they read the program's
+// own state from.
+void Program_GetView(PROGRAM_VIEW *out);

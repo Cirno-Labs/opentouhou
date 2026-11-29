@@ -16,6 +16,7 @@ typedef struct {
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;
     uint16_t idle_frame;
+    OPTIONS_MENU_SAMPLE options;
     uint8_t demo;
     bool initialized;
     bool input_allowed;
@@ -146,17 +147,16 @@ static MAIN_MENU_EVENTS M_Tail(
     return M_Finish(events);
 }
 
-MAIN_MENU_SAMPLE MainMenu_Sample(void)
+MAIN_MENU_SAMPLE MainMenu_GetSample(void)
 {
-    const OPTIONS_MENU_SAMPLE options = Options_Sample();
     return (MAIN_MENU_SAMPLE) {
         .selection = m_Menu.nav.selection,
         .idle_frame = m_Menu.idle_frame,
         .in_options = m_Menu.nav.in_option,
         .main_ready = m_Menu.initialized,
         .main_input = m_Menu.input_allowed,
-        .options_ready = options.ready,
-        .options_input = options.input,
+        .options_ready = m_Menu.options.ready,
+        .options_input = m_Menu.options.input,
     };
 }
 
@@ -201,6 +201,7 @@ MAIN_MENU_EVENTS MainMenu_Update(const uint16_t keys)
     MAIN_MENU_EVENTS events = { .quit = m_Menu.quit };
     if (m_Menu.nav.in_option) {
         const OPTIONS_MENU_EVENTS options = Options_Update(keys);
+        m_Menu.options = options.sample;
         return (MAIN_MENU_EVENTS) { .wait_frame = options.wait_frame };
     }
     if (m_Menu.suspended) {
