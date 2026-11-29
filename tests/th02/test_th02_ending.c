@@ -21,11 +21,11 @@ typedef struct {
     ARENA arena;
 
     ENDING_ASSETS assets;
-    DRAW_TEXT lines[94];
+    FONTS_TEXT lines[94];
     DRAW_TEXT_GLYPH glyphs[22];
-    TRAM_CHARACTER characters[22];
+    TEXT_CHARACTER characters[22];
     uint16_t rows[16];
-    DRAW_TEXT titles[12];
+    FONTS_TEXT titles[12];
     DRAW_TEXT_GLYPH title_glyphs[12];
     uint16_t title_masks[12][16];
     SESSION session;
@@ -500,7 +500,7 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
 }
 
 static RESULT M_FontFailure(
-    void *const context, const DRAW_TEXT_CHARACTER *const character,
+    void *const context, const FONTS_CHARACTER *const character,
     uint16_t rows[16])
 {
     (*(size_t *)context)++;
@@ -515,7 +515,7 @@ TEST(failed_cache_load_clears_all_views_and_leaves_the_group_to_its_owner)
     ENDING_ASSETS assets;
     memset(&assets, 0xa5, sizeof(assets));
     size_t calls = 0;
-    const DRAW_TEXT_FONT font = { M_FontFailure, &calls };
+    const FONTS_GLYPH_LOADER font = { M_FontFailure, &calls };
     const ENDING_ASSETS empty = {};
     CHECK(!Result_Ignore(
         Ending_Load(files, &font, Arena_Allocator(&arena), &assets)));
@@ -531,7 +531,7 @@ typedef struct {
 } FONT;
 
 static RESULT M_Font(
-    void *const context, const DRAW_TEXT_CHARACTER *const character,
+    void *const context, const FONTS_CHARACTER *const character,
     uint16_t rows[16])
 {
     FONT *const font = context;
@@ -556,7 +556,7 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     FONT state = {};
-    const DRAW_TEXT_FONT font = { M_Font, &state };
+    const FONTS_GLYPH_LOADER font = { M_Font, &state };
     ENDING_TEXT_SCRIPT script;
     CHECK(Result_Ignore(Scripts_LoadEndingStory(
         &reader, &font, Arena_Allocator(&arena), &script)));
@@ -590,7 +590,7 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
             bytes[0] = bytes[46] = 'A';
             state.fail_at = 2;
         }
-        const DRAW_TEXT_FONT font = { M_Font, &state };
+        const FONTS_GLYPH_LOADER font = { M_Font, &state };
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizes[i], nullptr);
         ENDING_TEXT_SCRIPT script = { .count = 9 };
@@ -608,7 +608,7 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_rank_strings)
     ARENA arena;
     Arena_Init(&arena, "ending labels", 65536);
     FONT state = {};
-    const DRAW_TEXT_FONT font = { M_Font, &state };
+    const FONTS_GLYPH_LOADER font = { M_Font, &state };
     ENDING_LABELS labels;
     CHECK(Result_Ignore(
         Scripts_LoadEndingLabels(&font, Arena_Allocator(&arena), &labels)));
@@ -648,7 +648,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     Reader_OpenBuffer(&previous, story, sizeof(story), nullptr);
     Reader_OpenBuffer(&next, titles, sizeof(titles), nullptr);
     FONT state = {};
-    const DRAW_TEXT_FONT font = { M_Font, &state };
+    const FONTS_GLYPH_LOADER font = { M_Font, &state };
     ENDING_TEXT_SCRIPT script;
     CHECK(Result_Ignore(Scripts_LoadEndingVerdict(
         &previous, &next, &font, Arena_Allocator(&arena), &script)));

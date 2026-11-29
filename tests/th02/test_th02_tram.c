@@ -1,7 +1,10 @@
 #include "tests/test.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/display/text.h"
 
+#include "core/base/arena.h"
 #include "core/base/memory.h"
+#include "core/io/reader.h"
 
 #include <string.h>
 
@@ -9,7 +12,7 @@
 // Text_PutCharacter, which stores at any x/y, hidden tail included.
 static void M_FillAllCells(const uint16_t code, const uint16_t attribute)
 {
-    const TRAM_CHARACTER character = { .code = code, .wide = false };
+    const TEXT_CHARACTER character = { .code = code, .wide = false };
     for (int cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
         Text_PutCharacter(
             (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
@@ -20,7 +23,7 @@ static void M_FillAllCells(const uint16_t code, const uint16_t attribute)
 static void M_PutCell(
     const int cell, const uint16_t code, const uint16_t attribute)
 {
-    const TRAM_CHARACTER character = { .code = code, .wide = false };
+    const TEXT_CHARACTER character = { .code = code, .wide = false };
     Text_PutCharacter(
         (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
         &character, attribute);
@@ -48,7 +51,7 @@ static uint64_t M_Snapshot(void)
         bank.rows[glyph][0] = (uint16_t)(glyph * 0x101);
         bank.rows[glyph][3] = 0xffff;
     }
-    const TRAM_FONT font = { M_CodeRow, nullptr };
+    const FONTS_TRAM_LOADER font = { M_CodeRow, nullptr };
     uint8_t *const pixels = Mem_Alloc(640 * 400);
     uint64_t hash = UINT64_C(14695981039346656037);
     for (uint16_t first = 0; first < TRAM_PLANE_CELLS; first += 2000) {
@@ -104,7 +107,7 @@ TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
     TRAM_DISPLAY display;
     Text_DisplayInit(&display, 2);
     display.first_cell = 8;
-    const TRAM_FONT font = {};
+    const FONTS_TRAM_LOADER font = {};
     uint8_t *const pixels = Mem_Alloc(640 * 400);
     bool visible = false;
     size_t next = 0;
@@ -243,7 +246,7 @@ TEST(scanout_alternates_custom_halves_and_pairs_normal_wide_glyphs)
         bank.rows[1][y] = 0x8001;
         bank.rows[130][y] = 0x4002;
     }
-    const TRAM_FONT font = { M_FontRow, nullptr };
+    const FONTS_TRAM_LOADER font = { M_FontRow, nullptr };
     const uint16_t codes[] = {
         0x0156, 0x8257, 0x8156, 'A', 0x0156, 0x2321, 0x0156, 0x8156,
     };
@@ -272,7 +275,7 @@ TEST(scanout_preserves_hidden_reverse_blink_and_cross_cell_lines)
 {
     Text_InitRam();
     GAIJI bank = {};
-    const TRAM_FONT font = { M_FontRow, nullptr };
+    const FONTS_TRAM_LOADER font = { M_FontRow, nullptr };
     M_PutCell(0, 0, 0xe5);
     M_PutCell(1, 'A', 0x63);
     M_PutCell(2, 0, 0x29);
@@ -300,7 +303,7 @@ TEST(scanout_preserves_hidden_reverse_blink_and_cross_cell_lines)
     Text_Scanout(&bank, &font, 0, true, pixels, 640);
     CHECK_EQ_INT(pixels[10], 4);
     CHECK_EQ_INT(pixels[9], 0);
-    const TRAM_FONT empty_font = {};
+    const FONTS_TRAM_LOADER empty_font = {};
     Text_Scanout(&bank, &empty_font, 0, true, pixels, 640);
     CHECK_EQ_INT(pixels[10], 0);
     CHECK_EQ_INT(pixels[0], 8);
@@ -319,7 +322,7 @@ TEST(scanout_wraps_text_fetches_and_restarts_halves_at_each_row)
     M_PutCell(79, 0x8156, 0xe1);
     const uint64_t before = M_Snapshot();
     const GAIJI bank_before = bank;
-    const TRAM_FONT font = {};
+    const FONTS_TRAM_LOADER font = {};
     uint8_t *const pixels = Mem_Alloc(648 * 400);
     memset(pixels, 0xa5, 648 * 400);
     Text_Scanout(&bank, &font, 65535, true, pixels, 648);
@@ -342,7 +345,7 @@ TEST(scanout_treats_zero_high_byte_as_ank_before_custom_half_selection)
     Text_InitRam();
     GAIJI bank = {};
     bank.rows[0][0] = 0x8001;
-    const TRAM_FONT font = { M_FontRow, nullptr };
+    const FONTS_TRAM_LOADER font = { M_FontRow, nullptr };
     Text_PutGaiji(0, 0, 0, 0xe1);
     uint8_t *const pixels = Mem_Alloc(640 * 400);
     Text_Scanout(&bank, &font, 0, true, pixels, 640);
@@ -369,4 +372,194 @@ TEST(blink_follows_elapsed_display_time_between_game_vsyncs)
     CHECK(!Text_DisplayBlinkVisible(&display));
     CHECK(!display.visible);
     CHECK_EQ_INT(display.first_cell, 42);
+}
+
+static RESULT M_Read(
+    const uint8_t *const bytes, const size_t size, ARENA *const arena,
+    TEXT_STRING *const text)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    const RESULT result =
+        Text_ReadString(&reader, size, Arena_Allocator(arena), text);
+    Reader_Close(&reader);
+    return result;
+}
+
+TEST(original_text_keeps_unicode_and_source_byte_reveal_boundaries)
+{
+    ARENA arena;
+    Arena_Init(&arena, "original text", 8192);
+    uint8_t bytes[] = { 'A', 0x82, 0xa0, 0xb1, 0 };
+    TEXT_STRING text;
+    CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
+    CHECK(strcmp(text.text, "Aあｱ") == 0);
+    CHECK_EQ_INT(text.count, 3);
+    CHECK_EQ_INT(text.source_size, 4);
+    CHECK_EQ_INT(text.characters[0].code, 'A');
+    CHECK(!text.characters[0].wide);
+    CHECK_EQ_INT(text.characters[0].source_end, 1);
+    CHECK_EQ_INT(text.characters[1].code, 0x2204);
+    CHECK_EQ_INT(text.characters[1].partial_code, 0x6102);
+    CHECK(text.characters[1].wide);
+    CHECK_EQ_INT(text.characters[1].source_end, 3);
+    CHECK_EQ_INT(text.characters[1].text_offset, 1);
+    CHECK_EQ_INT(text.characters[2].code, 0xb1);
+    CHECK_EQ_INT(text.characters[2].text_offset, 4);
+    memset(bytes, 0, sizeof(bytes));
+    CHECK(strcmp(text.text, "Aあｱ") == 0);
+
+    Text_InitRam();
+    const size_t used = arena.used;
+    Text_PutText(79, 0, &text, 2, 0xabe1);
+    CHECK_EQ_INT(TestTram_Code(79), 'A');
+    CHECK_EQ_INT(TestTram_Code(80), 0x6102);
+    CHECK_EQ_INT(TestTram_Code(81), 0x6182);
+    CHECK_EQ_INT(TestTram_Code(82), 0);
+    CHECK_EQ_INT(TestTram_Attribute(81), 0xe1);
+    Text_PutText(79, 0, &text, UINT16_MAX, 0x21);
+    CHECK_EQ_INT(TestTram_Code(80), 0x2204);
+    CHECK_EQ_INT(TestTram_Code(81), 0x2284);
+    CHECK_EQ_INT(TestTram_Code(82), 0xb1);
+    CHECK_EQ_INT(TestTram_Attribute(82), 0x21);
+    static TEST_TRAM before;
+    TestTram_Read(&before);
+    Text_PutText(0, 0, &text, 0, 0);
+    CHECK(TestTram_Equals(&before));
+    CHECK_EQ_INT(arena.used, used);
+    Arena_Free(&arena);
+}
+
+TEST(noncanonical_original_selectors_are_kept_after_unicode_decoding)
+{
+    ARENA arena;
+    Arena_Init(&arena, "text aliases", 4096);
+    const uint8_t bytes[] = { 0x87, 0x90, 0x81, 0xe0 };
+    TEXT_STRING text;
+    CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
+    CHECK(strcmp(text.text, "≒≒") == 0);
+    CHECK_EQ_INT(text.count, 2);
+    CHECK(text.characters[0].code != text.characters[1].code);
+    CHECK_EQ_INT(text.characters[0].source_end, 2);
+    CHECK_EQ_INT(text.characters[1].source_end, 4);
+    Arena_Free(&arena);
+}
+
+TEST(field_boundaries_and_zero_termination_do_not_read_following_bytes)
+{
+    ARENA arena;
+    Arena_Init(&arena, "bounded text", 4096);
+    const uint8_t bytes[] = { 'A', 0, 0xff, 'B' };
+    TEXT_STRING text;
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
+    CHECK(Result_Ignore(
+        Text_ReadString(&reader, 3, Arena_Allocator(&arena), &text)));
+    CHECK(strcmp(text.text, "A") == 0);
+    CHECK_EQ_INT(text.count, 1);
+    CHECK_EQ_INT(Reader_Tell(&reader), 3);
+    CHECK_EQ_INT(Reader_ReadU8(&reader), 'B');
+    Reader_Close(&reader);
+    CHECK(Result_Ignore(M_Read(nullptr, 0, &arena, &text)));
+    CHECK(strcmp(text.text, "") == 0);
+    CHECK(text.characters == nullptr && text.count == 0);
+    Arena_Free(&arena);
+}
+
+TEST(invalid_original_text_leaves_no_final_allocations)
+{
+    ARENA arena;
+    Arena_Init(&arena, "invalid original text", 4096);
+    const uint8_t truncated[] = { 0x82 };
+    const uint8_t invalid[] = { 0x82, 0x20 };
+    const uint8_t extension[] = { 0xfd, 'A' };
+    TEXT_STRING text;
+    CHECK(!Result_Ignore(M_Read(truncated, sizeof(truncated), &arena, &text)));
+    CHECK(!Result_Ignore(M_Read(invalid, sizeof(invalid), &arena, &text)));
+    CHECK(!Result_Ignore(M_Read(extension, sizeof(extension), &arena, &text)));
+    CHECK(
+        text.text == nullptr && text.characters == nullptr && text.count == 0);
+    CHECK_EQ_INT(arena.used, 0);
+    READER reader;
+    Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
+    CHECK(!Result_Ignore(
+        Text_ReadString(&reader, 1, Arena_Allocator(&arena), &text)));
+    CHECK(!Result_Ignore(
+        Text_ReadString(&reader, 65536, Arena_Allocator(&arena), &text)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(arena.used, 0);
+    Arena_Free(&arena);
+}
+
+TEST(text_writes_keep_the_code_then_attribute_order_at_plane_boundaries)
+{
+    ARENA arena;
+    Arena_Init(&arena, "overlapping text", 4096);
+    const uint8_t bytes[] = { 'A', 0x82, 0xa0, 'B' };
+    TEXT_STRING text;
+    CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
+
+    TestTram_Fill(0xa5, 0xa5);
+    Text_PutText(4095, 0, &text, 2, 0x4321);
+    CHECK_EQ_INT(TestTram_Code(4095), 'A');
+    // The partial codes 0x6102 and 0x6182 land in the attribute plane and
+    // hide both cells.
+    CHECK_EQ_INT(TestTram_Attribute(0), 0);
+    CHECK_EQ_INT(TestTram_Attribute(1), 0);
+    CHECK_EQ_INT(TestTram_Attribute(4095), 0x21);
+    Text_InitRam();
+    Text_PutText(32767, 0, &text, UINT16_MAX, 0x21);
+    CHECK_EQ_INT(TestTram_Code(0), 0x2204);
+    CHECK_EQ_INT(TestTram_Code(1), 0x2284);
+    CHECK_EQ_INT(TestTram_Code(2), 'B');
+    CHECK_EQ_INT(TestTram_Attribute(0), 0x21);
+    CHECK_EQ_INT(TestTram_Attribute(2), 0x21);
+    Arena_Free(&arena);
+}
+
+TEST(single_character_writes_keep_ank_literals_and_wide_cell_attributes)
+{
+    TestTram_Fill(0xa5, 0xa5);
+    const TEXT_CHARACTER space = { .code = ' ' };
+    Text_PutCharacter(39, 24, &space, 0xe1);
+    CHECK_EQ_INT(TestTram_Code(24 * 80 + 39), ' ');
+    CHECK_EQ_INT(TestTram_Attribute(24 * 80 + 39), 0xe1);
+    CHECK_EQ_INT(TestTram_Code(24 * 80 + 40), 0xa5);
+    const TEXT_CHARACTER nul = {};
+    Text_PutCharacter(0, 0, &nul, 0x21);
+    CHECK_EQ_INT(TestTram_Code(0), 0);
+    CHECK_EQ_INT(TestTram_Attribute(0), 0x21);
+    CHECK_EQ_INT(TestTram_Code(1), 0xa5);
+    ARENA arena;
+    Arena_Init(&arena, "single imported character", 4096);
+    const uint8_t bytes[] = { 0x82, 0xa0 };
+    TEXT_STRING text;
+    CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
+    Text_PutCharacter(79, 0, &text.characters[0], 0x43e1);
+    CHECK_EQ_INT(TestTram_Code(79), 0x2204);
+    CHECK_EQ_INT(TestTram_Code(80), 0x2204);
+    CHECK_EQ_INT(TestTram_Attribute(79), 0xe1);
+    CHECK_EQ_INT(TestTram_Attribute(80), 0xe1);
+    Text_PutCharacter(32767, 0, &text.characters[0], 0x1235);
+    CHECK_EQ_INT(TestTram_Code(0), 0x2204);
+    CHECK_EQ_INT(TestTram_Attribute(0), 0x35);
+    CHECK_EQ_INT(TestTram_Code(4095), 0x1235);
+    Arena_Free(&arena);
+}
+
+TEST(single_code_conversion_preserves_extended_character_word_arithmetic)
+{
+    ARENA arena;
+    Arena_Init(&arena, "extended text code", 4096);
+    const uint8_t bytes[] = { 0xfc, 0x40 };
+    TEXT_STRING text;
+    CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
+    CHECK_EQ_INT(text.characters[0].code, 0x2177);
+    CHECK_EQ_INT(text.characters[0].single_code, 0x21f7);
+
+    Text_InitRam();
+    Text_PutCharacter(0, 0, &text.characters[0], 0xe1);
+    CHECK_EQ_INT(TestTram_Code(0), 0x2177);
+    CHECK_EQ_INT(TestTram_Code(1), 0x21f7);
+    Arena_Free(&arena);
 }

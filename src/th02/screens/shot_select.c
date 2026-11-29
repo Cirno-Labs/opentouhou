@@ -34,7 +34,7 @@ static const int16_t m_Top[3] = { 128, 224, 128 };
 static SHOT_SELECT m_Select;
 
 static void M_Text(
-    const DRAW_TEXT *const text, const int16_t left, const int16_t top,
+    const FONTS_TEXT *const text, const int16_t left, const int16_t top,
     const uint8_t color)
 {
     Draw_Text(text->glyphs, text->count, left, top, color | 0x20);

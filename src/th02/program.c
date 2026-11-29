@@ -149,7 +149,8 @@ static RESULT M_LoadAssets(VFS *const files)
         }
     }
     if (IS_OK(result)) {
-        const DRAW_TEXT_FONT font = Fonts_Graphics(&m_Program.display.font);
+        const FONTS_GLYPH_LOADER font =
+            Fonts_GetGlyphLoader(&m_Program.display.font);
         result = Ending_Load(
             files, &font, Arena_Allocator(&m_Program.assets.arena),
             &m_Program.assets.ending);
@@ -287,11 +288,11 @@ static void M_UpdateGameOver(const INPUT_SAMPLE *input);
 
 static void M_UpdateRegistration(const INPUT_SAMPLE *const input)
 {
-    const HIGH_SCORE_ENTRY_EVENTS event = Scores_UpdateEntry(input);
-    if (event.save_section) {
+    const SCORES_ENTRY_EVENTS events = Scores_UpdateEntry(input);
+    if (events.save_section) {
         m_Program.scenes.save_scores = true;
     }
-    if (event.result == HIGH_SCORE_ENTRY_COMPLETE) {
+    if (events.result == SCORES_ENTRY_COMPLETE) {
         if (m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION) {
             M_Opening(input);
         } else {
@@ -309,7 +310,7 @@ static void M_Registration(const INPUT_SAMPLE *const input, const bool ending)
     }
     Palette_SetTone(50);
     const uint32_t date = input->date != 0 ? input->date : 19000101;
-    const SCORE_RUN run = {
+    const SCORES_RUN run = {
         .score = m_Program.scenes.session.score,
         .stage = ending ? 127 : (uint8_t)(m_Program.scenes.session.stage + 1),
         .shot_type = m_Program.scenes.session.shot_type,
@@ -327,12 +328,12 @@ static void M_Registration(const INPUT_SAMPLE *const input, const bool ending)
 
 static void M_UpdateGameOver(const INPUT_SAMPLE *const input)
 {
-    const GAME_OVER_EVENT event = GameOver_Update(Input_Sense(input));
-    if (event == GAME_OVER_NAME) {
+    const GAME_OVER_RESULT result = GameOver_Update(Input_Sense(input));
+    if (result == GAME_OVER_NAME) {
         M_Registration(input, false);
-    } else if (event == GAME_OVER_RESUME || event == GAME_OVER_EXIT) {
-        Gameplay_EndCredit(event == GAME_OVER_RESUME);
-        if (event == GAME_OVER_RESUME) {
+    } else if (result == GAME_OVER_RESUME || result == GAME_OVER_EXIT) {
+        Gameplay_EndCredit(result == GAME_OVER_RESUME);
+        if (result == GAME_OVER_RESUME) {
             m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
         } else {
             M_Opening(input);
@@ -386,7 +387,7 @@ static void M_Ending(const bool extra)
 
 static void M_BeginBonus(const INPUT_SAMPLE *const input)
 {
-    const STAGE_BONUS_RUN run = {
+    const BONUS_RUN run = {
         .rank = m_Program.scenes.session.rank,
         .performance = g_Performance->value,
         .point_items = g_Items->point_count,
@@ -396,7 +397,7 @@ static void M_BeginBonus(const INPUT_SAMPLE *const input)
         .start_lives = m_Program.scenes.session.start_lives,
         .sigma_frames = g_Stage->world.extra_boss_frames,
     };
-    const STAGE_BONUS_RESULT result = Bonus_Begin(
+    const BONUS_RESULT result = Bonus_Begin(
         &m_Program.assets.gameplay.bonus, &run,
         m_Program.scenes.session.stage == 5,
         m_Program.scenes.session.stage < 2
@@ -503,7 +504,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
         return;
     }
     Wait_BeginProgram();
-    const TRAM_FONT font = Fonts_Tram(&m_Program.display.font);
+    const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&m_Program.display.font);
     static const uint8_t no_slack[BOMB_TAIL_SLACK];
     Sprites_BuildBombTail(
         &font, demo, demo ? no_slack : m_Program.assets.bomb_slack,
@@ -533,21 +534,22 @@ static bool M_UpdateOpening(
     const INPUT_SAMPLE *const input, const bool edge, bool *const hide_text)
 {
     const bool skip = Input_LogoKey(input);
-    const OPENING_EVENTS opening =
+    const OPENING_EVENTS events =
         Opening_Update(edge, Input_Sense(input), skip);
-    const MAIN_MENU_EVENTS events = opening.menu;
-    *hide_text = opening.hide_text;
-    if (opening.save_settings) {
+    const MAIN_MENU_EVENTS menu_events = events.menu_events;
+    *hide_text = events.hide_text;
+    if (events.save_settings) {
         m_Program.scenes.save_settings = true;
     }
-    if (events.quit) {
+    if (menu_events.quit) {
         return false;
     }
-    if (events.action == MAIN_MENU_START || events.action == MAIN_MENU_EXTRA
-        || events.action == MAIN_MENU_DEMO) {
-        M_StartGame(&events);
-    } else if (events.action != MAIN_MENU_NONE) {
-        m_Program.scenes.request = events.action;
+    if (menu_events.action == MAIN_MENU_START
+        || menu_events.action == MAIN_MENU_EXTRA
+        || menu_events.action == MAIN_MENU_DEMO) {
+        M_StartGame(&menu_events);
+    } else if (menu_events.action != MAIN_MENU_NONE) {
+        m_Program.scenes.request = menu_events.action;
         return false;
     }
     return true;
@@ -604,7 +606,7 @@ static bool M_Update(const void *const input)
     if (Audio_Failed()) {
         return false;
     }
-    const TRAM_FONT font = Fonts_Tram(&m_Program.display.font);
+    const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&m_Program.display.font);
     Present_Draw(
         text_visible, &m_Program.display.gaiji, &font,
         m_Program.display.text.first_cell,

@@ -11,11 +11,11 @@ typedef struct {
     SESSION *session;
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
-    const OPTIONS_MENU_TEXT *option_text;
+    const OPTIONS_TEXT *option_text;
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;
     uint16_t idle_frame;
-    OPTIONS_MENU_SAMPLE options;
+    OPTIONS_SAMPLE options;
     uint8_t demo;
     bool initialized;
     bool input_allowed;
@@ -25,7 +25,7 @@ typedef struct {
 } MAIN_MENU;
 
 static MAIN_MENU m_Menu;
-static OPTIONS_MENU_CONTEXT m_OptionsContext;
+static OPTIONS_CONTEXT m_OptionsContext;
 
 static const uint8_t m_Start[] = { 0xbc, 0xbd, 0xaa, 0xbb, 0xbd, 0 };
 static const uint8_t m_Extra[] = { 0xae, 0xc1, 0xbd, 0xbb, 0xaa, 0xcf,
@@ -167,9 +167,8 @@ void MainMenu_Init(void)
 
 void MainMenu_Begin(
     SESSION *const session, SETTINGS *const settings,
-    const TITLE_ASSETS *const assets,
-    const OPTIONS_MENU_TEXT *const option_text, TRAM_CONSOLE *const console,
-    const bool extra_unlocked, const uint8_t demo)
+    const TITLE_ASSETS *const assets, const OPTIONS_TEXT *const option_text,
+    TRAM_CONSOLE *const console, const bool extra_unlocked, const uint8_t demo)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
     m_Menu.session = session;
@@ -197,9 +196,9 @@ MAIN_MENU_EVENTS MainMenu_Update(const uint16_t keys)
 {
     MAIN_MENU_EVENTS events = { .quit = m_Menu.quit };
     if (m_Menu.nav.in_option) {
-        const OPTIONS_MENU_EVENTS options = Options_Update(keys);
-        m_Menu.options = options.sample;
-        return (MAIN_MENU_EVENTS) { .wait_frame = options.wait_frame };
+        const OPTIONS_EVENTS options_events = Options_Update(keys);
+        m_Menu.options = options_events.sample;
+        return (MAIN_MENU_EVENTS) { .wait_frame = options_events.wait_frame };
     }
     if (m_Menu.suspended) {
         return events;

@@ -59,7 +59,7 @@ void Present_Close(void)
 
 void Present_Draw(
     const bool text_visible, const GAIJI *const gaiji,
-    const TRAM_FONT *const font, const uint16_t first_cell,
+    const FONTS_TRAM_LOADER *const font, const uint16_t first_cell,
     const bool blink_visible)
 {
     const GFX_RECT screen = { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT };

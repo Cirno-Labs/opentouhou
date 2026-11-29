@@ -6,7 +6,7 @@
 #include "th02/screens/scores.h"
 
 typedef struct {
-    HIGH_SCORE_ENTRY_EVENTS entry;
+    SCORES_ENTRY_EVENTS entry_events;
 } FAKE_SCORES;
 
 extern FAKE_SCORES fake_Scores;

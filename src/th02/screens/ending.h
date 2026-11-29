@@ -53,5 +53,5 @@ bool Ending_Update(
 // Loads the ending into the allocator group, which must outlive every
 // scene; discard the group on failure.
 RESULT Ending_Load(
-    VFS *files, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out);

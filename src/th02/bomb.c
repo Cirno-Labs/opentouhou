@@ -25,7 +25,7 @@ const BOMB *const g_Bomb = &m_Bomb;
 static uint16_t M_Offset(
     const int16_t scroll, const int16_t left, const int16_t top)
 {
-    int16_t rolled = Math16_Wrap((int32_t)top + scroll);
+    int16_t rolled = Math16_Wrap(top + scroll);
     if (rolled >= 400) {
         rolled -= 400;
     }
@@ -151,7 +151,7 @@ static void M_Text(const BOMB_ASSETS *const assets, const uint8_t frame)
 {
     ASSERT(assets->shot_type == 1 && frame < 18);
     const uint8_t *source = assets->text[frame];
-    const TRAM_CHARACTER space = { .code = 0x20 };
+    const TEXT_CHARACTER space = { .code = 0x20 };
     for (uint16_t y = 1; y <= 23; y++) {
         for (uint16_t x = 4; x < 52; x += 4) {
             for (uint16_t half = 0; half < 2; half++) {
@@ -171,7 +171,7 @@ static void M_Illustration(
 {
     ASSERT(g_Grcg->mode == 0);
     const PI_IMAGE *const image = &assets->illustration;
-    int16_t rolled = Math16_Wrap((int32_t)top + scroll);
+    int16_t rolled = Math16_Wrap(top + scroll);
     if (rolled >= 400) {
         rolled -= 400;
     }
@@ -439,8 +439,7 @@ static bool M_TypeC(
         M_BombParticles(assets, pages.scroll);
         Draw_ChargerSetColor(1);
         for (size_t i = 0; i < 48; i++) {
-            m_Bomb.columns[i].y =
-                Math16_Wrap((int32_t)m_Bomb.columns[i].y + speeds[i]);
+            m_Bomb.columns[i].y = Math16_Wrap(m_Bomb.columns[i].y + speeds[i]);
             M_Smear(
                 assets, pages.scroll, (int16_t)(i * 8 + 32),
                 m_Bomb.columns[i].y);
@@ -518,14 +517,14 @@ void Bomb_Invalidate(
         return;
     }
     if (m_Bomb.circle_frame > 1) {
-        m_Bomb.frame = Math16_Wrap((int32_t)m_Bomb.frame - 1);
+        m_Bomb.frame = Math16_Wrap(m_Bomb.frame - 1);
         M_BombCircle(
             assets, pages.scroll, Math16_Wrap(256 - m_Bomb.frame * 8),
             (uint8_t)m_Bomb.frame, true);
         if (m_Bomb.frame >= 32) {
             m_Bomb.circle_frame = 0;
         }
-        m_Bomb.frame = Math16_Wrap((int32_t)m_Bomb.frame + 1);
+        m_Bomb.frame = Math16_Wrap(m_Bomb.frame + 1);
     }
     if (m_Bomb.circle_done == 1 && m_Bomb.frame <= 32) {
         Background_MarkAll();
@@ -545,11 +544,11 @@ void Bomb_Update(
         return;
     }
     ASSERT(pages.back < 2);
-    m_Bomb.frame = Math16_Wrap((int32_t)m_Bomb.frame + 1);
+    m_Bomb.frame = Math16_Wrap(m_Bomb.frame + 1);
     bool done = false;
     if (m_Bomb.circle_done == 0) {
         if (m_Bomb.frame <= 32) {
-            m_Bomb.circle_frame = Math16_Wrap((int32_t)m_Bomb.circle_frame + 1);
+            m_Bomb.circle_frame = Math16_Wrap(m_Bomb.circle_frame + 1);
             m_Bomb.page_scroll[pages.back] = pages.scroll;
             Draw_ChargerSetColor(15);
             M_BombCircle(

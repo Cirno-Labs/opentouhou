@@ -23,7 +23,7 @@ bool Ending_Update(
 }
 
 RESULT Ending_Load(
-    VFS *files, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out)
 {
     Fake_Called("Ending_Load");

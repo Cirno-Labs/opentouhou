@@ -18,7 +18,7 @@ void Present_Close(void)
 }
 
 void Present_Draw(
-    bool text_visible, const GAIJI *gaiji, const TRAM_FONT *font,
+    bool text_visible, const GAIJI *gaiji, const FONTS_TRAM_LOADER *font,
     uint16_t first_cell, bool blink_visible)
 {
     Fake_Called("Present_Draw");

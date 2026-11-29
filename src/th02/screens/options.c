@@ -22,18 +22,18 @@ static const uint8_t m_Modes[3][5] = {
 };
 
 typedef struct {
-    const OPTIONS_MENU_CONTEXT *context;
+    const OPTIONS_CONTEXT *context;
     bool initialized;
     bool input_allowed;
-} OPTIONS_MENU;
+} OPTIONS;
 
-static OPTIONS_MENU m_Options;
+static OPTIONS m_Options;
 
 static void M_TextShadow(
-    const OPTIONS_MENU_TEXT *const reduction, const size_t text,
-    const int16_t x, const int16_t y)
+    const OPTIONS_TEXT *const reduction, const size_t text, const int16_t x,
+    const int16_t y)
 {
-    const OPTIONS_MENU_TEXT *const cached = &reduction[text];
+    const OPTIONS_TEXT *const cached = &reduction[text];
     Draw_Text(cached->glyphs, cached->count, x, y, 0);
 }
 
@@ -51,7 +51,7 @@ static void M_Value(
 }
 
 static void M_InitRender(
-    const GAIJI *const glyphs, const OPTIONS_MENU_TEXT text[3],
+    const GAIJI *const glyphs, const OPTIONS_TEXT text[3],
     TRAM_CONSOLE *const console, const uint8_t clear_attribute)
 {
     Menu_Clear(console, clear_attribute);
@@ -69,7 +69,7 @@ static void M_InitRender(
 
 static void M_PutRender(
     const SETTINGS *const settings, const GAIJI *const glyphs,
-    const OPTIONS_MENU_TEXT reduction[3], const int8_t selection,
+    const OPTIONS_TEXT reduction[3], const int8_t selection,
     const uint16_t attribute)
 {
     if (selection >= 0 && selection < 4) {
@@ -174,7 +174,7 @@ static void M_Reset(void)
     }
 }
 
-static OPTIONS_MENU_EVENTS M_Report(OPTIONS_MENU_EVENTS events)
+static OPTIONS_EVENTS M_Report(OPTIONS_EVENTS events)
 {
     events.sample.ready = m_Options.initialized;
     events.sample.input = m_Options.input_allowed;
@@ -193,15 +193,15 @@ void Options_Init(void)
     memset(&m_Options, 0, sizeof(m_Options));
 }
 
-void Options_Begin(const OPTIONS_MENU_CONTEXT *const context)
+void Options_Begin(const OPTIONS_CONTEXT *const context)
 {
     memset(&m_Options, 0, sizeof(m_Options));
     m_Options.context = context;
 }
 
-OPTIONS_MENU_EVENTS Options_Update(const uint16_t keys)
+OPTIONS_EVENTS Options_Update(const uint16_t keys)
 {
-    OPTIONS_MENU_EVENTS events = {};
+    OPTIONS_EVENTS events = {};
     MENU_NAV *const nav = m_Options.context->nav;
     if (!nav->in_option) {
         return M_Report(events);

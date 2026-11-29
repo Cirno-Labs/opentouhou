@@ -107,9 +107,9 @@ TEST(shot_confirmation_is_immediate_and_completion_requests_are_not_repeated)
     CHECK_EQ_INT(events.release_images, 7);
     CHECK_EQ_INT(fixture.session.shot_type, 1);
     CHECK_EQ_INT(fixture.session.frame, 1234);
-    const SHOT_SELECT_EVENTS done = ShotSelect_Update(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(done.wait, SHOT_SELECT_COMPLETE);
-    CHECK_EQ_INT(done.release_images, 0);
+    const SHOT_SELECT_EVENTS done_events = ShotSelect_Update(GAME_KEY_RIGHT);
+    CHECK_EQ_INT(done_events.wait, SHOT_SELECT_COMPLETE);
+    CHECK_EQ_INT(done_events.release_images, 0);
     Arena_Free(&fixture.arena);
 }
 

@@ -23,7 +23,7 @@ static void M_Begin(FIXTURE *const f)
     GameOver_Begin(&f->session);
 }
 
-static GAME_OVER_EVENT M_Frame(const uint16_t keys)
+static GAME_OVER_RESULT M_Frame(const uint16_t keys)
 {
     Wait_VSync();
     return GameOver_Update(keys);
@@ -47,9 +47,9 @@ TEST(overlays_and_animation_wait_before_accepting_held_input)
         const TRAM saved = fake_Tram;
         CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT), GAME_OVER_WAIT);
         CHECK(memcmp(&saved, &fake_Tram, sizeof(saved)) == 0);
-        const GAME_OVER_EVENT event = M_Frame(GAME_KEY_SHOT);
+        const GAME_OVER_RESULT result = M_Frame(GAME_KEY_SHOT);
         CHECK_EQ_INT(g_Palette->tone, frame < 41 ? 100 : 50);
-        CHECK_EQ_INT(event, frame == 123 ? GAME_OVER_NAME : GAME_OVER_WAIT);
+        CHECK_EQ_INT(result, frame == 123 ? GAME_OVER_NAME : GAME_OVER_WAIT);
     }
     CHECK_EQ_INT(g_VSync->count2, 108);
     CHECK_EQ_INT(GameOver_Update(0), GAME_OVER_NAME);

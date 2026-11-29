@@ -9,12 +9,12 @@ void Bonus_Init(void)
     Fake_Called("Bonus_Init");
 }
 
-STAGE_BONUS_RESULT Bonus_Begin(
-    const STAGE_BONUS_ASSETS *assets, const STAGE_BONUS_RUN *run, bool extra,
-    uint8_t waits, const INPUT_SAMPLE *input)
+BONUS_RESULT Bonus_Begin(
+    const BONUS_ASSETS *assets, const BONUS_RUN *run, bool extra, uint8_t waits,
+    const INPUT_SAMPLE *input)
 {
     Fake_Called("Bonus_Begin");
-    return (STAGE_BONUS_RESULT) {};
+    return (BONUS_RESULT) {};
 }
 
 bool Bonus_Update(const INPUT_SAMPLE *input)

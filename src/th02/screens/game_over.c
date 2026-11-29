@@ -25,7 +25,7 @@ typedef struct {
     const SESSION *session;
     WAIT wait;
     GAME_OVER_PHASE phase;
-    GAME_OVER_EVENT event;
+    GAME_OVER_RESULT result;
     uint8_t row;
     uint8_t input_state;
     bool yes;
@@ -44,7 +44,7 @@ static GAME_OVER m_GameOver;
 
 static void M_Blank(const uint16_t x, const uint16_t y)
 {
-    const TRAM_CHARACTER space = { .code = ' ' };
+    const TEXT_CHARACTER space = { .code = ' ' };
     for (uint16_t i = 0; i < 16; i++) {
         Text_PutCharacter(x + i, y, &space, TRAM_WHITE);
     }
@@ -95,7 +95,7 @@ void GameOver_Resume(void)
     if (m_GameOver.session->continues_used >= 3
         || m_GameOver.session->rank >= SESSION_EXTRA_RANK) {
         m_GameOver.phase = GAME_OVER_DONE;
-        m_GameOver.event = GAME_OVER_EXIT;
+        m_GameOver.result = GAME_OVER_EXIT;
         return;
     }
     Text_PutGaijiString(18, 12, m_Continue, TRAM_WHITE);
@@ -106,11 +106,11 @@ void GameOver_Resume(void)
         32, 20, GAIJI_DIGIT_0 + 3 - m_GameOver.session->continues_used,
         TRAM_GREEN);
     m_GameOver.phase = GAME_OVER_CHOICE;
-    m_GameOver.event = GAME_OVER_WAIT;
+    m_GameOver.result = GAME_OVER_WAIT;
     Wait_Cancel(&m_GameOver.wait);
 }
 
-GAME_OVER_EVENT GameOver_Update(const uint16_t keys)
+GAME_OVER_RESULT GameOver_Update(const uint16_t keys)
 {
     for (;;) {
         switch (m_GameOver.phase) {
@@ -177,15 +177,15 @@ GAME_OVER_EVENT GameOver_Update(const uint16_t keys)
                 && (keys & (GAME_KEY_SHOT | GAME_KEY_OK | GAME_KEY_CANCEL))
                     != 0) {
                 m_GameOver.yes &= (keys & GAME_KEY_CANCEL) == 0;
-                m_GameOver.event =
+                m_GameOver.result =
                     m_GameOver.yes ? GAME_OVER_RESUME : GAME_OVER_EXIT;
                 m_GameOver.phase = GAME_OVER_DONE;
-                return m_GameOver.event;
+                return m_GameOver.result;
             }
             Wait_Delay(&m_GameOver.wait, 1);
             return GAME_OVER_WAIT;
         case GAME_OVER_DONE:
-            return m_GameOver.event;
+            return m_GameOver.result;
         }
     }
 }

@@ -1,12 +1,12 @@
 #pragma once
 
 // Text RAM: the PC-98's 80x25 text layer over the graphics, the writes that
-// fill it, its blink, the console, gaiji glyphs and numbers it shows.
-
-#include "th02/assets/fields.h"
+// fill it, its blink, the console, and the CP932 strings, gaiji glyphs and
+// numbers it shows.
 
 #include "core/base/result.h"
 #include "core/base/types.h"
+#include "core/io/reader.h"
 #include "pc98/zun/bfnt.h"
 
 #define TRAM_COLUMNS 80
@@ -92,7 +92,24 @@ typedef struct GAIJI {
 typedef struct {
     uint16_t (*row)(const void *context, uint16_t code, bool wide, uint8_t y);
     const void *context;
-} TRAM_FONT;
+} FONTS_TRAM_LOADER;
+
+typedef struct {
+    uint16_t code;
+    uint16_t partial_code;
+    uint16_t source_end;
+    uint16_t single_code;
+    uint32_t text_offset;
+    bool wide;
+} TEXT_CHARACTER;
+
+// Decoded text, owned by its loading allocator.
+typedef struct {
+    const char *text;
+    const TEXT_CHARACTER *characters;
+    int32_t count;
+    uint16_t source_size;
+} TEXT_STRING;
 
 // Fill touches only the visible 80x25 cells.
 void Text_InitRam(void);
@@ -106,15 +123,21 @@ void Text_PutGaiji(uint16_t x, uint16_t y, uint16_t glyph, uint16_t attribute);
 void Text_PutGaijiString(
     uint16_t x, uint16_t y, const uint8_t *glyphs, uint16_t attribute);
 
+// Reads a CP932 field of up to 65535 bytes, all of it even past zero,
+// keeping noncanonical selectors.
+RESULT Text_ReadString(
+    READER *reader, size_t byte_size, const ALLOCATOR *allocator,
+    TEXT_STRING *out);
+
 // Writes the first bytes of text, cutting a wide character into its
 // partial code.
 void Text_PutText(
-    uint16_t x, uint16_t y, const TRAM_TEXT *text, uint16_t source_bytes,
+    uint16_t x, uint16_t y, const TEXT_STRING *text, uint16_t source_bytes,
     uint16_t attribute);
 
 // Writes one character, wide ones by their single code.
 void Text_PutCharacter(
-    uint16_t x, uint16_t y, const TRAM_CHARACTER *character,
+    uint16_t x, uint16_t y, const TEXT_CHARACTER *character,
     uint16_t attribute);
 
 // Sets the attributes of ordered visible cells.
@@ -143,7 +166,7 @@ RESULT Text_RegisterGaiji(GAIJI *bank, const BFNT *font);
 // Renders text RAM as transparent 0 and digital colors 1..8; as in
 // hardware, underlines reach four pixels into the next cell.
 void Text_Scanout(
-    const GAIJI *bank, const TRAM_FONT *font, uint16_t first_cell,
+    const GAIJI *bank, const FONTS_TRAM_LOADER *font, uint16_t first_cell,
     bool blink_visible, uint8_t *pixels, size_t stride);
 
 // Draws the last digits of value, up to eight, without leading zeros; the

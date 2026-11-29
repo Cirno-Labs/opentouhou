@@ -14,10 +14,10 @@ void GameOver_Begin(const SESSION *session)
     Fake_Called("GameOver_Begin");
 }
 
-GAME_OVER_EVENT GameOver_Update(uint16_t keys)
+GAME_OVER_RESULT GameOver_Update(uint16_t keys)
 {
     Fake_Called("GameOver_Update");
-    return (GAME_OVER_EVENT)Fake_GetReturn("GameOver_Update", 0);
+    return (GAME_OVER_RESULT)Fake_GetReturn("GameOver_Update", 0);
 }
 
 void GameOver_Resume(void)

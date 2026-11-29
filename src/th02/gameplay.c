@@ -149,17 +149,17 @@ static void M_BeginLoop(void)
 
 static STAGE_EVENT M_Pause(const uint16_t keys)
 {
-    const PAUSE_MENU_EVENT event = Pause_Update(keys);
-    const PAUSE_MENU_RESULT result = event.result;
-    Stage_SetKeys(event.keys);
-    if (result == PAUSE_MENU_FRAME) {
+    const PAUSE_EVENTS events = Pause_Update(keys);
+    const PAUSE_RESULT result = events.result;
+    Stage_SetKeys(events.keys);
+    if (result == PAUSE_FRAME) {
         Wait_ResetFrame();
         return m_Gameplay.loop.wait = STAGE_PAUSE_FRAME;
     }
-    if (result == PAUSE_MENU_INPUT) {
+    if (result == PAUSE_INPUT) {
         return m_Gameplay.loop.wait = STAGE_PAUSE_INPUT;
     }
-    if (result == PAUSE_MENU_QUIT) {
+    if (result == PAUSE_QUIT) {
         Stage_Quit();
     }
     m_Gameplay.loop.phase = STAGE_TICK_FINISH;
