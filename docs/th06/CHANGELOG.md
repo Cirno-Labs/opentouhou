@@ -1,7 +1,8 @@
 # th06 changelog
 
-## Unreleased
+## 1.0.3 (2026-11-29)
 
+- Added the web player, which plays the game in a browser.
 - Added folder selection to the web player.
 - Added support for zip files to `--data`: a zip of the game folder,
   read without unpacking, with music streamed from the zip.
