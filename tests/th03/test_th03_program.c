@@ -141,3 +141,69 @@ TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
     Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
 }
+
+static void M_StartVersus(void *const context, SESSION *const session)
+{
+    session->mode = SESSION_TWO_PLAYER;
+    session->demo = 0;
+}
+
+TEST(versus_restart_skips_title_and_cancel_returns_to_cold_title)
+{
+    FakeShell_Reset();
+    Hooks_Set((HOOKS) { .on_start = M_StartVersus });
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    CHECK(g_GameDesc.tick(input));
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.scene, PROGRAM_SELECTION);
+    CHECK_EQ_INT(view.selection.kind, SELECTION_TWO_PLAYER);
+    CHECK(!view.session.cpu[0]);
+    CHECK(!view.session.cpu[1]);
+    input[0].cancel = true;
+    for (size_t i = 0; i < 55; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.scene, PROGRAM_TITLE_MENU);
+    CHECK_EQ_INT(view.session.mode, SESSION_NONE);
+    CHECK(view.session.fast_title);
+    CHECK_EQ_INT(view.opening.phase, OPENING_TITLE);
+    g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
+    NullShell_CloseFiles();
+}
+
+TEST(main_story_handoff_and_cancel_resume_the_opening_process)
+{
+    FakeShell_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    for (size_t i = 0; i < 210; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].ok = true;
+    PROGRAM_VIEW view;
+    for (size_t i = 0; i < 30; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.scene, PROGRAM_SELECTION);
+    CHECK_EQ_INT(view.selection.kind, SELECTION_STORY);
+    CHECK_EQ_INT(view.session.mode, SESSION_STORY);
+    CHECK_EQ_INT(view.session.paletted[1], 255);
+    CHECK(view.session.cpu[1]);
+    CHECK(!view.session.cpu[0]);
+    input[0].ok = false;
+    input[0].cancel = true;
+    for (size_t i = 0; i < 45; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.scene, PROGRAM_TITLE_MENU);
+    CHECK_EQ_INT(view.session.mode, SESSION_STORY);
+    CHECK(view.session.fast_title);
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
