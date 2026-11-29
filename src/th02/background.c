@@ -117,7 +117,7 @@ static void M_CopyLines(
 static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
-    ASSERT(g_Grcg->mode == 0xc0);
+    ASSERT(g_DrawGrcg->mode == 0xc0);
     uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < 16; row++) {
         memset(page + ((size_t)destination + row * 80) * 8, 0, 16);
@@ -232,7 +232,7 @@ void Background_RepaintAll(void)
             }
         }
     } else {
-        const CLIP vertical = { 0, g_Clip->top, 639, g_Clip->bottom };
+        const CLIP vertical = { 0, g_DrawClip->top, 639, g_DrawClip->bottom };
         Draw_ChargerSetColor(0);
         Draw_BoxFill(&vertical, 32, 16, 423, 384);
     }
@@ -256,7 +256,7 @@ static void M_Put(
 
 void Background_SetSources(const MPN *const tiles)
 {
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
         const size_t left = 576 + image / 25 * 16;
         const size_t top = image % 25 * 16;
@@ -464,10 +464,10 @@ void Background_FinishScroll(void)
 
 void Background_DrawBackdrop(const STAGE_BACKDROP *const backdrop)
 {
-    ASSERT(backdrop->image.pixels != nullptr && g_Grcg->mode == 0);
+    ASSERT(backdrop->image.pixels != nullptr && g_DrawGrcg->mode == 0);
     Palette_Import(backdrop->image.palette);
     Palette_Show();
     Palette_Import(backdrop->image.palette);
     Palette_Show();
-    Video_PutImage8(g_Clip, backdrop->image.pixels, 256, 80, 96, 144);
+    Video_PutImage8(g_DrawClip, backdrop->image.pixels, 256, 80, 96, 144);
 }

@@ -132,7 +132,7 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
     input.cancel = true;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Stage->world.keys, GAME_KEY_CANCEL);
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     const uint32_t frame = g_Stage->world.frame;
     input.cancel = false;
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
@@ -194,7 +194,7 @@ TEST(reentry_rebinds_extra_and_selected_shot_without_reloading)
         CHECK_EQ_INT(g_Background->page_scroll.interval, 2);
         CHECK_EQ_INT(g_Stage->world.midboss_row, 200);
         CHECK_EQ_INT(g_Player->option_sprite, 72 + shot);
-        CHECK_EQ_INT(g_VSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
     }
     Arena_Free(&fixture.arena);
 }
@@ -255,7 +255,7 @@ TEST(stage_entry_draws_both_source_strips)
     }
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     Arena_Free(&f.arena);
 }
@@ -572,7 +572,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Video_AccessPage(1);
     Video_ShowPage(0);
     Video_SetSplit(200, 1234, 5678);
-    // Video_PutImage8 only clips rows by g_Clip->top/bottom; no preset's
+    // Video_PutImage8 only clips rows by g_DrawClip->top/bottom; no preset's
     // bounds fall inside this backdrop's own 144..223 row range, so the
     // old arbitrary 160..175 band it tested is unreachable with a real
     // clip state. Draw_ClipReset() draws the backdrop whole instead; the
@@ -581,7 +581,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Draw_ClipReset();
 
     Draw_ChargerInit();
-    const GRCG charger_before = *g_Grcg;
+    const GRCG charger_before = *g_DrawGrcg;
 
     Palette_Init();
     Palette_SetToneQuiet(50);
@@ -592,7 +592,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     CHECK_EQ_INT(g_Video->first_lines, 200);
     CHECK_EQ_INT(g_Video->first_address, 1234);
     CHECK_EQ_INT(g_Video->second_address, 5678);
-    CHECK(memcmp(g_Grcg, &charger_before, sizeof(*g_Grcg)) == 0);
+    CHECK(memcmp(g_DrawGrcg, &charger_before, sizeof(*g_DrawGrcg)) == 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], 3);
         const size_t x = i % VIDEO_WIDTH;

@@ -52,7 +52,7 @@ TEST(overlays_and_animation_wait_before_accepting_held_input)
         CHECK_EQ_INT(g_Palette->tone, frame < 41 ? 100 : 50);
         CHECK_EQ_INT(result, frame == 123 ? GAME_OVER_NAME : GAME_OVER_WAIT);
     }
-    CHECK_EQ_INT(g_VSync->count2, 108);
+    CHECK_EQ_INT(g_WaitVSync->count2, 108);
     CHECK_EQ_INT(GameOver_Update(0), GAME_OVER_NAME);
     GameOver_Resume();
     CHECK_EQ_INT(TestTram_Attribute(14 * 80 + 24), 0xe5);

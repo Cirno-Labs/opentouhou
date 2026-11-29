@@ -227,7 +227,7 @@ TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
     CHECK_EQ_INT(TestTram_Attribute(23 * 80 + 36), TRAM_YELLOW);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
         CHECK_EQ_INT(g_Video->pages[1][i], 6);

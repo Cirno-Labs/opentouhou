@@ -380,7 +380,8 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
             x = Math16_PolarX(m_Mima.pellet_origin.x, 400, angle);
             y = Math16_PolarY(m_Mima.pellet_origin.y, 400, angle);
             Draw_Line(
-                g_Clip, m_Mima.pellet_origin.x, m_Mima.pellet_origin.y, x, y);
+                g_DrawClip, m_Mima.pellet_origin.x, m_Mima.pellet_origin.y, x,
+                y);
         }
         if (boss->phase_frame >= 36) {
             m_Mima.beam_spread++;
@@ -398,7 +399,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         Draw_ChargerSetColor(13);
         angle = Random_RingU8And(0x7F);
         x = (angle + M_Position(boss)->x + 8);
-        Draw_Line(g_Clip, x, 16, x, (384 - 1));
+        Draw_Line(g_DrawClip, x, 16, x, (384 - 1));
         Draw_ChargerOff();
         if (((M_Position(boss)->x + 16) < g_Player->current.x)
             && ((M_Position(boss)->x + 96) > g_Player->current.x)) {
@@ -1289,9 +1290,9 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     Draw_ChargerSetColor(11);
     Draw_ClipSetSidePanel();
     Video_AccessPage(g_PlayfieldPages->front);
-    Draw_BoxFill(g_Clip, 416, 0, 639, 399);
+    Draw_BoxFill(g_DrawClip, 416, 0, 639, 399);
     Video_AccessPage(g_PlayfieldPages->back);
-    Draw_BoxFill(g_Clip, 416, 0, 639, 399);
+    Draw_BoxFill(g_DrawClip, 416, 0, 639, 399);
     Draw_ChargerOff();
     Draw_ClipSetPlayfield();
 }
@@ -1352,10 +1353,12 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
     Video_AccessPage(g_PlayfieldPages->front);
     Draw_ChargerSetColor(0);
     Draw_BoxFill(
-        g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
+        g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
+        g_DrawClip->bottom);
     Video_AccessPage(g_PlayfieldPages->back);
     Draw_BoxFill(
-        g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
+        g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
+        g_DrawClip->bottom);
     Draw_ChargerOff();
     m_Mima.form = 0;
     m_Mima.phase = MIMA_ATTACK_FINAL;
@@ -1536,7 +1539,7 @@ static bool M_RunScript(
         case MIMA_TALK_WINGED_BEGIN:
             Draw_ClipSetPlayfield();
             Draw_ChargerSetColor(0);
-            Draw_BoxFill(g_Clip, 32, 0, 416, 399);
+            Draw_BoxFill(g_DrawClip, 32, 0, 416, 399);
             Draw_ChargerOff();
             M_DrawBodyFlash(boss, patterns);
             Player_DrawScene(patterns);

@@ -41,13 +41,13 @@ TEST(color_and_off_writes_keep_distinct_edge_masks)
     memset(g_Video->pages[0], 2, VIDEO_PAGE_SIZE);
     Draw_ChargerSetColor(1);
     Draw_ChargerSetPlanes(1);
-    Draw_BoxFill(g_Clip, 5, 0, 5, 0);
+    Draw_BoxFill(g_DrawClip, 5, 0, 5, 0);
     for (size_t x = 0; x < 17; x++) {
         CHECK_EQ_INT(g_Video->pages[0][x], x == 5 ? 3 : 2);
     }
     Draw_ChargerOff();
-    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
-    Draw_BoxFill(g_Clip, 5, 0, 5, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
+    Draw_BoxFill(g_DrawClip, 5, 0, 5, 0);
     for (size_t x = 0; x < 16; x++) {
         CHECK_EQ_INT(g_Video->pages[0][x], x == 5 ? 3 : 2);
     }
@@ -74,7 +74,7 @@ TEST(relative_coordinate_overflow_and_tile_patterns_are_preserved)
     CHECK_EQ_INT(Video_ReadPlaneByte(1, 0, 4), 0xa5);
     CHECK_EQ_INT(Video_ReadPlaneByte(1, 1, 4), 0);
     CHECK_EQ_INT(g_Video->pages[0][32], 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0xce);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0xce);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Arena_Free(&arena);
@@ -89,7 +89,7 @@ TEST(rounded_corners_follow_original_integer_circle_rows)
     Draw_ClipReset();
 
     Draw_ChargerSetColor(7);
-    Draw_RoundBoxFill(g_Clip, 16, 16, 32, 32, 8);
+    Draw_RoundBoxFill(g_DrawClip, 16, 16, 32, 32, 8);
     const size_t inset[17] = {
         6, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 3, 4, 6
     };
@@ -100,7 +100,7 @@ TEST(rounded_corners_follow_original_integer_circle_rows)
             CHECK_EQ_INT(g_Video->pages[0][y * 640 + x], covered ? 7 : 0);
         }
     }
-    CHECK_EQ_INT(g_Grcg->mode, 0xc0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0xc0);
     Arena_Free(&arena);
 }
 
@@ -116,7 +116,7 @@ TEST(rounded_panels_clamp_radius_order_endpoints_and_preserve_other_page)
     Draw_ChargerSetColor(1);
     Draw_ChargerSetPlanes(1);
     Draw_ChargerLoadTile(0, 0xa5);
-    const GRCG before = *g_Grcg;
+    const GRCG before = *g_DrawGrcg;
     memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 2, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
@@ -133,7 +133,7 @@ TEST(rounded_panels_clamp_radius_order_endpoints_and_preserve_other_page)
         CHECK_EQ_INT(g_Video->pages[1][pixel], expected);
         CHECK_EQ_INT(g_Video->pages[0][pixel], 6);
     }
-    CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
+    CHECK(memcmp(g_DrawGrcg, &before, sizeof(*g_DrawGrcg)) == 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Arena_Free(&arena);
@@ -159,7 +159,7 @@ TEST(lines_use_half_unit_rounding_in_both_directions)
                 const int16_t x = 20 + (axis == 0 ? 4 : 2);
                 const int16_t y = 20 + direction * (axis == 0 ? 2 : 4);
                 Draw_Line(
-                    g_Clip, reversed ? x : 20, reversed ? y : 20,
+                    g_DrawClip, reversed ? x : 20, reversed ? y : 20,
                     reversed ? 20 : x, reversed ? 20 : y);
                 for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
                     bool covered = false;
@@ -174,7 +174,7 @@ TEST(lines_use_half_unit_rounding_in_both_directions)
                     CHECK_EQ_INT(g_Video->pages[0][i], 0);
                 }
                 CHECK_EQ_INT(g_Video->drawing_page, 1);
-                CHECK_EQ_INT(g_Grcg->mode, 0xc0);
+                CHECK_EQ_INT(g_DrawGrcg->mode, 0xc0);
             }
         }
     }
@@ -196,7 +196,7 @@ TEST(vertical_lines_clip_and_write_bytes_instead_of_words)
             Draw_ChargerSetPlanes(1);
         }
         Draw_ChargerLoadTile(0, 0xa5);
-        const GRCG before = *g_Grcg;
+        const GRCG before = *g_DrawGrcg;
         Draw_VLine(&clip, 5, 20, -2);
         Draw_VLine(&clip, 2, 7, 9);
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
@@ -212,7 +212,7 @@ TEST(vertical_lines_clip_and_write_bytes_instead_of_words)
             }
             CHECK_EQ_INT(g_Video->pages[0][i], expected);
         }
-        CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
+        CHECK(memcmp(g_DrawGrcg, &before, sizeof(*g_DrawGrcg)) == 0);
     }
     Arena_Free(&arena);
 }
@@ -232,8 +232,8 @@ TEST(line_points_write_bytes_and_shallow_lines_write_words)
             Draw_ChargerSetPlanes(1);
         }
         Draw_ChargerLoadTile(0, 0xa5);
-        Draw_Line(g_Clip, 5, 1, 5, 1);
-        Draw_Line(g_Clip, 5, 2, 6, 2);
+        Draw_Line(g_DrawClip, 5, 1, 5, 1);
+        Draw_Line(g_DrawClip, 5, 2, 6, 2);
         for (size_t x = 0; x < 24; x++) {
             const uint8_t point_blue = modes[m] == 0
                 ? x == 5
@@ -271,7 +271,7 @@ TEST(rectangles_keep_inclusive_clip_endpoints_and_untouched_storage)
 
         Draw_ChargerSetColor(1);
         Draw_ChargerSetPlanes(1);
-        const GRCG before = *g_Grcg;
+        const GRCG before = *g_DrawGrcg;
         Draw_PolygonFill(&clip, vertices[winding], 4);
         for (size_t index = 0; index < VIDEO_PAGE_SIZE; index++) {
             const size_t x = index % 640;
@@ -282,7 +282,7 @@ TEST(rectangles_keep_inclusive_clip_endpoints_and_untouched_storage)
         }
         CHECK_EQ_INT(g_Video->drawing_page, 1);
         CHECK_EQ_INT(g_Video->visible_page, 0);
-        CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
+        CHECK(memcmp(g_DrawGrcg, &before, sizeof(*g_DrawGrcg)) == 0);
         Mem_Free(g_Video->pages[0]);
     }
 }
@@ -316,7 +316,7 @@ TEST(raw_writes_replace_words_while_color_writes_mask_edges)
 
     Draw_ChargerInit();
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
-    Draw_PolygonFill(g_Clip, line, 2);
+    Draw_PolygonFill(g_DrawClip, line, 2);
     for (size_t x = 0; x < 32; x++) {
         CHECK_EQ_INT(
             g_Video->pages[0][10 * 640 + x],
@@ -325,7 +325,7 @@ TEST(raw_writes_replace_words_while_color_writes_mask_edges)
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     Draw_ChargerSetColor(5);
     Draw_ChargerSetPlanes(15);
-    Draw_PolygonFill(g_Clip, line, 2);
+    Draw_PolygonFill(g_DrawClip, line, 2);
     for (size_t x = 0; x < 32; x++) {
         CHECK_EQ_INT(
             g_Video->pages[0][10 * 640 + x], x >= 2 && x <= 4 ? 5 : 15);
@@ -346,7 +346,7 @@ TEST(coarse_rejection_preserves_pages_and_the_vertex_list)
     };
     MATH16_VECTOR before[4];
     memcpy(before, vertices, sizeof(before));
-    Draw_PolygonFill(g_Clip, vertices, 4);
+    Draw_PolygonFill(g_DrawClip, vertices, 4);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE * 2; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], 11);
     }

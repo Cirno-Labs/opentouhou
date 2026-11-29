@@ -330,7 +330,7 @@ static void M_ByteBox(
     const int16_t left, const int16_t top, const int16_t right,
     const int16_t bottom)
 {
-    const CLIP *const clip = g_Clip;
+    const CLIP *const clip = g_DrawClip;
     int16_t first = Math16_Wrap(top - clip->top);
     first = first > 0 ? first : 0;
     int16_t last = Math16_Wrap(bottom - clip->top);
@@ -346,7 +346,7 @@ static void M_ByteBox(
     const uint32_t base = (clip->top + first) * 80;
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
     uint8_t *const page = g_Video->pages[g_Video->drawing_page];
-    const uint8_t color = g_Grcg->tiles[0] != 0 ? 15 : 0;
+    const uint8_t color = g_DrawGrcg->tiles[0] != 0 ? 15 : 0;
     for (;;) {
         for (uint32_t col = 0; col < width; col++) {
             // RMW aliases the contiguous B/R/G address ranges.
@@ -398,7 +398,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         }
         if (frame >= 50 && g_PlayfieldPages->back != 0) {
             Draw_ChargerSetColor(15);
-            Draw_VLine(g_Clip, Math16_Wrap(p.x + 64), 16, 383);
+            Draw_VLine(g_DrawClip, Math16_Wrap(p.x + 64), 16, 383);
             Draw_ChargerOff();
         }
         if (frame == 89) {

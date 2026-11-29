@@ -15,7 +15,7 @@ typedef struct {
     uint64_t edges;
 } VSYNC_COUNTERS;
 
-extern const VSYNC_COUNTERS *const g_VSync;
+extern const VSYNC_COUNTERS *const g_WaitVSync;
 
 typedef enum {
     WAIT_READY,

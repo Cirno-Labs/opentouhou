@@ -87,9 +87,9 @@ TEST(begin_copies_the_visible_page_and_puts_the_labels_in_their_slots)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 456);
     CHECK_EQ_INT(g_Video->second_address, 789);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t i = 0; i < 4; i++) {
-        CHECK_EQ_INT(g_Grcg->tiles[i], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[i], 0);
     }
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);

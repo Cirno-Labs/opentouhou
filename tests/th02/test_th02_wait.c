@@ -12,31 +12,31 @@ TEST(application_start_restarts_the_clock_but_program_handoffs_do_not)
     VSYNC_CLOCK clock = { .phase = 12345 };
     for (size_t application = 0; application < 3; application++) {
         Wait_BeginApplication(&clock);
-        CHECK_EQ_INT(g_VSync->edges, 0);
-        CHECK_EQ_INT(g_VSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->edges, 0);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
         CHECK(!VSync_Advance(&clock));
         CHECK(VSync_Advance(&clock));
         Wait_VSync();
-        CHECK_EQ_INT(g_VSync->count1, 1);
+        CHECK_EQ_INT(g_WaitVSync->count1, 1);
         Wait_BeginProgram();
-        CHECK_EQ_INT(g_VSync->count1, 0);
-        CHECK_EQ_INT(g_VSync->count2, 0);
-        CHECK_EQ_INT(g_VSync->edges, 1);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->count2, 0);
+        CHECK_EQ_INT(g_WaitVSync->edges, 1);
         CHECK(VSync_Advance(&clock));
         Wait_VSync();
-        CHECK_EQ_INT(g_VSync->edges, 2);
-        CHECK_EQ_INT(g_VSync->count1, 1);
+        CHECK_EQ_INT(g_WaitVSync->edges, 2);
+        CHECK_EQ_INT(g_WaitVSync->count1, 1);
     }
 }
 
 TEST(interrupt_counters_wrap_independently)
 {
     TestVSync_Set(65535, 32767, 0);
-    const uint64_t edges = g_VSync->edges;
+    const uint64_t edges = g_WaitVSync->edges;
     Wait_VSync();
-    CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK_EQ_INT(g_VSync->count2, 32768);
-    CHECK_EQ_INT(g_VSync->edges, edges + 1);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 32768);
+    CHECK_EQ_INT(g_WaitVSync->edges, edges + 1);
 }
 
 TEST(delay_discards_old_count_on_entry_and_retains_count_on_completion)
@@ -44,18 +44,18 @@ TEST(delay_discards_old_count_on_entry_and_retains_count_on_completion)
     TestVSync_Set(27, 51, 0);
     WAIT delay;
     Wait_Delay(&delay, 2);
-    CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK_EQ_INT(g_VSync->count2, 51);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 51);
     CHECK(!Wait_Ready(&delay, nullptr, 0));
     Wait_VSync();
     CHECK(!Wait_Ready(&delay, nullptr, 0));
     Wait_VSync();
     CHECK(Wait_Ready(&delay, nullptr, 0));
-    CHECK_EQ_INT(g_VSync->count1, 2);
-    CHECK_EQ_INT(g_VSync->count2, 53);
+    CHECK_EQ_INT(g_WaitVSync->count1, 2);
+    CHECK_EQ_INT(g_WaitVSync->count2, 53);
     CHECK(Wait_Ready(&delay, nullptr, 0));
     Wait_Delay(&delay, 0);
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK(Wait_Ready(&delay, nullptr, 0));
 }
 
@@ -73,7 +73,7 @@ TEST(delay_comparison_keeps_unsigned_thresholds)
             Wait_VSync();
         }
         CHECK(Wait_Ready(&delay, nullptr, 0));
-        CHECK_EQ_INT(g_VSync->count1, frames);
+        CHECK_EQ_INT(g_WaitVSync->count1, frames);
     }
 }
 
@@ -85,8 +85,8 @@ TEST(raw_wait_completes_on_a_counter_change_and_keeps_delay_counts)
     CHECK(!Wait_Ready(&wait, nullptr, 0));
     Wait_VSync();
     CHECK(Wait_Ready(&wait, nullptr, 0));
-    CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK_EQ_INT(g_VSync->count2, 32);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 32);
     TestVSync_SetFrame(wait.count);
     CHECK(!Wait_Ready(&wait, nullptr, 0));
     WAIT delay;

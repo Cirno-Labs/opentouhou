@@ -71,12 +71,12 @@ typedef struct {
 static void M_DrawImage(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image)
 {
-    ASSERT((uint32_t)image < ENDING_IMAGE_COUNT && g_Grcg->mode == 0);
+    ASSERT((uint32_t)image < ENDING_IMAGE_COUNT && g_DrawGrcg->mode == 0);
     const PI_IMAGE *const source = &images->images[image];
     ASSERT(source->pixels != nullptr);
     Video_PutImage8(
-        g_Clip, source->pixels, (int16_t)source->width, (int16_t)source->height,
-        0, 0);
+        g_DrawClip, source->pixels, (int16_t)source->width,
+        (int16_t)source->height, 0, 0);
 }
 
 static void M_ApplyImagePalette(
@@ -206,7 +206,7 @@ static void M_RotatedRectangle(const int16_t radius, uint8_t angle)
     }
     for (size_t i = 0; i < ARRAY_SIZE(corners); i++) {
         const MATH16_VECTOR next = corners[(i + 1) % ARRAY_SIZE(corners)];
-        Draw_Line(g_Clip, corners[i].x, corners[i].y, next.x, next.y);
+        Draw_Line(g_DrawClip, corners[i].x, corners[i].y, next.x, next.y);
     }
 }
 
@@ -277,14 +277,14 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
     }
     Draw_ChargerSetColor(0);
     if (rotation->step == 0 || rotation->step == 20) {
-        Draw_BoxFill(g_Clip, 0, 0, 384, 399);
+        Draw_BoxFill(g_DrawClip, 0, 0, 384, 399);
     }
     if (rotation->step == 20) {
         Draw_ChargerSetColor(15);
-        Draw_Line(g_Clip, 356, 96, 356, 304);
-        Draw_Line(g_Clip, 356, 304, 28, 304);
-        Draw_Line(g_Clip, 28, 304, 28, 96);
-        Draw_Line(g_Clip, 28, 96, 356, 96);
+        Draw_Line(g_DrawClip, 356, 96, 356, 304);
+        Draw_Line(g_DrawClip, 356, 304, 28, 304);
+        Draw_Line(g_DrawClip, 28, 304, 28, 96);
+        Draw_Line(g_DrawClip, 28, 96, 356, 96);
         Draw_ChargerOff();
         Palette_SetTone(200);
         rotation->step++;
@@ -426,7 +426,7 @@ static void M_DrawCredits(
     };
     static const uint8_t first[] = { 0, 1, 4, 5, 10 };
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(g_Clip, 416, 192, 639, 271);
+    Draw_BoxFill(g_DrawClip, 416, 192, 639, 271);
     Draw_ChargerOff();
     for (size_t i = first[section]; i < first[section + 1]; i++) {
         const FONTS_TEXT *const text = &labels->text[lines[i].label];
@@ -664,7 +664,7 @@ static bool M_UpdateCredits(
             }
             Draw_ChargerSetColor(0);
             Draw_BoxFill(
-                g_Clip, 528, m_Credits.title_top + 4, 591,
+                g_DrawClip, 528, m_Credits.title_top + 4, 591,
                 m_Credits.title_top + 19);
             Draw_ChargerOff();
             M_Title(m_Credits.title_top);
@@ -946,7 +946,7 @@ static void M_Shift(void)
             320);
     }
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(g_Clip, m_Story.left + 312, 100, m_Story.left + 319, 299);
+    Draw_BoxFill(g_DrawClip, m_Story.left + 312, 100, m_Story.left + 319, 299);
     Draw_ChargerOff();
     m_Story.left -= 4;
     M_DelayStory(1, STORY_SHIFT);
@@ -1295,8 +1295,8 @@ void Ending_Begin(
     ASSERT(session->stage == 127);
     ASSERT(session->shot_type < 3);
     ASSERT(
-        g_Clip->left == 0 && g_Clip->top == 0 && g_Clip->right == 639
-        && g_Clip->bottom == 399);
+        g_DrawClip->left == 0 && g_DrawClip->top == 0
+        && g_DrawClip->right == 639 && g_DrawClip->bottom == 399);
     Ending_Init();
     m_Ending.assets = assets;
     m_Ending.session = session;

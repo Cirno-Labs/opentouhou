@@ -159,9 +159,9 @@ TEST(entry_and_exit_keep_exact_frame_counts)
         CHECK_EQ_INT(M_Finish(&sequence), 24);
         CHECK_EQ_INT(fake_Background.cache.mode, modes[i]);
         CHECK_EQ_INT(g_Video->drawing_page, g_PlayfieldPages->back);
-        CHECK_EQ_INT(g_Grcg->mode, 0);
-        CHECK_EQ_INT(g_Grcg->tiles[0], 0);
-        CHECK_EQ_INT(g_Grcg->tiles[1], 255);
+        CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[1], 255);
         CHECK_EQ_INT(fake_Score.value, 100100);
         CHECK_EQ_INT(fake_Score.delta, 200);
         CHECK(memcmp(&fake_Player, &player, sizeof(player)) == 0);
@@ -238,9 +238,9 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
             post != 0);
         INPUT_SAMPLE input = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &input));
-        CHECK_EQ_INT(g_VSync->count1, 0);
-        CHECK_EQ_INT(g_VSync->count2, 30);
-        CHECK_EQ_INT(g_VSync->edges, 40);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->count2, 30);
+        CHECK_EQ_INT(g_WaitVSync->edges, 40);
         const DIALOGUE_SEQUENCE waiting = sequence;
         CHECK(!Dialogue_Update(&sequence, &input));
         CHECK(memcmp(&waiting, &sequence, sizeof(sequence)) == 0);
@@ -515,9 +515,9 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     CHECK_EQ_INT(g_Video->pages[0][296], 9);
     CHECK_EQ_INT(g_Video->pages[0][312], 11);
     CHECK_EQ_INT(g_Video->pages[0][328], 13);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 1);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 4);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 1);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 4);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->first_lines, 123);
@@ -555,9 +555,9 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 88], 15);
     CHECK_EQ_INT(g_Video->pages[0][400 * 640 + 40], 15);
     CHECK_EQ_INT(g_Video->pages[0][40], 15);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t i = 0; i < 4; i++) {
-        CHECK_EQ_INT(g_Grcg->tiles[i], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[i], 0);
     }
     Mem_Free(g_Video->pages[0]);
 }

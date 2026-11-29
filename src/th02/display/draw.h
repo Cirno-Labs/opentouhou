@@ -18,7 +18,7 @@ typedef struct GRCG {
     uint8_t tiles[4];
 } GRCG;
 
-extern const GRCG *const g_Grcg;
+extern const GRCG *const g_DrawGrcg;
 
 // The clip rectangle that drawing stays inside, in inclusive screen
 // pixels. Most draws clip only vertically or not at all, as in the
@@ -30,7 +30,7 @@ typedef struct CLIP {
     int16_t bottom;
 } CLIP;
 
-extern const CLIP *const g_Clip;
+extern const CLIP *const g_DrawClip;
 
 typedef struct GAIJI GAIJI;
 
@@ -51,19 +51,19 @@ void Draw_ChargerSetPlanes(uint8_t planes);
 // Disables charging, keeping the tile bytes.
 void Draw_ChargerOff(void);
 
-// Resets g_Clip to the full screen.
+// Resets g_DrawClip to the full screen.
 void Draw_ClipReset(void);
 
-// Sets g_Clip to the stage playfield bounds (32,0)..(416,399).
+// Sets g_DrawClip to the stage playfield bounds (32,0)..(416,399).
 void Draw_ClipSetPlayfield(void);
 
-// Sets g_Clip to the side panel, (416,0)..(639,399).
+// Sets g_DrawClip to the side panel, (416,0)..(639,399).
 void Draw_ClipSetSidePanel(void);
 
-// Sets g_Clip to the boss summon circle's area, (32,16)..(416,320).
+// Sets g_DrawClip to the boss summon circle's area, (32,16)..(416,320).
 void Draw_ClipSetSummonArea(void);
 
-// Sets g_Clip to the score view's table box, (128,96)..(512,304).
+// Sets g_DrawClip to the score view's table box, (128,96)..(512,304).
 void Draw_ClipSetScoreTable(void);
 
 // Fills an inclusive box, clipped in signed-word coordinates that wrap.

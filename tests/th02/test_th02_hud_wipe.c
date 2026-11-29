@@ -12,12 +12,12 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
         static TEST_TRAM border;
         TestTram_Read(&border);
         TestVSync_Set(91, 37, 0);
-        const uint64_t edges = g_VSync->edges;
+        const uint64_t edges = g_WaitVSync->edges;
         HUD_WIPE overlay;
         Hud_BeginWipe(&overlay, leave != 0);
-        CHECK_EQ_INT(g_VSync->count1, 0);
-        CHECK_EQ_INT(g_VSync->count2, 37);
-        CHECK_EQ_INT(g_VSync->edges, edges);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->count2, 37);
+        CHECK_EQ_INT(g_WaitVSync->edges, edges);
         for (unsigned frame = 0; frame < 21; frame++) {
             static TEST_TRAM expected;
             expected = border;
@@ -43,9 +43,9 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
             Wait_VSync();
             CHECK_EQ_INT(Hud_UpdateWipe(&overlay), frame == 20);
         }
-        CHECK_EQ_INT(g_VSync->count2, 79);
-        CHECK_EQ_INT(g_VSync->edges, edges + 42);
-        CHECK_EQ_INT(g_VSync->count1, 2);
+        CHECK_EQ_INT(g_WaitVSync->count2, 79);
+        CHECK_EQ_INT(g_WaitVSync->edges, edges + 42);
+        CHECK_EQ_INT(g_WaitVSync->count1, 2);
         static TEST_TRAM final;
         TestTram_Read(&final);
         CHECK(Hud_UpdateWipe(&overlay));

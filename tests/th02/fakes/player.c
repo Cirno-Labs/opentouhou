@@ -8,7 +8,7 @@ PLAYER fake_Player;
 const PLAYER *const g_Player = &fake_Player;
 
 MISS fake_Miss;
-const MISS *const g_Miss = &fake_Miss;
+const MISS *const g_PlayerMiss = &fake_Miss;
 
 void Player_Init(void)
 {

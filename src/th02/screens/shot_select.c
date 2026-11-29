@@ -45,9 +45,9 @@ static void M_Panel(
     const int16_t bottom, const uint8_t color)
 {
     Draw_ChargerSetColor(color);
-    Draw_RoundBoxFill(g_Clip, left + 8, top + 8, right + 8, bottom + 8, 8);
+    Draw_RoundBoxFill(g_DrawClip, left + 8, top + 8, right + 8, bottom + 8, 8);
     Draw_ChargerSetColor(0);
-    Draw_RoundBoxFill(g_Clip, left, top, right, bottom, 8);
+    Draw_RoundBoxFill(g_DrawClip, left, top, right, bottom, 8);
     Draw_ChargerOff();
 }
 
@@ -68,10 +68,10 @@ static void M_PictureRender(
     const int16_t left, const int16_t top)
 {
     ASSERT(selection < 3);
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     const TITLE_FLASH_IMAGE *const image = &assets->portraits[selection];
     Video_PutImage8(
-        g_Clip, image->pixels, image->width, image->height, left, top);
+        g_DrawClip, image->pixels, image->width, image->height, left, top);
 }
 
 static void M_DarkenRender(const int16_t left, const int16_t top)
@@ -95,7 +95,7 @@ static void M_BackgroundRender(const uint8_t selection, const bool highlight)
     ASSERT(selection < 3);
     static const int16_t left[3] = { 16, 224, 432 };
     static const int16_t top[3] = { 128, 224, 128 };
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     Video_RestoreRect16(
         left[selection] + (highlight ? 192 : 0),
         top[selection] + (highlight ? 8 : 0), 16, 144);
@@ -126,14 +126,14 @@ static void M_BeginRender(
     SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
     const bool cleared[3])
 {
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     Palette_SetTone(0);
     Video_AccessPage(0);
     Palette_Import(assets->background.palette);
     Palette_Show();
     Video_PutImage8(
-        g_Clip, assets->background.view.pixels, assets->background.view.width,
-        assets->background.view.height, 0, 0);
+        g_DrawClip, assets->background.view.pixels,
+        assets->background.view.width, assets->background.view.height, 0, 0);
     Draw_ChargerOff();
     Video_CopyPage(1);
     Video_AccessPage(0);

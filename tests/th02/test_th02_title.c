@@ -166,7 +166,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         CHECK_EQ_INT(g_Video->visible_page, 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Palette->tone, 100);
-        CHECK_EQ_INT(g_Grcg->mode, 0);
+        CHECK_EQ_INT(g_DrawGrcg->mode, 0);
         for (size_t i = 0; i < 16; i++) {
             CHECK_EQ_INT(g_Video->palette[i].red, i * 17);
             CHECK_EQ_INT(g_Video->palette[i].green, 34);
