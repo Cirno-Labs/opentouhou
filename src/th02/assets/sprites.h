@@ -101,6 +101,7 @@ typedef struct {
 } BOMB_ASSETS;
 
 #define BOMB_TAIL_SIZE 72
+#define BOMB_TAIL_SLACK 8
 
 // Loads Marisa's banks; the allocator must free individually.
 RESULT Sprites_LoadMarisa(
@@ -159,8 +160,15 @@ void Sprites_FreeBomb(BOMB_ASSETS *assets);
 // Fills out with the original's 16th bomb mask, read past bombs.bft's 15:
 // block slack, the next block's header (its segment as in the harness's
 // DOSBox-X, 876 paragraphs lower in a demo) and two gaiji backup glyphs.
+// The slack holds what the previous program left in that memory.
 void Sprites_BuildBombTail(
-    const TRAM_FONT *font, bool demo, uint8_t out[BOMB_TAIL_SIZE]);
+    const TRAM_FONT *font, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
+    uint8_t out[BOMB_TAIL_SIZE]);
+
+// Fills slack with what a demo leaves where a game's slack lies: the end of
+// miko16.bft's 48th pattern, since a demo's blocks sit 876 paragraphs lower.
+void Sprites_DemoBombSlack(
+    const PATTERN_BANK *patterns, uint8_t slack[BOMB_TAIL_SLACK]);
 
 // Loads the score header's two sprites and the gaiji font, both shared by
 // the opening's title and gameplay.

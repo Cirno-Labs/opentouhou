@@ -479,10 +479,12 @@ void Sprites_FreeBomb(BOMB_ASSETS *const assets)
 #define M_DEMO_RECORD_PARAGRAPHS 876
 
 void Sprites_BuildBombTail(
-    const TRAM_FONT *const font, const bool demo, uint8_t out[BOMB_TAIL_SIZE])
+    const TRAM_FONT *const font, const bool demo,
+    const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE])
 {
     ASSERT(font->row != nullptr);
     memset(out, 0, BOMB_TAIL_SIZE);
+    memcpy(out, slack, BOMB_TAIL_SLACK);
     const uint16_t next =
         demo ? M_NEXT_BLOCK - M_DEMO_RECORD_PARAGRAPHS : M_NEXT_BLOCK;
     out[8] = 1;
@@ -493,6 +495,17 @@ void Sprites_BuildBombTail(
             (uint8_t)(font->row(font->context, 0x56, false, y) >> 8);
         out[24 + y * 2] = out[25 + y * 2] = row;
     }
+}
+
+void Sprites_DemoBombSlack(
+    const PATTERN_BANK *const patterns, uint8_t slack[BOMB_TAIL_SLACK])
+{
+    const PATTERN *const pattern = &patterns->entries[95];
+    ASSERT(
+        pattern->data != nullptr && pattern->storage_size >= BOMB_TAIL_SLACK);
+    memcpy(
+        slack, pattern->data + pattern->storage_size - BOMB_TAIL_SLACK,
+        BOMB_TAIL_SLACK);
 }
 
 RESULT Sprites_LoadLogo(

@@ -165,6 +165,7 @@ static uint16_t M_FontRow(
 
 TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
 {
+    static const uint8_t slack[BOMB_TAIL_SLACK] = { 1, 2, 3, 4, 5, 6, 7, 8 };
     uint8_t rows[16];
     uint8_t tail[BOMB_TAIL_SIZE];
     for (uint8_t i = 0; i < 16; i++) {
@@ -173,12 +174,13 @@ TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
     const TRAM_FONT font = { M_FontRow, rows };
     for (int32_t demo = 0; demo < 2; demo++) {
         memset(tail, 0xab, sizeof(tail));
-        Sprites_BuildBombTail(&font, demo != 0, tail);
+        Sprites_BuildBombTail(&font, demo != 0, slack, tail);
         const uint16_t next = demo != 0 ? 0x6f87 : 0x72f3;
         for (size_t i = 0; i < 24; i++) {
             CHECK_EQ_INT(
                 tail[i],
-                i == 8        ? 1
+                i < 8         ? slack[i]
+                    : i == 8  ? 1
                     : i == 10 ? next & 0xff
                     : i == 11 ? next >> 8
                               : 0);
@@ -188,6 +190,22 @@ TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
             CHECK_EQ_INT(tail[25 + i * 2], rows[i]);
             CHECK_EQ_INT(tail[56 + i], 0);
         }
+    }
+}
+
+TEST(demo_slack_is_the_end_of_the_48th_small_pattern)
+{
+    uint8_t data[160];
+    for (size_t i = 0; i < sizeof(data); i++) {
+        data[i] = (uint8_t)i;
+    }
+    static PATTERN_BANK bank;
+    bank.entries[95].data = data;
+    bank.entries[95].storage_size = sizeof(data);
+    uint8_t slack[BOMB_TAIL_SLACK];
+    Sprites_DemoBombSlack(&bank, slack);
+    for (size_t i = 0; i < BOMB_TAIL_SLACK; i++) {
+        CHECK_EQ_INT(slack[i], 152 + i);
     }
 }
 
