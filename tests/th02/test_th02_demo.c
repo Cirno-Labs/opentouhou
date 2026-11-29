@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th02/assets/demos.h"
+#include "th02/assets/data.h"
 #include "th02/session.h"
 
 #include "core/base/memory.h"
@@ -33,7 +33,7 @@ TEST(recording_is_owned_and_requires_exact_word_count)
 {
     DEMO_RECORD records[3];
     VFS *files = M_Files("demo-whole", DEMO_INPUT_COUNT * 2);
-    CHECK(Result_Ignore(Demos_Load(files, records)));
+    CHECK(Result_Ignore(Data_LoadDemos(files, records)));
     Vfs_Destroy(files);
     for (size_t i = 0; i < 3; i++) {
         CHECK_EQ_INT(records[i].keys[0], 0x1234);
@@ -41,7 +41,7 @@ TEST(recording_is_owned_and_requires_exact_word_count)
         CHECK_EQ_INT(records[i].keys[DEMO_INPUT_COUNT - 1], 0x8000);
     }
     files = M_Files("demo-short", DEMO_INPUT_COUNT * 2 - 1);
-    CHECK(!Result_Ignore(Demos_Load(files, records)));
+    CHECK(!Result_Ignore(Data_LoadDemos(files, records)));
     Vfs_Destroy(files);
     for (size_t i = 0; i < 3; i++) {
         CHECK_EQ_INT(records[i].keys[0], 0);
