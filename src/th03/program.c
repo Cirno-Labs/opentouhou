@@ -2,14 +2,13 @@
 
 #include "th03/input.h"
 #include "th03/version.h"
-
-#include "pc98/vsync.h"
+#include "th03/wait.h"
 
 #include <string.h>
 
 typedef struct {
     PROGRAM_VIEW view;
-    VSYNC_CLOCK clock;
+    WAIT_CLOCK clock;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { "夢時空1.DAT", "夢時空2.DAT" };
@@ -35,7 +34,8 @@ static bool M_Tick(const void *const input)
         return false;
     }
     m_Program.view.ticks++;
-    if (VSync_Advance(&m_Program.clock)) {
+    if (Wait_HostTick(&m_Program.clock)) {
+        Wait_VSync(&m_Program.clock);
         m_Program.view.refreshes++;
     }
     return true;
