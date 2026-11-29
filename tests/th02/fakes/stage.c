@@ -78,17 +78,31 @@ void Stage_AdvanceFrame(void)
     fake_Stage.world.frame++;
 }
 
-STAGE_FLOW_RESULT Stage_EnterBoss(
-    const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
+void Stage_EnterBoss(void)
 {
     Fake_Called("Stage_EnterBoss");
-    return (STAGE_FLOW_RESULT)Fake_GetReturn(
-        "Stage_EnterBoss", STAGE_FLOW_RUNNING);
 }
 
-void Stage_InvalidateBoss(const uint8_t stage, const bool reduce_effects)
+void Stage_FightBoss(void)
 {
-    Fake_Called("Stage_InvalidateBoss");
+    Fake_Called("Stage_FightBoss");
+    fake_Stage.phase = STAGE_PHASE_FIGHT;
+}
+
+void Stage_SetProgression(const uint8_t progression)
+{
+    fake_Stage.world.progression = progression;
+}
+
+void Stage_LeaveBoss(void)
+{
+    Fake_Called("Stage_LeaveBoss");
+}
+
+void Stage_ClearBoss(void)
+{
+    Fake_Called("Stage_ClearBoss");
+    fake_Stage.phase = STAGE_PHASE_DONE;
 }
 
 void Stage_InvalidateEnemies(void)
@@ -106,20 +120,6 @@ void Stage_UpdateEnemies(
     const uint8_t rank)
 {
     Fake_Called("Stage_UpdateEnemies");
-}
-
-STAGE_FLOW_RESULT Stage_UpdateBoss(const INPUT_SAMPLE *const input)
-{
-    Fake_Called("Stage_UpdateBoss");
-    return (STAGE_FLOW_RESULT)Fake_GetReturn(
-        "Stage_UpdateBoss", STAGE_FLOW_RUNNING);
-}
-
-STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *const input)
-{
-    Fake_Called("Stage_EndBoss");
-    return (STAGE_FLOW_RESULT)Fake_GetReturn(
-        "Stage_EndBoss", STAGE_FLOW_RUNNING);
 }
 
 void Stage_RevealTitle(void)
