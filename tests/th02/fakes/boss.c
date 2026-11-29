@@ -6,14 +6,6 @@
 
 BOSS_STATE fake_Boss;
 
-static BOSS_STRATEGY m_Strategy;
-
-void Boss_Init(BOSS_STATE *const boss)
-{
-    Fake_Called("Boss_Init");
-    memset(boss, 0, sizeof(*boss));
-}
-
 void Boss_BeginStage(BOSS_STATE *const boss)
 {
     Fake_Called("Boss_BeginStage");
@@ -136,15 +128,4 @@ void Boss_UpdateMidboss(
 void Boss_BeginTalkStage(void)
 {
     Fake_Called("Boss_BeginTalkStage");
-}
-
-const BOSS_STRATEGY *Boss_GetStrategy(const uint8_t stage)
-{
-    Fake_Called("Boss_GetStrategy");
-    return &m_Strategy;
-}
-
-void Boss_InitAllStrategies(void)
-{
-    Fake_Called("Boss_InitAllStrategies");
 }

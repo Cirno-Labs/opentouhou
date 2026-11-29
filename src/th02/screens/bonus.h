@@ -30,34 +30,14 @@ typedef struct {
     uint32_t sigma_frames;
 } STAGE_BONUS_RUN;
 
-// Draws the bonus screen; a null view draws nothing.
-typedef struct {
-    void (*begin)(void *context, bool extra);
-    void (*row)(void *context, STAGE_BONUS_LABEL label, int16_t value);
-    void (*multiply)(
-        void *context, int16_t point_items, int32_t sum_x10, int32_t total_x10,
-        uint8_t digits);
-    void *context;
-} STAGE_BONUS_VIEW;
-
 typedef struct {
     int16_t sum;
     int32_t amount;
     uint16_t keys;
 } STAGE_BONUS_RESULT;
 
-// Returns a view that draws the bonus with assets, with six total digits
-// in normal play or seven in Extra.
-STAGE_BONUS_VIEW Bonus_View(const STAGE_BONUS_ASSETS *assets);
-
 // Clears the bonus wait state, once at startup.
 void Bonus_Init(void);
-
-// Awards the stage bonus with retail's signed wrap; keys holds Up, the
-// mask the release/press wait senses. Then starts the given number of
-// release/press waits.
-STAGE_BONUS_RESULT Bonus_Grant(
-    const STAGE_BONUS_RUN *run, bool extra, const STAGE_BONUS_VIEW *view);
 
 // Awards the bonus, then starts the given number of release/press waits;
 // returns the amount and the sensed keys.

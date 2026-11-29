@@ -52,12 +52,3 @@ void Program_EnableLiveClock(void);
 
 // Copies the state replays observe.
 void Program_View(PROGRAM_VIEW *out);
-
-// Starts the program at the launcher logo.
-RESULT Program_Init(void);
-
-// Runs one tick; returns false once the program stops.
-bool Program_Tick(const void *input);
-
-// Saves what is pending and releases everything.
-void Program_Shutdown(void);

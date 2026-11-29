@@ -30,7 +30,8 @@ RESULT Audio_Prepare(const ALLOCATOR *const allocator, GAME_AUDIO **const out)
     return OK;
 }
 
-RESULT Audio_Render(GAME_AUDIO *const output, PMD *const pmd, size_t frames)
+static RESULT M_RenderOutput(
+    GAME_AUDIO *const output, PMD *const pmd, size_t frames)
 {
     if (output == nullptr) {
         Pmd_Render(pmd, nullptr, frames);
@@ -67,9 +68,6 @@ void Audio_Free(GAME_AUDIO *const output)
     }
 }
 
-RESULT (*g_AudioRenderClock)(GAME_AUDIO *output, PMD *pmd, size_t frames) =
-    Audio_Render;
-
 void Audio_InitFade(MUSIC_FADE *const fade)
 {
     memset(fade, 0, sizeof(*fade));
@@ -103,11 +101,6 @@ static void M_AdvanceFade(MUSIC_FADE *const fade, const uint64_t units)
             }
         }
     }
-}
-
-void Audio_AdvanceFade(MUSIC_FADE *const fade, const uint32_t frames)
-{
-    M_AdvanceFade(fade, (uint64_t)frames * M_SAMPLE_PERIOD);
 }
 
 void Audio_FadeOut(MUSIC_FADE *const fade, const uint8_t speed)
@@ -154,7 +147,7 @@ static void M_Render(uint64_t samples)
         const uint32_t count =
             samples > UINT32_MAX ? UINT32_MAX : (uint32_t)samples;
         m_AudioClock.error =
-            g_AudioRenderClock(m_AudioClock.output, m_AudioClock.pmd, count);
+            M_RenderOutput(m_AudioClock.output, m_AudioClock.pmd, count);
         samples -= count;
     }
 }
@@ -227,7 +220,7 @@ void Audio_Advance(const INPUT_TIME_KIND kind)
     }
 }
 
-void Audio_Effect(PMD *const pmd)
+static void M_Effect(PMD *const pmd)
 {
     if (!m_AudioClock.active || pmd != m_AudioClock.pmd) {
         return;
@@ -245,7 +238,7 @@ void Audio_End(void)
     if (m_AudioClock.active) {
         Audio_Advance(INPUT_TIME_FRAME);
     } else if (m_AudioClock.pmd != nullptr && m_AudioClock.fade != nullptr) {
-        Audio_AdvanceFade(m_AudioClock.fade, 800);
+        M_AdvanceFade(m_AudioClock.fade, (uint64_t)800 * M_SAMPLE_PERIOD);
         M_Render(800);
     }
 }
@@ -308,7 +301,7 @@ void Audio_UpdateEffects(void)
         return;
     }
     if (m_Frame == 0) {
-        Audio_Effect(m_Pmd);
+        M_Effect(m_Pmd);
         Pmd_Effect(m_Pmd, m_Playing);
     }
     m_Frame++;

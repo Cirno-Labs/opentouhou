@@ -123,13 +123,6 @@ RESULT Patterns_ConvertTiny(PATTERN_BANK *const bank, const uint16_t slot)
     return OK;
 }
 
-RESULT Patterns_SetNext(PATTERN_BANK *const bank, const uint16_t next)
-{
-    FAIL_IF(next > PATTERN_LIMIT, "Invalid pattern append cursor");
-    bank->next = next;
-    return OK;
-}
-
 RESULT Patterns_Cancel(PATTERN_BANK *const bank, const uint16_t slot)
 {
     FAIL_IF(
@@ -143,13 +136,4 @@ RESULT Patterns_Cancel(PATTERN_BANK *const bank, const uint16_t slot)
                  && bank->entries[bank->next - 1].data == nullptr);
     }
     return OK;
-}
-
-void Patterns_Clean(
-    PATTERN_BANK *const bank, const uint16_t first, const uint16_t last)
-{
-    const uint16_t end = last < bank->next ? last + 1 : bank->next;
-    for (uint16_t slot = first; slot < end; slot++) {
-        Result_Ignore(Patterns_Cancel(bank, slot));
-    }
 }

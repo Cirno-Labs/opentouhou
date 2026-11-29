@@ -11,47 +11,35 @@
 
 #include <string.h>
 
-typedef struct {
-    int16_t rows[10];
-    int16_t points;
-    int32_t sum_x10;
-    int32_t total_x10;
-    int32_t score_before;
-    int32_t delta_before;
-    uint8_t digits;
-    int order[32];
-    size_t count;
-} REQUESTS;
-
-static void M_ViewBegin(void *const context, const bool extra)
+// Reads back a number Text_PutNumber drew; skipped leading cells read as 0.
+static int32_t M_Number(
+    const uint16_t x, const uint16_t y, const uint8_t digits)
 {
-    REQUESTS *const requests = context;
-    requests->order[requests->count++] = extra ? 11 : 10;
+    int32_t value = 0;
+    for (uint8_t i = 0; i < digits; i++) {
+        const uint16_t code = fake_Tram.codes[y * TRAM_COLUMNS + x + i * 2];
+        const int32_t digit = (code & 0xff) == 0x57 ? (code >> 8) - 0x20 : 0;
+        value = value * 10 + digit;
+    }
+    return value;
 }
 
-static void M_ViewRow(
-    void *const context, const STAGE_BONUS_LABEL label, const int16_t value)
+static int32_t M_Row(const STAGE_BONUS_LABEL label)
 {
-    REQUESTS *const requests = context;
-    requests->rows[label] = value;
-    requests->order[requests->count++] = 20 + label;
+    const uint16_t row =
+        label < BONUS_EXTRA_CLEAR ? label : label - BONUS_EXTRA_CLEAR;
+    return M_Number(22, 6 + row * 2, 5);
 }
 
-static void M_ViewMultiply(
-    void *const context, const int16_t points, const int32_t sum_x10,
-    const int32_t total_x10, const uint8_t digits)
+static STAGE_BONUS_RESULT M_Grant(
+    const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_RUN *const run,
+    const bool extra)
 {
-    REQUESTS *const requests = context;
-    requests->points = points;
-    requests->sum_x10 = sum_x10;
-    requests->total_x10 = total_x10;
-    requests->digits = digits;
-    requests->order[requests->count++] = 30;
-    requests->score_before = fake_Score.value;
-    requests->delta_before = fake_Score.delta;
+    const INPUT_SAMPLE input = {};
+    return Bonus_Begin(assets, run, extra, 1, &input);
 }
 
-TEST(normal_bonus_preserves_request_order_and_awards_existing_delta)
+TEST(normal_bonus_draws_rows_and_awards_existing_delta)
 {
     Text_InitRam();
     TEST_SOUND sound;
@@ -60,14 +48,12 @@ TEST(normal_bonus_preserves_request_order_and_awards_existing_delta)
     fake_Score.value = 99999;
     fake_Score.delta = 7;
     fake_Score.lives = 4;
+    const STAGE_BONUS_ASSETS assets = {};
     const STAGE_BONUS_RUN run = {
         .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
     };
     const STAGE_BONUS_RUN before = run;
-    REQUESTS requests = {};
-    const STAGE_BONUS_VIEW view = { M_ViewBegin, M_ViewRow, M_ViewMultiply,
-                                    &requests };
-    const STAGE_BONUS_RESULT result = Bonus_Grant(&run, false, &view);
+    const STAGE_BONUS_RESULT result = M_Grant(&assets, &run, false);
     CHECK_EQ_INT(result.sum, 1250);
     CHECK_EQ_INT(result.amount, 12500);
     CHECK_EQ_INT(result.keys, GAME_KEY_UP);
@@ -75,24 +61,27 @@ TEST(normal_bonus_preserves_request_order_and_awards_existing_delta)
     CHECK_EQ_INT(fake_Score.value, 112506);
     CHECK_EQ_INT(fake_Score.extends, 1);
     CHECK_EQ_INT(fake_Score.lives, 5);
-    CHECK_EQ_INT(requests.sum_x10, 12500);
-    CHECK_EQ_INT(requests.total_x10, 125000);
-    CHECK_EQ_INT(requests.digits, 6);
-    const int expected[] = { 10, 20, 21, 22, 23, 24, 25, 30 };
-    CHECK_EQ_INT(requests.count, sizeof(expected) / sizeof(*expected));
-    CHECK(memcmp(requests.order, expected, sizeof(expected)) == 0);
+    CHECK_EQ_INT(M_Row(BONUS_RANK), 2000);
+    CHECK_EQ_INT(M_Row(BONUS_PERFORMANCE), 3200);
+    CHECK_EQ_INT(M_Row(BONUS_BOMBS), 2500);
+    CHECK_EQ_INT(M_Row(BONUS_MISSES), 3000);
+    CHECK_EQ_INT(M_Row(BONUS_START_BOMBS), 800);
+    CHECK_EQ_INT(M_Row(BONUS_START_LIVES), 1000);
+    CHECK_EQ_INT(M_Number(10, 18, 3), 10);
+    CHECK_EQ_INT(M_Number(22, 18, 5), 12500);
+    CHECK_EQ_INT(M_Number(38, 18, 6), 125000);
     CHECK(memcmp(&run, &before, sizeof(run)) == 0);
-    CHECK_EQ_INT(requests.score_before, 99999);
-    CHECK_EQ_INT(requests.delta_before, 7);
-    CHECK_EQ_INT(g_Tram->codes[6 * TRAM_COLUMNS + 62], 0x2257);
-    CHECK_EQ_INT(g_Tram->codes[17 * TRAM_COLUMNS + 70], 0x0256);
+    CHECK_EQ_INT(fake_Tram.codes[6 * TRAM_COLUMNS + 62], 0x2257);
+    CHECK_EQ_INT(fake_Tram.codes[17 * TRAM_COLUMNS + 70], 0x0256);
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);
 }
 
 TEST(normal_bonus_wraps_word_rows_before_signed_division)
 {
+    Text_InitRam();
     Score_Init();
+    const STAGE_BONUS_ASSETS assets = {};
     const STAGE_BONUS_RUN run = { .rank = -128,
                                   .performance = INT16_MAX,
                                   .point_items = 1,
@@ -100,49 +89,48 @@ TEST(normal_bonus_wraps_word_rows_before_signed_division)
                                   .misses = 66,
                                   .start_bombs = 255,
                                   .start_lives = 255 };
-    REQUESTS requests = {};
-    const STAGE_BONUS_VIEW view = { .row = M_ViewRow, .context = &requests };
-    const STAGE_BONUS_RESULT result = Bonus_Grant(&run, false, &view);
-    CHECK_EQ_INT(requests.rows[BONUS_RANK], 6144);
-    CHECK_EQ_INT(requests.rows[BONUS_PERFORMANCE], 3000);
-    CHECK_EQ_INT(requests.rows[BONUS_BOMBS], 2536);
-    CHECK_EQ_INT(requests.rows[BONUS_MISSES], 2536);
-    CHECK_EQ_INT(requests.rows[BONUS_START_BOMBS], -4192);
-    CHECK_EQ_INT(requests.rows[BONUS_START_LIVES], 11144);
+    const STAGE_BONUS_RESULT result = M_Grant(&assets, &run, false);
+    CHECK_EQ_INT(M_Row(BONUS_RANK), 6144);
+    CHECK_EQ_INT(M_Row(BONUS_PERFORMANCE), 3000);
+    CHECK_EQ_INT(M_Row(BONUS_BOMBS), 2536);
+    CHECK_EQ_INT(M_Row(BONUS_MISSES), 2536);
+    CHECK_EQ_INT(M_Row(BONUS_START_BOMBS), -4192);
+    CHECK_EQ_INT(M_Row(BONUS_START_LIVES), 11144);
     CHECK_EQ_INT(result.sum, 2115);
     CHECK_EQ_INT(result.amount, 2115);
 }
 
 TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
 {
+    const STAGE_BONUS_ASSETS assets = {};
     STAGE_BONUS_RUN run = { .point_items = 3 };
     const uint32_t frames[] = { 0, 19999, 20000, 20001, 65535, 65536 + 19999 };
     const int32_t amounts[] = { 21000, 15000, 15000, 15000, 21000, 15000 };
     for (size_t i = 0; i < sizeof(frames) / sizeof(*frames); i++) {
+        Text_InitRam();
         Score_Init();
         run.sigma_frames = frames[i];
-        REQUESTS requests = {};
-        const STAGE_BONUS_VIEW view = { .multiply = M_ViewMultiply,
-                                        .context = &requests };
-        const STAGE_BONUS_RESULT result = Bonus_Grant(&run, true, &view);
+        const STAGE_BONUS_RESULT result = M_Grant(&assets, &run, true);
         CHECK_EQ_INT(result.amount, amounts[i]);
-        CHECK_EQ_INT(requests.digits, 7);
+        CHECK_EQ_INT(M_Number(36, 18, 7), amounts[i] * 10);
         CHECK_EQ_INT(fake_Score.value, amounts[i]);
     }
 }
 
 TEST(bonus_keeps_pending_delta_and_transfer_for_repeated_awards)
 {
+    Text_InitRam();
     Score_Init();
     fake_Score.value = 100;
     fake_Score.delta = 10;
     fake_Score.transferred = 33;
+    const STAGE_BONUS_ASSETS assets = {};
     const STAGE_BONUS_RUN run = {};
-    Bonus_Grant(&run, true, nullptr);
+    M_Grant(&assets, &run, true);
     CHECK_EQ_INT(fake_Score.value, 110);
     CHECK_EQ_INT(fake_Score.delta, 10);
     CHECK_EQ_INT(fake_Score.transferred, 33);
-    Bonus_Grant(&run, true, nullptr);
+    M_Grant(&assets, &run, true);
     CHECK_EQ_INT(fake_Score.value, 120);
 }
 
@@ -180,23 +168,26 @@ TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
 TEST(bonus_rows_and_equation_keep_original_positions)
 {
     Text_InitRam();
+    Score_Init();
     const TRAM_CHARACTER character = { .code = 'L', .source_end = 1 };
     STAGE_BONUS_ASSETS assets = {};
     assets.labels[BONUS_EXTRA_TIME] = (TRAM_TEXT) {
         .text = "L", .characters = &character, .count = 1, .source_size = 1
     };
-    const STAGE_BONUS_VIEW view = Bonus_View(&assets);
-    view.row(view.context, BONUS_EXTRA_TIME, 10);
+    const STAGE_BONUS_RUN run = { .point_items = 123, .sigma_frames = 19990 };
+    M_Grant(&assets, &run, true);
     CHECK_EQ_INT(fake_Tram.codes[12 * 80 + 8], 'L');
     CHECK_EQ_INT(fake_Tram.codes[12 * 80 + 28], 0x2157);
     CHECK_EQ_INT(fake_Tram.codes[12 * 80 + 30], 0x2057);
-    view.multiply(view.context, 123, 12345, 123456, 6);
     CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 10], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 22], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 38], 0x2157);
-    view.multiply(view.context, 123, 12345, 1234567, 7);
-    CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 36], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 48], 0x2757);
+    CHECK_EQ_INT(M_Number(10, 18, 3), 123);
+    CHECK_EQ_INT(M_Number(22, 18, 5), 50010);
+    CHECK_EQ_INT(M_Number(36, 18, 7), 6151230);
+    Text_InitRam();
+    const STAGE_BONUS_RUN normal = { .point_items = 12 };
+    M_Grant(&assets, &normal, false);
+    CHECK_EQ_INT(M_Number(10, 18, 3), 12);
+    CHECK_EQ_INT(M_Number(38, 18, 6), 190800);
 }
 
 TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
@@ -215,14 +206,13 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Audio_PlayEffect(SOUND_EFFECT_ITEM);
-    const STAGE_BONUS_VIEW view = Bonus_View(&assets);
     Score_Init();
     fake_Score.value = 99999;
     fake_Score.lives = 5;
     const STAGE_BONUS_RUN run = {
         .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
     };
-    Bonus_Grant(&run, false, &view);
+    M_Grant(&assets, &run, false);
     CHECK_EQ_INT(fake_Score.value, 112499);
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);

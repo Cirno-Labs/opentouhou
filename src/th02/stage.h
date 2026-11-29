@@ -77,9 +77,6 @@ void Stage_SetMidbossActive(bool active);
 // Advances the world frame counter by one.
 void Stage_AdvanceFrame(void);
 
-// Sets the boss fight progression.
-void Stage_SetProgression(uint8_t progression);
-
 // Sets the scroll rules and clears progression at stage entry.
 void Stage_BeginFlow(uint8_t stage, bool reduce_effects);
 

@@ -37,8 +37,6 @@ typedef struct {
     uint16_t attributes[TRAM_PLANE_CELLS];
 } TRAM;
 
-extern const TRAM *const g_Tram;
-
 #define TRAM_CONSOLE_DEFAULT_ATTRIBUTE TRAM_WHITE
 
 // The DOS console as the game leaves it in text RAM: its attribute, cursor

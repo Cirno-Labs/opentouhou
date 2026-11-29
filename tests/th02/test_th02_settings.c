@@ -29,12 +29,20 @@ static SETTINGS M_Defaults(void)
     return settings;
 }
 
+// Imports bytes as the original huuma.cfg, with no config.ini.
 static RESULT M_Read(const uint8_t *bytes, size_t size, SETTINGS *out)
 {
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result = Saves_ReadSettings(&reader, out);
-    Reader_Close(&reader);
+    char *const directory = TestDir_Prepare("settings-import");
+    char *const path = TestDir_Join(directory, "huuma.cfg");
+    TestDir_Write(path, bytes, size);
+    VFS *const original = Vfs_Create(&g_HeapAllocator);
+    VFS *const user = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(original, "", directory, 0, false)));
+    const RESULT result = Saves_ImportSettings(original, user, out);
+    Vfs_Destroy(user);
+    Vfs_Destroy(original);
+    Mem_Free(path);
+    Mem_Free(directory);
     return result;
 }
 
@@ -109,17 +117,6 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
             }
         }
     }
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    SETTINGS settings;
-    CHECK(Result_Ignore(Saves_ReadSettings(&reader, &settings)));
-    CHECK_EQ_INT(Reader_Tell(&reader), 8);
-    CHECK_EQ_INT(Reader_Remaining(&reader), 3);
-    Reader_Skip(&reader, 4);
-    const SETTINGS before = settings;
-    CHECK(!Result_Ignore(Saves_ReadSettings(&reader, &settings)));
-    M_Check(&settings, &before);
-    Reader_Close(&reader);
 }
 
 TEST(invalid_original_records_leave_output_unchanged)

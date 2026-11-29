@@ -13,11 +13,6 @@ RESULT Sprites_LoadMarisa(
         : OK;
 }
 
-void Sprites_FreeMarisa(MARISA_ASSETS *assets)
-{
-    Fake_Called("Sprites_FreeMarisa");
-}
-
 RESULT Sprites_LoadMima(
     VFS *files, const ALLOCATOR *allocator, MIMA_ASSETS *out)
 {
@@ -27,11 +22,6 @@ RESULT Sprites_LoadMima(
         : OK;
 }
 
-void Sprites_FreeMima(MIMA_ASSETS *assets)
-{
-    Fake_Called("Sprites_FreeMima");
-}
-
 RESULT Sprites_LoadSigma(
     VFS *files, const ALLOCATOR *allocator, SIGMA_ASSETS *out)
 {
@@ -39,11 +29,6 @@ RESULT Sprites_LoadSigma(
     return Fake_GetReturn("Sprites_LoadSigma", 0) != 0
         ? FAIL("Sprites_LoadSigma fake failure")
         : OK;
-}
-
-void Sprites_FreeSigma(SIGMA_ASSETS *assets)
-{
-    Fake_Called("Sprites_FreeSigma");
 }
 
 RESULT Sprites_LoadStage(
@@ -56,35 +41,6 @@ RESULT Sprites_LoadStage(
         : OK;
 }
 
-void Sprites_FreeStage(STAGE_ASSETS *assets)
-{
-    Fake_Called("Sprites_FreeStage");
-}
-
-RESULT Sprites_LoadBullets(VFS *files, BULLET_IMAGES *out)
-{
-    Fake_Called("Sprites_LoadBullets");
-    return Fake_GetReturn("Sprites_LoadBullets", 0) != 0
-        ? FAIL("Sprites_LoadBullets fake failure")
-        : OK;
-}
-
-RESULT Sprites_LoadSparks(VFS *files, SPARK_IMAGES *out)
-{
-    Fake_Called("Sprites_LoadSparks");
-    return Fake_GetReturn("Sprites_LoadSparks", 0) != 0
-        ? FAIL("Sprites_LoadSparks fake failure")
-        : OK;
-}
-
-RESULT Sprites_LoadPointNumbers(VFS *files, POINT_NUMBER_FONT *out)
-{
-    Fake_Called("Sprites_LoadPointNumbers");
-    return Fake_GetReturn("Sprites_LoadPointNumbers", 0) != 0
-        ? FAIL("Sprites_LoadPointNumbers fake failure")
-        : OK;
-}
-
 RESULT Sprites_LoadGameplay(
     VFS *files, const ALLOCATOR *allocator, GAMEPLAY_ASSETS *out)
 {
@@ -94,11 +50,6 @@ RESULT Sprites_LoadGameplay(
         : OK;
 }
 
-void Sprites_FreeGameplay(GAMEPLAY_ASSETS *assets)
-{
-    Fake_Called("Sprites_FreeGameplay");
-}
-
 RESULT Sprites_LoadBomb(
     VFS *files, uint8_t shot_type, const ALLOCATOR *allocator, BOMB_ASSETS *out)
 {
@@ -106,11 +57,6 @@ RESULT Sprites_LoadBomb(
     return Fake_GetReturn("Sprites_LoadBomb", 0) != 0
         ? FAIL("Sprites_LoadBomb fake failure")
         : OK;
-}
-
-void Sprites_FreeBomb(BOMB_ASSETS *assets)
-{
-    Fake_Called("Sprites_FreeBomb");
 }
 
 void Sprites_BuildBombTail(

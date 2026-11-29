@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail when a src/th02 .c file defines something its matching .h does not
-declare.
+declare, or something that no other file of src or replay references.
 
 Takes the paths of C files. For each src/th02/<name>.c, every non-static
 top-level definition (a function, or a g_-style variable) must have its
@@ -10,11 +10,22 @@ that it does not declare. A name is only checked
 by text search, so a coincidental substring match in a comment or an
 unrelated declaration is not told apart from the real one; this check is
 a floor, not a full linker-level audit.
+
+Every export must also have its name appear in a src or replay file other
+than its own .c and .h, leaving out the other games' directories: an
+export that only tests reach belongs in the .c as a static. The SDL entry
+points of entry.c are called by SDL.
 """
 
 import re
 import sys
+from functools import cache
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CALLED_BY_SDL = {"SDL_AppInit", "SDL_AppIterate", "SDL_AppEvent", "SDL_AppQuit"}
+WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
+OTHER_GAME_RE = re.compile(r"^th\d\d$")
 
 # A definition at file scope: no static/typedef/extern, then a type, then
 # the name right before '(' (a function), '=' (a variable) or '[' (an
@@ -37,6 +48,21 @@ def exports(lines: list[str]) -> list[tuple[int, str]]:
     return found
 
 
+@cache
+def users() -> dict[str, set[Path]]:
+    """Map each word of src and replay to the files it appears in."""
+    found: dict[str, set[Path]] = {}
+    for top in ("src", "replay"):
+        for path in (ROOT / top).rglob("*.[ch]"):
+            parts = path.relative_to(ROOT).parts
+            if any(OTHER_GAME_RE.match(p) and p != "th02" for p in parts):
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for word in set(WORD_RE.findall(text)):
+                found.setdefault(word, set()).add(path)
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     failed = False
     for name in sys.argv[1:] if argv is None else argv:
@@ -53,6 +79,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     f"{name}:{index + 1}: {export_name} is defined here but "
                     f"not declared in {header.name}"
+                )
+                failed = True
+            own = {path.resolve(), header.resolve()}
+            if export_name not in CALLED_BY_SDL and not (
+                users().get(export_name, set()) - own
+            ):
+                print(
+                    f"{name}:{index + 1}: {export_name} is exported but "
+                    f"nothing outside {path.stem} in src or replay uses it"
                 )
                 failed = True
     return 1 if failed else 0

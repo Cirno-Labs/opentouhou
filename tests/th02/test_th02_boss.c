@@ -4,22 +4,9 @@
 
 #include <string.h>
 
-TEST(init_clears_state_and_sets_the_default_angle)
-{
-    BOSS_STATE boss;
-    memset(&boss, 0xaa, sizeof(boss));
-    Boss_Init(&boss);
-    CHECK_EQ_INT(boss.angle, 0x20);
-    CHECK_EQ_INT(boss.damage, 0);
-    CHECK_EQ_INT(boss.defeated, 0);
-    CHECK_EQ_INT(boss.hit_flash, 0);
-    CHECK_EQ_INT(boss.phase_frame, 0);
-}
-
 TEST(begin_stage_keeps_the_angle_and_position_but_clears_the_rest)
 {
-    BOSS_STATE boss;
-    Boss_Init(&boss);
+    BOSS_STATE boss = {};
     boss.angle = 7;
     boss.position[0] = (ENTITY_POINT) { 11, 22 };
     boss.phase_frame = 3;

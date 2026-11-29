@@ -4,21 +4,11 @@
 
 #include <string.h>
 
-RESULT (*g_AudioRenderClock)(GAME_AUDIO *output, PMD *pmd, size_t frames);
-
 RESULT Audio_Prepare(const ALLOCATOR *allocator, GAME_AUDIO **out)
 {
     Fake_Called("Audio_Prepare");
     return Fake_GetReturn("Audio_Prepare", 0) != 0
         ? FAIL("Audio_Prepare fake failure")
-        : OK;
-}
-
-RESULT Audio_Render(GAME_AUDIO *output, PMD *pmd, size_t frames)
-{
-    Fake_Called("Audio_Render");
-    return Fake_GetReturn("Audio_Render", 0) != 0
-        ? FAIL("Audio_Render fake failure")
         : OK;
 }
 
@@ -40,11 +30,6 @@ void Audio_ClearFade(MUSIC_FADE *wait)
 void Audio_MuteFade(MUSIC_FADE *wait)
 {
     Fake_Called("Audio_MuteFade");
-}
-
-void Audio_AdvanceFade(MUSIC_FADE *wait, uint32_t frames)
-{
-    Fake_Called("Audio_AdvanceFade");
 }
 
 void Audio_FadeOut(MUSIC_FADE *wait, uint8_t speed)
@@ -71,11 +56,6 @@ void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count)
 void Audio_Advance(INPUT_TIME_KIND kind)
 {
     Fake_Called("Audio_Advance");
-}
-
-void Audio_Effect(PMD *pmd)
-{
-    Fake_Called("Audio_Effect");
 }
 
 void Audio_End(void)

@@ -46,9 +46,6 @@ void Player_ResetStage(uint8_t type);
 // Resets only the positions on both pages.
 void Player_ResetPosition(void);
 
-// Moves the player on page back, clamped to X 28..390 and Y 16..344.
-void Player_Move(uint8_t back, int16_t dx, int16_t dy);
-
 // Invalidates the tiles under the player and both options, even below
 // option power.
 void Player_Invalidate(PLAYFIELD_PAGES pages, bool reduce_effects);
@@ -65,12 +62,6 @@ bool Player_Update(
 // Marks the player hit, which ends the life at the next frame.
 void Player_Hit(void);
 
-// Drops a pending hit.
-void Player_ClearHit(void);
-
-// Forces the game-over hit without granting further invincibility.
-void Player_Kill(void);
-
 // Starts invincibility for the given number of frames.
 void Player_BeginInvincibility(uint8_t frames);
 
@@ -79,9 +70,6 @@ void Player_SetPower(uint8_t power);
 
 // Adds to power without clamping.
 void Player_AddPower(int16_t delta);
-
-// Moves both page positions back to the post-miss spawn point.
-void Player_Respawn(void);
 
 // Copies the option at from into to, for boss-intro positioning.
 void Player_SyncOptions(uint8_t from, uint8_t to);
@@ -98,25 +86,8 @@ void Player_SyncPositionY(uint8_t page);
 // Places page's option below-left of the player, for boss intros.
 void Player_PlaceOption(uint8_t page);
 
-// Copies the given page's position into current, for the miss animation.
-void Player_SyncCurrent(uint8_t back);
-
-// Moves the given page's position vertically during the miss animation.
-void Player_MoveMissY(uint8_t back, int16_t dy);
-
-// Initializes the miss state, once per gameplay process.
-void Player_InitMiss(void);
-
-// Resets the miss state at stage start, keeping the gameover-drop flag.
-void Player_ResetMissStage(void);
-
 // Clears the gameover-drop flag.
 void Player_ClearMissGameOver(void);
-
-// Runs the miss animation, refilling start_bombs and keeping weapon
-// cadence; leaves player.hit=255 on game over.
-void Player_UpdateMiss(
-    PLAYFIELD_PAGES pages, const PATTERN_BANK *patterns, uint8_t start_bombs);
 
 // Draws the player into a boss scene with both type-A options, whatever
 // the shot and power.

@@ -258,9 +258,9 @@ TEST(selected_cache_keeps_owned_pixels_masks_and_optional_text_after_close)
                 ((uint8_t *)assets.text)[i],
                 type == 1 ? (uint8_t)(i * 73 + 19) : 0);
         }
-        Sprites_FreeBomb(&assets);
-        M_Empty(&assets);
-        Sprites_FreeBomb(&assets);
+        Allocator_Free(
+            &pixels.allocator, assets.illustration.pixels,
+            (size_t)widths[type] * heights[type]);
         CHECK_EQ_INT(pixels.live_blocks, 0);
         CHECK_EQ_INT(pixels.size_errors + readers.size_errors, 0);
     }

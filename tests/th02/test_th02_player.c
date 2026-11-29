@@ -37,21 +37,29 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Shots->weapon.parameter[0], 64);
     CHECK_EQ_INT(g_Shots->weapon.parameter[1], 76);
     CHECK_EQ_INT(g_Shots->weapon.cycle[0], 255);
-    Player_Kill();
+    Player_ResetStage(0);
     Player_SetPower(9);
     Player_ResetPosition();
     CHECK_EQ_INT(g_Player->position[0].x, 208);
     CHECK_EQ_INT(g_Player->position[1].y, 336);
-    CHECK_EQ_INT(g_Player->hit, 255);
     CHECK_EQ_INT(g_Player->power, 9);
-    Player_Move(1, -1000, 1000);
+    const PLAYFIELD_PAGES pages = { 1, 0, 0 };
+    for (unsigned frame = 0; frame < 200; frame++) {
+        Player_Controls(pages, GAME_KEY_DOWN_LEFT);
+    }
     CHECK_EQ_INT(g_Player->current.x, 28);
     CHECK_EQ_INT(g_Player->current.y, 344);
     CHECK_EQ_INT(g_Player->position[1].x, 28);
     CHECK_EQ_INT(g_Player->position[0].x, 208);
-    Player_Move(1, 1000, -1000);
+    for (unsigned frame = 0; frame < 200; frame++) {
+        Player_Controls(pages, GAME_KEY_UP_RIGHT);
+    }
     CHECK_EQ_INT(g_Player->current.x, 390);
     CHECK_EQ_INT(g_Player->current.y, 16);
+    Player_Hit();
+    Player_ResetPosition();
+    CHECK_EQ_INT(g_Player->position[1].x, 208);
+    CHECK_EQ_INT(g_Player->hit, 1);
 }
 
 TEST(keypad_priority_page_speed_and_clamp_effects_keep_option_positions)
@@ -60,7 +68,9 @@ TEST(keypad_priority_page_speed_and_clamp_effects_keep_option_positions)
     Player_ResetStage(0);
     Player_ResetPosition();
     const PLAYFIELD_PAGES pages = { 1, 0, 0 };
-    Player_Move(1, -1000, -1000);
+    for (unsigned frame = 0; frame < 200; frame++) {
+        Player_Controls(pages, GAME_KEY_UP_LEFT);
+    }
     CHECK_EQ_INT(g_Player->position[1].x, 28);
     CHECK_EQ_INT(g_Player->position[1].y, 16);
     Player_Controls(pages, GAME_KEY_UP_LEFT | GAME_KEY_DOWN | GAME_KEY_RIGHT);
@@ -201,7 +211,8 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Player_ResetPosition();
     Random_Reset();
     memset(fake_Rng.ring, 1, sizeof(fake_Rng.ring));
-    Player_SyncCurrent(0);
+    const PLAYFIELD_PAGES front = {};
+    Player_Controls(front, 0);
     Player_Hit();
     Shots_SetWeaponLevel(9);
     Player_SetPower(80);
@@ -228,12 +239,6 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
-    CHECK_EQ_INT(g_Sparks->next, 16);
-    CHECK_EQ_INT(g_Sparks->slots[0].position[0].x, 224 * 16);
-    CHECK_EQ_INT(g_Sparks->slots[0].position[0].y, 360 * 16);
-    CHECK_EQ_INT(g_Sparks->slots[0].position[1].x, 0);
-    CHECK_EQ_INT(g_Sparks->slots[0].velocity.x, 128);
-    CHECK_EQ_INT(g_Sparks->slots[0].drawing, 14);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
     CHECK_EQ_INT(g_Video.pages[0][399 * VIDEO_WIDTH + 208], 5);
     for (size_t frame = 2; frame <= 24; frame++) {
@@ -245,8 +250,6 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK_EQ_INT(g_Player->power, 64);
     CHECK_EQ_INT(g_Shots->weapon.level, 8);
     CHECK_EQ_INT(fake_Performance.value, 0);
-    CHECK_EQ_INT(g_Sparks->next, 48);
-    CHECK_EQ_INT(g_Sparks->slots[16].position[0].y, 360 * 16);
     for (size_t i = 0; i < 5; i++) {
         const ITEM *const item = &g_Items->slots[i];
         CHECK_EQ_INT(item->state, ENTITY_ACTIVE);
@@ -268,8 +271,6 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK(!Player_Update(
         (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
         start_bombs));
-    CHECK_EQ_INT(g_Sparks->next, 0);
-    CHECK_EQ_INT(g_Sparks->slots[48].position[0].y, 32 * 16);
     CHECK_EQ_INT(fake_Score.lives, 1);
     CHECK_EQ_INT(fake_Score.bombs, 1);
     CHECK_EQ_INT(g_Player->current.y, 408);

@@ -470,25 +470,24 @@ static void M_Empty(const GAMEPLAY_ASSETS *const assets)
     }
 }
 
-TEST(cache_outlives_namespace_and_program_and_releases_all_owned_patterns)
+TEST(cache_outlives_namespace_and_program)
 {
     TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR patterns;
     TestAllocator_Init(&readers);
-    TestAllocator_Init(&patterns);
+    ARENA arena;
+    Arena_Init(&arena, "gameplay assets", 16 * 1024 * 1024);
     SOURCE *const source = M_Source(&readers);
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "", &source->base, 0);
     CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
     GAMEPLAY_ASSETS *const assets = Mem_AllocZ(sizeof(*assets));
     CHECK(Result_Log(
-        Sprites_LoadGameplay(files, &patterns.allocator, assets),
+        Sprites_LoadGameplay(files, Arena_Allocator(&arena), assets),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(readers.live_blocks, 0);
     CHECK_EQ_INT(readers.size_errors, 0);
     Vfs_Destroy(files);
     CHECK_EQ_INT(assets->patterns.next, 128);
-    CHECK_EQ_INT(patterns.live_blocks, 205);
     CHECK_EQ_INT(assets->backdrop.image.width, 256);
     CHECK_EQ_INT(assets->backdrop.image.height, 80);
     for (size_t i = 0; i < 256 * 80; i++) {
@@ -512,13 +511,8 @@ TEST(cache_outlives_namespace_and_program_and_releases_all_owned_patterns)
     CHECK_EQ_INT(assets->sprite_palette[3].red, 0x20);
     CHECK_EQ_INT(assets->sprite_palette[3].green, 0x30);
     CHECK_EQ_INT(assets->sprite_palette[3].blue, 0x10);
-    Sprites_FreeGameplay(assets);
-    M_Empty(assets);
-    Sprites_FreeGameplay(assets);
-    CHECK_EQ_INT(patterns.live_blocks, 0);
-    CHECK_EQ_INT(patterns.live_bytes, 0);
-    CHECK_EQ_INT(patterns.size_errors, 0);
     Mem_Free(assets);
+    Arena_Free(&arena);
 }
 
 TEST(every_open_and_decode_failure_closes_readers_and_frees_partial_cache)

@@ -12,8 +12,55 @@
 
 #include <string.h>
 
+#define SPARK_COUNT 64
+
+typedef struct {
+    uint8_t state;
+    uint8_t age;
+    ENTITY_POINT position[2];
+    ENTITY_POINT velocity;
+    uint8_t drawing;
+    uint8_t reserved_1;
+    uint8_t angle;
+    uint8_t base_speed;
+    uint8_t reserved_2;
+    uint8_t preferred;
+} SPARK;
+
+typedef struct {
+    SPARK slots[SPARK_COUNT];
+    uint16_t next;
+    int16_t acceleration_x;
+    uint8_t sprite_interval;
+    uint8_t age_limit;
+} SPARKS;
+
+#define WEATHER_PARTICLE_COUNT 50
+
+typedef struct {
+    ENTITY_STATE state;
+    ENTITY_POINT position[2];
+    int16_t speed;
+} WEATHER_PARTICLE;
+
+typedef struct {
+    WEATHER_PARTICLE particles[WEATHER_PARTICLE_COUNT];
+    int16_t storm_frame;
+    uint16_t rain_frame;
+    uint16_t lightning_frame;
+    uint16_t lightning_next;
+    uint16_t vortex_frame;
+    bool rain_clip_reset;
+    int16_t radius;
+    int16_t center_x;
+    int16_t center_y;
+    uint8_t angle;
+    ENTITY_POINT dots[2][64];
+    uint16_t portal_top;
+    uint8_t stage;
+} WEATHER;
+
 static SPARKS m_Sparks;
-const SPARKS *const g_Sparks = &m_Sparks;
 
 static void M_PutSpark(
     const SPARK_IMAGES *const images, const int16_t left, const uint16_t top,
@@ -144,7 +191,6 @@ void Effects_UpdateSparks(
 }
 
 static WEATHER m_Weather;
-const WEATHER *const g_Weather = &m_Weather;
 
 static void M_Lightning(void)
 {

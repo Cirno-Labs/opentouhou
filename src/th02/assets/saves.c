@@ -36,7 +36,9 @@ static uint8_t M_StageSum(const HIGH_SCORE_SECTION *const section)
     return sum;
 }
 
-void Saves_DefaultScores(HIGH_SCORES *const scores)
+// Fills the factory tables, names of six bullet glyphs dated 1900-01-01,
+// with no clears.
+static void M_DefaultScores(HIGH_SCORES *const scores)
 {
     memset(scores, 0, sizeof(*scores));
     for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
@@ -53,7 +55,8 @@ void Saves_DefaultScores(HIGH_SCORES *const scores)
     }
 }
 
-RESULT Saves_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
+// Reads one section, checking its checksums but not its field ranges.
+static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
 {
     MUST(Reader_Result(reader));
     uint8_t bytes[PAYLOAD_SIZE];
@@ -103,7 +106,8 @@ RESULT Saves_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     return OK;
 }
 
-RESULT Saves_WriteSection(
+// Writes one section with fresh checksums.
+static RESULT M_WriteSection(
     WRITER *const writer, const HIGH_SCORE_SECTION *const section)
 {
     MUST(Writer_Result(writer));
@@ -150,20 +154,22 @@ RESULT Saves_WriteSection(
     return Writer_Result(writer);
 }
 
-RESULT Saves_ReadScores(READER *const reader, HIGH_SCORES *const out)
+// Reads all five sections, Extra included; failure leaves out unchanged.
+static RESULT M_ReadScores(READER *const reader, HIGH_SCORES *const out)
 {
     HIGH_SCORES scores = {};
     for (size_t i = 0; i < HIGH_SCORES_SECTIONS; i++) {
-        MUST(Saves_ReadSection(reader, &scores.sections[i]));
+        MUST(M_ReadSection(reader, &scores.sections[i]));
     }
     *out = scores;
     return OK;
 }
 
-RESULT Saves_WriteScores(WRITER *const writer, const HIGH_SCORES *const scores)
+static RESULT M_WriteScores(
+    WRITER *const writer, const HIGH_SCORES *const scores)
 {
     for (size_t i = 0; i < HIGH_SCORES_SECTIONS; i++) {
-        MUST(Saves_WriteSection(writer, &scores->sections[i]));
+        MUST(M_WriteSection(writer, &scores->sections[i]));
     }
     return OK;
 }
@@ -202,7 +208,7 @@ RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    const RESULT encoded = Saves_WriteScores(&writer, scores);
+    const RESULT encoded = M_WriteScores(&writer, scores);
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     const RESULT closed = Writer_Close(&writer);
@@ -231,7 +237,7 @@ RESULT Saves_LoadScores(
             && Vfs_Exists(original_files, "HUUHI.DAT"))) {
         READER reader;
         MUST(Vfs_Open(source, "HUUHI.DAT", VFS_STREAM, &reader));
-        const RESULT result = Saves_ReadScores(&reader, &scores);
+        const RESULT result = M_ReadScores(&reader, &scores);
         Reader_Close(&reader);
         if (!IS_OK(result)) {
             if (user_exists) {
@@ -246,7 +252,7 @@ RESULT Saves_LoadScores(
             return result;
         }
     } else {
-        Saves_DefaultScores(&scores);
+        M_DefaultScores(&scores);
     }
     if (!user_exists) {
         MUST(Saves_SaveScores(user_files, &scores));
@@ -255,7 +261,7 @@ RESULT Saves_LoadScores(
     return OK;
 }
 
-RESULT Saves_ReadSettings(READER *const reader, SETTINGS *const out)
+static RESULT M_ReadSettings(READER *const reader, SETTINGS *const out)
 {
     SETTINGS settings;
     Config_SetDefaults(&g_SettingsSchema, &settings);
@@ -298,7 +304,7 @@ RESULT Saves_ImportSettings(
     }
     READER reader;
     MUST(Vfs_Open(original_files, "huuma.cfg", VFS_STREAM, &reader));
-    const RESULT result = Saves_ReadSettings(&reader, settings);
+    const RESULT result = M_ReadSettings(&reader, settings);
     Reader_Close(&reader);
     return result;
 }

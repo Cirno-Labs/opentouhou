@@ -11,6 +11,7 @@ typedef struct {
     ARENA arena;
     PMD *pmd;
     MUSIC_FADE wait;
+    uint64_t rendered;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const fixture)
@@ -52,12 +53,21 @@ static void M_Init(FIXTURE *const fixture)
         Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
     Pmd_Load(fixture->pmd, music);
     Audio_InitFade(&fixture->wait);
+    Audio_InitClock(fixture->pmd, nullptr, &fixture->wait);
 }
 
+// Runs the frame clock on by frames samples, the way a tick renders them.
 static void M_Advance(FIXTURE *const fixture, const uint32_t frames)
 {
-    Audio_AdvanceFade(&fixture->wait, frames);
-    Pmd_Render(fixture->pmd, nullptr, frames);
+    fixture->rendered += frames;
+    const INPUT_TIME_SAMPLE samples[] = {
+        { .key = INPUT_TIME_ORIGIN, .microseconds = 0 },
+        { .key = INPUT_TIME_FRAME,
+          .microseconds = (fixture->rendered * 125 + 5) / 6 },
+    };
+    Audio_Begin(samples, ARRAY_SIZE(samples));
+    Audio_End();
+    CHECK(!Audio_Failed());
 }
 
 TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
@@ -135,6 +145,7 @@ TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
             CHECK_EQ_INT(
                 Pmd_Measure(fixture.pmd),
                 boundaries[phase][count].stop_measure);
+            Audio_InitClock(nullptr, nullptr, nullptr);
             Arena_Free(&fixture.arena);
         }
     }
@@ -168,5 +179,6 @@ TEST(scene_wait_releases_at_equality_before_driver_stop_and_preserves_phase)
     CHECK(Audio_FadeDone(&fixture.wait));
     M_Advance(&fixture, 800);
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    Audio_InitClock(nullptr, nullptr, nullptr);
     Arena_Free(&fixture.arena);
 }

@@ -80,8 +80,16 @@ static SOURCE *M_Source(TEST_ALLOCATOR *const readers, const uint8_t stage)
         file->size = sizes[i];
         file->bytes = Mem_AllocZ(file->size);
     }
-    memcpy(source->files[0].bytes, "MIKO_MAP  ", 10);
-    memset(source->files[0].bytes + 10, 1, 3072);
+    uint8_t *const map = source->files[0].bytes;
+    memcpy(map, "MIKO_MAP  ", 10);
+    for (size_t section = 0; section < MAP_SECTION_COUNT; section++) {
+        for (size_t row = 0; row < MAP_SECTION_ROWS; row++) {
+            for (size_t column = 0; column < MAP_COLUMNS; column++) {
+                map[10 + (section * 8 + row) * 24 + column] =
+                    (uint8_t)(section * 29 + row * 17 + column);
+            }
+        }
+    }
     uint8_t *const mpn = source->files[1].bytes;
     memcpy(mpn, "MPTN", 4);
     mpn[4] = 1;
@@ -105,7 +113,15 @@ TEST(loads_map_and_tiles_and_frees_them_after_the_vfs_closes)
         Tiles_Load(files, 2, &data.allocator, &assets), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(readers.live_blocks, 0);
     Vfs_Destroy(files);
-    CHECK_EQ_INT(assets.map.sections[0].tiles[0][0], 1);
+    for (size_t section = 0; section < MAP_SECTION_COUNT; section++) {
+        for (size_t row = 0; row < MAP_SECTION_ROWS; row++) {
+            for (size_t column = 0; column < MAP_COLUMNS; column++) {
+                CHECK_EQ_INT(
+                    assets.map.sections[section].tiles[row][column],
+                    (uint8_t)(section * 29 + row * 17 + column));
+            }
+        }
+    }
     CHECK_EQ_INT(assets.tiles.count, 2);
     Tiles_Free(&assets);
     CHECK_EQ_INT(data.live_blocks, 0);
@@ -113,6 +129,26 @@ TEST(loads_map_and_tiles_and_frees_them_after_the_vfs_closes)
     for (size_t i = 0; i < sizeof(assets); i++) {
         CHECK_EQ_INT(bytes[i], 0);
     }
+}
+
+TEST(every_truncated_map_fails_without_allocations)
+{
+    TEST_ALLOCATOR readers;
+    TEST_ALLOCATOR data;
+    TestAllocator_Init(&readers);
+    TestAllocator_Init(&data);
+    for (size_t size = 0; size < 3082; size++) {
+        VFS *const files = Vfs_Create(&g_HeapAllocator);
+        SOURCE *const source = M_Source(&readers, 0);
+        source->files[0].size = size;
+        Vfs_MountSource(files, "", &source->base, 0);
+        BACKGROUND_ASSETS assets;
+        CHECK(!Result_Ignore(Tiles_Load(files, 0, &data.allocator, &assets)));
+        CHECK(assets.map.sections == nullptr);
+        CHECK_EQ_INT(data.live_blocks, 0);
+        Vfs_Destroy(files);
+    }
+    CHECK_EQ_INT(readers.live_blocks, 0);
 }
 
 TEST(missing_map_fails_and_leaves_assets_zeroed)

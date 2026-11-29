@@ -10,8 +10,26 @@
 
 #include <string.h>
 
+#define PILLAR_COUNT 12
+
+typedef struct {
+    uint8_t state;
+    uint8_t phase;
+    ENTITY_POINT position;
+    int16_t frames;
+    int16_t duration;
+    uint8_t cel;
+    uint8_t pattern;
+} PILLAR;
+
+typedef struct {
+    PILLAR slots[PILLAR_COUNT];
+    ENTITY_POINT current;
+    uint8_t frames_new;
+    bool enabled;
+} PILLARS;
+
 static PILLARS m_Pillars;
-const PILLARS *const g_Pillars = &m_Pillars;
 
 static void M_Put(
     const PATTERN_BANK *const patterns, const int16_t left, const int16_t top,

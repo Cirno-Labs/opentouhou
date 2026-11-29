@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-RESULT Demos_Read(READER *const reader, DEMO_RECORD *const out)
+static RESULT M_Read(READER *const reader, DEMO_RECORD *const out)
 {
     memset(out, 0, sizeof(*out));
     MUST(Reader_Result(reader));
@@ -33,7 +33,7 @@ RESULT Demos_Load(VFS *const files, DEMO_RECORD out[3])
         if (!IS_OK(result)) {
             break;
         }
-        result = Demos_Read(&reader, &out[i]);
+        result = M_Read(&reader, &out[i]);
         Reader_Close(&reader);
         if (!IS_OK(result)) {
             break;

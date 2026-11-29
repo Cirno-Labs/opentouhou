@@ -114,17 +114,9 @@ void Background_SetTile(
 // Sets the scrolled map's sections, order and count.
 void Background_SetMap(const MAP *map, const uint8_t *order, uint16_t count);
 
-// Copies one scrolled row at speed pixels; returns true at the map's end.
-// The last image at X=16 takes copy_height's high byte, as retail does.
-bool Background_Scroll(PLAYFIELD_PAGES pages, uint8_t speed);
-
 // Writes all 100 sources, blank past the loaded count, where the original
 // copies whatever follows its tile buffer; requires disabled charging.
 void Background_SetSources(const MPN *tiles);
-
-// Draws the first screen of tiles without clipping; requires at least three
-// map-order entries.
-void Background_DrawInitial(const MPN *tiles);
 
 // Shows a stage's first screen: fills the cache from the map, copies it
 // onto page 1 directly, then redraws it from the cache onto page 0.

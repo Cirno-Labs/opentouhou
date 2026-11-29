@@ -350,8 +350,28 @@ TEST(set_tile_resolves_source_aliases_after_updating_copy_parameters)
     Arena_Free(&arena);
 }
 
+// Runs one stage frame of the page scroll at speed, from a cleared scroll
+// on the first call: the first frame scrolls to line 400 - speed.
+static void M_ScrollFrame(const uint8_t speed)
+{
+    Background_SetScrollRate(speed, 1);
+    Background_BeginScroll();
+    Background_AdvanceScroll();
+    Background_FinishScroll();
+}
+
+static void M_ScrollPages(void)
+{
+    Background_ClearPages();
+    Background_ResetPages();
+}
+
 TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
 {
+    ARENA arena;
+    Arena_Init(&arena, "tile scroll map end", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    Draw_ChargerInit();
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
@@ -360,8 +380,9 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
     CHECK_EQ_INT(g_Background->scroll.line, 0);
     const TILE_CACHE before = g_Background->cache;
     Background_SetMap(nullptr, nullptr, 3);
-    CHECK(Background_Scroll(
-        (PLAYFIELD_PAGES) { .back = 0, .front = 1, .scroll = 399 }, 1));
+    M_ScrollPages();
+    M_ScrollFrame(1);
+    CHECK_EQ_INT(g_Background->pages.done, 1);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.line, 15);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 0);
@@ -369,6 +390,7 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
     CHECK(
         memcmp(&g_Background->cache, &before, sizeof(g_Background->cache))
         == 0);
+    Arena_Free(&arena);
 }
 
 TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
@@ -385,20 +407,21 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
     Background_SetMap(&tiles, order, 4);
     Background_BeginStage();
     Background_SetMode(TILE_BLACK);
-    CHECK(!Background_Scroll(
-        (PLAYFIELD_PAGES) { .back = 2, .front = 3, .scroll = 16 }, 1));
+    M_ScrollPages();
+    M_ScrollFrame(1);
+    CHECK_EQ_INT(g_Background->pages.done, 0);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.line, 15);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 15);
     CHECK_EQ_INT(g_Background->scroll.copy_height, 1);
     CHECK_EQ_INT(g_Background->scroll.row[23], 99);
-    CHECK_EQ_INT(g_Background->cache.images[1][23], 99);
-    CHECK_EQ_INT(g_Background->cache.images[0][23], 0);
+    CHECK_EQ_INT(g_Background->cache.images[24][23], 99);
+    CHECK_EQ_INT(g_Background->cache.images[23][23], 0);
     CHECK_EQ_INT(g_Background->cache.mode, TILE_BLACK);
     CHECK_EQ_INT(g_Background->cache.columns[0], 0);
-    CHECK_EQ_INT(g_Background->cache.dirty[1][0], 0);
-    CHECK(!Background_Scroll(
-        (PLAYFIELD_PAGES) { .back = 2, .front = 3, .scroll = 15 }, 1));
+    CHECK_EQ_INT(g_Background->cache.dirty[23][24], 0);
+    M_ScrollFrame(1);
+    CHECK_EQ_INT(g_Background->pages.done, 0);
     CHECK_EQ_INT(g_Background->scroll.line, 14);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 14);
@@ -424,8 +447,9 @@ TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
     Background_SetMap(&tiles, order, 4);
     Background_BeginStage();
     Background_SetMode(TILE_IMAGES);
-    CHECK(!Background_Scroll(
-        (PLAYFIELD_PAGES) { .back = 0, .front = 1, .scroll = 398 }, 2));
+    M_ScrollPages();
+    M_ScrollFrame(2);
+    CHECK_EQ_INT(g_Background->pages.done, 0);
     CHECK_EQ_INT(g_Background->scroll.map_row, 24);
     CHECK_EQ_INT(g_Background->scroll.line, 14);
     CHECK_EQ_INT(g_Background->scroll.copy_top, 14);
@@ -467,7 +491,7 @@ TEST(page_scroll_setters_store_their_fields)
     CHECK_EQ_INT(g_Background->pages.address, 0);
 }
 
-TEST(source_strip_initial_rows_and_full_redraw_keep_the_unfilled_last_row)
+TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
 {
     ARENA arena;
     Arena_Init(&arena, "TH02 tile setup test", 1024 * 1024);
@@ -513,25 +537,14 @@ TEST(source_strip_initial_rows_and_full_redraw_keep_the_unfilled_last_row)
     Background_SetMode(TILE_IMAGES);
     Background_SetTile(0, 0, 32, 384, 99);
     Background_Mark(0, 32, 0, 16, 16);
-    Video_AccessPage(1);
-    Background_DrawInitial(&images);
+    Draw_ClipReset();
+    Background_BeginStage();
+    Background_ShowStage();
     CHECK_EQ_INT(g_Background->cache.images[23][0], 0);
     CHECK_EQ_INT(g_Background->cache.images[0][0], 52);
     CHECK_EQ_INT(g_Background->cache.images[24][0], 99);
-    CHECK_EQ_INT(g_Background->cache.columns[0], 1);
-    CHECK_EQ_INT(g_Background->cache.dirty[0][0], 1);
     CHECK_EQ_INT(g_Video.pages[1][368 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video.pages[1][32], 4);
-    CHECK_EQ_INT(g_Video.pages[1][384 * 640 + 32], 12);
-    CHECK_EQ_INT(g_Video.pages[0][32], 11);
-    Video_AccessPage(0);
-    Draw_ClipReset();
-    Background_BeginStage();
-    const TILE_CACHE before = g_Background->cache;
-    Background_RepaintAll();
-    CHECK(
-        memcmp(&g_Background->cache, &before, sizeof(g_Background->cache))
-        == 0);
     CHECK_EQ_INT(g_Video.pages[0][32], 4);
     CHECK_EQ_INT(g_Video.pages[0][368 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video.pages[0][384 * 640 + 32], 3);
