@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/player.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_sound.h"
@@ -19,7 +20,6 @@
 typedef struct {
     uint8_t rank;
     uint8_t bomb_frame_mask;
-    PLAYFIELD_PAGES pages;
     uint8_t scrolled;
     uint32_t frame;
     STAGE_DATA data;
@@ -77,7 +77,7 @@ static FIXTURE *M_New(void)
     fake_Player.position[1] = fake_Player.current;
     Random_Reset();
     Bullets_ResetStage(1, false);
-    fixture->pages = (PLAYFIELD_PAGES) { 0, 1, 0 };
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
     fixture->rank = 1;
     fixture->bomb_frame_mask = 1;
     return fixture;
@@ -99,15 +99,15 @@ TEST(schedule_uses_exact_row_equality_and_midboss_still_consumes_row)
     fixture->formations[1].spawn_top = -16;
     fixture->lines[1].position = 9;
     fixture->lines[1].formations[0] = 0;
-    Enemies_Spawn(&fixture->data, fixture->pages.back, 11, 0);
+    Enemies_Spawn(&fixture->data, fake_Playfield.back, 11, 0);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
-    Enemies_Spawn(&fixture->data, fixture->pages.back, 10, 0);
+    Enemies_Spawn(&fixture->data, fake_Playfield.back, 10, 0);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
-    Enemies_Spawn(&fixture->data, fixture->pages.back, 10, 0);
+    Enemies_Spawn(&fixture->data, fake_Playfield.back, 10, 0);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
-    Enemies_Spawn(&fixture->data, fixture->pages.back, 9, 1);
+    Enemies_Spawn(&fixture->data, fake_Playfield.back, 9, 1);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
-    Enemies_Spawn(&fixture->data, fixture->pages.back, 9, 0);
+    Enemies_Spawn(&fixture->data, fake_Playfield.back, 9, 0);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
     M_Free(fixture);
 }

@@ -101,26 +101,29 @@ void Shots_ResetStage(const uint8_t type)
     Shots_ResetTarget();
 }
 
-void Shots_Invalidate(const PLAYFIELD_PAGES pages, const bool reduce_effects)
+void Shots_Invalidate(const bool reduce_effects)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
     bool option_alive = false;
     for (size_t i = 0; i < SHOT_COUNT; i++) {
         SHOT *const shot = &m_Shots.slots[i];
         if (shot->state == ENTITY_FREE) {
             continue;
         }
-        if (!reduce_effects || pages.back == (i & 1)) {
+        if (!reduce_effects || g_PlayfieldPages->back == (i & 1)) {
             const int16_t size = shot->sprite < 124 || shot->age == 0 ? 16 : 32;
             Background_Mark(
-                pages.scroll, Math16_ToPixel(shot->position[pages.back].x),
-                Math16_ToPixel(shot->position[pages.back].y), size, size);
+                g_PlayfieldPages->scroll,
+                Math16_ToPixel(shot->position[g_PlayfieldPages->back].x),
+                Math16_ToPixel(shot->position[g_PlayfieldPages->back].y), size,
+                size);
         }
         if (shot->state == ENTITY_REMOVE) {
             shot->state = ENTITY_FREE;
             continue;
         }
-        shot->position[pages.back] = shot->position[pages.front];
+        shot->position[g_PlayfieldPages->back] =
+            shot->position[g_PlayfieldPages->front];
         option_alive |= shot->from_option != 0;
     }
     if (!option_alive) {
@@ -129,18 +132,18 @@ void Shots_Invalidate(const PLAYFIELD_PAGES pages, const bool reduce_effects)
 }
 
 void Shots_Update(
-    const PLAYFIELD_PAGES pages, const bool reduce_effects,
-    const uint32_t frame, const PATTERN_BANK *const patterns)
+    const bool reduce_effects, const uint32_t frame,
+    const PATTERN_BANK *const patterns)
 {
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
     static const uint16_t big_hits[] = { 39, 39, 39, 40, 41, 47 };
-    uint8_t skip = (uint8_t)reduce_effects << pages.back;
+    uint8_t skip = (uint8_t)reduce_effects << g_PlayfieldPages->back;
     for (size_t i = 0; i < SHOT_COUNT; i++, skip ^= 3) {
         SHOT *const shot = &m_Shots.slots[i];
         if (shot->state != ENTITY_ACTIVE) {
             continue;
         }
-        ENTITY_POINT *const position = &shot->position[pages.back];
+        ENTITY_POINT *const position = &shot->position[g_PlayfieldPages->back];
         position->x = Math16_Wrap(position->x + (int32_t)shot->velocity.x);
         position->y = Math16_Wrap(position->y + (int32_t)shot->velocity.y);
         int16_t top = Math16_ToPixel(position->y);
@@ -150,7 +153,7 @@ void Shots_Update(
             shot->state = ENTITY_REMOVE;
             continue;
         }
-        top = Math16_Wrap(top + (int32_t)pages.scroll);
+        top = Math16_Wrap(top + (int32_t)g_PlayfieldPages->scroll);
         if (top >= 400) {
             top -= 400;
         }

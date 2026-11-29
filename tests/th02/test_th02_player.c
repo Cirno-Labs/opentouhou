@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_graphics.h"
@@ -43,16 +44,16 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Player->position[0].x, 208);
     CHECK_EQ_INT(g_Player->position[1].y, 336);
     CHECK_EQ_INT(g_Player->power, 9);
-    const PLAYFIELD_PAGES pages = { 1, 0, 0 };
+    fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, 0 };
     for (unsigned frame = 0; frame < 200; frame++) {
-        Player_Controls(pages, GAME_KEY_DOWN_LEFT);
+        Player_Controls(GAME_KEY_DOWN_LEFT);
     }
     CHECK_EQ_INT(g_Player->current.x, 28);
     CHECK_EQ_INT(g_Player->current.y, 344);
     CHECK_EQ_INT(g_Player->position[1].x, 28);
     CHECK_EQ_INT(g_Player->position[0].x, 208);
     for (unsigned frame = 0; frame < 200; frame++) {
-        Player_Controls(pages, GAME_KEY_UP_RIGHT);
+        Player_Controls(GAME_KEY_UP_RIGHT);
     }
     CHECK_EQ_INT(g_Player->current.x, 390);
     CHECK_EQ_INT(g_Player->current.y, 16);
@@ -67,24 +68,23 @@ TEST(keypad_priority_page_speed_and_clamp_effects_keep_option_positions)
     Player_Init();
     Player_ResetStage(0);
     Player_ResetPosition();
-    const PLAYFIELD_PAGES pages = { 1, 0, 0 };
+    fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, 0 };
     for (unsigned frame = 0; frame < 200; frame++) {
-        Player_Controls(pages, GAME_KEY_UP_LEFT);
+        Player_Controls(GAME_KEY_UP_LEFT);
     }
     CHECK_EQ_INT(g_Player->position[1].x, 28);
     CHECK_EQ_INT(g_Player->position[1].y, 16);
-    Player_Controls(pages, GAME_KEY_UP_LEFT | GAME_KEY_DOWN | GAME_KEY_RIGHT);
+    Player_Controls(GAME_KEY_UP_LEFT | GAME_KEY_DOWN | GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Player->current.x, 28);
     CHECK_EQ_INT(g_Player->current.y, 16);
     CHECK_EQ_INT(g_Player->sprite, 2);
     CHECK_EQ_INT(g_Player->option[1].x, 15);
     CHECK_EQ_INT(g_Player->option[1].y, 35);
-    Player_Controls(
-        pages, GAME_KEY_UP_LEFT | GAME_KEY_DOWN_RIGHT | GAME_KEY_RIGHT);
+    Player_Controls(GAME_KEY_UP_LEFT | GAME_KEY_DOWN_RIGHT | GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Player->current.x, 32);
     CHECK_EQ_INT(g_Player->sprite, 3);
     CHECK_EQ_INT(g_Player->option[1].x, 12);
-    Player_Controls(pages, GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_LEFT);
+    Player_Controls(GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_LEFT);
     CHECK_EQ_INT(g_Player->current.x, 32);
     CHECK_EQ_INT(g_Player->sprite, 0);
     CHECK_EQ_INT(g_Player->option[1].x, 16);
@@ -102,10 +102,10 @@ TEST(firing_emits_real_shots_before_bomb)
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     Bullets_Init();
     Background_Init();
-    const PLAYFIELD_PAGES pages = { 0, 1, 0 };
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
     Bullets_AddPellets(0, 100, 100, 0, BULLET_SINGLE, 16);
     CHECK_EQ_INT(g_Bullets->slots[0].state, ENTITY_ACTIVE);
-    Player_Controls(pages, GAME_KEY_SHOT | GAME_KEY_BOMB);
+    Player_Controls(GAME_KEY_SHOT | GAME_KEY_BOMB);
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 216 * 16);
     CHECK_EQ_INT(g_Shots->slots[0].sprite, 0x34);
@@ -160,15 +160,15 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Player_Init();
     Player_ResetPosition();
     Player_SetPower(8);
-    const PLAYFIELD_PAGES pages = { 1, 0, scroll };
-    Player_Controls(pages, GAME_KEY_SHOT);
+    fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, scroll };
+    Player_Controls(GAME_KEY_SHOT);
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Shots->slots[0].position[1].x, 216 * 16);
     CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 0);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 1);
-    CHECK(!Player_Update(pages, 0, false, &patterns, 0));
+    CHECK(!Player_Update(0, false, &patterns, 0));
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 208], 12);
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 5);
     CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 5);
@@ -179,7 +179,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     CHECK_EQ_INT(g_Grcg->tiles[1], 0);
     CHECK_EQ_INT(g_Grcg->tiles[2], 0);
     CHECK_EQ_INT(g_Grcg->tiles[3], 255);
-    Player_Invalidate(pages, false);
+    Player_Invalidate(false);
     Background_RepaintDirty();
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 0);
     CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 0);
@@ -211,8 +211,8 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Player_ResetPosition();
     Random_Reset();
     memset(fake_Rng.ring, 1, sizeof(fake_Rng.ring));
-    const PLAYFIELD_PAGES front = {};
-    Player_Controls(front, 0);
+    fake_Playfield = (PLAYFIELD_PAGES) {};
+    Player_Controls(0);
     Player_Hit();
     Shots_SetWeaponLevel(9);
     Player_SetPower(80);
@@ -227,9 +227,8 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TestSound_Init(&sound);
     const int16_t scroll = 63;
     TestTram_Fill(0xa5, 0xa5);
-    CHECK(!Player_Update(
-        (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
-        start_bombs));
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     CHECK_EQ_INT(fake_Score.value, 177);
     CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 56), 0xa5);
@@ -242,9 +241,8 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK_EQ_INT(fake_Rng.cursor, 0);
     CHECK_EQ_INT(g_Video->pages[0][399 * VIDEO_WIDTH + 208], 5);
     for (size_t frame = 2; frame <= 24; frame++) {
-        CHECK(!Player_Update(
-            (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
-            start_bombs));
+        fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     }
     CHECK_EQ_INT(g_Player->invincibility, 220);
     CHECK_EQ_INT(g_Player->power, 64);
@@ -262,30 +260,26 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK_EQ_INT(g_Items->slots[5].state, ENTITY_FREE);
     CHECK_EQ_INT(fake_Rng.cursor, 9);
     for (size_t frame = 25; frame <= 42; frame++) {
-        CHECK(!Player_Update(
-            (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
-            start_bombs));
+        fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     }
     CHECK_EQ_INT(g_Player->position[0].y, 408);
     CHECK_EQ_INT(g_Player->current.y, 404);
-    CHECK(!Player_Update(
-        (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
-        start_bombs));
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     CHECK_EQ_INT(fake_Score.lives, 1);
     CHECK_EQ_INT(fake_Score.bombs, 1);
     CHECK_EQ_INT(g_Player->current.y, 408);
     CHECK_EQ_INT(g_Player->position[0].y, 366);
     CHECK_EQ_INT(g_Player->position[1].y, 366);
-    CHECK(!Player_Update(
-        (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
-        start_bombs));
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     CHECK_EQ_INT(g_Player->current.y, 366);
     CHECK_EQ_INT(g_Player->position[0].y, 364);
     CHECK_EQ_INT(g_Video->pages[0][27 * VIDEO_WIDTH + 208], 1);
     for (size_t frame = 45; frame <= 68; frame++) {
-        CHECK(!Player_Update(
-            (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
-            start_bombs));
+        fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     }
     CHECK_EQ_INT(g_Miss->frame, 0);
     CHECK_EQ_INT(g_Miss->active, 0);

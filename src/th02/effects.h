@@ -26,10 +26,10 @@ void Effects_AddSparks(
     bool as_sprite);
 
 // Invalidates the tiles under the sparks and frees removed slots.
-void Effects_InvalidateSparks(PLAYFIELD_PAGES pages);
+void Effects_InvalidateSparks(void);
 
 // Moves and draws the sparks; sprites ignore clipping, dots do not.
-void Effects_UpdateSparks(PLAYFIELD_PAGES pages, const SPARK_IMAGES *images);
+void Effects_UpdateSparks(const SPARK_IMAGES *images);
 
 // Initializes weather and particles, once per run.
 void Effects_InitWeather(void);
@@ -38,13 +38,12 @@ void Effects_InitWeather(void);
 void Effects_ResetWeatherStage(uint8_t stage);
 
 // Invalidates the tiles under the weather particles.
-void Effects_InvalidateWeather(PLAYFIELD_PAGES pages);
+void Effects_InvalidateWeather(void);
 
 // Runs one effects frame on the back page; requires tile sources and image
 // or disabled tile mode.
 void Effects_UpdateWeather(
-    PLAYFIELD_PAGES pages, uint8_t stage, bool reduce_effects,
-    uint8_t *slowdown);
+    uint8_t stage, bool reduce_effects, uint8_t *slowdown);
 
 // Starts the storm sparks (stage 1's entrance).
 void Effects_StartStorm(void);

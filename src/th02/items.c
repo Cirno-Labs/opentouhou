@@ -122,28 +122,29 @@ static void M_AddPointNumber(
     }
 }
 
-static void M_InvalidatePointNumbers(const PLAYFIELD_PAGES pages)
+static void M_InvalidatePointNumbers(void)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
     for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
         POINT_NUMBER *const number = &m_PointNumbers.slots[i];
         if (number->state == ENTITY_FREE) {
             continue;
         }
         Background_Mark(
-            pages.scroll, number->left, number->top[pages.back], 64, 8);
+            g_PlayfieldPages->scroll, number->left,
+            number->top[g_PlayfieldPages->back], 64, 8);
         if (number->state == ENTITY_REMOVE) {
             number->state = ENTITY_FREE;
         } else {
-            number->top[pages.back] = number->top[pages.front];
+            number->top[g_PlayfieldPages->back] =
+                number->top[g_PlayfieldPages->front];
         }
     }
 }
 
-static void M_UpdatePointNumbers(
-    const PLAYFIELD_PAGES pages, const POINT_NUMBER_FONT *const font)
+static void M_UpdatePointNumbers(const POINT_NUMBER_FONT *const font)
 {
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
     Draw_ChargerSetColor(m_PointNumbers.color);
     for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
         POINT_NUMBER *const number = &m_PointNumbers.slots[i];
@@ -151,14 +152,16 @@ static void M_UpdatePointNumbers(
             continue;
         }
         if (number->age > 6) {
-            number->top[pages.back] = Math16_Wrap(number->top[pages.back] - 1);
+            number->top[g_PlayfieldPages->back] =
+                Math16_Wrap(number->top[g_PlayfieldPages->back] - 1);
             if (number->age > 24) {
                 number->state = ENTITY_REMOVE;
                 continue;
             }
         }
         number->age++;
-        int16_t top = Math16_Wrap(number->top[pages.back] + pages.scroll);
+        int16_t top = Math16_Wrap(
+            number->top[g_PlayfieldPages->back] + g_PlayfieldPages->scroll);
         if (top >= 400) {
             top -= 400;
         }
@@ -388,30 +391,32 @@ void Items_Drop(const int16_t left, const int16_t top)
     }
 }
 
-void Items_Invalidate(const PLAYFIELD_PAGES pages)
+void Items_Invalidate(void)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
     for (size_t i = 0; i < ITEM_COUNT; i++) {
         ITEM *const item = &m_Items.slots[i];
         if (item->state == ENTITY_FREE) {
             continue;
         }
-        const ENTITY_POINT position = item->position[pages.back];
+        const ENTITY_POINT position = item->position[g_PlayfieldPages->back];
         Background_Mark(
-            pages.scroll, position.x, Math16_ToPixel(position.y), 16, 16);
-        item->position[pages.back] = item->position[pages.front];
+            g_PlayfieldPages->scroll, position.x, Math16_ToPixel(position.y),
+            16, 16);
+        item->position[g_PlayfieldPages->back] =
+            item->position[g_PlayfieldPages->front];
         if (item->state == ENTITY_REMOVE) {
             item->state = ENTITY_FREE;
         }
     }
-    M_InvalidatePointNumbers(pages);
+    M_InvalidatePointNumbers();
 }
 
 void Items_Update(
-    const PLAYFIELD_PAGES pages, const uint8_t rank,
-    const PATTERN_BANK *const patterns, const POINT_NUMBER_FONT *const font)
+    const uint8_t rank, const PATTERN_BANK *const patterns,
+    const POINT_NUMBER_FONT *const font)
 {
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
     m_Items.frame = Math16_Wrap(m_Items.frame + 1);
     m_Items.frame_score = 0;
     for (size_t i = 0; i < ITEM_COUNT; i++) {
@@ -419,7 +424,7 @@ void Items_Update(
         if (item->state != ENTITY_ACTIVE) {
             continue;
         }
-        ENTITY_POINT *const position = &item->position[pages.back];
+        ENTITY_POINT *const position = &item->position[g_PlayfieldPages->back];
         if (item->speed_y <= 0) {
             position->x = Math16_Wrap(position->x + item->drift_x);
         }
@@ -445,7 +450,8 @@ void Items_Update(
             && M_Collect(item)) {
             continue;
         }
-        m_Items.current.y = Math16_Wrap(m_Items.current.y + pages.scroll);
+        m_Items.current.y =
+            Math16_Wrap(m_Items.current.y + g_PlayfieldPages->scroll);
         if (m_Items.current.y >= 400) {
             m_Items.current.y -= 400;
         }
@@ -463,7 +469,7 @@ void Items_Update(
         }
         Score_AddPoints((uint32_t)m_Items.frame_score);
     }
-    M_UpdatePointNumbers(pages, font);
+    M_UpdatePointNumbers(font);
 }
 
 void Items_BeginSession(const uint8_t stage)

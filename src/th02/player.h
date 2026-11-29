@@ -48,16 +48,16 @@ void Player_ResetPosition(void);
 
 // Invalidates the tiles under the player and both options, even below
 // option power.
-void Player_Invalidate(PLAYFIELD_PAGES pages, bool reduce_effects);
+void Player_Invalidate(bool reduce_effects);
 
 // Moves, fires and bombs for keys, with retail's diagonal precedence and
 // signed speed quirks.
-void Player_Controls(PLAYFIELD_PAGES pages, uint16_t keys);
+void Player_Controls(uint16_t keys);
 
 // Runs and draws one player frame; returns true on game over (hit 255).
 bool Player_Update(
-    PLAYFIELD_PAGES pages, uint32_t frame, bool reduce_effects,
-    const PATTERN_BANK *patterns, uint8_t start_bombs);
+    uint32_t frame, bool reduce_effects, const PATTERN_BANK *patterns,
+    uint8_t start_bombs);
 
 // Marks the player hit, which ends the life at the next frame.
 void Player_Hit(void);
