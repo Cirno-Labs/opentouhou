@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/test_dir.h"
-#include "th02/assets/music.h"
+#include "th02/assets/data.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -204,7 +204,8 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
     ARENA arena;
     Arena_Init(&arena, "song assets", 4 * 1024 * 1024);
     MUSIC_ASSETS assets;
-    CHECK(!Result_Ignore(Music_Load(files, Arena_Allocator(&arena), &assets)));
+    CHECK(!Result_Ignore(
+        Data_LoadMusic(files, Arena_Allocator(&arena), &assets)));
     const MUSIC_ASSETS empty = {};
     CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
     Arena_Reset(&arena);
@@ -214,7 +215,8 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
         Mem_Free(path);
     }
     CHECK(Result_Log(
-        Music_Load(files, Arena_Allocator(&arena), &assets), LOG_LEVEL_ERROR));
+        Data_LoadMusic(files, Arena_Allocator(&arena), &assets),
+        LOG_LEVEL_ERROR));
     Vfs_Destroy(files);
     PMD *const pmd = M_Driver(Arena_Allocator(&arena));
     for (size_t i = 0; i < MUSIC_SONG_COUNT; i++) {
