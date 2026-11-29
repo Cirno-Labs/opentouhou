@@ -27,23 +27,10 @@ typedef struct {
 static MAIN_MENU m_Menu;
 static OPTIONS_CONTEXT m_OptionsContext;
 
-static const uint8_t m_Start[] = { 0xbc, 0xbd, 0xaa, 0xbb, 0xbd, 0 };
-static const uint8_t m_Extra[] = { 0xae, 0xc1, 0xbd, 0xbb, 0xaa, 0xcf,
-                                   0xbc, 0xbd, 0xaa, 0xbb, 0xbd, 0 };
-static const uint8_t m_Scores[] = {
-    0xb1, 0xb2, 0xbc, 0xac, 0xb8, 0xbb, 0xae, 0
+static const char m_Rank[] = "RANK";
+static const char *const m_Items[] = {
+    "START", "EXTRA START", "HISCORE", "OPTION", "MUSIC MODE", "QUIT",
 };
-
-static const uint8_t m_Options[] = { 0xb8, 0xb9, 0xbd, 0xb2, 0xb8, 0xb6, 0 };
-static const uint8_t m_Music[] = { 0xb7, 0xbe, 0xbc, 0xb2, 0xac, 0xcf,
-                                   0xb7, 0xb8, 0xad, 0xae, 0 };
-static const uint8_t m_Quit[] = { 0xba, 0xbe, 0xb2, 0xbd, 0 };
-static const uint8_t m_Rank[] = { 0xbb, 0xaa, 0xb6, 0xb4, 0 };
-static const uint8_t *const m_Items[] = {
-    m_Start, m_Extra, m_Scores, m_Options, m_Music, m_Quit,
-};
-
-static const uint8_t m_Lengths[] = { 5, 11, 7, 6, 10, 4 };
 
 static void M_InitRender(
     const TITLE_ASSETS *const assets, const SETTINGS *const settings,
@@ -54,14 +41,16 @@ static void M_InitRender(
     Draw_ChargerOff();
     Video_CopyPage(0);
     for (size_t i = 0; i < 6; i++) {
+        const int16_t length = (int16_t)strlen(m_Items[i]);
         Draw_GaijiString(
-            assets->glyphs, 324 - m_Lengths[i] * 8, 260 + i * 16, 16,
-            m_Items[i], 0);
+            assets->glyphs, 324 - length * 8, 260 + i * 16, 16,
+            Text_ToGaiji(m_Items[i]).glyphs, 0);
     }
-    Draw_GaijiString(assets->glyphs, 212, 372, 16, m_Rank, 0);
     Draw_GaijiString(
-        assets->glyphs, 308, 372, 16, Menu_DifficultyName(settings->difficulty),
-        0);
+        assets->glyphs, 212, 372, 16, Text_ToGaiji(m_Rank).glyphs, 0);
+    Draw_GaijiString(
+        assets->glyphs, 308, 372, 16,
+        Text_ToGaiji(Menu_DifficultyName(settings->difficulty)).glyphs, 0);
     Video_ShowPage(0);
 }
 
@@ -73,12 +62,13 @@ static void M_PutRender(
         const uint16_t color =
             selection == 1 && !extra_unlocked ? TRAM_BLUE : attribute;
         Text_PutGaijiString(
-            40 - m_Lengths[selection], 16 + selection, m_Items[selection],
-            color);
+            (uint16_t)(40 - strlen(m_Items[selection])), 16 + selection,
+            Text_ToGaiji(m_Items[selection]).glyphs, color);
     }
-    Text_PutGaijiString(26, 23, m_Rank, TRAM_GREEN);
+    Text_PutGaijiString(26, 23, Text_ToGaiji(m_Rank).glyphs, TRAM_GREEN);
     Text_PutGaijiString(
-        38, 23, Menu_DifficultyName(settings->difficulty), TRAM_GREEN);
+        38, 23, Text_ToGaiji(Menu_DifficultyName(settings->difficulty)).glyphs,
+        TRAM_GREEN);
 }
 
 static void M_Restore(const TITLE_ASSETS *const assets)

@@ -2,11 +2,11 @@
 
 #include "core/base/assert.h"
 
-static const uint8_t m_Ranks[4][8] = {
-    { 0xcf, 0xcf, 0xae, 0xaa, 0xbc, 0xc2, 0xcf, 0 },
-    { 0xcf, 0xb6, 0xb8, 0xbb, 0xb7, 0xaa, 0xb5, 0 },
-    { 0xcf, 0xcf, 0xb1, 0xaa, 0xbb, 0xad, 0xcf, 0 },
-    { 0xb5, 0xbe, 0xb6, 0xaa, 0xbd, 0xb2, 0xac, 0 },
+static const char *const m_Ranks[] = {
+    "  EASY ",
+    " NORMAL",
+    "  HARD ",
+    "LUNATIC",
 };
 
 void Menu_Move(
@@ -34,7 +34,7 @@ void Menu_Clear(TRAM_CONSOLE *const console, const uint8_t clear_attribute)
     }
 }
 
-const uint8_t *Menu_DifficultyName(const int8_t difficulty)
+const char *Menu_DifficultyName(const int8_t difficulty)
 {
     ASSERT(difficulty >= 0 && difficulty < 4);
     return m_Ranks[difficulty];

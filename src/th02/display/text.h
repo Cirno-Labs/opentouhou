@@ -68,7 +68,7 @@ typedef enum {
     GAIJI_POWER_BAR    = 0x30, // 16: a power segment n/16 full, 0x3f whole.
     GAIJI_MAX          = 0x40, // 5: MAX, for full power.
     GAIJI_DIGIT_0      = 0xa0, // 10: the digits 0 to 9.
-    GAIJI_LETTER_A     = 0xaa, // 26: the letters A to Z.
+    GAIJI_LETTER_A     = 0xaa, // 26: the letters A to Z, N before M.
     GAIJI_SCORE_LABEL  = 0xc4, // 3: the HUD's score label.
     GAIJI_POWER_LABEL  = 0xc7, // 2: the HUD's power label.
     GAIJI_LIVES_LABEL  = 0xc9, // 2: the HUD's lives label.
@@ -77,6 +77,7 @@ typedef enum {
     GAIJI_BLANK        = 0xcf, // An empty cell.
     GAIJI_WIPE_CLOSE   = 0xcf, // 9: the cels of the closing playfield wipe.
     GAIJI_NOTE         = 0xd8, // The music title's note.
+    GAIJI_QUESTION     = 0xdd, // The continue prompt's question mark.
     GAIJI_ALL          = 0xf0, // The score table's all-clear stage mark.
     GAIJI_WIPE_OPEN    = 0xf1, // 9: the cels of the opening playfield wipe.
 } GAIJI_ID;
@@ -87,6 +88,11 @@ typedef enum {
 typedef struct GAIJI {
     uint16_t rows[256][16];
 } GAIJI;
+
+// Gaiji IDs, zero-terminated and padded with zeros.
+typedef struct {
+    uint8_t glyphs[16];
+} TEXT_GAIJI;
 
 // Returns a row of a character cell, leftmost dot in bit 15.
 typedef struct {
@@ -122,6 +128,10 @@ void Text_PutGaiji(uint16_t x, uint16_t y, uint16_t glyph, uint16_t attribute);
 // Writes a gaiji string, the cursor wrapping at 16 bits.
 void Text_PutGaijiString(
     uint16_t x, uint16_t y, const uint8_t *glyphs, uint16_t attribute);
+
+// Converts up to 15 characters of 'A' to 'Z', '0' to '9' and ' ' to their
+// gaiji IDs; any other character is fatal.
+TEXT_GAIJI Text_ToGaiji(const char *text);
 
 // Reads a CP932 field of up to 65535 bytes, all of it even past zero,
 // keeping noncanonical selectors.

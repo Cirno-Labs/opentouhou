@@ -39,6 +39,8 @@ typedef struct {
 static TITLE m_Title;
 static TITLE_FLASH m_Flash;
 
+static const char m_Zun[] = "ZUN";
+
 static void M_Image(const TITLE_IMAGE *const image, const uint8_t page)
 {
     Video_AccessPage(page);
@@ -64,14 +66,14 @@ static void M_Door(void)
 
 static void M_Credits(void)
 {
-    static const uint8_t zun[] = { 0xc3, 0xbe, 0xb6, 0 };
     const GAIJI *const glyphs = m_Title.assets->glyphs;
+    const TEXT_GAIJI zun = Text_ToGaiji(m_Zun);
     Palette_SetTone(200);
     Video_AccessPage(1);
     Draw_Gaiji(glyphs, 548, 384, 0xdf, 0, false);
-    Draw_GaijiString(glyphs, 564, 384, 16, zun, 0);
+    Draw_GaijiString(glyphs, 564, 384, 16, zun.glyphs, 0);
     Draw_Gaiji(glyphs, 544, 380, 0xdf, 6, false);
-    Draw_GaijiString(glyphs, 560, 380, 16, zun, 6);
+    Draw_GaijiString(glyphs, 560, 380, 16, zun.glyphs, 6);
     Video_CopyPage(0);
 }
 

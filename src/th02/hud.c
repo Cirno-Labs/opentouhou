@@ -81,20 +81,8 @@ uint8_t Hud_Power(const uint8_t power)
     return level;
 }
 
-// Retail's two typos ("MORNAL", "LUMATIC") are kept exactly.
-static const uint8_t m_Ranks[5][8] = {
-    { GAIJI_LETTER_A + 4, GAIJI_LETTER_A + 0, GAIJI_LETTER_A + 18,
-      GAIJI_LETTER_A + 24, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, 0 },
-    { GAIJI_LETTER_A + 12, GAIJI_LETTER_A + 14, GAIJI_LETTER_A + 17,
-      GAIJI_LETTER_A + 13, GAIJI_LETTER_A + 0, GAIJI_LETTER_A + 11, GAIJI_BLANK,
-      0 },
-    { GAIJI_LETTER_A + 7, GAIJI_LETTER_A + 0, GAIJI_LETTER_A + 17,
-      GAIJI_LETTER_A + 3, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, 0 },
-    { GAIJI_LETTER_A + 11, GAIJI_LETTER_A + 20, GAIJI_LETTER_A + 12,
-      GAIJI_LETTER_A + 0, GAIJI_LETTER_A + 19, GAIJI_LETTER_A + 8,
-      GAIJI_LETTER_A + 2, 0 },
-    { GAIJI_LETTER_A + 4, GAIJI_LETTER_A + 23, GAIJI_LETTER_A + 19,
-      GAIJI_LETTER_A + 17, GAIJI_LETTER_A + 0, GAIJI_BLANK, GAIJI_BLANK, 0 },
+static const char *const m_Ranks[] = {
+    "EASY   ", "NORMAL ", "HARD   ", "LUNATIC", "EXTRA  ",
 };
 
 static const uint8_t m_Score[] = { GAIJI_SCORE_LABEL, GAIJI_SCORE_LABEL + 1,
@@ -127,7 +115,7 @@ uint8_t Hud_Put(
     Text_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
     const uint8_t level = Hud_Power(power);
     Text_PutGaijiString(
-        57, 22, m_Ranks[rank],
+        57, 22, Text_ToGaiji(m_Ranks[rank]).glyphs,
         rank == 0       ? TRAM_GREEN
             : rank == 1 ? TRAM_CYAN
             : rank == 2 ? TRAM_MAGENTA

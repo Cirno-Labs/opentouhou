@@ -34,13 +34,8 @@ typedef enum {
 
 static PAUSE m_Pause;
 
-static const uint8_t m_Heading[] = {
-    0xb9, 0xaa, 0xbe, 0xbc, 0xae, 0xcf, 0xb7, 0xae, 0xb6, 0xbe, 0,
-};
-
-static const uint8_t m_Blank[] = {
-    0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0xcf, 0,
-};
+static const char m_Heading[] = "PAUSE MENU";
+static const char m_Blank[] = "           ";
 
 static void M_DrawRender(
     const PAUSE_ASSETS *const assets, const PAUSE_DRAW_KIND kind,
@@ -51,7 +46,9 @@ static void M_DrawRender(
         Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
     } else {
         Text_PutGaijiString(
-            x, y, kind == PAUSE_HEADING ? m_Heading : m_Blank, attribute);
+            x, y,
+            Text_ToGaiji(kind == PAUSE_HEADING ? m_Heading : m_Blank).glyphs,
+            attribute);
     }
 }
 
