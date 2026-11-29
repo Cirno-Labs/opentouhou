@@ -13,8 +13,8 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/heap.h"
+#include "th02/hooks.h"
 #include "th02/player.h"
-#include "th02/program.h"
 #include "th02/score.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -41,9 +41,7 @@ void Boss_BeginStage(BOSS_STATE *const boss)
 void Boss_ResetDamage(int16_t *const damage, const int16_t threshold)
 {
     *damage = 0;
-    if (g_ProgramHooks.on_boss != nullptr) {
-        g_ProgramHooks.on_boss(g_ProgramHooks.arg, damage, threshold);
-    }
+    Hooks_CallOnBoss(damage, threshold);
 }
 
 int16_t Boss_Hit(

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "tests/test.h"
-#include "th02/program.h"
+#include "th02/hooks.h"
 
 #include <string.h>
 
@@ -23,11 +23,13 @@ static void TestBossHp_Apply(
 static inline void TestBossHp_Begin(TEST_BOSS_HP *const hp)
 {
     memset(hp, 0, sizeof(*hp));
-    g_ProgramHooks.on_boss = TestBossHp_Apply;
-    g_ProgramHooks.arg = hp;
+    Hooks_Set((HOOKS) {
+        .on_boss = TestBossHp_Apply,
+        .arg = hp,
+    });
 }
 
 static inline void TestBossHp_End(void)
 {
-    memset(&g_ProgramHooks, 0, sizeof(g_ProgramHooks));
+    Hooks_Set((HOOKS) {});
 }

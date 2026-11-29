@@ -6,6 +6,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/scores.h"
 #include "th02/gameplay.h"
+#include "th02/hooks.h"
 #include "th02/program.h"
 #include "th02/screens/game_over.h"
 
@@ -36,10 +37,11 @@ static void M_Begin(START *const start)
     memset(&fake_Opening, 0, sizeof(fake_Opening));
     memset(&fake_Scores, 0, sizeof(fake_Scores));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
-    memset(&g_ProgramHooks, 0, sizeof(g_ProgramHooks));
     Score_Init();
-    g_ProgramHooks.on_start = M_Start;
-    g_ProgramHooks.arg = start;
+    Hooks_Set((HOOKS) {
+        .on_start = M_Start,
+        .arg = start,
+    });
     CHECK(IS_OK(g_GameDesc.init()));
     Fake_Reset();
 }

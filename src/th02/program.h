@@ -1,10 +1,9 @@
 #pragma once
 
 // The program: its scene machine (opening, run, registration, game over,
-// bonus, ending), its replay hooks and the view a replay copies.
+// bonus, ending) and the view a replay copies.
 
 #include "th02/screens/opening.h"
-#include "th02/session.h"
 
 #include "shell/game.h"
 
@@ -28,19 +27,6 @@ typedef struct {
     OPENING_SAMPLE opening;
     int16_t boss_damage;
 } PROGRAM_VIEW;
-
-// Replay hooks: on_vsync runs before each reference VSync, and on_start
-// sets the start values after shot selection, before MAIN or MAINE.
-typedef struct {
-    void (*on_vsync)(void *arg);
-    void (*on_start)(void *arg, SESSION *session);
-    // Runs on each boss damage reset; threshold is the smallest damage that
-    // defeats the boss or advances its phase.
-    void (*on_boss)(void *arg, int16_t *damage, int16_t threshold);
-    void *arg;
-} PROGRAM_HOOKS;
-
-extern PROGRAM_HOOKS g_ProgramHooks;
 
 // The game's description; VSync phase survives program handoffs.
 extern const GAME_DESC g_GameDesc;

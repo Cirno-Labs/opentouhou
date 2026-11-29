@@ -14,6 +14,7 @@
 #include "th02/display/video.h"
 #include "th02/effects.h"
 #include "th02/gameplay.h"
+#include "th02/hooks.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
@@ -99,8 +100,6 @@ typedef struct {
 static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 
 static PROGRAM m_Program;
-
-PROGRAM_HOOKS g_ProgramHooks;
 
 static RESULT M_LoadAssets(VFS *const files)
 {
@@ -496,8 +495,8 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
     if (!demo) {
         Audio_FadeSong(15);
     }
-    if (!demo && g_ProgramHooks.on_start != nullptr) {
-        g_ProgramHooks.on_start(g_ProgramHooks.arg, &m_Program.scenes.session);
+    if (!demo) {
+        Hooks_CallOnStart(&m_Program.scenes.session);
     }
     if (m_Program.scenes.session.stage == 127) {
         M_EnterEnding();
@@ -561,9 +560,7 @@ static bool M_Update(const void *const input)
     const bool edge = VSync_Advance(&m_Program.clock);
     if (edge) {
         Text_DisplayVSync(&m_Program.display.text);
-        if (g_ProgramHooks.on_vsync != nullptr) {
-            g_ProgramHooks.on_vsync(g_ProgramHooks.arg);
-        }
+        Hooks_CallOnVSync();
         Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
