@@ -1,4 +1,4 @@
-foreach name : ['input', 'random', 'session', 'program']
+foreach name : ['input', 'random', 'session', 'program', 'wait', 'scheduler']
   test(
     'th03/' + name,
     executable(
