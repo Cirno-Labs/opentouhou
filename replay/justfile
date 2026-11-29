@@ -274,29 +274,50 @@ dosbox game data script shots="" out="": dosbox-x
 
 # Capture one case per input script under the directory scripts into out,
 # at the same relative path: the dosbox backend plays each on the original,
-# one process per script. Each
-# script must set its frames, at most 20000, and each capture stops after
-# 10 minutes.
+# one process per script. A case there without a script next to it is
+# captured again from its own inputs. Each script must set its frames,
+# and each capture stops after an hour.
 [group('replay')]
 [no-cd]
 dosbox-cases game data scripts out jobs="2": dosbox-x
-    #!/usr/bin/env bash
-    set -euo pipefail
-    root={{quote(justfile_directory())}}
-    shopt -s nullglob globstar
-    list=({{quote(scripts)}}/**/*.txt)
-    for script in "${list[@]}"; do
-        frames=$(sed -n 's/^frames[[:space:]]\+\([0-9]\+\).*/\1/p' "$script")
-        if [ -z "$frames" ] || [ "$frames" -gt 20000 ]; then
-            echo "$script: needs a frames line of at most 20000" >&2
-            exit 1
-        fi
-    done
-    just -f "$root/justfile" _build linux media debug >&2
-    mkdir -p {{quote(out)}}
-    printf '%s\0' "${list[@]}" | xargs -0 -P {{jobs}} -I{} sh -c \
-        'name=${1#"$5"/}; name=${name%.txt}; mkdir -p "$(dirname "$4/$name")"; timeout 600 "$2/tools/harness" capture {{game}} "$4/$name.othtc" --backend dosbox --data "$3" --script "$1" > "$4/$name.log" 2>&1 && rm "$4/$name.log" && echo "captured $name" || echo "FAIL $name: see $4/$name.log"' \
-        _ {} "$root" {{quote(data)}} {{quote(out)}} {{quote(scripts)}}
+    #!/usr/bin/env python3
+    import subprocess, sys
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+
+    root = Path({{quote(justfile_directory())}})
+    scripts = Path({{quote(scripts)}})
+    out = Path({{quote(out)}})
+    sources = sorted(scripts.glob("**/*.txt"))
+    for script in sources:
+        if not any(line.split()[:1] == ["frames"] for line in script.read_text().splitlines()):
+            sys.exit(f"{script}: needs a frames line")
+    sources += sorted(c for c in scripts.glob("**/*.othtc") if not c.with_suffix(".txt").exists())
+    subprocess.run(["just", "-f", str(root / "justfile"), "_build", "linux", "media", "debug"], check=True, stdout=sys.stderr)
+
+    def capture(source):
+        name = source.relative_to(scripts).with_suffix("")
+        case = out / name.with_suffix(".othtc")
+        log = out / name.with_suffix(".log")
+        case.parent.mkdir(parents=True, exist_ok=True)
+        if source.suffix == ".txt":
+            command = [root / "tools/harness", "capture", {{quote(game)}}, case, "--script", source]
+        else:
+            command = [root / "tools/recapture", {{quote(game)}}, source, case]
+        command += ["--backend", "dosbox", "--data", {{quote(data)}}]
+        with open(log, "w") as f:
+            try:
+                ok = subprocess.run(command, stdout=f, stderr=subprocess.STDOUT, timeout=3600).returncode == 0
+            except subprocess.TimeoutExpired:
+                ok = False
+        if ok:
+            log.unlink()
+            print(f"captured {name}")
+        else:
+            print(f"FAIL {name}: see {log}")
+
+    with ThreadPoolExecutor(int({{quote(jobs)}})) as pool:
+        list(pool.map(capture, sources))
 
 # Check a person's play of a PC-98 game against its original: capture the
 # play on the native backend in a window, then capture the original on the

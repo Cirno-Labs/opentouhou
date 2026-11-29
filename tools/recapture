@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Capture a case again from the inputs that an existing case holds.
+
+Rebuilds the input script from CASE: its frames and start values from
+case.ini, its inputs and dates from inputs.txt, without the measured
+clocks, which the new capture measures again. The files that the case
+stages are staged again. Every further argument goes to
+`tools/harness capture`.
+"""
+
+import argparse
+import configparser
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parents[1]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("game", help="the game id, such as th02")
+    parser.add_argument("source", type=Path, help="the case to capture again")
+    parser.add_argument("case", type=Path, help="the case file to write")
+    args, rest = parser.parse_known_args(argv)
+    with zipfile.ZipFile(args.source) as z, tempfile.TemporaryDirectory() as tmp:
+        ini = configparser.ConfigParser(delimiters=("=",), interpolation=None)
+        ini.optionxform = str
+        ini.read_string(z.read("case.ini").decode())
+        lines = [f"frames {ini['case']['frames']}"]
+        if ini.has_section("start"):
+            lines += [f"start {k} {v}" for k, v in ini["start"].items()]
+        for line in z.read("inputs.txt").decode().splitlines():
+            if not line.startswith("clock "):
+                lines.append(line)
+        script = Path(tmp) / "script.txt"
+        script.write_text("\n".join(lines) + "\n")
+        files = []
+        if ini.has_section("preconditions"):
+            for value in ini["preconditions"].values():
+                kind, rule = value.split(None, 1)
+                source, target = (s.strip() for s in rule.split("->"))
+                if kind != "stage":
+                    sys.exit(f"{args.source}: cannot recreate {value}")
+                path = Path(tmp) / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(z.read(source))
+                files += ["--file", f"{path}={target}"]
+        command = (
+            [
+                str(REPO_DIR / "tools" / "harness"),
+                "capture",
+                args.game,
+                str(args.case),
+                "--script",
+                str(script),
+            ]
+            + files
+            + rest
+        )
+        return subprocess.run(command).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
