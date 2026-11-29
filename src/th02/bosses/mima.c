@@ -1408,14 +1408,6 @@ static const M_OPERATION m_Post[] = {
 
 static MIMA_TALK m_MimaTalk;
 
-static void M_Music(
-    const BOSS_MUSIC *const music, const BOSS_MUSIC_REQUEST request)
-{
-    if (music->transition != nullptr) {
-        music->transition(music->context, request);
-    }
-}
-
 static void M_Delay(
     BOSS_TALK *const talk, const uint16_t frames, const MIMA_TALK_PHASE after)
 {
@@ -1459,8 +1451,8 @@ static void M_Post(BOSS_TALK *const talk)
 
 static void M_BeginScript(
     BOSS_TALK *const talk, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const uint16_t continues, const MIMA_SCRIPT script)
+    const BOSS_ASSETS *const assets, const uint16_t continues,
+    const MIMA_SCRIPT script)
 {
     ASSERT(
         talk->runtime.box
@@ -1474,7 +1466,7 @@ static void M_BeginScript(
     m_MimaTalk.box_active = false;
     if (script == MIMA_SCRIPT_POST) {
         Hud_WipePlayfield();
-        M_Music(music, BOSS_MUSIC_STOP);
+        Audio_StopSong();
         Dialogue_BeginBare(
             &talk->sequence, patterns, &assets->stages[4], &talk->runtime,
             nullptr, 0);
@@ -1491,8 +1483,7 @@ static void M_BeginScript(
 
 static bool M_RunScript(
     BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const INPUT_SAMPLE *const input)
+    const BOSS_ASSETS *const assets, const INPUT_SAMPLE *const input)
 {
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     DIALOGUE_SEQUENCE *const sequence = &talk->sequence;
@@ -1561,7 +1552,7 @@ static bool M_RunScript(
             M_Fade(talk, PALETTE_WHITE_IN, 3, MIMA_TALK_WINGED);
             break;
         case MIMA_TALK_WINGED:
-            M_Music(music, BOSS_MUSIC_START);
+            Audio_SwitchSong(MUSIC_MIMA);
             Dialogue_NextPart(sequence, &m_MimaTalk.faces[1], 1);
             sequence->leave = true;
             m_MimaTalk.phase = MIMA_TALK_LEAVE;
@@ -1590,7 +1581,7 @@ static bool M_RunScript(
                 return false;
             }
             if (m_MimaTalk.continues != 0) {
-                M_Music(music, BOSS_MUSIC_FADE);
+                Audio_FadeSong(10);
                 M_Fade(talk, PALETTE_WHITE_OUT, 10, MIMA_TALK_FORM_END);
             } else {
                 M_SelectPatterns(patterns, &assets->mima, MIMA_BANK_SECOND);
@@ -1640,27 +1631,25 @@ static bool M_RunScript(
 
 static void M_TalkBegin(
     BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const SESSION *const session, const bool post)
+    const BOSS_ASSETS *const assets, const SESSION *const session,
+    const bool post)
 {
     M_BeginScript(
-        talk, patterns, assets, music, session->continues_used,
-        MIMA_SCRIPT_PRE);
+        talk, patterns, assets, session->continues_used, MIMA_SCRIPT_PRE);
 }
 
 static bool M_TalkUpdate(
     BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const SESSION *const session, const bool post,
-    const INPUT_SAMPLE *const input)
+    const BOSS_ASSETS *const assets, const SESSION *const session,
+    const bool post, const INPUT_SAMPLE *const input)
 {
-    return M_RunScript(talk, boss, patterns, assets, music, input);
+    return M_RunScript(talk, boss, patterns, assets, input);
 }
 
 static BOSS_RESULT M_Transition(
     BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    SESSION *const session, const INPUT_SAMPLE *const input)
+    const BOSS_ASSETS *const assets, SESSION *const session,
+    const INPUT_SAMPLE *const input)
 {
     if (assets->stages[4].boxes == nullptr) {
         return BOSS_WAIT;
@@ -1671,11 +1660,11 @@ static BOSS_RESULT M_Transition(
     }
     if (transition != MIMA_TRANSITION_WAIT) {
         M_BeginScript(
-            talk, patterns, assets, music, session->continues_used,
+            talk, patterns, assets, session->continues_used,
             transition == MIMA_TRANSITION_FORM ? MIMA_SCRIPT_FORM_DEFEAT
                                                : MIMA_SCRIPT_POST);
     }
-    const bool ready = M_RunScript(talk, boss, patterns, assets, music, input);
+    const bool ready = M_RunScript(talk, boss, patterns, assets, input);
     Stage_SetKeys(talk->runtime.keys);
     if (!ready) {
         return BOSS_WAIT;

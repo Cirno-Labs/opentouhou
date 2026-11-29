@@ -107,11 +107,9 @@ TEST(headless_render_and_failed_preparation_preserve_timeline)
         Audio_Prepare(Arena_Allocator(&fixture.arena), &output)));
     CHECK(output == nullptr);
     Audio_Free(output);
-    MUSIC_FADE fade;
-    Audio_InitFade(&fade);
-    Audio_InitClock(fixture.pmd, nullptr, &fade);
+    Audio_InitMusic(fixture.pmd, nullptr, nullptr, true);
     M_RenderTo(1600);
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     OPNA_FRAME skipped[1600];
     OPNA_FRAME actual[800];
     OPNA_FRAME expected[800];
@@ -143,9 +141,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     float previous_output[2] = {};
     bool fm = false;
     bool ssg = false;
-    MUSIC_FADE fade;
-    Audio_InitFade(&fade);
-    Audio_InitClock(actual.pmd, output, &fade);
+    Audio_InitMusic(actual.pmd, output, nullptr, true);
     uint64_t rendered = 0;
     const size_t counts[] = { 0, 1, 17, 1600, 139, 900, 800 };
     for (size_t block = 0; block < ARRAY_SIZE(counts); block++) {
@@ -180,7 +176,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
         }
     }
     CHECK(fm && ssg);
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_Free(output);
     Audio_Shutdown();
     M_Close(&actual);

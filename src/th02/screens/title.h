@@ -30,20 +30,6 @@ typedef struct {
 } TITLE_ASSETS;
 
 typedef enum {
-    TITLE_LOAD_EFFECTS,
-    TITLE_LOAD_MENU_SONG,
-    TITLE_FORCE_EFFECT,
-    TITLE_PLAY_SONG,
-    TITLE_STOP_SONG,
-} TITLE_AUDIO_ACTION;
-
-typedef struct {
-    TITLE_AUDIO_ACTION action;
-    bool midi;
-    uint8_t effect;
-} TITLE_AUDIO_REQUEST;
-
-typedef enum {
     TITLE_READY,
     TITLE_WAIT_FRAMES,
     TITLE_WAIT_VSYNC,
@@ -53,8 +39,6 @@ typedef enum {
 typedef struct {
     TITLE_WAIT wait;
     uint16_t count;
-    TITLE_AUDIO_REQUEST audio[2];
-    uint8_t audio_count;
     uint8_t release_images;
     uint8_t demo_num;
 } TITLE_EVENTS;
@@ -62,11 +46,9 @@ typedef struct {
 // Clears the title state, once at startup.
 void Title_Init(void);
 
-// Starts the title screen; demo_num is the last demo shown, and the MIDI
-// flags pick which driver plays the menu song.
-void Title_Begin(
-    const TITLE_ASSETS *assets, uint8_t demo_num, bool midi_possible,
-    bool midi_active);
+// Starts the title screen; demo_num is the last demo shown, and the menu
+// song plays only when it is 0.
+void Title_Begin(const TITLE_ASSETS *assets, uint8_t demo_num);
 
-// Runs to the next audio event, frame wait or VSync wait.
+// Runs to the next frame wait or VSync wait.
 TITLE_EVENTS Title_Step(void);

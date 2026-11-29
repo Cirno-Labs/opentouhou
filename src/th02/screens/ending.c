@@ -1,6 +1,7 @@
 #include "th02/screens/ending.h"
 
 #include "th02/assets/sprites.h"
+#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/wait.h"
@@ -778,8 +779,6 @@ typedef enum {
 
 typedef struct {
     const ENDING_ASSETS *assets;
-    STORY_AUDIO music;
-    void *music_context;
     WAIT wait;
     ENDING_TEXT text;
     STORY_PHASE phase;
@@ -831,11 +830,10 @@ static void M_FadeStory(
     m_Story.phase = STORY_FADE;
 }
 
-static void M_StoryMusic(const STORY_MUSIC song)
+static void M_StoryMusic(const MUSIC_ID song)
 {
-    if (m_Story.music != nullptr) {
-        m_Story.music(m_Story.music_context, song);
-    }
+    Audio_LoadSong(song);
+    Audio_StartSong();
 }
 
 static void M_StageStory(const ENDING_IMAGE image)
@@ -960,14 +958,11 @@ static void M_InitStory(void)
 }
 
 static void M_BeginStory(
-    const ENDING_ASSETS *const assets, const SESSION *const session,
-    const STORY_AUDIO music, void *const music_context)
+    const ENDING_ASSETS *const assets, const SESSION *const session)
 {
     ASSERT(session->shot_type <= 2);
     M_InitStory();
     m_Story.assets = assets;
-    m_Story.music = music;
-    m_Story.music_context = music_context;
     m_Story.route =
         session->continues_used == 0 ? ENDING_STORY_GOOD : ENDING_STORY_BAD;
     m_Story.shot = session->shot_type;
@@ -981,7 +976,7 @@ static bool M_UpdateStory(
     for (;;) {
         switch (m_Story.phase) {
         case STORY_BEGIN:
-            M_StoryMusic(STORY_MUSIC_INTRO);
+            M_StoryMusic(MUSIC_END1);
             Palette_SetTone(0);
             M_StageStory(ENDING_IMAGE_STORY_1);
             M_FadeStory(PALETTE_BLACK_IN, 2, STORY_INTRO_HOLD);
@@ -1047,7 +1042,7 @@ static bool M_UpdateStory(
             break;
 
         case STORY_CREDITS_MUSIC:
-            M_StoryMusic(STORY_MUSIC_CREDITS);
+            M_StoryMusic(MUSIC_ENDING);
             M_ClearText();
             M_FadeStory(PALETTE_WHITE_IN, 4, STORY_MEASURE_BEGIN);
             break;
@@ -1261,8 +1256,6 @@ typedef enum {
 typedef struct ENDING {
     const ENDING_ASSETS *assets;
     const SESSION *session;
-    STORY_AUDIO music;
-    void *music_context;
     bool extra_unlocked;
     WAIT wait;
     ENDING_PHASE phase;
@@ -1297,7 +1290,6 @@ void Ending_Init(void)
 
 void Ending_Begin(
     const ENDING_ASSETS *const assets, const SESSION *const session,
-    const STORY_AUDIO music, void *const music_context,
     const bool extra_unlocked)
 {
     ASSERT(session->stage == 127);
@@ -1308,8 +1300,6 @@ void Ending_Begin(
     Ending_Init();
     m_Ending.assets = assets;
     m_Ending.session = session;
-    m_Ending.music = music;
-    m_Ending.music_context = music_context;
     m_Ending.extra_unlocked = extra_unlocked;
     m_Ending.route =
         session->continues_used == 0 ? ENDING_STORY_GOOD : ENDING_STORY_BAD;
@@ -1344,9 +1334,7 @@ bool Ending_Update(
                 M_FinishEnding();
                 return false;
             }
-            M_BeginStory(
-                m_Ending.assets, m_Ending.session, m_Ending.music,
-                m_Ending.music_context);
+            M_BeginStory(m_Ending.assets, m_Ending.session);
             m_Ending.phase = ENDING_STORY_SCENE;
             break;
 

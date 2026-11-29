@@ -31,8 +31,6 @@ typedef enum {
 typedef struct {
     const TITLE_ASSETS *assets;
     uint8_t demo_num;
-    bool midi_possible;
-    bool midi_active;
     PALETTE_FADE fade;
     TITLE_PHASE phase;
     uint8_t door_step;
@@ -40,14 +38,6 @@ typedef struct {
 
 static TITLE m_Title;
 static TITLE_FLASH m_Flash;
-
-static void M_Audio(
-    TITLE_EVENTS *const events, const TITLE_AUDIO_ACTION action,
-    const bool midi, const uint8_t effect)
-{
-    events->audio[events->audio_count++] =
-        (TITLE_AUDIO_REQUEST) { action, midi, effect };
-}
 
 static void M_Image(const TITLE_IMAGE *const image, const uint8_t page)
 {
@@ -124,15 +114,11 @@ void Title_Init(void)
     memset(&m_Flash, 0, sizeof(m_Flash));
 }
 
-void Title_Begin(
-    const TITLE_ASSETS *const assets, const uint8_t demo_num,
-    const bool midi_possible, const bool midi_active)
+void Title_Begin(const TITLE_ASSETS *const assets, const uint8_t demo_num)
 {
     Title_Init();
     m_Title.assets = assets;
     m_Title.demo_num = demo_num;
-    m_Title.midi_possible = midi_possible;
-    m_Title.midi_active = midi_active;
 }
 
 TITLE_EVENTS Title_Step(void)
@@ -145,7 +131,6 @@ TITLE_EVENTS Title_Step(void)
     switch (m_Title.phase) {
     case TITLE_PREPARE:
         Text_Fill(' ', TRAM_BLACK | TRAM_REVERSE);
-        M_Audio(&events, TITLE_LOAD_EFFECTS, false, 0);
         m_Title.phase = TITLE_MENU_BACKGROUND;
         break;
     case TITLE_MENU_BACKGROUND:
@@ -168,15 +153,7 @@ TITLE_EVENTS Title_Step(void)
         }
         Palette_SetTone(100);
         if (m_Title.demo_num == 0) {
-            bool midi = false;
-            if (m_Title.midi_possible) {
-                midi = m_Title.midi_active;
-                m_Title.midi_active = true;
-                M_Audio(&events, TITLE_LOAD_MENU_SONG, true, 0);
-            }
-            m_Title.midi_active = false;
-            M_Audio(&events, TITLE_LOAD_MENU_SONG, false, 0);
-            m_Title.midi_active = midi;
+            Audio_LoadSong(MUSIC_OP);
         }
         events.wait = TITLE_WAIT_FRAMES;
         events.count = 18;
@@ -184,7 +161,7 @@ TITLE_EVENTS Title_Step(void)
         break;
     case TITLE_HOLD: {
         const TITLE_FLASH_EVENTS flash = M_BeginFlash(m_Title.assets->flash);
-        M_Audio(&events, TITLE_FORCE_EFFECT, false, flash.force_effect);
+        Audio_ForceEffect(flash.force_effect);
         m_Title.phase = TITLE_FLASHING;
         break;
     }
@@ -202,7 +179,7 @@ TITLE_EVENTS Title_Step(void)
     case TITLE_CREDITS:
         M_Credits();
         if (m_Title.demo_num == 0) {
-            M_Audio(&events, TITLE_PLAY_SONG, m_Title.midi_active, 0);
+            Audio_StartSong();
         }
         m_Title.demo_num = 0;
         m_Title.phase = TITLE_FADE_BEGIN;

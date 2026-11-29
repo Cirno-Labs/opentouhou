@@ -46,7 +46,7 @@ static void M_Begin(FIXTURE *const fixture, const bool extra_unlocked)
     MainMenu_Init();
     MainMenu_Begin(
         &fixture->session, &fixture->settings, &fixture->assets, nullptr,
-        nullptr, &fixture->console, extra_unlocked, 1);
+        &fixture->console, extra_unlocked, 1);
 }
 
 TEST(menu_clear_uses_live_console_state_instead_of_the_fallback_attribute)
@@ -178,8 +178,7 @@ TEST(unreleased_keys_allow_idle_demo_and_demo_return_only_finishes_the_frame)
     SESSION session = { .frame = INT32_MAX };
     SETTINGS settings = {};
     MainMenu_Init();
-    MainMenu_Begin(
-        &session, &settings, nullptr, nullptr, nullptr, nullptr, true, 3);
+    MainMenu_Begin(&session, &settings, nullptr, nullptr, nullptr, true, 3);
     for (size_t i = 0; i < 641; i++) {
         const MAIN_MENU_EVENTS events = MainMenu_Update(GAME_KEY_Q);
         CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
@@ -209,8 +208,7 @@ TEST(option_selection_and_cancel_still_complete_one_frame_before_quit)
     SESSION session = { .frame = -1 };
     SETTINGS settings = {};
     MainMenu_Init();
-    MainMenu_Begin(
-        &session, &settings, nullptr, nullptr, nullptr, nullptr, true, 1);
+    MainMenu_Begin(&session, &settings, nullptr, nullptr, nullptr, true, 1);
     MainMenu_Update(0);
     for (int i = 0; i < 3; i++) {
         MainMenu_Update(GAME_KEY_DOWN);

@@ -10,8 +10,7 @@ void Ending_Init(void)
 }
 
 void Ending_Begin(
-    const ENDING_ASSETS *assets, const SESSION *session, STORY_AUDIO music,
-    void *music_context, bool extra_unlocked)
+    const ENDING_ASSETS *assets, const SESSION *session, bool extra_unlocked)
 {
     Fake_Called("Ending_Begin");
 }

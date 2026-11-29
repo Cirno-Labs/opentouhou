@@ -1,5 +1,6 @@
 #include "th02/screens/options.h"
 
+#include "th02/audio.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
 
@@ -115,44 +116,10 @@ static void M_Put(const int8_t selection, const uint16_t attribute)
     }
 }
 
-static void M_Emit(
-    OPTIONS_MENU_SOUND *const sound, const OPTIONS_MENU_SOUND_ACTION action)
-{
-    if (sound->emit != nullptr) {
-        const OPTIONS_MENU_SOUND_EVENT event = {
-            action,
-            sound->midi_active,
-            sound->active,
-            sound->fm_possible,
-        };
-        sound->emit(sound->context, &event);
-    }
-}
-
-static void M_Determine(OPTIONS_MENU_SOUND *const sound)
-{
-    M_Emit(sound, OPTIONS_MENU_SOUND_DETERMINE);
-    if (sound->fm_available) {
-        sound->fm_possible = true;
-    }
-    sound->active = sound->fm_available || sound->midi_active;
-}
-
 static void M_Restart(void)
 {
-    OPTIONS_MENU_SOUND *const sound = m_Options.context->sound;
-    if (m_Options.context->settings->music == SETTINGS_MUSIC_OFF) {
-        sound->fm_possible = false;
-        M_Emit(sound, OPTIONS_MENU_SOUND_STOP);
-        sound->active = false;
-    } else {
-        M_Emit(sound, OPTIONS_MENU_SOUND_STOP);
-        sound->midi_active =
-            m_Options.context->settings->music == SETTINGS_MUSIC_MIDI
-            && sound->midi_possible;
-        M_Determine(sound);
-        M_Emit(sound, OPTIONS_MENU_SOUND_PLAY);
-    }
+    Audio_RestartMusic(
+        m_Options.context->settings->music != SETTINGS_MUSIC_OFF);
 }
 
 static int32_t M_Ring(

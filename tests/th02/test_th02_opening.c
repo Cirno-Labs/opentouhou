@@ -1,7 +1,9 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
 #include "th02/assets/saves.h"
+#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
@@ -23,51 +25,40 @@ typedef struct {
     SETTINGS settings;
     HIGH_SCORES scores;
     OPENING_ASSETS assets;
-    OPTIONS_MENU_SOUND sound;
-    TITLE_AUDIO_REQUEST audio[16];
-    size_t audio_count;
-    MUSIC_ROOM_AUDIO_REQUEST music_audio[6];
-    size_t music_audio_count;
-    size_t saves;
 } FIXTURE;
 
-static void M_SaveSettings(void *const context)
-{
-    FIXTURE *const fixture = context;
-    fixture->saves++;
-    CHECK_EQ_INT(fixture->session.shot_type, 2);
-}
+static int m_Saves;
 
-static void M_MusicAudio(
-    void *const context, const MUSIC_ROOM_AUDIO_REQUEST *const request)
+// Joins the fake's Audio_ calls, MusicOn queries left out.
+static const char *M_Audio(void)
 {
-    FIXTURE *const fixture = context;
-    CHECK(fixture->music_audio_count < ARRAY_SIZE(fixture->music_audio));
-    fixture->music_audio[fixture->music_audio_count++] = *request;
-}
-
-static void M_RecordAudio(
-    void *const context, const TITLE_AUDIO_REQUEST *const request)
-{
-    FIXTURE *const fixture = context;
-    CHECK(fixture->audio_count < ARRAY_SIZE(fixture->audio));
-    fixture->audio[fixture->audio_count++] = *request;
+    static char out[256];
+    out[0] = '\0';
+    for (int i = 0; Fake_CallAt(i) != nullptr; i++) {
+        const char *const name = Fake_CallAt(i);
+        if (strncmp(name, "Audio_", 6) == 0
+            && strcmp(name, "Audio_MusicOn") != 0) {
+            if (out[0] != '\0') {
+                strcat(out, ",");
+            }
+            strcat(out, name + 6);
+        }
+    }
+    return out;
 }
 
 static void M_Begin(FIXTURE *const fixture, const HIGH_SCORES *const scores)
 {
-    const OPENING_AUDIO audio = { .title = M_RecordAudio,
-                                  .music = M_MusicAudio,
-                                  .save_settings = M_SaveSettings,
-                                  .context = fixture };
     Opening_Begin(
         &fixture->assets, &fixture->session, &fixture->settings, scores,
-        &fixture->sound, nullptr, &audio, 1);
+        nullptr, 1);
 }
 
 static void M_Init(FIXTURE *const fixture)
 {
     TestPalette_Zero();
+    Fake_Reset();
+    m_Saves = 0;
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "opening scene", 1024 * 1024);
@@ -98,16 +89,15 @@ static void M_Init(FIXTURE *const fixture)
                         .data = Allocator_AllocZ(allocator, 160),
                         .storage_size = 160 };
     }
-    fixture->sound = (OPTIONS_MENU_SOUND) { .fm_available = true,
-                                            .fm_possible = true,
-                                            .active = true };
     M_Begin(fixture, nullptr);
 }
 
 static MAIN_MENU_EVENTS M_Edge(const uint16_t keys)
 {
     Wait_VSync();
-    return Opening_Update(true, keys, false).menu;
+    const OPENING_EVENTS events = Opening_Update(true, keys, false);
+    m_Saves += events.save_settings;
+    return events.menu;
 }
 
 static void M_Menu(void)
@@ -143,12 +133,9 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
     CHECK_EQ_INT(g_VSync.edges, 651);
     CHECK_EQ_INT(g_VSync.count2, 189);
     CHECK_EQ_INT(fixture.session.frame, 1);
-    CHECK_EQ_INT(fixture.audio_count, 5);
-    CHECK_EQ_INT(fixture.audio[0].action, TITLE_STOP_SONG);
-    for (size_t i = 1; i < fixture.audio_count; i++) {
-        CHECK_EQ_INT(fixture.audio[i].action, i - 1);
-    }
-    CHECK_EQ_INT(fixture.audio[3].effect, 6);
+    CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
+    CHECK_EQ_INT(
+        Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
     CHECK_EQ_INT(Opening_GetSample().menu.selection, 0);
     CHECK_EQ_INT(g_VSync.count1, 0);
     Arena_Free(&fixture.arena);
@@ -286,9 +273,8 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
         (TITLE_FLASH_IMAGE) { pixels, 640, 400 };
     fixture.assets.title.menu_background.view =
         (TITLE_FLASH_IMAGE) { pixels, 640, 400 };
-    fixture.sound.midi_possible = true;
-    fixture.sound.midi_active = true;
     M_Menu();
+    Fake_Reset();
     for (int i = 0; i < 3; i++) {
         M_Edge(GAME_KEY_DOWN);
         M_Edge(0);
@@ -297,20 +283,15 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     const int32_t before = fixture.session.frame;
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_NONE);
     CHECK(!Opening_GetSample().in_menu);
-    CHECK_EQ_INT(fixture.music_audio_count, 0);
+    CHECK_EQ_STR(M_Audio(), "");
     CHECK_EQ_INT(fixture.session.frame, before);
     Opening_Update(false, 0, false);
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
     M_Edge(GAME_KEY_OK);
-    CHECK_EQ_INT(fixture.music_audio_count, 3);
-    CHECK_EQ_INT(fixture.music_audio[0].action, MUSIC_ROOM_LOAD);
-    CHECK(fixture.music_audio[0].midi);
-    CHECK(!fixture.music_audio[1].midi);
-    CHECK_EQ_INT(fixture.music_audio[2].action, MUSIC_ROOM_PLAY);
-    CHECK(fixture.music_audio[2].midi);
-    CHECK_EQ_INT(fixture.music_audio[2].track, 1);
+    CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
+    CHECK_EQ_INT(Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_STAGE0);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     CHECK(!Opening_GetSample().in_menu);
@@ -320,10 +301,9 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     CHECK_EQ_INT(fixture.session.frame, before + 1);
     CHECK(!Opening_GetSample().menu.main_ready);
     M_Edge(0);
-    fixture.sound.midi_active = false;
     M_Edge(GAME_KEY_OK);
     CHECK(!Opening_GetSample().in_menu);
-    CHECK_EQ_INT(fixture.music_audio_count, 3);
+    CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
     Arena_Free(&fixture.arena);
 }
 
@@ -355,14 +335,15 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         const int32_t frame = fixture.session.frame;
         CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_NONE);
         CHECK(!Opening_GetSample().in_menu);
-        CHECK_EQ_INT(fixture.audio[fixture.audio_count - 1].effect, 13);
+        CHECK_EQ_INT(
+            Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_ITEM);
         CHECK_EQ_INT(fixture.session.stage, 7);
         for (int i = 0; i < 19; i++) {
             M_Edge(GAME_KEY_OK);
-            CHECK_EQ_INT(fixture.saves, 0);
+            CHECK_EQ_INT(m_Saves, 0);
         }
         M_Edge(0);
-        CHECK_EQ_INT(fixture.saves, 1);
+        CHECK_EQ_INT(m_Saves, 1);
         CHECK_EQ_INT(fixture.session.stage, extra != 0 ? 5 : 0);
         CHECK_EQ_INT(fixture.session.rank, extra != 0 ? 4 : 1);
         CHECK_EQ_INT(fixture.session.score, 0);
@@ -381,7 +362,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         CHECK_EQ_INT(
             M_Edge(0).action, extra != 0 ? MAIN_MENU_EXTRA : MAIN_MENU_START);
         CHECK_EQ_INT(g_Palette->tone, 0);
-        CHECK_EQ_INT(fixture.saves, 1);
+        CHECK_EQ_INT(m_Saves, 1);
         Arena_Free(&fixture.arena);
     }
 }
@@ -390,8 +371,7 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
 {
     FIXTURE f;
     M_Init(&f);
-    f.sound.midi_possible = true;
-    f.sound.midi_active = true;
+    Fake_Reset();
     g_VSync.edges = 735;
     g_VSync.count1 = 900;
     g_VSync.count2 = 901;
@@ -400,7 +380,7 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     Video_ShowPage(1);
     Video_AccessPage(1);
     Video_SetSplit(23, 15080, 8);
-    Title_Begin(&f.assets.title, 0, true, true);
+    Title_Begin(&f.assets.title, 0);
     Opening_BeginProgram();
     CHECK(!Opening_GetSample().logo);
     CHECK(!Opening_GetSample().in_menu);
@@ -414,8 +394,7 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     CHECK_EQ_INT(g_Video->second_address, 0);
     CHECK_EQ_INT(g_Video->pages[0][0], 7);
     CHECK_EQ_INT(g_Video->pages[1][0], 8);
-    CHECK_EQ_INT(f.audio_count, 1);
-    CHECK_EQ_INT(f.audio[0].action, TITLE_STOP_SONG);
+    CHECK_EQ_STR(M_Audio(), "StopSong");
     Arena_Free(&f.arena);
 }
 
@@ -432,30 +411,24 @@ TEST(
     Opening_BeginDemoReturn(0);
     CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(f.audio_count, 0);
     for (unsigned edge = 0; edge < 370; edge++) {
         M_Edge(0);
-        CHECK_EQ_INT(f.audio_count, 0);
     }
     M_Edge(0);
     CHECK_EQ_INT(g_VSync.count2, 371);
     CHECK_EQ_INT(g_VSync.edges, 771);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    CHECK_EQ_INT(f.audio_count, 1);
+    CHECK_EQ_STR(M_Audio(), "");
     M_Menu();
-    CHECK_EQ_INT(f.audio_count, 2);
-    CHECK_EQ_INT(f.audio[0].action, TITLE_LOAD_EFFECTS);
-    CHECK_EQ_INT(f.audio[1].action, TITLE_FORCE_EFFECT);
+    CHECK_EQ_STR(M_Audio(), "ForceEffect");
     Arena_Free(&f.arena);
 }
 
-static uint8_t M_IdleDemo(FIXTURE *const fixture)
+static uint8_t M_IdleDemo(void)
 {
-    fixture->audio_count = 0;
     M_Menu();
     for (unsigned edge = 0; edge < 1000; edge++) {
-        fixture->audio_count = 0;
         const MAIN_MENU_EVENTS events = M_Edge(0);
         if (events.action == MAIN_MENU_DEMO) {
             return events.demo;
@@ -470,16 +443,16 @@ TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
     M_Init(&f);
     TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
-    CHECK_EQ_INT(M_IdleDemo(&f), 1);
+    CHECK_EQ_INT(M_IdleDemo(), 1);
     f.session.demo_num = 3;
     Opening_BeginProgram();
-    CHECK_EQ_INT(M_IdleDemo(&f), 1);
+    CHECK_EQ_INT(M_IdleDemo(), 1);
     f.session.demo_num = 1;
     Opening_BeginProgram();
-    CHECK_EQ_INT(M_IdleDemo(&f), 2);
+    CHECK_EQ_INT(M_IdleDemo(), 2);
     f.session.demo_num = 0;
     Opening_BeginProgram();
-    CHECK_EQ_INT(M_IdleDemo(&f), 1);
+    CHECK_EQ_INT(M_IdleDemo(), 1);
     Arena_Free(&f.arena);
 }
 
@@ -497,15 +470,14 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
     }
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(f.audio_count, 0);
     for (unsigned edge = 0; edge < 19; edge++) {
         M_Edge(GAME_KEY_CANCEL);
-        CHECK_EQ_INT(f.audio_count, 0);
     }
     M_Edge(GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_VSync.count2, 25);
-    CHECK_EQ_INT(f.audio_count, 1);
+    CHECK_EQ_STR(M_Audio(), "");
     M_Menu();
+    CHECK_EQ_STR(M_Audio(), "ForceEffect");
     Arena_Free(&f.arena);
 }
 

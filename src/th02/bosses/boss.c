@@ -304,6 +304,10 @@ static BOSS_TALK m_Talk;
 static BOSS_TALK_FLOW m_Flow;
 static BOSS_STATE m_BossState;
 
+static const MUSIC_ID m_BossSongs[] = {
+    MUSIC_BOSS1, MUSIC_BOSS4, MUSIC_BOSS2, MUSIC_BOSS3, MUSIC_MIMA, MUSIC_BOSS5,
+};
+
 static void M_TalkFade(
     const PALETTE_FADE_KIND kind, const BOSS_TALK_PHASE phase)
 {
@@ -311,14 +315,18 @@ static void M_TalkFade(
     m_Flow.phase = phase;
 }
 
+static void M_Music(const uint8_t stage)
+{
+    Audio_SwitchSong(m_BossSongs[stage]);
+}
+
 static void M_TalkBegin(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const SESSION *const session,
-    const bool post, const BOSS_TALK_HOOKS *const talk)
+    const SESSION *const session, const bool post,
+    const BOSS_TALK_HOOKS *const talk)
 {
-    if (!post && talk->music == BOSS_TALK_MUSIC_BEFORE
-        && music->boss != nullptr) {
-        music->boss(music->context);
+    if (!post && talk->music == BOSS_TALK_MUSIC_BEFORE) {
+        M_Music(session->stage);
         m_Flow.music_started = true;
     }
     const DIALOGUE_ASSETS *const stage = &assets->stages[session->stage];
@@ -341,9 +349,9 @@ static void M_TalkBegin(
 
 static bool M_TalkUpdate(
     BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const SESSION *const session, const bool post,
-    const INPUT_SAMPLE *const input, const BOSS_TALK_HOOKS *const talk)
+    const BOSS_ASSETS *const assets, const SESSION *const session,
+    const bool post, const INPUT_SAMPLE *const input,
+    const BOSS_TALK_HOOKS *const talk)
 {
     DIALOGUE_SEQUENCE *const sequence = &m_Talk.sequence;
     if (m_Flow.phase == BOSS_TALK_EXTRA_ENTER) {
@@ -374,8 +382,8 @@ static bool M_TalkUpdate(
         }
         ASSERT(talk->draw_scene != nullptr);
         talk->draw_scene(boss, patterns);
-        if (talk->music == BOSS_TALK_MUSIC_REVEAL && music->boss != nullptr) {
-            music->boss(music->context);
+        if (talk->music == BOSS_TALK_MUSIC_REVEAL) {
+            M_Music(session->stage);
             m_Flow.music_started = true;
         }
         M_TalkFade(PALETTE_WHITE_IN, BOSS_TALK_WHITE_IN);
@@ -389,8 +397,8 @@ static bool M_TalkUpdate(
     }
     const bool ready = Dialogue_Update(sequence, input);
     if (ready && !post && talk->music == BOSS_TALK_MUSIC_AFTER
-        && !m_Flow.music_started && music->boss != nullptr) {
-        music->boss(music->context);
+        && !m_Flow.music_started) {
+        M_Music(session->stage);
         m_Flow.music_started = true;
     }
     return ready;
@@ -451,8 +459,8 @@ static const BOSS_STRATEGY *M_GetStrategy(const uint8_t stage)
 // strategy is missing.
 static bool M_UpdateTalk(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const SESSION *const session,
-    const bool post, const INPUT_SAMPLE *const input)
+    const SESSION *const session, const bool post,
+    const INPUT_SAMPLE *const input)
 {
     const uint8_t stage = session->stage;
     const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
@@ -475,18 +483,16 @@ static bool M_UpdateTalk(
         m_Flow.post = post;
         if (custom != nullptr) {
             custom->begin(
-                &m_Talk, &m_BossState, patterns, assets, music, session, post);
+                &m_Talk, &m_BossState, patterns, assets, session, post);
         } else {
-            M_TalkBegin(patterns, assets, music, session, post, talk);
+            M_TalkBegin(patterns, assets, session, post, talk);
         }
     }
     const bool ready = custom != nullptr
         ? custom->update(
-              &m_Talk, &m_BossState, patterns, assets, music, session, post,
-              input)
+              &m_Talk, &m_BossState, patterns, assets, session, post, input)
         : M_TalkUpdate(
-              &m_BossState, patterns, assets, music, session, post, input,
-              talk);
+              &m_BossState, patterns, assets, session, post, input, talk);
     Stage_SetKeys(m_Talk.runtime.keys);
     return ready;
 }
@@ -524,10 +530,9 @@ void Boss_BeginFightStage(void)
 
 bool Boss_BeginFight(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    const SESSION *const session, const INPUT_SAMPLE *const input)
 {
-    if (!M_UpdateTalk(patterns, assets, music, session, false, input)) {
+    if (!M_UpdateTalk(patterns, assets, session, false, input)) {
         return false;
     }
     const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
@@ -547,8 +552,7 @@ void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 
 BOSS_RESULT Boss_Update(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    SESSION *const session, const INPUT_SAMPLE *const input)
 {
     const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
     if (strategy == nullptr) {
@@ -561,17 +565,16 @@ BOSS_RESULT Boss_Update(
         return result;
     }
     return strategy->transition(
-        &m_Talk, &m_BossState, patterns, assets, music, session, input);
+        &m_Talk, &m_BossState, patterns, assets, session, input);
 }
 
 bool Boss_EndFight(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    const SESSION *const session, const INPUT_SAMPLE *const input)
 {
     const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
     return strategy == nullptr || !strategy->post_dialogue
-        || M_UpdateTalk(patterns, assets, music, session, true, input);
+        || M_UpdateTalk(patterns, assets, session, true, input);
 }
 
 bool Boss_HasMidboss(const uint8_t stage)

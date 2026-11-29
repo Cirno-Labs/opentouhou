@@ -12,29 +12,6 @@
 
 typedef DRAW_TEXT OPTIONS_MENU_TEXT;
 
-typedef enum {
-    OPTIONS_MENU_SOUND_STOP,
-    OPTIONS_MENU_SOUND_DETERMINE,
-    OPTIONS_MENU_SOUND_PLAY,
-} OPTIONS_MENU_SOUND_ACTION;
-
-typedef struct {
-    OPTIONS_MENU_SOUND_ACTION action;
-    bool midi_active;
-    bool active;
-    bool fm_possible;
-} OPTIONS_MENU_SOUND_EVENT;
-
-typedef struct {
-    bool fm_available;
-    bool midi_possible;
-    bool fm_possible;
-    bool midi_active;
-    bool active;
-    void (*emit)(void *context, const OPTIONS_MENU_SOUND_EVENT *event);
-    void *context;
-} OPTIONS_MENU_SOUND;
-
 typedef struct {
     bool ready;
     bool input;
@@ -54,7 +31,6 @@ typedef struct {
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
     const OPTIONS_MENU_TEXT *text;
-    OPTIONS_MENU_SOUND *sound;
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;
     MENU_NAV *nav;

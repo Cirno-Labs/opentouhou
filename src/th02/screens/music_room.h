@@ -17,21 +17,6 @@ typedef struct {
     DRAW_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
 
-typedef enum {
-    MUSIC_ROOM_LOAD,
-    MUSIC_ROOM_PLAY,
-} MUSIC_ROOM_AUDIO_ACTION;
-
-typedef struct {
-    MUSIC_ROOM_AUDIO_ACTION action;
-    uint8_t track;
-    bool midi;
-} MUSIC_ROOM_AUDIO_REQUEST;
-
-// Requests playback in order, without waiting; null requests nothing.
-typedef void (*MUSIC_ROOM_AUDIO)(
-    void *context, const MUSIC_ROOM_AUDIO_REQUEST *request);
-
 typedef struct {
     bool wait_frame;
     bool done;
@@ -46,10 +31,7 @@ void MusicRoom_Reset(void);
 
 // Enters the room, clearing the input state and keeping the playing
 // track and the renderer's animation.
-void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *assets, const TITLE_ASSETS *menu,
-    bool midi_possible, bool midi_active, MUSIC_ROOM_AUDIO audio,
-    void *audio_context);
+void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, const TITLE_ASSETS *menu);
 
 // Runs one frame for keys, which hold through the comments and the exit
 // release, as in retail.
