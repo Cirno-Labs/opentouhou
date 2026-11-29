@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
-#include "tests/th02/fakes/tram.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/audio.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -90,7 +90,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
         memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
 
-        memset(&fake_Tram, 0x39, sizeof(fake_Tram));
+        TestTram_Fill(0x39, 0x39);
         Draw_ClipReset();
 
         Draw_ChargerInit();
@@ -127,14 +127,16 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
                 if (door_frames < 50) {
                     CHECK_EQ_INT(events.count, 1);
                     CHECK_EQ_INT(g_Palette->tone, 200 - door_frames * 2);
+                    static TEST_TRAM tram;
+                    TestTram_Read(&tram);
                     for (size_t y = 0; y < 25; y++) {
                         for (size_t x = 0; x < 80; x++) {
                             const bool open = door_frames >= 39
                                 || (x >= 39 - door_frames
                                     && x <= 40 + door_frames);
-                            CHECK_EQ_INT(fake_Tram.codes[y * 80 + x], ' ');
+                            CHECK_EQ_INT(tram.cells[y * 80 + x].code, ' ');
                             CHECK_EQ_INT(
-                                fake_Tram.attributes[y * 80 + x],
+                                tram.cells[y * 80 + x].attribute,
                                 open ? 0xe1 : 5);
                         }
                     }
@@ -178,9 +180,11 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
             CHECK_EQ_INT(g_Video->pages[0][i], 6);
             CHECK_EQ_INT(g_Video->pages[1][i], 9);
         }
+        static TEST_TRAM tail;
+        TestTram_Read(&tail);
         for (size_t i = 2000; i < TRAM_PLANE_CELLS; i++) {
-            CHECK_EQ_INT(fake_Tram.codes[i], 0x3939);
-            CHECK_EQ_INT(fake_Tram.attributes[i], 0x3939);
+            CHECK_EQ_INT(tail.cells[i].code, 0x39);
+            CHECK_EQ_INT(tail.cells[i].attribute, 0x39);
         }
         const TITLE_EVENTS events = Title_Update();
         CHECK_EQ_INT(events.wait, TITLE_COMPLETE);

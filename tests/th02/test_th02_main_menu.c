@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/screens/main_menu.h"
 
 #include "core/base/arena.h"
@@ -28,7 +28,7 @@ static void M_Init(FIXTURE *const fixture)
     Video_Init(Arena_Allocator(&fixture->arena));
     memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    memset(&fake_Tram, 0x99, sizeof(fake_Tram));
+    TestTram_Fill(0x99, 0x99);
     Draw_ClipReset();
     Palette_Init();
     Text_ConsoleInit(&fixture->console, 0xc1);
@@ -62,9 +62,9 @@ TEST(menu_clear_uses_live_console_state_instead_of_the_fallback_attribute)
     CHECK_EQ_INT(console.cursor_column, 0);
     CHECK_EQ_INT(console.cursor_row, 0);
     CHECK(!console.cursor_visible && !console.system_line_visible);
-    CHECK_EQ_INT(fake_Tram.attributes[0], 0xc1);
-    CHECK_EQ_INT(fake_Tram.attributes[1999], 0xc1);
-    CHECK_EQ_INT(fake_Tram.attributes[2000], 0x9999);
+    CHECK_EQ_INT(TestTram_Attribute(0), 0xc1);
+    CHECK_EQ_INT(TestTram_Attribute(1999), 0xc1);
+    CHECK_EQ_INT(TestTram_Attribute(2000), 0x99);
     CHECK_EQ_INT(g_Video->pages[0][0], 9);
     CHECK_EQ_INT(g_Video->pages[1][0], 6);
     Arena_Free(&fixture.arena);
@@ -95,15 +95,15 @@ TEST(begin_copies_the_visible_page_and_puts_the_labels_in_their_slots)
         CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
         CHECK_EQ_INT(g_Video->pages[1][i], 6);
     }
-    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 35], 0x3c57);
-    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 36], 0xbc57);
-    CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 35], 0xe1);
-    CHECK_EQ_INT(fake_Tram.attributes[17 * 80 + 29], 0x21);
-    CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 26], 0x3b57);
-    CHECK_EQ_INT(fake_Tram.attributes[23 * 80 + 26], 0x81);
-    CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 40], 0x3657);
-    CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 46], 0x3757);
-    CHECK_EQ_INT(fake_Tram.codes[2000], 0x9999);
+    CHECK_EQ_INT(TestTram_Code(16 * 80 + 35), 0x3c57);
+    CHECK_EQ_INT(TestTram_Code(16 * 80 + 36), 0xbc57);
+    CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 35), 0xe1);
+    CHECK_EQ_INT(TestTram_Attribute(17 * 80 + 29), 0x21);
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 0x3b57);
+    CHECK_EQ_INT(TestTram_Attribute(23 * 80 + 26), 0x81);
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 40), 0x3657);
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 46), 0x3757);
+    CHECK_EQ_INT(TestTram_Code(2000), 0x99);
     Arena_Free(&fixture.arena);
 }
 
@@ -124,16 +124,16 @@ TEST(main_menu_requires_release_and_handles_up_then_down_independently)
     MainMenu_Update(GAME_KEY_DOWN);
     CHECK_EQ_INT(MainMenu_GetSample().selection, 2);
     CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
-    CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 35], 0xc1);
-    CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 33], 0xe1);
+    CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 35), 0xc1);
+    CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 33), 0xe1);
     MainMenu_Update(GAME_KEY_DOWN);
     CHECK_EQ_INT(MainMenu_GetSample().selection, 2);
     MainMenu_Update(0);
     events = MainMenu_Update(GAME_KEY_UP | GAME_KEY_DOWN);
     CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
     CHECK_EQ_INT(MainMenu_GetSample().selection, 2);
-    CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 35], 0xc1);
-    CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 33], 0xe1);
+    CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 35), 0xc1);
+    CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 33), 0xe1);
     Arena_Free(&fixture.arena);
 }
 

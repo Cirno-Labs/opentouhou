@@ -2,9 +2,9 @@
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/bullets.h"
@@ -226,13 +226,13 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     const int16_t scroll = 63;
-    memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
+    TestTram_Fill(0xa5, 0xa5);
     CHECK(!Player_Update(
         (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
         start_bombs));
     CHECK_EQ_INT(fake_Score.value, 177);
     CHECK_EQ_INT(fake_Score.delta, 0);
-    CHECK_EQ_INT(fake_Tram.codes[4 * 80 + 56], 0xa5a5);
+    CHECK_EQ_INT(TestTram_Code(4 * 80 + 56), 0xa5);
     CHECK_EQ_INT(fake_Performance.total_misses, 1);
     CHECK_EQ_INT(g_Miss->stage_misses, 1);
     CHECK_EQ_INT(g_Miss->active, 1);
