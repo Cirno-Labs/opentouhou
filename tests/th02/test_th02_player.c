@@ -6,6 +6,7 @@
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/bullets.h"
@@ -130,8 +131,8 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     ARENA arena;
     Arena_Init(&arena, "TH02 player render test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 6);
+    TestVideo_Fill(1, 12);
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();

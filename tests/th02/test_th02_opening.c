@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
+#include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/assets/saves.h"
 #include "th02/audio.h"
@@ -374,8 +375,8 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     M_Init(&f);
     Fake_Reset();
     TestVSync_Set(900, 901, 0);
-    g_Video->pages[0][0] = 7;
-    g_Video->pages[1][0] = 8;
+    TestVideo_Set(0, 0, 7, 1);
+    TestVideo_Set(1, 0, 8, 1);
     Video_ShowPage(1);
     Video_AccessPage(1);
     Video_SetSplit(23, 15080, 8);

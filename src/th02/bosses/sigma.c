@@ -345,13 +345,11 @@ static void M_ByteBox(
     const uint16_t subtract = width + 80;
     const uint32_t base = (clip->top + first) * 80;
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     const uint8_t color = g_DrawGrcg->tiles[0] != 0 ? 15 : 0;
     for (;;) {
         for (uint32_t col = 0; col < width; col++) {
             // RMW aliases the contiguous B/R/G address ranges.
-            const uint32_t address = (base + offset) % VIDEO_PLANE_SIZE;
-            memset(page + address * 8, color, 8);
+            Draw_MaskByte(base + offset, 255, color);
             offset++;
         }
         // The original loop stops on subtraction borrow, not a row count.

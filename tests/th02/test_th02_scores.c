@@ -2,11 +2,11 @@
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/screens/scores.h"
 #include "th02/wait.h"
 
-#include "core/base/memory.h"
 #include "core/base/utils.h"
 
 #include <string.h>
@@ -161,9 +161,9 @@ static void M_InitView(VIEW_FIXTURE *const fixture)
     TestPalette_Zero();
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
-    Video_Init(&g_HeapAllocator);
-    memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
+    TestVideo_Init();
+    TestVideo_Fill(0, 7);
+    TestVideo_Fill(1, 7);
     TestTram_Fill(0x5a, 0x5b);
     Draw_ClipReset();
     Draw_ChargerInit();
@@ -215,7 +215,7 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     CHECK_EQ_INT(g_DrawClip->left, 0);
     CHECK_EQ_INT(g_DrawClip->right, 639);
     CHECK_EQ_INT(g_DrawClip->bottom, 399);
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }
 
 TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
@@ -247,5 +247,5 @@ TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 8), 0x2157);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 10), 0x2057);
     CHECK(memcmp(&before, &fixture.scores, sizeof(before)) == 0);
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }

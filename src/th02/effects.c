@@ -234,14 +234,9 @@ static void M_Dot(const int16_t left, const uint16_t top, const uint8_t color)
     uint16_t offset = (uint16_t)(left / 8 + scaled + (scaled >> 2));
     for (unsigned row = 0; row < 2; row++) {
         for (unsigned lane = 0; lane < 2; lane++) {
-            uint8_t *const pixels = g_Video->pages[g_Video->drawing_page]
-                + (size_t)((uint16_t)(offset + lane) & 0x7fff) * 8;
-            const uint8_t bits = (uint8_t)(mask >> (lane * 8));
-            for (unsigned bit = 0; bit < 8; bit++) {
-                if ((bits & (0x80u >> bit)) != 0) {
-                    pixels[bit] = color;
-                }
-            }
+            Draw_MaskByte(
+                (uint16_t)(offset + lane), (uint8_t)(mask >> (lane * 8)),
+                color);
         }
         offset = (uint16_t)(offset + 80);
     }
@@ -401,7 +396,6 @@ static void M_Portal(void)
         m_Weather.portal_top -= 400;
     }
     uint16_t top = m_Weather.portal_top;
-    uint8_t *const page = g_Video->pages[0];
     for (unsigned tile_row = 0; tile_row < 6; tile_row++) {
         for (unsigned column = 0; column < 6; column++) {
             uint16_t source = Background_Source(tile_row * 16 + column);
@@ -409,12 +403,7 @@ static void M_Portal(void)
             uint16_t destination =
                 (uint16_t)((176 + column * 16) / 8 + top * 80);
             for (unsigned row = 0; row < 16; row++) {
-                uint8_t pixels[16];
-                memcpy(pixels, page + source * 8, sizeof(pixels));
-                const unsigned swap = ((source ^ destination) & 1) * 8;
-                for (unsigned pixel = 0; pixel < 16; pixel++) {
-                    page[destination * 8 + pixel] |= pixels[pixel ^ swap] & 8;
-                }
+                Video_CopyWord(destination, source, 255, 8);
                 source += 80;
                 destination += 80;
                 if (destination > 32000) {

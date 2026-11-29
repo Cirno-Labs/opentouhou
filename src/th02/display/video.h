@@ -6,6 +6,7 @@
 
 #include "core/base/memory.h"
 #include "core/gfx/types.h"
+#include "pc98/zun/logo1.h"
 
 typedef struct CLIP CLIP;
 
@@ -17,7 +18,7 @@ typedef struct CLIP CLIP;
 
 // VRAM with hidden tails; index bits are blue, red, green and intensity.
 typedef struct {
-    uint8_t *pages[2];
+    const uint8_t *pages[2];
     uint8_t drawing_page;
     uint8_t visible_page;
     uint16_t first_lines;
@@ -26,8 +27,8 @@ typedef struct {
     GFX_COLOR palette[16];
 } VIDEO;
 
-// The pages point at the VRAM bytes, which drawing writes directly; the
-// other fields change only through the calls below.
+// The pages and the other fields change only through the Video_ and Draw_
+// calls.
 extern const VIDEO *const g_Video;
 
 // Allocates the pages, which live until shutdown.
@@ -54,6 +55,29 @@ void Video_PutImage8(
     const CLIP *clip, const uint8_t *pixels, int16_t width, int16_t height,
     int16_t left, int16_t top);
 
+// Puts a 16x16 image with X floored to 8; rows past the blue plane keep
+// only their blue and red bits, which land in the red and green planes.
+void Video_PutTile16(const uint8_t *pixels, int16_t left, int16_t top);
+
+// Copies a rectangle from source_page into the drawing page as if through
+// a buffer; both stay inside the visible area.
+void Video_CopyRect(
+    uint8_t source_page, int16_t source_left, int16_t source_top, int16_t width,
+    int16_t height, int16_t left, int16_t top);
+
+// Copies a 16-pixel word between byte offsets of the drawing page: the
+// destination keeps its bits in keep and takes the source's bits in take.
+// An odd distance swaps the two bytes, as word-aligned VRAM access does.
+void Video_CopyWord(
+    uint16_t destination, uint16_t source, uint8_t keep, uint8_t take);
+
+// Restores the set pixels of a 16x16 mask from page 1 to page 0.
+void Video_RestoreMask16(const uint16_t rows[16], int16_t left, int16_t top);
+
+// Sets a pixel of the drawing page, by its index in the page, to its bits
+// in keep plus bits.
+void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
+
 uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
 void Video_WritePlaneByte(uint8_t plane, uint16_t offset, uint8_t bits);
 
@@ -66,6 +90,14 @@ void Video_ScrollUp(uint16_t line);
 
 // Renders the visible pages, wrapping within each plane.
 void Video_Scanout(uint8_t *pixels, size_t stride);
+
+// Starts the launcher logo, which clears the visible area of both pages,
+// and selects its drawing and visible pages.
+void Video_BeginLogo(ZUN_LOGO1 *logo);
+
+// Advances the launcher logo by one VSync and selects its pages. Returns
+// false when its fade ends.
+bool Video_TickLogo(ZUN_LOGO1 *logo, const uint8_t *sprites);
 
 // Replaces all 16 DAC colors.
 void Video_SetPalette(const GFX_COLOR palette[16]);
