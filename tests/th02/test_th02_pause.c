@@ -32,8 +32,8 @@ static void M_Init(FIXTURE *const fixture)
     }
     Arena_Init(&fixture->arena, "TH02 pause test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    memset(g_Video.pages[0], 3, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 12, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
@@ -59,7 +59,7 @@ TEST(pause_draws_cached_labels_and_distinct_heading_and_blank_widths)
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 23], 'Q');
     CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 23], 0x61);
     CHECK_EQ_INT(g_Palette->tone, 70);
-    CHECK_EQ_INT(g_Video.palette[15].red, 170);
+    CHECK_EQ_INT(g_Video->palette[15].red, 170);
     CHECK_EQ_INT(Pause_Update(0).result, PAUSE_MENU_INPUT);
     CHECK_EQ_INT(fake_Tram.codes[12 * 80 + 18], 0x3957);
     CHECK_EQ_INT(fake_Tram.codes[12 * 80 + 30], 0x3757);
@@ -76,19 +76,19 @@ TEST(pause_draws_cached_labels_and_distinct_heading_and_blank_widths)
     CHECK_EQ_INT(Pause_Update(GAME_KEY_CANCEL).result, PAUSE_MENU_FRAME);
     CHECK_EQ_INT(M_Poll(0), PAUSE_MENU_RESUME);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(g_Video.palette[15].red, 255);
+    CHECK_EQ_INT(g_Video->palette[15].red, 255);
     CHECK_EQ_INT(fake_Tram.codes[15 * 80 + 23], 0x4f57);
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 23], 0x4f57);
     CHECK_EQ_INT(fake_Tram.codes[2000], 0xa5a5);
     CHECK_EQ_INT(fake_Tram.attributes[4095], 0xa5a5);
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 1);
-    CHECK_EQ_INT(g_Video.first_lines, 123);
-    CHECK_EQ_INT(g_Video.first_address, 456);
-    CHECK_EQ_INT(g_Video.second_address, 789);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 1);
+    CHECK_EQ_INT(g_Video->first_lines, 123);
+    CHECK_EQ_INT(g_Video->first_address, 456);
+    CHECK_EQ_INT(g_Video->second_address, 789);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
-        CHECK_EQ_INT(g_Video.pages[0][pixel], 3);
-        CHECK_EQ_INT(g_Video.pages[1][pixel], 12);
+        CHECK_EQ_INT(g_Video->pages[0][pixel], 3);
+        CHECK_EQ_INT(g_Video->pages[1][pixel], 12);
     }
     for (size_t color = 0; color < 16; color++) {
         for (size_t channel = 0; channel < 3; channel++) {

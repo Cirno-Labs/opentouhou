@@ -23,7 +23,7 @@ static void M_ChargerWriteByte(const uint16_t offset, const uint8_t mask)
             }
         } else if ((m_Grcg.mode & (1u << plane)) == 0) {
             const uint8_t previous =
-                Video_ReadPlaneByte(g_Video.drawing_page, plane, offset);
+                Video_ReadPlaneByte(g_Video->drawing_page, plane, offset);
             const uint8_t bits = (m_Grcg.mode & 0x40) != 0
                 ? (previous & ~mask) | (m_Grcg.tiles[plane] & mask)
                 : m_Grcg.tiles[plane];
@@ -490,7 +490,7 @@ static void M_Span(
                 }
             } else if ((g_Grcg->mode & (1u << plane)) == 0) {
                 const uint8_t old =
-                    Video_ReadPlaneByte(g_Video.drawing_page, plane, address);
+                    Video_ReadPlaneByte(g_Video->drawing_page, plane, address);
                 const uint8_t value =
                     (old & ~mask) | (g_Grcg->tiles[plane] & mask);
                 Video_WritePlaneByte(plane, address, value);
@@ -632,7 +632,7 @@ static void M_DotByte(const uint32_t address, const uint8_t mask)
         uint8_t bits = g_Grcg->tiles[plane];
         if ((g_Grcg->mode & 0x40) != 0) {
             const uint8_t previous =
-                Video_ReadPlaneByte(g_Video.drawing_page, plane, offset);
+                Video_ReadPlaneByte(g_Video->drawing_page, plane, offset);
             bits = (previous & ~mask) | (bits & mask);
         }
         Video_WritePlaneByte(plane, offset, bits);
@@ -790,7 +790,7 @@ static void M_BlitDrawPlane(
     const uint8_t selected = (uint8_t)~mode & 15;
     const uint8_t tile = mode >> 8;
     const size_t shift = (uint16_t)left & 7;
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < height; y++) {
         int32_t row = top + (int32_t)y;
         if (roll && row >= VIDEO_HEIGHT) {
@@ -823,7 +823,7 @@ static void M_BlitDraw(
     ASSERT(pattern->data != nullptr && pattern->storage_size >= plane_size * 5);
     const uint16_t column = (uint16_t)left >> 3;
     const size_t shift = (uint16_t)left & 7;
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < height; y++) {
         int32_t row = top + (int32_t)y;
         if (roll && row >= VIDEO_HEIGHT) {
@@ -883,7 +883,7 @@ static bool M_BlitPutRect(
         M_BlitPut(pattern, left, top);
         return true;
     }
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     bool drew = false;
     for (int32_t y = 0; y < height; y++) {
         const int32_t screen_y = top + y;
@@ -919,7 +919,7 @@ static void M_BlitRollPutTiny(
     ASSERT(top >= 0 && top < VIDEO_HEIGHT);
     ASSERT(pattern->size == 0x0210 && pattern->data != nullptr);
     ASSERT(pattern->storage_size >= 2);
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     size_t offset = 0;
     size_t records = 0;
     while (pattern->data[offset] == 0x80) {
@@ -1105,7 +1105,7 @@ void Draw_MaskByte(
     const uint32_t offset, const uint8_t mask, const uint8_t color)
 {
     uint8_t *const pixels =
-        g_Video.pages[g_Video.drawing_page] + (offset & 0x7fff) * 8;
+        g_Video->pages[g_Video->drawing_page] + (offset & 0x7fff) * 8;
     for (uint32_t bit = 0; bit < 8; bit++) {
         if ((mask & (0x80u >> bit)) != 0) {
             pixels[bit] = color & 15;
@@ -1117,7 +1117,7 @@ static void M_Gaiji(
     const uint16_t *const rows, const uint16_t offset, const uint16_t shift,
     const uint8_t color)
 {
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < 16; y++) {
         const uint16_t start = (uint16_t)(offset + y * 80);
         for (size_t x = 0; x < 16; x++) {

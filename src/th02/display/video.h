@@ -26,7 +26,9 @@ typedef struct {
     GFX_COLOR palette[16];
 } VIDEO;
 
-extern VIDEO g_Video;
+// The pages point at the VRAM bytes, which drawing writes directly; the
+// other fields change only through the calls below.
+extern const VIDEO *const g_Video;
 
 // Allocates the pages, which live until shutdown.
 void Video_Init(const ALLOCATOR *allocator);
@@ -64,6 +66,9 @@ void Video_ScrollUp(uint16_t line);
 
 // Renders the visible pages, wrapping within each plane.
 void Video_Scanout(uint8_t *pixels, size_t stride);
+
+// Replaces all 16 DAC colors.
+void Video_SetPalette(const GFX_COLOR palette[16]);
 
 // Sets a DAC color from 4-bit channels.
 void Video_SetDac(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);

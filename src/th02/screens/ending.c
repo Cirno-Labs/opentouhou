@@ -110,7 +110,7 @@ static ENDING_TEXT_EVENT M_Input(ENDING_TEXT *const text)
 static void M_ClearText(void)
 {
     Draw_ChargerSetColor(0);
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 332; y < 348; y++) {
         memset(page + y * VIDEO_WIDTH + 144, 0, 352);
     }
@@ -249,7 +249,7 @@ static void M_RevealCell(
         const size_t offset = ((size_t)top + y) * VIDEO_WIDTH + left;
         for (size_t x = 0; x < 16; x++) {
             if ((rows[y] & (0x8000u >> x)) != 0) {
-                g_Video.pages[0][offset + x] = g_Video.pages[1][offset + x];
+                g_Video->pages[0][offset + x] = g_Video->pages[1][offset + x];
             }
         }
     }
@@ -386,8 +386,8 @@ static void M_CopyQuarter(
     const size_t destination = (size_t)top * VIDEO_WIDTH + left;
     for (size_t row = 0; row < (size_t)rows; row++) {
         memcpy(
-            g_Video.pages[0] + destination + row * VIDEO_WIDTH,
-            g_Video.pages[1] + source + row * VIDEO_WIDTH, 320);
+            g_Video->pages[0] + destination + row * VIDEO_WIDTH,
+            g_Video->pages[1] + source + row * VIDEO_WIDTH, 320);
     }
     if (rows != 0) {
         const uint16_t last_word =
@@ -930,7 +930,7 @@ static void M_AfterLine(void)
 static void M_Scroll(void)
 {
     Video_AccessPage(0);
-    uint8_t *const page = g_Video.pages[0];
+    uint8_t *const page = g_Video->pages[0];
     for (size_t y = 300; y-- > 102;) {
         memmove(page + y * 640 + 160, page + (y - 2) * 640 + 160, 320);
     }
@@ -941,7 +941,7 @@ static void M_Scroll(void)
 
 static void M_Shift(void)
 {
-    uint8_t *const page = g_Video.pages[0];
+    uint8_t *const page = g_Video->pages[0];
     for (size_t y = 100; y < 300; y++) {
         memmove(
             page + y * 640 + m_Story.left - 4, page + y * 640 + m_Story.left,

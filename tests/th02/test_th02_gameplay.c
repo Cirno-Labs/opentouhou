@@ -144,7 +144,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     FIXTURE fixture;
     M_FixtureInit(&fixture);
     const uint8_t pattern_byte = fixture.assets.patterns.entries[0].data[0];
-    CHECK_EQ_INT(g_Video.pages[0][144 * VIDEO_WIDTH + 96], 3);
+    CHECK_EQ_INT(g_Video->pages[0][144 * VIDEO_WIDTH + 96], 3);
     CHECK_EQ_INT(fake_Score.lives, 2);
     CHECK_EQ_INT(fake_Score.bombs, 3);
     CHECK_EQ_INT(fake_Score.highest, 12345);
@@ -159,8 +159,8 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     M_FinishReveal(&fixture, &input);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(g_Player->current.x, 213);
-    CHECK_EQ_INT(g_Video.pages[1][32], 12);
-    CHECK_EQ_INT(g_Video.pages[0][416], 11);
+    CHECK_EQ_INT(g_Video->pages[1][32], 12);
+    CHECK_EQ_INT(g_Video->pages[0][416], 11);
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     for (size_t frame = 0; frame < 32; frame++) {
         Wait_VSync();
@@ -249,7 +249,7 @@ TEST(stage_entry_draws_both_source_strips)
     for (unsigned page = 0; page < 2; page++) {
         for (unsigned y = 0; y < 16; y++) {
             for (unsigned x = 0; x < 16; x++) {
-                g_Video.pages[page][(384 + y) * VIDEO_WIDTH + 624 + x] =
+                g_Video->pages[page][(384 + y) * VIDEO_WIDTH + 624 + x] =
                     (uint8_t)(6 + page);
             }
         }
@@ -263,12 +263,12 @@ TEST(stage_entry_draws_both_source_strips)
                 g_Background->sources[image],
                 72 + image / 25 * 2 + image % 25 * 1280);
         }
-        CHECK_EQ_INT(g_Video.pages[page][576], 7);
-        CHECK_EQ_INT(g_Video.pages[page][16 * VIDEO_WIDTH + 576], 12);
-        CHECK_EQ_INT(g_Video.pages[page][384 * VIDEO_WIDTH + 624], 6 + page);
+        CHECK_EQ_INT(g_Video->pages[page][576], 7);
+        CHECK_EQ_INT(g_Video->pages[page][16 * VIDEO_WIDTH + 576], 12);
+        CHECK_EQ_INT(g_Video->pages[page][384 * VIDEO_WIDTH + 624], 6 + page);
     }
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 1);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     Arena_Free(&f.arena);
@@ -289,13 +289,13 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
     const uint8_t front = g_Background->pages.front;
     Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
-    CHECK_EQ_INT(g_Video.visible_page, front);
-    CHECK_EQ_INT(g_Video.drawing_page, back);
+    CHECK_EQ_INT(g_Video->visible_page, front);
+    CHECK_EQ_INT(g_Video->drawing_page, back);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
-    CHECK_EQ_INT(g_Video.visible_page, back);
-    CHECK_EQ_INT(g_Video.drawing_page, front);
+    CHECK_EQ_INT(g_Video->visible_page, back);
+    CHECK_EQ_INT(g_Video->drawing_page, front);
     CHECK_EQ_INT(g_Background->pages.front, back);
     CHECK_EQ_INT(g_Background->pages.back, front);
     CHECK_EQ_INT(g_Stage->world.frame, 1);
@@ -582,9 +582,9 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     backdrop.image.y = 16;
     backdrop.image.transparent = 14;
     Video_Init(&g_HeapAllocator);
-    memset(g_Video.pages[0], 3, VIDEO_PAGE_SIZE * 2);
-    g_Video.drawing_page = 1;
-    g_Video.visible_page = 0;
+    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE * 2);
+    Video_AccessPage(1);
+    Video_ShowPage(0);
     Video_SetSplit(200, 1234, 5678);
     // Video_PutImage8 only clips rows by g_Clip->top/bottom; no preset's
     // bounds fall inside this backdrop's own 144..223 row range, so the
@@ -601,23 +601,23 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Palette_SetToneQuiet(50);
     Background_DrawBackdrop(&backdrop);
     CHECK_EQ_INT(g_Palette->tone, 50);
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(g_Video.first_lines, 200);
-    CHECK_EQ_INT(g_Video.first_address, 1234);
-    CHECK_EQ_INT(g_Video.second_address, 5678);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->first_lines, 200);
+    CHECK_EQ_INT(g_Video->first_address, 1234);
+    CHECK_EQ_INT(g_Video->second_address, 5678);
     CHECK(memcmp(g_Grcg, &charger_before, sizeof(*g_Grcg)) == 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        CHECK_EQ_INT(g_Video.pages[0][i], 3);
+        CHECK_EQ_INT(g_Video->pages[0][i], 3);
         const size_t x = i % VIDEO_WIDTH;
         const size_t y = i / VIDEO_WIDTH;
         const bool drawn = x >= 96 && x < 352 && y >= 144 && y <= 223;
-        CHECK_EQ_INT(g_Video.pages[1][i], drawn ? (x % 2 == 0 ? 1 : 14) : 3);
+        CHECK_EQ_INT(g_Video->pages[1][i], drawn ? (x % 2 == 0 ? 1 : 14) : 3);
     }
     CHECK_EQ_INT(owned.live_blocks, 1);
     Pictures_FreeBackdrop(&backdrop);
     Pictures_FreeBackdrop(&backdrop);
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);
-    Mem_Free(g_Video.pages[0]);
+    Mem_Free(g_Video->pages[0]);
 }

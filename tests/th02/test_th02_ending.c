@@ -40,7 +40,7 @@ static void M_EndingMusic(void *const context, const STORY_MUSIC song)
         f->songs[f->song_count++] = song;
     }
     if (song == STORY_MUSIC_CREDITS) {
-        f->story_picture = g_Video.pages[0][100 * 640 + 160];
+        f->story_picture = g_Video->pages[0][100 * 640 + 160];
     }
 }
 
@@ -118,7 +118,7 @@ static void M_QuarterImages(
 
 static bool M_VerdictShown(void)
 {
-    return g_Video.pages[0][0] == ENDING_IMAGE_VERDICT + 1;
+    return g_Video->pages[0][0] == ENDING_IMAGE_VERDICT + 1;
 }
 
 // Runs the story and credits with music and fast-forward until the verdict
@@ -152,14 +152,14 @@ TEST(entry_retains_the_displayed_palette_through_the_initial_wait)
         TestPalette_FillColors(0xaa);
         Palette_SetTone(75);
         GFX_COLOR displayed[16];
-        memcpy(displayed, g_Video.palette, sizeof(displayed));
+        memcpy(displayed, g_Video->palette, sizeof(displayed));
         M_EndingBegin(&f);
-        CHECK(memcmp(displayed, g_Video.palette, sizeof(displayed)) == 0);
+        CHECK(memcmp(displayed, g_Video->palette, sizeof(displayed)) == 0);
         const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99; i++) {
             Wait_VSync();
             CHECK(!Ending_Update(&input, false, 0));
-            CHECK(memcmp(displayed, g_Video.palette, sizeof(displayed)) == 0);
+            CHECK(memcmp(displayed, g_Video->palette, sizeof(displayed)) == 0);
         }
         Arena_Free(&f.arena);
     }
@@ -195,9 +195,9 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         CHECK_EQ_INT(f.songs[1], STORY_MUSIC_CREDITS);
         CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + frame));
         CHECK_EQ_INT(g_Palette->tone, 0);
-        CHECK_EQ_INT(g_Video.pages[0][0], 0);
-        CHECK_EQ_INT(g_Video.drawing_page, 0);
-        CHECK_EQ_INT(g_Video.visible_page, 0);
+        CHECK_EQ_INT(g_Video->pages[0][0], 0);
+        CHECK_EQ_INT(g_Video->drawing_page, 0);
+        CHECK_EQ_INT(g_Video->visible_page, 0);
         CHECK(memcmp(&saved, &f.session, sizeof(saved)) == 0);
         CHECK(Ending_Update(nullptr, false, 0));
         Arena_Free(&f.arena);
@@ -219,7 +219,7 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
         CHECK(!Ending_Update(&input, false, 0));
     }
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(g_Video.pages[0][0], ENDING_IMAGE_ALL_CLEAR + 1);
+    CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_ALL_CLEAR + 1);
     CHECK(!Ending_Update(&input, false, 0));
     CHECK_EQ_INT(g_Palette->tone, 0);
     for (unsigned i = 0; i < 35; i++) {
@@ -230,13 +230,13 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     for (unsigned i = 0; i < 149; i++) {
         Wait_VSync();
         CHECK(!Ending_Update(&input, false, 0));
-        CHECK_EQ_INT(g_Video.pages[0][0], ENDING_IMAGE_ALL_CLEAR + 1);
+        CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_ALL_CLEAR + 1);
     }
     Wait_VSync();
     CHECK(!Ending_Update(&input, false, 0));
-    CHECK_EQ_INT(g_Video.pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
-    CHECK_EQ_INT(g_Video.pages[0][320], ENDING_IMAGE_ALL_CLEAR + 1);
-    CHECK_EQ_INT(g_Video.pages[0][160 * 640], ENDING_IMAGE_ALL_CLEAR + 1);
+    CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
+    CHECK_EQ_INT(g_Video->pages[0][320], ENDING_IMAGE_ALL_CLEAR + 1);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640], ENDING_IMAGE_ALL_CLEAR + 1);
     CHECK_EQ_INT(f.song_count, 0);
     input.shot = false;
     for (unsigned i = 0; i < 4; i++) {
@@ -253,7 +253,7 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
         CHECK_EQ_INT(Ending_Update(&input, false, 0), i == 85);
     }
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(g_Video.pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
+    CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
     Arena_Free(&f.arena);
 }
 
@@ -272,12 +272,12 @@ TEST(extra_without_normal_clear_markers_skips_the_finish_pictures)
         Wait_VSync();
         CHECK_EQ_INT(Ending_Update(&input, false, 0), i == 99);
     }
-    CHECK_EQ_INT(g_Video.pages[0][0], 0);
+    CHECK_EQ_INT(g_Video->pages[0][0], 0);
     Palette_SetTone(50);
     for (size_t i = 0; i < 16; i++) {
-        CHECK_EQ_INT(g_Video.palette[i].red, 17);
-        CHECK_EQ_INT(g_Video.palette[i].green, 34);
-        CHECK_EQ_INT(g_Video.palette[i].blue, 51);
+        CHECK_EQ_INT(g_Video->palette[i].red, 17);
+        CHECK_EQ_INT(g_Video->palette[i].green, 34);
+        CHECK_EQ_INT(g_Video->palette[i].blue, 51);
     }
     Arena_Free(&f.arena);
 }
@@ -300,9 +300,9 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
             CHECK(!Ending_Update(&input, music, UINT16_MAX));
             if (f.song_count == 2 && !M_VerdictShown()) {
                 const uint16_t counter = g_VSync.count1;
-                const VIDEO before = g_Video;
+                const VIDEO before = *g_Video;
                 CHECK(!Ending_Update(&input, !music, 0));
-                CHECK(memcmp(&before, &g_Video, sizeof(before)) == 0);
+                CHECK(memcmp(&before, g_Video, sizeof(before)) == 0);
                 CHECK_EQ_INT(g_VSync.count1, counter);
             }
         }
@@ -348,8 +348,8 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                 CHECK_EQ_INT(f.song_count, 2);
                 CHECK_EQ_INT(f.songs[0], STORY_MUSIC_INTRO);
                 CHECK_EQ_INT(f.songs[1], STORY_MUSIC_CREDITS);
-                CHECK_EQ_INT(g_Video.drawing_page, 0);
-                CHECK_EQ_INT(g_Video.visible_page, 0);
+                CHECK_EQ_INT(g_Video->drawing_page, 0);
+                CHECK_EQ_INT(g_Video->visible_page, 0);
                 CHECK_EQ_INT(
                     f.story_picture,
                     route == 0 ? (shot == 0 ? 3 : 3 + shot) : 5 + shot);
@@ -407,8 +407,8 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     CHECK_EQ_INT(g_VSync.count1, 88);
     CHECK_EQ_INT(g_VSync.count2, (uint16_t)(start + accepted));
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK(memcmp(&session, &f->session, sizeof(session)) == 0);
     CHECK(Ending_Update(nullptr, false, 0));
@@ -489,7 +489,7 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
 {
     ENDING_FIXTURE *f = M_VerdictRows(0, 77);
     for (size_t x = 192; x < 320; x++) {
-        CHECK_EQ_INT(g_Video.pages[0][128 * 640 + x], 0);
+        CHECK_EQ_INT(g_Video->pages[0][128 * 640 + x], 0);
     }
     M_VerdictFree(f);
     const int16_t skills[] = { INT16_MIN, 0,  9,  10, 69,  70,       76,
@@ -501,7 +501,7 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
         for (size_t x = 240; x < 256; x++) {
             const size_t dot = 240 + choices[i];
             CHECK_EQ_INT(
-                g_Video.pages[0][288 * 640 + x],
+                g_Video->pages[0][288 * 640 + x],
                 x == dot || x + 1 == dot ? 15 : 0);
         }
         M_VerdictFree(f);

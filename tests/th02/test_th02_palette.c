@@ -1,10 +1,19 @@
 #include "tests/test.h"
 #include "th02/assets/pictures.h"
 #include "th02/display/palette.h"
+#include "th02/display/video.h"
 
 #include "core/io/reader.h"
 
 #include <string.h>
+
+// Clears the displayed palette, then marks one color with a red channel.
+static void M_ClearVideo(const size_t index, const uint8_t red)
+{
+    GFX_COLOR palette[16] = {};
+    palette[index].red = red;
+    Video_SetPalette(palette);
+}
 
 static void M_FillColors(const uint8_t value)
 {
@@ -26,10 +35,10 @@ TEST(stock_colors_match_pc98_index_bits)
     CHECK_EQ_INT(g_Palette->colors[15][0], 170);
     CHECK_EQ_INT(g_Palette->colors[15][1], 170);
     CHECK_EQ_INT(g_Palette->colors[15][2], 170);
-    memset(&g_Video, 0, sizeof(g_Video));
+    M_ClearVideo(0, 0);
     Palette_Show();
-    CHECK_EQ_INT(g_Video.palette[1].blue, 255);
-    CHECK_EQ_INT(g_Video.palette[8].red, 119);
+    CHECK_EQ_INT(g_Video->palette[1].blue, 255);
+    CHECK_EQ_INT(g_Video->palette[8].red, 119);
 }
 
 TEST(import_keeps_raw_channels_and_does_not_change_the_display)
@@ -40,19 +49,18 @@ TEST(import_keeps_raw_channels_and_does_not_change_the_display)
     for (size_t i = 0; i < 16; i++) {
         colors[i] = (GFX_COLOR) { 0xab, 0x53, 0xff, 0 };
     }
-    memset(&g_Video, 0, sizeof(g_Video));
-    g_Video.palette[0].red = 123;
+    M_ClearVideo(0, 123);
     Palette_Import(colors);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0xab);
     CHECK_EQ_INT(g_Palette->colors[0][1], 0x53);
     CHECK_EQ_INT(g_Palette->colors[0][2], 0xff);
     CHECK_EQ_INT(g_Palette->tone, 50);
-    CHECK_EQ_INT(g_Video.palette[0].red, 123);
+    CHECK_EQ_INT(g_Video->palette[0].red, 123);
     Palette_Show();
-    CHECK_EQ_INT(g_Video.palette[0].red, 5 * 17);
-    CHECK_EQ_INT(g_Video.palette[0].green, 2 * 17);
-    CHECK_EQ_INT(g_Video.palette[0].blue, 7 * 17);
-    CHECK_EQ_INT(g_Video.palette[0].alpha, 255);
+    CHECK_EQ_INT(g_Video->palette[0].red, 5 * 17);
+    CHECK_EQ_INT(g_Video->palette[0].green, 2 * 17);
+    CHECK_EQ_INT(g_Video->palette[0].blue, 7 * 17);
+    CHECK_EQ_INT(g_Video->palette[0].alpha, 255);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0xab);
 }
 
@@ -61,7 +69,7 @@ TEST(tone_rounding_and_clamps_keep_logical_colors_and_raw_tone)
     Palette_Init();
     M_FillColors(0);
     Palette_SetColor(0, 0xab, 0x53, 0xff);
-    memset(&g_Video, 0, sizeof(g_Video));
+    M_ClearVideo(0, 0);
     const int16_t tones[] = { INT16_MIN, -1,  0,   50,  99,
                               100,       101, 150, 200, INT16_MAX };
     const uint8_t expected[][3] = {
@@ -72,10 +80,10 @@ TEST(tone_rounding_and_clamps_keep_logical_colors_and_raw_tone)
     for (size_t i = 0; i < sizeof(tones) / sizeof(tones[0]); i++) {
         Palette_SetTone(tones[i]);
         CHECK_EQ_INT(g_Palette->tone, tones[i]);
-        CHECK_EQ_INT(g_Video.palette[0].red, expected[i][0] * 17);
-        CHECK_EQ_INT(g_Video.palette[0].green, expected[i][1] * 17);
-        CHECK_EQ_INT(g_Video.palette[0].blue, expected[i][2] * 17);
-        CHECK_EQ_INT(g_Video.palette[0].alpha, 255);
+        CHECK_EQ_INT(g_Video->palette[0].red, expected[i][0] * 17);
+        CHECK_EQ_INT(g_Video->palette[0].green, expected[i][1] * 17);
+        CHECK_EQ_INT(g_Video->palette[0].blue, expected[i][2] * 17);
+        CHECK_EQ_INT(g_Video->palette[0].alpha, 255);
         CHECK_EQ_INT(g_Palette->colors[0][0], 0xab);
         CHECK_EQ_INT(g_Palette->colors[0][1], 0x53);
         CHECK_EQ_INT(g_Palette->colors[0][2], 0xff);
@@ -91,12 +99,11 @@ TEST(positive_fades_wait_for_alignment_and_the_full_requested_edge_count)
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
              speed++) {
             Palette_Init();
-            memset(&g_Video, 0, sizeof(g_Video));
-            g_Video.palette[7].red = 123;
+            M_ClearVideo(7, 123);
             PALETTE_FADE fade;
             Palette_BeginFade(&fade, kind, speeds[speed]);
             CHECK_EQ_INT(g_Palette->tone, starts[kind]);
-            CHECK_EQ_INT(g_Video.palette[7].red, 123);
+            CHECK_EQ_INT(g_Video->palette[7].red, 123);
             const int final_edge = 1 + 17 * speeds[speed];
             for (int edge = 1; edge <= final_edge; edge++) {
                 const bool complete = Palette_FadeVSync(&fade);
@@ -108,9 +115,9 @@ TEST(positive_fades_wait_for_alignment_and_the_full_requested_edge_count)
                 CHECK_EQ_INT(complete, edge == final_edge);
                 CHECK_EQ_INT(fade.active, edge != final_edge);
             }
-            const VIDEO saved = g_Video;
+            const VIDEO saved = *g_Video;
             CHECK(Palette_FadeVSync(&fade));
-            CHECK(memcmp(&g_Video, &saved, sizeof(g_Video)) == 0);
+            CHECK(memcmp(g_Video, &saved, sizeof(*g_Video)) == 0);
         }
     }
 }
@@ -121,21 +128,20 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
     for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
          speed++) {
         Palette_Init();
-        memset(&g_Video, 0, sizeof(g_Video));
-        g_Video.palette[7].red = 123;
+        M_ClearVideo(7, 123);
         PALETTE_FADE fade;
         Palette_BeginFade(&fade, PALETTE_BLACK_IN, speeds[speed]);
         Palette_SetColor(7, 0, 0, 255);
-        CHECK_EQ_INT(g_Video.palette[7].red, 123);
+        CHECK_EQ_INT(g_Video->palette[7].red, 123);
         CHECK(Palette_FadeVSync(&fade));
         CHECK_EQ_INT(g_Palette->tone, 100);
-        CHECK_EQ_INT(g_Video.palette[7].red, 0);
-        CHECK_EQ_INT(g_Video.palette[7].green, 0);
-        CHECK_EQ_INT(g_Video.palette[7].blue, 255);
+        CHECK_EQ_INT(g_Video->palette[7].red, 0);
+        CHECK_EQ_INT(g_Video->palette[7].green, 0);
+        CHECK_EQ_INT(g_Video->palette[7].blue, 255);
     }
 
     Palette_Init();
-    memset(&g_Video, 0, sizeof(g_Video));
+    M_ClearVideo(0, 0);
     PALETTE_FADE fade;
     Palette_BeginFade(&fade, PALETTE_BLACK_IN, 2);
     for (int edge = 1; edge <= 17; edge++) {
@@ -143,9 +149,9 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
         CHECK(!Palette_FadeVSync(&fade));
     }
     CHECK_EQ_INT(g_Palette->tone, 48);
-    CHECK_EQ_INT(g_Video.palette[7].red, 0);
-    CHECK_EQ_INT(g_Video.palette[7].green, 34);
-    CHECK_EQ_INT(g_Video.palette[7].blue, 119);
+    CHECK_EQ_INT(g_Video->palette[7].red, 0);
+    CHECK_EQ_INT(g_Video->palette[7].green, 34);
+    CHECK_EQ_INT(g_Video->palette[7].blue, 119);
 }
 
 TEST(rgb_reads_only_one_palette_and_keeps_tone)

@@ -47,7 +47,7 @@ static void M_Byte(const uint16_t offset, const uint8_t mask)
 {
     ASSERT((g_Grcg->mode & 0xf0) == 0xc0);
     uint8_t *const pixels =
-        g_Video.pages[g_Video.drawing_page] + (size_t)(offset & 0x7fff) * 8;
+        g_Video->pages[g_Video->drawing_page] + (size_t)(offset & 0x7fff) * 8;
     const uint8_t enabled = ~g_Grcg->mode & 15;
     for (uint8_t bit = 0; bit < 8; bit++) {
         const uint8_t dot = 0x80u >> bit;

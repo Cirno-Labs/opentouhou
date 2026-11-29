@@ -196,12 +196,9 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
 
     Palette_Init();
     const PALETTE_STATE before = *g_Palette;
-    memset(&g_Video, 0, sizeof(g_Video));
-    g_Video.drawing_page = 1;
-    g_Video.visible_page = 1;
-    g_Video.first_lines = 123;
-    g_Video.first_address = 456;
-    g_Video.second_address = 789;
+    Video_AccessPage(1);
+    Video_ShowPage(1);
+    Video_SetSplit(123, 456, 789);
     const STAGE_BONUS_ASSETS assets = {};
     TEST_SOUND sound;
     TestSound_Init(&sound);
@@ -220,12 +217,12 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     CHECK(
         memcmp(g_Palette->colors, before.colors, sizeof(g_Palette->colors))
         == 0);
-    CHECK_EQ_INT(g_Video.palette[15].red, 102);
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 1);
-    CHECK_EQ_INT(g_Video.first_lines, 123);
-    CHECK_EQ_INT(g_Video.first_address, 456);
-    CHECK_EQ_INT(g_Video.second_address, 789);
+    CHECK_EQ_INT(g_Video->palette[15].red, 102);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 1);
+    CHECK_EQ_INT(g_Video->first_lines, 123);
+    CHECK_EQ_INT(g_Video->first_address, 456);
+    CHECK_EQ_INT(g_Video->second_address, 789);
     CHECK_EQ_INT(fake_Tram.codes[4 * 80 + 24], 0x2b57);
 }
 

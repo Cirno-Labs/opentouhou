@@ -74,7 +74,7 @@ static void M_CopyRows(
     M_CheckWords(destination, height);
     const uint8_t keep = mode == TILE_COPY_INTENSITY ? 7 : 0;
     const uint8_t copy = mode == TILE_COPY_INTENSITY ? 8 : 255;
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < (size_t)height; row++) {
         uint8_t pixels[16];
         memcpy(pixels, page + ((size_t)source + row * 80) * 8, sizeof(pixels));
@@ -82,7 +82,7 @@ static void M_CopyRows(
             Draw_ChargerLoadTile(
                 plane,
                 Video_ReadPlaneByte(
-                    g_Video.drawing_page, plane,
+                    g_Video->drawing_page, plane,
                     (uint16_t)(source + row * 80 + (source & 1))));
         }
         uint8_t *const output = page + ((size_t)destination + row * 80) * 8;
@@ -117,7 +117,7 @@ static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
     ASSERT(g_Grcg->mode == 0xc0);
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < 16; row++) {
         memset(page + ((size_t)destination + row * 80) * 8, 0, 16);
     }
@@ -247,7 +247,7 @@ void Background_RestoreIntensity(void)
 static void M_Put(
     const uint8_t *const pixels, const size_t left, const size_t top)
 {
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < 16; row++) {
         memcpy(page + (top + row) * VIDEO_WIDTH + left, pixels + row * 16, 16);
     }

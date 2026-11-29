@@ -48,7 +48,7 @@ static void M_Pages(void)
 {
     for (size_t page = 0; page < 2; page++) {
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-            g_Video.pages[page][i] = (i / 16 + i / 640 + page * 5) % 16;
+            g_Video->pages[page][i] = (i / 16 + i / 640 + page * 5) % 16;
         }
     }
     for (uint8_t color = 0; color < 16; color++) {
@@ -59,17 +59,17 @@ static void M_Pages(void)
 static void M_Background(GFX_COLOR *const expected)
 {
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
-        size_t origin = g_Video.first_address * 16u;
+        size_t origin = g_Video->first_address * 16u;
         size_t line = y;
-        if (g_Video.first_lines != 0 && y >= g_Video.first_lines) {
-            origin = g_Video.second_address * 16u;
-            line -= g_Video.first_lines;
+        if (g_Video->first_lines != 0 && y >= g_Video->first_lines) {
+            origin = g_Video->second_address * 16u;
+            line -= g_Video->first_lines;
         }
         for (size_t x = 0; x < VIDEO_WIDTH; x++) {
             const size_t offset = (origin + line * 640 + x) & 0x3ffff;
             const size_t index =
-                (offset / 16 + offset / 640 + g_Video.visible_page * 5) % 16;
-            expected[y * VIDEO_WIDTH + x] = g_Video.palette[index];
+                (offset / 16 + offset / 640 + g_Video->visible_page * 5) % 16;
+            expected[y * VIDEO_WIDTH + x] = g_Video->palette[index];
         }
     }
 }
@@ -125,12 +125,12 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
             Video_AccessPage(page ^ 1);
             Video_SetSplit(cases[i][0], cases[i][1], cases[i][2]);
             Video_SetDac(7, i + page, 15 - i, 3 + page);
-            const VIDEO before = g_Video;
+            const VIDEO before = *g_Video;
             M_Background(expected);
             Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
             Present_Draw(false, nullptr, nullptr, 0, false);
             M_CheckScreen(expected);
-            CHECK(memcmp(&g_Video, &before, sizeof(g_Video)) == 0);
+            CHECK(memcmp(g_Video, &before, sizeof(*g_Video)) == 0);
         }
     }
     const GFX_OUTPUT output = { .width = VIDEO_WIDTH, .height = VIDEO_HEIGHT };
@@ -144,7 +144,7 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
     for (size_t page = 0; page < 2; page++) {
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
             CHECK_EQ_INT(
-                g_Video.pages[page][i], (i / 16 + i / 640 + page * 5) % 16);
+                g_Video->pages[page][i], (i / 16 + i / 640 + page * 5) % 16);
         }
     }
     Mem_Free(expected);

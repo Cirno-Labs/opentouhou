@@ -234,7 +234,7 @@ static void M_Dot(const int16_t left, const uint16_t top, const uint8_t color)
     uint16_t offset = (uint16_t)(left / 8 + scaled + (scaled >> 2));
     for (unsigned row = 0; row < 2; row++) {
         for (unsigned lane = 0; lane < 2; lane++) {
-            uint8_t *const pixels = g_Video.pages[g_Video.drawing_page]
+            uint8_t *const pixels = g_Video->pages[g_Video->drawing_page]
                 + (size_t)((uint16_t)(offset + lane) & 0x7fff) * 8;
             const uint8_t bits = (uint8_t)(mask >> (lane * 8));
             for (unsigned bit = 0; bit < 8; bit++) {
@@ -390,7 +390,7 @@ static void M_Portal(const PLAYFIELD_PAGES pages)
         return;
     }
     ASSERT(g_Background->cache.mode != TILE_BLACK);
-    ASSERT(g_Video.drawing_page == 0);
+    ASSERT(g_Video->drawing_page == 0);
     Background_Mark(pages.scroll, 176, 156, 96, 96);
     Background_RestoreIntensity();
     m_Weather.portal_top = (uint16_t)(152 + pages.scroll);
@@ -398,7 +398,7 @@ static void M_Portal(const PLAYFIELD_PAGES pages)
         m_Weather.portal_top -= 400;
     }
     uint16_t top = m_Weather.portal_top;
-    uint8_t *const page = g_Video.pages[0];
+    uint8_t *const page = g_Video->pages[0];
     for (unsigned tile_row = 0; tile_row < 6; tile_row++) {
         for (unsigned column = 0; column < 6; column++) {
             uint16_t source = Background_Source(tile_row * 16 + column);

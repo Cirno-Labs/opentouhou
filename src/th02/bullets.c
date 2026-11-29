@@ -461,7 +461,7 @@ void Bullets_Update(
     const PLAYFIELD_PAGES pages, const uint32_t frame,
     const PATTERN_BANK *const patterns, const BULLET_IMAGES *const images)
 {
-    ASSERT(pages.back < 2 && g_Video.drawing_page == pages.back);
+    ASSERT(pages.back < 2 && g_Video->drawing_page == pages.back);
     bool charging = false;
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.slots[i];
