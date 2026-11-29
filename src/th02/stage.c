@@ -87,7 +87,7 @@ void Stage_AdvanceFrame(void)
     m_Stage.world.frame++;
 }
 
-void Stage_SetProgression(const uint8_t progression)
+static void M_SetProgression(const uint8_t progression)
 {
     m_Stage.world.progression = progression;
 }
@@ -123,7 +123,7 @@ void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
     m_Flow.after_tile_effect = stage < 3 || (stage == 3 && !reduce_effects);
     static const int16_t midboss_rows[] = { 116, 80, 103, 944, -1, 200 };
     Stage_SetMidbossRow(midboss_rows[stage]);
-    Stage_SetProgression(0);
+    M_SetProgression(0);
     Background_SetScrollRate(
         stage == 3 ? 2 : 1,
         stage == 3 || stage == 4 ? 1
@@ -137,7 +137,7 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
     const INPUT_SAMPLE *const input)
 {
     if (m_Flow.phase == STAGE_FLOW_SCROLL && g_Background->pages.done == 1) {
-        Stage_SetProgression(1);
+        M_SetProgression(1);
         if (g_Stage->index == 3) {
             m_Flow.after_tile_effect = false;
         }
@@ -197,7 +197,7 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(
     const INPUT_SAMPLE *const input)
 {
     if (m_Flow.phase != STAGE_FLOW_FIGHT) {
-        Stage_SetProgression(0);
+        M_SetProgression(0);
         return STAGE_FLOW_RUNNING;
     }
     const BOSS_RESULT result =
@@ -205,7 +205,7 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(
     if (result == BOSS_WAIT) {
         return STAGE_FLOW_WAIT;
     }
-    Stage_SetProgression((uint8_t)result);
+    M_SetProgression((uint8_t)result);
     return STAGE_FLOW_RUNNING;
 }
 

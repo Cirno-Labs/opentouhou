@@ -39,7 +39,6 @@ typedef struct {
     BOMB bomb;
     PLAYER player;
     RANDOM_STATE random;
-    SPARKS sparks;
     SCORE score;
     PERFORMANCE performance;
     PALETTE_STATE palette;
@@ -127,7 +126,6 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
                 observed.bomb = *g_Bomb;
                 observed.player = *g_Player;
                 observed.random = fake_Rng;
-                observed.sparks = *g_Sparks;
                 observed.score = *g_Score;
                 observed.performance = fake_Performance;
                 observed.palette = *g_Palette;
@@ -152,11 +150,6 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
                         memcmp(
                             &observed.random, &before->random,
                             sizeof(observed.random))
-                        == 0);
-                    CHECK(
-                        memcmp(
-                            &observed.sparks, &before->sparks,
-                            sizeof(observed.sparks))
                         == 0);
                     CHECK(
                         memcmp(

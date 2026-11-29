@@ -81,6 +81,19 @@ static void M_Close(FIXTURE *const fixture)
     Arena_Free(&fixture->arena);
 }
 
+// Runs the frame clock until it has rendered frames samples in all, the
+// way a tick renders them.
+static void M_RenderTo(const uint64_t frames)
+{
+    const INPUT_TIME_SAMPLE samples[] = {
+        { .key = INPUT_TIME_ORIGIN, .microseconds = 0 },
+        { .key = INPUT_TIME_FRAME, .microseconds = (frames * 125 + 5) / 6 },
+    };
+    Audio_Begin(samples, ARRAY_SIZE(samples));
+    Audio_End();
+    CHECK(!Audio_Failed());
+}
+
 TEST(headless_render_and_failed_preparation_preserve_timeline)
 {
     FIXTURE fixture;
@@ -94,7 +107,11 @@ TEST(headless_render_and_failed_preparation_preserve_timeline)
         Audio_Prepare(Arena_Allocator(&fixture.arena), &output)));
     CHECK(output == nullptr);
     Audio_Free(output);
-    CHECK(Result_Ignore(Audio_Render(nullptr, fixture.pmd, 1600)));
+    MUSIC_FADE fade;
+    Audio_InitFade(&fade);
+    Audio_InitClock(fixture.pmd, nullptr, &fade);
+    M_RenderTo(1600);
+    Audio_InitClock(nullptr, nullptr, nullptr);
     OPNA_FRAME skipped[1600];
     OPNA_FRAME actual[800];
     OPNA_FRAME expected[800];
@@ -126,6 +143,10 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     float previous_output[2] = {};
     bool fm = false;
     bool ssg = false;
+    MUSIC_FADE fade;
+    Audio_InitFade(&fade);
+    Audio_InitClock(actual.pmd, output, &fade);
+    uint64_t rendered = 0;
     const size_t counts[] = { 0, 1, 17, 1600, 139, 900, 800 };
     for (size_t block = 0; block < ARRAY_SIZE(counts); block++) {
         const size_t count = counts[block];
@@ -137,7 +158,8 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
             fm = false;
         }
         Pmd_Render(reference.pmd, raw, count);
-        CHECK(Result_Ignore(Audio_Render(output, actual.pmd, count)));
+        rendered += count;
+        M_RenderTo(rendered);
         M_Mix(mixed, (uint32_t)count);
         for (size_t i = 0; i < count; i++) {
             const int32_t tone = raw[i].ssg[0] + raw[i].ssg[1] + raw[i].ssg[2];
@@ -158,6 +180,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
         }
     }
     CHECK(fm && ssg);
+    Audio_InitClock(nullptr, nullptr, nullptr);
     Audio_Free(output);
     Audio_Shutdown();
     M_Close(&actual);

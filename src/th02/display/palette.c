@@ -32,13 +32,6 @@ void Palette_Init(void)
     m_Palette.tone = 100;
 }
 
-void Palette_Reset(void)
-{
-    Palette_DefaultColors(m_Palette.colors);
-    m_Palette.tone = 100;
-    Palette_Show();
-}
-
 void Palette_Import(const GFX_COLOR colors[16])
 {
     for (size_t i = 0; i < 16; i++) {

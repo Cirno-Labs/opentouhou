@@ -42,7 +42,7 @@ void Hud_Score(const uint16_t y, int32_t value)
     }
 }
 
-void Hud_Continues(const uint16_t y, const int16_t value)
+static void M_Continues(const uint16_t y, const int16_t value)
 {
     Text_PutGaiji(
         70, y, (uint8_t)(GAIJI_DIGIT_0 + (value >= 10 ? 9 : value)),
@@ -116,10 +116,10 @@ uint8_t Hud_Put(
     ASSERT(rank < 5);
     Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
     Hud_Score(6, score->value);
-    Hud_Continues(6, (int16_t)continues);
+    M_Continues(6, (int16_t)continues);
     Text_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
     Hud_Score(4, score->highest);
-    Hud_Continues(4, score->highest_continues);
+    M_Continues(4, score->highest_continues);
     Text_PutGaijiString(57, 17, m_Lives, TRAM_YELLOW);
     Hud_Lives(score->lives);
     Text_PutGaijiString(57, 15, m_Bombs, TRAM_YELLOW);

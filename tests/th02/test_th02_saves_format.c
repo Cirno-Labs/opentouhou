@@ -1,31 +1,39 @@
 #include "tests/test.h"
+#include "tests/th02/th02_saves.h"
 #include "th02/assets/saves.h"
 
 #include "core/base/memory.h"
-#include "core/io/reader.h"
-#include "core/io/writer.h"
 
 #include <string.h>
 
+// Returns the file bytes of five copies of section; the first copy starts
+// at byte 0.
 static uint8_t *M_Encode(
     const HIGH_SCORE_SECTION *const section, size_t *const size)
 {
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    const bool success = Result_Ignore(Saves_WriteSection(&writer, section));
-    uint8_t *bytes = success ? Writer_TakeBuffer(&writer, size) : nullptr;
-    Result_Ignore(Writer_Close(&writer));
-    return bytes;
+    HIGH_SCORES scores;
+    for (size_t i = 0; i < HIGH_SCORES_SECTIONS; i++) {
+        scores.sections[i] = *section;
+    }
+    return TestSaves_Encode(&scores, size);
 }
 
+// Reads bytes as the first section of an otherwise empty file.
 static RESULT M_Read(
     const uint8_t *const bytes, const size_t size,
     HIGH_SCORE_SECTION *const out)
 {
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result = Saves_ReadSection(&reader, out);
-    Reader_Close(&reader);
+    const HIGH_SCORES empty = {};
+    size_t file_size;
+    uint8_t *const file = TestSaves_Encode(&empty, &file_size);
+    CHECK_EQ_INT(size, HIGH_SCORES_SECTION_SIZE);
+    memcpy(file, bytes, size);
+    HIGH_SCORES scores;
+    const RESULT result = TestSaves_Decode(file, file_size, &scores);
+    Mem_Free(file);
+    if (IS_OK(result)) {
+        *out = scores.sections[0];
+    }
     return result;
 }
 
@@ -43,7 +51,7 @@ static void M_RepairOuterSum(uint8_t *const bytes)
 TEST(normal_clears_require_no_continues_and_unlock_extra_after_all_shots)
 {
     HIGH_SCORES scores;
-    Saves_DefaultScores(&scores);
+    TestSaves_Defaults(&scores);
     const HIGH_SCORES before = scores;
     for (uint8_t shot = 0; shot < 3; shot++) {
         CHECK_EQ_INT(Saves_RecordClear(&scores, shot, false, 1), -1);
@@ -76,7 +84,7 @@ TEST(normal_clears_require_no_continues_and_unlock_extra_after_all_shots)
 TEST(extra_clear_keeps_unrelated_bits_and_round_trips_through_score_codec)
 {
     HIGH_SCORES scores;
-    Saves_DefaultScores(&scores);
+    TestSaves_Defaults(&scores);
     scores.sections[3].cleared = (int16_t)0xa5f8;
     const HIGH_SCORES before = scores;
     for (uint8_t shot = 0; shot < 3; shot++) {
@@ -108,7 +116,7 @@ TEST(extra_clear_keeps_unrelated_bits_and_round_trips_through_score_codec)
     uint8_t *const bytes = M_Encode(&scores.sections[3], &size);
     CHECK(bytes != nullptr);
     HIGH_SCORE_SECTION decoded;
-    CHECK(Result_Ignore(M_Read(bytes, size, &decoded)));
+    CHECK(Result_Ignore(M_Read(bytes, HIGH_SCORES_SECTION_SIZE, &decoded)));
     CHECK_EQ_INT((uint16_t)decoded.cleared, 0xa5ff);
     CHECK(
         memcmp(
@@ -134,7 +142,7 @@ TEST(score_sections_keep_original_arrays_obfuscation_and_wrapped_score_sum)
     size_t size;
     uint8_t *const bytes = M_Encode(&section, &size);
     CHECK(bytes != nullptr);
-    CHECK_EQ_INT(size, HIGH_SCORES_SECTION_SIZE);
+    CHECK_EQ_INT(size, HIGH_SCORES_SECTIONS * HIGH_SCORES_SECTION_SIZE);
     CHECK_EQ_INT(bytes[0], 0x50);
     CHECK_EQ_INT(bytes[1], 0x13);
     CHECK_EQ_INT(bytes[42], 0x0f);
@@ -146,7 +154,7 @@ TEST(score_sections_keep_original_arrays_obfuscation_and_wrapped_score_sum)
     CHECK_EQ_INT(bytes[168], 2 + 0x12);
     CHECK(memcmp(&section, &before, sizeof(section)) == 0);
     HIGH_SCORE_SECTION decoded;
-    CHECK(Result_Ignore(M_Read(bytes, size, &decoded)));
+    CHECK(Result_Ignore(M_Read(bytes, HIGH_SCORES_SECTION_SIZE, &decoded)));
     CHECK_EQ_INT(decoded.cleared, 318);
     CHECK_EQ_INT(decoded.records[0].score, INT32_MAX);
     CHECK_EQ_INT(decoded.records[2].score, -1);
@@ -181,35 +189,27 @@ TEST(score_integrity_checks_each_inner_sum_even_when_outer_sum_is_valid)
 }
 
 TEST(
-    score_file_reads_five_sections_leaves_trailing_bytes_and_rejects_truncation)
+    score_file_reads_five_sections_ignores_trailing_bytes_and_rejects_truncation)
 {
     HIGH_SCORES scores = {};
     for (size_t i = 0; i < HIGH_SCORES_SECTIONS; i++) {
         scores.sections[i].records[0].score = 1000 + (int32_t)i;
     }
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Ignore(Saves_WriteScores(&writer, &scores)));
-    Writer_WriteU8(&writer, 0x7a);
     size_t size;
-    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
-    CHECK(Result_Ignore(Writer_Close(&writer)));
-    CHECK_EQ_INT(size, HIGH_SCORES_SECTIONS * HIGH_SCORES_SECTION_SIZE + 1);
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    uint8_t *const encoded = TestSaves_Encode(&scores, &size);
+    CHECK_EQ_INT(size, HIGH_SCORES_SECTIONS * HIGH_SCORES_SECTION_SIZE);
+    uint8_t *const bytes = Mem_Alloc(size + 1);
+    memcpy(bytes, encoded, size);
+    bytes[size] = 0x7a;
     HIGH_SCORES out;
-    CHECK(Result_Ignore(Saves_ReadScores(&reader, &out)));
-    CHECK_EQ_INT(Reader_Tell(&reader), size - 1);
-    CHECK_EQ_INT(Reader_ReadU8(&reader), 0x7a);
+    CHECK(Result_Ignore(TestSaves_Decode(bytes, size + 1, &out)));
     CHECK_EQ_INT(out.sections[4].records[0].score, 1004);
-    Reader_Close(&reader);
-    Reader_OpenBuffer(&reader, bytes, size - 2, nullptr);
     memset(&out, 0xa5, sizeof(out));
     const HIGH_SCORES before = out;
-    CHECK(!Result_Ignore(Saves_ReadScores(&reader, &out)));
+    CHECK(!Result_Ignore(TestSaves_Decode(bytes, size - 1, &out)));
     CHECK(memcmp(&out, &before, sizeof(out)) == 0);
-    Reader_Close(&reader);
     Mem_Free(bytes);
+    Mem_Free(encoded);
 }
 
 TEST(clear_flags_use_shot_specific_rank_fields_and_exact_clear_constants)
@@ -238,7 +238,7 @@ TEST(factory_scores_reset_all_five_tables_and_emit_identical_valid_sections)
 {
     HIGH_SCORES scores;
     memset(&scores, 0xa5, sizeof(scores));
-    Saves_DefaultScores(&scores);
+    TestSaves_Defaults(&scores);
     CHECK_EQ_INT(scores.sections[0].records[0].score, 10000);
     CHECK_EQ_INT(scores.sections[4].records[9].score, 1000);
     CHECK_EQ_INT(scores.sections[4].records[9].stage, 1);
@@ -253,12 +253,8 @@ TEST(factory_scores_reset_all_five_tables_and_emit_identical_valid_sections)
     for (size_t shot = 0; shot < 3; shot++) {
         CHECK(!clears.game[shot] && !clears.extra[shot]);
     }
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Ignore(Saves_WriteScores(&writer, &scores)));
     size_t size;
-    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
-    CHECK(Result_Ignore(Writer_Close(&writer)));
+    uint8_t *const bytes = TestSaves_Encode(&scores, &size);
     CHECK_EQ_INT(size, HIGH_SCORES_SECTIONS * HIGH_SCORES_SECTION_SIZE);
     for (size_t rank = 1; rank < HIGH_SCORES_SECTIONS; rank++) {
         CHECK(
@@ -267,12 +263,9 @@ TEST(factory_scores_reset_all_five_tables_and_emit_identical_valid_sections)
                 HIGH_SCORES_SECTION_SIZE)
             == 0);
     }
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, size, nullptr);
     HIGH_SCORES loaded;
-    CHECK(Result_Ignore(Saves_ReadScores(&reader, &loaded)));
+    CHECK(Result_Ignore(TestSaves_Decode(bytes, size, &loaded)));
     CHECK_EQ_INT(loaded.sections[4].records[9].score, 1000);
     CHECK_EQ_INT(loaded.sections[4].records[9].stage, 1);
-    Reader_Close(&reader);
     Mem_Free(bytes);
 }

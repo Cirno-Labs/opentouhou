@@ -4,7 +4,6 @@
 // opens while the tone falls, the flash over three images and the ZUN
 // credit, stepped one event at a time.
 
-#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
@@ -16,12 +15,6 @@ typedef struct {
     int16_t width;
     int16_t height;
 } TITLE_FLASH_IMAGE;
-
-typedef struct {
-    SOUND_EFFECT force_effect;
-    bool release_images;
-    bool complete;
-} TITLE_FLASH_EVENTS;
 
 typedef struct {
     TITLE_FLASH_IMAGE view;
@@ -65,13 +58,6 @@ typedef struct {
     uint8_t release_images;
     uint8_t demo_num;
 } TITLE_EVENTS;
-
-// Starts the 18-frame title flash, requesting the pillar effect first.
-TITLE_FLASH_EVENTS Title_BeginFlash(
-    const TITLE_FLASH_IMAGE images[TITLE_FLASH_IMAGE_COUNT]);
-
-// Advances the flash one frame; completion restores page zero.
-TITLE_FLASH_EVENTS Title_AdvanceFlash(void);
 
 // Clears the title state, once at startup.
 void Title_Init(void);

@@ -24,7 +24,7 @@
 
 #include <string.h>
 
-void Boss_Init(BOSS_STATE *const boss)
+static void M_Init(BOSS_STATE *const boss)
 {
     memset(boss, 0, sizeof(*boss));
     boss->angle = 0x20;
@@ -428,6 +428,20 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
     return true;
 }
 
+// Each boss commit extends this table with its own entry, in stage order
+// (Rika, Meira, the stones, Marisa, Mima, Sigma); a stage whose boss hasn't
+// landed yet keeps its nullptr.
+static const BOSS_STRATEGY *const m_Strategies[6] = {
+    &g_BossRika,   &g_BossMeira, &g_BossStones,
+    &g_BossMarisa, &g_BossMima,  &g_BossSigma,
+};
+
+static const BOSS_STRATEGY *M_GetStrategy(const uint8_t stage)
+{
+    ASSERT(stage < ARRAY_SIZE(m_Strategies));
+    return m_Strategies[stage];
+}
+
 // Runs the stage's pre- or post-fight dialogue through its strategy's talk
 // hooks; returns true when done. Skips the dialogue when its stage text or
 // strategy is missing.
@@ -437,7 +451,7 @@ static bool M_UpdateTalk(
     const bool post, const INPUT_SAMPLE *const input)
 {
     const uint8_t stage = session->stage;
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     if (strategy == nullptr) {
         return true;
     }
@@ -481,10 +495,19 @@ const BOSS_STATE *Boss_State(void)
     return &m_BossState;
 }
 
+static void M_InitAllStrategies(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Strategies); i++) {
+        if (m_Strategies[i] != nullptr) {
+            m_Strategies[i]->init();
+        }
+    }
+}
+
 void Boss_InitFight(void)
 {
-    Boss_Init(&m_BossState);
-    Boss_InitAllStrategies();
+    M_Init(&m_BossState);
+    M_InitAllStrategies();
 }
 
 void Boss_BeginTalkStage(void)
@@ -506,7 +529,7 @@ bool Boss_BeginFight(
     if (!M_UpdateTalk(patterns, assets, music, session, false, input)) {
         return false;
     }
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
     if (strategy != nullptr) {
         strategy->begin(&m_BossState, patterns, assets, session);
     }
@@ -515,7 +538,7 @@ bool Boss_BeginFight(
 
 void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     if (strategy != nullptr) {
         strategy->invalidate(&m_BossState, reduce_effects);
     }
@@ -526,7 +549,7 @@ BOSS_RESULT Boss_Update(
     const BOSS_MUSIC *const music, SESSION *const session,
     const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
     if (strategy == nullptr) {
         return BOSS_FINISHED;
     }
@@ -544,20 +567,20 @@ bool Boss_EndFight(
     const BOSS_MUSIC *const music, const SESSION *const session,
     const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(session->stage);
     return strategy == nullptr || !strategy->post_dialogue
         || M_UpdateTalk(patterns, assets, music, session, true, input);
 }
 
 bool Boss_HasMidboss(const uint8_t stage)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     return strategy != nullptr && strategy->midboss_update != nullptr;
 }
 
 bool Boss_InvalidateMidboss(const uint8_t stage)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     return strategy != nullptr && strategy->midboss_invalidate != nullptr
         && strategy->midboss_invalidate(&m_BossState);
 }
@@ -565,31 +588,8 @@ bool Boss_InvalidateMidboss(const uint8_t stage)
 void Boss_UpdateMidboss(
     const PATTERN_BANK *const patterns, const uint8_t stage, const uint8_t rank)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     if (strategy != nullptr && strategy->midboss_update != nullptr) {
         strategy->midboss_update(&m_BossState, patterns, rank);
-    }
-}
-
-// Each boss commit extends this table with its own entry, in stage order
-// (Rika, Meira, the stones, Marisa, Mima, Sigma); a stage whose boss hasn't
-// landed yet keeps its nullptr.
-static const BOSS_STRATEGY *const m_Strategies[6] = {
-    &g_BossRika,   &g_BossMeira, &g_BossStones,
-    &g_BossMarisa, &g_BossMima,  &g_BossSigma,
-};
-
-const BOSS_STRATEGY *Boss_GetStrategy(const uint8_t stage)
-{
-    ASSERT(stage < ARRAY_SIZE(m_Strategies));
-    return m_Strategies[stage];
-}
-
-void Boss_InitAllStrategies(void)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(m_Strategies); i++) {
-        if (m_Strategies[i] != nullptr) {
-            m_Strategies[i]->init();
-        }
     }
 }

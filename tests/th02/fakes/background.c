@@ -72,20 +72,9 @@ void Background_SetMap(
     fake_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
 
-bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
-{
-    Fake_Called("Background_Scroll");
-    return Fake_GetReturn("Background_Scroll", 0) != 0;
-}
-
 void Background_SetSources(const MPN *const tiles)
 {
     Fake_Called("Background_SetSources");
-}
-
-void Background_DrawInitial(const MPN *const tiles)
-{
-    Fake_Called("Background_DrawInitial");
 }
 
 void Background_ShowStage(void)

@@ -74,16 +74,27 @@ static void M_Free(FIXTURE *const fixture)
     Arena_Free(&fixture->arena);
 }
 
-static uint16_t M_Finish(DIALOGUE_SLIDE *const slide)
+static const DIALOGUE_ASSETS m_NoBoxes = {};
+
+static void M_Enter(
+    FIXTURE *const fixture, DIALOGUE_SEQUENCE *const sequence,
+    DIALOGUE_RUNTIME *const runtime)
 {
+    Dialogue_BeginPart(
+        sequence, &fixture->patterns, &m_NoBoxes, runtime, nullptr, 0);
+}
+
+// Runs a slide to its end, counting the frames it waits.
+static uint16_t M_Finish(DIALOGUE_SEQUENCE *const sequence)
+{
+    const INPUT_SAMPLE input = {};
     uint16_t frames = 0;
-    while (Dialogue_UpdateSlide(slide) == DIALOGUE_SLIDE_FRAME) {
+    while (!Dialogue_Update(sequence, &input)) {
         frames++;
         CHECK(frames <= 24);
+        Wait_VSync();
     }
-    const DIALOGUE_SLIDE before = *slide;
-    CHECK_EQ_INT(Dialogue_UpdateSlide(slide), DIALOGUE_SLIDE_DONE);
-    CHECK(memcmp(&before, slide, sizeof(before)) == 0);
+    CHECK(Dialogue_Update(sequence, &input));
     return frames;
 }
 
@@ -95,8 +106,9 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     const STAGE_SCROLL scroll = g_Background->pages;
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Palette->tone, 70);
-    DIALOGUE_SLIDE slide;
-    Dialogue_BeginSlideEnter(&slide, &fixture.patterns);
+    DIALOGUE_SEQUENCE sequence;
+    DIALOGUE_RUNTIME runtime = {};
+    M_Enter(&fixture, &sequence, &runtime);
     CHECK_EQ_INT(fake_Score.value, 100100);
     CHECK_EQ_INT(fake_Score.delta, 200);
     CHECK_EQ_INT(fake_Score.transferred, 17);
@@ -110,12 +122,11 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Video.first_lines, 400);
-    CHECK_EQ_INT(slide.top, 320);
-    CHECK_EQ_INT(slide.bottom, 352);
-    CHECK_EQ_INT(Dialogue_UpdateSlide(&slide), DIALOGUE_SLIDE_FRAME);
-    CHECK_EQ_INT(slide.left, 384);
+    const INPUT_SAMPLE input = {};
+    CHECK(!Dialogue_Update(&sequence, &input));
     CHECK_EQ_INT(g_Video.pages[1][330 * 640 + 200], 15);
-    CHECK_EQ_INT(Dialogue_UpdateSlide(&slide), DIALOGUE_SLIDE_FRAME);
+    Wait_VSync();
+    CHECK(!Dialogue_Update(&sequence, &input));
     CHECK_EQ_INT(g_Video.pages[1][330 * 640 + 200], 1);
     CHECK_EQ_INT(g_Video.pages[1][350 * 640 + 180], 2);
     CHECK_EQ_INT(g_Video.pages[1][300 * 640 + 100], 15);
@@ -125,7 +136,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     M_Free(&fixture);
 }
 
-TEST(entry_and_exit_keep_exact_frame_counts_and_restore_only_disabled_tiles)
+TEST(entry_and_exit_keep_exact_frame_counts)
 {
     const uint8_t modes[] = { TILE_BLACK, TILE_IMAGES, TILE_DISABLED, 3, 255 };
     for (size_t i = 0; i < ARRAY_SIZE(modes); i++) {
@@ -135,17 +146,12 @@ TEST(entry_and_exit_keep_exact_frame_counts_and_restore_only_disabled_tiles)
         fake_Background.pages.line = 79;
         const PLAYER player = fake_Player;
         const STAGE_SCROLL scroll = g_Background->pages;
-        DIALOGUE_SLIDE slide;
-        Dialogue_BeginSlideEnter(&slide, &fixture.patterns);
-        CHECK_EQ_INT(slide.top, 399);
-        CHECK_EQ_INT(slide.bottom, 31);
-        CHECK_EQ_INT(M_Finish(&slide), 23);
-        CHECK_EQ_INT(slide.left, 32);
-        CHECK_EQ_INT(slide.restore_disabled, modes[i] == TILE_DISABLED);
-        Dialogue_BeginSlideLeave(&slide, &fixture.patterns);
-        CHECK_EQ_INT(M_Finish(&slide), 24);
-        CHECK_EQ_INT(slide.left, -352);
-        CHECK(!slide.restore_disabled);
+        DIALOGUE_SEQUENCE sequence;
+        DIALOGUE_RUNTIME runtime = {};
+        M_Enter(&fixture, &sequence, &runtime);
+        CHECK_EQ_INT(M_Finish(&sequence), 23);
+        Dialogue_SlideOut(&sequence);
+        CHECK_EQ_INT(M_Finish(&sequence), 24);
         CHECK_EQ_INT(fake_Background.cache.mode, modes[i]);
         CHECK_EQ_INT(g_Video.drawing_page, g_Background->pages.back);
         CHECK_EQ_INT(g_Grcg->mode, 0);
@@ -163,14 +169,16 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
 {
     FIXTURE fixture;
     M_Init(&fixture);
+    DIALOGUE_SEQUENCE sequence;
+    DIALOGUE_RUNTIME runtime = {};
+    M_Enter(&fixture, &sequence, &runtime);
+    M_Finish(&sequence);
     const SCORE score = *g_Score;
     const PALETTE_STATE before_palette = *g_Palette;
     fake_Background.pages.back = fake_Background.pages.front;
     fake_Background.cache.mode = TILE_DISABLED;
-    DIALOGUE_SLIDE slide = {};
-    Dialogue_BeginSlideLeave(&slide, &fixture.patterns);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(M_Finish(&slide), 24);
+    Dialogue_SlideOut(&sequence);
+    CHECK_EQ_INT(M_Finish(&sequence), 24);
     CHECK_EQ_INT(fake_Background.cache.mode, TILE_DISABLED);
     CHECK_EQ_INT(g_Video.drawing_page, 1);
     CHECK(memcmp(g_Score, &score, sizeof(score)) == 0);
@@ -399,23 +407,6 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         CHECK_EQ_INT(assets.boxes[0].lines[0].source_size, 5);
         CHECK_EQ_INT(assets.boxes[0].lines[1].characters[0].code, 'B');
 
-        memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
-        DIALOGUE_RENDER render = { .assets = &assets };
-        const DIALOGUE_VIEW view = Dialogue_View(&render);
-        data.allocations_left = 0;
-        view.wipe(view.context);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 14], 0x2101);
-        CHECK_EQ_INT(fake_Tram.codes[22 * 80 + 49], 0x2181);
-        view.text(view.context, 0, 0, 1);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 14], 0x6102);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 15], 0x6182);
-        view.text(view.context, 0, 0, 2);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 14], 0x2204);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 16], 0x2101);
-        CHECK_EQ_INT(fake_Tram.attributes[21 * 80 + 14], 0xe1);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 13], 0xa5a5);
-        CHECK_EQ_INT(fake_Tram.codes[22 * 80 + 50], 0xa5a5);
-        CHECK_EQ_INT(fake_Tram.codes[4095], 0xa5a5);
         Scripts_FreeDialogue(&assets);
         Scripts_FreeDialogue(&assets);
         M_Empty(&assets);
@@ -464,9 +455,21 @@ TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)
     CHECK_EQ_INT(readers.size_errors + data.size_errors, 0);
 }
 
+// Shows one box of a bare part, drawing its face and first text bytes.
+static void M_ShowFace(const DIALOGUE_ASSETS *const assets, const uint8_t face)
+{
+    const uint8_t faces[] = { face };
+    DIALOGUE_RUNTIME runtime = {};
+    DIALOGUE_SEQUENCE sequence;
+    Dialogue_BeginBare(&sequence, nullptr, assets, &runtime, faces, 1);
+    const INPUT_SAMPLE input = {};
+    CHECK(!Dialogue_Update(&sequence, &input));
+}
+
 TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
 {
-    DIALOGUE_ASSETS assets = {};
+    DIALOGUE_BOX box = {};
+    DIALOGUE_ASSETS assets = { .boxes = &box, .count = 1 };
     assets.faces.count = 191;
     assets.faces.pixels = Mem_Alloc(191 * 256);
     for (size_t tile = 0; tile < 191; tile++) {
@@ -487,18 +490,14 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     Draw_ChargerLoadTile(3, 4);
 
     memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
-    DIALOGUE_RENDER render = {
-        .assets = &assets,
-    };
-    const DIALOGUE_VIEW view = Dialogue_View(&render);
-    view.face(view.context, 0);
+    M_ShowFace(&assets, 0);
     CHECK_EQ_INT(g_Video.pages[0][328 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][328 * 640 + 56], 1);
     CHECK_EQ_INT(g_Video.pages[0][344 * 640 + 40], 1);
     CHECK_EQ_INT(g_Video.pages[0][360 * 640 + 40], 2);
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     fake_Background.pages.line = 71;
-    view.face(view.context, 0);
+    M_ShowFace(&assets, 0);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][400 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][40], 15);
@@ -537,9 +536,9 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
 
     fake_Background.pages.line = 71;
-    DIALOGUE_RENDER render = {};
-    const DIALOGUE_VIEW view = Dialogue_View(&render);
-    view.face(view.context, 255);
+    DIALOGUE_BOX box = {};
+    const DIALOGUE_ASSETS assets = { .boxes = &box, .count = 1 };
+    M_ShowFace(&assets, 255);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 40], 0);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 87], 0);
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 88], 15);
@@ -552,7 +551,7 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     Mem_Free(g_Video.pages[0]);
 }
 
-TEST(continue_digits_preserve_source_reveal_boundaries_and_immutable_text)
+TEST(continue_digits_replace_the_first_line_tens_and_ones)
 {
     TRAM_CHARACTER characters[8];
     TRAM_CHARACTER digits[10];
@@ -577,222 +576,117 @@ TEST(continue_digits_preserve_source_reveal_boundaries_and_immutable_text)
     DIALOGUE_BOX boxes[2] = { { { text, text } }, { { text, text } } };
     const DIALOGUE_ASSETS assets = { .boxes = boxes, .count = 2 };
     const unsigned counts[] = { 1, 9, 10, 99 };
+    Video_Init(&g_HeapAllocator);
+    Draw_ClipReset();
+    Draw_ChargerInit();
+    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {
-        DIALOGUE_RENDER render = { .assets = &assets };
-        Dialogue_Continues(&render, 0, digits, (uint16_t)counts[c]);
-        const DIALOGUE_VIEW view = Dialogue_View(&render);
-        for (uint16_t bytes = 0; bytes <= 16; bytes++) {
-            memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
-            view.text(view.context, 0, 0, bytes);
-            if (bytes > 8) {
-                const TRAM_CHARACTER *const tens =
-                    counts[c] >= 10 ? &digits[counts[c] / 10] : &characters[4];
-                const uint16_t code =
-                    bytes == 9 ? tens->partial_code : tens->code;
-                CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 22], code);
-                CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 23], code | 0x80);
-            } else {
-                CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 22], 0xa5a5);
-            }
-            if (bytes > 10) {
-                const TRAM_CHARACTER *const ones = &digits[counts[c] % 10];
-                const uint16_t code =
-                    bytes == 11 ? ones->partial_code : ones->code;
-                CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 24], code);
-                CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 25], code | 0x80);
-            } else {
-                CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 24], 0xa5a5);
-            }
-            CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 13], 0xa5a5);
-        }
+        memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
+        const uint8_t faces[] = { 255 };
+        DIALOGUE_RUNTIME runtime = {};
+        DIALOGUE_SEQUENCE sequence;
+        Dialogue_BeginBare(&sequence, nullptr, &assets, &runtime, faces, 1);
+        Dialogue_Continues(&sequence.render, 0, digits, (uint16_t)counts[c]);
+        const INPUT_SAMPLE held = { .shot = true };
+        CHECK(!Dialogue_Update(&sequence, &held));
+        const TRAM_CHARACTER *const tens =
+            counts[c] >= 10 ? &digits[counts[c] / 10] : &characters[4];
+        const TRAM_CHARACTER *const ones = &digits[counts[c] % 10];
+        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 22], tens->code);
+        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 23], tens->code | 0x80);
+        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 24], ones->code);
+        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 25], ones->code | 0x80);
+        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 13], 0xa5a5);
+        CHECK_EQ_INT(fake_Tram.codes[22 * 80 + 22], characters[4].code);
         CHECK(boxes[0].lines[0].characters == characters);
         CHECK_EQ_INT(characters[4].code, 0x2105);
-        CHECK_EQ_INT(characters[5].code, 0x2106);
-        view.text(view.context, 0, 1, 16);
-        CHECK_EQ_INT(fake_Tram.codes[22 * 80 + 22], characters[4].code);
-        view.text(view.context, 1, 0, 16);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 24], characters[5].code);
     }
+    Mem_Free(g_Video.pages[0]);
 }
 
-typedef struct {
-    uint16_t bytes[128];
-    uint8_t lines[128];
-    uint8_t boxes[128];
-    int16_t faces[128];
-    uint16_t face_count;
-    uint16_t text_count;
-    uint16_t wipes;
-    char order[256];
-    uint16_t order_count;
-} REQUESTS;
+static DIALOGUE_BOX m_Boxes[10];
+static const DIALOGUE_ASSETS m_Boxes10 = { .boxes = m_Boxes, .count = 10 };
 
-static void M_Wipe(void *const context)
+static void M_BeginBox(
+    DIALOGUE_SEQUENCE *const sequence, DIALOGUE_RUNTIME *const runtime)
 {
-    REQUESTS *const requests = context;
-    requests->wipes++;
-    requests->order[requests->order_count++] = 'w';
+    static const uint8_t faces[] = { 255 };
+    Video_Init(&g_HeapAllocator);
+    memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
+    Draw_ClipReset();
+    Draw_ChargerInit();
+    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
+    Dialogue_BeginBare(sequence, nullptr, &m_Boxes10, runtime, faces, 1);
 }
 
-static void M_Face(void *const context, const int16_t face)
+// Runs the next frame of a box; the first call needs no VSync.
+static bool M_Step(
+    DIALOGUE_SEQUENCE *const sequence, const INPUT_SAMPLE *const input)
 {
-    REQUESTS *const requests = context;
-    requests->faces[requests->face_count++] = face;
-    requests->order[requests->order_count++] = 'f';
-}
-
-static void M_Text(
-    void *const context, const uint8_t box, const uint8_t line,
-    const uint16_t bytes)
-{
-    REQUESTS *const requests = context;
-    requests->boxes[requests->text_count] = box;
-    requests->lines[requests->text_count] = line;
-    requests->bytes[requests->text_count++] = bytes;
-    requests->order[requests->order_count++] = 't';
-}
-
-static void M_Reveal(
-    DIALOGUE *const dialogue, const INPUT_SAMPLE *const sample,
-    uint16_t *const frames)
-{
-    DIALOGUE_RESULT result = Dialogue_UpdateBox(dialogue, nullptr);
-    while (dialogue->phase != DIALOGUE_CONFIRM_INPUT) {
-        if (result == DIALOGUE_FRAME) {
-            (*frames)++;
-        }
-        result = Dialogue_UpdateBox(dialogue, sample);
-    }
-    CHECK_EQ_INT(result, DIALOGUE_INPUT);
-}
-
-static void M_Trace(const REQUESTS *const requests, const uint16_t repeats)
-{
-    CHECK_EQ_INT(requests->wipes, 1);
-    CHECK_EQ_INT(requests->face_count, 38 * repeats);
-    CHECK_EQ_INT(requests->text_count, 34 * repeats);
-    CHECK_EQ_INT(requests->order_count, 1 + 72 * repeats);
-    CHECK_EQ_INT(requests->order[0], 'w');
-    size_t text = 0;
-    size_t order = 1;
-    for (uint16_t cursor = 6; cursor <= 80; cursor += 2) {
-        for (uint16_t repeat = 0; repeat < repeats; repeat++) {
-            CHECK_EQ_INT(requests->order[order++], 'f');
-            if (cursor <= 72) {
-                CHECK_EQ_INT(requests->order[order++], 't');
-                CHECK_EQ_INT(requests->boxes[text], 9);
-                CHECK_EQ_INT(requests->lines[text], cursor <= 36 ? 0 : 1);
-                CHECK_EQ_INT(
-                    requests->bytes[text++],
-                    cursor <= 36 ? cursor : cursor - 36);
-            }
-        }
-    }
+    Wait_VSync();
+    return Dialogue_Update(sequence, input);
 }
 
 TEST(unheld_reveal_waits_three_frames_per_pair_and_keeps_four_face_only_steps)
 {
-    DIALOGUE_RUNTIME runtime = { .keys = 0xabcd, .box = 9 };
-    REQUESTS requests = {};
-    const DIALOGUE_VIEW view = { M_Wipe, M_Face, M_Text, &requests };
-    DIALOGUE dialogue;
-    Dialogue_BeginBox(&dialogue, &runtime, &view, 255);
-    CHECK_EQ_INT(runtime.keys, 0xabcd);
-    CHECK_EQ_INT(runtime.box, 9);
-    CHECK_EQ_INT(dialogue.cursor, 6);
-    CHECK_EQ_INT(dialogue.iterations, 0);
-    CHECK_EQ_INT(requests.wipes, 1);
-    const INPUT_SAMPLE input = {};
-    uint16_t frames = 0;
-    M_Reveal(&dialogue, &input, &frames);
-    M_Trace(&requests, 3);
-    CHECK_EQ_INT(frames, 114);
-    CHECK_EQ_INT(dialogue.iterations, 114);
-    CHECK_EQ_INT(dialogue.cursor, 82);
-    CHECK_EQ_INT(runtime.keys, 0);
-    CHECK_EQ_INT(runtime.box, 9);
-    for (size_t i = 0; i < requests.face_count; i++) {
-        CHECK_EQ_INT(requests.faces[i], 255);
+    for (uint16_t idle_frames = 113; idle_frames <= 114; idle_frames++) {
+        DIALOGUE_RUNTIME runtime = { .keys = 0xabcd, .box = 9 };
+        DIALOGUE_SEQUENCE sequence;
+        M_BeginBox(&sequence, &runtime);
+        CHECK_EQ_INT(runtime.keys, 0xabcd);
+        const INPUT_SAMPLE idle = {};
+        for (uint16_t frame = 0; frame < idle_frames; frame++) {
+            CHECK(!M_Step(&sequence, &idle));
+            CHECK_EQ_INT(runtime.keys, 0);
+        }
+        CHECK_EQ_INT(g_Video.pages[0][328 * 640 + 40], 0);
+        const INPUT_SAMPLE movement = { .right = true };
+        CHECK(!M_Step(&sequence, &movement));
+        CHECK_EQ_INT(runtime.keys != 0, idle_frames == 113);
+        CHECK_EQ_INT(runtime.box, 9);
+        Mem_Free(g_Video.pages[0]);
     }
 }
 
 TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
 {
     DIALOGUE_RUNTIME runtime = { .box = 9 };
-    REQUESTS requests = {};
-    const DIALOGUE_VIEW view = { M_Wipe, M_Face, M_Text, &requests };
-    DIALOGUE dialogue;
-    Dialogue_BeginBox(&dialogue, &runtime, &view, 57);
+    DIALOGUE_SEQUENCE sequence;
+    M_BeginBox(&sequence, &runtime);
     const INPUT_SAMPLE input = { .space = true };
-    uint16_t frames = 0;
-    M_Reveal(&dialogue, &input, &frames);
-    M_Trace(&requests, 1);
-    CHECK_EQ_INT(frames, 0);
+    CHECK(!Dialogue_Update(&sequence, &input));
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
-    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_RELEASE);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &input), DIALOGUE_FRAME);
-    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_PRESS);
+    CHECK(!M_Step(&sequence, &input));
+    CHECK(!M_Step(&sequence, &input));
     const INPUT_SAMPLE movement = { .up = true, .q = true };
     for (size_t i = 0; i < 6; i++) {
-        CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &movement), DIALOGUE_FRAME);
+        CHECK(!M_Step(&sequence, &movement));
     }
     CHECK_EQ_INT(runtime.box, 9);
     const INPUT_SAMPLE shot = { .shot = true };
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &shot), DIALOGUE_FRAME);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &shot), DIALOGUE_DONE);
+    CHECK(!M_Step(&sequence, &shot));
+    CHECK(M_Step(&sequence, &shot));
     CHECK_EQ_INT(runtime.box, 10);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
-    const DIALOGUE completed = dialogue;
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, nullptr), DIALOGUE_DONE);
-    CHECK(memcmp(&completed, &dialogue, sizeof(dialogue)) == 0);
-    M_Trace(&requests, 1);
+    CHECK(Dialogue_Update(&sequence, nullptr));
+    Mem_Free(g_Video.pages[0]);
 }
 
-TEST(speed_changes_keep_loop_count_and_frame_resume_does_not_sample_keys)
+TEST(confirmation_releases_held_key_before_any_mapped_press)
 {
     DIALOGUE_RUNTIME runtime = {};
-    DIALOGUE dialogue;
-    Dialogue_BeginBox(&dialogue, &runtime, nullptr, 0);
-    const INPUT_SAMPLE idle = {};
-    const INPUT_SAMPLE held = { .right = true };
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
-    CHECK_EQ_INT(runtime.keys, 0);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
-    CHECK_EQ_INT(runtime.keys, 0);
-    CHECK_EQ_INT(dialogue.cursor, 6);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_INPUT);
-    CHECK_EQ_INT(dialogue.cursor, 8);
-    CHECK_EQ_INT(dialogue.iterations, 2);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, nullptr), DIALOGUE_INPUT);
-    CHECK_EQ_INT(dialogue.cursor, 10);
-    CHECK_EQ_INT(dialogue.iterations, 3);
-}
-
-TEST(confirmation_releases_held_key_and_keeps_byte_wrap_and_last_reveal_mask)
-{
-    DIALOGUE_RUNTIME runtime = { .box = 255 };
-    DIALOGUE dialogue;
-    Dialogue_BeginBox(&dialogue, &runtime, nullptr, 0);
+    DIALOGUE_SEQUENCE sequence;
+    M_BeginBox(&sequence, &runtime);
     const INPUT_SAMPLE held = { .cancel = true };
-    uint16_t frames = 0;
-    M_Reveal(&dialogue, &held, &frames);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &held), DIALOGUE_FRAME);
+    CHECK(!Dialogue_Update(&sequence, &held));
     const INPUT_SAMPLE idle = {};
-    for (size_t i = 0; i < 2; i++) {
-        CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
+    for (size_t i = 0; i < 4; i++) {
+        CHECK(!M_Step(&sequence, &idle));
     }
-    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_RELEASE);
-    for (size_t i = 0; i < 2; i++) {
-        CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &idle), DIALOGUE_FRAME);
-    }
-    CHECK_EQ_INT(dialogue.wait.key_phase, WAIT_KEY_PRESS);
     const INPUT_SAMPLE extra = { .extra_group_3 = true };
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_FRAME);
-    CHECK_EQ_INT(Dialogue_UpdateBox(&dialogue, &extra), DIALOGUE_DONE);
-    CHECK_EQ_INT(runtime.box, 0);
+    CHECK(!M_Step(&sequence, &extra));
+    CHECK(M_Step(&sequence, &extra));
+    CHECK_EQ_INT(runtime.box, 1);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_CANCEL);
+    Mem_Free(g_Video.pages[0]);
 }

@@ -97,12 +97,14 @@ static bool M_Title(void)
     }
 }
 
+// Returns to the menu after the score view or the music room.
+static MAIN_MENU_EVENTS M_Resume(uint16_t keys);
+
 static MAIN_MENU_EVENTS M_Scores(const uint16_t keys)
 {
     const HIGH_SCORE_VIEW_EVENTS events = Scores_UpdateView(keys);
     if (events.done) {
-        m_Opening.program.phase = OPENING_SUSPENDED;
-        return Opening_Resume(0);
+        return M_Resume(0);
     }
     M_Delay(events.wait_frames);
     return (MAIN_MENU_EVENTS) {};
@@ -126,8 +128,7 @@ static MAIN_MENU_EVENTS M_Music(const uint16_t keys)
 {
     const MUSIC_ROOM_EVENTS events = MusicRoom_Update(keys);
     if (events.done) {
-        m_Opening.program.phase = OPENING_SUSPENDED;
-        return Opening_Resume(0);
+        return M_Resume(0);
     }
     if (events.wait_frame) {
         M_Delay(1);
@@ -227,6 +228,12 @@ static MAIN_MENU_EVENTS M_MenuEvents(
         }
     }
     return events;
+}
+
+static MAIN_MENU_EVENTS M_Resume(const uint16_t keys)
+{
+    m_Opening.program.phase = OPENING_MENU;
+    return M_MenuEvents(MainMenu_Resume(keys), keys);
 }
 
 static bool M_LogoTick(void)
@@ -662,15 +669,6 @@ OPENING_EVENTS Opening_Update(
         .menu = menu,
         .hide_text = m_Opening.program.phase == OPENING_LOGO,
     };
-}
-
-MAIN_MENU_EVENTS Opening_Resume(const uint16_t keys)
-{
-    if (m_Opening.program.phase != OPENING_SUSPENDED) {
-        return (MAIN_MENU_EVENTS) {};
-    }
-    m_Opening.program.phase = OPENING_MENU;
-    return M_MenuEvents(MainMenu_Resume(keys), keys);
 }
 
 void Opening_Shutdown(void)

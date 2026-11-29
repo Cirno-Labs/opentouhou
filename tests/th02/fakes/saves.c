@@ -6,43 +6,6 @@
 
 FAKE_SAVES fake_Saves;
 
-void Saves_DefaultScores(HIGH_SCORES *scores)
-{
-    Fake_Called("Saves_DefaultScores");
-}
-
-RESULT Saves_ReadSection(READER *reader, HIGH_SCORE_SECTION *out)
-{
-    Fake_Called("Saves_ReadSection");
-    return Fake_GetReturn("Saves_ReadSection", 0) != 0
-        ? FAIL("Saves_ReadSection fake failure")
-        : OK;
-}
-
-RESULT Saves_WriteSection(WRITER *writer, const HIGH_SCORE_SECTION *section)
-{
-    Fake_Called("Saves_WriteSection");
-    return Fake_GetReturn("Saves_WriteSection", 0) != 0
-        ? FAIL("Saves_WriteSection fake failure")
-        : OK;
-}
-
-RESULT Saves_ReadScores(READER *reader, HIGH_SCORES *out)
-{
-    Fake_Called("Saves_ReadScores");
-    return Fake_GetReturn("Saves_ReadScores", 0) != 0
-        ? FAIL("Saves_ReadScores fake failure")
-        : OK;
-}
-
-RESULT Saves_WriteScores(WRITER *writer, const HIGH_SCORES *scores)
-{
-    Fake_Called("Saves_WriteScores");
-    return Fake_GetReturn("Saves_WriteScores", 0) != 0
-        ? FAIL("Saves_WriteScores fake failure")
-        : OK;
-}
-
 void Saves_GetClears(const HIGH_SCORES *scores, HIGH_SCORE_CLEARS *out)
 {
     Fake_Called("Saves_GetClears");
@@ -70,14 +33,6 @@ RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores)
     fake_Saves.written = *scores;
     return Fake_GetReturn("Saves_SaveScores", 0) != 0
         ? FAIL("Saves_SaveScores fake failure")
-        : OK;
-}
-
-RESULT Saves_ReadSettings(READER *reader, SETTINGS *out)
-{
-    Fake_Called("Saves_ReadSettings");
-    return Fake_GetReturn("Saves_ReadSettings", 0) != 0
-        ? FAIL("Saves_ReadSettings fake failure")
         : OK;
 }
 

@@ -27,11 +27,6 @@ void Player_ResetPosition(void)
     Fake_Called("Player_ResetPosition");
 }
 
-void Player_Move(uint8_t back, int16_t dx, int16_t dy)
-{
-    Fake_Called("Player_Move");
-}
-
 void Player_Invalidate(PLAYFIELD_PAGES pages, bool reduce_effects)
 {
     Fake_Called("Player_Invalidate");
@@ -56,17 +51,6 @@ void Player_Hit(void)
     fake_Player.hit = 1;
 }
 
-void Player_ClearHit(void)
-{
-    Fake_Called("Player_ClearHit");
-}
-
-void Player_Kill(void)
-{
-    Fake_Called("Player_Kill");
-    fake_Player.hit = 255;
-}
-
 void Player_BeginInvincibility(uint8_t frames)
 {
     Fake_Called("Player_BeginInvincibility");
@@ -80,11 +64,6 @@ void Player_SetPower(uint8_t power)
 void Player_AddPower(int16_t delta)
 {
     Fake_Called("Player_AddPower");
-}
-
-void Player_Respawn(void)
-{
-    Fake_Called("Player_Respawn");
 }
 
 void Player_SyncOptions(uint8_t from, uint8_t to)
@@ -112,35 +91,9 @@ void Player_PlaceOption(uint8_t page)
     Fake_Called("Player_PlaceOption");
 }
 
-void Player_SyncCurrent(uint8_t back)
-{
-    Fake_Called("Player_SyncCurrent");
-}
-
-void Player_MoveMissY(uint8_t back, int16_t dy)
-{
-    Fake_Called("Player_MoveMissY");
-}
-
-void Player_InitMiss(void)
-{
-    Fake_Called("Player_InitMiss");
-}
-
-void Player_ResetMissStage(void)
-{
-    Fake_Called("Player_ResetMissStage");
-}
-
 void Player_ClearMissGameOver(void)
 {
     Fake_Called("Player_ClearMissGameOver");
-}
-
-void Player_UpdateMiss(
-    PLAYFIELD_PAGES pages, const PATTERN_BANK *patterns, uint8_t start_bombs)
-{
-    Fake_Called("Player_UpdateMiss");
 }
 
 void Player_DrawScene(const PATTERN_BANK *const patterns)

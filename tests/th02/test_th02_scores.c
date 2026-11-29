@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_saves.h"
 #include "th02/screens/scores.h"
 #include "th02/wait.h"
 
@@ -20,7 +21,7 @@ static void M_BeginEntry(
     Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
-    Saves_DefaultScores(&f->scores);
+    TestSaves_Defaults(&f->scores);
     g_VSync.count2 = 65530;
     const SCORE_RUN run = { .score = score,
                             .stage = ending ? 127 : 2,
@@ -59,7 +60,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         input.shot = true;
         event = M_Frame(&input);
         CHECK_EQ_INT(event.result, HIGH_SCORE_ENTRY_FRAME);
-        CHECK_EQ_INT(record->name_glyphs[0], Scores_Alphabet(0, 0));
+        CHECK_EQ_INT(record->name_glyphs[0], 0xaa);
         input.shot = false;
         M_Frame(&input);
         M_Frame(&input);
@@ -169,7 +170,7 @@ static void M_InitView(VIEW_FIXTURE *const fixture)
     Draw_ChargerInit();
     Palette_Init();
     Palette_SetToneQuiet(50);
-    Saves_DefaultScores(&fixture->scores);
+    TestSaves_Defaults(&fixture->scores);
     for (int i = 0; i < 16; i++) {
         fixture->assets.palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
     }

@@ -1,11 +1,18 @@
 #include "th02/screens/title.h"
 
+#include "th02/audio.h"
+
 #include <string.h>
+
+typedef struct {
+    SOUND_EFFECT force_effect;
+    bool release_images;
+    bool complete;
+} TITLE_FLASH_EVENTS;
 
 typedef struct {
     const TITLE_FLASH_IMAGE *images;
     uint8_t frame;
-    bool active;
 } TITLE_FLASH;
 
 typedef enum {
@@ -78,26 +85,22 @@ static void M_Credits(void)
     Video_CopyPage(0);
 }
 
-TITLE_FLASH_EVENTS Title_BeginFlash(
+// Starts the 18-frame title flash, requesting the pillar effect first.
+static TITLE_FLASH_EVENTS M_BeginFlash(
     const TITLE_FLASH_IMAGE images[TITLE_FLASH_IMAGE_COUNT])
 {
     memset(&m_Flash, 0, sizeof(m_Flash));
 
     m_Flash.images = images;
-    m_Flash.active = true;
     return (TITLE_FLASH_EVENTS) { .force_effect = SOUND_EFFECT_PILLAR };
 }
 
-TITLE_FLASH_EVENTS Title_AdvanceFlash(void)
+// Advances the flash one frame; completion restores page zero.
+static TITLE_FLASH_EVENTS M_AdvanceFlash(void)
 {
     TITLE_FLASH_EVENTS events = { .force_effect = SOUND_EFFECT_NONE };
-    if (!m_Flash.active) {
-        events.complete = true;
-        return events;
-    }
     if (m_Flash.frame == 18) {
         Video_ShowPage(0);
-        m_Flash.active = false;
         m_Flash.images = nullptr;
         events.release_images = events.complete = true;
         return events;
@@ -180,14 +183,13 @@ TITLE_EVENTS Title_Step(void)
         m_Title.phase = TITLE_HOLD;
         break;
     case TITLE_HOLD: {
-        const TITLE_FLASH_EVENTS flash =
-            Title_BeginFlash(m_Title.assets->flash);
+        const TITLE_FLASH_EVENTS flash = M_BeginFlash(m_Title.assets->flash);
         M_Audio(&events, TITLE_FORCE_EFFECT, false, flash.force_effect);
         m_Title.phase = TITLE_FLASHING;
         break;
     }
     case TITLE_FLASHING: {
-        const TITLE_FLASH_EVENTS flash = Title_AdvanceFlash();
+        const TITLE_FLASH_EVENTS flash = M_AdvanceFlash();
         if (flash.complete) {
             events.release_images = flash.release_images ? 0x1c : 0;
             m_Title.phase = TITLE_CREDITS;

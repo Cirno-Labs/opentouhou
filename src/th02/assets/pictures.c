@@ -122,20 +122,7 @@ static RESULT M_LoadEnding(VFS *const files, ENDING_IMAGES *const out)
     return OK;
 }
 
-RESULT Pictures_LoadEnding(
-    VFS *const files, const ALLOCATOR *const allocator,
-    ENDING_IMAGES *const out)
-{
-    memset(out, 0, sizeof(*out));
-    out->allocator = *allocator;
-    const RESULT result = M_LoadEnding(files, out);
-    if (!IS_OK(result)) {
-        Pictures_FreeEnding(out);
-    }
-    return result;
-}
-
-void Pictures_FreeEnding(ENDING_IMAGES *const images)
+static void M_FreeEnding(ENDING_IMAGES *const images)
 {
     for (size_t i = 0; i < ENDING_IMAGE_COUNT; i++) {
         PI_IMAGE *const image = &images->images[i];
@@ -146,4 +133,17 @@ void Pictures_FreeEnding(ENDING_IMAGES *const images)
         }
     }
     memset(images, 0, sizeof(*images));
+}
+
+RESULT Pictures_LoadEnding(
+    VFS *const files, const ALLOCATOR *const allocator,
+    ENDING_IMAGES *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->allocator = *allocator;
+    const RESULT result = M_LoadEnding(files, out);
+    if (!IS_OK(result)) {
+        M_FreeEnding(out);
+    }
+    return result;
 }

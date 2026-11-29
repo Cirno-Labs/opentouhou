@@ -4,12 +4,6 @@
 
 #include <string.h>
 
-SPARKS fake_Sparks;
-const SPARKS *const g_Sparks = &fake_Sparks;
-
-WEATHER fake_Weather;
-const WEATHER *const g_Weather = &fake_Weather;
-
 void Effects_InitSparks(void)
 {
     Fake_Called("Effects_InitSparks");

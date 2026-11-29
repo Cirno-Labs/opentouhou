@@ -16,10 +16,10 @@ TEST(hud_score_keeps_first_quotient_and_separate_continue_cell)
         CHECK_EQ_INT(fake_Tram.codes[6 * 80 + x], 0x2057);
     }
     CHECK_EQ_INT(fake_Tram.codes[6 * 80 + 70], 0xa5a5);
-    Hud_Continues(6, 10);
+    const SCORE score = { .value = 10000000, .highest_continues = 3 };
+    Hud_Put(&score, 10, 0, 1);
     CHECK_EQ_INT(fake_Tram.codes[6 * 80 + 70], 0x2957);
-    Hud_Continues(6, -1);
-    CHECK_EQ_INT(fake_Tram.codes[6 * 80 + 70], 0x1f57);
+    CHECK_EQ_INT(fake_Tram.codes[4 * 80 + 70], 0x2357);
     Hud_Score(4, -1);
     CHECK_EQ_INT(fake_Tram.codes[4 * 80 + 68], 0x1f57);
 }

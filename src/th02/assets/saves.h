@@ -39,20 +39,6 @@ typedef struct {
     bool extra_unlocked;
 } HIGH_SCORE_CLEARS;
 
-// Fills the factory tables, names of six bullet glyphs dated 1900-01-01,
-// with no clears.
-void Saves_DefaultScores(HIGH_SCORES *scores);
-
-// Reads one section, checking its checksums but not its field ranges.
-RESULT Saves_ReadSection(READER *reader, HIGH_SCORE_SECTION *out);
-
-// Writes one section with fresh checksums.
-RESULT Saves_WriteSection(WRITER *writer, const HIGH_SCORE_SECTION *section);
-
-// Reads all five sections, Extra included; failure leaves out unchanged.
-RESULT Saves_ReadScores(READER *reader, HIGH_SCORES *out);
-RESULT Saves_WriteScores(WRITER *writer, const HIGH_SCORES *scores);
-
 // Returns the clears; Extra unlocks only with markers 318/118/218 in
 // sections 0..2, and Extra clears are bits 0..2 of section 3.
 void Saves_GetClears(const HIGH_SCORES *scores, HIGH_SCORE_CLEARS *out);
@@ -63,12 +49,13 @@ int8_t Saves_RecordClear(
     HIGH_SCORES *scores, uint8_t shot_type, bool extra,
     uint16_t continues_used);
 
+// Loads the user's HUUHI.DAT, or imports the original's while no
+// config.ini exists, or else the factory tables, and saves the result when
+// the user had none. A corrupt user file is removed, failing the load.
 RESULT Saves_LoadScores(VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 
 // Writes HUUHI.DAT to the user files, replacing it atomically.
 RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores);
-
-RESULT Saves_ReadSettings(READER *reader, SETTINGS *out);
 
 // Imports the original settings read-only when config.ini is absent; an
 // empty config.ini counts as present.

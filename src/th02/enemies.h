@@ -40,19 +40,12 @@ typedef struct {
     uint8_t count;
 } ENEMIES;
 
-extern const ENEMIES *const g_Enemies;
-
 // Clears the enemy pool, once per MAIN process.
 void Enemies_Init(void);
 
 // Frees every slot and resets the spawn line at stage start, keeping the
 // count and slot payloads.
 void Enemies_ResetStage(void);
-
-// Adds an enemy in slot; as in retail, count rises only when it was below
-// slot.
-void Enemies_Add(
-    uint8_t back, int16_t left, int16_t top, uint8_t slot, int16_t formation);
 
 // Spawns at most one row, when rows reaches it exactly, even while the
 // midboss suppresses its spawns.

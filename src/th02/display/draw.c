@@ -86,14 +86,14 @@ static RESULT M_ClipAxis(
     return OK;
 }
 
-void Draw_ClipInit(CLIP *const clip)
+static void M_ClipInit(CLIP *const clip)
 {
     *clip = (CLIP) { .right = VIDEO_WIDTH - 1, .bottom = VIDEO_HEIGHT - 1 };
 }
 
 void Draw_ClipReset(void)
 {
-    Draw_ClipInit(&m_Clip);
+    M_ClipInit(&m_Clip);
 }
 
 void Draw_ClipSetPlayfield(void)
@@ -104,28 +104,28 @@ void Draw_ClipSetPlayfield(void)
     m_Clip.bottom = 399;
 }
 
-void Draw_ClipSetSidePanel(void)
-{
-    Result_Ignore(Draw_ClipSet(&m_Clip, 416, 0, 639, 399));
-}
-
-void Draw_ClipSetSummonArea(void)
-{
-    Result_Ignore(Draw_ClipSet(&m_Clip, 32, 16, 416, 320));
-}
-
-void Draw_ClipSetScoreTable(void)
-{
-    Result_Ignore(Draw_ClipSet(&m_Clip, 128, 96, 512, 304));
-}
-
-RESULT Draw_ClipSet(
+static RESULT M_ClipSet(
     CLIP *const clip, const int16_t left, const int16_t top,
     const int16_t right, const int16_t bottom)
 {
     MUST(M_ClipAxis(left, right, VIDEO_WIDTH - 1, &clip->left, &clip->right));
     MUST(M_ClipAxis(top, bottom, VIDEO_HEIGHT - 1, &clip->top, &clip->bottom));
     return OK;
+}
+
+void Draw_ClipSetSidePanel(void)
+{
+    Result_Ignore(M_ClipSet(&m_Clip, 416, 0, 639, 399));
+}
+
+void Draw_ClipSetSummonArea(void)
+{
+    Result_Ignore(M_ClipSet(&m_Clip, 32, 16, 416, 320));
+}
+
+void Draw_ClipSetScoreTable(void)
+{
+    Result_Ignore(M_ClipSet(&m_Clip, 128, 96, 512, 304));
 }
 
 enum { M_LEFT = 1, M_RIGHT = 2, M_BOTTOM = 4, M_TOP = 8 };
@@ -259,7 +259,7 @@ void Draw_BoxFill(
     }
 }
 
-void Draw_HLine(
+static void M_HLine(
     const CLIP *const clip, const int16_t left, const int16_t right,
     const int16_t y)
 {
@@ -396,12 +396,12 @@ void Draw_RoundBoxFill(
     int32_t wy = 0;
     int32_t error = r;
     do {
-        Draw_HLine(clip, x1 - wx, x2 + wx, y1 - wy);
-        Draw_HLine(clip, x1 - wx, x2 + wx, y2 + wy);
+        M_HLine(clip, x1 - wx, x2 + wx, y1 - wy);
+        M_HLine(clip, x1 - wx, x2 + wx, y2 + wy);
         error = M_Signed16(error - (wy * 2 + 1));
         if (error < 0) {
-            Draw_HLine(clip, x1 - wy, x2 + wy, y1 - wx);
-            Draw_HLine(clip, x1 - wy, x2 + wy, y2 + wx);
+            M_HLine(clip, x1 - wy, x2 + wy, y1 - wx);
+            M_HLine(clip, x1 - wy, x2 + wy, y2 + wx);
             wx--;
             error = M_Signed16(error + wx * 2);
         }
@@ -750,18 +750,18 @@ void Draw_CircleFill(const int16_t x, const int16_t y, const uint16_t radius)
     int dy = 0;
     int error = radius;
     do {
-        Draw_HLine(
+        M_HLine(
             g_Clip, Math16_Wrap((int32_t)x - dx), Math16_Wrap((int32_t)x + dx),
             Math16_Wrap((int32_t)y - dy));
-        Draw_HLine(
+        M_HLine(
             g_Clip, Math16_Wrap((int32_t)x - dx), Math16_Wrap((int32_t)x + dx),
             Math16_Wrap((int32_t)y + dy));
         error -= dy * 2 + 1;
         if (error < 0) {
-            Draw_HLine(
+            M_HLine(
                 g_Clip, Math16_Wrap((int32_t)x - dy),
                 Math16_Wrap((int32_t)x + dy), Math16_Wrap((int32_t)y - dx));
-            Draw_HLine(
+            M_HLine(
                 g_Clip, Math16_Wrap((int32_t)x - dy),
                 Math16_Wrap((int32_t)x + dy), Math16_Wrap((int32_t)y + dx));
             dx--;

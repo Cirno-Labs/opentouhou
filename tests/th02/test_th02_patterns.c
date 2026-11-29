@@ -107,39 +107,16 @@ TEST(moving_append_cursor_keeps_later_slots_and_reset_frees_them)
     Patterns_Init(&bank, &allocator);
     const uint8_t pixels[8] = { 1 };
     CHECK(Result_Ignore(Patterns_Put(&bank, 140, 8, 1, pixels, 0)));
-    CHECK(Result_Ignore(Patterns_SetNext(&bank, 128)));
+    bank.next = 128;
     CHECK_EQ_INT(bank.entries[140].size, 0x0101);
     CHECK(!Result_Ignore(Patterns_Cancel(&bank, 140)));
     CHECK(Result_Ignore(Patterns_Put(&bank, 128, 8, 1, pixels, 0)));
     CHECK_EQ_INT(bank.next, 129);
     CHECK_EQ_INT(bank.entries[140].data[0], 128);
-    CHECK(!Result_Ignore(Patterns_SetNext(&bank, 513)));
-    CHECK_EQ_INT(bank.next, 129);
     Patterns_Reset(&bank);
     CHECK_EQ_INT(count.live_bytes, 0);
     CHECK_EQ_INT(count.frees, 2);
     CHECK_EQ_INT(bank.next, 0);
-}
-
-TEST(clean_uses_inclusive_bounds_and_preserves_other_patterns)
-{
-    PATTERN_BANK bank;
-    Patterns_Init(&bank, &g_HeapAllocator);
-    const uint8_t pixels[8] = {};
-    for (uint16_t slot = 0; slot < 6; slot += 2) {
-        CHECK(Result_Ignore(Patterns_Put(&bank, slot, 8, 1, pixels, 0)));
-    }
-    Patterns_Clean(&bank, 4, 2);
-    CHECK_EQ_INT(bank.next, 5);
-    Patterns_Clean(&bank, 1, 2);
-    CHECK(bank.entries[0].data != nullptr);
-    CHECK(bank.entries[2].data == nullptr);
-    CHECK(bank.entries[4].data != nullptr);
-    Patterns_Clean(&bank, 3, UINT16_MAX);
-    CHECK_EQ_INT(bank.next, 1);
-    Patterns_Clean(&bank, 0, UINT16_MAX);
-    CHECK_EQ_INT(bank.next, 0);
-    Patterns_Reset(&bank);
 }
 
 TEST(invalid_registration_preserves_bank_and_allocates_nothing)

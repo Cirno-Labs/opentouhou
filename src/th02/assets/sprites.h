@@ -107,22 +107,13 @@ typedef struct {
 RESULT Sprites_LoadMarisa(
     VFS *files, const ALLOCATOR *allocator, MARISA_ASSETS *out);
 
-// Frees the banks once no pattern slot points at them; accepts zeroed storage.
-void Sprites_FreeMarisa(MARISA_ASSETS *assets);
-
 // Loads Mima's three banks; the allocator must free individually.
 RESULT Sprites_LoadMima(
     VFS *files, const ALLOCATOR *allocator, MIMA_ASSETS *out);
 
-// Frees the banks once no pattern slot points at them; accepts zeroed storage.
-void Sprites_FreeMima(MIMA_ASSETS *assets);
-
 // Loads Sigma's banks; the allocator must free individually.
 RESULT Sprites_LoadSigma(
     VFS *files, const ALLOCATOR *allocator, SIGMA_ASSETS *out);
-
-// Frees the banks once no pattern slot points at them; accepts zeroed storage.
-void Sprites_FreeSigma(SIGMA_ASSETS *assets);
 
 // Loads the stage's tiles, map and sprites after startup slots 0..127; the
 // allocator must free individually. Failure leaves patterns unchanged.
@@ -130,32 +121,14 @@ RESULT Sprites_LoadStage(
     VFS *files, uint8_t stage, const ALLOCATOR *allocator,
     PATTERN_BANK *patterns, STAGE_ASSETS *out);
 
-// Frees the assets once nothing borrows them.
-void Sprites_FreeStage(STAGE_ASSETS *assets);
-
-// Loads the eight pre-shifted pellet masks.
-RESULT Sprites_LoadBullets(VFS *files, BULLET_IMAGES *out);
-
-// Loads the eight pre-shifted spark mask banks.
-RESULT Sprites_LoadSparks(VFS *files, SPARK_IMAGES *out);
-
-// Loads the point-number digits.
-RESULT Sprites_LoadPointNumbers(VFS *files, POINT_NUMBER_FONT *out);
-
 // Loads the gameplay sprites; the allocator must free individually.
 RESULT Sprites_LoadGameplay(
     VFS *files, const ALLOCATOR *allocator, GAMEPLAY_ASSETS *out);
-
-// Frees the sprites once nothing borrows them; accepts zeroed storage.
-void Sprites_FreeGameplay(GAMEPLAY_ASSETS *assets);
 
 // Loads the bomb sprites; the allocator must free individually.
 RESULT Sprites_LoadBomb(
     VFS *files, uint8_t shot_type, const ALLOCATOR *allocator,
     BOMB_ASSETS *out);
-
-// Frees the cache once nothing borrows it; accepts a zeroed cache.
-void Sprites_FreeBomb(BOMB_ASSETS *assets);
 
 // Fills out with the original's 16th bomb mask, read past bombs.bft's 15:
 // block slack, the next block's header (its segment as in the harness's

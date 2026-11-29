@@ -12,12 +12,6 @@ int32_t Scores_MainScore(int32_t internal_score, uint16_t continues)
     return (int32_t)Fake_GetReturn("Scores_MainScore", 0);
 }
 
-uint8_t Scores_Alphabet(uint8_t col, uint8_t row)
-{
-    Fake_Called("Scores_Alphabet");
-    return (uint8_t)Fake_GetReturn("Scores_Alphabet", 0);
-}
-
 void Scores_InitEntry(void)
 {
     Fake_Called("Scores_InitEntry");

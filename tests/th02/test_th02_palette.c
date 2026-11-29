@@ -30,12 +30,6 @@ TEST(stock_colors_match_pc98_index_bits)
     Palette_Show();
     CHECK_EQ_INT(g_Video.palette[1].blue, 255);
     CHECK_EQ_INT(g_Video.palette[8].red, 119);
-    Palette_SetToneQuiet(0);
-    M_FillColors(0);
-    Palette_Reset();
-    CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(g_Palette->colors[1][2], 255);
-    CHECK_EQ_INT(g_Video.palette[1].blue, 255);
 }
 
 TEST(import_keeps_raw_channels_and_does_not_change_the_display)

@@ -72,6 +72,3 @@ void Pictures_FreeBackdrop(STAGE_BACKDROP *backdrop);
 // included.
 RESULT Pictures_LoadEnding(
     VFS *files, const ALLOCATOR *allocator, ENDING_IMAGES *out);
-
-// Frees the images once nothing borrows them; accepts zeroed storage.
-void Pictures_FreeEnding(ENDING_IMAGES *images);

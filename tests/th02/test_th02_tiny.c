@@ -88,7 +88,7 @@ TEST(rejects_absent_hidden_and_odd_sized_patterns)
     CHECK(Result_Ignore(Patterns_Put(&bank, 4, 8, 1, pixels, 0)));
     CHECK(!Result_Ignore(Patterns_ConvertTiny(&bank, 4)));
     CHECK_EQ_INT(bank.entries[4].data[0], 0x80);
-    CHECK(Result_Ignore(Patterns_SetNext(&bank, 4)));
+    bank.next = 4;
     CHECK(!Result_Ignore(Patterns_ConvertTiny(&bank, 4)));
     CHECK_EQ_INT(bank.next, 4);
     Patterns_Reset(&bank);

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_saves.h"
 #include "th02/assets/saves.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
@@ -206,33 +207,6 @@ TEST(logo_palette_advances_before_the_next_wait)
     Arena_Free(&fixture.arena);
 }
 
-TEST(external_menu_actions_suspend_once_and_resume_before_the_outer_wait)
-{
-    FIXTURE fixture;
-    M_Init(&fixture);
-    M_Menu();
-    M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 2);
-    M_Edge(0);
-    const int32_t before = fixture.session.frame;
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_SCORES);
-    CHECK(!Opening_Sample().in_menu);
-    CHECK_EQ_INT(M_Edge(0).action, MAIN_MENU_NONE);
-    CHECK_EQ_INT(fixture.session.frame, before);
-    const MAIN_MENU_EVENTS resumed = Opening_Resume(0);
-    CHECK(resumed.wait_frame);
-    CHECK_EQ_INT(fixture.session.frame, before + 1);
-    CHECK(Opening_Sample().in_menu);
-    CHECK(!Opening_Sample().menu.main_ready);
-    Opening_Update(false, 0, false);
-    CHECK(!Opening_Sample().menu.main_ready);
-    M_Edge(0);
-    CHECK(Opening_Sample().menu.main_ready);
-    CHECK_EQ_INT(fixture.session.frame, before + 2);
-    CHECK_EQ_INT(Opening_Resume(0).action, MAIN_MENU_NONE);
-    Arena_Free(&fixture.arena);
-}
-
 TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
 {
     FIXTURE fixture;
@@ -271,7 +245,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Saves_DefaultScores(&fixture.scores);
+    TestSaves_Defaults(&fixture.scores);
     M_Begin(&fixture, &fixture.scores);
     M_Menu();
     M_Edge(GAME_KEY_DOWN);
@@ -358,7 +332,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
     for (int extra = 0; extra < 2; extra++) {
         FIXTURE fixture;
         M_Init(&fixture);
-        Saves_DefaultScores(&fixture.scores);
+        TestSaves_Defaults(&fixture.scores);
         fixture.assets.shots.background.view =
             (TITLE_FLASH_IMAGE) { fixture.assets.logo.pixels, 16, 2 };
         for (size_t i = 0; i < 3; i++) {
@@ -450,7 +424,7 @@ TEST(
 {
     FIXTURE f;
     M_Init(&f);
-    Saves_DefaultScores(&f.scores);
+    TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
     Opening_DemoStarted(2);
     g_VSync.edges = 400;
@@ -494,7 +468,7 @@ TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
 {
     FIXTURE f;
     M_Init(&f);
-    Saves_DefaultScores(&f.scores);
+    TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
     CHECK_EQ_INT(M_IdleDemo(&f), 1);
     f.session.demo_num = 3;
@@ -513,7 +487,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
 {
     FIXTURE f;
     M_Init(&f);
-    Saves_DefaultScores(&f.scores);
+    TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
     Opening_DemoStarted(1);
     Opening_BeginDemoReturn(GAME_KEY_CANCEL);
@@ -539,7 +513,7 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
 {
     FIXTURE f;
     M_Init(&f);
-    Saves_DefaultScores(&f.scores);
+    TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
     CHECK_EQ_INT(Saves_RecordClear(&f.scores, 0, false, 0), 0);
     CHECK_EQ_INT(Saves_RecordClear(&f.scores, 1, false, 0), 1);

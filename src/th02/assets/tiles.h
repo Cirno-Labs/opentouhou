@@ -40,9 +40,6 @@ typedef struct {
 // Loads an MPN's indexed tiles and palette.
 RESULT Tiles_LoadSheet(READER *reader, const ALLOCATOR *allocator, MPN *out);
 
-// Loads a map, skipping its unchecked ten-byte header.
-RESULT Tiles_LoadMap(READER *reader, const ALLOCATOR *allocator, MAP *out);
-
 // Loads stage N's map and tiles; the allocator must free individually.
 RESULT Tiles_Load(
     VFS *files, uint8_t stage, const ALLOCATOR *allocator,

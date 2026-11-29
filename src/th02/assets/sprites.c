@@ -53,6 +53,13 @@ static RESULT M_AppendBfnt(
     return registered;
 }
 
+static void M_FreeMarisa(MARISA_ASSETS *const assets)
+{
+    Patterns_Reset(&assets->summon);
+    Patterns_Reset(&assets->combat);
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Sprites_LoadMarisa(
     VFS *const files, const ALLOCATOR *const allocator,
     MARISA_ASSETS *const out)
@@ -75,16 +82,9 @@ RESULT Sprites_LoadMarisa(
             &out->has_combat_palette);
     }
     if (!IS_OK(result)) {
-        Sprites_FreeMarisa(out);
+        M_FreeMarisa(out);
     }
     return result;
-}
-
-void Sprites_FreeMarisa(MARISA_ASSETS *const assets)
-{
-    Patterns_Reset(&assets->summon);
-    Patterns_Reset(&assets->combat);
-    memset(assets, 0, sizeof(*assets));
 }
 
 typedef struct {
@@ -98,6 +98,14 @@ static const M_MIMA_FILE m_MimaFiles[] = {
     { MIMA_BANK_FIRST, "stage3_b.btt" },
     { MIMA_BANK_SECOND, "mima2.bft" },
 };
+
+static void M_FreeMima(MIMA_ASSETS *const assets)
+{
+    for (int i = 0; i < MIMA_BANK_COUNT; i++) {
+        Patterns_Reset(&assets->patterns[i]);
+    }
+    memset(assets, 0, sizeof(*assets));
+}
 
 RESULT Sprites_LoadMima(
     VFS *const files, const ALLOCATOR *const allocator, MIMA_ASSETS *const out)
@@ -115,16 +123,14 @@ RESULT Sprites_LoadMima(
             out->palettes[file->bank], &out->has_palette[file->bank]);
     }
     if (!IS_OK(result)) {
-        Sprites_FreeMima(out);
+        M_FreeMima(out);
     }
     return result;
 }
 
-void Sprites_FreeMima(MIMA_ASSETS *const assets)
+static void M_FreeSigma(SIGMA_ASSETS *const assets)
 {
-    for (int i = 0; i < MIMA_BANK_COUNT; i++) {
-        Patterns_Reset(&assets->patterns[i]);
-    }
+    Patterns_Reset(&assets->patterns);
     memset(assets, 0, sizeof(*assets));
 }
 
@@ -142,15 +148,9 @@ RESULT Sprites_LoadSigma(
             &out->has_palette);
     }
     if (!IS_OK(result)) {
-        Sprites_FreeSigma(out);
+        M_FreeSigma(out);
     }
     return result;
-}
-
-void Sprites_FreeSigma(SIGMA_ASSETS *const assets)
-{
-    Patterns_Reset(&assets->patterns);
-    memset(assets, 0, sizeof(*assets));
 }
 
 static RESULT M_StageLoad(
@@ -209,6 +209,23 @@ static RESULT M_StageRegister(
     return OK;
 }
 
+static void M_FreeStage(STAGE_ASSETS *const assets)
+{
+    Tiles_Free(&assets->background);
+    Allocator_Free(
+        &assets->allocator, (void *)assets->data.map, assets->data.map_count);
+    Allocator_Free(
+        &assets->allocator, (void *)assets->data.formations,
+        assets->data.formation_count * sizeof(STAGE_FORMATION));
+    Allocator_Free(
+        &assets->allocator, (void *)assets->data.scripts,
+        assets->data.script_count * sizeof(STAGE_SCRIPT));
+    Allocator_Free(
+        &assets->allocator, (void *)assets->data.lines,
+        assets->data.line_count * sizeof(STAGE_LINE));
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Sprites_LoadStage(
     VFS *const files, const uint8_t stage, const ALLOCATOR *const allocator,
     PATTERN_BANK *const patterns, STAGE_ASSETS *const out)
@@ -226,29 +243,12 @@ RESULT Sprites_LoadStage(
     Patterns_Reset(loaded);
     Mem_Free(loaded);
     if (!IS_OK(result)) {
-        Sprites_FreeStage(out);
+        M_FreeStage(out);
     }
     return result;
 }
 
-void Sprites_FreeStage(STAGE_ASSETS *const assets)
-{
-    Tiles_Free(&assets->background);
-    Allocator_Free(
-        &assets->allocator, (void *)assets->data.map, assets->data.map_count);
-    Allocator_Free(
-        &assets->allocator, (void *)assets->data.formations,
-        assets->data.formation_count * sizeof(STAGE_FORMATION));
-    Allocator_Free(
-        &assets->allocator, (void *)assets->data.scripts,
-        assets->data.script_count * sizeof(STAGE_SCRIPT));
-    Allocator_Free(
-        &assets->allocator, (void *)assets->data.lines,
-        assets->data.line_count * sizeof(STAGE_LINE));
-    memset(assets, 0, sizeof(*assets));
-}
-
-RESULT Sprites_LoadBullets(VFS *const files, BULLET_IMAGES *const out)
+static RESULT M_LoadBullets(VFS *const files, BULLET_IMAGES *const out)
 {
     memset(out, 0, sizeof(*out));
     uint8_t *pellet;
@@ -271,7 +271,7 @@ RESULT Sprites_LoadBullets(VFS *const files, BULLET_IMAGES *const out)
     return result;
 }
 
-RESULT Sprites_LoadSparks(VFS *const files, SPARK_IMAGES *const out)
+static RESULT M_LoadSparks(VFS *const files, SPARK_IMAGES *const out)
 {
     memset(out, 0, sizeof(*out));
     uint8_t *sparks;
@@ -297,7 +297,7 @@ RESULT Sprites_LoadSparks(VFS *const files, SPARK_IMAGES *const out)
     return result;
 }
 
-RESULT Sprites_LoadPointNumbers(VFS *const files, POINT_NUMBER_FONT *const out)
+static RESULT M_LoadPointNumbers(VFS *const files, POINT_NUMBER_FONT *const out)
 {
     memset(out, 0, sizeof(*out));
     uint8_t *glyphs;
@@ -334,9 +334,9 @@ static RESULT M_RegisterSheet(
 
 static RESULT M_GameplayLoad(VFS *const files, GAMEPLAY_ASSETS *const assets)
 {
-    MUST(Sprites_LoadPointNumbers(files, &assets->numbers));
-    MUST(Sprites_LoadSparks(files, &assets->sparks));
-    MUST(Sprites_LoadBullets(files, &assets->bullets));
+    MUST(M_LoadPointNumbers(files, &assets->numbers));
+    MUST(M_LoadSparks(files, &assets->sparks));
+    MUST(M_LoadBullets(files, &assets->bullets));
     MUST(Scripts_LoadBonusLabels(&assets->patterns.allocator, &assets->bonus));
     MUST(Scripts_LoadDialogueScripts(&assets->bosses.scripts));
     MUST(Scripts_LoadPauseLabels(&assets->patterns.allocator, &assets->pause));
@@ -372,6 +372,22 @@ static RESULT M_GameplayLoad(VFS *const files, GAMEPLAY_ASSETS *const assets)
     return Sprites_LoadGaiji(files, VFS_IN_MEMORY, &assets->gaiji);
 }
 
+static void M_FreeGameplay(GAMEPLAY_ASSETS *const assets)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(assets->bosses.stages); i++) {
+        Scripts_FreeDialogue(&assets->bosses.stages[i]);
+    }
+    M_FreeMarisa(&assets->bosses.marisa);
+    M_FreeMima(&assets->bosses.mima);
+    M_FreeSigma(&assets->bosses.sigma);
+    Scripts_FreePauseLabels(&assets->pause);
+    Scripts_FreeStageTitles(&assets->titles);
+    Scripts_FreeBonusLabels(&assets->bonus);
+    Pictures_FreeBackdrop(&assets->backdrop);
+    Patterns_Reset(&assets->patterns);
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Sprites_LoadGameplay(
     VFS *const files, const ALLOCATOR *const allocator,
     GAMEPLAY_ASSETS *const out)
@@ -380,25 +396,9 @@ RESULT Sprites_LoadGameplay(
     Patterns_Init(&out->patterns, allocator);
     const RESULT result = M_GameplayLoad(files, out);
     if (!IS_OK(result)) {
-        Sprites_FreeGameplay(out);
+        M_FreeGameplay(out);
     }
     return result;
-}
-
-void Sprites_FreeGameplay(GAMEPLAY_ASSETS *const assets)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(assets->bosses.stages); i++) {
-        Scripts_FreeDialogue(&assets->bosses.stages[i]);
-    }
-    Sprites_FreeMarisa(&assets->bosses.marisa);
-    Sprites_FreeMima(&assets->bosses.mima);
-    Sprites_FreeSigma(&assets->bosses.sigma);
-    Scripts_FreePauseLabels(&assets->pause);
-    Scripts_FreeStageTitles(&assets->titles);
-    Scripts_FreeBonusLabels(&assets->bonus);
-    Pictures_FreeBackdrop(&assets->backdrop);
-    Patterns_Reset(&assets->patterns);
-    memset(assets, 0, sizeof(*assets));
 }
 
 static RESULT M_Bytes(
@@ -452,6 +452,16 @@ static RESULT M_BombLoad(
     return OK;
 }
 
+static void M_FreeBomb(BOMB_ASSETS *const assets)
+{
+    if (assets->illustration.pixels != nullptr) {
+        Allocator_Free(
+            assets->allocator, assets->illustration.pixels,
+            (size_t)assets->illustration.width * assets->illustration.height);
+    }
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Sprites_LoadBomb(
     VFS *const files, const uint8_t shot_type, const ALLOCATOR *const allocator,
     BOMB_ASSETS *const out)
@@ -460,19 +470,9 @@ RESULT Sprites_LoadBomb(
     out->allocator = allocator;
     const RESULT result = M_BombLoad(files, shot_type, out);
     if (!IS_OK(result)) {
-        Sprites_FreeBomb(out);
+        M_FreeBomb(out);
     }
     return result;
-}
-
-void Sprites_FreeBomb(BOMB_ASSETS *const assets)
-{
-    if (assets->illustration.pixels != nullptr) {
-        Allocator_Free(
-            assets->allocator, assets->illustration.pixels,
-            (size_t)assets->illustration.width * assets->illustration.height);
-    }
-    memset(assets, 0, sizeof(*assets));
 }
 
 #define M_NEXT_BLOCK 0x72f3

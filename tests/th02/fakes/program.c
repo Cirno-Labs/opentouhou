@@ -6,29 +6,29 @@
 
 PROGRAM_HOOKS g_ProgramHooks;
 
-const GAME_DESC g_GameDesc = {
-    .id = "th02",
-    .init = Program_Init,
-    .tick = Program_Tick,
-    .shutdown = Program_Shutdown,
-};
-
-RESULT Program_Init(void)
+static RESULT M_Init(void)
 {
     Fake_Called("Program_Init");
     return OK;
 }
 
-bool Program_Tick(const void *const input)
+static bool M_Tick(const void *const input)
 {
     Fake_Called("Program_Tick");
     return false;
 }
 
-void Program_Shutdown(void)
+static void M_Shutdown(void)
 {
     Fake_Called("Program_Shutdown");
 }
+
+const GAME_DESC g_GameDesc = {
+    .id = "th02",
+    .init = M_Init,
+    .tick = M_Tick,
+    .shutdown = M_Shutdown,
+};
 
 void Program_EnableLiveClock(void)
 {

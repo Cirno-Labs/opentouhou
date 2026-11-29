@@ -51,14 +51,6 @@ void Draw_ChargerSetPlanes(uint8_t planes);
 // Disables charging, keeping the tile bytes.
 void Draw_ChargerOff(void);
 
-// Initializes inclusive screen bounds (0,0)..(639,399).
-void Draw_ClipInit(CLIP *clip);
-
-// Sets the bounds to a rectangle within the screen; failure on Y still
-// sets X, as in retail.
-RESULT Draw_ClipSet(
-    CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom);
-
 // Resets g_Clip to the full screen.
 void Draw_ClipReset(void);
 
@@ -77,10 +69,6 @@ void Draw_ClipSetScoreTable(void);
 // Fills an inclusive box, clipped in signed-word coordinates that wrap.
 void Draw_BoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom);
-
-// Draws a horizontal line; unlike Draw_BoxFill, X orders after the clip
-// origin.
-void Draw_HLine(const CLIP *clip, int16_t left, int16_t right, int16_t y);
 
 // Draws a clipped vertical line.
 void Draw_VLine(const CLIP *clip, int16_t x, int16_t top, int16_t bottom);

@@ -185,12 +185,18 @@ TEST(accepts_absent_rhythm_and_bounds_memo_counts)
     M_Reject(bytes, sizeof(bytes));
 }
 
+static const char *const m_Paths[MUSIC_SONG_COUNT] = {
+    "stage0.m", "stage1.m", "stage2.m", "stage3.m", "stage4.m",
+    "stage5.m", "boss1.m",  "boss2.m",  "boss3.m",  "boss4.m",
+    "boss5.m",  "mima.m",   "op.m",     "end1.m",   "ending.m",
+};
+
 TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
 {
     char *const directory = TestDir_Prepare("music-assets");
     uint8_t bytes[M_SIZE];
     M_Song(bytes);
-    char *path = TestDir_Join(directory, Music_Path(MUSIC_STAGE0));
+    char *path = TestDir_Join(directory, m_Paths[MUSIC_STAGE0]);
     TestDir_Write(path, bytes, sizeof(bytes));
     Mem_Free(path);
     VFS *files = Vfs_Create(&g_HeapAllocator);
@@ -203,7 +209,7 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
     CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
     Arena_Reset(&arena);
     for (int i = 1; i < MUSIC_SONG_COUNT; i++) {
-        path = TestDir_Join(directory, Music_Path((MUSIC_ID)i));
+        path = TestDir_Join(directory, m_Paths[i]);
         TestDir_Write(path, bytes, sizeof(bytes));
         Mem_Free(path);
     }
@@ -221,7 +227,5 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
         Pmd_Stop(pmd);
     }
     Arena_Free(&arena);
-    CHECK(Music_Path((MUSIC_ID)-1) == nullptr);
-    CHECK(Music_Path(MUSIC_SONG_COUNT) == nullptr);
     Mem_Free(directory);
 }

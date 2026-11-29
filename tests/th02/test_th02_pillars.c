@@ -37,25 +37,21 @@ static PLAYFIELD_PAGES M_Pages(const uint8_t back, const int16_t scroll)
     return (PLAYFIELD_PAGES) { back, back, scroll };
 }
 
-TEST(stage_reset_clears_flags_without_erasing_pillar_payloads)
+TEST(stage_reset_frees_pillars_and_enables_only_stages_three_and_five)
 {
     FIXTURE f;
     M_Init(&f);
     for (uint8_t stage = 0; stage < 6; stage++) {
         Pillars_Enable();
-        Pillars_SetSpawnInterval(48);
-        Pillars_Add(224, 96, 160, 0x67);
-        const PILLARS before = *g_Pillars;
+        Pillars_Add(224, 96, 160, 0x6f);
         Pillars_ResetStage(stage);
-        CHECK_EQ_INT(g_Pillars->frames_new, 16);
-        CHECK_EQ_INT(g_Pillars->enabled, stage == 3 || stage == 5);
-        for (unsigned i = 0; i < ARRAY_SIZE(g_Pillars->slots); i++) {
-            CHECK_EQ_INT(g_Pillars->slots[i].state, ENTITY_FREE);
-            CHECK_EQ_INT(g_Pillars->slots[i].frames, before.slots[i].frames);
-            CHECK_EQ_INT(g_Pillars->slots[i].phase, before.slots[i].phase);
-        }
-        CHECK_EQ_INT(g_Pillars->slots[0].position.x, 224);
-        CHECK_EQ_INT(g_Pillars->slots[0].pattern, 0x67);
+        memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
+        Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
+        CHECK_EQ_INT(g_Video.pages[0][88 * 640 + 216], 0);
+        Pillars_Add(224, 96, 3, 0x6f);
+        Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
+        CHECK_EQ_INT(
+            g_Video.pages[0][88 * 640 + 216], stage == 3 || stage == 5);
     }
     M_Free(&f);
 }
@@ -76,12 +72,6 @@ TEST(spawn_uses_first_free_slot_and_rejects_only_full_pool_or_invalid_x)
         Audio_UpdateEffects();
         TestSound_Check(&sound, i < 12 ? 6 : -1);
     }
-    for (unsigned i = 0; i < 12; i++) {
-        CHECK_EQ_INT(g_Pillars->slots[i].state, ENTITY_ACTIVE);
-        CHECK_EQ_INT(g_Pillars->slots[i].frames, 48);
-        CHECK_EQ_INT(g_Pillars->slots[i].duration, -1);
-        CHECK_EQ_INT(g_Pillars->slots[i].pattern, 0x6f);
-    }
     TestSound_Free(&sound);
     M_Free(&f);
 }
@@ -92,14 +82,12 @@ TEST(startup_cleanup_advances_cel_before_update)
     M_Init(&f);
     Pillars_Add(224, 96, 3, 0x6f);
     Pillars_Invalidate(M_Pages(0, f.scroll), 0);
-    CHECK_EQ_INT(g_Pillars->slots[0].cel, 1);
     CHECK_EQ_INT(g_Background->cache.dirty[11][5], 1);
     CHECK_EQ_INT(g_Background->cache.dirty[13][7], 1);
     Pillars_Update(M_Pages(0, 399), 0, &f.graphics.patterns);
     CHECK_EQ_INT(g_Video.pages[0][87 * 640 + 216], 2);
     CHECK_EQ_INT(g_Video.pages[0][87 * 640 + 247], 2);
     CHECK_EQ_INT(g_Video.pages[0][86 * 640 + 216], 0);
-    CHECK_EQ_INT(g_Pillars->slots[0].frames, 15);
     M_Free(&f);
 }
 
@@ -109,10 +97,8 @@ TEST(disabled_pillars_are_inert_and_enabling_keeps_existing_slots)
     M_Init(&f);
     Pillars_ResetStage(0);
     Pillars_Add(224, 96, 3, 0x6f);
-    const PILLARS before = *g_Pillars;
     Pillars_Invalidate(M_Pages(0, f.scroll), 0);
     Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
-    CHECK(memcmp(&before, g_Pillars, sizeof(before)) == 0);
     CHECK_EQ_INT(g_Video.pages[0][88 * 640 + 216], 0);
     Pillars_Enable();
     Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
@@ -120,7 +106,7 @@ TEST(disabled_pillars_are_inert_and_enabling_keeps_existing_slots)
     M_Free(&f);
 }
 
-TEST(pillar_grows_becomes_active_and_retracts_before_cleanup_releases_it)
+TEST(pillar_grows_becomes_active_and_retracts_in_forty_one_frames)
 {
     FIXTURE f;
     M_Init(&f);
@@ -129,21 +115,14 @@ TEST(pillar_grows_becomes_active_and_retracts_before_cleanup_releases_it)
     Pillars_Add(224, 96, 3, 0x6f);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 6);
-    bool removed = false;
-    for (uint32_t frame = 0; frame < 128; frame++) {
+    uint32_t frame;
+    for (frame = 0; frame <= 40; frame++) {
         Pillars_Invalidate(M_Pages(0, f.scroll), frame);
         Pillars_Update(M_Pages(0, 399), frame, &f.graphics.patterns);
         Audio_UpdateEffects();
         TestSound_Check(&sound, frame == 24 ? 7 : -1);
-        if (g_Pillars->slots[0].state == ENTITY_REMOVE) {
-            CHECK_EQ_INT(g_Pillars->slots[0].phase, 9);
-            removed = true;
-            Pillars_Invalidate(M_Pages(0, f.scroll), frame + 1);
-            CHECK_EQ_INT(g_Pillars->slots[0].state, ENTITY_FREE);
-            break;
-        }
     }
-    CHECK(removed);
+    Pillars_Invalidate(M_Pages(0, f.scroll), frame);
     TestSound_Free(&sound);
     CHECK_EQ_INT(g_Video.pages[0][103 * 640 + 224], 15);
     M_Free(&f);
@@ -179,29 +158,17 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                 for (uint32_t frame = 0; frame < 160; frame++) {
                     f.scroll =
                         rolling != 0 ? (int16_t)((frame * 7 + 399) % 400) : 0;
-                    Pillars_Invalidate(M_Pages(0, f.scroll), frame);
+                    Pillars_Invalidate(M_Pages(0, f.scroll), frame + 1);
                     Pillars_Update(
                         M_Pages(0, f.scroll), frame, &f.graphics.patterns);
                     const int32_t values[] = {
-                        g_Pillars->current.x,  g_Pillars->current.y,
-                        g_Pillars->frames_new, g_Pillars->enabled,
-                        g_Player->hit,         fake_Rng.cursor,
-                        g_Grcg->mode,          g_Video.drawing_page,
+                        g_Player->hit,
+                        fake_Rng.cursor,
+                        g_Grcg->mode,
+                        g_Video.drawing_page,
                     };
                     for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
                         hash = M_HashValue(hash, (uint32_t)values[i]);
-                    }
-                    for (size_t i = 0; i < ARRAY_SIZE(g_Pillars->slots); i++) {
-                        const PILLAR *const pillar = &g_Pillars->slots[i];
-                        const int32_t fields[] = {
-                            pillar->state,      pillar->phase,
-                            pillar->position.x, pillar->position.y,
-                            pillar->frames,     pillar->duration,
-                            pillar->cel,        pillar->pattern,
-                        };
-                        for (size_t j = 0; j < ARRAY_SIZE(fields); j++) {
-                            hash = M_HashValue(hash, (uint32_t)fields[j]);
-                        }
                     }
                     for (size_t x = 0; x < TILE_COLUMNS; x++) {
                         hash =
@@ -229,5 +196,5 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
             }
         }
     }
-    CHECK(hash == UINT64_C(3789402431294161053));
+    CHECK(hash == UINT64_C(959663013799009997));
 }

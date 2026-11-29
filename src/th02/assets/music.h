@@ -30,9 +30,6 @@ typedef struct {
     PMD_SONG *songs[MUSIC_SONG_COUNT];
 } MUSIC_ASSETS;
 
-// Returns the PMD filename of id, or nullptr.
-const char *Music_Path(MUSIC_ID id);
-
 // Loads every song into the allocator, which keeps partial loads.
 RESULT Music_Load(VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
 

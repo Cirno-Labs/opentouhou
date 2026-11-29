@@ -86,12 +86,6 @@ void Stage_AdvanceFrame(void)
     fake_Stage.world.frame++;
 }
 
-void Stage_SetProgression(const uint8_t progression)
-{
-    Fake_Called("Stage_SetProgression");
-    fake_Stage.world.progression = progression;
-}
-
 void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
 {
     Fake_Called("Stage_BeginFlow");

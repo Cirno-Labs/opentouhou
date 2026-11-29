@@ -11,8 +11,5 @@ typedef struct {
     uint16_t keys[DEMO_INPUT_COUNT];
 } DEMO_RECORD;
 
-// Reads a demo of exactly 7000 input words.
-RESULT Demos_Read(READER *reader, DEMO_RECORD *out);
-
 // Loads the three demos.
 RESULT Demos_Load(VFS *files, DEMO_RECORD out[3]);

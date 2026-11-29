@@ -1,30 +1,52 @@
 #include "tests/test.h"
+#include "tests/test_dir.h"
 #include "th02/assets/demos.h"
 #include "th02/session.h"
 
-#include "core/io/reader.h"
+#include "core/base/memory.h"
 
 #include <string.h>
 
-TEST(recording_is_owned_and_requires_exact_word_count)
+// Writes the three demo files, each size bytes long, and mounts them.
+static VFS *M_Files(const char *const name, const size_t size)
 {
     uint8_t bytes[DEMO_INPUT_COUNT * 2] = {};
     bytes[0] = 0x34;
     bytes[1] = 0x12;
     bytes[sizeof(bytes) - 1] = 0x80;
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    DEMO_RECORD record;
-    CHECK(Result_Ignore(Demos_Read(&reader, &record)));
-    Reader_Close(&reader);
-    memset(bytes, 0, sizeof(bytes));
-    CHECK_EQ_INT(record.keys[0], 0x1234);
-    CHECK_EQ_INT(record.keys[DEMO_INPUT_COUNT - 1], 0x8000);
-    Reader_OpenBuffer(&reader, bytes, sizeof(bytes) - 1, nullptr);
-    CHECK(!Result_Ignore(Demos_Read(&reader, &record)));
-    Reader_Close(&reader);
-    CHECK_EQ_INT(record.keys[0], 0);
-    CHECK_EQ_INT(record.keys[DEMO_INPUT_COUNT - 1], 0);
+    char *const directory = TestDir_Prepare(name);
+    static const char *const paths[] = { "demo1.rec", "demo2.rec",
+                                         "demo3.rec" };
+    for (size_t i = 0; i < 3; i++) {
+        char *const path = TestDir_Join(directory, paths[i]);
+        bytes[2] = (uint8_t)i;
+        TestDir_Write(path, bytes, size);
+        Mem_Free(path);
+    }
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
+    Mem_Free(directory);
+    return files;
+}
+
+TEST(recording_is_owned_and_requires_exact_word_count)
+{
+    DEMO_RECORD records[3];
+    VFS *files = M_Files("demo-whole", DEMO_INPUT_COUNT * 2);
+    CHECK(Result_Ignore(Demos_Load(files, records)));
+    Vfs_Destroy(files);
+    for (size_t i = 0; i < 3; i++) {
+        CHECK_EQ_INT(records[i].keys[0], 0x1234);
+        CHECK_EQ_INT(records[i].keys[1], i);
+        CHECK_EQ_INT(records[i].keys[DEMO_INPUT_COUNT - 1], 0x8000);
+    }
+    files = M_Files("demo-short", DEMO_INPUT_COUNT * 2 - 1);
+    CHECK(!Result_Ignore(Demos_Load(files, records)));
+    Vfs_Destroy(files);
+    for (size_t i = 0; i < 3; i++) {
+        CHECK_EQ_INT(records[i].keys[0], 0);
+        CHECK_EQ_INT(records[i].keys[DEMO_INPUT_COUNT - 1], 0);
+    }
 }
 
 TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
