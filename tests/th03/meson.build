@@ -13,6 +13,7 @@ foreach name : [
   'palette',
   'text',
   'draw',
+  'main_menu',
 ]
   test(
     'th03/' + name,
