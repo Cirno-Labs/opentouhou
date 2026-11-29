@@ -346,7 +346,7 @@ void Enemies_Init(void)
     memset(&m_Enemies, 0, sizeof(m_Enemies));
 }
 
-void Enemies_ResetStage(void)
+void Enemies_BeginStage(void)
 {
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
         m_Enemies.slots[i].state = ENTITY_FREE;

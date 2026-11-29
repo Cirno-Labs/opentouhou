@@ -45,7 +45,7 @@ void Enemies_Init(void);
 
 // Frees every slot and resets the spawn line at stage start, keeping the
 // count and slot payloads.
-void Enemies_ResetStage(void);
+void Enemies_BeginStage(void);
 
 // Spawns at most one row, when rows reaches it exactly, even while the
 // midboss suppresses its spawns.

@@ -84,7 +84,7 @@ void Pillars_Init(void)
     memset(&m_Pillars, 0, sizeof(m_Pillars));
 }
 
-void Pillars_ResetStage(const uint8_t stage)
+void Pillars_BeginStage(const uint8_t stage)
 {
     ASSERT(stage < 6);
     for (size_t i = 0; i < PILLAR_COUNT; i++) {

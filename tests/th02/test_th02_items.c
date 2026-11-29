@@ -21,7 +21,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     TestPlayerGraphics_Init(&fixture->graphics);
     Items_Init();
-    Items_ResetStage(4);
+    Items_BeginStage(4);
     memset(&fake_Rng, 0, sizeof(fake_Rng));
     Score_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
@@ -54,7 +54,7 @@ TEST(init_zeroes_the_bank_and_adds_fill_it_in_order)
     }
     Items_Add(200, 300, ITEM_POINT);
     CHECK_EQ_INT(g_Items->slots[ITEM_COUNT - 1].kind, ITEM_POWER);
-    Items_ResetStage(2);
+    Items_BeginStage(2);
     for (size_t i = 0; i < ITEM_COUNT; i++) {
         CHECK_EQ_INT(g_Items->slots[i].state, ENTITY_FREE);
     }

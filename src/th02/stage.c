@@ -13,7 +13,32 @@
 
 #include <string.h>
 
+typedef enum {
+    STAGE_FLOW_SCROLL,
+    STAGE_FLOW_ENTER,
+    STAGE_FLOW_FIGHT,
+    STAGE_FLOW_LEAVE,
+    STAGE_FLOW_DONE,
+} STAGE_FLOW_PHASE;
+
+typedef struct {
+    STAGE_FLOW_PHASE phase;
+    bool enemy_updates;
+    bool after_tile_effect;
+} STAGE_FLOW;
+
+typedef struct {
+    const STAGE_TITLE_ASSETS *assets;
+    uint8_t stage;
+    uint8_t music_id;
+    uint8_t music_timer;
+    bool demo;
+    bool banner_active;
+} STAGE_TITLES;
+
 static STAGE_STATE m_Stage;
+static STAGE_FLOW m_Flow;
+static STAGE_TITLES m_Titles;
 const STAGE_STATE *const g_Stage = &m_Stage;
 
 void Stage_Init(void)
@@ -25,19 +50,35 @@ void Stage_Init(void)
     Effects_InitWeather();
 }
 
-void Stage_Begin(const uint8_t stage, const bool reduce_effects)
+void Stage_Begin(
+    const STAGE_TITLE_ASSETS *const titles, const uint8_t stage,
+    const bool demo, const bool reduce_effects)
 {
-    m_Stage.index = stage;
-    m_Stage.reduce_effects = reduce_effects;
-    Pillars_ResetStage(stage);
-    Effects_ResetWeatherStage(stage);
-}
-
-void Stage_Reset(void)
-{
+    ASSERT(stage < 6);
     memset(&m_Stage.world, 0, sizeof(m_Stage.world));
     Background_ClearPages();
     Playfield_Clear();
+    m_Stage.world.slowdown = 1;
+    memset(&m_Flow, 0, sizeof(m_Flow));
+    m_Flow.enemy_updates = true;
+    m_Flow.after_tile_effect = stage < 3 || (stage == 3 && !reduce_effects);
+    static const int16_t midboss_rows[] = { 116, 80, 103, 944, -1, 200 };
+    m_Stage.world.midboss_row = midboss_rows[stage];
+    Background_SetScrollRate(
+        stage == 3 ? 2 : 1,
+        stage == 3 || stage == 4 ? 1
+            : stage == 5         ? 2
+                                 : 4);
+    m_Stage.index = stage;
+    m_Stage.reduce_effects = reduce_effects;
+    Pillars_BeginStage(stage);
+    memset(&m_Titles, 0, sizeof(m_Titles));
+    m_Titles.assets = titles;
+    m_Titles.stage = stage;
+    m_Titles.demo = demo;
+    m_Titles.banner_active = true;
+    m_Titles.music_id = stage * 2;
+    m_Titles.music_timer = demo ? 0 : 1;
 }
 
 void Stage_SetKeys(const uint16_t keys)
@@ -90,43 +131,12 @@ static void M_SetProgression(const uint8_t progression)
     m_Stage.world.progression = progression;
 }
 
-typedef enum {
-    STAGE_FLOW_SCROLL,
-    STAGE_FLOW_ENTER,
-    STAGE_FLOW_FIGHT,
-    STAGE_FLOW_LEAVE,
-    STAGE_FLOW_DONE,
-} STAGE_FLOW_PHASE;
-
-typedef struct {
-    STAGE_FLOW_PHASE phase;
-    bool enemy_updates;
-    bool after_tile_effect;
-} STAGE_FLOW;
-
-static STAGE_FLOW m_Flow;
 static void M_Black(void)
 {
     if (g_Stage->index == 2) {
         Palette_SetColor(0, 0, 0, 0);
         Palette_Show();
     }
-}
-
-void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
-{
-    ASSERT(stage < 6);
-    memset(&m_Flow, 0, sizeof(m_Flow));
-    m_Flow.enemy_updates = true;
-    m_Flow.after_tile_effect = stage < 3 || (stage == 3 && !reduce_effects);
-    static const int16_t midboss_rows[] = { 116, 80, 103, 944, -1, 200 };
-    Stage_SetMidbossRow(midboss_rows[stage]);
-    M_SetProgression(0);
-    Background_SetScrollRate(
-        stage == 3 ? 2 : 1,
-        stage == 3 || stage == 4 ? 1
-            : stage == 5         ? 2
-                                 : 4);
 }
 
 STAGE_FLOW_RESULT Stage_EnterBoss(
@@ -215,31 +225,6 @@ STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *const input)
     }
     return m_Flow.phase == STAGE_FLOW_DONE ? STAGE_FLOW_CLEARED
                                            : STAGE_FLOW_RUNNING;
-}
-
-// MAIN.EXE's gaiji/title tables (DGROUP), baked in verbatim.
-typedef struct {
-    const STAGE_TITLE_ASSETS *assets;
-    uint8_t stage;
-    uint8_t music_id;
-    uint8_t music_timer;
-    bool demo;
-    bool banner_active;
-} STAGE_TITLES;
-
-static STAGE_TITLES m_Titles;
-void Stage_BeginTitle(
-    const STAGE_TITLE_ASSETS *const assets, const uint8_t stage,
-    const bool demo)
-{
-    ASSERT(stage < 6);
-    memset(&m_Titles, 0, sizeof(m_Titles));
-    m_Titles.assets = assets;
-    m_Titles.stage = stage;
-    m_Titles.demo = demo;
-    m_Titles.banner_active = true;
-    m_Titles.music_id = stage * 2;
-    m_Titles.music_timer = demo ? 0 : 1;
 }
 
 void Stage_RevealTitle(void)

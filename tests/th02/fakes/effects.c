@@ -9,11 +9,6 @@ void Effects_InitSparks(void)
     Fake_Called("Effects_InitSparks");
 }
 
-void Effects_ResetSparksStage(bool reduce_effects)
-{
-    Fake_Called("Effects_ResetSparksStage");
-}
-
 void Effects_SetSparkDrift(int16_t acceleration_x)
 {
     Fake_Called("Effects_SetSparkDrift");
@@ -41,9 +36,9 @@ void Effects_InitWeather(void)
     Fake_Called("Effects_InitWeather");
 }
 
-void Effects_ResetWeatherStage(uint8_t stage)
+void Effects_BeginStage(uint8_t stage, bool reduce_effects)
 {
-    Fake_Called("Effects_ResetWeatherStage");
+    Fake_Called("Effects_BeginStage");
 }
 
 void Effects_InvalidateWeather(void)

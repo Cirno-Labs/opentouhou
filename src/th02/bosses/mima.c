@@ -1265,7 +1265,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
         M_Place(boss);
     }
     Shots_FreeAll();
-    Boss_BeginStage(boss);
+    Boss_ResetState(boss);
     m_Mima.damage_enable = 0;
     m_Mima.phase = MIMA_APPEAR;
     m_Mima.pattern_cycles = 0;

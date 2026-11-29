@@ -12,9 +12,9 @@ void Enemies_Init(void)
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
 }
 
-void Enemies_ResetStage(void)
+void Enemies_BeginStage(void)
 {
-    Fake_Called("Enemies_ResetStage");
+    Fake_Called("Enemies_BeginStage");
 }
 
 void Enemies_Spawn(

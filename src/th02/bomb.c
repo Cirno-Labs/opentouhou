@@ -467,7 +467,7 @@ void Bomb_Init(void)
     memset(&m_Bomb, 0, sizeof(m_Bomb));
 }
 
-void Bomb_ResetStage(void)
+void Bomb_BeginStage(void)
 {
     m_Bomb.stage_bombs = 0;
     m_Bomb.active = 0;

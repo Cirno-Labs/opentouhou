@@ -25,9 +25,12 @@ void Background_MarkAll(void)
     fake_Background.cache.redraw_all = 1;
 }
 
-void Background_BeginStage(void)
+void Background_BeginStage(
+    const MAP *const map, const uint8_t *const order, const uint16_t count,
+    const MPN *const tiles)
 {
     Fake_Called("Background_BeginStage");
+    fake_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
 
 void Background_Mark(
@@ -63,18 +66,6 @@ void Background_SetTile(
     const int16_t top, const uint8_t image)
 {
     Fake_Called("Background_SetTile");
-}
-
-void Background_SetMap(
-    const MAP *const map, const uint8_t *const order, const uint16_t count)
-{
-    Fake_Called("Background_SetMap");
-    fake_Background.map = (TILE_SCROLL_MAP) { map, order, count };
-}
-
-void Background_SetSources(const MPN *const tiles)
-{
-    Fake_Called("Background_SetSources");
 }
 
 void Background_ShowStage(void)
