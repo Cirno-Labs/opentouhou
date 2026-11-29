@@ -4,6 +4,7 @@
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
 #include "th02/display/video.h"
+#include "th02/hooks.h"
 #include "th02/program.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
@@ -163,10 +164,12 @@ static void M_Hook(void *const context, DRIVER *const driver)
     TH02_NATIVE *const native = context;
     native->driver = driver;
     native->buttons = Driver_Buttons(driver, 0);
-    g_ProgramHooks.on_vsync = M_VSync;
-    g_ProgramHooks.on_start = M_Start;
-    g_ProgramHooks.on_boss = M_BossHp;
-    g_ProgramHooks.arg = native;
+    Hooks_Set((HOOKS) {
+        .on_vsync = M_VSync,
+        .on_start = M_Start,
+        .on_boss = M_BossHp,
+        .arg = native,
+    });
 }
 
 int main(int argc, char **argv)

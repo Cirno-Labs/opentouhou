@@ -4,8 +4,6 @@
 
 #include <string.h>
 
-PROGRAM_HOOKS g_ProgramHooks;
-
 static RESULT M_Init(void)
 {
     Fake_Called("Program_Init");
