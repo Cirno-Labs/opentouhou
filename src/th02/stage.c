@@ -127,8 +127,7 @@ void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
 }
 
 STAGE_FLOW_RESULT Stage_EnterBoss(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const SESSION *const session, const INPUT_SAMPLE *const input)
+    const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
 {
     if (m_Flow.phase == STAGE_FLOW_SCROLL
         && g_Background->page_scroll.done == 1) {
@@ -142,7 +141,7 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
     if (m_Flow.phase != STAGE_FLOW_ENTER) {
         return STAGE_FLOW_RUNNING;
     }
-    if (!Boss_BeginFight(patterns, assets, session, input)) {
+    if (!Boss_BeginFight(fight, input)) {
         return STAGE_FLOW_WAIT;
     }
     Enemies_RemoveAll();
@@ -186,15 +185,13 @@ void Stage_UpdateEnemies(
     }
 }
 
-STAGE_FLOW_RESULT Stage_UpdateBoss(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    SESSION *const session, const INPUT_SAMPLE *const input)
+STAGE_FLOW_RESULT Stage_UpdateBoss(const INPUT_SAMPLE *const input)
 {
     if (m_Flow.phase != STAGE_FLOW_FIGHT) {
         M_SetProgression(0);
         return STAGE_FLOW_RUNNING;
     }
-    const BOSS_RESULT result = Boss_Update(patterns, assets, session, input);
+    const BOSS_RESULT result = Boss_Update(input);
     if (result == BOSS_WAIT) {
         return STAGE_FLOW_WAIT;
     }
@@ -202,16 +199,14 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(
     return STAGE_FLOW_RUNNING;
 }
 
-STAGE_FLOW_RESULT Stage_EndBoss(
-    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const SESSION *const session, const INPUT_SAMPLE *const input)
+STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *const input)
 {
     if (m_Flow.phase == STAGE_FLOW_FIGHT && g_Stage->world.progression == 2) {
         M_Black();
         m_Flow.phase = STAGE_FLOW_LEAVE;
     }
     if (m_Flow.phase == STAGE_FLOW_LEAVE) {
-        if (!Boss_EndFight(patterns, assets, session, input)) {
+        if (!Boss_EndFight(input)) {
             return STAGE_FLOW_WAIT;
         }
         m_Flow.phase = STAGE_FLOW_DONE;

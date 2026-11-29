@@ -235,9 +235,8 @@ static STAGE_EVENT M_Control(void)
 static STAGE_EVENT M_UpdateEntities(void)
 {
     SESSION *const session = m_Gameplay.session;
-    const STAGE_FLOW_RESULT result = Stage_UpdateBoss(
-        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
-        &m_Gameplay.dialogue_input);
+    const STAGE_FLOW_RESULT result =
+        Stage_UpdateBoss(&m_Gameplay.dialogue_input);
     if (result == STAGE_FLOW_WAIT) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
@@ -307,9 +306,13 @@ static STAGE_EVENT M_WaitTick(void)
 static STAGE_EVENT M_EnterBoss(void)
 {
     SESSION *const session = m_Gameplay.session;
-    const STAGE_FLOW_RESULT result = Stage_EnterBoss(
-        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
-        &m_Gameplay.dialogue_input);
+    const BOSS_FIGHT fight = {
+        .patterns = &m_Gameplay.assets.patterns,
+        .assets = &m_Gameplay.assets.bosses,
+        .session = session,
+    };
+    const STAGE_FLOW_RESULT result =
+        Stage_EnterBoss(&fight, &m_Gameplay.dialogue_input);
     if (result == STAGE_FLOW_BOSS_STARTED) {
         Stage_BeginBossTitle();
     }
@@ -325,9 +328,7 @@ static STAGE_EVENT M_EnterBoss(void)
 static STAGE_EVENT M_EndTick(void)
 {
     const SESSION *const session = m_Gameplay.session;
-    const STAGE_FLOW_RESULT result = Stage_EndBoss(
-        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
-        &m_Gameplay.dialogue_input);
+    const STAGE_FLOW_RESULT result = Stage_EndBoss(&m_Gameplay.dialogue_input);
     if (result == STAGE_FLOW_WAIT) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
