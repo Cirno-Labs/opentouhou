@@ -586,10 +586,10 @@ static RESULT M_LoadAll(
     return OK;
 }
 
-OPENING_SAMPLE Opening_Sample(void)
+OPENING_SAMPLE Opening_GetSample(void)
 {
     return (OPENING_SAMPLE) {
-        .menu = MainMenu_Sample(),
+        .menu = MainMenu_GetSample(),
         .logo_frame = m_Opening.program.logo.frame,
         .logo = m_Opening.program.phase == OPENING_LOGO,
         .in_menu = m_Opening.program.phase == OPENING_MENU,

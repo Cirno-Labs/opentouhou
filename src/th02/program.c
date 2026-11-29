@@ -8,6 +8,7 @@
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
+#include "th02/bosses/boss.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/present.h"
@@ -856,7 +857,7 @@ bool Program_Failed(void)
     return m_Program.failed;
 }
 
-void Program_View(PROGRAM_VIEW *const out)
+void Program_GetView(PROGRAM_VIEW *const out)
 {
     *out = (PROGRAM_VIEW) {
         .scene = m_Program.scenes.scene,
@@ -865,6 +866,8 @@ void Program_View(PROGRAM_VIEW *const out)
         .reduce_effects = m_Program.scenes.session.reduce_effects,
         .ending_program = m_Program.scenes.scene == PROGRAM_SCENE_ENDING
             || m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION,
+        .opening = Opening_GetSample(),
+        .boss_damage = Boss_GetDamage(),
     };
 }
 

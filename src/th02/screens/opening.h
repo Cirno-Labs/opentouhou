@@ -40,8 +40,8 @@ typedef struct {
     bool in_menu;
 } OPENING_SAMPLE;
 
-// Returns the state replays observe.
-OPENING_SAMPLE Opening_Sample(void);
+// Returns the state that Program_GetView reports.
+OPENING_SAMPLE Opening_GetSample(void);
 
 // Starts the opening at the launcher logo.
 void Opening_Begin(

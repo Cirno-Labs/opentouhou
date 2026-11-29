@@ -60,9 +60,9 @@ void Boss_DrawExplosion(
     Fake_Called("Boss_DrawExplosion");
 }
 
-const BOSS_STATE *Boss_State(void)
+int16_t Boss_GetDamage(void)
 {
-    return &fake_Boss;
+    return fake_Boss.damage;
 }
 
 void Boss_InitFight(void)

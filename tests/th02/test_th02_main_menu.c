@@ -114,23 +114,23 @@ TEST(main_menu_requires_release_and_handles_up_then_down_independently)
     MAIN_MENU_EVENTS events = MainMenu_Update(GAME_KEY_SHOT);
     CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
     CHECK(events.wait_frame);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 1);
-    CHECK(!MainMenu_Sample().main_input);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
+    CHECK(!MainMenu_GetSample().main_input);
     MainMenu_Update(GAME_KEY_SHOT);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 2);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 2);
     MainMenu_Update(0);
-    CHECK(MainMenu_Sample().main_input);
+    CHECK(MainMenu_GetSample().main_input);
     MainMenu_Update(GAME_KEY_DOWN);
-    CHECK_EQ_INT(MainMenu_Sample().selection, 2);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 1);
+    CHECK_EQ_INT(MainMenu_GetSample().selection, 2);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
     CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 35], 0xc1);
     CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 33], 0xe1);
     MainMenu_Update(GAME_KEY_DOWN);
-    CHECK_EQ_INT(MainMenu_Sample().selection, 2);
+    CHECK_EQ_INT(MainMenu_GetSample().selection, 2);
     MainMenu_Update(0);
     events = MainMenu_Update(GAME_KEY_UP | GAME_KEY_DOWN);
     CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
-    CHECK_EQ_INT(MainMenu_Sample().selection, 2);
+    CHECK_EQ_INT(MainMenu_GetSample().selection, 2);
     CHECK_EQ_INT(fake_Tram.attributes[16 * 80 + 35], 0xc1);
     CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 33], 0xe1);
     Arena_Free(&fixture.arena);
@@ -151,7 +151,7 @@ TEST(score_return_restores_both_visible_pages_and_keeps_the_tone)
     CHECK(!events.wait_frame);
     CHECK_EQ_INT(fixture.session.frame, 3);
     MainMenu_Resume(0);
-    CHECK(!MainMenu_Sample().main_ready);
+    CHECK(!MainMenu_GetSample().main_ready);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     CHECK_EQ_INT(g_Palette->tone, 50);
@@ -188,7 +188,7 @@ TEST(unreleased_keys_allow_idle_demo_and_demo_return_only_finishes_the_frame)
     CHECK_EQ_INT(events.action, MAIN_MENU_DEMO);
     CHECK_EQ_INT(events.demo, 3);
     CHECK(!events.wait_frame && !events.quit);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 641);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 641);
     CHECK_EQ_INT(session.frame, (int32_t)((uint32_t)INT32_MAX + 641u));
     const int32_t before = session.frame;
     events = MainMenu_Update(GAME_KEY_CANCEL);
@@ -197,7 +197,7 @@ TEST(unreleased_keys_allow_idle_demo_and_demo_return_only_finishes_the_frame)
     CHECK_EQ_INT(session.frame, before);
     events = MainMenu_Resume(GAME_KEY_CANCEL);
     CHECK(events.wait_frame && !events.quit);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 642);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 642);
     CHECK_EQ_INT(session.frame, before + 1);
     events = MainMenu_Resume(GAME_KEY_CANCEL);
     CHECK(!events.wait_frame && !events.quit);
@@ -215,14 +215,14 @@ TEST(option_selection_and_cancel_still_complete_one_frame_before_quit)
         MainMenu_Update(GAME_KEY_DOWN);
         MainMenu_Update(0);
     }
-    CHECK_EQ_INT(MainMenu_Sample().selection, 3);
+    CHECK_EQ_INT(MainMenu_GetSample().selection, 3);
     const MAIN_MENU_EVENTS events =
         MainMenu_Update(GAME_KEY_SHOT | GAME_KEY_CANCEL);
     CHECK_EQ_INT(events.action, MAIN_MENU_OPTIONS);
     CHECK(events.wait_frame && events.quit);
-    CHECK(MainMenu_Sample().in_options && !MainMenu_Sample().main_ready);
-    CHECK_EQ_INT(MainMenu_Sample().selection, 0);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 1);
+    CHECK(MainMenu_GetSample().in_options && !MainMenu_GetSample().main_ready);
+    CHECK_EQ_INT(MainMenu_GetSample().selection, 0);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
 }
 
 TEST(shared_navigation_skips_extra_only_outside_options)

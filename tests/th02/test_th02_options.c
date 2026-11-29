@@ -35,7 +35,7 @@ static void M_Begin(
         MainMenu_Update(0);
     }
     CHECK_EQ_INT(MainMenu_Update(GAME_KEY_SHOT).action, MAIN_MENU_OPTIONS);
-    CHECK(MainMenu_Sample().in_options);
+    CHECK(MainMenu_GetSample().in_options);
 }
 
 static void M_Select(const int row)
@@ -57,12 +57,12 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     CHECK(events.wait_frame && !events.return_main);
     CHECK_EQ_INT(settings.difficulty, 1);
     Options_Update(GAME_KEY_CANCEL);
-    CHECK(MainMenu_Sample().in_options);
+    CHECK(MainMenu_GetSample().in_options);
     Options_Update(0);
-    Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
+    events = Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(settings.difficulty, 1);
     CHECK_EQ_INT(session.frame, before + 4);
-    CHECK(!Options_Sample().input);
+    CHECK(!events.sample.input);
 }
 
 TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
@@ -144,13 +144,13 @@ TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
     Options_Update(0);
     const OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_CANCEL);
     CHECK(events.wait_frame && events.return_main);
-    CHECK(!MainMenu_Sample().in_options && !Options_Sample().ready);
-    CHECK_EQ_INT(MainMenu_Sample().selection, 3);
+    CHECK(!MainMenu_GetSample().in_options && !events.sample.ready);
+    CHECK_EQ_INT(MainMenu_GetSample().selection, 3);
     CHECK_EQ_INT(session.frame, before + 2);
     CHECK(!Options_Update(GAME_KEY_CANCEL).wait_frame);
     const MAIN_MENU_EVENTS back = MainMenu_Update(GAME_KEY_CANCEL);
     CHECK(back.wait_frame && !back.quit);
-    CHECK_EQ_INT(MainMenu_Sample().idle_frame, 1);
+    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
     CHECK_EQ_INT(session.frame, before + 3);
 }
 

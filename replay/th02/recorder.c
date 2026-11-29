@@ -254,7 +254,7 @@ static bool M_Tick(const void *const input)
     m_Frame++;
     const bool running = g_GameDesc.tick(&raw);
     PROGRAM_VIEW view;
-    Program_View(&view);
+    Program_GetView(&view);
     if (!m_InGameplay && view.scene == PROGRAM_SCENE_GAMEPLAY) {
         m_InGameplay = true;
         m_Stage = view.stage;
@@ -267,7 +267,7 @@ static bool M_Tick(const void *const input)
             m_Damage = 0;
         }
         if (g_Stage->world.progression == BOSS_RUNNING) {
-            m_Damage = Boss_State()->damage;
+            m_Damage = view.boss_damage;
         }
         m_Setbacks += g_Score->lives < m_Lives ? m_Lives - g_Score->lives : 0;
         m_Lives = g_Score->lives;
@@ -334,7 +334,7 @@ static int32_t M_IdleFrames(void)
 static bool M_HasEnded(void)
 {
     PROGRAM_VIEW view;
-    Program_View(&view);
+    Program_GetView(&view);
     return m_InGameplay && !M_IsPlaying(view.scene);
 }
 
