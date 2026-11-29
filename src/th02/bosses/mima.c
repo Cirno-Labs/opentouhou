@@ -1332,7 +1332,7 @@ static MIMA_TRANSITION M_BeginTransition(
     m_Mima.transition_started = true;
     if (m_Mima.phase == MIMA_FORM) {
         Shots_FreeAll();
-        Bullets_RemoveAll(*g_PlayfieldPages);
+        Bullets_RemoveAll();
     }
     M_DrawBody(boss, patterns);
     return m_Mima.phase == MIMA_FORM ? MIMA_TRANSITION_FORM

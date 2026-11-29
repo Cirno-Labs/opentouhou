@@ -31,19 +31,18 @@ void Bullets_AddSprites(
     Fake_Called("Bullets_AddSprites");
 }
 
-void Bullets_Invalidate(PLAYFIELD_PAGES pages)
+void Bullets_Invalidate(void)
 {
     Fake_Called("Bullets_Invalidate");
 }
 
-void Bullets_RemoveAll(PLAYFIELD_PAGES pages)
+void Bullets_RemoveAll(void)
 {
     Fake_Called("Bullets_RemoveAll");
 }
 
 void Bullets_Update(
-    PLAYFIELD_PAGES pages, uint32_t frame, const PATTERN_BANK *patterns,
-    const BULLET_IMAGES *images)
+    uint32_t frame, const PATTERN_BANK *patterns, const BULLET_IMAGES *images)
 {
     Fake_Called("Bullets_Update");
 }

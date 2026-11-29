@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
@@ -17,9 +18,9 @@ typedef struct {
     uint8_t slowdown;
 } FIXTURE;
 
-static PLAYFIELD_PAGES M_Pages(const uint8_t back, const uint8_t front)
+static void M_SetPages(const uint8_t back, const uint8_t front)
 {
-    return (PLAYFIELD_PAGES) { .back = back, .front = front };
+    fake_Playfield = (PLAYFIELD_PAGES) { .back = back, .front = front };
 }
 
 static void M_Init(FIXTURE *const f, const uint8_t stage)
@@ -39,10 +40,9 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
 }
 
 static void M_Update(
-    FIXTURE *const f, const uint8_t stage, const bool reduce_effects,
-    const PLAYFIELD_PAGES pages)
+    FIXTURE *const f, const uint8_t stage, const bool reduce_effects)
 {
-    Effects_UpdateWeather(pages, stage, reduce_effects, &f->slowdown);
+    Effects_UpdateWeather(stage, reduce_effects, &f->slowdown);
 }
 
 static void M_Free(void)
@@ -54,7 +54,8 @@ TEST(weather_waits_for_activation)
 {
     FIXTURE f;
     M_Init(&f, 0);
-    M_Update(&f, 0, false, M_Pages(0, 1));
+    M_SetPages(0, 1);
+    M_Update(&f, 0, false);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
     M_Free();
 }
@@ -65,14 +66,17 @@ TEST(weather_spawns_after_ring_draw_and_cleans_both_page_footprints)
     M_Init(&f, 1);
     fake_Rng.ring[0] = 0;
     fake_Rng.ring[1] = 1;
-    M_Update(&f, 1, false, M_Pages(0, 1));
+    M_SetPages(0, 1);
+    M_Update(&f, 1, false);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
-    M_Update(&f, 1, false, M_Pages(0, 1));
+    M_SetPages(0, 1);
+    M_Update(&f, 1, false);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
     CHECK_EQ_INT(g_Video->pages[0][20 * 640 + 300], 3);
     CHECK_EQ_INT(g_Video->pages[0][21 * 640 + 301], 3);
     CHECK_EQ_INT(g_Grcg->mode, 0);
-    Effects_InvalidateWeather(M_Pages(1, 0));
+    M_SetPages(1, 0);
+    Effects_InvalidateWeather();
     CHECK_EQ_INT(g_Background->cache.columns[17], 1);
     M_Free();
 }
@@ -83,9 +87,9 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
     M_Init(&f, 2);
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    const PLAYFIELD_PAGES pages = { .back = 0, .front = 1, .scroll = 399 };
+    fake_Playfield = (PLAYFIELD_PAGES) { .back = 0, .front = 1, .scroll = 399 };
     for (unsigned frame = 1; frame <= 1000; frame++) {
-        M_Update(&f, 2, false, pages);
+        M_Update(&f, 2, false);
         Audio_UpdateEffects();
         TestSound_Check(&sound, frame == 168 ? 14 : -1);
         if (frame == 168) {
@@ -128,9 +132,9 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                 }
             }
             Background_SetMode(mode == 0 ? TILE_IMAGES : TILE_DISABLED);
-            PLAYFIELD_PAGES pages = { .back = 0,
-                                      .front = 1,
-                                      .scroll = lines[run] };
+            fake_Playfield = (PLAYFIELD_PAGES) { .back = 0,
+                                                 .front = 1,
+                                                 .scroll = lines[run] };
             for (unsigned page = 0; page < 2; page++) {
                 for (unsigned i = 0; i < VIDEO_PAGE_SIZE; i++) {
                     g_Video->pages[page][i] =
@@ -150,10 +154,10 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
             }
             uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE * 2);
             memcpy(expected, g_Video->pages[0], VIDEO_PAGE_SIZE * 2);
-            M_Update(&f, 3, false, pages);
-            pages.back = 1;
+            M_Update(&f, 3, false);
+            fake_Playfield.back = 1;
             Video_AccessPage(1);
-            M_Update(&f, 3, false, pages);
+            M_Update(&f, 3, false);
             CHECK(
                 memcmp(
                     expected + VIDEO_PAGE_SIZE, g_Video->pages[1],

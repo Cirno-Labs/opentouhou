@@ -24,9 +24,8 @@ void Pillars_Add(int16_t left, int16_t top, int16_t duration, int16_t pattern);
 
 // Invalidates the tiles under the pillars and frees removed slots; startup
 // cels advance every fourth frame, removed or not.
-void Pillars_Invalidate(PLAYFIELD_PAGES pages, uint32_t frame);
+void Pillars_Invalidate(uint32_t frame);
 
 // Moves and draws the pillars; a full shaft hits the player under it, and
 // the player module applies protection.
-void Pillars_Update(
-    PLAYFIELD_PAGES pages, uint32_t frame, const PATTERN_BANK *patterns);
+void Pillars_Update(uint32_t frame, const PATTERN_BANK *patterns);

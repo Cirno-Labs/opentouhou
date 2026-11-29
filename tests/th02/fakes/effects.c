@@ -26,12 +26,12 @@ void Effects_AddSparks(
     Fake_Called("Effects_AddSparks");
 }
 
-void Effects_InvalidateSparks(PLAYFIELD_PAGES pages)
+void Effects_InvalidateSparks(void)
 {
     Fake_Called("Effects_InvalidateSparks");
 }
 
-void Effects_UpdateSparks(PLAYFIELD_PAGES pages, const SPARK_IMAGES *images)
+void Effects_UpdateSparks(const SPARK_IMAGES *images)
 {
     Fake_Called("Effects_UpdateSparks");
 }
@@ -46,14 +46,13 @@ void Effects_ResetWeatherStage(uint8_t stage)
     Fake_Called("Effects_ResetWeatherStage");
 }
 
-void Effects_InvalidateWeather(PLAYFIELD_PAGES pages)
+void Effects_InvalidateWeather(void)
 {
     Fake_Called("Effects_InvalidateWeather");
 }
 
 void Effects_UpdateWeather(
-    PLAYFIELD_PAGES pages, uint8_t stage, bool reduce_effects,
-    uint8_t *slowdown)
+    uint8_t stage, bool reduce_effects, uint8_t *slowdown)
 {
     Fake_Called("Effects_UpdateWeather");
 }

@@ -54,7 +54,7 @@ void Enemies_Spawn(
 
 // Invalidates the tiles under the enemies, frees removed slots and
 // recounts.
-void Enemies_Invalidate(PLAYFIELD_PAGES pages);
+void Enemies_Invalidate(void);
 
 // Marks every enemy removed and clears count.
 void Enemies_RemoveAll(void);
@@ -63,6 +63,5 @@ void Enemies_RemoveAll(void);
 // the stage scrolled this frame; as in retail, shots hit a 32x32 box
 // whatever the sprite size.
 void Enemies_Update(
-    PLAYFIELD_PAGES pages, uint8_t scrolled, const STAGE_DATA *data,
-    const PATTERN_BANK *patterns, uint32_t frame, uint8_t rank,
-    uint8_t bomb_frame_mask);
+    uint8_t scrolled, const STAGE_DATA *data, const PATTERN_BANK *patterns,
+    uint32_t frame, uint8_t rank, uint8_t bomb_frame_mask);

@@ -131,38 +131,38 @@ void Effects_AddSparks(
     m_Sparks.next = (uint8_t)(m_Sparks.next + count) & (SPARK_COUNT - 1);
 }
 
-void Effects_InvalidateSparks(const PLAYFIELD_PAGES pages)
+void Effects_InvalidateSparks(void)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
     for (size_t i = 0; i < SPARK_COUNT; i++) {
         SPARK *const spark = &m_Sparks.slots[i];
         if (spark->state == ENTITY_FREE) {
             continue;
         }
-        const ENTITY_POINT position = spark->position[pages.back];
+        const ENTITY_POINT position = spark->position[g_PlayfieldPages->back];
         const int16_t size = spark->drawing == 0 ? 1 : 8;
         Background_Mark(
-            pages.scroll, Math16_ToPixel(position.x),
+            g_PlayfieldPages->scroll, Math16_ToPixel(position.x),
             Math16_ToPixel(position.y), size, size);
         if (spark->state == ENTITY_REMOVE) {
             spark->state = ENTITY_FREE;
         } else {
-            spark->position[pages.front ^ 1] = spark->position[pages.front];
+            spark->position[g_PlayfieldPages->front ^ 1] =
+                spark->position[g_PlayfieldPages->front];
         }
     }
 }
 
-void Effects_UpdateSparks(
-    const PLAYFIELD_PAGES pages, const SPARK_IMAGES *const images)
+void Effects_UpdateSparks(const SPARK_IMAGES *const images)
 {
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
     Draw_ChargerSetColor(14);
     for (size_t i = 0; i < SPARK_COUNT; i++) {
         SPARK *const spark = &m_Sparks.slots[i];
         if (spark->state != ENTITY_ACTIVE) {
             continue;
         }
-        ENTITY_POINT *const position = &spark->position[pages.back];
+        ENTITY_POINT *const position = &spark->position[g_PlayfieldPages->back];
         position->x = Math16_Wrap(position->x + spark->velocity.x);
         spark->velocity.x =
             Math16_Wrap(spark->velocity.x + m_Sparks.acceleration_x);
@@ -176,7 +176,7 @@ void Effects_UpdateSparks(
             spark->state = ENTITY_REMOVE;
             continue;
         }
-        uint16_t rolled = (uint16_t)((int32_t)top + pages.scroll);
+        uint16_t rolled = (uint16_t)((int32_t)top + g_PlayfieldPages->scroll);
         if (rolled >= 400) {
             rolled -= 400;
         }
@@ -247,7 +247,7 @@ static void M_Dot(const int16_t left, const uint16_t top, const uint8_t color)
     }
 }
 
-static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
+static void M_Particles(const uint8_t color)
 {
     Draw_ChargerSetColor(color);
     for (size_t i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
@@ -255,13 +255,13 @@ static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
         if (p->state != ENTITY_ACTIVE) {
             continue;
         }
-        ENTITY_POINT *const point = &p->position[pages.back];
+        ENTITY_POINT *const point = &p->position[g_PlayfieldPages->back];
         point->x = Math16_Wrap(point->x - p->speed);
         point->y = Math16_Wrap(point->y + p->speed);
         if (point->x < 32) {
             p->state = ENTITY_REMOVE;
         } else if (point->y < 384 && point->x < 416) {
-            uint16_t top = (uint16_t)(point->y + pages.scroll);
+            uint16_t top = (uint16_t)(point->y + g_PlayfieldPages->scroll);
             if (top >= 400) {
                 top -= 400;
             }
@@ -271,7 +271,7 @@ static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
     Draw_ChargerOff();
 }
 
-static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
+static void M_Storm(const bool reduce_effects)
 {
     if (m_Weather.storm_frame < 999 && m_Weather.storm_frame != 0) {
         m_Weather.storm_frame = Math16_Wrap(m_Weather.storm_frame + 1);
@@ -298,11 +298,11 @@ static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
             M_Add(left);
             m_Weather.storm_frame = 1000;
         }
-        M_Particles(pages, 8);
+        M_Particles(8);
     }
 }
 
-static void M_Rain(const PLAYFIELD_PAGES pages)
+static void M_Rain(void)
 {
     if (m_Weather.rain_clip_reset) {
         Draw_ClipSetPlayfield();
@@ -315,10 +315,10 @@ static void M_Rain(const PLAYFIELD_PAGES pages)
         M_Add(left);
     }
     M_Lightning();
-    M_Particles(pages, 3);
+    M_Particles(3);
 }
 
-static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
+static void M_Vortex(uint8_t *const slowdown)
 {
     m_Weather.vortex_frame++;
     const uint16_t frame = m_Weather.vortex_frame;
@@ -332,7 +332,9 @@ static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
             Palette_SetTone((frame & 1) * 70 + 100);
         }
         const uint16_t offset = frame & 1;
-        Video_SetSplit(400 - pages.scroll, pages.scroll * 40 + offset, offset);
+        Video_SetSplit(
+            400 - g_PlayfieldPages->scroll,
+            g_PlayfieldPages->scroll * 40 + offset, offset);
         *slowdown = 3;
         m_Weather.center_x = 224;
         m_Weather.center_y = 200;
@@ -374,8 +376,9 @@ static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
             Math16_PolarX(m_Weather.center_x, m_Weather.radius, angle);
         const int16_t top =
             Math16_PolarY(m_Weather.center_y, m_Weather.radius, angle);
-        m_Weather.dots[pages.back][i] = (ENTITY_POINT) { left, top };
-        uint16_t rolled = (uint16_t)(top + pages.scroll);
+        m_Weather.dots[g_PlayfieldPages->back][i] =
+            (ENTITY_POINT) { left, top };
+        uint16_t rolled = (uint16_t)(top + g_PlayfieldPages->scroll);
         if (rolled >= 400) {
             rolled -= 400;
         }
@@ -384,16 +387,16 @@ static void M_Vortex(const PLAYFIELD_PAGES pages, uint8_t *const slowdown)
     Draw_ChargerOff();
 }
 
-static void M_Portal(const PLAYFIELD_PAGES pages)
+static void M_Portal(void)
 {
-    if (pages.back != 0) {
+    if (g_PlayfieldPages->back != 0) {
         return;
     }
     ASSERT(g_Background->cache.mode != TILE_BLACK);
     ASSERT(g_Video->drawing_page == 0);
-    Background_Mark(pages.scroll, 176, 156, 96, 96);
+    Background_Mark(g_PlayfieldPages->scroll, 176, 156, 96, 96);
     Background_RestoreIntensity();
-    m_Weather.portal_top = (uint16_t)(152 + pages.scroll);
+    m_Weather.portal_top = (uint16_t)(152 + g_PlayfieldPages->scroll);
     if (m_Weather.portal_top >= 400) {
         m_Weather.portal_top -= 400;
     }
@@ -439,44 +442,45 @@ void Effects_ResetWeatherStage(const uint8_t stage)
     m_Weather.vortex_frame = 0;
 }
 
-void Effects_InvalidateWeather(const PLAYFIELD_PAGES pages)
+void Effects_InvalidateWeather(void)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
     if (m_Weather.stage < 2) {
         for (size_t i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
             WEATHER_PARTICLE *const p = &m_Weather.particles[i];
             if (p->state == ENTITY_FREE) {
                 continue;
             }
-            const ENTITY_POINT point = p->position[pages.back];
-            Background_Mark(pages.scroll, point.x, point.y, 2, 3);
+            const ENTITY_POINT point = p->position[g_PlayfieldPages->back];
+            Background_Mark(g_PlayfieldPages->scroll, point.x, point.y, 2, 3);
             if (p->state == ENTITY_REMOVE) {
                 p->state = ENTITY_FREE;
             } else {
-                p->position[pages.back] = p->position[pages.front];
+                p->position[g_PlayfieldPages->back] =
+                    p->position[g_PlayfieldPages->front];
             }
         }
     } else if (m_Weather.stage == 2) {
         for (unsigned i = 0; i < 64; i++) {
-            const ENTITY_POINT point = m_Weather.dots[pages.back][i];
-            Background_Mark(pages.scroll, point.x, point.y, 1, 2);
+            const ENTITY_POINT point =
+                m_Weather.dots[g_PlayfieldPages->back][i];
+            Background_Mark(g_PlayfieldPages->scroll, point.x, point.y, 1, 2);
         }
     }
 }
 
 void Effects_UpdateWeather(
-    const PLAYFIELD_PAGES pages, const uint8_t stage, const bool reduce_effects,
-    uint8_t *const slowdown)
+    const uint8_t stage, const bool reduce_effects, uint8_t *const slowdown)
 {
     m_Weather.stage = stage;
     if (stage == 0) {
-        M_Storm(pages, reduce_effects);
+        M_Storm(reduce_effects);
     } else if (stage == 1) {
-        M_Rain(pages);
+        M_Rain();
     } else if (stage == 2) {
-        M_Vortex(pages, slowdown);
+        M_Vortex(slowdown);
     } else if (stage == 3) {
-        M_Portal(pages);
+        M_Portal();
     }
 }
 

@@ -61,13 +61,12 @@ void Shots_ResetStage(uint8_t type);
 
 // Invalidates the tiles under the shots, then frees removed slots; only
 // sprites>=124 with nonzero age use 32x32 footprints.
-void Shots_Invalidate(PLAYFIELD_PAGES pages, bool reduce_effects);
+void Shots_Invalidate(bool reduce_effects);
 
 // Runs and draws one shot frame, animating even when reduced effects skip
 // drawing. Requires a nonzero option aging period.
 void Shots_Update(
-    PLAYFIELD_PAGES pages, bool reduce_effects, uint32_t frame,
-    const PATTERN_BANK *patterns);
+    bool reduce_effects, uint32_t frame, const PATTERN_BANK *patterns);
 
 // Clears the fire target.
 void Shots_ResetTarget(void);

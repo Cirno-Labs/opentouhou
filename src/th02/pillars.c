@@ -127,7 +127,7 @@ void Pillars_Add(
     }
 }
 
-void Pillars_Invalidate(const PLAYFIELD_PAGES pages, const uint32_t frame)
+void Pillars_Invalidate(const uint32_t frame)
 {
     if (!m_Pillars.enabled) {
         return;
@@ -139,7 +139,7 @@ void Pillars_Invalidate(const PLAYFIELD_PAGES pages, const uint32_t frame)
         }
         const bool startup = p->cel <= 4;
         Background_Mark(
-            pages.scroll,
+            g_PlayfieldPages->scroll,
             startup ? Math16_Wrap(p->position.x - 8) : p->position.x,
             startup ? Math16_Wrap(p->position.y - 8) : p->position.y,
             startup ? 32 : 16, startup ? 32 : Math16_Wrap(400 - p->position.y));
@@ -152,9 +152,7 @@ void Pillars_Invalidate(const PLAYFIELD_PAGES pages, const uint32_t frame)
     }
 }
 
-void Pillars_Update(
-    const PLAYFIELD_PAGES pages, const uint32_t frame,
-    const PATTERN_BANK *const patterns)
+void Pillars_Update(const uint32_t frame, const PATTERN_BANK *const patterns)
 {
     if (!m_Pillars.enabled) {
         return;
@@ -166,7 +164,8 @@ void Pillars_Update(
         }
         m_Pillars.current = p->position;
         if (p->cel < 4) {
-            int16_t top = Math16_Wrap(p->position.y - 8 + pages.scroll);
+            int16_t top =
+                Math16_Wrap(p->position.y - 8 + g_PlayfieldPages->scroll);
             if (top >= 400) {
                 top -= 400;
             }
@@ -202,6 +201,6 @@ void Pillars_Update(
                 continue;
             }
         }
-        M_Shaft(p, pages.scroll, patterns);
+        M_Shaft(p, g_PlayfieldPages->scroll, patterns);
     }
 }

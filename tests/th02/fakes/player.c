@@ -27,19 +27,19 @@ void Player_ResetPosition(void)
     Fake_Called("Player_ResetPosition");
 }
 
-void Player_Invalidate(PLAYFIELD_PAGES pages, bool reduce_effects)
+void Player_Invalidate(bool reduce_effects)
 {
     Fake_Called("Player_Invalidate");
 }
 
-void Player_Controls(PLAYFIELD_PAGES pages, uint16_t keys)
+void Player_Controls(uint16_t keys)
 {
     Fake_Called("Player_Controls");
 }
 
 bool Player_Update(
-    PLAYFIELD_PAGES pages, uint32_t frame, bool reduce_effects,
-    const PATTERN_BANK *patterns, uint8_t start_bombs)
+    uint32_t frame, bool reduce_effects, const PATTERN_BANK *patterns,
+    uint8_t start_bombs)
 {
     Fake_Called("Player_Update");
     return Fake_GetReturn("Player_Update", 0) != 0;

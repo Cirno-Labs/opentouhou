@@ -182,15 +182,14 @@ static void M_Illustration(
 
 typedef struct {
     bool (*update)(
-        PLAYFIELD_PAGES pages, const BOMB_ASSETS *assets, uint8_t *slowdown,
-        bool reduce_effects, const uint8_t *transition_tail,
-        bool fix_transition_overread);
+        const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
+        const uint8_t *transition_tail, bool fix_transition_overread);
     int16_t restore_frame;
 } BOMB_STRATEGY;
 
-static void M_Clear(const PLAYFIELD_PAGES pages)
+static void M_Clear(void)
 {
-    Bullets_RemoveAll(pages);
+    Bullets_RemoveAll();
 }
 
 static void M_BombCircle(
@@ -257,9 +256,9 @@ static void M_Transition(
 }
 
 static bool M_TypeA(
-    const PLAYFIELD_PAGES pages, const BOMB_ASSETS *const assets,
-    uint8_t *const slowdown, const bool reduce_effects,
-    const uint8_t *const transition_tail, const bool fix_transition_overread)
+    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
+    const bool reduce_effects, const uint8_t *const transition_tail,
+    const bool fix_transition_overread)
 {
     const int16_t frame = m_Bomb.frame;
     Draw_ChargerSetColor(0);
@@ -272,7 +271,8 @@ static bool M_TypeA(
     if (frame < 32) {
         Draw_ChargerSetColor(3);
         M_Transition(
-            assets, pages.scroll, transition_tail, fix_transition_overread);
+            assets, g_PlayfieldPages->scroll, transition_tail,
+            fix_transition_overread);
     } else if (frame == 32) {
         Palette_SetColor(
             3, m_Bomb.color_three[0], m_Bomb.color_three[1],
@@ -297,11 +297,11 @@ static bool M_TypeA(
             }
             Palette_Show();
         } else {
-            Effects_AddSparks(pages.back, 212, 190, 50, 1, false);
+            Effects_AddSparks(g_PlayfieldPages->back, 212, 190, 50, 1, false);
             if (frame == 70) {
                 Palette_SetTone(100);
             } else if (!reduce_effects || (frame & 1) != 0) {
-                M_Illustration(assets, pages.scroll, 112, 90);
+                M_Illustration(assets, g_PlayfieldPages->scroll, 112, 90);
             }
             if (frame >= 86) {
                 const uint8_t tint = frame % 3 != 0 ? 255 : 160;
@@ -317,7 +317,7 @@ static bool M_TypeA(
             if ((frame & 3) == 0) {
                 Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
             }
-            M_BombParticles(assets, pages.scroll);
+            M_BombParticles(assets, g_PlayfieldPages->scroll);
         }
         if (frame == 86) {
             Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
@@ -331,7 +331,7 @@ static bool M_TypeA(
         Background_SetMode(m_Bomb.tile_modes[0]);
         *slowdown = 1;
         Palette_SetTone(200);
-        M_Clear(pages);
+        M_Clear();
     } else if (frame < 156) {
         Palette_SetTone(Math16_Wrap(880 - frame * 5));
     } else {
@@ -343,14 +343,15 @@ static bool M_TypeA(
 }
 
 static bool M_TypeB(
-    const PLAYFIELD_PAGES pages, const BOMB_ASSETS *const assets,
-    uint8_t *const slowdown, const bool reduce_effects,
-    const uint8_t *const transition_tail, const bool fix_transition_overread)
+    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
+    const bool reduce_effects, const uint8_t *const transition_tail,
+    const bool fix_transition_overread)
 {
     Draw_ChargerSetColor(15);
     if (m_Bomb.frame < 32) {
         M_Transition(
-            assets, pages.scroll, transition_tail, fix_transition_overread);
+            assets, g_PlayfieldPages->scroll, transition_tail,
+            fix_transition_overread);
     } else if (m_Bomb.frame == 32) {
         m_Bomb.row = 0;
         m_Bomb.tile_modes[1] = g_Background->cache.mode;
@@ -370,13 +371,13 @@ static bool M_TypeB(
         }
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
         Draw_ChargerSetColor(4);
-        M_BombParticles(assets, pages.scroll);
+        M_BombParticles(assets, g_PlayfieldPages->scroll);
     } else if (m_Bomb.frame < 164) {
         Draw_BoxFill(g_Clip, 32, 0, 415, 399);
         *slowdown = 2;
         if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
             Draw_ChargerOff();
-            M_Illustration(assets, pages.scroll, 32, 84);
+            M_Illustration(assets, g_PlayfieldPages->scroll, 32, 84);
         }
         if ((m_Bomb.frame & 3) == 0) {
             Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
@@ -388,7 +389,8 @@ static bool M_TypeB(
                                           : frame - 156;
         Draw_ChargerSetColor(14);
         M_BombCircle(
-            assets, pages.scroll, Math16_Wrap(ring * 32), (uint8_t)ring, false);
+            assets, g_PlayfieldPages->scroll, Math16_Wrap(ring * 32),
+            (uint8_t)ring, false);
         Draw_ChargerOff();
         Palette_SetTone(Math16_Wrap(596 - frame * 3));
     } else if (m_Bomb.frame == 164) {
@@ -396,7 +398,7 @@ static bool M_TypeB(
         Background_SetMode(m_Bomb.tile_modes[1]);
         *slowdown = 1;
         Palette_SetTone(200);
-        M_Clear(pages);
+        M_Clear();
     } else if (m_Bomb.frame < 184) {
         Palette_SetTone(Math16_Wrap(1020 - m_Bomb.frame * 5));
     } else {
@@ -408,9 +410,9 @@ static bool M_TypeB(
 }
 
 static bool M_TypeC(
-    const PLAYFIELD_PAGES pages, const BOMB_ASSETS *const assets,
-    uint8_t *const slowdown, const bool reduce_effects,
-    const uint8_t *const transition_tail, const bool fix_transition_overread)
+    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
+    const bool reduce_effects, const uint8_t *const transition_tail,
+    const bool fix_transition_overread)
 {
     static const int8_t speeds[48] = {
         4, 3, 3, 2, 2, 1, 1, 0, 0, 2, 3, 2, 1, 0, 1, 2, 1, 0, 0, 0, 2, 3, 3, 2,
@@ -420,7 +422,8 @@ static bool M_TypeC(
     Draw_ChargerSetColor(2);
     if (frame < 32) {
         M_Transition(
-            assets, pages.scroll, transition_tail, fix_transition_overread);
+            assets, g_PlayfieldPages->scroll, transition_tail,
+            fix_transition_overread);
     } else if (frame == 32) {
         m_Bomb.tile_modes[2] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
@@ -436,19 +439,19 @@ static bool M_TypeC(
             *slowdown = 2;
         }
         Draw_ChargerSetColor(14);
-        M_BombParticles(assets, pages.scroll);
+        M_BombParticles(assets, g_PlayfieldPages->scroll);
         Draw_ChargerSetColor(1);
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y = Math16_Wrap(m_Bomb.columns[i].y + speeds[i]);
             M_Smear(
-                assets, pages.scroll, (int16_t)(i * 8 + 32),
+                assets, g_PlayfieldPages->scroll, (int16_t)(i * 8 + 32),
                 m_Bomb.columns[i].y);
         }
     } else if (frame < 112) {
         Palette_SetTone(100);
         if ((frame & 1) != 0) {
             Draw_ChargerOff();
-            M_Illustration(assets, pages.scroll, 32, 16);
+            M_Illustration(assets, g_PlayfieldPages->scroll, 32, 16);
             Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         } else {
             Draw_ChargerSetColor(15);
@@ -458,7 +461,7 @@ static bool M_TypeC(
         Background_SetMode(m_Bomb.tile_modes[2]);
         *slowdown = 1;
         Palette_SetTone(200);
-        M_Clear(pages);
+        M_Clear();
     } else if (frame < 128) {
         Palette_SetTone(Math16_Wrap(740 - frame * 5));
     } else {
@@ -491,7 +494,7 @@ void Bomb_ResetStage(void)
     m_Bomb.active = 0;
 }
 
-void Bomb_Activate(const PLAYFIELD_PAGES pages)
+void Bomb_Activate(void)
 {
     if (m_Bomb.active != 0 || g_Score->bombs == 0) {
         return;
@@ -507,11 +510,10 @@ void Bomb_Activate(const PLAYFIELD_PAGES pages)
     m_Bomb.center = (ENTITY_POINT) { 220, 196 };
     m_Bomb.circle_frame = 0;
     m_Bomb.circle_done = 0;
-    M_Clear(pages);
+    M_Clear();
 }
 
-void Bomb_Invalidate(
-    const PLAYFIELD_PAGES pages, const BOMB_ASSETS *const assets)
+void Bomb_Invalidate(const BOMB_ASSETS *const assets)
 {
     if (m_Bomb.active == 0) {
         return;
@@ -519,8 +521,8 @@ void Bomb_Invalidate(
     if (m_Bomb.circle_frame > 1) {
         m_Bomb.frame = Math16_Wrap(m_Bomb.frame - 1);
         M_BombCircle(
-            assets, pages.scroll, Math16_Wrap(256 - m_Bomb.frame * 8),
-            (uint8_t)m_Bomb.frame, true);
+            assets, g_PlayfieldPages->scroll,
+            Math16_Wrap(256 - m_Bomb.frame * 8), (uint8_t)m_Bomb.frame, true);
         if (m_Bomb.frame >= 32) {
             m_Bomb.circle_frame = 0;
         }
@@ -536,24 +538,26 @@ void Bomb_Invalidate(
 }
 
 void Bomb_Update(
-    const PLAYFIELD_PAGES pages, const BOMB_ASSETS *const assets,
-    uint8_t *const slowdown, const bool reduce_effects,
-    const uint8_t *const transition_tail, const bool fix_transition_overread)
+    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
+    const bool reduce_effects, const uint8_t *const transition_tail,
+    const bool fix_transition_overread)
 {
     if (m_Bomb.active == 0) {
         return;
     }
-    ASSERT(pages.back < 2);
+    ASSERT(g_PlayfieldPages->back < 2);
     m_Bomb.frame = Math16_Wrap(m_Bomb.frame + 1);
     bool done = false;
     if (m_Bomb.circle_done == 0) {
         if (m_Bomb.frame <= 32) {
             m_Bomb.circle_frame = Math16_Wrap(m_Bomb.circle_frame + 1);
-            m_Bomb.page_scroll[pages.back] = pages.scroll;
+            m_Bomb.page_scroll[g_PlayfieldPages->back] =
+                g_PlayfieldPages->scroll;
             Draw_ChargerSetColor(15);
             M_BombCircle(
-                assets, pages.scroll, Math16_Wrap(256 - m_Bomb.frame * 8),
-                (uint8_t)m_Bomb.frame, false);
+                assets, g_PlayfieldPages->scroll,
+                Math16_Wrap(256 - m_Bomb.frame * 8), (uint8_t)m_Bomb.frame,
+                false);
             Draw_ChargerOff();
         } else if (m_Bomb.circle_frame == 0) {
             m_Bomb.frame = 0;
@@ -562,7 +566,7 @@ void Bomb_Update(
     } else if (m_Bomb.circle_done == 1) {
         done = M_Strategy(assets->shot_type)
                    ->update(
-                       pages, assets, slowdown, reduce_effects, transition_tail,
+                       assets, slowdown, reduce_effects, transition_tail,
                        fix_transition_overread);
     }
     if (done) {

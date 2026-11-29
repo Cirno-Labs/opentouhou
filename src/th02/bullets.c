@@ -427,9 +427,9 @@ void Bullets_AddSprites(
     M_AddBullet(back, left, top, angle, motion, image, speed, true);
 }
 
-void Bullets_Invalidate(const PLAYFIELD_PAGES pages)
+void Bullets_Invalidate(void)
 {
-    ASSERT(pages.back < 2 && pages.front < 2);
+    ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.slots[i];
         if (bullet->state == ENTITY_FREE) {
@@ -437,19 +437,22 @@ void Bullets_Invalidate(const PLAYFIELD_PAGES pages)
         }
         const int16_t size = bullet->kind * 8;
         Background_Mark(
-            pages.scroll, Math16_ToPixel(bullet->position[pages.back].x),
-            Math16_ToPixel(bullet->position[pages.back].y), size, size);
+            g_PlayfieldPages->scroll,
+            Math16_ToPixel(bullet->position[g_PlayfieldPages->back].x),
+            Math16_ToPixel(bullet->position[g_PlayfieldPages->back].y), size,
+            size);
         if (bullet->state == ENTITY_REMOVE) {
             bullet->state = ENTITY_FREE;
         } else {
-            bullet->position[pages.back] = bullet->position[pages.front];
+            bullet->position[g_PlayfieldPages->back] =
+                bullet->position[g_PlayfieldPages->front];
         }
     }
 }
 
-void Bullets_RemoveAll(const PLAYFIELD_PAGES pages)
+void Bullets_RemoveAll(void)
 {
-    Bullets_Invalidate(pages);
+    Bullets_Invalidate();
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         if (m_Bullets.slots[i].state == ENTITY_ACTIVE) {
             m_Bullets.slots[i].state = ENTITY_REMOVE;
@@ -458,21 +461,24 @@ void Bullets_RemoveAll(const PLAYFIELD_PAGES pages)
 }
 
 void Bullets_Update(
-    const PLAYFIELD_PAGES pages, const uint32_t frame,
-    const PATTERN_BANK *const patterns, const BULLET_IMAGES *const images)
+    const uint32_t frame, const PATTERN_BANK *const patterns,
+    const BULLET_IMAGES *const images)
 {
-    ASSERT(pages.back < 2 && g_Video->drawing_page == pages.back);
+    ASSERT(
+        g_PlayfieldPages->back < 2
+        && g_Video->drawing_page == g_PlayfieldPages->back);
     bool charging = false;
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.slots[i];
         if (bullet->state != ENTITY_ACTIVE) {
             continue;
         }
-        ENTITY_POINT *const position = &bullet->position[pages.back];
+        ENTITY_POINT *const position =
+            &bullet->position[g_PlayfieldPages->back];
         position->x = Math16_Wrap(position->x + bullet->velocity.x);
         position->y = Math16_Wrap(position->y + bullet->velocity.y);
         if (bullet->kind == BULLET_SPRITE) {
-            M_Special(bullet, pages.back, frame);
+            M_Special(bullet, g_PlayfieldPages->back, frame);
         }
         const int16_t left = Math16_ToPixel(position->x);
         int16_t top = Math16_ToPixel(position->y);
@@ -495,7 +501,7 @@ void Bullets_Update(
             bullet->state = ENTITY_REMOVE;
             continue;
         }
-        top = Math16_Wrap(top + pages.scroll);
+        top = Math16_Wrap(top + g_PlayfieldPages->scroll);
         if (top >= 400) {
             top -= 400;
         }

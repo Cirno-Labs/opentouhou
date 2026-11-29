@@ -110,17 +110,16 @@ void Bullets_AddSprites(
 
 // Invalidates the tiles under the bullets, then frees removed slots; as in
 // retail, negative tops alias other tiles.
-void Bullets_Invalidate(PLAYFIELD_PAGES pages);
+void Bullets_Invalidate(void);
 
 // Invalidates, then marks every bullet removed; a repeated call frees the
 // previous call's removals.
-void Bullets_RemoveAll(PLAYFIELD_PAGES pages);
+void Bullets_RemoveAll(void);
 
 // Moves and draws the bullets; as in retail, hits set player.hit without
 // testing protection or bombing.
 void Bullets_Update(
-    PLAYFIELD_PAGES pages, uint32_t frame, const PATTERN_BANK *patterns,
-    const BULLET_IMAGES *images);
+    uint32_t frame, const PATTERN_BANK *patterns, const BULLET_IMAGES *images);
 
 // Sets the BULLET_MOTION_DRIFT motion and drift-chase turn limit.
 void Bullets_SetMotion(int16_t motion_a, int16_t motion_b);

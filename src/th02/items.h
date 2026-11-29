@@ -66,9 +66,8 @@ void Items_Drop(int16_t left, int16_t top);
 
 // Invalidates the tiles under the items, frees removed slots and
 // invalidates the point numbers.
-void Items_Invalidate(PLAYFIELD_PAGES pages);
+void Items_Invalidate(void);
 
 // Moves, collects and draws the items; requires overflow 0..42.
 void Items_Update(
-    PLAYFIELD_PAGES pages, uint8_t rank, const PATTERN_BANK *patterns,
-    const POINT_NUMBER_FONT *font);
+    uint8_t rank, const PATTERN_BANK *patterns, const POINT_NUMBER_FONT *font);
