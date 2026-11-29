@@ -4,6 +4,7 @@
 #include "replay/th02/start.h"
 #include "th02/bosses/boss.h"
 #include "th02/bullets.h"
+#include "th02/hooks.h"
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/program.h"
@@ -213,8 +214,10 @@ static RESULT M_Start(void)
     m_Setbacks = 0;
     m_BossPhases = 0;
     m_Damage = 0;
-    g_ProgramHooks =
-        (PROGRAM_HOOKS) { .on_start = M_OnStart, .on_boss = M_OnBoss };
+    Hooks_Set((HOOKS) {
+        .on_start = M_OnStart,
+        .on_boss = M_OnBoss,
+    });
     m_Initialized = true;
     return g_GameDesc.init();
 }
