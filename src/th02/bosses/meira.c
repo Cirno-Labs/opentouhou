@@ -862,5 +862,6 @@ const BOSS_STRATEGY g_BossMeira = {
         .prepare = M_Prepare,
         .place = M_Place,
         .draw_scene = M_DrawEntrance,
+        .music = BOSS_TALK_MUSIC_REVEAL,
     },
 };

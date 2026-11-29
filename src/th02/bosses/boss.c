@@ -282,8 +282,7 @@ void Boss_DrawExplosion(
     }
 }
 
-// The common talk flow's own phases; a boss with begin/update overrides
-// never visits these.
+// The common talk flow's own phases; a custom talk never visits these.
 typedef enum {
     BOSS_TALK_EXTRA_ENTER,
     BOSS_TALK_INTRO,
@@ -314,9 +313,14 @@ static void M_TalkFade(
 
 static void M_TalkBegin(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const SESSION *const session, const bool post,
-    const BOSS_TALK_HOOKS *const talk)
+    const BOSS_MUSIC *const music, const SESSION *const session,
+    const bool post, const BOSS_TALK_HOOKS *const talk)
 {
+    if (!post && talk->music == BOSS_TALK_MUSIC_BEFORE
+        && music->boss != nullptr) {
+        music->boss(music->context);
+        m_Flow.music_started = true;
+    }
     const DIALOGUE_ASSETS *const stage = &assets->stages[session->stage];
     if (!post && talk->extra_background) {
         Background_SetMode(TILE_DISABLED);
@@ -370,7 +374,7 @@ static bool M_TalkUpdate(
         }
         ASSERT(talk->draw_scene != nullptr);
         talk->draw_scene(boss, patterns);
-        if (music->boss != nullptr) {
+        if (talk->music == BOSS_TALK_MUSIC_REVEAL && music->boss != nullptr) {
             music->boss(music->context);
             m_Flow.music_started = true;
         }
@@ -384,8 +388,8 @@ static bool M_TalkUpdate(
         m_Flow.phase = BOSS_TALK_GENERIC;
     }
     const bool ready = Dialogue_Update(sequence, input);
-    if (ready && !post && talk->music_after && !m_Flow.music_started
-        && music->boss != nullptr) {
+    if (ready && !post && talk->music == BOSS_TALK_MUSIC_AFTER
+        && !m_Flow.music_started && music->boss != nullptr) {
         music->boss(music->context);
         m_Flow.music_started = true;
     }
@@ -456,6 +460,7 @@ static bool M_UpdateTalk(
         return true;
     }
     const BOSS_TALK_HOOKS *const talk = &strategy->talk;
+    const BOSS_TALK_CUSTOM *const custom = strategy->custom_talk;
     if (!post && !m_Flow.started && talk->prepare != nullptr) {
         talk->prepare(&m_BossState);
     }
@@ -468,19 +473,15 @@ static bool M_UpdateTalk(
         }
         m_Flow.started = true;
         m_Flow.post = post;
-        if (!post && talk->music_before && music->boss != nullptr) {
-            music->boss(music->context);
-            m_Flow.music_started = true;
-        }
-        if (talk->begin != nullptr) {
-            talk->begin(
+        if (custom != nullptr) {
+            custom->begin(
                 &m_Talk, &m_BossState, patterns, assets, music, session, post);
         } else {
-            M_TalkBegin(patterns, assets, session, post, talk);
+            M_TalkBegin(patterns, assets, music, session, post, talk);
         }
     }
-    const bool ready = talk->update != nullptr
-        ? talk->update(
+    const bool ready = custom != nullptr
+        ? custom->update(
               &m_Talk, &m_BossState, patterns, assets, music, session, post,
               input)
         : M_TalkUpdate(
@@ -556,10 +557,10 @@ BOSS_RESULT Boss_Update(
     const BOSS_RESULT result = strategy->update(
         &m_BossState, patterns, (uint8_t)session->rank,
         session->reduce_effects);
-    if (result != BOSS_WAIT || strategy->talk.transition == nullptr) {
+    if (result != BOSS_WAIT || strategy->transition == nullptr) {
         return result;
     }
-    return strategy->talk.transition(
+    return strategy->transition(
         &m_Talk, &m_BossState, patterns, assets, music, session, input);
 }
 

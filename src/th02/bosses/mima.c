@@ -84,7 +84,7 @@ typedef struct {
 typedef void (*MIMA_ATTACK)(BOSS_STATE *boss, uint8_t rank);
 
 // Mima's own scripted sequences: the stage 5 pre-fight reveal, and the two
-// form-change scripts reached through the talk.transition hook.
+// form-change scripts reached through the transition hook.
 typedef enum {
     MIMA_SCRIPT_PRE,
     MIMA_SCRIPT_FORM_DEFEAT,
@@ -1687,15 +1687,17 @@ static BOSS_RESULT M_Transition(
     return BOSS_RUNNING;
 }
 
+static const BOSS_TALK_CUSTOM m_CustomTalk = {
+    .begin = M_TalkBegin,
+    .update = M_TalkUpdate,
+};
+
 const BOSS_STRATEGY g_BossMima = {
     .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,
     .update = M_Update,
+    .transition = M_Transition,
     .post_dialogue = false,
-    .talk = {
-        .begin = M_TalkBegin,
-        .update = M_TalkUpdate,
-        .transition = M_Transition,
-    },
+    .custom_talk = &m_CustomTalk,
 };

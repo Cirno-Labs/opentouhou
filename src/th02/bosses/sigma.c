@@ -1220,5 +1220,6 @@ const BOSS_STRATEGY g_BossSigma = {
         .draw_scene = M_TalkDrawBody,
         .select_patterns = M_TalkSelectPatterns,
         .extra_background = true,
+        .music = BOSS_TALK_MUSIC_REVEAL,
     },
 };

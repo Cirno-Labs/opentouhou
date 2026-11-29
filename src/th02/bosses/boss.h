@@ -50,44 +50,51 @@ typedef struct {
     WAIT wait;
 } BOSS_TALK;
 
-// One stage's talk hooks: the common flow fades out, lets the boss place
-// itself and draw its reveal, fades in and continues the script; a boss
-// whose dialogue doesn't fit that shape sets begin/update instead, taking
-// over the whole flow. The talk's keys go to the stage after each update.
-// Every hook is optional except where noted.
+// Selects when the common talk flow starts the boss music.
+typedef enum {
+    // As the pre-fight dialogue starts.
+    BOSS_TALK_MUSIC_BEFORE,
+    // As the reveal fades in.
+    BOSS_TALK_MUSIC_REVEAL,
+    // Once the pre-fight dialogue ends.
+    BOSS_TALK_MUSIC_AFTER,
+} BOSS_TALK_MUSIC;
+
+// One stage's common talk flow. With place set, the pre-fight dialogue
+// opens with the stage's intro box, places the boss, draws its reveal in a
+// white fade and continues the script; without, it runs the script alone.
+// The talk's keys go to the stage after each update.
 typedef struct {
     // One-time setup before the first box of the pre-fight dialogue runs
     // (Meira forces her entrance sprite here).
     void (*prepare)(BOSS_STATE *boss);
-    // Overrides the common flow below; begin and update are set together.
-    void (*begin)(
-        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-        const SESSION *session, bool post);
-    bool (*update)(
-        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
-        const SESSION *session, bool post, const INPUT_SAMPLE *input);
-    // Common flow: required unless begin/update override it.
     void (*place)(BOSS_STATE *boss);
+    // Draws the reveal; required with place.
     void (*draw_scene)(const BOSS_STATE *boss, const PATTERN_BANK *patterns);
     // Swaps in a boss's own combat bank before its reveal (Sigma, from the
     // extra background phase below); bank is the boss's own bank selector,
     // meaningless to a boss that ignores it.
     void (*select_patterns)(
         PATTERN_BANK *patterns, const BOSS_ASSETS *assets, int bank);
-    // Disables the tile background and selects patterns before entering
-    // (Sigma's bare white room), instead of the ordinary intro box.
+    // Disables the tile background and selects patterns before the intro
+    // box (Sigma's bare white room); requires place.
     bool extra_background;
-    bool music_before;
-    bool music_after;
-    // Runs the boss's mid-fight dialogue (Mima's form change) while its
-    // update returns BOSS_WAIT, and returns the fight's result instead.
-    BOSS_RESULT (*transition)(
-        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, const BOSS_MUSIC *music, SESSION *session,
-        const INPUT_SAMPLE *input);
+    BOSS_TALK_MUSIC music;
 } BOSS_TALK_HOOKS;
+
+// A boss's own pre- and post-fight dialogue, run instead of the common
+// flow. The keys go to the stage after each update, as in the common flow.
+typedef struct {
+    void (*begin)(
+        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
+        const SESSION *session, bool post);
+    // Returns true when the dialogue is done.
+    bool (*update)(
+        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music,
+        const SESSION *session, bool post, const INPUT_SAMPLE *input);
+} BOSS_TALK_CUSTOM;
 
 // One boss's lifecycle, calling back into the shared boss state.
 typedef struct {
@@ -102,14 +109,21 @@ typedef struct {
     BOSS_RESULT (*update)(
         BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank,
         bool reduce_effects);
+    // Runs the boss's mid-fight dialogue (Mima's form change) while its
+    // update returns BOSS_WAIT, and returns the fight's result instead.
+    BOSS_RESULT (*transition)(
+        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
+        const BOSS_ASSETS *assets, const BOSS_MUSIC *music, SESSION *session,
+        const INPUT_SAMPLE *input);
     // Whether a fight ends with the shared post-battle dialogue.
     bool post_dialogue;
     // Optional midboss operations, nullptr when the stage has none.
     bool (*midboss_invalidate)(BOSS_STATE *boss);
     void (*midboss_update)(
         BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank);
-    // The stage's dialogue entrance/reveal hooks.
     BOSS_TALK_HOOKS talk;
+    // Replaces talk when set.
+    const BOSS_TALK_CUSTOM *custom_talk;
 } BOSS_STRATEGY;
 
 // Clears only the phase frame, damage, defeat and hit-flash flags.
