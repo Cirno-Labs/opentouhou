@@ -247,6 +247,14 @@ if build_games
       win_subsystem: 'console',
     )
     executable(
+      'th03native',
+      'replay/th03/native_port.c',
+      implicit_include_directories: false,
+      link_with: [th03_main_lib, th03_harness_lib, th03_lib, harness_native_lib, harness_lib, builtin_libs['th03']],
+      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
+    executable(
       'th06native',
       'replay/th06/native_port.c',
       implicit_include_directories: false,
@@ -330,6 +338,40 @@ if build_games
         name_prefix: '',
         implicit_include_directories: false,
         link_with: [th02_harness_lib, harness_dosbox_lib, harness_lib],
+        link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
+        link_depends: dosbox_export,
+        dependencies: dosbox_deps + [pc98_dep],
+      )
+      th03_launcher_object = custom_target(
+        'th03_launcher_object', input: 'replay/th03/launch.S', output: 'th03-launch.o',
+        command: [find_program('clang'), '--target=i386-none-elf', '-c', '@INPUT@', '-o', '@OUTPUT@'],
+      )
+      th03_launcher = custom_target(
+        'th03_launcher', input: th03_launcher_object, output: 'th03-launch.com',
+        command: [find_program('objcopy'), '-O', 'binary', '-j', '.text', '@INPUT@', '@OUTPUT@'],
+      )
+      th03_launcher_source = custom_target(
+        'th03_launcher_source', input: th03_launcher, output: 'th03_launcher.c',
+        command: [python3, shell_embed_binary, '@OUTPUT@', 'g_Th03Launcher', '@INPUT@'],
+      )
+      th03_dosbox_font = custom_target(
+        'th03_dosbox_font',
+        input: files('src/shell/builtin/fonts/shnmk16.bdf', 'src/shell/builtin/fonts/shnm8x16r.bdf'),
+        output: 'th03-font.bmp',
+        command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],
+      )
+      executable(
+        'th03dosbox', 'replay/dosbox/launch.c', 'replay/th03/dosbox_main.c',
+        implicit_include_directories: false,
+        link_with: [harness_lib],
+        dependencies: dosbox_deps,
+        link_depends: th03_dosbox_font,
+      )
+      shared_library(
+        'th03dosbox', 'replay/th03/dosbox_port.c', th03_launcher_source,
+        name_prefix: '',
+        implicit_include_directories: false,
+        link_with: [th03_harness_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
         dependencies: dosbox_deps + [pc98_dep],

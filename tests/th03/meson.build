@@ -54,3 +54,15 @@ test(
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'},
 )
+
+
+test(
+  'th03/harness',
+  executable(
+    'test_th03_harness', 'test_th03_harness.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib, th03_harness_lib, harness_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+)

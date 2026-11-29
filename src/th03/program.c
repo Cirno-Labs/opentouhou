@@ -3,6 +3,7 @@
 #include "th03/assets/data.h"
 #include "th03/assets/fonts.h"
 #include "th03/assets/saves.h"
+#include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/version.h"
 #include "th03/wait.h"
@@ -14,6 +15,7 @@
 typedef struct {
     PROGRAM_VIEW view;
     WAIT_CLOCK clock;
+    bool started;
     ARENA assets;
     MUSIC_ASSETS music;
     TEXT_FONT font;
@@ -53,10 +55,15 @@ static bool M_Tick(const void *const input)
     if (!m_Program.view.initialized || (frame.single & GAME_KEY_CANCEL) != 0) {
         return false;
     }
+    if (!m_Program.started) {
+        Hooks_CallOnStart(&m_Program.view.session);
+        m_Program.started = true;
+    }
+    m_Program.view.input = frame;
     m_Program.view.ticks++;
     if (Wait_HostTick(&m_Program.clock)) {
+        Hooks_CallOnVSync();
         Wait_VSync(&m_Program.clock);
-        m_Program.view.refreshes++;
     }
     return true;
 }
@@ -71,6 +78,9 @@ static void M_Shutdown(void)
 void Program_GetView(PROGRAM_VIEW *const out)
 {
     *out = m_Program.view;
+    out->refreshes = m_Program.clock.edges;
+    out->count1 = m_Program.clock.count1;
+    out->count2 = m_Program.clock.count2;
 }
 
 const GAME_DESC g_GameDesc = {

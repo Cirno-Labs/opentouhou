@@ -1,0 +1,109 @@
+#include "replay/harness/native.h"
+#include "replay/th03/harness.h"
+#include "th03/hooks.h"
+#include "th03/program.h"
+
+#include <string.h>
+
+typedef struct {
+    DRIVER *driver;
+    uint32_t buttons;
+    uint64_t frame;
+} TH03_NATIVE;
+
+static bool M_Idle(void *context)
+{
+    return false;
+}
+
+static void M_Seed(void *context)
+{
+}
+
+static void M_Start(void *const context, SESSION *const session)
+{
+    const TH03_NATIVE *const native = context;
+    size_t count;
+    const START_VALUE *const starts = Driver_Starts(native->driver, &count);
+    Th03_ApplyStart(starts, count, session);
+}
+
+static void M_Sample(void *const context, uint32_t *const row)
+{
+    const TH03_NATIVE *const native = context;
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    memset(row, 0, TH03_COLUMN_COUNT * sizeof(*row));
+    row[TH03_COLUMN_buttons] = native->buttons;
+    row[TH03_COLUMN_count1] = view.count1;
+    row[TH03_COLUMN_count2] = view.count2;
+    row[TH03_COLUMN_single] = view.input.single;
+    row[TH03_COLUMN_p1_input] = view.input.players[0];
+    row[TH03_COLUMN_p2_input] = view.input.players[1];
+    row[TH03_COLUMN_seed] = view.session.seed;
+    row[TH03_COLUMN_mode] = view.session.mode;
+    row[TH03_COLUMN_p1_character] = view.session.paletted[0];
+    row[TH03_COLUMN_p2_character] = view.session.paletted[1];
+    row[TH03_COLUMN_rank] = (uint32_t)view.session.options.rank;
+    row[TH03_COLUMN_music] = (uint32_t)view.session.options.music;
+    row[TH03_COLUMN_keys] = (uint32_t)view.session.options.keys;
+    row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
+    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI_OP;
+}
+
+static void M_VSync(void *const context)
+{
+    const TH03_NATIVE *const native = context;
+    Driver_EndCalc(native->driver);
+}
+
+static void M_PrepareInput(
+    void *const context, DRIVER *const driver, void *const input)
+{
+    TH03_NATIVE *const native = context;
+    INPUT_SAMPLE *const samples = input;
+    samples[0].left |= samples[0].p2_shot;
+    samples[0].right |= samples[0].p2_bomb;
+    samples[0].p2_shot |= samples[0].left;
+    samples[0].p2_bomb |= samples[0].right;
+    uint64_t time = native->frame * 1000000 / 60;
+    Driver_RecordClock(driver, TH03_CLOCK_FRAME, time);
+    Driver_Clock(driver, TH03_CLOCK_FRAME, &time);
+    samples[0].frame_microseconds = time;
+    time = 0;
+    Driver_RecordClock(driver, TH03_CLOCK_ORIGIN, time);
+    Driver_Clock(driver, TH03_CLOCK_ORIGIN, &time);
+    samples[0].origin_microseconds = time;
+    Driver_Date(driver, 0);
+    native->frame++;
+}
+
+static void M_Hook(void *const context, DRIVER *const driver)
+{
+    TH03_NATIVE *const native = context;
+    native->driver = driver;
+    native->buttons = Driver_Buttons(driver, 0);
+    Hooks_Set((HOOKS) {
+        .on_vsync = M_VSync,
+        .on_start = M_Start,
+        .arg = native,
+    });
+}
+
+int main(int argc, char **argv)
+{
+    TH03_NATIVE native = {};
+    const NATIVE_PORT port = {
+        .port = { .game = &g_Th03Harness,
+                  .context = &native,
+                  .sample = M_Sample,
+                  .idle = M_Idle,
+                  .seed = M_Seed },
+        .game = &g_GameDesc,
+        .prepare_input = M_PrepareInput,
+        .hook = M_Hook,
+    };
+    const int result = Native_Main(&port, argc, argv);
+    Hooks_Set((HOOKS) {});
+    return result;
+}
