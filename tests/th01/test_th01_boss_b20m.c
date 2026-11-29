@@ -69,6 +69,7 @@ static void M_Assets(B20M_ASSETS *const a, ARENA *const arena)
     a->leaf_right = pixels;
     a->interleave = Arena_AllocZ(arena, sizeof(INTERLEAVE_ASSETS));
 }
+
 TEST(setup_preserves_patterns)
 {
     ARENA arena;
@@ -114,6 +115,7 @@ TEST(setup_preserves_patterns)
     CHECK_EQ_INT(m_B20M.boss_palette.colors[6][0], 9);
     Arena_Free(&arena);
 }
+
 TEST(validation_requires_both_forms_and_all_cached_resources)
 {
     ARENA arena;
@@ -192,6 +194,7 @@ static bool M_Tick(FIXTURE *const f, uint64_t *const tick)
     VSyncIrq_Edge();
     return done;
 }
+
 TEST(cached_scroll_entrance_and_diagonal_wait_without_allocating)
 {
     ARENA arena;
@@ -226,6 +229,7 @@ TEST(cached_scroll_entrance_and_diagonal_wait_without_allocating)
     CHECK(memcmp(&g_StagePalette, &m_B20M.stage_palette, sizeof(PALETTE)) == 0);
     Arena_Free(&arena);
 }
+
 TEST(ring_entrance_preserves_pending_polls_and_reserves_wand_background)
 {
     ARENA arena;
@@ -254,6 +258,7 @@ TEST(ring_entrance_preserves_pending_polls_and_reserves_wand_background)
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
+
 TEST(all_first_form_patterns_finish_with_real_projectile_pools)
 {
     const int8_t phases[] = {
@@ -292,6 +297,7 @@ TEST(all_first_form_patterns_finish_with_real_projectile_pools)
         }
     }
 }
+
 TEST(all_second_form_patterns_finish_with_persistent_leaf_state)
 {
     for (int32_t rank = 0; rank < 4; rank++) {
@@ -322,6 +328,7 @@ TEST(all_second_form_patterns_finish_with_persistent_leaf_state)
         }
     }
 }
+
 TEST(form_change_resets_player_and_flight_but_retains_previous_orb)
 {
     ARENA arena;
@@ -368,6 +375,7 @@ TEST(form_change_resets_player_and_flight_but_retains_previous_orb)
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
+
 TEST(final_current_orb_hit_finishes_custom_victory_and_becomes_inert)
 {
     ARENA arena;
@@ -400,6 +408,7 @@ TEST(final_current_orb_hit_finishes_custom_victory_and_becomes_inert)
     CHECK_EQ_INT(g_Stage.score, 60000);
     Arena_Free(&arena);
 }
+
 TEST(bird_collision_waits_before_pattern_rng_and_hit_tail)
 {
     ARENA arena;

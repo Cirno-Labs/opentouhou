@@ -87,6 +87,7 @@ static const CONFIG_OPTION m_ConfigOptions[] = {
         INPUT_STATE, "input", "stick_deadzone", stick_deadzone, 0.15f, 0.0f,
         1.0f),
 };
+
 static const CONFIG_SCHEMA m_ConfigSchema =
     CONFIG_SCHEMA_OF(INPUT_STATE, m_ConfigOptions);
 

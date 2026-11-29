@@ -30,6 +30,7 @@ CHECKS = [
     ("check_layers", r"\.[ch]$", None),
     ("check_module_locals", r"\.[ch]$", None),
     ("check_include_spacing", r"\.[ch]$", None),
+    ("check_definition_spacing", r"\.[ch]$", VENDOR),
     ("check_module_exports", r"^src/th02/.*\.c$", None),
     ("check_fakes", r"^tests/th02/fakes/.*\.c$", None),
     ("check_test_includes", r"^(src|tests)/th02/.*\.[ch]$", None),

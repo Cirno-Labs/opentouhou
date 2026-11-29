@@ -31,6 +31,7 @@
 struct VFS {
     bool user;
 };
+
 struct GFX_TEXTURE {
     bool alive;
 };

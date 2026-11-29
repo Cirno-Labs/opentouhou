@@ -82,6 +82,7 @@ typedef enum {
     GAIJI_ALL          = 0xf0, // The score table's all-clear stage mark.
     GAIJI_WIPE_OPEN    = 0xf1, // 9: the cels of the opening playfield wipe.
 } GAIJI_ID;
+
 // clang-format on
 
 // Gaiji masks by ID, bit 15 leftmost.

@@ -21,11 +21,13 @@ typedef struct {
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(SETTINGS, "game", "value", value, 1, 0, 10),
 };
+
 static const CONFIG_SCHEMA m_SettingsSchema =
     CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT, unused, "z", nullptr, nullptr),
 };
+
 static const INPUT_SCHEMA m_InputSchema = INPUT_SCHEMA_OF(INPUT, m_Actions, 1);
 static SETTINGS m_Settings;
 static char *m_Path;

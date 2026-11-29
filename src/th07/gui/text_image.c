@@ -47,6 +47,7 @@ static ANM_INSTR m_BossTitleScript[] = {
     { .opcode = 15, .time = 360, .args = { { .i = 0 }, { .i = 60 } } },
     { .opcode = 1, .time = 420 },
 };
+
 static ANM_INSTR m_BossNameScript[] = {
     { .opcode = 3, .args = { { .i = 3 } } },
     { .opcode = 6,
@@ -56,6 +57,7 @@ static ANM_INSTR m_BossNameScript[] = {
     { .opcode = 15, .time = 360, .args = { { .i = 0 }, { .i = 60 } } },
     { .opcode = 1, .time = 420 },
 };
+
 // Reproduces base_tsa's text image setup for th07: the two pre-drawn
 // nameplate images (the speaker's name and their title), their texture
 // slots and their scripts. Each is a strip of one row per stage.

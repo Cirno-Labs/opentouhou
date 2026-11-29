@@ -50,6 +50,7 @@ static ANM_INSTR m_HelpInstrs[] = {
     { .opcode = 3, .args = { { .i = 0x900 } } },
     { .opcode = -1 },
 };
+
 static ANM_SCRIPT m_HelpScript = { m_HelpInstrs, 2, 0 };
 static char *m_Directory;
 static int32_t m_Registers;

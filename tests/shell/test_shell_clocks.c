@@ -16,10 +16,12 @@ typedef struct {
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT, unused, "z", nullptr, nullptr),
 };
+
 static const INPUT_CLOCK_FIELD m_Clocks[] = {
     INPUT_CLOCK(INPUT, frame_us, INPUT_CLOCK_FRAME),
     INPUT_CLOCK(INPUT, origin_us, INPUT_CLOCK_HOST_ORIGIN),
 };
+
 static const INPUT_SCHEMA m_InputSchema =
     INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT, m_Actions, m_Clocks, 1);
 static int m_Ticks;

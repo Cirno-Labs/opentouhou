@@ -60,6 +60,7 @@ static const int32_t m_TypeScripts[BULLET_TYPE_COUNT][M_SCRIPT_COUNT] = {
 static const int32_t m_ColorOffsets16[] = {
     0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 0,
 };
+
 static const int32_t m_ColorOffsets32[] = {
     0, 1, 1, 2, 2, 3, 4, 0,
 };

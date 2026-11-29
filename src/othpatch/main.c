@@ -96,6 +96,7 @@ typedef struct {
 static const M_COMMAND m_Run = {
     { &g_StepPatches, &g_StepUpgrade }, 2, true, true
 };
+
 static const M_COMMAND m_List = { { &g_StepList }, 1, true, false };
 static const M_COMMAND m_Remove = { { &g_StepRemove }, 1, false, false };
 

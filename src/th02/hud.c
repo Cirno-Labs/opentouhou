@@ -11,10 +11,12 @@
 static const uint8_t m_Levels[] = {
     0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 9,
 };
+
 static const uint8_t m_Colors[] = {
     TRAM_RED,  TRAM_RED,   TRAM_RED,  TRAM_MAGENTA, TRAM_MAGENTA,
     TRAM_BLUE, TRAM_GREEN, TRAM_CYAN, TRAM_YELLOW,
 };
+
 static const uint8_t m_Max[] = {
     GAIJI_MAX, GAIJI_MAX + 1, GAIJI_MAX + 2, GAIJI_MAX + 3, GAIJI_MAX + 4, 0,
 };
@@ -94,6 +96,7 @@ static const uint8_t m_Ranks[5][8] = {
     { GAIJI_LETTER_A + 4, GAIJI_LETTER_A + 23, GAIJI_LETTER_A + 19,
       GAIJI_LETTER_A + 17, GAIJI_LETTER_A + 0, GAIJI_BLANK, GAIJI_BLANK, 0 },
 };
+
 static const uint8_t m_Score[] = { GAIJI_SCORE_LABEL, GAIJI_SCORE_LABEL + 1,
                                    GAIJI_SCORE_LABEL + 2, 0 };
 static const uint8_t m_Highest[] = { GAIJI_HI_LABEL, GAIJI_SCORE_LABEL,

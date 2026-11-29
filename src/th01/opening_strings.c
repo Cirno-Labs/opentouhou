@@ -15,6 +15,7 @@ const char *const g_OpeningOptionMenuItems[5] = {
     "Ｍ．ＴＥＳＴ ",
     "　ＱＵＩＴ　 ",
 };
+
 // clang-format on
 
 const char *const g_OpeningMusicMenuItems[2] = {
@@ -42,6 +43,7 @@ const char *const g_OpeningLives[5] = {
     "   6  ",
     "   7  ",
 };
+
 // clang-format on
 
 const char g_OpeningPrompt[] = " ＨＩＴ　ＫＥＹ";
@@ -64,4 +66,5 @@ const char *const g_OpeningTrackTitles[15] = {
     "　　  星幽剣士",
     "　　　アイリス",
 };
+
 // clang-format on

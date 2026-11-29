@@ -118,6 +118,7 @@ static const int32_t m_StageFaceFirstSprites[M_STAGE_FACE_COUNT] = {
     0x4aa,
     0x4ab,
 };
+
 // Holds the files of stages 1 to 6, then those of every other stage.
 static const M_STAGE_FILES m_StageFiles[] = {
     { { "data/face03a.anm", "data/face03b.anm" }, "data/msg1.dat" },

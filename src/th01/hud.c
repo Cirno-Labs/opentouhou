@@ -234,14 +234,17 @@ void Hud_SnapResources(void)
     M_Resource(false, 0, true);
     M_Resource(true, 0, true);
 }
+
 void Hud_LivesPut(const int16_t previous)
 {
     M_Resource(false, previous, false);
 }
+
 void Hud_BombsPut(const int16_t previous)
 {
     M_Resource(true, previous, false);
 }
+
 void Hud_ScoreAndCombo(void)
 {
     const uint32_t score = g_Stage.score;
@@ -302,6 +305,7 @@ void Hud_SnapStage(void)
     M_DrawText(text, 608, 32, 7, true);
     M_Copy(608, 32, 16);
 }
+
 void Hud_PutStage(void)
 {
     ASSERT(
@@ -321,6 +325,7 @@ void Hud_PutStage(void)
         M_DrawText(text, 608, 32, 7, true);
     }
 }
+
 void Hud_SnapNumbers(const bool first_stage)
 {
     for (int32_t bank = 1; bank >= 0; bank--) {
@@ -361,6 +366,7 @@ void Hud_SnapNumbers(const bool first_stage)
     M_Copy(256, 16, 176);
     m_Hud.maximum_combo = 0;
 }
+
 void Hud_SnapTimer(const uint16_t time)
 {
     M_Snap(m_Hud.timer, 512, 0);
@@ -372,6 +378,7 @@ void Hud_SnapTimer(const uint16_t time)
         M_DrawText(text, 512, 0, 7, true);
     }
 }
+
 void Hud_PutTimer(const uint16_t time)
 {
     char text[5];

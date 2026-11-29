@@ -47,6 +47,7 @@ static const ANM_INSTR m_SongScript[] = {
     { 420, 19, { 0x00000000, 0x43e80000, 0, 30 } }, // 0, 464
     { 450, 0, {} },
 };
+
 static const ANM_INSTR m_BossTitleScript[] = {
     { 0, 1, { 4 } },
     { 0, 17, { 0x43600000, 0x43b00000, 0 } }, // 224, 352, 0
@@ -55,6 +56,7 @@ static const ANM_INSTR m_BossTitleScript[] = {
     { 360, 12, { 0, 60 } },
     { 420, 0, {} },
 };
+
 static const ANM_INSTR m_BossNameScript[] = {
     { 0, 1, { 5 } },
     { 0, 17, { 0x43600000, 0x43b00000, 0 } }, // 224, 352, 0
@@ -63,6 +65,7 @@ static const ANM_INSTR m_BossNameScript[] = {
     { 360, 12, { 0, 60 } },
     { 420, 0, {} },
 };
+
 // Reproduces base_tsa's text image setup: the pre-drawn images of text
 // rows, their texture slots, their row sizes and their scripts. For each
 // sprite, a later image takes precedence over an earlier one.
