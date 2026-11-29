@@ -38,21 +38,12 @@ typedef struct {
     ENDING_TEXT_SCRIPT verdict[ENDING_STORY_COUNT];
 } ENDING_ASSETS;
 
-typedef enum {
-    STORY_MUSIC_INTRO,
-    STORY_MUSIC_CREDITS,
-} STORY_MUSIC;
-
-// Requests a song; a null callback requests nothing.
-typedef void (*STORY_AUDIO)(void *context, STORY_MUSIC song);
-
 void Ending_Init(void);
 
 // Starts the ending at stage 127; it unlocks Extra after a clear without
 // continues, and the Extra ending needs all normal clears.
 void Ending_Begin(
-    const ENDING_ASSETS *assets, const SESSION *session, STORY_AUDIO music,
-    void *music_context, bool extra_unlocked);
+    const ENDING_ASSETS *assets, const SESSION *session, bool extra_unlocked);
 
 // Runs the ending, paced by music progression or counted waits; returns
 // true when done.

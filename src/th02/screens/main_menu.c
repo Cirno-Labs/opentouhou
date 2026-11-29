@@ -12,7 +12,6 @@ typedef struct {
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
     const OPTIONS_MENU_TEXT *option_text;
-    OPTIONS_MENU_SOUND *sound;
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;
     uint16_t idle_frame;
@@ -169,15 +168,14 @@ void MainMenu_Init(void)
 void MainMenu_Begin(
     SESSION *const session, SETTINGS *const settings,
     const TITLE_ASSETS *const assets,
-    const OPTIONS_MENU_TEXT *const option_text, OPTIONS_MENU_SOUND *const sound,
-    TRAM_CONSOLE *const console, const bool extra_unlocked, const uint8_t demo)
+    const OPTIONS_MENU_TEXT *const option_text, TRAM_CONSOLE *const console,
+    const bool extra_unlocked, const uint8_t demo)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
     m_Menu.session = session;
     m_Menu.settings = settings;
     m_Menu.assets = assets;
     m_Menu.option_text = option_text;
-    m_Menu.sound = sound;
     m_Menu.console = console;
     m_Menu.clear_attribute =
         console != nullptr ? console->attribute : TRAM_WHITE;
@@ -188,7 +186,6 @@ void MainMenu_Begin(
     m_OptionsContext.settings = m_Menu.settings;
     m_OptionsContext.assets = m_Menu.assets;
     m_OptionsContext.text = m_Menu.option_text;
-    m_OptionsContext.sound = m_Menu.sound;
     m_OptionsContext.console = m_Menu.console;
     m_OptionsContext.clear_attribute = m_Menu.clear_attribute;
     m_OptionsContext.nav = &m_Menu.nav;

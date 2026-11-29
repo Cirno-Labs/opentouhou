@@ -14,8 +14,7 @@ OPENING_SAMPLE Opening_GetSample(void)
 
 void Opening_Begin(
     const OPENING_ASSETS *assets, SESSION *session, SETTINGS *settings,
-    const HIGH_SCORES *scores, OPTIONS_MENU_SOUND *sound, TRAM_CONSOLE *console,
-    const OPENING_AUDIO *audio, uint8_t next_demo)
+    const HIGH_SCORES *scores, TRAM_CONSOLE *console, uint8_t next_demo)
 {
     Fake_Called("Opening_Begin");
 }

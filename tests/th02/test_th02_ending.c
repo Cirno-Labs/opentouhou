@@ -1,7 +1,9 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_palette.h"
 #include "th02/assets/pictures.h"
+#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -25,27 +27,18 @@ typedef struct {
     DRAW_TEXT titles[12];
     DRAW_TEXT_GLYPH title_glyphs[12];
     uint16_t title_masks[12][16];
-    STORY_MUSIC songs[2];
-    size_t song_count;
-    uint8_t story_picture;
     SESSION session;
     bool extra_unlocked;
 } ENDING_FIXTURE;
 
-static void M_EndingMusic(void *const context, const STORY_MUSIC song)
+static int M_Songs(void)
 {
-    ENDING_FIXTURE *const f = context;
-    CHECK(f->song_count < ARRAY_SIZE(f->songs));
-    if (f->song_count < ARRAY_SIZE(f->songs)) {
-        f->songs[f->song_count++] = song;
-    }
-    if (song == STORY_MUSIC_CREDITS) {
-        f->story_picture = g_Video->pages[0][100 * 640 + 160];
-    }
+    return Fake_CallCount("Audio_LoadSong");
 }
 
 static void M_EndingInit(ENDING_FIXTURE *const f)
 {
+    Fake_Reset();
     TestPalette_Zero();
     Draw_ChargerInit();
     Text_InitRam();
@@ -99,7 +92,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
 
 static void M_EndingBegin(ENDING_FIXTURE *const f)
 {
-    Ending_Begin(&f->assets, &f->session, M_EndingMusic, f, f->extra_unlocked);
+    Ending_Begin(&f->assets, &f->session, f->extra_unlocked);
 }
 
 // Fills images first..last with one value per picture quarter.
@@ -190,9 +183,8 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         }
         CHECK(done);
         CHECK_EQ_INT(frame, ENDING_FRAMES[route]);
-        CHECK_EQ_INT(f.song_count, 2);
-        CHECK_EQ_INT(f.songs[0], STORY_MUSIC_INTRO);
-        CHECK_EQ_INT(f.songs[1], STORY_MUSIC_CREDITS);
+        CHECK_EQ_INT(M_Songs(), 2);
+        CHECK_EQ_INT(Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_ENDING);
         CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + frame));
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_Video->pages[0][0], 0);
@@ -237,7 +229,7 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
     CHECK_EQ_INT(g_Video->pages[0][320], ENDING_IMAGE_ALL_CLEAR + 1);
     CHECK_EQ_INT(g_Video->pages[0][160 * 640], ENDING_IMAGE_ALL_CLEAR + 1);
-    CHECK_EQ_INT(f.song_count, 0);
+    CHECK_EQ_INT(M_Songs(), 0);
     input.shot = false;
     for (unsigned i = 0; i < 4; i++) {
         Wait_VSync();
@@ -296,9 +288,9 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
         while (!M_VerdictShown() && accepted < 15000) {
             Wait_VSync();
             accepted++;
-            credits += f.song_count == 2;
+            credits += M_Songs() == 2;
             CHECK(!Ending_Update(&input, music, UINT16_MAX));
-            if (f.song_count == 2 && !M_VerdictShown()) {
+            if (M_Songs() == 2 && !M_VerdictShown()) {
                 const uint16_t counter = g_VSync.count1;
                 const VIDEO before = *g_Video;
                 CHECK(!Ending_Update(&input, !music, 0));
@@ -312,7 +304,7 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
         CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + accepted));
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_Grcg->mode, 0);
-        CHECK_EQ_INT(f.song_count, 2);
+        CHECK_EQ_INT(M_Songs(), 2);
         Arena_Free(&f.arena);
     }
 }
@@ -333,25 +325,24 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                 const INPUT_SAMPLE input = { .shot = fast != 0 };
                 CHECK(!Ending_Update(&input, fast != 0, UINT16_MAX));
                 size_t accepted = 0;
-                for (size_t tick = 0; tick < 15000 && f.song_count < 2;
-                     tick++) {
+                for (size_t tick = 0; tick < 15000 && M_Songs() < 2; tick++) {
                     Wait_VSync();
                     accepted++;
                     CHECK(!Ending_Update(&input, fast != 0, UINT16_MAX));
-                    if (f.song_count < 2) {
+                    if (M_Songs() < 2) {
                         CHECK(!Ending_Update(&input, fast != 0, UINT16_MAX));
                     }
                 }
                 elapsed[fast] = accepted;
                 CHECK_EQ_INT(g_VSync.count2, (uint16_t)(65500 + accepted));
                 CHECK(memcmp(&f.session, &before, sizeof(before)) == 0);
-                CHECK_EQ_INT(f.song_count, 2);
-                CHECK_EQ_INT(f.songs[0], STORY_MUSIC_INTRO);
-                CHECK_EQ_INT(f.songs[1], STORY_MUSIC_CREDITS);
+                CHECK_EQ_INT(M_Songs(), 2);
+                CHECK_EQ_INT(
+                    Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_ENDING);
                 CHECK_EQ_INT(g_Video->drawing_page, 0);
                 CHECK_EQ_INT(g_Video->visible_page, 0);
                 CHECK_EQ_INT(
-                    f.story_picture,
+                    g_Video->pages[0][100 * 640 + 160],
                     route == 0 ? (shot == 0 ? 3 : 3 + shot) : 5 + shot);
                 Arena_Free(&f.arena);
             }

@@ -1533,8 +1533,8 @@ static MARISA_TALK_PHASE m_TalkPhase;
 
 static void M_TalkBegin(
     BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const SESSION *const session, const bool post)
+    const BOSS_ASSETS *const assets, const SESSION *const session,
+    const bool post)
 {
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     Dialogue_BeginPart(
@@ -1546,9 +1546,8 @@ static void M_TalkBegin(
 
 static bool M_TalkUpdate(
     BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    const SESSION *const session, const bool post,
-    const INPUT_SAMPLE *const input)
+    const BOSS_ASSETS *const assets, const SESSION *const session,
+    const bool post, const INPUT_SAMPLE *const input)
 {
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     DIALOGUE_SEQUENCE *const sequence = &talk->sequence;
@@ -1617,9 +1616,7 @@ static bool M_TalkUpdate(
             if (!Wait_Ready(&talk->wait, nullptr, 0)) {
                 return false;
             }
-            if (music->boss != nullptr) {
-                music->boss(music->context);
-            }
+            Audio_SwitchSong(MUSIC_BOSS3);
             Dialogue_NextPart(sequence, scripts->stage4_marisa, 11);
             m_TalkPhase = MARISA_TALK_SCRIPT;
             break;

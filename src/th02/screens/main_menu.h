@@ -48,7 +48,7 @@ void MainMenu_Init(void);
 
 void MainMenu_Begin(
     SESSION *session, SETTINGS *settings, const TITLE_ASSETS *assets,
-    const OPTIONS_MENU_TEXT *option_text, OPTIONS_MENU_SOUND *sound,
-    TRAM_CONSOLE *console, bool extra_unlocked, uint8_t demo);
+    const OPTIONS_MENU_TEXT *option_text, TRAM_CONSOLE *console,
+    bool extra_unlocked, uint8_t demo);
 MAIN_MENU_EVENTS MainMenu_Update(uint16_t keys);
 MAIN_MENU_EVENTS MainMenu_Resume(uint16_t keys);

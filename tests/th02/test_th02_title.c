@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/tram.h"
 #include "th02/audio.h"
 #include "th02/display/palette.h"
@@ -35,24 +36,24 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
         memset(pixels[i], i + 5, sizeof(pixels[i]));
         assets.flash[i] = (TITLE_FLASH_IMAGE) { pixels[i], 16, 2 };
     }
-    Title_Begin(&assets, 3, false, false);
+    Fake_Reset();
+    Title_Begin(&assets, 3);
     TITLE_EVENTS events = { 0 };
     for (size_t calls = 0; calls < 64; calls++) {
         events = Title_Step();
-        if (events.audio_count != 0
-            && events.audio[0].action == TITLE_FORCE_EFFECT) {
+        if (Fake_CallCount("Audio_ForceEffect") != 0) {
             break;
         }
     }
-    CHECK_EQ_INT(events.audio_count, 1);
-    CHECK_EQ_INT(events.audio[0].action, TITLE_FORCE_EFFECT);
-    CHECK_EQ_INT(events.audio[0].effect, SOUND_EFFECT_PILLAR);
+    CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
+    CHECK_EQ_INT(
+        Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
     CHECK_EQ_INT(events.wait, TITLE_READY);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->pages[0][640], 2);
     for (size_t frame = 0; frame < 18; frame++) {
         events = Title_Step();
-        CHECK_EQ_INT(events.audio_count, 0);
+        CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
         CHECK_EQ_INT(events.release_images, 0);
         CHECK_EQ_INT(events.wait, TITLE_WAIT_FRAMES);
         CHECK_EQ_INT(events.count, 1);
@@ -71,7 +72,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
         CHECK_EQ_INT(g_Video->second_address, 70);
     }
     events = Title_Step();
-    CHECK_EQ_INT(events.audio_count, 0);
+    CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
     CHECK_EQ_INT(events.release_images, 0x1c);
     CHECK_EQ_INT(events.wait, TITLE_READY);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -81,7 +82,8 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
 
 TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
 {
-    for (uint8_t options = 0; options < 8; options++) {
+    for (uint8_t demo = 0; demo < 2; demo++) {
+        Fake_Reset();
         ARENA arena;
         Arena_Init(&arena, "Title sequence test", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
@@ -108,47 +110,18 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         for (size_t i = 0; i < 16; i++) {
             assets.menu_palette[i] = (GFX_COLOR) { i * 17, 34, 51, 255 };
         }
-        const uint8_t demo_num = (options & 1) != 0 ? 3 : 0;
-        const bool midi_possible = (options & 2) != 0;
-        const bool initial_midi = (options & 4) != 0;
+        const uint8_t demo_num = demo != 0 ? 3 : 0;
         const bool cold = demo_num == 0;
-        Title_Begin(&assets, demo_num, midi_possible, initial_midi);
+        Title_Begin(&assets, demo_num);
         uint32_t frame_waits = 0;
         uint32_t vsync_waits = 0;
         uint8_t releases = 0;
-        uint8_t loads = 0;
-        uint8_t plays = 0;
-        uint8_t forced = 0;
-        uint8_t effects = 0;
         size_t door_frames = 0;
         bool complete = false;
         for (size_t calls = 0; calls < 256; calls++) {
             const TITLE_EVENTS events = Title_Step();
             CHECK((releases & events.release_images) == 0);
             releases |= events.release_images;
-            for (size_t i = 0; i < events.audio_count; i++) {
-                const TITLE_AUDIO_REQUEST request = events.audio[i];
-                switch (request.action) {
-                case TITLE_LOAD_EFFECTS:
-                    effects++;
-                    break;
-                case TITLE_LOAD_MENU_SONG:
-                    CHECK_EQ_INT(request.midi, midi_possible && loads == 0);
-                    loads++;
-                    break;
-                case TITLE_FORCE_EFFECT:
-                    CHECK_EQ_INT(request.effect, 6);
-                    forced++;
-                    break;
-                case TITLE_STOP_SONG:
-                    CHECK(false);
-                    break;
-                case TITLE_PLAY_SONG:
-                    CHECK_EQ_INT(request.midi, initial_midi && midi_possible);
-                    plays++;
-                    break;
-                }
-            }
             if (events.wait == TITLE_WAIT_FRAMES) {
                 frame_waits += events.count;
                 if (door_frames < 50) {
@@ -179,10 +152,14 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         CHECK_EQ_INT(door_frames, 50);
         CHECK_EQ_INT(frame_waits, 86);
         CHECK_EQ_INT(vsync_waits, 103);
-        CHECK_EQ_INT(effects, 1);
-        CHECK_EQ_INT(forced, 1);
-        CHECK_EQ_INT(loads, cold ? midi_possible ? 2 : 1 : 0);
-        CHECK_EQ_INT(plays, cold ? 1 : 0);
+        CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
+        CHECK_EQ_INT(
+            Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
+        CHECK_EQ_INT(Fake_CallCount("Audio_LoadSong"), cold ? 1 : 0);
+        CHECK_EQ_INT(
+            Fake_GetReturn("Audio_LoadSong:song", -1), cold ? MUSIC_OP : -1);
+        CHECK_EQ_INT(Fake_CallCount("Audio_StartSong"), cold ? 1 : 0);
+        CHECK_EQ_INT(Fake_CallCount("Audio_StopSong"), 0);
         CHECK_EQ_INT(releases, 31);
         CHECK_EQ_INT(g_Video->visible_page, 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -208,7 +185,6 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         const TITLE_EVENTS done = Title_Step();
         CHECK_EQ_INT(done.wait, TITLE_COMPLETE);
         CHECK_EQ_INT(done.demo_num, 0);
-        CHECK_EQ_INT(done.audio_count, 0);
         CHECK_EQ_INT(done.release_images, 0);
         Arena_Free(&arena);
     }

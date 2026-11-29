@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
@@ -39,14 +40,13 @@ typedef struct {
     uint8_t pixels[512];
     uint8_t eye[256 * 80];
     uint8_t bomb_tail[72];
-    GAMEPLAY_MUSIC music;
     bool fix_bomb_transition_overread;
 } FIXTURE;
 
 static void M_Start(FIXTURE *const fixture)
 {
     Gameplay_Begin(
-        &fixture->session, &fixture->assets, &fixture->music, nullptr, 123456,
+        &fixture->session, &fixture->assets, nullptr, 123456,
         fixture->fix_bomb_transition_overread, fixture->bomb_tail);
     Gameplay_BeginStage(
         &fixture->stage, &fixture->assets.patterns, &fixture->bomb);
@@ -54,7 +54,7 @@ static void M_Start(FIXTURE *const fixture)
 
 static void M_FixtureInit(FIXTURE *const fixture)
 {
-    Audio_InitEffects(nullptr);
+    Fake_Reset();
     Draw_ChargerInit();
     Text_InitRam();
     memset(&g_VSync, 0, sizeof(g_VSync));
@@ -197,47 +197,31 @@ TEST(reentry_rebinds_extra_and_selected_shot_without_reloading)
     Arena_Free(&fixture.arena);
 }
 
-typedef struct {
-    unsigned calls;
-} MUSIC_REQUEST;
-
-static void M_StageMusic(void *const context)
-{
-    MUSIC_REQUEST *const request = context;
-    CHECK_EQ_INT(g_Stage->world.frame, 0);
-    request->calls++;
-}
-
 TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
 {
     for (unsigned late_music = 0; late_music < 2; late_music++) {
         FIXTURE fixture;
         M_FixtureInit(&fixture);
-        MUSIC_FADE wait;
-        Audio_InitFade(&wait);
-        MUSIC_REQUEST request = { 0 };
-        fixture.music.entry = &wait;
-        fixture.music.stage = M_StageMusic;
-        fixture.music.bosses.context = &request;
+        Fake_Return(Audio_SongFaded, 0);
         M_Start(&fixture);
         const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99 + (late_music != 0 ? 37 : 0); i++) {
             Wait_VSync();
             CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
             CHECK_EQ_INT(g_Stage->world.frame, 0);
-            CHECK_EQ_INT(request.calls, 0);
+            CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 0);
         }
-        Audio_MuteFade(&wait);
+        Fake_Return(Audio_SongFaded, 1);
         if (late_music == 0) {
             CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
             Wait_VSync();
         }
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
         M_FinishReveal(&fixture, &input);
-        CHECK_EQ_INT(request.calls, 1);
+        CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 1);
         Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
-        CHECK_EQ_INT(request.calls, 1);
+        CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 1);
         Arena_Free(&fixture.arena);
     }
 }

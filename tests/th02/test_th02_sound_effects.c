@@ -98,13 +98,11 @@ TEST(unavailable_fm_ignores_requests_before_validating_the_id)
     TestSound_Free(&sound);
 }
 
-TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
+TEST(measured_effect_completions_advance_the_driver_before_playback)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_FADE wait;
-    Audio_InitFade(&wait);
-    Audio_InitClock(sound.actual, nullptr, &wait);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
@@ -119,12 +117,8 @@ TEST(measured_effect_completions_advance_driver_and_fade_before_playback)
     Pmd_Render(sound.expected, nullptr, 480);
     Pmd_Effect(sound.expected, 16);
     TestSound_Check(&sound, -1);
-    // 960 samples are one Timer A overflow and 61440 of the next.
-    CHECK_EQ_INT(wait.phase, 61440);
-    CHECK_EQ_INT(wait.timer_a, 1);
-    CHECK_EQ_INT(wait.volume + wait.speed, 0);
     CHECK(!Audio_Failed());
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }
 
@@ -132,9 +126,7 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_FADE wait;
-    Audio_InitFade(&wait);
-    Audio_InitClock(sound.actual, nullptr, &wait);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
@@ -143,7 +135,7 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
     TestSound_Check(&sound, 2);
     CHECK(!Audio_Failed());
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }
 
@@ -151,16 +143,14 @@ TEST(measured_clock_requires_its_origin)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_FADE wait;
-    Audio_InitFade(&wait);
-    Audio_InitClock(sound.actual, nullptr, &wait);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
     const INPUT_TIME_SAMPLE clock = { .key = INPUT_TIME_FRAME,
                                       .microseconds = 1000000 };
     Audio_Begin(&clock, 1);
     CHECK(Audio_Failed());
     CHECK(!Result_Ignore(Audio_TakeError()));
     CHECK(!Audio_Failed());
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }
 
@@ -168,9 +158,7 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    MUSIC_FADE wait;
-    Audio_InitFade(&wait);
-    Audio_InitClock(sound.actual, nullptr, &wait);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
@@ -181,9 +169,7 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
     Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     TestSound_Check(&sound, 2);
-    CHECK_EQ_INT(wait.phase, 480 * 832);
-    CHECK_EQ_INT(wait.timer_a + wait.volume + wait.speed, 0);
     CHECK(!Audio_Failed());
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }

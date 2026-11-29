@@ -3,23 +3,17 @@
 // The game's audio output: one stream in which the PMD music and the sound
 // effects share the music group, as they share one FM chip in the
 // original; the clock that keeps PMD's rendering in step with each
-// frame's measured samples; the music fade a scene polls before it
-// switches songs; and the sound effects of huuma.efc, named by where the
-// game plays them (a sound that serves unrelated events lists the
-// others), queued to PMD by priority.
+// frame's measured samples; the music player and the fade a scene polls
+// before it switches songs; and the sound effects of huuma.efc, named by
+// where the game plays them (a sound that serves unrelated events lists
+// the others), queued to PMD by priority.
 
+#include "th02/assets/data.h"
 #include "th02/input.h"
 
 #include "pc98/pmd.h"
 
 typedef struct GAME_AUDIO GAME_AUDIO;
-
-typedef struct {
-    uint32_t phase;
-    uint8_t timer_a;
-    uint8_t volume;
-    uint8_t speed;
-} MUSIC_FADE;
 
 // clang-format off
 typedef enum {
@@ -52,34 +46,44 @@ RESULT Audio_Prepare(const ALLOCATOR *allocator, GAME_AUDIO **out);
 // Frees the output before Audio_Shutdown and its allocator; accepts null.
 void Audio_Free(GAME_AUDIO *output);
 
-// Starts the fade clock at 48000 Hz with Timer A=0.
-void Audio_InitFade(MUSIC_FADE *fade);
-
-// Sets full volume and stops the fade, keeping the clock's phase.
-void Audio_ClearFade(MUSIC_FADE *fade);
-
-// Sets attenuation 255 and stops the fade, keeping the clock's phase.
-void Audio_MuteFade(MUSIC_FADE *fade);
-
-// Starts a fade at speed 1..127.
-void Audio_FadeOut(MUSIC_FADE *fade, uint8_t speed);
-
-// Reports whether attenuation reached 255.
-bool Audio_FadeDone(const MUSIC_FADE *fade);
-
-// Binds the driver, output and music fade until the next Init; output may
-// be null.
-void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_FADE *fade);
-
 // Begins a tick with its measured samples, valid during the tick; without
 // them the tick takes the fixed interval.
 void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
-void Audio_Advance(INPUT_TIME_KIND kind);
 
 void Audio_End(void);
 
 bool Audio_Failed(void);
 RESULT Audio_TakeError(void);
+
+// Binds the driver and output to the clock and the songs to the player
+// until the next call, with the music on or off; a null pmd stops both.
+void Audio_InitMusic(
+    PMD *pmd, GAME_AUDIO *output, const MUSIC_ASSETS *songs, bool on);
+
+void Audio_LoadSong(MUSIC_ID song);
+
+// Starts the loaded song, or stops the music while it is off or nothing
+// is loaded.
+void Audio_StartSong(void);
+void Audio_StopSong(void);
+
+// Stops the song while the music is on, then loads and starts song.
+void Audio_SwitchSong(MUSIC_ID song);
+
+// Fades the song out at speed 1..127 while the music is on.
+void Audio_FadeSong(uint8_t speed);
+
+// Reports whether the fade reached silence; true while unbound.
+bool Audio_SongFaded(void);
+
+// Returns the driver's measure while the music is on, else 0.
+uint16_t Audio_SongMeasure(void);
+
+bool Audio_MusicOn(void);
+
+// Stops the song and restarts it unless on is false, as the options menu
+// does when the music setting changes.
+void Audio_RestartMusic(bool on);
 
 // Binds the driver; nullptr disables FM effects but not music.
 void Audio_InitEffects(PMD *pmd);
