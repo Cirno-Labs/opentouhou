@@ -13,6 +13,7 @@
 #include "th02/items.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
+#include "th02/playfield.h"
 #include "th02/screens/pause.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -187,20 +188,20 @@ static STAGE_EVENT M_BeginTick(void)
             && Boss_InvalidateMidboss(session->stage));
     }
     Stage_InvalidateEnemies();
-    Player_Invalidate(*g_BackgroundPages, session->reduce_effects);
-    Bullets_Invalidate(*g_BackgroundPages);
-    Pillars_Invalidate(*g_BackgroundPages, g_Stage->world.frame);
-    Items_Invalidate(*g_BackgroundPages);
-    Effects_InvalidateSparks(*g_BackgroundPages);
-    Bomb_Invalidate(*g_BackgroundPages, m_Gameplay.bomb);
+    Player_Invalidate(*g_PlayfieldPages, session->reduce_effects);
+    Bullets_Invalidate(*g_PlayfieldPages);
+    Pillars_Invalidate(*g_PlayfieldPages, g_Stage->world.frame);
+    Items_Invalidate(*g_PlayfieldPages);
+    Effects_InvalidateSparks(*g_PlayfieldPages);
+    Bomb_Invalidate(*g_PlayfieldPages, m_Gameplay.bomb);
     if (g_Background->page_scroll.row_changed != 0) {
         Enemies_Spawn(
-            &m_Gameplay.stage->data, g_BackgroundPages->back,
+            &m_Gameplay.stage->data, g_PlayfieldPages->back,
             (int16_t)g_Background->page_scroll.rows,
             g_Stage->world.midboss_active);
         Background_ClearRowChange();
     }
-    Effects_InvalidateWeather(*g_BackgroundPages);
+    Effects_InvalidateWeather(*g_PlayfieldPages);
     Background_RepaintDirty();
     Stage_UpdateEffects();
     Draw_ChargerOff();
@@ -219,10 +220,10 @@ static STAGE_EVENT M_Control(void)
     if (!M_DemoInput()) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
-    Player_Controls(*g_BackgroundPages, g_Stage->world.keys);
+    Player_Controls(*g_PlayfieldPages, g_Stage->world.keys);
     uint8_t slowdown = g_Stage->world.slowdown;
     Bomb_Update(
-        *g_BackgroundPages, m_Gameplay.bomb, &slowdown, session->reduce_effects,
+        *g_PlayfieldPages, m_Gameplay.bomb, &slowdown, session->reduce_effects,
         m_Gameplay.bomb_tail, m_Gameplay.fix_bomb_transition_overread);
     Stage_SetSlowdown(slowdown);
     Stage_UpdateEnemies(
@@ -246,19 +247,19 @@ static STAGE_EVENT M_UpdateEntities(void)
             (uint8_t)session->rank);
     }
     if (Player_Update(
-            *g_BackgroundPages, g_Stage->world.frame, session->reduce_effects,
+            *g_PlayfieldPages, g_Stage->world.frame, session->reduce_effects,
             &m_Gameplay.assets.patterns, session->start_bombs)) {
         Stage_Quit();
     }
     Items_Update(
-        *g_BackgroundPages, (uint8_t)session->rank, &m_Gameplay.assets.patterns,
+        *g_PlayfieldPages, (uint8_t)session->rank, &m_Gameplay.assets.patterns,
         &m_Gameplay.assets.numbers);
     Pillars_Update(
-        *g_BackgroundPages, g_Stage->world.frame, &m_Gameplay.assets.patterns);
+        *g_PlayfieldPages, g_Stage->world.frame, &m_Gameplay.assets.patterns);
     Bullets_Update(
-        *g_BackgroundPages, g_Stage->world.frame, &m_Gameplay.assets.patterns,
+        *g_PlayfieldPages, g_Stage->world.frame, &m_Gameplay.assets.patterns,
         &m_Gameplay.assets.bullets);
-    Effects_UpdateSparks(*g_BackgroundPages, &m_Gameplay.assets.sparks);
+    Effects_UpdateSparks(*g_PlayfieldPages, &m_Gameplay.assets.sparks);
     if ((g_Stage->world.keys & GAME_KEY_CANCEL) == 0) {
         m_Gameplay.loop.phase = STAGE_TICK_FINISH;
         return STAGE_RUNNING;
@@ -298,7 +299,7 @@ static STAGE_EVENT M_WaitTick(void)
         return m_Gameplay.loop.wait = STAGE_FRAME_WAIT;
     }
     Wait_ResetFrame();
-    Background_SwapScroll();
+    Playfield_Flip();
     m_Gameplay.loop.phase = STAGE_TICK_ENTER;
     return STAGE_RUNNING;
 }
@@ -403,7 +404,7 @@ static void M_Stage(void)
     Hud_WipePlayfield();
     Video_ShowPage(1);
     Video_AccessPage(0);
-    Background_ResetPages();
+    Playfield_ResetPages();
     Hud_BeginWipe(&m_Gameplay.reveal, false);
     m_Gameplay.phase = GAMEPLAY_REVEAL;
 }
@@ -487,11 +488,11 @@ static void M_ContinueReset(void)
     Player_ResetStage(m_Gameplay.session->shot_type);
     Stage_ClearQuit();
     Player_BeginInvincibility(CONTINUE_INVINCIBILITY_FRAMES);
-    Video_AccessPage(g_BackgroundPages->front);
+    Video_AccessPage(g_PlayfieldPages->front);
     Background_RepaintAll();
-    Video_AccessPage(g_BackgroundPages->back);
+    Video_AccessPage(g_PlayfieldPages->back);
     Background_RepaintAll();
-    Bullets_RemoveAll(*g_BackgroundPages);
+    Bullets_RemoveAll(*g_PlayfieldPages);
     Palette_SetTone(100);
     Hud_BeginWipe(&m_Gameplay.reveal, false);
     m_Gameplay.phase = GAMEPLAY_CONTINUE_REVEAL;

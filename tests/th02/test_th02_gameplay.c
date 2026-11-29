@@ -16,6 +16,7 @@
 #include "th02/display/video.h"
 #include "th02/gameplay.h"
 #include "th02/player.h"
+#include "th02/playfield.h"
 #include "th02/session.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -270,8 +271,8 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
         Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
-    const uint8_t back = g_BackgroundPages->back;
-    const uint8_t front = g_BackgroundPages->front;
+    const uint8_t back = g_PlayfieldPages->back;
+    const uint8_t front = g_PlayfieldPages->front;
     Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video->visible_page, front);
@@ -281,8 +282,8 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video->visible_page, back);
     CHECK_EQ_INT(g_Video->drawing_page, front);
-    CHECK_EQ_INT(g_BackgroundPages->front, back);
-    CHECK_EQ_INT(g_BackgroundPages->back, front);
+    CHECK_EQ_INT(g_PlayfieldPages->front, back);
+    CHECK_EQ_INT(g_PlayfieldPages->back, front);
     CHECK_EQ_INT(g_Stage->world.frame, 1);
     for (unsigned x = 0; x < TILE_COLUMNS; x++) {
         CHECK_EQ_INT(g_Background->cache.columns[x], 0);

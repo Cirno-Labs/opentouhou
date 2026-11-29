@@ -392,9 +392,9 @@ void Player_ClearMissGameOver(void)
 
 void Player_DrawScene(const PATTERN_BANK *const patterns)
 {
-    const int16_t scroll = g_BackgroundPages->scroll;
+    const int16_t scroll = g_PlayfieldPages->scroll;
     M_PutPlayer(patterns, m_Player.current, scroll, 0, false);
-    const ENTITY_POINT option = m_Player.option[g_BackgroundPages->back];
+    const ENTITY_POINT option = m_Player.option[g_PlayfieldPages->back];
     M_PutPlayer(patterns, option, scroll, 72, true);
     M_PutPlayer(
         patterns,

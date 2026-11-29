@@ -6,7 +6,6 @@
 
 BACKGROUND fake_Background;
 const BACKGROUND *const g_Background = &fake_Background;
-const PLAYFIELD_PAGES *const g_BackgroundPages = &fake_Background.pages;
 
 void Background_Init(void)
 {
@@ -88,7 +87,6 @@ void Background_ClearPages(void)
     Fake_Called("Background_ClearPages");
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
-    memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
 }
 
 void Background_ClearRowChange(void)
@@ -100,15 +98,7 @@ void Background_ClearRowChange(void)
 void Background_RewindPages(void)
 {
     Fake_Called("Background_RewindPages");
-    fake_Background.pages.scroll = 0;
     fake_Background.page_scroll.address = 0;
-}
-
-void Background_ResetPages(void)
-{
-    Fake_Called("Background_ResetPages");
-    fake_Background.pages.front = 1;
-    fake_Background.pages.back = 0;
 }
 
 void Background_ClearPageLines(void)
@@ -144,14 +134,6 @@ void Background_AdvanceScroll(void)
 void Background_FinishScroll(void)
 {
     Fake_Called("Background_FinishScroll");
-}
-
-void Background_SwapScroll(void)
-{
-    Fake_Called("Background_SwapScroll");
-    const uint8_t front = fake_Background.pages.front;
-    fake_Background.pages.front = fake_Background.pages.back;
-    fake_Background.pages.back = front;
 }
 
 void Background_DrawBackdrop(const STAGE_BACKDROP *const backdrop)

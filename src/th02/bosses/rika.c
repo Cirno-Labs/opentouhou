@@ -5,6 +5,7 @@
 #include "th02/effects.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
+#include "th02/playfield.h"
 #include "th02/score.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -60,14 +61,14 @@ static void M_Put(
 static void M_Move(BOSS_STATE *const boss, const uint8_t rank)
 {
     RIKA *const rika = &m_Rika;
-    int16_t *const left = &boss->position[g_BackgroundPages->back].x;
+    int16_t *const left = &boss->position[g_PlayfieldPages->back].x;
     if (rika->phase == RIKA_SWEEP) {
         if (boss->phase_frame < 16) {
             if ((boss->phase_frame & 3) == 0) {
                 const uint8_t angle =
                     rank >= 2 ? (uint8_t)boss->phase_frame : 0;
                 Bullets_AddPellets(
-                    g_BackgroundPages->back, 228, 112, angle, BULLET_RING16,
+                    g_PlayfieldPages->back, 228, 112, angle, BULLET_RING16,
                     Math16_Wrap(boss->phase_frame * 4 + 40));
             }
         } else if (boss->phase_frame < 116) {
@@ -120,9 +121,9 @@ static void M_Fire(BOSS_STATE *const boss)
         if ((boss->phase_frame & 63) == 0) {
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
             Bullets_AddPellets(
-                g_BackgroundPages->back, left, 112, 0, rika->first_pattern, 50);
+                g_PlayfieldPages->back, left, 112, 0, rika->first_pattern, 50);
             Bullets_AddPellets(
-                g_BackgroundPages->back, left, 112, 64, rika->second_pattern,
+                g_PlayfieldPages->back, left, 112, 64, rika->second_pattern,
                 30);
         }
     } else if (boss->damage < 1400) {
@@ -131,17 +132,17 @@ static void M_Fire(BOSS_STATE *const boss)
             left = Math16_Wrap(rika->current.x + 8);
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
             Bullets_AddPellets(
-                g_BackgroundPages->back, left, 112, rika->angle, BULLET_SINGLE,
+                g_PlayfieldPages->back, left, 112, rika->angle, BULLET_SINGLE,
                 54);
             Bullets_AddPellets(
-                g_BackgroundPages->back, left, 112, rika->angle,
+                g_PlayfieldPages->back, left, 112, rika->angle,
                 rika->mirrored_pattern, 44);
             left = Math16_Wrap(left + 44);
             const uint8_t angle = (uint8_t)(128 - rika->angle);
             Bullets_AddPellets(
-                g_BackgroundPages->back, left, 112, angle, BULLET_SINGLE, 54);
+                g_PlayfieldPages->back, left, 112, angle, BULLET_SINGLE, 54);
             Bullets_AddPellets(
-                g_BackgroundPages->back, left, 112, angle,
+                g_PlayfieldPages->back, left, 112, angle,
                 rika->mirrored_pattern, 44);
         }
     } else {
@@ -174,11 +175,11 @@ static void M_Fire(BOSS_STATE *const boss)
                     ? BULLET_FAN4_WIDE
                     : BULLET_FAN4_MEDIUM;
                 Bullets_AddPellets(
-                    g_BackgroundPages->back, left, 112, 64, pattern, 58);
+                    g_PlayfieldPages->back, left, 112, 64, pattern, 58);
             }
         } else if (rika->frame >= 280 && (rika->frame & rika->fire_mask) == 0) {
             Bullets_AddSprites(
-                g_BackgroundPages->back, left, 72, 1, BULLET_RANDOM_SPEED, 80,
+                g_PlayfieldPages->back, left, 72, 1, BULLET_RANDOM_SPEED, 80,
                 44);
         }
     }
@@ -188,7 +189,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     RIKA *const rika = &m_Rika;
     Effects_AddSparks(
-        g_BackgroundPages->back, Math16_Wrap(rika->current.x + 32), 128, 50, 2,
+        g_PlayfieldPages->back, Math16_Wrap(rika->current.x + 32), 128, 50, 2,
         false);
     const int16_t image = Math16_Wrap(rika->kill_frame - 32) / 8 + 10;
     rika->kill_frame = Math16_Wrap(rika->kill_frame + 1);
@@ -213,14 +214,14 @@ static void M_MidbossDefeat(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     RIKA_MIDBOSS *const midboss = &m_Midboss;
-    ENTITY_POINT *const position = &boss->position[g_BackgroundPages->back];
+    ENTITY_POINT *const position = &boss->position[g_PlayfieldPages->back];
     const int16_t image = 10 + (midboss->kill_frame >> 3);
     midboss->kill_frame = Math16_Wrap(midboss->kill_frame + 1);
     const int16_t left = Math16_Wrap(position->x + 32);
     const uint16_t top = (uint16_t)(position->y + 48);
-    Effects_AddSparks(g_BackgroundPages->back, left, top, 60, 1, false);
+    Effects_AddSparks(g_PlayfieldPages->back, left, top, 60, 1, false);
     if (midboss->kill_frame >= 64) {
-        Effects_AddSparks(g_BackgroundPages->back, left, top, 128, 48, true);
+        Effects_AddSparks(g_PlayfieldPages->back, left, top, 128, 48, true);
         midboss->kill_frame = 0;
         boss->phase_frame = 0;
         Shots_ResetTarget();
@@ -230,7 +231,7 @@ static void M_MidbossDefeat(
     if ((midboss->kill_frame & 3) == 0) {
         position->y = Math16_Wrap(position->y + 1);
     }
-    int16_t rolled = Math16_Wrap(position->y + g_BackgroundPages->scroll);
+    int16_t rolled = Math16_Wrap(position->y + g_PlayfieldPages->scroll);
     if (rolled >= 400) {
         rolled -= 400;
     }
@@ -241,16 +242,15 @@ static void M_MidbossDefeat(
 static void M_MidbossFire(const BOSS_STATE *const boss)
 {
     const int16_t frame = boss->phase_frame & 127;
-    const ENTITY_POINT position = boss->position[g_BackgroundPages->back];
+    const ENTITY_POINT position = boss->position[g_PlayfieldPages->back];
     const int16_t left = Math16_Wrap(position.x + 28);
     const int16_t top = Math16_Wrap(position.y + 88);
     if (frame == 0 || frame == 96) {
         Bullets_AddPellets(
-            g_BackgroundPages->back, left, top, 0, BULLET_FAN4_WIDE_AIMED, 50);
+            g_PlayfieldPages->back, left, top, 0, BULLET_FAN4_WIDE_AIMED, 50);
     } else if (frame == 48) {
         Bullets_AddPellets(
-            g_BackgroundPages->back, left, top, 0, BULLET_FAN3_MEDIUM_AIMED,
-            30);
+            g_PlayfieldPages->back, left, top, 0, BULLET_FAN3_MEDIUM_AIMED, 30);
     }
 }
 
@@ -262,14 +262,13 @@ static void M_Init(void)
 
 static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
-    const uint8_t back = g_BackgroundPages->back;
-    const uint8_t front = g_BackgroundPages->front;
+    const uint8_t back = g_PlayfieldPages->back;
+    const uint8_t front = g_PlayfieldPages->front;
     const ENTITY_POINT position = boss->position[back];
     const bool defeated = boss->defeated != 0;
     Background_Mark(
-        g_BackgroundPages->scroll,
-        Math16_Wrap(position.x - (defeated ? 16 : 0)), position.y,
-        defeated ? 96 : 64, 96);
+        g_PlayfieldPages->scroll, Math16_Wrap(position.x - (defeated ? 16 : 0)),
+        position.y, defeated ? 96 : 64, 96);
     boss->position[back] = boss->position[front];
     return m_Midboss.active;
 }
@@ -279,7 +278,7 @@ static void M_MidbossUpdate(
     const uint8_t rank)
 {
     RIKA_MIDBOSS *const midboss = &m_Midboss;
-    ENTITY_POINT *const position = &boss->position[g_BackgroundPages->back];
+    ENTITY_POINT *const position = &boss->position[g_PlayfieldPages->back];
     Shots_SetTarget((ENTITY_POINT) { 216, 64 });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->phase_frame == 1) {
@@ -293,31 +292,31 @@ static void M_MidbossUpdate(
     int16_t rolled;
     if (boss->phase_frame < 18) {
         position->y = Math16_Wrap(position->y + 2);
-        rolled = Math16_Wrap(position->y + g_BackgroundPages->scroll);
+        rolled = Math16_Wrap(position->y + g_PlayfieldPages->scroll);
         if (rolled < 0) {
             rolled = Math16_Wrap(rolled + 400);
         } else if (rolled >= 400) {
             rolled -= 400;
         }
     } else {
-        midboss->sprite = (g_BackgroundPages->scroll & 1) != 0 ? 149 : 148;
+        midboss->sprite = (g_PlayfieldPages->scroll & 1) != 0 ? 149 : 148;
         if (boss->defeated != 0) {
             M_MidbossDefeat(boss, patterns);
             return;
         }
         M_MidbossFire(boss);
-        if ((g_BackgroundPages->scroll & 15) == 0) {
-            int16_t top = Math16_Wrap(48 + g_BackgroundPages->scroll);
+        if ((g_PlayfieldPages->scroll & 15) == 0) {
+            int16_t top = Math16_Wrap(48 + g_PlayfieldPages->scroll);
             if (top >= 400) {
                 top -= 400;
             }
             for (int i = 0; i < 4; i++) {
                 Background_SetTile(
-                    g_BackgroundPages->front, g_BackgroundPages->back,
+                    g_PlayfieldPages->front, g_PlayfieldPages->back,
                     Math16_Wrap(position->x + i * 16), top, (uint8_t)(60 + i));
             }
         }
-        rolled = Math16_Wrap(position->y + g_BackgroundPages->scroll);
+        rolled = Math16_Wrap(position->y + g_PlayfieldPages->scroll);
         if (rolled >= 400) {
             rolled -= 400;
         }
@@ -356,7 +355,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     Stage_RestartFrames();
     m_Rika.phase = RIKA_SWEEP;
     Pillars_Enable();
-    m_Rika.current.y = Math16_Wrap(48 + g_BackgroundPages->scroll);
+    m_Rika.current.y = Math16_Wrap(48 + g_PlayfieldPages->scroll);
     if (m_Rika.current.y >= 400) {
         m_Rika.current.y -= 400;
     }
@@ -369,13 +368,13 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 
 static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
-    const uint8_t back = g_BackgroundPages->back;
-    const uint8_t front = g_BackgroundPages->front;
+    const uint8_t back = g_PlayfieldPages->back;
+    const uint8_t front = g_PlayfieldPages->front;
     Background_Mark(
-        g_BackgroundPages->scroll, boss->position[back].x, 48, 64, 96);
+        g_PlayfieldPages->scroll, boss->position[back].x, 48, 64, 96);
     boss->position[back].x = boss->position[front].x;
     if (m_Rika.phase == RIKA_SWEEP && boss->phase_frame < 3) {
-        Background_Mark(g_BackgroundPages->scroll, 208, 16, 32, 32);
+        Background_Mark(g_PlayfieldPages->scroll, 208, 16, 32, 32);
     }
 }
 
@@ -388,7 +387,7 @@ static BOSS_RESULT M_Update(
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->defeated == 0) {
         M_Move(boss, rank);
-        m_Rika.current.x = boss->position[g_BackgroundPages->back].x;
+        m_Rika.current.x = boss->position[g_PlayfieldPages->back].x;
         if (!M_Hit(boss, patterns)) {
             M_Put(boss, patterns);
         }
