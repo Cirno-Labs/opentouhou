@@ -51,8 +51,8 @@ the date of the version's changelog heading. "published" is the UTC
 time of the version's first upload; a release published before the
 field existed has none. "changes" is the body of
 that changelog section, as Markdown. "files" maps a platform (Linux,
-Windows, macOS, or Web for a game's web package, which only the
-snapshot has) to its file; a platform without a file is left out.
+Windows, macOS, or Web for a game's web package) to its file; a
+platform without a file is left out.
 "size" (in bytes), "sha256" and "sha1" are computed from the uploaded
 file. "checksums" gives the URLs of the SHA256SUMS and SHA1SUMS files
 beside the files, in the format of sha256sum and sha1sum, so that
