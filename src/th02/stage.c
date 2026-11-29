@@ -135,7 +135,8 @@ STAGE_FLOW_RESULT Stage_EnterBoss(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const SESSION *const session, const INPUT_SAMPLE *const input)
 {
-    if (m_Flow.phase == STAGE_FLOW_SCROLL && g_Background->pages.done == 1) {
+    if (m_Flow.phase == STAGE_FLOW_SCROLL
+        && g_Background->page_scroll.done == 1) {
         M_SetProgression(1);
         if (g_Stage->index == 3) {
             m_Flow.after_tile_effect = false;
@@ -166,7 +167,7 @@ void Stage_InvalidateBoss(const uint8_t stage, const bool reduce_effects)
 void Stage_InvalidateEnemies(void)
 {
     if (m_Flow.enemy_updates) {
-        Enemies_Invalidate(Background_ScrollPages());
+        Enemies_Invalidate(*g_BackgroundPages);
     }
 }
 
@@ -174,7 +175,7 @@ void Stage_UpdateEffects(void)
 {
     if (m_Flow.after_tile_effect) {
         Effects_UpdateWeather(
-            Background_ScrollPages(), g_Stage->index, g_Stage->reduce_effects,
+            *g_BackgroundPages, g_Stage->index, g_Stage->reduce_effects,
             &m_Stage.world.slowdown);
     }
 }
@@ -185,7 +186,7 @@ void Stage_UpdateEnemies(
 {
     if (m_Flow.enemy_updates) {
         Enemies_Update(
-            Background_ScrollPages(), g_Background->pages.moved, data, patterns,
+            *g_BackgroundPages, g_Background->page_scroll.moved, data, patterns,
             g_Stage->world.frame, rank, 1);
     }
 }
