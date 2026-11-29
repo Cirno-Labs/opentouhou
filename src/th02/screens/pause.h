@@ -8,24 +8,24 @@
 #include "th02/input.h"
 
 typedef enum {
-    PAUSE_MENU_INPUT,
-    PAUSE_MENU_FRAME,
-    PAUSE_MENU_RESUME,
-    PAUSE_MENU_QUIT,
-} PAUSE_MENU_RESULT;
+    PAUSE_INPUT,
+    PAUSE_FRAME,
+    PAUSE_RESUME,
+    PAUSE_QUIT,
+} PAUSE_RESULT;
 
 typedef struct {
-    PAUSE_MENU_RESULT result;
+    PAUSE_RESULT result;
     uint16_t keys;
-} PAUSE_MENU_EVENT;
+} PAUSE_EVENTS;
 
 // Clears the pause state, once per MAIN run.
 void Pause_Init(void);
 
 // Opens the pause menu, keeping the selection and color bytes; null assets
 // draw nothing.
-void Pause_Begin(const PAUSE_MENU_ASSETS *assets, uint16_t keys);
+void Pause_Begin(const PAUSE_ASSETS *assets, uint16_t keys);
 
 // Runs one frame for keys, read only after INPUT; confirmation wins over
 // cancel.
-PAUSE_MENU_EVENT Pause_Update(uint16_t keys);
+PAUSE_EVENTS Pause_Update(uint16_t keys);

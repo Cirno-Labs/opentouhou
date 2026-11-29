@@ -90,7 +90,7 @@ static void M_Text(
     const uint16_t bytes)
 {
     ASSERT(box < render->assets->count && line < 2 && bytes <= 36);
-    const TRAM_TEXT *const text =
+    const TEXT_STRING *const text =
         render->show_continues && box == render->continued_box && line == 0
         ? &render->continued_line
         : &render->assets->boxes[box].lines[line];
@@ -169,7 +169,7 @@ static DIALOGUE_RESULT M_UpdateBox(
 
 static int16_t M_Top(const int16_t top, const int16_t scroll)
 {
-    const int16_t sum = Math16_Wrap((int32_t)top + scroll);
+    const int16_t sum = Math16_Wrap(top + scroll);
     return sum >= 400 ? sum - 400 : sum;
 }
 
@@ -213,7 +213,7 @@ static int16_t M_DrawSlide(const DIALOGUE_SLIDE *const slide)
     const ENTITY_POINT option = g_Player->option[g_BackgroundPages->back];
     const int16_t top = M_Top(option.y, g_BackgroundPages->scroll);
     M_PutSlide(patterns, 72, option.x, top, true);
-    M_PutSlide(patterns, 72, Math16_Wrap((int32_t)option.x + 48), top, true);
+    M_PutSlide(patterns, 72, Math16_Wrap(option.x + 48), top, true);
     int16_t left = slide->left;
     for (uint16_t part = 0; part < 12; part++) {
         const uint16_t image = part < 3 ? 34 + part : part == 11 ? 38 : 37;
@@ -337,11 +337,11 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
 
 void Dialogue_Continues(
     DIALOGUE_RENDER *const render, const uint8_t box,
-    const TRAM_CHARACTER digits[10], const uint16_t continues)
+    const TEXT_CHARACTER digits[10], const uint16_t continues)
 {
     ASSERT(continues > 0 && continues <= 99);
     ASSERT(box < render->assets->count);
-    const TRAM_TEXT *const text = &render->assets->boxes[box].lines[0];
+    const TEXT_STRING *const text = &render->assets->boxes[box].lines[0];
     ASSERT(text->count <= 36);
     memcpy(
         render->continued_characters, text->characters,
@@ -349,7 +349,7 @@ void Dialogue_Continues(
     unsigned replaced = 0;
     uint16_t previous = 0;
     for (int32_t i = 0; i < text->count; i++) {
-        TRAM_CHARACTER *const character = &render->continued_characters[i];
+        TEXT_CHARACTER *const character = &render->continued_characters[i];
         const uint16_t end = character->source_end;
         if (previous == 8 || previous == 10) {
             ASSERT(character->wide && end == previous + 2);

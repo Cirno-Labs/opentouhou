@@ -89,7 +89,7 @@ void Text_FillAttributes(
 }
 
 void Text_PutText(
-    const uint16_t x, const uint16_t y, const TRAM_TEXT *const text,
+    const uint16_t x, const uint16_t y, const TEXT_STRING *const text,
     const uint16_t source_bytes, const uint16_t attribute)
 {
     const uint16_t segment = M_Segment(y);
@@ -97,7 +97,7 @@ void Text_PutText(
     uint16_t offset = first;
     uint16_t previous_end = 0;
     for (int32_t i = 0; i < text->count && source_bytes > previous_end; i++) {
-        const TRAM_CHARACTER *const character = &text->characters[i];
+        const TEXT_CHARACTER *const character = &text->characters[i];
         const bool partial = source_bytes < character->source_end;
         const uint16_t code =
             partial ? character->partial_code : character->code;
@@ -121,7 +121,7 @@ void Text_PutText(
 }
 
 void Text_PutCharacter(
-    const uint16_t x, const uint16_t y, const TRAM_CHARACTER *const character,
+    const uint16_t x, const uint16_t y, const TEXT_CHARACTER *const character,
     const uint16_t attribute)
 {
     const uint16_t segment = M_Segment(y);
@@ -207,7 +207,7 @@ typedef struct {
 } TRAM_CELL;
 
 static uint16_t M_Row(
-    const GAIJI *const bank, const TRAM_FONT *const font,
+    const GAIJI *const bank, const FONTS_TRAM_LOADER *const font,
     const TRAM_CELL *const cell, const uint8_t y)
 {
     const uint8_t column = cell->code & 127;
@@ -221,7 +221,7 @@ static uint16_t M_Row(
 }
 
 void Text_Scanout(
-    const GAIJI *const bank, const TRAM_FONT *const font,
+    const GAIJI *const bank, const FONTS_TRAM_LOADER *const font,
     const uint16_t first_cell, const bool blink_visible, uint8_t *const pixels,
     const size_t stride)
 {

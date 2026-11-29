@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/tram.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/display/present.h"
 
 #include "core/base/arena.h"
@@ -163,6 +163,14 @@ static uint16_t M_TestRow(
                        : 0;
 }
 
+static void M_PutCell(
+    const uint16_t cell, const uint16_t code, const uint16_t attribute)
+{
+    const TEXT_CHARACTER character = { .code = code, .wide = false };
+    Text_PutCharacter(
+        cell % TRAM_COLUMNS, cell / TRAM_COLUMNS, &character, attribute);
+}
+
 TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
 {
     if (!Result_Log(M_Init(), LOG_LEVEL_ERROR)) {
@@ -176,22 +184,18 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
     CHECK(Result_Ignore(Present_Init()));
 
     Text_InitRam();
-    fake_Tram.codes[4094] = 'A';
-    fake_Tram.codes[4095] = 'B';
-    fake_Tram.codes[0] = 'C';
-    fake_Tram.codes[1] = fake_Tram.codes[2] = 0x0156;
-    fake_Tram.codes[3] = 'D';
-    fake_Tram.attributes[4094] = 0x01;
-    fake_Tram.attributes[4095] = 0xe1;
-    fake_Tram.attributes[0] = 0x23;
-    fake_Tram.attributes[1] = fake_Tram.attributes[2] = 0x81;
-    fake_Tram.attributes[3] = 0x65;
-    const TRAM before = fake_Tram;
+    M_PutCell(4094, 'A', 0x01);
+    M_PutCell(4095, 'B', 0xe1);
+    M_PutCell(0, 'C', 0x23);
+    Text_PutGaiji(1, 0, 1, 0x81);
+    M_PutCell(3, 'D', 0x65);
+    static TEST_TRAM before;
+    TestTram_Read(&before);
     GAIJI gaiji = {};
     for (size_t y = 0; y < 16; y++) {
         gaiji.rows[1][y] = 0x4081;
     }
-    const TRAM_FONT font = { M_TestRow, nullptr };
+    const FONTS_TRAM_LOADER font = { M_TestRow, nullptr };
     GFX_COLOR *const expected =
         Mem_Alloc(VIDEO_VISIBLE_SIZE * sizeof(*expected));
     for (size_t mode = 0; mode < 3; mode++) {
@@ -217,7 +221,7 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
         Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
         Present_Draw(mode != 2, &gaiji, &font, 4094, mode == 0);
         M_CheckScreen(expected);
-        CHECK(memcmp(&fake_Tram, &before, sizeof(fake_Tram)) == 0);
+        CHECK(TestTram_Equals(&before));
     }
     Mem_Free(expected);
     Present_Close();

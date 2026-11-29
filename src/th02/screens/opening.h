@@ -15,14 +15,14 @@ typedef struct {
     BFNT logo;
     GAIJI gaiji;
     TITLE_ASSETS title;
-    OPTIONS_MENU_TEXT reduction[3];
-    HIGH_SCORE_VIEW_ASSETS scores;
+    OPTIONS_TEXT reduction[3];
+    SCORES_VIEW_ASSETS scores;
     MUSIC_ROOM_ASSETS music;
     SHOT_SELECT_ASSETS shots;
 } OPENING_ASSETS;
 
 typedef struct {
-    MAIN_MENU_EVENTS menu;
+    MAIN_MENU_EVENTS menu_events;
     bool hide_text;
     // Shot selection confirmed: the settings are due for saving.
     bool save_settings;

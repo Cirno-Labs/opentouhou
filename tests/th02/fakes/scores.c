@@ -18,16 +18,16 @@ void Scores_InitEntry(void)
 }
 
 void Scores_BeginEntry(
-    HIGH_SCORE_SECTION *section, const SCORE_RUN *run, bool ending,
+    HIGH_SCORE_SECTION *section, const SCORES_RUN *run, bool ending,
     const INPUT_SAMPLE *input)
 {
     Fake_Called("Scores_BeginEntry");
 }
 
-HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input)
+SCORES_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input)
 {
     Fake_Called("Scores_UpdateEntry");
-    return fake_Scores.entry;
+    return fake_Scores.entry_events;
 }
 
 void Scores_InitView(void)
@@ -37,13 +37,13 @@ void Scores_InitView(void)
 
 void Scores_BeginView(
     const HIGH_SCORES *scores, const SETTINGS *settings,
-    const HIGH_SCORE_VIEW_ASSETS *assets, uint16_t duration)
+    const SCORES_VIEW_ASSETS *assets, uint16_t duration)
 {
     Fake_Called("Scores_BeginView");
 }
 
-HIGH_SCORE_VIEW_EVENTS Scores_UpdateView(uint16_t keys)
+SCORES_VIEW_EVENTS Scores_UpdateView(uint16_t keys)
 {
     Fake_Called("Scores_UpdateView");
-    return (HIGH_SCORE_VIEW_EVENTS) {};
+    return (SCORES_VIEW_EVENTS) {};
 }

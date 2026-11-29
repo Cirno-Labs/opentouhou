@@ -137,7 +137,7 @@ uint8_t Hud_Put(
 
 void Hud_WipePlayfield(void)
 {
-    const TRAM_CHARACTER space = { .code = 0x20 };
+    const TEXT_CHARACTER space = { .code = 0x20 };
     for (uint16_t y = 1; y < 24; y++) {
         for (uint16_t x = 4; x < 52; x++) {
             Text_PutCharacter(x, y, &space, TRAM_WHITE);

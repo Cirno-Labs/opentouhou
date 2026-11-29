@@ -40,7 +40,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
     Title_Begin(&assets, 3);
     TITLE_EVENTS events = { 0 };
     for (size_t calls = 0; calls < 64; calls++) {
-        events = Title_Step();
+        events = Title_Update();
         if (Fake_CallCount("Audio_ForceEffect") != 0) {
             break;
         }
@@ -52,7 +52,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->pages[0][640], 2);
     for (size_t frame = 0; frame < 18; frame++) {
-        events = Title_Step();
+        events = Title_Update();
         CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
         CHECK_EQ_INT(events.release_images, 0);
         CHECK_EQ_INT(events.wait, TITLE_WAIT_FRAMES);
@@ -71,7 +71,7 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
         CHECK_EQ_INT(g_Video->first_address, 20);
         CHECK_EQ_INT(g_Video->second_address, 70);
     }
-    events = Title_Step();
+    events = Title_Update();
     CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
     CHECK_EQ_INT(events.release_images, 0x1c);
     CHECK_EQ_INT(events.wait, TITLE_READY);
@@ -119,7 +119,7 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         size_t door_frames = 0;
         bool complete = false;
         for (size_t calls = 0; calls < 256; calls++) {
-            const TITLE_EVENTS events = Title_Step();
+            const TITLE_EVENTS events = Title_Update();
             CHECK((releases & events.release_images) == 0);
             releases |= events.release_images;
             if (events.wait == TITLE_WAIT_FRAMES) {
@@ -182,10 +182,10 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
             CHECK_EQ_INT(fake_Tram.codes[i], 0x3939);
             CHECK_EQ_INT(fake_Tram.attributes[i], 0x3939);
         }
-        const TITLE_EVENTS done = Title_Step();
-        CHECK_EQ_INT(done.wait, TITLE_COMPLETE);
-        CHECK_EQ_INT(done.demo_num, 0);
-        CHECK_EQ_INT(done.release_images, 0);
+        const TITLE_EVENTS events = Title_Update();
+        CHECK_EQ_INT(events.wait, TITLE_COMPLETE);
+        CHECK_EQ_INT(events.demo_num, 0);
+        CHECK_EQ_INT(events.release_images, 0);
         Arena_Free(&arena);
     }
 }

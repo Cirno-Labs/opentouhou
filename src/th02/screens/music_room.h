@@ -2,6 +2,7 @@
 
 // The Music Room: the track list, its comments and the drifting polygons.
 
+#include "th02/assets/fonts.h"
 #include "th02/display/draw.h"
 #include "th02/screens/title.h"
 
@@ -13,8 +14,8 @@
 
 typedef struct {
     TITLE_IMAGE background;
-    DRAW_TEXT choices[MUSIC_ROOM_QUIT + 1];
-    DRAW_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
+    FONTS_TEXT choices[MUSIC_ROOM_QUIT + 1];
+    FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
 
 typedef struct {

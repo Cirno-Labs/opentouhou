@@ -3,8 +3,8 @@
 #include "tests/th02/fakes/background.h"
 #include "tests/th02/fakes/player.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/background.h"
 #include "th02/dialogue.h"
@@ -38,7 +38,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
     Draw_ClipReset();
-    memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
+    TestTram_Fill(0xa5, 0xa5);
     Patterns_Init(&fixture->patterns, &g_HeapAllocator);
     uint8_t pixels[32 * 48];
     memset(pixels, 1, sizeof(pixels));
@@ -116,10 +116,10 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(fake_Score.transferred, 17);
     CHECK_EQ_INT(fake_Score.extends, 1);
     CHECK_EQ_INT(fake_Score.lives, 5);
-    CHECK_EQ_INT(fake_Tram.codes[80 + 4], ' ');
-    CHECK_EQ_INT(fake_Tram.codes[6 * TRAM_COLUMNS + 58], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[4 * TRAM_COLUMNS + 58], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[17 * TRAM_COLUMNS + 70], 0x0256);
+    CHECK_EQ_INT(TestTram_Code(80 + 4), ' ');
+    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 70), 0x0256);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -220,8 +220,8 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         const PLAYER player = fake_Player;
         const STAGE_SCROLL scroll = g_Background->page_scroll;
         const PLAYFIELD_PAGES pages = *g_BackgroundPages;
-        const TRAM_CHARACTER character = { .code = 'X', .source_end = 1 };
-        const TRAM_TEXT text = { "X", &character, 1, 1 };
+        const TEXT_CHARACTER character = { .code = 'X', .source_end = 1 };
+        const TEXT_STRING text = { "X", &character, 1, 1 };
         DIALOGUE_BOX boxes[2] = {};
         boxes[1].lines[0] = text;
         boxes[1].lines[1] = text;
@@ -258,8 +258,8 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         CHECK_EQ_INT(sequence.box.phase, DIALOGUE_CONFIRM_FRAMES);
         CHECK_EQ_INT(runtime.box, 1);
         CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 14], 'X');
-        CHECK_EQ_INT(fake_Tram.codes[22 * 80 + 14], 'X');
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 14), 'X');
+        CHECK_EQ_INT(TestTram_Code(22 * 80 + 14), 'X');
         for (unsigned i = 0; i < 5; i++) {
             Wait_VSync();
             CHECK(!Dialogue_Update(&sequence, &input));
@@ -563,10 +563,10 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 
 TEST(continue_digits_replace_the_first_line_tens_and_ones)
 {
-    TRAM_CHARACTER characters[8];
-    TRAM_CHARACTER digits[10];
+    TEXT_CHARACTER characters[8];
+    TEXT_CHARACTER digits[10];
     for (size_t i = 0; i < ARRAY_SIZE(characters); i++) {
-        characters[i] = (TRAM_CHARACTER) {
+        characters[i] = (TEXT_CHARACTER) {
             .code = (uint16_t)(0x2101 + i),
             .partial_code = (uint16_t)(0x6101 + i),
             .single_code = (uint16_t)(0x3101 + i),
@@ -575,14 +575,14 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
         };
     }
     for (size_t i = 0; i < ARRAY_SIZE(digits); i++) {
-        digits[i] = (TRAM_CHARACTER) {
-            .code = (uint16_t)(0x2301 + i),
+        digits[i] = (TEXT_CHARACTER) {
+            .code = (uint16_t)(0x2301 + i * 0x100),
             .partial_code = (uint16_t)(0x6301 + i),
             .source_end = 2,
             .wide = true,
         };
     }
-    const TRAM_TEXT text = { "synthetic", characters, 8, 16 };
+    const TEXT_STRING text = { "synthetic", characters, 8, 16 };
     DIALOGUE_BOX boxes[2] = { { { text, text } }, { { text, text } } };
     const DIALOGUE_ASSETS assets = { .boxes = boxes, .count = 2 };
     const unsigned counts[] = { 1, 9, 10, 99 };
@@ -593,7 +593,7 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
     memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {
-        memset(&fake_Tram, 0xa5, sizeof(fake_Tram));
+        TestTram_Fill(0xa5, 0xa5);
         const uint8_t faces[] = { 255 };
         DIALOGUE_RUNTIME runtime = {};
         DIALOGUE_SEQUENCE sequence;
@@ -601,15 +601,15 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
         Dialogue_Continues(&sequence.render, 0, digits, (uint16_t)counts[c]);
         const INPUT_SAMPLE held = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &held));
-        const TRAM_CHARACTER *const tens =
+        const TEXT_CHARACTER *const tens =
             counts[c] >= 10 ? &digits[counts[c] / 10] : &characters[4];
-        const TRAM_CHARACTER *const ones = &digits[counts[c] % 10];
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 22], tens->code);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 23], tens->code | 0x80);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 24], ones->code);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 25], ones->code | 0x80);
-        CHECK_EQ_INT(fake_Tram.codes[21 * 80 + 13], 0xa5a5);
-        CHECK_EQ_INT(fake_Tram.codes[22 * 80 + 22], characters[4].code);
+        const TEXT_CHARACTER *const ones = &digits[counts[c] % 10];
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 22), tens->code);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 23), tens->code | 0x80);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 24), ones->code);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 25), ones->code | 0x80);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 13), 0xa5);
+        CHECK_EQ_INT(TestTram_Code(22 * 80 + 22), characters[4].code);
         CHECK(boxes[0].lines[0].characters == characters);
         CHECK_EQ_INT(characters[4].code, 0x2105);
     }

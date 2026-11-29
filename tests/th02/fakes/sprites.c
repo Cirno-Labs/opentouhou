@@ -60,8 +60,8 @@ RESULT Sprites_LoadBomb(
 }
 
 void Sprites_BuildBombTail(
-    const TRAM_FONT *font, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
-    uint8_t out[BOMB_TAIL_SIZE])
+    const FONTS_TRAM_LOADER *font, bool demo,
+    const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE])
 {
     Fake_Called("Sprites_BuildBombTail");
 }

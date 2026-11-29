@@ -8,7 +8,7 @@ TEST(bonus_cache_decodes_the_built_in_labels_and_frees_cleanly)
 {
     TEST_ALLOCATOR owned;
     TestAllocator_Init(&owned);
-    STAGE_BONUS_ASSETS assets;
+    BONUS_ASSETS assets;
     CHECK(Result_Ignore(Scripts_LoadBonusLabels(&owned.allocator, &assets)));
     for (size_t i = 0; i < 10; i++) {
         CHECK(assets.labels[i].count > 0);

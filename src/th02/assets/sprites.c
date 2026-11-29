@@ -479,7 +479,7 @@ RESULT Sprites_LoadBomb(
 #define M_DEMO_RECORD_PARAGRAPHS 876
 
 void Sprites_BuildBombTail(
-    const TRAM_FONT *const font, const bool demo,
+    const FONTS_TRAM_LOADER *const font, const bool demo,
     const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE])
 {
     ASSERT(font->row != nullptr);

@@ -33,7 +33,7 @@ typedef enum {
 } ENDING_TEXT_PHASE;
 
 typedef struct {
-    const DRAW_TEXT *line;
+    const FONTS_TEXT *line;
     int16_t left;
     int16_t top;
     uint16_t length;
@@ -128,7 +128,7 @@ static ENDING_TEXT_EVENT M_FinishText(ENDING_TEXT *const text)
 }
 
 static void M_PutText(
-    const DRAW_TEXT *const line, const uint16_t bytes, const int16_t left,
+    const FONTS_TEXT *const line, const uint16_t bytes, const int16_t left,
     const int16_t top, const uint16_t style)
 {
     int32_t count = 0;
@@ -145,7 +145,7 @@ static void M_PutText(
 }
 
 static void M_BeginText(
-    ENDING_TEXT *const text, const DRAW_TEXT *const line, const int16_t left,
+    ENDING_TEXT *const text, const FONTS_TEXT *const line, const int16_t left,
     const int16_t top, const uint16_t length, const uint16_t frames_per_pair,
     const uint16_t style, const bool fast_forward)
 {
@@ -429,7 +429,7 @@ static void M_DrawCredits(
     Draw_BoxFill(g_Clip, 416, 192, 639, 271);
     Draw_ChargerOff();
     for (size_t i = first[section]; i < first[section + 1]; i++) {
-        const DRAW_TEXT *const text = &labels->text[lines[i].label];
+        const FONTS_TEXT *const text = &labels->text[lines[i].label];
         M_PutText(text, UINT16_MAX, lines[i].x, lines[i].y, 0x2f);
     }
 }
@@ -574,7 +574,7 @@ static void M_Title(const int16_t top)
 
 static void M_Version(const int16_t top)
 {
-    const DRAW_TEXT *const version =
+    const FONTS_TEXT *const version =
         &m_Credits.assets->labels.text[ENDING_LABEL_VERSION];
     Draw_Text(version->glyphs, version->count, 528, top, 0x2f);
 }
@@ -1414,9 +1414,9 @@ bool Ending_Update(
 }
 
 static RESULT M_LoadText(
-    VFS *const files, const char *const path, const DRAW_TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const story,
-    ENDING_TEXT_SCRIPT *const verdict)
+    VFS *const files, const char *const path,
+    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
+    ENDING_TEXT_SCRIPT *const story, ENDING_TEXT_SCRIPT *const verdict)
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
@@ -1436,7 +1436,7 @@ static RESULT M_LoadText(
 }
 
 static RESULT M_LoadAll(
-    VFS *const files, const DRAW_TEXT_FONT *const font,
+    VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     MUST(Scripts_LoadEndingLabels(font, allocator, &out->labels));
@@ -1455,7 +1455,7 @@ static RESULT M_LoadAll(
 }
 
 RESULT Ending_Load(
-    VFS *const files, const DRAW_TEXT_FONT *const font,
+    VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));

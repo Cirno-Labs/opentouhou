@@ -7,7 +7,7 @@ typedef enum {
     GAME_OVER_NAME,
     GAME_OVER_RESUME,
     GAME_OVER_EXIT,
-} GAME_OVER_EVENT;
+} GAME_OVER_RESULT;
 
 void GameOver_Init(void);
 
@@ -16,7 +16,7 @@ void GameOver_Begin(const SESSION *session);
 
 // Runs one frame. The continue prompt needs a new press, with Down over Up
 // and Cancel over confirmation.
-GAME_OVER_EVENT GameOver_Update(uint16_t keys);
+GAME_OVER_RESULT GameOver_Update(uint16_t keys);
 
 // Shows the continue prompt after registration, except in Extra or after
 // three credits.

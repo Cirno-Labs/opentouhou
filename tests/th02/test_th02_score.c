@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_sound.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/display/text.h"
 #include "th02/score.h"
 
@@ -51,22 +51,12 @@ static void M_SetExtends(const int32_t extends)
     }
 }
 
-static void M_FillAllCells(const uint16_t code, const uint16_t attribute)
-{
-    const TRAM_CHARACTER character = { .code = code, .wide = false };
-    for (int cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-        Text_PutCharacter(
-            (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
-            &character, attribute);
-    }
-}
-
 static void M_PutCode(const int cell, const uint16_t code)
 {
-    const TRAM_CHARACTER character = { .code = code, .wide = false };
+    const TEXT_CHARACTER character = { .code = code, .wide = false };
     Text_PutCharacter(
         (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
-        &character, fake_Tram.attributes[cell]);
+        &character, TestTram_Attribute(cell));
 }
 
 TEST(score_transfer_keeps_step_until_empty_and_resets_on_the_following_update)
@@ -114,27 +104,27 @@ TEST(score_update_draws_real_counters_and_awards_only_one_extend)
     Score_Set(799999);
     M_SetDelta(1);
     Score_Continue(5, 4);
-    M_FillAllCells(0xa5a5, 0xa5a5);
+    TestTram_Fill(0xa5, 0xa5);
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Score_Update(false);
     CHECK_EQ_INT(g_Score->value, 800000);
     CHECK_EQ_INT(g_Score->highest, 800000);
     CHECK_EQ_INT(g_Score->bombs, 5);
-    CHECK_EQ_INT(fake_Tram.codes[6 * TRAM_COLUMNS + 58], 0x2857);
-    CHECK_EQ_INT(fake_Tram.codes[4 * TRAM_COLUMNS + 58], 0x2857);
-    CHECK_EQ_INT(fake_Tram.codes[15 * TRAM_COLUMNS + 70], 0x0356);
-    CHECK_EQ_INT(fake_Tram.codes[17 * TRAM_COLUMNS + 62], 0xa5a5);
+    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2857);
+    CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2857);
+    CHECK_EQ_INT(TestTram_Code(15 * TRAM_COLUMNS + 70), 0x0356);
+    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 62), 0xa5);
     CHECK_EQ_INT(g_Score->extends, 1);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
     M_SetDelta(1);
-    M_PutCode(15 * TRAM_COLUMNS + 70, 0xa5a5);
+    M_PutCode(15 * TRAM_COLUMNS + 70, 0xa5);
     Score_Update(false);
     CHECK_EQ_INT(g_Score->value, 800001);
-    CHECK_EQ_INT(fake_Tram.codes[6 * TRAM_COLUMNS + 68], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[15 * TRAM_COLUMNS + 70], 0xa5a5);
+    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 68), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(15 * TRAM_COLUMNS + 70), 0xa5);
     CHECK_EQ_INT(g_Score->extends, 2);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
@@ -148,7 +138,7 @@ TEST(score_bonus_keeps_delta_and_gives_no_capped_bomb_or_effect)
     M_SetDelta(1);
     M_SetTransferred(27);
     Score_Continue(5, 2);
-    M_FillAllCells(0xa5a5, 0xa5a5);
+    TestTram_Fill(0xa5, 0xa5);
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Score_GrantBonus();
@@ -156,10 +146,10 @@ TEST(score_bonus_keeps_delta_and_gives_no_capped_bomb_or_effect)
     CHECK_EQ_INT(g_Score->transferred, 27);
     CHECK_EQ_INT(g_Score->extends, 1);
     CHECK_EQ_INT(g_Score->bombs, 2);
-    CHECK_EQ_INT(fake_Tram.codes[6 * TRAM_COLUMNS + 58], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[4 * TRAM_COLUMNS + 58], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[15 * TRAM_COLUMNS + 62], 0xa5a5);
-    CHECK_EQ_INT(fake_Tram.codes[17 * TRAM_COLUMNS + 62], 0xa5a5);
+    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(15 * TRAM_COLUMNS + 62), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 62), 0xa5);
     Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     Score_GrantBonus();
@@ -299,7 +289,7 @@ TEST(real_hud_and_sound_preserve_transfer_bonus_and_threshold_boundaries)
     for (size_t mode = 0; mode < 3; mode++) {
         for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
             M_ApplyCase(&cases[i]);
-            M_FillAllCells(0xa5a5, 0xa5a5);
+            TestTram_Fill(0xa5, 0xa5);
             TEST_SOUND sound;
             TestSound_Init(&sound);
             for (size_t step = 0; step < 4; step++) {
@@ -323,9 +313,11 @@ TEST(real_hud_and_sound_preserve_transfer_bonus_and_threshold_boundaries)
                 for (size_t j = 0; j < ARRAY_SIZE(values); j++) {
                     hash = M_HashValue(hash, (uint32_t)values[j]);
                 }
+                static TEST_TRAM tram;
+                TestTram_Read(&tram);
                 for (size_t cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-                    hash = M_HashValue(hash, fake_Tram.codes[cell]);
-                    hash = M_HashValue(hash, fake_Tram.attributes[cell]);
+                    hash = M_HashValue(hash, tram.cells[cell].code);
+                    hash = M_HashValue(hash, tram.cells[cell].attribute);
                 }
                 Audio_UpdateEffects();
                 hash = TestSound_Hash(&sound, hash);
@@ -336,7 +328,7 @@ TEST(real_hud_and_sound_preserve_transfer_bonus_and_threshold_boundaries)
             TestSound_Free(&sound);
         }
     }
-    CHECK(hash == UINT64_C(12493560256196871363));
+    CHECK(hash == UINT64_C(15523899792912254123));
 }
 
 TEST(points_and_bonus_add_with_wrap_and_set_and_clear_leave_the_other_field)

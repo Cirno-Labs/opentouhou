@@ -171,7 +171,7 @@ TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
     for (uint8_t i = 0; i < 16; i++) {
         rows[i] = (uint8_t)(i * 7 + 1);
     }
-    const TRAM_FONT font = { M_FontRow, rows };
+    const FONTS_TRAM_LOADER font = { M_FontRow, rows };
     for (int32_t demo = 0; demo < 2; demo++) {
         memset(tail, 0xab, sizeof(tail));
         Sprites_BuildBombTail(&font, demo != 0, slack, tail);

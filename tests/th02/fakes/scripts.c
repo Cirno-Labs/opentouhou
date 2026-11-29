@@ -4,8 +4,7 @@
 
 #include <string.h>
 
-RESULT Scripts_LoadPauseLabels(
-    const ALLOCATOR *allocator, PAUSE_MENU_ASSETS *out)
+RESULT Scripts_LoadPauseLabels(const ALLOCATOR *allocator, PAUSE_ASSETS *out)
 {
     Fake_Called("Scripts_LoadPauseLabels");
     return Fake_GetReturn("Scripts_LoadPauseLabels", 0) != 0
@@ -13,13 +12,12 @@ RESULT Scripts_LoadPauseLabels(
         : OK;
 }
 
-void Scripts_FreePauseLabels(PAUSE_MENU_ASSETS *assets)
+void Scripts_FreePauseLabels(PAUSE_ASSETS *assets)
 {
     Fake_Called("Scripts_FreePauseLabels");
 }
 
-RESULT Scripts_LoadBonusLabels(
-    const ALLOCATOR *allocator, STAGE_BONUS_ASSETS *out)
+RESULT Scripts_LoadBonusLabels(const ALLOCATOR *allocator, BONUS_ASSETS *out)
 {
     Fake_Called("Scripts_LoadBonusLabels");
     return Fake_GetReturn("Scripts_LoadBonusLabels", 0) != 0
@@ -27,7 +25,7 @@ RESULT Scripts_LoadBonusLabels(
         : OK;
 }
 
-void Scripts_FreeBonusLabels(STAGE_BONUS_ASSETS *assets)
+void Scripts_FreeBonusLabels(BONUS_ASSETS *assets)
 {
     Fake_Called("Scripts_FreeBonusLabels");
 }
@@ -69,8 +67,8 @@ RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *out)
 }
 
 RESULT Scripts_LoadMusicComments(
-    VFS *files, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
-    size_t track_count, size_t lines_per_track, DRAW_TEXT *out)
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    size_t track_count, size_t lines_per_track, FONTS_TEXT *out)
 {
     Fake_Called("Scripts_LoadMusicComments");
     return Fake_GetReturn("Scripts_LoadMusicComments", 0) != 0
@@ -79,7 +77,7 @@ RESULT Scripts_LoadMusicComments(
 }
 
 RESULT Scripts_LoadEndingStory(
-    READER *reader, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    READER *reader, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     ENDING_TEXT_SCRIPT *out)
 {
     Fake_Called("Scripts_LoadEndingStory");
@@ -89,7 +87,7 @@ RESULT Scripts_LoadEndingStory(
 }
 
 RESULT Scripts_LoadEndingVerdict(
-    READER *story, READER *titles, const DRAW_TEXT_FONT *font,
+    READER *story, READER *titles, const FONTS_GLYPH_LOADER *font,
     const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out)
 {
     Fake_Called("Scripts_LoadEndingVerdict");
@@ -99,7 +97,8 @@ RESULT Scripts_LoadEndingVerdict(
 }
 
 RESULT Scripts_LoadEndingLabels(
-    const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_LABELS *out)
+    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    ENDING_LABELS *out)
 {
     Fake_Called("Scripts_LoadEndingLabels");
     return Fake_GetReturn("Scripts_LoadEndingLabels", 0) != 0

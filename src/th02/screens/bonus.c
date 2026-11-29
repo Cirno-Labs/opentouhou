@@ -29,7 +29,7 @@ static void M_DrawTitle(void)
 }
 
 static void M_DrawRow(
-    const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_LABEL label,
+    const BONUS_ASSETS *const assets, const BONUS_LABEL label,
     const int16_t value)
 {
     ASSERT(label >= BONUS_RANK && label <= BONUS_EXTRA_TIME);
@@ -42,7 +42,7 @@ static void M_DrawRow(
 
 // Draws the total with six digits in normal play or seven in Extra.
 static void M_DrawMultiply(
-    const STAGE_BONUS_ASSETS *const assets, const int16_t points,
+    const BONUS_ASSETS *const assets, const int16_t points,
     const int32_t sum_x10, const int32_t total_x10, const uint8_t digits)
 {
     ASSERT(digits == 6 || digits == 7);
@@ -66,7 +66,7 @@ static int16_t M_Positive(const int32_t value)
 }
 
 static void M_Row(
-    const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_LABEL label,
+    const BONUS_ASSETS *const assets, const BONUS_LABEL label,
     int16_t *const sum, const int16_t value)
 {
     M_DrawRow(assets, label, value);
@@ -86,8 +86,8 @@ void Bonus_Init(void)
 
 // Awards the stage bonus with retail's signed wrap; keys holds Up, the
 // mask the release/press wait senses.
-static STAGE_BONUS_RESULT M_Grant(
-    const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_RUN *const run,
+static BONUS_RESULT M_Grant(
+    const BONUS_ASSETS *const assets, const BONUS_RUN *const run,
     const bool extra)
 {
     int16_t sum = 0;
@@ -132,17 +132,17 @@ static STAGE_BONUS_RESULT M_Grant(
     Audio_ResetEffects();
     Score_GrantBonus();
     Audio_UpdateEffects();
-    return (STAGE_BONUS_RESULT) { sum, amount, GAME_KEY_UP };
+    return (BONUS_RESULT) { sum, amount, GAME_KEY_UP };
 }
 
-STAGE_BONUS_RESULT Bonus_Begin(
-    const STAGE_BONUS_ASSETS *const assets, const STAGE_BONUS_RUN *const run,
+BONUS_RESULT Bonus_Begin(
+    const BONUS_ASSETS *const assets, const BONUS_RUN *const run,
     const bool extra, const uint8_t waits, const INPUT_SAMPLE *const input)
 {
     ASSERT(waits != 0);
     Bonus_Init();
     m_Bonus.waits = waits;
-    const STAGE_BONUS_RESULT result = M_Grant(assets, run, extra);
+    const BONUS_RESULT result = M_Grant(assets, run, extra);
     M_Wait(input);
     return result;
 }

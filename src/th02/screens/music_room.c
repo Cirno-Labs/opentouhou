@@ -114,7 +114,7 @@ static void M_UpdateAndRenderPolygons(
                                   Math16_PolarY(y, radius, angle) };
         }
         vertices[count] = vertices[0];
-        polygon->x = Math16_Wrap((int32_t)polygon->x + polygon->velocity_x);
+        polygon->x = Math16_Wrap(polygon->x + polygon->velocity_x);
         polygon->y_subpixel = Math16_Wrap(
             (int32_t)polygon->y_subpixel + polygon->velocity_y_subpixel);
         polygon->angle = (uint8_t)(polygon->angle + polygon->angular_velocity);
@@ -188,7 +188,7 @@ static void M_Track(const uint8_t selection, const uint8_t color)
         return;
     }
     ASSERT(selection <= MUSIC_ROOM_QUIT);
-    const DRAW_TEXT *const text = &m_Render.assets->choices[selection];
+    const FONTS_TEXT *const text = &m_Render.assets->choices[selection];
     Video_AccessPage(1 - m_Render.logical_page);
     Draw_Text(
         text->glyphs, text->count, 16, (selection + 6) * 16, color | 0x20);
@@ -206,7 +206,7 @@ static void M_Comment(const uint8_t selection)
     M_Blue(false);
     M_CommentBackground(false);
     for (int line = 0; line < MUSIC_ROOM_COMMENT_LINES; line++) {
-        const DRAW_TEXT *const text =
+        const FONTS_TEXT *const text =
             &m_Render.assets->comments[selection][line];
         Draw_Text(
             text->glyphs, text->count, line == 0 ? 160 : 304,
