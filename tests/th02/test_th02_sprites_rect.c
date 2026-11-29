@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
@@ -38,7 +39,7 @@ TEST(screen_edges_crop_shifted_pixels_without_touching_hidden_vram)
     const int16_t tops[] = { -3, -1, 0, 398, 399, 400 };
     for (size_t xi = 0; xi < sizeof(lefts) / sizeof(lefts[0]); xi++) {
         for (size_t yi = 0; yi < sizeof(tops) / sizeof(tops[0]); yi++) {
-            memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+            TestVideo_Fill(0, 9);
             Draw_SpriteRect(&bank.entries[0], lefts[xi], tops[yi]);
             for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
                 uint8_t expected = 9;
@@ -69,10 +70,10 @@ TEST(signed_coordinate_overflow_preserves_the_unclipped_shortcut)
     uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE);
     const int16_t positions[][2] = { { INT16_MAX, 0 }, { 0, INT16_MAX } };
     for (size_t i = 0; i < 2; i++) {
-        memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(0, 9);
         Draw_Sprite(&bank.entries[0], positions[i][0], positions[i][1]);
         memcpy(expected, g_Video->pages[0], VIDEO_PAGE_SIZE);
-        memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(0, 9);
         Draw_SpriteRect(&bank.entries[0], positions[i][0], positions[i][1]);
         CHECK(memcmp(g_Video->pages[0], expected, VIDEO_PAGE_SIZE) == 0);
     }

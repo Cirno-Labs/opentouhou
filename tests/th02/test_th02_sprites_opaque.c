@@ -1,10 +1,9 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
 #include "core/base/arena.h"
-
-#include <string.h>
 
 TEST(opaque_copies_ignore_coverage_round_x_and_overwrite_zero)
 {
@@ -16,7 +15,7 @@ TEST(opaque_copies_ignore_coverage_round_x_and_overwrite_zero)
                               .data = data,
                               .storage_size = sizeof(data) };
     Video_AccessPage(1);
-    memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(1, 15);
     Draw_SpriteOpaque(&pattern, 7, 0);
     CHECK_EQ_INT(g_Video->pages[1][0], 1);
     CHECK_EQ_INT(g_Video->pages[1][1], 2);
@@ -43,7 +42,7 @@ TEST(hidden_rows_and_physical_plane_aliases_are_preserved)
     Draw_SpriteOpaque(&pattern, 0, 400);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 1);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 1], 2);
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
     Draw_SpriteOpaque(&pattern, 0, -1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, VIDEO_PLANE_SIZE - 80), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 1, VIDEO_PLANE_SIZE - 80), 0x80);

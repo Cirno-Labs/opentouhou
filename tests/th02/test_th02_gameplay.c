@@ -6,6 +6,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_sprites.h"
+#include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
@@ -235,8 +236,9 @@ TEST(stage_entry_draws_both_source_strips)
     for (unsigned page = 0; page < 2; page++) {
         for (unsigned y = 0; y < 16; y++) {
             for (unsigned x = 0; x < 16; x++) {
-                g_Video->pages[page][(384 + y) * VIDEO_WIDTH + 624 + x] =
-                    (uint8_t)(6 + page);
+                TestVideo_Set(
+                    (uint8_t)page, (384 + y) * VIDEO_WIDTH + 624 + x,
+                    (uint8_t)(6 + page), 1);
             }
         }
     }
@@ -567,8 +569,9 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     backdrop.image.x = 8;
     backdrop.image.y = 16;
     backdrop.image.transparent = 14;
-    Video_Init(&g_HeapAllocator);
-    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE * 2);
+    TestVideo_Init();
+    TestVideo_Fill(0, 3);
+    TestVideo_Fill(1, 3);
     Video_AccessPage(1);
     Video_ShowPage(0);
     Video_SetSplit(200, 1234, 5678);
@@ -605,5 +608,5 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Pictures_FreeBackdrop(&backdrop);
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }

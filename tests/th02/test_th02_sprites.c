@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
@@ -28,7 +29,7 @@ TEST(planar_sprites_preserve_transparency_and_select_only_the_drawing_page)
     Video_ShowPage(0);
     Video_SetSplit(100, 123, 456);
     for (int16_t left = 0; left < 16; left++) {
-        memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(1, 9);
         Draw_Sprite(&bank.entries[0], left, 10);
         for (size_t y = 0; y < 2; y++) {
             for (size_t x = 0; x < 16; x++) {
@@ -61,7 +62,7 @@ TEST(raw_color_bits_outside_coverage_are_ored_instead_of_discarded)
     data[2] = 0x40;
     data[4] = 0x80;
     data[8] = 0x20;
-    memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 4);
     Draw_Sprite(&bank.entries[0], 0, 0);
     CHECK_EQ_INT(g_Video->pages[0][0], 2);
     CHECK_EQ_INT(g_Video->pages[0][1], 5);
@@ -152,7 +153,7 @@ TEST(raw_coordinate_bits_follow_unsigned_x_and_wrapped_byte_offsets)
     CHECK_EQ_INT(g_Video->pages[0][65535], 7);
     CHECK_EQ_INT(g_Video->pages[0][65542], 7);
     CHECK_EQ_INT(g_Video->pages[0][0], 0);
-    memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 0);
     Draw_Sprite(&bank.entries[0], 0, -1);
     CHECK_EQ_INT(g_Video->pages[0][(VIDEO_PLANE_SIZE - 80) * 8], 7);
     CHECK_EQ_INT(g_Video->pages[0][0], 7);
@@ -165,7 +166,7 @@ TEST(mask_byte_writes_only_set_bits_with_color_masked_to_four_bits)
     ARENA arena;
     PATTERN_BANK bank;
     M_Init(&arena, &bank);
-    memset(g_Video->pages[0], 9, 8);
+    TestVideo_Set(0, 0, 9, 8);
     Draw_MaskByte(0, 0xaa, 0xf3);
     for (size_t bit = 0; bit < 8; bit++) {
         CHECK_EQ_INT(g_Video->pages[0][bit], (bit % 2 == 0) ? 3 : 9);

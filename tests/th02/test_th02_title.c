@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "th02/audio.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
@@ -15,8 +16,8 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
     ARENA arena;
     Arena_Init(&arena, "Title flash test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video->pages[0], 2, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 2);
+    TestVideo_Fill(1, 3);
     Video_SetSplit(150, 20, 70);
 
     Palette_Init();
@@ -87,8 +88,8 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         ARENA arena;
         Arena_Init(&arena, "Title sequence test", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
-        memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
-        memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(0, 6);
+        TestVideo_Fill(1, 9);
 
         TestTram_Fill(0x39, 0x39);
         Draw_ClipReset();

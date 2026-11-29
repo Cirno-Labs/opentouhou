@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_video.h"
 #include "th02/screens/shot_select.h"
 
 #include "core/base/arena.h"
@@ -21,8 +22,8 @@ static void M_Begin(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Shot select test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
+    TestVideo_Fill(1, 6);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();

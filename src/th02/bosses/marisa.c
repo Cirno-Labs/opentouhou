@@ -381,12 +381,9 @@ static void M_DotsInvalidate(const bool reduce_effects)
                 (uint16_t)((uint16_t)Math16_ToPixel(old.y) << 6);
             uint16_t offset =
                 (uint16_t)(left / 8 - (left % 8 < 0) + scaled + (scaled >> 2));
-            uint8_t *const page = g_Video->pages[g_Video->drawing_page];
             for (unsigned row = 0; row < dot->size; row++) {
                 for (unsigned byte = 0; byte < 2; byte++) {
-                    const uint32_t address =
-                        ((uint32_t)offset + byte) % VIDEO_PLANE_SIZE;
-                    memset(page + address * 8, 0, 8);
+                    Draw_MaskByte((uint32_t)offset + byte, 255, 0);
                 }
                 offset = (uint16_t)(offset + 80);
             }
@@ -452,12 +449,10 @@ static void M_BitClear(const int bit)
     const uint32_t base = (clip->top + first) * 80;
     const int16_t left = position.x / 8 - (position.x % 8 < 0);
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (;;) {
         for (unsigned col = 0; col < 6; col++) {
             // Charging aliases the contiguous B/R/G address ranges.
-            const uint32_t address = (base + offset) % VIDEO_PLANE_SIZE;
-            memset(page + address * 8, 0, 8);
+            Draw_MaskByte(base + offset, 255, 0);
             offset++;
         }
         // The byte-box loop stops on subtraction borrow, not a row count.

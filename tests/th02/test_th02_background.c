@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
@@ -25,9 +26,9 @@ static void M_RowSheet(
 static void M_PaintSource(
     const size_t page, const uint8_t image, const size_t row, const int value)
 {
-    memset(
-        g_Video->pages[page] + (g_Background->sources[image] + row * 80) * 8,
-        value, 16);
+    TestVideo_Set(
+        (uint8_t)page, (g_Background->sources[image] + row * 80) * 8,
+        (uint8_t)value, 16);
 }
 
 TEST(init_clears_every_part)
@@ -92,7 +93,7 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
     Background_Mark(0, 400, 1584, 16, 1);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 1);
     for (size_t y = 0; y < 400; y++) {
-        memset(g_Video->pages[0] + y * VIDEO_WIDTH + 32, 7, 384);
+        TestVideo_Set(0, y * VIDEO_WIDTH + 32, 7, 384);
     }
     M_PaintSource(0, 1, 0, 9);
     Background_RepaintDirty();
@@ -112,7 +113,7 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
     CHECK_EQ_INT(g_Background->cache.dirty[0][24], 1);
     CHECK_EQ_INT(g_Background->cache.columns[0], 0);
     CHECK_EQ_INT(g_Background->cache.columns[1], 1);
-    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 5);
     Background_RepaintDirty();
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         CHECK_EQ_INT(g_Video->pages[0][pixel], 5);
@@ -148,7 +149,7 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     CHECK_EQ_INT(g_Video->pages[0][48], 9);
     CHECK_EQ_INT(g_Background->cache.columns[0], 0);
     CHECK_EQ_INT(g_Background->cache.dirty[0][1], 0);
-    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 5);
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
     Background_RepaintDirty();
@@ -185,8 +186,8 @@ TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
     ARENA arena;
     Arena_Init(&arena, "TH02 tile render test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 3);
+    TestVideo_Fill(1, 12);
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 45, 67);
@@ -196,7 +197,7 @@ TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
     Background_SetTile(1, 1, 304, 176, 72);
     CHECK_EQ_INT(g_Background->cache.images[11][17], 72);
     for (size_t row = 0; row < 16; row++) {
-        memset(g_Video->pages[1] + (72 + row * 80) * 8, (int)(row | 0xa0), 16);
+        TestVideo_Set(1, (72 + row * 80) * 8, (uint8_t)(row | 0xa0), 16);
     }
     Background_SetTile(1, 1, 400, 384, 255);
     CHECK_EQ_INT(g_Background->cache.images[24][23], 255);
@@ -225,8 +226,8 @@ TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
     ARENA arena;
     Arena_Init(&arena, "TH02 black tiles test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
+    TestVideo_Fill(1, 7);
 
     Draw_ChargerSetColor(11);
     Draw_ChargerSetPlanes(1);
@@ -278,9 +279,9 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
     for (size_t page = 0; page < 2; page++) {
         for (size_t y = 0; y < 16; y++) {
             for (size_t x = 0; x < 16; x++) {
-                g_Video
-                    ->pages[page][(g_Background->sources[9] + y * 80) * 8 + x] =
-                    (uint8_t)(1 + page * 4 + x / 8);
+                TestVideo_Set(
+                    (uint8_t)page, (g_Background->sources[9] + y * 80) * 8 + x,
+                    (uint8_t)(1 + page * 4 + x / 8), 1);
             }
         }
     }
@@ -312,8 +313,8 @@ TEST(set_tile_left_of_the_field_writes_the_mode_byte)
     Draw_ChargerInit();
     Background_Init();
     for (size_t y = 0; y < 16; y++) {
-        memset(g_Video->pages[0] + y * 640, 3, 8);
-        memset(g_Video->pages[0] + y * 640 + 8, 5, 8);
+        TestVideo_Set(0, y * 640, 3, 8);
+        TestVideo_Set(0, y * 640 + 8, 5, 8);
     }
     Background_SetTile(0, 0, 24, 0, 7);
     CHECK_EQ_INT(g_Background->cache.mode, 7);
@@ -333,9 +334,9 @@ TEST(set_tile_resolves_source_aliases_after_updating_copy_parameters)
     Background_SetMode(TILE_IMAGES);
     for (size_t page = 0; page < 2; page++) {
         for (size_t row = 0; row < 16; row++) {
-            memset(g_Video->pages[page] + (16 + row * 80) * 8, 7, 16);
-            memset(g_Video->pages[page] + (0x7201 + row * 80) * 8, 9, 8);
-            memset(g_Video->pages[page] + (0x7201 + row * 80) * 8 + 8, 11, 8);
+            TestVideo_Set((uint8_t)page, (16 + row * 80) * 8, 7, 16);
+            TestVideo_Set((uint8_t)page, (0x7201 + row * 80) * 8, 9, 8);
+            TestVideo_Set((uint8_t)page, (0x7201 + row * 80) * 8 + 8, 11, 8);
         }
     }
     Background_SetTile(0, 1, 64, 32, 101);
@@ -499,8 +500,8 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
     ARENA arena;
     Arena_Init(&arena, "TH02 tile setup test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video->pages[0], 11, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 11);
+    TestVideo_Fill(1, 12);
     Video_ShowPage(1);
     Video_SetSplit(123, 45, 67);
     Draw_ChargerInit();
@@ -571,8 +572,8 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
     ARENA arena;
     Arena_Init(&arena, "TH02 full black redraw test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
+    TestVideo_Fill(1, 7);
 
     Draw_ChargerSetColor(5);
     Draw_ChargerSetPlanes(1);
@@ -617,8 +618,8 @@ TEST(source_strip_uses_only_loaded_tiles_and_blanks_unloaded_slots)
             memset(pixels, 3, count * 256);
         }
         const MPN tiles = { .count = count, .pixels = pixels };
-        memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
-        memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(0, 7);
+        TestVideo_Fill(1, 9);
         Video_AccessPage(1);
         Background_SetSources(&tiles);
         CHECK_EQ_INT(g_Video->drawing_page, 0);

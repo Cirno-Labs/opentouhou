@@ -26,25 +26,6 @@ typedef enum {
     DIALOGUE_SLIDE_DONE,
 } DIALOGUE_SLIDE_RESULT;
 
-static void M_Tile(
-    const uint8_t *const pixels, const int16_t left, const int16_t top)
-{
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
-    for (size_t row = 0; row < 16; row++) {
-        const size_t offset = ((size_t)top + row) * 80 + left / 8;
-        if (offset < VIDEO_PLANE_SIZE) {
-            memcpy(page + offset * 8, pixels + row * 16, 16);
-        } else {
-            // Only blue and red stores reach another VRAM plane.
-            uint8_t *const destination = page + (offset - VIDEO_PLANE_SIZE) * 8;
-            for (size_t x = 0; x < 16; x++) {
-                destination[x] =
-                    (destination[x] & ~6u) | ((pixels[row * 16 + x] & 3u) << 1);
-            }
-        }
-    }
-}
-
 static void M_Wipe(const DIALOGUE_RENDER *const render)
 {
     for (uint16_t line = 0; line < 2; line++) {
@@ -75,7 +56,7 @@ static void M_Face(const DIALOGUE_RENDER *const render, const int16_t image)
     for (size_t row = 0; row < 3; row++) {
         for (size_t column = 0; column < 3; column++) {
             const size_t tile = image + row * 16 + column;
-            M_Tile(
+            Video_PutTile16(
                 render->assets->faces.pixels + tile * 256,
                 (int16_t)(40 + column * 16), top);
         }

@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
@@ -19,7 +20,7 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
     const PATTERN pattern = { .size = 0x0101,
                               .data = data,
                               .storage_size = sizeof(data) };
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
     Draw_SpriteZoom(&pattern, 1, 1, 2);
     CHECK_EQ_INT(g_Video->pages[0][641], 1);
     CHECK_EQ_INT(g_Video->pages[0][2 * 640 + 2], 1);
@@ -48,12 +49,12 @@ TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
     const PATTERN pattern = { .size = 0x0101,
                               .data = data,
                               .storage_size = sizeof(data) };
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
     Draw_SpriteZoom(&pattern, 2, 2, 0);
     CHECK_EQ_INT(g_Video->pages[0][641], 2);
     CHECK_EQ_INT(g_Video->pages[0][2 * 640 + 2], 2);
     CHECK_EQ_INT(g_Video->pages[0][640], 9);
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
     Draw_SpriteZoom(&pattern, 5, 5, -1);
     CHECK_EQ_INT(g_Video->pages[0][3 * 640 + 2], 2);
     CHECK_EQ_INT(g_Video->pages[0][5 * 640 + 4], 2);

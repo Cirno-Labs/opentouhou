@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
+#include "tests/th02/th02_video.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/pillars.h"
@@ -46,7 +47,7 @@ TEST(stage_reset_frees_pillars_and_enables_only_stages_three_and_five)
         Pillars_Enable();
         Pillars_Add(224, 96, 160, 0x6f);
         Pillars_ResetStage(stage);
-        memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(0, 0);
         M_SetPages(0, 0);
         Pillars_Update(0, &f.graphics.patterns);
         CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 0);
