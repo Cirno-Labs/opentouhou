@@ -140,7 +140,7 @@ typedef enum {
     MIMA_TRANSITION_ENDED,
 } MIMA_TRANSITION;
 
-// Forward declared: M_Control and M_UpdateCore draw Mima's body ahead of
+// Forward declared: M_Control and M_Update draw Mima's body ahead of
 // its definition near the public API below.
 static void M_DrawBodyFlash(BOSS_STATE *boss, const PATTERN_BANK *patterns);
 static void M_SelectPatterns(
@@ -1260,8 +1260,18 @@ static void M_DrawBodyFlash(
     M_DrawBody(boss, patterns);
 }
 
-static void M_BeginScene(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Begin(
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const SESSION *const session)
 {
+    if (assets->stages[session->stage].boxes == nullptr) {
+        M_SelectPatterns(
+            patterns,
+            assets->mima.patterns[MIMA_BANK_FIRST].next != 0 ? &assets->mima
+                                                             : nullptr,
+            MIMA_BANK_FIRST);
+        M_Place(boss);
+    }
     Shots_FreeAll();
     Boss_BeginStage(boss);
     m_Mima.damage_enable = 0;
@@ -1279,7 +1289,7 @@ static void M_BeginScene(BOSS_STATE *const boss, const uint8_t rank)
     for (int i = 0; i < MIMA_SPHERE_COUNT; i++) {
         m_Mima.sphere_active[i] = 0;
     }
-    M_Rank(rank);
+    M_Rank((uint8_t)session->rank);
     Background_SetMode(TILE_DISABLED);
     Video_AccessPage(g_Background->pages.front);
     Video_Clear();
@@ -1295,7 +1305,7 @@ static void M_BeginScene(BOSS_STATE *const boss, const uint8_t rank)
     Draw_ClipSetPlayfield();
 }
 
-static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     M_SphereCleanup();
     boss->position[g_Background->pages.back] =
@@ -1376,7 +1386,7 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
     return BOSS_RUNNING;
 }
 
-static BOSS_RESULT M_UpdateCore(
+static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
     const uint8_t rank, const bool reduce_effects)
 {
@@ -1387,35 +1397,6 @@ static BOSS_RESULT M_UpdateCore(
         return BOSS_WAIT;
     }
     return BOSS_RUNNING;
-}
-
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
-{
-    if (assets->stages[session->stage].boxes == nullptr) {
-        M_SelectPatterns(
-            patterns,
-            assets->mima.patterns[MIMA_BANK_FIRST].next != 0 ? &assets->mima
-                                                             : nullptr,
-            MIMA_BANK_FIRST);
-        M_Place(boss);
-    }
-    M_BeginScene(boss, (uint8_t)session->rank);
-}
-
-static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
-{
-    M_InvalidateCore(boss, reduce_effects);
-}
-
-static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    SESSION *const session, const INPUT_SAMPLE *const input)
-{
-    return M_UpdateCore(
-        boss, patterns, (uint8_t)session->rank, session->reduce_effects);
 }
 
 static const M_OPERATION m_Post[] = {

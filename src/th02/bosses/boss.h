@@ -93,13 +93,15 @@ typedef struct {
 typedef struct {
     // Resets the boss's state, once at program start.
     void (*init)(void);
+    // Starts the fight after the pre-fight dialogue; places the boss itself
+    // when the stage has no dialogue text.
     void (*begin)(
         BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
         const SESSION *session);
     void (*invalidate)(BOSS_STATE *boss, bool reduce_effects);
     BOSS_RESULT (*update)(
-        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const BOSS_MUSIC *music, SESSION *session, const INPUT_SAMPLE *input);
+        BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank,
+        bool reduce_effects);
     // Whether a fight ends with the shared post-battle dialogue.
     bool post_dialogue;
     // Optional midboss operations, nullptr when the stage has none.

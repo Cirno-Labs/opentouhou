@@ -876,12 +876,12 @@ static bool M_RingClose(BOSS_STATE *const boss)
     return M_Ring(boss, 42, 41, 40);
 }
 
-static void M_InitCore(void)
+static void M_Init(void)
 {
     memset(&m_Stones, 0, sizeof(m_Stones));
 }
 
-static bool M_MidbossInvalidateCore(void)
+static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
     unsigned removed = 0;
     for (int i = 0; i < STONE_MIDBOSS_COUNT; i++) {
@@ -898,7 +898,7 @@ static bool M_MidbossInvalidateCore(void)
     return removed != STONE_MIDBOSS_COUNT;
 }
 
-static void M_MidbossUpdateCore(
+static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
     const uint8_t rank)
 {
@@ -955,7 +955,9 @@ static void M_MidbossUpdateCore(
     }
 }
 
-static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Begin(
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const SESSION *const session)
 {
     STONES *const stones = &m_Stones;
     boss->phase_frame = 0;
@@ -983,11 +985,11 @@ static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
     stones->pattern = 0;
     boss->angle = 32;
     stones->ring_y = M_Top(96);
-    M_Rank(rank);
+    M_Rank((uint8_t)session->rank);
     Pillars_Enable();
 }
 
-static void M_InvalidateCore(void)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     STONES *const stones = &m_Stones;
     int i;
@@ -1004,9 +1006,9 @@ static void M_InvalidateCore(void)
     }
 }
 
-static BOSS_RESULT M_UpdateCore(
+static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t rank, const bool reduce_effects)
 {
     STONES *const stones = &m_Stones;
     int i;
@@ -1165,40 +1167,8 @@ static BOSS_RESULT M_UpdateCore(
     return BOSS_RUNNING;
 }
 
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
-{
-    M_BeginCore(boss, (uint8_t)session->rank);
-}
-
-static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
-{
-    M_InvalidateCore();
-}
-
-static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    SESSION *const session, const INPUT_SAMPLE *const input)
-{
-    return M_UpdateCore(boss, patterns, (uint8_t)session->rank);
-}
-
-static bool M_MidbossInvalidate(BOSS_STATE *const boss)
-{
-    return M_MidbossInvalidateCore();
-}
-
-static void M_MidbossUpdate(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
-{
-    M_MidbossUpdateCore(boss, patterns, rank);
-}
-
 const BOSS_STRATEGY g_BossStones = {
-    .init = M_InitCore,
+    .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,
     .update = M_Update,
