@@ -1,0 +1,19 @@
+# th03 changelog
+
+## Unreleased
+
+- Added th03, a native port that plays the original game from its own
+  files.
+- Added support for zip and PC-98 hard disk image (.hdi) files to
+  `--data`: a zip of the game folder, or an .hdi of the game, bare or in
+  a zip, read without unpacking.
+- Added `[video] scaling` in config.ini: sharp, smooth or integer
+  scaling of the screen to the window.
+- Added F11 and Alt+Enter to switch between window and fullscreen.
+- Added screenshots with F12 or Print Screen.
+- Added portable mode with a `portable.txt` beside the game.
+- Added `--user-dir` to keep your files in another folder.
+- Added the built-in Shinonome 16 font for the text of the PC-98 font
+  ROM, or a dump of the ROM in `opentouhou/fonts/`.
+- Added a message box when the game cannot start or stops on an error.
+- Added a log of the last start in `oth03.log` in the user folder.

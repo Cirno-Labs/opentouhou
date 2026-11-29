@@ -1,0 +1,27 @@
+th03_lib = static_library(
+  'th03_lib',
+  'input.c', 'random.c', 'session.c', 'settings.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep, pc98_dep],
+)
+
+th03_version = custom_target(
+  'th03_version',
+  output: 'version.h',
+  command: [python3, files('../../tools/meson/version_header'), 'th03', '@OUTPUT@'],
+  build_always_stale: true,
+)
+
+th03_main_lib = static_library(
+  'th03_main', 'program.c', th03_version,
+  implicit_include_directories: false,
+  dependencies: [core_dep, pc98_dep],
+)
+
+games += {
+  'th03': {
+    'sources': files('entry.c'),
+    'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
+    'link_with': [th03_main_lib, th03_lib],
+  },
+}
