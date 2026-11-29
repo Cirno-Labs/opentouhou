@@ -176,7 +176,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                     const int32_t values[] = {
                         g_Player->hit,
                         fake_Rng.cursor,
-                        g_Grcg->mode,
+                        g_DrawGrcg->mode,
                         g_Video->drawing_page,
                     };
                     for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
@@ -191,7 +191,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                         }
                     }
                     for (size_t plane = 0; plane < 4; plane++) {
-                        hash = M_HashValue(hash, g_Grcg->tiles[plane]);
+                        hash = M_HashValue(hash, g_DrawGrcg->tiles[plane]);
                     }
                     for (size_t back = 0; back < 2; back++) {
                         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {

@@ -18,7 +18,7 @@ static void M_Init(ARENA *const arena, PATTERN_BANK *const bank)
 // clipped_color_planes_keep_clear_and_or_semantics_and_video_state pinned
 // Draw_SpriteRect's clipping against arbitrary CLIP rectangles ({5,7,13,8},
 // {639,399,639,399}, {1,0,2,0}) that no public call ever installs on
-// g_Clip (only Draw_ClipReset or one of the four Draw_ClipSet* presets
+// g_DrawClip (only Draw_ClipReset or one of the four Draw_ClipSet* presets
 // do); no reachable sequence reproduces them.
 
 TEST(screen_edges_crop_shifted_pixels_without_touching_hidden_vram)

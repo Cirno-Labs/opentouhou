@@ -5,7 +5,7 @@
 #include <string.h>
 
 static VSYNC_COUNTERS m_VSync;
-const VSYNC_COUNTERS *const g_VSync = &m_VSync;
+const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
 
 void Wait_BeginApplication(VSYNC_CLOCK *const clock)
 {

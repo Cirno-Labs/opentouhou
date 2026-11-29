@@ -10,7 +10,7 @@
 #include <string.h>
 
 static GRCG m_Grcg;
-const GRCG *const g_Grcg = &m_Grcg;
+const GRCG *const g_DrawGrcg = &m_Grcg;
 
 // Writes one byte through the charger: tile mode stores the tiles, RMW
 // mode only the masked bits; with charging off, the blue plane gets mask.
@@ -72,7 +72,7 @@ void Draw_ChargerOff(void)
 }
 
 static CLIP m_Clip;
-const CLIP *const g_Clip = &m_Clip;
+const CLIP *const g_DrawClip = &m_Clip;
 
 static RESULT M_ClipAxis(
     const int16_t a, const int16_t b, const int16_t maximum, int16_t *const low,
@@ -145,8 +145,8 @@ static void M_Check(const CLIP *const clip)
         clip->top >= 0 && clip->top <= clip->bottom
         && clip->bottom < VIDEO_HEIGHT);
     ASSERT(
-        g_Grcg->mode == 0 || (g_Grcg->mode & 0xf0) == 0x80
-        || (g_Grcg->mode & 0xf0) == 0xc0);
+        g_DrawGrcg->mode == 0 || (g_DrawGrcg->mode & 0xf0) == 0x80
+        || (g_DrawGrcg->mode & 0xf0) == 0xc0);
 }
 
 static bool M_Axis(
@@ -484,15 +484,15 @@ static void M_Span(
         }
         const uint16_t address = (uint16_t)(clip->top * 80 + row + byte);
         for (uint8_t plane = 0; plane < 4; plane++) {
-            if (g_Grcg->mode == 0) {
+            if (g_DrawGrcg->mode == 0) {
                 if (plane == 0) {
                     Video_WritePlaneByte(plane, address, mask);
                 }
-            } else if ((g_Grcg->mode & (1u << plane)) == 0) {
+            } else if ((g_DrawGrcg->mode & (1u << plane)) == 0) {
                 const uint8_t old =
                     Video_ReadPlaneByte(g_Video->drawing_page, plane, address);
                 const uint8_t value =
-                    (old & ~mask) | (g_Grcg->tiles[plane] & mask);
+                    (old & ~mask) | (g_DrawGrcg->tiles[plane] & mask);
                 Video_WritePlaneByte(plane, address, value);
             }
         }
@@ -541,7 +541,7 @@ void Draw_PolygonFill(
     ASSERT(count >= 2 && count <= 16384);
     ASSERT(clip->left >= 0 && clip->left <= clip->right && clip->right < 640);
     ASSERT(clip->top >= 0 && clip->top <= clip->bottom && clip->bottom < 400);
-    ASSERT(g_Grcg->mode == 0 || (g_Grcg->mode & 0xf0) == 0xc0);
+    ASSERT(g_DrawGrcg->mode == 0 || (g_DrawGrcg->mode & 0xf0) == 0xc0);
     int32_t left = 0;
     int32_t right = 0;
     int16_t top = vertices[0].y;
@@ -621,16 +621,16 @@ void Draw_PolygonFill(
 static void M_DotByte(const uint32_t address, const uint8_t mask)
 {
     const uint16_t offset = address % VIDEO_PLANE_SIZE;
-    if (g_Grcg->mode == 0) {
+    if (g_DrawGrcg->mode == 0) {
         Video_WritePlaneByte(address / VIDEO_PLANE_SIZE, offset, mask);
         return;
     }
     for (uint8_t plane = 0; plane < 4; plane++) {
-        if ((g_Grcg->mode & (1u << plane)) != 0) {
+        if ((g_DrawGrcg->mode & (1u << plane)) != 0) {
             continue;
         }
-        uint8_t bits = g_Grcg->tiles[plane];
-        if ((g_Grcg->mode & 0x40) != 0) {
+        uint8_t bits = g_DrawGrcg->tiles[plane];
+        if ((g_DrawGrcg->mode & 0x40) != 0) {
             const uint8_t previous =
                 Video_ReadPlaneByte(g_Video->drawing_page, plane, offset);
             bits = (previous & ~mask) | (bits & mask);
@@ -641,21 +641,21 @@ static void M_DotByte(const uint32_t address, const uint8_t mask)
 
 static void M_CirclePoint(const int x, const int relative_y)
 {
-    const uint32_t offset = (relative_y + g_Clip->top) * 80 + x / 8;
+    const uint32_t offset = (relative_y + g_DrawClip->top) * 80 + x / 8;
     M_DotByte(offset, 0x80u >> (x & 7));
 }
 
 static bool M_CirclePair(const int16_t x, const int dx, const int relative_y)
 {
     const int16_t left = Math16_Wrap(x - dx);
-    if (dx != 0 && left >= g_Clip->left) {
-        if (left > g_Clip->right) {
+    if (dx != 0 && left >= g_DrawClip->left) {
+        if (left > g_DrawClip->right) {
             return false;
         }
         M_CirclePoint(left, relative_y);
     }
     const int16_t right = Math16_Wrap(x + dx);
-    if (right >= g_Clip->left && right <= g_Clip->right) {
+    if (right >= g_DrawClip->left && right <= g_DrawClip->right) {
         M_CirclePoint(right, relative_y);
     }
     return true;
@@ -665,7 +665,7 @@ static void M_CirclePart(
     const int16_t x, const int16_t relative_y, const int dx, const int dy,
     const bool clipped)
 {
-    const int height = g_Clip->bottom - g_Clip->top;
+    const int height = g_DrawClip->bottom - g_DrawClip->top;
     if (dy != 0) {
         const int16_t top = Math16_Wrap(relative_y - dy);
         if (top > height) {
@@ -684,7 +684,7 @@ static void M_CirclePart(
 void Draw_Dot(const int16_t left, const int16_t top, const uint8_t size)
 {
     ASSERT(size <= 5);
-    const uint8_t mode = g_Grcg->mode;
+    const uint8_t mode = g_DrawGrcg->mode;
     ASSERT(mode == 0 || (mode & 0xf0) == 0xc0);
     const uint16_t pattern = (uint8_t)(0xffu << (8 - size));
     const unsigned shift = (uint16_t)left & 7;
@@ -702,11 +702,11 @@ void Draw_Dot(const int16_t left, const int16_t top, const uint8_t size)
 
 void Draw_Circle(const int16_t x, const int16_t y, const uint16_t radius)
 {
-    ASSERT(radius <= 1020 && (g_Grcg->mode & 0xf0) == 0xc0);
+    ASSERT(radius <= 1020 && (g_DrawGrcg->mode & 0xf0) == 0xc0);
     if (radius == 0) {
         return;
     }
-    const CLIP *const clip = g_Clip;
+    const CLIP *const clip = g_DrawClip;
     const int height = clip->bottom - clip->top;
     const int16_t relative_y = Math16_Wrap(y - clip->top);
     const int16_t top = Math16_Wrap(relative_y - radius);
@@ -740,9 +740,9 @@ void Draw_CircleFill(const int16_t x, const int16_t y, const uint16_t radius)
 {
     ASSERT(radius <= 1020);
     if (radius == 0) {
-        if (x >= g_Clip->left && x <= g_Clip->right && y >= g_Clip->top
-            && y <= g_Clip->bottom) {
-            M_CirclePoint(x, y - g_Clip->top);
+        if (x >= g_DrawClip->left && x <= g_DrawClip->right
+            && y >= g_DrawClip->top && y <= g_DrawClip->bottom) {
+            M_CirclePoint(x, y - g_DrawClip->top);
         }
         return;
     }
@@ -751,18 +751,18 @@ void Draw_CircleFill(const int16_t x, const int16_t y, const uint16_t radius)
     int error = radius;
     do {
         M_HLine(
-            g_Clip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
+            g_DrawClip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
             Math16_Wrap(y - dy));
         M_HLine(
-            g_Clip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
+            g_DrawClip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
             Math16_Wrap(y + dy));
         error -= dy * 2 + 1;
         if (error < 0) {
             M_HLine(
-                g_Clip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
+                g_DrawClip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
                 Math16_Wrap(y - dx));
             M_HLine(
-                g_Clip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
+                g_DrawClip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
                 Math16_Wrap(y + dx));
             dx--;
             error += dx * 2;
@@ -1054,7 +1054,7 @@ void Draw_SpriteRoll(
 void Draw_SpriteRect(
     const PATTERN *const pattern, const int16_t left, const int16_t top)
 {
-    if (M_BlitPutRect(pattern, g_Clip, left, top)) {
+    if (M_BlitPutRect(pattern, g_DrawClip, left, top)) {
         M_Tiles(255);
     }
 }
@@ -1091,13 +1091,13 @@ void Draw_SpriteZoom(
     const PATTERN *const pattern, const int16_t left, const int16_t top,
     const int16_t scale)
 {
-    M_BlitZoom(pattern, g_Clip, left, top, scale);
+    M_BlitZoom(pattern, g_DrawClip, left, top, scale);
 }
 
 void Draw_SpriteOpaque(
     const PATTERN *const pattern, const int16_t left, const int16_t top)
 {
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     M_BlitOverPut8(pattern, left, top);
 }
 

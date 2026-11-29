@@ -124,7 +124,7 @@ static void M_UpdateAndRenderPolygons(
         if (polygon->y_subpixel >= 8000) {
             M_InitPolygon(polygon, seed, true);
         }
-        Draw_PolygonFill(g_Clip, vertices, count);
+        Draw_PolygonFill(g_DrawClip, vertices, count);
     }
 }
 
@@ -140,8 +140,8 @@ static void M_Image(const TITLE_IMAGE *const image)
     Palette_Import(image->palette);
     Palette_Show();
     Video_PutImage8(
-        g_Clip, image->view.pixels, image->view.width, image->view.height, 0,
-        0);
+        g_DrawClip, image->view.pixels, image->view.width, image->view.height,
+        0, 0);
 }
 
 static void M_Blue(const bool capture)

@@ -45,10 +45,10 @@ static uint16_t M_NextRow(const uint16_t offset)
 
 static void M_Byte(const uint16_t offset, const uint8_t mask)
 {
-    ASSERT((g_Grcg->mode & 0xf0) == 0xc0);
+    ASSERT((g_DrawGrcg->mode & 0xf0) == 0xc0);
     uint8_t *const pixels =
         g_Video->pages[g_Video->drawing_page] + (size_t)(offset & 0x7fff) * 8;
-    const uint8_t enabled = ~g_Grcg->mode & 15;
+    const uint8_t enabled = ~g_DrawGrcg->mode & 15;
     for (uint8_t bit = 0; bit < 8; bit++) {
         const uint8_t dot = 0x80u >> bit;
         if ((mask & dot) == 0) {
@@ -56,7 +56,7 @@ static void M_Byte(const uint16_t offset, const uint8_t mask)
         }
         uint8_t color = 0;
         for (uint8_t plane = 0; plane < 4; plane++) {
-            if ((g_Grcg->tiles[plane] & dot) != 0) {
+            if ((g_DrawGrcg->tiles[plane] & dot) != 0) {
                 color |= 1u << plane;
             }
         }
@@ -169,15 +169,15 @@ static void M_Illustration(
     const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
     const int16_t top)
 {
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     const PI_IMAGE *const image = &assets->illustration;
     int16_t rolled = Math16_Wrap(top + scroll);
     if (rolled >= 400) {
         rolled -= 400;
     }
     Video_PutImage8(
-        g_Clip, image->pixels, (int16_t)image->width, (int16_t)image->height,
-        left, rolled);
+        g_DrawClip, image->pixels, (int16_t)image->width,
+        (int16_t)image->height, left, rolled);
 }
 
 typedef struct {
@@ -281,12 +281,12 @@ static bool M_TypeA(
         Palette_Show();
         m_Bomb.tile_modes[0] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
     } else if (frame < 136) {
         if (frame > 64) {
             Draw_ChargerSetColor(11);
         }
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         Draw_ChargerOff();
         if (frame <= 64) {
             const uint8_t value = (uint8_t)(256 - frame * 4);
@@ -356,7 +356,7 @@ static bool M_TypeB(
         m_Bomb.row = 0;
         m_Bomb.tile_modes[1] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
     } else if (m_Bomb.frame < 132) {
         if (m_Bomb.frame > 32 && (m_Bomb.frame & 3) == 0) {
             if ((m_Bomb.frame & 7) == 4) {
@@ -369,11 +369,11 @@ static bool M_TypeB(
                 m_Bomb.frame = 132;
             }
         }
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         Draw_ChargerSetColor(4);
         M_BombParticles(assets, g_PlayfieldPages->scroll);
     } else if (m_Bomb.frame < 164) {
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         *slowdown = 2;
         if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
             Draw_ChargerOff();
@@ -427,13 +427,13 @@ static bool M_TypeC(
     } else if (frame == 32) {
         m_Bomb.tile_modes[2] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y = 20;
         }
         Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
     } else if (frame < 100) {
-        Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         if (frame >= 80) {
             Palette_SetTone(Math16_Wrap(frame * 5 - 300));
             *slowdown = 2;
@@ -455,7 +455,7 @@ static bool M_TypeC(
             Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         } else {
             Draw_ChargerSetColor(15);
-            Draw_BoxFill(g_Clip, 32, 0, 415, 399);
+            Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         }
     } else if (frame == 112) {
         Background_SetMode(m_Bomb.tile_modes[2]);

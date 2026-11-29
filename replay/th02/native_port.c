@@ -121,8 +121,8 @@ static void M_Sample(void *const context, uint32_t *const row)
     if (view.scene != PROGRAM_SCENE_OPENING) {
         row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
         if (view.ending_program) {
-            row[TH02_COLUMN_count1] = g_VSync->count1;
-            row[TH02_COLUMN_count2] = g_VSync->count2;
+            row[TH02_COLUMN_count1] = g_WaitVSync->count1;
+            row[TH02_COLUMN_count2] = g_WaitVSync->count2;
         } else {
             M_SampleMain(&view, row);
         }
@@ -136,8 +136,8 @@ static void M_Sample(void *const context, uint32_t *const row)
         return;
     }
     row[TH02_COLUMN_program] = 2;
-    row[TH02_COLUMN_count1] = g_VSync->count1;
-    row[TH02_COLUMN_count2] = g_VSync->count2;
+    row[TH02_COLUMN_count1] = g_WaitVSync->count1;
+    row[TH02_COLUMN_count2] = g_WaitVSync->count2;
     row[TH02_COLUMN_frame] = (uint32_t)view.frame;
     row[TH02_COLUMN_selection] = (uint32_t)(int32_t)opening.menu.selection;
     row[TH02_COLUMN_in_options] = opening.menu.in_options;

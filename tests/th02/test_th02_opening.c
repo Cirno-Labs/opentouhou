@@ -131,14 +131,14 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         CHECK(!menu_events.quit);
     }
     CHECK_EQ_INT(ticks, 693);
-    CHECK_EQ_INT(g_VSync->edges, 651);
-    CHECK_EQ_INT(g_VSync->count2, 189);
+    CHECK_EQ_INT(g_WaitVSync->edges, 651);
+    CHECK_EQ_INT(g_WaitVSync->count2, 189);
     CHECK_EQ_INT(fixture.session.frame, 1);
     CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
     CHECK_EQ_INT(
         Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
     CHECK_EQ_INT(Opening_GetSample().menu.selection, 0);
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     Arena_Free(&fixture.arena);
 }
 
@@ -383,9 +383,9 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     Opening_BeginProgram();
     CHECK(!Opening_GetSample().logo);
     CHECK(!Opening_GetSample().in_menu);
-    CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK_EQ_INT(g_VSync->count2, 0);
-    CHECK_EQ_INT(g_VSync->edges, 901);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 0);
+    CHECK_EQ_INT(g_WaitVSync->edges, 901);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->first_lines, 400);
@@ -414,8 +414,8 @@ TEST(
         M_Edge(0);
     }
     M_Edge(0);
-    CHECK_EQ_INT(g_VSync->count2, 371);
-    CHECK_EQ_INT(g_VSync->edges, 771);
+    CHECK_EQ_INT(g_WaitVSync->count2, 371);
+    CHECK_EQ_INT(g_WaitVSync->edges, 771);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_STR(M_Audio(), "");
@@ -473,7 +473,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
         M_Edge(GAME_KEY_CANCEL);
     }
     M_Edge(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(g_VSync->count2, 25);
+    CHECK_EQ_INT(g_WaitVSync->count2, 25);
     CHECK_EQ_STR(M_Audio(), "");
     M_Menu();
     CHECK_EQ_STR(M_Audio(), "ForceEffect");

@@ -74,13 +74,13 @@ static void M_PutRender(
 static void M_Restore(const TITLE_ASSETS *const assets)
 {
     const TITLE_IMAGE *const background = &assets->menu_background;
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     Video_AccessPage(1);
     Video_ShowPage(0);
     Palette_Import(background->palette);
     Palette_Show();
     Video_PutImage8(
-        g_Clip, background->view.pixels, background->view.width,
+        g_DrawClip, background->view.pixels, background->view.width,
         background->view.height, 0, 0);
     Palette_Import(assets->menu_palette);
     Palette_Show();

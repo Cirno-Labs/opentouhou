@@ -109,9 +109,9 @@ TEST(begin_composes_both_pages_and_quit_restores_the_menu)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->palette[15].green, 255);
     CHECK_EQ_INT(g_Video->palette[15].red, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (int i = 0; i < 4; i++) {
-        CHECK_EQ_INT(g_Grcg->tiles[i], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[i], 0);
     }
     for (int page = 0; page < 2; page++) {
         for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i++) {

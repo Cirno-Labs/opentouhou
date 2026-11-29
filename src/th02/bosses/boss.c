@@ -157,7 +157,7 @@ void Boss_DrawFlash(
 
 static void M_ExplosionSides(void)
 {
-    CLIP clip = *g_Clip;
+    CLIP clip = *g_DrawClip;
     clip.left = 0;
     clip.right = VIDEO_WIDTH - 1;
     Draw_ChargerSetColor(0);

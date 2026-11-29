@@ -64,10 +64,10 @@ static void M_Face(const DIALOGUE_RENDER *const render, const int16_t image)
     if (top >= 400) {
         top -= 400;
     }
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     if (image == 255) {
         Draw_ChargerSetColor(0);
-        Draw_BoxFill(g_Clip, 40, top, 87, top + 47);
+        Draw_BoxFill(g_DrawClip, 40, top, 87, top + 47);
         Draw_ChargerOff();
         return;
     }
@@ -180,7 +180,7 @@ static void M_BeginSlide(
 {
     ASSERT(g_PlayfieldPages->front < 2 && g_PlayfieldPages->back < 2);
     ASSERT(g_PlayfieldPages->scroll >= 0 && g_PlayfieldPages->scroll < 400);
-    ASSERT(g_Grcg->mode == 0);
+    ASSERT(g_DrawGrcg->mode == 0);
     slide->patterns = patterns;
     slide->leave = leave;
     slide->pending = false;
@@ -319,7 +319,8 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
         }
         Draw_ChargerSetColor(0);
         Draw_BoxFill(
-            g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
+            g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
+            g_DrawClip->bottom);
         Draw_ChargerOff();
         if (summon->draw != nullptr) {
             summon->draw(summon->patterns);

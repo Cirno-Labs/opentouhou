@@ -30,9 +30,9 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Shots->unused_target_x, -1);
     CHECK_EQ_INT(g_Bomb->active, 0);
     CHECK_EQ_INT(g_Bomb->stage_bombs, 0);
-    CHECK_EQ_INT(g_Miss->frame, 0);
-    CHECK_EQ_INT(g_Miss->stage_misses, 0);
-    CHECK_EQ_INT(g_Miss->item_gameover, 0);
+    CHECK_EQ_INT(g_PlayerMiss->frame, 0);
+    CHECK_EQ_INT(g_PlayerMiss->stage_misses, 0);
+    CHECK_EQ_INT(g_PlayerMiss->item_gameover, 0);
     CHECK_EQ_INT(g_Player->power, 1);
     CHECK_EQ_INT(g_Player->option_sprite, 72);
     CHECK_EQ_INT(g_Shots->weapon.parameter[0], 64);
@@ -174,11 +174,11 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 5);
     CHECK_EQ_INT(g_Video->pages[1][15 * 640 + 192], 9);
     CHECK_EQ_INT(g_Video->pages[1][30 * 640 + 255], 9);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[1], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[2], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 255);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 255);
     Player_Invalidate(false);
     Background_RepaintDirty();
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 0);
@@ -233,8 +233,8 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 56), 0xa5);
     CHECK_EQ_INT(fake_Performance.total_misses, 1);
-    CHECK_EQ_INT(g_Miss->stage_misses, 1);
-    CHECK_EQ_INT(g_Miss->active, 1);
+    CHECK_EQ_INT(g_PlayerMiss->stage_misses, 1);
+    CHECK_EQ_INT(g_PlayerMiss->active, 1);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
@@ -281,8 +281,8 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
         CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
     }
-    CHECK_EQ_INT(g_Miss->frame, 0);
-    CHECK_EQ_INT(g_Miss->active, 0);
+    CHECK_EQ_INT(g_PlayerMiss->frame, 0);
+    CHECK_EQ_INT(g_PlayerMiss->active, 0);
     CHECK_EQ_INT(g_Player->hit, 0);
     CHECK_EQ_INT(g_Player->invincibility, 176);
     TestSound_Free(&sound);

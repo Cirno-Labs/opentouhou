@@ -182,7 +182,7 @@ void Effects_UpdateSparks(const SPARK_IMAGES *const images)
         }
         if (spark->drawing == 0) {
             const int16_t y = Math16_Wrap(rolled);
-            Draw_BoxFill(g_Clip, left, y, left, y);
+            Draw_BoxFill(g_DrawClip, left, y, left, y);
         } else {
             M_PutSpark(images, left, rolled, spark->age & 7);
         }
@@ -382,7 +382,7 @@ static void M_Vortex(uint8_t *const slowdown)
         if (rolled >= 400) {
             rolled -= 400;
         }
-        Draw_BoxFill(g_Clip, left, (int16_t)rolled, left, (int16_t)rolled);
+        Draw_BoxFill(g_DrawClip, left, (int16_t)rolled, left, (int16_t)rolled);
     }
     Draw_ChargerOff();
 }

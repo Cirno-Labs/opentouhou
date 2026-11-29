@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail when a src/th02 .c file defines something its matching .h does not
-declare, or something that no other file of src or replay references.
+declare, something that no other file of src or replay references, or
+something whose name does not carry the module's prefix.
 
 Takes the paths of C files. For each src/th02/<name>.c, every non-static
 top-level definition (a function, or a g_-style variable) must have its
@@ -15,6 +16,11 @@ Every export must also have its name appear in a src or replay file other
 than its own .c and .h, leaving out the other games' directories: an
 export that only tests reach belongs in the .c as a static. The SDL entry
 points of entry.c are called by SDL.
+
+The prefix is the file's stem in CamelCase (music_room.c: MusicRoom). An
+exported function is named <Prefix>_<Name>, and an exported variable
+g_<Prefix> or g_<Prefix><Name>. A short allowlist keeps a few variables'
+historical names (the game descriptor, the boss strategies).
 """
 
 import re
@@ -31,12 +37,13 @@ OTHER_GAME_RE = re.compile(r"^th\d\d$")
 # the name right before '(' (a function), '=' (a variable) or '[' (an
 # array), mirroring check_module_locals's DEFINITION_RE.
 DEFINITION_RE = re.compile(
-    r"^(?!static\b|typedef\b|extern\b)[A-Za-z_][\w \t*]*?\b([A-Za-z_]\w*)\s*[(=\[;]"
+    r"^(?!static\b|typedef\b|extern\b)[A-Za-z_][\w \t*]*?\b([A-Za-z_]\w*)\s*([(=\[;])"
 )
 
 
-def exports(lines: list[str]) -> list[tuple[int, str]]:
-    """Return the index and name of each non-static top-level definition."""
+def exports(lines: list[str]) -> list[tuple[int, str, bool]]:
+    """Return the index and name of each non-static top-level definition,
+    and whether it is a function."""
     found = []
     for index, line in enumerate(lines):
         code = line.split("//", 1)[0]
@@ -44,8 +51,30 @@ def exports(lines: list[str]) -> list[tuple[int, str]]:
             continue
         match = DEFINITION_RE.match(code)
         if match:
-            found.append((index, match.group(1)))
+            found.append((index, match.group(1), match.group(2) == "("))
     return found
+
+
+# The game descriptor keeps its historical name instead of g_Program, and
+# each boss strategy keeps its g_Boss<Name> name instead of g_<Name>.
+VARIABLE_ALLOWLIST = {
+    "program": {"g_GameDesc"},
+    "mima": {"g_BossMima"},
+    "rika": {"g_BossRika"},
+    "meira": {"g_BossMeira"},
+    "marisa": {"g_BossMarisa"},
+    "sigma": {"g_BossSigma"},
+    "stones": {"g_BossStones"},
+}
+
+
+def prefixed(name: str, prefix: str, function: bool, stem: str = "") -> bool:
+    """Return whether an export's name carries the module prefix."""
+    if function:
+        return name.startswith(f"{prefix}_")
+    if name in VARIABLE_ALLOWLIST.get(stem, set()):
+        return True
+    return re.fullmatch(rf"g_{prefix}([A-Z]\w*)?", name) is not None
 
 
 @cache
@@ -74,11 +103,21 @@ def main(argv: list[str] | None = None) -> int:
             continue
         header_text = header.read_text(encoding="utf-8")
         source_lines = path.read_text(encoding="utf-8").split("\n")
-        for index, export_name in exports(source_lines):
+        prefix = "".join(word.capitalize() for word in path.stem.split("_"))
+        for index, export_name, function in exports(source_lines):
             if not re.search(rf"\b{re.escape(export_name)}\b", header_text):
                 print(
                     f"{name}:{index + 1}: {export_name} is defined here but "
                     f"not declared in {header.name}"
+                )
+                failed = True
+            if export_name not in CALLED_BY_SDL and not prefixed(
+                export_name, prefix, function, path.stem
+            ):
+                expected = f"{prefix}_" if function else f"g_{prefix}"
+                print(
+                    f"{name}:{index + 1}: {export_name} does not start with "
+                    f"the module prefix {expected}"
                 )
                 failed = True
             own = {path.resolve(), header.resolve()}

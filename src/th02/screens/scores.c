@@ -209,7 +209,8 @@ static void M_Fill(void)
 {
     Draw_ChargerSetColor(10);
     Draw_BoxFill(
-        g_Clip, g_Clip->left, g_Clip->top, g_Clip->right, g_Clip->bottom);
+        g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
+        g_DrawClip->bottom);
     Draw_ChargerOff();
 }
 

@@ -437,7 +437,7 @@ static void M_BitClear(const int bit)
 {
     const ENTITY_POINT position =
         m_Marisa.bit_position[g_PlayfieldPages->front][bit];
-    const CLIP *const clip = g_Clip;
+    const CLIP *const clip = g_DrawClip;
     int16_t first = Math16_Wrap(position.y - clip->top);
     first = first > 0 ? first : 0;
     int16_t last = Math16_Wrap(Math16_Wrap(position.y + 32) - clip->top);
@@ -633,7 +633,7 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
     }
     for (int i = 0; i < count; i++) {
         Draw_Line(
-            g_Clip, *M_BitX(alive[i]) + 16, *M_BitY(alive[i]) + 16,
+            g_DrawClip, *M_BitX(alive[i]) + 16, *M_BitY(alive[i]) + 16,
             *M_BitX(alive[i + 1]) + 16, *M_BitY(alive[i + 1]) + 16);
     }
     Draw_ChargerOff();
@@ -1602,7 +1602,7 @@ static bool M_TalkUpdate(
                 return false;
             }
             Draw_ChargerSetColor(0);
-            Draw_BoxFill(g_Clip, 32, 16, 416, 320);
+            Draw_BoxFill(g_DrawClip, 32, 16, 416, 320);
             Draw_ChargerOff();
             Draw_ClipSetPlayfield();
             M_DrawScene(boss, patterns);
