@@ -391,7 +391,7 @@ static void M_BeginBonus(const INPUT_SAMPLE *const input)
         .performance = g_Performance->value,
         .point_items = g_Items->point_count,
         .bombs_used = g_Bomb->stage_bombs,
-        .misses = g_Miss->stage_misses,
+        .misses = g_PlayerMiss->stage_misses,
         .start_bombs = m_Program.scenes.session.start_bombs,
         .start_lives = m_Program.scenes.session.start_lives,
         .sigma_frames = g_Stage->world.extra_boss_frames,

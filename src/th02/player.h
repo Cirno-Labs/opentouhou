@@ -33,7 +33,7 @@ typedef struct {
     uint8_t active;
 } MISS;
 
-extern const MISS *const g_Miss;
+extern const MISS *const g_PlayerMiss;
 
 // Initializes the player, once per gameplay process; stage and continue
 // setup keep weapon and animation history.

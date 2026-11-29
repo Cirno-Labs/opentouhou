@@ -272,7 +272,7 @@ static STAGE_EVENT M_UpdatePause(const uint16_t keys)
 {
     uint16_t pause_keys = 0;
     if (m_Gameplay.loop.wait == STAGE_PAUSE_FRAME) {
-        if (g_VSync->count1 < 1) {
+        if (g_WaitVSync->count1 < 1) {
             return STAGE_PAUSE_FRAME;
         }
     } else if (m_Gameplay.loop.wait == STAGE_PAUSE_INPUT) {
@@ -294,7 +294,7 @@ static STAGE_EVENT M_FinishTick(void)
 
 static STAGE_EVENT M_WaitTick(void)
 {
-    if (g_Stage->world.slowdown > g_VSync->count1) {
+    if (g_Stage->world.slowdown > g_WaitVSync->count1) {
         return m_Gameplay.loop.wait = STAGE_FRAME_WAIT;
     }
     Wait_ResetFrame();
@@ -397,7 +397,7 @@ static void M_Stage(void)
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
         Draw_ChargerSetColor(11);
-        Draw_BoxFill(g_Clip, 416, 0, 575, 399);
+        Draw_BoxFill(g_DrawClip, 416, 0, 575, 399);
         Draw_ChargerOff();
     }
     Hud_WipePlayfield();
@@ -441,8 +441,8 @@ static void M_BeginStage(
     m_Gameplay.phase = GAMEPLAY_MUSIC_FADE;
     Draw_ChargerOff();
     ASSERT(
-        g_Clip->left == 0 && g_Clip->top == 0 && g_Clip->right == 639
-        && g_Clip->bottom == 399);
+        g_DrawClip->left == 0 && g_DrawClip->top == 0
+        && g_DrawClip->right == 639 && g_DrawClip->bottom == 399);
     Video_SetSplit(400, 0, 0);
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);

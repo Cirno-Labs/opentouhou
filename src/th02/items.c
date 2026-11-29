@@ -374,7 +374,7 @@ void Items_Drop(const int16_t left, const int16_t top)
         item->position[0] = item->position[1] = position;
         item->age = 0;
         uint8_t kind;
-        if (g_Miss->item_gameover != 0) {
+        if (g_PlayerMiss->item_gameover != 0) {
             kind = ITEM_BIG_POWER;
         } else if (big && Random_RingU8() % (5 - added) == 0) {
             kind = ITEM_BIG_POWER;

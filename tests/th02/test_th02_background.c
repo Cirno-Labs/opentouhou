@@ -103,7 +103,7 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
                 y == 0 && x < 48 ? 9 : 0);
         }
     }
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.images[0][0], 1);
     Background_Init();
@@ -155,9 +155,9 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 31], 5);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 48], 5);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_Grcg->tiles[plane], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
     }
     CHECK_EQ_INT(g_Background->cache.dirty[0][1], 0);
     CHECK_EQ_INT(g_Background->cache.columns[0], 0);
@@ -171,9 +171,9 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
         memcmp(&g_Background->cache, &before, sizeof(g_Background->cache))
         == 0);
     Draw_ChargerSetColor(5);
-    const GRCG charger = *g_Grcg;
+    const GRCG charger = *g_DrawGrcg;
     Background_RepaintDirty();
-    CHECK(memcmp(&charger, g_Grcg, sizeof(charger)) == 0);
+    CHECK(memcmp(&charger, g_DrawGrcg, sizeof(charger)) == 0);
     CHECK_EQ_INT(g_Video->pages[0][32], 5);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.dirty[0][0], 0);
@@ -216,7 +216,7 @@ TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 45);
     CHECK_EQ_INT(g_Video->second_address, 67);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     Arena_Free(&arena);
 }
 
@@ -242,23 +242,23 @@ TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
             x >= 32 && x < 48 && y >= 16 && y < 32 ? 0 : 15);
         CHECK_EQ_INT(g_Video->pages[1][pixel], 7);
     }
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_Grcg->tiles[plane], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
     }
     Draw_ChargerSetColor(5);
     Draw_ChargerSetPlanes(12);
     Background_SetMode(TILE_DISABLED);
     Background_MarkAll();
     Background_RepaintDirty();
-    CHECK_EQ_INT(g_Grcg->mode, 0xc3);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[2], 255);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0xc3);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 255);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     Background_SetMode(TILE_BLACK);
     Background_RepaintDirty();
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
     Arena_Free(&arena);
 }
 
@@ -297,10 +297,10 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
         CHECK_EQ_INT(g_Video->pages[page][32 * 640 + 112], 1 + page * 4);
     }
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[1], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 0);
     Arena_Free(&arena);
 }
 
@@ -562,7 +562,7 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 45);
     CHECK_EQ_INT(g_Video->second_address, 67);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     Arena_Free(&arena);
 }
 
@@ -596,9 +596,9 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
             x >= 32 && x <= 423 && y >= 96 && y <= 304 ? 0 : 15);
         CHECK_EQ_INT(g_Video->pages[1][pixel], 7);
     }
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_Grcg->tiles[plane], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
     }
     Arena_Free(&arena);
 }

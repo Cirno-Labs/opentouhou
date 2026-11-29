@@ -68,7 +68,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         events = M_Frame(&input);
         CHECK_EQ_INT(events.result, SCORES_ENTRY_COMPLETE);
         CHECK(events.save_section);
-        CHECK_EQ_INT(g_VSync->count2, 0);
+        CHECK_EQ_INT(g_WaitVSync->count2, 0);
         CHECK(!Scores_UpdateEntry(nullptr).save_section);
         CHECK_EQ_INT(Scores_UpdateEntry(nullptr).result, SCORES_ENTRY_COMPLETE);
         CHECK_EQ_INT(f.scores.sections[0].records[0].score, 10000);
@@ -189,10 +189,10 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Palette->tone, 50);
-    CHECK_EQ_INT(g_Clip->left, 128);
-    CHECK_EQ_INT(g_Clip->right, 512);
-    CHECK_EQ_INT(g_Clip->top, 96);
-    CHECK_EQ_INT(g_Clip->bottom, 304);
+    CHECK_EQ_INT(g_DrawClip->left, 128);
+    CHECK_EQ_INT(g_DrawClip->right, 512);
+    CHECK_EQ_INT(g_DrawClip->top, 96);
+    CHECK_EQ_INT(g_DrawClip->bottom, 304);
     for (size_t page = 0; page < 2; page++) {
         for (size_t index = 0; index < VIDEO_PAGE_SIZE; index++) {
             const size_t x = index % VIDEO_WIDTH;
@@ -205,16 +205,16 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     }
     CHECK_EQ_INT(TestTram_Code(2000), 0x5a);
     CHECK_EQ_INT(TestTram_Attribute(2000), 0x5b);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(Scores_UpdateView(1).wait_frames, 20);
     CHECK(Scores_UpdateView(0).done);
-    CHECK_EQ_INT(g_Clip->left, 0);
-    CHECK_EQ_INT(g_Clip->right, 639);
-    CHECK_EQ_INT(g_Clip->bottom, 399);
+    CHECK_EQ_INT(g_DrawClip->left, 0);
+    CHECK_EQ_INT(g_DrawClip->right, 639);
+    CHECK_EQ_INT(g_DrawClip->bottom, 399);
     Mem_Free(g_Video->pages[0]);
 }
 

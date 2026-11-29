@@ -23,20 +23,20 @@ TEST(sprite_cleanup_controls_the_next_box_fill)
                               .storage_size = sizeof(data) };
     Draw_ChargerSetColor(7);
     Draw_Sprite(&pattern, 0, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_Grcg->tiles[plane], 255);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 255);
     }
-    Draw_BoxFill(g_Clip, 3, 0, 3, 0);
+    Draw_BoxFill(g_DrawClip, 3, 0, 3, 0);
     CHECK_EQ_INT(g_Video->pages[0][3], 1);
     CHECK_EQ_INT(g_Video->pages[0][2], 0);
     Draw_ChargerSetColor(7);
     Draw_SpriteRect(&pattern, 0, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     Draw_SpritePlane(&pattern, 0, 0, 0, 0xa5ce);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_Grcg->tiles[plane], 0xa5);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0xa5);
     }
     Arena_Free(&arena);
 }
@@ -57,12 +57,12 @@ TEST(rejected_rectangles_and_empty_tiny_sprites_preserve_the_charger)
                         .storage_size = sizeof(data) };
     Draw_ChargerSetColor(1);
     Draw_ChargerSetPlanes(1);
-    const GRCG before = *g_Grcg;
+    const GRCG before = *g_DrawGrcg;
     Draw_SpriteRect(&pattern, 640, 0);
-    CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
+    CHECK(memcmp(g_DrawGrcg, &before, sizeof(*g_DrawGrcg)) == 0);
     Draw_SpriteRollTiny(&pattern, 0, 0);
-    CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
-    Draw_BoxFill(g_Clip, 3, 0, 3, 0);
+    CHECK(memcmp(g_DrawGrcg, &before, sizeof(*g_DrawGrcg)) == 0);
+    Draw_BoxFill(g_DrawClip, 3, 0, 3, 0);
     for (size_t x = 0; x < 16; x++) {
         CHECK_EQ_INT(g_Video->pages[0][x], x == 3 ? 1 : 0);
     }
@@ -71,11 +71,11 @@ TEST(rejected_rectangles_and_empty_tiny_sprites_preserve_the_charger)
     data[34] = 0x80;
     data[35] = 6;
     Draw_SpriteRollTiny(&pattern, 0, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[1], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[2], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 0);
     Arena_Free(&arena);
 }
 
@@ -101,9 +101,9 @@ TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
         CHECK_EQ_INT(g_Video->pages[0][pixel], covered ? 0 : 7);
         CHECK_EQ_INT(g_Video->pages[1][pixel], 12);
     }
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_Grcg->tiles[plane], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
     }
     Arena_Free(&arena);
 }
@@ -131,11 +131,11 @@ TEST(gaiji_carry_selects_the_original_next_code_including_id_255)
     CHECK_EQ_INT(g_Video->pages[0][9], 5);
     CHECK_EQ_INT(g_Video->pages[0][18], 6);
     CHECK_EQ_INT(g_Video->pages[0][24], 9);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[1], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[2], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 255);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 255);
     Arena_Free(&arena);
 }
 
@@ -166,11 +166,11 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
     Draw_ChargerSetPlanes(1);
     const uint8_t empty[] = { 0 };
     Draw_GaijiString(&bank, 0, 0, 16, empty, 12);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[1], 0);
-    CHECK_EQ_INT(g_Grcg->tiles[2], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 255);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 255);
     CHECK_EQ_INT(g_Video->pages[0][0], 13);
     Arena_Free(&arena);
 }
@@ -193,11 +193,11 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
                 && (expected[weight] & (0x8000u >> (x - 3))) != 0;
             CHECK_EQ_INT(g_Video->pages[0][x], covered ? 2 : 7);
         }
-        CHECK_EQ_INT(g_Grcg->mode, 0);
-        CHECK_EQ_INT(g_Grcg->tiles[0], 0);
-        CHECK_EQ_INT(g_Grcg->tiles[1], 255);
-        CHECK_EQ_INT(g_Grcg->tiles[2], 0);
-        CHECK_EQ_INT(g_Grcg->tiles[3], 0);
+        CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[1], 255);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[2], 0);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[3], 0);
     }
     Arena_Free(&arena);
 }
@@ -225,9 +225,9 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
     Draw_Text(glyphs + 1, 1, 625, 1, 11);
     CHECK_EQ_INT(g_Video->pages[0][640 + 625], 0);
     Draw_Text(nullptr, 0, 0, 0, 12);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
-    CHECK_EQ_INT(g_Grcg->tiles[2], 255);
-    CHECK_EQ_INT(g_Grcg->tiles[3], 255);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 255);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 255);
     Arena_Free(&arena);
 }
 
@@ -267,9 +267,9 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         Video_AccessPage(page);
         Video_ShowPage(page);
         Draw_ChargerSetColor(2);
-        Draw_BoxFill(g_Clip, 0, 0, 639, 399);
+        Draw_BoxFill(g_DrawClip, 0, 0, 639, 399);
         Draw_ChargerSetColor(4);
-        Draw_BoxFill(g_Clip, 64, 64, 127, 127);
+        Draw_BoxFill(g_DrawClip, 64, 64, 127, 127);
         Draw_ChargerOff();
 
         PATTERN_BANK patterns;
@@ -289,7 +289,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         const DRAW_TEXT_GLYPH glyph = { rows, true };
         Draw_Text(&glyph, 1, 88, 88, 15);
         Draw_ChargerSetColor(3);
-        Draw_BoxFill(g_Clip, 92, 92, 93, 93);
+        Draw_BoxFill(g_DrawClip, 92, 92, 93, 93);
         Draw_ChargerOff();
 
         uint8_t *const screen = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
@@ -330,7 +330,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         CHECK_EQ_INT(screen[640], 0);
         CHECK_EQ_INT(g_Video->drawing_page, page);
         CHECK_EQ_INT(g_Video->visible_page, page);
-        CHECK_EQ_INT(g_Grcg->mode, 0);
+        CHECK_EQ_INT(g_DrawGrcg->mode, 0);
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
             CHECK_EQ_INT(g_Video->pages[1 - page][i], 6);
         }
@@ -346,7 +346,7 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
     Draw_ClipReset();
 
     Draw_ChargerSetColor(14);
-    const GRCG before = *g_Grcg;
+    const GRCG before = *g_DrawGrcg;
 
     Video_AccessPage(1);
     Video_ShowPage(0);
@@ -365,7 +365,7 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
                 CHECK_EQ_INT(g_Video->pages[1][pixel], covered ? 14 : 3);
                 CHECK_EQ_INT(g_Video->pages[0][pixel], 5);
             }
-            CHECK(memcmp(g_Grcg, &before, sizeof(before)) == 0);
+            CHECK(memcmp(g_DrawGrcg, &before, sizeof(before)) == 0);
             CHECK_EQ_INT(g_Video->drawing_page, 1);
             CHECK_EQ_INT(g_Video->visible_page, 0);
         }
@@ -410,8 +410,8 @@ TEST(circle_dot_keeps_neighbors_with_an_empty_second_mask)
     for (size_t x = 0; x < 17; x++) {
         CHECK_EQ_INT(g_Video->pages[0][x], x == 7 ? 1 : 0);
     }
-    CHECK_EQ_INT(g_Grcg->mode, 0xce);
-    CHECK_EQ_INT(g_Grcg->tiles[0], 255);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0xce);
+    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
     Arena_Free(&arena);
 }
 
@@ -426,7 +426,7 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     Draw_ChargerSetColor(13);
 
     Video_AccessPage(1);
-    const GRCG before_charger = *g_Grcg;
+    const GRCG before_charger = *g_DrawGrcg;
     Draw_Circle(224, 318, 0);
     CHECK_EQ_INT(g_Video->pages[1][318 * 640 + 224], 0);
     Draw_Circle(224, 318, 2);
@@ -447,7 +447,7 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     CHECK_EQ_INT(g_Video->pages[0][316 * 640 + 32], 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK(memcmp(&before_charger, g_Grcg, sizeof(before_charger)) == 0);
+    CHECK(memcmp(&before_charger, g_DrawGrcg, sizeof(before_charger)) == 0);
     Arena_Free(&arena);
 }
 
@@ -481,6 +481,6 @@ TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
     CHECK_EQ_INT(g_Video->pages[0][350 * 640 + 224], 3);
     CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 73], 5);
     CHECK_EQ_INT(g_Video->pages[1][200 * 640 + 224], 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0xc0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0xc0);
     Arena_Free(&arena);
 }

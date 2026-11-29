@@ -5,10 +5,10 @@ static void M_Check(
     const int16_t left, const int16_t top, const int16_t right,
     const int16_t bottom)
 {
-    CHECK_EQ_INT(g_Clip->left, left);
-    CHECK_EQ_INT(g_Clip->top, top);
-    CHECK_EQ_INT(g_Clip->right, right);
-    CHECK_EQ_INT(g_Clip->bottom, bottom);
+    CHECK_EQ_INT(g_DrawClip->left, left);
+    CHECK_EQ_INT(g_DrawClip->top, top);
+    CHECK_EQ_INT(g_DrawClip->right, right);
+    CHECK_EQ_INT(g_DrawClip->bottom, bottom);
 }
 
 TEST(presets_install_inclusive_bounds)

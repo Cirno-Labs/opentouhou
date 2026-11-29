@@ -47,8 +47,8 @@ static void M_Image(const TITLE_IMAGE *const image, const uint8_t page)
     Palette_Import(image->palette);
     Palette_Show();
     Video_PutImage8(
-        g_Clip, image->view.pixels, image->view.width, image->view.height, 0,
-        0);
+        g_DrawClip, image->view.pixels, image->view.width, image->view.height,
+        0, 0);
 }
 
 static void M_Door(void)
@@ -102,7 +102,7 @@ static TITLE_FLASH_EVENTS M_AdvanceFlash(void)
     if (frame == 0 || frame == 5 || frame == 10) {
         const TITLE_FLASH_IMAGE *const image = &m_Flash.images[frame / 5];
         Video_PutImage8(
-            g_Clip, image->pixels, image->width, image->height, 0, 0);
+            g_DrawClip, image->pixels, image->width, image->height, 0, 0);
     }
     if (frame % 3 < 2) {
         Palette_SetTone(frame % 3 == 0 ? 150 : 100);

@@ -23,7 +23,7 @@ static PLAYER m_Player;
 const PLAYER *const g_Player = &m_Player;
 
 static MISS m_Miss;
-const MISS *const g_Miss = &m_Miss;
+const MISS *const g_PlayerMiss = &m_Miss;
 
 static const uint8_t m_Power[] = { 1, 1, 4, 8, 16, 24, 32, 40, 52, 64 };
 

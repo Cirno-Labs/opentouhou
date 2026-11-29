@@ -82,7 +82,7 @@ TEST(shot_init_keeps_clean_background_page_and_darkens_alternate_portrait_dots)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 456);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(g_Grcg->mode, 0);
+    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(M_Fade(), 35);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(ShotSelect_VSync());
