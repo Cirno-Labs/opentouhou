@@ -146,7 +146,7 @@ void Boss_DrawFlash(
                     const uint8_t mask = (uint8_t)(dots >> (byte * 8));
                     for (uint8_t plane = 0; plane < 4; plane++) {
                         const uint8_t old = Video_ReadPlaneByte(
-                            g_Video.drawing_page, plane, address);
+                            g_Video->drawing_page, plane, address);
                         Video_WritePlaneByte(
                             plane, address,
                             (old & ~mask) | (plane == 2 ? mask : 0));

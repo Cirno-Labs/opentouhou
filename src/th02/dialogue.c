@@ -28,7 +28,7 @@ typedef enum {
 static void M_Tile(
     const uint8_t *const pixels, const int16_t left, const int16_t top)
 {
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < 16; row++) {
         const size_t offset = ((size_t)top + row) * 80 + left / 8;
         if (offset < VIDEO_PLANE_SIZE) {

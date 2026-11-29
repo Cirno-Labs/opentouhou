@@ -130,8 +130,8 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     ARENA arena;
     Arena_Init(&arena, "TH02 player render test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 12, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();
@@ -169,11 +169,11 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Audio_UpdateEffects();
     TestSound_Check(&sound, 1);
     CHECK(!Player_Update(pages, 0, false, &patterns, 0));
-    CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 208], 12);
-    CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 209], 5);
-    CHECK_EQ_INT(g_Video.pages[1][46 * 640 + 239], 5);
-    CHECK_EQ_INT(g_Video.pages[1][15 * 640 + 192], 9);
-    CHECK_EQ_INT(g_Video.pages[1][30 * 640 + 255], 9);
+    CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 208], 12);
+    CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 5);
+    CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 5);
+    CHECK_EQ_INT(g_Video->pages[1][15 * 640 + 192], 9);
+    CHECK_EQ_INT(g_Video->pages[1][30 * 640 + 255], 9);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Grcg->tiles[0], 255);
     CHECK_EQ_INT(g_Grcg->tiles[1], 0);
@@ -181,19 +181,19 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     CHECK_EQ_INT(g_Grcg->tiles[3], 255);
     Player_Invalidate(pages, false);
     Background_RepaintDirty();
-    CHECK_EQ_INT(g_Video.pages[1][399 * 640 + 209], 0);
-    CHECK_EQ_INT(g_Video.pages[1][46 * 640 + 239], 0);
-    CHECK_EQ_INT(g_Video.pages[1][15 * 640 + 192], 0);
-    CHECK_EQ_INT(g_Video.pages[1][30 * 640 + 255], 0);
-    CHECK_EQ_INT(g_Video.pages[1][100 * 640 + 208], 12);
+    CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 0);
+    CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 0);
+    CHECK_EQ_INT(g_Video->pages[1][15 * 640 + 192], 0);
+    CHECK_EQ_INT(g_Video->pages[1][30 * 640 + 255], 0);
+    CHECK_EQ_INT(g_Video->pages[1][100 * 640 + 208], 12);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
-        CHECK_EQ_INT(g_Video.pages[0][pixel], 6);
+        CHECK_EQ_INT(g_Video->pages[0][pixel], 6);
     }
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(g_Video.first_lines, 123);
-    CHECK_EQ_INT(g_Video.first_address, 456);
-    CHECK_EQ_INT(g_Video.second_address, 789);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->first_lines, 123);
+    CHECK_EQ_INT(g_Video->first_address, 456);
+    CHECK_EQ_INT(g_Video->second_address, 789);
     Patterns_Reset(&patterns);
     TestSound_Free(&sound);
     Arena_Free(&arena);
@@ -240,7 +240,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
-    CHECK_EQ_INT(g_Video.pages[0][399 * VIDEO_WIDTH + 208], 5);
+    CHECK_EQ_INT(g_Video->pages[0][399 * VIDEO_WIDTH + 208], 5);
     for (size_t frame = 2; frame <= 24; frame++) {
         CHECK(!Player_Update(
             (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,
@@ -281,7 +281,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
         start_bombs));
     CHECK_EQ_INT(g_Player->current.y, 366);
     CHECK_EQ_INT(g_Player->position[0].y, 364);
-    CHECK_EQ_INT(g_Video.pages[0][27 * VIDEO_WIDTH + 208], 1);
+    CHECK_EQ_INT(g_Video->pages[0][27 * VIDEO_WIDTH + 208], 1);
     for (size_t frame = 45; frame <= 68; frame++) {
         CHECK(!Player_Update(
             (PLAYFIELD_PAGES) { 0, 0, scroll }, 0, false, &graphics.patterns,

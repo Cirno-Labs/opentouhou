@@ -163,8 +163,8 @@ static void M_InitView(VIEW_FIXTURE *const fixture)
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Video_Init(&g_HeapAllocator);
-    memset(g_Video.pages[0], 7, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 7, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
     memset(&fake_Tram, 0x5a, sizeof(fake_Tram));
     Draw_ClipReset();
     Draw_ChargerInit();
@@ -187,8 +187,8 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     VIEW_FIXTURE fixture;
     M_InitView(&fixture);
     Scores_BeginView(&fixture.scores, &fixture.settings, &fixture.assets, 2000);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 1);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Palette->tone, 50);
     CHECK_EQ_INT(g_Clip->left, 128);
     CHECK_EQ_INT(g_Clip->right, 512);
@@ -201,7 +201,7 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
             const uint8_t expected = index >= VIDEO_VISIBLE_SIZE           ? 7
                 : page == 1 && x >= 128 && x <= 512 && y >= 96 && y <= 304 ? 10
                                                                            : 0;
-            CHECK_EQ_INT(g_Video.pages[page][index], expected);
+            CHECK_EQ_INT(g_Video->pages[page][index], expected);
         }
     }
     CHECK_EQ_INT(fake_Tram.codes[2000], 0x5a5a);
@@ -209,14 +209,14 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(Scores_UpdateView(1).wait_frames, 20);
     CHECK(Scores_UpdateView(0).done);
     CHECK_EQ_INT(g_Clip->left, 0);
     CHECK_EQ_INT(g_Clip->right, 639);
     CHECK_EQ_INT(g_Clip->bottom, 399);
-    Mem_Free(g_Video.pages[0]);
+    Mem_Free(g_Video->pages[0]);
 }
 
 TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
@@ -248,5 +248,5 @@ TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 8], 0x2157);
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 10], 0x2057);
     CHECK(memcmp(&before, &fixture.scores, sizeof(before)) == 0);
-    Mem_Free(g_Video.pages[0]);
+    Mem_Free(g_Video->pages[0]);
 }

@@ -189,7 +189,7 @@ TEST(logo_skip_resets_the_visible_page_for_title)
     Opening_Update(true, 0, true);
     CHECK(!Opening_GetSample().logo);
     CHECK(!Opening_GetSample().in_menu);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     Arena_Free(&fixture.arena);
 }
 
@@ -201,9 +201,9 @@ TEST(logo_palette_advances_before_the_next_wait)
     for (size_t i = 0; i < 6; i++) {
         M_Edge(0);
     }
-    CHECK_EQ_INT(g_Video.palette[1].red, 17);
+    CHECK_EQ_INT(g_Video->palette[1].red, 17);
     Opening_Update(false, 0, false);
-    CHECK_EQ_INT(g_Video.palette[1].red, 17);
+    CHECK_EQ_INT(g_Video->palette[1].red, 17);
     Arena_Free(&fixture.arena);
 }
 
@@ -395,8 +395,8 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     g_VSync.edges = 735;
     g_VSync.count1 = 900;
     g_VSync.count2 = 901;
-    g_Video.pages[0][0] = 7;
-    g_Video.pages[1][0] = 8;
+    g_Video->pages[0][0] = 7;
+    g_Video->pages[1][0] = 8;
     Video_ShowPage(1);
     Video_AccessPage(1);
     Video_SetSplit(23, 15080, 8);
@@ -407,13 +407,13 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     CHECK_EQ_INT(g_VSync.count1, 0);
     CHECK_EQ_INT(g_VSync.count2, 0);
     CHECK_EQ_INT(g_VSync.edges, 735);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(g_Video.first_lines, 400);
-    CHECK_EQ_INT(g_Video.first_address, 0);
-    CHECK_EQ_INT(g_Video.second_address, 0);
-    CHECK_EQ_INT(g_Video.pages[0][0], 7);
-    CHECK_EQ_INT(g_Video.pages[1][0], 8);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->first_lines, 400);
+    CHECK_EQ_INT(g_Video->first_address, 0);
+    CHECK_EQ_INT(g_Video->second_address, 0);
+    CHECK_EQ_INT(g_Video->pages[0][0], 7);
+    CHECK_EQ_INT(g_Video->pages[1][0], 8);
     CHECK_EQ_INT(f.audio_count, 1);
     CHECK_EQ_INT(f.audio[0].action, TITLE_STOP_SONG);
     Arena_Free(&f.arena);
@@ -440,8 +440,8 @@ TEST(
     M_Edge(0);
     CHECK_EQ_INT(g_VSync.count2, 371);
     CHECK_EQ_INT(g_VSync.edges, 771);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(f.audio_count, 1);
     M_Menu();
     CHECK_EQ_INT(f.audio_count, 2);

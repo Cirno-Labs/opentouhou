@@ -102,11 +102,11 @@ static void M_SampleMain(const PROGRAM_VIEW *const view, uint32_t *const row)
 
 static void M_SampleVideo(const bool ending, uint32_t *const row)
 {
-    const uint8_t *const pages[2] = { g_Video.pages[0], g_Video.pages[1] };
+    const uint8_t *const pages[2] = { g_Video->pages[0], g_Video->pages[1] };
     row[TH02_COLUMN_vram_hash] =
         Th02_HashGraphics(pages, ending ? SIZE_MAX : Th02_LoadedTileSources());
     row[TH02_COLUMN_palette_hash] = State_HashBytes(
-        STATE_HASH_INIT, g_Video.palette, sizeof(g_Video.palette));
+        STATE_HASH_INIT, g_Video->palette, sizeof(g_Video->palette));
 }
 
 static void M_Sample(void *const context, uint32_t *const row)

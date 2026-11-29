@@ -34,7 +34,7 @@ static FIXTURE *M_Init(void)
     CHECK(fixture != nullptr);
     Video_Init(&g_HeapAllocator);
     for (int page = 0; page < 2; page++) {
-        memset(g_Video.pages[page], 6, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[page], 6, VIDEO_PAGE_SIZE);
     }
     Video_SetSplit(123, 41, 82);
     Draw_ClipReset();
@@ -68,7 +68,7 @@ static FIXTURE *M_Init(void)
 
 static void M_Free(FIXTURE *const fixture)
 {
-    Mem_Free(g_Video.pages[0]);
+    Mem_Free(g_Video->pages[0]);
     free(fixture);
 }
 
@@ -76,12 +76,12 @@ static void M_Hidden(void)
 {
     for (int page = 0; page < 2; page++) {
         for (size_t i = VIDEO_VISIBLE_SIZE; i < VIDEO_PAGE_SIZE; i++) {
-            CHECK_EQ_INT(g_Video.pages[page][i], 6);
+            CHECK_EQ_INT(g_Video->pages[page][i], 6);
         }
     }
-    CHECK_EQ_INT(g_Video.first_lines, 123);
-    CHECK_EQ_INT(g_Video.first_address, 41);
-    CHECK_EQ_INT(g_Video.second_address, 82);
+    CHECK_EQ_INT(g_Video->first_lines, 123);
+    CHECK_EQ_INT(g_Video->first_address, 41);
+    CHECK_EQ_INT(g_Video->second_address, 82);
 }
 
 TEST(begin_composes_both_pages_and_quit_restores_the_menu)
@@ -89,16 +89,17 @@ TEST(begin_composes_both_pages_and_quit_restores_the_menu)
     FIXTURE *const fixture = M_Init();
     MusicRoom_Begin(
         &fixture->assets, &fixture->menu, false, false, M_RecordAudio, fixture);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(g_Video.palette[15].red, 255);
-    CHECK(memcmp(g_Video.pages[0], g_Video.pages[1], VIDEO_VISIBLE_SIZE) == 0);
-    CHECK_EQ_INT(g_Video.pages[0][96 * 640 + 16], 15);
-    CHECK_EQ_INT(g_Video.pages[0][112 * 640 + 16], 3);
-    CHECK_EQ_INT(g_Video.pages[0][64 * 640 + 160], 15);
-    CHECK_EQ_INT(g_Video.pages[0][80 * 640 + 304], 13);
-    CHECK_EQ_INT(g_Video.pages[0][0], 2);
+    CHECK_EQ_INT(g_Video->palette[15].red, 255);
+    CHECK(
+        memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_VISIBLE_SIZE) == 0);
+    CHECK_EQ_INT(g_Video->pages[0][96 * 640 + 16], 15);
+    CHECK_EQ_INT(g_Video->pages[0][112 * 640 + 16], 3);
+    CHECK_EQ_INT(g_Video->pages[0][64 * 640 + 160], 15);
+    CHECK_EQ_INT(g_Video->pages[0][80 * 640 + 304], 13);
+    CHECK_EQ_INT(g_Video->pages[0][0], 2);
     M_Hidden();
     CHECK(MusicRoom_Update(GAME_KEY_UP).wait_frame);
     MusicRoom_Update(0);
@@ -107,17 +108,17 @@ TEST(begin_composes_both_pages_and_quit_restores_the_menu)
     CHECK(MusicRoom_Update(GAME_KEY_OK).wait_frame);
     CHECK(MusicRoom_Update(0).done);
     CHECK_EQ_INT(fixture->audio_count, 0);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(g_Video.palette[15].green, 255);
-    CHECK_EQ_INT(g_Video.palette[15].red, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->palette[15].green, 255);
+    CHECK_EQ_INT(g_Video->palette[15].red, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     for (int i = 0; i < 4; i++) {
         CHECK_EQ_INT(g_Grcg->tiles[i], 0);
     }
     for (int page = 0; page < 2; page++) {
         for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i++) {
-            CHECK_EQ_INT(g_Video.pages[page][i], 4);
+            CHECK_EQ_INT(g_Video->pages[page][i], 4);
         }
     }
     M_Hidden();

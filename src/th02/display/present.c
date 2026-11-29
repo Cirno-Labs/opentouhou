@@ -67,7 +67,7 @@ void Present_Draw(
     Gfx_SetView(&view);
     Video_Scanout(m_Pixels[0], VIDEO_WIDTH);
     GfxTexture_UploadIndices(m_Layers[0], screen, m_Pixels[0]);
-    GfxTexture_UploadPalette(m_Layers[0], 0, 16, g_Video.palette);
+    GfxTexture_UploadPalette(m_Layers[0], 0, 16, g_Video->palette);
     const GFX_STATE graphics = {};
     Gfx_DrawQuad(&graphics, m_Layers[0], m_Vertices, 0);
     if (text_visible) {

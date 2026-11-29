@@ -146,7 +146,7 @@ static void M_Blue(const bool capture)
     for (uint16_t offset = 0; offset < MUSIC_ROOM_BLUE_SIZE; offset++) {
         if (capture) {
             m_Render.buffers.blue[offset] =
-                Video_ReadPlaneByte(g_Video.drawing_page, 0, offset);
+                Video_ReadPlaneByte(g_Video->drawing_page, 0, offset);
         } else {
             Video_WritePlaneByte(0, offset, m_Render.buffers.blue[offset]);
         }
@@ -168,7 +168,7 @@ static void M_CommentBackground(const bool capture)
                         &m_Render.buffers.comment[plane][position];
                     if (capture) {
                         *byte = Video_ReadPlaneByte(
-                            g_Video.drawing_page, plane, offset);
+                            g_Video->drawing_page, plane, offset);
                     } else {
                         Video_WritePlaneByte(plane, offset, *byte);
                     }

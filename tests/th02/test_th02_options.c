@@ -176,8 +176,8 @@ static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Options renderer test", 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
-    memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     memset(&fake_Tram, 0x99, sizeof(fake_Tram));
     f->settings = (SETTINGS) { 1, 1, 3, 2, false, true };
     f->assets.glyphs = &f->glyphs;
@@ -210,7 +210,7 @@ TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
     CHECK_EQ_INT(f.console.cursor_row, 0);
     CHECK_EQ_INT(fake_Tram.attributes[0], 0x81);
     CHECK_EQ_INT(fake_Tram.attributes[2000], 0x9999);
-    CHECK_EQ_INT(g_Video.pages[0][0], 9);
+    CHECK_EQ_INT(g_Video->pages[0][0], 9);
     CHECK(!f.console.cursor_visible && !f.console.system_line_visible);
     Arena_Free(&f.arena);
 }
@@ -220,14 +220,15 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
     RENDER_FIXTURE f;
     M_RenderInit(&f, 2);
     f.glyphs.rows[0xa3][0] = 0x8000;
-    g_Video.drawing_page = g_Video.visible_page = 1;
+    Video_AccessPage(1);
+    Video_ShowPage(1);
     CHECK(Options_Update(0).wait_frame);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(fake_Tram.codes[18 * 80 + 49], 0x2357);
     CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 49], TRAM_WHITE);
     CHECK_EQ_INT(fake_Tram.attributes[19 * 80 + 49], TRAM_YELLOW);
-    memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
     Options_Update(GAME_KEY_DOWN);
     CHECK_EQ_INT(fake_Tram.attributes[18 * 80 + 49], TRAM_YELLOW);
     CHECK_EQ_INT(fake_Tram.attributes[19 * 80 + 49], TRAM_WHITE);
@@ -235,12 +236,12 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
         const bool restored =
             i / 640 >= 292 && i / 640 < 324 && i % 640 >= 392 && i % 640 < 424;
         CHECK_EQ_INT(
-            g_Video.pages[0][i],
+            g_Video->pages[0][i],
             i == 292 * 640 + 396 || i == 308 * 640 + 396 ? 0
                 : restored                               ? 3
                 : i < VIDEO_VISIBLE_SIZE                 ? 6
                                                          : 9);
-        CHECK_EQ_INT(g_Video.pages[1][i], 3);
+        CHECK_EQ_INT(g_Video->pages[1][i], 3);
     }
     Arena_Free(&f.arena);
 }
@@ -273,12 +274,12 @@ TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
     CHECK_EQ_INT(fake_Tram.attributes[21 * 80 + 35], TRAM_WHITE);
     CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 36], 0x3a57);
     CHECK_EQ_INT(fake_Tram.attributes[23 * 80 + 36], TRAM_YELLOW);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        CHECK_EQ_INT(g_Video.pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
-        CHECK_EQ_INT(g_Video.pages[1][i], 6);
+        CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
+        CHECK_EQ_INT(g_Video->pages[1][i], 6);
     }
     CHECK_EQ_INT(fake_Tram.codes[0], ' ');
     CHECK_EQ_INT(fake_Tram.attributes[0], 0x81);

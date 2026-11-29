@@ -28,8 +28,8 @@ TEST(sprite_cleanup_controls_the_next_box_fill)
         CHECK_EQ_INT(g_Grcg->tiles[plane], 255);
     }
     Draw_BoxFill(g_Clip, 3, 0, 3, 0);
-    CHECK_EQ_INT(g_Video.pages[0][3], 1);
-    CHECK_EQ_INT(g_Video.pages[0][2], 0);
+    CHECK_EQ_INT(g_Video->pages[0][3], 1);
+    CHECK_EQ_INT(g_Video->pages[0][2], 0);
     Draw_ChargerSetColor(7);
     Draw_SpriteRect(&pattern, 0, 0);
     CHECK_EQ_INT(g_Grcg->mode, 0);
@@ -64,7 +64,7 @@ TEST(rejected_rectangles_and_empty_tiny_sprites_preserve_the_charger)
     CHECK(memcmp(g_Grcg, &before, sizeof(*g_Grcg)) == 0);
     Draw_BoxFill(g_Clip, 3, 0, 3, 0);
     for (size_t x = 0; x < 16; x++) {
-        CHECK_EQ_INT(g_Video.pages[0][x], x == 3 ? 1 : 0);
+        CHECK_EQ_INT(g_Video->pages[0][x], x == 3 ? 1 : 0);
     }
     data[0] = 0x80;
     data[1] = 3;
@@ -92,14 +92,14 @@ TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
     GAIJI bank = {};
     bank.rows[5][0] = 0x8101;
     bank.rows[5][15] = 0x8000;
-    memset(g_Video.pages[0], 7, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 12, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
     Draw_Gaiji(&bank, 3, 2, 5, 0xf0, false);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const bool covered =
             pixel == 1283 || pixel == 1290 || pixel == 1298 || pixel == 10883;
-        CHECK_EQ_INT(g_Video.pages[0][pixel], covered ? 0 : 7);
-        CHECK_EQ_INT(g_Video.pages[1][pixel], 12);
+        CHECK_EQ_INT(g_Video->pages[0][pixel], covered ? 0 : 7);
+        CHECK_EQ_INT(g_Video->pages[1][pixel], 12);
     }
     CHECK_EQ_INT(g_Grcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
@@ -126,11 +126,11 @@ TEST(gaiji_carry_selects_the_original_next_code_including_id_255)
     Draw_Gaiji(&bank, 8, 0, 255, 5, true);
     Draw_Gaiji(&bank, 16, 0, 255, 6, false);
     Draw_Gaiji(&bank, 24, 0, 127, 9, false);
-    CHECK_EQ_INT(g_Video.pages[0][0], 0);
-    CHECK_EQ_INT(g_Video.pages[0][1], 3);
-    CHECK_EQ_INT(g_Video.pages[0][9], 5);
-    CHECK_EQ_INT(g_Video.pages[0][18], 6);
-    CHECK_EQ_INT(g_Video.pages[0][24], 9);
+    CHECK_EQ_INT(g_Video->pages[0][0], 0);
+    CHECK_EQ_INT(g_Video->pages[0][1], 3);
+    CHECK_EQ_INT(g_Video->pages[0][9], 5);
+    CHECK_EQ_INT(g_Video->pages[0][18], 6);
+    CHECK_EQ_INT(g_Video->pages[0][24], 9);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Grcg->tiles[0], 255);
     CHECK_EQ_INT(g_Grcg->tiles[1], 0);
@@ -154,14 +154,14 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
     bank.rows[1][0] = 0x8000;
     const uint8_t ids[] = { 1, 1, 1, 0, 1 };
     Draw_GaijiString(&bank, 0, 0, -1, ids, 13);
-    CHECK_EQ_INT(g_Video.pages[0][0], 13);
-    CHECK_EQ_INT(g_Video.pages[0][65535], 13);
-    CHECK_EQ_INT(g_Video.pages[0][65534], 13);
-    CHECK_EQ_INT(g_Video.pages[0][65533], 0);
+    CHECK_EQ_INT(g_Video->pages[0][0], 13);
+    CHECK_EQ_INT(g_Video->pages[0][65535], 13);
+    CHECK_EQ_INT(g_Video->pages[0][65534], 13);
+    CHECK_EQ_INT(g_Video->pages[0][65533], 0);
     Draw_GaijiString(&bank, 3, 1, 16, ids, 10);
-    CHECK_EQ_INT(g_Video.pages[0][643], 10);
-    CHECK_EQ_INT(g_Video.pages[0][659], 10);
-    CHECK_EQ_INT(g_Video.pages[0][675], 10);
+    CHECK_EQ_INT(g_Video->pages[0][643], 10);
+    CHECK_EQ_INT(g_Video->pages[0][659], 10);
+    CHECK_EQ_INT(g_Video->pages[0][675], 10);
     Draw_ChargerSetColor(7);
     Draw_ChargerSetPlanes(1);
     const uint8_t empty[] = { 0 };
@@ -171,7 +171,7 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
     CHECK_EQ_INT(g_Grcg->tiles[1], 0);
     CHECK_EQ_INT(g_Grcg->tiles[2], 255);
     CHECK_EQ_INT(g_Grcg->tiles[3], 255);
-    CHECK_EQ_INT(g_Video.pages[0][0], 13);
+    CHECK_EQ_INT(g_Video->pages[0][0], 13);
     Arena_Free(&arena);
 }
 
@@ -186,12 +186,12 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
     const DRAW_TEXT_GLYPH glyph = { rows, false };
     const uint16_t expected[] = { 0xa000, 0xe000, 0x6000, 0xe000 };
     for (uint16_t weight = 0; weight < 4; weight++) {
-        memset(g_Video.pages[0], 7, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
         Draw_Text(&glyph, 1, 3, 0, (weight << 4) | 2);
         for (size_t x = 0; x < 24; x++) {
             const bool covered = x >= 3 && x < 19
                 && (expected[weight] & (0x8000u >> (x - 3))) != 0;
-            CHECK_EQ_INT(g_Video.pages[0][x], covered ? 2 : 7);
+            CHECK_EQ_INT(g_Video->pages[0][x], covered ? 2 : 7);
         }
         CHECK_EQ_INT(g_Grcg->mode, 0);
         CHECK_EQ_INT(g_Grcg->tiles[0], 0);
@@ -214,16 +214,16 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
                                        { rows, true },
                                        { rows, false } };
     Draw_Text(glyphs, 3, 0, 0, (7 << 6) | 5);
-    CHECK_EQ_INT(g_Video.pages[0][0], 5);
-    CHECK_EQ_INT(g_Video.pages[0][15], 5);
-    CHECK_EQ_INT(g_Video.pages[0][38], 5);
+    CHECK_EQ_INT(g_Video->pages[0][0], 5);
+    CHECK_EQ_INT(g_Video->pages[0][15], 5);
+    CHECK_EQ_INT(g_Video->pages[0][38], 5);
     Draw_Text(glyphs, 3, 624, 0, 6);
-    CHECK_EQ_INT(g_Video.pages[0][624], 6);
-    CHECK_EQ_INT(g_Video.pages[0][632], 0);
+    CHECK_EQ_INT(g_Video->pages[0][624], 6);
+    CHECK_EQ_INT(g_Video->pages[0][632], 0);
     Draw_Text(glyphs, 1, 632, 0, 9);
-    CHECK_EQ_INT(g_Video.pages[0][632], 9);
+    CHECK_EQ_INT(g_Video->pages[0][632], 9);
     Draw_Text(glyphs + 1, 1, 625, 1, 11);
-    CHECK_EQ_INT(g_Video.pages[0][640 + 625], 0);
+    CHECK_EQ_INT(g_Video->pages[0][640 + 625], 0);
     Draw_Text(nullptr, 0, 0, 0, 12);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(g_Grcg->tiles[2], 255);
@@ -240,15 +240,15 @@ TEST(normal_text_keeps_hidden_tail_and_negative_top_wrapping)
 
     const uint16_t rows[16] = { 0x8000, 0, 0x8000 };
     const DRAW_TEXT_GLYPH glyph = { rows, true };
-    g_Video.drawing_page = 1;
+    Video_AccessPage(1);
     Draw_Text(&glyph, 1, 4, 400, 3);
-    CHECK_EQ_INT(g_Video.pages[1][VIDEO_VISIBLE_SIZE + 4], 3);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 4], 3);
     Draw_Text(&glyph, 1, 4, -1, 6);
-    CHECK_EQ_INT(g_Video.pages[1][(VIDEO_PLANE_SIZE - 80) * 8 + 4], 6);
-    CHECK_EQ_INT(g_Video.pages[1][640 + 4], 6);
-    CHECK_EQ_INT(g_Video.pages[0][640 + 4], 0);
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->pages[1][(VIDEO_PLANE_SIZE - 80) * 8 + 4], 6);
+    CHECK_EQ_INT(g_Video->pages[1][640 + 4], 6);
+    CHECK_EQ_INT(g_Video->pages[0][640 + 4], 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     Arena_Free(&arena);
 }
 
@@ -258,7 +258,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         ARENA arena;
         Arena_Init(&arena, "composed graphics scene", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
-        memset(g_Video.pages[1 - page], 6, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[1 - page], 6, VIDEO_PAGE_SIZE);
 
         Draw_ClipReset();
 
@@ -328,11 +328,11 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         }
         CHECK_EQ_INT(screen[16], 0);
         CHECK_EQ_INT(screen[640], 0);
-        CHECK_EQ_INT(g_Video.drawing_page, page);
-        CHECK_EQ_INT(g_Video.visible_page, page);
+        CHECK_EQ_INT(g_Video->drawing_page, page);
+        CHECK_EQ_INT(g_Video->visible_page, page);
         CHECK_EQ_INT(g_Grcg->mode, 0);
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-            CHECK_EQ_INT(g_Video.pages[1 - page][i], 6);
+            CHECK_EQ_INT(g_Video->pages[1 - page][i], 6);
         }
         Arena_Free(&arena);
     }
@@ -352,8 +352,8 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
     Video_ShowPage(0);
     for (uint8_t size = 0; size <= 5; size++) {
         for (int shift = 0; shift < 8; shift++) {
-            memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
-            memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
+            memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
+            memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
             const int left = 32 + shift;
             Draw_Dot(left, 399, size);
             for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
@@ -362,12 +362,12 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
                 const bool covered = x >= (size_t)left
                     && x < (size_t)left + size && y >= 399
                     && y < (size_t)(399 + size);
-                CHECK_EQ_INT(g_Video.pages[1][pixel], covered ? 14 : 3);
-                CHECK_EQ_INT(g_Video.pages[0][pixel], 5);
+                CHECK_EQ_INT(g_Video->pages[1][pixel], covered ? 14 : 3);
+                CHECK_EQ_INT(g_Video->pages[0][pixel], 5);
             }
             CHECK(memcmp(g_Grcg, &before, sizeof(before)) == 0);
-            CHECK_EQ_INT(g_Video.drawing_page, 1);
-            CHECK_EQ_INT(g_Video.visible_page, 0);
+            CHECK_EQ_INT(g_Video->drawing_page, 1);
+            CHECK_EQ_INT(g_Video->visible_page, 0);
         }
     }
     Arena_Free(&arena);
@@ -380,14 +380,14 @@ TEST(circle_dot_raw_word_crosses_red_to_green_before_row_address_wrap)
     Video_Init(Arena_Allocator(&arena));
     Draw_ChargerInit();
 
-    memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     Draw_Dot(-8, 0, 1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 32767), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 1, 32767), 128);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 2, 0), 0);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 3, 0), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 0), 255);
-    memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     Draw_ChargerSetColor(2);
     Draw_Dot(-8, 0, 1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 32767), 127);
@@ -408,7 +408,7 @@ TEST(circle_dot_keeps_neighbors_with_an_empty_second_mask)
 
     Draw_Dot(7, 0, 1);
     for (size_t x = 0; x < 17; x++) {
-        CHECK_EQ_INT(g_Video.pages[0][x], x == 7 ? 1 : 0);
+        CHECK_EQ_INT(g_Video->pages[0][x], x == 7 ? 1 : 0);
     }
     CHECK_EQ_INT(g_Grcg->mode, 0xce);
     CHECK_EQ_INT(g_Grcg->tiles[0], 255);
@@ -428,25 +428,25 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     Video_AccessPage(1);
     const GRCG before_charger = *g_Grcg;
     Draw_Circle(224, 318, 0);
-    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 224], 0);
+    CHECK_EQ_INT(g_Video->pages[1][318 * 640 + 224], 0);
     Draw_Circle(224, 318, 2);
-    CHECK_EQ_INT(g_Video.pages[1][320 * 640 + 224], 13);
-    CHECK_EQ_INT(g_Video.pages[1][316 * 640 + 224], 13);
-    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 224], 0);
-    memset(g_Video.pages[1], 0, VIDEO_PAGE_SIZE);
+    CHECK_EQ_INT(g_Video->pages[1][320 * 640 + 224], 13);
+    CHECK_EQ_INT(g_Video->pages[1][316 * 640 + 224], 13);
+    CHECK_EQ_INT(g_Video->pages[1][318 * 640 + 224], 0);
+    memset(g_Video->pages[1], 0, VIDEO_PAGE_SIZE);
     // Still the SummonArea clip from above; draw on its left edge instead
     // of narrowing the clip to the old x, since the game never sets the
     // clip to an arbitrary left bound: Draw_Circle's bounding-box check
     // (left > clip->right || ... || relative left < clip->left) trips the
     // same way either side of the comparison.
     Draw_Circle(32, 318, 2);
-    CHECK_EQ_INT(g_Video.pages[1][320 * 640 + 32], 0);
-    CHECK_EQ_INT(g_Video.pages[1][316 * 640 + 32], 13);
-    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 34], 13);
-    CHECK_EQ_INT(g_Video.pages[1][318 * 640 + 30], 0);
-    CHECK_EQ_INT(g_Video.pages[0][316 * 640 + 32], 0);
-    CHECK_EQ_INT(g_Video.drawing_page, 1);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->pages[1][320 * 640 + 32], 0);
+    CHECK_EQ_INT(g_Video->pages[1][316 * 640 + 32], 13);
+    CHECK_EQ_INT(g_Video->pages[1][318 * 640 + 34], 13);
+    CHECK_EQ_INT(g_Video->pages[1][318 * 640 + 30], 0);
+    CHECK_EQ_INT(g_Video->pages[0][316 * 640 + 32], 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK(memcmp(&before_charger, g_Grcg, sizeof(before_charger)) == 0);
     Arena_Free(&arena);
 }
@@ -460,27 +460,27 @@ TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
 
     Draw_ChargerInit();
 
-    memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
     Draw_ChargerSetColor(10);
     Draw_ChargerSetPlanes(15);
     Draw_CircleFill(225, 200, 0);
     for (int x = 223; x <= 232; x++) {
-        CHECK_EQ_INT(g_Video.pages[0][200 * 640 + x], x == 225 ? 10 : 5);
+        CHECK_EQ_INT(g_Video->pages[0][200 * 640 + x], x == 225 ? 10 : 5);
     }
-    memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
     Draw_ChargerSetColor(0);
     Draw_ChargerOff();
     Draw_CircleFill(224, 200, 0);
-    CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 224], 5);
-    CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 225], 4);
-    CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 232], 5);
+    CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 224], 5);
+    CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 225], 4);
+    CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 232], 5);
     Draw_ChargerSetColor(3);
     Draw_CircleFill(224, 200, 150);
-    CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 224], 3);
-    CHECK_EQ_INT(g_Video.pages[0][50 * 640 + 224], 3);
-    CHECK_EQ_INT(g_Video.pages[0][350 * 640 + 224], 3);
-    CHECK_EQ_INT(g_Video.pages[0][200 * 640 + 73], 5);
-    CHECK_EQ_INT(g_Video.pages[1][200 * 640 + 224], 0);
+    CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 224], 3);
+    CHECK_EQ_INT(g_Video->pages[0][50 * 640 + 224], 3);
+    CHECK_EQ_INT(g_Video->pages[0][350 * 640 + 224], 3);
+    CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 73], 5);
+    CHECK_EQ_INT(g_Video->pages[1][200 * 640 + 224], 0);
     CHECK_EQ_INT(g_Grcg->mode, 0xc0);
     Arena_Free(&arena);
 }

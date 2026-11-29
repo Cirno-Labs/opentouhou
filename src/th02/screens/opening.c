@@ -239,7 +239,7 @@ static MAIN_MENU_EVENTS M_Resume(const uint16_t keys)
 static bool M_LogoTick(void)
 {
     const bool running = ZunLogo1_Tick(
-        &m_Opening.program.logo, g_Video.pages, m_Opening.logo->pixels);
+        &m_Opening.program.logo, g_Video->pages, m_Opening.logo->pixels);
     Video_AccessPage(m_Opening.program.logo.drawing_page);
     Video_ShowPage(m_Opening.program.logo.visible_page);
     return running;
@@ -248,8 +248,9 @@ static bool M_LogoTick(void)
 static void M_LogoDraw(void)
 {
     M_LogoTick();
-    ZunLogo1_Palette(
-        &m_Opening.program.logo, m_Opening.logo->palette, g_Video.palette);
+    GFX_COLOR palette[16];
+    ZunLogo1_Palette(&m_Opening.program.logo, m_Opening.logo->palette, palette);
+    Video_SetPalette(palette);
     m_Opening.program.logo_wait = 2;
 }
 
@@ -625,7 +626,7 @@ void Opening_Begin(
     m_Opening.clear_attribute = console != nullptr ? console->attribute : 0xe1;
     m_Opening.next_demo = next_demo;
     m_Opening.scores = scores;
-    ZunLogo1_Init(&m_Opening.program.logo, g_Video.pages);
+    ZunLogo1_Init(&m_Opening.program.logo, g_Video->pages);
     Video_AccessPage(m_Opening.program.logo.drawing_page);
     Video_ShowPage(m_Opening.program.logo.visible_page);
     M_LogoDraw();
