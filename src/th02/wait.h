@@ -15,7 +15,7 @@ typedef struct {
     uint64_t edges;
 } VSYNC_COUNTERS;
 
-extern VSYNC_COUNTERS g_VSync;
+extern const VSYNC_COUNTERS *const g_VSync;
 
 typedef enum {
     WAIT_READY,
@@ -51,6 +51,9 @@ void Wait_BeginApplication(VSYNC_CLOCK *clock);
 
 // Clears the program's counters, keeping the edge serial.
 void Wait_BeginProgram(void);
+
+// Restarts count1, the VSyncs that the stage's frame has waited.
+void Wait_ResetFrame(void);
 void Wait_VSync(void);
 
 // Clears the pending wait, leaving both interrupt counters.

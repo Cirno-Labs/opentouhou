@@ -182,14 +182,12 @@ TEST(world_setters_and_reset_store_their_fields)
     CHECK(g_Stage->reduce_effects);
     Stage_SetKeys(0x1234);
     Stage_SetSlowdown(5);
-    Stage_SetVSyncCount(77);
     Stage_SetMidbossActive(true);
     Stage_Quit();
     TestStage_SetFrame(42);
     TestStage_CountExtraBossFrames(9);
     CHECK_EQ_INT(g_Stage->world.keys, 0x1234);
     CHECK_EQ_INT(g_Stage->world.slowdown, 5);
-    CHECK_EQ_INT(g_Stage->world.vsync_count, 77);
     CHECK_EQ_INT(g_Stage->world.midboss_active, 1);
     CHECK_EQ_INT(g_Stage->world.quit, 1);
     CHECK_EQ_INT(g_Stage->world.frame, 42);

@@ -396,7 +396,7 @@ static STAGE_EVENT M_Pause(const uint16_t keys)
     const PAUSE_MENU_RESULT result = event.result;
     Stage_SetKeys(event.keys);
     if (result == PAUSE_MENU_FRAME) {
-        Stage_SetVSyncCount(0);
+        Wait_ResetFrame();
         return m_Gameplay.loop.wait = STAGE_PAUSE_FRAME;
     }
     if (result == PAUSE_MENU_INPUT) {
@@ -478,11 +478,9 @@ static STAGE_EVENT M_Control(void)
 static STAGE_EVENT M_UpdateEntities(void)
 {
     SESSION *const session = m_Gameplay.session;
-    g_VSync.count1 = g_Stage->world.vsync_count;
     const STAGE_FLOW_RESULT result = Stage_UpdateBoss(
         &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
         &m_Gameplay.dialogue_input);
-    Stage_SetVSyncCount(g_VSync.count1);
     if (result == STAGE_FLOW_WAIT) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
@@ -518,7 +516,7 @@ static STAGE_EVENT M_UpdatePause(const uint16_t keys)
 {
     uint16_t pause_keys = 0;
     if (m_Gameplay.loop.wait == STAGE_PAUSE_FRAME) {
-        if (g_Stage->world.vsync_count < 1) {
+        if (g_VSync->count1 < 1) {
             return STAGE_PAUSE_FRAME;
         }
     } else if (m_Gameplay.loop.wait == STAGE_PAUSE_INPUT) {
@@ -532,7 +530,7 @@ static STAGE_EVENT M_FinishTick(void)
 {
     Background_FinishScroll();
     if (g_Stage->world.slowdown == 1) {
-        Stage_SetVSyncCount(0);
+        Wait_ResetFrame();
     }
     m_Gameplay.loop.phase = STAGE_TICK_WAIT;
     return STAGE_RUNNING;
@@ -540,10 +538,10 @@ static STAGE_EVENT M_FinishTick(void)
 
 static STAGE_EVENT M_WaitTick(void)
 {
-    if (g_Stage->world.slowdown > g_Stage->world.vsync_count) {
+    if (g_Stage->world.slowdown > g_VSync->count1) {
         return m_Gameplay.loop.wait = STAGE_FRAME_WAIT;
     }
-    Stage_SetVSyncCount(0);
+    Wait_ResetFrame();
     Background_SwapScroll();
     m_Gameplay.loop.phase = STAGE_TICK_ENTER;
     return STAGE_RUNNING;
@@ -552,11 +550,9 @@ static STAGE_EVENT M_WaitTick(void)
 static STAGE_EVENT M_EnterBoss(void)
 {
     SESSION *const session = m_Gameplay.session;
-    g_VSync.count1 = g_Stage->world.vsync_count;
     const STAGE_FLOW_RESULT result = Stage_EnterBoss(
         &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
         &m_Gameplay.dialogue_input);
-    Stage_SetVSyncCount(g_VSync.count1);
     if (result == STAGE_FLOW_BOSS_STARTED) {
         Stage_BeginBossTitle();
     }
@@ -572,11 +568,9 @@ static STAGE_EVENT M_EnterBoss(void)
 static STAGE_EVENT M_EndTick(void)
 {
     const SESSION *const session = m_Gameplay.session;
-    g_VSync.count1 = g_Stage->world.vsync_count;
     const STAGE_FLOW_RESULT result = Stage_EndBoss(
         &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
         &m_Gameplay.dialogue_input);
-    Stage_SetVSyncCount(g_VSync.count1);
     if (result == STAGE_FLOW_WAIT) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
@@ -886,13 +880,11 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
         M_BeginLoop();
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }
-    Stage_SetVSyncCount(g_VSync.count1);
     const uint16_t keys = Input_Sense(input);
     STAGE_EVENT event = M_Step(keys);
     while (event == STAGE_INPUT || event == STAGE_PAUSE_INPUT) {
         event = M_Step(keys);
     }
-    g_VSync.count1 = g_Stage->world.vsync_count;
     if (event == STAGE_QUIT || event == STAGE_NEXT) {
         m_Gameplay.phase = GAMEPLAY_DONE;
     }

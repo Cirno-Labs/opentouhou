@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/screens/scores.h"
 #include "th02/wait.h"
 
@@ -19,10 +20,9 @@ static void M_BeginEntry(
     const INPUT_SAMPLE *const input)
 {
     Text_InitRam();
-    memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     TestSaves_Defaults(&f->scores);
-    g_VSync.count2 = 65530;
+    TestVSync_Set(0, 65530, 0);
     const SCORE_RUN run = { .score = score,
                             .stage = ending ? 127 : 2,
                             .shot_type = 2,
@@ -68,7 +68,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         event = M_Frame(&input);
         CHECK_EQ_INT(event.result, HIGH_SCORE_ENTRY_COMPLETE);
         CHECK(event.save_section);
-        CHECK_EQ_INT(g_VSync.count2, 0);
+        CHECK_EQ_INT(g_VSync->count2, 0);
         CHECK(!Scores_UpdateEntry(nullptr).save_section);
         CHECK_EQ_INT(
             Scores_UpdateEntry(nullptr).result, HIGH_SCORE_ENTRY_COMPLETE);

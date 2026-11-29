@@ -4,24 +4,30 @@
 
 #include <string.h>
 
-VSYNC_COUNTERS g_VSync;
+static VSYNC_COUNTERS m_VSync;
+const VSYNC_COUNTERS *const g_VSync = &m_VSync;
 
 void Wait_BeginApplication(VSYNC_CLOCK *const clock)
 {
     memset(clock, 0, sizeof(*clock));
-    memset(&g_VSync, 0, sizeof(g_VSync));
+    memset(&m_VSync, 0, sizeof(m_VSync));
 }
 
 void Wait_BeginProgram(void)
 {
-    g_VSync.count1 = g_VSync.count2 = 0;
+    m_VSync.count1 = m_VSync.count2 = 0;
+}
+
+void Wait_ResetFrame(void)
+{
+    m_VSync.count1 = 0;
 }
 
 void Wait_VSync(void)
 {
-    g_VSync.edges++;
-    g_VSync.count1 = (uint16_t)(g_VSync.count1 + 1u);
-    g_VSync.count2 = (uint16_t)(g_VSync.count2 + 1u);
+    m_VSync.edges++;
+    m_VSync.count1 = (uint16_t)(m_VSync.count1 + 1u);
+    m_VSync.count2 = (uint16_t)(m_VSync.count2 + 1u);
 }
 
 static void M_Begin(WAIT *const wait, const WAIT_KIND kind)
@@ -33,7 +39,7 @@ static void M_Begin(WAIT *const wait, const WAIT_KIND kind)
 static void M_Frames(WAIT *const wait, const uint16_t frames)
 {
     wait->count = frames;
-    g_VSync.count1 = 0;
+    m_VSync.count1 = 0;
 }
 
 static void M_BeginKey(WAIT *const wait, const INPUT_SAMPLE *const input)
@@ -48,7 +54,7 @@ static bool M_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
     if (wait->key_phase == WAIT_KEY_DONE) {
         return true;
     }
-    while (wait->key_frames < 2 && wait->key_frames < g_VSync.count1) {
+    while (wait->key_frames < 2 && wait->key_frames < m_VSync.count1) {
         wait->key_frames++;
         if (Wait_StepKey(wait, input)) {
             return true;
@@ -75,7 +81,7 @@ void Wait_Delay(WAIT *const wait, const uint16_t frames)
 void Wait_Edge(WAIT *const wait)
 {
     M_Begin(wait, WAIT_EDGE);
-    wait->count = g_VSync.count1;
+    wait->count = m_VSync.count1;
 }
 
 void Wait_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
@@ -122,7 +128,7 @@ void Wait_Fade(
 {
     M_Begin(wait, WAIT_FADE);
     Palette_BeginFade(&wait->fade, kind, speed);
-    wait->count = g_VSync.count1;
+    wait->count = m_VSync.count1;
 }
 
 void Wait_Measure(WAIT *const wait, const uint16_t measure, const bool music)
@@ -140,22 +146,22 @@ bool Wait_Ready(
     case WAIT_READY:
         return true;
     case WAIT_DELAY:
-        return g_VSync.count1 >= wait->count;
+        return m_VSync.count1 >= wait->count;
     case WAIT_EDGE:
-        return g_VSync.count1 != wait->count;
+        return m_VSync.count1 != wait->count;
     case WAIT_KEY:
         return M_Key(wait, input);
     case WAIT_FADE:
-        if (g_VSync.count1 == wait->count) {
+        if (m_VSync.count1 == wait->count) {
             return false;
         }
         if (Palette_FadeVSync(&wait->fade)) {
             return true;
         }
-        wait->count = g_VSync.count1;
+        wait->count = m_VSync.count1;
         return false;
     case WAIT_MEASURE:
-        if (g_VSync.count1 < wait->count) {
+        if (m_VSync.count1 < wait->count) {
             return false;
         }
         if (wait->music && measure < wait->measure) {

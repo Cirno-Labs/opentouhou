@@ -13,7 +13,6 @@ typedef struct {
     uint32_t frame;
     uint32_t extra_boss_frames;
     uint16_t keys;
-    uint16_t vsync_count;
     int16_t midboss_row;
     uint8_t quit;
     uint8_t midboss_active;
@@ -66,9 +65,6 @@ void Stage_Quit(void);
 
 // Clears a pending stage quit.
 void Stage_ClearQuit(void);
-
-// Sets the vsync frame count carried between waits.
-void Stage_SetVSyncCount(uint16_t count);
 
 // Sets whether the midboss is active.
 void Stage_SetMidbossActive(bool active);
