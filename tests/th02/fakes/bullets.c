@@ -12,9 +12,9 @@ void Bullets_Init(void)
     Fake_Called("Bullets_Init");
 }
 
-void Bullets_ResetStage(int8_t rank, bool reduce_effects)
+void Bullets_BeginStage(int8_t rank)
 {
-    Fake_Called("Bullets_ResetStage");
+    Fake_Called("Bullets_BeginStage");
 }
 
 void Bullets_AddPellets(

@@ -6,9 +6,9 @@
 
 BOSS_STATE fake_Boss;
 
-void Boss_BeginStage(BOSS_STATE *const boss)
+void Boss_ResetState(BOSS_STATE *const boss)
 {
-    Fake_Called("Boss_BeginStage");
+    Fake_Called("Boss_ResetState");
     memset(boss, 0, sizeof(*boss));
 }
 
@@ -70,11 +70,6 @@ void Boss_InitFight(void)
     Fake_Called("Boss_InitFight");
 }
 
-void Boss_BeginFightStage(void)
-{
-    Fake_Called("Boss_BeginFightStage");
-}
-
 bool Boss_BeginFight(
     const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
 {
@@ -117,7 +112,7 @@ void Boss_UpdateMidboss(
     Fake_Called("Boss_UpdateMidboss");
 }
 
-void Boss_BeginTalkStage(void)
+void Boss_BeginStage(void)
 {
-    Fake_Called("Boss_BeginTalkStage");
+    Fake_Called("Boss_BeginStage");
 }

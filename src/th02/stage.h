@@ -38,12 +38,13 @@ typedef enum {
 // Clears the stage state, once per run.
 void Stage_Init(void);
 
-// Begins a stage, resetting hazards and effects but keeping weather,
-// particle records and hazard payloads.
-void Stage_Begin(uint8_t stage, bool reduce_effects);
-
-// Clears world and scroll for a new stage.
-void Stage_Reset(void);
+// Begins stage 0..5: clears world and scroll, sets slowdown 1, the scroll
+// rules and the midboss row, resets the hazards but keeps their payloads,
+// and starts the titles, keeping titles bound until the stage ends. Demos
+// show no music title.
+void Stage_Begin(
+    const STAGE_TITLE_ASSETS *titles, uint8_t stage, bool demo,
+    bool reduce_effects);
 
 // Sets the sensed input keys.
 void Stage_SetKeys(uint16_t keys);
@@ -72,9 +73,6 @@ void Stage_SetMidbossActive(bool active);
 // Advances the world frame counter by one.
 void Stage_AdvanceFrame(void);
 
-// Sets the scroll rules and clears progression at stage entry.
-void Stage_BeginFlow(uint8_t stage, bool reduce_effects);
-
 // Enters the boss after the page swap with fight, which stays bound until
 // Stage_EndBoss clears the stage; returns BOSS_STARTED once when the
 // entrance completes.
@@ -99,11 +97,6 @@ STAGE_FLOW_RESULT Stage_UpdateBoss(const INPUT_SAMPLE *input);
 
 // Runs the defeat dialogue once, before the stage bonus.
 STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *input);
-
-// Starts the titles of stage 0..5, keeping assets bound until the stage
-// ends; demos show no music title.
-void Stage_BeginTitle(
-    const STAGE_TITLE_ASSETS *assets, uint8_t stage, bool demo);
 
 // Shows a blinking gaiji label instead of a stage banner in demos.
 void Stage_RevealTitle(void);

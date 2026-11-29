@@ -296,7 +296,7 @@ void Items_Init(void)
     M_InitPointNumbers();
 }
 
-void Items_ResetStage(const uint8_t rank)
+void Items_BeginStage(const uint8_t rank)
 {
     m_Items.ring_cursor = Random_RingU8Range(0, 8);
     for (size_t i = 0; i < ITEM_COUNT; i++) {

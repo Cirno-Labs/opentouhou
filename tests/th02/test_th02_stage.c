@@ -28,7 +28,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     memset(f, 0, sizeof(*f));
     Fake_Reset();
     Stage_Init();
-    Stage_Begin(stage, reduced);
+    Stage_Begin(nullptr, stage, false, reduced);
     f->session.stage = stage;
     Palette_Init();
     Enemies_Init();
@@ -37,7 +37,6 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     TestStage_SetFrame(159);
     fake_Background.page_scroll.rows = 123;
     fake_Background.page_scroll.cycle = 7;
-    Stage_BeginFlow(stage, reduced);
 }
 
 TEST(stage_flow_selects_rules_and_does_not_start_a_boss_early)
@@ -143,8 +142,9 @@ TEST(stage_flow_runs_enemies_until_the_boss_and_the_boss_until_a_clear)
 
 TEST(world_setters_and_reset_store_their_fields)
 {
+    Fake_Reset();
     Stage_Init();
-    Stage_Begin(3, true);
+    Stage_Begin(nullptr, 3, false, true);
     CHECK_EQ_INT(g_Stage->index, 3);
     CHECK(g_Stage->reduce_effects);
     Stage_SetKeys(0x1234);
@@ -162,11 +162,11 @@ TEST(world_setters_and_reset_store_their_fields)
     Stage_ClearQuit();
     CHECK_EQ_INT(g_Stage->world.quit, 0);
     fake_Playfield.scroll = 50;
-    Stage_Reset();
+    Stage_Begin(nullptr, 3, false, true);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(g_Stage->world.keys, 0);
-    CHECK_EQ_INT(g_Stage->index, 3);
-    CHECK_EQ_INT(Fake_CallCount("Background_ClearPages"), 1);
+    CHECK_EQ_INT(g_Stage->world.slowdown, 1);
+    CHECK_EQ_INT(Fake_CallCount("Background_ClearPages"), 2);
     CHECK_EQ_INT(g_PlayfieldPages->scroll, 0);
 }
 
@@ -209,7 +209,7 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
     M_Assets(&g_HeapAllocator, &assets);
     for (uint8_t stage = 0; stage < 6; stage++) {
         Text_InitRam();
-        Stage_BeginTitle(&assets, stage, false);
+        Stage_Begin(&assets, stage, false, false);
         CHECK_EQ_INT(TestTram_Code(12 * 80 + 22), 0);
         Stage_RevealTitle();
         CHECK_EQ_INT(
@@ -244,7 +244,7 @@ TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
     M_Assets(&g_HeapAllocator, &assets);
 
     Text_InitRam();
-    Stage_BeginTitle(&assets, 2, true);
+    Stage_Begin(&assets, 2, true, false);
     Stage_RevealTitle();
     static TEST_TRAM before;
     TestTram_Read(&before);

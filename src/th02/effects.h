@@ -12,10 +12,6 @@
 // Clears the sparks, once per MAIN process.
 void Effects_InitSparks(void);
 
-// Reseeds every slot and sets the sprite interval and age limit at stage
-// start.
-void Effects_ResetSparksStage(bool reduce_effects);
-
 // Sets the horizontal drift applied to sparks.
 void Effects_SetSparkDrift(int16_t acceleration_x);
 
@@ -34,8 +30,9 @@ void Effects_UpdateSparks(const SPARK_IMAGES *images);
 // Initializes weather and particles, once per run.
 void Effects_InitWeather(void);
 
-// Resets the vortex timer and selects the stage's effect at stage entry.
-void Effects_ResetWeatherStage(uint8_t stage);
+// Reseeds every spark slot, sets the spark interval and age limit, resets
+// the vortex timer and selects the stage's weather at stage entry.
+void Effects_BeginStage(uint8_t stage, bool reduce_effects);
 
 // Invalidates the tiles under the weather particles.
 void Effects_InvalidateWeather(void);

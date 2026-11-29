@@ -13,17 +13,15 @@ void Stage_Init(void)
     memset(&fake_Stage, 0, sizeof(fake_Stage));
 }
 
-void Stage_Begin(const uint8_t stage, const bool reduce_effects)
+void Stage_Begin(
+    const STAGE_TITLE_ASSETS *const titles, const uint8_t stage,
+    const bool demo, const bool reduce_effects)
 {
     Fake_Called("Stage_Begin");
+    memset(&fake_Stage.world, 0, sizeof(fake_Stage.world));
+    fake_Stage.world.slowdown = 1;
     fake_Stage.index = stage;
     fake_Stage.reduce_effects = reduce_effects;
-}
-
-void Stage_Reset(void)
-{
-    Fake_Called("Stage_Reset");
-    memset(&fake_Stage.world, 0, sizeof(fake_Stage.world));
 }
 
 void Stage_SetKeys(const uint16_t keys)
@@ -80,11 +78,6 @@ void Stage_AdvanceFrame(void)
     fake_Stage.world.frame++;
 }
 
-void Stage_BeginFlow(const uint8_t stage, const bool reduce_effects)
-{
-    Fake_Called("Stage_BeginFlow");
-}
-
 STAGE_FLOW_RESULT Stage_EnterBoss(
     const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
 {
@@ -127,13 +120,6 @@ STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *const input)
     Fake_Called("Stage_EndBoss");
     return (STAGE_FLOW_RESULT)Fake_GetReturn(
         "Stage_EndBoss", STAGE_FLOW_RUNNING);
-}
-
-void Stage_BeginTitle(
-    const STAGE_TITLE_ASSETS *const assets, const uint8_t stage,
-    const bool demo)
-{
-    Fake_Called("Stage_BeginTitle");
 }
 
 void Stage_RevealTitle(void)

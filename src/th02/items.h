@@ -44,7 +44,7 @@ void Items_Init(void);
 
 // Frees every slot and resets the point numbers at stage start, keeping
 // payloads, drop cycles, overflow and performance.
-void Items_ResetStage(uint8_t rank);
+void Items_BeginStage(uint8_t rank);
 
 // Adds an item; a full bank still uses up big-power overrides, and at five
 // lives a life item becomes a bomb.

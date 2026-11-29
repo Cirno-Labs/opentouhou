@@ -12,6 +12,8 @@
 
 // A tile sheet of `count` images whose every pixel row holds its row
 // number, so a drawn tile shows which of its rows reached the screen.
+static const MPN m_NoTiles = {};
+
 static void M_RowSheet(
     uint8_t *const pixels, const size_t count, MPN *const out)
 {
@@ -33,30 +35,35 @@ static void M_PaintSource(
 
 TEST(init_clears_every_part)
 {
+    TestVideo_Init();
+    Draw_ChargerInit();
     Background_SetMode(TILE_BLACK);
     Background_MarkAll();
     Background_Mark(0, 32, 16, 16, 16);
-    Background_SetMap(nullptr, nullptr, 3);
     Background_SetScrollRate(2, 4);
-    Background_BeginStage();
+    Background_BeginStage(nullptr, nullptr, 3, &m_NoTiles);
     Background_Init();
     const uint8_t *const bytes = (const uint8_t *)g_Background;
     for (size_t i = 0; i < sizeof(*g_Background); i++) {
         CHECK_EQ_INT(bytes[i], 0);
     }
+    TestVideo_Free();
 }
 
 TEST(stage_begin_keeps_dirty_bytes_and_restores_image_mode)
 {
+    TestVideo_Init();
+    Draw_ChargerInit();
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_MarkAll();
     Background_Mark(0, 32, 16, 16, 16);
-    Background_BeginStage();
+    Background_BeginStage(nullptr, nullptr, 0, &m_NoTiles);
     CHECK_EQ_INT(g_Background->cache.mode, TILE_IMAGES);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.dirty[0][1], 1);
     CHECK_EQ_INT(g_Background->cache.columns[0], 1);
+    TestVideo_Free();
 }
 
 TEST(aligned_rectangles_and_vertical_wrap_mark_exact_rows)
@@ -84,7 +91,7 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
     Background_Init();
     uint8_t pixels[2 * 256] = {};
     const MPN images = { .count = 2, .pixels = pixels };
-    Background_SetSources(&images);
+    Background_BeginStage(nullptr, nullptr, 0, &images);
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, -9632, 16, 1);
     CHECK_EQ_INT(g_Background->cache.mode, TILE_IMAGES);
@@ -130,7 +137,7 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     Background_Init();
     uint8_t pixels[10 * 256] = {};
     const MPN images = { .count = 10, .pixels = pixels };
-    Background_SetSources(&images);
+    Background_BeginStage(nullptr, nullptr, 0, &images);
     Background_SetMode(TILE_IMAGES);
     Background_SetTile(0, 0, 32, 16, 7);
     Background_SetTile(0, 0, 48, 0, 9);
@@ -272,8 +279,7 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
     Background_Init();
     uint8_t pixels[10 * 256] = {};
     const MPN images = { .count = 10, .pixels = pixels };
-    Background_SetSources(&images);
-    Background_BeginStage();
+    Background_BeginStage(nullptr, nullptr, 0, &images);
     Draw_ChargerSetColor(9);
     Draw_ChargerSetPlanes(10);
     for (size_t page = 0; page < 2; page++) {
@@ -378,11 +384,10 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
-    Background_BeginStage();
+    Background_BeginStage(nullptr, nullptr, 3, &m_NoTiles);
     CHECK_EQ_INT(g_Background->scroll.map_row, 23);
     CHECK_EQ_INT(g_Background->scroll.line, 0);
     const TILE_CACHE before = g_Background->cache;
-    Background_SetMap(nullptr, nullptr, 3);
     M_ScrollPages();
     M_ScrollFrame(1);
     CHECK_EQ_INT(g_Background->page_scroll.done, 1);
@@ -407,8 +412,7 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
     sections[3].tiles[0][23] = 99;
     const MAP tiles = { sections };
     const uint8_t order[] = { 0, 1, 2, 3 };
-    Background_SetMap(&tiles, order, 4);
-    Background_BeginStage();
+    Background_BeginStage(&tiles, order, 4, &m_NoTiles);
     Background_SetMode(TILE_BLACK);
     M_ScrollPages();
     M_ScrollFrame(1);
@@ -442,13 +446,11 @@ TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
     static uint8_t pixels[TILE_SOURCE_COUNT * 256];
     MPN images;
     M_RowSheet(pixels, TILE_SOURCE_COUNT, &images);
-    Background_SetSources(&images);
     MAP_SECTION sections[MAP_SECTION_COUNT] = {};
     memset(sections[3].tiles[0], 5, MAP_COLUMNS);
     const MAP tiles = { sections };
     const uint8_t order[] = { 0, 1, 2, 3 };
-    Background_SetMap(&tiles, order, 4);
-    Background_BeginStage();
+    Background_BeginStage(&tiles, order, 4, &images);
     Background_SetMode(TILE_IMAGES);
     M_ScrollPages();
     M_ScrollFrame(2);
@@ -511,7 +513,15 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
         memset(pixels + image * 256, (int)(image % 16), 256);
     }
     const MPN images = { .count = 100, .pixels = pixels };
-    Background_SetSources(&images);
+    MAP_SECTION sections[MAP_SECTION_COUNT] = {};
+    for (size_t y = 0; y < 24; y++) {
+        for (size_t x = 0; x < TILE_COLUMNS; x++) {
+            sections[y / 8].tiles[y % 8][x] = (uint8_t)((y * 24 + x) % 100);
+        }
+    }
+    const MAP tiles = { sections };
+    const uint8_t order[] = { 0, 1, 2 };
+    Background_BeginStage(&tiles, order, 3, &images);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Background->sources[0], 72);
     CHECK_EQ_INT(g_Background->sources[99], 30798);
@@ -529,20 +539,10 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
             }
         }
     }
-    MAP_SECTION sections[MAP_SECTION_COUNT] = {};
-    for (size_t y = 0; y < 24; y++) {
-        for (size_t x = 0; x < TILE_COLUMNS; x++) {
-            sections[y / 8].tiles[y % 8][x] = (uint8_t)((y * 24 + x) % 100);
-        }
-    }
-    const MAP tiles = { sections };
-    const uint8_t order[] = { 0, 1, 2 };
-    Background_SetMap(&tiles, order, 3);
     Background_SetMode(TILE_IMAGES);
     Background_SetTile(0, 0, 32, 384, 99);
     Background_Mark(0, 32, 0, 16, 16);
     Draw_ClipReset();
-    Background_BeginStage();
     Background_ShowStage();
     CHECK_EQ_INT(g_Background->cache.images[23][0], 0);
     CHECK_EQ_INT(g_Background->cache.images[0][0], 52);
@@ -621,7 +621,7 @@ TEST(source_strip_uses_only_loaded_tiles_and_blanks_unloaded_slots)
         TestVideo_Fill(0, 7);
         TestVideo_Fill(1, 9);
         Video_AccessPage(1);
-        Background_SetSources(&tiles);
+        Background_BeginStage(nullptr, nullptr, 0, &tiles);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Background->last_source, (uint8_t)(count - 1));
         for (size_t page = 0; page < 2; page++) {

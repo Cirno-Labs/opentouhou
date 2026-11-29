@@ -12,9 +12,9 @@ void Items_Init(void)
     Fake_Called("Items_Init");
 }
 
-void Items_ResetStage(uint8_t rank)
+void Items_BeginStage(uint8_t rank)
 {
-    Fake_Called("Items_ResetStage");
+    Fake_Called("Items_BeginStage");
 }
 
 void Items_Add(int16_t left, int16_t top, int16_t kind)

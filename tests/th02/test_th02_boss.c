@@ -13,7 +13,7 @@ TEST(begin_stage_keeps_the_angle_and_position_but_clears_the_rest)
     boss.damage = 4;
     boss.defeated = 1;
     boss.hit_flash = 1;
-    Boss_BeginStage(&boss);
+    Boss_ResetState(&boss);
     CHECK_EQ_INT(boss.angle, 7);
     CHECK_EQ_INT(boss.position[0].x, 11);
     CHECK_EQ_INT(boss.phase_frame, 0);

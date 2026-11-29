@@ -17,14 +17,9 @@ void Player_Init(void)
     memset(&fake_Miss, 0, sizeof(fake_Miss));
 }
 
-void Player_ResetStage(uint8_t type)
+void Player_BeginStage(uint8_t type)
 {
-    Fake_Called("Player_ResetStage");
-}
-
-void Player_ResetPosition(void)
-{
-    Fake_Called("Player_ResetPosition");
+    Fake_Called("Player_BeginStage");
 }
 
 void Player_Invalidate(bool reduce_effects)

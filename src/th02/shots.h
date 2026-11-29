@@ -57,7 +57,7 @@ void Shots_FreeAll(void);
 // Clears flags and option activity at stage start, resets spread and the
 // per-stage maximums for type 0..2, and the target; type 2 shortens the
 // option aging period.
-void Shots_ResetStage(uint8_t type);
+void Shots_BeginStage(uint8_t type);
 
 // Invalidates the tiles under the shots, then frees removed slots; only
 // sprites>=124 with nonzero age use 32x32 footprints.

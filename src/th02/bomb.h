@@ -30,7 +30,7 @@ extern const BOMB *const g_Bomb;
 void Bomb_Init(void);
 
 // Clears only the active flag and the stage bomb count.
-void Bomb_ResetStage(void);
+void Bomb_BeginStage(void);
 
 // Starts a bomb, keeping particle ages and positions; requires a nonzero
 // bomb count, which decrements with byte wrap.
