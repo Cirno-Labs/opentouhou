@@ -79,7 +79,7 @@ static void M_DarkenRender(const int16_t left, const int16_t top)
     ASSERT(left >= 0 && (left & 7) == 0 && left + 192 <= VIDEO_WIDTH);
     ASSERT(top >= 0 && top + 144 <= VIDEO_HEIGHT);
     Draw_ChargerSetColor(0);
-    uint8_t *const page = g_Video.pages[g_Video.drawing_page];
+    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < 144; y++) {
         for (size_t x = 0; x < 192; x++) {
             if (((x + y) & 1) != 0) {

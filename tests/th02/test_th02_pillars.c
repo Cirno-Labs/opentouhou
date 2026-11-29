@@ -45,13 +45,13 @@ TEST(stage_reset_frees_pillars_and_enables_only_stages_three_and_five)
         Pillars_Enable();
         Pillars_Add(224, 96, 160, 0x6f);
         Pillars_ResetStage(stage);
-        memset(g_Video.pages[0], 0, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
         Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
-        CHECK_EQ_INT(g_Video.pages[0][88 * 640 + 216], 0);
+        CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 0);
         Pillars_Add(224, 96, 3, 0x6f);
         Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
         CHECK_EQ_INT(
-            g_Video.pages[0][88 * 640 + 216], stage == 3 || stage == 5);
+            g_Video->pages[0][88 * 640 + 216], stage == 3 || stage == 5);
     }
     M_Free(&f);
 }
@@ -85,9 +85,9 @@ TEST(startup_cleanup_advances_cel_before_update)
     CHECK_EQ_INT(g_Background->cache.dirty[11][5], 1);
     CHECK_EQ_INT(g_Background->cache.dirty[13][7], 1);
     Pillars_Update(M_Pages(0, 399), 0, &f.graphics.patterns);
-    CHECK_EQ_INT(g_Video.pages[0][87 * 640 + 216], 2);
-    CHECK_EQ_INT(g_Video.pages[0][87 * 640 + 247], 2);
-    CHECK_EQ_INT(g_Video.pages[0][86 * 640 + 216], 0);
+    CHECK_EQ_INT(g_Video->pages[0][87 * 640 + 216], 2);
+    CHECK_EQ_INT(g_Video->pages[0][87 * 640 + 247], 2);
+    CHECK_EQ_INT(g_Video->pages[0][86 * 640 + 216], 0);
     M_Free(&f);
 }
 
@@ -99,10 +99,10 @@ TEST(disabled_pillars_are_inert_and_enabling_keeps_existing_slots)
     Pillars_Add(224, 96, 3, 0x6f);
     Pillars_Invalidate(M_Pages(0, f.scroll), 0);
     Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
-    CHECK_EQ_INT(g_Video.pages[0][88 * 640 + 216], 0);
+    CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 0);
     Pillars_Enable();
     Pillars_Update(M_Pages(0, 0), 0, &f.graphics.patterns);
-    CHECK_EQ_INT(g_Video.pages[0][88 * 640 + 216], 1);
+    CHECK_EQ_INT(g_Video->pages[0][88 * 640 + 216], 1);
     M_Free(&f);
 }
 
@@ -124,7 +124,7 @@ TEST(pillar_grows_becomes_active_and_retracts_in_forty_one_frames)
     }
     Pillars_Invalidate(M_Pages(0, f.scroll), frame);
     TestSound_Free(&sound);
-    CHECK_EQ_INT(g_Video.pages[0][103 * 640 + 224], 15);
+    CHECK_EQ_INT(g_Video->pages[0][103 * 640 + 224], 15);
     M_Free(&f);
 }
 
@@ -165,7 +165,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                         g_Player->hit,
                         fake_Rng.cursor,
                         g_Grcg->mode,
-                        g_Video.drawing_page,
+                        g_Video->drawing_page,
                     };
                     for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
                         hash = M_HashValue(hash, (uint32_t)values[i]);
@@ -183,13 +183,13 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                     }
                     for (size_t back = 0; back < 2; back++) {
                         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-                            hash = (hash ^ g_Video.pages[back][i])
+                            hash = (hash ^ g_Video->pages[back][i])
                                 * UINT64_C(1099511628211);
                         }
                     }
                     Audio_UpdateEffects();
                     hash = TestSound_Hash(&sound, hash);
-                    Video_AccessPage(g_Video.drawing_page ^ 1);
+                    Video_AccessPage(g_Video->drawing_page ^ 1);
                 }
                 TestSound_Free(&sound);
                 M_Free(&f);

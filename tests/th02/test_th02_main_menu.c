@@ -26,8 +26,8 @@ static void M_Init(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Main menu test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     memset(&fake_Tram, 0x99, sizeof(fake_Tram));
     Draw_ClipReset();
     Palette_Init();
@@ -65,8 +65,8 @@ TEST(menu_clear_uses_live_console_state_instead_of_the_fallback_attribute)
     CHECK_EQ_INT(fake_Tram.attributes[0], 0xc1);
     CHECK_EQ_INT(fake_Tram.attributes[1999], 0xc1);
     CHECK_EQ_INT(fake_Tram.attributes[2000], 0x9999);
-    CHECK_EQ_INT(g_Video.pages[0][0], 9);
-    CHECK_EQ_INT(g_Video.pages[1][0], 6);
+    CHECK_EQ_INT(g_Video->pages[0][0], 9);
+    CHECK_EQ_INT(g_Video->pages[1][0], 6);
     Arena_Free(&fixture.arena);
 }
 
@@ -76,23 +76,24 @@ TEST(begin_copies_the_visible_page_and_puts_the_labels_in_their_slots)
     M_Init(&fixture);
     Draw_ChargerSetColor(15);
     Palette_SetToneQuiet(50);
-    g_Video.visible_page = g_Video.drawing_page = 1;
+    Video_ShowPage(1);
+    Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
     M_Begin(&fixture, false);
     CHECK_EQ_INT(MainMenu_Update(GAME_KEY_SHOT).action, MAIN_MENU_NONE);
     CHECK_EQ_INT(g_Palette->tone, 50);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.first_lines, 123);
-    CHECK_EQ_INT(g_Video.first_address, 456);
-    CHECK_EQ_INT(g_Video.second_address, 789);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->first_lines, 123);
+    CHECK_EQ_INT(g_Video->first_address, 456);
+    CHECK_EQ_INT(g_Video->second_address, 789);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     for (size_t i = 0; i < 4; i++) {
         CHECK_EQ_INT(g_Grcg->tiles[i], 0);
     }
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        CHECK_EQ_INT(g_Video.pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
-        CHECK_EQ_INT(g_Video.pages[1][i], 6);
+        CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
+        CHECK_EQ_INT(g_Video->pages[1][i], 6);
     }
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 35], 0x3c57);
     CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 36], 0xbc57);
@@ -152,21 +153,21 @@ TEST(score_return_restores_both_visible_pages_and_keeps_the_tone)
     CHECK_EQ_INT(fixture.session.frame, 3);
     MainMenu_Resume(0);
     CHECK(!MainMenu_GetSample().main_ready);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Palette->tone, 50);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         const bool image = i / 640 < 2 && i % 640 < 16;
-        CHECK_EQ_INT(g_Video.pages[1][i], image ? 3 : 6);
+        CHECK_EQ_INT(g_Video->pages[1][i], image ? 3 : 6);
         CHECK_EQ_INT(
-            g_Video.pages[0][i],
+            g_Video->pages[0][i],
             i >= VIDEO_VISIBLE_SIZE ? 9
                 : image             ? 3
                                     : 6);
     }
     for (size_t i = 0; i < 16; i++) {
-        CHECK_EQ_INT(g_Video.palette[i].red, 119);
-        CHECK_EQ_INT(g_Video.palette[i].green, 0);
+        CHECK_EQ_INT(g_Video->palette[i].red, 119);
+        CHECK_EQ_INT(g_Video->palette[i].green, 0);
         CHECK_EQ_INT(g_Palette->colors[i][0], 255);
     }
     Arena_Free(&fixture.arena);

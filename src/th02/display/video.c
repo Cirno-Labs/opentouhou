@@ -6,7 +6,8 @@
 
 #include <string.h>
 
-VIDEO g_Video;
+static VIDEO m_Video;
+const VIDEO *const g_Video = &m_Video;
 
 static void M_RestoreByte(uint8_t plane, uint32_t offset)
 {
@@ -22,37 +23,37 @@ static void M_RestoreByte(uint8_t plane, uint32_t offset)
 
 void Video_Init(const ALLOCATOR *const allocator)
 {
-    memset(&g_Video, 0, sizeof(g_Video));
+    memset(&m_Video, 0, sizeof(m_Video));
     uint8_t *const pages = Allocator_AllocZ(allocator, VIDEO_PAGE_SIZE * 2);
-    g_Video.pages[0] = pages;
-    g_Video.pages[1] = pages + VIDEO_PAGE_SIZE;
-    g_Video.first_lines = VIDEO_HEIGHT;
+    m_Video.pages[0] = pages;
+    m_Video.pages[1] = pages + VIDEO_PAGE_SIZE;
+    m_Video.first_lines = VIDEO_HEIGHT;
     for (size_t i = 0; i < 16; i++) {
-        g_Video.palette[i].alpha = 255;
+        m_Video.palette[i].alpha = 255;
     }
 }
 
 void Video_AccessPage(const uint8_t page)
 {
-    g_Video.drawing_page = page & 1;
+    m_Video.drawing_page = page & 1;
 }
 
 void Video_ShowPage(const uint8_t page)
 {
-    g_Video.visible_page = page & 1;
+    m_Video.visible_page = page & 1;
 }
 
 void Video_Clear(void)
 {
-    memset(g_Video.pages[g_Video.drawing_page], 0, VIDEO_VISIBLE_SIZE);
+    memset(m_Video.pages[m_Video.drawing_page], 0, VIDEO_VISIBLE_SIZE);
 }
 
 void Video_CopyPage(const uint8_t destination)
 {
     Video_AccessPage(destination);
     memcpy(
-        g_Video.pages[g_Video.drawing_page],
-        g_Video.pages[g_Video.drawing_page ^ 1], VIDEO_VISIBLE_SIZE);
+        m_Video.pages[m_Video.drawing_page],
+        m_Video.pages[m_Video.drawing_page ^ 1], VIDEO_VISIBLE_SIZE);
 }
 
 void Video_RestoreRect16(
@@ -71,8 +72,8 @@ void Video_RestoreRect16(
                 const uint32_t offset = row + word * 2;
                 if (offset + 1 < VIDEO_PLANE_SIZE) {
                     memcpy(
-                        g_Video.pages[0] + offset * 8,
-                        g_Video.pages[1] + offset * 8, 16);
+                        m_Video.pages[0] + offset * 8,
+                        m_Video.pages[1] + offset * 8, 16);
                 } else {
                     for (uint8_t plane = 0; plane < 4; plane++) {
                         M_RestoreByte(plane, offset);
@@ -101,7 +102,7 @@ void Video_PutImage8(
     for (int32_t row = 0; row < height; row++) {
         if (y >= clip->top && y <= clip->bottom) {
             memcpy(
-                g_Video.pages[g_Video.drawing_page] + y * VIDEO_WIDTH + x,
+                m_Video.pages[m_Video.drawing_page] + y * VIDEO_WIDTH + x,
                 pixels + (size_t)row * width, length);
         }
         y++;
@@ -115,7 +116,7 @@ uint8_t Video_ReadPlaneByte(
     const uint8_t page, const uint8_t plane, const uint16_t offset)
 {
     ASSERT(plane < 4 && offset < VIDEO_PLANE_SIZE);
-    const uint8_t *const pixels = g_Video.pages[page & 1] + (size_t)offset * 8;
+    const uint8_t *const pixels = m_Video.pages[page & 1] + (size_t)offset * 8;
     uint8_t bits = 0;
     for (size_t bit = 0; bit < 8; bit++) {
         bits |= ((pixels[bit] >> plane) & 1u) << (7 - bit);
@@ -128,7 +129,7 @@ void Video_WritePlaneByte(
 {
     ASSERT(plane < 4 && offset < VIDEO_PLANE_SIZE);
     uint8_t *const pixels =
-        g_Video.pages[g_Video.drawing_page] + (size_t)offset * 8;
+        m_Video.pages[m_Video.drawing_page] + (size_t)offset * 8;
     const uint8_t plane_bit = 1u << plane;
     for (size_t bit = 0; bit < 8; bit++) {
         pixels[bit] =
@@ -140,10 +141,10 @@ void Video_SetSplit(
     const uint16_t first_lines, const uint16_t first_address,
     const uint16_t second_address)
 {
-    g_Video.first_lines =
+    m_Video.first_lines =
         first_lines < VIDEO_HEIGHT ? first_lines : VIDEO_HEIGHT;
-    g_Video.first_address = first_address;
-    g_Video.second_address = second_address;
+    m_Video.first_address = first_address;
+    m_Video.second_address = second_address;
 }
 
 void Video_ScrollUp(const uint16_t line)
@@ -155,13 +156,13 @@ void Video_ScrollUp(const uint16_t line)
 void Video_Scanout(uint8_t *const pixels, const size_t stride)
 {
     ASSERT(stride >= VIDEO_WIDTH);
-    const uint8_t *const page = g_Video.pages[g_Video.visible_page];
+    const uint8_t *const page = m_Video.pages[m_Video.visible_page];
     for (size_t row = 0; row < VIDEO_HEIGHT; row++) {
         const bool second =
-            g_Video.first_lines != 0 && row >= g_Video.first_lines;
+            m_Video.first_lines != 0 && row >= m_Video.first_lines;
         const size_t address =
-            second ? g_Video.second_address : g_Video.first_address;
-        const size_t source_row = second ? row - g_Video.first_lines : row;
+            second ? m_Video.second_address : m_Video.first_address;
+        const size_t source_row = second ? row - m_Video.first_lines : row;
         const size_t offset =
             (address * 16 + source_row * VIDEO_WIDTH) % VIDEO_PAGE_SIZE;
         const size_t first = VIDEO_PAGE_SIZE - offset < VIDEO_WIDTH
@@ -174,12 +175,17 @@ void Video_Scanout(uint8_t *const pixels, const size_t stride)
     }
 }
 
+void Video_SetPalette(const GFX_COLOR palette[16])
+{
+    memcpy(m_Video.palette, palette, sizeof(m_Video.palette));
+}
+
 void Video_SetDac(
     const uint8_t index, const uint8_t red, const uint8_t green,
     const uint8_t blue)
 {
     ASSERT(index < 16);
-    g_Video.palette[index] = (GFX_COLOR) {
+    m_Video.palette[index] = (GFX_COLOR) {
         (uint8_t)((red & 15) * 17),
         (uint8_t)((green & 15) * 17),
         (uint8_t)((blue & 15) * 17),

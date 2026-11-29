@@ -47,7 +47,7 @@ static void M_Update(
 
 static void M_Free(void)
 {
-    Mem_Free(g_Video.pages[0]);
+    Mem_Free(g_Video->pages[0]);
 }
 
 TEST(weather_waits_for_activation)
@@ -69,8 +69,8 @@ TEST(weather_spawns_after_ring_draw_and_cleans_both_page_footprints)
     CHECK_EQ_INT(fake_Rng.cursor, 0);
     M_Update(&f, 1, false, M_Pages(0, 1));
     CHECK_EQ_INT(fake_Rng.cursor, 2);
-    CHECK_EQ_INT(g_Video.pages[0][20 * 640 + 300], 3);
-    CHECK_EQ_INT(g_Video.pages[0][21 * 640 + 301], 3);
+    CHECK_EQ_INT(g_Video->pages[0][20 * 640 + 300], 3);
+    CHECK_EQ_INT(g_Video->pages[0][21 * 640 + 301], 3);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     Effects_InvalidateWeather(M_Pages(1, 0));
     CHECK_EQ_INT(g_Background->cache.columns[17], 1);
@@ -93,9 +93,9 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
         } else if (frame == 169) {
             CHECK_EQ_INT(f.slowdown, 3);
             CHECK_EQ_INT(g_Palette->tone, 170);
-            CHECK_EQ_INT(g_Video.first_lines, 1);
-            CHECK_EQ_INT(g_Video.first_address, 15961);
-            CHECK_EQ_INT(g_Video.second_address, 1);
+            CHECK_EQ_INT(g_Video->first_lines, 1);
+            CHECK_EQ_INT(g_Video->first_address, 15961);
+            CHECK_EQ_INT(g_Video->second_address, 1);
         } else if (frame == 200) {
             CHECK_EQ_INT(f.slowdown, 1);
             CHECK_EQ_INT(g_Palette->colors[0][0], 100);
@@ -133,7 +133,7 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                                       .scroll = lines[run] };
             for (unsigned page = 0; page < 2; page++) {
                 for (unsigned i = 0; i < VIDEO_PAGE_SIZE; i++) {
-                    g_Video.pages[page][i] =
+                    g_Video->pages[page][i] =
                         (uint8_t)(((i * 3 + i / 640 + page) & 15) | 0xa0);
                 }
             }
@@ -143,20 +143,20 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                 CHECK_EQ_INT(g_Background->sources[image], x / 8 + y * 80);
                 for (unsigned row = 0; row < 16; row++) {
                     for (unsigned pixel = 0; pixel < 16; pixel++) {
-                        g_Video.pages[0][(y + row) * 640 + x + pixel] =
+                        g_Video->pages[0][(y + row) * 640 + x + pixel] =
                             image == 99 ? 0 : ((image + row + pixel) & 1) * 8;
                     }
                 }
             }
             uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE * 2);
-            memcpy(expected, g_Video.pages[0], VIDEO_PAGE_SIZE * 2);
+            memcpy(expected, g_Video->pages[0], VIDEO_PAGE_SIZE * 2);
             M_Update(&f, 3, false, pages);
             pages.back = 1;
-            g_Video.drawing_page = 1;
+            Video_AccessPage(1);
             M_Update(&f, 3, false, pages);
             CHECK(
                 memcmp(
-                    expected + VIDEO_PAGE_SIZE, g_Video.pages[1],
+                    expected + VIDEO_PAGE_SIZE, g_Video->pages[1],
                     VIDEO_PAGE_SIZE)
                 == 0);
             if (mode == 0) {
@@ -177,7 +177,7 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                         ((image + y % 16 + x % 16) & 1) * 8;
                 }
             }
-            CHECK(memcmp(expected, g_Video.pages[0], VIDEO_PAGE_SIZE) == 0);
+            CHECK(memcmp(expected, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
             CHECK_EQ_INT(g_Grcg->mode, 0);
             CHECK_EQ_INT(fake_Rng.cursor, 0);
             for (unsigned x = 0; x < TILE_COLUMNS; x++) {

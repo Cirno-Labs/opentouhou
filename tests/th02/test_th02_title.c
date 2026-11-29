@@ -14,8 +14,8 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
     ARENA arena;
     Arena_Init(&arena, "Title flash test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    memset(g_Video.pages[0], 2, VIDEO_PAGE_SIZE);
-    memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[0], 2, VIDEO_PAGE_SIZE);
+    memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
     Video_SetSplit(150, 20, 70);
 
     Palette_Init();
@@ -48,33 +48,33 @@ TEST(flash_emits_audio_before_drawing_and_finishes_after_eighteen_waits)
     CHECK_EQ_INT(events.audio[0].action, TITLE_FORCE_EFFECT);
     CHECK_EQ_INT(events.audio[0].effect, SOUND_EFFECT_PILLAR);
     CHECK_EQ_INT(events.wait, TITLE_READY);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
-    CHECK_EQ_INT(g_Video.pages[0][640], 2);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->pages[0][640], 2);
     for (size_t frame = 0; frame < 18; frame++) {
         events = Title_Step();
         CHECK_EQ_INT(events.audio_count, 0);
         CHECK_EQ_INT(events.release_images, 0);
         CHECK_EQ_INT(events.wait, TITLE_WAIT_FRAMES);
         CHECK_EQ_INT(events.count, 1);
-        CHECK_EQ_INT(g_Video.visible_page, 1 - frame % 2);
-        CHECK_EQ_INT(g_Video.drawing_page, 0);
+        CHECK_EQ_INT(g_Video->visible_page, 1 - frame % 2);
+        CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Palette->tone, frame % 3 == 0 ? 150 : 100);
         const uint8_t color = frame < 5 ? 5 : frame < 10 ? 6 : 7;
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
             CHECK_EQ_INT(
-                g_Video.pages[0][i],
+                g_Video->pages[0][i],
                 i < 16 || (i >= 640 && i < 656) ? color : 2);
-            CHECK_EQ_INT(g_Video.pages[1][i], 3);
+            CHECK_EQ_INT(g_Video->pages[1][i], 3);
         }
-        CHECK_EQ_INT(g_Video.first_lines, 150);
-        CHECK_EQ_INT(g_Video.first_address, 20);
-        CHECK_EQ_INT(g_Video.second_address, 70);
+        CHECK_EQ_INT(g_Video->first_lines, 150);
+        CHECK_EQ_INT(g_Video->first_address, 20);
+        CHECK_EQ_INT(g_Video->second_address, 70);
     }
     events = Title_Step();
     CHECK_EQ_INT(events.audio_count, 0);
     CHECK_EQ_INT(events.release_images, 0x1c);
     CHECK_EQ_INT(events.wait, TITLE_READY);
-    CHECK_EQ_INT(g_Video.visible_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Palette->tone, 100);
     Arena_Free(&arena);
 }
@@ -85,8 +85,8 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         ARENA arena;
         Arena_Init(&arena, "Title sequence test", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
-        memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
-        memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
 
         memset(&fake_Tram, 0x39, sizeof(fake_Tram));
         Draw_ClipReset();
@@ -184,22 +184,22 @@ TEST(title_sequence_preserves_demo_branches_and_distinct_waits)
         CHECK_EQ_INT(loads, cold ? midi_possible ? 2 : 1 : 0);
         CHECK_EQ_INT(plays, cold ? 1 : 0);
         CHECK_EQ_INT(releases, 31);
-        CHECK_EQ_INT(g_Video.visible_page, 0);
-        CHECK_EQ_INT(g_Video.drawing_page, 0);
+        CHECK_EQ_INT(g_Video->visible_page, 0);
+        CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Palette->tone, 100);
         CHECK_EQ_INT(g_Grcg->mode, 0);
         for (size_t i = 0; i < 16; i++) {
-            CHECK_EQ_INT(g_Video.palette[i].red, i * 17);
-            CHECK_EQ_INT(g_Video.palette[i].green, 34);
-            CHECK_EQ_INT(g_Video.palette[i].blue, 51);
-            CHECK_EQ_INT(g_Video.palette[i].alpha, 255);
+            CHECK_EQ_INT(g_Video->palette[i].red, i * 17);
+            CHECK_EQ_INT(g_Video->palette[i].green, 34);
+            CHECK_EQ_INT(g_Video->palette[i].blue, 51);
+            CHECK_EQ_INT(g_Video->palette[i].alpha, 255);
         }
         CHECK(
-            memcmp(g_Video.pages[0], g_Video.pages[1], VIDEO_VISIBLE_SIZE)
+            memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_VISIBLE_SIZE)
             == 0);
         for (size_t i = VIDEO_VISIBLE_SIZE; i < VIDEO_PAGE_SIZE; i++) {
-            CHECK_EQ_INT(g_Video.pages[0][i], 6);
-            CHECK_EQ_INT(g_Video.pages[1][i], 9);
+            CHECK_EQ_INT(g_Video->pages[0][i], 6);
+            CHECK_EQ_INT(g_Video->pages[1][i], 9);
         }
         for (size_t i = 2000; i < TRAM_PLANE_CELLS; i++) {
             CHECK_EQ_INT(fake_Tram.codes[i], 0x3939);
