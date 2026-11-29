@@ -36,14 +36,16 @@ typedef struct {
 } OPTIONS_MENU_SOUND;
 
 typedef struct {
-    bool wait_frame;
-    bool return_main;
-} OPTIONS_MENU_EVENTS;
-
-typedef struct {
     bool ready;
     bool input;
 } OPTIONS_MENU_SAMPLE;
+
+typedef struct {
+    bool wait_frame;
+    bool return_main;
+    // The menu's ready and input gates after the update.
+    OPTIONS_MENU_SAMPLE sample;
+} OPTIONS_MENU_EVENTS;
 
 // What the main menu hands the options menu: the shared state the main
 // menu owns, and the nav and idle counter the two menus share.
@@ -62,6 +64,3 @@ typedef struct {
 void Options_Init(void);
 void Options_Begin(const OPTIONS_MENU_CONTEXT *context);
 OPTIONS_MENU_EVENTS Options_Update(uint16_t keys);
-
-// Returns the options menu's counters and input gate.
-OPTIONS_MENU_SAMPLE Options_Sample(void);

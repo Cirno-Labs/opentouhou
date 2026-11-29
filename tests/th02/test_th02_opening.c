@@ -112,13 +112,13 @@ static MAIN_MENU_EVENTS M_Edge(const uint16_t keys)
 
 static void M_Menu(void)
 {
-    for (size_t i = 0; i < 250 && !Opening_Sample().in_menu; i++) {
+    for (size_t i = 0; i < 250 && !Opening_GetSample().in_menu; i++) {
         Wait_VSync();
         const MAIN_MENU_EVENTS events =
-            Opening_Update(true, 0, Opening_Sample().logo).menu;
+            Opening_Update(true, 0, Opening_GetSample().logo).menu;
         CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
     }
-    CHECK(Opening_Sample().in_menu);
+    CHECK(Opening_GetSample().in_menu);
 }
 
 TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
@@ -127,7 +127,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
     M_Init(&fixture);
     VSYNC_CLOCK clock = {};
     uint64_t ticks = 0;
-    while (!Opening_Sample().in_menu && ticks < 800) {
+    while (!Opening_GetSample().in_menu && ticks < 800) {
         ticks++;
         const bool edge = VSync_Advance(&clock);
         if (edge) {
@@ -135,7 +135,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         }
         const OPENING_EVENTS opening = Opening_Update(edge, 0, false);
         const MAIN_MENU_EVENTS events = opening.menu;
-        CHECK_EQ_INT(opening.hide_text, Opening_Sample().logo);
+        CHECK_EQ_INT(opening.hide_text, Opening_GetSample().logo);
         CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
         CHECK(!events.quit);
     }
@@ -149,7 +149,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         CHECK_EQ_INT(fixture.audio[i].action, i - 1);
     }
     CHECK_EQ_INT(fixture.audio[3].effect, 6);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 0);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 0);
     CHECK_EQ_INT(g_VSync.count1, 0);
     Arena_Free(&fixture.arena);
 }
@@ -160,20 +160,20 @@ TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
     M_Init(&fixture);
     Opening_Update(false, 0, true);
     Opening_Update(false, 0, false);
-    CHECK(Opening_Sample().logo);
+    CHECK(Opening_GetSample().logo);
     Wait_VSync();
     Opening_Update(true, 0, true);
-    CHECK(Opening_Sample().logo);
+    CHECK(Opening_GetSample().logo);
     M_Edge(0);
-    CHECK(Opening_Sample().logo);
+    CHECK(Opening_GetSample().logo);
     M_Menu();
     const MAIN_MENU_EVENTS pending = M_Edge(GAME_KEY_CANCEL);
     CHECK(pending.wait_frame);
     CHECK(!pending.quit);
-    CHECK(Opening_Sample().in_menu);
+    CHECK(Opening_GetSample().in_menu);
     CHECK(!Opening_Update(false, 0, false).menu.quit);
     CHECK(M_Edge(0).quit);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK(Opening_Update(false, 0, false).menu.quit);
     Arena_Free(&fixture.arena);
 }
@@ -187,8 +187,8 @@ TEST(logo_skip_resets_the_visible_page_for_title)
     }
     Wait_VSync();
     Opening_Update(true, 0, true);
-    CHECK(!Opening_Sample().logo);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().logo);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(g_Video.visible_page, 0);
     Arena_Free(&fixture.arena);
 }
@@ -216,27 +216,27 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 3);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 3);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_NONE);
-    CHECK(Opening_Sample().menu.in_options);
-    CHECK(!Opening_Sample().menu.options_ready);
+    CHECK(Opening_GetSample().menu.in_options);
+    CHECK(!Opening_GetSample().menu.options_ready);
     Opening_Update(false, 0, false);
-    CHECK(!Opening_Sample().menu.options_ready);
+    CHECK(!Opening_GetSample().menu.options_ready);
     M_Edge(GAME_KEY_OK);
-    CHECK(Opening_Sample().menu.options_ready);
-    CHECK(!Opening_Sample().menu.options_input);
+    CHECK(Opening_GetSample().menu.options_ready);
+    CHECK(!Opening_GetSample().menu.options_input);
     M_Edge(0);
     M_Edge(GAME_KEY_RIGHT);
     CHECK_EQ_INT(fixture.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK(!Opening_Sample().menu.in_options);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 3);
-    CHECK(!Opening_Sample().menu.main_ready);
+    CHECK(!Opening_GetSample().menu.in_options);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 3);
+    CHECK(!Opening_GetSample().menu.main_ready);
     Opening_Update(false, 0, false);
-    CHECK(!Opening_Sample().menu.main_ready);
+    CHECK(!Opening_GetSample().menu.main_ready);
     M_Edge(0);
-    CHECK(Opening_Sample().menu.main_ready);
+    CHECK(Opening_GetSample().menu.main_ready);
     CHECK_EQ_INT(fixture.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
     Arena_Free(&fixture.arena);
 }
@@ -252,25 +252,25 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     M_Edge(0);
     const int32_t before = fixture.session.frame;
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_NONE);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(fixture.session.frame, before);
     Opening_Update(false, 0, false);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     for (int frame = 0; frame < 19; frame++) {
         CHECK(!M_Edge(GAME_KEY_CANCEL).quit);
-        CHECK(!Opening_Sample().in_menu);
+        CHECK(!Opening_GetSample().in_menu);
         CHECK_EQ_INT(fixture.session.frame, before);
     }
     CHECK(!M_Edge(GAME_KEY_CANCEL).quit);
-    CHECK(Opening_Sample().in_menu);
+    CHECK(Opening_GetSample().in_menu);
     CHECK_EQ_INT(fixture.session.frame, before + 1);
-    CHECK(!Opening_Sample().menu.main_ready);
+    CHECK(!Opening_GetSample().menu.main_ready);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK(Opening_Sample().menu.main_ready);
-    CHECK(!Opening_Sample().menu.main_input);
+    CHECK(Opening_GetSample().menu.main_ready);
+    CHECK(!Opening_GetSample().menu.main_input);
     M_Edge(0);
-    CHECK(Opening_Sample().menu.main_input);
+    CHECK(Opening_GetSample().menu.main_input);
     CHECK(M_Edge(GAME_KEY_CANCEL).wait_frame);
     CHECK(M_Edge(0).quit);
     Arena_Free(&fixture.arena);
@@ -293,10 +293,10 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
         M_Edge(GAME_KEY_DOWN);
         M_Edge(0);
     }
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 4);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 4);
     const int32_t before = fixture.session.frame;
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_NONE);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(fixture.music_audio_count, 0);
     CHECK_EQ_INT(fixture.session.frame, before);
     Opening_Update(false, 0, false);
@@ -313,16 +313,16 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     CHECK_EQ_INT(fixture.music_audio[2].track, 1);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(fixture.session.frame, before);
     M_Edge(0);
-    CHECK(Opening_Sample().in_menu);
+    CHECK(Opening_GetSample().in_menu);
     CHECK_EQ_INT(fixture.session.frame, before + 1);
-    CHECK(!Opening_Sample().menu.main_ready);
+    CHECK(!Opening_GetSample().menu.main_ready);
     M_Edge(0);
     fixture.sound.midi_active = false;
     M_Edge(GAME_KEY_OK);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(fixture.music_audio_count, 3);
     Arena_Free(&fixture.arena);
 }
@@ -354,7 +354,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         fixture.session.shot_type = 2;
         const int32_t frame = fixture.session.frame;
         CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_NONE);
-        CHECK(!Opening_Sample().in_menu);
+        CHECK(!Opening_GetSample().in_menu);
         CHECK_EQ_INT(fixture.audio[fixture.audio_count - 1].effect, 13);
         CHECK_EQ_INT(fixture.session.stage, 7);
         for (int i = 0; i < 19; i++) {
@@ -402,8 +402,8 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     Video_SetSplit(23, 15080, 8);
     Title_Begin(&f.assets.title, 0, true, true);
     Opening_BeginProgram();
-    CHECK(!Opening_Sample().logo);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().logo);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(g_VSync.count1, 0);
     CHECK_EQ_INT(g_VSync.count2, 0);
     CHECK_EQ_INT(g_VSync.edges, 735);
@@ -430,7 +430,7 @@ TEST(
     g_VSync.edges = 400;
     Palette_SetTone(0);
     Opening_BeginDemoReturn(0);
-    CHECK(!Opening_Sample().in_menu);
+    CHECK(!Opening_GetSample().in_menu);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(f.audio_count, 0);
     for (unsigned edge = 0; edge < 370; edge++) {
@@ -493,7 +493,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
     Opening_BeginDemoReturn(GAME_KEY_CANCEL);
     for (unsigned edge = 0; edge < 3; edge++) {
         M_Edge(GAME_KEY_CANCEL);
-        CHECK(!Opening_Sample().in_menu);
+        CHECK(!Opening_GetSample().in_menu);
     }
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
@@ -521,16 +521,16 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 2);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 2);
     CHECK_EQ_INT(Saves_RecordClear(&f.scores, 2, false, 0), 2);
     M_Edge(0);
     M_Edge(GAME_KEY_UP);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 0);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 0);
     Opening_BeginProgram();
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 1);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 1);
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).action, MAIN_MENU_EXTRA);
     CHECK_EQ_INT(Saves_RecordClear(&f.scores, 1, true, 0), 3);
@@ -539,6 +539,6 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(Opening_Sample().menu.selection, 2);
+    CHECK_EQ_INT(Opening_GetSample().menu.selection, 2);
     Arena_Free(&f.arena);
 }

@@ -5,7 +5,6 @@
 #include "replay/th02/start.h"
 #include "th02/display/video.h"
 #include "th02/program.h"
-#include "th02/screens/opening.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 
@@ -23,11 +22,11 @@ typedef struct {
 static bool M_Idle(void *context)
 {
     PROGRAM_VIEW view;
-    Program_View(&view);
+    Program_GetView(&view);
     if (view.scene != PROGRAM_SCENE_OPENING) {
         return false;
     }
-    const OPENING_SAMPLE opening = Opening_Sample();
+    const OPENING_SAMPLE opening = view.opening;
     return opening.in_menu && !opening.menu.in_options;
 }
 
@@ -117,7 +116,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_font_profile] = TH02_FONT_PROFILE_SHINONOME;
     row[TH02_COLUMN_buttons] = native->buttons;
     PROGRAM_VIEW view;
-    Program_View(&view);
+    Program_GetView(&view);
     if (view.scene != PROGRAM_SCENE_OPENING) {
         row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
         if (view.ending_program) {
@@ -129,7 +128,7 @@ static void M_Sample(void *const context, uint32_t *const row)
         M_SampleVideo(view.ending_program, row);
         return;
     }
-    const OPENING_SAMPLE opening = Opening_Sample();
+    const OPENING_SAMPLE opening = view.opening;
     if (opening.logo) {
         row[TH02_COLUMN_program] = 1;
         row[TH02_COLUMN_logo_frame] = (uint32_t)opening.logo_frame;

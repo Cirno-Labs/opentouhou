@@ -491,9 +491,9 @@ static bool M_UpdateTalk(
     return ready;
 }
 
-const BOSS_STATE *Boss_State(void)
+int16_t Boss_GetDamage(void)
 {
-    return &m_BossState;
+    return m_BossState.damage;
 }
 
 static void M_InitAllStrategies(void)

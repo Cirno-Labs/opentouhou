@@ -42,7 +42,7 @@ typedef struct {
 } MAIN_MENU_SAMPLE;
 
 // Returns the menu counters and input gates.
-MAIN_MENU_SAMPLE MainMenu_Sample(void);
+MAIN_MENU_SAMPLE MainMenu_GetSample(void);
 
 void MainMenu_Init(void);
 
