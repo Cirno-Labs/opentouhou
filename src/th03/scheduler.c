@@ -12,16 +12,17 @@ static void M_Advance(
 }
 
 static void M_Present(
-    SCHEDULER *const scheduler, const SCHEDULER_SERVICES *const services)
+    SCHEDULER *const scheduler, WAIT_CLOCK *const clock,
+    const SCHEDULER_SERVICES *const services)
 {
     const uint16_t needed =
         scheduler->render_timing ? 0 : scheduler->reset_frames;
-    if (scheduler->vsync_count < needed) {
+    if (clock->count1 < needed) {
         scheduler->step = SCHEDULER_PRESENT;
         return;
     }
     if (!scheduler->render_timing) {
-        scheduler->vsync_count = 0;
+        Wait_ResetFrame(clock);
         scheduler->reset_frames = 1;
     }
     services->present(services->context, scheduler->page_back ? 1 : 0);
@@ -37,17 +38,16 @@ void Scheduler_Init(SCHEDULER *const scheduler)
 }
 
 SCHEDULER_RESULT Scheduler_Refresh(
-    SCHEDULER *const scheduler, const SCHEDULER_SERVICES *const services,
-    const bool cancel)
+    SCHEDULER *const scheduler, WAIT_CLOCK *const clock,
+    const SCHEDULER_SERVICES *const services, const bool cancel)
 {
     void *const context = services->context;
     if (scheduler->result != SCHEDULER_RUNNING) {
         return scheduler->result;
     }
     scheduler->refreshes++;
-    scheduler->vsync_count = (uint16_t)(scheduler->vsync_count + 1u);
     if (scheduler->step == SCHEDULER_PRESENT) {
-        M_Present(scheduler, services);
+        M_Present(scheduler, clock, services);
         return scheduler->result;
     }
     if (scheduler->paused) {
@@ -89,7 +89,7 @@ SCHEDULER_RESULT Scheduler_Refresh(
     if (!scheduler->render_timing || (scheduler->result_frame & 1) != 0) {
         scheduler->result = services->draw(context);
         if (scheduler->result == SCHEDULER_RUNNING) {
-            M_Present(scheduler, services);
+            M_Present(scheduler, clock, services);
         }
     } else {
         M_Advance(scheduler, services);

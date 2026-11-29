@@ -58,7 +58,7 @@ TEST(archive_failure_is_reported_before_the_program_can_tick)
     NullShell_CloseFiles();
 }
 
-TEST(partially_loaded_assets_can_be_released_and_retried)
+TEST(music_load_failure_can_be_shutdown_and_retried)
 {
     fake_MusicFailure = true;
     CHECK(!Result_Ignore(g_GameDesc.init()));
