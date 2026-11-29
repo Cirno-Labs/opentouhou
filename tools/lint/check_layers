@@ -39,6 +39,8 @@ LAYERS = {
     "src/othpatch": [*CORE, r"shell/(?!game[/.])", "othpatch/"],
     "src/th01": [*PC98_GAME, "th01/"],
     "src/th02": [*PC98_GAME, "th02/"],
+    # The loaders sit below the screens that show what they load.
+    "src/th02/assets": [*PC98_GAME, r"th02/(?!screens/)"],
     "src/th06": [*GAME, "th06/"],
     "src/th07": [*GAME, "th07/"],
     "replay/harness": [*SHELL, "replay/harness/"],
