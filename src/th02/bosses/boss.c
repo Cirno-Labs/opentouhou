@@ -553,8 +553,9 @@ BOSS_RESULT Boss_Update(
     if (strategy == nullptr) {
         return BOSS_FINISHED;
     }
-    const BOSS_RESULT result =
-        strategy->update(&m_BossState, patterns, assets, music, session, input);
+    const BOSS_RESULT result = strategy->update(
+        &m_BossState, patterns, (uint8_t)session->rank,
+        session->reduce_effects);
     if (result != BOSS_WAIT || strategy->talk.transition == nullptr) {
         return result;
     }

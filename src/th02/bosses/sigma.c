@@ -1067,12 +1067,14 @@ static void M_Init(void)
     memset(&m_Sigma, 0, sizeof(m_Sigma));
 }
 
-static bool M_MidbossInvalidateCore(void)
+static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
     return m_Sigma.midboss_active;
 }
 
-static void M_MidbossUpdateCore(BOSS_STATE *const boss)
+static void M_MidbossUpdate(
+    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
+    const uint8_t rank)
 {
     boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
     const int16_t frame = boss->phase_frame;
@@ -1139,7 +1141,7 @@ static void M_TalkDrawBody(
     }
 }
 
-static void M_InvalidateCore(BOSS_STATE *const boss)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     boss->position[g_Background->pages.back] =
         boss->position[g_Background->pages.front];
@@ -1154,9 +1156,9 @@ static void M_InvalidateCore(BOSS_STATE *const boss)
     }
 }
 
-static BOSS_RESULT M_UpdateCore(
+static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const bool reduce_effects)
+    const uint8_t rank, const bool reduce_effects)
 {
     m_Sigma.position = *M_Position(boss);
     m_Sigma.bullet_origin = (ENTITY_POINT) {
@@ -1203,31 +1205,6 @@ static void M_Begin(
         Draw_ClipSetPlayfield();
         M_TalkPlace(boss);
     }
-}
-
-static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
-{
-    M_InvalidateCore(boss);
-}
-
-static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    SESSION *const session, const INPUT_SAMPLE *const input)
-{
-    return M_UpdateCore(boss, patterns, session->reduce_effects);
-}
-
-static bool M_MidbossInvalidate(BOSS_STATE *const boss)
-{
-    return M_MidbossInvalidateCore();
-}
-
-static void M_MidbossUpdate(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
-{
-    M_MidbossUpdateCore(boss);
 }
 
 const BOSS_STRATEGY g_BossSigma = {

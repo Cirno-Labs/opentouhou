@@ -1226,7 +1226,7 @@ static void M_Init(void)
     m_Marisa.bomb_mask = 1;
 }
 
-static bool M_MidbossInvalidateCore(BOSS_STATE *const boss)
+static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
     m_Marisa.midboss_page = g_Background->pages.back;
     ENTITY_POINT *const position = M_Position(boss);
@@ -1235,7 +1235,7 @@ static bool M_MidbossInvalidateCore(BOSS_STATE *const boss)
     return m_Marisa.midboss_active;
 }
 
-static void M_MidbossUpdateCore(
+static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
     const uint8_t rank)
 {
@@ -1350,8 +1350,16 @@ static void M_DrawScene(
     Player_DrawScene(patterns);
 }
 
-static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Begin(
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const SESSION *const session)
 {
+    if (assets->stages[session->stage].boxes == nullptr) {
+        M_SelectPatterns(
+            patterns,
+            assets->marisa.combat.next != 0 ? &assets->marisa : nullptr, true);
+        M_Place(boss);
+    }
     MARISA *const marisa = &m_Marisa;
     Background_SetMode(TILE_DISABLED);
     Shots_FreeAll();
@@ -1374,10 +1382,10 @@ static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
     marisa->pattern_cycle = 0;
     marisa->bit_patterns_seen = 0;
     boss->angle = 224;
-    M_Rank(rank);
+    M_Rank((uint8_t)session->rank);
 }
 
-static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     const CLIP full = { 0, 0, 639, 399 };
     Draw_ChargerSetColor(0);
@@ -1393,7 +1401,7 @@ static void M_InvalidateCore(BOSS_STATE *const boss, const bool reduce_effects)
     Draw_ChargerOff();
 }
 
-static BOSS_RESULT M_UpdateCore(
+static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
     const uint8_t rank, const bool reduce_effects)
 {
@@ -1663,45 +1671,6 @@ static bool M_TalkUpdate(
             return false;
         }
     }
-}
-
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
-{
-    if (assets->stages[session->stage].boxes == nullptr) {
-        M_SelectPatterns(
-            patterns,
-            assets->marisa.combat.next != 0 ? &assets->marisa : nullptr, true);
-        M_Place(boss);
-    }
-    M_BeginCore(boss, (uint8_t)session->rank);
-}
-
-static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
-{
-    M_InvalidateCore(boss, reduce_effects);
-}
-
-static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    SESSION *const session, const INPUT_SAMPLE *const input)
-{
-    return M_UpdateCore(
-        boss, patterns, (uint8_t)session->rank, session->reduce_effects);
-}
-
-static bool M_MidbossInvalidate(BOSS_STATE *const boss)
-{
-    return M_MidbossInvalidateCore(boss);
-}
-
-static void M_MidbossUpdate(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
-{
-    M_MidbossUpdateCore(boss, patterns, rank);
 }
 
 const BOSS_STRATEGY g_BossMarisa = {
