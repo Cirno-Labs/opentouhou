@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/tram.h"
+#include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/hud.h"
 
@@ -8,11 +8,9 @@
 TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
 {
     for (unsigned leave = 0; leave < 2; leave++) {
-        Text_InitRam();
-        for (unsigned i = 0; i < TRAM_PLANE_CELLS; i++) {
-            fake_Tram.codes[i] = 0x1234;
-            fake_Tram.attributes[i] = 0xabcd;
-        }
+        TestTram_Fill(0x34, 0xcd);
+        static TEST_TRAM border;
+        TestTram_Read(&border);
         TestVSync_Set(91, 37, 0);
         const uint64_t edges = g_VSync->edges;
         HUD_WIPE overlay;
@@ -21,11 +19,8 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
         CHECK_EQ_INT(g_VSync->count2, 37);
         CHECK_EQ_INT(g_VSync->edges, edges);
         for (unsigned frame = 0; frame < 21; frame++) {
-            TRAM expected;
-            for (unsigned i = 0; i < TRAM_PLANE_CELLS; i++) {
-                expected.codes[i] = 0x1234;
-                expected.attributes[i] = 0xabcd;
-            }
+            static TEST_TRAM expected;
+            expected = border;
             for (int x = 0; x < 24; x++) {
                 const int step = (int)frame - x / 2;
                 const unsigned cel = step < 0 ? 0 : step > 8 ? 8 : step;
@@ -33,28 +28,28 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
                     const uint16_t glyph = (leave != 0 ? 0xcf : 0xf1) + cel;
                     const uint16_t code = ((glyph - 128) << 8) | 0x57;
                     const size_t cell = y * TRAM_COLUMNS + 4 + x * 2;
-                    expected.codes[cell] = code;
-                    expected.codes[cell + 1] = code | 0x8000;
-                    expected.attributes[cell] = expected.attributes[cell + 1] =
-                        1;
+                    expected.cells[cell] = (TEST_TRAM_CELL) { code, 1 };
+                    expected.cells[cell + 1] =
+                        (TEST_TRAM_CELL) { code | 0x8000, 1 };
                 }
             }
-            CHECK(memcmp(&fake_Tram, &expected, sizeof(fake_Tram)) == 0);
+            CHECK(TestTram_Equals(&expected));
             for (unsigned i = 0; i < 4; i++) {
                 CHECK(!Hud_UpdateWipe(&overlay));
             }
             Wait_VSync();
             CHECK(!Hud_UpdateWipe(&overlay));
-            CHECK(memcmp(&fake_Tram, &expected, sizeof(fake_Tram)) == 0);
+            CHECK(TestTram_Equals(&expected));
             Wait_VSync();
             CHECK_EQ_INT(Hud_UpdateWipe(&overlay), frame == 20);
         }
         CHECK_EQ_INT(g_VSync->count2, 79);
         CHECK_EQ_INT(g_VSync->edges, edges + 42);
         CHECK_EQ_INT(g_VSync->count1, 2);
-        const TRAM final = fake_Tram;
+        static TEST_TRAM final;
+        TestTram_Read(&final);
         CHECK(Hud_UpdateWipe(&overlay));
-        CHECK(memcmp(&fake_Tram, &final, sizeof(fake_Tram)) == 0);
+        CHECK(TestTram_Equals(&final));
         CHECK_EQ_INT(overlay.frame, 21);
     }
 }

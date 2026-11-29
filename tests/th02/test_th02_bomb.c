@@ -2,7 +2,6 @@
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"

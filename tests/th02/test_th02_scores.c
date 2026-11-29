@@ -1,7 +1,7 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
+#include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/screens/scores.h"
 #include "th02/wait.h"
@@ -164,7 +164,7 @@ static void M_InitView(VIEW_FIXTURE *const fixture)
     Video_Init(&g_HeapAllocator);
     memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
-    memset(&fake_Tram, 0x5a, sizeof(fake_Tram));
+    TestTram_Fill(0x5a, 0x5b);
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
@@ -203,8 +203,8 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
             CHECK_EQ_INT(g_Video->pages[page][index], expected);
         }
     }
-    CHECK_EQ_INT(fake_Tram.codes[2000], 0x5a5a);
-    CHECK_EQ_INT(fake_Tram.attributes[2000], 0x5a5a);
+    CHECK_EQ_INT(TestTram_Code(2000), 0x5a);
+    CHECK_EQ_INT(TestTram_Attribute(2000), 0x5b);
     CHECK_EQ_INT(g_Grcg->mode, 0);
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
@@ -233,19 +233,19 @@ TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
     const HIGH_SCORES before = fixture.scores;
     Scores_BeginView(&fixture.scores, &fixture.settings, &fixture.assets, 2000);
     for (size_t x = 26; x < 42; x++) {
-        CHECK_EQ_INT(fake_Tram.codes[7 * 80 + x], 0x5a5a);
+        CHECK_EQ_INT(TestTram_Code(7 * 80 + x), 0x5a);
     }
-    CHECK_EQ_INT(fake_Tram.codes[8 * 80 + 40], 0x1f57);
-    CHECK_EQ_INT(fake_Tram.codes[9 * 80 + 44], 0x7057);
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 56], '2');
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 59], '6');
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 60], '/');
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 61], '0');
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 62], '/');
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 64], '3');
-    CHECK_EQ_INT(fake_Tram.codes[7 * 80 + 65], '1');
-    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 8], 0x2157);
-    CHECK_EQ_INT(fake_Tram.codes[16 * 80 + 10], 0x2057);
+    CHECK_EQ_INT(TestTram_Code(8 * 80 + 40), 0x1f57);
+    CHECK_EQ_INT(TestTram_Code(9 * 80 + 44), 0x7057);
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 56), '2');
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 59), '6');
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 60), '/');
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 61), '0');
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 62), '/');
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 64), '3');
+    CHECK_EQ_INT(TestTram_Code(7 * 80 + 65), '1');
+    CHECK_EQ_INT(TestTram_Code(16 * 80 + 8), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(16 * 80 + 10), 0x2057);
     CHECK(memcmp(&before, &fixture.scores, sizeof(before)) == 0);
     Mem_Free(g_Video->pages[0]);
 }
