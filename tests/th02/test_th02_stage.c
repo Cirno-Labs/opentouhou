@@ -35,8 +35,8 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     Palette_SetColor(0, 0x70, 0x70, 0x70);
     fake_Enemies.count = 3;
     TestStage_SetFrame(159);
-    fake_Background.pages.rows = 123;
-    fake_Background.pages.cycle = 7;
+    fake_Background.page_scroll.rows = 123;
+    fake_Background.page_scroll.cycle = 7;
     Stage_BeginFlow(stage, reduced);
 }
 
@@ -48,20 +48,20 @@ TEST(stage_flow_selects_rules_and_does_not_start_a_boss_early)
             FIXTURE f;
             M_Init(&f, stage, reduced != 0);
             CHECK_EQ_INT(g_Stage->world.midboss_row, rows[stage]);
-            CHECK_EQ_INT(g_Background->pages.speed, stage == 3 ? 2 : 1);
+            CHECK_EQ_INT(g_Background->page_scroll.speed, stage == 3 ? 2 : 1);
             CHECK_EQ_INT(
-                g_Background->pages.interval,
+                g_Background->page_scroll.interval,
                 stage == 3 || stage == 4 ? 1
                     : stage == 5         ? 2
                                          : 4);
             CHECK_EQ_INT(g_Stage->world.frame, 159);
-            CHECK_EQ_INT(g_Background->pages.rows, 123);
-            CHECK_EQ_INT(g_Background->pages.cycle, 7);
+            CHECK_EQ_INT(g_Background->page_scroll.rows, 123);
+            CHECK_EQ_INT(g_Background->page_scroll.cycle, 7);
             CHECK_EQ_INT(
                 Stage_EnterBoss(nullptr, nullptr, &f.session, &f.input),
                 STAGE_FLOW_RUNNING);
             CHECK_EQ_INT(g_Stage->world.progression, 0);
-            fake_Background.pages.done = 2;
+            fake_Background.page_scroll.done = 2;
             CHECK_EQ_INT(
                 Stage_EnterBoss(nullptr, nullptr, &f.session, &f.input),
                 STAGE_FLOW_RUNNING);
@@ -85,14 +85,14 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
     for (uint8_t stage = 0; stage < 6; stage++) {
         FIXTURE f;
         M_Init(&f, stage, false);
-        fake_Background.pages.done = 1;
+        fake_Background.page_scroll.done = 1;
         Fake_Return(Boss_BeginFight, 0);
         CHECK_EQ_INT(
             Stage_EnterBoss(nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_WAIT);
         CHECK_EQ_INT(g_Stage->world.progression, 1);
         CHECK_EQ_INT(fake_Enemies.count, 3);
-        CHECK_EQ_INT(g_Background->pages.cycle, 7);
+        CHECK_EQ_INT(g_Background->page_scroll.cycle, 7);
         CHECK_EQ_INT(g_Palette->colors[0][0], stage == 2 ? 0 : 0x70);
         CHECK_EQ_INT(g_Stage->world.frame, 159);
         Fake_Return(Boss_BeginFight, 1);
@@ -101,7 +101,7 @@ TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
             STAGE_FLOW_BOSS_STARTED);
         CHECK_EQ_INT(Fake_CallCount("Enemies_RemoveAll"), 1);
         CHECK_EQ_INT(fake_Enemies.count, 0);
-        CHECK_EQ_INT(g_Background->pages.cycle, 255);
+        CHECK_EQ_INT(g_Background->page_scroll.cycle, 255);
         CHECK_EQ_INT(
             Stage_EnterBoss(nullptr, nullptr, &f.session, &f.input),
             STAGE_FLOW_RUNNING);
@@ -150,7 +150,7 @@ TEST(stage_flow_runs_enemies_until_the_boss_and_the_boss_until_a_clear)
     Stage_InvalidateEnemies();
     CHECK_EQ_INT(Fake_CallCount("Enemies_Update"), 1);
     CHECK_EQ_INT(Fake_CallCount("Enemies_Invalidate"), 1);
-    fake_Background.pages.done = 1;
+    fake_Background.page_scroll.done = 1;
     CHECK_EQ_INT(
         Stage_EnterBoss(nullptr, nullptr, &f.session, &f.input),
         STAGE_FLOW_BOSS_STARTED);
@@ -196,13 +196,13 @@ TEST(world_setters_and_reset_store_their_fields)
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 9);
     Stage_ClearQuit();
     CHECK_EQ_INT(g_Stage->world.quit, 0);
-    fake_Background.pages.line = 50;
+    fake_Background.pages.scroll = 50;
     Stage_Reset();
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(g_Stage->world.keys, 0);
     CHECK_EQ_INT(g_Stage->index, 3);
     CHECK_EQ_INT(Fake_CallCount("Background_ClearPages"), 1);
-    CHECK_EQ_INT(g_Background->pages.line, 0);
+    CHECK_EQ_INT(g_BackgroundPages->scroll, 0);
 }
 
 static void M_MakeText(

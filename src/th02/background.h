@@ -42,10 +42,9 @@ typedef struct {
     uint16_t count;
 } TILE_SCROLL_MAP;
 
-// The stage's page scroll: how far it has moved, which pages are the
-// front, back and currently scrolling one.
+// The stage's page scroll: how far it has moved, how fast, and which
+// lines each page shows.
 typedef struct {
-    int16_t line;
     int16_t previous;
     int16_t page_lines[2];
     uint16_t address;
@@ -56,8 +55,6 @@ typedef struct {
     uint8_t cycle;
     uint8_t moved;
     uint8_t done;
-    uint8_t front;
-    uint8_t back;
 } STAGE_SCROLL;
 
 typedef struct {
@@ -66,10 +63,15 @@ typedef struct {
     TILE_SCROLL_MAP map;
     uint16_t sources[TILE_SOURCE_COUNT];
     uint8_t last_source;
-    STAGE_SCROLL pages;
+    STAGE_SCROLL page_scroll;
+    PLAYFIELD_PAGES pages;
 } BACKGROUND;
 
 extern const BACKGROUND *const g_Background;
+
+// The current back and front pages and the scroll line, which everything
+// drawn on the playfield reads.
+extern const PLAYFIELD_PAGES *const g_BackgroundPages;
 
 // Clears the whole background, once per run.
 void Background_Init(void);
@@ -156,10 +158,6 @@ void Background_FinishScroll(void);
 
 // Shows the back page and selects the other one after the stage wait.
 void Background_SwapScroll(void);
-
-// Returns the current back, front and scroll-line pages for the stage to
-// scroll against.
-PLAYFIELD_PAGES Background_ScrollPages(void);
 
 // Draws the stage's eye backdrop and applies its palette, ignoring the
 // file's position and color key. Requires disabled charging.

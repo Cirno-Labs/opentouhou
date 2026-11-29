@@ -6,6 +6,7 @@
 
 BACKGROUND fake_Background;
 const BACKGROUND *const g_Background = &fake_Background;
+const PLAYFIELD_PAGES *const g_BackgroundPages = &fake_Background.pages;
 
 void Background_Init(void)
 {
@@ -85,20 +86,22 @@ void Background_ShowStage(void)
 void Background_ClearPages(void)
 {
     Fake_Called("Background_ClearPages");
+    memset(
+        &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
     memset(&fake_Background.pages, 0, sizeof(fake_Background.pages));
 }
 
 void Background_ClearRowChange(void)
 {
     Fake_Called("Background_ClearRowChange");
-    fake_Background.pages.row_changed = 0;
+    fake_Background.page_scroll.row_changed = 0;
 }
 
 void Background_RewindPages(void)
 {
     Fake_Called("Background_RewindPages");
-    fake_Background.pages.line = 0;
-    fake_Background.pages.address = 0;
+    fake_Background.pages.scroll = 0;
+    fake_Background.page_scroll.address = 0;
 }
 
 void Background_ResetPages(void)
@@ -111,8 +114,8 @@ void Background_ResetPages(void)
 void Background_ClearPageLines(void)
 {
     Fake_Called("Background_ClearPageLines");
-    fake_Background.pages.page_lines[0] = 0;
-    fake_Background.pages.page_lines[1] = 0;
+    fake_Background.page_scroll.page_lines[0] = 0;
+    fake_Background.page_scroll.page_lines[1] = 0;
 }
 
 void Background_BeginScroll(void)
@@ -123,14 +126,14 @@ void Background_BeginScroll(void)
 void Background_SetScrollRate(const uint8_t speed, const uint8_t interval)
 {
     Fake_Called("Background_SetScrollRate");
-    fake_Background.pages.speed = speed;
-    fake_Background.pages.interval = interval;
+    fake_Background.page_scroll.speed = speed;
+    fake_Background.page_scroll.interval = interval;
 }
 
 void Background_StopCycling(void)
 {
     Fake_Called("Background_StopCycling");
-    fake_Background.pages.cycle = 255;
+    fake_Background.page_scroll.cycle = 255;
 }
 
 void Background_AdvanceScroll(void)
@@ -149,15 +152,6 @@ void Background_SwapScroll(void)
     const uint8_t front = fake_Background.pages.front;
     fake_Background.pages.front = fake_Background.pages.back;
     fake_Background.pages.back = front;
-}
-
-PLAYFIELD_PAGES Background_ScrollPages(void)
-{
-    return (PLAYFIELD_PAGES) {
-        .back = fake_Background.pages.back,
-        .front = fake_Background.pages.front,
-        .scroll = fake_Background.pages.line,
-    };
 }
 
 void Background_DrawBackdrop(const STAGE_BACKDROP *const backdrop)

@@ -189,7 +189,7 @@ TEST(reentry_rebinds_extra_and_selected_shot_without_reloading)
         fixture.session.rank = 4;
         fixture.session.shot_type = fixture.bomb.shot_type = shot;
         M_Start(&fixture);
-        CHECK_EQ_INT(g_Background->pages.interval, 2);
+        CHECK_EQ_INT(g_Background->page_scroll.interval, 2);
         CHECK_EQ_INT(g_Stage->world.midboss_row, 200);
         CHECK_EQ_INT(g_Player->option_sprite, 72 + shot);
         CHECK_EQ_INT(g_VSync.count1, 0);
@@ -269,8 +269,8 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
         Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     }
-    const uint8_t back = g_Background->pages.back;
-    const uint8_t front = g_Background->pages.front;
+    const uint8_t back = g_BackgroundPages->back;
+    const uint8_t front = g_BackgroundPages->front;
     Wait_VSync();
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video->visible_page, front);
@@ -280,8 +280,8 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
     CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video->visible_page, back);
     CHECK_EQ_INT(g_Video->drawing_page, front);
-    CHECK_EQ_INT(g_Background->pages.front, back);
-    CHECK_EQ_INT(g_Background->pages.back, front);
+    CHECK_EQ_INT(g_BackgroundPages->front, back);
+    CHECK_EQ_INT(g_BackgroundPages->back, front);
     CHECK_EQ_INT(g_Stage->world.frame, 1);
     for (unsigned x = 0; x < TILE_COLUMNS; x++) {
         CHECK_EQ_INT(g_Background->cache.columns[x], 0);

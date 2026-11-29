@@ -142,7 +142,7 @@ static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 static int16_t M_Top(void)
 {
     int16_t top =
-        Math16_Wrap((int32_t)m_Marisa.position.y + g_Background->pages.line);
+        Math16_Wrap((int32_t)m_Marisa.position.y + g_BackgroundPages->scroll);
     if (top >= 400) {
         top -= 400;
     }
@@ -160,14 +160,14 @@ static void M_Pellets(
     const int16_t speed)
 {
     Bullets_AddPellets(
-        g_Background->pages.back, M_BulletLeft(), top, angle, pattern, speed);
+        g_BackgroundPages->back, M_BulletLeft(), top, angle, pattern, speed);
 }
 
 static void M_MarisaRender(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     int16_t top =
-        Math16_Wrap((int32_t)m_Marisa.position.y + g_Background->pages.line);
+        Math16_Wrap((int32_t)m_Marisa.position.y + g_BackgroundPages->scroll);
     if (top < 0) {
         top = Math16_Wrap((int32_t)top + 400);
     } else if (top >= 400) {
@@ -191,7 +191,7 @@ static void M_MidbossDefeat(
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame % 24 == 0) {
         Effects_AddSparks(
-            g_Background->pages.back,
+            g_BackgroundPages->back,
             Math16_Wrap((int32_t)marisa->position.x + 32),
             (uint16_t)(marisa->position.y + 32), 128, 24, true);
     }
@@ -255,7 +255,7 @@ static void M_MidbossChase(const int16_t frame, const uint8_t rank)
 {
     if (frame % 8 == 0) {
         Bullets_AddSprites(
-            g_Background->pages.back, M_BulletLeft(), 96, 64,
+            g_BackgroundPages->back, M_BulletLeft(), 96, 64,
             BULLET_MOTION_CHASE, 80, 8);
     }
 }
@@ -304,17 +304,17 @@ static void M_Turn(BOSS_STATE *const boss)
 
 static ENTITY_POINT *M_BossPosition(BOSS_STATE *const boss)
 {
-    return &boss->position[g_Background->pages.back];
+    return &boss->position[g_BackgroundPages->back];
 }
 
 static int16_t *M_BitX(const int bit)
 {
-    return &m_Marisa.bit_position[g_Background->pages.back][bit].x;
+    return &m_Marisa.bit_position[g_BackgroundPages->back][bit].x;
 }
 
 static int16_t *M_BitY(const int bit)
 {
-    return &m_Marisa.bit_position[g_Background->pages.back][bit].y;
+    return &m_Marisa.bit_position[g_BackgroundPages->back][bit].y;
 }
 
 static void M_Star(
@@ -322,7 +322,7 @@ static void M_Star(
     const uint8_t pattern)
 {
     Bullets_AddSprites(
-        g_Background->pages.back, left, top, angle, pattern, 85, 70);
+        g_BackgroundPages->back, left, top, angle, pattern, 85, 70);
 }
 
 static void M_Rect(
@@ -378,8 +378,8 @@ static void M_DotsInvalidate(const bool reduce_effects)
         if (dot->flag == ENTITY_FREE) {
             continue;
         }
-        if (!reduce_effects || g_Background->pages.back == (i & 1)) {
-            const ENTITY_POINT old = dot->position[g_Background->pages.back];
+        if (!reduce_effects || g_BackgroundPages->back == (i & 1)) {
+            const ENTITY_POINT old = dot->position[g_BackgroundPages->back];
             const int16_t left = Math16_ToPixel(old.x);
             const uint16_t scaled =
                 (uint16_t)((uint16_t)Math16_ToPixel(old.y) << 6);
@@ -398,8 +398,8 @@ static void M_DotsInvalidate(const bool reduce_effects)
         if (dot->flag == ENTITY_REMOVE) {
             dot->flag = ENTITY_FREE;
         } else {
-            dot->position[g_Background->pages.front ^ 1] =
-                dot->position[g_Background->pages.front];
+            dot->position[g_BackgroundPages->front ^ 1] =
+                dot->position[g_BackgroundPages->front];
         }
     }
     Draw_ChargerOff();
@@ -415,7 +415,7 @@ static void M_DotsUpdate(const bool reduce_effects)
         }
         dot->speed += 4;
         const MATH16_VECTOR velocity = Math16_Vector(dot->speed, dot->angle);
-        ENTITY_POINT *const position = &dot->position[g_Background->pages.back];
+        ENTITY_POINT *const position = &dot->position[g_BackgroundPages->back];
         position->x = Math16_Wrap((int32_t)position->x + velocity.x);
         position->y = Math16_Wrap((int32_t)position->y + velocity.y);
         const int16_t left = Math16_ToPixel(position->x);
@@ -430,7 +430,7 @@ static void M_DotsUpdate(const bool reduce_effects)
             threshold -= 24;
             dot->size--;
         }
-        if (!reduce_effects || g_Background->pages.back == (i & 1)) {
+        if (!reduce_effects || g_BackgroundPages->back == (i & 1)) {
             Draw_Dot(left, top, dot->size);
         }
     }
@@ -440,7 +440,7 @@ static void M_DotsUpdate(const bool reduce_effects)
 static void M_BitClear(const int bit)
 {
     const ENTITY_POINT position =
-        m_Marisa.bit_position[g_Background->pages.front][bit];
+        m_Marisa.bit_position[g_BackgroundPages->front][bit];
     const CLIP *const clip = g_Clip;
     int16_t first = Math16_Wrap((int32_t)position.y - clip->top);
     first = first > 0 ? first : 0;
@@ -498,13 +498,13 @@ static void M_BodyHit(BOSS_STATE *const boss)
             Player_BeginInvincibility(BOSS_DEFEAT_INVINCIBILITY_FRAMES);
         }
     }
-    if ((g_Player->position[g_Background->pages.front].x
+    if ((g_Player->position[g_BackgroundPages->front].x
          > (marisa->position.x - 16))
-        && (g_Player->position[g_Background->pages.front].x
+        && (g_Player->position[g_BackgroundPages->front].x
             < (marisa->position.x + 48))
-        && (g_Player->position[g_Background->pages.front].y
+        && (g_Player->position[g_BackgroundPages->front].y
             > (marisa->position.y - 16))
-        && (g_Player->position[g_Background->pages.front].y
+        && (g_Player->position[g_BackgroundPages->front].y
             < (marisa->position.y + 48))) {
         Player_Hit();
     }
@@ -533,13 +533,13 @@ static void M_BitHits(void)
                 Score_AddPoints(5000);
             }
         }
-        if ((g_Player->position[g_Background->pages.front].x
+        if ((g_Player->position[g_BackgroundPages->front].x
              > ((*M_BitX(i)) - 16))
-            && (g_Player->position[g_Background->pages.front].x
+            && (g_Player->position[g_BackgroundPages->front].x
                 < ((*M_BitX(i)) + 16))
-            && (g_Player->position[g_Background->pages.front].y
+            && (g_Player->position[g_BackgroundPages->front].y
                 > ((*M_BitY(i)) - 16))
-            && (g_Player->position[g_Background->pages.front].y
+            && (g_Player->position[g_BackgroundPages->front].y
                 < ((*M_BitY(i)) + 16))) {
             Player_Hit();
         }
@@ -572,7 +572,7 @@ static int M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             if ((marisa->defeat_frame >= 64)
                 && ((marisa->defeat_frame & 0x0F) == 0)) {
                 Effects_AddSparks(
-                    g_Background->pages.back, (marisa->position.x + 48),
+                    g_BackgroundPages->back, (marisa->position.x + 48),
                     (marisa->position.y + 48), 136, 24, true);
             }
         }
@@ -602,7 +602,7 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
     int patnum;
 
     Effects_AddSparks(
-        g_Background->pages.back, ((*M_BitX(bit)) + 16), ((*M_BitY(bit)) + 16),
+        g_BackgroundPages->back, ((*M_BitX(bit)) + 16), ((*M_BitY(bit)) + 16),
         60, 2, false);
     patnum = 10;
     patnum += (marisa->bit_flash[bit] / 6);
@@ -610,11 +610,11 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
     if (marisa->bit_flash[bit] >= 0x30) {
         marisa->bit_flash[bit] = 0;
         marisa->bit_state[bit] = 2;
-        Video_AccessPage(g_Background->pages.front);
+        Video_AccessPage(g_BackgroundPages->front);
         Draw_ChargerSetColor(0);
         M_BitClear(bit);
         Draw_ChargerOff();
-        Video_AccessPage(g_Background->pages.back);
+        Video_AccessPage(g_BackgroundPages->back);
         marisa->bit_hits[bit] = 0;
         return 1;
     }
@@ -710,16 +710,16 @@ static void M_SpinPellets(BOSS_STATE *const boss, const uint8_t rank)
     if ((boss->phase_frame > 100) && ((boss->phase_frame % 3) == 0)) {
         if (marisa->double_fire != 0) {
             Bullets_AddPellets(
-                g_Background->pages.back, (marisa->position.x + 36),
+                g_BackgroundPages->back, (marisa->position.x + 36),
                 (marisa->position.y + 64), marisa->double_angle, BULLET_SINGLE,
                 60);
             Bullets_AddPellets(
-                g_Background->pages.back, (marisa->position.x + 52),
+                g_BackgroundPages->back, (marisa->position.x + 52),
                 (marisa->position.y + 64), marisa->double_angle, BULLET_SINGLE,
                 60);
         } else {
             Bullets_AddPellets(
-                g_Background->pages.back, (marisa->position.x + 44),
+                g_BackgroundPages->back, (marisa->position.x + 44),
                 (marisa->position.y + 64), marisa->double_angle, BULLET_SINGLE,
                 50);
         }
@@ -739,10 +739,10 @@ static void M_AimedFans(BOSS_STATE *const boss, const uint8_t rank)
     }
     if ((boss->phase_frame % 24) == 0) {
         Bullets_AddPellets(
-            g_Background->pages.back, (marisa->position.x + 64),
+            g_BackgroundPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), 0x00, marisa->fan, 54);
         Bullets_AddPellets(
-            g_Background->pages.back, (marisa->position.x + 64),
+            g_BackgroundPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), 0x00, marisa->second_fan, 60);
     }
     if (boss->phase_frame > 192) {
@@ -768,7 +768,7 @@ static void M_DriftStars(BOSS_STATE *const boss, const uint8_t rank)
     }
     if ((boss->phase_frame >= 100) && ((boss->phase_frame & 3) == 0)) {
         Bullets_AddSprites(
-            g_Background->pages.back, (marisa->position.x + 44),
+            g_BackgroundPages->back, (marisa->position.x + 44),
             (marisa->position.y + 64), marisa->drift_angle, BULLET_MOTION_DRIFT,
             85, 40);
         marisa->drift_angle += 0x2B;
@@ -860,12 +860,12 @@ static void M_Orbit(BOSS_STATE *const boss, const uint8_t rank)
         bit = Random_RingU8And(MARISA_BIT_COUNT - 1);
         if (marisa->bit_state[bit] == 0) {
             Bullets_AddPellets(
-                g_Background->pages.back, ((*M_BitX(bit)) + 12),
+                g_BackgroundPages->back, ((*M_BitX(bit)) + 12),
                 ((*M_BitY(bit)) + 12), 0x00, BULLET_AIMED, 80);
         }
         if ((marisa->bit_state_sum == 8) && (bit < 1)) {
             Bullets_AddPellets(
-                g_Background->pages.back, (marisa->position.x + 64),
+                g_BackgroundPages->back, (marisa->position.x + 64),
                 (marisa->position.y + 16), 0x00, BULLET_FAN3_AIMED, 80);
         }
     }
@@ -928,14 +928,14 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
             marisa->expand_angle += 0x0D;
             if (rank >= (boss->phase_frame & 1)) {
                 Bullets_AddPellets(
-                    g_Background->pages.back, (marisa->position.x + 44),
+                    g_BackgroundPages->back, (marisa->position.x + 44),
                     (marisa->position.y + 64), marisa->expand_angle,
                     BULLET_SINGLE, 50);
             }
         } else {
             marisa->expand_angle += 0x0A;
             Bullets_AddPellets(
-                g_Background->pages.back, (marisa->position.x + 64),
+                g_BackgroundPages->back, (marisa->position.x + 64),
                 (marisa->position.y + 16), marisa->expand_angle, BULLET_SINGLE,
                 60);
             if (boss->phase_frame > 270) {
@@ -992,7 +992,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
         boss->sprite = 130;
         marisa->spin_angle -= (0x18 - rank);
         Bullets_AddSprites(
-            g_Background->pages.back, (marisa->position.x + 64),
+            g_BackgroundPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), marisa->spin_angle, BULLET_MOTION_SINGLE,
             85, 60);
     } else if (
@@ -1007,7 +1007,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
                 if ((left > 0) && (left < 0x1A0) && (top >= 0)
                     && (top <= 0x170)) {
                     Bullets_AddPellets(
-                        g_Background->pages.back, (left + 12), (top + 12),
+                        g_BackgroundPages->back, (left + 12), (top + 12),
                         (marisa->bit_angle[i] + marisa->spin_angle),
                         BULLET_SINGLE, 70);
                 }
@@ -1046,7 +1046,7 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t rank)
                 top = ((*M_BitY(i)) + 12);
                 for (angle = -0x40; angle < 0x40; angle += 0x10) {
                     Bullets_AddPellets(
-                        g_Background->pages.back, left, top,
+                        g_BackgroundPages->back, left, top,
                         (marisa->bit_angle[i] + angle), BULLET_SINGLE, 70);
                 }
             }
@@ -1059,7 +1059,7 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t rank)
                 top = ((*M_BitY(i)) + 12);
                 for (angle = -0x46; angle < 0x46; angle += 0x0C) {
                     Bullets_AddPellets(
-                        g_Background->pages.back, left, top,
+                        g_BackgroundPages->back, left, top,
                         (marisa->bit_angle[i] + angle), BULLET_SINGLE,
                         (Random_RingU8And(0x1F) + 16));
                 }
@@ -1106,7 +1106,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t rank)
                 top = ((*M_BitY(i)) + 12);
                 speed = ((boss->phase_frame >> 2) + 25);
                 Bullets_AddPellets(
-                    g_Background->pages.back, left, top,
+                    g_BackgroundPages->back, left, top,
                     (marisa->bit_angle[i] + marisa->bit_spin[i]), BULLET_SINGLE,
                     speed);
                 marisa->bit_spin[i] += (marisa->bit_speed[i] * 2);
@@ -1114,7 +1114,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t rank)
         }
         if ((marisa->bit_state_sum == 8) && ((marisa->ring_toggle & 1) == 0)) {
             Bullets_AddPellets(
-                g_Background->pages.back, (marisa->position.x + 44),
+                g_BackgroundPages->back, (marisa->position.x + 44),
                 (marisa->position.y + 44), boss->phase_frame, BULLET_RING16,
                 50);
         }
@@ -1176,12 +1176,12 @@ static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t rank)
                 const int16_t first_left = Random_RingU16() % 368 + 32;
                 const int16_t first_speed = Random_RingU8And(31) + 16;
                 Bullets_AddSprites(
-                    g_Background->pages.back, first_left, 16, angle,
+                    g_BackgroundPages->back, first_left, 16, angle,
                     BULLET_MOTION_SINGLE, 85, first_speed);
                 const int16_t second_top = Random_RingU16() % 320 + 16;
                 const int16_t second_speed = Random_RingU8And(31) + 16;
                 Bullets_AddSprites(
-                    g_Background->pages.back, edge_left, second_top, angle,
+                    g_BackgroundPages->back, edge_left, second_top, angle,
                     BULLET_MOTION_SINGLE, 85, second_speed);
             }
         }
@@ -1228,10 +1228,11 @@ static void M_Init(void)
 
 static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
-    m_Marisa.midboss_page = g_Background->pages.back;
+    m_Marisa.midboss_page = g_BackgroundPages->back;
     ENTITY_POINT *const position = M_Position(boss);
-    Background_Mark(g_Background->pages.line, position->x, position->y, 64, 64);
-    *position = boss->position[g_Background->pages.front];
+    Background_Mark(
+        g_BackgroundPages->scroll, position->x, position->y, 64, 64);
+    *position = boss->position[g_BackgroundPages->front];
     return m_Marisa.midboss_active;
 }
 
@@ -1391,11 +1392,11 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
     Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
     M_DotsInvalidate(reduce_effects);
-    *M_BossPosition(boss) = boss->position[g_Background->pages.front];
+    *M_BossPosition(boss) = boss->position[g_BackgroundPages->front];
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
         if (m_Marisa.bit_state[i] < 2) {
-            m_Marisa.bit_position[g_Background->pages.back][i] =
-                m_Marisa.bit_position[g_Background->pages.front][i];
+            m_Marisa.bit_position[g_BackgroundPages->back][i] =
+                m_Marisa.bit_position[g_BackgroundPages->front][i];
         }
     }
     Draw_ChargerOff();
@@ -1627,9 +1628,9 @@ static bool M_TalkUpdate(
             Dialogue_Wipe(sequence);
             Video_Clear();
             M_DrawScene(boss, patterns);
-            Result_Ignore(Gameplay_CopyPage(g_Background->pages.front));
-            Video_AccessPage(g_Background->pages.back);
-            Video_ShowPage(g_Background->pages.front);
+            Result_Ignore(Gameplay_CopyPage(g_BackgroundPages->front));
+            Video_AccessPage(g_BackgroundPages->back);
+            Video_ShowPage(g_BackgroundPages->front);
             m_TalkPhase = MARISA_TALK_DONE;
             return true;
         case MARISA_TALK_POST:

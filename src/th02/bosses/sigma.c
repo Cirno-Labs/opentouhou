@@ -149,18 +149,18 @@ static void M_Tiles(void)
             continue;
         }
         Background_SetTile(
-            g_Background->pages.front, g_Background->pages.back,
-            tile->position.x, tile->position.y, images[tile->flag]);
+            g_BackgroundPages->front, g_BackgroundPages->back, tile->position.x,
+            tile->position.y, images[tile->flag]);
         tile->flag++;
         if (tile->flag >= 7) {
             tile->position.y = Math16_Wrap(
-                (int32_t)tile->position.y - g_Background->pages.line);
+                (int32_t)tile->position.y - g_BackgroundPages->scroll);
             if (tile->position.y < 0) {
                 tile->position.y = Math16_Wrap((int32_t)tile->position.y + 400);
             }
 
             Bullets_AddPellets(
-                g_Background->pages.back,
+                g_BackgroundPages->back,
                 Math16_Wrap((int32_t)tile->position.x + 4),
                 Math16_Wrap((int32_t)tile->position.y + 4), tile->angle,
                 tile->group, tile->speed);
@@ -171,7 +171,7 @@ static void M_Tiles(void)
 
 static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 {
-    return &boss->position[g_Background->pages.back];
+    return &boss->position[g_BackgroundPages->back];
 }
 
 static int16_t M_PillarOffset(const bool advance)
@@ -210,7 +210,7 @@ static void M_SweepPellet(const uint8_t angle)
         Math16_Wrap((int32_t)Random_RingU8And(0x7f) + m_Sigma.position.x);
     const int16_t speed = Random_RingU8And(0x1f) + 30;
     Bullets_AddPellets(
-        g_Background->pages.back, x,
+        g_BackgroundPages->back, x,
         Math16_Wrap((int32_t)m_Sigma.position.y + 64), angle, BULLET_SINGLE,
         speed);
 }
@@ -239,7 +239,7 @@ static int M_CircleAdd(
 
 static void M_Circles(const PATTERN_BANK *const patterns)
 {
-    const ENTITY_POINT player = g_Player->position[g_Background->pages.front];
+    const ENTITY_POINT player = g_Player->position[g_BackgroundPages->front];
     for (int i = 0; i < SIGMA_CIRCLE_COUNT; i++) {
         SIGMA_CIRCLE *const c = &m_Sigma.circles[i];
         if (c->flag == 0) {
@@ -267,7 +267,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                     Math16_Wrap((int32_t)c->center.y - 16));
             }
         } else if (c->flag == 3) {
-            if (g_Background->pages.back == (i & 1)) {
+            if (g_BackgroundPages->back == (i & 1)) {
                 Draw_ChargerSetColor(15);
                 Draw_CircleFill(c->center.x, c->center.y, c->radius);
                 Draw_ChargerOff();
@@ -292,7 +292,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                     > player.y) {
                 Player_Hit();
             }
-        } else if (c->flag == 4 && g_Background->pages.back == (i & 1)) {
+        } else if (c->flag == 4 && g_BackgroundPages->back == (i & 1)) {
             Draw_ChargerSetColor(15);
             Draw_CircleFill(c->center.x, c->center.y, (uint16_t)c->radius_max);
             Draw_ChargerOff();
@@ -321,7 +321,7 @@ static void M_BodyHit(
             boss->sprite = 130;
         }
         const ENTITY_POINT player =
-            g_Player->position[g_Background->pages.front];
+            g_Player->position[g_BackgroundPages->front];
         const ENTITY_POINT p = m_Sigma.position;
         if (player.x > Math16_Wrap((int32_t)p.x + 8)
             && player.x < Math16_Wrap((int32_t)p.x + 88) && player.y > p.y
@@ -371,7 +371,7 @@ static void M_ByteBox(
 
 static void M_BeamHit(void)
 {
-    const int16_t x = g_Player->position[g_Background->pages.front].x;
+    const int16_t x = g_Player->position[g_BackgroundPages->front].x;
     if (x > m_Sigma.beam_left && x < m_Sigma.beam_right) {
         Player_Hit();
     }
@@ -398,14 +398,14 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     } else if (frame < 90) {
         M_TalkDrawBody(boss, patterns);
-        if (g_Background->pages.back == 0) {
+        if (g_BackgroundPages->back == 0) {
             Draw_ChargerSetColor(15);
             Draw_CircleFill(
                 Math16_Wrap((int32_t)p.x + 64), Math16_Wrap((int32_t)p.y + 64),
                 24);
             Draw_ChargerOff();
         }
-        if (frame >= 50 && g_Background->pages.back != 0) {
+        if (frame >= 50 && g_BackgroundPages->back != 0) {
             Draw_ChargerSetColor(15);
             Draw_VLine(g_Clip, Math16_Wrap((int32_t)p.x + 64), 16, 383);
             Draw_ChargerOff();
@@ -419,7 +419,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             Math16_Wrap((int32_t)p.x + 64 - m_Sigma.beam_width) / 8, 16,
             Math16_Wrap((int32_t)p.x + 64 + m_Sigma.beam_width) / 8, 383);
         Draw_ChargerOff();
-        const int16_t x = g_Player->position[g_Background->pages.front].x;
+        const int16_t x = g_Player->position[g_BackgroundPages->front].x;
         if (Math16_Wrap((int32_t)p.x + 56 - m_Sigma.beam_width) < x
             && x < Math16_Wrap((int32_t)p.x + 40 + m_Sigma.beam_width)) {
             Player_Hit();
@@ -448,8 +448,8 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         M_BeamHit();
         const uint16_t offset = frame & 1;
         Video_SetSplit(
-            400 - g_Background->pages.line,
-            g_Background->pages.line * 40 + offset, offset);
+            400 - g_BackgroundPages->scroll,
+            g_BackgroundPages->scroll * 40 + offset, offset);
         Stage_SetSlowdown(2);
     } else if (frame <= 220) {
         Stage_SetSlowdown(1);
@@ -527,7 +527,7 @@ static void M_LowerCircles(BOSS_STATE *const boss)
         (boss->phase_frame > 130) && (boss->phase_frame < 150)
         && ((boss->phase_frame % 4) == 0)) {
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, 0x00, BULLET_FAN5_MEDIUM_AIMED,
             ((7 << 4) + 8));
     }
@@ -568,7 +568,7 @@ static void M_RingDrift(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 0x1F) == 0) {
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING32,
             ((5 << 4) + 5));
     }
@@ -587,7 +587,7 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
         Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     }
     if (boss->phase_frame < 100) {
-        boss->sprite = ((g_Background->pages.back * 4) + 128);
+        boss->sprite = ((g_BackgroundPages->back * 4) + 128);
         return;
     }
     if (boss->phase_frame == 100) {
@@ -608,7 +608,7 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
         }
         Draw_ChargerOff();
     } else if (boss->phase_frame < 450) {
-        if (g_Background->pages.back == 0) {
+        if (g_BackgroundPages->back == 0) {
             M_OrbitCircle(15);
         }
         if (boss->phase_frame >= 150) {
@@ -627,12 +627,12 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
             if ((boss->phase_frame >= 200)
                 && ((boss->phase_frame & 0xF) == 0)) {
                 Bullets_AddPellets(
-                    g_Background->pages.back, m_Sigma.bullet_origin.x,
+                    g_BackgroundPages->back, m_Sigma.bullet_origin.x,
                     m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING32,
                     (5 << 4));
             }
         }
-    } else if (g_Background->pages.back == 0) {
+    } else if (g_BackgroundPages->back == 0) {
         M_OrbitCircle(0);
         boss->phase_frame = 0;
     }
@@ -645,7 +645,7 @@ static void M_RapidDrift(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 7) == 0) {
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING16,
             ((3 << 4) + 2));
     }
@@ -660,7 +660,7 @@ static void M_BounceStream(BOSS_STATE *const boss)
         Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     }
     if (boss->phase_frame < 100) {
-        boss->sprite = ((g_Background->pages.back * 4) + 128);
+        boss->sprite = ((g_BackgroundPages->back * 4) + 128);
         return;
     }
     if (boss->phase_frame == 100) {
@@ -671,10 +671,10 @@ static void M_BounceStream(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 0xF) == 0) {
         Bullets_AddSprites(
-            g_Background->pages.back, m_Sigma.bounce_left, (16 + 8), 0x40,
+            g_BackgroundPages->back, m_Sigma.bounce_left, (16 + 8), 0x40,
             BULLET_MOTION_BOUNCE, (m_Sigma.bounce_round + 122), (4 << 4));
         Bullets_AddSprites(
-            g_Background->pages.back, ((416 + 16) - m_Sigma.bounce_left),
+            g_BackgroundPages->back, ((416 + 16) - m_Sigma.bounce_left),
             (16 + 8), 0x40, BULLET_MOTION_BOUNCE, (m_Sigma.bounce_round + 122),
             (4 << 4));
         m_Sigma.bounce_left = Math16_Wrap((int32_t)m_Sigma.bounce_left + (16));
@@ -757,7 +757,7 @@ static void M_PillarFan(BOSS_STATE *const boss)
         && ((boss->phase_frame & 0xF) == 0)) {
         for ((angle = 0x90, i = 0); angle < 0xF0; (angle += 0x10, i++)) {
             Bullets_AddSprites(
-                g_Background->pages.back, m_Sigma.bullet_origin.x,
+                g_BackgroundPages->back, m_Sigma.bullet_origin.x,
                 m_Sigma.bullet_origin.y, angle, BULLET_MOTION_BOUNCE,
                 ((i % 2) + 122), ((3 << 4) + 12));
         }
@@ -775,7 +775,7 @@ static void M_TrackingCircles(BOSS_STATE *const boss)
         Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
     }
     if (boss->phase_frame < 100) {
-        boss->sprite = ((g_Background->pages.back * 4) + 128);
+        boss->sprite = ((g_BackgroundPages->back * 4) + 128);
         return;
     }
     if (boss->phase_frame == 100) {
@@ -824,7 +824,7 @@ static void M_TrackingCircles(BOSS_STATE *const boss)
                 Math16_Wrap((int32_t)m_Sigma.tracking_other_left + (16));
         }
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING16,
             ((3 << 4) + 12));
     }
@@ -845,7 +845,7 @@ static void M_AimedCircles(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 0x3F) == 0) {
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING32,
             ((3 << 4) + 12));
     }
@@ -889,7 +889,7 @@ static void M_FanSweep(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 7) == 0) {
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, 0x00, BULLET_FAN2_EXTRA_WIDE_AIMED,
             ((4 << 4) + 6));
     }
@@ -905,7 +905,7 @@ static void M_BallSweep(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 7) == 0) {
         Bullets_AddSprites(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, m_Sigma.ball_angle, BULLET_RING8, 86,
             (5 << 4));
         m_Sigma.ball_angle += 0x08;
@@ -927,7 +927,7 @@ static void M_AlternateCircles(BOSS_STATE *const boss)
     }
     if ((boss->phase_frame & 0x1F) == 16) {
         Bullets_AddPellets(
-            g_Background->pages.back, m_Sigma.bullet_origin.x,
+            g_BackgroundPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING16,
             ((3 << 4) + 12));
     }
@@ -1051,7 +1051,7 @@ static void M_Rings(const bool reduce_effects)
             const int16_t y = Math16_PolarY(200, radius, angle);
             if (x > 24 && x < 416 && y > 8 && y < 384) {
                 int16_t rolled =
-                    Math16_Wrap((int32_t)y + g_Background->pages.line);
+                    Math16_Wrap((int32_t)y + g_BackgroundPages->scroll);
                 if (rolled >= 400) {
                     rolled -= 400;
                 }
@@ -1123,7 +1123,7 @@ static void M_TalkPlace(BOSS_STATE *const boss)
     boss->sprite = 128;
     m_Sigma.phase = SIGMA_APPEAR;
     m_Sigma.circle_frame_mask = 7;
-    Bullets_RemoveAll(Background_ScrollPages());
+    Bullets_RemoveAll(*g_BackgroundPages);
     Shots_FreeAll();
 }
 
@@ -1143,8 +1143,8 @@ static void M_TalkDrawBody(
 
 static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
-    boss->position[g_Background->pages.back] =
-        boss->position[g_Background->pages.front];
+    boss->position[g_BackgroundPages->back] =
+        boss->position[g_BackgroundPages->front];
     const CLIP full = { 0, 0, 639, 399 };
     Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
