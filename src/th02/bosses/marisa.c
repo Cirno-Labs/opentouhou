@@ -10,7 +10,7 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/effects.h"
-#include "th02/gameplay.h"
+#include "th02/heap.h"
 #include "th02/items.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
@@ -1628,7 +1628,7 @@ static bool M_TalkUpdate(
             Dialogue_Wipe(sequence);
             Video_Clear();
             M_DrawScene(boss, patterns);
-            Result_Ignore(Gameplay_CopyPage(g_BackgroundPages->front));
+            Result_Ignore(Heap_CopyPage(g_BackgroundPages->front));
             Video_AccessPage(g_BackgroundPages->back);
             Video_ShowPage(g_BackgroundPages->front);
             m_TalkPhase = MARISA_TALK_DONE;

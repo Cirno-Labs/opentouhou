@@ -34,16 +34,3 @@ void Gameplay_Shutdown(void)
 {
     Fake_Called("Gameplay_Shutdown");
 }
-
-void Gameplay_SelectPatterns(const PATTERN_BANK *patterns)
-{
-    Fake_Called("Gameplay_SelectPatterns");
-}
-
-RESULT Gameplay_CopyPage(uint8_t destination)
-{
-    Fake_Called("Gameplay_CopyPage");
-    return Fake_GetReturn("Gameplay_CopyPage", 0) != 0
-        ? FAIL("Gameplay_CopyPage fake failure")
-        : OK;
-}

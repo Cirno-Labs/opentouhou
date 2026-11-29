@@ -93,16 +93,6 @@ typedef struct {
 
 #define CONTINUE_INVINCIBILITY_FRAMES 200
 
-void Gameplay_SelectPatterns(const PATTERN_BANK *const patterns)
-{
-    Heap_SelectPatterns(patterns);
-}
-
-RESULT Gameplay_CopyPage(const uint8_t destination)
-{
-    return Heap_CopyPage(destination);
-}
-
 static GAMEPLAY m_Gameplay;
 
 static void M_DemoBegin(DEMO *const demo, const DEMO_RECORD *const record)
