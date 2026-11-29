@@ -90,9 +90,9 @@ static void M_Flash(
 
 static int16_t M_RolledTop(const int16_t top)
 {
-    int16_t rolled = Math16_Wrap((int32_t)top + g_BackgroundPages->scroll);
+    int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
     if (rolled < 0) {
-        rolled = Math16_Wrap((int32_t)rolled + 400);
+        rolled = Math16_Wrap(rolled + 400);
     } else if (rolled >= 400) {
         rolled -= 400;
     }
@@ -106,11 +106,11 @@ static void M_MidbossDefeat(
     const ENTITY_POINT position = boss->position[g_BackgroundPages->back];
     if (midboss->kill_frame < 48 && (midboss->kill_frame & 15) == 5) {
         Effects_AddSparks(
-            g_BackgroundPages->back, Math16_Wrap((int32_t)position.x + 32),
+            g_BackgroundPages->back, Math16_Wrap(position.x + 32),
             (uint16_t)(position.y + 32), 128, 24, true);
     }
     const int16_t image = 10 + (midboss->kill_frame >> 3);
-    midboss->kill_frame = Math16_Wrap((int32_t)midboss->kill_frame + 1);
+    midboss->kill_frame = Math16_Wrap(midboss->kill_frame + 1);
     if (midboss->kill_frame >= 64) {
         midboss->kill_frame = 0;
         boss->phase_frame = 0;
@@ -119,7 +119,7 @@ static void M_MidbossDefeat(
         Shots_ResetTarget();
         return;
     }
-    int16_t top = Math16_Wrap((int32_t)position.y + g_BackgroundPages->scroll);
+    int16_t top = Math16_Wrap(position.y + g_BackgroundPages->scroll);
     if (top >= 400) {
         top -= 400;
     }
@@ -135,9 +135,9 @@ static void M_MidbossFire(const BOSS_STATE *const boss)
     const ENTITY_POINT position = boss->position[g_BackgroundPages->back];
 
     Bullets_AddSprites(
-        g_BackgroundPages->back, Math16_Wrap((int32_t)position.x + 28),
-        Math16_Wrap((int32_t)position.y + 32), (uint8_t)(frame * 4),
-        BULLET_MOTION_CHASE, 84, 30);
+        g_BackgroundPages->back, Math16_Wrap(position.x + 28),
+        Math16_Wrap(position.y + 32), (uint8_t)(frame * 4), BULLET_MOTION_CHASE,
+        84, 30);
 }
 
 static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
@@ -147,7 +147,7 @@ static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 
 static int16_t M_Top(const int16_t top)
 {
-    int16_t rolled = Math16_Wrap((int32_t)top + g_BackgroundPages->scroll);
+    int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
     if (rolled >= 400) {
         rolled -= 400;
     }
@@ -161,8 +161,8 @@ static void M_Billiards(BOSS_STATE *const boss, const int count)
     for (int i = 0; i < count; i++) {
         const uint8_t angle = Random_RingU8();
         Bullets_AddSprites(
-            g_BackgroundPages->back, Math16_Wrap((int32_t)position.x + 24),
-            Math16_Wrap((int32_t)position.y + 24), angle, BULLET_MOTION_BOUNCE,
+            g_BackgroundPages->back, Math16_Wrap(position.x + 24),
+            Math16_Wrap(position.y + 24), angle, BULLET_MOTION_BOUNCE,
             122 + (i & 1), 54);
     }
 }
@@ -201,9 +201,9 @@ static void M_Flowers(const PATTERN_BANK *const patterns, const uint8_t rank)
                 M_Pattern(patterns, p->sprite), p->position.x,
                 M_Top(p->position.y));
             p->frames_left--;
-            if (Math16_Wrap((int32_t)p->position.x - 16) <= player.x
+            if (Math16_Wrap(p->position.x - 16) <= player.x
                 && p->position.x >= player.x
-                && Math16_Wrap((int32_t)p->position.y - 16) < player.y
+                && Math16_Wrap(p->position.y - 16) < player.y
                 && p->position.y > player.y) {
                 Player_Hit();
             }
@@ -211,15 +211,14 @@ static void M_Flowers(const PATTERN_BANK *const patterns, const uint8_t rank)
         }
         if (p->frame == 0) {
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
-            p->position.x = Math16_Wrap((int32_t)p->position.x - 8);
-            p->position.y = Math16_Wrap((int32_t)p->position.y - 8);
+            p->position.x = Math16_Wrap(p->position.x - 8);
+            p->position.y = Math16_Wrap(p->position.y - 8);
         } else if (p->frame >= 32) {
             if ((meira->flower_fire_i & 1) <= rank) {
                 Bullets_AddPellets(
-                    g_BackgroundPages->back,
-                    Math16_Wrap((int32_t)p->position.x + 12),
-                    Math16_Wrap((int32_t)p->position.y + 12), p->angle,
-                    p->group, p->speed);
+                    g_BackgroundPages->back, Math16_Wrap(p->position.x + 12),
+                    Math16_Wrap(p->position.y + 12), p->angle, p->group,
+                    p->speed);
             }
             meira->flower_fire_i++;
             p->flag = ENTITY_REMOVE;
@@ -236,20 +235,18 @@ static void M_Move(BOSS_STATE *const boss, const int16_t dx, const int16_t dy)
 {
     ENTITY_POINT *const position = M_Position(boss);
     if (m_Meira.direction == 0) {
-        position->x = Math16_Wrap((int32_t)position->x + dx);
+        position->x = Math16_Wrap(position->x + dx);
         if (position->x > 368) {
             position->x = 368;
         }
     } else {
-        position->x = Math16_Wrap((int32_t)position->x - dx);
+        position->x = Math16_Wrap(position->x - dx);
         if (position->x < 16) {
             position->x = 16;
         }
     }
-    position->y = Math16_Wrap((int32_t)position->y + dy);
-    M_FlowerAdd(
-        Math16_Wrap((int32_t)position->x + 12),
-        Math16_Wrap((int32_t)position->y + 12));
+    position->y = Math16_Wrap(position->y + dy);
+    M_FlowerAdd(Math16_Wrap(position->x + 12), Math16_Wrap(position->y + 12));
 }
 
 static void M_Drop(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
@@ -266,7 +263,7 @@ static void M_Drop(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         boss->sprite = 143;
     } else if (frame > 50 && frame <= 90) {
         ENTITY_POINT *const position = M_Position(boss);
-        position->y = Math16_Wrap((int32_t)position->y + 6);
+        position->y = Math16_Wrap(position->y + 6);
     } else if (frame > 90) {
         boss->sprite = 141;
         boss->phase_frame = 0;
@@ -283,8 +280,7 @@ static void M_Dash(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 20) {
-        m->direction =
-            Math16_Wrap((int32_t)position->x + 16) < g_Player->current.x;
+        m->direction = Math16_Wrap(position->x + 16) < g_Player->current.x;
         boss->sprite = m->direction + 144;
         m->flower_frames = 16;
         m->flower_sprite = 121 - m->direction;
@@ -292,7 +288,7 @@ static void M_Dash(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_speed = 64;
     } else if (frame <= 32) {
         M_Move(boss, -8, -8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
     } else if (frame < 56) {
         boss->sprite = 141;
     } else if (frame == 56) {
@@ -301,7 +297,7 @@ static void M_Dash(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_frames = 16;
     } else if (frame == 57) {
         M_Move(boss, 8, -8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
         if (top > 48) {
             boss->phase_frame = 56;
         }
@@ -313,9 +309,9 @@ static void M_Dash(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_frames = 16;
     } else if (position->x > 32 && position->x < 352) {
         M_Move(boss, 8, 8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
     } else if (top > 48) {
-        position->y = Math16_Wrap((int32_t)position->y - 2);
+        position->y = Math16_Wrap(position->y - 2);
         boss->sprite = 141;
     } else {
         boss->phase_frame = 0;
@@ -341,17 +337,17 @@ static void M_Cross(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_frames = 80;
     } else if (frame >= 100 && frame < 120) {
         M_Move(boss, -8, 8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames - 1);
+        m->flower_frames = Math16_Wrap(m->flower_frames - 1);
     } else if (frame >= 120 && frame < 136) {
         boss->sprite = m->direction + 144;
         m->flower_sprite = 121 - m->direction;
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames - 1);
+        m->flower_frames = Math16_Wrap(m->flower_frames - 1);
         if (frame == 135) {
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame >= 136 && frame < 156) {
         M_Move(boss, -8, -8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames - 1);
+        m->flower_frames = Math16_Wrap(m->flower_frames - 1);
     } else if (frame >= 156) {
         if (position->x != 192) {
             boss->sprite = 141;
@@ -381,10 +377,9 @@ static void M_Fan(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     } else if (frame >= 100 && frame < 116) {
         if ((frame & 1) != 0) {
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position.x + 24),
-                Math16_Wrap((int32_t)position.y + 32), 64, m->fan_pattern,
-                m->speed[0]);
-            m->speed[0] = Math16_Wrap((int32_t)m->speed[0] + 11);
+                g_BackgroundPages->back, Math16_Wrap(position.x + 24),
+                Math16_Wrap(position.y + 32), 64, m->fan_pattern, m->speed[0]);
+            m->speed[0] = Math16_Wrap(m->speed[0] + 11);
         }
     } else if (frame >= 116) {
         boss->sprite = 141;
@@ -411,10 +406,10 @@ static void M_Rapid(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     } else if (frame >= 100 && frame < 120) {
         if ((frame & 1) != 0) {
             Bullets_AddPellets(
-                g_BackgroundPages->back, Math16_Wrap((int32_t)position->x + 24),
-                Math16_Wrap((int32_t)position->y + 32), 0, m->burst_pattern,
+                g_BackgroundPages->back, Math16_Wrap(position->x + 24),
+                Math16_Wrap(position->y + 32), 0, m->burst_pattern,
                 m->speed[1]);
-            m->speed[1] = Math16_Wrap((int32_t)m->speed[1] + 11);
+            m->speed[1] = Math16_Wrap(m->speed[1] + 11);
         }
         if (position->x != 192) {
             position->x = Math16_Wrap(
@@ -435,8 +430,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         return;
     }
     if (frame == 50) {
-        m->direction =
-            Math16_Wrap((int32_t)position->x + 16) < g_Player->current.x;
+        m->direction = Math16_Wrap(position->x + 16) < g_Player->current.x;
         Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
         boss->sprite = 142;
         m->flower_group = BULLET_RANDOM_ONE;
@@ -448,7 +442,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->flower_frames = 20;
     } else if (frame >= 100 && frame < 116) {
         M_Move(boss, -8, 8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
     } else if (frame >= 116 && frame < 136) {
         boss->sprite = 149 - m->direction;
         m->flower_sprite = 121 - m->direction;
@@ -458,7 +452,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         }
     } else if (frame >= 136 && frame < 152) {
         M_Move(boss, 8, 8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
     } else if (frame >= 152 && frame < 172) {
         boss->sprite = 145 - m->direction;
         m->flower_sprite = m->direction + 120;
@@ -468,7 +462,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         }
     } else if (frame >= 172 && frame < 188) {
         M_Move(boss, 8, -8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
     } else if (frame >= 188 && frame < 208) {
         boss->sprite = m->direction + 144;
         m->flower_sprite = 121 - m->direction;
@@ -478,7 +472,7 @@ static void M_Square(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         }
     } else if (frame >= 208 && frame < 224) {
         M_Move(boss, -8, -8);
-        m->flower_frames = Math16_Wrap((int32_t)m->flower_frames + 2);
+        m->flower_frames = Math16_Wrap(m->flower_frames + 2);
     } else if (frame >= 224) {
         boss->sprite = 141;
         boss->phase_frame = 0;
@@ -491,8 +485,8 @@ static void M_MeiraBurst(BOSS_STATE *const boss)
     Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
     boss->sprite = 143;
     Bullets_AddPellets(
-        g_BackgroundPages->back, Math16_Wrap((int32_t)position.x + 24),
-        Math16_Wrap((int32_t)position.y + 32), 0, m_Meira.burst_pattern, 74);
+        g_BackgroundPages->back, Math16_Wrap(position.x + 24),
+        Math16_Wrap(position.y + 32), 0, m_Meira.burst_pattern, 74);
 }
 
 static void M_Triple(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
@@ -557,13 +551,13 @@ static void M_Flight(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->origin = *position;
         m->step = 1;
     } else if (frame <= 114) {
-        const int16_t dx = Math16_Wrap((int32_t)m->target.x - m->origin.x);
-        const int16_t dy = Math16_Wrap((int32_t)m->target.y - m->origin.y);
-        position->x = Math16_Wrap(
-            (int32_t)Math16_Wrap((int32_t)dx * m->step) / 64 + m->origin.x);
-        position->y = Math16_Wrap(
-            (int32_t)Math16_Wrap((int32_t)dy * m->step) / 64 + m->origin.y);
-        m->step = Math16_Wrap((int32_t)m->step + 1);
+        const int16_t dx = Math16_Wrap(m->target.x - m->origin.x);
+        const int16_t dy = Math16_Wrap(m->target.y - m->origin.y);
+        position->x =
+            Math16_Wrap((int32_t)Math16_Wrap(dx * m->step) / 64 + m->origin.x);
+        position->y =
+            Math16_Wrap((int32_t)Math16_Wrap(dy * m->step) / 64 + m->origin.y);
+        m->step = Math16_Wrap(m->step + 1);
     } else if (frame < 164) {
         return;
     } else {
@@ -641,16 +635,15 @@ static void M_HitAndDraw(
 {
     const ENTITY_POINT position = *M_Position(boss);
     const ENTITY_POINT player = g_Player->current;
-    if (position.x <= player.x
-        && Math16_Wrap((int32_t)position.x + 32) > player.x
-        && Math16_Wrap((int32_t)position.y - 16) < player.y
-        && Math16_Wrap((int32_t)position.y + 32) > player.y) {
+    if (position.x <= player.x && Math16_Wrap(position.x + 32) > player.x
+        && Math16_Wrap(position.y - 16) < player.y
+        && Math16_Wrap(position.y + 32) > player.y) {
         Player_Hit();
     }
     const int16_t top = M_Top(position.y);
     if (Boss_Hit(
-            &boss->damage, Math16_Wrap((int32_t)position.x + 8), position.y, 48,
-            48, 1, 1)
+            &boss->damage, Math16_Wrap(position.x + 8), position.y, 48, 48, 1,
+            1)
         != 0) {
         Audio_PlayEffect(SOUND_EFFECT_HIT);
         Draw_SpriteRollPlane(
@@ -669,16 +662,16 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     MEIRA *const m = &m_Meira;
     const ENTITY_POINT position = *M_Position(boss);
-    const int16_t x = Math16_Wrap((int32_t)position.x + 24);
-    const int16_t y = Math16_Wrap((int32_t)position.y + 24);
+    const int16_t x = Math16_Wrap(position.x + 24);
+    const int16_t y = Math16_Wrap(position.y + 24);
     Boss_DrawExplosion(patterns, boss->angle, x, y, m->kill_frame);
     Boss_DrawExplosion(
-        patterns, boss->angle, x, y, Math16_Wrap((int32_t)m->kill_frame - 24));
+        patterns, boss->angle, x, y, Math16_Wrap(m->kill_frame - 24));
     Effects_AddSparks(
-        g_BackgroundPages->back, Math16_Wrap((int32_t)position.x + 48),
+        g_BackgroundPages->back, Math16_Wrap(position.x + 48),
         (uint16_t)(position.y + 48), 60, 1, false);
-    const int16_t image = Math16_Wrap((int32_t)m->kill_frame - 32) / 10 + 10;
-    m->kill_frame = Math16_Wrap((int32_t)m->kill_frame + 1);
+    const int16_t image = Math16_Wrap(m->kill_frame - 32) / 10 + 10;
+    m->kill_frame = Math16_Wrap(m->kill_frame + 1);
     if (m->kill_frame >= 96) {
         m->kill_frame = 0;
         return true;
@@ -714,9 +707,8 @@ static void M_MidbossUpdate(
     const uint8_t rank)
 {
     ENTITY_POINT *const position = &boss->position[g_BackgroundPages->back];
-    Shots_SetTarget(
-        (ENTITY_POINT) { 216, Math16_Wrap((int32_t)position->y + 24) });
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    Shots_SetTarget((ENTITY_POINT) { 216, Math16_Wrap(position->y + 24) });
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->phase_frame == 1) {
         boss->position[0] = boss->position[1] = (ENTITY_POINT) { 192, -16 };
         boss->damage = 0;
@@ -728,13 +720,13 @@ static void M_MidbossUpdate(
     int16_t top;
     if (boss->phase_frame < 320) {
         if ((boss->phase_frame & 3) == 0) {
-            position->y = Math16_Wrap((int32_t)position->y + 1);
+            position->y = Math16_Wrap(position->y + 1);
         }
         top = M_RolledTop(position->y);
         if (Boss_Hit(&boss->damage, position->x, position->y, 64, 58, 0, 1)
             != 0) {
             M_Flash(boss, patterns, top);
-            boss->damage = Math16_Wrap((int32_t)boss->damage + 1);
+            boss->damage = Math16_Wrap(boss->damage + 1);
             return;
         }
     } else {
@@ -829,10 +821,10 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
     const uint8_t rank, const bool reduce_effects)
 {
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const ENTITY_POINT position = *M_Position(boss);
-    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap((int32_t)position.x + 40),
-                                     Math16_Wrap((int32_t)position.y + 40) });
+    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(position.x + 40),
+                                     Math16_Wrap(position.y + 40) });
     if (boss->defeated != 0) {
         if (M_Defeat(boss, patterns)) {
             return BOSS_FINISHED;

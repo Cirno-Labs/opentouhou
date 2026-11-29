@@ -141,8 +141,7 @@ static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 
 static int16_t M_Top(void)
 {
-    int16_t top =
-        Math16_Wrap((int32_t)m_Marisa.position.y + g_BackgroundPages->scroll);
+    int16_t top = Math16_Wrap(m_Marisa.position.y + g_BackgroundPages->scroll);
     if (top >= 400) {
         top -= 400;
     }
@@ -166,10 +165,9 @@ static void M_Pellets(
 static void M_MarisaRender(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
-    int16_t top =
-        Math16_Wrap((int32_t)m_Marisa.position.y + g_BackgroundPages->scroll);
+    int16_t top = Math16_Wrap(m_Marisa.position.y + g_BackgroundPages->scroll);
     if (top < 0) {
-        top = Math16_Wrap((int32_t)top + 400);
+        top = Math16_Wrap(top + 400);
     } else if (top >= 400) {
         top -= 400;
     }
@@ -191,13 +189,11 @@ static void M_MidbossDefeat(
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame % 24 == 0) {
         Effects_AddSparks(
-            g_BackgroundPages->back,
-            Math16_Wrap((int32_t)marisa->position.x + 32),
+            g_BackgroundPages->back, Math16_Wrap(marisa->position.x + 32),
             (uint16_t)(marisa->position.y + 32), 128, 24, true);
     }
     const int16_t image = 10 + (marisa->midboss_kill_frame >> 3);
-    marisa->midboss_kill_frame =
-        Math16_Wrap((int32_t)marisa->midboss_kill_frame + 1);
+    marisa->midboss_kill_frame = Math16_Wrap(marisa->midboss_kill_frame + 1);
     if (marisa->midboss_kill_frame >= 64) {
         marisa->midboss_kill_frame = 0;
         boss->phase_frame = 0;
@@ -216,8 +212,8 @@ static void M_MidbossHit(BOSS_STATE *const boss)
 {
     MARISA *const marisa = &m_Marisa;
     const int16_t damage = Boss_Hit(
-        &boss->damage, Math16_Wrap((int32_t)marisa->position.x + 8),
-        marisa->position.y, 48, 48, 1, 1);
+        &boss->damage, Math16_Wrap(marisa->position.x + 8), marisa->position.y,
+        48, 48, 1, 1);
     if (damage != 0) {
         boss->hit_flash = 1;
         const int16_t top = M_Top();
@@ -226,8 +222,7 @@ static void M_MidbossHit(BOSS_STATE *const boss)
             boss->defeated = 1;
             Score_AddPoints(50000);
             Items_Add(
-                Math16_Wrap((int32_t)marisa->position.x + 24),
-                marisa->position.y,
+                Math16_Wrap(marisa->position.x + 24), marisa->position.y,
                 g_Stage->world.midboss_row == 1632 ? ITEM_LIFE : ITEM_BOMB);
         }
     }
@@ -247,7 +242,7 @@ static void M_MidbossFan(const int16_t frame, const uint8_t rank)
         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         M_Pellets(
             96, 64, rank == 0 ? BULLET_FAN4_WIDE : BULLET_FAN5_MEDIUM,
-            Math16_Wrap((int32_t)frame - 20));
+            Math16_Wrap(frame - 20));
     }
 }
 
@@ -416,8 +411,8 @@ static void M_DotsUpdate(const bool reduce_effects)
         dot->speed += 4;
         const MATH16_VECTOR velocity = Math16_Vector(dot->speed, dot->angle);
         ENTITY_POINT *const position = &dot->position[g_BackgroundPages->back];
-        position->x = Math16_Wrap((int32_t)position->x + velocity.x);
-        position->y = Math16_Wrap((int32_t)position->y + velocity.y);
+        position->x = Math16_Wrap(position->x + velocity.x);
+        position->y = Math16_Wrap(position->y + velocity.y);
         const int16_t left = Math16_ToPixel(position->x);
         const int16_t top = Math16_ToPixel(position->y);
         if (left >= 416 || left <= 24 || top <= 8 || top >= 384) {
@@ -442,13 +437,12 @@ static void M_BitClear(const int bit)
     const ENTITY_POINT position =
         m_Marisa.bit_position[g_BackgroundPages->front][bit];
     const CLIP *const clip = g_Clip;
-    int16_t first = Math16_Wrap((int32_t)position.y - clip->top);
+    int16_t first = Math16_Wrap(position.y - clip->top);
     first = first > 0 ? first : 0;
-    int16_t last =
-        Math16_Wrap((int32_t)Math16_Wrap((int32_t)position.y + 32) - clip->top);
+    int16_t last = Math16_Wrap(Math16_Wrap(position.y + 32) - clip->top);
     const int16_t height = clip->bottom - clip->top;
     last = last < height ? last : height;
-    const int16_t rows = Math16_Wrap((int32_t)last - first);
+    const int16_t rows = Math16_Wrap(last - first);
     if (rows < 0) {
         return;
     }
@@ -1241,10 +1235,9 @@ static void M_MidbossUpdate(
     const uint8_t rank)
 {
     MARISA *const marisa = &m_Marisa;
-    Shots_SetTarget(
-        (ENTITY_POINT) { Math16_Wrap((int32_t)marisa->position.x + 24),
-                         Math16_Wrap((int32_t)marisa->position.y + 24) });
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(marisa->position.x + 24),
+                                     Math16_Wrap(marisa->position.y + 24) });
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->phase_frame == 1) {
         boss->position[0].x = marisa->direction == 0 ? 64 : 320;
         boss->sprite = marisa->direction == 0 ? 150 : 149;
@@ -1262,13 +1255,12 @@ static void M_MidbossUpdate(
         marisa->midboss_active = true;
     }
     ENTITY_POINT *const position = M_Position(boss);
-    marisa->midboss_bullet_top = Math16_Wrap((int32_t)position->y + 48);
+    marisa->midboss_bullet_top = Math16_Wrap(position->y + 48);
     marisa->position.y = position->y;
     if (boss->defeated == 0) {
         if (marisa->phase == MARISA_MIDBOSS_ENTER) {
-            position->x =
-                Math16_Wrap((int32_t)position->x + marisa->direction * 8);
-            position->y = Math16_Wrap((int32_t)position->y + 2);
+            position->x = Math16_Wrap(position->x + marisa->direction * 8);
+            position->y = Math16_Wrap(position->y + 2);
             marisa->position = *position;
             if ((boss->phase_frame & 7) == 0) {
                 Audio_PlayEffect(SOUND_EFFECT_PILLAR_FALL);
@@ -1282,8 +1274,7 @@ static void M_MidbossUpdate(
             marisa->phase == MARISA_MIDBOSS_TRAVERSE
             && boss->phase_frame > 50) {
             boss->sprite = marisa->direction == -1 ? 149 : 150;
-            position->x =
-                Math16_Wrap((int32_t)position->x + marisa->direction * 4);
+            position->x = Math16_Wrap(position->x + marisa->direction * 4);
             marisa->position.x = position->x;
             M_MidbossFire(boss, rank);
             if (marisa->midboss_patterns_done < 12) {
@@ -1340,8 +1331,8 @@ static void M_DrawBody(
     }
     M_Rect(patterns, m_Marisa.position.x, m_Marisa.position.y, boss->sprite);
     M_Rect(
-        patterns, Math16_Wrap((int32_t)m_Marisa.position.x + 48),
-        m_Marisa.position.y, boss->sprite + 1);
+        patterns, Math16_Wrap(m_Marisa.position.x + 48), m_Marisa.position.y,
+        boss->sprite + 1);
 }
 
 static void M_DrawScene(
@@ -1419,7 +1410,7 @@ static BOSS_RESULT M_Update(
     } else {
         Shots_SetTarget((ENTITY_POINT) { -1, -1 });
     }
-    boss->phase_frame = Math16_Wrap((int32_t)boss->phase_frame + 1);
+    boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if ((g_Stage->world.frame & 1)
         && (!reduce_effects || (g_Stage->world.frame & 3))) {
         left = ((Random_RingU16() % 384) + 32);

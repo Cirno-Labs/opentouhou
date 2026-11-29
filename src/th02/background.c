@@ -191,12 +191,12 @@ void Background_Mark(
         return;
     }
     const int tile_left = M_Row(left) - 2;
-    const int tile_right = M_Row(Math16_Wrap((int32_t)width - 1 + left)) - 2;
-    int16_t screen_top = Math16_Wrap((int32_t)top + scroll);
+    const int tile_right = M_Row(Math16_Wrap(width - 1 + left)) - 2;
+    int16_t screen_top = Math16_Wrap(top + scroll);
     if (screen_top >= 400) {
         screen_top -= 400;
     }
-    const int16_t bottom = Math16_Wrap((int32_t)height - 1 + screen_top);
+    const int16_t bottom = Math16_Wrap(height - 1 + screen_top);
     const int16_t aligned = Math16_Wrap((uint16_t)screen_top & 0xfff0u);
     for (int x = tile_left; x <= tile_right; x++) {
         if (x < 0 || x >= TILE_COLUMNS) {
@@ -207,7 +207,7 @@ void Background_Mark(
         do {
             const int16_t row = M_Row(y >= 400 ? y - 400 : y);
             M_Mark(x * TILE_ROWS + row);
-            y = Math16_Wrap((int32_t)y + 16);
+            y = Math16_Wrap(y + 16);
         } while (y <= bottom);
         m_Background.cache.columns[x] = 1;
     }
@@ -301,9 +301,9 @@ void Background_SetTile(
 {
     ASSERT(front < 2 && back < 2);
     const int16_t row = top / 16 - (top % 16 < 0);
-    const int16_t relative_x = Math16_Wrap((int32_t)left - 32);
+    const int16_t relative_x = Math16_Wrap(left - 32);
     const int16_t column = relative_x / 16 - (relative_x % 16 < 0);
-    const int16_t index = Math16_Wrap((int32_t)row * TILE_COLUMNS + column);
+    const int16_t index = Math16_Wrap(row * TILE_COLUMNS + column);
     ASSERT(
         index >= -1
         && (int32_t)index + 1 < (int32_t)sizeof(m_Background.cache));

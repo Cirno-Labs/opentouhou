@@ -58,7 +58,7 @@ int16_t Boss_Hit(
     };
     const int16_t damage = Shots_Hit(input, left, top, width, height);
     Score_AddDamage(damage);
-    *total = Math16_Wrap((int32_t)*total + (int32_t)damage * multiplier);
+    *total = Math16_Wrap(*total + (int32_t)damage * multiplier);
     return damage;
 }
 
@@ -87,8 +87,7 @@ static const PATTERN *M_ScenePattern(
 
 static int16_t M_SceneRoll(const int16_t top)
 {
-    const int16_t result =
-        Math16_Wrap((int32_t)top + g_BackgroundPages->scroll);
+    const int16_t result = Math16_Wrap(top + g_BackgroundPages->scroll);
     return result >= 400 ? result - 400 : result;
 }
 
@@ -129,13 +128,12 @@ void Boss_DrawFlash(
             && pattern->storage_size >= (size_t)height * 30);
         uint16_t offset = (uint16_t)(start + part * 6);
         for (int row = 0; row < height; row++, offset += 80) {
-            const int16_t y = Math16_Wrap((int32_t)position.y + row);
+            const int16_t y = Math16_Wrap(position.y + row);
             if (y >= 384) {
                 break;
             }
             for (int col = 0; col < 6; col++) {
-                const int16_t x =
-                    Math16_Wrap((int32_t)position.x + part * 48 + col * 8);
+                const int16_t x = Math16_Wrap(position.x + part * 48 + col * 8);
                 if (x <= 0 || x >= 416 || y < 16) {
                     continue;
                 }
@@ -189,8 +187,7 @@ static void M_ExplosionCircle(
         if (cleanup) {
             Background_Mark(g_BackgroundPages->scroll, left, top, size, size);
         } else {
-            int16_t rolled =
-                Math16_Wrap((int32_t)top + g_BackgroundPages->scroll);
+            int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
             if (rolled >= 400) {
                 rolled -= 400;
             }
@@ -216,8 +213,7 @@ static void M_ExplosionBurst(
         if (cleanup) {
             Background_Mark(g_BackgroundPages->scroll, left, top, 16, 16);
         } else if (left > 16) {
-            int16_t rolled =
-                Math16_Wrap((int32_t)top + g_BackgroundPages->scroll);
+            int16_t rolled = Math16_Wrap(top + g_BackgroundPages->scroll);
             if (rolled >= 400) {
                 rolled -= 400;
             }
@@ -244,7 +240,7 @@ void Boss_DrawExplosion(
         if (frame == 1) {
             Audio_PlayEffect(SOUND_EFFECT_EXPLOSION);
         }
-        center_x = Math16_Wrap((int32_t)center_x + 7);
+        center_x = Math16_Wrap(center_x + 7);
         if (frame >= 2) {
             M_ExplosionCircle(
                 center_x, center_y, (int16_t)(240 - (frame - 2) * 8), true);
@@ -435,7 +431,7 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
     const ENTITY_POINT option = g_Player->option[g_BackgroundPages->back];
     const PATTERN *const pattern = &patterns->entries[72];
     Draw_SpriteRollTiny(pattern, option.x, option.y);
-    Draw_SpriteRollTiny(pattern, Math16_Wrap((int32_t)option.x + 48), option.y);
+    Draw_SpriteRollTiny(pattern, Math16_Wrap(option.x + 48), option.y);
     m_Flow.prepared = true;
     return true;
 }
