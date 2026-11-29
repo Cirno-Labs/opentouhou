@@ -4,10 +4,9 @@
 #include "tests/th02/fakes/boss.h"
 #include "tests/th02/fakes/enemies.h"
 #include "tests/th02/fakes/fake.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_stage.h"
-#include "th02/assets/fields.h"
+#include "tests/th02/th02_tram.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/stage.h"
@@ -205,11 +204,11 @@ TEST(world_setters_and_reset_store_their_fields)
 
 static void M_MakeText(
     const uint8_t *const bytes, const size_t size,
-    const ALLOCATOR *const allocator, TRAM_TEXT *const out)
+    const ALLOCATOR *const allocator, TEXT_STRING *const out)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    CHECK(Result_Ignore(Fields_ReadTram(&reader, size, allocator, out)));
+    CHECK(Result_Ignore(Text_ReadString(&reader, size, allocator, out)));
     Reader_Close(&reader);
 }
 
@@ -243,29 +242,30 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
     for (uint8_t stage = 0; stage < 6; stage++) {
         Text_InitRam();
         Stage_BeginTitle(&assets, stage, false);
-        CHECK_EQ_INT(fake_Tram.codes[12 * 80 + 22], 0);
+        CHECK_EQ_INT(TestTram_Code(12 * 80 + 22), 0);
         Stage_RevealTitle();
         CHECK_EQ_INT(
-            fake_Tram.attributes[12 * 80 + (stage == 5 ? 16 : 22)], 0xc1);
-        CHECK_EQ_INT(fake_Tram.codes[13 * 80 + 18], 'A' + stage);
+            TestTram_Attribute(12 * 80 + (stage == 5 ? 16 : 22)), 0xc1);
+        CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), 'A' + stage);
         Stage_UpdateTitle(159);
-        CHECK_EQ_INT(fake_Tram.codes[13 * 80 + 18], 'A' + stage);
+        CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), 'A' + stage);
         Stage_UpdateMusicTitle();
-        CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 26], 'G' + stage * 2);
+        CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'G' + stage * 2);
         for (unsigned i = 0; i < 157; i++) {
             Stage_UpdateMusicTitle();
         }
-        CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 26], 'G' + stage * 2);
+        CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'G' + stage * 2);
         Stage_UpdateMusicTitle();
-        CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 26], ' ');
+        CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), ' ');
         Stage_UpdateTitle(160);
-        CHECK_EQ_INT(fake_Tram.codes[13 * 80 + 18], ' ');
-        fake_Tram.codes[13 * 80 + 18] = 'Z';
+        CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), ' ');
+        const TEXT_CHARACTER z = { .code = 'Z', .wide = false };
+        Text_PutCharacter(18, 13, &z, TestTram_Attribute(13 * 80 + 18));
         Stage_UpdateTitle(160);
-        CHECK_EQ_INT(fake_Tram.codes[13 * 80 + 18], 'Z');
+        CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), 'Z');
         Stage_BeginBossTitle();
         Stage_UpdateMusicTitle();
-        CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 26], 'H' + stage * 2);
+        CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'H' + stage * 2);
     }
     Scripts_FreeStageTitles(&assets);
 }
@@ -278,13 +278,14 @@ TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
     Text_InitRam();
     Stage_BeginTitle(&assets, 2, true);
     Stage_RevealTitle();
-    const TRAM before = fake_Tram;
+    static TEST_TRAM before;
+    TestTram_Read(&before);
     Stage_UpdateMusicTitle();
     Stage_UpdateTitle(160);
-    CHECK(memcmp(&fake_Tram, &before, sizeof(fake_Tram)) == 0);
-    CHECK_EQ_INT(fake_Tram.attributes[12 * 80 + 18], 0xc3);
+    CHECK(TestTram_Equals(&before));
+    CHECK_EQ_INT(TestTram_Attribute(12 * 80 + 18), 0xc3);
     Stage_BeginBossTitle();
     Stage_UpdateMusicTitle();
-    CHECK_EQ_INT(fake_Tram.codes[23 * 80 + 26], 'L');
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'L');
     Scripts_FreeStageTitles(&assets);
 }

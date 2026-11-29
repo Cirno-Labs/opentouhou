@@ -53,7 +53,7 @@ static void M_Door(void)
 {
     const uint8_t step = m_Title.door_step++;
     if (step < 40) {
-        const TRAM_CHARACTER space = { .code = ' ' };
+        const TEXT_CHARACTER space = { .code = ' ' };
         for (uint16_t y = 0; y < TRAM_ROWS; y++) {
             Text_PutCharacter(39 - step, y, &space, TRAM_WHITE);
             Text_PutCharacter(40 + step, y, &space, TRAM_WHITE);
@@ -121,7 +121,7 @@ void Title_Begin(const TITLE_ASSETS *const assets, const uint8_t demo_num)
     m_Title.demo_num = demo_num;
 }
 
-TITLE_EVENTS Title_Step(void)
+TITLE_EVENTS Title_Update(void)
 {
     TITLE_EVENTS events = { .demo_num = m_Title.demo_num };
     if (m_Title.phase == TITLE_DONE) {
@@ -160,15 +160,16 @@ TITLE_EVENTS Title_Step(void)
         m_Title.phase = TITLE_HOLD;
         break;
     case TITLE_HOLD: {
-        const TITLE_FLASH_EVENTS flash = M_BeginFlash(m_Title.assets->flash);
-        Audio_ForceEffect(flash.force_effect);
+        const TITLE_FLASH_EVENTS flash_events =
+            M_BeginFlash(m_Title.assets->flash);
+        Audio_ForceEffect(flash_events.force_effect);
         m_Title.phase = TITLE_FLASHING;
         break;
     }
     case TITLE_FLASHING: {
-        const TITLE_FLASH_EVENTS flash = M_AdvanceFlash();
-        if (flash.complete) {
-            events.release_images = flash.release_images ? 0x1c : 0;
+        const TITLE_FLASH_EVENTS flash_events = M_AdvanceFlash();
+        if (flash_events.complete) {
+            events.release_images = flash_events.release_images ? 0x1c : 0;
             m_Title.phase = TITLE_CREDITS;
         } else {
             events.wait = TITLE_WAIT_FRAMES;

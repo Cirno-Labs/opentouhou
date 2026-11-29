@@ -17,14 +17,14 @@ void Fonts_Close(TEXT_FONT *font)
     Fake_Called("Fonts_Close");
 }
 
-TRAM_FONT Fonts_Tram(const TEXT_FONT *font)
+FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font)
 {
-    Fake_Called("Fonts_Tram");
-    return (TRAM_FONT) {};
+    Fake_Called("Fonts_GetTramLoader");
+    return (FONTS_TRAM_LOADER) {};
 }
 
-DRAW_TEXT_FONT Fonts_Graphics(TEXT_FONT *font)
+FONTS_GLYPH_LOADER Fonts_GetGlyphLoader(TEXT_FONT *font)
 {
-    Fake_Called("Fonts_Graphics");
-    return (DRAW_TEXT_FONT) {};
+    Fake_Called("Fonts_GetGlyphLoader");
+    return (FONTS_GLYPH_LOADER) {};
 }

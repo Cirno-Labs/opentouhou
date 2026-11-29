@@ -51,4 +51,4 @@ void Title_Init(void);
 void Title_Begin(const TITLE_ASSETS *assets, uint8_t demo_num);
 
 // Runs to the next frame wait or VSync wait.
-TITLE_EVENTS Title_Step(void);
+TITLE_EVENTS Title_Update(void);

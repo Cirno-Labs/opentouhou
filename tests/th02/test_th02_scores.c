@@ -23,16 +23,16 @@ static void M_BeginEntry(
     memset(f, 0, sizeof(*f));
     TestSaves_Defaults(&f->scores);
     TestVSync_Set(0, 65530, 0);
-    const SCORE_RUN run = { .score = score,
-                            .stage = ending ? 127 : 2,
-                            .shot_type = 2,
-                            .year = 2026,
-                            .day = 22,
-                            .month = 11 };
+    const SCORES_RUN run = { .score = score,
+                             .stage = ending ? 127 : 2,
+                             .shot_type = 2,
+                             .year = 2026,
+                             .day = 22,
+                             .month = 11 };
     Scores_BeginEntry(&f->scores.sections[1], &run, ending, input);
 }
 
-static HIGH_SCORE_ENTRY_EVENTS M_Frame(const INPUT_SAMPLE *const input)
+static SCORES_ENTRY_EVENTS M_Frame(const INPUT_SAMPLE *const input)
 {
     Wait_VSync();
     return Scores_UpdateEntry(input);
@@ -51,27 +51,26 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         CHECK_EQ_INT(record->month, 11);
         CHECK_EQ_INT(record->day, 22);
         CHECK_EQ_INT(record->shot_type, 2);
-        HIGH_SCORE_ENTRY_EVENTS event = Scores_UpdateEntry(&input);
-        CHECK_EQ_INT(event.result, HIGH_SCORE_ENTRY_FRAME);
-        CHECK_EQ_INT(Scores_UpdateEntry(&input).result, HIGH_SCORE_ENTRY_FRAME);
+        SCORES_ENTRY_EVENTS events = Scores_UpdateEntry(&input);
+        CHECK_EQ_INT(events.result, SCORES_ENTRY_FRAME);
+        CHECK_EQ_INT(Scores_UpdateEntry(&input).result, SCORES_ENTRY_FRAME);
         input.shot = false;
-        CHECK_EQ_INT(M_Frame(&input).result, HIGH_SCORE_ENTRY_FRAME);
-        CHECK_EQ_INT(M_Frame(&input).result, HIGH_SCORE_ENTRY_FRAME);
+        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_FRAME);
+        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_FRAME);
         input.shot = true;
-        event = M_Frame(&input);
-        CHECK_EQ_INT(event.result, HIGH_SCORE_ENTRY_FRAME);
+        events = M_Frame(&input);
+        CHECK_EQ_INT(events.result, SCORES_ENTRY_FRAME);
         CHECK_EQ_INT(record->name_glyphs[0], 0xaa);
         input.shot = false;
         M_Frame(&input);
         M_Frame(&input);
         input.cancel = true;
-        event = M_Frame(&input);
-        CHECK_EQ_INT(event.result, HIGH_SCORE_ENTRY_COMPLETE);
-        CHECK(event.save_section);
+        events = M_Frame(&input);
+        CHECK_EQ_INT(events.result, SCORES_ENTRY_COMPLETE);
+        CHECK(events.save_section);
         CHECK_EQ_INT(g_VSync->count2, 0);
         CHECK(!Scores_UpdateEntry(nullptr).save_section);
-        CHECK_EQ_INT(
-            Scores_UpdateEntry(nullptr).result, HIGH_SCORE_ENTRY_COMPLETE);
+        CHECK_EQ_INT(Scores_UpdateEntry(nullptr).result, SCORES_ENTRY_COMPLETE);
         CHECK_EQ_INT(f.scores.sections[0].records[0].score, 10000);
         CHECK_EQ_INT(f.scores.sections[2].records[0].score, 10000);
     }
@@ -84,20 +83,20 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
     M_BeginEntry(&f, 999, false, &input);
     const HIGH_SCORES saved = f.scores;
     for (size_t frame = 0; frame < 8; frame++) {
-        CHECK_EQ_INT(M_Frame(&input).result, HIGH_SCORE_ENTRY_WAIT_KEY);
+        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_WAIT_KEY);
     }
     input.shot = false;
     input.space = true;
     for (size_t frame = 0; frame < 4; frame++) {
-        CHECK_EQ_INT(M_Frame(&input).result, HIGH_SCORE_ENTRY_WAIT_KEY);
+        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_WAIT_KEY);
     }
     input.space = false;
     input.shot = true;
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
-        const HIGH_SCORE_ENTRY_EVENTS event = M_Frame(&input);
-        CHECK(!event.save_section);
-        done = event.result == HIGH_SCORE_ENTRY_COMPLETE;
+        const SCORES_ENTRY_EVENTS events = M_Frame(&input);
+        CHECK(!events.save_section);
+        done = events.result == SCORES_ENTRY_COMPLETE;
     }
     CHECK(done);
     CHECK(memcmp(&saved, &f.scores, sizeof(saved)) == 0);
@@ -120,9 +119,9 @@ TEST(view_opening_key_must_be_released_before_a_later_press_exits)
         CHECK_EQ_INT(Scores_UpdateView(0x80).wait_frames, 1);
     }
     CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
-    const HIGH_SCORE_VIEW_EVENTS exit = Scores_UpdateView(0x1);
-    CHECK_EQ_INT(exit.wait_frames, 20);
-    CHECK(!exit.done);
+    const SCORES_VIEW_EVENTS events = Scores_UpdateView(0x1);
+    CHECK_EQ_INT(events.wait_frames, 20);
+    CHECK(!events.done);
     CHECK(Scores_UpdateView(0xffff).done);
     CHECK(Scores_UpdateView(0).done);
 }
@@ -153,7 +152,7 @@ TEST(view_any_nonzero_gameplay_mask_exits_after_a_clear_poll)
 typedef struct {
     HIGH_SCORES scores;
     SETTINGS settings;
-    HIGH_SCORE_VIEW_ASSETS assets;
+    SCORES_VIEW_ASSETS assets;
     uint8_t logo[160];
 } VIEW_FIXTURE;
 

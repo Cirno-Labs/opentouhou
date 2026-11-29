@@ -98,7 +98,7 @@ static MAIN_MENU_EVENTS M_Edge(const uint16_t keys)
     Wait_VSync();
     const OPENING_EVENTS events = Opening_Update(true, keys, false);
     m_Saves += events.save_settings;
-    return events.menu;
+    return events.menu_events;
 }
 
 static void M_Menu(void)
@@ -106,7 +106,7 @@ static void M_Menu(void)
     for (size_t i = 0; i < 250 && !Opening_GetSample().in_menu; i++) {
         Wait_VSync();
         const MAIN_MENU_EVENTS events =
-            Opening_Update(true, 0, Opening_GetSample().logo).menu;
+            Opening_Update(true, 0, Opening_GetSample().logo).menu_events;
         CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
     }
     CHECK(Opening_GetSample().in_menu);
@@ -124,11 +124,11 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         if (edge) {
             Wait_VSync();
         }
-        const OPENING_EVENTS opening = Opening_Update(edge, 0, false);
-        const MAIN_MENU_EVENTS events = opening.menu;
-        CHECK_EQ_INT(opening.hide_text, Opening_GetSample().logo);
-        CHECK_EQ_INT(events.action, MAIN_MENU_NONE);
-        CHECK(!events.quit);
+        const OPENING_EVENTS events = Opening_Update(edge, 0, false);
+        const MAIN_MENU_EVENTS menu_events = events.menu_events;
+        CHECK_EQ_INT(events.hide_text, Opening_GetSample().logo);
+        CHECK_EQ_INT(menu_events.action, MAIN_MENU_NONE);
+        CHECK(!menu_events.quit);
     }
     CHECK_EQ_INT(ticks, 693);
     CHECK_EQ_INT(g_VSync->edges, 651);
@@ -155,14 +155,14 @@ TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
     M_Edge(0);
     CHECK(Opening_GetSample().logo);
     M_Menu();
-    const MAIN_MENU_EVENTS pending = M_Edge(GAME_KEY_CANCEL);
-    CHECK(pending.wait_frame);
-    CHECK(!pending.quit);
+    const MAIN_MENU_EVENTS events = M_Edge(GAME_KEY_CANCEL);
+    CHECK(events.wait_frame);
+    CHECK(!events.quit);
     CHECK(Opening_GetSample().in_menu);
-    CHECK(!Opening_Update(false, 0, false).menu.quit);
+    CHECK(!Opening_Update(false, 0, false).menu_events.quit);
     CHECK(M_Edge(0).quit);
     CHECK(!Opening_GetSample().in_menu);
-    CHECK(Opening_Update(false, 0, false).menu.quit);
+    CHECK(Opening_Update(false, 0, false).menu_events.quit);
     Arena_Free(&fixture.arena);
 }
 

@@ -3,6 +3,7 @@
 // The options menu entered from the main menu: difficulty, music, lives,
 // bombs and the effects toggle.
 
+#include "th02/assets/fonts.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/screens/menu.h"
@@ -10,19 +11,19 @@
 #include "th02/session.h"
 #include "th02/settings.h"
 
-typedef DRAW_TEXT OPTIONS_MENU_TEXT;
+typedef FONTS_TEXT OPTIONS_TEXT;
 
 typedef struct {
     bool ready;
     bool input;
-} OPTIONS_MENU_SAMPLE;
+} OPTIONS_SAMPLE;
 
 typedef struct {
     bool wait_frame;
     bool return_main;
     // The menu's ready and input gates after the update.
-    OPTIONS_MENU_SAMPLE sample;
-} OPTIONS_MENU_EVENTS;
+    OPTIONS_SAMPLE sample;
+} OPTIONS_EVENTS;
 
 // What the main menu hands the options menu: the shared state the main
 // menu owns, and the nav and idle counter the two menus share.
@@ -30,13 +31,13 @@ typedef struct {
     SESSION *session;
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
-    const OPTIONS_MENU_TEXT *text;
+    const OPTIONS_TEXT *text;
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;
     MENU_NAV *nav;
     uint16_t *idle_frame;
-} OPTIONS_MENU_CONTEXT;
+} OPTIONS_CONTEXT;
 
 void Options_Init(void);
-void Options_Begin(const OPTIONS_MENU_CONTEXT *context);
-OPTIONS_MENU_EVENTS Options_Update(uint16_t keys);
+void Options_Begin(const OPTIONS_CONTEXT *context);
+OPTIONS_EVENTS Options_Update(uint16_t keys);

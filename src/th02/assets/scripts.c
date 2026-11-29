@@ -6,7 +6,7 @@
 
 #include <string.h>
 
-// MAIN.EXE's five pause labels (DGROUP), Shift-JIS, in PAUSE_MENU_DRAW_KIND
+// MAIN.EXE's five pause labels (DGROUP), Shift-JIS, in PAUSE_DRAW_KIND
 // order (Resume, Quit, Prompt, No, Yes), baked in without their zero
 // terminator.
 static const uint8_t m_Resume[] = { 0x83, 0x51, 0x81, 0x5b, 0x83,
@@ -30,16 +30,16 @@ static const uint8_t m_Yes[] = {
 
 static RESULT M_Text(
     const uint8_t *const bytes, const size_t size,
-    const ALLOCATOR *const allocator, TRAM_TEXT *const out)
+    const ALLOCATOR *const allocator, TEXT_STRING *const out)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result = Fields_ReadTram(&reader, size, allocator, out);
+    const RESULT result = Text_ReadString(&reader, size, allocator, out);
     Reader_Close(&reader);
     return result;
 }
 
-static RESULT M_LoadPause(PAUSE_MENU_ASSETS *const assets)
+static RESULT M_LoadPause(PAUSE_ASSETS *const assets)
 {
     MUST(M_Text(
         m_Resume, sizeof(m_Resume), &assets->allocator, &assets->labels[0]));
@@ -53,7 +53,7 @@ static RESULT M_LoadPause(PAUSE_MENU_ASSETS *const assets)
 }
 
 RESULT Scripts_LoadPauseLabels(
-    const ALLOCATOR *const allocator, PAUSE_MENU_ASSETS *const out)
+    const ALLOCATOR *const allocator, PAUSE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
@@ -64,10 +64,10 @@ RESULT Scripts_LoadPauseLabels(
     return result;
 }
 
-void Scripts_FreePauseLabels(PAUSE_MENU_ASSETS *const assets)
+void Scripts_FreePauseLabels(PAUSE_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(assets->labels); i++) {
-        const TRAM_TEXT *const text = &assets->labels[i];
+        const TEXT_STRING *const text = &assets->labels[i];
         if (text->text != nullptr) {
             Allocator_Free(
                 &assets->allocator, (void *)text->text, strlen(text->text) + 1);
@@ -79,7 +79,7 @@ void Scripts_FreePauseLabels(PAUSE_MENU_ASSETS *const assets)
     memset(assets, 0, sizeof(*assets));
 }
 
-static TRAM_TEXT *M_Field(STAGE_BONUS_ASSETS *const assets, const size_t index)
+static TEXT_STRING *M_Field(BONUS_ASSETS *const assets, const size_t index)
 {
     if (index < ARRAY_SIZE(assets->labels)) {
         return &assets->labels[index];
@@ -90,7 +90,7 @@ static TRAM_TEXT *M_Field(STAGE_BONUS_ASSETS *const assets, const size_t index)
 }
 
 // MAIN.EXE's 13 bonus/Extra labels (DGROUP), Shift-JIS, baked in verbatim
-// without their zero terminator (Fields_ReadTram takes an explicit size).
+// without their zero terminator (Text_ReadString takes an explicit size).
 static const uint8_t m_Labels[][12] = {
     { 0x20, 0x93, 0xef, 0x88, 0xd5, 0x93, 0x78 },
     { 0x83, 0x58, 0x83, 0x65, 0x81, 0x5b, 0x83, 0x57 },
@@ -109,7 +109,7 @@ static const uint8_t m_Times[] = { 0x81, 0x7e };
 static const uint8_t m_Equals[] = { 0x81, 0x81 };
 static const uint8_t m_LabelSizes[10] = { 7, 8, 4, 4, 10, 10, 6, 8, 8, 12 };
 
-static RESULT M_LoadBonus(STAGE_BONUS_ASSETS *const assets)
+static RESULT M_LoadBonus(BONUS_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Labels); i++) {
         MUST(M_Text(
@@ -124,7 +124,7 @@ static RESULT M_LoadBonus(STAGE_BONUS_ASSETS *const assets)
 }
 
 RESULT Scripts_LoadBonusLabels(
-    const ALLOCATOR *const allocator, STAGE_BONUS_ASSETS *const out)
+    const ALLOCATOR *const allocator, BONUS_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
@@ -135,10 +135,10 @@ RESULT Scripts_LoadBonusLabels(
     return result;
 }
 
-void Scripts_FreeBonusLabels(STAGE_BONUS_ASSETS *const assets)
+void Scripts_FreeBonusLabels(BONUS_ASSETS *const assets)
 {
     for (size_t i = 0; i < 13; i++) {
-        const TRAM_TEXT *const text = M_Field(assets, i);
+        const TEXT_STRING *const text = M_Field(assets, i);
         if (text->text != nullptr) {
             Allocator_Free(
                 &assets->allocator, (void *)text->text, strlen(text->text) + 1);
@@ -161,7 +161,7 @@ static RESULT M_Boxes(READER *const reader, DIALOGUE_ASSETS *const out)
     }
     for (uint8_t box = 0; box < out->count; box++) {
         for (size_t line = 0; line < 2; line++) {
-            MUST(Fields_ReadTram(
+            MUST(Text_ReadString(
                 reader, 36, &out->allocator, &out->boxes[box].lines[line]));
             Reader_Skip(reader, 4);
         }
@@ -186,7 +186,7 @@ static RESULT M_LoadDialogue(
     }
     Reader_OpenBuffer(&reader, blank, sizeof(blank), nullptr);
     const RESULT text =
-        Fields_ReadTram(&reader, sizeof(blank), &out->allocator, &out->blank);
+        Text_ReadString(&reader, sizeof(blank), &out->allocator, &out->blank);
     Reader_Close(&reader);
     MUST(text);
     MUST(Vfs_Open(files, "miko_k.mpn", VFS_IN_MEMORY, &reader));
@@ -198,7 +198,7 @@ static RESULT M_LoadDialogue(
 }
 
 static void M_FreeText(
-    const ALLOCATOR *const allocator, const TRAM_TEXT *const text)
+    const ALLOCATOR *const allocator, const TEXT_STRING *const text)
 {
     if (text->text != nullptr) {
         Allocator_Free(allocator, (void *)text->text, strlen(text->text) + 1);
@@ -288,12 +288,12 @@ static const uint8_t m_DigitCodes[10][2] = {
     { 0x82, 0x57 }, { 0x82, 0x58 },
 };
 
-static RESULT M_Digit(const uint8_t *const bytes, TRAM_CHARACTER *const digit)
+static RESULT M_Digit(const uint8_t *const bytes, TEXT_CHARACTER *const digit)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 2, nullptr);
-    TRAM_TEXT text;
-    const RESULT result = Fields_ReadTram(&reader, 2, &g_HeapAllocator, &text);
+    TEXT_STRING text;
+    const RESULT result = Text_ReadString(&reader, 2, &g_HeapAllocator, &text);
     Reader_Close(&reader);
     MUST(result);
     const bool valid = text.count == 1 && text.characters[0].wide;
@@ -351,7 +351,7 @@ RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *const out)
 }
 
 RESULT Scripts_LoadEndingStory(
-    READER *const reader, const DRAW_TEXT_FONT *const font,
+    READER *const reader, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const out)
 {
     *out = (ENDING_TEXT_SCRIPT) {};
@@ -361,11 +361,11 @@ RESULT Scripts_LoadEndingStory(
         size == 0 || size % 46 != 0 || size / 46 > 100,
         "Invalid ending text record count");
     const size_t count = size / 46;
-    DRAW_TEXT *const lines =
+    FONTS_TEXT *const lines =
         Allocator_AllocZ(allocator, count * sizeof(*lines));
     for (size_t i = 0; i < count; i++) {
         READER field = Reader_Slice(reader, 46);
-        const RESULT result = Fields_ReadGlyphs(
+        const RESULT result = Fonts_ReadGlyphs(
             &field, ENDING_TEXT_LINE_BYTES, font, allocator, &lines[i]);
         Reader_Close(&field);
         MUST(result);
@@ -375,8 +375,9 @@ RESULT Scripts_LoadEndingStory(
 }
 
 RESULT Scripts_LoadEndingVerdict(
-    READER *const story, READER *const titles, const DRAW_TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const out)
+    READER *const story, READER *const titles,
+    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
+    ENDING_TEXT_SCRIPT *const out)
 {
     *out = (ENDING_TEXT_SCRIPT) {};
     MUST(Reader_Result(story));
@@ -393,11 +394,11 @@ RESULT Scripts_LoadEndingVerdict(
     if (IS_OK(result)) {
         result = Reader_Result(titles);
     }
-    DRAW_TEXT *const lines = Allocator_AllocZ(allocator, 12 * sizeof(*lines));
+    FONTS_TEXT *const lines = Allocator_AllocZ(allocator, 12 * sizeof(*lines));
     for (size_t i = 0; i < 12 && IS_OK(result); i++) {
         READER string;
         Reader_OpenBuffer(&string, bytes + i * 46, size + 1 - i * 46, nullptr);
-        result = Fields_ReadGlyphs(
+        result = Fonts_ReadGlyphs(
             &string, Reader_Remaining(&string), font, allocator, &lines[i]);
         Reader_Close(&string);
     }
@@ -466,7 +467,7 @@ static const uint8_t m_EndingRanks[4][8] = {
 };
 
 RESULT Scripts_LoadEndingLabels(
-    const DRAW_TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
     ENDING_LABELS *const out)
 {
     memset(out, 0, sizeof(*out));
@@ -475,7 +476,7 @@ RESULT Scripts_LoadEndingLabels(
         READER reader;
         Reader_OpenBuffer(
             &reader, m_EndingLabels[i], m_EndingLabelSizes[i], nullptr);
-        const RESULT result = Fields_ReadGlyphs(
+        const RESULT result = Fonts_ReadGlyphs(
             &reader, m_EndingLabelSizes[i], font, allocator, &labels.text[i]);
         Reader_Close(&reader);
         MUST(result);
@@ -561,7 +562,7 @@ static const uint8_t m_MusicBlank[27] = {
     0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
 };
 
-static TRAM_TEXT *M_TitleField(
+static TEXT_STRING *M_TitleField(
     STAGE_TITLE_ASSETS *const assets, const size_t index)
 {
     return index < 6  ? &assets->stages[index]
@@ -610,7 +611,7 @@ RESULT Scripts_LoadStageTitles(
 void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
 {
     for (size_t i = 0; i < 20; i++) {
-        const TRAM_TEXT *const text = M_TitleField(assets, i);
+        const TEXT_STRING *const text = M_TitleField(assets, i);
         if (text->text != nullptr) {
             Allocator_Free(
                 &assets->allocator, (void *)text->text, strlen(text->text) + 1);
@@ -623,9 +624,9 @@ void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
 }
 
 RESULT Scripts_LoadMusicComments(
-    VFS *const files, const DRAW_TEXT_FONT *const font,
+    VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, const size_t track_count,
-    const size_t lines_per_track, DRAW_TEXT *const out)
+    const size_t lines_per_track, FONTS_TEXT *const out)
 {
     READER comments;
     MUST(Vfs_Open(files, "music.txt", VFS_STREAM, &comments));
@@ -633,7 +634,7 @@ RESULT Scripts_LoadMusicComments(
     for (size_t i = 0; i < track_count * lines_per_track && IS_OK(result);
          i++) {
         READER field = Reader_Slice(&comments, 42);
-        result = Fields_ReadGlyphs(&field, 40, font, allocator, &out[i]);
+        result = Fonts_ReadGlyphs(&field, 40, font, allocator, &out[i]);
         Reader_Close(&field);
     }
     Reader_Close(&comments);

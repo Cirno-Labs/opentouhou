@@ -118,8 +118,8 @@ TEST(cancelled_start_cannot_apply_an_old_extra_credit_to_a_new_run)
     const SETTINGS settings = { .difficulty = 2, .lives = 4, .bombs = 3 };
     Session_BeginStart(true);
     Session_CancelStart();
-    const SESSION_EVENTS cancelled = Session_FinishStart(&session, &settings);
-    CHECK(!cancelled.save_settings && !cancelled.select_shot);
+    const SESSION_EVENTS events = Session_FinishStart(&session, &settings);
+    CHECK(!events.save_settings && !events.select_shot);
     M_Check(&session, &before);
     Session_BeginStart(false);
     CHECK(Session_FinishStart(&session, &settings).select_shot);

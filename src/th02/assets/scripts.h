@@ -4,40 +4,41 @@
 // masks: the pause menu's five lines, the bonus labels, the dialogue boxes
 // and portraits, both baked into MAIN.EXE and read from the data folder.
 
+#include "th02/assets/fonts.h"
 #include "th02/assets/tiles.h"
 #include "th02/display/text.h"
 
 #include "core/vfs.h"
 
 typedef struct {
-    TRAM_TEXT labels[5];
+    TEXT_STRING labels[5];
     ALLOCATOR allocator;
-} PAUSE_MENU_ASSETS;
+} PAUSE_ASSETS;
 
 typedef struct {
-    TRAM_TEXT labels[10];
-    TRAM_TEXT point;
-    TRAM_TEXT times;
-    TRAM_TEXT equals;
+    TEXT_STRING labels[10];
+    TEXT_STRING point;
+    TEXT_STRING times;
+    TEXT_STRING equals;
     ALLOCATOR allocator;
-} STAGE_BONUS_ASSETS;
+} BONUS_ASSETS;
 
 typedef struct {
-    TRAM_TEXT lines[2];
+    TEXT_STRING lines[2];
 } DIALOGUE_BOX;
 
 typedef struct {
     ALLOCATOR allocator;
     DIALOGUE_BOX *boxes;
     uint8_t count;
-    TRAM_TEXT blank;
+    TEXT_STRING blank;
     MPN faces;
 } DIALOGUE_ASSETS;
 
 #define ENDING_TEXT_LINE_BYTES 44
 
 typedef struct {
-    const DRAW_TEXT *lines;
+    const FONTS_TEXT *lines;
     uint16_t count;
 } ENDING_TEXT_SCRIPT;
 
@@ -66,7 +67,7 @@ typedef enum {
 } ENDING_LABEL;
 
 typedef struct {
-    DRAW_TEXT text[ENDING_LABEL_COUNT];
+    FONTS_TEXT text[ENDING_LABEL_COUNT];
     uint8_t ranks[4][8];
 } ENDING_LABELS;
 
@@ -82,14 +83,14 @@ typedef struct {
     uint8_t stage5_no_continue[17];
     uint8_t stage5_form_continued[5];
     uint8_t stage5_form_no_continue[4];
-    TRAM_CHARACTER digits[10];
+    TEXT_CHARACTER digits[10];
 } DIALOGUE_SCRIPTS;
 
 typedef struct {
-    TRAM_TEXT stages[6];
-    TRAM_TEXT music[12];
-    TRAM_TEXT blank;
-    TRAM_TEXT music_blank;
+    TEXT_STRING stages[6];
+    TEXT_STRING music[12];
+    TEXT_STRING blank;
+    TEXT_STRING music_blank;
     uint8_t stage_label[16];
     uint8_t extra_label[16];
     uint8_t demo_label[10];
@@ -98,18 +99,16 @@ typedef struct {
 } STAGE_TITLE_ASSETS;
 
 // Loads the pause labels; the allocator must free individually.
-RESULT Scripts_LoadPauseLabels(
-    const ALLOCATOR *allocator, PAUSE_MENU_ASSETS *out);
+RESULT Scripts_LoadPauseLabels(const ALLOCATOR *allocator, PAUSE_ASSETS *out);
 
 // Frees the labels once the pause menu closes; accepts zeroed storage.
-void Scripts_FreePauseLabels(PAUSE_MENU_ASSETS *assets);
+void Scripts_FreePauseLabels(PAUSE_ASSETS *assets);
 
 // Loads the bonus labels; the allocator must free individually.
-RESULT Scripts_LoadBonusLabels(
-    const ALLOCATOR *allocator, STAGE_BONUS_ASSETS *out);
+RESULT Scripts_LoadBonusLabels(const ALLOCATOR *allocator, BONUS_ASSETS *out);
 
 // Frees the labels; accepts an empty cache.
-void Scripts_FreeBonusLabels(STAGE_BONUS_ASSETS *assets);
+void Scripts_FreeBonusLabels(BONUS_ASSETS *assets);
 
 // Loads up to 64 80-byte boxes; the allocator must free individually.
 RESULT Scripts_LoadDialogue(
@@ -133,20 +132,21 @@ RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *out);
 // line with the first 40 decoded; out holds track_count*lines_per_track
 // entries in track-major order.
 RESULT Scripts_LoadMusicComments(
-    VFS *files, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
-    size_t track_count, size_t lines_per_track, DRAW_TEXT *out);
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    size_t track_count, size_t lines_per_track, FONTS_TEXT *out);
 
 // Loads 1..100 46-byte text records into a group that outlives the script.
 RESULT Scripts_LoadEndingStory(
-    READER *reader, const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator,
+    READER *reader, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     ENDING_TEXT_SCRIPT *out);
 
 // Overlays twelve verdict titles on the story's records, keeping CR/LF and
 // the following bytes up to each terminator, as retail does.
 RESULT Scripts_LoadEndingVerdict(
-    READER *story, READER *titles, const DRAW_TEXT_FONT *font,
+    READER *story, READER *titles, const FONTS_GLYPH_LOADER *font,
     const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
 
 // Copies the built-in ending labels and rank strings into the group.
 RESULT Scripts_LoadEndingLabels(
-    const DRAW_TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_LABELS *out);
+    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    ENDING_LABELS *out);

@@ -37,7 +37,7 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     SETTINGS settings = { 1, 1, 3, 2, false, true };
     M_Begin(&session, &settings);
     const int32_t before = session.frame;
-    OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_RIGHT);
+    OPTIONS_EVENTS events = Options_Update(GAME_KEY_RIGHT);
     CHECK(events.wait_frame && !events.return_main);
     CHECK_EQ_INT(settings.difficulty, 1);
     Options_Update(GAME_KEY_CANCEL);
@@ -95,14 +95,14 @@ TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
     M_Begin(&session, &settings);
     const int32_t before = session.frame;
     Options_Update(0);
-    const OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_CANCEL);
+    const OPTIONS_EVENTS events = Options_Update(GAME_KEY_CANCEL);
     CHECK(events.wait_frame && events.return_main);
     CHECK(!MainMenu_GetSample().in_options && !events.sample.ready);
     CHECK_EQ_INT(MainMenu_GetSample().selection, 3);
     CHECK_EQ_INT(session.frame, before + 2);
     CHECK(!Options_Update(GAME_KEY_CANCEL).wait_frame);
-    const MAIN_MENU_EVENTS back = MainMenu_Update(GAME_KEY_CANCEL);
-    CHECK(back.wait_frame && !back.quit);
+    const MAIN_MENU_EVENTS menu_events = MainMenu_Update(GAME_KEY_CANCEL);
+    CHECK(menu_events.wait_frame && !menu_events.quit);
     CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
     CHECK_EQ_INT(session.frame, before + 3);
 }
@@ -114,11 +114,11 @@ typedef struct {
     TITLE_ASSETS assets;
     SESSION session;
     SETTINGS settings;
-    OPTIONS_MENU_TEXT text[3];
+    OPTIONS_TEXT text[3];
     TRAM_CONSOLE console;
     MENU_NAV nav;
     uint16_t idle_frame;
-    OPTIONS_MENU_CONTEXT context;
+    OPTIONS_CONTEXT context;
 } RENDER_FIXTURE;
 
 static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
@@ -137,7 +137,7 @@ static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
     f->console.cursor_column = 31;
     f->console.cursor_row = 7;
     f->nav = (MENU_NAV) { .selection = selection, .in_option = true };
-    f->context = (OPTIONS_MENU_CONTEXT) {
+    f->context = (OPTIONS_CONTEXT) {
         .session = &f->session,
         .settings = &f->settings,
         .assets = &f->assets,

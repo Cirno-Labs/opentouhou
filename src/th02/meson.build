@@ -54,7 +54,6 @@ th02_lib = static_library(
   'settings.c',
   'assets/fonts.c',
   'screens/title.c',
-  'assets/fields.c',
   'display/video.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],

@@ -75,7 +75,7 @@ static void M_Delay(const uint16_t frames)
 static bool M_Title(void)
 {
     for (;;) {
-        const TITLE_EVENTS events = Title_Step();
+        const TITLE_EVENTS events = Title_Update();
         m_Opening.last_demo = events.demo_num;
         if (events.wait == TITLE_WAIT_FRAMES) {
             M_Delay(events.count);
@@ -96,7 +96,7 @@ static MAIN_MENU_EVENTS M_Resume(uint16_t keys);
 
 static MAIN_MENU_EVENTS M_Scores(const uint16_t keys)
 {
-    const HIGH_SCORE_VIEW_EVENTS events = Scores_UpdateView(keys);
+    const SCORES_VIEW_EVENTS events = Scores_UpdateView(keys);
     if (events.done) {
         return M_Resume(0);
     }
@@ -106,7 +106,7 @@ static MAIN_MENU_EVENTS M_Scores(const uint16_t keys)
 
 static MAIN_MENU_EVENTS M_ReturnScores(const uint16_t keys)
 {
-    const HIGH_SCORE_VIEW_EVENTS events = Scores_UpdateView(keys);
+    const SCORES_VIEW_EVENTS events = Scores_UpdateView(keys);
     if (events.done) {
         Video_ShowPage(0);
         Video_AccessPage(0);
@@ -177,11 +177,11 @@ static MAIN_MENU_EVENTS M_MenuEvents(
 {
     if ((events.action == MAIN_MENU_START || events.action == MAIN_MENU_EXTRA)
         && m_Opening.shots != nullptr) {
-        const SESSION_EVENTS start =
+        const SESSION_EVENTS start_events =
             Session_BeginStart(events.action == MAIN_MENU_EXTRA);
-        Audio_ForceEffect(start.force_effect);
+        Audio_ForceEffect(start_events.force_effect);
         m_Opening.program.phase = OPENING_START;
-        M_Delay(start.wait_frames);
+        M_Delay(start_events.wait_frames);
         return (MAIN_MENU_EVENTS) {};
     }
     if (events.action == MAIN_MENU_SCORES && m_Opening.scores != nullptr) {
@@ -335,14 +335,14 @@ static MAIN_MENU_EVENTS M_Update(
 // as part of the field when terminated.
 static RESULT M_LoadText(
     const char *const text, const bool terminated,
-    const ALLOCATOR *const allocator, TRAM_TEXT *const out)
+    const ALLOCATOR *const allocator, TEXT_STRING *const out)
 {
     char *bytes;
     MUST(Cp932_Encode(text, strlen(text), &bytes));
     const size_t size = strlen(bytes) + (terminated ? 1 : 0);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result = Fields_ReadTram(&reader, size, allocator, out);
+    const RESULT result = Text_ReadString(&reader, size, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -350,16 +350,15 @@ static RESULT M_LoadText(
 
 // Reads CP932 for text into a graphics text field.
 static RESULT M_LoadGraphicsText(
-    const char *const text, const DRAW_TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, DRAW_TEXT *const out)
+    const char *const text, const FONTS_GLYPH_LOADER *const font,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     char *bytes;
     MUST(Cp932_Encode(text, strlen(text), &bytes));
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result =
-        Fields_ReadGlyphs(&reader, size, font, allocator, out);
+    const RESULT result = Fonts_ReadGlyphs(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -395,7 +394,7 @@ static const char *const m_ShotTypes[] = {
 
 static RESULT M_LoadScores(
     VFS *const files, const ALLOCATOR *const allocator,
-    HIGH_SCORE_VIEW_ASSETS *const assets)
+    SCORES_VIEW_ASSETS *const assets)
 {
     PATTERN_BANK bank;
     MUST(Sprites_LoadScoreHeader(files, allocator, &bank));
@@ -439,7 +438,7 @@ static const char *const m_Shots[] = {
 };
 
 static RESULT M_LoadShots(
-    VFS *const files, const DRAW_TEXT_FONT *const font,
+    VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, SHOT_SELECT_ASSETS *const assets)
 {
     MUST(M_LoadImage(files, "tselect.pi", allocator, &assets->background));
@@ -456,7 +455,7 @@ static RESULT M_LoadShots(
             "%s must be 192 by 144 pixels", names[i]);
         assets->portraits[i] = image.view;
     }
-    DRAW_TEXT *const fields[] = {
+    FONTS_TEXT *const fields[] = {
         &assets->descriptions[0][0],
         &assets->descriptions[0][1],
         &assets->descriptions[0][2],
@@ -501,7 +500,7 @@ static const char *const m_MusicChoices[] = {
 };
 
 static RESULT M_LoadMusic(
-    VFS *const files, const DRAW_TEXT_FONT *const font,
+    VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {
     MUST(M_LoadImage(files, "op3.pi", allocator, &assets->background));
@@ -558,7 +557,7 @@ static RESULT M_LoadAll(
         assets->title.menu_palette[i] =
             (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
     }
-    const DRAW_TEXT_FONT view = Fonts_Graphics(font);
+    const FONTS_GLYPH_LOADER view = Fonts_GetGlyphLoader(font);
     for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
         MUST(M_LoadGraphicsText(
             m_Reduction[i], &view, allocator, &assets->reduction[i]));
@@ -642,11 +641,12 @@ void Opening_DemoStarted(const uint8_t demo)
 OPENING_EVENTS Opening_Update(
     const bool reference_edge, const uint16_t keys, const bool skip_logo)
 {
-    const MAIN_MENU_EVENTS menu = M_Update(reference_edge, keys, skip_logo);
+    const MAIN_MENU_EVENTS menu_events =
+        M_Update(reference_edge, keys, skip_logo);
     const bool save_settings = m_Opening.save_settings;
     m_Opening.save_settings = false;
     return (OPENING_EVENTS) {
-        .menu = menu,
+        .menu_events = menu_events,
         .hide_text = m_Opening.program.phase == OPENING_LOGO,
         .save_settings = save_settings,
     };

@@ -84,10 +84,10 @@ typedef struct {
     bool has_sprite_palette;
     BULLET_IMAGES bullets;
     STAGE_BACKDROP backdrop;
-    STAGE_BONUS_ASSETS bonus;
+    BONUS_ASSETS bonus;
     STAGE_TITLE_ASSETS titles;
     BOSS_ASSETS bosses;
-    PAUSE_MENU_ASSETS pause;
+    PAUSE_ASSETS pause;
 } GAMEPLAY_ASSETS;
 
 typedef struct {
@@ -134,8 +134,8 @@ RESULT Sprites_LoadBomb(
 // DOSBox-X, 876 paragraphs lower in a demo) and two gaiji backup glyphs.
 // The slack holds what the previous program left in that memory.
 void Sprites_BuildBombTail(
-    const TRAM_FONT *font, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
-    uint8_t out[BOMB_TAIL_SIZE]);
+    const FONTS_TRAM_LOADER *font, bool demo,
+    const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE]);
 
 // Fills slack with what a demo leaves where a game's slack lies: the end of
 // miko16.bft's 48th pattern, since a demo's blocks sit 876 paragraphs lower.

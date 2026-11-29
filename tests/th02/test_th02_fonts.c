@@ -19,13 +19,13 @@ static void M_SetCell(
 
 static RESULT M_ReadText(
     TEXT_FONT *const font, const uint8_t *const bytes, const size_t size,
-    const ALLOCATOR *const allocator, DRAW_TEXT *const out)
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
-    const DRAW_TEXT_FONT view = Fonts_Graphics(font);
+    const FONTS_GLYPH_LOADER view = Fonts_GetGlyphLoader(font);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     const RESULT result =
-        Fields_ReadGlyphs(&reader, size, &view, allocator, out);
+        Fonts_ReadGlyphs(&reader, size, &view, allocator, out);
     Reader_Close(&reader);
     return result;
 }
@@ -45,14 +45,14 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     ARENA arena;
     Arena_Init(&arena, "text font integration", 1024 * 1024);
     const uint8_t field[] = { 'A', 0x81, 0xe0, 0x87, 0x90 };
-    DRAW_TEXT text;
+    FONTS_TEXT text;
     CHECK(Result_Ignore(M_ReadText(
         &font, field, sizeof(field), Arena_Allocator(&arena), &text)));
     CHECK_EQ_INT(text.count, 3);
     CHECK_EQ_INT(text.glyphs[0].rows[0], 0x4000);
     CHECK_EQ_INT(text.glyphs[1].rows[0], 0x2001);
     CHECK_EQ_INT(text.glyphs[2].rows[0], 0x1002);
-    const TRAM_FONT view = Fonts_Tram(&font);
+    const FONTS_TRAM_LOADER view = Fonts_GetTramLoader(&font);
     CHECK_EQ_INT(view.row(view.context, 'A', false, 0), 0x8000);
     CHECK_EQ_INT(view.row(view.context, 0x6202, true, 0), 0x2001);
     CHECK_EQ_INT(view.row(view.context, 0x700d, true, 0), 0x1002);
@@ -109,11 +109,11 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     FontRegistry_AddFile("shnm8x16r.bdf", "test", half, sizeof(half) - 1);
     TEXT_FONT font;
     CHECK(Result_Ignore(Fonts_Open(&font)));
-    const TRAM_FONT font_view = Fonts_Tram(&font);
+    const FONTS_TRAM_LOADER font_view = Fonts_GetTramLoader(&font);
     CHECK_EQ_INT(font_view.row(font_view.context, 'A', false, 0), 0xa500);
-    const DRAW_TEXT_FONT graphics = Fonts_Graphics(&font);
+    const FONTS_GLYPH_LOADER graphics = Fonts_GetGlyphLoader(&font);
     uint16_t rows[16];
-    const DRAW_TEXT_CHARACTER character = { 0x0941, false, "A", 1 };
+    const FONTS_CHARACTER character = { 0x0941, false, "A", 1 };
     CHECK(Result_Ignore(graphics.load(graphics.context, &character, rows)));
     CHECK_EQ_INT(rows[0], 0xa500);
     Fonts_Close(&font);
@@ -134,7 +134,7 @@ TEST(missing_fonts_and_unsupported_graphics_selectors_fail_explicitly)
     ARENA arena;
     Arena_Init(&arena, "invalid text font selector", 8192);
     const uint8_t field[] = { 0xf0, 0x40 };
-    DRAW_TEXT text;
+    FONTS_TEXT text;
     CHECK(!Result_Ignore(M_ReadText(
         &font, field, sizeof(field), Arena_Allocator(&arena), &text)));
     CHECK_EQ_INT(arena.used, 0);

@@ -17,31 +17,31 @@ typedef struct {
     int16_t year;
     uint8_t day;
     uint8_t month;
-} SCORE_RUN;
+} SCORES_RUN;
 
 typedef enum {
-    HIGH_SCORE_ENTRY_INPUT,
-    HIGH_SCORE_ENTRY_FRAME,
-    HIGH_SCORE_ENTRY_WAIT_KEY,
-    HIGH_SCORE_ENTRY_COMPLETE,
-} HIGH_SCORE_ENTRY_RESULT;
+    SCORES_ENTRY_INPUT,
+    SCORES_ENTRY_FRAME,
+    SCORES_ENTRY_WAIT_KEY,
+    SCORES_ENTRY_COMPLETE,
+} SCORES_ENTRY_RESULT;
 
 typedef struct {
-    HIGH_SCORE_ENTRY_RESULT result;
+    SCORES_ENTRY_RESULT result;
     bool save_section;
-} HIGH_SCORE_ENTRY_EVENTS;
+} SCORES_ENTRY_EVENTS;
 
 typedef struct {
     PATTERN logo[2];
     GFX_COLOR palette[16];
-    TRAM_TEXT header;
-    TRAM_TEXT shot_types[3];
-} HIGH_SCORE_VIEW_ASSETS;
+    TEXT_STRING header;
+    TEXT_STRING shot_types[3];
+} SCORES_VIEW_ASSETS;
 
 typedef struct {
     uint16_t wait_frames;
     bool done;
-} HIGH_SCORE_VIEW_EVENTS;
+} SCORES_VIEW_EVENTS;
 
 // Returns internal_score * 10 + continues with 32-bit wrap; ending scores
 // are already in these units.
@@ -52,11 +52,11 @@ void Scores_InitEntry(void);
 // Starts the name entry for a run's score and date; a score that does not
 // qualify only waits for release and press.
 void Scores_BeginEntry(
-    HIGH_SCORE_SECTION *section, const SCORE_RUN *run, bool ending,
+    HIGH_SCORE_SECTION *section, const SCORES_RUN *run, bool ending,
     const INPUT_SAMPLE *input);
 
 // Runs one frame; a completed entry requests save_section once.
-HIGH_SCORE_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input);
+SCORES_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input);
 
 void Scores_InitView(void);
 
@@ -64,7 +64,7 @@ void Scores_InitView(void);
 // run it without drawing.
 void Scores_BeginView(
     const HIGH_SCORES *scores, const SETTINGS *settings,
-    const HIGH_SCORE_VIEW_ASSETS *assets, uint16_t duration);
+    const SCORES_VIEW_ASSETS *assets, uint16_t duration);
 
 // Runs one frame; after a clear poll, the next nonzero mask exits.
-HIGH_SCORE_VIEW_EVENTS Scores_UpdateView(uint16_t keys);
+SCORES_VIEW_EVENTS Scores_UpdateView(uint16_t keys);
