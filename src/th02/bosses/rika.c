@@ -259,13 +259,13 @@ static void M_MidbossFire(const BOSS_STATE *const boss)
     }
 }
 
-static void M_InitCore(void)
+static void M_Init(void)
 {
     memset(&m_Rika, 0, sizeof(m_Rika));
     memset(&m_Midboss, 0, sizeof(m_Midboss));
 }
 
-static bool M_MidbossInvalidateCore(BOSS_STATE *const boss)
+static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 {
     const uint8_t back = g_Background->pages.back;
     const uint8_t front = g_Background->pages.front;
@@ -279,8 +279,9 @@ static bool M_MidbossInvalidateCore(BOSS_STATE *const boss)
     return m_Midboss.active;
 }
 
-static void M_MidbossUpdateCore(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
+static void M_MidbossUpdate(
+    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
+    const uint8_t rank)
 {
     RIKA_MIDBOSS *const midboss = &m_Midboss;
     ENTITY_POINT *const position = &boss->position[g_Background->pages.back];
@@ -349,7 +350,9 @@ static void M_MidbossUpdateCore(
     Draw_SpriteRoll(M_Pattern(patterns, midboss->sprite), position->x, rolled);
 }
 
-static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Begin(
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const SESSION *const session)
 {
     boss->angle = 32;
     boss->position[0].x = 192;
@@ -364,14 +367,14 @@ static void M_BeginCore(BOSS_STATE *const boss, const uint8_t rank)
     if (m_Rika.current.y >= 400) {
         m_Rika.current.y -= 400;
     }
-    const bool easy = rank == 0;
+    const bool easy = session->rank == 0;
     m_Rika.first_pattern = easy ? BULLET_AIMED : BULLET_FAN3_MEDIUM_AIMED;
     m_Rika.second_pattern = BULLET_FAN5_WIDE;
     m_Rika.mirrored_pattern = easy ? BULLET_SINGLE : BULLET_FAN2_MEDIUM;
     m_Rika.fire_mask = easy ? 7 : 3;
 }
 
-static void M_InvalidateCore(BOSS_STATE *const boss)
+static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     const uint8_t back = g_Background->pages.back;
     const uint8_t front = g_Background->pages.front;
@@ -383,9 +386,9 @@ static void M_InvalidateCore(BOSS_STATE *const boss)
     }
 }
 
-static BOSS_RESULT M_UpdateCore(
+static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t rank, const bool reduce_effects)
 {
     Shots_SetTarget(
         (ENTITY_POINT) { Math16_Wrap((int32_t)m_Rika.current.x + 24), 48 });
@@ -403,40 +406,8 @@ static BOSS_RESULT M_UpdateCore(
     return BOSS_RUNNING;
 }
 
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
-{
-    M_BeginCore(boss, (uint8_t)session->rank);
-}
-
-static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
-{
-    M_InvalidateCore(boss);
-}
-
-static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const BOSS_MUSIC *const music,
-    SESSION *const session, const INPUT_SAMPLE *const input)
-{
-    return M_UpdateCore(boss, patterns, (uint8_t)session->rank);
-}
-
-static bool M_MidbossInvalidate(BOSS_STATE *const boss)
-{
-    return M_MidbossInvalidateCore(boss);
-}
-
-static void M_MidbossUpdate(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
-{
-    M_MidbossUpdateCore(boss, patterns);
-}
-
 const BOSS_STRATEGY g_BossRika = {
-    .init = M_InitCore,
+    .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,
     .update = M_Update,
