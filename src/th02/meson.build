@@ -1,6 +1,6 @@
 th02_lib = static_library(
   'th02_lib',
-  'assets/archive.c',
+  'assets/data.c',
   'assets/sprites.c',
   'assets/pictures.c',
   'audio.c',
@@ -14,7 +14,6 @@ th02_lib = static_library(
   'dialogue.c',
   'screens/ending.c',
   'wait.c',
-  'assets/demos.c',
   'screens/game_over.c',
   'assets/stages.c',
   'stage.c',
@@ -33,7 +32,6 @@ th02_lib = static_library(
   'input.c',
   'screens/menu.c',
   'assets/tiles.c',
-  'assets/music.c',
   'screens/opening.c',
   'screens/options.c',
   'screens/main_menu.c',

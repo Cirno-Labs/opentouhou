@@ -3,7 +3,7 @@
 // The gameplay loop: running a stage from entry to its boss, pause, demo
 // playback and continues.
 
-#include "th02/assets/demos.h"
+#include "th02/assets/data.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/bosses/boss.h"

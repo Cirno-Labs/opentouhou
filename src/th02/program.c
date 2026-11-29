@@ -1,9 +1,7 @@
 #include "th02/program.h"
 
-#include "th02/assets/archive.h"
-#include "th02/assets/demos.h"
+#include "th02/assets/data.h"
 #include "th02/assets/fonts.h"
-#include "th02/assets/music.h"
 #include "th02/assets/saves.h"
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
@@ -101,7 +99,7 @@ typedef struct {
     uint64_t host_origin;
 } PROGRAM;
 
-static const char *const m_DataFiles[] = { "TOUHOU.DAT", "東方封魔.録" };
+static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 
 static PROGRAM m_Program;
 
@@ -267,7 +265,7 @@ static GAMEPLAY_MUSIC M_GameplayAudio(const bool demo)
 
 static RESULT M_LoadAssets(VFS *const files)
 {
-    MUST(Demos_Load(files, m_Program.assets.demos));
+    MUST(Data_LoadDemos(files, m_Program.assets.demos));
     RESULT result = Opening_Load(
         files, &m_Program.display.font,
         Arena_Allocator(&m_Program.assets.arena), &m_Program.assets.opening);
@@ -318,7 +316,7 @@ static RESULT M_LoadAssets(VFS *const files)
             &m_Program.assets.ending);
     }
     if (IS_OK(result)) {
-        result = Music_Load(
+        result = Data_LoadMusic(
             files, Arena_Allocator(&m_Program.assets.arena),
             &m_Program.assets.music);
     }
@@ -382,7 +380,7 @@ static RESULT M_Init(void)
     Wait_BeginApplication(&m_Program.clock);
     Arena_Init(&m_Program.assets.arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
-    MUST(Archive_Mount(files));
+    MUST(Data_MountArchive(files));
     MUST(Saves_LoadScores(
         files, Shell_GetUserFiles(), &m_Program.scenes.scores));
     Result_Log(
@@ -391,7 +389,7 @@ static RESULT M_Init(void)
     MUST(Fonts_Open(&m_Program.display.font));
     MUST(M_LoadAssets(files));
     PMD_EFFECTS *effect_bank;
-    MUST(Music_LoadEffects(
+    MUST(Data_LoadEffects(
         files, Arena_Allocator(&m_Program.assets.arena), &effect_bank));
     MUST(Pmd_Init(
         effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&m_Program.assets.arena),
