@@ -11,7 +11,7 @@
 
 #include <string.h>
 
-static const uint8_t m_Title[] = { 0xab, 0xb8, 0xb6, 0xbe, 0xbc, 0 };
+static const char m_Title[] = "BONUS";
 
 typedef struct {
     WAIT wait;
@@ -25,7 +25,7 @@ static void M_DrawTitle(void)
 {
     Hud_WipePlayfield();
     Palette_SetTone(62);
-    Text_PutGaijiString(24, 4, m_Title, 0xe1);
+    Text_PutGaijiString(24, 4, Text_ToGaiji(m_Title).glyphs, 0xe1);
 }
 
 static void M_DrawRow(
