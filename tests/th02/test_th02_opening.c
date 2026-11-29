@@ -476,6 +476,39 @@ TEST(
     Arena_Free(&f.arena);
 }
 
+static uint8_t M_IdleDemo(FIXTURE *const fixture)
+{
+    fixture->audio_count = 0;
+    M_Menu();
+    for (unsigned edge = 0; edge < 1000; edge++) {
+        fixture->audio_count = 0;
+        const MAIN_MENU_EVENTS events = M_Edge(0);
+        if (events.action == MAIN_MENU_DEMO) {
+            return events.demo;
+        }
+    }
+    return 0;
+}
+
+TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
+{
+    FIXTURE f;
+    M_Init(&f);
+    Saves_DefaultScores(&f.scores);
+    M_Begin(&f, &f.scores);
+    CHECK_EQ_INT(M_IdleDemo(&f), 1);
+    f.session.demo_num = 3;
+    Opening_BeginProgram();
+    CHECK_EQ_INT(M_IdleDemo(&f), 1);
+    f.session.demo_num = 1;
+    Opening_BeginProgram();
+    CHECK_EQ_INT(M_IdleDemo(&f), 2);
+    f.session.demo_num = 0;
+    Opening_BeginProgram();
+    CHECK_EQ_INT(M_IdleDemo(&f), 1);
+    Arena_Free(&f.arena);
+}
+
 TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
 {
     FIXTURE f;

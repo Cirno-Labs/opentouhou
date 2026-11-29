@@ -632,6 +632,7 @@ void Opening_BeginProgram(void)
     ShotSelect_Init();
     Scores_InitView();
     MusicRoom_Reset();
+    m_Opening.next_demo = (uint8_t)(m_Opening.session->demo_num % 3 + 1);
     M_BeginProgram();
 }
 
@@ -651,7 +652,6 @@ void Opening_BeginDemoReturn(const uint16_t keys)
 void Opening_DemoStarted(const uint8_t demo)
 {
     m_Opening.last_demo = demo;
-    m_Opening.next_demo = (uint8_t)(demo % 3 + 1);
 }
 
 OPENING_EVENTS Opening_Update(
