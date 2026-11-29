@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/input.h"
 #include "th02/screens/game_over.h"
@@ -44,9 +44,10 @@ TEST(overlays_and_animation_wait_before_accepting_held_input)
     CHECK_EQ_INT(g_Palette->tone, 100);
     for (size_t frame = 0; frame < 124; frame++) {
         CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT), GAME_OVER_WAIT);
-        const TRAM saved = fake_Tram;
+        static TEST_TRAM saved;
+        TestTram_Read(&saved);
         CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT), GAME_OVER_WAIT);
-        CHECK(memcmp(&saved, &fake_Tram, sizeof(saved)) == 0);
+        CHECK(TestTram_Equals(&saved));
         const GAME_OVER_RESULT result = M_Frame(GAME_KEY_SHOT);
         CHECK_EQ_INT(g_Palette->tone, frame < 41 ? 100 : 50);
         CHECK_EQ_INT(result, frame == 123 ? GAME_OVER_NAME : GAME_OVER_WAIT);
@@ -54,8 +55,8 @@ TEST(overlays_and_animation_wait_before_accepting_held_input)
     CHECK_EQ_INT(g_VSync->count2, 108);
     CHECK_EQ_INT(GameOver_Update(0), GAME_OVER_NAME);
     GameOver_Resume();
-    CHECK_EQ_INT(fake_Tram.attributes[14 * 80 + 24], 0xe5);
-    CHECK_EQ_INT(fake_Tram.attributes[15 * 80 + 25], 0xe1);
+    CHECK_EQ_INT(TestTram_Attribute(14 * 80 + 24), 0xe5);
+    CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 25), 0xe1);
     CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT), GAME_OVER_WAIT);
     CHECK_EQ_INT(M_Frame(GAME_KEY_OK), GAME_OVER_WAIT);
     CHECK_EQ_INT(M_Frame(0), GAME_OVER_WAIT);
@@ -73,8 +74,8 @@ TEST(down_wins_over_up_and_cancel_wins_over_confirmation)
         GameOver_Resume();
         CHECK_EQ_INT(GameOver_Update(0), GAME_OVER_WAIT);
         CHECK_EQ_INT(M_Frame(GAME_KEY_UP | GAME_KEY_DOWN), GAME_OVER_WAIT);
-        CHECK_EQ_INT(fake_Tram.attributes[14 * 80 + 24], 0xe1);
-        CHECK_EQ_INT(fake_Tram.attributes[15 * 80 + 25], 0xe5);
+        CHECK_EQ_INT(TestTram_Attribute(14 * 80 + 24), 0xe1);
+        CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 25), 0xe5);
         const uint16_t keys = cancel != 0
             ? GAME_KEY_UP | GAME_KEY_SHOT | GAME_KEY_CANCEL
             : GAME_KEY_OK;
