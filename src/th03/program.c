@@ -1,15 +1,21 @@
 #include "th03/program.h"
 
 #include "th03/assets/data.h"
+#include "th03/assets/music.h"
+#include "th03/assets/saves.h"
 #include "th03/input.h"
 #include "th03/version.h"
 #include "th03/wait.h"
+
+#include "core/base/arena.h"
 
 #include <string.h>
 
 typedef struct {
     PROGRAM_VIEW view;
     WAIT_CLOCK clock;
+    ARENA assets;
+    MUSIC_ASSETS music;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -26,6 +32,15 @@ static RESULT M_Init(void)
         "Invalid TH03 settings");
     Session_Init(&m_Program.view.session, &g_Settings);
     MUST(Data_MountArchives(Shell_GetFiles()));
+    Arena_Init(&m_Program.assets, "TH03 assets", 32 * 1024 * 1024);
+    MUST(MusicAssets_Load(
+        Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
+        &m_Program.music));
+    Result_Log(
+        Saves_LoadUnlocks(
+            Shell_GetFiles(), Shell_GetUserFiles(),
+            &m_Program.view.session.characters_unlocked),
+        LOG_LEVEL_WARNING);
     m_Program.view.initialized = true;
     return OK;
 }
@@ -46,6 +61,7 @@ static bool M_Tick(const void *const input)
 
 static void M_Shutdown(void)
 {
+    Arena_Free(&m_Program.assets);
     memset(&m_Program, 0, sizeof(m_Program));
 }
 

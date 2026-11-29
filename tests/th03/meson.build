@@ -1,10 +1,23 @@
-foreach name : ['input', 'random', 'session', 'program', 'wait', 'scheduler']
+foreach name : [
+  'input',
+  'random',
+  'session',
+  'program',
+  'wait',
+  'scheduler',
+  'sprites',
+  'scripts',
+]
   test(
     'th03/' + name,
     executable(
       'test_th03_' + name,
       'test_th03_' + name + '.c',
-      name == 'program' ? ['fakes/data.c'] + shell_null_files : [],
+      name == 'program' ? [
+        'fakes/data.c',
+        'fakes/music.c',
+        'fakes/saves.c',
+      ] + shell_null_files : [],
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],
       dependencies: [pc98_dep, test_deps, sdl3],
@@ -25,4 +38,17 @@ test(
   ),
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th03' / 'archives'},
+)
+
+
+test(
+  'th03/unlocks',
+  executable(
+    'test_th03_unlocks', 'test_th03_unlocks.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'},
 )

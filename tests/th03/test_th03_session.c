@@ -6,6 +6,7 @@ TEST(handoffs_preserve_resident_lifetimes)
     SESSION session;
     const SETTINGS settings = { .music = 1, .keys = 2, .rank = 3 };
     Session_Init(&session, &settings);
+    session.characters_unlocked = true;
     session.seed = 12345;
     session.paletted[0] = 17;
     session.opponent_tail = 87;
@@ -17,6 +18,7 @@ TEST(handoffs_preserve_resident_lifetimes)
     CHECK_EQ_INT(session.scores[0][0], 9);
     CHECK_EQ_INT(session.seed, 12345);
     CHECK_EQ_INT(session.opponent_tail, 87);
+    CHECK(session.characters_unlocked);
     CHECK(session.fast_title);
     CHECK(Result_Ignore(Session_ChooseOpponents(&session)));
     CHECK_EQ_INT(session.seed, 12345);
@@ -31,6 +33,7 @@ TEST(handoffs_preserve_resident_lifetimes)
     CHECK_EQ_INT(session.paletted[0], 17);
     CHECK_EQ_INT(session.seed, 12345);
     CHECK_EQ_INT(session.opponent_tail, 87);
+    CHECK(session.characters_unlocked);
 }
 
 TEST(all_characters_get_unique_early_opponents_and_fixed_final_pairings)

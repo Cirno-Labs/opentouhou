@@ -33,6 +33,7 @@ typedef struct {
     uint8_t demo;
     bool show_scores;
     bool fast_title;
+    bool characters_unlocked;
 } SESSION;
 
 void Session_Init(SESSION *session, const SETTINGS *settings);
