@@ -4,6 +4,7 @@
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/player.h"
+#include "th02/session.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -86,12 +87,12 @@ void Pillars_Init(void)
 
 void Pillars_BeginStage(const uint8_t stage)
 {
-    ASSERT(stage < 6);
+    ASSERT(stage < SESSION_STAGE_COUNT);
     for (size_t i = 0; i < PILLAR_COUNT; i++) {
         m_Pillars.slots[i].state = ENTITY_FREE;
     }
     m_Pillars.frames_new = 16;
-    m_Pillars.enabled = stage == 3 || stage == 5;
+    m_Pillars.enabled = stage == 3 || stage == SESSION_EXTRA_STAGE;
 }
 
 void Pillars_Enable(void)

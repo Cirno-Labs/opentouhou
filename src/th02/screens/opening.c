@@ -7,6 +7,7 @@
 #include "th02/display/text.h"
 #include "th02/screens/scores.h"
 #include "th02/screens/shot_select.h"
+#include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/cp932.h"
@@ -151,7 +152,8 @@ static MAIN_MENU_EVENTS M_Shots(const uint16_t keys)
         }
         if (events.wait == SHOT_SELECT_COMPLETE) {
             m_Opening.program.phase = OPENING_SUSPENDED;
-            return (MAIN_MENU_EVENTS) { .action = m_Opening.session->stage == 5
+            return (MAIN_MENU_EVENTS) { .action = m_Opening.session->stage
+                                                == SESSION_EXTRA_STAGE
                                             ? MAIN_MENU_EXTRA
                                             : MAIN_MENU_START };
         }
@@ -296,8 +298,9 @@ static MAIN_MENU_EVENTS M_Update(
         }
         ShotSelect_Begin(
             m_Opening.session, m_Opening.shots,
-            m_Opening.session->stage == 5 ? m_Opening.clears.extra
-                                          : m_Opening.clears.game);
+            m_Opening.session->stage == SESSION_EXTRA_STAGE
+                ? m_Opening.clears.extra
+                : m_Opening.clears.game);
         m_Opening.program.phase = OPENING_SHOT_FADE_IN;
         M_FadeWait();
         return (MAIN_MENU_EVENTS) {};
