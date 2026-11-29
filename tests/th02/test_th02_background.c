@@ -2,6 +2,7 @@
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
+#include "th02/playfield.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -363,7 +364,8 @@ static void M_ScrollFrame(const uint8_t speed)
 static void M_ScrollPages(void)
 {
     Background_ClearPages();
-    Background_ResetPages();
+    Playfield_Clear();
+    Playfield_ResetPages();
 }
 
 TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
@@ -473,21 +475,22 @@ TEST(page_scroll_setters_store_their_fields)
 {
     Background_Init();
     Background_SetScrollRate(2, 4);
-    Background_ResetPages();
+    Playfield_ResetPages();
     Background_StopCycling();
     CHECK_EQ_INT(g_Background->page_scroll.speed, 2);
     CHECK_EQ_INT(g_Background->page_scroll.interval, 4);
-    CHECK_EQ_INT(g_BackgroundPages->front, 1);
-    CHECK_EQ_INT(g_BackgroundPages->back, 0);
+    CHECK_EQ_INT(g_PlayfieldPages->front, 1);
+    CHECK_EQ_INT(g_PlayfieldPages->back, 0);
     CHECK_EQ_INT(g_Background->page_scroll.cycle, 255);
     Background_ClearPages();
+    Playfield_Clear();
     CHECK_EQ_INT(g_Background->page_scroll.speed, 0);
-    CHECK_EQ_INT(g_BackgroundPages->front, 0);
+    CHECK_EQ_INT(g_PlayfieldPages->front, 0);
     CHECK_EQ_INT(g_Background->page_scroll.cycle, 0);
     Background_ClearPageLines();
     Background_RewindPages();
     CHECK_EQ_INT(g_Background->page_scroll.page_lines[0], 0);
-    CHECK_EQ_INT(g_BackgroundPages->scroll, 0);
+    CHECK_EQ_INT(g_PlayfieldPages->scroll, 0);
     CHECK_EQ_INT(g_Background->page_scroll.address, 0);
 }
 

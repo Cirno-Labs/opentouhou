@@ -64,14 +64,9 @@ typedef struct {
     uint16_t sources[TILE_SOURCE_COUNT];
     uint8_t last_source;
     STAGE_SCROLL page_scroll;
-    PLAYFIELD_PAGES pages;
 } BACKGROUND;
 
 extern const BACKGROUND *const g_Background;
-
-// The current back and front pages and the scroll line, which everything
-// drawn on the playfield reads.
-extern const PLAYFIELD_PAGES *const g_BackgroundPages;
 
 // Clears the whole background, once per run.
 void Background_Init(void);
@@ -130,11 +125,9 @@ void Background_ClearPages(void);
 // Clears the row-change flag after the stage has consumed it.
 void Background_ClearRowChange(void);
 
-// Zeroes the page scroll's line and address, keeping its other fields.
+// Zeroes the playfield's scroll line and the page scroll's address,
+// keeping the page scroll's other fields.
 void Background_RewindPages(void);
-
-// Sets page scroll front to 1 and back to 0.
-void Background_ResetPages(void);
 
 // Clears only the page scroll's per-page lines.
 void Background_ClearPageLines(void);
@@ -155,9 +148,6 @@ void Background_AdvanceScroll(void);
 // Copies the new rows at the current speed, even when it differs from the
 // distance moved.
 void Background_FinishScroll(void);
-
-// Shows the back page and selects the other one after the stage wait.
-void Background_SwapScroll(void);
 
 // Draws the stage's eye backdrop and applies its palette, ignoring the
 // file's position and color key. Requires disabled charging.

@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/boss.h"
 #include "tests/th02/fakes/enemies.h"
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/playfield.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_stage.h"
 #include "tests/th02/th02_tram.h"
@@ -160,13 +161,13 @@ TEST(world_setters_and_reset_store_their_fields)
     CHECK_EQ_INT(g_Stage->world.extra_boss_frames, 9);
     Stage_ClearQuit();
     CHECK_EQ_INT(g_Stage->world.quit, 0);
-    fake_Background.pages.scroll = 50;
+    fake_Playfield.scroll = 50;
     Stage_Reset();
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     CHECK_EQ_INT(g_Stage->world.keys, 0);
     CHECK_EQ_INT(g_Stage->index, 3);
     CHECK_EQ_INT(Fake_CallCount("Background_ClearPages"), 1);
-    CHECK_EQ_INT(g_BackgroundPages->scroll, 0);
+    CHECK_EQ_INT(g_PlayfieldPages->scroll, 0);
 }
 
 static void M_MakeText(

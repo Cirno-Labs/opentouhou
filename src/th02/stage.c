@@ -7,6 +7,7 @@
 #include "th02/effects.h"
 #include "th02/enemies.h"
 #include "th02/pillars.h"
+#include "th02/playfield.h"
 
 #include "core/base/assert.h"
 
@@ -19,6 +20,7 @@ void Stage_Init(void)
 {
     memset(&m_Stage, 0, sizeof(m_Stage));
     Background_Init();
+    Playfield_Clear();
     Pillars_Init();
     Effects_InitWeather();
 }
@@ -35,6 +37,7 @@ void Stage_Reset(void)
 {
     memset(&m_Stage.world, 0, sizeof(m_Stage.world));
     Background_ClearPages();
+    Playfield_Clear();
 }
 
 void Stage_SetKeys(const uint16_t keys)
@@ -161,7 +164,7 @@ void Stage_InvalidateBoss(const uint8_t stage, const bool reduce_effects)
 void Stage_InvalidateEnemies(void)
 {
     if (m_Flow.enemy_updates) {
-        Enemies_Invalidate(*g_BackgroundPages);
+        Enemies_Invalidate(*g_PlayfieldPages);
     }
 }
 
@@ -169,7 +172,7 @@ void Stage_UpdateEffects(void)
 {
     if (m_Flow.after_tile_effect) {
         Effects_UpdateWeather(
-            *g_BackgroundPages, g_Stage->index, g_Stage->reduce_effects,
+            *g_PlayfieldPages, g_Stage->index, g_Stage->reduce_effects,
             &m_Stage.world.slowdown);
     }
 }
@@ -180,7 +183,7 @@ void Stage_UpdateEnemies(
 {
     if (m_Flow.enemy_updates) {
         Enemies_Update(
-            *g_BackgroundPages, g_Background->page_scroll.moved, data, patterns,
+            *g_PlayfieldPages, g_Background->page_scroll.moved, data, patterns,
             g_Stage->world.frame, rank, 1);
     }
 }
