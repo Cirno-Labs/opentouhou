@@ -1257,10 +1257,11 @@ static void M_DrawBodyFlash(
     M_DrawBody(boss, patterns);
 }
 
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
+static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
+    const SESSION *const session = fight->session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,
@@ -1384,9 +1385,11 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
 }
 
 static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank, const bool reduce_effects)
+    BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    const PATTERN_BANK *const patterns = fight->patterns;
+    const uint8_t rank = (uint8_t)fight->session->rank;
+    const bool reduce_effects = fight->session->reduce_effects;
     if (m_Mima.phase != MIMA_FORM && m_Mima.phase != MIMA_POST) {
         M_Control(boss, patterns, rank, reduce_effects);
     }
@@ -1627,27 +1630,33 @@ static bool M_RunScript(
 }
 
 static void M_TalkBegin(
-    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session,
-    const bool post)
+    BOSS_TALK *const talk, BOSS_STATE *const boss,
+    const BOSS_FIGHT *const fight, const bool post)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
+    const SESSION *const session = fight->session;
     M_BeginScript(
         talk, patterns, assets, session->continues_used, MIMA_SCRIPT_PRE);
 }
 
 static bool M_TalkUpdate(
-    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session,
-    const bool post, const INPUT_SAMPLE *const input)
+    BOSS_TALK *const talk, BOSS_STATE *const boss,
+    const BOSS_FIGHT *const fight, const bool post,
+    const INPUT_SAMPLE *const input)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
     return M_RunScript(talk, boss, patterns, assets, input);
 }
 
 static BOSS_RESULT M_Transition(
-    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    BOSS_TALK *const talk, BOSS_STATE *const boss,
+    const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
+    SESSION *const session = fight->session;
     if (assets->stages[4].boxes == nullptr) {
         return BOSS_WAIT;
     }

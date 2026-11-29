@@ -1342,10 +1342,11 @@ static void M_DrawScene(
     Player_DrawScene(patterns);
 }
 
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
+static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
+    const SESSION *const session = fight->session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,
@@ -1394,9 +1395,11 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 }
 
 static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank, const bool reduce_effects)
+    BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    const PATTERN_BANK *const patterns = fight->patterns;
+    const uint8_t rank = (uint8_t)fight->session->rank;
+    const bool reduce_effects = fight->session->reduce_effects;
     MARISA *const marisa = &m_Marisa;
     int i;
     int16_t left;
@@ -1524,10 +1527,12 @@ typedef enum {
 static MARISA_TALK_PHASE m_TalkPhase;
 
 static void M_TalkBegin(
-    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session,
-    const bool post)
+    BOSS_TALK *const talk, BOSS_STATE *const boss,
+    const BOSS_FIGHT *const fight, const bool post)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
+    const SESSION *const session = fight->session;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     Dialogue_BeginPart(
         &talk->sequence, patterns, &assets->stages[session->stage],
@@ -1537,10 +1542,13 @@ static void M_TalkBegin(
 }
 
 static bool M_TalkUpdate(
-    BOSS_TALK *const talk, BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session,
-    const bool post, const INPUT_SAMPLE *const input)
+    BOSS_TALK *const talk, BOSS_STATE *const boss,
+    const BOSS_FIGHT *const fight, const bool post,
+    const INPUT_SAMPLE *const input)
 {
+    PATTERN_BANK *const patterns = fight->patterns;
+    const BOSS_ASSETS *const assets = fight->assets;
+    const SESSION *const session = fight->session;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     DIALOGUE_SEQUENCE *const sequence = &talk->sequence;
     while (true) {

@@ -28,6 +28,14 @@ typedef struct {
     uint8_t angle;
 } BOSS_STATE;
 
+// The banks and the session that one fight runs with, from Boss_BeginFight
+// to its Boss_EndFight.
+typedef struct {
+    PATTERN_BANK *patterns;
+    const BOSS_ASSETS *assets;
+    SESSION *session;
+} BOSS_FIGHT;
+
 // The dialogue state that every boss talk shares, reset at stage entry.
 typedef struct {
     DIALOGUE_SEQUENCE sequence;
@@ -72,12 +80,10 @@ typedef struct {
 // flow. The keys go to the stage after each update, as in the common flow.
 typedef struct {
     void (*begin)(
-        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, const SESSION *session, bool post);
+        BOSS_TALK *talk, BOSS_STATE *boss, const BOSS_FIGHT *fight, bool post);
     // Returns true when the dialogue is done.
     bool (*update)(
-        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, const SESSION *session, bool post,
+        BOSS_TALK *talk, BOSS_STATE *boss, const BOSS_FIGHT *fight, bool post,
         const INPUT_SAMPLE *input);
 } BOSS_TALK_CUSTOM;
 
@@ -87,18 +93,14 @@ typedef struct {
     void (*init)(void);
     // Starts the fight after the pre-fight dialogue; places the boss itself
     // when the stage has no dialogue text.
-    void (*begin)(
-        BOSS_STATE *boss, PATTERN_BANK *patterns, const BOSS_ASSETS *assets,
-        const SESSION *session);
+    void (*begin)(BOSS_STATE *boss, const BOSS_FIGHT *fight);
     void (*invalidate)(BOSS_STATE *boss, bool reduce_effects);
-    BOSS_RESULT (*update)(
-        BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank,
-        bool reduce_effects);
+    BOSS_RESULT (*update)(BOSS_STATE *boss, const BOSS_FIGHT *fight);
     // Runs the boss's mid-fight dialogue (Mima's form change) while its
     // update returns BOSS_WAIT, and returns the fight's result instead.
     BOSS_RESULT (*transition)(
-        BOSS_TALK *talk, BOSS_STATE *boss, PATTERN_BANK *patterns,
-        const BOSS_ASSETS *assets, SESSION *session, const INPUT_SAMPLE *input);
+        BOSS_TALK *talk, BOSS_STATE *boss, const BOSS_FIGHT *fight,
+        const INPUT_SAMPLE *input);
     // Whether a fight ends with the shared post-battle dialogue.
     bool post_dialogue;
     // Optional midboss operations, nullptr when the stage has none.
@@ -154,26 +156,21 @@ void Boss_InitFight(void);
 // Clears the damage, phase and defeat state at stage entry.
 void Boss_BeginFightStage(void);
 
-// Starts the stage's boss; keep the banks bound until done.
-// Returns true at once when the stage's boss hasn't landed yet.
-bool Boss_BeginFight(
-    PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const SESSION *session,
-    const INPUT_SAMPLE *input);
+// Starts the stage's boss with fight, which stays bound until
+// Boss_EndFight returns true. Returns true at once when the stage's boss
+// hasn't landed yet.
+bool Boss_BeginFight(const BOSS_FIGHT *fight, const INPUT_SAMPLE *input);
 
 // Invalidates the background under the stage's boss.
 void Boss_InvalidateFight(uint8_t stage, bool reduce_effects);
 
 // Runs one boss frame; WAIT suspends the stage until the boss resumes.
 // Finishes at once when the stage's boss hasn't landed yet.
-BOSS_RESULT Boss_Update(
-    PATTERN_BANK *patterns, const BOSS_ASSETS *assets, SESSION *session,
-    const INPUT_SAMPLE *input);
+BOSS_RESULT Boss_Update(const INPUT_SAMPLE *input);
 
 // Runs the post-fight dialogue, if any, without awarding again; returns
 // true when done.
-bool Boss_EndFight(
-    PATTERN_BANK *patterns, const BOSS_ASSETS *assets, const SESSION *session,
-    const INPUT_SAMPLE *input);
+bool Boss_EndFight(const INPUT_SAMPLE *input);
 
 // Reports whether the stage has a landed midboss.
 bool Boss_HasMidboss(uint8_t stage);

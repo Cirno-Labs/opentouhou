@@ -948,10 +948,9 @@ static void M_MidbossUpdate(
     }
 }
 
-static void M_Begin(
-    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
-    const BOSS_ASSETS *const assets, const SESSION *const session)
+static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    const SESSION *const session = fight->session;
     STONES *const stones = &m_Stones;
     boss->phase_frame = 0;
     for (int i = 0; i < STONE_COUNT; i++) {
@@ -1000,9 +999,10 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 }
 
 static BOSS_RESULT M_Update(
-    BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank, const bool reduce_effects)
+    BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
+    const PATTERN_BANK *const patterns = fight->patterns;
+    const uint8_t rank = (uint8_t)fight->session->rank;
     STONES *const stones = &m_Stones;
     int i;
     int removed = 0;
