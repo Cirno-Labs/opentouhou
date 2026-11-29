@@ -121,7 +121,7 @@ void Effects_AddSparks(
         spark->position[back] = position;
         spark->drawing = as_sprite ? 14 : spark->preferred;
         const int16_t length =
-            as_sprite ? speed : Math16_Wrap((int32_t)speed + spark->base_speed);
+            as_sprite ? speed : Math16_Wrap(speed + spark->base_speed);
         const int32_t angle =
             as_sprite ? Math16_Wrap(i * 256) / count : spark->angle;
         const MATH16_VECTOR velocity = Math16_Vector(length, angle);
@@ -163,13 +163,13 @@ void Effects_UpdateSparks(
             continue;
         }
         ENTITY_POINT *const position = &spark->position[pages.back];
-        position->x = Math16_Wrap((int32_t)position->x + spark->velocity.x);
+        position->x = Math16_Wrap(position->x + spark->velocity.x);
         spark->velocity.x =
-            Math16_Wrap((int32_t)spark->velocity.x + m_Sparks.acceleration_x);
-        position->y = Math16_Wrap((int32_t)position->y + spark->velocity.y);
+            Math16_Wrap(spark->velocity.x + m_Sparks.acceleration_x);
+        position->y = Math16_Wrap(position->y + spark->velocity.y);
         const int16_t left = Math16_ToPixel(position->x);
         const int16_t top = Math16_ToPixel(position->y);
-        spark->velocity.y = Math16_Wrap((int32_t)spark->velocity.y + 1);
+        spark->velocity.y = Math16_Wrap(spark->velocity.y + 1);
         spark->age++;
         if (left < 32 || left >= 408 || top <= 8 || top >= 384
             || spark->age > m_Sparks.age_limit) {
@@ -256,8 +256,8 @@ static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
             continue;
         }
         ENTITY_POINT *const point = &p->position[pages.back];
-        point->x = Math16_Wrap((int32_t)point->x - p->speed);
-        point->y = Math16_Wrap((int32_t)point->y + p->speed);
+        point->x = Math16_Wrap(point->x - p->speed);
+        point->y = Math16_Wrap(point->y + p->speed);
         if (point->x < 32) {
             p->state = ENTITY_REMOVE;
         } else if (point->y < 384 && point->x < 416) {
@@ -274,7 +274,7 @@ static void M_Particles(const PLAYFIELD_PAGES pages, const uint8_t color)
 static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
 {
     if (m_Weather.storm_frame < 999 && m_Weather.storm_frame != 0) {
-        m_Weather.storm_frame = Math16_Wrap((int32_t)m_Weather.storm_frame + 1);
+        m_Weather.storm_frame = Math16_Wrap(m_Weather.storm_frame + 1);
         const int16_t frame = m_Weather.storm_frame;
         Palette_SetColor(
             8, 176, (uint8_t)(frame / 16 + 144), (uint8_t)(frame / 8 + 144));
@@ -292,7 +292,7 @@ static void M_Storm(const PLAYFIELD_PAGES pages, const bool reduce_effects)
     }
     if (m_Weather.storm_frame >= 1000) {
         M_Lightning();
-        m_Weather.storm_frame = Math16_Wrap((int32_t)m_Weather.storm_frame + 1);
+        m_Weather.storm_frame = Math16_Wrap(m_Weather.storm_frame + 1);
         if (1002 + reduce_effects * 2 < m_Weather.storm_frame) {
             const int16_t left = (Random_RingU16() % 640) + 48;
             M_Add(left);

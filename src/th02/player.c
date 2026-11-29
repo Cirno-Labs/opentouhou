@@ -41,7 +41,7 @@ static void M_PutPlayer(
     const PATTERN_BANK *const patterns, const ENTITY_POINT position,
     const int16_t scroll, const uint16_t sprite, const bool tiny)
 {
-    int16_t top = Math16_Wrap((int32_t)position.y + scroll);
+    int16_t top = Math16_Wrap(position.y + scroll);
     if (top >= 400) {
         top -= 400;
     }
@@ -59,8 +59,8 @@ static void M_MissSparks(const uint8_t back, const int16_t count)
 {
     const ENTITY_POINT position = m_Player.position[back];
     Effects_AddSparks(
-        back, Math16_Wrap((int32_t)position.x + 16),
-        (uint16_t)(position.y + 24), 128, count, true);
+        back, Math16_Wrap(position.x + 16), (uint16_t)(position.y + 24), 128,
+        count, true);
 }
 
 static void M_MissItems(const uint8_t back)
@@ -117,10 +117,10 @@ void Player_ResetPosition(void)
 static void M_Move(const uint8_t back, const int16_t dx, const int16_t dy)
 {
     ASSERT(back < 2);
-    int16_t y = Math16_Wrap((int32_t)m_Player.position[back].y + dy);
+    int16_t y = Math16_Wrap(m_Player.position[back].y + dy);
     y = y < 16 ? 16 : y > 344 ? 344 : y;
     m_Player.current.y = m_Player.position[back].y = y;
-    int16_t x = Math16_Wrap((int32_t)m_Player.position[back].x + dx);
+    int16_t x = Math16_Wrap(m_Player.position[back].x + dx);
     x = x >= 390 ? 390 : x <= 28 ? 28 : x;
     m_Player.current.x = m_Player.position[back].x = x;
 }
@@ -136,7 +136,7 @@ void Player_Invalidate(const PLAYFIELD_PAGES pages, const bool reduce_effects)
         pages.scroll, m_Player.option[pages.back].x,
         m_Player.option[pages.back].y, 16, 16);
     const ENTITY_POINT right = {
-        Math16_Wrap((int32_t)m_Player.option[pages.back].x + 48),
+        Math16_Wrap(m_Player.option[pages.back].x + 48),
         m_Player.option[pages.back].y,
     };
     Background_Mark(pages.scroll, right.x, right.y, 16, 16);
@@ -208,10 +208,8 @@ void Player_Controls(const PLAYFIELD_PAGES pages, const uint16_t keys)
         dy += dy < 0 ? back : dy > 0 ? -back : 0;
     }
     M_Move(back, dx, dy);
-    m_Player.option[back].x =
-        Math16_Wrap((int32_t)m_Player.current.x - 16 - dx);
-    m_Player.option[back].y =
-        Math16_Wrap((int32_t)m_Player.current.y + 16 - dy);
+    m_Player.option[back].x = Math16_Wrap(m_Player.current.x - 16 - dx);
+    m_Player.option[back].y = Math16_Wrap(m_Player.current.y + 16 - dy);
     Shots_Fire(back, keys);
     if ((keys & GAME_KEY_BOMB) != 0) {
         Bomb_Activate(pages);
@@ -230,8 +228,7 @@ static void M_Kill(void)
 
 static void M_MoveMissY(const uint8_t back, const int16_t dy)
 {
-    m_Player.position[back].y =
-        Math16_Wrap((int32_t)m_Player.position[back].y + dy);
+    m_Player.position[back].y = Math16_Wrap(m_Player.position[back].y + dy);
 }
 
 static void M_Respawn(void)
@@ -330,7 +327,7 @@ bool Player_Update(
             patterns, m_Player.option[pages.back], pages.scroll,
             m_Player.option_sprite, true);
         const ENTITY_POINT right = {
-            Math16_Wrap((int32_t)m_Player.option[pages.back].x + 48),
+            Math16_Wrap(m_Player.option[pages.back].x + 48),
             m_Player.option[pages.back].y,
         };
         M_PutPlayer(
@@ -383,8 +380,8 @@ void Player_SyncPositionY(const uint8_t page)
 void Player_PlaceOption(const uint8_t page)
 {
     m_Player.option[page] = (ENTITY_POINT) {
-        Math16_Wrap((int32_t)m_Player.current.x - 16),
-        Math16_Wrap((int32_t)m_Player.current.y + 16),
+        Math16_Wrap(m_Player.current.x - 16),
+        Math16_Wrap(m_Player.current.y + 16),
     };
 }
 
@@ -401,7 +398,6 @@ void Player_DrawScene(const PATTERN_BANK *const patterns)
     M_PutPlayer(patterns, option, scroll, 72, true);
     M_PutPlayer(
         patterns,
-        (ENTITY_POINT) { .x = Math16_Wrap((int32_t)option.x + 48),
-                         .y = option.y },
+        (ENTITY_POINT) { .x = Math16_Wrap(option.x + 48), .y = option.y },
         scroll, 72, true);
 }
