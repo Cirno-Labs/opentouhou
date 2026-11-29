@@ -16,9 +16,11 @@ typedef struct {
 static const INPUT_ACTION m_First[] = {
     INPUT_BUTTON(FIRST, shoot, "z", nullptr, nullptr),
 };
+
 static const INPUT_ACTION m_Second[] = {
     INPUT_BUTTON(SECOND, shoot, "x", nullptr, nullptr),
 };
+
 static const INPUT_SCHEMA m_FirstSchema = INPUT_SCHEMA_OF(FIRST, m_First, 1);
 static const INPUT_SCHEMA m_SecondSchema = INPUT_SCHEMA_OF(SECOND, m_Second, 1);
 

@@ -55,10 +55,12 @@ static ANM_INSTR m_LongInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
     INSTR(M_END_OP, 1000),
 };
+
 static ANM_INSTR m_ShortInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
     INSTR(M_END_OP, 2),
 };
+
 static ANM_SCRIPT m_Long = { m_LongInstrs, 2, 0 };
 static ANM_SCRIPT m_Short = { m_ShortInstrs, 2, 0 };
 

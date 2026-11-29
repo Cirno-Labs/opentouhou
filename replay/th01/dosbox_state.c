@@ -47,6 +47,7 @@ static_assert(sizeof(M_CARDS) == 0x16);
 typedef struct {
     RETAIL_OP_DATA(M_FIELD)
 } M_OP;
+
 static void M_LoadOp(const uint16_t segment, M_OP *const out)
 {
     RETAIL_OP_DATA(M_LOAD)
@@ -55,6 +56,7 @@ static void M_LoadOp(const uint16_t segment, M_OP *const out)
 typedef struct {
     RETAIL_REIIDEN_DATA(M_FIELD)
 } M_REIIDEN;
+
 static void M_LoadReiiden(const uint16_t segment, M_REIIDEN *const out)
 {
     RETAIL_REIIDEN_DATA(M_LOAD)
@@ -63,6 +65,7 @@ static void M_LoadReiiden(const uint16_t segment, M_REIIDEN *const out)
 typedef struct {
     RETAIL_FUUIN_DATA(M_FIELD)
 } M_FUUIN;
+
 static void M_LoadFuuin(const uint16_t segment, M_FUUIN *const out) {
     RETAIL_FUUIN_DATA(M_LOAD)
 }

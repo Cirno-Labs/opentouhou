@@ -55,6 +55,7 @@ static const INPUT_ACTION m_Actions[] = {
         nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, logo_aliases, "grave", nullptr, nullptr),
 };
+
 const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
 
 uint16_t Input_Sense(const INPUT_SAMPLE *const sample)

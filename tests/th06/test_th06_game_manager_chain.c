@@ -72,58 +72,72 @@ RESULT Player_Register(void)
 {
     return M_Register('P');
 }
+
 RESULT Bullet_Register(void)
 {
     return M_Register('B');
 }
+
 RESULT Enemy_Register(void)
 {
     return M_Register('E');
 }
+
 RESULT Ecl_Load(void)
 {
     return M_Register('L');
 }
+
 RESULT Effect_Register(void)
 {
     return M_Register('F');
 }
+
 RESULT Gui_Register(void)
 {
     return M_Register('G');
 }
+
 void Stage_Remove(void)
 {
     M_Event('s');
 }
+
 void Bullet_Remove(void)
 {
     M_Event('b');
 }
+
 void Player_Remove(void)
 {
     M_Event('p');
 }
+
 void Enemy_Remove(void)
 {
     M_Event('e');
 }
+
 void Ecl_Release(void)
 {
     M_Event('l');
 }
+
 void Effect_Remove(void)
 {
     M_Event('f');
 }
+
 void Gui_Remove(void)
 {
     M_Event('g');
 }
+
 void Replay_EndStage(void)
 {
     M_Event('r');
 }
+
 void AsciiText_Initialize(void)
 {
     M_Event('A');

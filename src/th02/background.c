@@ -49,6 +49,7 @@ static void M_CheckWords(const uint16_t offset, const int16_t height)
     ASSERT(
         (uint32_t)offset + (uint32_t)(height - 1) * 80 + 1 < VIDEO_PLANE_SIZE);
 }
+
 static uint8_t M_SourceTail(const size_t byte)
 {
     if (byte < 2) {
@@ -63,6 +64,7 @@ static uint8_t M_SourceTail(const size_t byte)
     }
     return ((const uint8_t *)&m_Background.cache)[byte - 28];
 }
+
 static void M_CopyRows(
     const uint16_t destination, const uint16_t source, const int16_t height,
     const TILE_COPY_MODE mode)
@@ -91,6 +93,7 @@ static void M_CopyRows(
         }
     }
 }
+
 uint16_t Background_Source(const uint8_t image)
 {
     if (image < TILE_SOURCE_COUNT) {
@@ -100,6 +103,7 @@ uint16_t Background_Source(const uint8_t image)
     return (uint16_t)(M_SourceTail(byte)
                       | (uint16_t)M_SourceTail(byte + 1) << 8);
 }
+
 static void M_CopyLines(
     const uint16_t destination, const uint8_t image, const int16_t top,
     const int16_t height, const TILE_COPY_MODE mode)
@@ -108,6 +112,7 @@ static void M_CopyLines(
     const uint16_t source = Background_Source(image) + shift + (shift >> 2);
     M_CopyRows(destination, source, height, mode);
 }
+
 static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
@@ -117,6 +122,7 @@ static void M_Black(const uint16_t destination)
         memset(page + ((size_t)destination + row * 80) * 8, 0, 16);
     }
 }
+
 static void M_Flush(const TILE_COPY_MODE mode)
 {
     const bool black = m_Background.cache.mode == TILE_BLACK;
@@ -337,6 +343,7 @@ void Background_SetMap(
 {
     m_Background.map = (TILE_SCROLL_MAP) { map, order, count };
 }
+
 bool Background_Scroll(const PLAYFIELD_PAGES pages, const uint8_t speed)
 {
     const int16_t screen_line = pages.scroll;
@@ -402,15 +409,18 @@ void Background_RewindPages(void)
     m_Background.pages.line = 0;
     m_Background.pages.address = 0;
 }
+
 void Background_ResetPages(void)
 {
     m_Background.pages.front = 1;
     m_Background.pages.back = 0;
 }
+
 void Background_ClearPageLines(void)
 {
     m_Background.pages.page_lines[0] = m_Background.pages.page_lines[1] = 0;
 }
+
 void Background_BeginScroll(void)
 {
     ASSERT(m_Background.pages.back < 2);
@@ -418,15 +428,18 @@ void Background_BeginScroll(void)
     m_Background.pages.line =
         m_Background.pages.page_lines[m_Background.pages.back];
 }
+
 void Background_SetScrollRate(const uint8_t speed, const uint8_t interval)
 {
     m_Background.pages.speed = speed;
     m_Background.pages.interval = interval;
 }
+
 void Background_StopCycling(void)
 {
     m_Background.pages.cycle = 255;
 }
+
 void Background_AdvanceScroll(void)
 {
     ASSERT(m_Background.pages.back < 2);
@@ -448,6 +461,7 @@ void Background_AdvanceScroll(void)
     m_Background.pages.page_lines[m_Background.pages.back] =
         m_Background.pages.line;
 }
+
 void Background_FinishScroll(void)
 {
     if (m_Background.pages.moved != 0) {
@@ -470,6 +484,7 @@ void Background_FinishScroll(void)
     }
     m_Background.pages.cycle++;
 }
+
 void Background_SwapScroll(void)
 {
     ASSERT(m_Background.pages.front < 2 && m_Background.pages.back < 2);
@@ -478,6 +493,7 @@ void Background_SwapScroll(void)
     m_Background.pages.back ^= 1;
     Video_AccessPage(m_Background.pages.back);
 }
+
 PLAYFIELD_PAGES Background_ScrollPages(void)
 {
     return (PLAYFIELD_PAGES) {

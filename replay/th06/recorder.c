@@ -37,6 +37,7 @@ typedef struct {
 static const char *const m_Difficulties[] = {
     "easy", "normal", "hard", "lunatic", "extra",
 };
+
 static const char *const m_Stages[] = { "1", "2", "3", "4", "5", "6", "extra" };
 static const char *const m_Characters[] = { "reimu", "marisa" };
 static const char *const m_ShotTypes[] = { "a", "b" };

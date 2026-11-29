@@ -48,21 +48,25 @@ static ANM_INSTR m_LongInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
     INSTR(M_END_OP, 1000),
 };
+
 // Ends at frame 2.
 static ANM_INSTR m_ShortInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
     INSTR(M_END_OP, 2),
 };
+
 static ANM_INSTR m_AddInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
     INSTR(M_BLEND_OP, 0, I(1)),
     INSTR(M_END_OP, 1000),
 };
+
 static ANM_INSTR m_SpinInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
     INSTR(M_ROTATION_SPEED_OP, 0, F(0.0f), F(0.0f), F(0.25f)),
     INSTR(M_END_OP, 1000),
 };
+
 static ANM_SCRIPT m_Long = { m_LongInstrs, 2, 0 };
 static ANM_SCRIPT m_Spin = { m_SpinInstrs, 3, 0 };
 static ANM_SCRIPT m_Short = { m_ShortInstrs, 2, 0 };

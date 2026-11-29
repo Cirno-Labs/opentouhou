@@ -39,30 +39,35 @@ static const ARG_SCHEMA m_Schema =
 static const ARG_RULE m_OneOf[] = {
     { ARG_ONE_OF, { "--replay", "--live" } },
 };
+
 static const ARG_SCHEMA m_OneOfSchema =
     ARG_SCHEMA_OF("tool", nullptr, m_Options, m_OneOf);
 
 static const ARG_RULE m_OneOfThree[] = {
     { ARG_ONE_OF, { "--replay", "--live", "--fast" } },
 };
+
 static const ARG_SCHEMA m_OneOfThreeSchema =
     ARG_SCHEMA_OF("tool", nullptr, m_Options, m_OneOfThree);
 
 static const ARG_RULE m_Exclusive[] = {
     { ARG_EXCLUSIVE, { "--fast", "--live", "--times" } },
 };
+
 static const ARG_SCHEMA m_ExclusiveSchema =
     ARG_SCHEMA_OF("tool", nullptr, m_Options, m_Exclusive);
 
 static const ARG_RULE m_ExclusiveCase[] = {
     { ARG_EXCLUSIVE, { "case", "--live" } },
 };
+
 static const ARG_SCHEMA m_ExclusiveCaseSchema =
     ARG_SCHEMA_OF("tool", nullptr, m_Options, m_ExclusiveCase);
 
 static const ARG_RULE m_Requires[] = {
     { ARG_REQUIRES, { "--fast", "--live" } },
 };
+
 static const ARG_SCHEMA m_RequiresSchema =
     ARG_SCHEMA_OF("tool", nullptr, m_Options, m_Requires);
 

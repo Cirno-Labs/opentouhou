@@ -37,6 +37,7 @@ static const char *const m_Fonts[][2] = {
     { "FREECG98.BMP", nullptr },
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
+
 static ARENA m_Assets;
 static BFNT m_Sprites;
 static ZUN_LOGO1 m_Logo;

@@ -33,6 +33,7 @@ static const uint8_t m_Extra[] = { 0xae, 0xc1, 0xbd, 0xbb, 0xaa, 0xcf,
 static const uint8_t m_Scores[] = {
     0xb1, 0xb2, 0xbc, 0xac, 0xb8, 0xbb, 0xae, 0
 };
+
 static const uint8_t m_Options[] = { 0xb8, 0xb9, 0xbd, 0xb2, 0xb8, 0xb6, 0 };
 static const uint8_t m_Music[] = { 0xb7, 0xbe, 0xbc, 0xb2, 0xac, 0xcf,
                                    0xb7, 0xb8, 0xad, 0xae, 0 };
@@ -41,6 +42,7 @@ static const uint8_t m_Rank[] = { 0xbb, 0xaa, 0xb6, 0xb4, 0 };
 static const uint8_t *const m_Items[] = {
     m_Start, m_Extra, m_Scores, m_Options, m_Music, m_Quit,
 };
+
 static const uint8_t m_Lengths[] = { 5, 11, 7, 6, 10, 4 };
 
 static void M_InitRender(

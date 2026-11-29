@@ -42,6 +42,7 @@ typedef enum {
     SOUND_EFFECT_BOMB_3         = 17, // The bomb's third stage.
     SOUND_EFFECT_EXPLOSION      = 18, // A boss explosion's first frame.
 } SOUND_EFFECT;
+
 // clang-format on
 
 // Creates the game's audio output, sharing AUDIO_GROUP_MUSIC between music

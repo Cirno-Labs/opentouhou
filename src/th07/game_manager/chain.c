@@ -39,6 +39,7 @@ static const struct {
 static const int32_t m_CherryMaxes[] = {
     200000, 200000, 250000, 300000, 400000, 400000,
 };
+
 static const int32_t m_ExtraCherries[] = { 200000, 300000 };
 static const int32_t m_PracticeCherryRaises[] = {
     0, 0, 0, 50000, 100000, 150000, 200000,

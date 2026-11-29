@@ -740,6 +740,7 @@ static const uint8_t m_BadColors[51] = {
     [22] = 6, [24] = 6, [27] = 6, [28] = 6, [31] = 6, [34] = 6, [36] = 6,
     [39] = 6, [42] = 6, [44] = 6, [45] = 6, [48] = 6,
 };
+
 static const uint8_t m_GoodColors[94] = {
     [14] = 9, [15] = 9, [17] = 9, [20] = 9, [21] = 9, [23] = 9, [24] = 9,
     [26] = 9, [27] = 9, [30] = 9, [31] = 9, [37] = 9, [38] = 9, [48] = 9,
@@ -751,6 +752,7 @@ static const uint8_t m_FirstBranch[ENDING_STORY_COUNT][3] = {
     { 27, 34, 42 },
     { 27, 48, 71 },
 };
+
 static const uint8_t m_LastLine[ENDING_STORY_COUNT][3] = {
     { 33, 41, 50 },
     { 47, 70, 93 },

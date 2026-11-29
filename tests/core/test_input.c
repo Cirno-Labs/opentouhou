@@ -22,6 +22,7 @@ static const INPUT_ACTION m_Actions[] = {
         "joy_hat_left"),
     INPUT_STICK(GAME_INPUT, move, "left_stick", "joy_axis_0, joy_axis_1"),
 };
+
 static const INPUT_SCHEMA m_Schema = INPUT_SCHEMA_OF(GAME_INPUT, m_Actions, 1);
 
 static const INPUT_SCHEMA m_TwoPlayerSchema =
@@ -36,6 +37,7 @@ static const INPUT_ACTION m_HotkeyActions[] = {
     INPUT_BUTTON(HOTKEYS, fullscreen, "f11", "guide", nullptr),
     INPUT_BUTTON(HOTKEYS, screenshot, "p", nullptr, nullptr),
 };
+
 static const INPUT_SCHEMA m_HotkeySchema = {
     .actions = m_HotkeyActions,
     .count = ARRAY_SIZE(m_HotkeyActions),
@@ -63,6 +65,7 @@ static const INPUT_ACTION m_MenuActions[] = {
     INPUT_BUTTON(MENU_INPUT, up, "up", nullptr, nullptr),
     INPUT_BUTTON(MENU_INPUT, focus, "left_alt", nullptr, nullptr),
 };
+
 static const INPUT_SCHEMA m_MenuSchema =
     INPUT_SCHEMA_OF(MENU_INPUT, m_MenuActions, 1);
 
@@ -74,6 +77,7 @@ static const INPUT_ACTION m_ChordActions[] = {
     INPUT_BUTTON(
         CHORD_HOTKEYS, fullscreen, "alt+return", "back+start", nullptr),
 };
+
 static const INPUT_SCHEMA m_ChordSchema = {
     .actions = m_ChordActions,
     .count = ARRAY_SIZE(m_ChordActions),
