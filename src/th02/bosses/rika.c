@@ -415,6 +415,6 @@ const BOSS_STRATEGY g_BossRika = {
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
     .talk = {
-        .music_before = true,
+        .music = BOSS_TALK_MUSIC_BEFORE,
     },
 };

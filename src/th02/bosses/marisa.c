@@ -1513,7 +1513,7 @@ static BOSS_RESULT M_Update(
 }
 
 // Stage 4's pre-fight dialogue reveals Marisa and Mima together, so it
-// overrides the common talk flow outright instead of using place/draw_scene.
+// runs as a custom talk instead of the common flow.
 typedef enum {
     MARISA_TALK_ENTER,
     MARISA_TALK_INTRO,
@@ -1673,6 +1673,11 @@ static bool M_TalkUpdate(
     }
 }
 
+static const BOSS_TALK_CUSTOM m_CustomTalk = {
+    .begin = M_TalkBegin,
+    .update = M_TalkUpdate,
+};
+
 const BOSS_STRATEGY g_BossMarisa = {
     .init = M_Init,
     .begin = M_Begin,
@@ -1681,8 +1686,5 @@ const BOSS_STRATEGY g_BossMarisa = {
     .post_dialogue = true,
     .midboss_invalidate = M_MidbossInvalidate,
     .midboss_update = M_MidbossUpdate,
-    .talk = {
-        .begin = M_TalkBegin,
-        .update = M_TalkUpdate,
-    },
+    .custom_talk = &m_CustomTalk,
 };
