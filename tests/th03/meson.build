@@ -14,6 +14,8 @@ foreach name : [
   'text',
   'draw',
   'main_menu',
+  'title',
+  'opening',
 ]
   test(
     'th03/' + name,
@@ -25,7 +27,8 @@ foreach name : [
         'fakes/saves.c',
         'fakes/fonts.c',
         'fakes/present.c',
-      ] + shell_null_files : [],
+        'fakes/opening.c',
+      ] + files('../shell_fake.c') + shell_null_files : [],
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],
       dependencies: [pc98_dep, test_deps, sdl3],
@@ -79,4 +82,16 @@ executable(
   implicit_include_directories: false,
   link_with: [test_lib, th03_lib, core_gfx_gl_lib],
   dependencies: [core_dep, pc98_dep, test_deps, sdl3],
+)
+
+test(
+  'th03/opening_assets',
+  executable(
+    'test_th03_opening_assets', 'test_th03_opening_assets.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th03' / 'opening_assets'},
 )

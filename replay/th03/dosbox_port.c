@@ -12,6 +12,7 @@ extern const size_t g_Th03LauncherSize;
 
 static STAGED_FILE m_Launcher;
 static VSYNC_CLOCK m_Clock;
+static uint64_t m_Frame;
 static bool m_Started;
 static const char *const m_Programs[] = { "OP.BAK" };
 static const DOSBOX_SITE m_Sites[] = {
@@ -25,6 +26,7 @@ static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_VBLANK_END, 0, 0x23cf, false, 7 },
     { 0, DOSBOX_SITE_VSYNC, 0, 0x23d9, false, 8 },
     { 0, DOSBOX_SITE_VSYNC, 0, 0x23e3, false, 9 },
+    { 0, DOSBOX_SITE_VSYNC, 0x0990, 0x163a, false, 10 },
 };
 
 #define M_BUTTON(name, mask) M_##name = mask,
@@ -89,11 +91,13 @@ static void M_Seed(void *context)
 {
     memset(&m_Clock, 0, sizeof(m_Clock));
     m_Started = false;
+    m_Frame = 0;
 }
 
 static bool M_Advance(void *context)
 {
-    Dosbox_RecordClock(TH03_CLOCK_FRAME, Dosbox_Now());
+    Dosbox_RecordClock(TH03_CLOCK_FRAME, m_Frame * 1000000 / 60);
+    m_Frame++;
     Dosbox_RecordClock(TH03_CLOCK_ORIGIN, 0);
     const time_t now = time(nullptr);
     const struct tm *const date = localtime(&now);

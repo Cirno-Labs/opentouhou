@@ -15,7 +15,6 @@ void Session_Init(SESSION *const session, const SETTINGS *const settings)
 {
     memset(session, 0, sizeof(*session));
     session->options = *settings;
-    session->paletted[0] = session->paletted[1] = 1;
     session->cpu[1] = true;
     session->lives = 2;
     session->credits = 3;

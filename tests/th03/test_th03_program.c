@@ -1,3 +1,4 @@
+#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/saves.h"
@@ -22,18 +23,19 @@ static void M_VSync(void *const context)
 {
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    CHECK_EQ_INT(view.count1, m_Edges);
+    CHECK_EQ_INT(view.count1, 0);
     CHECK_EQ_INT(view.count2, m_Edges);
     CHECK_EQ_INT(view.refreshes, m_Edges);
     CHECK_EQ_INT(view.session.seed, 0x12345678);
-    CHECK_EQ_INT(view.input.players[0], GAME_KEY_UP | GAME_KEY_SHOT);
-    CHECK_EQ_INT(view.input.players[1], GAME_KEY_DOWN | GAME_KEY_BOMB);
+    CHECK_EQ_INT(view.input.players[0], 0);
+    CHECK_EQ_INT(view.input.players[1], 0);
     m_Edges++;
 }
 
 TEST(startup_ticks_and_shutdown_repeat)
 {
     for (size_t run = 0; run < 2; run++) {
+        FakeShell_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
         INPUT_SAMPLE samples[2] = {};
         for (size_t i = 0; i < 60; i++) {
@@ -47,9 +49,19 @@ TEST(startup_ticks_and_shutdown_repeat)
         CHECK_EQ_INT(view.refreshes, 56);
         CHECK_EQ_INT(g_Text->blink_frame, 56);
         CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
-        CHECK_EQ_INT(view.session.paletted[0], 1);
+        CHECK_EQ_INT(view.session.paletted[0], 0);
+        for (size_t i = 0; i < 150; i++) {
+            CHECK(g_GameDesc.tick(samples));
+        }
+        Program_GetView(&view);
+        CHECK_EQ_INT(view.opening.phase, OPENING_IDLE);
         samples[0].cancel = true;
-        CHECK(!g_GameDesc.tick(samples));
+        bool running = true;
+        for (size_t i = 0; i < 30 && running; i++) {
+            running = g_GameDesc.tick(samples);
+        }
+        CHECK(!running);
+        CHECK_EQ_INT(g_FakeShell.save_settings_requests, 1);
         g_GameDesc.shutdown();
         g_GameDesc.shutdown();
         Program_GetView(&view);

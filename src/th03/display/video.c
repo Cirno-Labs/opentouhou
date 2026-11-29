@@ -53,6 +53,28 @@ void Video_CopyPage(const uint8_t destination)
         m_Pages[m_Video.drawing_page], m_Pages[m_Video.drawing_page ^ 1], size);
 }
 
+void Video_CopyRect(
+    const uint8_t source_page, const int16_t source_left,
+    const int16_t source_top, const int16_t width, const int16_t height,
+    const int16_t left, const int16_t top)
+{
+    ASSERT(width >= 0 && height >= 0);
+    ASSERT(source_left >= 0 && source_left + width <= VIDEO_WIDTH);
+    ASSERT(source_top >= 0 && source_top + height <= VIDEO_HEIGHT);
+    ASSERT(left >= 0 && left + width <= VIDEO_WIDTH);
+    ASSERT(top >= 0 && top + height <= VIDEO_HEIGHT);
+    const uint8_t *const source =
+        m_Pages[source_page & 1] + source_top * VIDEO_WIDTH + source_left;
+    uint8_t *const destination =
+        m_Pages[m_Video.drawing_page] + top * VIDEO_WIDTH + left;
+    const bool backward = destination > source;
+    for (int32_t i = 0; i < height; i++) {
+        const int32_t row = backward ? height - 1 - i : i;
+        memmove(
+            destination + row * VIDEO_WIDTH, source + row * VIDEO_WIDTH, width);
+    }
+}
+
 void Video_WritePixel(
     const uint32_t index, const uint8_t keep, const uint8_t bits)
 {

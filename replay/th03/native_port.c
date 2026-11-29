@@ -35,6 +35,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     Program_GetView(&view);
     memset(row, 0, TH03_COLUMN_COUNT * sizeof(*row));
     row[TH03_COLUMN_buttons] = native->buttons;
+    row[TH03_COLUMN_program] = view.program;
     row[TH03_COLUMN_count1] = view.count1;
     row[TH03_COLUMN_count2] = view.count2;
     row[TH03_COLUMN_single] = view.input.single;

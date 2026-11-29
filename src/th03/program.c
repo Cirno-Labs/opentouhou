@@ -2,6 +2,7 @@
 
 #include "th03/assets/data.h"
 #include "th03/assets/fonts.h"
+#include "th03/assets/opening.h"
 #include "th03/assets/saves.h"
 #include "th03/display/palette.h"
 #include "th03/display/present.h"
@@ -23,6 +24,7 @@ typedef struct {
     ARENA assets;
     MUSIC_ASSETS music;
     TEXT_FONT font;
+    OPENING_ASSETS opening;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -49,6 +51,9 @@ static RESULT M_Init(void)
             &m_Program.view.session.characters_unlocked),
         LOG_LEVEL_WARNING);
     MUST(Fonts_Open(&m_Program.font));
+    MUST(Opening_LoadAssets(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
+        &m_Program.opening));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
@@ -61,22 +66,36 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     const INPUT_FRAME frame = Input_Sense(input);
-    if (!m_Program.view.initialized || (frame.single & GAME_KEY_CANCEL) != 0) {
+    if (!m_Program.view.initialized) {
         return false;
     }
     if (!m_Program.started) {
         Hooks_CallOnStart(&m_Program.view.session);
+        Opening_Begin(
+            &m_Program.opening, &m_Program.view.session, &m_Program.clock);
+        m_Program.view.program = PROGRAM_OPENING;
         m_Program.started = true;
     }
-    m_Program.view.input = frame;
     m_Program.view.ticks++;
     if (Wait_HostTick(&m_Program.clock)) {
         Hooks_CallOnVSync();
         Wait_VSync(&m_Program.clock);
         Text_VSync();
     }
+    const OPENING_EVENTS events = Opening_Update(&frame, true);
+    if (events.sensed) {
+        m_Program.view.input = frame;
+        m_Program.view.input.single |= frame.players[0];
+    }
+    if (events.action != OPENING_NONE) {
+        m_Program.view.action = events.action;
+    }
+    g_Settings = m_Program.view.session.options;
+    if (events.quit) {
+        Shell_RequestSaveSettings();
+    }
     Present_Draw();
-    return true;
+    return !events.quit;
 }
 
 static void M_Shutdown(void)
@@ -90,6 +109,9 @@ static void M_Shutdown(void)
 void Program_GetView(PROGRAM_VIEW *const out)
 {
     *out = m_Program.view;
+    if (m_Program.started) {
+        out->opening = Opening_GetView();
+    }
     out->refreshes = m_Program.clock.edges;
     out->count1 = m_Program.clock.count1;
     out->count2 = m_Program.clock.count2;

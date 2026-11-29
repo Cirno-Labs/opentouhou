@@ -87,3 +87,36 @@ uint16_t Fonts_TramRow(
     const uint16_t *const rows = FontRom_Cell(font->rom, selector, wide);
     return rows != nullptr ? rows[row] : 0;
 }
+
+RESULT Fonts_LoadTramGlyph(
+    const TEXT_FONT *const font, const uint32_t code_point,
+    TEXT_GLYPH *const out)
+{
+    memset(out, 0, sizeof(*out));
+    FAIL_IF(font->rom == nullptr, "Invalid text font");
+    FAIL_IF(
+        !FontRom_Glyph(font->rom, code_point, out->rows, &out->advance),
+        "Unsupported text font character");
+    return OK;
+}
+
+RESULT Fonts_LoadGaiji(const BFNT *const bank, TEXT_GLYPH out[256])
+{
+    FAIL_IF(
+        bank->width != 16 || bank->height != 16 || bank->count != 256
+            || bank->first != 0 || bank->bits_per_pixel != 1
+            || bank->has_palette || bank->pixels == nullptr,
+        "Invalid gaiji font");
+    for (size_t glyph = 0; glyph < 256; glyph++) {
+        memset(&out[glyph], 0, sizeof(out[glyph]));
+        out[glyph].advance = 16;
+        for (size_t y = 0; y < 16; y++) {
+            for (size_t x = 0; x < 16; x++) {
+                out[glyph].rows[y] |=
+                    (uint16_t)bank->pixels[glyph * 256 + y * 16 + x]
+                    << (15 - x);
+            }
+        }
+    }
+    return OK;
+}

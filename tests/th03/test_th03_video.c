@@ -90,3 +90,24 @@ TEST(scanout_doubles_battle_rows_and_preserves_menu_rows_and_padding)
     }
     Arena_Free(&arena);
 }
+
+TEST(rectangles_restore_other_pages_and_copy_overlapping_rows)
+{
+    ARENA arena;
+    Arena_Init(&arena, "TH03 rectangle test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    for (size_t y = 0; y < 6; y++) {
+        Video_WritePixel(y * VIDEO_WIDTH + 16, 0, y + 1);
+    }
+    Video_CopyRect(0, 16, 0, 8, 6, 16, 2);
+    for (size_t y = 0; y < 6; y++) {
+        CHECK_EQ_INT(g_Video->pages[0][(y + 2) * VIDEO_WIDTH + 16], y + 1);
+    }
+    Video_AccessPage(1);
+    Video_WritePixel(256 * VIDEO_WIDTH + 176, 0, 13);
+    Video_AccessPage(0);
+    Video_CopyRect(1, 176, 256, 16, 144, 176, 256);
+    CHECK_EQ_INT(g_Video->pages[0][256 * VIDEO_WIDTH + 176], 13);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    Arena_Free(&arena);
+}
