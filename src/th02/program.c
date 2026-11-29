@@ -56,13 +56,10 @@ typedef struct {
     DEMO_RECORD demos[3];
 } PROGRAM_ASSETS;
 
-// The music driver, its clock and the sound options.
+// The music driver and the output it renders into.
 typedef struct {
     PMD *pmd;
-    MUSIC_FADE music_fade;
-    bool music_loaded;
     GAME_AUDIO *game;
-    OPTIONS_MENU_SOUND sound;
 } PROGRAM_AUDIO;
 
 // Text RAM, the gaiji in use and the font.
@@ -104,164 +101,6 @@ static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 static PROGRAM m_Program;
 
 PROGRAM_HOOKS g_ProgramHooks;
-
-static void M_StopMusic(void)
-{
-    Audio_Advance(INPUT_TIME_STOP);
-    Audio_MuteFade(&m_Program.audio.music_fade);
-    Pmd_Stop(m_Program.audio.pmd);
-}
-
-static void M_LoadMusic(const MUSIC_ID song)
-{
-    if (!Audio_Failed()) {
-        Audio_Advance(INPUT_TIME_LOAD);
-        Audio_MuteFade(&m_Program.audio.music_fade);
-        m_Program.audio.music_loaded = true;
-        Pmd_Load(m_Program.audio.pmd, m_Program.assets.music.songs[song]);
-    }
-}
-
-static void M_StartMusic(void)
-{
-    if (Audio_Failed()) {
-        return;
-    }
-    if (m_Program.audio.sound.fm_possible && m_Program.audio.music_loaded) {
-        Audio_Advance(INPUT_TIME_START);
-        Audio_ClearFade(&m_Program.audio.music_fade);
-        Pmd_Start(m_Program.audio.pmd);
-    } else {
-        M_StopMusic();
-    }
-}
-
-static void M_TitleMusic(
-    void *const context, const TITLE_AUDIO_REQUEST *const request)
-{
-    if (request->midi) {
-        return;
-    }
-    if (request->action == TITLE_STOP_SONG) {
-        if (m_Program.audio.sound.active) {
-            M_StopMusic();
-        }
-    } else if (request->action == TITLE_LOAD_MENU_SONG) {
-        M_LoadMusic(MUSIC_OP);
-    } else if (request->action == TITLE_PLAY_SONG) {
-        M_StartMusic();
-    } else if (request->action == TITLE_FORCE_EFFECT) {
-        Audio_ForceEffect(request->effect);
-    }
-}
-
-static void M_RoomMusic(
-    void *const context, const MUSIC_ROOM_AUDIO_REQUEST *const request)
-{
-    static const MUSIC_ID songs[MUSIC_ROOM_TRACK_COUNT] = {
-        MUSIC_OP,     MUSIC_STAGE0, MUSIC_STAGE1, MUSIC_STAGE2, MUSIC_STAGE3,
-        MUSIC_STAGE4, MUSIC_BOSS1,  MUSIC_BOSS4,  MUSIC_BOSS2,  MUSIC_BOSS3,
-        MUSIC_MIMA,   MUSIC_END1,   MUSIC_ENDING, MUSIC_STAGE5, MUSIC_BOSS5,
-    };
-    if (request->midi || request->track >= MUSIC_ROOM_TRACK_COUNT) {
-        return;
-    }
-    if (request->action == MUSIC_ROOM_LOAD) {
-        M_LoadMusic(songs[request->track]);
-    } else {
-        M_StartMusic();
-    }
-}
-
-static void M_OptionsMusic(
-    void *const context, const OPTIONS_MENU_SOUND_EVENT *const event)
-{
-    if (event->action == OPTIONS_MENU_SOUND_STOP) {
-        M_StopMusic();
-    } else if (
-        event->action == OPTIONS_MENU_SOUND_PLAY && !event->midi_active) {
-        M_StartMusic();
-    }
-}
-
-static void M_StoryAudio(void *const context, const STORY_MUSIC song)
-{
-    M_LoadMusic(song == STORY_MUSIC_INTRO ? MUSIC_END1 : MUSIC_ENDING);
-    M_StartMusic();
-}
-
-static void M_StageMusic(void *const context)
-{
-    if (m_Program.audio.sound.active) {
-        M_StopMusic();
-    }
-    M_LoadMusic((MUSIC_ID)(MUSIC_STAGE0 + m_Program.scenes.session.stage));
-    M_StartMusic();
-}
-
-static void M_BossMusic(void *const context)
-{
-    static const MUSIC_ID songs[] = {
-        MUSIC_BOSS1, MUSIC_BOSS4, MUSIC_BOSS2,
-        MUSIC_BOSS3, MUSIC_MIMA,  MUSIC_BOSS5,
-    };
-    if (m_Program.audio.sound.active) {
-        M_StopMusic();
-    }
-    M_LoadMusic(songs[m_Program.scenes.session.stage]);
-    M_StartMusic();
-}
-
-static void M_FadeAudio(const uint8_t speed)
-{
-    if (m_Program.audio.sound.active) {
-        Audio_FadeOut(&m_Program.audio.music_fade, speed);
-        Pmd_Fade(m_Program.audio.pmd, (int8_t)speed);
-    }
-}
-
-static void M_MimaMusic(void *const context, const BOSS_MUSIC_REQUEST request)
-{
-    if (request == BOSS_MUSIC_START) {
-        M_BossMusic(context);
-    } else if (request == BOSS_MUSIC_STOP) {
-        M_StopMusic();
-    } else {
-        M_FadeAudio(10);
-    }
-}
-
-static void M_SaveSettings(void *const context)
-{
-    m_Program.scenes.save_settings = true;
-}
-
-static void M_InitSound(OPTIONS_MENU_SOUND *const sound)
-{
-    memset(sound, 0, sizeof(*sound));
-    sound->fm_available = true;
-    sound->fm_possible = g_Settings.music != SETTINGS_MUSIC_OFF;
-    sound->active = sound->fm_possible;
-    sound->emit = M_OptionsMusic;
-}
-
-static OPENING_AUDIO M_OpeningAudio(void)
-{
-    return (OPENING_AUDIO) {
-        .title = M_TitleMusic,
-        .music = M_RoomMusic,
-        .save_settings = M_SaveSettings,
-    };
-}
-
-static GAMEPLAY_MUSIC M_GameplayAudio(const bool demo)
-{
-    return (GAMEPLAY_MUSIC) {
-        .entry = demo ? nullptr : &m_Program.audio.music_fade,
-        .stage = M_StageMusic,
-        .bosses = { .boss = M_BossMusic, .transition = M_MimaMusic },
-    };
-}
 
 static RESULT M_LoadAssets(VFS *const files)
 {
@@ -372,9 +211,7 @@ static RESULT M_Init(void)
         m_Program.failed = false;
     Bonus_Init();
     m_Program.audio.pmd = nullptr;
-    Audio_InitFade(&m_Program.audio.music_fade);
-    m_Program.audio.music_loaded = false;
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     m_Program.audio.game = nullptr;
     Audio_InitEffects(nullptr);
     Wait_BeginApplication(&m_Program.clock);
@@ -403,9 +240,9 @@ static RESULT M_Init(void)
                 &m_Program.audio.game),
             LOG_LEVEL_WARNING);
     }
-    Audio_InitClock(
-        m_Program.audio.pmd, m_Program.audio.game, &m_Program.audio.music_fade);
-    M_InitSound(&m_Program.audio.sound);
+    Audio_InitMusic(
+        m_Program.audio.pmd, m_Program.audio.game, &m_Program.assets.music,
+        g_Settings.music != SETTINGS_MUSIC_OFF);
     m_Program.display.saved_gaiji = m_Program.display.gaiji;
     m_Program.display.gaiji = m_Program.assets.opening.gaiji;
     m_Program.display.font_saved = true;
@@ -423,11 +260,9 @@ static RESULT M_Init(void)
 
     Session_Init(&m_Program.scenes.session);
     m_Program.scenes.session.reduce_effects = g_Settings.reduce_effects;
-    const OPENING_AUDIO opening_audio = M_OpeningAudio();
     Opening_Begin(
         &m_Program.assets.opening, &m_Program.scenes.session, &g_Settings,
-        &m_Program.scenes.scores, &m_Program.audio.sound,
-        &m_Program.display.console, &opening_audio, 1);
+        &m_Program.scenes.scores, &m_Program.display.console, 1);
     MUST(Present_Init());
     m_Program.initialized = true;
     return OK;
@@ -513,8 +348,8 @@ static void M_EnterEnding(void)
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(&m_Program.scenes.scores, &clears);
     Ending_Begin(
-        &m_Program.assets.ending, &m_Program.scenes.session, M_StoryAudio,
-        nullptr, clears.extra_unlocked);
+        &m_Program.assets.ending, &m_Program.scenes.session,
+        clears.extra_unlocked);
     m_Program.scenes.scene = PROGRAM_SCENE_ENDING;
 }
 
@@ -607,7 +442,7 @@ static void M_UpdateStageLeave(void)
     if (completed_stage == 0) {
         Effects_StopLightning();
     }
-    M_FadeAudio(40);
+    Audio_FadeSong(40);
     Draw_ClipReset();
     Gameplay_BeginStage(
         &m_Program.assets.stages[m_Program.scenes.session.stage],
@@ -618,13 +453,8 @@ static void M_UpdateStageLeave(void)
 
 static void M_UpdateEnding(const INPUT_SAMPLE *const input)
 {
-    const bool music_active = m_Program.audio.sound.active;
-    if (music_active) {
-        Audio_Advance(INPUT_TIME_MEASURE);
-    }
-    const uint16_t measure =
-        music_active ? Pmd_Measure(m_Program.audio.pmd) : 0;
-    if (Ending_Update(input, music_active, measure)) {
+    const bool music_on = Audio_MusicOn();
+    if (Ending_Update(input, music_on, Audio_SongMeasure())) {
         M_Registration(input, true);
     }
 }
@@ -663,7 +493,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
         Opening_DemoStarted(events->demo);
     }
     if (!demo) {
-        M_FadeAudio(15);
+        Audio_FadeSong(15);
     }
     if (!demo && g_ProgramHooks.on_start != nullptr) {
         g_ProgramHooks.on_start(g_ProgramHooks.arg, &m_Program.scenes.session);
@@ -672,7 +502,6 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
         M_EnterEnding();
         return;
     }
-    const GAMEPLAY_MUSIC music = M_GameplayAudio(demo);
     Wait_BeginProgram();
     const TRAM_FONT font = Fonts_Tram(&m_Program.display.font);
     static const uint8_t no_slack[BOMB_TAIL_SLACK];
@@ -686,7 +515,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
     m_Program.display.gaiji = m_Program.assets.gameplay.gaiji;
     Draw_ClipReset();
     Gameplay_Begin(
-        &m_Program.scenes.session, &m_Program.assets.gameplay, &music,
+        &m_Program.scenes.session, &m_Program.assets.gameplay,
         demo ? &m_Program.assets.demos[events->demo - 1] : nullptr,
         m_Program.scenes.scores.sections[m_Program.scenes.session.rank]
             .records[0]
@@ -708,6 +537,9 @@ static bool M_UpdateOpening(
         Opening_Update(edge, Input_Sense(input), skip);
     const MAIN_MENU_EVENTS events = opening.menu;
     *hide_text = opening.hide_text;
+    if (opening.save_settings) {
+        m_Program.scenes.save_settings = true;
+    }
     if (events.quit) {
         return false;
     }
@@ -839,7 +671,7 @@ static void M_Shutdown(void)
     }
     Present_Close();
     Fonts_Close(&m_Program.display.font);
-    Audio_InitClock(nullptr, nullptr, nullptr);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_Free(m_Program.audio.game);
     m_Program.audio.game = nullptr;
     if (m_Program.audio.pmd != nullptr) {

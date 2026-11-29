@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/tram.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
@@ -8,27 +9,11 @@
 
 #include <string.h>
 
-typedef struct {
-    OPTIONS_MENU_SOUND_EVENT events[16];
-    size_t count;
-} TRACE;
-
-static void M_RecordSound(
-    void *const context, const OPTIONS_MENU_SOUND_EVENT *const event)
+static void M_Begin(SESSION *const session, SETTINGS *const settings)
 {
-    TRACE *const trace = context;
-    if (trace->count < 16) {
-        trace->events[trace->count++] = *event;
-    }
-}
-
-static void M_Begin(
-    SESSION *const session, SETTINGS *const settings,
-    OPTIONS_MENU_SOUND *const sound)
-{
+    Fake_Reset();
     MainMenu_Init();
-    MainMenu_Begin(
-        session, settings, nullptr, nullptr, sound, nullptr, false, 1);
+    MainMenu_Begin(session, settings, nullptr, nullptr, nullptr, false, 1);
     MainMenu_Update(0);
     for (int i = 0; i < 2; i++) {
         MainMenu_Update(GAME_KEY_DOWN);
@@ -50,8 +35,7 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
 {
     SESSION session = {};
     SETTINGS settings = { 1, 1, 3, 2, false, true };
-    OPTIONS_MENU_SOUND sound = {};
-    M_Begin(&session, &settings, &sound);
+    M_Begin(&session, &settings);
     const int32_t before = session.frame;
     OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_RIGHT);
     CHECK(events.wait_frame && !events.return_main);
@@ -65,58 +49,30 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     CHECK(!events.sample.input);
 }
 
-TEST(music_changes_preserve_probe_latch_and_both_direction_requests)
+TEST(music_changes_restart_the_music_in_both_directions)
 {
     SESSION session = {};
     SETTINGS settings = { 1, 1, 3, 2, false, true };
-    TRACE trace = {};
-    OPTIONS_MENU_SOUND sound = {
-        .midi_possible = true,
-        .fm_possible = true,
-        .active = true,
-        .emit = M_RecordSound,
-        .context = &trace,
-    };
-    M_Begin(&session, &settings, &sound);
+    M_Begin(&session, &settings);
     Options_Update(0);
     M_Select(1);
     Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_FM);
-    CHECK_EQ_INT(trace.count, 6);
-    for (size_t i = 0; i < trace.count; i++) {
-        CHECK_EQ_INT(trace.events[i].action, i % 3);
-    }
-    CHECK(!trace.events[0].midi_active && trace.events[0].active);
-    CHECK(trace.events[1].midi_active && trace.events[2].midi_active);
-    CHECK(trace.events[3].midi_active && trace.events[3].active);
-    CHECK(!trace.events[5].midi_active && !trace.events[5].active);
-    CHECK(sound.fm_possible && !sound.active && !sound.midi_active);
+    CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 2);
+    CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
     settings.music = SETTINGS_MUSIC_MIDI;
-    sound.active = sound.midi_active = true;
-    trace.count = 0;
     Options_Update(0);
     Options_Update(GAME_KEY_RIGHT);
     CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_OFF);
-    CHECK_EQ_INT(trace.count, 1);
-    CHECK_EQ_INT(trace.events[0].action, OPTIONS_MENU_SOUND_STOP);
-    CHECK(trace.events[0].midi_active && trace.events[0].active);
-    CHECK(!trace.events[0].fm_possible);
-    CHECK(sound.midi_active && !sound.active && !sound.fm_possible);
+    CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 3);
+    CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 0);
 }
 
 TEST(reset_restores_defaults_and_the_resident_reset_marker)
 {
     SESSION session = { .score = 1234, .reduce_effects = true, .unused_2 = -7 };
     SETTINGS settings = { 3, 0, 0, 4, true, false };
-    TRACE trace = {};
-    OPTIONS_MENU_SOUND sound = {
-        .fm_available = true,
-        .midi_possible = true,
-        .midi_active = true,
-        .emit = M_RecordSound,
-        .context = &trace,
-    };
-    M_Begin(&session, &settings, &sound);
+    M_Begin(&session, &settings);
     Options_Update(0);
     M_Select(5);
     Options_Update(GAME_KEY_SHOT);
@@ -128,18 +84,15 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     CHECK(!settings.reduce_effects && !session.reduce_effects);
     CHECK_EQ_INT(session.unused_2, 1);
     CHECK_EQ_INT(session.score, 1234);
-    CHECK_EQ_INT(trace.count, 3);
-    CHECK(trace.events[0].midi_active && !trace.events[0].active);
-    CHECK(!trace.events[2].midi_active && trace.events[2].active);
-    CHECK(sound.fm_possible && sound.active && !sound.midi_active);
+    CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 1);
+    CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
 }
 
 TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
 {
     SESSION session = {};
     SETTINGS settings = { 1, 1, 3, 2, false, true };
-    OPTIONS_MENU_SOUND sound = {};
-    M_Begin(&session, &settings, &sound);
+    M_Begin(&session, &settings);
     const int32_t before = session.frame;
     Options_Update(0);
     const OPTIONS_MENU_EVENTS events = Options_Update(GAME_KEY_CANCEL);
@@ -162,7 +115,6 @@ typedef struct {
     SESSION session;
     SETTINGS settings;
     OPTIONS_MENU_TEXT text[3];
-    OPTIONS_MENU_SOUND sound;
     TRAM_CONSOLE console;
     MENU_NAV nav;
     uint16_t idle_frame;
@@ -190,7 +142,6 @@ static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
         .settings = &f->settings,
         .assets = &f->assets,
         .text = f->text,
-        .sound = &f->sound,
         .console = &f->console,
         .clear_attribute = 5,
         .nav = &f->nav,

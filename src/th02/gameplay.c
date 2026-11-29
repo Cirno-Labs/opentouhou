@@ -79,7 +79,6 @@ typedef struct {
     const BOMB_ASSETS *bomb;
     const uint8_t *bomb_transition_tail;
     bool fix_bomb_transition_overread;
-    GAMEPLAY_MUSIC music;
     GAMEPLAY_ASSETS assets;
     STAGE_LOOP loop;
     DEMO demo;
@@ -480,8 +479,8 @@ static STAGE_EVENT M_UpdateEntities(void)
     SESSION *const session = m_Gameplay.session;
     g_VSync.count1 = g_Stage->world.vsync_count;
     const STAGE_FLOW_RESULT result = Stage_UpdateBoss(
-        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses,
-        &m_Gameplay.music.bosses, session, &m_Gameplay.dialogue_input);
+        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
+        &m_Gameplay.dialogue_input);
     Stage_SetVSyncCount(g_VSync.count1);
     if (result == STAGE_FLOW_WAIT) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
@@ -556,8 +555,8 @@ static STAGE_EVENT M_EnterBoss(void)
     SESSION *const session = m_Gameplay.session;
     g_VSync.count1 = g_Stage->world.vsync_count;
     const STAGE_FLOW_RESULT result = Stage_EnterBoss(
-        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses,
-        &m_Gameplay.music.bosses, session, &m_Gameplay.dialogue_input);
+        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
+        &m_Gameplay.dialogue_input);
     Stage_SetVSyncCount(g_VSync.count1);
     if (result == STAGE_FLOW_BOSS_STARTED) {
         Stage_BeginBossTitle();
@@ -576,8 +575,8 @@ static STAGE_EVENT M_EndTick(void)
     const SESSION *const session = m_Gameplay.session;
     g_VSync.count1 = g_Stage->world.vsync_count;
     const STAGE_FLOW_RESULT result = Stage_EndBoss(
-        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses,
-        &m_Gameplay.music.bosses, session, &m_Gameplay.dialogue_input);
+        &m_Gameplay.assets.patterns, &m_Gameplay.assets.bosses, session,
+        &m_Gameplay.dialogue_input);
     Stage_SetVSyncCount(g_VSync.count1);
     if (result == STAGE_FLOW_WAIT) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
@@ -641,9 +640,8 @@ static void M_Stage(void)
     Palette_Show();
     Text_FillAttributes(4, 1, 51, 23, 0x05);
     Background_ShowStage();
-    if (m_Gameplay.session->demo_num == 0
-        && m_Gameplay.music.stage != nullptr) {
-        m_Gameplay.music.stage(m_Gameplay.music.bosses.context);
+    if (m_Gameplay.session->demo_num == 0) {
+        Audio_SwitchSong((MUSIC_ID)(MUSIC_STAGE0 + m_Gameplay.session->stage));
     }
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
@@ -727,8 +725,7 @@ static void M_BeginStage(
     Stage_ClearQuit();
     Enemies_ResetStage();
     Wait_Delay(&m_Gameplay.wait, 100);
-    if (m_Gameplay.music.entry == nullptr
-        || Audio_FadeDone(m_Gameplay.music.entry)) {
+    if (session->demo_num != 0 || Audio_SongFaded()) {
         M_FinishStageSetup();
     }
 }
@@ -766,17 +763,14 @@ static GAMEPLAY_RESULT M_Result(void)
 
 void Gameplay_Begin(
     SESSION *const session, const GAMEPLAY_ASSETS *const assets,
-    const GAMEPLAY_MUSIC *const music, const DEMO_RECORD *const demo,
-    const int32_t highest_record, const bool fix_bomb_transition_overread,
+    const DEMO_RECORD *const demo, const int32_t highest_record,
+    const bool fix_bomb_transition_overread,
     const uint8_t *const bomb_transition_tail)
 {
     M_MemoryShutdown();
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.session = session;
     m_Gameplay.source_assets = assets;
-    if (music != nullptr) {
-        m_Gameplay.music = *music;
-    }
     m_Gameplay.fix_bomb_transition_overread = fix_bomb_transition_overread;
     m_Gameplay.bomb_transition_tail = bomb_transition_tail;
     Pause_Init();
@@ -874,7 +868,7 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }
     if (m_Gameplay.phase == GAMEPLAY_MUSIC_FADE) {
-        if (!Audio_FadeDone(m_Gameplay.music.entry)) {
+        if (!Audio_SongFaded()) {
             return GAMEPLAY_RUNNING;
         }
         M_FinishStageSetup();

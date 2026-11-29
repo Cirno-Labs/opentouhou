@@ -77,8 +77,7 @@ void Boss_BeginFightStage(void)
 
 bool Boss_BeginFight(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    const SESSION *const session, const INPUT_SAMPLE *const input)
 {
     Fake_Called("Boss_BeginFight");
     return Fake_GetReturn("Boss_BeginFight", 1) != 0;
@@ -91,8 +90,7 @@ void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 
 BOSS_RESULT Boss_Update(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    SESSION *const session, const INPUT_SAMPLE *const input)
 {
     Fake_Called("Boss_Update");
     return (BOSS_RESULT)Fake_GetReturn("Boss_Update", BOSS_RUNNING);
@@ -100,8 +98,7 @@ BOSS_RESULT Boss_Update(
 
 bool Boss_EndFight(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
-    const BOSS_MUSIC *const music, const SESSION *const session,
-    const INPUT_SAMPLE *const input)
+    const SESSION *const session, const INPUT_SAMPLE *const input)
 {
     Fake_Called("Boss_EndFight");
     return Fake_GetReturn("Boss_EndFight", 1) != 0;

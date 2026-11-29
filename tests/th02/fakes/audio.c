@@ -2,6 +2,8 @@
 
 #include "tests/th02/fakes/fake.h"
 
+// A call that takes an id or flag keeps the last one under "<name>:<arg>".
+
 #include <string.h>
 
 RESULT Audio_Prepare(const ALLOCATOR *allocator, GAME_AUDIO **out)
@@ -17,45 +19,66 @@ void Audio_Free(GAME_AUDIO *output)
     Fake_Called("Audio_Free");
 }
 
-void Audio_InitFade(MUSIC_FADE *wait)
+void Audio_InitMusic(
+    PMD *pmd, GAME_AUDIO *output, const MUSIC_ASSETS *songs, bool on)
 {
-    Fake_Called("Audio_InitFade");
+    Fake_Called("Audio_InitMusic");
 }
 
-void Audio_ClearFade(MUSIC_FADE *wait)
+void Audio_LoadSong(MUSIC_ID song)
 {
-    Fake_Called("Audio_ClearFade");
+    Fake_Called("Audio_LoadSong");
+    Fake_SetReturn("Audio_LoadSong:song", song);
 }
 
-void Audio_MuteFade(MUSIC_FADE *wait)
+void Audio_StartSong(void)
 {
-    Fake_Called("Audio_MuteFade");
+    Fake_Called("Audio_StartSong");
 }
 
-void Audio_FadeOut(MUSIC_FADE *wait, uint8_t speed)
+void Audio_StopSong(void)
 {
-    Fake_Called("Audio_FadeOut");
+    Fake_Called("Audio_StopSong");
 }
 
-bool Audio_FadeDone(const MUSIC_FADE *wait)
+void Audio_SwitchSong(MUSIC_ID song)
 {
-    Fake_Called("Audio_FadeDone");
-    return Fake_GetReturn("Audio_FadeDone", 0) != 0;
+    Fake_Called("Audio_SwitchSong");
+    Fake_SetReturn("Audio_SwitchSong:song", song);
 }
 
-void Audio_InitClock(PMD *pmd, GAME_AUDIO *output, MUSIC_FADE *wait)
+void Audio_FadeSong(uint8_t speed)
 {
-    Fake_Called("Audio_InitClock");
+    Fake_Called("Audio_FadeSong");
+}
+
+bool Audio_SongFaded(void)
+{
+    Fake_Called("Audio_SongFaded");
+    return Fake_GetReturn("Audio_SongFaded", 1) != 0;
+}
+
+uint16_t Audio_SongMeasure(void)
+{
+    Fake_Called("Audio_SongMeasure");
+    return (uint16_t)Fake_GetReturn("Audio_SongMeasure", 0);
+}
+
+bool Audio_MusicOn(void)
+{
+    Fake_Called("Audio_MusicOn");
+    return Fake_GetReturn("Audio_MusicOn", 1) != 0;
+}
+
+void Audio_RestartMusic(bool on)
+{
+    Fake_Called("Audio_RestartMusic");
+    Fake_SetReturn("Audio_RestartMusic:on", on);
 }
 
 void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count)
 {
     Fake_Called("Audio_Begin");
-}
-
-void Audio_Advance(INPUT_TIME_KIND kind)
-{
-    Fake_Called("Audio_Advance");
 }
 
 void Audio_End(void)
@@ -100,4 +123,5 @@ void Audio_UpdateEffects(void)
 void Audio_ForceEffect(SOUND_EFFECT id)
 {
     Fake_Called("Audio_ForceEffect");
+    Fake_SetReturn("Audio_ForceEffect:id", id);
 }

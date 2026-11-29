@@ -5,8 +5,7 @@
 #include <string.h>
 
 void Gameplay_Begin(
-    SESSION *session, const GAMEPLAY_ASSETS *assets,
-    const GAMEPLAY_MUSIC *music, const DEMO_RECORD *demo,
+    SESSION *session, const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo,
     int32_t highest_record, bool fix_bomb_transition_overread,
     const uint8_t *bomb_transition_tail)
 {

@@ -10,6 +10,13 @@
 #define M_TIMER_A_PERIOD 737280
 #define M_SAMPLE_PERIOD 832
 
+typedef struct {
+    uint32_t phase;
+    uint8_t timer_a;
+    uint8_t volume;
+    uint8_t speed;
+} M_FADE;
+
 struct GAME_AUDIO {
     AUDIO_LIVE *input;
     OPNA_FRAME raw[M_BLOCK_FRAMES];
@@ -68,23 +75,18 @@ void Audio_Free(GAME_AUDIO *const output)
     }
 }
 
-void Audio_InitFade(MUSIC_FADE *const fade)
-{
-    memset(fade, 0, sizeof(*fade));
-}
-
-void Audio_ClearFade(MUSIC_FADE *const fade)
+static void M_ClearFade(M_FADE *const fade)
 {
     fade->timer_a = fade->volume = fade->speed = 0;
 }
 
-void Audio_MuteFade(MUSIC_FADE *const fade)
+static void M_MuteFade(M_FADE *const fade)
 {
     fade->volume = 255;
     fade->speed = 0;
 }
 
-static void M_AdvanceFade(MUSIC_FADE *const fade, const uint64_t units)
+static void M_AdvanceFade(M_FADE *const fade, const uint64_t units)
 {
     const uint64_t time = fade->phase + units;
     uint64_t overflows = time / M_TIMER_A_PERIOD;
@@ -103,21 +105,9 @@ static void M_AdvanceFade(MUSIC_FADE *const fade, const uint64_t units)
     }
 }
 
-void Audio_FadeOut(MUSIC_FADE *const fade, const uint8_t speed)
-{
-    ASSERT(speed != 0 && speed < 128);
-    fade->speed = speed;
-}
-
-bool Audio_FadeDone(const MUSIC_FADE *const fade)
-{
-    return fade->volume == 255;
-}
-
 static struct {
     PMD *pmd;
     GAME_AUDIO *output;
-    MUSIC_FADE *fade;
     const INPUT_TIME_SAMPLE *samples;
     size_t count;
     uint32_t ordinals[INPUT_TIME_KIND_COUNT];
@@ -129,6 +119,13 @@ static struct {
     bool active;
     RESULT error;
 } m_AudioClock;
+
+static struct {
+    const MUSIC_ASSETS *songs;
+    M_FADE fade;
+    bool loaded;
+    bool on;
+} m_Music;
 
 static bool M_Sample(const uint32_t key, uint64_t *const out)
 {
@@ -166,7 +163,7 @@ static void M_Advance(const uint64_t time)
     const uint64_t units = elapsed / 1000 * (48 * M_SAMPLE_PERIOD)
         + elapsed % 1000 * (48 * M_SAMPLE_PERIOD) / 1000;
     if (units > m_AudioClock.faded) {
-        M_AdvanceFade(m_AudioClock.fade, units - m_AudioClock.faded);
+        M_AdvanceFade(&m_Music.fade, units - m_AudioClock.faded);
         m_AudioClock.faded = units;
     }
     const uint64_t target = elapsed / 1000 * 48 + elapsed % 1000 * 48 / 1000;
@@ -176,38 +173,7 @@ static void M_Advance(const uint64_t time)
     }
 }
 
-void Audio_InitClock(
-    PMD *const pmd, GAME_AUDIO *const output, MUSIC_FADE *const fade)
-{
-    Result_Ignore(m_AudioClock.error);
-    memset(&m_AudioClock, 0, sizeof(m_AudioClock));
-    m_AudioClock.pmd = pmd;
-    m_AudioClock.output = output;
-    m_AudioClock.fade = fade;
-}
-
-void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
-{
-    m_AudioClock.samples = samples;
-    m_AudioClock.count = count;
-    memset(m_AudioClock.ordinals, 0, sizeof(m_AudioClock.ordinals));
-    m_AudioClock.effect_ordinal = 0;
-    uint64_t frame;
-    m_AudioClock.active = m_AudioClock.pmd != nullptr
-        && m_AudioClock.fade != nullptr && M_Sample(INPUT_TIME_FRAME, &frame);
-    if (m_AudioClock.active && !m_AudioClock.initialized) {
-        if (!M_Sample(INPUT_TIME_ORIGIN, &m_AudioClock.origin)) {
-            if (IS_OK(m_AudioClock.error)) {
-                m_AudioClock.error = FAIL("Music clock has no origin");
-            }
-            return;
-        }
-        m_AudioClock.initialized = true;
-    }
-    Audio_Advance(INPUT_TIME_FRAME);
-}
-
-void Audio_Advance(const INPUT_TIME_KIND kind)
+static void M_AdvanceKind(const INPUT_TIME_KIND kind)
 {
     if (!m_AudioClock.active) {
         return;
@@ -218,6 +184,27 @@ void Audio_Advance(const INPUT_TIME_KIND kind)
     if (M_Sample(key, &time) || M_Sample(INPUT_TIME_FRAME, &time)) {
         M_Advance(time);
     }
+}
+
+void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
+{
+    m_AudioClock.samples = samples;
+    m_AudioClock.count = count;
+    memset(m_AudioClock.ordinals, 0, sizeof(m_AudioClock.ordinals));
+    m_AudioClock.effect_ordinal = 0;
+    uint64_t frame;
+    m_AudioClock.active =
+        m_AudioClock.pmd != nullptr && M_Sample(INPUT_TIME_FRAME, &frame);
+    if (m_AudioClock.active && !m_AudioClock.initialized) {
+        if (!M_Sample(INPUT_TIME_ORIGIN, &m_AudioClock.origin)) {
+            if (IS_OK(m_AudioClock.error)) {
+                m_AudioClock.error = FAIL("Music clock has no origin");
+            }
+            return;
+        }
+        m_AudioClock.initialized = true;
+    }
+    M_AdvanceKind(INPUT_TIME_FRAME);
 }
 
 static void M_Effect(PMD *const pmd)
@@ -236,9 +223,9 @@ static void M_Effect(PMD *const pmd)
 void Audio_End(void)
 {
     if (m_AudioClock.active) {
-        Audio_Advance(INPUT_TIME_FRAME);
-    } else if (m_AudioClock.pmd != nullptr && m_AudioClock.fade != nullptr) {
-        M_AdvanceFade(m_AudioClock.fade, (uint64_t)800 * M_SAMPLE_PERIOD);
+        M_AdvanceKind(INPUT_TIME_FRAME);
+    } else if (m_AudioClock.pmd != nullptr) {
+        M_AdvanceFade(&m_Music.fade, (uint64_t)800 * M_SAMPLE_PERIOD);
         M_Render(800);
     }
 }
@@ -253,6 +240,98 @@ RESULT Audio_TakeError(void)
     const RESULT error = m_AudioClock.error;
     memset(&m_AudioClock.error, 0, sizeof(m_AudioClock.error));
     return error;
+}
+
+void Audio_InitMusic(
+    PMD *const pmd, GAME_AUDIO *const output, const MUSIC_ASSETS *const songs,
+    const bool on)
+{
+    Result_Ignore(m_AudioClock.error);
+    memset(&m_AudioClock, 0, sizeof(m_AudioClock));
+    m_AudioClock.pmd = pmd;
+    m_AudioClock.output = output;
+    memset(&m_Music, 0, sizeof(m_Music));
+    m_Music.songs = songs;
+    m_Music.on = on;
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+    if (m_AudioClock.pmd != nullptr && !Audio_Failed()) {
+        M_AdvanceKind(INPUT_TIME_LOAD);
+        M_MuteFade(&m_Music.fade);
+        m_Music.loaded = true;
+        Pmd_Load(m_AudioClock.pmd, m_Music.songs->songs[song]);
+    }
+}
+
+void Audio_StartSong(void)
+{
+    if (m_AudioClock.pmd == nullptr || Audio_Failed()) {
+        return;
+    }
+    if (m_Music.on && m_Music.loaded) {
+        M_AdvanceKind(INPUT_TIME_START);
+        M_ClearFade(&m_Music.fade);
+        Pmd_Start(m_AudioClock.pmd);
+    } else {
+        Audio_StopSong();
+    }
+}
+
+void Audio_StopSong(void)
+{
+    if (m_AudioClock.pmd != nullptr) {
+        M_AdvanceKind(INPUT_TIME_STOP);
+        M_MuteFade(&m_Music.fade);
+        Pmd_Stop(m_AudioClock.pmd);
+    }
+}
+
+void Audio_SwitchSong(const MUSIC_ID song)
+{
+    if (m_Music.on) {
+        Audio_StopSong();
+    }
+    Audio_LoadSong(song);
+    Audio_StartSong();
+}
+
+void Audio_FadeSong(const uint8_t speed)
+{
+    ASSERT(speed != 0 && speed < 128);
+    if (m_AudioClock.pmd != nullptr && m_Music.on) {
+        m_Music.fade.speed = speed;
+        Pmd_Fade(m_AudioClock.pmd, (int8_t)speed);
+    }
+}
+
+bool Audio_SongFaded(void)
+{
+    return m_AudioClock.pmd == nullptr || m_Music.fade.volume == 255;
+}
+
+uint16_t Audio_SongMeasure(void)
+{
+    if (m_AudioClock.pmd == nullptr || !m_Music.on) {
+        return 0;
+    }
+    M_AdvanceKind(INPUT_TIME_MEASURE);
+    return Pmd_Measure(m_AudioClock.pmd);
+}
+
+bool Audio_MusicOn(void)
+{
+    return m_Music.on;
+}
+
+void Audio_RestartMusic(const bool on)
+{
+    Audio_StopSong();
+    m_Music.on = on;
+    if (on) {
+        Audio_StartSong();
+    }
 }
 
 static const struct {

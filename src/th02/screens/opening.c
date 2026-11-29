@@ -3,6 +3,7 @@
 #include "th02/assets/pictures.h"
 #include "th02/assets/scripts.h"
 #include "th02/assets/sprites.h"
+#include "th02/audio.h"
 #include "th02/display/text.h"
 #include "th02/screens/scores.h"
 #include "th02/screens/shot_select.h"
@@ -42,9 +43,7 @@ typedef struct {
     const OPENING_ASSETS *assets;
     SESSION *session;
     SETTINGS *settings;
-    OPTIONS_MENU_SOUND *sound;
     TRAM_CONSOLE *console;
-    OPENING_AUDIO audio;
     const BFNT *logo;
     const TITLE_ASSETS *title;
     const SHOT_SELECT_ASSETS *shots;
@@ -52,6 +51,7 @@ typedef struct {
     uint8_t next_demo;
     uint8_t last_demo;
     uint8_t clear_attribute;
+    bool save_settings;
     HIGH_SCORE_CLEARS clears;
     OPENING_PROGRAM program;
 } OPENING;
@@ -77,12 +77,6 @@ static bool M_Title(void)
     for (;;) {
         const TITLE_EVENTS events = Title_Step();
         m_Opening.last_demo = events.demo_num;
-        if (m_Opening.audio.title != nullptr) {
-            for (size_t i = 0; i < events.audio_count; i++) {
-                m_Opening.audio.title(
-                    m_Opening.audio.context, &events.audio[i]);
-            }
-        }
         if (events.wait == TITLE_WAIT_FRAMES) {
             M_Delay(events.count);
             return false;
@@ -185,11 +179,7 @@ static MAIN_MENU_EVENTS M_MenuEvents(
         && m_Opening.shots != nullptr) {
         const SESSION_EVENTS start =
             Session_BeginStart(events.action == MAIN_MENU_EXTRA);
-        if (m_Opening.audio.title != nullptr) {
-            const TITLE_AUDIO_REQUEST request = { TITLE_FORCE_EFFECT, false,
-                                                  (uint8_t)start.force_effect };
-            m_Opening.audio.title(m_Opening.audio.context, &request);
-        }
+        Audio_ForceEffect(start.force_effect);
         m_Opening.program.phase = OPENING_START;
         M_Delay(start.wait_frames);
         return (MAIN_MENU_EVENTS) {};
@@ -204,10 +194,7 @@ static MAIN_MENU_EVENTS M_MenuEvents(
         events.action == MAIN_MENU_MUSIC
         && m_Opening.assets->music.background.view.pixels != nullptr) {
         m_Opening.program.phase = OPENING_MUSIC;
-        MusicRoom_Begin(
-            &m_Opening.assets->music, m_Opening.title,
-            m_Opening.sound->midi_possible, m_Opening.sound->midi_active,
-            m_Opening.audio.music, m_Opening.audio.context);
+        MusicRoom_Begin(&m_Opening.assets->music, m_Opening.title);
         return M_Music(keys);
     } else if (events.action == MAIN_MENU_OPTIONS) {
         // MainMenu_Update already drives the options menu itself; this
@@ -256,9 +243,8 @@ static void M_LogoDraw(void)
 
 static void M_BeginProgram(void)
 {
-    if (m_Opening.last_demo == 0 && m_Opening.audio.title != nullptr) {
-        const TITLE_AUDIO_REQUEST request = { .action = TITLE_STOP_SONG };
-        m_Opening.audio.title(m_Opening.audio.context, &request);
+    if (m_Opening.last_demo == 0 && Audio_MusicOn()) {
+        Audio_StopSong();
     }
     memset(&m_Opening.clears, 0, sizeof(m_Opening.clears));
     if (m_Opening.scores != nullptr) {
@@ -268,9 +254,7 @@ static void M_BeginProgram(void)
     Video_SetSplit(400, 0, 0);
     Video_ShowPage(0);
     Video_AccessPage(0);
-    Title_Begin(
-        m_Opening.title, m_Opening.last_demo, m_Opening.sound->midi_possible,
-        m_Opening.sound->midi_active);
+    Title_Begin(m_Opening.title, m_Opening.last_demo);
     m_Opening.program.phase = OPENING_TITLE;
 }
 
@@ -312,9 +296,7 @@ static MAIN_MENU_EVENTS M_Update(
     }
     if (m_Opening.program.phase == OPENING_START) {
         Session_FinishStart(m_Opening.session, m_Opening.settings);
-        if (m_Opening.audio.save_settings != nullptr) {
-            m_Opening.audio.save_settings(m_Opening.audio.context);
-        }
+        m_Opening.save_settings = true;
         if (m_Opening.console != nullptr) {
             Text_ConsoleClear(m_Opening.console);
         } else {
@@ -341,7 +323,7 @@ static MAIN_MENU_EVENTS M_Update(
         }
         MainMenu_Begin(
             m_Opening.session, m_Opening.settings, m_Opening.title,
-            m_Opening.assets->reduction, m_Opening.sound, m_Opening.console,
+            m_Opening.assets->reduction, m_Opening.console,
             m_Opening.clears.extra_unlocked, m_Opening.next_demo);
         m_Opening.last_demo = 0;
         m_Opening.program.phase = OPENING_MENU;
@@ -600,8 +582,7 @@ OPENING_SAMPLE Opening_GetSample(void)
 void Opening_Begin(
     const OPENING_ASSETS *const assets, SESSION *const session,
     SETTINGS *const settings, const HIGH_SCORES *const scores,
-    OPTIONS_MENU_SOUND *const sound, TRAM_CONSOLE *const console,
-    const OPENING_AUDIO *const audio, const uint8_t next_demo)
+    TRAM_CONSOLE *const console, const uint8_t next_demo)
 {
     memset(&m_Opening, 0, sizeof(m_Opening));
     Title_Init();
@@ -613,11 +594,7 @@ void Opening_Begin(
     m_Opening.assets = assets;
     m_Opening.session = session;
     m_Opening.settings = settings;
-    m_Opening.sound = sound;
     m_Opening.console = console;
-    if (audio != nullptr) {
-        m_Opening.audio = *audio;
-    }
     m_Opening.logo = &assets->logo;
     m_Opening.title = &assets->title;
     m_Opening.shots = assets->shots.background.view.pixels != nullptr
@@ -666,9 +643,12 @@ OPENING_EVENTS Opening_Update(
     const bool reference_edge, const uint16_t keys, const bool skip_logo)
 {
     const MAIN_MENU_EVENTS menu = M_Update(reference_edge, keys, skip_logo);
+    const bool save_settings = m_Opening.save_settings;
+    m_Opening.save_settings = false;
     return (OPENING_EVENTS) {
         .menu = menu,
         .hide_text = m_Opening.program.phase == OPENING_LOGO,
+        .save_settings = save_settings,
     };
 }
 

@@ -1,5 +1,6 @@
 #include "th02/screens/music_room.h"
 
+#include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/input.h"
 
@@ -54,10 +55,6 @@ typedef enum {
 
 typedef struct {
     uint8_t playing;
-    bool midi_possible;
-    bool midi_active;
-    MUSIC_ROOM_AUDIO audio;
-    void *audio_context;
     MUSIC_ROOM_PHASE phase;
     uint16_t pending_keys;
     uint8_t selection;
@@ -67,6 +64,12 @@ typedef struct {
 static MUSIC_ROOM m_Room;
 
 static MUSIC_ROOM_RENDER_STATE m_Render;
+
+static const MUSIC_ID m_RoomSongs[MUSIC_ROOM_TRACK_COUNT] = {
+    MUSIC_OP,     MUSIC_STAGE0, MUSIC_STAGE1, MUSIC_STAGE2, MUSIC_STAGE3,
+    MUSIC_STAGE4, MUSIC_BOSS1,  MUSIC_BOSS4,  MUSIC_BOSS2,  MUSIC_BOSS3,
+    MUSIC_MIMA,   MUSIC_END1,   MUSIC_ENDING, MUSIC_STAGE5, MUSIC_BOSS5,
+};
 
 static void M_InitPolygon(
     MUSIC_POLYGON *const polygon, uint32_t *const seed, const bool respawn)
@@ -303,24 +306,14 @@ static MUSIC_ROOM_EVENTS M_Animate(void)
     return (MUSIC_ROOM_EVENTS) { .wait_frame = true };
 }
 
-static void M_Audio(const MUSIC_ROOM_AUDIO_ACTION action)
-{
-    if (m_Room.audio != nullptr) {
-        const MUSIC_ROOM_AUDIO_REQUEST request = { action, m_Room.selection,
-                                                   m_Room.midi_active };
-        m_Room.audio(m_Room.audio_context, &request);
-    }
-}
-
+// Retail loads the song for MIDI, then for FM; here both loads are FM.
 static void M_Play(void)
 {
-    const bool midi_active = m_Room.midi_active;
-    m_Room.midi_active = m_Room.midi_possible;
-    M_Audio(MUSIC_ROOM_LOAD);
-    m_Room.midi_active = false;
-    M_Audio(MUSIC_ROOM_LOAD);
-    m_Room.midi_active = midi_active;
-    M_Audio(MUSIC_ROOM_PLAY);
+    if (m_Room.selection < MUSIC_ROOM_TRACK_COUNT) {
+        Audio_LoadSong(m_RoomSongs[m_Room.selection]);
+        Audio_LoadSong(m_RoomSongs[m_Room.selection]);
+        Audio_StartSong();
+    }
     m_Room.playing = m_Room.selection;
 }
 
@@ -338,18 +331,12 @@ void MusicRoom_Reset(void)
 }
 
 void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const menu,
-    const bool midi_possible, const bool midi_active,
-    const MUSIC_ROOM_AUDIO audio, void *const audio_context)
+    const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const menu)
 {
     ASSERT(m_Room.playing < MUSIC_ROOM_TRACK_COUNT);
     const uint8_t playing = m_Room.playing;
     memset(&m_Room, 0, sizeof(m_Room));
     m_Room.playing = playing;
-    m_Room.midi_possible = midi_possible;
-    m_Room.midi_active = midi_active;
-    m_Room.audio = audio;
-    m_Room.audio_context = audio_context;
     m_Room.selection = m_Room.playing;
     m_Room.next_visible_page = 1;
     M_BeginRender(assets, menu, m_Room.selection);
