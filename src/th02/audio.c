@@ -86,9 +86,9 @@ void Audio_MuteFade(MUSIC_FADE *const fade)
     fade->speed = 0;
 }
 
-void Audio_AdvanceFade(MUSIC_FADE *const fade, const uint32_t frames)
+static void M_AdvanceFade(MUSIC_FADE *const fade, const uint64_t units)
 {
-    const uint64_t time = fade->phase + (uint64_t)frames * M_SAMPLE_PERIOD;
+    const uint64_t time = fade->phase + units;
     uint64_t overflows = time / M_TIMER_A_PERIOD;
     fade->phase = (uint32_t)(time % M_TIMER_A_PERIOD);
     while (overflows-- != 0) {
@@ -103,6 +103,11 @@ void Audio_AdvanceFade(MUSIC_FADE *const fade, const uint32_t frames)
             }
         }
     }
+}
+
+void Audio_AdvanceFade(MUSIC_FADE *const fade, const uint32_t frames)
+{
+    M_AdvanceFade(fade, (uint64_t)frames * M_SAMPLE_PERIOD);
 }
 
 void Audio_FadeOut(MUSIC_FADE *const fade, const uint8_t speed)
@@ -126,6 +131,7 @@ static struct {
     uint32_t effect_ordinal;
     uint64_t origin;
     uint64_t rendered;
+    uint64_t faded;
     bool initialized;
     bool active;
     RESULT error;
@@ -147,7 +153,6 @@ static void M_Render(uint64_t samples)
     while (samples != 0 && IS_OK(m_AudioClock.error)) {
         const uint32_t count =
             samples > UINT32_MAX ? UINT32_MAX : (uint32_t)samples;
-        Audio_AdvanceFade(m_AudioClock.fade, count);
         m_AudioClock.error =
             g_AudioRenderClock(m_AudioClock.output, m_AudioClock.pmd, count);
         samples -= count;
@@ -163,6 +168,14 @@ static void M_Advance(const uint64_t time)
         return;
     }
     const uint64_t elapsed = time - m_AudioClock.origin;
+    // Timer A runs on the time itself, not on whole samples: the volume
+    // query sees an overflow due a fraction of a sample earlier.
+    const uint64_t units = elapsed / 1000 * (48 * M_SAMPLE_PERIOD)
+        + elapsed % 1000 * (48 * M_SAMPLE_PERIOD) / 1000;
+    if (units > m_AudioClock.faded) {
+        M_AdvanceFade(m_AudioClock.fade, units - m_AudioClock.faded);
+        m_AudioClock.faded = units;
+    }
     const uint64_t target = elapsed / 1000 * 48 + elapsed % 1000 * 48 / 1000;
     if (target > m_AudioClock.rendered) {
         M_Render(target - m_AudioClock.rendered);
@@ -232,6 +245,7 @@ void Audio_End(void)
     if (m_AudioClock.active) {
         Audio_Advance(INPUT_TIME_FRAME);
     } else if (m_AudioClock.pmd != nullptr && m_AudioClock.fade != nullptr) {
+        Audio_AdvanceFade(m_AudioClock.fade, 800);
         M_Render(800);
     }
 }
