@@ -19,6 +19,7 @@ th02_lib = static_library(
   'stage.c',
   'screens/bonus.c',
   'gameplay.c',
+  'heap.c',
   'effects.c',
   'bullets.c',
   'pillars.c',
