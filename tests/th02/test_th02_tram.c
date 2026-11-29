@@ -563,3 +563,10 @@ TEST(single_code_conversion_preserves_extended_character_word_arithmetic)
     CHECK_EQ_INT(TestTram_Code(1), 0x21f7);
     Arena_Free(&arena);
 }
+
+TEST(gaiji_text_puts_n_before_m_and_pads_with_zeros)
+{
+    const TEXT_GAIJI gaiji = Text_ToGaiji("AMNZ 09");
+    const uint8_t expected[16] = { 0xaa, 0xb7, 0xb6, 0xc3, 0xcf, 0xa0, 0xa9 };
+    CHECK(memcmp(gaiji.glyphs, expected, sizeof(expected)) == 0);
+}

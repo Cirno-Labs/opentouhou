@@ -63,11 +63,10 @@ typedef struct {
 
 static SCORES_VIEWER m_Viewer;
 
-static const uint8_t m_Title[] = { 0xb1, 0xb2, 0xcf, 0xbc, 0xac,
-                                   0xb8, 0xbb, 0xae, 0 };
-static const uint8_t m_NameHeader[] = { 0xb6, 0xaa, 0xb7, 0xae, 0 };
-static const uint8_t m_Point[] = { 0xb9, 0xb8, 0xb2, 0xb6, 0xbd, 0 };
-static const uint8_t m_Stage[] = { 0xbc, 0xbd, 0 };
+static const char m_Title[] = "HI SCORE";
+static const char m_NameHeader[] = "NAME";
+static const char m_Point[] = "POINT";
+static const char m_Stage[] = "ST";
 
 static void M_NameString(
     const HIGH_SCORE_SECTION *const section, const int8_t place,
@@ -95,10 +94,12 @@ static void M_EntryTable(
     const int8_t place)
 {
     ASSERT(place >= -1 && place < HIGH_SCORES_PLACES);
-    Text_PutGaijiString(20, 2, m_Title, TRAM_GREEN);
-    Text_PutGaijiString(12, 4, m_NameHeader, TRAM_GREEN);
-    Text_PutGaijiString(27 + ending, 4, m_Point, TRAM_GREEN);
-    Text_PutGaijiString(41 + ending, 4, m_Stage, TRAM_GREEN);
+    Text_PutGaijiString(20, 2, Text_ToGaiji(m_Title).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(
+        27 + ending, 4, Text_ToGaiji(m_Point).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(
+        41 + ending, 4, Text_ToGaiji(m_Stage).glyphs, TRAM_GREEN);
     if (place != -1) {
         for (uint8_t row = 0; row < 3; row++) {
             for (uint8_t col = 0; col < 17; col++) {
@@ -141,13 +142,12 @@ static void M_EntryName(
         section->records[place].name_glyphs[position], 0x85);
 }
 
-static const uint8_t m_ViewTitle[] = { 0xb1, 0xb2, 0xcf, 0xbc, 0xac,
-                                       0xb8, 0xbb, 0xae, 0 };
-static const uint8_t m_Ranks[4][8] = {
-    { 0xcf, 0xae, 0xaa, 0xbc, 0xc2, 0xcf, 0xcf, 0 },
-    { 0xb6, 0xb8, 0xbb, 0xb7, 0xaa, 0xb5, 0xcf, 0 },
-    { 0xcf, 0xb1, 0xaa, 0xbb, 0xad, 0xcf, 0xcf, 0 },
-    { 0xb5, 0xbe, 0xb6, 0xaa, 0xbd, 0xb2, 0xac, 0 },
+static const char m_ViewTitle[] = "HI SCORE";
+static const char *const m_Ranks[] = {
+    " EASY  ",
+    "NORMAL ",
+    " HARD  ",
+    "LUNATIC",
 };
 
 static void M_Character(const uint16_t x, const uint16_t y, const uint8_t code)
@@ -174,8 +174,8 @@ static void M_Table(
     const int32_t rank = settings->difficulty;
     ASSERT(rank >= 0 && rank < 4);
     const HIGH_SCORE_SECTION *const section = &scores->sections[rank];
-    Text_PutGaijiString(22, 2, m_ViewTitle, TRAM_GREEN);
-    Text_PutGaijiString(40, 2, m_Ranks[rank], TRAM_GREEN);
+    Text_PutGaijiString(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(40, 2, Text_ToGaiji(m_Ranks[rank]).glyphs, TRAM_GREEN);
     Text_PutText(8, 4, &assets->header, UINT16_MAX, TRAM_GREEN);
     for (int16_t i = 0; i < HIGH_SCORES_PLACES; i++) {
         const HIGH_SCORE_RECORD *const record = &section->records[i];

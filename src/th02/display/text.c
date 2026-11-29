@@ -31,6 +31,21 @@ static uint16_t M_GaijiCode(const uint8_t glyph)
     return ((uint16_t)(glyph & 127) << 8) | (0x56 + (glyph >> 7));
 }
 
+static uint8_t M_Gaiji(const char character)
+{
+    if (character == ' ') {
+        return GAIJI_BLANK;
+    }
+    if (character >= '0' && character <= '9') {
+        return (uint8_t)(GAIJI_DIGIT_0 + (character - '0'));
+    }
+    ASSERT(character >= 'A' && character <= 'Z');
+    const char letter = character == 'M' ? 'N'
+        : character == 'N'               ? 'M'
+                                         : character;
+    return (uint8_t)(GAIJI_LETTER_A + (letter - 'A'));
+}
+
 static uint16_t M_Code(const uint8_t lead, const uint8_t trail)
 {
     uint16_t value = ((uint16_t)(uint8_t)(lead * 2u) << 8) | trail;
@@ -177,6 +192,19 @@ void Text_PutGaijiString(
         M_Store(segment, offset, attribute);
         offset = (uint16_t)(offset + 2);
     }
+}
+
+// The bold font swaps N and M (ReC98's gb_MN_BUG, th02/gaiji/boldfont.inc),
+// so N maps to 0xb6.
+TEXT_GAIJI Text_ToGaiji(const char *const text)
+{
+    TEXT_GAIJI gaiji = {};
+    const size_t length = strlen(text);
+    ASSERT(length < sizeof(gaiji.glyphs));
+    for (size_t i = 0; i < length; i++) {
+        gaiji.glyphs[i] = M_Gaiji(text[i]);
+    }
+    return gaiji;
 }
 
 void Text_FillAttributes(
