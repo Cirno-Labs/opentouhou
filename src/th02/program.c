@@ -618,6 +618,111 @@ static void M_UpdateStageLeave(void)
     m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
 }
 
+static void M_UpdateEnding(const INPUT_SAMPLE *const input)
+{
+    const bool music_active = m_Program.audio.sound.active;
+    if (music_active) {
+        Audio_Advance(INPUT_TIME_MEASURE);
+    }
+    const uint16_t measure =
+        music_active ? Pmd_Measure(m_Program.audio.pmd) : 0;
+    if (Ending_Update(input, music_active, measure)) {
+        M_Registration(input, true);
+    }
+}
+
+static void M_UpdateGameplay(const INPUT_SAMPLE *const input)
+{
+    const GAMEPLAY_RESULT result = Gameplay_Update(input);
+    if (result == GAMEPLAY_ENDING) {
+        M_Ending(false);
+    } else if (result == GAMEPLAY_DEMO_END) {
+        M_Opening(input);
+    } else if (
+        result == GAMEPLAY_CLEAR
+        && (m_Program.scenes.session.stage < 4
+            || m_Program.scenes.session.stage == 5)) {
+        M_BeginBonus(input);
+    } else if (result != GAMEPLAY_RUNNING) {
+        Score_Commit();
+        m_Program.scenes.session.score = Scores_MainScore(
+            g_Score->value, m_Program.scenes.session.continues_used);
+        m_Program.scenes.session.lives = g_Score->lives;
+        m_Program.scenes.session.bombs = g_Score->bombs;
+        m_Program.scenes.session.start_power = (int8_t)g_Player->power;
+        GameOver_Begin(&m_Program.scenes.session);
+        m_Program.scenes.scene = PROGRAM_SCENE_GAME_OVER;
+    }
+}
+
+static void M_StartGame(const MAIN_MENU_EVENTS *const events)
+{
+    const bool demo = events->action == MAIN_MENU_DEMO;
+    if (demo) {
+        Session_BeginDemo(&m_Program.scenes.session, &g_Settings, events->demo);
+        Session_ConfigureDemo(&m_Program.scenes.session);
+        m_Program.scenes.save_settings = true;
+        Opening_DemoStarted(events->demo);
+    }
+    if (!demo) {
+        M_FadeAudio(15);
+    }
+    if (!demo && g_ProgramHooks.on_start != nullptr) {
+        g_ProgramHooks.on_start(g_ProgramHooks.arg, &m_Program.scenes.session);
+    }
+    if (m_Program.scenes.session.stage == 127) {
+        M_EnterEnding();
+        return;
+    }
+    const GAMEPLAY_MUSIC music = M_GameplayAudio(demo);
+    Wait_BeginProgram();
+    const TRAM_FONT font = Fonts_Tram(&m_Program.display.font);
+    static const uint8_t no_slack[BOMB_TAIL_SLACK];
+    Sprites_BuildBombTail(
+        &font, demo, demo ? no_slack : m_Program.assets.bomb_slack,
+        m_Program.assets.bomb_tail);
+    if (demo) {
+        Sprites_DemoBombSlack(
+            &m_Program.assets.gameplay.patterns, m_Program.assets.bomb_slack);
+    }
+    m_Program.display.gaiji = m_Program.assets.gameplay.gaiji;
+    Draw_ClipReset();
+    Gameplay_Begin(
+        &m_Program.scenes.session, &m_Program.assets.gameplay, &music,
+        demo ? &m_Program.assets.demos[events->demo - 1] : nullptr,
+        m_Program.scenes.scores.sections[m_Program.scenes.session.rank]
+            .records[0]
+            .score,
+        g_Settings.fix_bomb_transition_overread, m_Program.assets.bomb_tail);
+    Gameplay_BeginStage(
+        &m_Program.assets.stages[m_Program.scenes.session.stage],
+        &m_Program.assets.stage_patterns[m_Program.scenes.session.stage],
+        &m_Program.assets.bombs[m_Program.scenes.session.shot_type]);
+    m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
+}
+
+// Returns false when the program ends or hands over to another program.
+static bool M_UpdateOpening(
+    const INPUT_SAMPLE *const input, const bool edge, bool *const hide_text)
+{
+    const bool skip = Input_LogoKey(input);
+    const OPENING_EVENTS opening =
+        Opening_Update(edge, Input_Sense(input), skip);
+    const MAIN_MENU_EVENTS events = opening.menu;
+    *hide_text = opening.hide_text;
+    if (events.quit) {
+        return false;
+    }
+    if (events.action == MAIN_MENU_START || events.action == MAIN_MENU_EXTRA
+        || events.action == MAIN_MENU_DEMO) {
+        M_StartGame(&events);
+    } else if (events.action != MAIN_MENU_NONE) {
+        m_Program.scenes.request = events.action;
+        return false;
+    }
+    return true;
+}
+
 static bool M_Update(const void *const input)
 {
     const INPUT_SAMPLE *const raw = input;
@@ -636,114 +741,35 @@ static bool M_Update(const void *const input)
             break;
         }
     }
-    bool text_visible = m_Program.display.text.visible;
-    if (m_Program.scenes.scene == PROGRAM_SCENE_BONUS) {
+    const bool text_shown = m_Program.display.text.visible;
+    bool hide_text = false;
+    switch (m_Program.scenes.scene) {
+    case PROGRAM_SCENE_BONUS:
         M_UpdateBonus(raw);
-    } else if (m_Program.scenes.scene == PROGRAM_SCENE_STAGE_LEAVE) {
+        break;
+    case PROGRAM_SCENE_STAGE_LEAVE:
         M_UpdateStageLeave();
-    } else if (m_Program.scenes.scene == PROGRAM_SCENE_GAME_OVER) {
+        break;
+    case PROGRAM_SCENE_GAME_OVER:
         M_UpdateGameOver(raw);
-    } else if (
-        m_Program.scenes.scene == PROGRAM_SCENE_REGISTRATION
-        || m_Program.scenes.scene == PROGRAM_SCENE_ENDING_REGISTRATION) {
+        break;
+    case PROGRAM_SCENE_REGISTRATION:
+    case PROGRAM_SCENE_ENDING_REGISTRATION:
         M_UpdateRegistration(raw);
-    } else if (m_Program.scenes.scene == PROGRAM_SCENE_ENDING) {
-        const bool music_active = m_Program.audio.sound.active;
-        if (music_active) {
-            Audio_Advance(INPUT_TIME_MEASURE);
-        }
-        const uint16_t measure =
-            music_active ? Pmd_Measure(m_Program.audio.pmd) : 0;
-        if (Ending_Update(raw, music_active, measure)) {
-            M_Registration(raw, true);
-        }
-    } else if (m_Program.scenes.scene == PROGRAM_SCENE_GAMEPLAY) {
-        const GAMEPLAY_RESULT result = Gameplay_Update(raw);
-        if (result == GAMEPLAY_ENDING) {
-            M_Ending(false);
-        } else if (result == GAMEPLAY_DEMO_END) {
-            M_Opening(raw);
-        } else if (
-            result == GAMEPLAY_CLEAR
-            && (m_Program.scenes.session.stage < 4
-                || m_Program.scenes.session.stage == 5)) {
-            M_BeginBonus(raw);
-        } else if (result != GAMEPLAY_RUNNING) {
-            Score_Commit();
-            m_Program.scenes.session.score = Scores_MainScore(
-                g_Score->value, m_Program.scenes.session.continues_used);
-            m_Program.scenes.session.lives = g_Score->lives;
-            m_Program.scenes.session.bombs = g_Score->bombs;
-            m_Program.scenes.session.start_power = (int8_t)g_Player->power;
-            GameOver_Begin(&m_Program.scenes.session);
-            m_Program.scenes.scene = PROGRAM_SCENE_GAME_OVER;
-        }
-    } else {
-        const bool skip = Input_LogoKey(raw);
-        const OPENING_EVENTS opening =
-            Opening_Update(edge, Input_Sense(raw), skip);
-        const MAIN_MENU_EVENTS events = opening.menu;
-        text_visible &= !opening.hide_text;
-        if (events.quit) {
+        break;
+    case PROGRAM_SCENE_ENDING:
+        M_UpdateEnding(raw);
+        break;
+    case PROGRAM_SCENE_GAMEPLAY:
+        M_UpdateGameplay(raw);
+        break;
+    case PROGRAM_SCENE_OPENING:
+        if (!M_UpdateOpening(raw, edge, &hide_text)) {
             return false;
         }
-        if (events.action == MAIN_MENU_START || events.action == MAIN_MENU_EXTRA
-            || events.action == MAIN_MENU_DEMO) {
-            const bool demo = events.action == MAIN_MENU_DEMO;
-            if (demo) {
-                Session_BeginDemo(
-                    &m_Program.scenes.session, &g_Settings, events.demo);
-                Session_ConfigureDemo(&m_Program.scenes.session);
-                m_Program.scenes.save_settings = true;
-                Opening_DemoStarted(events.demo);
-            }
-            if (!demo) {
-                M_FadeAudio(15);
-            }
-            if (!demo && g_ProgramHooks.on_start != nullptr) {
-                g_ProgramHooks.on_start(
-                    g_ProgramHooks.arg, &m_Program.scenes.session);
-            }
-            if (m_Program.scenes.session.stage == 127) {
-                M_EnterEnding();
-            } else {
-                const GAMEPLAY_MUSIC music = M_GameplayAudio(demo);
-                Wait_BeginProgram();
-                const TRAM_FONT font = Fonts_Tram(&m_Program.display.font);
-                static const uint8_t no_slack[BOMB_TAIL_SLACK];
-                Sprites_BuildBombTail(
-                    &font, demo, demo ? no_slack : m_Program.assets.bomb_slack,
-                    m_Program.assets.bomb_tail);
-                if (demo) {
-                    Sprites_DemoBombSlack(
-                        &m_Program.assets.gameplay.patterns,
-                        m_Program.assets.bomb_slack);
-                }
-                m_Program.display.gaiji = m_Program.assets.gameplay.gaiji;
-                Draw_ClipReset();
-                Gameplay_Begin(
-                    &m_Program.scenes.session, &m_Program.assets.gameplay,
-                    &music,
-                    demo ? &m_Program.assets.demos[events.demo - 1] : nullptr,
-                    m_Program.scenes.scores
-                        .sections[m_Program.scenes.session.rank]
-                        .records[0]
-                        .score,
-                    g_Settings.fix_bomb_transition_overread,
-                    m_Program.assets.bomb_tail);
-                Gameplay_BeginStage(
-                    &m_Program.assets.stages[m_Program.scenes.session.stage],
-                    &m_Program.assets
-                         .stage_patterns[m_Program.scenes.session.stage],
-                    &m_Program.assets
-                         .bombs[m_Program.scenes.session.shot_type]);
-                m_Program.scenes.scene = PROGRAM_SCENE_GAMEPLAY;
-            }
-        } else if (events.action != MAIN_MENU_NONE) {
-            m_Program.scenes.request = events.action;
-            return false;
-        }
+        break;
     }
+    const bool text_visible = text_shown && !hide_text;
     Audio_End();
     if (Audio_Failed()) {
         return false;
