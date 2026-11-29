@@ -1,7 +1,6 @@
 #include "th02/stage.h"
 
 #include "th02/background.h"
-#include "th02/bosses/boss.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/effects.h"
@@ -14,16 +13,7 @@
 
 #include <string.h>
 
-typedef enum {
-    STAGE_FLOW_SCROLL,
-    STAGE_FLOW_ENTER,
-    STAGE_FLOW_FIGHT,
-    STAGE_FLOW_LEAVE,
-    STAGE_FLOW_DONE,
-} STAGE_FLOW_PHASE;
-
 typedef struct {
-    STAGE_FLOW_PHASE phase;
     bool enemy_updates;
     bool after_tile_effect;
 } STAGE_FLOW;
@@ -60,6 +50,7 @@ void Stage_Begin(
     Background_ClearPages();
     Playfield_Clear();
     m_Stage.world.slowdown = 1;
+    m_Stage.phase = STAGE_PHASE_SCROLL;
     memset(&m_Flow, 0, sizeof(m_Flow));
     m_Flow.enemy_updates = true;
     m_Flow.after_tile_effect = stage < 3 || (stage == 3 && !reduce_effects);
@@ -127,11 +118,6 @@ void Stage_AdvanceFrame(void)
     m_Stage.world.frame++;
 }
 
-static void M_SetProgression(const uint8_t progression)
-{
-    m_Stage.world.progression = progression;
-}
-
 static void M_Black(void)
 {
     if (g_Stage->index == 2) {
@@ -140,36 +126,45 @@ static void M_Black(void)
     }
 }
 
-STAGE_FLOW_RESULT Stage_EnterBoss(
-    const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
+void Stage_EnterBoss(void)
 {
-    if (m_Flow.phase == STAGE_FLOW_SCROLL
+    if (m_Stage.phase == STAGE_PHASE_SCROLL
         && g_Background->page_scroll.done == 1) {
-        M_SetProgression(1);
-        if (g_Stage->index == 3) {
+        m_Stage.world.progression = 1;
+        if (m_Stage.index == 3) {
             m_Flow.after_tile_effect = false;
         }
         M_Black();
-        m_Flow.phase = STAGE_FLOW_ENTER;
+        m_Stage.phase = STAGE_PHASE_ENTER;
     }
-    if (m_Flow.phase != STAGE_FLOW_ENTER) {
-        return STAGE_FLOW_RUNNING;
-    }
-    if (!Boss_BeginFight(fight, input)) {
-        return STAGE_FLOW_WAIT;
-    }
+}
+
+void Stage_FightBoss(void)
+{
+    ASSERT(m_Stage.phase == STAGE_PHASE_ENTER);
     Enemies_RemoveAll();
     m_Flow.enemy_updates = false;
     Background_StopCycling();
-    m_Flow.phase = STAGE_FLOW_FIGHT;
-    return STAGE_FLOW_BOSS_STARTED;
+    m_Stage.phase = STAGE_PHASE_FIGHT;
 }
 
-void Stage_InvalidateBoss(const uint8_t stage, const bool reduce_effects)
+void Stage_SetProgression(const uint8_t progression)
 {
-    if (m_Flow.phase == STAGE_FLOW_FIGHT) {
-        Boss_InvalidateFight(stage, reduce_effects);
+    m_Stage.world.progression = progression;
+}
+
+void Stage_LeaveBoss(void)
+{
+    if (m_Stage.phase == STAGE_PHASE_FIGHT && m_Stage.world.progression == 2) {
+        M_Black();
+        m_Stage.phase = STAGE_PHASE_LEAVE;
     }
+}
+
+void Stage_ClearBoss(void)
+{
+    ASSERT(m_Stage.phase == STAGE_PHASE_LEAVE);
+    m_Stage.phase = STAGE_PHASE_DONE;
 }
 
 void Stage_InvalidateEnemies(void)
@@ -196,36 +191,6 @@ void Stage_UpdateEnemies(
             g_Background->page_scroll.moved, data, patterns,
             g_Stage->world.frame, rank, 1);
     }
-}
-
-STAGE_FLOW_RESULT Stage_UpdateBoss(const INPUT_SAMPLE *const input)
-{
-    if (m_Flow.phase != STAGE_FLOW_FIGHT) {
-        M_SetProgression(0);
-        return STAGE_FLOW_RUNNING;
-    }
-    const BOSS_RESULT result = Boss_Update(input);
-    if (result == BOSS_WAIT) {
-        return STAGE_FLOW_WAIT;
-    }
-    M_SetProgression((uint8_t)result);
-    return STAGE_FLOW_RUNNING;
-}
-
-STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *const input)
-{
-    if (m_Flow.phase == STAGE_FLOW_FIGHT && g_Stage->world.progression == 2) {
-        M_Black();
-        m_Flow.phase = STAGE_FLOW_LEAVE;
-    }
-    if (m_Flow.phase == STAGE_FLOW_LEAVE) {
-        if (!Boss_EndFight(input)) {
-            return STAGE_FLOW_WAIT;
-        }
-        m_Flow.phase = STAGE_FLOW_DONE;
-    }
-    return m_Flow.phase == STAGE_FLOW_DONE ? STAGE_FLOW_CLEARED
-                                           : STAGE_FLOW_RUNNING;
 }
 
 void Stage_RevealTitle(void)

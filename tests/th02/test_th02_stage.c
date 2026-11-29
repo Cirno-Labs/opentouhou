@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/fakes/background.h"
-#include "tests/th02/fakes/boss.h"
 #include "tests/th02/fakes/enemies.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/playfield.h"
@@ -19,7 +18,6 @@
 
 typedef struct {
     SESSION session;
-    INPUT_SAMPLE input;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
@@ -56,69 +54,63 @@ TEST(stage_flow_selects_rules_and_does_not_start_a_boss_early)
             CHECK_EQ_INT(g_Stage->world.frame, 159);
             CHECK_EQ_INT(g_Background->page_scroll.rows, 123);
             CHECK_EQ_INT(g_Background->page_scroll.cycle, 7);
-            CHECK_EQ_INT(
-                Stage_EnterBoss(nullptr, &f.input), STAGE_FLOW_RUNNING);
+            Stage_EnterBoss();
+            CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_SCROLL);
             CHECK_EQ_INT(g_Stage->world.progression, 0);
             fake_Background.page_scroll.done = 2;
-            CHECK_EQ_INT(
-                Stage_EnterBoss(nullptr, &f.input), STAGE_FLOW_RUNNING);
-            CHECK_EQ_INT(Fake_CallCount("Boss_BeginFight"), 0);
-            CHECK_EQ_INT(Stage_UpdateBoss(&f.input), STAGE_FLOW_RUNNING);
-            CHECK_EQ_INT(g_Stage->world.progression, 0);
-            CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_RUNNING);
-            CHECK_EQ_INT(Fake_CallCount("Boss_BeginFight"), 0);
-            CHECK_EQ_INT(Fake_CallCount("Boss_Update"), 0);
-            CHECK_EQ_INT(Fake_CallCount("Boss_EndFight"), 0);
+            Stage_EnterBoss();
+            Stage_SetProgression(2);
+            Stage_LeaveBoss();
+            CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_SCROLL);
         }
     }
 }
 
-TEST(stage_flow_preserves_entry_and_exit_order_across_nested_waits)
+TEST(stage_phases_apply_entry_and_exit_effects_once)
 {
     for (uint8_t stage = 0; stage < 6; stage++) {
         FIXTURE f;
         M_Init(&f, stage, false);
         fake_Background.page_scroll.done = 1;
-        Fake_Return(Boss_BeginFight, 0);
-        CHECK_EQ_INT(Stage_EnterBoss(nullptr, &f.input), STAGE_FLOW_WAIT);
+        Stage_EnterBoss();
+        CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_ENTER);
         CHECK_EQ_INT(g_Stage->world.progression, 1);
         CHECK_EQ_INT(fake_Enemies.count, 3);
         CHECK_EQ_INT(g_Background->page_scroll.cycle, 7);
         CHECK_EQ_INT(g_Palette->colors[0][0], stage == 2 ? 0 : 0x70);
         CHECK_EQ_INT(g_Stage->world.frame, 159);
-        Fake_Return(Boss_BeginFight, 1);
-        CHECK_EQ_INT(
-            Stage_EnterBoss(nullptr, &f.input), STAGE_FLOW_BOSS_STARTED);
+        Palette_SetColor(0, 0x80, 0x80, 0x80);
+        Stage_EnterBoss();
+        CHECK_EQ_INT(g_Palette->colors[0][0], 0x80);
+        Stage_FightBoss();
+        CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_FIGHT);
         CHECK_EQ_INT(Fake_CallCount("Enemies_RemoveAll"), 1);
         CHECK_EQ_INT(fake_Enemies.count, 0);
         CHECK_EQ_INT(g_Background->page_scroll.cycle, 255);
-        CHECK_EQ_INT(Stage_EnterBoss(nullptr, &f.input), STAGE_FLOW_RUNNING);
-        CHECK_EQ_INT(Fake_CallCount("Boss_BeginFight"), 2);
-        Stage_InvalidateBoss(f.session.stage, false);
-        CHECK_EQ_INT(Fake_CallCount("Boss_InvalidateFight"), 1);
+        Stage_EnterBoss();
+        CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_FIGHT);
         Stage_UpdateEnemies(nullptr, nullptr, 0);
         Stage_InvalidateEnemies();
         CHECK_EQ_INT(Fake_CallCount("Enemies_Update"), 0);
         CHECK_EQ_INT(Fake_CallCount("Enemies_Invalidate"), 0);
-        Fake_Return(Boss_Update, BOSS_RUNNING);
-        CHECK_EQ_INT(Stage_UpdateBoss(&f.input), STAGE_FLOW_RUNNING);
-        CHECK_EQ_INT(g_Stage->world.progression, 1);
-        CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_RUNNING);
-        Fake_Return(Boss_Update, BOSS_FINISHED);
-        CHECK_EQ_INT(Stage_UpdateBoss(&f.input), STAGE_FLOW_RUNNING);
+        Stage_SetProgression(1);
+        Stage_LeaveBoss();
+        CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_FIGHT);
+        Stage_SetProgression(2);
         Palette_SetColor(0, 0x90, 0x90, 0x90);
-        Fake_Return(Boss_EndFight, 0);
-        CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_WAIT);
+        Stage_LeaveBoss();
+        CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_LEAVE);
         CHECK_EQ_INT(g_Palette->colors[0][0], stage == 2 ? 0 : 0x90);
-        Fake_Return(Boss_EndFight, 1);
-        CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_CLEARED);
-        CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_CLEARED);
-        CHECK_EQ_INT(Fake_CallCount("Boss_EndFight"), 2);
+        Palette_SetColor(0, 0x90, 0x90, 0x90);
+        Stage_LeaveBoss();
+        CHECK_EQ_INT(g_Palette->colors[0][0], 0x90);
+        Stage_ClearBoss();
+        CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_DONE);
         CHECK_EQ_INT(g_Stage->world.frame, 159);
     }
 }
 
-TEST(stage_flow_runs_enemies_until_the_boss_and_the_boss_until_a_clear)
+TEST(stage_runs_enemies_until_the_fight)
 {
     FIXTURE f;
     M_Init(&f, 5, false);
@@ -127,17 +119,12 @@ TEST(stage_flow_runs_enemies_until_the_boss_and_the_boss_until_a_clear)
     CHECK_EQ_INT(Fake_CallCount("Enemies_Update"), 1);
     CHECK_EQ_INT(Fake_CallCount("Enemies_Invalidate"), 1);
     fake_Background.page_scroll.done = 1;
-    CHECK_EQ_INT(Stage_EnterBoss(nullptr, &f.input), STAGE_FLOW_BOSS_STARTED);
-    for (unsigned i = 0; i < 20; i++) {
-        CHECK_EQ_INT(Stage_UpdateBoss(&f.input), STAGE_FLOW_RUNNING);
-        CHECK_EQ_INT(g_Stage->world.progression, 1);
-        CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_RUNNING);
-    }
-    CHECK_EQ_INT(Fake_CallCount("Boss_Update"), 20);
-    Fake_Return(Boss_Update, BOSS_FINISHED);
-    CHECK_EQ_INT(Stage_UpdateBoss(&f.input), STAGE_FLOW_RUNNING);
-    CHECK_EQ_INT(Stage_EndBoss(&f.input), STAGE_FLOW_CLEARED);
-    CHECK_EQ_INT(Fake_CallCount("Boss_EndFight"), 1);
+    Stage_EnterBoss();
+    Stage_UpdateEnemies(nullptr, nullptr, 0);
+    CHECK_EQ_INT(Fake_CallCount("Enemies_Update"), 2);
+    Stage_FightBoss();
+    Stage_UpdateEnemies(nullptr, nullptr, 0);
+    CHECK_EQ_INT(Fake_CallCount("Enemies_Update"), 2);
 }
 
 TEST(world_setters_and_reset_store_their_fields)

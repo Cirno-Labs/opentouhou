@@ -1,13 +1,14 @@
 #pragma once
 
-// The current stage: world state and scroll, the boss-fight flow from
-// entry to defeat, and the stage and music titles. Its tile and sprite
+// The current stage: world state and scroll, the phases from scrolling
+// through the boss fight to the clear, and the stage and music titles.
+// gameplay.c runs the boss in the phases that it reads from g_Stage; the
+// bosses set the world fields through the setters. Its tile and sprite
 // assets and its eye backdrop belong to background.c and assets/sprites.c.
 
 #include "th02/assets/scripts.h"
 #include "th02/assets/sprites.h"
 #include "th02/assets/stages.h"
-#include "th02/bosses/boss.h"
 
 typedef struct {
     uint32_t frame;
@@ -20,20 +21,22 @@ typedef struct {
     uint8_t slowdown;
 } STAGE_WORLD;
 
+typedef enum {
+    STAGE_PHASE_SCROLL,
+    STAGE_PHASE_ENTER,
+    STAGE_PHASE_FIGHT,
+    STAGE_PHASE_LEAVE,
+    STAGE_PHASE_DONE,
+} STAGE_PHASE;
+
 typedef struct {
     STAGE_WORLD world;
+    STAGE_PHASE phase;
     uint8_t index;
     bool reduce_effects;
 } STAGE_STATE;
 
 extern const STAGE_STATE *const g_Stage;
-
-typedef enum {
-    STAGE_FLOW_WAIT,
-    STAGE_FLOW_RUNNING,
-    STAGE_FLOW_CLEARED,
-    STAGE_FLOW_BOSS_STARTED,
-} STAGE_FLOW_RESULT;
 
 // Clears the stage state, once per run.
 void Stage_Init(void);
@@ -73,13 +76,24 @@ void Stage_SetMidbossActive(bool active);
 // Advances the world frame counter by one.
 void Stage_AdvanceFrame(void);
 
-// Enters the boss after the page swap with fight, which stays bound until
-// Stage_EndBoss clears the stage; returns BOSS_STARTED once when the
-// entrance completes.
-STAGE_FLOW_RESULT Stage_EnterBoss(
-    const BOSS_FIGHT *fight, const INPUT_SAMPLE *input);
+// Moves from SCROLL to ENTER once the scroll reaches the end of the map:
+// sets progression 1, stops stage 3's weather and blacks
+// out color 0 on stage 2.
+void Stage_EnterBoss(void);
 
-void Stage_InvalidateBoss(uint8_t stage, bool reduce_effects);
+// Moves from ENTER to FIGHT once the boss is in: removes the enemies,
+// stops their updates and stops tile cycling.
+void Stage_FightBoss(void);
+
+// Sets the progression from the boss result, or zero outside the fight.
+void Stage_SetProgression(uint8_t progression);
+
+// Moves from FIGHT to LEAVE once progression reaches 2, blacking out color
+// 0 on stage 2.
+void Stage_LeaveBoss(void);
+
+// Moves from LEAVE to DONE once the defeat dialogue ends.
+void Stage_ClearBoss(void);
 
 // Invalidates enemies while stage scrolling or entrance dialogue is active.
 void Stage_InvalidateEnemies(void);
@@ -90,13 +104,6 @@ void Stage_UpdateEffects(void);
 // Updates enemies while stage scrolling or entrance dialogue is active.
 void Stage_UpdateEnemies(
     const STAGE_DATA *data, const PATTERN_BANK *patterns, uint8_t rank);
-
-// Runs one boss frame during the fight, setting progression from its
-// result; WAIT suspends the stage.
-STAGE_FLOW_RESULT Stage_UpdateBoss(const INPUT_SAMPLE *input);
-
-// Runs the defeat dialogue once, before the stage bonus.
-STAGE_FLOW_RESULT Stage_EndBoss(const INPUT_SAMPLE *input);
 
 // Shows a blinking gaiji label instead of a stage banner in demos.
 void Stage_RevealTitle(void);
