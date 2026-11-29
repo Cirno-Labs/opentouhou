@@ -3,6 +3,10 @@
 #include "th03/assets/data.h"
 #include "th03/assets/fonts.h"
 #include "th03/assets/saves.h"
+#include "th03/display/palette.h"
+#include "th03/display/present.h"
+#include "th03/display/text.h"
+#include "th03/display/video.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/version.h"
@@ -45,6 +49,11 @@ static RESULT M_Init(void)
             &m_Program.view.session.characters_unlocked),
         LOG_LEVEL_WARNING);
     MUST(Fonts_Open(&m_Program.font));
+    Video_Init(Arena_Allocator(&m_Program.assets));
+    Palette_Init();
+    Palette_Show();
+    Text_InitRam();
+    MUST(Present_Init());
     m_Program.view.initialized = true;
     return OK;
 }
@@ -64,12 +73,15 @@ static bool M_Tick(const void *const input)
     if (Wait_HostTick(&m_Program.clock)) {
         Hooks_CallOnVSync();
         Wait_VSync(&m_Program.clock);
+        Text_VSync();
     }
+    Present_Draw();
     return true;
 }
 
 static void M_Shutdown(void)
 {
+    Present_Close();
     Fonts_Close(&m_Program.font);
     Arena_Free(&m_Program.assets);
     memset(&m_Program, 0, sizeof(m_Program));
