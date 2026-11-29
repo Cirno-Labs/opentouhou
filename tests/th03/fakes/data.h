@@ -1,5 +1,8 @@
 #pragma once
 
-// Controls archive mounting failures in the program's public-header test.
+// Controls archive and music loading failures in the program's public-header
+// test.
 
 extern bool fake_DataFailure;
+
+extern bool fake_MusicFailure;

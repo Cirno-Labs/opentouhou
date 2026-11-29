@@ -78,7 +78,7 @@ TEST(bad_headers_and_truncated_planes_allocate_nothing)
         SPRITE_BANK bank;
         CHECK(!Result_Ignore(
             Sprites_LoadCdg(&reader, &allocator.allocator, &bank)));
-        CHECK(bank.planes == nullptr);
+        CHECK(bank.pixels == nullptr);
         CHECK_EQ_INT(allocator.live_blocks, 0);
         Reader_Close(&reader);
     }
@@ -86,5 +86,5 @@ TEST(bad_headers_and_truncated_planes_allocate_nothing)
     Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
     SPRITE_BANK bank;
     CHECK(!Result_Ignore(Sprites_LoadMrs(&reader, &g_HeapAllocator, &bank)));
-    CHECK(bank.planes == nullptr);
+    CHECK(bank.pixels == nullptr);
 }

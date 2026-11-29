@@ -1,18 +1,9 @@
 #pragma once
 
-// Reads CDG sprite banks and headerless MRS portraits as five bottom-up
-// planes: one clear mask and four color bits, with the left pixel in bit 7.
+// Decodes CDG sprite banks and MRS portraits into top-down indexed pixels
+// with separate clear and drawing coverage. Original planes stay in the loader.
 
 #include "core/io/reader.h"
-
-typedef struct {
-    uint16_t width;
-    uint16_t height;
-    uint16_t count;
-    uint16_t plane_size;
-    bool grouped_mask;
-    const uint8_t *planes;
-} SPRITE_BANK;
 
 typedef struct {
     uint8_t color;
@@ -20,7 +11,14 @@ typedef struct {
     bool active;
 } SPRITE_PIXEL;
 
-// Gives the allocator ownership of the planes; malformed headers allocate
+typedef struct {
+    uint16_t width;
+    uint16_t height;
+    uint16_t count;
+    const SPRITE_PIXEL *pixels;
+} SPRITE_BANK;
+
+// Gives the allocator ownership of the pixels; malformed headers allocate
 // nothing. MRS alpha drawing skips an entire 32-pixel group with no mask bits.
 RESULT Sprites_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
