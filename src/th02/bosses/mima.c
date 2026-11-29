@@ -15,6 +15,7 @@
 #include "th02/playfield.h"
 #include "th02/random.h"
 #include "th02/score.h"
+#include "th02/session.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
 
@@ -1672,7 +1673,7 @@ static BOSS_RESULT M_Transition(
         return BOSS_WAIT;
     }
     if (M_EndTransition(boss, session->continues_used != 0) == BOSS_FINISHED) {
-        session->stage = 127;
+        session->stage = SESSION_ENDING_STAGE;
         return BOSS_WAIT;
     }
     return BOSS_RUNNING;

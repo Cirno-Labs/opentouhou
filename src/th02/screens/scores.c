@@ -2,6 +2,7 @@
 
 #include "th02/display/text.h"
 #include "th02/hud.h"
+#include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -115,8 +116,9 @@ static void M_EntryTable(
         Text_PutNumber(26, 6 + i, 8, record->score, attribute, false);
         Text_PutGaiji(
             44, 6 + i,
-            record->stage == 127 ? GAIJI_ALL
-                                 : (uint8_t)(GAIJI_DIGIT_0 + record->stage),
+            record->stage == SESSION_ENDING_STAGE
+                ? GAIJI_ALL
+                : (uint8_t)(GAIJI_DIGIT_0 + record->stage),
             attribute);
     }
     for (int8_t i = 0; i < HIGH_SCORES_PLACES; i++) {
@@ -187,7 +189,9 @@ static void M_Table(
         Text_PutNumber(26, y, 8, record->score, TRAM_WHITE, false);
         Text_PutGaiji(
             44, y,
-            record->stage == 127 ? GAIJI_ALL : GAIJI_DIGIT_0 + record->stage,
+            record->stage == SESSION_ENDING_STAGE
+                ? GAIJI_ALL
+                : GAIJI_DIGIT_0 + record->stage,
             TRAM_WHITE);
         Text_PutText(
             48, y, &assets->shot_types[record->shot_type], UINT16_MAX,

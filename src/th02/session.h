@@ -9,6 +9,14 @@
 
 #define SESSION_EXTRA_RANK 4
 
+// Stages 0..4 are the main game, which ends after the final stage; 5 is
+// Extra. The ending runs as stage 127, which score records keep for a
+// clear.
+#define SESSION_FINAL_STAGE 4
+#define SESSION_EXTRA_STAGE 5
+#define SESSION_STAGE_COUNT 6
+#define SESSION_ENDING_STAGE 127
+
 typedef struct {
     uint8_t stage;
     int8_t debug;
