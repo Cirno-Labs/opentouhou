@@ -1,5 +1,7 @@
 #include "th02/screens/shot_select.h"
 
+#include "th02/session.h"
+
 #include "core/base/assert.h"
 
 #include <string.h>
@@ -56,7 +58,7 @@ static void M_Header(
 {
     M_Panel(128, 16, 512, 48, 12);
     M_Text(&assets->choose, 144, 24, 12);
-    if (session->stage == 5) {
+    if (session->stage == SESSION_EXTRA_STAGE) {
         M_Panel(16, 48, 624, 96, 12);
         M_Text(&assets->extra_note[0], 32, 56, 15);
         M_Text(&assets->extra_note[1], 32, 72, 15);

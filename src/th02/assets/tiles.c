@@ -1,5 +1,7 @@
 #include "th02/assets/tiles.h"
 
+#include "th02/session.h"
+
 #include <string.h>
 
 RESULT Tiles_LoadSheet(
@@ -95,7 +97,7 @@ RESULT Tiles_Load(
     BACKGROUND_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(stage > 5, "Invalid stage asset number");
+    FAIL_IF(stage >= SESSION_STAGE_COUNT, "Invalid stage asset number");
     out->allocator = *allocator;
     char path[] = "stage0.map";
     path[5] += stage;

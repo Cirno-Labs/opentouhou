@@ -51,7 +51,7 @@ SESSION_EVENTS Session_FinishStart(
     session->demo_num = 0;
     session->highest_score = 0;
     session->rank = m_Start.extra ? SESSION_EXTRA_RANK : settings->difficulty;
-    session->stage = m_Start.extra ? 5 : 0;
+    session->stage = m_Start.extra ? SESSION_EXTRA_STAGE : 0;
     if (m_Start.extra) {
         session->lives = session->start_lives = 2;
         session->bombs = session->start_bombs = 1;

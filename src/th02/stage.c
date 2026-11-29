@@ -8,6 +8,7 @@
 #include "th02/enemies.h"
 #include "th02/pillars.h"
 #include "th02/playfield.h"
+#include "th02/session.h"
 
 #include "core/base/assert.h"
 
@@ -54,7 +55,7 @@ void Stage_Begin(
     const STAGE_TITLE_ASSETS *const titles, const uint8_t stage,
     const bool demo, const bool reduce_effects)
 {
-    ASSERT(stage < 6);
+    ASSERT(stage < SESSION_STAGE_COUNT);
     memset(&m_Stage.world, 0, sizeof(m_Stage.world));
     Background_ClearPages();
     Playfield_Clear();
@@ -66,9 +67,9 @@ void Stage_Begin(
     m_Stage.world.midboss_row = midboss_rows[stage];
     Background_SetScrollRate(
         stage == 3 ? 2 : 1,
-        stage == 3 || stage == 4 ? 1
-            : stage == 5         ? 2
-                                 : 4);
+        stage == 3 || stage == 4           ? 1
+            : stage == SESSION_EXTRA_STAGE ? 2
+                                           : 4);
     m_Stage.index = stage;
     m_Stage.reduce_effects = reduce_effects;
     Pillars_BeginStage(stage);
@@ -233,7 +234,7 @@ void Stage_RevealTitle(void)
     if (m_Titles.demo) {
         Text_PutGaijiString(18, 12, assets->demo_label, 0xc3);
     } else {
-        if (m_Titles.stage == 5) {
+        if (m_Titles.stage == SESSION_EXTRA_STAGE) {
             Text_PutGaijiString(16, 12, assets->extra_label, 0xc1);
         } else {
             uint8_t label[sizeof(assets->stage_label)];

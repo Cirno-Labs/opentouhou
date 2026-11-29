@@ -2,6 +2,7 @@
 #include "replay/harness/state.h"
 #include "replay/th02/harness.h"
 #include "th02/input.h"
+#include "th02/session.h"
 
 #include "core/base/utils.h"
 #include "pc98/vsync.h"
@@ -242,7 +243,7 @@ static void M_Start(void)
                 &starts[i].value, fields[field].size);
         }
     }
-    if (M_Byte(resident, (uint16_t)(offset + 11)) == 127) {
+    if (M_Byte(resident, (uint16_t)(offset + 11)) == SESSION_ENDING_STAGE) {
         // Reuse the unused debug-launcher name for the ending executable.
         const uint16_t ending_name[] = { 0x1ac, segment };
         Dosbox_Write(segment, ending_name[0], "maine", sizeof("maine"));

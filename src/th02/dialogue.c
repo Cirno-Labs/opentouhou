@@ -8,6 +8,7 @@
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
+#include "th02/session.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -384,7 +385,7 @@ static void M_Generic(
     DIALOGUE_SEQUENCE *const sequence, const DIALOGUE_SCRIPTS *const scripts,
     const uint8_t stage, const bool post)
 {
-    ASSERT(stage < 6);
+    ASSERT(stage < SESSION_STAGE_COUNT);
     const unsigned script = stage * 2 + post;
     sequence->faces = scripts->faces[script];
     sequence->count = scripts->counts[script];
@@ -453,7 +454,7 @@ void Dialogue_BeginIntro(
     const DIALOGUE_ASSETS *const assets, DIALOGUE_RUNTIME *const runtime,
     const uint8_t stage)
 {
-    ASSERT(stage == 1 || stage == 5);
+    ASSERT(stage == 1 || stage == SESSION_EXTRA_STAGE);
     M_BeginSequence(sequence, patterns, assets, runtime, true);
     sequence->intro_faces[0] = stage == 1 ? 0 : 255;
     sequence->intro_faces[1] = stage == 1 ? 96 : 0;

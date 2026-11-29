@@ -1,6 +1,7 @@
 #include "th02/assets/scripts.h"
 
 #include "th02/display/text.h"
+#include "th02/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -194,7 +195,7 @@ RESULT Scripts_LoadDialogue(
     DIALOGUE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(stage > 5, "Invalid dialogue stage");
+    FAIL_IF(stage >= SESSION_STAGE_COUNT, "Invalid dialogue stage");
     out->allocator = *allocator;
     const RESULT result = M_LoadDialogue(files, out, stage);
     if (!IS_OK(result)) {

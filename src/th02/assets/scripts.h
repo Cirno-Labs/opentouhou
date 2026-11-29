@@ -7,6 +7,7 @@
 #include "th02/assets/fonts.h"
 #include "th02/assets/tiles.h"
 #include "th02/display/text.h"
+#include "th02/session.h"
 
 #include "core/vfs.h"
 
@@ -87,7 +88,7 @@ typedef struct {
 } DIALOGUE_SCRIPTS;
 
 typedef struct {
-    TEXT_STRING stages[6];
+    TEXT_STRING stages[SESSION_STAGE_COUNT];
     TEXT_STRING music[12];
     TEXT_STRING blank;
     TEXT_STRING music_blank;

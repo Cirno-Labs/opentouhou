@@ -1,5 +1,7 @@
 #include "th02/assets/sprites.h"
 
+#include "th02/session.h"
+
 #include "core/base/assert.h"
 #include "pc98/zun/sprite_sheet.h"
 
@@ -231,7 +233,7 @@ RESULT Sprites_LoadStage(
     PATTERN_BANK *const patterns, STAGE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(stage > 5, "Invalid stage asset number");
+    FAIL_IF(stage >= SESSION_STAGE_COUNT, "Invalid stage asset number");
     out->allocator = *allocator;
     out->stage = stage;
     PATTERN_BANK *const loaded = Mem_Alloc(sizeof(*loaded));

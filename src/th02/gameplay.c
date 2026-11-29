@@ -15,6 +15,7 @@
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/screens/pause.h"
+#include "th02/session.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
 #include "th02/wait.h"
@@ -420,7 +421,7 @@ static void M_BeginStage(
     const BOMB_ASSETS *const bomb)
 {
     SESSION *const session = m_Gameplay.session;
-    ASSERT(session->stage < 6);
+    ASSERT(session->stage < SESSION_STAGE_COUNT);
     ASSERT(stage->stage == session->stage);
     ASSERT(stage->data.map_count >= 3);
     ASSERT(session->shot_type < 3);
@@ -492,7 +493,7 @@ static void M_ContinueReset(void)
 
 static GAMEPLAY_RESULT M_Result(void)
 {
-    if (m_Gameplay.session->stage == 127) {
+    if (m_Gameplay.session->stage == SESSION_ENDING_STAGE) {
         return GAMEPLAY_ENDING;
     }
     if (m_Gameplay.phase != GAMEPLAY_DONE) {
@@ -593,7 +594,8 @@ void Gameplay_EndCredit(const bool resume)
 GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
 {
     ASSERT(m_Gameplay.phase != GAMEPLAY_READY);
-    if (m_Gameplay.phase == GAMEPLAY_DONE || m_Gameplay.session->stage == 127) {
+    if (m_Gameplay.phase == GAMEPLAY_DONE
+        || m_Gameplay.session->stage == SESSION_ENDING_STAGE) {
         return M_Result();
     }
     m_Gameplay.dialogue_input = *input;

@@ -4,6 +4,7 @@
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
+#include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -1274,7 +1275,7 @@ void Ending_Begin(
     const ENDING_ASSETS *const assets, const SESSION *const session,
     const bool extra_unlocked)
 {
-    ASSERT(session->stage == 127);
+    ASSERT(session->stage == SESSION_ENDING_STAGE);
     ASSERT(session->shot_type < 3);
     ASSERT(
         g_DrawClip->left == 0 && g_DrawClip->top == 0

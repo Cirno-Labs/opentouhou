@@ -9,6 +9,7 @@
 #include "th02/assets/tiles.h"
 #include "th02/display/patterns.h"
 #include "th02/display/text.h"
+#include "th02/session.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
@@ -45,7 +46,7 @@ typedef struct {
 // Each landed boss adds its own bank by value here (as e.g. MARISA_ASSETS
 // marisa;), once its asset type exists.
 typedef struct {
-    DIALOGUE_ASSETS stages[6];
+    DIALOGUE_ASSETS stages[SESSION_STAGE_COUNT];
     DIALOGUE_SCRIPTS scripts;
     MARISA_ASSETS marisa;
     MIMA_ASSETS mima;
