@@ -852,7 +852,7 @@ static RESULT M_CleanWork(void)
 static int M_OnShutdown(void *const context, const int status)
 {
     if (m_Dosbox.driver != nullptr) {
-        LOG_ERROR("the game quit before the run ended");
+        LOG_ERROR("the game quit at frame %u", (unsigned)m_Dosbox.frame);
         m_Dosbox.status = M_Close(false);
     }
     if (!Result_Log(M_CleanWork(), LOG_LEVEL_ERROR)) {
