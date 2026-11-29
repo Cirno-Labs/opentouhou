@@ -182,7 +182,9 @@ static STAGE_EVENT M_BeginTick(void)
     Stage_UpdateTitle(g_Stage->world.frame);
     Stage_UpdateMusicTitle();
     Background_BeginScroll();
-    Stage_InvalidateBoss(session->stage, session->reduce_effects);
+    if (g_Stage->phase == STAGE_PHASE_FIGHT) {
+        Boss_InvalidateFight(session->stage, session->reduce_effects);
+    }
     if (g_Stage->world.midboss_active != 0) {
         Stage_SetMidbossActive(
             Boss_HasMidboss(session->stage)
@@ -237,10 +239,14 @@ static STAGE_EVENT M_Control(void)
 static STAGE_EVENT M_UpdateEntities(void)
 {
     SESSION *const session = m_Gameplay.session;
-    const STAGE_FLOW_RESULT result =
-        Stage_UpdateBoss(&m_Gameplay.dialogue_input);
-    if (result == STAGE_FLOW_WAIT) {
-        return m_Gameplay.loop.wait = STAGE_EXTERNAL;
+    if (g_Stage->phase == STAGE_PHASE_FIGHT) {
+        const BOSS_RESULT result = Boss_Update(&m_Gameplay.dialogue_input);
+        if (result == BOSS_WAIT) {
+            return m_Gameplay.loop.wait = STAGE_EXTERNAL;
+        }
+        Stage_SetProgression((uint8_t)result);
+    } else {
+        Stage_SetProgression(0);
     }
     if (g_Stage->world.midboss_active != 0 && Boss_HasMidboss(session->stage)) {
         Boss_UpdateMidboss(
@@ -312,13 +318,13 @@ static STAGE_EVENT M_EnterBoss(void)
         .assets = &m_Gameplay.assets.bosses,
         .session = session,
     };
-    const STAGE_FLOW_RESULT result =
-        Stage_EnterBoss(&fight, &m_Gameplay.dialogue_input);
-    if (result == STAGE_FLOW_BOSS_STARTED) {
+    Stage_EnterBoss();
+    if (g_Stage->phase == STAGE_PHASE_ENTER) {
+        if (!Boss_BeginFight(&fight, &m_Gameplay.dialogue_input)) {
+            return m_Gameplay.loop.wait = STAGE_EXTERNAL;
+        }
+        Stage_FightBoss();
         Stage_BeginBossTitle();
-    }
-    if (result == STAGE_FLOW_WAIT) {
-        return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
     session->frame = (int32_t)((uint32_t)session->frame + 1u);
     Stage_AdvanceFrame();
@@ -329,11 +335,14 @@ static STAGE_EVENT M_EnterBoss(void)
 static STAGE_EVENT M_EndTick(void)
 {
     const SESSION *const session = m_Gameplay.session;
-    const STAGE_FLOW_RESULT result = Stage_EndBoss(&m_Gameplay.dialogue_input);
-    if (result == STAGE_FLOW_WAIT) {
-        return m_Gameplay.loop.wait = STAGE_EXTERNAL;
+    Stage_LeaveBoss();
+    if (g_Stage->phase == STAGE_PHASE_LEAVE) {
+        if (!Boss_EndFight(&m_Gameplay.dialogue_input)) {
+            return m_Gameplay.loop.wait = STAGE_EXTERNAL;
+        }
+        Stage_ClearBoss();
     }
-    if (result == STAGE_FLOW_CLEARED && g_Stage->world.quit == 0) {
+    if (g_Stage->phase == STAGE_PHASE_DONE && g_Stage->world.quit == 0) {
         return m_Gameplay.loop.wait = STAGE_NEXT;
     }
     Performance_Advance(g_Stage->world.frame);
