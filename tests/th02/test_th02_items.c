@@ -5,7 +5,6 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
-#include "th02/background.h"
 #include "th02/items.h"
 #include "th02/player.h"
 
