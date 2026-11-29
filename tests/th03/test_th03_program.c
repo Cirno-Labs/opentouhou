@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
-#include "tests/th03/fakes/music.h"
 #include "tests/th03/fakes/saves.h"
 #include "th03/input.h"
 #include "th03/program.h"

@@ -7,6 +7,8 @@ foreach name : [
   'scheduler',
   'sprites',
   'scripts',
+  'fonts',
+  'patterns',
 ]
   test(
     'th03/' + name,
@@ -15,8 +17,8 @@ foreach name : [
       'test_th03_' + name + '.c',
       name == 'program' ? [
         'fakes/data.c',
-        'fakes/music.c',
         'fakes/saves.c',
+        'fakes/fonts.c',
       ] + shell_null_files : [],
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],

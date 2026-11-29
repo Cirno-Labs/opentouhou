@@ -1,12 +1,46 @@
 #pragma once
 
-// Mounts the opening/MAINL and battle PF archives through the read-only VFS.
+// Mounts the opening/MAINL and battle archives and loads PMD music.
 
 #include "core/vfs.h"
+#include "pc98/pmd_data.h"
 
 #define DATA_OPENING_ARCHIVE "夢時空1.DAT"
 #define DATA_BATTLE_ARCHIVE "夢時空2.DAT"
 
+typedef enum {
+    MUSIC_OP,
+    MUSIC_SELECT,
+    MUSIC_REIMU,
+    MUSIC_MIMA,
+    MUSIC_MARISA,
+    MUSIC_ELLEN,
+    MUSIC_KOTOHIME,
+    MUSIC_KANA,
+    MUSIC_RIKAKO,
+    MUSIC_DECISIVE,
+    MUSIC_CHIYURI,
+    MUSIC_YUMEMI,
+    MUSIC_DEMO1,
+    MUSIC_DEMO2,
+    MUSIC_DEMO3,
+    MUSIC_DEMO4,
+    MUSIC_DEMO5,
+    MUSIC_ENDING,
+    MUSIC_SCORE,
+    MUSIC_WIN,
+    MUSIC_COUNT,
+} MUSIC_ID;
+
+typedef struct {
+    PMD_SONG *songs[MUSIC_COUNT];
+    PMD_EFFECTS *effects;
+} MUSIC_ASSETS;
+
 // Mounts both archives only after both directories validate. The VFS owns
 // their readers; a failed mount leaves its namespace unchanged.
 RESULT Data_MountArchives(VFS *files);
+
+// Loads all songs and effects; partial allocations stay with the allocator.
+RESULT Data_LoadMusic(
+    VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
