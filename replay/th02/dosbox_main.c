@@ -15,7 +15,8 @@ int main(int argc, char **argv)
         { "PMD86.COM", "4a4d621eeca0e0fb6f42c024764d934e52778b02" },
         { "PMDB2.COM", "d047241b2cd66709e3259cd0c704563e35908448" },
     };
-    static const char *const commands[] = { "GAME.BAT" };
+    // CALL returns to the autoexec's exit once the game has quit.
+    static const char *const commands[] = { "CALL GAME.BAT" };
     const DOSBOX_PROGRAM program = {
         .files = files,
         .file_count = ARRAY_SIZE(files),

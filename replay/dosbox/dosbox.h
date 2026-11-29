@@ -48,7 +48,7 @@ typedef struct {
     const DOSBOX_FILE *files;
     size_t file_count;
     // Lists the commands that run on drive C, such as MDRV98 -M7, after
-    // which the emulator exits.
+    // which the emulator exits. A batch file needs CALL to return.
     const char *const *commands;
     size_t command_count;
     // Names the library next to the backend program. dosbox-x.conf lies
