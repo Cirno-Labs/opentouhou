@@ -50,13 +50,14 @@ void Opening_Begin(
     const OPENING_AUDIO *audio, uint8_t next_demo);
 
 // Reenters OP without the logo, keeping the music room's state and
-// rechecking whether Extra is open.
+// rechecking whether Extra is open; the demo after the session's comes
+// next, so a real game restarts the rotation at the first.
 void Opening_BeginProgram(void);
 
 // Shows the 350-frame score return before the next title sequence.
 void Opening_BeginDemoReturn(uint16_t keys);
 
-// Records the demo played, for the next visit's rotation.
+// Records the demo played, which the next title start reads.
 void Opening_DemoStarted(uint8_t demo);
 
 // Returns the menu handoff and whether the launcher suppresses text.
