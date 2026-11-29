@@ -18,7 +18,7 @@ typedef struct {
 typedef struct {
     FORMATION items[24];
     uint8_t count;
-    uint8_t *storage;
+    const uint8_t *storage;
     uint16_t storage_size;
 } FORMATIONS;
 

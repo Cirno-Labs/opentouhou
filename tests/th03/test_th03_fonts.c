@@ -27,43 +27,23 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     TEXT_FONT font;
     CHECK(Result_Ignore(Fonts_Open(&font)));
     TEXT_GLYPH glyph;
-    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", 0, &glyph)));
+    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", &glyph)));
     CHECK_EQ_INT(glyph.advance, 8);
     CHECK_EQ_INT(glyph.rows[0], 0x4100);
     CHECK_EQ_INT(glyph.rows[1], 0);
     CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0x8000);
-    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "｡", 0, &glyph)));
+    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "｡", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
     CHECK_EQ_INT(glyph.advance, 8);
-    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, " ", 0, &glyph)));
+    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, " ", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0x2000);
-    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "あ", 0, &glyph)));
+    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "あ", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0x8001);
     CHECK_EQ_INT(glyph.advance, 16);
-    CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "AA", 0, &glyph)));
+    CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "AA", &glyph)));
     CHECK_EQ_INT(glyph.advance, 0);
-    CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "🌸", 0, &glyph)));
+    CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "🌸", &glyph)));
     Fonts_Close(&font);
-    Fonts_Close(&font);
-    FontRegistry_Reset(false);
-}
-
-TEST(weights_truncate_leftward_dots_at_word_width)
-{
-    FontRegistry_Reset(false);
-    uint8_t *const bytes = Mem_AllocZ(288768);
-    M_Cell(bytes, 0x2422, 0x9001);
-    FontRegistry_AddFile("FONT.ROM", "generated", bytes, 288768);
-    Mem_Free(bytes);
-    TEXT_FONT font;
-    CHECK(Result_Ignore(Fonts_Open(&font)));
-    const uint16_t expected[] = { 0x9001, 0xb003, 0xb003, 0x7007 };
-    for (uint8_t weight = 0; weight < 4; weight++) {
-        TEXT_GLYPH glyph;
-        CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "あ", weight, &glyph)));
-        CHECK_EQ_INT(glyph.rows[0], expected[weight]);
-        CHECK_EQ_INT(glyph.advance, 16);
-    }
     Fonts_Close(&font);
     FontRegistry_Reset(false);
 }
@@ -89,7 +69,7 @@ TEST(bundled_bdf_pair_supplies_graphics_and_tram_after_invalid_rom)
     FontRegistry_AddFile("shnm8x16r.bdf", "generated", half, sizeof(half) - 1);
     CHECK(Result_Ignore(Fonts_Open(&font)));
     TEXT_GLYPH glyph;
-    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", 0, &glyph)));
+    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
     CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0xa500);
     Fonts_Close(&font);

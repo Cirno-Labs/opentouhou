@@ -1,7 +1,7 @@
 #pragma once
 
 // Hosts the TH03 startup shell. Scene and battle implementations attach to
-// the resident session; observations are sampled before each reference edge.
+// the resident session; GetView copies the current startup state.
 
 #include "th03/session.h"
 

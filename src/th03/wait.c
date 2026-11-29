@@ -24,6 +24,11 @@ void Wait_VSync(WAIT_CLOCK *const clock)
     clock->count2 = (uint16_t)(clock->count2 + 1u);
 }
 
+void Wait_ResetFrame(WAIT_CLOCK *const clock)
+{
+    clock->count1 = 0;
+}
+
 void Wait_Cancel(WAIT *const wait)
 {
     memset(wait, 0, sizeof(*wait));
@@ -35,7 +40,7 @@ void Wait_Delay(
     Wait_Cancel(wait);
     wait->kind = WAIT_DELAY;
     wait->frames = frames;
-    clock->count1 = 0;
+    Wait_ResetFrame(clock);
 }
 
 void Wait_Key(WAIT *const wait, WAIT_CLOCK *const clock)
@@ -74,7 +79,7 @@ bool Wait_Ready(
             wait->kind = WAIT_READY;
             return true;
         }
-        clock->count1 = 0;
+        Wait_ResetFrame(clock);
         return false;
     case WAIT_MEASURE:
         return clock->count1 >= wait->frames

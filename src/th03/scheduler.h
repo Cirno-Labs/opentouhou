@@ -1,9 +1,9 @@
 #pragma once
 
-// Resumes the original battle loop across physical-refresh waits. Services
-// run in original order; presenting a completed draw never runs them twice.
+// Resumes battle-loop phases across refresh waits. Presenting a completed
+// draw never runs the update or drawing services twice.
 
-#include "core/base/types.h"
+#include "th03/wait.h"
 
 typedef enum {
     SCHEDULER_RUNNING,
@@ -24,7 +24,6 @@ typedef struct {
     SCHEDULER_RESULT result;
     uint32_t frame;
     uint16_t result_frame;
-    uint16_t vsync_count;
     uint64_t refreshes;
     uint64_t draws;
     uint8_t reset_frames;
@@ -50,7 +49,9 @@ typedef struct {
 
 void Scheduler_Init(SCHEDULER *scheduler);
 
-// Delivers one physical refresh. cancel suspends after the update or
-// during a warning flash; a quit requested in pause finishes that iteration.
+// Resumes after Wait_VSync delivers a physical refresh to the shared clock.
+// cancel suspends after the update or during a warning flash; a quit requested
+// in pause finishes that iteration.
 SCHEDULER_RESULT Scheduler_Refresh(
-    SCHEDULER *scheduler, const SCHEDULER_SERVICES *services, bool cancel);
+    SCHEDULER *scheduler, WAIT_CLOCK *clock, const SCHEDULER_SERVICES *services,
+    bool cancel);

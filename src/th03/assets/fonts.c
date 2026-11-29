@@ -39,10 +39,10 @@ void Fonts_Close(TEXT_FONT *const font)
 
 RESULT Fonts_LoadGlyph(
     const TEXT_FONT *const font, const char *const character,
-    const uint8_t weight, TEXT_GLYPH *const out)
+    TEXT_GLYPH *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(font->rom == nullptr || weight > 3, "Invalid graphics font");
+    FAIL_IF(font->rom == nullptr, "Invalid graphics font");
     char *bytes;
     MUST(Cp932_Encode(character, strlen(character), &bytes));
     const size_t size = strlen(bytes);
@@ -73,14 +73,7 @@ RESULT Fonts_LoadGlyph(
     const bool half = jis >= 0x2921 && jis <= 0x2b7e;
     out->advance = half ? 8 : 16;
     for (size_t y = 0; y < 16; y++) {
-        uint16_t row = half ? rows[y] & 0xff00 : rows[y];
-        if (weight == 1 || weight == 3) {
-            row = (uint16_t)(row | (row << 1));
-        }
-        if (weight == 2 || weight == 3) {
-            const uint16_t expanded = (uint16_t)(row | (row << 1));
-            row = (uint16_t)(expanded & ~(uint16_t)((row ^ expanded) << 1));
-        }
+        const uint16_t row = half ? rows[y] & 0xff00 : rows[y];
         out->rows[y] = row;
     }
     return OK;

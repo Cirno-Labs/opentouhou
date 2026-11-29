@@ -37,6 +37,9 @@ void Wait_BeginProgram(WAIT_CLOCK *clock);
 bool Wait_HostTick(WAIT_CLOCK *clock);
 
 void Wait_VSync(WAIT_CLOCK *clock);
+
+// Restarts the shared delay and battle-frame counter.
+void Wait_ResetFrame(WAIT_CLOCK *clock);
 void Wait_Cancel(WAIT *wait);
 void Wait_Delay(WAIT *wait, WAIT_CLOCK *clock, uint16_t frames);
 void Wait_Key(WAIT *wait, WAIT_CLOCK *clock);

@@ -55,7 +55,7 @@ void Scripts_FreeFormations(
 {
     if (formations->storage != nullptr) {
         Allocator_Free(
-            allocator, formations->storage, formations->storage_size);
+            allocator, (void *)formations->storage, formations->storage_size);
     }
     memset(formations, 0, sizeof(*formations));
 }
