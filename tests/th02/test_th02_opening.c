@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/assets/saves.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
@@ -59,7 +60,7 @@ static void M_Init(FIXTURE *const fixture)
     TestPalette_Zero();
     Fake_Reset();
     m_Saves = 0;
-    memset(&g_VSync, 0, sizeof(g_VSync));
+    TestVSync_Set(0, 0, 0);
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "opening scene", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
@@ -130,14 +131,14 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         CHECK(!events.quit);
     }
     CHECK_EQ_INT(ticks, 693);
-    CHECK_EQ_INT(g_VSync.edges, 651);
-    CHECK_EQ_INT(g_VSync.count2, 189);
+    CHECK_EQ_INT(g_VSync->edges, 651);
+    CHECK_EQ_INT(g_VSync->count2, 189);
     CHECK_EQ_INT(fixture.session.frame, 1);
     CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
     CHECK_EQ_INT(
         Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
     CHECK_EQ_INT(Opening_GetSample().menu.selection, 0);
-    CHECK_EQ_INT(g_VSync.count1, 0);
+    CHECK_EQ_INT(g_VSync->count1, 0);
     Arena_Free(&fixture.arena);
 }
 
@@ -372,9 +373,7 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     FIXTURE f;
     M_Init(&f);
     Fake_Reset();
-    g_VSync.edges = 735;
-    g_VSync.count1 = 900;
-    g_VSync.count2 = 901;
+    TestVSync_Set(900, 901, 0);
     g_Video->pages[0][0] = 7;
     g_Video->pages[1][0] = 8;
     Video_ShowPage(1);
@@ -384,9 +383,9 @@ TEST(program_return_uses_cached_title_without_replaying_launcher_logo)
     Opening_BeginProgram();
     CHECK(!Opening_GetSample().logo);
     CHECK(!Opening_GetSample().in_menu);
-    CHECK_EQ_INT(g_VSync.count1, 0);
-    CHECK_EQ_INT(g_VSync.count2, 0);
-    CHECK_EQ_INT(g_VSync.edges, 735);
+    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_VSync->count2, 0);
+    CHECK_EQ_INT(g_VSync->edges, 901);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->first_lines, 400);
@@ -406,7 +405,7 @@ TEST(
     TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
     Opening_DemoStarted(2);
-    g_VSync.edges = 400;
+    TestVSync_Set(0, 0, 400);
     Palette_SetTone(0);
     Opening_BeginDemoReturn(0);
     CHECK(!Opening_GetSample().in_menu);
@@ -415,8 +414,8 @@ TEST(
         M_Edge(0);
     }
     M_Edge(0);
-    CHECK_EQ_INT(g_VSync.count2, 371);
-    CHECK_EQ_INT(g_VSync.edges, 771);
+    CHECK_EQ_INT(g_VSync->count2, 371);
+    CHECK_EQ_INT(g_VSync->edges, 771);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_STR(M_Audio(), "");
@@ -474,7 +473,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
         M_Edge(GAME_KEY_CANCEL);
     }
     M_Edge(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(g_VSync.count2, 25);
+    CHECK_EQ_INT(g_VSync->count2, 25);
     CHECK_EQ_STR(M_Audio(), "");
     M_Menu();
     CHECK_EQ_STR(M_Audio(), "ForceEffect");

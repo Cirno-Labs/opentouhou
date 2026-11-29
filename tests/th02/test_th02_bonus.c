@@ -3,6 +3,7 @@
 #include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/hud.h"
@@ -234,7 +235,7 @@ typedef struct {
 static void M_Init(FIXTURE *const f)
 {
     TestPalette_Zero();
-    memset(&g_VSync, 0, sizeof(g_VSync));
+    TestVSync_Set(0, 0, 0);
     memset(f, 0, sizeof(*f));
     Bonus_Init();
     Text_InitRam();

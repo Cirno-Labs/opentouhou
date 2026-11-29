@@ -68,12 +68,6 @@ void Stage_ClearQuit(void)
     fake_Stage.world.quit = 0;
 }
 
-void Stage_SetVSyncCount(const uint16_t count)
-{
-    Fake_Called("Stage_SetVSyncCount");
-    fake_Stage.world.vsync_count = count;
-}
-
 void Stage_SetMidbossActive(const bool active)
 {
     Fake_Called("Stage_SetMidbossActive");

@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/tram.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/input.h"
 #include "th02/screens/game_over.h"
 #include "th02/wait.h"
@@ -15,11 +16,10 @@ static void M_Begin(FIXTURE *const f)
 {
     TestPalette_Zero();
     Text_InitRam();
-    memset(&g_VSync, 0, sizeof(g_VSync));
     memset(f, 0, sizeof(*f));
     f->session.rank = 1;
     Palette_SetToneQuiet(100);
-    g_VSync.count2 = 65520;
+    TestVSync_Set(0, 65520, 0);
     GameOver_Begin(&f->session);
 }
 
@@ -51,7 +51,7 @@ TEST(overlays_and_animation_wait_before_accepting_held_input)
         CHECK_EQ_INT(g_Palette->tone, frame < 41 ? 100 : 50);
         CHECK_EQ_INT(event, frame == 123 ? GAME_OVER_NAME : GAME_OVER_WAIT);
     }
-    CHECK_EQ_INT(g_VSync.count2, 108);
+    CHECK_EQ_INT(g_VSync->count2, 108);
     CHECK_EQ_INT(GameOver_Update(0), GAME_OVER_NAME);
     GameOver_Resume();
     CHECK_EQ_INT(fake_Tram.attributes[14 * 80 + 24], 0xe5);
