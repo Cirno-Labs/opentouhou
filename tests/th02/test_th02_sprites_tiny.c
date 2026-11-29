@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
@@ -28,7 +29,7 @@ TEST(ordered_records_replace_covered_pixels_and_allow_color_zero)
                               .storage_size = sizeof(data) };
     Video_AccessPage(1);
     Video_SetSplit(100, 123, 456);
-    memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(1, 9);
     Draw_SpriteRollTiny(&pattern, 3, 2);
     CHECK_EQ_INT(g_Video->pages[1][2 * 640 + 3], 0);
     CHECK_EQ_INT(g_Video->pages[1][2 * 640 + 4], 0);
@@ -56,7 +57,7 @@ TEST(cursor_wrap_includes_horizontal_byte_carry)
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 15], 2);
     CHECK_EQ_INT(g_Video->pages[0][0], 2);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 0);
-    memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 0);
     Draw_SpriteRollTiny(&pattern, 639, 399);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE - 1], 2);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 14], 2);
@@ -74,8 +75,8 @@ TEST(empty_tiny_sprite_keeps_full_pages_and_state)
     const PATTERN pattern = { .size = 0x0210,
                               .data = data,
                               .storage_size = sizeof(data) };
-    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 5);
+    TestVideo_Fill(1, 9);
     Video_AccessPage(1);
     const VIDEO before = *g_Video;
     Draw_SpriteRollTiny(&pattern, -1, 399);
@@ -103,11 +104,11 @@ TEST(converted_tiny_and_planar_sprites_agree_at_normal_positions)
     for (int16_t left = 0; left < 16; left++) {
         for (size_t top = 0; top < sizeof(tops) / sizeof(tops[0]); top++) {
             CHECK(Result_Ignore(Patterns_Put(&bank, 0, 16, 16, pixels, 0)));
-            memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+            TestVideo_Fill(0, 9);
             Draw_SpriteRoll(&bank.entries[0], left, tops[top]);
             memcpy(expected, g_Video->pages[0], VIDEO_PAGE_SIZE);
             CHECK(Result_Ignore(Patterns_ConvertTiny(&bank, 0)));
-            memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+            TestVideo_Fill(0, 9);
             Draw_SpriteRollTiny(&bank.entries[0], left, tops[top]);
             CHECK(memcmp(g_Video->pages[0], expected, VIDEO_PAGE_SIZE) == 0);
         }

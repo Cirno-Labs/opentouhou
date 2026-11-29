@@ -75,10 +75,7 @@ static void M_CopyRows(
     M_CheckWords(destination, height);
     const uint8_t keep = mode == TILE_COPY_INTENSITY ? 7 : 0;
     const uint8_t copy = mode == TILE_COPY_INTENSITY ? 8 : 255;
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < (size_t)height; row++) {
-        uint8_t pixels[16];
-        memcpy(pixels, page + ((size_t)source + row * 80) * 8, sizeof(pixels));
         for (uint8_t plane = 0; plane < 4; plane++) {
             Draw_ChargerLoadTile(
                 plane,
@@ -86,12 +83,9 @@ static void M_CopyRows(
                     g_Video->drawing_page, plane,
                     (uint16_t)(source + row * 80 + (source & 1))));
         }
-        uint8_t *const output = page + ((size_t)destination + row * 80) * 8;
-        const size_t swap = ((source ^ destination) & 1) * 8;
-        for (size_t pixel = 0; pixel < 16; pixel++) {
-            output[pixel] =
-                (output[pixel] & keep) | (pixels[pixel ^ swap] & copy);
-        }
+        Video_CopyWord(
+            (uint16_t)(destination + row * 80), (uint16_t)(source + row * 80),
+            keep, copy);
     }
 }
 
@@ -118,9 +112,10 @@ static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
     ASSERT(g_DrawGrcg->mode == 0xc0);
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t row = 0; row < 16; row++) {
-        memset(page + ((size_t)destination + row * 80) * 8, 0, 16);
+        const uint16_t offset = (uint16_t)(destination + row * 80);
+        Draw_MaskByte(offset, 255, 0);
+        Draw_MaskByte(offset + 1u, 255, 0);
     }
 }
 
@@ -245,28 +240,19 @@ void Background_RestoreIntensity(void)
     M_Flush(TILE_COPY_INTENSITY);
 }
 
-static void M_Put(
-    const uint8_t *const pixels, const size_t left, const size_t top)
-{
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
-    for (size_t row = 0; row < 16; row++) {
-        memcpy(page + (top + row) * VIDEO_WIDTH + left, pixels + row * 16, 16);
-    }
-}
-
 void Background_SetSources(const MPN *const tiles)
 {
     ASSERT(g_DrawGrcg->mode == 0);
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
-        const size_t left = 576 + image / 25 * 16;
-        const size_t top = image % 25 * 16;
+        const int16_t left = (int16_t)(576 + image / 25 * 16);
+        const int16_t top = (int16_t)(image % 25 * 16);
         static const uint8_t blank[256];
         const uint8_t *const pixels =
             image < tiles->count ? tiles->pixels + image * 256 : blank;
         Video_AccessPage(1);
-        M_Put(pixels, left, top);
+        Video_PutTile16(pixels, left, top);
         Video_AccessPage(0);
-        M_Put(pixels, left, top);
+        Video_PutTile16(pixels, left, top);
         m_Background.sources[image] = left / 8 + top * 80;
     }
     m_Background.last_source = (uint8_t)(tiles->count - 1);

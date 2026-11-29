@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/present.h"
 
 #include "core/base/arena.h"
@@ -48,7 +49,9 @@ static void M_Pages(void)
 {
     for (size_t page = 0; page < 2; page++) {
         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-            g_Video->pages[page][i] = (i / 16 + i / 640 + page * 5) % 16;
+            TestVideo_Set(
+                (uint8_t)page, i, (uint8_t)((i / 16 + i / 640 + page * 5) % 16),
+                1);
         }
     }
     for (uint8_t color = 0; color < 16; color++) {

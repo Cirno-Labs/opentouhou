@@ -111,9 +111,10 @@ static ENDING_TEXT_EVENT M_Input(ENDING_TEXT *const text)
 static void M_ClearText(void)
 {
     Draw_ChargerSetColor(0);
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
-    for (size_t y = 332; y < 348; y++) {
-        memset(page + y * VIDEO_WIDTH + 144, 0, 352);
+    for (uint32_t y = 332; y < 348; y++) {
+        for (uint32_t byte = 18; byte < 62; byte++) {
+            Draw_MaskByte(y * 80 + byte, 255, 0);
+        }
     }
     Draw_ChargerOff();
 }
@@ -246,14 +247,7 @@ static uint8_t M_SkillTitle(const int16_t skill)
 static void M_RevealCell(
     const uint16_t rows[16], const int16_t left, const int16_t top)
 {
-    for (size_t y = 0; y < 16; y++) {
-        const size_t offset = ((size_t)top + y) * VIDEO_WIDTH + left;
-        for (size_t x = 0; x < 16; x++) {
-            if ((rows[y] & (0x8000u >> x)) != 0) {
-                g_Video->pages[0][offset + x] = g_Video->pages[1][offset + x];
-            }
-        }
-    }
+    Video_RestoreMask16(rows, left, top);
     Video_AccessPage(0);
     Draw_ChargerSetColor(0);
     Draw_ChargerOff();
@@ -381,23 +375,18 @@ static void M_CopyQuarter(
     ASSERT(quarter < 4 && left >= 0 && left % 16 == 0 && left <= 320);
     ASSERT(top >= 0 && rows >= 0 && (int32_t)top + rows <= VIDEO_HEIGHT);
     ASSERT(source_top >= 0 && (int32_t)source_top + rows <= 200);
-    const size_t source =
-        (size_t)((quarter / 2) * 200 + source_top) * VIDEO_WIDTH
-        + (quarter % 2) * 320;
-    const size_t destination = (size_t)top * VIDEO_WIDTH + left;
-    for (size_t row = 0; row < (size_t)rows; row++) {
-        memcpy(
-            g_Video->pages[0] + destination + row * VIDEO_WIDTH,
-            g_Video->pages[1] + source + row * VIDEO_WIDTH, 320);
-    }
+    const int16_t source_left = (int16_t)(quarter % 2 * 320);
+    const int16_t source_row = (int16_t)(quarter / 2 * 200 + source_top);
     if (rows != 0) {
+        Video_AccessPage(0);
+        Video_CopyRect(1, source_left, source_row, 320, rows, left, top);
+        const size_t source = (size_t)source_row * VIDEO_WIDTH + source_left;
         const uint16_t last_word =
             (uint16_t)((source + (size_t)(rows - 1) * VIDEO_WIDTH) / 8 + 38);
         for (uint8_t plane = 0; plane < 4; plane++) {
             Draw_ChargerLoadTile(
                 plane, Video_ReadPlaneByte(1, plane, last_word));
         }
-        Video_AccessPage(0);
     }
     Draw_ChargerOff();
 }
@@ -928,10 +917,7 @@ static void M_AfterLine(void)
 static void M_Scroll(void)
 {
     Video_AccessPage(0);
-    uint8_t *const page = g_Video->pages[0];
-    for (size_t y = 300; y-- > 102;) {
-        memmove(page + y * 640 + 160, page + (y - 2) * 640 + 160, 320);
-    }
+    Video_CopyRect(0, 160, 100, 320, 198, 160, 102);
     M_CopyQuarter(160, 100, 3, (int16_t)(198 - m_Story.scroll * 2), 2);
     m_Story.scroll++;
     M_DelayStory(1, STORY_SCROLL);
@@ -939,12 +925,8 @@ static void M_Scroll(void)
 
 static void M_Shift(void)
 {
-    uint8_t *const page = g_Video->pages[0];
-    for (size_t y = 100; y < 300; y++) {
-        memmove(
-            page + y * 640 + m_Story.left - 4, page + y * 640 + m_Story.left,
-            320);
-    }
+    ASSERT(g_Video->drawing_page == 0);
+    Video_CopyRect(0, m_Story.left, 100, 320, 200, m_Story.left - 4, 100);
     Draw_ChargerSetColor(0);
     Draw_BoxFill(g_DrawClip, m_Story.left + 312, 100, m_Story.left + 319, 299);
     Draw_ChargerOff();

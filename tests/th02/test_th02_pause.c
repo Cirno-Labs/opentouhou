@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/screens/pause.h"
@@ -32,8 +33,8 @@ static void M_Init(FIXTURE *const fixture)
     }
     Arena_Init(&fixture->arena, "TH02 pause test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 3);
+    TestVideo_Fill(1, 12);
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);

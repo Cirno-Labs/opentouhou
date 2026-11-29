@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
@@ -92,8 +93,8 @@ TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
     GAIJI bank = {};
     bank.rows[5][0] = 0x8101;
     bank.rows[5][15] = 0x8000;
-    memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 7);
+    TestVideo_Fill(1, 12);
     Draw_Gaiji(&bank, 3, 2, 5, 0xf0, false);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const bool covered =
@@ -186,7 +187,7 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
     const DRAW_TEXT_GLYPH glyph = { rows, false };
     const uint16_t expected[] = { 0xa000, 0xe000, 0x6000, 0xe000 };
     for (uint16_t weight = 0; weight < 4; weight++) {
-        memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(0, 7);
         Draw_Text(&glyph, 1, 3, 0, (weight << 4) | 2);
         for (size_t x = 0; x < 24; x++) {
             const bool covered = x >= 3 && x < 19
@@ -258,7 +259,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         ARENA arena;
         Arena_Init(&arena, "composed graphics scene", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
-        memset(g_Video->pages[1 - page], 6, VIDEO_PAGE_SIZE);
+        TestVideo_Fill(1 - page, 6);
 
         Draw_ClipReset();
 
@@ -352,8 +353,8 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
     Video_ShowPage(0);
     for (uint8_t size = 0; size <= 5; size++) {
         for (int shift = 0; shift < 8; shift++) {
-            memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
-            memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
+            TestVideo_Fill(0, 5);
+            TestVideo_Fill(1, 3);
             const int left = 32 + shift;
             Draw_Dot(left, 399, size);
             for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
@@ -380,14 +381,14 @@ TEST(circle_dot_raw_word_crosses_red_to_green_before_row_address_wrap)
     Video_Init(Arena_Allocator(&arena));
     Draw_ChargerInit();
 
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
     Draw_Dot(-8, 0, 1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 32767), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 1, 32767), 128);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 2, 0), 0);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 3, 0), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 0), 255);
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
     Draw_ChargerSetColor(2);
     Draw_Dot(-8, 0, 1);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 32767), 127);
@@ -433,7 +434,7 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule_and_live_charger)
     CHECK_EQ_INT(g_Video->pages[1][320 * 640 + 224], 13);
     CHECK_EQ_INT(g_Video->pages[1][316 * 640 + 224], 13);
     CHECK_EQ_INT(g_Video->pages[1][318 * 640 + 224], 0);
-    memset(g_Video->pages[1], 0, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(1, 0);
     // Still the SummonArea clip from above; draw on its left edge instead
     // of narrowing the clip to the old x, since the game never sets the
     // clip to an arbitrary left bound: Draw_Circle's bounding-box check
@@ -460,14 +461,14 @@ TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
 
     Draw_ChargerInit();
 
-    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 5);
     Draw_ChargerSetColor(10);
     Draw_ChargerSetPlanes(15);
     Draw_CircleFill(225, 200, 0);
     for (int x = 223; x <= 232; x++) {
         CHECK_EQ_INT(g_Video->pages[0][200 * 640 + x], x == 225 ? 10 : 5);
     }
-    memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 5);
     Draw_ChargerSetColor(0);
     Draw_ChargerOff();
     Draw_CircleFill(224, 200, 0);

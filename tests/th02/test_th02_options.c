@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/screens/main_menu.h"
@@ -128,8 +129,8 @@ static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Options renderer test", 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
+    TestVideo_Fill(1, 6);
     TestTram_Fill(0x99, 0x99);
     f->settings = (SETTINGS) { 1, 1, 3, 2, false, true };
     f->assets.glyphs = &f->glyphs;
@@ -179,7 +180,7 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
     CHECK_EQ_INT(TestTram_Code(18 * 80 + 49), 0x2357);
     CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TRAM_WHITE);
     CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TRAM_YELLOW);
-    memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(1, 3);
     Options_Update(GAME_KEY_DOWN);
     CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TRAM_YELLOW);
     CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TRAM_WHITE);

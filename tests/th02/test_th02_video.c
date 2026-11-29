@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_video.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 
@@ -52,8 +53,8 @@ TEST(clear_and_page_copy_preserve_hidden_tails_and_display_state)
 {
     ARENA arena;
     M_Init(&arena);
-    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 12, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 3);
+    TestVideo_Fill(1, 12);
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(100, 123, 456);
@@ -68,7 +69,7 @@ TEST(clear_and_page_copy_preserve_hidden_tails_and_display_state)
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[1][i], i < VIDEO_VISIBLE_SIZE ? 3 : 12);
     }
-    memset(g_Video->pages[1], 7, VIDEO_VISIBLE_SIZE);
+    TestVideo_Set(1, 0, 7, VIDEO_VISIBLE_SIZE);
     Video_CopyPage(2);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
@@ -92,7 +93,7 @@ TEST(plane_byte_writes_preserve_other_planes_on_both_pages)
         for (uint8_t plane = 0; plane < 4; plane++) {
             for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
                 const uint16_t offset = offsets[i];
-                memset(g_Video->pages[page] + (size_t)offset * 8, 15, 8);
+                TestVideo_Set(page, (uint32_t)offset * 8, 15, 8);
                 for (unsigned value = 0; value < 256; value++) {
                     Video_WritePlaneByte(plane, offset, value);
                     CHECK_EQ_INT(
@@ -116,7 +117,7 @@ TEST(circular_scroll_keeps_every_source_row_in_order)
     ARENA arena;
     M_Init(&arena);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        g_Video->pages[1][i] = M_Index(i);
+        TestVideo_Set(1, i, M_Index(i), 1);
     }
     Video_ShowPage(1);
     uint8_t *const output = Mem_Alloc(VIDEO_VISIBLE_SIZE);
@@ -141,7 +142,7 @@ TEST(split_horizontal_pan_reads_hidden_pixels_and_preserves_output_padding)
     ARENA arena;
     M_Init(&arena);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        g_Video->pages[0][i] = M_Index(i);
+        TestVideo_Set(0, i, M_Index(i), 1);
     }
     Video_SetSplit(300, 100 * 40 + 1, 1);
     const size_t stride = VIDEO_WIDTH + 5;
@@ -168,7 +169,7 @@ TEST(zero_length_and_out_of_range_scroll_keep_the_first_region_address)
     ARENA arena;
     M_Init(&arena);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        g_Video->pages[0][i] = M_Index(i);
+        TestVideo_Set(0, i, M_Index(i), 1);
     }
     uint8_t *const output = Mem_Alloc(VIDEO_VISIBLE_SIZE);
     const uint16_t tops[] = { 400, 401, UINT16_MAX };
@@ -217,8 +218,8 @@ TEST(image_draw_rounds_width_and_x_and_wraps_at_screen_bottom)
 {
     ARENA arena;
     M_Init(&arena);
-    memset(g_Video->pages[0], 7, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 11, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 7);
+    TestVideo_Fill(1, 11);
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
@@ -282,8 +283,8 @@ TEST(rect_restore_rounds_coordinates_and_reaches_hidden_rows_without_rolling)
 {
     ARENA arena;
     M_Init(&arena);
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
+    TestVideo_Fill(1, 6);
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
@@ -308,8 +309,8 @@ TEST(rect_restore_preserves_empty_page_selection_and_raw_negative_x_carry)
 {
     ARENA arena;
     M_Init(&arena);
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
+    TestVideo_Fill(1, 6);
     Video_AccessPage(1);
     Video_RestoreRect16(0, 0, 15, 10);
     Video_RestoreRect16(0, 0, -16, 10);
@@ -331,8 +332,8 @@ TEST(rect_restore_skips_negative_row_offsets_and_keeps_plane_aliases)
 {
     ARENA arena;
     M_Init(&arena);
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
+    TestVideo_Fill(1, 6);
     Video_RestoreRect16(376, 409, 16, 2);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(
@@ -341,10 +342,91 @@ TEST(rect_restore_skips_negative_row_offsets_and_keeps_plane_aliases)
                 : i >= VIDEO_PAGE_SIZE - 8 ? 6
                                            : 9);
     }
-    memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 9);
     Video_RestoreRect16(0, -1, 16, 2);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], i < 16 ? 6 : 9);
     }
+    Arena_Free(&arena);
+}
+
+TEST(tile_put_stores_only_blue_and_red_into_the_next_planes_past_the_end)
+{
+    ARENA arena;
+    M_Init(&arena);
+    TestVideo_Fill(0, 0xf0);
+    uint8_t pixels[256];
+    for (size_t i = 0; i < sizeof(pixels); i++) {
+        pixels[i] = (uint8_t)(i & 15);
+    }
+    Video_PutTile16(pixels, 8, 410);
+    for (size_t row = 0; row < 16; row++) {
+        const size_t offset = ((410 + row) * 80 + 1 - VIDEO_PLANE_SIZE) * 8;
+        for (size_t x = 0; x < 16; x++) {
+            CHECK_EQ_INT(
+                g_Video->pages[0][offset + x],
+                0xf0 | ((pixels[row * 16 + x] & 3) << 1));
+        }
+    }
+    Video_PutTile16(pixels, 8, 16);
+    CHECK(memcmp(g_Video->pages[0] + 16 * 640 + 8, pixels, 16) == 0);
+    Arena_Free(&arena);
+}
+
+TEST(rect_copy_moves_overlapping_rows_as_if_through_a_buffer)
+{
+    ARENA arena;
+    M_Init(&arena);
+    for (uint32_t y = 0; y < 8; y++) {
+        TestVideo_Set(0, y * 640 + 16, (uint8_t)y, 8);
+        TestVideo_Set(1, y * 640 + 16, (uint8_t)(y + 8), 8);
+    }
+    Video_CopyRect(0, 16, 0, 8, 6, 16, 2);
+    for (uint32_t y = 2; y < 8; y++) {
+        CHECK_EQ_INT(g_Video->pages[0][y * 640 + 16], y - 2);
+    }
+    Video_CopyRect(0, 16, 2, 8, 6, 12, 0);
+    for (uint32_t y = 0; y < 6; y++) {
+        CHECK_EQ_INT(g_Video->pages[0][y * 640 + 12], y);
+        CHECK_EQ_INT(g_Video->pages[0][y * 640 + 19], y);
+    }
+    Video_CopyRect(1, 16, 0, 8, 8, 16, 0);
+    for (uint32_t y = 0; y < 8; y++) {
+        CHECK_EQ_INT(g_Video->pages[0][y * 640 + 23], y + 8);
+    }
+    Arena_Free(&arena);
+}
+
+TEST(word_copy_swaps_bytes_across_parity_and_masks_planes)
+{
+    ARENA arena;
+    M_Init(&arena);
+    for (uint32_t i = 0; i < 16; i++) {
+        TestVideo_Set(0, 80 + i, (uint8_t)i, 1);
+    }
+    TestVideo_Set(0, 1608, 0x37, 16);
+    Video_CopyWord(201, 10, 0x07, 0x08);
+    for (uint32_t i = 0; i < 16; i++) {
+        CHECK_EQ_INT(g_Video->pages[0][1608 + i], 0x07 | ((i ^ 8) & 8));
+    }
+    Video_CopyWord(300, 10, 0, 255);
+    CHECK(memcmp(g_Video->pages[0] + 2400, g_Video->pages[0] + 80, 16) == 0);
+    Arena_Free(&arena);
+}
+
+TEST(mask_restore_copies_only_set_pixels_from_page_one)
+{
+    ARENA arena;
+    M_Init(&arena);
+    TestVideo_Fill(1, 9);
+    uint16_t rows[16] = { 0 };
+    rows[0] = 0x8001;
+    rows[15] = 0x0100;
+    Video_RestoreMask16(rows, 32, 48);
+    CHECK_EQ_INT(g_Video->pages[0][48 * 640 + 32], 9);
+    CHECK_EQ_INT(g_Video->pages[0][48 * 640 + 33], 0);
+    CHECK_EQ_INT(g_Video->pages[0][48 * 640 + 47], 9);
+    CHECK_EQ_INT(g_Video->pages[0][63 * 640 + 39], 9);
+    CHECK_EQ_INT(g_Video->pages[0][63 * 640 + 40], 0);
     Arena_Free(&arena);
 }

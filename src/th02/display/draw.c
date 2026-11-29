@@ -12,30 +12,29 @@
 static GRCG m_Grcg;
 const GRCG *const g_DrawGrcg = &m_Grcg;
 
-// Writes one byte through the charger: tile mode stores the tiles, RMW
-// mode only the masked bits; with charging off, the blue plane gets mask.
-static void M_ChargerWriteByte(const uint16_t offset, const uint8_t mask)
+void Draw_ChargerWriteByte(const uint16_t offset, const uint8_t mask)
 {
+    const uint16_t address = offset & 0x7fff;
     for (uint8_t plane = 0; plane < 4; plane++) {
         if (m_Grcg.mode == 0) {
             if (plane == 0) {
-                Video_WritePlaneByte(plane, offset, mask);
+                Video_WritePlaneByte(plane, address, mask);
             }
         } else if ((m_Grcg.mode & (1u << plane)) == 0) {
             const uint8_t previous =
-                Video_ReadPlaneByte(g_Video->drawing_page, plane, offset);
+                Video_ReadPlaneByte(g_Video->drawing_page, plane, address);
             const uint8_t bits = (m_Grcg.mode & 0x40) != 0
                 ? (previous & ~mask) | (m_Grcg.tiles[plane] & mask)
                 : m_Grcg.tiles[plane];
-            Video_WritePlaneByte(plane, offset, bits);
+            Video_WritePlaneByte(plane, address, bits);
         }
     }
 }
 
 static void M_ChargerWriteWord(const uint16_t offset, const uint16_t mask)
 {
-    M_ChargerWriteByte(offset, mask >> 8);
-    M_ChargerWriteByte(offset + 1, mask & 255);
+    Draw_ChargerWriteByte(offset, mask >> 8);
+    Draw_ChargerWriteByte(offset + 1, mask & 255);
 }
 
 void Draw_ChargerInit(void)
@@ -254,7 +253,7 @@ void Draw_BoxFill(
                 }
             }
             const uint16_t offset = y * 80 + byte;
-            M_ChargerWriteByte(offset, mask);
+            Draw_ChargerWriteByte(offset, mask);
         }
     }
 }
@@ -298,7 +297,7 @@ void Draw_VLine(
     }
     const uint8_t mask = 0x80u >> (x & 7);
     for (int32_t y = first; y <= last; y++) {
-        M_ChargerWriteByte(y * 80 + x / 8, mask);
+        Draw_ChargerWriteByte(y * 80 + x / 8, mask);
     }
 }
 
@@ -340,7 +339,7 @@ void Draw_Line(
     if (dx <= dy) {
         const uint32_t step = dx == dy ? 65536u : (uint32_t)dx * 65536u / dy;
         for (int32_t i = 0; i <= dy; i++) {
-            M_ChargerWriteByte(y1 * 80 + x1 / 8, 0x80u >> (x1 & 7));
+            Draw_ChargerWriteByte(y1 * 80 + x1 / 8, 0x80u >> (x1 & 7));
             error += step;
             x1 += error >> 16;
             error &= 65535;
@@ -790,7 +789,6 @@ static void M_BlitDrawPlane(
     const uint8_t selected = (uint8_t)~mode & 15;
     const uint8_t tile = mode >> 8;
     const size_t shift = (uint16_t)left & 7;
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < height; y++) {
         int32_t row = top + (int32_t)y;
         if (roll && row >= VIDEO_HEIGHT) {
@@ -805,8 +803,9 @@ static void M_BlitDrawPlane(
                 const size_t bit = (x + shift) % 8;
                 const size_t pixel =
                     ((start + (x + shift) / 8) % VIDEO_PLANE_SIZE) * 8 + bit;
-                page[pixel] = (page[pixel] & ~selected)
-                    | ((tile & (0x80u >> bit)) != 0 ? selected : 0);
+                Video_WritePixel(
+                    pixel, (uint8_t)~selected,
+                    (tile & (0x80u >> bit)) != 0 ? selected : 0);
             }
         }
     }
@@ -823,7 +822,6 @@ static void M_BlitDraw(
     ASSERT(pattern->data != nullptr && pattern->storage_size >= plane_size * 5);
     const uint16_t column = (uint16_t)left >> 3;
     const size_t shift = (uint16_t)left & 7;
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < height; y++) {
         int32_t row = top + (int32_t)y;
         if (roll && row >= VIDEO_HEIGHT) {
@@ -844,7 +842,7 @@ static void M_BlitDraw(
                 ((row_offset + (x + shift) / 8) % VIDEO_PLANE_SIZE) * 8
                 + (x + shift) % 8;
             const bool covered = (pattern->data[source] & bit) != 0;
-            page[offset] = (covered ? 0 : page[offset]) | color;
+            Video_WritePixel(offset, covered ? 0 : 255, color);
         }
     }
 }
@@ -883,7 +881,6 @@ static bool M_BlitPutRect(
         M_BlitPut(pattern, left, top);
         return true;
     }
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     bool drew = false;
     for (int32_t y = 0; y < height; y++) {
         const int32_t screen_y = top + y;
@@ -907,7 +904,7 @@ static bool M_BlitPutRect(
             }
             const size_t offset = (size_t)screen_y * VIDEO_WIDTH + screen_x;
             const bool covered = (pattern->data[source] & bit) != 0;
-            page[offset] = (covered ? 0 : page[offset]) | color;
+            Video_WritePixel(offset, covered ? 0 : 255, color);
         }
     }
     return drew;
@@ -919,7 +916,6 @@ static void M_BlitRollPutTiny(
     ASSERT(top >= 0 && top < VIDEO_HEIGHT);
     ASSERT(pattern->size == 0x0210 && pattern->data != nullptr);
     ASSERT(pattern->storage_size >= 2);
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     size_t offset = 0;
     size_t records = 0;
     while (pattern->data[offset] == 0x80) {
@@ -935,7 +931,7 @@ static void M_BlitRollPutTiny(
                     const size_t pixel =
                         ((row_offset + (x + shift) / 8) % VIDEO_PLANE_SIZE) * 8
                         + (x + shift) % 8;
-                    page[pixel] = color;
+                    Video_WritePixel(pixel, 0, color);
                 }
             }
             row_offset += 80;
@@ -1104,11 +1100,9 @@ void Draw_SpriteOpaque(
 void Draw_MaskByte(
     const uint32_t offset, const uint8_t mask, const uint8_t color)
 {
-    uint8_t *const pixels =
-        g_Video->pages[g_Video->drawing_page] + (offset & 0x7fff) * 8;
     for (uint32_t bit = 0; bit < 8; bit++) {
         if ((mask & (0x80u >> bit)) != 0) {
-            pixels[bit] = color & 15;
+            Video_WritePixel((offset & 0x7fff) * 8 + bit, 0, color & 15);
         }
     }
 }
@@ -1117,7 +1111,6 @@ static void M_Gaiji(
     const uint16_t *const rows, const uint16_t offset, const uint16_t shift,
     const uint8_t color)
 {
-    uint8_t *const page = g_Video->pages[g_Video->drawing_page];
     for (size_t y = 0; y < 16; y++) {
         const uint16_t start = (uint16_t)(offset + y * 80);
         for (size_t x = 0; x < 16; x++) {
@@ -1125,7 +1118,7 @@ static void M_Gaiji(
                 const size_t pixel =
                     ((start + (x + shift) / 8) % VIDEO_PLANE_SIZE) * 8
                     + (x + shift) % 8;
-                page[pixel] = color & 15;
+                Video_WritePixel(pixel, 0, color & 15);
             }
         }
     }

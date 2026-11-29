@@ -22,8 +22,6 @@ static inline void TestPlayerGraphics_Init(TEST_PLAYER_GRAPHICS *const graphics)
     Arena_Init(&graphics->arena, "player graphics test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&graphics->arena);
     Video_Init(allocator);
-    memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 0, VIDEO_PAGE_SIZE);
     Draw_ClipReset();
     Draw_ChargerInit();
     Patterns_Init(&graphics->patterns, allocator);

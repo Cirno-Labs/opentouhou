@@ -1,11 +1,10 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_video.h"
 #include "th02/audio.h"
 #include "th02/input.h"
 #include "th02/screens/music_room.h"
-
-#include "core/base/memory.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -30,9 +29,9 @@ static FIXTURE *M_Init(void)
     Fake_Reset();
     FIXTURE *const fixture = calloc(1, sizeof(*fixture));
     CHECK(fixture != nullptr);
-    Video_Init(&g_HeapAllocator);
+    TestVideo_Init();
     for (int page = 0; page < 2; page++) {
-        memset(g_Video->pages[page], 6, VIDEO_PAGE_SIZE);
+        TestVideo_Fill((uint8_t)page, 6);
     }
     Video_SetSplit(123, 41, 82);
     Draw_ClipReset();
@@ -66,7 +65,7 @@ static FIXTURE *M_Init(void)
 
 static void M_Free(FIXTURE *const fixture)
 {
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
     free(fixture);
 }
 

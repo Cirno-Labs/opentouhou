@@ -3,6 +3,7 @@
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
+#include "tests/th02/th02_video.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -29,7 +30,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     TestPalette_Zero();
     memset(&fake_Rng, 0, sizeof(fake_Rng));
     memset(f, 0, sizeof(*f));
-    Video_Init(&g_HeapAllocator);
+    TestVideo_Init();
     Draw_ClipReset();
     Palette_Init();
     Draw_ChargerInit();
@@ -47,7 +48,7 @@ static void M_Update(
 
 static void M_Free(void)
 {
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }
 
 TEST(weather_waits_for_activation)
@@ -137,8 +138,9 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                                                  .scroll = lines[run] };
             for (unsigned page = 0; page < 2; page++) {
                 for (unsigned i = 0; i < VIDEO_PAGE_SIZE; i++) {
-                    g_Video->pages[page][i] =
-                        (uint8_t)(((i * 3 + i / 640 + page) & 15) | 0xa0);
+                    TestVideo_Set(
+                        (uint8_t)page, i,
+                        (uint8_t)(((i * 3 + i / 640 + page) & 15) | 0xa0), 1);
                 }
             }
             for (unsigned image = 0; image < 100; image++) {
@@ -147,8 +149,10 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                 CHECK_EQ_INT(g_Background->sources[image], x / 8 + y * 80);
                 for (unsigned row = 0; row < 16; row++) {
                     for (unsigned pixel = 0; pixel < 16; pixel++) {
-                        g_Video->pages[0][(y + row) * 640 + x + pixel] =
-                            image == 99 ? 0 : ((image + row + pixel) & 1) * 8;
+                        TestVideo_Set(
+                            0, (y + row) * 640 + x + pixel,
+                            image == 99 ? 0 : ((image + row + pixel) & 1) * 8,
+                            1);
                     }
                 }
             }

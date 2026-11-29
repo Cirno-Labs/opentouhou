@@ -51,6 +51,11 @@ void Draw_ChargerSetPlanes(uint8_t planes);
 // Disables charging, keeping the tile bytes.
 void Draw_ChargerOff(void);
 
+// Writes one byte at a plane offset wrapped to 15 bits through the
+// charger: tile mode stores the tiles, RMW mode only the masked bits; with
+// charging off, the blue plane gets mask.
+void Draw_ChargerWriteByte(uint16_t offset, uint8_t mask);
+
 // Resets g_DrawClip to the full screen.
 void Draw_ClipReset(void);
 

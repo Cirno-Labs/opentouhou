@@ -43,32 +43,11 @@ static uint16_t M_NextRow(const uint16_t offset)
     return next;
 }
 
-static void M_Byte(const uint16_t offset, const uint8_t mask)
-{
-    ASSERT((g_DrawGrcg->mode & 0xf0) == 0xc0);
-    uint8_t *const pixels =
-        g_Video->pages[g_Video->drawing_page] + (size_t)(offset & 0x7fff) * 8;
-    const uint8_t enabled = ~g_DrawGrcg->mode & 15;
-    for (uint8_t bit = 0; bit < 8; bit++) {
-        const uint8_t dot = 0x80u >> bit;
-        if ((mask & dot) == 0) {
-            continue;
-        }
-        uint8_t color = 0;
-        for (uint8_t plane = 0; plane < 4; plane++) {
-            if ((g_DrawGrcg->tiles[plane] & dot) != 0) {
-                color |= 1u << plane;
-            }
-        }
-        pixels[bit] = (pixels[bit] & ~enabled) | (color & enabled);
-    }
-}
-
 static void M_Block(uint16_t offset)
 {
     for (size_t row = 0; row < 16; row++) {
-        M_Byte(offset, 255);
-        M_Byte((uint16_t)(offset + 1), 255);
+        Draw_ChargerWriteByte(offset, 255);
+        Draw_ChargerWriteByte((uint16_t)(offset + 1), 255);
         offset = M_NextRow(offset);
     }
 }
@@ -86,8 +65,8 @@ static void M_BombCirclePoint(
         const uint16_t bits = assets->particles[4][row];
         const uint16_t rotated =
             (uint16_t)((bits >> shift) | (bits << (16 - shift)));
-        M_Byte(offset, (uint8_t)rotated);
-        M_Byte((uint16_t)(offset + 1), (uint8_t)(rotated >> 8));
+        Draw_ChargerWriteByte(offset, (uint8_t)rotated);
+        Draw_ChargerWriteByte((uint16_t)(offset + 1), (uint8_t)(rotated >> 8));
         offset = M_NextRow(offset);
     }
 }
@@ -99,7 +78,7 @@ static void M_Particle(
     ASSERT(image < 4);
     uint16_t offset = M_Offset(scroll, left, top);
     for (size_t row = 0; row < 8; row++) {
-        M_Byte(offset, assets->particles[image][row]);
+        Draw_ChargerWriteByte(offset, assets->particles[image][row]);
         offset = M_NextRow(offset);
     }
 }
@@ -114,7 +93,7 @@ static void M_Smear(
     size_t row = 4;
     uint8_t mask = 255;
     do {
-        M_Byte(offset, mask);
+        Draw_ChargerWriteByte(offset, mask);
         offset = M_NextRow(offset);
         y++;
         if (y >= bottom) {

@@ -6,6 +6,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_tram.h"
+#include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/background.h"
 #include "th02/dialogue.h"
@@ -36,8 +37,8 @@ static void M_Init(FIXTURE *const fixture)
     memset(&fake_Player, 0, sizeof(fake_Player));
     Arena_Init(&fixture->arena, "dialogue slide test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
+    TestVideo_Fill(1, 15);
     Draw_ClipReset();
     TestTram_Fill(0xa5, 0xa5);
     Patterns_Init(&fixture->patterns, &g_HeapAllocator);
@@ -484,9 +485,9 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
             assets.faces.pixels + tile * 256, (int)(tile / 16 + tile % 16) & 15,
             256);
     }
-    Video_Init(&g_HeapAllocator);
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
+    TestVideo_Init();
+    TestVideo_Fill(0, 15);
+    TestVideo_Fill(1, 6);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();
@@ -504,7 +505,7 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     CHECK_EQ_INT(g_Video->pages[0][328 * 640 + 56], 1);
     CHECK_EQ_INT(g_Video->pages[0][344 * 640 + 40], 1);
     CHECK_EQ_INT(g_Video->pages[0][360 * 640 + 40], 2);
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Fill(0, 15);
     fake_Playfield.scroll = 71;
     M_ShowFace(&assets, 0);
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 40], 0);
@@ -526,14 +527,14 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[1][i], 6);
     }
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
     Mem_Free(assets.faces.pixels);
 }
 
 TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 {
-    Video_Init(&g_HeapAllocator);
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Init();
+    TestVideo_Fill(0, 15);
 
     Draw_ClipReset();
     Draw_ChargerInit();
@@ -559,7 +560,7 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     for (size_t i = 0; i < 4; i++) {
         CHECK_EQ_INT(g_DrawGrcg->tiles[i], 0);
     }
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }
 
 TEST(continue_digits_replace_the_first_line_tens_and_ones)
@@ -587,7 +588,7 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
     DIALOGUE_BOX boxes[2] = { { { text, text } }, { { text, text } } };
     const DIALOGUE_ASSETS assets = { .boxes = boxes, .count = 2 };
     const unsigned counts[] = { 1, 9, 10, 99 };
-    Video_Init(&g_HeapAllocator);
+    TestVideo_Init();
     Draw_ClipReset();
     Draw_ChargerInit();
     memset(
@@ -614,7 +615,7 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
         CHECK(boxes[0].lines[0].characters == characters);
         CHECK_EQ_INT(characters[4].code, 0x2105);
     }
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }
 
 static DIALOGUE_BOX m_Boxes[10];
@@ -624,8 +625,8 @@ static void M_BeginBox(
     DIALOGUE_SEQUENCE *const sequence, DIALOGUE_RUNTIME *const runtime)
 {
     static const uint8_t faces[] = { 255 };
-    Video_Init(&g_HeapAllocator);
-    memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
+    TestVideo_Init();
+    TestVideo_Fill(0, 15);
     Draw_ClipReset();
     Draw_ChargerInit();
     memset(
@@ -659,7 +660,7 @@ TEST(unheld_reveal_waits_three_frames_per_pair_and_keeps_four_face_only_steps)
         CHECK(!M_Step(&sequence, &movement));
         CHECK_EQ_INT(runtime.keys != 0, idle_frames == 113);
         CHECK_EQ_INT(runtime.box, 9);
-        Mem_Free(g_Video->pages[0]);
+        TestVideo_Free();
     }
 }
 
@@ -684,7 +685,7 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     CHECK_EQ_INT(runtime.box, 10);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
     CHECK(Dialogue_Update(&sequence, nullptr));
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }
 
 TEST(confirmation_releases_held_key_before_any_mapped_press)
@@ -703,5 +704,5 @@ TEST(confirmation_releases_held_key_before_any_mapped_press)
     CHECK(M_Step(&sequence, &extra));
     CHECK_EQ_INT(runtime.box, 1);
     CHECK_EQ_INT(runtime.keys, GAME_KEY_CANCEL);
-    Mem_Free(g_Video->pages[0]);
+    TestVideo_Free();
 }
