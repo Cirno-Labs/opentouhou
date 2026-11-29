@@ -1,10 +1,33 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/saves.h"
+#include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/program.h"
 
 #include "shell/null.h"
+
+static size_t m_Starts;
+static size_t m_Edges;
+
+static void M_Start(void *const context, SESSION *const session)
+{
+    m_Starts++;
+    session->seed = 0x12345678;
+}
+
+static void M_VSync(void *const context)
+{
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.count1, m_Edges);
+    CHECK_EQ_INT(view.count2, m_Edges);
+    CHECK_EQ_INT(view.refreshes, m_Edges);
+    CHECK_EQ_INT(view.session.seed, 0x12345678);
+    CHECK_EQ_INT(view.input.players[0], GAME_KEY_UP | GAME_KEY_SHOT);
+    CHECK_EQ_INT(view.input.players[1], GAME_KEY_DOWN | GAME_KEY_BOMB);
+    m_Edges++;
+}
 
 TEST(startup_ticks_and_shutdown_repeat)
 {
@@ -79,5 +102,26 @@ TEST(unlocks_are_loaded_into_the_resident_session)
     CHECK(view.session.characters_unlocked);
     g_GameDesc.shutdown();
     fake_CharactersUnlocked = false;
+    NullShell_CloseFiles();
+}
+
+TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
+{
+    m_Starts = 0;
+    m_Edges = 0;
+    Hooks_Set((HOOKS) { .on_start = M_Start, .on_vsync = M_VSync });
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE samples[2] = {};
+    samples[0].p1_up = true;
+    samples[0].shot = true;
+    samples[0].p2_down = true;
+    samples[0].p2_bomb = true;
+    for (size_t frame = 0; frame < 60; frame++) {
+        CHECK(g_GameDesc.tick(samples));
+    }
+    CHECK_EQ_INT(m_Starts, 1);
+    CHECK_EQ_INT(m_Edges, 56);
+    g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
 }

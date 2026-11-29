@@ -1,0 +1,37 @@
+#include "replay/harness/script.h"
+#include "replay/th03/harness.h"
+#include "tests/test.h"
+
+#include <string.h>
+
+TEST(script_start_values_configure_both_players_without_changing_other_state)
+{
+    const char script[] =
+        "frames 8\nstart seed 4294967295\nstart mode 129\n"
+        "start p1_character 18\nstart p2_character 3\n"
+        "start rank 3\nstart music 2\nstart keys 2\n"
+        "input 0 p1_up+shot+p2_down+p2_bomb\ninput 4 none\n";
+    READER reader;
+    Reader_OpenBuffer(&reader, script, strlen(script), nullptr);
+    SCRIPT parsed = {};
+    CHECK(Result_Ignore(Script_Read(&reader, &g_Th03Harness, &parsed)));
+    Reader_Close(&reader);
+    SESSION session;
+    SETTINGS settings = {};
+    Session_Init(&session, &settings);
+    Th03_ApplyStart(parsed.starts.items, (size_t)parsed.starts.count, &session);
+    CHECK_EQ_INT(session.seed, UINT32_MAX);
+    CHECK_EQ_INT(session.mode, SESSION_TWO_PLAYER);
+    CHECK_EQ_INT(session.paletted[0], 18);
+    CHECK_EQ_INT(session.paletted[1], 3);
+    CHECK_EQ_INT(session.options.rank, 3);
+    CHECK_EQ_INT(session.options.music, 2);
+    CHECK_EQ_INT(session.options.keys, 2);
+    CHECK_EQ_INT(session.lives, 2);
+    CHECK_EQ_INT(session.credits, 3);
+    const uint32_t first = Script_Buttons(&parsed, 0);
+    CHECK((first & Game_FindBinding(&g_Th03Harness, "p1_up")->mask) != 0);
+    CHECK((first & Game_FindBinding(&g_Th03Harness, "p2_down")->mask) != 0);
+    CHECK_EQ_INT(Script_Buttons(&parsed, 4), 0);
+    Script_Free(&parsed);
+}

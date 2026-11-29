@@ -1,0 +1,17 @@
+# Exercise independent keyboard groups in the startup driver.
+# This checks foundation replay determinism, not front-end gameplay parity.
+frames 180
+start seed 305419896
+start mode 129
+start p1_character 1
+start p2_character 3
+start rank 0
+start music 1
+start keys 0
+input 0 none
+input 20 p1_up+shot+p2_down+p2_bomb
+input 35 none
+input 60 p1_down_left+p2_up_right
+input 75 none
+input 100 p1_right+bomb+p2_left+p2_shot
+input 115 none

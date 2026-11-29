@@ -65,5 +65,8 @@ typedef struct {
 
 extern const INPUT_SCHEMA g_InputSchema;
 
-// Keeps contradictory direction bits and dedicated diagonal keys.
+// Keeps the raw single/P1/P2 groups, contradictory direction bits and
+// dedicated diagonals. Interface input merges single with players[0];
+// key-vs-key input keeps the groups separate. Controller movement belongs
+// only to its player group.
 INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2]);
