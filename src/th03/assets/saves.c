@@ -29,6 +29,22 @@ static RESULT M_ReadUnlocks(READER *const reader, bool *const out)
     return OK;
 }
 
+static RESULT M_ReadSettings(READER *const reader, SETTINGS *const out)
+{
+    FAIL_IF(Reader_Remaining(reader) != 8, "Invalid YUME.CFG size");
+    SETTINGS settings = {};
+    settings.music = Reader_ReadU8(reader);
+    settings.keys = Reader_ReadU8(reader);
+    settings.rank = Reader_ReadU8(reader);
+    Reader_Skip(reader, 5);
+    MUST(Reader_Result(reader));
+    FAIL_IF(settings.music > 2, "Invalid YUME.CFG music mode");
+    FAIL_IF(settings.keys > 2, "Invalid YUME.CFG key mode");
+    FAIL_IF(settings.rank > 3, "Invalid YUME.CFG rank");
+    *out = settings;
+    return OK;
+}
+
 RESULT Saves_LoadUnlocks(
     VFS *const original_files, VFS *const user_files, bool *const unlocked)
 {
@@ -38,6 +54,21 @@ RESULT Saves_LoadUnlocks(
     READER reader;
     MUST(Vfs_Open(files, "yume.nem", VFS_IN_MEMORY, &reader));
     const RESULT result = M_ReadUnlocks(&reader, unlocked);
+    Reader_Close(&reader);
+    return result;
+}
+
+RESULT Saves_ImportSettings(
+    VFS *const original_files, const VFS *const user_files,
+    SETTINGS *const settings)
+{
+    if (Vfs_Exists(user_files, "config.ini")
+        || !Vfs_Exists(original_files, "yume.cfg")) {
+        return OK;
+    }
+    READER reader;
+    MUST(Vfs_Open(original_files, "yume.cfg", VFS_STREAM, &reader));
+    const RESULT result = M_ReadSettings(&reader, settings);
     Reader_Close(&reader);
     return result;
 }

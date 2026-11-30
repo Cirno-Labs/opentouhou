@@ -99,6 +99,18 @@ test(
   env: {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'},
 )
 
+test(
+  'th03/saves_settings',
+  executable(
+    'test_th03_saves_settings', 'test_th03_saves_settings.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'},
+)
+
 
 test(
   'th03/harness',

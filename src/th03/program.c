@@ -67,8 +67,12 @@ static RESULT M_Init(void)
             || g_Settings.music > 2 || g_Settings.keys < 0
             || g_Settings.keys > 2,
         "Invalid TH03 settings");
-    Session_Init(&m_Program.session, &g_Settings);
     MUST(Data_MountArchives(Shell_GetFiles()));
+    Result_Log(
+        Saves_ImportSettings(
+            Shell_GetFiles(), Shell_GetUserFiles(), &g_Settings),
+        LOG_LEVEL_WARNING);
+    Session_Init(&m_Program.session, &g_Settings);
     Arena_Init(&m_Program.assets, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
