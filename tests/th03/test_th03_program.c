@@ -309,7 +309,7 @@ TEST(versus_restart_skips_title_and_cancel_returns_to_cold_title)
     CHECK(g_GameDesc.tick(input));
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    CHECK_EQ_INT(Selection_GetView().kind, SELECTION_TWO_PLAYER);
+    CHECK_EQ_INT(Selection_GetKind(), SELECTION_TWO_PLAYER);
     CHECK(!m_Session->cpu[0]);
     CHECK(!m_Session->cpu[1]);
     input[0].cancel = true;
@@ -341,7 +341,7 @@ TEST(main_story_handoff_and_cancel_resume_the_opening_process)
         CHECK(g_GameDesc.tick(input));
     }
     Program_GetView(&view);
-    CHECK_EQ_INT(Selection_GetView().kind, SELECTION_STORY);
+    CHECK_EQ_INT(Selection_GetKind(), SELECTION_STORY);
     CHECK_EQ_INT(view.mode, SESSION_STORY);
     CHECK_EQ_INT(view.paletted[1], 255);
     CHECK(m_Session->cpu[1]);
@@ -501,7 +501,7 @@ TEST(controlled_loss_runs_winner_before_story_scores_or_versus_selection)
             Program_GetView(&view);
             CHECK_EQ_INT(view.program, PROGRAM_OPENING);
             CHECK_EQ_INT(view.mode, SESSION_TWO_PLAYER);
-            CHECK_EQ_INT(Selection_GetView().kind, SELECTION_TWO_PLAYER);
+            CHECK_EQ_INT(Selection_GetKind(), SELECTION_TWO_PLAYER);
             CHECK_EQ_INT(fake_ScoresSaved, 0);
         } else {
             for (size_t letter = 0; letter < 8; letter++) {

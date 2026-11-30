@@ -10,8 +10,28 @@
 
 #include <string.h>
 
+typedef enum {
+    SELECTION_LOAD_WAIT,
+    SELECTION_PLAYER_WAIT,
+    SELECTION_RENDER,
+    SELECTION_INPUT,
+    SELECTION_CONFIRM,
+    SELECTION_FLIP,
+    SELECTION_COMPLETE,
+    SELECTION_CANCELLED,
+} SELECTION_PHASE;
+
 typedef struct {
-    SELECTION_VIEW view;
+    SELECTION_KIND kind;
+    SELECTION_PHASE phase;
+    uint8_t selected[2];
+    bool confirmed[2];
+    bool locked[2];
+    uint8_t active_player;
+    uint8_t available;
+    uint8_t cycle;
+    uint8_t trails;
+    uint16_t fade;
     const SELECTION_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
     SESSION *session;
@@ -52,7 +72,7 @@ static void M_Curve(
 static void M_CurvePair(
     const int16_t offset, const int16_t triangle, const uint8_t color)
 {
-    const int16_t cycle = m_Selection.view.cycle;
+    const int16_t cycle = m_Selection.cycle;
     M_Curve(
         (uint8_t)(cycle - offset * 2), (uint8_t)(cycle * 2 - offset * 4), 220,
         256 + triangle, 512 + triangle * 2, color);
@@ -63,10 +83,10 @@ static void M_CurvePair(
 
 static void M_Cursor(const uint8_t player)
 {
-    const SELECTION_VIEW *const view = &m_Selection.view;
+    const SELECTION *const state = &m_Selection;
     const int16_t left = 240 + player * 128;
-    const int16_t top = 128 + view->selected[player] * 20;
-    const uint8_t color = view->confirmed[player] ? 15 : player == 0 ? 8 : 10;
+    const int16_t top = 128 + state->selected[player] * 20;
+    const uint8_t color = state->confirmed[player] ? 15 : player == 0 ? 8 : 10;
     for (uint8_t row = 0; row < 2; row++) {
         Draw_Text(
             &m_Selection.gaiji[0x12 + player * 4 + row * 2], 2, left,
@@ -76,21 +96,21 @@ static void M_Cursor(const uint8_t player)
 
 static void M_Render(void)
 {
-    SELECTION_VIEW *const view = &m_Selection.view;
+    SELECTION *const state = &m_Selection;
     const SELECTION_ASSETS *const assets = m_Selection.assets;
     const int16_t triangle =
-        view->cycle < 128 ? view->cycle : 256 - view->cycle;
+        state->cycle < 128 ? state->cycle : 256 - state->cycle;
     M_CurvePair(0, triangle, 6);
-    const uint8_t half = (view->trails + 1) / 2;
-    for (uint8_t i = 1; i <= view->trails; i++) {
+    const uint8_t half = (state->trails + 1) / 2;
+    for (uint8_t i = 1; i <= state->trails; i++) {
         M_CurvePair(i, triangle, i <= half ? 5 : 1);
     }
-    view->cycle = (uint8_t)(view->cycle + 2u);
-    const uint8_t players = view->kind == SELECTION_STORY ? 1 : 2;
+    state->cycle = (uint8_t)(state->cycle + 2u);
+    const uint8_t players = state->kind == SELECTION_STORY ? 1 : 2;
     for (uint8_t player = 0; player < players; player++) {
         const int16_t left = player == 0 ? 32 : 416;
-        const uint8_t character = view->selected[player];
-        const uint8_t palette = view->confirmed[player]
+        const uint8_t character = state->selected[player];
+        const uint8_t palette = state->confirmed[player]
             ? (m_Selection.session->paletted[player] - 1) & 1
             : 0;
         Draw_Sprite(
@@ -110,78 +130,78 @@ static void M_Render(void)
     if (players == 1) {
         Draw_Sprite(&assets->question, 0, 416, 96, true, false);
     }
-    for (uint8_t i = 0; i < view->available; i++) {
+    for (uint8_t i = 0; i < state->available; i++) {
         Draw_Pattern(&assets->names, i * 2, 256, 136 + i * 20);
         Draw_Pattern(&assets->names, i * 2 + 1, 320, 136 + i * 20);
     }
     M_Cursor(0);
-    if (view->kind == SELECTION_TWO_PLAYER
-        || (view->kind == SELECTION_VERSUS_CPU && view->confirmed[0])) {
+    if (state->kind == SELECTION_TWO_PLAYER
+        || (state->kind == SELECTION_VERSUS_CPU && state->confirmed[0])) {
         M_Cursor(1);
     }
 }
 
 static uint16_t M_Keys(void)
 {
-    return m_Selection.view.kind == SELECTION_TWO_PLAYER
+    return m_Selection.kind == SELECTION_TWO_PLAYER
         ? m_Selection.input.players[m_Selection.player]
         : m_Selection.input.single;
 }
 
 static void M_BeginFlash(void)
 {
-    SELECTION_VIEW *const view = &m_Selection.view;
+    SELECTION *const state = &m_Selection;
     m_Selection.session->paletted[m_Selection.player] =
-        view->selected[m_Selection.player] * 2 + 1 + m_Selection.palette;
+        state->selected[m_Selection.player] * 2 + 1 + m_Selection.palette;
     Palette_BeginFade(&m_Selection.flash, PALETTE_WHITE_IN, 1);
     m_Selection.flash_edge = m_Selection.clock->edges;
-    view->phase = SELECTION_CONFIRM;
+    state->phase = SELECTION_CONFIRM;
 }
 
 static void M_FinishFlash(void)
 {
-    SELECTION_VIEW *const view = &m_Selection.view;
+    SELECTION *const state = &m_Selection;
     const uint8_t player = m_Selection.player;
     SESSION *const session = m_Selection.session;
-    if (view->confirmed[1 - player]
+    if (state->confirmed[1 - player]
         && session->paletted[0] == session->paletted[1]) {
         session->paletted[player] += m_Selection.palette == 0 ? 1 : -1;
     }
-    if (view->confirmed[1 - player]) {
-        view->fade = 0;
+    if (state->confirmed[1 - player]) {
+        state->fade = 0;
     }
-    view->confirmed[player] = view->locked[player] = true;
+    state->confirmed[player] = state->locked[player] = true;
     m_Selection.palette++;
-    view->phase = SELECTION_INPUT;
+    state->phase = SELECTION_INPUT;
 }
 
 static bool M_UpdatePlayer(void)
 {
-    SELECTION_VIEW *const view = &m_Selection.view;
+    SELECTION *const state = &m_Selection;
     const uint8_t player = m_Selection.player;
     const uint16_t keys = M_Keys();
     if (!m_Selection.updating_player) {
-        if (view->confirmed[player]) {
+        if (state->confirmed[player]) {
             return true;
         }
-        if (view->locked[player]) {
+        if (state->locked[player]) {
             if (keys == 0) {
-                view->locked[player] = false;
+                state->locked[player] = false;
             }
             return true;
         }
         if ((keys & GAME_KEY_UP) != 0) {
-            view->selected[player] = view->selected[player] == 0
-                ? view->available - 1
-                : view->selected[player] - 1;
-            view->locked[player] = true;
+            state->selected[player] = state->selected[player] == 0
+                ? state->available - 1
+                : state->selected[player] - 1;
+            state->locked[player] = true;
         }
         if ((keys & GAME_KEY_DOWN) != 0) {
-            view->selected[player] =
-                view->selected[player] + 1 >= view->available
+            state->selected[player] =
+                state->selected[player] + 1 >= state->available
                 ? 0
-                : view->selected[player] + 1;
-            view->locked[player] = true;
+                : state->selected[player] + 1;
+            state->locked[player] = true;
         }
         m_Selection.palette = 0;
         m_Selection.updating_player = true;
@@ -209,27 +229,26 @@ void Selection_Begin(
     SESSION *const session, WAIT_CLOCK *const clock, const SELECTION_KIND kind)
 {
     ASSERT(kind >= SELECTION_STORY && kind <= SELECTION_TWO_PLAYER);
-    const uint8_t cycle = m_Selection.view.cycle;
-    const bool locked[2] = { m_Selection.view.locked[0],
-                             m_Selection.view.locked[1] };
+    const uint8_t cycle = m_Selection.cycle;
+    const bool locked[2] = { m_Selection.locked[0], m_Selection.locked[1] };
     Selection_Init();
-    m_Selection.view.cycle = cycle;
-    memcpy(m_Selection.view.locked, locked, sizeof(locked));
+    m_Selection.cycle = cycle;
+    memcpy(m_Selection.locked, locked, sizeof(locked));
     m_Selection.assets = assets;
     m_Selection.gaiji = gaiji;
     m_Selection.session = session;
     m_Selection.clock = clock;
-    m_Selection.view.kind = kind;
+    m_Selection.kind = kind;
     Audio_SwitchSong(MUSIC_SELECT);
-    m_Selection.view.available = session->characters_unlocked ? 9 : 7;
-    m_Selection.view.trails = 8;
+    m_Selection.available = session->characters_unlocked ? 9 : 7;
+    m_Selection.trails = 8;
     for (uint8_t i = 0; i < 2; i++) {
         const int32_t character = Session_Character(session->paletted[i]);
-        m_Selection.view.selected[i] = character < 0 ? 0 : (uint8_t)character;
+        m_Selection.selected[i] = character < 0 ? 0 : (uint8_t)character;
     }
     if (kind == SELECTION_STORY) {
-        m_Selection.view.selected[0] = 0;
-        m_Selection.view.confirmed[1] = true;
+        m_Selection.selected[0] = 0;
+        m_Selection.confirmed[1] = true;
     }
     Video_SetMode(VIDEO_400_LINES);
     Video_AccessPage(0);
@@ -243,50 +262,51 @@ void Selection_Begin(
     Wait_ResetFrame(clock);
 }
 
-SELECTION_VIEW Selection_GetView(void)
+SELECTION_KIND Selection_GetKind(void)
 {
-    return m_Selection.view;
+    return m_Selection.kind;
 }
 
 SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
 {
     SELECTION_EVENTS events = {};
-    SELECTION_VIEW *const view = &m_Selection.view;
+    SELECTION *const state = &m_Selection;
     while (true) {
-        switch (view->phase) {
+        switch (state->phase) {
         case SELECTION_LOAD_WAIT:
             if (m_Selection.clock->count1 < 30) {
                 return events;
             }
-            if (view->kind == SELECTION_TWO_PLAYER) {
+            if (state->kind == SELECTION_TWO_PLAYER) {
                 Wait_ResetFrame(m_Selection.clock);
-                view->phase = SELECTION_PLAYER_WAIT;
+                state->phase = SELECTION_PLAYER_WAIT;
                 return events;
             }
-            view->phase = SELECTION_PLAYER_WAIT;
+            state->phase = SELECTION_PLAYER_WAIT;
             break;
         case SELECTION_PLAYER_WAIT:
-            if (view->kind == SELECTION_TWO_PLAYER
+            if (state->kind == SELECTION_TWO_PLAYER
                 && m_Selection.clock->count1 < 16) {
                 return events;
             }
-            view->phase = SELECTION_RENDER;
+            state->phase = SELECTION_RENDER;
             break;
         case SELECTION_RENDER:
             M_Render();
             m_Selection.input = *input;
-            if (view->kind != SELECTION_TWO_PLAYER) {
+            if (state->kind != SELECTION_TWO_PLAYER) {
                 m_Selection.input.single |= input->players[0];
             }
             events.sensed = true;
-            m_Selection.player = view->active_player;
-            view->phase = SELECTION_INPUT;
+            m_Selection.player = state->active_player;
+            state->phase = SELECTION_INPUT;
             break;
         case SELECTION_INPUT:
             if (!M_UpdatePlayer()) {
                 return events;
             }
-            if (view->kind == SELECTION_TWO_PLAYER && m_Selection.player == 0) {
+            if (state->kind == SELECTION_TWO_PLAYER
+                && m_Selection.player == 0) {
                 m_Selection.player = 1;
                 break;
             }
@@ -296,27 +316,27 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
                 Video_ShowPage(0);
                 Text_Clear(TEXT_WHITE);
                 Audio_StopSong();
-                view->phase = SELECTION_CANCELLED;
+                state->phase = SELECTION_CANCELLED;
                 break;
             }
-            if (view->kind == SELECTION_VERSUS_CPU && view->active_player == 0
-                && view->confirmed[0] && view->fade > 12) {
-                view->active_player = 1;
-                view->fade = 0;
-                view->phase = SELECTION_RENDER;
+            if (state->kind == SELECTION_VERSUS_CPU && state->active_player == 0
+                && state->confirmed[0] && state->fade > 12) {
+                state->active_player = 1;
+                state->fade = 0;
+                state->phase = SELECTION_RENDER;
                 break;
             }
-            if (view->confirmed[0] && view->confirmed[1]) {
+            if (state->confirmed[0] && state->confirmed[1]) {
                 Text_Clear(TEXT_WHITE);
-                if (view->fade >= 16) {
-                    Palette_SetTone(200 - view->fade * 6);
+                if (state->fade >= 16) {
+                    Palette_SetTone(200 - state->fade * 6);
                 }
-                if (view->fade > 32) {
-                    view->phase = SELECTION_COMPLETE;
+                if (state->fade > 32) {
+                    state->phase = SELECTION_COMPLETE;
                     break;
                 }
             }
-            view->phase = SELECTION_FLIP;
+            state->phase = SELECTION_FLIP;
             break;
         case SELECTION_CONFIRM:
             if (m_Selection.flash_edge == m_Selection.clock->edges) {
@@ -332,17 +352,17 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
             if (m_Selection.clock->count1 < 3) {
                 return events;
             }
-            if (m_Selection.clock->count1 > 4 && view->trails > 1) {
-                view->trails--;
+            if (m_Selection.clock->count1 > 4 && state->trails > 1) {
+                state->trails--;
             }
             Wait_ResetFrame(m_Selection.clock);
             Video_AccessPage(m_Selection.shown);
             m_Selection.shown ^= 1;
             Video_ShowPage(m_Selection.shown);
             Draw_BoxFill(&m_Screen, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, 0);
-            view->fade++;
+            state->fade++;
             m_Selection.session->seed++;
-            view->phase = SELECTION_RENDER;
+            state->phase = SELECTION_RENDER;
             break;
         case SELECTION_COMPLETE:
             events.complete = true;

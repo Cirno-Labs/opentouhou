@@ -9,8 +9,17 @@
 
 #include <string.h>
 
+typedef enum {
+    STAGE_INTRO_BLACK_IN,
+    STAGE_INTRO_HOLD,
+    STAGE_INTRO_WHITE_OUT,
+    STAGE_INTRO_WHITE_IN,
+    STAGE_INTRO_COMPLETE,
+} STAGE_INTRO_PHASE;
+
 typedef struct {
-    STAGE_INTRO_VIEW view;
+    STAGE_INTRO_PHASE phase;
+    uint8_t enemy;
     const STAGE_INTRO_ASSETS *assets;
     const SESSION *session;
     WAIT_CLOCK *clock;
@@ -55,12 +64,12 @@ static void M_PrepareBattle(void)
         Draw_Picture(&assets->shots[image][1], player * 320, 208, true);
     }
     Draw_Picture(&assets->frame, 0, 280, true);
-    Draw_Picture(&assets->enemies[m_Intro.view.enemy], 0, 304, true);
+    Draw_Picture(&assets->enemies[m_Intro.enemy], 0, 304, true);
 }
 
 static void M_Fade(const STAGE_INTRO_PHASE phase, const PALETTE_FADE_KIND kind)
 {
-    m_Intro.view.phase = phase;
+    m_Intro.phase = phase;
     m_Intro.edge = m_Intro.clock->edges;
     Palette_BeginFade(&m_Intro.fade, kind, 1);
 }
@@ -89,11 +98,9 @@ void StageIntro_Begin(
         m_Intro.characters[player] = (uint8_t)character;
     }
     const uint8_t opponent = m_Intro.characters[1];
-    m_Intro.view.enemy = m_Enemies[opponent];
-    m_Intro.view.background = M_Background(session);
-    m_Intro.view.number = m_Intro.view.background == 1;
-    const PI_IMAGE *const background =
-        &assets->backgrounds[m_Intro.view.background];
+    m_Intro.enemy = m_Enemies[opponent];
+    const uint8_t background_index = M_Background(session);
+    const PI_IMAGE *const background = &assets->backgrounds[background_index];
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     StageIntro_DrawBackground(assets, session);
@@ -108,7 +115,7 @@ void StageIntro_Begin(
             &portraits->portraits[character], palette, player == 0 ? 96 : 352,
             96, true, player != 0);
     }
-    if (m_Intro.view.number) {
+    if (background_index == 1) {
         ASSERT(session->stage < 9);
         Draw_Sprite(&assets->numbers, session->stage + 1, 384, 46, true, false);
     }
@@ -120,19 +127,15 @@ void StageIntro_Begin(
     M_Fade(STAGE_INTRO_BLACK_IN, PALETTE_BLACK_IN);
 }
 
-STAGE_INTRO_VIEW StageIntro_GetView(void)
-{
-    return m_Intro.view;
-}
-
 STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
 {
     STAGE_INTRO_EVENTS events = {};
-    if (m_Intro.view.phase == STAGE_INTRO_COMPLETE) {
+    if (m_Intro.phase == STAGE_INTRO_COMPLETE) {
+        events.enemy = m_Intro.enemy;
         events.complete = true;
         return events;
     }
-    if (m_Intro.view.phase == STAGE_INTRO_HOLD) {
+    if (m_Intro.phase == STAGE_INTRO_HOLD) {
         if (m_Intro.clock->count1 <= 32) {
             return events;
         }
@@ -152,14 +155,14 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
     if (!Palette_FadeVSync(&m_Intro.fade)) {
         return events;
     }
-    switch (m_Intro.view.phase) {
+    switch (m_Intro.phase) {
     case STAGE_INTRO_BLACK_IN:
         M_PrepareBattle();
         events.music = m_Intro.session->stage == 6
             ? MUSIC_DECISIVE
             : m_Music[m_Intro.characters[1]];
         events.load_music = true;
-        m_Intro.view.phase = STAGE_INTRO_HOLD;
+        m_Intro.phase = STAGE_INTRO_HOLD;
         break;
     case STAGE_INTRO_WHITE_OUT:
         Video_AccessPage(0);
@@ -168,9 +171,10 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
         break;
     case STAGE_INTRO_WHITE_IN:
         Text_Clear(TEXT_BLACK | TEXT_REVERSE);
-        Palette_Import(m_Intro.assets->enemies[m_Intro.view.enemy].palette);
+        Palette_Import(m_Intro.assets->enemies[m_Intro.enemy].palette);
         Palette_Show();
-        m_Intro.view.phase = STAGE_INTRO_COMPLETE;
+        m_Intro.phase = STAGE_INTRO_COMPLETE;
+        events.enemy = m_Intro.enemy;
         events.complete = true;
         break;
     case STAGE_INTRO_HOLD:

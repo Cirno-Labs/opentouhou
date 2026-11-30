@@ -110,14 +110,19 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
                 : character == 8                    ? 2
                 : stage == 6                        ? 4
                                                     : 1;
-            CHECK_EQ_INT(StageIntro_GetView().background, expected);
-            CHECK_EQ_INT(StageIntro_GetView().enemy, enemies[character]);
-            CHECK_EQ_INT(StageIntro_GetView().number, expected == 1);
+            CHECK_EQ_INT(g_Video->pages[1][0], expected + 2);
+            CHECK_EQ_INT(
+                g_Video->pages[0][46 * 640 + 384],
+                expected == 1 ? 14 - stage : expected + 2);
+            const STAGE_INTRO_EVENTS events =
+                M_Edges(&fixture, 151, (INPUT_FRAME) {});
+            CHECK(events.complete);
+            CHECK_EQ_INT(events.enemy, enemies[character]);
         }
         fixture.session.mode = SESSION_TWO_PLAYER;
         M_Begin(&fixture);
-        CHECK_EQ_INT(StageIntro_GetView().background, 5);
-        CHECK(!StageIntro_GetView().number);
+        CHECK_EQ_INT(g_Video->pages[1][0], 7);
+        CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 7);
         fixture.session.mode = SESSION_STORY;
     }
     Arena_Free(&fixture.arena);
@@ -159,7 +164,7 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
     const STAGE_INTRO_EVENTS events = M_Edge(&fixture, (INPUT_FRAME) {});
     CHECK(events.load_music);
     CHECK_EQ_INT(events.music, MUSIC_DECISIVE);
-    CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_HOLD);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(fixture.clock.count1, 0);
     CHECK_EQ_INT(fixture.clock.count2, 1218);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -184,11 +189,12 @@ TEST(held_interface_input_skips_only_at_33_and_preserves_the_battle_page)
     M_Edges(&fixture, 18, (INPUT_FRAME) {});
     const INPUT_FRAME held = { .players = { GAME_KEY_SHOT, 0 } };
     CHECK(!M_Edges(&fixture, 32, held).sensed);
-    CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_HOLD);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(M_Edge(&fixture, held).sensed);
-    CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_WHITE_OUT);
+    CHECK(
+        !StageIntro_Update(&(INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
     M_Edges(&fixture, 18, (INPUT_FRAME) {});
-    CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_WHITE_IN);
+    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).complete);
     CHECK_EQ_INT(g_Video->pages[0][96 * 640 + 96], 0);
     CHECK_EQ_INT(g_Video->pages[1][304 * 640], 4);
     CHECK_EQ_INT(g_Palette->tone, 200);
@@ -212,9 +218,10 @@ TEST(timeout_checks_96_before_exiting_at_97_without_an_input_scan)
     const STAGE_INTRO_EVENTS music = M_Edges(&fixture, 18, (INPUT_FRAME) {});
     CHECK_EQ_INT(music.music, MUSIC_CHIYURI);
     CHECK(M_Edges(&fixture, 96, (INPUT_FRAME) {}).sensed);
-    CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_HOLD);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(!M_Edge(&fixture, (INPUT_FRAME) {}).sensed);
-    CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_WHITE_OUT);
+    CHECK(
+        !StageIntro_Update(&(INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
     CHECK(M_Edges(&fixture, 36, (INPUT_FRAME) {}).complete);
     CHECK_EQ_INT(fixture.clock.edges, 151);
     Arena_Free(&fixture.arena);
@@ -249,11 +256,11 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     FIXTURE fixture;
     M_Init(&fixture);
     M_Begin(&fixture);
-    const STAGE_INTRO_VIEW view = StageIntro_GetView();
+    M_Edges(&fixture, 7, (INPUT_FRAME) {});
     fixture.session.stage = 6;
+    fixture.session.paletted[1] = 17;
     Video_AccessPage(0);
     Video_WritePixel(300 * 640 + 100, 0, 9);
-    Palette_SetTone(73);
     const PALETTE_STATE palette = *g_Palette;
     const WAIT_CLOCK clock = fixture.clock;
     uint8_t *const visible = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
@@ -261,12 +268,18 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     StageIntro_DrawBackground(&fixture.assets, &fixture.session);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(g_Video->pages[1][0], 6);
+    CHECK_EQ_INT(g_Video->pages[1][0], 4);
     CHECK_EQ_INT(g_Video->pages[1][300 * 640 + 100], 2);
     CHECK_EQ_INT(memcmp(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE), 0);
     CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
     CHECK_EQ_INT(memcmp(&clock, &fixture.clock, sizeof(clock)), 0);
-    const STAGE_INTRO_VIEW after = StageIntro_GetView();
-    CHECK_EQ_INT(memcmp(&view, &after, sizeof(view)), 0);
+    const STAGE_INTRO_EVENTS music = M_Edges(&fixture, 11, (INPUT_FRAME) {});
+    CHECK(music.load_music);
+    CHECK_EQ_INT(music.music, MUSIC_DECISIVE);
+    const STAGE_INTRO_EVENTS complete =
+        M_Edges(&fixture, 133, (INPUT_FRAME) {});
+    CHECK(complete.complete);
+    CHECK_EQ_INT(complete.enemy, 0);
+    CHECK_EQ_INT(fixture.clock.edges, 151);
     Arena_Free(&fixture.arena);
 }

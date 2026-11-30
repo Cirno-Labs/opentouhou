@@ -357,7 +357,7 @@ static bool M_Tick(const void *const input)
     INPUT_FRAME sensed_input = frame;
     const bool interface_input = m_Program.scene != PROGRAM_BATTLE
         && (m_Program.scene != PROGRAM_SELECTION
-            || Selection_GetView().kind != SELECTION_TWO_PLAYER);
+            || Selection_GetKind() != SELECTION_TWO_PLAYER);
     if (m_Program.scene == PROGRAM_MUSIC_ROOM) {
         const MUSIC_ROOM_EVENTS events = MusicRoom_Update(&frame);
         sensed = events.sensed;
@@ -441,12 +441,11 @@ static bool M_Tick(const void *const input)
         }
         sensed = events.sensed;
         if (events.complete) {
-            const uint8_t enemy = StageIntro_GetView().enemy;
             if (!Result_Log(
                     Gameplay_Begin(
                         &m_Program.session, &m_Program.stage_intro,
                         &m_Program.battle,
-                        &m_Program.stage_intro.enemies[enemy],
+                        &m_Program.stage_intro.enemies[events.enemy],
                         &m_Program.clock),
                     LOG_LEVEL_ERROR)) {
                 return false;
