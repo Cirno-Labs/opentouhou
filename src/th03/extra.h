@@ -2,16 +2,13 @@
 
 // Owns the nine Extra-attack families and Ellen's retained trails.
 
-#include "th03/bullets.h"
+#include "th03/combat.h"
 
 typedef struct {
     COMBAT_FRAME combat;
     uint8_t bullet_speed;
     bool bombs[2];
     bool banner;
-    uint8_t kotohime_count;
-    bool kotohime_reverse;
-    BULLET_TYPE kotohime_type;
 } EXTRA_INPUT;
 
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
@@ -34,7 +31,7 @@ void Extra_AddSpecial(
     const COMBAT_FRAME *frame);
 
 // Updates one owner's attacks and stamps the opponent's collision map.
-// Kotohime reads the current Gauge pattern when its attack detonates.
+// Kotohime reads its current pattern directly from Gauge at detonation.
 void Extra_Update(uint8_t owner, RANDOM *random, const EXTRA_INPUT *input);
 
 // Draws one owner's attacks from its selected 16.PI/EX.PI and EN2.PI.

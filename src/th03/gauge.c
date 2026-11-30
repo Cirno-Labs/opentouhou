@@ -1,14 +1,33 @@
 #include "th03/gauge.h"
 
+#include "th03/display/palette.h"
+#include "th03/effects.h"
+#include "th03/extra.h"
+
 #include "core/base/assert.h"
 
 #include <string.h>
 
 typedef enum {
     GAUGE_IDLE = 0,
+    GAUGE_PELLET_INIT = 1,
     GAUGE_BULLET_INIT = 3,
     GAUGE_BOSS = 5,
 } GAUGE_STATE;
+
+typedef struct {
+    MATH16_VECTOR center;
+    uint8_t frame;
+    uint8_t count;
+    uint8_t period;
+    uint8_t speed;
+    uint8_t distance;
+    uint8_t duration;
+    uint8_t angle;
+    int8_t angular_step;
+    bool reverse;
+    BULLET_TYPE type;
+} PATTERN;
 
 typedef struct {
     uint8_t current;
@@ -18,7 +37,9 @@ typedef struct {
     uint8_t boss_attacks;
     uint8_t boss_reversals;
     uint8_t boss_panics;
+    uint8_t gauge_attacks;
     bool panic;
+    PATTERN pattern;
 } GAUGE_PLAYER;
 
 typedef struct {
@@ -26,13 +47,355 @@ typedef struct {
     uint16_t boss_threshold;
     uint8_t boss_launcher;
     uint8_t boss_level;
+    uint8_t characters[2];
 } GAUGE;
+
+typedef struct {
+    RANDOM *random;
+    const COMBAT_FRAME *frame;
+    const GFX_COLOR *palette;
+    uint8_t bullet_speed;
+    uint8_t player;
+} GAUGE_UPDATE;
 
 static GAUGE m_Gauge;
 
-void Gauge_Init(void)
+static void M_AddBullets(const GAUGE_UPDATE *const update)
 {
+    Bullets_Add(
+        update->player, update->random, update->bullet_speed,
+        update->frame->speed, update->frame->foreground_shift);
+}
+
+static void M_Effect(
+    const GAUGE_UPDATE *const update, const MATH16_VECTOR center,
+    const bool quad)
+{
+    const uint8_t other = update->player ^ 1;
+    const int16_t shift = update->frame->foreground_shift[other];
+    if (quad) {
+        Effects_AddRotatingQuad(other, center, shift, update->random);
+    } else {
+        Effects_AddConvergence(other, center, shift);
+    }
+}
+
+static void M_Finish(const GAUGE_UPDATE *const update)
+{
+    m_Gauge.players[update->player].current = 0;
+    const uint8_t other = update->player ^ 1;
+    const GFX_COLOR *const color = &update->palette[other];
+    Palette_SetColor(other, color->red, color->green, color->blue);
+}
+
+static void M_InitPattern(
+    const GAUGE_UPDATE *const update, const BULLET_TYPE type)
+{
+    GAUGE_PLAYER *const player = &m_Gauge.players[update->player];
+    PATTERN *const pattern = &player->pattern;
+    const uint8_t level = player->level;
+    pattern->frame = 0;
+    player->current++;
+    switch (m_Gauge.characters[update->player]) {
+    case 0:
+        pattern->count = level + 32;
+        pattern->period = 32 - level;
+        break;
+    case 1:
+        pattern->angular_step = (Random_Ring(update->random) & 1) != 0 ? 7 : -7;
+        pattern->angle = 64;
+        pattern->count = level + 38;
+        pattern->speed = level * 2 + 24;
+        break;
+    case 2:
+        pattern->center.y = -(int16_t)(Random_Ring(update->random) & 31) * 16;
+        pattern->distance = 48 - level;
+        break;
+    case 3:
+        pattern->center = (MATH16_VECTOR) { 2304, 0 };
+        pattern->count = level + 14;
+        pattern->speed = level + 28;
+        break;
+    case 4:
+        pattern->count = level / 2 + 4;
+        pattern->reverse = (Random_Ring(update->random) & 1) != 0;
+        pattern->type = type;
+        break;
+    case 5:
+        pattern->center.x = 0;
+        pattern->period = 8 - level / 4;
+        pattern->speed = level + 48;
+        break;
+    case 6:
+        pattern->period = 16 - level / 2;
+        pattern->speed = level + 48;
+        break;
+    case 7:
+        pattern->center.x = -384;
+        pattern->duration = (level / 2) * 16 + 32;
+        break;
+    case 8:
+        pattern->count = level + 24;
+        pattern->speed = level + 32;
+        break;
+    }
+}
+
+static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
+{
+    const uint8_t owner = update->player;
+    const uint8_t other = owner ^ 1;
+    GAUGE_PLAYER *const player = &m_Gauge.players[owner];
+    PATTERN *const pattern = &player->pattern;
+    const uint8_t expected =
+        type == BULLET_PELLET ? GAUGE_PELLET_INIT : GAUGE_BULLET_INIT;
+    if (player->current == expected) {
+        M_InitPattern(update, type);
+        return;
+    }
+    if (player->current != expected + 1) {
+        return;
+    }
+    const uint8_t frame = pattern->frame;
+    switch (m_Gauge.characters[owner]) {
+    case 0:
+        Bullets_SetType(type);
+        Bullets_SetCenterY(128);
+        Bullets_SetPlayer(other);
+        Bullets_SetSpeed(32);
+        Bullets_SetAngle(0);
+        if (frame % pattern->period == 0) {
+            Bullets_SetPattern(BULLET_FAN5_MEDIUM_AIMED);
+            Bullets_SetCenterX(512);
+            M_Effect(update, (MATH16_VECTOR) { 512, 128 }, false);
+            M_AddBullets(update);
+            Bullets_SetCenterX(4096);
+            M_Effect(update, (MATH16_VECTOR) { 4096, 128 }, false);
+            M_AddBullets(update);
+        }
+        if (frame % 32 == 16) {
+            Bullets_SetPattern(BULLET_RING);
+            Bullets_SetCount(pattern->count);
+            Bullets_SetSpeed(50);
+            Bullets_SetCenterX(1024);
+            M_Effect(update, (MATH16_VECTOR) { 1024, 128 }, false);
+            M_AddBullets(update);
+            Bullets_SetCenterX(3584);
+            M_Effect(update, (MATH16_VECTOR) { 3584, 128 }, false);
+            M_AddBullets(update);
+        }
+        if (frame > 64) {
+            M_Finish(update);
+        }
+        break;
+    case 1:
+        if (frame % 8 == 0) {
+            const int16_t x = pattern->angular_step < 0 ? 512 : 4096;
+            Bullets_SetType(type);
+            Bullets_SetOrigin(other, (MATH16_VECTOR) { x, 256 });
+            Bullets_SetSpeed(pattern->speed);
+            Bullets_SetAngle(pattern->angle);
+            Bullets_SetAnimated(false);
+            Bullets_SetPattern(BULLET_FAN5);
+            M_Effect(update, (MATH16_VECTOR) { x, 256 }, false);
+            M_AddBullets(update);
+            if (frame % 16 != 0) {
+                Bullets_SetPattern(BULLET_RING);
+                Bullets_SetCount(pattern->count);
+                Bullets_SetSpeed(54);
+                M_Effect(update, (MATH16_VECTOR) { x, 256 }, false);
+                M_AddBullets(update);
+            }
+            pattern->angle += pattern->angular_step;
+            Bullets_SetAnimated(true);
+        }
+        if (frame > 64) {
+            M_Finish(update);
+        }
+        break;
+    case 2:
+        Bullets_SetType(type);
+        Bullets_SetCenterY(pattern->center.y);
+        Bullets_SetPlayer(other);
+        Bullets_SetSpeed(56);
+        Bullets_SetPattern(BULLET_SINGLE);
+        if (frame % 24 == 8) {
+            M_Effect(update, (MATH16_VECTOR) { 0, pattern->center.y }, false);
+        } else if (frame % 24 == 20) {
+            M_Effect(
+                update, (MATH16_VECTOR) { 4608, pattern->center.y }, false);
+        } else if (frame % 24 == 0 || frame % 24 == 12) {
+            Bullets_SetAngle(frame % 24 == 0 ? 32 : 96);
+            Bullets_SetCenterX(frame % 24 == 0 ? 0 : 4608);
+            uint8_t speed = 56;
+            for (size_t i = 0; i < 5; i++) {
+                M_AddBullets(update);
+                speed -= 6;
+                Bullets_SetSpeed(speed);
+            }
+            pattern->center.y =
+                Math16_Wrap(pattern->center.y + pattern->distance * 16);
+        }
+        if (pattern->center.y >= 5888) {
+            M_Finish(update);
+        }
+        break;
+    case 3:
+        if (frame % 8 == 0) {
+            Bullets_SetType(type);
+            Bullets_SetCenterY(128);
+            Bullets_SetPlayer(other);
+            if (pattern->center.x > 0) {
+                Bullets_SetAngle(0);
+                Bullets_SetSpeed(56);
+                Bullets_SetPattern(BULLET_RING_AIMED);
+                Bullets_SetCount(pattern->count);
+                Bullets_SetCenterY(0);
+                Bullets_SetCenterX(pattern->center.x);
+                M_Effect(
+                    update, (MATH16_VECTOR) { pattern->center.x, 0 }, false);
+                M_AddBullets(update);
+                const int16_t x = Math16_Wrap(4608 - pattern->center.x);
+                Bullets_SetCenterX(x);
+                M_Effect(update, (MATH16_VECTOR) { x, 0 }, false);
+                M_AddBullets(update);
+                pattern->center.x = Math16_Wrap(pattern->center.x - 384);
+            } else if (pattern->center.y < 2304) {
+                Bullets_SetAngle((uint8_t)Random_Ring(update->random));
+                Bullets_SetSpeed(pattern->speed);
+                Bullets_SetPattern(BULLET_RING16);
+                Bullets_SetOrigin(
+                    other, (MATH16_VECTOR) { 0, pattern->center.y });
+                M_Effect(
+                    update, (MATH16_VECTOR) { 0, pattern->center.y }, false);
+                M_AddBullets(update);
+                Bullets_SetCenterX(4608);
+                M_Effect(
+                    update, (MATH16_VECTOR) { 4608, pattern->center.y }, false);
+                M_AddBullets(update);
+                Bullets_SetAngle((uint8_t)Random_Ring(update->random));
+                pattern->center.y = Math16_Wrap(pattern->center.y + 384);
+            } else {
+                M_Finish(update);
+            }
+        }
+        break;
+    case 4:
+        if (frame == 0) {
+            const int16_t x = Random_Ring(update->random) % 2560 + 1024;
+            Extra_AddSpecial(
+                owner, (MATH16_VECTOR) { x, 0 }, 64, 1, update->frame);
+        } else if (frame >= 128) {
+            M_Finish(update);
+        }
+        break;
+    case 5:
+        if (frame % pattern->period == 0) {
+            Bullets_SetType(type);
+            Bullets_SetOrigin(other, (MATH16_VECTOR) { pattern->center.x, 0 });
+            Bullets_SetPattern(BULLET_SINGLE);
+            Bullets_SetAngle(64);
+            Bullets_SetSpeed(pattern->speed);
+            M_AddBullets(update);
+            M_Effect(update, (MATH16_VECTOR) { pattern->center.x, 0 }, false);
+            const int16_t x = Math16_Wrap(4608 - pattern->center.x);
+            Bullets_SetCenterX(x);
+            M_AddBullets(update);
+            M_Effect(update, (MATH16_VECTOR) { x, 0 }, false);
+        }
+        pattern->center.x =
+            Math16_Wrap(pattern->center.x + (frame % 64 < 32 ? 128 : -128));
+        if (frame >= 128) {
+            M_Finish(update);
+        }
+        break;
+    case 6:
+        if (frame % pattern->period == 0) {
+            Bullets_SetType(type);
+            Bullets_SetPlayer(other);
+            Bullets_SetCenterY(0);
+            Bullets_SetPattern(BULLET_AIMED);
+            const uint8_t angle = 32 - frame / 4;
+            Bullets_SetAngle(angle);
+            Bullets_SetSpeed(pattern->speed);
+            Bullets_SetCenterX(0);
+            M_AddBullets(update);
+            Bullets_SetCenterX(4608);
+            M_AddBullets(update);
+            Bullets_SetAngle((uint8_t)-angle);
+            M_AddBullets(update);
+            Bullets_SetCenterX(0);
+            M_AddBullets(update);
+            M_Effect(update, (MATH16_VECTOR) { 0, 0 }, false);
+            M_Effect(update, (MATH16_VECTOR) { 4608, 0 }, false);
+        }
+        if (frame >= 128) {
+            M_Finish(update);
+        }
+        break;
+    case 7: {
+        int16_t x = pattern->center.x;
+        if (frame % 16 == 0) {
+            pattern->center.x = Math16_Wrap(pattern->center.x + 384);
+            x = Math16_Wrap(x + 384);
+            M_Effect(update, (MATH16_VECTOR) { x, 0 }, false);
+            M_Effect(update, (MATH16_VECTOR) { 4608 - x, 0 }, false);
+        }
+        if ((frame & 1) != 0) {
+            Bullets_SetType(type);
+            Bullets_SetPlayer(other);
+            Bullets_SetSpeed((frame % 16) * 4 + 24);
+            Bullets_SetPattern(BULLET_AIMED);
+            Bullets_SetAngle(0);
+            Bullets_SetOrigin(other, (MATH16_VECTOR) { x, 0 });
+            Bullets_SetAnimated(false);
+            M_AddBullets(update);
+            Bullets_SetCenterX(4608 - x);
+            M_AddBullets(update);
+            Bullets_SetAnimated(true);
+        }
+        pattern->frame++;
+        if (pattern->frame >= pattern->duration) {
+            M_Finish(update);
+        }
+        return;
+    }
+    case 8:
+        if (frame % 8 == 0) {
+            static const MATH16_VECTOR points[6] = {
+                { 2304, 512 }, { 1536, 1280 }, { 3072, 1280 },
+                { 1536, 896 }, { 3072, 896 },  { 2304, 1664 },
+            };
+            Bullets_SetType(type);
+            Bullets_SetSpeed(pattern->speed);
+            Bullets_SetPlayer(other);
+            Bullets_SetAngle(0);
+            Bullets_SetPattern(BULLET_RING_AIMED);
+            Bullets_SetCount(pattern->count);
+            if (frame >= 16) {
+                const MATH16_VECTOR center = points[(frame - 16) / 8];
+                Bullets_SetOrigin(other, center);
+            }
+            if (frame == 56) {
+                M_Finish(update);
+            }
+            if (frame <= 40) {
+                M_Effect(update, points[frame / 8], true);
+            }
+            if (frame >= 16) {
+                M_AddBullets(update);
+            }
+        }
+        break;
+    }
+    pattern->frame++;
+}
+
+void Gauge_Init(const uint8_t characters[2])
+{
+    ASSERT(characters[0] < 9 && characters[1] < 9);
     memset(&m_Gauge, 0, sizeof(m_Gauge));
+    memcpy(m_Gauge.characters, characters, sizeof(m_Gauge.characters));
 }
 
 void Gauge_BeginRound(const uint8_t levels[2], const uint8_t boss_level)
@@ -48,6 +411,7 @@ void Gauge_BeginRound(const uint8_t levels[2], const uint8_t boss_level)
         player->boss_attacks = 0;
         player->boss_reversals = 0;
         player->boss_panics = 0;
+        player->gauge_attacks = 0;
     }
 }
 
@@ -93,4 +457,64 @@ bool Gauge_BlocksTransfer(const uint8_t player)
 {
     ASSERT(player < 2);
     return m_Gauge.players[player].current != 0;
+}
+
+uint16_t Gauge_ReleaseCharge(
+    const uint8_t index, const uint16_t charged, const uint16_t available)
+{
+    ASSERT(index < 2 && charged >= 2048);
+    GAUGE_PLAYER *const player = &m_Gauge.players[index];
+    player->warning = 1;
+    if (charged >= 4080 && m_Gauge.boss_launcher != index) {
+        player->next = GAUGE_BOSS;
+        if (m_Gauge.boss_level < 16) {
+            m_Gauge.boss_level++;
+        }
+        m_Gauge.boss_threshold += 10240;
+        if (m_Gauge.boss_launcher == 255) {
+            player->boss_attacks++;
+        } else {
+            player->boss_reversals++;
+        }
+        return 1024;
+    }
+    player->gauge_attacks++;
+    player->next = charged >= 3072 ? GAUGE_BULLET_INIT : GAUGE_PELLET_INIT;
+    if (player->level < 16) {
+        player->level++;
+    }
+    return available - (charged >= 3072 ? 2048 : 1024);
+}
+
+void Gauge_ActivatePending(const uint8_t player)
+{
+    ASSERT(player < 2);
+    m_Gauge.players[player].current = m_Gauge.players[player].next;
+    m_Gauge.players[player].warning = 0;
+}
+
+void Gauge_Update(
+    const uint8_t player, RANDOM *const random, const COMBAT_FRAME *const frame,
+    const uint8_t bullet_speed, const GFX_COLOR palette[16])
+{
+    ASSERT(player < 2);
+    const GAUGE_UPDATE update = { .random = random,
+                                  .frame = frame,
+                                  .palette = palette,
+                                  .bullet_speed = bullet_speed,
+                                  .player = player };
+    if (m_Gauge.players[player].current != 0) {
+        M_Pattern(&update, BULLET_PELLET);
+    }
+    if (m_Gauge.players[player].current != 0) {
+        M_Pattern(&update, BULLET_STANDARD);
+    }
+}
+
+GAUGE_EXTRA_PATTERN Gauge_GetExtraPattern(const uint8_t player)
+{
+    ASSERT(player < 2);
+    const PATTERN *const pattern = &m_Gauge.players[player].pattern;
+    return (GAUGE_EXTRA_PATTERN) { pattern->count, pattern->reverse,
+                                   pattern->type };
 }
