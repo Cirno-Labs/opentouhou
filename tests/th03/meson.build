@@ -33,6 +33,7 @@ foreach name : [
   'extra',
   'audio',
   'gauge',
+  'bomb',
 ]
   test(
     'th03/' + name,

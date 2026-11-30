@@ -1,5 +1,7 @@
 #include "th03/player.h"
 
+#include "th03/audio.h"
+#include "th03/bomb.h"
 #include "th03/collision.h"
 #include "th03/cpu.h"
 #include "th03/display/draw.h"
@@ -35,6 +37,7 @@ typedef struct {
     uint16_t gauge_available;
     uint16_t gauge_charged;
     uint8_t shot_active;
+    uint8_t bombs;
     bool hyper_active;
 } PLAYER;
 
@@ -140,7 +143,7 @@ static int16_t M_Damage(
     if (player->halfhearts > 1 && player->halfhearts - damage <= 0) {
         damage = player->halfhearts - 1;
     }
-    Session_RecordHit(session, index);
+    Session_ReduceSkill(session, index);
     return damage;
 }
 
@@ -203,6 +206,7 @@ void Player_BeginRound(RANDOM *const random)
         player->hyper_active = false;
         player->gauge_charged = 0;
         player->shot_active = 1;
+        player->bombs = 2;
     }
 }
 
@@ -376,6 +380,33 @@ void Player_SetShooting(const uint8_t player, const bool enabled)
 {
     ASSERT(player < 2);
     m_Players.players[player].shot_active = enabled ? 1 : 0;
+}
+
+PLAYER_BOMB Player_UseBomb(
+    const uint8_t index, SESSION *const session, const int16_t foreground_shift)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    if (Bomb_IsActive(index) || player->hyper_active) {
+        return PLAYER_BOMB_NONE;
+    }
+    PLAYER_BOMB result;
+    if (player->bombs != 0) {
+        Bomb_Activate(index);
+        player->bombs--;
+        player->invincibility = 180;
+        result = PLAYER_BOMB_STARTED;
+    } else {
+        if (player->gauge_available < 4080) {
+            return PLAYER_BOMB_NONE;
+        }
+        Audio_PlayEffect(7);
+        player->hyper_active = true;
+        Effects_AddExplosion(index, player->center, foreground_shift);
+        result = PLAYER_BOMB_HYPER;
+    }
+    Session_ReduceSkill(session, index);
+    return result;
 }
 
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)

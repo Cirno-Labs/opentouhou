@@ -41,8 +41,8 @@ void Session_Init(SESSION *session, const SETTINGS *settings);
 // Returns the character 0..8, or -1 for a non-character ID.
 int32_t Session_Character(uint8_t paletted);
 
-// Decrements skill on a hit to player zero, including versus play.
-void Session_RecordHit(SESSION *session, uint8_t player);
+// Decrements player zero's skill for hits and Bomb use, including versus play.
+void Session_ReduceSkill(SESSION *session, uint8_t player);
 
 void Session_BeginStory(SESSION *session);
 
