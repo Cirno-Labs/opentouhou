@@ -26,7 +26,30 @@ enum { TH03_CLOCK_FRAME = 0, TH03_CLOCK_ORIGIN = 1 };
     X(result_frame, U32)                                                       \
     X(random_seed, U32)                                                        \
     X(random_ring_crc, U32)                                                    \
-    X(random_cursor, U32)
+    X(random_cursor, U32)                                                      \
+    X(stage, U32)                                                              \
+    X(lives, U32)                                                              \
+    X(credits, U32)                                                            \
+    X(winner, U32)                                                             \
+    X(round, U32)                                                              \
+    X(p1_wins, U32)                                                            \
+    X(p2_wins, U32)                                                            \
+    X(p1_x, U32)                                                               \
+    X(p1_y, U32)                                                               \
+    X(p1_halfhearts, U32)                                                      \
+    X(p1_gauge_charged, U32)                                                   \
+    X(p1_gauge_available, U32)                                                 \
+    X(p1_bombs, U32)                                                           \
+    X(p1_hyper, U32)                                                           \
+    X(p1_score, U32)                                                           \
+    X(p2_x, U32)                                                               \
+    X(p2_y, U32)                                                               \
+    X(p2_halfhearts, U32)                                                      \
+    X(p2_gauge_charged, U32)                                                   \
+    X(p2_gauge_available, U32)                                                 \
+    X(p2_bombs, U32)                                                           \
+    X(p2_hyper, U32)                                                           \
+    X(p2_score, U32)
 
 #define TH03_FONT_PROFILE_SHINONOME 1
 #define TH03_REFERENCE_PROFILE_HDI 4

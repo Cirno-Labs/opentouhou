@@ -53,6 +53,31 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_random_seed] = view.battle.random_seed;
     row[TH03_COLUMN_random_ring_crc] = view.battle.random_ring_crc;
     row[TH03_COLUMN_random_cursor] = view.battle.random_cursor;
+    row[TH03_COLUMN_stage] = view.stage;
+    row[TH03_COLUMN_lives] = view.lives;
+    row[TH03_COLUMN_credits] = view.credits;
+    row[TH03_COLUMN_winner] = view.winner;
+    row[TH03_COLUMN_round] = view.battle.round;
+    row[TH03_COLUMN_p1_wins] = view.battle.wins[0];
+    row[TH03_COLUMN_p1_x] = (uint16_t)view.battle.centers[0].x;
+    row[TH03_COLUMN_p1_y] = (uint16_t)view.battle.centers[0].y;
+    row[TH03_COLUMN_p1_halfhearts] = (uint8_t)view.battle.players[0].halfhearts;
+    row[TH03_COLUMN_p1_gauge_charged] = view.battle.players[0].gauge_charged;
+    row[TH03_COLUMN_p1_gauge_available] =
+        view.battle.players[0].gauge_available;
+    row[TH03_COLUMN_p1_bombs] = view.battle.players[0].bombs;
+    row[TH03_COLUMN_p1_hyper] = view.battle.players[0].hyper_active;
+    row[TH03_COLUMN_p1_score] = view.battle.scores[0];
+    row[TH03_COLUMN_p2_wins] = view.battle.wins[1];
+    row[TH03_COLUMN_p2_x] = (uint16_t)view.battle.centers[1].x;
+    row[TH03_COLUMN_p2_y] = (uint16_t)view.battle.centers[1].y;
+    row[TH03_COLUMN_p2_halfhearts] = (uint8_t)view.battle.players[1].halfhearts;
+    row[TH03_COLUMN_p2_gauge_charged] = view.battle.players[1].gauge_charged;
+    row[TH03_COLUMN_p2_gauge_available] =
+        view.battle.players[1].gauge_available;
+    row[TH03_COLUMN_p2_bombs] = view.battle.players[1].bombs;
+    row[TH03_COLUMN_p2_hyper] = view.battle.players[1].hyper_active;
+    row[TH03_COLUMN_p2_score] = view.battle.scores[1];
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
     row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
 }

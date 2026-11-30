@@ -563,6 +563,10 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .mode = m_Program.session.mode,
         .paletted = { m_Program.session.paletted[0],
                       m_Program.session.paletted[1] },
+        .stage = m_Program.session.stage,
+        .lives = m_Program.session.lives,
+        .credits = m_Program.session.credits,
+        .winner = m_Program.session.winner,
         .count1 = m_Program.clock.count1,
         .count2 = m_Program.clock.count2,
     };

@@ -23,6 +23,8 @@ static SESSION M_Begin(ARENA *const arena, const SESSION_MODE mode)
     SESSION session;
     Session_Init(&session, &settings);
     session.mode = mode;
+    session.lives = 2;
+    session.credits = 3;
     Score_Begin(&session);
     return session;
 }
@@ -48,6 +50,10 @@ TEST(
     Score_Begin(&session);
     Score_Add(0, 1);
     Score_Add(1, 65535);
+    CHECK_EQ_INT(Score_GetValue(0), 100000000);
+    CHECK_EQ_INT(Score_GetValue(1), 65535);
+    CHECK_EQ_INT(Score_GetValue(0), 100000000);
+    CHECK_EQ_INT(session.scores[0][0], 9);
     Score_Commit(&session, 0);
     for (size_t i = 0; i < 7; i++) {
         CHECK_EQ_INT(session.scores[0][i], 0);

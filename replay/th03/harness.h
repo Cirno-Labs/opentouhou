@@ -18,9 +18,11 @@
 // VSyncs and original counter waits still run through the recorded sites.
 //
 // Samples cover process counters, resident options and characters, sensed
-// keyboard masks and clock metadata, plus MAIN frame counters and RNG seed,
-// cursor and ring checksum. Complete frames are compared separately. Battle
-// observations exclude individual owner pools. Native synthesis and fade
+// keyboard masks and clock metadata, stage, lives, credits and winner.
+// MAIN observations include frame counters, RNG, round wins, both player
+// positions, health, gauges, Bomb stocks, Hyper flags and live scores.
+// Complete frames are compared separately. Individual attack and enemy pools
+// are not sampled. Native synthesis and fade
 // queries use this canonical frame clock. Music-dependent scene waits and
 // audio parity require a separate profile with measured driver/service clocks.
 

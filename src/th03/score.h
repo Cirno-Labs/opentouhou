@@ -34,3 +34,6 @@ uint8_t Score_GetComboRecord(uint8_t player);
 
 // Stops story extends before final-stage result rewards are added.
 void Score_DisableExtends(void);
+
+// Returns the live score, including the unclamped high decimal digit.
+uint32_t Score_GetValue(uint8_t player);

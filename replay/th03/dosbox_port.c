@@ -222,7 +222,40 @@ static void M_Sample(void *context, uint32_t *const row)
     row[TH03_COLUMN_rank] = M_Byte(segment, (uint16_t)(offset + 0x0b));
     row[TH03_COLUMN_music] = M_Byte(segment, (uint16_t)(offset + 0x15));
     row[TH03_COLUMN_keys] = M_Byte(segment, (uint16_t)(offset + 0x16));
+    row[TH03_COLUMN_stage] = M_Byte(segment, (uint16_t)(offset + 0x33));
+    row[TH03_COLUMN_lives] = M_Byte(segment, (uint16_t)(offset + 0x34));
+    row[TH03_COLUMN_credits] = M_Byte(segment, (uint16_t)(offset + 0x36));
+    row[TH03_COLUMN_winner] = M_Byte(segment, (uint16_t)(offset + 0x17));
     if (program == 2) {
+        row[TH03_COLUMN_round] = M_Byte(data, 0x3283);
+        row[TH03_COLUMN_p1_wins] = M_Byte(data, 0x6612);
+        row[TH03_COLUMN_p1_x] = M_Word(data, 0x65a6);
+        row[TH03_COLUMN_p1_y] = M_Word(data, 0x65a8);
+        row[TH03_COLUMN_p1_halfhearts] = M_Byte(data, 0x65ad);
+        row[TH03_COLUMN_p1_gauge_charged] = M_Word(data, 0x65be);
+        row[TH03_COLUMN_p1_gauge_available] = M_Word(data, 0x65c0);
+        row[TH03_COLUMN_p1_bombs] = M_Byte(data, 0x65c3);
+        row[TH03_COLUMN_p1_hyper] = M_Byte(data, 0x65c4) != 0;
+        uint32_t p1_score = 0;
+        for (uint16_t digit = 8; digit > 0; digit--) {
+            p1_score =
+                p1_score * 10 + M_Byte(data, (uint16_t)(0x4b64 + digit - 1));
+        }
+        row[TH03_COLUMN_p1_score] = p1_score;
+        row[TH03_COLUMN_p2_wins] = M_Byte(data, 0x6692);
+        row[TH03_COLUMN_p2_x] = M_Word(data, 0x6626);
+        row[TH03_COLUMN_p2_y] = M_Word(data, 0x6628);
+        row[TH03_COLUMN_p2_halfhearts] = M_Byte(data, 0x662d);
+        row[TH03_COLUMN_p2_gauge_charged] = M_Word(data, 0x663e);
+        row[TH03_COLUMN_p2_gauge_available] = M_Word(data, 0x6640);
+        row[TH03_COLUMN_p2_bombs] = M_Byte(data, 0x6643);
+        row[TH03_COLUMN_p2_hyper] = M_Byte(data, 0x6644) != 0;
+        uint32_t p2_score = 0;
+        for (uint16_t digit = 8; digit > 0; digit--) {
+            p2_score =
+                p2_score * 10 + M_Byte(data, (uint16_t)(0x4b6c + digit - 1));
+        }
+        row[TH03_COLUMN_p2_score] = p2_score;
         uint8_t ring[256];
         Dosbox_Read(data, 0x1e52, ring, sizeof(ring));
         row[TH03_COLUMN_battle_frame] = M_Dword(data, 0x6592);

@@ -5,6 +5,7 @@
 #include "th03/assets/battle.h"
 #include "th03/assets/stage_intro.h"
 #include "th03/input.h"
+#include "th03/player.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -20,6 +21,11 @@ typedef struct {
     uint32_t random_seed;
     uint32_t random_ring_crc;
     uint8_t random_cursor;
+    uint8_t round;
+    uint8_t wins[2];
+    MATH16_VECTOR centers[2];
+    PLAYER_HUD players[2];
+    uint32_t scores[2];
 } GAMEPLAY_VIEW;
 
 typedef struct {
@@ -38,5 +44,5 @@ RESULT Gameplay_Begin(
 GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *input);
 void Gameplay_Shutdown(void);
 
-// Copies battle frame and RNG observations consumed by replay.
+// Copies battle counters, RNG, player outcomes and live scores for replay.
 void Gameplay_GetView(GAMEPLAY_VIEW *out);
