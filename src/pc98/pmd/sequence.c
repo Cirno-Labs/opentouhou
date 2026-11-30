@@ -174,7 +174,7 @@ static void M_VoiceCommand(
         M_LatchVoiceError(pmd, result);
         return;
     }
-    if (pmd->board == PMD_BOARD_86
+    if (pmd->board != PMD_BOARD_26
         && ((opcode >= 0xe8 && opcode <= 0xeb) || opcode == 0xe5
             || opcode == 0xe6
             || (opcode == 0xc0
@@ -240,7 +240,7 @@ static void M_Rhythm(PMD *const pmd, uint16_t mask)
     pmd->control.tied = false;
     pmd->control.volume_push = 0;
     mask = pmd->sequence.parts[10].mask != 0 ? 0 : mask & 0x3fff;
-    if (pmd->board == PMD_BOARD_86 && mask != 0) {
+    if (pmd->board != PMD_BOARD_26 && mask != 0) {
         PmdRhythm_Play(&pmd->rhythm, mask);
     }
     if (mask != 0 && pmd->control.fade.volume == 0) {
@@ -261,11 +261,11 @@ static void M_Begin(PMD *const pmd, const uint8_t index)
         return;
     }
     MUSIC_PART *const part = &pmd->sequence.parts[index];
-    if ((pmd->board == PMD_BOARD_86 ? index == 5 : (index >= 2 && index <= 5))
+    if ((pmd->board != PMD_BOARD_26 ? index == 5 : (index >= 2 && index <= 5))
         && !pmd->fm.effect_active && (part->mask & 2) != 0
         && part->remaining == 1) {
         MusicSeq_SetMask(&pmd->sequence, index, part->mask & 13);
-        if (index == (pmd->board == PMD_BOARD_86 ? 5 : 2)) {
+        if (index == (pmd->board != PMD_BOARD_26 ? 5 : 2)) {
             pmd->fm.channels[index].note.key_flags = 255;
         }
     }
@@ -391,7 +391,7 @@ static RESULT M_Command(
                     MUST(M_Position(sequence, target));
                     MUSIC_PART *const extra =
                         &sequence
-                             ->parts[(pmd->board == PMD_BOARD_86 ? 11 : 3) + i];
+                             ->parts[(pmd->board != PMD_BOARD_26 ? 11 : 3) + i];
                     extra->position = target;
                     extra->remaining = 1;
                     extra->mask |= 0x20;
@@ -545,7 +545,7 @@ RESULT MusicSeq_Start(PMD *const pmd)
             part->remaining = 1;
             part->active = M_Byte(sequence, part->position) != 0x80;
             if (M_Fm(i)) {
-                if (i >= (pmd->board == PMD_BOARD_86 ? 6 : 3)) {
+                if (i >= (pmd->board != PMD_BOARD_26 ? 6 : 3)) {
                     part->mask |= 0x20;
                 } else {
                     part->slots = 0xf0;
@@ -600,12 +600,12 @@ RESULT MusicSeq_Step(PMD *const pmd)
         return OK;
     }
     static const uint8_t parts26[] = { 6, 7, 8, 0, 1, 2, 3, 4, 5, 10 };
-    static const uint8_t parts86[] = {
+    static const uint8_t parts6[] = {
         6, 7, 8, 3, 4, 5, 0, 1, 2, 11, 12, 13, 10
     };
-    const uint8_t *const parts = pmd->board == PMD_BOARD_86 ? parts86 : parts26;
+    const uint8_t *const parts = pmd->board != PMD_BOARD_26 ? parts6 : parts26;
     const size_t part_count =
-        pmd->board == PMD_BOARD_86 ? ARRAY_SIZE(parts86) : ARRAY_SIZE(parts26);
+        pmd->board != PMD_BOARD_26 ? ARRAY_SIZE(parts6) : ARRAY_SIZE(parts26);
     uint8_t loops = 3;
     for (size_t i = 0; i < part_count; i++) {
         MUSIC_PART *const part = &sequence->parts[parts[i]];

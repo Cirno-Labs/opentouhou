@@ -5,4 +5,4 @@
 
 typedef struct PMD PMD;
 
-typedef enum { PMD_BOARD_26, PMD_BOARD_86 } PMD_BOARD;
+typedef enum { PMD_BOARD_26, PMD_BOARD_86, PMD_BOARD_YMF288 } PMD_BOARD;

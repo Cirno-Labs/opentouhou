@@ -37,7 +37,8 @@ struct PMD {
 };
 
 // Plays PMD 4.8 songs and effects at 48000 Hz. Board 26 has three FM
-// voices and SSG drums; board 86 has six FM voices and hardware rhythm.
+// voices and SSG drums; board 86 and YMF288 have six FM voices and rhythm.
+// YMF288 omits OPNA ADPCM control writes.
 // Effects borrow the last physical FM voice.
 // Loads the first Timer B interval from initial_timer_b, then selects
 // the idle value 200 without reloading that interval.

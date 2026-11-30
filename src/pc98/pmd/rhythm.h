@@ -2,8 +2,8 @@
 
 #include "pc98/pmd/part.h"
 
-// Plays PMD86's built-in percussion samples through the YM2608's rhythm
-// unit.
+// Plays hardware percussion through the YM2608-compatible rhythm unit,
+// with shared fades, levels and pan for both six-voice profiles.
 
 typedef struct {
     PMD_CHIP *chip;
@@ -13,7 +13,7 @@ typedef struct {
     uint8_t volume_down;
 } PMD_RHYTHM;
 
-// Routes PMD86 percussion through one YM2608. Init borrows chip and control;
+// Routes hardware percussion. Init borrows chip and control;
 // Reset selects centered voices and the default total level.
 void PmdRhythm_Init(PMD_RHYTHM *rhythm, PMD_CHIP *chip, PMD_CONTROL *control);
 void PmdRhythm_Reset(PMD_RHYTHM *rhythm);

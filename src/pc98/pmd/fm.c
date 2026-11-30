@@ -122,7 +122,7 @@ static RESULT M_Command(
         PmdChip_Write(fm->chip, (channel->fm.channel / 3) * 256 + p[0], p[1]);
         break;
     case 0xec:
-        if (fm->board != PMD_BOARD_86) {
+        if (fm->board == PMD_BOARD_26) {
             break;
         }
         fm->pans[part] = (p[0] & 3) << 6;
@@ -211,7 +211,7 @@ static RESULT M_Restore(
                 levels[index]);
         }
     }
-    if (fm->board == PMD_BOARD_86) {
+    if (fm->board != PMD_BOARD_26) {
         PmdChip_Write(
             fm->chip, (part / 3) * 256 + 0xb4 + part % 3, fm->pans[part]);
     }
@@ -224,7 +224,7 @@ void MusicFm_Init(
 {
     memset(fm, 0, sizeof(*fm));
     fm->board = board;
-    fm->channel_count = board == PMD_BOARD_86 ? 6 : 3;
+    fm->channel_count = board == PMD_BOARD_26 ? 3 : 6;
     fm->control = control;
     fm->chip = chip;
     for (uint8_t i = 0; i < fm->channel_count; i++) {
@@ -256,7 +256,7 @@ void MusicFm_Reset(MUSIC_FM *const fm)
 {
     memset(fm->channels, 0, sizeof(fm->channels));
     fm->control->volume_push = 0;
-    fm->volume_down = fm->board == PMD_BOARD_86 ? 0 : 16;
+    fm->volume_down = fm->board != PMD_BOARD_26 ? 0 : 16;
     memset(fm->pans, 0xc0, sizeof(fm->pans));
     fm->control->tied = false;
     for (uint8_t i = 0; i < fm->channel_count; i++) {
@@ -370,7 +370,7 @@ RESULT MusicFm_Command(
         if (p[0] == 255) {
             fm->volume_down = p[1];
         } else {
-            const int value = p[1] == 0 ? (fm->board == PMD_BOARD_86 ? 0 : 16)
+            const int value = p[1] == 0 ? (fm->board != PMD_BOARD_26 ? 0 : 16)
                                         : fm->volume_down + (int8_t)p[1];
             fm->volume_down = (uint8_t)(value < 0         ? 0
                                             : value > 255 ? 255
