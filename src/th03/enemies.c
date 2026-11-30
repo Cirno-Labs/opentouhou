@@ -396,19 +396,46 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
     }
 }
 
-void Enemies_DamageAll(const uint8_t player)
+bool Enemies_Hit(RANDOM *const random, const COMBAT_INPUT *const input)
 {
-    ASSERT(player < 2);
+    bool killed = false;
     for (int16_t i = ENEMY_COUNT - 1; i >= 0; i--) {
         ENEMY *const enemy = &m_Enemies.slots[i];
-        if (enemy->state == ENEMY_SPAWNED && enemy->center.y > 0
-            && enemy->player == player) {
+        if (enemy->state != ENEMY_SPAWNED || enemy->center.y <= 0) {
+            continue;
+        }
+        if (input->damage_all[enemy->player]) {
             enemy->hp = 0;
             enemy->state = 9;
-            enemy->chain = Combat_StartChain(player);
+            enemy->chain = Combat_StartChain(enemy->player);
             enemy->age = 0;
+            continue;
         }
+        const int16_t radius = enemy->size == 16 ? 160 : enemy->size * 7;
+        const COMBAT_HIT hit = Combat_HitEnemy(
+            enemy->player, enemy->center, (MATH16_VECTOR) { radius, radius },
+            random, input);
+        if (hit.damage == 0) {
+            continue;
+        }
+        if (enemy->hp == 0 || hit.one_hit) {
+            enemy->state = 9;
+            killed = true;
+            enemy->chain = Combat_KillEnemy(
+                enemy->player, enemy->center, enemy->size, hit, random, input);
+        } else {
+            enemy->hp--;
+        }
+        enemy->age = 0;
     }
+    return killed;
+}
+
+void Enemies_AdvanceExplosion(const uint8_t index)
+{
+    ASSERT(index < ENEMY_COUNT);
+    ASSERT(m_Enemies.slots[index].state >= 10);
+    m_Enemies.slots[index].state++;
 }
 
 ENEMY_EXPLOSION Enemies_GetExplosion(const uint8_t index)

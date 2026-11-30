@@ -1,11 +1,18 @@
 #include "tests/test.h"
 #include "th03/bullets.h"
+#include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/combat.h"
+#include "th03/display/video.h"
+#include "th03/effects.h"
 #include "th03/enemies.h"
+#include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/score.h"
+#include "th03/shots.h"
+
+#include "core/base/arena.h"
 
 static FORMATIONS m_Formations;
 static RANDOM m_Random;
@@ -33,6 +40,10 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     const uint8_t characters[2] = { 0, 0 };
     const uint8_t levels[2] = { 1, 1 };
     Player_Init(characters);
+    Charge_Init(characters);
+    Extra_Init(characters);
+    Effects_Init();
+    Shots_Init();
     Random_Init(&m_Random, 1);
     Player_BeginRound(&m_Random);
     Gauge_Init();
@@ -47,7 +58,8 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
-    Enemies_DamageAll(0);
+    const COMBAT_INPUT hit_input = { .damage_all = { true, false } };
+    CHECK(!Enemies_Hit(&m_Random, &hit_input));
     for (size_t i = 0; i < 256; i++) {
         m_Random.bytes[i] = (uint8_t)(i * 13 + 7);
     }
@@ -63,6 +75,136 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
 static MATH16_VECTOR M_Begin(void)
 {
     return M_BeginWithCount(1);
+}
+
+static MATH16_VECTOR M_Respawn(const uint8_t health)
+{
+    static uint8_t script[] = {
+        0x10, 18, 24, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 255, 0, 0,
+    };
+    script[7] = health;
+    for (size_t i = 0; i < 2; i++) {
+        m_Formations.items[i].scripts[0] =
+            (ENEMY_SCRIPT) { script, sizeof(script) };
+    }
+    CHECK(Result_Ignore(Enemies_Begin(&m_Formations)));
+    Enemies_BeginRound(&m_Random, true);
+    Enemies_UpdateFormations(0, false);
+    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
+                                       Player_GetCenter(1) };
+    Enemies_UpdateScripts(centers);
+    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 1);
+    return Enemies_GetExplosion(0).center;
+}
+
+static void M_Arrive(const MATH16_VECTOR from, const int16_t target)
+{
+    const int16_t target_x = 336 + Math16_ToPixel(target);
+    const MATH16_VECTOR velocity = Math16_Aim(
+        (MATH16_VECTOR) { (16 + Math16_ToPixel(from.x)) * 16, from.y },
+        (MATH16_VECTOR) { target_x * 16, 0 }, 70, 0);
+    const int16_t boundary = (target_x - 16) * 16;
+    const int ticks = (boundary - from.x + velocity.x - 1) / velocity.x;
+    const bool bombs[2] = {};
+    for (int i = 0; i < ticks; i++) {
+        Combat_UpdateFireballs(bombs);
+    }
+}
+
+TEST(enemies_lose_one_health_step_per_hit_even_when_four_pairs_overlap)
+{
+    M_Begin();
+    const MATH16_VECTOR center = M_Respawn(2);
+    const COMBAT_INPUT input = {};
+    for (size_t i = 0; i < 3; i++) {
+        Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 4);
+        CHECK_EQ_INT(Enemies_Hit(&m_Random, &input), i == 2);
+        CHECK_EQ_INT(Enemies_GetExplosion(0).state, i == 2 ? 9 : 1);
+        CHECK_EQ_INT(Enemies_GetExplosion(0).age, 0);
+    }
+    Score_Commit(&m_Session, 0);
+    CHECK_EQ_INT(m_Session.scores[0][0], 0);
+    CHECK_EQ_INT(m_Session.scores[0][1], 1);
+    CHECK(!Enemies_Hit(&m_Random, &input));
+}
+
+TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
+{
+    M_Begin();
+    const MATH16_VECTOR center = M_Respawn(0);
+    COMBAT_INPUT input = { .banner = true };
+    Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 1);
+    CHECK(!Enemies_Hit(&m_Random, &input));
+    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 1);
+    input.damage_all[0] = true;
+    CHECK(!Enemies_Hit(&m_Random, &input));
+    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 9);
+    Score_Commit(&m_Session, 0);
+    CHECK_EQ_INT(m_Session.scores[0][0], 0);
+    CHECK_EQ_INT(m_Session.scores[0][1], 0);
+    CHECK_EQ_INT(Shots_Hit(0, center, (MATH16_VECTOR) { 160, 160 }, 0), 2);
+}
+
+TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
+{
+    const MATH16_VECTOR center = M_Begin();
+    RANDOM expected = m_Random;
+    Random_Ring(&expected);
+    const int16_t target = Random_Ring(&expected) % 4608;
+    for (size_t i = 0; i < 5; i++) {
+        Combat_CheckPellet(0, center, &m_Random, &m_Frame);
+    }
+    M_Arrive(center, target);
+    const COMBAT_INPUT input = {};
+    for (size_t i = 0; i < 3; i++) {
+        Shots_Add(1, (MATH16_VECTOR) { target, 16 }, 4);
+        CHECK(Combat_HitFireballs(&m_Random, &input));
+    }
+    CHECK(!Combat_HitFireballs(&m_Random, &input));
+    Score_Commit(&m_Session, 1);
+    CHECK_EQ_INT(m_Session.scores[1][0], 0);
+    CHECK_EQ_INT(m_Session.scores[1][1], 5);
+    ARENA arena;
+    Arena_Init(&arena, "Fireball transfer test", 2 * 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    uint8_t *const pixels = Arena_Alloc(&arena, 640 * 192);
+    memset(pixels, 0, 640 * 192);
+    for (size_t y = 32; y < 48; y++) {
+        memset(pixels + y * 640 + 32, 3, 32);
+    }
+    const PI_IMAGE enemy = { .width = 640, .height = 192, .pixels = pixels };
+    const PI_IMAGE frame = { .width = 640, .height = 48, .pixels = pixels };
+    Combat_DrawFireballs(&enemy, &frame, m_Frame.foreground_shift);
+    size_t colored = 0;
+    for (size_t i = 0; i < 128000; i++) {
+        colored += g_Video->pages[0][i] == 3;
+    }
+    CHECK_EQ_INT(colored, 16 * 8);
+    Arena_Free(&arena);
+}
+
+TEST(a_player_aimed_fireball_arrival_beyond_the_edge_does_not_wrap_screen_rows)
+{
+    const MATH16_VECTOR center = M_Begin();
+    Player_RestoreCenter(1, (MATH16_VECTOR) { 4480, 5632 });
+    m_Frame.result_frame = 300;
+    memset(m_Random.bytes, 255, sizeof(m_Random.bytes));
+    for (size_t i = 0; i < 5; i++) {
+        Combat_CheckPellet(0, center, &m_Random, &m_Frame);
+    }
+    M_Arrive(center, 4991);
+    ARENA arena;
+    Arena_Init(&arena, "Fireball edge test", 2 * 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    uint8_t *const pixels = Arena_Alloc(&arena, 640 * 192);
+    memset(pixels, 1, 640 * 192);
+    const PI_IMAGE enemy = { .width = 640, .height = 192, .pixels = pixels };
+    const PI_IMAGE frame = { .width = 640, .height = 48, .pixels = pixels };
+    Combat_DrawFireballs(&enemy, &frame, m_Frame.foreground_shift);
+    for (size_t i = 0; i < 128000; i++) {
+        CHECK_EQ_INT(g_Video->pages[0][i], 0);
+    }
+    Arena_Free(&arena);
 }
 
 TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
