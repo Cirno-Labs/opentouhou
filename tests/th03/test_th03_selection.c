@@ -43,6 +43,8 @@ static void M_Init(FIXTURE *const fixture, const SELECTION_KIND kind)
     for (size_t i = 0; i < 256; i++) {
         fixture->gaiji[i].advance = 16;
     }
+    fixture->gaiji[0x12].rows[0] = 0x8000;
+    fixture->gaiji[0x16].rows[0] = 0x8000;
     fixture->session.characters_unlocked = true;
     Selection_Init();
     Selection_Begin(
@@ -72,9 +74,7 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     const INPUT_FRAME shot = { .players = { GAME_KEY_SHOT, 0 } };
     CHECK(!M_Edges(&fixture, 29, shot).sensed);
     CHECK(M_Edge(&fixture, shot).sensed);
-    CHECK_EQ_INT(Selection_GetView().phase, SELECTION_CONFIRM);
-    CHECK_EQ_INT(Selection_GetView().cycle, 2);
-    CHECK(!Selection_GetView().confirmed[0]);
+    CHECK_EQ_INT(g_Video->pages[g_Video->drawing_page][128 * 640 + 240], 8);
     CHECK_EQ_INT(fixture.session.paletted[0], 1);
     CHECK_EQ_INT(fixture.session.seed, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -84,13 +84,12 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     Selection_Update(&(INPUT_FRAME) {});
     CHECK_EQ_INT(g_Palette->tone, 200);
     M_Edges(&fixture, 16, (INPUT_FRAME) {});
-    CHECK(!Selection_GetView().confirmed[0]);
+    CHECK(!Selection_Update(&(INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(fixture.clock.count1, 47);
     CHECK(M_Edge(&fixture, (INPUT_FRAME) {}).sensed);
-    CHECK(Selection_GetView().confirmed[0]);
+    CHECK_EQ_INT(g_Video->pages[g_Video->drawing_page][128 * 640 + 240], 15);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(Selection_GetView().trails, 7);
-    CHECK_EQ_INT(Selection_GetView().fade, 1);
+    CHECK(!Selection_Update(&(INPUT_FRAME) {}).complete);
     CHECK_EQ_INT(fixture.session.seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(fixture.clock.count1, 0);
@@ -100,7 +99,6 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     }
     CHECK(events.complete);
     CHECK_EQ_INT(fixture.session.seed, 33);
-    CHECK_EQ_INT(Selection_GetView().fade, 33);
     CHECK_EQ_INT(g_Palette->tone, 2);
     CHECK(Selection_Update(&(INPUT_FRAME) {}).complete);
     CHECK_EQ_INT(fixture.session.seed, 33);
@@ -120,21 +118,21 @@ TEST(two_player_confirmation_buttons_run_four_serial_flashes)
     CHECK_EQ_INT(fixture.clock.count1, 16);
     CHECK_EQ_INT(fixture.session.paletted[0], 1);
     M_Edges(&fixture, 18, (INPUT_FRAME) {});
-    CHECK(Selection_GetView().confirmed[0]);
+    CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(fixture.session.paletted[0], 2);
     CHECK_EQ_INT(fixture.session.paletted[1], 0);
     M_Edges(&fixture, 18, (INPUT_FRAME) {});
     CHECK_EQ_INT(fixture.session.paletted[1], 1);
-    CHECK(!Selection_GetView().confirmed[1]);
+    CHECK_EQ_INT(g_Palette->tone, 200);
     M_Edges(&fixture, 18, (INPUT_FRAME) {});
-    CHECK(Selection_GetView().confirmed[1]);
+    CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(fixture.session.paletted[1], 2);
     CHECK_EQ_INT(fixture.session.seed, 0);
     M_Edges(&fixture, 18, (INPUT_FRAME) {});
     CHECK_EQ_INT(fixture.session.paletted[0], 2);
     CHECK_EQ_INT(fixture.session.paletted[1], 1);
     CHECK_EQ_INT(fixture.session.seed, 1);
-    CHECK_EQ_INT(Selection_GetView().fade, 1);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     Arena_Free(&fixture.arena);
 }
 
@@ -178,52 +176,73 @@ TEST(cancel_runs_after_confirmation_and_reentry_retains_process_state)
         &fixture, 30,
         (INPUT_FRAME) { .single =
                             GAME_KEY_DOWN | GAME_KEY_SHOT | GAME_KEY_CANCEL });
-    CHECK_EQ_INT(Selection_GetView().selected[0], 1);
-    const SELECTION_EVENTS cancelled = M_Edges(&fixture, 18, (INPUT_FRAME) {});
-    CHECK(cancelled.cancelled);
+    CHECK_EQ_INT(fixture.session.paletted[0], 3);
+    uint8_t *const fresh = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
+    memcpy(fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE);
+    CHECK(M_Edges(&fixture, 18, (INPUT_FRAME) {}).cancelled);
     CHECK_EQ_INT(fixture.session.paletted[0], 3);
     CHECK_EQ_INT(fixture.session.seed, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    const uint8_t cycle = Selection_GetView().cycle;
     Selection_Begin(
         &fixture.assets, fixture.gaiji, &fixture.session, &fixture.clock,
         SELECTION_STORY);
-    CHECK(Selection_GetView().locked[0]);
-    CHECK_EQ_INT(Selection_GetView().cycle, cycle);
-    M_Edges(&fixture, 30, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
-    CHECK_EQ_INT(Selection_GetView().phase, SELECTION_FLIP);
-    CHECK(!Selection_GetView().confirmed[0]);
+    CHECK(M_Edges(&fixture, 30, (INPUT_FRAME) { .single = GAME_KEY_SHOT })
+              .sensed);
+    CHECK_EQ_INT(fixture.session.paletted[0], 3);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    CHECK(
+        memcmp(fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE)
+        != 0);
     M_Edges(&fixture, 3, (INPUT_FRAME) {});
-    CHECK(!Selection_GetView().locked[0]);
     M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_OK });
-    CHECK(!Selection_GetView().confirmed[0]);
+    CHECK_EQ_INT(fixture.session.paletted[0], 3);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    M_Edges(&fixture, 3, (INPUT_FRAME) {});
+    M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
+    CHECK_EQ_INT(fixture.session.paletted[0], 1);
+    CHECK_EQ_INT(g_Palette->tone, 200);
     Selection_Init();
-    CHECK(!Selection_GetView().locked[0]);
-    CHECK_EQ_INT(Selection_GetView().cycle, 0);
+    Selection_Begin(
+        &fixture.assets, fixture.gaiji, &fixture.session, &fixture.clock,
+        SELECTION_STORY);
+    M_Edges(&fixture, 30, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
+    CHECK_EQ_INT(g_Palette->tone, 200);
+    CHECK_EQ_INT(
+        memcmp(
+            fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE),
+        0);
     Arena_Free(&fixture.arena);
 }
 
 TEST(locked_choices_wrap_with_independent_direction_branches)
 {
-    FIXTURE fixture;
-    M_Init(&fixture, SELECTION_STORY);
-    fixture.session.characters_unlocked = false;
-    Selection_Begin(
-        &fixture.assets, fixture.gaiji, &fixture.session, &fixture.clock,
-        SELECTION_STORY);
-    M_Edges(&fixture, 30, (INPUT_FRAME) { .single = GAME_KEY_UP });
-    CHECK_EQ_INT(Selection_GetView().available, 7);
-    CHECK_EQ_INT(Selection_GetView().selected[0], 6);
-    M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_UP });
-    CHECK_EQ_INT(Selection_GetView().selected[0], 6);
-    M_Edges(&fixture, 3, (INPUT_FRAME) {});
-    M_Edges(
-        &fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_UP | GAME_KEY_DOWN });
-    CHECK_EQ_INT(Selection_GetView().selected[0], 6);
-    M_Edges(&fixture, 3, (INPUT_FRAME) {});
-    M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_DOWN });
-    CHECK_EQ_INT(Selection_GetView().selected[0], 0);
-    Arena_Free(&fixture.arena);
+    for (uint8_t sequence = 0; sequence < 4; sequence++) {
+        FIXTURE fixture;
+        M_Init(&fixture, SELECTION_STORY);
+        fixture.session.characters_unlocked = false;
+        Selection_Begin(
+            &fixture.assets, fixture.gaiji, &fixture.session, &fixture.clock,
+            SELECTION_STORY);
+        M_Edges(&fixture, 30, (INPUT_FRAME) { .single = GAME_KEY_UP });
+        if (sequence >= 1) {
+            M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_UP });
+        }
+        if (sequence >= 2) {
+            M_Edges(&fixture, 3, (INPUT_FRAME) {});
+            M_Edges(
+                &fixture, 3,
+                (INPUT_FRAME) { .single = GAME_KEY_UP | GAME_KEY_DOWN });
+        }
+        if (sequence >= 3) {
+            M_Edges(&fixture, 3, (INPUT_FRAME) {});
+            M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_DOWN });
+        }
+        M_Edges(&fixture, 3, (INPUT_FRAME) {});
+        M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
+        CHECK_EQ_INT(fixture.session.paletted[0], sequence == 3 ? 1 : 13);
+        CHECK_EQ_INT(g_Palette->tone, 200);
+        Arena_Free(&fixture.arena);
+    }
 }
 
 TEST(late_cpu_confirmation_switches_player_before_tail)
@@ -231,17 +250,23 @@ TEST(late_cpu_confirmation_switches_player_before_tail)
     FIXTURE fixture;
     M_Init(&fixture, SELECTION_VERSUS_CPU);
     M_Edges(&fixture, 30 + 12 * 3, (INPUT_FRAME) {});
-    CHECK_EQ_INT(Selection_GetView().fade, 13);
+    CHECK_EQ_INT(fixture.session.seed, 13);
     M_Edges(&fixture, 3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
     const uint32_t seed = fixture.session.seed;
-    const uint8_t cycle = Selection_GetView().cycle;
+    CHECK_EQ_INT(fixture.session.paletted[0], 1);
+    CHECK_EQ_INT(fixture.session.paletted[1], 0);
     M_Edges(&fixture, 18, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
-    CHECK_EQ_INT(Selection_GetView().active_player, 1);
-    CHECK_EQ_INT(Selection_GetView().fade, 0);
-    CHECK_EQ_INT(Selection_GetView().cycle, (uint8_t)(cycle + 2u));
     CHECK_EQ_INT(fixture.session.seed, seed);
-    CHECK_EQ_INT(Selection_GetView().phase, SELECTION_CONFIRM);
-    CHECK(Selection_GetView().confirmed[0]);
-    CHECK(!Selection_GetView().confirmed[1]);
+    CHECK_EQ_INT(fixture.session.paletted[0], 1);
+    CHECK_EQ_INT(fixture.session.paletted[1], 1);
+    CHECK_EQ_INT(g_Palette->tone, 200);
+    CHECK(!M_Edges(&fixture, 17, (INPUT_FRAME) { .single = GAME_KEY_CANCEL })
+               .cancelled);
+    CHECK_EQ_INT(fixture.session.seed, seed);
+    CHECK_EQ_INT(g_Palette->tone, 104);
+    const SELECTION_EVENTS events = M_Edge(&fixture, (INPUT_FRAME) {});
+    CHECK(!events.cancelled);
+    CHECK_EQ_INT(fixture.session.paletted[1], 2);
+    CHECK_EQ_INT(fixture.session.seed, seed + 1);
     Arena_Free(&fixture.arena);
 }
