@@ -5,6 +5,7 @@
 // player movement.
 
 #include "th03/assets/scripts.h"
+#include "th03/combat.h"
 #include "th03/random.h"
 
 #include "pc98/zun/math16.h"
@@ -45,12 +46,16 @@ void Enemies_UpdateFormations(uint8_t round_speed, bool intro_active);
 // maps. Advances existing explosions without running their scripts.
 void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2]);
 
-// Starts explosions for spawned enemies below the top edge, in reverse
-// slot order, with no hit-test rewards. Used by the damage-all effect.
-void Enemies_DamageAll(uint8_t player);
+// Tests spawned enemies below the top edge in reverse slot order. Damage
+// all starts explosions without rewards; ordinary hits apply one health
+// step or kill rewards. Returns true after an ordinary kill.
+bool Enemies_Hit(RANDOM *random, const COMBAT_INPUT *input);
 
 // Returns one of the forty enemy explosion records for the combat scan.
 ENEMY_EXPLOSION Enemies_GetExplosion(uint8_t index);
+
+// Spends one explosion use after a successful combat overlap.
+void Enemies_AdvanceExplosion(uint8_t index);
 
 // Draws spawned enemies and explosions from the selected 640x192 ENEMY picture,
 // with each player's foreground displacement. Leaves simulation unchanged.
