@@ -31,6 +31,8 @@ struct DRIVER {
     // Holds what a capture played and showed, for its inputs.txt.
     SCRIPT recorded;
     CASE_MANIFEST manifest;
+    // Holds the options that the run takes and a capture writes.
+    BACKEND_OPTIONS backend_options;
     // Holds the staging steps of a capture, for its manifest.
     ARRAY(STAGE_STEP) steps;
     // Holds the entry of each step, named files/NAME.
@@ -216,6 +218,27 @@ static RESULT M_CheckWork(DRIVER *const driver)
     return OK;
 }
 
+// Takes the backend options of the case, or of a capture's script, with
+// --pinned-clock pinning a clock that they leave unset.
+static RESULT M_ResolveBackendOptions(DRIVER *const driver)
+{
+    const RUN *const run = driver->run;
+    BACKEND_OPTIONS options = run->role == RUN_REPLAY
+        ? driver->manifest.backend_options
+        : driver->script.backend_options;
+    if (run->pinned_clock) {
+        FAIL_IF(
+            options.clock == BACKEND_CLOCK_EMULATED
+                || (run->role == RUN_REPLAY
+                    && options.clock == BACKEND_CLOCK_UNSET),
+            "--pinned-clock: the %s runs on the emulated clock",
+            run->role == RUN_REPLAY ? "case" : "script");
+        options.clock = BACKEND_CLOCK_PINNED;
+    }
+    driver->backend_options = options;
+    return OK;
+}
+
 static RESULT M_Open(DRIVER *const driver)
 {
     MUST(M_CheckWork(driver));
@@ -234,6 +257,7 @@ static RESULT M_Open(DRIVER *const driver)
         }
         MUST(M_ReadFiles(driver));
     }
+    MUST(M_ResolveBackendOptions(driver));
     MUST(File_MakeDir(run->out_dir));
     if (run->role == RUN_REPLAY) {
         char *const shots = M_Join(&driver->arena, run->out_dir, "shots");
@@ -300,6 +324,11 @@ RESULT Driver_MountWork(DRIVER *const driver, VFS *const vfs)
     char *const work = M_Join(&driver->arena, driver->run->out_dir, "work");
     MUST(File_MakeDir(work));
     return Vfs_MountDir(vfs, "", work, INT32_MAX, true);
+}
+
+bool Driver_PinnedClock(const DRIVER *const driver)
+{
+    return driver->backend_options.clock == BACKEND_CLOCK_PINNED;
 }
 
 const START_VALUE *Driver_Starts(
@@ -528,6 +557,7 @@ static void M_WriteManifest(DRIVER *const driver, WRITER *const out)
         .game = driver->game->id,
         .game_version = driver->game->version,
         .backend = driver->backend,
+        .backend_options = driver->backend_options,
         .columns_version = driver->game->columns_version,
         .frames = driver->frame,
         .rows = driver->rows,

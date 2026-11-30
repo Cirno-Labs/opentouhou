@@ -1,6 +1,7 @@
 #pragma once
 
 #include "replay/harness/game.h"
+#include "replay/harness/script.h"
 
 #include "core/archive.h"
 #include "core/archive/zip.h"
@@ -29,6 +30,8 @@ typedef struct {
     const char *game_version;
     // Names the backend that captured the case.
     const char *backend;
+    // Holds [backend], the options that a run of the case takes.
+    BACKEND_OPTIONS backend_options;
     uint32_t columns_version;
     uint32_t frames;
     // Counts the rows of state.bin.
@@ -52,8 +55,8 @@ RESULT Case_CheckStep(const STAGE_STEP *step);
 
 // Reads case.ini, with the choices and start fields of game. Everything
 // comes from arena. Reports failure for any format but CASE_FORMAT, for a
-// missing choice, a bad start value and a bad staging step. On failure, leaves
-// out unchanged.
+// missing choice, a bad start value, a bad staging step and a bad backend
+// option. On failure, leaves out unchanged.
 RESULT Case_ReadManifest(
     READER *in, const HARNESS_GAME *game, ARENA *arena, CASE_MANIFEST *out);
 

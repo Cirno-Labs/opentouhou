@@ -58,7 +58,7 @@ static const ARG_OPTION m_Options[] = {
     ARG_FLAG_OF(M_ARGS, "--live", live, "a capture records a person's play"),
     ARG_FLAG_OF(
         M_ARGS, "--pinned-clock", pinned_clock,
-        "a dosbox run's emulated clock runs as the native backend's"),
+        "a capture pins a dosbox run's clock where its script does not say"),
 };
 
 static const ARG_RULE m_Rules[] = {

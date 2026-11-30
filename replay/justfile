@@ -203,8 +203,9 @@ dosbox-x-test shot="": dosbox-x
 # Check the dosbox backend end to end with its test game: build the Linux
 # programs, assemble FRAMES.COM, capture replay/dosbox/test/frames.txt,
 # replay the case headless and twice with screenshots, and check the run's
-# sums in case.ini, its work/, a capture and replay on the pinned clock and
-# the watchdog of a run that hangs.
+# sums in case.ini, its work/, pinned captures by flag and by script line
+# that replay and recapture pinned with no flag, and the watchdog of a run
+# that hangs.
 [group('replay')]
 [no-cd]
 dosbox-test: dosbox-x
@@ -232,7 +233,16 @@ dosbox-test: dosbox-x
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --out "$dir/second" "${shots[@]}" --against "$dir/first"
     [ "$(ls "$dir/headless/work")" = OUT.TXT ] || { echo "work/ holds $(ls -A "$dir/headless/work")"; exit 1; }
     "${harness[@]}" capture dostest "$dir/pinned.othtc" "${data[@]}" --script "$root/replay/dosbox/test/frames.txt" --pinned-clock
-    "${harness[@]}" replay "$dir/pinned.othtc" "${data[@]}" --out "$dir/pinned" --headless --pinned-clock
+    unzip -p "$dir/pinned.othtc" case.ini | grep -qx 'clock = pinned' || { echo "the pinned case lacks clock = pinned"; exit 1; }
+    "${harness[@]}" replay "$dir/pinned.othtc" "${data[@]}" --out "$dir/pinned" --headless
+    { echo "backend clock pinned"; cat "$root/replay/dosbox/test/frames.txt"; } > "$dir/pinned.txt"
+    "${harness[@]}" capture dostest "$dir/scripted.othtc" "${data[@]}" --script "$dir/pinned.txt"
+    "$root/tools/recapture" dostest "$dir/scripted.othtc" "$dir/recaptured.othtc" "${data[@]}"
+    unzip -p "$dir/recaptured.othtc" case.ini | grep -qx 'clock = pinned' || { echo "the recapture lacks clock = pinned"; exit 1; }
+    "${harness[@]}" replay "$dir/recaptured.othtc" "${data[@]}" --out "$dir/recaptured" --headless
+    status=0
+    "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --out "$dir/clash" --headless --pinned-clock 2> "$dir/clash.log" || status=$?
+    [ "$status" -eq 2 ] && grep -q 'emulated clock' "$dir/clash.log" || { echo "--pinned-clock on an emulated case ended with $status"; cat "$dir/clash.log"; exit 1; }
     echo H > "$dir/hang.txt"
     status=0
     "${harness[@]}" capture dostest "$dir/hang.othtc" "${data[@]}" --script "$root/replay/dosbox/test/frames.txt" \

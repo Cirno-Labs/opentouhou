@@ -2,6 +2,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -159,6 +160,11 @@ static RESULT M_ReadLine(
         Array_Append(&script->starts, start);
         return OK;
     }
+    if (strcmp(fields[0], "backend") == 0) {
+        FAIL_IF(count != 3, "expected backend KEY VALUE");
+        return Script_SetBackendOption(
+            &script->backend_options, fields[1], fields[2]);
+    }
     if (strcmp(fields[0], "clock") == 0) {
         SCRIPT_CLOCK clock = {};
         FAIL_IF(
@@ -211,6 +217,40 @@ static RESULT M_ReadLine(
         return OK;
     }
     return FAIL("unknown line kind %s", fields[0]);
+}
+
+static const char *const m_BackendClocks[] = {
+    [BACKEND_CLOCK_EMULATED] = "emulated",
+    [BACKEND_CLOCK_PINNED] = "pinned",
+};
+
+RESULT Script_SetBackendOption(
+    BACKEND_OPTIONS *const options, const char *const key,
+    const char *const value)
+{
+    FAIL_IF(strcmp(key, "clock") != 0, "unknown backend option %s", key);
+    FAIL_IF(
+        options->clock != BACKEND_CLOCK_UNSET, "backend %s is set twice", key);
+    for (size_t i = BACKEND_CLOCK_EMULATED; i < ARRAY_SIZE(m_BackendClocks);
+         i++) {
+        if (strcmp(value, m_BackendClocks[i]) == 0) {
+            options->clock = (BACKEND_CLOCK)i;
+            return OK;
+        }
+    }
+    return FAIL("bad backend clock %s: emulated or pinned", value);
+}
+
+bool Script_GetBackendOption(
+    const BACKEND_OPTIONS *const options, const size_t index,
+    const char **const key, const char **const value)
+{
+    if (index > 0 || options->clock == BACKEND_CLOCK_UNSET) {
+        return false;
+    }
+    *key = "clock";
+    *value = m_BackendClocks[options->clock];
+    return true;
 }
 
 // Returns the script's leading description block (the '#' lines, and any

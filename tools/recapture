@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Capture a case again from the inputs that an existing case holds.
 
-Rebuilds the input script from CASE: its frames and start values from
-case.ini, its inputs and dates from inputs.txt, without the measured
+Rebuilds the input script from CASE: its frames, start values and backend
+options from case.ini, its inputs and dates from inputs.txt, without the measured
 clocks, which the new capture measures again. The files that the case
 stages are staged again. Every further argument goes to
 `tools/harness capture`.
@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
         lines = [f"frames {ini['case']['frames']}"]
         if ini.has_section("start"):
             lines += [f"start {k} {v}" for k, v in ini["start"].items()]
+        if ini.has_section("backend"):
+            lines += [f"backend {k} {v}" for k, v in ini["backend"].items()]
         for line in z.read("inputs.txt").decode().splitlines():
             if not line.startswith("clock "):
                 lines.append(line)

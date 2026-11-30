@@ -692,6 +692,106 @@ TEST(a_case_of_another_version_fails)
     Mem_Free(root);
 }
 
+// Opens a run of role on case_path, from script for a capture, into out
+// under root, and returns whether it opens and pins its clock.
+static bool M_OpenPinned(
+    const char *const root, const RUN_ROLE role, const char *const script,
+    const char *const case_path, const bool flag, bool *const pinned)
+{
+    char *const out = TestDir_Join(root, "open");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN run = {
+        .role = role,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = out,
+        .pinned_clock = flag,
+    };
+    DRIVER *driver;
+    const bool opened =
+        Result_Ignore(Driver_Open(&port, &run, "dosbox", &driver));
+    if (opened) {
+        *pinned = Driver_PinnedClock(driver);
+        bool differs;
+        CHECK(Result_Ignore(Driver_Close(driver, false, &differs)));
+    }
+    Mem_Free(out);
+    return opened;
+}
+
+TEST(a_case_keeps_its_clock_and_replays_on_it)
+{
+    char *const root = TestDir_Prepare("driver_clock");
+    char *const script_dir = TestDir_Join(root, "script");
+    char *const plain = TestDir_Join(script_dir, "plain.txt");
+    char *const emulated = TestDir_Join(script_dir, "emulated.txt");
+    char *const pinned_script = TestDir_Join(script_dir, "pinned.txt");
+    char *const plain_case = TestDir_Join(root, "plain.othtc");
+    char *const pinned_case = TestDir_Join(root, "pinned.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const pinned_dir = TestDir_Join(root, "pinned");
+    M_WriteText(script_dir, "plain.txt", "frames 2\n");
+    M_WriteText(script_dir, "emulated.txt", "backend clock emulated\n");
+    M_WriteText(script_dir, "pinned.txt", "backend clock pinned\nframes 2\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = plain,
+        .case_path = plain_case,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    char *text = M_ReadEntry(plain_case, "case.ini");
+    CHECK(strstr(text, "[backend]") == nullptr);
+    Mem_Free(text);
+    capture.case_path = pinned_case;
+    capture.pinned_clock = true;
+    capture.out_dir = pinned_dir;
+    CHECK(!M_Run(&port, &capture));
+    text = M_ReadEntry(pinned_case, "case.ini");
+    CHECK(strstr(text, "[backend]\nclock = pinned\n") != nullptr);
+    Mem_Free(text);
+
+    bool pinned = false;
+    CHECK(M_OpenPinned(root, RUN_REPLAY, nullptr, pinned_case, false, &pinned));
+    CHECK(pinned);
+    CHECK(M_OpenPinned(root, RUN_REPLAY, nullptr, pinned_case, true, &pinned));
+    CHECK(pinned);
+    CHECK(M_OpenPinned(root, RUN_REPLAY, nullptr, plain_case, false, &pinned));
+    CHECK(!pinned);
+    CHECK(!M_OpenPinned(root, RUN_REPLAY, nullptr, plain_case, true, &pinned));
+    CHECK(M_OpenPinned(
+        root, RUN_CAPTURE, pinned_script, plain_case, false, &pinned));
+    CHECK(pinned);
+    CHECK(
+        !M_OpenPinned(root, RUN_CAPTURE, emulated, plain_case, true, &pinned));
+    Mem_Free(pinned_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(pinned_case);
+    Mem_Free(plain_case);
+    Mem_Free(pinned_script);
+    Mem_Free(emulated);
+    Mem_Free(plain);
+    Mem_Free(script_dir);
+    Mem_Free(root);
+}
+
 // Replays the case at case_path into out_dir with screenshots of the
 // frames of shots, and returns the frames that draw, one bit each.
 static uint32_t M_Draws(

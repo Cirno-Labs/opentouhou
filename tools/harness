@@ -8,9 +8,10 @@ with --against, compares them with an earlier run's. --headless draws
 nothing, and --fast draws only the frames just before each screenshot.
 --backend dosbox runs a PC-98 original in the patched DOSBox-X of the
 opentouhou-dosbox-x image, which `just replay::dosbox-x` builds; outside
-that image, the run starts a container of it. With --pinned-clock, its
-frames last as long as the native backend's and the game's work takes no
-emulated time; a case captured so replays only so.
+that image, the run starts a container of it. A script's `backend clock
+pinned` line, or --pinned-clock for a script without one, makes its frames
+last as long as the native backend's and the game's work take no emulated
+time; the case keeps it in [backend] and replays so by itself.
 The exit status is 0 when the run matches, 1 when a state row or a
 compared screenshot differs and 2 on an error.
 rows prints a case's state rows, the changed ones by default, and with a
@@ -385,7 +386,7 @@ def add_backend(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--pinned-clock",
         action="store_true",
-        help="run a dosbox run's emulated clock as the native backend's",
+        help="pin a dosbox capture's clock where its script does not say",
     )
 
 

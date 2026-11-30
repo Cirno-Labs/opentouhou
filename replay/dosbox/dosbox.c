@@ -1021,7 +1021,7 @@ uint64_t Dosbox_Now(void)
 
 void Dosbox_PinClock(void)
 {
-    if (m_Dosbox.run.pinned_clock && !m_Dosbox.pinned) {
+    if (Driver_PinnedClock(m_Dosbox.driver) && !m_Dosbox.pinned) {
         m_Dosbox.epoch = m_Dosbox.host->pin_clock();
         m_Dosbox.pinned = true;
     }
