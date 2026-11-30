@@ -1,6 +1,7 @@
 #include "th03/program.h"
 
 #include "th03/assets/battle.h"
+#include "th03/assets/cutscene.h"
 #include "th03/assets/data.h"
 #include "th03/assets/fonts.h"
 #include "th03/assets/game_over.h"
@@ -16,6 +17,7 @@
 #include "th03/gameplay.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
+#include "th03/screens/cutscene.h"
 #include "th03/screens/game_over.h"
 #include "th03/screens/opening.h"
 #include "th03/screens/scores.h"
@@ -40,6 +42,7 @@ typedef enum {
     PROGRAM_SCORES,
     PROGRAM_WINNER,
     PROGRAM_GAME_OVER,
+    PROGRAM_CUTSCENE,
 } PROGRAM_SCENE;
 
 typedef struct {
@@ -64,6 +67,7 @@ typedef struct {
     SCORES_ASSETS score_assets;
     WINNER_ASSETS winner_assets;
     GAME_OVER_ASSETS game_over;
+    CUTSCENE_ASSETS cutscenes;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -125,6 +129,9 @@ static RESULT M_Init(void)
     MUST(GameOver_LoadAssets(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.game_over));
+    MUST(Cutscene_LoadAssets(
+        Shell_GetFiles(), &m_Program.font, m_Program.opening.gaiji,
+        Arena_Allocator(&m_Program.assets), &m_Program.cutscenes));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
@@ -211,13 +218,31 @@ static void M_Scores(const bool view)
     m_Program.scene = PROGRAM_SCORES;
 }
 
+static void M_Dialogue(const uint8_t part)
+{
+    const int32_t character = Session_Character(m_Program.session.paletted[0]);
+    ASSERT(character >= 0 && part < 2);
+    Video_AccessPage(0);
+    Video_ShowPage(0);
+    Video_Clear();
+    Text_Clear(TEXT_WHITE);
+    Cutscene_Begin(
+        &m_Program.cutscenes.dialogue[character][part], &m_Program.clock);
+    m_Program.scene = PROGRAM_CUTSCENE;
+    m_Program.program = PROGRAM_MAINL;
+}
+
 static void M_AfterWinner(void)
 {
     switch (Session_NextScene(&m_Program.session)) {
     case SESSION_NEXT_BATTLE:
-    case SESSION_DIALOGUE:
-    case SESSION_FINAL_DIALOGUE:
         M_StageIntro(false);
+        break;
+    case SESSION_DIALOGUE:
+        M_Dialogue(0);
+        break;
+    case SESSION_FINAL_DIALOGUE:
+        M_Dialogue(1);
         break;
     case SESSION_MATCH_OVER:
         if (m_Program.session.mode == SESSION_STORY) {
@@ -309,6 +334,13 @@ static bool M_Tick(const void *const input)
                     &m_Program.game_over, &m_Program.session, &m_Program.clock);
                 m_Program.scene = PROGRAM_GAME_OVER;
             }
+            sensed = false;
+        }
+    } else if (m_Program.scene == PROGRAM_CUTSCENE) {
+        const CUTSCENE_EVENTS events = Cutscene_Update(&frame);
+        sensed = events.sensed;
+        if (events.complete) {
+            M_StageIntro(false);
             sensed = false;
         }
     } else if (m_Program.scene == PROGRAM_GAME_OVER) {

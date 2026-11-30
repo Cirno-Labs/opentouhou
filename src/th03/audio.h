@@ -44,3 +44,6 @@ void Audio_ResetEffects(void);
 // silent results from attack owners. Playback starts in UpdateEffects.
 void Audio_PlayEffect(int16_t id);
 void Audio_UpdateEffects(void);
+
+// Plays a script effect immediately, without changing battle priority.
+void Audio_PlayEffectNow(uint8_t id);

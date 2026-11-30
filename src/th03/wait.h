@@ -43,6 +43,8 @@ void Wait_ResetFrame(WAIT_CLOCK *clock);
 void Wait_Cancel(WAIT *wait);
 void Wait_Delay(WAIT *wait, WAIT_CLOCK *clock, uint16_t frames);
 void Wait_Key(WAIT *wait, WAIT_CLOCK *clock);
+
+// Keeps the frame counter while music is active; resets it for fallback delay.
 void Wait_Measure(
     WAIT *wait, WAIT_CLOCK *clock, uint16_t measure, bool music,
     uint16_t fallback_frames);

@@ -45,3 +45,6 @@ RESULT Data_MountArchives(VFS *files);
 // Loads all songs and effects; partial allocations stay with the allocator.
 RESULT Data_LoadMusic(
     VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
+
+// Resolves a script's resource name to a preloaded music ID.
+RESULT Data_FindMusic(const char *path, MUSIC_ID *out);

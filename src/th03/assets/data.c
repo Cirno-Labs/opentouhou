@@ -1,5 +1,6 @@
 #include "th03/assets/data.h"
 
+#include "core/base/string.h"
 #include "pc98/zun/pf.h"
 
 #include <string.h>
@@ -60,4 +61,15 @@ RESULT Data_LoadMusic(
         PmdData_LoadEffects(&reader, allocator, &out->effects);
     Reader_Close(&reader);
     return Result_Prefix(result, "yume.efc");
+}
+
+RESULT Data_FindMusic(const char *const path, MUSIC_ID *const out)
+{
+    for (size_t id = 0; id < MUSIC_COUNT; id++) {
+        if (Str_EqualIgnoreCase(path, m_Songs[id])) {
+            *out = (MUSIC_ID)id;
+            return OK;
+        }
+    }
+    return FAIL("Unknown TH03 music: %s", path);
 }

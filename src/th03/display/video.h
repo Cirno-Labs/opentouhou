@@ -21,6 +21,7 @@ typedef struct {
     uint8_t drawing_page;
     uint8_t visible_page;
     VIDEO_MODE mode;
+    uint16_t scroll;
     GFX_COLOR palette[16];
 } VIDEO;
 
@@ -31,6 +32,9 @@ void Video_Init(const ALLOCATOR *allocator);
 void Video_AccessPage(uint8_t page);
 void Video_ShowPage(uint8_t page);
 void Video_SetMode(VIDEO_MODE mode);
+
+// Scrolls scanout up by physical rows, wrapping within the visible page.
+void Video_ScrollUp(uint16_t line);
 
 // Clears the drawing page's 200 or 400 rows; keeps the remaining storage.
 void Video_Clear(void);
