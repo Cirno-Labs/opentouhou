@@ -180,6 +180,24 @@ TEST(unlocks_are_loaded_into_the_resident_session)
     NullShell_CloseFiles();
 }
 
+TEST(original_settings_are_imported_before_the_resident_session_begins)
+{
+    const SETTINGS saved = g_Settings;
+    fake_ImportSettings = true;
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    CHECK(g_GameDesc.tick(input));
+    CHECK_EQ_INT(m_Session->options.music, 0);
+    CHECK_EQ_INT(m_Session->options.rank, 3);
+    CHECK_EQ_INT(m_Session->options.keys, 2);
+    g_GameDesc.shutdown();
+    fake_ImportSettings = false;
+    Hooks_Set((HOOKS) {});
+    g_Settings = saved;
+    NullShell_CloseFiles();
+}
+
 TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
 {
     m_Starts = 0;
