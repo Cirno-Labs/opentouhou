@@ -20,6 +20,7 @@ foreach name : [
   'stage_intro',
   'hud',
   'background',
+  'enemies',
 ]
   test(
     'th03/' + name,
