@@ -1,4 +1,5 @@
 foreach name : [
+  'winner',
   'scores',
   'input',
   'random',
@@ -46,6 +47,7 @@ foreach name : [
   extra_sources = []
   if name == 'program'
     extra_sources = [
+      'fakes/winner.c',
       'fakes/scores.c',
       '../audio_backend_fake.c',
       'fakes/data.c',
@@ -182,4 +184,16 @@ test(
   ),
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'},
+)
+
+test(
+  'th03/winner_assets',
+  executable(
+    'test_th03_winner_assets', 'test_th03_winner_assets.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th03' / 'winner_assets'},
 )

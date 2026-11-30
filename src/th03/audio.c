@@ -138,6 +138,16 @@ bool Audio_SongFaded(void)
     return m_Music.pmd == nullptr || !m_Music.on || m_Music.volume == 255;
 }
 
+bool Audio_MusicOn(void)
+{
+    return m_Music.pmd != nullptr && m_Music.on;
+}
+
+uint16_t Audio_SongMeasure(void)
+{
+    return Audio_MusicOn() ? Pmd_Measure(m_Music.pmd) : 0;
+}
+
 void Audio_InitEffects(PMD *const pmd)
 {
     m_Pmd = pmd;

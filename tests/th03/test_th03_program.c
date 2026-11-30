@@ -427,83 +427,104 @@ TEST(story_intro_hands_off_to_a_native_battle_that_accepts_player_controls)
     NullShell_CloseFiles();
 }
 
-TEST(controlled_last_life_story_loss_registers_the_name_and_committed_score)
+TEST(controlled_loss_runs_winner_before_story_scores_or_versus_selection)
 {
     const SETTINGS saved = g_Settings;
     g_Settings.music = 0;
-    FakeShell_Reset();
-    fake_ScoresSaved = 0;
-    Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
-    INPUT_SAMPLE input[2] = {};
-    for (size_t frame = 0; frame < 210; frame++) {
-        CHECK(g_GameDesc.tick(input));
-    }
-    input[0].ok = true;
-    for (size_t frame = 0; frame < 30; frame++) {
-        CHECK(g_GameDesc.tick(input));
-    }
-    input[0].ok = false;
-    input[0].shot = true;
-    PROGRAM_VIEW view;
-    for (size_t frame = 0; frame < 600; frame++) {
-        CHECK(g_GameDesc.tick(input));
-        Program_GetView(&view);
-        if (view.program == PROGRAM_MAIN) {
-            break;
+    for (size_t versus = 0; versus < 2; versus++) {
+        FakeShell_Reset();
+        fake_ScoresSaved = 0;
+        Hooks_Set((HOOKS) { .on_start = M_Capture });
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        INPUT_SAMPLE input[2] = {};
+        for (size_t frame = 0; frame < 210; frame++) {
+            CHECK(g_GameDesc.tick(input));
         }
-    }
-    CHECK_EQ_INT(view.program, PROGRAM_MAIN);
-    m_Session->lives = 0;
-    Score_Add(0, 12345);
-    RANDOM random;
-    Random_Init(&random, 1);
-    const PLAYER_INPUT player_input = { .palette_tone = 100 };
-    for (uint8_t hit = 0; hit < 5; hit++) {
-        for (uint8_t tick = 0; tick < 110; tick++) {
-            Player_Update(0, 0, &random, m_Session, &player_input);
-        }
-        Collision_Clear();
-        Collision_Rectangle(0, Player_GetCenter(0), 32, 32);
-        CHECK(Player_CheckHit(0, m_Session, 0, 100, 0, false).hit);
-    }
-    input[0].shot = false;
-    for (size_t frame = 0; frame < 900; frame++) {
-        CHECK(g_GameDesc.tick(input));
-        Program_GetView(&view);
-        if (view.program == PROGRAM_MAINL) {
-            break;
-        }
-    }
-    CHECK_EQ_INT(view.program, PROGRAM_MAINL);
-    CHECK(!m_Session->show_scores);
-    CHECK_EQ_INT(m_Session->stage, 1);
-    for (size_t frame = 0; frame < 50; frame++) {
-        CHECK(g_GameDesc.tick(input));
-    }
-    for (size_t letter = 0; letter < 8; letter++) {
         input[0].ok = true;
-        for (size_t frame = 0; frame < 3; frame++) {
+        for (size_t frame = 0; frame < 30; frame++) {
             CHECK(g_GameDesc.tick(input));
         }
         input[0].ok = false;
-        for (size_t frame = 0; frame < 3; frame++) {
+        input[0].shot = true;
+        PROGRAM_VIEW view;
+        for (size_t frame = 0; frame < 600; frame++) {
+            CHECK(g_GameDesc.tick(input));
+            Program_GetView(&view);
+            if (view.program == PROGRAM_MAIN) {
+                break;
+            }
+        }
+        CHECK_EQ_INT(view.program, PROGRAM_MAIN);
+        m_Session->lives = 0;
+        if (versus != 0) {
+            m_Session->mode = SESSION_TWO_PLAYER;
+        }
+        Score_Add(0, 12345);
+        RANDOM random;
+        Random_Init(&random, 1);
+        const PLAYER_INPUT player_input = { .palette_tone = 100 };
+        for (size_t round = 0; round <= versus; round++) {
+            for (uint8_t hit = 0; hit < 5; hit++) {
+                for (uint8_t tick = 0; tick < 110; tick++) {
+                    Player_Update(0, 0, &random, m_Session, &player_input);
+                }
+                Collision_Clear();
+                Collision_Rectangle(0, Player_GetCenter(0), 32, 32);
+                CHECK(Player_CheckHit(0, m_Session, 0, 100, 0, false).hit);
+            }
+            input[0].shot = false;
+            for (size_t frame = 0; frame < 900; frame++) {
+                CHECK(g_GameDesc.tick(input));
+                Program_GetView(&view);
+                if (view.program == PROGRAM_MAINL) {
+                    break;
+                }
+            }
+        }
+        CHECK_EQ_INT(view.program, PROGRAM_MAINL);
+        CHECK(!m_Session->show_scores);
+        CHECK_EQ_INT(m_Session->stage, 1);
+        CHECK_EQ_INT(fake_ScoresSaved, 0);
+        input[0].ok = true;
+        for (size_t frame = 0; frame < 210; frame++) {
             CHECK(g_GameDesc.tick(input));
         }
+        input[0].ok = false;
+        for (size_t frame = 0; frame < 50; frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+        if (versus != 0) {
+            Program_GetView(&view);
+            CHECK_EQ_INT(view.program, PROGRAM_OPENING);
+            CHECK_EQ_INT(view.mode, SESSION_TWO_PLAYER);
+            CHECK_EQ_INT(Selection_GetView().kind, SELECTION_TWO_PLAYER);
+            CHECK_EQ_INT(fake_ScoresSaved, 0);
+        } else {
+            for (size_t letter = 0; letter < 8; letter++) {
+                input[0].ok = true;
+                for (size_t frame = 0; frame < 3; frame++) {
+                    CHECK(g_GameDesc.tick(input));
+                }
+                input[0].ok = false;
+                for (size_t frame = 0; frame < 3; frame++) {
+                    CHECK(g_GameDesc.tick(input));
+                }
+            }
+            input[0].cancel = true;
+            for (size_t frame = 0; frame < 3; frame++) {
+                CHECK(g_GameDesc.tick(input));
+            }
+            input[0].cancel = false;
+            for (size_t frame = 0; frame < 100; frame++) {
+                CHECK(g_GameDesc.tick(input));
+            }
+            CHECK_EQ_INT(fake_ScoresSaved, 1);
+            CHECK_EQ_INT(fake_SavedScore, 12345);
+            CHECK_EQ_STR(fake_SavedName, "REIMU   ");
+        }
+        g_GameDesc.shutdown();
+        Hooks_Set((HOOKS) {});
+        NullShell_CloseFiles();
     }
-    input[0].cancel = true;
-    for (size_t frame = 0; frame < 3; frame++) {
-        CHECK(g_GameDesc.tick(input));
-    }
-    input[0].cancel = false;
-    for (size_t frame = 0; frame < 100; frame++) {
-        CHECK(g_GameDesc.tick(input));
-    }
-    CHECK_EQ_INT(fake_ScoresSaved, 1);
-    CHECK_EQ_INT(fake_SavedScore, 12345);
-    CHECK_EQ_STR(fake_SavedName, "REIMU   ");
-    g_GameDesc.shutdown();
-    Hooks_Set((HOOKS) {});
     g_Settings = saved;
-    NullShell_CloseFiles();
 }

@@ -30,6 +30,10 @@ void Audio_RestartMusic(bool on);
 void Audio_FadeSong(uint8_t speed);
 bool Audio_SongFaded(void);
 
+// Reports enabled FM music and its deterministic driver measure.
+bool Audio_MusicOn(void);
+uint16_t Audio_SongMeasure(void);
+
 // Binds the driver and resets effect priority. Null disables effects.
 void Audio_InitEffects(PMD *pmd);
 

@@ -1,5 +1,7 @@
 #include "th03/assets/selection.h"
 
+#include "th03/assets/pictures.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -25,20 +27,9 @@ RESULT Selection_LoadAssets(
 {
     memset(out, 0, sizeof(*out));
     READER reader;
-    MUST(Vfs_Open(files, "TLSL.RGB", VFS_STREAM, &reader));
-    for (size_t i = 0; i < 16; i++) {
-        const uint8_t red = Reader_ReadU8(&reader);
-        const uint8_t green = Reader_ReadU8(&reader);
-        const uint8_t blue = Reader_ReadU8(&reader);
-        out->palette[i] = (GFX_COLOR) { (uint8_t)(red | (red << 4)),
-                                        (uint8_t)(green | (green << 4)),
-                                        (uint8_t)(blue | (blue << 4)), 255 };
-    }
-    RESULT result = Reader_Result(&reader);
-    Reader_Close(&reader);
-    MUST(result);
+    MUST(Pictures_LoadPalette(files, "TLSL.RGB", out->palette));
     MUST(Vfs_Open(files, "CHNAME.BFT", VFS_STREAM, &reader));
-    result = Bfnt_Load(&reader, allocator, &out->names);
+    const RESULT result = Bfnt_Load(&reader, allocator, &out->names);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(

@@ -16,6 +16,14 @@ typedef enum {
     SESSION_CPU_CPU = 0x82,
 } SESSION_MODE;
 
+typedef enum {
+    SESSION_NEXT_BATTLE,
+    SESSION_MATCH_OVER,
+    SESSION_DIALOGUE,
+    SESSION_FINAL_DIALOGUE,
+    SESSION_ENDING,
+} SESSION_ROUTE;
+
 typedef struct {
     SETTINGS options;
     uint8_t paletted[2];
@@ -53,3 +61,7 @@ RESULT Session_BeginVersus(SESSION *session, uint8_t choice);
 RESULT Session_ChooseOpponents(SESSION *session);
 
 void Session_BeginDemo(SESSION *session);
+
+// Chooses the next story handoff after stage advances. Keeps the played
+// pair with the caller; the resident opponent changes to the next one.
+SESSION_ROUTE Session_NextScene(SESSION *session);
