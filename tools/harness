@@ -8,7 +8,9 @@ with --against, compares them with an earlier run's. --headless draws
 nothing, and --fast draws only the frames just before each screenshot.
 --backend dosbox runs a PC-98 original in the patched DOSBox-X of the
 opentouhou-dosbox-x image, which `just replay::dosbox-x` builds; outside
-that image, the run starts a container of it.
+that image, the run starts a container of it. With --pinned-clock, its
+frames last as long as the native backend's and the game's work takes no
+emulated time; a case captured so replays only so.
 The exit status is 0 when the run matches, 1 when a state row or a
 compared screenshot differs and 2 on an error.
 rows prints a case's state rows, the changed ones by default, and with a
@@ -176,6 +178,8 @@ def common_argv(args: argparse.Namespace, role: str, out: Path) -> list[str]:
     ]
     if args.headless:
         argv.append("--headless")
+    if args.pinned_clock:
+        argv.append("--pinned-clock")
     return argv
 
 
@@ -378,6 +382,11 @@ def add_backend(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="show a retail run on the current display",
     )
+    parser.add_argument(
+        "--pinned-clock",
+        action="store_true",
+        help="run a dosbox run's emulated clock as the native backend's",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -450,6 +459,8 @@ def main(argv: list[str] | None = None) -> int:
     backend = getattr(args, "backend", None)
     if getattr(args, "window", False) and backend != "retail":
         parser.error("--window shows a retail run only")
+    if getattr(args, "pinned_clock", False) and backend != "dosbox":
+        parser.error("--pinned-clock pins a dosbox run only")
     if backend == "dosbox" and getattr(args, "live", False):
         parser.error("the dosbox backend takes no --live")
     return args.run(args)

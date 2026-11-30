@@ -4,6 +4,7 @@
 
 #include "core/base/utils.h"
 
+#include <math.h>
 #include <string.h>
 
 // Drives the dosbox backend's library with a fake emulator: a guest that
@@ -50,6 +51,9 @@ static struct {
     uint32_t start;
     uint8_t keys_seen;
     uint8_t keys_last;
+    // The clock that each frame started at.
+    uint64_t starts[16];
+    uint32_t start_count;
 } m_Fake;
 
 static uint32_t m_Phase;
@@ -139,6 +143,12 @@ static void M_SetTimer(const uint64_t period)
     m_Fake.timer = period;
 }
 
+static uint64_t M_PinClock(void)
+{
+    m_Fake.now = (m_Fake.now + 999) / 1000 * 1000;
+    return m_Fake.now;
+}
+
 static const DOSBOX_HOST m_Host = {
     .abi = DOSBOX_HOOK_ABI,
     .read = M_Read,
@@ -157,6 +167,7 @@ static const DOSBOX_HOST m_Host = {
     .mount = M_Mount,
     .quit = M_Quit,
     .set_timer = M_SetTimer,
+    .pin_clock = M_PinClock,
 };
 
 static const BINDING m_Bindings[] = { { "shot", 0x1 } };
@@ -199,6 +210,9 @@ static void M_Seed(void *const context)
 
 static bool M_Advance(void *const context)
 {
+    if (m_Fake.start_count < ARRAY_SIZE(m_Fake.starts)) {
+        m_Fake.starts[m_Fake.start_count++] = Dosbox_Now();
+    }
     m_Phase += 56423;
     if (m_Phase < 60000) {
         return false;
@@ -272,11 +286,15 @@ static uint16_t M_Read16(const uint32_t address)
     return value;
 }
 
-// Starts a capture of the script text in the directory of name and runs
-// the guest's exec. Returns the guest.
-static const DOSBOX_GUEST *M_Start(const char *const name, const char *script)
+// Starts a capture of the script text in the directory of name, with the
+// clock pinned or not, and runs the guest's exec at emulated time now.
+// Returns the guest.
+static const DOSBOX_GUEST *M_StartAt(
+    const char *const name, const char *script, const bool pinned,
+    const uint64_t now)
 {
     memset(&m_Fake, 0, sizeof(m_Fake));
+    m_Fake.now = now;
     m_Fake.armed = true;
     m_Fake.regs.cs = M_PSP;
     m_Fake.regs.ss = M_PSP;
@@ -294,14 +312,19 @@ static const DOSBOX_GUEST *M_Start(const char *const name, const char *script)
     TestDir_Write(script_path, script, strlen(script));
     char *argv[] = {
         "fakedosbox", "capture", case_path,  "--data",    root,
-        "--out",      out,       "--script", script_path,
+        "--out",      out,       "--script", script_path, "--pinned-clock",
     };
-    const DOSBOX_GUEST *const guest =
-        Dosbox_Start(&m_Port, &m_Host, (int)ARRAY_SIZE(argv), argv);
+    const DOSBOX_GUEST *const guest = Dosbox_Start(
+        &m_Port, &m_Host, (int)ARRAY_SIZE(argv) - (pinned ? 0 : 1), argv);
     CHECK(guest != nullptr);
     guest->on_start(guest->context);
     guest->on_exec(guest->context, "FAKE.COM", M_PSP);
     return guest;
+}
+
+static const DOSBOX_GUEST *M_Start(const char *const name, const char *script)
+{
+    return M_StartAt(name, script, false, 0);
 }
 
 static void M_Deliver(void)
@@ -373,6 +396,23 @@ TEST(frames_end_at_vsync_waits_on_the_virtual_clock)
     CHECK_EQ_INT(M_Read16(0x526), 0x504);
     CHECK_EQ_INT(m_Fake.memory[0x528], 1);
     CHECK_EQ_INT(Dosbox_LastWait(), 0);
+    CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+}
+
+TEST(a_pinned_clock_ends_frames_on_the_native_clock)
+{
+    const DOSBOX_GUEST *const guest =
+        M_StartAt("dosbox_pinned", "frames 8\n", true, 12345);
+    for (uint32_t loops = 0; !m_Fake.quit && loops < 100; loops++) {
+        M_FrameDelay(guest);
+    }
+    CHECK_EQ_INT(m_Fake.status, 0);
+    CHECK_EQ_INT(m_Fake.start_count, 8);
+    for (uint32_t frame = 0; frame < m_Fake.start_count; frame++) {
+        CHECK_EQ_INT(
+            m_Fake.starts[frame], (uint64_t)ceil(frame * 1000.0 / 60.0) * 1000);
+    }
+    CHECK_EQ_INT(m_Fake.now, 13000 + 134000);
     CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
 }
 

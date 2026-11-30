@@ -21,6 +21,7 @@ typedef struct {
     bool headless;
     bool fast;
     bool live;
+    bool pinned_clock;
 } M_ARGS;
 
 static const ARG_OPTION m_Options[] = {
@@ -55,6 +56,9 @@ static const ARG_OPTION m_Options[] = {
         M_ARGS, "--fast", fast,
         "draw only the frames just before each screenshot"),
     ARG_FLAG_OF(M_ARGS, "--live", live, "a capture records a person's play"),
+    ARG_FLAG_OF(
+        M_ARGS, "--pinned-clock", pinned_clock,
+        "a dosbox run's emulated clock runs as the native backend's"),
 };
 
 static const ARG_RULE m_Rules[] = {
@@ -155,6 +159,7 @@ RESULT Run_Parse(
         .headless = args.headless,
         .fast = args.fast,
         .live = args.live,
+        .pinned_clock = args.pinned_clock,
     };
     if (strcmp(args.role, "capture") == 0) {
         run.role = RUN_CAPTURE;

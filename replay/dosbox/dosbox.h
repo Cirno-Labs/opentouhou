@@ -19,6 +19,11 @@
 // frame, so emulated time follows the virtual clock; when work took longer
 // than the frame, the clock starts again from the emulated time.
 //
+// A --pinned-clock run pins emulated time: work takes none, so time
+// passes only in halts, and frames end on the whole milliseconds of the
+// native backend's clock. Its frames and clock samples then match a native
+// run's, whatever the game's loads cost on the original.
+//
 // Each frame starts with the driver's buttons: the BIOS key bitmap at
 // 0000:052A holds the keys of the held buttons, and each newly pressed key
 // also goes into the BIOS key buffer. The clock starts at the first exec of
@@ -150,8 +155,15 @@ int Dosbox_Launch(const DOSBOX_PROGRAM *program, int argc, char **argv);
 void Dosbox_ObserveSite(uint32_t address);
 void Dosbox_RemoveObserver(uint32_t address);
 
-// Returns the current emulated time in microseconds.
+// Returns the current emulated time in microseconds; on a pinned clock,
+// since the clock was pinned.
 uint64_t Dosbox_Now(void);
+
+// Pins the clock of a --pinned-clock run at the next whole millisecond,
+// which becomes time zero, unless it is pinned already; does nothing in
+// other runs. The run pins it as the first program of the port starts at
+// the latest. Valid only within a site.
+void Dosbox_PinClock(void);
 
 // Records a measured clock sample during capture. During replay, checks
 // it against the case when that frame/key pair is present.
