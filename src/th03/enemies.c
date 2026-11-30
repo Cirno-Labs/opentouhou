@@ -1,5 +1,6 @@
 #include "th03/enemies.h"
 
+#include "th03/collision.h"
 #include "th03/display/draw.h"
 
 #include "core/base/assert.h"
@@ -344,6 +345,10 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
         enemy->age++;
         if (!M_Run(enemy, player_centers[enemy->player])) {
             m_Enemies.alive[enemy->player]++;
+            if (enemy->state == ENEMY_SPAWNED) {
+                const uint16_t tiles = enemy->size * 3 / 16;
+                Collision_Rectangle(enemy->player, enemy->center, tiles, tiles);
+            }
         }
     }
 }

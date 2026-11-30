@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "th03/collision.h"
 #include "th03/display/video.h"
 #include "th03/enemies.h"
 
@@ -218,4 +219,30 @@ TEST(generated_movement_scripts_match_original_frame_sixteen_positions)
         }
     }
     Arena_Free(&arena);
+}
+
+TEST(enemy_scripts_stamp_spawned_enemies_into_each_players_collision_map)
+{
+    const FORMATIONS formations = M_Formations(m_Linear, sizeof(m_Linear));
+    M_Begin(&formations);
+    Collision_Clear();
+    Enemies_UpdateFormations(0, false);
+    MATH16_VECTOR position;
+    CHECK(
+        !Collision_Query(0, (MATH16_VECTOR) { 3584, 1024 }, 4, 100, &position));
+    Enemies_UpdateScripts(m_Players);
+    CHECK(
+        Collision_Query(0, (MATH16_VECTOR) { 3584, 1024 }, 4, 100, &position));
+    CHECK(
+        Collision_Query(1, (MATH16_VECTOR) { 3584, 1024 }, 4, 100, &position));
+    CHECK(
+        !Collision_Query(0, (MATH16_VECTOR) { 1024, 1024 }, 4, 100, &position));
+    Collision_Clear();
+    for (size_t frame = 0; frame < 5; frame++) {
+        Enemies_UpdateScripts(m_Players);
+        Collision_Clear();
+    }
+    Enemies_UpdateScripts(m_Players);
+    CHECK(
+        !Collision_Query(0, (MATH16_VECTOR) { 3584, 1024 }, 4, 100, &position));
 }
