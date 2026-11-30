@@ -33,7 +33,8 @@ typedef struct {
     uint8_t current;
     uint8_t next;
     uint8_t level;
-    uint8_t warning;
+    bool warning;
+    bool fresh_portrait;
     uint8_t boss_attacks;
     uint8_t boss_reversals;
     uint8_t boss_panics;
@@ -406,7 +407,8 @@ void Gauge_BeginRound(const uint8_t levels[2], const uint8_t boss_level)
     for (uint8_t i = 0; i < 2; i++) {
         GAUGE_PLAYER *const player = &m_Gauge.players[i];
         player->current = 0;
-        player->warning = 0;
+        player->warning = false;
+        player->fresh_portrait = false;
         player->level = levels[i];
         player->boss_attacks = 0;
         player->boss_reversals = 0;
@@ -423,7 +425,7 @@ bool Gauge_CheckCombo(const uint8_t index, const uint16_t points)
         player->panic = false;
         return false;
     }
-    if (player->warning != 0) {
+    if (player->warning) {
         return false;
     }
     if (m_Gauge.boss_launcher != index) {
@@ -431,7 +433,8 @@ bool Gauge_CheckCombo(const uint8_t index, const uint16_t points)
             return false;
         }
         player->next = GAUGE_BOSS_ATTACK;
-        player->warning = 1;
+        player->warning = true;
+        player->fresh_portrait = true;
         m_Gauge.boss_threshold += 5120;
         if (m_Gauge.boss_level < 16) {
             m_Gauge.boss_level++;
@@ -445,7 +448,8 @@ bool Gauge_CheckCombo(const uint8_t index, const uint16_t points)
     }
     if (points >= 30000 && !player->panic && player->current == GAUGE_IDLE) {
         player->next = GAUGE_BULLET_INIT;
-        player->warning = 1;
+        player->warning = true;
+        player->fresh_portrait = true;
         player->panic = true;
         player->level = player->level > 13 ? 16 : player->level + 3;
         player->boss_panics++;
@@ -464,7 +468,8 @@ uint16_t Gauge_ReleaseCharge(
 {
     ASSERT(index < 2 && charged >= 2048);
     GAUGE_PLAYER *const player = &m_Gauge.players[index];
-    player->warning = 1;
+    player->warning = true;
+    player->fresh_portrait = true;
     if (charged >= 4080 && m_Gauge.boss_launcher != index) {
         player->next = GAUGE_BOSS_ATTACK;
         if (m_Gauge.boss_level < 16) {
@@ -490,7 +495,8 @@ void Gauge_ActivatePending(const uint8_t player)
 {
     ASSERT(player < 2);
     m_Gauge.players[player].current = m_Gauge.players[player].next;
-    m_Gauge.players[player].warning = 0;
+    m_Gauge.players[player].warning = false;
+    m_Gauge.players[player].fresh_portrait = false;
 }
 
 void Gauge_Update(
@@ -554,4 +560,31 @@ void Gauge_FallBoss(void)
 {
     m_Gauge.boss_launcher = 255;
     m_Gauge.boss_threshold = 5120;
+}
+
+GAUGE_WARNING Gauge_GetWarning(const uint8_t player)
+{
+    ASSERT(player < 2);
+    const GAUGE_PLAYER *const p = &m_Gauge.players[player];
+    return (GAUGE_WARNING) {
+        .attack = (GAUGE_ATTACK)p->next,
+        .level = p->next == GAUGE_BOSS_ATTACK ? m_Gauge.boss_level : p->level,
+        .fresh = p->fresh_portrait,
+        .active = p->current != 0,
+    };
+}
+
+bool Gauge_TakeWarningPortrait(const uint8_t player)
+{
+    ASSERT(player < 2);
+    const bool fresh = m_Gauge.players[player].fresh_portrait;
+    m_Gauge.players[player].fresh_portrait = false;
+    return fresh;
+}
+
+GAUGE_LEVELS Gauge_GetLevels(void)
+{
+    return (
+        GAUGE_LEVELS) { { m_Gauge.players[0].level, m_Gauge.players[1].level },
+                        m_Gauge.boss_level };
 }

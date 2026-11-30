@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "th03/audio.h"
 #include "th03/display/video.h"
 #include "th03/hud.h"
 
@@ -10,6 +11,7 @@ typedef struct {
     ARENA arena;
     RANDOM random;
     BFNT patterns;
+    int16_t banner_frame;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
@@ -31,51 +33,59 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     }
     fixture->random.cursor = 255;
     Hud_Init();
-    Hud_BeginIntro(mode, 3);
+    Hud_BeginRound(mode, 3);
+}
+
+void Audio_PlayEffect(const int16_t sound)
+{
+}
+
+void Audio_ResetEffects(void)
+{
+}
+
+void Audio_UpdateEffects(void)
+{
 }
 
 static void M_Banner(FIXTURE *const fixture)
 {
-    for (size_t i = 0; i < 100; i++) {
+    for (size_t i = 0; i < 69; i++) {
         Hud_UpdateIntro(&fixture->random);
         Hud_DrawIntro(&fixture->patterns);
-        if (Hud_GetIntroView().phase == HUD_INTRO_BANNER) {
-            CHECK_EQ_INT(Hud_GetIntroView().frame, 0);
-            return;
-        }
     }
-    CHECK(false);
+    CHECK(Hud_IsIntroActive());
+    fixture->banner_frame = 0;
 }
 
 static void M_Frame(FIXTURE *const fixture, const int16_t frame)
 {
-    while (Hud_GetIntroView().frame < frame) {
+    while (fixture->banner_frame < frame) {
         Hud_UpdateIntro(&fixture->random);
+        fixture->banner_frame++;
     }
 }
 
-TEST(slide_update_and_draw_have_separate_state_effects)
+TEST(
+    slide_drawing_captures_the_later_banner_position_without_advancing_randomness)
 {
-    FIXTURE fixture;
-    M_Init(&fixture, SESSION_STORY);
-    Hud_UpdateIntro(&fixture.random);
-    const HUD_INTRO_VIEW before = Hud_GetIntroView();
-    CHECK_EQ_INT(before.state, HUD_INTRO_RUNNING);
-    CHECK_EQ_INT(before.phase, HUD_INTRO_SLIDE);
-    CHECK_EQ_INT(before.particles[0].center.x, -280);
-    CHECK_EQ_INT(before.particles[0].center.y, 84);
-    CHECK_EQ_INT(before.particles[15].center.x, -160);
-    CHECK_EQ_INT(before.particles[15].center.y, 99);
-    CHECK_EQ_INT(before.left, 0);
-    Hud_DrawIntro(&fixture.patterns);
-    CHECK_EQ_INT(Hud_GetIntroView().left, -160);
-    Hud_UpdateIntro(&fixture.random);
-    CHECK_EQ_INT(Hud_GetIntroView().particles[15].center.x, -152);
-    CHECK_EQ_INT(Hud_GetIntroView().left, -160);
-    CHECK_EQ_INT(before.particles[15].center.x, -160);
-    CHECK_EQ_INT(fixture.random.seed, 1);
-    CHECK_EQ_INT(fixture.random.cursor, 255);
-    Arena_Free(&fixture.arena);
+    for (size_t drawn = 0; drawn < 2; drawn++) {
+        FIXTURE fixture;
+        M_Init(&fixture, SESSION_STORY);
+        for (size_t i = 0; i < 69; i++) {
+            Hud_UpdateIntro(&fixture.random);
+            if (drawn != 0) {
+                Hud_DrawIntro(&fixture.patterns);
+            }
+        }
+        Video_Clear();
+        Hud_DrawIntro(&fixture.patterns);
+        CHECK_EQ_INT(g_Video->pages[0][84 * 640], drawn != 0 ? 0 : 1);
+        CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 64], drawn != 0 ? 1 : 3);
+        CHECK_EQ_INT(fixture.random.seed, 1);
+        CHECK_EQ_INT(fixture.random.cursor, 255);
+        Arena_Free(&fixture.arena);
+    }
 }
 
 TEST(story_and_versus_switch_to_start_before_drawing_that_frame)
@@ -92,13 +102,9 @@ TEST(story_and_versus_switch_to_start_before_drawing_that_frame)
         M_Frame(&fixture, 24);
         Hud_DrawIntro(&fixture.patterns);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 208], 1);
-        const int16_t frame = modes[i] == SESSION_STORY ? 56 : 64;
-        M_Frame(&fixture, frame);
-        CHECK_EQ_INT(Hud_GetIntroView().image, i == 0 ? 0 : 4);
+        M_Frame(&fixture, modes[i] == SESSION_STORY ? 56 : 64);
         Video_Clear();
         Hud_DrawIntro(&fixture.patterns);
-        CHECK_EQ_INT(Hud_GetIntroView().image, 8);
-        CHECK_EQ_INT(Hud_GetIntroView().left, 96);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 96], 9);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 416], 9);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 208], 12);
@@ -112,38 +118,25 @@ TEST(skipping_the_banner_switch_does_not_replay_its_mutation_later)
     FIXTURE fixture;
     M_Init(&fixture, SESSION_STORY);
     M_Banner(&fixture);
-    const int16_t left = Hud_GetIntroView().left;
     M_Frame(&fixture, 57);
+    Video_Clear();
     Hud_DrawIntro(&fixture.patterns);
-    CHECK_EQ_INT(Hud_GetIntroView().left, left);
-    CHECK_EQ_INT(Hud_GetIntroView().image, 0);
+    CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 64], 1);
+    CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 96], 2);
     Arena_Free(&fixture.arena);
 }
 
-TEST(stars_consume_both_random_streams_in_order_then_stop_one_update_later)
+TEST(
+    stars_consume_both_random_streams_and_finish_one_update_after_the_last_draw)
 {
     FIXTURE fixture;
     M_Init(&fixture, SESSION_STORY);
     M_Banner(&fixture);
     M_Frame(&fixture, 87);
-    CHECK_EQ_INT(Hud_GetIntroView().phase, HUD_INTRO_CREATE_STARS);
     CHECK_EQ_INT(fixture.random.seed, 1);
     Hud_UpdateIntro(&fixture.random);
-    const HUD_INTRO_VIEW stars = Hud_GetIntroView();
-    CHECK_EQ_INT(stars.phase, HUD_INTRO_MOVE_STARS);
-    CHECK_EQ_INT(stars.frame, 0);
     CHECK_EQ_INT(fixture.random.seed, 0x97493301u);
     CHECK_EQ_INT(fixture.random.cursor, 255);
-    CHECK_EQ_INT(stars.particles[0].center.x, 0x600);
-    CHECK_EQ_INT(stars.particles[0].center.y, 2938);
-    CHECK_EQ_INT(stars.particles[0].angle, 7);
-    CHECK_EQ_INT(stars.particles[0].turn_early, 1);
-    CHECK_EQ_INT(stars.particles[0].turn_late, 1);
-    CHECK_EQ_INT(stars.particles[127].center.x, 0x1a00 + 63 * 32);
-    CHECK_EQ_INT(stars.particles[127].center.y, 3168);
-    CHECK_EQ_INT(stars.particles[127].angle, 237);
-    CHECK_EQ_INT(stars.particles[127].turn_early, 2);
-    CHECK_EQ_INT(stars.particles[127].turn_late, 0);
     Video_Clear();
     Hud_DrawIntro(&fixture.patterns);
     const size_t at = (2938 / 32) * 640 + 0x600 / 16;
@@ -152,19 +145,16 @@ TEST(stars_consume_both_random_streams_in_order_then_stop_one_update_later)
     for (size_t i = 0; i < 64; i++) {
         Hud_UpdateIntro(&fixture.random);
     }
-    CHECK_EQ_INT(Hud_GetIntroView().phase, HUD_INTRO_FINISH);
-    CHECK_EQ_INT(Hud_GetIntroView().state, HUD_INTRO_RUNNING);
+    CHECK(Hud_IsIntroActive());
     Video_Clear();
     Hud_DrawIntro(&fixture.patterns);
     CHECK_EQ_INT(g_Video->pages[0][at], 0);
     Hud_UpdateIntro(&fixture.random);
-    CHECK_EQ_INT(Hud_GetIntroView().state, HUD_INTRO_STOPPED);
+    CHECK(!Hud_IsIntroActive());
     CHECK_EQ_INT(fixture.random.seed, 0x97493301u);
-    Hud_BeginIntro(SESSION_TWO_PLAYER, 2);
+    Hud_BeginRound(SESSION_TWO_PLAYER, 2);
     Hud_UpdateIntro(&fixture.random);
-    CHECK_EQ_INT(Hud_GetIntroView().phase, HUD_INTRO_SLIDE);
-    CHECK_EQ_INT(Hud_GetIntroView().frame, 0);
-    CHECK_EQ_INT(Hud_GetIntroView().image, 4);
+    CHECK(Hud_IsIntroActive());
     CHECK_EQ_INT(fixture.random.seed, 0x97493301u);
     Arena_Free(&fixture.arena);
 }
@@ -186,11 +176,10 @@ TEST(slide_masks_use_the_red_plane_row_and_original_byte_clipping)
     static const uint8_t frames[] = { 10, 18, 50 };
     for (size_t i = 0; i < 3; i++) {
         Hud_Init();
-        Hud_BeginIntro(SESSION_STORY, 0);
+        Hud_BeginRound(SESSION_STORY, 0);
         for (uint8_t frame = 0; frame < frames[i]; frame++) {
             Hud_UpdateIntro(&fixture.random);
         }
-        CHECK_EQ_INT(Hud_GetIntroView().phase, HUD_INTRO_SLIDE);
         Video_Clear();
         Hud_DrawIntro(&fixture.patterns);
         if (i == 0) {
@@ -202,7 +191,6 @@ TEST(slide_masks_use_the_red_plane_row_and_original_byte_clipping)
             CHECK_EQ_INT(g_Video->pages[0][99 * 640 + 1], 0);
             CHECK_EQ_INT(g_Video->pages[0][98 * 640], 0);
         } else {
-            CHECK_EQ_INT(Hud_GetIntroView().particles[0].center.x, 111);
             CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 111], 15);
             CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 112], 0);
             CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 142], 15);

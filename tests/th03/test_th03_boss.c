@@ -275,3 +275,7 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
     CHECK_EQ_INT(after.age, before.age);
     CHECK(Boss_GetTarget(1) != nullptr);
 }
+
+void Audio_UpdateEffects(void)
+{
+}

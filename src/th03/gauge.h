@@ -19,6 +19,25 @@ typedef struct {
     bool requested;
 } GAUGE_BOSS;
 
+typedef enum {
+    GAUGE_ATTACK_NONE = 0,
+    GAUGE_ATTACK_PELLET = 1,
+    GAUGE_ATTACK_BULLET = 3,
+    GAUGE_ATTACK_BOSS = 5,
+} GAUGE_ATTACK;
+
+typedef struct {
+    GAUGE_ATTACK attack;
+    uint8_t level;
+    bool fresh;
+    bool active;
+} GAUGE_WARNING;
+
+typedef struct {
+    uint8_t players[2];
+    uint8_t boss;
+} GAUGE_LEVELS;
+
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Gauge_Init(const uint8_t characters[2]);
 
@@ -63,3 +82,12 @@ void Gauge_FinishBoss(void);
 
 // Releases ownership and restores the initial threshold after falling.
 void Gauge_FallBoss(void);
+
+// Reports the latest warning and active pulse facts without consuming them.
+GAUGE_WARNING Gauge_GetWarning(uint8_t player);
+
+// Consumes a fresh portrait request at its actual draw, keeping warning busy.
+bool Gauge_TakeWarningPortrait(uint8_t player);
+
+// Supplies the static HUD's current Gauge and next-Boss levels.
+GAUGE_LEVELS Gauge_GetLevels(void);

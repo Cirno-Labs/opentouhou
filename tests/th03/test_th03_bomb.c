@@ -176,3 +176,11 @@ TEST(player_round_entry_does_not_reset_the_independent_bomb_controller)
     M_Advance(0, 1);
     CHECK(!Bomb_IsActive(0));
 }
+
+void Audio_ResetEffects(void)
+{
+}
+
+void Audio_UpdateEffects(void)
+{
+}

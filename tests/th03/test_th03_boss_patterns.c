@@ -109,3 +109,7 @@ TEST(marisa_wide_columns_use_their_own_positions_with_the_same_launch_clock)
 {
     M_CheckColumns(8, 128, 4480, 896, 3712);
 }
+
+void Audio_UpdateEffects(void)
+{
+}

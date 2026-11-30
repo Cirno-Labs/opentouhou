@@ -19,6 +19,8 @@ foreach name : [
   'selection',
   'stage_intro',
   'hud',
+  'warnings',
+  'pause',
   'background',
   'enemies',
   'collision',
