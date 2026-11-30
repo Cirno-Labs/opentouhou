@@ -355,19 +355,19 @@ TEST(
     CHECK(Player_CheckHit(0, &session, 0, 100, 6, false).hit);
     CHECK(Player_CheckHit(1, &session, 0, 100, -6, false).hit);
     Video_Clear();
-    Effects_Draw(&frame, 0);
+    Effects_DrawHits(&frame, 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 142], 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 450], 15);
     Effects_AddHit(0, (MATH16_VECTOR) { 2304, 5376 }, 0);
     Video_Clear();
-    Effects_Draw(&frame, 1);
+    Effects_DrawHits(&frame, 1);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 136], 12);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 450], 15);
     for (size_t i = 0; i < 16; i++) {
-        Effects_Update();
+        Effects_UpdateHits();
     }
     Video_Clear();
-    Effects_Draw(&frame, 0);
+    Effects_DrawHits(&frame, 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 450], 0);
     Arena_Free(&arena);
 }
