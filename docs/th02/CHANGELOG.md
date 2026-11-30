@@ -1,6 +1,6 @@
 # th02 changelog
 
-## Unreleased
+## 1.0.0 (2026-11-30)
 
 - Added th02, a native port that plays the original game from its own
   files.
