@@ -206,10 +206,12 @@ static void M_StageIntro(const bool fresh)
             memset(session->scores, 0, sizeof(session->scores));
         }
     }
-    Wait_BeginProgram(&m_Program.clock);
+    if (m_Program.program != PROGRAM_MAINL) {
+        Wait_BeginProgram(&m_Program.clock);
+        memset(&m_Program.input, 0, sizeof(m_Program.input));
+    }
     Audio_StopSong();
     Shell_RequestSaveSettings();
-    memset(&m_Program.input, 0, sizeof(m_Program.input));
     StageIntro_Begin(
         &m_Program.stage_intro, &m_Program.selection, session,
         &m_Program.clock);
@@ -225,8 +227,10 @@ static void M_Scores(const bool view)
     if (view) {
         m_Program.session.stage = 255;
     }
-    Wait_BeginProgram(&m_Program.clock);
-    memset(&m_Program.input, 0, sizeof(m_Program.input));
+    if (m_Program.program != PROGRAM_MAINL) {
+        Wait_BeginProgram(&m_Program.clock);
+        memset(&m_Program.input, 0, sizeof(m_Program.input));
+    }
     Scores_Begin(
         &m_Program.score_assets, &m_Program.scores, &m_Program.session,
         &m_Program.clock);
@@ -438,6 +442,9 @@ static bool M_Tick(const void *const input)
         if (events.load_music) {
             Audio_StopSong();
             Audio_LoadSong(events.music);
+        }
+        if (events.clear_single) {
+            m_Program.input.single = 0;
         }
         sensed = events.sensed;
         if (events.complete) {

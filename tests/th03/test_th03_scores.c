@@ -355,3 +355,30 @@ TEST(direction_repeat_begins_at_32_and_question_blocks_vertical_moves)
     CHECK_EQ_STR(fixture.scores.sections[0].records[0].name, "C?      ");
     Arena_Free(&fixture.arena);
 }
+
+TEST(registration_preserves_process_counters_and_resets_only_delay_loops)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    fixture.clock.count1 = 900;
+    fixture.clock.count2 = 1200;
+    M_Begin(&fixture);
+    CHECK_EQ_INT(fixture.clock.count1, 900);
+    CHECK_EQ_INT(fixture.clock.count2, 1200);
+    for (size_t edge = 0; edge < 34; edge++) {
+        CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).sensed);
+    }
+    CHECK_EQ_INT(fixture.clock.count1, 934);
+    CHECK(M_Edge(&fixture, GAME_KEY_SHOT).sensed);
+    CHECK_EQ_INT(fixture.clock.count1, 0);
+    CHECK_EQ_INT(fixture.clock.count2, 1235);
+    CHECK(M_Edge(&fixture, 0).sensed);
+    CHECK_EQ_INT(fixture.clock.count1, 0);
+    CHECK_EQ_INT(fixture.clock.count2, 1236);
+    CHECK(M_Edge(&fixture, GAME_KEY_CANCEL).sensed);
+    CHECK_EQ_INT(fixture.clock.count1, 1);
+    CHECK_EQ_INT(fixture.clock.count2, 1237);
+    CHECK(!M_Edge(&fixture, 0).sensed);
+    CHECK_EQ_INT(fixture.clock.count1, 2);
+    Arena_Free(&fixture.arena);
+}

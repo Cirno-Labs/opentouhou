@@ -347,10 +347,12 @@ SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
     events.sensed = true;
     if (m_Scores.phase == SCORES_NAME) {
         M_Edit(keys);
+        Wait_ResetFrame(m_Scores.clock);
         return events;
     }
     if (m_Scores.phase == SCORES_RELEASE) {
         if (keys != 0) {
+            Wait_ResetFrame(m_Scores.clock);
             return events;
         }
         m_Scores.phase = SCORES_PRESS;
@@ -363,6 +365,8 @@ SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
         }
         Palette_BeginFade(&m_Scores.fade, PALETTE_BLACK_OUT, 2);
         m_Scores.phase = SCORES_FADE_OUT;
+    } else {
+        Wait_ResetFrame(m_Scores.clock);
     }
     return events;
 }

@@ -162,6 +162,7 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
             ? MUSIC_DECISIVE
             : m_Music[m_Intro.characters[1]];
         events.load_music = true;
+        events.clear_single = true;
         m_Intro.phase = STAGE_INTRO_HOLD;
         break;
     case STAGE_INTRO_WHITE_OUT:
