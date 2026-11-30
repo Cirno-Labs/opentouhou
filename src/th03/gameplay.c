@@ -543,8 +543,8 @@ RESULT Gameplay_Begin(
     Wait_BeginProgram(clock);
     Video_CopyPage(0);
     Video_SetMode(VIDEO_200_LINES);
-    Video_AccessPage(0);
-    Video_ShowPage(1);
+    Video_AccessPage(1);
+    Video_ShowPage(0);
     m_Gameplay.page_front = 1;
     Palette_Import(enemy->palette);
     Palette_SetTone(100);

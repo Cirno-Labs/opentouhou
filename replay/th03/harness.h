@@ -4,7 +4,7 @@
 // shared replay driver. Keyboard P1 and P2 can be held independently.
 //
 // Reference profile 3 takes the HDI whose hash is in dosbox_main.c. It runs
-// the verified original OP.BAK and MAINL.EXE, since that image's OP.EXE is
+// the verified original OP.BAK, MAINL.EXE and MAIN.EXE; its OP.EXE is
 // patched. A generated DOS launcher executes the backup without renaming or
 // extracting it. The image is opened read-only; its copy-on-write layer keeps
 // every guest change in emulator RAM. These changes disappear on exit and do
@@ -16,7 +16,8 @@
 //
 // Samples cover process counters, resident options and characters, sensed
 // keyboard masks and clock metadata. Complete frames are compared separately.
-// Battle and audio parity remain outside the opening/intro profile.
+// Battle observations cover these fields, not the individual simulation
+// owners. Audio parity requires a separate driver profile.
 
 #include "replay/harness/game.h"
 #include "replay/th03/fields.h"
