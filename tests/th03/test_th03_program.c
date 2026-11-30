@@ -596,6 +596,9 @@ TEST(
             }
         }
         CHECK(dialogue);
+        if (part == 1) {
+            CHECK(view.count2 <= 3);
+        }
         CHECK_EQ_INT(m_Session->stage, 7 + part);
         CHECK_EQ_INT(m_Session->paletted[1], part == 0 ? 15 : 17);
         for (size_t frame = 0; frame < 600; frame++) {
