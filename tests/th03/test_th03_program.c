@@ -207,3 +207,38 @@ TEST(main_story_handoff_and_cancel_resume_the_opening_process)
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
+
+TEST(story_selection_completes_into_mainl_with_a_fresh_clock_and_input)
+{
+    FakeShell_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    for (size_t i = 0; i < 210; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].ok = true;
+    for (size_t i = 0; i < 30; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].ok = false;
+    input[0].shot = true;
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.scene, PROGRAM_SELECTION);
+    for (size_t i = 0; i < 200 && view.scene == PROGRAM_SELECTION; i++) {
+        CHECK(g_GameDesc.tick(input));
+        Program_GetView(&view);
+    }
+    CHECK_EQ_INT(view.scene, PROGRAM_STAGE_INTRO);
+    CHECK_EQ_INT(view.program, PROGRAM_MAINL);
+    CHECK_EQ_INT(view.session.paletted[0], 1);
+    CHECK_EQ_INT(view.session.paletted[1], view.session.opponents[0]);
+    CHECK(Session_Character(view.session.paletted[1]) >= 0);
+    CHECK_EQ_INT(view.count1, 0);
+    CHECK_EQ_INT(view.count2, 0);
+    CHECK_EQ_INT(view.input.single, 0);
+    CHECK_EQ_INT(view.input.players[0], 0);
+    CHECK_EQ_INT(g_FakeShell.save_settings_requests, 1);
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}

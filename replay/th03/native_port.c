@@ -49,7 +49,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_music] = (uint32_t)view.session.options.music;
     row[TH03_COLUMN_keys] = (uint32_t)view.session.options.keys;
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
-    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI_OP;
+    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
 }
 
 static void M_VSync(void *const context)

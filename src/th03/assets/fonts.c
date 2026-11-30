@@ -79,6 +79,46 @@ RESULT Fonts_LoadGlyph(
     return OK;
 }
 
+RESULT Fonts_LoadText(
+    const TEXT_FONT *const font, const char *const text,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    memset(out, 0, sizeof(*out));
+    if (*text == '\0') {
+        return OK;
+    }
+    size_t count = 0;
+    for (const unsigned char *p = (const unsigned char *)text; *p != 0; p++) {
+        if ((*p & 0xc0) != 0x80) {
+            count++;
+        }
+    }
+    FAIL_IF(count == 0, "Invalid UTF-8 graphics text");
+    TEXT_GLYPH *const glyphs =
+        Allocator_Alloc(allocator, count * sizeof(*glyphs));
+    size_t at = 0;
+    for (const char *p = text; *p != '\0';) {
+        size_t size = 1;
+        while (((uint8_t)p[size] & 0xc0) == 0x80) {
+            size++;
+        }
+        if (size > 4 || at >= count) {
+            Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
+            return FAIL("Invalid UTF-8 graphics text");
+        }
+        char character[5] = {};
+        memcpy(character, p, size);
+        const RESULT result = Fonts_LoadGlyph(font, character, &glyphs[at++]);
+        if (!IS_OK(result)) {
+            Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
+            return result;
+        }
+        p += size;
+    }
+    *out = (FONTS_TEXT) { .glyphs = glyphs, .count = (int32_t)count };
+    return OK;
+}
+
 uint16_t Fonts_TramRow(
     const TEXT_FONT *const font, const uint16_t selector, const bool wide,
     const uint8_t row)

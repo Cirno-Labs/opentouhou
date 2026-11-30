@@ -6,6 +6,7 @@
 #include "th03/input.h"
 #include "th03/screens/opening.h"
 #include "th03/screens/selection.h"
+#include "th03/screens/stage_intro.h"
 #include "th03/session.h"
 
 #include "shell/game.h"
@@ -13,11 +14,13 @@
 typedef enum {
     PROGRAM_STARTUP,
     PROGRAM_OPENING,
+    PROGRAM_MAINL,
 } PROGRAM_KIND;
 
 typedef enum {
     PROGRAM_TITLE_MENU,
     PROGRAM_SELECTION,
+    PROGRAM_STAGE_INTRO,
 } PROGRAM_SCENE;
 
 typedef struct {
@@ -27,6 +30,7 @@ typedef struct {
     INPUT_FRAME input;
     OPENING_VIEW opening;
     SELECTION_VIEW selection;
+    STAGE_INTRO_VIEW stage_intro;
     OPENING_ACTION action;
     uint16_t count1;
     uint16_t count2;

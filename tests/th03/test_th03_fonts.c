@@ -22,6 +22,7 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     M_Cell(bytes, 0x2a21, 0xa501);
     M_Cell(bytes, 0x2b21, 0x2000);
     M_Cell(bytes, 0x2422, 0x8001);
+    M_Cell(bytes, 0x2121, 0x1234);
     FontRegistry_AddFile("FONT.ROM", "generated", bytes, 288768);
     Mem_Free(bytes);
     TEXT_FONT font;
@@ -49,7 +50,25 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "AA", &glyph)));
     CHECK_EQ_INT(glyph.advance, 0);
     CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "🌸", &glyph)));
+    FONTS_TEXT text;
+    CHECK(Result_Ignore(
+        Fonts_LoadText(&font, "Aあ 　｡", &g_HeapAllocator, &text)));
+    CHECK_EQ_INT(text.count, 5);
+    CHECK_EQ_INT(text.glyphs[0].rows[0], 0x4100);
+    CHECK_EQ_INT(text.glyphs[1].rows[0], 0x8001);
+    CHECK_EQ_INT(text.glyphs[2].rows[0], 0x2000);
+    CHECK_EQ_INT(text.glyphs[3].rows[0], 0x1234);
+    CHECK_EQ_INT(text.glyphs[3].advance, 16);
+    CHECK_EQ_INT(text.glyphs[4].rows[0], 0xa500);
     Fonts_Close(&font);
+    CHECK_EQ_INT(text.glyphs[1].rows[0], 0x8001);
+    Allocator_Free(
+        &g_HeapAllocator, (void *)text.glyphs, text.count * sizeof(TEXT_GLYPH));
+    CHECK(Result_Ignore(Fonts_LoadText(&font, "", &g_HeapAllocator, &text)));
+    CHECK_EQ_INT(text.count, 0);
+    CHECK(text.glyphs == nullptr);
+    CHECK(!Result_Ignore(Fonts_LoadText(&font, "あ", &g_HeapAllocator, &text)));
+    CHECK_EQ_INT(text.count, 0);
     Fonts_Close(&font);
     FontRegistry_Reset(false);
 }
