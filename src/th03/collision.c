@@ -83,6 +83,11 @@ static uint8_t M_ReadScanAlias(const uint16_t address, const int16_t tone)
     if (address >= 0x10dc && address < 0x10dc + 3 * sizeof(message)) {
         return (uint8_t)message[(address - 0x10dc) % sizeof(message)];
     }
+    static const char program_search[] =
+        "PATH\0/\\\0\0.BAT\0.COM\0.EXE\0.BAT\0COMSPEC\0/c";
+    if (address >= 0x1136 && address < 0x1136 + sizeof(program_search)) {
+        return (uint8_t)program_search[address - 0x1136];
+    }
     LOG_FATAL("Unowned collision scan alias at 0x%04x", address);
 }
 
