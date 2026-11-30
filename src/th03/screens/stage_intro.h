@@ -14,6 +14,7 @@ typedef struct {
     MUSIC_ID music;
     uint8_t enemy;
     bool load_music;
+    bool clear_single;
     bool sensed;
     bool complete;
 } STAGE_INTRO_EVENTS;
