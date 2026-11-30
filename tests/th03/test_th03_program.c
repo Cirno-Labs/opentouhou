@@ -628,3 +628,69 @@ TEST(controlled_story_wins_prepare_the_next_background_or_play_each_dialogue)
     }
     g_Settings = saved;
 }
+
+TEST(music_room_returns_to_the_same_opening_menu_iteration)
+{
+    const SETTINGS saved = g_Settings;
+    g_Settings.music = 0;
+    FakeShell_Reset();
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    for (size_t frame = 0; frame < 210; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    for (size_t move = 0; move < 2; move++) {
+        input[0].down = true;
+        for (size_t frame = 0; frame < (move == 0 ? 30 : 8); frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+        input[0].down = false;
+        for (size_t frame = 0; frame < 8; frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+    }
+    CHECK_EQ_INT(Opening_GetView().menu.selection, 2);
+    input[0].ok = true;
+    for (size_t frame = 0; frame < 12; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    PROGRAM_VIEW entered;
+    Program_GetView(&entered);
+    CHECK_EQ_INT(entered.program, PROGRAM_OPENING);
+    CHECK_EQ_INT(Opening_GetView().phase, OPENING_HANDOFF);
+    CHECK_EQ_INT(g_Video->pages[g_Video->visible_page][0] & 14, 8);
+    input[0].ok = false;
+    for (size_t frame = 0; frame < 8; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].cancel = true;
+    for (size_t frame = 0; frame < 8; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    PROGRAM_VIEW held;
+    Program_GetView(&held);
+    CHECK_EQ_INT(held.seed, entered.seed);
+    CHECK(held.count2 > entered.count2);
+    CHECK_EQ_INT(Opening_GetView().phase, OPENING_HANDOFF);
+    input[0].cancel = false;
+    for (size_t frame = 0; frame < 100; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    CHECK_EQ_INT(Opening_GetView().phase, OPENING_IDLE);
+    input[0].ok = true;
+    for (size_t frame = 0; frame < 30; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].ok = false;
+    for (size_t frame = 0; frame < 8; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    CHECK_EQ_INT(Opening_GetView().phase, OPENING_MENU);
+    CHECK_EQ_INT(Opening_GetView().menu.selection, 2);
+    CHECK_EQ_INT(g_FakeShell.save_settings_requests, 0);
+    g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
+    g_Settings = saved;
+    NullShell_CloseFiles();
+}

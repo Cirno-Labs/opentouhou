@@ -1,5 +1,6 @@
 th03_lib = static_library(
   'th03_lib',
+  'assets/music_room.c', 'screens/music_room.c',
   'assets/ending.c', 'screens/ending.c',
   'assets/cutscene.c', 'screens/cutscene.c',
   'assets/game_over.c', 'screens/game_over.c',

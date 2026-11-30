@@ -6,6 +6,7 @@
 #include "th03/assets/ending.h"
 #include "th03/assets/fonts.h"
 #include "th03/assets/game_over.h"
+#include "th03/assets/music_room.h"
 #include "th03/assets/opening.h"
 #include "th03/assets/saves.h"
 #include "th03/assets/scores.h"
@@ -21,6 +22,7 @@
 #include "th03/screens/cutscene.h"
 #include "th03/screens/ending.h"
 #include "th03/screens/game_over.h"
+#include "th03/screens/music_room.h"
 #include "th03/screens/opening.h"
 #include "th03/screens/scores.h"
 #include "th03/screens/selection.h"
@@ -47,6 +49,7 @@ typedef enum {
     PROGRAM_CUTSCENE,
     PROGRAM_ENDING,
     PROGRAM_BONUS,
+    PROGRAM_MUSIC_ROOM,
 } PROGRAM_SCENE;
 
 typedef struct {
@@ -65,6 +68,7 @@ typedef struct {
     PMD_OUTPUT *audio;
     TEXT_FONT font;
     OPENING_ASSETS opening;
+    MUSIC_ROOM_ASSETS music_room;
     SELECTION_ASSETS selection;
     STAGE_INTRO_ASSETS stage_intro;
     BATTLE_ASSETS battle;
@@ -140,6 +144,9 @@ static RESULT M_Init(void)
     MUST(Ending_LoadAssets(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.ending));
+    MUST(MusicRoom_LoadAssets(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
+        &m_Program.music_room));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
@@ -176,6 +183,7 @@ static void M_Selection(const bool story, const uint8_t versus_choice)
 static void M_OpeningProcess(void)
 {
     Selection_Init();
+    MusicRoom_Init();
     Wait_BeginProgram(&m_Program.clock);
     memset(&m_Program.input, 0, sizeof(m_Program.input));
     m_Program.opening_started = false;
@@ -350,7 +358,14 @@ static bool M_Tick(const void *const input)
     const bool interface_input = m_Program.scene != PROGRAM_BATTLE
         && (m_Program.scene != PROGRAM_SELECTION
             || Selection_GetView().kind != SELECTION_TWO_PLAYER);
-    if (m_Program.scene == PROGRAM_SCORES) {
+    if (m_Program.scene == PROGRAM_MUSIC_ROOM) {
+        const MUSIC_ROOM_EVENTS events = MusicRoom_Update(&frame);
+        sensed = events.sensed;
+        if (events.complete) {
+            Opening_Return();
+            m_Program.scene = PROGRAM_TITLE_MENU;
+        }
+    } else if (m_Program.scene == PROGRAM_SCORES) {
         const SCORES_EVENTS events = Scores_Update(&frame);
         sensed = events.sensed;
         save_scores = events.save_scores;
@@ -492,6 +507,10 @@ static bool M_Tick(const void *const input)
             Session_BeginDemo(&m_Program.session);
             M_StageIntro(false);
             sensed = false;
+        } else if (events.action == OPENING_MUSIC) {
+            MusicRoom_Begin(&m_Program.music_room, &m_Program.clock);
+            m_Program.scene = PROGRAM_MUSIC_ROOM;
+            sensed |= MusicRoom_Update(&frame).sensed;
         } else if (events.action == OPENING_SCORES) {
             M_Scores(true);
             sensed = false;

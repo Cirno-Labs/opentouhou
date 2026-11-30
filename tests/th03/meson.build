@@ -1,4 +1,5 @@
 foreach name : [
+  'music_room',
   'campaign',
   'ending',
   'cutscene',
@@ -51,6 +52,7 @@ foreach name : [
   extra_sources = []
   if name == 'program' or name == 'campaign'
     extra_sources = [
+      'fakes/music_room.c',
       'fakes/ending.c',
       'fakes/cutscene.c',
       'fakes/game_over.c',
@@ -220,4 +222,16 @@ test(
   ),
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th03' / 'cutscene_assets'},
+)
+
+test(
+  'th03/music_room_assets',
+  executable(
+    'test_th03_music_room_assets', 'test_th03_music_room_assets.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th03' / 'music_room_assets'},
 )
