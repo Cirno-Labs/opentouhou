@@ -1,7 +1,9 @@
 ; The guest of hooktest.c: a COM program that checks a hidden file, writes
 ; OUT.TXT, draws one text cell and one graphics byte, and counts frames by
 ; polling the GDC's vblank bit, with an IRQ 2 handler that counts VSyncs.
-; Exits with status 7. The table at 102h gives hooktest.c its addresses.
+; Then reads YM2608 timer A's flag after a busy loop and after a halt on
+; the pinned clock. Exits with status 7. The table at 102h gives
+; hooktest.c its addresses.
 
 cpu 386
 org 100h
@@ -13,6 +15,7 @@ table:
     dw regs_value, frames, irqs, limit
     dw site_timer_a_start, site_timer_a_end
     dw site_timer_b_start, site_timer_b_end
+    dw site_pin, site_busy_end, site_pin_halt, busy_status, halt_status
 
 main:
     mov ax, 3d00h
@@ -172,6 +175,36 @@ site_vblank_end:
     mov [0ah * 4], ax
     mov [0ah * 4 + 2], dx
     pop ds
+
+    mov bx, 2730h
+    call fm_write
+    mov bx, 2400h
+    call fm_write
+    mov bx, 2500h
+    call fm_write
+site_pin:
+    mov bx, 2705h
+    call fm_write
+    mov cx, 40
+.busy:
+    push cx
+    xor cx, cx
+.spin:
+    loop .spin
+    pop cx
+    loop .busy
+    mov dx, 188h
+    in al, dx
+    mov [busy_status], al
+site_busy_end:
+    nop
+site_pin_halt:
+    nop
+    mov dx, 188h
+    in al, dx
+    mov [halt_status], al
+    mov bx, 2730h
+    call fm_write
     sti
     mov ax, 4c07h
     int 21h
@@ -210,4 +243,6 @@ regs_value dw 0
 frames dw 0
 irqs dw 0
 limit dw 0ffffh
+busy_status db 0
+halt_status db 0
 old_vector dd 0

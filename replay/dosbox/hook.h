@@ -8,7 +8,11 @@
 // guest addresses, segment * 16 + offset. Emulated time is in microseconds
 // since the emulator started. The header is C and C++.
 
-#define DOSBOX_HOOK_ABI 3
+#define DOSBOX_HOOK_ABI 4
+
+// Gives the instructions that a guest may run on a pinned clock without
+// halting, far more than any frame of a game takes.
+#define DOSBOX_PINNED_LIMIT 4000000000ull
 
 // Names the library's one export, a DOSBOX_ATTACH_FN.
 #define DOSBOX_ATTACH_SYMBOL "Dosbox_Attach"
@@ -85,6 +89,13 @@ typedef struct {
     // page 1, and the sixteen analog palette entries as RGBA bytes. Reads
     // raw VRAM without scroll, text, page selection or display masking.
     void (*read_graphics)(uint8_t *pages, uint8_t *palette);
+    // Moves emulated time on to the next whole millisecond, unless it is
+    // at one, and returns it. From then on, instructions take no emulated
+    // time: time passes only while the CPU halts, through halt or HLT, and
+    // timers and other events run only then. Fails the run once the guest
+    // runs DOSBOX_PINNED_LIMIT instructions without halting. Not valid
+    // within on_timer.
+    uint64_t (*pin_clock)(void);
 } DOSBOX_HOST;
 
 // Holds what the library gives the emulator.

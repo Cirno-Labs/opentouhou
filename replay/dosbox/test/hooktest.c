@@ -15,6 +15,7 @@
 #define M_EXIT_STATUS 7
 #define M_REGS_VALUE 0x1234
 #define M_FLAG_ZERO 0x40
+#define M_PINNED_HALT_US 20000
 
 // Mirrors the table at 102h of hooktest.asm.
 typedef struct {
@@ -29,6 +30,11 @@ typedef struct {
     uint16_t site_timer_a_end;
     uint16_t site_timer_b_start;
     uint16_t site_timer_b_end;
+    uint16_t site_pin;
+    uint16_t site_busy_end;
+    uint16_t site_pin_halt;
+    uint16_t busy_status;
+    uint16_t halt_status;
 } M_TABLE;
 
 typedef struct {
@@ -53,6 +59,8 @@ typedef struct {
     int raises;
     int vblank_ends;
     bool pending_after_raise;
+    uint64_t pinned;
+    bool pin_halted;
 } M_TEST;
 
 static M_TEST m_Test;
@@ -107,6 +115,9 @@ static void M_OnExec(void *context, const char *name, const uint16_t psp)
     m_Test.host->set_site(M_Linear(m_Test.table.site_timer_a_end));
     m_Test.host->set_site(M_Linear(m_Test.table.site_timer_b_start));
     m_Test.host->set_site(M_Linear(m_Test.table.site_timer_b_end));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_pin));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_busy_end));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_pin_halt));
     m_Test.host->own_vsync();
 }
 
@@ -258,6 +269,32 @@ static void M_TimerEnd(const uint32_t clocks, const char *const name)
     M_Check(elapsed >= expected && elapsed <= expected + 10, name);
 }
 
+static void M_OnPinSite(void)
+{
+    const uint64_t before = m_Test.host->now();
+    m_Test.pinned = m_Test.host->pin_clock();
+    printf(
+        "hooktest: pinned at %llu us, %llu us before\n",
+        (unsigned long long)m_Test.pinned, (unsigned long long)before);
+    M_Check(
+        m_Test.pinned % 1000 == 0 && m_Test.pinned >= before
+            && m_Test.pinned < before + 1000
+            && m_Test.host->now() == m_Test.pinned,
+        "pin_clock moves on to a whole millisecond");
+}
+
+static void M_OnPinHaltSite(void)
+{
+    if (!m_Test.pin_halted) {
+        m_Test.pin_halted = true;
+        m_Test.host->halt(m_Test.pinned + M_PINNED_HALT_US);
+        return;
+    }
+    M_Check(
+        m_Test.host->now() == m_Test.pinned + M_PINNED_HALT_US,
+        "a halt moves the pinned clock to its deadline");
+}
+
 static void M_OnSite(void *context, const uint32_t address)
 {
     if (address == M_Linear(m_Test.table.site_regs)) {
@@ -274,6 +311,14 @@ static void M_OnSite(void *context, const uint32_t address)
         M_TimerEnd(144 * 1024, "YM2608 timer A");
     } else if (address == M_Linear(m_Test.table.site_timer_b_end)) {
         M_TimerEnd(2304 * 256, "YM2608 timer B");
+    } else if (address == M_Linear(m_Test.table.site_pin)) {
+        M_OnPinSite();
+    } else if (address == M_Linear(m_Test.table.site_busy_end)) {
+        M_Check(
+            m_Test.host->now() == m_Test.pinned,
+            "the pinned clock stands still while the guest runs");
+    } else if (address == M_Linear(m_Test.table.site_pin_halt)) {
+        M_OnPinHaltSite();
     }
 }
 
@@ -308,6 +353,15 @@ static void M_OnExit(void *context, const uint16_t psp, const uint8_t status)
         "frames follow raise_vsync");
     M_Check(irqs == M_FRAMES, "raise_vsync raises IRQ 2");
     M_Check(m_Test.pending_after_raise, "vsync_pending");
+    uint8_t busy_status;
+    uint8_t halt_status;
+    m_Test.host->read(
+        M_Linear(m_Test.table.busy_status), &busy_status, sizeof(busy_status));
+    m_Test.host->read(
+        M_Linear(m_Test.table.halt_status), &halt_status, sizeof(halt_status));
+    M_Check(
+        (busy_status & 1) == 0 && (halt_status & 1) != 0,
+        "timers run on the pinned clock only while the CPU halts");
     M_Check(
         M_FileHolds(m_Test.overlay, "OUT.TXT", "1"),
         "hidden file and overlay write");

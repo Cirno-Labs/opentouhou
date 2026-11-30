@@ -48,6 +48,12 @@ static bool m_Quit = false;
 static int m_Status = 0;
 static bool m_InStart = false;
 static pic_tickindex_t m_TimerPeriod = 0;
+// Holds the pinned clock as a tick and the cycles into it, and the
+// instructions run since the CPU last halted.
+static bool m_Pinned = false;
+static Bitu m_PinnedTick = 0;
+static Bits m_PinnedCycles = 0;
+static uint64_t m_Busy = 0;
 
 static void M_Read(uint32_t address, void *out, size_t size)
 {
@@ -168,8 +174,23 @@ static void M_Halt(uint64_t deadline)
     m_Halted = true;
 }
 
+// Returns the cycles from the start of the current tick to the pinned
+// clock.
+static Bits M_PinnedIndex(void)
+{
+    return (Bits)(m_PinnedTick - PIC_Ticks) * CPU_CycleMax + m_PinnedCycles;
+}
+
+static void M_HoldClock(void)
+{
+    CPU_Cycles = CPU_CycleMax - CPU_CycleLeft - M_PinnedIndex();
+}
+
 static uint64_t M_Now(void)
 {
+    if (m_Pinned && cpudecoder == &CPU_Core_Normal_Run) {
+        M_HoldClock();
+    }
     return (uint64_t)floor(PIC_FullIndex() * 1000.0);
 }
 
@@ -228,6 +249,16 @@ static void M_SetTimer(uint64_t period)
     }
 }
 
+static uint64_t M_PinClock(void)
+{
+    m_PinnedTick = PIC_Ticks + (PIC_TickIndexND() > 0 ? 1 : 0);
+    m_PinnedCycles = 0;
+    m_Pinned = true;
+    m_Busy = 0;
+    M_HoldClock();
+    return (uint64_t)m_PinnedTick * 1000;
+}
+
 static const DOSBOX_HOST m_Host = {
     DOSBOX_HOOK_ABI,
     M_Read,
@@ -247,6 +278,7 @@ static const DOSBOX_HOST m_Host = {
     M_Quit,
     M_SetTimer,
     Harness_ReadGraphics,
+    M_PinClock,
 };
 
 // Ends emulation through DOSBox-X's kill switch once quit was called.
@@ -332,6 +364,33 @@ bool Harness_Site(uint32_t address)
         return true;
     }
     return m_RegsSet;
+}
+
+void Harness_Decoded(bool busy)
+{
+    if (!m_Pinned) {
+        return;
+    }
+    if (!busy) {
+        m_PinnedTick = PIC_Ticks;
+        m_PinnedCycles = PIC_TickIndexND();
+        m_Busy = 0;
+        return;
+    }
+    const Bits ran = PIC_TickIndexND() - M_PinnedIndex();
+    if (ran > 0) {
+        m_Busy += (uint64_t)ran;
+    }
+    M_HoldClock();
+    if (m_Busy >= DOSBOX_PINNED_LIMIT) {
+        fprintf(stderr,
+            "harness: the guest ran %llu instructions on the pinned clock "
+            "without halting, at %04x:%04x\n",
+            (unsigned long long)m_Busy, (unsigned)SegValue(cs),
+            (unsigned)reg_ip);
+        M_Quit(2);
+        M_CheckQuit();
+    }
 }
 
 void Harness_Start(void)

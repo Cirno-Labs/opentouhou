@@ -66,6 +66,36 @@ index 8128a92..9e8fc8a 100644
  
  	FILE* create_file_in_overlay(const char* dos_filename, char const* mode);
  	Bits UnMount(void) override;
+diff --git a/src/dosbox.cpp b/src/dosbox.cpp
+index 0a86b71..3378744 100644
+--- a/src/dosbox.cpp
++++ b/src/dosbox.cpp
+@@ -82,6 +82,7 @@
+ #include "parport.h"
+ #include "keyboard.h"
+ #include "clockdomain.h"
++#include "host.h"
+ 
+ #if __APPLE__ && __MAC_OS_X_VERSION_MIN_REQUIRED < 101200
+ /* FIX_ME: A workaround to avoid build error. Change version to 101300 if error occurs for Sierra (10.12) */
+@@ -478,7 +479,9 @@ static Bitu Normal_Loop(void) {
+ 
+                 saved_allow = dosbox_allow_nonrecursive_page_fault;
+                 dosbox_allow_nonrecursive_page_fault = true;
++                const bool harness_busy = cpudecoder == &CPU_Core_Normal_Run;
+                 ret = (*cpudecoder)();
++                Harness_Decoded(harness_busy);
+                 dosbox_allow_nonrecursive_page_fault = saved_allow;
+ 
+                 if (GCC_UNLIKELY(ret<0))
+@@ -494,6 +497,7 @@ static Bitu Normal_Loop(void) {
+ 
+                     dosbox_allow_nonrecursive_page_fault = false;
+                     Bitu blah = (*CallBack_Handlers[ret])();
++                    Harness_Decoded(harness_busy);
+                     dosbox_allow_nonrecursive_page_fault = saved_allow;
+ 
+                     last_callback = p_last_callback;
 diff --git a/src/gui/sdlmain.cpp b/src/gui/sdlmain.cpp
 index 719e5ed..ce6e67c 100644
 --- a/src/gui/sdlmain.cpp
