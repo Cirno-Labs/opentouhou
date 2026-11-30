@@ -167,6 +167,18 @@ void Video_CopyWord(
     const size_t swap = ((source ^ destination) & 1) * 8;
     for (size_t pixel = 0; pixel < 16; pixel++) {
         output[pixel] = (output[pixel] & keep) | (pixels[pixel ^ swap] & take);
+        m_Video.copy_latch[pixel] = pixels[pixel ^ (source & 1) * 8];
+    }
+}
+
+void Video_WriteCopyLatch(const uint16_t destination)
+{
+    ASSERT((uint32_t)destination * 8 + 16 <= VIDEO_PAGE_SIZE);
+    uint8_t *const output =
+        m_Pages[m_Video.drawing_page] + (size_t)destination * 8;
+    const size_t swap = (destination & 1) * 8;
+    for (size_t pixel = 0; pixel < 16; pixel++) {
+        output[pixel] = m_Video.copy_latch[pixel ^ swap];
     }
 }
 
