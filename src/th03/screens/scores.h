@@ -1,6 +1,6 @@
 #pragma once
 
-// Shows the selected rank's score table, release/press gate and fades.
+// Shows the selected rank's scores and qualifying name entry with fades.
 // The program owns assets and persistence after the returned save event.
 
 #include "th03/assets/saves.h"

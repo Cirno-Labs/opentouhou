@@ -166,12 +166,14 @@ static void M_StageIntro(const bool fresh)
     m_Program.scene = PROGRAM_STAGE_INTRO;
 }
 
-static void M_Scores(void)
+static void M_Scores(const bool view)
 {
     Audio_StopSong();
     Shell_RequestSaveSettings();
-    m_Program.session.show_scores = true;
-    m_Program.session.stage = 255;
+    m_Program.session.show_scores = view;
+    if (view) {
+        m_Program.session.stage = 255;
+    }
     Wait_BeginProgram(&m_Program.clock);
     memset(&m_Program.input, 0, sizeof(m_Program.input));
     Scores_Begin(
@@ -284,6 +286,11 @@ static bool M_Tick(const void *const input)
                 m_Program.session.paletted[1] =
                     m_Program.session.opponents[m_Program.session.stage];
                 M_StageIntro(false);
+            } else if (
+                events.result == GAMEPLAY_COMPLETE
+                && m_Program.session.mode == SESSION_STORY
+                && m_Program.session.winner != 0) {
+                M_Scores(false);
             } else {
                 m_Program.program = PROGRAM_OPENING;
                 M_Opening();
@@ -323,7 +330,7 @@ static bool M_Tick(const void *const input)
             M_StageIntro(false);
             sensed = false;
         } else if (events.action == OPENING_SCORES) {
-            M_Scores();
+            M_Scores(true);
             sensed = false;
         }
     }
