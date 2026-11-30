@@ -60,6 +60,7 @@ typedef struct {
     int16_t height_offset;
     int16_t secondary_y;
     uint16_t keys;
+    bool key_held;
     uint8_t back;
     uint8_t segment;
     uint8_t secondary_slot;
@@ -436,7 +437,12 @@ static void M_DrawFrame(const INPUT_FRAME *const input)
         M_Picture(192, 240, 9, strength);
     }
     if (m_Ending.staff == STAFF_VERDICT) {
-        m_Ending.keys = input->single | input->players[0];
+        const uint16_t keys = input->single | input->players[0];
+        m_Ending.keys =
+            m_Ending.session->options.fix_debouncing && m_Ending.key_held
+            ? 0
+            : keys;
+        m_Ending.key_held = keys != 0;
     }
     M_Snow();
     if (m_Ending.auto_adjust && m_Ending.clock->count1 > 1) {
@@ -514,6 +520,7 @@ static void M_Present(void)
         }
         Video_AccessPage(m_Ending.back);
         m_Ending.staff = STAFF_VERDICT;
+        m_Ending.key_held = true;
         m_Ending.frame = 0;
     }
 }

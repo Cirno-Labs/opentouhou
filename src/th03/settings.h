@@ -9,6 +9,7 @@ typedef struct {
     int32_t music;
     int32_t keys;
     int32_t rank;
+    bool fix_debouncing;
 } SETTINGS;
 
 extern SETTINGS g_Settings;

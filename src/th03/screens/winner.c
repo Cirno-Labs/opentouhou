@@ -35,6 +35,7 @@ typedef struct {
     uint8_t palette;
     uint8_t message;
     uint8_t cel;
+    bool input_locked;
 } WINNER;
 
 static WINNER m_Winner;
@@ -68,6 +69,7 @@ void Winner_Begin(
     m_Winner.assets = assets;
     m_Winner.portraits = portraits;
     m_Winner.clock = clock;
+    m_Winner.input_locked = session->options.fix_debouncing;
     m_Winner.character = (uint8_t)character;
     m_Winner.palette = (played[session->winner] - 1) & 1;
     m_Winner.message = session->winner == 0 && session->stage == 6 ? 9
@@ -176,7 +178,9 @@ WINNER_EVENTS Winner_Update(const INPUT_FRAME *const input)
                 return events;
             }
             events.sensed = true;
-            if ((input->single | input->players[0]) != 0) {
+            const bool pressed = (input->single | input->players[0]) != 0;
+            m_Winner.input_locked &= pressed;
+            if (pressed && !m_Winner.input_locked) {
                 M_Fade(WINNER_BLACK_OUT, PALETTE_BLACK_OUT, 1);
             } else {
                 Wait_Delay(&m_Winner.wait, m_Winner.clock, 1);

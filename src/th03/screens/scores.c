@@ -272,6 +272,7 @@ void Scores_Begin(
     m_Scores.seed = session->seed;
     m_Scores.place = M_Insert();
     m_Scores.name_first = true;
+    m_Scores.enter_locked = session->options.fix_debouncing;
     Audio_LoadSong(MUSIC_SCORE);
     Audio_StartSong();
     Video_SetMode(VIDEO_400_LINES);

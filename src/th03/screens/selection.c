@@ -245,6 +245,7 @@ void Selection_Begin(
     for (uint8_t i = 0; i < 2; i++) {
         const int32_t character = Session_Character(session->paletted[i]);
         m_Selection.selected[i] = character < 0 ? 0 : (uint8_t)character;
+        m_Selection.locked[i] |= session->options.fix_debouncing;
     }
     if (kind == SELECTION_STORY) {
         m_Selection.selected[0] = 0;
@@ -322,6 +323,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
             if (state->kind == SELECTION_VERSUS_CPU && state->active_player == 0
                 && state->confirmed[0] && state->fade > 12) {
                 state->active_player = 1;
+                state->locked[1] |= state->session->options.fix_debouncing;
                 state->fade = 0;
                 state->phase = SELECTION_RENDER;
                 break;

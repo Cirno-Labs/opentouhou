@@ -139,6 +139,7 @@ TEST(controlled_clears_cover_all_characters_registration_and_bonus_branches)
 {
     const SETTINGS saved = g_Settings;
     g_Settings.music = 0;
+    g_Settings.fix_debouncing = false;
     for (uint8_t character = 0; character < 9; character++) {
         M_Clear(character, 3);
     }

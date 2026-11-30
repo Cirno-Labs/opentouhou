@@ -234,3 +234,29 @@ TEST(caption_event_precedes_input_and_resumes_on_the_same_poll_once)
     CHECK(!Winner_Update(&input).caption_ready);
     Arena_Free(&fixture.arena);
 }
+
+TEST(debouncing_ignores_the_battle_key_until_release_and_a_fresh_press)
+{
+    for (size_t fix = 0; fix < 2; fix++) {
+        FIXTURE fixture;
+        M_Init(&fixture);
+        fixture.session.options.fix_debouncing = fix != 0;
+        Winner_Begin(
+            &fixture.assets, &fixture.portraits, &fixture.session,
+            fixture.session.paletted, &fixture.clock);
+        bool complete = false;
+        for (size_t edge = 0; edge < 250; edge++) {
+            complete |= M_Edge(&fixture, GAME_KEY_SHOT).complete;
+        }
+        CHECK_EQ_INT(complete, fix == 0);
+        if (fix != 0) {
+            CHECK(!M_Edge(&fixture, 0).complete);
+            CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+            for (size_t edge = 0; edge < 18; edge++) {
+                complete |= M_Edge(&fixture, GAME_KEY_SHOT).complete;
+            }
+            CHECK(complete);
+        }
+        Arena_Free(&fixture.arena);
+    }
+}

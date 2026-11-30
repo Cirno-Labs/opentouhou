@@ -270,3 +270,46 @@ TEST(late_cpu_confirmation_switches_player_before_tail)
     CHECK_EQ_INT(fixture.session.seed, seed + 1);
     Arena_Free(&fixture.arena);
 }
+
+TEST(debouncing_keeps_two_player_confirmations_independent)
+{
+    FIXTURE fixture;
+    M_Init(&fixture, SELECTION_TWO_PLAYER);
+    fixture.session.options.fix_debouncing = true;
+    Selection_Begin(
+        &fixture.assets, fixture.gaiji, &fixture.session, &fixture.clock,
+        SELECTION_TWO_PLAYER);
+    const INPUT_FRAME both = { .players = { GAME_KEY_SHOT, GAME_KEY_SHOT } };
+    M_Edges(&fixture, 60, both);
+    CHECK_EQ_INT(fixture.session.paletted[0], 0);
+    CHECK_EQ_INT(fixture.session.paletted[1], 0);
+    M_Edges(&fixture, 6, (INPUT_FRAME) { .players = { 0, GAME_KEY_SHOT } });
+    M_Edges(&fixture, 30, both);
+    CHECK_EQ_INT(fixture.session.paletted[0], 1);
+    CHECK_EQ_INT(fixture.session.paletted[1], 0);
+    M_Edges(&fixture, 6, (INPUT_FRAME) { .players = { GAME_KEY_SHOT, 0 } });
+    M_Edges(&fixture, 30, both);
+    CHECK_EQ_INT(fixture.session.paletted[1], 2);
+    Arena_Free(&fixture.arena);
+}
+
+TEST(debouncing_requires_a_new_cpu_opponent_confirmation)
+{
+    FIXTURE fixture;
+    M_Init(&fixture, SELECTION_VERSUS_CPU);
+    fixture.session.options.fix_debouncing = true;
+    Selection_Begin(
+        &fixture.assets, fixture.gaiji, &fixture.session, &fixture.clock,
+        SELECTION_VERSUS_CPU);
+    const INPUT_FRAME held = { .single = GAME_KEY_SHOT };
+    M_Edges(&fixture, 70, held);
+    CHECK_EQ_INT(fixture.session.paletted[0], 0);
+    M_Edges(&fixture, 6, (INPUT_FRAME) {});
+    M_Edges(&fixture, 100, held);
+    CHECK_EQ_INT(fixture.session.paletted[0], 1);
+    CHECK_EQ_INT(fixture.session.paletted[1], 0);
+    M_Edges(&fixture, 6, (INPUT_FRAME) {});
+    M_Edges(&fixture, 30, held);
+    CHECK_EQ_INT(fixture.session.paletted[1], 2);
+    Arena_Free(&fixture.arena);
+}

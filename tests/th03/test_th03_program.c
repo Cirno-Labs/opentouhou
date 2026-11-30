@@ -22,6 +22,12 @@
 
 #include <SDL3/SDL.h>
 
+static RESULT M_InitReference(void)
+{
+    g_Settings.fix_debouncing = false;
+    return g_GameDesc.init();
+}
+
 static size_t m_Starts;
 static size_t m_Edges;
 static SESSION *m_Session;
@@ -55,7 +61,7 @@ TEST(startup_ticks_and_shutdown_repeat)
 {
     for (size_t run = 0; run < 2; run++) {
         FakeShell_Reset();
-        CHECK(Result_Ignore(g_GameDesc.init()));
+        CHECK(Result_Ignore(M_InitReference()));
         INPUT_SAMPLE samples[2] = {};
         for (size_t i = 0; i < 60; i++) {
             samples[0].frame_microseconds += 16667;
@@ -102,7 +108,7 @@ TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
 {
     FakeShell_Reset();
     CHECK(Result_Ignore(Audio_Init()));
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE samples[2] = {};
     samples[0].origin_microseconds = 1000000;
     samples[0].frame_microseconds = 1000000;
@@ -137,10 +143,10 @@ TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
 TEST(failed_startup_can_be_shutdown_and_retried)
 {
     g_Settings.rank = 4;
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     g_Settings.rank = 0;
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     CHECK_EQ_INT(g_GameDesc.data_file_count, 2);
     CHECK_EQ_STR(g_GameDesc.data_files[0], "夢時空1.DAT");
@@ -150,12 +156,12 @@ TEST(failed_startup_can_be_shutdown_and_retried)
 TEST(archive_failure_is_reported_before_the_program_can_tick)
 {
     fake_DataFailure = true;
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     CHECK(!g_GameDesc.tick(input));
     g_GameDesc.shutdown();
     fake_DataFailure = false;
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
@@ -163,11 +169,11 @@ TEST(archive_failure_is_reported_before_the_program_can_tick)
 TEST(music_load_failure_can_be_shutdown_and_retried)
 {
     fake_MusicFailure = true;
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     g_GameDesc.shutdown();
     fake_MusicFailure = false;
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
@@ -175,12 +181,12 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
 TEST(invalid_scores_fail_before_the_program_can_tick_and_allow_retry)
 {
     fake_ScoresFailure = true;
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_InitReference()));
     INPUT_SAMPLE samples[2] = {};
     CHECK(!g_GameDesc.tick(samples));
     g_GameDesc.shutdown();
     fake_ScoresFailure = false;
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
@@ -189,7 +195,7 @@ TEST(unlocks_are_loaded_into_the_resident_session)
 {
     Hooks_Set((HOOKS) { .on_start = M_Capture });
     fake_CharactersUnlocked = true;
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     CHECK(g_GameDesc.tick(input));
     CHECK(m_Session->characters_unlocked);
@@ -204,7 +210,7 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     const SETTINGS saved = g_Settings;
     fake_ImportSettings = true;
     Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     CHECK(g_GameDesc.tick(input));
     CHECK_EQ_INT(m_Session->options.music, 0);
@@ -224,7 +230,7 @@ TEST(score_view_handoff_saves_once_and_returns_to_a_fresh_opening_process)
     FakeShell_Reset();
     fake_ScoresSaved = 0;
     Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     for (size_t frame = 0; frame < 210; frame++) {
         CHECK(g_GameDesc.tick(input));
@@ -277,7 +283,7 @@ TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
     m_Starts = 0;
     m_Edges = 0;
     Hooks_Set((HOOKS) { .on_start = M_Start, .on_vsync = M_VSync });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE samples[2] = {};
     samples[0].p1_up = true;
     samples[0].shot = true;
@@ -304,7 +310,7 @@ TEST(versus_restart_skips_title_and_cancel_returns_to_cold_title)
 {
     FakeShell_Reset();
     Hooks_Set((HOOKS) { .on_start = M_StartVersus });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     CHECK(g_GameDesc.tick(input));
     PROGRAM_VIEW view;
@@ -330,7 +336,7 @@ TEST(main_story_handoff_and_cancel_resume_the_opening_process)
 {
     FakeShell_Reset();
     Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     for (size_t i = 0; i < 210; i++) {
         CHECK(g_GameDesc.tick(input));
@@ -363,7 +369,7 @@ TEST(story_selection_completes_into_mainl_with_fresh_replay_clock_and_input)
 {
     FakeShell_Reset();
     Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     for (size_t i = 0; i < 210; i++) {
         CHECK(g_GameDesc.tick(input));
@@ -398,7 +404,7 @@ TEST(story_intro_hands_off_to_a_native_battle_that_accepts_player_controls)
 {
     FakeShell_Reset();
     Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     for (size_t i = 0; i < 210; i++) {
         CHECK(g_GameDesc.tick(input));
@@ -439,7 +445,7 @@ TEST(controlled_loss_runs_winner_before_story_scores_or_versus_selection)
         FakeShell_Reset();
         fake_ScoresSaved = 0;
         Hooks_Set((HOOKS) { .on_start = M_Capture });
-        CHECK(Result_Ignore(g_GameDesc.init()));
+        CHECK(Result_Ignore(M_InitReference()));
         INPUT_SAMPLE input[2] = {};
         for (size_t frame = 0; frame < 210; frame++) {
             CHECK(g_GameDesc.tick(input));
@@ -550,7 +556,7 @@ TEST(controlled_story_wins_prepare_the_next_background_or_play_each_dialogue)
     for (int32_t part = -1; part < 2; part++) {
         FakeShell_Reset();
         Hooks_Set((HOOKS) { .on_start = M_Capture });
-        CHECK(Result_Ignore(g_GameDesc.init()));
+        CHECK(Result_Ignore(M_InitReference()));
         INPUT_SAMPLE input[2] = {};
         for (size_t frame = 0; frame < 210; frame++) {
             CHECK(g_GameDesc.tick(input));
@@ -648,7 +654,7 @@ TEST(music_room_returns_to_the_same_opening_menu_iteration)
     g_Settings.music = 0;
     FakeShell_Reset();
     Hooks_Set((HOOKS) { .on_start = M_Capture });
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     for (size_t frame = 0; frame < 210; frame++) {
         CHECK(g_GameDesc.tick(input));
@@ -706,4 +712,47 @@ TEST(music_room_returns_to_the_same_opening_menu_iteration)
     Hooks_Set((HOOKS) {});
     g_Settings = saved;
     NullShell_CloseFiles();
+}
+
+TEST(native_debouncing_blocks_held_shot_across_menu_and_selection_entries)
+{
+    const SETTINGS saved = g_Settings;
+    FakeShell_Reset();
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    g_Settings.music = 0;
+    g_Settings.fix_debouncing = true;
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    for (size_t frame = 0; frame < 210; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].shot = true;
+    for (size_t frame = 0; frame < 200; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    CHECK_EQ_INT(m_Session->mode, SESSION_NONE);
+    CHECK_EQ_INT(m_Session->paletted[0], 0);
+    input[0].shot = false;
+    for (size_t frame = 0; frame < 6; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].shot = true;
+    for (size_t frame = 0; frame < 100; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    CHECK_EQ_INT(m_Session->mode, SESSION_STORY);
+    CHECK_EQ_INT(m_Session->paletted[0], 0);
+    input[0].shot = false;
+    for (size_t frame = 0; frame < 6; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].shot = true;
+    for (size_t frame = 0; frame < 100; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    CHECK_EQ_INT(m_Session->paletted[0], 1);
+    g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
+    NullShell_CloseFiles();
+    g_Settings = saved;
 }

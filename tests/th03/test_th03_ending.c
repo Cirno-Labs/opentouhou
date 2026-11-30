@@ -183,3 +183,27 @@ TEST(battle_mode_entry_clears_all_four_hundred_rows_before_the_story_snapshot)
     CHECK_EQ_INT(g_Video->pages[1][350 * 640 + 100], 14);
     Arena_Free(&fixture.arena);
 }
+
+TEST(debouncing_does_not_queue_a_verdict_key_held_across_the_lockout)
+{
+    FIXTURE fixture;
+    M_Begin(&fixture);
+    fixture.session.options.fix_debouncing = true;
+    for (size_t edge = 1; edge < 5350; edge++) {
+        CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+    }
+    CHECK(!M_Edge(&fixture, 0).complete);
+    for (size_t edge = 5351; edge < 6000; edge++) {
+        CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+    }
+    CHECK_EQ_INT(m_FadeCount, 1);
+    M_Edge(&fixture, 0);
+    bool complete = false;
+    for (size_t edge = 0; edge < 210; edge++) {
+        complete |= M_Edge(&fixture, GAME_KEY_SHOT).complete;
+    }
+    CHECK(complete);
+    CHECK_EQ_INT(m_FadeCount, 2);
+    CHECK_EQ_INT(m_Fades[1], 8);
+    Arena_Free(&fixture.arena);
+}

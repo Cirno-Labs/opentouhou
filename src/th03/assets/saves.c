@@ -238,7 +238,7 @@ static void M_DefaultScores(HIGH_SCORES *const scores)
 static RESULT M_ReadSettings(READER *const reader, SETTINGS *const out)
 {
     FAIL_IF(Reader_Remaining(reader) != 8, "Invalid YUME.CFG size");
-    SETTINGS settings = {};
+    SETTINGS settings = *out;
     settings.music = Reader_ReadU8(reader);
     settings.keys = Reader_ReadU8(reader);
     settings.rank = Reader_ReadU8(reader);

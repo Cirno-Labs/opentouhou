@@ -30,6 +30,7 @@ typedef struct {
     GAME_OVER_RESULT result;
     bool selected;
     bool held;
+    bool confirm_locked;
 } GAME_OVER;
 
 static GAME_OVER m_GameOver;
@@ -87,6 +88,7 @@ void GameOver_Begin(
     m_GameOver.session = session;
     m_GameOver.clock = clock;
     m_GameOver.selected = true;
+    m_GameOver.confirm_locked = session->options.fix_debouncing;
     memset(session->scores, 0, sizeof(session->scores));
     if (session->credits == 0) {
         M_Background(&assets->over);
@@ -159,7 +161,9 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
                 M_Choices();
             }
             m_GameOver.held = direction;
-            if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
+            const bool confirm = (keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0;
+            m_GameOver.confirm_locked &= confirm;
+            if (confirm && !m_GameOver.confirm_locked) {
                 if (m_GameOver.selected) {
                     m_GameOver.session->credits--;
                     Draw_BoxFill(&m_Screen, 576, 371, 592, 387, 0);

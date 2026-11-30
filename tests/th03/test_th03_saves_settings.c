@@ -153,3 +153,42 @@ TEST(native_settings_restart_excludes_transient_dos_key_mode)
     Mem_Free(path);
     M_Close(&fixture);
 }
+
+TEST(confirmation_debouncing_defaults_on_and_persists_its_native_option)
+{
+    SETTINGS settings = {};
+    Config_SetDefaults(&g_SettingsSchema, &settings);
+    CHECK(settings.fix_debouncing);
+    settings.fix_debouncing = false;
+    INI *ini;
+    CHECK(Result_Ignore(Ini_Parse("", 0, &g_HeapAllocator, &ini)));
+    Config_Save(&g_SettingsSchema, ini, &settings);
+    CHECK_EQ_STR(Ini_Get(ini, "fixes", "debouncing"), "false");
+    SETTINGS reloaded = {};
+    Config_Load(&g_SettingsSchema, ini, &reloaded);
+    CHECK(!reloaded.fix_debouncing);
+    Ini_Free(ini);
+}
+
+TEST(original_import_preserves_native_fixes_on_success_and_failure)
+{
+    for (size_t fix = 0; fix < 2; fix++) {
+        FIXTURE fixture = M_Open();
+        uint8_t bytes[] = { 1, 2, 3, 0, 0, 0, 0, 0 };
+        M_Write(fixture.original, "YUME.CFG", bytes, sizeof(bytes));
+        SETTINGS settings = { .fix_debouncing = fix != 0 };
+        CHECK(Result_Ignore(M_Import(&fixture, &settings)));
+        CHECK_EQ_INT(settings.music, 1);
+        CHECK_EQ_INT(settings.keys, 2);
+        CHECK_EQ_INT(settings.rank, 3);
+        CHECK_EQ_INT(settings.fix_debouncing, fix != 0);
+        bytes[0] = 3;
+        M_Write(fixture.original, "YUME.CFG", bytes, sizeof(bytes));
+        CHECK(!Result_Ignore(M_Import(&fixture, &settings)));
+        CHECK_EQ_INT(settings.music, 1);
+        CHECK_EQ_INT(settings.keys, 2);
+        CHECK_EQ_INT(settings.rank, 3);
+        CHECK_EQ_INT(settings.fix_debouncing, fix != 0);
+        M_Close(&fixture);
+    }
+}
