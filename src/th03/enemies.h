@@ -22,7 +22,8 @@ void Enemies_BeginRound(RANDOM *random, bool retry);
 void Enemies_UpdateFormations(uint8_t round_speed, bool intro_active);
 
 // Runs movement scripts and recounts running enemies, including scripts
-// awaiting SPAWN. Does not perform combat or advance explosion states.
+// awaiting SPAWN, and stamps spawned enemies into the current collision
+// maps. Does not perform combat or advance explosion states.
 void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2]);
 
 // Draws spawned enemies from the selected decoded 640x192 ENEMY picture,
