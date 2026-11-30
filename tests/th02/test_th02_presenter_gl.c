@@ -151,8 +151,8 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
         }
     }
     Mem_Free(expected);
-    Present_Close();
-    Present_Close();
+    Present_Shutdown();
+    Present_Shutdown();
     Arena_Free(&arena);
 }
 
@@ -227,6 +227,6 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
         CHECK(TestTram_Equals(&before));
     }
     Mem_Free(expected);
-    Present_Close();
+    Present_Shutdown();
     Arena_Free(&arena);
 }

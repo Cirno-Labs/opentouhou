@@ -645,7 +645,7 @@ OPENING_EVENTS Opening_Update(
     };
 }
 
-void Opening_Shutdown(void)
+void Opening_End(void)
 {
     memset(&m_Opening, 0, sizeof(m_Opening));
     Title_Init();

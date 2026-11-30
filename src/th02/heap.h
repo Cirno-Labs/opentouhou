@@ -7,14 +7,14 @@
 
 #include "core/base/result.h"
 
-// Lays out the run's allocations; Heap_Shutdown ends it.
+// Lays out the run's allocations; Heap_End ends it.
 void Heap_Begin(
     const GAMEPLAY_ASSETS *assets, const BOMB_ASSETS *bomb, bool demo);
 
 // Replaces the previous stage's allocations; a no-op outside a run.
 void Heap_LoadStage(const STAGE_ASSETS *stage, const PATTERN_BANK *patterns);
 
-void Heap_Shutdown(void);
+void Heap_End(void);
 
 // Frees slots 128 and up and reallocates them for patterns, as retail's
 // stage-local pattern bank does; a no-op outside a run.

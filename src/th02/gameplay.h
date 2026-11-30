@@ -39,4 +39,4 @@ void Gameplay_EndCredit(bool resume);
 GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *input);
 
 // Drops the borrowed session and assets.
-void Gameplay_Shutdown(void);
+void Gameplay_End(void);

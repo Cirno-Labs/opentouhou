@@ -41,7 +41,7 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     FontRegistry_AddFile("font.rom", "test", bytes, 288768);
     Mem_Free(bytes);
     TEXT_FONT font;
-    CHECK(Result_Ignore(Fonts_Open(&font)));
+    CHECK(Result_Ignore(Fonts_Load(&font)));
     ARENA arena;
     Arena_Init(&arena, "text font integration", 1024 * 1024);
     const uint8_t field[] = { 'A', 0x81, 0xe0, 0x87, 0x90 };
@@ -71,7 +71,7 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     CHECK_EQ_INT(pixels[27], 8);
     CHECK_EQ_INT(pixels[38], 8);
     Mem_Free(pixels);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     CHECK(font.rom == nullptr);
     FontRegistry_Reset(false);
     Video_Init(Arena_Allocator(&arena));
@@ -108,7 +108,7 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     FontRegistry_AddFile("shnmk16.bdf", "test", full, sizeof(full) - 1);
     FontRegistry_AddFile("shnm8x16r.bdf", "test", half, sizeof(half) - 1);
     TEXT_FONT font;
-    CHECK(Result_Ignore(Fonts_Open(&font)));
+    CHECK(Result_Ignore(Fonts_Load(&font)));
     const FONTS_TRAM_LOADER font_view = Fonts_GetTramLoader(&font);
     CHECK_EQ_INT(font_view.row(font_view.context, 'A', false, 0), 0xa500);
     const FONTS_GLYPH_LOADER graphics = Fonts_GetGlyphLoader(&font);
@@ -116,7 +116,7 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     const FONTS_CHARACTER character = { 0x0941, false, "A", 1 };
     CHECK(Result_Ignore(graphics.load(graphics.context, &character, rows)));
     CHECK_EQ_INT(rows[0], 0xa500);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     FontRegistry_Reset(false);
 }
 
@@ -124,13 +124,13 @@ TEST(missing_fonts_and_unsupported_graphics_selectors_fail_explicitly)
 {
     FontRegistry_Reset(false);
     TEXT_FONT font;
-    CHECK(!Result_Ignore(Fonts_Open(&font)));
+    CHECK(!Result_Ignore(Fonts_Load(&font)));
     CHECK(font.rom == nullptr);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     uint8_t *const bytes = Mem_AllocZ(288768);
     FontRegistry_AddFile("FONT.ROM", "test", bytes, 288768);
     Mem_Free(bytes);
-    CHECK(Result_Ignore(Fonts_Open(&font)));
+    CHECK(Result_Ignore(Fonts_Load(&font)));
     ARENA arena;
     Arena_Init(&arena, "invalid text font selector", 8192);
     const uint8_t field[] = { 0xf0, 0x40 };
@@ -139,7 +139,7 @@ TEST(missing_fonts_and_unsupported_graphics_selectors_fail_explicitly)
         &font, field, sizeof(field), Arena_Allocator(&arena), &text)));
     CHECK_EQ_INT(arena.used, 0);
     CHECK(text.glyphs == nullptr && text.cells.text == nullptr);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     FontRegistry_Reset(false);
     Arena_Free(&arena);
 }

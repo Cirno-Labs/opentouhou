@@ -222,7 +222,7 @@ void Heap_LoadStage(
     M_CloseFile();
 }
 
-void Heap_Shutdown(void)
+void Heap_End(void)
 {
     memset(&m_Heap, 0, sizeof(m_Heap));
 }

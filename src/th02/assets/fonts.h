@@ -36,9 +36,9 @@ typedef struct {
 
 // Opens the first of FONT.ROM, NEC.BMP, ANEX86.BMP, FREECG98.BMP and the
 // BDF pair.
-RESULT Fonts_Open(TEXT_FONT *font);
+RESULT Fonts_Load(TEXT_FONT *font);
 
-void Fonts_Close(TEXT_FONT *font);
+void Fonts_Free(TEXT_FONT *font);
 
 // Returns the text RAM font, valid until Close; invalid cells are blank.
 FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font);

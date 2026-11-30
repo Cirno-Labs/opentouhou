@@ -521,7 +521,7 @@ void Gameplay_Begin(
     const bool fix_bomb_transition_overread,
     const uint8_t *const bomb_transition_tail)
 {
-    Heap_Shutdown();
+    Heap_End();
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.session = session;
     m_Gameplay.source_assets = assets;
@@ -653,9 +653,9 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
     return M_Result();
 }
 
-void Gameplay_Shutdown(void)
+void Gameplay_End(void)
 {
-    Heap_Shutdown();
+    Heap_End();
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     Pause_Init();
 }

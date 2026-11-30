@@ -224,7 +224,7 @@ static RESULT M_Init(void)
     Result_Log(
         Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
-    MUST(Fonts_Open(&m_Program.display.font));
+    MUST(Fonts_Load(&m_Program.display.font));
     MUST(M_LoadAssets(files));
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(
@@ -670,8 +670,8 @@ static void M_Shutdown(void)
         m_Program.display.gaiji = m_Program.display.saved_gaiji;
         m_Program.display.font_saved = false;
     }
-    Present_Close();
-    Fonts_Close(&m_Program.display.font);
+    Present_Shutdown();
+    Fonts_Free(&m_Program.display.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_Free(m_Program.audio.game);
     m_Program.audio.game = nullptr;
@@ -681,8 +681,8 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     m_Program.audio.pmd = nullptr;
     Arena_Free(&m_Program.assets.arena);
-    Gameplay_Shutdown();
-    Opening_Shutdown();
+    Gameplay_End();
+    Opening_End();
     Bonus_Init();
     memset(
         &m_Program.scenes.stage_leave, 0, sizeof(m_Program.scenes.stage_leave));

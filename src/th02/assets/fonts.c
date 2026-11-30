@@ -129,7 +129,7 @@ static void M_Copy(
                        cells->count };
 }
 
-RESULT Fonts_Open(TEXT_FONT *const font)
+RESULT Fonts_Load(TEXT_FONT *const font)
 {
     static const char *const names[][2] = {
         { "FONT.ROM", nullptr },
@@ -154,7 +154,7 @@ RESULT Fonts_Open(TEXT_FONT *const font)
         "shnmk16.bdf with shnm8x16r.bdf, in opentouhou/fonts/");
 }
 
-void Fonts_Close(TEXT_FONT *const font)
+void Fonts_Free(TEXT_FONT *const font)
 {
     FontRom_Free(font->rom);
     font->rom = nullptr;
