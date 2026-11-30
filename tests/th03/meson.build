@@ -26,6 +26,7 @@ foreach name : [
   'player',
   'cpu',
   'score',
+  'bullets',
 ]
   test(
     'th03/' + name,

@@ -1,0 +1,119 @@
+#pragma once
+
+// Owns the 320 bullets, shared spawn settings and 48 six-point trails.
+// Spawn settings persist across players and calls, including Add's changes.
+
+#include "th03/random.h"
+
+#include "pc98/zun/math16.h"
+#include "pc98/zun/pi.h"
+
+typedef enum {
+    BULLET_PELLET = 1,
+    BULLET_STANDARD,
+    BULLET_TRANSFER,
+    BULLET_CLOUD,
+    BULLET_CUSTOM,
+    BULLET_ACCELERATING_PELLET,
+    BULLET_ACCELERATING_STANDARD,
+    BULLET_ACCELERATING_CUSTOM,
+} BULLET_TYPE;
+
+typedef enum {
+    BULLET_SINGLE,
+    BULLET_AIMED,
+    BULLET_FAN2,
+    BULLET_FAN2_MEDIUM,
+    BULLET_FAN2_WIDE,
+    BULLET_FAN2_AIMED,
+    BULLET_FAN2_MEDIUM_AIMED,
+    BULLET_FAN2_WIDE_AIMED,
+    BULLET_FAN3,
+    BULLET_FAN3_MEDIUM,
+    BULLET_FAN3_WIDE,
+    BULLET_FAN3_AIMED,
+    BULLET_FAN3_MEDIUM_AIMED,
+    BULLET_FAN3_WIDE_AIMED,
+    BULLET_FAN4,
+    BULLET_FAN4_MEDIUM,
+    BULLET_FAN4_WIDE,
+    BULLET_FAN4_AIMED,
+    BULLET_FAN4_MEDIUM_AIMED,
+    BULLET_FAN4_WIDE_AIMED,
+    BULLET_FAN5,
+    BULLET_FAN5_MEDIUM,
+    BULLET_FAN5_WIDE,
+    BULLET_FAN5_AIMED,
+    BULLET_FAN5_MEDIUM_AIMED,
+    BULLET_FAN5_WIDE_AIMED,
+    BULLET_RANDOM_SINGLE,
+    BULLET_RANDOM,
+    BULLET_RANDOM_SPEED,
+    BULLET_RANDOM_AIMED,
+    BULLET_RING4 = 32,
+    BULLET_RING2,
+    BULLET_MIRROR,
+    BULLET_RING8,
+    BULLET_RING16,
+    BULLET_RING32,
+    BULLET_RING,
+    BULLET_RING2_AIMED,
+    BULLET_RING4_AIMED,
+    BULLET_RING8_AIMED,
+    BULLET_RING16_AIMED,
+    BULLET_RING32_AIMED,
+    BULLET_RING_AIMED,
+} BULLET_PATTERN;
+
+typedef enum {
+    BULLET_IMAGE_STANDARD,
+    BULLET_IMAGE_FALLING,
+} BULLET_IMAGE;
+
+typedef struct {
+    const PI_IMAGE *normal[2];
+    const PI_IMAGE *extra[2];
+    const PI_IMAGE *frame;
+} BULLET_IMAGES;
+
+void Bullets_Init(void);
+
+// Frees slots and restarts trail allocation, retaining all payloads and
+// spawn settings. Does not refill or reset the random ring.
+void Bullets_BeginRound(void);
+
+// Resets only angle, count, animation, collision and trail settings.
+// Run once before either player's attacks in each battle update.
+void Bullets_BeginUpdate(void);
+
+void Bullets_SetOrigin(uint8_t player, MATH16_VECTOR center);
+
+// Supports attacks that change one retained field without firing.
+void Bullets_SetPlayer(uint8_t player);
+void Bullets_SetCenterX(int16_t x);
+void Bullets_SetCenterY(int16_t y);
+void Bullets_SetType(BULLET_TYPE type);
+void Bullets_SetPattern(BULLET_PATTERN pattern);
+void Bullets_SetSpeed(uint8_t speed);
+void Bullets_SetAngle(uint8_t angle);
+void Bullets_SetCount(uint8_t count);
+
+// Enables the retained vertical acceleration used by accelerating kinds.
+void Bullets_SetGravity(void);
+void Bullets_SetAnimated(bool animated);
+void Bullets_SetTrail(bool trail);
+void Bullets_SetImage(uint8_t source_player, BULLET_IMAGE image);
+
+// Allocates first-free slots. source_player selects the standard picture,
+// independently of the destination field. Adds base_speed as a byte,
+// clamping to 16..128; restores only the template speed afterward.
+// Random groups use count+1 bullets, N-rings count bullets. Transfer
+// pellets ignore the group and use round_speed and both current shifts.
+void Bullets_Add(
+    uint8_t source_player, RANDOM *random, uint8_t base_speed,
+    uint8_t round_speed, const int16_t foreground_shift[2]);
+
+// Draws sprite bullets, then clouds, then pellets, without advancing state.
+// Pictures are each selected character's 320-wide 16.PI/EX.PI and EN2.PI.
+void Bullets_Draw(
+    const BULLET_IMAGES *images, const int16_t foreground_shift[2]);
