@@ -3,6 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 
+static const char *const m_ResultLabels[9] = {
+    "ＭＡＸ　Ｃｏｍｂｏ　　　×",        "ゲージアタック回数　　　×",
+    "ボスアタック回数　　　　×",        "ボスリバーサル回数　　　×",
+    "ボスパニック回数　　　　×",        "　　　ＴＯＴＡＬ　　　　　",
+    "　　ＷＩＮＮＥＲ　ＢＯＮＵＳ　　", "　　　ＡＬＬ　ＣＬＥＡＲ！！　　",
+    "残り人数　　　　　　　　×",
+};
+
 static RESULT M_Bank(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
     const int32_t width, const int32_t height, const int32_t count,
@@ -32,8 +40,8 @@ static RESULT M_Portrait(
 }
 
 RESULT Battle_LoadAssets(
-    VFS *const files, const ALLOCATOR *const allocator,
-    BATTLE_ASSETS *const out)
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, BATTLE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     for (uint8_t i = 0; i < 18; i++) {
@@ -51,6 +59,10 @@ RESULT Battle_LoadAssets(
     BFNT gaiji;
     MUST(M_Bank(files, "GAMEFT.BFT", allocator, 16, 16, 256, 1, &gaiji));
     MUST(Fonts_LoadGaiji(&gaiji, out->gaiji));
+    for (uint8_t i = 0; i < 9; i++) {
+        MUST(Fonts_LoadText(
+            font, m_ResultLabels[i], allocator, &out->results[i]));
+    }
     READER reader;
     MUST(Vfs_Open(files, "ENEDAT.DAT", VFS_STREAM, &reader));
     const RESULT result =

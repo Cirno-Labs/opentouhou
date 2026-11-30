@@ -62,6 +62,19 @@ typedef struct {
     uint8_t flash_frame;
 } WARNINGS;
 
+typedef enum {
+    TRANSITION_NONE,
+    TRANSITION_COVER,
+    TRANSITION_UNCOVER,
+} TRANSITION_PHASE;
+
+typedef struct {
+    MATH16_VECTOR vertices[4];
+    TRANSITION_PHASE phase;
+    uint8_t frame;
+    bool midpoint;
+} TRANSITION;
+
 typedef struct {
     HUD_INTRO_VIEW view;
     uint8_t number;
@@ -70,6 +83,7 @@ typedef struct {
 
 static HUD m_Hud;
 static WARNINGS m_Warnings;
+static TRANSITION m_Transition;
 
 static void M_Level(const TEXT_GLYPH gaiji[256], const uint8_t player)
 {
@@ -160,6 +174,7 @@ void Hud_Init(void)
 {
     memset(&m_Hud, 0, sizeof(m_Hud));
     memset(&m_Warnings, 0, sizeof(m_Warnings));
+    memset(&m_Transition, 0, sizeof(m_Transition));
     m_Warnings.flash_frame = 27;
 }
 
@@ -267,6 +282,8 @@ void Hud_DrawLives(const TEXT_GLYPH gaiji[256], const uint8_t lives)
 void Hud_BeginRound(const SESSION_MODE mode, const uint8_t number)
 {
     ASSERT(number < 10);
+    m_Transition.frame = 0;
+    m_Transition.midpoint = false;
     m_Hud.story = mode == SESSION_STORY;
     m_Hud.number = number;
     m_Hud.view.state = HUD_INTRO_RESET;
@@ -534,5 +551,111 @@ void Hud_UpdateWarning(
         Palette_SetColor(
             other, warning->brightness, g_Palette->colors[other][1],
             g_Palette->colors[other][2]);
+    }
+}
+
+void Hud_DrawDefeat(
+    const BFNT *const patterns, const uint8_t loser,
+    const uint16_t result_frame)
+{
+    ASSERT(
+        patterns->width == 64 && patterns->height == 32
+        && patterns->count == 4);
+    const int16_t left = loser * 320 + 96;
+    Draw_Pattern(patterns, 0, left, 40);
+    Draw_Pattern(patterns, 1, left + 64, 40);
+    const uint8_t frame = result_frame % 32;
+    const int16_t top = frame < 16 ? frame + 32 : 64 - frame;
+    const int16_t winner_left = (loser ^ 1) * 320 + 96;
+    Draw_Pattern(patterns, 2, winner_left, top);
+    Draw_Pattern(patterns, 3, winner_left + 64, top);
+}
+
+void Hud_BeginCover(void)
+{
+    m_Transition.phase = TRANSITION_COVER;
+}
+
+bool Hud_IsCovered(void)
+{
+    return m_Transition.midpoint;
+}
+
+void Hud_UpdateTransition(void)
+{
+    TRANSITION *const transition = &m_Transition;
+    if (transition->phase == TRANSITION_NONE) {
+        return;
+    }
+    const bool cover = transition->phase == TRANSITION_COVER;
+    MATH16_VECTOR *const v = transition->vertices;
+    if (transition->frame == 0) {
+        v[0] =
+            cover ? (MATH16_VECTOR) { 303, 382 } : (MATH16_VECTOR) { 303, 16 };
+        v[1] =
+            cover ? (MATH16_VECTOR) { 16, 382 } : (MATH16_VECTOR) { 303, 382 };
+        v[2] = cover ? (MATH16_VECTOR) { 16, 16 } : (MATH16_VECTOR) { 16, 382 };
+        v[3] = cover ? (MATH16_VECTOR) { 303, 16 } : (MATH16_VECTOR) { 16, 16 };
+    }
+    const CLIP clip = { cover ? 8 : 16, 0, 623, 191 };
+    if (cover) {
+        v[0].x -= 18;
+        v[1].y -= 23;
+        v[2].x += 18;
+        v[3].y += 23;
+        for (int16_t side = 0; side <= 320; side += 320) {
+            const MATH16_VECTOR right[3] = { { side + 303, 8 },
+                                             { side + 303, 191 },
+                                             { side + v[0].x, v[0].y / 2 } };
+            const MATH16_VECTOR left[3] = { { side + 16, 8 },
+                                            { side + 16, 191 },
+                                            { side + v[2].x, v[2].y / 2 } };
+            Draw_StippledTriangle(&clip, right, 2, true);
+            Draw_StippledTriangle(&clip, left, 2, true);
+        }
+        for (int16_t side = 0; side <= 320; side += 320) {
+            const MATH16_VECTOR bottom[3] = { { side + 16, 191 },
+                                              { side + 303, 191 },
+                                              { side + v[1].x, v[1].y / 2 } };
+            const MATH16_VECTOR top[3] = { { side + 16, 8 },
+                                           { side + 303, 8 },
+                                           { side + v[3].x, v[3].y / 2 } };
+            Draw_StippledTriangle(&clip, bottom, 2, false);
+            Draw_StippledTriangle(&clip, top, 2, false);
+        }
+    } else {
+        v[0].y += 23;
+        v[1].x -= 18;
+        v[2].y -= 23;
+        v[3].x += 18;
+        for (int16_t side = 0; side <= 320; side += 320) {
+            const MATH16_VECTOR bottom[3] = { { side + 16, 191 },
+                                              { side + 303, 191 },
+                                              { side + v[0].x, v[0].y / 2 } };
+            const MATH16_VECTOR left[3] = { { side + 16, 8 },
+                                            { side + 16, 191 },
+                                            { side + v[1].x, v[1].y / 2 } };
+            const MATH16_VECTOR top[3] = { { side + 16, 8 },
+                                           { side + 303, 8 },
+                                           { side + v[2].x, v[2].y / 2 } };
+            const MATH16_VECTOR right[3] = { { side + 303, 8 },
+                                             { side + 303, 191 },
+                                             { side + v[3].x, v[3].y / 2 } };
+            Draw_Triangle(&clip, bottom, 2);
+            Draw_Triangle(&clip, left, 2);
+            Draw_Triangle(&clip, top, 2);
+            Draw_Triangle(&clip, right, 2);
+        }
+    }
+    if (++transition->frame >= 16) {
+        transition->frame = 0;
+        if (cover) {
+            Draw_BoxFill(&clip, 16, 8, 303, 191, 2);
+            Draw_BoxFill(&clip, 336, 8, 623, 191, 2);
+            transition->midpoint = true;
+            transition->phase = TRANSITION_UNCOVER;
+        } else {
+            transition->phase = TRANSITION_NONE;
+        }
     }
 }

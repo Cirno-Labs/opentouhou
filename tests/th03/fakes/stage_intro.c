@@ -27,7 +27,8 @@ RESULT StageIntro_LoadAssets(
     }
     for (size_t i = 0; i < 18; i++) {
         assets->shots[i][0] = M_Picture(allocator, 320, 16, 1);
-        assets->shots[i][1] = M_Picture(allocator, 320, 128, 2);
+        const int32_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
+        assets->shots[i][1] = M_Picture(allocator, 320, height, 2);
     }
     assets->numbers = (SPRITE_BANK) {
         32, 34, 10,

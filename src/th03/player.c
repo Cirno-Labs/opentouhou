@@ -709,3 +709,12 @@ PLAYER_HUD Player_GetHud(const uint8_t player)
         .hyper_active = state->hyper_active,
     };
 }
+
+void Player_AdvanceDamage(void)
+{
+    for (uint8_t p = 0; p < 2; p++) {
+        if (m_Players.players[p].damage_next < 6) {
+            m_Players.players[p].damage_next++;
+        }
+    }
+}

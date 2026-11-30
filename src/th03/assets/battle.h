@@ -18,8 +18,10 @@ typedef struct {
     BFNT rings;
     TEXT_GLYPH gaiji[256];
     FORMATIONS formations;
+    FONTS_TEXT results[9];
 } BATTLE_ASSETS;
 
 // Gives the allocator ownership of all storage, including partial loads.
 RESULT Battle_LoadAssets(
-    VFS *files, const ALLOCATOR *allocator, BATTLE_ASSETS *out);
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    BATTLE_ASSETS *out);

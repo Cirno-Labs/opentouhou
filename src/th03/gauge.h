@@ -38,6 +38,13 @@ typedef struct {
     uint8_t boss;
 } GAUGE_LEVELS;
 
+typedef struct {
+    uint8_t gauge;
+    uint8_t boss;
+    uint8_t reversals;
+    uint8_t panics;
+} GAUGE_RECORD;
+
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Gauge_Init(const uint8_t characters[2]);
 
@@ -91,3 +98,6 @@ bool Gauge_TakeWarningPortrait(uint8_t player);
 
 // Supplies the static HUD's current Gauge and next-Boss levels.
 GAUGE_LEVELS Gauge_GetLevels(void);
+
+// Supplies the winner's round attack counts for result rewards.
+GAUGE_RECORD Gauge_GetRecord(uint8_t player);

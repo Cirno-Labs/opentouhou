@@ -1,0 +1,319 @@
+#include "tests/test.h"
+#include "th03/audio.h"
+#include "th03/collision.h"
+#include "th03/display/palette.h"
+#include "th03/display/text.h"
+#include "th03/display/video.h"
+#include "th03/gameplay.h"
+#include "th03/gauge.h"
+#include "th03/hud.h"
+#include "th03/player.h"
+#include "th03/score.h"
+
+#include "core/base/arena.h"
+
+typedef struct {
+    ARENA arena;
+    STAGE_INTRO_ASSETS pictures;
+    BATTLE_ASSETS assets;
+    WAIT_CLOCK clock;
+    SESSION session;
+} FIXTURE;
+
+static uint8_t m_PauseBeeps;
+static uint8_t m_WarningBeeps;
+
+void Audio_PlayEffect(const int16_t sound)
+{
+    m_PauseBeeps += sound == 21;
+    m_WarningBeeps += sound == 19;
+}
+
+void Audio_ResetEffects(void)
+{
+}
+
+void Audio_UpdateEffects(void)
+{
+}
+
+static void M_Init(FIXTURE *const fixture)
+{
+    memset(fixture, 0, sizeof(*fixture));
+    Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
+    const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
+    CHECK(Result_Ignore(StageIntro_LoadAssets(
+        nullptr, nullptr, allocator, &fixture->pictures)));
+    CHECK(Result_Ignore(
+        Battle_LoadAssets(nullptr, nullptr, allocator, &fixture->assets)));
+    Video_Init(allocator);
+    Palette_Init();
+    Text_InitRam();
+    Session_Init(&fixture->session, &(SETTINGS) {});
+    CHECK(Result_Ignore(Session_BeginVersus(&fixture->session, 1)));
+    fixture->session.paletted[0] = 1;
+    fixture->session.paletted[1] = 3;
+    fixture->session.seed = 0x12345678;
+    CHECK(Result_Ignore(Gameplay_Begin(
+        &fixture->session, &fixture->pictures, &fixture->assets,
+        &fixture->pictures.enemies[0], &fixture->clock)));
+    m_PauseBeeps = m_WarningBeeps = 0;
+}
+
+static GAMEPLAY_EVENTS M_Edge(FIXTURE *const fixture, const INPUT_FRAME input)
+{
+    Wait_VSync(&fixture->clock);
+    return Gameplay_Update(&input);
+}
+
+static void M_Close(FIXTURE *const fixture)
+{
+    Gameplay_Shutdown();
+    Arena_Free(&fixture->arena);
+}
+
+TEST(ordinary_waits_prepare_one_update_then_hold_without_repeating_it)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    const INPUT_FRAME right = { .players = { GAME_KEY_RIGHT, 0 } };
+    const INPUT_FRAME left = { .players = { GAME_KEY_LEFT, 0 } };
+    GAMEPLAY_EVENTS events = Gameplay_Update(&right);
+    CHECK(events.sensed);
+    CHECK_EQ_INT(events.result, GAMEPLAY_RUNNING);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    for (uint8_t i = 0; i < 8; i++) {
+        events = Gameplay_Update(&left);
+        CHECK(!events.sensed);
+        CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    }
+    events = M_Edge(&fixture, left);
+    CHECK(events.sensed);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2304);
+    CHECK_EQ_INT(events.input.players[0], GAME_KEY_LEFT);
+    CHECK_EQ_INT(g_Video->visible_page, 1);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    M_Edge(&fixture, right);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    M_Close(&fixture);
+}
+
+TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    const INPUT_FRAME cancel = { .single = GAME_KEY_CANCEL,
+                                 .players = { GAME_KEY_RIGHT, 0 } };
+    const INPUT_FRAME none = {};
+    Gameplay_Update(&cancel);
+    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    M_Edge(&fixture, cancel);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    M_Edge(&fixture, none);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    const GAMEPLAY_EVENTS events = M_Edge(
+        &fixture, (INPUT_FRAME) { .single = GAME_KEY_Q | GAME_KEY_CANCEL });
+    CHECK_EQ_INT(events.result, GAMEPLAY_QUIT);
+    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    CHECK_EQ_INT(fixture.session.seed, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 1);
+    CHECK_EQ_INT(Gameplay_Update(&cancel).result, GAMEPLAY_QUIT);
+    CHECK_EQ_INT(fixture.session.seed, 1);
+    M_Close(&fixture);
+}
+
+TEST(warning_flash_freezes_all_controls_for_twenty_seven_real_edges)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    Gauge_ReleaseCharge(0, 2048, 4080);
+    const INPUT_FRAME right = { .players = { GAME_KEY_RIGHT, 0 } };
+    Gameplay_Update(&right);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
+    M_Edge(&fixture, right);
+    CHECK_EQ_INT(m_WarningBeeps, 1);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2432);
+    for (uint8_t flash = 0; flash < 27; flash++) {
+        M_Edge(&fixture, right);
+        CHECK_EQ_INT(g_Palette->tone, 100 + (flash & 1) * 50);
+        CHECK_EQ_INT(Player_GetCenter(0).x, flash < 26 ? 2432 : 2496);
+    }
+    CHECK_EQ_INT(m_WarningBeeps, 1);
+    M_Close(&fixture);
+}
+
+TEST(resuming_inside_a_warning_waits_a_new_edge_before_showing_the_next_tone)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    const INPUT_FRAME none = {};
+    Gauge_ReleaseCharge(0, 2048, 4080);
+    Gameplay_Update(&none);
+    M_Edge(&fixture, none);
+    M_Edge(&fixture, (INPUT_FRAME) { .single = GAME_KEY_CANCEL });
+    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    M_Edge(&fixture, none);
+    M_Edge(&fixture, (INPUT_FRAME) { .single = GAME_KEY_CANCEL });
+    M_Edge(&fixture, none);
+    M_Edge(&fixture, (INPUT_FRAME) { .single = GAME_KEY_CANCEL });
+    CHECK_EQ_INT(m_PauseBeeps, 2);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    M_Edge(&fixture, none);
+    CHECK_EQ_INT(g_Palette->tone, 150);
+    CHECK_EQ_INT(m_PauseBeeps, 2);
+    M_Close(&fixture);
+}
+
+TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    Gameplay_Shutdown();
+    fixture.session.cpu[0] = fixture.session.cpu[1] = true;
+    CHECK(Result_Ignore(Gameplay_Begin(
+        &fixture.session, &fixture.pictures, &fixture.assets,
+        &fixture.pictures.enemies[0], &fixture.clock)));
+    const INPUT_FRAME quit = { .single = GAME_KEY_OK };
+    Gameplay_Update(&quit);
+    for (uint8_t edge = 0; edge < 18; edge++) {
+        const GAMEPLAY_EVENTS events = M_Edge(&fixture, quit);
+        CHECK_EQ_INT(
+            events.result, edge < 17 ? GAMEPLAY_RUNNING : GAMEPLAY_QUIT);
+        CHECK_EQ_INT(g_Palette->tone, edge < 17 ? 100 - edge * 6 : 0);
+    }
+    CHECK_EQ_INT(m_PauseBeeps, 0);
+    M_Close(&fixture);
+}
+
+TEST(quitting_inside_a_warning_finishes_all_flash_edges_before_exit)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    const INPUT_FRAME none = {};
+    Gauge_ReleaseCharge(0, 2048, 4080);
+    Gameplay_Update(&none);
+    M_Edge(&fixture, none);
+    const int16_t center = Player_GetCenter(0).x;
+    M_Edge(&fixture, (INPUT_FRAME) { .single = GAME_KEY_CANCEL });
+    M_Edge(&fixture, none);
+    CHECK_EQ_INT(
+        M_Edge(&fixture, (INPUT_FRAME) { .single = GAME_KEY_Q }).result,
+        GAMEPLAY_RUNNING);
+    for (uint8_t i = 0; i < 26; i++) {
+        const GAMEPLAY_EVENTS events = M_Edge(&fixture, none);
+        CHECK_EQ_INT(events.result, i < 25 ? GAMEPLAY_RUNNING : GAMEPLAY_QUIT);
+        CHECK_EQ_INT(Player_GetCenter(0).x, center);
+    }
+    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(fixture.session.seed, 2);
+    M_Close(&fixture);
+}
+
+static void M_DefeatPlayerZero(FIXTURE *const fixture)
+{
+    RANDOM random;
+    Random_Init(&random, 1);
+    const PLAYER_INPUT input = { .palette_tone = 100 };
+    for (uint8_t hit = 0; hit < 5; hit++) {
+        for (uint8_t tick = 0; tick < 110; tick++) {
+            Player_Update(0, 0, &random, &fixture->session, &input);
+        }
+        Collision_Clear();
+        Collision_Rectangle(0, Player_GetCenter(0), 32, 32);
+        const PLAYER_HIT result =
+            Player_CheckHit(0, &fixture->session, 0, 100, 0, false);
+        CHECK(result.hit);
+        CHECK_EQ_INT(result.defeated, hit == 4);
+    }
+}
+
+TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    Gameplay_Shutdown();
+    Session_BeginStory(&fixture.session);
+    fixture.session.paletted[1] = 3;
+    CHECK(Result_Ignore(Gameplay_Begin(
+        &fixture.session, &fixture.pictures, &fixture.assets,
+        &fixture.pictures.enemies[0], &fixture.clock)));
+    M_DefeatPlayerZero(&fixture);
+    const INPUT_FRAME none = {};
+    Gameplay_Update(&none);
+    for (uint16_t edge = 0; edge < 600 && fixture.session.lives == 2; edge++) {
+        CHECK_EQ_INT(M_Edge(&fixture, none).result, GAMEPLAY_RUNNING);
+    }
+    CHECK_EQ_INT(fixture.session.lives, 1);
+    CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
+    CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
+    CHECK_EQ_INT(Player_GetCenter(0).x, 2304);
+    CHECK(!Hud_IsCovered());
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    M_Close(&fixture);
+}
+
+TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    Gameplay_Shutdown();
+    Session_BeginStory(&fixture.session);
+    fixture.session.lives = 0;
+    fixture.session.paletted[1] = 3;
+    CHECK(Result_Ignore(Gameplay_Begin(
+        &fixture.session, &fixture.pictures, &fixture.assets,
+        &fixture.pictures.enemies[0], &fixture.clock)));
+    Score_Add(0, 12345);
+    M_DefeatPlayerZero(&fixture);
+    const INPUT_FRAME none = {};
+    GAMEPLAY_EVENTS events = Gameplay_Update(&none);
+    for (uint16_t edge = 0; edge < 600 && events.result == GAMEPLAY_RUNNING;
+         edge++) {
+        events = M_Edge(&fixture, none);
+    }
+    CHECK_EQ_INT(events.result, GAMEPLAY_COMPLETE);
+    CHECK_EQ_INT(fixture.session.winner, 1);
+    CHECK_EQ_INT(fixture.session.lives, 0);
+    CHECK_EQ_INT(fixture.session.scores[0][0], 5);
+    CHECK_EQ_INT(fixture.session.scores[0][1], 4);
+    CHECK_EQ_INT(fixture.session.scores[0][2], 3);
+    CHECK(Hud_IsCovered());
+    M_Close(&fixture);
+}
+
+TEST(controlled_loss_waits_two_edges_without_repeating_player_updates)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_DefeatPlayerZero(&fixture);
+    const INPUT_FRAME right = { .players = { 0, GAME_KEY_RIGHT } };
+    Gameplay_Update(&right);
+    CHECK_EQ_INT(Player_GetCenter(1).x, 2376);
+    CHECK(!M_Edge(&fixture, right).sensed);
+    CHECK_EQ_INT(Player_GetCenter(1).x, 2376);
+    CHECK(M_Edge(&fixture, right).sensed);
+    CHECK_EQ_INT(Player_GetCenter(1).x, 2448);
+    CHECK(!M_Edge(&fixture, right).sensed);
+    CHECK_EQ_INT(Player_GetCenter(1).x, 2448);
+    M_Close(&fixture);
+}
+
+TEST(cold_main_clears_collision_history_from_the_previous_main)
+{
+    Collision_Init();
+    const MATH16_VECTOR center = { 2304, 5376 };
+    Collision_Rectangle(0, center, 32, 32);
+    MATH16_VECTOR hit;
+    CHECK(Collision_Query(0, center, 4, 100, &hit));
+    CHECK(Collision_GetLastHit().y != 0);
+    FIXTURE fixture;
+    M_Init(&fixture);
+    CHECK_EQ_INT(Collision_GetLastHit().x, 0);
+    CHECK_EQ_INT(Collision_GetLastHit().y, 0);
+    M_Close(&fixture);
+}

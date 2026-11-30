@@ -9,6 +9,7 @@
 #include "th03/display/present.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/gameplay.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/screens/opening.h"
@@ -26,6 +27,7 @@ typedef enum {
     PROGRAM_TITLE_MENU,
     PROGRAM_SELECTION,
     PROGRAM_STAGE_INTRO,
+    PROGRAM_BATTLE,
 } PROGRAM_SCENE;
 
 typedef struct {
@@ -80,7 +82,7 @@ static RESULT M_Init(void)
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.stage_intro));
     MUST(Battle_LoadAssets(
-        Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.battle));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
@@ -116,13 +118,15 @@ static void M_Selection(const bool story, const uint8_t versus_choice)
     m_Program.scene = PROGRAM_SELECTION;
 }
 
-static void M_StageIntro(void)
+static void M_StageIntro(const bool fresh)
 {
     SESSION *const session = &m_Program.session;
-    if (session->mode == SESSION_STORY) {
-        ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
-    } else {
-        memset(session->scores, 0, sizeof(session->scores));
+    if (fresh) {
+        if (session->mode == SESSION_STORY) {
+            ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
+        } else {
+            memset(session->scores, 0, sizeof(session->scores));
+        }
     }
     Wait_BeginProgram(&m_Program.clock);
     Shell_RequestSaveSettings();
@@ -158,16 +162,58 @@ static bool M_Tick(const void *const input)
     }
     bool sensed = false;
     bool quit = false;
-    const bool interface_input = m_Program.scene != PROGRAM_SELECTION
-        || Selection_GetView().kind != SELECTION_TWO_PLAYER;
+    INPUT_FRAME sensed_input = frame;
+    const bool interface_input = m_Program.scene != PROGRAM_BATTLE
+        && (m_Program.scene != PROGRAM_SELECTION
+            || Selection_GetView().kind != SELECTION_TWO_PLAYER);
     if (m_Program.scene == PROGRAM_STAGE_INTRO) {
         const STAGE_INTRO_EVENTS events = StageIntro_Update(&frame);
         sensed = events.sensed;
+        if (events.complete) {
+            const uint8_t enemy = StageIntro_GetView().enemy;
+            if (!Result_Log(
+                    Gameplay_Begin(
+                        &m_Program.session, &m_Program.stage_intro,
+                        &m_Program.battle,
+                        &m_Program.stage_intro.enemies[enemy],
+                        &m_Program.clock),
+                    LOG_LEVEL_ERROR)) {
+                return false;
+            }
+            m_Program.program = PROGRAM_MAIN;
+            m_Program.scene = PROGRAM_BATTLE;
+            memset(&m_Program.input, 0, sizeof(m_Program.input));
+            const GAMEPLAY_EVENTS battle = Gameplay_Update(&frame);
+            sensed = battle.sensed;
+            sensed_input = battle.input;
+        }
+    } else if (m_Program.scene == PROGRAM_BATTLE) {
+        const GAMEPLAY_EVENTS events = Gameplay_Update(&frame);
+        sensed = events.sensed;
+        sensed_input = events.input;
+        if (events.result != GAMEPLAY_RUNNING) {
+            Gameplay_Shutdown();
+            if (events.result == GAMEPLAY_COMPLETE) {
+                m_Program.session.stage++;
+            }
+            if (events.result == GAMEPLAY_COMPLETE
+                && m_Program.session.mode == SESSION_STORY
+                && m_Program.session.winner == 0
+                && m_Program.session.stage < 9) {
+                m_Program.session.paletted[1] =
+                    m_Program.session.opponents[m_Program.session.stage];
+                M_StageIntro(false);
+            } else {
+                m_Program.program = PROGRAM_OPENING;
+                M_Opening();
+            }
+            sensed = false;
+        }
     } else if (m_Program.scene == PROGRAM_SELECTION) {
         const SELECTION_EVENTS events = Selection_Update(&frame);
         sensed = events.sensed;
         if (events.complete) {
-            M_StageIntro();
+            M_StageIntro(true);
             sensed = false;
         } else if (events.cancelled) {
             if (m_Program.session.mode >= SESSION_VERSUS_CPU) {
@@ -186,11 +232,15 @@ static bool M_Tick(const void *const input)
         quit = events.quit;
         if (events.action == OPENING_STORY || events.action == OPENING_VERSUS) {
             M_Selection(events.action == OPENING_STORY, events.versus_choice);
+        } else if (events.action == OPENING_DEMO) {
+            Session_BeginDemo(&m_Program.session);
+            M_StageIntro(false);
+            sensed = false;
         }
     }
     if (sensed) {
-        m_Program.input = frame;
-        if (interface_input) {
+        m_Program.input = sensed_input;
+        if (interface_input && m_Program.scene != PROGRAM_BATTLE) {
             m_Program.input.single |= frame.players[0];
         }
     }
@@ -204,6 +254,7 @@ static bool M_Tick(const void *const input)
 
 static void M_Shutdown(void)
 {
+    Gameplay_Shutdown();
     Present_Close();
     Fonts_Close(&m_Program.font);
     Arena_Free(&m_Program.assets);

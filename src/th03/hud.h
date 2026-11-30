@@ -64,3 +64,12 @@ bool Hud_UpdateWarningFlash(void);
 // immutable loaded enemy palette; completion activates the latest request.
 void Hud_UpdateWarning(
     uint8_t player, const TEXT_GLYPH gaiji[256], const GFX_COLOR palette[16]);
+
+// Draws the loss banner and the winner's bouncing banner from LOSE.BF2.
+void Hud_DrawDefeat(const BFNT *patterns, uint8_t loser, uint16_t result_frame);
+
+// Starts the sixteen-draw cover. Round entry resets its frame and midpoint,
+// keeping the uncover continuation selected at the preceding midpoint.
+void Hud_BeginCover(void);
+void Hud_UpdateTransition(void);
+bool Hud_IsCovered(void);
