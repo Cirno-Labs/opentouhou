@@ -177,16 +177,16 @@ TEST(hit_circles_capture_shift_flash_change_cels_and_survive_round_reset)
     Shots_BeginRound();
     for (size_t frame = 0; frame < 16; frame++) {
         Video_Clear();
-        Effects_Draw(&circles, (uint16_t)frame);
+        Effects_DrawHits(&circles, (uint16_t)frame);
         CHECK_EQ_INT(M_Colored(), (1 + frame / 4) * 24);
         CHECK_EQ_INT(g_Video->pages[0][168 * 640 + 142], 11 + frame % 2);
         Video_Clear();
-        Effects_Draw(&circles, (uint16_t)frame);
+        Effects_DrawHits(&circles, (uint16_t)frame);
         CHECK_EQ_INT(M_Colored(), (1 + frame / 4) * 24);
-        Effects_Update();
+        Effects_UpdateHits();
     }
     Video_Clear();
-    Effects_Draw(&circles, 16);
+    Effects_DrawHits(&circles, 16);
     CHECK_EQ_INT(M_Colored(), 0);
     Arena_Free(&arena);
 }
@@ -199,7 +199,7 @@ TEST(hit_circle_ring_overwrites_the_oldest_of_twelve_circles)
     for (int16_t i = 0; i < 13; i++) {
         Effects_AddHit(0, (MATH16_VECTOR) { (24 + i * 16) * 16, 100 * 16 }, 0);
     }
-    Effects_Draw(&circles, 0);
+    Effects_DrawHits(&circles, 0);
     CHECK_EQ_INT(M_Colored(), 12 * 24);
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 16], 0);
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 32], 11);
