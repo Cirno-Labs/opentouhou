@@ -19,6 +19,7 @@ foreach name : [
   'selection',
   'stage_intro',
   'hud',
+  'background',
 ]
   test(
     'th03/' + name,
