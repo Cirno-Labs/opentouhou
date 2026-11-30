@@ -1,4 +1,5 @@
 foreach name : [
+  'game_over',
   'winner',
   'scores',
   'input',
@@ -47,6 +48,7 @@ foreach name : [
   extra_sources = []
   if name == 'program'
     extra_sources = [
+      'fakes/game_over.c',
       'fakes/winner.c',
       'fakes/scores.c',
       '../audio_backend_fake.c',
@@ -59,6 +61,8 @@ foreach name : [
       'fakes/stage_intro.c',
       'fakes/battle.c',
     ] + files('../shell_fake.c') + shell_null_files
+  elif name == 'game_over'
+    extra_sources = ['fakes/game_over.c']
   elif name == 'scores'
     extra_sources = ['fakes/scores.c']
   elif name == 'gameplay'

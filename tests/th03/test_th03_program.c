@@ -521,6 +521,16 @@ TEST(controlled_loss_runs_winner_before_story_scores_or_versus_selection)
             CHECK_EQ_INT(fake_ScoresSaved, 1);
             CHECK_EQ_INT(fake_SavedScore, 12345);
             CHECK_EQ_STR(fake_SavedName, "REIMU   ");
+            CHECK_EQ_INT(m_Session->stage, 1);
+            CHECK_EQ_INT(m_Session->credits, 3);
+            input[0].ok = true;
+            for (size_t frame = 0; frame < 60; frame++) {
+                CHECK(g_GameDesc.tick(input));
+            }
+            CHECK_EQ_INT(m_Session->stage, 0);
+            CHECK_EQ_INT(m_Session->credits, 2);
+            CHECK_EQ_INT(m_Session->lives, 2);
+            CHECK_EQ_INT(m_Session->scores[0][0], 0);
         }
         g_GameDesc.shutdown();
         Hooks_Set((HOOKS) {});
