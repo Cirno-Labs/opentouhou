@@ -21,3 +21,6 @@
   ROM, or a dump of the ROM in `opentouhou/fonts/`.
 - Added a message box when the game cannot start or stops on an error.
 - Added a log of the last start in `oth03.log` in the user folder.
+- Added a default-on fix that keeps a held confirmation from advancing
+  successive menus, dialogue and ending waits; disabling
+  `[fixes] debouncing` restores the original.

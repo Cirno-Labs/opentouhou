@@ -98,3 +98,29 @@ TEST(main_handoffs_return_before_processing_the_cancel_branch)
         CHECK_EQ_INT(session.seed, 0);
     }
 }
+
+TEST(debouncing_requires_a_fresh_initial_confirmation_and_keeps_directions)
+{
+    for (size_t fix = 0; fix < 2; fix++) {
+        SESSION session = {};
+        session.options.fix_debouncing = fix != 0;
+        MainMenu_Begin(MAIN_MENU_MAIN, 0, true);
+        CHECK_EQ_INT(
+            MainMenu_Update(GAME_KEY_SHOT, &session, true).action,
+            fix != 0 ? MAIN_MENU_NONE : MAIN_MENU_STORY);
+        CHECK_EQ_INT(
+            MainMenu_Update(GAME_KEY_SHOT, &session, true).action,
+            MAIN_MENU_NONE);
+        CHECK_EQ_INT(M_Press(GAME_KEY_SHOT, &session).action, MAIN_MENU_STORY);
+        CHECK_EQ_INT(
+            MainMenu_Update(GAME_KEY_SHOT, &session, true).action,
+            MAIN_MENU_NONE);
+    }
+    SESSION session = {};
+    session.options.fix_debouncing = true;
+    MainMenu_Begin(MAIN_MENU_MAIN, 0, true);
+    CHECK_EQ_INT(
+        MainMenu_Update(GAME_KEY_SHOT | GAME_KEY_DOWN, &session, true).action,
+        MAIN_MENU_NONE);
+    CHECK_EQ_INT(MainMenu_GetView().selection, 1);
+}

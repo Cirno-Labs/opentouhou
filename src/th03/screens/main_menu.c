@@ -7,6 +7,7 @@
 #include <string.h>
 
 static MAIN_MENU_VIEW m_Menu;
+static bool m_ConfirmLocked;
 
 static void M_Move(const int8_t delta)
 {
@@ -36,6 +37,7 @@ void MainMenu_Begin(
     m_Menu.kind = kind;
     m_Menu.selection = selection;
     m_Menu.input_allowed = input_allowed;
+    m_ConfirmLocked = true;
 }
 
 MAIN_MENU_VIEW MainMenu_GetView(void)
@@ -44,9 +46,14 @@ MAIN_MENU_VIEW MainMenu_GetView(void)
 }
 
 MAIN_MENU_EVENTS MainMenu_Update(
-    const uint16_t keys, SESSION *const session, const bool music_available)
+    const uint16_t input, SESSION *const session, const bool music_available)
 {
     MAIN_MENU_EVENTS events = {};
+    const uint16_t confirm = GAME_KEY_OK | GAME_KEY_SHOT;
+    m_ConfirmLocked &= (input & confirm) != 0;
+    const uint16_t keys = session->options.fix_debouncing && m_ConfirmLocked
+        ? input & ~confirm
+        : input;
     if (keys == 0) {
         m_Menu.input_allowed = true;
     }

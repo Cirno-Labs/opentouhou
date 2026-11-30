@@ -20,6 +20,11 @@ static void M_Seed(void *context)
 {
 }
 
+static void M_Configure(void *const context)
+{
+    g_Settings.fix_debouncing = false;
+}
+
 static void M_Start(void *const context, SESSION *const session)
 {
     const TH03_NATIVE *const native = context;
@@ -131,6 +136,7 @@ int main(int argc, char **argv)
                   .idle = M_Idle,
                   .seed = M_Seed },
         .game = &g_GameDesc,
+        .configure = M_Configure,
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
     };

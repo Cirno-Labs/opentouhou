@@ -187,3 +187,28 @@ TEST(game_over_measure_wait_resumes_on_a_busy_poll)
     CHECK_EQ_INT(M_Edge(&fixture, 0).result, GAME_OVER_EXIT);
     Arena_Free(&fixture.arena);
 }
+
+TEST(debouncing_keeps_credits_until_a_new_confirm_after_the_entry_fade)
+{
+    for (size_t fix = 0; fix < 2; fix++) {
+        FIXTURE fixture;
+        M_Init(&fixture, 3);
+        fixture.session.options.fix_debouncing = fix != 0;
+        GameOver_Begin(&fixture.assets, &fixture.session, &fixture.clock);
+        for (size_t edge = 0; edge < 100; edge++) {
+            M_Edge(&fixture, GAME_KEY_SHOT);
+        }
+        CHECK_EQ_INT(fixture.session.credits, fix != 0 ? 3 : 2);
+        if (fix != 0) {
+            M_Edge(&fixture, 0);
+            M_Edge(&fixture, GAME_KEY_SHOT);
+            CHECK_EQ_INT(fixture.session.credits, 2);
+            for (size_t edge = 0; edge < 18; edge++) {
+                M_Edge(&fixture, GAME_KEY_SHOT);
+            }
+            CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).result, GAME_OVER_RESUME);
+            CHECK_EQ_INT(fixture.session.credits, 2);
+        }
+        Arena_Free(&fixture.arena);
+    }
+}

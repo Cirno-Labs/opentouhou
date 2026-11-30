@@ -382,3 +382,30 @@ TEST(registration_preserves_process_counters_and_resets_only_delay_loops)
     CHECK_EQ_INT(fixture.clock.count1, 2);
     Arena_Free(&fixture.arena);
 }
+
+TEST(debouncing_does_not_enter_a_name_letter_with_the_previous_scene_key)
+{
+    for (size_t fix = 0; fix < 2; fix++) {
+        FIXTURE fixture;
+        M_Init(&fixture);
+        M_Run(&fixture, 5000);
+        fixture.session.options.fix_debouncing = fix != 0;
+        M_Begin(&fixture);
+        for (size_t edge = 0; edge < 60; edge++) {
+            M_Edge(&fixture, GAME_KEY_SHOT);
+        }
+        HIGH_SCORE_RECORD *const entry = &fixture.scores.sections[0].records[0];
+        CHECK_EQ_INT(entry->name[0], fix != 0 ? ' ' : 'A');
+        CHECK_EQ_INT(entry->name[1], ' ');
+        if (fix != 0) {
+            M_Edge(&fixture, 0);
+            M_Edge(&fixture, GAME_KEY_SHOT);
+            for (size_t edge = 0; edge < 20; edge++) {
+                M_Edge(&fixture, GAME_KEY_SHOT);
+            }
+            CHECK_EQ_INT(entry->name[0], 'A');
+            CHECK_EQ_INT(entry->name[1], ' ');
+        }
+        Arena_Free(&fixture.arena);
+    }
+}

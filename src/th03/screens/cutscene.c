@@ -4,6 +4,7 @@
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
+#include "th03/settings.h"
 
 #include "core/base/assert.h"
 
@@ -56,6 +57,7 @@ typedef struct {
     uint8_t speedup;
     bool fast;
     bool measure_key;
+    bool confirm_held;
     uint8_t box[480 * 64];
 } CUTSCENE;
 
@@ -240,7 +242,8 @@ static void M_Fade(const PALETTE_FADE_KIND kind, const uint16_t speed)
     Palette_BeginFade(&m_Cutscene.fade, kind, speed);
 }
 
-static void M_Command(const CUTSCENE_COMMAND *const op, const uint16_t keys)
+static void M_Command(
+    const CUTSCENE_COMMAND *const op, const uint16_t keys, bool *const confirm)
 {
     switch (op->kind) {
     case CUTSCENE_GLYPH:
@@ -287,8 +290,12 @@ static void M_Command(const CUTSCENE_COMMAND *const op, const uint16_t keys)
     case CUTSCENE_WAIT_OK:
         if (!m_Cutscene.fast) {
             Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, op->value);
-            if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) == 0 && op->value != 0) {
-                m_Cutscene.phase = CUTSCENE_WAITING_OK;
+            if (op->value != 0) {
+                if (!*confirm) {
+                    m_Cutscene.phase = CUTSCENE_WAITING_OK;
+                } else if (g_Settings.fix_debouncing) {
+                    *confirm = false;
+                }
             }
         }
         break;
@@ -418,6 +425,7 @@ void Cutscene_Begin(
     m_Cutscene.interval = 1;
     m_Cutscene.color = 15;
     m_Cutscene.weight = 2;
+    m_Cutscene.confirm_held = g_Settings.fix_debouncing;
     Video_SetMode(VIDEO_400_LINES);
     Video_ScrollUp(0);
     M_Snapshot();
@@ -427,6 +435,10 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
 {
     CUTSCENE_EVENTS events = {};
     const uint16_t keys = input->single | input->players[0];
+    const bool held = (keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0;
+    bool confirm =
+        held && (!g_Settings.fix_debouncing || !m_Cutscene.confirm_held);
+    m_Cutscene.confirm_held = held;
     while (true) {
         switch (m_Cutscene.phase) {
         case CUTSCENE_RUN:
@@ -434,7 +446,9 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             events.sensed = true;
             m_Cutscene.keys = keys;
             m_Cutscene.fast = (keys & GAME_KEY_CANCEL) != 0;
-            M_Command(&m_Cutscene.script->commands[m_Cutscene.command++], keys);
+            M_Command(
+                &m_Cutscene.script->commands[m_Cutscene.command++], keys,
+                &confirm);
             break;
         case CUTSCENE_DELAYING:
             if (!Wait_Ready(&m_Cutscene.wait, m_Cutscene.clock, false, 0)) {
@@ -462,6 +476,9 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
                 m_Cutscene.phase = CUTSCENE_PRESSING;
             }
             if (keys != 0) {
+                if (g_Settings.fix_debouncing) {
+                    confirm = false;
+                }
                 M_After(keys);
             } else {
                 m_Cutscene.elapsed++;
@@ -471,20 +488,25 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             break;
         case CUTSCENE_WAITING_OK:
             events.sensed = true;
-            if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) == 0
+            if (!confirm
                 && !Wait_Ready(&m_Cutscene.wait, m_Cutscene.clock, false, 0)) {
                 return events;
+            }
+            if (g_Settings.fix_debouncing) {
+                confirm = false;
             }
             M_After(keys);
             break;
         case CUTSCENE_WAITING_MEASURE:
             events.sensed |= m_Cutscene.measure_key;
-            if (!(m_Cutscene.measure_key
-                  && (keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0)
+            if (!(m_Cutscene.measure_key && confirm)
                 && !Wait_Ready(
                     &m_Cutscene.wait, m_Cutscene.clock, false,
                     Audio_SongMeasure())) {
                 return events;
+            }
+            if (m_Cutscene.measure_key && g_Settings.fix_debouncing) {
+                confirm = false;
             }
             M_After(keys);
             break;

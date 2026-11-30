@@ -22,7 +22,8 @@
 // MAIN observations include frame counters, RNG, round wins, both player
 // positions, health, gauges, Bomb stocks, Hyper flags and live scores.
 // Complete frames are compared separately. Individual attack and enemy pools
-// are not sampled. Native synthesis and fade
+// are not sampled. Native fixes, including confirmation debouncing, are
+// disabled by the reference backend. Native synthesis and fade
 // queries use this canonical frame clock. Music-dependent scene waits and
 // audio parity require a separate profile with measured driver/service clocks.
 

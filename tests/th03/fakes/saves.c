@@ -16,7 +16,9 @@ RESULT Saves_ImportSettings(
     SETTINGS *const settings)
 {
     if (fake_ImportSettings) {
-        *settings = (SETTINGS) { .music = 0, .keys = 2, .rank = 3 };
+        settings->music = 0;
+        settings->keys = 2;
+        settings->rank = 3;
     }
     return OK;
 }

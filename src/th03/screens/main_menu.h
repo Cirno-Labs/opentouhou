@@ -34,8 +34,8 @@ typedef struct {
     bool menu_changed;
 } MAIN_MENU_EVENTS;
 
-// Starts a menu. Initial main entry admits held input after the original's
-// dummy zero-input initialization; later entries require a release.
+// Starts a menu. The debouncing fix requires a fresh confirmation;
+// without it, input_allowed admits the original held-input entry.
 void MainMenu_Begin(MAIN_MENU_KIND kind, int8_t selection, bool input_allowed);
 
 MAIN_MENU_VIEW MainMenu_GetView(void);

@@ -3,6 +3,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/screens/cutscene.h"
+#include "th03/settings.h"
 
 #include "core/base/arena.h"
 
@@ -61,6 +62,7 @@ static void M_Begin(
     m_Music = false;
     m_Measure = 0;
     m_Sounds = 0;
+    g_Settings.fix_debouncing = false;
     Arena_Init(&fixture->arena, "Cutscene test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init();
@@ -215,4 +217,85 @@ TEST(zero_delays_and_immediate_ok_reset_the_shared_counter)
     CHECK(M_Poll(GAME_KEY_OK).complete);
     CHECK_EQ_INT(fixture.clock.count1, 0);
     Arena_Free(&fixture.arena);
+}
+
+TEST(debouncing_consumes_one_confirmation_per_dialogue_wait)
+{
+    const SETTINGS saved = g_Settings;
+    for (size_t kind = 0; kind < 2; kind++) {
+        for (size_t fix = 0; fix < 2; fix++) {
+            const CUTSCENE_COMMAND_KIND wait =
+                kind == 0 ? CUTSCENE_WAIT_OK : CUTSCENE_MEASURE_OK;
+            const CUTSCENE_COMMAND commands[] = {
+                { .kind = wait, .value = 100, .second = 100 },
+                { .kind = CUTSCENE_EFFECT, .value = 1 },
+                { .kind = wait, .value = 100, .second = 100 },
+                { .kind = CUTSCENE_EFFECT, .value = 2 },
+                { .kind = CUTSCENE_END },
+            };
+            FIXTURE fixture;
+            M_Begin(&fixture, commands, ARRAY_SIZE(commands));
+            g_Settings.fix_debouncing = fix != 0;
+            Cutscene_Begin(&fixture.script, &fixture.clock);
+            m_Music = kind != 0;
+            CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).complete, fix == 0);
+            CHECK_EQ_INT(m_Sounds, fix != 0 ? 0 : 2);
+            if (fix != 0) {
+                for (size_t edge = 0; edge < 10; edge++) {
+                    CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+                }
+                CHECK_EQ_INT(m_Sounds, 0);
+                M_Edge(&fixture, 0);
+                CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+                CHECK_EQ_INT(m_Sounds, 1);
+                CHECK(!M_Poll(GAME_KEY_SHOT).complete);
+                for (size_t edge = 0; edge < 10; edge++) {
+                    CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+                }
+                CHECK_EQ_INT(m_Sounds, 1);
+                M_Edge(&fixture, 0);
+                CHECK(M_Edge(&fixture, GAME_KEY_SHOT).complete);
+                CHECK_EQ_INT(m_Sounds, 2);
+            }
+            Arena_Free(&fixture.arena);
+        }
+    }
+    g_Settings = saved;
+}
+
+TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
+{
+    const SETTINGS saved = g_Settings;
+    for (size_t kind = 0; kind < 2; kind++) {
+        for (size_t fix = 0; fix < 2; fix++) {
+            const CUTSCENE_COMMAND commands[] = {
+                { .kind = CUTSCENE_PAGE },
+                { .kind = CUTSCENE_EFFECT, .value = 1 },
+                { .kind = kind == 0 ? CUTSCENE_WAIT_OK : CUTSCENE_MEASURE_OK,
+                  .value = 100,
+                  .second = 100 },
+                { .kind = CUTSCENE_EFFECT, .value = 2 },
+                { .kind = CUTSCENE_END },
+            };
+            FIXTURE fixture;
+            M_Begin(&fixture, commands, ARRAY_SIZE(commands));
+            g_Settings.fix_debouncing = fix != 0;
+            Cutscene_Begin(&fixture.script, &fixture.clock);
+            m_Music = kind != 0;
+            CHECK(!M_Poll(0).complete);
+            CHECK_EQ_INT(M_Edge(&fixture, GAME_KEY_SHOT).complete, fix == 0);
+            CHECK_EQ_INT(m_Sounds, fix != 0 ? 1 : 2);
+            if (fix != 0) {
+                for (size_t edge = 0; edge < 10; edge++) {
+                    CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+                }
+                CHECK_EQ_INT(m_Sounds, 1);
+                M_Edge(&fixture, 0);
+                CHECK(M_Edge(&fixture, GAME_KEY_SHOT).complete);
+                CHECK_EQ_INT(m_Sounds, 2);
+            }
+            Arena_Free(&fixture.arena);
+        }
+    }
+    g_Settings = saved;
 }
