@@ -110,6 +110,11 @@ checks:
   into the local image `opentouhou-dosbox-x`, `replay::dosbox-x-test`
   checks its hooks, and `replay::dosbox-test` checks the backend end to
   end with its test game.
+- `tools/harness --backend dosbox --pinned-clock` runs the original on
+  the native backend's clock: each frame lasts as long as a native one,
+  and the game's work, such as loading a file, takes no emulated time.
+  The original then plays a bot's run, which was searched on that clock,
+  the way the port does. A case captured so replays only so.
 
 ## Output
 
