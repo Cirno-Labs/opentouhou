@@ -8,6 +8,7 @@
 
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/pi.h"
 
 typedef struct {
     bool knockback;
@@ -19,6 +20,14 @@ typedef struct {
     bool hit;
     bool defeated;
 } PLAYER_HIT;
+
+typedef struct {
+    bool active;
+    bool started;
+    bool finished;
+    int16_t foreground_shift;
+    int16_t palette_tone;
+} PLAYER_LOSS;
 
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Player_Init(const uint8_t characters[2]);
@@ -41,6 +50,14 @@ PLAYER_HIT Player_CheckHit(
     uint8_t player, SESSION *session, uint8_t cpu_damage_additional,
     int16_t tone, int16_t foreground_shift, bool suppressed);
 
+// Advances a loss countdown and the shared explosion geometry. Active
+// ticks request two reset frames. started requests sound 14, the explosion
+// phase and damage to the other field; finished requests the winner,
+// round-win HUD, banner phase and result-frame reset. The battle's banner
+// phase must skip this call, including the second player's same-tick call.
+PLAYER_LOSS Player_UpdateLoss(
+    uint8_t player, int16_t foreground_shift, uint16_t result_frame);
+
 MATH16_VECTOR Player_GetCenter(uint8_t player);
 
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
@@ -50,8 +67,9 @@ void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
 // Invalid and idle input clear velocity; only valid input moves the center.
 bool Player_Move(uint8_t player, uint16_t direction);
 
-// Draws only the normal poses from each selected nine-cell 32x32 CH.BF2
-// bank, with full-screen clipping. Does not draw invincibility overlays,
-// charged-gauge rings or loss animations, or change simulation state.
-void Player_DrawNormal(
-    const BFNT *const patterns[2], const int16_t foreground_shift[2]);
+// Draws normal poses from the selected nine-cell 32x32 CH.BF2 banks or
+// the shared explosion's three rings from ENEMYxx.PI, in player order.
+// Excludes invincibility overlays and charged-gauge rings; reads state only.
+void Player_Draw(
+    const BFNT *const patterns[2], const PI_IMAGE *enemy,
+    const int16_t foreground_shift[2]);
