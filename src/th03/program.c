@@ -5,6 +5,7 @@
 #include "th03/assets/fonts.h"
 #include "th03/assets/opening.h"
 #include "th03/assets/saves.h"
+#include "th03/assets/scores.h"
 #include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/present.h"
@@ -14,6 +15,7 @@
 #include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/screens/opening.h"
+#include "th03/screens/scores.h"
 #include "th03/screens/selection.h"
 #include "th03/screens/stage_intro.h"
 #include "th03/version.h"
@@ -31,6 +33,7 @@ typedef enum {
     PROGRAM_SELECTION,
     PROGRAM_STAGE_INTRO,
     PROGRAM_BATTLE,
+    PROGRAM_SCORES,
 } PROGRAM_SCENE;
 
 typedef struct {
@@ -47,12 +50,12 @@ typedef struct {
     HIGH_SCORES scores;
     PMD *pmd;
     PMD_OUTPUT *audio;
-    uint64_t audio_samples;
     TEXT_FONT font;
     OPENING_ASSETS opening;
     SELECTION_ASSETS selection;
     STAGE_INTRO_ASSETS stage_intro;
     BATTLE_ASSETS battle;
+    SCORES_ASSETS score_assets;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -62,7 +65,7 @@ static PROGRAM m_Program;
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
-    Audio_InitMusic(nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
         g_Settings.rank < 0 || g_Settings.rank > 3 || g_Settings.music < 0
             || g_Settings.music > 2 || g_Settings.keys < 0
@@ -105,6 +108,9 @@ static RESULT M_Init(void)
     MUST(Battle_LoadAssets(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.battle));
+    MUST(Scores_LoadAssets(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
+        &m_Program.score_assets));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
@@ -160,6 +166,21 @@ static void M_StageIntro(const bool fresh)
     m_Program.scene = PROGRAM_STAGE_INTRO;
 }
 
+static void M_Scores(void)
+{
+    Audio_StopSong();
+    Shell_RequestSaveSettings();
+    m_Program.session.show_scores = true;
+    m_Program.session.stage = 255;
+    Wait_BeginProgram(&m_Program.clock);
+    memset(&m_Program.input, 0, sizeof(m_Program.input));
+    Scores_Begin(
+        &m_Program.score_assets, &m_Program.scores, &m_Program.session,
+        &m_Program.clock);
+    m_Program.program = PROGRAM_MAINL;
+    m_Program.scene = PROGRAM_SCORES;
+}
+
 static bool M_Tick(const void *const input)
 {
     const INPUT_FRAME frame = Input_Sense(input);
@@ -173,25 +194,20 @@ static bool M_Tick(const void *const input)
     }
     const uint64_t elapsed =
         samples[0].frame_microseconds - samples[0].origin_microseconds;
-    const uint64_t target = elapsed / 1000 * 48 + elapsed % 1000 * 48 / 1000;
-    if (target > m_Program.audio_samples) {
-        if (!Result_Log(
-                PmdOutput_Render(
-                    m_Program.audio, m_Program.pmd,
-                    target - m_Program.audio_samples),
-                LOG_LEVEL_ERROR)) {
-            return false;
-        }
-        m_Program.audio_samples = target;
-    }
-    if (!m_Program.started) {
+    const bool first_tick = !m_Program.started;
+    if (first_tick) {
         Hooks_CallOnStart(&m_Program.session);
         Audio_InitMusic(
-            m_Program.pmd, &m_Program.music,
+            m_Program.pmd, m_Program.audio, &m_Program.music,
             m_Program.session.options.music == 1);
         if (m_Program.session.options.music == 2) {
             LOG_WARNING("TH03 MIDI playback is unavailable");
         }
+    }
+    if (!Result_Log(Audio_Advance(elapsed), LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    if (first_tick) {
         if (m_Program.session.mode >= SESSION_VERSUS_CPU
             && m_Program.session.demo == 0) {
             M_Selection(false, m_Program.session.mode - SESSION_VERSUS_CPU);
@@ -208,11 +224,25 @@ static bool M_Tick(const void *const input)
     }
     bool sensed = false;
     bool quit = false;
+    bool save_scores = false;
     INPUT_FRAME sensed_input = frame;
     const bool interface_input = m_Program.scene != PROGRAM_BATTLE
         && (m_Program.scene != PROGRAM_SELECTION
             || Selection_GetView().kind != SELECTION_TWO_PLAYER);
-    if (m_Program.scene == PROGRAM_STAGE_INTRO) {
+    if (m_Program.scene == PROGRAM_SCORES) {
+        const SCORES_EVENTS events = Scores_Update(&frame);
+        sensed = events.sensed;
+        save_scores = events.save_scores;
+        if (events.complete) {
+            m_Program.session.characters_unlocked =
+                Saves_CharactersUnlocked(&m_Program.scores);
+            Selection_Init();
+            Wait_BeginProgram(&m_Program.clock);
+            m_Program.program = PROGRAM_OPENING;
+            M_Opening();
+            sensed = false;
+        }
+    } else if (m_Program.scene == PROGRAM_STAGE_INTRO) {
         const STAGE_INTRO_EVENTS events = StageIntro_Update(&frame);
         if (events.load_music) {
             Audio_StopSong();
@@ -292,6 +322,9 @@ static bool M_Tick(const void *const input)
             Session_BeginDemo(&m_Program.session);
             M_StageIntro(false);
             sensed = false;
+        } else if (events.action == OPENING_SCORES) {
+            M_Scores();
+            sensed = false;
         }
     }
     if (sensed) {
@@ -305,13 +338,19 @@ static bool M_Tick(const void *const input)
         Shell_RequestSaveSettings();
     }
     Present_Draw();
+    if (save_scores
+        && !Result_Log(
+            Saves_SaveScores(Shell_GetUserFiles(), &m_Program.scores),
+            LOG_LEVEL_ERROR)) {
+        return false;
+    }
     return !quit;
 }
 
 static void M_Shutdown(void)
 {
     Gameplay_Shutdown();
-    Audio_InitMusic(nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_InitEffects(nullptr);
     PmdOutput_Free(m_Program.audio);
     Present_Close();

@@ -1,6 +1,7 @@
 #include "th03/assets/saves.h"
 
 #include "core/io/writer.h"
+#include "pc98/zun/master_rng.h"
 
 #include <string.h>
 
@@ -301,6 +302,18 @@ bool Saves_CharactersUnlocked(const HIGH_SCORES *const scores)
         }
     }
     return false;
+}
+
+void Saves_PrepareSection(
+    HIGH_SCORE_SECTION *const section, uint32_t *const seed,
+    const uint8_t stage, const uint8_t credits)
+{
+    section->keys[0] = (uint8_t)MasterRng_Next(seed);
+    section->keys[1] = (uint8_t)MasterRng_Next(seed);
+    section->reserved = (uint8_t)MasterRng_Next(seed);
+    if (stage == 99 && credits == 3) {
+        section->cleared = 99;
+    }
 }
 
 RESULT Saves_ImportSettings(

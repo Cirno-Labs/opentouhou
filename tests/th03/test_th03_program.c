@@ -211,6 +211,61 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     NullShell_CloseFiles();
 }
 
+TEST(score_view_handoff_saves_once_and_returns_to_a_fresh_opening_process)
+{
+    const SETTINGS saved = g_Settings;
+    g_Settings.music = 0;
+    FakeShell_Reset();
+    fake_ScoresSaved = 0;
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    for (size_t frame = 0; frame < 210; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    for (size_t move = 0; move < 3; move++) {
+        input[0].down = true;
+        for (size_t frame = 0; frame < (move == 0 ? 30 : 8); frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+        input[0].down = false;
+        for (size_t frame = 0; frame < 8; frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+    }
+    CHECK_EQ_INT(Opening_GetView().menu.selection, 3);
+    input[0].ok = true;
+    for (size_t frame = 0; frame < 80; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.program, PROGRAM_MAINL);
+    CHECK(m_Session->show_scores);
+    CHECK_EQ_INT(m_Session->stage, 255);
+    CHECK_EQ_INT(fake_ScoresSaved, 0);
+    input[0].ok = false;
+    for (size_t frame = 0; frame < 8; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].shot = true;
+    for (size_t frame = 0; frame < 8; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].shot = false;
+    for (size_t frame = 0; frame < 100; frame++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.program, PROGRAM_OPENING);
+    CHECK_EQ_INT(fake_ScoresSaved, 1);
+    CHECK_EQ_INT(g_FakeShell.save_settings_requests, 1);
+    g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
+    g_Settings = saved;
+    NullShell_CloseFiles();
+}
+
 TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
 {
     m_Starts = 0;

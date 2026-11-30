@@ -25,7 +25,7 @@ static void M_Begin(FIXTURE *const fixture)
         fixture->songs.effects, PMD_BOARD_86, 0, allocator,
         &fixture->expected)));
     Audio_InitEffects(fixture->actual);
-    Audio_InitMusic(fixture->actual, &fixture->songs, true);
+    Audio_InitMusic(fixture->actual, nullptr, &fixture->songs, true);
 }
 
 static void M_Check(FIXTURE *const fixture, const int16_t effect)
@@ -43,7 +43,7 @@ static void M_Check(FIXTURE *const fixture, const int16_t effect)
 static void M_Close(FIXTURE *const fixture)
 {
     Audio_InitEffects(nullptr);
-    Audio_InitMusic(nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Arena_Free(&fixture->arena);
 }
 
@@ -162,4 +162,30 @@ TEST(load_does_not_start_and_start_restarts_the_loaded_song)
     Pmd_Stop(fixture.expected);
     M_Check(&fixture, -1);
     M_Close(&fixture);
+}
+
+TEST(fade_completion_observes_the_timer_edge_before_the_next_pcm_sample)
+{
+    FIXTURE fixture;
+    M_Begin(&fixture);
+    Audio_SwitchSong(MUSIC_SCORE);
+    Audio_FadeSong(16);
+    CHECK(Result_Ignore(Audio_Advance(2363076)));
+    CHECK(!Audio_SongFaded());
+    CHECK(Result_Ignore(Audio_Advance(2363076)));
+    CHECK(Result_Ignore(Audio_Advance(0)));
+    CHECK(!Audio_SongFaded());
+    CHECK(Result_Ignore(Audio_Advance(2363077)));
+    CHECK(Audio_SongFaded());
+    Audio_StartSong();
+    CHECK(!Audio_SongFaded());
+    Audio_RestartMusic(false);
+    Audio_FadeSong(16);
+    CHECK(Audio_SongFaded());
+    Audio_RestartMusic(true);
+    CHECK(!Audio_SongFaded());
+    Audio_StopSong();
+    CHECK(Audio_SongFaded());
+    M_Close(&fixture);
+    CHECK(Audio_SongFaded());
 }

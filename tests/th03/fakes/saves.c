@@ -7,6 +7,7 @@
 bool fake_CharactersUnlocked;
 bool fake_ImportSettings;
 bool fake_ScoresFailure;
+uint32_t fake_ScoresSaved;
 
 RESULT Saves_ImportSettings(
     VFS *const original_files, const VFS *const user_files,
@@ -23,6 +24,16 @@ RESULT Saves_LoadScores(
 {
     FAIL_IF(fake_ScoresFailure, "Invalid YUME.NEM");
     memset(out, 0, sizeof(*out));
+    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
+        for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
+            memset(
+                out->sections[rank].records[place].name, '.',
+                HIGH_SCORES_NAME_LENGTH);
+            out->sections[rank].records[place].score =
+                1000 - (uint32_t)place * 100;
+            out->sections[rank].records[place].stage = 1;
+        }
+    }
     out->sections[0].cleared = fake_CharactersUnlocked ? 99 : 18;
     return OK;
 }
@@ -30,4 +41,16 @@ RESULT Saves_LoadScores(
 bool Saves_CharactersUnlocked(const HIGH_SCORES *const scores)
 {
     return scores->sections[0].cleared == 99;
+}
+
+RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
+{
+    fake_ScoresSaved++;
+    return OK;
+}
+
+void Saves_PrepareSection(
+    HIGH_SCORE_SECTION *const section, uint32_t *const seed,
+    const uint8_t stage, const uint8_t credits)
+{
 }
