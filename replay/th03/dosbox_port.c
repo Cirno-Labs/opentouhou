@@ -29,6 +29,7 @@ static STAGED_FILE m_Launcher;
 static VSYNC_CLOCK m_Clock;
 static uint64_t m_Frame;
 static bool m_Started;
+static uint32_t m_ReferenceProfile;
 static const char *const m_Programs[] = { "OP.BAK", "MAINL.EXE", "MAIN.EXE" };
 static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_VSYNC, 0x0beb, 0x02fd, false, 0 },
@@ -121,6 +122,9 @@ static void M_Seed(void *context)
     memset(&m_Clock, 0, sizeof(m_Clock));
     m_Started = false;
     m_Frame = 0;
+    size_t count;
+    const STAGED_FILE *const files = Dosbox_Staged(&count);
+    m_ReferenceProfile = Th03_ReferenceProfile(files, count);
 }
 
 static bool M_Advance(void *context)
@@ -206,7 +210,7 @@ static void M_Sample(void *context, uint32_t *const row)
     const PROGRAM_OFFSETS *const offsets = &m_Offsets[program];
     row[TH03_COLUMN_program] = program + 1;
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
-    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
+    row[TH03_COLUMN_reference_profile] = m_ReferenceProfile;
     const uint16_t data = (uint16_t)(Dosbox_LoadSegment() + offsets->data);
     row[TH03_COLUMN_count1] = M_Word(data, offsets->count);
     row[TH03_COLUMN_count2] = M_Word(data, offsets->count + 2);

@@ -9,6 +9,7 @@ typedef struct {
     DRIVER *driver;
     uint32_t buttons;
     uint64_t frame;
+    uint32_t reference_profile;
 } TH03_NATIVE;
 
 static bool M_Idle(void *context)
@@ -84,7 +85,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_p2_hyper] = view.battle.players[1].hyper_active;
     row[TH03_COLUMN_p2_score] = view.battle.scores[1];
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
-    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
+    row[TH03_COLUMN_reference_profile] = native->reference_profile;
 }
 
 static void M_VSync(void *const context)
@@ -119,6 +120,9 @@ static void M_Hook(void *const context, DRIVER *const driver)
     TH03_NATIVE *const native = context;
     native->driver = driver;
     native->buttons = Driver_Buttons(driver, 0);
+    size_t count;
+    const STAGED_FILE *const files = Driver_Staged(driver, &count);
+    native->reference_profile = Th03_ReferenceProfile(files, count);
     Hooks_Set((HOOKS) {
         .on_vsync = M_VSync,
         .on_start = M_Start,
