@@ -1,5 +1,6 @@
 th03_lib = static_library(
   'th03_lib',
+  'assets/ending.c', 'screens/ending.c',
   'assets/cutscene.c', 'screens/cutscene.c',
   'assets/game_over.c', 'screens/game_over.c',
   'assets/scores.c', 'screens/scores.c', 'assets/winner.c', 'screens/winner.c',

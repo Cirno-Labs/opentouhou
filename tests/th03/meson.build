@@ -1,4 +1,6 @@
 foreach name : [
+  'campaign',
+  'ending',
   'cutscene',
   'game_over',
   'winner',
@@ -47,8 +49,9 @@ foreach name : [
   'boss_patterns',
 ]
   extra_sources = []
-  if name == 'program'
+  if name == 'program' or name == 'campaign'
     extra_sources = [
+      'fakes/ending.c',
       'fakes/cutscene.c',
       'fakes/game_over.c',
       'fakes/winner.c',
@@ -63,6 +66,8 @@ foreach name : [
       'fakes/stage_intro.c',
       'fakes/battle.c',
     ] + files('../shell_fake.c') + shell_null_files
+  elif name == 'ending'
+    extra_sources = ['fakes/ending.c']
   elif name == 'game_over'
     extra_sources = ['fakes/game_over.c']
   elif name == 'scores'
@@ -80,6 +85,7 @@ foreach name : [
       link_with: [test_lib, th03_main_lib, th03_lib],
       dependencies: [pc98_dep, test_deps, sdl3],
     ),
+    timeout: name == 'campaign' ? 180 : 30,
     suite: 'unit',
   )
 endforeach
