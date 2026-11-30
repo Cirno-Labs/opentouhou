@@ -12,6 +12,15 @@
 
 typedef struct {
     MATH16_VECTOR center;
+    uint8_t state;
+    uint8_t age;
+    uint8_t size;
+    uint8_t player;
+    uint8_t chain;
+} ENEMY_EXPLOSION;
+
+typedef struct {
+    MATH16_VECTOR center;
     uint8_t formation_index;
 } ENEMY_TARGET;
 
@@ -33,9 +42,16 @@ void Enemies_UpdateFormations(uint8_t round_speed, bool intro_active);
 
 // Runs movement scripts and recounts running enemies, including scripts
 // awaiting SPAWN, and stamps spawned enemies into the current collision
-// maps. Does not perform combat or advance explosion states.
+// maps. Advances existing explosions without running their scripts.
 void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2]);
 
-// Draws spawned enemies from the selected decoded 640x192 ENEMY picture,
+// Starts explosions for spawned enemies below the top edge, in reverse
+// slot order, with no hit-test rewards. Used by the damage-all effect.
+void Enemies_DamageAll(uint8_t player);
+
+// Returns one of the forty enemy explosion records for the combat scan.
+ENEMY_EXPLOSION Enemies_GetExplosion(uint8_t index);
+
+// Draws spawned enemies and explosions from the selected 640x192 ENEMY picture,
 // with each player's foreground displacement. Leaves simulation unchanged.
 void Enemies_Draw(const PI_IMAGE *enemy, const int16_t foreground_shift[2]);

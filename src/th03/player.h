@@ -60,6 +60,9 @@ PLAYER_LOSS Player_UpdateLoss(
 
 MATH16_VECTOR Player_GetCenter(uint8_t player);
 
+// Adds available gauge up to 4080 outside Hyper. Round retries retain it.
+void Player_AddGauge(uint8_t player, uint8_t amount);
+
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
 
