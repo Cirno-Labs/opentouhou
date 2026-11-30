@@ -83,6 +83,14 @@ static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
                                            DATA_BATTLE_ARCHIVE };
 static PROGRAM m_Program;
 
+static void M_Sense(const INPUT_FRAME *const input, const bool interface_input)
+{
+    m_Program.input = *input;
+    if (interface_input) {
+        m_Program.input.single |= input->players[0];
+    }
+}
+
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
@@ -238,7 +246,7 @@ static void M_Scores(const bool view)
     m_Program.scene = PROGRAM_SCORES;
 }
 
-static void M_Dialogue(const uint8_t part)
+static void M_Dialogue(const uint8_t part, const INPUT_FRAME *const input)
 {
     const int32_t character = Session_Character(m_Program.session.paletted[0]);
     ASSERT(character >= 0 && part < 2);
@@ -251,6 +259,13 @@ static void M_Dialogue(const uint8_t part)
         &m_Program.cutscenes.dialogue[character][part], &m_Program.clock);
     m_Program.scene = PROGRAM_CUTSCENE;
     m_Program.program = PROGRAM_MAINL;
+    const CUTSCENE_EVENTS events = Cutscene_Update(input);
+    if (events.sensed) {
+        M_Sense(input, true);
+    }
+    if (events.complete) {
+        M_StageIntro(false);
+    }
 }
 
 static void M_Ending(void)
@@ -275,17 +290,17 @@ static void M_Bonus(void)
     m_Program.scene = PROGRAM_BONUS;
 }
 
-static void M_AfterWinner(void)
+static void M_AfterWinner(const INPUT_FRAME *const input)
 {
     switch (Session_NextScene(&m_Program.session)) {
     case SESSION_NEXT_BATTLE:
         M_StageIntro(false);
         break;
     case SESSION_DIALOGUE:
-        M_Dialogue(0);
+        M_Dialogue(0, input);
         break;
     case SESSION_FINAL_DIALOGUE:
-        M_Dialogue(1);
+        M_Dialogue(1, input);
         break;
     case SESSION_MATCH_OVER:
         if (m_Program.session.mode == SESSION_STORY) {
@@ -300,7 +315,7 @@ static void M_AfterWinner(void)
     }
 }
 
-static void M_PostMatch(void)
+static void M_PostMatch(const INPUT_FRAME *const input)
 {
     const uint8_t played[2] = { m_Program.session.paletted[0],
                                 m_Program.session.paletted[1] };
@@ -309,7 +324,7 @@ static void M_PostMatch(void)
     memset(&m_Program.input, 0, sizeof(m_Program.input));
     const SESSION_ROUTE route = Session_NextScene(&m_Program.session);
     if (route == SESSION_FINAL_DIALOGUE || route == SESSION_ENDING) {
-        M_AfterWinner();
+        M_AfterWinner(input);
         return;
     }
     Audio_LoadSong(MUSIC_WIN);
@@ -434,7 +449,7 @@ static bool M_Tick(const void *const input)
         sensed = events.sensed;
         if (events.complete) {
             Audio_StopSong();
-            M_AfterWinner();
+            M_AfterWinner(&frame);
             sensed = false;
         }
     } else if (m_Program.scene == PROGRAM_STAGE_INTRO) {
@@ -475,7 +490,7 @@ static bool M_Tick(const void *const input)
                 m_Program.session.stage++;
             }
             if (events.result == GAMEPLAY_COMPLETE) {
-                M_PostMatch();
+                M_PostMatch(&frame);
             } else {
                 M_OpeningProcess();
             }
@@ -522,10 +537,9 @@ static bool M_Tick(const void *const input)
         }
     }
     if (sensed) {
-        m_Program.input = sensed_input;
-        if (interface_input && m_Program.scene != PROGRAM_BATTLE) {
-            m_Program.input.single |= frame.players[0];
-        }
+        M_Sense(
+            &sensed_input,
+            interface_input && m_Program.scene != PROGRAM_BATTLE);
     }
     g_Settings = m_Program.session.options;
     if (quit) {

@@ -590,9 +590,15 @@ TEST(controlled_story_wins_prepare_the_next_background_or_play_each_dialogue)
         input[0].shot = false;
         input[0].ok = true;
         bool dialogue = false;
+        bool fresh_dialogue = false;
         for (size_t frame = 0; frame < 1400; frame++) {
             CHECK(g_GameDesc.tick(input));
             Program_GetView(&view);
+            if (part == 1 && view.program == PROGRAM_MAINL
+                && view.count2 == 0) {
+                fresh_dialogue = true;
+                CHECK_EQ_INT(view.input.single, GAME_KEY_OK);
+            }
             if (view.program == PROGRAM_MAINL
                 && (part >= 0 ? g_Palette->tone == 10 + part
                               : g_Palette->tone == 100
@@ -603,7 +609,11 @@ TEST(controlled_story_wins_prepare_the_next_background_or_play_each_dialogue)
         }
         CHECK(dialogue);
         if (part == 1) {
-            CHECK(view.count2 <= 3);
+            CHECK(fresh_dialogue);
+        }
+        if (part >= 0) {
+            CHECK_EQ_INT(view.count2, part == 0 ? 185 : 1);
+            CHECK_EQ_INT(view.input.single, GAME_KEY_OK);
         }
         CHECK_EQ_INT(m_Session->stage, 7 + part);
         CHECK_EQ_INT(
