@@ -92,9 +92,11 @@ typedef struct {
     // Moves emulated time on to the next whole millisecond, unless it is
     // at one, and returns it. From then on, instructions take no emulated
     // time: time passes only while the CPU halts, through halt or HLT, and
-    // timers and other events run only then. Fails the run once the guest
-    // runs DOSBOX_PINNED_LIMIT instructions without halting. Not valid
-    // within on_timer.
+    // timers and other events run only then. A read of a device's port that
+    // repeats the previous port access, a read of the same port at the same
+    // site with the same value and no halt between, polls: it halts until
+    // the next event. Fails the run once the guest runs DOSBOX_PINNED_LIMIT
+    // instructions without halting. Not valid within on_timer.
     uint64_t (*pin_clock)(void);
 } DOSBOX_HOST;
 

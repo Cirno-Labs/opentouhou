@@ -24,15 +24,20 @@
 // Covers every real-mode linear address, up to FFFF:FFFF.
 #define M_SITE_LIMIT 0x110000u
 #define M_NO_SITE 0xffffffffu
+// Gives the cycles within which a port read that repeats the previous
+// port access counts as polling.
+#define M_POLL_GAP 4096
 
 extern bool GDC_vsync_interrupt;
 extern Bitu cycle_count;
+extern unsigned int last_callback;
 bool PIC_IRQRequested(Bitu irq);
 void runMount(const char *str);
 
 bool g_HarnessSites = false;
 bool g_HarnessOwnsVsync = false;
 bool g_HarnessVblank = false;
+bool g_HarnessPinned = false;
 
 static const DOSBOX_GUEST *m_Guest = nullptr;
 static uint8_t m_Sites[M_SITE_LIMIT / 8];
@@ -48,12 +53,25 @@ static bool m_Quit = false;
 static int m_Status = 0;
 static bool m_InStart = false;
 static pic_tickindex_t m_TimerPeriod = 0;
-// Holds the pinned clock as a tick and the cycles into it, and the
-// instructions run since the CPU last halted.
-static bool m_Pinned = false;
+typedef struct {
+    uint32_t site;
+    uint16_t port;
+    uint32_t value;
+    uint64_t ran;
+    uint64_t access;
+} M_POLL;
+
+// Holds the pinned clock as a tick and the cycles into it, the
+// instructions run since the CPU last halted and in all, the port accesses
+// and halts in all, the last port read, and whether the guest waits at a
+// poll.
 static Bitu m_PinnedTick = 0;
 static Bits m_PinnedCycles = 0;
 static uint64_t m_Busy = 0;
+static uint64_t m_Ran = 0;
+static uint64_t m_Accesses = 0;
+static M_POLL m_Poll;
+static bool m_Polled = false;
 
 static void M_Read(uint32_t address, void *out, size_t size)
 {
@@ -186,10 +204,20 @@ static void M_HoldClock(void)
     CPU_Cycles = CPU_CycleMax - CPU_CycleLeft - M_PinnedIndex();
 }
 
+static void M_TakeBack(void)
+{
+    const Bits ran = PIC_TickIndexND() - M_PinnedIndex();
+    if (ran > 0) {
+        m_Busy += (uint64_t)ran;
+        m_Ran += (uint64_t)ran;
+    }
+    M_HoldClock();
+}
+
 static uint64_t M_Now(void)
 {
-    if (m_Pinned && cpudecoder == &CPU_Core_Normal_Run) {
-        M_HoldClock();
+    if (g_HarnessPinned && cpudecoder == &CPU_Core_Normal_Run) {
+        M_TakeBack();
     }
     return (uint64_t)floor(PIC_FullIndex() * 1000.0);
 }
@@ -253,7 +281,7 @@ static uint64_t M_PinClock(void)
 {
     m_PinnedTick = PIC_Ticks + (PIC_TickIndexND() > 0 ? 1 : 0);
     m_PinnedCycles = 0;
-    m_Pinned = true;
+    g_HarnessPinned = true;
     m_Busy = 0;
     M_HoldClock();
     return (uint64_t)m_PinnedTick * 1000;
@@ -368,20 +396,22 @@ bool Harness_Site(uint32_t address)
 
 void Harness_Decoded(bool busy)
 {
-    if (!m_Pinned) {
+    if (!g_HarnessPinned) {
         return;
+    }
+    if (m_Polled) {
+        m_Polled = false;
+        busy = false;
+        CPU_Cycles = 0;
     }
     if (!busy) {
         m_PinnedTick = PIC_Ticks;
         m_PinnedCycles = PIC_TickIndexND();
         m_Busy = 0;
+        m_Accesses++;
         return;
     }
-    const Bits ran = PIC_TickIndexND() - M_PinnedIndex();
-    if (ran > 0) {
-        m_Busy += (uint64_t)ran;
-    }
-    M_HoldClock();
+    M_TakeBack();
     if (m_Busy >= DOSBOX_PINNED_LIMIT) {
         fprintf(stderr,
             "harness: the guest ran %llu instructions on the pinned clock "
@@ -390,6 +420,35 @@ void Harness_Decoded(bool busy)
             (unsigned)reg_ip);
         M_Quit(2);
         M_CheckQuit();
+    }
+}
+
+void Harness_AccessPort(void)
+{
+    m_Accesses++;
+    if (cpudecoder == &CPU_Core_Normal_Run) {
+        M_TakeBack();
+    }
+}
+
+void Harness_ReadPort(uint16_t port, uint32_t value, bool device)
+{
+    if (!device || cpudecoder != &CPU_Core_Normal_Run || last_callback != 0) {
+        return;
+    }
+    const uint32_t site = (uint32_t)SegPhys(cs) + reg_eip;
+    const bool again = m_Poll.access + 1 == m_Accesses
+        && m_Poll.site == site && m_Poll.port == port && m_Poll.value == value
+        && m_Ran - m_Poll.ran <= M_POLL_GAP;
+    m_Poll.site = site;
+    m_Poll.port = port;
+    m_Poll.value = value;
+    m_Poll.ran = m_Ran;
+    m_Poll.access = m_Accesses;
+    if (again) {
+        m_Polled = true;
+        CPU_IODelayRemoved += CPU_Cycles;
+        CPU_Cycles = 0;
     }
 }
 

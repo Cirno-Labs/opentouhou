@@ -125,6 +125,75 @@ index 719e5ed..ce6e67c 100644
  }
  
  void GFX_GetSizeAndPos(int &x,int &y,int &width, int &height, bool &fullscreen) {
+diff --git a/src/hardware/iohandler.cpp b/src/hardware/iohandler.cpp
+index 34222c4..9a5017c 100644
+--- a/src/hardware/iohandler.cpp
++++ b/src/hardware/iohandler.cpp
+@@ -26,6 +26,7 @@
+ #include "cpu.h"
+ #include "../src/cpu/lazyflags.h"
+ #include "callback.h"
++#include "host.h"
+ 
+ //#define ENABLE_PORTLOG
+ 
+@@ -497,6 +498,7 @@ void IO_WriteB(Bitu port,uint8_t val) {
+ 	}
+ 	else {
+ 		IO_USEC_write_delay(0);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_AccessPort();
+ 		io_writehandlers[0][port](port,val,1);
+ 	}
+ }
+@@ -508,6 +510,7 @@ void IO_WriteW(Bitu port,uint16_t val) {
+ 	}
+ 	else {
+ 		IO_USEC_write_delay(1);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_AccessPort();
+ 		io_writehandlers[1][port](port,val,2);
+ 	}
+ }
+@@ -519,6 +522,7 @@ void IO_WriteD(Bitu port,uint32_t val) {
+ 	}
+ 	else {
+ 		IO_USEC_write_delay(2);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_AccessPort();
+ 		io_writehandlers[2][port](port,val,4);
+ 	}
+ }
+@@ -530,7 +534,10 @@ uint8_t IO_ReadB(Bitu port) {
+ 	}
+ 	else {
+ 		IO_USEC_read_delay(0);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_AccessPort();
+ 		retval = (uint8_t)io_readhandlers[0][port](port,1);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_ReadPort((uint16_t)port,retval,
++			io_readhandlers[0][port] != IO_ReadBlocked && io_readhandlers[0][port] != IO_ReadDefault);
+ 	}
+ 	log_io(0, false, port, retval);
+ 	return retval;
+@@ -543,7 +550,10 @@ uint16_t IO_ReadW(Bitu port) {
+ 	}
+ 	else {
+ 		IO_USEC_read_delay(1);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_AccessPort();
+ 		retval = (uint16_t)io_readhandlers[1][port](port,2);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_ReadPort((uint16_t)port,retval,
++			io_readhandlers[1][port] != IO_ReadBlocked && io_readhandlers[1][port] != IO_ReadDefault);
+ 	}
+ 	log_io(1, false, port, retval);
+ 	return retval;
+@@ -556,7 +566,10 @@ uint32_t IO_ReadD(Bitu port) {
+ 	}
+ 	else {
+ 		IO_USEC_read_delay(2);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_AccessPort();
+ 		retval = (uint32_t)io_readhandlers[2][port](port,4);
++		if (GCC_UNLIKELY(g_HarnessPinned)) Harness_ReadPort((uint16_t)port,retval,
++			io_readhandlers[2][port] != IO_ReadBlocked && io_readhandlers[2][port] != IO_ReadDefault);
+ 	}
+ 	log_io(2, false, port, retval);
+ 	return retval;
 diff --git a/src/hardware/pic.cpp b/src/hardware/pic.cpp
 index e2edd24..332b03b 100644
 --- a/src/hardware/pic.cpp

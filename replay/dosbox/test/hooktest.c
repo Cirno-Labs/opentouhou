@@ -35,6 +35,8 @@ typedef struct {
     uint16_t site_pin_halt;
     uint16_t busy_status;
     uint16_t halt_status;
+    uint16_t site_poll_start;
+    uint16_t site_poll_end;
 } M_TABLE;
 
 typedef struct {
@@ -118,6 +120,8 @@ static void M_OnExec(void *context, const char *name, const uint16_t psp)
     m_Test.host->set_site(M_Linear(m_Test.table.site_pin));
     m_Test.host->set_site(M_Linear(m_Test.table.site_busy_end));
     m_Test.host->set_site(M_Linear(m_Test.table.site_pin_halt));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_poll_start));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_poll_end));
     m_Test.host->own_vsync();
 }
 
@@ -295,6 +299,19 @@ static void M_OnPinHaltSite(void)
         "a halt moves the pinned clock to its deadline");
 }
 
+static void M_OnPollEndSite(void)
+{
+    const uint64_t elapsed = m_Test.host->now() - m_Test.timer_start;
+    const uint64_t expected = (uint64_t)144 * 1024 * 1000000 / 7987200;
+    printf(
+        "hooktest: polled timer A for %llu us, expected %llu us\n",
+        (unsigned long long)elapsed, (unsigned long long)expected);
+    M_Check(
+        m_Test.timer_start == m_Test.pinned + M_PINNED_HALT_US
+            && elapsed == expected,
+        "polling a port on the pinned clock waits for its event");
+}
+
 static void M_OnSite(void *context, const uint32_t address)
 {
     if (address == M_Linear(m_Test.table.site_regs)) {
@@ -319,6 +336,10 @@ static void M_OnSite(void *context, const uint32_t address)
             "the pinned clock stands still while the guest runs");
     } else if (address == M_Linear(m_Test.table.site_pin_halt)) {
         M_OnPinHaltSite();
+    } else if (address == M_Linear(m_Test.table.site_poll_start)) {
+        m_Test.timer_start = m_Test.host->now();
+    } else if (address == M_Linear(m_Test.table.site_poll_end)) {
+        M_OnPollEndSite();
     }
 }
 
