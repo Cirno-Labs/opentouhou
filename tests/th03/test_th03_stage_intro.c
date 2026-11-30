@@ -243,3 +243,30 @@ TEST(draws_bold_titles_names_and_the_one_based_stage_number)
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 7);
     Arena_Free(&fixture.arena);
 }
+
+TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Begin(&fixture);
+    const STAGE_INTRO_VIEW view = StageIntro_GetView();
+    fixture.session.stage = 6;
+    Video_AccessPage(0);
+    Video_WritePixel(300 * 640 + 100, 0, 9);
+    Palette_SetTone(73);
+    const PALETTE_STATE palette = *g_Palette;
+    const WAIT_CLOCK clock = fixture.clock;
+    uint8_t *const visible = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
+    memcpy(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE);
+    StageIntro_DrawBackground(&fixture.assets, &fixture.session);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->pages[1][0], 6);
+    CHECK_EQ_INT(g_Video->pages[1][300 * 640 + 100], 2);
+    CHECK_EQ_INT(memcmp(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE), 0);
+    CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
+    CHECK_EQ_INT(memcmp(&clock, &fixture.clock, sizeof(clock)), 0);
+    const STAGE_INTRO_VIEW after = StageIntro_GetView();
+    CHECK_EQ_INT(memcmp(&view, &after, sizeof(view)), 0);
+    Arena_Free(&fixture.arena);
+}

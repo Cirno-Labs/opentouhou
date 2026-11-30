@@ -32,6 +32,11 @@ typedef struct {
     bool complete;
 } STAGE_INTRO_EVENTS;
 
+// Draws the upcoming backdrop on hidden page 1 and keeps page 0 shown.
+// Leaves the palette, clock and introduction state unchanged.
+void StageIntro_DrawBackground(
+    const STAGE_INTRO_ASSETS *assets, const SESSION *session);
+
 void StageIntro_Begin(
     const STAGE_INTRO_ASSETS *assets, const SELECTION_ASSETS *portraits,
     const SESSION *session, WAIT_CLOCK *clock);

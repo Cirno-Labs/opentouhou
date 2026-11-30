@@ -540,12 +540,11 @@ TEST(controlled_loss_runs_winner_before_story_scores_or_versus_selection)
     g_Settings = saved;
 }
 
-TEST(
-    controlled_late_story_wins_select_each_dialogue_part_before_the_next_battle)
+TEST(controlled_story_wins_prepare_the_next_background_or_play_each_dialogue)
 {
     const SETTINGS saved = g_Settings;
     g_Settings.music = 0;
-    for (uint8_t part = 0; part < 2; part++) {
+    for (int32_t part = -1; part < 2; part++) {
         FakeShell_Reset();
         Hooks_Set((HOOKS) { .on_start = M_Capture });
         CHECK(Result_Ignore(g_GameDesc.init()));
@@ -569,6 +568,7 @@ TEST(
         }
         CHECK_EQ_INT(view.program, PROGRAM_MAIN);
         m_Session->stage = 6 + part;
+        m_Session->opponents[6] = 3;
         m_Session->opponents[7] = 15;
         m_Session->opponents[8] = 17;
         m_Session->cpu[1] = false;
@@ -590,7 +590,10 @@ TEST(
         for (size_t frame = 0; frame < 1400; frame++) {
             CHECK(g_GameDesc.tick(input));
             Program_GetView(&view);
-            if (view.program == PROGRAM_MAINL && g_Palette->tone == 10 + part) {
+            if (view.program == PROGRAM_MAINL
+                && (part >= 0 ? g_Palette->tone == 10 + part
+                              : g_Palette->tone == 100
+                            && g_Video->pages[1][0] == 6)) {
                 dialogue = true;
                 break;
             }
@@ -600,7 +603,17 @@ TEST(
             CHECK(view.count2 <= 3);
         }
         CHECK_EQ_INT(m_Session->stage, 7 + part);
-        CHECK_EQ_INT(m_Session->paletted[1], part == 0 ? 15 : 17);
+        CHECK_EQ_INT(
+            m_Session->paletted[1],
+            part < 0        ? 3
+                : part == 0 ? 15
+                            : 17);
+        if (part < 0) {
+            CHECK_EQ_INT(g_Video->drawing_page, 1);
+            CHECK_EQ_INT(g_Video->visible_page, 0);
+            CHECK_EQ_INT(g_Video->pages[0][0], 0);
+            CHECK_EQ_INT(view.input.single, GAME_KEY_OK);
+        }
         for (size_t frame = 0; frame < 600; frame++) {
             CHECK(g_GameDesc.tick(input));
             Program_GetView(&view);
