@@ -27,6 +27,9 @@ int16_t Charge_Add(uint8_t player, MATH16_VECTOR center, RANDOM *random);
 // Rikako's player-centered field. Returns a sound ID, or -1.
 int16_t Charge_AddHyper(uint8_t player, MATH16_VECTOR center, RANDOM *random);
 
+// Ends the player-centered Rikako field when Hyper finishes.
+void Charge_EndHyper(uint8_t player);
+
 // Advances one player's family and its effects on charge/firing state.
 // boss is the transformed target point, or null for enemy targeting.
 // Returns a sound ID, or -1; ordinary family updates emit at most one.

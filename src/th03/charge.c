@@ -368,6 +368,14 @@ int16_t Charge_AddHyper(
     return -1;
 }
 
+void Charge_EndHyper(const uint8_t player)
+{
+    ASSERT(player < 2);
+    if (m_Charge.characters[player] == 6) {
+        m_Charge.rikako_active[player] = 0;
+    }
+}
+
 int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
 {
     ASSERT(player < 2);

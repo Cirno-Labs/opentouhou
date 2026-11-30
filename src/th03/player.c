@@ -2,11 +2,14 @@
 
 #include "th03/audio.h"
 #include "th03/bomb.h"
+#include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/cpu.h"
 #include "th03/display/draw.h"
 #include "th03/effects.h"
+#include "th03/gauge.h"
 #include "th03/input.h"
+#include "th03/shots.h"
 
 #include "core/base/assert.h"
 
@@ -22,6 +25,12 @@ typedef struct {
     MATH16_VECTOR center;
     uint16_t movement_last;
     uint8_t speed[4];
+    uint8_t base_speed[5];
+    uint8_t character;
+    uint8_t shot_release;
+    uint8_t shot_mode;
+    uint8_t spell_ready_frames;
+    bool hyper_handler;
     uint8_t charge_thresholds[64];
     uint8_t charge_cursor;
     uint8_t movement_cel;
@@ -48,10 +57,10 @@ typedef struct {
     int16_t loss_radius;
 } PLAYERS;
 
-static const uint8_t m_Speeds[9][4] = {
-    { 64, 64, 48, 48 }, { 72, 72, 54, 54 }, { 64, 64, 48, 48 },
-    { 52, 52, 46, 46 }, { 68, 68, 52, 52 }, { 56, 56, 44, 44 },
-    { 72, 72, 54, 54 }, { 80, 80, 64, 64 }, { 80, 80, 64, 64 },
+static const uint8_t m_Speeds[9][5] = {
+    { 64, 64, 48, 48, 32 }, { 72, 72, 54, 54, 20 }, { 64, 64, 48, 48, 28 },
+    { 52, 52, 46, 46, 14 }, { 68, 68, 52, 52, 28 }, { 56, 56, 44, 44, 32 },
+    { 72, 72, 54, 54, 16 }, { 80, 80, 64, 64, 28 }, { 80, 80, 64, 64, 20 },
 };
 
 static PLAYERS m_Players;
@@ -176,40 +185,6 @@ static void M_DrawLoss(
     }
 }
 
-void Player_Init(const uint8_t characters[2])
-{
-    memset(&m_Players, 0, sizeof(m_Players));
-    for (size_t i = 0; i < 2; i++) {
-        ASSERT(characters[i] < 9);
-        memcpy(m_Players.players[i].speed, m_Speeds[characters[i]], 4);
-        m_Players.players[i].gauge_available = 1024;
-    }
-}
-
-void Player_BeginRound(RANDOM *const random)
-{
-    for (size_t i = 0; i < 2; i++) {
-        PLAYER *const player = &m_Players.players[i];
-        player->center = (MATH16_VECTOR) { 2304, 5376 };
-        for (size_t j = 0; j < 64; j++) {
-            player->charge_thresholds[j] =
-                (uint8_t)(((Random_Next(random) & 3) << 6) + 63);
-        }
-        player->charge_cursor = 0;
-        player->invincibility = 50;
-        player->halfhearts = 10;
-        player->damage_next = 1;
-        player->move_lock = 0;
-        player->knockback_time = 0;
-        player->knockback_active = false;
-        player->lose_time = 0;
-        player->hyper_active = false;
-        player->gauge_charged = 0;
-        player->shot_active = 1;
-        player->bombs = 2;
-    }
-}
-
 static void M_HumanMovement(PLAYER *const player, const uint16_t keys)
 {
     uint16_t movement = keys & 0x0f0f;
@@ -232,52 +207,308 @@ static void M_HumanMovement(PLAYER *const player, const uint16_t keys)
     }
 }
 
-PLAYER_MOTION Player_UpdateHuman(
-    const uint8_t index, const uint16_t keys, RANDOM *const random)
+static void M_Knockback(const uint8_t index, RANDOM *const random)
+{
+    PLAYER *const player = &m_Players.players[index];
+    if (player->knockback_time == 64) {
+        Audio_PlayEffect(2);
+        player->knockback_angle = Random_Ring(random) & 63;
+        if (player->center.x < 2304) {
+            if (player->center.y > 2944) {
+                player->knockback_angle += 192;
+            }
+        } else {
+            player->knockback_angle += player->center.y < 2944 ? 64 : 128;
+        }
+        player->knockback_length = 64;
+    }
+    if (player->knockback_time > 32) {
+        player->knockback_length -= 2;
+        const MATH16_VECTOR vector =
+            Math16_Vector(player->knockback_length, player->knockback_angle);
+        m_Players.velocity =
+            (MATH16_VECTOR) { M_Byte(vector.x), M_Byte(vector.y) };
+        M_Position(player);
+    } else if (player->knockback_time == 0) {
+        player->knockback_active = false;
+    }
+    player->knockback_time--;
+    player->gauge_charged = 0;
+    Cpu_ResetFrame(index);
+}
+
+static void M_Hyper(
+    const uint8_t index, RANDOM *const random, const uint32_t frame)
+{
+    PLAYER *const player = &m_Players.players[index];
+    if (!player->hyper_handler) {
+        player->shot_mode = 1;
+        if (player->hyper_active) {
+            player->hyper_handler = true;
+        }
+        return;
+    }
+    if (!player->hyper_active) {
+        player->hyper_handler = false;
+        Charge_EndHyper(index);
+        return;
+    }
+    switch (player->character) {
+    case 0:
+        player->shot_mode = 4;
+        break;
+    case 1:
+        player->shot_mode = 2;
+        player->shot_active = 2;
+        break;
+    case 2:
+        player->shot_mode = 0;
+        Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
+        break;
+    case 3:
+        player->shot_mode = 1;
+        if ((frame & 3) == 0) {
+            Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
+        }
+        return;
+    case 6:
+        if (player->gauge_available > 4000) {
+            Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
+        }
+        break;
+    default:
+        player->shot_mode = 3;
+        break;
+    }
+    const bool slow = player->character == 2 || player->character == 6;
+    for (size_t i = 0; i < 4; i++) {
+        const int16_t adjustment = i < 2 ? (slow ? -16 : 32)
+            : slow                       ? (player->character == 2 ? -12 : -8)
+                                         : 24;
+        player->speed[i] = (uint8_t)(player->speed[i] + adjustment);
+    }
+}
+
+static void M_AddShots(const uint8_t index, RANDOM *const random)
+{
+    const PLAYER *const player = &m_Players.players[index];
+    if (player->shot_mode == 0) {
+        return;
+    }
+    MATH16_VECTOR center = player->center;
+    if (player->shot_mode == 4) {
+        center.y = Math16_Wrap(center.y - 16);
+        MATH16_VECTOR amulet = { Math16_Wrap(center.x - 384), center.y };
+        Audio_PlayEffect(Charge_AddHyper(index, amulet, random));
+        amulet.x = Math16_Wrap(center.x + 384);
+        Audio_PlayEffect(Charge_AddHyper(index, amulet, random));
+    }
+    Audio_PlayEffect(1);
+    Shots_Add(
+        index, center,
+        player->shot_mode == 3       ? 4
+            : player->shot_mode == 2 ? 2
+                                     : 1);
+}
+
+static bool M_UseBomb(
+    const uint8_t index, SESSION *const session, const int16_t foreground_shift)
 {
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
-    PLAYER_MOTION motion = {};
+    if (Bomb_IsActive(index) || player->hyper_active) {
+        return false;
+    }
+    bool hyper = false;
+    if (player->bombs != 0) {
+        Bomb_Activate(index);
+        player->bombs--;
+        player->invincibility = 180;
+    } else {
+        if (player->gauge_available < 4080) {
+            return false;
+        }
+        Audio_PlayEffect(7);
+        player->hyper_active = true;
+        Effects_AddExplosion(index, player->center, foreground_shift);
+        hyper = true;
+    }
+    Session_ReduceSkill(session, index);
+    return hyper;
+}
+
+static uint16_t M_CpuInput(
+    const uint8_t index, uint16_t keys, RANDOM *const random,
+    SESSION *const session, const PLAYER_INPUT *const input,
+    PLAYER_ACTION *const action)
+{
+    PLAYER *const player = &m_Players.players[index];
+    const CPU_ACTION cpu = Cpu_Update(
+        index, random,
+        (CPU_INPUT) {
+            .boss_target = input->boss_target,
+            .result_frame = input->result_frame,
+            .gauge_charged = player->gauge_charged,
+            .palette_tone = input->palette_tone,
+            .protected = player->invincibility != 0 || player->hyper_active,
+        });
+    if (cpu.bomb && M_UseBomb(index, session, input->foreground_shift)) {
+        action->damage_all = true;
+    }
+    const uint16_t period = cpu.formation == 0 ? 6
+        : cpu.formation == 255                 ? 32
+        : cpu.formation == 254                 ? 7
+                                               : 10;
+    if (input->result_frame % period == 0) {
+        player->shot_release = 4;
+        keys = GAME_KEY_SHOT;
+    }
+    if (cpu.hit) {
+        player->shot_release = 4;
+        return 0;
+    }
+    if ((player->bombs != 0 || player->halfhearts > 3)
+        && (player->charge_thresholds[player->charge_cursor]
+                < (player->gauge_available >> 4)
+            || player->gauge_available == 4080)) {
+        player->shot_release = 0;
+        keys = GAME_KEY_SHOT;
+        if (player->gauge_charged >= player->gauge_available) {
+            player->shot_release = 4;
+            keys = 0;
+            player->charge_cursor = (player->charge_cursor + 1) % 64;
+        }
+    }
+    return keys;
+}
+
+static bool M_ReleaseCharge(const uint8_t index, RANDOM *const random)
+{
+    PLAYER *const player = &m_Players.players[index];
+    const uint16_t charged = player->gauge_charged;
+    if (charged >= 1024) {
+        Audio_PlayEffect(Charge_Add(index, player->center, random));
+        if (charged >= 2048) {
+            player->gauge_available =
+                Gauge_ReleaseCharge(index, charged, player->gauge_available);
+        }
+        player->invincibility += 6;
+    }
+    player->gauge_charged = 0;
+    return charged >= 1024;
+}
+
+void Player_Init(const uint8_t characters[2])
+{
+    memset(&m_Players, 0, sizeof(m_Players));
+    for (size_t i = 0; i < 2; i++) {
+        ASSERT(characters[i] < 9);
+        memcpy(m_Players.players[i].speed, m_Speeds[characters[i]], 4);
+        memcpy(m_Players.players[i].base_speed, m_Speeds[characters[i]], 5);
+        m_Players.players[i].character = characters[i];
+        m_Players.players[i].gauge_available = 1024;
+    }
+}
+
+void Player_BeginRound(RANDOM *const random)
+{
+    for (size_t i = 0; i < 2; i++) {
+        PLAYER *const player = &m_Players.players[i];
+        player->center = (MATH16_VECTOR) { 2304, 5376 };
+        for (size_t j = 0; j < 64; j++) {
+            player->charge_thresholds[j] =
+                (uint8_t)(((Random_Next(random) & 3) << 6) + 63);
+        }
+        player->charge_cursor = 0;
+        player->invincibility = 50;
+        player->halfhearts = 10;
+        player->damage_next = 1;
+        player->move_lock = 0;
+        player->knockback_time = 0;
+        player->knockback_active = false;
+        player->lose_time = 0;
+        player->hyper_active = false;
+        player->hyper_handler = false;
+        player->gauge_charged = 0;
+        player->shot_active = 1;
+        player->shot_mode = 1;
+        player->bombs = 2;
+    }
+}
+
+PLAYER_ACTION Player_Update(
+    const uint8_t index, uint16_t keys, RANDOM *const random,
+    SESSION *const session, const PLAYER_INPUT *const input)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    PLAYER_ACTION action = {};
     if (player->invincibility != 0) {
         player->invincibility--;
     }
-    if (player->lose_time == 0) {
+    if (!input->banner && player->lose_time == 0) {
+        memcpy(player->speed, player->base_speed, 4);
+        M_Hyper(index, random, input->frame);
         if (player->move_lock == 0) {
-            M_HumanMovement(player, keys);
+            if (session->cpu[index]) {
+                keys = M_CpuInput(index, keys, random, session, input, &action);
+            } else {
+                M_HumanMovement(player, keys);
+            }
         } else {
             player->move_lock--;
         }
         if (player->knockback_active) {
-            motion.knockback = true;
-            if (player->knockback_time == 64) {
-                motion.knockback_started = true;
-                player->knockback_angle = Random_Ring(random) & 63;
-                if (player->center.x < 2304) {
-                    if (player->center.y > 2944) {
-                        player->knockback_angle += 192;
-                    }
-                } else {
-                    player->knockback_angle +=
-                        player->center.y < 2944 ? 64 : 128;
+            M_Knockback(index, random);
+            action.suppress_collision = true;
+        } else if (player->shot_release <= 2 && !player->hyper_active) {
+            if (player->gauge_charged < player->gauge_available) {
+                player->gauge_charged += player->base_speed[4];
+                if (player->gauge_charged > player->gauge_available) {
+                    player->gauge_charged = player->gauge_available;
+                    player->spell_ready_frames = 0;
                 }
-                player->knockback_length = 64;
+                if (player->gauge_charged == 384) {
+                    Audio_PlayEffect(9);
+                }
+            } else if (++player->spell_ready_frames >= 128) {
+                action.suppress_collision = M_ReleaseCharge(index, random);
             }
-            if (player->knockback_time > 32) {
-                player->knockback_length -= 2;
-                const MATH16_VECTOR vector = Math16_Vector(
-                    player->knockback_length, player->knockback_angle);
-                m_Players.velocity =
-                    (MATH16_VECTOR) { M_Byte(vector.x), M_Byte(vector.y) };
-                M_Position(player);
-            } else if (player->knockback_time == 0) {
-                player->knockback_active = false;
+        } else if (player->shot_release <= 4) {
+            action.suppress_collision = M_ReleaseCharge(index, random);
+        }
+        if (player->shot_active == 2) {
+            keys = 0;
+        }
+        if (player->move_lock == 0 && player->shot_active != 0) {
+            if (((keys & GAME_KEY_SHOT) != 0 || player->shot_active == 2)
+                && player->shot_release > 2) {
+                M_AddShots(index, random);
+                player->shot_release = 0;
+            } else if (
+                (keys & GAME_KEY_SHOT) == 0 && player->shot_release < 8) {
+                player->shot_release++;
             }
-            player->knockback_time--;
-            Cpu_ResetFrame(index);
+            if ((keys & GAME_KEY_BOMB) != 0
+                && M_UseBomb(index, session, input->foreground_shift)) {
+                action.damage_all = true;
+            }
+            if (player->shot_active == 2) {
+                player->shot_active = 1;
+            }
+        }
+        if (player->hyper_active) {
+            if (player->gauge_available > 1024) {
+                player->gauge_available -= 6;
+            } else {
+                player->hyper_active = false;
+                player->gauge_available = 1024;
+            }
+            action.suppress_collision = true;
         }
     }
     M_Pose(player);
-    return motion;
+    return action;
 }
 
 PLAYER_HIT Player_CheckHit(
@@ -288,7 +519,8 @@ PLAYER_HIT Player_CheckHit(
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
     PLAYER_HIT result = { .halfhearts = player->halfhearts };
-    if (suppressed || player->invincibility != 0 || player->lose_time != 0) {
+    if (suppressed || player->invincibility != 0 || player->hyper_active
+        || player->lose_time != 0) {
         return result;
     }
     MATH16_VECTOR collision;
@@ -380,33 +612,6 @@ void Player_SetShooting(const uint8_t player, const bool enabled)
 {
     ASSERT(player < 2);
     m_Players.players[player].shot_active = enabled ? 1 : 0;
-}
-
-PLAYER_BOMB Player_UseBomb(
-    const uint8_t index, SESSION *const session, const int16_t foreground_shift)
-{
-    ASSERT(index < 2);
-    PLAYER *const player = &m_Players.players[index];
-    if (Bomb_IsActive(index) || player->hyper_active) {
-        return PLAYER_BOMB_NONE;
-    }
-    PLAYER_BOMB result;
-    if (player->bombs != 0) {
-        Bomb_Activate(index);
-        player->bombs--;
-        player->invincibility = 180;
-        result = PLAYER_BOMB_STARTED;
-    } else {
-        if (player->gauge_available < 4080) {
-            return PLAYER_BOMB_NONE;
-        }
-        Audio_PlayEffect(7);
-        player->hyper_active = true;
-        Effects_AddExplosion(index, player->center, foreground_shift);
-        result = PLAYER_BOMB_HYPER;
-    }
-    Session_ReduceSkill(session, index);
-    return result;
 }
 
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)

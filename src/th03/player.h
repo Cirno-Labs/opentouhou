@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns both players' human motion, health and knockback state, CPU charge
+// Owns both players' controls, health, weapons and Hyper state, CPU charge
 // thresholds, movement history and shared velocity.
 
 #include "th03/random.h"
@@ -11,9 +11,18 @@
 #include "pc98/zun/pi.h"
 
 typedef struct {
-    bool knockback;
-    bool knockback_started;
-} PLAYER_MOTION;
+    const MATH16_VECTOR *boss_target;
+    uint32_t frame;
+    uint16_t result_frame;
+    int16_t palette_tone;
+    int16_t foreground_shift;
+    bool banner;
+} PLAYER_INPUT;
+
+typedef struct {
+    bool suppress_collision;
+    bool damage_all;
+} PLAYER_ACTION;
 
 typedef struct {
     uint8_t halfhearts;
@@ -29,12 +38,6 @@ typedef struct {
     int16_t palette_tone;
 } PLAYER_LOSS;
 
-typedef enum {
-    PLAYER_BOMB_NONE,
-    PLAYER_BOMB_STARTED,
-    PLAYER_BOMB_HYPER,
-} PLAYER_BOMB;
-
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Player_Init(const uint8_t characters[2]);
 
@@ -43,15 +46,17 @@ void Player_Init(const uint8_t characters[2]);
 // poses, knockback angle/length and shared velocity.
 void Player_BeginRound(RANDOM *random);
 
-// Advances human motion, invincibility and locks, then knockback. The
-// knockback flag includes its terminal tick; suppress charge and collision
-// on that tick too. knockback_started requests sound 2. Excludes weapons,
-// CPU controls and the loss animation.
-PLAYER_MOTION Player_UpdateHuman(uint8_t player, uint16_t keys, RANDOM *random);
+// Advances human/CPU controls, motion, charge, ordinary weapons and Hyper.
+// Posts sounds in call order. damage_all requests one frame on this field;
+// suppress_collision covers knockback, charge release and active Hyper.
+// Loss and hit queries run separately in battle order.
+PLAYER_ACTION Player_Update(
+    uint8_t player, uint16_t keys, RANDOM *random, SESSION *session,
+    const PLAYER_INPUT *input);
 
 // Queries the player's four-tile collision box, updates damage and skill,
 // and starts knockback or defeat. suppressed covers charge/Hyper/defeat and
-// the current motion's knockback flag. tone and shift are simulation state.
+// the controls update's knockback flag. tone and shift are simulation state.
 PLAYER_HIT Player_CheckHit(
     uint8_t player, SESSION *session, uint8_t cpu_damage_additional,
     int16_t tone, int16_t foreground_shift, bool suppressed);
@@ -74,12 +79,6 @@ void Player_ClearCharge(uint8_t player);
 
 // Enables or disables ordinary firing for charge-shot animation locks.
 void Player_SetShooting(uint8_t player, bool enabled);
-
-// Spends one Bomb and grants 180 protection frames. With no stock and
-// full gauge, starts Hyper instead; HYPER requests damage-all on this field.
-// Existing Bombs and Hyper suppress the request and its skill penalty.
-PLAYER_BOMB Player_UseBomb(
-    uint8_t player, SESSION *session, int16_t foreground_shift);
 
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);

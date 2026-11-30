@@ -210,3 +210,15 @@ TEST(draws_are_read_only_for_every_charge_family)
     }
     Arena_Free(&arena);
 }
+
+TEST(rikako_hyper_field_survives_round_reset_until_hyper_ends)
+{
+    for (uint8_t player = 0; player < 2; player++) {
+        M_Begin(6);
+        Charge_AddHyper(player, m_Center, &m_Random);
+        Charge_BeginRound();
+        CHECK_EQ_INT(M_Hit(player, 0).damage, 4);
+        Charge_EndHyper(player);
+        CHECK_EQ_INT(M_Hit(player, 0).damage, 0);
+    }
+}

@@ -4,6 +4,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/effects.h"
+#include "th03/input.h"
 #include "th03/player.h"
 
 #include "core/base/arena.h"
@@ -113,23 +114,36 @@ TEST(the_activation_draw_precedes_initialization_and_keeps_a_reused_frame)
     Arena_Free(&arena);
 }
 
+static bool M_Request(const uint8_t player, const int16_t shift)
+{
+    const PLAYER_INPUT input = { .palette_tone = 100,
+                                 .foreground_shift = shift };
+    return Player_Update(player, GAME_KEY_BOMB, &m_Random, &m_Session, &input)
+        .damage_all;
+}
+
 TEST(bomb_and_hyper_requests_preserve_stock_guards_and_skill_penalties)
 {
     for (uint8_t p = 0; p < 2; p++) {
         M_Begin(0);
-        CHECK_EQ_INT(Player_UseBomb(p, &m_Session, 0), PLAYER_BOMB_STARTED);
-        CHECK_EQ_INT(Player_UseBomb(p, &m_Session, 0), PLAYER_BOMB_NONE);
+        m_Session.cpu[0] = false;
+        m_Session.cpu[1] = false;
+        CHECK(!M_Request(p, 0));
+        CHECK(Bomb_IsActive(p));
+        CHECK(!M_Request(p, 0));
         CHECK_EQ_INT(m_Session.skill, p == 0 ? 69 : 70);
         M_Advance(p, 180);
-        CHECK_EQ_INT(Player_UseBomb(p, &m_Session, 0), PLAYER_BOMB_STARTED);
+        CHECK(!M_Request(p, 0));
+        CHECK(Bomb_IsActive(p));
         M_Advance(p, 180);
-        CHECK_EQ_INT(Player_UseBomb(p, &m_Session, 0), PLAYER_BOMB_NONE);
+        CHECK(!M_Request(p, 0));
+        CHECK(!Bomb_IsActive(p));
         for (size_t i = 0; i < 16; i++) {
             Player_AddGauge(p, 255);
         }
-        CHECK_EQ_INT(Player_UseBomb(p, &m_Session, 6), PLAYER_BOMB_HYPER);
+        CHECK(M_Request(p, 6));
         CHECK_EQ_INT(m_Sounds[m_SoundCount - 1], 7);
-        CHECK_EQ_INT(Player_UseBomb(p, &m_Session, 0), PLAYER_BOMB_NONE);
+        CHECK(!M_Request(p, 0));
         CHECK_EQ_INT(m_Session.skill, p == 0 ? 67 : 70);
         CHECK(!Bomb_IsActive(p));
     }
