@@ -26,6 +26,17 @@ static const MUSIC_ID m_Music[9] = {
     MUSIC_KANA,  MUSIC_RIKAKO, MUSIC_CHIYURI, MUSIC_YUMEMI,
 };
 
+static uint8_t M_Background(const SESSION *const session)
+{
+    const int32_t opponent = Session_Character(session->paletted[1]);
+    ASSERT(opponent >= 0);
+    return session->mode != SESSION_STORY ? 5
+        : opponent == 7                   ? 3
+        : opponent == 8                   ? 2
+        : session->stage == 6             ? 4
+                                          : 1;
+}
+
 static void M_Text(
     const FONTS_TEXT *const text, const int16_t left, const int16_t top)
 {
@@ -54,6 +65,15 @@ static void M_Fade(const STAGE_INTRO_PHASE phase, const PALETTE_FADE_KIND kind)
     Palette_BeginFade(&m_Intro.fade, kind, 1);
 }
 
+void StageIntro_DrawBackground(
+    const STAGE_INTRO_ASSETS *const assets, const SESSION *const session)
+{
+    Video_ShowPage(0);
+    Video_AccessPage(1);
+    Draw_Picture(&assets->backgrounds[0], 0, 0, false);
+    Draw_Picture(&assets->backgrounds[M_Background(session)], 0, 0, false);
+}
+
 void StageIntro_Begin(
     const STAGE_INTRO_ASSETS *const assets,
     const SELECTION_ASSETS *const portraits, const SESSION *const session,
@@ -70,20 +90,13 @@ void StageIntro_Begin(
     }
     const uint8_t opponent = m_Intro.characters[1];
     m_Intro.view.enemy = m_Enemies[opponent];
-    m_Intro.view.background = session->mode != SESSION_STORY ? 5
-        : opponent == 7                                      ? 3
-        : opponent == 8                                      ? 2
-        : session->stage == 6                                ? 4
-                                                             : 1;
+    m_Intro.view.background = M_Background(session);
     m_Intro.view.number = m_Intro.view.background == 1;
     const PI_IMAGE *const background =
         &assets->backgrounds[m_Intro.view.background];
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
-    Video_ShowPage(0);
-    Video_AccessPage(1);
-    Draw_Picture(&assets->backgrounds[0], 0, 0, false);
-    Draw_Picture(background, 0, 0, false);
+    StageIntro_DrawBackground(assets, session);
     Palette_SetTone(0);
     Palette_Import(background->palette);
     Palette_Show();

@@ -85,7 +85,12 @@ static void M_Init(FIXTURE *const fixture)
 static WINNER_EVENTS M_Poll(const uint16_t keys)
 {
     const INPUT_FRAME input = { .single = keys };
-    return Winner_Update(&input);
+    WINNER_EVENTS events = Winner_Update(&input);
+    if (events.caption_ready) {
+        events = Winner_Update(&input);
+        CHECK(!events.caption_ready);
+    }
+    return events;
 }
 
 static WINNER_EVENTS M_Edge(FIXTURE *const fixture, const uint16_t keys)
@@ -107,7 +112,7 @@ TEST(fallback_orders_logos_flash_caption_and_held_key_exit)
     M_Init(&fixture);
     Winner_Begin(
         &fixture.assets, &fixture.portraits, &fixture.session,
-        fixture.session.paletted, true, &fixture.clock);
+        fixture.session.paletted, &fixture.clock);
     CHECK_EQ_INT(m_Starts, 1);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
     CHECK_EQ_INT(g_Palette->tone, 0);
@@ -132,7 +137,7 @@ TEST(fallback_orders_logos_flash_caption_and_held_key_exit)
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 0);
     CHECK(M_Edge(&fixture, GAME_KEY_OK).sensed);
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 15);
-    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK(!M_Poll(GAME_KEY_OK).complete);
     M_Advance(&fixture, 186);
@@ -149,7 +154,7 @@ TEST(music_measure_waits_resume_without_another_reference_edge)
     m_Music = true;
     Winner_Begin(
         &fixture.assets, &fixture.portraits, &fixture.session,
-        fixture.session.paletted, false, &fixture.clock);
+        fixture.session.paletted, &fixture.clock);
     M_Advance(&fixture, 100);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
     m_Measure = 6;
@@ -186,7 +191,7 @@ TEST(caption_uses_played_pair_and_special_next_stage_messages)
             fixture.session.paletted[1] = 17;
             Winner_Begin(
                 &fixture.assets, &fixture.portraits, &fixture.session, played,
-                false, &fixture.clock);
+                &fixture.clock);
             M_Advance(&fixture, 169);
             const uint8_t message = winner == 0 && stage == 6 ? 9
                 : winner == 0 && stage == 7                   ? 10
@@ -202,4 +207,30 @@ TEST(caption_uses_played_pair_and_special_next_stage_messages)
             Arena_Free(&fixture.arena);
         }
     }
+}
+
+TEST(caption_event_precedes_input_and_resumes_on_the_same_poll_once)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    Winner_Begin(
+        &fixture.assets, &fixture.portraits, &fixture.session,
+        fixture.session.paletted, &fixture.clock);
+    M_Advance(&fixture, 168);
+    Wait_VSync(&fixture.clock);
+    const INPUT_FRAME input = { .single = GAME_KEY_OK };
+    const WINNER_EVENTS caption = Winner_Update(&input);
+    CHECK(caption.caption_ready);
+    CHECK(!caption.sensed);
+    CHECK(!caption.complete);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    const WINNER_EVENTS sensed = Winner_Update(&input);
+    CHECK(!sensed.caption_ready);
+    CHECK(sensed.sensed);
+    for (size_t edge = 0; edge < 17; edge++) {
+        CHECK(!M_Edge(&fixture, 0).complete);
+    }
+    CHECK(M_Edge(&fixture, 0).complete);
+    CHECK(!Winner_Update(&input).caption_ready);
+    Arena_Free(&fixture.arena);
 }

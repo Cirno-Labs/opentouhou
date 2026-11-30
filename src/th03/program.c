@@ -303,7 +303,7 @@ static void M_PostMatch(void)
     Audio_LoadSong(MUSIC_WIN);
     Winner_Begin(
         &m_Program.winner_assets, &m_Program.selection, &m_Program.session,
-        played, route == SESSION_NEXT_BATTLE, &m_Program.clock);
+        played, &m_Program.clock);
     m_Program.program = PROGRAM_MAINL;
     m_Program.scene = PROGRAM_WINNER;
 }
@@ -404,7 +404,14 @@ static bool M_Tick(const void *const input)
             sensed = false;
         }
     } else if (m_Program.scene == PROGRAM_WINNER) {
-        const WINNER_EVENTS events = Winner_Update(&frame);
+        WINNER_EVENTS events = Winner_Update(&frame);
+        if (events.caption_ready) {
+            if (Session_NextScene(&m_Program.session) == SESSION_NEXT_BATTLE) {
+                StageIntro_DrawBackground(
+                    &m_Program.stage_intro, &m_Program.session);
+            }
+            events = Winner_Update(&frame);
+        }
         sensed = events.sensed;
         if (events.complete) {
             Audio_StopSong();

@@ -35,7 +35,6 @@ typedef struct {
     uint8_t palette;
     uint8_t message;
     uint8_t cel;
-    bool next_stage;
 } WINNER;
 
 static WINNER m_Winner;
@@ -59,7 +58,7 @@ static void M_Measure(
 void Winner_Begin(
     const WINNER_ASSETS *const assets, const SELECTION_ASSETS *const portraits,
     const SESSION *const session, const uint8_t played[2],
-    const bool next_stage, WAIT_CLOCK *const clock)
+    WAIT_CLOCK *const clock)
 {
     memset(&m_Winner, 0, sizeof(m_Winner));
     ASSERT(session->winner < 2);
@@ -74,7 +73,6 @@ void Winner_Begin(
     m_Winner.message = session->winner == 0 && session->stage == 6 ? 9
         : session->winner == 0 && session->stage == 7              ? 10
                                                       : (uint8_t)loser;
-    m_Winner.next_stage = next_stage;
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Video_AccessPage(1);
@@ -169,12 +167,10 @@ WINNER_EVENTS Winner_Update(const INPUT_FRAME *const input)
                 Draw_Text(
                     text->glyphs, text->count, 80, 272 + line * 16, 15 | 0x20);
             }
-            if (m_Winner.next_stage) {
-                Video_AccessPage(1);
-            }
             m_Winner.phase = WINNER_INPUT;
             Wait_Cancel(&m_Winner.wait);
-            break;
+            events.caption_ready = true;
+            return events;
         case WINNER_INPUT:
             if (!Wait_Ready(&m_Winner.wait, m_Winner.clock, false, 0)) {
                 return events;
