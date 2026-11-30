@@ -156,3 +156,13 @@ TEST(bottom_left_cpu_scan_hits_the_startup_allocation_marker)
     CHECK_EQ_INT(Collision_GetLastHit().x, position.x);
     CHECK_EQ_INT(Collision_GetLastHit().y, position.y);
 }
+
+TEST(bottom_cpu_scan_reaches_the_next_column_after_the_signal_handlers)
+{
+    Collision_Clear();
+    MATH16_VECTOR position;
+    CHECK(
+        Collision_Query(1, (MATH16_VECTOR) { 438, 5632 }, 32, 100, &position));
+    CHECK_EQ_INT(position.x, 256);
+    CHECK_EQ_INT(position.y, 5120);
+}
