@@ -1,5 +1,6 @@
 #include "th03/session.h"
 
+#include "core/base/assert.h"
 #include "pc98/zun/master_rng.h"
 
 #include <string.h>
@@ -97,4 +98,28 @@ void Session_BeginDemo(SESSION *const session)
         sizeof(session->paletted));
     session->seed = m_DemoSeeds[session->demo - 1];
     memset(session->scores, 0, sizeof(session->scores));
+}
+
+SESSION_ROUTE Session_NextScene(SESSION *const session)
+{
+    if (session->mode != SESSION_STORY || session->winner != 0) {
+        return SESSION_MATCH_OVER;
+    }
+    ASSERT(session->stage <= 9);
+    session->paletted[1] = session->stage == 9
+        ? session->opponent_tail
+        : session->opponents[session->stage];
+    if (session->stage == 7) {
+        return SESSION_DIALOGUE;
+    }
+    if (session->stage == 8) {
+        return SESSION_FINAL_DIALOGUE;
+    }
+    if (session->stage == 9) {
+        return SESSION_ENDING;
+    }
+    if (Session_Character(session->paletted[1]) >= 7) {
+        session->paletted[1] = 1;
+    }
+    return SESSION_NEXT_BATTLE;
 }
