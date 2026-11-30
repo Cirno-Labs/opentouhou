@@ -2,11 +2,9 @@ opentouhou th02
 ===============
 
 oth02 is an unofficial native port of the PC-98 game 東方封魔録 ~ the
-Story of Eastern Wonderland (Touhou 2). It needs your own copy of the
-game data to run.
-
-This development build includes normal and Extra play, endings and
-score saving. Original-game parity verification is in progress.
+Story of Eastern Wonderland (Touhou 2) for Windows, Linux and macOS,
+faithful frame for frame. It needs your own copy of the game data to
+run.
 
 
 Differences from the original
