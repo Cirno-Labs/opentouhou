@@ -176,7 +176,9 @@ static void M_VoiceCommand(
     }
     if (pmd->board == PMD_BOARD_86
         && ((opcode >= 0xe8 && opcode <= 0xeb) || opcode == 0xe5
-            || opcode == 0xe6)) {
+            || opcode == 0xe6
+            || (opcode == 0xc0
+                && (parameters[0] == 249 || parameters[0] == 248)))) {
         M_LatchVoiceError(
             pmd, PmdRhythm_Command(&pmd->rhythm, opcode, parameters));
         return;

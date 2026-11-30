@@ -18,7 +18,7 @@ typedef struct {
 void PmdRhythm_Init(PMD_RHYTHM *rhythm, PMD_CHIP *chip, PMD_CONTROL *control);
 void PmdRhythm_Reset(PMD_RHYTHM *rhythm);
 
-// Applies key, level, pan and relative-level commands E5/E6/E8..EB.
+// Applies E5/E6/E8..EB and C0 F8/F9 rhythm commands.
 // Returns failure for invalid voice selectors or commands.
 RESULT PmdRhythm_Command(
     PMD_RHYTHM *rhythm, uint8_t opcode, const uint8_t *parameters);
