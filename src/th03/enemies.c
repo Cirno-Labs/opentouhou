@@ -396,9 +396,8 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
     }
 }
 
-bool Enemies_Hit(RANDOM *const random, const COMBAT_INPUT *const input)
+void Enemies_Hit(RANDOM *const random, const COMBAT_INPUT *const input)
 {
-    bool killed = false;
     for (int16_t i = ENEMY_COUNT - 1; i >= 0; i--) {
         ENEMY *const enemy = &m_Enemies.slots[i];
         if (enemy->state != ENEMY_SPAWNED || enemy->center.y <= 0) {
@@ -420,7 +419,6 @@ bool Enemies_Hit(RANDOM *const random, const COMBAT_INPUT *const input)
         }
         if (enemy->hp == 0 || hit.one_hit) {
             enemy->state = 9;
-            killed = true;
             enemy->chain = Combat_KillEnemy(
                 enemy->player, enemy->center, enemy->size, hit, random, input);
         } else {
@@ -428,7 +426,6 @@ bool Enemies_Hit(RANDOM *const random, const COMBAT_INPUT *const input)
         }
         enemy->age = 0;
     }
-    return killed;
 }
 
 void Enemies_AdvanceExplosion(const uint8_t index)

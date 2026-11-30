@@ -59,7 +59,7 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT hit_input = { .damage_all = { true, false } };
-    CHECK(!Enemies_Hit(&m_Random, &hit_input));
+    Enemies_Hit(&m_Random, &hit_input);
     for (size_t i = 0; i < 256; i++) {
         m_Random.bytes[i] = (uint8_t)(i * 13 + 7);
     }
@@ -118,14 +118,14 @@ TEST(enemies_lose_one_health_step_per_hit_even_when_four_pairs_overlap)
     const COMBAT_INPUT input = {};
     for (size_t i = 0; i < 3; i++) {
         Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 4);
-        CHECK_EQ_INT(Enemies_Hit(&m_Random, &input), i == 2);
+        Enemies_Hit(&m_Random, &input);
         CHECK_EQ_INT(Enemies_GetExplosion(0).state, i == 2 ? 9 : 1);
         CHECK_EQ_INT(Enemies_GetExplosion(0).age, 0);
     }
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 0);
     CHECK_EQ_INT(m_Session.scores[0][1], 1);
-    CHECK(!Enemies_Hit(&m_Random, &input));
+    Enemies_Hit(&m_Random, &input);
 }
 
 TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
@@ -134,10 +134,10 @@ TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
     const MATH16_VECTOR center = M_Respawn(0);
     COMBAT_INPUT input = { .banner = true };
     Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 1);
-    CHECK(!Enemies_Hit(&m_Random, &input));
+    Enemies_Hit(&m_Random, &input);
     CHECK_EQ_INT(Enemies_GetExplosion(0).state, 1);
     input.damage_all[0] = true;
-    CHECK(!Enemies_Hit(&m_Random, &input));
+    Enemies_Hit(&m_Random, &input);
     CHECK_EQ_INT(Enemies_GetExplosion(0).state, 9);
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 0);
@@ -158,9 +158,11 @@ TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
     const COMBAT_INPUT input = {};
     for (size_t i = 0; i < 3; i++) {
         Shots_Add(1, (MATH16_VECTOR) { target, 16 }, 4);
-        CHECK(Combat_HitFireballs(&m_Random, &input));
+        Combat_HitFireballs(&m_Random, &input);
+        Score_Commit(&m_Session, 1);
+        CHECK_EQ_INT(m_Session.scores[1][1], i == 2 ? 5 : 0);
     }
-    CHECK(!Combat_HitFireballs(&m_Random, &input));
+    Combat_HitFireballs(&m_Random, &input);
     Score_Commit(&m_Session, 1);
     CHECK_EQ_INT(m_Session.scores[1][0], 0);
     CHECK_EQ_INT(m_Session.scores[1][1], 5);

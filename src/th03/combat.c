@@ -438,9 +438,8 @@ uint8_t Combat_KillEnemy(
     return slot;
 }
 
-bool Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
+void Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
 {
-    bool hit_any = false;
     // Ordinary enemy blits leave the stack's high byte, 15, here. It
     // selects an Extra charge until the first explosion hit.
     uint8_t slot = 15;
@@ -491,11 +490,9 @@ bool Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
         } else {
             fireball->health--;
         }
-        hit_any = true;
         effect->age = 0;
     }
     m_Combat.red_fireball = false;
-    return hit_any;
 }
 
 void Combat_DrawFireballs(

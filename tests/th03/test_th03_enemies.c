@@ -246,3 +246,39 @@ TEST(enemy_scripts_stamp_spawned_enemies_into_each_players_collision_map)
     CHECK(
         !Collision_Query(0, (MATH16_VECTOR) { 3584, 1024 }, 4, 100, &position));
 }
+
+TEST(formations_fill_only_free_slots_when_explosions_saturate_the_pool)
+{
+    FORMATIONS formations = M_Formations(m_Linear, sizeof(m_Linear));
+    for (uint8_t type = 0; type < formations.count; type++) {
+        formations.items[type].count = 16;
+        for (uint8_t script = 1; script < 16; script++) {
+            formations.items[type].scripts[script] =
+                formations.items[type].scripts[0];
+        }
+    }
+    RANDOM random = M_Begin(&formations);
+    Enemies_UpdateFormations(0, false);
+    Enemies_UpdateScripts(m_Players);
+    const COMBAT_INPUT input = { .damage_all = { true, true } };
+    Enemies_Hit(&random, &input);
+    for (uint8_t slot = 0; slot < 32; slot++) {
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).state, 9);
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).age, 0);
+    }
+    Enemies_UpdateScripts(m_Players);
+    Enemies_UpdateFormations(0, false);
+    Enemies_UpdateScripts(m_Players);
+    for (uint8_t slot = 0; slot < 32; slot++) {
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).state, 9);
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).age, 2);
+    }
+    for (uint8_t slot = 32; slot < 40; slot++) {
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).state, 1);
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).player, 0);
+    }
+    Enemies_UpdateFormations(127, false);
+    for (uint8_t slot = 0; slot < 32; slot++) {
+        CHECK_EQ_INT(Enemies_GetExplosion(slot).age, 2);
+    }
+}

@@ -3,8 +3,32 @@
 #include "th03/display/draw.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/math16.h"
 
 #include <string.h>
+
+typedef enum {
+    BACKGROUND_NONE,
+    BACKGROUND_FIRST,
+    BACKGROUND_SECOND,
+} BACKGROUND_KIND;
+
+typedef struct {
+    MATH16_VECTOR center;
+    MATH16_VECTOR velocity;
+    int16_t auxiliary;
+    uint8_t speed;
+    uint8_t image;
+} BACKGROUND_PARTICLE;
+
+typedef struct {
+    BACKGROUND_PARTICLE particles[80];
+    BACKGROUND_KIND kind;
+    uint16_t phase_frame;
+    uint8_t angle;
+    bool periodic;
+    bool drawing_periodic;
+} BACKGROUND;
 
 typedef struct {
     uint16_t left;
@@ -24,7 +48,7 @@ static const IMAGE m_Images[] = {
 };
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
-static BACKGROUND_VIEW m_Background;
+static BACKGROUND m_Background;
 
 static uint8_t M_Count(void)
 {
@@ -74,11 +98,6 @@ void Background_Begin(RANDOM *const random, const uint8_t character)
             particle->image = i < 40 ? 3 : 4;
         }
     }
-}
-
-BACKGROUND_VIEW Background_GetView(void)
-{
-    return m_Background;
 }
 
 void Background_ResetVelocity(void)

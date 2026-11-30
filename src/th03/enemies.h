@@ -48,8 +48,8 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2]);
 
 // Tests spawned enemies below the top edge in reverse slot order. Damage
 // all starts explosions without rewards; ordinary hits apply one health
-// step or kill rewards. Returns true after an ordinary kill.
-bool Enemies_Hit(RANDOM *random, const COMBAT_INPUT *input);
+// step or kill rewards.
+void Enemies_Hit(RANDOM *random, const COMBAT_INPUT *input);
 
 // Returns one of the forty enemy explosion records for the combat scan.
 ENEMY_EXPLOSION Enemies_GetExplosion(uint8_t index);
