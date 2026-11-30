@@ -68,8 +68,7 @@ uint8_t Combat_KillEnemy(
     RANDOM *random, const COMBAT_INPUT *input);
 
 // Tests falling fireballs in reverse slot order at the battle draw point.
-// Returns true after any hit, including a surviving fireball.
-bool Combat_HitFireballs(RANDOM *random, const COMBAT_INPUT *input);
+void Combat_HitFireballs(RANDOM *random, const COMBAT_INPUT *input);
 
 // Draws fireballs from EN2.PI and explosions from ENEMYxx.PI, without
 // field clipping.

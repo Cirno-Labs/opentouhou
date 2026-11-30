@@ -262,7 +262,7 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT clear = { .damage_all = { true, true } };
-    CHECK(!Enemies_Hit(&m_Random, &clear));
+    Enemies_Hit(&m_Random, &clear);
     for (size_t i = 0; i < 12; i++) {
         Enemies_UpdateScripts(centers);
     }
