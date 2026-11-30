@@ -4,7 +4,7 @@
 enum { TH03_CLOCK_FRAME = 0, TH03_CLOCK_ORIGIN = 1 };
 
 // Samples before each reference VSync. Program 0 is the native startup
-// shell, 1 is OP and 2 is MAINL on either backend; 3 is native MAIN. Input
+// shell, 1 is OP, 2 is MAINL and 3 is MAIN on either backend. Input
 // fields are the last sensed masks; original input scans can happen between
 // edges and retain previous values.
 #define TH03_CALC_FIELDS(X)                                                    \

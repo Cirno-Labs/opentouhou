@@ -76,6 +76,8 @@ TEST(ordinary_waits_prepare_one_update_then_hold_without_repeating_it)
 {
     FIXTURE fixture;
     M_Init(&fixture);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
     const INPUT_FRAME right = { .players = { GAME_KEY_RIGHT, 0 } };
     const INPUT_FRAME left = { .players = { GAME_KEY_LEFT, 0 } };
     GAMEPLAY_EVENTS events = Gameplay_Update(&right);
