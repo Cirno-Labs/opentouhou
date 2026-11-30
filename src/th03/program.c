@@ -28,6 +28,7 @@ typedef struct {
     TEXT_FONT font;
     OPENING_ASSETS opening;
     SELECTION_ASSETS selection;
+    STAGE_INTRO_ASSETS stage_intro;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -60,6 +61,9 @@ static RESULT M_Init(void)
     MUST(Selection_LoadAssets(
         Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
         &m_Program.selection));
+    MUST(StageIntro_LoadAssets(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
+        &m_Program.stage_intro));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
@@ -95,6 +99,24 @@ static void M_Selection(const bool story, const uint8_t versus_choice)
     m_Program.view.scene = PROGRAM_SELECTION;
 }
 
+static void M_StageIntro(void)
+{
+    SESSION *const session = &m_Program.view.session;
+    if (session->mode == SESSION_STORY) {
+        ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
+    } else {
+        memset(session->scores, 0, sizeof(session->scores));
+    }
+    Wait_BeginProgram(&m_Program.clock);
+    Shell_RequestSaveSettings();
+    memset(&m_Program.view.input, 0, sizeof(m_Program.view.input));
+    StageIntro_Begin(
+        &m_Program.stage_intro, &m_Program.selection, session,
+        &m_Program.clock);
+    m_Program.view.program = PROGRAM_MAINL;
+    m_Program.view.scene = PROGRAM_STAGE_INTRO;
+}
+
 static bool M_Tick(const void *const input)
 {
     const INPUT_FRAME frame = Input_Sense(input);
@@ -119,14 +141,20 @@ static bool M_Tick(const void *const input)
         Wait_VSync(&m_Program.clock);
         Text_VSync();
     }
-    bool sensed;
+    bool sensed = false;
     bool quit = false;
     const bool interface_input = m_Program.view.scene != PROGRAM_SELECTION
         || Selection_GetView().kind != SELECTION_TWO_PLAYER;
-    if (m_Program.view.scene == PROGRAM_SELECTION) {
+    if (m_Program.view.scene == PROGRAM_STAGE_INTRO) {
+        const STAGE_INTRO_EVENTS events = StageIntro_Update(&frame);
+        sensed = events.sensed;
+    } else if (m_Program.view.scene == PROGRAM_SELECTION) {
         const SELECTION_EVENTS events = Selection_Update(&frame);
         sensed = events.sensed;
-        if (events.cancelled) {
+        if (events.complete) {
+            M_StageIntro();
+            sensed = false;
+        } else if (events.cancelled) {
             if (m_Program.view.session.mode >= SESSION_VERSUS_CPU) {
                 m_Program.view.session.mode = SESSION_NONE;
             }
@@ -178,6 +206,9 @@ void Program_GetView(PROGRAM_VIEW *const out)
     }
     if (m_Program.view.scene == PROGRAM_SELECTION) {
         out->selection = Selection_GetView();
+    }
+    if (m_Program.view.scene == PROGRAM_STAGE_INTRO) {
+        out->stage_intro = StageIntro_GetView();
     }
     out->refreshes = m_Program.clock.edges;
     out->count1 = m_Program.clock.count1;

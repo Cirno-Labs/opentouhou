@@ -16,6 +16,11 @@ typedef struct {
     uint8_t advance;
 } TEXT_GLYPH;
 
+typedef struct {
+    const TEXT_GLYPH *glyphs;
+    int32_t count;
+} FONTS_TEXT;
+
 RESULT Fonts_Open(TEXT_FONT *font);
 void Fonts_Close(TEXT_FONT *font);
 
@@ -24,6 +29,11 @@ void Fonts_Close(TEXT_FONT *font);
 // Half-width cells advance 8 pixels; full-width cells advance 16.
 RESULT Fonts_LoadGlyph(
     const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
+
+// Resolves authored UTF-8 text into graphics glyphs owned by allocator.
+RESULT Fonts_LoadText(
+    const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
+    FONTS_TEXT *out);
 
 // Returns a text RAM row from an ANK byte or a JIS word with wide.
 // Unsupported selectors are blank. Bit 15 is the leftmost pixel.

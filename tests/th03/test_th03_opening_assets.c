@@ -1,10 +1,12 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "th03/assets/opening.h"
+#include "th03/assets/stage_intro.h"
 
 #include "core/base/arena.h"
 #include "core/text/font_registry.h"
 
+#include <stdio.h>
 #include <string.h>
 
 typedef struct {
@@ -23,16 +25,16 @@ static void M_Bits(PICTURE *const picture, const char *text)
     }
 }
 
-static PICTURE M_Picture(const uint16_t width)
+static PICTURE M_Picture(const uint16_t width, const uint16_t height)
 {
     PICTURE picture = { .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C',
                                    '9', '8' } };
     picture.bytes[14] = width >> 8;
     picture.bytes[15] = (uint8_t)width;
-    picture.bytes[16] = 400 >> 8;
-    picture.bytes[17] = 400 & 255;
+    picture.bytes[16] = height >> 8;
+    picture.bytes[17] = height & 255;
     M_Bits(&picture, "01111100100");
-    const uint32_t pairs = (uint32_t)width * 400 / 2;
+    const uint32_t pairs = (uint32_t)width * height / 2;
     int32_t exponent = 0;
     for (uint32_t rest = pairs; rest > 1; rest >>= 1) {
         M_Bits(&picture, "1");
@@ -58,7 +60,7 @@ static void M_Files(
     const char *const directory, const uint16_t width,
     const uint8_t window_count, const bool include_font)
 {
-    const PICTURE picture = M_Picture(width);
+    const PICTURE picture = M_Picture(width, 400);
     M_Save(directory, "TL01.PI", picture.bytes, 18 + (picture.bits + 7) / 8);
     M_Save(directory, "TL02.PI", picture.bytes, 18 + (picture.bits + 7) / 8);
     const size_t window_size = 32 + (size_t)window_count * 16 * 128 / 2;
@@ -144,6 +146,109 @@ TEST(rejects_incompatible_scene_geometry_and_missing_font_with_group_cleanup)
             files, &font, Arena_Allocator(&arena), &assets)));
         CHECK_EQ_INT(assets.space.advance, 0);
         CHECK_EQ_INT(assets.gaiji[0].advance, 0);
+        Vfs_Destroy(files);
+        Arena_Free(&arena);
+        Mem_Free(directory);
+    }
+    Fonts_Close(&font);
+    FontRegistry_Reset(false);
+}
+
+static void M_StageFiles(const char *const directory, const uint8_t invalid)
+{
+    for (size_t i = 0; i < 48; i++) {
+        char path[20];
+        uint16_t width = 640;
+        uint16_t height;
+        if (i < 6) {
+            snprintf(path, sizeof(path), "STNX%u.PI", (unsigned)i);
+            height = i == 0 ? 400 : 96;
+        } else if (i == 6) {
+            snprintf(path, sizeof(path), "EN2.PI");
+            width = invalid == 1 ? 320 : 640;
+            height = 48;
+        } else if (i < 12) {
+            snprintf(path, sizeof(path), "ENEMY%02u.PI", (unsigned)i - 7);
+            height = 192;
+        } else {
+            const unsigned id = (unsigned)(i - 12) / 2;
+            snprintf(
+                path, sizeof(path), "%02u%s.PI", id,
+                (i & 1) != 0 ? "EX" : "16");
+            width = 320;
+            height = (i & 1) == 0                  ? 16
+                : id < 2 || (id >= 10 && id <= 13) ? 144
+                                                   : 128;
+            if (i == 47 && invalid == 2) {
+                continue;
+            }
+        }
+        const PICTURE picture = M_Picture(width, height);
+        M_Save(directory, path, picture.bytes, 18 + (picture.bits + 7) / 8);
+    }
+    const size_t count = invalid == 3 ? 9 : 10;
+    const size_t plane = 32 / 8 * 34;
+    const size_t size = 16 + plane * 5 * count;
+    uint8_t *const numbers = Mem_AllocZ(size);
+    numbers[0] = (uint8_t)plane;
+    numbers[1] = plane >> 8;
+    numbers[2] = 32;
+    numbers[4] = 34;
+    numbers[10] = (uint8_t)count;
+    M_Save(directory, "ST.CD2", numbers, size);
+    Mem_Free(numbers);
+}
+
+TEST(loads_generated_stage_pictures_and_padded_unicode_before_simulation)
+{
+    char *const directory = TestDir_Prepare("stage");
+    M_StageFiles(directory, 0);
+    TEXT_FONT font;
+    M_Font(&font);
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
+    ARENA arena;
+    Arena_Init(&arena, "stage intro assets", 8 * 1024 * 1024);
+    STAGE_INTRO_ASSETS assets;
+    CHECK(Result_Ignore(
+        StageIntro_LoadAssets(files, &font, Arena_Allocator(&arena), &assets)));
+    Vfs_Destroy(files);
+    Fonts_Close(&font);
+    FontRegistry_Reset(false);
+    CHECK_EQ_INT(assets.backgrounds[0].pixels[0], 1);
+    CHECK_EQ_INT(assets.backgrounds[0].pixels[1], 14);
+    CHECK_EQ_INT(assets.backgrounds[5].height, 96);
+    CHECK_EQ_INT(assets.shots[0][1].height, 144);
+    CHECK_EQ_INT(assets.shots[17][1].height, 128);
+    CHECK_EQ_INT(assets.numbers.count, 10);
+    for (size_t i = 0; i < 9; i++) {
+        size_t width = 0;
+        for (int32_t j = 0; j < assets.titles[i].count; j++) {
+            width += assets.titles[i].glyphs[j].advance;
+        }
+        CHECK_EQ_INT(width, 224);
+    }
+    CHECK_EQ_INT(assets.names[0].count, 8);
+    CHECK_EQ_INT(assets.names[3].glyphs[0].advance, 16);
+    Arena_Free(&arena);
+    Mem_Free(directory);
+}
+
+TEST(rejects_incompatible_stage_picture_number_bank_and_missing_picture)
+{
+    TEXT_FONT font;
+    M_Font(&font);
+    for (uint8_t invalid = 1; invalid <= 3; invalid++) {
+        char *const directory = TestDir_Prepare("invalid-stage");
+        M_StageFiles(directory, invalid);
+        VFS *const files = Vfs_Create(&g_HeapAllocator);
+        CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
+        ARENA arena;
+        Arena_Init(&arena, "invalid stage assets", 8 * 1024 * 1024);
+        STAGE_INTRO_ASSETS assets;
+        CHECK(!Result_Ignore(StageIntro_LoadAssets(
+            files, &font, Arena_Allocator(&arena), &assets)));
+        CHECK_EQ_INT(assets.titles[0].count, 0);
         Vfs_Destroy(files);
         Arena_Free(&arena);
         Mem_Free(directory);

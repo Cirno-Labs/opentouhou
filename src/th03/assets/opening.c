@@ -1,16 +1,14 @@
 #include "th03/assets/opening.h"
 
+#include "th03/assets/pictures.h"
+
 #include <string.h>
 
 static RESULT M_Picture(
     VFS *const files, const char *const name, const ALLOCATOR *const allocator,
     PI_IMAGE *const out)
 {
-    READER reader;
-    MUST(Vfs_Open(files, name, VFS_STREAM, &reader));
-    const RESULT result = Pi_Load(&reader, allocator, out);
-    Reader_Close(&reader);
-    MUST(result);
+    MUST(Pictures_Load(files, name, allocator, out));
     FAIL_IF(
         out->width != 640 || out->height != 400,
         "Invalid title picture dimensions");

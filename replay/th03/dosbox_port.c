@@ -14,7 +14,7 @@ static STAGED_FILE m_Launcher;
 static VSYNC_CLOCK m_Clock;
 static uint64_t m_Frame;
 static bool m_Started;
-static const char *const m_Programs[] = { "OP.BAK" };
+static const char *const m_Programs[] = { "OP.BAK", "MAINL.EXE" };
 static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_VSYNC, 0x0beb, 0x02fd, false, 0 },
     { 0, DOSBOX_SITE_VSYNC, 0x0beb, 0x0ce5, false, 1 },
@@ -27,6 +27,12 @@ static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_VSYNC, 0, 0x23d9, false, 8 },
     { 0, DOSBOX_SITE_VSYNC, 0, 0x23e3, false, 9 },
     { 0, DOSBOX_SITE_VSYNC, 0x0990, 0x163a, false, 10 },
+    { 1, DOSBOX_SITE_VSYNC, 0x0c7e, 0x0381, false, 11 },
+    { 1, DOSBOX_SITE_VBLANK_END, 0, 0x2073, false, 12 },
+    { 1, DOSBOX_SITE_VSYNC, 0, 0x207d, false, 13 },
+    { 1, DOSBOX_SITE_VSYNC, 0, 0x2087, false, 14 },
+    { 1, DOSBOX_SITE_VSYNC, 0x095f, 0x0657, false, 15 },
+    { 1, DOSBOX_SITE_POLL, 0x095f, 0x066c, false, 16 },
 };
 
 #define M_BUTTON(name, mask) M_##name = mask,
@@ -155,17 +161,20 @@ static void M_Sample(void *context, uint32_t *const row)
 {
     memset(row, 0, TH03_COLUMN_COUNT * sizeof(*row));
     row[TH03_COLUMN_buttons] = Dosbox_Buttons();
-    row[TH03_COLUMN_program] = 1;
+    const bool mainl = Dosbox_Program() == 1;
+    row[TH03_COLUMN_program] = mainl ? 2 : 1;
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
-    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI_OP;
-    const uint16_t data = (uint16_t)(Dosbox_LoadSegment() + 0x0d7f);
-    row[TH03_COLUMN_count1] = M_Word(data, 0x11e8);
-    row[TH03_COLUMN_count2] = M_Word(data, 0x11ea);
-    row[TH03_COLUMN_single] = M_Word(data, 0x1aa6);
-    row[TH03_COLUMN_p1_input] = M_Word(data, 0x1aa2);
-    row[TH03_COLUMN_p2_input] = M_Word(data, 0x1aa4);
-    const uint16_t offset = M_Word(data, 0x2464);
-    const uint16_t segment = M_Word(data, 0x2466);
+    row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
+    const uint16_t data =
+        (uint16_t)(Dosbox_LoadSegment() + (mainl ? 0x0e3f : 0x0d7f));
+    row[TH03_COLUMN_count1] = M_Word(data, mainl ? 0x144e : 0x11e8);
+    row[TH03_COLUMN_count2] = M_Word(data, mainl ? 0x1450 : 0x11ea);
+    row[TH03_COLUMN_single] = M_Word(data, mainl ? 0x1d0c : 0x1aa6);
+    row[TH03_COLUMN_p1_input] = M_Word(data, mainl ? 0x1d08 : 0x1aa2);
+    row[TH03_COLUMN_p2_input] = M_Word(data, mainl ? 0x1d0a : 0x1aa4);
+    const uint16_t pointer = mainl ? 0x21ea : 0x2464;
+    const uint16_t offset = M_Word(data, pointer);
+    const uint16_t segment = M_Word(data, pointer + 2);
     row[TH03_COLUMN_seed] = M_Dword(segment, (uint16_t)(offset + 0x10));
     row[TH03_COLUMN_mode] = M_Byte(segment, (uint16_t)(offset + 0x28));
     row[TH03_COLUMN_p1_character] = M_Byte(segment, (uint16_t)(offset + 0x0c));

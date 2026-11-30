@@ -17,6 +17,7 @@ foreach name : [
   'title',
   'opening',
   'selection',
+  'stage_intro',
 ]
   test(
     'th03/' + name,
@@ -30,6 +31,7 @@ foreach name : [
         'fakes/present.c',
         'fakes/opening.c',
         'fakes/selection.c',
+        'fakes/stage_intro.c',
       ] + files('../shell_fake.c') + shell_null_files : [],
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],
