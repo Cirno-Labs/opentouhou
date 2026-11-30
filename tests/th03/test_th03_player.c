@@ -12,6 +12,7 @@ static RANDOM m_Random;
 typedef struct {
     BFNT patterns[2];
     const BFNT *banks[2];
+    PI_IMAGE enemy;
 } FIXTURE;
 
 static FIXTURE M_Fixture(ARENA *const arena)
@@ -19,6 +20,9 @@ static FIXTURE M_Fixture(ARENA *const arena)
     Arena_Init(arena, "player poses", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     FIXTURE fixture = {};
+    uint8_t *const enemy = Arena_Alloc(arena, 640 * 192);
+    memset(enemy, 0, 640 * 192);
+    fixture.enemy = (PI_IMAGE) { .width = 640, .height = 192, .pixels = enemy };
     for (size_t player = 0; player < 2; player++) {
         uint8_t *const pixels = Arena_Alloc(arena, 9 * 32 * 32);
         for (size_t image = 0; image < 9; image++) {
@@ -52,7 +56,7 @@ static void M_Draw(FIXTURE *const fixture)
     fixture->banks[1] = &fixture->patterns[1];
     const int16_t shifts[2] = { 0, 0 };
     Video_Clear();
-    Player_DrawNormal(fixture->banks, shifts);
+    Player_Draw(fixture->banks, &fixture->enemy, shifts);
 }
 
 static void M_CheckPose(
@@ -170,7 +174,7 @@ TEST(normal_draw_uses_current_foreground_shift_and_does_not_advance_state)
     M_Draw(&fixture);
     const int16_t shifts[2] = { 6, -6 };
     Video_Clear();
-    Player_DrawNormal(fixture.banks, shifts);
+    Player_Draw(fixture.banks, &fixture.enemy, shifts);
     M_CheckPose(0, 150, 160, 1);
     M_CheckPose(1, 458, 160, 3);
     M_Draw(&fixture);
@@ -386,4 +390,116 @@ TEST(human_hit_queries_update_the_collision_position_retained_after_map_clear)
     Collision_Init();
     CHECK_EQ_INT(Collision_GetLastHit().x, 0);
     CHECK_EQ_INT(Collision_GetLastHit().y, 0);
+}
+
+static void M_Defeat(const uint8_t player, SESSION *const session)
+{
+    M_Wall(player);
+    M_Advance(player, 50);
+    for (size_t i = 0; i < 5; i++) {
+        const PLAYER_HIT hit =
+            Player_CheckHit(player, session, 0, 100, 0, false);
+        CHECK(hit.hit);
+        CHECK_EQ_INT(hit.defeated, i == 4);
+        if (i != 4) {
+            M_Advance(player, 110);
+        }
+    }
+}
+
+TEST(loss_runs_forty_eight_ticks_and_finishes_without_the_final_flash_or_shake)
+{
+    M_Begin(0);
+    Effects_Init();
+    Collision_Init();
+    SESSION session = M_Session();
+    CHECK(!Player_UpdateLoss(0, 0, 0).active);
+    M_Defeat(0, &session);
+    int16_t shift = -6;
+    for (uint16_t i = 0; i < 48; i++) {
+        const PLAYER_LOSS loss = Player_UpdateLoss(0, shift, i);
+        CHECK(loss.active);
+        CHECK_EQ_INT(loss.started, i == 0);
+        CHECK_EQ_INT(loss.finished, i == 47);
+        CHECK_EQ_INT(loss.palette_tone, i == 47 ? 100 : 100 + (i & 1) * 30);
+        CHECK_EQ_INT(
+            loss.foreground_shift,
+            i == 47                  ? 0
+                : ((48 - i) & 3) < 2 ? 6
+                                     : -6);
+        shift = loss.foreground_shift;
+    }
+    CHECK(!Player_UpdateLoss(0, shift, 48).active);
+}
+
+static void M_LossPixels(FIXTURE *const fixture)
+{
+    for (size_t y = 128; y < 176; y++) {
+        memset((uint8_t *)fixture->enemy.pixels + y * 640 + 416, 2, 48);
+    }
+}
+
+TEST(loss_origin_captures_the_incoming_shift_before_applying_the_live_shake)
+{
+    ARENA arena;
+    FIXTURE fixture = M_Fixture(&arena);
+    M_LossPixels(&fixture);
+    M_Begin(0);
+    Effects_Init();
+    Collision_Init();
+    SESSION session = M_Session();
+    M_Defeat(0, &session);
+    Player_RestoreCenter(0, (MATH16_VECTOR) { 2304, 5376 });
+    const PLAYER_LOSS loss = Player_UpdateLoss(0, 6, 0);
+    CHECK(loss.started);
+    const int16_t shifts[2] = { loss.foreground_shift, 0 };
+    fixture.banks[0] = &fixture.patterns[0];
+    fixture.banks[1] = &fixture.patterns[1];
+    Video_Clear();
+    Player_Draw(fixture.banks, &fixture.enemy, shifts);
+    for (size_t y = 0; y < 200; y++) {
+        for (size_t x = 0; x < 320; x++) {
+            CHECK_EQ_INT(
+                g_Video->pages[0][y * 640 + x],
+                x >= 148 && x < 196 && y >= 164 && y < 188 ? 2 : 0);
+        }
+    }
+    M_CheckPose(1, 464, 160, 3);
+    for (uint16_t i = 1; i < 48; i++) {
+        Player_UpdateLoss(0, 0, i);
+    }
+    M_Draw(&fixture);
+    CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 148], 0);
+    Arena_Free(&arena);
+}
+
+TEST(simultaneous_loss_starts_share_the_second_players_explosion_origin)
+{
+    ARENA arena;
+    FIXTURE fixture = M_Fixture(&arena);
+    M_LossPixels(&fixture);
+    M_Begin(0);
+    Effects_Init();
+    Collision_Init();
+    SESSION session = M_Session();
+    M_Defeat(0, &session);
+    M_Defeat(1, &session);
+    Player_RestoreCenter(0, (MATH16_VECTOR) { 2304, 5376 });
+    Player_RestoreCenter(1, (MATH16_VECTOR) { 2304, 5376 });
+    const PLAYER_LOSS left = Player_UpdateLoss(0, 6, 0);
+    const PLAYER_LOSS right = Player_UpdateLoss(1, -6, 0);
+    CHECK(left.started && right.started);
+    const int16_t shifts[2] = { left.foreground_shift, right.foreground_shift };
+    fixture.banks[0] = &fixture.patterns[0];
+    fixture.banks[1] = &fixture.patterns[1];
+    Video_Clear();
+    Player_Draw(fixture.banks, &fixture.enemy, shifts);
+    for (size_t y = 0; y < 200; y++) {
+        for (size_t x = 0; x < 640; x++) {
+            CHECK_EQ_INT(
+                g_Video->pages[0][y * 640 + x],
+                x >= 456 && x < 504 && y >= 164 && y < 188 ? 2 : 0);
+        }
+    }
+    Arena_Free(&arena);
 }

@@ -37,6 +37,8 @@ typedef struct {
 typedef struct {
     PLAYER players[2];
     MATH16_VECTOR velocity;
+    MATH16_VECTOR loss_origin;
+    int16_t loss_radius;
 } PLAYERS;
 
 static const uint8_t m_Speeds[9][4] = {
@@ -136,6 +138,35 @@ static int16_t M_Damage(
     }
     Session_RecordHit(session, index);
     return damage;
+}
+
+static void M_DrawLoss(
+    const uint8_t index, const PI_IMAGE *const enemy,
+    const int16_t foreground_shift)
+{
+    ASSERT(enemy->width == 640 && enemy->height == 192);
+    const SPRITE_VIEW sprite = {
+        .pixels = enemy->pixels + 128 * 640 + 416,
+        .width = 48,
+        .height = 24,
+        .stride = 1280,
+    };
+    const CLIP clip = { index * 320, 0, index * 320 + 319, 399 };
+    for (uint8_t ring = 0; ring < 3; ring++) {
+        uint8_t angle =
+            (uint8_t)((ring == 1 ? -1 : 1) * (m_Players.loss_radius / 4));
+        const int16_t phase = ring == 0 ? 32 : ring == 1 ? -32 : 0;
+        for (uint8_t i = 0; i < 16; i++, angle += 16) {
+            const int16_t left = Math16_Wrap(
+                Math16_PolarX(
+                    m_Players.loss_origin.x, m_Players.loss_radius, angle)
+                + foreground_shift);
+            const int16_t top = Math16_PolarY(
+                m_Players.loss_origin.y, m_Players.loss_radius, angle + phase);
+            Draw_BattleSprite(
+                &sprite, &clip, left, top, -1, DRAW_REPLACE, 0xffff);
+        }
+    }
 }
 
 void Player_Init(const uint8_t characters[2])
@@ -273,6 +304,42 @@ PLAYER_HIT Player_CheckHit(
     return result;
 }
 
+PLAYER_LOSS Player_UpdateLoss(
+    const uint8_t index, const int16_t foreground_shift,
+    const uint16_t result_frame)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    PLAYER_LOSS loss = {};
+    if (player->lose_time == 0 || player->lose_time == 255) {
+        return loss;
+    }
+    loss.active = true;
+    if (player->lose_time == 48) {
+        loss.started = true;
+        m_Players.loss_origin.x = Math16_Wrap(
+            16 + index * 320 + Math16_ToPixel(player->center.x)
+            + foreground_shift - 24);
+        m_Players.loss_origin.y = Math16_ToPixel(player->center.y) - 8;
+        m_Players.loss_radius = 0;
+    } else {
+        m_Players.loss_radius = Math16_Wrap(m_Players.loss_radius + 9);
+    }
+    loss.foreground_shift = (player->lose_time & 3) < 2 ? 6 : -6;
+    player->lose_time--;
+    if (player->lose_time == 0) {
+        memset(&m_Players.loss_origin, 0, sizeof(m_Players.loss_origin));
+        m_Players.loss_radius = 0;
+        player->lose_time = 255;
+        loss.foreground_shift = 0;
+        loss.palette_tone = 100;
+        loss.finished = true;
+    } else {
+        loss.palette_tone = 100 + (result_frame & 1) * 30;
+    }
+    return loss;
+}
+
 MATH16_VECTOR Player_GetCenter(const uint8_t player)
 {
     ASSERT(player < 2);
@@ -297,8 +364,9 @@ bool Player_Move(const uint8_t index, const uint16_t direction)
     return result == MOVE_VALID;
 }
 
-void Player_DrawNormal(
-    const BFNT *const patterns[2], const int16_t foreground_shift[2])
+void Player_Draw(
+    const BFNT *const patterns[2], const PI_IMAGE *const enemy,
+    const int16_t foreground_shift[2])
 {
     const CLIP clip = { 0, 0, 639, 399 };
     for (uint8_t i = 0; i < 2; i++) {
@@ -308,6 +376,9 @@ void Player_DrawNormal(
             && bank->bits_per_pixel == 4);
         const PLAYER *const player = &m_Players.players[i];
         if (player->lose_time != 0) {
+            if (player->lose_time != 255) {
+                M_DrawLoss(i, enemy, foreground_shift[i]);
+            }
             continue;
         }
         const SPRITE_VIEW sprite = {
