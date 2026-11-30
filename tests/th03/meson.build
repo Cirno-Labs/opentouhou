@@ -23,6 +23,7 @@ foreach name : [
   'enemies',
   'collision',
   'shots',
+  'player',
 ]
   test(
     'th03/' + name,
