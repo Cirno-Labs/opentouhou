@@ -19,7 +19,7 @@ repos:
     files: \.(c|h|md|txt)$
 
   - id: commit-msg
-    name: Commit message has a module prefix and follows 50/72
+    name: Commit message has a module prefix, follows 50/72, no trailers
     entry: tools/lint/check_commit_msg
     language: python
     stages: [commit-msg]

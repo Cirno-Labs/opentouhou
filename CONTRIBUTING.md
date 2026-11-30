@@ -199,4 +199,4 @@ For commit messages, documentation and pull requests:
 - No trailers (`Co-Authored-By`, `Signed-off-by`).
 - Every commit stands on its own: `prek -a` clean and `just test` green.
 - The commit-msg hook (`tools/lint/check_commit_msg`) enforces the
-  subject and wrapping rules.
+  subject, wrapping and trailer rules.
