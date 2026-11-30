@@ -63,6 +63,12 @@ const START_VALUE *Dosbox_Starts(size_t *const count)
     return nullptr;
 }
 
+const STAGED_FILE *Dosbox_Staged(size_t *const count)
+{
+    *count = 0;
+    return nullptr;
+}
+
 void Dosbox_RecordClock(const uint32_t key, const uint64_t microseconds)
 {
 }

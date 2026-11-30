@@ -11,6 +11,8 @@ int main(int argc, char **argv)
         "IMGMOUNT D C:\\" DOSBOX_IMAGE_FILE " -t hdd -fs fat -o cow",
         "D:",
         "CD \\TOUHOU\\YUMEZIKU",
+        ("IF EXIST C:\\YUME.REF COPY /B /Y C:\\YUME.REF "
+         "D:\\TOUHOU\\YUMEZIKU\\YUME.NEM"),
         "ZUN -2",
         "ZUN -4 -z",
         "ZUN -5",

@@ -2,6 +2,8 @@
 
 #include "core/base/utils.h"
 
+#include <string.h>
+
 #define M_BINDING(name, mask) { #name, mask },
 static const BINDING m_Bindings[] = { TH03_BUTTONS(M_BINDING) };
 #undef M_BINDING
@@ -29,6 +31,17 @@ const HARNESS_GAME g_Th03Harness = {
     .starts = m_Starts,
     .start_count = ARRAY_SIZE(m_Starts),
 };
+
+uint32_t Th03_ReferenceProfile(
+    const STAGED_FILE *const files, const size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(files[i].path, "yume.ref") == 0) {
+            return TH03_REFERENCE_PROFILE_STAGED_SCORES;
+        }
+    }
+    return TH03_REFERENCE_PROFILE_HDI;
+}
 
 void Th03_ApplyStart(
     const START_VALUE *const starts, const size_t count, SESSION *const session)

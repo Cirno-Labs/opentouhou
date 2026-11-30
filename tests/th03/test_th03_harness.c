@@ -46,3 +46,17 @@ TEST(battle_observations_are_not_start_overrides)
     Reader_Close(&reader);
     Script_Free(&parsed);
 }
+
+TEST(reference_profile_distinguishes_native_scores_from_original_scores)
+{
+    static const STAGED_FILE files[] = {
+        { .path = "config.ini" },
+        { .path = "yume.nem" },
+        { .path = "yume.ref" },
+    };
+    CHECK_EQ_INT(Th03_ReferenceProfile(files, 2), TH03_REFERENCE_PROFILE_HDI);
+    CHECK_EQ_INT(
+        Th03_ReferenceProfile(files, ARRAY_SIZE(files)),
+        TH03_REFERENCE_PROFILE_STAGED_SCORES);
+    CHECK_EQ_INT(Th03_ReferenceProfile(nullptr, 0), TH03_REFERENCE_PROFILE_HDI);
+}

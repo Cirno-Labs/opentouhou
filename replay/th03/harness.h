@@ -17,6 +17,12 @@
 // harness's 60 Hz input timeline, independent of instruction arrival times.
 // VSyncs and original counter waits still run through the recorded sites.
 //
+// Reference profile 5 also installs the staged yume.ref as YUME.NEM in
+// the image's copy-on-write layer before startup. Cases supply identical
+// generated scores in yume.ref and native yume.nem so both games use the
+// same registration thresholds and roster. Profile 4 leaves the original
+// image scores unchanged.
+//
 // Samples cover process counters, resident options and characters, sensed
 // keyboard masks and clock metadata, stage, lives, credits and winner.
 // MAIN observations include frame counters, RNG, round wins, both player
@@ -27,7 +33,7 @@
 // queries use this canonical frame clock. Music-dependent scene waits and
 // audio parity require a separate profile with measured driver/service clocks.
 
-#include "replay/harness/game.h"
+#include "replay/harness/backend.h"
 #include "replay/th03/fields.h"
 #include "th03/session.h"
 
@@ -70,5 +76,8 @@ enum { TH03_START_FIELDS(M_START) TH03_START_COUNT };
     X(p2_bomb, 0x8000000u)
 
 extern const HARNESS_GAME g_Th03Harness;
+
+// Selects the reference profile from the run's staged files.
+uint32_t Th03_ReferenceProfile(const STAGED_FILE *files, size_t count);
 
 void Th03_ApplyStart(const START_VALUE *starts, size_t count, SESSION *session);
