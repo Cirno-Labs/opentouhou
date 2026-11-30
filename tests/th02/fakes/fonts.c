@@ -4,17 +4,17 @@
 
 #include <string.h>
 
-RESULT Fonts_Open(TEXT_FONT *font)
+RESULT Fonts_Load(TEXT_FONT *font)
 {
-    Fake_Called("Fonts_Open");
-    return Fake_GetReturn("Fonts_Open", 0) != 0
-        ? FAIL("Fonts_Open fake failure")
+    Fake_Called("Fonts_Load");
+    return Fake_GetReturn("Fonts_Load", 0) != 0
+        ? FAIL("Fonts_Load fake failure")
         : OK;
 }
 
-void Fonts_Close(TEXT_FONT *font)
+void Fonts_Free(TEXT_FONT *font)
 {
-    Fake_Called("Fonts_Close");
+    Fake_Called("Fonts_Free");
 }
 
 FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font)

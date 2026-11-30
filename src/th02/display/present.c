@@ -38,7 +38,7 @@ RESULT Present_Init(void)
         const RESULT result =
             GfxTexture_CreateIndexed(VIDEO_WIDTH, VIDEO_HEIGHT, &m_Layers[i]);
         if (!IS_OK(result)) {
-            Present_Close();
+            Present_Shutdown();
             return result;
         }
         m_Pixels[i] = Mem_Alloc(VIDEO_VISIBLE_SIZE);
@@ -47,7 +47,7 @@ RESULT Present_Init(void)
     return OK;
 }
 
-void Present_Close(void)
+void Present_Shutdown(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Layers); i++) {
         GfxTexture_Free(m_Layers[i]);

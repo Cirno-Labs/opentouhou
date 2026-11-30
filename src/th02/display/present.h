@@ -7,7 +7,7 @@
 #include "th02/display/video.h"
 
 RESULT Present_Init(void);
-void Present_Close(void);
+void Present_Shutdown(void);
 
 // Draws the frame's graphics, then its text in fixed digital colors.
 void Present_Draw(

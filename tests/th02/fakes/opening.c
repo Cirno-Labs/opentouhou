@@ -41,9 +41,9 @@ OPENING_EVENTS Opening_Update(
     return fake_Opening.events;
 }
 
-void Opening_Shutdown(void)
+void Opening_End(void)
 {
-    Fake_Called("Opening_Shutdown");
+    Fake_Called("Opening_End");
 }
 
 RESULT Opening_Load(

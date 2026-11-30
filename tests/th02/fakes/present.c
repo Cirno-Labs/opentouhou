@@ -12,9 +12,9 @@ RESULT Present_Init(void)
         : OK;
 }
 
-void Present_Close(void)
+void Present_Shutdown(void)
 {
-    Fake_Called("Present_Close");
+    Fake_Called("Present_Shutdown");
 }
 
 void Present_Draw(

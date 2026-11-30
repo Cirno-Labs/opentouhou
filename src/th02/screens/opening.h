@@ -57,7 +57,7 @@ void Opening_DemoStarted(uint8_t demo);
 // Returns the menu handoff and whether the launcher suppresses text.
 OPENING_EVENTS Opening_Update(
     bool reference_edge, uint16_t keys, bool skip_logo);
-void Opening_Shutdown(void);
+void Opening_End(void);
 
 // Loads the opening into an allocator group that outlives every scene;
 // failure leaves cleanup to the group.

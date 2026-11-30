@@ -30,7 +30,7 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *input)
     return (GAMEPLAY_RESULT)Fake_GetReturn("Gameplay_Update", 0);
 }
 
-void Gameplay_Shutdown(void)
+void Gameplay_End(void)
 {
-    Fake_Called("Gameplay_Shutdown");
+    Fake_Called("Gameplay_End");
 }
