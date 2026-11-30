@@ -44,6 +44,7 @@ typedef struct {
     bool opening_started;
     ARENA assets;
     MUSIC_ASSETS music;
+    HIGH_SCORES scores;
     PMD *pmd;
     PMD_OUTPUT *audio;
     uint64_t audio_samples;
@@ -73,6 +74,10 @@ static RESULT M_Init(void)
             Shell_GetFiles(), Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
     Session_Init(&m_Program.session, &g_Settings);
+    MUST(Saves_LoadScores(
+        Shell_GetFiles(), Shell_GetUserFiles(), &m_Program.scores));
+    m_Program.session.characters_unlocked =
+        Saves_CharactersUnlocked(&m_Program.scores);
     Arena_Init(&m_Program.assets, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
@@ -87,11 +92,6 @@ static RESULT M_Init(void)
             LOG_LEVEL_WARNING);
     }
     Audio_InitEffects(m_Program.pmd);
-    Result_Log(
-        Saves_LoadUnlocks(
-            Shell_GetFiles(), Shell_GetUserFiles(),
-            &m_Program.session.characters_unlocked),
-        LOG_LEVEL_WARNING);
     MUST(Fonts_Open(&m_Program.font));
     MUST(Opening_LoadAssets(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),

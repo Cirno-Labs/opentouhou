@@ -1,15 +1,48 @@
 #pragma once
 
-// Reads YUME.NEM unlocks and imports original YUME.CFG settings once.
+// Reads and writes YUME.NEM and imports original YUME.CFG settings once.
 // User files take precedence; the original files remain read-only.
 
 #include "th03/settings.h"
 
 #include "core/vfs.h"
 
-// Checks all four encrypted sections. On failure, leaves unlocked false;
-// a clear marker in any valid section unlocks the two final characters.
-RESULT Saves_LoadUnlocks(VFS *original_files, VFS *user_files, bool *unlocked);
+#define HIGH_SCORES_SECTIONS 4
+#define HIGH_SCORES_PLACES 10
+#define HIGH_SCORES_NAME_LENGTH 8
+
+typedef struct {
+    char name[HIGH_SCORES_NAME_LENGTH + 1];
+    uint32_t score;
+    uint8_t continues;
+    uint8_t leading_digit;
+    uint8_t character;
+    uint8_t stage;
+} HIGH_SCORE_RECORD;
+
+typedef struct {
+    HIGH_SCORE_RECORD records[HIGH_SCORES_PLACES];
+    uint8_t cleared;
+    uint8_t reserved;
+    uint8_t keys[2];
+} HIGH_SCORE_SECTION;
+
+typedef struct {
+    HIGH_SCORE_SECTION sections[HIGH_SCORES_SECTIONS];
+} HIGH_SCORES;
+
+// Loads the user file, imports the original only while config.ini is absent,
+// or creates factory scores. Persists new user scores atomically. Invalid
+// input and failed writes leave out and existing files unchanged.
+RESULT Saves_LoadScores(VFS *original_files, VFS *user_files, HIGH_SCORES *out);
+
+// Replaces the user file atomically. Names have eight characters from the
+// original entry alphabet; character is 0..9 and stage is 0..9 or 99 (ALL).
+// Retains each section's reserved byte and encryption keys.
+RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores);
+
+// Unlocks Chiyuri and Yumemi when any rank has the clear marker 99.
+bool Saves_CharactersUnlocked(const HIGH_SCORES *scores);
 
 // Imports the original YUME.CFG only when config.ini is absent. An empty
 // config.ini blocks import. DOS process bytes have no native meaning.
