@@ -43,8 +43,9 @@ typedef struct {
 //
 //     PROGRAM capture CASE --data DIR --out DIR (--script FILE | --live)
 //         [--file FILE=PATH]... [--note TEXT] [--headless]
+//         [--pinned-clock]
 //     PROGRAM replay CASE --data DIR --out DIR [--shots FRAMES]
-//         [--against DIR] [--headless | --fast]
+//         [--against DIR] [--headless | --fast] [--pinned-clock]
 //
 // FRAMES is a list such as 21345 or 0,100,every:300, or @FILE, a file of
 // such items separated by commas or white space, with '#' comments.
@@ -74,6 +75,10 @@ typedef struct {
     // Makes a capture record the buttons that a person holds in place of
     // playing a script, until the game quits. A live run is not headless.
     bool live;
+    // Makes a dosbox run's frames last as long as the native backend's
+    // and the game's work between them take no emulated time; the other
+    // backends ignore it.
+    bool pinned_clock;
 } RUN;
 
 // Gives a file that a run serves at path among the game's files from

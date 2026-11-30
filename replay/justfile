@@ -203,7 +203,8 @@ dosbox-x-test shot="": dosbox-x
 # Check the dosbox backend end to end with its test game: build the Linux
 # programs, assemble FRAMES.COM, capture replay/dosbox/test/frames.txt,
 # replay the case headless and twice with screenshots, and check the run's
-# sums in case.ini, its work/ and the watchdog of a run that hangs.
+# sums in case.ini, its work/, a capture and replay on the pinned clock and
+# the watchdog of a run that hangs.
 [group('replay')]
 [no-cd]
 dosbox-test: dosbox-x
@@ -230,6 +231,8 @@ dosbox-test: dosbox-x
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --out "$dir/first" "${shots[@]}"
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --out "$dir/second" "${shots[@]}" --against "$dir/first"
     [ "$(ls "$dir/headless/work")" = OUT.TXT ] || { echo "work/ holds $(ls -A "$dir/headless/work")"; exit 1; }
+    "${harness[@]}" capture dostest "$dir/pinned.othtc" "${data[@]}" --script "$root/replay/dosbox/test/frames.txt" --pinned-clock
+    "${harness[@]}" replay "$dir/pinned.othtc" "${data[@]}" --out "$dir/pinned" --headless --pinned-clock
     echo H > "$dir/hang.txt"
     status=0
     "${harness[@]}" capture dostest "$dir/hang.othtc" "${data[@]}" --script "$root/replay/dosbox/test/frames.txt" \

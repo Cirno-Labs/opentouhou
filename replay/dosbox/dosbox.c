@@ -14,6 +14,7 @@
 
 #include <ctype.h>
 #include <inttypes.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #ifndef _WIN32
@@ -81,6 +82,10 @@ static struct {
     int status;
     // Tells whether the clock runs, from the first exec of a port program.
     bool started;
+    // Tells whether the clock is pinned, and the emulated time it was
+    // pinned at.
+    bool pinned;
+    uint64_t epoch;
     // Gives the end of the current frame: anchor plus since + 1 frames.
     uint64_t anchor;
     uint32_t since;
@@ -195,7 +200,14 @@ static M_JUMP M_Jump(const uint32_t address, const DOSBOX_REGS *const regs)
 static uint64_t M_Deadline(void)
 {
     const double rate = m_Dosbox.port->port.game->frame_rate;
-    return m_Dosbox.anchor + (uint64_t)((m_Dosbox.since + 1) * 1e6 / rate);
+    const uint32_t frames = m_Dosbox.since + 1;
+    if (m_Dosbox.pinned) {
+        // Ends frames on whole milliseconds as the native backend's clock
+        // does; DOSBox-X's ticks end there, and so do halts.
+        return m_Dosbox.anchor
+            + (uint64_t)ceil((double)frames * 1000.0 / rate) * 1000;
+    }
+    return m_Dosbox.anchor + (uint64_t)(frames * 1e6 / rate);
 }
 
 // Closes the driver, which writes its outputs only after a completed run,
@@ -590,6 +602,7 @@ static void M_Start(void)
 {
     const PORT *const port = &m_Dosbox.port->port;
     m_Dosbox.started = true;
+    Dosbox_PinClock();
     m_Dosbox.host->own_vsync();
     m_Dosbox.anchor = m_Dosbox.host->now();
     m_Dosbox.since = 0;
@@ -1003,7 +1016,15 @@ void Dosbox_RemoveObserver(const uint32_t address)
 
 uint64_t Dosbox_Now(void)
 {
-    return m_Dosbox.host->now();
+    return m_Dosbox.host->now() - m_Dosbox.epoch;
+}
+
+void Dosbox_PinClock(void)
+{
+    if (m_Dosbox.run.pinned_clock && !m_Dosbox.pinned) {
+        m_Dosbox.epoch = m_Dosbox.host->pin_clock();
+        m_Dosbox.pinned = true;
+    }
 }
 
 void Dosbox_RecordClock(const uint32_t key, const uint64_t microseconds)
