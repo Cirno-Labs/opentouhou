@@ -65,7 +65,6 @@ static const uint16_t m_Retry[3][9] = {
 };
 
 static CPU_STATE m_States[2];
-static MATH16_VECTOR m_Collision;
 
 static uint16_t M_Toward(const MATH16_VECTOR center, const MATH16_VECTOR target)
 {
@@ -117,10 +116,11 @@ static uint16_t M_Away(
 static void M_Hit(
     const uint8_t player, const uint16_t size, CPU_INPUT *const input)
 {
+    MATH16_VECTOR collision;
     if (!input->protected
         && Collision_Query(
             player, Player_GetCenter(player), size, input->palette_tone,
-            &m_Collision)) {
+            &collision)) {
         input->hit = true;
     }
 }
@@ -160,8 +160,9 @@ static bool M_Dodge(const uint8_t player, CPU_INPUT *const input)
     if (!input->hit) {
         direction = M_Toward(origin, Target_Select(player, input->boss_target));
     } else {
-        const int16_t dx = Math16_Wrap(m_Collision.x - origin.x);
-        const int16_t dy = Math16_Wrap(m_Collision.y - origin.y);
+        const MATH16_VECTOR collision = Collision_GetLastHit();
+        const int16_t dx = Math16_Wrap(collision.x - origin.x);
+        const int16_t dy = Math16_Wrap(collision.y - origin.y);
         input->hit = false;
         const uint8_t side = dx <= -256 ? 0 : dx <= 256 ? 1 : 2;
         const uint8_t pattern = side + m_States[player].strategy * 3;
@@ -180,7 +181,8 @@ static bool M_Dodge(const uint8_t player, CPU_INPUT *const input)
         Player_RestoreCenter(player, origin);
         attempt++;
         if (attempt < 9) {
-            region = m_Collision.x < 1280 ? 0 : m_Collision.x < 2816 ? 1 : 2;
+            const int16_t x = Collision_GetLastHit().x;
+            region = x < 1280 ? 0 : x < 2816 ? 1 : 2;
             direction = m_Retry[region][attempt];
         } else if (retry < 9) {
             direction = m_Retry[region][retry++];
@@ -197,7 +199,6 @@ static bool M_Dodge(const uint8_t player, CPU_INPUT *const input)
 void Cpu_Init(void)
 {
     memset(m_States, 0, sizeof(m_States));
-    memset(&m_Collision, 0, sizeof(m_Collision));
 }
 
 void Cpu_BeginRound(const uint16_t safety_frames[2])
@@ -206,6 +207,12 @@ void Cpu_BeginRound(const uint16_t safety_frames[2])
         m_States[i].frame = 0;
         m_States[i].safety = safety_frames[i];
     }
+}
+
+void Cpu_ResetFrame(const uint8_t player)
+{
+    ASSERT(player < 2);
+    m_States[player].frame = 0;
 }
 
 CPU_ACTION Cpu_Update(

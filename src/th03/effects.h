@@ -1,6 +1,7 @@
 #pragma once
 
-// Owns the twelve enemy hit circles. Their cursor and active animations
+// Owns twelve enemy hit circles and one shared white player circle.
+// Their cursor and active animations
 // survive round retries; positions capture the foreground shift at spawn.
 
 #include "pc98/zun/math16.h"
@@ -8,6 +9,8 @@
 
 void Effects_Init(void);
 void Effects_AddHit(
+    uint8_t player, MATH16_VECTOR center, int16_t foreground_shift);
+void Effects_AddPlayerHit(
     uint8_t player, MATH16_VECTOR center, int16_t foreground_shift);
 void Effects_Update(void);
 

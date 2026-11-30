@@ -1,7 +1,7 @@
 #pragma once
 
-// Owns CPU movement frames, safety thresholds, dodge strategies and the
-// shared coarse collision position. Player owns its hit and weapon state.
+// Owns CPU movement frames, safety thresholds and dodge strategies.
+// Player owns its hit and weapon state; Collision retains the last hit.
 
 #include "th03/random.h"
 
@@ -26,6 +26,7 @@ void Cpu_Init(void);
 
 // Resets both movement frames, keeping strategies and collision position.
 void Cpu_BeginRound(const uint16_t safety_frames[2]);
+void Cpu_ResetFrame(uint8_t player);
 
 // Advances one unlocked CPU step, including its frame increment, real
 // movement and collision queries. Consumes the shared target marker for

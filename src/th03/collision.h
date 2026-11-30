@@ -5,7 +5,12 @@
 
 #include "pc98/zun/math16.h"
 
+// Clears maps and retained hit position at the start of a MAIN lifetime.
+void Collision_Init(void);
+
+// Clears maps for a new update, keeping the last successful query position.
 void Collision_Clear(void);
+MATH16_VECTOR Collision_GetLastHit(void);
 
 // Stamps every fourth row of a centered rectangle, clipping its columns
 // and rows. A zero-height rectangle still stamps its first row.

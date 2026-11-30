@@ -12,6 +12,7 @@
 #define MAP_BASE 0x4ba0
 
 static uint8_t m_Maps[2 * MAP_SIZE];
+static MATH16_VECTOR m_LastHit;
 
 static int16_t M_Floor(const int16_t value, const int16_t divisor)
 {
@@ -91,6 +92,17 @@ static uint8_t M_Read(const uint16_t address, const int16_t tone)
         return m_Maps[address - MAP_BASE];
     }
     return M_ReadScanAlias(address, tone);
+}
+
+void Collision_Init(void)
+{
+    memset(m_Maps, 0, sizeof(m_Maps));
+    memset(&m_LastHit, 0, sizeof(m_LastHit));
+}
+
+MATH16_VECTOR Collision_GetLastHit(void)
+{
+    return m_LastHit;
 }
 
 void Collision_Clear(void)
@@ -226,8 +238,9 @@ bool Collision_Query(
             stride = MAP_HEIGHT;
             do {
                 if ((M_Read(address, tone) & pattern) != 0) {
-                    *position = (MATH16_VECTOR) { Math16_Wrap(column * 256),
-                                                  Math16_Wrap(top * 32) };
+                    m_LastHit.x = Math16_Wrap(column * 256);
+                    m_LastHit.y = Math16_Wrap(top * 32);
+                    *position = m_LastHit;
                     return true;
                 }
                 address++;

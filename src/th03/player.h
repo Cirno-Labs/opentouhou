@@ -1,23 +1,45 @@
 #pragma once
 
-// Owns both players' positions, base speeds and human movement history,
-// the CPU charge-threshold rings and the shared movement velocity.
+// Owns both players' human motion, health and knockback state, CPU charge
+// thresholds, movement history and shared velocity.
 
 #include "th03/random.h"
+#include "th03/session.h"
 
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
+typedef struct {
+    bool knockback;
+    bool knockback_started;
+} PLAYER_MOTION;
+
+typedef struct {
+    uint8_t halfhearts;
+    bool hit;
+    bool defeated;
+} PLAYER_HIT;
+
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Player_Init(const uint8_t characters[2]);
 
-// Centers both players and rolls 64 thresholds each with direct RNG
-// draws, keeping base speeds, human movement history and shared velocity.
+// Resets round health, protection and motion, then rolls 64 thresholds
+// each with direct RNG draws. Keeps base speeds, movement history, normal
+// poses, knockback angle/length and shared velocity.
 void Player_BeginRound(RANDOM *random);
 
-// Runs human movement, including the single retry for conflicting keys,
-// and selects its normal pose. Excludes CPU movement, locks and knockback.
-void Player_UpdateMovement(uint8_t player, uint16_t keys);
+// Advances human motion, invincibility and locks, then knockback. The
+// knockback flag includes its terminal tick; suppress charge and collision
+// on that tick too. knockback_started requests sound 2. Excludes weapons,
+// CPU controls and the loss animation.
+PLAYER_MOTION Player_UpdateHuman(uint8_t player, uint16_t keys, RANDOM *random);
+
+// Queries the player's four-tile collision box, updates damage and skill,
+// and starts knockback or defeat. suppressed covers charge/Hyper/defeat and
+// the current motion's knockback flag. tone and shift are simulation state.
+PLAYER_HIT Player_CheckHit(
+    uint8_t player, SESSION *session, uint8_t cpu_damage_additional,
+    int16_t tone, int16_t foreground_shift, bool suppressed);
 
 MATH16_VECTOR Player_GetCenter(uint8_t player);
 
