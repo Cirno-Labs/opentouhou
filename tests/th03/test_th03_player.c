@@ -539,3 +539,11 @@ TEST(simultaneous_loss_starts_share_the_second_players_explosion_origin)
     }
     Arena_Free(&arena);
 }
+
+void Audio_ResetEffects(void)
+{
+}
+
+void Audio_UpdateEffects(void)
+{
+}

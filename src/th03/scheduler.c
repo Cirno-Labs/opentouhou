@@ -39,7 +39,7 @@ void Scheduler_Init(SCHEDULER *const scheduler)
 
 SCHEDULER_RESULT Scheduler_Refresh(
     SCHEDULER *const scheduler, WAIT_CLOCK *const clock,
-    const SCHEDULER_SERVICES *const services, const bool cancel)
+    const SCHEDULER_SERVICES *const services, bool cancel)
 {
     void *const context = services->context;
     if (scheduler->result != SCHEDULER_RUNNING) {
@@ -55,6 +55,7 @@ SCHEDULER_RESULT Scheduler_Refresh(
         if (scheduler->paused) {
             return scheduler->result;
         }
+        cancel = false;
     }
     if (scheduler->step == SCHEDULER_UPDATE) {
         if (scheduler->quit_requested) {

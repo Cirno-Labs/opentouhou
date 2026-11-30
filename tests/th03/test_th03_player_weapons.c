@@ -274,3 +274,11 @@ TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
     CHECK(m_CpuInput.protected);
     CHECK_EQ_INT(m_HyperCount, 0);
 }
+
+void Audio_ResetEffects(void)
+{
+}
+
+void Audio_UpdateEffects(void)
+{
+}

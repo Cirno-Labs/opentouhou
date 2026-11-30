@@ -1,11 +1,65 @@
 #include "th03/hud.h"
 
+#include "th03/audio.h"
 #include "th03/display/draw.h"
+#include "th03/display/palette.h"
 #include "th03/display/text.h"
+#include "th03/gauge.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/math16.h"
 
 #include <string.h>
+
+typedef enum {
+    HUD_INTRO_STOPPED,
+    HUD_INTRO_RESET,
+    HUD_INTRO_RUNNING,
+} HUD_INTRO_STATE;
+
+typedef enum {
+    HUD_INTRO_SLIDE,
+    HUD_INTRO_BANNER,
+    HUD_INTRO_CREATE_STARS,
+    HUD_INTRO_MOVE_STARS,
+    HUD_INTRO_FINISH,
+} HUD_INTRO_PHASE;
+
+typedef struct {
+    MATH16_VECTOR center;
+    int16_t velocity;
+    uint8_t angle;
+    uint8_t active;
+    uint8_t turn_early;
+    uint8_t turn_late;
+} HUD_PARTICLE;
+
+typedef struct {
+    HUD_PARTICLE particles[128];
+    HUD_INTRO_STATE state;
+    HUD_INTRO_PHASE phase;
+    int16_t frame;
+    int16_t left;
+    uint8_t image;
+} HUD_INTRO_VIEW;
+
+typedef enum {
+    WARNING_IDLE,
+    WARNING_PORTRAIT,
+    WARNING_FADE,
+} WARNING_PHASE;
+
+typedef struct {
+    WARNING_PHASE phase;
+    uint8_t frame;
+    uint8_t brightness;
+    bool fading_out;
+} WARNING;
+
+typedef struct {
+    WARNING players[2];
+    uint8_t flash_frame;
+} WARNINGS;
 
 typedef struct {
     HUD_INTRO_VIEW view;
@@ -14,6 +68,7 @@ typedef struct {
 } HUD;
 
 static HUD m_Hud;
+static WARNINGS m_Warnings;
 
 static void M_Strip(
     const BFNT *const patterns, int16_t left, const int16_t top,
@@ -35,9 +90,56 @@ static void M_Strip(
     }
 }
 
+static void M_WarningText(
+    const uint8_t player, const TEXT_GLYPH gaiji[256], const uint8_t attribute)
+{
+    const GAUGE_WARNING warning = Gauge_GetWarning(player);
+    const uint8_t x = player == 0 ? 44 : 4;
+    for (uint8_t row = 0; row < 3; row++) {
+        for (uint8_t i = 0; i < 16; i++) {
+            Text_PutGlyph(
+                x + i * 2, 11 + row, &gaiji[0x50 + row * 16 + i], attribute);
+        }
+    }
+    for (uint8_t i = 0; i < 11; i++) {
+        Text_PutGlyph(x + 4 + i * 2, 14, &gaiji[130 + i], attribute);
+    }
+    for (uint8_t i = 0; i < 8; i++) {
+        const uint8_t index =
+            warning.attack == GAUGE_ATTACK_BOSS && i < 3 ? 208 + i : 199 + i;
+        Text_PutGlyph(x + 6 + i * 2, 15, &gaiji[index], attribute);
+    }
+    Text_PutGlyph(x + 23, 15, &gaiji[warning.level + 31], TEXT_WHITE);
+    static const uint8_t peril[] = { 141, 142, 143, 146, 147, 148, 149,
+                                     150, 151, 152, 153, 154, 155, 156 };
+    for (uint8_t i = 0; i < ARRAY_SIZE(peril); i++) {
+        Text_PutGlyph(x + 4 + i * 2, 16, &gaiji[peril[i]], attribute);
+    }
+}
+
+static void M_ClearWarning(const uint8_t player)
+{
+    const TEXT_GLYPH blank = { .advance = 8 };
+    const uint8_t x = player == 0 ? 44 : 4;
+    for (uint8_t row = 11; row <= 16; row++) {
+        for (uint8_t i = 0; i < 32; i++) {
+            Text_PutGlyph(x + i, row, &blank, TEXT_WHITE);
+        }
+    }
+}
+
+static void M_RestoreWarning(const uint8_t player, const GFX_COLOR palette[16])
+{
+    const uint8_t other = player ^ 1;
+    Palette_SetColor(
+        other, palette[other].red, palette[other].green, palette[other].blue);
+}
+
 void Hud_Init(void)
 {
     memset(&m_Hud, 0, sizeof(m_Hud));
+    memset(&m_Warnings, 0, sizeof(m_Warnings));
+    m_Warnings.flash_frame = 27;
 }
 
 void Hud_DrawLives(const TEXT_GLYPH gaiji[256], const uint8_t lives)
@@ -48,17 +150,22 @@ void Hud_DrawLives(const TEXT_GLYPH gaiji[256], const uint8_t lives)
     }
 }
 
-void Hud_BeginIntro(const SESSION_MODE mode, const uint8_t number)
+void Hud_BeginRound(const SESSION_MODE mode, const uint8_t number)
 {
     ASSERT(number < 10);
     m_Hud.story = mode == SESSION_STORY;
     m_Hud.number = number;
     m_Hud.view.state = HUD_INTRO_RESET;
+    for (size_t p = 0; p < 2; p++) {
+        m_Warnings.players[p].phase = WARNING_IDLE;
+        m_Warnings.players[p].frame = 0;
+    }
+    m_Warnings.flash_frame = 27;
 }
 
-HUD_INTRO_VIEW Hud_GetIntroView(void)
+bool Hud_IsIntroActive(void)
 {
-    return m_Hud.view;
+    return m_Hud.view.state != HUD_INTRO_STOPPED;
 }
 
 void Hud_UpdateIntro(RANDOM *const random)
@@ -208,5 +315,114 @@ void Hud_DrawIntro(const BFNT *const patterns)
     case HUD_INTRO_CREATE_STARS:
     case HUD_INTRO_FINISH:
         break;
+    }
+}
+
+void Hud_DrawLevels(const TEXT_GLYPH gaiji[256])
+{
+    const GAUGE_LEVELS levels = Gauge_GetLevels();
+    const uint8_t boss = levels.boss >= 16 ? levels.boss - 1 : levels.boss;
+    for (uint8_t p = 0; p < 2; p++) {
+        Text_PutGlyph(
+            2 + p * 40, 24, &gaiji[31 + levels.players[p]], TEXT_GREEN);
+        Text_PutGlyph(36 + p * 40, 24, &gaiji[32 + boss], TEXT_RED);
+    }
+}
+
+void Hud_DrawWarnings(const SPRITE_BANK *const portraits[2])
+{
+    for (uint8_t p = 0; p < 2; p++) {
+        if (Gauge_TakeWarningPortrait(p)) {
+            Draw_Portrait(portraits[p], 16 + p * 320, 16, true, false, p != 0);
+            m_Warnings.players[p].phase = WARNING_PORTRAIT;
+        }
+    }
+}
+
+bool Hud_BeginWarningFlash(const TEXT_GLYPH gaiji[256])
+{
+    bool pending[2];
+    for (uint8_t p = 0; p < 2; p++) {
+        pending[p] = !Gauge_GetWarning(p).fresh
+            && m_Warnings.players[p].phase == WARNING_PORTRAIT;
+    }
+    if (!pending[0] && !pending[1]) {
+        return false;
+    }
+    Audio_ResetEffects();
+    Audio_PlayEffect(19);
+    Audio_UpdateEffects();
+    Hud_DrawLevels(gaiji);
+    for (uint8_t p = 0; p < 2; p++) {
+        if (pending[p]) {
+            m_Warnings.players[p].phase = WARNING_FADE;
+            m_Warnings.players[p].frame = 0;
+            M_WarningText(p, gaiji, TEXT_WHITE);
+        }
+    }
+    m_Warnings.flash_frame = 0;
+    return true;
+}
+
+bool Hud_UpdateWarningFlash(void)
+{
+    if (m_Warnings.flash_frame >= 27) {
+        return false;
+    }
+    Palette_SetTone(100 + (m_Warnings.flash_frame & 1) * 50);
+    m_Warnings.flash_frame++;
+    return m_Warnings.flash_frame < 27;
+}
+
+void Hud_UpdateWarning(
+    const uint8_t player, const TEXT_GLYPH gaiji[256],
+    const GFX_COLOR palette[16])
+{
+    ASSERT(player < 2);
+    WARNING *const warning = &m_Warnings.players[player];
+    GAUGE_WARNING attack = Gauge_GetWarning(player);
+    const uint8_t other = player ^ 1;
+    if (!attack.fresh && warning->phase == WARNING_FADE) {
+        if (warning->frame == 0) {
+            warning->brightness = 0;
+        }
+        if (warning->frame < 30) {
+            warning->brightness += warning->frame < 15 ? 13 : -13;
+            warning->frame++;
+            uint8_t attribute = TEXT_BLACK;
+            if ((warning->frame & 1) == 0) {
+                attribute = attack.attack == GAUGE_ATTACK_PELLET ? TEXT_CYAN
+                    : attack.attack == GAUGE_ATTACK_BULLET       ? TEXT_MAGENTA
+                                                                 : TEXT_RED;
+                M_RestoreWarning(player, palette);
+            } else {
+                const uint8_t red = attack.attack == GAUGE_ATTACK_PELLET
+                    ? g_Palette->colors[other][0]
+                    : 120;
+                const uint8_t blue = attack.attack == GAUGE_ATTACK_BOSS
+                    ? g_Palette->colors[other][2]
+                    : 120;
+                Palette_SetColor(other, red, g_Palette->colors[other][1], blue);
+            }
+            M_WarningText(player, gaiji, attribute);
+        } else {
+            M_ClearWarning(player);
+            M_RestoreWarning(player, palette);
+            Gauge_ActivatePending(player);
+            warning->phase = WARNING_IDLE;
+            warning->brightness = 0;
+            warning->fading_out = false;
+        }
+    }
+    if (Gauge_GetWarning(player).active) {
+        warning->brightness += warning->fading_out ? -4 : 4;
+        if (!warning->fading_out && warning->brightness >= 144) {
+            warning->fading_out = true;
+        } else if (warning->fading_out && warning->brightness == 0) {
+            warning->fading_out = false;
+        }
+        Palette_SetColor(
+            other, warning->brightness, g_Palette->colors[other][1],
+            g_Palette->colors[other][2]);
     }
 }
