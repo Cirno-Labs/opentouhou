@@ -95,25 +95,25 @@ TEST(extras_consume_real_shots_and_guard_banner_and_negative_target_y)
     const MATH16_VECTOR radius = { 256, 256 };
     Shots_Add(0, (MATH16_VECTOR) { 2304, 3072 }, 1);
     CHECK_EQ_INT(
-        Combat_HitExtra(
+        Combat_HitAttack(
             0, m_Center, radius, false, true, &m_Random, &m_Input.combat),
         0);
     CHECK_EQ_INT(
-        Combat_HitExtra(
+        Combat_HitAttack(
             0, (MATH16_VECTOR) { 2304, -1 }, radius, false, false, &m_Random,
             &m_Input.combat),
         0);
     CHECK_EQ_INT(
-        Combat_HitExtra(
+        Combat_HitAttack(
             0, m_Center, radius, false, false, &m_Random, &m_Input.combat),
         2);
     CHECK_EQ_INT(
-        Combat_HitExtra(
+        Combat_HitAttack(
             0, m_Center, radius, true, false, &m_Random, &m_Input.combat),
         1);
     m_Input.combat.result_frame = 1;
     CHECK_EQ_INT(
-        Combat_HitExtra(
+        Combat_HitAttack(
             0, m_Center, radius, true, false, &m_Random, &m_Input.combat),
         0);
 }
@@ -125,7 +125,7 @@ TEST(extra_hit_queries_execute_all_nine_real_charge_families)
         M_Begin(c);
         Charge_Add(1, m_Center, &m_Random);
         CHECK_EQ_INT(
-            Combat_HitExtra(
+            Combat_HitAttack(
                 1, m_Center, (MATH16_VECTOR) { 320, 320 }, false, false,
                 &m_Random, &m_Input.combat),
             damage[c]);

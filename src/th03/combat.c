@@ -359,7 +359,7 @@ void Combat_UpdateFireballs(const bool bombs[2])
     }
 }
 
-uint8_t Combat_HitExtra(
+uint8_t Combat_HitAttack(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR radius, const bool bomb, const bool banner,
     RANDOM *const random, const COMBAT_FRAME *const frame)

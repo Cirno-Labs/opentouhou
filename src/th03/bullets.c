@@ -293,6 +293,16 @@ void Bullets_AdvanceAngle(const int8_t delta)
     m_Bullets.spawn.angle += delta;
 }
 
+void Bullets_ReverseAngle(void)
+{
+    m_Bullets.spawn.angle = (uint8_t)-m_Bullets.spawn.angle;
+}
+
+void Bullets_AdvanceSpeed(const int8_t delta)
+{
+    m_Bullets.spawn.speed = (uint8_t)(m_Bullets.spawn.speed + delta);
+}
+
 void Bullets_SetCount(const uint8_t count)
 {
     m_Bullets.spawn.count = count;

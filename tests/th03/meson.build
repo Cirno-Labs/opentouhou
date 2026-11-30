@@ -35,6 +35,8 @@ foreach name : [
   'gauge',
   'bomb',
   'player_weapons',
+  'boss',
+  'boss_patterns',
 ]
   test(
     'th03/' + name,

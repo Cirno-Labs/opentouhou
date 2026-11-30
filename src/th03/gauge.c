@@ -12,7 +12,7 @@ typedef enum {
     GAUGE_IDLE = 0,
     GAUGE_PELLET_INIT = 1,
     GAUGE_BULLET_INIT = 3,
-    GAUGE_BOSS = 5,
+    GAUGE_BOSS_ATTACK = 5,
 } GAUGE_STATE;
 
 typedef struct {
@@ -427,10 +427,10 @@ bool Gauge_CheckCombo(const uint8_t index, const uint16_t points)
         return false;
     }
     if (m_Gauge.boss_launcher != index) {
-        if (player->current == GAUGE_BOSS) {
+        if (player->current == GAUGE_BOSS_ATTACK) {
             return false;
         }
-        player->next = GAUGE_BOSS;
+        player->next = GAUGE_BOSS_ATTACK;
         player->warning = 1;
         m_Gauge.boss_threshold += 5120;
         if (m_Gauge.boss_level < 16) {
@@ -466,7 +466,7 @@ uint16_t Gauge_ReleaseCharge(
     GAUGE_PLAYER *const player = &m_Gauge.players[index];
     player->warning = 1;
     if (charged >= 4080 && m_Gauge.boss_launcher != index) {
-        player->next = GAUGE_BOSS;
+        player->next = GAUGE_BOSS_ATTACK;
         if (m_Gauge.boss_level < 16) {
             m_Gauge.boss_level++;
         }
@@ -517,4 +517,41 @@ GAUGE_EXTRA_PATTERN Gauge_GetExtraPattern(const uint8_t player)
     const PATTERN *const pattern = &m_Gauge.players[player].pattern;
     return (GAUGE_EXTRA_PATTERN) { pattern->count, pattern->reverse,
                                    pattern->type };
+}
+
+GAUGE_BOSS Gauge_GetBoss(const uint8_t player)
+{
+    ASSERT(player < 2);
+    return (GAUGE_BOSS) { m_Gauge.boss_launcher, m_Gauge.boss_level,
+                          m_Gauge.players[player].current
+                              == GAUGE_BOSS_ATTACK };
+}
+
+void Gauge_LaunchBoss(const uint8_t player)
+{
+    ASSERT(player < 2 && m_Gauge.boss_launcher == 255);
+    m_Gauge.boss_launcher = player;
+    m_Gauge.players[player].current = GAUGE_IDLE;
+}
+
+void Gauge_DefeatBoss(const uint8_t player)
+{
+    ASSERT(player < 2);
+    if (m_Gauge.players[player ^ 1].current != GAUGE_BOSS_ATTACK) {
+        m_Gauge.boss_threshold = 5120;
+    }
+    if (m_Gauge.boss_level < 16) {
+        m_Gauge.boss_level++;
+    }
+}
+
+void Gauge_FinishBoss(void)
+{
+    m_Gauge.boss_launcher = 255;
+}
+
+void Gauge_FallBoss(void)
+{
+    m_Gauge.boss_launcher = 255;
+    m_Gauge.boss_threshold = 5120;
 }
