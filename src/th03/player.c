@@ -1,6 +1,9 @@
 #include "th03/player.h"
 
+#include "th03/collision.h"
+#include "th03/cpu.h"
 #include "th03/display/draw.h"
+#include "th03/effects.h"
 #include "th03/input.h"
 
 #include "core/base/assert.h"
@@ -20,6 +23,15 @@ typedef struct {
     uint8_t charge_thresholds[64];
     uint8_t charge_cursor;
     uint8_t movement_cel;
+    uint8_t invincibility;
+    int8_t halfhearts;
+    uint8_t damage_next;
+    uint8_t move_lock;
+    uint8_t knockback_time;
+    uint8_t knockback_angle;
+    uint8_t knockback_length;
+    uint8_t lose_time;
+    bool knockback_active;
 } PLAYER;
 
 typedef struct {
@@ -106,6 +118,26 @@ static void M_Pose(PLAYER *const player)
                                                      : 2;
 }
 
+static int16_t M_Damage(
+    const uint8_t index, SESSION *const session,
+    const uint8_t cpu_damage_additional)
+{
+    PLAYER *const player = &m_Players.players[index];
+    int16_t damage = M_Byte(
+        player->damage_next
+        + (session->cpu[index] ? cpu_damage_additional : 0));
+    player->damage_next = 3;
+    PLAYER *const other = &m_Players.players[index ^ 1];
+    if (other->damage_next > 3) {
+        other->damage_next--;
+    }
+    if (player->halfhearts > 1 && player->halfhearts - damage <= 0) {
+        damage = player->halfhearts - 1;
+    }
+    Session_RecordHit(session, index);
+    return damage;
+}
+
 void Player_Init(const uint8_t characters[2])
 {
     memset(&m_Players, 0, sizeof(m_Players));
@@ -125,13 +157,18 @@ void Player_BeginRound(RANDOM *const random)
                 (uint8_t)(((Random_Next(random) & 3) << 6) + 63);
         }
         player->charge_cursor = 0;
+        player->invincibility = 50;
+        player->halfhearts = 10;
+        player->damage_next = 1;
+        player->move_lock = 0;
+        player->knockback_time = 0;
+        player->knockback_active = false;
+        player->lose_time = 0;
     }
 }
 
-void Player_UpdateMovement(const uint8_t index, const uint16_t keys)
+static void M_HumanMovement(PLAYER *const player, const uint16_t keys)
 {
-    ASSERT(index < 2);
-    PLAYER *const player = &m_Players.players[index];
     uint16_t movement = keys & 0x0f0f;
     bool first = true;
     while (true) {
@@ -150,7 +187,90 @@ void Player_UpdateMovement(const uint8_t index, const uint16_t keys)
     if (first) {
         player->movement_last = movement;
     }
+}
+
+PLAYER_MOTION Player_UpdateHuman(
+    const uint8_t index, const uint16_t keys, RANDOM *const random)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    PLAYER_MOTION motion = {};
+    if (player->invincibility != 0) {
+        player->invincibility--;
+    }
+    if (player->lose_time == 0) {
+        if (player->move_lock == 0) {
+            M_HumanMovement(player, keys);
+        } else {
+            player->move_lock--;
+        }
+        if (player->knockback_active) {
+            motion.knockback = true;
+            if (player->knockback_time == 64) {
+                motion.knockback_started = true;
+                player->knockback_angle = Random_Ring(random) & 63;
+                if (player->center.x < 2304) {
+                    if (player->center.y > 2944) {
+                        player->knockback_angle += 192;
+                    }
+                } else {
+                    player->knockback_angle +=
+                        player->center.y < 2944 ? 64 : 128;
+                }
+                player->knockback_length = 64;
+            }
+            if (player->knockback_time > 32) {
+                player->knockback_length -= 2;
+                const MATH16_VECTOR vector = Math16_Vector(
+                    player->knockback_length, player->knockback_angle);
+                m_Players.velocity =
+                    (MATH16_VECTOR) { M_Byte(vector.x), M_Byte(vector.y) };
+                M_Position(player);
+            } else if (player->knockback_time == 0) {
+                player->knockback_active = false;
+            }
+            player->knockback_time--;
+            Cpu_ResetFrame(index);
+        }
+    }
     M_Pose(player);
+    return motion;
+}
+
+PLAYER_HIT Player_CheckHit(
+    const uint8_t index, SESSION *const session,
+    const uint8_t cpu_damage_additional, const int16_t tone,
+    const int16_t foreground_shift, const bool suppressed)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    PLAYER_HIT result = { .halfhearts = player->halfhearts };
+    if (suppressed || player->invincibility != 0 || player->lose_time != 0) {
+        return result;
+    }
+    MATH16_VECTOR collision;
+    if (!Collision_Query(index, player->center, 4, tone, &collision)
+        || player->halfhearts == 0) {
+        return result;
+    }
+    Effects_AddPlayerHit(index, player->center, foreground_shift);
+    const int16_t damage = M_Damage(index, session, cpu_damage_additional);
+    player->halfhearts = (int8_t)M_Byte(player->halfhearts - damage);
+    if (player->halfhearts < 0) {
+        player->halfhearts = 0;
+    }
+    if (player->halfhearts == 0) {
+        player->lose_time = 48;
+    } else {
+        player->knockback_active = true;
+        player->knockback_time = 64;
+        player->invincibility = 110;
+        player->move_lock = 64;
+    }
+    result.hit = true;
+    result.halfhearts = player->halfhearts;
+    result.defeated = player->halfhearts == 0;
+    return result;
 }
 
 MATH16_VECTOR Player_GetCenter(const uint8_t player)
@@ -187,6 +307,9 @@ void Player_DrawNormal(
             bank->width == 32 && bank->height == 32 && bank->count == 9
             && bank->bits_per_pixel == 4);
         const PLAYER *const player = &m_Players.players[i];
+        if (player->lose_time != 0) {
+            continue;
+        }
         const SPRITE_VIEW sprite = {
             .pixels = bank->pixels + player->movement_cel * 3 * 32 * 32,
             .width = 32,

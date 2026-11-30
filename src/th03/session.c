@@ -26,6 +26,13 @@ int32_t Session_Character(const uint8_t paletted)
     return paletted >= 1 && paletted <= 18 ? (paletted - 1) / 2 : -1;
 }
 
+void Session_RecordHit(SESSION *const session, const uint8_t player)
+{
+    if (player == 0 && session->skill != 0) {
+        session->skill--;
+    }
+}
+
 void Session_BeginStory(SESSION *const session)
 {
     session->demo = session->winner = session->stage = 0;

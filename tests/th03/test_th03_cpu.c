@@ -20,7 +20,7 @@ static RANDOM M_Begin(const uint16_t safety)
     Player_Init(characters);
     Cpu_Init();
     Target_Init();
-    Collision_Clear();
+    Collision_Init();
     CHECK(Result_Ignore(Enemies_Begin(&m_Empty)));
     RANDOM random;
     Random_Init(&random, 0x12345678);
