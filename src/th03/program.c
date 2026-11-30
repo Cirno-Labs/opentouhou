@@ -61,6 +61,7 @@ static PROGRAM m_Program;
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
+    Audio_InitMusic(nullptr, nullptr, false);
     FAIL_IF(
         g_Settings.rank < 0 || g_Settings.rank > 3 || g_Settings.music < 0
             || g_Settings.music > 2 || g_Settings.keys < 0
@@ -145,6 +146,7 @@ static void M_StageIntro(const bool fresh)
         }
     }
     Wait_BeginProgram(&m_Program.clock);
+    Audio_StopSong();
     Shell_RequestSaveSettings();
     memset(&m_Program.input, 0, sizeof(m_Program.input));
     StageIntro_Begin(
@@ -180,6 +182,12 @@ static bool M_Tick(const void *const input)
     }
     if (!m_Program.started) {
         Hooks_CallOnStart(&m_Program.session);
+        Audio_InitMusic(
+            m_Program.pmd, &m_Program.music,
+            m_Program.session.options.music == 1);
+        if (m_Program.session.options.music == 2) {
+            LOG_WARNING("TH03 MIDI playback is unavailable");
+        }
         if (m_Program.session.mode >= SESSION_VERSUS_CPU
             && m_Program.session.demo == 0) {
             M_Selection(false, m_Program.session.mode - SESSION_VERSUS_CPU);
@@ -202,6 +210,10 @@ static bool M_Tick(const void *const input)
             || Selection_GetView().kind != SELECTION_TWO_PLAYER);
     if (m_Program.scene == PROGRAM_STAGE_INTRO) {
         const STAGE_INTRO_EVENTS events = StageIntro_Update(&frame);
+        if (events.load_music) {
+            Audio_StopSong();
+            Audio_LoadSong(events.music);
+        }
         sensed = events.sensed;
         if (events.complete) {
             const uint8_t enemy = StageIntro_GetView().enemy;
@@ -226,6 +238,7 @@ static bool M_Tick(const void *const input)
         sensed = events.sensed;
         sensed_input = events.input;
         if (events.result != GAMEPLAY_RUNNING) {
+            Audio_StopSong();
             Gameplay_Shutdown();
             if (events.result == GAMEPLAY_COMPLETE) {
                 m_Program.session.stage++;
@@ -261,7 +274,12 @@ static bool M_Tick(const void *const input)
             }
         }
     } else {
+        int32_t music = m_Program.session.options.music;
         const OPENING_EVENTS events = Opening_Update(&frame, true);
+        for (uint8_t i = 0; i < events.music_toggles; i++) {
+            music = music == 0 ? 1 : 0;
+            Audio_RestartMusic(music == 1);
+        }
         sensed = events.sensed;
         quit = events.quit;
         if (events.action == OPENING_STORY || events.action == OPENING_VERSUS) {
@@ -289,6 +307,7 @@ static bool M_Tick(const void *const input)
 static void M_Shutdown(void)
 {
     Gameplay_Shutdown();
+    Audio_InitMusic(nullptr, nullptr, false);
     Audio_InitEffects(nullptr);
     PmdOutput_Free(m_Program.audio);
     Present_Close();

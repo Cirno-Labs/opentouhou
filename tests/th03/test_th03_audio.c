@@ -1,85 +1,165 @@
 #include "tests/test.h"
+#include "tests/th03/sound.h"
 #include "th03/audio.h"
 
-static PMD m_Driver;
-static uint8_t m_Requests[32];
-static size_t m_Count;
+#include "core/base/arena.h"
 
-void Pmd_Effect(PMD *const pmd, const uint8_t effect)
+#include <string.h>
+
+typedef struct {
+    ARENA arena;
+    MUSIC_ASSETS songs;
+    PMD *actual;
+    PMD *expected;
+} FIXTURE;
+
+static void M_Begin(FIXTURE *const fixture)
 {
-    CHECK(pmd == &m_Driver);
-    CHECK(m_Count < ARRAY_SIZE(m_Requests));
-    m_Requests[m_Count++] = effect;
+    memset(fixture, 0, sizeof(*fixture));
+    Arena_Init(&fixture->arena, "TH03 audio test", 4 * 1024 * 1024);
+    const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
+    CHECK(Result_Ignore(TestSound_Load(allocator, &fixture->songs)));
+    CHECK(Result_Ignore(Pmd_Init(
+        fixture->songs.effects, PMD_BOARD_86, 0, allocator, &fixture->actual)));
+    CHECK(Result_Ignore(Pmd_Init(
+        fixture->songs.effects, PMD_BOARD_86, 0, allocator,
+        &fixture->expected)));
+    Audio_InitEffects(fixture->actual);
+    Audio_InitMusic(fixture->actual, &fixture->songs, true);
 }
 
-static void M_Begin(void)
+static void M_Check(FIXTURE *const fixture, const int16_t effect)
 {
-    m_Count = 0;
-    Audio_InitEffects(&m_Driver);
+    if (effect >= 0) {
+        Pmd_Effect(fixture->expected, (uint8_t)effect);
+    }
+    OPNA_FRAME actual[2400];
+    OPNA_FRAME expected[2400];
+    Pmd_Render(fixture->actual, actual, ARRAY_SIZE(actual));
+    Pmd_Render(fixture->expected, expected, ARRAY_SIZE(expected));
+    CHECK(memcmp(actual, expected, sizeof(actual)) == 0);
+}
+
+static void M_Close(FIXTURE *const fixture)
+{
+    Audio_InitEffects(nullptr);
+    Audio_InitMusic(nullptr, nullptr, false);
+    Arena_Free(&fixture->arena);
 }
 
 TEST(effect_requests_keep_call_order_and_wait_for_the_update)
 {
-    M_Begin();
+    FIXTURE fixture;
+    M_Begin(&fixture);
     Audio_PlayEffect(3);
     Audio_PlayEffect(4);
-    CHECK_EQ_INT(m_Count, 0);
+    M_Check(&fixture, -1);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 1);
-    CHECK_EQ_INT(m_Requests[0], 3);
+    M_Check(&fixture, 3);
     Audio_PlayEffect(9);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 2);
-    CHECK_EQ_INT(m_Requests[1], 9);
+    M_Check(&fixture, 9);
     Audio_PlayEffect(8);
     Audio_PlayEffect(2);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Requests[2], 8);
+    M_Check(&fixture, 8);
+    M_Close(&fixture);
 }
 
 TEST(hold_expires_after_its_inclusive_last_frame)
 {
-    M_Begin();
+    FIXTURE fixture;
+    M_Begin(&fixture);
     Audio_PlayEffect(4);
     Audio_UpdateEffects();
+    M_Check(&fixture, 4);
     for (size_t i = 0; i < 3; i++) {
         Audio_UpdateEffects();
     }
     Audio_PlayEffect(1);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 1);
+    M_Check(&fixture, -1);
     Audio_PlayEffect(1);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 2);
-    CHECK_EQ_INT(m_Requests[1], 1);
+    M_Check(&fixture, 1);
+    M_Close(&fixture);
 }
 
 TEST(equal_priority_restarts_the_hold_and_reset_leaves_the_voice_alone)
 {
-    M_Begin();
+    FIXTURE fixture;
+    M_Begin(&fixture);
     Audio_PlayEffect(6);
     Audio_UpdateEffects();
+    M_Check(&fixture, 6);
     Audio_PlayEffect(7);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 2);
-    CHECK_EQ_INT(m_Requests[1], 7);
+    M_Check(&fixture, 7);
     Audio_ResetEffects();
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 2);
+    M_Check(&fixture, -1);
     Audio_PlayEffect(1);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Requests[2], 1);
+    M_Check(&fixture, 1);
+    M_Close(&fixture);
 }
 
 TEST(null_driver_and_silent_attack_results_issue_no_requests)
 {
-    M_Begin();
+    FIXTURE fixture;
+    M_Begin(&fixture);
     Audio_InitEffects(nullptr);
     Audio_PlayEffect(8);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 0);
-    Audio_InitEffects(&m_Driver);
+    M_Check(&fixture, -1);
+    Audio_InitEffects(fixture.actual);
     Audio_PlayEffect(-1);
     Audio_UpdateEffects();
-    CHECK_EQ_INT(m_Count, 0);
+    M_Check(&fixture, -1);
+    M_Close(&fixture);
+}
+
+TEST(song_switches_and_options_toggles_preserve_the_loaded_song_while_off)
+{
+    FIXTURE fixture;
+    M_Begin(&fixture);
+    Audio_SwitchSong(MUSIC_OP);
+    Pmd_Stop(fixture.expected);
+    Pmd_Load(fixture.expected, fixture.songs.songs[MUSIC_OP]);
+    Pmd_Start(fixture.expected);
+    M_Check(&fixture, -1);
+    Audio_RestartMusic(false);
+    Pmd_Stop(fixture.expected);
+    M_Check(&fixture, -1);
+    Audio_SwitchSong(MUSIC_SELECT);
+    Pmd_Load(fixture.expected, fixture.songs.songs[MUSIC_SELECT]);
+    M_Check(&fixture, -1);
+    Audio_PlayEffect(4);
+    Audio_UpdateEffects();
+    M_Check(&fixture, 4);
+    Audio_RestartMusic(true);
+    Pmd_Start(fixture.expected);
+    M_Check(&fixture, -1);
+    M_Close(&fixture);
+}
+
+TEST(load_does_not_start_and_start_restarts_the_loaded_song)
+{
+    FIXTURE fixture;
+    M_Begin(&fixture);
+    Audio_StartSong();
+    M_Check(&fixture, -1);
+    Audio_LoadSong(MUSIC_YUMEMI);
+    Pmd_Load(fixture.expected, fixture.songs.songs[MUSIC_YUMEMI]);
+    M_Check(&fixture, -1);
+    Audio_StartSong();
+    Pmd_Start(fixture.expected);
+    M_Check(&fixture, -1);
+    Audio_StartSong();
+    Pmd_Start(fixture.expected);
+    M_Check(&fixture, -1);
+    Audio_StopSong();
+    Pmd_Stop(fixture.expected);
+    M_Check(&fixture, -1);
+    M_Close(&fixture);
 }

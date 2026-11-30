@@ -27,7 +27,7 @@ typedef struct {
 
 typedef struct {
     MUSIC_ID music;
-    bool play_music;
+    bool load_music;
     bool sensed;
     bool complete;
 } STAGE_INTRO_EVENTS;

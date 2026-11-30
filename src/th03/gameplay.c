@@ -552,6 +552,7 @@ RESULT Gameplay_Begin(
     Audio_ResetEffects();
     Hud_Wipe();
     Hud_DrawStatic(assets->gaiji, session, m_Gameplay.wins);
+    Audio_StartSong();
     return OK;
 }
 
