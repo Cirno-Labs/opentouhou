@@ -53,7 +53,6 @@ static const LABEL m_Labels[] = {
     { "Quit", { { 0x48, 3, false } } },
     { "Rank", { { 0x6e, 3, false } } },
     { "Music", { { 0x4b, 4, false } } },
-    { "KeyConfig", { { 0x5c, 6, false } } },
     { "Easy", { { 0x71, 3, false } } },
     { "Normal", { { 0x74, 4, false } } },
     { "Hard", { { 0x78, 3, false } } },
@@ -63,12 +62,6 @@ static const LABEL m_Labels[] = {
     { " FM(86)  ",
       { { 0xcf, 1, true }, { 0x4f, 4, false }, { 0xcf, 2, true } } },
     { "MIDI(SC-88)", { { 0x53, 7, false } } },
-    { "Key vs Key",
-      { { 0x68, 2, false }, { 0x6c, 2, false }, { 0x68, 2, false } } },
-    { "Joy vs Key",
-      { { 0x6a, 2, false }, { 0x6c, 2, false }, { 0x68, 2, false } } },
-    { "Key vs Joy",
-      { { 0x68, 2, false }, { 0x6c, 2, false }, { 0x6a, 2, false } } },
     { "1P vs CPU", { { 0x88, 4, false }, { 0x8c, 4, false } } },
     { "1P vs 2P", { { 0x88, 4, false }, { 0x96, 4, false } } },
     { "CPU vs CPU", { { 0x92, 4, false }, { 0x8c, 4, false } } },
@@ -140,8 +133,6 @@ static void M_Render(void)
     } else if (menu.kind == MAIN_MENU_OPTIONS) {
         static const char *const ranks[] = { "Easy", "Normal", "Hard",
                                              "Lunatic" };
-        static const char *const keys[] = { "Key vs Key", "Joy vs Key",
-                                            "Key vs Joy" };
         static const char *const music[] = { "  off   ", " FM(86)  ",
                                              "MIDI(SC-88)" };
         const SETTINGS *const settings = &m_Opening.session->options;
@@ -159,13 +150,7 @@ static void M_Render(void)
             M_Label(music[settings->music]), 35, 19,
             menu.selection == 1 ? TEXT_WHITE : TEXT_BLACK);
         M_Centered(
-            "KeyConfig", 228, 4, -1,
-            menu.selection == 2 ? TEXT_WHITE : TEXT_BLACK);
-        M_Centered(
-            keys[settings->keys], 340, 4, -1,
-            menu.selection == 2 ? TEXT_WHITE : TEXT_BLACK);
-        M_Centered(
-            "Quit", 280, 5, 0, menu.selection == 3 ? TEXT_WHITE : TEXT_BLACK);
+            "Quit", 280, 4, 0, menu.selection == 2 ? TEXT_WHITE : TEXT_BLACK);
     } else {
         static const char *const items[] = { "1P vs CPU", "1P vs 2P",
                                              "CPU vs CPU" };

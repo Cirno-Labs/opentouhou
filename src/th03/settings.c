@@ -5,7 +5,6 @@ static const char *const m_RankNames[] = { "easy", "normal", "hard", "lunatic",
                                            nullptr };
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(SETTINGS, "game", "music", music, 1, m_MusicNames),
-    CONFIG_INT(SETTINGS, "game", "keys", keys, 0, 0, 2),
     CONFIG_ENUM(SETTINGS, "game", "rank", rank, 0, m_RankNames),
 };
 

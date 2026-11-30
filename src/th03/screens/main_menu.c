@@ -10,9 +10,7 @@ static MAIN_MENU_VIEW m_Menu;
 
 static void M_Move(const int8_t delta)
 {
-    const int8_t count = m_Menu.kind == MAIN_MENU_MAIN ? 6
-        : m_Menu.kind == MAIN_MENU_OPTIONS             ? 4
-                                                       : 3;
+    const int8_t count = m_Menu.kind == MAIN_MENU_MAIN ? 6 : 3;
     m_Menu.selection = (int8_t)((m_Menu.selection + count + delta) % count);
 }
 
@@ -25,8 +23,6 @@ static void M_Adjust(
     } else if (m_Menu.selection == 1 && music_available) {
         session->options.music = session->options.music == 0 ? 1 : 0;
         events->music_toggles++;
-    } else if (m_Menu.selection == 2) {
-        session->options.keys = (session->options.keys + 3 + delta) % 3;
     }
 }
 
@@ -34,9 +30,7 @@ void MainMenu_Begin(
     const MAIN_MENU_KIND kind, const int8_t selection, const bool input_allowed)
 {
     ASSERT(kind >= MAIN_MENU_MAIN && kind <= MAIN_MENU_VERSUS);
-    const int8_t count = kind == MAIN_MENU_MAIN ? 6
-        : kind == MAIN_MENU_OPTIONS             ? 4
-                                                : 3;
+    const int8_t count = kind == MAIN_MENU_MAIN ? 6 : 3;
     ASSERT(selection >= 0 && selection < count);
     memset(&m_Menu, 0, sizeof(m_Menu));
     m_Menu.kind = kind;
@@ -77,7 +71,7 @@ MAIN_MENU_EVENTS MainMenu_Update(
         }
         if ((keys & GAME_KEY_CANCEL) != 0
             || ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0
-                && m_Menu.selection == 3)) {
+                && m_Menu.selection == 2)) {
             m_Menu.kind = MAIN_MENU_MAIN;
             m_Menu.selection = 4;
         }
