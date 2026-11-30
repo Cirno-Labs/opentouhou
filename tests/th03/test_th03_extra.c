@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "th03/bullets.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/display/video.h"
@@ -28,8 +29,6 @@ static void M_Begin(const uint8_t character)
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.combat.speed = 64;
     m_Input.bullet_speed = 8;
-    m_Input.kotohime_count = 6;
-    m_Input.kotohime_type = BULLET_STANDARD;
     Player_RestoreCenter(0, m_Center);
     Player_RestoreCenter(1, m_Center);
 }

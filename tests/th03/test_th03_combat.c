@@ -46,7 +46,7 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     Shots_Init();
     Random_Init(&m_Random, 1);
     Player_BeginRound(&m_Random);
-    Gauge_Init();
+    Gauge_Init(characters);
     Gauge_BeginRound(levels, 0);
     Combat_Init();
     Bullets_Init();

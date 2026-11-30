@@ -32,6 +32,7 @@ foreach name : [
   'effects',
   'extra',
   'audio',
+  'gauge',
 ]
   test(
     'th03/' + name,

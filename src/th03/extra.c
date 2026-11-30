@@ -1,9 +1,11 @@
 #include "th03/extra.h"
 
 #include "th03/audio.h"
+#include "th03/bullets.h"
 #include "th03/collision.h"
 #include "th03/display/draw.h"
 #include "th03/effects.h"
+#include "th03/gauge.h"
 #include "th03/player.h"
 
 #include "core/base/assert.h"
@@ -117,8 +119,9 @@ static void M_KotohimeRing(
     const uint8_t owner, const uint8_t count, const int8_t delta,
     RANDOM *const random, const EXTRA_INPUT *const input)
 {
-    Bullets_SetType(input->kotohime_type);
-    Bullets_SetCount(input->kotohime_count);
+    const GAUGE_EXTRA_PATTERN pattern = Gauge_GetExtraPattern(owner);
+    Bullets_SetType(pattern.type);
+    Bullets_SetCount(pattern.count);
     uint8_t speed = 16;
     // Add retains its changes to the shared angle.
     for (uint8_t i = 0; i < count; i++) {
@@ -154,9 +157,11 @@ static void M_KotohimeUpdate(
                     Bullets_SetPattern(BULLET_RING);
                     Bullets_SetOrigin(other, e->center);
                     if (e->mode != 0) {
+                        const bool reverse =
+                            Gauge_GetExtraPattern(owner).reverse;
                         const int8_t delta = e->angle == 4
-                            ? (input->kotohime_reverse ? -12 : 12)
-                            : (input->kotohime_reverse ? 7 : -7);
+                            ? (reverse ? -12 : 12)
+                            : (reverse ? 7 : -7);
                         M_KotohimeRing(
                             owner, e->angle == 4 ? 4 : 10, delta, random,
                             input);
