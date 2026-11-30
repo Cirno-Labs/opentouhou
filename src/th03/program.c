@@ -5,6 +5,7 @@
 #include "th03/assets/fonts.h"
 #include "th03/assets/opening.h"
 #include "th03/assets/saves.h"
+#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/present.h"
 #include "th03/display/text.h"
@@ -18,8 +19,10 @@
 #include "th03/version.h"
 #include "th03/wait.h"
 
+#include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "pc98/pmd/output.h"
 
 #include <string.h>
 
@@ -41,6 +44,9 @@ typedef struct {
     bool opening_started;
     ARENA assets;
     MUSIC_ASSETS music;
+    PMD *pmd;
+    PMD_OUTPUT *audio;
+    uint64_t audio_samples;
     TEXT_FONT font;
     OPENING_ASSETS opening;
     SELECTION_ASSETS selection;
@@ -66,6 +72,16 @@ static RESULT M_Init(void)
     MUST(Data_LoadMusic(
         Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
         &m_Program.music));
+    MUST(Pmd_Init(
+        m_Program.music.effects, PMD_BOARD_86, 0,
+        Arena_Allocator(&m_Program.assets), &m_Program.pmd));
+    if (Audio_IsInitialized()) {
+        Result_Log(
+            PmdOutput_Create(
+                Arena_Allocator(&m_Program.assets), &m_Program.audio),
+            LOG_LEVEL_WARNING);
+    }
+    Audio_InitEffects(m_Program.pmd);
     Result_Log(
         Saves_LoadUnlocks(
             Shell_GetFiles(), Shell_GetUserFiles(),
@@ -143,6 +159,24 @@ static bool M_Tick(const void *const input)
     const INPUT_FRAME frame = Input_Sense(input);
     if (!m_Program.initialized) {
         return false;
+    }
+    const INPUT_SAMPLE *const samples = input;
+    if (samples[0].frame_microseconds < samples[0].origin_microseconds) {
+        LOG_ERROR("TH03 audio clock precedes its origin");
+        return false;
+    }
+    const uint64_t elapsed =
+        samples[0].frame_microseconds - samples[0].origin_microseconds;
+    const uint64_t target = elapsed / 1000 * 48 + elapsed % 1000 * 48 / 1000;
+    if (target > m_Program.audio_samples) {
+        if (!Result_Log(
+                PmdOutput_Render(
+                    m_Program.audio, m_Program.pmd,
+                    target - m_Program.audio_samples),
+                LOG_LEVEL_ERROR)) {
+            return false;
+        }
+        m_Program.audio_samples = target;
     }
     if (!m_Program.started) {
         Hooks_CallOnStart(&m_Program.session);
@@ -255,6 +289,8 @@ static bool M_Tick(const void *const input)
 static void M_Shutdown(void)
 {
     Gameplay_Shutdown();
+    Audio_InitEffects(nullptr);
+    PmdOutput_Free(m_Program.audio);
     Present_Close();
     Fonts_Close(&m_Program.font);
     Arena_Free(&m_Program.assets);
