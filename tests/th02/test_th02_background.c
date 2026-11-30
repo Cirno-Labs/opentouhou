@@ -145,7 +145,7 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     CHECK_EQ_INT(g_Background->cache.images[0][1], 9);
     for (size_t row = 0; row < 16; row++) {
         M_PaintSource(0, 7, row, 3);
-        M_PaintSource(0, 9, row, 9);
+        M_PaintSource(0, 9, row, row == 15 ? 12 : 9);
     }
     Background_Mark(0, 32, 16, 16, 16);
     Background_Mark(0, 48, 0, 16, 16);
@@ -160,7 +160,7 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
     Background_RepaintDirty();
-    CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 32], 0);
+    CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 32], 12);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 31], 5);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 48], 5);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
@@ -185,6 +185,43 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     CHECK_EQ_INT(g_Video->pages[0][32], 5);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.dirty[0][0], 0);
+    Arena_Free(&arena);
+}
+
+// The dialogue box slides in over the Extra stage after a tile copy read
+// a striped word.
+TEST(black_tiles_take_the_last_word_a_tile_copy_read)
+{
+    ARENA arena;
+    Arena_Init(&arena, "black tile latch", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    Draw_ChargerInit();
+    Background_Init();
+    uint8_t pixels[256] = {};
+    const MPN images = { .count = 1, .pixels = pixels };
+    Background_BeginStage(nullptr, nullptr, 0, &images);
+    const uint32_t last_row = (g_Background->sources[0] + 15 * 80) * 8;
+    TestVideo_Set(0, last_row, 2, 8);
+    TestVideo_Set(0, last_row + 8, 13, 8);
+    Background_SetMode(TILE_IMAGES);
+    Background_SetTile(1, 0, 32, 16, 0);
+    TestVideo_Fill(0, 5);
+    Background_SetMode(TILE_BLACK);
+    Background_Mark(0, 64, 32, 16, 16);
+    Background_RepaintDirty();
+    for (size_t y = 0; y < 400; y++) {
+        for (size_t x = 32; x < 416; x++) {
+            const bool tile = x >= 64 && x < 80 && y >= 32 && y < 48;
+            CHECK_EQ_INT(
+                g_Video->pages[0][y * 640 + x],
+                !tile        ? 5
+                    : x < 72 ? 2
+                             : 13);
+        }
+    }
+    for (size_t plane = 0; plane < 4; plane++) {
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
+    }
     Arena_Free(&arena);
 }
 

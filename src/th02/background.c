@@ -108,14 +108,14 @@ static void M_CopyLines(
     M_CopyRows(destination, source, height, mode);
 }
 
+// Retail clears with the EGC still copying, which overrides the GRCG: each
+// row takes the last word a tile copy read, not color 0.
 static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
     ASSERT(g_DrawGrcg->mode == 0xc0);
     for (size_t row = 0; row < 16; row++) {
-        const uint16_t offset = (uint16_t)(destination + row * 80);
-        Draw_MaskByte(offset, 255, 0);
-        Draw_MaskByte(offset + 1u, 255, 0);
+        Video_WriteCopyLatch((uint16_t)(destination + row * 80));
     }
 }
 

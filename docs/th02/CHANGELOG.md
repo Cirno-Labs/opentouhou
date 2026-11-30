@@ -1,5 +1,10 @@
 # th02 changelog
 
+## Unreleased
+
+- Fixed the dialogue box sliding in as a solid block before the Extra
+  stage's boss, where the original shows a striped one.
+
 ## 1.0.0 (2026-11-30)
 
 - Added th02, a native port that plays the original game from its own
