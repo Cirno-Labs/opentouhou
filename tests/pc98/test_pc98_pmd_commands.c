@@ -87,7 +87,7 @@ TEST(fm_stop_completes_each_register_bank_before_the_next_then_releases_keys)
 TEST(fm_stop_keeps_the_effect_voice_in_both_board_profiles)
 {
     PMD pmd;
-    for (uint8_t board = 0; board < 2; board++) {
+    for (uint8_t board = 0; board < 3; board++) {
         M_Begin(&pmd, (PMD_BOARD)board);
         pmd.fm.effect_active = true;
         MusicFm_Stop(&pmd.fm);
@@ -187,4 +187,39 @@ TEST(an_ssg_track_can_attenuate_the_later_rhythm_part)
     CHECK_EQ_INT(m_Writes[m_Count - 1].reg, 0x11);
     CHECK_EQ_INT(m_Writes[m_Count - 1].value, 19);
     Arena_Free(&arena);
+}
+
+TEST(ymf288_silences_six_fm_voices_without_opna_adpcm_control)
+{
+    PMD pmd;
+    M_Begin(&pmd, PMD_BOARD_86);
+    MusicClock_Silence(&pmd);
+    CHECK_EQ_INT(m_Count, 33);
+    CHECK_EQ_INT(m_Writes[31].reg, 0x110);
+    CHECK_EQ_INT(m_Writes[31].value, 0x80);
+    CHECK_EQ_INT(m_Writes[32].reg, 0x110);
+    CHECK_EQ_INT(m_Writes[32].value, 0x18);
+    M_Begin(&pmd, PMD_BOARD_YMF288);
+    CHECK_EQ_INT(pmd.fm.channel_count, 6);
+    MusicClock_Silence(&pmd);
+    CHECK_EQ_INT(m_Count, 31);
+    CHECK_EQ_INT(m_Writes[30].reg, 7);
+    CHECK_EQ_INT(m_Writes[30].value, 0xbf);
+    for (size_t i = 0; i < m_Count; i++) {
+        CHECK(m_Writes[i].reg != 0x110);
+    }
+}
+
+TEST(ymf288_starts_both_fm_banks_and_hardware_rhythm)
+{
+    PMD pmd;
+    M_Begin(&pmd, PMD_BOARD_YMF288);
+    MusicClock_StartPorts(&pmd);
+    static const WRITE expected[] = {
+        { 0x029, 0x83 }, { 0x006, 0 },    { 0x0b4, 0xc0 }, { 0x0b5, 0xc0 },
+        { 0x0b6, 0xc0 }, { 0x1b4, 0xc0 }, { 0x1b5, 0xc0 }, { 0x1b6, 0xc0 },
+        { 0x022, 0 },    { 0x010, 255 },  { 0x011, 48 },   { 0x025, 0 },
+        { 0x024, 0 },    { 0x027, 0x3f },
+    };
+    M_Expect(expected, sizeof(expected) / sizeof(expected[0]));
 }

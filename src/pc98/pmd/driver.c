@@ -179,7 +179,7 @@ void MusicClock_StartPorts(PMD *const clock)
     if (!clock->ssg.effect_active) {
         PmdChip_Write(&clock->chip, 6, 0);
     }
-    const uint8_t banks = clock->board == PMD_BOARD_86 ? 2 : 1;
+    const uint8_t banks = clock->board == PMD_BOARD_26 ? 1 : 2;
     for (uint8_t bank = 0; bank < banks; bank++) {
         for (uint16_t reg = 0xb4; reg <= 0xb6; reg++) {
             if (bank == 0 || reg != 0xb6 || !clock->fm.effect_active) {
@@ -188,7 +188,7 @@ void MusicClock_StartPorts(PMD *const clock)
         }
     }
     PmdChip_Write(&clock->chip, 0x22, 0);
-    if (clock->board == PMD_BOARD_86) {
+    if (clock->board != PMD_BOARD_26) {
         PmdRhythm_Reset(&clock->rhythm);
     } else {
         PmdChip_Write(&clock->chip, 0x110, 0x80);
@@ -223,7 +223,7 @@ RESULT MusicClock_PlayEffect(PMD *const clock, const uint8_t id)
     FAIL_IF(
         clock->failed || id >= PMD_EFFECT_COUNT, "Invalid PMD effect request");
     MUST(MusicClock_StopEffect(clock));
-    for (uint8_t part = clock->board == PMD_BOARD_86 ? 5 : 2; part <= 5;
+    for (uint8_t part = clock->board == PMD_BOARD_26 ? 2 : 5; part <= 5;
          part++) {
         M_SetEffectMask(clock, part);
     }
@@ -269,7 +269,9 @@ RESULT Pmd_Init(
     *out = nullptr;
     FAIL_IF(effects == nullptr, "Missing PMD effects");
     FAIL_IF(
-        board != PMD_BOARD_26 && board != PMD_BOARD_86, "Invalid PMD board");
+        board != PMD_BOARD_26 && board != PMD_BOARD_86
+            && board != PMD_BOARD_YMF288,
+        "Invalid PMD board");
     PMD *const pmd = Allocator_AllocZ(allocator, sizeof(*pmd));
     pmd->board = board;
     MusicSeq_Init(pmd, allocator);
@@ -278,7 +280,7 @@ RESULT Pmd_Init(
     PmdChip_Init(&pmd->chip, allocator, M_Timer, pmd);
     MusicFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
     MusicSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
-    if (board == PMD_BOARD_86) {
+    if (board != PMD_BOARD_26) {
         PmdChip_Write(&pmd->chip, 0x29, 0x83);
     }
     PmdChip_Write(&pmd->chip, 7, 0xbf);
@@ -292,8 +294,8 @@ RESULT Pmd_Init(
     SsgEffects_Init(&pmd->drum, &pmd->drum_bank, &pmd->chip);
     MUST(PmdEffect_Init(
         &pmd->effect, effects, allocator, &pmd->chip,
-        board == PMD_BOARD_86 ? 5 : 2));
-    if (board == PMD_BOARD_86) {
+        board == PMD_BOARD_26 ? 2 : 5));
+    if (board != PMD_BOARD_26) {
         MusicClock_Silence(pmd);
     }
     *out = pmd;
