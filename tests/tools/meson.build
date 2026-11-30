@@ -1,7 +1,7 @@
 # The tests of the Python tools under tools/ run with the Python of the
 # build. They need neither a built program nor the network.
 foreach name : [
-  'changelog', 'harness', 'header_spacing', 'include_paths', 'layers',
+  'changelog', 'commit_msg', 'harness', 'header_spacing', 'include_paths', 'layers',
   'module_exports', 'module_intro', 'othpatch_release', 'package_docs',
   'package_files', 'release_index', 'versioning',
 ]

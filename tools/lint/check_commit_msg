@@ -2,7 +2,8 @@
 """Fail the commit if its message breaks the 50/72 rule.
 
 Subject line <= 50 chars, a blank line, then body wrapped at <= 72 chars.
-The subject also has to open with a module prefix. Wired in as a
+The subject also has to open with a module prefix, and the message carries
+no trailers such as `Co-Authored-By` or `Signed-off-by`. Wired in as a
 prek/pre-commit commit-msg hook so it is enforced mechanically instead of by
 memory.
 """
@@ -23,6 +24,9 @@ SUBJECT_RE = re.compile(r"^[a-z0-9][a-z0-9_+./]*: \S")
 # Conventional Commits types, which name a kind of change rather than a
 # module. Directory names such as `docs` or `tools` are modules and pass.
 CONVENTIONAL_TYPES = {"feat", "fix", "chore", "refactor", "style", "perf"}
+
+# A `Something-by: ...` trailer line, in any case.
+TRAILER_RE = re.compile(r"^[A-Za-z]+(-[A-Za-z]+)*-by:", re.IGNORECASE)
 
 # Subjects git or a rebase writes itself, which the rule is not about.
 EXEMPT_PREFIXES = ("Merge ", "Revert ", "fixup! ", "squash! ", "amend! ")
@@ -83,9 +87,11 @@ def main(argv: Sequence[str]) -> int:
     for number, line in enumerate(lines[2:], start=3):
         if len(line) > MAX_BODY:
             errors.append(f"body line {number} is {len(line)} chars (max {MAX_BODY})")
+        if TRAILER_RE.match(line):
+            errors.append(f"body line {number} is a trailer; drop it")
 
     if errors:
-        sys.stderr.write("Commit message breaks the 50/72 rule:\n")
+        sys.stderr.write("Commit message breaks the commit rules:\n")
         for error in errors:
             sys.stderr.write(f"  - {error}\n")
         return 1
