@@ -74,8 +74,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         return;
     }
-    const bool random = s->mode >= 2 && s->mode <= 6,
-               aimed = s->mode >= 7 && s->mode <= 9;
+    const bool random = s->mode >= 2 && s->mode <= 6;
+    const bool aimed = s->mode >= 7 && s->mode <= 9;
     const bool radial =
         s->mode == 10 || s->mode == 11 || (s->mode >= 15 && s->mode <= 17);
     if (!random && !aimed && !radial) {
