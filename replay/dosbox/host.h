@@ -23,6 +23,11 @@ void Harness_Load(int *argc, char **argv);
 // registers changed, the CPU halted or emulation ends.
 bool Harness_Site(uint32_t address);
 
+// Keeps emulated time at the pinned clock after the CPU decoder ran, when
+// busy says that it was the normal core, so that instructions take no
+// time; otherwise the CPU halted and the clock takes the time that passed.
+void Harness_Decoded(bool busy);
+
 void Harness_Start(void);
 void Harness_Exec(const char *path, uint16_t psp);
 void Harness_Exit(uint16_t psp, uint8_t status);
