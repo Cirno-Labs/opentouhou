@@ -2,7 +2,7 @@
 ; OUT.TXT, draws one text cell and one graphics byte, and counts frames by
 ; polling the GDC's vblank bit, with an IRQ 2 handler that counts VSyncs.
 ; Then reads YM2608 timer A's flag after a busy loop and after a halt on
-; the pinned clock. Exits with status 7. The table at 102h gives
+; the pinned clock, and polls it until timer A runs out again. Exits with status 7. The table at 102h gives
 ; hooktest.c its addresses.
 
 cpu 386
@@ -16,6 +16,7 @@ table:
     dw site_timer_a_start, site_timer_a_end
     dw site_timer_b_start, site_timer_b_end
     dw site_pin, site_busy_end, site_pin_halt, busy_status, halt_status
+    dw site_poll_start, site_poll_end
 
 main:
     mov ax, 3d00h
@@ -203,6 +204,22 @@ site_pin_halt:
     mov dx, 188h
     in al, dx
     mov [halt_status], al
+    mov bx, 2730h
+    call fm_write
+    mov bx, 2705h
+    mov dx, 188h
+    mov al, bh
+    out dx, al
+    add dx, 2
+    mov al, bl
+site_poll_start:
+    out dx, al
+    sub dx, 2
+.poll:
+    in al, dx
+    test al, 1
+    jz .poll
+site_poll_end:
     mov bx, 2730h
     call fm_write
     sti

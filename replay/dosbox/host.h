@@ -12,6 +12,9 @@ extern bool g_HarnessSites;
 // Tells whether the library owns the VSync, and the vblank bit that it set.
 extern bool g_HarnessOwnsVsync;
 extern bool g_HarnessVblank;
+// Tells whether the library pinned the clock, so that port accesses
+// report to host.cpp.
+extern bool g_HarnessPinned;
 
 // Takes -harness LIBRARY out of the command line and everything from "--"
 // on, then loads the library and attaches it. Exits with status 2 on an
@@ -27,6 +30,16 @@ bool Harness_Site(uint32_t address);
 // busy says that it was the normal core, so that instructions take no
 // time; otherwise the CPU halted and the clock takes the time that passed.
 void Harness_Decoded(bool busy);
+
+// Brings emulated time back to the pinned clock before the guest accesses
+// a port, so that what the port answers or starts follows that clock.
+void Harness_AccessPort(void);
+
+// Makes a read of a device's port that repeats the previous port access, a
+// read of the same port at the same site with the same value and no halt
+// between, wait as HLT does until the next event: polling waits. A port
+// that no device answers never changes, so reading it never waits.
+void Harness_ReadPort(uint16_t port, uint32_t value, bool device);
 
 void Harness_Start(void);
 void Harness_Exec(const char *path, uint16_t psp);
