@@ -3,6 +3,7 @@
 // Owns scene dispatch and the resident session. GetView copies the
 // program observations consumed by replay.
 
+#include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/session.h"
 
@@ -18,6 +19,7 @@ typedef enum {
 typedef struct {
     PROGRAM_KIND program;
     INPUT_FRAME input;
+    GAMEPLAY_VIEW battle;
     SETTINGS options;
     uint32_t seed;
     SESSION_MODE mode;

@@ -2,6 +2,7 @@
 #include "replay/th03/harness.h"
 
 #include "core/base/utils.h"
+#include "core/hash/crc32.h"
 #include "pc98/vsync.h"
 
 #include <string.h>
@@ -200,6 +201,15 @@ static void M_Sample(void *context, uint32_t *const row)
     row[TH03_COLUMN_rank] = M_Byte(segment, (uint16_t)(offset + 0x0b));
     row[TH03_COLUMN_music] = M_Byte(segment, (uint16_t)(offset + 0x15));
     row[TH03_COLUMN_keys] = M_Byte(segment, (uint16_t)(offset + 0x16));
+    if (program == 2) {
+        uint8_t ring[256];
+        Dosbox_Read(data, 0x1e52, ring, sizeof(ring));
+        row[TH03_COLUMN_battle_frame] = M_Dword(data, 0x6592);
+        row[TH03_COLUMN_result_frame] = M_Word(data, 0x6596);
+        row[TH03_COLUMN_random_seed] = M_Dword(data, 0x0312);
+        row[TH03_COLUMN_random_ring_crc] = Crc32_Compute(ring, sizeof(ring));
+        row[TH03_COLUMN_random_cursor] = M_Byte(data, 0x1f52);
+    }
 }
 
 static const DOSBOX_PORT m_Port = {

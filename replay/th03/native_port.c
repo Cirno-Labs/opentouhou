@@ -48,6 +48,11 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_rank] = (uint32_t)view.options.rank;
     row[TH03_COLUMN_music] = (uint32_t)view.options.music;
     row[TH03_COLUMN_keys] = (uint32_t)view.options.keys;
+    row[TH03_COLUMN_battle_frame] = view.battle.frame;
+    row[TH03_COLUMN_result_frame] = view.battle.result_frame;
+    row[TH03_COLUMN_random_seed] = view.battle.random_seed;
+    row[TH03_COLUMN_random_ring_crc] = view.battle.random_ring_crc;
+    row[TH03_COLUMN_random_cursor] = view.battle.random_cursor;
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
     row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
 }

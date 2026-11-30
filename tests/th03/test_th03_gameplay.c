@@ -319,3 +319,40 @@ TEST(cold_main_clears_collision_history_from_the_previous_main)
     CHECK_EQ_INT(Collision_GetLastHit().y, 0);
     M_Close(&fixture);
 }
+
+TEST(frame_and_rng_observations_ignore_repeated_polls_between_edges)
+{
+    GAMEPLAY_VIEW expected[1100];
+    for (uint8_t run = 0; run < 2; run++) {
+        FIXTURE fixture;
+        M_Init(&fixture);
+        for (uint16_t edge = 0; edge < 1100; edge++) {
+            const INPUT_FRAME input = { .players = {
+                                            GAME_KEY_SHOT
+                                                | (edge % 120 < 60
+                                                       ? GAME_KEY_LEFT
+                                                       : GAME_KEY_RIGHT),
+                                            GAME_KEY_SHOT,
+                                        } };
+            M_Edge(&fixture, input);
+            const uint8_t polls = run == 0 ? 0 : edge % 7;
+            for (uint8_t poll = 0; poll < polls; poll++) {
+                Gameplay_Update(&input);
+            }
+            GAMEPLAY_VIEW actual;
+            Gameplay_GetView(&actual);
+            if (run == 0) {
+                expected[edge] = actual;
+            } else {
+                CHECK_EQ_INT(actual.frame, expected[edge].frame);
+                CHECK_EQ_INT(actual.result_frame, expected[edge].result_frame);
+                CHECK_EQ_INT(actual.random_seed, expected[edge].random_seed);
+                CHECK_EQ_INT(
+                    actual.random_ring_crc, expected[edge].random_ring_crc);
+                CHECK_EQ_INT(
+                    actual.random_cursor, expected[edge].random_cursor);
+            }
+        }
+        M_Close(&fixture);
+    }
+}
