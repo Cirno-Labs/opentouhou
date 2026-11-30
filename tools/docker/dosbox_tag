@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Name the DOSBox-X image by its complete build inputs."""
+
+import hashlib
+import os
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+INPUTS = ("Dockerfile", "dosbox-x.patch", "hook.h", "host.h", "host.cpp")
+NAMESPACE = re.compile(r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*")
+
+
+def image_name(context: Path, owner: str) -> str:
+    digest = hashlib.sha256()
+    for name in INPUTS:
+        digest.update(name.encode() + b"\0")
+        digest.update((context / name).read_bytes() + b"\0")
+    owner = owner.lower()
+    prefix = f"ghcr.io/{owner}/" if NAMESPACE.fullmatch(owner) else ""
+    return f"{prefix}opentouhou-dosbox-x:{digest.hexdigest()[:16]}"
+
+
+def main() -> None:
+    print(
+        image_name(
+            ROOT / "replay/dosbox",
+            os.environ.get("GITHUB_REPOSITORY_OWNER", "cirno-labs"),
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()
