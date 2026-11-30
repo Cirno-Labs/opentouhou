@@ -1,6 +1,7 @@
 #include "th03/hud.h"
 
 #include "th03/display/draw.h"
+#include "th03/display/text.h"
 
 #include "core/base/assert.h"
 
@@ -37,6 +38,14 @@ static void M_Strip(
 void Hud_Init(void)
 {
     memset(&m_Hud, 0, sizeof(m_Hud));
+}
+
+void Hud_DrawLives(const TEXT_GLYPH gaiji[256], const uint8_t lives)
+{
+    for (uint8_t i = 0; i < lives; i++) {
+        const int16_t column = 36 - i * 2;
+        Text_PutGlyph((uint8_t)column, 2, &gaiji[2], TEXT_WHITE);
+    }
 }
 
 void Hud_BeginIntro(const SESSION_MODE mode, const uint8_t number)
