@@ -56,15 +56,15 @@ static uint8_t M_ReadScanAlias(const uint16_t address, const int16_t tone)
         // Retain the startup allocation size in 1024-byte granules.
         return address == 0x1078 ? 158 : 0;
     }
-    if (address >= 0x107a && address < 0x1092) {
+    if (address >= 0x107a && address < 0x1094) {
         return 0;
     }
-    if (address >= 0x1092 && address < 0x109a) {
-        static const uint8_t interrupts[] = { 2, 4, 8, 11, 15, 22, 0, 21 };
-        return interrupts[address - 0x1092];
+    if (address >= 0x1094 && address < 0x109c) {
+        static const uint8_t signals[] = { 2, 4, 8, 11, 15, 22, 0, 21 };
+        return signals[address - 0x1094];
     }
-    if (address >= 0x109a && address < 0x109e) {
-        return (uint8_t)(UINT32_C(0xb8c) >> ((address - 0x109a) * 8));
+    if (address >= 0x109c && address < 0x10a0) {
+        return (uint8_t)(UINT32_C(0xb8c) >> ((address - 0x109c) * 8));
     }
     if (address >= 0x10ba && address < 0x10c3) {
         return (uint8_t)"<notype>"[address - 0x10ba];
