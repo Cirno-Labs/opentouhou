@@ -3,6 +3,7 @@
 // Owns the 320 bullets, shared spawn settings and 48 six-point trails.
 // Spawn settings persist across players and calls, including Add's changes.
 
+#include "th03/combat.h"
 #include "th03/random.h"
 
 #include "pc98/zun/math16.h"
@@ -76,6 +77,13 @@ typedef struct {
     const PI_IMAGE *frame;
 } BULLET_IMAGES;
 
+typedef struct {
+    COMBAT_FRAME combat;
+    uint8_t base_speed;
+    bool bombs[2];
+    bool damage_all[2];
+} BULLET_INPUT;
+
 void Bullets_Init(void);
 
 // Frees slots and restarts trail allocation, retaining all payloads and
@@ -112,6 +120,10 @@ void Bullets_SetImage(uint8_t source_player, BULLET_IMAGE image);
 void Bullets_Add(
     uint8_t source_player, RANDOM *random, uint8_t base_speed,
     uint8_t round_speed, const int16_t foreground_shift[2]);
+
+// Runs ascending slots, including new allocations in later slots. Resolves
+// explosion chains before allocating a transfer and freeing its pellet.
+void Bullets_Update(RANDOM *random, const BULLET_INPUT *input);
 
 // Draws sprite bullets, then clouds, then pellets, without advancing state.
 // Pictures are each selected character's 320-wide 16.PI/EX.PI and EN2.PI.

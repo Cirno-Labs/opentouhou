@@ -1,6 +1,8 @@
 #include "th03/bullets.h"
 
+#include "th03/collision.h"
 #include "th03/display/draw.h"
+#include "th03/gauge.h"
 #include "th03/player.h"
 
 #include "core/base/assert.h"
@@ -180,6 +182,45 @@ static int16_t M_Left(
     return Math16_Wrap(
         16 + bullet->player * 320 + Math16_ToPixel(center.x)
         + foreground_shift[bullet->player] - half);
+}
+
+static int16_t *M_Coordinate(
+    BULLET_TRAIL *const trail, const uint8_t index, const bool horizontal)
+{
+    return horizontal ? &trail->points[index].x : &trail->points[index].y;
+}
+
+static bool M_Trail(
+    BULLET_TRAIL *const trail, const bool horizontal, const int16_t previous,
+    const int16_t maximum)
+{
+    const int16_t tail = *M_Coordinate(trail, 4, horizontal);
+    *M_Coordinate(trail, 5, horizontal) = tail;
+    if (tail <= -128 || tail >= maximum) {
+        return true;
+    }
+    for (uint8_t i = 4; i > 0; i--) {
+        *M_Coordinate(trail, i, horizontal) =
+            *M_Coordinate(trail, i - 1, horizontal);
+    }
+    *M_Coordinate(trail, 0, horizontal) = previous;
+    return false;
+}
+
+static void M_AddNext(
+    const BULLET *const bullet, RANDOM *const random,
+    const BULLET_INPUT *const input)
+{
+    BULLET_SPAWN *const spawn = &m_Bullets.spawn;
+    spawn->type = bullet->state;
+    spawn->center = bullet->center;
+    spawn->speed = bullet->speed_next;
+    spawn->angle = bullet->angle_next;
+    spawn->player = bullet->player;
+    spawn->pattern = bullet->pattern_next;
+    Bullets_Add(
+        1, random, input->base_speed, input->combat.speed,
+        input->combat.foreground_shift);
 }
 
 void Bullets_Init(void)
@@ -373,6 +414,90 @@ void Bullets_Add(
     spawn->speed = original_speed;
 }
 
+void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Bullets.slots); i++) {
+        BULLET *const bullet = &m_Bullets.slots[i];
+        if (bullet->state == 0 || bullet->state >= 5) {
+            continue;
+        }
+        bullet->age++;
+        if (bullet->state == BULLET_CLOUD) {
+            if ((bullet->age & 3) == 0) {
+                if (bullet->cloud_cel + 1 >= 3) {
+                    bullet->state = BULLET_PELLET;
+                } else {
+                    bullet->cloud_cel++;
+                }
+            }
+            continue;
+        }
+        int16_t x = Math16_Wrap(bullet->center.x + bullet->velocity.x);
+        if (bullet->state != BULLET_TRANSFER) {
+            if (input->bombs[bullet->player]
+                || input->damage_all[bullet->player]) {
+                bullet->state = 0;
+                continue;
+            }
+            if (bullet->trail) {
+                x = x < -128 ? -128 : x > 4736 ? 4736 : x;
+                if (M_Trail(
+                        &m_Bullets.trails[bullet->trail_index], true,
+                        bullet->center.x, 4736)) {
+                    bullet->state = 0;
+                    continue;
+                }
+            } else if (x <= -128 || x >= 4736) {
+                bullet->state = 0;
+                continue;
+            }
+        } else if (
+            bullet->player == 0 ? x >= bullet->target_origin_x
+                                : x <= bullet->target_origin_x) {
+            bullet->state = BULLET_CLOUD;
+            bullet->player ^= 1;
+            bullet->center = (MATH16_VECTOR) { bullet->target_x, 32 };
+            bullet->speed_next += 8;
+            m_Bullets.spawn.count = 0;
+            M_AddNext(bullet, random, input);
+            bullet->state = 0;
+            continue;
+        }
+        bullet->center.x = x;
+        const int16_t y = Math16_Wrap(bullet->center.y + bullet->velocity.y);
+        if (bullet->trail) {
+            if (M_Trail(
+                    &m_Bullets.trails[bullet->trail_index], false,
+                    bullet->center.y, 6016)) {
+                bullet->state = 0;
+                continue;
+            }
+        } else if (y <= -128 || y >= 6016) {
+            bullet->state = 0;
+            continue;
+        }
+        bullet->center.y = y;
+        if (bullet->acceleration == 128 && bullet->velocity.y < 80) {
+            bullet->velocity.y = Math16_Wrap(bullet->velocity.y + 1);
+        }
+        if (bullet->state == BULLET_PELLET
+            && Combat_CheckPellet(
+                bullet->player, bullet->center, random, &input->combat)) {
+            if (!Gauge_BlocksTransfer(bullet->player ^ 1)) {
+                bullet->state = BULLET_TRANSFER;
+                bullet->pattern_next = BULLET_RANDOM_AIMED;
+                bullet->angle_next = 0;
+                M_AddNext(bullet, random, input);
+            }
+            bullet->state = 0;
+            continue;
+        }
+        if (bullet->state != BULLET_TRANSFER && bullet->collidable) {
+            Collision_Vertical(bullet->player, bullet->center, 1);
+        }
+    }
+}
+
 void Bullets_Draw(
     const BULLET_IMAGES *const images, const int16_t foreground_shift[2])
 {
@@ -407,21 +532,17 @@ void Bullets_Draw(
             continue;
         }
         ASSERT(images->frame->width == 640 && images->frame->height == 48);
-        const uint16_t source = 528 + bullet->cloud_cel * 32;
-        for (uint8_t column = 0; column < 2; column++) {
-            const uint16_t x = source + column * 16;
-            const SPRITE_VIEW sprite = {
-                .pixels = images->frame->pixels + (x / 640) * 1280 + x % 640,
-                .width = 16,
-                .height = 16,
-                .stride = 1280,
-            };
-            Draw_BattleSprite(
-                &sprite, &clip,
-                M_Left(bullet, bullet->center, foreground_shift, 16)
-                    + column * 16,
-                Math16_ToPixel(bullet->center.y), 15, DRAW_REPLACE, 0xffff);
-        }
+        ASSERT(bullet->cloud_cel < 3);
+        const SPRITE_VIEW sprite = {
+            .pixels = images->frame->pixels + 528 + bullet->cloud_cel * 32,
+            .width = 32,
+            .height = 16,
+            .stride = 1280,
+        };
+        Draw_BattleSprite(
+            &sprite, &clip,
+            M_Left(bullet, bullet->center, foreground_shift, 16),
+            Math16_ToPixel(bullet->center.y), 15, DRAW_REPLACE, 0xffff);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Bullets.slots); i++) {
         const BULLET *const bullet = &m_Bullets.slots[i];

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "th03/bullets.h"
+#include "th03/collision.h"
 #include "th03/display/video.h"
 #include "th03/player.h"
 
@@ -222,5 +223,51 @@ TEST(partial_origin_writes_keep_the_other_players_shared_coordinates)
     M_Draw(&fixture);
     CHECK_EQ_INT(g_Video->pages[0][172 * 640 + 428], 1);
     CHECK_EQ_INT(g_Video->pages[0][104 * 640 + 428], 6);
+    Arena_Free(&arena);
+}
+
+TEST(bullet_motion_updates_animation_and_stamps_collisions)
+{
+    ARENA arena;
+    const FIXTURE fixture = M_Begin(&arena);
+    Combat_Init();
+    Collision_Init();
+    Bullets_SetAngle(64);
+    M_Add(0);
+    const BULLET_INPUT input = {};
+    for (size_t i = 0; i < 8; i++) {
+        Collision_Clear();
+        Bullets_Update(&m_Random, &input);
+    }
+    Video_Clear();
+    M_Draw(&fixture);
+    CHECK_EQ_INT(g_Video->pages[0][180 * 640 + 152], 1);
+    CHECK_EQ_INT(g_Video->pages[0][172 * 640 + 152], 0);
+    MATH16_VECTOR hit;
+    CHECK(Collision_Query(0, (MATH16_VECTOR) { 2304, 5632 }, 1, 100, &hit));
+    Arena_Free(&arena);
+}
+
+TEST(clouds_convert_to_pellets_before_the_fourth_cel_and_move_one_tick_later)
+{
+    ARENA arena;
+    const FIXTURE fixture = M_Begin(&arena);
+    Combat_Init();
+    Collision_Init();
+    Bullets_SetType(BULLET_CLOUD);
+    Bullets_SetAngle(64);
+    M_Add(0);
+    const BULLET_INPUT input = {};
+    for (size_t i = 0; i < 12; i++) {
+        Collision_Clear();
+        Bullets_Update(&m_Random, &input);
+    }
+    Video_Clear();
+    M_Draw(&fixture);
+    CHECK_EQ_INT(g_Video->pages[0][168 * 640 + 144], 0);
+    MATH16_VECTOR hit;
+    CHECK(!Collision_Query(0, (MATH16_VECTOR) { 2304, 5376 }, 1, 100, &hit));
+    Bullets_Update(&m_Random, &input);
+    CHECK(Collision_Query(0, (MATH16_VECTOR) { 2304, 5408 }, 1, 100, &hit));
     Arena_Free(&arena);
 }

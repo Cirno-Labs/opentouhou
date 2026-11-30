@@ -32,6 +32,8 @@ typedef struct {
     uint8_t knockback_length;
     uint8_t lose_time;
     bool knockback_active;
+    uint16_t gauge_available;
+    bool hyper_active;
 } PLAYER;
 
 typedef struct {
@@ -175,6 +177,7 @@ void Player_Init(const uint8_t characters[2])
     for (size_t i = 0; i < 2; i++) {
         ASSERT(characters[i] < 9);
         memcpy(m_Players.players[i].speed, m_Speeds[characters[i]], 4);
+        m_Players.players[i].gauge_available = 1024;
     }
 }
 
@@ -195,6 +198,7 @@ void Player_BeginRound(RANDOM *const random)
         player->knockback_time = 0;
         player->knockback_active = false;
         player->lose_time = 0;
+        player->hyper_active = false;
     }
 }
 
@@ -344,6 +348,18 @@ MATH16_VECTOR Player_GetCenter(const uint8_t player)
 {
     ASSERT(player < 2);
     return m_Players.players[player].center;
+}
+
+void Player_AddGauge(const uint8_t index, const uint8_t amount)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    if (!player->hyper_active && player->gauge_available < 4080) {
+        player->gauge_available += amount;
+        if (player->gauge_available > 4080) {
+            player->gauge_available = 4080;
+        }
+    }
 }
 
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)

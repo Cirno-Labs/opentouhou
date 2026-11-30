@@ -1,6 +1,7 @@
 #include "th03/enemies.h"
 
 #include "th03/collision.h"
+#include "th03/combat.h"
 #include "th03/display/draw.h"
 
 #include "core/base/assert.h"
@@ -31,6 +32,7 @@ typedef struct {
     uint8_t formation_index;
     uint8_t speed;
     uint8_t position_flags;
+    uint8_t chain;
 } ENEMY;
 
 typedef struct {
@@ -374,6 +376,16 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
             continue;
         }
         enemy->age++;
+        if (enemy->state >= 9) {
+            if (enemy->age == 10) {
+                enemy->state = 10;
+            } else if (enemy->age == 32) {
+                enemy->state = 9;
+            } else if (enemy->age >= 36) {
+                enemy->state = ENEMY_FREE;
+            }
+            continue;
+        }
         if (!M_Run(enemy, player_centers[enemy->player])) {
             m_Enemies.alive[enemy->player]++;
             if (enemy->state == ENEMY_SPAWNED) {
@@ -382,6 +394,35 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
             }
         }
     }
+}
+
+void Enemies_DamageAll(const uint8_t player)
+{
+    ASSERT(player < 2);
+    for (int16_t i = ENEMY_COUNT - 1; i >= 0; i--) {
+        ENEMY *const enemy = &m_Enemies.slots[i];
+        if (enemy->state == ENEMY_SPAWNED && enemy->center.y > 0
+            && enemy->player == player) {
+            enemy->hp = 0;
+            enemy->state = 9;
+            enemy->chain = Combat_StartChain(player);
+            enemy->age = 0;
+        }
+    }
+}
+
+ENEMY_EXPLOSION Enemies_GetExplosion(const uint8_t index)
+{
+    ASSERT(index < ENEMY_COUNT);
+    const ENEMY *const enemy = &m_Enemies.slots[index];
+    return (ENEMY_EXPLOSION) {
+        .center = enemy->center,
+        .state = enemy->state,
+        .age = enemy->age,
+        .size = enemy->size,
+        .player = enemy->player,
+        .chain = enemy->chain,
+    };
 }
 
 void Enemies_Draw(
@@ -393,19 +434,33 @@ void Enemies_Draw(
         { 272, 0 },
         { 192, 48 },
     };
+    static const MATH16_VECTOR explosions[4][4] = {
+        { { 256, 48 }, { 288, 48 }, { 256, 80 }, { 288, 80 } },
+        { { 320, 0 }, { 320, 48 }, { 320, 96 }, { 368, 128 } },
+        { { 368, 0 }, { 368, 64 }, { 432, 0 }, { 432, 64 } },
+        { { 0, 112 }, { 80, 112 }, { 160, 112 }, { 240, 112 } },
+    };
     ASSERT(picture->width == 640 && picture->height == 192);
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
         const ENEMY *const enemy = &m_Enemies.slots[i];
-        if (enemy->state != ENEMY_SPAWNED) {
+        if (enemy->state == ENEMY_FREE || enemy->state == ENEMY_WAITING) {
             continue;
         }
         ASSERT(enemy->size >= 16 && enemy->size <= 64);
-        const MATH16_VECTOR origin = sources[enemy->size / 16 - 1];
-        const int16_t x = origin.x - enemy->hp * enemy->size;
+        MATH16_VECTOR origin = sources[enemy->size / 16 - 1];
+        origin.x -= enemy->hp * enemy->size;
+        uint8_t size = enemy->size;
+        if (enemy->state >= 9) {
+            const uint8_t cel = enemy->age < 10 ? 0
+                : enemy->age < 32               ? 1 + ((enemy->age / 4) & 1)
+                                                : 3;
+            origin = explosions[enemy->size / 16 - 1][cel];
+            size += 16;
+        }
         const SPRITE_VIEW sprite = {
-            .pixels = picture->pixels + origin.y * 640 + x,
-            .width = enemy->size,
-            .height = enemy->size / 2,
+            .pixels = picture->pixels + origin.y * 640 + origin.x,
+            .width = size,
+            .height = size / 2,
             .stride = 1280,
         };
         const CLIP clip = { enemy->player * 320, 0, enemy->player * 320 + 319,
@@ -413,8 +468,8 @@ void Enemies_Draw(
         Draw_BattleSprite(
             &sprite, &clip,
             16 + enemy->player * 320 + Math16_ToPixel(enemy->center.x)
-                + foreground_shift[enemy->player] - enemy->size / 2,
-            16 + Math16_ToPixel(enemy->center.y) - enemy->size / 2, -1,
-            DRAW_REPLACE, 0xffff);
+                + foreground_shift[enemy->player] - size / 2,
+            16 + Math16_ToPixel(enemy->center.y) - size / 2, -1, DRAW_REPLACE,
+            0xffff);
     }
 }
