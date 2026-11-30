@@ -351,6 +351,7 @@ static void M_ObserveSite(void *context, const uint32_t address)
     if (!m_ClockOrigin && address == m_PmdBase + 0x53b5 && regs.dx == 0x18a
         && (uint8_t)regs.ax == 0x3f) {
         m_ClockOrigin = true;
+        Dosbox_PinClock();
         Dosbox_RecordClock(INPUT_TIME_ORIGIN, Dosbox_Now());
         Dosbox_RemoveObserver(address);
     } else if (address == m_PmdBase + 0x116) {
