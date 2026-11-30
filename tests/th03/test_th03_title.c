@@ -75,7 +75,7 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
             CHECK_EQ_INT(g_Video->pages[1][156], 11);
         }
         if (edge == 72) {
-            CHECK_EQ_INT(Title_GetView().phase, TITLE_BACKGROUND_FADE);
+            CHECK_EQ_INT(g_Palette->colors[15][0], 144);
             CHECK_EQ_INT(g_Palette->tone, 100);
         }
     }
@@ -115,7 +115,7 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
         CHECK_EQ_INT(Title_Update(), edge == 26);
         CHECK_EQ_INT(g_Palette->tone, edge < 25 ? edge * 4 : 100);
     }
-    CHECK_EQ_INT(Title_GetView().phase, TITLE_COMPLETE);
+    CHECK(Title_Update());
     CHECK_EQ_INT(m_AudioCount, 3);
     CHECK_EQ_INT(session.seed, 0);
     Arena_Free(&arena);

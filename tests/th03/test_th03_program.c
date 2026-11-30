@@ -13,7 +13,7 @@
 #include "th03/program.h"
 #include "th03/random.h"
 #include "th03/score.h"
-#include "th03/screens/opening.h"
+#include "th03/screens/main_menu.h"
 #include "th03/screens/selection.h"
 
 #include "core/audio.h"
@@ -69,7 +69,9 @@ TEST(startup_ticks_and_shutdown_repeat)
         for (size_t i = 0; i < 150; i++) {
             CHECK(g_GameDesc.tick(samples));
         }
-        CHECK_EQ_INT(Opening_GetView().phase, OPENING_IDLE);
+        Program_GetView(&view);
+        CHECK_EQ_INT(view.program, PROGRAM_OPENING);
+        CHECK(view.seed > 0);
         samples[0].cancel = true;
         bool running = true;
         for (size_t i = 0; i < 30 && running; i++) {
@@ -237,7 +239,7 @@ TEST(score_view_handoff_saves_once_and_returns_to_a_fresh_opening_process)
             CHECK(g_GameDesc.tick(input));
         }
     }
-    CHECK_EQ_INT(Opening_GetView().menu.selection, 3);
+    CHECK_EQ_INT(MainMenu_GetView().selection, 3);
     input[0].ok = true;
     for (size_t frame = 0; frame < 80; frame++) {
         CHECK(g_GameDesc.tick(input));
@@ -317,7 +319,8 @@ TEST(versus_restart_skips_title_and_cancel_returns_to_cold_title)
     Program_GetView(&view);
     CHECK_EQ_INT(view.mode, SESSION_NONE);
     CHECK(m_Session->fast_title);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_TITLE);
+    CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
+    CHECK(g_Palette->tone < 100);
     g_GameDesc.shutdown();
     Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
@@ -650,7 +653,7 @@ TEST(music_room_returns_to_the_same_opening_menu_iteration)
             CHECK(g_GameDesc.tick(input));
         }
     }
-    CHECK_EQ_INT(Opening_GetView().menu.selection, 2);
+    CHECK_EQ_INT(MainMenu_GetView().selection, 2);
     input[0].ok = true;
     for (size_t frame = 0; frame < 12; frame++) {
         CHECK(g_GameDesc.tick(input));
@@ -658,7 +661,6 @@ TEST(music_room_returns_to_the_same_opening_menu_iteration)
     PROGRAM_VIEW entered;
     Program_GetView(&entered);
     CHECK_EQ_INT(entered.program, PROGRAM_OPENING);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_HANDOFF);
     CHECK_EQ_INT(g_Video->pages[g_Video->visible_page][0] & 14, 8);
     input[0].ok = false;
     for (size_t frame = 0; frame < 8; frame++) {
@@ -672,12 +674,13 @@ TEST(music_room_returns_to_the_same_opening_menu_iteration)
     Program_GetView(&held);
     CHECK_EQ_INT(held.seed, entered.seed);
     CHECK(held.count2 > entered.count2);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_HANDOFF);
+    CHECK_EQ_INT(g_Video->pages[g_Video->visible_page][0] & 14, 8);
     input[0].cancel = false;
     for (size_t frame = 0; frame < 100; frame++) {
         CHECK(g_GameDesc.tick(input));
     }
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_IDLE);
+    CHECK_EQ_INT(g_Video->pages[g_Video->visible_page][0], 0);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     input[0].ok = true;
     for (size_t frame = 0; frame < 30; frame++) {
         CHECK(g_GameDesc.tick(input));
@@ -686,8 +689,8 @@ TEST(music_room_returns_to_the_same_opening_menu_iteration)
     for (size_t frame = 0; frame < 8; frame++) {
         CHECK(g_GameDesc.tick(input));
     }
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_MENU);
-    CHECK_EQ_INT(Opening_GetView().menu.selection, 2);
+    CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_MAIN);
+    CHECK_EQ_INT(MainMenu_GetView().selection, 2);
     CHECK_EQ_INT(g_FakeShell.save_settings_requests, 0);
     g_GameDesc.shutdown();
     Hooks_Set((HOOKS) {});

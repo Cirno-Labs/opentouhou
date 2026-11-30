@@ -1,8 +1,11 @@
 #include "th03/screens/opening.h"
 
 #include "th03/display/draw.h"
+#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/screens/main_menu.h"
+#include "th03/screens/title.h"
 
 #include "core/base/assert.h"
 
@@ -20,6 +23,16 @@ typedef struct {
 } LABEL;
 
 typedef enum {
+    OPENING_TITLE,
+    OPENING_IDLE,
+    OPENING_BOX,
+    OPENING_MENU,
+    OPENING_HANDOFF,
+    OPENING_EXIT,
+    OPENING_DEMO_FADE,
+} OPENING_PHASE;
+
+typedef enum {
     M_BOX_MAIN,
     M_BOX_OPTIONS,
     M_BOX_VERSUS,
@@ -31,7 +44,11 @@ typedef struct {
     SESSION *session;
     WAIT_CLOCK *clock;
     WAIT wait;
-    OPENING_VIEW view;
+    PALETTE_FADE fade;
+    uint64_t edge;
+    OPENING_PHASE phase;
+    uint16_t idle_frame;
+    int16_t box_left;
     MAIN_MENU_KIND drawn_kind;
     BOX_TARGET box_target;
     uint16_t keys;
@@ -172,14 +189,14 @@ static void M_Column(const int16_t left)
 static void M_Box(const BOX_TARGET target)
 {
     m_Opening.box_target = target;
-    m_Opening.view.phase = OPENING_BOX;
+    m_Opening.phase = OPENING_BOX;
     if (target == M_BOX_MAIN) {
         Video_AccessPage(0);
         Draw_Pattern(&m_Opening.assets->window, 0, 160, 256);
-        m_Opening.view.box_left = 176;
+        m_Opening.box_left = 176;
     } else {
         Text_Clear(TEXT_WHITE);
-        m_Opening.view.box_left = target == M_BOX_RETURN ? 384 : 288;
+        m_Opening.box_left = target == M_BOX_RETURN ? 384 : 288;
     }
 }
 
@@ -207,22 +224,14 @@ void Opening_Begin(
 
 void Opening_Return(void)
 {
-    m_Opening.view.phase = OPENING_TITLE;
-    m_Opening.view.idle_frame = 0;
+    m_Opening.phase = OPENING_TITLE;
+    m_Opening.idle_frame = 0;
     m_Opening.reveal = false;
     m_Opening.initial_main = false;
     m_Opening.resumed_iteration = true;
     m_Opening.sampled = false;
     Wait_Cancel(&m_Opening.wait);
     Title_BeginReturn(m_Opening.assets, m_Opening.clock);
-}
-
-OPENING_VIEW Opening_GetView(void)
-{
-    OPENING_VIEW view = m_Opening.view;
-    view.menu = MainMenu_GetView();
-    view.title = Title_GetView();
-    return view;
 }
 
 OPENING_EVENTS Opening_Update(
@@ -233,12 +242,12 @@ OPENING_EVENTS Opening_Update(
         return events;
     }
     while (true) {
-        switch (m_Opening.view.phase) {
+        switch (m_Opening.phase) {
         case OPENING_TITLE:
             if (!Title_Update()) {
                 return events;
             }
-            m_Opening.view.phase = OPENING_IDLE;
+            m_Opening.phase = OPENING_IDLE;
             break;
         case OPENING_IDLE:
             if (m_Opening.reveal) {
@@ -248,16 +257,19 @@ OPENING_EVENTS Opening_Update(
             m_Opening.keys = input->single | input->players[0];
             events.sensed = true;
             m_Opening.session->seed++;
-            if (++m_Opening.view.idle_frame > 520) {
-                m_Opening.view.phase = OPENING_HANDOFF;
-                events.action = OPENING_DEMO;
+            if (++m_Opening.idle_frame > 520) {
+                Session_BeginDemo(m_Opening.session);
+                m_Opening.phase = OPENING_DEMO_FADE;
+                m_Opening.edge = m_Opening.clock->edges;
+                Wait_Cancel(&m_Opening.wait);
+                Palette_BeginFade(&m_Opening.fade, PALETTE_BLACK_OUT, 1);
                 return events;
             }
             m_Opening.reveal = m_Opening.keys != 0;
             M_Wait();
             return events;
         case OPENING_BOX: {
-            const int16_t x = m_Opening.view.box_left;
+            const int16_t x = m_Opening.box_left;
             const bool shrinking = m_Opening.box_target == M_BOX_RETURN;
             const bool complete = shrinking          ? x < 280
                 : m_Opening.box_target == M_BOX_MAIN ? x >= 288
@@ -265,11 +277,11 @@ OPENING_EVENTS Opening_Update(
             if (!complete) {
                 M_Column(shrinking ? x + 8 : x);
                 Draw_Pattern(&m_Opening.assets->window, 2, x, 256);
-                m_Opening.view.box_left += shrinking ? -8 : 8;
+                m_Opening.box_left += shrinking ? -8 : 8;
                 M_Wait();
                 return events;
             }
-            m_Opening.view.phase = OPENING_MENU;
+            m_Opening.phase = OPENING_MENU;
             if (m_Opening.box_target == M_BOX_MAIN) {
                 MainMenu_Begin(
                     MAIN_MENU_MAIN, m_Opening.return_selection,
@@ -321,7 +333,7 @@ OPENING_EVENTS Opening_Update(
                 M_Render();
             }
             if (control.quit) {
-                m_Opening.view.phase = OPENING_EXIT;
+                m_Opening.phase = OPENING_EXIT;
                 M_FinishIteration();
                 return events;
             }
@@ -343,12 +355,22 @@ OPENING_EVENTS Opening_Update(
                 };
                 events.action = actions[control.action];
                 events.versus_choice = (uint8_t)MainMenu_GetView().selection;
-                m_Opening.view.phase = OPENING_HANDOFF;
+                m_Opening.phase = OPENING_HANDOFF;
                 return events;
             }
             M_FinishIteration();
             return events;
         }
+        case OPENING_DEMO_FADE:
+            if (m_Opening.edge == m_Opening.clock->edges) {
+                return events;
+            }
+            m_Opening.edge = m_Opening.clock->edges;
+            if (Palette_FadeVSync(&m_Opening.fade)) {
+                m_Opening.phase = OPENING_HANDOFF;
+                events.action = OPENING_DEMO;
+            }
+            return events;
         case OPENING_HANDOFF:
             return events;
         case OPENING_EXIT:

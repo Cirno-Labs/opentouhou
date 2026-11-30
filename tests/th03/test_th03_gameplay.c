@@ -43,7 +43,7 @@ void Audio_UpdateEffects(void)
 {
 }
 
-static void M_Init(FIXTURE *const fixture)
+static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
 {
     m_MusicStarts = 0;
     memset(fixture, 0, sizeof(*fixture));
@@ -57,15 +57,25 @@ static void M_Init(FIXTURE *const fixture)
     Palette_Init();
     Text_InitRam();
     Session_Init(&fixture->session, &(SETTINGS) {});
-    CHECK(Result_Ignore(Session_BeginVersus(&fixture->session, 1)));
-    fixture->session.paletted[0] = 1;
-    fixture->session.paletted[1] = 3;
-    fixture->session.seed = 0x12345678;
+    if (demo == 0) {
+        CHECK(Result_Ignore(Session_BeginVersus(&fixture->session, 1)));
+        fixture->session.paletted[0] = 1;
+        fixture->session.paletted[1] = 3;
+        fixture->session.seed = 0x12345678;
+    } else {
+        fixture->session.demo = demo - 1;
+        Session_BeginDemo(&fixture->session);
+    }
     CHECK(Result_Ignore(Gameplay_Begin(
         &fixture->session, &fixture->pictures, &fixture->assets,
         &fixture->pictures.enemies[0], &fixture->clock)));
     CHECK_EQ_INT(m_MusicStarts, 1);
     m_PauseBeeps = m_WarningBeeps = 0;
+}
+
+static void M_Init(FIXTURE *const fixture)
+{
+    M_InitMode(fixture, 0);
 }
 
 static GAMEPLAY_EVENTS M_Edge(FIXTURE *const fixture, const INPUT_FRAME input)
@@ -364,5 +374,44 @@ TEST(frame_and_rng_observations_ignore_repeated_polls_between_edges)
             }
         }
         M_Close(&fixture);
+    }
+}
+
+TEST(attract_pairings_accept_exit_input_without_controlling_cpu_players)
+{
+    const INPUT_FRAME inputs[] = {
+        { .single = GAME_KEY_SHOT },
+        { .single = GAME_KEY_OK },
+        { .single = GAME_KEY_CANCEL },
+        { .players = { GAME_KEY_RIGHT, 0 } },
+    };
+    for (uint8_t demo = 1; demo <= 4; demo++) {
+        for (size_t control = 0; control < ARRAY_SIZE(inputs); control++) {
+            FIXTURE fixture;
+            M_InitMode(&fixture, demo);
+            for (size_t edge = 0; edge < 8; edge++) {
+                CHECK_EQ_INT(
+                    M_Edge(&fixture, (INPUT_FRAME) {}).result,
+                    GAMEPLAY_RUNNING);
+            }
+            GAMEPLAY_EVENTS events = {};
+            for (size_t edge = 0; edge < 90; edge++) {
+                events = M_Edge(&fixture, inputs[control]);
+                if (events.sensed) {
+                    CHECK_EQ_INT(events.input.players[0], 0);
+                    CHECK_EQ_INT(events.input.players[1], 0);
+                }
+                if (events.result != GAMEPLAY_RUNNING) {
+                    break;
+                }
+            }
+            CHECK_EQ_INT(events.result, GAMEPLAY_QUIT);
+            CHECK_EQ_INT(m_PauseBeeps, 0);
+            CHECK_EQ_INT(fixture.session.demo, demo);
+            GAMEPLAY_VIEW view;
+            Gameplay_GetView(&view);
+            CHECK_EQ_INT(fixture.session.seed, view.frame);
+            M_Close(&fixture);
+        }
     }
 }

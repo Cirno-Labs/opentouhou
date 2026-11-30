@@ -2,6 +2,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/screens/main_menu.h"
 #include "th03/screens/opening.h"
 
 #include "core/base/arena.h"
@@ -49,12 +50,12 @@ static void M_Main(WAIT_CLOCK *const clock)
     for (size_t i = 0; i < 26; i++) {
         M_Edge(clock, 0);
     }
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_IDLE);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     M_Edge(clock, GAME_KEY_OK);
     for (size_t i = 0; i < 15; i++) {
         M_Edge(clock, 0);
     }
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_MENU);
+    CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
     CHECK_EQ_INT(MainMenu_GetView().selection, 0);
     CHECK(MainMenu_GetView().input_allowed);
 }
@@ -78,7 +79,7 @@ TEST(title_reveal_merges_p1_input_and_initial_menu_accepts_held_confirm)
         events = Opening_Update(&input, true);
     }
     CHECK_EQ_INT(events.action, OPENING_STORY);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_HANDOFF);
+    CHECK(!Opening_Update(&(INPUT_FRAME) {}, true).sensed);
     CHECK_EQ_INT(session.seed, 2);
     Arena_Free(&arena);
 }
@@ -98,14 +99,13 @@ TEST(options_suspend_seed_updates_and_keep_the_input_sample_across_the_box)
     M_Edge(&clock, GAME_KEY_OK);
     CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_OPTIONS);
     const uint32_t seed = session.seed;
-    M_Edge(&clock, 0);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_BOX);
+    CHECK(M_Edge(&clock, 0).sensed);
     for (size_t i = 0; i < 12; i++) {
         M_Edge(&clock, GAME_KEY_RIGHT);
         CHECK_EQ_INT(session.seed, seed);
     }
     M_Edge(&clock, GAME_KEY_RIGHT);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_MENU);
+    CHECK_EQ_INT(g_Text->cells[17][38].rows[0], 0x71);
     CHECK_EQ_INT(session.options.rank, 0);
     CHECK_EQ_INT(session.seed, seed + 1);
     M_Edge(&clock, GAME_KEY_RIGHT);
@@ -127,9 +127,25 @@ TEST(attract_timeout_counts_only_title_input_iterations)
     for (size_t i = 0; i < 26 + 519; i++) {
         CHECK_EQ_INT(M_Edge(&clock, 0).action, OPENING_NONE);
     }
-    CHECK_EQ_INT(Opening_GetView().idle_frame, 520);
-    CHECK_EQ_INT(M_Edge(&clock, GAME_KEY_OK).action, OPENING_DEMO);
-    CHECK_EQ_INT(session.seed, 521);
+    CHECK_EQ_INT(session.seed, 520);
+    CHECK_EQ_INT(M_Edge(&clock, GAME_KEY_OK).action, OPENING_NONE);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    CHECK_EQ_INT(session.seed, 600);
+    CHECK_EQ_INT(session.mode, SESSION_DEMO);
+    CHECK_EQ_INT(session.paletted[0], 3);
+    CHECK_EQ_INT(session.paletted[1], 1);
+    const uint16_t count = clock.count1;
+    for (size_t edge = 1; edge <= 18; edge++) {
+        const INPUT_FRAME held = { .single = GAME_KEY_CANCEL };
+        CHECK(!Opening_Update(&held, true).sensed);
+        const OPENING_EVENTS events = M_Edge(&clock, GAME_KEY_CANCEL);
+        CHECK(!events.sensed);
+        CHECK_EQ_INT(events.action, edge == 18 ? OPENING_DEMO : OPENING_NONE);
+        CHECK_EQ_INT(session.seed, 600);
+        CHECK_EQ_INT(clock.count1, count + edge);
+    }
+    CHECK_EQ_INT(g_Palette->tone, 0);
+    CHECK(!Opening_Update(&(INPUT_FRAME) {}, true).sensed);
     Arena_Free(&arena);
 }
 
@@ -163,13 +179,13 @@ TEST(options_shrink_preserves_release_lock_and_defers_quit_to_the_next_edge)
         CHECK_EQ_INT(session.seed, seed);
     }
     CHECK(!M_Edge(&clock, GAME_KEY_CANCEL).quit);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_MENU);
+    CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
     CHECK_EQ_INT(MainMenu_GetView().selection, 4);
     CHECK_EQ_INT(session.seed, seed + 1);
     CHECK(!M_Edge(&clock, GAME_KEY_CANCEL).quit);
     M_Edge(&clock, 0);
     CHECK(!M_Edge(&clock, GAME_KEY_CANCEL).quit);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_EXIT);
+    CHECK(!Opening_Update(&(INPUT_FRAME) {}, true).quit);
     CHECK(M_Edge(&clock, 0).quit);
     Arena_Free(&arena);
 }
@@ -193,7 +209,7 @@ TEST(versus_accepts_held_confirm_and_return_keeps_the_main_selection)
     }
     CHECK_EQ_INT(events.action, OPENING_VERSUS);
     CHECK_EQ_INT(events.versus_choice, 0);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_HANDOFF);
+    CHECK(!Opening_Update(&(INPUT_FRAME) {}, true).sensed);
     CHECK_EQ_INT(session.paletted[0], 1);
     CHECK_EQ_INT(session.paletted[1], 1);
     CHECK(!session.fast_title);
@@ -214,6 +230,7 @@ TEST(versus_accepts_held_confirm_and_return_keeps_the_main_selection)
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
     M_Edge(&clock, 0);
     CHECK_EQ_INT(M_Edge(&clock, GAME_KEY_OK).action, OPENING_NONE);
-    CHECK_EQ_INT(Opening_GetView().phase, OPENING_BOX);
+    CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_MAIN);
+    CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0);
     Arena_Free(&arena);
 }
