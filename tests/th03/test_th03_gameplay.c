@@ -22,6 +22,12 @@ typedef struct {
 
 static uint8_t m_PauseBeeps;
 static uint8_t m_WarningBeeps;
+static uint8_t m_MusicStarts;
+
+void Audio_StartSong(void)
+{
+    m_MusicStarts++;
+}
 
 void Audio_PlayEffect(const int16_t sound)
 {
@@ -39,6 +45,7 @@ void Audio_UpdateEffects(void)
 
 static void M_Init(FIXTURE *const fixture)
 {
+    m_MusicStarts = 0;
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
@@ -57,6 +64,7 @@ static void M_Init(FIXTURE *const fixture)
     CHECK(Result_Ignore(Gameplay_Begin(
         &fixture->session, &fixture->pictures, &fixture->assets,
         &fixture->pictures.enemies[0], &fixture->clock)));
+    CHECK_EQ_INT(m_MusicStarts, 1);
     m_PauseBeeps = m_WarningBeeps = 0;
 }
 
@@ -244,6 +252,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
     CHECK(Result_Ignore(Gameplay_Begin(
         &fixture.session, &fixture.pictures, &fixture.assets,
         &fixture.pictures.enemies[0], &fixture.clock)));
+    CHECK_EQ_INT(m_MusicStarts, 2);
     M_DefeatPlayerZero(&fixture);
     const INPUT_FRAME none = {};
     Gameplay_Update(&none);
@@ -251,6 +260,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         CHECK_EQ_INT(M_Edge(&fixture, none).result, GAMEPLAY_RUNNING);
     }
     CHECK_EQ_INT(fixture.session.lives, 1);
+    CHECK_EQ_INT(m_MusicStarts, 2);
     CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
     CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2304);

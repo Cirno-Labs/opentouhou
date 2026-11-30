@@ -1,5 +1,6 @@
 #include "th03/screens/title.h"
 
+#include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
@@ -52,6 +53,7 @@ static void M_Fast(void)
     Palette_Import(m_Title.assets->background.palette);
     Palette_SetTone(0);
     m_Title.view.brightness = 4;
+    Audio_StartSong();
 }
 
 void Title_Begin(
@@ -61,6 +63,8 @@ void Title_Begin(
     memset(&m_Title, 0, sizeof(m_Title));
     m_Title.assets = assets;
     m_Title.clock = clock;
+    Audio_StopSong();
+    Audio_LoadSong(MUSIC_OP);
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Palette_SetTone(0);
@@ -86,6 +90,8 @@ void Title_BeginReturn(
     memset(&m_Title, 0, sizeof(m_Title));
     m_Title.assets = assets;
     m_Title.clock = clock;
+    Audio_StopSong();
+    Audio_LoadSong(MUSIC_OP);
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Palette_SetTone(0);
@@ -152,6 +158,7 @@ bool Title_Update(void)
             }
             m_Title.view.phase = TITLE_PICTURE_WHITE;
             Palette_SetTone(200);
+            Audio_StartSong();
             Video_ShowPage(0);
             M_Background(0);
             Palette_Import(m_Title.assets->background.palette);

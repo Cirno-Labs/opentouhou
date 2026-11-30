@@ -145,7 +145,7 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
         events.music = m_Intro.session->stage == 6
             ? MUSIC_DECISIVE
             : m_Music[m_Intro.characters[1]];
-        events.play_music = true;
+        events.load_music = true;
         m_Intro.view.phase = STAGE_INTRO_HOLD;
         break;
     case STAGE_INTRO_WHITE_OUT:

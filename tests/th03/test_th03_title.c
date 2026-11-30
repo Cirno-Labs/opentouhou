@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -8,8 +9,31 @@
 
 #include <string.h>
 
+static uint8_t m_Audio[4];
+static size_t m_AudioCount;
+
+void Audio_StopSong(void)
+{
+    CHECK(m_AudioCount < ARRAY_SIZE(m_Audio));
+    m_Audio[m_AudioCount++] = 0;
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+    CHECK_EQ_INT(song, MUSIC_OP);
+    CHECK(m_AudioCount < ARRAY_SIZE(m_Audio));
+    m_Audio[m_AudioCount++] = 1;
+}
+
+void Audio_StartSong(void)
+{
+    CHECK(m_AudioCount < ARRAY_SIZE(m_Audio));
+    m_Audio[m_AudioCount++] = 2;
+}
+
 static void M_Init(ARENA *const arena, OPENING_ASSETS *const assets)
 {
+    m_AudioCount = 0;
     Arena_Init(arena, "TH03 title test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Palette_Init();
@@ -33,6 +57,9 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     SESSION session = {};
     WAIT_CLOCK clock = {};
     Title_Begin(&assets, &session, &clock);
+    CHECK_EQ_INT(m_AudioCount, 2);
+    CHECK_EQ_INT(m_Audio[0], 0);
+    CHECK_EQ_INT(m_Audio[1], 1);
     CHECK(session.fast_title);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->pages[0][158], 11);
@@ -41,6 +68,7 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     for (int edge = 1; edge <= 178; edge++) {
         Wait_VSync(&clock);
         const bool complete = Title_Update();
+        CHECK_EQ_INT(m_AudioCount, edge < 160 ? 2 : 3);
         CHECK_EQ_INT(complete, edge == 178);
         if (edge == 1) {
             CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -63,6 +91,8 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     const VIDEO before = *g_Video;
     CHECK(Title_Update());
     CHECK(memcmp(&before, g_Video, sizeof(before)) == 0);
+    CHECK_EQ_INT(m_Audio[2], 2);
+    CHECK_EQ_INT(m_AudioCount, 3);
     Arena_Free(&arena);
 }
 
@@ -74,6 +104,10 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
     SESSION session = { .fast_title = true };
     WAIT_CLOCK clock = {};
     Title_Begin(&assets, &session, &clock);
+    CHECK_EQ_INT(m_AudioCount, 3);
+    CHECK_EQ_INT(m_Audio[0], 0);
+    CHECK_EQ_INT(m_Audio[1], 1);
+    CHECK_EQ_INT(m_Audio[2], 2);
     CHECK(!session.fast_title);
     CHECK_EQ_INT(g_Palette->tone, 0);
     for (int edge = 1; edge <= 26; edge++) {
@@ -82,6 +116,7 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
         CHECK_EQ_INT(g_Palette->tone, edge < 25 ? edge * 4 : 100);
     }
     CHECK_EQ_INT(Title_GetView().phase, TITLE_COMPLETE);
+    CHECK_EQ_INT(m_AudioCount, 3);
     CHECK_EQ_INT(session.seed, 0);
     Arena_Free(&arena);
 }

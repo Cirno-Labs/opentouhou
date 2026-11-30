@@ -1,8 +1,23 @@
 #pragma once
 
-// Owns the game's sound-effect priority and hold time over the PMD driver.
+// Owns scene music and sound-effect priority over the PMD driver.
+// Native music uses FM; effects remain available while music is off.
+
+#include "th03/assets/data.h"
 
 #include "pc98/pmd.h"
+
+// Binds preloaded songs and the FM driver. Null disables music controls.
+void Audio_InitMusic(PMD *pmd, const MUSIC_ASSETS *songs, bool on);
+
+// Loads a song even while music is off. Stop before replacing a playing song.
+void Audio_LoadSong(MUSIC_ID song);
+void Audio_StartSong(void);
+void Audio_StopSong(void);
+void Audio_SwitchSong(MUSIC_ID song);
+
+// Applies each options toggle in call order, restarting the loaded song.
+void Audio_RestartMusic(bool on);
 
 // Binds the driver and resets effect priority. Null disables effects.
 void Audio_InitEffects(PMD *pmd);

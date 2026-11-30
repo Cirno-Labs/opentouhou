@@ -1,5 +1,6 @@
 #include "th03/screens/selection.h"
 
+#include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
@@ -219,6 +220,7 @@ void Selection_Begin(
     m_Selection.session = session;
     m_Selection.clock = clock;
     m_Selection.view.kind = kind;
+    Audio_SwitchSong(MUSIC_SELECT);
     m_Selection.view.available = session->characters_unlocked ? 9 : 7;
     m_Selection.view.trails = 8;
     for (uint8_t i = 0; i < 2; i++) {
@@ -293,6 +295,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
                 Video_Clear();
                 Video_ShowPage(0);
                 Text_Clear(TEXT_WHITE);
+                Audio_StopSong();
                 view->phase = SELECTION_CANCELLED;
                 break;
             }

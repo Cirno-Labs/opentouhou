@@ -153,11 +153,11 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
     fixture.session.stage = 6;
     fixture.session.mode = SESSION_TWO_PLAYER;
     M_Begin(&fixture);
-    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).play_music);
-    CHECK(!M_Edges(&fixture, 17, (INPUT_FRAME) {}).play_music);
+    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).load_music);
+    CHECK(!M_Edges(&fixture, 17, (INPUT_FRAME) {}).load_music);
     CHECK_EQ_INT(fixture.clock.count1, 917);
     const STAGE_INTRO_EVENTS events = M_Edge(&fixture, (INPUT_FRAME) {});
-    CHECK(events.play_music);
+    CHECK(events.load_music);
     CHECK_EQ_INT(events.music, MUSIC_DECISIVE);
     CHECK_EQ_INT(StageIntro_GetView().phase, STAGE_INTRO_HOLD);
     CHECK_EQ_INT(fixture.clock.count1, 0);
@@ -172,7 +172,7 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
     CHECK_EQ_INT(g_Video->pages[1][272 * 640], 0);
     CHECK_EQ_INT(g_Video->pages[1][280 * 640], 3);
     CHECK_EQ_INT(g_Video->pages[1][304 * 640], 4);
-    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).play_music);
+    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).load_music);
     Arena_Free(&fixture.arena);
 }
 
