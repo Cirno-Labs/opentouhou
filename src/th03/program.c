@@ -1,5 +1,6 @@
 #include "th03/program.h"
 
+#include "th03/assets/battle.h"
 #include "th03/assets/data.h"
 #include "th03/assets/fonts.h"
 #include "th03/assets/opening.h"
@@ -10,6 +11,9 @@
 #include "th03/display/video.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
+#include "th03/screens/opening.h"
+#include "th03/screens/selection.h"
+#include "th03/screens/stage_intro.h"
 #include "th03/version.h"
 #include "th03/wait.h"
 
@@ -18,8 +22,18 @@
 
 #include <string.h>
 
+typedef enum {
+    PROGRAM_TITLE_MENU,
+    PROGRAM_SELECTION,
+    PROGRAM_STAGE_INTRO,
+} PROGRAM_SCENE;
+
 typedef struct {
-    PROGRAM_VIEW view;
+    SESSION session;
+    PROGRAM_KIND program;
+    PROGRAM_SCENE scene;
+    INPUT_FRAME input;
+    bool initialized;
     WAIT_CLOCK clock;
     bool started;
     bool opening_started;
@@ -29,6 +43,7 @@ typedef struct {
     OPENING_ASSETS opening;
     SELECTION_ASSETS selection;
     STAGE_INTRO_ASSETS stage_intro;
+    BATTLE_ASSETS battle;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -43,7 +58,7 @@ static RESULT M_Init(void)
             || g_Settings.music > 2 || g_Settings.keys < 0
             || g_Settings.keys > 2,
         "Invalid TH03 settings");
-    Session_Init(&m_Program.view.session, &g_Settings);
+    Session_Init(&m_Program.session, &g_Settings);
     MUST(Data_MountArchives(Shell_GetFiles()));
     Arena_Init(&m_Program.assets, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
@@ -52,7 +67,7 @@ static RESULT M_Init(void)
     Result_Log(
         Saves_LoadUnlocks(
             Shell_GetFiles(), Shell_GetUserFiles(),
-            &m_Program.view.session.characters_unlocked),
+            &m_Program.session.characters_unlocked),
         LOG_LEVEL_WARNING);
     MUST(Fonts_Open(&m_Program.font));
     MUST(Opening_LoadAssets(
@@ -64,27 +79,29 @@ static RESULT M_Init(void)
     MUST(StageIntro_LoadAssets(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.stage_intro));
+    MUST(Battle_LoadAssets(
+        Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
+        &m_Program.battle));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
     Text_InitRam();
     Selection_Init();
     MUST(Present_Init());
-    m_Program.view.initialized = true;
+    m_Program.initialized = true;
     return OK;
 }
 
 static void M_Opening(void)
 {
-    Opening_Begin(
-        &m_Program.opening, &m_Program.view.session, &m_Program.clock);
-    m_Program.view.scene = PROGRAM_TITLE_MENU;
+    Opening_Begin(&m_Program.opening, &m_Program.session, &m_Program.clock);
+    m_Program.scene = PROGRAM_TITLE_MENU;
     m_Program.opening_started = true;
 }
 
 static void M_Selection(const bool story, const uint8_t versus_choice)
 {
-    SESSION *const session = &m_Program.view.session;
+    SESSION *const session = &m_Program.session;
     if (story) {
         Session_BeginStory(session);
     } else {
@@ -96,12 +113,12 @@ static void M_Selection(const bool story, const uint8_t versus_choice)
         story                                     ? SELECTION_STORY
             : session->mode == SESSION_TWO_PLAYER ? SELECTION_TWO_PLAYER
                                                   : SELECTION_VERSUS_CPU);
-    m_Program.view.scene = PROGRAM_SELECTION;
+    m_Program.scene = PROGRAM_SELECTION;
 }
 
 static void M_StageIntro(void)
 {
-    SESSION *const session = &m_Program.view.session;
+    SESSION *const session = &m_Program.session;
     if (session->mode == SESSION_STORY) {
         ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
     } else {
@@ -109,33 +126,31 @@ static void M_StageIntro(void)
     }
     Wait_BeginProgram(&m_Program.clock);
     Shell_RequestSaveSettings();
-    memset(&m_Program.view.input, 0, sizeof(m_Program.view.input));
+    memset(&m_Program.input, 0, sizeof(m_Program.input));
     StageIntro_Begin(
         &m_Program.stage_intro, &m_Program.selection, session,
         &m_Program.clock);
-    m_Program.view.program = PROGRAM_MAINL;
-    m_Program.view.scene = PROGRAM_STAGE_INTRO;
+    m_Program.program = PROGRAM_MAINL;
+    m_Program.scene = PROGRAM_STAGE_INTRO;
 }
 
 static bool M_Tick(const void *const input)
 {
     const INPUT_FRAME frame = Input_Sense(input);
-    if (!m_Program.view.initialized) {
+    if (!m_Program.initialized) {
         return false;
     }
     if (!m_Program.started) {
-        Hooks_CallOnStart(&m_Program.view.session);
-        if (m_Program.view.session.mode >= SESSION_VERSUS_CPU
-            && m_Program.view.session.demo == 0) {
-            M_Selection(
-                false, m_Program.view.session.mode - SESSION_VERSUS_CPU);
+        Hooks_CallOnStart(&m_Program.session);
+        if (m_Program.session.mode >= SESSION_VERSUS_CPU
+            && m_Program.session.demo == 0) {
+            M_Selection(false, m_Program.session.mode - SESSION_VERSUS_CPU);
         } else {
             M_Opening();
         }
-        m_Program.view.program = PROGRAM_OPENING;
+        m_Program.program = PROGRAM_OPENING;
         m_Program.started = true;
     }
-    m_Program.view.ticks++;
     if (Wait_HostTick(&m_Program.clock)) {
         Hooks_CallOnVSync();
         Wait_VSync(&m_Program.clock);
@@ -143,24 +158,24 @@ static bool M_Tick(const void *const input)
     }
     bool sensed = false;
     bool quit = false;
-    const bool interface_input = m_Program.view.scene != PROGRAM_SELECTION
+    const bool interface_input = m_Program.scene != PROGRAM_SELECTION
         || Selection_GetView().kind != SELECTION_TWO_PLAYER;
-    if (m_Program.view.scene == PROGRAM_STAGE_INTRO) {
+    if (m_Program.scene == PROGRAM_STAGE_INTRO) {
         const STAGE_INTRO_EVENTS events = StageIntro_Update(&frame);
         sensed = events.sensed;
-    } else if (m_Program.view.scene == PROGRAM_SELECTION) {
+    } else if (m_Program.scene == PROGRAM_SELECTION) {
         const SELECTION_EVENTS events = Selection_Update(&frame);
         sensed = events.sensed;
         if (events.complete) {
             M_StageIntro();
             sensed = false;
         } else if (events.cancelled) {
-            if (m_Program.view.session.mode >= SESSION_VERSUS_CPU) {
-                m_Program.view.session.mode = SESSION_NONE;
+            if (m_Program.session.mode >= SESSION_VERSUS_CPU) {
+                m_Program.session.mode = SESSION_NONE;
             }
             if (m_Program.opening_started) {
                 Opening_Return();
-                m_Program.view.scene = PROGRAM_TITLE_MENU;
+                m_Program.scene = PROGRAM_TITLE_MENU;
             } else {
                 M_Opening();
             }
@@ -169,20 +184,17 @@ static bool M_Tick(const void *const input)
         const OPENING_EVENTS events = Opening_Update(&frame, true);
         sensed = events.sensed;
         quit = events.quit;
-        if (events.action != OPENING_NONE) {
-            m_Program.view.action = events.action;
-        }
         if (events.action == OPENING_STORY || events.action == OPENING_VERSUS) {
             M_Selection(events.action == OPENING_STORY, events.versus_choice);
         }
     }
     if (sensed) {
-        m_Program.view.input = frame;
+        m_Program.input = frame;
         if (interface_input) {
-            m_Program.view.input.single |= frame.players[0];
+            m_Program.input.single |= frame.players[0];
         }
     }
-    g_Settings = m_Program.view.session.options;
+    g_Settings = m_Program.session.options;
     if (quit) {
         Shell_RequestSaveSettings();
     }
@@ -200,19 +212,17 @@ static void M_Shutdown(void)
 
 void Program_GetView(PROGRAM_VIEW *const out)
 {
-    *out = m_Program.view;
-    if (m_Program.opening_started) {
-        out->opening = Opening_GetView();
-    }
-    if (m_Program.view.scene == PROGRAM_SELECTION) {
-        out->selection = Selection_GetView();
-    }
-    if (m_Program.view.scene == PROGRAM_STAGE_INTRO) {
-        out->stage_intro = StageIntro_GetView();
-    }
-    out->refreshes = m_Program.clock.edges;
-    out->count1 = m_Program.clock.count1;
-    out->count2 = m_Program.clock.count2;
+    *out = (PROGRAM_VIEW) {
+        .program = m_Program.program,
+        .input = m_Program.input,
+        .options = m_Program.session.options,
+        .seed = m_Program.session.seed,
+        .mode = m_Program.session.mode,
+        .paletted = { m_Program.session.paletted[0],
+                      m_Program.session.paletted[1] },
+        .count1 = m_Program.clock.count1,
+        .count2 = m_Program.clock.count2,
+    };
 }
 
 const GAME_DESC g_GameDesc = {

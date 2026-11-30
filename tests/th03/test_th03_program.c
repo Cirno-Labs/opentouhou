@@ -7,15 +7,24 @@
 #include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/program.h"
+#include "th03/screens/opening.h"
+#include "th03/screens/selection.h"
 
 #include "shell/null.h"
 
 static size_t m_Starts;
 static size_t m_Edges;
+static SESSION *m_Session;
+
+static void M_Capture(void *const context, SESSION *const session)
+{
+    m_Session = session;
+}
 
 static void M_Start(void *const context, SESSION *const session)
 {
     m_Starts++;
+    m_Session = session;
     session->seed = 0x12345678;
 }
 
@@ -25,8 +34,8 @@ static void M_VSync(void *const context)
     Program_GetView(&view);
     CHECK_EQ_INT(view.count1, 0);
     CHECK_EQ_INT(view.count2, m_Edges);
-    CHECK_EQ_INT(view.refreshes, m_Edges);
-    CHECK_EQ_INT(view.session.seed, 0x12345678);
+    CHECK_EQ_INT(g_Text->blink_frame, m_Edges & 127);
+    CHECK_EQ_INT(view.seed, 0x12345678);
     CHECK_EQ_INT(view.input.players[0], 0);
     CHECK_EQ_INT(view.input.players[1], 0);
     m_Edges++;
@@ -44,17 +53,13 @@ TEST(startup_ticks_and_shutdown_repeat)
         }
         PROGRAM_VIEW view;
         Program_GetView(&view);
-        CHECK(view.initialized);
-        CHECK_EQ_INT(view.ticks, 60);
-        CHECK_EQ_INT(view.refreshes, 56);
         CHECK_EQ_INT(g_Text->blink_frame, 56);
         CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
-        CHECK_EQ_INT(view.session.paletted[0], 0);
+        CHECK_EQ_INT(view.paletted[0], 0);
         for (size_t i = 0; i < 150; i++) {
             CHECK(g_GameDesc.tick(samples));
         }
-        Program_GetView(&view);
-        CHECK_EQ_INT(view.opening.phase, OPENING_IDLE);
+        CHECK_EQ_INT(Opening_GetView().phase, OPENING_IDLE);
         samples[0].cancel = true;
         bool running = true;
         for (size_t i = 0; i < 30 && running; i++) {
@@ -64,8 +69,6 @@ TEST(startup_ticks_and_shutdown_repeat)
         CHECK_EQ_INT(g_FakeShell.save_settings_requests, 1);
         g_GameDesc.shutdown();
         g_GameDesc.shutdown();
-        Program_GetView(&view);
-        CHECK(!view.initialized);
         CHECK(!g_GameDesc.tick(samples));
         NullShell_CloseFiles();
     }
@@ -111,13 +114,15 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
 
 TEST(unlocks_are_loaded_into_the_resident_session)
 {
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
     fake_CharactersUnlocked = true;
     CHECK(Result_Ignore(g_GameDesc.init()));
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    CHECK(view.session.characters_unlocked);
+    INPUT_SAMPLE input[2] = {};
+    CHECK(g_GameDesc.tick(input));
+    CHECK(m_Session->characters_unlocked);
     g_GameDesc.shutdown();
     fake_CharactersUnlocked = false;
+    Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
 }
 
@@ -144,6 +149,7 @@ TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
 
 static void M_StartVersus(void *const context, SESSION *const session)
 {
+    m_Session = session;
     session->mode = SESSION_TWO_PLAYER;
     session->demo = 0;
 }
@@ -157,19 +163,17 @@ TEST(versus_restart_skips_title_and_cancel_returns_to_cold_title)
     CHECK(g_GameDesc.tick(input));
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    CHECK_EQ_INT(view.scene, PROGRAM_SELECTION);
-    CHECK_EQ_INT(view.selection.kind, SELECTION_TWO_PLAYER);
-    CHECK(!view.session.cpu[0]);
-    CHECK(!view.session.cpu[1]);
+    CHECK_EQ_INT(Selection_GetView().kind, SELECTION_TWO_PLAYER);
+    CHECK(!m_Session->cpu[0]);
+    CHECK(!m_Session->cpu[1]);
     input[0].cancel = true;
     for (size_t i = 0; i < 55; i++) {
         CHECK(g_GameDesc.tick(input));
     }
     Program_GetView(&view);
-    CHECK_EQ_INT(view.scene, PROGRAM_TITLE_MENU);
-    CHECK_EQ_INT(view.session.mode, SESSION_NONE);
-    CHECK(view.session.fast_title);
-    CHECK_EQ_INT(view.opening.phase, OPENING_TITLE);
+    CHECK_EQ_INT(view.mode, SESSION_NONE);
+    CHECK(m_Session->fast_title);
+    CHECK_EQ_INT(Opening_GetView().phase, OPENING_TITLE);
     g_GameDesc.shutdown();
     Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
@@ -178,6 +182,7 @@ TEST(versus_restart_skips_title_and_cancel_returns_to_cold_title)
 TEST(main_story_handoff_and_cancel_resume_the_opening_process)
 {
     FakeShell_Reset();
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
     CHECK(Result_Ignore(g_GameDesc.init()));
     INPUT_SAMPLE input[2] = {};
     for (size_t i = 0; i < 210; i++) {
@@ -189,28 +194,28 @@ TEST(main_story_handoff_and_cancel_resume_the_opening_process)
         CHECK(g_GameDesc.tick(input));
     }
     Program_GetView(&view);
-    CHECK_EQ_INT(view.scene, PROGRAM_SELECTION);
-    CHECK_EQ_INT(view.selection.kind, SELECTION_STORY);
-    CHECK_EQ_INT(view.session.mode, SESSION_STORY);
-    CHECK_EQ_INT(view.session.paletted[1], 255);
-    CHECK(view.session.cpu[1]);
-    CHECK(!view.session.cpu[0]);
+    CHECK_EQ_INT(Selection_GetView().kind, SELECTION_STORY);
+    CHECK_EQ_INT(view.mode, SESSION_STORY);
+    CHECK_EQ_INT(view.paletted[1], 255);
+    CHECK(m_Session->cpu[1]);
+    CHECK(!m_Session->cpu[0]);
     input[0].ok = false;
     input[0].cancel = true;
     for (size_t i = 0; i < 45; i++) {
         CHECK(g_GameDesc.tick(input));
     }
     Program_GetView(&view);
-    CHECK_EQ_INT(view.scene, PROGRAM_TITLE_MENU);
-    CHECK_EQ_INT(view.session.mode, SESSION_STORY);
-    CHECK(view.session.fast_title);
+    CHECK_EQ_INT(view.mode, SESSION_STORY);
+    CHECK(m_Session->fast_title);
     g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
 }
 
-TEST(story_selection_completes_into_mainl_with_a_fresh_clock_and_input)
+TEST(story_selection_completes_into_mainl_with_fresh_replay_clock_and_input)
 {
     FakeShell_Reset();
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
     CHECK(Result_Ignore(g_GameDesc.init()));
     INPUT_SAMPLE input[2] = {};
     for (size_t i = 0; i < 210; i++) {
@@ -224,21 +229,20 @@ TEST(story_selection_completes_into_mainl_with_a_fresh_clock_and_input)
     input[0].shot = true;
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    CHECK_EQ_INT(view.scene, PROGRAM_SELECTION);
-    for (size_t i = 0; i < 200 && view.scene == PROGRAM_SELECTION; i++) {
+    for (size_t i = 0; i < 200 && view.paletted[1] == 255; i++) {
         CHECK(g_GameDesc.tick(input));
         Program_GetView(&view);
     }
-    CHECK_EQ_INT(view.scene, PROGRAM_STAGE_INTRO);
     CHECK_EQ_INT(view.program, PROGRAM_MAINL);
-    CHECK_EQ_INT(view.session.paletted[0], 1);
-    CHECK_EQ_INT(view.session.paletted[1], view.session.opponents[0]);
-    CHECK(Session_Character(view.session.paletted[1]) >= 0);
+    CHECK_EQ_INT(view.paletted[0], 1);
+    CHECK_EQ_INT(view.paletted[1], m_Session->opponents[0]);
+    CHECK(Session_Character(view.paletted[1]) >= 0);
     CHECK_EQ_INT(view.count1, 0);
     CHECK_EQ_INT(view.count2, 0);
     CHECK_EQ_INT(view.input.single, 0);
     CHECK_EQ_INT(view.input.players[0], 0);
     CHECK_EQ_INT(g_FakeShell.save_settings_requests, 1);
     g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();
 }

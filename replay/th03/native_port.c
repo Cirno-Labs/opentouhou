@@ -41,13 +41,13 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_single] = view.input.single;
     row[TH03_COLUMN_p1_input] = view.input.players[0];
     row[TH03_COLUMN_p2_input] = view.input.players[1];
-    row[TH03_COLUMN_seed] = view.session.seed;
-    row[TH03_COLUMN_mode] = view.session.mode;
-    row[TH03_COLUMN_p1_character] = view.session.paletted[0];
-    row[TH03_COLUMN_p2_character] = view.session.paletted[1];
-    row[TH03_COLUMN_rank] = (uint32_t)view.session.options.rank;
-    row[TH03_COLUMN_music] = (uint32_t)view.session.options.music;
-    row[TH03_COLUMN_keys] = (uint32_t)view.session.options.keys;
+    row[TH03_COLUMN_seed] = view.seed;
+    row[TH03_COLUMN_mode] = view.mode;
+    row[TH03_COLUMN_p1_character] = view.paletted[0];
+    row[TH03_COLUMN_p2_character] = view.paletted[1];
+    row[TH03_COLUMN_rank] = (uint32_t)view.options.rank;
+    row[TH03_COLUMN_music] = (uint32_t)view.options.music;
+    row[TH03_COLUMN_keys] = (uint32_t)view.options.keys;
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
     row[TH03_COLUMN_reference_profile] = TH03_REFERENCE_PROFILE_HDI;
 }
