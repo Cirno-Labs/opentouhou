@@ -44,6 +44,12 @@ RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores);
 // Unlocks Chiyuri and Yumemi when any rank has the clear marker 99.
 bool Saves_CharactersUnlocked(const HIGH_SCORES *scores);
 
+// Prepares one rank for persistence with three master-LCG draws. A stage 99
+// clear with all three credits remaining sets its persistent unlock marker.
+void Saves_PrepareSection(
+    HIGH_SCORE_SECTION *section, uint32_t *seed, uint8_t stage,
+    uint8_t credits);
+
 // Imports the original YUME.CFG only when config.ini is absent. An empty
 // config.ini blocks import. DOS process bytes have no native meaning.
 // A missing original file succeeds without changing settings.

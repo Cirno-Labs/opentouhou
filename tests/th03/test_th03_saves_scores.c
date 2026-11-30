@@ -313,3 +313,35 @@ TEST(failed_temporary_file_creation_keeps_the_previous_scores)
     Mem_Free(path);
     M_Close(&fixture);
 }
+
+TEST(preparing_a_rank_draws_three_keys_and_marks_only_an_uncontinued_clear)
+{
+    FIXTURE fixture = M_Open(true);
+    HIGH_SCORES scores;
+    CHECK(Result_Ignore(
+        Saves_LoadScores(fixture.original, fixture.user, &scores)));
+    for (uint8_t credits = 0; credits <= 3; credits++) {
+        HIGH_SCORE_SECTION *const section = &scores.sections[credits];
+        uint32_t seed = 0x12345678;
+        Saves_PrepareSection(section, &seed, 99, credits);
+        CHECK_EQ_INT(seed, 0x3f10cd47);
+        CHECK_EQ_INT(section->keys[0], 0x5e);
+        CHECK_EQ_INT(section->keys[1], 0x0e);
+        CHECK_EQ_INT(section->reserved, 0x10);
+        CHECK_EQ_INT(section->cleared, credits == 3 ? 99 : 18);
+    }
+    CHECK(Result_Ignore(Saves_SaveScores(fixture.user, &scores)));
+    HIGH_SCORES loaded;
+    CHECK(Result_Ignore(
+        Saves_LoadScores(fixture.original, fixture.user, &loaded)));
+    CHECK(Saves_CharactersUnlocked(&loaded));
+    for (uint8_t rank = 0; rank < 4; rank++) {
+        CHECK_EQ_INT(loaded.sections[rank].cleared, rank == 3 ? 99 : 18);
+    }
+    uint32_t seed = 1;
+    Saves_PrepareSection(&loaded.sections[0], &seed, 8, 3);
+    CHECK_EQ_INT(loaded.sections[0].cleared, 18);
+    Saves_PrepareSection(&loaded.sections[3], &seed, 4, 0);
+    CHECK_EQ_INT(loaded.sections[3].cleared, 99);
+    M_Close(&fixture);
+}

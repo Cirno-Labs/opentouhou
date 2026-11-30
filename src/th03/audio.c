@@ -4,9 +4,19 @@
 
 #include <string.h>
 
+#define M_TIMER_A_PERIOD 737280
+#define M_SAMPLE_PERIOD 832
+
 static struct {
     PMD *pmd;
+    PMD_OUTPUT *output;
     const MUSIC_ASSETS *songs;
+    uint64_t rendered;
+    uint64_t faded;
+    uint32_t phase;
+    uint8_t timer_a;
+    uint8_t volume;
+    uint8_t speed;
     bool on;
     bool loaded;
 } m_Music;
@@ -26,18 +36,58 @@ static uint8_t m_Playing = 255;
 static uint8_t m_Frame;
 
 void Audio_InitMusic(
-    PMD *const pmd, const MUSIC_ASSETS *const songs, const bool on)
+    PMD *const pmd, PMD_OUTPUT *const output, const MUSIC_ASSETS *const songs,
+    const bool on)
 {
     memset(&m_Music, 0, sizeof(m_Music));
     m_Music.pmd = pmd;
+    m_Music.output = output;
     m_Music.songs = songs;
     m_Music.on = on;
+}
+
+RESULT Audio_Advance(const uint64_t elapsed_microseconds)
+{
+    if (m_Music.pmd == nullptr) {
+        return OK;
+    }
+    const uint64_t units = elapsed_microseconds / 1000 * (48 * M_SAMPLE_PERIOD)
+        + elapsed_microseconds % 1000 * (48 * M_SAMPLE_PERIOD) / 1000;
+    if (units > m_Music.faded) {
+        const uint64_t time = m_Music.phase + units - m_Music.faded;
+        uint64_t overflows = time / M_TIMER_A_PERIOD;
+        m_Music.phase = (uint32_t)(time % M_TIMER_A_PERIOD);
+        m_Music.faded = units;
+        while (overflows-- != 0) {
+            m_Music.timer_a++;
+            if ((m_Music.timer_a & 7) == 0 && m_Music.speed != 0) {
+                const unsigned volume =
+                    (unsigned)m_Music.volume + m_Music.speed;
+                if (volume > 255) {
+                    m_Music.volume = 255;
+                    m_Music.speed = 0;
+                } else {
+                    m_Music.volume = (uint8_t)volume;
+                }
+            }
+        }
+    }
+    const uint64_t target = elapsed_microseconds / 1000 * 48
+        + elapsed_microseconds % 1000 * 48 / 1000;
+    if (target > m_Music.rendered) {
+        MUST(PmdOutput_Render(
+            m_Music.output, m_Music.pmd, target - m_Music.rendered));
+        m_Music.rendered = target;
+    }
+    return OK;
 }
 
 void Audio_LoadSong(const MUSIC_ID song)
 {
     if (m_Music.pmd != nullptr) {
         ASSERT(song >= 0 && song < MUSIC_COUNT);
+        m_Music.volume = 255;
+        m_Music.speed = 0;
         Pmd_Load(m_Music.pmd, m_Music.songs->songs[song]);
         m_Music.loaded = true;
     }
@@ -46,6 +96,7 @@ void Audio_LoadSong(const MUSIC_ID song)
 void Audio_StartSong(void)
 {
     if (m_Music.pmd != nullptr && m_Music.on && m_Music.loaded) {
+        m_Music.timer_a = m_Music.volume = m_Music.speed = 0;
         Pmd_Start(m_Music.pmd);
     }
 }
@@ -53,6 +104,8 @@ void Audio_StartSong(void)
 void Audio_StopSong(void)
 {
     if (m_Music.pmd != nullptr && m_Music.on) {
+        m_Music.volume = 255;
+        m_Music.speed = 0;
         Pmd_Stop(m_Music.pmd);
     }
 }
@@ -69,6 +122,20 @@ void Audio_RestartMusic(const bool on)
     Audio_StopSong();
     m_Music.on = on;
     Audio_StartSong();
+}
+
+void Audio_FadeSong(const uint8_t speed)
+{
+    ASSERT(speed != 0 && speed < 128);
+    if (m_Music.pmd != nullptr && m_Music.on) {
+        m_Music.speed = speed;
+        Pmd_Fade(m_Music.pmd, (int8_t)speed);
+    }
+}
+
+bool Audio_SongFaded(void)
+{
+    return m_Music.pmd == nullptr || !m_Music.on || m_Music.volume == 255;
 }
 
 void Audio_InitEffects(PMD *const pmd)

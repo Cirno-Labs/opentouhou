@@ -17,9 +17,9 @@
 // Samples cover process counters, resident options and characters, sensed
 // keyboard masks and clock metadata, plus MAIN frame counters and RNG seed,
 // cursor and ring checksum. Complete frames are compared separately. Battle
-// observations exclude individual owner pools. Native effect synthesis uses
-// this canonical frame clock. Audio parity requires a separate profile with
-// measured driver and service clocks.
+// observations exclude individual owner pools. Native synthesis and fade
+// queries use this canonical frame clock. Music-dependent scene waits and
+// audio parity require a separate profile with measured driver/service clocks.
 
 #include "replay/harness/game.h"
 #include "replay/th03/fields.h"
