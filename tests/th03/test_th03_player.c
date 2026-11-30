@@ -34,6 +34,7 @@ typedef struct {
     BFNT patterns[2];
     const BFNT *banks[2];
     PI_IMAGE enemy;
+    BFNT rings;
 } FIXTURE;
 
 static FIXTURE M_Fixture(ARENA *const arena)
@@ -57,6 +58,13 @@ static FIXTURE M_Fixture(ARENA *const arena)
             .pixels = pixels,
         };
     }
+    fixture.rings = (BFNT) {
+        .width = 32,
+        .height = 16,
+        .count = 16,
+        .bits_per_pixel = 4,
+        .pixels = Arena_AllocZ(arena, 16 * 32 * 16),
+    };
     return fixture;
 }
 
@@ -86,7 +94,8 @@ static void M_Draw(FIXTURE *const fixture)
     fixture->banks[1] = &fixture->patterns[1];
     const int16_t shifts[2] = { 0, 0 };
     Video_Clear();
-    Player_Draw(fixture->banks, &fixture->enemy, shifts);
+    Player_Draw(
+        fixture->banks, &fixture->rings, &fixture->enemy, shifts, 0, false);
 }
 
 static void M_CheckPose(
@@ -203,7 +212,8 @@ TEST(normal_draw_uses_current_foreground_shift_and_does_not_advance_state)
     M_Draw(&fixture);
     const int16_t shifts[2] = { 6, -6 };
     Video_Clear();
-    Player_Draw(fixture.banks, &fixture.enemy, shifts);
+    Player_Draw(
+        fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, false);
     M_CheckPose(0, 150, 160, 1);
     M_CheckPose(1, 458, 160, 3);
     M_Draw(&fixture);
@@ -492,7 +502,8 @@ TEST(loss_origin_captures_the_incoming_shift_before_applying_the_live_shake)
     fixture.banks[0] = &fixture.patterns[0];
     fixture.banks[1] = &fixture.patterns[1];
     Video_Clear();
-    Player_Draw(fixture.banks, &fixture.enemy, shifts);
+    Player_Draw(
+        fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, false);
     for (size_t y = 0; y < 200; y++) {
         for (size_t x = 0; x < 320; x++) {
             CHECK_EQ_INT(
@@ -529,7 +540,8 @@ TEST(simultaneous_loss_starts_share_the_second_players_explosion_origin)
     fixture.banks[0] = &fixture.patterns[0];
     fixture.banks[1] = &fixture.patterns[1];
     Video_Clear();
-    Player_Draw(fixture.banks, &fixture.enemy, shifts);
+    Player_Draw(
+        fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, false);
     for (size_t y = 0; y < 200; y++) {
         for (size_t x = 0; x < 640; x++) {
             CHECK_EQ_INT(
@@ -546,4 +558,106 @@ void Audio_ResetEffects(void)
 
 void Audio_UpdateEffects(void)
 {
+}
+
+TEST(glow_uses_the_back_page_and_current_protection_after_the_hit_phase)
+{
+    ARENA arena;
+    FIXTURE fixture = M_Fixture(&arena);
+    M_Begin(0);
+    fixture.banks[0] = &fixture.patterns[0];
+    fixture.banks[1] = &fixture.patterns[1];
+    const int16_t shifts[2] = { 6, -6 };
+    Player_Draw(fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, true);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 150], 2);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 458], 4);
+    Video_Clear();
+    Player_Draw(
+        fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, false);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 150], 1);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 458], 3);
+    M_Advance(0, 50);
+    Collision_Init();
+    Effects_Init();
+    M_Wall(0);
+    SESSION session = M_Session();
+    CHECK(Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    Video_Clear();
+    Player_Draw(fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, true);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 150], 2);
+    Arena_Free(&arena);
+}
+
+TEST(charge_rings_select_all_four_levels_and_four_draw_cels_without_mutation)
+{
+    ARENA arena;
+    FIXTURE fixture = M_Fixture(&arena);
+    uint8_t *const pixels = Arena_Alloc(&arena, 16 * 32 * 16);
+    fixture.rings.pixels = pixels;
+    for (uint8_t image = 0; image < 16; image++) {
+        memset(pixels + image * 32 * 16, image % 15 + 1, 32 * 16);
+    }
+    fixture.banks[0] = &fixture.patterns[0];
+    fixture.banks[1] = &fixture.patterns[1];
+    const int16_t shifts[2] = { 0, 0 };
+    const uint16_t updates[] = { 7, 8, 32, 64, 128 };
+    for (uint8_t level = 0; level < 5; level++) {
+        M_Begin(0);
+        for (uint8_t i = 0; i < 16; i++) {
+            Player_AddGauge(0, 255);
+        }
+        for (uint16_t frame = 0; frame < updates[level]; frame++) {
+            M_Update(0, GAME_KEY_SHOT, &m_Random);
+        }
+        const PLAYER_HUD before = Player_GetHud(0);
+        for (uint16_t frame = 0; frame < 16; frame++) {
+            Video_Clear();
+            Player_Draw(
+                fixture.banks, &fixture.rings, &fixture.enemy, shifts, frame,
+                false);
+            const uint8_t color =
+                level == 0 ? 0 : ((level - 1) * 4 + frame / 4) % 15 + 1;
+            CHECK_EQ_INT(g_Video->pages[0][153 * 640 + 144], color);
+            CHECK_EQ_INT(
+                g_Video->pages[0][160 * 640 + 144], level == 0 ? 1 : color);
+            CHECK_EQ_INT(g_Video->pages[0][169 * 640 + 144], 1);
+            CHECK_EQ_INT(Player_GetHud(0).gauge_charged, before.gauge_charged);
+            CHECK_EQ_INT(
+                Player_GetHud(0).gauge_available, before.gauge_available);
+        }
+    }
+    Arena_Free(&arena);
+}
+
+TEST(hyper_draws_its_own_glow_instead_of_the_invincibility_glow)
+{
+    ARENA arena;
+    FIXTURE fixture = M_Fixture(&arena);
+    M_Begin(0);
+    Effects_Init();
+    const GFX_COLOR palette[16] = {};
+    for (uint8_t bomb = 0; bomb < 2; bomb++) {
+        CHECK(M_Update(0, GAME_KEY_BOMB, &m_Random).spent_bomb);
+        for (uint16_t frame = 0; frame < 180; frame++) {
+            Bomb_Update(0, &m_Random, palette);
+            M_Update(0, 0, &m_Random);
+        }
+    }
+    for (uint8_t i = 0; i < 16; i++) {
+        Player_AddGauge(0, 255);
+    }
+    const PLAYER_ACTION action = M_Update(0, GAME_KEY_BOMB, &m_Random);
+    CHECK(action.damage_all);
+    CHECK(!action.spent_bomb);
+    fixture.banks[0] = &fixture.patterns[0];
+    fixture.banks[1] = &fixture.patterns[1];
+    const int16_t shifts[2] = { 0, 0 };
+    Video_Clear();
+    Player_Draw(fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, true);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 144], 3);
+    Video_Clear();
+    Player_Draw(
+        fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, false);
+    CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 144], 1);
+    Arena_Free(&arena);
 }

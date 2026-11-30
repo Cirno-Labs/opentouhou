@@ -22,7 +22,16 @@ typedef struct {
 typedef struct {
     bool suppress_collision;
     bool damage_all;
+    bool spent_bomb;
 } PLAYER_ACTION;
+
+typedef struct {
+    uint16_t gauge_available;
+    uint16_t gauge_charged;
+    int8_t halfhearts;
+    uint8_t bombs;
+    bool hyper_active;
+} PLAYER_HUD;
 
 typedef struct {
     uint8_t halfhearts;
@@ -71,6 +80,9 @@ PLAYER_LOSS Player_UpdateLoss(
 
 MATH16_VECTOR Player_GetCenter(uint8_t player);
 
+// Supplies the counters and gauge state drawn by HUD.
+PLAYER_HUD Player_GetHud(uint8_t player);
+
 // Adds available gauge up to 4080 outside Hyper. Round retries retain it.
 void Player_AddGauge(uint8_t player, uint8_t amount);
 
@@ -87,9 +99,9 @@ void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
 // Invalid and idle input clear velocity; only valid input moves the center.
 bool Player_Move(uint8_t player, uint16_t direction);
 
-// Draws normal poses from the selected nine-cell 32x32 CH.BF2 banks or
-// the shared explosion's three rings from ENEMYxx.PI, in player order.
-// Excludes invincibility overlays and charged-gauge rings; reads state only.
+// Draws both base poses or loss explosions, then both glow and charge
+// overlays. Uses nine-cell 32x32 CH.BF2 banks and 16-cell 32x16 ZIKICW.BF2.
+// page_back selects protected glow poses; drawing does not advance state.
 void Player_Draw(
-    const BFNT *const patterns[2], const PI_IMAGE *enemy,
-    const int16_t foreground_shift[2]);
+    const BFNT *const patterns[2], const BFNT *rings, const PI_IMAGE *enemy,
+    const int16_t foreground_shift[2], uint16_t result_frame, bool page_back);

@@ -443,6 +443,7 @@ PLAYER_ACTION Player_Update(
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
     PLAYER_ACTION action = {};
+    const uint8_t bombs = player->bombs;
     if (player->invincibility != 0) {
         player->invincibility--;
     }
@@ -508,6 +509,7 @@ PLAYER_ACTION Player_Update(
         }
     }
     M_Pose(player);
+    action.spent_bomb = player->bombs != bombs;
     return action;
 }
 
@@ -633,8 +635,9 @@ bool Player_Move(const uint8_t index, const uint16_t direction)
 }
 
 void Player_Draw(
-    const BFNT *const patterns[2], const PI_IMAGE *const enemy,
-    const int16_t foreground_shift[2])
+    const BFNT *const patterns[2], const BFNT *const rings,
+    const PI_IMAGE *const enemy, const int16_t foreground_shift[2],
+    const uint16_t result_frame, const bool page_back)
 {
     const CLIP clip = { 0, 0, 639, 399 };
     for (uint8_t i = 0; i < 2; i++) {
@@ -647,6 +650,9 @@ void Player_Draw(
             if (player->lose_time != 255) {
                 M_DrawLoss(i, enemy, foreground_shift[i]);
             }
+            continue;
+        }
+        if (page_back && (player->hyper_active || player->invincibility != 0)) {
             continue;
         }
         const SPRITE_VIEW sprite = {
@@ -662,4 +668,44 @@ void Player_Draw(
                 + foreground_shift[i]),
             Math16_ToPixel(player->center.y) - 16, -1, DRAW_REPLACE, 0xffff);
     }
+    for (uint8_t i = 0; i < 2; i++) {
+        const PLAYER *const player = &m_Players.players[i];
+        if (player->lose_time != 0) {
+            continue;
+        }
+        const int16_t left = Math16_Wrap(
+            i * 320 + Math16_ToPixel(player->center.x) + foreground_shift[i]);
+        const int16_t top = player->center.y >= 0
+            ? player->center.y / 32
+            : -((-player->center.y + 31) / 32);
+        if (page_back && (player->hyper_active || player->invincibility != 0)) {
+            const uint8_t glow = player->hyper_active ? 2 : 1;
+            Draw_Pattern(
+                patterns[i], player->movement_cel * 3 + glow, left, top - 8);
+        }
+        if (player->gauge_charged >= 256) {
+            ASSERT(
+                rings->width == 32 && rings->height == 16
+                && rings->count == 16);
+            const uint8_t level = player->gauge_charged < 1024 ? 0
+                : player->gauge_charged < 2048                 ? 4
+                : player->gauge_charged < 4080                 ? 8
+                                                               : 12;
+            Draw_Pattern(
+                rings, level + ((result_frame >> 2) & 3), left, top - 15);
+        }
+    }
+}
+
+PLAYER_HUD Player_GetHud(const uint8_t player)
+{
+    ASSERT(player < 2);
+    const PLAYER *const state = &m_Players.players[player];
+    return (PLAYER_HUD) {
+        .gauge_available = state->gauge_available,
+        .gauge_charged = state->gauge_charged,
+        .halfhearts = state->halfhearts,
+        .bombs = state->bombs,
+        .hyper_active = state->hyper_active,
+    };
 }

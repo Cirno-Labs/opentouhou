@@ -9,8 +9,27 @@
 #include "th03/session.h"
 
 #include "pc98/zun/bfnt.h"
+#include "pc98/zun/pi.h"
 
 void Hud_Init(void);
+
+// Clears all text to reversed black and makes both fields transparent white.
+void Hud_Wipe(void);
+
+// Writes the current Player counters. Bombs clear exactly one trailing cell.
+void Hud_DrawHearts(const TEXT_GLYPH gaiji[256], uint8_t player);
+void Hud_DrawBombs(const TEXT_GLYPH gaiji[256], uint8_t player);
+
+// Writes round-win symbols without clearing older cells.
+void Hud_DrawWins(const TEXT_GLYPH gaiji[256], uint8_t player, uint8_t wins);
+
+// Writes both players' counters and attack levels, then story lives.
+void Hud_DrawStatic(
+    const TEXT_GLYPH gaiji[256], const SESSION *session, const uint8_t wins[2]);
+
+// Restores the ENEMY picture's gauge strips, Hyper highlights and both bars.
+// Run once per actual battle draw before scores and warning portraits.
+void Hud_DrawGauges(const PI_IMAGE *enemy, uint16_t result_frame);
 
 // Writes the story life symbols from right to left without clearing old cells.
 void Hud_DrawLives(const TEXT_GLYPH gaiji[256], uint8_t lives);

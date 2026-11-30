@@ -132,7 +132,7 @@ static void M_FillGauge(void)
 
 static void M_SpendBomb(void)
 {
-    M_Tick(GAME_KEY_BOMB);
+    CHECK(M_Tick(GAME_KEY_BOMB).spent_bomb);
     CHECK(Bomb_IsActive(0));
     M_Advance(180, 0);
     CHECK(!Bomb_IsActive(0));
@@ -192,7 +192,9 @@ TEST(hyper_entry_and_end_keep_their_delays_and_effective_movement_speeds)
         M_SpendBomb();
         M_SpendBomb();
         M_FillGauge();
-        CHECK(M_Tick(GAME_KEY_BOMB).damage_all);
+        const PLAYER_ACTION hyper = M_Tick(GAME_KEY_BOMB);
+        CHECK(hyper.damage_all);
+        CHECK(!hyper.spent_bomb);
         CHECK_EQ_INT(m_HyperCount, 0);
         const int16_t start = Player_GetCenter(0).x;
         M_Tick(GAME_KEY_RIGHT);
