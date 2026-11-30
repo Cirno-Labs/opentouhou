@@ -99,6 +99,13 @@ static void M_Position(PLAYER *const player)
     player->center = (MATH16_VECTOR) { x, y };
 }
 
+static void M_Pose(PLAYER *const player)
+{
+    player->movement_cel = m_Players.velocity.x == 0 ? 0
+        : m_Players.velocity.x < 0                   ? 1
+                                                     : 2;
+}
+
 void Player_Init(const uint8_t characters[2])
 {
     memset(&m_Players, 0, sizeof(m_Players));
@@ -143,9 +150,31 @@ void Player_UpdateMovement(const uint8_t index, const uint16_t keys)
     if (first) {
         player->movement_last = movement;
     }
-    player->movement_cel = m_Players.velocity.x == 0 ? 0
-        : m_Players.velocity.x < 0                   ? 1
-                                                     : 2;
+    M_Pose(player);
+}
+
+MATH16_VECTOR Player_GetCenter(const uint8_t player)
+{
+    ASSERT(player < 2);
+    return m_Players.players[player].center;
+}
+
+void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)
+{
+    ASSERT(player < 2);
+    m_Players.players[player].center = center;
+}
+
+bool Player_Move(const uint8_t index, const uint16_t direction)
+{
+    ASSERT(index < 2);
+    PLAYER *const player = &m_Players.players[index];
+    const MOVE_RESULT result = M_Move(direction, player->speed);
+    if (result == MOVE_VALID) {
+        M_Position(player);
+    }
+    M_Pose(player);
+    return result == MOVE_VALID;
 }
 
 void Player_DrawNormal(
