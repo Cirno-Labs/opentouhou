@@ -414,6 +414,27 @@ TEST(word_copy_swaps_bytes_across_parity_and_masks_planes)
     Arena_Free(&arena);
 }
 
+TEST(copy_latch_keeps_the_last_word_read_in_destination_byte_order)
+{
+    ARENA arena;
+    M_Init(&arena);
+    for (uint32_t i = 0; i < 24; i++) {
+        TestVideo_Set(0, 80 + i, (uint8_t)i, 1);
+    }
+    Video_CopyWord(300, 10, 0, 255);
+    Video_CopyWord(400, 11, 255, 0);
+    for (uint32_t i = 0; i < 16; i++) {
+        CHECK_EQ_INT(g_Video->copy_latch[i], 8 + (i ^ 8));
+    }
+    Video_WriteCopyLatch(500);
+    Video_WriteCopyLatch(601);
+    for (uint32_t i = 0; i < 16; i++) {
+        CHECK_EQ_INT(g_Video->pages[0][4000 + i], g_Video->copy_latch[i]);
+        CHECK_EQ_INT(g_Video->pages[0][4808 + i], g_Video->copy_latch[i ^ 8]);
+    }
+    Arena_Free(&arena);
+}
+
 TEST(mask_restore_copies_only_set_pixels_from_page_one)
 {
     ARENA arena;

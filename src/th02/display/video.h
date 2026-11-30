@@ -25,6 +25,9 @@ typedef struct {
     uint16_t first_address;
     uint16_t second_address;
     GFX_COLOR palette[16];
+    // The pixels of the word that the last Video_CopyWord read, as an even
+    // destination takes them.
+    uint8_t copy_latch[16];
 } VIDEO;
 
 // The pages and the other fields change only through the Video_ and Draw_
@@ -70,6 +73,10 @@ void Video_CopyRect(
 // An odd distance swaps the two bytes, as word-aligned VRAM access does.
 void Video_CopyWord(
     uint16_t destination, uint16_t source, uint8_t keep, uint8_t take);
+
+// Writes copy_latch to a byte offset of the drawing page, as any write does
+// while the EGC copies.
+void Video_WriteCopyLatch(uint16_t destination);
 
 // Restores the set pixels of a 16x16 mask from page 1 to page 0.
 void Video_RestoreMask16(const uint16_t rows[16], int16_t left, int16_t top);
