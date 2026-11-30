@@ -1,7 +1,7 @@
 #pragma once
 
-// Holds native music/rank options and original key-mode metadata for replay.
-// Physical device bindings belong to core/input.
+// Holds native music/rank options and process-local DOS key-mode metadata.
+// Native config excludes key mode; physical bindings belong to core/input.
 
 #include "core/config.h"
 

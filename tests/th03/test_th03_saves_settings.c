@@ -125,3 +125,31 @@ TEST(invalid_lengths_and_options_leave_settings_unchanged)
     }
     M_Close(&fixture);
 }
+
+TEST(native_settings_restart_excludes_transient_dos_key_mode)
+{
+    FIXTURE fixture = M_Open();
+    const uint8_t bytes[] = { 1, 2, 3, 0, 0, 0, 0, 0 };
+    M_Write(fixture.original, "YUME.CFG", bytes, sizeof(bytes));
+    SETTINGS imported = {};
+    CHECK(Result_Ignore(M_Import(&fixture, &imported)));
+    CHECK_EQ_INT(imported.keys, 2);
+    INI *ini;
+    CHECK(Result_Ignore(Ini_Parse("", 0, &g_HeapAllocator, &ini)));
+    Config_Save(&g_SettingsSchema, ini, &imported);
+    CHECK(Ini_Get(ini, "game", "keys") == nullptr);
+    char *const path = TestDir_Join(fixture.user, "config.ini");
+    CHECK(Result_Ignore(Ini_Save(ini, path)));
+    Ini_Free(ini);
+    CHECK(Result_Ignore(Ini_Load(path, &g_HeapAllocator, &ini)));
+    SETTINGS restarted = {};
+    Config_Load(&g_SettingsSchema, ini, &restarted);
+    CHECK_EQ_INT(restarted.music, 1);
+    CHECK_EQ_INT(restarted.rank, 3);
+    CHECK_EQ_INT(restarted.keys, 0);
+    CHECK(Result_Ignore(M_Import(&fixture, &restarted)));
+    CHECK_EQ_INT(restarted.keys, 0);
+    Ini_Free(ini);
+    Mem_Free(path);
+    M_Close(&fixture);
+}

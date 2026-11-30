@@ -8,6 +8,8 @@ bool fake_CharactersUnlocked;
 bool fake_ImportSettings;
 bool fake_ScoresFailure;
 uint32_t fake_ScoresSaved;
+uint32_t fake_SavedScore;
+char fake_SavedName[9];
 
 RESULT Saves_ImportSettings(
     VFS *const original_files, const VFS *const user_files,
@@ -46,6 +48,10 @@ bool Saves_CharactersUnlocked(const HIGH_SCORES *const scores)
 RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
 {
     fake_ScoresSaved++;
+    fake_SavedScore = scores->sections[0].records[0].score;
+    memcpy(
+        fake_SavedName, scores->sections[0].records[0].name,
+        sizeof(fake_SavedName));
     return OK;
 }
 

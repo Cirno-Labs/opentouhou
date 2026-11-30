@@ -9,3 +9,6 @@ extern bool fake_ImportSettings;
 extern bool fake_ScoresFailure;
 
 extern uint32_t fake_ScoresSaved;
+
+extern uint32_t fake_SavedScore;
+extern char fake_SavedName[9];

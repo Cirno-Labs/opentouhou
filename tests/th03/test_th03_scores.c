@@ -58,9 +58,13 @@ static void M_Init(FIXTURE *const fixture)
     CHECK(Result_Ignore(
         Scores_LoadAssets(nullptr, nullptr, allocator, &fixture->assets)));
     memset((uint8_t *)fixture->assets.background.pixels, 2, 640 * 400);
-    uint8_t *const glyphs = (uint8_t *)fixture->assets.alphabet[1].pixels;
-    for (size_t glyph = 0; glyph < 49; glyph++) {
-        glyphs[glyph * 32 * 32] = 1 + glyph % 15;
+    for (size_t bank = 0; bank < 2; bank++) {
+        uint8_t *const glyphs =
+            (uint8_t *)fixture->assets.alphabet[bank].pixels;
+        for (size_t glyph = 0; glyph < 49; glyph++) {
+            glyphs[glyph * 32 * 32] =
+                bank == 1 ? 1 + glyph % 15 : 4 + glyph % 3;
+        }
     }
     TEXT_GLYPH *const label = Arena_AllocZ(&fixture->arena, sizeof(*label));
     label->advance = 8;
@@ -188,5 +192,166 @@ TEST(existing_credits_skip_the_music_fade_and_all_ranks_keep_their_clear_state)
         CHECK_EQ_INT(
             fixture.scores.sections[rank].keys[0], rank == 2 ? 0x5e : 0);
     }
+    Arena_Free(&fixture.arena);
+}
+
+static void M_Run(FIXTURE *const fixture, const uint32_t score)
+{
+    fixture->session.stage = 4;
+    fixture->session.credits = 3;
+    fixture->session.paletted[0] = 1;
+    uint32_t digits = score;
+    for (size_t digit = 0; digit < 8; digit++) {
+        fixture->session.scores[0][digit] = digits % 10;
+        digits /= 10;
+    }
+    for (size_t place = 0; place < 10; place++) {
+        fixture->scores.sections[0].records[place].score =
+            1000 - (uint32_t)place * 100;
+        fixture->scores.sections[0].records[place].leading_digit =
+            (uint8_t)place;
+    }
+}
+
+static void M_Entry(FIXTURE *const fixture)
+{
+    M_Begin(fixture);
+    for (size_t edge = 0; edge < 35; edge++) {
+        M_Edge(fixture, 0);
+    }
+}
+
+static void M_Key(FIXTURE *const fixture, const uint16_t keys)
+{
+    M_Edge(fixture, keys);
+    M_Edge(fixture, 0);
+}
+
+TEST(insertion_keeps_equal_score_order_and_copies_complete_records)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Run(&fixture, 500);
+    fixture.session.credits = 0;
+    fixture.session.paletted[0] = 5;
+    fixture.session.stage = 99;
+    fixture.scores.sections[0].records[5].continues = 1;
+    const HIGH_SCORE_RECORD displaced = fixture.scores.sections[0].records[6];
+    M_Begin(&fixture);
+    const HIGH_SCORE_SECTION *const section = &fixture.scores.sections[0];
+    CHECK_EQ_INT(section->records[5].score, 500);
+    CHECK_EQ_INT(section->records[5].continues, 1);
+    CHECK_EQ_STR(section->records[6].name, "        ");
+    CHECK_EQ_INT(section->records[6].score, 500);
+    CHECK_EQ_INT(section->records[6].continues, 3);
+    CHECK_EQ_INT(section->records[6].character, 3);
+    CHECK_EQ_INT(section->records[6].stage, 99);
+    CHECK_EQ_INT(section->records[6].leading_digit, displaced.leading_digit);
+    CHECK(memcmp(&section->records[7], &displaced, sizeof(displaced)) == 0);
+    Arena_Free(&fixture.arena);
+}
+
+TEST(unqualified_scores_skip_entry_and_keep_the_complete_table)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Run(&fixture, 100);
+    const HIGH_SCORES before = fixture.scores;
+    M_Entry(&fixture);
+    CHECK(memcmp(&fixture.scores, &before, sizeof(before)) == 0);
+    CHECK(M_Edge(&fixture, GAME_KEY_SHOT).sensed);
+    for (size_t edge = 0; edge < 34; edge++) {
+        CHECK(!M_Edge(&fixture, 0).complete);
+    }
+    CHECK(M_Edge(&fixture, 0).complete);
+    Arena_Free(&fixture.arena);
+}
+
+TEST(name_confirmation_locks_backspace_and_end_preserve_readable_text)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Run(&fixture, 2000);
+    M_Entry(&fixture);
+    HIGH_SCORE_RECORD *const record = &fixture.scores.sections[0].records[0];
+    M_Edge(&fixture, GAME_KEY_SHOT);
+    M_Edge(&fixture, GAME_KEY_SHOT);
+    CHECK_EQ_STR(record->name, "A       ");
+    M_Edge(&fixture, 0);
+    M_Key(&fixture, GAME_KEY_RIGHT);
+    M_Key(&fixture, GAME_KEY_SHOT);
+    CHECK_EQ_STR(record->name, "AB      ");
+    M_Edge(&fixture, GAME_KEY_BOMB);
+    M_Edge(&fixture, GAME_KEY_BOMB);
+    CHECK_EQ_STR(record->name, "A       ");
+    M_Edge(&fixture, 0);
+    M_Key(&fixture, GAME_KEY_RIGHT);
+    M_Key(&fixture, GAME_KEY_SHOT);
+    CHECK_EQ_STR(record->name, "AC      ");
+    M_Key(&fixture, GAME_KEY_UP);
+    M_Key(&fixture, GAME_KEY_LEFT);
+    M_Key(&fixture, GAME_KEY_LEFT);
+    M_Key(&fixture, GAME_KEY_LEFT);
+    M_Key(&fixture, GAME_KEY_SHOT);
+    CHECK_EQ_STR(record->name, "AC      ");
+    CHECK_EQ_INT(record->leading_digit, 0);
+    M_Edge(&fixture, GAME_KEY_CANCEL);
+    for (size_t edge = 0; edge < 34; edge++) {
+        CHECK(!M_Edge(&fixture, 0).save_scores);
+    }
+    CHECK(M_Edge(&fixture, 0).save_scores);
+    Arena_Free(&fixture.arena);
+}
+
+TEST(eighth_character_and_simultaneous_backspace_keep_all_eight_letters)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Run(&fixture, 2000);
+    M_Entry(&fixture);
+    for (size_t letter = 0; letter < 8; letter++) {
+        if (letter != 0) {
+            M_Key(&fixture, (letter & 1) != 0 ? GAME_KEY_RIGHT : GAME_KEY_LEFT);
+        }
+        M_Key(&fixture, GAME_KEY_SHOT | (letter == 7 ? GAME_KEY_BOMB : 0));
+    }
+    CHECK_EQ_STR(fixture.scores.sections[0].records[0].name, "ABABABAB");
+    Arena_Free(&fixture.arena);
+}
+
+TEST(eight_identical_letters_use_the_compiled_character_name)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Run(&fixture, 2000);
+    fixture.session.paletted[0] = 9;
+    M_Entry(&fixture);
+    for (size_t letter = 0; letter < 8; letter++) {
+        M_Key(&fixture, GAME_KEY_SHOT);
+    }
+    CHECK_EQ_STR(fixture.scores.sections[0].records[0].name, "KOTOHIME");
+    Arena_Free(&fixture.arena);
+}
+
+TEST(direction_repeat_begins_at_32_and_question_blocks_vertical_moves)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    M_Run(&fixture, 2000);
+    M_Entry(&fixture);
+    for (size_t held = 0; held < 32; held++) {
+        M_Edge(&fixture, GAME_KEY_RIGHT);
+    }
+    M_Edge(&fixture, GAME_KEY_RIGHT);
+    M_Key(&fixture, GAME_KEY_SHOT);
+    CHECK_EQ_STR(fixture.scores.sections[0].records[0].name, "C       ");
+    M_Key(&fixture, GAME_KEY_DOWN);
+    M_Key(&fixture, GAME_KEY_DOWN);
+    for (size_t right = 0; right < 11; right++) {
+        M_Key(&fixture, GAME_KEY_RIGHT);
+    }
+    M_Key(&fixture, GAME_KEY_UP | GAME_KEY_DOWN);
+    M_Key(&fixture, GAME_KEY_SHOT);
+    CHECK_EQ_STR(fixture.scores.sections[0].records[0].name, "C?      ");
     Arena_Free(&fixture.arena);
 }
