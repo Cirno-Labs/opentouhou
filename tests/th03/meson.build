@@ -22,6 +22,7 @@ foreach name : [
   'background',
   'enemies',
   'collision',
+  'shots',
 ]
   test(
     'th03/' + name,
