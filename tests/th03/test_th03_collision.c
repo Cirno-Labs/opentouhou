@@ -131,6 +131,7 @@ TEST(wide_cpu_edge_scans_retain_gameplay_alias_hits_on_an_empty_map)
         { 1, 67, 203, 80, 100, { 256, 1952 } },
         { 1, 67, 197, 80, 100, { 256, 1856 } },
         { 0, 8, 276, 32, 100, { 0, 3904 } },
+        { 1, 15, 341, 20, 100, { 256, 5120 } },
     };
     Collision_Clear();
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
