@@ -59,9 +59,11 @@ void Draw_Portrait(
     bool altered, bool flip);
 
 // Clips whole 16-pixel columns horizontally when clip is nonnull, with
-// an edge equal to the right bound also drops a column. Converts
+// an edge equal to the right bound also dropping a column. Converts
 // logical battle Y to physical rows;
-// ignores vertical clip bounds. Negative monochrome keeps source colors.
+// clips source rows to 200 and ignores vertical clip bounds. Overflow at
+// the right edge carries into adjacent stored rows. Negative X is clipped.
+// Negative monochrome keeps source colors.
 // Word mask bits 7..0 cover the left byte, 15..8 the right byte.
 void Draw_BattleSprite(
     const SPRITE_VIEW *sprite, const CLIP *clip, int16_t left, int16_t top,

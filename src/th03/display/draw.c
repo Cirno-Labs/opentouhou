@@ -364,11 +364,11 @@ void Draw_BattleSprite(
             const int32_t py = physical_top + y;
             const uint8_t bit =
                 7 - ((uint16_t)px & 7) + (((uint16_t)px & 8) != 0 ? 8 : 0);
-            if (color != 0 && (mask & (1u << bit)) != 0 && px >= 0
-                && px < VIDEO_WIDTH && py >= 0 && py < VIDEO_HEIGHT) {
+            const int32_t at = py * VIDEO_WIDTH + px;
+            if (color != 0 && (mask & (1u << bit)) != 0 && px >= 0 && py >= 0
+                && py < VIDEO_HEIGHT / 2 && at < VIDEO_PAGE_SIZE) {
                 Video_WritePixel(
-                    py * VIDEO_WIDTH + px,
-                    monochrome < 0 && blend == DRAW_OR ? 15 : 0,
+                    (uint32_t)at, monochrome < 0 && blend == DRAW_OR ? 15 : 0,
                     monochrome < 0 ? color : (uint8_t)monochrome);
             }
         }

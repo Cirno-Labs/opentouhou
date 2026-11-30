@@ -200,3 +200,27 @@ TEST(battle_sprites_clip_whole_columns_and_apply_word_masks_and_or_overlap)
     CHECK_EQ_INT(M_Pixel(320, 2), 0);
     Arena_Free(&arena);
 }
+
+TEST(unclipped_battle_sprite_edges_carry_into_adjacent_stored_rows)
+{
+    ARENA arena;
+    M_Init(&arena);
+    uint8_t pixels[32];
+    memset(pixels, 5, 16);
+    memset(pixels + 16, 6, 16);
+    const SPRITE_VIEW sprite = { pixels, 16, 2, 16 };
+    Draw_BattleSprite(&sprite, nullptr, 631, 40, -1, DRAW_REPLACE, 0xffff);
+    CHECK_EQ_INT(M_Pixel(631, 20), 5);
+    CHECK_EQ_INT(M_Pixel(639, 20), 5);
+    CHECK_EQ_INT(M_Pixel(0, 21), 5);
+    CHECK_EQ_INT(M_Pixel(6, 21), 5);
+    CHECK_EQ_INT(M_Pixel(7, 21), 0);
+    CHECK_EQ_INT(M_Pixel(631, 21), 6);
+    CHECK_EQ_INT(M_Pixel(0, 22), 6);
+    Draw_BattleSprite(&sprite, nullptr, 631, 398, -1, DRAW_REPLACE, 0xffff);
+    CHECK_EQ_INT(M_Pixel(631, 199), 5);
+    CHECK_EQ_INT(M_Pixel(0, 200), 5);
+    CHECK_EQ_INT(M_Pixel(631, 200), 0);
+    CHECK_EQ_INT(M_Pixel(0, 201), 0);
+    Arena_Free(&arena);
+}
