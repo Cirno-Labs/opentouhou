@@ -274,6 +274,9 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .count1 = m_Program.clock.count1,
         .count2 = m_Program.clock.count2,
     };
+    if (m_Program.scene == PROGRAM_BATTLE) {
+        Gameplay_GetView(&out->battle);
+    }
 }
 
 const GAME_DESC g_GameDesc = {

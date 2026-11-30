@@ -35,3 +35,14 @@ TEST(script_start_values_configure_both_players_without_changing_other_state)
     CHECK_EQ_INT(Script_Buttons(&parsed, 4), 0);
     Script_Free(&parsed);
 }
+
+TEST(battle_observations_are_not_start_overrides)
+{
+    const char script[] = "frames 8\nstart random_seed 123\ninput 0 none\n";
+    READER reader;
+    Reader_OpenBuffer(&reader, script, strlen(script), nullptr);
+    SCRIPT parsed = {};
+    CHECK(!Result_Ignore(Script_Read(&reader, &g_Th03Harness, &parsed)));
+    Reader_Close(&reader);
+    Script_Free(&parsed);
+}

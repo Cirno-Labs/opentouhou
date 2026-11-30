@@ -15,6 +15,14 @@ typedef enum {
 } GAMEPLAY_RESULT;
 
 typedef struct {
+    uint32_t frame;
+    uint16_t result_frame;
+    uint32_t random_seed;
+    uint32_t random_ring_crc;
+    uint8_t random_cursor;
+} GAMEPLAY_VIEW;
+
+typedef struct {
     GAMEPLAY_RESULT result;
     INPUT_FRAME input;
     bool sensed;
@@ -29,3 +37,6 @@ RESULT Gameplay_Begin(
 // iterations. A pause quit finishes its interrupted iteration before exit.
 GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *input);
 void Gameplay_Shutdown(void);
+
+// Copies battle frame and RNG observations consumed by replay.
+void Gameplay_GetView(GAMEPLAY_VIEW *out);

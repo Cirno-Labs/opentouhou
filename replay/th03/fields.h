@@ -21,7 +21,12 @@ enum { TH03_CLOCK_FRAME = 0, TH03_CLOCK_ORIGIN = 1 };
     X(p2_character, U32)                                                       \
     X(rank, U32)                                                               \
     X(music, U32)                                                              \
-    X(keys, U32)
+    X(keys, U32)                                                               \
+    X(battle_frame, U32)                                                       \
+    X(result_frame, U32)                                                       \
+    X(random_seed, U32)                                                        \
+    X(random_ring_crc, U32)                                                    \
+    X(random_cursor, U32)
 
 #define TH03_FONT_PROFILE_SHINONOME 1
 #define TH03_REFERENCE_PROFILE_HDI 3

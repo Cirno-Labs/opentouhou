@@ -15,9 +15,10 @@
 // VSyncs and original counter waits still run through the recorded sites.
 //
 // Samples cover process counters, resident options and characters, sensed
-// keyboard masks and clock metadata. Complete frames are compared separately.
-// Battle observations cover these fields, not the individual simulation
-// owners. Audio parity requires a separate driver profile.
+// keyboard masks and clock metadata, plus MAIN frame counters and RNG seed,
+// cursor and ring checksum. Complete frames are compared separately. Battle
+// observations exclude individual owner pools. Audio parity requires a
+// separate driver profile.
 
 #include "replay/harness/game.h"
 #include "replay/th03/fields.h"

@@ -25,6 +25,7 @@
 #include "th03/target.h"
 
 #include "core/base/assert.h"
+#include "core/hash/crc32.h"
 
 #include <string.h>
 
@@ -659,4 +660,16 @@ waiting:
 void Gameplay_Shutdown(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
+}
+
+void Gameplay_GetView(GAMEPLAY_VIEW *const out)
+{
+    *out = (GAMEPLAY_VIEW) {
+        .frame = m_Gameplay.frame,
+        .result_frame = m_Gameplay.result_frame,
+        .random_seed = m_Gameplay.random.seed,
+        .random_ring_crc = Crc32_Compute(
+            m_Gameplay.random.bytes, sizeof(m_Gameplay.random.bytes)),
+        .random_cursor = m_Gameplay.random.cursor,
+    };
 }
