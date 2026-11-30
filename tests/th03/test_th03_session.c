@@ -8,6 +8,8 @@ TEST(handoffs_preserve_resident_lifetimes)
     Session_Init(&session, &settings);
     CHECK_EQ_INT(session.paletted[0], 0);
     CHECK_EQ_INT(session.paletted[1], 0);
+    CHECK_EQ_INT(session.lives, 0);
+    CHECK_EQ_INT(session.credits, 0);
     session.characters_unlocked = true;
     session.seed = 12345;
     session.paletted[0] = 17;
@@ -16,6 +18,8 @@ TEST(handoffs_preserve_resident_lifetimes)
     session.scores[0][0] = 9;
     Session_BeginStory(&session);
     CHECK_EQ_INT(session.mode, SESSION_STORY);
+    CHECK_EQ_INT(session.lives, 2);
+    CHECK_EQ_INT(session.credits, 0);
     CHECK_EQ_INT(session.paletted[1], 255);
     CHECK_EQ_INT(session.scores[0][0], 9);
     CHECK_EQ_INT(session.seed, 12345);

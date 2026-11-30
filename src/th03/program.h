@@ -24,6 +24,10 @@ typedef struct {
     uint32_t seed;
     SESSION_MODE mode;
     uint8_t paletted[2];
+    uint8_t stage;
+    uint8_t lives;
+    uint8_t credits;
+    uint8_t winner;
     uint16_t count1;
     uint16_t count2;
 } PROGRAM_VIEW;

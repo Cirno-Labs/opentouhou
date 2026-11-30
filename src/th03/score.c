@@ -179,3 +179,13 @@ void Score_DisableExtends(void)
 {
     m_Score.extends = 255;
 }
+
+uint32_t Score_GetValue(const uint8_t player)
+{
+    ASSERT(player < 2);
+    uint32_t value = 0;
+    for (size_t digit = 8; digit > 0; digit--) {
+        value = value * 10 + m_Score.digits[player][digit - 1];
+    }
+    return value;
+}

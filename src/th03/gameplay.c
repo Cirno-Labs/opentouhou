@@ -672,5 +672,10 @@ void Gameplay_GetView(GAMEPLAY_VIEW *const out)
         .random_ring_crc = Crc32_Compute(
             m_Gameplay.random.bytes, sizeof(m_Gameplay.random.bytes)),
         .random_cursor = m_Gameplay.random.cursor,
+        .round = m_Gameplay.round,
+        .wins = { m_Gameplay.wins[0], m_Gameplay.wins[1] },
+        .centers = { Player_GetCenter(0), Player_GetCenter(1) },
+        .players = { Player_GetHud(0), Player_GetHud(1) },
+        .scores = { Score_GetValue(0), Score_GetValue(1) },
     };
 }

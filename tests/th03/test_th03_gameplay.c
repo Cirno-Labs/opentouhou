@@ -364,6 +364,34 @@ TEST(frame_and_rng_observations_ignore_repeated_polls_between_edges)
             if (run == 0) {
                 expected[edge] = actual;
             } else {
+                CHECK_EQ_INT(actual.round, expected[edge].round);
+                for (size_t player = 0; player < 2; player++) {
+                    CHECK_EQ_INT(
+                        actual.wins[player], expected[edge].wins[player]);
+                    CHECK_EQ_INT(
+                        actual.centers[player].x,
+                        expected[edge].centers[player].x);
+                    CHECK_EQ_INT(
+                        actual.centers[player].y,
+                        expected[edge].centers[player].y);
+                    CHECK_EQ_INT(
+                        actual.players[player].halfhearts,
+                        expected[edge].players[player].halfhearts);
+                    CHECK_EQ_INT(
+                        actual.players[player].gauge_available,
+                        expected[edge].players[player].gauge_available);
+                    CHECK_EQ_INT(
+                        actual.players[player].gauge_charged,
+                        expected[edge].players[player].gauge_charged);
+                    CHECK_EQ_INT(
+                        actual.players[player].bombs,
+                        expected[edge].players[player].bombs);
+                    CHECK_EQ_INT(
+                        actual.players[player].hyper_active,
+                        expected[edge].players[player].hyper_active);
+                    CHECK_EQ_INT(
+                        actual.scores[player], expected[edge].scores[player]);
+                }
                 CHECK_EQ_INT(actual.frame, expected[edge].frame);
                 CHECK_EQ_INT(actual.result_frame, expected[edge].result_frame);
                 CHECK_EQ_INT(actual.random_seed, expected[edge].random_seed);

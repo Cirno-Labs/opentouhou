@@ -27,8 +27,8 @@ TEST(script_start_values_configure_both_players_without_changing_other_state)
     CHECK_EQ_INT(session.options.rank, 3);
     CHECK_EQ_INT(session.options.music, 2);
     CHECK_EQ_INT(session.options.keys, 2);
-    CHECK_EQ_INT(session.lives, 2);
-    CHECK_EQ_INT(session.credits, 3);
+    CHECK_EQ_INT(session.lives, 0);
+    CHECK_EQ_INT(session.credits, 0);
     const uint32_t first = Script_Buttons(&parsed, 0);
     CHECK((first & Game_FindBinding(&g_Th03Harness, "p1_up")->mask) != 0);
     CHECK((first & Game_FindBinding(&g_Th03Harness, "p2_down")->mask) != 0);
