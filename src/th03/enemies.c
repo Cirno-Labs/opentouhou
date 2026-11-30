@@ -281,6 +281,37 @@ static void M_Spawn(const uint8_t player, const uint8_t cursor)
     }
 }
 
+ENEMY_TARGET Enemies_FindTarget(const uint8_t player)
+{
+    ASSERT(player < 2);
+    const ENEMY *selected = nullptr;
+    ENEMY_TARGET target = { .center = { 2304, 4800 }, .formation_index = 255 };
+    for (size_t i = 0; i < ENEMY_COUNT; i++) {
+        const ENEMY *const enemy = &m_Enemies.slots[i];
+        if (enemy->state != ENEMY_SPAWNED || enemy->player != player
+            || enemy->center.x < 0 || enemy->center.x > 4608
+            || enemy->center.y < 0 || enemy->center.y > 6144
+            || enemy->formation_index >= target.formation_index) {
+            continue;
+        }
+        selected = enemy;
+        target.formation_index = enemy->formation_index;
+        if (target.formation_index == 0) {
+            break;
+        }
+    }
+    if (selected != nullptr) {
+        const MATH16_VECTOR aim = {
+            Math16_Wrap(selected->center.x - 256),
+            Math16_Wrap(selected->center.y + 1760),
+        };
+        if (aim.x > 0 && aim.x < 4608 && aim.y > 0 && aim.y < 6144) {
+            target.center = aim;
+        }
+    }
+    return target;
+}
+
 RESULT Enemies_Begin(const FORMATIONS *const formations)
 {
     memset(&m_Enemies, 0, sizeof(m_Enemies));

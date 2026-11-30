@@ -10,6 +10,16 @@
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 
+typedef struct {
+    MATH16_VECTOR center;
+    uint8_t formation_index;
+} ENEMY_TARGET;
+
+// Selects the smallest active formation index in physical slot order.
+// Returns the default point on a miss or clipped aim; a clipped aim keeps
+// the selected index. A miss has index 255.
+ENEMY_TARGET Enemies_FindTarget(uint8_t player);
+
 // Validates scripts and clears state for a new MAIN lifetime. Borrows
 // immutable formations until the next Begin; failure clears the binding.
 RESULT Enemies_Begin(const FORMATIONS *formations);
