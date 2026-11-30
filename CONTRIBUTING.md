@@ -67,8 +67,8 @@ Rules:
 
 - C23. `nullptr`, never `NULL`. `bool` is built in; do not include
   `<stdbool.h>`.
-- Within a file: defines, module types, module variables, module
-  functions, public functions.
+- Within a file: includes, the module comment, defines, module types,
+  module variables, module functions, public functions.
 - Braces always, K&R style. Merge nested `if`s into one condition.
 - Compare integers and flags with `== 0` / `!= 0`; test bools as `x` /
   `!x`, never against `true` or `false`.
@@ -90,6 +90,71 @@ Rules:
 - In a header, a blank line comes before each commented function
   declaration, so that every documented function stands apart.
 - clang-format formats everything; never hand-format against it.
+
+## Modules
+
+- A module is one `.c` file and one `.h` file. The header holds the
+  public API. Everything else is `static` in the `.c` file.
+- Split a module into a directory only when it passes about 1500
+  lines.
+- Each module uses one prefix: its own name. `background.h` exports
+  `Background_*`, not `BackgroundScroll_*`.
+- Do not write the same module twice for different bosses, effects
+  or screens. Write one module and give it a strategy table per case,
+  like `g_BossMima`, a `BOSS_STRATEGY`. Add a strategy table only when
+  at least two existing cases need it, with only the fields they use.
+- A header with one function usually belongs in its caller or in a
+  related module. Keep it only if several unrelated modules use it.
+- No `private.h` files. Tests swap a whole layer through its service
+  table, such as `g_Draw`.
+- Port a whole unit of the original at a time. Do not stitch together
+  pieces of several units.
+- Move code into `stg/` or `core/` only if the move makes the code
+  clearly smaller.
+- Two modules never include each other, and a lower module never
+  includes the one that drives it: a boss does not include the program,
+  and gameplay does not include a screen. The one exception is a
+  strategy table: it may include the module that runs it.
+
+## Names
+
+- Function names contain a verb. Getters use `Get`:
+  `Boss_GetDamage`, `Fonts_GetGlyphLoader`.
+- Use one word for one concept. If the type is `GAME_OVER_RESULT`, the
+  field and the return value are also called `result`.
+- Names inside a game do not repeat the game: `g_Settings`, not
+  `g_Th02Settings`.
+- Lifecycle functions use exactly these pairs: `Begin` and `End` for
+  a scene or a run, `Init` and `Shutdown` for a system, `Load` and
+  `Free` for data.
+- Name inputs and fields after what they do, never after a key:
+  `unlock_start`, not `home`. Keys appear only in the default
+  bindings.
+- Use named enums for game states, not numbers: `STAGE_EXTRA`, not
+  `stage == 5`.
+- Each screen is its own module, named after what it does:
+  `main_menu.c` with `MainMenu_*`, `options_menu.c`, `pause_menu.c`.
+
+## State and data
+
+- A module owns its state. Other modules change it only by calling
+  the module. They might only read it through a read-only view,
+  `const X *const g_X`, when they have a good reason to.
+- Each type has one owning module. Decide the owner once and keep it
+  there.
+- Tables are `static const` at file scope, not inside functions.
+- Parameters that a function only reads are `const`.
+- Export only what another module calls. A test alone is no reason to
+  export something.
+- Japanese text in source is written as literal UTF-8, not as `\x`
+  escapes. Code that needs Shift-JIS converts it from UTF-8 at runtime
+  with `Cp932_Encode`.
+
+## Hooks
+
+- All program hooks go through one dispatcher (`HOOKS`).
+- Add a hook only when the code cannot run in the place that already
+  calls it, such as the tick handler.
 
 ## Comments
 
@@ -197,6 +262,7 @@ For commit messages, documentation and pull requests:
 - A blank line, then a body wrapped at 72 characters that says what and
   why without repeating the subject.
 - No trailers (`Co-Authored-By`, `Signed-off-by`).
+- One commit does one thing. Split a commit that does several.
 - Every commit stands on its own: `prek -a` clean and `just test` green.
 - The commit-msg hook (`tools/lint/check_commit_msg`) enforces the
   subject, wrapping and trailer rules.
