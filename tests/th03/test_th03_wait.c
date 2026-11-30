@@ -34,9 +34,11 @@ TEST(delay_and_music_waits_use_only_supplied_observations)
     Wait_VSync(&clock);
     CHECK(Wait_Ready(&wait, &clock, false, 0));
     Wait_Measure(&wait, &clock, 12, true, 100);
+    CHECK_EQ_INT(clock.count1, 2);
     CHECK(!Wait_Ready(&wait, &clock, false, 11));
     CHECK(Wait_Ready(&wait, &clock, false, 12));
     Wait_Measure(&wait, &clock, 12, false, 2);
+    CHECK_EQ_INT(clock.count1, 0);
     CHECK(!Wait_Ready(&wait, &clock, false, 999));
     Wait_VSync(&clock);
     Wait_VSync(&clock);

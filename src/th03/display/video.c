@@ -37,6 +37,11 @@ void Video_SetMode(const VIDEO_MODE mode)
     m_Video.mode = mode;
 }
 
+void Video_ScrollUp(const uint16_t line)
+{
+    m_Video.scroll = line % VIDEO_HEIGHT;
+}
+
 void Video_Clear(void)
 {
     const size_t size = m_Video.mode == VIDEO_200_LINES ? VIDEO_VISIBLE_SIZE / 2
@@ -88,7 +93,9 @@ void Video_Scanout(uint8_t *const pixels, const size_t stride)
     ASSERT(stride >= VIDEO_WIDTH);
     const uint8_t *const page = m_Pages[m_Video.visible_page];
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
-        const size_t row = m_Video.mode == VIDEO_200_LINES ? y / 2 : y;
+        const size_t displayed = (y + m_Video.scroll) % VIDEO_HEIGHT;
+        const size_t row =
+            m_Video.mode == VIDEO_200_LINES ? displayed / 2 : displayed;
         memcpy(pixels + y * stride, page + row * VIDEO_WIDTH, VIDEO_WIDTH);
     }
 }

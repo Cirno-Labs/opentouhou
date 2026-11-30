@@ -186,3 +186,11 @@ void Audio_UpdateEffects(void)
         Audio_ResetEffects();
     }
 }
+
+void Audio_PlayEffectNow(const uint8_t id)
+{
+    ASSERT(id < 33);
+    if (m_Pmd != nullptr) {
+        Pmd_Effect(m_Pmd, id);
+    }
+}

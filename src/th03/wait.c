@@ -53,7 +53,11 @@ void Wait_Measure(
     WAIT *const wait, WAIT_CLOCK *const clock, const uint16_t measure,
     const bool music, const uint16_t fallback_frames)
 {
-    Wait_Delay(wait, clock, music ? 0 : fallback_frames);
+    if (music) {
+        Wait_Cancel(wait);
+    } else {
+        Wait_Delay(wait, clock, fallback_frames);
+    }
     wait->kind = WAIT_MEASURE;
     wait->measure = measure;
     wait->music = music;

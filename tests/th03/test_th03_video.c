@@ -111,3 +111,22 @@ TEST(rectangles_restore_other_pages_and_copy_overlapping_rows)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     Arena_Free(&arena);
 }
+
+TEST(scanout_scroll_wraps_without_moving_the_stored_pages)
+{
+    ARENA arena;
+    Arena_Init(&arena, "TH03 scroll test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    Video_WritePixel(0, 0, 1);
+    Video_WritePixel(396 * 640, 0, 2);
+    uint8_t *const pixels = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
+    Video_ScrollUp(396);
+    Video_Scanout(pixels, VIDEO_WIDTH);
+    CHECK_EQ_INT(pixels[0], 2);
+    CHECK_EQ_INT(pixels[4 * 640], 1);
+    CHECK_EQ_INT(g_Video->pages[0][0], 1);
+    Video_ScrollUp(400);
+    Video_Scanout(pixels, VIDEO_WIDTH);
+    CHECK_EQ_INT(pixels[0], 1);
+    Arena_Free(&arena);
+}

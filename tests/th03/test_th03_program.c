@@ -4,6 +4,7 @@
 #include "tests/th03/fakes/saves.h"
 #include "th03/audio.h"
 #include "th03/collision.h"
+#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/hooks.h"
@@ -532,6 +533,79 @@ TEST(controlled_loss_runs_winner_before_story_scores_or_versus_selection)
             CHECK_EQ_INT(m_Session->lives, 2);
             CHECK_EQ_INT(m_Session->scores[0][0], 0);
         }
+        g_GameDesc.shutdown();
+        Hooks_Set((HOOKS) {});
+        NullShell_CloseFiles();
+    }
+    g_Settings = saved;
+}
+
+TEST(
+    controlled_late_story_wins_select_each_dialogue_part_before_the_next_battle)
+{
+    const SETTINGS saved = g_Settings;
+    g_Settings.music = 0;
+    for (uint8_t part = 0; part < 2; part++) {
+        FakeShell_Reset();
+        Hooks_Set((HOOKS) { .on_start = M_Capture });
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        INPUT_SAMPLE input[2] = {};
+        for (size_t frame = 0; frame < 210; frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+        input[0].ok = true;
+        for (size_t frame = 0; frame < 30; frame++) {
+            CHECK(g_GameDesc.tick(input));
+        }
+        input[0].ok = false;
+        input[0].shot = true;
+        PROGRAM_VIEW view;
+        for (size_t frame = 0; frame < 600; frame++) {
+            CHECK(g_GameDesc.tick(input));
+            Program_GetView(&view);
+            if (view.program == PROGRAM_MAIN) {
+                break;
+            }
+        }
+        CHECK_EQ_INT(view.program, PROGRAM_MAIN);
+        m_Session->stage = 6 + part;
+        m_Session->opponents[7] = 15;
+        m_Session->opponents[8] = 17;
+        m_Session->cpu[1] = false;
+        RANDOM random;
+        Random_Init(&random, 1);
+        const PLAYER_INPUT player_input = { .palette_tone = 100 };
+        for (uint8_t hit = 0; hit < 5; hit++) {
+            for (uint8_t tick = 0; tick < 110; tick++) {
+                Player_Update(1, 0, &random, m_Session, &player_input);
+            }
+            Collision_Clear();
+            Collision_Rectangle(1, Player_GetCenter(1), 32, 32);
+            CHECK(Player_CheckHit(1, m_Session, 0, 100, 0, false).hit);
+        }
+        m_Session->cpu[1] = true;
+        input[0].shot = false;
+        input[0].ok = true;
+        bool dialogue = false;
+        for (size_t frame = 0; frame < 1400; frame++) {
+            CHECK(g_GameDesc.tick(input));
+            Program_GetView(&view);
+            if (view.program == PROGRAM_MAINL && g_Palette->tone == 10 + part) {
+                dialogue = true;
+                break;
+            }
+        }
+        CHECK(dialogue);
+        CHECK_EQ_INT(m_Session->stage, 7 + part);
+        CHECK_EQ_INT(m_Session->paletted[1], part == 0 ? 15 : 17);
+        for (size_t frame = 0; frame < 600; frame++) {
+            CHECK(g_GameDesc.tick(input));
+            Program_GetView(&view);
+            if (view.program == PROGRAM_MAIN) {
+                break;
+            }
+        }
+        CHECK_EQ_INT(view.program, PROGRAM_MAIN);
         g_GameDesc.shutdown();
         Hooks_Set((HOOKS) {});
         NullShell_CloseFiles();
