@@ -15,6 +15,8 @@
 - Added portable mode with a `portable.txt` beside the game.
 - Added `--user-dir` to keep your files in another folder.
 - Added settings in config.ini, taken from YUME.CFG on the first start.
+- Added score files in the user folder, taken from YUME.NEM on the first
+  start.
 - Added the built-in Shinonome 16 font for the text of the PC-98 font
   ROM, or a dump of the ROM in `opentouhou/fonts/`.
 - Added a message box when the game cannot start or stops on an error.

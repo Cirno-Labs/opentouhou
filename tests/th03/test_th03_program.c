@@ -166,6 +166,19 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
     NullShell_CloseFiles();
 }
 
+TEST(invalid_scores_fail_before_the_program_can_tick_and_allow_retry)
+{
+    fake_ScoresFailure = true;
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE samples[2] = {};
+    CHECK(!g_GameDesc.tick(samples));
+    g_GameDesc.shutdown();
+    fake_ScoresFailure = false;
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
 TEST(unlocks_are_loaded_into_the_resident_session)
 {
     Hooks_Set((HOOKS) { .on_start = M_Capture });

@@ -6,9 +6,14 @@ static void M_Section(uint8_t bytes[206], const bool clear)
 {
     memset(bytes, 0, 206);
     bytes[82] = clear ? 99 : 18;
+    memset(bytes + 84, 32, 100);
+    memset(bytes + 194, 33, 10);
     bytes[204] = 231;
     bytes[205] = 73;
-    const uint16_t sum = (uint16_t)(bytes[82] + bytes[204] + bytes[205]);
+    uint16_t sum = 0;
+    for (size_t i = 2; i < 206; i++) {
+        sum = (uint16_t)(sum + bytes[i]);
+    }
     bytes[0] = (uint8_t)sum;
     bytes[1] = (uint8_t)(sum >> 8);
     bytes[203] = (uint8_t)(bytes[203] - bytes[204] - bytes[205]);
@@ -19,13 +24,22 @@ static void M_Section(uint8_t bytes[206], const bool clear)
     }
 }
 
+static RESULT M_LoadUnlocks(VFS *original, VFS *user, bool *unlocked)
+{
+    *unlocked = false;
+    HIGH_SCORES scores;
+    MUST(Saves_LoadScores(original, user, &scores));
+    *unlocked = Saves_CharactersUnlocked(&scores);
+    return OK;
+}
+
 TEST(all_sections_must_validate_before_any_clear_unlocks_characters)
 {
     char *const directory = TestDir_Prepare("encrypted");
     char *const path = TestDir_Join(directory, "YUME.NEM");
     VFS *const original = Vfs_Create(&g_HeapAllocator);
     VFS *const user = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Ignore(Vfs_MountDir(original, "", directory, 0, true)));
+    CHECK(Result_Ignore(Vfs_MountDir(user, "", directory, 0, true)));
     uint8_t bytes[824];
     for (size_t clear_rank = 0; clear_rank < 4; clear_rank++) {
         for (size_t rank = 0; rank < 4; rank++) {
@@ -33,16 +47,16 @@ TEST(all_sections_must_validate_before_any_clear_unlocks_characters)
         }
         TestDir_Write(path, bytes, sizeof(bytes));
         bool unlocked = false;
-        CHECK(Result_Ignore(Saves_LoadUnlocks(original, user, &unlocked)));
+        CHECK(Result_Ignore(M_LoadUnlocks(original, user, &unlocked)));
         CHECK(unlocked);
     }
     bytes[3 * 206] ^= 1;
     TestDir_Write(path, bytes, sizeof(bytes));
     bool unlocked = true;
-    CHECK(!Result_Ignore(Saves_LoadUnlocks(original, user, &unlocked)));
+    CHECK(!Result_Ignore(M_LoadUnlocks(original, user, &unlocked)));
     CHECK(!unlocked);
     TestDir_Write(path, bytes, sizeof(bytes) - 1);
-    CHECK(!Result_Ignore(Saves_LoadUnlocks(original, user, &unlocked)));
+    CHECK(!Result_Ignore(M_LoadUnlocks(original, user, &unlocked)));
     Vfs_Destroy(user);
     Vfs_Destroy(original);
     Mem_Free(path);
@@ -69,7 +83,7 @@ TEST(a_user_file_has_precedence_over_original_unlocks)
     CHECK(Result_Ignore(Vfs_MountDir(original, "", original_dir, 0, false)));
     CHECK(Result_Ignore(Vfs_MountDir(user, "", user_dir, 0, false)));
     bool unlocked = true;
-    CHECK(Result_Ignore(Saves_LoadUnlocks(original, user, &unlocked)));
+    CHECK(Result_Ignore(M_LoadUnlocks(original, user, &unlocked)));
     CHECK(!unlocked);
     Vfs_Destroy(user);
     Vfs_Destroy(original);
