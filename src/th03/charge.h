@@ -1,0 +1,45 @@
+#pragma once
+
+// Owns all nine charge-shot families and their shared Reimu hit cadence.
+
+#include "th03/random.h"
+
+#include "pc98/zun/math16.h"
+#include "pc98/zun/pi.h"
+
+typedef struct {
+    uint8_t damage;
+    bool one_hit;
+    int16_t sound;
+} CHARGE_HIT;
+
+// Starts a MAIN lifetime with zero-based character IDs 0..8.
+void Charge_Init(const uint8_t characters[2]);
+
+// Clears only Reimu, Mima, Marisa and Ellen slot flags. Keeps controller
+// bytes, shared cadence, payloads and the other five families.
+void Charge_BeginRound(void);
+
+// Adds the selected family at center. Returns a sound ID, or -1.
+int16_t Charge_Add(uint8_t player, MATH16_VECTOR center, RANDOM *random);
+
+// Adds a Reimu/Ellen Hyper projectile, refreshes Marisa's beam, or starts
+// Rikako's player-centered field. Returns a sound ID, or -1.
+int16_t Charge_AddHyper(uint8_t player, MATH16_VECTOR center, RANDOM *random);
+
+// Advances one player's family and its effects on charge/firing state.
+// boss is the transformed target point, or null for enemy targeting.
+// Returns a sound ID, or -1; ordinary family updates emit at most one.
+int16_t Charge_Update(uint8_t player, const MATH16_VECTOR *boss);
+
+// Tests an inclusive box and applies the family's hit effects and random
+// hit circles. sound is -1 unless Yumemi starts its explosion here.
+CHARGE_HIT Charge_Hit(
+    uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius,
+    uint16_t result_frame, RANDOM *random, int16_t foreground_shift);
+
+// Draws one player's family at its original point in the battle pass.
+// Uses the selected 320-wide 16.PI/EX.PI; leaves simulation unchanged.
+void Charge_Draw(
+    uint8_t player, const PI_IMAGE *normal, const PI_IMAGE *extra,
+    uint16_t result_frame, int16_t foreground_shift);

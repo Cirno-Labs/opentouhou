@@ -63,6 +63,12 @@ MATH16_VECTOR Player_GetCenter(uint8_t player);
 // Adds available gauge up to 4080 outside Hyper. Round retries retain it.
 void Player_AddGauge(uint8_t player, uint8_t amount);
 
+// Clears accumulated charge while a charge-shot family is active.
+void Player_ClearCharge(uint8_t player);
+
+// Enables or disables ordinary firing for charge-shot animation locks.
+void Player_SetShooting(uint8_t player, bool enabled);
+
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
 
