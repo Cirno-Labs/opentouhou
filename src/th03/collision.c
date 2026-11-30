@@ -52,7 +52,11 @@ static uint8_t M_ReadScanAlias(const uint16_t address, const int16_t tone)
     if (address >= 0x1076 && address < 0x1078) {
         return address == 0x1076 ? 4 : 0;
     }
-    if (address >= 0x1078 && address < 0x1092) {
+    if (address >= 0x1078 && address < 0x107a) {
+        // Retain the startup allocation size in 1024-byte granules.
+        return address == 0x1078 ? 158 : 0;
+    }
+    if (address >= 0x107a && address < 0x1092) {
         return 0;
     }
     if (address >= 0x1092 && address < 0x109a) {

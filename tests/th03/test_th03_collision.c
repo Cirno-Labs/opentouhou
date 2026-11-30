@@ -144,3 +144,15 @@ TEST(wide_cpu_edge_scans_retain_gameplay_alias_hits_on_an_empty_map)
         CHECK_EQ_INT(position.y, cases[i].collision.y);
     }
 }
+
+TEST(bottom_left_cpu_scan_hits_the_startup_allocation_marker)
+{
+    Collision_Clear();
+    MATH16_VECTOR position;
+    CHECK(
+        Collision_Query(1, (MATH16_VECTOR) { 342, 5578 }, 32, 100, &position));
+    CHECK_EQ_INT(position.x, 0);
+    CHECK_EQ_INT(position.y, 5056);
+    CHECK_EQ_INT(Collision_GetLastHit().x, position.x);
+    CHECK_EQ_INT(Collision_GetLastHit().y, position.y);
+}
