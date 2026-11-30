@@ -3,6 +3,7 @@
 // Owns the in-battle round banner and its particles. Update belongs before
 // formations; Draw belongs to actual battle draws, never presentation.
 
+#include "th03/assets/fonts.h"
 #include "th03/random.h"
 #include "th03/session.h"
 
@@ -42,6 +43,9 @@ typedef struct {
 } HUD_INTRO_VIEW;
 
 void Hud_Init(void);
+
+// Writes the story life symbols from right to left without clearing old cells.
+void Hud_DrawLives(const TEXT_GLYPH gaiji[256], uint8_t lives);
 
 // Starts a round banner; number is the zero-based story stage or round.
 void Hud_BeginIntro(SESSION_MODE mode, uint8_t number);
