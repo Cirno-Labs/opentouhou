@@ -39,6 +39,11 @@ void Draw_Circle(
 void Draw_Triangle(
     const CLIP *clip, const MATH16_VECTOR points[3], uint8_t color);
 
+// Fills a convex polygon, clipped to the visible page, with inclusive edges.
+void Draw_Polygon(
+    const MATH16_VECTOR *points, uint8_t count, uint8_t color,
+    DRAW_BLEND blend);
+
 // Fills alternating physical columns with the same triangle edge rounding.
 void Draw_StippledTriangle(
     const CLIP *clip, const MATH16_VECTOR points[3], uint8_t color,

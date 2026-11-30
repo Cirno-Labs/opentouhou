@@ -224,3 +224,28 @@ TEST(unclipped_battle_sprite_edges_carry_into_adjacent_stored_rows)
     CHECK_EQ_INT(M_Pixel(0, 201), 0);
     Arena_Free(&arena);
 }
+
+TEST(polygon_clips_and_preserves_other_color_bits)
+{
+    ARENA arena;
+    M_Init(&arena);
+    const CLIP screen = { 0, 0, 639, 399 };
+    Draw_BoxFill(&screen, 0, 0, 639, 399, 10);
+    const MATH16_VECTOR square[] = {
+        { -8, -8 }, { 12, -8 }, { 12, 12 }, { -8, 12 }
+    };
+    Draw_Polygon(square, 4, 1, DRAW_OR);
+    for (int32_t y = 0; y < 400; y++) {
+        for (int32_t x = 0; x < 640; x++) {
+            CHECK_EQ_INT(M_Pixel(x, y), x <= 12 && y <= 12 ? 11 : 10);
+        }
+    }
+    const MATH16_VECTOR triangle[] = { { 630, 390 },
+                                       { 650, 390 },
+                                       { 640, 410 } };
+    Draw_Polygon(triangle, 3, 4, DRAW_REPLACE);
+    CHECK_EQ_INT(M_Pixel(630, 390), 4);
+    CHECK_EQ_INT(M_Pixel(639, 399), 4);
+    CHECK_EQ_INT(M_Pixel(629, 390), 10);
+    Arena_Free(&arena);
+}
