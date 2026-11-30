@@ -16,6 +16,7 @@
 #define M_REGS_VALUE 0x1234
 #define M_FLAG_ZERO 0x40
 #define M_PINNED_HALT_US 20000
+#define M_SPINS 100
 
 // Mirrors the table at 102h of hooktest.asm.
 typedef struct {
@@ -37,6 +38,9 @@ typedef struct {
     uint16_t halt_status;
     uint16_t site_poll_start;
     uint16_t site_poll_end;
+    uint16_t site_spin;
+    uint16_t site_spin_end;
+    uint16_t stop;
 } M_TABLE;
 
 typedef struct {
@@ -63,6 +67,12 @@ typedef struct {
     bool pending_after_raise;
     uint64_t pinned;
     bool pin_halted;
+    // The IRQs that the frames took, and the spin loop's state: its visits
+    // to the site, the time of the raise and the visit that saw its IRQ.
+    uint16_t frame_irqs;
+    int spins;
+    uint64_t raised_at;
+    int taken_at;
 } M_TEST;
 
 static M_TEST m_Test;
@@ -122,6 +132,8 @@ static void M_OnExec(void *context, const char *name, const uint16_t psp)
     m_Test.host->set_site(M_Linear(m_Test.table.site_pin_halt));
     m_Test.host->set_site(M_Linear(m_Test.table.site_poll_start));
     m_Test.host->set_site(M_Linear(m_Test.table.site_poll_end));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_spin));
+    m_Test.host->set_site(M_Linear(m_Test.table.site_spin_end));
     m_Test.host->own_vsync();
 }
 
@@ -312,6 +324,40 @@ static void M_OnPollEndSite(void)
         "polling a port on the pinned clock waits for its event");
 }
 
+// Halts on the first visit and raises a VSync on the next, as a frame
+// that ends at a poll does, then lets the guest spin on until it stops it.
+static void M_OnSpinSite(void)
+{
+    const int spin = m_Test.spins++;
+    if (spin == 0) {
+        m_Test.frame_irqs = M_ReadWord(m_Test.table.irqs);
+        m_Test.host->halt(m_Test.host->now() + M_PINNED_HALT_US);
+    } else if (spin == 1) {
+        m_Test.raised_at = m_Test.host->now();
+        m_Test.host->raise_vsync();
+    } else if (
+        m_Test.taken_at == 0
+        && M_ReadWord(m_Test.table.irqs) != m_Test.frame_irqs) {
+        m_Test.taken_at = spin;
+    }
+    if (spin == M_SPINS) {
+        const uint8_t stop = 1;
+        m_Test.host->write(M_Linear(m_Test.table.stop), &stop, sizeof(stop));
+    }
+}
+
+static void M_OnSpinEndSite(void)
+{
+    printf(
+        "hooktest: took the raised IRQ at spin %d of %d\n", m_Test.taken_at,
+        M_SPINS);
+    M_Check(
+        m_Test.taken_at != 0 && m_Test.host->now() == m_Test.raised_at
+            && M_ReadWord(m_Test.table.irqs) == m_Test.frame_irqs + 1,
+        "an IRQ raised on the pinned clock runs while the guest spins");
+    m_Test.host->clear_vblank();
+}
+
 static void M_OnSite(void *context, const uint32_t address)
 {
     if (address == M_Linear(m_Test.table.site_regs)) {
@@ -340,6 +386,10 @@ static void M_OnSite(void *context, const uint32_t address)
         m_Test.timer_start = m_Test.host->now();
     } else if (address == M_Linear(m_Test.table.site_poll_end)) {
         M_OnPollEndSite();
+    } else if (address == M_Linear(m_Test.table.site_spin)) {
+        M_OnSpinSite();
+    } else if (address == M_Linear(m_Test.table.site_spin_end)) {
+        M_OnSpinEndSite();
     }
 }
 
@@ -363,7 +413,7 @@ static void M_OnExit(void *context, const uint16_t psp, const uint8_t status)
         return;
     }
     const uint16_t frames = M_ReadWord(m_Test.table.frames);
-    const uint16_t irqs = M_ReadWord(m_Test.table.irqs);
+    const uint16_t irqs = m_Test.frame_irqs;
     printf(
         "hooktest: status %u, frames %u, irqs %u, raises %d\n",
         (unsigned)status, (unsigned)frames, (unsigned)irqs, m_Test.raises);

@@ -2,8 +2,10 @@
 ; OUT.TXT, draws one text cell and one graphics byte, and counts frames by
 ; polling the GDC's vblank bit, with an IRQ 2 handler that counts VSyncs.
 ; Then reads YM2608 timer A's flag after a busy loop and after a halt on
-; the pinned clock, and polls it until timer A runs out again. Exits with status 7. The table at 102h gives
-; hooktest.c its addresses.
+; the pinned clock, polls it until timer A runs out again, and spins at a
+; site until hooktest.c stops it, taking the VSync that it raises there on
+; the pinned clock. Exits with status 7.
+; The table at 102h gives hooktest.c its addresses.
 
 cpu 386
 org 100h
@@ -16,7 +18,7 @@ table:
     dw site_timer_a_start, site_timer_a_end
     dw site_timer_b_start, site_timer_b_end
     dw site_pin, site_busy_end, site_pin_halt, busy_status, halt_status
-    dw site_poll_start, site_poll_end
+    dw site_poll_start, site_poll_end, site_spin, site_spin_end, stop
 
 main:
     mov ax, 3d00h
@@ -133,20 +135,7 @@ site_timer_b_end:
     pop es
 
     cli
-    push ds
-    xor ax, ax
-    mov ds, ax
-    mov ax, [0ah * 4]
-    mov dx, [0ah * 4 + 2]
-    mov word [0ah * 4], irq2
-    mov [0ah * 4 + 2], cs
-    pop ds
-    mov [old_vector], ax
-    mov [old_vector + 2], dx
-    in al, 02h
-    and al, 0fbh
-    out 02h, al
-    out 64h, al
+    call hook_irq2
     sti
 
 frame:
@@ -165,17 +154,7 @@ site_vblank_end:
     jb frame
 
     cli
-    in al, 02h
-    or al, 04h
-    out 02h, al
-    mov ax, [old_vector]
-    mov dx, [old_vector + 2]
-    push ds
-    xor bx, bx
-    mov ds, bx
-    mov [0ah * 4], ax
-    mov [0ah * 4 + 2], dx
-    pop ds
+    call unhook_irq2
 
     mov bx, 2730h
     call fm_write
@@ -222,6 +201,16 @@ site_poll_start:
 site_poll_end:
     mov bx, 2730h
     call fm_write
+
+    call hook_irq2
+    sti
+spin_wait:
+    cmp byte [stop], 0
+site_spin:
+    jz spin_wait
+site_spin_end:
+    cli
+    call unhook_irq2
     sti
     mov ax, 4c07h
     int 21h
@@ -237,6 +226,40 @@ fm_write:
     add dx, 2
     mov al, bl
     out dx, al
+    ret
+
+; Installs irq2 as the IRQ 2 handler, unmasks IRQ 2 and enables the GDC's
+; VSync interrupt; call with interrupts off.
+hook_irq2:
+    push ds
+    xor ax, ax
+    mov ds, ax
+    mov ax, [0ah * 4]
+    mov dx, [0ah * 4 + 2]
+    mov word [0ah * 4], irq2
+    mov [0ah * 4 + 2], cs
+    pop ds
+    mov [old_vector], ax
+    mov [old_vector + 2], dx
+    in al, 02h
+    and al, 0fbh
+    out 02h, al
+    out 64h, al
+    ret
+
+; Masks IRQ 2 and restores its handler; call with interrupts off.
+unhook_irq2:
+    in al, 02h
+    or al, 04h
+    out 02h, al
+    mov ax, [old_vector]
+    mov dx, [old_vector + 2]
+    push ds
+    xor bx, bx
+    mov ds, bx
+    mov [0ah * 4], ax
+    mov [0ah * 4 + 2], dx
+    pop ds
     ret
 
 irq2:
@@ -262,4 +285,5 @@ irqs dw 0
 limit dw 0ffffh
 busy_status db 0
 halt_status db 0
+stop db 0
 old_vector dd 0

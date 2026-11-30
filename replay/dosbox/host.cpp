@@ -32,6 +32,8 @@ extern bool GDC_vsync_interrupt;
 extern Bitu cycle_count;
 extern unsigned int last_callback;
 bool PIC_IRQRequested(Bitu irq);
+extern Bitu PIC_IRQCheckPending;
+void PIC_IRQCheckDelayed(Bitu val);
 void runMount(const char *str);
 
 bool g_HarnessSites = false;
@@ -212,6 +214,17 @@ static void M_TakeBack(void)
         m_Ran += (uint64_t)ran;
     }
     M_HoldClock();
+}
+
+// Lets the CPU take an IRQ raised while it runs on the pinned clock now:
+// the PIC checks for it in an event a moment later, which would wait for
+// the next halt.
+static void M_CheckIrqs(void)
+{
+    if (PIC_IRQCheckPending) {
+        PIC_RemoveEvents(PIC_IRQCheckDelayed);
+        PIC_IRQCheckDelayed(0);
+    }
 }
 
 static uint64_t M_Now(void)
@@ -412,6 +425,7 @@ void Harness_Decoded(bool busy)
         return;
     }
     M_TakeBack();
+    M_CheckIrqs();
     if (m_Busy >= DOSBOX_PINNED_LIMIT) {
         fprintf(stderr,
             "harness: the guest ran %llu instructions on the pinned clock "
