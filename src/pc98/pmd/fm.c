@@ -234,19 +234,20 @@ void MusicFm_Init(
 
 void MusicFm_Stop(MUSIC_FM *const fm)
 {
-    for (uint8_t slot = 0; slot < 4; slot++) {
-        for (uint8_t channel = 0;
-             channel < (fm->channel_count - (fm->effect_active ? 1 : 0));
-             channel++) {
-            PmdChip_Write(
-                fm->chip,
-                (uint16_t)((channel / 3) * 256 + 0x80 + slot * 4 + channel % 3),
-                255);
+    const uint8_t count = fm->channel_count - (fm->effect_active ? 1 : 0);
+    for (uint8_t first = 0; first < count; first += 3) {
+        for (uint8_t slot = 0; slot < 4; slot++) {
+            for (uint8_t channel = first;
+                 channel < first + 3 && channel < count; channel++) {
+                PmdChip_Write(
+                    fm->chip,
+                    (uint16_t)((channel / 3) * 256 + 0x80 + slot * 4
+                               + channel % 3),
+                    255);
+            }
         }
     }
-    for (uint8_t channel = 0;
-         channel < (fm->channel_count - (fm->effect_active ? 1 : 0));
-         channel++) {
+    for (uint8_t channel = 0; channel < count; channel++) {
         PmdFm_KeyOff(&fm->channels[channel].fm, fm->chip);
     }
 }

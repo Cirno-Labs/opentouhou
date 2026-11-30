@@ -175,22 +175,22 @@ static void M_Timer(
 
 void MusicClock_StartPorts(PMD *const clock)
 {
-    if (clock->board == PMD_BOARD_86) {
-        PmdRhythm_Reset(&clock->rhythm);
-    }
     PmdChip_Write(&clock->chip, 0x29, 0x83);
     if (!clock->ssg.effect_active) {
         PmdChip_Write(&clock->chip, 6, 0);
     }
-    for (uint16_t reg = 0xb4; reg <= 0xb6; reg++) {
-        PmdChip_Write(&clock->chip, reg, 0xc0);
-        if (clock->board == PMD_BOARD_86
-            && (reg != 0xb6 || !clock->fm.effect_active)) {
-            PmdChip_Write(&clock->chip, reg + 256, 0xc0);
+    const uint8_t banks = clock->board == PMD_BOARD_86 ? 2 : 1;
+    for (uint8_t bank = 0; bank < banks; bank++) {
+        for (uint16_t reg = 0xb4; reg <= 0xb6; reg++) {
+            if (bank == 0 || reg != 0xb6 || !clock->fm.effect_active) {
+                PmdChip_Write(&clock->chip, bank * 256 + reg, 0xc0);
+            }
         }
     }
     PmdChip_Write(&clock->chip, 0x22, 0);
-    if (clock->board == PMD_BOARD_26) {
+    if (clock->board == PMD_BOARD_86) {
+        PmdRhythm_Reset(&clock->rhythm);
+    } else {
         PmdChip_Write(&clock->chip, 0x110, 0x80);
         PmdChip_Write(&clock->chip, 0x110, 0x18);
     }

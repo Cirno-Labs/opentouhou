@@ -60,6 +60,20 @@ RESULT PmdRhythm_Command(
     unsigned voice;
     uint8_t value;
     switch (opcode) {
+    case 0xc0:
+        if (p[0] == 249) {
+            rhythm->volume_down = p[1];
+        } else if (p[0] == 248) {
+            const int attenuation =
+                p[1] == 0 ? 0 : rhythm->volume_down + (int8_t)p[1];
+            rhythm->volume_down =
+                (uint8_t)(attenuation < 0         ? 0
+                              : attenuation > 255 ? 255
+                                                  : attenuation);
+        } else {
+            return FAIL("Invalid PMD rhythm attenuation");
+        }
+        return OK;
     case 0xeb:
         M_RhythmKey(rhythm, p[0]);
         return OK;

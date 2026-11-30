@@ -2,6 +2,7 @@ foreach part : [
   'mdrv_data',
   'mdrv',
   'pmd',
+  'pmd_commands',
   'opna',
   'vsync',
   'master_rng',
