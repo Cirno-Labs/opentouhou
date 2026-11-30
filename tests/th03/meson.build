@@ -30,6 +30,8 @@ foreach name : [
   'combat',
   'charge',
   'effects',
+  'extra',
+  'audio',
 ]
   test(
     'th03/' + name,

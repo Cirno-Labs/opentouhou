@@ -1,10 +1,13 @@
 #include "th03/combat.h"
 
+#include "th03/audio.h"
+#include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/enemies.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/score.h"
+#include "th03/shots.h"
 
 #include "core/base/assert.h"
 
@@ -246,4 +249,26 @@ void Combat_UpdateFireballs(const bool bombs[2])
                 Math16_Wrap(effect->center.y + fireball->velocity.y);
         }
     }
+}
+
+uint8_t Combat_HitExtra(
+    const uint8_t player, const MATH16_VECTOR center,
+    const MATH16_VECTOR radius, const bool bomb, const bool banner,
+    RANDOM *const random, const COMBAT_FRAME *const frame)
+{
+    ASSERT(player < 2);
+    if (center.y < 0 || banner) {
+        return 0;
+    }
+    uint8_t damage =
+        Shots_Hit(player, center, radius, frame->foreground_shift[player]);
+    const CHARGE_HIT charge = Charge_Hit(
+        player, center, radius, frame->result_frame, random,
+        frame->foreground_shift[player]);
+    Audio_PlayEffect(charge.sound);
+    damage += charge.damage;
+    if (bomb && (frame->result_frame & 1) == 0) {
+        damage++;
+    }
+    return damage;
 }
