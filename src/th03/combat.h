@@ -31,3 +31,10 @@ bool Combat_CheckPellet(
 // Advances fireballs after enemy updates. Only falling fireballs are
 // cleared by Bombs; crossing to the other field skips collision this tick.
 void Combat_UpdateFireballs(const bool bombs[2]);
+
+// Tests an Extra target against ordinary shots and charge shots, then
+// applies even-frame Bomb damage. Extras ignore chain explosions.
+// Banner defeat and targets above the top edge suppress the whole test.
+uint8_t Combat_HitExtra(
+    uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, bool bomb,
+    bool banner, RANDOM *random, const COMBAT_FRAME *frame);

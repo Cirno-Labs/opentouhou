@@ -104,6 +104,9 @@ void Bullets_SetType(BULLET_TYPE type);
 void Bullets_SetPattern(BULLET_PATTERN pattern);
 void Bullets_SetSpeed(uint8_t speed);
 void Bullets_SetAngle(uint8_t angle);
+
+// Turns the shared spawn angle after Add's retained group changes.
+void Bullets_AdvanceAngle(int8_t delta);
 void Bullets_SetCount(uint8_t count);
 
 // Enables the retained vertical acceleration used by accelerating kinds.

@@ -288,6 +288,11 @@ void Bullets_SetAngle(const uint8_t angle)
     m_Bullets.spawn.angle = angle;
 }
 
+void Bullets_AdvanceAngle(const int8_t delta)
+{
+    m_Bullets.spawn.angle += delta;
+}
+
 void Bullets_SetCount(const uint8_t count)
 {
     m_Bullets.spawn.count = count;
