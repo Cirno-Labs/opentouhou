@@ -29,6 +29,7 @@ typedef enum {
     MUSIC_ENDING,
     MUSIC_SCORE,
     MUSIC_WIN,
+    MUSIC_GAME_OVER,
     MUSIC_COUNT,
 } MUSIC_ID;
 

@@ -3,6 +3,7 @@
 #include "th03/assets/battle.h"
 #include "th03/assets/data.h"
 #include "th03/assets/fonts.h"
+#include "th03/assets/game_over.h"
 #include "th03/assets/opening.h"
 #include "th03/assets/saves.h"
 #include "th03/assets/scores.h"
@@ -15,6 +16,7 @@
 #include "th03/gameplay.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
+#include "th03/screens/game_over.h"
 #include "th03/screens/opening.h"
 #include "th03/screens/scores.h"
 #include "th03/screens/selection.h"
@@ -37,6 +39,7 @@ typedef enum {
     PROGRAM_BATTLE,
     PROGRAM_SCORES,
     PROGRAM_WINNER,
+    PROGRAM_GAME_OVER,
 } PROGRAM_SCENE;
 
 typedef struct {
@@ -60,6 +63,7 @@ typedef struct {
     BATTLE_ASSETS battle;
     SCORES_ASSETS score_assets;
     WINNER_ASSETS winner_assets;
+    GAME_OVER_ASSETS game_over;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
@@ -118,6 +122,9 @@ static RESULT M_Init(void)
     MUST(Winner_LoadAssets(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.winner_assets));
+    MUST(GameOver_LoadAssets(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
+        &m_Program.game_over));
     Video_Init(Arena_Allocator(&m_Program.assets));
     Palette_Init();
     Palette_Show();
@@ -294,7 +301,25 @@ static bool M_Tick(const void *const input)
         if (events.complete) {
             m_Program.session.characters_unlocked =
                 Saves_CharactersUnlocked(&m_Program.scores);
-            M_OpeningProcess();
+            if (m_Program.session.show_scores
+                || m_Program.session.stage == 99) {
+                M_OpeningProcess();
+            } else {
+                GameOver_Begin(
+                    &m_Program.game_over, &m_Program.session, &m_Program.clock);
+                m_Program.scene = PROGRAM_GAME_OVER;
+            }
+            sensed = false;
+        }
+    } else if (m_Program.scene == PROGRAM_GAME_OVER) {
+        const GAME_OVER_EVENTS events = GameOver_Update(&frame);
+        sensed = events.sensed;
+        if (events.result != GAME_OVER_WAIT) {
+            if (events.result == GAME_OVER_RESUME) {
+                M_StageIntro(false);
+            } else {
+                M_OpeningProcess();
+            }
             sensed = false;
         }
     } else if (m_Program.scene == PROGRAM_WINNER) {
