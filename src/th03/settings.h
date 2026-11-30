@@ -1,6 +1,7 @@
 #pragma once
 
-// Holds the game options stored in config.ini: BGM mode, key mode and rank.
+// Holds native music/rank options and original key-mode metadata for replay.
+// Physical device bindings belong to core/input.
 
 #include "core/config.h"
 

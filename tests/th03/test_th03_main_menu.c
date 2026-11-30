@@ -39,6 +39,7 @@ TEST(options_preserve_ordered_simultaneous_input_and_audio_toggle_count)
     SESSION session = {};
     session.options.rank = 3;
     session.options.music = 2;
+    session.options.keys = 2;
     MainMenu_Begin(MAIN_MENU_OPTIONS, 0, true);
     M_Press(GAME_KEY_RIGHT, &session);
     CHECK_EQ_INT(session.options.rank, 0);
@@ -56,11 +57,10 @@ TEST(options_preserve_ordered_simultaneous_input_and_audio_toggle_count)
         MainMenu_Update(GAME_KEY_RIGHT, &session, false).music_toggles, 0);
     CHECK_EQ_INT(session.options.music, 1);
     M_Press(GAME_KEY_DOWN, &session);
+    CHECK_EQ_INT(MainMenu_GetView().selection, 2);
     M_Press(GAME_KEY_LEFT, &session);
     CHECK_EQ_INT(session.options.keys, 2);
-    M_Press(GAME_KEY_RIGHT, &session);
-    CHECK_EQ_INT(session.options.keys, 0);
-    CHECK(M_Press(GAME_KEY_CANCEL, &session).menu_changed);
+    CHECK(M_Press(GAME_KEY_SHOT, &session).menu_changed);
     CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_MAIN);
     CHECK_EQ_INT(MainMenu_GetView().selection, 4);
     CHECK(!MainMenu_GetView().input_allowed);
