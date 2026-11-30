@@ -2,9 +2,10 @@ foreach name : [
   'input',
   'random',
   'session',
+  'results',
+  'gameplay',
   'program',
   'wait',
-  'scheduler',
   'sprites',
   'scripts',
   'fonts',
@@ -41,21 +42,27 @@ foreach name : [
   'boss',
   'boss_patterns',
 ]
+  extra_sources = []
+  if name == 'program'
+    extra_sources = [
+      'fakes/data.c',
+      'fakes/saves.c',
+      'fakes/fonts.c',
+      'fakes/present.c',
+      'fakes/opening.c',
+      'fakes/selection.c',
+      'fakes/stage_intro.c',
+      'fakes/battle.c',
+    ] + files('../shell_fake.c') + shell_null_files
+  elif name == 'gameplay'
+    extra_sources = ['fakes/battle.c', 'fakes/stage_intro.c']
+  endif
   test(
     'th03/' + name,
     executable(
       'test_th03_' + name,
       'test_th03_' + name + '.c',
-      name == 'program' ? [
-        'fakes/data.c',
-        'fakes/saves.c',
-        'fakes/fonts.c',
-        'fakes/present.c',
-        'fakes/opening.c',
-        'fakes/selection.c',
-        'fakes/stage_intro.c',
-        'fakes/battle.c',
-      ] + files('../shell_fake.c') + shell_null_files : [],
+      extra_sources,
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],
       dependencies: [pc98_dep, test_deps, sdl3],

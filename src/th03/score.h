@@ -28,3 +28,9 @@ bool Score_Draw(SESSION *session, const TEXT_GLYPH gaiji[256]);
 // awards expired bonuses. Clears only label masks on the last draw,
 // retaining text attributes and that draw's numeric points.
 void Score_DrawCombos(const TEXT_GLYPH gaiji[256], uint16_t result_frame);
+
+// Supplies the winner's maximum combo for result rewards.
+uint8_t Score_GetComboRecord(uint8_t player);
+
+// Stops story extends before final-stage result rewards are added.
+void Score_DisableExtends(void);

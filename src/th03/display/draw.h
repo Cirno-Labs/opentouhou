@@ -39,6 +39,11 @@ void Draw_Circle(
 void Draw_Triangle(
     const CLIP *clip, const MATH16_VECTOR points[3], uint8_t color);
 
+// Fills alternating physical columns with the same triangle edge rounding.
+void Draw_StippledTriangle(
+    const CLIP *clip, const MATH16_VECTOR points[3], uint8_t color,
+    bool odd_columns);
+
 // Rejects either endpoint above the clip; bottom clipping changes the
 // interpolation height while retaining the supplied endpoint X values.
 void Draw_Trapezoid(
@@ -85,3 +90,11 @@ void Draw_Text(
 // Draws the compiled four-row pellet at a physical Y, with original
 // preshift and signed-word offset clipping.
 void Draw_Pellet(int16_t left, int16_t top, uint8_t cel);
+
+// Writes a digit from the score font compiled into MAIN.
+void Draw_ScoreDigit(int16_t left, int16_t top, uint8_t digit, uint8_t color);
+
+// Writes five score digits without leading zeroes, optionally followed by
+// the implicit units zero. A zero value is blank without the extra zero.
+void Draw_Number(
+    int16_t left, int16_t top, uint16_t value, uint8_t color, bool extra_zero);

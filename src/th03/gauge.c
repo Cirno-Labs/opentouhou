@@ -588,3 +588,11 @@ GAUGE_LEVELS Gauge_GetLevels(void)
         GAUGE_LEVELS) { { m_Gauge.players[0].level, m_Gauge.players[1].level },
                         m_Gauge.boss_level };
 }
+
+GAUGE_RECORD Gauge_GetRecord(const uint8_t player)
+{
+    ASSERT(player < 2);
+    const GAUGE_PLAYER *const state = &m_Gauge.players[player];
+    return (GAUGE_RECORD) { state->gauge_attacks, state->boss_attacks,
+                            state->boss_reversals, state->boss_panics };
+}

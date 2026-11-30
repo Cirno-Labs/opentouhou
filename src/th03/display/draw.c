@@ -127,6 +127,46 @@ static void M_Blit(
         y * VIDEO_WIDTH + x, alpha && !pixel.clear ? 15 : 0, color);
 }
 
+static void M_Triangle(
+    const CLIP *const clip, const MATH16_VECTOR points[3], const uint8_t color,
+    const int8_t parity)
+{
+    MATH16_VECTOR p[3] = { points[0], points[1], points[2] };
+    if (p[0].y >= p[1].y) {
+        M_Swap(&p[0], &p[1]);
+    }
+    if (p[0].y >= p[2].y) {
+        M_Swap(&p[0], &p[2]);
+    }
+    if (p[1].y >= p[2].y) {
+        M_Swap(&p[1], &p[2]);
+    }
+    if (p[0].y > clip->bottom || p[2].y < clip->top) {
+        return;
+    }
+    EDGE long_edge = M_Edge(p[0], p[2]);
+    EDGE edge = M_Edge(p[0], p[1]);
+    if (p[0].y == p[1].y) {
+        edge = M_Edge(p[1], p[2]);
+    }
+    for (int32_t y = p[0].y; y <= p[2].y; y++) {
+        if (y == p[1].y && p[0].y != p[1].y && p[1].y != p[2].y) {
+            edge = M_Edge(p[1], p[2]);
+        }
+        if (y >= clip->top && y <= clip->bottom) {
+            const int32_t left = MAX(clip->left, MIN(edge.x, long_edge.x));
+            const int32_t right = MIN(clip->right, MAX(edge.x, long_edge.x));
+            for (int32_t x = left; x <= right; x++) {
+                if (parity < 0 || (x & 1) == parity) {
+                    Draw_Pixel(x, y, color);
+                }
+            }
+        }
+        M_Next(&edge);
+        M_Next(&long_edge);
+    }
+}
+
 void Draw_Pixel(const int32_t x, const int32_t y, const uint8_t color)
 {
     if (x >= 0 && x < VIDEO_WIDTH && y >= 0 && y < VIDEO_HEIGHT) {
@@ -225,36 +265,14 @@ void Draw_Circle(
 void Draw_Triangle(
     const CLIP *const clip, const MATH16_VECTOR points[3], const uint8_t color)
 {
-    MATH16_VECTOR p[3] = { points[0], points[1], points[2] };
-    if (p[0].y >= p[1].y) {
-        M_Swap(&p[0], &p[1]);
-    }
-    if (p[0].y >= p[2].y) {
-        M_Swap(&p[0], &p[2]);
-    }
-    if (p[1].y >= p[2].y) {
-        M_Swap(&p[1], &p[2]);
-    }
-    if (p[0].y > clip->bottom || p[2].y < clip->top) {
-        return;
-    }
-    EDGE long_edge = M_Edge(p[0], p[2]);
-    EDGE edge = M_Edge(p[0], p[1]);
-    if (p[0].y == p[1].y) {
-        edge = M_Edge(p[1], p[2]);
-    }
-    for (int32_t y = p[0].y; y <= p[2].y; y++) {
-        if (y == p[1].y && p[0].y != p[1].y && p[1].y != p[2].y) {
-            edge = M_Edge(p[1], p[2]);
-        }
-        if (y >= clip->top && y <= clip->bottom) {
-            Draw_BoxFill(
-                clip, MAX(clip->left, MIN(edge.x, long_edge.x)), y,
-                MIN(clip->right, MAX(edge.x, long_edge.x)), y, color);
-        }
-        M_Next(&edge);
-        M_Next(&long_edge);
-    }
+    M_Triangle(clip, points, color, -1);
+}
+
+void Draw_StippledTriangle(
+    const CLIP *const clip, const MATH16_VECTOR points[3], const uint8_t color,
+    const bool odd_columns)
+{
+    M_Triangle(clip, points, color, odd_columns ? 1 : 0);
 }
 
 void Draw_Trapezoid(
@@ -454,5 +472,42 @@ void Draw_Pellet(const int16_t left, const int16_t top, const uint8_t cel)
                 Video_WritePixel(index, 0, 15);
             }
         }
+    }
+}
+
+void Draw_ScoreDigit(
+    const int16_t left, const int16_t top, const uint8_t digit,
+    const uint8_t color)
+{
+    if (digit >= 10) {
+        return;
+    }
+    const uint8_t *const rows = Patterns_Score(digit);
+    for (uint8_t y = 1; y < 8; y++) {
+        for (uint8_t x = 0; x < 8; x++) {
+            if ((rows[y] & (0x80 >> x)) != 0) {
+                Draw_Pixel(left + x, top + y, color);
+            }
+        }
+    }
+}
+
+void Draw_Number(
+    int16_t left, const int16_t top, uint16_t value, const uint8_t color,
+    const bool extra_zero)
+{
+    bool leading = true;
+    for (uint16_t power = 10000; power != 0; power /= 10, left += 8) {
+        const uint8_t digit = value / power;
+        value %= power;
+        if (digit != 0) {
+            leading = false;
+        }
+        if (!leading || (power == 1 && extra_zero)) {
+            Draw_ScoreDigit(left, top, digit, color);
+        }
+    }
+    if (extra_zero) {
+        Draw_ScoreDigit(left, top, 0, color);
     }
 }

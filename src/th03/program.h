@@ -12,6 +12,7 @@ typedef enum {
     PROGRAM_STARTUP,
     PROGRAM_OPENING,
     PROGRAM_MAINL,
+    PROGRAM_MAIN,
 } PROGRAM_KIND;
 
 typedef struct {

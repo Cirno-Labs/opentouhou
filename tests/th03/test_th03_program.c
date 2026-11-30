@@ -6,6 +6,7 @@
 #include "th03/display/video.h"
 #include "th03/hooks.h"
 #include "th03/input.h"
+#include "th03/player.h"
 #include "th03/program.h"
 #include "th03/screens/opening.h"
 #include "th03/screens/selection.h"
@@ -242,6 +243,43 @@ TEST(story_selection_completes_into_mainl_with_fresh_replay_clock_and_input)
     CHECK_EQ_INT(view.input.single, 0);
     CHECK_EQ_INT(view.input.players[0], 0);
     CHECK_EQ_INT(g_FakeShell.save_settings_requests, 1);
+    g_GameDesc.shutdown();
+    Hooks_Set((HOOKS) {});
+    NullShell_CloseFiles();
+}
+
+TEST(story_intro_hands_off_to_a_native_battle_that_accepts_player_controls)
+{
+    FakeShell_Reset();
+    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    for (size_t i = 0; i < 210; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].ok = true;
+    for (size_t i = 0; i < 30; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    input[0].ok = false;
+    input[0].shot = true;
+    PROGRAM_VIEW view;
+    for (size_t i = 0; i < 600; i++) {
+        CHECK(g_GameDesc.tick(input));
+        Program_GetView(&view);
+        if (view.program == PROGRAM_MAIN) {
+            break;
+        }
+    }
+    CHECK_EQ_INT(view.program, PROGRAM_MAIN);
+    CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
+    input[0].shot = false;
+    input[0].right = true;
+    const int16_t before = Player_GetCenter(0).x;
+    for (size_t i = 0; i < 8; i++) {
+        CHECK(g_GameDesc.tick(input));
+    }
+    CHECK(Player_GetCenter(0).x > before);
     g_GameDesc.shutdown();
     Hooks_Set((HOOKS) {});
     NullShell_CloseFiles();

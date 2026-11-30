@@ -83,6 +83,9 @@ MATH16_VECTOR Player_GetCenter(uint8_t player);
 // Supplies the counters and gauge state drawn by HUD.
 PLAYER_HUD Player_GetHud(uint8_t player);
 
+// Increases each player's next-hit damage up to six at the ring refill.
+void Player_AdvanceDamage(void);
+
 // Adds available gauge up to 4080 outside Hyper. Round retries retain it.
 void Player_AddGauge(uint8_t player, uint8_t amount);
 

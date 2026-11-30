@@ -26,40 +26,6 @@ typedef struct {
 
 static SCORE m_Score;
 
-static void M_Digit(
-    const int16_t left, const int16_t top, const uint8_t digit,
-    const uint8_t color)
-{
-    if (digit >= 10) {
-        return;
-    }
-    const uint8_t *const rows = Patterns_Score(digit);
-    for (uint8_t y = 1; y < 8; y++) {
-        for (uint8_t x = 0; x < 8; x++) {
-            if ((rows[y] & (0x80 >> x)) != 0) {
-                Draw_Pixel(left + x, top + y, color);
-            }
-        }
-    }
-}
-
-static void M_Points(const uint8_t player, uint16_t points, const uint8_t color)
-{
-    bool leading = true;
-    int16_t left = 40 + player * 320;
-    for (uint16_t power = 10000; power != 0; power /= 10, left += 8) {
-        const uint8_t digit = points / power;
-        points %= power;
-        if (digit != 0) {
-            leading = false;
-        }
-        if (!leading || power == 1) {
-            M_Digit(left, 24, digit, color);
-        }
-    }
-    M_Digit(left, 24, 0, color);
-}
-
 static void M_Label(const uint8_t player, const TEXT_GLYPH gaiji[256])
 {
     const uint8_t column = 4 + player * 40;
@@ -163,10 +129,10 @@ bool Score_Draw(SESSION *const session, const TEXT_GLYPH gaiji[256])
                 leading = false;
             }
             if (!leading) {
-                M_Digit(left, 8, digit, 15);
+                Draw_ScoreDigit(left, 8, digit, 15);
             }
         }
-        M_Digit(left, 8, player == 0 ? m_Score.credit_digit : 0, 15);
+        Draw_ScoreDigit(left, 8, player == 0 ? m_Score.credit_digit : 0, 15);
     }
     if (m_Score.extends >= m_Score.digits[0][6]) {
         return false;
@@ -193,7 +159,7 @@ void Score_DrawCombos(const TEXT_GLYPH gaiji[256], const uint16_t result_frame)
         combo->time--;
         const uint8_t color =
             combo->time < 32 && (result_frame & 3) < 2 ? 8 : 12;
-        M_Points(player, combo->bonus, color);
+        Draw_Number(40 + player * 320, 24, combo->bonus, color, true);
         if (combo->time == 0) {
             M_ClearLabel(player);
             combo->hits = 0;
@@ -201,4 +167,15 @@ void Score_DrawCombos(const TEXT_GLYPH gaiji[256], const uint16_t result_frame)
             combo->bonus = 0;
         }
     }
+}
+
+uint8_t Score_GetComboRecord(const uint8_t player)
+{
+    ASSERT(player < 2);
+    return m_Score.combos[player].hits_max;
+}
+
+void Score_DisableExtends(void)
+{
+    m_Score.extends = 255;
 }
