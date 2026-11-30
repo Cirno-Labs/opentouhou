@@ -167,11 +167,20 @@ coverage game data cases jobs=num_cpus():
     echo "${#list[@]} cases"
     "$root/tools/coverage_report" "$build" "$root/src/{{game}}"
 
-# Build the patched DOSBox-X of the dosbox backend into the local image
-# opentouhou-dosbox-x (dev only, see replay/dosbox/Dockerfile).
+# Pull or build the patched DOSBox-X and tag it opentouhou-dosbox-x locally.
 [group('replay')]
 dosbox-x:
-    docker build -q -t opentouhou-dosbox-x {{quote(justfile_directory() / "replay/dosbox")}}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root={{quote(justfile_directory())}}
+    image=$("$root/tools/docker/dosbox_tag")
+    if ! docker image inspect "$image" >/dev/null 2>&1; then
+        if [[ "$image" != */* ]] || ! docker pull "$image"; then
+            docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-Cirno-Labs/opentouhou}" \
+                -t "$image" "$root/replay/dosbox"
+        fi
+    fi
+    docker tag "$image" opentouhou-dosbox-x
 
 # Check every hook of the patched DOSBox-X: the test library of
 # replay/dosbox/test drives a small DOS program headless, and keeps its
