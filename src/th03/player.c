@@ -33,6 +33,8 @@ typedef struct {
     uint8_t lose_time;
     bool knockback_active;
     uint16_t gauge_available;
+    uint16_t gauge_charged;
+    uint8_t shot_active;
     bool hyper_active;
 } PLAYER;
 
@@ -199,6 +201,8 @@ void Player_BeginRound(RANDOM *const random)
         player->knockback_active = false;
         player->lose_time = 0;
         player->hyper_active = false;
+        player->gauge_charged = 0;
+        player->shot_active = 1;
     }
 }
 
@@ -360,6 +364,18 @@ void Player_AddGauge(const uint8_t index, const uint8_t amount)
             player->gauge_available = 4080;
         }
     }
+}
+
+void Player_ClearCharge(const uint8_t player)
+{
+    ASSERT(player < 2);
+    m_Players.players[player].gauge_charged = 0;
+}
+
+void Player_SetShooting(const uint8_t player, const bool enabled)
+{
+    ASSERT(player < 2);
+    m_Players.players[player].shot_active = enabled ? 1 : 0;
 }
 
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)

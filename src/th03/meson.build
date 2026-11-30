@@ -1,6 +1,6 @@
 th03_lib = static_library(
   'th03_lib',
-  'gauge.c', 'combat.c', 'bullets.c', 'score.c', 'cpu.c', 'target.c', 'player.c', 'shots.c', 'effects.c', 'collision.c', 'enemies.c', 'background.c', 'hud.c', 'screens/stage_intro.c', 'screens/selection.c', 'assets/selection.c', 'assets/stage_intro.c', 'assets/pictures.c', 'screens/main_menu.c', 'screens/title.c', 'screens/opening.c', 'hooks.c', 'input.c', 'random.c', 'session.c', 'settings.c', 'wait.c', 'scheduler.c', 'assets/fonts.c', 'assets/opening.c', 'display/patterns.c', 'display/video.c', 'display/palette.c', 'display/text.c', 'display/draw.c', 'display/present.c', 'assets/data.c', 'assets/sprites.c', 'assets/scripts.c', 'assets/saves.c',
+  'charge.c', 'gauge.c', 'combat.c', 'bullets.c', 'score.c', 'cpu.c', 'target.c', 'player.c', 'shots.c', 'effects.c', 'collision.c', 'enemies.c', 'background.c', 'hud.c', 'screens/stage_intro.c', 'screens/selection.c', 'assets/selection.c', 'assets/stage_intro.c', 'assets/pictures.c', 'screens/main_menu.c', 'screens/title.c', 'screens/opening.c', 'hooks.c', 'input.c', 'random.c', 'session.c', 'settings.c', 'wait.c', 'scheduler.c', 'assets/fonts.c', 'assets/opening.c', 'display/patterns.c', 'display/video.c', 'display/palette.c', 'display/text.c', 'display/draw.c', 'display/present.c', 'assets/data.c', 'assets/sprites.c', 'assets/scripts.c', 'assets/saves.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
 )
