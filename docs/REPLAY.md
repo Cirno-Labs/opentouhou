@@ -110,11 +110,15 @@ checks:
   into the local image `opentouhou-dosbox-x`, `replay::dosbox-x-test`
   checks its hooks, and `replay::dosbox-test` checks the backend end to
   end with its test game.
-- `tools/harness --backend dosbox --pinned-clock` runs the original on
-  the native backend's clock: each frame lasts as long as a native one,
-  and the game's work, such as loading a file, takes no emulated time.
-  The original then plays a bot's run, which was searched on that clock,
-  the way the port does. A case captured so replays only so.
+- A script's `backend clock pinned` line runs the original on the native
+  backend's clock: each frame lasts as long as a native one, and the
+  game's work, such as loading a file, takes no emulated time. The
+  original then plays a bot's run, which was searched on that clock, the
+  way the port does. The capture writes `clock = pinned` into the case's
+  `[backend]`, and every dosbox replay and recapture of the case runs
+  pinned by itself; a native replay ignores it. `tools/harness --backend
+  dosbox --pinned-clock` pins a capture whose script does not say, and
+  fails for a script or case that sets the clock otherwise.
 
 ## Output
 
@@ -170,7 +174,9 @@ capturing backend, the columns version, the frame and row counts and a
 note. Its `[choices]` section holds the run's choices, such as th06's
 difficulty and character, once rather than in every row, its
 `[preconditions]` the staging steps in order, and `[start]` the start
-values.
+values. `[backend]` holds the options that a run of the case takes,
+which the harness checks: only `clock`, `emulated` (the default, also when
+it is missing) or `pinned`.
 
 `state.bin` packs the rows into chunks that each decode on their own,
 with a running hash that a replay checks on every row.

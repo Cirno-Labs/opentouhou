@@ -19,13 +19,16 @@
 //     start NAME VALUE    sets the game's start field NAME to VALUE as the
 //                         game starts its first run; a capture keeps it in
 //                         case.ini's [start], not in inputs.txt
+//     backend KEY VALUE   sets the backend option KEY (BACKEND_OPTIONS);
+//                         a capture keeps it in case.ini's [backend], not
+//                         in inputs.txt
 //
 // KEYS is a '+'-separated list of binding names. Frame 0 is the first
 // presented frame. Clock pairs increase by frame and key; other
-// frame-indexed line kinds increase strictly by frame. Each start field is
-// set at most once. Blank lines and '#' comments are allowed. The script's
-// leading '#' lines (and blank lines between them) are its description,
-// kept verbatim and written back first.
+// frame-indexed line kinds increase strictly by frame. Each start field and
+// backend option is set at most once. Blank lines and '#' comments are
+// allowed. The script's leading '#' lines (and blank lines between them)
+// are its description, kept verbatim and written back first.
 
 typedef struct {
     uint32_t frame;
@@ -55,6 +58,21 @@ typedef struct {
     uint64_t microseconds;
 } SCRIPT_CLOCK;
 
+// Gives the clock of a dosbox run: "emulated", or "pinned" to the native
+// backend's frames. UNSET, from a script or case that does not say, runs
+// as EMULATED.
+typedef enum {
+    BACKEND_CLOCK_UNSET,
+    BACKEND_CLOCK_EMULATED,
+    BACKEND_CLOCK_PINNED,
+} BACKEND_CLOCK;
+
+// Holds the backend options of a script's backend lines or of case.ini's
+// [backend]. Keys: clock.
+typedef struct {
+    BACKEND_CLOCK clock;
+} BACKEND_OPTIONS;
+
 typedef struct {
     // Gives the number of frames, or 0 when the script sets none.
     uint32_t frames;
@@ -65,6 +83,7 @@ typedef struct {
     ARRAY(SCRIPT_DATE) dates;
     ARRAY(SCRIPT_CLOCK) clocks;
     ARRAY(START_VALUE) starts;
+    BACKEND_OPTIONS backend_options;
 } SCRIPT;
 
 // Reads a script with game's bindings. On failure, leaves out unchanged.
@@ -75,8 +94,19 @@ RESULT Script_Read(READER *in, const HARNESS_GAME *game, SCRIPT *out);
 // lists share the format.
 char *Script_NextLine(char **text);
 
+// Sets the backend option key to value. Fails on an unknown key or value
+// and on a key already set.
+RESULT Script_SetBackendOption(
+    BACKEND_OPTIONS *options, const char *key, const char *value);
+
+// Gives the key and value of the index-th set option of options, or
+// returns false past the last.
+bool Script_GetBackendOption(
+    const BACKEND_OPTIONS *options, size_t index, const char **key,
+    const char **value);
+
 // Writes script with game's bindings, in the line order of the format,
-// without its start lines.
+// without its start and backend lines.
 void Script_Write(WRITER *out, const HARNESS_GAME *game, const SCRIPT *script);
 
 // Releases the script's arrays and leaves it empty.

@@ -14,6 +14,7 @@
 #define M_PRECONDITIONS "preconditions"
 #define M_CHOICES "choices"
 #define M_START "start"
+#define M_BACKEND "backend"
 #define M_STAGE "stage "
 #define M_ARROW " -> "
 
@@ -158,6 +159,19 @@ static RESULT M_ReadStarts(
     return OK;
 }
 
+static RESULT M_ReadBackendOptions(
+    const INI *const ini, CASE_MANIFEST *const out)
+{
+    const char *key;
+    for (size_t i = 0; (key = Ini_GetKey(ini, M_BACKEND, i)) != nullptr; i++) {
+        MUST(
+            Script_SetBackendOption(
+                &out->backend_options, key, Ini_Get(ini, M_BACKEND, key)),
+            M_BACKEND ".%s", key);
+    }
+    return OK;
+}
+
 static RESULT M_ReadManifest(
     const INI *const ini, const HARNESS_GAME *const game, ARENA *const arena,
     CASE_MANIFEST *const out)
@@ -178,6 +192,7 @@ static RESULT M_ReadManifest(
     MUST(M_ReadChoices(ini, game, arena, &manifest));
     MUST(M_ReadSteps(ini, arena, &manifest));
     MUST(M_ReadStarts(ini, game, arena, &manifest));
+    MUST(M_ReadBackendOptions(ini, &manifest));
     *out = manifest;
     return OK;
 }
@@ -240,6 +255,13 @@ void Case_WriteManifest(
             snprintf(text, sizeof(text), "%" PRIu32, start->value);
         }
         Ini_Set(ini, M_START, field->name, text);
+    }
+    const char *key;
+    const char *value;
+    for (size_t i = 0;
+         Script_GetBackendOption(&manifest->backend_options, i, &key, &value);
+         i++) {
+        Ini_Set(ini, M_BACKEND, key, value);
     }
     Ini_Write(ini, out);
     Ini_Free(ini);

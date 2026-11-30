@@ -72,8 +72,62 @@ TEST(a_manifest_round_trips)
     CHECK_EQ_INT(read.start_count, 1);
     CHECK_EQ_INT(read.starts[0].field, 1);
     CHECK_EQ_INT((int32_t)read.starts[0].value, -2);
+    CHECK(strstr(text, "[backend]") == nullptr);
+    CHECK_EQ_INT(read.backend_options.clock, BACKEND_CLOCK_UNSET);
     Mem_Free(text);
     Arena_Free(&arena);
+}
+
+TEST(a_manifest_round_trips_its_backend_options)
+{
+    const CASE_MANIFEST manifest = {
+        .format = CASE_FORMAT,
+        .game = "test",
+        .backend = "dosbox",
+        .backend_options = { .clock = BACKEND_CLOCK_PINNED },
+        .choices = (uint32_t[]) { 0 },
+    };
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Case_WriteManifest(&writer, &g_TestGame, &manifest);
+    char *const text = M_Take(&writer);
+    CHECK(strstr(text, "[backend]\nclock = pinned\n") != nullptr);
+    ARENA arena;
+    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    READER reader;
+    Reader_OpenBuffer(&reader, text, strlen(text), "case.ini");
+    CASE_MANIFEST read;
+    CHECK(
+        Result_Ignore(Case_ReadManifest(&reader, &g_TestGame, &arena, &read)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(read.backend_options.clock, BACKEND_CLOCK_PINNED);
+    Mem_Free(text);
+    Arena_Free(&arena);
+}
+
+TEST(a_bad_backend_option_is_rejected)
+{
+    const char *const texts[] = {
+        "[case]\nformat = 6\ngame = t\n[choices]\ndifficulty = 0\n"
+        "[backend]\nspeed = pinned\n",
+        "[case]\nformat = 6\ngame = t\n[choices]\ndifficulty = 0\n"
+        "[backend]\nclock = frozen\n",
+        "[case]\nformat = 6\ngame = t\n[choices]\ndifficulty = 0\n"
+        "[backend]\nclock =\n",
+        "[case]\nformat = 6\ngame = t\n[choices]\ndifficulty = 0\n"
+        "[backend]\nclock = pinned\nclock = pinned\n",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
+        ARENA arena;
+        Arena_Init(&arena, "test", M_ARENA_SIZE);
+        READER reader;
+        Reader_OpenBuffer(&reader, texts[i], strlen(texts[i]), "case.ini");
+        CASE_MANIFEST read;
+        CHECK(!Result_Ignore(
+            Case_ReadManifest(&reader, &g_TestGame, &arena, &read)));
+        Reader_Close(&reader);
+        Arena_Free(&arena);
+    }
 }
 
 TEST(a_manifest_of_another_format_is_rejected)

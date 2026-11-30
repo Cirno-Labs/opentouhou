@@ -399,10 +399,12 @@ TEST(frames_end_at_vsync_waits_on_the_virtual_clock)
     CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
 }
 
-TEST(a_pinned_clock_ends_frames_on_the_native_clock)
+// Runs a capture of script, with --pinned-clock or not, and checks that its
+// frames end on the native clock.
+static void M_CheckPinned(
+    const char *const name, const char *const script, const bool flag)
 {
-    const DOSBOX_GUEST *const guest =
-        M_StartAt("dosbox_pinned", "frames 8\n", true, 12345);
+    const DOSBOX_GUEST *const guest = M_StartAt(name, script, flag, 12345);
     for (uint32_t loops = 0; !m_Fake.quit && loops < 100; loops++) {
         M_FrameDelay(guest);
     }
@@ -414,6 +416,17 @@ TEST(a_pinned_clock_ends_frames_on_the_native_clock)
     }
     CHECK_EQ_INT(m_Fake.now, 13000 + 134000);
     CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+}
+
+TEST(a_pinned_clock_ends_frames_on_the_native_clock)
+{
+    M_CheckPinned("dosbox_pinned", "frames 8\n", true);
+}
+
+TEST(a_script_pins_the_clock_without_the_flag)
+{
+    M_CheckPinned(
+        "dosbox_pinned_script", "backend clock pinned\nframes 8\n", false);
 }
 
 // Calls the far delay of ms with the return address 2345:1234.

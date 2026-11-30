@@ -67,6 +67,30 @@ TEST(a_script_holds_start_values_and_writes_none)
     Script_Free(&script);
 }
 
+TEST(a_script_holds_backend_options_and_writes_none)
+{
+    SCRIPT script;
+    CHECK(Result_Ignore(M_Read("input 3 shoot\n", &script)));
+    CHECK_EQ_INT(script.backend_options.clock, BACKEND_CLOCK_UNSET);
+    Script_Free(&script);
+    CHECK(Result_Ignore(
+        M_Read("backend clock pinned\ninput 3 shoot\n", &script)));
+    CHECK_EQ_INT(script.backend_options.clock, BACKEND_CLOCK_PINNED);
+    char *const text = M_Write(&script);
+    CHECK_EQ_STR(text, "input 3 shoot\n");
+    Mem_Free(text);
+    const char *key;
+    const char *value;
+    CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
+    CHECK_EQ_STR(key, "clock");
+    CHECK_EQ_STR(value, "pinned");
+    CHECK(!Script_GetBackendOption(&script.backend_options, 1, &key, &value));
+    Script_Free(&script);
+    CHECK(Result_Ignore(M_Read("backend clock emulated\n", &script)));
+    CHECK_EQ_INT(script.backend_options.clock, BACKEND_CLOCK_EMULATED);
+    Script_Free(&script);
+}
+
 TEST(a_script_rejects_bad_lines)
 {
     const char *const texts[] = {
@@ -82,6 +106,10 @@ TEST(a_script_rejects_bad_lines)
         "start lives x\n",
         "start stage 1\nstart stage 2\n",
         "start stage\n",
+        "backend speed pinned\n",
+        "backend clock frozen\n",
+        "backend clock\n",
+        "backend clock pinned\nbackend clock pinned\n",
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         SCRIPT script = { .frames = 7 };

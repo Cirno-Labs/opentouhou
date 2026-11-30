@@ -75,9 +75,9 @@ typedef struct {
     // Makes a capture record the buttons that a person holds in place of
     // playing a script, until the game quits. A live run is not headless.
     bool live;
-    // Makes a dosbox run's frames last as long as the native backend's
-    // and the game's work between them take no emulated time; the other
-    // backends ignore it.
+    // Pins the clock (Driver_PinnedClock) of a capture whose script does
+    // not set backend clock. A script or case that sets it otherwise
+    // fails the run.
     bool pinned_clock;
 } RUN;
 
@@ -124,7 +124,8 @@ RESULT Run_Parse(
 // Reads the case of run, or for a capture its script and files, and opens
 // its outputs. backend names the backend that runs, such as "native", for
 // the manifest. Rejects a case of another game, game version or columns
-// version.
+// version, and a pinned_clock run whose case or script sets backend clock
+// otherwise.
 RESULT Driver_Open(
     const PORT *port, const RUN *run, const char *backend, DRIVER **out);
 
@@ -140,6 +141,12 @@ void Driver_MountStaged(const DRIVER *driver, VFS *vfs);
 // Makes work/ of out_dir and mounts it over vfs, writable, above the
 // staged files, so that it takes every write.
 RESULT Driver_MountWork(DRIVER *driver, VFS *vfs);
+
+// Returns whether a dosbox run's frames last as long as the native
+// backend's and the game's work between them takes no emulated time: the
+// case's or script's backend clock, or for a capture whose script does not
+// set it, run's pinned_clock. The other backends ignore it.
+bool Driver_PinnedClock(const DRIVER *driver);
 
 // Returns the start values of the case, or of a capture's script, and sets
 // *count. The port applies them as the game starts its first run.
