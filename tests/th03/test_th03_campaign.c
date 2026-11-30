@@ -111,11 +111,16 @@ static void M_Clear(const uint8_t character, const uint8_t credits)
     input[0].cancel = true;
     M_Ticks(input, 3);
     input[0].cancel = false;
+    CHECK_EQ_INT(fake_ScoresSaved, 0);
     bool bonus = false;
     for (size_t frame = 0; frame < 200; frame++) {
+        const bool saving = fake_ScoresSaved == 0;
         M_Ticks(input, 1);
-        bonus |= fake_ScoresSaved == 1 && g_Palette->tone == 40;
         Program_GetView(&view);
+        if (saving && fake_ScoresSaved == 1 && credits == 3 && character < 7) {
+            CHECK_EQ_INT(view.count1, 0);
+        }
+        bonus |= fake_ScoresSaved == 1 && g_Palette->tone == 40;
         if (view.program == PROGRAM_OPENING) {
             break;
         }

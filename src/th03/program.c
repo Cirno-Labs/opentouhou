@@ -279,7 +279,7 @@ static void M_Ending(void)
     m_Program.program = PROGRAM_MAINL;
 }
 
-static void M_Bonus(void)
+static void M_Bonus(const INPUT_FRAME *const input)
 {
     Video_AccessPage(1);
     Video_Clear();
@@ -288,6 +288,13 @@ static void M_Bonus(void)
     Video_ShowPage(0);
     Cutscene_Begin(&m_Program.cutscenes.bonus, &m_Program.clock);
     m_Program.scene = PROGRAM_BONUS;
+    const CUTSCENE_EVENTS events = Cutscene_Update(input);
+    if (events.sensed) {
+        M_Sense(input, true);
+    }
+    if (events.complete) {
+        M_OpeningProcess();
+    }
 }
 
 static void M_AfterWinner(const INPUT_FRAME *const input)
@@ -393,7 +400,7 @@ static bool M_Tick(const void *const input)
                 Saves_CharactersUnlocked(&m_Program.scores);
             if (m_Program.session.stage == 99 && m_Program.session.credits == 3
                 && m_Program.session.paletted[0] < 15) {
-                M_Bonus();
+                M_Bonus(&frame);
             } else if (
                 m_Program.session.show_scores
                 || m_Program.session.stage == 99) {
