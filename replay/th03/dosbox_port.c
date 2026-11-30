@@ -55,6 +55,7 @@ static const DOSBOX_SITE m_Sites[] = {
     { 2, DOSBOX_SITE_VSYNC, 0, 0x2215, false, 21 },
     { 1, DOSBOX_SITE_CALL, 0, 0x8c12, false, 22 },
     { 2, DOSBOX_SITE_CALL, 0, 0x8d44, false, 23 },
+    { 1, DOSBOX_SITE_VSYNC, 0x095f, 0x2713, false, 24 },
 };
 
 #define M_BUTTON(name, mask) M_##name = mask,
