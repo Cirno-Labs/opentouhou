@@ -1,6 +1,7 @@
 #include "replay/dosbox/dosbox.h"
 #include "replay/th03/harness.h"
 
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/hash/crc32.h"
 #include "pc98/vsync.h"
@@ -52,6 +53,8 @@ static const DOSBOX_SITE m_Sites[] = {
     { 2, DOSBOX_SITE_VBLANK_END, 0, 0x2201, false, 19 },
     { 2, DOSBOX_SITE_VSYNC, 0, 0x220b, false, 20 },
     { 2, DOSBOX_SITE_VSYNC, 0, 0x2215, false, 21 },
+    { 1, DOSBOX_SITE_CALL, 0, 0x8c12, false, 22 },
+    { 2, DOSBOX_SITE_CALL, 0, 0x8d44, false, 23 },
 };
 
 #define M_BUTTON(name, mask) M_##name = mask,
@@ -138,8 +141,26 @@ static bool M_Advance(void *context)
     return VSync_Advance(&m_Clock);
 }
 
-static void M_Start(void *context, uint8_t id)
+static void M_OpenProgram(void)
 {
+    const DOSBOX_REGS regs = Dosbox_Regs();
+    char path[80];
+    Dosbox_Read(regs.ds, regs.dx, path, sizeof(path) - 1);
+    path[sizeof(path) - 1] = '\0';
+    const size_t size = strlen(path);
+    if (size >= 6 && Str_EqualIgnoreCase(path + size - 6, "op.exe")
+        && (size == 6 || path[size - 7] == '\\' || path[size - 7] == '/'
+            || path[size - 7] == ':')) {
+        Dosbox_Write(regs.ds, (uint16_t)(regs.dx + size - 3), "BAK", 3);
+    }
+}
+
+static void M_Site(void *context, uint8_t id)
+{
+    if (id == 22 || id == 23) {
+        M_OpenProgram();
+        return;
+    }
     if (m_Started) {
         return;
     }
@@ -226,7 +247,7 @@ static const DOSBOX_PORT m_Port = {
     .keys = m_Keys,
     .key_count = ARRAY_SIZE(m_Keys),
     .advance = M_Advance,
-    .on_site = M_Start,
+    .on_site = M_Site,
 };
 
 [[gnu::visibility("default")]] const DOSBOX_GUEST *Dosbox_Attach(

@@ -504,7 +504,6 @@ static bool M_Tick(const void *const input)
         if (events.action == OPENING_STORY || events.action == OPENING_VERSUS) {
             M_Selection(events.action == OPENING_STORY, events.versus_choice);
         } else if (events.action == OPENING_DEMO) {
-            Session_BeginDemo(&m_Program.session);
             M_StageIntro(false);
             sensed = false;
         } else if (events.action == OPENING_MUSIC) {
