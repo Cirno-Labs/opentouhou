@@ -107,6 +107,12 @@ void Bullets_SetAngle(uint8_t angle);
 
 // Turns the shared spawn angle after Add's retained group changes.
 void Bullets_AdvanceAngle(int8_t delta);
+
+// Negates the retained angle after earlier additions have changed it.
+void Bullets_ReverseAngle(void);
+
+// Adds to the retained speed with byte wrap, without firing.
+void Bullets_AdvanceSpeed(int8_t delta);
 void Bullets_SetCount(uint8_t count);
 
 // Enables the retained vertical acceleration used by accelerating kinds.

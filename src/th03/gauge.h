@@ -12,6 +12,13 @@ typedef struct {
     BULLET_TYPE type;
 } GAUGE_EXTRA_PATTERN;
 
+// Supplies the routing facts consumed by one Boss owner.
+typedef struct {
+    uint8_t launcher;
+    uint8_t level;
+    bool requested;
+} GAUGE_BOSS;
+
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Gauge_Init(const uint8_t characters[2]);
 
@@ -42,3 +49,17 @@ GAUGE_EXTRA_PATTERN Gauge_GetExtraPattern(uint8_t player);
 
 // Reports an active Gauge attack in the destination field.
 bool Gauge_BlocksTransfer(uint8_t player);
+
+GAUGE_BOSS Gauge_GetBoss(uint8_t player);
+
+// Claims a new fight and consumes only its launch request.
+void Gauge_LaunchBoss(uint8_t player);
+
+// Raises the Boss level and resets the threshold unless a reversal waits.
+void Gauge_DefeatBoss(uint8_t player);
+
+// Releases ownership after the drawn explosion, retaining the threshold.
+void Gauge_FinishBoss(void);
+
+// Releases ownership and restores the initial threshold after falling.
+void Gauge_FallBoss(void);

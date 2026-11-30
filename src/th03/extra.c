@@ -93,7 +93,7 @@ static uint8_t M_Hit(
     const MATH16_VECTOR radius, RANDOM *const random,
     const EXTRA_INPUT *const input)
 {
-    return Combat_HitExtra(
+    return Combat_HitAttack(
         player, center, radius, input->bombs[player], input->banner, random,
         &input->combat);
 }
