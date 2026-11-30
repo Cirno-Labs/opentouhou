@@ -54,6 +54,7 @@ foreach name : [
         'fakes/opening.c',
         'fakes/selection.c',
         'fakes/stage_intro.c',
+        'fakes/battle.c',
       ] + files('../shell_fake.c') + shell_null_files : [],
       implicit_include_directories: false,
       link_with: [test_lib, th03_main_lib, th03_lib],
@@ -132,4 +133,17 @@ test(
   ),
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th03' / 'selection_assets'},
+)
+
+
+test(
+  'th03/battle_assets',
+  executable(
+    'test_th03_battle_assets', 'test_th03_battle_assets.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th03_lib],
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'},
 )

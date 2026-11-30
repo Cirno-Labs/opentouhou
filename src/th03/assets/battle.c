@@ -1,0 +1,60 @@
+#include "th03/assets/battle.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static RESULT M_Bank(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    const int32_t width, const int32_t height, const int32_t count,
+    const uint8_t bits, BFNT *const out)
+{
+    READER reader;
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
+    const RESULT result = Bfnt_Load(&reader, allocator, out);
+    Reader_Close(&reader);
+    MUST(result);
+    FAIL_IF(
+        out->width != width || out->height != height || out->count != count
+            || out->bits_per_pixel != bits,
+        "Invalid battle pattern geometry: %s", path);
+    return OK;
+}
+
+static RESULT M_Portrait(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    SPRITE_BANK *const out)
+{
+    READER reader;
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
+    const RESULT result = Sprites_LoadMrs(&reader, allocator, out);
+    Reader_Close(&reader);
+    return result;
+}
+
+RESULT Battle_LoadAssets(
+    VFS *const files, const ALLOCATOR *const allocator,
+    BATTLE_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    for (uint8_t i = 0; i < 18; i++) {
+        char path[16];
+        snprintf(path, sizeof(path), "%02uCH.BF2", i);
+        MUST(M_Bank(files, path, allocator, 32, 32, 9, 4, &out->players[i]));
+        snprintf(path, sizeof(path), "%02uBM.MRS", i);
+        MUST(M_Portrait(files, path, allocator, &out->bombs[i]));
+        snprintf(path, sizeof(path), "%02uEX.MRS", i);
+        MUST(M_Portrait(files, path, allocator, &out->portraits[i]));
+    }
+    MUST(M_Bank(files, "LOSE.BF2", allocator, 64, 32, 4, 4, &out->loss));
+    MUST(M_Bank(files, "ROUND.BF2", allocator, 32, 16, 22, 4, &out->round));
+    MUST(M_Bank(files, "ZIKICW.BF2", allocator, 32, 16, 16, 4, &out->rings));
+    BFNT gaiji;
+    MUST(M_Bank(files, "GAMEFT.BFT", allocator, 16, 16, 256, 1, &gaiji));
+    MUST(Fonts_LoadGaiji(&gaiji, out->gaiji));
+    READER reader;
+    MUST(Vfs_Open(files, "ENEDAT.DAT", VFS_STREAM, &reader));
+    const RESULT result =
+        Scripts_LoadFormations(&reader, allocator, &out->formations);
+    Reader_Close(&reader);
+    return result;
+}
