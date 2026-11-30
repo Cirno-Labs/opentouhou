@@ -19,6 +19,7 @@ foreach name : [
   'selection',
   'stage_intro',
   'hud',
+  'hud_counters',
   'warnings',
   'pause',
   'background',

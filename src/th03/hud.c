@@ -5,6 +5,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/gauge.h"
+#include "th03/player.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -69,6 +70,26 @@ typedef struct {
 
 static HUD m_Hud;
 static WARNINGS m_Warnings;
+
+static void M_Level(const TEXT_GLYPH gaiji[256], const uint8_t player)
+{
+    const GAUGE_LEVELS levels = Gauge_GetLevels();
+    const uint8_t boss = levels.boss >= 16 ? levels.boss - 1 : levels.boss;
+    Text_PutGlyph(
+        2 + player * 40, 24, &gaiji[31 + levels.players[player]], TEXT_GREEN);
+    Text_PutGlyph(36 + player * 40, 24, &gaiji[32 + boss], TEXT_RED);
+}
+
+static void M_GaugeBar(int16_t left, int16_t width, const uint8_t color)
+{
+    if (width <= 0) {
+        return;
+    }
+    const CLIP screen = { 0, 0, 639, 399 };
+    width += left & 15;
+    left &= ~15;
+    Draw_BoxFill(&screen, left, 194, left + width - 1, 197, color);
+}
 
 static void M_Strip(
     const BFNT *const patterns, int16_t left, const int16_t top,
@@ -140,6 +161,99 @@ void Hud_Init(void)
     memset(&m_Hud, 0, sizeof(m_Hud));
     memset(&m_Warnings, 0, sizeof(m_Warnings));
     m_Warnings.flash_frame = 27;
+}
+
+void Hud_Wipe(void)
+{
+    Text_Clear(TEXT_BLACK | TEXT_REVERSE);
+    Text_FillAttributes(2, 1, 37, 24, TEXT_WHITE);
+    Text_FillAttributes(42, 1, 77, 24, TEXT_WHITE);
+}
+
+void Hud_DrawHearts(const TEXT_GLYPH gaiji[256], const uint8_t player)
+{
+    ASSERT(player < 2);
+    const int8_t hearts = Player_GetHud(player).halfhearts;
+    for (uint8_t i = 0; i < 10; i += 2) {
+        const uint8_t image = hearts - i >= 2 ? 5 : hearts - i == 1 ? 6 : 4;
+        Text_PutGlyph(15 + player * 40 + i, 1, &gaiji[image], TEXT_WHITE);
+    }
+}
+
+void Hud_DrawBombs(const TEXT_GLYPH gaiji[256], const uint8_t player)
+{
+    ASSERT(player < 2);
+    const uint8_t bombs = Player_GetHud(player).bombs;
+    int16_t x = player == 0 ? 36 : 42;
+    const int16_t step = player == 0 ? -2 : 2;
+    for (uint8_t i = 0; i < bombs; i++, x += step) {
+        Text_PutGlyph((uint8_t)x, 23, &gaiji[7], TEXT_WHITE);
+    }
+    Text_PutGlyph((uint8_t)x, 23, &gaiji[207], TEXT_WHITE);
+}
+
+void Hud_DrawWins(
+    const TEXT_GLYPH gaiji[256], const uint8_t player, const uint8_t wins)
+{
+    ASSERT(player < 2);
+    for (uint8_t i = 0; i < wins; i++) {
+        Text_PutGlyph(2 + player * 40 + i * 2, 1, &gaiji[9], TEXT_WHITE);
+    }
+}
+
+void Hud_DrawStatic(
+    const TEXT_GLYPH gaiji[256], const SESSION *const session,
+    const uint8_t wins[2])
+{
+    for (uint8_t p = 0; p < 2; p++) {
+        Hud_DrawHearts(gaiji, p);
+        Hud_DrawBombs(gaiji, p);
+        Hud_DrawWins(gaiji, p, wins[p]);
+        M_Level(gaiji, p);
+    }
+    if (session->mode == SESSION_STORY) {
+        Hud_DrawLives(gaiji, session->lives);
+    }
+}
+
+void Hud_DrawGauges(const PI_IMAGE *const enemy, const uint16_t result_frame)
+{
+    ASSERT(enemy->width == 640 && enemy->height == 192);
+    const CLIP screen = { 0, 0, 639, 399 };
+    PLAYER_HUD players[2];
+    for (uint8_t p = 0; p < 2; p++) {
+        players[p] = Player_GetHud(p);
+        for (uint8_t y = 0; y < 8; y++) {
+            for (uint16_t x = 0; x < 288; x++) {
+                Draw_Pixel(
+                    16 + p * 320 + x, 192 + y,
+                    enemy->pixels[(176 + y * 2) * 640 + 320 + x]);
+            }
+        }
+    }
+    for (uint8_t p = 0; p < 2; p++) {
+        if (players[p].hyper_active && (result_frame & 1) != 0) {
+            const uint8_t level = players[p].gauge_available >> 10;
+            const uint8_t color = level == 1 ? 8 : level == 2 ? 12 : 6;
+            Draw_BoxFill(&screen, 16 + p * 320, 192, 303 + p * 320, 199, color);
+        }
+    }
+    for (uint8_t p = 0; p < 2; p++) {
+        const int16_t charged = players[p].gauge_charged >> 4;
+        const int16_t available = players[p].gauge_available >> 4;
+        const uint8_t color =
+            players[p].hyper_active && (result_frame & 1) == 0 ? 15 : 9;
+        M_GaugeBar(32 + p * 320 + charged, available - charged, color);
+    }
+    for (uint8_t p = 0; p < 2; p++) {
+        const int16_t charged = players[p].gauge_charged >> 4;
+        const uint8_t color = charged < 64 ? 15
+            : charged < 128                ? 10
+            : charged < 192                ? 8
+            : charged < 255                ? 6
+                                           : 12;
+        M_GaugeBar(32 + p * 320, charged, color);
+    }
 }
 
 void Hud_DrawLives(const TEXT_GLYPH gaiji[256], const uint8_t lives)
@@ -320,12 +434,8 @@ void Hud_DrawIntro(const BFNT *const patterns)
 
 void Hud_DrawLevels(const TEXT_GLYPH gaiji[256])
 {
-    const GAUGE_LEVELS levels = Gauge_GetLevels();
-    const uint8_t boss = levels.boss >= 16 ? levels.boss - 1 : levels.boss;
     for (uint8_t p = 0; p < 2; p++) {
-        Text_PutGlyph(
-            2 + p * 40, 24, &gaiji[31 + levels.players[p]], TEXT_GREEN);
-        Text_PutGlyph(36 + p * 40, 24, &gaiji[32 + boss], TEXT_RED);
+        M_Level(gaiji, p);
     }
 }
 
