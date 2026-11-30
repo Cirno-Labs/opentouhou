@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/saves.h"
+#include "th03/audio.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/hooks.h"
@@ -11,7 +12,11 @@
 #include "th03/screens/opening.h"
 #include "th03/screens/selection.h"
 
+#include "core/audio.h"
+#include "core/audio/backend.h"
 #include "shell/null.h"
+
+#include <SDL3/SDL.h>
 
 static size_t m_Starts;
 static size_t m_Edges;
@@ -73,6 +78,54 @@ TEST(startup_ticks_and_shutdown_repeat)
         CHECK(!g_GameDesc.tick(samples));
         NullShell_CloseFiles();
     }
+}
+
+static void M_Mix(float *const samples, const uint32_t frames)
+{
+    const Uint64 deadline = SDL_GetTicks() + 5000;
+    while (!AudioBackend_Mix(samples, frames)) {
+        if (SDL_GetTicks() >= deadline) {
+            TEST_FAIL("audio mixer lock timeout");
+            return;
+        }
+        SDL_Delay(1);
+    }
+}
+
+TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
+{
+    FakeShell_Reset();
+    CHECK(Result_Ignore(Audio_Init()));
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE samples[2] = {};
+    samples[0].origin_microseconds = 1000000;
+    samples[0].frame_microseconds = 1000000;
+    CHECK(g_GameDesc.tick(samples));
+    Audio_PlayEffect(4);
+    Audio_UpdateEffects();
+    samples[0].frame_microseconds += 50000;
+    CHECK(g_GameDesc.tick(samples));
+    float pcm[4800];
+    M_Mix(pcm, 2400);
+    bool audible = false;
+    for (size_t i = 0; i < ARRAY_SIZE(pcm); i++) {
+        audible |= pcm[i] != 0;
+    }
+    CHECK(audible);
+    CHECK(g_GameDesc.tick(samples));
+    M_Mix(pcm, 2400);
+    for (size_t i = 0; i < ARRAY_SIZE(pcm); i++) {
+        CHECK(pcm[i] == 0);
+    }
+    g_GameDesc.shutdown();
+    Audio_PlayEffect(4);
+    Audio_UpdateEffects();
+    M_Mix(pcm, 2400);
+    for (size_t i = 0; i < ARRAY_SIZE(pcm); i++) {
+        CHECK(pcm[i] == 0);
+    }
+    Audio_Shutdown();
+    NullShell_CloseFiles();
 }
 
 TEST(failed_startup_can_be_shutdown_and_retried)

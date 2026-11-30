@@ -45,6 +45,7 @@ foreach name : [
   extra_sources = []
   if name == 'program'
     extra_sources = [
+      '../audio_backend_fake.c',
       'fakes/data.c',
       'fakes/saves.c',
       'fakes/fonts.c',
