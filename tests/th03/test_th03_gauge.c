@@ -109,7 +109,7 @@ TEST(kotohime_parameters_survive_retry_and_update_on_the_next_attack)
     const uint8_t levels[2] = { 1, 1 };
     Gauge_BeginRound(levels, 0);
     CHECK(!Gauge_BlocksTransfer(0));
-    GAUGE_EXTRA_PATTERN pattern = Gauge_GetExtraPattern(0);
+    EXTRA_PATTERN pattern = Gauge_GetExtraPattern(0);
     CHECK_EQ_INT(pattern.count, 8);
     CHECK_EQ_INT(pattern.type, BULLET_STANDARD);
     CHECK_EQ_INT(pattern.reverse, reverse);

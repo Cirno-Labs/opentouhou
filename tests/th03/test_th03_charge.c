@@ -24,6 +24,11 @@ static void M_Begin(const uint8_t character)
     Target_Init();
 }
 
+static int16_t M_Update(void)
+{
+    return Charge_Update(0, Player_GetCenter(0), nullptr).sound;
+}
+
 static CHARGE_HIT M_Hit(const uint8_t player, const uint16_t frame)
 {
     return Charge_Hit(player, m_Center, m_Radius, frame, &m_Random, 0);
@@ -36,7 +41,7 @@ TEST(all_nine_families_report_their_initial_damage_and_sound_contracts)
         for (uint8_t player = 0; player < 2; player++) {
             M_Begin(character);
             CHECK_EQ_INT(
-                Charge_Add(player, m_Center, &m_Random),
+                Charge_Add(player, m_Center, &m_Random).sound,
                 character == 2 || character == 4 ? 6 : -1);
             const uint8_t cursor = m_Random.cursor;
             const CHARGE_HIT hit = M_Hit(player, 0);
@@ -84,29 +89,29 @@ TEST(mima_round_reset_retains_the_controller_and_resumes_its_schedule)
     M_Begin(1);
     Charge_Add(0, m_Center, &m_Random);
     for (size_t i = 0; i < 3; i++) {
-        CHECK_EQ_INT(Charge_Update(0, nullptr), -1);
+        CHECK_EQ_INT(M_Update(), -1);
     }
-    CHECK_EQ_INT(Charge_Update(0, nullptr), 13);
+    CHECK_EQ_INT(M_Update(), 13);
     Charge_BeginRound();
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
     for (size_t i = 0; i < 3; i++) {
-        CHECK_EQ_INT(Charge_Update(0, nullptr), -1);
+        CHECK_EQ_INT(M_Update(), -1);
     }
-    CHECK_EQ_INT(Charge_Update(0, nullptr), 13);
+    CHECK_EQ_INT(M_Update(), 13);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 1);
 }
 
 TEST(marisa_beam_hits_above_its_head_and_expires_after_thirty_seven_updates)
 {
     M_Begin(2);
-    CHECK_EQ_INT(Charge_Add(0, m_Center, &m_Random), 6);
+    CHECK_EQ_INT(Charge_Add(0, m_Center, &m_Random).sound, 6);
     const MATH16_VECTOR above = { m_Center.x, 1200 };
     CHECK_EQ_INT(Charge_Hit(0, above, m_Radius, 0, &m_Random, 0).damage, 1);
     for (size_t i = 0; i < 36; i++) {
-        Charge_Update(0, nullptr);
+        M_Update();
     }
     CHECK_EQ_INT(Charge_Hit(0, above, m_Radius, 0, &m_Random, 0).damage, 1);
-    Charge_Update(0, nullptr);
+    M_Update();
     CHECK_EQ_INT(Charge_Hit(0, above, m_Radius, 0, &m_Random, 0).damage, 0);
 }
 
@@ -117,7 +122,7 @@ TEST(ellen_waits_for_its_launch_tick_and_consumes_projectiles_on_hit)
     Charge_Add(0, m_Center, &m_Random);
     CHECK_EQ_INT(m_Random.cursor, (uint8_t)(cursor + 32));
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
-    CHECK_EQ_INT(Charge_Update(0, nullptr), 1);
+    CHECK_EQ_INT(M_Update(), 1);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 2);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
 }
@@ -130,11 +135,11 @@ TEST(ellen_reuses_the_previous_velocity_on_the_first_active_tick)
     const uint8_t angle = (uint8_t)Random_Ring(&expected);
     Charge_AddHyper(0, m_Center, &m_Random);
     Charge_AddHyper(0, m_Center, &m_Random);
-    Charge_Update(0, nullptr);
+    M_Update();
     const MATH16_VECTOR velocity = Math16_Vector(78, angle);
     Charge_Add(0, m_Center, &m_Random);
-    Charge_Update(0, nullptr);
-    Charge_Update(0, nullptr);
+    M_Update();
+    M_Update();
     MATH16_VECTOR target = { m_Center.x + velocity.x, m_Center.y + velocity.y };
     if (velocity.x != 0) {
         target.x += velocity.x > 0 ? 160 : -160;
@@ -160,7 +165,7 @@ TEST(chiyuri_and_yumemi_separate_launch_events_from_damage)
     M_Begin(7);
     Charge_Add(0, m_Center, &m_Random);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
-    CHECK_EQ_INT(Charge_Update(0, nullptr), 15);
+    CHECK_EQ_INT(M_Update(), 15);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 1);
     M_Begin(8);
     Charge_Add(0, m_Center, &m_Random);
@@ -193,7 +198,7 @@ TEST(draws_are_read_only_for_every_charge_family)
     for (uint8_t character = 0; character < 9; character++) {
         M_Begin(character);
         Charge_Add(0, m_Center, &m_Random);
-        Charge_Update(0, nullptr);
+        M_Update();
         const uint8_t cursor = m_Random.cursor;
         Video_Clear();
         Charge_Draw(0, &normal, &extra, 0, 0);

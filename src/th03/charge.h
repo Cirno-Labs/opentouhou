@@ -13,6 +13,15 @@ typedef struct {
     int16_t sound;
 } CHARGE_HIT;
 
+// A sound ID or -1, and the changes to the owning player's charged gauge
+// and shot.
+typedef struct {
+    int16_t sound;
+    bool clear_charge;
+    bool stop_shooting;
+    bool resume_shooting;
+} CHARGE_RESULT;
+
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Charge_Init(const uint8_t characters[2]);
 
@@ -20,20 +29,22 @@ void Charge_Init(const uint8_t characters[2]);
 // bytes, shared cadence, payloads and the other five families.
 void Charge_BeginRound(void);
 
-// Adds the selected family at center. Returns a sound ID, or -1.
-int16_t Charge_Add(uint8_t player, MATH16_VECTOR center, RANDOM *random);
+// Adds the selected family at center.
+CHARGE_RESULT Charge_Add(uint8_t player, MATH16_VECTOR center, RANDOM *random);
 
 // Adds a Reimu/Ellen Hyper projectile, refreshes Marisa's beam, or starts
-// Rikako's player-centered field. Returns a sound ID, or -1.
-int16_t Charge_AddHyper(uint8_t player, MATH16_VECTOR center, RANDOM *random);
+// Rikako's player-centered field.
+CHARGE_RESULT Charge_AddHyper(
+    uint8_t player, MATH16_VECTOR center, RANDOM *random);
 
 // Ends the player-centered Rikako field when Hyper finishes.
 void Charge_EndHyper(uint8_t player);
 
 // Advances one player's family and its effects on charge/firing state.
 // boss is the transformed target point, or null for enemy targeting.
-// Returns a sound ID, or -1; ordinary family updates emit at most one.
-int16_t Charge_Update(uint8_t player, const MATH16_VECTOR *boss);
+// Ordinary family updates emit at most one sound.
+CHARGE_RESULT Charge_Update(
+    uint8_t player, MATH16_VECTOR center, const MATH16_VECTOR *boss);
 
 // Tests an inclusive box and applies the family's hit effects and random
 // hit circles. sound is -1 unless Yumemi starts its explosion here.

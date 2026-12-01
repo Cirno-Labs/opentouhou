@@ -60,6 +60,13 @@ typedef struct {
     uint8_t previous_generation;
 } COMBAT;
 
+typedef struct {
+    uint8_t damage;
+    uint8_t chain;
+    bool explosion;
+    bool one_hit;
+} COMBAT_HIT;
+
 static COMBAT m_Combat;
 
 // clang-format off
@@ -199,7 +206,7 @@ static uint8_t M_QueryExplosions(
     uint8_t count = 0;
     m_Combat.last_hit = false;
     for (uint8_t i = 0; i < 40; i++) {
-        const ENEMY_EXPLOSION enemy = Enemies_GetExplosion(i);
+        const ENEMY_SLOT enemy = Enemies_GetSlot(i);
         const EXPLOSION effect = { .center = enemy.center,
                                    .state = enemy.state,
                                    .age = enemy.age,
@@ -293,7 +300,7 @@ void Combat_BeginRound(void)
     }
 }
 
-uint8_t Combat_StartChain(const uint8_t player)
+static uint8_t M_StartChain(const uint8_t player)
 {
     ASSERT(player < 2);
     const uint8_t slot = m_Combat.cursors[player];
@@ -380,7 +387,7 @@ uint8_t Combat_HitAttack(
         .damage;
 }
 
-COMBAT_HIT Combat_HitEnemy(
+static COMBAT_HIT M_HitEnemy(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR radius, RANDOM *const random,
     const COMBAT_INPUT *const input)
@@ -389,7 +396,7 @@ COMBAT_HIT Combat_HitEnemy(
     return M_Hit(player, center, radius, AGAINST_ENEMY, true, random, input);
 }
 
-uint8_t Combat_KillEnemy(
+static uint8_t M_KillEnemy(
     const uint8_t player, const MATH16_VECTOR center, const uint8_t size,
     const COMBAT_HIT hit, RANDOM *const random, const COMBAT_INPUT *const input)
 {
@@ -397,7 +404,7 @@ uint8_t Combat_KillEnemy(
     const EXPLOSION origin = { .center = center, .player = player };
     uint8_t slot;
     if (!hit.explosion) {
-        slot = Combat_StartChain(player);
+        slot = M_StartChain(player);
     } else {
         slot = hit.chain;
         Player_AddGauge(player, 32);
@@ -445,6 +452,31 @@ uint8_t Combat_KillEnemy(
     }
     Score_Add(player, size / 16 * 10);
     return slot;
+}
+
+void Combat_HitEnemies(RANDOM *const random, const COMBAT_INPUT *const input)
+{
+    for (int16_t i = 39; i >= 0; i--) {
+        if (!Enemies_IsHittable(i)) {
+            continue;
+        }
+        const ENEMY_SLOT enemy = Enemies_GetSlot(i);
+        if (input->damage_all[enemy.player]) {
+            Enemies_Explode(i, M_StartChain(enemy.player));
+            continue;
+        }
+        const int16_t radius = enemy.size == 16 ? 160 : enemy.size * 7;
+        const COMBAT_HIT hit = M_HitEnemy(
+            enemy.player, enemy.center, (MATH16_VECTOR) { radius, radius },
+            random, input);
+        if (hit.damage != 0 && Enemies_Damage(i, hit.one_hit)) {
+            Enemies_Explode(
+                i,
+                M_KillEnemy(
+                    enemy.player, enemy.center, enemy.size, hit, random,
+                    input));
+        }
+    }
 }
 
 void Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)

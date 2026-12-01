@@ -319,7 +319,8 @@ static void M_Update(
                                     .bullet_speed = combat.bullet_speed,
                                     .bombs = { combat.bombs[0],
                                                combat.bombs[1] },
-                                    .banner = combat.banner };
+                                    .banner = combat.banner,
+                                    .pattern = Gauge_GetExtraPattern(p) };
         Extra_Update(p, &m_Gameplay.random, &extra);
         const BOSS_INPUT boss = { .combat = M_Combat(),
                                   .palette = m_Gameplay.enemy->palette,
@@ -330,7 +331,7 @@ static void M_Update(
     Effects_UpdateHits();
     Shots_Update();
     for (uint8_t p = 0; p < 2; p++) {
-        Audio_PlayEffect(Charge_Update(p, Boss_GetTarget(p)));
+        Player_UpdateCharge(p, Boss_GetTarget(p));
     }
     Hud_UpdateIntro(&m_Gameplay.random);
     Enemies_UpdateFormations(m_Gameplay.speed, Hud_IsIntroActive());
@@ -340,13 +341,14 @@ static void M_Update(
         .bombs = { Bomb_IsActive(0), Bomb_IsActive(1) },
         .damage_all = { m_Gameplay.damage_all[0] != 0,
                         m_Gameplay.damage_all[1] != 0 },
+        .blocks_transfer = { Gauge_BlocksTransfer(0), Gauge_BlocksTransfer(1) },
     };
     Bullets_Update(&m_Gameplay.random, &bullets);
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT combat = M_Combat();
-    Enemies_Hit(&m_Gameplay.random, &combat);
+    Combat_HitEnemies(&m_Gameplay.random, &combat);
     Combat_UpdateFireballs(combat.bombs);
     for (uint8_t p = 0; p < 2; p++) {
         const COMBAT_FRAME frame = M_Frame();

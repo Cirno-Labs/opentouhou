@@ -1,7 +1,6 @@
 #include "th03/enemies.h"
 
 #include "th03/collision.h"
-#include "th03/combat.h"
 #include "th03/display/draw.h"
 
 #include "core/base/assert.h"
@@ -412,36 +411,33 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
     }
 }
 
-void Enemies_Hit(RANDOM *const random, const COMBAT_INPUT *const input)
+bool Enemies_IsHittable(const uint8_t index)
 {
-    for (int16_t i = ENEMY_COUNT - 1; i >= 0; i--) {
-        ENEMY *const enemy = &m_Enemies.slots[i];
-        if (enemy->state != ENEMY_SPAWNED || enemy->center.y <= 0) {
-            continue;
-        }
-        if (input->damage_all[enemy->player]) {
-            enemy->hp = 0;
-            enemy->state = 9;
-            enemy->chain = Combat_StartChain(enemy->player);
-            enemy->age = 0;
-            continue;
-        }
-        const int16_t radius = enemy->size == 16 ? 160 : enemy->size * 7;
-        const COMBAT_HIT hit = Combat_HitEnemy(
-            enemy->player, enemy->center, (MATH16_VECTOR) { radius, radius },
-            random, input);
-        if (hit.damage == 0) {
-            continue;
-        }
-        if (enemy->hp == 0 || hit.one_hit) {
-            enemy->state = 9;
-            enemy->chain = Combat_KillEnemy(
-                enemy->player, enemy->center, enemy->size, hit, random, input);
-        } else {
-            enemy->hp--;
-        }
-        enemy->age = 0;
+    ASSERT(index < ENEMY_COUNT);
+    const ENEMY *const enemy = &m_Enemies.slots[index];
+    return enemy->state == ENEMY_SPAWNED && enemy->center.y > 0;
+}
+
+bool Enemies_Damage(const uint8_t index, const bool one_hit)
+{
+    ASSERT(index < ENEMY_COUNT);
+    ENEMY *const enemy = &m_Enemies.slots[index];
+    if (enemy->hp == 0 || one_hit) {
+        return true;
     }
+    enemy->hp--;
+    enemy->age = 0;
+    return false;
+}
+
+void Enemies_Explode(const uint8_t index, const uint8_t chain)
+{
+    ASSERT(index < ENEMY_COUNT);
+    ENEMY *const enemy = &m_Enemies.slots[index];
+    enemy->hp = 0;
+    enemy->state = 9;
+    enemy->chain = chain;
+    enemy->age = 0;
 }
 
 void Enemies_AdvanceExplosion(const uint8_t index)
@@ -451,11 +447,11 @@ void Enemies_AdvanceExplosion(const uint8_t index)
     m_Enemies.slots[index].state++;
 }
 
-ENEMY_EXPLOSION Enemies_GetExplosion(const uint8_t index)
+ENEMY_SLOT Enemies_GetSlot(const uint8_t index)
 {
     ASSERT(index < ENEMY_COUNT);
     const ENEMY *const enemy = &m_Enemies.slots[index];
-    return (ENEMY_EXPLOSION) {
+    return (ENEMY_SLOT) {
         .center = enemy->center,
         .state = enemy->state,
         .age = enemy->age,

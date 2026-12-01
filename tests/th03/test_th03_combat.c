@@ -59,13 +59,13 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT hit_input = { .damage_all = { true, false } };
-    Enemies_Hit(&m_Random, &hit_input);
+    Combat_HitEnemies(&m_Random, &hit_input);
     for (size_t i = 0; i < 256; i++) {
         m_Random.bytes[i] = (uint8_t)(i * 13 + 7);
     }
     m_Random.cursor = 255;
     memset(&m_Frame, 0, sizeof(m_Frame));
-    const ENEMY_EXPLOSION effect = Enemies_GetExplosion(0);
+    const ENEMY_SLOT effect = Enemies_GetSlot(0);
     CHECK_EQ_INT(effect.state, 9);
     CHECK_EQ_INT(effect.age, 0);
     CHECK_EQ_INT(effect.player, 0);
@@ -93,8 +93,8 @@ static MATH16_VECTOR M_Respawn(const uint8_t health)
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
-    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 1);
-    return Enemies_GetExplosion(0).center;
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 1);
+    return Enemies_GetSlot(0).center;
 }
 
 static void M_Arrive(const MATH16_VECTOR from, const int16_t target)
@@ -118,14 +118,14 @@ TEST(enemies_lose_one_health_step_per_hit_even_when_four_pairs_overlap)
     const COMBAT_INPUT input = {};
     for (size_t i = 0; i < 3; i++) {
         Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 4);
-        Enemies_Hit(&m_Random, &input);
-        CHECK_EQ_INT(Enemies_GetExplosion(0).state, i == 2 ? 9 : 1);
-        CHECK_EQ_INT(Enemies_GetExplosion(0).age, 0);
+        Combat_HitEnemies(&m_Random, &input);
+        CHECK_EQ_INT(Enemies_GetSlot(0).state, i == 2 ? 9 : 1);
+        CHECK_EQ_INT(Enemies_GetSlot(0).age, 0);
     }
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 0);
     CHECK_EQ_INT(m_Session.scores[0][1], 1);
-    Enemies_Hit(&m_Random, &input);
+    Combat_HitEnemies(&m_Random, &input);
 }
 
 TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
@@ -134,11 +134,11 @@ TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
     const MATH16_VECTOR center = M_Respawn(0);
     COMBAT_INPUT input = { .banner = true };
     Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 1);
-    Enemies_Hit(&m_Random, &input);
-    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 1);
+    Combat_HitEnemies(&m_Random, &input);
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 1);
     input.damage_all[0] = true;
-    Enemies_Hit(&m_Random, &input);
-    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 9);
+    Combat_HitEnemies(&m_Random, &input);
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 9);
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 0);
     CHECK_EQ_INT(m_Session.scores[0][1], 0);
@@ -252,9 +252,9 @@ TEST(enemy_explosions_expire_after_thirty_six_updates_without_running_scripts)
     for (size_t i = 0; i < 35; i++) {
         Enemies_UpdateScripts(centers);
     }
-    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 9);
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 9);
     Enemies_UpdateScripts(centers);
-    CHECK_EQ_INT(Enemies_GetExplosion(0).state, 0);
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 0);
     CHECK(!Combat_CheckPellet(0, center, &m_Random, &m_Frame));
 }
 
@@ -290,10 +290,10 @@ TEST(charged_fireballs_cross_a_bombed_origin_before_stamping_the_destination)
 TEST(query_scans_every_matching_explosion_before_returning)
 {
     const MATH16_VECTOR center = M_BeginWithCount(2);
-    const ENEMY_EXPLOSION other = Enemies_GetExplosion(1);
+    const ENEMY_SLOT other = Enemies_GetSlot(1);
     CHECK_EQ_INT(other.state, 9);
     CHECK_EQ_INT(other.chain, 0);
-    CHECK_EQ_INT(Enemies_GetExplosion(0).chain, 1);
+    CHECK_EQ_INT(Enemies_GetSlot(0).chain, 1);
     CHECK_EQ_INT(other.center.x, center.x);
     CHECK_EQ_INT(other.center.y, center.y);
     CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));

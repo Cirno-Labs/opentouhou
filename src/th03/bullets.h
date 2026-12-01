@@ -82,6 +82,8 @@ typedef struct {
     uint8_t base_speed;
     bool bombs[2];
     bool damage_all[2];
+    // An active Gauge attack in a field blocks transfers into it.
+    bool blocks_transfer[2];
 } BULLET_INPUT;
 
 void Bullets_Init(void);

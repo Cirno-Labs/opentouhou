@@ -42,21 +42,25 @@ void Shots_Add(
     m_Pairs = pairs;
 }
 
-int16_t Charge_Add(
+CHARGE_RESULT Charge_Add(
     const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
 {
     m_ChargeCount++;
-    return 6;
+    return (CHARGE_RESULT) { .sound = 6 };
 }
 
-int16_t Charge_AddHyper(
+CHARGE_RESULT Charge_AddHyper(
     const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
 {
     m_HyperCount++;
-    if (m_Character == 2) {
-        Player_SetShooting(player, false);
-    }
-    return -1;
+    return (CHARGE_RESULT) { .sound = -1, .stop_shooting = m_Character == 2 };
+}
+
+CHARGE_RESULT Charge_Update(
+    const uint8_t player, const MATH16_VECTOR center,
+    const MATH16_VECTOR *const boss)
+{
+    return (CHARGE_RESULT) { .sound = -1 };
 }
 
 void Charge_EndHyper(const uint8_t player)

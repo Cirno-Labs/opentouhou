@@ -262,15 +262,15 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT clear = { .damage_all = { true, true } };
-    Enemies_Hit(&m_Random, &clear);
+    Combat_HitEnemies(&m_Random, &clear);
     for (size_t i = 0; i < 12; i++) {
         Enemies_UpdateScripts(centers);
     }
-    const ENEMY_EXPLOSION before = Enemies_GetExplosion(1);
+    const ENEMY_SLOT before = Enemies_GetSlot(1);
     CHECK_EQ_INT(before.state, 10);
     CHECK_EQ_INT(before.age, 12);
     M_Update(0);
-    const ENEMY_EXPLOSION after = Enemies_GetExplosion(1);
+    const ENEMY_SLOT after = Enemies_GetSlot(1);
     CHECK_EQ_INT(after.state, before.state);
     CHECK_EQ_INT(after.age, before.age);
     CHECK(Boss_GetTarget(1) != nullptr);
