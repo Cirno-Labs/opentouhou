@@ -430,7 +430,7 @@ static void M_ClearStage(void)
 static M_RUN M_RunInstrs(void)
 {
     const MSG_SCRIPT *const script = &m_Msg.scripts[g_Gui.msg.script];
-    for (;;) {
+    while (true) {
         const MSG_INSTR *const instr = &script->instrs[g_Gui.msg.pc];
         if (g_Gui.msg.timer.current < instr->time) {
             return M_RUN_WAITING;

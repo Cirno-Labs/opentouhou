@@ -67,7 +67,7 @@ bool BossDefeat_Resume(
     BOSS_DEFEAT *const defeat, const PALETTE *const post_defeat,
     const PTN *const miko, const int16_t *const origin_top)
 {
-    for (;;) {
+    while (true) {
         switch (defeat->phase) {
         case BOSS_DEFEAT_DONE:
             return true;

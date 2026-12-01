@@ -353,7 +353,7 @@ static M_STEP M_RunScript(M_ENDING *const ending)
     {
         size_t start = ending->cursor;
         bool had_text = false;
-        for (;;) {
+        while (true) {
             if (ending->cursor >= ending->script.size) {
                 return M_STEP_END;
             }

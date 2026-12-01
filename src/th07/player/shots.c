@@ -454,7 +454,7 @@ static void M_FireShots(const int32_t frame)
         if (bullet->state != PLAYER_BULLET_FREE) {
             continue;
         }
-        for (;;) {
+        while (true) {
             const SHOT *const shot = &table->shots[index];
             const bool fired = M_Fire(bullet, frame, shot);
             if (fired) {

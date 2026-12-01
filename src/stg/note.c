@@ -286,7 +286,7 @@ static RESULT M_BreakParagraph(
     const char *const text, size_t start, const size_t end,
     M_LINE_ARRAY *const lines)
 {
-    for (;;) {
+    while (true) {
         size_t taken = M_SkipWord(text, start, end);
         int32_t width;
         MUST(M_Measure(text + start, taken - start, &width));
@@ -312,7 +312,7 @@ static RESULT M_BreakParagraph(
 static RESULT M_BreakLines(const M_NOTE *const note, M_LINE_ARRAY *const lines)
 {
     size_t start = 0;
-    for (;;) {
+    while (true) {
         const char *const newline =
             memchr(note->text + start, '\n', note->size - start);
         const size_t end =

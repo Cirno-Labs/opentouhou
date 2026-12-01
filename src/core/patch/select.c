@@ -564,7 +564,7 @@ static bool M_IsReady(
 static void M_Place(PATCH_SELECTION *const selection, const bool *const in)
 {
     M_PATCHES *const patches = &selection->patches;
-    for (;;) {
+    while (true) {
         int32_t next = -1;
         for (int32_t i = 0; i < patches->count && next < 0; i++) {
             const M_PATCH *const patch = &patches->items[i];

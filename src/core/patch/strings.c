@@ -144,7 +144,7 @@ static bool M_ReadConversion(const char **const p, M_CONVERSION *const out)
 // conversion, 0 at the end of the format and -1 for a malformed conversion.
 static int M_NextConversion(const char **const p, M_CONVERSION *const out)
 {
-    for (;;) {
+    while (true) {
         const char *const percent = strchr(*p, '%');
         if (percent == nullptr) {
             return 0;
@@ -272,7 +272,7 @@ bool Patch_SameConversions(const char *const a, const char *const b)
 {
     const char *p = a;
     const char *q = b;
-    for (;;) {
+    while (true) {
         M_CONVERSION first;
         M_CONVERSION second;
         const int a_next = M_NextConversion(&p, &first);

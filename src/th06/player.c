@@ -707,7 +707,7 @@ static void M_FireShots(const int32_t frame)
         if (bullet->state != PLAYER_BULLET_FREE) {
             continue;
         }
-        for (;;) {
+        while (true) {
             const M_FIRE fire = M_FireShot(bullet, index, frame);
             if (fire == M_FIRE_FIRED || fire == M_FIRE_FIRED_LAST) {
                 bullet->vm.pos.x = bullet->pos.x;

@@ -132,7 +132,7 @@ void Miss_Begin(const PTN *const miko, const PTN *const stage)
 bool Miss_Resume(
     const PTN *const miko, const PTN *const stage, const int16_t extra_bombs)
 {
-    for (;;) {
+    while (true) {
         switch (m_Miss.phase) {
         case MISS_DONE:
             return true;

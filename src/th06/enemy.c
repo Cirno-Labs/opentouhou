@@ -208,7 +208,7 @@ static void M_RunTimeline(void)
             GameManager_AddRank(M_RANK_STEP);
         }
     }
-    for (;;) {
+    while (true) {
         const ECL_TIMELINE_ENTRY *const entry =
             &timeline[g_Enemies.timeline.index];
         if (entry->time < 0) {

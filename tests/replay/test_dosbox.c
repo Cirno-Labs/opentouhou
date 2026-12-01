@@ -340,7 +340,7 @@ static void M_Deliver(void)
 // at once when a VSync waits.
 static void M_Arrive(const DOSBOX_GUEST *const guest, const uint32_t offset)
 {
-    for (;;) {
+    while (true) {
         m_Fake.halted = false;
         guest->on_site(guest->context, M_LOAD + offset);
         if (m_Fake.quit || !m_Fake.halted) {
@@ -359,7 +359,7 @@ static void M_Arrive(const DOSBOX_GUEST *const guest, const uint32_t offset)
 static void M_FrameDelay(const DOSBOX_GUEST *const guest)
 {
     m_Fake.count1 = 0;
-    for (;;) {
+    while (true) {
         M_Deliver();
         if (m_Fake.quit || m_Fake.count1 >= 1) {
             return;

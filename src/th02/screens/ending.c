@@ -625,7 +625,7 @@ static bool M_UpdateCredits(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
-    for (;;) {
+    while (true) {
         switch (m_Credits.phase) {
         case CREDITS_BEGIN:
             M_Measure(6, CREDITS_TITLE, music_active);
@@ -965,7 +965,7 @@ static bool M_UpdateStory(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
-    for (;;) {
+    while (true) {
         switch (m_Story.phase) {
         case STORY_BEGIN:
             M_StoryMusic(MUSIC_END1);
@@ -1157,7 +1157,7 @@ static void M_BeginVerdict(
 
 static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
 {
-    for (;;) {
+    while (true) {
         switch (m_Verdict.phase) {
         case VERDICT_PREPARE:
             M_DrawStage(&m_Verdict.assets->images, ENDING_IMAGE_VERDICT, true);
@@ -1318,7 +1318,7 @@ bool Ending_Update(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
-    for (;;) {
+    while (true) {
         switch (m_Ending.phase) {
         case ENDING_PREPARE:
             if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {

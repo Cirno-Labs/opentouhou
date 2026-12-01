@@ -587,7 +587,7 @@ static M_RUN M_RunInstrs(void)
     if (M_SkipHeld()) {
         Timer_Set(&g_Gui.msg.timer, script->instrs[g_Gui.msg.pc].time);
     }
-    for (;;) {
+    while (true) {
         const MSG_INSTR *const instr = &script->instrs[g_Gui.msg.pc];
         if (g_Gui.msg.timer.current < instr->time) {
             return M_RUN_WAITING;

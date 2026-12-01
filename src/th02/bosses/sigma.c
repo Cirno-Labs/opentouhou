@@ -375,7 +375,7 @@ static void M_ByteBox(
     const uint32_t base = (clip->top + first) * 80;
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
     const uint8_t color = g_DrawGrcg->tiles[0] != 0 ? 15 : 0;
-    for (;;) {
+    while (true) {
         for (uint32_t col = 0; col < width; col++) {
             // RMW aliases the contiguous B/R/G address ranges.
             Draw_MaskByte(base + offset, 255, color);

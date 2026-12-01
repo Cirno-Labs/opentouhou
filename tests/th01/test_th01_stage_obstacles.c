@@ -200,7 +200,7 @@ static int32_t M_Destination(
 {
     int32_t slot = 0;
     int32_t loops = 0;
-    for (;;) {
+    while (true) {
         if (m_StageObjects.obstacles[slot].type == STAGE_DATA_PORTAL
             && MasterRng_Next(rng) % 4 == 0 && slot != entered) {
             return slot;

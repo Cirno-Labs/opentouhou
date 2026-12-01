@@ -64,7 +64,7 @@ static RESULT M_ReadName(BIT_READER *const br, char **const out)
 {
     uint8_t bytes[M_MAX_NAME_LENGTH];
     int32_t length = 0;
-    for (;;) {
+    while (true) {
         const uint8_t byte = (uint8_t)M_ReadBits(br, 8);
         if (byte == 0) {
             break;

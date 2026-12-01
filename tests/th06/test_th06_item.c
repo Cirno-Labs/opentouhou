@@ -137,7 +137,7 @@ TEST(a_falling_item_accelerates_to_three_and_falls_out)
     float y = 100.0f;
     float speed = -2.2f;
     int32_t frames = 0;
-    for (;;) {
+    while (true) {
         y += speed;
         M_Frame();
         if (y >= 448.0f + 16.0f) {

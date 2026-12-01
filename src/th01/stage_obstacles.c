@@ -97,7 +97,7 @@ static void M_Portal(const PTN *const sprites, const int32_t slot)
         M_Put(sprites, obstacle, 29);
         int32_t destination = 0;
         int32_t completed_loops = 0;
-        for (;;) {
+        while (true) {
             if (objects->obstacles[destination].type == STAGE_DATA_PORTAL
                 && MasterRng_Next(&g_Rng) % 4 == 0 && destination != slot) {
                 break;

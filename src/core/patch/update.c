@@ -73,7 +73,7 @@ static bool M_IsSafePath(const char *const path)
         return false;
     }
     const char *part = path;
-    for (;;) {
+    while (true) {
         const size_t length = strcspn(part, "/");
         if (length == 0 || (length == 1 && part[0] == '.')
             || (length == 2 && part[0] == '.' && part[1] == '.')) {
@@ -296,7 +296,7 @@ static RESULT M_FetchEntries(
     RESULT first = OK;
     for (int32_t server = 0; server < patch->server_count; server++) {
         int32_t index = 0;
-        for (;;) {
+        while (true) {
             M_ENTRY *batch[M_FETCH_BATCH];
             PATCH_FETCH fetches[M_FETCH_BATCH] = {};
             int32_t count = 0;

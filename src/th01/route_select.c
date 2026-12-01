@@ -133,7 +133,7 @@ bool RouteSelect_Begin(
 bool RouteSelect_Resume(
     const ROUTE_SELECT_ASSETS *const assets, const TH01_INPUT *const raw)
 {
-    for (;;) {
+    while (true) {
         switch (m_Selection.phase) {
         case ROUTE_SELECT_DONE:
             return true;

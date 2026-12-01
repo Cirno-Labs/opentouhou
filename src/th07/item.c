@@ -240,7 +240,7 @@ static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
         return;
     }
     // Wins every extend that the total reaches, not only the next.
-    for (;;) {
+    while (true) {
         g_GameManager.player.next_extend_items =
             M_NextExtendItems(g_GameManager.player.extends);
         if (g_GameManager.player.point_items_total

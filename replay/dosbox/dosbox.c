@@ -387,7 +387,7 @@ static void M_Wait(const bool until_vsync, const int32_t index)
         return;
     }
     m_Dosbox.pending_spins = 0;
-    for (;;) {
+    while (true) {
         const uint64_t deadline = M_Deadline();
         if (m_Dosbox.host->now() < deadline) {
             m_Dosbox.host->halt(deadline);
@@ -430,7 +430,7 @@ static void M_Delay(const DOSBOX_SITE *const site, const uint32_t address)
             (m_Dosbox.delay_chained ? m_Dosbox.chain_end : m_Dosbox.host->now())
             + port->delay_time(port->port.context, site->id);
     }
-    for (;;) {
+    while (true) {
         const uint64_t now = m_Dosbox.host->now();
         if (now >= m_Dosbox.delay_end) {
             break;

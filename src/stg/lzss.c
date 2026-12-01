@@ -147,7 +147,7 @@ static int32_t M_InsertNode(
     const uint8_t *const window = enc->window;
     int32_t test = tree[M_ROOT].larger_child;
     int32_t best_length = 0;
-    for (;;) {
+    while (true) {
         int32_t delta = 0;
         int32_t i;
         for (i = 0; i < M_MAX_MATCH; i++) {

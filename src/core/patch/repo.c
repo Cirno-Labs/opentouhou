@@ -236,7 +236,7 @@ const PATCH_REPO *PatchRepo_FindPatch(
         return preferred;
     }
     int32_t checked = 0;
-    for (;;) {
+    while (true) {
         for (; checked < network->repos.count; checked++) {
             if (PatchRepo_HasPatch(network->repos.items[checked], name)) {
                 return network->repos.items[checked];

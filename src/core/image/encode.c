@@ -58,7 +58,7 @@ static void M_Encode(
         || avcodec_send_frame(context, nullptr) < 0) {
         LOG_FATAL("failed to encode the image");
     }
-    for (;;) {
+    while (true) {
         const int ret = avcodec_receive_packet(context, packet);
         if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
             break;
