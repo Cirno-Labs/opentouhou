@@ -2,7 +2,6 @@
 
 #include "th03/display/draw.h"
 #include "th03/effects.h"
-#include "th03/player.h"
 #include "th03/session.h"
 #include "th03/target.h"
 
@@ -226,10 +225,11 @@ void Charge_BeginRound(void)
     }
 }
 
-int16_t Charge_Add(
+CHARGE_RESULT Charge_Add(
     const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
 {
     ASSERT(player < 2);
+    CHARGE_RESULT result = { .sound = -1 };
     switch (m_Charge.characters[player]) {
     case CHARACTER_REIMU:
         for (uint8_t i = 0; i < 4; i++) {
@@ -263,8 +263,9 @@ int16_t Charge_Add(
             shot->history[i] =
                 (MATH16_VECTOR) { center.x, Math16_Wrap(center.y - 256) };
         }
-        Player_SetShooting(player, false);
-        return 6;
+        result.stop_shooting = true;
+        result.sound = 6;
+        return result;
     }
     case CHARACTER_ELLEN:
         for (uint8_t i = 0; i < 32; i++) {
@@ -281,7 +282,8 @@ int16_t Charge_Add(
         shot->active = true;
         shot->center = center;
         shot->velocity_y = -16;
-        return 6;
+        result.sound = 6;
+        return result;
     }
     case CHARACTER_KANA: {
         m_Charge.kana_active[player] = 1;
@@ -309,7 +311,7 @@ int16_t Charge_Add(
     case CHARACTER_CHIYURI:
         m_Charge.chiyuri[player][0].animation = 0;
         m_Charge.chiyuri[player][0].center = center;
-        Player_SetShooting(player, false);
+        result.stop_shooting = true;
         for (uint8_t i = 0; i < 8; i++) {
             m_Charge.chiyuri[player][i].age = i * 4 + 2;
         }
@@ -322,10 +324,10 @@ int16_t Charge_Add(
         break;
     }
     }
-    return -1;
+    return result;
 }
 
-int16_t Charge_AddHyper(
+CHARGE_RESULT Charge_AddHyper(
     const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
 {
     ASSERT(player < 2);
@@ -349,13 +351,13 @@ int16_t Charge_AddHyper(
         break;
     case CHARACTER_MARISA: {
         MARISA_SHOT *const shot = &m_Charge.marisa[player];
-        int16_t sound = -1;
+        CHARGE_RESULT result = { .sound = -1 };
         if (!shot->active) {
-            sound = Charge_Add(player, Player_GetCenter(player), random);
+            result = Charge_Add(player, center, random);
         }
         shot->frame = 16;
-        Player_SetShooting(player, false);
-        return sound;
+        result.stop_shooting = true;
+        return result;
     }
     case CHARACTER_ELLEN:
         for (size_t i = 0; i < 32; i++) {
@@ -379,7 +381,7 @@ int16_t Charge_AddHyper(
         LOG_FATAL(
             "No charge Hyper for character %u", m_Charge.characters[player]);
     }
-    return -1;
+    return (CHARGE_RESULT) { .sound = -1 };
 }
 
 void Charge_EndHyper(const uint8_t player)
@@ -390,11 +392,12 @@ void Charge_EndHyper(const uint8_t player)
     }
 }
 
-int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
+CHARGE_RESULT Charge_Update(
+    const uint8_t player, const MATH16_VECTOR center,
+    const MATH16_VECTOR *const boss)
 {
     ASSERT(player < 2);
-    const MATH16_VECTOR center = Player_GetCenter(player);
-    int16_t sound = -1;
+    CHARGE_RESULT result = { .sound = -1 };
     switch (m_Charge.characters[player]) {
     case CHARACTER_REIMU:
         for (uint8_t i = 0; i < 12; i++) {
@@ -402,7 +405,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
             if (shot->state == 0) {
                 continue;
             }
-            Player_ClearCharge(player);
+            result.clear_charge = true;
             for (uint8_t j = 6; j > 0; j--) {
                 shot->history[j] = shot->history[j - 1];
             }
@@ -445,9 +448,9 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
             MIMA_SHOT *const shot = &m_Charge.mima[player][frame / 4];
             shot->active = true;
             shot->center = center;
-            sound = 13;
+            result.sound = 13;
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         break;
     }
     case CHARACTER_MARISA: {
@@ -455,7 +458,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         if (!shot->active) {
             break;
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         shot->frame++;
         for (uint8_t i = 11; i > 0; i--) {
             shot->history[i] = shot->history[i - 1];
@@ -465,7 +468,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
             shot->history[0] =
                 (MATH16_VECTOR) { center.x, Math16_Wrap(center.y - 256) };
         } else if (shot->frame > 36) {
-            Player_SetShooting(player, true);
+            result.resume_shooting = true;
             shot->active = false;
         }
         break;
@@ -480,7 +483,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         }
         MATH16_VECTOR target = Target_Select(player, boss);
         target.y = Math16_Wrap(target.y - 1760);
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         for (size_t i = 0; i < 32; i++) {
             ELLEN_SHOT *const shot = &m_Charge.ellen[player][i];
             if (shot->state == 0) {
@@ -503,7 +506,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
                 }
             } else {
                 if (--shot->state == 1) {
-                    sound = 1;
+                    result.sound = 1;
                 }
                 shot->center = center;
             }
@@ -515,7 +518,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         if (!shot->active) {
             break;
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         shot->center.y = Math16_Wrap(shot->center.y + shot->velocity_y);
         if (shot->center.y <= -256) {
             shot->active = false;
@@ -529,7 +532,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         if (state == 0) {
             break;
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         for (size_t i = 0; i < 4; i++) {
             KANA_SHOT *const shot = &m_Charge.kana[player][i];
             const MATH16_VECTOR velocity =
@@ -563,7 +566,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         if (state == 0) {
             break;
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         const uint8_t frame = m_Charge.rikako_frame[player];
         MATH16_VECTOR *const field = &m_Charge.rikako_center[player];
         if (state == 1) {
@@ -598,22 +601,22 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         if (m_Charge.chiyuri[player][7].age == 0) {
             break;
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         for (int16_t i = 7; i >= 0; i--) {
             CHIYURI_SHOT *const shot = &m_Charge.chiyuri[player][i];
             if (shot->age == 0) {
-                return sound;
+                return result;
             }
             if (shot->age != 1) {
                 if (--shot->age == 1) {
                     shot->center = center;
-                    sound = 15;
+                    result.sound = 15;
                 }
             } else {
                 shot->center.y = Math16_Wrap(shot->center.y - 224);
                 if (shot->center.y < -768) {
                     if (i == 7) {
-                        Player_SetShooting(player, true);
+                        result.resume_shooting = true;
                     }
                     shot->age = 0;
                     continue;
@@ -633,21 +636,21 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
             if (frame >= 64 || shot->center.y <= 0) {
                 shot->state = 2;
                 shot->frame = 0;
-                sound = 7;
+                result.sound = 7;
             }
         } else {
             if (frame >= 24 && frame % 2 == 0) {
-                sound = 15;
+                result.sound = 15;
             }
             if (frame >= 64) {
                 shot->state = 0;
             }
         }
-        Player_ClearCharge(player);
+        result.clear_charge = true;
         break;
     }
     }
-    return sound;
+    return result;
 }
 
 CHARGE_HIT Charge_Hit(

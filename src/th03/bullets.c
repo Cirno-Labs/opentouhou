@@ -2,7 +2,6 @@
 
 #include "th03/collision.h"
 #include "th03/display/draw.h"
-#include "th03/gauge.h"
 #include "th03/player.h"
 
 #include "core/base/assert.h"
@@ -498,7 +497,7 @@ void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
         if (bullet->state == BULLET_PELLET
             && Combat_CheckPellet(
                 bullet->player, bullet->center, random, &input->combat)) {
-            if (!Gauge_BlocksTransfer(bullet->player ^ 1)) {
+            if (!input->blocks_transfer[bullet->player ^ 1]) {
                 bullet->state = BULLET_TRANSFER;
                 bullet->pattern_next = BULLET_RANDOM_AIMED;
                 bullet->angle_next = 0;

@@ -5,7 +5,6 @@
 // player movement.
 
 #include "th03/assets/scripts.h"
-#include "th03/combat.h"
 #include "th03/random.h"
 
 #include "pc98/zun/math16.h"
@@ -18,7 +17,7 @@ typedef struct {
     uint8_t size;
     uint8_t player;
     uint8_t chain;
-} ENEMY_EXPLOSION;
+} ENEMY_SLOT;
 
 typedef struct {
     MATH16_VECTOR center;
@@ -46,13 +45,18 @@ void Enemies_UpdateFormations(uint8_t round_speed, bool intro_active);
 // maps. Advances existing explosions without running their scripts.
 void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2]);
 
-// Tests spawned enemies below the top edge in reverse slot order. Damage
-// all starts explosions without rewards; ordinary hits apply one health
-// step or kill rewards.
-void Enemies_Hit(RANDOM *random, const COMBAT_INPUT *input);
+// Reports a spawned enemy below the top edge, which hits can reach.
+bool Enemies_IsHittable(uint8_t index);
 
-// Returns one of the forty enemy explosion records for the combat scan.
-ENEMY_EXPLOSION Enemies_GetExplosion(uint8_t index);
+// Returns true when a hit kills: at zero health or for a one-hit attack.
+// Otherwise spends one health step.
+bool Enemies_Damage(uint8_t index, bool one_hit);
+
+// Starts a killed enemy's explosion in the given chain.
+void Enemies_Explode(uint8_t index, uint8_t chain);
+
+// Returns one of the forty enemy slot records for combat.
+ENEMY_SLOT Enemies_GetSlot(uint8_t index);
 
 // Spends one explosion use after a successful combat overlap.
 void Enemies_AdvanceExplosion(uint8_t index);

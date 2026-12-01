@@ -238,6 +238,21 @@ static void M_Knockback(const uint8_t index, RANDOM *const random)
     Cpu_ResetFrame(index);
 }
 
+static void M_ApplyCharge(const uint8_t index, const CHARGE_RESULT charge)
+{
+    PLAYER *const player = &m_Players.players[index];
+    if (charge.clear_charge) {
+        player->gauge_charged = 0;
+    }
+    if (charge.stop_shooting) {
+        player->shot_active = 0;
+    }
+    if (charge.resume_shooting) {
+        player->shot_active = 1;
+    }
+    Audio_PlayEffect(charge.sound);
+}
+
 static void M_Hyper(
     const uint8_t index, RANDOM *const random, const uint32_t frame)
 {
@@ -264,17 +279,19 @@ static void M_Hyper(
         break;
     case CHARACTER_MARISA:
         player->shot_mode = 0;
-        Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
+        M_ApplyCharge(index, Charge_AddHyper(index, player->center, random));
         break;
     case CHARACTER_ELLEN:
         player->shot_mode = 1;
         if ((frame & 3) == 0) {
-            Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
+            M_ApplyCharge(
+                index, Charge_AddHyper(index, player->center, random));
         }
         return;
     case CHARACTER_RIKAKO:
         if (player->gauge_available > 4000) {
-            Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
+            M_ApplyCharge(
+                index, Charge_AddHyper(index, player->center, random));
         }
         break;
     default:
@@ -301,9 +318,9 @@ static void M_AddShots(const uint8_t index, RANDOM *const random)
     if (player->shot_mode == 4) {
         center.y = Math16_Wrap(center.y - 16);
         MATH16_VECTOR amulet = { Math16_Wrap(center.x - 384), center.y };
-        Audio_PlayEffect(Charge_AddHyper(index, amulet, random));
+        M_ApplyCharge(index, Charge_AddHyper(index, amulet, random));
         amulet.x = Math16_Wrap(center.x + 384);
-        Audio_PlayEffect(Charge_AddHyper(index, amulet, random));
+        M_ApplyCharge(index, Charge_AddHyper(index, amulet, random));
     }
     Audio_PlayEffect(1);
     Shots_Add(
@@ -389,7 +406,7 @@ static bool M_ReleaseCharge(const uint8_t index, RANDOM *const random)
     PLAYER *const player = &m_Players.players[index];
     const uint16_t charged = player->gauge_charged;
     if (charged >= 1024) {
-        Audio_PlayEffect(Charge_Add(index, player->center, random));
+        M_ApplyCharge(index, Charge_Add(index, player->center, random));
         if (charged >= 2048) {
             player->gauge_available =
                 Gauge_ReleaseCharge(index, charged, player->gauge_available);
@@ -606,16 +623,11 @@ void Player_AddGauge(const uint8_t index, const uint8_t amount)
     }
 }
 
-void Player_ClearCharge(const uint8_t player)
+void Player_UpdateCharge(const uint8_t index, const MATH16_VECTOR *const boss)
 {
-    ASSERT(player < 2);
-    m_Players.players[player].gauge_charged = 0;
-}
-
-void Player_SetShooting(const uint8_t player, const bool enabled)
-{
-    ASSERT(player < 2);
-    m_Players.players[player].shot_active = enabled ? 1 : 0;
+    ASSERT(index < 2);
+    M_ApplyCharge(
+        index, Charge_Update(index, m_Players.players[index].center, boss));
 }
 
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)

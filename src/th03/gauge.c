@@ -526,12 +526,11 @@ void Gauge_Update(
     }
 }
 
-GAUGE_EXTRA_PATTERN Gauge_GetExtraPattern(const uint8_t player)
+EXTRA_PATTERN Gauge_GetExtraPattern(const uint8_t player)
 {
     ASSERT(player < 2);
     const PATTERN *const pattern = &m_Gauge.players[player].pattern;
-    return (GAUGE_EXTRA_PATTERN) { pattern->count, pattern->reverse,
-                                   pattern->type };
+    return (EXTRA_PATTERN) { pattern->count, pattern->reverse, pattern->type };
 }
 
 GAUGE_BOSS Gauge_GetBoss(const uint8_t player)

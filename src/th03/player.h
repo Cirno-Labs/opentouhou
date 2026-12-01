@@ -89,11 +89,9 @@ void Player_AdvanceDamage(void);
 // Adds available gauge up to 4080 outside Hyper. Round retries retain it.
 void Player_AddGauge(uint8_t player, uint8_t amount);
 
-// Clears accumulated charge while a charge-shot family is active.
-void Player_ClearCharge(uint8_t player);
-
-// Enables or disables ordinary firing for charge-shot animation locks.
-void Player_SetShooting(uint8_t player, bool enabled);
+// Advances the player's charge-shot family, which may clear the charged
+// gauge or lock and unlock ordinary firing. boss is as for Charge_Update.
+void Player_UpdateCharge(uint8_t player, const MATH16_VECTOR *boss);
 
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);

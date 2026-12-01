@@ -5,7 +5,6 @@
 #include "th03/collision.h"
 #include "th03/display/draw.h"
 #include "th03/effects.h"
-#include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/session.h"
 
@@ -120,7 +119,7 @@ static void M_KotohimeRing(
     const uint8_t owner, const uint8_t count, const int8_t delta,
     RANDOM *const random, const EXTRA_INPUT *const input)
 {
-    const GAUGE_EXTRA_PATTERN pattern = Gauge_GetExtraPattern(owner);
+    const EXTRA_PATTERN pattern = input->pattern;
     Bullets_SetType(pattern.type);
     Bullets_SetCount(pattern.count);
     uint8_t speed = 16;
@@ -158,8 +157,7 @@ static void M_KotohimeUpdate(
                     Bullets_SetPattern(BULLET_RING);
                     Bullets_SetOrigin(other, e->center);
                     if (e->mode != 0) {
-                        const bool reverse =
-                            Gauge_GetExtraPattern(owner).reverse;
+                        const bool reverse = input->pattern.reverse;
                         const int8_t delta = e->angle == 4
                             ? (reverse ? -12 : 12)
                             : (reverse ? 7 : -7);

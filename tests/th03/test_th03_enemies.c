@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "th03/collision.h"
+#include "th03/combat.h"
 #include "th03/display/video.h"
 #include "th03/enemies.h"
 
@@ -261,24 +262,24 @@ TEST(formations_fill_only_free_slots_when_explosions_saturate_the_pool)
     Enemies_UpdateFormations(0, false);
     Enemies_UpdateScripts(m_Players);
     const COMBAT_INPUT input = { .damage_all = { true, true } };
-    Enemies_Hit(&random, &input);
+    Combat_HitEnemies(&random, &input);
     for (uint8_t slot = 0; slot < 32; slot++) {
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).state, 9);
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).age, 0);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).state, 9);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).age, 0);
     }
     Enemies_UpdateScripts(m_Players);
     Enemies_UpdateFormations(0, false);
     Enemies_UpdateScripts(m_Players);
     for (uint8_t slot = 0; slot < 32; slot++) {
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).state, 9);
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).age, 2);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).state, 9);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).age, 2);
     }
     for (uint8_t slot = 32; slot < 40; slot++) {
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).state, 1);
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).player, 0);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).state, 1);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).player, 0);
     }
     Enemies_UpdateFormations(127, false);
     for (uint8_t slot = 0; slot < 32; slot++) {
-        CHECK_EQ_INT(Enemies_GetExplosion(slot).age, 2);
+        CHECK_EQ_INT(Enemies_GetSlot(slot).age, 2);
     }
 }

@@ -22,20 +22,10 @@ typedef struct {
     bool banner;
 } COMBAT_INPUT;
 
-typedef struct {
-    uint8_t damage;
-    uint8_t chain;
-    bool explosion;
-    bool one_hit;
-} COMBAT_HIT;
-
 void Combat_Init(void);
 
 // Frees fireballs while preserving payloads, chains and shared query state.
 void Combat_BeginRound(void);
-
-// Starts the next chain, clearing hits/value but retaining its charges.
-uint8_t Combat_StartChain(uint8_t player);
 
 // Tests the pellet's inclusive six-pixel radius against all explosions in
 // enemy then fireball slot order. Applies score, gauge, combo and fireball
@@ -55,17 +45,12 @@ uint8_t Combat_HitAttack(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, bool bomb,
     bool banner, RANDOM *random, const COMBAT_FRAME *frame);
 
-// Consumes shots, then chain explosions, then charge and even-frame Bomb
-// damage. Reports the last matching chain; explosion uses are immediate.
-COMBAT_HIT Combat_HitEnemy(
-    uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, RANDOM *random,
-    const COMBAT_INPUT *input);
-
-// Applies a killed enemy's chain rewards and follow-up attacks. Returns
-// its chain; direct kills start one, explosion kills extend the hit chain.
-uint8_t Combat_KillEnemy(
-    uint8_t player, MATH16_VECTOR center, uint8_t size, COMBAT_HIT hit,
-    RANDOM *random, const COMBAT_INPUT *input);
+// Tests spawned enemies below the top edge in reverse slot order. Each
+// hit consumes shots, then chain explosions, then charge and even-frame
+// Bomb damage, and spends one health step or kills. A kill applies the
+// chain's rewards: a direct kill starts a chain, an explosion kill
+// extends the hit chain. Damage all starts explosions without rewards.
+void Combat_HitEnemies(RANDOM *random, const COMBAT_INPUT *input);
 
 // Tests falling fireballs in reverse slot order at the battle draw point.
 void Combat_HitFireballs(RANDOM *random, const COMBAT_INPUT *input);

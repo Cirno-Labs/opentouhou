@@ -2,15 +2,9 @@
 
 // Owns the nine Gauge patterns, attack levels and shared Boss routing.
 
-#include "th03/bullets.h"
+#include "th03/extra.h"
 
 #include "core/gfx/types.h"
-
-typedef struct {
-    uint8_t count;
-    bool reverse;
-    BULLET_TYPE type;
-} GAUGE_EXTRA_PATTERN;
 
 // Supplies the routing facts consumed by one Boss owner.
 typedef struct {
@@ -71,7 +65,7 @@ void Gauge_Update(
     uint8_t bullet_speed, const GFX_COLOR palette[16]);
 
 // Supplies Kotohime Extra's current detonation pattern.
-GAUGE_EXTRA_PATTERN Gauge_GetExtraPattern(uint8_t player);
+EXTRA_PATTERN Gauge_GetExtraPattern(uint8_t player);
 
 // Reports an active Gauge attack in the destination field.
 bool Gauge_BlocksTransfer(uint8_t player);
