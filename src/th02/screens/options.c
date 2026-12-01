@@ -267,7 +267,6 @@ OPTIONS_EVENTS Options_Update(const uint16_t keys)
     return M_Report(events);
 }
 
-// The options menu's three reduce-effects labels from OP.EXE.
 static const char *const m_Reduction[] = {
     "演出",
     "　通常  ",

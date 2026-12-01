@@ -12,9 +12,6 @@
 
 #include <string.h>
 
-// Shared state of the music room's renderer: the captured page snapshots
-// and the polygon animation that carries over between visits.
-
 #define MUSIC_POLYGON_COUNT 16
 
 typedef struct {
@@ -26,7 +23,7 @@ typedef struct {
     int8_t angular_velocity;
 } MUSIC_POLYGON;
 
-// Keeps polygon motion across visits, with pixel X, Q12.4 Y and velocity.
+// Pixel X, Q12.4 Y and velocity of each polygon, kept across visits.
 typedef struct {
     MUSIC_POLYGON polygons[MUSIC_POLYGON_COUNT];
     bool initialized;
@@ -90,8 +87,6 @@ static void M_InitPolygon(
     }
 }
 
-// Moves the music room's drifting background polygons and draws their
-// previous shapes.
 static void M_UpdateAndRenderPolygons(
     MUSIC_POLYGONS *const state, uint32_t *const seed)
 {
@@ -307,7 +302,8 @@ static MUSIC_ROOM_EVENTS M_Animate(void)
     return (MUSIC_ROOM_EVENTS) { .wait_frame = true };
 }
 
-// Retail loads the song for MIDI, then for FM; here both loads are FM.
+// Loads the song twice, both times for FM; retail loads it for MIDI,
+// then for FM.
 static void M_Play(void)
 {
     if (m_Room.selection < MUSIC_ROOM_TRACK_COUNT) {
@@ -409,8 +405,6 @@ MUSIC_ROOM_EVENTS MusicRoom_Update(const uint16_t keys)
     }
 }
 
-// The music room's 17 menu choices from OP.EXE's table at 0x8e6, 32 bytes
-// each.
 static const char *const m_MusicChoices[] = {
     "NO.1    東方封魔録　～浄土曼荼羅",
     "NO.2    　 博麗　～Eastern Wind ",

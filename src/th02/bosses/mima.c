@@ -83,8 +83,6 @@ typedef struct {
 
 typedef void (*MIMA_ATTACK)(BOSS_STATE *boss, uint8_t rank);
 
-// Mima's own scripted sequences: the stage 5 pre-fight reveal, and the two
-// form-change scripts reached through the transition hook.
 typedef enum {
     MIMA_SCRIPT_PRE,
     MIMA_SCRIPT_FORM_DEFEAT,
@@ -140,8 +138,6 @@ typedef enum {
     MIMA_TRANSITION_ENDED,
 } MIMA_TRANSITION;
 
-// Forward declared: M_Control and M_Update draw Mima's body ahead of
-// its definition near the public API below.
 static void M_DrawBodyFlash(BOSS_STATE *boss, const PATTERN_BANK *patterns);
 static void M_SelectPatterns(
     PATTERN_BANK *patterns, const MIMA_ASSETS *assets, MIMA_BANK bank);
@@ -152,7 +148,6 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *boss, bool continued);
 
 static MIMA m_Mima;
 
-// Forward declared so the per-phase attack tables below can reference them.
 static void M_Sweep(BOSS_STATE *boss, uint8_t rank);
 static void M_Beam(BOSS_STATE *boss, uint8_t rank);
 static void M_AimedOrbit(BOSS_STATE *boss, uint8_t rank);

@@ -13,7 +13,6 @@
 
 #include <string.h>
 
-// A pattern's spawn direction, as its bullet index resolves.
 typedef struct {
     int16_t speed;
     int16_t next_index;
@@ -77,13 +76,11 @@ static int M_FanOffset(const int count, const int width, const int16_t index)
     return offset;
 }
 
-// Clears the spawn state, once per MAIN process.
 static void M_ClearSpawn(void)
 {
     memset(&m_Spawn, 0, sizeof(m_Spawn));
 }
 
-// Sets the speed bias for rank: -10 on Easy, +12 on Lunatic, else zero.
 static void M_InitSpawn(const int8_t rank)
 {
     m_Spawn.rank = rank;
@@ -92,7 +89,6 @@ static void M_InitSpawn(const int8_t rank)
     m_Spawn.layers = m_Spawn.base_layers;
 }
 
-// Reports whether a spawn is outside X=24..416, Y=0..383, inclusive.
 static bool M_Outside(const int16_t left, const int16_t top)
 {
     return left < 24 || left > 416 || top < 0 || top > 383;
@@ -115,8 +111,6 @@ static bool M_Tune(int16_t *const speed)
     return false;
 }
 
-// Reports whether to skip a spawn that is outside, during a bomb or
-// rejected by tuning; gravity bullets skip tuning.
 static bool M_Skip(
     const int16_t left, const int16_t top, const bool gravity,
     int16_t *const speed)
@@ -125,7 +119,6 @@ static bool M_Skip(
         || (!gravity && M_Tune(speed));
 }
 
-// Replaces layers with base_layers*multiplier modulo 256.
 static void M_Layers(const uint8_t multiplier)
 {
     m_Spawn.layers = (uint8_t)(m_Spawn.base_layers * multiplier);

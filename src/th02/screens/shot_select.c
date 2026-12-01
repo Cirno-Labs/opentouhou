@@ -324,8 +324,7 @@ static const char *const m_ShotSelectImages[] = {
     "ts3.pi",
 };
 
-// The shot select's descriptions, prompt, Extra note and cleared mark from
-// OP.EXE's table at 0x6f2.
+// The descriptions, prompt, Extra note and cleared mark, in field order.
 static const char *const m_Shots[] = {
     " 陰陽玉の力を使わない ",
     " 広範囲でかつ機動力に ",

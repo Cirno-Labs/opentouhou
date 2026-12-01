@@ -562,12 +562,11 @@ static RESULT M_LoadText(
     return result;
 }
 
-// The score view's header from OP.EXE: "お名前 得点 STAGE TYPE 日付". Its
-// zero terminator is part of the field, which reads past zeros.
+// The score view's header. Its zero terminator is part of the field,
+// which reads past zeros.
 static const char m_Header[] =
     "      お名前　　　　　　得点　　　 STAGE  TYPE   日付";
 
-// The score view's shot type names from OP.EXE.
 static const char *const m_ShotTypes[] = {
     "高機動",
     "防御",

@@ -19,8 +19,6 @@
 
 #include <string.h>
 
-// Forward declared: the phases below draw Sigma's own body ahead of its
-// definition near the talk hooks.
 static void M_TalkDrawBody(
     const BOSS_STATE *boss, const PATTERN_BANK *patterns);
 
@@ -379,7 +377,7 @@ static void M_ByteBox(
             Draw_MaskByte(base + offset, 255, color);
             offset++;
         }
-        // The original loop stops on subtraction borrow, not a row count.
+        // Stops on subtraction borrow, as retail does, not on a row count.
         if (offset < subtract) {
             break;
         }

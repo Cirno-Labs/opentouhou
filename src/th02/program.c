@@ -43,7 +43,6 @@
 #include <string.h>
 #include <time.h>
 
-// Everything the program loads, in one arena.
 typedef struct {
     ARENA arena;
     OPENING_ASSETS opening;
@@ -58,13 +57,11 @@ typedef struct {
     DEMO_RECORD demos[3];
 } PROGRAM_ASSETS;
 
-// The music driver and the output it renders into.
 typedef struct {
     PMD *pmd;
     GAME_AUDIO *game;
 } PROGRAM_AUDIO;
 
-// Text RAM, the gaiji in use and the font.
 typedef struct {
     TRAM_DISPLAY text;
     TRAM_CONSOLE console;
@@ -74,7 +71,6 @@ typedef struct {
     TEXT_FONT font;
 } PROGRAM_DISPLAY;
 
-// The current scene and the run it plays, with the pending saves.
 typedef struct {
     PROGRAM_SCENE scene;
     MAIN_MENU_ACTION request;
@@ -170,12 +166,9 @@ static RESULT M_LoadAssets(VFS *const files)
     return result;
 }
 
-// Fills in the live wall clock and local date for the real program, unless
-// the caller already supplied clock samples or a date of its own.
-// Program_EnableLiveClock gates this off everywhere else, so a test, a
-// replay or a capture that leaves clock_count/date at zero keeps
-// AudioClock inactive and the date unspecified, instead of racing the
-// real clock.
+// Fills in the live wall clock and the local date when the input has
+// none. Only the real program enables this, so tests, replays and
+// captures keep AudioClock inactive and the date unspecified.
 static void M_PrepareInput(void *const input)
 {
     if (!m_Program.live_clock_enabled) {
@@ -487,7 +480,6 @@ static bool M_RunPause(uint16_t pause_keys, const uint16_t keys)
     }
 }
 
-// Runs gameplay, or its pause, for one frame.
 static GAMEPLAY_RESULT M_RunGameplay(const INPUT_SAMPLE *const input)
 {
     const uint16_t keys = Input_Sense(input);
