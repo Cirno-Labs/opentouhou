@@ -11,20 +11,23 @@ static const char *const m_Songs[MUSIC_COUNT] = {
     "demo3.m", "demo4.m",  "demo5.m", "ed.m",   "score.m", "win.m",   "over.m",
 };
 
+static const char *const m_ArchiveNames[] = {
+    DATA_OPENING_ARCHIVE,
+    DATA_BATTLE_ARCHIVE,
+};
+
 RESULT Data_MountArchives(VFS *const files)
 {
-    static const char *const names[] = { DATA_OPENING_ARCHIVE,
-                                         DATA_BATTLE_ARCHIVE };
     VFS_SOURCE *sources[2] = {};
     RESULT result = OK;
-    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_ArchiveNames); i++) {
         READER reader;
-        result = Vfs_Open(files, names[i], VFS_STREAM, &reader);
+        result = Vfs_Open(files, m_ArchiveNames[i], VFS_STREAM, &reader);
         if (!IS_OK(result)) {
             break;
         }
-        result =
-            Pf_Open(&reader, PF_TH03, names[i], &g_HeapAllocator, &sources[i]);
+        result = Pf_Open(
+            &reader, PF_TH03, m_ArchiveNames[i], &g_HeapAllocator, &sources[i]);
         if (!IS_OK(result)) {
             break;
         }

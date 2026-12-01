@@ -21,28 +21,40 @@ static const char *const m_Digits[] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
 };
 
+// clang-format off
+static const char *const m_PicturePaths[] = {
+    "STF1.CDG",
+    "STF11.CDG",
+    "STF3.CDG",
+    "STF4.CDG",
+    "STF5.CDG",
+    "STF6.CDG",
+    "STF7.CDG",
+    "STF8.CDG",
+    "STF9.CDG",
+    "STF10.CDG",
+    "STF2.CDG",
+    "STF12.CDG",
+};
+// clang-format on
+
 RESULT Ending_LoadAssets(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
-    static const char *const paths[] = {
-        "STF1.CDG", "STF11.CDG", "STF3.CDG", "STF4.CDG",
-        "STF5.CDG", "STF6.CDG",  "STF7.CDG", "STF8.CDG",
-        "STF9.CDG", "STF10.CDG", "STF2.CDG", "STF12.CDG",
-    };
     memset(out, 0, sizeof(*out));
     MUST(Pictures_LoadPalette(files, "EDBK1.RGB", out->palette));
-    for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_PicturePaths); i++) {
         READER reader;
-        MUST(Vfs_Open(files, paths[i], VFS_STREAM, &reader));
+        MUST(Vfs_Open(files, m_PicturePaths[i], VFS_STREAM, &reader));
         const RESULT result =
             Sprites_LoadCdg(&reader, allocator, &out->pictures[i]);
         Reader_Close(&reader);
-        MUST(result, "%s", paths[i]);
+        MUST(result, "%s", m_PicturePaths[i]);
         FAIL_IF(
             out->pictures[i].count != 1 || out->pictures[i].width > 640
                 || out->pictures[i].height > 400,
-            "Invalid Staff Roll picture geometry: %s", paths[i]);
+            "Invalid Staff Roll picture geometry: %s", m_PicturePaths[i]);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Names); i++) {
         MUST(Fonts_LoadText(font, m_Names[i], allocator, &out->names[i]));

@@ -43,6 +43,20 @@ static struct {
 static const char m_Alphabet[] =
     "ABCDEFGHIJKLM   NOPQRSTUVWXYZ   0123456789.,!?";
 
+// clang-format off
+static const char *const m_DefaultNames[] = {
+    "REIMU   ",
+    "MIMA    ",
+    "MARISA  ",
+    "ELEN    ",
+    "KOTOHIME",
+    "KANA    ",
+    "RIKAKO  ",
+    "CHIYURI ",
+    "YUMEMI  ",
+};
+// clang-format on
+
 static void M_Glyph(
     const uint8_t glyph, const int16_t left, const int16_t top,
     const bool highlight)
@@ -240,10 +254,6 @@ static void M_Edit(const uint16_t keys)
 
 static void M_FinishName(void)
 {
-    static const char *const defaults[] = {
-        "REIMU   ", "MIMA    ", "MARISA  ", "ELEN    ", "KOTOHIME",
-        "KANA    ", "RIKAKO  ", "CHIYURI ", "YUMEMI  ",
-    };
     HIGH_SCORE_RECORD *const record =
         &m_Scores.section->records[m_Scores.place];
     bool same = true;
@@ -252,7 +262,7 @@ static void M_FinishName(void)
     }
     if (same) {
         memcpy(
-            record->name, defaults[record->character - 1],
+            record->name, m_DefaultNames[record->character - 1],
             sizeof(record->name));
     }
     M_Rows();

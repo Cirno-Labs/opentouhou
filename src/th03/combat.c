@@ -62,6 +62,15 @@ typedef struct {
 
 static COMBAT m_Combat;
 
+// clang-format off
+static const MATH16_VECTOR m_FireballExplosions[4] = {
+    { 368, 0 },
+    { 368, 64 },
+    { 432, 0 },
+    { 432, 64 },
+};
+// clang-format on
+
 static void M_AddFireball(
     const EXPLOSION origin, RANDOM *const random,
     const COMBAT_FRAME *const frame)
@@ -499,12 +508,6 @@ void Combat_DrawFireballs(
     const PI_IMAGE *const enemy, const PI_IMAGE *const frame,
     const int16_t foreground_shift[2])
 {
-    static const MATH16_VECTOR explosions[4] = {
-        { 368, 0 },
-        { 368, 64 },
-        { 432, 0 },
-        { 432, 64 },
-    };
     ASSERT(enemy->width == 640 && enemy->height == 192);
     ASSERT(frame->width == 640 && frame->height == 48);
     const CLIP clip = { 0, 0, 639, 399 };
@@ -521,7 +524,7 @@ void Combat_DrawFireballs(
             const uint8_t cel = effect->age < 12 ? 0
                 : effect->age < 32               ? 1 + ((effect->age / 4) & 1)
                                                  : 3;
-            source = explosions[cel];
+            source = m_FireballExplosions[cel];
             size = 64;
             picture = enemy;
         } else if (effect->state == 1) {

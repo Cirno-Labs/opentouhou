@@ -61,6 +61,17 @@ typedef struct {
 
 static GAUGE m_Gauge;
 
+// clang-format off
+static const MATH16_VECTOR m_RingAimedPoints[6] = {
+    { 2304, 512 },
+    { 1536, 1280 },
+    { 3072, 1280 },
+    { 1536, 896 },
+    { 3072, 896 },
+    { 2304, 1664 },
+};
+// clang-format on
+
 static void M_AddBullets(const GAUGE_UPDATE *const update)
 {
     Bullets_Add(
@@ -363,10 +374,6 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
     }
     case 8:
         if (frame % 8 == 0) {
-            static const MATH16_VECTOR points[6] = {
-                { 2304, 512 }, { 1536, 1280 }, { 3072, 1280 },
-                { 1536, 896 }, { 3072, 896 },  { 2304, 1664 },
-            };
             Bullets_SetType(type);
             Bullets_SetSpeed(pattern->speed);
             Bullets_SetPlayer(other);
@@ -374,14 +381,15 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             Bullets_SetPattern(BULLET_RING_AIMED);
             Bullets_SetCount(pattern->count);
             if (frame >= 16) {
-                const MATH16_VECTOR center = points[(frame - 16) / 8];
+                const MATH16_VECTOR center =
+                    m_RingAimedPoints[(frame - 16) / 8];
                 Bullets_SetOrigin(other, center);
             }
             if (frame == 56) {
                 M_Finish(update);
             }
             if (frame <= 40) {
-                M_Effect(update, points[frame / 8], true);
+                M_Effect(update, m_RingAimedPoints[frame / 8], true);
             }
             if (frame >= 16) {
                 M_AddBullets(update);

@@ -84,6 +84,39 @@ static const LABEL m_Labels[] = {
     { "CPU vs CPU", { { 0x92, 4, false }, { 0x8c, 4, false } } },
 };
 
+// clang-format off
+static const char *const m_MainItems[] = {
+    "Start",
+    "VS Start",
+    "Music room",
+    "HiScore",
+    "Option",
+    "Quit",
+};
+
+static const char *const m_VersusItems[] = {
+    "1P vs CPU",
+    "1P vs 2P",
+    "CPU vs CPU",
+};
+// clang-format on
+
+static const char *const m_Ranks[] = { "Easy", "Normal", "Hard", "Lunatic" };
+static const char *const m_MusicModes[] = {
+    "  off   ",
+    " FM(86)  ",
+    "MIDI(SC-88)",
+};
+
+// clang-format off
+static const OPENING_ACTION m_MenuActions[] = {
+    [MAIN_MENU_STORY] = OPENING_STORY,
+    [MAIN_MENU_MUSIC] = OPENING_MUSIC,
+    [MAIN_MENU_SCORES] = OPENING_SCORES,
+    [MAIN_MENU_VS_START] = OPENING_VERSUS,
+};
+// clang-format on
+
 static void M_Wait(void)
 {
     Wait_Delay(&m_Opening.wait, m_Opening.clock, 1);
@@ -139,19 +172,12 @@ static void M_Render(void)
     const MAIN_MENU_VIEW menu = MainMenu_GetView();
     Text_Clear(TEXT_WHITE);
     if (menu.kind == MAIN_MENU_MAIN) {
-        static const char *const items[] = { "Start",      "VS Start",
-                                             "Music room", "HiScore",
-                                             "Option",     "Quit" };
-        for (uint8_t i = 0; i < ARRAY_SIZE(items); i++) {
+        for (uint8_t i = 0; i < ARRAY_SIZE(m_MainItems); i++) {
             M_Centered(
-                items[i], 228, i, i == 0 ? 0 : -1,
+                m_MainItems[i], 228, i, i == 0 ? 0 : -1,
                 menu.selection == i ? TEXT_WHITE : TEXT_BLACK);
         }
     } else if (menu.kind == MAIN_MENU_OPTIONS) {
-        static const char *const ranks[] = { "Easy", "Normal", "Hard",
-                                             "Lunatic" };
-        static const char *const music[] = { "  off   ", " FM(86)  ",
-                                             "MIDI(SC-88)" };
         const SETTINGS *const settings = &m_Opening.session->options;
         M_Centered(
             "Rank", 228, 0, 0, menu.selection == 0 ? TEXT_WHITE : TEXT_BLACK);
@@ -159,21 +185,19 @@ static void M_Render(void)
             Text_PutGlyph(37 + i, 17, &m_Opening.assets->space, TEXT_WHITE);
         }
         M_Centered(
-            ranks[settings->rank], 340, 0, 1,
+            m_Ranks[settings->rank], 340, 0, 1,
             menu.selection == 0 ? TEXT_WHITE : TEXT_BLACK);
         M_Centered(
             "Music", 228, 2, -1, menu.selection == 1 ? TEXT_WHITE : TEXT_BLACK);
         M_Text(
-            M_Label(music[settings->music]), 35, 19,
+            M_Label(m_MusicModes[settings->music]), 35, 19,
             menu.selection == 1 ? TEXT_WHITE : TEXT_BLACK);
         M_Centered(
             "Quit", 280, 4, 0, menu.selection == 2 ? TEXT_WHITE : TEXT_BLACK);
     } else {
-        static const char *const items[] = { "1P vs CPU", "1P vs 2P",
-                                             "CPU vs CPU" };
-        for (uint8_t i = 0; i < ARRAY_SIZE(items); i++) {
+        for (uint8_t i = 0; i < ARRAY_SIZE(m_VersusItems); i++) {
             M_Centered(
-                items[i], 280, i + 1, 0,
+                m_VersusItems[i], 280, i + 1, 0,
                 menu.selection == i ? TEXT_WHITE : TEXT_BLACK);
         }
     }
@@ -347,13 +371,7 @@ OPENING_EVENTS Opening_Update(
                     M_Box(M_BOX_VERSUS);
                     break;
                 }
-                static const OPENING_ACTION actions[] = {
-                    [MAIN_MENU_STORY] = OPENING_STORY,
-                    [MAIN_MENU_MUSIC] = OPENING_MUSIC,
-                    [MAIN_MENU_SCORES] = OPENING_SCORES,
-                    [MAIN_MENU_VS_START] = OPENING_VERSUS,
-                };
-                events.action = actions[control.action];
+                events.action = m_MenuActions[control.action];
                 events.versus_choice = (uint8_t)MainMenu_GetView().selection;
                 m_Opening.phase = OPENING_HANDOFF;
                 return events;

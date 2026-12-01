@@ -12,6 +12,9 @@ enum {
     KOTOHIME_RAYS = 6
 };
 
+static const int m_FanOffsetsX[5] = { -768, -384, 0, 384, 768 };
+static const int m_FanOffsetsY[5] = { 0, 192, 384, 192, 0 };
+
 static void M_Emit(BOSS_FIGHT *boss, const BOSS_TICK *tick, bool randomize)
 {
     BOSS_STATE *const s = &boss->state;
@@ -57,14 +60,13 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetSpeed(boss->parameters[KOTOHIME_FAN_SPEED]);
             Bullets_SetPattern(BULLET_RING);
             Bullets_SetCount(4);
-            static const int x[5] = { -768, -384, 0, 384, 768 };
-            static const int y[5] = { 0, 192, 384, 192, 0 };
             for (uint16_t i = 0; i < 5; ++i) {
                 Bullets_SetOrigin(
                     other,
                     (MATH16_VECTOR) {
-                        Math16_Wrap((int32_t)(s->center.x) + x[i]),
-                        Math16_Wrap((int32_t)(s->center.y) + y[i]) });
+                        Math16_Wrap((int32_t)(s->center.x) + m_FanOffsetsX[i]),
+                        Math16_Wrap(
+                            (int32_t)(s->center.y) + m_FanOffsetsY[i]) });
                 Boss_AddBullets(tick);
             }
         }

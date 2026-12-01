@@ -9,6 +9,15 @@
 static MAIN_MENU_VIEW m_Menu;
 static bool m_ConfirmLocked;
 
+// clang-format off
+static const MAIN_MENU_ACTION m_MainActions[] = {
+    MAIN_MENU_STORY,
+    MAIN_MENU_VS,
+    MAIN_MENU_MUSIC,
+    MAIN_MENU_SCORES,
+};
+// clang-format on
+
 static void M_Move(const int8_t delta)
 {
     const int8_t count = m_Menu.kind == MAIN_MENU_MAIN ? 6 : 3;
@@ -88,14 +97,8 @@ MAIN_MENU_EVENTS MainMenu_Update(
         }
     } else {
         if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
-            static const MAIN_MENU_ACTION actions[] = {
-                MAIN_MENU_STORY,
-                MAIN_MENU_VS,
-                MAIN_MENU_MUSIC,
-                MAIN_MENU_SCORES,
-            };
             if (m_Menu.selection < 4) {
-                events.action = actions[m_Menu.selection];
+                events.action = m_MainActions[m_Menu.selection];
             } else if (m_Menu.selection == 4) {
                 m_Menu.kind = MAIN_MENU_OPTIONS;
                 m_Menu.selection = 0;

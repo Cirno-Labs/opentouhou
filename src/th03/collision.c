@@ -14,6 +14,13 @@
 static uint8_t m_Maps[2 * MAP_SIZE];
 static MATH16_VECTOR m_LastHit;
 
+static const uint8_t m_AliasSignals[] = { 2, 4, 8, 11, 15, 22, 0, 21 };
+static const uint32_t m_AliasEnvironment = 4u | (UINT32_C(0x3761) << 16);
+static const uint16_t m_AliasOptions[] = { 1, 0, 1, 63, 64, 63 };
+static const char m_AliasMessage[] = "String reference out of range";
+static const char m_AliasProgramSearch[] =
+    "PATH\0/\\\0\0.BAT\0.COM\0.EXE\0.BAT\0COMSPEC\0/c";
+
 static int16_t M_Floor(const int16_t value, const int16_t divisor)
 {
     return value / divisor - (value % divisor < 0);
@@ -60,8 +67,7 @@ static uint8_t M_ReadScanAlias(const uint16_t address, const int16_t tone)
         return 0;
     }
     if (address >= 0x1094 && address < 0x109c) {
-        static const uint8_t signals[] = { 2, 4, 8, 11, 15, 22, 0, 21 };
-        return signals[address - 0x1094];
+        return m_AliasSignals[address - 0x1094];
     }
     if (address >= 0x109c && address < 0x10a0) {
         return (uint8_t)(UINT32_C(0xb8c) >> ((address - 0x109c) * 8));
@@ -75,22 +81,18 @@ static uint8_t M_ReadScanAlias(const uint16_t address, const int16_t tone)
     if (address >= 0x10cc && address < 0x10d0) {
         // Preserve the reference console startup's allocated environment
         // pointer.
-        static const uint32_t environment = 4u | (UINT32_C(0x3761) << 16);
-        return (uint8_t)(environment >> ((address - 0x10cc) * 8));
+        return (uint8_t)(m_AliasEnvironment >> ((address - 0x10cc) * 8));
     }
     if (address >= 0x10d0 && address < 0x10dc) {
-        static const uint16_t options[] = { 1, 0, 1, 63, 64, 63 };
         const uint16_t at = address - 0x10d0;
-        return (uint8_t)(options[at / 2] >> ((at & 1) * 8));
+        return (uint8_t)(m_AliasOptions[at / 2] >> ((at & 1) * 8));
     }
-    static const char message[] = "String reference out of range";
-    if (address >= 0x10dc && address < 0x10dc + 3 * sizeof(message)) {
-        return (uint8_t)message[(address - 0x10dc) % sizeof(message)];
+    if (address >= 0x10dc && address < 0x10dc + 3 * sizeof(m_AliasMessage)) {
+        return (
+            uint8_t)m_AliasMessage[(address - 0x10dc) % sizeof(m_AliasMessage)];
     }
-    static const char program_search[] =
-        "PATH\0/\\\0\0.BAT\0.COM\0.EXE\0.BAT\0COMSPEC\0/c";
-    if (address >= 0x1136 && address < 0x1136 + sizeof(program_search)) {
-        return (uint8_t)program_search[address - 0x1136];
+    if (address >= 0x1136 && address < 0x1136 + sizeof(m_AliasProgramSearch)) {
+        return (uint8_t)m_AliasProgramSearch[address - 0x1136];
     }
     LOG_FATAL("Unowned collision scan alias at 0x%04x", address);
 }
