@@ -336,7 +336,7 @@ static void M_Registration(const INPUT_SAMPLE *const input, const bool ending)
 
 static void M_UpdateGameOver(const INPUT_SAMPLE *const input)
 {
-    const GAME_OVER_RESULT result = GameOver_Update(Input_Sense(input));
+    const GAME_OVER_RESULT result = GameOver_Update(Input_Sense(input)).result;
     if (result == GAME_OVER_NAME) {
         M_Registration(input, false);
     } else if (result == GAME_OVER_RESUME || result == GAME_OVER_EXIT) {
@@ -419,7 +419,7 @@ static void M_BeginBonus(const INPUT_SAMPLE *const input)
 
 static void M_UpdateBonus(const INPUT_SAMPLE *const input)
 {
-    if (!Bonus_Update(input)) {
+    if (!Bonus_Update(input).complete) {
         return;
     }
     if (m_Program.scenes.session.stage == SESSION_EXTRA_STAGE) {
@@ -463,7 +463,7 @@ static void M_UpdateStageLeave(void)
 static void M_UpdateEnding(const INPUT_SAMPLE *const input)
 {
     const bool music_on = Audio_IsMusicOn();
-    if (Ending_Update(input, music_on, Audio_GetSongMeasure())) {
+    if (Ending_Update(input, music_on, Audio_GetSongMeasure()).complete) {
         M_Registration(input, true);
     }
 }

@@ -38,6 +38,10 @@ typedef struct {
     ENDING_TEXT_SCRIPT verdict[ENDING_STORY_COUNT];
 } ENDING_ASSETS;
 
+typedef struct {
+    bool complete;
+} ENDING_EVENTS;
+
 void Ending_Init(void);
 
 // Starts the ending at stage 127; it unlocks Extra after a clear without
@@ -45,9 +49,8 @@ void Ending_Init(void);
 void Ending_Begin(
     const ENDING_ASSETS *assets, const SESSION *session, bool extra_unlocked);
 
-// Runs the ending, paced by music progression or counted waits; returns
-// true when done.
-bool Ending_Update(
+// Runs the ending, paced by music progression or counted waits.
+ENDING_EVENTS Ending_Update(
     const INPUT_SAMPLE *input, bool music_active, uint16_t measure);
 
 // Loads the ending into the allocator group, which must outlive every

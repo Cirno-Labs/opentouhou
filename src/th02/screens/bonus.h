@@ -36,6 +36,10 @@ typedef struct {
     uint16_t keys;
 } BONUS_RESULT;
 
+typedef struct {
+    bool complete;
+} BONUS_EVENTS;
+
 // Clears the bonus wait state, once at startup.
 void Bonus_Init(void);
 
@@ -45,5 +49,5 @@ BONUS_RESULT Bonus_Begin(
     const BONUS_ASSETS *assets, const BONUS_RUN *run, bool extra, uint8_t waits,
     const INPUT_SAMPLE *input);
 
-// Runs one wait frame, ignoring movement and Space; returns true when done.
-bool Bonus_Update(const INPUT_SAMPLE *input);
+// Runs one wait frame, ignoring movement and Space.
+BONUS_EVENTS Bonus_Update(const INPUT_SAMPLE *input);

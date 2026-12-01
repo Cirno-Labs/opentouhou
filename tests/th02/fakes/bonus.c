@@ -17,8 +17,10 @@ BONUS_RESULT Bonus_Begin(
     return (BONUS_RESULT) {};
 }
 
-bool Bonus_Update(const INPUT_SAMPLE *input)
+BONUS_EVENTS Bonus_Update(const INPUT_SAMPLE *input)
 {
     Fake_Called("Bonus_Update");
-    return Fake_GetReturn("Bonus_Update", 0) != 0;
+    return (BONUS_EVENTS) {
+        .complete = Fake_GetReturn("Bonus_Update", 0) != 0,
+    };
 }

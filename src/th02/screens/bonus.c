@@ -147,14 +147,13 @@ BONUS_RESULT Bonus_Begin(
     return result;
 }
 
-bool Bonus_Update(const INPUT_SAMPLE *const input)
+BONUS_EVENTS Bonus_Update(const INPUT_SAMPLE *const input)
 {
-    if (m_Bonus.complete) {
-        return true;
+    if (!m_Bonus.complete) {
+        m_Bonus.complete = Wait_Ready(&m_Bonus.wait, input, 0);
+        if (m_Bonus.complete && --m_Bonus.waits != 0) {
+            M_Wait(input);
+        }
     }
-    m_Bonus.complete = Wait_Ready(&m_Bonus.wait, input, 0);
-    if (m_Bonus.complete && --m_Bonus.waits != 0) {
-        M_Wait(input);
-    }
-    return m_Bonus.complete;
+    return (BONUS_EVENTS) { .complete = m_Bonus.complete };
 }

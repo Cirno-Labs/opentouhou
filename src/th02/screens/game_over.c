@@ -110,7 +110,7 @@ void GameOver_Resume(void)
     Wait_Cancel(&m_GameOver.wait);
 }
 
-GAME_OVER_RESULT GameOver_Update(const uint16_t keys)
+static GAME_OVER_RESULT M_Update(const uint16_t keys)
 {
     while (true) {
         switch (m_GameOver.phase) {
@@ -188,4 +188,9 @@ GAME_OVER_RESULT GameOver_Update(const uint16_t keys)
             return m_GameOver.result;
         }
     }
+}
+
+GAME_OVER_EVENTS GameOver_Update(const uint16_t keys)
+{
+    return (GAME_OVER_EVENTS) { .result = M_Update(keys) };
 }

@@ -270,27 +270,27 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     TestSound_Check(&f.sound, 8);
     CHECK_EQ_INT(g_Palette->tone, 62);
     for (unsigned i = 0; i < 8; i++) {
-        CHECK(!Bonus_Update(&held));
+        CHECK(!Bonus_Update(&held).complete);
     }
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&held));
+        CHECK(!Bonus_Update(&held).complete);
     }
     const INPUT_SAMPLE release = {};
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&release));
+        CHECK(!Bonus_Update(&release).complete);
     }
     const INPUT_SAMPLE ignored = { .space = true, .right = true };
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&ignored));
+        CHECK(!Bonus_Update(&ignored).complete);
     }
     Wait_VSync();
-    CHECK(!Bonus_Update(&held));
+    CHECK(!Bonus_Update(&held).complete);
     Wait_VSync();
-    CHECK(!Bonus_Update(&held));
-    CHECK(!Bonus_Update(&release));
+    CHECK(!Bonus_Update(&held).complete);
+    CHECK(!Bonus_Update(&release).complete);
     CHECK_EQ_INT(fake_Score.value, 102700);
     CHECK_EQ_INT(fake_Score.delta, 2710);
     CHECK_EQ_INT(fake_Score.transferred, 17);
@@ -298,16 +298,16 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK_EQ_INT(g_Palette->tone, 62);
     for (unsigned i = 0; i < 6; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&held));
+        CHECK(!Bonus_Update(&held).complete);
     }
     for (unsigned i = 0; i < 6; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&release));
+        CHECK(!Bonus_Update(&release).complete);
     }
     Wait_VSync();
-    CHECK(!Bonus_Update(&held));
+    CHECK(!Bonus_Update(&held).complete);
     Wait_VSync();
-    CHECK(Bonus_Update(&held));
+    CHECK(Bonus_Update(&held).complete);
     CHECK_EQ_INT(fake_Score.value, 102700);
     CHECK_EQ_INT(fake_Score.delta, 2710);
     CHECK_EQ_INT(fake_Score.transferred, 17);
@@ -331,20 +331,20 @@ TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
     CHECK_EQ_INT(fake_Score.value, 6876);
     CHECK_EQ_INT(fake_Score.delta, 6876);
     TestSound_Check(&f.sound, -1);
-    CHECK(!Bonus_Update(&input));
+    CHECK(!Bonus_Update(&input).complete);
     CHECK_EQ_INT(fake_Score.value, 6876);
     INPUT_SAMPLE press = { .shot = true };
     for (unsigned frame = 0; frame < 4; frame++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&input));
+        CHECK(!Bonus_Update(&input).complete);
     }
     bool complete = false;
     for (unsigned frame = 0; frame < 4 && !complete; frame++) {
         Wait_VSync();
-        complete = Bonus_Update(&press);
+        complete = Bonus_Update(&press).complete;
     }
     CHECK(complete);
-    CHECK(Bonus_Update(nullptr));
+    CHECK(Bonus_Update(nullptr).complete);
     CHECK_EQ_INT(fake_Score.value, 6876);
     TestSound_Free(&f.sound);
 }
