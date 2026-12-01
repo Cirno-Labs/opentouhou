@@ -323,15 +323,15 @@ static void M_Prepare(const uint8_t player, int16_t shifts[2])
         } else if (frame < 144) {
             if (frame % 8 == 0) {
                 Audio_PlayEffect(5);
-                Palette_SetToneQuiet(140);
+                Palette_SetTone(140);
                 Effects_AddRotatingQuad(
                     player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player]);
             } else {
-                Palette_SetToneQuiet(60);
+                Palette_SetTone(60);
             }
             M_Shake(player, shifts);
         } else {
-            Palette_SetToneQuiet(100);
+            Palette_SetTone(100);
             shifts[player] = 0;
             M_Gray(player, 255 - frame * 8);
         }
