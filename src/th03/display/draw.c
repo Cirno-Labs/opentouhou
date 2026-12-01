@@ -351,13 +351,14 @@ void Draw_Circle(
         && center.x + (int32_t)radius <= clip->right
         && center.y - (int32_t)radius >= clip->top
         && center.y + (int32_t)radius <= clip->bottom;
+    const int32_t shift = g_Video->mode == VIDEO_200_LINES ? 1 : 0;
     int32_t x = radius;
     int32_t y = 0;
     int32_t error = x;
     do {
-        M_CircleFour(clip, center, x, y, inside, color);
+        M_CircleFour(clip, center, x, y >> shift, inside, color);
         if (x != y) {
-            M_CircleFour(clip, center, y, x, inside, color);
+            M_CircleFour(clip, center, y, x >> shift, inside, color);
         }
         error -= y * 2 + 1;
         if (error < 0) {
