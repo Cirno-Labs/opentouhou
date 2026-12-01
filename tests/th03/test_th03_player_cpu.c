@@ -1,9 +1,13 @@
 #include "tests/test.h"
+#include "th03/bomb.h"
 #include "th03/collision.h"
-#include "th03/cpu.h"
+#include "th03/effects.h"
 #include "th03/enemies.h"
+#include "th03/input.h"
 #include "th03/player.h"
 #include "th03/target.h"
+
+#include <string.h>
 
 static const uint8_t m_Stop[] = { 0 };
 static const FORMATIONS m_Empty = {
@@ -14,21 +18,56 @@ static const FORMATIONS m_Empty = {
     },
 };
 
+// Passes through unless the CPU's cadence or a hit overrides it. The test
+// seed's first charge thresholds stay above every gauge used here.
+static const uint16_t m_Incoming = GAME_KEY_UP;
+
+static SESSION m_Session;
+
 static RANDOM M_Begin(const uint16_t safety)
 {
     const uint8_t characters[2] = { 0, 0 };
     Player_Init(characters);
-    Cpu_Init();
+    Bomb_Init(characters);
+    Effects_Init();
     Target_Init();
     Collision_Init();
     CHECK(Result_Ignore(Enemies_Begin(&m_Empty)));
     RANDOM random;
     Random_Init(&random, 0x12345678);
-    Player_BeginRound(&random);
+    Player_BeginRound(&random, (const uint16_t[2]) { safety, safety });
+    memset(&m_Session, 0, sizeof(m_Session));
+    const PLAYER_INPUT banner = { .banner = true };
+    for (size_t i = 0; i < 50; i++) {
+        Player_Update(0, 0, &random, &m_Session, &banner);
+        Player_Update(1, 0, &random, &m_Session, &banner);
+    }
+    CHECK(!Player_IsProtected(0) && !Player_IsProtected(1));
     random.cursor = 173;
-    const uint16_t safeties[2] = { safety, safety };
-    Cpu_BeginRound(safeties);
     return random;
+}
+
+// Charges as a human holding Shot, which neither moves nor draws RNG.
+static void M_Charge(
+    const uint8_t player, RANDOM *const random, const uint16_t charged)
+{
+    Player_AddGauge(player, 255);
+    Player_AddGauge(player, 255);
+    const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
+    while (Player_GetHud(player).gauge_charged < charged) {
+        Player_Update(player, GAME_KEY_SHOT, random, &m_Session, &input);
+    }
+    CHECK_EQ_INT(Player_GetHud(player).gauge_charged, charged);
+}
+
+static uint16_t M_Control(
+    const uint8_t player, RANDOM *const random, const PLAYER_INPUT *const input)
+{
+    PLAYER_ACTION action = {};
+    const uint16_t keys = g_CpuPlayer.control(
+        player, m_Incoming, random, &m_Session, input, &action);
+    CHECK(!action.damage_all);
+    return keys;
 }
 
 static void M_CheckCenter(
@@ -42,80 +81,68 @@ static void M_CheckCenter(
 TEST(equality_is_defensive_and_the_next_frame_consumes_offensive_aim_rng)
 {
     RANDOM random = M_Begin(1);
-    const CPU_INPUT input = { .result_frame = 1, .palette_tone = 100 };
-    CPU_ACTION action = Cpu_Update(0, &random, input);
+    const PLAYER_INPUT input = { .result_frame = 32, .palette_tone = 100 };
+    CHECK_EQ_INT(M_Control(0, &random, &input), GAME_KEY_SHOT);
     CHECK_EQ_INT(random.cursor, 173);
-    CHECK_EQ_INT(action.formation, 255);
-    CHECK(!action.hit && !action.bomb);
+    CHECK(!Bomb_IsActive(0));
     M_CheckCenter(0, 2304, 5376);
-    action = Cpu_Update(0, &random, input);
+    CHECK_EQ_INT(M_Control(0, &random, &input), GAME_KEY_SHOT);
     CHECK_EQ_INT(random.cursor, 174);
-    CHECK_EQ_INT(action.formation, 255);
-    CHECK(!action.hit && !action.bomb);
-    const uint16_t safeties[2] = { 1, 1 };
-    Cpu_BeginRound(safeties);
-    Cpu_Update(0, &random, input);
+    CHECK(!Bomb_IsActive(0));
+    Player_ResetControlFrames();
+    M_Control(0, &random, &input);
     CHECK_EQ_INT(random.cursor, 174);
 }
 
 TEST(offensive_hits_draw_bomb_rng_only_at_or_below_charge_limit)
 {
+    const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
     for (uint8_t player = 0; player < 2; player++) {
         RANDOM random = M_Begin(0);
+        M_Charge(player, &random, 1280);
         Collision_Rectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
-        CPU_INPUT input = {
-            .result_frame = 1,
-            .gauge_charged = 1280,
-            .palette_tone = 100,
-        };
-        CPU_ACTION action = Cpu_Update(player, &random, input);
-        CHECK(action.bomb && !action.hit);
+        CHECK_EQ_INT(M_Control(player, &random, &input), m_Incoming);
+        CHECK(Bomb_IsActive(player));
         CHECK_EQ_INT(random.cursor, 175);
-        input.gauge_charged = 1281;
-        action = Cpu_Update(player, &random, input);
-        CHECK(!action.bomb && action.hit);
-        CHECK_EQ_INT(random.cursor, 176);
+        random = M_Begin(0);
+        M_Charge(player, &random, 1312);
+        Collision_Rectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
+        CHECK_EQ_INT(M_Control(player, &random, &input), 0);
+        CHECK(!Bomb_IsActive(player));
+        CHECK_EQ_INT(random.cursor, 174);
     }
 }
 
-TEST(protection_and_missed_queries_preserve_the_incoming_hit_flag)
+TEST(protection_skips_the_collision_queries)
 {
     RANDOM random = M_Begin(0);
-    CPU_INPUT input = {
-        .result_frame = 1,
-        .gauge_charged = 1281,
-        .palette_tone = 100,
-        .protected = true,
-        .hit = true,
-    };
-    CPU_ACTION action = Cpu_Update(0, &random, input);
-    CHECK(action.hit && !action.bomb);
+    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
+    CHECK(!Player_UseBomb(0, &m_Session, 0));
+    CHECK(Player_IsProtected(0));
+    const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
+    CHECK_EQ_INT(M_Control(0, &random, &input), m_Incoming);
+    CHECK_EQ_INT(Player_GetHud(0).bombs, 1);
     CHECK_EQ_INT(random.cursor, 174);
-    input.protected = false;
-    action = Cpu_Update(0, &random, input);
-    CHECK(action.hit && !action.bomb);
-    CHECK_EQ_INT(random.cursor, 175);
-    input.hit = false;
-    action = Cpu_Update(0, &random, input);
-    CHECK(!action.hit && !action.bomb);
 }
 
 TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
 {
-    RANDOM random = M_Begin(1000);
     const MATH16_VECTOR boss = { 3000, 2000 };
+    const PLAYER_INPUT input = { .result_frame = 28, .palette_tone = 100 };
+    RANDOM random = M_Begin(1000);
     Target_Select(0, &boss);
     Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
-    CPU_INPUT input = { .result_frame = 0, .palette_tone = 100 };
-    CPU_ACTION action = Cpu_Update(0, &random, input);
-    CHECK(action.bomb && !action.hit);
-    CHECK_EQ_INT(action.formation, 254);
+    CHECK_EQ_INT(M_Control(0, &random, &input), GAME_KEY_SHOT);
+    CHECK(Bomb_IsActive(0));
     CHECK_EQ_INT(Target_TakeFormation(), 0);
     CHECK_EQ_INT(random.cursor, 173);
     M_CheckCenter(0, 2304, 5376);
-    input.gauge_charged = 1025;
-    action = Cpu_Update(0, &random, input);
-    CHECK(!action.bomb && action.hit);
+    random = M_Begin(1000);
+    M_Charge(0, &random, 1056);
+    Target_Select(0, &boss);
+    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
+    CHECK_EQ_INT(M_Control(0, &random, &input), 0);
+    CHECK(!Bomb_IsActive(0));
     M_CheckCenter(0, 2304, 5376);
     CHECK_EQ_INT(random.cursor, 173);
 }
@@ -124,15 +151,14 @@ TEST(boss_aiming_uses_the_real_move_and_returns_the_boss_marker)
 {
     RANDOM random = M_Begin(1000);
     const MATH16_VECTOR boss = { 3000, 2000 };
-    const CPU_INPUT input = {
+    const PLAYER_INPUT input = {
         .boss_target = &boss,
-        .result_frame = 1,
+        .result_frame = 7,
         .palette_tone = 100,
     };
-    const CPU_ACTION action = Cpu_Update(1, &random, input);
+    CHECK_EQ_INT(M_Control(1, &random, &input), GAME_KEY_SHOT);
     M_CheckCenter(1, 2352, 5328);
-    CHECK_EQ_INT(action.formation, 254);
-    CHECK(!action.hit && !action.bomb);
+    CHECK(!Bomb_IsActive(1));
     CHECK_EQ_INT(random.cursor, 173);
 }
 

@@ -1,5 +1,3 @@
-#include "th03/cpu.h"
-
 #include "th03/collision.h"
 #include "th03/input.h"
 #include "th03/player.h"
@@ -9,10 +7,25 @@
 
 #include <string.h>
 
+// Dodges in the first safety frames of each movement frame count, then
+// approaches its target. Player keeps hit and weapon state; Collision
+// retains the last hit.
+
+typedef struct {
+    const MATH16_VECTOR *boss_target;
+    uint16_t result_frame;
+    uint16_t gauge_charged;
+    int16_t palette_tone;
+    bool protected;
+    bool hit;
+} CPU_INPUT;
+
 typedef struct {
     uint16_t frame;
     uint16_t safety;
     uint8_t strategy;
+    uint8_t thresholds[64];
+    uint8_t cursor;
 } CPU_STATE;
 
 static const uint16_t m_Dodge[12][9] = {
@@ -196,36 +209,85 @@ static bool M_Dodge(const uint8_t player, CPU_INPUT *const input)
     }
 }
 
-void Cpu_Init(void)
+static void M_Init(void)
 {
     memset(m_States, 0, sizeof(m_States));
 }
 
-void Cpu_BeginRound(const uint16_t safety_frames[2])
+static void M_BeginRound(
+    const uint8_t player, const uint8_t thresholds[64],
+    const uint16_t safety_frames)
 {
-    for (size_t i = 0; i < 2; i++) {
-        m_States[i].frame = 0;
-        m_States[i].safety = safety_frames[i];
-    }
+    ASSERT(player < 2);
+    CPU_STATE *const state = &m_States[player];
+    memcpy(state->thresholds, thresholds, sizeof(state->thresholds));
+    state->cursor = 0;
+    state->frame = 0;
+    state->safety = safety_frames;
 }
 
-void Cpu_ResetFrame(const uint8_t player)
+static void M_ResetFrame(const uint8_t player)
 {
     ASSERT(player < 2);
     m_States[player].frame = 0;
 }
 
-CPU_ACTION Cpu_Update(
-    const uint8_t player, RANDOM *const random, CPU_INPUT input)
+// Advances one unlocked step, including its frame increment, real movement
+// and collision queries, then spends a requested Bomb. The shared target
+// marker sets the shot cadence; a hit or a charge threshold the gauge
+// passes overrides the incoming keys.
+static uint16_t M_Control(
+    const uint8_t player, uint16_t keys, RANDOM *const random,
+    SESSION *const session, const PLAYER_INPUT *const input,
+    PLAYER_ACTION *const action)
 {
     ASSERT(player < 2);
-    m_States[player].frame++;
-    const bool bomb = m_States[player].frame <= m_States[player].safety
-        ? M_Dodge(player, &input)
-        : M_Approach(player, random, &input);
-    return (CPU_ACTION) {
-        .formation = Target_TakeFormation(),
-        .bomb = bomb,
-        .hit = input.hit,
+    CPU_STATE *const state = &m_States[player];
+    CPU_INPUT cpu = {
+        .boss_target = input->boss_target,
+        .result_frame = input->result_frame,
+        .gauge_charged = Player_GetHud(player).gauge_charged,
+        .palette_tone = input->palette_tone,
+        .protected = Player_IsProtected(player),
     };
+    state->frame++;
+    const bool bomb = state->frame <= state->safety
+        ? M_Dodge(player, &cpu)
+        : M_Approach(player, random, &cpu);
+    const uint8_t formation = Target_TakeFormation();
+    if (bomb && Player_UseBomb(player, session, input->foreground_shift)) {
+        action->damage_all = true;
+    }
+    const uint16_t period = formation == 0 ? 6
+        : formation == 255                 ? 32
+        : formation == 254                 ? 7
+                                           : 10;
+    if (input->result_frame % period == 0) {
+        Player_SetShotRelease(player, 4);
+        keys = GAME_KEY_SHOT;
+    }
+    if (cpu.hit) {
+        Player_SetShotRelease(player, 4);
+        return 0;
+    }
+    const PLAYER_HUD hud = Player_GetHud(player);
+    if ((hud.bombs != 0 || hud.halfhearts > 3)
+        && (state->thresholds[state->cursor] < (hud.gauge_available >> 4)
+            || hud.gauge_available == 4080)) {
+        Player_SetShotRelease(player, 0);
+        keys = GAME_KEY_SHOT;
+        if (hud.gauge_charged >= hud.gauge_available) {
+            Player_SetShotRelease(player, 4);
+            keys = 0;
+            state->cursor = (state->cursor + 1) % 64;
+        }
+    }
+    return keys;
 }
+
+const PLAYER_STRATEGY g_CpuPlayer = {
+    .init = M_Init,
+    .begin_round = M_BeginRound,
+    .reset_frame = M_ResetFrame,
+    .control = M_Control,
+};

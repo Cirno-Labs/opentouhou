@@ -16,7 +16,7 @@ static void M_Begin(const uint8_t character)
     const uint8_t characters[2] = { character, character };
     Player_Init(characters);
     Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     Random_Fill(&m_Random);
     Charge_Init(characters);
     Charge_BeginRound();

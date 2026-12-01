@@ -29,7 +29,7 @@ static void M_Begin(const uint8_t character)
     Effects_Init();
     Player_Init(characters);
     Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     Random_Fill(&m_Random);
     const SETTINGS settings = {};
     Session_Init(&m_Session, &settings);
@@ -169,7 +169,7 @@ TEST(player_round_entry_does_not_reset_the_independent_bomb_controller)
     M_Begin(1);
     Bomb_Activate(0);
     M_Advance(0, 170);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     CHECK(Bomb_IsActive(0));
     M_Advance(0, 9);
     CHECK(Bomb_IsActive(0));

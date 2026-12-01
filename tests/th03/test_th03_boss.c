@@ -61,7 +61,7 @@ static void M_Begin(const uint8_t character)
     Gauge_Init(characters);
     Gauge_BeginRound(levels, 1);
     Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     Random_Fill(&m_Random);
     const SESSION session = { .mode = SESSION_TWO_PLAYER };
     Score_Begin(&session);

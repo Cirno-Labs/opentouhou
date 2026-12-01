@@ -83,7 +83,7 @@ static RANDOM M_Begin(const uint8_t character)
     m_KnockbackSounds = 0;
     RANDOM random;
     Random_Init(&random, 0x12345678);
-    Player_BeginRound(&random);
+    Player_BeginRound(&random, (const uint16_t[2]) { 0, 0 });
     m_Random = random;
     return random;
 }
@@ -176,7 +176,7 @@ TEST(round_retry_keeps_history_and_pose_until_the_next_movement_call)
     FIXTURE fixture = M_Fixture(&arena);
     RANDOM random = M_Begin(0);
     M_Update(0, GAME_KEY_LEFT, &m_Random);
-    Player_BeginRound(&random);
+    Player_BeginRound(&random, (const uint16_t[2]) { 0, 0 });
     M_Draw(&fixture);
     M_CheckPose(0, 144, 160, 4);
     M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT, &m_Random);
@@ -240,7 +240,7 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     random.cursor = 173;
     memset(random.bytes, 93, sizeof(random.bytes));
     const RANDOM before = random;
-    Player_BeginRound(&random);
+    Player_BeginRound(&random, (const uint16_t[2]) { 0, 0 });
     CHECK_EQ_INT(random.cursor, 173);
     CHECK(memcmp(random.bytes, before.bytes, sizeof(random.bytes)) == 0);
     CHECK_EQ_INT(random.seed, 0x965e89f8);

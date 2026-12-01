@@ -3,7 +3,6 @@
 #include "th03/bomb.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
-#include "th03/cpu.h"
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/input.h"
@@ -24,8 +23,6 @@ static uint16_t m_ReleasedCharge;
 static uint16_t m_Available;
 static int16_t m_Sounds[8192];
 static size_t m_SoundCount;
-static CPU_ACTION m_CpuAction;
-static CPU_INPUT m_CpuInput;
 
 void Audio_PlayEffect(const int16_t effect)
 {
@@ -92,17 +89,6 @@ uint16_t Gauge_ReleaseCharge(
     return 1024;
 }
 
-CPU_ACTION Cpu_Update(
-    const uint8_t player, RANDOM *const random, const CPU_INPUT input)
-{
-    m_CpuInput = input;
-    return m_CpuAction;
-}
-
-void Cpu_ResetFrame(const uint8_t player)
-{
-}
-
 static void M_Begin(const uint8_t character)
 {
     const uint8_t characters[2] = { character, character };
@@ -111,10 +97,8 @@ static void M_Begin(const uint8_t character)
     Effects_Init();
     Collision_Init();
     Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     memset(&m_Session, 0, sizeof(m_Session));
-    memset(&m_CpuAction, 0, sizeof(m_CpuAction));
-    m_CpuAction.formation = 255;
     m_Character = character;
     m_Frame = 0;
     m_ShotCount = 0;
@@ -241,7 +225,7 @@ TEST(round_retry_restores_hyper_standby_without_ending_retained_charge)
     M_Tick(0);
     M_Tick(0);
     CHECK_EQ_INT(m_HyperCount, 1);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     M_Tick(0);
     CHECK_EQ_INT(m_HyperEnds, 0);
     const int16_t start = Player_GetCenter(0).x;
@@ -255,14 +239,14 @@ TEST(cpu_spends_its_last_bomb_before_the_low_health_charge_decision)
     M_SpendBomb();
     M_HurtToThree();
     M_FillGauge();
+    CHECK(!Player_IsProtected(0));
     m_Session.cpu[0] = true;
-    m_CpuAction.bomb = true;
+    Collision_Rectangle(0, Player_GetCenter(0), 6, 6);
     M_Tick(0);
     CHECK(Bomb_IsActive(0));
-    m_CpuAction.bomb = false;
-    M_Tick(0);
-    CHECK_EQ_INT(m_CpuInput.gauge_charged, 0);
-    CHECK(m_CpuInput.protected);
+    CHECK_EQ_INT(Player_GetHud(0).bombs, 0);
+    CHECK_EQ_INT(Player_GetHud(0).gauge_charged, 0);
+    CHECK(Player_IsProtected(0));
 }
 
 TEST(cpu_keeps_incoming_actions_when_its_cadence_does_not_override_them)
@@ -275,8 +259,7 @@ TEST(cpu_keeps_incoming_actions_when_its_cadence_does_not_override_them)
     M_Tick(GAME_KEY_SHOT);
     CHECK_EQ_INT(m_ShotCount, 1);
     M_Tick(GAME_KEY_SHOT);
-    M_Tick(GAME_KEY_SHOT);
-    CHECK_EQ_INT(m_CpuInput.gauge_charged, 32);
+    CHECK_EQ_INT(Player_GetHud(0).gauge_charged, 32);
 }
 
 TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
@@ -291,8 +274,8 @@ TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
     }
     CHECK(!Player_CheckHit(0, &m_Session, 0, 100, 0, false).hit);
     m_Session.cpu[0] = true;
+    CHECK(Player_IsProtected(0));
     M_Tick(0);
-    CHECK(m_CpuInput.protected);
     CHECK_EQ_INT(m_HyperCount, 0);
 }
 
