@@ -266,8 +266,8 @@ static void M_Retry(void)
         Video_AccessPage(page);
         Draw_BoxFill(&screen, 0, 0, 639, 199, 2);
     }
-    Video_AccessPage(0);
-    Video_ShowPage(1);
+    Video_AccessPage(1);
+    Video_ShowPage(0);
     Session_Reseed(m_Gameplay.session, m_Gameplay.frame);
     m_Gameplay.round++;
     M_Round(true);
