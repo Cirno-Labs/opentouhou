@@ -276,18 +276,19 @@ static void M_Transition(
     const PI_IMAGE *const frame, const int16_t foreground_shift[2])
 {
     const MATH16_VECTOR p = M_Position(e, foreground_shift);
+    const CLIP screen = { 0, 0, 639, 399 };
     if (e->state == 2) {
         const uint8_t age =
             character == CHARACTER_MIMA ? (uint8_t)e->duration : e->frame;
         if ((age & 1) == 0) {
             M_Sprite(
                 frame, (age & 7) <= 3 ? 352 : 320, 0, 32, 16, p.x - 16,
-                p.y - 16, nullptr);
+                p.y - 16, &screen);
         }
     } else {
         M_Sprite(
             frame, 384 + (appear_frame / 4 % 3) * 48, 0, 48, 24, p.x - 24,
-            p.y - 24, nullptr);
+            p.y - 24, &screen);
     }
 }
 
