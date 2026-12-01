@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/music_room.h"
 #include "th03/assets/pictures.h"
+#include "th03/screens/music_room.h"
 
 #include "core/base/arena.h"
 
@@ -71,7 +71,7 @@ static void M_Load(const uint8_t invalid)
     m_Width = invalid == 4 ? 320 : 640;
     m_Short = invalid == 3;
     const bool loaded = Result_Ignore(
-        MusicRoom_LoadAssets(files, nullptr, Arena_Allocator(&arena), &assets));
+        MusicRoom_Load(files, nullptr, Arena_Allocator(&arena), &assets));
     CHECK_EQ_INT(loaded, invalid == 0 || invalid == 3);
     if (loaded) {
         CHECK_EQ_INT(m_Texts, 21 + 380);

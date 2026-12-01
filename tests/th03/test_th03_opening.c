@@ -126,6 +126,9 @@ TEST(attract_timeout_counts_only_title_input_iterations)
     M_Init(&arena, &assets, &session, &clock);
     for (size_t i = 0; i < 26 + 519; i++) {
         CHECK_EQ_INT(M_Edge(&clock, 0).action, OPENING_NONE);
+        if (i < 56) {
+            CHECK_EQ_INT(clock.count1, 0);
+        }
     }
     CHECK_EQ_INT(session.seed, 520);
     CHECK_EQ_INT(M_Edge(&clock, GAME_KEY_OK).action, OPENING_NONE);

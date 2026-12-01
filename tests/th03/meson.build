@@ -52,30 +52,23 @@ foreach name : [
   extra_sources = []
   if name == 'program' or name == 'campaign'
     extra_sources = [
-      'fakes/music_room.c',
-      'fakes/ending.c',
-      'fakes/cutscene.c',
-      'fakes/game_over.c',
+      'fakes/fake.c',
+      'fakes/opening.c',
+      'fakes/selection.c',
+      'fakes/stage_intro.c',
+      'fakes/gameplay.c',
       'fakes/winner.c',
       'fakes/scores.c',
+      'fakes/game_over.c',
+      'fakes/cutscene.c',
+      'fakes/ending.c',
+      'fakes/music_room.c',
       '../audio_backend_fake.c',
       'fakes/data.c',
       'fakes/saves.c',
       'fakes/fonts.c',
       'fakes/present.c',
-      'fakes/opening.c',
-      'fakes/selection.c',
-      'fakes/stage_intro.c',
-      'fakes/battle.c',
     ] + files('../shell_fake.c') + shell_null_files
-  elif name == 'ending'
-    extra_sources = ['fakes/ending.c']
-  elif name == 'game_over'
-    extra_sources = ['fakes/game_over.c']
-  elif name == 'scores'
-    extra_sources = ['fakes/scores.c']
-  elif name == 'gameplay'
-    extra_sources = ['fakes/battle.c', 'fakes/stage_intro.c']
   endif
   test(
     'th03/' + name,

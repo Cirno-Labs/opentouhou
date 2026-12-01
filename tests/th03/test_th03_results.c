@@ -24,7 +24,7 @@ TEST(rewards_sample_records_at_frame_one_and_finish_the_remainder)
     ARENA arena;
     SESSION session;
     M_Begin(&arena, &session);
-    BATTLE_ASSETS assets = {};
+    GAMEPLAY_ASSETS assets = {};
     for (uint16_t i = 0; i < 256; i++) {
         assets.gaiji[i].advance = 16;
     }
@@ -54,7 +54,7 @@ TEST(final_stage_life_bonus_cannot_grant_an_extend)
     session.stage = 8;
     memset(session.scores[0], 9, 6);
     Score_Begin(&session);
-    BATTLE_ASSETS assets = {};
+    GAMEPLAY_ASSETS assets = {};
     for (uint16_t i = 0; i < 256; i++) {
         assets.gaiji[i].advance = 16;
     }

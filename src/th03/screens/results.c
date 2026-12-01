@@ -20,7 +20,7 @@ static const uint16_t m_Weights[5] = { 1000, 10000, 15000, 20000, 30000 };
 static RESULTS m_Results;
 
 static void M_Label(
-    const BATTLE_ASSETS *const assets, const uint8_t x, const uint8_t y,
+    const GAMEPLAY_ASSETS *const assets, const uint8_t x, const uint8_t y,
     const uint8_t label)
 {
     const FONTS_TEXT *const text = &assets->results[label];
@@ -50,7 +50,7 @@ void Results_Init(void)
 }
 
 void Results_Draw(
-    const BATTLE_ASSETS *const assets, const SESSION *const session,
+    const GAMEPLAY_ASSETS *const assets, const SESSION *const session,
     const uint8_t winner, const uint16_t result_frame)
 {
     const uint8_t x = 4 + winner * 40;

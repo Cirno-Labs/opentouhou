@@ -4,11 +4,23 @@
 // Session routing supplies both selected characters before Begin.
 
 #include "th03/assets/data.h"
-#include "th03/assets/selection.h"
-#include "th03/assets/stage_intro.h"
+#include "th03/assets/fonts.h"
+#include "th03/assets/pictures.h"
+#include "th03/assets/sprites.h"
 #include "th03/input.h"
+#include "th03/screens/selection.h"
 #include "th03/session.h"
 #include "th03/wait.h"
+
+typedef struct {
+    PI_IMAGE backgrounds[6];
+    PI_IMAGE frame;
+    PI_IMAGE enemies[5];
+    PI_IMAGE shots[18][2];
+    SPRITE_BANK numbers;
+    FONTS_TEXT titles[9];
+    FONTS_TEXT names[9];
+} STAGE_INTRO_ASSETS;
 
 typedef struct {
     MUSIC_ID music;
@@ -18,6 +30,12 @@ typedef struct {
     bool sensed;
     bool complete;
 } STAGE_INTRO_EVENTS;
+
+// Loads all stage-intro pictures and resolves readable character text.
+// Partial allocations remain owned by allocator on failure.
+RESULT StageIntro_Load(
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    STAGE_INTRO_ASSETS *out);
 
 // Draws the upcoming backdrop on hidden page 1 and keeps page 0 shown.
 // Leaves the palette, clock and introduction state unchanged.

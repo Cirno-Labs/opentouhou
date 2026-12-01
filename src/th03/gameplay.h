@@ -2,12 +2,28 @@
 
 // Owns MAIN's battle, round retries and direct update/draw continuations.
 
-#include "th03/assets/battle.h"
-#include "th03/assets/stage_intro.h"
+#include "th03/assets/fonts.h"
+#include "th03/assets/scripts.h"
+#include "th03/assets/sprites.h"
 #include "th03/input.h"
 #include "th03/player.h"
+#include "th03/screens/stage_intro.h"
 #include "th03/session.h"
 #include "th03/wait.h"
+
+#include "core/vfs.h"
+
+typedef struct {
+    BFNT players[18];
+    SPRITE_BANK bombs[18];
+    SPRITE_BANK portraits[18];
+    BFNT loss;
+    BFNT round;
+    BFNT rings;
+    TEXT_GLYPH gaiji[256];
+    FORMATIONS formations;
+    FONTS_TEXT results[9];
+} GAMEPLAY_ASSETS;
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -34,10 +50,16 @@ typedef struct {
     bool sensed;
 } GAMEPLAY_EVENTS;
 
+// Loads the battle banks for all eighteen palette selections. The
+// allocator owns all storage, including partial loads.
+RESULT Gameplay_Load(
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    GAMEPLAY_ASSETS *out);
+
 // Borrows immutable assets and the resident session for one MAIN lifetime.
 RESULT Gameplay_Begin(
     SESSION *session, const STAGE_INTRO_ASSETS *pictures,
-    const BATTLE_ASSETS *assets, const PI_IMAGE *enemy, WAIT_CLOCK *clock);
+    const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy, WAIT_CLOCK *clock);
 
 // Resumes all work up to the next original wait, including update-only
 // iterations. A pause quit finishes its interrupted iteration before exit.

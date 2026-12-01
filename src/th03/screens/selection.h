@@ -4,10 +4,23 @@
 // Input locks and the curve cycle persist until the opening process resets.
 
 #include "th03/assets/fonts.h"
-#include "th03/assets/selection.h"
+#include "th03/assets/sprites.h"
 #include "th03/input.h"
 #include "th03/session.h"
 #include "th03/wait.h"
+
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
+
+typedef struct {
+    GFX_COLOR palette[16];
+    SPRITE_BANK portraits[9];
+    SPRITE_BANK question;
+    SPRITE_BANK stats;
+    SPRITE_BANK extra;
+    SPRITE_BANK extras;
+    BFNT names;
+} SELECTION_ASSETS;
 
 typedef enum {
     SELECTION_STORY,
@@ -20,6 +33,11 @@ typedef struct {
     bool complete;
     bool cancelled;
 } SELECTION_EVENTS;
+
+// Loads both portrait palettes and the selection panels before simulation.
+// Partial allocations remain owned by allocator.
+RESULT Selection_Load(
+    VFS *files, const ALLOCATOR *allocator, SELECTION_ASSETS *out);
 
 // Resets opening-process state, including retained input locks and curves.
 void Selection_Init(void);

@@ -1,16 +1,8 @@
 #include "th03/program.h"
 
-#include "th03/assets/battle.h"
-#include "th03/assets/cutscene.h"
 #include "th03/assets/data.h"
-#include "th03/assets/ending.h"
 #include "th03/assets/fonts.h"
-#include "th03/assets/game_over.h"
-#include "th03/assets/music_room.h"
-#include "th03/assets/opening.h"
 #include "th03/assets/saves.h"
-#include "th03/assets/scores.h"
-#include "th03/assets/winner.h"
 #include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/present.h"
@@ -71,7 +63,7 @@ typedef struct {
     MUSIC_ROOM_ASSETS music_room;
     SELECTION_ASSETS selection;
     STAGE_INTRO_ASSETS stage_intro;
-    BATTLE_ASSETS battle;
+    GAMEPLAY_ASSETS battle;
     SCORES_ASSETS score_assets;
     WINNER_ASSETS winner_assets;
     GAME_OVER_ASSETS game_over;
@@ -125,34 +117,34 @@ static RESULT M_Init(void)
     }
     Audio_InitEffects(m_Program.pmd);
     MUST(Fonts_Open(&m_Program.font));
-    MUST(Opening_LoadAssets(
+    MUST(Opening_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.opening));
-    MUST(Selection_LoadAssets(
+    MUST(Selection_Load(
         Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
         &m_Program.selection));
-    MUST(StageIntro_LoadAssets(
+    MUST(StageIntro_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.stage_intro));
-    MUST(Battle_LoadAssets(
+    MUST(Gameplay_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.battle));
-    MUST(Scores_LoadAssets(
+    MUST(Scores_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.score_assets));
-    MUST(Winner_LoadAssets(
+    MUST(Winner_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.winner_assets));
-    MUST(GameOver_LoadAssets(
+    MUST(GameOver_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.game_over));
-    MUST(Cutscene_LoadAssets(
+    MUST(Cutscene_Load(
         Shell_GetFiles(), &m_Program.font, m_Program.opening.gaiji,
         Arena_Allocator(&m_Program.assets), &m_Program.cutscenes));
-    MUST(Ending_LoadAssets(
+    MUST(Ending_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.ending));
-    MUST(MusicRoom_LoadAssets(
+    MUST(MusicRoom_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.music_room));
     Video_Init(Arena_Allocator(&m_Program.assets));
