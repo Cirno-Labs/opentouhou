@@ -912,15 +912,16 @@ void Extra_Draw(
             }
             break;
         case CHARACTER_KOTOHIME: {
+            const CLIP screen = { 0, 0, 639, 399 };
             const uint8_t y = Math16_Wrap(e->duration - e->center.y) <= 1536
                     && e->frame % 4 < 2
                 ? 64
                 : 0;
             if (e->mode == 0) {
                 M_Sprite(
-                    extra, 16, y + 16, 32, 16, p.x - 16, p.y - 16, nullptr);
+                    extra, 16, y + 16, 32, 16, p.x - 16, p.y - 16, &screen);
             } else {
-                M_Sprite(extra, 0, y, 64, 32, p.x - 32, p.y - 32, nullptr);
+                M_Sprite(extra, 0, y, 64, 32, p.x - 32, p.y - 32, &screen);
             }
             break;
         }
