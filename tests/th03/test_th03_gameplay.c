@@ -202,7 +202,7 @@ static GAMEPLAY_EVENTS M_Edge(FIXTURE *const fixture, const INPUT_FRAME input)
 
 static void M_Close(FIXTURE *const fixture)
 {
-    Gameplay_Shutdown();
+    Gameplay_End();
     Arena_Free(&fixture->arena);
 }
 
@@ -309,7 +309,7 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Gameplay_Shutdown();
+    Gameplay_End();
     fixture.session.cpu[0] = fixture.session.cpu[1] = true;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
@@ -373,7 +373,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Gameplay_Shutdown();
+    Gameplay_End();
     Session_BeginStory(&fixture.session);
     fixture.session.paletted[1] = 3;
     m_Paused = false;
@@ -401,7 +401,7 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Gameplay_Shutdown();
+    Gameplay_End();
     Session_BeginStory(&fixture.session);
     fixture.session.lives = 0;
     fixture.session.paletted[1] = 3;

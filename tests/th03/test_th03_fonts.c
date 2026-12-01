@@ -26,7 +26,7 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     FontRegistry_AddFile("FONT.ROM", "generated", bytes, 288768);
     Mem_Free(bytes);
     TEXT_FONT font;
-    CHECK(Result_Ignore(Fonts_Open(&font)));
+    CHECK(Result_Ignore(Fonts_Load(&font)));
     TEXT_GLYPH glyph;
     CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", &glyph)));
     CHECK_EQ_INT(glyph.advance, 8);
@@ -60,7 +60,7 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK_EQ_INT(text.glyphs[3].rows[0], 0x1234);
     CHECK_EQ_INT(text.glyphs[3].advance, 16);
     CHECK_EQ_INT(text.glyphs[4].rows[0], 0xa500);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     CHECK_EQ_INT(text.glyphs[1].rows[0], 0x8001);
     Allocator_Free(
         &g_HeapAllocator, (void *)text.glyphs, text.count * sizeof(TEXT_GLYPH));
@@ -69,7 +69,7 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK(text.glyphs == nullptr);
     CHECK(!Result_Ignore(Fonts_LoadText(&font, "あ", &g_HeapAllocator, &text)));
     CHECK_EQ_INT(text.count, 0);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     FontRegistry_Reset(false);
 }
 
@@ -88,16 +88,16 @@ TEST(bundled_bdf_pair_supplies_graphics_and_tram_after_invalid_rom)
         "BITMAP\nA5\nENDCHAR\nENDFONT\n";
     FontRegistry_Reset(false);
     TEXT_FONT font;
-    CHECK(!Result_Ignore(Fonts_Open(&font)));
+    CHECK(!Result_Ignore(Fonts_Load(&font)));
     FontRegistry_AddFile("FONT.ROM", "generated", "bad", 3);
     FontRegistry_AddFile("shnmk16.bdf", "generated", full, sizeof(full) - 1);
     FontRegistry_AddFile("shnm8x16r.bdf", "generated", half, sizeof(half) - 1);
-    CHECK(Result_Ignore(Fonts_Open(&font)));
+    CHECK(Result_Ignore(Fonts_Load(&font)));
     TEXT_GLYPH glyph;
     CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
     CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0xa500);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     FontRegistry_Reset(false);
 }
 

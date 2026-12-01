@@ -5,7 +5,7 @@ RESULT Present_Init(void)
     return OK;
 }
 
-void Present_Close(void)
+void Present_Shutdown(void)
 {
 }
 

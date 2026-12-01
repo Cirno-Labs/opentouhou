@@ -6,5 +6,5 @@
 #include "core/base/result.h"
 
 RESULT Present_Init(void);
-void Present_Close(void);
+void Present_Shutdown(void);
 void Present_Draw(void);

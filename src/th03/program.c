@@ -119,7 +119,7 @@ static RESULT M_Init(void)
             LOG_LEVEL_WARNING);
     }
     Audio_InitEffects(m_Program.pmd);
-    MUST(Fonts_Open(&m_Program.font));
+    MUST(Fonts_Load(&m_Program.font));
     MUST(Opening_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
         &m_Program.opening));
@@ -522,7 +522,7 @@ static bool M_Tick(const void *const input)
         sensed_input = events.input;
         if (events.result != GAMEPLAY_RUNNING) {
             Audio_StopSong();
-            Gameplay_Shutdown();
+            Gameplay_End();
             if (events.result == GAMEPLAY_COMPLETE) {
                 m_Program.session.stage++;
             }
@@ -594,12 +594,12 @@ static bool M_Tick(const void *const input)
 
 static void M_Shutdown(void)
 {
-    Gameplay_Shutdown();
+    Gameplay_End();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_InitEffects(nullptr);
     PmdOutput_Free(m_Program.audio);
-    Present_Close();
-    Fonts_Close(&m_Program.font);
+    Present_Shutdown();
+    Fonts_Free(&m_Program.font);
     Arena_Free(&m_Program.assets);
     memset(&m_Program, 0, sizeof(m_Program));
 }

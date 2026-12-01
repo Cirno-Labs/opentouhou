@@ -700,7 +700,7 @@ void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
     m_Gameplay.phase = m_Gameplay.pause_resume;
 }
 
-void Gameplay_Shutdown(void)
+void Gameplay_End(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
 }

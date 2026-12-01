@@ -70,7 +70,7 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *input);
 // Continues the iteration a pause interrupted, with the last input the
 // pause read. A quit finishes that iteration before exit.
 void Gameplay_Resume(bool quit, const INPUT_FRAME *input);
-void Gameplay_Shutdown(void);
+void Gameplay_End(void);
 
 // Copies battle counters, RNG, player outcomes and live scores for replay.
 void Gameplay_GetView(GAMEPLAY_VIEW *out);

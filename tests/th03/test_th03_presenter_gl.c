@@ -187,7 +187,7 @@ TEST(presents_pages_modes_palette_and_digital_text_without_advancing_state)
                 g_Video->pages[page][i], (i / 16 + i / 640 + page * 5) % 16);
         }
     }
-    Present_Close();
-    Present_Close();
+    Present_Shutdown();
+    Present_Shutdown();
     Arena_Free(&arena);
 }

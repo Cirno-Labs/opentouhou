@@ -35,9 +35,9 @@ void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
     Fake_Called("Gameplay_Resume");
 }
 
-void Gameplay_Shutdown(void)
+void Gameplay_End(void)
 {
-    Fake_Called("Gameplay_Shutdown");
+    Fake_Called("Gameplay_End");
 }
 
 void Gameplay_GetView(GAMEPLAY_VIEW *const out)
