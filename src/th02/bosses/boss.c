@@ -428,9 +428,6 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
     return true;
 }
 
-// Each boss commit extends this table with its own entry, in stage order
-// (Rika, Meira, the stones, Marisa, Mima, Sigma); a stage whose boss hasn't
-// landed yet keeps its nullptr.
 static const BOSS_STRATEGY *const m_Strategies[6] = {
     &g_BossRika,   &g_BossMeira, &g_BossStones,
     &g_BossMarisa, &g_BossMima,  &g_BossSigma,

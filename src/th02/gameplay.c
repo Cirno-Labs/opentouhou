@@ -24,9 +24,8 @@
 
 #include <string.h>
 
-// The three recorded demos that the title screen plays: 7000 input words
-// each, played from frame 18 of their stage until live input or the
-// closing fade.
+// Each recorded demo holds 7000 input words and plays from frame 18 of
+// its stage until live input or the closing fade.
 #define DEMO_PLAY_COUNT (DEMO_INPUT_COUNT - 50)
 
 typedef struct {
@@ -147,8 +146,8 @@ static void M_BeginLoop(void)
     Background_ClearPageLines();
 }
 
-// Each tick phase below returns STAGE_RUNNING to go on to the next phase in
-// the same step, or the event that ends the step.
+// Each tick phase returns STAGE_RUNNING to run the next phase in the same
+// step, or the event that ends the step.
 static STAGE_EVENT M_BeginTick(void)
 {
     const SESSION *const session = m_Gameplay.session;

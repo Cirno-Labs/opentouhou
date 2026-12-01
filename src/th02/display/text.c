@@ -194,8 +194,7 @@ void Text_PutGaijiString(
     }
 }
 
-// The bold font swaps N and M (ReC98's gb_MN_BUG, th02/gaiji/boldfont.inc),
-// so N maps to 0xb6.
+// The bold font swaps N and M, so N maps to 0xb6.
 TEXT_GAIJI Text_ToGaiji(const char *const text)
 {
     TEXT_GAIJI gaiji = {};

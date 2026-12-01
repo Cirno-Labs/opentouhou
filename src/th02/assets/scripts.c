@@ -8,8 +8,7 @@
 
 #include <string.h>
 
-// MAIN.EXE's five pause labels (DGROUP), Shift-JIS, in PAUSE_DRAW_KIND
-// order (Resume, Quit, Prompt, No, Yes).
+// The pause labels in PAUSE_DRAW_KIND order.
 static const char m_Resume[] = "ゲーム再開";
 static const char m_Quit[] = "ゲーム終了";
 static const char m_Prompt[] =
@@ -84,7 +83,6 @@ static TEXT_STRING *M_Field(BONUS_ASSETS *const assets, const size_t index)
                        : &assets->equals;
 }
 
-// MAIN.EXE's 13 bonus/Extra labels (DGROUP), Shift-JIS.
 static const char *const m_Labels[] = {
     " 難易度",    "ステージ", "ボム",     "ミス",     "靈撃初期数",
     "靈夢初期数", "クリア",   "ミス回数", "ボム回数", "クリアタイム",
@@ -221,11 +219,9 @@ void Scripts_FreeDialogue(DIALOGUE_ASSETS *const assets)
     memset(assets, 0, sizeof(*assets));
 }
 
-// MAIN.EXE's dialogue tables (DGROUP), baked in verbatim: box counts and
-// per-script portrait IDs (0x1150), then the stage-specific face lists
-// (0x1264-0x12d5) that aren't indexed by the generic counts/faces table.
-// stage4_before/after/no_continue store 16-bit portrait IDs in the exe;
-// every value is <256, so they're kept as bytes like the others.
+// Box counts and portrait IDs per dialogue script, then the stage face
+// lists that the generic tables do not index. Retail stores stage 4's IDs
+// as words; every value fits a byte.
 static const uint8_t m_Counts[12] = { 16, 8, 22, 11, 8, 3, 16, 4, 0, 0, 22, 6 };
 static const uint8_t m_Faces[12][22] = {
     { 0, 96, 51, 96, 9, 96, 0, 96, 99, 99, 48, 12, 99, 99, 6, 99 },
@@ -262,8 +258,7 @@ static const uint8_t m_Stage5NoContinue[17] = {
 static const uint8_t m_Stage5FormContinued[5] = { 105, 105, 6, 105, 57 };
 static const uint8_t m_Stage5FormNoContinue[4] = { 108, 6, 108, 12 };
 
-// The 10 Shift-JIS full-width digit glyphs MAIN.EXE's numeral selector
-// pointer table (0x1278) leads to (offsets 0x1306-0x1322), 2 bytes each.
+// The full-width digits 0 to 9 in Shift-JIS.
 static const uint8_t m_DigitCodes[10][2] = {
     { 0x82, 0x4f }, { 0x82, 0x50 }, { 0x82, 0x51 }, { 0x82, 0x52 },
     { 0x82, 0x53 }, { 0x82, 0x54 }, { 0x82, 0x55 }, { 0x82, 0x56 },
@@ -390,8 +385,7 @@ RESULT Scripts_LoadEndingVerdict(
     return OK;
 }
 
-// MAINE.EXE's twenty credits/version/verdict labels (DGROUP), Shift-JIS, in
-// ENDING_LABEL order.
+// The ending's labels in ENDING_LABEL order.
 static const char *const m_EndingLabels[ENDING_LABEL_COUNT] = {
     "ver 1.00",
     ("封魔録　　ＳＴＡ"
@@ -426,7 +420,6 @@ static const char *const m_EndingLabels[ENDING_LABEL_COUNT] = {
      "ement Makers)"),
 };
 
-// The ending program's four gaiji rank labels (DGROUP+0x90).
 static const char *const m_EndingRanks[] = {
     "  EASY ",
     " NORMAL",
@@ -470,8 +463,6 @@ static const char m_StageLabel[] = "STAGE1";
 static const char m_ExtraLabel[] = "EXTRA  STAGE";
 static const char m_DemoLabel[] = "DEMO PLAY";
 
-// The six stage titles and twelve music titles, Shift-JIS, pointed to by
-// MAIN.EXE's two offset tables (0xc8, 0xb0); baked in by content instead.
 static const char *const m_Stages[6] = {
     "紫野　～ Purple Dawn",
     "雷獣　～Midnight Rainstorm",
@@ -518,8 +509,8 @@ static TEXT_STRING *M_TitleField(
                       : &assets->music_blank;
 }
 
-// The byte length of text once CP932-encoded, for the stage title
-// half-width count.
+// Returns the CP932 byte length of text, which sets the half-width count
+// of a stage title.
 static RESULT M_EncodedSize(const char *const text, size_t *const out)
 {
     char *bytes;

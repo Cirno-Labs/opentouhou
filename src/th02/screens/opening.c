@@ -88,7 +88,6 @@ static bool M_Title(void)
     }
 }
 
-// Returns to the menu after the score view or the music room.
 static MAIN_MENU_EVENTS M_Resume(uint16_t keys);
 
 static MAIN_MENU_EVENTS M_Scores(const uint16_t keys)
@@ -195,8 +194,8 @@ static MAIN_MENU_EVENTS M_MenuEvents(
         MusicRoom_Begin(&m_Opening.assets->music, m_Opening.title);
         return M_Music(keys);
     } else if (events.action == MAIN_MENU_OPTIONS) {
-        // MainMenu_Update already drives the options menu itself; this
-        // event is only a notice, not a request for main.c to dispatch.
+        // MainMenu_Update runs the options menu itself, so the program has
+        // nothing to dispatch.
         events.action = MAIN_MENU_NONE;
     } else if (events.action != MAIN_MENU_NONE) {
         m_Opening.program.phase = OPENING_SUSPENDED;

@@ -488,7 +488,7 @@ static void M_BitClear(const int bit)
             Draw_MaskByte(base + offset, 255, 0);
             offset++;
         }
-        // The byte-box loop stops on subtraction borrow, not a row count.
+        // Stops on subtraction borrow, as retail does, not on a row count.
         if (offset < 86) {
             break;
         }

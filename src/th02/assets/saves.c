@@ -106,7 +106,6 @@ static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     return OK;
 }
 
-// Writes one section with fresh checksums.
 static RESULT M_WriteSection(
     WRITER *const writer, const HIGH_SCORE_SECTION *const section)
 {
