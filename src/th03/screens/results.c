@@ -20,10 +20,10 @@ static const uint16_t m_Weights[5] = { 1000, 10000, 15000, 20000, 30000 };
 static RESULTS m_Results;
 
 static void M_Label(
-    const GAMEPLAY_ASSETS *const assets, const uint8_t x, const uint8_t y,
+    const FONTS_TEXT labels[9], const uint8_t x, const uint8_t y,
     const uint8_t label)
 {
-    const FONTS_TEXT *const text = &assets->results[label];
+    const FONTS_TEXT *const text = &labels[label];
     uint8_t column = x;
     for (int32_t i = 0; i < text->count; i++) {
         Text_PutGlyph(column, y, &text->glyphs[i], TEXT_WHITE);
@@ -50,18 +50,19 @@ void Results_Init(void)
 }
 
 void Results_Draw(
-    const GAMEPLAY_ASSETS *const assets, const SESSION *const session,
-    const uint8_t winner, const uint16_t result_frame)
+    const FONTS_TEXT labels[9], const TEXT_GLYPH gaiji[256],
+    const SESSION *const session, const uint8_t winner,
+    const uint16_t result_frame)
 {
     const uint8_t x = 4 + winner * 40;
     if (result_frame % 8 == 1) {
         for (uint8_t i = 0; i < 5; i++) {
-            M_Label(assets, x, 8 + i * 2, i);
+            M_Label(labels, x, 8 + i * 2, i);
         }
-        M_Label(assets, x, 20, 5);
-        M_Label(assets, x, 6, session->stage >= 8 ? 7 : 6);
+        M_Label(labels, x, 20, 5);
+        M_Label(labels, x, 6, session->stage >= 8 ? 7 : 6);
         if (session->stage >= 8) {
-            M_Label(assets, x, 18, 8);
+            M_Label(labels, x, 18, 8);
         }
         if (result_frame == 1) {
             const GAUGE_RECORD attacks = Gauge_GetRecord(winner);
@@ -86,10 +87,10 @@ void Results_Draw(
             m_Results.high = m_Results.remaining / 10000;
         }
         for (uint8_t i = 0; i < 5; i++) {
-            M_Number(assets->gaiji, x, 8 + i * 2, m_Results.counts[i]);
+            M_Number(gaiji, x, 8 + i * 2, m_Results.counts[i]);
         }
         if (session->stage == 8) {
-            M_Number(assets->gaiji, x, 18, m_Results.lives);
+            M_Number(gaiji, x, 18, m_Results.lives);
         }
     }
     const int16_t left = x * 8;

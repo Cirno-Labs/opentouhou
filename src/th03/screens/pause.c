@@ -18,6 +18,9 @@ typedef enum {
 typedef struct {
     PAUSE_PHASE phase;
     PALETTE_FADE fade;
+    WAIT_CLOCK *clock;
+    uint64_t edge;
+    bool both_cpu;
 } PAUSE;
 
 static PAUSE m_Pause;
@@ -34,18 +37,7 @@ void Pause_Init(void)
     memset(&m_Pause, 0, sizeof(m_Pause));
 }
 
-void Pause_Begin(const bool both_cpu)
-{
-    if (both_cpu) {
-        m_Pause.phase = PAUSE_FADE;
-        Palette_BeginFade(&m_Pause.fade, PALETTE_BLACK_OUT, 1);
-    } else {
-        M_Beep();
-        m_Pause.phase = PAUSE_RELEASE;
-    }
-}
-
-PAUSE_RESULT Pause_Update(const uint16_t keys)
+static PAUSE_RESULT M_Step(const uint16_t keys)
 {
     switch (m_Pause.phase) {
     case PAUSE_IDLE:
@@ -81,4 +73,40 @@ PAUSE_RESULT Pause_Update(const uint16_t keys)
         break;
     }
     return PAUSE_WAIT;
+}
+
+PAUSE_EVENTS Pause_Begin(
+    const bool both_cpu, const INPUT_FRAME *const input,
+    WAIT_CLOCK *const clock)
+{
+    m_Pause.clock = clock;
+    m_Pause.both_cpu = both_cpu;
+    PAUSE_EVENTS events = { .result = PAUSE_WAIT };
+    if (both_cpu) {
+        m_Pause.phase = PAUSE_FADE;
+        Palette_BeginFade(&m_Pause.fade, PALETTE_BLACK_OUT, 1);
+    } else {
+        M_Beep();
+        m_Pause.phase = PAUSE_RELEASE;
+        events.sensed = true;
+        M_Step(input->single);
+        Wait_ResetFrame(clock);
+    }
+    m_Pause.edge = clock->edges;
+    return events;
+}
+
+PAUSE_EVENTS Pause_Update(const INPUT_FRAME *const input)
+{
+    PAUSE_EVENTS events = { .result = PAUSE_WAIT };
+    if (m_Pause.edge == m_Pause.clock->edges) {
+        return events;
+    }
+    m_Pause.edge = m_Pause.clock->edges;
+    events.result = M_Step(input->single);
+    events.sensed = events.result != PAUSE_RESUME && !m_Pause.both_cpu;
+    if (events.result == PAUSE_WAIT && !m_Pause.both_cpu) {
+        Wait_ResetFrame(m_Pause.clock);
+    }
+    return events;
 }

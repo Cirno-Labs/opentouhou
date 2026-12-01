@@ -16,6 +16,7 @@
 #include "th03/screens/game_over.h"
 #include "th03/screens/music_room.h"
 #include "th03/screens/opening.h"
+#include "th03/screens/pause.h"
 #include "th03/screens/scores.h"
 #include "th03/screens/selection.h"
 #include "th03/screens/stage_intro.h"
@@ -49,6 +50,8 @@ typedef struct {
     PROGRAM_KIND program;
     PROGRAM_SCENE scene;
     INPUT_FRAME input;
+    INPUT_FRAME pause_input;
+    bool paused;
     bool initialized;
     WAIT_CLOCK clock;
     bool started;
@@ -334,6 +337,39 @@ static void M_PostMatch(const INPUT_FRAME *const input)
     m_Program.scene = PROGRAM_WINNER;
 }
 
+// Runs the battle, or its pause, up to the next original wait.
+static GAMEPLAY_EVENTS M_Battle(const INPUT_FRAME *const frame)
+{
+    bool sensed = false;
+    if (m_Program.paused) {
+        const PAUSE_EVENTS pause = Pause_Update(frame);
+        if (pause.sensed) {
+            m_Program.pause_input = *frame;
+            sensed = true;
+        }
+        if (pause.result == PAUSE_WAIT) {
+            return (GAMEPLAY_EVENTS) { .input = m_Program.pause_input,
+                                       .sensed = sensed };
+        }
+        m_Program.paused = false;
+        Gameplay_Resume(pause.result == PAUSE_QUIT, &m_Program.pause_input);
+    }
+    GAMEPLAY_EVENTS events = Gameplay_Update(frame);
+    events.sensed |= sensed;
+    if (events.paused) {
+        const SESSION *const session = &m_Program.session;
+        m_Program.paused = true;
+        m_Program.pause_input = events.input;
+        if (Pause_Begin(
+                session->cpu[0] && session->cpu[1], frame, &m_Program.clock)
+                .sensed) {
+            m_Program.pause_input = events.input = *frame;
+            events.sensed = true;
+        }
+    }
+    return events;
+}
+
 static bool M_Tick(const void *const input)
 {
     const INPUT_FRAME frame = Input_Sense(input);
@@ -462,6 +498,8 @@ static bool M_Tick(const void *const input)
         }
         sensed = events.sensed;
         if (events.complete) {
+            m_Program.paused = false;
+            Pause_Init();
             if (!Result_Log(
                     Gameplay_Begin(
                         &m_Program.session, &m_Program.stage_intro,
@@ -474,12 +512,12 @@ static bool M_Tick(const void *const input)
             m_Program.program = PROGRAM_MAIN;
             m_Program.scene = PROGRAM_BATTLE;
             memset(&m_Program.input, 0, sizeof(m_Program.input));
-            const GAMEPLAY_EVENTS battle = Gameplay_Update(&frame);
+            const GAMEPLAY_EVENTS battle = M_Battle(&frame);
             sensed = battle.sensed;
             sensed_input = battle.input;
         }
     } else if (m_Program.scene == PROGRAM_BATTLE) {
-        const GAMEPLAY_EVENTS events = Gameplay_Update(&frame);
+        const GAMEPLAY_EVENTS events = M_Battle(&frame);
         sensed = events.sensed;
         sensed_input = events.input;
         if (events.result != GAMEPLAY_RUNNING) {

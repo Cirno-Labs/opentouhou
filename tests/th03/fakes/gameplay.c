@@ -30,6 +30,11 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
     return fake_Screens.gameplay;
 }
 
+void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
+{
+    Fake_Called("Gameplay_Resume");
+}
+
 void Gameplay_Shutdown(void)
 {
     Fake_Called("Gameplay_Shutdown");

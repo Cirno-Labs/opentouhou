@@ -18,7 +18,6 @@
 #include "th03/hud.h"
 #include "th03/player.h"
 #include "th03/score.h"
-#include "th03/screens/pause.h"
 #include "th03/screens/results.h"
 #include "th03/shots.h"
 #include "th03/target.h"
@@ -63,7 +62,6 @@ typedef struct {
     uint16_t result_frame;
     uint16_t demo_frame;
     uint16_t safety[2];
-    uint64_t pause_edge;
     int16_t shift[2];
     uint8_t characters[2];
     uint8_t images[2];
@@ -78,7 +76,6 @@ typedef struct {
     uint8_t page_back;
     uint8_t page_front;
     bool quit_requested;
-    bool pause_cpu;
 } GAMEPLAY;
 
 static const uint16_t m_Safety[10][6] = {
@@ -481,8 +478,8 @@ static bool M_Draw(void)
             : m_Gameplay.wins[0] >= 2 || m_Gameplay.wins[1] >= 2;
         if (match) {
             Results_Draw(
-                assets, m_Gameplay.session, m_Gameplay.loser ^ 1,
-                m_Gameplay.result_frame);
+                assets->results, assets->gaiji, m_Gameplay.session,
+                m_Gameplay.loser ^ 1, m_Gameplay.result_frame);
         }
         const uint16_t finish =
             match ? (m_Gameplay.session->stage < 8 ? 320 : 460) : 160;
@@ -546,22 +543,11 @@ static void M_Advance(void)
     m_Gameplay.phase = GAMEPLAY_UPDATE;
 }
 
-static void M_Pause(
-    const GAMEPLAY_PHASE resume, const INPUT_FRAME *const raw,
-    GAMEPLAY_EVENTS *const events)
+static void M_Pause(const GAMEPLAY_PHASE resume, GAMEPLAY_EVENTS *const events)
 {
     m_Gameplay.pause_resume = resume;
-    m_Gameplay.pause_cpu =
-        m_Gameplay.session->cpu[0] && m_Gameplay.session->cpu[1];
-    Pause_Begin(m_Gameplay.pause_cpu);
-    if (!m_Gameplay.pause_cpu) {
-        m_Gameplay.input = *raw;
-        events->sensed = true;
-        Pause_Update(raw->single);
-        Wait_ResetFrame(m_Gameplay.clock);
-    }
-    m_Gameplay.pause_edge = m_Gameplay.clock->edges;
     m_Gameplay.phase = GAMEPLAY_PAUSE;
+    events->paused = true;
 }
 
 RESULT Gameplay_Begin(
@@ -597,7 +583,6 @@ RESULT Gameplay_Begin(
     Effects_Init();
     Hud_Init();
     Results_Init();
-    Pause_Init();
     if (session->mode != SESSION_STORY) {
         m_Gameplay.safety[0] = m_Gameplay.safety[1] =
             session->cpu[0] && session->cpu[1]
@@ -638,7 +623,7 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
             M_Update(input, &events);
             m_Gameplay.phase = GAMEPLAY_AFTER_PAUSE;
             if ((m_Gameplay.input.single & GAME_KEY_CANCEL) != 0) {
-                M_Pause(GAMEPLAY_AFTER_PAUSE, input, &events);
+                M_Pause(GAMEPLAY_AFTER_PAUSE, &events);
             }
             break;
         case GAMEPLAY_AFTER_PAUSE:
@@ -653,7 +638,7 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
             events.sensed = true;
             m_Gameplay.phase = GAMEPLAY_FLASH_DELAY;
             if ((input->single & GAME_KEY_CANCEL) != 0) {
-                M_Pause(GAMEPLAY_FLASH_DELAY, input, &events);
+                M_Pause(GAMEPLAY_FLASH_DELAY, &events);
             }
             break;
         case GAMEPLAY_FLASH_DELAY:
@@ -667,26 +652,6 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
             m_Gameplay.phase =
                 Hud_UpdateWarningFlash() ? GAMEPLAY_FLASH_POLL : GAMEPLAY_DRAW;
             break;
-        case GAMEPLAY_PAUSE: {
-            if (m_Gameplay.pause_edge == m_Gameplay.clock->edges) {
-                goto waiting;
-            }
-            m_Gameplay.pause_edge = m_Gameplay.clock->edges;
-            const PAUSE_RESULT pause = Pause_Update(input->single);
-            if (pause != PAUSE_RESUME && !m_Gameplay.pause_cpu) {
-                m_Gameplay.input = *input;
-                events.sensed = true;
-            }
-            if (pause == PAUSE_WAIT) {
-                if (!m_Gameplay.pause_cpu) {
-                    Wait_ResetFrame(m_Gameplay.clock);
-                }
-                goto waiting;
-            }
-            m_Gameplay.quit_requested |= pause == PAUSE_QUIT;
-            m_Gameplay.phase = m_Gameplay.pause_resume;
-            break;
-        }
         case GAMEPLAY_DRAW:
             for (uint8_t p = 0; p < 2; p++) {
                 Hud_UpdateWarning(
@@ -717,6 +682,7 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
             }
             M_Advance();
             break;
+        case GAMEPLAY_PAUSE:
         case GAMEPLAY_DONE:
             goto waiting;
         }
@@ -725,6 +691,13 @@ waiting:
     events.result = m_Gameplay.result;
     events.input = m_Gameplay.input;
     return events;
+}
+
+void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
+{
+    m_Gameplay.input = *input;
+    m_Gameplay.quit_requested |= quit;
+    m_Gameplay.phase = m_Gameplay.pause_resume;
 }
 
 void Gameplay_Shutdown(void)
