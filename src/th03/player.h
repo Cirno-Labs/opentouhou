@@ -29,7 +29,7 @@ typedef struct {
 // Controls one player on its unlocked frames. Every strategy keeps state
 // for both players and resets it whether or not it controls them.
 typedef struct {
-    // Starts a MAIN lifetime.
+    // Resets the controller for a new battle.
     void (*init)(void);
     // Takes the round's 64 rolled charge thresholds and safety frames.
     void (*begin_round)(
@@ -67,7 +67,7 @@ typedef struct {
     int16_t palette_tone;
 } PLAYER_LOSS;
 
-// Starts a MAIN lifetime with zero-based character IDs 0..8.
+// Resets both players for a new battle; character IDs are zero-based.
 void Player_Init(const uint8_t characters[2]);
 
 // Resets round health, protection and motion, then rolls 64 CPU charge

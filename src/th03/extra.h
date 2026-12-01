@@ -20,7 +20,7 @@ typedef struct {
     bool banner;
 } EXTRA_INPUT;
 
-// Starts a MAIN lifetime with zero-based character IDs 0..8.
+// Resets all Extra attacks for a new battle; character IDs are zero-based.
 void Extra_Init(const uint8_t characters[2]);
 
 // Frees slots, retaining payloads and Ellen's histories.
@@ -39,11 +39,13 @@ void Extra_AddSpecial(
     uint8_t owner, MATH16_VECTOR center, uint8_t angle, uint8_t mode,
     const PLAYFIELD_FRAME *frame);
 
-// Updates one owner's attacks and stamps the opponent's collision map.
+// Updates one owner's attacks and marks them in the opponent's collision
+// map.
 void Extra_Update(uint8_t owner, RANDOM *random, const EXTRA_INPUT *input);
 
-// Draws one owner's attacks from its selected 16.PI/EX.PI and EN2.PI.
-// Reimu's animation advances only here, once per actual battle draw.
+// Draws one owner's attacks from its shot sheet (16.PI), extra-attack
+// sheet (EX.PI) and the enemy sheet (EN2.PI). Reimu's animation advances
+// only here, once per drawn battle frame.
 void Extra_Draw(
     uint8_t owner, const PI_IMAGE *normal, const PI_IMAGE *extra,
     const PI_IMAGE *frame, const int16_t foreground_shift[2]);

@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns MAIN's battle, round retries and direct update/draw continuations.
+// Runs a battle and its round retries, resuming at each original wait.
 
 #include "th03/assets/fonts.h"
 #include "th03/assets/scripts.h"
@@ -57,7 +57,7 @@ RESULT Gameplay_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);
 
-// Borrows immutable assets and the resident session for one MAIN lifetime.
+// Starts a battle, borrowing the assets and the session until it ends.
 RESULT Gameplay_Begin(
     SESSION *session, const STAGE_INTRO_ASSETS *pictures,
     const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy, WAIT_CLOCK *clock);

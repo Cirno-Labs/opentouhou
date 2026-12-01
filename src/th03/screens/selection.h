@@ -39,7 +39,8 @@ typedef struct {
 RESULT Selection_Load(
     VFS *files, const ALLOCATOR *allocator, SELECTION_ASSETS *out);
 
-// Resets opening-process state, including retained input locks and curves.
+// Resets the selection when the opening starts again, including input
+// locks and curves.
 void Selection_Init(void);
 void Selection_Begin(
     const SELECTION_ASSETS *assets, const TEXT_GLYPH gaiji[256],

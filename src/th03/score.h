@@ -6,11 +6,11 @@
 #include "th03/assets/fonts.h"
 #include "th03/session.h"
 
-// Starts a MAIN lifetime, importing only player zero's story score.
-// Round retries keep all score and combo state.
+// Resets scores and combos for a new battle, keeping player zero's story
+// score. Round retries keep all score and combo state.
 void Score_Begin(const SESSION *session);
 
-// Copies the selected player's score to the resident and clears the other.
+// Copies the selected player's score into the session and clears the other.
 void Score_Commit(SESSION *session, uint8_t player);
 
 // Adds to the seven decimal low digits, carrying into the unclamped high byte.

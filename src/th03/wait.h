@@ -1,7 +1,7 @@
 #pragma once
 
-// Counts original reference VSyncs and resumes frame, key and music waits.
-// Host pacing and music observations are supplied by the caller.
+// Counts emulated PC-98 VSyncs and resumes frame, key and music waits.
+// The program supplies host pacing and the music position.
 
 #include "pc98/vsync.h"
 
@@ -33,7 +33,7 @@ void Wait_BeginApplication(WAIT_CLOCK *clock);
 // Clears program counters while keeping the edge serial and host phase.
 void Wait_BeginProgram(WAIT_CLOCK *clock);
 
-// Reports a due reference edge without delivering it, so hooks sample first.
+// Reports a due VSync without counting it, so hooks sample the state first.
 bool Wait_HostTick(WAIT_CLOCK *clock);
 
 void Wait_VSync(WAIT_CLOCK *clock);

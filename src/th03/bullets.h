@@ -137,6 +137,7 @@ void Bullets_Add(
 void Bullets_Update(RANDOM *random, const BULLET_INPUT *input);
 
 // Draws sprite bullets, then clouds, then pellets, without advancing state.
-// Pictures are each selected character's 320-wide 16.PI/EX.PI and EN2.PI.
+// The pictures are each character's shot sheet (16.PI), extra-attack
+// sheet (EX.PI) and the enemy sheet (EN2.PI).
 void Bullets_Draw(
     const BULLET_IMAGES *images, const int16_t foreground_shift[2]);

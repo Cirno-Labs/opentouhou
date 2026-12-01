@@ -5,7 +5,7 @@
 #include "th03/assets/fonts.h"
 #include "th03/session.h"
 
-// Starts a MAIN lifetime, keeping the result snapshot across round retries.
+// Resets the results for a new battle; round retries keep the snapshot.
 void Results_Init(void);
 
 // Samples the winner's records strictly at result frame one, draws the

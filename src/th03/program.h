@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns scene dispatch and the resident session. GetView copies the
+// Runs the scenes and owns the session. GetView copies the
 // program observations consumed by replay.
 
 #include "th03/gameplay.h"

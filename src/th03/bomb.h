@@ -15,7 +15,7 @@ typedef struct {
     const SPRITE_BANK *portrait;
 } BOMB_IMAGES;
 
-// Starts a MAIN lifetime with zero-based character IDs 0..8.
+// Resets all bomb state for a new battle; character IDs are zero-based.
 void Bomb_Init(const uint8_t characters[2]);
 
 bool Bomb_IsActive(uint8_t player);

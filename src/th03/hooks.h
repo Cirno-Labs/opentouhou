@@ -1,7 +1,8 @@
 #pragma once
 
-// Registers replay observations before reference edges and start overrides
-// after startup assets load. Normal play leaves both callbacks unset.
+// Holds the replay callbacks: one observes the game before each emulated
+// VSync, the other overrides the start state after startup assets load.
+// Normal play leaves both unset.
 
 #include "th03/session.h"
 

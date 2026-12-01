@@ -12,7 +12,7 @@ void Title_Begin(
     const PI_IMAGE *title, const PI_IMAGE *background, SESSION *session,
     WAIT_CLOCK *clock);
 
-// Starts a return fade without changing the resident's next-entry flag.
+// Starts a return fade without changing the session's fast-title flag.
 void Title_BeginReturn(
     const PI_IMAGE *title, const PI_IMAGE *background, WAIT_CLOCK *clock);
 

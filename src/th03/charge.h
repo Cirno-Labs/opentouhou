@@ -22,7 +22,7 @@ typedef struct {
     bool resume_shooting;
 } CHARGE_RESULT;
 
-// Starts a MAIN lifetime with zero-based character IDs 0..8.
+// Resets all charge state for a new battle; character IDs are zero-based.
 void Charge_Init(const uint8_t characters[2]);
 
 // Clears only Reimu, Mima, Marisa and Ellen slot flags. Keeps controller
@@ -52,8 +52,8 @@ CHARGE_HIT Charge_Hit(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius,
     uint16_t result_frame, RANDOM *random, int16_t foreground_shift);
 
-// Draws one player's family at its original point in the battle pass.
-// Uses the selected 320-wide 16.PI/EX.PI; leaves simulation unchanged.
+// Draws one player's charge attacks from the character's shot sheet
+// (16.PI) and extra-attack sheet (EX.PI), without changing state.
 void Charge_Draw(
     uint8_t player, const PI_IMAGE *normal, const PI_IMAGE *extra,
     uint16_t result_frame, int16_t foreground_shift);
