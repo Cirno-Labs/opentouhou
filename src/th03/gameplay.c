@@ -167,11 +167,11 @@ RESULT Gameplay_Load(
     return result;
 }
 
-static COMBAT_FRAME M_Frame(void)
+static PLAYFIELD_FRAME M_Frame(void)
 {
-    return (COMBAT_FRAME) { { m_Gameplay.shift[0], m_Gameplay.shift[1] },
-                            m_Gameplay.result_frame,
-                            m_Gameplay.speed };
+    return (PLAYFIELD_FRAME) { { m_Gameplay.shift[0], m_Gameplay.shift[1] },
+                               m_Gameplay.result_frame,
+                               m_Gameplay.speed };
 }
 
 static COMBAT_INPUT M_Combat(void)
@@ -315,7 +315,7 @@ static void M_Update(
     Bullets_BeginUpdate();
     for (uint8_t p = 0; p < 2; p++) {
         const COMBAT_INPUT combat = M_Combat();
-        const EXTRA_INPUT extra = { .combat = combat.frame,
+        const EXTRA_INPUT extra = { .frame = combat.frame,
                                     .bullet_speed = combat.bullet_speed,
                                     .bombs = { combat.bombs[0],
                                                combat.bombs[1] },
@@ -336,7 +336,7 @@ static void M_Update(
     Hud_UpdateIntro(&m_Gameplay.random);
     Enemies_UpdateFormations(m_Gameplay.speed, Hud_IsIntroActive());
     const BULLET_INPUT bullets = {
-        .combat = M_Frame(),
+        .frame = M_Frame(),
         .base_speed = m_Gameplay.bullet_speed,
         .bombs = { Bomb_IsActive(0), Bomb_IsActive(1) },
         .damage_all = { m_Gameplay.damage_all[0] != 0,
@@ -351,7 +351,7 @@ static void M_Update(
     Combat_HitEnemies(&m_Gameplay.random, &combat);
     Combat_UpdateFireballs(combat.bombs);
     for (uint8_t p = 0; p < 2; p++) {
-        const COMBAT_FRAME frame = M_Frame();
+        const PLAYFIELD_FRAME frame = M_Frame();
         Gauge_Update(
             p, &m_Gameplay.random, &frame, m_Gameplay.bullet_speed,
             m_Gameplay.enemy->palette);

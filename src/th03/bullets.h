@@ -3,7 +3,7 @@
 // Owns the 320 bullets, shared spawn settings and 48 six-point trails.
 // Spawn settings persist across players and calls, including Add's changes.
 
-#include "th03/combat.h"
+#include "th03/playfield.h"
 #include "th03/random.h"
 
 #include "pc98/zun/math16.h"
@@ -78,7 +78,7 @@ typedef struct {
 } BULLET_IMAGES;
 
 typedef struct {
-    COMBAT_FRAME combat;
+    PLAYFIELD_FRAME frame;
     uint8_t base_speed;
     bool bombs[2];
     bool damage_all[2];

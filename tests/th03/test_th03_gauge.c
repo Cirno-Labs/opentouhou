@@ -8,7 +8,7 @@
 
 static RANDOM m_Random;
 static GFX_COLOR m_Colors[16];
-static COMBAT_FRAME m_Frame;
+static PLAYFIELD_FRAME m_Frame;
 
 static void M_Begin(const uint8_t character, const uint8_t level)
 {

@@ -68,6 +68,21 @@ void Charge_EndHyper(const uint8_t player)
     m_HyperEnds++;
 }
 
+uint8_t Shots_Hit(
+    const uint8_t player, const MATH16_VECTOR center,
+    const MATH16_VECTOR radius, const int16_t foreground_shift)
+{
+    return 0;
+}
+
+CHARGE_HIT Charge_Hit(
+    const uint8_t player, const MATH16_VECTOR center,
+    const MATH16_VECTOR radius, const uint16_t result_frame,
+    RANDOM *const random, const int16_t foreground_shift)
+{
+    return (CHARGE_HIT) { .sound = -1 };
+}
+
 uint16_t Gauge_ReleaseCharge(
     const uint8_t player, const uint16_t charged, const uint16_t available)
 {

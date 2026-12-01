@@ -1,6 +1,7 @@
 #include "th03/bullets.h"
 
 #include "th03/collision.h"
+#include "th03/combat.h"
 #include "th03/display/draw.h"
 #include "th03/player.h"
 
@@ -218,8 +219,8 @@ static void M_AddNext(
     spawn->player = bullet->player;
     spawn->pattern = bullet->pattern_next;
     Bullets_Add(
-        1, random, input->base_speed, input->combat.speed,
-        input->combat.foreground_shift);
+        1, random, input->base_speed, input->frame.speed,
+        input->frame.foreground_shift);
 }
 
 void Bullets_Init(void)
@@ -496,7 +497,7 @@ void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
         }
         if (bullet->state == BULLET_PELLET
             && Combat_CheckPellet(
-                bullet->player, bullet->center, random, &input->combat)) {
+                bullet->player, bullet->center, random, &input->frame)) {
             if (!input->blocks_transfer[bullet->player ^ 1]) {
                 bullet->state = BULLET_TRANSFER;
                 bullet->pattern_next = BULLET_RANDOM_AIMED;

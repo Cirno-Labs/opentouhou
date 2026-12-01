@@ -26,13 +26,13 @@ void Audio_ResetEffects(void)
 
 void Extra_Add(
     const uint8_t owner, const MATH16_VECTOR center, RANDOM *const random,
-    const COMBAT_FRAME *const frame)
+    const PLAYFIELD_FRAME *const frame)
 {
 }
 
 void Extra_AddSpecial(
     const uint8_t owner, const MATH16_VECTOR center, const uint8_t angle,
-    const uint8_t mode, const COMBAT_FRAME *const frame)
+    const uint8_t mode, const PLAYFIELD_FRAME *const frame)
 {
     CHECK_EQ_INT(owner, 0);
     CHECK(m_Count < ARRAY_SIZE(m_Positions));

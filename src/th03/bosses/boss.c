@@ -6,6 +6,7 @@
 #include "th03/display/palette.h"
 #include "th03/effects.h"
 #include "th03/gauge.h"
+#include "th03/player.h"
 #include "th03/score.h"
 
 #include "core/base/assert.h"
@@ -142,7 +143,7 @@ void Boss_Hit(
     const uint8_t other = tick->player ^ 1;
     Collision_Rectangle(other, s->center, width, height);
     const MATH16_VECTOR hit_radius = { radius, radius };
-    s->hit = Combat_HitAttack(
+    s->hit = Player_HitAttack(
         other, s->center, hit_radius, tick->input->combat.bombs[other],
         tick->input->combat.banner, tick->random, &tick->input->combat.frame);
     s->hp = Math16_Wrap(s->hp - s->hit);

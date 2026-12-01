@@ -17,7 +17,7 @@
 static FORMATIONS m_Formations;
 static RANDOM m_Random;
 static SESSION m_Session;
-static COMBAT_FRAME m_Frame;
+static PLAYFIELD_FRAME m_Frame;
 
 static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
 {
@@ -219,7 +219,7 @@ TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
     Bullets_SetAngle(64);
     Bullets_Add(0, &m_Random, 0, 0, m_Frame.foreground_shift);
     Collision_Clear();
-    const BULLET_INPUT input = { .combat = m_Frame };
+    const BULLET_INPUT input = { .frame = m_Frame };
     Bullets_Update(&m_Random, &input);
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 1);

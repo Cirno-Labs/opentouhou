@@ -54,7 +54,7 @@ typedef struct {
 
 typedef struct {
     RANDOM *random;
-    const COMBAT_FRAME *frame;
+    const PLAYFIELD_FRAME *frame;
     const GFX_COLOR *palette;
     uint8_t bullet_speed;
     uint8_t player;
@@ -509,8 +509,9 @@ void Gauge_ActivatePending(const uint8_t player)
 }
 
 void Gauge_Update(
-    const uint8_t player, RANDOM *const random, const COMBAT_FRAME *const frame,
-    const uint8_t bullet_speed, const GFX_COLOR palette[16])
+    const uint8_t player, RANDOM *const random,
+    const PLAYFIELD_FRAME *const frame, const uint8_t bullet_speed,
+    const GFX_COLOR palette[16])
 {
     ASSERT(player < 2);
     const GAUGE_UPDATE update = { .random = random,

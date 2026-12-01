@@ -3,7 +3,7 @@
 // Owns the nine Extra-attack families and Ellen's retained trails.
 
 #include "th03/bullets.h"
-#include "th03/combat.h"
+#include "th03/playfield.h"
 
 // Kotohime's detonation pattern, which Gauge sets.
 typedef struct {
@@ -13,7 +13,7 @@ typedef struct {
 } EXTRA_PATTERN;
 
 typedef struct {
-    COMBAT_FRAME combat;
+    PLAYFIELD_FRAME frame;
     EXTRA_PATTERN pattern;
     uint8_t bullet_speed;
     bool bombs[2];
@@ -30,14 +30,14 @@ void Extra_BeginRound(void);
 // first free slots. Ellen and Kana draw randomness even when saturated.
 void Extra_Add(
     uint8_t owner, MATH16_VECTOR center, RANDOM *random,
-    const COMBAT_FRAME *frame);
+    const PLAYFIELD_FRAME *frame);
 
 // Adds an attack from a Gauge or Boss pattern. Yumemi uses slots 8..15;
 // Kotohime uses slot 8 or overwrites slot 9 and flies from the player.
 // Mima and Chiyuri do not use this allocator.
 void Extra_AddSpecial(
     uint8_t owner, MATH16_VECTOR center, uint8_t angle, uint8_t mode,
-    const COMBAT_FRAME *frame);
+    const PLAYFIELD_FRAME *frame);
 
 // Updates one owner's attacks and stamps the opponent's collision map.
 void Extra_Update(uint8_t owner, RANDOM *random, const EXTRA_INPUT *input);

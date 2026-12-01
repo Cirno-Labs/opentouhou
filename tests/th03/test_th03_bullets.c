@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th03/bullets.h"
 #include "th03/collision.h"
+#include "th03/combat.h"
 #include "th03/display/video.h"
 #include "th03/player.h"
 
