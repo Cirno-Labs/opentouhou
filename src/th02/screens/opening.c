@@ -59,6 +59,18 @@ typedef struct {
 
 static OPENING m_Opening;
 
+static const char *const m_ShotSelectImages[] = {
+    "ts1.pi",
+    "ts2.pi",
+    "ts3.pi",
+};
+
+static const char *const m_TitleFlashImages[] = {
+    "opa.pi",
+    "opb.pi",
+    "opc.pi",
+};
+
 static bool M_WaitReady(void)
 {
     if (!Wait_Ready(&m_Opening.program.wait, nullptr, 0)) {
@@ -441,13 +453,12 @@ static RESULT M_LoadShots(
         assets->background.view.width != VIDEO_WIDTH
             || assets->background.view.height != VIDEO_HEIGHT,
         "TSELECT.pi must be 640 by 400 pixels");
-    static const char *const names[] = { "ts1.pi", "ts2.pi", "ts3.pi" };
-    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_ShotSelectImages); i++) {
         TITLE_IMAGE image;
-        MUST(M_LoadImage(files, names[i], allocator, &image));
+        MUST(M_LoadImage(files, m_ShotSelectImages[i], allocator, &image));
         FAIL_IF(
             image.view.width != 192 || image.view.height != 144,
-            "%s must be 192 by 144 pixels", names[i]);
+            "%s must be 192 by 144 pixels", m_ShotSelectImages[i]);
         assets->portraits[i] = image.view;
     }
     FONTS_TEXT *const fields[] = {
@@ -529,10 +540,9 @@ static RESULT M_LoadAll(
         files, "op2.pi", allocator, &assets->title.menu_background));
     MUST(M_LoadImage(
         files, "op.pi", allocator, &assets->title.title_background));
-    static const char *const names[] = { "opa.pi", "opb.pi", "opc.pi" };
-    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_TitleFlashImages); i++) {
         TITLE_IMAGE image;
-        MUST(M_LoadImage(files, names[i], allocator, &image));
+        MUST(M_LoadImage(files, m_TitleFlashImages[i], allocator, &image));
         assets->title.flash[i] = image.view;
     }
 

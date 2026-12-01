@@ -33,6 +33,11 @@ typedef struct {
 
 static POINT_NUMBERS m_PointNumbers;
 
+static const uint16_t m_DigitPowers[] = { 1000, 100, 10, 1 };
+static const int8_t m_DropSideY[] = { -80, -68, -56, -44, -32 };
+static const int8_t m_DropCenterX[] = { -2, -1, 0, 1, 2 };
+static const int8_t m_DropCenterY[] = { -56, -68, -80, -68, -56 };
+
 static void M_Glyph(
     const POINT_NUMBER_FONT *const font, const int16_t left, const int16_t top,
     const uint8_t glyph, const uint8_t color)
@@ -61,11 +66,10 @@ static void M_Digits(
     const POINT_NUMBER_FONT *const font, int16_t left, const int16_t top,
     uint16_t value)
 {
-    static const uint16_t powers[] = { 1000, 100, 10, 1 };
     bool started = false;
-    for (size_t digit = 0; digit < ARRAY_SIZE(powers); digit++) {
-        const uint8_t glyph = (uint8_t)(value / powers[digit]);
-        value %= powers[digit];
+    for (size_t digit = 0; digit < ARRAY_SIZE(m_DigitPowers); digit++) {
+        const uint8_t glyph = (uint8_t)(value / m_DigitPowers[digit]);
+        value %= m_DigitPowers[digit];
         if (glyph != 0 || started) {
             started = true;
             M_Glyph(font, left, top, glyph, m_PointNumbers.color);
@@ -356,9 +360,6 @@ void Items_AddRandom(const int16_t left, const int16_t top)
 
 void Items_Drop(const int16_t left, const int16_t top)
 {
-    static const int8_t side_y[] = { -80, -68, -56, -44, -32 };
-    static const int8_t center_x[] = { -2, -1, 0, 1, 2 };
-    static const int8_t center_y[] = { -56, -68, -80, -68, -56 };
     const int zone = g_Player->current.x <= 128 ? -1
         : g_Player->current.x <= 256            ? 0
                                                 : 1;
@@ -383,8 +384,8 @@ void Items_Drop(const int16_t left, const int16_t top)
             kind = Random_RingU8() % 2;
         }
         item->kind = kind;
-        item->speed_y = zone != 0 ? side_y[added] : center_y[added];
-        item->drift_x = zone != 0 ? zone * -2 : center_x[added];
+        item->speed_y = zone != 0 ? m_DropSideY[added] : m_DropCenterY[added];
+        item->drift_x = zone != 0 ? zone * -2 : m_DropCenterX[added];
         if (++added == 5) {
             break;
         }

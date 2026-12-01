@@ -32,6 +32,7 @@ typedef struct {
 
 static const int16_t m_Left[3] = { 16, 224, 432 };
 static const int16_t m_Top[3] = { 128, 224, 128 };
+static const int16_t m_DescriptionTop[3] = { 296, 136, 296 };
 
 static SHOT_SELECT m_Select;
 
@@ -93,15 +94,13 @@ static void M_DarkenRender(const int16_t left, const int16_t top)
 static void M_BackgroundRender(const uint8_t selection, const bool highlight)
 {
     ASSERT(selection < 3);
-    static const int16_t left[3] = { 16, 224, 432 };
-    static const int16_t top[3] = { 128, 224, 128 };
     ASSERT(g_DrawGrcg->mode == 0);
     Video_RestoreRect16(
-        left[selection] + (highlight ? 192 : 0),
-        top[selection] + (highlight ? 8 : 0), 16, 144);
+        m_Left[selection] + (highlight ? 192 : 0),
+        m_Top[selection] + (highlight ? 8 : 0), 16, 144);
     Video_RestoreRect16(
-        left[selection] + (highlight ? 8 : 0),
-        top[selection] + (highlight ? 144 : 0), 192, highlight ? 8 : 10);
+        m_Left[selection] + (highlight ? 8 : 0),
+        m_Top[selection] + (highlight ? 144 : 0), 192, highlight ? 8 : 10);
 }
 
 static void M_DescriptionRender(
@@ -110,15 +109,13 @@ static void M_DescriptionRender(
 {
     ASSERT(color < 16);
     ASSERT(selection < 3);
-    static const int16_t left[3] = { 16, 224, 432 };
-    static const int16_t top[3] = { 296, 136, 296 };
     M_Panel(
-        left[selection], top[selection], left[selection] + 192,
-        top[selection] + 64, color);
+        m_Left[selection], m_DescriptionTop[selection], m_Left[selection] + 192,
+        m_DescriptionTop[selection] + 64, color);
     for (size_t i = 0; i < 3; i++) {
         M_Text(
-            &assets->descriptions[selection][i], left[selection] + 8,
-            top[selection] + 8 + i * 16, color);
+            &assets->descriptions[selection][i], m_Left[selection] + 8,
+            m_DescriptionTop[selection] + 8 + i * 16, color);
     }
 }
 

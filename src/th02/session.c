@@ -11,6 +11,9 @@ typedef struct {
 
 static GAME_START m_Start;
 
+static const uint8_t m_DemoStages[] = { 3, 2, 1 };
+static const uint8_t m_DemoShots[] = { 0, 2, 1 };
+
 void Session_CancelStart(void)
 {
     memset(&m_Start, 0, sizeof(m_Start));
@@ -81,11 +84,9 @@ SESSION_EVENTS Session_BeginDemo(
 
 void Session_ConfigureDemo(SESSION *const session)
 {
-    static const uint8_t stages[] = { 3, 2, 1 };
-    static const uint8_t shots[] = { 0, 2, 1 };
     ASSERT(session->demo_num >= 1 && session->demo_num <= 3);
-    session->stage = stages[session->demo_num - 1];
-    session->shot_type = shots[session->demo_num - 1];
+    session->stage = m_DemoStages[session->demo_num - 1];
+    session->shot_type = m_DemoShots[session->demo_num - 1];
     session->frame = 18;
 }
 

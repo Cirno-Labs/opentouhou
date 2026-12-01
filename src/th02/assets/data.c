@@ -11,6 +11,12 @@ static const char *const m_SongPaths[MUSIC_SONG_COUNT] = {
     "boss5.m",  "mima.m",   "op.m",     "end1.m",   "ending.m",
 };
 
+static const char *const m_DemoPaths[] = {
+    "demo1.rec",
+    "demo2.rec",
+    "demo3.rec",
+};
+
 static RESULT M_ReadDemo(READER *const reader, DEMO_RECORD *const out)
 {
     memset(out, 0, sizeof(*out));
@@ -40,13 +46,11 @@ RESULT Data_MountArchive(VFS *const files)
 
 RESULT Data_LoadDemos(VFS *const files, DEMO_RECORD out[3])
 {
-    static const char *const paths[] = { "demo1.rec", "demo2.rec",
-                                         "demo3.rec" };
     memset(out, 0, sizeof(*out) * 3);
     RESULT result = OK;
-    for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_DemoPaths); i++) {
         READER reader;
-        result = Vfs_Open(files, paths[i], VFS_IN_MEMORY, &reader);
+        result = Vfs_Open(files, m_DemoPaths[i], VFS_IN_MEMORY, &reader);
         if (!IS_OK(result)) {
             break;
         }

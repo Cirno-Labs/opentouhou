@@ -22,6 +22,11 @@
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
 
+static const int8_t m_TypeCSpeeds[48] = {
+    4, 3, 3, 2, 2, 1, 1, 0, 0, 2, 3, 2, 1, 0, 1, 2, 1, 0, 0, 0, 2, 3, 3, 2,
+    3, 1, 2, 0, 0, 1, 1, 2, 2, 3, 1, 2, 3, 2, 1, 0, 1, 1, 2, 2, 3, 3, 4, 4,
+};
+
 static uint16_t M_Offset(
     const int16_t scroll, const int16_t left, const int16_t top)
 {
@@ -165,6 +170,22 @@ typedef struct {
         const uint8_t *transition_tail, bool fix_transition_overread);
     int16_t restore_frame;
 } BOMB_STRATEGY;
+
+static bool M_TypeA(
+    const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
+    const uint8_t *transition_tail, bool fix_transition_overread);
+static bool M_TypeB(
+    const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
+    const uint8_t *transition_tail, bool fix_transition_overread);
+static bool M_TypeC(
+    const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
+    const uint8_t *transition_tail, bool fix_transition_overread);
+
+static const BOMB_STRATEGY m_Strategies[] = {
+    { M_TypeA, 136 },
+    { M_TypeB, 164 },
+    { M_TypeC, 112 },
+};
 
 static void M_Clear(void)
 {
@@ -393,10 +414,6 @@ static bool M_TypeC(
     const bool reduce_effects, const uint8_t *const transition_tail,
     const bool fix_transition_overread)
 {
-    static const int8_t speeds[48] = {
-        4, 3, 3, 2, 2, 1, 1, 0, 0, 2, 3, 2, 1, 0, 1, 2, 1, 0, 0, 0, 2, 3, 3, 2,
-        3, 1, 2, 0, 0, 1, 1, 2, 2, 3, 1, 2, 3, 2, 1, 0, 1, 1, 2, 2, 3, 3, 4, 4,
-    };
     const int16_t frame = m_Bomb.frame;
     Draw_ChargerSetColor(2);
     if (frame < 32) {
@@ -421,7 +438,8 @@ static bool M_TypeC(
         M_BombParticles(assets, g_PlayfieldPages->scroll);
         Draw_ChargerSetColor(1);
         for (size_t i = 0; i < 48; i++) {
-            m_Bomb.columns[i].y = Math16_Wrap(m_Bomb.columns[i].y + speeds[i]);
+            m_Bomb.columns[i].y =
+                Math16_Wrap(m_Bomb.columns[i].y + m_TypeCSpeeds[i]);
             M_Smear(
                 assets, g_PlayfieldPages->scroll, (int16_t)(i * 8 + 32),
                 m_Bomb.columns[i].y);
@@ -453,13 +471,8 @@ static bool M_TypeC(
 
 static const BOMB_STRATEGY *M_Strategy(const uint8_t type)
 {
-    static const BOMB_STRATEGY strategies[] = {
-        { M_TypeA, 136 },
-        { M_TypeB, 164 },
-        { M_TypeC, 112 },
-    };
-    ASSERT(type < ARRAY_SIZE(strategies));
-    return &strategies[type];
+    ASSERT(type < ARRAY_SIZE(m_Strategies));
+    return &m_Strategies[type];
 }
 
 void Bomb_Init(void)

@@ -50,6 +50,8 @@ typedef enum {
     MARISA_MIDBOSS_ATTACK_COUNT,
 } MARISA_MIDBOSS_ATTACK;
 
+typedef void (*MARISA_MIDBOSS_ATTACK_UPDATE)(int16_t frame, uint8_t rank);
+
 typedef enum {
     MARISA_OPENING,
     MARISA_OPEN_ORBS,
@@ -118,6 +120,47 @@ typedef struct {
 
 static MARISA m_Marisa;
 static const uint8_t m_BackgroundColors[] = { 10, 12, 13, 13, 12, 10 };
+
+static void M_MidbossPellets(int16_t frame, uint8_t rank);
+static void M_MidbossFan(int16_t frame, uint8_t rank);
+static void M_MidbossChase(int16_t frame, uint8_t rank);
+static void M_MidbossPillars(int16_t frame, uint8_t rank);
+static void M_MidbossRandom(int16_t frame, uint8_t rank);
+
+static const MARISA_MIDBOSS_ATTACK_UPDATE
+    m_MidbossAttacks[MARISA_MIDBOSS_ATTACK_COUNT] = {
+        [MARISA_MIDBOSS_PELLETS] = M_MidbossPellets,
+        [MARISA_MIDBOSS_FAN] = M_MidbossFan,
+        [MARISA_MIDBOSS_CHASE] = M_MidbossChase,
+        [MARISA_MIDBOSS_PILLARS] = M_MidbossPillars,
+        [MARISA_MIDBOSS_RANDOM] = M_MidbossRandom,
+    };
+
+static void M_SpinPellets(BOSS_STATE *boss, uint8_t rank);
+static void M_AimedFans(BOSS_STATE *boss, uint8_t rank);
+static void M_DriftStars(BOSS_STATE *boss, uint8_t rank);
+static void M_OpenBits(BOSS_STATE *boss, uint8_t rank);
+static void M_Orbit(BOSS_STATE *boss, uint8_t rank);
+static void M_Expand(BOSS_STATE *boss, uint8_t rank);
+static void M_SplitRadii(BOSS_STATE *boss, uint8_t rank);
+static void M_Detonate(BOSS_STATE *boss, uint8_t rank);
+static void M_Spin(BOSS_STATE *boss, uint8_t rank);
+static void M_EdgeStars(BOSS_STATE *boss, uint8_t rank);
+
+// clang-format off
+static const MARISA_ATTACK m_CombatAttacks[] = {
+    { M_DriftStars, true },
+    { M_AimedFans, true },
+    { M_SpinPellets, true },
+    { M_OpenBits, false },
+    { M_Orbit, false },
+    { M_Expand, true },
+    { M_Spin, true },
+    { M_EdgeStars, true },
+    { M_SplitRadii, true },
+    { M_Detonate, true },
+};
+// clang-format on
 
 static void M_DotsInit(void)
 {
@@ -277,16 +320,8 @@ static void M_MidbossRandom(const int16_t frame, const uint8_t rank)
 
 static void M_MidbossFire(BOSS_STATE *const boss, const uint8_t rank)
 {
-    static void (*const attacks[MARISA_MIDBOSS_ATTACK_COUNT])(
-        int16_t, uint8_t) = {
-        [MARISA_MIDBOSS_PELLETS] = M_MidbossPellets,
-        [MARISA_MIDBOSS_FAN] = M_MidbossFan,
-        [MARISA_MIDBOSS_CHASE] = M_MidbossChase,
-        [MARISA_MIDBOSS_PILLARS] = M_MidbossPillars,
-        [MARISA_MIDBOSS_RANDOM] = M_MidbossRandom,
-    };
-    if (m_Marisa.midboss_pattern < ARRAY_SIZE(attacks)) {
-        attacks[m_Marisa.midboss_pattern](boss->phase_frame, rank);
+    if (m_Marisa.midboss_pattern < ARRAY_SIZE(m_MidbossAttacks)) {
+        m_MidbossAttacks[m_Marisa.midboss_pattern](boss->phase_frame, rank);
     }
 }
 
@@ -1436,17 +1471,10 @@ static BOSS_RESULT M_Update(
                 marisa->pattern_rounds = 0;
             }
         } else if (marisa->phase == MARISA_COMBAT) {
-            static const MARISA_ATTACK attacks[] = {
-                { M_DriftStars, true },  { M_AimedFans, true },
-                { M_SpinPellets, true }, { M_OpenBits, false },
-                { M_Orbit, false },      { M_Expand, true },
-                { M_Spin, true },        { M_EdgeStars, true },
-                { M_SplitRadii, true },  { M_Detonate, true },
-            };
             const int attack = marisa->pattern - MARISA_PATTERN_DRIFT;
-            if (attack >= 0 && attack < (int)ARRAY_SIZE(attacks)) {
-                attacks[attack].update(boss, rank);
-                if (attacks[attack].move) {
+            if (attack >= 0 && attack < (int)ARRAY_SIZE(m_CombatAttacks)) {
+                m_CombatAttacks[attack].update(boss, rank);
+                if (m_CombatAttacks[attack].move) {
                     M_Wander(boss);
                 }
             } else if (marisa->pattern == MARISA_PATTERN_CHOOSE) {
