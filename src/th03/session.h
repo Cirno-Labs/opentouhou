@@ -1,6 +1,7 @@
 #pragma once
 
-// Owns the original resident state across opening, battle and MAINL handoffs.
+// Holds the state that the opening, the battle and the ending (MAINL)
+// pass to each other.
 // Character ID zero is unselected; IDs 1..18 pair two palette banks.
 
 #include "th03/settings.h"
@@ -70,11 +71,12 @@ void Session_BeginStory(SESSION *session);
 // Selects human/CPU, human/human or CPU/CPU with choice 0, 1 or 2.
 RESULT Session_BeginVersus(SESSION *session, uint8_t choice);
 
-// Chooses the story route with a local LCG, keeping the resident seed.
+// Chooses the story route with a local LCG, keeping the session seed.
 RESULT Session_ChooseOpponents(SESSION *session);
 
 void Session_BeginDemo(SESSION *session);
 
-// Chooses the next story handoff after stage advances. Keeps the played
-// pair with the caller; the resident opponent changes to the next one.
+// Chooses the next story scene after the stage advances and makes the
+// next opponent player one. Returns SESSION_MATCH_OVER outside story
+// mode or after player zero loses.
 SESSION_ROUTE Session_NextScene(SESSION *session);

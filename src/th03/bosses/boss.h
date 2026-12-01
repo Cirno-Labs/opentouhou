@@ -76,20 +76,22 @@ extern const BOSS_STRATEGY g_BossRikako;
 extern const BOSS_STRATEGY g_BossChiyuri;
 extern const BOSS_STRATEGY g_BossYumemi;
 
-// Starts a MAIN lifetime with zero-based character IDs 0..8.
+// Resets all boss state for a new battle; character IDs are zero-based.
 void Boss_Init(const uint8_t characters[2]);
 
 // Clears target visibility, retaining the fight, patterns and previous choice.
 void Boss_BeginRound(void);
 
-// Handles launch/reversal, advances one owner's fight and stamps collision.
+// Launches or reverses a boss attack, advances one owner's fight and
+// marks the boss in the opponent's collision map.
 void Boss_Update(uint8_t owner, RANDOM *random, const BOSS_INPUT *input);
 
 // Returns the retained transformed target only while visible in this field.
 const MATH16_VECTOR *Boss_GetTarget(uint8_t player);
 
-// Draws from the owner's EX.PI and EN2.PI. Advances draw-owned animation,
-// explosion rewards and routing after painting, once per actual draw.
+// Draws one owner's boss from its extra-attack sheet (EX.PI) and the
+// enemy sheet (EN2.PI), then advances the animation, explosion rewards
+// and boss ownership that change only when a frame is drawn.
 void Boss_Draw(
     uint8_t owner, const PI_IMAGE *extra, const PI_IMAGE *frame,
     const BOSS_INPUT *input);

@@ -39,7 +39,7 @@ typedef struct {
     uint8_t panics;
 } GAUGE_RECORD;
 
-// Starts a MAIN lifetime with zero-based character IDs 0..8.
+// Resets both gauges for a new battle; character IDs are zero-based.
 void Gauge_Init(const uint8_t characters[2]);
 
 // Resets routing, current attacks and warnings at round start. Retains

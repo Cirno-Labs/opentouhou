@@ -24,7 +24,7 @@ void Pause_Init(void);
 PAUSE_EVENTS Pause_Begin(
     bool both_cpu, const INPUT_FRAME *input, WAIT_CLOCK *clock);
 
-// Steps once per new reference edge. Q wins over cancel at the command
+// Steps once per new VSync. Q wins over cancel at the command
 // poll; quitting has no exit beep. Palette fades show without drawing a
 // new frame.
 PAUSE_EVENTS Pause_Update(const INPUT_FRAME *input);

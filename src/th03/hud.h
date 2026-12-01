@@ -1,7 +1,8 @@
 #pragma once
 
-// Owns battle text, the round banner and attack-warning presentation.
-// Draw operations run once per actual battle draw, never presentation.
+// Draws battle text, the round banner and attack warnings. The draw
+// functions advance animation, so each runs once per drawn battle frame,
+// not once per shown frame.
 
 #include "th03/assets/fonts.h"
 #include "th03/assets/sprites.h"
@@ -68,8 +69,9 @@ void Hud_UpdateWarning(
 // Draws the loss banner and the winner's bouncing banner from LOSE.BF2.
 void Hud_DrawDefeat(const BFNT *patterns, uint8_t loser, uint16_t result_frame);
 
-// Starts the sixteen-draw cover. Round entry resets its frame and midpoint,
-// keeping the uncover continuation selected at the preceding midpoint.
+// Starts the cover that closes over sixteen drawn frames. Starting a round
+// resets its frame and midpoint but keeps the uncover chosen at the
+// previous midpoint.
 void Hud_BeginCover(void);
 void Hud_UpdateTransition(void);
 bool Hud_IsCovered(void);

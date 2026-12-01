@@ -6,8 +6,8 @@
 
 #include "pc98/zun/pi.h"
 
-// Starts a new MAIN lifetime; character is zero-based. Uses only direct
-// RNG draws, preserving the shared ring and its cursor.
+// Resets the background for a new battle; character is zero-based. Draws
+// random numbers directly, leaving the shared ring and its cursor as is.
 void Background_Begin(RANDOM *random, uint8_t character);
 
 // Resets all eighty velocities and the angle, preserving particles,

@@ -1,7 +1,7 @@
 #pragma once
 
 // Owns menu selection and release gates. The opening scene owns box
-// transitions, waits and the resident seed increment after each iteration.
+// transitions, waits and the session seed increment after each iteration.
 
 #include "th03/session.h"
 

@@ -29,8 +29,8 @@ typedef struct {
 // the selected index. A miss has index 255.
 ENEMY_TARGET Enemies_FindTarget(uint8_t player);
 
-// Validates scripts and clears state for a new MAIN lifetime. Borrows
-// immutable formations until the next Begin; failure clears the binding.
+// Validates scripts and clears state for a new battle. Borrows the
+// formations until the next Begin; on failure, holds none.
 RESULT Enemies_Begin(const FORMATIONS *formations);
 
 // Frees slots without clearing their payloads; rebuilds formation rings
@@ -41,7 +41,7 @@ void Enemies_BeginRound(RANDOM *random, bool retry);
 void Enemies_UpdateFormations(uint8_t round_speed, bool intro_active);
 
 // Runs movement scripts and recounts running enemies, including scripts
-// awaiting SPAWN, and stamps spawned enemies into the current collision
+// awaiting SPAWN, and marks spawned enemies in the current collision
 // maps. Advances existing explosions without running their scripts.
 void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2]);
 

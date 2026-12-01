@@ -16,7 +16,8 @@ void Effects_AddPlayerHit(
     uint8_t player, MATH16_VECTOR center, int16_t foreground_shift);
 void Effects_UpdateHits(void);
 
-// Draws the current circles from EN2.PI, 640x48, without changing state.
+// Draws the current circles from the 640x48 enemy sheet (EN2.PI), without
+// changing state.
 void Effects_DrawHits(const PI_IMAGE *frame, uint16_t result_frame);
 
 void Effects_AddExplosion(

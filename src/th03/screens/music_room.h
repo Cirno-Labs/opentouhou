@@ -29,7 +29,7 @@ RESULT MusicRoom_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out);
 
-// Resets the retained track and animation at an opening-process boundary.
+// Resets the selected track and animation when the opening starts again.
 void MusicRoom_Init(void);
 
 // Enters the room while retaining the last track and polygon motion.

@@ -43,8 +43,8 @@ void Combat_HitEnemies(RANDOM *random, const COMBAT_INPUT *input);
 // Tests falling fireballs in reverse slot order at the battle draw point.
 void Combat_HitFireballs(RANDOM *random, const COMBAT_INPUT *input);
 
-// Draws fireballs from EN2.PI and explosions from ENEMYxx.PI, without
-// field clipping.
+// Draws fireballs from the enemy sheet (EN2.PI) and explosions from the
+// stage enemy picture (ENEMYxx.PI), without field clipping.
 void Combat_DrawFireballs(
     const PI_IMAGE *enemy, const PI_IMAGE *frame,
     const int16_t foreground_shift[2]);
