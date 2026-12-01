@@ -48,6 +48,7 @@ typedef struct {
     GAMEPLAY_RESULT result;
     INPUT_FRAME input;
     bool sensed;
+    bool paused;
 } GAMEPLAY_EVENTS;
 
 // Loads the battle banks for all eighteen palette selections. The
@@ -62,8 +63,13 @@ RESULT Gameplay_Begin(
     const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy, WAIT_CLOCK *clock);
 
 // Resumes all work up to the next original wait, including update-only
-// iterations. A pause quit finishes its interrupted iteration before exit.
+// iterations. Stops at a pause request with `paused` set and holds until
+// Gameplay_Resume.
 GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *input);
+
+// Continues the iteration a pause interrupted, with the last input the
+// pause read. A quit finishes that iteration before exit.
+void Gameplay_Resume(bool quit, const INPUT_FRAME *input);
 void Gameplay_Shutdown(void);
 
 // Copies battle counters, RNG, player outcomes and live scores for replay.
