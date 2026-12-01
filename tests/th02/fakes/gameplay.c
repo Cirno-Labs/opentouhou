@@ -24,10 +24,20 @@ void Gameplay_EndCredit(bool resume)
     Fake_Called("Gameplay_EndCredit");
 }
 
-GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *input)
+GAMEPLAY_EVENTS Gameplay_Update(const INPUT_SAMPLE *input)
 {
     Fake_Called("Gameplay_Update");
-    return (GAMEPLAY_RESULT)Fake_GetReturn("Gameplay_Update", 0);
+    return (GAMEPLAY_EVENTS) {
+        .result = (GAMEPLAY_RESULT)Fake_GetReturn("Gameplay_Update", 0),
+        .paused = Fake_GetReturn("Gameplay_Update.paused", 0) != 0,
+        .keys = (uint16_t)Fake_GetReturn("Gameplay_Update.keys", 0),
+    };
+}
+
+void Gameplay_Resume(bool quit, uint16_t keys)
+{
+    Fake_Called("Gameplay_Resume");
+    Fake_SetReturn("Gameplay_Update.paused", 0);
 }
 
 void Gameplay_End(void)

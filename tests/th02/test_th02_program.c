@@ -5,10 +5,12 @@
 #include "tests/th02/fakes/saves.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/scores.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/gameplay.h"
 #include "th02/hooks.h"
 #include "th02/program.h"
 #include "th02/screens/game_over.h"
+#include "th02/wait.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -224,6 +226,35 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_opening)
         CHECK(!Program_Failed());
         g_GameDesc.shutdown();
     }
+}
+
+TEST(pause_entry_reads_input_before_its_first_frame_delay)
+{
+    START start = { .rank = 1, .stage = 2 };
+    M_Begin(&start);
+    fake_Opening.events.menu_events.action = MAIN_MENU_START;
+    INPUT_SAMPLE input = {};
+    char trace[256];
+    CHECK(M_Tick(&input, trace));
+    fake_Opening.events.menu_events.action = MAIN_MENU_NONE;
+    Fake_Reset();
+    Fake_SetReturn("Gameplay_Update.paused", 1);
+    Fake_SetReturn("Gameplay_Update.keys", GAME_KEY_CANCEL);
+    TestVSync_SetFrame(100);
+    input.cancel = true;
+    CHECK(M_Tick(&input, trace));
+    CHECK_EQ_STR(trace, "Gameplay_Update");
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    input.cancel = false;
+    CHECK(M_Tick(&input, trace));
+    CHECK_EQ_STR(trace, "");
+    for (unsigned i = 0; i < 3; i++) {
+        input.cancel = i == 1;
+        Wait_VSync();
+        CHECK(M_Tick(&input, trace));
+        CHECK_EQ_STR(trace, i < 2 ? "" : "Gameplay_Resume Gameplay_Update");
+    }
+    g_GameDesc.shutdown();
 }
 
 TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)

@@ -26,6 +26,7 @@
 #include "th02/screens/game_over.h"
 #include "th02/screens/opening.h"
 #include "th02/screens/options.h"
+#include "th02/screens/pause.h"
 #include "th02/screens/scores.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -82,6 +83,7 @@ typedef struct {
     bool save_scores;
     bool save_settings;
     HUD_WIPE stage_leave;
+    bool paused;
 } PROGRAM_SCENES;
 
 typedef struct {
@@ -466,9 +468,49 @@ static void M_UpdateEnding(const INPUT_SAMPLE *const input)
     }
 }
 
+// Runs the pause menu from pause_keys until it waits for a frame or
+// closes; a close resumes gameplay. Returns whether it closed.
+static bool M_RunPause(uint16_t pause_keys, const uint16_t keys)
+{
+    while (true) {
+        const PAUSE_EVENTS events = Pause_Update(pause_keys);
+        if (events.result == PAUSE_FRAME) {
+            Wait_ResetFrame();
+            return false;
+        }
+        if (events.result != PAUSE_INPUT) {
+            m_Program.scenes.paused = false;
+            Gameplay_Resume(events.result == PAUSE_QUIT, events.keys);
+            return true;
+        }
+        pause_keys = keys;
+    }
+}
+
+// Runs gameplay, or its pause, for one frame.
+static GAMEPLAY_RESULT M_RunGameplay(const INPUT_SAMPLE *const input)
+{
+    const uint16_t keys = Input_Sense(input);
+    if (m_Program.scenes.paused
+        && (g_WaitVSync->count1 < 1 || !M_RunPause(0, keys))) {
+        return GAMEPLAY_RUNNING;
+    }
+    while (true) {
+        const GAMEPLAY_EVENTS events = Gameplay_Update(input);
+        if (!events.paused) {
+            return events.result;
+        }
+        m_Program.scenes.paused = true;
+        Pause_Begin(&m_Program.assets.gameplay.pause, events.keys);
+        if (!M_RunPause(0, keys)) {
+            return events.result;
+        }
+    }
+}
+
 static void M_UpdateGameplay(const INPUT_SAMPLE *const input)
 {
-    const GAMEPLAY_RESULT result = Gameplay_Update(input);
+    const GAMEPLAY_RESULT result = M_RunGameplay(input);
     if (result == GAMEPLAY_ENDING) {
         M_Ending(false);
     } else if (result == GAMEPLAY_DEMO_END) {
@@ -520,6 +562,8 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
     }
     m_Program.display.gaiji = m_Program.assets.gameplay.gaiji;
     Draw_ClipReset();
+    m_Program.scenes.paused = false;
+    Pause_Init();
     Gameplay_Begin(
         &m_Program.scenes.session, &m_Program.assets.gameplay,
         demo ? &m_Program.assets.demos[events->demo - 1] : nullptr,
@@ -682,6 +726,7 @@ static void M_Shutdown(void)
     m_Program.audio.pmd = nullptr;
     Arena_Free(&m_Program.assets.arena);
     Gameplay_End();
+    Pause_Init();
     Opening_End();
     Bonus_Init();
     memset(

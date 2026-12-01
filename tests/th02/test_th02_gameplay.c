@@ -115,30 +115,39 @@ static void M_FinishReveal(FIXTURE *const f, const INPUT_SAMPLE *const input)
     const int32_t session_frame = f->session.frame;
     for (unsigned i = 0; i < 42; i++) {
         Wait_VSync();
-        CHECK_EQ_INT(Gameplay_Update(input), GAMEPLAY_RUNNING);
+        CHECK_EQ_INT(Gameplay_Update(input).result, GAMEPLAY_RUNNING);
         CHECK_EQ_INT(g_Stage->world.frame, 0);
         CHECK_EQ_INT(f->session.frame, session_frame);
     }
 }
 
-TEST(pause_entry_reads_input_before_its_first_frame_delay)
+TEST(pause_request_holds_the_frame_until_resumed)
 {
     FIXTURE f;
     M_FixtureInit(&f);
     TestVSync_SetFrame(100);
     INPUT_SAMPLE input = {};
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     M_FinishReveal(&f, &input);
     Wait_VSync();
     input.cancel = true;
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
-    CHECK_EQ_INT(g_Stage->world.keys, GAME_KEY_CANCEL);
-    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    GAMEPLAY_EVENTS events = Gameplay_Update(&input);
+    CHECK_EQ_INT(events.result, GAMEPLAY_RUNNING);
+    CHECK(events.paused);
+    CHECK_EQ_INT(events.keys, GAME_KEY_CANCEL);
     const uint32_t frame = g_Stage->world.frame;
     input.cancel = false;
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+    Wait_VSync();
+    events = Gameplay_Update(&input);
+    CHECK(events.paused);
     CHECK_EQ_INT(g_Stage->world.keys, GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_Stage->world.frame, frame);
+    Gameplay_Resume(false, 0);
+    for (unsigned i = 0; i < 4 && g_Stage->world.frame == frame; i++) {
+        CHECK(!Gameplay_Update(&input).paused);
+        Wait_VSync();
+    }
+    CHECK_EQ_INT(g_Stage->world.frame, frame + 1);
     Arena_Free(&f.arena);
 }
 
@@ -156,7 +165,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     INPUT_SAMPLE input = { .right = true, .shot = true };
     for (size_t frame = 0; frame < 100; frame++) {
         Wait_VSync();
-        CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+        CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
         CHECK_EQ_INT(g_Stage->world.frame, 0);
     }
     M_FinishReveal(&fixture, &input);
@@ -167,7 +176,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     for (size_t frame = 0; frame < 32; frame++) {
         Wait_VSync();
-        CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+        CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     }
     CHECK_EQ_INT(g_Stage->world.frame, 32);
     CHECK_EQ_INT(fixture.session.frame, 745);
@@ -176,9 +185,9 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(fixture.pixels[256], 12);
     Stage_Quit();
     Wait_VSync();
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_GAME_OVER);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_GAME_OVER);
     const uint32_t frame = g_Stage->world.frame;
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_GAME_OVER);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_GAME_OVER);
     CHECK_EQ_INT(g_Stage->world.frame, frame);
     Arena_Free(&fixture.arena);
 }
@@ -210,20 +219,20 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
         const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99 + (late_music != 0 ? 37 : 0); i++) {
             Wait_VSync();
-            CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+            CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
             CHECK_EQ_INT(g_Stage->world.frame, 0);
             CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 0);
         }
         Fake_Return(Audio_SongFaded, 1);
         if (late_music == 0) {
-            CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+            CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
             Wait_VSync();
         }
-        CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+        CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
         M_FinishReveal(&fixture, &input);
         CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 1);
         Wait_VSync();
-        CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+        CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
         CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 1);
         Arena_Free(&fixture.arena);
     }
@@ -244,7 +253,7 @@ TEST(stage_entry_draws_both_source_strips)
     }
     TestVSync_SetFrame(100);
     const INPUT_SAMPLE input = {};
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     for (unsigned page = 0; page < 2; page++) {
         for (unsigned image = 0; image < TILE_SOURCE_COUNT; image++) {
             CHECK_EQ_INT(
@@ -268,20 +277,20 @@ TEST(world_frames_swap_the_pages_and_leave_no_dirty_tiles)
     M_FixtureInit(&f);
     const INPUT_SAMPLE input = {};
     TestVSync_SetFrame(100);
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     for (unsigned i = 0; i < 41; i++) {
         Wait_VSync();
-        CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+        CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     }
     const uint8_t back = g_PlayfieldPages->back;
     const uint8_t front = g_PlayfieldPages->front;
     Wait_VSync();
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video->visible_page, front);
     CHECK_EQ_INT(g_Video->drawing_page, back);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     Wait_VSync();
-    CHECK_EQ_INT(Gameplay_Update(&input), GAMEPLAY_RUNNING);
+    CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Video->visible_page, back);
     CHECK_EQ_INT(g_Video->drawing_page, front);
     CHECK_EQ_INT(g_PlayfieldPages->front, back);
