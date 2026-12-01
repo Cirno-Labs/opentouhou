@@ -21,8 +21,8 @@ typedef struct {
     int32_t count;
 } FONTS_TEXT;
 
-RESULT Fonts_Open(TEXT_FONT *font);
-void Fonts_Close(TEXT_FONT *font);
+RESULT Fonts_Load(TEXT_FONT *font);
+void Fonts_Free(TEXT_FONT *font);
 
 // Resolves one UTF-8 character through TH03's graphics ANK/JIS selectors.
 // Keeps masks unstyled for display to draw with runtime effects.

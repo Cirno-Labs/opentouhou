@@ -404,7 +404,7 @@ TEST(stage_intro_hands_off_to_the_battle_in_the_same_tick)
     CHECK(M_Tick(trace));
     CHECK_EQ_STR(
         trace,
-        "Gameplay_Update Gameplay_Shutdown Selection_Init MusicRoom_Init "
+        "Gameplay_Update Gameplay_End Selection_Init MusicRoom_Init "
         "Opening_Begin");
     CHECK_EQ_INT(M_View().program, PROGRAM_OPENING);
     M_End();
@@ -433,7 +433,7 @@ TEST(story_loss_runs_winner_scores_and_game_over)
         m_Session->winner = 1;
         fake_Screens.gameplay.result = GAMEPLAY_COMPLETE;
         CHECK(M_Tick(trace));
-        CHECK_EQ_STR(trace, "Gameplay_Update Gameplay_Shutdown Winner_Begin");
+        CHECK_EQ_STR(trace, "Gameplay_Update Gameplay_End Winner_Begin");
         fake_Screens.gameplay.result = GAMEPLAY_RUNNING;
         CHECK_EQ_INT(m_Session->stage, 1);
         fake_Screens.winner.complete = true;
@@ -467,7 +467,7 @@ TEST(versus_loss_runs_winner_before_the_next_selection)
     m_Session->mode = SESSION_TWO_PLAYER;
     fake_Screens.gameplay.result = GAMEPLAY_COMPLETE;
     CHECK(M_Tick(trace));
-    CHECK_EQ_STR(trace, "Gameplay_Update Gameplay_Shutdown Winner_Begin");
+    CHECK_EQ_STR(trace, "Gameplay_Update Gameplay_End Winner_Begin");
     fake_Screens.gameplay.result = GAMEPLAY_RUNNING;
     fake_Screens.winner.complete = true;
     CHECK(M_Tick(trace));
@@ -503,11 +503,10 @@ TEST(story_wins_prepare_the_next_background_or_play_each_dialogue)
         if (part == 1) {
             CHECK_EQ_STR(
                 trace,
-                "Gameplay_Update Gameplay_Shutdown Cutscene_Begin "
+                "Gameplay_Update Gameplay_End Cutscene_Begin "
                 "Cutscene_Update");
         } else {
-            CHECK_EQ_STR(
-                trace, "Gameplay_Update Gameplay_Shutdown Winner_Begin");
+            CHECK_EQ_STR(trace, "Gameplay_Update Gameplay_End Winner_Begin");
             if (part < 0) {
                 fake_Screens.winner.caption_ready = true;
                 CHECK(M_Tick(trace));

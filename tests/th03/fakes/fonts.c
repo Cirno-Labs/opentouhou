@@ -1,12 +1,12 @@
 #include "th03/assets/fonts.h"
 
-RESULT Fonts_Open(TEXT_FONT *const font)
+RESULT Fonts_Load(TEXT_FONT *const font)
 {
     font->rom = nullptr;
     return OK;
 }
 
-void Fonts_Close(TEXT_FONT *const font)
+void Fonts_Free(TEXT_FONT *const font)
 {
     font->rom = nullptr;
 }

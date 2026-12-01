@@ -14,7 +14,7 @@ static void M_Font(TEXT_FONT *const font)
     uint8_t *const rom = Mem_AllocZ(288768);
     FontRegistry_AddFile("FONT.ROM", "generated battle assets", rom, 288768);
     Mem_Free(rom);
-    CHECK(Result_Ignore(Fonts_Open(font)));
+    CHECK(Result_Ignore(Fonts_Load(font)));
 }
 
 static void M_Save(
@@ -107,7 +107,7 @@ TEST(
     CHECK_EQ_INT(assets.formations.count, 2);
     CHECK_EQ_INT(assets.formations.items[1].scripts[0].size, 1);
     CHECK_EQ_INT(assets.formations.items[1].scripts[0].data[0], 0);
-    Fonts_Close(&font);
+    Fonts_Free(&font);
     Arena_Free(&arena);
     Mem_Free(directory);
 }
@@ -129,7 +129,7 @@ TEST(rejects_invalid_late_palette_banks_common_patterns_and_formation_extents)
         CHECK(!Result_Ignore(
             Gameplay_Load(files, &font, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
-        Fonts_Close(&font);
+        Fonts_Free(&font);
         Arena_Free(&arena);
         Mem_Free(directory);
     }

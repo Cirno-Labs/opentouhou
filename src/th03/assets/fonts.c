@@ -15,7 +15,7 @@ static const char *const m_FontFiles[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-RESULT Fonts_Open(TEXT_FONT *const font)
+RESULT Fonts_Load(TEXT_FONT *const font)
 {
     font->rom = nullptr;
     for (size_t i = 0; i < ARRAY_SIZE(m_FontFiles); i++) {
@@ -32,7 +32,7 @@ RESULT Fonts_Open(TEXT_FONT *const font)
         "No PC-98 font: supply FONT.ROM, an Anex86 BMP or the BDF pair");
 }
 
-void Fonts_Close(TEXT_FONT *const font)
+void Fonts_Free(TEXT_FONT *const font)
 {
     FontRom_Free(font->rom);
     font->rom = nullptr;
