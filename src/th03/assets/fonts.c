@@ -7,22 +7,23 @@
 
 #include <string.h>
 
+static const char *const m_FontFiles[][2] = {
+    { "FONT.ROM", nullptr },
+    { "NEC.BMP", nullptr },
+    { "ANEX86.BMP", nullptr },
+    { "FREECG98.BMP", nullptr },
+    { "shnmk16.bdf", "shnm8x16r.bdf" },
+};
+
 RESULT Fonts_Open(TEXT_FONT *const font)
 {
-    static const char *const names[][2] = {
-        { "FONT.ROM", nullptr },
-        { "NEC.BMP", nullptr },
-        { "ANEX86.BMP", nullptr },
-        { "FREECG98.BMP", nullptr },
-        { "shnmk16.bdf", "shnm8x16r.bdf" },
-    };
     font->rom = nullptr;
-    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_FontFiles); i++) {
         const void *data;
         size_t size;
-        if (FontRegistry_FindFile(names[i][0], &data, &size)
+        if (FontRegistry_FindFile(m_FontFiles[i][0], &data, &size)
             && Result_Log(
-                FontRom_Open(names[i][0], names[i][1], &font->rom),
+                FontRom_Open(m_FontFiles[i][0], m_FontFiles[i][1], &font->rom),
                 LOG_LEVEL_WARNING)) {
             return OK;
         }

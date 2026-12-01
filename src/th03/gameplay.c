@@ -96,6 +96,8 @@ static const uint16_t m_Safety[10][6] = {
 
 static GAMEPLAY m_Gameplay;
 
+static const uint16_t m_CpuSafety[4] = { 1000, 1900, 4000, 65535 };
+
 static COMBAT_FRAME M_Frame(void)
 {
     return (COMBAT_FRAME) { { m_Gameplay.shift[0], m_Gameplay.shift[1] },
@@ -530,10 +532,10 @@ RESULT Gameplay_Begin(
     Results_Init();
     Pause_Init();
     if (session->mode != SESSION_STORY) {
-        static const uint16_t safety[4] = { 1000, 1900, 4000, 65535 };
         m_Gameplay.safety[0] = m_Gameplay.safety[1] =
-            session->cpu[0] && session->cpu[1] ? 65535
-                                               : safety[session->options.rank];
+            session->cpu[0] && session->cpu[1]
+            ? 65535
+            : m_CpuSafety[session->options.rank];
     }
     m_Gameplay.cpu_damage = session->mode == SESSION_STORY && session->stage < 6
         ? 3 - session->stage / 2

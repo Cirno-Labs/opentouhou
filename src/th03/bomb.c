@@ -47,6 +47,10 @@ typedef struct {
 
 static BOMBS m_Bombs;
 
+static const uint8_t m_YumemiTriangleAngles[6] = { 192, 21, 107, 64, 235, 149 };
+
+static const int8_t m_RikakoBeamFactors[4] = { -1, 1, -2, 2 };
+
 static void M_Color(
     const uint8_t player, const int16_t red, const int16_t green,
     const int16_t blue)
@@ -486,7 +490,6 @@ void Bomb_Draw(
     case 8:
         portrait = frame > 64 && frame < 144;
         if (frame <= 64) {
-            static const uint8_t angles[6] = { 192, 21, 107, 64, 235, 149 };
             const uint8_t triangles = frame > 32 ? 2 : 1;
             for (size_t triangle = 0; triangle < triangles; triangle++) {
                 MATH16_VECTOR points[3];
@@ -494,8 +497,8 @@ void Bomb_Draw(
                     : frame < 32                     ? 224 - frame * 3
                                                      : 128;
                 for (size_t i = 0; i < 3; i++) {
-                    const MATH16_VECTOR vector =
-                        Math16_Vector(radius, angles[triangle * 3 + i]);
+                    const MATH16_VECTOR vector = Math16_Vector(
+                        radius, m_YumemiTriangleAngles[triangle * 3 + i]);
                     points[i] = (MATH16_VECTOR) { left + 144 + vector.x,
                                                   (200 + vector.y) / 2 };
                 }
@@ -536,10 +539,9 @@ void Bomb_Draw(
             }
         }
     } else if (character == 6 && portrait) {
-        static const int8_t factors[4] = { -1, 1, -2, 2 };
         for (size_t i = 0; i < 4; i++) {
             const int16_t x = M_ScreenX(
-                player, Math16_Wrap(2304 + offset * factors[i]),
+                player, Math16_Wrap(2304 + offset * m_RikakoBeamFactors[i]),
                 shifts[player]);
             Draw_BoxFill(&screen, x, 8, x, 192, 15);
         }

@@ -17,6 +17,9 @@ enum {
 
 static uint8_t m_Angles[2];
 
+static const int16_t m_StripOffsets[9] = { 108, 96, 80, 64, 48, 32, 16, 8, 4 };
+static const uint8_t m_StripHeights[9] = { 2, 8, 16, 16, 16, 16, 16, 8, 2 };
+
 static void M_Init(void)
 {
     memset(&m_Angles, 0, sizeof(m_Angles));
@@ -165,14 +168,12 @@ static void M_Strips(
     BOSS_FIGHT *boss, const BOSS_TICK *tick, const PI_IMAGE *extra,
     uint8_t frame)
 {
-    static const int16_t offsets[9] = { 108, 96, 80, 64, 48, 32, 16, 8, 4 };
-    static const uint8_t heights[9] = { 2, 8, 16, 16, 16, 16, 16, 8, 2 };
     for (uint8_t j = 0; j < 3; j++) {
         const uint8_t i = (frame + 9 - j) % 9;
         Boss_Put(
-            tick, extra, 128, offsets[i], 96, heights[i] / 2,
+            tick, extra, 128, m_StripOffsets[i], 96, m_StripHeights[i] / 2,
             Boss_ScreenX(tick, boss->state.center.x) - 48,
-            Math16_ToPixel(boss->state.center.y) + offsets[i] - 40, -1,
+            Math16_ToPixel(boss->state.center.y) + m_StripOffsets[i] - 40, -1,
             DRAW_REPLACE, 0xffff);
     }
 }

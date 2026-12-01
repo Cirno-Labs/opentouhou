@@ -17,6 +17,9 @@ enum {
 
 static uint8_t m_Angles[2];
 
+static const uint8_t m_RotatingDeltas[4] = { 253, 255, 1, 3 };
+static const uint8_t m_SpecialAngles[4] = { 224, 8, 120, 160 };
+
 static void M_Init(void)
 {
     memset(&m_Angles, 0, sizeof(m_Angles));
@@ -95,18 +98,16 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Boss_AddEffect(tick, s->center, BOSS_CONVERGENCE);
         if (rotating) {
             m_Angles[0] = 192;
-            static const uint8_t deltas[4] = { 253, 255, 1, 3 };
-            m_Angles[1] = deltas[Random_Ring(tick->random) & 3];
+            m_Angles[1] = m_RotatingDeltas[Random_Ring(tick->random) & 3];
         }
         return;
     }
     if (s->mode >= 2 && s->mode <= 4) {
         if (boss->frame == 40) {
             M_Explosion(boss, tick);
-            static const uint8_t angles[] = { 224, 8, 120, 160 };
             for (uint8_t i = 0; i < 4; i++) {
                 Extra_AddSpecial(
-                    tick->player, s->center, (uint8_t)(angles[i]), 0,
+                    tick->player, s->center, (uint8_t)(m_SpecialAngles[i]), 0,
                     &tick->input->combat.frame);
             }
             Bullets_SetType(BULLET_ACCELERATING_STANDARD);

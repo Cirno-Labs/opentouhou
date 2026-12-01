@@ -25,6 +25,10 @@ static const BOSS_STRATEGY *const m_Strategies[9] = {
     &g_BossKana,  &g_BossRikako, &g_BossChiyuri, &g_BossYumemi,
 };
 
+static const int16_t m_StartingHealth[9] = {
+    110, 110, 110, 100, 110, 100, 110, 140, 130,
+};
+
 static void M_Explosion(
     const BOSS_TICK *const tick, const PI_IMAGE *const frame)
 {
@@ -215,8 +219,6 @@ void Boss_PutCentered(
 
 void Boss_Init(const uint8_t characters[2])
 {
-    static const int16_t health[9] = { 110, 110, 110, 100, 110,
-                                       100, 110, 140, 130 };
     memset(&m_Bosses, 0, sizeof(m_Bosses));
     for (size_t p = 0; p < 2; p++) {
         ASSERT(characters[p] < 9);
@@ -224,7 +226,7 @@ void Boss_Init(const uint8_t characters[2])
         BOSS_STATE *const s = &m_Bosses.templates[p];
         s->center = (MATH16_VECTOR) { 2304, 1280 };
         s->velocity.x = -32;
-        s->hp = health[characters[p]];
+        s->hp = m_StartingHealth[characters[p]];
         s->spin = characters[p] == 6 ? 4 : 0;
     }
     for (size_t i = 0; i < 9; i++) {

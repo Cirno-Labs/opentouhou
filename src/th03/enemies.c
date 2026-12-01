@@ -47,6 +47,22 @@ typedef struct {
 
 static ENEMIES m_Enemies;
 
+// clang-format off
+static const MATH16_VECTOR m_DrawSources[4] = {
+    { 48, 0 },
+    { 96, 16 },
+    { 272, 0 },
+    { 192, 48 },
+};
+
+static const MATH16_VECTOR m_DrawExplosions[4][4] = {
+    { { 256, 48 }, { 288, 48 }, { 256, 80 }, { 288, 80 } },
+    { { 320, 0 }, { 320, 48 }, { 320, 96 }, { 368, 128 } },
+    { { 368, 0 }, { 368, 64 }, { 432, 0 }, { 432, 64 } },
+    { { 0, 112 }, { 80, 112 }, { 160, 112 }, { 240, 112 } },
+};
+// clang-format on
+
 static uint8_t M_InstructionSize(const uint8_t opcode)
 {
     switch (opcode) {
@@ -452,18 +468,6 @@ ENEMY_EXPLOSION Enemies_GetExplosion(const uint8_t index)
 void Enemies_Draw(
     const PI_IMAGE *const picture, const int16_t foreground_shift[2])
 {
-    static const MATH16_VECTOR sources[4] = {
-        { 48, 0 },
-        { 96, 16 },
-        { 272, 0 },
-        { 192, 48 },
-    };
-    static const MATH16_VECTOR explosions[4][4] = {
-        { { 256, 48 }, { 288, 48 }, { 256, 80 }, { 288, 80 } },
-        { { 320, 0 }, { 320, 48 }, { 320, 96 }, { 368, 128 } },
-        { { 368, 0 }, { 368, 64 }, { 432, 0 }, { 432, 64 } },
-        { { 0, 112 }, { 80, 112 }, { 160, 112 }, { 240, 112 } },
-    };
     ASSERT(picture->width == 640 && picture->height == 192);
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
         const ENEMY *const enemy = &m_Enemies.slots[i];
@@ -471,14 +475,14 @@ void Enemies_Draw(
             continue;
         }
         ASSERT(enemy->size >= 16 && enemy->size <= 64);
-        MATH16_VECTOR origin = sources[enemy->size / 16 - 1];
+        MATH16_VECTOR origin = m_DrawSources[enemy->size / 16 - 1];
         origin.x -= enemy->hp * enemy->size;
         uint8_t size = enemy->size;
         if (enemy->state >= 9) {
             const uint8_t cel = enemy->age < 10 ? 0
                 : enemy->age < 32               ? 1 + ((enemy->age / 4) & 1)
                                                 : 3;
-            origin = explosions[enemy->size / 16 - 1][cel];
+            origin = m_DrawExplosions[enemy->size / 16 - 1][cel];
             size += 16;
         }
         const SPRITE_VIEW sprite = {

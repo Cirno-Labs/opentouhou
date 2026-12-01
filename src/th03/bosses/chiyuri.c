@@ -16,6 +16,22 @@ enum {
 
 static uint8_t m_Angles[2];
 
+static const int m_CrossBulletOffsetsX[4] = { 896, 0, -896, 0 };
+static const int m_CrossBulletOffsetsY[4] = { 0, 896, 0, -896 };
+
+static const int m_ConvergenceOffsetsX[4] = { -896, 896, 0, 0 };
+static const int m_ConvergenceOffsetsY[4] = { 0, 0, -896, 896 };
+
+// clang-format off
+static const MATH16_VECTOR m_SelectingPositions[5] = {
+    { 768, 1792 },
+    { 1536, 1536 },
+    { 2304, 1280 },
+    { 3072, 1536 },
+    { 3840, 1792 },
+};
+// clang-format on
+
 static void M_Init(void)
 {
     memset(&m_Angles, 0, sizeof(m_Angles));
@@ -87,14 +103,13 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 m_Angles[1] = 0;
             }
         }
-        static const int x[4] = { 896, 0, -896, 0 };
-        static const int y[4] = { 0, 896, 0, -896 };
         Bullets_SetAngle(m_Angles[0]);
         for (uint16_t i = 0; i < 4; ++i) {
             Bullets_SetOrigin(
                 other,
-                (MATH16_VECTOR) { Math16_Wrap(s->center.x + x[i]),
-                                  Math16_Wrap(s->center.y + y[i]) });
+                (MATH16_VECTOR) {
+                    Math16_Wrap(s->center.x + m_CrossBulletOffsetsX[i]),
+                    Math16_Wrap(s->center.y + m_CrossBulletOffsetsY[i]) });
             if (i != 0) {
                 Bullets_AdvanceAngle(64);
             }
@@ -208,13 +223,12 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             break;
         }
         if (boss->frame == 80) {
-            static const int x[4] = { -896, 896, 0, 0 };
-            static const int y[4] = { 0, 0, -896, 896 };
             for (uint16_t i = 0; i < 4; ++i) {
                 Boss_AddEffect(
                     tick,
-                    (MATH16_VECTOR) { Math16_Wrap(s->center.x + x[i]),
-                                      Math16_Wrap(s->center.y + y[i]) },
+                    (MATH16_VECTOR) {
+                        Math16_Wrap(s->center.x + m_ConvergenceOffsetsX[i]),
+                        Math16_Wrap(s->center.y + m_ConvergenceOffsetsY[i]) },
                     BOSS_CONVERGENCE);
             }
             break;
@@ -223,12 +237,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         return;
     case BOSS_SELECTING:
         if (s->render_mode == 16) {
-            static const MATH16_VECTOR positions[5] = { { 768, 1792 },
-                                                        { 1536, 1536 },
-                                                        { 2304, 1280 },
-                                                        { 3072, 1536 },
-                                                        { 3840, 1792 } };
-            s->center = positions[Random_Ring(tick->random) % 5];
+            s->center = m_SelectingPositions[Random_Ring(tick->random) % 5];
             s->move_phase = 16;
         }
         if (boss->frame >= 48) {

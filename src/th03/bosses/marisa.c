@@ -16,6 +16,13 @@ enum {
 
 static uint8_t m_Angle;
 
+// clang-format off
+static const int m_SpecialColumns[2][4][2] = {
+    { { 512, 4096 }, { 1280, 3328 }, { 2048, 2560 }, { 0, 0 } },
+    { { 128, 4480 }, { 896, 3712 }, { 1664, 2944 }, { 2432, 2176 } },
+};
+// clang-format on
+
 static void M_Init(void)
 {
     memset(&m_Angle, 0, sizeof(m_Angle));
@@ -77,21 +84,23 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         if (boss->frame < 56) {
             return;
         }
-        static const int columns[2][4][2] = {
-            { { 512, 4096 }, { 1280, 3328 }, { 2048, 2560 }, { 0, 0 } },
-            { { 128, 4480 }, { 896, 3712 }, { 1664, 2944 }, { 2432, 2176 } }
-        };
         if (boss->frame >= 64 && boss->frame <= 112 && boss->frame % 16 == 0
             && (wide || boss->frame < 112)) {
             const uint16_t i = (boss->frame - 64) / 16;
             Extra_AddSpecial(
                 tick->player,
-                (MATH16_VECTOR) { (int16_t)(columns[wide][i][0]), 5888 }, 0, 0,
-                &tick->input->combat.frame);
+                (MATH16_VECTOR) {
+                    (int16_t)(m_SpecialColumns[wide][i][0]),
+                    5888,
+                },
+                0, 0, &tick->input->combat.frame);
             Extra_AddSpecial(
                 tick->player,
-                (MATH16_VECTOR) { (int16_t)(columns[wide][i][1]), 5888 }, 0, 0,
-                &tick->input->combat.frame);
+                (MATH16_VECTOR) {
+                    (int16_t)(m_SpecialColumns[wide][i][1]),
+                    5888,
+                },
+                0, 0, &tick->input->combat.frame);
             return;
         }
         if (boss->frame == (wide ? 132 : 112)) {

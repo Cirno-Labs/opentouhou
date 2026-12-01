@@ -98,6 +98,21 @@ typedef struct {
 
 static CHARGE m_Charge;
 
+static const uint8_t m_MimaShotAngles[6] = { 192, 182, 202, 192, 176, 208 };
+static const uint8_t m_KanaShotAngles[4] = { 0x90, 0xb8, 0xc8, 0xf0 };
+
+static const int16_t m_ReimuBeamColors[4] = { 2, 5, 6, -1 };
+
+static const uint8_t m_MarisaBandStarts[3] = { 11, 6, 3 };
+static const uint8_t m_MarisaBandEnds[3] = { 6, 3, 0 };
+// clang-format off
+static const uint8_t m_MarisaBandColors[3][2] = {
+    { 9, 2 },
+    { 10, 9 },
+    { 10, 15 },
+};
+// clang-format on
+
 static void M_Advance(MATH16_VECTOR *const center, const MATH16_VECTOR velocity)
 {
     center->x = Math16_Wrap(center->x + velocity.x);
@@ -229,14 +244,13 @@ int16_t Charge_Add(
         m_Charge.reimu_alternate = true;
         break;
     case 1: {
-        static const uint8_t angles[6] = { 192, 182, 202, 192, 176, 208 };
         m_Charge.mima_active[player] = 1;
         m_Charge.mima_frame[player] = 0;
         for (size_t i = 0; i < 15; i++) {
             MIMA_SHOT *const shot = &m_Charge.mima[player][i];
             shot->active = i == 0;
             shot->center = center;
-            shot->velocity = Math16_Vector(176, angles[i % 6]);
+            shot->velocity = Math16_Vector(176, m_MimaShotAngles[i % 6]);
         }
         break;
     }
@@ -269,7 +283,6 @@ int16_t Charge_Add(
         return 6;
     }
     case 5: {
-        static const uint8_t angles[4] = { 0x90, 0xb8, 0xc8, 0xf0 };
         m_Charge.kana_active[player] = 1;
         m_Charge.kana_frame[player] = 0;
         for (size_t i = 0; i < 4; i++) {
@@ -278,7 +291,7 @@ int16_t Charge_Add(
                 shot->history[j] = center;
             }
             shot->length = 48;
-            shot->angle = angles[i];
+            shot->angle = m_KanaShotAngles[i];
         }
         break;
     }
@@ -808,13 +821,12 @@ void Charge_Draw(
             if (shot->state == 0) {
                 continue;
             }
-            static const int16_t colors[4] = { 2, 5, 6, -1 };
             for (uint8_t pass = 0; pass < 4; pass++) {
                 const uint8_t cel = (3 - pass + result_frame) & 3;
                 M_Put(
                     &draw, M_View(extra, cel * 48, 96, 48, 24),
-                    shot->history[6 - pass * 2], -24, -8, colors[pass],
-                    DRAW_REPLACE);
+                    shot->history[6 - pass * 2], -24, -8,
+                    m_ReimuBeamColors[pass], DRAW_REPLACE);
             }
         }
         break;
@@ -836,18 +848,18 @@ void Charge_Draw(
         if (!shot->active) {
             break;
         }
-        static const uint8_t starts[3] = { 11, 6, 3 };
-        static const uint8_t ends[3] = { 6, 3, 0 };
-        static const uint8_t colors[3][2] = { { 9, 2 }, { 10, 9 }, { 10, 15 } };
         for (uint8_t band = 0; band < 3; band++) {
             int16_t previous_x = 0;
-            for (uint8_t i = starts[band]; i > ends[band]; i--) {
+            for (uint8_t i = m_MarisaBandStarts[band];
+                 i > m_MarisaBandEnds[band]; i--) {
                 const MATH16_VECTOR center = shot->history[i];
                 const int16_t x = Math16_Wrap(
                     16 + player * 320 + Math16_ToPixel(center.x)
                     + foreground_shift);
                 if (previous_x != x) {
-                    M_Beam(&draw, center, colors[band][0], colors[band][1]);
+                    M_Beam(
+                        &draw, center, m_MarisaBandColors[band][0],
+                        m_MarisaBandColors[band][1]);
                 }
                 previous_x = x;
             }

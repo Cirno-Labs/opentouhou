@@ -85,6 +85,10 @@ static HUD m_Hud;
 static WARNINGS m_Warnings;
 static TRANSITION m_Transition;
 
+static const uint8_t m_PerilGlyphs[] = {
+    141, 142, 143, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156,
+};
+
 static void M_Level(const TEXT_GLYPH gaiji[256], const uint8_t player)
 {
     const GAUGE_LEVELS levels = Gauge_GetLevels();
@@ -145,10 +149,8 @@ static void M_WarningText(
         Text_PutGlyph(x + 6 + i * 2, 15, &gaiji[index], attribute);
     }
     Text_PutGlyph(x + 23, 15, &gaiji[warning.level + 31], TEXT_WHITE);
-    static const uint8_t peril[] = { 141, 142, 143, 146, 147, 148, 149,
-                                     150, 151, 152, 153, 154, 155, 156 };
-    for (uint8_t i = 0; i < ARRAY_SIZE(peril); i++) {
-        Text_PutGlyph(x + 4 + i * 2, 16, &gaiji[peril[i]], attribute);
+    for (uint8_t i = 0; i < ARRAY_SIZE(m_PerilGlyphs); i++) {
+        Text_PutGlyph(x + 4 + i * 2, 16, &gaiji[m_PerilGlyphs[i]], attribute);
     }
 }
 

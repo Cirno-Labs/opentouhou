@@ -23,6 +23,11 @@ static struct {
     MATH16_VECTOR origin;
 } m_Yumemi;
 
+static const uint8_t m_AimedPatternGroups[5] = { 8, 14, 2, 20, 0 };
+
+static const int m_CardinalOffsetsX[4] = { 0, 0, -512, 512 };
+static const int m_CardinalOffsetsY[4] = { -512, 512, 0, 0 };
+
 static void M_Init(void)
 {
     memset(&m_Yumemi, 0, sizeof(m_Yumemi));
@@ -116,8 +121,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetSpeed((uint8_t)(boss->parameters[YUMEMI_AIMED_SPEED]
                                        + (Random_Ring(tick->random) & 31)));
             Bullets_SetType((uint8_t)(1 + (Random_Ring(tick->random) & 1)));
-            static const uint8_t groups[5] = { 8, 14, 2, 20, 0 };
-            Bullets_SetPattern(groups[Random_Ring(tick->random) % 5]);
+            Bullets_SetPattern(
+                m_AimedPatternGroups[Random_Ring(tick->random) % 5]);
             Boss_AddBullets(tick);
         }
         if (boss->frame > 96) {
@@ -130,14 +135,13 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetPattern(BULLET_RING4);
             Bullets_SetSpeed(32);
             Bullets_SetType((uint8_t)(1 + (Random_Ring(tick->random) & 1)));
-            static const int x[4] = { 0, 0, -512, 512 };
-            static const int y[4] = { -512, 512, 0, 0 };
             for (uint16_t i = 0; i < 4; ++i) {
                 Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
                 Bullets_SetOrigin(
                     other,
-                    (MATH16_VECTOR) { Math16_Wrap(s->center.x + x[i]),
-                                      Math16_Wrap(s->center.y + y[i]) });
+                    (MATH16_VECTOR) {
+                        Math16_Wrap(s->center.x + m_CardinalOffsetsX[i]),
+                        Math16_Wrap(s->center.y + m_CardinalOffsetsY[i]) });
                 Boss_AddBullets(tick);
             }
         }
