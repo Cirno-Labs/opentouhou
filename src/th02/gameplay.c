@@ -14,7 +14,6 @@
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
-#include "th02/screens/pause.h"
 #include "th02/session.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -39,8 +38,7 @@ typedef struct {
 typedef enum {
     STAGE_RUNNING,
     STAGE_INPUT,
-    STAGE_PAUSE_INPUT,
-    STAGE_PAUSE_FRAME,
+    STAGE_PAUSED,
     STAGE_FRAME_WAIT,
     STAGE_EXTERNAL,
     STAGE_QUIT,
@@ -149,25 +147,6 @@ static void M_BeginLoop(void)
     Background_ClearPageLines();
 }
 
-static STAGE_EVENT M_Pause(const uint16_t keys)
-{
-    const PAUSE_EVENTS events = Pause_Update(keys);
-    const PAUSE_RESULT result = events.result;
-    Stage_SetKeys(events.keys);
-    if (result == PAUSE_FRAME) {
-        Wait_ResetFrame();
-        return m_Gameplay.loop.wait = STAGE_PAUSE_FRAME;
-    }
-    if (result == PAUSE_INPUT) {
-        return m_Gameplay.loop.wait = STAGE_PAUSE_INPUT;
-    }
-    if (result == PAUSE_QUIT) {
-        Stage_Quit();
-    }
-    m_Gameplay.loop.phase = STAGE_TICK_FINISH;
-    return m_Gameplay.loop.wait = STAGE_RUNNING;
-}
-
 // Each tick phase below returns STAGE_RUNNING to go on to the next phase in
 // the same step, or the event that ends the step.
 static STAGE_EVENT M_BeginTick(void)
@@ -270,23 +249,8 @@ static STAGE_EVENT M_UpdateEntities(void)
         m_Gameplay.loop.phase = STAGE_TICK_FINISH;
         return STAGE_RUNNING;
     }
-    Pause_Begin(&m_Gameplay.assets.pause, g_Stage->world.keys);
     m_Gameplay.loop.phase = STAGE_TICK_PAUSE;
-    return M_Pause(0);
-}
-
-static STAGE_EVENT M_UpdatePause(const uint16_t keys)
-{
-    uint16_t pause_keys = 0;
-    if (m_Gameplay.loop.wait == STAGE_PAUSE_FRAME) {
-        if (g_WaitVSync->count1 < 1) {
-            return STAGE_PAUSE_FRAME;
-        }
-    } else if (m_Gameplay.loop.wait == STAGE_PAUSE_INPUT) {
-        Stage_SetKeys(keys);
-        pause_keys = keys;
-    }
-    return M_Pause(pause_keys);
+    return m_Gameplay.loop.wait = STAGE_PAUSED;
 }
 
 static STAGE_EVENT M_FinishTick(void)
@@ -374,7 +338,7 @@ static STAGE_EVENT M_Step(const uint16_t keys)
             event = M_UpdateEntities();
             break;
         case STAGE_TICK_PAUSE:
-            event = M_UpdatePause(keys);
+            event = STAGE_PAUSED;
             break;
         case STAGE_TICK_FINISH:
             event = M_FinishTick();
@@ -527,7 +491,6 @@ void Gameplay_Begin(
     m_Gameplay.source_assets = assets;
     m_Gameplay.fix_bomb_transition_overread = fix_bomb_transition_overread;
     m_Gameplay.bomb_transition_tail = bomb_transition_tail;
-    Pause_Init();
     Score_Init();
     Player_Init();
     Effects_InitSparks();
@@ -600,7 +563,7 @@ void Gameplay_EndCredit(const bool resume)
     m_Gameplay.phase = GAMEPLAY_CONTINUE_COVER;
 }
 
-GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
+static GAMEPLAY_RESULT M_Update(const INPUT_SAMPLE *const input)
 {
     ASSERT(m_Gameplay.phase != GAMEPLAY_READY);
     if (m_Gameplay.phase == GAMEPLAY_DONE
@@ -644,7 +607,7 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
     }
     const uint16_t keys = Input_Sense(input);
     STAGE_EVENT event = M_Step(keys);
-    while (event == STAGE_INPUT || event == STAGE_PAUSE_INPUT) {
+    while (event == STAGE_INPUT) {
         event = M_Step(keys);
     }
     if (event == STAGE_QUIT || event == STAGE_NEXT) {
@@ -653,9 +616,30 @@ GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *const input)
     return M_Result();
 }
 
+GAMEPLAY_EVENTS Gameplay_Update(const INPUT_SAMPLE *const input)
+{
+    const GAMEPLAY_RESULT result = M_Update(input);
+    const bool paused = m_Gameplay.loop.wait == STAGE_PAUSED;
+    return (GAMEPLAY_EVENTS) {
+        .result = result,
+        .paused = paused,
+        .keys = paused ? g_Stage->world.keys : 0,
+    };
+}
+
+void Gameplay_Resume(const bool quit, const uint16_t keys)
+{
+    ASSERT(m_Gameplay.loop.wait == STAGE_PAUSED);
+    Stage_SetKeys(keys);
+    if (quit) {
+        Stage_Quit();
+    }
+    m_Gameplay.loop.phase = STAGE_TICK_FINISH;
+    m_Gameplay.loop.wait = STAGE_RUNNING;
+}
+
 void Gameplay_End(void)
 {
     Heap_End();
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
-    Pause_Init();
 }

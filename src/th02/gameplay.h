@@ -1,7 +1,7 @@
 #pragma once
 
-// The gameplay loop: running a stage from entry to its boss, pause, demo
-// playback and continues.
+// The gameplay loop: running a stage from entry to its boss, demo playback
+// and continues.
 
 #include "th02/assets/data.h"
 #include "th02/assets/sprites.h"
@@ -17,6 +17,14 @@ typedef enum {
     GAMEPLAY_DEMO_END,
     GAMEPLAY_ENDING,
 } GAMEPLAY_RESULT;
+
+// A paused frame holds gameplay until Gameplay_Resume; keys are the ones
+// the pause menu opens with.
+typedef struct {
+    GAMEPLAY_RESULT result;
+    bool paused;
+    uint16_t keys;
+} GAMEPLAY_EVENTS;
 
 // Starts a run; keep session and assets alive until done. Without the
 // bomb overread fix, a complete 72-byte tail is required.
@@ -36,7 +44,12 @@ void Gameplay_EndCredit(bool resume);
 
 // Runs one frame after Wait_VSync. ENDING follows the final boss's
 // dialogue; Extra returns CLEAR and shows its ending after the bonus.
-GAMEPLAY_RESULT Gameplay_Update(const INPUT_SAMPLE *input);
+// Stops at a pause request with paused set.
+GAMEPLAY_EVENTS Gameplay_Update(const INPUT_SAMPLE *input);
+
+// Continues the frame a pause interrupted with the keys the pause left; a
+// quit finishes that frame before the run ends.
+void Gameplay_Resume(bool quit, uint16_t keys);
 
 // Drops the borrowed session and assets.
 void Gameplay_End(void);
