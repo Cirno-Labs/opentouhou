@@ -116,6 +116,72 @@ TEST(extra_appearance_clips_a_whole_column_at_the_screen_boundary)
     Arena_Free(&arena);
 }
 
+TEST(kotohime_beams_clip_whole_columns_at_both_screen_edges)
+{
+    ARENA arena;
+    Arena_Init(&arena, "TH03 Kotohime clipping test", 2 * 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    uint8_t *const pixels = Arena_Alloc(&arena, 320 * 128);
+    memset(pixels, 3, 320 * 128);
+    const PI_IMAGE normal = { .width = 320, .height = 16, .pixels = pixels };
+    const PI_IMAGE extra = { .width = 320, .height = 128, .pixels = pixels };
+    uint8_t *const frame_pixels = Arena_Alloc(&arena, 640 * 48);
+    memset(frame_pixels, 0, 640 * 48);
+    const PI_IMAGE frame = { .width = 640,
+                             .height = 48,
+                             .pixels = frame_pixels };
+    for (uint8_t owner = 0; owner < 2; owner++) {
+        for (uint8_t special = 0; special < 2; special++) {
+            M_Begin(CHARACTER_KOTOHIME);
+            if (special != 0) {
+                Extra_AddSpecial(owner, m_Center, 0, 0, &m_Input.frame);
+            } else {
+                Extra_Add(owner, m_Center, &m_Input.frame);
+            }
+            const uint8_t other = owner ^ 1;
+            int16_t shift[2] = { 160, -160 };
+            int32_t first = -1;
+            for (uint16_t tick = 0; tick < 240 && first < 0; tick++) {
+                m_Input.frame.result_frame = tick;
+                Bullets_BeginUpdate();
+                Collision_Clear();
+                Extra_Update(owner, &m_Input);
+                Video_Clear();
+                Extra_Draw(owner, &normal, &extra, &frame, shift);
+                for (int32_t pixel = 0; pixel < 128000; pixel++) {
+                    if (g_Video->pages[0][pixel] != 0) {
+                        first = pixel;
+                        break;
+                    }
+                }
+            }
+            CHECK(first >= 0);
+            const int32_t left = first % 640;
+            const int32_t top = first / 640;
+            const int32_t width = special != 0 ? 64 : 32;
+            const int32_t height = special != 0 ? 32 : 16;
+            const int16_t centered_shift = shift[other];
+            for (uint8_t edge = 0; edge < 2; edge++) {
+                const int32_t target = edge == 0 ? -1 : 639 - width;
+                shift[other] = centered_shift + target - left;
+                Video_Clear();
+                Extra_Draw(owner, &normal, &extra, &frame, shift);
+                for (int32_t y = 0; y < 200; y++) {
+                    for (int32_t x = 0; x < 640; x++) {
+                        const int32_t start = edge == 0 ? 15 : target;
+                        const uint8_t expected = y >= top && y < top + height
+                                && x >= start && x < start + width - 16
+                            ? 3
+                            : 0;
+                        CHECK_EQ_INT(g_Video->pages[0][y * 640 + x], expected);
+                    }
+                }
+            }
+        }
+    }
+    Arena_Free(&arena);
+}
+
 TEST(extras_consume_real_shots_and_guard_banner_and_negative_target_y)
 {
     M_Begin(0);
