@@ -1,5 +1,5 @@
 #include "th03/audio.h"
-#include "th03/bosses/strategy.h"
+#include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/extra.h"
 #include "th03/player.h"
