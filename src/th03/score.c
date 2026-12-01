@@ -137,7 +137,7 @@ bool Score_Draw(SESSION *const session, const TEXT_GLYPH gaiji[256])
     if (m_Score.extends >= m_Score.digits[0][6]) {
         return false;
     }
-    session->lives++;
+    Session_AddLife(session);
     Hud_DrawLives(gaiji, session->lives);
     m_Score.extends++;
     if (m_Score.extends >= 2) {

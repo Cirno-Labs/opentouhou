@@ -80,3 +80,44 @@ void Session_BeginDemo(SESSION *session);
 // next opponent player one. Returns SESSION_MATCH_OVER outside story
 // mode or after player zero loses.
 SESSION_ROUTE Session_NextScene(SESSION *session);
+
+void Session_Reseed(SESSION *session, uint32_t seed);
+void Session_AdvanceSeed(SESSION *session);
+
+// Gives both players character ID 1 before a versus selection.
+void Session_ResetCharacters(SESSION *session);
+
+// Moves a player's character ID to the other palette bank of the same
+// character; palette is the bank the ID is in now.
+void Session_SwitchPalette(SESSION *session, uint8_t player, uint8_t palette);
+
+// Flips fast_title and returns its previous value, so the title
+// alternates between its full and its fast entrance.
+bool Session_FlipFastTitle(SESSION *session);
+
+void Session_RecordWinner(SESSION *session, uint8_t winner);
+void Session_AddLife(SESSION *session);
+void Session_LoseLife(SESSION *session);
+void Session_UseCredit(SESSION *session);
+
+// Steps back one stage and restores two lives to replay it after a
+// continue.
+void Session_Continue(SESSION *session);
+
+// Cycles the rank by delta through its four values.
+void Session_ChangeRank(SESSION *session, int8_t delta);
+
+// Switches music between on and off.
+void Session_ToggleMusic(SESSION *session);
+
+// Marks whether the scores screen only shows the table; a view sets stage
+// 255, which no run reaches.
+void Session_ShowScores(SESSION *session, bool view);
+
+void Session_AdvanceStage(SESSION *session);
+
+// Marks the story as finished by setting stage 99.
+void Session_FinishStory(SESSION *session);
+
+// Leaves a versus mode for no mode; other modes stay.
+void Session_CancelVersus(SESSION *session);

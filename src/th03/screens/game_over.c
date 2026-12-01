@@ -152,8 +152,7 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
             case GAME_OVER_CHOICE_OUT:
                 M_Background(&m_GameOver.assets->over);
                 Audio_StopSong();
-                m_GameOver.session->stage--;
-                m_GameOver.session->lives = 2;
+                Session_Continue(m_GameOver.session);
                 if (m_GameOver.selected) {
                     m_GameOver.result = GAME_OVER_RESUME;
                     m_GameOver.phase = GAME_OVER_DONE;
@@ -194,7 +193,7 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
             m_GameOver.confirm_locked &= confirm;
             if (confirm && !m_GameOver.confirm_locked) {
                 if (m_GameOver.selected) {
-                    m_GameOver.session->credits--;
+                    Session_UseCredit(m_GameOver.session);
                     Draw_BoxFill(&m_Screen, 576, 371, 592, 387, 0);
                     M_Credits();
                 }

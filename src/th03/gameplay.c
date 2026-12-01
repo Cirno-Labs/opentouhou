@@ -268,7 +268,7 @@ static void M_Retry(void)
     }
     Video_AccessPage(0);
     Video_ShowPage(1);
-    m_Gameplay.session->seed = m_Gameplay.frame;
+    Session_Reseed(m_Gameplay.session, m_Gameplay.frame);
     m_Gameplay.round++;
     M_Round(true);
     Background_ResetVelocity();
@@ -401,7 +401,7 @@ static void M_Update(
                         m_Gameplay.defeat = DEFEAT_BANNER;
                         const uint8_t winner = p ^ 1;
                         m_Gameplay.wins[winner]++;
-                        m_Gameplay.session->winner = winner;
+                        Session_RecordWinner(m_Gameplay.session, winner);
                         m_Gameplay.result_frame = 0;
                         Hud_DrawWins(
                             m_Gameplay.assets->gaiji, winner,
@@ -416,7 +416,7 @@ static void M_Update(
 
 static void M_Exit(const GAMEPLAY_RESULT result)
 {
-    m_Gameplay.session->seed = m_Gameplay.frame;
+    Session_Reseed(m_Gameplay.session, m_Gameplay.frame);
     m_Gameplay.result = result;
     m_Gameplay.phase = GAMEPLAY_DONE;
 }
@@ -492,7 +492,7 @@ static bool M_Draw(void)
                 M_Exit(GAMEPLAY_COMPLETE);
             } else {
                 if (story) {
-                    m_Gameplay.session->lives--;
+                    Session_LoseLife(m_Gameplay.session);
                 }
                 M_Retry();
             }

@@ -212,7 +212,7 @@ static void M_FinishFlash(void)
     SESSION *const session = m_Selection.session;
     if (state->confirmed[1 - player]
         && session->paletted[0] == session->paletted[1]) {
-        session->paletted[player] += m_Selection.palette == 0 ? 1 : -1;
+        Session_SwitchPalette(session, player, m_Selection.palette);
     }
     if (state->confirmed[1 - player]) {
         state->fade = 0;
@@ -411,7 +411,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
             Video_ShowPage(m_Selection.shown);
             Draw_BoxFill(&m_Screen, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, 0);
             state->fade++;
-            m_Selection.session->seed++;
+            Session_AdvanceSeed(m_Selection.session);
             state->phase = SELECTION_RENDER;
             break;
         case SELECTION_COMPLETE:

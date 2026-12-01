@@ -84,11 +84,9 @@ void Title_Begin(
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Palette_SetTone(0);
-    if (session->fast_title) {
-        session->fast_title = false;
+    if (Session_FlipFastTitle(session)) {
         M_Fast();
     } else {
-        session->fast_title = true;
         m_Title.shifts[0] = 2;
         M_TitlePage(1, 0);
         M_TitlePage(0, 2);

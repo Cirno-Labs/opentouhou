@@ -226,10 +226,7 @@ static void M_Scores(const bool view)
 {
     Audio_StopSong();
     Shell_RequestSaveSettings();
-    m_Program.session.show_scores = view;
-    if (view) {
-        m_Program.session.stage = 255;
-    }
+    Session_ShowScores(&m_Program.session, view);
     if (m_Program.program != PROGRAM_MAINL) {
         Wait_BeginProgram(&m_Program.clock);
         memset(&m_Program.input, 0, sizeof(m_Program.input));
@@ -446,7 +443,7 @@ static bool M_Tick(const void *const input)
         const ENDING_EVENTS events = Ending_Update(&frame);
         sensed = events.sensed;
         if (events.complete) {
-            m_Program.session.stage = 99;
+            Session_FinishStory(&m_Program.session);
             M_Scores(false);
             sensed = false;
         }
@@ -526,7 +523,7 @@ static bool M_Tick(const void *const input)
             Audio_StopSong();
             Gameplay_End();
             if (events.result == GAMEPLAY_COMPLETE) {
-                m_Program.session.stage++;
+                Session_AdvanceStage(&m_Program.session);
             }
             if (events.result == GAMEPLAY_COMPLETE) {
                 M_PostMatch(&frame);
@@ -542,9 +539,7 @@ static bool M_Tick(const void *const input)
             M_StageIntro(true);
             sensed = false;
         } else if (events.cancelled) {
-            if (m_Program.session.mode >= SESSION_VERSUS_CPU) {
-                m_Program.session.mode = SESSION_NONE;
-            }
+            Session_CancelVersus(&m_Program.session);
             if (m_Program.opening_started) {
                 Opening_Return();
                 m_Program.scene = PROGRAM_TITLE_MENU;

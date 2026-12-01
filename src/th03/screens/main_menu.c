@@ -29,9 +29,9 @@ static void M_Adjust(
     MAIN_MENU_EVENTS *const events)
 {
     if (m_Menu.selection == 0) {
-        session->options.rank = (session->options.rank + 4 + delta) % 4;
+        Session_ChangeRank(session, delta);
     } else if (m_Menu.selection == 1 && music_available) {
-        session->options.music = session->options.music == 0 ? 1 : 0;
+        Session_ToggleMusic(session);
         events->music_toggles++;
     }
 }
