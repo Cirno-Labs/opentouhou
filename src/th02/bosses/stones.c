@@ -1,5 +1,3 @@
-#include "th02/bosses/stones.h"
-
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bosses/boss.h"

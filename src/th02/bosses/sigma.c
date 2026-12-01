@@ -1,5 +1,3 @@
-#include "th02/bosses/sigma.h"
-
 #include "th02/assets/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
