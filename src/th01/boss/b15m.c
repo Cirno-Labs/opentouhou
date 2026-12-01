@@ -705,7 +705,7 @@ static bool M_Entrance(const B15M_ASSETS *const assets, const PTN *const miko)
         }
         m_B15M.entrance_waiting = false;
     }
-    for (;;) {
+    while (true) {
         m_B15M.hit.frame = Math16_Wrap(m_B15M.hit.frame + 1);
         if (m_B15M.entrance_stage == 0) {
             for (int32_t i = 0; i < 2; i++) {

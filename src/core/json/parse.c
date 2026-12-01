@@ -119,7 +119,7 @@ static RESULT M_FailExpected(
 
 static RESULT M_SkipSpace(PARSER *const parser)
 {
-    for (;;) {
+    while (true) {
         const int c = M_Peek(parser, 0);
         if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
             parser->offset++;
@@ -300,7 +300,7 @@ static RESULT M_ParseString(
     const uint8_t quote = parser->text[parser->offset];
     parser->offset++;
     *size = 0;
-    for (;;) {
+    while (true) {
         if (parser->offset >= parser->size) {
             return M_Fail(parser, start, "unterminated string");
         }
@@ -418,7 +418,7 @@ static size_t M_TakeDigits(
     bool *const overflow)
 {
     size_t count = 0;
-    for (;;) {
+    while (true) {
         const int c = M_Peek(parser, 0);
         int digit = M_HexDigit(c);
         if (base == 10 && !M_IsDigit(c)) {

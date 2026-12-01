@@ -399,7 +399,7 @@ static M_STEP M_RunScript(M_ENDING *const ending)
         int32_t length = 0;
         size_t start = 0;
         uint8_t text[ENDING_HALF_BYTES + 6] = {};
-        for (;;) {
+        while (true) {
             if (ending->cursor >= ending->script.size) {
                 return M_STEP_END;
             }

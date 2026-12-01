@@ -403,7 +403,7 @@ static bool M_ResumeEntrance(
     if (!Wait_Ready(&m_B20J.wait, 0)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         switch (m_B20J.entrance_stage) {
         case B20J_ENTRANCE_SCROLL:
             m_B20J.entrance_stage = B20J_ENTRANCE_SCROLL_STEP;
@@ -1178,7 +1178,7 @@ static bool M_Death(const B20J_ASSETS *const assets)
     if (!Wait_Ready(&m_B20J.wait, 0)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         switch (m_B20J.defeat_stage) {
         case B20J_DEFEAT_KUJI:
             if (m_B20J.animation_frame > 15) {

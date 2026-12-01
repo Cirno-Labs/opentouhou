@@ -112,7 +112,7 @@ void GameOver_Resume(void)
 
 GAME_OVER_RESULT GameOver_Update(const uint16_t keys)
 {
-    for (;;) {
+    while (true) {
         switch (m_GameOver.phase) {
         case GAME_OVER_COVER:
             if (!Hud_UpdateWipe(&m_GameOver.wipe)) {

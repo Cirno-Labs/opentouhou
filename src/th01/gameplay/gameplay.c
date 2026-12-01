@@ -25,7 +25,7 @@ const GAMEPLAY_ASSETS *g_GameplayAssets;
 static GAMEPLAY_REQUEST M_Run(
     const TH01_INPUT *const raw, const uint64_t host_tick)
 {
-    for (;;) {
+    while (true) {
         bool next = false;
         switch (g_Gameplay.sequence) {
         case GAMEPLAY_SEQUENCE_STAGE:

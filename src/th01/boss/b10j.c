@@ -835,7 +835,7 @@ static void M_Hit(const B10J_ASSETS *const assets, const PTN *const miko)
 
 static bool M_Entrance(const B10J_ASSETS *const assets, const PTN *const miko)
 {
-    for (;;) {
+    while (true) {
         if (m_B10J.entrance_waiting) {
             if (!VSyncIrq_DelayReady(2)) {
                 return false;

@@ -302,7 +302,7 @@ bool Bonus_Resume(
     const BONUS_STAGE_ASSETS *const stage, const GAME_TEXT_FONT *const font,
     const TH01_INPUT *const raw)
 {
-    for (;;) {
+    while (true) {
         switch (m_Bonus.run.phase) {
         case BONUS_DONE:
             return true;
@@ -400,7 +400,7 @@ bool Bonus_ResumeTotal(
     const BONUS_TOTAL_ASSETS *const assets, const TH01_INPUT *const raw,
     const uint64_t host_tick)
 {
-    for (;;) {
+    while (true) {
         switch (m_Total.phase) {
         case BONUS_TOTAL_DONE:
             return true;

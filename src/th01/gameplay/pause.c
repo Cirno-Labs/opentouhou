@@ -29,7 +29,7 @@ static void M_PauseDraw(const bool quit)
 
 static bool M_PausePoll(const TH01_INPUT *const raw, const bool quit)
 {
-    for (;;) {
+    while (true) {
         if (g_Gameplay.waiting && !VSyncIrq_DelayReady(1)) {
             return false;
         }

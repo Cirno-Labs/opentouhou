@@ -41,7 +41,7 @@ static RESULT M_ReadFormations(
                 "Too many formation scripts");
             formation->script = (uint8_t)*script_count;
             STAGE_SCRIPT *const script = &scripts[(*script_count)++];
-            for (;;) {
+            while (true) {
                 FAIL_IF(
                     script->size >= STAGE_DATA_SCRIPT_SIZE,
                     "Formation script is too long");

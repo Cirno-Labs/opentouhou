@@ -2049,7 +2049,7 @@ static bool M_ResumeEntrance(
     if (!Wait_Ready(&m_B20M.wait, tick)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         switch (m_B20M.sequence_stage) {
         case B20M_ENTRANCE_SCROLL:
             if (m_B20M.scroll_line < 0) {
@@ -2112,7 +2112,7 @@ static bool M_RingEntrance(const B20M_ASSETS *const assets, const uint64_t tick)
     if (!Wait_Ready(&m_B20M.wait, tick)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         m_B20M.status.frame = Math16_Wrap(m_B20M.status.frame + 1);
         bool finish = false;
         if (m_B20M.status.frame == 1) {
@@ -2177,7 +2177,7 @@ static bool M_Transform(const B20M_ASSETS *const assets, const uint64_t tick)
     if (!Wait_Ready(&m_B20M.wait, tick)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         switch (m_B20M.sequence_stage) {
         case B20M_TRANSFORM_SHAKE:
             m_B20M.status.frame = Math16_Wrap(m_B20M.status.frame + 1);
@@ -2259,7 +2259,7 @@ static bool M_Defeat(const B20M_ASSETS *const assets, const uint64_t tick)
     if (!Wait_Ready(&m_B20M.wait, tick)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         switch (m_B20M.sequence_stage) {
         case B20M_DEFEAT_SHAKE:
             m_B20M.status.frame = Math16_Wrap(m_B20M.status.frame + 1);

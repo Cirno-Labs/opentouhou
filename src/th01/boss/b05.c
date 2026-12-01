@@ -301,7 +301,7 @@ static void M_Cross(void)
 
 static bool M_Entrance(void)
 {
-    for (;;) {
+    while (true) {
         if (m_B05.pending == B05_ENTRANCE_DELAY) {
             if (!VSyncIrq_DelayReady(1)) {
                 return false;

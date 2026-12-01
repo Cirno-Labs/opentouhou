@@ -484,7 +484,7 @@ static void M_BitClear(const int bit)
     const uint32_t base = (clip->top + first) * 80;
     const int16_t left = position.x / 8 - (position.x % 8 < 0);
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
-    for (;;) {
+    while (true) {
         for (unsigned col = 0; col < 6; col++) {
             // Charging aliases the contiguous B/R/G address ranges.
             Draw_MaskByte(base + offset, 255, 0);

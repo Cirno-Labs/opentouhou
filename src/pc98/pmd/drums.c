@@ -144,7 +144,7 @@ RESULT SsgEffects_LoadTable(SSG_EFFECT_BANK *const out)
     }
     for (uint8_t i = 0; i < bank.count; i++) {
         size_t position = bank.offsets[i];
-        for (;;) {
+        while (true) {
             FAIL_IF(position >= size, "Missing SSG effect terminator");
             if (m_Table[position] == 255) {
                 break;

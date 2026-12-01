@@ -28,7 +28,7 @@ RESULT Bgm_ReadList(
     *out = (BGM_LIST) { .allocator = allocator };
     const size_t start = Reader_Tell(reader);
     int32_t count = 0;
-    for (;;) {
+    while (true) {
         FAIL_IF(
             Reader_Remaining(reader) == 0, "%s has no end entry",
             BGM_LIST_PATH);

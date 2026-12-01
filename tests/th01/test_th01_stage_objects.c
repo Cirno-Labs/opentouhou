@@ -271,7 +271,7 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
         }
         allocated.saved_vsync = (VSYNC_COUNTERS) {};
         VSyncIrq_Reset();
-        for (;;) {
+        while (true) {
             M_Use(&allocated);
             if (StageObjects_ResumeEntrance(&allocated.sprites)) {
                 break;

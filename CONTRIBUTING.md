@@ -79,6 +79,7 @@ Rules:
 - Reset a global or module variable with `memset`, then assign its
   non-zero fields, never with a compound literal: MinGW builds the
   literal on the stack, and a large struct overflows it.
+- An endless loop is `while (true)`, never `for (;;)` or `while (1)`.
 - One declaration per statement: `int16_t x;` and `int16_t y;`, never
   `int16_t x, y;`.
 - A quoted include names a file in `src/` from `src/`

@@ -2226,7 +2226,7 @@ restart:
     if (M_StartPeriodic(enemy)) {
         pc = state->pc;
     }
-    for (;;) {
+    while (true) {
         if (state->wait.current > 0) {
             Timer_SubAt(&state->wait, 1, g_GameSpeed);
             Timer_SubAt(&state->timer, 1, g_GameSpeed);

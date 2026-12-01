@@ -2368,7 +2368,7 @@ restart:
         M_Interrupt(enemy, pc);
         goto restart;
     }
-    for (;;) {
+    while (true) {
         M_INSTR *const instr = M_GetInstr(state, pc);
         if (state->timer.current != instr->time) {
             break;

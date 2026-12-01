@@ -455,7 +455,7 @@ void Scores_BeginEntry(
 
 SCORES_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *const input)
 {
-    for (;;) {
+    while (true) {
         switch (m_Entry.events.result) {
         case SCORES_ENTRY_INPUT:
             m_Entry.events = M_MenuStep(Input_Sense(input));

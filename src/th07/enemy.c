@@ -252,7 +252,7 @@ static void M_RunTimeline(const int32_t index)
 {
     const ECL_TIMELINE_ENTRY *const timeline = Ecl_GetTimeline(index);
     TIMER *const time = &g_Enemies.timelines[index].time;
-    for (;;) {
+    while (true) {
         const ECL_TIMELINE_ENTRY *const entry =
             &timeline[g_Enemies.timelines[index].index];
         if (entry->time < 0) {

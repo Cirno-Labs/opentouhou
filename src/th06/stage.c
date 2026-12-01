@@ -61,7 +61,7 @@ static RESULT M_ReadObject(
     object->pos = M_ReadVec3(reader);
     object->size = M_ReadVec3(reader);
     const size_t quads = Reader_Tell(reader);
-    for (;;) {
+    while (true) {
         const int16_t type = Reader_ReadI16(reader);
         const int16_t size = Reader_ReadI16(reader);
         FAIL_IF(Reader_Failed(reader), "a quad list runs past the file");
@@ -258,7 +258,7 @@ static void M_StepObjects(void)
 // original does: the camera and the clock look at that one.
 static const STAGE_INSTR *M_RunScript(void)
 {
-    for (;;) {
+    while (true) {
         const STAGE_INSTR *const instr =
             &g_Stage.data.script[g_Stage.script.index];
         const bool due = g_Stage.script.time.current >= instr->frame;

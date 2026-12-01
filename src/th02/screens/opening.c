@@ -87,7 +87,7 @@ static void M_Delay(const uint16_t frames)
 
 static bool M_Title(void)
 {
-    for (;;) {
+    while (true) {
         const TITLE_EVENTS events = Title_Update();
         m_Opening.last_demo = events.demo_num;
         if (events.wait == TITLE_WAIT_FRAMES) {
@@ -150,7 +150,7 @@ static void M_FadeWait(void)
 
 static MAIN_MENU_EVENTS M_Shots(const uint16_t keys)
 {
-    for (;;) {
+    while (true) {
         const SHOT_SELECT_EVENTS events = ShotSelect_Update(keys);
         if (events.wait == SHOT_SELECT_FRAME) {
             M_Delay(1);

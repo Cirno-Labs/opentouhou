@@ -353,7 +353,7 @@ MUSIC_ROOM_EVENTS MusicRoom_Update(const uint16_t keys)
             ? MUSIC_ROOM_EXIT_RELEASE
             : MUSIC_ROOM_RELEASE;
     }
-    for (;;) {
+    while (true) {
         if (m_Room.phase == MUSIC_ROOM_EXIT_RELEASE) {
             if (keys != 0) {
                 return M_Animate();

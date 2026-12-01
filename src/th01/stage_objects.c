@@ -218,7 +218,7 @@ bool StageObjects_ResumeEntrance(const PTN *const sprites)
     if (m_StageObjects.entrance_waiting && !VSyncIrq_DelayReady(1)) {
         return false;
     }
-    for (;;) {
+    while (true) {
         int32_t done = 0;
         for (int32_t i = 0; i < m_StageObjects.card_count; i++) {
             STAGE_CARD *const card = &m_StageObjects.cards[i];
