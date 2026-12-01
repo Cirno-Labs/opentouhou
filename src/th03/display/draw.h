@@ -32,8 +32,10 @@ void Draw_BoxFill(
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
 
-// Draws an outline; radius zero draws nothing. A clipped lower half
-// excludes the clip's bottom row.
+// Draws an outline with a physical center and clip, and a horizontal pixel
+// radius. Halves each generated vertical offset in 200-line mode.
+// Radius zero draws nothing. A clipped lower half excludes the clip's
+// bottom row; clipping classification uses the unscaled radius.
 void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 void Draw_Triangle(

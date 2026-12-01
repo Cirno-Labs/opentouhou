@@ -6,6 +6,11 @@
 
 static const CLIP m_Clip = { 16, 8, 303, 191 };
 
+static const char m_Circle200[9][10] = {
+    "###......", "...###...", "......##.", ".......##", "........#",
+    ".......##", "......##.", "...###...", "###......",
+};
+
 static void M_Init(ARENA *const arena)
 {
     Arena_Init(arena, "TH03 drawing test", 2 * 1024 * 1024);
@@ -57,6 +62,22 @@ TEST(circles_and_filled_edges_keep_their_original_bottom_rules)
     CHECK_EQ_INT(M_Pixel(50, 191), 9);
     CHECK_EQ_INT(M_Pixel(51, 191), 9);
     CHECK_EQ_INT(M_Pixel(50, 192), 0);
+    Arena_Free(&arena);
+}
+
+TEST(circles_halve_vertical_offsets_in_200_line_mode)
+{
+    ARENA arena;
+    M_Init(&arena);
+    Video_SetMode(VIDEO_200_LINES);
+    Draw_Circle(&m_Clip, (MATH16_VECTOR) { 16, 68 }, 8, 13);
+    for (int32_t y = 0; y < VIDEO_HEIGHT; y++) {
+        for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
+            const bool dot = x >= 16 && x <= 24 && y >= 64 && y <= 72
+                && m_Circle200[y - 64][x - 16] == '#';
+            CHECK_EQ_INT(M_Pixel(x, y), dot ? 13 : 0);
+        }
+    }
     Arena_Free(&arena);
 }
 
