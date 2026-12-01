@@ -90,6 +90,32 @@ TEST(all_nine_families_reach_visible_attack_frames)
     Arena_Free(&arena);
 }
 
+TEST(extra_appearance_clips_a_whole_column_at_the_screen_boundary)
+{
+    ARENA arena;
+    Arena_Init(&arena, "TH03 Extra clipping test", 2 * 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    uint8_t *const pixels = Arena_Alloc(&arena, 320 * 144);
+    memset(pixels, 0, 320 * 144);
+    const PI_IMAGE normal = { .width = 320, .height = 16, .pixels = pixels };
+    const PI_IMAGE extra = { .width = 320, .height = 144, .pixels = pixels };
+    uint8_t *const frame_pixels = Arena_Alloc(&arena, 640 * 48);
+    memset(frame_pixels, 2, 640 * 48);
+    const PI_IMAGE frame = { .width = 640,
+                             .height = 48,
+                             .pixels = frame_pixels };
+    M_Begin(CHARACTER_MARISA);
+    Extra_AddSpecial(0, (MATH16_VECTOR) { 4464, 5888 }, 0, 0, &m_Input.frame);
+    Extra_Draw(0, &normal, &extra, &frame, m_Input.frame.foreground_shift);
+    for (size_t y = 0; y < 200; y++) {
+        for (size_t x = 0; x < 640; x++) {
+            const uint8_t expected = y >= 180 && x >= 591 && x <= 622 ? 2 : 0;
+            CHECK_EQ_INT(g_Video->pages[0][y * 640 + x], expected);
+        }
+    }
+    Arena_Free(&arena);
+}
+
 TEST(extras_consume_real_shots_and_guard_banner_and_negative_target_y)
 {
     M_Begin(0);
