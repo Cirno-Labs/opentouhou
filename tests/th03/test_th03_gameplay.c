@@ -371,30 +371,38 @@ static void M_DefeatPlayerZero(FIXTURE *const fixture)
 
 TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
 {
-    FIXTURE fixture;
-    M_Init(&fixture);
-    Gameplay_End();
-    Session_BeginStory(&fixture.session);
-    fixture.session.paletted[1] = 3;
-    m_Paused = false;
-    CHECK(Result_Ignore(Gameplay_Begin(
-        &fixture.session, &fixture.pictures, &fixture.assets,
-        &fixture.pictures.enemies[0], &fixture.clock)));
-    CHECK_EQ_INT(m_MusicStarts, 2);
-    M_DefeatPlayerZero(&fixture);
-    const INPUT_FRAME none = {};
-    M_Run(&none);
-    for (uint16_t edge = 0; edge < 600 && fixture.session.lives == 2; edge++) {
-        CHECK_EQ_INT(M_Edge(&fixture, none).result, GAMEPLAY_RUNNING);
+    for (uint8_t warmup = 0; warmup < 2; warmup++) {
+        FIXTURE fixture;
+        M_Init(&fixture);
+        Gameplay_End();
+        Session_BeginStory(&fixture.session);
+        fixture.session.paletted[1] = 3;
+        m_Paused = false;
+        CHECK(Result_Ignore(Gameplay_Begin(
+            &fixture.session, &fixture.pictures, &fixture.assets,
+            &fixture.pictures.enemies[0], &fixture.clock)));
+        CHECK_EQ_INT(m_MusicStarts, 2);
+        const INPUT_FRAME none = {};
+        if (warmup != 0) {
+            M_Edge(&fixture, none);
+        }
+        M_DefeatPlayerZero(&fixture);
+        M_Run(&none);
+        for (uint16_t edge = 0; edge < 600 && fixture.session.lives == 2;
+             edge++) {
+            CHECK_EQ_INT(M_Edge(&fixture, none).result, GAMEPLAY_RUNNING);
+        }
+        CHECK_EQ_INT(fixture.session.lives, 1);
+        CHECK_EQ_INT(m_MusicStarts, 2);
+        CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
+        CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
+        CHECK_EQ_INT(Player_GetCenter(0).x, 2304);
+        CHECK(!Hud_IsCovered());
+        CHECK_EQ_INT(g_Palette->tone, 100);
+        CHECK_EQ_INT(g_Video->visible_page, 0);
+        CHECK_EQ_INT(g_Video->drawing_page, 1);
+        M_Close(&fixture);
     }
-    CHECK_EQ_INT(fixture.session.lives, 1);
-    CHECK_EQ_INT(m_MusicStarts, 2);
-    CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
-    CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
-    CHECK_EQ_INT(Player_GetCenter(0).x, 2304);
-    CHECK(!Hud_IsCovered());
-    CHECK_EQ_INT(g_Palette->tone, 100);
-    M_Close(&fixture);
 }
 
 TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
