@@ -153,7 +153,7 @@ void Effects_AddRotatingQuad(
 {
     BURST *const burst = M_AddBurst(player, center, foreground_shift, 162, -10);
     burst->kind = BURST_QUAD;
-    burst->angle = (uint8_t)Random_Ring(random);
+    burst->angle = (uint8_t)Random_RingU16(random);
 }
 
 void Effects_UpdateBursts(void)

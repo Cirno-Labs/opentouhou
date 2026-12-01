@@ -113,7 +113,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetAnimated(true);
         }
         if (boss->frame == 64) {
-            Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
+            Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
             Bullets_SetPattern(BULLET_RING32);
             Bullets_SetOrigin(other, center);
             Bullets_SetSpeed(32);
@@ -157,8 +157,9 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode >= 14 && s->mode <= 17) {
         Boss_MoveSine(boss);
         if (boss->frame == 1) {
-            m_Angles[2] = (Random_Ring(tick->random) & 1) ? 7 : (uint8_t)(-7);
-            m_Angles[3] = (uint8_t)(Random_Ring(tick->random));
+            m_Angles[2] =
+                (Random_RingU16(tick->random) & 1) ? 7 : (uint8_t)(-7);
+            m_Angles[3] = (uint8_t)(Random_RingU16(tick->random));
         }
         if ((boss->frame % 2) == 0) {
             Bullets_SetOrigin(other, Boss_Orbit(s->center, m_Angles[3], 768));

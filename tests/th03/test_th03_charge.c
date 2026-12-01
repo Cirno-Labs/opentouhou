@@ -131,8 +131,8 @@ TEST(ellen_reuses_the_previous_velocity_on_the_first_active_tick)
 {
     M_Begin(3);
     RANDOM expected = m_Random;
-    Random_Ring(&expected);
-    const uint8_t angle = (uint8_t)Random_Ring(&expected);
+    Random_RingU16(&expected);
+    const uint8_t angle = (uint8_t)Random_RingU16(&expected);
     Charge_AddHyper(0, m_Center, &m_Random);
     Charge_AddHyper(0, m_Center, &m_Random);
     M_Update();

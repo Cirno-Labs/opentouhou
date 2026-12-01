@@ -201,7 +201,7 @@ static void M_Knockback(const uint8_t index, RANDOM *const random)
     PLAYER *const player = &m_Players.players[index];
     if (player->knockback_time == 64) {
         Audio_PlayEffect(2);
-        player->knockback_angle = Random_Ring(random) & 63;
+        player->knockback_angle = Random_RingU16(random) & 63;
         if (player->center.x < 2304) {
             if (player->center.y > 2944) {
                 player->knockback_angle += 192;
@@ -384,7 +384,7 @@ void Player_BeginRound(RANDOM *const random, const uint16_t safety_frames[2])
         player->center = (MATH16_VECTOR) { 2304, 5376 };
         uint8_t thresholds[64];
         for (size_t j = 0; j < 64; j++) {
-            thresholds[j] = (uint8_t)(((Random_Next(random) & 3) << 6) + 63);
+            thresholds[j] = (uint8_t)(((Random_U15(random) & 3) << 6) + 63);
         }
         for (size_t j = 0; j < 2; j++) {
             if (m_Strategies[j]->begin_round != nullptr) {

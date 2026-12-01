@@ -350,12 +350,12 @@ void Enemies_BeginRound(RANDOM *const random, const bool retry)
     for (size_t i = 0; i < 256; i++) {
         uint8_t next;
         do {
-            next = Random_Next(random) % m_Enemies.formations->count;
+            next = Random_U15(random) % m_Enemies.formations->count;
         } while (next == previous);
         m_Enemies.formation_types[i] = next;
         previous = next;
         m_Enemies.formation_directions[i] =
-            (Random_Next(random) & 1) != 0 ? 0x80 : 0;
+            (Random_U15(random) & 1) != 0 ? 0x80 : 0;
     }
     memset(m_Enemies.cursors, 0, sizeof(m_Enemies.cursors));
     memset(m_Enemies.alive, 0, sizeof(m_Enemies.alive));

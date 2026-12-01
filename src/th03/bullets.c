@@ -118,15 +118,15 @@ static bool M_Group(RANDOM *const random, const int16_t index)
         case BULLET_RANDOM_SINGLE:
         case BULLET_RANDOM:
         case BULLET_RANDOM_SPEED:
-            offset = Math16_Wrap(Random_Ring(random));
+            offset = Math16_Wrap(Random_RingU16(random));
             if (group == BULLET_RANDOM_SPEED) {
-                speed += Random_Ring(random) & 31;
+                speed += Random_RingU16(random) & 31;
             }
             aimed = false;
             done = group == BULLET_RANDOM_SINGLE || index >= spawn->count;
             break;
         case BULLET_RANDOM_AIMED:
-            offset = (Random_Ring(random) & 31) - 16;
+            offset = (Random_RingU16(random) & 31) - 16;
             done = index >= spawn->count;
             break;
         case BULLET_MIRROR:
@@ -398,12 +398,12 @@ void Bullets_Add(
             const int16_t origin = Math16_Wrap(
                 16 + spawn->player * 320 + Math16_ToPixel(spawn->center.x)
                 + foreground_shift[spawn->player]);
-            bullet->target_x = Random_Ring(random) % 4608;
+            bullet->target_x = Random_RingU16(random) % 4608;
             const uint8_t other = spawn->player ^ 1;
             const int16_t target = Math16_Wrap(
                 16 + other * 320 + Math16_ToPixel(bullet->target_x)
                 + foreground_shift[other]);
-            const int16_t y = Random_Ring(random) & 255;
+            const int16_t y = Random_RingU16(random) & 255;
             bullet->velocity = Math16_Aim(
                 (MATH16_VECTOR) { Math16_Wrap(origin * 16), bullet->center.y },
                 (MATH16_VECTOR) { Math16_Wrap(target * 16), y },

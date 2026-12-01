@@ -15,7 +15,7 @@ void Random_Seed(RANDOM *const random, const uint32_t seed)
     random->seed = seed;
 }
 
-uint16_t Random_Next(RANDOM *const random)
+uint16_t Random_U15(RANDOM *const random)
 {
     return MasterRng_Next(&random->seed);
 }
@@ -23,11 +23,11 @@ uint16_t Random_Next(RANDOM *const random)
 void Random_Fill(RANDOM *const random)
 {
     for (int32_t i = 255; i >= 0; i--) {
-        random->bytes[i] = (uint8_t)Random_Next(random);
+        random->bytes[i] = (uint8_t)Random_U15(random);
     }
 }
 
-uint16_t Random_Ring(RANDOM *const random)
+uint16_t Random_RingU16(RANDOM *const random)
 {
     const uint8_t at = random->cursor;
     random->cursor = (uint8_t)(at + 1u);

@@ -352,10 +352,10 @@ void Hud_UpdateIntro(RANDOM *const random)
             for (uint8_t i = 0; i < 64; i++) {
                 HUD_PARTICLE *const particle = &view->particles[side * 64 + i];
                 particle->center.x = (side == 0 ? 0x600 : 0x1a00) + i * 32;
-                particle->center.y = (Random_Ring(random) & 511) + 0xa80;
-                particle->angle = (uint8_t)Random_Ring(random);
-                particle->turn_early = Random_Next(random) % 3;
-                particle->turn_late = Random_Next(random) % 3;
+                particle->center.y = (Random_RingU16(random) & 511) + 0xa80;
+                particle->angle = (uint8_t)Random_RingU16(random);
+                particle->turn_early = Random_U15(random) % 3;
+                particle->turn_late = Random_U15(random) % 3;
                 particle->active = 1;
             }
         }

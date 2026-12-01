@@ -153,7 +153,7 @@ static void M_KotohimeUpdate(
                 }
                 if ((e->angle == 4 && e->mode != 0) || e->angle == 16) {
                     Bullets_SetSpeed(e->angle == 4 ? 28 : 24);
-                    Bullets_SetAngle((uint8_t)Random_Ring(random));
+                    Bullets_SetAngle((uint8_t)Random_RingU16(random));
                     Bullets_SetPattern(BULLET_RING);
                     Bullets_SetOrigin(other, e->center);
                     if (e->mode != 0) {
@@ -394,12 +394,12 @@ void Extra_Add(
     uint8_t angle = 0;
     uint8_t spin = 0;
     if (character == CHARACTER_ELLEN) {
-        target.x = Random_Ring(random) % 3200 + 704;
-        target.y = Random_Ring(random) % 3200 + 1280;
-        spin = (Random_Ring(random) & 1) != 0 ? 1 : 255;
-        angle = (uint8_t)Random_Ring(random);
+        target.x = Random_RingU16(random) % 3200 + 704;
+        target.y = Random_RingU16(random) % 3200 + 1280;
+        spin = (Random_RingU16(random) & 1) != 0 ? 1 : 255;
+        angle = (uint8_t)Random_RingU16(random);
     } else if (character == CHARACTER_KANA) {
-        target.x = Random_Ring(random) % 4608;
+        target.x = Random_RingU16(random) % 4608;
     }
     const uint8_t count = character == CHARACTER_KOTOHIME
             || character == CHARACTER_RIKAKO || character == CHARACTER_YUMEMI
@@ -414,19 +414,19 @@ void Extra_Add(
         }
         switch (character) {
         case CHARACTER_REIMU:
-            target.x = Random_Ring(random) % 4608;
-            target.y = Random_Ring(random) & 2047;
+            target.x = Random_RingU16(random) % 4608;
+            target.y = Random_RingU16(random) & 2047;
             M_FlyInit(e, center, target, owner, 90, frame);
             return;
         case CHARACTER_MIMA:
-            target.x = Random_Ring(random) % 4608;
-            target.y = Random_Ring(random) % 4608;
+            target.x = Random_RingU16(random) % 4608;
+            target.y = Random_RingU16(random) % 4608;
             M_FlyInit(e, center, target, owner, 90, frame);
             e->duration = 0;
             e->frame = 3;
             return;
         case CHARACTER_MARISA:
-            target.x = Random_Ring(random) % 4608;
+            target.x = Random_RingU16(random) % 4608;
             target.y = 5888;
             M_FlyInit(e, center, target, owner, 110, frame);
             return;
@@ -440,41 +440,41 @@ void Extra_Add(
             }
             break;
         case CHARACTER_KOTOHIME:
-            target.x = Random_Ring(random) % 4608;
-            target.y = Random_Ring(random) % 1024;
+            target.x = Random_RingU16(random) % 4608;
+            target.y = Random_RingU16(random) % 1024;
             M_FlyInit(e, center, target, owner, 90, frame);
-            e->duration = (Random_Ring(random) & 4095) + 1536;
-            e->radius = (Random_Ring(random) & 31) + 16;
+            e->duration = (Random_RingU16(random) & 4095) + 1536;
+            e->radius = (Random_RingU16(random) & 31) + 16;
             e->angle = 0;
             e->mode = 0;
             return;
         case CHARACTER_KANA:
-            target.y = Random_Ring(random) % 2048;
+            target.y = Random_RingU16(random) % 2048;
             M_FlyInit(e, center, target, owner, 90, frame);
-            e->angle =
-                (Random_Ring(random) & 31) - 15 + (target.x >= 2304 ? 128 : 0);
+            e->angle = (Random_RingU16(random) & 31) - 15
+                + (target.x >= 2304 ? 128 : 0);
             return;
         case CHARACTER_RIKAKO:
-            target.x = Random_Ring(random) % 4608;
+            target.x = Random_RingU16(random) % 4608;
             target.y = 256;
             M_FlyInit(e, center, target, owner, 100, frame);
-            e->homing_disabled = (Random_Ring(random) & 1) != 0;
+            e->homing_disabled = (Random_RingU16(random) & 1) != 0;
             e->angle = 64;
-            e->speed = (Random_Ring(random) & 15) + 32;
+            e->speed = (Random_RingU16(random) & 15) + 32;
             return;
         case CHARACTER_CHIYURI:
-            target.x = Random_Ring(random) % 4416 + 96;
+            target.x = Random_RingU16(random) % 4416 + 96;
             target.y = 0;
             M_FlyInit(e, center, target, owner, 80, frame);
-            target.x = Random_Ring(random) % 4416 + 96;
+            target.x = Random_RingU16(random) % 4416 + 96;
             target.y = 6016;
             M_FlyInit(
                 &m_Extras.slots[owner][i + 1], center, target, owner, 80,
                 frame);
             return;
         case CHARACTER_YUMEMI:
-            target.x = Random_Ring(random) % 4608;
-            target.y = Random_Ring(random) % 4096 + 1536;
+            target.x = Random_RingU16(random) % 4608;
+            target.y = Random_RingU16(random) % 4096 + 1536;
             M_FlyInit(e, center, target, owner, 70, frame);
             e->radius = 0;
             e->duration = 96;
@@ -592,8 +592,8 @@ void Extra_Update(
                 M_Clover(other, e->center);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
-                    uint8_t angle = Random_Ring(random) & 31;
-                    angle += (Random_Ring(random) & 1) * 96 + 128;
+                    uint8_t angle = Random_RingU16(random) & 31;
+                    angle += (Random_RingU16(random) & 1) * 96 + 128;
                     e->velocity =
                         Math16_Vector(input->frame.speed / 8 + 50, angle);
                 }
@@ -645,7 +645,7 @@ void Extra_Update(
                 Collision_Rectangle(other, next, 8, 8);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
-                    e->angle = (uint8_t)Random_Ring(random);
+                    e->angle = (uint8_t)Random_RingU16(random);
                     e->speed = 0;
                     e->velocity = (MATH16_VECTOR) { 0, 0 };
                     continue;

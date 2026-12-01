@@ -144,14 +144,14 @@ static bool M_Approach(
     const MATH16_VECTOR center = Player_GetCenter(player);
     const uint16_t direction =
         M_Toward(center, Target_Select(player, input->boss_target));
-    Random_Ring(random);
+    Random_RingU16(random);
     Player_Move(player, direction);
     M_Hit(player, 4, input);
     if (!input->hit) {
         return false;
     }
     input->hit = false;
-    if (input->gauge_charged <= 1280 && Random_Ring(random) % 4 == 0) {
+    if (input->gauge_charged <= 1280 && Random_RingU16(random) % 4 == 0) {
         return true;
     }
     input->hit = true;

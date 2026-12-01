@@ -149,8 +149,8 @@ TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
 {
     const MATH16_VECTOR center = M_Begin();
     RANDOM expected = m_Random;
-    Random_Ring(&expected);
-    const int16_t target = Random_Ring(&expected) % 4608;
+    Random_RingU16(&expected);
+    const int16_t target = Random_RingU16(&expected) % 4608;
     for (size_t i = 0; i < 5; i++) {
         Combat_CheckPellet(0, center, &m_Random, &m_Frame);
     }
@@ -266,8 +266,8 @@ TEST(charged_fireballs_cross_a_bombed_origin_before_stamping_the_destination)
     }
     CHECK_EQ_INT(m_Random.cursor, 255);
     RANDOM expected = m_Random;
-    const uint8_t fall_speed = 20 + (Random_Ring(&expected) & 31);
-    const int16_t target = Random_Ring(&expected) % 4608;
+    const uint8_t fall_speed = 20 + (Random_RingU16(&expected) & 31);
+    const int16_t target = Random_RingU16(&expected) % 4608;
     CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));
     CHECK_EQ_INT(m_Random.cursor, expected.cursor);
     const bool bombs[2] = { true, false };
