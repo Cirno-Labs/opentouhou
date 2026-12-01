@@ -244,31 +244,31 @@ void Boss_BeginRound(void)
 }
 
 void Boss_Update(
-    const uint8_t owner, RANDOM *const random, const BOSS_INPUT *const input)
+    const uint8_t player, RANDOM *const random, const BOSS_INPUT *const input)
 {
-    ASSERT(owner < 2);
-    const GAUGE_BOSS routing = Gauge_GetBoss(owner);
-    const BOSS_TICK tick = { random, input, owner, routing.level };
+    ASSERT(player < 2);
+    const GAUGE_BOSS routing = Gauge_GetBoss(player);
+    const BOSS_TICK tick = { random, input, player, routing.level };
     const BOSS_STRATEGY *const strategy =
-        m_Strategies[m_Bosses.characters[owner]];
+        m_Strategies[m_Bosses.characters[player]];
     if (routing.requested) {
         if (routing.launcher == 255) {
-            m_Bosses.fight.state = m_Bosses.templates[owner];
+            m_Bosses.fight.state = m_Bosses.templates[player];
             m_Bosses.fight.state.count = 1 + (Random_RingU16(random) & 7);
             m_Bosses.fight.frame = 0;
-            Gauge_LaunchBoss(owner);
+            Gauge_LaunchBoss(player);
             Audio_PlayEffect(18);
-            Boss_Restore(&tick, owner ^ 1);
-            m_Bosses.active[owner ^ 1] = true;
+            Boss_Restore(&tick, player ^ 1);
+            m_Bosses.active[player ^ 1] = true;
             strategy->begin(&m_Bosses.fight, &tick);
         } else if (m_Bosses.fight.state.mode != BOSS_EXPLODING) {
             m_Bosses.fight.state.mode = BOSS_EXPLODING;
             m_Bosses.fight.frame = 0;
-            Boss_Restore(&tick, owner ^ 1);
-            m_Bosses.active[owner] = false;
+            Boss_Restore(&tick, player ^ 1);
+            m_Bosses.active[player] = false;
         }
     }
-    if (Gauge_GetBoss(owner).launcher == owner) {
+    if (Gauge_GetBoss(player).launcher == player) {
         strategy->update(&m_Bosses.fight, &tick);
     }
 }
@@ -280,18 +280,18 @@ const MATH16_VECTOR *Boss_GetTarget(const uint8_t player)
 }
 
 void Boss_Draw(
-    const uint8_t owner, const PI_IMAGE *const extra,
+    const uint8_t player, const PI_IMAGE *const extra,
     const PI_IMAGE *const frame, const BOSS_INPUT *const input)
 {
-    ASSERT(owner < 2);
-    if (Gauge_GetBoss(owner).launcher != owner) {
+    ASSERT(player < 2);
+    if (Gauge_GetBoss(player).launcher != player) {
         return;
     }
-    const BOSS_TICK tick = { .input = input, .player = owner };
+    const BOSS_TICK tick = { .input = input, .player = player };
     if (m_Bosses.fight.state.mode == BOSS_EXPLODING) {
         M_Explosion(&tick, frame);
     } else {
-        m_Strategies[m_Bosses.characters[owner]]->draw(
+        m_Strategies[m_Bosses.characters[player]]->draw(
             &m_Bosses.fight, &tick, extra);
     }
 }

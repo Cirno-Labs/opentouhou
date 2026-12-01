@@ -27,7 +27,7 @@ typedef struct {
     int16_t hp;
     uint16_t effect_radius;
     uint8_t hit;
-    uint8_t mode;
+    BOSS_MODE mode;
     uint8_t angle;
     uint8_t pattern;
     uint8_t count;
@@ -82,18 +82,18 @@ void Boss_Init(const uint8_t characters[2]);
 // Clears target visibility, retaining the fight, patterns and previous choice.
 void Boss_BeginRound(void);
 
-// Launches or reverses a boss attack, advances one owner's fight and
+// Launches or reverses a boss attack, advances one player's fight and
 // marks the boss in the opponent's collision map.
-void Boss_Update(uint8_t owner, RANDOM *random, const BOSS_INPUT *input);
+void Boss_Update(uint8_t player, RANDOM *random, const BOSS_INPUT *input);
 
 // Returns the retained transformed target only while visible in this field.
 const MATH16_VECTOR *Boss_GetTarget(uint8_t player);
 
-// Draws one owner's boss from its extra-attack sheet (EX.PI) and the
+// Draws one player's boss from its extra-attack sheet (EX.PI) and the
 // enemy sheet (EN2.PI), then advances the animation, explosion rewards
 // and boss ownership that change only when a frame is drawn.
 void Boss_Draw(
-    uint8_t owner, const PI_IMAGE *extra, const PI_IMAGE *frame,
+    uint8_t player, const PI_IMAGE *extra, const PI_IMAGE *frame,
     const BOSS_INPUT *input);
 
 MATH16_VECTOR Boss_GetOrbitPoint(
