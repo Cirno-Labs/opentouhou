@@ -1,6 +1,7 @@
 #include "th03/background.h"
 
 #include "th03/display/draw.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -79,9 +80,10 @@ static void M_Move(BACKGROUND_PARTICLE *const particle)
 
 void Background_Begin(RANDOM *const random, const uint8_t character)
 {
-    ASSERT(character < 9);
+    ASSERT(character < CHARACTER_COUNT);
     memset(&m_Background, 0, sizeof(m_Background));
-    m_Background.kind = character == 0 || character == 1 || character == 6
+    m_Background.kind = character == CHARACTER_REIMU
+            || character == CHARACTER_MIMA || character == CHARACTER_RIKAKO
         ? BACKGROUND_FIRST
         : BACKGROUND_SECOND;
     m_Background.angle = 64;

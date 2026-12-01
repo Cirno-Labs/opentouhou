@@ -3,6 +3,7 @@
 #include "th03/display/palette.h"
 #include "th03/effects.h"
 #include "th03/extra.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 
@@ -109,44 +110,44 @@ static void M_InitPattern(
     pattern->frame = 0;
     player->current++;
     switch (m_Gauge.characters[update->player]) {
-    case 0:
+    case CHARACTER_REIMU:
         pattern->count = level + 32;
         pattern->period = 32 - level;
         break;
-    case 1:
+    case CHARACTER_MIMA:
         pattern->angular_step = (Random_Ring(update->random) & 1) != 0 ? 7 : -7;
         pattern->angle = 64;
         pattern->count = level + 38;
         pattern->speed = level * 2 + 24;
         break;
-    case 2:
+    case CHARACTER_MARISA:
         pattern->center.y = -(int16_t)(Random_Ring(update->random) & 31) * 16;
         pattern->distance = 48 - level;
         break;
-    case 3:
+    case CHARACTER_ELLEN:
         pattern->center = (MATH16_VECTOR) { 2304, 0 };
         pattern->count = level + 14;
         pattern->speed = level + 28;
         break;
-    case 4:
+    case CHARACTER_KOTOHIME:
         pattern->count = level / 2 + 4;
         pattern->reverse = (Random_Ring(update->random) & 1) != 0;
         pattern->type = type;
         break;
-    case 5:
+    case CHARACTER_KANA:
         pattern->center.x = 0;
         pattern->period = 8 - level / 4;
         pattern->speed = level + 48;
         break;
-    case 6:
+    case CHARACTER_RIKAKO:
         pattern->period = 16 - level / 2;
         pattern->speed = level + 48;
         break;
-    case 7:
+    case CHARACTER_CHIYURI:
         pattern->center.x = -384;
         pattern->duration = (level / 2) * 16 + 32;
         break;
-    case 8:
+    case CHARACTER_YUMEMI:
         pattern->count = level + 24;
         pattern->speed = level + 32;
         break;
@@ -170,7 +171,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
     }
     const uint8_t frame = pattern->frame;
     switch (m_Gauge.characters[owner]) {
-    case 0:
+    case CHARACTER_REIMU:
         Bullets_SetType(type);
         Bullets_SetCenterY(128);
         Bullets_SetPlayer(other);
@@ -200,7 +201,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             M_Finish(update);
         }
         break;
-    case 1:
+    case CHARACTER_MIMA:
         if (frame % 8 == 0) {
             const int16_t x = pattern->angular_step < 0 ? 512 : 4096;
             Bullets_SetType(type);
@@ -225,7 +226,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             M_Finish(update);
         }
         break;
-    case 2:
+    case CHARACTER_MARISA:
         Bullets_SetType(type);
         Bullets_SetCenterY(pattern->center.y);
         Bullets_SetPlayer(other);
@@ -252,7 +253,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             M_Finish(update);
         }
         break;
-    case 3:
+    case CHARACTER_ELLEN:
         if (frame % 8 == 0) {
             Bullets_SetType(type);
             Bullets_SetCenterY(128);
@@ -292,7 +293,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             }
         }
         break;
-    case 4:
+    case CHARACTER_KOTOHIME:
         if (frame == 0) {
             const int16_t x = Random_Ring(update->random) % 2560 + 1024;
             Extra_AddSpecial(
@@ -301,7 +302,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             M_Finish(update);
         }
         break;
-    case 5:
+    case CHARACTER_KANA:
         if (frame % pattern->period == 0) {
             Bullets_SetType(type);
             Bullets_SetOrigin(other, (MATH16_VECTOR) { pattern->center.x, 0 });
@@ -321,7 +322,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             M_Finish(update);
         }
         break;
-    case 6:
+    case CHARACTER_RIKAKO:
         if (frame % pattern->period == 0) {
             Bullets_SetType(type);
             Bullets_SetPlayer(other);
@@ -345,7 +346,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
             M_Finish(update);
         }
         break;
-    case 7: {
+    case CHARACTER_CHIYURI: {
         int16_t x = pattern->center.x;
         if (frame % 16 == 0) {
             pattern->center.x = Math16_Wrap(pattern->center.x + 384);
@@ -372,7 +373,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
         }
         return;
     }
-    case 8:
+    case CHARACTER_YUMEMI:
         if (frame % 8 == 0) {
             Bullets_SetType(type);
             Bullets_SetSpeed(pattern->speed);
@@ -402,7 +403,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
 
 void Gauge_Init(const uint8_t characters[2])
 {
-    ASSERT(characters[0] < 9 && characters[1] < 9);
+    ASSERT(characters[0] < CHARACTER_COUNT && characters[1] < CHARACTER_COUNT);
     memset(&m_Gauge, 0, sizeof(m_Gauge));
     memcpy(m_Gauge.characters, characters, sizeof(m_Gauge.characters));
 }

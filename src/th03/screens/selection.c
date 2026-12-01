@@ -6,6 +6,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 
@@ -286,7 +287,8 @@ void Selection_Begin(
     m_Selection.clock = clock;
     m_Selection.kind = kind;
     Audio_SwitchSong(MUSIC_SELECT);
-    m_Selection.available = session->characters_unlocked ? 9 : 7;
+    m_Selection.available =
+        session->characters_unlocked ? CHARACTER_COUNT : CHARACTER_CHIYURI;
     m_Selection.trails = 8;
     for (uint8_t i = 0; i < 2; i++) {
         const int32_t character = Session_Character(session->paletted[i]);

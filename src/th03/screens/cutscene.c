@@ -5,6 +5,7 @@
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
+#include "th03/session.h"
 #include "th03/settings.h"
 
 #include "core/base/array.h"
@@ -400,7 +401,7 @@ static RESULT M_LoadScript(
 
 static RESULT M_LoadAll(SCRIPT_LOADER *const loader, CUTSCENE_ASSETS *const out)
 {
-    for (size_t character = 0; character < 9; character++) {
+    for (size_t character = 0; character < CHARACTER_COUNT; character++) {
         char path[16];
         for (size_t part = 0; part < 2; part++) {
             snprintf(path, sizeof(path), "@%02zuDM%zu.TXT", character, part);

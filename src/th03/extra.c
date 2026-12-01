@@ -7,6 +7,7 @@
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 
@@ -282,7 +283,8 @@ static void M_Transition(
 {
     const MATH16_VECTOR p = M_Position(e, foreground_shift);
     if (e->state == 2) {
-        const uint8_t age = character == 1 ? (uint8_t)e->duration : e->frame;
+        const uint8_t age =
+            character == CHARACTER_MIMA ? (uint8_t)e->duration : e->frame;
         if ((age & 1) == 0) {
             M_Sprite(
                 frame, (age & 7) <= 3 ? 352 : 320, 0, 32, 16, p.x - 16,
@@ -370,7 +372,7 @@ static void M_YumemiDraw(
 
 void Extra_Init(const uint8_t characters[2])
 {
-    ASSERT(characters[0] < 9 && characters[1] < 9);
+    ASSERT(characters[0] < CHARACTER_COUNT && characters[1] < CHARACTER_COUNT);
     memset(&m_Extras, 0, sizeof(m_Extras));
     memcpy(m_Extras.characters, characters, sizeof(m_Extras.characters));
 }
@@ -393,18 +395,19 @@ void Extra_Add(
     MATH16_VECTOR target = {};
     uint8_t angle = 0;
     uint8_t spin = 0;
-    if (character == 3) {
+    if (character == CHARACTER_ELLEN) {
         target.x = Random_Ring(random) % 3200 + 704;
         target.y = Random_Ring(random) % 3200 + 1280;
         spin = (Random_Ring(random) & 1) != 0 ? 1 : 255;
         angle = (uint8_t)Random_Ring(random);
-    } else if (character == 5) {
+    } else if (character == CHARACTER_KANA) {
         target.x = Random_Ring(random) % 4608;
     }
-    const uint8_t count = character == 4 || character == 6 || character == 8
+    const uint8_t count = character == CHARACTER_KOTOHIME
+            || character == CHARACTER_RIKAKO || character == CHARACTER_YUMEMI
         ? 8
         : m_Counts[character];
-    const uint8_t step = character == 7 ? 2 : 1;
+    const uint8_t step = character == CHARACTER_CHIYURI ? 2 : 1;
     uint8_t added = 0;
     for (size_t i = 0; i < count; i += step) {
         EXTRA *const e = &m_Extras.slots[owner][i];
@@ -412,24 +415,24 @@ void Extra_Add(
             continue;
         }
         switch (character) {
-        case 0:
+        case CHARACTER_REIMU:
             target.x = Random_Ring(random) % 4608;
             target.y = Random_Ring(random) & 2047;
             M_FlyInit(e, center, target, owner, 90, frame);
             return;
-        case 1:
+        case CHARACTER_MIMA:
             target.x = Random_Ring(random) % 4608;
             target.y = Random_Ring(random) % 4608;
             M_FlyInit(e, center, target, owner, 90, frame);
             e->duration = 0;
             e->frame = 3;
             return;
-        case 2:
+        case CHARACTER_MARISA:
             target.x = Random_Ring(random) % 4608;
             target.y = 5888;
             M_FlyInit(e, center, target, owner, 110, frame);
             return;
-        case 3:
+        case CHARACTER_ELLEN:
             M_FlyInit(e, center, target, owner, 70, frame);
             e->radius = 0;
             e->mode = spin;
@@ -438,7 +441,7 @@ void Extra_Add(
                 return;
             }
             break;
-        case 4:
+        case CHARACTER_KOTOHIME:
             target.x = Random_Ring(random) % 4608;
             target.y = Random_Ring(random) % 1024;
             M_FlyInit(e, center, target, owner, 90, frame);
@@ -447,13 +450,13 @@ void Extra_Add(
             e->angle = 0;
             e->mode = 0;
             return;
-        case 5:
+        case CHARACTER_KANA:
             target.y = Random_Ring(random) % 2048;
             M_FlyInit(e, center, target, owner, 90, frame);
             e->angle =
                 (Random_Ring(random) & 31) - 15 + (target.x >= 2304 ? 128 : 0);
             return;
-        case 6:
+        case CHARACTER_RIKAKO:
             target.x = Random_Ring(random) % 4608;
             target.y = 256;
             M_FlyInit(e, center, target, owner, 100, frame);
@@ -461,7 +464,7 @@ void Extra_Add(
             e->angle = 64;
             e->speed = (Random_Ring(random) & 15) + 32;
             return;
-        case 7:
+        case CHARACTER_CHIYURI:
             target.x = Random_Ring(random) % 4416 + 96;
             target.y = 0;
             M_FlyInit(e, center, target, owner, 80, frame);
@@ -471,7 +474,7 @@ void Extra_Add(
                 &m_Extras.slots[owner][i + 1], center, target, owner, 80,
                 frame);
             return;
-        case 8:
+        case CHARACTER_YUMEMI:
             target.x = Random_Ring(random) % 4608;
             target.y = Random_Ring(random) % 4096 + 1536;
             M_FlyInit(e, center, target, owner, 70, frame);
@@ -488,7 +491,7 @@ void Extra_AddSpecial(
 {
     ASSERT(owner < 2);
     const uint8_t character = m_Extras.characters[owner];
-    if (character == 4) {
+    if (character == CHARACTER_KOTOHIME) {
         EXTRA *const e =
             &m_Extras.slots[owner][m_Extras.slots[owner][8].state != 0 ? 9 : 8];
         M_FlyInit(e, Player_GetCenter(owner), center, owner, 120, frame);
@@ -498,8 +501,9 @@ void Extra_AddSpecial(
         e->mode = 1;
         return;
     }
-    ASSERT(character != 1 && character != 7);
-    for (size_t i = character == 8 ? 8 : 0; i < m_Counts[character]; i++) {
+    ASSERT(character != CHARACTER_MIMA && character != CHARACTER_CHIYURI);
+    for (size_t i = character == CHARACTER_YUMEMI ? 8 : 0;
+         i < m_Counts[character]; i++) {
         EXTRA *const e = &m_Extras.slots[owner][i];
         if (e->state != 0) {
             continue;
@@ -507,28 +511,28 @@ void Extra_AddSpecial(
         e->center = center;
         e->frame = 0;
         switch (character) {
-        case 0:
+        case CHARACTER_REIMU:
             e->state = 1;
             e->player = owner ^ 1;
             e->velocity = Math16_Vector(80, angle);
             break;
-        case 2:
+        case CHARACTER_MARISA:
             e->state = 3;
             e->player = owner ^ 1;
             break;
-        case 3:
+        case CHARACTER_ELLEN:
             e->state = 1;
             e->radius = 0;
             e->mode = mode;
             e->angle = angle;
             e->player = owner ^ 1;
             break;
-        case 5:
+        case CHARACTER_KANA:
             e->state = 1;
             e->angle = angle;
             e->speed = 8;
             break;
-        case 6:
+        case CHARACTER_RIKAKO:
             e->state = 1;
             e->homing_disabled = true;
             e->frame = 64;
@@ -536,7 +540,7 @@ void Extra_AddSpecial(
             e->speed = 32;
             e->player = owner ^ 1;
             break;
-        case 8:
+        case CHARACTER_YUMEMI:
             e->state = 3;
             e->player = owner ^ 1;
             e->radius = 0;
@@ -553,11 +557,11 @@ void Extra_Update(
     ASSERT(owner < 2);
     const uint8_t character = m_Extras.characters[owner];
     const uint8_t other = owner ^ 1;
-    if (character == 4) {
+    if (character == CHARACTER_KOTOHIME) {
         M_KotohimeUpdate(owner, random, input);
         return;
     }
-    if (character == 7) {
+    if (character == CHARACTER_CHIYURI) {
         M_ChiyuriUpdate(owner, input);
         return;
     }
@@ -567,7 +571,7 @@ void Extra_Update(
             continue;
         }
         switch (character) {
-        case 0:
+        case CHARACTER_REIMU:
             if (e->state == 1) {
                 e->center.x = Math16_Wrap(e->center.x + e->velocity.x);
                 if (e->center.x <= 0 || e->center.x >= 4608) {
@@ -601,7 +605,7 @@ void Extra_Update(
                 e->state = 1;
             }
             break;
-        case 1:
+        case CHARACTER_MIMA:
             if (e->state == 1) {
                 MATH16_VECTOR next = e->center;
                 M_Advance(&next, e->velocity);
@@ -657,7 +661,7 @@ void Extra_Update(
             }
             e->duration = Math16_Wrap(e->duration + 1);
             break;
-        case 2:
+        case CHARACTER_MARISA:
             if (e->state == 1) {
                 if (e->frame < 48) {
                     e->center.y = Math16_Wrap(e->center.y - 256);
@@ -697,7 +701,7 @@ void Extra_Update(
             }
             e->frame++;
             break;
-        case 3: {
+        case CHARACTER_ELLEN: {
             MATH16_VECTOR *const history = m_Extras.ellen_history[owner][i];
             if (e->state == 1) {
                 memmove(history + 1, history, 6 * sizeof(*history));
@@ -740,7 +744,7 @@ void Extra_Update(
             e->frame++;
             break;
         }
-        case 5:
+        case CHARACTER_KANA:
             if (e->state == 1) {
                 M_Advance(&e->center, Math16_Vector(e->speed, e->angle));
                 e->speed++;
@@ -769,7 +773,7 @@ void Extra_Update(
             }
             e->frame++;
             break;
-        case 6:
+        case CHARACTER_RIKAKO:
             if (e->state == 1) {
                 M_Advance(&e->center, Math16_Vector(e->speed, e->angle));
                 if (!e->homing_disabled && e->frame >= 64 && e->frame <= 80) {
@@ -800,7 +804,7 @@ void Extra_Update(
             }
             e->frame++;
             break;
-        case 8:
+        case CHARACTER_YUMEMI:
             if (e->state == 1) {
                 if (e->frame <= 8) {
                     e->radius = Math16_Wrap(e->radius + 6);
@@ -854,7 +858,8 @@ void Extra_Draw(
     const uint8_t character = m_Extras.characters[owner];
     const uint8_t other = owner ^ 1;
     const CLIP clip = { other * 320, 0, other * 320 + 319, 399 };
-    for (size_t i = 0; i < m_Counts[character]; i += character == 7 ? 2 : 1) {
+    for (size_t i = 0; i < m_Counts[character];
+         i += character == CHARACTER_CHIYURI ? 2 : 1) {
         const EXTRA *const e = &m_Extras.slots[owner][i];
         if (e->state == 0) {
             continue;
@@ -862,16 +867,17 @@ void Extra_Draw(
         const MATH16_VECTOR p = M_Position(e, foreground_shift);
         if (e->state != 1) {
             M_Transition(
-                e, character, character <= 3 ? e->state : e->frame, frame,
+                e, character,
+                character <= CHARACTER_ELLEN ? e->state : e->frame, frame,
                 foreground_shift);
-            if (character == 7) {
+            if (character == CHARACTER_CHIYURI) {
                 const EXTRA *const b = &m_Extras.slots[owner][i + 1];
                 M_Transition(b, character, b->frame, frame, foreground_shift);
             }
             continue;
         }
         switch (character) {
-        case 0: {
+        case CHARACTER_REIMU: {
             const uint8_t phase = e->frame / 4;
             const uint8_t cel = (phase & 3) == 0 ? 0
                 : (phase & 3) == 1               ? 1
@@ -881,7 +887,7 @@ void Extra_Draw(
                 p.y - 24, &clip);
             break;
         }
-        case 1: {
+        case CHARACTER_MIMA: {
             const uint8_t cel = e->frame == 0 ? 3
                 : e->frame == 1               ? 2
                 : e->frame == 2               ? 1
@@ -891,7 +897,7 @@ void Extra_Draw(
                 p.y - 24, &clip);
             break;
         }
-        case 2: {
+        case CHARACTER_MARISA: {
             uint8_t cel = 0;
             if (e->frame < 48) {
                 M_Sprite(normal, 208, 0, 16, 8, p.x - 8, p.y - 8, &clip);
@@ -912,7 +918,7 @@ void Extra_Draw(
             }
             break;
         }
-        case 3:
+        case CHARACTER_ELLEN:
             for (int16_t j = 6; j >= 0; j -= 2) {
                 const MATH16_VECTOR point = m_Extras.ellen_history[owner][i][j];
                 const int16_t x =
@@ -923,7 +929,7 @@ void Extra_Draw(
                 M_Sprite(extra, j * 16, 0, 32, 16, x - 16, y, &trail_clip);
             }
             break;
-        case 4: {
+        case CHARACTER_KOTOHIME: {
             const uint8_t y = Math16_Wrap(e->duration - e->center.y) <= 1536
                     && e->frame % 4 < 2
                 ? 64
@@ -936,17 +942,17 @@ void Extra_Draw(
             }
             break;
         }
-        case 5:
+        case CHARACTER_KANA:
             M_Sprite(
                 extra, 32, e->frame / 4 % 4 * 32, 32, 16, p.x - 16, p.y - 16,
                 &clip);
             break;
-        case 6:
+        case CHARACTER_RIKAKO:
             M_Sprite(
                 extra, 0, (e->frame & 1) != 0 ? 80 : 32, 48, 24, p.x - 24,
                 p.y - 24, &clip);
             break;
-        case 7: {
+        case CHARACTER_CHIYURI: {
             const MATH16_VECTOR b =
                 M_Position(&m_Extras.slots[owner][i + 1], foreground_shift);
             const CLIP screen = { 0, 0, 639, 199 };
@@ -974,12 +980,12 @@ void Extra_Draw(
             }
             break;
         }
-        case 8:
+        case CHARACTER_YUMEMI:
             M_YumemiDraw(e, p, other, extra, &clip);
             break;
         }
     }
-    if (character == 0) {
+    if (character == CHARACTER_REIMU) {
         for (size_t i = 0; i < 8; i++) {
             EXTRA *const e = &m_Extras.slots[owner][i];
             if (e->state != 0) {

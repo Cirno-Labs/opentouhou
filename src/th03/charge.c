@@ -3,6 +3,7 @@
 #include "th03/display/draw.h"
 #include "th03/effects.h"
 #include "th03/player.h"
+#include "th03/session.h"
 #include "th03/target.h"
 
 #include "core/base/assert.h"
@@ -204,7 +205,7 @@ static void M_YumemiRing(
 
 void Charge_Init(const uint8_t characters[2])
 {
-    ASSERT(characters[0] < 9 && characters[1] < 9);
+    ASSERT(characters[0] < CHARACTER_COUNT && characters[1] < CHARACTER_COUNT);
     memset(&m_Charge, 0, sizeof(m_Charge));
     memcpy(m_Charge.characters, characters, sizeof(m_Charge.characters));
 }
@@ -230,7 +231,7 @@ int16_t Charge_Add(
 {
     ASSERT(player < 2);
     switch (m_Charge.characters[player]) {
-    case 0:
+    case CHARACTER_REIMU:
         for (uint8_t i = 0; i < 4; i++) {
             REIMU_SHOT *const shot = &m_Charge.reimu[player][i];
             shot->state = 1;
@@ -243,7 +244,7 @@ int16_t Charge_Add(
         }
         m_Charge.reimu_alternate = true;
         break;
-    case 1: {
+    case CHARACTER_MIMA: {
         m_Charge.mima_active[player] = 1;
         m_Charge.mima_frame[player] = 0;
         for (size_t i = 0; i < 15; i++) {
@@ -254,7 +255,7 @@ int16_t Charge_Add(
         }
         break;
     }
-    case 2: {
+    case CHARACTER_MARISA: {
         MARISA_SHOT *const shot = &m_Charge.marisa[player];
         shot->active = true;
         shot->frame = 0;
@@ -265,7 +266,7 @@ int16_t Charge_Add(
         Player_SetShooting(player, false);
         return 6;
     }
-    case 3:
+    case CHARACTER_ELLEN:
         for (uint8_t i = 0; i < 32; i++) {
             ELLEN_SHOT *const shot = &m_Charge.ellen[player][i];
             shot->state = i * 2;
@@ -275,14 +276,14 @@ int16_t Charge_Add(
             shot->length = 80;
         }
         break;
-    case 4: {
+    case CHARACTER_KOTOHIME: {
         KOTOHIME_SHOT *const shot = &m_Charge.kotohime[player];
         shot->active = true;
         shot->center = center;
         shot->velocity_y = -16;
         return 6;
     }
-    case 5: {
+    case CHARACTER_KANA: {
         m_Charge.kana_active[player] = 1;
         m_Charge.kana_frame[player] = 0;
         for (size_t i = 0; i < 4; i++) {
@@ -295,7 +296,7 @@ int16_t Charge_Add(
         }
         break;
     }
-    case 6:
+    case CHARACTER_RIKAKO:
         m_Charge.rikako_active[player] = 1;
         m_Charge.rikako_frame[player] = 0;
         m_Charge.rikako_radius[player] = 128;
@@ -305,7 +306,7 @@ int16_t Charge_Add(
             m_Charge.rikako[player][i].angle = i * 64 + 32;
         }
         break;
-    case 7:
+    case CHARACTER_CHIYURI:
         m_Charge.chiyuri[player][0].animation = 0;
         m_Charge.chiyuri[player][0].center = center;
         Player_SetShooting(player, false);
@@ -313,7 +314,7 @@ int16_t Charge_Add(
             m_Charge.chiyuri[player][i].age = i * 4 + 2;
         }
         break;
-    case 8: {
+    case CHARACTER_YUMEMI: {
         YUMEMI_SHOT *const shot = &m_Charge.yumemi[player];
         shot->state = 1;
         shot->frame = 0;
@@ -329,7 +330,7 @@ int16_t Charge_AddHyper(
 {
     ASSERT(player < 2);
     switch (m_Charge.characters[player]) {
-    case 0:
+    case CHARACTER_REIMU:
         for (size_t i = 0; i < 12; i++) {
             REIMU_SHOT *const shot = &m_Charge.reimu[player][i];
             if (shot->state != 0) {
@@ -346,7 +347,7 @@ int16_t Charge_AddHyper(
         }
         m_Charge.reimu_alternate = false;
         break;
-    case 2: {
+    case CHARACTER_MARISA: {
         MARISA_SHOT *const shot = &m_Charge.marisa[player];
         int16_t sound = -1;
         if (!shot->active) {
@@ -356,7 +357,7 @@ int16_t Charge_AddHyper(
         Player_SetShooting(player, false);
         return sound;
     }
-    case 3:
+    case CHARACTER_ELLEN:
         for (size_t i = 0; i < 32; i++) {
             ELLEN_SHOT *const shot = &m_Charge.ellen[player][i];
             if (shot->state != 0) {
@@ -370,7 +371,7 @@ int16_t Charge_AddHyper(
             break;
         }
         break;
-    case 6:
+    case CHARACTER_RIKAKO:
         Charge_Add(player, center, random);
         m_Charge.rikako_active[player] = 2;
         break;
@@ -384,7 +385,7 @@ int16_t Charge_AddHyper(
 void Charge_EndHyper(const uint8_t player)
 {
     ASSERT(player < 2);
-    if (m_Charge.characters[player] == 6) {
+    if (m_Charge.characters[player] == CHARACTER_RIKAKO) {
         m_Charge.rikako_active[player] = 0;
     }
 }
@@ -395,7 +396,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
     const MATH16_VECTOR center = Player_GetCenter(player);
     int16_t sound = -1;
     switch (m_Charge.characters[player]) {
-    case 0:
+    case CHARACTER_REIMU:
         for (uint8_t i = 0; i < 12; i++) {
             REIMU_SHOT *const shot = &m_Charge.reimu[player][i];
             if (shot->state == 0) {
@@ -422,7 +423,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
             }
         }
         break;
-    case 1: {
+    case CHARACTER_MIMA: {
         if (m_Charge.mima_active[player] == 0) {
             break;
         }
@@ -449,7 +450,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         Player_ClearCharge(player);
         break;
     }
-    case 2: {
+    case CHARACTER_MARISA: {
         MARISA_SHOT *const shot = &m_Charge.marisa[player];
         if (!shot->active) {
             break;
@@ -469,7 +470,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         }
         break;
     }
-    case 3: {
+    case CHARACTER_ELLEN: {
         bool active = false;
         for (size_t i = 0; i < 32; i++) {
             active |= m_Charge.ellen[player][i].state != 0;
@@ -509,7 +510,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         }
         break;
     }
-    case 4: {
+    case CHARACTER_KOTOHIME: {
         KOTOHIME_SHOT *const shot = &m_Charge.kotohime[player];
         if (!shot->active) {
             break;
@@ -523,7 +524,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         shot->velocity_y = Math16_Wrap(shot->velocity_y - 2);
         break;
     }
-    case 5: {
+    case CHARACTER_KANA: {
         const uint8_t state = m_Charge.kana_active[player];
         if (state == 0) {
             break;
@@ -557,7 +558,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         m_Charge.kana_frame[player]++;
         break;
     }
-    case 6: {
+    case CHARACTER_RIKAKO: {
         const uint8_t state = m_Charge.rikako_active[player];
         if (state == 0) {
             break;
@@ -593,7 +594,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
         m_Charge.rikako_frame[player]++;
         break;
     }
-    case 7:
+    case CHARACTER_CHIYURI:
         if (m_Charge.chiyuri[player][7].age == 0) {
             break;
         }
@@ -621,7 +622,7 @@ int16_t Charge_Update(const uint8_t player, const MATH16_VECTOR *const boss)
             shot->animation++;
         }
         break;
-    case 8: {
+    case CHARACTER_YUMEMI: {
         YUMEMI_SHOT *const shot = &m_Charge.yumemi[player];
         if (shot->state == 0) {
             break;
@@ -661,7 +662,7 @@ CHARGE_HIT Charge_Hit(
                                   Math16_Wrap(center.y + radius.y) };
     CHARGE_HIT hit = { .sound = -1 };
     switch (m_Charge.characters[player]) {
-    case 0:
+    case CHARACTER_REIMU:
         if (m_Charge.reimu_alternate && (result_frame & 1) != 0) {
             break;
         }
@@ -676,7 +677,7 @@ CHARGE_HIT Charge_Hit(
             }
         }
         break;
-    case 1:
+    case CHARACTER_MIMA:
         if (m_Charge.mima_active[player] == 0) {
             break;
         }
@@ -691,7 +692,7 @@ CHARGE_HIT Charge_Hit(
             }
         }
         break;
-    case 2: {
+    case CHARACTER_MARISA: {
         const MARISA_SHOT *const shot = &m_Charge.marisa[player];
         if (!shot->active) {
             break;
@@ -706,7 +707,7 @@ CHARGE_HIT Charge_Hit(
         }
         break;
     }
-    case 3:
+    case CHARACTER_ELLEN:
         for (size_t i = 0; i < 32; i++) {
             ELLEN_SHOT *const shot = &m_Charge.ellen[player][i];
             const MATH16_VECTOR p = shot->center;
@@ -718,7 +719,7 @@ CHARGE_HIT Charge_Hit(
             }
         }
         break;
-    case 4: {
+    case CHARACTER_KOTOHIME: {
         const KOTOHIME_SHOT *const shot = &m_Charge.kotohime[player];
         const MATH16_VECTOR p = shot->center;
         if (shot->active && Math16_Wrap(p.x - right.x) <= 640
@@ -730,7 +731,7 @@ CHARGE_HIT Charge_Hit(
         }
         break;
     }
-    case 5:
+    case CHARACTER_KANA:
         if (m_Charge.kana_active[player] == 0) {
             break;
         }
@@ -746,7 +747,7 @@ CHARGE_HIT Charge_Hit(
             }
         }
         break;
-    case 6:
+    case CHARACTER_RIKAKO:
         if (m_Charge.rikako_active[player] == 0) {
             break;
         }
@@ -758,7 +759,7 @@ CHARGE_HIT Charge_Hit(
             }
         }
         break;
-    case 7:
+    case CHARACTER_CHIYURI:
         for (int16_t i = 7; i >= 0; i--) {
             const CHIYURI_SHOT *const shot = &m_Charge.chiyuri[player][i];
             if (shot->age == 0) {
@@ -774,7 +775,7 @@ CHARGE_HIT Charge_Hit(
             }
         }
         break;
-    case 8: {
+    case CHARACTER_YUMEMI: {
         YUMEMI_SHOT *const shot = &m_Charge.yumemi[player];
         if (shot->state == 0) {
             break;
@@ -815,7 +816,7 @@ void Charge_Draw(
         .shift = foreground_shift,
     };
     switch (m_Charge.characters[player]) {
-    case 0:
+    case CHARACTER_REIMU:
         for (size_t i = 0; i < 12; i++) {
             const REIMU_SHOT *const shot = &m_Charge.reimu[player][i];
             if (shot->state == 0) {
@@ -830,7 +831,7 @@ void Charge_Draw(
             }
         }
         break;
-    case 1:
+    case CHARACTER_MIMA:
         if (m_Charge.mima_active[player] == 0) {
             break;
         }
@@ -843,7 +844,7 @@ void Charge_Draw(
             }
         }
         break;
-    case 2: {
+    case CHARACTER_MARISA: {
         const MARISA_SHOT *const shot = &m_Charge.marisa[player];
         if (!shot->active) {
             break;
@@ -867,7 +868,7 @@ void Charge_Draw(
         M_Beam(&draw, shot->history[0], 15, 15);
         break;
     }
-    case 3:
+    case CHARACTER_ELLEN:
         for (size_t i = 0; i < 32; i++) {
             const ELLEN_SHOT *const shot = &m_Charge.ellen[player][i];
             if (shot->state == 1) {
@@ -878,7 +879,7 @@ void Charge_Draw(
             }
         }
         break;
-    case 4: {
+    case CHARACTER_KOTOHIME: {
         const KOTOHIME_SHOT *const shot = &m_Charge.kotohime[player];
         if (shot->active) {
             M_Put(
@@ -887,7 +888,7 @@ void Charge_Draw(
         }
         break;
     }
-    case 5:
+    case CHARACTER_KANA:
         if (m_Charge.kana_active[player] == 0) {
             break;
         }
@@ -900,7 +901,7 @@ void Charge_Draw(
             }
         }
         break;
-    case 6:
+    case CHARACTER_RIKAKO:
         if (m_Charge.rikako_active[player] == 0) {
             break;
         }
@@ -910,7 +911,7 @@ void Charge_Draw(
                 m_Charge.rikako[player][i].center, -16, 0, -1, DRAW_REPLACE);
         }
         break;
-    case 7:
+    case CHARACTER_CHIYURI:
         for (int16_t i = 7; i >= 0; i--) {
             const CHIYURI_SHOT *const shot = &m_Charge.chiyuri[player][i];
             if (shot->age == 0) {
@@ -923,7 +924,7 @@ void Charge_Draw(
             }
         }
         break;
-    case 8: {
+    case CHARACTER_YUMEMI: {
         const YUMEMI_SHOT *const shot = &m_Charge.yumemi[player];
         if (shot->state == 0) {
             break;

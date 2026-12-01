@@ -9,6 +9,7 @@
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/input.h"
+#include "th03/session.h"
 #include "th03/shots.h"
 
 #include "core/base/assert.h"
@@ -254,24 +255,24 @@ static void M_Hyper(
         return;
     }
     switch (player->character) {
-    case 0:
+    case CHARACTER_REIMU:
         player->shot_mode = 4;
         break;
-    case 1:
+    case CHARACTER_MIMA:
         player->shot_mode = 2;
         player->shot_active = 2;
         break;
-    case 2:
+    case CHARACTER_MARISA:
         player->shot_mode = 0;
         Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
         break;
-    case 3:
+    case CHARACTER_ELLEN:
         player->shot_mode = 1;
         if ((frame & 3) == 0) {
             Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
         }
         return;
-    case 6:
+    case CHARACTER_RIKAKO:
         if (player->gauge_available > 4000) {
             Audio_PlayEffect(Charge_AddHyper(index, player->center, random));
         }
@@ -280,11 +281,12 @@ static void M_Hyper(
         player->shot_mode = 3;
         break;
     }
-    const bool slow = player->character == 2 || player->character == 6;
+    const bool slow = player->character == CHARACTER_MARISA
+        || player->character == CHARACTER_RIKAKO;
     for (size_t i = 0; i < 4; i++) {
         const int16_t adjustment = i < 2 ? (slow ? -16 : 32)
-            : slow                       ? (player->character == 2 ? -12 : -8)
-                                         : 24;
+            : slow ? (player->character == CHARACTER_MARISA ? -12 : -8)
+                   : 24;
         player->speed[i] = (uint8_t)(player->speed[i] + adjustment);
     }
 }
@@ -402,7 +404,7 @@ void Player_Init(const uint8_t characters[2])
 {
     memset(&m_Players, 0, sizeof(m_Players));
     for (size_t i = 0; i < 2; i++) {
-        ASSERT(characters[i] < 9);
+        ASSERT(characters[i] < CHARACTER_COUNT);
         memcpy(m_Players.players[i].speed, m_Speeds[characters[i]], 4);
         memcpy(m_Players.players[i].base_speed, m_Speeds[characters[i]], 5);
         m_Players.players[i].character = characters[i];
