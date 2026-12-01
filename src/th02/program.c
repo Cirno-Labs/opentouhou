@@ -100,6 +100,11 @@ typedef struct {
 static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 
 static PROGRAM m_Program;
+static const uint8_t m_NoSlack[BOMB_TAIL_SLACK];
+static const char *const m_SceneNames[] = {
+    "",        "gameplay",   "Extra",        "high scores",
+    "options", "music room", "demo playback"
+};
 
 static RESULT M_LoadAssets(VFS *const files)
 {
@@ -506,9 +511,8 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
     }
     Wait_BeginProgram();
     const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&m_Program.display.font);
-    static const uint8_t no_slack[BOMB_TAIL_SLACK];
     Sprites_BuildBombTail(
-        &font, demo, demo ? no_slack : m_Program.assets.bomb_slack,
+        &font, demo, demo ? m_NoSlack : m_Program.assets.bomb_slack,
         m_Program.assets.bomb_tail);
     if (demo) {
         Sprites_DemoBombSlack(
@@ -635,13 +639,9 @@ static bool M_FinishTick(void)
         success = false;
     }
     if (m_Program.scenes.request != MAIN_MENU_NONE) {
-        static const char *const names[] = {
-            "",        "gameplay",   "Extra",        "high scores",
-            "options", "music room", "demo playback"
-        };
         LOG_ERROR(
             "cannot open %s: its assets are not loaded",
-            names[m_Program.scenes.request]);
+            m_SceneNames[m_Program.scenes.request]);
         m_Program.scenes.request = MAIN_MENU_NONE;
         success = false;
     }

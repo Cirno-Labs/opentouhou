@@ -95,6 +95,47 @@ typedef void (*STONE_ATTACK)(BOSS_STATE *boss, uint8_t rank);
 
 static STONES m_Stones;
 
+static void M_PillarsRows(BOSS_STATE *boss, uint8_t rank);
+static void M_Sweep(BOSS_STATE *boss, uint8_t rank);
+static void M_PillarsAimed(BOSS_STATE *boss, uint8_t rank);
+static void M_AimedPairs(BOSS_STATE *boss, uint8_t rank);
+static void M_PillarsClosing(BOSS_STATE *boss, uint8_t rank);
+static void M_Gravity(BOSS_STATE *boss, uint8_t rank);
+static void M_RandomRings(BOSS_STATE *boss, uint8_t rank);
+static void M_PillarsRandom(BOSS_STATE *boss, uint8_t rank);
+static void M_SpritePairs(BOSS_STATE *boss, uint8_t rank);
+static void M_RingPairs(BOSS_STATE *boss, uint8_t rank);
+static void M_AimedStreams(BOSS_STATE *boss, uint8_t rank);
+
+// clang-format off
+static const STONE_ATTACK m_FirstAttacks[] = {
+    M_PillarsRows,
+    M_Sweep,
+    M_PillarsAimed,
+    M_Gravity,
+    M_RandomRings,
+    M_PillarsRandom,
+};
+// clang-format on
+
+static const STONE_ATTACK m_ClosedAttacks[] = {
+    M_RingPairs,
+    M_SpritePairs,
+    M_RingPairs,
+    M_AimedStreams,
+};
+
+// clang-format off
+static const STONE_ATTACK m_FinalAttacks[] = {
+    M_PillarsClosing,
+    M_Sweep,
+    M_AimedPairs,
+    M_Gravity,
+    M_RandomRings,
+    M_PillarsRandom,
+};
+// clang-format on
+
 static const PATTERN *M_Pattern(
     const PATTERN_BANK *const patterns, const int16_t id)
 {
@@ -1084,17 +1125,13 @@ static BOSS_RESULT M_Update(
             stones->frames = 0;
         }
     } else if (stones->phase == STONES_NORTH_FIRST) {
-        static const STONE_ATTACK first[] = {
-            M_PillarsRows, M_Sweep,       M_PillarsAimed,
-            M_Gravity,     M_RandomRings, M_PillarsRandom,
-        };
-        if (stones->pattern < ARRAY_SIZE(first)) {
-            first[stones->pattern](boss, rank);
+        if (stones->pattern < ARRAY_SIZE(m_FirstAttacks)) {
+            m_FirstAttacks[stones->pattern](boss, rank);
         }
         if (boss->phase_frame == 0) {
             stones->pattern++;
             stones->pattern_frame = 0;
-            if (stones->pattern >= ARRAY_SIZE(first)) {
+            if (stones->pattern >= ARRAY_SIZE(m_FirstAttacks)) {
                 stones->phase = STONES_CLOSE_NORTH;
                 stones->pattern = 0;
             }
@@ -1114,19 +1151,13 @@ static BOSS_RESULT M_Update(
             stones->pattern = 0;
         }
     } else if (stones->phase == STONES_NORTH_CLOSED) {
-        static const STONE_ATTACK closed[] = {
-            M_RingPairs,
-            M_SpritePairs,
-            M_RingPairs,
-            M_AimedStreams,
-        };
-        if (stones->pattern < ARRAY_SIZE(closed)) {
-            closed[stones->pattern](boss, rank);
+        if (stones->pattern < ARRAY_SIZE(m_ClosedAttacks)) {
+            m_ClosedAttacks[stones->pattern](boss, rank);
         }
         if (boss->phase_frame == 0) {
             stones->pattern++;
             stones->pattern_frame = 0;
-            if (stones->pattern >= ARRAY_SIZE(closed)) {
+            if (stones->pattern >= ARRAY_SIZE(m_ClosedAttacks)) {
                 stones->phase = STONES_REOPEN_NORTH;
             }
         }
@@ -1140,17 +1171,13 @@ static BOSS_RESULT M_Update(
             stones->pattern = 0;
         }
     } else if (stones->phase == STONES_NORTH_FINAL) {
-        static const STONE_ATTACK final[] = {
-            M_PillarsClosing, M_Sweep,       M_AimedPairs,
-            M_Gravity,        M_RandomRings, M_PillarsRandom,
-        };
-        if (stones->pattern < ARRAY_SIZE(final)) {
-            final[stones->pattern](boss, rank);
+        if (stones->pattern < ARRAY_SIZE(m_FinalAttacks)) {
+            m_FinalAttacks[stones->pattern](boss, rank);
         }
         if (boss->phase_frame == 0) {
             stones->pattern++;
             stones->pattern_frame = 0;
-            if (stones->pattern >= ARRAY_SIZE(final)) {
+            if (stones->pattern >= ARRAY_SIZE(m_FinalAttacks)) {
                 stones->pattern = 1;
             }
             if (stones->frames > 2000) {

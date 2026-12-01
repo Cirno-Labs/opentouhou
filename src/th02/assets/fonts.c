@@ -10,6 +10,14 @@ typedef struct {
     bool wide;
 } CACHED_GLYPH;
 
+static const char *const m_FontCandidates[][2] = {
+    { "FONT.ROM", nullptr },
+    { "NEC.BMP", nullptr },
+    { "ANEX86.BMP", nullptr },
+    { "FREECG98.BMP", nullptr },
+    { "shnmk16.bdf", "shnm8x16r.bdf" },
+};
+
 static uint16_t M_TramRow(
     const void *const context, const uint16_t code, const bool wide,
     const uint8_t y)
@@ -131,20 +139,14 @@ static void M_Copy(
 
 RESULT Fonts_Load(TEXT_FONT *const font)
 {
-    static const char *const names[][2] = {
-        { "FONT.ROM", nullptr },
-        { "NEC.BMP", nullptr },
-        { "ANEX86.BMP", nullptr },
-        { "FREECG98.BMP", nullptr },
-        { "shnmk16.bdf", "shnm8x16r.bdf" },
-    };
     font->rom = nullptr;
-    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_FontCandidates); i++) {
         const void *data;
         size_t size;
-        if (FontRegistry_FindFile(names[i][0], &data, &size)
+        if (FontRegistry_FindFile(m_FontCandidates[i][0], &data, &size)
             && Result_Log(
-                FontRom_Open(names[i][0], names[i][1], &font->rom),
+                FontRom_Open(
+                    m_FontCandidates[i][0], m_FontCandidates[i][1], &font->rom),
                 LOG_LEVEL_WARNING)) {
             return OK;
         }

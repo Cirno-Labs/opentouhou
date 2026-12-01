@@ -154,6 +154,58 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *boss, bool continued);
 
 static MIMA m_Mima;
 
+// Forward declared so the per-phase attack tables below can reference them.
+static void M_Sweep(BOSS_STATE *boss, uint8_t rank);
+static void M_Beam(BOSS_STATE *boss, uint8_t rank);
+static void M_AimedOrbit(BOSS_STATE *boss, uint8_t rank);
+static void M_Spiral(BOSS_STATE *boss, uint8_t rank);
+static void M_Fan(BOSS_STATE *boss, uint8_t rank);
+static void M_TwistOrbit(BOSS_STATE *boss, uint8_t rank);
+static void M_Stars(BOSS_STATE *boss, uint8_t rank);
+static void M_Cross(BOSS_STATE *boss, uint8_t rank);
+static void M_Expand(BOSS_STATE *boss, uint8_t rank);
+static void M_Balls(BOSS_STATE *boss, uint8_t rank);
+static void M_RandomPairs(BOSS_STATE *boss, uint8_t rank);
+static void M_AimedBalls(BOSS_STATE *boss, uint8_t rank);
+
+static const MIMA_ATTACK m_OneAttacks[] = {
+    M_Sweep,
+    M_Beam,
+    M_AimedOrbit,
+};
+
+static const MIMA_ATTACK m_TwoAttacks[] = {
+    M_Spiral,
+    M_Fan,
+    M_TwistOrbit,
+};
+
+static const MIMA_ATTACK m_ThreeAttacks[] = {
+    M_Stars,
+    M_Cross,
+    M_Expand,
+};
+
+// clang-format off
+static const MIMA_ATTACK m_FourAttacks[] = {
+    M_Stars,
+    M_AimedOrbit,
+    M_Spiral,
+    M_Beam,
+    M_Fan,
+    M_TwistOrbit,
+    M_Sweep,
+    M_Cross,
+    M_Expand,
+};
+// clang-format on
+
+static const MIMA_ATTACK m_FinalAttacks[] = {
+    M_Balls,
+    M_RandomPairs,
+    M_AimedBalls,
+};
+
 static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 {
     return &boss->position[g_PlayfieldPages->back];
@@ -1083,13 +1135,9 @@ static void M_Control(
             Boss_ResetDamage(&boss->damage, m_Mima.damage_threshold);
         }
     } else if (m_Mima.phase == MIMA_ATTACK_ONE) {
-        static const MIMA_ATTACK attacks[] = {
-            M_Sweep,
-            M_Beam,
-            M_AimedOrbit,
-        };
-        if (m_Mima.pattern >= 0 && m_Mima.pattern < (int)ARRAY_SIZE(attacks)) {
-            attacks[m_Mima.pattern](boss, rank);
+        if (m_Mima.pattern >= 0
+            && m_Mima.pattern < (int)ARRAY_SIZE(m_OneAttacks)) {
+            m_OneAttacks[m_Mima.pattern](boss, rank);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_CHANGE_TWO) {
@@ -1108,13 +1156,9 @@ static void M_Control(
             goto phase_init;
         }
     } else if (m_Mima.phase == MIMA_ATTACK_TWO) {
-        static const MIMA_ATTACK attacks[] = {
-            M_Spiral,
-            M_Fan,
-            M_TwistOrbit,
-        };
-        if (m_Mima.pattern >= 0 && m_Mima.pattern < (int)ARRAY_SIZE(attacks)) {
-            attacks[m_Mima.pattern](boss, rank);
+        if (m_Mima.pattern >= 0
+            && m_Mima.pattern < (int)ARRAY_SIZE(m_TwoAttacks)) {
+            m_TwoAttacks[m_Mima.pattern](boss, rank);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_CHANGE_THREE) {
@@ -1138,13 +1182,9 @@ static void M_Control(
             Boss_ResetDamage(&boss->damage, m_Mima.damage_threshold);
         }
     } else if (m_Mima.phase == MIMA_ATTACK_THREE) {
-        static const MIMA_ATTACK attacks[] = {
-            M_Stars,
-            M_Cross,
-            M_Expand,
-        };
-        if (m_Mima.pattern >= 0 && m_Mima.pattern < (int)ARRAY_SIZE(attacks)) {
-            attacks[m_Mima.pattern](boss, rank);
+        if (m_Mima.pattern >= 0
+            && m_Mima.pattern < (int)ARRAY_SIZE(m_ThreeAttacks)) {
+            m_ThreeAttacks[m_Mima.pattern](boss, rank);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_CHANGE_FOUR) {
@@ -1167,22 +1207,15 @@ static void M_Control(
             m_Mima.trail_color = 2;
         }
     } else if (m_Mima.phase == MIMA_ATTACK_FOUR) {
-        static const MIMA_ATTACK attacks[] = {
-            M_Stars,      M_AimedOrbit, M_Spiral, M_Beam,   M_Fan,
-            M_TwistOrbit, M_Sweep,      M_Cross,  M_Expand,
-        };
-        if (m_Mima.pattern >= 0 && m_Mima.pattern < (int)ARRAY_SIZE(attacks)) {
-            attacks[m_Mima.pattern](boss, rank);
+        if (m_Mima.pattern >= 0
+            && m_Mima.pattern < (int)ARRAY_SIZE(m_FourAttacks)) {
+            m_FourAttacks[m_Mima.pattern](boss, rank);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_ATTACK_FINAL) {
-        static const MIMA_ATTACK attacks[] = {
-            M_Balls,
-            M_RandomPairs,
-            M_AimedBalls,
-        };
-        if (m_Mima.pattern >= 0 && m_Mima.pattern < (int)ARRAY_SIZE(attacks)) {
-            attacks[m_Mima.pattern](boss, rank);
+        if (m_Mima.pattern >= 0
+            && m_Mima.pattern < (int)ARRAY_SIZE(m_FinalAttacks)) {
+            m_FinalAttacks[m_Mima.pattern](boss, rank);
         }
         M_Advance(boss);
         if (boss->phase_frame == 1) {
@@ -1396,12 +1429,26 @@ static BOSS_RESULT M_Update(
     return BOSS_RUNNING;
 }
 
+// clang-format off
 static const M_OPERATION m_Post[] = {
-    { M_BOX, 0 },    { M_FLASH, 0 },  { M_DELAY, 10 }, { M_BOX, 0 },
-    { M_DELAY, 30 }, { M_FLASH, 0 },  { M_DELAY, 20 }, { M_BOX, 0 },
-    { M_DELAY, 20 }, { M_BOX, 0 },    { M_FLASH, 0 },  { M_DELAY, 20 },
-    { M_FLASH, 0 },  { M_DELAY, 20 }, { M_FLASH, 0 },  { M_WHITE_OUT, 3 },
+    { M_BOX, 0 },
+    { M_FLASH, 0 },
+    { M_DELAY, 10 },
+    { M_BOX, 0 },
+    { M_DELAY, 30 },
+    { M_FLASH, 0 },
+    { M_DELAY, 20 },
+    { M_BOX, 0 },
+    { M_DELAY, 20 },
+    { M_BOX, 0 },
+    { M_FLASH, 0 },
+    { M_DELAY, 20 },
+    { M_FLASH, 0 },
+    { M_DELAY, 20 },
+    { M_FLASH, 0 },
+    { M_WHITE_OUT, 3 },
 };
+// clang-format on
 
 static MIMA_TALK m_MimaTalk;
 

@@ -70,6 +70,34 @@ typedef void (*MEIRA_ATTACK)(BOSS_STATE *boss, const PATTERN_BANK *patterns);
 static MEIRA m_Meira;
 static MEIRA_MIDBOSS m_Midboss;
 
+static void M_Drop(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Dash(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Cross(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Fan(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Rapid(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Square(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Triple(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_OpenBilliards(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+static void M_Flight(BOSS_STATE *boss, const PATTERN_BANK *patterns);
+
+static const MEIRA_ATTACK m_OpeningAttacks[] = {
+    M_Drop,
+    M_Dash,
+    M_Cross,
+    M_Fan,
+};
+
+static const MEIRA_ATTACK m_PressureAttacks[] = {
+    M_Rapid,
+    M_Square,
+    M_Triple,
+};
+
+static const MEIRA_ATTACK m_BilliardsAttacks[] = {
+    M_OpenBilliards,
+    M_Flight,
+};
+
 static const PATTERN *M_Pattern(
     const PATTERN_BANK *const patterns, const int16_t id)
 {
@@ -577,29 +605,14 @@ static void M_Flight(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 
 static void M_Attack(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
-    static const MEIRA_ATTACK opening[] = {
-        M_Drop,
-        M_Dash,
-        M_Cross,
-        M_Fan,
-    };
-    static const MEIRA_ATTACK pressure[] = {
-        M_Rapid,
-        M_Square,
-        M_Triple,
-    };
-    static const MEIRA_ATTACK billiards[] = {
-        M_OpenBilliards,
-        M_Flight,
-    };
     MEIRA *const m = &m_Meira;
     if (m->phase == MEIRA_OPENING) {
-        if (m->pattern < ARRAY_SIZE(opening)) {
-            opening[m->pattern](boss, patterns);
+        if (m->pattern < ARRAY_SIZE(m_OpeningAttacks)) {
+            m_OpeningAttacks[m->pattern](boss, patterns);
         }
         if (boss->phase_frame == 0) {
             m->pattern++;
-            if (m->pattern >= ARRAY_SIZE(opening)) {
+            if (m->pattern >= ARRAY_SIZE(m_OpeningAttacks)) {
                 m->pattern = 0;
             }
             if (boss->damage > 700 && m->pattern != 1) {
@@ -608,12 +621,12 @@ static void M_Attack(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             }
         }
     } else if (m->phase == MEIRA_PRESSURE) {
-        if (m->pattern < ARRAY_SIZE(pressure)) {
-            pressure[m->pattern](boss, patterns);
+        if (m->pattern < ARRAY_SIZE(m_PressureAttacks)) {
+            m_PressureAttacks[m->pattern](boss, patterns);
         }
         if (boss->phase_frame == 0) {
             m->pattern++;
-            if (m->pattern >= ARRAY_SIZE(pressure)) {
+            if (m->pattern >= ARRAY_SIZE(m_PressureAttacks)) {
                 m->pattern = 0;
             }
             if (boss->damage > 1500) {
@@ -622,8 +635,8 @@ static void M_Attack(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             }
         }
     } else if (m->phase == MEIRA_BILLIARDS) {
-        if (m->pattern < ARRAY_SIZE(billiards)) {
-            billiards[m->pattern](boss, patterns);
+        if (m->pattern < ARRAY_SIZE(m_BilliardsAttacks)) {
+            m_BilliardsAttacks[m->pattern](boss, patterns);
         }
         if (boss->phase_frame == 0) {
             m->pattern = 1;

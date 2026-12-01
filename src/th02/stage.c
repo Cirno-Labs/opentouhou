@@ -32,6 +32,8 @@ static STAGE_FLOW m_Flow;
 static STAGE_TITLES m_Titles;
 const STAGE_STATE *const g_Stage = &m_Stage;
 
+static const int16_t m_MidbossRows[] = { 116, 80, 103, 944, -1, 200 };
+
 void Stage_Init(void)
 {
     memset(&m_Stage, 0, sizeof(m_Stage));
@@ -54,8 +56,7 @@ void Stage_Begin(
     memset(&m_Flow, 0, sizeof(m_Flow));
     m_Flow.enemy_updates = true;
     m_Flow.after_tile_effect = stage < 3 || (stage == 3 && !reduce_effects);
-    static const int16_t midboss_rows[] = { 116, 80, 103, 944, -1, 200 };
-    m_Stage.world.midboss_row = midboss_rows[stage];
+    m_Stage.world.midboss_row = m_MidbossRows[stage];
     Background_SetScrollRate(
         stage == 3 ? 2 : 1,
         stage == 3 || stage == 4           ? 1

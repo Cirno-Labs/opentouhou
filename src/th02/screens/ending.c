@@ -69,6 +69,30 @@ typedef struct {
     uint8_t step;
 } ENDING_REVEAL;
 
+static const struct {
+    ENDING_LABEL label;
+    int16_t x;
+    int16_t y;
+} m_CreditLines[] = {
+    { ENDING_LABEL_PROGRAM, 416, 192 },
+    { ENDING_LABEL_GRAPHICS_1, 416, 192 },
+    { ENDING_LABEL_GRAPHICS_2, 416, 224 },
+    { ENDING_LABEL_GRAPHICS_3, 416, 240 },
+    { ENDING_LABEL_MUSIC, 432, 192 },
+    { ENDING_LABEL_TESTERS_1, 416, 192 },
+    { ENDING_LABEL_TESTERS_2, 416, 224 },
+    { ENDING_LABEL_TESTERS_3, 416, 248 },
+    { ENDING_LABEL_TESTERS_4, 416, 272 },
+    { ENDING_LABEL_TESTERS_5, 416, 296 },
+};
+
+static const uint8_t m_CreditSections[] = { 0, 1, 4, 5, 10 };
+
+static const char *const m_StoryPaths[ENDING_STORY_COUNT] = {
+    "end1.txt",
+    "end2.txt",
+};
+
 static void M_DrawImage(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image)
 {
@@ -398,29 +422,14 @@ static void M_DrawCredits(
 {
     ASSERT(
         section >= ENDING_CREDIT_PROGRAM && section <= ENDING_CREDIT_TESTERS);
-    static const struct {
-        ENDING_LABEL label;
-        int16_t x;
-        int16_t y;
-    } lines[] = {
-        { ENDING_LABEL_PROGRAM, 416, 192 },
-        { ENDING_LABEL_GRAPHICS_1, 416, 192 },
-        { ENDING_LABEL_GRAPHICS_2, 416, 224 },
-        { ENDING_LABEL_GRAPHICS_3, 416, 240 },
-        { ENDING_LABEL_MUSIC, 432, 192 },
-        { ENDING_LABEL_TESTERS_1, 416, 192 },
-        { ENDING_LABEL_TESTERS_2, 416, 224 },
-        { ENDING_LABEL_TESTERS_3, 416, 248 },
-        { ENDING_LABEL_TESTERS_4, 416, 272 },
-        { ENDING_LABEL_TESTERS_5, 416, 296 },
-    };
-    static const uint8_t first[] = { 0, 1, 4, 5, 10 };
     Draw_ChargerSetColor(0);
     Draw_BoxFill(g_DrawClip, 416, 192, 639, 271);
     Draw_ChargerOff();
-    for (size_t i = first[section]; i < first[section + 1]; i++) {
-        const FONTS_TEXT *const text = &labels->text[lines[i].label];
-        M_PutText(text, UINT16_MAX, lines[i].x, lines[i].y, 0x2f);
+    for (size_t i = m_CreditSections[section];
+         i < m_CreditSections[section + 1]; i++) {
+        const FONTS_TEXT *const text = &labels->text[m_CreditLines[i].label];
+        M_PutText(
+            text, UINT16_MAX, m_CreditLines[i].x, m_CreditLines[i].y, 0x2f);
     }
 }
 
@@ -1100,13 +1109,19 @@ typedef struct {
     uint8_t row;
 } VERDICT;
 
+// clang-format off
 static const VERDICT_ROW_LAYOUT m_Rows[] = {
-    { 0, 24, 21, 200, true }, { 1, 64, 16, 100, true },
-    { 2, 64, 16, 100, true }, { 3, 64, 16, 100, true },
-    { 4, 64, 16, 100, true }, { 5, 64, 16, 150, true },
-    { 6, 64, 6, 120, true },  { 6, 192, 24, 200, false },
+    { 0, 24, 21, 200, true },
+    { 1, 64, 16, 100, true },
+    { 2, 64, 16, 100, true },
+    { 3, 64, 16, 100, true },
+    { 4, 64, 16, 100, true },
+    { 5, 64, 16, 150, true },
+    { 6, 64, 6, 120, true },
+    { 6, 192, 24, 200, false },
     { 8, 64, 18, 0, true },
 };
+// clang-format on
 
 static VERDICT m_Verdict;
 
@@ -1424,11 +1439,9 @@ static RESULT M_LoadAll(
 {
     MUST(Scripts_LoadEndingLabels(font, allocator, &out->labels));
     MUST(M_LoadRevealMasks(files, &out->masks));
-    static const char *const paths[ENDING_STORY_COUNT] = { "end1.txt",
-                                                           "end2.txt" };
     for (size_t i = 0; i < ENDING_STORY_COUNT; i++) {
         MUST(M_LoadText(
-            files, paths[i], font, allocator, &out->story[i],
+            files, m_StoryPaths[i], font, allocator, &out->story[i],
             &out->verdict[i]));
     }
     MUST(Sprites_LoadEndingTitles(

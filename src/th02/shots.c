@@ -42,6 +42,49 @@ static const int16_t m_OptionOffsets[] = { 0, 48, -8, 56, -16, 64 };
 static const int16_t m_BodyDamage[] = { 5, 5, 4, 4, 3, 3, 3, 2, 2, 1 };
 static const int16_t m_OptionDamage[] = { 2, 2, 2, 2, 2, 1, 1, 1, 1, 1 };
 static const int16_t m_LargeDamage[] = { 0, 0, 8, 8, 7, 7, 6, 5, 4, 3 };
+static const uint8_t m_StageMaximums[] = { 48, 52, 125 };
+static const uint16_t m_BigHitSprites[] = { 39, 39, 39, 40, 41, 47 };
+static const uint8_t m_BodyAAngles[] = { 0xc0, 0xb8, 0xc8, 0xb0, 0xd0 };
+static const int16_t m_BodyAOffsets[] = { 0, 16, 8, 8, -24, 40 };
+static const int16_t m_OptionBHighX[] = { 0, 0, -16, 16, -32, 32 };
+static const int16_t m_OptionBHighY[] = { -54, -54, -50, -50, -40, -40 };
+static const int16_t m_OptionBMidX[] = { 0, 0, -3, 3 };
+static const int16_t m_OptionCMidX[][4] = {
+    { 4, -4, 0, 0 },
+    { 6, -6, 0, 0 },
+    { 6, -6, 0, 0 },
+    { 10, -10, -4, 4 },
+};
+
+static const int16_t m_OptionCMidY[] = { -16, -24, -26, -48 };
+static const int16_t m_OptionCHighX[] = { -10, 10, 20, -20, -7, 7 };
+static const int16_t m_OptionCHighY[] = { -160, -160, -140, -140, -120, -120 };
+
+static void M_PrepareC(const uint8_t level);
+static BODY_SHOT M_BodyA(const uint8_t i);
+static BODY_SHOT M_BodyB(const uint8_t i);
+static BODY_SHOT M_BodyC(const uint8_t i);
+static bool M_OptionReadyB(const uint8_t level);
+static bool M_OptionReadyC(const uint8_t level);
+static OPTION_SHOT M_OptionB(const uint8_t level, const uint8_t i);
+static OPTION_SHOT M_OptionC(const uint8_t level, const uint8_t i);
+
+static const SHOT_STRATEGY m_Strategies[] = {
+    {
+        .body = M_BodyA,
+    },
+    {
+        .body = M_BodyB,
+        .option_ready = M_OptionReadyB,
+        .option = M_OptionB,
+    },
+    {
+        .prepare = M_PrepareC,
+        .body = M_BodyC,
+        .option_ready = M_OptionReadyC,
+        .option = M_OptionC,
+    },
+};
 
 static int16_t M_Halve(const int16_t value)
 {
@@ -92,9 +135,8 @@ void Shots_BeginStage(const uint8_t type)
     if (type == 2) {
         m_Shots.option_frames_per_age = 3;
     }
-    static const uint8_t maximums[] = { 48, 52, 125 };
     m_Shots.weapon.spread = 0;
-    m_Shots.weapon.maximum[0] = maximums[type];
+    m_Shots.weapon.maximum[0] = m_StageMaximums[type];
     if (type != 0) {
         m_Shots.weapon.maximum[1] = type == 1 ? 55 : 59;
     }
@@ -136,7 +178,6 @@ void Shots_Update(
     const PATTERN_BANK *const patterns)
 {
     ASSERT(g_PlayfieldPages->back < 2);
-    static const uint16_t big_hits[] = { 39, 39, 39, 40, 41, 47 };
     uint8_t skip = (uint8_t)reduce_effects << g_PlayfieldPages->back;
     for (size_t i = 0; i < SHOT_COUNT; i++, skip ^= 3) {
         SHOT *const shot = &m_Shots.slots[i];
@@ -174,7 +215,7 @@ void Shots_Update(
                     M_PutShot(
                         patterns, left, top,
                         shot->sprite < 124 ? shot->age + 74
-                                           : big_hits[shot->age],
+                                           : m_BigHitSprites[shot->age],
                         shot->sprite < 124);
                 }
                 if ((frame & 3) == 0) {
@@ -239,13 +280,11 @@ static BODY_SHOT M_BodyA(const uint8_t i)
                                     : 0xc8;
         }
     } else if (level == 8) {
-        static const uint8_t angles[] = { 0xc0, 0xb8, 0xc8, 0xb0, 0xd0 };
         shot.last = 4;
-        shot.angle = angles[i];
+        shot.angle = m_BodyAAngles[i];
     } else if (level == 9) {
-        static const int16_t offsets[] = { 0, 16, 8, 8, -24, 40 };
         shot.last = 5;
-        shot.offset = offsets[i];
+        shot.offset = m_BodyAOffsets[i];
         if (i == 2) {
             weapon->parameter[0] = 52;
         } else if (i == 4) {
@@ -364,14 +403,11 @@ static OPTION_SHOT M_OptionB(const uint8_t level, const uint8_t i)
 {
     OPTION_SHOT shot = { m_OptionOffsets[i], 0, -4, 1 };
     if (level >= 8) {
-        static const int16_t x[] = { 0, 0, -16, 16, -32, 32 };
-        static const int16_t y[] = { -54, -54, -50, -50, -40, -40 };
-        shot.x = x[i];
-        shot.y = y[i];
+        shot.x = m_OptionBHighX[i];
+        shot.y = m_OptionBHighY[i];
         shot.last = 5;
     } else if (level >= 5) {
-        static const int16_t x[] = { 0, 0, -3, 3 };
-        shot.x = x[i];
+        shot.x = m_OptionBMidX[i];
         shot.y = i < 2 ? -16 : -6;
         shot.last = 3;
     }
@@ -384,19 +420,12 @@ static OPTION_SHOT M_OptionC(const uint8_t level, const uint8_t i)
     if (level == 4) {
         shot.y = -16;
     } else if (level >= 5 && level <= 8) {
-        static const int16_t x[][4] = { { 4, -4, 0, 0 },
-                                        { 6, -6, 0, 0 },
-                                        { 6, -6, 0, 0 },
-                                        { 10, -10, -4, 4 } };
-        static const int16_t y[] = { -16, -24, -26, -48 };
-        shot.x = x[level - 5][i];
-        shot.y = y[level - 5];
+        shot.x = m_OptionCMidX[level - 5][i];
+        shot.y = m_OptionCMidY[level - 5];
         shot.last = 3;
     } else if (level == 9) {
-        static const int16_t x[] = { -10, 10, 20, -20, -7, 7 };
-        static const int16_t y[] = { -160, -160, -140, -140, -120, -120 };
-        shot.x = x[i];
-        shot.y = y[i];
+        shot.x = m_OptionCHighX[i];
+        shot.y = m_OptionCHighY[i];
         shot.last = (m_Shots.fire_cycle & 3) == 0 ? 5 : 3;
     }
     return shot;
@@ -428,17 +457,7 @@ static void M_Emit(const uint8_t back)
 {
     const uint8_t type = g_Player->shot_type;
     ASSERT(type < 3 && back < 2 && m_Shots.weapon.level <= 9);
-    static const SHOT_STRATEGY strategies[] = {
-        { .body = M_BodyA },
-        { .body = M_BodyB,
-          .option_ready = M_OptionReadyB,
-          .option = M_OptionB },
-        { .prepare = M_PrepareC,
-          .body = M_BodyC,
-          .option_ready = M_OptionReadyC,
-          .option = M_OptionC },
-    };
-    const SHOT_STRATEGY *const strategy = &strategies[type];
+    const SHOT_STRATEGY *const strategy = &m_Strategies[type];
     const uint8_t level = m_Shots.weapon.level;
     if (strategy->prepare != nullptr) {
         strategy->prepare(level);

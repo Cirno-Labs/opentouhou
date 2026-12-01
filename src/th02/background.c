@@ -18,6 +18,8 @@ typedef enum {
 static BACKGROUND m_Background;
 const BACKGROUND *const g_Background = &m_Background;
 
+static const uint8_t m_BlankTile[256];
+
 static int16_t M_Row(const int16_t value)
 {
     return value / 16 - (value % 16 < 0);
@@ -238,9 +240,8 @@ static void M_SetSources(const MPN *const tiles)
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
         const int16_t left = (int16_t)(576 + image / 25 * 16);
         const int16_t top = (int16_t)(image % 25 * 16);
-        static const uint8_t blank[256];
         const uint8_t *const pixels =
-            image < tiles->count ? tiles->pixels + image * 256 : blank;
+            image < tiles->count ? tiles->pixels + image * 256 : m_BlankTile;
         Video_AccessPage(1);
         Video_PutTile16(pixels, left, top);
         Video_AccessPage(0);

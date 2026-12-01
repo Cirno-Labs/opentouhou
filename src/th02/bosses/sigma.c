@@ -102,6 +102,37 @@ typedef void (*SIGMA_ATTACK_UPDATE)(BOSS_STATE *boss);
 
 static SIGMA m_Sigma;
 
+static const uint8_t m_TileImages[] = { 0, 1, 2, 16, 17, 18, 9 };
+static const int16_t m_PillarOffsets[] = { 60, 44, 76, 28, 92 };
+
+static void M_Sweep(BOSS_STATE *boss);
+static void M_LowerCircles(BOSS_STATE *boss);
+static void M_RingDrift(BOSS_STATE *boss);
+static void M_OrbitCircles(BOSS_STATE *boss);
+static void M_RapidDrift(BOSS_STATE *boss);
+static void M_BounceStream(BOSS_STATE *boss);
+static void M_PillarFan(BOSS_STATE *boss);
+static void M_TrackingCircles(BOSS_STATE *boss);
+static void M_AimedCircles(BOSS_STATE *boss);
+static void M_FanSweep(BOSS_STATE *boss);
+static void M_BallSweep(BOSS_STATE *boss);
+static void M_AlternateCircles(BOSS_STATE *boss);
+
+static const SIGMA_ATTACK_UPDATE m_Strategies[] = {
+    [SIGMA_ATTACK_SWEEP] = M_Sweep,
+    [SIGMA_ATTACK_LOWER_CIRCLES] = M_LowerCircles,
+    [SIGMA_ATTACK_RING_DRIFT] = M_RingDrift,
+    [SIGMA_ATTACK_ORBIT_CIRCLES] = M_OrbitCircles,
+    [SIGMA_ATTACK_RAPID_DRIFT] = M_RapidDrift,
+    [SIGMA_ATTACK_BOUNCE_STREAM] = M_BounceStream,
+    [SIGMA_ATTACK_PILLAR_FAN] = M_PillarFan,
+    [SIGMA_ATTACK_TRACKING_CIRCLES] = M_TrackingCircles,
+    [SIGMA_ATTACK_AIMED_CIRCLES] = M_AimedCircles,
+    [SIGMA_ATTACK_FAN_SWEEP] = M_FanSweep,
+    [SIGMA_ATTACK_BALL_SWEEP] = M_BallSweep,
+    [SIGMA_ATTACK_ALTERNATE_CIRCLES] = M_AlternateCircles,
+};
+
 static void M_Add(const int16_t x, int16_t y, const uint8_t group)
 {
     if (y < 0) {
@@ -139,7 +170,6 @@ static void M_Cross(const int16_t x, const int16_t y, const uint8_t group)
 
 static void M_Tiles(void)
 {
-    static const uint8_t images[] = { 0, 1, 2, 16, 17, 18, 9 };
     for (int i = 0; i < SIGMA_MIDBOSS_TILE_COUNT; i++) {
         SIGMA_MIDBOSS_TILE *const tile = &m_Sigma.tiles[i];
         if (tile->flag == 0) {
@@ -151,7 +181,7 @@ static void M_Tiles(void)
         }
         Background_SetTile(
             g_PlayfieldPages->front, g_PlayfieldPages->back, tile->position.x,
-            tile->position.y, images[tile->flag]);
+            tile->position.y, m_TileImages[tile->flag]);
         tile->flag++;
         if (tile->flag >= 7) {
             tile->position.y = Math16_Wrap(
@@ -176,13 +206,12 @@ static ENTITY_POINT *M_Position(BOSS_STATE *const boss)
 
 static int16_t M_PillarOffset(const bool advance)
 {
-    static const int16_t offsets[] = { 60, 44, 76, 28, 92 };
     const int index = m_Sigma.pillar_index;
-    ASSERT(index >= 0 && (size_t)index < ARRAY_SIZE(offsets));
+    ASSERT(index >= 0 && (size_t)index < ARRAY_SIZE(m_PillarOffsets));
     if (advance) {
         m_Sigma.pillar_index++;
     }
-    return offsets[index];
+    return m_PillarOffsets[index];
 }
 
 static ENTITY_POINT M_Aim(void)
@@ -918,24 +947,10 @@ static void M_AlternateCircles(BOSS_STATE *const boss)
 
 static void M_RunAttack(BOSS_STATE *const boss, const SIGMA_ATTACK attack)
 {
-    static const SIGMA_ATTACK_UPDATE strategies[] = {
-        [SIGMA_ATTACK_SWEEP] = M_Sweep,
-        [SIGMA_ATTACK_LOWER_CIRCLES] = M_LowerCircles,
-        [SIGMA_ATTACK_RING_DRIFT] = M_RingDrift,
-        [SIGMA_ATTACK_ORBIT_CIRCLES] = M_OrbitCircles,
-        [SIGMA_ATTACK_RAPID_DRIFT] = M_RapidDrift,
-        [SIGMA_ATTACK_BOUNCE_STREAM] = M_BounceStream,
-        [SIGMA_ATTACK_PILLAR_FAN] = M_PillarFan,
-        [SIGMA_ATTACK_TRACKING_CIRCLES] = M_TrackingCircles,
-        [SIGMA_ATTACK_AIMED_CIRCLES] = M_AimedCircles,
-        [SIGMA_ATTACK_FAN_SWEEP] = M_FanSweep,
-        [SIGMA_ATTACK_BALL_SWEEP] = M_BallSweep,
-        [SIGMA_ATTACK_ALTERNATE_CIRCLES] = M_AlternateCircles,
-    };
     ASSERT(
-        (unsigned)attack < ARRAY_SIZE(strategies)
-        && strategies[attack] != nullptr);
-    strategies[attack](boss);
+        (unsigned)attack < ARRAY_SIZE(m_Strategies)
+        && m_Strategies[attack] != nullptr);
+    m_Strategies[attack](boss);
 }
 
 static void M_Patterns(BOSS_STATE *const boss, const uint8_t count)

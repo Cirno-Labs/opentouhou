@@ -26,6 +26,8 @@ static MISS m_Miss;
 const MISS *const g_PlayerMiss = &m_Miss;
 
 static const uint8_t m_Power[] = { 1, 1, 4, 8, 16, 24, 32, 40, 52, 64 };
+static const int8_t m_StageSpeeds[] = { 5, 4, 3 };
+static const int8_t m_StageDiagonals[] = { 4, 3, 3 };
 
 static void M_Protect(void)
 {
@@ -104,10 +106,8 @@ void Player_BeginStage(const uint8_t type)
     M_ResetMissStage();
     m_Player.hit = 0;
     m_Player.option_sprite = 72 + type;
-    static const int8_t speeds[] = { 5, 4, 3 };
-    static const int8_t diagonals[] = { 4, 3, 3 };
-    m_Player.speed_x = m_Player.speed_y = speeds[type];
-    m_Player.diagonal_x = m_Player.diagonal_y = diagonals[type];
+    m_Player.speed_x = m_Player.speed_y = m_StageSpeeds[type];
+    m_Player.diagonal_x = m_Player.diagonal_y = m_StageDiagonals[type];
 }
 
 static void M_Move(const uint8_t back, const int16_t dx, const int16_t dy)

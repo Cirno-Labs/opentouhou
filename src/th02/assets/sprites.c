@@ -7,6 +7,23 @@
 
 #include <string.h>
 
+static const char *const m_StageExtensions[] = { "bft", "bmt", "bbt" };
+
+static const struct {
+    const char *path;
+    int32_t width;
+    int32_t height;
+    int32_t count;
+} m_PlayerSheets[] = {
+    { "miko.bft", 32, 48, 10 },
+    { "miko32.bft", 32, 32, 38 },
+    { "miko16.bft", 16, 16, 80 },
+};
+
+static const char *const m_BombPaths[] = { "bomb1.pi", "bomb2.pi", "bomb3.pi" };
+static const int32_t m_BombWidths[] = { 224, 384, 384 };
+static const int32_t m_BombHeights[] = { 216, 232, 368 };
+
 static RESULT M_Bfnt(
     VFS *const files, const char *const path, const VFS_MODE mode,
     const ALLOCATOR *const allocator, BFNT *const out)
@@ -160,9 +177,8 @@ static RESULT M_StageLoad(
 {
     char path[] = "stage0.bft";
     path[5] += out->stage;
-    static const char *const extensions[] = { "bft", "bmt", "bbt" };
-    for (size_t i = 0; i < ARRAY_SIZE(extensions); i++) {
-        memcpy(path + 7, extensions[i], 3);
+    for (size_t i = 0; i < ARRAY_SIZE(m_StageExtensions); i++) {
+        memcpy(path + 7, m_StageExtensions[i], 3);
         const RESULT registered = M_AppendBfnt(
             files, path, patterns, out->sprite_palette,
             &out->has_sprite_palette);
@@ -345,28 +361,18 @@ static RESULT M_GameplayLoad(VFS *const files, GAMEPLAY_ASSETS *const assets)
     MUST(Scripts_LoadStageTitles(&assets->patterns.allocator, &assets->titles));
     MUST(Pictures_LoadBackdrop(
         files, &assets->patterns.allocator, &assets->backdrop));
-    static const struct {
-        const char *path;
-        int32_t width;
-        int32_t height;
-        int32_t count;
-    } sheets[] = {
-        { "miko.bft", 32, 48, 10 },
-        { "miko32.bft", 32, 32, 38 },
-        { "miko16.bft", 16, 16, 80 },
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(sheets); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_PlayerSheets); i++) {
         BFNT sprites;
         MUST(
             M_Bfnt(
-                files, sheets[i].path, VFS_IN_MEMORY, &g_HeapAllocator,
+                files, m_PlayerSheets[i].path, VFS_IN_MEMORY, &g_HeapAllocator,
                 &sprites),
-            "%s", sheets[i].path);
+            "%s", m_PlayerSheets[i].path);
         const RESULT result = M_RegisterSheet(
-            assets, &sprites, sheets[i].width, sheets[i].height,
-            sheets[i].count);
+            assets, &sprites, m_PlayerSheets[i].width, m_PlayerSheets[i].height,
+            m_PlayerSheets[i].count);
         Mem_Free((void *)sprites.pixels);
-        MUST(result, "%s", sheets[i].path);
+        MUST(result, "%s", m_PlayerSheets[i].path);
     }
     for (uint16_t slot = 48; slot < 128; slot++) {
         MUST(Patterns_ConvertTiny(&assets->patterns, slot));
@@ -440,16 +446,13 @@ static RESULT M_BombLoad(
         MUST(M_Bytes(
             files, "bomb1.bft", 80, (uint8_t *)out->text, sizeof(out->text)));
     }
-    static const char *const names[] = { "bomb1.pi", "bomb2.pi", "bomb3.pi" };
     MUST(Pictures_LoadPi(
-        files, names[shot_type], VFS_STREAM, out->allocator,
+        files, m_BombPaths[shot_type], VFS_STREAM, out->allocator,
         &out->illustration));
-    static const int32_t widths[] = { 224, 384, 384 };
-    static const int32_t heights[] = { 216, 232, 368 };
     FAIL_IF(
-        out->illustration.width != widths[shot_type]
-            || out->illustration.height != heights[shot_type],
-        "Invalid bomb illustration dimensions: %s", names[shot_type]);
+        out->illustration.width != m_BombWidths[shot_type]
+            || out->illustration.height != m_BombHeights[shot_type],
+        "Invalid bomb illustration dimensions: %s", m_BombPaths[shot_type]);
     out->shot_type = shot_type;
     return OK;
 }
