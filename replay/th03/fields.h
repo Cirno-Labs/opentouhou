@@ -1,6 +1,6 @@
 #pragma once
 
-// Uses 60 Hz harness frame timestamps in microseconds since target startup.
+// Records frame timestamps and the audio clock origin in microseconds.
 enum { TH03_CLOCK_FRAME = 0, TH03_CLOCK_ORIGIN = 1 };
 
 // Samples before each reference VSync. Program 0 is the native startup

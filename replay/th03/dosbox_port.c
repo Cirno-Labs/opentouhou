@@ -30,6 +30,7 @@ static VSYNC_CLOCK m_Clock;
 static uint64_t m_Frame;
 static bool m_Started;
 static uint32_t m_ReferenceProfile;
+static uint32_t m_PmdBase;
 static const char *const m_Programs[] = { "OP.BAK", "MAINL.EXE", "MAIN.EXE" };
 static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_VSYNC, 0x0beb, 0x02fd, false, 0 },
@@ -119,6 +120,26 @@ static bool M_Idle(void *context)
     return false;
 }
 
+static void M_OnLoad(void *context, const char *const name, const uint16_t psp)
+{
+    if (strcmp(name, "PMD.COM") == 0) {
+        m_PmdBase = (uint32_t)psp * 16;
+        Dosbox_ObserveSite(m_PmdBase + 0x3dee);
+    }
+}
+
+static void M_ObserveSite(void *context, const uint32_t address)
+{
+    if (m_PmdBase == 0 || address != m_PmdBase + 0x3dee) {
+        return;
+    }
+    const DOSBOX_REGS regs = Dosbox_Regs();
+    if (regs.dx == 0x18a && regs.ax == 0x273f) {
+        Dosbox_PinClock();
+        Dosbox_RemoveObserver(address);
+    }
+}
+
 static void M_Seed(void *context)
 {
     memset(&m_Clock, 0, sizeof(m_Clock));
@@ -131,7 +152,9 @@ static void M_Seed(void *context)
 
 static bool M_Advance(void *context)
 {
-    Dosbox_RecordClock(TH03_CLOCK_FRAME, m_Frame * 1000000 / 60);
+    Dosbox_RecordClock(
+        TH03_CLOCK_FRAME,
+        Dosbox_IsClockPinned() ? Dosbox_Now() : m_Frame * 1000000 / 60);
     m_Frame++;
     Dosbox_RecordClock(TH03_CLOCK_ORIGIN, 0);
     const time_t now = time(nullptr);
@@ -288,6 +311,8 @@ static const DOSBOX_PORT m_Port = {
     .key_count = ARRAY_SIZE(m_Keys),
     .advance = M_Advance,
     .on_site = M_Site,
+    .on_load = M_OnLoad,
+    .observe_site = M_ObserveSite,
 };
 
 [[gnu::visibility("default")]] const DOSBOX_GUEST *Dosbox_Attach(
