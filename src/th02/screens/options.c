@@ -58,7 +58,7 @@ static void M_InitRender(
 {
     Menu_Clear(console, clear_attribute);
     Video_ShowPage(1);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Video_CopyPage(0);
     for (size_t i = 0; i < 4; i++) {
         Draw_GaijiString(
@@ -81,7 +81,7 @@ static void M_PutRender(
             attribute);
         if (selection == 0) {
             M_Value(
-                glyphs, 0, Menu_DifficultyName(settings->difficulty), 8, 0,
+                glyphs, 0, Menu_GetDifficultyName(settings->difficulty), 8, 0,
                 attribute);
         } else if (selection == 1) {
             ASSERT(settings->music >= 0 && settings->music < 3);

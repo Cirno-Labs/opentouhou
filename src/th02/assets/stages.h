@@ -59,4 +59,4 @@ RESULT Stages_Load(READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);
 
 // Returns the aimed-shot interval for rank: doubled with signed-word wrap
 // on Easy, halved toward negative infinity on Hard and Lunatic.
-int16_t Stages_AimedInterval(const STAGE_FORMATION *formation, uint8_t rank);
+int16_t Stages_GetAimedInterval(const STAGE_FORMATION *formation, uint8_t rank);

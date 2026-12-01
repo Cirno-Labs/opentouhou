@@ -203,7 +203,7 @@ TEST(demo_slack_is_the_end_of_the_48th_small_pattern)
     bank.entries[95].data = data;
     bank.entries[95].storage_size = sizeof(data);
     uint8_t slack[BOMB_TAIL_SLACK];
-    Sprites_DemoBombSlack(&bank, slack);
+    Sprites_FillDemoBombSlack(&bank, slack);
     for (size_t i = 0; i < BOMB_TAIL_SLACK; i++) {
         CHECK_EQ_INT(slack[i], 152 + i);
     }

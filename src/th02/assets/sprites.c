@@ -502,7 +502,7 @@ void Sprites_BuildBombTail(
     }
 }
 
-void Sprites_DemoBombSlack(
+void Sprites_FillDemoBombSlack(
     const PATTERN_BANK *const patterns, uint8_t slack[BOMB_TAIL_SLACK])
 {
     const PATTERN *const pattern = &patterns->entries[95];

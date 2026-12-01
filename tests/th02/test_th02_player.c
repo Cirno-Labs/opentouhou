@@ -48,14 +48,14 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Player->power, 9);
     fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, 0 };
     for (unsigned frame = 0; frame < 200; frame++) {
-        Player_Controls(GAME_KEY_DOWN_LEFT);
+        Player_Control(GAME_KEY_DOWN_LEFT);
     }
     CHECK_EQ_INT(g_Player->current.x, 28);
     CHECK_EQ_INT(g_Player->current.y, 344);
     CHECK_EQ_INT(g_Player->position[1].x, 28);
     CHECK_EQ_INT(g_Player->position[0].x, 208);
     for (unsigned frame = 0; frame < 200; frame++) {
-        Player_Controls(GAME_KEY_UP_RIGHT);
+        Player_Control(GAME_KEY_UP_RIGHT);
     }
     CHECK_EQ_INT(g_Player->current.x, 390);
     CHECK_EQ_INT(g_Player->current.y, 16);
@@ -72,21 +72,21 @@ TEST(keypad_priority_page_speed_and_clamp_effects_keep_option_positions)
     Player_BeginStage(0);
     fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, 0 };
     for (unsigned frame = 0; frame < 200; frame++) {
-        Player_Controls(GAME_KEY_UP_LEFT);
+        Player_Control(GAME_KEY_UP_LEFT);
     }
     CHECK_EQ_INT(g_Player->position[1].x, 28);
     CHECK_EQ_INT(g_Player->position[1].y, 16);
-    Player_Controls(GAME_KEY_UP_LEFT | GAME_KEY_DOWN | GAME_KEY_RIGHT);
+    Player_Control(GAME_KEY_UP_LEFT | GAME_KEY_DOWN | GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Player->current.x, 28);
     CHECK_EQ_INT(g_Player->current.y, 16);
     CHECK_EQ_INT(g_Player->sprite, 2);
     CHECK_EQ_INT(g_Player->option[1].x, 15);
     CHECK_EQ_INT(g_Player->option[1].y, 35);
-    Player_Controls(GAME_KEY_UP_LEFT | GAME_KEY_DOWN_RIGHT | GAME_KEY_RIGHT);
+    Player_Control(GAME_KEY_UP_LEFT | GAME_KEY_DOWN_RIGHT | GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Player->current.x, 32);
     CHECK_EQ_INT(g_Player->sprite, 3);
     CHECK_EQ_INT(g_Player->option[1].x, 12);
-    Player_Controls(GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_LEFT);
+    Player_Control(GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_LEFT);
     CHECK_EQ_INT(g_Player->current.x, 32);
     CHECK_EQ_INT(g_Player->sprite, 0);
     CHECK_EQ_INT(g_Player->option[1].x, 16);
@@ -105,7 +105,7 @@ TEST(firing_emits_real_shots_before_bomb)
     Fake_Reset();
     Background_Init();
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
-    Player_Controls(GAME_KEY_SHOT | GAME_KEY_BOMB);
+    Player_Control(GAME_KEY_SHOT | GAME_KEY_BOMB);
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 216 * 16);
     CHECK_EQ_INT(g_Shots->slots[0].sprite, 0x34);
@@ -161,7 +161,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Player_BeginStage(0);
     Player_SetPower(8);
     fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, scroll };
-    Player_Controls(GAME_KEY_SHOT);
+    Player_Control(GAME_KEY_SHOT);
     CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
     CHECK_EQ_INT(g_Shots->slots[0].position[1].x, 216 * 16);
     CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 0);
@@ -212,7 +212,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Random_Reset();
     memset(fake_Rng.ring, 1, sizeof(fake_Rng.ring));
     fake_Playfield = (PLAYFIELD_PAGES) {};
-    Player_Controls(0);
+    Player_Control(0);
     Player_Hit();
     Shots_SetWeaponLevel(9);
     Player_SetPower(80);

@@ -306,12 +306,12 @@ void Audio_FadeSong(const uint8_t speed)
     }
 }
 
-bool Audio_SongFaded(void)
+bool Audio_IsSongFaded(void)
 {
     return m_AudioClock.pmd == nullptr || m_Music.fade.volume == 255;
 }
 
-uint16_t Audio_SongMeasure(void)
+uint16_t Audio_GetSongMeasure(void)
 {
     if (m_AudioClock.pmd == nullptr || !m_Music.on) {
         return 0;
@@ -320,7 +320,7 @@ uint16_t Audio_SongMeasure(void)
     return Pmd_Measure(m_AudioClock.pmd);
 }
 
-bool Audio_MusicOn(void)
+bool Audio_IsMusicOn(void)
 {
     return m_Music.on;
 }

@@ -174,7 +174,7 @@ void Effects_UpdateSparks(const SPARK_IMAGES *const images)
             M_PutSpark(images, left, rolled, spark->age & 7);
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static WEATHER m_Weather;
@@ -250,7 +250,7 @@ static void M_Particles(const uint8_t color)
             M_Dot(point->x, top, color);
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_Storm(const bool reduce_effects)
@@ -366,7 +366,7 @@ static void M_Vortex(uint8_t *const slowdown)
         }
         Draw_BoxFill(g_DrawClip, left, (int16_t)rolled, left, (int16_t)rolled);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_Portal(void)
@@ -385,7 +385,7 @@ static void M_Portal(void)
     uint16_t top = m_Weather.portal_top;
     for (unsigned tile_row = 0; tile_row < 6; tile_row++) {
         for (unsigned column = 0; column < 6; column++) {
-            uint16_t source = Background_Source(tile_row * 16 + column);
+            uint16_t source = Background_GetSource(tile_row * 16 + column);
             ASSERT((uint32_t)source + 15 * 80 + 1 < VIDEO_PLANE_SIZE);
             uint16_t destination =
                 (uint16_t)((176 + column * 16) / 8 + top * 80);
@@ -403,7 +403,7 @@ static void M_Portal(void)
             top -= 400;
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 void Effects_InitWeather(void)

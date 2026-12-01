@@ -91,7 +91,7 @@ static void M_CopyRows(
     }
 }
 
-uint16_t Background_Source(const uint8_t image)
+uint16_t Background_GetSource(const uint8_t image)
 {
     if (image < TILE_SOURCE_COUNT) {
         return m_Background.sources[image];
@@ -106,7 +106,7 @@ static void M_CopyLines(
     const int16_t height, const TILE_COPY_MODE mode)
 {
     const uint16_t shift = (uint16_t)((uint16_t)top << 6);
-    const uint16_t source = Background_Source(image) + shift + (shift >> 2);
+    const uint16_t source = Background_GetSource(image) + shift + (shift >> 2);
     M_CopyRows(destination, source, height, mode);
 }
 
@@ -150,7 +150,7 @@ static void M_Flush(const TILE_COPY_MODE mode)
         }
     }
     if (black) {
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
     }
     memset(m_Background.cache.dirty, 0, sizeof(m_Background.cache.dirty));
     memset(m_Background.cache.columns, 0, sizeof(m_Background.cache.columns));
@@ -225,7 +225,7 @@ void Background_RepaintAll(void)
         Draw_ChargerSetColor(0);
         Draw_BoxFill(&vertical, 32, 16, 423, 384);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 void Background_RestoreIntensity(void)
@@ -292,12 +292,12 @@ void Background_SetTile(
     const uint16_t scaled = (uint16_t)((uint16_t)(row * 16) << 6);
     const uint16_t destination =
         (uint16_t)(left / 8 - (left % 8 < 0) + scaled + (scaled >> 2));
-    const uint16_t source = Background_Source(image);
+    const uint16_t source = Background_GetSource(image);
     Video_AccessPage(front);
     M_CopyRows(destination, source, 16, TILE_COPY_ALL);
     Video_AccessPage(back);
     M_CopyRows(destination, source, 16, TILE_COPY_ALL);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 void Background_BeginStage(
@@ -437,7 +437,7 @@ void Background_FinishScroll(void)
         }
         m_Background.page_scroll.done =
             M_Scroll(m_Background.page_scroll.speed);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         if (m_Background.page_scroll.done != 0) {
             Playfield_SetScroll((int16_t)(uint16_t)(scroll + 1));
             return;

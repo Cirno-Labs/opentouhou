@@ -74,7 +74,7 @@ uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
         | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0);
 }
 
-bool Input_LogoKey(const INPUT_SAMPLE *const sample)
+bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
 {
     return sample->up || sample->down || sample->left || sample->right
         || sample->shot || sample->space || sample->bomb || sample->cancel
@@ -85,7 +85,7 @@ bool Input_LogoKey(const INPUT_SAMPLE *const sample)
         || sample->extra_group_7 || sample->logo_aliases;
 }
 
-bool Input_AnyWaitKey(const INPUT_SAMPLE *const sample)
+bool Input_HasWaitKey(const INPUT_SAMPLE *const sample)
 {
     return sample->shot || sample->bomb || sample->cancel || sample->ok
         || sample->extra_group_0 || sample->extra_group_3

@@ -274,18 +274,18 @@ TEST(empty_tables_allocate_nothing_from_the_asset_arena)
 TEST(rank_adjustments_preserve_signed_shift_and_wrap)
 {
     STAGE_FORMATION formation = { .aimed_interval = -3 };
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 0), -6);
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 1), -3);
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 2), -2);
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 3), -2);
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 255), -3);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 0), -6);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 1), -3);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 2), -2);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 3), -2);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 255), -3);
     formation.aimed_interval = INT16_MAX;
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 0), -2);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 0), -2);
     formation.aimed_interval = INT16_MIN;
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 0), 0);
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 2), -16384);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 0), 0);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 2), -16384);
     formation.aimed_interval = INT16_MIN + 1;
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 0), 2);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 0), 2);
     formation.aimed_interval = 3;
-    CHECK_EQ_INT(Stages_AimedInterval(&formation, 3), 1);
+    CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 3), 1);
 }

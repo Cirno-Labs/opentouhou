@@ -34,9 +34,9 @@ TEST(performance_initialization_and_timed_raises_keep_source_limits)
     CHECK_EQ_INT(g_Performance->value, 4);
     Performance_Init(-1);
     CHECK_EQ_INT(g_Performance->maximum, 16);
-    Performance_MissPenalty();
-    Performance_MissPenalty();
-    Performance_MissPenalty();
+    Performance_ApplyMissPenalty();
+    Performance_ApplyMissPenalty();
+    Performance_ApplyMissPenalty();
     CHECK_EQ_INT(g_Performance->value, -6);
     Performance_Advance(1800001500u);
     CHECK_EQ_INT(g_Performance->value, -5);
@@ -72,12 +72,12 @@ TEST(miss_penalty_keeps_word_wrap_before_its_lower_clamp)
         case 2: // value 0 -> -2
             break;
         case 3: // value -6 -> stays -6 (clamp)
-            Performance_MissPenalty();
-            Performance_MissPenalty();
-            Performance_MissPenalty();
+            Performance_ApplyMissPenalty();
+            Performance_ApplyMissPenalty();
+            Performance_ApplyMissPenalty();
             break;
         }
-        Performance_MissPenalty();
+        Performance_ApplyMissPenalty();
         CHECK_EQ_INT(g_Performance->value, expected[i]);
         CHECK_EQ_INT(g_Performance->item_skill, 0);
         CHECK_EQ_INT(g_Performance->total_misses, 2);
@@ -112,12 +112,12 @@ TEST(drop_cycle_decrements_skill_on_sixteenth_drop_and_byte_wrap)
     M_RaiseSkill(32768); // wraps item_skill from INT16_MAX to INT16_MIN
     CHECK_EQ_INT(g_Performance->item_skill, INT16_MIN);
     for (int i = 0; i < 14; i++) {
-        Performance_Drop();
+        Performance_CountDrop();
     }
     CHECK_EQ_INT(g_Performance->dropped, 14);
-    Performance_Drop();
+    Performance_CountDrop();
     CHECK_EQ_INT(g_Performance->item_skill, INT16_MIN);
-    Performance_Drop();
+    Performance_CountDrop();
     CHECK_EQ_INT(g_Performance->dropped, 16);
     CHECK_EQ_INT(g_Performance->item_skill, INT16_MAX);
     // dropped poked straight to 255 (byte-wrap-to-0 on the next drop,
@@ -130,9 +130,9 @@ TEST(drop_cycle_decrements_skill_on_sixteenth_drop_and_byte_wrap)
 TEST(ending_skill_clamps_item_skill_in_place_and_keeps_continue_word)
 {
     Performance_Init(0);
-    Performance_MissPenalty(); // 0 -> -2
+    Performance_ApplyMissPenalty(); // 0 -> -2
     Performance_Advance(1500); // -2 -> -1
-    Performance_MissPenalty(); // -1 -> -3
+    Performance_ApplyMissPenalty(); // -1 -> -3
     M_RaiseSkill(40);
     Performance_CountMiss();
     Performance_CountMiss();
@@ -142,15 +142,15 @@ TEST(ending_skill_clamps_item_skill_in_place_and_keeps_continue_word)
     Performance_CountBomb();
     Performance_AddCollection(31);
     for (int i = 0; i < 14; i++) {
-        Performance_Drop();
+        Performance_CountDrop();
     }
     CHECK_EQ_INT(g_Performance->value, -3);
     CHECK_EQ_INT(g_Performance->item_skill, 40);
     CHECK_EQ_INT(g_Performance->collected, 31);
     CHECK_EQ_INT(g_Performance->dropped, 14);
-    CHECK_EQ_INT(Performance_Skill(2, 1), 112);
+    CHECK_EQ_INT(Performance_GetSkill(2, 1), 112);
     CHECK_EQ_INT(g_Performance->item_skill, 25);
-    CHECK_EQ_INT(Performance_Skill(0, UINT16_MAX), 78);
+    CHECK_EQ_INT(Performance_GetSkill(0, UINT16_MAX), 78);
     CHECK_EQ_INT(g_Performance->value, -3);
     CHECK_EQ_INT(g_Performance->total_misses, 2);
     CHECK_EQ_INT(g_Performance->total_bombs, 4);

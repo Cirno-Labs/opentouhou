@@ -66,10 +66,10 @@ void Sprites_BuildBombTail(
     Fake_Called("Sprites_BuildBombTail");
 }
 
-void Sprites_DemoBombSlack(
+void Sprites_FillDemoBombSlack(
     const PATTERN_BANK *patterns, uint8_t slack[BOMB_TAIL_SLACK])
 {
-    Fake_Called("Sprites_DemoBombSlack");
+    Fake_Called("Sprites_FillDemoBombSlack");
 }
 
 RESULT Sprites_LoadLogo(VFS *files, const ALLOCATOR *allocator, BFNT *out)

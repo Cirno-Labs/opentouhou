@@ -287,7 +287,7 @@ static void M_Opening(const INPUT_SAMPLE *const input)
         Opening_BeginDemoReturn(Input_Sense(input));
     } else {
         Opening_BeginProgram();
-        Opening_Update(false, Input_Sense(input), Input_LogoKey(input));
+        Opening_Update(false, Input_Sense(input), Input_HasLogoKey(input));
     }
 }
 
@@ -377,7 +377,7 @@ static void M_Ending(const bool extra)
     } else {
         Score_Commit();
     }
-    m_Program.scenes.session.score = Scores_MainScore(
+    m_Program.scenes.session.score = Scores_GetMainScore(
         g_Score->value, m_Program.scenes.session.continues_used);
     m_Program.scenes.session.highest_score =
         m_Program.scenes.session.highest_score > g_Score->value
@@ -386,7 +386,7 @@ static void M_Ending(const bool extra)
     m_Program.scenes.session.lives = g_Score->lives;
     m_Program.scenes.session.bombs = g_Score->bombs;
     if (m_Program.scenes.session.rank != SESSION_EXTRA_RANK) {
-        m_Program.scenes.session.skill = Performance_Skill(
+        m_Program.scenes.session.skill = Performance_GetSkill(
             m_Program.scenes.session.rank,
             m_Program.scenes.session.continues_used);
     }
@@ -462,8 +462,8 @@ static void M_UpdateStageLeave(void)
 
 static void M_UpdateEnding(const INPUT_SAMPLE *const input)
 {
-    const bool music_on = Audio_MusicOn();
-    if (Ending_Update(input, music_on, Audio_SongMeasure())) {
+    const bool music_on = Audio_IsMusicOn();
+    if (Ending_Update(input, music_on, Audio_GetSongMeasure())) {
         M_Registration(input, true);
     }
 }
@@ -522,7 +522,7 @@ static void M_UpdateGameplay(const INPUT_SAMPLE *const input)
         M_BeginBonus(input);
     } else if (result != GAMEPLAY_RUNNING) {
         Score_Commit();
-        m_Program.scenes.session.score = Scores_MainScore(
+        m_Program.scenes.session.score = Scores_GetMainScore(
             g_Score->value, m_Program.scenes.session.continues_used);
         m_Program.scenes.session.lives = g_Score->lives;
         m_Program.scenes.session.bombs = g_Score->bombs;
@@ -539,7 +539,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
         Session_BeginDemo(&m_Program.scenes.session, &g_Settings, events->demo);
         Session_ConfigureDemo(&m_Program.scenes.session);
         m_Program.scenes.save_settings = true;
-        Opening_DemoStarted(events->demo);
+        Opening_RecordDemo(events->demo);
     }
     if (!demo) {
         Audio_FadeSong(15);
@@ -557,7 +557,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
         &font, demo, demo ? m_NoSlack : m_Program.assets.bomb_slack,
         m_Program.assets.bomb_tail);
     if (demo) {
-        Sprites_DemoBombSlack(
+        Sprites_FillDemoBombSlack(
             &m_Program.assets.gameplay.patterns, m_Program.assets.bomb_slack);
     }
     m_Program.display.gaiji = m_Program.assets.gameplay.gaiji;
@@ -582,7 +582,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
 static bool M_UpdateOpening(
     const INPUT_SAMPLE *const input, const bool edge, bool *const hide_text)
 {
-    const bool skip = Input_LogoKey(input);
+    const bool skip = Input_HasLogoKey(input);
     const OPENING_EVENTS events =
         Opening_Update(edge, Input_Sense(input), skip);
     const MAIN_MENU_EVENTS menu_events = events.menu_events;
@@ -609,13 +609,13 @@ static bool M_Update(const void *const input)
     const INPUT_SAMPLE *const raw = input;
     const bool edge = VSync_Advance(&m_Program.clock);
     if (edge) {
-        Text_DisplayVSync(&m_Program.display.text);
+        Text_AdvanceBlink(&m_Program.display.text);
         Hooks_CallOnVSync();
         Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
         if (raw->clocks[i].key == INPUT_TIME_SCANOUT_KEY) {
-            Text_DisplayClock(
+            Text_SampleClock(
                 &m_Program.display.text, raw->clocks[i].microseconds);
             break;
         }
@@ -657,7 +657,7 @@ static bool M_Update(const void *const input)
     Present_Draw(
         text_visible, &m_Program.display.gaiji, &font,
         m_Program.display.text.first_cell,
-        Text_DisplayBlinkVisible(&m_Program.display.text));
+        Text_IsBlinkVisible(&m_Program.display.text));
     return true;
 }
 

@@ -34,7 +34,7 @@ void Menu_Clear(TRAM_CONSOLE *const console, const uint8_t clear_attribute)
     }
 }
 
-const char *Menu_DifficultyName(const int8_t difficulty)
+const char *Menu_GetDifficultyName(const int8_t difficulty)
 {
     ASSERT(difficulty >= 0 && difficulty < 4);
     return m_Ranks[difficulty];

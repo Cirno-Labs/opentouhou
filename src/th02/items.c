@@ -171,7 +171,7 @@ static void M_UpdatePointNumbers(const POINT_NUMBER_FONT *const font)
         }
         M_Digits(font, number->left, top, number->value);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static const uint8_t m_Ring[] = { 0, 1, 0, 1, 1, 0, 0, 1, 1, 0 };
@@ -206,7 +206,7 @@ static void M_CollectPower(const int16_t top)
 {
     if (g_Player->power < 80) {
         Player_AddPower(1);
-        Shots_SetWeaponLevel(Hud_Power(g_Player->power));
+        Shots_SetWeaponLevel(Hud_DrawPower(g_Player->power));
         m_Items.overflow = 0;
         M_Score(1);
     } else {
@@ -241,7 +241,7 @@ static void M_CollectBomb(const int16_t top)
         Score_GrantBomb();
         M_Score(1000);
         M_PointNumber(1000);
-        Hud_Bombs(g_Score->bombs);
+        Hud_DrawBombs(g_Score->bombs);
     } else {
         M_Score(6553);
         M_PointNumber(6553);
@@ -262,14 +262,14 @@ static void M_CollectBigPower(const int16_t top)
         M_Score(M_Bonus());
     }
     M_PointNumber(M_Bonus());
-    Shots_SetWeaponLevel(Hud_Power(g_Player->power));
+    Shots_SetWeaponLevel(Hud_DrawPower(g_Player->power));
 }
 
 static void M_CollectLife(const int16_t top)
 {
     if (g_Score->lives < 5) {
         Score_GrantLife();
-        Hud_Lives(g_Score->lives);
+        Hud_DrawLives(g_Score->lives);
         Audio_PlayEffect(SOUND_EFFECT_EXTEND);
     }
 }
@@ -436,7 +436,7 @@ void Items_Update(
             m_Items.current.y = position->y = 0;
         } else if (m_Items.current.y >= 384) {
             item->state = ENTITY_REMOVE;
-            Performance_Drop();
+            Performance_CountDrop();
             continue;
         }
         if (m_Items.current.x <= 16 || m_Items.current.x >= 416) {

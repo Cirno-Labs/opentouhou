@@ -146,7 +146,7 @@ void Boss_DrawFlash(
             }
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_ExplosionSides(void)
@@ -161,7 +161,7 @@ static void M_ExplosionSides(void)
         Draw_BoxFill(&clip, 16, 0, 31, 399);
         Draw_BoxFill(&clip, 416, 0, 431, 399);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_ExplosionCircle(
@@ -240,7 +240,7 @@ void Boss_DrawExplosion(
             Draw_ChargerSetColor((uint8_t)((frame & 1) * 11 + 4));
             M_ExplosionCircle(
                 center_x, center_y, (int16_t)(240 - frame * 8), false);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
         }
         return;
     }

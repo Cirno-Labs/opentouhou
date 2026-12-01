@@ -163,12 +163,12 @@ void Text_ConsoleClear(TRAM_CONSOLE *console);
 void Text_DisplayInit(TRAM_DISPLAY *display, uint8_t blink_frame);
 
 // Advances the blink on each physical VSync, even while text is hidden.
-void Text_DisplayVSync(TRAM_DISPLAY *display);
+void Text_AdvanceBlink(TRAM_DISPLAY *display);
 
 // Samples the physical display clock.
-void Text_DisplayClock(TRAM_DISPLAY *display, uint64_t microseconds);
+void Text_SampleClock(TRAM_DISPLAY *display, uint64_t microseconds);
 
-bool Text_DisplayBlinkVisible(const TRAM_DISPLAY *display);
+bool Text_IsBlinkVisible(const TRAM_DISPLAY *display);
 
 // Registers all 256 16x16 two-color glyphs of font.
 RESULT Text_RegisterGaiji(GAIJI *bank, const BFNT *font);

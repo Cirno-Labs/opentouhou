@@ -52,7 +52,7 @@ void Opening_BeginProgram(void);
 void Opening_BeginDemoReturn(uint16_t keys);
 
 // Records the demo played, which the next title start reads.
-void Opening_DemoStarted(uint8_t demo);
+void Opening_RecordDemo(uint8_t demo);
 
 // Returns the menu handoff and whether the launcher suppresses text.
 OPENING_EVENTS Opening_Update(

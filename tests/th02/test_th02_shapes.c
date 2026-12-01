@@ -45,7 +45,7 @@ TEST(color_and_off_writes_keep_distinct_edge_masks)
     for (size_t x = 0; x < 17; x++) {
         CHECK_EQ_INT(g_Video->pages[0][x], x == 5 ? 3 : 2);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
     Draw_BoxFill(g_DrawClip, 5, 0, 5, 0);
     for (size_t x = 0; x < 16; x++) {

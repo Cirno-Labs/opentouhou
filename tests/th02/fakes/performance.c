@@ -21,7 +21,7 @@ void Performance_Advance(const uint32_t stage_frame)
     }
 }
 
-void Performance_MissPenalty(void)
+void Performance_ApplyMissPenalty(void)
 {
     if (fake_Performance.value > 2) {
         fake_Performance.value = 0;
@@ -47,7 +47,7 @@ void Performance_CommitCollection(void)
     }
 }
 
-void Performance_Drop(void)
+void Performance_CountDrop(void)
 {
     fake_Performance.dropped++;
     if ((fake_Performance.dropped & 15) == 0) {
@@ -56,7 +56,7 @@ void Performance_Drop(void)
     }
 }
 
-int16_t Performance_Skill(const int8_t rank, const uint16_t continues)
+int16_t Performance_GetSkill(const int8_t rank, const uint16_t continues)
 {
     int32_t combat =
         50 - fake_Performance.total_misses * 3 - fake_Performance.total_bombs;

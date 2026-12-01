@@ -141,7 +141,7 @@ static void M_ClearText(void)
             Draw_MaskByte(y * 80 + byte, 255, 0);
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static ENDING_TEXT_EVENT M_FinishText(ENDING_TEXT *const text)
@@ -275,7 +275,7 @@ static void M_RevealCell(
     Video_RestoreMask16(rows, left, top);
     Video_AccessPage(0);
     Draw_ChargerSetColor(0);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_BeginRotation(
@@ -304,7 +304,7 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
         Draw_Line(g_DrawClip, 356, 304, 28, 304);
         Draw_Line(g_DrawClip, 28, 304, 28, 96);
         Draw_Line(g_DrawClip, 28, 96, 356, 96);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         Palette_SetTone(200);
         rotation->step++;
         return true;
@@ -413,7 +413,7 @@ static void M_CopyQuarter(
                 plane, Video_ReadPlaneByte(1, plane, last_word));
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 // As in retail, the last two lines fall below the cleared rectangle.
@@ -424,7 +424,7 @@ static void M_DrawCredits(
         section >= ENDING_CREDIT_PROGRAM && section <= ENDING_CREDIT_TESTERS);
     Draw_ChargerSetColor(0);
     Draw_BoxFill(g_DrawClip, 416, 192, 639, 271);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     for (size_t i = m_CreditSections[section];
          i < m_CreditSections[section + 1]; i++) {
         const FONTS_TEXT *const text = &labels->text[m_CreditLines[i].label];
@@ -665,7 +665,7 @@ static bool M_UpdateCredits(
             Draw_BoxFill(
                 g_DrawClip, 528, m_Credits.title_top + 4, 591,
                 m_Credits.title_top + 19);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             M_Title(m_Credits.title_top);
             M_Version(m_Credits.title_top + 8);
             m_Credits.title_top += 4;
@@ -939,7 +939,7 @@ static void M_Shift(void)
     Video_CopyRect(0, m_Story.left, 100, 320, 200, m_Story.left - 4, 100);
     Draw_ChargerSetColor(0);
     Draw_BoxFill(g_DrawClip, m_Story.left + 312, 100, m_Story.left + 319, 299);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     m_Story.left -= 4;
     M_DelayStory(1, STORY_SHIFT);
 }
@@ -1302,7 +1302,7 @@ void Ending_Begin(
     m_Ending.route =
         session->continues_used == 0 ? ENDING_STORY_GOOD : ENDING_STORY_BAD;
     Palette_Import(assets->title_palette);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Video_SetSplit(400, 0, 0);
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);

@@ -65,7 +65,7 @@ void Draw_ChargerSetPlanes(const uint8_t planes)
     m_Grcg.mode = 0xc0 | (~planes & 15);
 }
 
-void Draw_ChargerOff(void)
+void Draw_ChargerDisable(void)
 {
     m_Grcg.mode = 0;
 }
@@ -994,7 +994,7 @@ static void M_BlitZoom(
         }
         draw_y = M_BlitSigned16(draw_y + scale);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_BlitOverPut8(
@@ -1029,7 +1029,7 @@ static void M_BlitOverPut8(
 
 static void M_Tiles(const uint8_t tile)
 {
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     M_ChargerSetTiles(tile);
 }
 
@@ -1062,7 +1062,7 @@ void Draw_SpriteRollTiny(
     size_t offset = 0;
     while (pattern->data[offset] == 0x80) {
         Draw_ChargerSetColor(pattern->data[offset + 1]);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         offset += 34;
     }
 }
@@ -1135,7 +1135,7 @@ void Draw_Gaiji(
         bank->rows[selected == 256 ? 128 : selected], offset,
         (uint16_t)left & 7, color);
     Draw_ChargerSetColor(color);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 void Draw_GaijiString(
@@ -1151,7 +1151,7 @@ void Draw_GaijiString(
         x = (uint16_t)(shift + (uint16_t)step);
     }
     Draw_ChargerSetColor(color);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 void Draw_Text(
@@ -1189,5 +1189,5 @@ void Draw_Text(
         x += width + spacing;
     }
     Draw_ChargerSetColor(col_and_fx);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }

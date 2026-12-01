@@ -140,7 +140,7 @@ void Player_Invalidate(const bool reduce_effects)
         m_Player.position[g_PlayfieldPages->front];
 }
 
-void Player_Controls(const uint16_t keys)
+void Player_Control(const uint16_t keys)
 {
     const uint8_t back = g_PlayfieldPages->back;
     ASSERT(back < 2);
@@ -261,7 +261,7 @@ static void M_UpdateMiss(
             g_PlayfieldPages->scroll, 4 + (m_Miss.frame >> 2), false);
     } else if (m_Miss.frame == 24) {
         Player_BeginInvincibility(MISS_INVINCIBILITY_FRAMES);
-        Performance_MissPenalty();
+        Performance_ApplyMissPenalty();
         M_MissSparks(g_PlayfieldPages->back, 32);
         if (g_Score->lives == 0) {
             m_Miss.frame = 0;
@@ -272,15 +272,15 @@ static void M_UpdateMiss(
         } else {
             ASSERT(g_Shots->weapon.level < sizeof(m_Power));
             Player_SetPower(m_Power[g_Shots->weapon.level]);
-            Shots_SetWeaponLevel(Hud_Power(m_Player.power));
+            Shots_SetWeaponLevel(Hud_DrawPower(m_Player.power));
             M_MissItems(g_PlayfieldPages->back);
         }
     } else if (m_Miss.frame < 43) {
         M_MoveMissY(g_PlayfieldPages->back, 4);
     } else if (m_Miss.frame == 43) {
         Score_LoseLife((int8_t)start_bombs);
-        Hud_Lives(g_Score->lives);
-        Hud_Bombs(g_Score->bombs);
+        Hud_DrawLives(g_Score->lives);
+        Hud_DrawBombs(g_Score->bombs);
         M_MissSparks(g_PlayfieldPages->back, 16);
         M_Respawn();
     } else if (m_Miss.frame < 68) {

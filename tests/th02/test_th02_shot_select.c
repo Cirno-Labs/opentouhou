@@ -47,7 +47,7 @@ static int M_Fade(void)
     int edges = 0;
     do {
         edges++;
-    } while (!ShotSelect_VSync() && edges < 100);
+    } while (!ShotSelect_FadeVSync() && edges < 100);
     return edges;
 }
 
@@ -86,14 +86,14 @@ TEST(shot_init_keeps_clean_background_page_and_darkens_alternate_portrait_dots)
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(M_Fade(), 35);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK(ShotSelect_VSync());
+    CHECK(ShotSelect_FadeVSync());
     for (size_t i = 0; i < 3; i++) {
         fixture.assets.portraits[i].pixels = nullptr;
     }
     ShotSelect_BeginFadeOut();
     CHECK_EQ_INT(M_Fade(), 18);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK(ShotSelect_VSync());
+    CHECK(ShotSelect_FadeVSync());
     Arena_Free(&fixture.arena);
 }
 

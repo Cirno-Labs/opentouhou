@@ -6,10 +6,10 @@
 
 FAKE_SCORES fake_Scores;
 
-int32_t Scores_MainScore(int32_t internal_score, uint16_t continues)
+int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues)
 {
-    Fake_Called("Scores_MainScore");
-    return (int32_t)Fake_GetReturn("Scores_MainScore", 0);
+    Fake_Called("Scores_GetMainScore");
+    return (int32_t)Fake_GetReturn("Scores_GetMainScore", 0);
 }
 
 void Scores_InitEntry(void)

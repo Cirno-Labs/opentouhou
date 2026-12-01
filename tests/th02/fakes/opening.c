@@ -29,9 +29,9 @@ void Opening_BeginDemoReturn(uint16_t keys)
     Fake_Called("Opening_BeginDemoReturn");
 }
 
-void Opening_DemoStarted(uint8_t demo)
+void Opening_RecordDemo(uint8_t demo)
 {
-    Fake_Called("Opening_DemoStarted");
+    Fake_Called("Opening_RecordDemo");
 }
 
 OPENING_EVENTS Opening_Update(

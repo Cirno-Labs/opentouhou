@@ -130,10 +130,10 @@ TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
                 const uint32_t frames = block < remaining ? block : remaining;
                 M_Advance(&fixture, frames);
                 remaining -= frames;
-                CHECK(!Audio_SongFaded());
+                CHECK(!Audio_IsSongFaded());
             }
             M_Advance(&fixture, 1);
-            CHECK(Audio_SongFaded());
+            CHECK(Audio_IsSongFaded());
             CHECK_EQ_INT(
                 Pmd_Measure(fixture.pmd),
                 boundaries[phase][count].ready_measure);
@@ -159,17 +159,17 @@ TEST(scene_wait_releases_at_equality_before_driver_stop)
     Audio_FadeSong(15);
     const uint32_t equality = (uint32_t)((737280ull * 136 + 831) / 832);
     M_Advance(&fixture, equality - 1);
-    CHECK(!Audio_SongFaded());
+    CHECK(!Audio_IsSongFaded());
     M_Advance(&fixture, 1);
-    CHECK(Audio_SongFaded());
+    CHECK(Audio_IsSongFaded());
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 155);
     M_Advance(&fixture, 776);
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 156);
     Audio_StartSong();
-    CHECK(!Audio_SongFaded());
+    CHECK(!Audio_IsSongFaded());
     M_Advance(&fixture, 17);
     Audio_StopSong();
-    CHECK(Audio_SongFaded());
+    CHECK(Audio_IsSongFaded());
     M_Advance(&fixture, 800);
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);

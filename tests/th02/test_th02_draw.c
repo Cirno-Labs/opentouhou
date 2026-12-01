@@ -271,7 +271,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         Draw_BoxFill(g_DrawClip, 0, 0, 639, 399);
         Draw_ChargerSetColor(4);
         Draw_BoxFill(g_DrawClip, 64, 64, 127, 127);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
 
         PATTERN_BANK patterns;
         Patterns_Init(&patterns, Arena_Allocator(&arena));
@@ -291,7 +291,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         Draw_Text(&glyph, 1, 88, 88, 15);
         Draw_ChargerSetColor(3);
         Draw_BoxFill(g_DrawClip, 92, 92, 93, 93);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
 
         uint8_t *const screen = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
         Video_ScrollUp(399);
@@ -470,7 +470,7 @@ TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
     }
     TestVideo_Fill(0, 5);
     Draw_ChargerSetColor(0);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Draw_CircleFill(224, 200, 0);
     CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 224], 5);
     CHECK_EQ_INT(g_Video->pages[0][200 * 640 + 225], 4);

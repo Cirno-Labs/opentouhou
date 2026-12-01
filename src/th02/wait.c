@@ -46,7 +46,7 @@ static void M_BeginKey(WAIT *const wait, const INPUT_SAMPLE *const input)
 {
     M_Begin(wait, WAIT_KEY);
     wait->key_frames_left = 2;
-    wait->key_pending = Input_AnyWaitKey(input);
+    wait->key_pending = Input_HasWaitKey(input);
 }
 
 static bool M_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
@@ -108,7 +108,7 @@ bool Wait_StepKey(WAIT *const wait, const INPUT_SAMPLE *const input)
     if (wait->key_frames_left != 0) {
         return false;
     }
-    const bool held = Input_AnyWaitKey(input);
+    const bool held = Input_HasWaitKey(input);
     if (wait->key_phase == WAIT_KEY_RELEASE) {
         if (!wait->key_pending && !held) {
             wait->key_phase = WAIT_KEY_PRESS;

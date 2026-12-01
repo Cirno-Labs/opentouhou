@@ -214,7 +214,7 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
     for (unsigned late_music = 0; late_music < 2; late_music++) {
         FIXTURE fixture;
         M_FixtureInit(&fixture);
-        Fake_Return(Audio_SongFaded, 0);
+        Fake_Return(Audio_IsSongFaded, 0);
         M_Start(&fixture);
         const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99 + (late_music != 0 ? 37 : 0); i++) {
@@ -223,7 +223,7 @@ TEST(stage_waits_for_both_music_and_frame_gates_before_playing_its_song)
             CHECK_EQ_INT(g_Stage->world.frame, 0);
             CHECK_EQ_INT(Fake_CallCount("Audio_SwitchSong"), 0);
         }
-        Fake_Return(Audio_SongFaded, 1);
+        Fake_Return(Audio_IsSongFaded, 1);
         if (late_music == 0) {
             CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);
             Wait_VSync();

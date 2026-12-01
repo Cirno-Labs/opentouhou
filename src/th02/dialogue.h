@@ -97,7 +97,7 @@ void Dialogue_Wipe(const DIALOGUE_SEQUENCE *sequence);
 
 // Writes continues 1..99 into the box; single digits keep the tens field,
 // as in retail.
-void Dialogue_Continues(
+void Dialogue_WriteContinues(
     DIALOGUE_RENDER *render, uint8_t box, const TEXT_CHARACTER digits[10],
     uint16_t continues);
 

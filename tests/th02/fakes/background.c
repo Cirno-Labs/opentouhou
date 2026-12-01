@@ -55,9 +55,9 @@ void Background_RestoreIntensity(void)
     Fake_Called("Background_RestoreIntensity");
 }
 
-uint16_t Background_Source(const uint8_t image)
+uint16_t Background_GetSource(const uint8_t image)
 {
-    Fake_Called("Background_Source");
+    Fake_Called("Background_GetSource");
     return image < TILE_SOURCE_COUNT ? fake_Background.sources[image] : 0;
 }
 

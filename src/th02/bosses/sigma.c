@@ -228,7 +228,7 @@ static void M_OrbitCircle(const uint8_t color)
 {
     Draw_ChargerSetColor(color);
     Draw_Circle(m_Sigma.orbit_center.x, m_Sigma.orbit_center.y, 112);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_SweepPellet(const uint8_t angle)
@@ -282,7 +282,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                 c->radius -= 8;
                 Draw_ChargerSetColor(15);
                 Draw_Circle(c->center.x, c->center.y, c->radius);
-                Draw_ChargerOff();
+                Draw_ChargerDisable();
             }
             if (c->flag == 1) {
                 const PATTERN *const pattern = &patterns->entries[c->cel];
@@ -295,7 +295,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
             if (g_PlayfieldPages->back == (i & 1)) {
                 Draw_ChargerSetColor(15);
                 Draw_CircleFill(c->center.x, c->center.y, c->radius);
-                Draw_ChargerOff();
+                Draw_ChargerDisable();
                 if (c->radius < c->radius_max) {
                     c->radius += 16;
                 }
@@ -317,10 +317,10 @@ static void M_Circles(const PATTERN_BANK *const patterns)
         } else if (c->flag == 4 && g_PlayfieldPages->back == (i & 1)) {
             Draw_ChargerSetColor(15);
             Draw_CircleFill(c->center.x, c->center.y, (uint16_t)c->radius_max);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             Draw_ChargerSetColor(0);
             Draw_CircleFill(c->center.x, c->center.y, c->radius);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             if (c->radius >= c->radius_max) {
                 c->flag = 0;
             } else {
@@ -399,7 +399,7 @@ static void M_Beam(const uint8_t color)
 {
     Draw_ChargerSetColor(color);
     M_ByteBox(m_Sigma.beam_byte_left, 16, m_Sigma.beam_byte_right, 383);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
@@ -419,12 +419,12 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         if (g_PlayfieldPages->back == 0) {
             Draw_ChargerSetColor(15);
             Draw_CircleFill(Math16_Wrap(p.x + 64), Math16_Wrap(p.y + 64), 24);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
         }
         if (frame >= 50 && g_PlayfieldPages->back != 0) {
             Draw_ChargerSetColor(15);
             Draw_VLine(g_DrawClip, Math16_Wrap(p.x + 64), 16, 383);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
         }
         if (frame == 89) {
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
@@ -434,7 +434,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         M_ByteBox(
             Math16_Wrap(p.x + 64 - m_Sigma.beam_width) / 8, 16,
             Math16_Wrap(p.x + 64 + m_Sigma.beam_width) / 8, 383);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         const int16_t x = g_Player->position[g_PlayfieldPages->front].x;
         if (Math16_Wrap(p.x + 56 - m_Sigma.beam_width) < x
             && x < Math16_Wrap(p.x + 40 + m_Sigma.beam_width)) {
@@ -620,7 +620,7 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
             Draw_ChargerSetColor(0);
             Draw_Circle(m_Sigma.orbit_center.x, m_Sigma.orbit_center.y, 112);
         }
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
     } else if (boss->phase_frame < 450) {
         if (g_PlayfieldPages->back == 0) {
             M_OrbitCircle(15);
@@ -1054,7 +1054,7 @@ static void M_Rings(const bool reduce_effects)
             }
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_Init(void)
@@ -1143,7 +1143,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
     const CLIP full = { 0, 0, 639, 399 };
     Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     for (int i = 0; i < SIGMA_CIRCLE_COUNT; i++) {
         if (m_Sigma.circles[i].flag == 2) {
             m_Sigma.circles[i].flag++;

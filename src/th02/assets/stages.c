@@ -145,7 +145,7 @@ RESULT Stages_Load(
     return OK;
 }
 
-int16_t Stages_AimedInterval(
+int16_t Stages_GetAimedInterval(
     const STAGE_FORMATION *const formation, const uint8_t rank)
 {
     const int32_t interval = formation->aimed_interval;

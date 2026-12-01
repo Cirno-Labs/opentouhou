@@ -26,7 +26,7 @@ void Performance_Advance(uint32_t stage_frame);
 
 // Lowers the value by two with word wrap, down to -6; values above two drop
 // to zero.
-void Performance_MissPenalty(void);
+void Performance_ApplyMissPenalty(void);
 
 // Adds an item's weight with byte wrap.
 void Performance_AddCollection(uint8_t weight);
@@ -37,11 +37,11 @@ void Performance_CommitCollection(void);
 
 // Counts an item lost off the bottom, with the skill penalty on every
 // sixteenth.
-void Performance_Drop(void);
+void Performance_CountDrop(void);
 
 // Returns the skill score with signed-word wrap, clamping item_skill to
 // 0..25 in place.
-int16_t Performance_Skill(int8_t rank, uint16_t continues);
+int16_t Performance_GetSkill(int8_t rank, uint16_t continues);
 
 // Sets value to the demo's fixed level.
 void Performance_BeginDemo(void);

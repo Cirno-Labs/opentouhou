@@ -287,7 +287,7 @@ static bool M_TypeA(
             Draw_ChargerSetColor(11);
         }
         Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         if (frame <= 64) {
             const uint8_t value = (uint8_t)(256 - frame * 4);
             Palette_SetColor(0, value, 0, value);
@@ -335,10 +335,10 @@ static bool M_TypeA(
     } else if (frame < 156) {
         Palette_SetTone(Math16_Wrap(880 - frame * 5));
     } else {
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         return true;
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     return false;
 }
 
@@ -376,7 +376,7 @@ static bool M_TypeB(
         Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
         *slowdown = 2;
         if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             M_Illustration(assets, g_PlayfieldPages->scroll, 32, 84);
         }
         if ((m_Bomb.frame & 3) == 0) {
@@ -391,7 +391,7 @@ static bool M_TypeB(
         M_BombCircle(
             assets, g_PlayfieldPages->scroll, Math16_Wrap(ring * 32),
             (uint8_t)ring, false);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         Palette_SetTone(Math16_Wrap(596 - frame * 3));
     } else if (m_Bomb.frame == 164) {
         Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
@@ -402,10 +402,10 @@ static bool M_TypeB(
     } else if (m_Bomb.frame < 184) {
         Palette_SetTone(Math16_Wrap(1020 - m_Bomb.frame * 5));
     } else {
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         return true;
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     return false;
 }
 
@@ -447,7 +447,7 @@ static bool M_TypeC(
     } else if (frame < 112) {
         Palette_SetTone(100);
         if ((frame & 1) != 0) {
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             M_Illustration(assets, g_PlayfieldPages->scroll, 32, 16);
             Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         } else {
@@ -462,10 +462,10 @@ static bool M_TypeC(
     } else if (frame < 128) {
         Palette_SetTone(Math16_Wrap(740 - frame * 5));
     } else {
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         return true;
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     return false;
 }
 
@@ -494,7 +494,7 @@ void Bomb_Activate(void)
     m_Bomb.active = 1;
     Player_BeginBomb();
     Score_UseBomb();
-    Hud_Bombs(g_Score->bombs);
+    Hud_DrawBombs(g_Score->bombs);
     m_Bomb.frame = 0;
     m_Bomb.stage_bombs++;
     Performance_CountBomb();
@@ -550,7 +550,7 @@ void Bomb_Update(
                 assets, g_PlayfieldPages->scroll,
                 Math16_Wrap(256 - m_Bomb.frame * 8), (uint8_t)m_Bomb.frame,
                 false);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
         } else if (m_Bomb.circle_frame == 0) {
             m_Bomb.frame = 0;
             m_Bomb.circle_done++;

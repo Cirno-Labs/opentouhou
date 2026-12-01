@@ -289,12 +289,12 @@ void Text_DisplayInit(TRAM_DISPLAY *const display, const uint8_t blink_frame)
     display->visible = true;
 }
 
-void Text_DisplayVSync(TRAM_DISPLAY *const display)
+void Text_AdvanceBlink(TRAM_DISPLAY *const display)
 {
     display->blink_frame = (display->blink_frame + 1) & 127;
 }
 
-void Text_DisplayClock(TRAM_DISPLAY *const display, const uint64_t microseconds)
+void Text_SampleClock(TRAM_DISPLAY *const display, const uint64_t microseconds)
 {
     // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The
     // display starts its first refresh at time zero.
@@ -303,7 +303,7 @@ void Text_DisplayClock(TRAM_DISPLAY *const display, const uint64_t microseconds)
     display->blink_frame = (frames + 1) & 127;
 }
 
-bool Text_DisplayBlinkVisible(const TRAM_DISPLAY *const display)
+bool Text_IsBlinkVisible(const TRAM_DISPLAY *const display)
 {
     return display->blink_frame >= 32;
 }

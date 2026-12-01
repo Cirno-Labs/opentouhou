@@ -44,4 +44,4 @@ void ShotSelect_BeginInput(void);
 SHOT_SELECT_EVENTS ShotSelect_Update(uint16_t keys);
 
 void ShotSelect_BeginFadeOut(void);
-bool ShotSelect_VSync(void);
+bool ShotSelect_FadeVSync(void);

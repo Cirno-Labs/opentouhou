@@ -31,7 +31,7 @@ static void M_Tally(const uint16_t y, const int8_t value, const uint8_t glyph)
     }
 }
 
-void Hud_Score(const uint16_t y, int32_t value)
+void Hud_DrawScore(const uint16_t y, int32_t value)
 {
     int32_t divisor = 1000000;
     for (uint16_t x = 56; x < 70; x += 2) {
@@ -49,17 +49,17 @@ static void M_Continues(const uint16_t y, const int16_t value)
         TRAM_WHITE);
 }
 
-void Hud_Lives(const int8_t value)
+void Hud_DrawLives(const int8_t value)
 {
     M_Tally(17, value, GAIJI_LIFE);
 }
 
-void Hud_Bombs(const int8_t value)
+void Hud_DrawBombs(const int8_t value)
 {
     M_Tally(15, value, GAIJI_BOMB);
 }
 
-uint8_t Hud_Power(const uint8_t power)
+uint8_t Hud_DrawPower(const uint8_t power)
 {
     ASSERT(power < 84);
     const uint8_t level = m_Levels[power >> 2];
@@ -103,17 +103,17 @@ uint8_t Hud_Put(
 {
     ASSERT(rank < 5);
     Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
-    Hud_Score(6, score->value);
+    Hud_DrawScore(6, score->value);
     M_Continues(6, (int16_t)continues);
     Text_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
-    Hud_Score(4, score->highest);
+    Hud_DrawScore(4, score->highest);
     M_Continues(4, score->highest_continues);
     Text_PutGaijiString(57, 17, m_Lives, TRAM_YELLOW);
-    Hud_Lives(score->lives);
+    Hud_DrawLives(score->lives);
     Text_PutGaijiString(57, 15, m_Bombs, TRAM_YELLOW);
-    Hud_Bombs(score->bombs);
+    Hud_DrawBombs(score->bombs);
     Text_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
-    const uint8_t level = Hud_Power(power);
+    const uint8_t level = Hud_DrawPower(power);
     Text_PutGaijiString(
         57, 22, Text_ToGaiji(m_Ranks[rank]).glyphs,
         rank == 0       ? TRAM_GREEN
