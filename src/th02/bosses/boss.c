@@ -2,12 +2,6 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bosses/marisa.h"
-#include "th02/bosses/meira.h"
-#include "th02/bosses/mima.h"
-#include "th02/bosses/rika.h"
-#include "th02/bosses/sigma.h"
-#include "th02/bosses/stones.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"

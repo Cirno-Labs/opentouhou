@@ -112,6 +112,30 @@ typedef struct {
     const BOSS_TALK_CUSTOM *custom_talk;
 } BOSS_STRATEGY;
 
+// Stage 1's boss: a sweep-and-fire pattern, then a pillar barrage; shares
+// her sprite bank with the stage 1 midboss.
+extern const BOSS_STRATEGY g_BossRika;
+
+// Stage 2's boss: four opening sweeps, a trailing-flower pattern, then a
+// closing burst; shares her sprite bank with the stage 2 midboss.
+extern const BOSS_STRATEGY g_BossMeira;
+
+// Stage 3's boss: four elemental stones circling and firing in turn, then
+// a closing joint attack; has no stage 3 midboss of its own.
+extern const BOSS_STRATEGY g_BossStones;
+
+// Stage 4's boss: a bit-circling witch whose pre-fight dialogue reveals
+// Mima alongside her; has her own stage 4 midboss.
+extern const BOSS_STRATEGY g_BossMarisa;
+
+// Stage 5's boss: four forms separated by a scripted change, then a final
+// attack after a losing continue or the true ending's form change.
+extern const BOSS_STRATEGY g_BossMima;
+
+// Stage 6's boss: a bare white room with a four-phase circling attack and
+// her own stage 6 midboss tiles.
+extern const BOSS_STRATEGY g_BossSigma;
+
 // Clears only the phase frame, damage, defeat and hit-flash flags.
 void Boss_ResetState(BOSS_STATE *boss);
 
