@@ -22,7 +22,7 @@ static size_t M_Count(const uint8_t player)
 TEST(rectangle_stamps_sparse_rows_and_clear_covers_both_players)
 {
     Collision_Clear();
-    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 512 }, 24, 24);
+    Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 512 }, 24, 24);
     CHECK_EQ_INT(M_Count(0), 144);
     CHECK_EQ_INT(M_Count(1), 0);
     for (uint16_t x = 60; x < 84; x++) {
@@ -30,7 +30,7 @@ TEST(rectangle_stamps_sparse_rows_and_clear_covers_both_players)
             CHECK_EQ_INT(M_IsSet(0, x, y), y >= 4 && y <= 24 && y % 4 == 0);
         }
     }
-    Collision_Rectangle(1, (MATH16_VECTOR) { 64, 64 }, 12, 12);
+    Collision_MarkRectangle(1, (MATH16_VECTOR) { 64, 64 }, 12, 12);
     CHECK_EQ_INT(M_Count(1), 16);
     CHECK(M_IsSet(1, 0, 0));
     CHECK(M_IsSet(1, 7, 4));
@@ -43,16 +43,16 @@ TEST(rectangle_stamps_sparse_rows_and_clear_covers_both_players)
 TEST(rectangle_bottom_clip_and_zero_height_keep_the_first_write)
 {
     Collision_Clear();
-    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5870 }, 6, 0);
+    Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5870 }, 6, 0);
     CHECK_EQ_INT(M_Count(0), 6);
     CHECK(M_IsSet(0, 72, 183));
-    Collision_Rectangle(1, (MATH16_VECTOR) { 2304, 5870 }, 6, 2);
+    Collision_MarkRectangle(1, (MATH16_VECTOR) { 2304, 5870 }, 6, 2);
     CHECK_EQ_INT(M_Count(1), 6);
     CHECK(M_IsSet(1, 72, 182));
     CHECK(!M_IsSet(1, 72, 183));
     Collision_Clear();
-    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, -1 }, 24, 24);
-    Collision_Rectangle(1, (MATH16_VECTOR) { 2304, 5888 }, 24, 24);
+    Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, -1 }, 24, 24);
+    Collision_MarkRectangle(1, (MATH16_VECTOR) { 2304, 5888 }, 24, 24);
     CHECK_EQ_INT(M_Count(0), 0);
     CHECK_EQ_INT(M_Count(1), 0);
 }
@@ -60,25 +60,25 @@ TEST(rectangle_bottom_clip_and_zero_height_keep_the_first_write)
 TEST(vertical_zero_height_continues_to_the_bottom_and_merges_bits)
 {
     Collision_Clear();
-    Collision_Vertical(0, (MATH16_VECTOR) { 2304, 512 }, 0);
+    Collision_MarkColumn(0, (MATH16_VECTOR) { 2304, 512 }, 0);
     CHECK_EQ_INT(M_Count(0), 168);
     CHECK(!M_IsSet(0, 72, 15));
     CHECK(M_IsSet(0, 72, 16));
     CHECK(M_IsSet(0, 72, 183));
-    Collision_Vertical(0, (MATH16_VECTOR) { 2304, 512 }, 8);
+    Collision_MarkColumn(0, (MATH16_VECTOR) { 2304, 512 }, 8);
     CHECK_EQ_INT(M_Count(0), 168);
-    Collision_Vertical(1, (MATH16_VECTOR) { 4496, 5856 }, 8);
+    Collision_MarkColumn(1, (MATH16_VECTOR) { 4496, 5856 }, 8);
     CHECK_EQ_INT(M_Count(1), 1);
     CHECK(M_IsSet(1, 140, 183));
-    Collision_Vertical(1, (MATH16_VECTOR) { 4608, 5856 }, 8);
+    Collision_MarkColumn(1, (MATH16_VECTOR) { 4608, 5856 }, 8);
     CHECK_EQ_INT(M_Count(1), 1);
 }
 
 TEST(slopes_start_at_the_right_endpoint_and_leave_even_rows_empty)
 {
     Collision_Clear();
-    Collision_Slope(0, 96, 4511, 2);
-    Collision_Slope(1, 4511, 96, 2);
+    Collision_MarkSlope(0, 96, 4511, 2);
+    Collision_MarkSlope(1, 4511, 96, 2);
     CHECK_EQ_INT(M_Count(0), 182);
     CHECK_EQ_INT(M_Count(1), 182);
     CHECK(M_IsSet(0, 140, 183));
@@ -97,7 +97,7 @@ TEST(slopes_start_at_the_right_endpoint_and_leave_even_rows_empty)
 TEST(query_reports_coarse_column_and_scan_top_and_keeps_misses_untouched)
 {
     Collision_Clear();
-    Collision_Vertical(0, (MATH16_VECTOR) { 80 * 32, 20 * 32 }, 1);
+    Collision_MarkColumn(0, (MATH16_VECTOR) { 80 * 32, 20 * 32 }, 1);
     MATH16_VECTOR position = { -17, -19 };
     CHECK(Collision_Query(
         0, (MATH16_VECTOR) { 80 * 32, 21 * 32 }, 8, 100, &position));

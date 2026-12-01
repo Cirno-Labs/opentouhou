@@ -28,11 +28,11 @@ void Audio_RestartMusic(bool on);
 // Fades at speed 1..127. Fade completion uses the sampled clock, including
 // Timer A overflows before the next whole audio sample.
 void Audio_FadeSong(uint8_t speed);
-bool Audio_SongFaded(void);
+bool Audio_IsSongFaded(void);
 
 // Reports enabled FM music and its deterministic driver measure.
-bool Audio_MusicOn(void);
-uint16_t Audio_SongMeasure(void);
+bool Audio_IsMusicOn(void);
+uint16_t Audio_GetSongMeasure(void);
 
 // Binds the driver and resets effect priority. Null disables effects.
 void Audio_InitEffects(PMD *pmd);

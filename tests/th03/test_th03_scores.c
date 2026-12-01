@@ -43,7 +43,7 @@ void Audio_FadeSong(const uint8_t speed)
     m_Events[m_EventCount++] = 3;
 }
 
-bool Audio_SongFaded(void)
+bool Audio_IsSongFaded(void)
 {
     return m_Faded;
 }

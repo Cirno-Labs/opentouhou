@@ -55,7 +55,7 @@ TEST(all_characters_get_unique_early_opponents_and_fixed_final_pairings)
         bool seen[7] = {};
         for (size_t stage = 0; stage < 7; stage++) {
             const int32_t character =
-                Session_Character(session.opponents[stage]);
+                Session_GetCharacter(session.opponents[stage]);
             CHECK(character >= 0 && character < 7);
             CHECK(!seen[character]);
             seen[character] = true;
@@ -101,8 +101,8 @@ TEST(invalid_versus_choices_do_not_modify_state)
     CHECK_EQ_INT(memcmp(&session, &previous, sizeof(session)), 0);
     session.paletted[0] = 255;
     CHECK(!Result_Ignore(Session_ChooseOpponents(&session)));
-    CHECK_EQ_INT(Session_Character(0), -1);
-    CHECK_EQ_INT(Session_Character(19), -1);
+    CHECK_EQ_INT(Session_GetCharacter(0), -1);
+    CHECK_EQ_INT(Session_GetCharacter(19), -1);
 }
 
 TEST(post_match_routes_advance_only_the_story_winners_opponent)

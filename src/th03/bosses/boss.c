@@ -36,18 +36,18 @@ static void M_Explosion(
 {
     const int16_t length = Math16_Wrap(m_Bosses.fight.frame * 8);
     const MATH16_VECTOR center = {
-        Boss_ScreenX(tick, m_Bosses.fight.state.center.x),
+        Boss_GetScreenX(tick, m_Bosses.fight.state.center.x),
         16 + Math16_ToPixel(m_Bosses.fight.state.center.y)
     };
     for (uint8_t i = 0; i < 16; i++) {
         const MATH16_VECTOR p =
-            Boss_Orbit(center, (uint8_t)(length + i * 16), length);
+            Boss_GetOrbitPoint(center, (uint8_t)(length + i * 16), length);
         Boss_Put(
             tick, frame, 384, 0, 48, 24, p.x - 24, p.y - 24, -1, DRAW_REPLACE,
             0xffff);
     }
     for (uint8_t i = 0; i < 8; i++) {
-        const MATH16_VECTOR p = Boss_Orbit(
+        const MATH16_VECTOR p = Boss_GetOrbitPoint(
             center, (uint8_t)(-length + i * 32), Math16_Wrap(length * 2));
         Boss_Put(
             tick, frame, 384, 0, 48, 24, p.x - 24, p.y - 24, -1, DRAW_REPLACE,
@@ -66,14 +66,14 @@ static void M_Explosion(
     }
 }
 
-MATH16_VECTOR Boss_Orbit(
+MATH16_VECTOR Boss_GetOrbitPoint(
     const MATH16_VECTOR center, const uint8_t angle, const int16_t length)
 {
     return (MATH16_VECTOR) { Math16_PolarX(center.x, length, angle),
                              Math16_PolarY(center.y, length, angle) };
 }
 
-uint8_t Boss_Angle(const MATH16_VECTOR from, const MATH16_VECTOR to)
+uint8_t Boss_GetAngle(const MATH16_VECTOR from, const MATH16_VECTOR to)
 {
     return Math16_Angle(Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
 }
@@ -141,7 +141,7 @@ void Boss_Hit(
 {
     BOSS_STATE *const s = &boss->state;
     const uint8_t other = tick->player ^ 1;
-    Collision_Rectangle(other, s->center, width, height);
+    Collision_MarkRectangle(other, s->center, width, height);
     const MATH16_VECTOR hit_radius = { radius, radius };
     s->hit = Player_HitAttack(
         other, s->center, hit_radius, tick->input->combat.bombs[other],
@@ -183,7 +183,7 @@ void Boss_AddEffect(
     }
 }
 
-int16_t Boss_ScreenX(const BOSS_TICK *const tick, const int16_t x)
+int16_t Boss_GetScreenX(const BOSS_TICK *const tick, const int16_t x)
 {
     const uint8_t other = tick->player ^ 1;
     return Math16_Wrap(
@@ -215,7 +215,7 @@ void Boss_PutCentered(
 {
     Boss_Put(
         tick, image, source_x, source_y, width, height,
-        Boss_ScreenX(tick, center.x) - width / 2,
+        Boss_GetScreenX(tick, center.x) - width / 2,
         Math16_ToPixel(center.y) - y_margin, -1, DRAW_REPLACE, 0xffff);
 }
 

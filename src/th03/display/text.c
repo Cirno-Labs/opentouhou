@@ -53,7 +53,7 @@ void Text_FillAttributes(
     }
 }
 
-void Text_VSync(void)
+void Text_AdvanceBlink(void)
 {
     m_Text.blink_frame = (m_Text.blink_frame + 1) & 127;
 }

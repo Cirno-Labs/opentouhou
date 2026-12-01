@@ -162,7 +162,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             m_Angles[3] = (uint8_t)(Random_RingU16(tick->random));
         }
         if ((boss->frame % 2) == 0) {
-            Bullets_SetOrigin(other, Boss_Orbit(s->center, m_Angles[3], 768));
+            Bullets_SetOrigin(
+                other, Boss_GetOrbitPoint(s->center, m_Angles[3], 768));
             Bullets_SetAngle((uint8_t)(m_Angles[3] + 64));
             Bullets_SetType(BULLET_CLOUD);
             Bullets_SetPattern(BULLET_RING2);
@@ -222,14 +223,14 @@ static void M_Draw(
     BOSS_FIGHT *boss, const BOSS_TICK *tick, const PI_IMAGE *extra)
 {
     BOSS_STATE *s = &boss->state;
-    const int16_t left = Boss_ScreenX(tick, s->center.x) - 72;
+    const int16_t left = Boss_GetScreenX(tick, s->center.x) - 72;
     const int16_t top = Math16_ToPixel(s->center.y) - 40;
     if (s->mode == BOSS_ENTERING) {
-        MATH16_VECTOR p = Boss_Orbit(
+        MATH16_VECTOR p = Boss_GetOrbitPoint(
             (MATH16_VECTOR) { left, top }, (uint8_t)(boss->frame * 3),
             Math16_Wrap(200 - boss->frame * 2));
         M_Paint(tick, extra, 96, 0, 144, 56, p.x, p.y, 0xaaaa);
-        p = Boss_Orbit(
+        p = Boss_GetOrbitPoint(
             (MATH16_VECTOR) { left, top }, (uint8_t)(boss->frame * 3 + 128),
             Math16_Wrap(200 - boss->frame * 2));
         M_Paint(tick, extra, 96, 0, 144, 56, p.x, p.y, 0x5555);

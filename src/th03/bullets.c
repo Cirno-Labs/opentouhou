@@ -508,7 +508,7 @@ void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
             continue;
         }
         if (bullet->state != BULLET_TRANSFER && bullet->collidable) {
-            Collision_Vertical(bullet->player, bullet->center, 1);
+            Collision_MarkColumn(bullet->player, bullet->center, 1);
         }
     }
 }

@@ -243,7 +243,8 @@ static void M_Scores(const bool view)
 
 static void M_Dialogue(const uint8_t part, const INPUT_FRAME *const input)
 {
-    const int32_t character = Session_Character(m_Program.session.paletted[0]);
+    const int32_t character =
+        Session_GetCharacter(m_Program.session.paletted[0]);
     ASSERT(character >= 0 && part < 2);
     Video_SetMode(VIDEO_400_LINES);
     Video_AccessPage(0);
@@ -265,7 +266,8 @@ static void M_Dialogue(const uint8_t part, const INPUT_FRAME *const input)
 
 static void M_Ending(void)
 {
-    const int32_t character = Session_Character(m_Program.session.paletted[0]);
+    const int32_t character =
+        Session_GetCharacter(m_Program.session.paletted[0]);
     ASSERT(character >= 0);
     Ending_Begin(
         &m_Program.ending, &m_Program.cutscenes.endings[character],
@@ -403,7 +405,7 @@ static bool M_Tick(const void *const input)
     if (Wait_HostTick(&m_Program.clock)) {
         Hooks_CallOnVSync();
         Wait_VSync(&m_Program.clock);
-        Text_VSync();
+        Text_AdvanceBlink();
     }
     bool sensed = false;
     bool quit = false;

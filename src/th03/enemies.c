@@ -405,7 +405,8 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
             m_Enemies.alive[enemy->player]++;
             if (enemy->state == ENEMY_SPAWNED) {
                 const uint16_t tiles = enemy->size * 3 / 16;
-                Collision_Rectangle(enemy->player, enemy->center, tiles, tiles);
+                Collision_MarkRectangle(
+                    enemy->player, enemy->center, tiles, tiles);
             }
         }
     }

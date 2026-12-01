@@ -95,7 +95,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         if (boss->frame == 1) {
             s->render_mode = 1;
             s->scratch = Player_GetCenter(other);
-            m_Yumemi.angle = Boss_Angle(
+            m_Yumemi.angle = Boss_GetAngle(
                 (MATH16_VECTOR) { m_Yumemi.origin.x, m_Yumemi.origin.y },
                 (MATH16_VECTOR) { s->scratch.x, s->scratch.y });
             s->effect_radius = 256;
@@ -275,29 +275,30 @@ static void M_Draw(
         const uint16_t frame = boss->frame;
         if (frame < 24) {
             M_Trail(
-                tick, extra, top, Boss_ScreenX(tick, -1664),
-                Boss_ScreenX(tick, Math16_Wrap(frame * 128 - 1664)), 8);
+                tick, extra, top, Boss_GetScreenX(tick, -1664),
+                Boss_GetScreenX(tick, Math16_Wrap(frame * 128 - 1664)), 8);
         } else if (frame < 48) {
             M_Trail(
                 tick, extra, top,
-                Boss_ScreenX(tick, Math16_Wrap((frame - 24) * 128 - 1664)),
-                Boss_ScreenX(tick, 1408), 8);
+                Boss_GetScreenX(tick, Math16_Wrap((frame - 24) * 128 - 1664)),
+                Boss_GetScreenX(tick, 1408), 8);
         } else if (frame < 72) {
             M_Trail(
-                tick, extra, top, Boss_ScreenX(tick, 4352),
-                Boss_ScreenX(tick, Math16_Wrap(4352 - (frame - 48) * 128)), -8);
+                tick, extra, top, Boss_GetScreenX(tick, 4352),
+                Boss_GetScreenX(tick, Math16_Wrap(4352 - (frame - 48) * 128)),
+                -8);
             Boss_Put(
-                tick, extra, 64, 0, 112, 56, Boss_ScreenX(tick, 1408), top, -1,
-                DRAW_OR, 0xffff);
+                tick, extra, 64, 0, 112, 56, Boss_GetScreenX(tick, 1408), top,
+                -1, DRAW_OR, 0xffff);
         } else if (frame < 96) {
             M_Trail(
                 tick, extra, top,
-                Boss_ScreenX(tick, Math16_Wrap(4352 - (frame - 72) * 128)),
-                Boss_ScreenX(tick, 1408), -8);
+                Boss_GetScreenX(tick, Math16_Wrap(4352 - (frame - 72) * 128)),
+                Boss_GetScreenX(tick, 1408), -8);
         }
         return;
     }
-    const int16_t left = Boss_ScreenX(tick, s->center.x) - 56;
+    const int16_t left = Boss_GetScreenX(tick, s->center.x) - 56;
     Boss_Put(tick, extra, 64, 0, 112, 56, left, top, -1, DRAW_REPLACE, 0xffff);
     if (s->render_mode != 0) {
         Boss_Put(
@@ -311,12 +312,12 @@ static void M_Draw(
     if (s->effect_radius != 0 || s->render_frame != 0) {
         const uint8_t other = tick->player ^ 1;
         const CLIP clip = { 16 + other * 320, 8, 303 + other * 320, 191 };
-        const MATH16_VECTOR origin = { Boss_ScreenX(tick, m_Yumemi.origin.x),
+        const MATH16_VECTOR origin = { Boss_GetScreenX(tick, m_Yumemi.origin.x),
                                        8 + M_Physical(m_Yumemi.origin.y) };
         if (s->render_frame == 0) {
             Draw_Circle(&clip, origin, s->effect_radius, 10);
         } else {
-            const MATH16_VECTOR to = { Boss_ScreenX(tick, s->scratch.x),
+            const MATH16_VECTOR to = { Boss_GetScreenX(tick, s->scratch.x),
                                        8 + M_Physical(s->scratch.y) };
             Draw_Line(&clip, origin, to, 10);
         }

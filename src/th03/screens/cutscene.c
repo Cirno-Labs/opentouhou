@@ -664,8 +664,8 @@ static void M_Command(
             m_Cutscene.phase = CUTSCENE_WAITING_MEASURE;
             m_Cutscene.measure_key = op->kind == CUTSCENE_MEASURE_OK;
             Wait_Measure(
-                &m_Cutscene.wait, m_Cutscene.clock, op->value, Audio_MusicOn(),
-                op->second);
+                &m_Cutscene.wait, m_Cutscene.clock, op->value,
+                Audio_IsMusicOn(), op->second);
         }
         break;
     case CUTSCENE_INTERVAL:
@@ -861,7 +861,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             if (!(m_Cutscene.measure_key && confirm)
                 && !Wait_Ready(
                     &m_Cutscene.wait, m_Cutscene.clock, false,
-                    Audio_SongMeasure())) {
+                    Audio_GetSongMeasure())) {
                 return events;
             }
             if (m_Cutscene.measure_key && g_Settings.fix_debouncing) {

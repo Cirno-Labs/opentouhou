@@ -58,7 +58,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             for (uint16_t i = 0; i < boss->parameters[RIKAKO_RING_COUNT]; ++i) {
                 const uint8_t angle =
                     (uint8_t)(i * 256 / boss->parameters[RIKAKO_RING_COUNT]);
-                Bullets_SetOrigin(other, Boss_Orbit(s->center, angle, 768));
+                Bullets_SetOrigin(
+                    other, Boss_GetOrbitPoint(s->center, angle, 768));
                 Bullets_SetAngle((uint8_t)(angle + delta));
                 Boss_AddBullets(tick);
             }
@@ -173,7 +174,7 @@ static void M_Draw(
         for (uint8_t i = 0; i < 16; i++) {
             Boss_PutCentered(
                 tick, extra, 0, (boss->frame & 1) != 0 ? 80 : 32, 48, 24,
-                Boss_Orbit(
+                Boss_GetOrbitPoint(
                     s->center, (uint8_t)(-boss->frame * 4 + i * 16),
                     Math16_Wrap(3200 - boss->frame * 32)),
                 8);
@@ -182,11 +183,11 @@ static void M_Draw(
     }
     Boss_PutCentered(
         tick, extra, s->hit != 0 ? 144 : 48, 0, 96, 48, s->center, 32);
-    const MATH16_VECTOR center = { Boss_ScreenX(tick, s->center.x) - 8,
+    const MATH16_VECTOR center = { Boss_GetScreenX(tick, s->center.x) - 8,
                                    Math16_ToPixel(s->center.y) + 8 };
     for (uint8_t i = 0; i < 8; i++) {
         const MATH16_VECTOR p =
-            Boss_Orbit(center, (uint8_t)(s->render_frame + i * 32), 48);
+            Boss_GetOrbitPoint(center, (uint8_t)(s->render_frame + i * 32), 48);
         Boss_Put(
             tick, extra, i % 4 != 0 ? (i % 4 - 1) * 16 : 32,
             i % 4 != 0 ? 128 : 0, 16, 8, p.x, p.y, -1, DRAW_REPLACE, 0xffff);

@@ -260,7 +260,7 @@ static SESSION M_Session(void)
 static void M_Wall(const uint8_t player)
 {
     for (int16_t x = 0; x < 144; x++) {
-        Collision_Vertical(player, (MATH16_VECTOR) { x * 32, 0 }, 0);
+        Collision_MarkColumn(player, (MATH16_VECTOR) { x * 32, 0 }, 0);
     }
 }
 

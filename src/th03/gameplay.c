@@ -562,7 +562,7 @@ RESULT Gameplay_Begin(
     m_Gameplay.enemy = enemy;
     m_Gameplay.clock = clock;
     for (uint8_t p = 0; p < 2; p++) {
-        const int32_t character = Session_Character(session->paletted[p]);
+        const int32_t character = Session_GetCharacter(session->paletted[p]);
         FAIL_IF(character < 0, "Invalid battle character");
         m_Gameplay.characters[p] = (uint8_t)character;
         m_Gameplay.images[p] = session->paletted[p] - 1;

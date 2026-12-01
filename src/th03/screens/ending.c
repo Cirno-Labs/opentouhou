@@ -281,7 +281,7 @@ static void M_Verdict(void)
 {
     const SESSION *const session = m_Ending.session;
     const FONTS_TEXT *const name =
-        &m_Ending.assets->names[Session_Character(session->paletted[0])];
+        &m_Ending.assets->names[Session_GetCharacter(session->paletted[0])];
     const FONTS_TEXT *const rank =
         &m_Ending.assets->ranks[session->options.rank];
     Draw_Text(name->glyphs, name->count, 352, 174, 15 | 0x20);
@@ -520,8 +520,8 @@ static void M_DrawFrame(const INPUT_FRAME *const input)
 
 static bool M_Gate(const uint8_t measure)
 {
-    return Audio_MusicOn()
-        ? m_Ending.frame > 192 && Audio_SongMeasure() >= measure
+    return Audio_IsMusicOn()
+        ? m_Ending.frame > 192 && Audio_GetSongMeasure() >= measure
         : m_Ending.frame > 256;
 }
 
@@ -594,7 +594,7 @@ void Ending_Begin(
     const ENDING_ASSETS *const assets, const CUTSCENE_SCRIPT *const story,
     const SESSION *const session, WAIT_CLOCK *const clock)
 {
-    ASSERT(Session_Character(session->paletted[0]) >= 0);
+    ASSERT(Session_GetCharacter(session->paletted[0]) >= 0);
     ASSERT(session->options.rank >= 0 && session->options.rank < 4);
     memset(&m_Ending, 0, sizeof(m_Ending));
     m_Ending.assets = assets;
@@ -645,7 +645,7 @@ ENDING_EVENTS Ending_Update(const INPUT_FRAME *const input)
             m_Ending.phase = ENDING_VOLUME;
             break;
         case ENDING_VOLUME:
-            if (!Audio_SongFaded()) {
+            if (!Audio_IsSongFaded()) {
                 return events;
             }
             M_Setup();

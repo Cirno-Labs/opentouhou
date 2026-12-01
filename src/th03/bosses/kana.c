@@ -225,14 +225,14 @@ static void M_Draw(
         for (uint8_t i = 0; i < 16; i++) {
             Boss_PutCentered(
                 tick, extra, 32, ((boss->frame >> 2) & 3) * 32, 32, 16,
-                Boss_Orbit(
+                Boss_GetOrbitPoint(
                     s->center, (uint8_t)(-s->move_phase + i * 16),
                     Math16_Wrap(3200 - boss->frame * 32)),
                 0);
         }
         return;
     }
-    const int16_t left = Boss_ScreenX(tick, s->center.x) - 64;
+    const int16_t left = Boss_GetScreenX(tick, s->center.x) - 64;
     const int16_t top = Math16_ToPixel(s->center.y) - 24;
     Boss_Put(
         tick, extra, s->hit != 0 ? 192 : 64, 0, 128, 40, left, top, -1,

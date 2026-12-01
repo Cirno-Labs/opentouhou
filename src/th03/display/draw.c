@@ -569,7 +569,7 @@ void Draw_Pellet(const int16_t left, const int16_t top, const uint8_t cel)
     const uint16_t shifted = (uint16_t)(top * 64);
     uint16_t offset = (uint16_t)(word * 2 + shifted + (shifted >> 2));
     const uint8_t width = Math16_Wrap(offset) < 8 ? 16 : 32;
-    const uint32_t *const rows = Patterns_Pellet(cel, (uint16_t)left & 15);
+    const uint32_t *const rows = Patterns_GetPellet(cel, (uint16_t)left & 15);
     for (size_t y = 0; y < 4; y++, offset = (uint16_t)(offset + 80)) {
         for (size_t x = 0; x < width; x++) {
             const uint32_t index = (uint32_t)offset * 8 + x;
@@ -588,7 +588,7 @@ void Draw_ScoreDigit(
     if (digit >= 10) {
         return;
     }
-    const uint8_t *const rows = Patterns_Score(digit);
+    const uint8_t *const rows = Patterns_GetScoreDigit(digit);
     for (uint8_t y = 1; y < 8; y++) {
         for (uint8_t x = 0; x < 8; x++) {
             if ((rows[y] & (0x80 >> x)) != 0) {

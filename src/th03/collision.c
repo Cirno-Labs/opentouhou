@@ -83,7 +83,7 @@ static uint8_t M_ReadDataSegment(const uint16_t address, const int16_t tone)
     }
     if (address >= DS_DEFAULT_PALETTE && address < DS_DEFAULT_PALETTE_END) {
         uint8_t colors[16][3];
-        Palette_DefaultColors(colors);
+        Palette_GetDefaultColors(colors);
         const uint16_t at = address - DS_DEFAULT_PALETTE;
         return colors[at / 3][at % 3];
     }
@@ -158,7 +158,7 @@ void Collision_Clear(void)
     memset(m_Maps, 0, sizeof(m_Maps));
 }
 
-void Collision_Rectangle(
+void Collision_MarkRectangle(
     const uint8_t player, const MATH16_VECTOR center, uint16_t width,
     const uint16_t height)
 {
@@ -208,7 +208,7 @@ void Collision_Rectangle(
     }
 }
 
-void Collision_Vertical(
+void Collision_MarkColumn(
     const uint8_t player, const MATH16_VECTOR top, const uint16_t height)
 {
     ASSERT(player < 2);
@@ -226,7 +226,7 @@ void Collision_Vertical(
     }
 }
 
-void Collision_Slope(
+void Collision_MarkSlope(
     const uint8_t player, const int16_t left, const int16_t right,
     const uint8_t width)
 {

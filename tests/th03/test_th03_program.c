@@ -375,7 +375,7 @@ TEST(story_selection_completes_into_mainl_with_fresh_replay_clock_and_input)
     CHECK_EQ_INT(view.program, PROGRAM_MAINL);
     CHECK_EQ_INT(view.paletted[0], 1);
     CHECK_EQ_INT(view.paletted[1], m_Session->opponents[0]);
-    CHECK(Session_Character(view.paletted[1]) >= 0);
+    CHECK(Session_GetCharacter(view.paletted[1]) >= 0);
     CHECK_EQ_INT(view.count1, 0);
     CHECK_EQ_INT(view.count2, 0);
     CHECK_EQ_INT(view.input.single, 0);

@@ -101,11 +101,11 @@ static uint8_t M_Hit(
 
 static void M_Clover(const uint8_t player, MATH16_VECTOR center)
 {
-    Collision_Rectangle(player, center, 8, 16);
+    Collision_MarkRectangle(player, center, 8, 16);
     center.x = Math16_Wrap(center.x - 192);
-    Collision_Rectangle(player, center, 4, 8);
+    Collision_MarkRectangle(player, center, 4, 8);
     center.x = Math16_Wrap(center.x + 384);
-    Collision_Rectangle(player, center, 4, 8);
+    Collision_MarkRectangle(player, center, 4, 8);
 }
 
 static void M_AddBullets(
@@ -179,7 +179,7 @@ static void M_KotohimeUpdate(
                 M_Hit(
                     other, e->center, (MATH16_VECTOR) { 256, 256 }, random,
                     input);
-                Collision_Rectangle(other, e->center, 6, 6);
+                Collision_MarkRectangle(other, e->center, 6, 6);
             }
         } else if (e->state == 2) {
             M_FlyUpdate(e, owner);
@@ -214,7 +214,7 @@ static void M_ChiyuriUpdate(const uint8_t owner, const EXTRA_INPUT *const input)
             } else if (a->frame == 16) {
                 Audio_PlayEffect(20);
             } else if (a->frame > 40 && a->frame < 112) {
-                Collision_Slope(other, a->center.x, b->center.x, 2);
+                Collision_MarkSlope(other, a->center.x, b->center.x, 2);
             } else if (a->frame > 136) {
                 a->state = b->state = 0;
             }
@@ -642,7 +642,7 @@ void Extra_Update(
                     != 0) {
                     e->velocity.y = Math16_Wrap(e->velocity.y - 8);
                 }
-                Collision_Rectangle(other, next, 8, 8);
+                Collision_MarkRectangle(other, next, 8, 8);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
                     e->angle = (uint8_t)Random_RingU16(random);
@@ -674,7 +674,7 @@ void Extra_Update(
                 const int16_t bottom = e->center.y < 0 ? 0 : e->center.y;
                 const int16_t height = 5888 - bottom;
                 if (e->frame < 100) {
-                    Collision_Rectangle(
+                    Collision_MarkRectangle(
                         other,
                         (MATH16_VECTOR) { e->center.x,
                                           Math16_Wrap(bottom + height / 2) },
@@ -725,7 +725,7 @@ void Extra_Update(
                 M_Hit(
                     other, history[0], (MATH16_VECTOR) { 256, 256 }, random,
                     input);
-                Collision_Rectangle(other, history[0], 6, 6);
+                Collision_MarkRectangle(other, history[0], 6, 6);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
                     for (size_t j = 0; j < 7; j++) {
@@ -819,8 +819,8 @@ void Extra_Update(
                 M_Hit(
                     other, e->center, (MATH16_VECTOR) { 64, radius }, random,
                     input);
-                Collision_Rectangle(other, e->center, e->radius, 8);
-                Collision_Rectangle(
+                Collision_MarkRectangle(other, e->center, e->radius, 8);
+                Collision_MarkRectangle(
                     other,
                     (MATH16_VECTOR) {
                         e->center.x, Math16_Wrap(e->center.y + e->radius * 4) },

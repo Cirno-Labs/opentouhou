@@ -96,8 +96,9 @@ void Boss_Draw(
     uint8_t owner, const PI_IMAGE *extra, const PI_IMAGE *frame,
     const BOSS_INPUT *input);
 
-MATH16_VECTOR Boss_Orbit(MATH16_VECTOR center, uint8_t angle, int16_t length);
-uint8_t Boss_Angle(MATH16_VECTOR from, MATH16_VECTOR to);
+MATH16_VECTOR Boss_GetOrbitPoint(
+    MATH16_VECTOR center, uint8_t angle, int16_t length);
+uint8_t Boss_GetAngle(MATH16_VECTOR from, MATH16_VECTOR to);
 void Boss_MoveSine(BOSS_FIGHT *boss);
 void Boss_Fall(BOSS_FIGHT *boss, const BOSS_TICK *tick);
 void Boss_NextPattern(BOSS_FIGHT *boss, const BOSS_TICK *tick);
@@ -108,7 +109,7 @@ void Boss_Hit(
 void Boss_AddBullets(const BOSS_TICK *tick);
 void Boss_AddEffect(
     const BOSS_TICK *tick, MATH16_VECTOR center, BOSS_EFFECT kind);
-int16_t Boss_ScreenX(const BOSS_TICK *tick, int16_t x);
+int16_t Boss_GetScreenX(const BOSS_TICK *tick, int16_t x);
 void Boss_Put(
     const BOSS_TICK *tick, const PI_IMAGE *image, int16_t source_x,
     int16_t source_y, uint16_t width, uint16_t height, int16_t left,

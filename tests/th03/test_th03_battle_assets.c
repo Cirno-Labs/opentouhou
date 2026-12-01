@@ -91,12 +91,12 @@ TEST(
         CHECK_EQ_INT(assets.players[i].count, 9);
         CHECK_EQ_INT(assets.players[i].pixels[1], i % 15 + 1);
         SPRITE_PIXEL pixel;
-        CHECK(
-            Result_Ignore(Sprites_Pixel(&assets.bombs[i], 0, 0, 183, &pixel)));
+        CHECK(Result_Ignore(
+            Sprites_GetPixel(&assets.bombs[i], 0, 0, 183, &pixel)));
         CHECK(pixel.active && pixel.clear);
         CHECK_EQ_INT(pixel.color, 1);
         CHECK(Result_Ignore(
-            Sprites_Pixel(&assets.portraits[i], 0, 0, 183, &pixel)));
+            Sprites_GetPixel(&assets.portraits[i], 0, 0, 183, &pixel)));
         CHECK(pixel.active && pixel.clear);
         CHECK_EQ_INT(pixel.color, 1);
     }

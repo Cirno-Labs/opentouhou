@@ -54,13 +54,13 @@ static const uint32_t m_Pellets[2][16][4] = {
     },
 };
 
-const uint8_t *Patterns_Score(const uint8_t digit)
+const uint8_t *Patterns_GetScoreDigit(const uint8_t digit)
 {
     ASSERT(digit < 10);
     return m_Score[digit];
 }
 
-const uint32_t *Patterns_Pellet(const uint8_t cel, const uint8_t preshift)
+const uint32_t *Patterns_GetPellet(const uint8_t cel, const uint8_t preshift)
 {
     ASSERT(cel < 2 && preshift < 16);
     return m_Pellets[cel][preshift];

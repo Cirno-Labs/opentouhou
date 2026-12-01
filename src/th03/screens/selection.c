@@ -291,7 +291,7 @@ void Selection_Begin(
         session->characters_unlocked ? CHARACTER_COUNT : CHARACTER_CHIYURI;
     m_Selection.trails = 8;
     for (uint8_t i = 0; i < 2; i++) {
-        const int32_t character = Session_Character(session->paletted[i]);
+        const int32_t character = Session_GetCharacter(session->paletted[i]);
         m_Selection.selected[i] = character < 0 ? 0 : (uint8_t)character;
         m_Selection.locked[i] |= session->options.fix_debouncing;
     }

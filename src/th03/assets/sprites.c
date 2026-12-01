@@ -106,7 +106,7 @@ void Sprites_Free(SPRITE_BANK *const bank, const ALLOCATOR *const allocator)
     memset(bank, 0, sizeof(*bank));
 }
 
-RESULT Sprites_Pixel(
+RESULT Sprites_GetPixel(
     const SPRITE_BANK *const bank, const uint16_t image, const int32_t x,
     const int32_t y, SPRITE_PIXEL *const out)
 {

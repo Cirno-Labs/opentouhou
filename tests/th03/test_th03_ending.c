@@ -31,7 +31,7 @@ void Audio_FadeSong(const uint8_t speed)
     m_Fades[m_FadeCount++] = speed;
 }
 
-bool Audio_SongFaded(void)
+bool Audio_IsSongFaded(void)
 {
     return m_Faded;
 }
@@ -50,12 +50,12 @@ void Audio_LoadSong(const MUSIC_ID song)
     CHECK_EQ_INT(song, MUSIC_ENDING);
 }
 
-bool Audio_MusicOn(void)
+bool Audio_IsMusicOn(void)
 {
     return m_Music;
 }
 
-uint16_t Audio_SongMeasure(void)
+uint16_t Audio_GetSongMeasure(void)
 {
     return m_Measure;
 }

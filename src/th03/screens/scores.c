@@ -201,7 +201,7 @@ static int8_t M_Insert(void)
         ASSERT(m_Scores.session->credits <= 3);
         record->continues = 3 - m_Scores.session->credits;
         const int32_t character =
-            Session_Character(m_Scores.session->paletted[0]);
+            Session_GetCharacter(m_Scores.session->paletted[0]);
         ASSERT(character >= 0);
         record->character = (uint8_t)character + 1;
         record->stage = m_Scores.session->stage;
@@ -376,7 +376,7 @@ SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
         return events;
     }
     if (m_Scores.phase == SCORES_VOLUME) {
-        if (!Audio_SongFaded()) {
+        if (!Audio_IsSongFaded()) {
             return events;
         }
         Audio_StopSong();
@@ -400,7 +400,7 @@ SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
                 m_Scores.session->credits);
             events.save_scores = true;
             m_Scores.phase = m_Scores.fade_music ? SCORES_VOLUME : SCORES_DONE;
-            if (m_Scores.fade_music && Audio_SongFaded()) {
+            if (m_Scores.fade_music && Audio_IsSongFaded()) {
                 Audio_StopSong();
                 m_Scores.phase = SCORES_DONE;
             }

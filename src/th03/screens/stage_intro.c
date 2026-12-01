@@ -105,7 +105,7 @@ RESULT StageIntro_Load(
 
 static uint8_t M_Background(const SESSION *const session)
 {
-    const int32_t opponent = Session_Character(session->paletted[1]);
+    const int32_t opponent = Session_GetCharacter(session->paletted[1]);
     ASSERT(opponent >= 0);
     return session->mode != SESSION_STORY ? 5
         : opponent == 7                   ? 3
@@ -161,7 +161,8 @@ void StageIntro_Begin(
     m_Intro.session = session;
     m_Intro.clock = clock;
     for (uint8_t player = 0; player < 2; player++) {
-        const int32_t character = Session_Character(session->paletted[player]);
+        const int32_t character =
+            Session_GetCharacter(session->paletted[player]);
         ASSERT(character >= 0);
         m_Intro.characters[player] = (uint8_t)character;
     }
