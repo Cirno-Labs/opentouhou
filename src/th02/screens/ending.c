@@ -1314,7 +1314,7 @@ void Ending_Begin(
     Wait_Delay(&m_Ending.wait, 100);
 }
 
-bool Ending_Update(
+static bool M_Update(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)
 {
@@ -1409,6 +1409,14 @@ bool Ending_Update(
             return true;
         }
     }
+}
+
+ENDING_EVENTS Ending_Update(
+    const INPUT_SAMPLE *const input, const bool music_active,
+    const uint16_t measure)
+{
+    return (ENDING_EVENTS) { .complete =
+                                 M_Update(input, music_active, measure) };
 }
 
 static RESULT M_LoadText(

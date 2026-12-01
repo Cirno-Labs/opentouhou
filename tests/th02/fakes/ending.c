@@ -15,11 +15,13 @@ void Ending_Begin(
     Fake_Called("Ending_Begin");
 }
 
-bool Ending_Update(
+ENDING_EVENTS Ending_Update(
     const INPUT_SAMPLE *input, bool music_active, uint16_t measure)
 {
     Fake_Called("Ending_Update");
-    return Fake_GetReturn("Ending_Update", 0) != 0;
+    return (ENDING_EVENTS) {
+        .complete = Fake_GetReturn("Ending_Update", 0) != 0,
+    };
 }
 
 RESULT Ending_Load(
