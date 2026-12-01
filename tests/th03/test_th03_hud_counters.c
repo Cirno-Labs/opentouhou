@@ -51,7 +51,7 @@ static void M_Init(FIXTURE *const fixture)
     Shots_Init();
     Collision_Init();
     Random_Init(&fixture->random, 1);
-    Player_BeginRound(&fixture->random);
+    Player_BeginRound(&fixture->random, (const uint16_t[2]) { 0, 0 });
     Session_Init(&fixture->session, &(SETTINGS) {});
     fixture->session.cpu[0] = false;
     fixture->session.cpu[1] = false;

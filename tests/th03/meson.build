@@ -35,7 +35,7 @@ foreach name : [
   'collision',
   'shots',
   'player',
-  'cpu',
+  'player_cpu',
   'score',
   'bullets',
   'combat',

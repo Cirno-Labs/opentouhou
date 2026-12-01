@@ -4,7 +4,6 @@
 #include "th03/bomb.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
-#include "th03/cpu.h"
 #include "th03/display/draw.h"
 #include "th03/effects.h"
 #include "th03/gauge.h"
@@ -24,7 +23,6 @@ typedef enum {
 
 typedef struct {
     MATH16_VECTOR center;
-    uint16_t movement_last;
     uint8_t speed[4];
     uint8_t base_speed[5];
     uint8_t character;
@@ -32,8 +30,6 @@ typedef struct {
     uint8_t shot_mode;
     uint8_t spell_ready_frames;
     bool hyper_handler;
-    uint8_t charge_thresholds[64];
-    uint8_t charge_cursor;
     uint8_t movement_cel;
     uint8_t invincibility;
     int8_t halfhearts;
@@ -186,25 +182,17 @@ static void M_DrawLoss(
     }
 }
 
-static void M_HumanMovement(PLAYER *const player, const uint16_t keys)
+static const PLAYER_STRATEGY *const m_Strategies[2] = {
+    &g_HumanPlayer,
+    &g_CpuPlayer,
+};
+
+static void M_ResetFrame(const uint8_t index)
 {
-    uint16_t movement = keys & 0x0f0f;
-    bool first = true;
-    while (true) {
-        const MOVE_RESULT result = M_Move(movement, player->speed);
-        if (result == MOVE_INVALID && first
-            && player->movement_last != movement) {
-            movement &= (uint16_t)~player->movement_last;
-            first = false;
-            continue;
+    for (size_t i = 0; i < 2; i++) {
+        if (m_Strategies[i]->reset_frame != nullptr) {
+            m_Strategies[i]->reset_frame(index);
         }
-        if (result == MOVE_VALID) {
-            M_Position(player);
-        }
-        break;
-    }
-    if (first) {
-        player->movement_last = movement;
     }
 }
 
@@ -235,7 +223,7 @@ static void M_Knockback(const uint8_t index, RANDOM *const random)
     }
     player->knockback_time--;
     player->gauge_charged = 0;
-    Cpu_ResetFrame(index);
+    M_ResetFrame(index);
 }
 
 static void M_ApplyCharge(const uint8_t index, const CHARGE_RESULT charge)
@@ -330,7 +318,7 @@ static void M_AddShots(const uint8_t index, RANDOM *const random)
                                      : 1);
 }
 
-static bool M_UseBomb(
+bool Player_UseBomb(
     const uint8_t index, SESSION *const session, const int16_t foreground_shift)
 {
     ASSERT(index < 2);
@@ -354,51 +342,6 @@ static bool M_UseBomb(
     }
     Session_ReduceSkill(session, index);
     return hyper;
-}
-
-static uint16_t M_CpuInput(
-    const uint8_t index, uint16_t keys, RANDOM *const random,
-    SESSION *const session, const PLAYER_INPUT *const input,
-    PLAYER_ACTION *const action)
-{
-    PLAYER *const player = &m_Players.players[index];
-    const CPU_ACTION cpu = Cpu_Update(
-        index, random,
-        (CPU_INPUT) {
-            .boss_target = input->boss_target,
-            .result_frame = input->result_frame,
-            .gauge_charged = player->gauge_charged,
-            .palette_tone = input->palette_tone,
-            .protected = player->invincibility != 0 || player->hyper_active,
-        });
-    if (cpu.bomb && M_UseBomb(index, session, input->foreground_shift)) {
-        action->damage_all = true;
-    }
-    const uint16_t period = cpu.formation == 0 ? 6
-        : cpu.formation == 255                 ? 32
-        : cpu.formation == 254                 ? 7
-                                               : 10;
-    if (input->result_frame % period == 0) {
-        player->shot_release = 4;
-        keys = GAME_KEY_SHOT;
-    }
-    if (cpu.hit) {
-        player->shot_release = 4;
-        return 0;
-    }
-    if ((player->bombs != 0 || player->halfhearts > 3)
-        && (player->charge_thresholds[player->charge_cursor]
-                < (player->gauge_available >> 4)
-            || player->gauge_available == 4080)) {
-        player->shot_release = 0;
-        keys = GAME_KEY_SHOT;
-        if (player->gauge_charged >= player->gauge_available) {
-            player->shot_release = 4;
-            keys = 0;
-            player->charge_cursor = (player->charge_cursor + 1) % 64;
-        }
-    }
-    return keys;
 }
 
 static bool M_ReleaseCharge(const uint8_t index, RANDOM *const random)
@@ -427,18 +370,27 @@ void Player_Init(const uint8_t characters[2])
         m_Players.players[i].character = characters[i];
         m_Players.players[i].gauge_available = 1024;
     }
+    for (size_t i = 0; i < 2; i++) {
+        if (m_Strategies[i]->init != nullptr) {
+            m_Strategies[i]->init();
+        }
+    }
 }
 
-void Player_BeginRound(RANDOM *const random)
+void Player_BeginRound(RANDOM *const random, const uint16_t safety_frames[2])
 {
     for (size_t i = 0; i < 2; i++) {
         PLAYER *const player = &m_Players.players[i];
         player->center = (MATH16_VECTOR) { 2304, 5376 };
+        uint8_t thresholds[64];
         for (size_t j = 0; j < 64; j++) {
-            player->charge_thresholds[j] =
-                (uint8_t)(((Random_Next(random) & 3) << 6) + 63);
+            thresholds[j] = (uint8_t)(((Random_Next(random) & 3) << 6) + 63);
         }
-        player->charge_cursor = 0;
+        for (size_t j = 0; j < 2; j++) {
+            if (m_Strategies[j]->begin_round != nullptr) {
+                m_Strategies[j]->begin_round(i, thresholds, safety_frames[i]);
+            }
+        }
         player->invincibility = 50;
         player->halfhearts = 10;
         player->damage_next = 1;
@@ -470,11 +422,8 @@ PLAYER_ACTION Player_Update(
         memcpy(player->speed, player->base_speed, 4);
         M_Hyper(index, random, input->frame);
         if (player->move_lock == 0) {
-            if (session->cpu[index]) {
-                keys = M_CpuInput(index, keys, random, session, input, &action);
-            } else {
-                M_HumanMovement(player, keys);
-            }
+            keys = m_Strategies[session->cpu[index]]->control(
+                index, keys, random, session, input, &action);
         } else {
             player->move_lock--;
         }
@@ -510,7 +459,7 @@ PLAYER_ACTION Player_Update(
                 player->shot_release++;
             }
             if ((keys & GAME_KEY_BOMB) != 0
-                && M_UseBomb(index, session, input->foreground_shift)) {
+                && Player_UseBomb(index, session, input->foreground_shift)) {
                 action.damage_all = true;
             }
             if (player->shot_active == 2) {
@@ -650,6 +599,26 @@ uint8_t Player_HitAttack(
         damage++;
     }
     return damage;
+}
+
+void Player_ResetControlFrames(void)
+{
+    for (uint8_t i = 0; i < 2; i++) {
+        M_ResetFrame(i);
+    }
+}
+
+bool Player_IsProtected(const uint8_t index)
+{
+    ASSERT(index < 2);
+    const PLAYER *const player = &m_Players.players[index];
+    return player->invincibility != 0 || player->hyper_active;
+}
+
+void Player_SetShotRelease(const uint8_t index, const uint8_t release)
+{
+    ASSERT(index < 2);
+    m_Players.players[index].shot_release = release;
 }
 
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)

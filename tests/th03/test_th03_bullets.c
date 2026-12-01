@@ -46,7 +46,7 @@ static FIXTURE M_Begin(ARENA *const arena)
     const uint8_t characters[2] = { 0, 0 };
     Player_Init(characters);
     Random_Init(&m_Random, 1);
-    Player_BeginRound(&m_Random);
+    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
     for (size_t i = 0; i < 256; i++) {
         m_Random.bytes[i] = (uint8_t)(i * 13 + 7);
     }

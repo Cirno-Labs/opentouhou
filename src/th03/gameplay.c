@@ -8,7 +8,6 @@
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/combat.h"
-#include "th03/cpu.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
@@ -244,9 +243,8 @@ static void M_Round(const bool retry)
     Shots_BeginRound();
     Charge_BeginRound();
     Boss_BeginRound();
-    Player_BeginRound(&m_Gameplay.random);
+    Player_BeginRound(&m_Gameplay.random, m_Gameplay.safety);
     Enemies_BeginRound(&m_Gameplay.random, retry);
-    Cpu_BeginRound(m_Gameplay.safety);
     if (!retry) {
         levels[0] = levels[1] =
             session->mode == SESSION_STORY ? session->stage + 1 : 1;
@@ -542,8 +540,7 @@ static void M_Advance(void)
             Player_AdvanceDamage();
         }
         if (m_Gameplay.result_frame < 2000) {
-            Cpu_ResetFrame(0);
-            Cpu_ResetFrame(1);
+            Player_ResetControlFrames();
         }
     }
     m_Gameplay.phase = GAMEPLAY_UPDATE;
@@ -588,7 +585,6 @@ RESULT Gameplay_Begin(
     Random_Init(&m_Gameplay.random, session->seed);
     Collision_Init();
     Player_Init(m_Gameplay.characters);
-    Cpu_Init();
     Target_Init();
     Shots_Init();
     Charge_Init(m_Gameplay.characters);

@@ -1,7 +1,7 @@
 #pragma once
 
-// Owns both players' controls, health, weapons and Hyper state, CPU charge
-// thresholds, movement history and shared velocity.
+// Owns both players' health, weapons and Hyper state and shared velocity.
+// Each frame, a human or CPU strategy controls each player.
 
 #include "th03/playfield.h"
 #include "th03/random.h"
@@ -25,6 +25,25 @@ typedef struct {
     bool damage_all;
     bool spent_bomb;
 } PLAYER_ACTION;
+
+// Controls one player on its unlocked frames. Every strategy keeps state
+// for both players and resets it whether or not it controls them.
+typedef struct {
+    // Starts a MAIN lifetime.
+    void (*init)(void);
+    // Takes the round's 64 rolled charge thresholds and safety frames.
+    void (*begin_round)(
+        uint8_t player, const uint8_t thresholds[64], uint16_t safety_frames);
+    // Restarts the movement frame.
+    void (*reset_frame)(uint8_t player);
+    // Moves the player and returns the keys that drive its weapons.
+    uint16_t (*control)(
+        uint8_t player, uint16_t keys, RANDOM *random, SESSION *session,
+        const PLAYER_INPUT *input, PLAYER_ACTION *action);
+} PLAYER_STRATEGY;
+
+extern const PLAYER_STRATEGY g_HumanPlayer;
+extern const PLAYER_STRATEGY g_CpuPlayer;
 
 typedef struct {
     uint16_t gauge_available;
@@ -51,15 +70,19 @@ typedef struct {
 // Starts a MAIN lifetime with zero-based character IDs 0..8.
 void Player_Init(const uint8_t characters[2]);
 
-// Resets round health, protection and motion, then rolls 64 thresholds
-// each with direct RNG draws. Keeps base speeds, movement history, normal
-// poses, knockback angle/length and shared velocity.
-void Player_BeginRound(RANDOM *random);
+// Resets round health, protection and motion, then rolls 64 CPU charge
+// thresholds each with direct RNG draws and passes them with the safety
+// frames to every strategy. Keeps base speeds, normal poses, knockback
+// angle/length and shared velocity.
+void Player_BeginRound(RANDOM *random, const uint16_t safety_frames[2]);
 
-// Advances human/CPU controls, motion, charge, ordinary weapons and Hyper.
-// Posts sounds in call order. damage_all requests one frame on this field;
-// suppress_collision covers knockback, charge release and active Hyper.
-// Loss and hit queries run separately in battle order.
+// Restarts every strategy's movement frame for both players.
+void Player_ResetControlFrames(void);
+
+// Advances the session's human or CPU strategy, motion, charge, ordinary
+// weapons and Hyper. Posts sounds in call order. damage_all requests one frame
+// on this field; suppress_collision covers knockback, charge release and active
+// Hyper. Loss and hit queries run separately in battle order.
 PLAYER_ACTION Player_Update(
     uint8_t player, uint16_t keys, RANDOM *random, SESSION *session,
     const PLAYER_INPUT *input);
@@ -81,7 +104,7 @@ PLAYER_LOSS Player_UpdateLoss(
 
 MATH16_VECTOR Player_GetCenter(uint8_t player);
 
-// Supplies the counters and gauge state drawn by HUD.
+// Supplies the counters and gauge state drawn by HUD and read by the CPU.
 PLAYER_HUD Player_GetHud(uint8_t player);
 
 // Increases each player's next-hit damage up to six at the ring refill.
@@ -101,11 +124,21 @@ uint8_t Player_HitAttack(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, bool bomb,
     bool banner, RANDOM *random, const PLAYFIELD_FRAME *frame);
 
+// Reports invincibility or active Hyper, which skip CPU collision queries.
+bool Player_IsProtected(uint8_t player);
+
+// Spends a Bomb, or enters Hyper with a full gauge and no Bombs left,
+// unless a Bomb or Hyper is active. Returns whether Hyper started.
+bool Player_UseBomb(uint8_t player, SESSION *session, int16_t foreground_shift);
+
+// Sets the shot release counter: 0 keeps charging, 4 releases the charge.
+void Player_SetShotRelease(uint8_t player, uint8_t release);
+
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
 
-// Attempts one exact direction without human conflicting-key retries.
-// Invalid and idle input clear velocity; only valid input moves the center.
+// Attempts one exact direction and sets the pose from it. Invalid and idle
+// input clear velocity; only valid input moves the center.
 bool Player_Move(uint8_t player, uint16_t direction);
 
 // Draws both base poses or loss explosions, then both glow and charge
