@@ -22,6 +22,7 @@ typedef struct {
     STAGE_INTRO_PHASE phase;
     uint8_t enemy;
     const STAGE_INTRO_ASSETS *assets;
+    const GAMEPLAY_ASSETS *battle;
     const SESSION *session;
     WAIT_CLOCK *clock;
     PALETTE_FADE fade;
@@ -73,19 +74,10 @@ RESULT StageIntro_Load(
             files, path, allocator, 640, i == 0 ? 400 : 96,
             &out->backgrounds[i]));
     }
-    MUST(M_Picture(files, "EN2.PI", allocator, 640, 48, &out->frame));
     for (size_t i = 0; i < 5; i++) {
         char path[16];
         snprintf(path, sizeof(path), "ENEMY%02u.PI", (unsigned)i);
         MUST(M_Picture(files, path, allocator, 640, 192, &out->enemies[i]));
-    }
-    for (size_t i = 0; i < 18; i++) {
-        char path[16];
-        snprintf(path, sizeof(path), "%02u16.PI", (unsigned)i);
-        MUST(M_Picture(files, path, allocator, 320, 16, &out->shots[i][0]));
-        snprintf(path, sizeof(path), "%02uEX.PI", (unsigned)i);
-        const int32_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
-        MUST(M_Picture(files, path, allocator, 320, height, &out->shots[i][1]));
     }
     READER reader;
     MUST(Vfs_Open(files, "ST.CD2", VFS_STREAM, &reader));
@@ -128,10 +120,10 @@ static void M_PrepareBattle(void)
     Video_Clear();
     for (uint8_t player = 0; player < 2; player++) {
         const uint8_t image = m_Intro.session->paletted[player] - 1;
-        Draw_Picture(&assets->shots[image][0], player * 320, 200, true);
-        Draw_Picture(&assets->shots[image][1], player * 320, 208, true);
+        Draw_Picture(&m_Intro.battle->shots[image][0], player * 320, 200, true);
+        Draw_Picture(&m_Intro.battle->shots[image][1], player * 320, 208, true);
     }
-    Draw_Picture(&assets->frame, 0, 280, true);
+    Draw_Picture(&m_Intro.battle->frame, 0, 280, true);
     Draw_Picture(&assets->enemies[m_Intro.enemy], 0, 304, true);
 }
 
@@ -152,12 +144,13 @@ void StageIntro_DrawBackground(
 }
 
 void StageIntro_Begin(
-    const STAGE_INTRO_ASSETS *const assets,
+    const STAGE_INTRO_ASSETS *const assets, const GAMEPLAY_ASSETS *const battle,
     const SELECTION_ASSETS *const portraits, const SESSION *const session,
     WAIT_CLOCK *const clock)
 {
     memset(&m_Intro, 0, sizeof(m_Intro));
     m_Intro.assets = assets;
+    m_Intro.battle = battle;
     m_Intro.session = session;
     m_Intro.clock = clock;
     for (uint8_t player = 0; player < 2; player++) {

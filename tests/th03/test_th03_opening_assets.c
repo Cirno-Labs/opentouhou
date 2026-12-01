@@ -156,30 +156,18 @@ TEST(rejects_incompatible_scene_geometry_and_missing_font_with_group_cleanup)
 
 static void M_StageFiles(const char *const directory, const uint8_t invalid)
 {
-    for (size_t i = 0; i < 48; i++) {
+    for (size_t i = 0; i < 11; i++) {
         char path[20];
         uint16_t width = 640;
         uint16_t height;
         if (i < 6) {
             snprintf(path, sizeof(path), "STNX%u.PI", (unsigned)i);
+            width = invalid == 1 && i == 5 ? 320 : 640;
             height = i == 0 ? 400 : 96;
-        } else if (i == 6) {
-            snprintf(path, sizeof(path), "EN2.PI");
-            width = invalid == 1 ? 320 : 640;
-            height = 48;
-        } else if (i < 12) {
-            snprintf(path, sizeof(path), "ENEMY%02u.PI", (unsigned)i - 7);
-            height = 192;
         } else {
-            const unsigned id = (unsigned)(i - 12) / 2;
-            snprintf(
-                path, sizeof(path), "%02u%s.PI", id,
-                (i & 1) != 0 ? "EX" : "16");
-            width = 320;
-            height = (i & 1) == 0                  ? 16
-                : id < 2 || (id >= 10 && id <= 13) ? 144
-                                                   : 128;
-            if (i == 47 && invalid == 2) {
+            snprintf(path, sizeof(path), "ENEMY%02u.PI", (unsigned)i - 6);
+            height = 192;
+            if (i == 10 && invalid == 2) {
                 continue;
             }
         }
@@ -218,8 +206,6 @@ TEST(loads_generated_stage_pictures_and_padded_unicode_before_simulation)
     CHECK_EQ_INT(assets.backgrounds[0].pixels[0], 1);
     CHECK_EQ_INT(assets.backgrounds[0].pixels[1], 14);
     CHECK_EQ_INT(assets.backgrounds[5].height, 96);
-    CHECK_EQ_INT(assets.shots[0][1].height, 144);
-    CHECK_EQ_INT(assets.shots[17][1].height, 128);
     CHECK_EQ_INT(assets.numbers.count, 10);
     for (size_t i = 0; i < 9; i++) {
         size_t width = 0;

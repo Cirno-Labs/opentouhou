@@ -8,6 +8,44 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef struct {
+    uint8_t bytes[64];
+    size_t bits;
+} PICTURE;
+
+static void M_Bits(PICTURE *const picture, const char *text)
+{
+    while (*text != '\0') {
+        if (*text++ == '1') {
+            picture->bytes[18 + picture->bits / 8] |=
+                0x80u >> (picture->bits % 8);
+        }
+        picture->bits++;
+    }
+}
+
+static PICTURE M_Picture(const uint16_t width, const uint16_t height)
+{
+    PICTURE picture = { .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C',
+                                   '9', '8' } };
+    picture.bytes[14] = width >> 8;
+    picture.bytes[15] = (uint8_t)width;
+    picture.bytes[16] = height >> 8;
+    picture.bytes[17] = height & 255;
+    M_Bits(&picture, "01111100100");
+    const uint32_t pairs = (uint32_t)width * height / 2;
+    int32_t exponent = 0;
+    for (uint32_t rest = pairs; rest > 1; rest >>= 1) {
+        M_Bits(&picture, "1");
+        exponent++;
+    }
+    M_Bits(&picture, "0");
+    for (int32_t bit = exponent - 1; bit >= 0; bit--) {
+        M_Bits(&picture, (pairs & (1u << bit)) != 0 ? "1" : "0");
+    }
+    return picture;
+}
+
 static void M_Font(TEXT_FONT *const font)
 {
     FontRegistry_Reset(false);
@@ -48,6 +86,21 @@ static void M_Bank(
 
 static void M_Files(const char *const directory, const uint8_t invalid)
 {
+    const PICTURE frame = M_Picture(invalid == 5 ? 320 : 640, 48);
+    M_Save(directory, "EN2.PI", frame.bytes, 18 + (frame.bits + 7) / 8);
+    for (uint8_t i = 0; i < 18; i++) {
+        char name[16];
+        snprintf(name, sizeof(name), "%02u16.PI", i);
+        PICTURE picture = M_Picture(320, 16);
+        M_Save(directory, name, picture.bytes, 18 + (picture.bits + 7) / 8);
+        snprintf(name, sizeof(name), "%02uEX.PI", i);
+        if (invalid == 6 && i == 17) {
+            continue;
+        }
+        const uint16_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
+        picture = M_Picture(320, height);
+        M_Save(directory, name, picture.bytes, 18 + (picture.bits + 7) / 8);
+    }
     uint8_t *const portrait = Mem_AllocZ(33120);
     portrait[0] = portrait[6624] = 0x80;
     for (uint8_t i = 0; i < 18; i++) {
@@ -100,6 +153,18 @@ TEST(
         CHECK(pixel.active && pixel.clear);
         CHECK_EQ_INT(pixel.color, 1);
     }
+    CHECK_EQ_INT(assets.frame.width, 640);
+    CHECK_EQ_INT(assets.frame.height, 48);
+    CHECK_EQ_INT(assets.frame.pixels[0], 1);
+    CHECK_EQ_INT(assets.frame.pixels[1], 14);
+    for (uint8_t i = 0; i < 18; i++) {
+        CHECK_EQ_INT(assets.shots[i][0].width, 320);
+        CHECK_EQ_INT(assets.shots[i][0].height, 16);
+        CHECK_EQ_INT(
+            assets.shots[i][1].height,
+            i < 2 || (i >= 10 && i <= 13) ? 144 : 128);
+        CHECK_EQ_INT(assets.shots[i][1].pixels[0], 1);
+    }
     CHECK_EQ_INT(assets.loss.width, 64);
     CHECK_EQ_INT(assets.round.count, 22);
     CHECK_EQ_INT(assets.rings.count, 16);
@@ -114,7 +179,7 @@ TEST(
 
 TEST(rejects_invalid_late_palette_banks_common_patterns_and_formation_extents)
 {
-    for (uint8_t invalid = 1; invalid <= 4; invalid++) {
+    for (uint8_t invalid = 1; invalid <= 6; invalid++) {
         char name[16];
         snprintf(name, sizeof(name), "invalid%u", invalid);
         char *const directory = TestDir_Prepare(name);

@@ -216,8 +216,8 @@ static void M_StageIntro(const bool fresh)
     Audio_StopSong();
     Shell_RequestSaveSettings();
     StageIntro_Begin(
-        &m_Program.stage_intro, &m_Program.selection, session,
-        &m_Program.clock);
+        &m_Program.stage_intro, &m_Program.battle, &m_Program.selection,
+        session, &m_Program.clock);
     m_Program.program = PROGRAM_MAINL;
     m_Program.scene = PROGRAM_STAGE_INTRO;
 }
@@ -501,8 +501,7 @@ static bool M_Tick(const void *const input)
             Pause_Init();
             if (!Result_Log(
                     Gameplay_Begin(
-                        &m_Program.session, &m_Program.stage_intro,
-                        &m_Program.battle,
+                        &m_Program.session, &m_Program.battle,
                         &m_Program.stage_intro.enemies[events.enemy],
                         &m_Program.clock),
                     LOG_LEVEL_ERROR)) {

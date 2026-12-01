@@ -7,13 +7,14 @@
 #include "th03/assets/sprites.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/screens/stage_intro.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
 #include "core/vfs.h"
 
 typedef struct {
+    PI_IMAGE frame;
+    PI_IMAGE shots[18][2];
     BFNT players[18];
     SPRITE_BANK bombs[18];
     SPRITE_BANK portraits[18];
@@ -59,8 +60,8 @@ RESULT Gameplay_Load(
 
 // Starts a battle that uses the assets and the session until it ends.
 RESULT Gameplay_Begin(
-    SESSION *session, const STAGE_INTRO_ASSETS *pictures,
-    const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy, WAIT_CLOCK *clock);
+    SESSION *session, const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy,
+    WAIT_CLOCK *clock);
 
 // Resumes all work up to the next original wait, including update-only
 // iterations. Stops at a pause request with `paused` set and holds until
