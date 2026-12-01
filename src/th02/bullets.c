@@ -509,14 +509,14 @@ void Bullets_Update(
             }
             M_DrawPellet(images, left, top);
         } else {
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             const PATTERN *const pattern = &patterns->entries[bullet->sprite];
             ASSERT(pattern->data != nullptr);
             Draw_SpriteRollTiny(pattern, left, top);
             charging = false;
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 void Bullets_SetMotion(const int16_t motion_a, const int16_t motion_b)

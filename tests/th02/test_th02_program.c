@@ -198,7 +198,8 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_opening)
         Fake_Reset();
         Fake_Return(Gameplay_Update, GAMEPLAY_GAME_OVER);
         CHECK(M_Tick(&input, trace));
-        CHECK_EQ_STR(trace, "Gameplay_Update Scores_MainScore GameOver_Begin");
+        CHECK_EQ_STR(
+            trace, "Gameplay_Update Scores_GetMainScore GameOver_Begin");
         CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_GAME_OVER);
         Fake_Reset();
         Fake_Return(GameOver_Update, GAME_OVER_NAME);
@@ -282,7 +283,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         if (extra != 0) {
             CHECK_EQ_STR(
                 trace,
-                "Bonus_Update Saves_RecordClear Scores_MainScore "
+                "Bonus_Update Saves_RecordClear Scores_GetMainScore "
                 "Saves_GetClears Ending_Begin Saves_SaveScores");
             CHECK_EQ_INT(M_View().scene, PROGRAM_SCENE_ENDING);
             CHECK_EQ_INT(M_View().stage, 127);

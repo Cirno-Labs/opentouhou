@@ -29,20 +29,20 @@ static int32_t M_Threshold(const uint16_t index)
 static void M_Render(const bool bombs)
 {
     ASSERT(m_Score.extends < 8);
-    Hud_Score(6, m_Score.value);
+    Hud_DrawScore(6, m_Score.value);
     if (m_Score.value > m_Score.highest) {
         m_Score.highest = m_Score.value;
-        Hud_Score(4, m_Score.highest);
+        Hud_DrawScore(4, m_Score.highest);
     }
     if (M_Threshold(m_Score.extends) <= m_Score.value) {
         if (m_Score.lives < 5) {
             m_Score.lives++;
-            Hud_Lives(m_Score.lives);
+            Hud_DrawLives(m_Score.lives);
             Audio_PlayEffect(SOUND_EFFECT_EXTEND);
         } else if (bombs) {
             if (m_Score.bombs < 5) {
                 m_Score.bombs++;
-                Hud_Bombs(m_Score.bombs);
+                Hud_DrawBombs(m_Score.bombs);
             }
             Audio_PlayEffect(SOUND_EFFECT_EXTEND);
         }

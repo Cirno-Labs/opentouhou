@@ -186,7 +186,7 @@ static STAGE_EVENT M_BeginTick(void)
     Effects_InvalidateWeather();
     Background_RepaintDirty();
     Stage_UpdateEffects();
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     if ((uint16_t)g_Stage->world.midboss_row
         == g_Background->page_scroll.rows) {
         Stage_SetMidbossActive(true);
@@ -202,7 +202,7 @@ static STAGE_EVENT M_Control(void)
     if (!M_DemoInput()) {
         return m_Gameplay.loop.wait = STAGE_EXTERNAL;
     }
-    Player_Controls(g_Stage->world.keys);
+    Player_Control(g_Stage->world.keys);
     uint8_t slowdown = g_Stage->world.slowdown;
     Bomb_Update(
         m_Gameplay.bomb, &slowdown, session->reduce_effects,
@@ -372,7 +372,7 @@ static void M_Stage(void)
         Video_AccessPage(page);
         Draw_ChargerSetColor(11);
         Draw_BoxFill(g_DrawClip, 416, 0, 575, 399);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
     }
     Hud_WipePlayfield();
     Video_ShowPage(1);
@@ -410,7 +410,7 @@ static void M_BeginStage(
     m_Gameplay.assets = *m_Gameplay.source_assets;
     m_Gameplay.assets.patterns = *patterns;
     m_Gameplay.phase = GAMEPLAY_MUSIC_FADE;
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     ASSERT(
         g_DrawClip->left == 0 && g_DrawClip->top == 0
         && g_DrawClip->right == 639 && g_DrawClip->bottom == 399);
@@ -444,7 +444,7 @@ static void M_BeginStage(
     Player_BeginStage(session->shot_type);
     Enemies_BeginStage();
     Wait_Delay(&m_Gameplay.wait, 100);
-    if (session->demo_num != 0 || Audio_SongFaded()) {
+    if (session->demo_num != 0 || Audio_IsSongFaded()) {
         M_FinishStageSetup();
     }
 }
@@ -586,7 +586,7 @@ static GAMEPLAY_RESULT M_Update(const INPUT_SAMPLE *const input)
         m_Gameplay.phase = GAMEPLAY_STAGE;
     }
     if (m_Gameplay.phase == GAMEPLAY_MUSIC_FADE) {
-        if (!Audio_SongFaded()) {
+        if (!Audio_IsSongFaded()) {
             return GAMEPLAY_RUNNING;
         }
         M_FinishStageSetup();

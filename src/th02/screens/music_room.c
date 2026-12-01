@@ -131,7 +131,7 @@ static void M_UpdateAndRenderPolygons(
 static void M_Clear(void)
 {
     Draw_ChargerSetColor(0);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Video_Clear();
 }
 
@@ -268,7 +268,7 @@ static void M_Frame(void)
     Draw_ChargerSetColor(15);
     Draw_ChargerSetPlanes(1);
     M_UpdateAndRenderPolygons(&m_Render.polygons, &m_Render.seed);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_Flip(const uint8_t drawing_page, const uint8_t visible_page)

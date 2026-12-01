@@ -74,12 +74,12 @@ void Audio_SwitchSong(MUSIC_ID song);
 void Audio_FadeSong(uint8_t speed);
 
 // Reports whether the fade reached silence; true while unbound.
-bool Audio_SongFaded(void);
+bool Audio_IsSongFaded(void);
 
 // Returns the driver's measure while the music is on, else 0.
-uint16_t Audio_SongMeasure(void);
+uint16_t Audio_GetSongMeasure(void);
 
-bool Audio_MusicOn(void);
+bool Audio_IsMusicOn(void);
 
 // Stops the song and restarts it unless on is false, as the options menu
 // does when the music setting changes.

@@ -600,7 +600,8 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
         DIALOGUE_RUNTIME runtime = {};
         DIALOGUE_SEQUENCE sequence;
         Dialogue_BeginBare(&sequence, nullptr, &assets, &runtime, faces, 1);
-        Dialogue_Continues(&sequence.render, 0, digits, (uint16_t)counts[c]);
+        Dialogue_WriteContinues(
+            &sequence.render, 0, digits, (uint16_t)counts[c]);
         const INPUT_SAMPLE held = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &held));
         const TEXT_CHARACTER *const tens =

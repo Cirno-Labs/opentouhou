@@ -52,22 +52,22 @@ void Audio_FadeSong(uint8_t speed)
     Fake_Called("Audio_FadeSong");
 }
 
-bool Audio_SongFaded(void)
+bool Audio_IsSongFaded(void)
 {
-    Fake_Called("Audio_SongFaded");
-    return Fake_GetReturn("Audio_SongFaded", 1) != 0;
+    Fake_Called("Audio_IsSongFaded");
+    return Fake_GetReturn("Audio_IsSongFaded", 1) != 0;
 }
 
-uint16_t Audio_SongMeasure(void)
+uint16_t Audio_GetSongMeasure(void)
 {
-    Fake_Called("Audio_SongMeasure");
-    return (uint16_t)Fake_GetReturn("Audio_SongMeasure", 0);
+    Fake_Called("Audio_GetSongMeasure");
+    return (uint16_t)Fake_GetReturn("Audio_GetSongMeasure", 0);
 }
 
-bool Audio_MusicOn(void)
+bool Audio_IsMusicOn(void)
 {
-    Fake_Called("Audio_MusicOn");
-    return Fake_GetReturn("Audio_MusicOn", 1) != 0;
+    Fake_Called("Audio_IsMusicOn");
+    return Fake_GetReturn("Audio_IsMusicOn", 1) != 0;
 }
 
 void Audio_RestartMusic(bool on)

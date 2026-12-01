@@ -49,7 +49,7 @@ void Draw_ChargerLoadTile(uint8_t plane, uint8_t byte);
 void Draw_ChargerSetPlanes(uint8_t planes);
 
 // Disables charging, keeping the tile bytes.
-void Draw_ChargerOff(void);
+void Draw_ChargerDisable(void);
 
 // Writes one byte at a plane offset wrapped to 15 bits through the
 // charger: tile mode stores the tiles, RMW mode only the masked bits; with

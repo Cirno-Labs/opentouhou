@@ -27,9 +27,9 @@ void Player_Invalidate(bool reduce_effects)
     Fake_Called("Player_Invalidate");
 }
 
-void Player_Controls(uint16_t keys)
+void Player_Control(uint16_t keys)
 {
-    Fake_Called("Player_Controls");
+    Fake_Called("Player_Control");
 }
 
 bool Player_Update(

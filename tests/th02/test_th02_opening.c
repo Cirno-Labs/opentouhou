@@ -39,7 +39,7 @@ static const char *M_Audio(void)
     for (int i = 0; Fake_CallAt(i) != nullptr; i++) {
         const char *const name = Fake_CallAt(i);
         if (strncmp(name, "Audio_", 6) == 0
-            && strcmp(name, "Audio_MusicOn") != 0) {
+            && strcmp(name, "Audio_IsMusicOn") != 0) {
             if (out[0] != '\0') {
                 strcat(out, ",");
             }
@@ -405,7 +405,7 @@ TEST(
     M_Init(&f);
     TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
-    Opening_DemoStarted(2);
+    Opening_RecordDemo(2);
     TestVSync_Set(0, 0, 400);
     Palette_SetTone(0);
     Opening_BeginDemoReturn(0);
@@ -462,7 +462,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
     M_Init(&f);
     TestSaves_Defaults(&f.scores);
     M_Begin(&f, &f.scores);
-    Opening_DemoStarted(1);
+    Opening_RecordDemo(1);
     Opening_BeginDemoReturn(GAME_KEY_CANCEL);
     for (unsigned edge = 0; edge < 3; edge++) {
         M_Edge(GAME_KEY_CANCEL);

@@ -10,7 +10,7 @@
 TEST(hud_score_keeps_first_quotient_and_separate_continue_cell)
 {
     TestTram_Fill(0xa5, 0xa5);
-    Hud_Score(6, 10000000);
+    Hud_DrawScore(6, 10000000);
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 56), 0x2a57);
     for (size_t x = 58; x < 70; x += 2) {
         CHECK_EQ_INT(TestTram_Code(6 * 80 + x), 0x2057);
@@ -20,18 +20,18 @@ TEST(hud_score_keeps_first_quotient_and_separate_continue_cell)
     Hud_Put(&score, 10, 0, 1);
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 70), 0x2957);
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 70), 0x2357);
-    Hud_Score(4, -1);
+    Hud_DrawScore(4, -1);
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 68), 0x1f57);
 }
 
 TEST(hud_tallies_preserve_signed_blanking_and_right_edge_spill)
 {
     TestTram_Fill(0xa5, 0xa5);
-    Hud_Lives(-1);
+    Hud_DrawLives(-1);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 60), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 70), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 58), 0xa5);
-    Hud_Bombs(10);
+    Hud_DrawBombs(10);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 62), 0x356);
     CHECK_EQ_INT(TestTram_Code(16 * 80), 0x356);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 1), 0x8356);
@@ -41,14 +41,14 @@ TEST(hud_tallies_preserve_signed_blanking_and_right_edge_spill)
 TEST(hud_power_keeps_zero_quirk_and_returns_shot_level)
 {
     Text_InitRam();
-    CHECK_EQ_INT(Hud_Power(0), 0);
+    CHECK_EQ_INT(Hud_DrawPower(0), 0);
     CHECK_EQ_INT(TestTram_Code(20 * 80 + 62), 0x3f56);
     CHECK_EQ_INT(TestTram_Attribute(20 * 80 + 62), 0x41);
-    CHECK_EQ_INT(Hud_Power(1), 0);
+    CHECK_EQ_INT(Hud_DrawPower(1), 0);
     CHECK_EQ_INT(TestTram_Code(20 * 80 + 62), 0x3056);
-    CHECK_EQ_INT(Hud_Power(64), 8);
+    CHECK_EQ_INT(Hud_DrawPower(64), 8);
     CHECK_EQ_INT(TestTram_Attribute(20 * 80 + 62), 0xc1);
-    CHECK_EQ_INT(Hud_Power(83), 9);
+    CHECK_EQ_INT(Hud_DrawPower(83), 9);
     CHECK_EQ_INT(TestTram_Code(20 * 80 + 62), 0x4056);
     CHECK_EQ_INT(TestTram_Code(20 * 80 + 70), 0x4456);
     CHECK_EQ_INT(TestTram_Attribute(20 * 80 + 62), 0xe1);

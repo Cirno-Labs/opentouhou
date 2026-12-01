@@ -349,7 +349,7 @@ static void M_BackgroundHalf(
             Draw_ChargerSetColor(color);
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_Rank(const uint8_t rank)
@@ -437,7 +437,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         if (boss->phase_frame >= 36) {
             m_Mima.beam_spread++;
         }
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         if (boss->phase_frame & 1) {
             m_Mima.beam_tone++;
         }
@@ -451,7 +451,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         angle = Random_RingU8And(0x7F);
         x = (angle + M_Position(boss)->x + 8);
         Draw_Line(g_DrawClip, x, 16, x, (384 - 1));
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         if (((M_Position(boss)->x + 16) < g_Player->current.x)
             && ((M_Position(boss)->x + 96) > g_Player->current.x)) {
             Player_Hit();
@@ -996,7 +996,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t rank)
             m_Mima.cue_radius += -2;
             if (boss->phase_frame != 80) {
                 M_Circles(13);
-                Draw_ChargerOff();
+                Draw_ChargerDisable();
             }
         }
     } else if (boss->phase_frame < 200) {
@@ -1103,7 +1103,7 @@ static void M_Control(
                  i++, radius += 0x80) {
                 M_Ring(radius);
             }
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
         }
         if (m_Mima.phase & 1) {
             m_Mima.disc_pulse++;
@@ -1325,7 +1325,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     Draw_BoxFill(g_DrawClip, 416, 0, 639, 399);
     Video_AccessPage(g_PlayfieldPages->back);
     Draw_BoxFill(g_DrawClip, 416, 0, 639, 399);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Draw_ClipSetPlayfield();
 }
 
@@ -1350,7 +1350,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
         m_Mima.trail_color, m_Mima.background_angle - 8, step, false, 256);
     M_BackgroundHalf(
         m_Mima.ring_color, m_Mima.background_angle++, step, false, 256);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static MIMA_TRANSITION M_BeginTransition(
@@ -1391,7 +1391,7 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
     Draw_BoxFill(
         g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
         g_DrawClip->bottom);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     m_Mima.form = 0;
     m_Mima.phase = MIMA_ATTACK_FINAL;
     boss->sprite = 128;
@@ -1586,7 +1586,7 @@ static bool M_RunScript(
             Draw_ClipSetPlayfield();
             Draw_ChargerSetColor(0);
             Draw_BoxFill(g_DrawClip, 32, 0, 416, 399);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             M_DrawBodyFlash(boss, patterns);
             Player_DrawScene(patterns);
             M_Effect(10, false);

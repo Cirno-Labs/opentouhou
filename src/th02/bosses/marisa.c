@@ -428,7 +428,7 @@ static void M_DotsInvalidate(const bool reduce_effects)
                 dot->position[g_PlayfieldPages->front];
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_DotsUpdate(const bool reduce_effects)
@@ -460,7 +460,7 @@ static void M_DotsUpdate(const bool reduce_effects)
             Draw_Dot(left, top, dot->size);
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_BitClear(const int bit)
@@ -636,7 +636,7 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
         Video_AccessPage(g_PlayfieldPages->front);
         Draw_ChargerSetColor(0);
         M_BitClear(bit);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         Video_AccessPage(g_PlayfieldPages->back);
         marisa->bit_hits[bit] = 0;
         return 1;
@@ -664,7 +664,7 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
             g_DrawClip, *M_BitX(alive[i]) + 16, *M_BitY(alive[i]) + 16,
             *M_BitX(alive[i + 1]) + 16, *M_BitY(alive[i + 1]) + 16);
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
         if (marisa->bit_state[i] < 1) {
             const int16_t left = *M_BitX(i);
@@ -1419,7 +1419,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
                 m_Marisa.bit_position[g_PlayfieldPages->front][i];
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static BOSS_RESULT M_Update(
@@ -1624,7 +1624,7 @@ static bool M_TalkUpdate(
             }
             Draw_ChargerSetColor(0);
             Draw_BoxFill(g_DrawClip, 32, 16, 416, 320);
-            Draw_ChargerOff();
+            Draw_ChargerDisable();
             Draw_ClipSetPlayfield();
             M_DrawScene(boss, patterns);
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
@@ -1670,7 +1670,7 @@ static bool M_TalkUpdate(
             if (!Dialogue_Update(sequence, input)) {
                 return false;
             }
-            Dialogue_Continues(
+            Dialogue_WriteContinues(
                 &sequence->render, talk->runtime.box, scripts->digits,
                 session->continues_used);
             Dialogue_NextPart(sequence, scripts->stage4_after, 5);

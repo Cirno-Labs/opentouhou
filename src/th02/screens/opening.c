@@ -174,7 +174,7 @@ static MAIN_MENU_EVENTS M_Shots(const uint16_t keys)
 
 static MAIN_MENU_EVENTS M_ShotFade(const uint16_t keys)
 {
-    if (!ShotSelect_VSync()) {
+    if (!ShotSelect_FadeVSync()) {
         M_FadeWait();
         return (MAIN_MENU_EVENTS) {};
     }
@@ -248,7 +248,7 @@ static void M_LogoDraw(void)
 
 static void M_BeginProgram(void)
 {
-    if (m_Opening.last_demo == 0 && Audio_MusicOn()) {
+    if (m_Opening.last_demo == 0 && Audio_IsMusicOn()) {
         Audio_StopSong();
     }
     memset(&m_Opening.clears, 0, sizeof(m_Opening.clears));
@@ -408,7 +408,7 @@ static RESULT M_LoadScores(
     memcpy(assets->logo, bank.entries, sizeof(assets->logo));
 
     uint8_t colors[16][3];
-    Palette_DefaultColors(colors);
+    Palette_GetDefaultColors(colors);
     READER rgb;
     MUST(Vfs_Open(files, "op_h.rgb", VFS_STREAM, &rgb));
     const RESULT loaded = Pictures_ReadPalette(&rgb, colors);
@@ -636,7 +636,7 @@ void Opening_BeginDemoReturn(const uint16_t keys)
     }
 }
 
-void Opening_DemoStarted(const uint8_t demo)
+void Opening_RecordDemo(const uint8_t demo)
 {
     m_Opening.last_demo = demo;
 }

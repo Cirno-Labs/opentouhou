@@ -51,7 +51,7 @@ static void M_Panel(
     Draw_RoundBoxFill(g_DrawClip, left + 8, top + 8, right + 8, bottom + 8, 8);
     Draw_ChargerSetColor(0);
     Draw_RoundBoxFill(g_DrawClip, left, top, right, bottom, 8);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_Header(
@@ -88,7 +88,7 @@ static void M_DarkenRender(const int16_t left, const int16_t top)
             Draw_MaskByte(row + byte, (y & 1) != 0 ? 0xaa : 0x55, 0);
         }
     }
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_BackgroundRender(const uint8_t selection, const bool highlight)
@@ -131,7 +131,7 @@ static void M_BeginRender(
     Video_PutImage8(
         g_DrawClip, assets->background.view.pixels,
         assets->background.view.width, assets->background.view.height, 0, 0);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Video_CopyPage(1);
     Video_AccessPage(0);
     for (size_t i = 0; i < 3; i++) {
@@ -313,7 +313,7 @@ void ShotSelect_BeginFadeOut(void)
     Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_OUT, 1);
 }
 
-bool ShotSelect_VSync(void)
+bool ShotSelect_FadeVSync(void)
 {
     return Palette_FadeVSync(&m_Select.fade);
 }

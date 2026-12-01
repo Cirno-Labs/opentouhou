@@ -38,7 +38,7 @@ static void M_InitRender(
 {
     Menu_Clear(console, clear_attribute);
     Video_ShowPage(1);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Video_CopyPage(0);
     for (size_t i = 0; i < 6; i++) {
         const int16_t length = (int16_t)strlen(m_Items[i]);
@@ -50,7 +50,7 @@ static void M_InitRender(
         assets->glyphs, 212, 372, 16, Text_ToGaiji(m_Rank).glyphs, 0);
     Draw_GaijiString(
         assets->glyphs, 308, 372, 16,
-        Text_ToGaiji(Menu_DifficultyName(settings->difficulty)).glyphs, 0);
+        Text_ToGaiji(Menu_GetDifficultyName(settings->difficulty)).glyphs, 0);
     Video_ShowPage(0);
 }
 
@@ -67,7 +67,8 @@ static void M_PutRender(
     }
     Text_PutGaijiString(26, 23, Text_ToGaiji(m_Rank).glyphs, TRAM_GREEN);
     Text_PutGaijiString(
-        38, 23, Text_ToGaiji(Menu_DifficultyName(settings->difficulty)).glyphs,
+        38, 23,
+        Text_ToGaiji(Menu_GetDifficultyName(settings->difficulty)).glyphs,
         TRAM_GREEN);
 }
 
@@ -84,7 +85,7 @@ static void M_Restore(const TITLE_ASSETS *const assets)
         background->view.height, 0, 0);
     Palette_Import(assets->menu_palette);
     Palette_Show();
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
     Video_CopyPage(0);
     Video_AccessPage(0);
 }

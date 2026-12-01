@@ -50,7 +50,7 @@ static void M_Face(const DIALOGUE_RENDER *const render, const int16_t image)
     if (image == 255) {
         Draw_ChargerSetColor(0);
         Draw_BoxFill(g_DrawClip, 40, top, 87, top + 47);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         return;
     }
     ASSERT(image >= 0 && image + 34 < render->assets->faces.count);
@@ -303,7 +303,7 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
         Draw_BoxFill(
             g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
             g_DrawClip->bottom);
-        Draw_ChargerOff();
+        Draw_ChargerDisable();
         if (summon->draw != nullptr) {
             summon->draw(summon->patterns);
         }
@@ -319,7 +319,7 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
     return false;
 }
 
-void Dialogue_Continues(
+void Dialogue_WriteContinues(
     DIALOGUE_RENDER *const render, const uint8_t box,
     const TEXT_CHARACTER digits[10], const uint16_t continues)
 {

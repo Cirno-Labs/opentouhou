@@ -111,7 +111,7 @@ extern const INPUT_SCHEMA g_InputSchema;
 uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Reports a key that skips the logo; keypad directions do not.
-bool Input_LogoKey(const INPUT_SAMPLE *sample);
+bool Input_HasLogoKey(const INPUT_SAMPLE *sample);
 
 // Reports a key in BIOS groups 5, 3 or 0, other than Space and movement.
-bool Input_AnyWaitKey(const INPUT_SAMPLE *sample);
+bool Input_HasWaitKey(const INPUT_SAMPLE *sample);

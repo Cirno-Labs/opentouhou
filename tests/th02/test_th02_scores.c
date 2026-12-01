@@ -105,10 +105,10 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
 
 TEST(main_registration_score_uses_modulo_arithmetic_and_full_continue_word)
 {
-    CHECK_EQ_INT(Scores_MainScore(12345, 7), 123457);
-    CHECK_EQ_INT(Scores_MainScore(INT32_MIN, UINT16_MAX), 65535);
-    CHECK_EQ_INT(Scores_MainScore(INT32_MAX, 0), -10);
-    CHECK_EQ_INT(Scores_MainScore(-1, UINT16_MAX), 65525);
+    CHECK_EQ_INT(Scores_GetMainScore(12345, 7), 123457);
+    CHECK_EQ_INT(Scores_GetMainScore(INT32_MIN, UINT16_MAX), 65535);
+    CHECK_EQ_INT(Scores_GetMainScore(INT32_MAX, 0), -10);
+    CHECK_EQ_INT(Scores_GetMainScore(-1, UINT16_MAX), 65525);
 }
 
 TEST(view_opening_key_must_be_released_before_a_later_press_exits)

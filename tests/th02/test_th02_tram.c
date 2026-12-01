@@ -116,15 +116,15 @@ TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
             visible = !visible;
             next++;
         }
-        CHECK(Text_DisplayBlinkVisible(&display) == visible);
+        CHECK(Text_IsBlinkVisible(&display) == visible);
         Text_Scanout(
-            &bank, &font, display.first_cell,
-            Text_DisplayBlinkVisible(&display), pixels, 640);
+            &bank, &font, display.first_cell, Text_IsBlinkVisible(&display),
+            pixels, 640);
         CHECK_EQ_INT(pixels[0], visible ? 8 : 0);
         CHECK_EQ_INT(pixels[15], visible ? 8 : 0);
         CHECK_EQ_INT(pixels[16], 8);
         CHECK_EQ_INT(pixels[31], 8);
-        Text_DisplayVSync(&display);
+        Text_AdvanceBlink(&display);
     }
     CHECK_EQ_INT(next, ARRAY_SIZE(transitions));
     CHECK_EQ_INT(display.first_cell, 8);
@@ -140,17 +140,17 @@ TEST(hidden_text_keeps_blinking_and_display_initialization_accepts_phase_seeds)
     CHECK_EQ_INT(display.blink_frame, 127);
     CHECK_EQ_INT(display.first_cell, 0);
     CHECK(display.visible);
-    CHECK(Text_DisplayBlinkVisible(&display));
+    CHECK(Text_IsBlinkVisible(&display));
     display.visible = false;
     display.first_cell = 65535;
-    Text_DisplayVSync(&display);
-    CHECK(!Text_DisplayBlinkVisible(&display));
+    Text_AdvanceBlink(&display);
+    CHECK(!Text_IsBlinkVisible(&display));
     for (size_t edge = 1; edge < 32; edge++) {
-        Text_DisplayVSync(&display);
-        CHECK(!Text_DisplayBlinkVisible(&display));
+        Text_AdvanceBlink(&display);
+        CHECK(!Text_IsBlinkVisible(&display));
     }
-    Text_DisplayVSync(&display);
-    CHECK(Text_DisplayBlinkVisible(&display));
+    Text_AdvanceBlink(&display);
+    CHECK(Text_IsBlinkVisible(&display));
     CHECK(!display.visible);
     CHECK_EQ_INT(display.first_cell, 65535);
 }
@@ -362,14 +362,14 @@ TEST(blink_follows_elapsed_display_time_between_game_vsyncs)
     Text_DisplayInit(&display, 0);
     display.visible = false;
     display.first_cell = 42;
-    Text_DisplayClock(&display, 540000);
-    CHECK(!Text_DisplayBlinkVisible(&display));
-    Text_DisplayClock(&display, 550000);
-    CHECK(Text_DisplayBlinkVisible(&display));
-    Text_DisplayClock(&display, 2250000);
-    CHECK(Text_DisplayBlinkVisible(&display));
-    Text_DisplayClock(&display, 2270000);
-    CHECK(!Text_DisplayBlinkVisible(&display));
+    Text_SampleClock(&display, 540000);
+    CHECK(!Text_IsBlinkVisible(&display));
+    Text_SampleClock(&display, 550000);
+    CHECK(Text_IsBlinkVisible(&display));
+    Text_SampleClock(&display, 2250000);
+    CHECK(Text_IsBlinkVisible(&display));
+    Text_SampleClock(&display, 2270000);
+    CHECK(!Text_IsBlinkVisible(&display));
     CHECK(!display.visible);
     CHECK_EQ_INT(display.first_cell, 42);
 }

@@ -140,7 +140,7 @@ void Sprites_BuildBombTail(
 
 // Fills slack with what a demo leaves where a game's slack lies: the end of
 // miko16.bft's 48th pattern, since a demo's blocks sit 876 paragraphs lower.
-void Sprites_DemoBombSlack(
+void Sprites_FillDemoBombSlack(
     const PATTERN_BANK *patterns, uint8_t slack[BOMB_TAIL_SLACK]);
 
 // Loads the score header's two sprites and the gaiji font, both shared by

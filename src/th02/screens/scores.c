@@ -215,7 +215,7 @@ static void M_Fill(void)
     Draw_BoxFill(
         g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
         g_DrawClip->bottom);
-    Draw_ChargerOff();
+    Draw_ChargerDisable();
 }
 
 static void M_ViewBegin(
@@ -290,7 +290,8 @@ static SCORES_ENTRY_EVENTS M_Exit(void)
     return (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_COMPLETE, true };
 }
 
-int32_t Scores_MainScore(const int32_t internal_score, const uint16_t continues)
+int32_t Scores_GetMainScore(
+    const int32_t internal_score, const uint16_t continues)
 {
     return (int32_t)((uint32_t)internal_score * 10u + continues);
 }

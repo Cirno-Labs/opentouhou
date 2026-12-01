@@ -104,7 +104,7 @@ void Background_RestoreIntensity(void);
 
 // Returns the source of an image: IDs 0..99 are stage tiles; higher IDs
 // read the copy parameters, pending row and cache bytes, as retail does.
-uint16_t Background_Source(uint8_t image);
+uint16_t Background_GetSource(uint8_t image);
 
 // Sets a tile in the ring at index [-1,sizeof(TILE_CACHE)-2] and draws it
 // on front then back, even for equal pages; sources resolve after the write.
