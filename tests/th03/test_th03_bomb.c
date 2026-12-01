@@ -95,6 +95,43 @@ TEST(all_nine_bombs_expire_on_update_180_and_restore_their_field_color)
     }
 }
 
+TEST(yumemi_draw_shows_tone_before_the_next_palette_presentation)
+{
+    for (uint8_t p = 0; p < 2; p++) {
+        ARENA arena;
+        const BOMB_IMAGES images = M_Images(&arena);
+        M_Begin(CHARACTER_YUMEMI);
+        Video_SetMode(VIDEO_200_LINES);
+        Palette_SetColor(2, 0x70, 0x30, 0xf0);
+        Palette_SetTone(100);
+        Bomb_Activate(p);
+        M_Advance(p, 104);
+        CHECK_EQ_INT(g_Video->palette[2].red, 119);
+        Bomb_Draw(p, &images, m_Shifts);
+        CHECK_EQ_INT(g_Palette->tone, 140);
+        CHECK_EQ_INT(g_Video->palette[2].red, 187);
+        CHECK_EQ_INT(g_Video->palette[2].green, 136);
+        CHECK_EQ_INT(g_Video->palette[2].blue, 255);
+        M_Advance(p, 1);
+        Bomb_Draw(p, &images, m_Shifts);
+        CHECK_EQ_INT(g_Palette->tone, 60);
+        CHECK_EQ_INT(g_Video->palette[2].red, 68);
+        CHECK_EQ_INT(g_Video->palette[2].green, 17);
+        CHECK_EQ_INT(g_Video->palette[2].blue, 153);
+        M_Advance(p, 39);
+        Palette_SetColor(p, 0x20, 0x40, 0x60);
+        Bomb_Draw(p, &images, m_Shifts);
+        CHECK_EQ_INT(g_Palette->tone, 100);
+        CHECK_EQ_INT(g_Video->palette[p].red, 34);
+        CHECK_EQ_INT(g_Video->palette[p].green, 68);
+        CHECK_EQ_INT(g_Video->palette[p].blue, 102);
+        CHECK_EQ_INT(g_Palette->colors[p][0], 127);
+        CHECK_EQ_INT(g_Palette->colors[p][1], 127);
+        CHECK_EQ_INT(g_Palette->colors[p][2], 127);
+        Arena_Free(&arena);
+    }
+}
+
 TEST(the_activation_draw_precedes_initialization_and_keeps_a_reused_frame)
 {
     ARENA arena;
