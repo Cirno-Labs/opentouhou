@@ -116,7 +116,7 @@ SESSION_ROUTE Session_NextScene(SESSION *const session)
     if (session->stage == 9) {
         return SESSION_ENDING;
     }
-    if (Session_Character(session->paletted[1]) >= 7) {
+    if (Session_Character(session->paletted[1]) >= CHARACTER_CHIYURI) {
         session->paletted[1] = 1;
     }
     return SESSION_NEXT_BATTLE;

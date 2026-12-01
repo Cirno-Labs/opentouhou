@@ -4,6 +4,7 @@
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/effects.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 
@@ -119,7 +120,7 @@ static void M_Prepare(
 {
     const uint8_t frame = m_Bombs.frame[player];
     switch (m_Bombs.characters[player]) {
-    case 0:
+    case CHARACTER_REIMU:
         if (frame < 64) {
             if (frame < 32) {
                 REIMU_PARTICLE *const particle = &m_Bombs.reimu[player][frame];
@@ -141,7 +142,7 @@ static void M_Prepare(
             M_Gray(player, 255 - frame * 8);
         }
         break;
-    case 1:
+    case CHARACTER_MIMA:
         if (frame <= 80) {
             M_Gray(player, -frame * 3);
         } else if (frame < 144) {
@@ -158,7 +159,7 @@ static void M_Prepare(
             M_Gray(player, 255 - frame * 8);
         }
         break;
-    case 2:
+    case CHARACTER_MARISA:
         if (frame < 64) {
             M_Gray(player, -frame * 4);
         } else if (frame < 128) {
@@ -182,7 +183,7 @@ static void M_Prepare(
             M_Gray(player, 255 - frame * 8);
         }
         break;
-    case 3:
+    case CHARACTER_ELLEN:
         if (frame < 64) {
             M_Color(player, frame * 4, frame * 2, frame * 2);
             m_Bombs.ellen_spawn_count = 0;
@@ -207,7 +208,7 @@ static void M_Prepare(
             M_Color(player, value * 2, value, value);
         }
         break;
-    case 4:
+    case CHARACTER_KOTOHIME:
         if (frame < 64) {
             M_Color(player, frame * 3 + 64, frame * 3 + 32, frame * 3);
             if (frame % 8 == 0) {
@@ -235,7 +236,7 @@ static void M_Prepare(
             M_Fade(player, shifts);
         }
         break;
-    case 5:
+    case CHARACTER_KANA:
         if (frame < 64) {
             M_Gray(player, 64 - frame);
             if (frame % 8 == 0) {
@@ -266,7 +267,7 @@ static void M_Prepare(
             M_Fade(player, shifts);
         }
         break;
-    case 6:
+    case CHARACTER_RIKAKO:
         if (frame < 64) {
             M_Gray(player, frame * 4);
             m_Bombs.rikako_offset = 0;
@@ -289,7 +290,7 @@ static void M_Prepare(
             M_Fade(player, shifts);
         }
         break;
-    case 7:
+    case CHARACTER_CHIYURI:
         if (frame < 64) {
             M_Gray(player, 255 - frame * 4);
             if (frame % 8 == 0) {
@@ -318,7 +319,7 @@ static void M_Prepare(
             M_Fade(player, shifts);
         }
         break;
-    case 8:
+    case CHARACTER_YUMEMI:
         if (frame <= 64) {
             M_Gray(player, frame * 4);
         } else if (frame < 144) {
@@ -343,7 +344,7 @@ static void M_Prepare(
 
 void Bomb_Init(const uint8_t characters[2])
 {
-    ASSERT(characters[0] < 9 && characters[1] < 9);
+    ASSERT(characters[0] < CHARACTER_COUNT && characters[1] < CHARACTER_COUNT);
     memset(&m_Bombs, 0, sizeof(m_Bombs));
     memcpy(m_Bombs.characters, characters, sizeof(m_Bombs.characters));
 }
@@ -371,23 +372,23 @@ void Bomb_Update(
     if (m_Bombs.state[player] == BOMB_START) {
         m_Bombs.state[player] = BOMB_RUNNING;
         m_Bombs.frame[player] = 0;
-        Audio_PlayEffect(character == 3 ? 17 : 18);
-        if (character == 0) {
+        Audio_PlayEffect(character == CHARACTER_ELLEN ? 17 : 18);
+        if (character == CHARACTER_REIMU) {
             for (size_t i = 0; i < 32; i++) {
                 m_Bombs.reimu[player][i].active = false;
             }
-        } else if (character == 1) {
+        } else if (character == CHARACTER_MIMA) {
             for (size_t i = 0; i < 8; i++) {
                 m_Bombs.mima[player][i].image = 0;
             }
-        } else if (character == 3) {
+        } else if (character == CHARACTER_ELLEN) {
             for (size_t i = 0; i < 8; i++) {
                 m_Bombs.ellen[player][i].center.x = 19999;
             }
         }
     }
     const uint8_t frame = ++m_Bombs.frame[player];
-    if (character == 0) {
+    if (character == CHARACTER_REIMU) {
         for (size_t i = 0; i < 32; i++) {
             REIMU_PARTICLE *const particle = &m_Bombs.reimu[player][i];
             if (particle->active) {
@@ -400,13 +401,13 @@ void Bomb_Update(
                 }
             }
         }
-    } else if (character == 1) {
+    } else if (character == CHARACTER_MIMA) {
         const int16_t i = frame / 8 - 1;
         if (i < 8 && frame % 8 == 0) {
             m_Bombs.mima[player][i].x = Random_Ring(random) % 4608;
             m_Bombs.mima[player][i].image = 1 + i / 3;
         }
-    } else if (character == 3) {
+    } else if (character == CHARACTER_ELLEN) {
         for (size_t i = 0; i < 8; i++) {
             ELLEN_PARTICLE *const particle = &m_Bombs.ellen[player][i];
             if (particle->center.x != 9999) {
@@ -445,18 +446,19 @@ void Bomb_Draw(
     const int16_t left = player * 320 + 16;
     const CLIP field = { left, 8, left + 287, 191 };
     const CLIP screen = { 0, 0, 639, 199 };
-    if (character == 1 ? frame <= 80
-                       : character != 5 && character != 8 && frame < 64) {
+    if (character == CHARACTER_MIMA ? frame <= 80
+                                    : character != CHARACTER_KANA
+                && character != CHARACTER_YUMEMI && frame < 64) {
         Draw_BoxFill(
             &field, field.left, field.top, field.right, field.bottom, player);
     }
     bool portrait = false;
     int16_t portrait_left = left;
     switch (character) {
-    case 0:
+    case CHARACTER_REIMU:
         portrait = frame >= 64 && frame <= 96;
         break;
-    case 1:
+    case CHARACTER_MIMA:
         portrait = frame > 80 && frame < 144;
         portrait_left += shifts[player];
         if (frame <= 80) {
@@ -474,20 +476,20 @@ void Bomb_Draw(
             }
         }
         break;
-    case 2:
+    case CHARACTER_MARISA:
         portrait = frame >= 64 && frame < 128;
         portrait_left = (frame & 3) < 2 ? left : left - 8;
         break;
-    case 3:
-    case 4:
-    case 5:
-    case 6:
+    case CHARACTER_ELLEN:
+    case CHARACTER_KOTOHIME:
+    case CHARACTER_KANA:
+    case CHARACTER_RIKAKO:
         portrait = frame >= 64 && frame < 128;
         break;
-    case 7:
+    case CHARACTER_CHIYURI:
         portrait = frame >= 64 && frame < 144;
         break;
-    case 8:
+    case CHARACTER_YUMEMI:
         portrait = frame > 64 && frame < 144;
         if (frame <= 64) {
             const uint8_t triangles = frame > 32 ? 2 : 1;
@@ -513,7 +515,7 @@ void Bomb_Draw(
             images->portrait, portrait_left, 16, false, player != 0,
             player != 0);
     }
-    if (character == 0 && frame < 96) {
+    if (character == CHARACTER_REIMU && frame < 96) {
         for (size_t i = 0; i < 32; i++) {
             const REIMU_PARTICLE *const particle = &m_Bombs.reimu[player][i];
             if (particle->active) {
@@ -523,11 +525,11 @@ void Bomb_Draw(
                     Math16_ToPixel(particle->center.y) + 8, &screen);
             }
         }
-    } else if (character == 2 && portrait) {
+    } else if (character == CHARACTER_MARISA && portrait) {
         M_Sprite(
             images->extra, (frame & 3) < 2 ? 224 : 176, 80, 48, 24,
             m_Bombs.marisa_point.x - 24, m_Bombs.marisa_point.y - 24, &screen);
-    } else if (character == 3 && portrait) {
+    } else if (character == CHARACTER_ELLEN && portrait) {
         const CLIP clip = { player * 320, 0, player * 320 + 319, 399 };
         for (size_t i = 0; i < 8; i++) {
             const ELLEN_PARTICLE *const particle = &m_Bombs.ellen[player][i];
@@ -538,7 +540,7 @@ void Bomb_Draw(
                     Math16_ToPixel(particle->center.y) - 16, &clip);
             }
         }
-    } else if (character == 6 && portrait) {
+    } else if (character == CHARACTER_RIKAKO && portrait) {
         for (size_t i = 0; i < 4; i++) {
             const int16_t x = M_ScreenX(
                 player, Math16_Wrap(2304 + offset * m_RikakoBeamFactors[i]),

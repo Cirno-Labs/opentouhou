@@ -8,6 +8,19 @@
 #include "core/base/result.h"
 
 typedef enum {
+    CHARACTER_REIMU,
+    CHARACTER_MIMA,
+    CHARACTER_MARISA,
+    CHARACTER_ELLEN,
+    CHARACTER_KOTOHIME,
+    CHARACTER_KANA,
+    CHARACTER_RIKAKO,
+    CHARACTER_CHIYURI,
+    CHARACTER_YUMEMI,
+    CHARACTER_COUNT,
+} CHARACTER;
+
+typedef enum {
     SESSION_NONE = 0,
     SESSION_STORY = 1,
     SESSION_DEMO = 0x7f,
@@ -46,7 +59,7 @@ typedef struct {
 
 void Session_Init(SESSION *session, const SETTINGS *settings);
 
-// Returns the character 0..8, or -1 for a non-character ID.
+// Returns the CHARACTER, or -1 for a non-character ID.
 int32_t Session_Character(uint8_t paletted);
 
 // Decrements player zero's skill for hits and Bomb use, including versus play.
