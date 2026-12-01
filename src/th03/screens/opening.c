@@ -285,7 +285,7 @@ void Opening_Begin(
     m_Opening.clock = clock;
     m_Opening.initial_main = true;
     MainMenu_Begin(MAIN_MENU_MAIN, 0, false);
-    Title_Begin(assets, session, clock);
+    Title_Begin(&assets->title, &assets->background, session, clock);
 }
 
 void Opening_Return(void)
@@ -297,7 +297,9 @@ void Opening_Return(void)
     m_Opening.resumed_iteration = true;
     m_Opening.sampled = false;
     Wait_Cancel(&m_Opening.wait);
-    Title_BeginReturn(m_Opening.assets, m_Opening.clock);
+    Title_BeginReturn(
+        &m_Opening.assets->title, &m_Opening.assets->background,
+        m_Opening.clock);
 }
 
 OPENING_EVENTS Opening_Update(

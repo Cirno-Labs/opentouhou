@@ -21,7 +21,8 @@ typedef enum {
 } TITLE_PHASE;
 
 typedef struct {
-    const OPENING_ASSETS *assets;
+    const PI_IMAGE *title;
+    const PI_IMAGE *background;
     WAIT_CLOCK *clock;
     WAIT wait;
     TITLE_PHASE phase;
@@ -43,13 +44,13 @@ static void M_TitlePage(const uint8_t page, const uint16_t shift)
 {
     Video_AccessPage(page);
     Draw_BoxFill(&m_Screen, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, 15);
-    Draw_Picture(&m_Title.assets->title, -(int16_t)shift, 0, false);
+    Draw_Picture(m_Title.title, -(int16_t)shift, 0, false);
 }
 
 static void M_Background(const uint8_t page)
 {
     Video_AccessPage(page);
-    Draw_Picture(&m_Title.assets->background, 0, 0, false);
+    Draw_Picture(m_Title.background, 0, 0, false);
 }
 
 static void M_Gray(const uint8_t index, const uint16_t value)
@@ -64,18 +65,19 @@ static void M_Fast(void)
     Video_ShowPage(0);
     M_Background(1);
     M_Background(0);
-    Palette_Import(m_Title.assets->background.palette);
+    Palette_Import(m_Title.background->palette);
     Palette_SetTone(0);
     m_Title.brightness = 4;
     Audio_StartSong();
 }
 
 void Title_Begin(
-    const OPENING_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock)
+    const PI_IMAGE *const title, const PI_IMAGE *const background,
+    SESSION *const session, WAIT_CLOCK *const clock)
 {
     memset(&m_Title, 0, sizeof(m_Title));
-    m_Title.assets = assets;
+    m_Title.title = title;
+    m_Title.background = background;
     m_Title.clock = clock;
     Audio_StopSong();
     Audio_LoadSong(MUSIC_OP);
@@ -90,7 +92,7 @@ void Title_Begin(
         m_Title.shifts[0] = 2;
         M_TitlePage(1, 0);
         M_TitlePage(0, 2);
-        Palette_Import(assets->title.palette);
+        Palette_Import(title->palette);
         M_Gray(15, 0);
         M_Gray(11, 0);
         Video_ShowPage(1);
@@ -99,10 +101,12 @@ void Title_Begin(
 }
 
 void Title_BeginReturn(
-    const OPENING_ASSETS *const assets, WAIT_CLOCK *const clock)
+    const PI_IMAGE *const title, const PI_IMAGE *const background,
+    WAIT_CLOCK *const clock)
 {
     memset(&m_Title, 0, sizeof(m_Title));
-    m_Title.assets = assets;
+    m_Title.title = title;
+    m_Title.background = background;
     m_Title.clock = clock;
     Audio_StopSong();
     Audio_LoadSong(MUSIC_OP);
@@ -170,7 +174,7 @@ bool Title_Update(void)
             Audio_StartSong();
             Video_ShowPage(0);
             M_Background(0);
-            Palette_Import(m_Title.assets->background.palette);
+            Palette_Import(m_Title.background->palette);
             Palette_Show();
             M_Wait(1);
             return false;

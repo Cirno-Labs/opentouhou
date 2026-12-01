@@ -3,6 +3,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/screens/opening.h"
 #include "th03/screens/title.h"
 
 #include "core/base/arena.h"
@@ -57,7 +58,7 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     SESSION session = {};
     WAIT_CLOCK clock = {};
     Video_SetMode(VIDEO_200_LINES);
-    Title_Begin(&assets, &session, &clock);
+    Title_Begin(&assets.title, &assets.background, &session, &clock);
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
     CHECK_EQ_INT(m_AudioCount, 2);
     CHECK_EQ_INT(m_Audio[0], 0);
@@ -106,7 +107,7 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
     SESSION session = { .fast_title = true };
     WAIT_CLOCK clock = {};
     Video_SetMode(VIDEO_200_LINES);
-    Title_Begin(&assets, &session, &clock);
+    Title_Begin(&assets.title, &assets.background, &session, &clock);
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
     CHECK_EQ_INT(m_AudioCount, 3);
     CHECK_EQ_INT(m_Audio[0], 0);
@@ -131,7 +132,7 @@ TEST(return_fade_stays_complete_after_a_counter_reset)
     OPENING_ASSETS assets;
     M_Init(&arena, &assets);
     WAIT_CLOCK clock = {};
-    Title_BeginReturn(&assets, &clock);
+    Title_BeginReturn(&assets.title, &assets.background, &clock);
     for (size_t edge = 0; edge < 26; edge++) {
         Wait_VSync(&clock);
         Title_Update();
