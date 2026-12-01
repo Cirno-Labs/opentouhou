@@ -13,8 +13,9 @@
 // every guest change in emulator RAM. These changes disappear on exit and do
 // not persist in work/. This profile uses the shared 386/normal-core DOSBox
 // configuration, no SAJ joystick and the Shinonome BDF pair. It is a pinned
-// private profile, not a canonical dump claim. Its frame clock follows the
-// harness's 60 Hz input timeline, independent of instruction arrival times.
+// private profile, not a canonical dump claim. Unpinned captures use the
+// harness's 60 Hz input timeline. Pinned captures start the shared clock at
+// PMD's initial timer-control write and record measured frame timestamps.
 // VSyncs and original counter waits still run through the recorded sites.
 //
 // Reference profile 5 also installs the staged yume.ref as YUME.NEM in
@@ -29,9 +30,9 @@
 // positions, health, gauges, Bomb stocks, Hyper flags and live scores.
 // Complete frames are compared separately. Individual attack and enemy pools
 // are not sampled. Native fixes, including confirmation debouncing, are
-// disabled by the reference backend. Native synthesis and fade
-// queries use this canonical frame clock. Music-dependent scene waits and
-// audio parity require a separate profile with measured driver/service clocks.
+// disabled by the reference backend. Native synthesis and fade queries
+// follow the recorded frame timestamps and clock origin. Ordered driver
+// events and audio output require separate comparisons.
 
 #include "replay/harness/backend.h"
 #include "replay/th03/fields.h"

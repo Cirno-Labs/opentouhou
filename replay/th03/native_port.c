@@ -8,7 +8,6 @@
 typedef struct {
     DRIVER *driver;
     uint32_t buttons;
-    uint64_t frame;
     uint32_t reference_profile;
 } TH03_NATIVE;
 
@@ -97,13 +96,12 @@ static void M_VSync(void *const context)
 static void M_PrepareInput(
     void *const context, DRIVER *const driver, void *const input)
 {
-    TH03_NATIVE *const native = context;
     INPUT_SAMPLE *const samples = input;
     samples[0].left |= samples[0].p2_shot;
     samples[0].right |= samples[0].p2_bomb;
     samples[0].p2_shot |= samples[0].left;
     samples[0].p2_bomb |= samples[0].right;
-    uint64_t time = native->frame * 1000000 / 60;
+    uint64_t time = Shell_GetWallClock() * 1000;
     Driver_RecordClock(driver, TH03_CLOCK_FRAME, time);
     Driver_Clock(driver, TH03_CLOCK_FRAME, &time);
     samples[0].frame_microseconds = time;
@@ -112,7 +110,6 @@ static void M_PrepareInput(
     Driver_Clock(driver, TH03_CLOCK_ORIGIN, &time);
     samples[0].origin_microseconds = time;
     Driver_Date(driver, 0);
-    native->frame++;
 }
 
 static void M_Hook(void *const context, DRIVER *const driver)
