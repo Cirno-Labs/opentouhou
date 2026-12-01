@@ -23,6 +23,11 @@ typedef struct {
     bool done;
 } MUSIC_ROOM_EVENTS;
 
+// Loads op3.pi, the track choices and the comments from music.txt.
+RESULT MusicRoom_Load(
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    MUSIC_ROOM_ASSETS *assets);
+
 // Resets the track, renderer and animation, once at startup.
 void MusicRoom_Init(void);
 

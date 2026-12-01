@@ -8,6 +8,8 @@
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 
+#include "core/vfs.h"
+
 #define TITLE_FLASH_IMAGE_COUNT 3
 
 typedef struct {
@@ -42,6 +44,14 @@ typedef struct {
     uint8_t release_images;
     uint8_t demo_num;
 } TITLE_EVENTS;
+
+// Loads a .pi image of at most 640 by 400 pixels and even width.
+RESULT Title_LoadImage(
+    VFS *files, const char *path, const ALLOCATOR *allocator, TITLE_IMAGE *out);
+
+// Loads the title and menu backgrounds, the flash images and the menu
+// palette from op.rgb.
+RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets);
 
 // Clears the title state, once at startup.
 void Title_Init(void);

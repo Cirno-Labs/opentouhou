@@ -1,5 +1,6 @@
 #include "th02/screens/title.h"
 
+#include "th02/assets/pictures.h"
 #include "th02/audio.h"
 
 #include <string.h>
@@ -210,4 +211,57 @@ TITLE_EVENTS Title_Update(void)
     }
     events.demo_num = m_Title.demo_num;
     return events;
+}
+
+static const char *const m_TitleFlashImages[] = {
+    "opa.pi",
+    "opb.pi",
+    "opc.pi",
+};
+
+RESULT Title_LoadImage(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    TITLE_IMAGE *const out)
+{
+    PI_IMAGE image;
+    MUST(Pictures_LoadPi(files, path, VFS_STREAM, allocator, &image));
+    FAIL_IF(
+        image.width > VIDEO_WIDTH || image.height > VIDEO_HEIGHT
+            || (image.width & 1) != 0,
+        "Unsupported opening image dimensions: %s", path);
+    out->view = (TITLE_FLASH_IMAGE) { image.pixels, (int16_t)image.width,
+                                      (int16_t)image.height };
+    memcpy(out->palette, image.palette, sizeof(out->palette));
+    return OK;
+}
+
+RESULT Title_Load(
+    VFS *const files, const ALLOCATOR *const allocator,
+    TITLE_ASSETS *const assets)
+{
+    MUST(Title_LoadImage(files, "op2.pi", allocator, &assets->menu_background));
+    MUST(Title_LoadImage(files, "op.pi", allocator, &assets->title_background));
+    for (size_t i = 0; i < ARRAY_SIZE(m_TitleFlashImages); i++) {
+        TITLE_IMAGE image;
+        MUST(Title_LoadImage(files, m_TitleFlashImages[i], allocator, &image));
+        assets->flash[i] = image.view;
+    }
+
+    uint8_t colors[16][3];
+    for (size_t i = 0; i < 16; i++) {
+        const GFX_COLOR color = assets->title_background.palette[i];
+        colors[i][0] = color.red;
+        colors[i][1] = color.green;
+        colors[i][2] = color.blue;
+    }
+    READER rgb;
+    MUST(Vfs_Open(files, "op.rgb", VFS_STREAM, &rgb));
+    const RESULT result = Pictures_ReadPalette(&rgb, colors);
+    Reader_Close(&rgb);
+    MUST(result);
+    for (size_t i = 0; i < 16; i++) {
+        assets->menu_palette[i] =
+            (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
+    }
+    return OK;
 }

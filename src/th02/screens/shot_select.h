@@ -29,6 +29,11 @@ typedef struct {
     uint8_t release_images;
 } SHOT_SELECT_EVENTS;
 
+// Loads tselect.pi, the three portraits and the texts.
+RESULT ShotSelect_Load(
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    SHOT_SELECT_ASSETS *assets);
+
 void ShotSelect_Init(void);
 
 // Draws the shot selection with the mode's clear flags and starts the

@@ -47,6 +47,11 @@ FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font);
 // of drawing a Unicode substitute.
 FONTS_GLYPH_LOADER Fonts_GetGlyphLoader(TEXT_FONT *font);
 
+// Renders UTF-8 text as CP932 with font.
+RESULT Fonts_LoadText(
+    const FONTS_GLYPH_LOADER *font, const char *text,
+    const ALLOCATOR *allocator, FONTS_TEXT *out);
+
 // Reads a CP932 text field, all of it even past zero, rendering each
 // character with font.
 RESULT Fonts_ReadGlyphs(
