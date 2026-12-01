@@ -57,7 +57,8 @@ static bool M_Outside(const MATH16_VECTOR p, const int16_t radius)
 
 static void M_FlyInit(
     EXTRA *const e, const MATH16_VECTOR from, const MATH16_VECTOR target,
-    const uint8_t player, const int16_t speed, const COMBAT_FRAME *const frame)
+    const uint8_t player, const int16_t speed,
+    const PLAYFIELD_FRAME *const frame)
 {
     e->state = 2;
     e->frame = 0;
@@ -93,9 +94,9 @@ static uint8_t M_Hit(
     const MATH16_VECTOR radius, RANDOM *const random,
     const EXTRA_INPUT *const input)
 {
-    return Combat_HitAttack(
+    return Player_HitAttack(
         player, center, radius, input->bombs[player], input->banner, random,
-        &input->combat);
+        &input->frame);
 }
 
 static void M_Clover(const uint8_t player, MATH16_VECTOR center)
@@ -111,8 +112,8 @@ static void M_AddBullets(
     const uint8_t owner, RANDOM *const random, const EXTRA_INPUT *const input)
 {
     Bullets_Add(
-        owner, random, input->bullet_speed, input->combat.speed,
-        input->combat.foreground_shift);
+        owner, random, input->bullet_speed, input->frame.speed,
+        input->frame.foreground_shift);
 }
 
 static void M_KotohimeRing(
@@ -148,8 +149,7 @@ static void M_KotohimeUpdate(
                     || e->angle == 16) {
                     Audio_PlayEffect(3);
                     Effects_AddExplosion(
-                        other, e->center,
-                        input->combat.foreground_shift[other]);
+                        other, e->center, input->frame.foreground_shift[other]);
                 }
                 if ((e->angle == 4 && e->mode != 0) || e->angle == 16) {
                     Bullets_SetSpeed(e->angle == 4 ? 28 : 24);
@@ -207,10 +207,10 @@ static void M_ChiyuriUpdate(const uint8_t owner, const EXTRA_INPUT *const input)
             if (a->frame == 4) {
                 Effects_AddConvergence(
                     a->player, (MATH16_VECTOR) { a->center.x, 0 },
-                    input->combat.foreground_shift[a->player]);
+                    input->frame.foreground_shift[a->player]);
                 Effects_AddConvergence(
                     b->player, (MATH16_VECTOR) { b->center.x, 5888 },
-                    input->combat.foreground_shift[b->player]);
+                    input->frame.foreground_shift[b->player]);
             } else if (a->frame == 16) {
                 Audio_PlayEffect(20);
             } else if (a->frame > 40 && a->frame < 112) {
@@ -386,7 +386,7 @@ void Extra_BeginRound(void)
 
 void Extra_Add(
     const uint8_t owner, const MATH16_VECTOR center, RANDOM *const random,
-    const COMBAT_FRAME *const frame)
+    const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(owner < 2);
     const uint8_t character = m_Extras.characters[owner];
@@ -485,7 +485,7 @@ void Extra_Add(
 
 void Extra_AddSpecial(
     const uint8_t owner, const MATH16_VECTOR center, const uint8_t angle,
-    const uint8_t mode, const COMBAT_FRAME *const frame)
+    const uint8_t mode, const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(owner < 2);
     const uint8_t character = m_Extras.characters[owner];
@@ -595,7 +595,7 @@ void Extra_Update(
                     uint8_t angle = Random_Ring(random) & 31;
                     angle += (Random_Ring(random) & 1) * 96 + 128;
                     e->velocity =
-                        Math16_Vector(input->combat.speed / 8 + 50, angle);
+                        Math16_Vector(input->frame.speed / 8 + 50, angle);
                 }
             } else if (e->state <= 20) {
                 e->state++;
@@ -690,7 +690,7 @@ void Extra_Update(
                 if (e->state == 12) {
                     Effects_AddConvergence(
                         e->player, (MATH16_VECTOR) { e->center.x, 6176 },
-                        input->combat.foreground_shift[e->player]);
+                        input->frame.foreground_shift[e->player]);
                 }
             } else {
                 e->frame = 0;

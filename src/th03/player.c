@@ -630,6 +630,28 @@ void Player_UpdateCharge(const uint8_t index, const MATH16_VECTOR *const boss)
         index, Charge_Update(index, m_Players.players[index].center, boss));
 }
 
+uint8_t Player_HitAttack(
+    const uint8_t player, const MATH16_VECTOR center,
+    const MATH16_VECTOR radius, const bool bomb, const bool banner,
+    RANDOM *const random, const PLAYFIELD_FRAME *const frame)
+{
+    ASSERT(player < 2);
+    if (center.y < 0 || banner) {
+        return 0;
+    }
+    uint8_t damage =
+        Shots_Hit(player, center, radius, frame->foreground_shift[player]);
+    const CHARGE_HIT charge = Charge_Hit(
+        player, center, radius, frame->result_frame, random,
+        frame->foreground_shift[player]);
+    Audio_PlayEffect(charge.sound);
+    damage += charge.damage;
+    if (bomb && (frame->result_frame & 1) == 0) {
+        damage++;
+    }
+    return damage;
+}
+
 void Player_RestoreCenter(const uint8_t player, const MATH16_VECTOR center)
 {
     ASSERT(player < 2);

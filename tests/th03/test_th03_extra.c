@@ -27,7 +27,7 @@ static void M_Begin(const uint8_t character)
     Random_Init(&m_Random, 0x12345678);
     Random_Fill(&m_Random);
     memset(&m_Input, 0, sizeof(m_Input));
-    m_Input.combat.speed = 64;
+    m_Input.frame.speed = 64;
     m_Input.bullet_speed = 8;
     Player_RestoreCenter(0, m_Center);
     Player_RestoreCenter(1, m_Center);
@@ -40,12 +40,12 @@ TEST(saturated_allocations_preserve_each_familys_random_draw_order)
         for (uint8_t player = 0; player < 2; player++) {
             M_Begin(c);
             for (size_t i = 0; i < 20; i++) {
-                Extra_Add(player, m_Center, &m_Random, &m_Input.combat);
+                Extra_Add(player, m_Center, &m_Random, &m_Input.frame);
             }
             CHECK_EQ_INT(m_Random.cursor, draws[c]);
             Extra_BeginRound();
             const uint8_t cursor = m_Random.cursor;
-            Extra_Add(player, m_Center, &m_Random, &m_Input.combat);
+            Extra_Add(player, m_Center, &m_Random, &m_Input.frame);
             CHECK(m_Random.cursor != cursor);
         }
     }
@@ -68,17 +68,17 @@ TEST(all_nine_families_reach_visible_attack_frames)
     for (uint8_t c = 0; c < 9; c++) {
         for (uint8_t owner = 0; owner < 2; owner++) {
             M_Begin(c);
-            Extra_Add(owner, m_Center, &m_Random, &m_Input.combat);
+            Extra_Add(owner, m_Center, &m_Random, &m_Input.frame);
             bool visible = false;
             for (uint16_t tick = 0; tick < 240; tick++) {
-                m_Input.combat.result_frame = tick;
+                m_Input.frame.result_frame = tick;
                 Bullets_BeginUpdate();
                 Collision_Clear();
                 Extra_Update(owner, &m_Random, &m_Input);
                 Video_Clear();
                 Extra_Draw(
                     owner, &normal, &extra, &frame,
-                    m_Input.combat.foreground_shift);
+                    m_Input.frame.foreground_shift);
                 for (size_t pixel = 0; pixel < 128000; pixel++) {
                     visible |= g_Video->pages[0][pixel] != 0;
                 }
@@ -95,26 +95,26 @@ TEST(extras_consume_real_shots_and_guard_banner_and_negative_target_y)
     const MATH16_VECTOR radius = { 256, 256 };
     Shots_Add(0, (MATH16_VECTOR) { 2304, 3072 }, 1);
     CHECK_EQ_INT(
-        Combat_HitAttack(
-            0, m_Center, radius, false, true, &m_Random, &m_Input.combat),
+        Player_HitAttack(
+            0, m_Center, radius, false, true, &m_Random, &m_Input.frame),
         0);
     CHECK_EQ_INT(
-        Combat_HitAttack(
+        Player_HitAttack(
             0, (MATH16_VECTOR) { 2304, -1 }, radius, false, false, &m_Random,
-            &m_Input.combat),
+            &m_Input.frame),
         0);
     CHECK_EQ_INT(
-        Combat_HitAttack(
-            0, m_Center, radius, false, false, &m_Random, &m_Input.combat),
+        Player_HitAttack(
+            0, m_Center, radius, false, false, &m_Random, &m_Input.frame),
         2);
     CHECK_EQ_INT(
-        Combat_HitAttack(
-            0, m_Center, radius, true, false, &m_Random, &m_Input.combat),
+        Player_HitAttack(
+            0, m_Center, radius, true, false, &m_Random, &m_Input.frame),
         1);
-    m_Input.combat.result_frame = 1;
+    m_Input.frame.result_frame = 1;
     CHECK_EQ_INT(
-        Combat_HitAttack(
-            0, m_Center, radius, true, false, &m_Random, &m_Input.combat),
+        Player_HitAttack(
+            0, m_Center, radius, true, false, &m_Random, &m_Input.frame),
         0);
 }
 
@@ -125,9 +125,9 @@ TEST(extra_hit_queries_execute_all_nine_real_charge_families)
         M_Begin(c);
         Charge_Add(1, m_Center, &m_Random);
         CHECK_EQ_INT(
-            Combat_HitAttack(
+            Player_HitAttack(
                 1, m_Center, (MATH16_VECTOR) { 320, 320 }, false, false,
-                &m_Random, &m_Input.combat),
+                &m_Random, &m_Input.frame),
             damage[c]);
     }
 }

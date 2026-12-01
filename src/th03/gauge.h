@@ -61,7 +61,7 @@ void Gauge_ActivatePending(uint8_t player);
 // Advances both pellet and bullet callbacks in order. palette is the
 // loaded enemy picture's immutable palette, used to restore field colors.
 void Gauge_Update(
-    uint8_t player, RANDOM *random, const COMBAT_FRAME *frame,
+    uint8_t player, RANDOM *random, const PLAYFIELD_FRAME *frame,
     uint8_t bullet_speed, const GFX_COLOR palette[16]);
 
 // Supplies Kotohime Extra's current detonation pattern.

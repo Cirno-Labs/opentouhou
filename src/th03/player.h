@@ -3,6 +3,7 @@
 // Owns both players' controls, health, weapons and Hyper state, CPU charge
 // thresholds, movement history and shared velocity.
 
+#include "th03/playfield.h"
 #include "th03/random.h"
 #include "th03/session.h"
 
@@ -92,6 +93,13 @@ void Player_AddGauge(uint8_t player, uint8_t amount);
 // Advances the player's charge-shot family, which may clear the charged
 // gauge or lock and unlock ordinary firing. boss is as for Charge_Update.
 void Player_UpdateCharge(uint8_t player, const MATH16_VECTOR *boss);
+
+// Tests an Extra or Boss target against shots, charge and even-frame Bomb
+// damage, without consuming chain explosions.
+// Banner defeat and targets above the top edge suppress the whole test.
+uint8_t Player_HitAttack(
+    uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, bool bomb,
+    bool banner, RANDOM *random, const PLAYFIELD_FRAME *frame);
 
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
