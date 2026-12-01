@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/random.h"
 #include "th03/audio.h"
 #include "th03/bomb.h"
 #include "th03/charge.h"
@@ -12,7 +13,6 @@
 
 #include "core/base/arena.h"
 
-static RANDOM m_Random;
 static SESSION m_ControlSession;
 static size_t m_KnockbackSounds;
 
@@ -23,11 +23,10 @@ void Audio_PlayEffect(const int16_t effect)
     }
 }
 
-static PLAYER_ACTION M_Update(
-    const uint8_t player, const uint16_t keys, RANDOM *const random)
+static PLAYER_ACTION M_Update(const uint8_t player, const uint16_t keys)
 {
     const PLAYER_INPUT input = { .palette_tone = 100 };
-    return Player_Update(player, keys, random, &m_ControlSession, &input);
+    return Player_Update(player, keys, &m_ControlSession, &input);
 }
 
 typedef struct {
@@ -68,7 +67,7 @@ static FIXTURE M_Fixture(ARENA *const arena)
     return fixture;
 }
 
-static RANDOM M_Begin(const uint8_t character)
+static void M_Begin(const uint8_t character)
 {
     const uint8_t characters[2] = { character, character };
     Player_Init(characters);
@@ -81,11 +80,9 @@ static RANDOM M_Begin(const uint8_t character)
     m_ControlSession.cpu[0] = false;
     m_ControlSession.cpu[1] = false;
     m_KnockbackSounds = 0;
-    RANDOM random;
-    Random_Init(&random, 0x12345678);
-    Player_BeginRound(&random, (const uint16_t[2]) { 0, 0 });
-    m_Random = random;
-    return random;
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
 }
 
 static void M_Draw(FIXTURE *const fixture)
@@ -130,8 +127,8 @@ TEST(all_characters_move_both_players_at_their_compiled_base_speeds)
     for (uint8_t character = 0; character < 9; character++) {
         M_Begin(character);
         for (size_t frame = 0; frame < 4; frame++) {
-            M_Update(0, GAME_KEY_RIGHT, &m_Random);
-            M_Update(1, GAME_KEY_LEFT, &m_Random);
+            M_Update(0, GAME_KEY_RIGHT);
+            M_Update(1, GAME_KEY_LEFT);
         }
         M_Draw(&fixture);
         M_CheckPose(0, right[character], 160, 7);
@@ -145,13 +142,13 @@ TEST(dedicated_and_paired_diagonals_match_and_actions_do_not_move)
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);
     M_Begin(0);
-    M_Update(0, GAME_KEY_UP_LEFT, &m_Random);
-    M_Update(0, GAME_KEY_UP | GAME_KEY_LEFT, &m_Random);
-    M_Update(1, GAME_KEY_SHOT | GAME_KEY_BOMB, &m_Random);
+    M_Update(0, GAME_KEY_UP_LEFT);
+    M_Update(0, GAME_KEY_UP | GAME_KEY_LEFT);
+    M_Update(1, GAME_KEY_SHOT | GAME_KEY_BOMB);
     M_Draw(&fixture);
     M_CheckPose(0, 138, 157, 4);
     M_CheckPose(1, 464, 160, 3);
-    M_Update(0, GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_UP_LEFT, &m_Random);
+    M_Update(0, GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_UP_LEFT);
     M_Draw(&fixture);
     M_CheckPose(0, 138, 157, 1);
     Arena_Free(&arena);
@@ -162,9 +159,9 @@ TEST(conflicting_keys_retry_once_without_replacing_the_previous_mask)
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);
     M_Begin(0);
-    M_Update(0, GAME_KEY_LEFT, &m_Random);
-    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT, &m_Random);
-    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT, &m_Random);
+    M_Update(0, GAME_KEY_LEFT);
+    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT);
+    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT);
     M_Draw(&fixture);
     M_CheckPose(0, 148, 160, 7);
     Arena_Free(&arena);
@@ -174,16 +171,16 @@ TEST(round_retry_keeps_history_and_pose_until_the_next_movement_call)
 {
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);
-    RANDOM random = M_Begin(0);
-    M_Update(0, GAME_KEY_LEFT, &m_Random);
-    Player_BeginRound(&random, (const uint16_t[2]) { 0, 0 });
+    M_Begin(0);
+    M_Update(0, GAME_KEY_LEFT);
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
     M_Draw(&fixture);
     M_CheckPose(0, 144, 160, 4);
-    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT, &m_Random);
+    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT);
     M_Draw(&fixture);
     M_CheckPose(0, 148, 160, 7);
     M_Begin(0);
-    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT, &m_Random);
+    M_Update(0, GAME_KEY_LEFT | GAME_KEY_RIGHT);
     M_Draw(&fixture);
     M_CheckPose(0, 144, 160, 1);
     Arena_Free(&arena);
@@ -195,8 +192,8 @@ TEST(movement_clamps_both_players_at_all_four_playfield_edges)
     FIXTURE fixture = M_Fixture(&arena);
     M_Begin(7);
     for (size_t frame = 0; frame < 256; frame++) {
-        M_Update(0, GAME_KEY_UP_LEFT, &m_Random);
-        M_Update(1, GAME_KEY_DOWN_RIGHT, &m_Random);
+        M_Update(0, GAME_KEY_UP_LEFT);
+        M_Update(1, GAME_KEY_DOWN_RIGHT);
     }
     M_Draw(&fixture);
     M_CheckPose(0, 8, 4, 4);
@@ -235,15 +232,15 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     m_ControlSession.cpu[0] = false;
     m_ControlSession.cpu[1] = false;
     m_KnockbackSounds = 0;
-    RANDOM random;
-    Random_Init(&random, 0x12345678);
-    random.cursor = 173;
-    memset(random.bytes, 93, sizeof(random.bytes));
-    const RANDOM before = random;
-    Player_BeginRound(&random, (const uint16_t[2]) { 0, 0 });
-    CHECK_EQ_INT(random.cursor, 173);
-    CHECK(memcmp(random.bytes, before.bytes, sizeof(random.bytes)) == 0);
-    CHECK_EQ_INT(random.seed, 0x965e89f8);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    fake_Random.cursor = 173;
+    memset(fake_Random.ring, 93, sizeof(fake_Random.ring));
+    const RANDOM_STATE before = fake_Random;
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
+    CHECK_EQ_INT(fake_Random.cursor, 173);
+    CHECK(memcmp(fake_Random.ring, before.ring, sizeof(fake_Random.ring)) == 0);
+    CHECK_EQ_INT(fake_Random.seed, 0x965e89f8);
 }
 
 static SESSION M_Session(void)
@@ -267,7 +264,7 @@ static void M_Wall(const uint8_t player)
 static void M_Advance(const uint8_t player, const uint16_t frames)
 {
     for (uint16_t i = 0; i < frames; i++) {
-        M_Update(player, 0, &m_Random);
+        M_Update(player, 0);
     }
 }
 
@@ -356,28 +353,28 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
     SESSION session = M_Session();
     M_Advance(0, 50);
     CHECK(Player_CheckHit(0, &session, 0, 100, 0, false).hit);
-    const uint8_t cursor = m_Random.cursor;
+    const uint8_t cursor = fake_Random.cursor;
     for (size_t i = 0; i < 32; i++) {
-        const PLAYER_ACTION motion = M_Update(0, GAME_KEY_RIGHT, &m_Random);
+        const PLAYER_ACTION motion = M_Update(0, GAME_KEY_RIGHT);
         CHECK(motion.suppress_collision);
         CHECK_EQ_INT(m_KnockbackSounds, 1);
-        M_Update(1, GAME_KEY_RIGHT, &m_Random);
+        M_Update(1, GAME_KEY_RIGHT);
     }
-    CHECK_EQ_INT(m_Random.cursor, (uint8_t)(cursor + 1));
+    CHECK_EQ_INT(fake_Random.cursor, (uint8_t)(cursor + 1));
     CHECK_EQ_INT(Player_GetCenter(0).x, 1312);
-    const PLAYER_ACTION still = M_Update(0, GAME_KEY_RIGHT, &m_Random);
+    const PLAYER_ACTION still = M_Update(0, GAME_KEY_RIGHT);
     CHECK(still.suppress_collision);
     CHECK_EQ_INT(m_KnockbackSounds, 1);
     M_Draw(&fixture);
     M_CheckPose(0, 82, 160, 7);
     for (size_t i = 0; i < 31; i++) {
-        CHECK(M_Update(0, GAME_KEY_RIGHT, &m_Random).suppress_collision);
+        CHECK(M_Update(0, GAME_KEY_RIGHT).suppress_collision);
     }
     CHECK_EQ_INT(Player_GetCenter(0).x, 1312);
-    const PLAYER_ACTION terminal = M_Update(0, GAME_KEY_RIGHT, &m_Random);
+    const PLAYER_ACTION terminal = M_Update(0, GAME_KEY_RIGHT);
     CHECK(terminal.suppress_collision);
     CHECK_EQ_INT(Player_GetCenter(0).x, 1376);
-    CHECK(!M_Update(0, GAME_KEY_RIGHT, &m_Random).suppress_collision);
+    CHECK(!M_Update(0, GAME_KEY_RIGHT).suppress_collision);
     CHECK_EQ_INT(Player_GetCenter(0).x, 1440);
     Arena_Free(&arena);
 }
@@ -607,7 +604,7 @@ TEST(charge_rings_select_all_four_levels_and_four_draw_cels_without_mutation)
             Player_AddGauge(0, 255);
         }
         for (uint16_t frame = 0; frame < updates[level]; frame++) {
-            M_Update(0, GAME_KEY_SHOT, &m_Random);
+            M_Update(0, GAME_KEY_SHOT);
         }
         const PLAYER_HUD before = Player_GetHud(0);
         for (uint16_t frame = 0; frame < 16; frame++) {
@@ -637,16 +634,16 @@ TEST(hyper_draws_its_own_glow_instead_of_the_invincibility_glow)
     Effects_Init();
     const GFX_COLOR palette[16] = {};
     for (uint8_t bomb = 0; bomb < 2; bomb++) {
-        CHECK(M_Update(0, GAME_KEY_BOMB, &m_Random).spent_bomb);
+        CHECK(M_Update(0, GAME_KEY_BOMB).spent_bomb);
         for (uint16_t frame = 0; frame < 180; frame++) {
-            Bomb_Update(0, &m_Random, palette);
-            M_Update(0, 0, &m_Random);
+            Bomb_Update(0, palette);
+            M_Update(0, 0);
         }
     }
     for (uint8_t i = 0; i < 16; i++) {
         Player_AddGauge(0, 255);
     }
-    const PLAYER_ACTION action = M_Update(0, GAME_KEY_BOMB, &m_Random);
+    const PLAYER_ACTION action = M_Update(0, GAME_KEY_BOMB);
     CHECK(action.damage_all);
     CHECK(!action.spent_bomb);
     fixture.banks[0] = &fixture.patterns[0];

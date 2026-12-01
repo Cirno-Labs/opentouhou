@@ -6,6 +6,7 @@
 #include "th03/display/draw.h"
 #include "th03/effects.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
@@ -91,11 +92,10 @@ static bool M_FlyUpdate(EXTRA *const e, const uint8_t owner)
 
 static uint8_t M_Hit(
     const uint8_t player, const MATH16_VECTOR center,
-    const MATH16_VECTOR radius, RANDOM *const random,
-    const EXTRA_INPUT *const input)
+    const MATH16_VECTOR radius, const EXTRA_INPUT *const input)
 {
     return Player_HitAttack(
-        player, center, radius, input->bombs[player], input->banner, random,
+        player, center, radius, input->bombs[player], input->banner,
         &input->frame);
 }
 
@@ -108,17 +108,16 @@ static void M_Clover(const uint8_t player, MATH16_VECTOR center)
     Collision_MarkRectangle(player, center, 4, 8);
 }
 
-static void M_AddBullets(
-    const uint8_t owner, RANDOM *const random, const EXTRA_INPUT *const input)
+static void M_AddBullets(const uint8_t owner, const EXTRA_INPUT *const input)
 {
     Bullets_Add(
-        owner, random, input->bullet_speed, input->frame.speed,
+        owner, input->bullet_speed, input->frame.speed,
         input->frame.foreground_shift);
 }
 
 static void M_KotohimeRing(
     const uint8_t owner, const uint8_t count, const int8_t delta,
-    RANDOM *const random, const EXTRA_INPUT *const input)
+    const EXTRA_INPUT *const input)
 {
     const EXTRA_PATTERN pattern = input->pattern;
     Bullets_SetType(pattern.type);
@@ -127,7 +126,7 @@ static void M_KotohimeRing(
     // Add retains its changes to the shared angle.
     for (uint8_t i = 0; i < count; i++) {
         Bullets_SetSpeed(speed);
-        M_AddBullets(owner, random, input);
+        M_AddBullets(owner, input);
         speed += 2;
         Bullets_AdvanceAngle(delta);
     }
@@ -135,7 +134,7 @@ static void M_KotohimeRing(
 }
 
 static void M_KotohimeUpdate(
-    const uint8_t owner, RANDOM *const random, const EXTRA_INPUT *const input)
+    const uint8_t owner, const EXTRA_INPUT *const input)
 {
     const uint8_t other = owner ^ 1;
     for (size_t i = 0; i < 10; i++) {
@@ -153,7 +152,7 @@ static void M_KotohimeUpdate(
                 }
                 if ((e->angle == 4 && e->mode != 0) || e->angle == 16) {
                     Bullets_SetSpeed(e->angle == 4 ? 28 : 24);
-                    Bullets_SetAngle((uint8_t)Random_RingU16(random));
+                    Bullets_SetAngle((uint8_t)Random_RingU16());
                     Bullets_SetPattern(BULLET_RING);
                     Bullets_SetOrigin(other, e->center);
                     if (e->mode != 0) {
@@ -162,12 +161,11 @@ static void M_KotohimeUpdate(
                             ? (reverse ? -12 : 12)
                             : (reverse ? 7 : -7);
                         M_KotohimeRing(
-                            owner, e->angle == 4 ? 4 : 10, delta, random,
-                            input);
+                            owner, e->angle == 4 ? 4 : 10, delta, input);
                     } else {
                         Bullets_SetType(BULLET_STANDARD);
                         Bullets_SetCount(10);
-                        M_AddBullets(owner, random, input);
+                        M_AddBullets(owner, input);
                     }
                 }
                 if (e->angle == 16) {
@@ -176,9 +174,7 @@ static void M_KotohimeUpdate(
                 e->angle++;
             } else {
                 e->center.y = Math16_Wrap(e->center.y + e->radius);
-                M_Hit(
-                    other, e->center, (MATH16_VECTOR) { 256, 256 }, random,
-                    input);
+                M_Hit(other, e->center, (MATH16_VECTOR) { 256, 256 }, input);
                 Collision_MarkRectangle(other, e->center, 6, 6);
             }
         } else if (e->state == 2) {
@@ -385,7 +381,7 @@ void Extra_BeginRound(void)
 }
 
 void Extra_Add(
-    const uint8_t owner, const MATH16_VECTOR center, RANDOM *const random,
+    const uint8_t owner, const MATH16_VECTOR center,
     const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(owner < 2);
@@ -394,12 +390,12 @@ void Extra_Add(
     uint8_t angle = 0;
     uint8_t spin = 0;
     if (character == CHARACTER_ELLEN) {
-        target.x = Random_RingU16(random) % 3200 + 704;
-        target.y = Random_RingU16(random) % 3200 + 1280;
-        spin = (Random_RingU16(random) & 1) != 0 ? 1 : 255;
-        angle = (uint8_t)Random_RingU16(random);
+        target.x = Random_RingU16() % 3200 + 704;
+        target.y = Random_RingU16() % 3200 + 1280;
+        spin = (Random_RingU16() & 1) != 0 ? 1 : 255;
+        angle = (uint8_t)Random_RingU16();
     } else if (character == CHARACTER_KANA) {
-        target.x = Random_RingU16(random) % 4608;
+        target.x = Random_RingU16() % 4608;
     }
     const uint8_t count = character == CHARACTER_KOTOHIME
             || character == CHARACTER_RIKAKO || character == CHARACTER_YUMEMI
@@ -414,19 +410,19 @@ void Extra_Add(
         }
         switch (character) {
         case CHARACTER_REIMU:
-            target.x = Random_RingU16(random) % 4608;
-            target.y = Random_RingU16(random) & 2047;
+            target.x = Random_RingU16() % 4608;
+            target.y = Random_RingU16() & 2047;
             M_FlyInit(e, center, target, owner, 90, frame);
             return;
         case CHARACTER_MIMA:
-            target.x = Random_RingU16(random) % 4608;
-            target.y = Random_RingU16(random) % 4608;
+            target.x = Random_RingU16() % 4608;
+            target.y = Random_RingU16() % 4608;
             M_FlyInit(e, center, target, owner, 90, frame);
             e->duration = 0;
             e->frame = 3;
             return;
         case CHARACTER_MARISA:
-            target.x = Random_RingU16(random) % 4608;
+            target.x = Random_RingU16() % 4608;
             target.y = 5888;
             M_FlyInit(e, center, target, owner, 110, frame);
             return;
@@ -440,41 +436,41 @@ void Extra_Add(
             }
             break;
         case CHARACTER_KOTOHIME:
-            target.x = Random_RingU16(random) % 4608;
-            target.y = Random_RingU16(random) % 1024;
+            target.x = Random_RingU16() % 4608;
+            target.y = Random_RingU16() % 1024;
             M_FlyInit(e, center, target, owner, 90, frame);
-            e->duration = (Random_RingU16(random) & 4095) + 1536;
-            e->radius = (Random_RingU16(random) & 31) + 16;
+            e->duration = (Random_RingU16() & 4095) + 1536;
+            e->radius = (Random_RingU16() & 31) + 16;
             e->angle = 0;
             e->mode = 0;
             return;
         case CHARACTER_KANA:
-            target.y = Random_RingU16(random) % 2048;
+            target.y = Random_RingU16() % 2048;
             M_FlyInit(e, center, target, owner, 90, frame);
-            e->angle = (Random_RingU16(random) & 31) - 15
-                + (target.x >= 2304 ? 128 : 0);
+            e->angle =
+                (Random_RingU16() & 31) - 15 + (target.x >= 2304 ? 128 : 0);
             return;
         case CHARACTER_RIKAKO:
-            target.x = Random_RingU16(random) % 4608;
+            target.x = Random_RingU16() % 4608;
             target.y = 256;
             M_FlyInit(e, center, target, owner, 100, frame);
-            e->homing_disabled = (Random_RingU16(random) & 1) != 0;
+            e->homing_disabled = (Random_RingU16() & 1) != 0;
             e->angle = 64;
-            e->speed = (Random_RingU16(random) & 15) + 32;
+            e->speed = (Random_RingU16() & 15) + 32;
             return;
         case CHARACTER_CHIYURI:
-            target.x = Random_RingU16(random) % 4416 + 96;
+            target.x = Random_RingU16() % 4416 + 96;
             target.y = 0;
             M_FlyInit(e, center, target, owner, 80, frame);
-            target.x = Random_RingU16(random) % 4416 + 96;
+            target.x = Random_RingU16() % 4416 + 96;
             target.y = 6016;
             M_FlyInit(
                 &m_Extras.slots[owner][i + 1], center, target, owner, 80,
                 frame);
             return;
         case CHARACTER_YUMEMI:
-            target.x = Random_RingU16(random) % 4608;
-            target.y = Random_RingU16(random) % 4096 + 1536;
+            target.x = Random_RingU16() % 4608;
+            target.y = Random_RingU16() % 4096 + 1536;
             M_FlyInit(e, center, target, owner, 70, frame);
             e->radius = 0;
             e->duration = 96;
@@ -549,14 +545,13 @@ void Extra_AddSpecial(
     }
 }
 
-void Extra_Update(
-    const uint8_t owner, RANDOM *const random, const EXTRA_INPUT *const input)
+void Extra_Update(const uint8_t owner, const EXTRA_INPUT *const input)
 {
     ASSERT(owner < 2);
     const uint8_t character = m_Extras.characters[owner];
     const uint8_t other = owner ^ 1;
     if (character == CHARACTER_KOTOHIME) {
-        M_KotohimeUpdate(owner, random, input);
+        M_KotohimeUpdate(owner, input);
         return;
     }
     if (character == CHARACTER_CHIYURI) {
@@ -586,14 +581,12 @@ void Extra_Update(
                     continue;
                 }
                 e->velocity.y = Math16_Wrap(e->velocity.y + 1);
-                M_Hit(
-                    other, e->center, (MATH16_VECTOR) { 256, 256 }, random,
-                    input);
+                M_Hit(other, e->center, (MATH16_VECTOR) { 256, 256 }, input);
                 M_Clover(other, e->center);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
-                    uint8_t angle = Random_RingU16(random) & 31;
-                    angle += (Random_RingU16(random) & 1) * 96 + 128;
+                    uint8_t angle = Random_RingU16() & 31;
+                    angle += (Random_RingU16() & 1) * 96 + 128;
                     e->velocity =
                         Math16_Vector(input->frame.speed / 8 + 50, angle);
                 }
@@ -636,16 +629,14 @@ void Extra_Update(
                 if (e->duration < 80) {
                     e->velocity = Math16_Vector(e->speed, e->angle);
                 }
-                if (M_Hit(
-                        other, next, (MATH16_VECTOR) { 256, 256 }, random,
-                        input)
+                if (M_Hit(other, next, (MATH16_VECTOR) { 256, 256 }, input)
                     != 0) {
                     e->velocity.y = Math16_Wrap(e->velocity.y - 8);
                 }
                 Collision_MarkRectangle(other, next, 8, 8);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
-                    e->angle = (uint8_t)Random_RingU16(random);
+                    e->angle = (uint8_t)Random_RingU16();
                     e->speed = 0;
                     e->velocity = (MATH16_VECTOR) { 0, 0 };
                     continue;
@@ -722,9 +713,7 @@ void Extra_Update(
                     }
                     M_Advance(&history[0], e->velocity);
                 }
-                M_Hit(
-                    other, history[0], (MATH16_VECTOR) { 256, 256 }, random,
-                    input);
+                M_Hit(other, history[0], (MATH16_VECTOR) { 256, 256 }, input);
                 Collision_MarkRectangle(other, history[0], 6, 6);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
@@ -754,7 +743,7 @@ void Extra_Update(
                     Bullets_SetImage(owner, BULLET_IMAGE_FALLING);
                     Bullets_SetSpeed(16);
                     Bullets_SetOrigin(other, e->center);
-                    M_AddBullets(owner, random, input);
+                    M_AddBullets(owner, input);
                 }
                 if (M_Outside(e->center, 384)) {
                     e->state = 0;
@@ -788,9 +777,7 @@ void Extra_Update(
                     e->state = 0;
                     continue;
                 }
-                M_Hit(
-                    other, e->center, (MATH16_VECTOR) { 256, 256 }, random,
-                    input);
+                M_Hit(other, e->center, (MATH16_VECTOR) { 256, 256 }, input);
                 M_Clover(other, e->center);
             } else if (e->state == 2) {
                 M_FlyUpdate(e, owner);
@@ -813,12 +800,8 @@ void Extra_Update(
                     e->state = 0;
                 }
                 const int16_t radius = Math16_Wrap(e->radius * 8);
-                M_Hit(
-                    other, e->center, (MATH16_VECTOR) { radius, 64 }, random,
-                    input);
-                M_Hit(
-                    other, e->center, (MATH16_VECTOR) { 64, radius }, random,
-                    input);
+                M_Hit(other, e->center, (MATH16_VECTOR) { radius, 64 }, input);
+                M_Hit(other, e->center, (MATH16_VECTOR) { 64, radius }, input);
                 Collision_MarkRectangle(other, e->center, e->radius, 8);
                 Collision_MarkRectangle(
                     other,

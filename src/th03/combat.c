@@ -9,6 +9,7 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/score.h"
 #include "th03/shots.h"
 
@@ -79,8 +80,7 @@ static const MATH16_VECTOR m_FireballExplosions[4] = {
 // clang-format on
 
 static void M_AddFireball(
-    const EXPLOSION origin, RANDOM *const random,
-    const PLAYFIELD_FRAME *const frame)
+    const EXPLOSION origin, const PLAYFIELD_FRAME *const frame)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Combat.fireballs); i++) {
         FIREBALL *const fireball = &m_Combat.fireballs[i];
@@ -93,7 +93,7 @@ static void M_AddFireball(
         effect->player = origin.player;
         effect->size = 48;
         fireball->fall_speed =
-            (uint8_t)(20 + frame->speed / 2 + (Random_RingU16(random) & 31));
+            (uint8_t)(20 + frame->speed / 2 + (Random_RingU16() & 31));
         if (fireball->fall_speed > 128) {
             fireball->fall_speed = 128;
         }
@@ -107,9 +107,8 @@ static void M_AddFireball(
             16 + origin.player * 320 + Math16_ToPixel(origin.center.x)
             + frame->foreground_shift[origin.player]);
         fireball->target_x = frame->result_frame % 512 < 256
-            ? Random_RingU16(random) % 4608
-            : Math16_Wrap(
-                  Player_GetCenter(other).x + (Random_RingU16(random) & 511));
+            ? Random_RingU16() % 4608
+            : Math16_Wrap(Player_GetCenter(other).x + (Random_RingU16() & 511));
         const int16_t target_x = Math16_Wrap(
             16 + other * 320 + Math16_ToPixel(fireball->target_x)
             + frame->foreground_shift[other]);
@@ -126,8 +125,7 @@ static void M_AddFireball(
 static bool M_CheckExplosion(
     const EXPLOSION effect, const uint8_t strength, const AGAINST against,
     const uint8_t player, const MATH16_VECTOR top_left,
-    const MATH16_VECTOR bottom_right, RANDOM *const random,
-    const PLAYFIELD_FRAME *const frame)
+    const MATH16_VECTOR bottom_right, const PLAYFIELD_FRAME *const frame)
 {
     if (effect.state < 9 || effect.player != player || (effect.age & 3) != 0) {
         return false;
@@ -188,7 +186,7 @@ static bool M_CheckExplosion(
     }
     if (chain->fireball >= 12 - frame->speed / 16) {
         chain->fireball = 0;
-        M_AddFireball(effect, random, frame);
+        M_AddFireball(effect, frame);
     }
     m_Combat.last_hit = true;
     return true;
@@ -196,7 +194,7 @@ static bool M_CheckExplosion(
 
 static uint8_t M_QueryExplosions(
     const uint8_t player, const MATH16_VECTOR center,
-    const MATH16_VECTOR radius, const AGAINST against, RANDOM *const random,
+    const MATH16_VECTOR radius, const AGAINST against,
     const PLAYFIELD_FRAME *const frame)
 {
     const MATH16_VECTOR left = { Math16_Wrap(center.x - radius.x),
@@ -214,8 +212,7 @@ static uint8_t M_QueryExplosions(
                                    .player = enemy.player,
                                    .chain = enemy.chain };
         if (M_CheckExplosion(
-                effect, enemy.size / 16, against, player, left, right, random,
-                frame)) {
+                effect, enemy.size / 16, against, player, left, right, frame)) {
             if (against == AGAINST_ENEMY) {
                 Enemies_AdvanceExplosion(i);
             }
@@ -226,7 +223,7 @@ static uint8_t M_QueryExplosions(
         FIREBALL *const fireball = &m_Combat.fireballs[i];
         if (M_CheckExplosion(
                 fireball->explosion, fireball->type, against, player, left,
-                right, random, frame)) {
+                right, frame)) {
             if (against == AGAINST_ENEMY) {
                 fireball->explosion.state++;
             }
@@ -239,7 +236,7 @@ static uint8_t M_QueryExplosions(
 static COMBAT_HIT M_Hit(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR radius, const AGAINST against, const bool explosions,
-    RANDOM *const random, const COMBAT_INPUT *const input)
+    const COMBAT_INPUT *const input)
 {
     COMBAT_HIT hit = {};
     if (center.y < 0 || input->banner) {
@@ -248,11 +245,11 @@ static COMBAT_HIT M_Hit(
     hit.damage = Shots_Hit(
         player, center, radius, input->frame.foreground_shift[player]);
     if (explosions) {
-        hit.damage += M_QueryExplosions(
-            player, center, radius, against, random, &input->frame);
+        hit.damage +=
+            M_QueryExplosions(player, center, radius, against, &input->frame);
     }
     const CHARGE_HIT charge = Charge_Hit(
-        player, center, radius, input->frame.result_frame, random,
+        player, center, radius, input->frame.result_frame,
         input->frame.foreground_shift[player]);
     Audio_PlayEffect(charge.sound);
     hit.damage += charge.damage;
@@ -266,25 +263,25 @@ static COMBAT_HIT M_Hit(
 }
 
 static void M_ChargedExtra(
-    const EXPLOSION origin, const uint8_t slot, RANDOM *const random,
+    const EXPLOSION origin, const uint8_t slot,
     const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(slot < 16);
     uint8_t *const charge = &m_Combat.chains[origin.player][slot].extra;
     if (*charge >= 6 - frame->speed / 32) {
         *charge = 0;
-        Extra_Add(origin.player, origin.center, random, frame);
+        Extra_Add(origin.player, origin.center, frame);
     }
 }
 
 static void M_ChargedFireball(
-    const EXPLOSION origin, const uint8_t slot, RANDOM *const random,
+    const EXPLOSION origin, const uint8_t slot,
     const PLAYFIELD_FRAME *const frame)
 {
     uint8_t *const charge = &m_Combat.chains[origin.player][slot].fireball;
     if (*charge >= 12 - frame->speed / 16) {
         *charge = 0;
-        M_AddFireball(origin, random, frame);
+        M_AddFireball(origin, frame);
     }
 }
 
@@ -312,13 +309,12 @@ static uint8_t M_StartChain(const uint8_t player)
 }
 
 bool Combat_CheckPellet(
-    const uint8_t player, const MATH16_VECTOR center, RANDOM *const random,
+    const uint8_t player, const MATH16_VECTOR center,
     const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(player < 2);
     M_QueryExplosions(
-        player, center, (MATH16_VECTOR) { 96, 96 }, AGAINST_PELLET, random,
-        frame);
+        player, center, (MATH16_VECTOR) { 96, 96 }, AGAINST_PELLET, frame);
     return m_Combat.last_hit;
 }
 
@@ -377,16 +373,15 @@ void Combat_UpdateFireballs(const bool bombs[2])
 
 static COMBAT_HIT M_HitEnemy(
     const uint8_t player, const MATH16_VECTOR center,
-    const MATH16_VECTOR radius, RANDOM *const random,
-    const COMBAT_INPUT *const input)
+    const MATH16_VECTOR radius, const COMBAT_INPUT *const input)
 {
     ASSERT(player < 2);
-    return M_Hit(player, center, radius, AGAINST_ENEMY, true, random, input);
+    return M_Hit(player, center, radius, AGAINST_ENEMY, true, input);
 }
 
 static uint8_t M_KillEnemy(
     const uint8_t player, const MATH16_VECTOR center, const uint8_t size,
-    const COMBAT_HIT hit, RANDOM *const random, const COMBAT_INPUT *const input)
+    const COMBAT_HIT hit, const COMBAT_INPUT *const input)
 {
     ASSERT(player < 2 && hit.damage != 0);
     const EXPLOSION origin = { .center = center, .player = player };
@@ -432,17 +427,17 @@ static uint8_t M_KillEnemy(
             Bullets_SetPattern(BULLET_RANDOM_AIMED);
             Bullets_SetType(BULLET_TRANSFER);
             Bullets_Add(
-                1, random, input->bullet_speed, input->frame.speed,
+                1, input->bullet_speed, input->frame.speed,
                 input->frame.foreground_shift);
         }
-        M_ChargedExtra(origin, charge_slot, random, &input->frame);
-        M_ChargedFireball(origin, slot, random, &input->frame);
+        M_ChargedExtra(origin, charge_slot, &input->frame);
+        M_ChargedFireball(origin, slot, &input->frame);
     }
     Score_Add(player, size / 16 * 10);
     return slot;
 }
 
-void Combat_HitEnemies(RANDOM *const random, const COMBAT_INPUT *const input)
+void Combat_HitEnemies(const COMBAT_INPUT *const input)
 {
     for (int16_t i = 39; i >= 0; i--) {
         if (!Enemies_IsHittable(i)) {
@@ -456,18 +451,17 @@ void Combat_HitEnemies(RANDOM *const random, const COMBAT_INPUT *const input)
         const int16_t radius = enemy.size == 16 ? 160 : enemy.size * 7;
         const COMBAT_HIT hit = M_HitEnemy(
             enemy.player, enemy.center, (MATH16_VECTOR) { radius, radius },
-            random, input);
+            input);
         if (hit.damage != 0 && Enemies_Damage(i, hit.one_hit)) {
             Enemies_Explode(
                 i,
                 M_KillEnemy(
-                    enemy.player, enemy.center, enemy.size, hit, random,
-                    input));
+                    enemy.player, enemy.center, enemy.size, hit, input));
         }
     }
 }
 
-void Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
+void Combat_HitFireballs(const COMBAT_INPUT *const input)
 {
     // slot starts as 15, the stack byte that ordinary enemy blits leave.
     // It selects an Extra charge until the first explosion hit.
@@ -485,7 +479,7 @@ void Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
             player,
             (MATH16_VECTOR) { effect->center.x,
                               Math16_Wrap(effect->center.y + 48) },
-            (MATH16_VECTOR) { 192, 160 }, (AGAINST)type, true, random, input);
+            (MATH16_VECTOR) { 192, 160 }, (AGAINST)type, true, input);
         if (hit.damage == 0) {
             continue;
         }
@@ -501,21 +495,21 @@ void Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
                 }
                 if (*extra >= 7 - input->frame.speed / 32) {
                     *extra = 0;
-                    Extra_Add(player, effect->center, random, &input->frame);
+                    Extra_Add(player, effect->center, &input->frame);
                 }
                 if (m_Combat.previous_generation < 4) {
-                    M_AddFireball(*effect, random, &input->frame);
+                    M_AddFireball(*effect, &input->frame);
                 }
             } else {
                 const uint8_t current = m_Combat.cursors[player];
                 m_Combat.chains[player][current].extra += type - 1;
                 effect->state = 0;
-                M_ChargedExtra(*effect, current, random, &input->frame);
+                M_ChargedExtra(*effect, current, &input->frame);
                 Player_AddGauge(player, 16);
                 Score_Add(player, 50);
-                M_AddFireball(*effect, random, &input->frame);
+                M_AddFireball(*effect, &input->frame);
             }
-            M_ChargedExtra(*effect, slot, random, &input->frame);
+            M_ChargedExtra(*effect, slot, &input->frame);
         } else {
             fireball->health--;
         }

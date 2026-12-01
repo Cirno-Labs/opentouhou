@@ -8,6 +8,7 @@
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/input.h"
+#include "th03/random.h"
 #include "th03/session.h"
 #include "th03/shots.h"
 
@@ -196,12 +197,12 @@ static void M_ResetFrame(const uint8_t index)
     }
 }
 
-static void M_Knockback(const uint8_t index, RANDOM *const random)
+static void M_Knockback(const uint8_t index)
 {
     PLAYER *const player = &m_Players.players[index];
     if (player->knockback_time == 64) {
         Audio_PlayEffect(2);
-        player->knockback_angle = Random_RingU16(random) & 63;
+        player->knockback_angle = Random_RingU16() & 63;
         if (player->center.x < 2304) {
             if (player->center.y > 2944) {
                 player->knockback_angle += 192;
@@ -241,8 +242,7 @@ static void M_ApplyCharge(const uint8_t index, const CHARGE_RESULT charge)
     Audio_PlayEffect(charge.sound);
 }
 
-static void M_Hyper(
-    const uint8_t index, RANDOM *const random, const uint32_t frame)
+static void M_Hyper(const uint8_t index, const uint32_t frame)
 {
     PLAYER *const player = &m_Players.players[index];
     if (!player->hyper_handler) {
@@ -267,19 +267,17 @@ static void M_Hyper(
         break;
     case CHARACTER_MARISA:
         player->shot_mode = 0;
-        M_ApplyCharge(index, Charge_AddHyper(index, player->center, random));
+        M_ApplyCharge(index, Charge_AddHyper(index, player->center));
         break;
     case CHARACTER_ELLEN:
         player->shot_mode = 1;
         if ((frame & 3) == 0) {
-            M_ApplyCharge(
-                index, Charge_AddHyper(index, player->center, random));
+            M_ApplyCharge(index, Charge_AddHyper(index, player->center));
         }
         return;
     case CHARACTER_RIKAKO:
         if (player->gauge_available > 4000) {
-            M_ApplyCharge(
-                index, Charge_AddHyper(index, player->center, random));
+            M_ApplyCharge(index, Charge_AddHyper(index, player->center));
         }
         break;
     default:
@@ -296,7 +294,7 @@ static void M_Hyper(
     }
 }
 
-static void M_AddShots(const uint8_t index, RANDOM *const random)
+static void M_AddShots(const uint8_t index)
 {
     const PLAYER *const player = &m_Players.players[index];
     if (player->shot_mode == 0) {
@@ -306,9 +304,9 @@ static void M_AddShots(const uint8_t index, RANDOM *const random)
     if (player->shot_mode == 4) {
         center.y = Math16_Wrap(center.y - 16);
         MATH16_VECTOR amulet = { Math16_Wrap(center.x - 384), center.y };
-        M_ApplyCharge(index, Charge_AddHyper(index, amulet, random));
+        M_ApplyCharge(index, Charge_AddHyper(index, amulet));
         amulet.x = Math16_Wrap(center.x + 384);
-        M_ApplyCharge(index, Charge_AddHyper(index, amulet, random));
+        M_ApplyCharge(index, Charge_AddHyper(index, amulet));
     }
     Audio_PlayEffect(1);
     Shots_Add(
@@ -344,12 +342,12 @@ bool Player_UseBomb(
     return hyper;
 }
 
-static bool M_ReleaseCharge(const uint8_t index, RANDOM *const random)
+static bool M_ReleaseCharge(const uint8_t index)
 {
     PLAYER *const player = &m_Players.players[index];
     const uint16_t charged = player->gauge_charged;
     if (charged >= 1024) {
-        M_ApplyCharge(index, Charge_Add(index, player->center, random));
+        M_ApplyCharge(index, Charge_Add(index, player->center));
         if (charged >= 2048) {
             player->gauge_available =
                 Gauge_ReleaseCharge(index, charged, player->gauge_available);
@@ -377,14 +375,14 @@ void Player_Init(const uint8_t characters[2])
     }
 }
 
-void Player_BeginRound(RANDOM *const random, const uint16_t safety_frames[2])
+void Player_BeginRound(const uint16_t safety_frames[2])
 {
     for (size_t i = 0; i < 2; i++) {
         PLAYER *const player = &m_Players.players[i];
         player->center = (MATH16_VECTOR) { 2304, 5376 };
         uint8_t thresholds[64];
         for (size_t j = 0; j < 64; j++) {
-            thresholds[j] = (uint8_t)(((Random_U15(random) & 3) << 6) + 63);
+            thresholds[j] = (uint8_t)(((Random_U15() & 3) << 6) + 63);
         }
         for (size_t j = 0; j < 2; j++) {
             if (m_Strategies[j]->begin_round != nullptr) {
@@ -408,8 +406,8 @@ void Player_BeginRound(RANDOM *const random, const uint16_t safety_frames[2])
 }
 
 PLAYER_ACTION Player_Update(
-    const uint8_t index, uint16_t keys, RANDOM *const random,
-    SESSION *const session, const PLAYER_INPUT *const input)
+    const uint8_t index, uint16_t keys, SESSION *const session,
+    const PLAYER_INPUT *const input)
 {
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
@@ -420,15 +418,15 @@ PLAYER_ACTION Player_Update(
     }
     if (!input->banner && player->lose_time == 0) {
         memcpy(player->speed, player->base_speed, 4);
-        M_Hyper(index, random, input->frame);
+        M_Hyper(index, input->frame);
         if (player->move_lock == 0) {
             keys = m_Strategies[session->cpu[index]]->control(
-                index, keys, random, session, input, &action);
+                index, keys, session, input, &action);
         } else {
             player->move_lock--;
         }
         if (player->knockback_active) {
-            M_Knockback(index, random);
+            M_Knockback(index);
             action.suppress_collision = true;
         } else if (player->shot_release <= 2 && !player->hyper_active) {
             if (player->gauge_charged < player->gauge_available) {
@@ -441,10 +439,10 @@ PLAYER_ACTION Player_Update(
                     Audio_PlayEffect(9);
                 }
             } else if (++player->spell_ready_frames >= 128) {
-                action.suppress_collision = M_ReleaseCharge(index, random);
+                action.suppress_collision = M_ReleaseCharge(index);
             }
         } else if (player->shot_release <= 4) {
-            action.suppress_collision = M_ReleaseCharge(index, random);
+            action.suppress_collision = M_ReleaseCharge(index);
         }
         if (player->shot_active == 2) {
             keys = 0;
@@ -452,7 +450,7 @@ PLAYER_ACTION Player_Update(
         if (player->move_lock == 0 && player->shot_active != 0) {
             if (((keys & GAME_KEY_SHOT) != 0 || player->shot_active == 2)
                 && player->shot_release > 2) {
-                M_AddShots(index, random);
+                M_AddShots(index);
                 player->shot_release = 0;
             } else if (
                 (keys & GAME_KEY_SHOT) == 0 && player->shot_release < 8) {
@@ -582,7 +580,7 @@ void Player_UpdateCharge(const uint8_t index, const MATH16_VECTOR *const boss)
 uint8_t Player_HitAttack(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR radius, const bool bomb, const bool banner,
-    RANDOM *const random, const PLAYFIELD_FRAME *const frame)
+    const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(player < 2);
     if (center.y < 0 || banner) {
@@ -591,7 +589,7 @@ uint8_t Player_HitAttack(
     uint8_t damage =
         Shots_Hit(player, center, radius, frame->foreground_shift[player]);
     const CHARGE_HIT charge = Charge_Hit(
-        player, center, radius, frame->result_frame, random,
+        player, center, radius, frame->result_frame,
         frame->foreground_shift[player]);
     Audio_PlayEffect(charge.sound);
     damage += charge.damage;

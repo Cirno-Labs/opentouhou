@@ -1,6 +1,7 @@
 #include "th03/background.h"
 
 #include "th03/display/draw.h"
+#include "th03/random.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
@@ -78,7 +79,7 @@ static void M_Move(BACKGROUND_PARTICLE *const particle)
     particle->center = (MATH16_VECTOR) { Math16_Wrap(x), Math16_Wrap(y) };
 }
 
-void Background_Begin(RANDOM *const random, const uint8_t character)
+void Background_Begin(const uint8_t character)
 {
     ASSERT(character < CHARACTER_COUNT);
     memset(&m_Background, 0, sizeof(m_Background));
@@ -89,13 +90,13 @@ void Background_Begin(RANDOM *const random, const uint8_t character)
     m_Background.angle = 64;
     for (uint8_t i = 0; i < M_Count(); i++) {
         BACKGROUND_PARTICLE *const particle = &m_Background.particles[i];
-        particle->center.x = Random_U15(random) % 10240;
-        particle->center.y = Random_U15(random) % 6400;
+        particle->center.x = Random_U15() % 10240;
+        particle->center.y = Random_U15() % 6400;
         particle->velocity.y = 16;
         particle->speed = m_Background.kind == BACKGROUND_FIRST ? 32 : 16;
         if (m_Background.kind == BACKGROUND_FIRST) {
-            particle->image = (Random_U15(random) & 1) != 0 ? 2 : 1;
-            particle->auxiliary = Random_U15(random) % 4000;
+            particle->image = (Random_U15() & 1) != 0 ? 2 : 1;
+            particle->auxiliary = Random_U15() % 4000;
         } else {
             particle->image = i < 40 ? 3 : 4;
         }
@@ -110,8 +111,7 @@ void Background_ResetVelocity(void)
     }
 }
 
-void Background_Update(
-    RANDOM *const random, const uint32_t frame, const uint16_t result_frame)
+void Background_Update(const uint32_t frame, const uint16_t result_frame)
 {
     if (m_Background.kind == BACKGROUND_NONE) {
         return;
@@ -124,8 +124,8 @@ void Background_Update(
         for (uint8_t i = 0; i < M_Count(); i++) {
             BACKGROUND_PARTICLE *const particle = &m_Background.particles[i];
             if (m_Background.kind == BACKGROUND_FIRST || i < 40) {
-                particle->velocity.y = Math16_Wrap(
-                    particle->velocity.y + (Random_U15(random) & 1));
+                particle->velocity.y =
+                    Math16_Wrap(particle->velocity.y + (Random_U15() & 1));
             }
             particle->speed = (uint8_t)particle->velocity.y;
             M_Move(particle);

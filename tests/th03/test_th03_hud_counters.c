@@ -10,13 +10,13 @@
 #include "th03/hud.h"
 #include "th03/input.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
 
 typedef struct {
     ARENA arena;
-    RANDOM random;
     SESSION session;
     TEXT_GLYPH gaiji[256];
     PI_IMAGE enemy;
@@ -50,8 +50,8 @@ static void M_Init(FIXTURE *const fixture)
     Effects_Init();
     Shots_Init();
     Collision_Init();
-    Random_Init(&fixture->random, 1);
-    Player_BeginRound(&fixture->random, (const uint16_t[2]) { 0, 0 });
+    Random_Reset();
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Session_Init(&fixture->session, &(SETTINGS) {});
     fixture->session.cpu[0] = false;
     fixture->session.cpu[1] = false;
@@ -73,8 +73,7 @@ static PLAYER_ACTION M_Tick(
     FIXTURE *const fixture, const uint8_t player, const uint16_t keys)
 {
     const PLAYER_INPUT input = { .palette_tone = 100 };
-    return Player_Update(
-        player, keys, &fixture->random, &fixture->session, &input);
+    return Player_Update(player, keys, &fixture->session, &input);
 }
 
 TEST(wipe_clears_masks_and_sets_both_fields_through_the_bottom_gauge_row)

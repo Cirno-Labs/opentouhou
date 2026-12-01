@@ -2,6 +2,7 @@
 
 #include "th03/collision.h"
 #include "th03/display/draw.h"
+#include "th03/random.h"
 
 #include "core/base/assert.h"
 
@@ -343,19 +344,18 @@ RESULT Enemies_Begin(const FORMATIONS *const formations)
     return OK;
 }
 
-void Enemies_BeginRound(RANDOM *const random, const bool retry)
+void Enemies_BeginRound(const bool retry)
 {
     ASSERT(m_Enemies.formations != nullptr);
     uint8_t previous = retry ? 1 : m_Enemies.formations->count;
     for (size_t i = 0; i < 256; i++) {
         uint8_t next;
         do {
-            next = Random_U15(random) % m_Enemies.formations->count;
+            next = Random_U15() % m_Enemies.formations->count;
         } while (next == previous);
         m_Enemies.formation_types[i] = next;
         previous = next;
-        m_Enemies.formation_directions[i] =
-            (Random_U15(random) & 1) != 0 ? 0x80 : 0;
+        m_Enemies.formation_directions[i] = (Random_U15() & 1) != 0 ? 0x80 : 0;
     }
     memset(m_Enemies.cursors, 0, sizeof(m_Enemies.cursors));
     memset(m_Enemies.alive, 0, sizeof(m_Enemies.alive));

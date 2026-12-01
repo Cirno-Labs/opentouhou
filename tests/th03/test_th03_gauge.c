@@ -5,8 +5,8 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
+#include "th03/random.h"
 
-static RANDOM m_Random;
 static GFX_COLOR m_Colors[16];
 static PLAYFIELD_FRAME m_Frame;
 
@@ -21,8 +21,9 @@ static void M_Begin(const uint8_t character, const uint8_t level)
     Extra_Init(characters);
     Effects_Init();
     Bullets_Init();
-    Random_Init(&m_Random, 0x12345678);
-    Random_Fill(&m_Random);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Random_Fill();
     memset(&m_Frame, 0, sizeof(m_Frame));
     m_Frame.speed = 64;
     for (size_t i = 0; i < 16; i++) {
@@ -37,7 +38,7 @@ static void M_Begin(const uint8_t character, const uint8_t level)
 static void M_Update(const uint8_t player)
 {
     Bullets_BeginUpdate();
-    Gauge_Update(player, &m_Random, &m_Frame, 8, m_Colors);
+    Gauge_Update(player, &m_Frame, 8, m_Colors);
     m_Frame.result_frame++;
 }
 
@@ -67,7 +68,7 @@ TEST(all_nine_initializers_consume_only_their_own_random_draws)
             Gauge_ReleaseCharge(p, 2048, 4080);
             Gauge_ActivatePending(p);
             M_Update(p);
-            CHECK_EQ_INT(m_Random.cursor, c == 1 || c == 2 || c == 4 ? 1 : 0);
+            CHECK_EQ_INT(g_Random->cursor, c == 1 || c == 2 || c == 4 ? 1 : 0);
         }
     }
 }
@@ -103,8 +104,7 @@ TEST(kotohime_parameters_survive_retry_and_update_on_the_next_attack)
     M_Begin(4, 8);
     Gauge_ReleaseCharge(0, 3072, 4080);
     Gauge_ActivatePending(0);
-    RANDOM expected = m_Random;
-    const bool reverse = (Random_RingU16(&expected) & 1) != 0;
+    const bool reverse = (g_Random->ring[g_Random->cursor] & 1) != 0;
     M_Update(0);
     const uint8_t levels[2] = { 1, 1 };
     Gauge_BeginRound(levels, 0);
@@ -128,5 +128,5 @@ TEST(a_full_charge_requests_a_boss_without_running_a_bullet_pattern)
     Gauge_ActivatePending(0);
     M_Update(0);
     CHECK(Gauge_BlocksTransfer(0));
-    CHECK_EQ_INT(m_Random.cursor, 0);
+    CHECK_EQ_INT(g_Random->cursor, 0);
 }

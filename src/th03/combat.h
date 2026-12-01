@@ -4,7 +4,6 @@
 // matching chains immediately, including allocations into later slots.
 
 #include "th03/playfield.h"
-#include "th03/random.h"
 
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
@@ -26,8 +25,7 @@ void Combat_BeginRound(void);
 // enemy then fireball slot order. Applies score, gauge, combo and fireball
 // effects before continuing the scan, even after an earlier match.
 bool Combat_CheckPellet(
-    uint8_t player, MATH16_VECTOR center, RANDOM *random,
-    const PLAYFIELD_FRAME *frame);
+    uint8_t player, MATH16_VECTOR center, const PLAYFIELD_FRAME *frame);
 
 // Advances fireballs after enemy updates. Only falling fireballs are
 // cleared by Bombs; crossing to the other field skips collision this tick.
@@ -38,10 +36,10 @@ void Combat_UpdateFireballs(const bool bombs[2]);
 // Bomb damage, and spends one health step or kills. A kill applies the
 // chain's rewards: a direct kill starts a chain, an explosion kill
 // extends the hit chain. Damage all starts explosions without rewards.
-void Combat_HitEnemies(RANDOM *random, const COMBAT_INPUT *input);
+void Combat_HitEnemies(const COMBAT_INPUT *input);
 
 // Tests falling fireballs in reverse slot order at the battle draw point.
-void Combat_HitFireballs(RANDOM *random, const COMBAT_INPUT *input);
+void Combat_HitFireballs(const COMBAT_INPUT *input);
 
 // Draws fireballs from the enemy sheet (EN2.PI) and explosions from the
 // stage enemy picture (ENEMYxx.PI), without field clipping.

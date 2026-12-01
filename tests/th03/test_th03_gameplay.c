@@ -8,6 +8,7 @@
 #include "th03/gauge.h"
 #include "th03/hud.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/score.h"
 #include "th03/screens/pause.h"
 
@@ -353,12 +354,11 @@ TEST(quitting_inside_a_warning_finishes_all_flash_edges_before_exit)
 
 static void M_DefeatPlayerZero(FIXTURE *const fixture)
 {
-    RANDOM random;
-    Random_Init(&random, 1);
+    Random_Reset();
     const PLAYER_INPUT input = { .palette_tone = 100 };
     for (uint8_t hit = 0; hit < 5; hit++) {
         for (uint8_t tick = 0; tick < 110; tick++) {
-            Player_Update(0, 0, &random, &fixture->session, &input);
+            Player_Update(0, 0, &fixture->session, &input);
         }
         Collision_Clear();
         Collision_MarkRectangle(0, Player_GetCenter(0), 32, 32);

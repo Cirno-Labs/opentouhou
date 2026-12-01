@@ -4,6 +4,7 @@
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/effects.h"
+#include "th03/random.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
@@ -115,8 +116,7 @@ static void M_Fade(const uint8_t player, int16_t shifts[2])
     M_Color(player, value * 2, value * 2, value);
 }
 
-static void M_Prepare(
-    const uint8_t player, RANDOM *const random, int16_t shifts[2])
+static void M_Prepare(const uint8_t player, int16_t shifts[2])
 {
     const uint8_t frame = m_Bombs.frame[player];
     switch (m_Bombs.characters[player]) {
@@ -125,10 +125,9 @@ static void M_Prepare(
             if (frame < 32) {
                 REIMU_PARTICLE *const particle = &m_Bombs.reimu[player][frame];
                 particle->active = true;
-                particle->velocity_y =
-                    -96 - (int16_t)(Random_RingU16(random) & 127);
+                particle->velocity_y = -96 - (int16_t)(Random_RingU16() & 127);
                 particle->center =
-                    (MATH16_VECTOR) { Random_RingU16(random) % 4608, 6144 };
+                    (MATH16_VECTOR) { Random_RingU16() % 4608, 6144 };
             }
             M_Color(player, frame * 4, frame * 3, frame * 3);
         } else if (frame < 112) {
@@ -168,8 +167,8 @@ static void M_Prepare(
             }
             M_Shake(player, shifts);
             if (frame % 8 == 0) {
-                m_Bombs.marisa_point.x = Random_RingU16(random) % 4608;
-                m_Bombs.marisa_point.y = Random_RingU16(random) % 5888;
+                m_Bombs.marisa_point.x = Random_RingU16() % 4608;
+                m_Bombs.marisa_point.y = Random_RingU16() % 5888;
                 M_Effect(
                     player, m_Bombs.marisa_point.x, m_Bombs.marisa_point.y,
                     shifts[player]);
@@ -278,7 +277,7 @@ static void M_Prepare(
                 m_Bombs.rikako_offset = 0;
             }
             if (frame % 8 == 0) {
-                for (int16_t x = Random_RingU16(random) & 1023; x <= 4608;
+                for (int16_t x = Random_RingU16() & 1023; x <= 4608;
                      x += 1536) {
                     M_Effect(player, x, 5888, shifts[player]);
                 }
@@ -310,8 +309,7 @@ static void M_Prepare(
                     { 2304, 2944 + distance },
                 };
                 for (size_t i = 0; i < 4; i++) {
-                    Effects_AddRotatingQuad(
-                        player, centers[i], shifts[player], random);
+                    Effects_AddRotatingQuad(player, centers[i], shifts[player]);
                 }
             }
         } else {
@@ -327,8 +325,7 @@ static void M_Prepare(
                 Audio_PlayEffect(5);
                 Palette_SetToneQuiet(140);
                 Effects_AddRotatingQuad(
-                    player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player],
-                    random);
+                    player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player]);
             } else {
                 Palette_SetToneQuiet(60);
             }
@@ -361,8 +358,7 @@ void Bomb_Activate(const uint8_t player)
     m_Bombs.state[player] = BOMB_START;
 }
 
-void Bomb_Update(
-    const uint8_t player, RANDOM *const random, const GFX_COLOR palette[16])
+void Bomb_Update(const uint8_t player, const GFX_COLOR palette[16])
 {
     ASSERT(player < 2);
     if (!Bomb_IsActive(player)) {
@@ -404,7 +400,7 @@ void Bomb_Update(
     } else if (character == CHARACTER_MIMA) {
         const int16_t i = frame / 8 - 1;
         if (i < 8 && frame % 8 == 0) {
-            m_Bombs.mima[player][i].x = Random_RingU16(random) % 4608;
+            m_Bombs.mima[player][i].x = Random_RingU16() % 4608;
             m_Bombs.mima[player][i].image = 1 + i / 3;
         }
     } else if (character == CHARACTER_ELLEN) {
@@ -420,8 +416,7 @@ void Bomb_Update(
                 }
             }
             particle->center = (MATH16_VECTOR) { 2304, 2944 };
-            particle->velocity =
-                Math16_Vector(224, (uint8_t)Random_RingU16(random));
+            particle->velocity = Math16_Vector(224, (uint8_t)Random_RingU16());
         }
     }
     if (frame >= 180) {
@@ -432,8 +427,7 @@ void Bomb_Update(
 }
 
 void Bomb_Draw(
-    const uint8_t player, const BOMB_IMAGES *const images, RANDOM *const random,
-    int16_t shifts[2])
+    const uint8_t player, const BOMB_IMAGES *const images, int16_t shifts[2])
 {
     ASSERT(player < 2);
     if (!Bomb_IsActive(player)) {
@@ -442,7 +436,7 @@ void Bomb_Draw(
     const uint8_t character = m_Bombs.characters[player];
     const uint8_t frame = m_Bombs.frame[player];
     const int16_t offset = m_Bombs.rikako_offset;
-    M_Prepare(player, random, shifts);
+    M_Prepare(player, shifts);
     const int16_t left = player * 320 + 16;
     const CLIP field = { left, 8, left + 287, 191 };
     const CLIP screen = { 0, 0, 639, 199 };

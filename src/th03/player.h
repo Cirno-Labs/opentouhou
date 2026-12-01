@@ -4,7 +4,6 @@
 // Each frame, a human or CPU strategy controls each player.
 
 #include "th03/playfield.h"
-#include "th03/random.h"
 #include "th03/session.h"
 
 #include "pc98/zun/bfnt.h"
@@ -38,7 +37,7 @@ typedef struct {
     void (*reset_frame)(uint8_t player);
     // Moves the player and returns the keys that drive its weapons.
     uint16_t (*control)(
-        uint8_t player, uint16_t keys, RANDOM *random, SESSION *session,
+        uint8_t player, uint16_t keys, SESSION *session,
         const PLAYER_INPUT *input, PLAYER_ACTION *action);
 } PLAYER_STRATEGY;
 
@@ -74,7 +73,7 @@ void Player_Init(const uint8_t characters[2]);
 // thresholds each with direct RNG draws and passes them with the safety
 // frames to every strategy. Keeps base speeds, normal poses, knockback
 // angle/length and shared velocity.
-void Player_BeginRound(RANDOM *random, const uint16_t safety_frames[2]);
+void Player_BeginRound(const uint16_t safety_frames[2]);
 
 // Restarts every strategy's movement frame for both players.
 void Player_ResetControlFrames(void);
@@ -84,8 +83,7 @@ void Player_ResetControlFrames(void);
 // on this field; suppress_collision covers knockback, charge release and active
 // Hyper. Loss and hit queries run separately in battle order.
 PLAYER_ACTION Player_Update(
-    uint8_t player, uint16_t keys, RANDOM *random, SESSION *session,
-    const PLAYER_INPUT *input);
+    uint8_t player, uint16_t keys, SESSION *session, const PLAYER_INPUT *input);
 
 // Queries the player's four-tile collision box, updates damage and skill,
 // and starts knockback or defeat. suppressed covers charge/Hyper/defeat and
@@ -122,7 +120,7 @@ void Player_UpdateCharge(uint8_t player, const MATH16_VECTOR *boss);
 // Banner defeat and targets above the top edge suppress the whole test.
 uint8_t Player_HitAttack(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, bool bomb,
-    bool banner, RANDOM *random, const PLAYFIELD_FRAME *frame);
+    bool banner, const PLAYFIELD_FRAME *frame);
 
 // Reports invincibility or active Hyper, which skip CPU collision queries.
 bool Player_IsProtected(uint8_t player);

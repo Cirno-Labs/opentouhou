@@ -7,9 +7,9 @@
 #include "th03/gauge.h"
 #include "th03/input.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/shots.h"
 
-static RANDOM m_Random;
 static SESSION m_Session;
 static uint8_t m_Character;
 static uint32_t m_Frame;
@@ -39,15 +39,13 @@ void Shots_Add(
     m_Pairs = pairs;
 }
 
-CHARGE_RESULT Charge_Add(
-    const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
+CHARGE_RESULT Charge_Add(const uint8_t player, const MATH16_VECTOR center)
 {
     m_ChargeCount++;
     return (CHARGE_RESULT) { .sound = 6 };
 }
 
-CHARGE_RESULT Charge_AddHyper(
-    const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
+CHARGE_RESULT Charge_AddHyper(const uint8_t player, const MATH16_VECTOR center)
 {
     m_HyperCount++;
     return (CHARGE_RESULT) { .sound = -1, .stop_shooting = m_Character == 2 };
@@ -75,7 +73,7 @@ uint8_t Shots_Hit(
 CHARGE_HIT Charge_Hit(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR radius, const uint16_t result_frame,
-    RANDOM *const random, const int16_t foreground_shift)
+    const int16_t foreground_shift)
 {
     return (CHARGE_HIT) { .sound = -1 };
 }
@@ -96,8 +94,9 @@ static void M_Begin(const uint8_t character)
     Bomb_Init(characters);
     Effects_Init();
     Collision_Init();
-    Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
     memset(&m_Session, 0, sizeof(m_Session));
     m_Character = character;
     m_Frame = 0;
@@ -112,11 +111,11 @@ static void M_Begin(const uint8_t character)
 static PLAYER_ACTION M_Tick(const uint16_t keys)
 {
     const GFX_COLOR palette[16] = {};
-    Bomb_Update(0, &m_Random, palette);
+    Bomb_Update(0, palette);
     const PLAYER_INPUT input = { .frame = m_Frame++,
                                  .result_frame = 1,
                                  .palette_tone = 100 };
-    return Player_Update(0, keys, &m_Random, &m_Session, &input);
+    return Player_Update(0, keys, &m_Session, &input);
 }
 
 static void M_Advance(const size_t frames, const uint16_t keys)
@@ -225,7 +224,7 @@ TEST(round_retry_restores_hyper_standby_without_ending_retained_charge)
     M_Tick(0);
     M_Tick(0);
     CHECK_EQ_INT(m_HyperCount, 1);
-    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
     M_Tick(0);
     CHECK_EQ_INT(m_HyperEnds, 0);
     const int16_t start = Player_GetCenter(0).x;

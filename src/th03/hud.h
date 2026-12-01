@@ -6,7 +6,6 @@
 
 #include "th03/assets/fonts.h"
 #include "th03/assets/sprites.h"
-#include "th03/random.h"
 #include "th03/session.h"
 
 #include "pc98/zun/bfnt.h"
@@ -41,7 +40,7 @@ void Hud_BeginRound(SESSION_MODE mode, uint8_t number);
 
 // Reports whether formations must wait for the round banner.
 bool Hud_IsIntroActive(void);
-void Hud_UpdateIntro(RANDOM *random);
+void Hud_UpdateIntro(void);
 
 // Uses the 22 decoded 32x16 cells of ROUND.BF2. Keeps the banner
 // changes made on drawn frames; skipped battle draws must skip this call.

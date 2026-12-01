@@ -4,7 +4,6 @@
 // Spawn settings persist across players and calls, including Add's changes.
 
 #include "th03/playfield.h"
-#include "th03/random.h"
 
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
@@ -129,12 +128,12 @@ void Bullets_SetImage(uint8_t source_player, BULLET_IMAGE image);
 // Random groups use count+1 bullets, N-rings count bullets. Transfer
 // pellets ignore the group and use round_speed and both current shifts.
 void Bullets_Add(
-    uint8_t source_player, RANDOM *random, uint8_t base_speed,
-    uint8_t round_speed, const int16_t foreground_shift[2]);
+    uint8_t source_player, uint8_t base_speed, uint8_t round_speed,
+    const int16_t foreground_shift[2]);
 
 // Runs ascending slots, including new allocations in later slots. Resolves
 // explosion chains before allocating a transfer and freeing its pellet.
-void Bullets_Update(RANDOM *random, const BULLET_INPUT *input);
+void Bullets_Update(const BULLET_INPUT *input);
 
 // Draws sprite bullets, then clouds, then pellets, without advancing state.
 // The pictures are each character's shot sheet (16.PI), extra-attack

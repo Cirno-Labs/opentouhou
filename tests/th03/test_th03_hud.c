@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/random.h"
 #include "th03/audio.h"
 #include "th03/display/video.h"
 #include "th03/hud.h"
@@ -9,7 +10,6 @@
 
 typedef struct {
     ARENA arena;
-    RANDOM random;
     BFNT patterns;
     int16_t banner_frame;
 } FIXTURE;
@@ -27,11 +27,11 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
         memset(pixels + i * 32 * 16, (int)(i % 15 + 1), 32 * 16);
     }
     fixture->patterns.pixels = pixels;
-    Random_Init(&fixture->random, 1);
+    Random_Reset();
     for (size_t i = 0; i < 256; i++) {
-        fixture->random.bytes[i] = (uint8_t)(i * 13 + 7);
+        fake_Random.ring[i] = (uint8_t)(i * 13 + 7);
     }
-    fixture->random.cursor = 255;
+    fake_Random.cursor = 255;
     Hud_Init();
     Hud_BeginRound(mode, 3);
 }
@@ -51,7 +51,7 @@ void Audio_UpdateEffects(void)
 static void M_Banner(FIXTURE *const fixture)
 {
     for (size_t i = 0; i < 69; i++) {
-        Hud_UpdateIntro(&fixture->random);
+        Hud_UpdateIntro();
         Hud_DrawIntro(&fixture->patterns);
     }
     CHECK(Hud_IsIntroActive());
@@ -61,7 +61,7 @@ static void M_Banner(FIXTURE *const fixture)
 static void M_Frame(FIXTURE *const fixture, const int16_t frame)
 {
     while (fixture->banner_frame < frame) {
-        Hud_UpdateIntro(&fixture->random);
+        Hud_UpdateIntro();
         fixture->banner_frame++;
     }
 }
@@ -73,7 +73,7 @@ TEST(
         FIXTURE fixture;
         M_Init(&fixture, SESSION_STORY);
         for (size_t i = 0; i < 69; i++) {
-            Hud_UpdateIntro(&fixture.random);
+            Hud_UpdateIntro();
             if (drawn != 0) {
                 Hud_DrawIntro(&fixture.patterns);
             }
@@ -82,8 +82,8 @@ TEST(
         Hud_DrawIntro(&fixture.patterns);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640], drawn != 0 ? 0 : 1);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 64], drawn != 0 ? 1 : 3);
-        CHECK_EQ_INT(fixture.random.seed, 1);
-        CHECK_EQ_INT(fixture.random.cursor, 255);
+        CHECK_EQ_INT(fake_Random.seed, 1);
+        CHECK_EQ_INT(fake_Random.cursor, 255);
         Arena_Free(&fixture.arena);
     }
 }
@@ -108,7 +108,7 @@ TEST(story_and_versus_switch_to_start_before_drawing_that_frame)
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 96], 9);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 416], 9);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 208], 12);
-        CHECK_EQ_INT(fixture.random.seed, 1);
+        CHECK_EQ_INT(fake_Random.seed, 1);
         Arena_Free(&fixture.arena);
     }
 }
@@ -133,29 +133,29 @@ TEST(
     M_Init(&fixture, SESSION_STORY);
     M_Banner(&fixture);
     M_Frame(&fixture, 87);
-    CHECK_EQ_INT(fixture.random.seed, 1);
-    Hud_UpdateIntro(&fixture.random);
-    CHECK_EQ_INT(fixture.random.seed, 0x97493301u);
-    CHECK_EQ_INT(fixture.random.cursor, 255);
+    CHECK_EQ_INT(fake_Random.seed, 1);
+    Hud_UpdateIntro();
+    CHECK_EQ_INT(fake_Random.seed, 0x97493301u);
+    CHECK_EQ_INT(fake_Random.cursor, 255);
     Video_Clear();
     Hud_DrawIntro(&fixture.patterns);
     const size_t at = (2938 / 32) * 640 + 0x600 / 16;
     CHECK_EQ_INT(g_Video->pages[0][at], 15);
     CHECK_EQ_INT(g_Video->pages[0][at + 1], 15);
     for (size_t i = 0; i < 64; i++) {
-        Hud_UpdateIntro(&fixture.random);
+        Hud_UpdateIntro();
     }
     CHECK(Hud_IsIntroActive());
     Video_Clear();
     Hud_DrawIntro(&fixture.patterns);
     CHECK_EQ_INT(g_Video->pages[0][at], 0);
-    Hud_UpdateIntro(&fixture.random);
+    Hud_UpdateIntro();
     CHECK(!Hud_IsIntroActive());
-    CHECK_EQ_INT(fixture.random.seed, 0x97493301u);
+    CHECK_EQ_INT(fake_Random.seed, 0x97493301u);
     Hud_BeginRound(SESSION_TWO_PLAYER, 2);
-    Hud_UpdateIntro(&fixture.random);
+    Hud_UpdateIntro();
     CHECK(Hud_IsIntroActive());
-    CHECK_EQ_INT(fixture.random.seed, 0x97493301u);
+    CHECK_EQ_INT(fake_Random.seed, 0x97493301u);
     Arena_Free(&fixture.arena);
 }
 
@@ -178,7 +178,7 @@ TEST(slide_masks_use_the_red_plane_row_and_original_byte_clipping)
         Hud_Init();
         Hud_BeginRound(SESSION_STORY, 0);
         for (uint8_t frame = 0; frame < frames[i]; frame++) {
-            Hud_UpdateIntro(&fixture.random);
+            Hud_UpdateIntro();
         }
         Video_Clear();
         Hud_DrawIntro(&fixture.patterns);

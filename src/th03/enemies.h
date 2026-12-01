@@ -5,7 +5,6 @@
 // player movement.
 
 #include "th03/assets/scripts.h"
-#include "th03/random.h"
 
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
@@ -35,7 +34,7 @@ RESULT Enemies_Begin(const FORMATIONS *formations);
 
 // Frees slots without clearing their payloads; rebuilds formation rings
 // with direct RNG draws, excluding formation 1 first on retries.
-void Enemies_BeginRound(RANDOM *random, bool retry);
+void Enemies_BeginRound(bool retry);
 
 // Spawns for empty playfields, left then right, unless intro_active.
 void Enemies_UpdateFormations(uint8_t round_speed, bool intro_active);

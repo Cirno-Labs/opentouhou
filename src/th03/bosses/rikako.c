@@ -2,6 +2,7 @@
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/extra.h"
+#include "th03/random.h"
 
 #include <string.h>
 
@@ -54,7 +55,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetType(BULLET_STANDARD);
             Bullets_SetPattern(BULLET_FAN5_WIDE);
             Bullets_SetSpeed(28);
-            const int delta = (Random_RingU16(tick->random) & 1) ? 48 : -48;
+            const int delta = (Random_RingU16() & 1) ? 48 : -48;
             for (uint16_t i = 0; i < boss->parameters[RIKAKO_RING_COUNT]; ++i) {
                 const uint8_t angle =
                     (uint8_t)(i * 256 / boss->parameters[RIKAKO_RING_COUNT]);
@@ -75,7 +76,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Boss_AddEffect(tick, s->center, BOSS_QUAD);
         } else if (boss->frame == 40) {
             Boss_AddEffect(tick, s->center, BOSS_EXPLOSION);
-            Random_RingU16(tick->random);
+            Random_RingU16();
             for (uint16_t i = 0; i < boss->parameters[RIKAKO_EXTRA_COUNT];
                  ++i) {
                 Extra_AddSpecial(
@@ -91,7 +92,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetOrigin(other, s->center);
             Bullets_SetSpeed(32);
             for (uint16_t i = 0; i < 4; ++i) {
-                Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
+                Bullets_SetAngle((uint8_t)(Random_RingU16()));
                 Bullets_AdvanceSpeed(8);
                 Boss_AddBullets(tick);
             }
@@ -107,8 +108,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         const uint8_t remainder =
             (uint8_t)(boss->frame % boss->parameters[RIKAKO_FAN_PERIOD]);
         if (remainder == 1) {
-            m_Angles[0] = (uint8_t)(Random_RingU16(tick->random));
-            m_Angles[1] = (uint8_t)((Random_RingU16(tick->random) & 1) + 1);
+            m_Angles[0] = (uint8_t)(Random_RingU16());
+            m_Angles[1] = (uint8_t)((Random_RingU16() & 1) + 1);
         }
         Bullets_SetType(m_Angles[1]);
         Bullets_SetPattern(BULLET_FAN4);
@@ -147,7 +148,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         s->mode = BOSS_SELECTING;
         break;
     case BOSS_SELECTING:
-        Boss_NextPattern(boss, tick);
+        Boss_NextPattern(boss);
         break;
     case BOSS_FALLING:
         Boss_Fall(boss, tick);

@@ -11,12 +11,12 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/score.h"
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
 
-static RANDOM m_Random;
 static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
 static size_t m_SoundCount;
@@ -60,9 +60,10 @@ static void M_Begin(const uint8_t character)
     Boss_Init(characters);
     Gauge_Init(characters);
     Gauge_BeginRound(levels, 1);
-    Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
-    Random_Fill(&m_Random);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
+    Random_Fill();
     const SESSION session = { .mode = SESSION_TWO_PLAYER };
     Score_Begin(&session);
     memset(&m_Input, 0, sizeof(m_Input));
@@ -97,7 +98,7 @@ static void M_Request(const uint8_t player)
 static void M_Update(const uint8_t player)
 {
     Bullets_BeginUpdate();
-    Boss_Update(player, &m_Random, &m_Input);
+    Boss_Update(player, &m_Input);
     m_Input.frame++;
     m_Input.combat.frame.result_frame++;
 }
@@ -161,11 +162,11 @@ TEST(round_retry_clears_visibility_without_starting_a_new_fight)
     Gauge_BeginRound(levels, 3);
     Boss_BeginRound();
     CHECK(Boss_GetTarget(0) == nullptr && Boss_GetTarget(1) == nullptr);
-    const uint8_t cursor = m_Random.cursor;
+    const uint8_t cursor = g_Random->cursor;
     const size_t sounds = m_SoundCount;
     M_Update(0);
     M_Update(1);
-    CHECK_EQ_INT(m_Random.cursor, cursor);
+    CHECK_EQ_INT(g_Random->cursor, cursor);
     CHECK_EQ_INT(m_SoundCount, sounds);
     CHECK_EQ_INT(Gauge_GetBoss(0).launcher, 255);
 }
@@ -256,13 +257,13 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
             (ENEMY_SCRIPT) { script, sizeof(script) };
     }
     CHECK(Result_Ignore(Enemies_Begin(&formations)));
-    Enemies_BeginRound(&m_Random, false);
+    Enemies_BeginRound(false);
     Enemies_UpdateFormations(0, false);
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT clear = { .damage_all = { true, true } };
-    Combat_HitEnemies(&m_Random, &clear);
+    Combat_HitEnemies(&clear);
     for (size_t i = 0; i < 12; i++) {
         Enemies_UpdateScripts(centers);
     }

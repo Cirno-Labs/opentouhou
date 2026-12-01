@@ -6,11 +6,11 @@
 #include "th03/effects.h"
 #include "th03/extra.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
 
-static RANDOM m_Random;
 static EXTRA_INPUT m_Input;
 static const MATH16_VECTOR m_Center = { 2304, 3200 };
 
@@ -24,8 +24,9 @@ static void M_Begin(const uint8_t character)
     Shots_Init();
     Collision_Init();
     Bullets_Init();
-    Random_Init(&m_Random, 0x12345678);
-    Random_Fill(&m_Random);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Random_Fill();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.frame.speed = 64;
     m_Input.bullet_speed = 8;
@@ -40,13 +41,13 @@ TEST(saturated_allocations_preserve_each_familys_random_draw_order)
         for (uint8_t player = 0; player < 2; player++) {
             M_Begin(c);
             for (size_t i = 0; i < 20; i++) {
-                Extra_Add(player, m_Center, &m_Random, &m_Input.frame);
+                Extra_Add(player, m_Center, &m_Input.frame);
             }
-            CHECK_EQ_INT(m_Random.cursor, draws[c]);
+            CHECK_EQ_INT(g_Random->cursor, draws[c]);
             Extra_BeginRound();
-            const uint8_t cursor = m_Random.cursor;
-            Extra_Add(player, m_Center, &m_Random, &m_Input.frame);
-            CHECK(m_Random.cursor != cursor);
+            const uint8_t cursor = g_Random->cursor;
+            Extra_Add(player, m_Center, &m_Input.frame);
+            CHECK(g_Random->cursor != cursor);
         }
     }
 }
@@ -68,13 +69,13 @@ TEST(all_nine_families_reach_visible_attack_frames)
     for (uint8_t c = 0; c < 9; c++) {
         for (uint8_t owner = 0; owner < 2; owner++) {
             M_Begin(c);
-            Extra_Add(owner, m_Center, &m_Random, &m_Input.frame);
+            Extra_Add(owner, m_Center, &m_Input.frame);
             bool visible = false;
             for (uint16_t tick = 0; tick < 240; tick++) {
                 m_Input.frame.result_frame = tick;
                 Bullets_BeginUpdate();
                 Collision_Clear();
-                Extra_Update(owner, &m_Random, &m_Input);
+                Extra_Update(owner, &m_Input);
                 Video_Clear();
                 Extra_Draw(
                     owner, &normal, &extra, &frame,
@@ -95,27 +96,19 @@ TEST(extras_consume_real_shots_and_guard_banner_and_negative_target_y)
     const MATH16_VECTOR radius = { 256, 256 };
     Shots_Add(0, (MATH16_VECTOR) { 2304, 3072 }, 1);
     CHECK_EQ_INT(
-        Player_HitAttack(
-            0, m_Center, radius, false, true, &m_Random, &m_Input.frame),
-        0);
+        Player_HitAttack(0, m_Center, radius, false, true, &m_Input.frame), 0);
     CHECK_EQ_INT(
         Player_HitAttack(
-            0, (MATH16_VECTOR) { 2304, -1 }, radius, false, false, &m_Random,
+            0, (MATH16_VECTOR) { 2304, -1 }, radius, false, false,
             &m_Input.frame),
         0);
     CHECK_EQ_INT(
-        Player_HitAttack(
-            0, m_Center, radius, false, false, &m_Random, &m_Input.frame),
-        2);
+        Player_HitAttack(0, m_Center, radius, false, false, &m_Input.frame), 2);
     CHECK_EQ_INT(
-        Player_HitAttack(
-            0, m_Center, radius, true, false, &m_Random, &m_Input.frame),
-        1);
+        Player_HitAttack(0, m_Center, radius, true, false, &m_Input.frame), 1);
     m_Input.frame.result_frame = 1;
     CHECK_EQ_INT(
-        Player_HitAttack(
-            0, m_Center, radius, true, false, &m_Random, &m_Input.frame),
-        0);
+        Player_HitAttack(0, m_Center, radius, true, false, &m_Input.frame), 0);
 }
 
 TEST(extra_hit_queries_execute_all_nine_real_charge_families)
@@ -123,11 +116,11 @@ TEST(extra_hit_queries_execute_all_nine_real_charge_families)
     const uint8_t damage[9] = { 1, 1, 1, 0, 3, 1, 4, 0, 0 };
     for (uint8_t c = 0; c < 9; c++) {
         M_Begin(c);
-        Charge_Add(1, m_Center, &m_Random);
+        Charge_Add(1, m_Center);
         CHECK_EQ_INT(
             Player_HitAttack(
                 1, m_Center, (MATH16_VECTOR) { 320, 320 }, false, false,
-                &m_Random, &m_Input.frame),
+                &m_Input.frame),
             damage[c]);
     }
 }
