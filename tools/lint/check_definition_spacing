@@ -3,8 +3,9 @@
 
 Takes the paths of C files. A function, struct, enum or initialized
 table that ends at the left margin ("}", "};" or "} NAME;") is followed
-by a blank line, the end of the file, a preprocessor line or the
-static_assert that checks it, so that the next definition stands apart.
+by a blank line, the end of the file, a preprocessor line, a
+"// clang-format on" line or the static_assert that checks it, so that
+the next definition stands apart.
 --fix inserts the blank lines instead.
 """
 
@@ -26,6 +27,7 @@ def errors(lines: list[str]) -> list[int]:
         if (
             not following.strip()
             or following.startswith("#")
+            or following == "// clang-format on"
             or following.startswith("static_assert")
         ):
             continue
