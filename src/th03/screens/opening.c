@@ -270,7 +270,7 @@ static void M_FinishIteration(void)
 {
     m_Opening.sampled = false;
     if (MainMenu_GetView().kind != MAIN_MENU_VERSUS) {
-        m_Opening.session->seed++;
+        Session_AdvanceSeed(m_Opening.session);
     }
     M_Wait();
 }
@@ -324,7 +324,7 @@ OPENING_EVENTS Opening_Update(
             }
             m_Opening.keys = input->single | input->players[0];
             events.sensed = true;
-            m_Opening.session->seed++;
+            Session_AdvanceSeed(m_Opening.session);
             if (++m_Opening.idle_frame > 520) {
                 Session_BeginDemo(m_Opening.session);
                 m_Opening.phase = OPENING_DEMO_FADE;
@@ -410,8 +410,7 @@ OPENING_EVENTS Opening_Update(
                     m_Opening.return_selection = MainMenu_GetView().selection;
                 }
                 if (control.action == MAIN_MENU_VS) {
-                    m_Opening.session->paletted[0] =
-                        m_Opening.session->paletted[1] = 1;
+                    Session_ResetCharacters(m_Opening.session);
                     M_Box(M_BOX_VERSUS);
                     break;
                 }

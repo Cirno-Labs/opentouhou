@@ -121,3 +121,92 @@ SESSION_ROUTE Session_NextScene(SESSION *const session)
     }
     return SESSION_NEXT_BATTLE;
 }
+
+void Session_Reseed(SESSION *const session, const uint32_t seed)
+{
+    session->seed = seed;
+}
+
+void Session_AdvanceSeed(SESSION *const session)
+{
+    session->seed++;
+}
+
+void Session_ResetCharacters(SESSION *const session)
+{
+    session->paletted[0] = session->paletted[1] = 1;
+}
+
+void Session_SwitchPalette(
+    SESSION *const session, const uint8_t player, const uint8_t palette)
+{
+    session->paletted[player] += palette == 0 ? 1 : -1;
+}
+
+bool Session_FlipFastTitle(SESSION *const session)
+{
+    const bool fast = session->fast_title;
+    session->fast_title = !fast;
+    return fast;
+}
+
+void Session_RecordWinner(SESSION *const session, const uint8_t winner)
+{
+    session->winner = winner;
+}
+
+void Session_AddLife(SESSION *const session)
+{
+    session->lives++;
+}
+
+void Session_LoseLife(SESSION *const session)
+{
+    session->lives--;
+}
+
+void Session_UseCredit(SESSION *const session)
+{
+    session->credits--;
+}
+
+void Session_Continue(SESSION *const session)
+{
+    session->stage--;
+    session->lives = 2;
+}
+
+void Session_ChangeRank(SESSION *const session, const int8_t delta)
+{
+    session->options.rank = (session->options.rank + 4 + delta) % 4;
+}
+
+void Session_ToggleMusic(SESSION *const session)
+{
+    session->options.music = session->options.music == 0 ? 1 : 0;
+}
+
+void Session_ShowScores(SESSION *const session, const bool view)
+{
+    session->show_scores = view;
+    if (view) {
+        session->stage = 255;
+    }
+}
+
+void Session_AdvanceStage(SESSION *const session)
+{
+    session->stage++;
+}
+
+void Session_FinishStory(SESSION *const session)
+{
+    session->stage = 99;
+}
+
+void Session_CancelVersus(SESSION *const session)
+{
+    if (session->mode >= SESSION_VERSUS_CPU) {
+        session->mode = SESSION_NONE;
+    }
+}
