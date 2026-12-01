@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/battle.h"
+#include "th03/gameplay.h"
 
 #include "core/base/arena.h"
 #include "core/text/font_registry.h"
@@ -83,9 +83,9 @@ TEST(
     Arena_Init(&arena, "battle assets", 16 * 1024 * 1024);
     TEXT_FONT font;
     M_Font(&font);
-    BATTLE_ASSETS assets;
+    GAMEPLAY_ASSETS assets;
     CHECK(Result_Ignore(
-        Battle_LoadAssets(files, &font, Arena_Allocator(&arena), &assets)));
+        Gameplay_Load(files, &font, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     for (uint8_t i = 0; i < 18; i++) {
         CHECK_EQ_INT(assets.players[i].count, 9);
@@ -125,9 +125,9 @@ TEST(rejects_invalid_late_palette_banks_common_patterns_and_formation_extents)
         Arena_Init(&arena, "invalid battle assets", 16 * 1024 * 1024);
         TEXT_FONT font;
         M_Font(&font);
-        BATTLE_ASSETS assets;
+        GAMEPLAY_ASSETS assets;
         CHECK(!Result_Ignore(
-            Battle_LoadAssets(files, &font, Arena_Allocator(&arena), &assets)));
+            Gameplay_Load(files, &font, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
         Fonts_Close(&font);
         Arena_Free(&arena);

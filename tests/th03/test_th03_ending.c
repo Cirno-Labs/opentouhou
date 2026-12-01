@@ -68,6 +68,20 @@ void Audio_PlayEffectNow(const uint8_t id)
 {
 }
 
+static void M_Assets(const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    const SPRITE_PIXEL *const pixels =
+        Allocator_AllocZ(allocator, 16 * 16 * sizeof(SPRITE_PIXEL));
+    for (size_t i = 0; i < 12; i++) {
+        out->pictures[i] = (SPRITE_BANK) { 16, 16, 1, pixels };
+    }
+    for (size_t i = 0; i < 10; i++) {
+        out->digits[i].advance = 16;
+    }
+    out->unit.advance = 16;
+}
+
 static void M_Begin(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
@@ -77,8 +91,7 @@ static void M_Begin(FIXTURE *const fixture)
     m_FadeCount = m_Starts = 0;
     Arena_Init(&fixture->arena, "Ending test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    CHECK(Result_Ignore(
-        Ending_LoadAssets(nullptr, nullptr, allocator, &fixture->assets)));
+    M_Assets(allocator, &fixture->assets);
     fixture->session.paletted[0] = 1;
     fixture->session.credits = 3;
     fixture->session.seed = 2000;

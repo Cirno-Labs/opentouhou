@@ -12,10 +12,12 @@
 
 #include "core/base/arena.h"
 
+#include <string.h>
+
 typedef struct {
     ARENA arena;
     STAGE_INTRO_ASSETS pictures;
-    BATTLE_ASSETS assets;
+    GAMEPLAY_ASSETS assets;
     WAIT_CLOCK clock;
     SESSION session;
 } FIXTURE;
@@ -43,16 +45,89 @@ void Audio_UpdateEffects(void)
 {
 }
 
+static PI_IMAGE M_Picture(
+    const ALLOCATOR *const allocator, const int32_t width, const int32_t height,
+    const uint8_t color)
+{
+    PI_IMAGE image = { .width = width, .height = height };
+    image.pixels = Allocator_Alloc(allocator, (size_t)width * height);
+    memset(image.pixels, color, (size_t)width * height);
+    image.palette[0] = (GFX_COLOR) { 0x50, 0x60, 0x70, 255 };
+    return image;
+}
+
+static void M_Pictures(
+    const ALLOCATOR *const allocator, STAGE_INTRO_ASSETS *const assets)
+{
+    for (size_t i = 0; i < 6; i++) {
+        assets->backgrounds[i] =
+            M_Picture(allocator, 640, i == 0 ? 400 : 96, (uint8_t)(i + 2));
+    }
+    assets->frame = M_Picture(allocator, 640, 48, 3);
+    for (size_t i = 0; i < 5; i++) {
+        assets->enemies[i] = M_Picture(allocator, 640, 192, 4);
+    }
+    for (size_t i = 0; i < 18; i++) {
+        assets->shots[i][0] = M_Picture(allocator, 320, 16, 1);
+        const int32_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
+        assets->shots[i][1] = M_Picture(allocator, 320, height, 2);
+    }
+    assets->numbers = (SPRITE_BANK) {
+        32, 34, 10,
+        Allocator_AllocZ(allocator, 32 * 34 * 10 * sizeof(SPRITE_PIXEL))
+    };
+}
+
+static BFNT M_Patterns(
+    const ALLOCATOR *const allocator, const int32_t width, const int32_t height,
+    const int32_t count)
+{
+    return (BFNT) {
+        .width = width,
+        .height = height,
+        .count = count,
+        .bits_per_pixel = 4,
+        .pixels = Allocator_AllocZ(allocator, (size_t)width * height * count),
+    };
+}
+
+static void M_Assets(
+    const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    for (uint8_t i = 0; i < 18; i++) {
+        out->players[i] = M_Patterns(allocator, 32, 32, 9);
+        out->bombs[i] = (SPRITE_BANK) {
+            288, 184, 1,
+            Allocator_AllocZ(allocator, 288 * 184 * sizeof(SPRITE_PIXEL))
+        };
+        out->portraits[i] = (SPRITE_BANK) {
+            288, 184, 1,
+            Allocator_AllocZ(allocator, 288 * 184 * sizeof(SPRITE_PIXEL))
+        };
+    }
+    out->loss = M_Patterns(allocator, 64, 32, 4);
+    out->round = M_Patterns(allocator, 32, 16, 22);
+    out->rings = M_Patterns(allocator, 32, 16, 16);
+    for (uint16_t i = 0; i < 256; i++) {
+        out->gaiji[i].advance = 16;
+    }
+    const uint8_t *const script = Allocator_AllocZ(allocator, 1);
+    out->formations.count = 2;
+    for (uint8_t i = 0; i < 2; i++) {
+        out->formations.items[i].count = 1;
+        out->formations.items[i].scripts[0] = (ENEMY_SCRIPT) { script, 1 };
+    }
+}
+
 static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
 {
     m_MusicStarts = 0;
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    CHECK(Result_Ignore(StageIntro_LoadAssets(
-        nullptr, nullptr, allocator, &fixture->pictures)));
-    CHECK(Result_Ignore(
-        Battle_LoadAssets(nullptr, nullptr, allocator, &fixture->assets)));
+    M_Pictures(allocator, &fixture->pictures);
+    M_Assets(allocator, &fixture->assets);
     Video_Init(allocator);
     Palette_Init();
     Text_InitRam();
@@ -69,6 +144,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     CHECK(Result_Ignore(Gameplay_Begin(
         &fixture->session, &fixture->pictures, &fixture->assets,
         &fixture->pictures.enemies[0], &fixture->clock)));
+    CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
     CHECK_EQ_INT(m_MusicStarts, 1);
     m_PauseBeeps = m_WarningBeeps = 0;
 }

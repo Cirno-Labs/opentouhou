@@ -1,20 +1,28 @@
-#include "th03/assets/ending.h"
+#include "th03/screens/ending.h"
+
+#include "tests/th03/fakes/fake.h"
 
 #include <string.h>
 
-RESULT Ending_LoadAssets(
+RESULT Ending_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
+    Fake_Called("Ending_Load");
     memset(out, 0, sizeof(*out));
-    const SPRITE_PIXEL *const pixels =
-        Allocator_AllocZ(allocator, 16 * 16 * sizeof(SPRITE_PIXEL));
-    for (size_t i = 0; i < 12; i++) {
-        out->pictures[i] = (SPRITE_BANK) { 16, 16, 1, pixels };
-    }
-    for (size_t i = 0; i < 10; i++) {
-        out->digits[i].advance = 16;
-    }
-    out->unit.advance = 16;
     return OK;
+}
+
+void Ending_Begin(
+    const ENDING_ASSETS *const assets, const CUTSCENE_SCRIPT *const story,
+    const SESSION *const session, WAIT_CLOCK *const clock)
+{
+    Fake_Called("Ending_Begin");
+    fake_Screens.script = story->count;
+}
+
+ENDING_EVENTS Ending_Update(const INPUT_FRAME *const input)
+{
+    Fake_Called("Ending_Update");
+    return fake_Screens.ending;
 }

@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/selection.h"
+#include "th03/screens/selection.h"
 
 #include "core/base/arena.h"
 
@@ -66,8 +66,8 @@ TEST(loads_selection_resources_into_allocator_owned_storage)
     ARENA arena;
     Arena_Init(&arena, "selection assets", 8 * 1024 * 1024);
     SELECTION_ASSETS assets;
-    CHECK(Result_Ignore(
-        Selection_LoadAssets(files, Arena_Allocator(&arena), &assets)));
+    CHECK(
+        Result_Ignore(Selection_Load(files, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(assets.palette[0].red, 17);
     CHECK_EQ_INT(assets.palette[0].green, 34);
@@ -102,7 +102,7 @@ TEST(rejects_short_palette_wrong_bank_geometry_and_truncated_planes)
         Arena_Init(&arena, "invalid selection assets", 8 * 1024 * 1024);
         SELECTION_ASSETS assets;
         CHECK(!Result_Ignore(
-            Selection_LoadAssets(files, Arena_Allocator(&arena), &assets)));
+            Selection_Load(files, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
         Arena_Free(&arena);
         Mem_Free(directory);

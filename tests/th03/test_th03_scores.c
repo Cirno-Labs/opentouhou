@@ -48,6 +48,29 @@ bool Audio_SongFaded(void)
     return m_Faded;
 }
 
+static void M_Assets(const ALLOCATOR *const allocator, SCORES_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->background.width = 640;
+    out->background.height = 400;
+    out->background.pixels = Allocator_AllocZ(allocator, 640 * 400);
+    for (size_t rank = 0; rank < 4; rank++) {
+        SPRITE_BANK *const bank = &out->ranks[rank];
+        bank->width = 320;
+        bank->height = 88;
+        bank->count = 1;
+        bank->pixels =
+            Allocator_AllocZ(allocator, 320 * 88 * sizeof(SPRITE_PIXEL));
+    }
+    for (size_t bank = 0; bank < 2; bank++) {
+        BFNT *const font_bank = &out->alphabet[bank];
+        font_bank->width = font_bank->height = 32;
+        font_bank->count = 49;
+        font_bank->bits_per_pixel = 4;
+        font_bank->pixels = Allocator_AllocZ(allocator, 32 * 32 * 49);
+    }
+}
+
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
@@ -55,8 +78,7 @@ static void M_Init(FIXTURE *const fixture)
     m_Faded = false;
     Arena_Init(&fixture->arena, "TH03 scores test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    CHECK(Result_Ignore(
-        Scores_LoadAssets(nullptr, nullptr, allocator, &fixture->assets)));
+    M_Assets(allocator, &fixture->assets);
     memset((uint8_t *)fixture->assets.background.pixels, 2, 640 * 400);
     for (size_t bank = 0; bank < 2; bank++) {
         uint8_t *const glyphs =
@@ -319,18 +341,36 @@ TEST(eighth_character_and_simultaneous_backspace_keep_all_eight_letters)
     Arena_Free(&fixture.arena);
 }
 
+// clang-format off
+static const char *const m_CharacterNames[] = {
+    "REIMU   ",
+    "MIMA    ",
+    "MARISA  ",
+    "ELEN    ",
+    "KOTOHIME",
+    "KANA    ",
+    "RIKAKO  ",
+    "CHIYURI ",
+    "YUMEMI  ",
+};
+// clang-format on
+
 TEST(eight_identical_letters_use_the_compiled_character_name)
 {
-    FIXTURE fixture;
-    M_Init(&fixture);
-    M_Run(&fixture, 2000);
-    fixture.session.paletted[0] = 9;
-    M_Entry(&fixture);
-    for (size_t letter = 0; letter < 8; letter++) {
-        M_Key(&fixture, GAME_KEY_SHOT);
+    for (uint8_t character = 0; character < 9; character++) {
+        FIXTURE fixture;
+        M_Init(&fixture);
+        M_Run(&fixture, 2000);
+        fixture.session.paletted[0] = character * 2 + 1;
+        M_Entry(&fixture);
+        for (size_t letter = 0; letter < 8; letter++) {
+            M_Key(&fixture, GAME_KEY_SHOT);
+        }
+        CHECK_EQ_STR(
+            fixture.scores.sections[0].records[0].name,
+            m_CharacterNames[character]);
+        Arena_Free(&fixture.arena);
     }
-    CHECK_EQ_STR(fixture.scores.sections[0].records[0].name, "KOTOHIME");
-    Arena_Free(&fixture.arena);
 }
 
 TEST(direction_repeat_begins_at_32_and_question_blocks_vertical_moves)

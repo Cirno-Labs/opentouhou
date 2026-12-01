@@ -1,30 +1,34 @@
-#include "th03/assets/cutscene.h"
+#include "th03/screens/cutscene.h"
+
+#include "tests/th03/fakes/fake.h"
 
 #include <string.h>
 
-static CUTSCENE_SCRIPT M_Script(
-    const ALLOCATOR *const allocator, const uint16_t tone)
-{
-    CUTSCENE_COMMAND *const commands =
-        Allocator_AllocZ(allocator, 3 * sizeof(*commands));
-    commands[0].kind = CUTSCENE_TONE;
-    commands[0].value = tone;
-    commands[1].kind = CUTSCENE_DELAY;
-    commands[1].value = 16;
-    commands[2].kind = CUTSCENE_END;
-    return (CUTSCENE_SCRIPT) { commands, 3 };
-}
+RESULT Cutscene_Load(
 
-RESULT Cutscene_LoadAssets(
     VFS *const files, const TEXT_FONT *const font, const TEXT_GLYPH gaiji[256],
     const ALLOCATOR *const allocator, CUTSCENE_ASSETS *const out)
 {
+    Fake_Called("Cutscene_Load");
     memset(out, 0, sizeof(*out));
-    for (size_t character = 0; character < 9; character++) {
-        out->dialogue[character][0] = M_Script(allocator, 10 + character * 2);
-        out->dialogue[character][1] = M_Script(allocator, 11 + character * 2);
-        out->endings[character] = M_Script(allocator, 30 + character);
+    for (int32_t character = 0; character < 9; character++) {
+        out->dialogue[character][0].count = 100 + character * 2;
+        out->dialogue[character][1].count = 101 + character * 2;
+        out->endings[character].count = 30 + character;
     }
-    out->bonus = M_Script(allocator, 40);
+    out->bonus.count = 40;
     return OK;
+}
+
+void Cutscene_Begin(
+    const CUTSCENE_SCRIPT *const script, WAIT_CLOCK *const clock)
+{
+    Fake_Called("Cutscene_Begin");
+    fake_Screens.script = script->count;
+}
+
+CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
+{
+    Fake_Called("Cutscene_Update");
+    return fake_Screens.cutscene;
 }

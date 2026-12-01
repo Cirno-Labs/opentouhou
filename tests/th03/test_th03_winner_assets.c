@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/winner.h"
+#include "th03/screens/winner.h"
 
 #include "core/base/arena.h"
 
@@ -77,7 +77,7 @@ TEST(loads_all_winner_captions_as_unicode_at_the_file_boundary)
     WINNER_ASSETS assets;
     m_Lines = 0;
     CHECK(Result_Ignore(
-        Winner_LoadAssets(files, nullptr, Arena_Allocator(&arena), &assets)));
+        Winner_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
     CHECK_EQ_INT(m_Lines, 297);
     CHECK_EQ_INT(assets.logo.count, 5);
     CHECK_EQ_INT(assets.final_logo.count, 1);
@@ -98,8 +98,8 @@ TEST(rejects_incomplete_banks_palettes_messages_and_cp932_sequences)
         ARENA arena;
         Arena_Init(&arena, "winner assets", 2 * 1024 * 1024);
         WINNER_ASSETS assets;
-        CHECK(!Result_Ignore(Winner_LoadAssets(
-            files, nullptr, Arena_Allocator(&arena), &assets)));
+        CHECK(!Result_Ignore(
+            Winner_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
         Arena_Free(&arena);
         Mem_Free(directory);

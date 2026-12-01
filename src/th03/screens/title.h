@@ -3,7 +3,7 @@
 // Owns the scrolling title reveal and its fast return fade. Asset loads
 // precede the scene; updates resume through the shared reference clock.
 
-#include "th03/assets/opening.h"
+#include "th03/screens/opening.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 

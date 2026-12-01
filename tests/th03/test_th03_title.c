@@ -56,7 +56,9 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     M_Init(&arena, &assets);
     SESSION session = {};
     WAIT_CLOCK clock = {};
+    Video_SetMode(VIDEO_200_LINES);
     Title_Begin(&assets, &session, &clock);
+    CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
     CHECK_EQ_INT(m_AudioCount, 2);
     CHECK_EQ_INT(m_Audio[0], 0);
     CHECK_EQ_INT(m_Audio[1], 1);
@@ -103,7 +105,9 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
     M_Init(&arena, &assets);
     SESSION session = { .fast_title = true };
     WAIT_CLOCK clock = {};
+    Video_SetMode(VIDEO_200_LINES);
     Title_Begin(&assets, &session, &clock);
+    CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
     CHECK_EQ_INT(m_AudioCount, 3);
     CHECK_EQ_INT(m_Audio[0], 0);
     CHECK_EQ_INT(m_Audio[1], 1);
