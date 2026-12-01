@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the forty enemy slots and both players' formation cursors.
+// Runs the forty enemy slots and both players' formation cursors.
 // Script updates use player centers from before the current tick's
 // player movement.
 
@@ -29,8 +29,8 @@ typedef struct {
 // the selected index. A miss has index 255.
 ENEMY_TARGET Enemies_FindTarget(uint8_t player);
 
-// Validates scripts and clears state for a new battle. Borrows the
-// formations until the next Begin; on failure, holds none.
+// Validates scripts and clears state for a new battle. Reads
+// formations until the next Begin; on failure, keeps no pointer to them.
 RESULT Enemies_Begin(const FORMATIONS *formations);
 
 // Frees slots without clearing their payloads; rebuilds formation rings

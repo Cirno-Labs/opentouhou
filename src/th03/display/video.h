@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns indexed graphics pages. Drawing uses physical rows; 200-line
+// Keeps indexed graphics pages. Drawing uses physical rows; 200-line
 // scanout doubles each row without changing the stored pages.
 
 #include "core/base/memory.h"
@@ -27,7 +27,7 @@ typedef struct {
 
 extern const VIDEO *const g_Video;
 
-// Allocates zeroed pages owned by allocator, including the hidden tails.
+// Allocates zeroed pages from allocator, including the hidden tails.
 void Video_Init(const ALLOCATOR *allocator);
 void Video_AccessPage(uint8_t page);
 void Video_ShowPage(uint8_t page);

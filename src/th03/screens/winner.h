@@ -25,7 +25,7 @@ typedef struct {
 } WINNER_EVENTS;
 
 // Loads winner logos, palettes and fixed-width message blocks.
-// External CP932 is decoded and resolved into native text masks here.
+// Decodes external CP932 text into native text masks.
 RESULT Winner_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     WINNER_ASSETS *out);

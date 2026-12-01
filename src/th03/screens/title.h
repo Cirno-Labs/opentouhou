@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the scrolling title reveal and its fast return fade. Asset loads
+// Runs the scrolling title reveal and its fast return fade. Asset loads
 // precede the scene; updates resume through the shared reference clock.
 
 #include "th03/session.h"

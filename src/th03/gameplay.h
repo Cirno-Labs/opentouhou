@@ -52,12 +52,12 @@ typedef struct {
 } GAMEPLAY_EVENTS;
 
 // Loads the battle banks for all eighteen palette selections. The
-// allocator owns all storage, including partial loads.
+// allocator keeps all storage, including partial loads.
 RESULT Gameplay_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);
 
-// Starts a battle, borrowing the assets and the session until it ends.
+// Starts a battle that uses the assets and the session until it ends.
 RESULT Gameplay_Begin(
     SESSION *session, const STAGE_INTRO_ASSETS *pictures,
     const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy, WAIT_CLOCK *clock);

@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns all nine charge-shot families and their shared Reimu hit cadence.
+// Runs all nine charge-shot families and their shared Reimu hit cadence.
 
 #include "th03/random.h"
 
@@ -47,7 +47,7 @@ CHARGE_RESULT Charge_Update(
     uint8_t player, MATH16_VECTOR center, const MATH16_VECTOR *boss);
 
 // Tests an inclusive box and applies the family's hit effects and random
-// hit circles. sound is -1 unless Yumemi starts its explosion here.
+// hit circles. sound is -1 unless the hit starts Yumemi's explosion.
 CHARGE_HIT Charge_Hit(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius,
     uint16_t result_frame, RANDOM *random, int16_t foreground_shift);

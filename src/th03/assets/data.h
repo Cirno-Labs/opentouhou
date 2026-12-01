@@ -38,7 +38,7 @@ typedef struct {
     PMD_EFFECTS *effects;
 } MUSIC_ASSETS;
 
-// Mounts both archives only after both directories validate. The VFS owns
+// Mounts both archives only after both directories validate. The VFS keeps
 // their readers; a failed mount leaves its namespace unchanged.
 RESULT Data_MountArchives(VFS *files);
 

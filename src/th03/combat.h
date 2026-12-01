@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the two chain rings and fireballs. Explosion queries apply all
+// Runs the two chain rings and fireballs. Explosion queries apply all
 // matching chains immediately, including allocations into later slots.
 
 #include "th03/playfield.h"

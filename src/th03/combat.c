@@ -469,8 +469,8 @@ void Combat_HitEnemies(RANDOM *const random, const COMBAT_INPUT *const input)
 
 void Combat_HitFireballs(RANDOM *const random, const COMBAT_INPUT *const input)
 {
-    // Ordinary enemy blits leave the stack's high byte, 15, here. It
-    // selects an Extra charge until the first explosion hit.
+    // slot starts as 15, the stack byte that ordinary enemy blits leave.
+    // It selects an Extra charge until the first explosion hit.
     uint8_t slot = 15;
     m_Combat.red_fireball = true;
     for (int16_t i = 23; i >= 0; i--) {

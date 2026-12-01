@@ -43,8 +43,8 @@ void Hud_BeginRound(SESSION_MODE mode, uint8_t number);
 bool Hud_IsIntroActive(void);
 void Hud_UpdateIntro(RANDOM *random);
 
-// Uses the 22 decoded 32x16 cells of ROUND.BF2. Preserves draw-owned
-// banner changes; skipped battle draws must skip this call.
+// Uses the 22 decoded 32x16 cells of ROUND.BF2. Keeps the banner
+// changes made on drawn frames; skipped battle draws must skip this call.
 void Hud_DrawIntro(const BFNT *patterns);
 
 // Writes both bottom-row attack levels using the current Gauge state.

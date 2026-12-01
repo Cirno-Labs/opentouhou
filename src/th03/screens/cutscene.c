@@ -67,16 +67,6 @@ typedef struct {
     uint8_t box[480 * 64];
 } CUTSCENE;
 
-static CUTSCENE m_Cutscene;
-static const uint16_t m_Masks[4][4] = {
-    { 0, 0x1111, 0, 0x4444 },
-    { 0x8888, 0x1111, 0x2222, 0x4444 },
-    { 0xaaaa, 0x5555, 0xaaaa, 0x5555 },
-    { 0xeeee, 0x7777, 0xbbbb, 0xdddd },
-};
-
-static const CLIP m_Screen = { 0, 0, 639, 399 };
-
 typedef struct {
     char name[13];
     PI_IMAGE *image;
@@ -95,6 +85,16 @@ typedef struct {
     uint16_t number_default;
     bool carry;
 } SCRIPT_LOADER;
+
+static CUTSCENE m_Cutscene;
+static const uint16_t m_Masks[4][4] = {
+    { 0, 0x1111, 0, 0x4444 },
+    { 0x8888, 0x1111, 0x2222, 0x4444 },
+    { 0xaaaa, 0x5555, 0xaaaa, 0x5555 },
+    { 0xeeee, 0x7777, 0xbbbb, 0xdddd },
+};
+
+static const CLIP m_Screen = { 0, 0, 639, 399 };
 
 static uint8_t M_Peek(READER *const reader)
 {

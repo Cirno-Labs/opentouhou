@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns both BCD scores, combo totals and records, and the two story
+// Keeps both BCD scores, combo totals and records, and the two story
 // extends. Combo expiry and extends advance only on actual battle draws.
 
 #include "th03/assets/fonts.h"

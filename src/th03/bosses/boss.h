@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the shared Boss fight, both character templates and retained patterns.
+// Runs the shared Boss fight, both character templates and retained patterns.
 
 #include "th03/combat.h"
 #include "th03/display/draw.h"
@@ -91,7 +91,7 @@ const MATH16_VECTOR *Boss_GetTarget(uint8_t player);
 
 // Draws one player's boss from its extra-attack sheet (EX.PI) and the
 // enemy sheet (EN2.PI), then advances the animation, explosion rewards
-// and boss ownership that change only when a frame is drawn.
+// and Boss release, which change only when a frame is drawn.
 void Boss_Draw(
     uint8_t player, const PI_IMAGE *extra, const PI_IMAGE *frame,
     const BOSS_INPUT *input);

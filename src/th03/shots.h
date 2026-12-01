@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the shared pool of 32 ordinary shot pairs. Movement and hit tests
+// Runs the shared pool of 32 ordinary shot pairs. Movement and hit tests
 // run during updates; sprite animation advances only on actual draws.
 
 #include "pc98/zun/math16.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns Music Room input, comments, page flips and polygon motion.
+// Runs Music Room input, comments, page flips and polygon motion.
 
 #include "th03/assets/fonts.h"
 #include "th03/input.h"

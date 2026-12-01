@@ -11,9 +11,6 @@
 #define MAP_SIZE (MAP_COLUMNS * MAP_HEIGHT)
 #define MAP_BASE 0x4ba0
 
-static uint8_t m_Maps[2 * MAP_SIZE];
-static MATH16_VECTOR m_LastHit;
-
 // The CPU players' collision scan reads past the maps into the rest of the
 // original data segment. These offsets into that segment and the values
 // at them reproduce every byte the scan reaches.
@@ -41,6 +38,9 @@ enum {
     DS_STRING_ERRORS = 0x10dc,
     DS_PROGRAM_SEARCH = 0x1136,
 };
+
+static uint8_t m_Maps[2 * MAP_SIZE];
+static MATH16_VECTOR m_LastHit;
 
 static const uint16_t m_RuntimeWord = 4;
 static const uint16_t m_HeapGranules = 158;

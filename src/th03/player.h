@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns both players' health, weapons and Hyper state and shared velocity.
+// Tracks both players' health, weapons, Hyper state and shared velocity.
 // Each frame, a human or CPU strategy controls each player.
 
 #include "th03/playfield.h"

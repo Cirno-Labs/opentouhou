@@ -26,7 +26,7 @@ typedef struct {
     uint16_t stride;
 } SPRITE_VIEW;
 
-// Gives the allocator ownership of the pixels; malformed headers allocate
+// Allocates the pixels from allocator; malformed headers allocate
 // nothing. MRS alpha drawing skips an entire 32-pixel group with no mask bits.
 RESULT Sprites_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);

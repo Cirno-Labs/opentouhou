@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the one shared battle background selected by the right character.
+// Draws the one shared battle background selected by the right character.
 
 #include "th03/random.h"
 
