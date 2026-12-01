@@ -1,12 +1,12 @@
 #pragma once
 
-// Owns the nine Gauge patterns, attack levels and shared Boss routing.
+// Runs the nine Gauge patterns and attack levels and routes the Boss.
 
 #include "th03/extra.h"
 
 #include "core/gfx/types.h"
 
-// Supplies the routing facts consumed by one Boss owner.
+// Reports who launched the Boss, at which level, and whether it is asked for.
 typedef struct {
     uint8_t launcher;
     uint8_t level;
@@ -78,10 +78,10 @@ void Gauge_LaunchBoss(uint8_t player);
 // Raises the Boss level and resets the threshold unless a reversal waits.
 void Gauge_DefeatBoss(uint8_t player);
 
-// Releases ownership after the drawn explosion, retaining the threshold.
+// Clears the Boss launcher after the drawn explosion, keeping the threshold.
 void Gauge_FinishBoss(void);
 
-// Releases ownership and restores the initial threshold after falling.
+// Clears the Boss launcher and restores the initial threshold after a fall.
 void Gauge_FallBoss(void);
 
 // Reports the latest warning and active pulse facts without consuming them.

@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the 80x25 text overlay independently of graphics page and mode.
+// Draws the 80x25 text overlay independently of graphics page and mode.
 // Stores resolved half-cell masks; each write preserves neighboring cells.
 
 #include "th03/assets/fonts.h"

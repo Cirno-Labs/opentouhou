@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns hit circles and the separate ring of twelve attack bursts. Cursors
+// Animates hit circles and the separate ring of twelve attack bursts. Cursors
 // and active animations survive retries; positions capture the foreground
 // shift at spawn.
 

@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the nine Extra-attack families and Ellen's retained trails.
+// Runs the nine Extra-attack families and Ellen's retained trails.
 
 #include "th03/bullets.h"
 #include "th03/playfield.h"
@@ -45,7 +45,7 @@ void Extra_Update(uint8_t owner, RANDOM *random, const EXTRA_INPUT *input);
 
 // Draws one owner's attacks from its shot sheet (16.PI), extra-attack
 // sheet (EX.PI) and the enemy sheet (EN2.PI). Reimu's animation advances
-// only here, once per drawn battle frame.
+// only in Extra_Draw, once per drawn battle frame.
 void Extra_Draw(
     uint8_t owner, const PI_IMAGE *normal, const PI_IMAGE *extra,
     const PI_IMAGE *frame, const int16_t foreground_shift[2]);

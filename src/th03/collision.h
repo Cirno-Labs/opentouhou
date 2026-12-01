@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns two 144x184 collision maps, with one bit per 2x2 playfield pixels.
+// Keeps two 144x184 collision maps, with one bit per 2x2 playfield pixels.
 // Coordinates are Q12.4; widths, heights and scan sizes are in map tiles.
 
 #include "pc98/zun/math16.h"

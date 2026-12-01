@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns battle pause release gates and CPU-only quit fading. The battle
+// Runs battle pause release gates and CPU-only quit fading. The battle
 // resumes its interrupted iteration after either RESUME or QUIT.
 
 #include "th03/input.h"

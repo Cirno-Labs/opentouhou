@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns character selection, serial confirmation fades and page flips.
+// Runs character selection, serial confirmation fades and page flips.
 // Input locks and the curve cycle persist until the opening process resets.
 
 #include "th03/assets/fonts.h"
@@ -35,7 +35,7 @@ typedef struct {
 } SELECTION_EVENTS;
 
 // Loads both portrait palettes and the selection panels before simulation.
-// Partial allocations remain owned by allocator.
+// The allocator keeps partial loads.
 RESULT Selection_Load(
     VFS *files, const ALLOCATOR *allocator, SELECTION_ASSETS *out);
 

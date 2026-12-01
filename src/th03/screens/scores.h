@@ -1,7 +1,7 @@
 #pragma once
 
 // Shows the selected rank's scores and qualifying name entry with fades.
-// The program owns assets and persistence after the returned save event.
+// The program keeps the assets and saves the scores on a save event.
 
 #include "th03/assets/fonts.h"
 #include "th03/assets/saves.h"

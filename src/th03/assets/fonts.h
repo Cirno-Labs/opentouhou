@@ -30,7 +30,7 @@ void Fonts_Free(TEXT_FONT *font);
 RESULT Fonts_LoadGlyph(
     const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
 
-// Resolves authored UTF-8 text into graphics glyphs owned by allocator.
+// Resolves authored UTF-8 text into graphics glyphs in allocator.
 RESULT Fonts_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);

@@ -1,7 +1,7 @@
 #pragma once
 
-// Runs the scenes and owns the session. GetView copies the
-// program observations consumed by replay.
+// Runs the scenes and keeps the session. GetView copies the program
+// state that replays observe.
 
 #include "th03/gameplay.h"
 #include "th03/input.h"

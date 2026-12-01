@@ -1,7 +1,7 @@
 #pragma once
 
 // Loads ENEDAT formations and their bounded enemy-bytecode spans. The
-// allocator owns the shared byte storage; an invalid file leaves no spans.
+// shared byte storage comes from allocator; an invalid file leaves no spans.
 
 #include "core/io/reader.h"
 

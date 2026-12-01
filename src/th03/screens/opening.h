@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns title waits, menu box transitions and OP's input/seed call order.
+// Runs title waits, menu box transitions and OP's input/seed call order.
 // The program handles the returned handoffs and keeps the loaded assets.
 
 #include "th03/assets/fonts.h"
@@ -37,7 +37,7 @@ typedef struct {
 } OPENING_EVENTS;
 
 // Loads title pictures, menu window patterns and resolved text masks.
-// The allocator owns all resource storage for the opening's lifetime.
+// Allocates all storage from allocator.
 RESULT Opening_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     OPENING_ASSETS *out);

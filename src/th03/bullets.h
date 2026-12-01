@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns the 320 bullets, shared spawn settings and 48 six-point trails.
+// Runs the 320 bullets, shared spawn settings and 48 six-point trails.
 // Spawn settings persist across players and calls, including Add's changes.
 
 #include "th03/playfield.h"

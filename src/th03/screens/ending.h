@@ -1,7 +1,6 @@
 #pragma once
 
 // Runs the character ending, Staff Roll and verdict before registration.
-// Borrows loaded assets and keeps presentation and snow state private.
 
 #include "th03/assets/fonts.h"
 #include "th03/assets/sprites.h"

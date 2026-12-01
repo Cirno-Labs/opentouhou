@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns scene music and sound-effect priority over the PMD driver.
+// Plays scene music and sound effects by priority over the PMD driver.
 // Native music uses FM; effects remain available while music is off.
 
 #include "th03/assets/data.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-// Owns all nine Bomb controllers and their shared animation state, which
+// Runs all nine Bomb controllers and their shared animation state, which
 // survives round retries until the active controller expires.
 
 #include "th03/assets/sprites.h"
@@ -21,14 +21,15 @@ void Bomb_Init(const uint8_t characters[2]);
 bool Bomb_IsActive(uint8_t player);
 
 // Requests initialization on the next Update, retaining the previous frame
-// for any intervening draw. Player owns stock, protection and Hyper rules.
+// for any intervening draw. Player applies stock, protection and Hyper.
 void Bomb_Activate(uint8_t player);
 
 // Advances one player's controller. The loaded enemy palette supplies the
 // original field color restored at frame 180.
 void Bomb_Update(uint8_t player, RANDOM *random, const GFX_COLOR palette[16]);
 
-// Runs draw-owned palette, shake, sound and RNG changes before drawing.
+// Runs the palette, shake, sound and RNG changes of drawn frames, then
+// draws.
 // Kotohime uses a deterministic fade instead of an uninitialized color.
 void Bomb_Draw(
     uint8_t player, const BOMB_IMAGES *images, RANDOM *random,
