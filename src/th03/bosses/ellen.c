@@ -172,7 +172,7 @@ static void M_Strips(
         const uint8_t i = (frame + 9 - j) % 9;
         Boss_Put(
             tick, extra, 128, m_StripOffsets[i], 96, m_StripHeights[i] / 2,
-            Boss_ScreenX(tick, boss->state.center.x) - 48,
+            Boss_GetScreenX(tick, boss->state.center.x) - 48,
             Math16_ToPixel(boss->state.center.y) + m_StripOffsets[i] - 40, -1,
             DRAW_REPLACE, 0xffff);
     }
@@ -192,7 +192,7 @@ static void M_Draw(
             for (uint8_t j = 0; j < 8; j++, angle += 32) {
                 Boss_PutCentered(
                     tick, extra, 96 - i * 32, 0, 32, 16,
-                    Boss_Orbit(
+                    Boss_GetOrbitPoint(
                         s->center, angle,
                         Math16_Wrap((200 - boss->frame * 2) * 16)),
                     0);

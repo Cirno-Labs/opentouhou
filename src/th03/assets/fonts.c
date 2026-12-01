@@ -120,7 +120,7 @@ RESULT Fonts_LoadText(
     return OK;
 }
 
-uint16_t Fonts_TramRow(
+uint16_t Fonts_GetTramRow(
     const TEXT_FONT *const font, const uint16_t selector, const bool wide,
     const uint8_t row)
 {

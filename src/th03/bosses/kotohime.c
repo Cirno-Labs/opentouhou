@@ -26,7 +26,7 @@ static void M_Emit(BOSS_FIGHT *boss, const BOSS_TICK *tick, bool randomize)
         }
         Bullets_SetOrigin(
             other,
-            Boss_Orbit(
+            Boss_GetOrbitPoint(
                 s->center,
                 (uint8_t)(i * 256 / boss->parameters[KOTOHIME_RING_COUNT]
                           + s->move_phase),
@@ -129,7 +129,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                           + i * 256 / boss->parameters[KOTOHIME_RING_COUNT]);
             Bullets_SetOrigin(
                 other,
-                Boss_Orbit(s->center, angle, Math16_Wrap(s->effect_radius)));
+                Boss_GetOrbitPoint(
+                    s->center, angle, Math16_Wrap(s->effect_radius)));
             for (uint16_t j = 0; j < boss->parameters[KOTOHIME_RAYS]; ++j) {
                 Bullets_SetAngle(
                     (uint8_t)(64 + angle
@@ -186,7 +187,7 @@ static void M_Ring(
     for (uint8_t i = 0; i < count; i++) {
         Boss_PutCentered(
             tick, extra, 16, mode == 2 && boss->frame % 4 < 2 ? 80 : 16, 32, 16,
-            Boss_Orbit(
+            Boss_GetOrbitPoint(
                 boss->state.center, (uint8_t)(i * 256 / count + phase), radius),
             0);
     }

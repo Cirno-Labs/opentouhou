@@ -100,13 +100,13 @@ TEST(offensive_hits_draw_bomb_rng_only_at_or_below_charge_limit)
     for (uint8_t player = 0; player < 2; player++) {
         RANDOM random = M_Begin(0);
         M_Charge(player, &random, 1280);
-        Collision_Rectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
+        Collision_MarkRectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
         CHECK_EQ_INT(M_Control(player, &random, &input), m_Incoming);
         CHECK(Bomb_IsActive(player));
         CHECK_EQ_INT(random.cursor, 175);
         random = M_Begin(0);
         M_Charge(player, &random, 1312);
-        Collision_Rectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
+        Collision_MarkRectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
         CHECK_EQ_INT(M_Control(player, &random, &input), 0);
         CHECK(!Bomb_IsActive(player));
         CHECK_EQ_INT(random.cursor, 174);
@@ -116,7 +116,7 @@ TEST(offensive_hits_draw_bomb_rng_only_at_or_below_charge_limit)
 TEST(protection_skips_the_collision_queries)
 {
     RANDOM random = M_Begin(0);
-    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
+    Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
     CHECK(!Player_UseBomb(0, &m_Session, 0));
     CHECK(Player_IsProtected(0));
     const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
@@ -131,7 +131,7 @@ TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
     const PLAYER_INPUT input = { .result_frame = 28, .palette_tone = 100 };
     RANDOM random = M_Begin(1000);
     Target_Select(0, &boss);
-    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
+    Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
     CHECK_EQ_INT(M_Control(0, &random, &input), GAME_KEY_SHOT);
     CHECK(Bomb_IsActive(0));
     CHECK_EQ_INT(Target_TakeFormation(), 0);
@@ -140,7 +140,7 @@ TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
     random = M_Begin(1000);
     M_Charge(0, &random, 1056);
     Target_Select(0, &boss);
-    Collision_Rectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
+    Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
     CHECK_EQ_INT(M_Control(0, &random, &input), 0);
     CHECK(!Bomb_IsActive(0));
     M_CheckCenter(0, 2304, 5376);

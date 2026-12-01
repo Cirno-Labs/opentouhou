@@ -125,7 +125,7 @@ static void M_Measure(
 {
     m_Winner.phase = phase;
     Wait_Measure(
-        &m_Winner.wait, m_Winner.clock, measure, Audio_MusicOn(), fallback);
+        &m_Winner.wait, m_Winner.clock, measure, Audio_IsMusicOn(), fallback);
 }
 
 void Winner_Begin(
@@ -135,8 +135,8 @@ void Winner_Begin(
 {
     memset(&m_Winner, 0, sizeof(m_Winner));
     ASSERT(session->winner < 2);
-    const int32_t character = Session_Character(played[session->winner]);
-    const int32_t loser = Session_Character(played[session->winner ^ 1]);
+    const int32_t character = Session_GetCharacter(played[session->winner]);
+    const int32_t loser = Session_GetCharacter(played[session->winner ^ 1]);
     ASSERT(character >= 0 && loser >= 0);
     m_Winner.assets = assets;
     m_Winner.portraits = portraits;
@@ -191,7 +191,7 @@ WINNER_EVENTS Winner_Update(const INPUT_FRAME *const input)
         case WINNER_FLASH:
             if (!Wait_Ready(
                     &m_Winner.wait, m_Winner.clock, false,
-                    Audio_SongMeasure())) {
+                    Audio_GetSongMeasure())) {
                 return events;
             }
             if (m_Winner.phase == WINNER_FIRST_MEASURE) {

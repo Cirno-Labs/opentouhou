@@ -42,12 +42,12 @@ void Audio_FadeSong(const uint8_t speed)
     m_Fades++;
 }
 
-bool Audio_MusicOn(void)
+bool Audio_IsMusicOn(void)
 {
     return m_Music;
 }
 
-uint16_t Audio_SongMeasure(void)
+uint16_t Audio_GetSongMeasure(void)
 {
     return m_Measure;
 }

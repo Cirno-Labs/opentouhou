@@ -144,7 +144,7 @@ static void M_SpendBomb(void)
 static void M_HurtToThree(void)
 {
     for (int16_t x = 0; x < 144; x++) {
-        Collision_Vertical(0, (MATH16_VECTOR) { x * 32, 0 }, 0);
+        Collision_MarkColumn(0, (MATH16_VECTOR) { x * 32, 0 }, 0);
     }
     for (size_t i = 0; i < 3; i++) {
         const PLAYER_HIT hit = Player_CheckHit(0, &m_Session, 0, 100, 0, false);
@@ -241,7 +241,7 @@ TEST(cpu_spends_its_last_bomb_before_the_low_health_charge_decision)
     M_FillGauge();
     CHECK(!Player_IsProtected(0));
     m_Session.cpu[0] = true;
-    Collision_Rectangle(0, Player_GetCenter(0), 6, 6);
+    Collision_MarkRectangle(0, Player_GetCenter(0), 6, 6);
     M_Tick(0);
     CHECK(Bomb_IsActive(0));
     CHECK_EQ_INT(Player_GetHud(0).bombs, 0);
@@ -270,7 +270,7 @@ TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
     M_FillGauge();
     CHECK(M_Tick(GAME_KEY_BOMB).damage_all);
     for (int16_t x = 0; x < 144; x++) {
-        Collision_Vertical(0, (MATH16_VECTOR) { x * 32, 0 }, 0);
+        Collision_MarkColumn(0, (MATH16_VECTOR) { x * 32, 0 }, 0);
     }
     CHECK(!Player_CheckHit(0, &m_Session, 0, 100, 0, false).hit);
     m_Session.cpu[0] = true;

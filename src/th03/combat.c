@@ -355,7 +355,7 @@ void Combat_UpdateFireballs(const bool bombs[2])
                 continue;
             }
             effect->center.y = y;
-            Collision_Rectangle(
+            Collision_MarkRectangle(
                 effect->player, (MATH16_VECTOR) { x, Math16_Wrap(y + 128) }, 8,
                 8);
         } else if (effect->state == 2) {

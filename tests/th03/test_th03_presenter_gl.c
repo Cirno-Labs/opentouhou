@@ -170,7 +170,7 @@ TEST(presents_pages_modes_palette_and_digital_text_without_advancing_state)
             }
         }
         for (size_t i = 0; i < 32; i++) {
-            Text_VSync();
+            Text_AdvanceBlink();
         }
     }
     const GFX_OUTPUT output = { .width = VIDEO_WIDTH, .height = VIDEO_HEIGHT };

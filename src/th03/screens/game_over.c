@@ -164,7 +164,8 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
             case GAME_OVER_BLACK_IN:
                 m_GameOver.phase = GAME_OVER_MEASURE;
                 Wait_Measure(
-                    &m_GameOver.wait, m_GameOver.clock, 3, Audio_MusicOn(), 64);
+                    &m_GameOver.wait, m_GameOver.clock, 3, Audio_IsMusicOn(),
+                    64);
                 break;
             case GAME_OVER_BLACK_OUT:
                 Audio_StopSong();
@@ -209,7 +210,7 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
         case GAME_OVER_MEASURE:
             if (!Wait_Ready(
                     &m_GameOver.wait, m_GameOver.clock, false,
-                    Audio_SongMeasure())) {
+                    Audio_GetSongMeasure())) {
                 return events;
             }
             M_Fade(GAME_OVER_BLACK_OUT, PALETTE_BLACK_OUT);

@@ -14,15 +14,15 @@ MATH16_VECTOR Collision_GetLastHit(void);
 
 // Marks every fourth row of a centered rectangle, clipping its columns
 // and rows. A zero-height rectangle still marks its first row.
-void Collision_Rectangle(
+void Collision_MarkRectangle(
     uint8_t player, MATH16_VECTOR center, uint16_t width, uint16_t height);
 
-// Stamps consecutive rows from top; zero height continues to the bottom.
-void Collision_Vertical(uint8_t player, MATH16_VECTOR top, uint16_t height);
+// Marks consecutive rows from top; zero height continues to the bottom.
+void Collision_MarkColumn(uint8_t player, MATH16_VECTOR top, uint16_t height);
 
-// Stamps a sloped band on every other row, from row 183 through row 3.
+// Marks a sloped band on every other row, from row 183 through row 3.
 // Endpoints and width must keep its bits inside the playfield.
-void Collision_Slope(
+void Collision_MarkSlope(
     uint8_t player, int16_t left, int16_t right, uint8_t width);
 
 // Reports the containing eight-tile column and scan rectangle's top,

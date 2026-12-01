@@ -37,6 +37,6 @@ RESULT Sprites_LoadMrs(
 void Sprites_Free(SPRITE_BANK *bank, const ALLOCATOR *allocator);
 
 // Returns a pixel in top-down physical rows, before clipping or flipping.
-RESULT Sprites_Pixel(
+RESULT Sprites_GetPixel(
     const SPRITE_BANK *bank, uint16_t image, int32_t x, int32_t y,
     SPRITE_PIXEL *out);

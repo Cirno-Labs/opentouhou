@@ -61,7 +61,7 @@ typedef struct {
 void Session_Init(SESSION *session, const SETTINGS *settings);
 
 // Returns the CHARACTER, or -1 for a non-character ID.
-int32_t Session_Character(uint8_t paletted);
+int32_t Session_GetCharacter(uint8_t paletted);
 
 // Decrements player zero's skill for hits and Bomb use, including versus play.
 void Session_ReduceSkill(SESSION *session, uint8_t player);

@@ -76,18 +76,19 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetPlayer((uint8_t)(other));
             Bullets_SetAngle((uint8_t)(angle * 2));
             Bullets_SetSpeed(m_Reimu.speed);
-            Bullets_SetOrigin(other, Boss_Orbit(s->center, angle, 512));
+            Bullets_SetOrigin(other, Boss_GetOrbitPoint(s->center, angle, 512));
             Boss_AddBullets(tick);
             Bullets_SetAngle((uint8_t)(angle * 2 + 128));
             angle = (uint8_t)(angle + 128);
-            Bullets_SetOrigin(other, Boss_Orbit(s->center, angle, 512));
+            Bullets_SetOrigin(other, Boss_GetOrbitPoint(s->center, angle, 512));
             Boss_AddBullets(tick);
         }
         if ((boss->frame % 2) == 0) {
             ++m_Reimu.speed;
         }
         s->center.y =
-            Boss_Orbit(s->scratch, (uint8_t)(boss->frame * 2 - 64), 768).y;
+            Boss_GetOrbitPoint(s->scratch, (uint8_t)(boss->frame * 2 - 64), 768)
+                .y;
         if (boss->frame >= 128) {
             M_Finish(boss);
         }
@@ -123,7 +124,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         if (boss->frame < 80) {
             for (uint16_t i = 0; i < boss->parameters[REIMU_ORB_COUNT]; ++i) {
-                m_Reimu.orbit[i] = Boss_Orbit(
+                m_Reimu.orbit[i] = Boss_GetOrbitPoint(
                     s->center,
                     (uint8_t)(i * 256 / boss->parameters[REIMU_ORB_COUNT]
                               + m_Reimu.angle),
@@ -212,7 +213,7 @@ static void M_Draw(
         for (uint8_t i = 0; i < 8; i++) {
             Boss_PutCentered(
                 tick, extra, x, y, 48, 24,
-                Boss_Orbit(
+                Boss_GetOrbitPoint(
                     s->center, (uint8_t)(boss->frame + i * 32),
                     Math16_Wrap(3200 - boss->frame * 32)),
                 8);

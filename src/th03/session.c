@@ -20,7 +20,7 @@ void Session_Init(SESSION *const session, const SETTINGS *const settings)
     session->skill = 70;
 }
 
-int32_t Session_Character(const uint8_t paletted)
+int32_t Session_GetCharacter(const uint8_t paletted)
 {
     return paletted >= 1 && paletted <= 18 ? (paletted - 1) / 2 : -1;
 }
@@ -56,7 +56,7 @@ RESULT Session_BeginVersus(SESSION *const session, const uint8_t choice)
 
 RESULT Session_ChooseOpponents(SESSION *const session)
 {
-    const int32_t selected = Session_Character(session->paletted[0]);
+    const int32_t selected = Session_GetCharacter(session->paletted[0]);
     FAIL_IF(selected < 0, "Invalid story character %u", session->paletted[0]);
     FAIL_IF(
         session->options.rank < 0 || session->options.rank > 3, "Invalid rank");
@@ -116,7 +116,7 @@ SESSION_ROUTE Session_NextScene(SESSION *const session)
     if (session->stage == 9) {
         return SESSION_ENDING;
     }
-    if (Session_Character(session->paletted[1]) >= CHARACTER_CHIYURI) {
+    if (Session_GetCharacter(session->paletted[1]) >= CHARACTER_CHIYURI) {
         session->paletted[1] = 1;
     }
     return SESSION_NEXT_BATTLE;

@@ -178,7 +178,7 @@ static void M_Draw(
     BOSS_FIGHT *boss, const BOSS_TICK *tick, const PI_IMAGE *extra)
 {
     const BOSS_STATE *s = &boss->state;
-    const int16_t left = Boss_ScreenX(tick, s->center.x) - 88;
+    const int16_t left = Boss_GetScreenX(tick, s->center.x) - 88;
     const int16_t top = Math16_ToPixel(s->center.y) - 32;
     if (s->mode == BOSS_ENTERING) {
         const int16_t offset = Math16_Wrap(200 - boss->frame * 2);

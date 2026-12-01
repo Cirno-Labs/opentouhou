@@ -30,7 +30,7 @@ typedef struct {
 
 // Sets the stock colors and tone without showing them.
 void Palette_Init(void);
-void Palette_DefaultColors(uint8_t colors[16][3]);
+void Palette_GetDefaultColors(uint8_t colors[16][3]);
 
 // Imports all eight channel bits and ignores alpha.
 void Palette_Import(const GFX_COLOR colors[16]);

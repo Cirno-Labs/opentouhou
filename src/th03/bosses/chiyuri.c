@@ -296,7 +296,7 @@ static void M_Draw(
         for (uint8_t i = 0; i < 16; i++) {
             Boss_PutCentered(
                 tick, extra, 192 + s->render_frame * 32, 48, 32, 16,
-                Boss_Orbit(
+                Boss_GetOrbitPoint(
                     s->center, (uint8_t)(phase + i * 16),
                     Math16_Wrap(radius * 16)),
                 0);
@@ -305,7 +305,7 @@ static void M_Draw(
         s->move_phase = phase;
         return;
     }
-    const int16_t left = Boss_ScreenX(tick, s->center.x) - 64;
+    const int16_t left = Boss_GetScreenX(tick, s->center.x) - 64;
     const int16_t top = Math16_ToPixel(s->center.y) - 48;
     if (s->render_mode != 0) {
         const uint8_t f = s->render_mode;

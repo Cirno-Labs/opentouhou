@@ -32,7 +32,7 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK_EQ_INT(glyph.advance, 8);
     CHECK_EQ_INT(glyph.rows[0], 0x4100);
     CHECK_EQ_INT(glyph.rows[1], 0);
-    CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0x8000);
+    CHECK_EQ_INT(Fonts_GetTramRow(&font, 'A', false, 0), 0x8000);
     CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, U'A', &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0x8000);
     CHECK_EQ_INT(glyph.advance, 8);
@@ -96,7 +96,7 @@ TEST(bundled_bdf_pair_supplies_graphics_and_tram_after_invalid_rom)
     TEXT_GLYPH glyph;
     CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "A", &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
-    CHECK_EQ_INT(Fonts_TramRow(&font, 'A', false, 0), 0xa500);
+    CHECK_EQ_INT(Fonts_GetTramRow(&font, 'A', false, 0), 0xa500);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
 }

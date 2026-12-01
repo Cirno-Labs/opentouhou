@@ -37,7 +37,7 @@ RESULT Fonts_LoadText(
 
 // Returns a text RAM row from an ANK byte or a JIS word with wide.
 // Unsupported selectors are blank. Bit 15 is the leftmost pixel.
-uint16_t Fonts_TramRow(
+uint16_t Fonts_GetTramRow(
     const TEXT_FONT *font, uint16_t selector, bool wide, uint8_t row);
 
 // Resolves one Unicode character through text RAM's ANK/JIS selectors.

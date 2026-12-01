@@ -25,12 +25,12 @@ static bool m_Music;
 static uint16_t m_Measure;
 static uint32_t m_Starts;
 
-bool Audio_MusicOn(void)
+bool Audio_IsMusicOn(void)
 {
     return m_Music;
 }
 
-uint16_t Audio_SongMeasure(void)
+uint16_t Audio_GetSongMeasure(void)
 {
     return m_Measure;
 }

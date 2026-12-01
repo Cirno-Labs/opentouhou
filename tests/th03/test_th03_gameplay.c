@@ -361,7 +361,7 @@ static void M_DefeatPlayerZero(FIXTURE *const fixture)
             Player_Update(0, 0, &random, &fixture->session, &input);
         }
         Collision_Clear();
-        Collision_Rectangle(0, Player_GetCenter(0), 32, 32);
+        Collision_MarkRectangle(0, Player_GetCenter(0), 32, 32);
         const PLAYER_HIT result =
             Player_CheckHit(0, &fixture->session, 0, 100, 0, false);
         CHECK(result.hit);
@@ -448,7 +448,7 @@ TEST(cold_main_clears_collision_history_from_the_previous_main)
 {
     Collision_Init();
     const MATH16_VECTOR center = { 2304, 5376 };
-    Collision_Rectangle(0, center, 32, 32);
+    Collision_MarkRectangle(0, center, 32, 32);
     MATH16_VECTOR hit;
     CHECK(Collision_Query(0, center, 4, 100, &hit));
     CHECK(Collision_GetLastHit().y != 0);

@@ -13,7 +13,7 @@ static uint8_t M_Component(
     return (uint8_t)(((nibble ^ invert) * factor / 100) ^ invert);
 }
 
-void Palette_DefaultColors(uint8_t colors[16][3])
+void Palette_GetDefaultColors(uint8_t colors[16][3])
 {
     for (uint8_t i = 0; i < 16; i++) {
         const uint8_t value = i < 8 ? 255 : 170;
@@ -26,7 +26,7 @@ void Palette_DefaultColors(uint8_t colors[16][3])
 void Palette_Init(void)
 {
     memset(&m_Palette, 0, sizeof(m_Palette));
-    Palette_DefaultColors(m_Palette.colors);
+    Palette_GetDefaultColors(m_Palette.colors);
     m_Palette.tone = 100;
 }
 

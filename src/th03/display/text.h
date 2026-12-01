@@ -51,7 +51,7 @@ void Text_FillAttributes(
     uint8_t attribute);
 
 // Advances the 128-edge blink cycle: 32 hidden, then 96 visible edges.
-void Text_VSync(void);
+void Text_AdvanceBlink(void);
 
 // Reads transparent zero or digital colors 1..8, independent of the DAC.
 // Underlines extend four pixels into the next cell.

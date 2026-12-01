@@ -142,7 +142,7 @@ TEST(
     for (uint8_t frame = 0; frame < 50; frame++) {
         M_Tick(&fixture, 0, 0);
     }
-    Collision_Rectangle(0, Player_GetCenter(0), 8, 8);
+    Collision_MarkRectangle(0, Player_GetCenter(0), 8, 8);
     CHECK(Player_CheckHit(0, &fixture.session, 0, 100, 0, false).hit);
     Hud_DrawHearts(fixture.gaiji, 0);
     CHECK_EQ_INT(g_Text->cells[1][21].rows[0], 5);

@@ -53,7 +53,7 @@ TEST(blink_advances_only_on_edges_even_while_hidden_and_scanout_is_read_only)
         CHECK_EQ_INT(pixels[0], edge % 128 >= 32 ? 7 : 0);
         CHECK_EQ_INT(pixels[640], 255);
         CHECK(memcmp(&before, g_Text, sizeof(before)) == 0);
-        Text_VSync();
+        Text_AdvanceBlink();
     }
     Mem_Free(pixels);
 }
