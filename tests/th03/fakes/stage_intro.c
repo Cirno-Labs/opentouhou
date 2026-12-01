@@ -20,7 +20,7 @@ void StageIntro_DrawBackground(
 }
 
 void StageIntro_Begin(
-    const STAGE_INTRO_ASSETS *const assets,
+    const STAGE_INTRO_ASSETS *const assets, const GAMEPLAY_ASSETS *const battle,
     const SELECTION_ASSETS *const portraits, const SESSION *const session,
     WAIT_CLOCK *const clock)
 {

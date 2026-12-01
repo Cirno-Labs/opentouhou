@@ -18,7 +18,7 @@
 
 typedef struct {
     ARENA arena;
-    STAGE_INTRO_ASSETS pictures;
+    PI_IMAGE enemy;
     GAMEPLAY_ASSETS assets;
     WAIT_CLOCK clock;
     SESSION session;
@@ -61,28 +61,6 @@ static PI_IMAGE M_Picture(
     return image;
 }
 
-static void M_Pictures(
-    const ALLOCATOR *const allocator, STAGE_INTRO_ASSETS *const assets)
-{
-    for (size_t i = 0; i < 6; i++) {
-        assets->backgrounds[i] =
-            M_Picture(allocator, 640, i == 0 ? 400 : 96, (uint8_t)(i + 2));
-    }
-    assets->frame = M_Picture(allocator, 640, 48, 3);
-    for (size_t i = 0; i < 5; i++) {
-        assets->enemies[i] = M_Picture(allocator, 640, 192, 4);
-    }
-    for (size_t i = 0; i < 18; i++) {
-        assets->shots[i][0] = M_Picture(allocator, 320, 16, 1);
-        const int32_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
-        assets->shots[i][1] = M_Picture(allocator, 320, height, 2);
-    }
-    assets->numbers = (SPRITE_BANK) {
-        32, 34, 10,
-        Allocator_AllocZ(allocator, 32 * 34 * 10 * sizeof(SPRITE_PIXEL))
-    };
-}
-
 static BFNT M_Patterns(
     const ALLOCATOR *const allocator, const int32_t width, const int32_t height,
     const int32_t count)
@@ -100,6 +78,12 @@ static void M_Assets(
     const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
+    out->frame = M_Picture(allocator, 640, 48, 3);
+    for (uint8_t i = 0; i < 18; i++) {
+        out->shots[i][0] = M_Picture(allocator, 320, 16, 1);
+        const int32_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
+        out->shots[i][1] = M_Picture(allocator, 320, height, 2);
+    }
     for (uint8_t i = 0; i < 18; i++) {
         out->players[i] = M_Patterns(allocator, 32, 32, 9);
         out->bombs[i] = (SPRITE_BANK) {
@@ -131,7 +115,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    M_Pictures(allocator, &fixture->pictures);
+    fixture->enemy = M_Picture(allocator, 640, 192, 4);
     M_Assets(allocator, &fixture->assets);
     Video_Init(allocator);
     Palette_Init();
@@ -150,8 +134,8 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     m_Paused = false;
     Pause_Init();
     CHECK(Result_Ignore(Gameplay_Begin(
-        &fixture->session, &fixture->pictures, &fixture->assets,
-        &fixture->pictures.enemies[0], &fixture->clock)));
+        &fixture->session, &fixture->assets, &fixture->enemy,
+        &fixture->clock)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
     CHECK_EQ_INT(m_MusicStarts, 1);
     m_PauseBeeps = m_WarningBeeps = 0;
@@ -314,8 +298,7 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
     fixture.session.cpu[0] = fixture.session.cpu[1] = true;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
-        &fixture.session, &fixture.pictures, &fixture.assets,
-        &fixture.pictures.enemies[0], &fixture.clock)));
+        &fixture.session, &fixture.assets, &fixture.enemy, &fixture.clock)));
     const INPUT_FRAME quit = { .single = GAME_KEY_OK };
     M_Run(&quit);
     for (uint8_t edge = 0; edge < 18; edge++) {
@@ -379,8 +362,8 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         fixture.session.paletted[1] = 3;
         m_Paused = false;
         CHECK(Result_Ignore(Gameplay_Begin(
-            &fixture.session, &fixture.pictures, &fixture.assets,
-            &fixture.pictures.enemies[0], &fixture.clock)));
+            &fixture.session, &fixture.assets, &fixture.enemy,
+            &fixture.clock)));
         CHECK_EQ_INT(m_MusicStarts, 2);
         const INPUT_FRAME none = {};
         if (warmup != 0) {
@@ -415,8 +398,7 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
     fixture.session.paletted[1] = 3;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
-        &fixture.session, &fixture.pictures, &fixture.assets,
-        &fixture.pictures.enemies[0], &fixture.clock)));
+        &fixture.session, &fixture.assets, &fixture.enemy, &fixture.clock)));
     Score_Add(0, 12345);
     M_DefeatPlayerZero(&fixture);
     const INPUT_FRAME none = {};

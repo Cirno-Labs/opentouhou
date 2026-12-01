@@ -11,6 +11,7 @@
 typedef struct {
     ARENA arena;
     STAGE_INTRO_ASSETS assets;
+    GAMEPLAY_ASSETS battle;
     SELECTION_ASSETS portraits;
     SESSION session;
     WAIT_CLOCK clock;
@@ -38,13 +39,13 @@ static void M_Init(FIXTURE *const fixture)
         fixture->assets.backgrounds[i] = M_Picture(
             &fixture->arena, 640, i == 0 ? 400 : 96, (uint8_t)(i + 2));
     }
-    fixture->assets.frame = M_Picture(&fixture->arena, 640, 48, 3);
+    fixture->battle.frame = M_Picture(&fixture->arena, 640, 48, 3);
     for (size_t i = 0; i < 5; i++) {
         fixture->assets.enemies[i] = M_Picture(&fixture->arena, 640, 192, 4);
     }
     for (size_t i = 0; i < 18; i++) {
-        fixture->assets.shots[i][0] = M_Picture(&fixture->arena, 320, 16, 1);
-        fixture->assets.shots[i][1] = M_Picture(&fixture->arena, 320, 128, 2);
+        fixture->battle.shots[i][0] = M_Picture(&fixture->arena, 320, 16, 1);
+        fixture->battle.shots[i][1] = M_Picture(&fixture->arena, 320, 128, 2);
     }
     SPRITE_PIXEL *const pixels =
         Arena_AllocZ(&fixture->arena, 192 * 192 * 2 * sizeof(SPRITE_PIXEL));
@@ -75,8 +76,8 @@ static void M_Init(FIXTURE *const fixture)
 static void M_Begin(FIXTURE *const fixture)
 {
     StageIntro_Begin(
-        &fixture->assets, &fixture->portraits, &fixture->session,
-        &fixture->clock);
+        &fixture->assets, &fixture->battle, &fixture->portraits,
+        &fixture->session, &fixture->clock);
 }
 
 static STAGE_INTRO_EVENTS M_Edge(

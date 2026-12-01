@@ -1,5 +1,6 @@
 #include "th03/gameplay.h"
 
+#include "th03/assets/pictures.h"
 #include "th03/audio.h"
 #include "th03/background.h"
 #include "th03/bomb.h"
@@ -49,7 +50,6 @@ typedef enum {
 
 typedef struct {
     SESSION *session;
-    const STAGE_INTRO_ASSETS *pictures;
     const GAMEPLAY_ASSETS *assets;
     const PI_IMAGE *enemy;
     WAIT_CLOCK *clock;
@@ -131,11 +131,31 @@ static RESULT M_Portrait(
     return result;
 }
 
+static RESULT M_Picture(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    const int32_t width, const int32_t height, PI_IMAGE *const out)
+{
+    MUST(Pictures_Load(files, path, allocator, out));
+    FAIL_IF(
+        out->width != width || out->height != height,
+        "Invalid battle picture geometry: %s", path);
+    return OK;
+}
+
 RESULT Gameplay_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
+    MUST(M_Picture(files, "EN2.PI", allocator, 640, 48, &out->frame));
+    for (size_t i = 0; i < 18; i++) {
+        char path[16];
+        snprintf(path, sizeof(path), "%02u16.PI", (unsigned)i);
+        MUST(M_Picture(files, path, allocator, 320, 16, &out->shots[i][0]));
+        snprintf(path, sizeof(path), "%02uEX.PI", (unsigned)i);
+        const int32_t height = i < 2 || (i >= 10 && i <= 13) ? 144 : 128;
+        MUST(M_Picture(files, path, allocator, 320, height, &out->shots[i][1]));
+    }
     for (uint8_t i = 0; i < 18; i++) {
         char path[16];
         snprintf(path, sizeof(path), "%02uCH.BF2", i);
@@ -421,12 +441,11 @@ static void M_Exit(const GAMEPLAY_RESULT result)
 
 static bool M_Draw(void)
 {
-    const STAGE_INTRO_ASSETS *const pictures = m_Gameplay.pictures;
     const GAMEPLAY_ASSETS *const assets = m_Gameplay.assets;
     for (uint8_t p = 0; p < 2; p++) {
         const uint8_t image = m_Gameplay.images[p];
-        const BOMB_IMAGES bomb = { &pictures->shots[image][0],
-                                   &pictures->shots[image][1],
+        const BOMB_IMAGES bomb = { &assets->shots[image][0],
+                                   &assets->shots[image][1],
                                    &assets->bombs[image] };
         Bomb_Draw(p, &bomb, m_Gameplay.shift);
     }
@@ -435,22 +454,21 @@ static bool M_Draw(void)
                                   .palette = m_Gameplay.enemy->palette,
                                   .frame = m_Gameplay.frame };
         Boss_Draw(
-            p, &pictures->shots[m_Gameplay.images[p]][1], &pictures->frame,
-            &boss);
+            p, &assets->shots[m_Gameplay.images[p]][1], &assets->frame, &boss);
     }
     const PI_IMAGE *const normal[2] = {
-        &pictures->shots[m_Gameplay.images[0]][0],
-        &pictures->shots[m_Gameplay.images[1]][0]
+        &assets->shots[m_Gameplay.images[0]][0],
+        &assets->shots[m_Gameplay.images[1]][0]
     };
     Shots_Draw(normal, m_Gameplay.shift);
     Enemies_Draw(m_Gameplay.enemy, m_Gameplay.shift);
     const COMBAT_INPUT combat = M_Combat();
     Combat_HitFireballs(&combat);
-    Combat_DrawFireballs(m_Gameplay.enemy, &pictures->frame, m_Gameplay.shift);
-    Effects_DrawHits(&pictures->frame, m_Gameplay.result_frame);
+    Combat_DrawFireballs(m_Gameplay.enemy, &assets->frame, m_Gameplay.shift);
+    Effects_DrawHits(&assets->frame, m_Gameplay.result_frame);
     for (uint8_t p = 0; p < 2; p++) {
-        const PI_IMAGE *const extra = &pictures->shots[m_Gameplay.images[p]][1];
-        Extra_Draw(p, normal[p], extra, &pictures->frame, m_Gameplay.shift);
+        const PI_IMAGE *const extra = &assets->shots[m_Gameplay.images[p]][1];
+        Extra_Draw(p, normal[p], extra, &assets->frame, m_Gameplay.shift);
         Charge_Draw(
             p, normal[p], extra, m_Gameplay.result_frame, m_Gameplay.shift[p]);
     }
@@ -462,9 +480,9 @@ static bool M_Draw(void)
     Effects_DrawBursts();
     const BULLET_IMAGES bullets = {
         .normal = { normal[0], normal[1] },
-        .extra = { &pictures->shots[m_Gameplay.images[0]][1],
-                   &pictures->shots[m_Gameplay.images[1]][1] },
-        .frame = &pictures->frame
+        .extra = { &assets->shots[m_Gameplay.images[0]][1],
+                   &assets->shots[m_Gameplay.images[1]][1] },
+        .frame = &assets->frame
     };
     Bullets_Draw(&bullets, m_Gameplay.shift);
     if (m_Gameplay.defeat == DEFEAT_BANNER) {
@@ -549,13 +567,11 @@ static void M_Pause(const GAMEPLAY_PHASE resume, GAMEPLAY_EVENTS *const events)
 }
 
 RESULT Gameplay_Begin(
-    SESSION *const session, const STAGE_INTRO_ASSETS *const pictures,
-    const GAMEPLAY_ASSETS *const assets, const PI_IMAGE *const enemy,
-    WAIT_CLOCK *const clock)
+    SESSION *const session, const GAMEPLAY_ASSETS *const assets,
+    const PI_IMAGE *const enemy, WAIT_CLOCK *const clock)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.session = session;
-    m_Gameplay.pictures = pictures;
     m_Gameplay.assets = assets;
     m_Gameplay.enemy = enemy;
     m_Gameplay.clock = clock;

@@ -7,6 +7,7 @@
 #include "th03/assets/fonts.h"
 #include "th03/assets/pictures.h"
 #include "th03/assets/sprites.h"
+#include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/screens/selection.h"
 #include "th03/session.h"
@@ -14,9 +15,7 @@
 
 typedef struct {
     PI_IMAGE backgrounds[6];
-    PI_IMAGE frame;
     PI_IMAGE enemies[5];
-    PI_IMAGE shots[18][2];
     SPRITE_BANK numbers;
     FONTS_TEXT titles[9];
     FONTS_TEXT names[9];
@@ -43,8 +42,9 @@ void StageIntro_DrawBackground(
     const STAGE_INTRO_ASSETS *assets, const SESSION *session);
 
 void StageIntro_Begin(
-    const STAGE_INTRO_ASSETS *assets, const SELECTION_ASSETS *portraits,
-    const SESSION *session, WAIT_CLOCK *clock);
+    const STAGE_INTRO_ASSETS *assets, const GAMEPLAY_ASSETS *battle,
+    const SELECTION_ASSETS *portraits, const SESSION *session,
+    WAIT_CLOCK *clock);
 
 // Returns the enemy artwork index with completion.
 STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *input);
