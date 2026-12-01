@@ -4,33 +4,36 @@
 
 #include <string.h>
 
-void Random_Init(RANDOM *const random, const uint32_t seed)
+static RANDOM_STATE m_Random;
+const RANDOM_STATE *const g_Random = &m_Random;
+
+void Random_Reset(void)
 {
-    memset(random, 0, sizeof(*random));
-    random->seed = seed;
+    memset(&m_Random, 0, sizeof(m_Random));
+    m_Random.seed = 1;
 }
 
-void Random_Seed(RANDOM *const random, const uint32_t seed)
+void Random_Seed(const uint32_t seed)
 {
-    random->seed = seed;
+    m_Random.seed = seed;
 }
 
-uint16_t Random_U15(RANDOM *const random)
+uint16_t Random_U15(void)
 {
-    return MasterRng_Next(&random->seed);
+    return MasterRng_Next(&m_Random.seed);
 }
 
-void Random_Fill(RANDOM *const random)
+void Random_Fill(void)
 {
-    for (int32_t i = 255; i >= 0; i--) {
-        random->bytes[i] = (uint8_t)Random_U15(random);
+    for (int32_t i = RANDOM_RING_SIZE - 1; i >= 0; i--) {
+        m_Random.ring[i] = (uint8_t)Random_U15();
     }
 }
 
-uint16_t Random_RingU16(RANDOM *const random)
+uint16_t Random_RingU16(void)
 {
-    const uint8_t at = random->cursor;
-    random->cursor = (uint8_t)(at + 1u);
-    const uint8_t high = at == 255 ? random->cursor : random->bytes[at + 1];
-    return (uint16_t)(random->bytes[at] | (uint16_t)high << 8);
+    const uint8_t at = m_Random.cursor;
+    m_Random.cursor = (uint8_t)(at + 1u);
+    const uint8_t high = at == 255 ? m_Random.cursor : m_Random.ring[at + 1];
+    return (uint16_t)(m_Random.ring[at] | (uint16_t)high << 8);
 }

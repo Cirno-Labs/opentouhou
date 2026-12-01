@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/random.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
@@ -15,7 +16,6 @@
 #include "core/base/arena.h"
 
 static FORMATIONS m_Formations;
-static RANDOM m_Random;
 static SESSION m_Session;
 static PLAYFIELD_FRAME m_Frame;
 
@@ -44,8 +44,8 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     Extra_Init(characters);
     Effects_Init();
     Shots_Init();
-    Random_Init(&m_Random, 1);
-    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
+    Random_Reset();
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Gauge_Init(characters);
     Gauge_BeginRound(levels, 0);
     Combat_Init();
@@ -53,17 +53,17 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     Bullets_BeginUpdate();
     Collision_Init();
     CHECK(Result_Ignore(Enemies_Begin(&m_Formations)));
-    Enemies_BeginRound(&m_Random, false);
+    Enemies_BeginRound(false);
     Enemies_UpdateFormations(0, false);
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT hit_input = { .damage_all = { true, false } };
-    Combat_HitEnemies(&m_Random, &hit_input);
+    Combat_HitEnemies(&hit_input);
     for (size_t i = 0; i < 256; i++) {
-        m_Random.bytes[i] = (uint8_t)(i * 13 + 7);
+        fake_Random.ring[i] = (uint8_t)(i * 13 + 7);
     }
-    m_Random.cursor = 255;
+    fake_Random.cursor = 255;
     memset(&m_Frame, 0, sizeof(m_Frame));
     const ENEMY_SLOT effect = Enemies_GetSlot(0);
     CHECK_EQ_INT(effect.state, 9);
@@ -88,7 +88,7 @@ static MATH16_VECTOR M_Respawn(const uint8_t health)
             (ENEMY_SCRIPT) { script, sizeof(script) };
     }
     CHECK(Result_Ignore(Enemies_Begin(&m_Formations)));
-    Enemies_BeginRound(&m_Random, true);
+    Enemies_BeginRound(true);
     Enemies_UpdateFormations(0, false);
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
@@ -118,14 +118,14 @@ TEST(enemies_lose_one_health_step_per_hit_even_when_four_pairs_overlap)
     const COMBAT_INPUT input = {};
     for (size_t i = 0; i < 3; i++) {
         Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 4);
-        Combat_HitEnemies(&m_Random, &input);
+        Combat_HitEnemies(&input);
         CHECK_EQ_INT(Enemies_GetSlot(0).state, i == 2 ? 9 : 1);
         CHECK_EQ_INT(Enemies_GetSlot(0).age, 0);
     }
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 0);
     CHECK_EQ_INT(m_Session.scores[0][1], 1);
-    Combat_HitEnemies(&m_Random, &input);
+    Combat_HitEnemies(&input);
 }
 
 TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
@@ -134,10 +134,10 @@ TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
     const MATH16_VECTOR center = M_Respawn(0);
     COMBAT_INPUT input = { .banner = true };
     Shots_Add(0, (MATH16_VECTOR) { center.x, center.y - 128 }, 1);
-    Combat_HitEnemies(&m_Random, &input);
+    Combat_HitEnemies(&input);
     CHECK_EQ_INT(Enemies_GetSlot(0).state, 1);
     input.damage_all[0] = true;
-    Combat_HitEnemies(&m_Random, &input);
+    Combat_HitEnemies(&input);
     CHECK_EQ_INT(Enemies_GetSlot(0).state, 9);
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 0);
@@ -148,21 +148,22 @@ TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
 TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
 {
     const MATH16_VECTOR center = M_Begin();
-    RANDOM expected = m_Random;
-    Random_RingU16(&expected);
-    const int16_t target = Random_RingU16(&expected) % 4608;
+    const RANDOM_STATE saved = fake_Random;
+    Random_RingU16();
+    const int16_t target = Random_RingU16() % 4608;
+    fake_Random = saved;
     for (size_t i = 0; i < 5; i++) {
-        Combat_CheckPellet(0, center, &m_Random, &m_Frame);
+        Combat_CheckPellet(0, center, &m_Frame);
     }
     M_Arrive(center, target);
     const COMBAT_INPUT input = {};
     for (size_t i = 0; i < 3; i++) {
         Shots_Add(1, (MATH16_VECTOR) { target, 16 }, 4);
-        Combat_HitFireballs(&m_Random, &input);
+        Combat_HitFireballs(&input);
         Score_Commit(&m_Session, 1);
         CHECK_EQ_INT(m_Session.scores[1][1], i == 2 ? 5 : 0);
     }
-    Combat_HitFireballs(&m_Random, &input);
+    Combat_HitFireballs(&input);
     Score_Commit(&m_Session, 1);
     CHECK_EQ_INT(m_Session.scores[1][0], 0);
     CHECK_EQ_INT(m_Session.scores[1][1], 5);
@@ -190,9 +191,9 @@ TEST(a_player_aimed_fireball_arrival_beyond_the_edge_does_not_wrap_screen_rows)
     const MATH16_VECTOR center = M_Begin();
     Player_RestoreCenter(1, (MATH16_VECTOR) { 4480, 5632 });
     m_Frame.result_frame = 300;
-    memset(m_Random.bytes, 255, sizeof(m_Random.bytes));
+    memset(fake_Random.ring, 255, sizeof(fake_Random.ring));
     for (size_t i = 0; i < 5; i++) {
-        Combat_CheckPellet(0, center, &m_Random, &m_Frame);
+        Combat_CheckPellet(0, center, &m_Frame);
     }
     M_Arrive(center, 4991);
     ARENA arena;
@@ -217,13 +218,13 @@ TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
     Bullets_SetPattern(BULLET_SINGLE);
     Bullets_SetSpeed(16);
     Bullets_SetAngle(64);
-    Bullets_Add(0, &m_Random, 0, 0, m_Frame.foreground_shift);
+    Bullets_Add(0, 0, 0, m_Frame.foreground_shift);
     Collision_Clear();
     const BULLET_INPUT input = { .frame = m_Frame };
-    Bullets_Update(&m_Random, &input);
+    Bullets_Update(&input);
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 1);
-    CHECK_EQ_INT(m_Random.cursor, 1);
+    CHECK_EQ_INT(fake_Random.cursor, 1);
     MATH16_VECTOR hit;
     CHECK(!Collision_Query(0, center, 1, 100, &hit));
 }
@@ -231,15 +232,15 @@ TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
 TEST(explosion_collision_runs_only_on_four_tick_boundaries)
 {
     const MATH16_VECTOR center = M_Begin();
-    CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));
+    CHECK(Combat_CheckPellet(0, center, &m_Frame));
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     for (size_t i = 0; i < 3; i++) {
         Enemies_UpdateScripts(centers);
-        CHECK(!Combat_CheckPellet(0, center, &m_Random, &m_Frame));
+        CHECK(!Combat_CheckPellet(0, center, &m_Frame));
     }
     Enemies_UpdateScripts(centers);
-    CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));
+    CHECK(Combat_CheckPellet(0, center, &m_Frame));
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 2);
 }
@@ -255,21 +256,23 @@ TEST(enemy_explosions_expire_after_thirty_six_updates_without_running_scripts)
     CHECK_EQ_INT(Enemies_GetSlot(0).state, 9);
     Enemies_UpdateScripts(centers);
     CHECK_EQ_INT(Enemies_GetSlot(0).state, 0);
-    CHECK(!Combat_CheckPellet(0, center, &m_Random, &m_Frame));
+    CHECK(!Combat_CheckPellet(0, center, &m_Frame));
 }
 
 TEST(charged_fireballs_cross_a_bombed_origin_before_stamping_the_destination)
 {
     const MATH16_VECTOR center = M_Begin();
     for (size_t i = 0; i < 4; i++) {
-        CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));
+        CHECK(Combat_CheckPellet(0, center, &m_Frame));
     }
-    CHECK_EQ_INT(m_Random.cursor, 255);
-    RANDOM expected = m_Random;
-    const uint8_t fall_speed = 20 + (Random_RingU16(&expected) & 31);
-    const int16_t target = Random_RingU16(&expected) % 4608;
-    CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));
-    CHECK_EQ_INT(m_Random.cursor, expected.cursor);
+    CHECK_EQ_INT(fake_Random.cursor, 255);
+    const RANDOM_STATE saved = fake_Random;
+    const uint8_t fall_speed = 20 + (Random_RingU16() & 31);
+    const int16_t target = Random_RingU16() % 4608;
+    const uint8_t cursor = fake_Random.cursor;
+    fake_Random = saved;
+    CHECK(Combat_CheckPellet(0, center, &m_Frame));
+    CHECK_EQ_INT(fake_Random.cursor, cursor);
     const bool bombs[2] = { true, false };
     MATH16_VECTOR hit;
     bool arrived = false;
@@ -296,7 +299,7 @@ TEST(query_scans_every_matching_explosion_before_returning)
     CHECK_EQ_INT(Enemies_GetSlot(0).chain, 1);
     CHECK_EQ_INT(other.center.x, center.x);
     CHECK_EQ_INT(other.center.y, center.y);
-    CHECK(Combat_CheckPellet(0, center, &m_Random, &m_Frame));
+    CHECK(Combat_CheckPellet(0, center, &m_Frame));
     Score_Commit(&m_Session, 0);
     CHECK_EQ_INT(m_Session.scores[0][0], 2);
 }

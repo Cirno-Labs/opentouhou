@@ -2,6 +2,7 @@
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/extra.h"
+#include "th03/random.h"
 
 #include <string.h>
 
@@ -91,7 +92,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             return;
         }
         if (boss->frame == 48 || boss->frame == 96) {
-            uint8_t angle = (uint8_t)(Random_RingU16(tick->random));
+            uint8_t angle = (uint8_t)(Random_RingU16());
             for (uint16_t i = 0; i < boss->parameters[ELLEN_EXTRA_COUNT]; ++i) {
                 Extra_AddSpecial(
                     tick->player, s->center, angle, boss->frame == 48 ? 2 : 254,
@@ -150,7 +151,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         s->mode = BOSS_SELECTING;
         break;
     case BOSS_SELECTING:
-        Boss_NextPattern(boss, tick);
+        Boss_NextPattern(boss);
         break;
     case BOSS_FALLING:
         Boss_Fall(boss, tick);

@@ -1,6 +1,7 @@
 #include "th03/effects.h"
 
 #include "th03/display/draw.h"
+#include "th03/random.h"
 
 #include "core/base/assert.h"
 
@@ -149,11 +150,11 @@ void Effects_AddConvergence(
 
 void Effects_AddRotatingQuad(
     const uint8_t player, const MATH16_VECTOR center,
-    const int16_t foreground_shift, RANDOM *const random)
+    const int16_t foreground_shift)
 {
     BURST *const burst = M_AddBurst(player, center, foreground_shift, 162, -10);
     burst->kind = BURST_QUAD;
-    burst->angle = (uint8_t)Random_RingU16(random);
+    burst->angle = (uint8_t)Random_RingU16();
 }
 
 void Effects_UpdateBursts(void)

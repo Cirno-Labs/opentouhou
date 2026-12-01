@@ -6,10 +6,10 @@
 #include "th03/effects.h"
 #include "th03/input.h"
 #include "th03/player.h"
+#include "th03/random.h"
 
 #include "core/base/arena.h"
 
-static RANDOM m_Random;
 static GFX_COLOR m_Colors[16];
 static SESSION m_Session;
 static int16_t m_Shifts[2];
@@ -28,9 +28,10 @@ static void M_Begin(const uint8_t character)
     Bomb_Init(characters);
     Effects_Init();
     Player_Init(characters);
-    Random_Init(&m_Random, 0x12345678);
-    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
-    Random_Fill(&m_Random);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
+    Random_Fill();
     const SETTINGS settings = {};
     Session_Init(&m_Session, &settings);
     m_Session.skill = 70;
@@ -48,7 +49,7 @@ static void M_Begin(const uint8_t character)
 static void M_Advance(const uint8_t player, const size_t ticks)
 {
     for (size_t i = 0; i < ticks; i++) {
-        Bomb_Update(player, &m_Random, m_Colors);
+        Bomb_Update(player, m_Colors);
     }
 }
 
@@ -89,7 +90,7 @@ TEST(all_nine_bombs_expire_on_update_180_and_restore_their_field_color)
             CHECK_EQ_INT(g_Palette->colors[p][0], m_Colors[p].red);
             CHECK_EQ_INT(g_Palette->colors[p][1], m_Colors[p].green);
             CHECK_EQ_INT(g_Palette->colors[p][2], m_Colors[p].blue);
-            CHECK_EQ_INT(m_Random.cursor, c == 1 ? 8 : 0);
+            CHECK_EQ_INT(g_Random->cursor, c == 1 ? 8 : 0);
         }
     }
 }
@@ -100,16 +101,16 @@ TEST(the_activation_draw_precedes_initialization_and_keeps_a_reused_frame)
     const BOMB_IMAGES images = M_Images(&arena);
     M_Begin(0);
     Bomb_Activate(0);
-    Bomb_Draw(0, &images, &m_Random, m_Shifts);
-    CHECK_EQ_INT(m_Random.cursor, 2);
+    Bomb_Draw(0, &images, m_Shifts);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     M_Advance(0, 180);
     Bomb_Activate(0);
-    Bomb_Draw(0, &images, &m_Random, m_Shifts);
-    CHECK_EQ_INT(m_Random.cursor, 2);
+    Bomb_Draw(0, &images, m_Shifts);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     CHECK_EQ_INT(g_Palette->colors[0][0], 95);
     M_Advance(0, 1);
-    Bomb_Draw(0, &images, &m_Random, m_Shifts);
-    CHECK_EQ_INT(m_Random.cursor, 4);
+    Bomb_Draw(0, &images, m_Shifts);
+    CHECK_EQ_INT(g_Random->cursor, 4);
     CHECK_EQ_INT(m_SoundCount, 2);
     Arena_Free(&arena);
 }
@@ -118,8 +119,7 @@ static bool M_Request(const uint8_t player, const int16_t shift)
 {
     const PLAYER_INPUT input = { .palette_tone = 100,
                                  .foreground_shift = shift };
-    return Player_Update(player, GAME_KEY_BOMB, &m_Random, &m_Session, &input)
-        .damage_all;
+    return Player_Update(player, GAME_KEY_BOMB, &m_Session, &input).damage_all;
 }
 
 TEST(bomb_and_hyper_requests_preserve_stock_guards_and_skill_penalties)
@@ -158,8 +158,8 @@ TEST(draw_skipping_keeps_render_randomness_out_of_controller_updates)
         M_Begin(c);
         Bomb_Activate(0);
         M_Advance(0, 64);
-        Bomb_Draw(0, &images, &m_Random, m_Shifts);
-        CHECK_EQ_INT(m_Random.cursor, draws[c]);
+        Bomb_Draw(0, &images, m_Shifts);
+        CHECK_EQ_INT(g_Random->cursor, draws[c]);
     }
     Arena_Free(&arena);
 }
@@ -169,7 +169,7 @@ TEST(player_round_entry_does_not_reset_the_independent_bomb_controller)
     M_Begin(1);
     Bomb_Activate(0);
     M_Advance(0, 170);
-    Player_BeginRound(&m_Random, (const uint16_t[2]) { 0, 0 });
+    Player_BeginRound((const uint16_t[2]) { 0, 0 });
     CHECK(Bomb_IsActive(0));
     M_Advance(0, 9);
     CHECK(Bomb_IsActive(0));

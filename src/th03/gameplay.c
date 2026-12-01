@@ -17,6 +17,7 @@
 #include "th03/gauge.h"
 #include "th03/hud.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/score.h"
 #include "th03/screens/results.h"
 #include "th03/shots.h"
@@ -52,7 +53,6 @@ typedef struct {
     const GAMEPLAY_ASSETS *assets;
     const PI_IMAGE *enemy;
     WAIT_CLOCK *clock;
-    RANDOM random;
     INPUT_FRAME input;
     GAMEPLAY_PHASE phase;
     GAMEPLAY_PHASE pause_resume;
@@ -233,15 +233,15 @@ static void M_Round(const bool retry)
     m_Gameplay.quit_requested = false;
     memset(m_Gameplay.damage_all, 0, sizeof(m_Gameplay.damage_all));
     memset(m_Gameplay.shift, 0, sizeof(m_Gameplay.shift));
-    Random_Fill(&m_Gameplay.random);
+    Random_Fill();
     Bullets_BeginRound();
     Combat_BeginRound();
     Extra_BeginRound();
     Shots_BeginRound();
     Charge_BeginRound();
     Boss_BeginRound();
-    Player_BeginRound(&m_Gameplay.random, m_Gameplay.safety);
-    Enemies_BeginRound(&m_Gameplay.random, retry);
+    Player_BeginRound(m_Gameplay.safety);
+    Enemies_BeginRound(retry);
     if (!retry) {
         levels[0] = levels[1] =
             session->mode == SESSION_STORY ? session->stage + 1 : 1;
@@ -316,19 +316,19 @@ static void M_Update(
                                                combat.bombs[1] },
                                     .banner = combat.banner,
                                     .pattern = Gauge_GetExtraPattern(p) };
-        Extra_Update(p, &m_Gameplay.random, &extra);
+        Extra_Update(p, &extra);
         const BOSS_INPUT boss = { .combat = M_Combat(),
                                   .palette = m_Gameplay.enemy->palette,
                                   .frame = m_Gameplay.frame };
-        Boss_Update(p, &m_Gameplay.random, &boss);
-        Bomb_Update(p, &m_Gameplay.random, m_Gameplay.enemy->palette);
+        Boss_Update(p, &boss);
+        Bomb_Update(p, m_Gameplay.enemy->palette);
     }
     Effects_UpdateHits();
     Shots_Update();
     for (uint8_t p = 0; p < 2; p++) {
         Player_UpdateCharge(p, Boss_GetTarget(p));
     }
-    Hud_UpdateIntro(&m_Gameplay.random);
+    Hud_UpdateIntro();
     Enemies_UpdateFormations(m_Gameplay.speed, Hud_IsIntroActive());
     const BULLET_INPUT bullets = {
         .frame = M_Frame(),
@@ -338,18 +338,17 @@ static void M_Update(
                         m_Gameplay.damage_all[1] != 0 },
         .blocks_transfer = { Gauge_BlocksTransfer(0), Gauge_BlocksTransfer(1) },
     };
-    Bullets_Update(&m_Gameplay.random, &bullets);
+    Bullets_Update(&bullets);
     const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
                                        Player_GetCenter(1) };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT combat = M_Combat();
-    Combat_HitEnemies(&m_Gameplay.random, &combat);
+    Combat_HitEnemies(&combat);
     Combat_UpdateFireballs(combat.bombs);
     for (uint8_t p = 0; p < 2; p++) {
         const PLAYFIELD_FRAME frame = M_Frame();
         Gauge_Update(
-            p, &m_Gameplay.random, &frame, m_Gameplay.bullet_speed,
-            m_Gameplay.enemy->palette);
+            p, &frame, m_Gameplay.bullet_speed, m_Gameplay.enemy->palette);
     }
     Effects_UpdateBursts();
     m_Gameplay.input = M_Input(*input);
@@ -367,8 +366,7 @@ static void M_Update(
             .banner = m_Gameplay.defeat == DEFEAT_BANNER,
         };
         const PLAYER_ACTION action = Player_Update(
-            p, m_Gameplay.input.players[p], &m_Gameplay.random,
-            m_Gameplay.session, &player);
+            p, m_Gameplay.input.players[p], m_Gameplay.session, &player);
         if (action.damage_all) {
             m_Gameplay.damage_all[p] = 1;
         }
@@ -430,7 +428,7 @@ static bool M_Draw(void)
         const BOMB_IMAGES bomb = { &pictures->shots[image][0],
                                    &pictures->shots[image][1],
                                    &assets->bombs[image] };
-        Bomb_Draw(p, &bomb, &m_Gameplay.random, m_Gameplay.shift);
+        Bomb_Draw(p, &bomb, m_Gameplay.shift);
     }
     for (uint8_t p = 0; p < 2; p++) {
         const BOSS_INPUT boss = { .combat = M_Combat(),
@@ -447,7 +445,7 @@ static bool M_Draw(void)
     Shots_Draw(normal, m_Gameplay.shift);
     Enemies_Draw(m_Gameplay.enemy, m_Gameplay.shift);
     const COMBAT_INPUT combat = M_Combat();
-    Combat_HitFireballs(&m_Gameplay.random, &combat);
+    Combat_HitFireballs(&combat);
     Combat_DrawFireballs(m_Gameplay.enemy, &pictures->frame, m_Gameplay.shift);
     Effects_DrawHits(&pictures->frame, m_Gameplay.result_frame);
     for (uint8_t p = 0; p < 2; p++) {
@@ -533,7 +531,7 @@ static void M_Advance(void)
             m_Gameplay.speed++;
         }
         if (m_Gameplay.result_frame % 1024 == 0) {
-            Random_Fill(&m_Gameplay.random);
+            Random_Fill();
             Player_AdvanceDamage();
         }
         if (m_Gameplay.result_frame < 2000) {
@@ -568,7 +566,8 @@ RESULT Gameplay_Begin(
         m_Gameplay.images[p] = session->paletted[p] - 1;
     }
     MUST(Enemies_Begin(&assets->formations));
-    Random_Init(&m_Gameplay.random, session->seed);
+    Random_Reset();
+    Random_Seed(session->seed);
     Collision_Init();
     Player_Init(m_Gameplay.characters);
     Target_Init();
@@ -594,7 +593,7 @@ RESULT Gameplay_Begin(
         : 0;
     M_Round(false);
     Score_Begin(session);
-    Background_Begin(&m_Gameplay.random, m_Gameplay.characters[1]);
+    Background_Begin(m_Gameplay.characters[1]);
     Wait_BeginProgram(clock);
     Video_CopyPage(0);
     Video_SetMode(VIDEO_200_LINES);
@@ -657,8 +656,7 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
                 Hud_UpdateWarning(
                     p, m_Gameplay.assets->gaiji, m_Gameplay.enemy->palette);
             }
-            Background_Update(
-                &m_Gameplay.random, m_Gameplay.frame, m_Gameplay.result_frame);
+            Background_Update(m_Gameplay.frame, m_Gameplay.result_frame);
             Background_Draw(m_Gameplay.enemy);
             if (M_Draw()) {
                 m_Gameplay.phase = GAMEPLAY_PRESENT;
@@ -710,10 +708,10 @@ void Gameplay_GetView(GAMEPLAY_VIEW *const out)
     *out = (GAMEPLAY_VIEW) {
         .frame = m_Gameplay.frame,
         .result_frame = m_Gameplay.result_frame,
-        .random_seed = m_Gameplay.random.seed,
-        .random_ring_crc = Crc32_Compute(
-            m_Gameplay.random.bytes, sizeof(m_Gameplay.random.bytes)),
-        .random_cursor = m_Gameplay.random.cursor,
+        .random_seed = g_Random->seed,
+        .random_ring_crc =
+            Crc32_Compute(g_Random->ring, sizeof(g_Random->ring)),
+        .random_cursor = g_Random->cursor,
         .round = m_Gameplay.round,
         .wins = { m_Gameplay.wins[0], m_Gameplay.wins[1] },
         .centers = { Player_GetCenter(0), Player_GetCenter(1) },

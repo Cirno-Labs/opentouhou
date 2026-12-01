@@ -1,6 +1,7 @@
 #include "th03/collision.h"
 #include "th03/input.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/target.h"
 
 #include "core/base/assert.h"
@@ -138,20 +139,19 @@ static void M_Hit(
     }
 }
 
-static bool M_Approach(
-    const uint8_t player, RANDOM *const random, CPU_INPUT *const input)
+static bool M_Approach(const uint8_t player, CPU_INPUT *const input)
 {
     const MATH16_VECTOR center = Player_GetCenter(player);
     const uint16_t direction =
         M_Toward(center, Target_Select(player, input->boss_target));
-    Random_RingU16(random);
+    Random_RingU16();
     Player_Move(player, direction);
     M_Hit(player, 4, input);
     if (!input->hit) {
         return false;
     }
     input->hit = false;
-    if (input->gauge_charged <= 1280 && Random_RingU16(random) % 4 == 0) {
+    if (input->gauge_charged <= 1280 && Random_RingU16() % 4 == 0) {
         return true;
     }
     input->hit = true;
@@ -237,9 +237,8 @@ static void M_ResetFrame(const uint8_t player)
 // marker sets the shot cadence; a hit or a charge threshold the gauge
 // passes overrides the incoming keys.
 static uint16_t M_Control(
-    const uint8_t player, uint16_t keys, RANDOM *const random,
-    SESSION *const session, const PLAYER_INPUT *const input,
-    PLAYER_ACTION *const action)
+    const uint8_t player, uint16_t keys, SESSION *const session,
+    const PLAYER_INPUT *const input, PLAYER_ACTION *const action)
 {
     ASSERT(player < 2);
     CPU_STATE *const state = &m_States[player];
@@ -251,9 +250,8 @@ static uint16_t M_Control(
         .protected = Player_IsProtected(player),
     };
     state->frame++;
-    const bool bomb = state->frame <= state->safety
-        ? M_Dodge(player, &cpu)
-        : M_Approach(player, random, &cpu);
+    const bool bomb = state->frame <= state->safety ? M_Dodge(player, &cpu)
+                                                    : M_Approach(player, &cpu);
     const uint8_t formation = Target_TakeFormation();
     if (bomb && Player_UseBomb(player, session, input->foreground_shift)) {
         action->damage_all = true;

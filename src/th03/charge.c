@@ -2,6 +2,7 @@
 
 #include "th03/display/draw.h"
 #include "th03/effects.h"
+#include "th03/random.h"
 #include "th03/session.h"
 #include "th03/target.h"
 
@@ -137,13 +138,13 @@ static bool M_Overlap(
 
 static void M_Circle(
     const uint8_t player, const MATH16_VECTOR left, const MATH16_VECTOR radius,
-    RANDOM *const random, const int16_t shift)
+    const int16_t shift)
 {
     const uint16_t width = (uint16_t)(radius.x * 2);
     const uint16_t height = (uint16_t)(radius.y * 2);
     ASSERT(width != 0 && height != 0);
-    const int16_t x = Math16_Wrap(left.x + Random_RingU16(random) % width);
-    const int16_t y = Math16_Wrap(left.y + Random_RingU16(random) % height);
+    const int16_t x = Math16_Wrap(left.x + Random_RingU16() % width);
+    const int16_t y = Math16_Wrap(left.y + Random_RingU16() % height);
     Effects_AddHit(player, (MATH16_VECTOR) { x, y }, shift);
 }
 
@@ -225,8 +226,7 @@ void Charge_BeginRound(void)
     }
 }
 
-CHARGE_RESULT Charge_Add(
-    const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
+CHARGE_RESULT Charge_Add(const uint8_t player, const MATH16_VECTOR center)
 {
     ASSERT(player < 2);
     CHARGE_RESULT result = { .sound = -1 };
@@ -273,7 +273,7 @@ CHARGE_RESULT Charge_Add(
             shot->state = i * 2;
             shot->phase = 0;
             shot->center = center;
-            shot->angle = (uint8_t)Random_RingU16(random);
+            shot->angle = (uint8_t)Random_RingU16();
             shot->length = 80;
         }
         break;
@@ -327,8 +327,7 @@ CHARGE_RESULT Charge_Add(
     return result;
 }
 
-CHARGE_RESULT Charge_AddHyper(
-    const uint8_t player, const MATH16_VECTOR center, RANDOM *const random)
+CHARGE_RESULT Charge_AddHyper(const uint8_t player, const MATH16_VECTOR center)
 {
     ASSERT(player < 2);
     switch (m_Charge.characters[player]) {
@@ -353,7 +352,7 @@ CHARGE_RESULT Charge_AddHyper(
         MARISA_SHOT *const shot = &m_Charge.marisa[player];
         CHARGE_RESULT result = { .sound = -1 };
         if (!shot->active) {
-            result = Charge_Add(player, center, random);
+            result = Charge_Add(player, center);
         }
         shot->frame = 16;
         result.stop_shooting = true;
@@ -368,13 +367,13 @@ CHARGE_RESULT Charge_AddHyper(
             shot->state = 1;
             shot->phase = 0;
             shot->center = center;
-            shot->angle = (uint8_t)Random_RingU16(random);
+            shot->angle = (uint8_t)Random_RingU16();
             shot->length = 80;
             break;
         }
         break;
     case CHARACTER_RIKAKO:
-        Charge_Add(player, center, random);
+        Charge_Add(player, center);
         m_Charge.rikako_active[player] = 2;
         break;
     default:
@@ -656,7 +655,7 @@ CHARGE_RESULT Charge_Update(
 CHARGE_HIT Charge_Hit(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR radius, const uint16_t result_frame,
-    RANDOM *const random, const int16_t foreground_shift)
+    const int16_t foreground_shift)
 {
     ASSERT(player < 2);
     const MATH16_VECTOR left = { Math16_Wrap(center.x - radius.x),
@@ -674,7 +673,7 @@ CHARGE_HIT Charge_Hit(
             const MATH16_VECTOR p = shot->history[0];
             if (shot->state != 0 && p.x > -256 && p.x < 4608 && p.y > -256
                 && M_Overlap(p, left, right, 320)) {
-                M_Circle(player, left, radius, random, foreground_shift);
+                M_Circle(player, left, radius, foreground_shift);
                 hit.damage = 1;
                 return hit;
             }
@@ -690,7 +689,7 @@ CHARGE_HIT Charge_Hit(
             if (shot->active && Math16_Wrap(p.x - 256) <= right.x
                 && Math16_Wrap(p.x + 256) >= left.x && p.y >= left.y
                 && p.y <= right.y) {
-                M_Circle(player, left, radius, random, foreground_shift);
+                M_Circle(player, left, radius, foreground_shift);
                 hit.damage++;
             }
         }
@@ -703,7 +702,7 @@ CHARGE_HIT Charge_Hit(
         for (size_t i = 0; i < 12; i += 4) {
             const MATH16_VECTOR p = shot->history[i];
             if (p.x >= left.x && p.x <= right.x && p.y >= left.y) {
-                M_Circle(player, left, radius, random, foreground_shift);
+                M_Circle(player, left, radius, foreground_shift);
                 hit.damage = 1;
                 return hit;
             }
@@ -716,7 +715,7 @@ CHARGE_HIT Charge_Hit(
             const MATH16_VECTOR p = shot->center;
             if (shot->state == 1 && p.x >= left.x && p.x <= right.x
                 && p.y >= left.y && p.y <= right.y) {
-                M_Circle(player, left, radius, random, foreground_shift);
+                M_Circle(player, left, radius, foreground_shift);
                 shot->state = 0;
                 hit.damage += 2;
             }
@@ -728,7 +727,7 @@ CHARGE_HIT Charge_Hit(
         if (shot->active && Math16_Wrap(p.x - right.x) <= 640
             && Math16_Wrap(left.x - p.x) <= 640 && p.y >= left.y
             && p.y <= right.y) {
-            M_Circle(player, left, radius, random, foreground_shift);
+            M_Circle(player, left, radius, foreground_shift);
             hit.damage = 3;
             hit.one_hit = true;
         }
@@ -743,7 +742,7 @@ CHARGE_HIT Charge_Hit(
                 if (M_Overlap(
                         m_Charge.kana[player][i].history[j], left, right,
                         192)) {
-                    M_Circle(player, left, radius, random, foreground_shift);
+                    M_Circle(player, left, radius, foreground_shift);
                     hit.damage = 1;
                     return hit;
                 }
@@ -757,7 +756,7 @@ CHARGE_HIT Charge_Hit(
         for (size_t i = 0; i < 4; i++) {
             if (M_Overlap(
                     m_Charge.rikako[player][i].center, left, right, 192)) {
-                M_Circle(player, left, radius, random, foreground_shift);
+                M_Circle(player, left, radius, foreground_shift);
                 hit.damage++;
             }
         }
@@ -773,7 +772,7 @@ CHARGE_HIT Charge_Hit(
                 && Math16_Wrap(left.x - p.x) <= 224
                 && Math16_Wrap(p.y - right.y) <= 512
                 && Math16_Wrap(left.y - p.y) <= -256) {
-                M_Circle(player, left, radius, random, foreground_shift);
+                M_Circle(player, left, radius, foreground_shift);
                 hit.damage++;
             }
         }
@@ -797,7 +796,7 @@ CHARGE_HIT Charge_Hit(
             && Math16_Wrap(shot->center.x + 896) >= left.x
             && Math16_Wrap(shot->center.y - 896) <= right.y
             && Math16_Wrap(shot->center.y + 896) >= left.y) {
-            M_Circle(player, left, radius, random, foreground_shift);
+            M_Circle(player, left, radius, foreground_shift);
             hit.damage = 1;
         }
         break;

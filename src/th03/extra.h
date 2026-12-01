@@ -29,8 +29,7 @@ void Extra_BeginRound(void);
 // Launches the selected family toward the opponent's field, taking the
 // first free slots. Ellen and Kana draw randomness even when saturated.
 void Extra_Add(
-    uint8_t owner, MATH16_VECTOR center, RANDOM *random,
-    const PLAYFIELD_FRAME *frame);
+    uint8_t owner, MATH16_VECTOR center, const PLAYFIELD_FRAME *frame);
 
 // Adds an attack from a Gauge or Boss pattern. Yumemi uses slots 8..15;
 // Kotohime uses slot 8 or overwrites slot 9 and flies from the player.
@@ -41,7 +40,7 @@ void Extra_AddSpecial(
 
 // Updates one owner's attacks and marks them in the opponent's collision
 // map.
-void Extra_Update(uint8_t owner, RANDOM *random, const EXTRA_INPUT *input);
+void Extra_Update(uint8_t owner, const EXTRA_INPUT *input);
 
 // Draws one owner's attacks from its shot sheet (16.PI), extra-attack
 // sheet (EX.PI) and the enemy sheet (EN2.PI). Reimu's animation advances

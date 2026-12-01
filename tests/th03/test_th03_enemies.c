@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/random.h"
 #include "th03/collision.h"
 #include "th03/combat.h"
 #include "th03/display/video.h"
@@ -23,13 +24,12 @@ static FORMATIONS M_Formations(const uint8_t *const data, const uint8_t size)
     return formations;
 }
 
-static RANDOM M_Begin(const FORMATIONS *const formations)
+static void M_Begin(const FORMATIONS *const formations)
 {
     CHECK(Result_Ignore(Enemies_Begin(formations)));
-    RANDOM random;
-    Random_Init(&random, 0x12345678);
-    Enemies_BeginRound(&random, false);
-    return random;
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Enemies_BeginRound(false);
 }
 
 static PI_IMAGE M_Picture(ARENA *const arena)
@@ -74,18 +74,18 @@ TEST(formation_randomization_matches_cold_and_retry_rng_draws)
 {
     const FORMATIONS formations = M_Formations(m_Linear, sizeof(m_Linear));
     CHECK(Result_Ignore(Enemies_Begin(&formations)));
-    RANDOM random;
-    Random_Init(&random, 0x12345678);
-    random.cursor = 93;
-    const RANDOM before = random;
-    Enemies_BeginRound(&random, false);
-    CHECK_EQ_INT(random.cursor, 93);
-    CHECK(memcmp(random.bytes, before.bytes, sizeof(random.bytes)) == 0);
-    CHECK_EQ_INT(random.seed, 0x1b6b8b4a);
-    Random_Seed(&random, 4);
-    Enemies_BeginRound(&random, true);
-    CHECK_EQ_INT(random.seed, 0xfb9d5707);
-    CHECK_EQ_INT(random.cursor, 93);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    fake_Random.cursor = 93;
+    const RANDOM_STATE before = fake_Random;
+    Enemies_BeginRound(false);
+    CHECK_EQ_INT(fake_Random.cursor, 93);
+    CHECK(memcmp(fake_Random.ring, before.ring, sizeof(fake_Random.ring)) == 0);
+    CHECK_EQ_INT(fake_Random.seed, 0x1b6b8b4a);
+    Random_Seed(4);
+    Enemies_BeginRound(true);
+    CHECK_EQ_INT(fake_Random.seed, 0xfb9d5707);
+    CHECK_EQ_INT(fake_Random.cursor, 93);
 }
 
 TEST(spawn_wait_timeout_and_stop_are_visible_at_the_original_ticks)
@@ -258,11 +258,11 @@ TEST(formations_fill_only_free_slots_when_explosions_saturate_the_pool)
                 formations.items[type].scripts[0];
         }
     }
-    RANDOM random = M_Begin(&formations);
+    M_Begin(&formations);
     Enemies_UpdateFormations(0, false);
     Enemies_UpdateScripts(m_Players);
     const COMBAT_INPUT input = { .damage_all = { true, true } };
-    Combat_HitEnemies(&random, &input);
+    Combat_HitEnemies(&input);
     for (uint8_t slot = 0; slot < 32; slot++) {
         CHECK_EQ_INT(Enemies_GetSlot(slot).state, 9);
         CHECK_EQ_INT(Enemies_GetSlot(slot).age, 0);

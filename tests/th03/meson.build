@@ -70,6 +70,18 @@ foreach name : [
       'fakes/present.c',
     ] + files('../shell_fake.c') + shell_null_files
   endif
+  if name in [
+    'background',
+    'enemies',
+    'boss_patterns',
+    'bullets',
+    'hud',
+    'player_cpu',
+    'combat',
+    'player',
+  ]
+    extra_sources += ['fakes/random.c']
+  endif
   test(
     'th03/' + name,
     executable(

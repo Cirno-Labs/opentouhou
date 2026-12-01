@@ -4,6 +4,7 @@
 #include "th03/combat.h"
 #include "th03/display/draw.h"
 #include "th03/player.h"
+#include "th03/random.h"
 
 #include "core/base/assert.h"
 
@@ -64,7 +65,7 @@ typedef struct {
 
 static BULLETS m_Bullets;
 
-static bool M_Group(RANDOM *const random, const int16_t index)
+static bool M_Group(const int16_t index)
 {
     BULLET_SPAWN *const spawn = &m_Bullets.spawn;
     const uint8_t group = spawn->pattern;
@@ -118,15 +119,15 @@ static bool M_Group(RANDOM *const random, const int16_t index)
         case BULLET_RANDOM_SINGLE:
         case BULLET_RANDOM:
         case BULLET_RANDOM_SPEED:
-            offset = Math16_Wrap(Random_RingU16(random));
+            offset = Math16_Wrap(Random_RingU16());
             if (group == BULLET_RANDOM_SPEED) {
-                speed += Random_RingU16(random) & 31;
+                speed += Random_RingU16() & 31;
             }
             aimed = false;
             done = group == BULLET_RANDOM_SINGLE || index >= spawn->count;
             break;
         case BULLET_RANDOM_AIMED:
-            offset = (Random_RingU16(random) & 31) - 16;
+            offset = (Random_RingU16() & 31) - 16;
             done = index >= spawn->count;
             break;
         case BULLET_MIRROR:
@@ -208,8 +209,7 @@ static bool M_Trail(
 }
 
 static void M_AddNext(
-    const BULLET *const bullet, RANDOM *const random,
-    const BULLET_INPUT *const input)
+    const BULLET *const bullet, const BULLET_INPUT *const input)
 {
     BULLET_SPAWN *const spawn = &m_Bullets.spawn;
     spawn->type = bullet->state;
@@ -219,7 +219,7 @@ static void M_AddNext(
     spawn->player = bullet->player;
     spawn->pattern = bullet->pattern_next;
     Bullets_Add(
-        1, random, input->base_speed, input->frame.speed,
+        1, input->base_speed, input->frame.speed,
         input->frame.foreground_shift);
 }
 
@@ -331,7 +331,7 @@ void Bullets_SetImage(const uint8_t source_player, const BULLET_IMAGE image)
 }
 
 void Bullets_Add(
-    const uint8_t source_player, RANDOM *const random, const uint8_t base_speed,
+    const uint8_t source_player, const uint8_t base_speed,
     const uint8_t round_speed, const int16_t foreground_shift[2])
 {
     ASSERT(source_player < 2);
@@ -398,12 +398,12 @@ void Bullets_Add(
             const int16_t origin = Math16_Wrap(
                 16 + spawn->player * 320 + Math16_ToPixel(spawn->center.x)
                 + foreground_shift[spawn->player]);
-            bullet->target_x = Random_RingU16(random) % 4608;
+            bullet->target_x = Random_RingU16() % 4608;
             const uint8_t other = spawn->player ^ 1;
             const int16_t target = Math16_Wrap(
                 16 + other * 320 + Math16_ToPixel(bullet->target_x)
                 + foreground_shift[other]);
-            const int16_t y = Random_RingU16(random) & 255;
+            const int16_t y = Random_RingU16() & 255;
             bullet->velocity = Math16_Aim(
                 (MATH16_VECTOR) { Math16_Wrap(origin * 16), bullet->center.y },
                 (MATH16_VECTOR) { Math16_Wrap(target * 16), y },
@@ -414,7 +414,7 @@ void Bullets_Add(
             bullet->speed_next = spawn->speed;
             break;
         }
-        const bool done = M_Group(random, group_index);
+        const bool done = M_Group(group_index);
         bullet->velocity = spawn->velocity;
         bullet->angle_next = m_Bullets.group_angle;
         bullet->speed_next = spawn->speed;
@@ -429,7 +429,7 @@ void Bullets_Add(
     spawn->speed = original_speed;
 }
 
-void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
+void Bullets_Update(const BULLET_INPUT *const input)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Bullets.slots); i++) {
         BULLET *const bullet = &m_Bullets.slots[i];
@@ -474,7 +474,7 @@ void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
             bullet->center = (MATH16_VECTOR) { bullet->target_x, 32 };
             bullet->speed_next += 8;
             m_Bullets.spawn.count = 0;
-            M_AddNext(bullet, random, input);
+            M_AddNext(bullet, input);
             bullet->state = 0;
             continue;
         }
@@ -497,12 +497,12 @@ void Bullets_Update(RANDOM *const random, const BULLET_INPUT *const input)
         }
         if (bullet->state == BULLET_PELLET
             && Combat_CheckPellet(
-                bullet->player, bullet->center, random, &input->frame)) {
+                bullet->player, bullet->center, &input->frame)) {
             if (!input->blocks_transfer[bullet->player ^ 1]) {
                 bullet->state = BULLET_TRANSFER;
                 bullet->pattern_next = BULLET_RANDOM_AIMED;
                 bullet->angle_next = 0;
-                M_AddNext(bullet, random, input);
+                M_AddNext(bullet, input);
             }
             bullet->state = 0;
             continue;

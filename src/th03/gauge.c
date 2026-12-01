@@ -3,6 +3,7 @@
 #include "th03/display/palette.h"
 #include "th03/effects.h"
 #include "th03/extra.h"
+#include "th03/random.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
@@ -53,7 +54,6 @@ typedef struct {
 } GAUGE;
 
 typedef struct {
-    RANDOM *random;
     const PLAYFIELD_FRAME *frame;
     const GFX_COLOR *palette;
     uint8_t bullet_speed;
@@ -76,8 +76,8 @@ static const MATH16_VECTOR m_RingAimedPoints[6] = {
 static void M_AddBullets(const GAUGE_UPDATE *const update)
 {
     Bullets_Add(
-        update->player, update->random, update->bullet_speed,
-        update->frame->speed, update->frame->foreground_shift);
+        update->player, update->bullet_speed, update->frame->speed,
+        update->frame->foreground_shift);
 }
 
 static void M_Effect(
@@ -87,7 +87,7 @@ static void M_Effect(
     const uint8_t other = update->player ^ 1;
     const int16_t shift = update->frame->foreground_shift[other];
     if (quad) {
-        Effects_AddRotatingQuad(other, center, shift, update->random);
+        Effects_AddRotatingQuad(other, center, shift);
     } else {
         Effects_AddConvergence(other, center, shift);
     }
@@ -115,15 +115,13 @@ static void M_InitPattern(
         pattern->period = 32 - level;
         break;
     case CHARACTER_MIMA:
-        pattern->angular_step =
-            (Random_RingU16(update->random) & 1) != 0 ? 7 : -7;
+        pattern->angular_step = (Random_RingU16() & 1) != 0 ? 7 : -7;
         pattern->angle = 64;
         pattern->count = level + 38;
         pattern->speed = level * 2 + 24;
         break;
     case CHARACTER_MARISA:
-        pattern->center.y =
-            -(int16_t)(Random_RingU16(update->random) & 31) * 16;
+        pattern->center.y = -(int16_t)(Random_RingU16() & 31) * 16;
         pattern->distance = 48 - level;
         break;
     case CHARACTER_ELLEN:
@@ -133,7 +131,7 @@ static void M_InitPattern(
         break;
     case CHARACTER_KOTOHIME:
         pattern->count = level / 2 + 4;
-        pattern->reverse = (Random_RingU16(update->random) & 1) != 0;
+        pattern->reverse = (Random_RingU16() & 1) != 0;
         pattern->type = type;
         break;
     case CHARACTER_KANA:
@@ -276,7 +274,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
                 M_AddBullets(update);
                 pattern->center.x = Math16_Wrap(pattern->center.x - 384);
             } else if (pattern->center.y < 2304) {
-                Bullets_SetAngle((uint8_t)Random_RingU16(update->random));
+                Bullets_SetAngle((uint8_t)Random_RingU16());
                 Bullets_SetSpeed(pattern->speed);
                 Bullets_SetPattern(BULLET_RING16);
                 Bullets_SetOrigin(
@@ -288,7 +286,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
                 M_Effect(
                     update, (MATH16_VECTOR) { 4608, pattern->center.y }, false);
                 M_AddBullets(update);
-                Bullets_SetAngle((uint8_t)Random_RingU16(update->random));
+                Bullets_SetAngle((uint8_t)Random_RingU16());
                 pattern->center.y = Math16_Wrap(pattern->center.y + 384);
             } else {
                 M_Finish(update);
@@ -297,7 +295,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
         break;
     case CHARACTER_KOTOHIME:
         if (frame == 0) {
-            const int16_t x = Random_RingU16(update->random) % 2560 + 1024;
+            const int16_t x = Random_RingU16() % 2560 + 1024;
             Extra_AddSpecial(
                 owner, (MATH16_VECTOR) { x, 0 }, 64, 1, update->frame);
         } else if (frame >= 128) {
@@ -511,13 +509,11 @@ void Gauge_ActivatePending(const uint8_t player)
 }
 
 void Gauge_Update(
-    const uint8_t player, RANDOM *const random,
-    const PLAYFIELD_FRAME *const frame, const uint8_t bullet_speed,
-    const GFX_COLOR palette[16])
+    const uint8_t player, const PLAYFIELD_FRAME *const frame,
+    const uint8_t bullet_speed, const GFX_COLOR palette[16])
 {
     ASSERT(player < 2);
-    const GAUGE_UPDATE update = { .random = random,
-                                  .frame = frame,
+    const GAUGE_UPDATE update = { .frame = frame,
                                   .palette = palette,
                                   .bullet_speed = bullet_speed,
                                   .player = player };

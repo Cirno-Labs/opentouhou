@@ -4,7 +4,6 @@
 // survives round retries until the active controller expires.
 
 #include "th03/assets/sprites.h"
-#include "th03/random.h"
 
 #include "core/gfx/types.h"
 #include "pc98/zun/pi.h"
@@ -26,11 +25,10 @@ void Bomb_Activate(uint8_t player);
 
 // Advances one player's controller. The loaded enemy palette supplies the
 // original field color restored at frame 180.
-void Bomb_Update(uint8_t player, RANDOM *random, const GFX_COLOR palette[16]);
+void Bomb_Update(uint8_t player, const GFX_COLOR palette[16]);
 
 // Runs the palette, shake, sound and RNG changes of drawn frames, then
 // draws.
 // Kotohime uses a deterministic fade instead of an uninitialized color.
 void Bomb_Draw(
-    uint8_t player, const BOMB_IMAGES *images, RANDOM *random,
-    int16_t foreground_shift[2]);
+    uint8_t player, const BOMB_IMAGES *images, int16_t foreground_shift[2]);

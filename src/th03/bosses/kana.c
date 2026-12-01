@@ -2,6 +2,7 @@
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/extra.h"
+#include "th03/random.h"
 
 #include <string.h>
 
@@ -67,8 +68,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     if (s->mode >= 13 && s->mode <= 15) {
         Boss_MoveSine(boss);
         if ((boss->frame % boss->parameters[KANA_EXTRA_PERIOD]) == 0) {
-            uint8_t angle = (uint8_t)((Random_RingU16(tick->random) & 31) - 16);
-            if ((Random_RingU16(tick->random) & 1) != 0) {
+            uint8_t angle = (uint8_t)((Random_RingU16() & 31) - 16);
+            if ((Random_RingU16() & 1) != 0) {
                 angle = (uint8_t)(128 - angle);
             }
             Extra_AddSpecial(
@@ -98,7 +99,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Boss_AddEffect(tick, s->center, BOSS_CONVERGENCE);
         if (rotating) {
             m_Angles[0] = 192;
-            m_Angles[1] = m_RotatingDeltas[Random_RingU16(tick->random) & 3];
+            m_Angles[1] = m_RotatingDeltas[Random_RingU16() & 3];
         }
         return;
     }
@@ -199,7 +200,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         s->mode = BOSS_SELECTING;
         break;
     case BOSS_SELECTING:
-        Boss_NextPattern(boss, tick);
+        Boss_NextPattern(boss);
         break;
     case BOSS_FALLING:
         Boss_Fall(boss, tick);

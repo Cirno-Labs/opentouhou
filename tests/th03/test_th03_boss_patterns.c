@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/random.h"
 #include "th03/audio.h"
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
@@ -10,7 +11,6 @@
 #include "th03/player.h"
 #include "th03/shots.h"
 
-static RANDOM m_Random;
 static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
 static MATH16_VECTOR m_Positions[16];
@@ -25,7 +25,7 @@ void Audio_ResetEffects(void)
 }
 
 void Extra_Add(
-    const uint8_t owner, const MATH16_VECTOR center, RANDOM *const random,
+    const uint8_t owner, const MATH16_VECTOR center,
     const PLAYFIELD_FRAME *const frame)
 {
 }
@@ -42,7 +42,7 @@ void Extra_AddSpecial(
 static void M_Tick(void)
 {
     Bullets_BeginUpdate();
-    Boss_Update(0, &m_Random, &m_Input);
+    Boss_Update(0, &m_Input);
     m_Input.frame++;
     m_Input.combat.frame.result_frame++;
 }
@@ -68,9 +68,9 @@ static void M_Begin(const uint8_t choice)
     Boss_Init(characters);
     Gauge_Init(characters);
     Gauge_BeginRound(levels, 1);
-    Random_Init(&m_Random, 1);
-    m_Random.bytes[0] = 7;
-    m_Random.bytes[1] = choice;
+    Random_Reset();
+    fake_Random.ring[0] = 7;
+    fake_Random.ring[1] = choice;
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.palette = m_Colors;
     m_Count = 0;

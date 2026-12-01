@@ -7,6 +7,7 @@
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
+#include "th03/random.h"
 #include "th03/score.h"
 
 #include "core/base/assert.h"
@@ -115,7 +116,7 @@ void Boss_Fall(BOSS_FIGHT *const boss, const BOSS_TICK *const tick)
     }
 }
 
-void Boss_NextPattern(BOSS_FIGHT *const boss, const BOSS_TICK *const tick)
+void Boss_NextPattern(BOSS_FIGHT *const boss)
 {
     Boss_MoveSine(boss);
     if (boss->frame < 80) {
@@ -123,7 +124,7 @@ void Boss_NextPattern(BOSS_FIGHT *const boss, const BOSS_TICK *const tick)
     }
     uint8_t choice;
     do {
-        choice = Random_RingU16(tick->random) & 15;
+        choice = Random_RingU16() & 15;
     } while (boss->previous + 2 >= choice
              && (int16_t)boss->previous - 2 <= choice);
     boss->previous = choice;
@@ -145,7 +146,7 @@ void Boss_Hit(
     const MATH16_VECTOR hit_radius = { radius, radius };
     s->hit = Player_HitAttack(
         other, s->center, hit_radius, tick->input->combat.bombs[other],
-        tick->input->combat.banner, tick->random, &tick->input->combat.frame);
+        tick->input->combat.banner, &tick->input->combat.frame);
     s->hp = Math16_Wrap(s->hp - s->hit);
     if (s->hp <= 0 && s->mode != BOSS_EXPLODING) {
         s->mode = BOSS_EXPLODING;
@@ -159,7 +160,7 @@ void Boss_Hit(
 void Boss_AddBullets(const BOSS_TICK *const tick)
 {
     Bullets_Add(
-        tick->player, tick->random, tick->input->combat.bullet_speed,
+        tick->player, tick->input->combat.bullet_speed,
         tick->input->combat.frame.speed,
         tick->input->combat.frame.foreground_shift);
 }
@@ -178,7 +179,7 @@ void Boss_AddEffect(
         Effects_AddExplosion(other, center, shift);
         break;
     case BOSS_QUAD:
-        Effects_AddRotatingQuad(other, center, shift, tick->random);
+        Effects_AddRotatingQuad(other, center, shift);
         break;
     }
 }
@@ -243,18 +244,17 @@ void Boss_BeginRound(void)
     memset(m_Bosses.active, 0, sizeof(m_Bosses.active));
 }
 
-void Boss_Update(
-    const uint8_t player, RANDOM *const random, const BOSS_INPUT *const input)
+void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
 {
     ASSERT(player < 2);
     const GAUGE_BOSS routing = Gauge_GetBoss(player);
-    const BOSS_TICK tick = { random, input, player, routing.level };
+    const BOSS_TICK tick = { input, player, routing.level };
     const BOSS_STRATEGY *const strategy =
         m_Strategies[m_Bosses.characters[player]];
     if (routing.requested) {
         if (routing.launcher == 255) {
             m_Bosses.fight.state = m_Bosses.templates[player];
-            m_Bosses.fight.state.count = 1 + (Random_RingU16(random) & 7);
+            m_Bosses.fight.state.count = 1 + (Random_RingU16() & 7);
             m_Bosses.fight.frame = 0;
             Gauge_LaunchBoss(player);
             Audio_PlayEffect(18);

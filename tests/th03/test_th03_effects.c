@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th03/display/video.h"
 #include "th03/effects.h"
+#include "th03/random.h"
 
 #include "core/base/arena.h"
 
@@ -75,23 +76,24 @@ TEST(quads_consume_one_angle_and_rotate_on_each_actual_draw)
 {
     ARENA arena;
     M_Begin(&arena);
-    RANDOM random;
-    Random_Init(&random, 0x12345678);
-    Random_Fill(&random);
-    const uint8_t cursor = random.cursor;
-    Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0, &random);
-    CHECK_EQ_INT(random.cursor, (uint8_t)(cursor + 1));
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Random_Fill();
+    const uint8_t cursor = g_Random->cursor;
+    Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0);
+    CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 1));
     Effects_DrawBursts();
     uint8_t *const first = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
     memcpy(first, g_Video->pages[0], VIDEO_VISIBLE_SIZE);
     Video_Clear();
     Effects_DrawBursts();
     CHECK(memcmp(first, g_Video->pages[0], VIDEO_VISIBLE_SIZE) != 0);
-    CHECK_EQ_INT(random.cursor, (uint8_t)(cursor + 1));
+    CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 1));
     Effects_Init();
-    Random_Init(&random, 0x12345678);
-    Random_Fill(&random);
-    Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0, &random);
+    Random_Reset();
+    Random_Seed(0x12345678);
+    Random_Fill();
+    Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0);
     for (size_t i = 0; i < 8; i++) {
         Effects_UpdateHits();
     }

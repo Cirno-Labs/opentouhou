@@ -46,7 +46,6 @@ typedef struct {
 } BOSS_FIGHT;
 
 typedef struct {
-    RANDOM *random;
     const BOSS_INPUT *input;
     uint8_t player;
     uint8_t level;
@@ -84,7 +83,7 @@ void Boss_BeginRound(void);
 
 // Launches or reverses a boss attack, advances one player's fight and
 // marks the boss in the opponent's collision map.
-void Boss_Update(uint8_t player, RANDOM *random, const BOSS_INPUT *input);
+void Boss_Update(uint8_t player, const BOSS_INPUT *input);
 
 // Returns the retained transformed target only while visible in this field.
 const MATH16_VECTOR *Boss_GetTarget(uint8_t player);
@@ -101,7 +100,7 @@ MATH16_VECTOR Boss_GetOrbitPoint(
 uint8_t Boss_GetAngle(MATH16_VECTOR from, MATH16_VECTOR to);
 void Boss_MoveSine(BOSS_FIGHT *boss);
 void Boss_Fall(BOSS_FIGHT *boss, const BOSS_TICK *tick);
-void Boss_NextPattern(BOSS_FIGHT *boss, const BOSS_TICK *tick);
+void Boss_NextPattern(BOSS_FIGHT *boss);
 void Boss_Restore(const BOSS_TICK *tick, uint8_t field);
 void Boss_Hit(
     BOSS_FIGHT *boss, const BOSS_TICK *tick, uint8_t width, uint8_t height,

@@ -1,6 +1,7 @@
 #include "th03/audio.h"
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
+#include "th03/random.h"
 
 #include <string.h>
 
@@ -113,7 +114,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetAnimated(true);
         }
         if (boss->frame == 64) {
-            Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
+            Bullets_SetAngle((uint8_t)(Random_RingU16()));
             Bullets_SetPattern(BULLET_RING32);
             Bullets_SetOrigin(other, center);
             Bullets_SetSpeed(32);
@@ -157,9 +158,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode >= 14 && s->mode <= 17) {
         Boss_MoveSine(boss);
         if (boss->frame == 1) {
-            m_Angles[2] =
-                (Random_RingU16(tick->random) & 1) ? 7 : (uint8_t)(-7);
-            m_Angles[3] = (uint8_t)(Random_RingU16(tick->random));
+            m_Angles[2] = (Random_RingU16() & 1) ? 7 : (uint8_t)(-7);
+            m_Angles[3] = (uint8_t)(Random_RingU16());
         }
         if ((boss->frame % 2) == 0) {
             Bullets_SetOrigin(
@@ -198,7 +198,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         s->mode = BOSS_SELECTING;
         break;
     case BOSS_SELECTING:
-        Boss_NextPattern(boss, tick);
+        Boss_NextPattern(boss);
         break;
     case BOSS_FALLING:
         Boss_Fall(boss, tick);
