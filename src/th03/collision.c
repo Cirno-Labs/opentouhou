@@ -14,11 +14,44 @@
 static uint8_t m_Maps[2 * MAP_SIZE];
 static MATH16_VECTOR m_LastHit;
 
-static const uint8_t m_AliasSignals[] = { 2, 4, 8, 11, 15, 22, 0, 21 };
-static const uint32_t m_AliasEnvironment = 4u | (UINT32_C(0x3761) << 16);
-static const uint16_t m_AliasOptions[] = { 1, 0, 1, 63, 64, 63 };
-static const char m_AliasMessage[] = "String reference out of range";
-static const char m_AliasProgramSearch[] =
+// The CPU players' collision scan reads past the maps into the rest of the
+// original data segment. These offsets into that segment and the values
+// at them reproduce every byte the scan reaches.
+enum {
+    DS_ALL_ONES = 0x2b2,
+    DS_ALL_ONES_END = 0x2b4,
+    DS_LOW_ZEROS = 0x2cc,
+    DS_PALETTE_TONE = 0x2d4,
+    DS_DEFAULT_PALETTE = 0x2d6,
+    DS_DEFAULT_PALETTE_END = 0x306,
+    DS_SINE_TABLE = 0x316,
+    DS_SINE_TABLE_END = 0x596,
+    DS_HIGH_ZEROS = 0xf76,
+    DS_RUNTIME_WORD = 0x1076,
+    DS_HEAP_GRANULES = 0x1078,
+    DS_RUNTIME_ZEROS = 0x107a,
+    DS_SIGNALS = 0x1094,
+    DS_SIGNALS_END = 0x109c,
+    DS_RUNTIME_POINTER = 0x109c,
+    DS_RUNTIME_POINTER_END = 0x10a0,
+    DS_NO_TYPE_NAME = 0x10ba,
+    DS_EXCEPTION_TAG = 0x10c3,
+    DS_ENVIRONMENT = 0x10cc,
+    DS_RUNTIME_WORDS = 0x10d0,
+    DS_STRING_ERRORS = 0x10dc,
+    DS_PROGRAM_SEARCH = 0x1136,
+};
+
+static const uint16_t m_RuntimeWord = 4;
+static const uint16_t m_HeapGranules = 158;
+static const uint8_t m_Signals[] = { 2, 4, 8, 11, 15, 22, 0, 21 };
+static const uint32_t m_RuntimePointer = 0xb8c;
+static const char m_NoTypeName[] = "<notype>";
+static const char m_ExceptionTag[] = "**BCCxh1";
+static const uint32_t m_Environment = 4u | (UINT32_C(0x3761) << 16);
+static const uint16_t m_RuntimeWords[] = { 1, 0, 1, 63, 64, 63 };
+static const char m_StringError[] = "String reference out of range";
+static const char m_ProgramSearch[] =
     "PATH\0/\\\0\0.BAT\0.COM\0.EXE\0.BAT\0COMSPEC\0/c";
 
 static int16_t M_Floor(const int16_t value, const int16_t divisor)
@@ -32,69 +65,73 @@ static void M_Merge(const uint32_t index, const uint8_t pattern)
     m_Maps[index] |= pattern;
 }
 
-static uint8_t M_ReadScanAlias(const uint16_t address, const int16_t tone)
+static uint8_t M_Byte(const uint32_t value, const uint16_t at)
 {
-    if (address >= 0x2b2 && address < 0x2b4) {
+    return (uint8_t)(value >> (at * 8));
+}
+
+static uint8_t M_ReadDataSegment(const uint16_t address, const int16_t tone)
+{
+    if (address >= DS_ALL_ONES && address < DS_ALL_ONES_END) {
         return 0xff;
     }
-    if (address >= 0x2cc && address < 0x2d4) {
+    if (address >= DS_LOW_ZEROS && address < DS_PALETTE_TONE) {
         return 0;
     }
-    if (address >= 0x2d4 && address < 0x2d6) {
-        return (uint8_t)((uint16_t)tone >> ((address - 0x2d4) * 8));
+    if (address >= DS_PALETTE_TONE && address < DS_DEFAULT_PALETTE) {
+        return M_Byte((uint16_t)tone, address - DS_PALETTE_TONE);
     }
-    if (address >= 0x2d6 && address < 0x306) {
+    if (address >= DS_DEFAULT_PALETTE && address < DS_DEFAULT_PALETTE_END) {
         uint8_t colors[16][3];
         Palette_DefaultColors(colors);
-        const uint16_t at = address - 0x2d6;
+        const uint16_t at = address - DS_DEFAULT_PALETTE;
         return colors[at / 3][at % 3];
     }
-    if (address >= 0x316 && address < 0x596) {
-        const uint16_t at = address - 0x316;
-        return (uint8_t)((uint16_t)Math16_Sin(at / 2) >> ((at & 1) * 8));
+    if (address >= DS_SINE_TABLE && address < DS_SINE_TABLE_END) {
+        const uint16_t at = address - DS_SINE_TABLE;
+        return M_Byte((uint16_t)Math16_Sin(at / 2), at & 1);
     }
-    if (address >= 0xf76 && address < 0x1076) {
+    if (address >= DS_HIGH_ZEROS && address < DS_RUNTIME_WORD) {
         return 0;
     }
-    if (address >= 0x1076 && address < 0x1078) {
-        return address == 0x1076 ? 4 : 0;
+    if (address >= DS_RUNTIME_WORD && address < DS_HEAP_GRANULES) {
+        return M_Byte(m_RuntimeWord, address - DS_RUNTIME_WORD);
     }
-    if (address >= 0x1078 && address < 0x107a) {
-        // Retain the startup allocation size in 1024-byte granules.
-        return address == 0x1078 ? 158 : 0;
+    if (address >= DS_HEAP_GRANULES && address < DS_RUNTIME_ZEROS) {
+        return M_Byte(m_HeapGranules, address - DS_HEAP_GRANULES);
     }
-    if (address >= 0x107a && address < 0x1094) {
+    if (address >= DS_RUNTIME_ZEROS && address < DS_SIGNALS) {
         return 0;
     }
-    if (address >= 0x1094 && address < 0x109c) {
-        return m_AliasSignals[address - 0x1094];
+    if (address >= DS_SIGNALS && address < DS_SIGNALS_END) {
+        return m_Signals[address - DS_SIGNALS];
     }
-    if (address >= 0x109c && address < 0x10a0) {
-        return (uint8_t)(UINT32_C(0xb8c) >> ((address - 0x109c) * 8));
+    if (address >= DS_RUNTIME_POINTER && address < DS_RUNTIME_POINTER_END) {
+        return M_Byte(m_RuntimePointer, address - DS_RUNTIME_POINTER);
     }
-    if (address >= 0x10ba && address < 0x10c3) {
-        return (uint8_t)"<notype>"[address - 0x10ba];
+    if (address >= DS_NO_TYPE_NAME && address < DS_EXCEPTION_TAG) {
+        return (uint8_t)m_NoTypeName[address - DS_NO_TYPE_NAME];
     }
-    if (address >= 0x10c3 && address < 0x10cc) {
-        return (uint8_t)"**BCCxh1"[address - 0x10c3];
+    if (address >= DS_EXCEPTION_TAG && address < DS_ENVIRONMENT) {
+        return (uint8_t)m_ExceptionTag[address - DS_EXCEPTION_TAG];
     }
-    if (address >= 0x10cc && address < 0x10d0) {
-        // Preserve the reference console startup's allocated environment
-        // pointer.
-        return (uint8_t)(m_AliasEnvironment >> ((address - 0x10cc) * 8));
+    if (address >= DS_ENVIRONMENT && address < DS_RUNTIME_WORDS) {
+        return M_Byte(m_Environment, address - DS_ENVIRONMENT);
     }
-    if (address >= 0x10d0 && address < 0x10dc) {
-        const uint16_t at = address - 0x10d0;
-        return (uint8_t)(m_AliasOptions[at / 2] >> ((at & 1) * 8));
+    if (address >= DS_RUNTIME_WORDS && address < DS_STRING_ERRORS) {
+        const uint16_t at = address - DS_RUNTIME_WORDS;
+        return M_Byte(m_RuntimeWords[at / 2], at & 1);
     }
-    if (address >= 0x10dc && address < 0x10dc + 3 * sizeof(m_AliasMessage)) {
-        return (
-            uint8_t)m_AliasMessage[(address - 0x10dc) % sizeof(m_AliasMessage)];
+    if (address >= DS_STRING_ERRORS
+        && address < DS_STRING_ERRORS + 3 * sizeof(m_StringError)) {
+        return (uint8_t)
+            m_StringError[(address - DS_STRING_ERRORS) % sizeof(m_StringError)];
     }
-    if (address >= 0x1136 && address < 0x1136 + sizeof(m_AliasProgramSearch)) {
-        return (uint8_t)m_AliasProgramSearch[address - 0x1136];
+    if (address >= DS_PROGRAM_SEARCH
+        && address < DS_PROGRAM_SEARCH + sizeof(m_ProgramSearch)) {
+        return (uint8_t)m_ProgramSearch[address - DS_PROGRAM_SEARCH];
     }
-    LOG_FATAL("Unowned collision scan alias at 0x%04x", address);
+    LOG_FATAL("Unread data segment byte at 0x%04x", address);
 }
 
 static uint8_t M_Read(const uint16_t address, const int16_t tone)
@@ -102,7 +139,7 @@ static uint8_t M_Read(const uint16_t address, const int16_t tone)
     if (address >= MAP_BASE && address < MAP_BASE + 2 * MAP_SIZE) {
         return m_Maps[address - MAP_BASE];
     }
-    return M_ReadScanAlias(address, tone);
+    return M_ReadDataSegment(address, tone);
 }
 
 void Collision_Init(void)
