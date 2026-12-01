@@ -104,7 +104,7 @@ TEST(kotohime_parameters_survive_retry_and_update_on_the_next_attack)
     Gauge_ReleaseCharge(0, 3072, 4080);
     Gauge_ActivatePending(0);
     RANDOM expected = m_Random;
-    const bool reverse = (Random_Ring(&expected) & 1) != 0;
+    const bool reverse = (Random_RingU16(&expected) & 1) != 0;
     M_Update(0);
     const uint8_t levels[2] = { 1, 1 };
     Gauge_BeginRound(levels, 0);

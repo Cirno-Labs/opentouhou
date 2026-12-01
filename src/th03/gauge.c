@@ -115,13 +115,15 @@ static void M_InitPattern(
         pattern->period = 32 - level;
         break;
     case CHARACTER_MIMA:
-        pattern->angular_step = (Random_Ring(update->random) & 1) != 0 ? 7 : -7;
+        pattern->angular_step =
+            (Random_RingU16(update->random) & 1) != 0 ? 7 : -7;
         pattern->angle = 64;
         pattern->count = level + 38;
         pattern->speed = level * 2 + 24;
         break;
     case CHARACTER_MARISA:
-        pattern->center.y = -(int16_t)(Random_Ring(update->random) & 31) * 16;
+        pattern->center.y =
+            -(int16_t)(Random_RingU16(update->random) & 31) * 16;
         pattern->distance = 48 - level;
         break;
     case CHARACTER_ELLEN:
@@ -131,7 +133,7 @@ static void M_InitPattern(
         break;
     case CHARACTER_KOTOHIME:
         pattern->count = level / 2 + 4;
-        pattern->reverse = (Random_Ring(update->random) & 1) != 0;
+        pattern->reverse = (Random_RingU16(update->random) & 1) != 0;
         pattern->type = type;
         break;
     case CHARACTER_KANA:
@@ -274,7 +276,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
                 M_AddBullets(update);
                 pattern->center.x = Math16_Wrap(pattern->center.x - 384);
             } else if (pattern->center.y < 2304) {
-                Bullets_SetAngle((uint8_t)Random_Ring(update->random));
+                Bullets_SetAngle((uint8_t)Random_RingU16(update->random));
                 Bullets_SetSpeed(pattern->speed);
                 Bullets_SetPattern(BULLET_RING16);
                 Bullets_SetOrigin(
@@ -286,7 +288,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
                 M_Effect(
                     update, (MATH16_VECTOR) { 4608, pattern->center.y }, false);
                 M_AddBullets(update);
-                Bullets_SetAngle((uint8_t)Random_Ring(update->random));
+                Bullets_SetAngle((uint8_t)Random_RingU16(update->random));
                 pattern->center.y = Math16_Wrap(pattern->center.y + 384);
             } else {
                 M_Finish(update);
@@ -295,7 +297,7 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
         break;
     case CHARACTER_KOTOHIME:
         if (frame == 0) {
-            const int16_t x = Random_Ring(update->random) % 2560 + 1024;
+            const int16_t x = Random_RingU16(update->random) % 2560 + 1024;
             Extra_AddSpecial(
                 owner, (MATH16_VECTOR) { x, 0 }, 64, 1, update->frame);
         } else if (frame >= 128) {

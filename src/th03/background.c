@@ -89,13 +89,13 @@ void Background_Begin(RANDOM *const random, const uint8_t character)
     m_Background.angle = 64;
     for (uint8_t i = 0; i < M_Count(); i++) {
         BACKGROUND_PARTICLE *const particle = &m_Background.particles[i];
-        particle->center.x = Random_Next(random) % 10240;
-        particle->center.y = Random_Next(random) % 6400;
+        particle->center.x = Random_U15(random) % 10240;
+        particle->center.y = Random_U15(random) % 6400;
         particle->velocity.y = 16;
         particle->speed = m_Background.kind == BACKGROUND_FIRST ? 32 : 16;
         if (m_Background.kind == BACKGROUND_FIRST) {
-            particle->image = (Random_Next(random) & 1) != 0 ? 2 : 1;
-            particle->auxiliary = Random_Next(random) % 4000;
+            particle->image = (Random_U15(random) & 1) != 0 ? 2 : 1;
+            particle->auxiliary = Random_U15(random) % 4000;
         } else {
             particle->image = i < 40 ? 3 : 4;
         }
@@ -125,7 +125,7 @@ void Background_Update(
             BACKGROUND_PARTICLE *const particle = &m_Background.particles[i];
             if (m_Background.kind == BACKGROUND_FIRST || i < 40) {
                 particle->velocity.y = Math16_Wrap(
-                    particle->velocity.y + (Random_Next(random) & 1));
+                    particle->velocity.y + (Random_U15(random) & 1));
             }
             particle->speed = (uint8_t)particle->velocity.y;
             M_Move(particle);

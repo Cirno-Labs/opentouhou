@@ -14,6 +14,6 @@ typedef struct {
 
 void Random_Init(RANDOM *random, uint32_t seed);
 void Random_Seed(RANDOM *random, uint32_t seed);
-uint16_t Random_Next(RANDOM *random);
+uint16_t Random_U15(RANDOM *random);
 void Random_Fill(RANDOM *random);
-uint16_t Random_Ring(RANDOM *random);
+uint16_t Random_RingU16(RANDOM *random);

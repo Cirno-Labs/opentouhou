@@ -124,7 +124,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             M_Finish(boss);
         }
         Bullets_SetOrigin(other, s->center);
-        Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
+        Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
         Bullets_SetType(BULLET_STANDARD);
         Bullets_SetPattern(BULLET_RING32);
         Bullets_SetSpeed(boss->parameters[CHIYURI_CLOUD_SPEED]);
@@ -150,7 +150,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         if (boss->frame == 48) {
             Bullets_SetOrigin(other, s->center);
-            Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
+            Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
             Bullets_SetType(BULLET_STANDARD);
             Bullets_SetPattern(BULLET_RING);
             Bullets_SetCount(48);
@@ -237,12 +237,12 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         return;
     case BOSS_SELECTING:
         if (s->render_mode == 16) {
-            s->center = m_SelectingPositions[Random_Ring(tick->random) % 5];
+            s->center = m_SelectingPositions[Random_RingU16(tick->random) % 5];
             s->move_phase = 16;
         }
         if (boss->frame >= 48) {
             boss->frame = 0;
-            s->mode = (uint8_t)(2 + (Random_Ring(tick->random) & 15));
+            s->mode = (uint8_t)(2 + (Random_RingU16(tick->random) & 15));
             ++s->pattern;
             if (s->pattern > s->count) {
                 s->mode = BOSS_FALLING;

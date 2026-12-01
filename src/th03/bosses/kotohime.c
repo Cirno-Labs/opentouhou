@@ -22,7 +22,7 @@ static void M_Emit(BOSS_FIGHT *boss, const BOSS_TICK *tick, bool randomize)
     Bullets_SetType(BULLET_STANDARD);
     for (uint16_t i = 0; i < boss->parameters[KOTOHIME_RING_COUNT]; ++i) {
         if (randomize) {
-            Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
+            Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
         }
         Bullets_SetOrigin(
             other,

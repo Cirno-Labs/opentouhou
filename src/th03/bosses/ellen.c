@@ -91,7 +91,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             return;
         }
         if (boss->frame == 48 || boss->frame == 96) {
-            uint8_t angle = (uint8_t)(Random_Ring(tick->random));
+            uint8_t angle = (uint8_t)(Random_RingU16(tick->random));
             for (uint16_t i = 0; i < boss->parameters[ELLEN_EXTRA_COUNT]; ++i) {
                 Extra_AddSpecial(
                     tick->player, s->center, angle, boss->frame == 48 ? 2 : 254,

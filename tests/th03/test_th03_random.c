@@ -8,7 +8,7 @@ TEST(lcg_matches_original_width_known_answers)
     const uint16_t expected[] = { 346,   130,  10982, 1090,
                                   11656, 7117, 17595, 6415 };
     for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); i++) {
-        CHECK_EQ_INT(Random_Next(&random), expected[i]);
+        CHECK_EQ_INT(Random_U15(&random), expected[i]);
     }
 }
 
@@ -24,10 +24,10 @@ TEST(refill_is_backward_and_keeps_cursor_and_word_alias)
     CHECK_EQ_INT(random.bytes[1], 70);
     CHECK_EQ_INT(random.bytes[254], 130);
     CHECK_EQ_INT(random.bytes[255], 90);
-    CHECK_EQ_INT(Random_Ring(&random), 0x5a82);
-    CHECK_EQ_INT(Random_Ring(&random), 90);
+    CHECK_EQ_INT(Random_RingU16(&random), 0x5a82);
+    CHECK_EQ_INT(Random_RingU16(&random), 90);
     CHECK_EQ_INT(random.cursor, 0);
-    CHECK_EQ_INT(Random_Ring(&random), 0x4649);
+    CHECK_EQ_INT(Random_RingU16(&random), 0x4649);
 }
 
 TEST(reseeding_keeps_the_existing_ring)
@@ -37,6 +37,6 @@ TEST(reseeding_keeps_the_existing_ring)
     random.bytes[255] = 99;
     random.cursor = 255;
     Random_Seed(&random, 1);
-    CHECK_EQ_INT(Random_Ring(&random), 99);
-    CHECK_EQ_INT(Random_Next(&random), 346);
+    CHECK_EQ_INT(Random_RingU16(&random), 99);
+    CHECK_EQ_INT(Random_U15(&random), 346);
 }

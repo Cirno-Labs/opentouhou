@@ -142,8 +142,8 @@ static void M_Circle(
     const uint16_t width = (uint16_t)(radius.x * 2);
     const uint16_t height = (uint16_t)(radius.y * 2);
     ASSERT(width != 0 && height != 0);
-    const int16_t x = Math16_Wrap(left.x + Random_Ring(random) % width);
-    const int16_t y = Math16_Wrap(left.y + Random_Ring(random) % height);
+    const int16_t x = Math16_Wrap(left.x + Random_RingU16(random) % width);
+    const int16_t y = Math16_Wrap(left.y + Random_RingU16(random) % height);
     Effects_AddHit(player, (MATH16_VECTOR) { x, y }, shift);
 }
 
@@ -273,7 +273,7 @@ CHARGE_RESULT Charge_Add(
             shot->state = i * 2;
             shot->phase = 0;
             shot->center = center;
-            shot->angle = (uint8_t)Random_Ring(random);
+            shot->angle = (uint8_t)Random_RingU16(random);
             shot->length = 80;
         }
         break;
@@ -368,7 +368,7 @@ CHARGE_RESULT Charge_AddHyper(
             shot->state = 1;
             shot->phase = 0;
             shot->center = center;
-            shot->angle = (uint8_t)Random_Ring(random);
+            shot->angle = (uint8_t)Random_RingU16(random);
             shot->length = 80;
             break;
         }

@@ -109,7 +109,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode >= 11 && s->mode <= 16) {
         Boss_MoveSine(boss);
         if ((boss->frame % 32) == 0) {
-            Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
+            Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
             Bullets_SetPattern(BULLET_RING);
             Bullets_SetOrigin(other, s->center);
             Bullets_SetPlayer((uint8_t)(other));

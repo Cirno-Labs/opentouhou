@@ -123,7 +123,7 @@ void Boss_NextPattern(BOSS_FIGHT *const boss, const BOSS_TICK *const tick)
     }
     uint8_t choice;
     do {
-        choice = Random_Ring(tick->random) & 15;
+        choice = Random_RingU16(tick->random) & 15;
     } while (boss->previous + 2 >= choice
              && (int16_t)boss->previous - 2 <= choice);
     boss->previous = choice;
@@ -254,7 +254,7 @@ void Boss_Update(
     if (routing.requested) {
         if (routing.launcher == 255) {
             m_Bosses.fight.state = m_Bosses.templates[owner];
-            m_Bosses.fight.state.count = 1 + (Random_Ring(random) & 7);
+            m_Bosses.fight.state.count = 1 + (Random_RingU16(random) & 7);
             m_Bosses.fight.frame = 0;
             Gauge_LaunchBoss(owner);
             Audio_PlayEffect(18);

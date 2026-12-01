@@ -93,7 +93,7 @@ static void M_AddFireball(
         effect->player = origin.player;
         effect->size = 48;
         fireball->fall_speed =
-            (uint8_t)(20 + frame->speed / 2 + (Random_Ring(random) & 31));
+            (uint8_t)(20 + frame->speed / 2 + (Random_RingU16(random) & 31));
         if (fireball->fall_speed > 128) {
             fireball->fall_speed = 128;
         }
@@ -107,9 +107,9 @@ static void M_AddFireball(
             16 + origin.player * 320 + Math16_ToPixel(origin.center.x)
             + frame->foreground_shift[origin.player]);
         fireball->target_x = frame->result_frame % 512 < 256
-            ? Random_Ring(random) % 4608
+            ? Random_RingU16(random) % 4608
             : Math16_Wrap(
-                  Player_GetCenter(other).x + (Random_Ring(random) & 511));
+                  Player_GetCenter(other).x + (Random_RingU16(random) & 511));
         const int16_t target_x = Math16_Wrap(
             16 + other * 320 + Math16_ToPixel(fireball->target_x)
             + frame->foreground_shift[other]);

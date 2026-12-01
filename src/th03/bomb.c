@@ -126,9 +126,9 @@ static void M_Prepare(
                 REIMU_PARTICLE *const particle = &m_Bombs.reimu[player][frame];
                 particle->active = true;
                 particle->velocity_y =
-                    -96 - (int16_t)(Random_Ring(random) & 127);
+                    -96 - (int16_t)(Random_RingU16(random) & 127);
                 particle->center =
-                    (MATH16_VECTOR) { Random_Ring(random) % 4608, 6144 };
+                    (MATH16_VECTOR) { Random_RingU16(random) % 4608, 6144 };
             }
             M_Color(player, frame * 4, frame * 3, frame * 3);
         } else if (frame < 112) {
@@ -168,8 +168,8 @@ static void M_Prepare(
             }
             M_Shake(player, shifts);
             if (frame % 8 == 0) {
-                m_Bombs.marisa_point.x = Random_Ring(random) % 4608;
-                m_Bombs.marisa_point.y = Random_Ring(random) % 5888;
+                m_Bombs.marisa_point.x = Random_RingU16(random) % 4608;
+                m_Bombs.marisa_point.y = Random_RingU16(random) % 5888;
                 M_Effect(
                     player, m_Bombs.marisa_point.x, m_Bombs.marisa_point.y,
                     shifts[player]);
@@ -278,7 +278,7 @@ static void M_Prepare(
                 m_Bombs.rikako_offset = 0;
             }
             if (frame % 8 == 0) {
-                for (int16_t x = Random_Ring(random) & 1023; x <= 4608;
+                for (int16_t x = Random_RingU16(random) & 1023; x <= 4608;
                      x += 1536) {
                     M_Effect(player, x, 5888, shifts[player]);
                 }
@@ -404,7 +404,7 @@ void Bomb_Update(
     } else if (character == CHARACTER_MIMA) {
         const int16_t i = frame / 8 - 1;
         if (i < 8 && frame % 8 == 0) {
-            m_Bombs.mima[player][i].x = Random_Ring(random) % 4608;
+            m_Bombs.mima[player][i].x = Random_RingU16(random) % 4608;
             m_Bombs.mima[player][i].image = 1 + i / 3;
         }
     } else if (character == CHARACTER_ELLEN) {
@@ -421,7 +421,7 @@ void Bomb_Update(
             }
             particle->center = (MATH16_VECTOR) { 2304, 2944 };
             particle->velocity =
-                Math16_Vector(224, (uint8_t)Random_Ring(random));
+                Math16_Vector(224, (uint8_t)Random_RingU16(random));
         }
     }
     if (frame >= 180) {

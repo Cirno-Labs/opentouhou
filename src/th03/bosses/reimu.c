@@ -63,7 +63,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             s->scratch =
                 (MATH16_VECTOR) { s->center.x,
                                   Math16_Wrap((int32_t)(s->center.y) + 768) };
-            m_Reimu.direction = (uint8_t)(Random_Ring(tick->random) & 1);
+            m_Reimu.direction = (uint8_t)(Random_RingU16(tick->random) & 1);
             m_Reimu.speed = 16;
         }
         uint8_t angle = (uint8_t)(boss->frame * 2);
@@ -119,7 +119,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Boss_MoveSine(boss);
         if (boss->frame == 0) {
             s->render_mode = 1;
-            m_Reimu.angle = (uint8_t)(Random_Ring(tick->random));
+            m_Reimu.angle = (uint8_t)(Random_RingU16(tick->random));
         }
         if (boss->frame < 80) {
             for (uint16_t i = 0; i < boss->parameters[REIMU_ORB_COUNT]; ++i) {
@@ -132,7 +132,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             m_Reimu.angle = (uint8_t)(m_Reimu.angle + 8);
             if (boss->frame >= 24 && (tick->input->frame % 16) == 0) {
                 M_Bullet(boss, tick, boss->parameters[REIMU_RING_SPEED]);
-                Bullets_SetAngle((uint8_t)(Random_Ring(tick->random)));
+                Bullets_SetAngle((uint8_t)(Random_RingU16(tick->random)));
                 Bullets_SetPattern(BULLET_RING);
                 Bullets_SetCount(boss->parameters[REIMU_RING_COUNT]);
                 Boss_AddBullets(tick);
