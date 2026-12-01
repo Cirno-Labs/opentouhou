@@ -38,6 +38,11 @@ typedef struct {
     uint16_t *idle_frame;
 } OPTIONS_CONTEXT;
 
+// Loads the three reduce-effects labels.
+RESULT Options_Load(
+    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    OPTIONS_TEXT out[3]);
+
 void Options_Init(void);
 void Options_Begin(const OPTIONS_CONTEXT *context);
 OPTIONS_EVENTS Options_Update(uint16_t keys);

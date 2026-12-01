@@ -10,6 +10,8 @@
 #include "th02/input.h"
 #include "th02/settings.h"
 
+#include "core/vfs.h"
+
 typedef struct {
     int32_t score;
     uint8_t stage;
@@ -57,6 +59,10 @@ void Scores_BeginEntry(
 
 // Runs one frame; a completed entry requests save_section once.
 SCORES_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input);
+
+// Loads the score view's header sprites, op_h.rgb palette and text.
+RESULT Scores_LoadView(
+    VFS *files, const ALLOCATOR *allocator, SCORES_VIEW_ASSETS *assets);
 
 void Scores_InitView(void);
 

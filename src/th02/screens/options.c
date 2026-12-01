@@ -266,3 +266,20 @@ OPTIONS_EVENTS Options_Update(const uint16_t keys)
     events.return_main = !nav->in_option;
     return M_Report(events);
 }
+
+// The options menu's three reduce-effects labels from OP.EXE.
+static const char *const m_Reduction[] = {
+    "演出",
+    "　通常  ",
+    "一部軽減",
+};
+
+RESULT Options_Load(
+    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
+    OPTIONS_TEXT out[3])
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
+        MUST(Fonts_LoadText(font, m_Reduction[i], allocator, &out[i]));
+    }
+    return OK;
+}

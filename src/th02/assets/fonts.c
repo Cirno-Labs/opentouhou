@@ -1,6 +1,7 @@
 #include "th02/assets/fonts.h"
 
 #include "core/base/assert.h"
+#include "core/base/cp932.h"
 #include "core/text/font_registry.h"
 
 #include <string.h>
@@ -205,6 +206,21 @@ RESULT Fonts_ReadGlyphs(
     Mem_Free(cached);
     Mem_Free((void *)cells.characters);
     Mem_Free((void *)cells.text);
+    Mem_Free(bytes);
+    return result;
+}
+
+RESULT Fonts_LoadText(
+    const FONTS_GLYPH_LOADER *const font, const char *const text,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    char *bytes;
+    MUST(Cp932_Encode(text, strlen(text), &bytes));
+    const size_t size = strlen(bytes);
+    READER reader;
+    Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
+    const RESULT result = Fonts_ReadGlyphs(&reader, size, font, allocator, out);
+    Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
 }

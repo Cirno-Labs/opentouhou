@@ -1,11 +1,14 @@
 #include "th02/screens/scores.h"
 
+#include "th02/assets/pictures.h"
+#include "th02/assets/sprites.h"
 #include "th02/display/text.h"
 #include "th02/hud.h"
 #include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
+#include "core/base/cp932.h"
 
 #include <string.h>
 
@@ -540,4 +543,60 @@ SCORES_VIEW_EVENTS Scores_UpdateView(const uint16_t keys)
     }
     m_Viewer.phase = SCORES_VIEW_HOLD;
     return (SCORES_VIEW_EVENTS) { .wait_frames = 20 };
+}
+
+// Reads CP932 for text into a text RAM field, with the zero terminator
+// as part of the field when terminated.
+static RESULT M_LoadText(
+    const char *const text, const bool terminated,
+    const ALLOCATOR *const allocator, TEXT_STRING *const out)
+{
+    char *bytes;
+    MUST(Cp932_Encode(text, strlen(text), &bytes));
+    const size_t size = strlen(bytes) + (terminated ? 1 : 0);
+    READER reader;
+    Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
+    const RESULT result = Text_ReadString(&reader, size, allocator, out);
+    Reader_Close(&reader);
+    Mem_Free(bytes);
+    return result;
+}
+
+// The score view's header from OP.EXE: "お名前 得点 STAGE TYPE 日付". Its
+// zero terminator is part of the field, which reads past zeros.
+static const char m_Header[] =
+    "      お名前　　　　　　得点　　　 STAGE  TYPE   日付";
+
+// The score view's shot type names from OP.EXE.
+static const char *const m_ShotTypes[] = {
+    "高機動",
+    "防御",
+    "攻撃",
+};
+
+RESULT Scores_LoadView(
+    VFS *const files, const ALLOCATOR *const allocator,
+    SCORES_VIEW_ASSETS *const assets)
+{
+    PATTERN_BANK bank;
+    MUST(Sprites_LoadScoreHeader(files, allocator, &bank));
+    memcpy(assets->logo, bank.entries, sizeof(assets->logo));
+
+    uint8_t colors[16][3];
+    Palette_GetDefaultColors(colors);
+    READER rgb;
+    MUST(Vfs_Open(files, "op_h.rgb", VFS_STREAM, &rgb));
+    const RESULT loaded = Pictures_ReadPalette(&rgb, colors);
+    Reader_Close(&rgb);
+    MUST(loaded);
+    for (size_t i = 0; i < 16; i++) {
+        assets->palette[i] =
+            (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
+    }
+    MUST(M_LoadText(m_Header, true, allocator, &assets->header));
+    for (size_t i = 0; i < ARRAY_SIZE(m_ShotTypes); i++) {
+        MUST(M_LoadText(
+            m_ShotTypes[i], false, allocator, &assets->shot_types[i]));
+    }
+    return OK;
 }
