@@ -109,7 +109,7 @@ static RESULT M_Start(void)
     GameManager_Create(&g_GameManager);
     m_Started = true;
     MUST(Game_Init());
-    const TH07_INPUT none = {};
+    const BUTTONS_SAMPLE none = {};
     const CHAIN_RUN warmup = Game_Warmup(&none);
     FAIL_IF(warmup == CHAIN_RUN_QUIT, "the game quit while booting");
     FAIL_IF(Scene_Get() != SCENE_TITLE, "the game did not reach the title");

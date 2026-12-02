@@ -5,48 +5,50 @@
 
 static const INPUT_ACTION m_Actions[] = {
 #define M_BUTTON(field_, bit_, keyboard_, gamepad_, joystick_)                 \
-    INPUT_BUTTON(TH07_INPUT, field_, keyboard_, gamepad_, joystick_),
+    INPUT_BUTTON(BUTTONS_SAMPLE, field_, keyboard_, gamepad_, joystick_),
 #define M_STICK(field_, gamepad_, joystick_)                                   \
-    INPUT_STICK(TH07_INPUT, field_, gamepad_, joystick_),
-    TH07_ACTIONS(M_BUTTON, M_STICK)
+    INPUT_STICK(BUTTONS_SAMPLE, field_, gamepad_, joystick_),
+    BUTTONS_ACTIONS(M_BUTTON, M_STICK)
 #undef M_BUTTON
 #undef M_STICK
 };
 
-const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(TH07_INPUT, m_Actions, 1);
+const INPUT_SCHEMA g_InputSchema =
+    INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
 BUTTONS g_Buttons;
 
-uint16_t Buttons_ToWord(const TH07_INPUT *const input)
+uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
 {
     uint16_t word = 0;
 #define M_BIT(field_, ...)                                                     \
     if (input->field_) {                                                       \
-        word |= TH07_BUTTON_##field_;                                          \
+        word |= BUTTONS_MASK_##field_;                                         \
     }
 #define M_NO_BIT(...)
-    TH07_ACTIONS(M_BIT, M_NO_BIT)
+    BUTTONS_ACTIONS(M_BIT, M_NO_BIT)
 #undef M_BIT
 #undef M_NO_BIT
     return word;
 }
 
-TH07_INPUT Buttons_FromWord(const uint16_t word)
+BUTTONS_SAMPLE Buttons_FromWord(const uint16_t word)
 {
-    TH07_INPUT input = {};
-#define M_BIT(field_, ...) input.field_ = (word & TH07_BUTTON_##field_) != 0;
+    BUTTONS_SAMPLE input = {};
+#define M_BIT(field_, ...) input.field_ = (word & BUTTONS_MASK_##field_) != 0;
 #define M_NO_BIT(...)
-    TH07_ACTIONS(M_BIT, M_NO_BIT)
+    BUTTONS_ACTIONS(M_BIT, M_NO_BIT)
 #undef M_BIT
 #undef M_NO_BIT
     return input;
 }
 
-static uint16_t M_Read(const TH07_INPUT *const input, const bool shoot_focuses)
+static uint16_t M_Read(
+    const BUTTONS_SAMPLE *const input, const bool shoot_focuses)
 {
-    TH07_INPUT read = *input;
+    BUTTONS_SAMPLE read = *input;
     if (shoot_focuses) {
-        TH07_INPUT gamepad;
-        TH07_INPUT joystick;
+        BUTTONS_SAMPLE gamepad;
+        BUTTONS_SAMPLE joystick;
         Shell_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
         Shell_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
         const bool shoot = gamepad.shoot || joystick.shoot;
@@ -84,14 +86,14 @@ static void M_StepRepeat(const bool same)
     }
 }
 
-void Buttons_Update(const TH07_INPUT *const input, const bool shoot_focuses)
+void Buttons_Update(const BUTTONS_SAMPLE *const input, const bool shoot_focuses)
 {
     g_Buttons.previous_word = g_Buttons.word;
     g_Buttons.word = M_Read(input, shoot_focuses);
     M_StepRepeat(g_Buttons.previous_word == g_Buttons.word);
 }
 
-void Buttons_Merge(const TH07_INPUT *const input, const bool shoot_focuses)
+void Buttons_Merge(const BUTTONS_SAMPLE *const input, const bool shoot_focuses)
 {
     g_Buttons.word |= M_Read(input, shoot_focuses);
 }

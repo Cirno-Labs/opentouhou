@@ -50,10 +50,10 @@
 #define M_SPELL_PAGE_COUNT 15
 #define M_SPELL_SHOT_COUNT 7
 
-#define M_CLOSE_STATS (TH07_BUTTON_ok | TH07_BUTTON_cancel)
+#define M_CLOSE_STATS (BUTTONS_MASK_ok | BUTTONS_MASK_cancel)
 #define M_UNLOCK_RESET                                                         \
-    (TH07_BUTTON_ok | TH07_BUTTON_bomb | TH07_BUTTON_menu | TH07_BUTTON_quit   \
-     | TH07_BUTTON_unlock_end)
+    (BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                   \
+     | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end)
 
 typedef enum {
     M_STATE_OPEN_MENU = 0,
@@ -191,7 +191,7 @@ static void M_CopyName(
 // Returns -1 for up and 1 for down when the value moved, else 0.
 static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
 {
-    if (Buttons_Repeated(TH07_BUTTON_up)) {
+    if (Buttons_Repeated(BUTTONS_MASK_up)) {
         (*value)--;
         if (*value < 0) {
             *value += count;
@@ -199,7 +199,7 @@ static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
         Sound_Queue(SOUND_SELECT);
         return -1;
     }
-    if (Buttons_Repeated(TH07_BUTTON_down)) {
+    if (Buttons_Repeated(BUTTONS_MASK_down)) {
         (*value)++;
         if (*value >= count) {
             *value -= count;
@@ -212,7 +212,7 @@ static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
 
 static bool M_MoveCursorHorizontal(M_SCREEN *const screen, const int32_t count)
 {
-    if (Buttons_Repeated(TH07_BUTTON_left)) {
+    if (Buttons_Repeated(BUTTONS_MASK_left)) {
         screen->cursor--;
         if (screen->cursor < 0) {
             screen->cursor += count;
@@ -220,7 +220,7 @@ static bool M_MoveCursorHorizontal(M_SCREEN *const screen, const int32_t count)
         Sound_Queue(SOUND_SELECT);
         return true;
     }
-    if (Buttons_Repeated(TH07_BUTTON_right)) {
+    if (Buttons_Repeated(BUTTONS_MASK_right)) {
         screen->cursor++;
         if (screen->cursor >= count) {
             screen->cursor -= count;
@@ -234,7 +234,7 @@ static bool M_MoveCursorHorizontal(M_SCREEN *const screen, const int32_t count)
 // Moves the name entry cursor over the grid, skipping the empty cells.
 static void M_MoveCharIndex(M_SCREEN *const screen)
 {
-    if (Buttons_Repeated(TH07_BUTTON_up)) {
+    if (Buttons_Repeated(BUTTONS_MASK_up)) {
         do {
             screen->char_index -= 16;
             if (screen->char_index < 0) {
@@ -243,7 +243,7 @@ static void M_MoveCharIndex(M_SCREEN *const screen)
         } while (m_NameAlphabet[screen->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
-    if (Buttons_Repeated(TH07_BUTTON_down)) {
+    if (Buttons_Repeated(BUTTONS_MASK_down)) {
         do {
             screen->char_index += 16;
             if (screen->char_index >= M_ALPHABET_SIZE) {
@@ -252,7 +252,7 @@ static void M_MoveCharIndex(M_SCREEN *const screen)
         } while (m_NameAlphabet[screen->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
-    if (Buttons_Repeated(TH07_BUTTON_left)) {
+    if (Buttons_Repeated(BUTTONS_MASK_left)) {
         do {
             screen->char_index--;
             if (screen->char_index % 16 == 15) {
@@ -264,7 +264,7 @@ static void M_MoveCharIndex(M_SCREEN *const screen)
         } while (m_NameAlphabet[screen->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
-    if (Buttons_Repeated(TH07_BUTTON_right)) {
+    if (Buttons_Repeated(BUTTONS_MASK_right)) {
         do {
             screen->char_index++;
             if (screen->char_index % 16 == 0) {
@@ -402,7 +402,7 @@ static void M_UpdateNameEntry(M_SCREEN *const screen)
     }
     M_MoveCharIndex(screen);
     uint8_t *const name = screen->named->name;
-    if (Buttons_Repeated(TH07_BUTTON_ok)) {
+    if (Buttons_Repeated(BUTTONS_MASK_ok)) {
         if (!M_TypeCharacter(screen, name)) {
             Sound_Queue(SOUND_CANCEL);
             M_EndNameEntry(screen);
@@ -410,10 +410,10 @@ static void M_UpdateNameEntry(M_SCREEN *const screen)
         }
         M_AdvanceNameCursor(screen);
     }
-    if (Buttons_Repeated(TH07_BUTTON_cancel)) {
+    if (Buttons_Repeated(BUTTONS_MASK_cancel)) {
         M_EraseNameCharacter(screen, name);
     }
-    if (Buttons_Pressed(TH07_BUTTON_menu)) {
+    if (Buttons_Pressed(BUTTONS_MASK_menu)) {
         Sound_Queue(SOUND_CANCEL);
         M_EndNameEntry(screen);
     }
@@ -451,7 +451,7 @@ static void M_ListSlots(M_SCREEN *const screen)
     }
     M_MoveVertical(&screen->cursor, SAVED_REPLAY_SLOT_COUNT);
     screen->replay_slot = screen->cursor;
-    if (Buttons_Pressed(TH07_BUTTON_ok)) {
+    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
         screen->replay_slot = screen->cursor;
         screen->frame = 0;
@@ -470,7 +470,7 @@ static void M_ListSlots(M_SCREEN *const screen)
             screen->char_index = M_ALPHABET_END;
         }
     }
-    if (Buttons_Pressed(TH07_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         Sound_Queue(SOUND_CANCEL);
         screen->state = M_STATE_REPLAY_PROMPT;
         M_Interrupt(screen, 2);
@@ -532,12 +532,12 @@ static void M_UpdateReplayPrompt(M_SCREEN *const screen)
         return;
     }
     M_MoveCursorHorizontal(screen, 2);
-    if (Buttons_Pressed(TH07_BUTTON_cancel)
-        || Buttons_Pressed(TH07_BUTTON_menu)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)
+        || Buttons_Pressed(BUTTONS_MASK_menu)) {
         M_Leave(screen);
         return;
     }
-    if (Buttons_Pressed(TH07_BUTTON_ok)) {
+    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         if (screen->cursor == 0) {
             M_ChooseSlot(screen);
         } else {
@@ -552,7 +552,7 @@ static void M_UpdateReplayName(M_SCREEN *const screen)
         return;
     }
     M_MoveCharIndex(screen);
-    if (Buttons_Repeated(TH07_BUTTON_ok)) {
+    if (Buttons_Repeated(BUTTONS_MASK_ok)) {
         if (!M_TypeCharacter(screen, screen->name)) {
             M_SaveReplay(screen);
             screen->frame = 0;
@@ -565,10 +565,10 @@ static void M_UpdateReplayName(M_SCREEN *const screen)
         // The original goes on after the save as after any character.
         M_AdvanceNameCursor(screen);
     }
-    if (Buttons_Repeated(TH07_BUTTON_cancel)) {
+    if (Buttons_Repeated(BUTTONS_MASK_cancel)) {
         M_EraseNameCharacter(screen, screen->name);
     }
-    if (Buttons_Pressed(TH07_BUTTON_menu)) {
+    if (Buttons_Pressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(screen);
     }
 }
@@ -580,12 +580,12 @@ static void M_UpdateReplayOverwrite(M_SCREEN *const screen)
         return;
     }
     M_MoveCursorHorizontal(screen, 2);
-    if (Buttons_Pressed(TH07_BUTTON_cancel)
-        || Buttons_Pressed(TH07_BUTTON_menu)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)
+        || Buttons_Pressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(screen);
         return;
     }
-    if (Buttons_Pressed(TH07_BUTTON_ok)) {
+    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         screen->frame = 0;
         if (screen->cursor == 0) {
             M_Interrupt(screen, 0x11);
@@ -606,8 +606,8 @@ static void M_UpdateReplaySaving(M_SCREEN *const screen)
         break;
     case M_STATE_REPLAY_REFUSED:
         if (screen->frame >= 20
-            && (Buttons_Pressed(TH07_BUTTON_ok)
-                || Buttons_Pressed(TH07_BUTTON_cancel))) {
+            && (Buttons_Pressed(BUTTONS_MASK_ok)
+                || Buttons_Pressed(BUTTONS_MASK_cancel))) {
             M_Leave(screen);
         }
         break;
@@ -632,7 +632,7 @@ static void M_UpdateStatistics(M_SCREEN *const screen)
         if (screen->frame <= 30) {
             panel->pending_interrupt = 0x12;
         }
-        if (screen->frame >= 90 && Buttons_Pressed(TH07_BUTTON_ok)) {
+        if (screen->frame >= 90 && Buttons_Pressed(BUTTONS_MASK_ok)) {
             panel->pending_interrupt = 2;
             screen->frame = 0;
             screen->state = M_STATE_STATISTICS_LEAVE;
@@ -704,7 +704,7 @@ static void M_UpdateMenu(M_SCREEN *const screen)
         screen->cursor += step;
     }
     M_HighlightMenu(screen);
-    if (Buttons_Pressed(TH07_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         if (screen->cursor == M_QUIT_ITEM) {
             M_Quit(screen);
             return;
@@ -712,7 +712,7 @@ static void M_UpdateMenu(M_SCREEN *const screen)
         screen->cursor = M_QUIT_ITEM;
         Sound_Queue(SOUND_CANCEL);
     }
-    if (!Buttons_Pressed(TH07_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return;
     }
     switch (screen->cursor) {
@@ -754,7 +754,7 @@ static void M_ReturnToMenu(M_SCREEN *const screen, int32_t *const saved)
 // held. The next calc applies it.
 static void M_UpdateUnlock(M_SCREEN *const screen)
 {
-    if ((g_Buttons.word & (TH07_BUTTON_focus | TH07_BUTTON_skip)) == 0) {
+    if ((g_Buttons.word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
         screen->unlock_progress = 0;
         return;
     }
@@ -771,9 +771,9 @@ static void M_UpdateUnlock(M_SCREEN *const screen)
         Sound_Queue(SOUND_EXTEND);
         return;
     }
-    const uint16_t step = screen->unlock_progress < 3 ? TH07_BUTTON_up
+    const uint16_t step = screen->unlock_progress < 3 ? BUTTONS_MASK_up
         : screen->unlock_progress < 5                 ? 0x2000
-        : screen->unlock_progress < 7                 ? TH07_BUTTON_down
+        : screen->unlock_progress < 7                 ? BUTTONS_MASK_down
                                                       : 0x200;
     if (Buttons_Pressed(step)) {
         screen->unlock_progress++;
@@ -795,7 +795,7 @@ static void M_UpdateScores(M_SCREEN *const screen)
         screen->frame = 0;
         M_Interrupt(screen, (int16_t)(screen->difficulty + 3));
     }
-    if (Buttons_Pressed(TH07_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         M_ReturnToMenu(screen, &screen->saved_cursor);
     }
 }
@@ -867,7 +867,7 @@ static void M_UpdateSpellCards(M_SCREEN *const screen)
         screen->frame = 0;
         screen->spell_rows_sliding = true;
     }
-    if (Buttons_Pressed(TH07_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         M_ReturnToMenu(screen, &screen->saved_spell_page);
     }
 }

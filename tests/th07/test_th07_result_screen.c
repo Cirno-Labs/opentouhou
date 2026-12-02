@@ -35,7 +35,7 @@ float g_GameSpeed = 1.0f;
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
 static SCENE m_Requested;
-static TH07_INPUT m_Input;
+static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 static int32_t m_RunTimeAdds;
 static int32_t m_Sounds[SOUND_COUNT];
@@ -190,7 +190,7 @@ static void M_Run(const int32_t ticks)
 }
 
 // Holds input down for one tick, then releases it for one tick.
-static void M_Press(const TH07_INPUT input)
+static void M_Press(const BUTTONS_SAMPLE input)
 {
     m_Input = input;
     M_Tick();
@@ -198,7 +198,7 @@ static void M_Press(const TH07_INPUT input)
     M_Tick();
 }
 
-static void M_PressTimes(const TH07_INPUT input, const int32_t times)
+static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
 {
     for (int32_t i = 0; i < times; i++) {
         M_Press(input);
@@ -244,24 +244,24 @@ static void M_StartGame(const uint32_t score)
 static void M_PassStatistics(void)
 {
     M_Run(95);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
 }
 
 // Moves from the first glyph to the end mark: up, then left.
 static void M_GoToEndMark(void)
 {
-    M_Press((TH07_INPUT) { .up = true });
-    M_Press((TH07_INPUT) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .up = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
 }
 
 // Names the score "A" and ends the name.
 static void M_EnterName(void)
 {
     M_Run(31);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_GoToEndMark();
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
 }
 
 TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
@@ -269,9 +269,9 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
     M_Setup("leave");
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(58);
     CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
     const RNG expected = M_After(0, 2);
@@ -289,16 +289,16 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
     M_Setup("phantasm");
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
-    M_PressTimes((TH07_INPUT) { .down = true }, 5);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_PressTimes((BUTTONS_SAMPLE) { .down = true }, 5);
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(2);
     CHECK_EQ_INT(m_RunTimeAdds, 2);
     M_Run(100);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK_EQ_INT(m_RunTimeAdds, 3);
     M_Run(45);
-    M_Press((TH07_INPUT) { .bomb = true });
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK_EQ_INT(m_RunTimeAdds, 3);
@@ -312,17 +312,17 @@ TEST(the_unlock_sequence_on_hard_marks_every_stage_cleared)
     M_Setup("unlock");
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
-    M_Press((TH07_INPUT) { .down = true });
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .down = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(31);
-    const TH07_INPUT steps[] = {
+    const BUTTONS_SAMPLE steps[] = {
         { .focus = true, .up = true },    { .focus = true, .up = true },
         { .focus = true, .up = true },    { .focus = true, .cheat = true },
         { .focus = true, .cheat = true }, { .focus = true, .down = true },
         { .focus = true, .down = true },  { .focus = true, .quit = true },
         { .focus = true, .quit = true },  { .focus = true, .quit = true },
     };
-    const TH07_INPUT focus = { .focus = true };
+    const BUTTONS_SAMPLE focus = { .focus = true };
     for (int32_t i = 0; i < 10; i++) {
         CHECK(g_GameManager.records.clears[3].no_continues[5] != 99);
         m_Input = steps[i];
@@ -350,7 +350,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_EnterName();
     M_PassStatistics();
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     SCORE_LIST list;
@@ -375,12 +375,12 @@ TEST(erasing_blanks_the_character_before_the_cursor_and_at_it)
     g_GameManager.mode.game_cleared = true;
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_PressTimes((TH07_INPUT) { .shoot = true }, 3);
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 3);
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_GoToEndMark();
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_PassStatistics();
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
@@ -397,10 +397,10 @@ TEST(the_menu_key_erases_the_last_character_and_ends_the_name)
     M_StartGame(5000000);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_PressTimes((TH07_INPUT) { .shoot = true }, 2);
-    M_Press((TH07_INPUT) { .menu = true });
+    M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 2);
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_PassStatistics();
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
@@ -415,7 +415,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(1);
     M_PassStatistics();
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     SCORE_LIST list;
@@ -434,7 +434,7 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
     M_Tick();
     CHECK_EQ_INT(g_GameManager.records.spell_cards[3].attempts[6], 0);
     M_PassStatistics();
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
@@ -452,9 +452,9 @@ TEST(a_continued_game_cannot_save_its_replay)
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(1);
     M_PassStatistics();
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(21);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
@@ -475,10 +475,10 @@ static void M_RecordStage(void)
 // Chooses slot 2.
 static void M_SaveToSlot2(void)
 {
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(21);
-    M_Press((TH07_INPUT) { .down = true });
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .down = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
 }
 
 static void M_EndReplayName(void)
@@ -499,7 +499,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_SaveToSlot2();
     M_EndReplayName();
     const RNG expected = M_After(1, 2);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
@@ -529,7 +529,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     M_PassStatistics();
     M_SaveToSlot2();
     M_EndReplayName();
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     M_RecordStage();
     g_GameManager.score.value = 6000000;
@@ -540,15 +540,15 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     M_PassStatistics();
     M_SaveToSlot2();
     M_Run(21);
-    M_Press((TH07_INPUT) { .right = true });
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .right = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(21);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(21);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     // The name starts on the end mark once score.dat holds a last name.
     M_Run(31);
-    M_Press((TH07_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(ResultSaves_GetSlot(1)->summary.score, 6000000);
     M_Teardown();
@@ -568,7 +568,7 @@ TEST(practice_records_a_better_score_and_opens_the_replay_prompt)
     CHECK_EQ_INT(g_GameManager.records.practice[2][1][1].score, 5000000);
     CHECK_EQ_INT(g_GameManager.records.practice[2][1][2].score, 10);
     M_Run(80);
-    M_Press((TH07_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     M_Teardown();

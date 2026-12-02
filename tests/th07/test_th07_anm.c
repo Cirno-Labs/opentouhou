@@ -1034,7 +1034,7 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
     CHECK(IS_OK(Chain_AddDraw(&draw, 1)));
     CHECK(IS_OK(Chain_AddCalc(&calc, 1)));
     m_ReadsInCalc = -1;
-    CHECK(Game_Tick(&(TH07_INPUT) {}));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
     CHECK_EQ_INT(m_ReadsInCalc, 0);
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     M_CheckCopied(200);

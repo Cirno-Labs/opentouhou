@@ -21,7 +21,7 @@
 RNG g_Rng;
 float g_GameSpeed;
 STAGE g_Stage;
-TH07_SETTINGS g_Settings;
+SETTINGS g_Settings;
 PLAYER g_Player;
 GUI g_Gui;
 

@@ -29,10 +29,10 @@
 #define M_RECORD_PRIORITY 16
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static const TH07_INPUT m_NoInput;
-static const TH07_INPUT m_Shoot = { .shoot = true };
-static const TH07_INPUT m_Bomb = { .bomb = true };
-static const TH07_INPUT m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_NoInput;
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
 static char *m_Directory;
 static int32_t m_Registers;
 static int32_t m_Removes;
@@ -63,7 +63,7 @@ void GameManager_Remove(void)
     m_Removes++;
 }
 
-static void M_SetDevice(const INPUT_DEVICE device, const TH07_INPUT *input)
+static void M_SetDevice(const INPUT_DEVICE device, const BUTTONS_SAMPLE *input)
 {
     FakeShell_SetDeviceInput(device, input, sizeof(*input));
 }
@@ -163,7 +163,7 @@ static void M_Teardown(void)
 }
 
 // Runs a tick within a frame, as the shell does.
-static bool M_Tick(const TH07_INPUT *const input)
+static bool M_Tick(const BUTTONS_SAMPLE *const input)
 {
     Sound_Reset();
     Gfx_BeginTick((GFX_COLOR) {});
@@ -179,7 +179,7 @@ static void M_Run(const int32_t ticks)
     }
 }
 
-static void M_Press(const TH07_INPUT *const input)
+static void M_Press(const BUTTONS_SAMPLE *const input)
 {
     M_Tick(input);
     M_Tick(&m_NoInput);
@@ -485,11 +485,11 @@ TEST(a_switch_clears_the_buttons)
     M_Tick(&m_NoInput);
 
     M_Tick(&m_Shoot);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) != 0);
 
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&m_Shoot);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) == 0);
     CHECK_EQ_INT(g_Buttons.word, 0);
     M_Teardown();
 }
@@ -513,7 +513,7 @@ TEST(the_shoot_focuses_setting_reaches_the_buttons)
     for (int32_t calc = 0; calc < 10; calc++) {
         M_Tick(&m_Shoot);
     }
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
     M_Teardown();
 
     M_Setup("no_focus");
@@ -522,7 +522,7 @@ TEST(the_shoot_focuses_setting_reaches_the_buttons)
     for (int32_t calc = 0; calc < 10; calc++) {
         M_Tick(&m_Shoot);
     }
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
     M_Teardown();
 }

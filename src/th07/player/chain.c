@@ -488,7 +488,7 @@ static void M_Turn(const float dx)
 static void M_HandleInput(void)
 {
     PLAYER *const player = &g_Player;
-    const TH07_INPUT held = Buttons_FromWord(g_Buttons.play_word);
+    const BUTTONS_SAMPLE held = Buttons_FromWord(g_Buttons.play_word);
     const bool focused = held.focus;
     player->move.focused = focused;
     const SHOT_TYPE *const shot_type = &player->shot_type;

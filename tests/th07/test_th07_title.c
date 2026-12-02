@@ -37,13 +37,13 @@
 #define M_IDLE_TEST_FRAMES 900
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static const TH07_INPUT m_NoInput;
-static const TH07_INPUT m_Shoot = { .shoot = true };
-static const TH07_INPUT m_Bomb = { .bomb = true };
-static const TH07_INPUT m_Up = { .up = true };
-static const TH07_INPUT m_Down = { .down = true };
-static const TH07_INPUT m_Left = { .left = true };
-static const TH07_INPUT m_Right = { .right = true };
+static const BUTTONS_SAMPLE m_NoInput;
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
+static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_Left = { .left = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
 
 // Shows the title's sprite on the help lines, so that their text renders.
 static ANM_INSTR m_HelpInstrs[] = {
@@ -244,7 +244,7 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
 }
 
-static void M_Tick(const TH07_INPUT input)
+static void M_Tick(const BUTTONS_SAMPLE input)
 {
     Sound_Reset();
     g_Input = input;
@@ -262,13 +262,13 @@ static void M_Run(const int32_t ticks)
     }
 }
 
-static void M_Press(const TH07_INPUT input)
+static void M_Press(const BUTTONS_SAMPLE input)
 {
     M_Tick(input);
     M_Tick(m_NoInput);
 }
 
-static void M_PressTimes(const TH07_INPUT input, const int32_t times)
+static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
 {
     for (int32_t i = 0; i < times; i++) {
         M_Press(input);
@@ -708,7 +708,7 @@ static INPUT_BINDING M_Binding(const char *const name)
     return binding;
 }
 
-static void M_Bind(const TH07_ACTION action, const char *const name)
+static void M_Bind(const BUTTONS_ACTION action, const char *const name)
 {
     g_FakeShell.bindings[action][g_FakeShell.binding_counts[action]++] =
         M_Binding(name);
@@ -716,9 +716,9 @@ static void M_Bind(const TH07_ACTION action, const char *const name)
 
 static void M_OpenKeyConfig(void)
 {
-    M_Bind(TH07_ACTION_shoot, "south");
-    M_Bind(TH07_ACTION_focus, "west");
-    M_Bind(TH07_ACTION_bomb, "east");
+    M_Bind(BUTTONS_ACTION_shoot, "south");
+    M_Bind(BUTTONS_ACTION_focus, "west");
+    M_Bind(BUTTONS_ACTION_bomb, "east");
     M_OpenOptions();
     M_PressTimes(m_Down, 7);
     M_Press(m_Shoot);
@@ -736,13 +736,13 @@ TEST(the_key_config_swaps_a_pressed_button_with_its_row)
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_FakeShell.request_count, 4);
     CHECK_EQ_INT(g_FakeShell.requests[0].kind, 'u');
-    CHECK_EQ_INT(g_FakeShell.requests[0].action, TH07_ACTION_shoot);
+    CHECK_EQ_INT(g_FakeShell.requests[0].action, BUTTONS_ACTION_shoot);
     CHECK_EQ_INT(g_FakeShell.requests[1].kind, 'b');
-    CHECK_EQ_INT(g_FakeShell.requests[1].action, TH07_ACTION_shoot);
+    CHECK_EQ_INT(g_FakeShell.requests[1].action, BUTTONS_ACTION_shoot);
     CHECK(
         g_FakeShell.requests[1].binding.codes[0] == M_Binding("west").codes[0]);
     CHECK_EQ_INT(g_FakeShell.requests[3].kind, 'b');
-    CHECK_EQ_INT(g_FakeShell.requests[3].action, TH07_ACTION_focus);
+    CHECK_EQ_INT(g_FakeShell.requests[3].action, BUTTONS_ACTION_focus);
     CHECK(
         g_FakeShell.requests[3].binding.codes[0]
         == M_Binding("south").codes[0]);
@@ -756,7 +756,7 @@ TEST(the_key_config_toggles_shoot_focus_and_restores_defaults)
     M_PressTimes(m_Down, 9);
     M_Press(m_Right);
     CHECK(!g_Settings.shoot_focuses);
-    M_Press((TH07_INPUT) { .left = true, .right = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true, .right = true });
     CHECK(!g_Settings.shoot_focuses);
     M_Press(m_Left);
     CHECK(g_Settings.shoot_focuses);
