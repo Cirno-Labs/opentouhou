@@ -4,7 +4,7 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
-#include "th06/replay/chain.h"
+#include "th06/replay.h"
 #include "th06/scene.h"
 #include "th06/screens/title.h"
 

@@ -4,7 +4,6 @@
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/replay.h"
-#include "th06/replay/format.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -118,11 +117,11 @@ static void M_Fixture(void)
                          .stages = { [1] = &first, [2] = &second } };
     const REPLAY_SAVE_INFO info = { "Test", "11/10/26", 60.0f, 60.0f };
     REPLAY_FORMAT_SAVE prepared;
-    CHECK(Result_Ignore(ReplayFormat_Prepare(&info, &prepared)));
+    CHECK(Result_Ignore(Replay_Prepare(&info, &prepared)));
     const uint8_t random[4] = { 123, 4, 5, 6 };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Ignore(ReplayFormat_Write(&writer, &file, &prepared, random)));
+    CHECK(Result_Ignore(Replay_Write(&writer, &file, &prepared, random)));
     m_Bytes = Writer_TakeBuffer(&writer, &m_Size);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     ReplayFiles_Add("synthetic.rpy", Mem_Dup(m_Bytes, m_Size), m_Size);
