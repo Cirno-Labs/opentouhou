@@ -139,7 +139,7 @@ static void M_Teardown(void)
 {
     Chain_Release();
     Replay_Discard();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     ResultScreen_CloseSaves();
     Anm_Shutdown();
     GfxRecorder_Stop();
@@ -164,7 +164,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_RunCalc();
     M_CountSounds();
 }

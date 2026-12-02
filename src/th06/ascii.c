@@ -1,15 +1,47 @@
-#include "th06/ascii/text.h"
+#include "th06/ascii.h"
+
 #include "th06/game.h"
 #include "th06/game_manager.h"
-#include "th06/screens/pause.h"
 #include "th06/settings.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+ASCII_TEXT g_AsciiText;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_DrawElem2;
+
+static void M_AddPopup(
+    ASCII_POPUP *const popup, const VEC3 pos, int32_t value,
+    const uint32_t color)
+{
+    popup->active = true;
+    Anm_RenewPresentation(&g_AsciiText.digit);
+    popup->presentation_generation = g_AsciiText.digit.presentation_generation;
+    uint8_t count = 0;
+    if (value >= 0) {
+        while (value != 0) {
+            popup->digits[count++] = (uint8_t)(value % 10);
+            value /= 10;
+        }
+    } else {
+        popup->digits[count++] = 10;
+    }
+    if (count == 0) {
+        popup->digits[count++] = 0;
+    }
+    popup->digit_count = count;
+    popup->color = color;
+    Timer_Set(&popup->timer, 0);
+    popup->pos = pos;
+}
 
 static void M_SetViewport(const bool in_arena)
 {
@@ -103,7 +135,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->scale_y = 1.0f;
         text->highlight = false;
         text->in_arena = false;
-        AsciiText_AddString((VEC3) { 512.0f, 464.0f, 0.0f }, text->frame_rate);
+        Ascii_AddString((VEC3) { 512.0f, 464.0f, 0.0f }, text->frame_rate);
         text->color = color;
         text->scale_x = scale_x;
         text->scale_y = scale_y;
@@ -162,7 +194,7 @@ static RESULT M_Added(void *const arg)
     MUST(Anm_Load(1, "data/ascii.anm", 0));
     MUST(Anm_Load(2, "data/asciis.anm", 0x77));
     MUST(Anm_Load(3, "data/capture.anm", 0x718));
-    AsciiText_Initialize();
+    Ascii_Initialize();
     return OK;
 }
 
@@ -178,7 +210,97 @@ static void M_Deleted(void *const arg)
     g_AsciiText.string_count = 0;
 }
 
-RESULT AsciiText_Register(void)
+void Ascii_Initialize(void)
+{
+    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
+        Mem_Free(g_AsciiText.strings[i].text);
+    }
+    char frame_rate[sizeof(g_AsciiText.frame_rate)];
+    memcpy(frame_rate, g_AsciiText.frame_rate, sizeof(frame_rate));
+    const bool hide_frame_rate = g_AsciiText.hide_frame_rate;
+    const bool capture_background = g_AsciiText.capture_background;
+    memset(&g_AsciiText, 0, sizeof(g_AsciiText));
+    memcpy(g_AsciiText.frame_rate, frame_rate, sizeof(frame_rate));
+    g_AsciiText.hide_frame_rate = hide_frame_rate;
+    g_AsciiText.color = COLOR_WHITE;
+    g_AsciiText.scale_x = 1.0f;
+    g_AsciiText.scale_y = 1.0f;
+    g_AsciiText.capture_background = capture_background;
+    g_AsciiText.digit.anchor = 3;
+    Anm_InitVm(&g_AsciiText.digit);
+    Anm_SetSprite(&g_AsciiText.digit, 0);
+    Anm_InitVm(&g_AsciiText.glyph);
+    Anm_SetSprite(&g_AsciiText.glyph, 0x20);
+    g_AsciiText.digit.pos.z = 0.1f;
+}
+
+void Ascii_SetFrameRate(const float rate)
+{
+    snprintf(
+        g_AsciiText.frame_rate, sizeof(g_AsciiText.frame_rate), "%.02ffps",
+        (double)rate);
+}
+
+void Ascii_SetColor(const uint32_t color)
+{
+    g_AsciiText.color = color;
+}
+
+void Ascii_SetHighlight(const bool highlight)
+{
+    g_AsciiText.highlight = highlight;
+}
+
+void Ascii_AddString(const VEC3 pos, const char *const text)
+{
+    if (g_AsciiText.string_count >= ASCII_STRING_COUNT) {
+        return;
+    }
+    ASCII_STRING *const string =
+        &g_AsciiText.strings[g_AsciiText.string_count++];
+    *string = (ASCII_STRING) {
+        .text = Str_Dup(text),
+        .pos = pos,
+        .color = g_AsciiText.color,
+        .scale_x = g_AsciiText.scale_x,
+        .scale_y = g_AsciiText.scale_y,
+        .in_arena = g_AsciiText.in_arena,
+        .highlight = g_AsciiText.highlight,
+    };
+}
+
+void Ascii_AddFormat(const VEC3 pos, const char *const format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    char *const text = Str_FormatV(format, args);
+    va_end(args);
+    Ascii_AddString(pos, text);
+    Mem_Free(text);
+}
+
+void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
+{
+    if (g_AsciiText.next_popup >= ASCII_NORMAL_POPUP_COUNT) {
+        g_AsciiText.next_popup = 0;
+    }
+    M_AddPopup(&g_AsciiText.popups[g_AsciiText.next_popup], pos, value, color);
+    g_AsciiText.next_popup++;
+}
+
+void Ascii_AddPopup2(const VEC3 pos, const int32_t value, const uint32_t color)
+{
+    if (g_AsciiText.next_popup2
+        >= ASCII_POPUP_COUNT - ASCII_NORMAL_POPUP_COUNT) {
+        g_AsciiText.next_popup2 = 0;
+    }
+    M_AddPopup(
+        &g_AsciiText.popups[ASCII_NORMAL_POPUP_COUNT + g_AsciiText.next_popup2],
+        pos, value, color);
+    g_AsciiText.next_popup2++;
+}
+
+RESULT Ascii_Register(void)
 {
     g_AsciiText.hide_frame_rate = false;
     Chain_InitElem(&m_CalcElem, M_Update, &g_AsciiText);
@@ -191,7 +313,7 @@ RESULT AsciiText_Register(void)
     return Chain_AddDraw(&m_DrawElem2, 10);
 }
 
-void AsciiText_Remove(void)
+void Ascii_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);

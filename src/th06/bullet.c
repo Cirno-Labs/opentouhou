@@ -785,7 +785,7 @@ static int32_t M_ClearAll(
             if (to_items) {
                 Item_Spawn(bullet->pos, ITEM_STAR, ITEM_HOMING);
             }
-            AsciiText_AddPopup(
+            Ascii_AddPopup(
                 bullet->pos, score,
                 score >= max_bonus ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
                                    : COLOR_WHITE);

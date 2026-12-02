@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th06/ascii/text.h"
+#include "th06/ascii.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/scene.h"
