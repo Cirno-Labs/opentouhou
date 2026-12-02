@@ -1,4 +1,4 @@
-#include "th07/ascii/pause_menu.h"
+#include "th07/screens/pause.h"
 
 #include "th07/anm/texture.h"
 #include "th07/ascii/text.h"
@@ -118,7 +118,7 @@ static void M_ClosePause(PAUSE_MENU *const menu)
 {
     menu->state = 0;
     g_GameManager.mode.paused = 0;
-    M_Hide(menu->sprites, ASCII_PAUSE_SPRITE_COUNT);
+    M_Hide(menu->sprites, PAUSE_SPRITE_COUNT);
 }
 
 static void M_HighlightPauseLine(PAUSE_MENU *const menu, const int32_t line)
@@ -152,14 +152,14 @@ static void M_StartClose(PAUSE_MENU *const menu, const M_PAUSE_STATE state)
 {
     Sound_Queue(SOUND_OK);
     menu->state = state;
-    M_InterruptShown(menu->sprites, ASCII_PAUSE_SPRITE_COUNT);
+    M_InterruptShown(menu->sprites, PAUSE_SPRITE_COUNT);
     menu->state_frames = 0;
 }
 
 // Returns false when the background copy has to wait for the next calc.
 static bool M_OpenPause(PAUSE_MENU *const menu)
 {
-    for (int32_t i = 0; i < ASCII_PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         Anm_StartScript(&menu->sprites[i], i + 0xfe);
     }
     M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 1);
@@ -318,7 +318,7 @@ static void M_Leave(PAUSE_MENU *const menu, const SCENE scene)
     PlayTime_Restart();
 }
 
-void PauseMenu_Update(PAUSE_MENU *const menu)
+void Pause_Update(PAUSE_MENU *const menu)
 {
     if (Buttons_Pressed(BUTTONS_MASK_menu) && menu->state != M_PAUSE_RESUMING) {
         M_StartClose(menu, M_PAUSE_RESUMING);
@@ -367,7 +367,7 @@ void PauseMenu_Update(PAUSE_MENU *const menu)
         M_Leave(menu, SCENE_RETRY);
         break;
     }
-    for (int32_t i = 0; i < ASCII_PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         Anm_Step(&menu->sprites[i]);
     }
     if (g_AsciiText.capture_background) {
@@ -376,20 +376,20 @@ void PauseMenu_Update(PAUSE_MENU *const menu)
     menu->state_frames++;
 }
 
-void PauseMenu_DrawPauseMenu(PAUSE_MENU *const menu)
+void Pause_DrawPauseMenu(PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.paused == 0) {
         return;
     }
     M_SetViewport();
     ANM_DRAW draw = GameManager_PlayAreaDraw();
-    draw.part = ASCII_PAUSE_SPRITE_COUNT;
+    draw.part = PAUSE_SPRITE_COUNT;
     if (g_AsciiText.capture_background && menu->state != M_PAUSE_OPEN) {
         ANM_VM background = menu->background;
         background.z_write_off = true;
         Anm_DrawUnrotated(&background, &draw);
     }
-    for (int32_t i = 0; i < ASCII_PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         if (menu->sprites[i].shown) {
             draw.part = (uint32_t)i;
             Anm_DrawUnrotated(&menu->sprites[i], &draw);
@@ -450,7 +450,7 @@ typedef enum {
 // background copy has to wait for the next calc, M_OPEN_SHOWN once 8 calcs
 // have passed, and otherwise moves the cursor to no, which retail runs as
 // yes on that calc.
-static M_OPEN M_OpenContinue(CONTINUE_MENU *const menu)
+static M_OPEN M_OpenContinue(PAUSE_CONTINUE_MENU *const menu)
 {
     if (menu->state_frames == 0) {
         Sound_PauseMusic();
@@ -481,7 +481,8 @@ static M_OPEN M_OpenContinue(CONTINUE_MENU *const menu)
 }
 
 // Runs yes, which continues, or no when on_yes is false.
-static void M_OnContinueChoice(CONTINUE_MENU *const menu, const bool on_yes)
+static void M_OnContinueChoice(
+    PAUSE_CONTINUE_MENU *const menu, const bool on_yes)
 {
     M_HighlightConfirm(menu->sprites, M_CONTINUE_YES_SPRITE, on_yes);
     if (menu->state_frames < (on_yes ? 4 : 30)) {
@@ -503,14 +504,14 @@ static void M_OnContinueChoice(CONTINUE_MENU *const menu, const bool on_yes)
     }
 }
 
-static void M_CloseContinue(CONTINUE_MENU *const menu)
+static void M_CloseContinue(PAUSE_CONTINUE_MENU *const menu)
 {
     menu->state = M_CONTINUE_OPEN;
     menu->state_frames = 0;
     g_GameManager.mode.in_continue_menu = false;
 }
 
-void PauseMenu_UpdateContinueMenu(CONTINUE_MENU *const menu)
+void Pause_UpdateContinueMenu(PAUSE_CONTINUE_MENU *const menu)
 {
     if (g_GameManager.mode.in_practice) {
         M_LeaveContinue(SCENE_GAME_RESULT);
@@ -570,21 +571,21 @@ void PauseMenu_UpdateContinueMenu(CONTINUE_MENU *const menu)
     menu->state_frames++;
 }
 
-void PauseMenu_DrawContinueMenu(CONTINUE_MENU *const menu)
+void Pause_DrawContinueMenu(PAUSE_CONTINUE_MENU *const menu)
 {
     if (!g_GameManager.mode.in_continue_menu) {
         return;
     }
     M_SetViewport();
     ANM_DRAW draw = GameManager_PlayAreaDraw();
-    draw.part = ASCII_CONTINUE_SPRITE_COUNT;
+    draw.part = PAUSE_CONTINUE_SPRITE_COUNT;
     if (g_AsciiText.capture_background
         && (menu->state != M_CONTINUE_OPEN || menu->state_frames > 2)) {
         Anm_DrawUnrotated(&menu->background, &draw);
     }
     // Retail draws the counter here and again in the loop below.
     if (menu->state == M_CONTINUE_ON_YES || menu->state == M_CONTINUE_ON_NO) {
-        draw.part = ASCII_CONTINUE_SPRITE_COUNT + 1;
+        draw.part = PAUSE_CONTINUE_SPRITE_COUNT + 1;
         Anm_DrawUnrotated(&menu->sprites[M_CONTINUE_COUNTER_SPRITE], &draw);
     }
     for (int32_t i = 0; i < M_CONTINUE_SPRITE_COUNT; i++) {

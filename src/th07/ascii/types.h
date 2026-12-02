@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th07/anm.h"
+#include "th07/screens/pause.h"
 
 #include <stdint.h>
 
@@ -8,8 +9,6 @@
 #define ASCII_POPUP_COUNT 0x2d3
 #define ASCII_NORMAL_POPUP_COUNT 0x2d0
 #define ASCII_BOSS_MARKER_COUNT 4
-#define ASCII_PAUSE_SPRITE_COUNT 10
-#define ASCII_CONTINUE_SPRITE_COUNT 6
 
 typedef struct {
     char *text;
@@ -20,20 +19,6 @@ typedef struct {
     bool highlight;
     bool in_arena;
 } ASCII_STRING;
-
-typedef struct {
-    int32_t state;
-    int32_t state_frames;
-    ANM_VM sprites[ASCII_PAUSE_SPRITE_COUNT];
-    ANM_VM background;
-} PAUSE_MENU;
-
-typedef struct {
-    int32_t state;
-    int32_t state_frames;
-    ANM_VM sprites[ASCII_CONTINUE_SPRITE_COUNT];
-    ANM_VM background;
-} CONTINUE_MENU;
 
 typedef struct {
     uint8_t digits[8]; // least significant first
@@ -71,7 +56,7 @@ typedef struct {
     int32_t next_popup;
     int32_t next_popup2;
     PAUSE_MENU pause_menu;
-    CONTINUE_MENU continue_menu;
+    PAUSE_CONTINUE_MENU continue_menu;
     ANM_VM demo_icon;
     ASCII_POPUP popups[ASCII_POPUP_COUNT];
     // Enables the menu background scripts when framebuffer capture is

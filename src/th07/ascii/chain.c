@@ -1,8 +1,8 @@
-#include "th07/ascii/pause_menu.h"
 #include "th07/ascii/text.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/player.h"
+#include "th07/screens/pause.h"
 #include "th07/settings.h"
 
 #include "core/base/color.h"
@@ -79,10 +79,10 @@ static CHAIN_STATUS M_Update(void *const arg)
             }
         }
     } else if (g_GameManager.mode.paused != 0) {
-        PauseMenu_Update(&text->pause_menu);
+        Pause_Update(&text->pause_menu);
     }
     if (g_GameManager.mode.in_continue_menu) {
-        PauseMenu_UpdateContinueMenu(&text->continue_menu);
+        Pause_UpdateContinueMenu(&text->continue_menu);
     }
     M_RunScripts(text);
     if (g_GameManager.mode.in_demo) {
@@ -198,8 +198,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->strings[i].text = nullptr;
     }
     text->string_count = 0;
-    PauseMenu_DrawPauseMenu(&text->pause_menu);
-    PauseMenu_DrawContinueMenu(&text->continue_menu);
+    Pause_DrawPauseMenu(&text->pause_menu);
+    Pause_DrawContinueMenu(&text->continue_menu);
     if (text->demo_icon.script_index != 0) {
         ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
         draw.interpolate = true;

@@ -50,7 +50,7 @@ void AsciiText_Initialize(void)
         text->strings[i] = (ASCII_STRING) {};
     }
     text->pause_menu = (PAUSE_MENU) {};
-    text->continue_menu = (CONTINUE_MENU) {};
+    text->continue_menu = (PAUSE_CONTINUE_MENU) {};
     for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
         text->popups[i] = (ASCII_POPUP) {};
     }
