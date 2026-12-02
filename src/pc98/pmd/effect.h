@@ -10,6 +10,7 @@ typedef struct {
     PMD_PART channel;
     PMD_CHIP *chip;
     PMD_CONTROL control;
+    const ALLOCATOR *allocator;
     uint8_t *work;
     size_t work_size;
     uint64_t step;
@@ -30,6 +31,11 @@ typedef struct {
 RESULT PmdEffect_Init(
     PMD_EFFECT_PLAYER *player, const PMD_EFFECTS *bank,
     const ALLOCATOR *allocator, PMD_CHIP *chip, uint8_t channel);
+
+// Replaces bank bytes without changing playback, channel state or the chip.
+// Reuses same-size storage; Init's allocator must remain valid for resizing.
+// Rejects invalid bank extents before changing the player.
+RESULT PmdEffect_Load(PMD_EFFECT_PLAYER *player, const PMD_EFFECTS *bank);
 
 // Stops a current effect before replacing its channel state with defaults
 // and an initial one-step countdown. Retains command mutations, shared RNG

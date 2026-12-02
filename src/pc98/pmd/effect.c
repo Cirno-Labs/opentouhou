@@ -256,11 +256,30 @@ RESULT PmdEffect_Init(
         bank == nullptr || bank->bytes == nullptr || bank->size < 259
             || bank->size > 65536,
         "Missing compiled EFC bank");
-    player->work_size = bank->size;
-    player->work = Allocator_Alloc(allocator, bank->size);
-    memcpy(player->work, bank->bytes, bank->size);
+    player->allocator = allocator;
+    MUST(PmdEffect_Load(player, bank));
     player->chip = chip;
     PmdRegisters_Init(&player->channel.fm, channel);
+    return OK;
+}
+
+RESULT PmdEffect_Load(
+    PMD_EFFECT_PLAYER *const player, const PMD_EFFECTS *const bank)
+{
+    FAIL_IF(
+        bank == nullptr || bank->bytes == nullptr || bank->size < 259
+            || bank->size > 65536,
+        "Missing compiled EFC bank");
+    FAIL_IF(player->allocator == nullptr, "Effect player is not initialized");
+    if (player->work_size != bank->size) {
+        player->work = player->work == nullptr
+            ? Allocator_Alloc(player->allocator, bank->size)
+            : Allocator_Realloc(
+                  player->allocator, player->work, player->work_size,
+                  bank->size);
+        player->work_size = bank->size;
+    }
+    memcpy(player->work, bank->bytes, bank->size);
     return OK;
 }
 
