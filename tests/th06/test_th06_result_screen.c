@@ -33,7 +33,7 @@ RNG g_Rng;
 static char *m_Directory;
 static PATCH_STACK *m_Patches;
 static SCENE m_Requested;
-static TH06_INPUT m_Input;
+static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 static int32_t m_Sounds[SOUND_COUNT];
 
@@ -177,7 +177,7 @@ static void M_Run(const int32_t ticks)
 }
 
 // Holds input down for one tick, then releases it for one tick.
-static void M_Press(const TH06_INPUT input)
+static void M_Press(const BUTTONS_SAMPLE input)
 {
     m_Input = input;
     M_Tick();
@@ -219,9 +219,9 @@ static void M_StartGame(const uint32_t score)
 static void M_LeaveAfterStatistics(void)
 {
     M_Run(95);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
-    M_Press((TH06_INPUT) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
 }
 
@@ -282,10 +282,10 @@ TEST(name_entry_saves_the_named_score)
     M_StartGame(5000000);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .right = true });
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .right = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     SCORE_LIST list;
@@ -304,7 +304,7 @@ TEST(a_cleared_game_stores_stage_99)
     g_GameManager.mode.game_cleared = true;
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
@@ -320,12 +320,12 @@ TEST(erasing_keeps_the_character_before_the_cursor)
     M_StartGame(5000000);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .bomb = true });
-    M_Press((TH06_INPUT) { .right = true });
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .right = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
@@ -340,12 +340,12 @@ TEST(a_ninth_character_replaces_the_eighth)
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
     for (int32_t i = 0; i < 8; i++) {
-        M_Press((TH06_INPUT) { .shoot = true });
+        M_Press((BUTTONS_SAMPLE) { .shoot = true });
     }
-    M_Press((TH06_INPUT) { .up = true });
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .bomb = true });
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .up = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
@@ -359,7 +359,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     M_StartGame(1);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_LeaveAfterStatistics();
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     SCORE_LIST list;
@@ -375,12 +375,12 @@ TEST(a_continued_game_cannot_save_its_replay)
     g_GameManager.stats.continues_used = 1;
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_Run(95);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
     CHECK(m_Requested != SCENE_TITLE);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
@@ -394,12 +394,12 @@ TEST(a_refused_game_cannot_save_its_replay)
     ResultScreen_RefuseReplays(true);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_Run(95);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
     CHECK(m_Requested != SCENE_TITLE);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
@@ -417,24 +417,24 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     ResultScreen_SetDate("12/24/26");
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
-    M_Press((TH06_INPUT) { .shoot = true });
-    M_Press((TH06_INPUT) { .menu = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_Run(95);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(21);
-    M_Press((TH06_INPUT) { .down = true });
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .down = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(31);
-    M_Press((TH06_INPUT) { .up = true });
-    M_Press((TH06_INPUT) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .up = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
     RNG expected = g_Rng;
     Rng_U16InRange(&expected, 128);
     for (int32_t i = 0; i < 5; i++) {
         Rng_U16InRange(&expected, 256);
     }
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
@@ -461,10 +461,10 @@ TEST(the_unlock_sequence_marks_every_game_cleared)
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
     for (int32_t i = 0; i < 3; i++) {
-        M_Press((TH06_INPUT) { .down = true });
+        M_Press((BUTTONS_SAMPLE) { .down = true });
     }
-    M_Press((TH06_INPUT) { .shoot = true });
-    const TH06_INPUT keys[] = {
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    const BUTTONS_SAMPLE keys[] = {
         { .focus = true, .unlock_start = true },
         { .focus = true },
         { .focus = true, .unlock_start = true },
@@ -504,9 +504,9 @@ TEST(a_wrong_key_restarts_the_unlock_sequence)
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
     for (int32_t i = 0; i < 3; i++) {
-        M_Press((TH06_INPUT) { .down = true });
+        M_Press((BUTTONS_SAMPLE) { .down = true });
     }
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     for (int32_t i = 0; i < 11; i++) {
         memset(&m_Input, 0, sizeof(m_Input));
         m_Input.focus = true;
@@ -530,8 +530,8 @@ TEST(the_browser_leaves_from_its_last_entry)
     M_StartGame(0);
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
-    M_Press((TH06_INPUT) { .bomb = true });
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .bomb = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK_EQ_INT(m_Sounds[SOUND_CANCEL], 2);
     M_Run(55);
     CHECK(m_Requested != SCENE_TITLE);
@@ -584,11 +584,11 @@ TEST(the_unlock_sequence_needs_focus_or_skip_held)
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
     for (int32_t i = 0; i < 3; i++) {
-        M_Press((TH06_INPUT) { .down = true });
+        M_Press((BUTTONS_SAMPLE) { .down = true });
     }
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     for (int32_t i = 0; i < 10; i++) {
-        M_Press((TH06_INPUT) {
+        M_Press((BUTTONS_SAMPLE) {
             .unlock_start = i < 5,
             .quit = i == 5 || i == 6,
             .unlock_end = i >= 7,
@@ -686,7 +686,7 @@ TEST(base_tsa_fits_ten_score_digits_into_nine_cells)
     M_SetupText("score_width", true);
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(22);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -751,9 +751,9 @@ static float M_CaptureOffset(void)
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
     for (int32_t i = 0; i < 4; i++) {
-        M_Press((TH06_INPUT) { .down = true });
+        M_Press((BUTTONS_SAMPLE) { .down = true });
     }
-    M_Press((TH06_INPUT) { .shoot = true });
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(25);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();

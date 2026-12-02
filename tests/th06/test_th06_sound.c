@@ -476,7 +476,7 @@ TEST(music_off_ignores_the_music_but_plays_effects)
 
 TEST(settings_default_to_the_original_configuration)
 {
-    TH06_SETTINGS settings;
+    SETTINGS settings;
     Config_SetDefaults(&g_SettingsSchema, &settings);
     CHECK_EQ_INT(settings.lives, 2);
     CHECK_EQ_INT(settings.bombs, 3);

@@ -99,7 +99,7 @@ static RESULT M_Start(void)
     GameManager_Create(&g_GameManager);
     m_Started = true;
     MUST(Game_Init());
-    const TH06_INPUT none = {};
+    const BUTTONS_SAMPLE none = {};
     FAIL_IF(!Game_Tick(&none), "the game quit at boot");
     FAIL_IF(Scene_Get() != SCENE_TITLE, "the game did not reach the title");
     // Sets practice up as the title's practice menu does.

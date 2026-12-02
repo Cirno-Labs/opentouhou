@@ -25,7 +25,7 @@ static int32_t m_Calcs;
 static int32_t m_CalcEnds;
 static CHAIN_ELEM m_InputElem;
 static CHAIN_ELEM m_ObserverElem;
-static TH06_INPUT m_Input;
+static BUTTONS_SAMPLE m_Input;
 
 RESULT Files_Load(const char *const path, READER *const out)
 {

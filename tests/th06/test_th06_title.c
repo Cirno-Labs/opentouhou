@@ -40,7 +40,7 @@ static const char *const m_AnmFiles[] = {
 static char *m_Directory;
 static SCENE m_Previous;
 static SCENE m_Requested;
-static TH06_INPUT m_Input;
+static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 static int32_t m_Calcs;
 
@@ -151,7 +151,7 @@ static void M_Run(const int32_t ticks)
     }
 }
 
-static void M_Press(const TH06_INPUT input)
+static void M_Press(const BUTTONS_SAMPLE input)
 {
     m_Input = input;
     M_Tick();
@@ -159,10 +159,10 @@ static void M_Press(const TH06_INPUT input)
     M_Tick();
 }
 
-static const TH06_INPUT m_Shoot = { .shoot = true };
-static const TH06_INPUT m_Down = { .down = true };
-static const TH06_INPUT m_Up = { .up = true };
-static const TH06_INPUT m_Right = { .right = true };
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
 
 // Opens the title menu from the title: the first calc takes the key.
 static void M_OpenTitleMenu(void)
@@ -227,7 +227,7 @@ TEST(the_selects_choose_difficulty_character_and_shot)
     M_Press(m_Down);
     M_Press(m_Shoot);
     M_Run(30);
-    M_Press((TH06_INPUT) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
     M_Press(m_Shoot);
     M_Run(30);
     M_Press(m_Down);
@@ -438,10 +438,10 @@ TEST(the_options_change_and_restore_the_settings)
     M_Run(32);
     M_Press(m_Right);
     CHECK_EQ_INT(g_Settings.lives, 3);
-    M_Press((TH06_INPUT) { .left = true });
-    M_Press((TH06_INPUT) { .left = true });
-    M_Press((TH06_INPUT) { .left = true });
-    M_Press((TH06_INPUT) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
+    M_Press((BUTTONS_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.lives, 4);
     M_Press(m_Down);
     M_Press(m_Right);
@@ -483,7 +483,7 @@ TEST(quit_leaves_after_60_frames)
 {
     M_Setup("quit");
     M_OpenTitleMenu();
-    M_Press((TH06_INPUT) { .quit = true });
+    M_Press((BUTTONS_SAMPLE) { .quit = true });
     M_Run(59);
     CHECK_EQ_INT(m_Requested, SCENE_QUIT);
     M_Teardown();
@@ -536,7 +536,7 @@ static const char *const m_PadNames[9] = {
 static void M_SetUpApp(void)
 {
     FakeShell_Reset();
-    static const TH06_INPUT no_input;
+    static const BUTTONS_SAMPLE no_input;
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
         FakeShell_SetDeviceInput(
             (INPUT_DEVICE)device, &no_input, sizeof(no_input));

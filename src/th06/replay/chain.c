@@ -144,7 +144,7 @@ static CHAIN_STATUS M_Record(void *const arg)
         return CHAIN_CONTINUE;
     }
     REPLAY_STAGE *const stage = M_Stage(replay);
-    const uint16_t buttons = g_Buttons.word & TH06_BUTTON_recorded;
+    const uint16_t buttons = g_Buttons.word & BUTTONS_MASK_recorded;
     if (buttons != stage->frames[replay->cursor].buttons) {
         replay->cursor++;
         M_EnsureFrames(replay, replay->cursor + 1);

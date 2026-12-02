@@ -12,15 +12,16 @@ enum {
 
 static const INPUT_ACTION m_Actions[] = {
 #define M_BUTTON(field_, bit_, keyboard_, gamepad_, joystick_)                 \
-    INPUT_BUTTON(TH06_INPUT, field_, keyboard_, gamepad_, joystick_),
+    INPUT_BUTTON(BUTTONS_SAMPLE, field_, keyboard_, gamepad_, joystick_),
 #define M_STICK(field_, gamepad_, joystick_)                                   \
-    INPUT_STICK(TH06_INPUT, field_, gamepad_, joystick_),
-    TH06_ACTIONS(M_BUTTON, M_STICK)
+    INPUT_STICK(BUTTONS_SAMPLE, field_, gamepad_, joystick_),
+    BUTTONS_ACTIONS(M_BUTTON, M_STICK)
 #undef M_BUTTON
 #undef M_STICK
 };
 
-const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(TH06_INPUT, m_Actions, 1);
+const INPUT_SCHEMA g_InputSchema =
+    INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
 BUTTONS g_Buttons;
 
 static void M_Update(void)
@@ -48,26 +49,26 @@ static void M_Update(void)
     g_Buttons.repeated = Buttons_FromWord(repeated);
 }
 
-uint16_t Buttons_ToWord(const TH06_INPUT *const input)
+uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
 {
     uint16_t word = 0;
 #define M_BIT(field_, ...)                                                     \
     if (input->field_) {                                                       \
-        word |= TH06_BUTTON_##field_;                                          \
+        word |= BUTTONS_MASK_##field_;                                         \
     }
 #define M_NO_BIT(...)
-    TH06_ACTIONS(M_BIT, M_NO_BIT)
+    BUTTONS_ACTIONS(M_BIT, M_NO_BIT)
 #undef M_BIT
 #undef M_NO_BIT
     return word;
 }
 
-TH06_INPUT Buttons_FromWord(const uint16_t word)
+BUTTONS_SAMPLE Buttons_FromWord(const uint16_t word)
 {
-    TH06_INPUT input = {};
-#define M_BIT(field_, ...) input.field_ = (word & TH06_BUTTON_##field_) != 0;
+    BUTTONS_SAMPLE input = {};
+#define M_BIT(field_, ...) input.field_ = (word & BUTTONS_MASK_##field_) != 0;
 #define M_NO_BIT(...)
-    TH06_ACTIONS(M_BIT, M_NO_BIT)
+    BUTTONS_ACTIONS(M_BIT, M_NO_BIT)
 #undef M_BIT
 #undef M_NO_BIT
     return input;
@@ -85,10 +86,10 @@ void Buttons_ReadSharedFocus(void)
     INPUT_BINDING shoot[M_MAX_BINDINGS];
     INPUT_BINDING focus[M_MAX_BINDINGS];
     const size_t shoot_count =
-        MIN(Shell_GetBindings(TH06_ACTION_shoot, shoot, M_MAX_BINDINGS),
+        MIN(Shell_GetBindings(BUTTONS_ACTION_shoot, shoot, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
     const size_t focus_count =
-        MIN(Shell_GetBindings(TH06_ACTION_focus, focus, M_MAX_BINDINGS),
+        MIN(Shell_GetBindings(BUTTONS_ACTION_focus, focus, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
     g_Buttons.shared_focus = false;
     for (size_t i = 0; i < focus_count; i++) {
@@ -98,13 +99,13 @@ void Buttons_ReadSharedFocus(void)
     }
 }
 
-void Buttons_Update(const TH06_INPUT *const input)
+void Buttons_Update(const BUTTONS_SAMPLE *const input)
 {
-    TH06_INPUT read = *input;
+    BUTTONS_SAMPLE read = *input;
     if (g_Buttons.shared_focus) {
-        TH06_INPUT keyboard;
-        TH06_INPUT gamepad;
-        TH06_INPUT joystick;
+        BUTTONS_SAMPLE keyboard;
+        BUTTONS_SAMPLE gamepad;
+        BUTTONS_SAMPLE joystick;
         Shell_GetDeviceInput(INPUT_DEVICE_KEYBOARD, &keyboard);
         Shell_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
         Shell_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
@@ -127,7 +128,7 @@ void Buttons_Update(const TH06_INPUT *const input)
 void Buttons_ApplyReplay(const uint16_t replay_word)
 {
     g_Buttons.word =
-        (g_Buttons.word & (uint16_t)~TH06_BUTTON_recorded) | replay_word;
+        (g_Buttons.word & (uint16_t)~BUTTONS_MASK_recorded) | replay_word;
     M_Update();
 }
 
@@ -145,9 +146,9 @@ bool Buttons_Repeated(const uint16_t mask)
 
 void Buttons_Clear(void)
 {
-    g_Buttons.held = (TH06_INPUT) {};
-    g_Buttons.pressed = (TH06_INPUT) {};
-    g_Buttons.repeated = (TH06_INPUT) {};
+    g_Buttons.held = (BUTTONS_SAMPLE) {};
+    g_Buttons.pressed = (BUTTONS_SAMPLE) {};
+    g_Buttons.repeated = (BUTTONS_SAMPLE) {};
     g_Buttons.word = 0;
     g_Buttons.previous_word = 0;
 }

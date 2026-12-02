@@ -37,7 +37,7 @@ typedef struct {
     bool sound;
     // Shows the frame rate outside ending scenes.
     bool show_fps;
-} TH06_SETTINGS;
+} SETTINGS;
 
-extern TH06_SETTINGS g_Settings;
+extern SETTINGS g_Settings;
 extern const CONFIG_SCHEMA g_SettingsSchema;
