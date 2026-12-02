@@ -30,7 +30,7 @@ ASCII_TEXT g_AsciiText;
 
 static char *m_Directory;
 static SCENE m_Requested;
-static TH07_INPUT m_Input;
+static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 static char m_Music[64];
 static float m_Fade;

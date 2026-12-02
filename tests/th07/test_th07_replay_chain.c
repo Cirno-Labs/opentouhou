@@ -300,7 +300,7 @@ TEST(a_pause_marker_keeps_the_shoot_edge_from_the_recorded_frames)
 
 TEST(the_replay_fix_defaults_on_and_can_be_disabled)
 {
-    TH07_SETTINGS settings;
+    SETTINGS settings;
     Config_SetDefaults(&g_SettingsSchema, &settings);
     CHECK(settings.fix_replay_desync);
     INI *ini;
@@ -934,7 +934,7 @@ TEST(save_writes_the_events_marked_in_each_calc)
 
 TEST(the_input_lag_fix_defaults_off_and_can_be_enabled)
 {
-    TH07_SETTINGS settings;
+    SETTINGS settings;
     Config_SetDefaults(&g_SettingsSchema, &settings);
     CHECK(!settings.fix_input_lag);
     INI *ini;

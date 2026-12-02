@@ -46,7 +46,7 @@ typedef struct {
     // Has gameplay act on the buttons of the calc that reads them, a calc
     // sooner, as VsyncPatch makes the original do.
     bool fix_input_lag;
-} TH07_SETTINGS;
+} SETTINGS;
 
-extern TH07_SETTINGS g_Settings;
+extern SETTINGS g_Settings;
 extern const CONFIG_SCHEMA g_SettingsSchema;

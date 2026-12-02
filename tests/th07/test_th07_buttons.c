@@ -15,29 +15,29 @@ typedef struct {
 TEST(word_round_trips_each_bit)
 {
     static const BIT_CASE cases[] = {
-        { offsetof(TH07_INPUT, shoot), 0x1 },
-        { offsetof(TH07_INPUT, bomb), 0x2 },
-        { offsetof(TH07_INPUT, focus), 0x4 },
-        { offsetof(TH07_INPUT, menu), 0x8 },
-        { offsetof(TH07_INPUT, up), 0x10 },
-        { offsetof(TH07_INPUT, down), 0x20 },
-        { offsetof(TH07_INPUT, left), 0x40 },
-        { offsetof(TH07_INPUT, right), 0x80 },
-        { offsetof(TH07_INPUT, skip), 0x100 },
-        { offsetof(TH07_INPUT, quit), 0x200 },
-        { offsetof(TH07_INPUT, unlock_end), 0x400 },
-        { offsetof(TH07_INPUT, unlock_start), 0x800 },
-        { offsetof(TH07_INPUT, confirm), 0x1000 },
-        { offsetof(TH07_INPUT, cheat), 0x2000 },
-        { offsetof(TH07_INPUT, retry), 0x4000 },
+        { offsetof(BUTTONS_SAMPLE, shoot), 0x1 },
+        { offsetof(BUTTONS_SAMPLE, bomb), 0x2 },
+        { offsetof(BUTTONS_SAMPLE, focus), 0x4 },
+        { offsetof(BUTTONS_SAMPLE, menu), 0x8 },
+        { offsetof(BUTTONS_SAMPLE, up), 0x10 },
+        { offsetof(BUTTONS_SAMPLE, down), 0x20 },
+        { offsetof(BUTTONS_SAMPLE, left), 0x40 },
+        { offsetof(BUTTONS_SAMPLE, right), 0x80 },
+        { offsetof(BUTTONS_SAMPLE, skip), 0x100 },
+        { offsetof(BUTTONS_SAMPLE, quit), 0x200 },
+        { offsetof(BUTTONS_SAMPLE, unlock_end), 0x400 },
+        { offsetof(BUTTONS_SAMPLE, unlock_start), 0x800 },
+        { offsetof(BUTTONS_SAMPLE, confirm), 0x1000 },
+        { offsetof(BUTTONS_SAMPLE, cheat), 0x2000 },
+        { offsetof(BUTTONS_SAMPLE, retry), 0x4000 },
     };
     for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
-        TH07_INPUT input = {};
+        BUTTONS_SAMPLE input = {};
         *(bool *)((uint8_t *)&input + cases[i].offset) = true;
         const uint16_t word = Buttons_ToWord(&input);
         CHECK_EQ_INT(word, cases[i].bit);
 
-        const TH07_INPUT back = Buttons_FromWord(word);
+        const BUTTONS_SAMPLE back = Buttons_FromWord(word);
         CHECK(*(const bool *)((const uint8_t *)&back + cases[i].offset));
         CHECK_EQ_INT(Buttons_ToWord(&back), cases[i].bit);
     }
@@ -47,12 +47,12 @@ TEST(word_round_trips_each_bit)
 TEST(schema_keeps_the_action_order)
 {
     CHECK_EQ_INT(g_InputSchema.count, 16);
-    CHECK_EQ_INT(TH07_ACTION_shoot, 0);
-    CHECK_EQ_INT(TH07_ACTION_focus, 2);
-    CHECK_EQ_INT(TH07_ACTION_confirm, 12);
-    CHECK_EQ_INT(TH07_ACTION_cheat, 13);
-    CHECK_EQ_INT(TH07_ACTION_retry, 14);
-    CHECK_EQ_INT(TH07_ACTION_move, 15);
+    CHECK_EQ_INT(BUTTONS_ACTION_shoot, 0);
+    CHECK_EQ_INT(BUTTONS_ACTION_focus, 2);
+    CHECK_EQ_INT(BUTTONS_ACTION_confirm, 12);
+    CHECK_EQ_INT(BUTTONS_ACTION_cheat, 13);
+    CHECK_EQ_INT(BUTTONS_ACTION_retry, 14);
+    CHECK_EQ_INT(BUTTONS_ACTION_move, 15);
     CHECK_EQ_STR(g_InputSchema.actions[0].name, "shoot");
     CHECK_EQ_STR(g_InputSchema.actions[2].name, "focus");
     CHECK_EQ_STR(g_InputSchema.actions[12].name, "confirm");
@@ -69,7 +69,7 @@ TEST(schema_keeps_the_action_order)
 
 TEST(from_word_leaves_the_stick_at_zero)
 {
-    const TH07_INPUT input = Buttons_FromWord(0x7fff);
+    const BUTTONS_SAMPLE input = Buttons_FromWord(0x7fff);
     CHECK_EQ_INT(input.move_x, 0);
     CHECK_EQ_INT(input.move_y, 0);
 }
@@ -77,28 +77,28 @@ TEST(from_word_leaves_the_stick_at_zero)
 TEST(update_reports_pressed_on_the_first_calc_down)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    const TH07_INPUT input = { .shoot = true };
+    const BUTTONS_SAMPLE input = { .shoot = true };
     Buttons_Update(&input, false);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) != 0);
-    CHECK(Buttons_Pressed(TH07_BUTTON_shoot));
-    CHECK(Buttons_Repeated(TH07_BUTTON_shoot));
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) != 0);
+    CHECK(Buttons_Pressed(BUTTONS_MASK_shoot));
+    CHECK(Buttons_Repeated(BUTTONS_MASK_shoot));
     CHECK_EQ_INT(g_Buttons.held_frames, 0);
 
     Buttons_Update(&input, false);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) != 0);
-    CHECK(!Buttons_Pressed(TH07_BUTTON_shoot));
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) != 0);
+    CHECK(!Buttons_Pressed(BUTTONS_MASK_shoot));
     CHECK_EQ_INT(g_Buttons.held_frames, 1);
 }
 
 TEST(update_repeats_every_8_calcs_once_held_30)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    const TH07_INPUT input = { .shoot = true };
+    const BUTTONS_SAMPLE input = { .shoot = true };
     for (int calc = 0; calc <= 73; calc++) {
         Buttons_Update(&input, false);
         const bool should_repeat = calc == 0 || calc == 33 || calc == 41
             || calc == 49 || calc == 57 || calc == 65 || calc == 73;
-        CHECK_EQ_INT(Buttons_Repeated(TH07_BUTTON_shoot), should_repeat);
+        CHECK_EQ_INT(Buttons_Repeated(BUTTONS_MASK_shoot), should_repeat);
     }
     CHECK_EQ_INT(g_Buttons.held_frames, 33);
 }
@@ -106,24 +106,24 @@ TEST(update_repeats_every_8_calcs_once_held_30)
 TEST(clear_keeps_held_frames_and_counts_as_pressed_next)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    const TH07_INPUT input = { .shoot = true };
+    const BUTTONS_SAMPLE input = { .shoot = true };
     for (int calc = 0; calc < 5; calc++) {
         Buttons_Update(&input, false);
     }
     const int32_t held_frames = g_Buttons.held_frames;
     Buttons_Clear();
     CHECK_EQ_INT(g_Buttons.held_frames, held_frames);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) == 0);
     CHECK_EQ_INT(g_Buttons.word, 0);
 
     Buttons_Update(&input, false);
-    CHECK(Buttons_Pressed(TH07_BUTTON_shoot));
+    CHECK(Buttons_Pressed(BUTTONS_MASK_shoot));
 }
 
 TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    const TH07_INPUT input = { .up = true };
+    const BUTTONS_SAMPLE input = { .up = true };
     int32_t count = 0;
     for (int calc = 0; calc <= 33; calc++) {
         Buttons_Update(&input, false);
@@ -166,49 +166,50 @@ TEST(play_repeats_every_8_calcs_once_the_play_word_holds_30)
 TEST(merge_adds_bits_and_keeps_the_previous_word_and_repeat)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    const TH07_INPUT shoot = { .shoot = true };
+    const BUTTONS_SAMPLE shoot = { .shoot = true };
     for (int calc = 0; calc <= 33; calc++) {
         Buttons_Update(&shoot, false);
     }
     CHECK(g_Buttons.repeat);
     const int32_t held_frames = g_Buttons.held_frames;
 
-    const TH07_INPUT bomb = { .bomb = true };
+    const BUTTONS_SAMPLE bomb = { .bomb = true };
     Buttons_Merge(&bomb, false);
     CHECK_EQ_INT(g_Buttons.word, 0x3);
     CHECK_EQ_INT(g_Buttons.previous_word, 0x1);
     CHECK_EQ_INT(g_Buttons.held_frames, held_frames);
     CHECK(g_Buttons.repeat);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) != 0);
-    CHECK(Buttons_Pressed(TH07_BUTTON_bomb));
-    CHECK(!Buttons_Pressed(TH07_BUTTON_shoot));
-    CHECK(Buttons_Repeated(TH07_BUTTON_shoot));
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) != 0);
+    CHECK(Buttons_Pressed(BUTTONS_MASK_bomb));
+    CHECK(!Buttons_Pressed(BUTTONS_MASK_shoot));
+    CHECK(Buttons_Repeated(BUTTONS_MASK_shoot));
 }
 
 TEST(merge_keeps_what_was_pressed_on_the_dropped_calc)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    const TH07_INPUT shoot = { .shoot = true };
+    const BUTTONS_SAMPLE shoot = { .shoot = true };
     Buttons_Update(&shoot, false);
     Buttons_Merge(&shoot, false);
     CHECK_EQ_INT(g_Buttons.previous_word, 0);
-    CHECK(Buttons_Pressed(TH07_BUTTON_shoot));
+    CHECK(Buttons_Pressed(BUTTONS_MASK_shoot));
     CHECK(Buttons_Pressed(0x1));
 }
 
-static const TH07_INPUT m_Shoot = { .shoot = true };
-static const TH07_INPUT m_NoInput;
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_NoInput;
 
 // Holds or releases the shoot of the device kind, and of the input that
 // the shell merges from every device.
-static const TH07_INPUT *M_PadShoot(const INPUT_DEVICE device, const bool held)
+static const BUTTONS_SAMPLE *M_PadShoot(
+    const INPUT_DEVICE device, const bool held)
 {
     FakeShell_Reset();
     for (int32_t other = 0; other < INPUT_DEVICE_COUNT; other++) {
         FakeShell_SetDeviceInput(
             (INPUT_DEVICE)other, &m_NoInput, sizeof(m_NoInput));
     }
-    const TH07_INPUT *const input = held ? &m_Shoot : &m_NoInput;
+    const BUTTONS_SAMPLE *const input = held ? &m_Shoot : &m_NoInput;
     FakeShell_SetDeviceInput(device, input, sizeof(*input));
     return input;
 }
@@ -225,8 +226,8 @@ TEST(pad_shoot_focuses_from_the_10th_held_calc)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     for (int32_t calc = 1; calc <= 12; calc++) {
         M_HoldPadShoot(1);
-        CHECK_EQ_INT((g_Buttons.word & TH07_BUTTON_focus) != 0, calc >= 10);
-        CHECK((g_Buttons.word & TH07_BUTTON_shoot) != 0);
+        CHECK_EQ_INT((g_Buttons.word & BUTTONS_MASK_focus) != 0, calc >= 10);
+        CHECK((g_Buttons.word & BUTTONS_MASK_shoot) != 0);
     }
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 12);
 }
@@ -242,25 +243,26 @@ TEST(release_above_10_takes_10_off_and_focuses_that_calc)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     M_HoldPadShoot(20);
-    const TH07_INPUT *const released = M_PadShoot(INPUT_DEVICE_GAMEPAD, false);
+    const BUTTONS_SAMPLE *const released =
+        M_PadShoot(INPUT_DEVICE_GAMEPAD, false);
     Buttons_Update(released, true);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 10);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
-    CHECK((g_Buttons.word & TH07_BUTTON_shoot) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) == 0);
 
     Buttons_Update(released, true);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
 }
 
 TEST(release_at_10_or_below_resets_without_focus)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     M_HoldPadShoot(10);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
     Buttons_Update(M_PadShoot(INPUT_DEVICE_GAMEPAD, false), true);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
 }
 
 TEST(joystick_shoot_counts_like_the_gamepad)
@@ -268,11 +270,11 @@ TEST(joystick_shoot_counts_like_the_gamepad)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     for (int32_t calc = 1; calc <= 15; calc++) {
         Buttons_Update(M_PadShoot(INPUT_DEVICE_JOYSTICK, true), true);
-        CHECK_EQ_INT((g_Buttons.word & TH07_BUTTON_focus) != 0, calc >= 10);
+        CHECK_EQ_INT((g_Buttons.word & BUTTONS_MASK_focus) != 0, calc >= 10);
     }
     Buttons_Update(M_PadShoot(INPUT_DEVICE_JOYSTICK, false), true);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 5);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
 }
 
 TEST(keyboard_shoot_never_focuses)
@@ -280,7 +282,7 @@ TEST(keyboard_shoot_never_focuses)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     for (int32_t calc = 0; calc < 30; calc++) {
         Buttons_Update(M_PadShoot(INPUT_DEVICE_KEYBOARD, true), true);
-        CHECK((g_Buttons.word & TH07_BUTTON_focus) == 0);
+        CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
     }
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
 }
@@ -289,9 +291,9 @@ TEST(focus_button_focuses_at_once_while_pad_shoot_is_held)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     M_PadShoot(INPUT_DEVICE_GAMEPAD, true);
-    const TH07_INPUT input = { .shoot = true, .focus = true };
+    const BUTTONS_SAMPLE input = { .shoot = true, .focus = true };
     Buttons_Update(&input, true);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 1);
 }
 
@@ -300,23 +302,23 @@ TEST(setting_off_gives_the_input_focus_and_no_count)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     for (int32_t calc = 0; calc < 15; calc++) {
         Buttons_Update(M_PadShoot(INPUT_DEVICE_GAMEPAD, true), false);
-        CHECK((g_Buttons.word & TH07_BUTTON_focus) == 0);
+        CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
     }
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
 
-    const TH07_INPUT focus = { .focus = true };
+    const BUTTONS_SAMPLE focus = { .focus = true };
     Buttons_Update(&focus, false);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
 }
 
 TEST(merge_steps_the_shoot_count)
 {
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     M_HoldPadShoot(9);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) == 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
     Buttons_Merge(M_PadShoot(INPUT_DEVICE_GAMEPAD, true), true);
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 10);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
 }
 
 TEST(clear_keeps_the_shoot_count)
@@ -326,5 +328,5 @@ TEST(clear_keeps_the_shoot_count)
     Buttons_Clear();
     CHECK_EQ_INT(g_Buttons.shot_held_frames, 15);
     M_HoldPadShoot(1);
-    CHECK((g_Buttons.word & TH07_BUTTON_focus) != 0);
+    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
 }

@@ -7,7 +7,7 @@
 // 1.00b executable, or 0 where it is not known yet. text is the UTF-8
 // default. A replacement of a format string keeps its conversions.
 // stg/translation replaces the entries with the translations of patches.
-#define TH07_STRINGS(X)                                                        \
+#define STRINGS(X)                                                             \
     X(STAGE_CLEAR_TITLE, 0x498518, "Stage Clear")                              \
     X(ALL_CLEAR_TITLE, 0x49850c, "All Clear!")                                 \
     X(CLEAR_STAGE, 0x4984fc, "Clear  = %8d")                                   \
@@ -137,11 +137,13 @@
     X(HELP_KEY_RESET, 0x4956ac, "初期設定に戻します")                          \
     X(HELP_KEY_QUIT, 0x495698, "おおよそ終了します")
 
-#define TH07_STRING_ID(id_, address_, text_) STRING_##id_,
+#define M_STRING_ID(id_, address_, text_) STRING_##id_,
 
 typedef enum {
-    TH07_STRINGS(TH07_STRING_ID) STRING_COUNT,
+    STRINGS(M_STRING_ID) STRING_COUNT,
 } STRING;
+
+#undef M_STRING_ID
 
 extern const char *g_Strings[STRING_COUNT];
 

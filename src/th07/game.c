@@ -13,7 +13,7 @@
 
 RNG g_Rng;
 float g_GameSpeed = 1.0f;
-TH07_INPUT g_Input;
+BUTTONS_SAMPLE g_Input;
 
 RESULT Game_Init(void)
 {
@@ -26,7 +26,7 @@ RESULT Game_Init(void)
     return AsciiText_Register();
 }
 
-CHAIN_RUN Game_Warmup(const TH07_INPUT *const input)
+CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
 {
     if (Scene_Get() != SCENE_BOOT) {
         return CHAIN_RUN_CONTINUE;
@@ -41,7 +41,7 @@ CHAIN_RUN Game_Warmup(const TH07_INPUT *const input)
     return CHAIN_RUN_CONTINUE;
 }
 
-bool Game_Tick(const TH07_INPUT *const input)
+bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     g_Input = *input;
     float tick_rate;
