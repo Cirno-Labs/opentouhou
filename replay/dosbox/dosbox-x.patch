@@ -398,3 +398,43 @@ diff --git a/src/hardware/snd_pc98/sound/fmtimer.c b/src/hardware/snd_pc98/sound
 +    // Convert 8 MHz timer units to the PC-98's 7.9872 MHz clock.
 +    double dt_ms = (double)l * 8000.0 / 7987200.0;
      nevent_set(NEVENT_FMTIMERB,dt_ms);
+diff --git a/src/dos/drive_fat.cpp b/src/dos/drive_fat.cpp
+--- a/src/dos/drive_fat.cpp
++++ b/src/dos/drive_fat.cpp
+@@ -1514,10 +1514,11 @@
+ 		imgDTA    = new DOS_DTA(imgDTAPtr);
+ 	}
+ 
++	const bool cow = std::find(options.begin(), options.end(), "cow") != options.end();
+ 	const bool roflag = std::find(options.begin(), options.end(), "readonly") != options.end();
+ 	readonly = wpcolon && strlen(sysFilename) > 1 && sysFilename[0] == ':';
+ 	const char *fname = readonly ? sysFilename + 1 : sysFilename;
+-	FILE *diskfile = fopen_lock(fname, readonly || roflag ? "rb" : "rb+", readonly);
++	FILE *diskfile = fopen_lock(fname, readonly || roflag || cow ? "rb" : "rb+", readonly);
+ 	if (!diskfile) {created_successfully = false;return;}
+ 
+ 	opts.bytesector = bytesector;
+@@ -1583,6 +1584,11 @@
+ 			loadedDisk = new imageDiskNFD(diskfile, fname, (uint32_t)filesize, false, 1);
+ 		else
+ 			loadedDisk = new imageDisk(diskfile, fname, rawsize, (is_hdd | (rawsize > 2880 * 1024)));
++	}
++
++	if (cow) {
++		loadedDisk = new imageDiskMemory(loadedDisk);
++		readonly = false;
+ 	}
+ 
+ 	fatDriveInit(sysFilename, bytesector, cylsector, headscyl, cylinders, filesize, options);
+diff --git a/src/ints/bios_memdisk.cpp b/src/ints/bios_memdisk.cpp
+--- a/src/ints/bios_memdisk.cpp
++++ b/src/ints/bios_memdisk.cpp
+@@ -333,7 +333,7 @@
+ 			uint8_t* target = datalocation;
+ 			for (uint32_t i = 0; i < sectorsToCopy; i++) {
+ 				this->underlyingImage->Read_AbsoluteSector(i + chunkFirstSector, target);
+-				datalocation += this->sector_size;
++				target += this->sector_size;
+ 			}
+ 		}
+ 	}

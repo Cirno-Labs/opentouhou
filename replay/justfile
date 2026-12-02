@@ -259,6 +259,28 @@ dosbox-test: dosbox-x
     [ "$status" -eq 2 ] && grep -q 'no site ran' "$dir/hang.log" || { echo "the hang ended with $status"; cat "$dir/hang.log"; exit 1; }
     echo "dostest dosbox: $(grep -x 'rows = .*' "$dir/headless/report.ini"), $(grep -x 'shots = .*' "$dir/second/report.ini") match, the watchdog fires"
 
+# Check that image writes stay in RAM and preserve adjacent sectors.
+[group('replay')]
+[no-cd]
+dosbox-cow-test: dosbox-x
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root={{quote(justfile_directory())}}
+    just -f "$root/justfile" _build linux media debug >&2
+    mkdir -p "$root/build/linux/debug/tests/tmp"
+    dir=$(mktemp -d "$root/build/linux/debug/tests/tmp/dosbox-cow-XXXXXX")
+    trap 'rm -rf "$dir"' EXIT
+    TEST_DIR="$dir" "$root/build/linux/debug/tests/replay/dosbox_cow_fixture"
+    before=$(sha256sum "$dir/image/base.hdi")
+    cat "$root/replay/dosbox/dosbox-x.conf" "$root/replay/dosbox/test/cow.conf" > "$dir/cow.conf"
+    docker run --rm --user "$(id -u):$(id -g)" -v "$dir:/work" \
+        opentouhou-dosbox-x timeout 15 dosbox-x -conf /work/cow.conf > "$dir/host.log" 2>&1
+    [ "$before" = "$(sha256sum "$dir/image/base.hdi")" ]
+    printf unchanged | cmp - "$dir/BEFORE.TXT"
+    printf unchanged | cmp - "$dir/ADJACENT.TXT"
+    printf 'after\r\n' | cmp - "$dir/CHANGED.TXT"
+    echo "DOSBox image writes stay in RAM; backing and adjacent data match"
+
 # Check a PC-98 game's native port against its original: capture the
 # original on the dosbox backend with an input script and replay the case
 # on the native backend headless, then print the first rows that differ.

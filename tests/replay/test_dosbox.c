@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 
 #include "core/base/utils.h"
+#include "core/io/file.h"
 
 #include <math.h>
 #include <string.h>
@@ -33,6 +34,7 @@ static struct {
     uint64_t now;
     bool halted;
     uint64_t deadline;
+    bool image_mounted;
     bool armed;
     bool pending;
     bool vblank;
@@ -129,6 +131,17 @@ static bool M_Mount(
     const char drive, const char *const base, const char *const overlay,
     const char *const *const hidden, const size_t count)
 {
+    char *const path = TestDir_Join(base, DOSBOX_IMAGE_FILE);
+    if (File_Exists(path)) {
+        READER reader;
+        CHECK(Result_Ignore(Reader_OpenFile(&reader, path)));
+        uint8_t bytes[5];
+        Reader_ReadBytes(&reader, bytes, sizeof(bytes));
+        m_Fake.image_mounted = Result_Ignore(Reader_Result(&reader))
+            && memcmp(bytes, "image", sizeof(bytes)) == 0;
+        Reader_Close(&reader);
+    }
+    Mem_Free(path);
     return drive == 'C';
 }
 
@@ -286,12 +299,10 @@ static uint16_t M_Read16(const uint32_t address)
     return value;
 }
 
-// Starts a capture of the script text in the directory of name, with the
-// clock pinned or not, and runs the guest's exec at emulated time now.
-// Returns the guest.
-static const DOSBOX_GUEST *M_StartAt(
-    const char *const name, const char *script, const bool pinned,
-    const uint64_t now)
+// Starts a capture with the selected data and clock, then runs the guest.
+static const DOSBOX_GUEST *M_StartWithDataAt(
+    const char *const name, const char *script, const bool image,
+    const bool pinned, const uint64_t now)
 {
     memset(&m_Fake, 0, sizeof(m_Fake));
     m_Fake.now = now;
@@ -310,8 +321,13 @@ static const DOSBOX_GUEST *M_StartAt(
     char *const case_path = TestDir_Join(root, "case.othtc");
     char *const out = TestDir_Join(root, "out");
     TestDir_Write(script_path, script, strlen(script));
+    char *data = root;
+    if (image) {
+        data = TestDir_Join(root, "disk.hdi");
+        TestDir_Write(data, "image", 5);
+    }
     char *argv[] = {
-        "fakedosbox", "capture", case_path,  "--data",    root,
+        "fakedosbox", "capture", case_path,  "--data",    data,
         "--out",      out,       "--script", script_path, "--pinned-clock",
     };
     const DOSBOX_GUEST *const guest = Dosbox_Start(
@@ -322,9 +338,22 @@ static const DOSBOX_GUEST *M_StartAt(
     return guest;
 }
 
+static const DOSBOX_GUEST *M_StartAt(
+    const char *const name, const char *script, const bool pinned,
+    const uint64_t now)
+{
+    return M_StartWithDataAt(name, script, false, pinned, now);
+}
+
+static const DOSBOX_GUEST *M_StartWithData(
+    const char *const name, const char *script, const bool image)
+{
+    return M_StartWithDataAt(name, script, image, false, 0);
+}
+
 static const DOSBOX_GUEST *M_Start(const char *const name, const char *script)
 {
-    return M_StartAt(name, script, false, 0);
+    return M_StartWithData(name, script, false);
 }
 
 static void M_Deliver(void)
@@ -609,3 +638,17 @@ TEST(the_watchdog_fails_a_run_with_no_site)
     CHECK(m_Fake.now - start < DOSBOX_WATCHDOG + DOSBOX_WATCHDOG_TICK);
     CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 2);
 }
+
+#ifndef _WIN32
+TEST(image_input_is_exposed_through_the_guest_drive)
+{
+    const DOSBOX_GUEST *const guest =
+        M_StartWithData("dosbox_image", "frames 4\ninput 0 none\n", true);
+    CHECK(m_Fake.image_mounted);
+    for (size_t i = 0; !m_Fake.quit && i < 16; i++) {
+        M_FrameDelay(guest);
+    }
+    CHECK(m_Fake.quit);
+    CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+}
+#endif

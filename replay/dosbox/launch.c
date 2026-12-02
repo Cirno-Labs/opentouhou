@@ -54,8 +54,9 @@ static RESULT M_CheckFiles(
 {
     for (size_t i = 0; i < program->file_count; i++) {
         const DOSBOX_FILE *const file = &program->files[i];
-        const char *const path =
-            Path_Join(Arena_Allocator(arena), run->game_dir, file->name);
+        const char *const path = file->name == nullptr
+            ? run->game_dir
+            : Path_Join(Arena_Allocator(arena), run->game_dir, file->name);
         const char *sha1;
         MUST(M_HashFile(path, arena, &sha1));
         FAIL_IF(

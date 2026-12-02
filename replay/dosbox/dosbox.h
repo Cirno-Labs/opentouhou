@@ -33,17 +33,21 @@
 // out_dir over it, and the staged files in work/. base/ links to each file
 // of game_dir, under its UTF-8 name when its name is CP932, since DOSBox-X
 // looks a DOS name up by its UTF-8 form. At the end, base/ is gone and
-// work/ keeps only the files that the game wrote.
+// work/ keeps only the files that the game wrote. An image input is linked
+// as DOSBOX_IMAGE_FILE; its port mounts it with the emulator's image commands.
 //
 // The watchdog fails the run with exit status 2 and a histogram of the
 // CS:IPs that ran, sampled every DOSBOX_WATCHDOG_TICK, when DOSBOX_WATCHDOG
 // passes without a site. Both are in emulated microseconds.
 
+#define DOSBOX_IMAGE_FILE "GAME.HDI"
+
 #define DOSBOX_WATCHDOG 1000000
 #define DOSBOX_WATCHDOG_TICK 8333
 
 // Names a file in game_dir, upper-case 8.3, and gives its SHA-1, which the
-// backend checks.
+// backend checks. A nullptr name checks game_dir itself as an image file;
+// the drive exposes it at DOSBOX_IMAGE_FILE.
 typedef struct {
     const char *name;
     const char *sha1;

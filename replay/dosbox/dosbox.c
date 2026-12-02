@@ -775,6 +775,17 @@ static RESULT M_LinkBase(void)
         Path_Join(Arena_Allocator(arena), m_Dosbox.run.out_dir, "base");
     m_Dosbox.base = base;
     MUST(File_MakeDir(base));
+    FILE_TYPE type;
+    MUST(File_GetType(m_Dosbox.run.game_dir, &type));
+    if (type == FILE_TYPE_FILE) {
+        char *const link =
+            Path_Join(Arena_Allocator(arena), base, DOSBOX_IMAGE_FILE);
+        FAIL_IF(
+            symlink(m_Dosbox.run.game_dir, link) != 0, "cannot link %s", link);
+        m_Dosbox.links = Arena_AllocArrZ(arena, 1, sizeof(char *));
+        m_Dosbox.links[m_Dosbox.link_count++] = link;
+        return OK;
+    }
     FILE_LIST list;
     MUST(File_ListDir(m_Dosbox.run.game_dir, &g_HeapAllocator, &list));
     m_Dosbox.links =
