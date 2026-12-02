@@ -1,7 +1,8 @@
-// Implements th07/sound/events.h: records the queued sounds and the music
-// calls in fake_Sound and plays nothing.
+// Implements th07/sound.h: records the queued sounds and the music calls in
+// fake_Sound and plays nothing.
+#include "th07/sound.h"
+
 #include "tests/th07/fakes/fake.h"
-#include "th07/sound/events.h"
 
 #include "core/base/utils.h"
 
@@ -55,4 +56,34 @@ void Sound_FadeOutMusic(const float seconds)
 {
     fake_Sound.music_fades++;
     fake_Sound.music_fade = seconds;
+}
+
+RESULT Sound_ReadBgmList(
+    READER *const reader, const ALLOCATOR *const allocator,
+    SOUND_BGM_LIST *const out)
+{
+    return FAIL("fake sound");
+}
+
+void Sound_FreeBgmList(SOUND_BGM_LIST *const list)
+{
+}
+
+int32_t Sound_FindBgmTrack(
+    const SOUND_BGM_LIST *const list, const char *const path)
+{
+    return -1;
+}
+
+RESULT Sound_Init(void)
+{
+    return OK;
+}
+
+void Sound_Update(void)
+{
+}
+
+void Sound_Shutdown(void)
+{
 }

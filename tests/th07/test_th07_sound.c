@@ -150,13 +150,13 @@ static uint8_t *M_List(
 
 static RESULT M_ReadList(
     const TRACK *const tracks, const int32_t count, const bool terminate,
-    BGM_LIST *const out)
+    SOUND_BGM_LIST *const out)
 {
     size_t size;
     uint8_t *const data = M_List(tracks, count, terminate, &size);
     READER reader;
     Reader_OpenBuffer(&reader, data, size, nullptr);
-    const RESULT result = Bgm_ReadList(&reader, &g_HeapAllocator, out);
+    const RESULT result = Sound_ReadBgmList(&reader, &g_HeapAllocator, out);
     Mem_Free(data);
     return result;
 }
@@ -230,12 +230,12 @@ static RESULT M_Start(const char *const directory)
     g_Settings.music = SETTINGS_MUSIC_WAVE;
     g_Settings.sound = true;
     g_GameSpeed = 1.0f;
-    return SoundPlayer_Init();
+    return Sound_Init();
 }
 
 static void M_Stop(char *const directory)
 {
-    SoundPlayer_Shutdown();
+    Sound_Shutdown();
     Audio_Shutdown();
     Th07Data_Unmount();
     Sound_Reset();
@@ -249,7 +249,7 @@ static float M_PlayEffect(const int32_t sound)
     const Uint64 deadline = SDL_GetTicks() + WAIT_MILLISECONDS;
     while (SDL_GetTicks() < deadline) {
         Sound_Queue(sound);
-        SoundPlayer_Update();
+        Sound_Update();
         const float output = M_Mix();
         if (output != 0.0f) {
             return output;
@@ -264,7 +264,7 @@ static float M_StartMusic(void)
 {
     const Uint64 deadline = SDL_GetTicks() + WAIT_MILLISECONDS;
     while (SDL_GetTicks() < deadline) {
-        SoundPlayer_Update();
+        Sound_Update();
         const float output = M_Mix();
         if (output != 0.0f) {
             return output;
@@ -381,10 +381,10 @@ TEST(fade_seconds_stretch_while_slow_and_cut_to_whole_seconds)
 
 TEST(list_reads_the_tracks_up_to_the_empty_name)
 {
-    BGM_LIST list;
+    SOUND_BGM_LIST list;
     CHECK(Result_Log(M_ReadList(m_Tracks, 3, true, &list), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(list.count, 3);
-    const BGM_TRACK *const track = &list.tracks[1];
+    const SOUND_BGM_TRACK *const track = &list.tracks[1];
     CHECK_EQ_STR(track->name, "th07_01.wav");
     CHECK_EQ_INT(track->offset, 80);
     CHECK_EQ_INT(track->size, 128);
@@ -395,7 +395,7 @@ TEST(list_reads_the_tracks_up_to_the_empty_name)
     CHECK_EQ_INT(track->sample_rate, RATE);
     CHECK_EQ_INT(track->block_align, 4);
     CHECK_EQ_INT(track->bits_per_sample, 16);
-    Bgm_FreeList(&list);
+    Sound_FreeBgmList(&list);
     CHECK(list.tracks == nullptr);
 }
 
@@ -408,18 +408,18 @@ TEST(list_ends_at_an_end_entry_of_one_byte)
     data[size] = 0;
     READER reader;
     Reader_OpenBuffer(&reader, data, size + 1, nullptr);
-    BGM_LIST list;
+    SOUND_BGM_LIST list;
     CHECK(Result_Log(
-        Bgm_ReadList(&reader, &g_HeapAllocator, &list), LOG_LEVEL_ERROR));
+        Sound_ReadBgmList(&reader, &g_HeapAllocator, &list), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(list.count, 3);
-    Bgm_FreeList(&list);
+    Sound_FreeBgmList(&list);
     Mem_Free(data);
     Mem_Free(tracks);
 }
 
 TEST(list_without_an_end_entry_or_a_track_fails)
 {
-    BGM_LIST list;
+    SOUND_BGM_LIST list;
     CHECK(!Result_Ignore(M_ReadList(m_Tracks, 3, false, &list)));
     CHECK(!Result_Ignore(M_ReadList(m_Tracks, 0, true, &list)));
     const TRACK long_name = { "th07_01.wav_long", 0, 4, 0, 4, 0, 0 };
@@ -429,14 +429,14 @@ TEST(list_without_an_end_entry_or_a_track_fails)
 
 TEST(find_track_takes_the_file_name_and_falls_back_to_the_first)
 {
-    BGM_LIST list;
+    SOUND_BGM_LIST list;
     CHECK(Result_Log(M_ReadList(m_Tracks, 3, true, &list), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(Bgm_FindTrack(&list, "bgm/th07_02.wav"), 2);
-    CHECK_EQ_INT(Bgm_FindTrack(&list, "a\\b\\th07_01.wav"), 1);
-    CHECK_EQ_INT(Bgm_FindTrack(&list, "th07_01.wav"), 1);
-    CHECK_EQ_INT(Bgm_FindTrack(&list, "bgm/th07_09.wav"), 0);
-    CHECK_EQ_INT(Bgm_FindTrack(&list, "bgm/th07_02.mid"), 0);
-    Bgm_FreeList(&list);
+    CHECK_EQ_INT(Sound_FindBgmTrack(&list, "bgm/th07_02.wav"), 2);
+    CHECK_EQ_INT(Sound_FindBgmTrack(&list, "a\\b\\th07_01.wav"), 1);
+    CHECK_EQ_INT(Sound_FindBgmTrack(&list, "th07_01.wav"), 1);
+    CHECK_EQ_INT(Sound_FindBgmTrack(&list, "bgm/th07_09.wav"), 0);
+    CHECK_EQ_INT(Sound_FindBgmTrack(&list, "bgm/th07_02.mid"), 0);
+    Sound_FreeBgmList(&list);
 }
 
 TEST(each_sound_plays_its_file_at_its_volume)
@@ -457,7 +457,7 @@ TEST(sounds_stay_queued_while_sound_is_off)
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
     g_Settings.sound = false;
     Sound_Queue(SOUND_GRAZE);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_GRAZE);
     g_Settings.sound = true;
@@ -472,7 +472,7 @@ TEST(a_missing_effect_file_silences_every_effect_but_not_the_music)
     CHECK(!Result_Ignore(M_Start(directory)));
     for (int32_t i = 0; i < 10; i++) {
         Sound_Queue(SOUND_PLAYER_SHOT);
-        SoundPlayer_Update();
+        Sound_Update();
         M_CheckNear(M_Mix(), 0.0f);
     }
     Sound_PlayMusic("bgm/th07_00.mid");
@@ -485,7 +485,7 @@ TEST(play_opens_the_track_in_the_next_update_and_starts_it_once_ready)
     char *const directory = M_Prepare("play_start", -1, 64, m_Tracks, 3);
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
     Sound_PlayMusic("bgm/th07_02.mid");
-    SoundPlayer_Update();
+    Sound_Update();
     CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
     M_CheckNear(M_StartMusic(), M_MusicValue(32));
     M_CheckNear(M_Mix(), M_MusicValue(33));
@@ -547,14 +547,14 @@ TEST(pause_silences_the_music_resume_plays_it_on_and_stop_ends_it)
     M_CheckNear(M_StartMusic(), M_MusicValue(0));
     M_CheckNear(M_Mix(), M_MusicValue(1));
     Sound_PauseMusic();
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     Sound_ResumeMusic();
     M_CheckNear(M_StartMusic(), M_MusicValue(2));
     Sound_StopMusic();
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     M_Stop(directory);
 }
@@ -567,19 +567,19 @@ TEST(music_off_ignores_the_music_events)
     M_CheckNear(M_StartMusic(), M_MusicValue(0));
     g_Settings.music = SETTINGS_MUSIC_OFF;
     Sound_PauseMusic();
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), M_MusicValue(1));
     Sound_FadeOutMusic(1.0f);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), M_MusicValue(2));
     Sound_StopMusic();
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), M_MusicValue(3));
     Sound_PlayMusic("bgm/th07_02.mid");
-    SoundPlayer_Update();
+    Sound_Update();
     CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
     for (uint32_t i = 4; i < 70; i++) {
-        SoundPlayer_Update();
+        Sound_Update();
         M_CheckNear(M_Mix(), M_MusicValue(i % 16));
     }
     M_Stop(directory);
@@ -596,14 +596,14 @@ TEST(fade_lowers_the_volume_each_tick_and_then_stops)
     Sound_PlayMusic("bgm/th07_00.mid");
     M_CheckNear(M_StartMusic(), M_MusicValue(0));
     Sound_FadeOutMusic(1.9f);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), M_MusicValue(1));
     for (uint32_t n = 1; n < 60; n++) {
-        SoundPlayer_Update();
+        Sound_Update();
         const int32_t volume = (int32_t)(60 - n) * 5000 / 60 - 5000;
         M_CheckNear(M_Mix(), M_MusicValue(n + 1) * M_Gain(volume));
     }
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     M_Stop(directory);
 }
@@ -615,9 +615,9 @@ TEST(a_fade_under_a_second_stops_on_the_next_update)
     Sound_PlayMusic("bgm/th07_00.mid");
     M_CheckNear(M_StartMusic(), M_MusicValue(0));
     Sound_FadeOutMusic(0.9f);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), M_MusicValue(1));
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     M_Stop(directory);
 }
@@ -638,7 +638,7 @@ TEST(a_track_that_cannot_be_played_leaves_silence)
     for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
         Sound_PlayMusic(paths[i]);
         for (int32_t tick = 0; tick < 10; tick++) {
-            SoundPlayer_Update();
+            Sound_Update();
             M_WaitReady();
             M_CheckNear(M_Mix(), 0.0f);
         }
@@ -650,11 +650,11 @@ TEST(player_without_audio_reports_failure_and_clears_the_events)
 {
     Sound_Reset();
     g_Settings.music = SETTINGS_MUSIC_WAVE;
-    CHECK(!Result_Ignore(SoundPlayer_Init()));
+    CHECK(!Result_Ignore(Sound_Init()));
     Sound_Queue(SOUND_GRAZE);
     Sound_PlayMusic("bgm/th07_01.mid");
-    SoundPlayer_Update();
+    Sound_Update();
     CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
     CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
-    SoundPlayer_Shutdown();
+    Sound_Shutdown();
 }

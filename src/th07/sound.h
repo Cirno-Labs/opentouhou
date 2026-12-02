@@ -1,5 +1,194 @@
 #pragma once
 
-#include "th07/sound/bgm.h"
-#include "th07/sound/events.h"
-#include "th07/sound/player.h"
+#include "core/base/memory.h"
+#include "core/base/result.h"
+#include "core/io/reader.h"
+
+#include <stdint.h>
+
+// Records the sound effects and the music changes that a tick asks for.
+// The simulation writes these events and never reads them back.
+// Sound_Update plays them through core/audio after the tick and clears
+// what it plays. Without a player, as in headless runs, they stay recorded
+// and change nothing.
+//
+// Sound effects come from the wave files in data/wav. Each entry of the
+// sound table plays one of them at its own volume, in AUDIO_GROUP_EFFECTS.
+// An entry queued again while it plays starts again from the beginning.
+// While g_Settings.sound is off, the queued sound effects stay queued and
+// play once it is on again, as in the original.
+//
+// Music streams in AUDIO_GROUP_MUSIC from the tracks of thbgm.dat. The
+// original carries out its music commands over several ticks; the port
+// applies a music change in the update after the tick that asks for it,
+// as nothing in the simulation depends on when music starts. The original
+// can also play its music as MIDI or from tracks read into memory first;
+// neither is ported. g_Settings.music off starts, stops, fades, pauses and
+// resumes no music.
+//
+// The music is thbgm.dat, a 16-byte header that th07/files checks and
+// then the raw PCM of every track, and bgm/thbgm.fmt, the list of the
+// tracks in it.
+//
+// A track plays its first loop_end bytes and then repeats the bytes from
+// loop_start to loop_end. Its size field is not used, and a loop_end of 0
+// plays nothing.
+//
+// A fade lowers the volume a little each tick, linearly in decibels, by
+// 50 dB over its length, and then stops the music. It counts ticks, so it
+// goes on while the music is paused.
+
+#define SOUND_QUEUE_SIZE 5
+#define SOUND_PATH_SIZE 256
+
+// Names the sound effects by their index in the sound table. ECL scripts,
+// bullets and the shot tables give these indices as numbers.
+typedef enum {
+    SOUND_PLAYER_SHOT = 0,
+    SOUND_PLAYER_SHOT_QUIET = 1,
+    SOUND_ENEMY_DEATH_0 = 2,
+    SOUND_ENEMY_DEATH_1 = 3,
+    SOUND_PLAYER_DEATH = 4,
+    SOUND_POWER_0 = 5,
+    SOUND_POWER_1 = 6,
+    SOUND_SHOT_0 = 7,
+    SOUND_SHOT_1 = 8,
+    SOUND_SHOT_2 = 9,
+    SOUND_OK = 10,
+    SOUND_CANCEL = 11,
+    SOUND_SELECT = 12,
+    SOUND_GUN = 13,
+    SOUND_CARD = 14,
+    SOUND_SHOT_0_ALT = 15,
+    SOUND_LASER_0 = 16,
+    SOUND_LASER_1 = 17,
+    SOUND_ENEMY_DEATH_BIG = 18,
+    SOUND_SPARK = 19,
+    SOUND_DAMAGE = 20,
+    SOUND_ITEM = 21,
+    SOUND_SHOT_0_LOUD = 22,
+    SOUND_SHOT_1_ALT = 23,
+    SOUND_SHOT_2_ALT = 24,
+    SOUND_KIRA_0 = 25,
+    SOUND_KIRA_1 = 26,
+    SOUND_KIRA_2 = 27,
+    SOUND_EXTEND = 28,
+    SOUND_TIMEOUT = 29,
+    SOUND_GRAZE = 30,
+    SOUND_POWER_UP = 31,
+    SOUND_BORDER = 32,
+    SOUND_BONUS = 33,
+    SOUND_GRAZE_LOUD = 34,
+    SOUND_KIRA_0_LOUD = 35,
+    SOUND_BONUS_2 = 36,
+    SOUND_PAUSE = 37,
+    SOUND_COUNT = 38,
+} SOUND;
+
+typedef enum {
+    SOUND_MUSIC_KEEP,
+    SOUND_MUSIC_PLAY,
+    SOUND_MUSIC_STOP,
+} SOUND_MUSIC_CHANGE;
+
+typedef enum {
+    SOUND_PAUSE_KEEP,
+    SOUND_PAUSE_MUSIC,
+    SOUND_RESUME_MUSIC,
+} SOUND_PAUSE_CHANGE;
+
+typedef struct {
+    // Holds the sound effects to play, in order, and -1 after the last.
+    int32_t queue[SOUND_QUEUE_SIZE];
+    SOUND_MUSIC_CHANGE music;
+    // Holds the path of SOUND_MUSIC_PLAY with the extension "wav", such as
+    // "bgm/th07_01.wav".
+    char music_path[SOUND_PATH_SIZE];
+    // Asks for a fade out over fade_seconds, after the music change.
+    bool fade_out;
+    int32_t fade_seconds;
+    // Asks for a pause or a resume, after the fade.
+    SOUND_PAUSE_CHANGE pause;
+} SOUND_EVENTS;
+
+#define SOUND_BGM_NAME_SIZE 16
+
+typedef struct {
+    // Holds the file name that finds the track, such as "th07_01.wav".
+    char name[SOUND_BGM_NAME_SIZE];
+    // Counts bytes from the start of thbgm.dat.
+    uint32_t offset;
+    uint32_t size;
+    // Count bytes from the start of the track.
+    int32_t loop_start;
+    int32_t loop_end;
+    // Holds the track's WAVEFORMATEX.
+    uint16_t format_tag;
+    uint16_t channels;
+    uint32_t sample_rate;
+    uint16_t block_align;
+    uint16_t bits_per_sample;
+} SOUND_BGM_TRACK;
+
+typedef struct {
+    SOUND_BGM_TRACK *tracks;
+    int32_t count;
+    const ALLOCATOR *allocator;
+} SOUND_BGM_LIST;
+
+extern SOUND_EVENTS g_SoundEvents;
+
+// Empties the queue and drops the music change, the fade and the pause.
+void Sound_Reset(void);
+
+// Queues sound effect sound, unless it is queued already or the queue is
+// full. An index from SOUND_COUNT to 0x7f takes a place in the queue and
+// plays nothing; a negative index or a larger one is ignored.
+void Sound_Queue(int32_t sound);
+
+// Asks for the track named as path with "wav" over the three characters
+// after its last dot, which replaces the music that plays, and drops a
+// fade, pause or resume asked for earlier in the tick. A path without a
+// dot, or one that does not fit in SOUND_PATH_SIZE, is ignored.
+void Sound_PlayMusic(const char *path);
+
+// Asks for the music to stop, and drops a fade, pause or resume asked for
+// earlier in the tick.
+void Sound_StopMusic(void);
+
+// Ask for the music to pause or to resume where it is. The later call in
+// a tick wins.
+void Sound_PauseMusic(void);
+void Sound_ResumeMusic(void);
+
+// Asks for the music to fade out over seconds and then stop. The seconds
+// stretch by 1 / g_GameSpeed while the game runs slow, and are cut to
+// whole seconds. After Sound_StopMusic in the same tick, does nothing.
+void Sound_FadeOutMusic(float seconds);
+
+// Reads the entries of thbgm.fmt up to the one with an empty name, with
+// tracks from allocator. A list without that end entry, or with no track,
+// is a failure.
+RESULT Sound_ReadBgmList(
+    READER *reader, const ALLOCATOR *allocator, SOUND_BGM_LIST *out);
+
+void Sound_FreeBgmList(SOUND_BGM_LIST *list);
+
+// Returns the index of the track named as the file name of path, after its
+// last '/' or '\', or 0 when no track has that name.
+int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
+
+// Loads the sound effects and the track list. Without an initialized
+// core/audio, reports failure, and every other function does nothing but
+// clear the events. When a sound effect file is missing or is not a wave
+// file, plays no sound effect at all; when the track list cannot be read,
+// plays no music. Either reports failure.
+RESULT Sound_Init(void);
+
+// Plays the events of the tick that ran and clears them: steps the fade,
+// applies the music change, the fade and the pause asked for, and plays
+// the queued sound effects. Music starts once its first audio is ready.
+void Sound_Update(void);
+
+// Stops the music and releases the sound effects and the track list.
+void Sound_Shutdown(void);

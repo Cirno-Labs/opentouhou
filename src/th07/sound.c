@@ -1,8 +1,7 @@
-#include "th07/sound/player.h"
+#include "th07/sound.h"
 
+#include "th07/game.h"
 #include "th07/settings.h"
-#include "th07/sound/bgm.h"
-#include "th07/sound/events.h"
 
 #include "core/audio.h"
 #include "core/base/memory.h"
@@ -12,6 +11,19 @@
 #include "stg/wave.h"
 
 #include <string.h>
+
+// The original has 0x80 sound buffers, of which the sound table fills the
+// first SOUND_COUNT.
+#define M_SLOT_COUNT 0x80
+
+SOUND_EVENTS g_SoundEvents = { .queue = { -1, -1, -1, -1, -1 } };
+
+#define M_BGM_PATH "thbgm.dat"
+#define M_BGM_LIST_PATH "bgm/thbgm.fmt"
+
+#define M_ENTRY_SIZE 0x34
+#define M_FORMAT_PCM 1
+#define M_BITS_PER_SAMPLE 16
 
 #define M_FILE_COUNT 30
 #define M_FADE_DEPTH 5000
@@ -29,7 +41,7 @@ typedef struct {
     bool effects_loaded;
     AUDIO_SAMPLE *samples[M_FILE_COUNT];
     AUDIO_PLAYBACK *playbacks[SOUND_COUNT];
-    BGM_LIST tracks;
+    SOUND_BGM_LIST tracks;
     AUDIO_STREAM *music;
     bool music_starting;
     bool fading;
@@ -67,6 +79,79 @@ static const M_SOUND m_Sounds[SOUND_COUNT] = {
 };
 
 static M_PLAYER m_Player;
+
+// Writes path into out with "wav" over the three characters after its last
+// dot. A path without a dot, or one that does not fit, gives false.
+static bool M_WavePath(const char *const path, char *const out)
+{
+    const size_t length = strlen(path);
+    const char *const dot = strrchr(path, '.');
+    const size_t stem = dot != nullptr ? (size_t)(dot + 1 - path) : 0;
+    if (dot == nullptr || length + 3 >= SOUND_PATH_SIZE) {
+        return false;
+    }
+    memcpy(out, path, length + 1);
+    memcpy(out + stem, "wav", 3);
+    if (length < stem + 3) {
+        out[stem + 3] = '\0';
+    }
+    return true;
+}
+
+static void M_ReadTrack(READER *const reader, SOUND_BGM_TRACK *const track)
+{
+    Reader_ReadBytes(reader, track->name, sizeof(track->name));
+    Reader_Read(reader, &track->offset);
+    Reader_Read(reader, &track->size);
+    Reader_Read(reader, &track->loop_start);
+    Reader_Read(reader, &track->loop_end);
+    Reader_Read(reader, &track->format_tag);
+    Reader_Read(reader, &track->channels);
+    Reader_Read(reader, &track->sample_rate);
+    Reader_Skip(reader, 4);
+    Reader_Read(reader, &track->block_align);
+    Reader_Read(reader, &track->bits_per_sample);
+    Reader_Skip(reader, 4);
+}
+
+static RESULT M_LoadBgmTrack(
+    const SOUND_BGM_TRACK *const track, READER *const file,
+    AUDIO_STREAM **const out)
+{
+    *out = nullptr;
+    const char *const name = track->name;
+    FAIL_IF(
+        track->format_tag != M_FORMAT_PCM
+            || track->bits_per_sample != M_BITS_PER_SAMPLE
+            || track->channels == 0
+            || track->block_align != track->channels * 2,
+        "track %s of %s is not 16-bit PCM", name, M_BGM_PATH);
+    const int32_t block = track->block_align;
+    const int32_t start = track->loop_start > 0 ? track->loop_start : 0;
+    FAIL_IF(
+        track->loop_end < 0 || track->loop_end % block != 0
+            || start % block != 0
+            || (track->loop_end != 0 && start >= track->loop_end),
+        "track %s of %s has a loop that is not whole sample frames", name,
+        M_BGM_PATH);
+    MUST(Reader_Narrow(file, track->offset, (size_t)track->loop_end));
+    const AUDIO_PLAY_OPTIONS options = {
+        .group = AUDIO_GROUP_MUSIC,
+        .volume = 1.0f,
+        .pan = 0.0f,
+        .pitch = 1.0f,
+        .loop = {
+            .enabled = track->loop_end != 0,
+            .begin = (uint64_t)(start / block),
+            .end = (uint64_t)(track->loop_end / block),
+        },
+    };
+    const AUDIO_PCM_FORMAT format = {
+        .sample_rate = track->sample_rate,
+        .channels = track->channels,
+    };
+    return AudioStream_LoadPcm(file, format, &options, out);
+}
 
 static RESULT M_LoadEffect(const int32_t file)
 {
@@ -109,9 +194,9 @@ static RESULT M_LoadEffects(void)
 static RESULT M_LoadTracks(void)
 {
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), BGM_LIST_PATH, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(Shell_GetFiles(), M_BGM_LIST_PATH, VFS_IN_MEMORY, &reader));
     const RESULT result =
-        Bgm_ReadList(&reader, &g_HeapAllocator, &m_Player.tracks);
+        Sound_ReadBgmList(&reader, &g_HeapAllocator, &m_Player.tracks);
     Reader_Close(&reader);
     return result;
 }
@@ -136,11 +221,11 @@ static void M_StopMusic(void)
 
 static RESULT M_OpenMusic(const char *const path)
 {
-    const int32_t track = Bgm_FindTrack(&m_Player.tracks, path);
+    const int32_t track = Sound_FindBgmTrack(&m_Player.tracks, path);
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), BGM_PATH, VFS_STREAM, &reader));
-    const RESULT result =
-        Bgm_LoadTrack(&m_Player.tracks.tracks[track], &reader, &m_Player.music);
+    MUST(Vfs_Open(Shell_GetFiles(), M_BGM_PATH, VFS_STREAM, &reader));
+    const RESULT result = M_LoadBgmTrack(
+        &m_Player.tracks.tracks[track], &reader, &m_Player.music);
     Reader_Close(&reader);
     return result;
 }
@@ -279,7 +364,134 @@ static void M_PlayQueued(void)
     }
 }
 
-RESULT SoundPlayer_Init(void)
+void Sound_Reset(void)
+{
+    memset(&g_SoundEvents, 0, sizeof(g_SoundEvents));
+    for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
+        g_SoundEvents.queue[i] = -1;
+    }
+}
+
+void Sound_Queue(const int32_t sound)
+{
+    if (sound < 0 || sound >= M_SLOT_COUNT) {
+        return;
+    }
+    int32_t i = 0;
+    while (i < SOUND_QUEUE_SIZE && g_SoundEvents.queue[i] >= 0) {
+        if (g_SoundEvents.queue[i] == sound) {
+            return;
+        }
+        i++;
+    }
+    if (i < SOUND_QUEUE_SIZE) {
+        g_SoundEvents.queue[i] = sound;
+    }
+}
+
+void Sound_PlayMusic(const char *const path)
+{
+    if (M_WavePath(path, g_SoundEvents.music_path)) {
+        g_SoundEvents.music = SOUND_MUSIC_PLAY;
+        g_SoundEvents.fade_out = false;
+        g_SoundEvents.pause = SOUND_PAUSE_KEEP;
+    }
+}
+
+void Sound_StopMusic(void)
+{
+    g_SoundEvents.music = SOUND_MUSIC_STOP;
+    g_SoundEvents.fade_out = false;
+    g_SoundEvents.pause = SOUND_PAUSE_KEEP;
+}
+
+void Sound_PauseMusic(void)
+{
+    g_SoundEvents.pause = SOUND_PAUSE_MUSIC;
+}
+
+void Sound_ResumeMusic(void)
+{
+    g_SoundEvents.pause = SOUND_RESUME_MUSIC;
+}
+
+void Sound_FadeOutMusic(const float seconds)
+{
+    if (g_SoundEvents.music == SOUND_MUSIC_STOP) {
+        return;
+    }
+    float duration = seconds;
+    if (g_GameSpeed != 0.0f && g_GameSpeed <= 1.0f) {
+        duration = seconds / g_GameSpeed;
+    }
+    g_SoundEvents.fade_out = true;
+    g_SoundEvents.fade_seconds = X87_Ftol(duration);
+}
+
+RESULT Sound_ReadBgmList(
+    READER *const reader, const ALLOCATOR *const allocator,
+    SOUND_BGM_LIST *const out)
+{
+    *out = (SOUND_BGM_LIST) { .allocator = allocator };
+    const size_t start = Reader_Tell(reader);
+    int32_t count = 0;
+    while (true) {
+        FAIL_IF(
+            Reader_Remaining(reader) == 0, "%s has no end entry",
+            M_BGM_LIST_PATH);
+        // As the original, only the first byte of the end entry is read.
+        uint8_t first;
+        Reader_Read(reader, &first);
+        if (first == 0) {
+            break;
+        }
+        Reader_Seek(reader, start + (size_t)count * M_ENTRY_SIZE);
+        SOUND_BGM_TRACK track;
+        M_ReadTrack(reader, &track);
+        MUST(Reader_Result(reader), "%s", M_BGM_LIST_PATH);
+        FAIL_IF(
+            memchr(track.name, '\0', sizeof(track.name)) == nullptr,
+            "%s: the name of track %d has no end", M_BGM_LIST_PATH, count);
+        count++;
+    }
+    FAIL_IF(count == 0, "%s has no track", M_BGM_LIST_PATH);
+    out->tracks =
+        Allocator_Alloc(allocator, (size_t)count * sizeof(*out->tracks));
+    out->count = count;
+    Reader_Seek(reader, start);
+    for (int32_t i = 0; i < count; i++) {
+        M_ReadTrack(reader, &out->tracks[i]);
+    }
+    return OK;
+}
+
+void Sound_FreeBgmList(SOUND_BGM_LIST *const list)
+{
+    if (list->tracks != nullptr) {
+        Allocator_Free(
+            list->allocator, list->tracks,
+            (size_t)list->count * sizeof(*list->tracks));
+    }
+    *list = (SOUND_BGM_LIST) {};
+}
+
+int32_t Sound_FindBgmTrack(
+    const SOUND_BGM_LIST *const list, const char *const path)
+{
+    const char *name = strrchr(path, '/');
+    if (name == nullptr) {
+        name = strrchr(path, '\\');
+    }
+    name = name != nullptr ? name + 1 : path;
+    for (int32_t i = 0; i < list->count; i++) {
+        if (strcmp(list->tracks[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+RESULT Sound_Init(void)
 {
     memset(&m_Player, 0, sizeof(m_Player));
     FAIL_IF(!Audio_IsInitialized(), "audio is not initialized");
@@ -293,7 +505,7 @@ RESULT SoundPlayer_Init(void)
     return tracks;
 }
 
-void SoundPlayer_Update(void)
+void Sound_Update(void)
 {
     if (!m_Player.enabled) {
         Sound_Reset();
@@ -312,10 +524,10 @@ void SoundPlayer_Update(void)
     }
 }
 
-void SoundPlayer_Shutdown(void)
+void Sound_Shutdown(void)
 {
     M_FreeMusic();
     M_FreeEffects();
-    Bgm_FreeList(&m_Player.tracks);
+    Sound_FreeBgmList(&m_Player.tracks);
     memset(&m_Player, 0, sizeof(m_Player));
 }
