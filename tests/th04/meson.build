@@ -13,6 +13,8 @@ foreach name : [
   'session',
 
   'random',
+  'input',
+  'wait',
 
 ]
   test(

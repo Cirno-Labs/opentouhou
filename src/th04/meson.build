@@ -3,6 +3,8 @@ th04_lib = static_library(
   'settings.c',
   'session.c',
   'random.c',
+  'input.c',
+  'wait.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],

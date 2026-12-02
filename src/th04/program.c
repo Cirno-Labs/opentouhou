@@ -1,14 +1,17 @@
 #include "th04/program.h"
 
+#include "th04/random.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
 
+#include <string.h>
+
 static const char *const m_DataFiles[] = { "幻想郷ED.DAT", "東方幻想.郷" };
 
-static const INPUT_SCHEMA m_InputSchema = { .size = 1, .players = 1 };
-
 static SESSION m_Session;
+static WAIT_CLOCK m_Clock;
+static INPUT_FRAME m_Input;
 static bool m_Initialized;
 
 static RESULT M_Init(void)
@@ -20,6 +23,9 @@ static RESULT M_Init(void)
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
     Session_Init(&m_Session, &g_Settings);
+    Wait_Init(&m_Clock);
+    Wait_Begin(&m_Clock, 0);
+    memset(&m_Input, 0, sizeof(m_Input));
     m_Initialized = true;
     LOG_INFO("TH04 host initialized; title and gameplay are not implemented");
     return OK;
@@ -27,12 +33,18 @@ static RESULT M_Init(void)
 
 static bool M_Tick(const void *const input)
 {
+    Input_Reset(&m_Input, input);
+    if (!Wait_HostTick(&m_Clock)) {
+        return true;
+    }
+    Wait_VSync(&m_Clock);
     return false;
 }
 
 static void M_Shutdown(void)
 {
     if (m_Initialized) {
+        Wait_End(&m_Clock);
         Session_EndOpening(&m_Session);
         m_Initialized = false;
     }
@@ -44,7 +56,7 @@ const GAME_DESC g_GameDesc = {
     .version = GAME_VERSION,
     .logical_width = 640,
     .logical_height = 400,
-    .input_schema = &m_InputSchema,
+    .input_schema = &g_InputSchema,
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
     .data_files = m_DataFiles,
@@ -53,3 +65,14 @@ const GAME_DESC g_GameDesc = {
     .tick = M_Tick,
     .shutdown = M_Shutdown,
 };
+
+void Program_GetView(PROGRAM_VIEW *const out)
+{
+    *out = (PROGRAM_VIEW) {
+        .session = m_Session,
+        .input = m_Input,
+        .clock = m_Clock,
+        .random_seed = g_Random->seed,
+        .random_cursor = g_Random->cursor,
+    };
+}

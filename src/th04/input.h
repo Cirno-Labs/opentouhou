@@ -1,0 +1,57 @@
+#pragma once
+
+// Samples native actions without normalizing opposite directions or keypad
+// diagonals. Reset clears the latch; accumulation replaces only focus.
+
+#include "core/input/schema.h"
+
+typedef enum {
+    GAME_KEY_UP = 0x0001,
+    GAME_KEY_DOWN = 0x0002,
+    GAME_KEY_LEFT = 0x0004,
+    GAME_KEY_RIGHT = 0x0008,
+    GAME_KEY_BOMB = 0x0010,
+    GAME_KEY_SHOT = 0x0020,
+    GAME_KEY_UP_LEFT = 0x0100,
+    GAME_KEY_UP_RIGHT = 0x0200,
+    GAME_KEY_DOWN_LEFT = 0x0400,
+    GAME_KEY_DOWN_RIGHT = 0x0800,
+    GAME_KEY_CANCEL = 0x1000,
+    GAME_KEY_OK = 0x2000,
+    GAME_KEY_Q = 0x4000,
+} GAME_KEY;
+
+typedef struct {
+    bool up;
+    bool down;
+    bool left;
+    bool right;
+    bool up_left;
+    bool up_right;
+    bool down_left;
+    bool down_right;
+    bool shot;
+    bool space;
+    bool bomb;
+    bool cancel;
+    bool ok;
+    bool q;
+    bool focus;
+    bool pad_up;
+    bool pad_down;
+    bool pad_left;
+    bool pad_right;
+    uint64_t frame_microseconds;
+    uint64_t origin_microseconds;
+} INPUT_SAMPLE;
+
+typedef struct {
+    uint16_t actions;
+    bool focus;
+} INPUT_FRAME;
+
+extern const INPUT_SCHEMA g_InputSchema;
+
+INPUT_FRAME Input_Sense(const INPUT_SAMPLE *sample);
+void Input_Reset(INPUT_FRAME *latch, const INPUT_SAMPLE *sample);
+void Input_Accumulate(INPUT_FRAME *latch, const INPUT_SAMPLE *sample);
