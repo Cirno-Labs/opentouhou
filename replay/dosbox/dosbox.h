@@ -207,6 +207,9 @@ void Dosbox_Write(
 // Returns the start values of the run, as Driver_Starts does.
 const START_VALUE *Dosbox_Starts(size_t *count);
 
+// Returns the staged files of the run, as Driver_Staged does.
+const STAGED_FILE *Dosbox_Staged(size_t *count);
+
 // Returns the current registers.
 DOSBOX_REGS Dosbox_Regs(void);
 

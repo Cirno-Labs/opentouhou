@@ -990,6 +990,11 @@ const START_VALUE *Dosbox_Starts(size_t *const count)
     return Driver_Starts(m_Dosbox.driver, count);
 }
 
+const STAGED_FILE *Dosbox_Staged(size_t *const count)
+{
+    return Driver_Staged(m_Dosbox.driver, count);
+}
+
 DOSBOX_REGS Dosbox_Regs(void)
 {
     DOSBOX_REGS regs;
