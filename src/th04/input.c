@@ -1,0 +1,71 @@
+#include "th04/input.h"
+
+static const INPUT_ACTION m_Actions[] = {
+    INPUT_BUTTON(INPUT_SAMPLE, up, "up, keypad_8", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, down, "down, keypad_2", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, left, "left, keypad_4", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, right, "right, keypad_6", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, up_left, "keypad_7", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, up_right, "keypad_9", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, down_left, "keypad_1", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, down_right, "keypad_3", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, shot, "z", "south", "joy_button_0"),
+    INPUT_BUTTON(INPUT_SAMPLE, space, "space", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, bomb, "x", "east", "joy_button_1"),
+    INPUT_BUTTON(INPUT_SAMPLE, cancel, "escape", "back", nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, ok, "return, keypad_enter", "start", nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, q, "q", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, focus, "shift", "left_shoulder", "joy_button_2"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_up, nullptr, "dpad_up, left_stick_up",
+        "joy_hat_up, joy_axis_1-"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_down, nullptr, "dpad_down, left_stick_down",
+        "joy_hat_down, joy_axis_1+"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_left, nullptr, "dpad_left, left_stick_left",
+        "joy_hat_left, joy_axis_0-"),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, pad_right, nullptr, "dpad_right, left_stick_right",
+        "joy_hat_right, joy_axis_0+"),
+};
+
+static const INPUT_CLOCK_FIELD m_Clocks[] = {
+    INPUT_CLOCK(INPUT_SAMPLE, frame_microseconds, INPUT_CLOCK_FRAME),
+    INPUT_CLOCK(INPUT_SAMPLE, origin_microseconds, INPUT_CLOCK_HOST_ORIGIN),
+};
+
+const INPUT_SCHEMA g_InputSchema =
+    INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 1);
+
+INPUT_FRAME Input_Sense(const INPUT_SAMPLE *const sample)
+{
+    return (INPUT_FRAME) {
+        .actions = (sample->up || sample->pad_up ? GAME_KEY_UP : 0)
+            | (sample->down || sample->pad_down ? GAME_KEY_DOWN : 0)
+            | (sample->left || sample->pad_left ? GAME_KEY_LEFT : 0)
+            | (sample->right || sample->pad_right ? GAME_KEY_RIGHT : 0)
+            | (sample->up_left ? GAME_KEY_UP_LEFT : 0)
+            | (sample->up_right ? GAME_KEY_UP_RIGHT : 0)
+            | (sample->down_left ? GAME_KEY_DOWN_LEFT : 0)
+            | (sample->down_right ? GAME_KEY_DOWN_RIGHT : 0)
+            | (sample->shot || sample->space ? GAME_KEY_SHOT : 0)
+            | (sample->bomb ? GAME_KEY_BOMB : 0)
+            | (sample->cancel ? GAME_KEY_CANCEL : 0)
+            | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0),
+        .focus = sample->focus,
+    };
+}
+
+void Input_Reset(INPUT_FRAME *const latch, const INPUT_SAMPLE *const sample)
+{
+    *latch = Input_Sense(sample);
+}
+
+void Input_Accumulate(
+    INPUT_FRAME *const latch, const INPUT_SAMPLE *const sample)
+{
+    const INPUT_FRAME sensed = Input_Sense(sample);
+    latch->actions |= sensed.actions;
+    latch->focus = sensed.focus;
+}

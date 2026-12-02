@@ -14,7 +14,16 @@ TEST(host_initializes_and_returns_without_a_fabricated_scene)
     CHECK_EQ_STR(g_GameDesc.data_files[0], "幻想郷ED.DAT");
     CHECK_EQ_STR(g_GameDesc.data_files[1], "東方幻想.郷");
     CHECK(Result_Ignore(g_GameDesc.init()));
-    CHECK(!g_GameDesc.tick(nullptr));
+    const INPUT_SAMPLE input = { .up_right = true, .focus = true };
+    CHECK(g_GameDesc.tick(&input));
+    CHECK(!g_GameDesc.tick(&input));
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    CHECK_EQ_INT(view.input.actions, GAME_KEY_UP_RIGHT);
+    CHECK(view.input.focus);
+    CHECK_EQ_INT(view.clock.edges, 1);
+    CHECK_EQ_INT(view.clock.count1, 1);
+    CHECK_EQ_INT(view.random_seed, 1);
     g_GameDesc.shutdown();
     g_GameDesc.shutdown();
     CHECK(Result_Ignore(g_GameDesc.init()));
