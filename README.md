@@ -47,9 +47,9 @@ original source code, and every port is checked against the original
 game frame by frame: the same picture on screen and the same thing
 happening in play.
 
-The games run natively on Windows, Linux and macOS, with no emulator.
-You need your own copy of each game: this repository contains no game
-code or data.
+The games run natively on Windows, Linux and macOS, with no emulator,
+and in the browser. You need your own copy of each game: this
+repository contains no game code or data.
 
 othpatch, which comes with each game, downloads the English and other
 translations of thpatch.net. It also updates the games and itself.
@@ -66,6 +66,10 @@ Put both into the folder of your copy of the game. The name starts with
 an "o" so that it never replaces the original's `th<NN>.exe`, and the
 data folder is only read.
 
+To play in the browser instead, open
+`https://opentouhou.org/play/oth<NN>` and give it the zip of your game's
+folder, or a PC-98 game's .hdi.
+
 Each game's manual, linked above and also in the zip as
 `oth<NN>_readme.txt`, tells where your files go and describes portable
 mode, the keys, the settings and othpatch.
@@ -73,6 +77,7 @@ mode, the keys, the settings and othpatch.
 ## Features
 
 - Native builds for Linux, macOS and Windows
+- A web version that plays in the browser, requiring no download
 - SDL3 in place of Direct3D 8, DirectInput, DirectSound and Win32
 - Game logic at a fixed 60 Hz, as in the original
 - Smooth motion on fast displays, which can be turned off
