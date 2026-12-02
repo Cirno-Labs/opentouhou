@@ -20,9 +20,24 @@ th03_main_lib = static_library(
   dependencies: [core_dep, pc98_dep],
 )
 
+th03_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th03_sources += import('windows').compile_resources(
+    'th03.rc',
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th03'],
+    depends: th03_version,
+    depend_files: files('../../tools/packaging/th03/icon.ico'),
+  )
+endif
+
 games += {
   'th03': {
-    'sources': files('entry.c'),
+    'sources': th03_sources,
+    'title': '東方夢時空',
+    'title_en': 'Touhou 03',
+    'subtitle_en': 'Phantasmagoria of Dim.Dream',
+    'hdi': true,
     'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
     'link_with': [th03_main_lib, th03_lib],
   },

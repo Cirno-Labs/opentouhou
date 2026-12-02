@@ -4,6 +4,8 @@
 
 - Added th03, a native port that plays the original game from its own
   files.
+- Added native packages for Windows, Linux and macOS, and the web
+  player, which plays the game in a browser.
 - Added support for zip and PC-98 hard disk image (.hdi) files to
   `--data`: a zip of the game folder, or an .hdi of the game, bare or in
   a zip, read without unpacking.
