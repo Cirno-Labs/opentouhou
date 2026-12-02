@@ -231,7 +231,12 @@ web page also gets `o<game>.html`, made from
 game's folder, or an .hdi bare or in a zip, keeps it in the browser's
 IndexedDB, writes it into the file system and calls main with
 `--data`. The page keeps the user
-folder in IndexedDB too. `just serve-web` builds the games and serves
+folder in IndexedDB too. With `?game_data=<url>`, the page downloads
+the zip or .hdi from that URL on the first start and keeps it under
+that URL, so a tester needs only the link; the server must allow the
+page's origin with CORS.
+`?lang=en` or `?lang=ja` picks the language for that visit.
+`just serve-web` builds the games and serves
 them on `http://localhost:8006/` with these headers. `just package-web`
 writes `o<game>-<version>-Web.zip` to `build/packages/` for each game
 with a page, holding `o<game>.html`, `.js` and `.wasm` and the two

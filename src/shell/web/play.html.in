@@ -218,12 +218,19 @@
   const FETCH_JOBS = 6;
   // Matches the .fade transition.
   const FADE_MS = 350;
+  const PARAMS = new URLSearchParams(location.search);
   // ?audio_frames=N sets how many mixed frames browser audio queues ahead.
-  const AUDIO_FRAMES =
-    new URLSearchParams(location.search).get('audio_frames') || '2048';
+  const AUDIO_FRAMES = PARAMS.get('audio_frames') || '2048';
   // ?loader=demo plays the progress bar's steps with made-up sizes, for
   // working on the page without a game.
-  const LOADER_DEMO = new URLSearchParams(location.search).get('loader') === 'demo';
+  const LOADER_DEMO = PARAMS.get('loader') === 'demo';
+  // ?game_data=URL downloads the game data on the first start and
+  // remembers it by URL; the server must allow the page's origin (CORS).
+  const GAME_DATA_URL = PARAMS.get('game_data');
+  // The key of the remembered game data in store data.
+  const DATA_KEY = GAME_DATA_URL ? 'url:' + GAME_DATA_URL : GAME_ID;
+  // ?lang=en or ?lang=ja picks the language for this visit.
+  const LANGUAGE_PARAM = PARAMS.get('lang');
 
   const TITLE = '@TITLE@';
   const TITLE_EN = '@TITLE_EN@';
@@ -408,14 +415,14 @@
       bytes.set(chunk.value, done);
       done += chunk.value.length;
       if (report) {
-        report(Math.min(done, total));
+        report(Math.min(done, total), total);
       } else {
         setStatus(key, Math.min(done, total), total);
       }
     }
   }
 
-  async function fetchWasm() {
+  async function fetchWasm(report) {
     const response = await fetch(PROGRAM + '.wasm');
     if (!response.ok) {
       throw new Error('Cannot download ' + PROGRAM + '.wasm: ' + response.status);
@@ -426,10 +433,25 @@
     const total = response.headers.get('Content-Encoding')
       ? Number(meta?.content) || 0
       : Number(response.headers.get('Content-Length')) || 0;
-    return readWithProgress(response.body, total, 'download');
+    return readWithProgress(response.body, total, 'download', report);
+  }
+
+  // Returns the game data at url as a file named as its path ends.
+  async function fetchGameData(url, report) {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error('Cannot download ' + url + ': ' + response.status);
+    }
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    const bytes = await readWithProgress(response.body, total, 'download', report);
+    const name = new URL(url, location.href).pathname.split('/').pop();
+    return GameData.fromFile(new File([bytes], /\.(zip|hdi)$/i.test(name) ? name : 'game.zip'), GAME_ID);
   }
 
   function readLanguage() {
+    if (LANGUAGE_PARAM === 'en' || LANGUAGE_PARAM === 'ja') {
+      return LANGUAGE_PARAM;
+    }
     try {
       const stored = localStorage.getItem(LANGUAGE_KEY);
       if (stored === 'en' || stored === 'ja') {
@@ -808,7 +830,22 @@
     try {
       setStatus('download');
       const audio = await WebAudio.prepare(AUDIO_FRAMES);
-      const wasm = await fetchWasm();
+      // The program and game data download together under one bar.
+      const done = [0, 0];
+      const sizes = [0, 0];
+      const part = (index) => (bytes, total) => {
+        done[index] = bytes;
+        sizes[index] = total;
+        setStatus('download', done[0] + done[1], sizes[0] + sizes[1]);
+      };
+      const [wasm, data] = await Promise.all([
+        fetchWasm(part(0)),
+        selection ?? fetchGameData(GAME_DATA_URL, part(1)),
+      ]);
+      if (!selection) {
+        selection = data;
+        await remember(data);
+      }
       let patches = [];
       if (patched) {
         try {
@@ -887,7 +924,7 @@
 
   async function remember(file) {
     try {
-      await storeRequest('readwrite', (store) => store.put(file, GAME_ID));
+      await storeRequest('readwrite', (store) => store.put(file, DATA_KEY));
     } catch (error) {
       console.error('Cannot remember the game data:', error);
     }
@@ -898,6 +935,7 @@
 
   function lockIn(file) {
     stored = file;
+    $('forget').style.visibility = '';
     show($('drop'), false);
     show($('remembered'), true);
   }
@@ -973,12 +1011,16 @@
   });
   $('forget').addEventListener('click', async (event) => {
     event.preventDefault();
-    await storeRequest('readwrite', (store) => store.delete(GAME_ID));
+    await storeRequest('readwrite', (store) => store.delete(DATA_KEY));
     stored = null;
     $('file').value = '';
     $('folder').value = '';
-    show($('remembered'), false);
-    show($('drop'), true);
+    if (GAME_DATA_URL) {
+      $('forget').style.visibility = 'hidden';
+    } else {
+      show($('remembered'), false);
+      show($('drop'), true);
+    }
   });
 
   const language = readLanguage();
@@ -995,16 +1037,20 @@
     });
   }
 
-  // The drop zone shows only when no game data is remembered.
-  storeRequest('readonly', (store) => store.get(GAME_ID)).then((file) => {
+  // The drop zone shows only when no game data is remembered or linked;
+  // linked data not yet downloaded has nothing to forget.
+  storeRequest('readonly', (store) => store.get(DATA_KEY)).then((file) => {
     if (file) {
       lockIn(file);
+    } else if (GAME_DATA_URL) {
+      $('forget').style.visibility = 'hidden';
+      show($('remembered'), true);
     } else {
       show($('drop'), true);
     }
   }).catch((error) => {
     console.error('Cannot open the stored game data:', error);
-    show($('drop'), true);
+    show($(GAME_DATA_URL ? 'remembered' : 'drop'), true);
   });
   // Keeps its line without the English patch, so every game's card has one shape.
   $('credit').style.visibility = ENGLISH_PATCH ? '' : 'hidden';
