@@ -1,0 +1,104 @@
+#include "tests/test.h"
+#include "tests/th04/sound.h"
+#include "th04/audio.h"
+
+#include "core/audio.h"
+#include "core/audio/backend.h"
+
+TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
+{
+    CHECK(Result_Log(Audio_Init(), LOG_LEVEL_ERROR));
+    uint16_t measures[2][4];
+    bool audible = false;
+    for (size_t live = 0; live < 2; live++) {
+        VFS *const files = TestSound_CreateFiles(TEST_SOUND_VALID);
+        CHECK(Result_Log(
+            Audio_InitDriver(files, PMD_BOARD_86, false, live != 0),
+            LOG_LEVEL_ERROR));
+        Vfs_Destroy(files);
+        const SETTINGS settings = { .bgm = 2, .sound_effects = 2 };
+        CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
+        CHECK(Result_Ignore(Audio_LoadSong("same")));
+        Audio_StartSong();
+        Audio_PlayEffect(1);
+        Audio_UpdateEffects();
+        for (size_t step = 0; step < 4; step++) {
+            CHECK(
+                Result_Ignore(Audio_Advance((step + 1) * UINT64_C(25000000))));
+            measures[live][step] = Audio_GetSongMeasure();
+            if (live != 0) {
+                float output[2400];
+                CHECK(AudioBackend_Mix(output, 1200));
+                for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
+                    audible |= output[i] != 0.0f;
+                }
+            }
+            if (step == 1) {
+                Audio_EndProcess();
+                CHECK(Result_Ignore(
+                    Audio_BeginProcess(PROGRAM_ENDING, &settings)));
+                Audio_PlayEffect(1);
+                Audio_UpdateEffects();
+            }
+        }
+        Audio_ShutdownDriver();
+        float silence[64];
+        CHECK(AudioBackend_Mix(silence, 32));
+        for (size_t i = 0; i < ARRAY_SIZE(silence); i++) {
+            CHECK(silence[i] == 0.0f);
+        }
+    }
+    CHECK(audible);
+    for (size_t step = 0; step < 4; step++) {
+        CHECK_EQ_INT(measures[0][step], measures[1][step]);
+    }
+    Audio_Shutdown();
+}
+
+TEST(live_initialization_failure_can_retry_after_core_audio_starts)
+{
+    VFS *const files = TestSound_CreateFiles(TEST_SOUND_VALID);
+    CHECK(!Result_Ignore(Audio_InitDriver(files, PMD_BOARD_26, true, true)));
+    Audio_ShutdownDriver();
+    CHECK(Result_Ignore(Audio_Init()));
+    CHECK(Result_Ignore(Audio_InitDriver(files, PMD_BOARD_26, true, true)));
+    const SETTINGS settings = { .bgm = 1, .sound_effects = 1 };
+    CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
+    Audio_PlayEffect(7);
+    Audio_UpdateEffects();
+    CHECK(Result_Ignore(Audio_Advance(10000000)));
+    Audio_ShutdownDriver();
+    Audio_Shutdown();
+    Vfs_Destroy(files);
+}
+
+TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
+{
+    CHECK(Result_Ignore(Audio_Init()));
+    VFS *const files = TestSound_CreateFiles(TEST_SOUND_VALID);
+    CHECK(Result_Ignore(Audio_InitDriver(files, PMD_BOARD_86, false, true)));
+    Vfs_Destroy(files);
+    const SETTINGS settings = { .bgm = 0, .sound_effects = 2 };
+    CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
+    Audio_PlayEffect(1);
+    Audio_UpdateEffects();
+    CHECK(Result_Ignore(Audio_Advance(10000000)));
+    float output[960];
+    CHECK(AudioBackend_Mix(output, 480));
+    bool audible = false;
+    for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
+        audible |= output[i] != 0.0f;
+    }
+    CHECK(audible);
+    Audio_EndProcess();
+    CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_ENDING, &settings)));
+    Audio_PlayEffect(1);
+    Audio_UpdateEffects();
+    CHECK(Result_Ignore(Audio_Advance(20000000)));
+    CHECK(AudioBackend_Mix(output, 480));
+    for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
+        CHECK(output[i] == 0.0f);
+    }
+    Audio_ShutdownDriver();
+    Audio_Shutdown();
+}

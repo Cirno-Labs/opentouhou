@@ -3,6 +3,7 @@ test(
   executable(
     'test_th04_program',
     'test_th04_program.c',
+    'sound.c',
     'fakes/data.c',
     'fakes/present.c',
     shell_null_files,
@@ -40,6 +41,34 @@ foreach name : [
     suite: 'unit',
   )
 endforeach
+
+test(
+  'th04/audio',
+  executable(
+    'test_th04_audio',
+    'test_th04_audio.c',
+    'sound.c',
+    'fakes/audio_output.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th04_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+)
+
+test(
+  'th04/audio_live',
+  executable(
+    'test_th04_audio_live',
+    'test_th04_audio_live.c',
+    'sound.c',
+    '../audio_backend_fake.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th04_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+)
 
 test(
   'th04/archives',
