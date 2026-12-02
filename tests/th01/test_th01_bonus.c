@@ -140,7 +140,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     memset(&g_StagePalette, 11, sizeof(g_StagePalette));
     Video_SelectDrawingPage(1);
     VSyncIrq_Reset();
-    TH01_INPUT raw = {};
+    INPUT_SAMPLE raw = {};
     CHECK(!Bonus_BeginStage(&f.assets, &f.font, 4, &raw));
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 180), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 32, 180), 5);
@@ -195,7 +195,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     VSyncIrq_Reset();
     m_VSync.count1 = 100;
     m_VSync.count2 = g_VSync->count2;
-    const TH01_INPUT raw = { .ok = true };
+    const INPUT_SAMPLE raw = { .ok = true };
     CHECK(!Bonus_BeginStage(&f.assets, &f.font, 19, &raw));
     for (int32_t i = 0; i < 24; i++) {
         m_VSync.count1 = 1;
@@ -210,7 +210,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     CHECK_EQ_INT(g_Stage.score, UINT32_MAX - 1000 + expected);
     CHECK_EQ_INT(m_Bonus.run.phase, BONUS_CONFIRM);
     CHECK_EQ_INT(g_GameInput->bomb_frame, 0);
-    TH01_INPUT released = {};
+    INPUT_SAMPLE released = {};
     CHECK(Bonus_Resume(&f.assets, &f.font, &released));
     Arena_Free(&arena);
 }
@@ -269,7 +269,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
     VSyncIrq_Reset();
-    TH01_INPUT raw = {};
+    INPUT_SAMPLE raw = {};
     CHECK(!Bonus_BeginTotal(&f.assets, 5, &raw, 0));
     CHECK(!m_Shots.slots[0].moving);
     CHECK_EQ_INT(m_Shots.slots[1].decay_frame, 0);
@@ -339,7 +339,7 @@ TEST(total_second_loop_scrambles_then_restores_final_digit)
     TOTAL_FIXTURE f = {};
     M_InitTotal(&f, Arena_Allocator(&arena));
     memset(g_Video.pages[1], 14, VIDEO_PAGE_SIZE);
-    const TH01_INPUT raw = {};
+    const INPUT_SAMPLE raw = {};
     VSyncIrq_Reset();
     Bonus_InitTotal();
     m_Total.phase = BONUS_TOTAL_DIGIT;
@@ -369,7 +369,7 @@ TEST(total_millisecond_credit_crosses_digits_and_count1_can_satisfy_wait)
     Arena_Init(&arena, "bonus credit", 2 * 1024 * 1024);
     TOTAL_FIXTURE f = {};
     M_InitTotal(&f, Arena_Allocator(&arena));
-    const TH01_INPUT raw = {};
+    const INPUT_SAMPLE raw = {};
     VSyncIrq_Reset();
     m_VSync.count1 = 5;
     m_VSync.count2 = g_VSync->count2;
@@ -397,7 +397,7 @@ TEST(total_metric_widths_clamp_after_wrapping_and_sum_wraps)
     Arena_Init(&arena, "bonus metric widths", 2 * 1024 * 1024);
     TOTAL_FIXTURE f = {};
     M_InitTotal(&f, Arena_Allocator(&arena));
-    const TH01_INPUT raw = {};
+    const INPUT_SAMPLE raw = {};
     VSyncIrq_Reset();
     g_Stage.time = 13108;
     Bonus_InitTotal();

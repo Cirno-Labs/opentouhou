@@ -13,19 +13,19 @@ typedef struct {
     void (*on_boss)(void *arg, int16_t *hp);
     void (*on_stage_time)(void *arg, uint16_t *time);
     void *arg;
-} TH01_HOOKS;
+} HOOKS;
 
 // Replaces the registered hooks wholesale, as the replay harness sets up.
-void Th01Hooks_Set(TH01_HOOKS hooks);
+void Hooks_Set(HOOKS hooks);
 
 // Calls on_start, if registered.
-void Th01Hooks_CallOnStart(void);
+void Hooks_CallOnStart(void);
 
 // Calls on_vsync, if registered.
-void Th01Hooks_CallOnVSync(void);
+void Hooks_CallOnVSync(void);
 
 // Calls on_boss with hp, if registered.
-void Th01Hooks_CallOnBoss(int16_t *hp);
+void Hooks_CallOnBoss(int16_t *hp);
 
 // Calls on_stage_time with time, if registered.
-void Th01Hooks_CallOnStageTime(uint16_t *time);
+void Hooks_CallOnStageTime(uint16_t *time);

@@ -31,7 +31,7 @@ static void M_BossSetup(const B05_ASSETS *const assets)
 
 static bool M_BossUpdate(
     const PTN *const miko, const ROUTE_SELECT_ASSETS *const route,
-    const TH01_INPUT *const raw)
+    const INPUT_SAMPLE *const raw)
 {
     const BOSS_CONTEXT ctx = { .miko = miko, .route = route, .raw = raw };
     return g_BossSingyoku.update(nullptr, &ctx);
@@ -132,7 +132,7 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
 
 static void M_Enter(FIXTURE *const f)
 {
-    const TH01_INPUT raw = {};
+    const INPUT_SAMPLE raw = {};
     CHECK(!M_BossUpdate(&f->miko, &f->route_assets, &raw));
     for (int32_t frame = 0; frame < 200; frame++) {
         VSyncIrq_Edge();
@@ -234,7 +234,7 @@ TEST(entrance_waits_all_frames_and_leaves_world_untouched)
         VSyncIrq_Reset();
         m_VSync.count1 = (uint16_t)reuse;
         m_VSync.count2 = g_VSync->count2;
-        const TH01_INPUT raw = {};
+        const INPUT_SAMPLE raw = {};
         const PLAYER player = m_Player;
         const ORB orb = m_Orb;
         const uint32_t rng = g_Rng;
@@ -281,7 +281,7 @@ TEST(real_hit_controller_reaches_both_cached_routes)
         VSyncIrq_Reset();
         M_Enter(&f);
         const size_t used = arena.used;
-        const TH01_INPUT raw = {};
+        const INPUT_SAMPLE raw = {};
         bool phase_two = false;
         for (int32_t step = 1;
              step <= 2400 && m_B05.status.phase != B05_PHASE_DEFEATED; step++) {
@@ -319,7 +319,7 @@ TEST(real_hit_controller_reaches_both_cached_routes)
         const uint32_t frame_rand = g_Session.frame_rand;
         for (int32_t edge = 0; edge < 1000 && m_B05.pending != B05_FINISHED;
              edge++) {
-            const TH01_INPUT held = { .shot = true, .down = rank % 2 == 1 };
+            const INPUT_SAMPLE held = { .shot = true, .down = rank % 2 == 1 };
             VSyncIrq_Edge();
             M_BossUpdate(&f.miko, &f.route_assets, &held);
         }
@@ -358,7 +358,7 @@ TEST(full_pool_consumes_male_rng_and_crossing_fires_late)
     for (int32_t i = 0; i < 10; i++) {
         MasterRng_Next(&expected);
     }
-    const TH01_INPUT raw = {};
+    const INPUT_SAMPLE raw = {};
     VSyncIrq_Reset();
     CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
     CHECK_EQ_INT(g_Rng, expected);

@@ -42,7 +42,7 @@ static void M_Begin(
     Score_Begin(&f->assets, context, 1, &entry);
 }
 
-static bool M_Tick(FIXTURE *const f, const TH01_INPUT raw)
+static bool M_Tick(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
     return Score_Tick(&raw, true);
 }
@@ -56,10 +56,10 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     M_Begin(&f, SCORE_GAMEOVER, 9999);
     CHECK_EQ_INT(m_Registration.phase, SCORE_FADE_WAIT);
     CHECK_EQ_INT(g_VSync->count1, 100);
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .shot = true }));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(g_Video.palette[0].red, 17);
     for (int32_t i = 0; i < 15; i++) {
-        M_Tick(&f, (TH01_INPUT) {});
+        M_Tick(&f, (INPUT_SAMPLE) {});
     }
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_INPUT);
     CHECK_EQ_INT(g_VSync->count1, 116);
@@ -71,7 +71,7 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     CHECK_EQ_INT(g_Video.pages[0][399 * 640 + 639], 1);
     CHECK_EQ_INT(g_Video.palette[7].red, 255);
     CHECK(!m_Saves.pending[1]);
-    CHECK(M_Tick(&f, (TH01_INPUT) { .ok = true }));
+    CHECK(M_Tick(&f, (INPUT_SAMPLE) { .ok = true }));
     CHECK(m_Saves.pending[1]);
     CHECK_EQ_STR(m_Saves.tables[1].entries[0].name, "                ");
     CHECK_EQ_INT(g_VSync->count1, 117);
@@ -114,7 +114,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
     CHECK(!Score_OnInput());
     CHECK_EQ_INT(m_Registration.cursor, 7);
     m_Registration.column = 17;
-    CHECK(M_Tick(&f, (TH01_INPUT) { .ok = true }));
+    CHECK(M_Tick(&f, (INPUT_SAMPLE) { .ok = true }));
     CHECK_EQ_STR(m_Saves.tables[1].entries[0].name, "ａｂｃｄｅｆ　ｈ");
     Arena_Free(&f.arena);
 }
@@ -175,20 +175,20 @@ TEST(results_input_wait_resets_at_entry_and_preserves_elapsed_count)
     FIXTURE f;
     M_Init(&f);
     M_Begin(&f, SCORE_ENDING, 9000);
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .shot = true }));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(m_Registration.cursor, 1);
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_DELAY);
     for (int32_t i = 0; i < 3; i++) {
-        CHECK(!M_Tick(&f, (TH01_INPUT) { .shot = true }));
+        CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
         CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_DELAY);
     }
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .shot = true }));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_INPUT);
     CHECK_EQ_INT(g_VSync->count1, 4);
     CHECK_EQ_INT(m_Registration.inputs, 1);
     CHECK_EQ_INT(m_Registration.cursor, 1);
-    CHECK(!M_Tick(&f, (TH01_INPUT) {}));
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .shot = true }));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) {}));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(m_Registration.cursor, 2);
     Arena_Free(&f.arena);
 }
@@ -200,14 +200,14 @@ TEST(nonqualifying_score_waits_for_a_sensed_press_and_release)
     M_Begin(&f, SCORE_ENDING, -1);
     CHECK_EQ_INT(m_Registration.place, SCORE_PLACES);
     for (int32_t i = 0; i < 5; i++) {
-        CHECK(!M_Tick(&f, (TH01_INPUT) {}));
+        CHECK(!M_Tick(&f, (INPUT_SAMPLE) {}));
     }
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .shot = true }));
-    CHECK(M_Tick(&f, (TH01_INPUT) {}));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
+    CHECK(M_Tick(&f, (INPUT_SAMPLE) {}));
     CHECK(!m_Saves.pending[1]);
     M_Begin(&f, SCORE_ENDING, -1);
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .ok = true }));
-    CHECK(M_Tick(&f, (TH01_INPUT) {}));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .ok = true }));
+    CHECK(M_Tick(&f, (INPUT_SAMPLE) {}));
     Arena_Free(&f.arena);
 }
 
@@ -225,10 +225,10 @@ TEST(results_retain_background_palette_and_have_no_input_timeout)
     CHECK_EQ_INT(g_Video.palette[7].red, 34);
     CHECK_EQ_INT(g_Video.palette[7].green, 68);
     m_Registration.inputs = 1001;
-    CHECK(!M_Tick(&f, (TH01_INPUT) {}));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) {}));
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_INPUT);
     m_Registration.context = SCORE_GAMEOVER;
-    CHECK(M_Tick(&f, (TH01_INPUT) {}));
+    CHECK(M_Tick(&f, (INPUT_SAMPLE) {}));
     CHECK(m_Saves.pending[1]);
     Arena_Free(&f.arena);
 }
@@ -239,15 +239,15 @@ TEST(results_ignore_keypad_and_never_generate_bomb_taps)
     M_Init(&f);
     M_Begin(&f, SCORE_ENDING, 9000);
     CHECK(!M_Tick(
-        &f, (TH01_INPUT) { .keypad_down = true, .keypad_right = true }));
+        &f, (INPUT_SAMPLE) { .keypad_down = true, .keypad_right = true }));
     CHECK_EQ_INT(m_Registration.row, 0);
     CHECK_EQ_INT(m_Registration.column, 0);
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_INPUT);
-    CHECK(!M_Tick(&f, (TH01_INPUT) { .down = true }));
+    CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .down = true }));
     CHECK_EQ_INT(m_Registration.row, 1);
     for (int32_t i = 0; i < 5; i++) {
-        GameInput_SenseEnding(&(TH01_INPUT) {});
-        GameInput_SenseEnding(&(TH01_INPUT) { .shot = true, .strike = true });
+        GameInput_SenseEnding(&(INPUT_SAMPLE) {});
+        GameInput_SenseEnding(&(INPUT_SAMPLE) { .shot = true, .strike = true });
     }
     CHECK(!g_GameInput->bomb);
     CHECK_EQ_INT(g_GameInput->shot_presses, 0);

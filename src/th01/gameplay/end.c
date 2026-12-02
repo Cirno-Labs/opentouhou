@@ -108,7 +108,7 @@ static void M_ContinueMenu(void)
 }
 
 void GameplayEnd_BeginBonus(
-    const int16_t finished, const TH01_INPUT *const raw,
+    const int16_t finished, const INPUT_SAMPLE *const raw,
     const uint64_t host_tick)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
@@ -202,7 +202,7 @@ bool GameplayEnd_Switching(void)
         && m_EndPhase == GP_END_SWITCH;
 }
 
-bool GameplayEnd_Step(const TH01_INPUT *const raw, const uint64_t host_tick)
+bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
     switch (m_EndPhase) {

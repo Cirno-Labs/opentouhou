@@ -9,7 +9,7 @@ typedef struct {
     const PTN *miko;
     const PTN *stage;
     const ROUTE_SELECT_ASSETS *route;
-    const TH01_INPUT *raw;
+    const INPUT_SAMPLE *raw;
     uint64_t host_tick;
 } BOSS_CONTEXT;
 

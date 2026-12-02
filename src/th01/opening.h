@@ -78,7 +78,7 @@ OPENING_EVENTS Opening_Init(const OPENING_ASSETS *assets);
 // Advances one reference VSync; any_key is a latched key event, cleared only
 // by clear_key_buffer. Consume the returned events in the game driver:
 // an unhandled scene action repeats on every following tick.
-OPENING_EVENTS Opening_Tick(const TH01_INPUT *raw, bool any_key);
+OPENING_EVENTS Opening_Tick(const INPUT_SAMPLE *raw, bool any_key);
 
 void Opening_Close(void);
 

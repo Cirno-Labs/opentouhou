@@ -14,16 +14,16 @@ static INPUT_BINDING M_Binding(const char *const name)
 
 static void M_DoubleTapPair(void)
 {
-    const TH01_INPUT pressed = { .shot = true, .strike = true };
+    const INPUT_SAMPLE pressed = { .shot = true, .strike = true };
     GameInput_SenseGame(&pressed, false);
-    GameInput_SenseGame(&(TH01_INPUT) {}, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
     GameInput_SenseGame(&pressed, false);
 }
 
 TEST(schema_keeps_arrow_and_keypad_sources_separate)
 {
     INPUT_STATE *const input = Input_Create(&g_InputSchema, &g_HeapAllocator);
-    TH01_INPUT raw;
+    INPUT_SAMPLE raw;
     FakeInput_SetKey(0x52, true);
     Input_Update(input, &raw);
     CHECK(raw.up);
@@ -42,7 +42,7 @@ TEST(schema_keeps_arrow_and_keypad_sources_separate)
 TEST(schema_reads_pad_and_joystick_actions)
 {
     INPUT_STATE *const input = Input_Create(&g_InputSchema, &g_HeapAllocator);
-    TH01_INPUT raw;
+    INPUT_SAMPLE raw;
     FakeInput_Connect(1, INPUT_DEVICE_GAMEPAD, "pad", "01");
     FakeInput_SetButton(1, 0, true);
     FakeInput_SetAxis(1, 0, -1.0f);
@@ -62,7 +62,7 @@ TEST(schema_reads_pad_and_joystick_actions)
 TEST(held_actions_do_not_reassert_consumed_flags)
 {
     GameInput_Init();
-    TH01_INPUT raw = { .shot = true, .strike = true, .ok = true };
+    INPUT_SAMPLE raw = { .shot = true, .strike = true, .ok = true };
     CHECK(!GameInput_SenseGame(&raw, false));
     CHECK(m_GameInput.shot && m_GameInput.strike && m_GameInput.ok);
     m_GameInput.shot = false;
@@ -70,7 +70,7 @@ TEST(held_actions_do_not_reassert_consumed_flags)
     m_GameInput.ok = false;
     GameInput_SenseGame(&raw, false);
     CHECK(!m_GameInput.shot && !m_GameInput.strike && !m_GameInput.ok);
-    raw = (TH01_INPUT) {};
+    raw = (INPUT_SAMPLE) {};
     GameInput_SenseGame(&raw, false);
     raw.shot = true;
     GameInput_SenseGame(&raw, false);
@@ -81,7 +81,9 @@ TEST(held_actions_do_not_reassert_consumed_flags)
 TEST(changing_an_alias_reasserts_a_consumed_direction)
 {
     GameInput_Init();
-    TH01_INPUT raw = { .up = true, .left = true, .down = true, .right = true };
+    INPUT_SAMPLE raw = {
+        .up = true, .left = true, .down = true, .right = true
+    };
     GameInput_SenseGame(&raw, false);
     CHECK(m_GameInput.up && m_GameInput.down);
     CHECK_EQ_INT(m_GameInput.horizontal, GAME_INPUT_BOTH);
@@ -102,7 +104,7 @@ TEST(changing_an_alias_reasserts_a_consumed_direction)
     GameInput_SenseGame(&raw, false);
     CHECK(m_GameInput.up && m_GameInput.down);
     CHECK_EQ_INT(m_GameInput.horizontal, GAME_INPUT_BOTH);
-    GameInput_SenseGame(&(TH01_INPUT) {}, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
     CHECK(!m_GameInput.up && !m_GameInput.down);
     CHECK_EQ_INT(m_GameInput.horizontal, GAME_INPUT_NONE);
 }
@@ -116,7 +118,7 @@ TEST(bomb_needs_two_presses_of_both_buttons)
     CHECK_EQ_INT(m_GameInput.shot_presses, 0);
     CHECK_EQ_INT(m_GameInput.strike_presses, 0);
     CHECK_EQ_INT(m_GameInput.bomb_frame, 0);
-    GameInput_SenseGame(&(TH01_INPUT) {}, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
     CHECK(m_GameInput.bomb);
     GameInput_ResetGame();
     CHECK(!m_GameInput.bomb);
@@ -126,8 +128,8 @@ TEST(only_one_button_double_tapped_does_not_bomb)
 {
     GameInput_Init();
     for (int32_t i = 0; i < 3; i++) {
-        GameInput_SenseGame(&(TH01_INPUT) { .shot = true }, false);
-        GameInput_SenseGame(&(TH01_INPUT) {}, false);
+        GameInput_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
+        GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
     }
     CHECK_EQ_INT(m_GameInput.shot_presses, 3);
     CHECK_EQ_INT(m_GameInput.strike_presses, 0);
@@ -140,13 +142,15 @@ TEST(bomb_window_boundary_and_simultaneous_order_match)
     m_GameInput.shot_presses = 1;
     m_GameInput.strike_presses = 1;
     m_GameInput.bomb_frame = 19;
-    GameInput_SenseGame(&(TH01_INPUT) { .shot = true, .strike = true }, false);
+    GameInput_SenseGame(
+        &(INPUT_SAMPLE) { .shot = true, .strike = true }, false);
     CHECK(m_GameInput.bomb);
     GameInput_Init();
     m_GameInput.shot_presses = 1;
     m_GameInput.strike_presses = 1;
     m_GameInput.bomb_frame = 20;
-    GameInput_SenseGame(&(TH01_INPUT) { .shot = true, .strike = true }, false);
+    GameInput_SenseGame(
+        &(INPUT_SAMPLE) { .shot = true, .strike = true }, false);
     CHECK(!m_GameInput.bomb);
     CHECK_EQ_INT(m_GameInput.shot_presses, 1);
     CHECK_EQ_INT(m_GameInput.strike_presses, 1);
@@ -154,7 +158,7 @@ TEST(bomb_window_boundary_and_simultaneous_order_match)
     GameInput_Init();
     m_GameInput.shot_presses = 5;
     m_GameInput.bomb_frame = 20;
-    GameInput_SenseGame(&(TH01_INPUT) { .strike = true }, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) { .strike = true }, false);
     CHECK_EQ_INT(m_GameInput.shot_presses, 0);
     CHECK_EQ_INT(m_GameInput.strike_presses, 1);
 }
@@ -164,7 +168,7 @@ TEST(sensing_does_not_age_the_window_and_advancement_wraps)
     GameInput_Init();
     m_GameInput.bomb_frame = 19;
     for (int32_t i = 0; i < 100; i++) {
-        GameInput_SenseGame(&(TH01_INPUT) {}, false);
+        GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
     }
     CHECK_EQ_INT(m_GameInput.bomb_frame, 19);
     GameInput_AdvanceBombFrame();
@@ -173,14 +177,14 @@ TEST(sensing_does_not_age_the_window_and_advancement_wraps)
     GameInput_AdvanceBombFrame();
     CHECK_EQ_INT(m_GameInput.bomb_frame, INT16_MIN);
     m_GameInput.shot_presses = UINT8_MAX;
-    GameInput_SenseGame(&(TH01_INPUT) { .shot = true }, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
     CHECK_EQ_INT(m_GameInput.shot_presses, 0);
 }
 
 TEST(opposing_directions_and_held_shot_trigger_a_persistent_bomb)
 {
     GameInput_Init();
-    const TH01_INPUT raw = { .left = true, .right = true, .shot = true };
+    const INPUT_SAMPLE raw = { .left = true, .right = true, .shot = true };
     GameInput_SenseGame(&raw, false);
     CHECK(m_GameInput.bomb);
     m_GameInput.bomb = false;
@@ -195,7 +199,7 @@ TEST(opposing_directions_and_held_shot_trigger_a_persistent_bomb)
 TEST(pause_precedes_return_and_uses_the_consumed_shot_flag)
 {
     GameInput_Init();
-    TH01_INPUT raw = { .cancel = true, .ok = true, .shot = true };
+    INPUT_SAMPLE raw = { .cancel = true, .ok = true, .shot = true };
     CHECK(GameInput_SenseGame(&raw, false));
     CHECK(m_GameInput.paused && m_GameInput.ok);
     CHECK(!GameInput_SenseGame(&raw, false));
@@ -215,9 +219,11 @@ TEST(pause_precedes_return_and_uses_the_consumed_shot_flag)
 TEST(game_reset_keeps_bomb_frame_and_debug_key_history)
 {
     GameInput_Init();
-    m_GameInput.previous = (TH01_INPUT) { .shot = true,
-                                          .memory_enter = true,
-                                          .memory_leave = true };
+    m_GameInput.previous = (INPUT_SAMPLE) {
+        .shot = true,
+        .memory_enter = true,
+        .memory_leave = true,
+    };
     m_GameInput.bomb_frame = 17;
     m_GameInput.shot_presses = 2;
     m_GameInput.strike_presses = 3;
@@ -237,14 +243,14 @@ TEST(game_reset_keeps_bomb_frame_and_debug_key_history)
     CHECK(
         m_GameInput.previous.memory_enter && m_GameInput.previous.memory_leave);
     CHECK_EQ_INT(m_GameInput.bomb_frame, 17);
-    GameInput_SenseGame(&(TH01_INPUT) { .shot = true }, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
     CHECK(m_GameInput.shot);
 }
 
 TEST(menu_reset_keeps_held_history_and_other_flags)
 {
     GameInput_Init();
-    TH01_INPUT raw = {
+    INPUT_SAMPLE raw = {
         .left = true, .shot = true, .ok = true, .up = true, .strike = true
     };
     GameInput_SenseGame(&raw, false);
@@ -263,7 +269,7 @@ TEST(menu_reset_keeps_held_history_and_other_flags)
 TEST(debug_history_survives_reset_and_is_ignored_outside_debug)
 {
     GameInput_Init();
-    TH01_INPUT raw = { .memory_enter = true, .memory_leave = true };
+    INPUT_SAMPLE raw = { .memory_enter = true, .memory_leave = true };
     GameInput_SenseGame(&raw, false);
     CHECK(!m_GameInput.memory_enter && !m_GameInput.previous.memory_enter);
     GameInput_SenseGame(&raw, true);
@@ -271,7 +277,7 @@ TEST(debug_history_survives_reset_and_is_ignored_outside_debug)
     GameInput_ResetGame();
     GameInput_SenseGame(&raw, true);
     CHECK(!m_GameInput.memory_enter && !m_GameInput.memory_leave);
-    GameInput_SenseGame(&(TH01_INPUT) {}, true);
+    GameInput_SenseGame(&(INPUT_SAMPLE) {}, true);
     GameInput_SenseGame(&raw, true);
     CHECK(m_GameInput.memory_enter && m_GameInput.memory_leave);
 }
@@ -279,7 +285,7 @@ TEST(debug_history_survives_reset_and_is_ignored_outside_debug)
 TEST(menu_histories_are_independent_and_music_shares_options)
 {
     MENU_INPUT state = {};
-    TH01_INPUT raw = { .up = true };
+    INPUT_SAMPLE raw = { .up = true };
     CHECK_EQ_INT(GameInput_SenseMenu(&state, &raw, MENU_INPUT_MAIN, 4, 0), 3);
     CHECK_EQ_INT(GameInput_SenseMenu(&state, &raw, MENU_INPUT_MAIN, 4, 3), 3);
     CHECK_EQ_INT(
@@ -289,32 +295,34 @@ TEST(menu_histories_are_independent_and_music_shares_options)
     raw.keypad_up = true;
     raw.up = false;
     CHECK_EQ_INT(GameInput_SenseMenu(&state, &raw, MENU_INPUT_MAIN, 4, 3), 3);
-    GameInput_SenseMenu(&state, &(TH01_INPUT) {}, MENU_INPUT_MAIN, 4, 3);
+    GameInput_SenseMenu(&state, &(INPUT_SAMPLE) {}, MENU_INPUT_MAIN, 4, 3);
     CHECK_EQ_INT(GameInput_SenseMenu(&state, &raw, MENU_INPUT_MAIN, 4, 3), 2);
 }
 
 TEST(menu_navigation_updates_in_order_and_confirmation_stays_held)
 {
     MENU_INPUT state = {};
-    TH01_INPUT raw = { .up = true,
-                       .down = true,
-                       .left = true,
-                       .keypad_right = true,
-                       .ok = true,
-                       .shot = true,
-                       .cancel = true };
+    INPUT_SAMPLE raw = {
+        .up = true,
+        .down = true,
+        .left = true,
+        .keypad_right = true,
+        .ok = true,
+        .shot = true,
+        .cancel = true,
+    };
     CHECK_EQ_INT(
         GameInput_SenseMenu(&state, &raw, MENU_INPUT_OPTIONS, 5, 0), 0);
     CHECK(state.left && state.right && state.ok && state.shot && state.cancel);
     GameInput_SenseMenu(&state, &raw, MENU_INPUT_MAIN, 4, 0);
     CHECK(state.left && state.right && state.ok && state.shot && state.cancel);
-    GameInput_SenseMenu(&state, &(TH01_INPUT) {}, MENU_INPUT_OPTIONS, 5, 0);
+    GameInput_SenseMenu(&state, &(INPUT_SAMPLE) {}, MENU_INPUT_OPTIONS, 5, 0);
     CHECK(
         !state.left && !state.right && !state.ok && !state.shot
         && !state.cancel);
     CHECK_EQ_INT(
         GameInput_SenseMenu(
-            &state, &(TH01_INPUT) { .down = true }, MENU_INPUT_MAIN, 4, 3),
+            &state, &(INPUT_SAMPLE) { .down = true }, MENU_INPUT_MAIN, 4, 3),
         3);
 }
 
@@ -322,20 +330,20 @@ TEST(intro_latches_unbound_keys_and_keeps_pending_presses)
 {
     bool pending = false;
     INPUT_BINDING key = M_Binding("a");
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, &key);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
     CHECK(pending);
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, nullptr);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, nullptr);
     CHECK(pending);
     pending = false;
     key = M_Binding("f1");
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, &key);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
     CHECK(pending);
     pending = false;
     key = M_Binding("ctrl+z");
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, &key);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
     CHECK(pending);
     pending = false;
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) { .strike = true }, nullptr);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) { .strike = true }, nullptr);
     CHECK(pending);
 }
 
@@ -350,17 +358,17 @@ TEST(intro_ignores_modifier_and_lock_only_presses)
         const INPUT_BINDING key = { .device = INPUT_DEVICE_KEYBOARD,
                                     .count = 1,
                                     .codes = { codes[i] } };
-        GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, &key);
+        GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
         CHECK(!pending);
     }
     bool pending = false;
     INPUT_BINDING invalid = { .device = INPUT_DEVICE_GAMEPAD,
                               .count = 1,
                               .codes = { 4 } };
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, &invalid);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &invalid);
     CHECK(!pending);
     invalid = (INPUT_BINDING) { .device = INPUT_DEVICE_KEYBOARD,
                                 .count = INPUT_CHORD_MAX + 1 };
-    GameInput_LatchIntro(&pending, &(TH01_INPUT) {}, &invalid);
+    GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &invalid);
     CHECK(!pending);
 }

@@ -21,7 +21,7 @@ typedef enum {
 } SESSION_BEGIN;
 
 typedef struct {
-    TH01_SETTINGS settings;
+    SETTINGS settings;
     uint32_t score;
     uint32_t highest_score;
     uint32_t frame_rand;
@@ -51,7 +51,7 @@ void Session_Init(void);
 // Continue keeps stage, route and histories but clears score.
 // Call Session_Init once before the first Start.
 void Session_Begin(
-    SESSION_BEGIN begin, const TH01_SETTINGS *settings, uint32_t frame_rand);
+    SESSION_BEGIN begin, const SETTINGS *settings, uint32_t frame_rand);
 
 // Maps the current stage and route to one of seven cached graphics scenes.
 // Requires a normal stage ID in 0..19 and route in 0..1.

@@ -50,8 +50,8 @@ static uint64_t m_HostTick;
 static VSYNC_CLOCK m_Frame;
 static bool m_IntroPressed;
 static bool m_Initialized;
-static TH01_SCENE m_Th01Scene;
-const TH01_SCENE *const g_Th01Scene = &m_Th01Scene;
+static MAIN_SCENE m_Scene;
+const MAIN_SCENE *const g_MainScene = &m_Scene;
 
 static RESULT M_OpenFont(FONT_ROM **const out)
 {
@@ -155,7 +155,7 @@ static RESULT M_Init(void)
     Video_Init(Arena_Allocator(&m_Assets));
     memset(&m_Frame, 0, sizeof(m_Frame));
     m_IntroPressed = false;
-    m_Th01Scene = TH01_SCENE_LOGO;
+    m_Scene = MAIN_SCENE_LOGO;
     m_HostTick = 0;
     Session_Init();
     MUST(Music_Init(
@@ -177,7 +177,7 @@ static RESULT M_Init(void)
 }
 
 static bool M_OpeningEvents(
-    const OPENING_EVENTS events, const TH01_INPUT *const raw)
+    const OPENING_EVENTS events, const INPUT_SAMPLE *const raw)
 {
     if (events.clear_key_buffer) {
         m_IntroPressed = false;
@@ -193,18 +193,18 @@ static bool M_OpeningEvents(
                                                   : SESSION_CONTINUE,
             &g_Settings, g_Opening->frame_rand);
         if (events.action == OPENING_ACTION_START) {
-            Th01Hooks_CallOnStart();
+            Hooks_CallOnStart();
         }
         Score_SyncSession();
         Gameplay_Begin(raw, m_HostTick);
-        m_Th01Scene = TH01_SCENE_GAMEPLAY;
+        m_Scene = MAIN_SCENE_GAMEPLAY;
     }
     return true;
 }
 
-static void M_BeginOpening(const bool switched, const TH01_INPUT *const raw)
+static void M_BeginOpening(const bool switched, const INPUT_SAMPLE *const raw)
 {
-    m_Th01Scene = TH01_SCENE_OPENING;
+    m_Scene = MAIN_SCENE_OPENING;
     Video_SetScroll(0);
     M_OpeningEvents(Opening_Init(&m_OpeningAssets), raw);
     if (switched) {
@@ -212,29 +212,29 @@ static void M_BeginOpening(const bool switched, const TH01_INPUT *const raw)
     }
 }
 
-static bool M_Step(const TH01_INPUT *const raw, const bool reference_edge)
+static bool M_Step(const INPUT_SAMPLE *const raw, const bool reference_edge)
 {
-    switch (m_Th01Scene) {
-    case TH01_SCENE_SCORE:
-    case TH01_SCENE_ENDING_SCORE:
+    switch (m_Scene) {
+    case MAIN_SCENE_SCORE:
+    case MAIN_SCENE_ENDING_SCORE:
         if (Score_Tick(raw, reference_edge)) {
             Score_SyncSession();
-            if (m_Th01Scene == TH01_SCENE_ENDING_SCORE) {
+            if (m_Scene == MAIN_SCENE_ENDING_SCORE) {
                 Ending_BeginSwitch();
-                m_Th01Scene = TH01_SCENE_SWITCH;
+                m_Scene = MAIN_SCENE_SWITCH;
             } else {
                 Gameplay_ResumeAfterScore(raw, m_HostTick);
-                m_Th01Scene = TH01_SCENE_GAMEPLAY;
+                m_Scene = MAIN_SCENE_GAMEPLAY;
             }
         }
         break;
-    case TH01_SCENE_SWITCH:
+    case MAIN_SCENE_SWITCH:
         if (Ending_SwitchTick(reference_edge)) {
             Ending_Clear();
             M_BeginOpening(true, raw);
         }
         break;
-    case TH01_SCENE_ENDING:
+    case MAIN_SCENE_ENDING:
         if (Ending_Tick(raw, reference_edge)) {
             const END_RESULT *const result = g_EndResult;
             SCORE_ENTRY entry = { .stage = result->route == SESSION_END_MAKAI
@@ -243,10 +243,10 @@ static bool M_Step(const TH01_INPUT *const raw, const bool reference_edge)
                                   .route = "完" };
             memcpy(&entry.score, &result->score, sizeof(entry.score));
             Score_Begin(&m_ScoreAssets, SCORE_ENDING, result->rank, &entry);
-            m_Th01Scene = TH01_SCENE_ENDING_SCORE;
+            m_Scene = MAIN_SCENE_ENDING_SCORE;
         }
         break;
-    case TH01_SCENE_GAMEPLAY: {
+    case MAIN_SCENE_GAMEPLAY: {
         const GAMEPLAY_REQUEST request =
             Gameplay_Tick(raw, reference_edge, m_HostTick);
         if (request == GAMEPLAY_REQUEST_OPENING) {
@@ -262,20 +262,20 @@ static bool M_Step(const TH01_INPUT *const raw, const bool reference_edge)
             Score_Begin(
                 &m_ScoreAssets, SCORE_GAMEOVER, g_Session.settings.difficulty,
                 &entry);
-            m_Th01Scene = TH01_SCENE_SCORE;
+            m_Scene = MAIN_SCENE_SCORE;
         } else if (request == GAMEPLAY_REQUEST_ENDING) {
             Ending_Begin();
             Ending_Tick(raw, false);
-            m_Th01Scene = TH01_SCENE_ENDING;
+            m_Scene = MAIN_SCENE_ENDING;
         }
         break;
     }
-    case TH01_SCENE_OPENING:
+    case MAIN_SCENE_OPENING:
         if (reference_edge) {
             return M_OpeningEvents(Opening_Tick(raw, m_IntroPressed), raw);
         }
         break;
-    case TH01_SCENE_LOGO:
+    case MAIN_SCENE_LOGO:
         if (reference_edge) {
             if (m_IntroPressed) {
                 M_BeginOpening(false, raw);
@@ -306,19 +306,19 @@ static void M_Save(void)
 
 static bool M_Tick(const void *const input)
 {
-    const TH01_INPUT *const raw = input;
+    const INPUT_SAMPLE *const raw = input;
     INPUT_BINDING key;
     const bool key_pressed = Shell_GetKeyPress(&key);
     GameInput_LatchIntro(&m_IntroPressed, raw, key_pressed ? &key : nullptr);
     m_HostTick++;
     const bool reference_edge = VSync_Advance(&m_Frame);
     if (reference_edge) {
-        Th01Hooks_CallOnVSync();
+        Hooks_CallOnVSync();
     }
     Music_Update();
     const bool running = M_Step(raw, reference_edge);
     if (running) {
-        Present_Frame(m_Th01Scene == TH01_SCENE_GAMEPLAY);
+        Present_Frame(m_Scene == MAIN_SCENE_GAMEPLAY);
     }
     M_Save();
     return running;
@@ -334,7 +334,7 @@ static void M_Shutdown(void)
     Present_Close();
     Ending_Close();
     memset(&m_EndingAssets, 0, sizeof(m_EndingAssets));
-    m_Th01Scene = TH01_SCENE_LOGO;
+    m_Scene = MAIN_SCENE_LOGO;
     Gameplay_Close();
     memset(&m_GameplayAssets, 0, sizeof(m_GameplayAssets));
     Arena_Free(&m_Assets);

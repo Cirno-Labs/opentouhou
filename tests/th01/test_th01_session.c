@@ -6,7 +6,7 @@
 TEST(start_clears_all_run_history_and_restores_credit)
 {
     memset(&g_Session, 0x55, sizeof(g_Session));
-    const TH01_SETTINGS settings = {
+    const SETTINGS settings = {
         .difficulty = SETTINGS_DIFFICULTY_HARD,
         .music = SETTINGS_MUSIC_FM,
         .bombs = 3,
@@ -49,7 +49,7 @@ TEST(continue_preserves_run_history_with_fresh_credit)
     memcpy(
         g_Session.bonus_per_stage, (int32_t[]) { -1, 1000, 30000, 500000 },
         sizeof(g_Session.bonus_per_stage));
-    const TH01_SETTINGS settings = {
+    const SETTINGS settings = {
         .difficulty = SETTINGS_DIFFICULTY_EASY,
         .music = SETTINGS_MUSIC_OFF,
         .bombs = 1,
@@ -78,7 +78,7 @@ TEST(continue_preserves_run_history_with_fresh_credit)
 TEST(fresh_continue_and_all_route_scene_selections)
 {
     Session_Init();
-    const TH01_SETTINGS settings = { .bombs = 2, .lives_extra = 2 };
+    const SETTINGS settings = { .bombs = 2, .lives_extra = 2 };
     Session_Begin(SESSION_CONTINUE, &settings, 0);
     CHECK_EQ_INT(g_Session.route, SESSION_ROUTE_MAKAI);
     CHECK_EQ_INT(g_Session.stage_id, 0);

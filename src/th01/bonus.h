@@ -50,13 +50,13 @@ RESULT Bonus_ValidateStageAssets(
 // Keep the bindings and resources stable until done.
 bool Bonus_BeginStage(
     const BONUS_STAGE_ASSETS *stage, const GAME_TEXT_FONT *font,
-    int16_t stage_number, const TH01_INPUT *raw);
+    int16_t stage_number, const INPUT_SAMPLE *raw);
 
 // Resumes the bonus screen; returns true when the player confirms.
 // Confirmation ends on key release, not press.
 bool Bonus_Resume(
     const BONUS_STAGE_ASSETS *stage, const GAME_TEXT_FONT *font,
-    const TH01_INPUT *raw);
+    const INPUT_SAMPLE *raw);
 
 // Loads CLEAR3.GRP and NUMB.PTN into the caller's grouped allocator.
 RESULT Bonus_LoadTotalAssets(
@@ -69,10 +69,10 @@ void Bonus_InitTotal(void);
 // Unlike the stage bonus, does not update the HUD or the extend threshold.
 bool Bonus_BeginTotal(
     const BONUS_TOTAL_ASSETS *assets, int16_t stage_number,
-    const TH01_INPUT *raw, uint64_t host_tick);
+    const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Resumes the total screen; returns true when the player confirms.
 // Advance only VSync and audio while the world is suspended.
 bool Bonus_ResumeTotal(
-    const BONUS_TOTAL_ASSETS *assets, const TH01_INPUT *raw,
+    const BONUS_TOTAL_ASSETS *assets, const INPUT_SAMPLE *raw,
     uint64_t host_tick);

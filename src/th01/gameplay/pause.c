@@ -27,7 +27,7 @@ static void M_PauseDraw(const bool quit)
     g_Gameplay.waiting = false;
 }
 
-static bool M_PausePoll(const TH01_INPUT *const raw, const bool quit)
+static bool M_PausePoll(const INPUT_SAMPLE *const raw, const bool quit)
 {
     while (true) {
         if (g_Gameplay.waiting && !VSyncIrq_DelayReady(1)) {
@@ -98,7 +98,7 @@ void GameplayPause_Begin(void)
     m_PausePhase = GP_PAUSE_MENU;
 }
 
-bool GameplayPause_Step(const TH01_INPUT *const raw)
+bool GameplayPause_Step(const INPUT_SAMPLE *const raw)
 {
     switch (m_PausePhase) {
     case GP_PAUSE_MENU:

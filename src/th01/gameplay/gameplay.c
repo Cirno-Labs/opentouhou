@@ -23,7 +23,7 @@ GAMEPLAY g_Gameplay;
 const GAMEPLAY_ASSETS *g_GameplayAssets;
 
 static GAMEPLAY_REQUEST M_Run(
-    const TH01_INPUT *const raw, const uint64_t host_tick)
+    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     while (true) {
         bool next = false;
@@ -74,7 +74,7 @@ const void *Gameplay_BossAssets(void)
 }
 
 BOSS_CONTEXT Gameplay_BossContext(
-    ROUTE_SELECT_ASSETS *const route, const TH01_INPUT *const raw,
+    ROUTE_SELECT_ASSETS *const route, const INPUT_SAMPLE *const raw,
     const uint64_t host_tick)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
@@ -91,7 +91,7 @@ BOSS_CONTEXT Gameplay_BossContext(
 
 bool Gameplay_BossCall(
     bool (*const call)(const void *assets, const BOSS_CONTEXT *ctx),
-    const TH01_INPUT *const raw, const uint64_t host_tick)
+    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     ROUTE_SELECT_ASSETS route;
     const BOSS_CONTEXT ctx = Gameplay_BossContext(&route, raw, host_tick);
@@ -103,7 +103,7 @@ void Gameplay_CopyPage(const int32_t from, const int32_t to)
     memcpy(g_Video.pages[to], g_Video.pages[from], VIDEO_PAGE_SIZE);
 }
 
-void Gameplay_Sense(const TH01_INPUT *const raw)
+void Gameplay_Sense(const INPUT_SAMPLE *const raw)
 {
     if (GameInput_SenseGame(raw, false)) {
         Player_Hit();
@@ -192,7 +192,7 @@ void Gameplay_Reset(void)
 }
 
 void Gameplay_ResumeAfterScore(
-    const TH01_INPUT *const raw, const uint64_t host_tick)
+    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     ASSERT(g_Gameplay.request == GAMEPLAY_REQUEST_SCORE);
     g_Gameplay.request = GAMEPLAY_REQUEST_NONE;
@@ -200,7 +200,7 @@ void Gameplay_ResumeAfterScore(
     M_Run(raw, host_tick);
 }
 
-void Gameplay_Begin(const TH01_INPUT *const raw, const uint64_t host_tick)
+void Gameplay_Begin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     Gameplay_Reset();
     Sound_Load(11);
@@ -209,7 +209,7 @@ void Gameplay_Begin(const TH01_INPUT *const raw, const uint64_t host_tick)
 }
 
 GAMEPLAY_REQUEST Gameplay_Tick(
-    const TH01_INPUT *const raw, const bool reference_edge,
+    const INPUT_SAMPLE *const raw, const bool reference_edge,
     const uint64_t host_tick)
 {
     if (reference_edge && GameplayEnd_Switching()) {

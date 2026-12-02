@@ -39,7 +39,7 @@ static GAMEPLAY_STAGE_PHASE m_StagePhase;
 
 static void M_HookBossHp(void)
 {
-    Th01Hooks_CallOnBoss(&(*g_Boss)->hp);
+    Hooks_CallOnBoss(&(*g_Boss)->hp);
 }
 
 static void M_BossSetup(const uint64_t host_tick)

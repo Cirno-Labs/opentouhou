@@ -73,7 +73,7 @@ static void M_Init(FIXTURE *const f, ARENA *const arena)
     CHECK(Result_Ignore(RouteSelect_ValidateAssets(&f->assets)));
 }
 
-static bool M_Poll(FIXTURE *const f, const TH01_INPUT raw)
+static bool M_Poll(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
     for (int32_t i = 0; i < 5; i++) {
         VSyncIrq_Edge();
@@ -91,7 +91,7 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     m_GameInput.bomb_frame = 72;
     VSyncIrq_Reset();
     RouteSelect_Init();
-    const TH01_INPUT raw = { .shot = true };
+    const INPUT_SAMPLE raw = { .shot = true };
     CHECK(!RouteSelect_Begin(&f.assets, &raw));
     CHECK(!g_GameInput->shot && !g_GameInput->ok && !g_GameInput->bomb);
     CHECK_EQ_INT(g_GameInput->bomb_frame, 72);
@@ -129,7 +129,7 @@ TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
     m_VSync.count1 = 50;
     m_VSync.count2 = g_VSync->count2;
     RouteSelect_Init();
-    const TH01_INPUT both = { .up = true, .down = true };
+    const INPUT_SAMPLE both = { .up = true, .down = true };
     CHECK(!RouteSelect_Begin(&f.assets, &both));
     CHECK_EQ_INT(m_Selection.selection, 1);
     CHECK_EQ_INT(g_Video.pages[0][250 * VIDEO_WIDTH + 128], 4);
@@ -138,11 +138,11 @@ TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
     CHECK_EQ_INT(g_Palette.saved.colors[3][0], 15);
     CHECK(!M_Poll(&f, both));
     CHECK_EQ_INT(m_Selection.selection, 1);
-    CHECK(!M_Poll(&f, (TH01_INPUT) { .down = true }));
+    CHECK(!M_Poll(&f, (INPUT_SAMPLE) { .down = true }));
     CHECK_EQ_INT(m_Selection.selection, 1);
     CHECK(!M_Poll(&f, both));
     CHECK_EQ_INT(m_Selection.selection, 0);
-    CHECK(M_Poll(&f, (TH01_INPUT) { .up = true, .down = true, .ok = true }));
+    CHECK(M_Poll(&f, (INPUT_SAMPLE) { .up = true, .down = true, .ok = true }));
     CHECK_EQ_INT(g_Session.route, 0);
     Arena_Free(&arena);
 }
@@ -155,7 +155,7 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     M_Init(&f, &arena);
     VSyncIrq_Reset();
     RouteSelect_Init();
-    const TH01_INPUT raw = {};
+    const INPUT_SAMPLE raw = {};
     CHECK(!RouteSelect_Begin(&f.assets, &raw));
     const GAME_TEXT_GLYPH *const r = GameText_Find(&f.font, 0xff32);
     for (int32_t y = 0; y < 32; y++) {
@@ -188,10 +188,10 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     m_VSync.count1 = 50;
     m_VSync.count2 = g_VSync->count2;
     RouteSelect_Init();
-    const TH01_INPUT pause = { .cancel = true };
+    const INPUT_SAMPLE pause = { .cancel = true };
     CHECK(!RouteSelect_Begin(&f.assets, &pause));
     CHECK(g_GameInput->paused);
-    CHECK(M_Poll(&f, (TH01_INPUT) { .shot = true, .ok = true }));
+    CHECK(M_Poll(&f, (INPUT_SAMPLE) { .shot = true, .ok = true }));
     CHECK(g_Stage.cleared && g_Player->is_hit);
     Arena_Free(&arena);
 }

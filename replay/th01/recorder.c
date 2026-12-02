@@ -84,9 +84,11 @@ static RESULT M_Start(void)
     m_StartApplied = false;
     m_InGameplay = false;
     m_Setbacks = 0;
-    Th01Hooks_Set((TH01_HOOKS) { .on_start = M_OnStart,
-                                 .on_boss = M_OnBoss,
-                                 .on_stage_time = M_OnStageTime });
+    Hooks_Set((HOOKS) {
+        .on_start = M_OnStart,
+        .on_boss = M_OnBoss,
+        .on_stage_time = M_OnStageTime,
+    });
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -96,7 +98,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
     if (frame >= M_BOT_FRAME && m_InGameplay) {
         return false;
     }
-    *(TH01_INPUT *)input = (TH01_INPUT) {
+    *(INPUT_SAMPLE *)input = (INPUT_SAMPLE) {
         .shot = frame == 760 || frame == 1000 || frame == 1001,
     };
     return true;
@@ -106,7 +108,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 static bool M_Tick(const void *const input)
 {
     const bool running = g_GameDesc.tick(input);
-    if (!m_InGameplay && (*g_Th01Scene) == TH01_SCENE_GAMEPLAY) {
+    if (!m_InGameplay && (*g_MainScene) == MAIN_SCENE_GAMEPLAY) {
         m_InGameplay = true;
         m_StartStage = g_Session.stage_id;
         m_Lives = g_Session.lives;
@@ -150,7 +152,7 @@ static RECORDER_SCORE M_Score(void)
 static bool M_HasEnded(void)
 {
     return m_InGameplay
-        && ((*g_Th01Scene) != TH01_SCENE_GAMEPLAY
+        && ((*g_MainScene) != MAIN_SCENE_GAMEPLAY
             || g_Session.stage_id != m_StartStage);
 }
 

@@ -204,7 +204,7 @@ OPENING_EVENTS Opening_Init(const OPENING_ASSETS *assets)
                               .clear_key_buffer = true };
 }
 
-OPENING_EVENTS Opening_Tick(const TH01_INPUT *raw, bool any_key)
+OPENING_EVENTS Opening_Tick(const INPUT_SAMPLE *raw, bool any_key)
 {
     m_Fixture.opening_ticks++;
     const OPENING_ACTION action = m_Fixture.action;
@@ -238,7 +238,7 @@ void Score_Begin(
     m_Fixture.score_begins++;
 }
 
-bool Score_Tick(const TH01_INPUT *input, bool reference_edge)
+bool Score_Tick(const INPUT_SAMPLE *input, bool reference_edge)
 {
     m_Fixture.score_ticks++;
     if (m_Fixture.finish_score) {
@@ -266,7 +266,7 @@ void Ending_Begin(void)
     m_EndResult.rank = 1;
 }
 
-bool Ending_Tick(const TH01_INPUT *input, bool reference_edge)
+bool Ending_Tick(const INPUT_SAMPLE *input, bool reference_edge)
 {
     m_Fixture.ending_ticks++;
     return m_Fixture.finish_ending;
@@ -339,7 +339,7 @@ static void M_Reset(void)
     CHECK_EQ_INT(m_Fixture.flush_calls, 0);
 }
 
-static bool M_Tick(const TH01_INPUT raw)
+static bool M_Tick(const INPUT_SAMPLE raw)
 {
     const size_t before = m_Fixture.arena->used;
     const int writes = m_Fixture.flush_calls;
@@ -354,7 +354,7 @@ static bool M_Tick(const TH01_INPUT raw)
 static void M_Opening(void)
 {
     for (int i = 0; i < 4 && m_Fixture.opening_begins == 0; i++) {
-        CHECK(M_Tick((TH01_INPUT) { .shot = true }));
+        CHECK(M_Tick((INPUT_SAMPLE) { .shot = true }));
     }
     CHECK_EQ_INT(m_Fixture.opening_begins, 1);
 }
@@ -363,10 +363,10 @@ static void M_Play(void)
 {
     M_Opening();
     m_Fixture.action = OPENING_ACTION_START;
-    for (int i = 0; i < 4 && (*g_Th01Scene) != TH01_SCENE_GAMEPLAY; i++) {
-        CHECK(M_Tick((TH01_INPUT) {}));
+    for (int i = 0; i < 4 && (*g_MainScene) != MAIN_SCENE_GAMEPLAY; i++) {
+        CHECK(M_Tick((INPUT_SAMPLE) {}));
     }
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_GAMEPLAY);
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_GAMEPLAY);
     CHECK(m_Hud.numbers != nullptr);
     CHECK(m_Health.backgrounds != nullptr);
 }
@@ -433,7 +433,7 @@ TEST(final_quit_tick_saves_before_returning_to_the_host)
         m_Fixture.fail_save = failure != 0;
         bool running = true;
         for (int i = 0; i < 4 && running; i++) {
-            running = M_Tick((TH01_INPUT) {});
+            running = M_Tick((INPUT_SAMPLE) {});
         }
         CHECK(!running);
         CHECK(!m_Fixture.saves->pending[0]);
@@ -452,16 +452,16 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     g_Gameplay.request = GAMEPLAY_REQUEST_SCORE;
     g_Session.score = 12345;
     g_Session.stage_id = 4;
-    CHECK(M_Tick((TH01_INPUT) {}));
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_SCORE);
+    CHECK(M_Tick((INPUT_SAMPLE) {}));
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_SCORE);
     CHECK_EQ_INT(m_Fixture.score_begins, 1);
     CHECK_EQ_INT(m_Fixture.score_context, SCORE_GAMEOVER);
     CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
     CHECK_EQ_INT(m_Fixture.score_entry.stage, 5);
     CHECK_EQ_STR(m_Fixture.score_entry.route, "社");
     m_Fixture.finish_score = true;
-    CHECK(M_Tick((TH01_INPUT) {}));
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_GAMEPLAY);
+    CHECK(M_Tick((INPUT_SAMPLE) {}));
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Gameplay.request, GAMEPLAY_REQUEST_NONE);
     CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_END);
     CHECK_EQ_INT(m_EndPhase, GP_END_CONTINUE_DELAY);
@@ -479,24 +479,24 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     M_Play();
     g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
     g_Gameplay.request = GAMEPLAY_REQUEST_ENDING;
-    CHECK(M_Tick((TH01_INPUT) {}));
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_ENDING);
+    CHECK(M_Tick((INPUT_SAMPLE) {}));
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_ENDING);
     CHECK_EQ_INT(m_Fixture.ending_begins, 1);
     CHECK_EQ_INT(m_Fixture.ending_ticks, 1);
     m_Fixture.finish_ending = true;
-    CHECK(M_Tick((TH01_INPUT) {}));
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_ENDING_SCORE);
+    CHECK(M_Tick((INPUT_SAMPLE) {}));
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_ENDING_SCORE);
     CHECK_EQ_INT(m_Fixture.score_context, SCORE_ENDING);
     CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
     CHECK_EQ_INT(m_Fixture.score_entry.stage, 50);
     CHECK_EQ_STR(m_Fixture.score_entry.route, "完");
     m_Fixture.finish_score = true;
-    CHECK(M_Tick((TH01_INPUT) {}));
+    CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(m_Fixture.switch_begins, 1);
     CHECK(!m_Fixture.saves->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
-    CHECK(M_Tick((TH01_INPUT) {}));
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_OPENING);
+    CHECK(M_Tick((INPUT_SAMPLE) {}));
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_OPENING);
     CHECK_EQ_INT(m_Fixture.ending_clears, 1);
     CHECK_EQ_INT(m_Fixture.opening_begins, 2);
     CHECK_EQ_INT(m_Fixture.written, 1);
@@ -505,14 +505,14 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
 
 typedef struct {
     int calls;
-    TH01_SCENE scene;
+    MAIN_SCENE scene;
 } VSYNC_LOG;
 
 static void M_OnVSync(void *const arg)
 {
     VSYNC_LOG *const log = arg;
     log->calls++;
-    log->scene = (*g_Th01Scene);
+    log->scene = (*g_MainScene);
 }
 
 TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
@@ -520,22 +520,22 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     VSYNC_LOG log = {};
-    Th01Hooks_Set((TH01_HOOKS) { .on_vsync = M_OnVSync, .arg = &log });
+    Hooks_Set((HOOKS) { .on_vsync = M_OnVSync, .arg = &log });
     VSYNC_CLOCK clock = {};
     int edges = 0;
     for (int i = 0; i < 30; i++) {
         edges += VSync_Advance(&clock) ? 1 : 0;
-        CHECK(M_Tick((TH01_INPUT) {}));
+        CHECK(M_Tick((INPUT_SAMPLE) {}));
         CHECK_EQ_INT(log.calls, edges);
     }
     CHECK(edges > 0);
-    CHECK_EQ_INT(log.scene, TH01_SCENE_LOGO);
+    CHECK_EQ_INT(log.scene, MAIN_SCENE_LOGO);
     M_Opening();
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_OPENING);
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_OPENING);
     M_Play();
-    CHECK_EQ_INT((*g_Th01Scene), TH01_SCENE_GAMEPLAY);
+    CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_GAMEPLAY);
     CHECK(g_Stage.frame == 0);
     CHECK_EQ_INT(g_Opening->frame_rand, 1);
-    Th01Hooks_Set((TH01_HOOKS) {});
+    Hooks_Set((HOOKS) {});
     M_Shutdown();
 }

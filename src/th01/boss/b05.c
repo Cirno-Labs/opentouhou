@@ -351,7 +351,7 @@ static bool M_Entrance(void)
 
 static bool M_Death(
     const PTN *const miko, const ROUTE_SELECT_ASSETS *const route,
-    const TH01_INPUT *const raw)
+    const INPUT_SAMPLE *const raw)
 {
     if (m_B05.pending == B05_DEFEAT) {
         if (!BossDefeat_Resume(
@@ -442,7 +442,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const PTN *const miko = ctx->miko;
     const ROUTE_SELECT_ASSETS *const route = ctx->route;
-    const TH01_INPUT *const raw = ctx->raw;
+    const INPUT_SAMPLE *const raw = ctx->raw;
     if (m_B05.pending == B05_FINISHED) {
         return true;
     }
