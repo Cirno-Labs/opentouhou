@@ -106,6 +106,8 @@ checks:
   build of the native backend, and lists each source file's share of
   lines run, lowest first, with the functions that no case reaches. It
   needs `llvm-cov` on the machine.
+- `replay::dosbox-cow-test` checks that a disk image overlay keeps writes
+  in guest RAM and preserves its backing image and adjacent sectors.
 - `replay::dosbox-x` builds the patched DOSBox-X of the dosbox backend
   into the local image `opentouhou-dosbox-x`, `replay::dosbox-x-test`
   checks its hooks, and `replay::dosbox-test` checks the backend end to
@@ -141,7 +143,9 @@ Screenshots are PNG files of the logical screen and never go into a
 case. The game's directory stays unchanged: the game reads the staged
 files, never the player's own saves, and writes into `work/`. A run
 fails when `work/` already holds files, since the game would read an
-earlier run's saves and settings there.
+earlier run's saves and settings there. A DOSBox image profile can keep
+its disk writes in guest RAM; its game contract states the persistence
+policy.
 
 ## Code
 

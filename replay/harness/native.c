@@ -5,6 +5,7 @@
 #include "core/config.h"
 #include "core/gfx.h"
 #include "core/text/font_registry.h"
+#include "shell/data.h"
 #include "shell/game.h"
 #include "shell/game/builtin.h"
 #include "shell/game/fonts.h"
@@ -159,7 +160,10 @@ static RESULT M_Start(M_NATIVE *const native)
     FAIL_IF(run->live, "a native run cannot be live");
     MUST(M_MapButtons(native));
     MUST(Driver_Open(&port->port, run, "native", &native->driver));
-    MUST(NullShell_OpenFiles(run->game_dir, nullptr));
+    MUST(NullShell_OpenFiles(nullptr, nullptr));
+    MUST(ShellData_Mount(
+        Shell_GetFiles(), run->game_dir,
+        port->game->data_file_count > 0 ? port->game->data_files[0] : nullptr));
     MUST(ShellBuiltin_Mount(Shell_GetFiles()));
     MUST(ShellFonts_Reset(false));
     Driver_MountStaged(native->driver, Shell_GetFiles());

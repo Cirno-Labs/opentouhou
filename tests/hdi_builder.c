@@ -93,6 +93,7 @@ HDI_BUILDER_IMAGE HdiBuilder_Build(
     M_Put32(header + 0x18, M_HEADS);
     M_Put32(header + 0x1C, cylinders);
     uint8_t *const disk = image.data + M_HEADER_SIZE;
+    memcpy(disk + 4, "IPL1", 4);
     uint8_t *const table = disk + sector_size;
     table[0] = 0x21;
     table[1] = 0x01;
@@ -104,6 +105,16 @@ HDI_BUILDER_IMAGE HdiBuilder_Build(
     memcpy(table + 32 + 16, "MS-DOS 3.30     ", 16);
     const size_t start = (size_t)cylinder_sectors * sector_size;
     uint8_t *const boot = disk + start;
+    boot[0] = 0xeb;
+    boot[1] = 0x3c;
+    boot[2] = 0x90;
+    M_Put16(boot + 24, M_TRACK_SECTORS);
+    M_Put16(boot + 26, M_HEADS);
+    M_Put32(boot + 28, cylinder_sectors);
+    if (sector_size >= 512) {
+        boot[510] = 0x55;
+        boot[511] = 0xaa;
+    }
     M_Put16(boot + 11, sector_size);
     boot[13] = 1;
     M_Put16(boot + 14, 1);

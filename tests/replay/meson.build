@@ -54,3 +54,12 @@ test(
   env: { 'TEST_DIR': tests_tmp / 'dosbox' },
   suite: 'unit',
 )
+
+if host_machine.system() == 'linux'
+  executable(
+    'dosbox_cow_fixture', 'cow_fixture.c',
+    implicit_include_directories: false,
+    link_with: [hdi_builder_lib, core_io_lib, core_base_lib],
+    dependencies: [sdl3, cc_libm],
+  )
+endif
