@@ -158,12 +158,12 @@ static RESULT M_Start(const char *const directory)
     CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Audio_Init(), LOG_LEVEL_ERROR));
     Sound_Reset();
-    return SoundPlayer_Init();
+    return Sound_Init();
 }
 
 static void M_Stop(char *const directory)
 {
-    SoundPlayer_Shutdown();
+    Sound_Shutdown();
     Audio_Shutdown();
     Th06Data_Unmount();
     Sound_Reset();
@@ -177,7 +177,7 @@ static float M_PlayEffect(const int32_t sound)
     const Uint64 deadline = SDL_GetTicks() + WAIT_MILLISECONDS;
     while (SDL_GetTicks() < deadline) {
         Sound_Queue(sound);
-        SoundPlayer_Update();
+        Sound_Update();
         const float output = M_Mix();
         if (output != 0.0f) {
             return output;
@@ -192,7 +192,7 @@ static float M_StartMusic(void)
 {
     const Uint64 deadline = SDL_GetTicks() + WAIT_MILLISECONDS;
     while (SDL_GetTicks() < deadline) {
-        SoundPlayer_Update();
+        Sound_Update();
         const float output = M_Mix();
         if (output != 0.0f) {
             return output;
@@ -281,13 +281,13 @@ TEST(play_music_ignores_a_path_too_long)
 TEST(player_without_audio_reports_failure_and_clears_the_events)
 {
     Sound_Reset();
-    CHECK(!Result_Ignore(SoundPlayer_Init()));
+    CHECK(!Result_Ignore(Sound_Init()));
     Sound_Queue(SOUND_GRAZE);
     Sound_PlayMusic("bgm/th06_01.mid");
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckQueue(-1, -1, -1);
     CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
-    SoundPlayer_Shutdown();
+    Sound_Shutdown();
 }
 
 TEST(each_sound_plays_its_file_at_its_volume)
@@ -311,7 +311,7 @@ TEST(a_sound_queued_again_starts_from_the_beginning)
     M_CheckNear(M_PlayEffect(SOUND_GRAZE), M_RampValue(0) * gain);
     M_CheckNear(M_Mix(), M_RampValue(1) * gain);
     Sound_Queue(SOUND_GRAZE);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), M_RampValue(0) * gain);
     M_Stop(directory);
 }
@@ -323,7 +323,7 @@ TEST(a_missing_effect_file_silences_every_effect_but_not_the_music)
     CHECK(!Result_Ignore(M_Start(directory)));
     for (int32_t i = 0; i < 20; i++) {
         Sound_Queue(SOUND_PLAYER_SHOT);
-        SoundPlayer_Update();
+        Sound_Update();
         M_CheckNear(M_Mix(), 0.0f);
         SDL_Delay(1);
     }
@@ -392,7 +392,7 @@ TEST(stop_music_silences_it)
     Sound_PlayMusic("bgm/th06_01.mid");
     M_CheckNear(M_StartMusic(), 0.5f);
     Sound_StopMusic();
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     M_Stop(directory);
 }
@@ -408,14 +408,14 @@ TEST(fade_lowers_the_volume_each_tick_and_then_stops)
     Sound_PlayMusic("bgm/th06_01.mid");
     M_CheckNear(M_StartMusic(), 0.5f);
     Sound_FadeOutMusic(0.1f);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.5f);
     const int32_t volumes[] = { -834, -1667, -2500, -3334, -4167 };
     for (size_t i = 0; i < ARRAY_SIZE(volumes); i++) {
-        SoundPlayer_Update();
+        Sound_Update();
         M_CheckNear(M_Mix(), 0.5f * M_Gain(volumes[i]));
     }
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     M_Stop(directory);
 }
@@ -429,11 +429,11 @@ TEST(play_music_after_a_fade_starts_at_full_volume)
     Sound_PlayMusic("bgm/th06_01.mid");
     M_CheckNear(M_StartMusic(), 0.5f);
     Sound_FadeOutMusic(4.0f);
-    SoundPlayer_Update();
-    SoundPlayer_Update();
+    Sound_Update();
+    Sound_Update();
     Sound_PlayMusic("bgm/th06_02.mid");
     M_CheckNear(M_StartMusic(), 0.5f);
-    SoundPlayer_Update();
+    Sound_Update();
     M_CheckNear(M_Mix(), 0.5f);
     M_Stop(directory);
 }
@@ -448,7 +448,7 @@ TEST(sound_off_plays_no_effect_and_starts_no_music)
     bool heard = false;
     for (int32_t i = 0; i < 50; i++) {
         Sound_Queue(SOUND_OK);
-        SoundPlayer_Update();
+        Sound_Update();
         heard = heard || M_Mix() != 0.0f;
         SDL_Delay(1);
     }
@@ -465,7 +465,7 @@ TEST(music_off_ignores_the_music_but_plays_effects)
     g_Settings.music = SETTINGS_MUSIC_OFF;
     Sound_PlayMusic("bgm/th06_01.mid");
     for (int32_t i = 0; i < 20; i++) {
-        SoundPlayer_Update();
+        Sound_Update();
         SDL_Delay(1);
     }
     CHECK(M_Mix() == 0.0f);

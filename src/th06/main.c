@@ -63,7 +63,7 @@ static RESULT M_Init(void)
     }
     MUST(Anm_InitText(Translation_GetFont()));
     Note_Init(Shell_GetPatches());
-    Result_Log(SoundPlayer_Init(), LOG_LEVEL_WARNING);
+    Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     ResultScreen_OpenSaves();
     Result_Log(M_KeepDemo(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
@@ -90,7 +90,7 @@ static bool M_Tick(const void *const input)
     const bool running = Game_Tick(input);
     Result_Log(ResultScreen_WriteSaves(), LOG_LEVEL_WARNING);
     ResultScreen_ScanReplays();
-    SoundPlayer_Update();
+    Sound_Update();
     return running;
 }
 
@@ -103,7 +103,7 @@ static void M_Shutdown(void)
     Result_Log(ResultScreen_WriteSaves(), LOG_LEVEL_WARNING);
     ResultScreen_CloseSaves();
     ReplayFiles_Clear();
-    SoundPlayer_Shutdown();
+    Sound_Shutdown();
     Note_Shutdown();
     Anm_ShutdownText();
     Translation_Shutdown();
