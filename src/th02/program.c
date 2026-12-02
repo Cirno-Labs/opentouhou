@@ -59,7 +59,7 @@ typedef struct {
 
 typedef struct {
     PMD *pmd;
-    GAME_AUDIO *game;
+    PMD_OUTPUT *output;
 } PROGRAM_AUDIO;
 
 typedef struct {
@@ -213,7 +213,7 @@ static RESULT M_Init(void)
     Bonus_Init();
     m_Program.audio.pmd = nullptr;
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
-    m_Program.audio.game = nullptr;
+    m_Program.audio.output = nullptr;
     Audio_InitEffects(nullptr);
     Wait_BeginApplication(&m_Program.clock);
     Arena_Init(&m_Program.assets.arena, "TH02 assets", 32 * 1024 * 1024);
@@ -236,13 +236,13 @@ static RESULT M_Init(void)
     Audio_InitEffects(m_Program.audio.pmd);
     if (Audio_IsInitialized()) {
         Result_Log(
-            Audio_Prepare(
+            PmdOutput_Create(
                 Arena_Allocator(&m_Program.assets.arena),
-                &m_Program.audio.game),
+                &m_Program.audio.output),
             LOG_LEVEL_WARNING);
     }
     Audio_InitMusic(
-        m_Program.audio.pmd, m_Program.audio.game, &m_Program.assets.music,
+        m_Program.audio.pmd, m_Program.audio.output, &m_Program.assets.music,
         g_Settings.music != SETTINGS_MUSIC_OFF);
     m_Program.display.saved_gaiji = m_Program.display.gaiji;
     m_Program.display.gaiji = m_Program.assets.opening.gaiji;
@@ -709,8 +709,8 @@ static void M_Shutdown(void)
     Present_Shutdown();
     Fonts_Free(&m_Program.display.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
-    Audio_Free(m_Program.audio.game);
-    m_Program.audio.game = nullptr;
+    PmdOutput_Free(m_Program.audio.output);
+    m_Program.audio.output = nullptr;
     if (m_Program.audio.pmd != nullptr) {
         Pmd_Stop(m_Program.audio.pmd);
     }

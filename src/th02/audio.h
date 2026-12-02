@@ -1,19 +1,14 @@
 #pragma once
 
-// The game's audio output: one stream in which the PMD music and the sound
-// effects share the music group, as they share one FM chip in the
-// original; the clock that keeps PMD's rendering in step with each
-// frame's measured samples; the music player and the fade a scene polls
-// before it switches songs; and the sound effects of huuma.efc, named by
-// where the game plays them (a sound that serves unrelated events lists
-// the others), queued to PMD by priority.
+// Keeps PMD rendering in step with each frame's measured samples. Owns
+// song changes, fades and huuma.efc effect priorities. Effects are named
+// by their game events; shared sounds list the other events.
 
 #include "th02/assets/data.h"
 #include "th02/input.h"
 
 #include "pc98/pmd.h"
-
-typedef struct GAME_AUDIO GAME_AUDIO;
+#include "pc98/pmd/output.h"
 
 // clang-format off
 typedef enum {
@@ -39,13 +34,6 @@ typedef enum {
 
 // clang-format on
 
-// Creates the game's audio output, sharing AUDIO_GROUP_MUSIC between music
-// and effects; requires initialized core audio.
-RESULT Audio_Prepare(const ALLOCATOR *allocator, GAME_AUDIO **out);
-
-// Frees the output before Audio_Shutdown and its allocator; accepts null.
-void Audio_Free(GAME_AUDIO *output);
-
 // Begins a tick with its measured samples, valid during the tick; without
 // them the tick takes the fixed interval.
 void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
@@ -58,7 +46,7 @@ RESULT Audio_TakeError(void);
 // Binds the driver and output to the clock and the songs to the player
 // until the next call, with the music on or off; a null pmd stops both.
 void Audio_InitMusic(
-    PMD *pmd, GAME_AUDIO *output, const MUSIC_ASSETS *songs, bool on);
+    PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs, bool on);
 
 void Audio_LoadSong(MUSIC_ID song);
 

@@ -6,21 +6,21 @@
 
 #include <string.h>
 
-RESULT Audio_Prepare(const ALLOCATOR *allocator, GAME_AUDIO **out)
+RESULT PmdOutput_Create(const ALLOCATOR *allocator, PMD_OUTPUT **out)
 {
-    Fake_Called("Audio_Prepare");
-    return Fake_GetReturn("Audio_Prepare", 0) != 0
-        ? FAIL("Audio_Prepare fake failure")
+    Fake_Called("PmdOutput_Create");
+    return Fake_GetReturn("PmdOutput_Create", 0) != 0
+        ? FAIL("PmdOutput_Create fake failure")
         : OK;
 }
 
-void Audio_Free(GAME_AUDIO *output)
+void PmdOutput_Free(PMD_OUTPUT *output)
 {
-    Fake_Called("Audio_Free");
+    Fake_Called("PmdOutput_Free");
 }
 
 void Audio_InitMusic(
-    PMD *pmd, GAME_AUDIO *output, const MUSIC_ASSETS *songs, bool on)
+    PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs, bool on)
 {
     Fake_Called("Audio_InitMusic");
 }

@@ -1,12 +1,9 @@
 #include "th02/audio.h"
 
-#include "core/audio/live.h"
 #include "core/base/assert.h"
 
 #include <string.h>
 
-#define M_BLOCK_FRAMES 800
-#define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
 #define M_TIMER_A_PERIOD 737280
 #define M_SAMPLE_PERIOD 832
 
@@ -16,64 +13,6 @@ typedef struct {
     uint8_t volume;
     uint8_t speed;
 } M_FADE;
-
-struct GAME_AUDIO {
-    AUDIO_LIVE *input;
-    OPNA_FRAME raw[M_BLOCK_FRAMES];
-    float samples[M_BLOCK_FRAMES * 2];
-    float previous_input[2];
-    float previous_output[2];
-};
-
-RESULT Audio_Prepare(const ALLOCATOR *const allocator, GAME_AUDIO **const out)
-{
-    *out = nullptr;
-    const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
-    AUDIO_LIVE *input = nullptr;
-    MUST(AudioLive_Create(&group, 1, M_QUEUE_FRAMES, &input));
-    GAME_AUDIO *const output = Allocator_AllocZ(allocator, sizeof(*output));
-    output->input = input;
-    *out = output;
-    return OK;
-}
-
-static RESULT M_RenderOutput(
-    GAME_AUDIO *const output, PMD *const pmd, size_t frames)
-{
-    if (output == nullptr) {
-        Pmd_Render(pmd, nullptr, frames);
-        return OK;
-    }
-    while (frames != 0) {
-        const size_t count = frames < M_BLOCK_FRAMES ? frames : M_BLOCK_FRAMES;
-        Pmd_Render(pmd, output->raw, count);
-        for (size_t i = 0; i < count; i++) {
-            const OPNA_FRAME *const raw = &output->raw[i];
-            const int32_t ssg = raw->ssg[0] + raw->ssg[1] + raw->ssg[2];
-            for (size_t channel = 0; channel < 2; channel++) {
-                const float input =
-                    (float)(raw->fm_rhythm[channel] + ssg) / 65536.0f;
-                const float filtered = input - output->previous_input[channel]
-                    + 0.99738543f * output->previous_output[channel];
-                output->previous_input[channel] = input;
-                output->previous_output[channel] = filtered;
-                output->samples[i * 2 + channel] = filtered;
-            }
-        }
-        const float *const samples[] = { output->samples };
-        MUST(AudioLive_Submit(output->input, samples, (uint32_t)count));
-        frames -= count;
-    }
-    return OK;
-}
-
-void Audio_Free(GAME_AUDIO *const output)
-{
-    if (output != nullptr) {
-        AudioLive_Free(output->input);
-        output->input = nullptr;
-    }
-}
 
 static void M_ClearFade(M_FADE *const fade)
 {
@@ -107,7 +46,7 @@ static void M_AdvanceFade(M_FADE *const fade, const uint64_t units)
 
 static struct {
     PMD *pmd;
-    GAME_AUDIO *output;
+    PMD_OUTPUT *output;
     const INPUT_TIME_SAMPLE *samples;
     size_t count;
     uint32_t ordinals[INPUT_TIME_KIND_COUNT];
@@ -144,7 +83,7 @@ static void M_Render(uint64_t samples)
         const uint32_t count =
             samples > UINT32_MAX ? UINT32_MAX : (uint32_t)samples;
         m_AudioClock.error =
-            M_RenderOutput(m_AudioClock.output, m_AudioClock.pmd, count);
+            PmdOutput_Render(m_AudioClock.output, m_AudioClock.pmd, count);
         samples -= count;
     }
 }
@@ -243,7 +182,7 @@ RESULT Audio_TakeError(void)
 }
 
 void Audio_InitMusic(
-    PMD *const pmd, GAME_AUDIO *const output, const MUSIC_ASSETS *const songs,
+    PMD *const pmd, PMD_OUTPUT *const output, const MUSIC_ASSETS *const songs,
     const bool on)
 {
     Result_Ignore(m_AudioClock.error);
