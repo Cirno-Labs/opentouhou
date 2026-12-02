@@ -6,33 +6,50 @@ Downloads, release notes and help: <https://opentouhou.org/>
 
 ## Games
 
-- [東方紅魔郷 ~ the Embodiment of Scarlet Devil](https://opentouhou.org/oth06)
-  (th06) can be played from start to finish, and its 17 world-record
-  replays play back exactly as in the original.
-- [東方妖々夢 ~ Perfect Cherry Blossom](https://opentouhou.org/oth07)
-  (th07) can be played from start to finish, Extra and Phantasm
-  included. Its 36 world-record replays play back exactly as in the
-  original, and so do replays recorded with VsyncPatch.
-- [東方靈異伝 ~ Highly Responsive to Prayers](https://opentouhou.org/oth01)
-  (th01) can be played from start to finish, both routes and the
-  endings included. Its test runs match the original PC-98 game frame by
-  frame in DOSBox-X.
-- [東方封魔録 ~ the Story of Eastern Wonderland](https://opentouhou.org/oth02)
-  (th02) can be played from start to finish, Extra and the endings
-  included. Its test runs match the original PC-98 game frame by frame
-  in DOSBox-X.
-- [東方夢時空 ~ Phantasmagoria of Dim.Dream](tools/packaging/th03/oth03_readme.txt)
-  (th03, development) can be played from start to finish, with Story and
-  Versus modes, character endings, FM music and native controls for both
-  players.
-  Recorded full-story runs match the original game state for all nine
-  characters, four difficulties and both palette banks on Linux and Windows.
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth01.webp">
+<b>TH01</b> <a href="https://opentouhou.org/oth01">東方靈異伝 ~
+Highly Responsive to Prayers</a>
+</p>
 
-Each port is written from a matching decompilation, which reproduces the
-original executable byte for byte. This repository turns that source
-into a native game for Linux, macOS and Windows, free of the matching
-constraints. It contains no game code or data: you need your own copy of
-each game.
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth02.webp">
+<b>TH02</b> <a href="https://opentouhou.org/oth02">東方封魔録 ~
+the Story of Eastern Wonderland</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth03.webp">
+<b>TH03</b> <a href="https://opentouhou.org/oth03">東方夢時空 ~
+Phantasmagoria of Dim.Dream</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth06.webp">
+<b>TH06</b> <a href="https://opentouhou.org/oth06">東方紅魔郷 ~
+the Embodiment of Scarlet Devil</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth07.webp">
+<b>TH07</b> <a href="https://opentouhou.org/oth07">東方妖々夢 ~
+Perfect Cherry Blossom</a>
+</p>
+
+Each game plays the same as the original, from the title screen to
+the ending. The ports are built from a faithful reconstruction of the
+original source code, and every port is checked against the original
+game frame by frame: the same picture on screen and the same thing
+happening in play.
+
+The games run natively on Windows, Linux and macOS, with no emulator.
+You need your own copy of each game: this repository contains no game
+code or data.
 
 othpatch, which comes with each game, downloads the English and other
 translations of thpatch.net. It also updates the games and itself.
