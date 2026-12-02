@@ -26,7 +26,8 @@ class AnnouncementTest(unittest.TestCase):
         self.assertEqual(embed["title"], "oth06 1.0.2")
         self.assertEqual(embed["url"], "https://opentouhou.org/oth06-releases#v1.0.2")
         self.assertEqual(
-            embed["thumbnail"]["url"], "https://opentouhou.org/icons/oth06.webp"
+            embed["thumbnail"]["url"],
+            "https://opentouhou.org/icons/oth06.webp?v=1.0.2",
         )
         self.assertEqual(embed["description"], "- Fixed it.")
 

@@ -49,6 +49,15 @@ def fit(lines: list[str], limit: int) -> str:
     return "\n".join([*kept, MORE])
 
 
+def icon_url(program: str, version: str) -> str:
+    """Return the URL of a program's icon on the site, unique to version.
+
+    Discord's image proxy keeps what it fetched for a URL, a missing icon
+    too, so each release names the icon with its own query.
+    """
+    return f"{SITE_URL}/icons/{product_name(program)}.webp?v={version}"
+
+
 def embed(program: str, version: str, changes: str, limit: int) -> dict:
     """Return the embed of one program's release."""
     name = product_name(program)
@@ -56,7 +65,7 @@ def embed(program: str, version: str, changes: str, limit: int) -> dict:
         "title": f"{name} {version}",
         "url": f"{SITE_URL}/{name}-releases#v{version}",
         "description": fit(entries(changes), min(limit, DESCRIPTION_LIMIT)),
-        "thumbnail": {"url": f"{SITE_URL}/icons/{name}.webp"},
+        "thumbnail": {"url": icon_url(program, version)},
     }
 
 
