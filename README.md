@@ -130,14 +130,18 @@ just run th06 --data <folder>    # build th06 and start it
 release. [CONTRIBUTING.md](CONTRIBUTING.md) describes how to send a
 change and the rules that it follows.
 
-## Legal
+## Credits and license
+
+opentouhou stands on years of work by people who took these games apart
+long before it and shared what they found. Each of them has earned a
+thank-you, and each game's page at <https://opentouhou.org/> credits
+them in full. The ports themselves, and the hand-drawn icons, are the
+work of Dash.
 
 Touhou Project is by ZUN / Team Shanghai Alice. This is an unofficial
-fan project. It contains no assets or code from the original games, and
-it is not affiliated with or endorsed by ZUN or Team Shanghai Alice.
+fan project, not affiliated with or endorsed by them, and it contains
+none of the original games' assets or code.
 
-## License
-
-The source in this repository is licensed under the GNU General Public
-License, version 3 only (`GPL-3.0-only`), see [`LICENSE`](LICENSE). The
-license covers our code, not the original games or their data.
+The source is licensed under the GPL, version 3 only (`GPL-3.0-only`,
+see [`LICENSE`](LICENSE)). It covers the code in this repository, not
+the original games or their data.
