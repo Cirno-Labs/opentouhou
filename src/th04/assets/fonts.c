@@ -40,6 +40,7 @@ static RESULT M_LoadEncoded(
     const uint16_t *const rows = FontRom_Cell(font->rom, selector, wide);
     FAIL_IF(rows == nullptr, "Unsupported font selector");
     memcpy(out->rows, rows, sizeof(out->rows));
+    out->selector = selector;
     out->advance = wide ? 16 : 8;
     return OK;
 }
@@ -143,11 +144,27 @@ RESULT Fonts_LoadTramGlyph(
     TEXT_GLYPH *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(font->rom == nullptr, "Invalid text font");
-    TEXT_GLYPH glyph = {};
+    const bool half = (code_point >= 0x20 && code_point <= 0x7e)
+        || (code_point >= 0xff61 && code_point <= 0xff9f);
     FAIL_IF(
-        !FontRom_Glyph(font->rom, code_point, glyph.rows, &glyph.advance),
+        !half
+            && (code_point < 0x80 || code_point >= 0x10000
+                || (code_point >= 0xd800 && code_point <= 0xdfff)),
         "Unsupported text RAM character");
+    char text[4] = {};
+    if (code_point < 0x80) {
+        text[0] = (char)code_point;
+    } else if (code_point < 0x800) {
+        text[0] = (char)(0xc0 | (code_point >> 6));
+        text[1] = (char)(0x80 | (code_point & 0x3f));
+    } else {
+        text[0] = (char)(0xe0 | (code_point >> 12));
+        text[1] = (char)(0x80 | ((code_point >> 6) & 0x3f));
+        text[2] = (char)(0x80 | (code_point & 0x3f));
+    }
+    TEXT_GLYPH glyph;
+    MUST(Fonts_LoadGlyph(font, text, &glyph));
+    FAIL_IF(!half && glyph.advance != 16, "Unsupported text RAM character");
     *out = glyph;
     return OK;
 }

@@ -22,6 +22,8 @@ foreach name : [
   'fonts',
   'video',
   'palette',
+  'draw',
+  'text',
 ]
   test(
     'th04/' + name,
