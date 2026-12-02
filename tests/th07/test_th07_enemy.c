@@ -218,8 +218,7 @@ EFFECT *Effect_Spawn(
     return nullptr;
 }
 
-void AsciiText_AddPopup(
-    const VEC3 pos, const int32_t value, const uint32_t color)
+void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
 {
     if (m_PopupCount < M_MAX_CALLS) {
         m_Popups[m_PopupCount] = (M_POPUP_CALL) { pos, value, color };

@@ -1619,21 +1619,21 @@ static void M_DrawSplash(const M_MENU *const menu)
 
 static void M_SetRowColor(const bool chosen, const uint32_t other)
 {
-    AsciiText_SetColor(chosen ? COLOR_WHITE : other);
+    Ascii_SetColor(chosen ? COLOR_WHITE : other);
 }
 
 static void M_DrawReplays(const M_MENU *const menu)
 {
     const ANM_VM *text = &menu->sprites[0x86];
-    AsciiText_AddString(text->pos, g_Strings[STRING_MENU_REPLAY_HEADER]);
+    Ascii_AddString(text->pos, g_Strings[STRING_MENU_REPLAY_HEADER]);
     const int32_t top = menu->replay_cursor - menu->replay_cursor % M_PAGE;
     for (int32_t j = top; j < top + M_PAGE && j < menu->replay_count; j++) {
         const SAVED_REPLAY *const replay = &menu->replays[j];
         text++;
-        AsciiText_SetHighlight(j == menu->replay_cursor);
+        Ascii_SetHighlight(j == menu->replay_cursor);
         M_SetRowColor(
             j == menu->replay_cursor, COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
-        AsciiText_AddFormat(
+        Ascii_AddFormat(
             text->pos, g_Strings[STRING_MENU_REPLAY], replay->label,
             replay->summary.name, replay->summary.date,
             M_StringName(m_ShotNames, 6, replay->summary.shot),
@@ -1643,20 +1643,20 @@ static void M_DrawReplays(const M_MENU *const menu)
         || menu->sub_state == M_SUB_REPLAY_PLAYBACK) {
         const REPLAY_SUMMARY *const summary =
             &menu->replays[menu->replay_cursor].summary;
-        AsciiText_SetColor(COLOR_WHITE);
-        AsciiText_SetHighlight(false);
-        AsciiText_AddFormat(
+        Ascii_SetColor(COLOR_WHITE);
+        Ascii_SetHighlight(false);
+        Ascii_AddFormat(
             menu->sprites[0x85].pos, "       %2.3f%%",
             (double)summary->slowdown);
-        AsciiText_AddString(
+        Ascii_AddString(
             menu->sprites[0x96].pos, g_Strings[STRING_MENU_STAGE_HEADER]);
         for (int32_t i = 0; i < 7; i++) {
             const bool chosen = i == menu->replay_stage;
             if (menu->sub_state != M_SUB_REPLAY_PLAYBACK) {
-                AsciiText_SetHighlight(chosen);
+                Ascii_SetHighlight(chosen);
                 M_SetRowColor(chosen, COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
             } else {
-                AsciiText_SetColor(
+                Ascii_SetColor(
                     chosen ? COLOR_ARGB(0x60, 0xff, 0xff, 0xff)
                            : COLOR_ARGB(0x60, 0x80, 0x80, 0x80));
             }
@@ -1665,48 +1665,47 @@ static void M_DrawReplays(const M_MENU *const menu)
                 : m_StageNames[7];
             const VEC3 pos = menu->sprites[0x97 + i].pos;
             if (summary->stages[i + 1]) {
-                AsciiText_AddFormat(
+                Ascii_AddFormat(
                     pos, g_Strings[STRING_MENU_STAGE], name,
                     summary->stage_scores[i + 1]);
             } else {
-                AsciiText_AddFormat(
-                    pos, g_Strings[STRING_MENU_STAGE_EMPTY], name);
+                Ascii_AddFormat(pos, g_Strings[STRING_MENU_STAGE_EMPTY], name);
             }
         }
     }
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_SetHighlight(false);
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetHighlight(false);
 }
 
 static void M_DrawPracticeScores(const M_MENU *const menu)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_SetHighlight(false);
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetHighlight(false);
     VEC3 pos = menu->sprites[0x83].pos;
-    AsciiText_AddString(pos, g_Strings[STRING_PRACTICE_STAGE_HEADER]);
+    Ascii_AddString(pos, g_Strings[STRING_PRACTICE_STAGE_HEADER]);
     pos.y += 16.0f;
     const int32_t shot = gm->run.character * 2 + gm->run.shot_type;
     const int32_t difficulty = g_Settings.difficulty;
     const int32_t cleared = gm->records.clears[shot].with_continues[difficulty];
     for (int32_t i = 0; i < 6; i++) {
-        AsciiText_SetHighlight(i == menu->cursor);
+        Ascii_SetHighlight(i == menu->cursor);
         if (i == menu->cursor) {
-            AsciiText_SetColor(COLOR_WHITE);
+            Ascii_SetColor(COLOR_WHITE);
         } else if (i < cleared) {
-            AsciiText_SetColor(COLOR_ARGB(0xff, 0xa0, 0xa0, 0xa0));
+            Ascii_SetColor(COLOR_ARGB(0xff, 0xa0, 0xa0, 0xa0));
         } else {
-            AsciiText_SetColor(COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
+            Ascii_SetColor(COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
         }
-        AsciiText_AddFormat(
+        Ascii_AddFormat(
             pos, g_Strings[STRING_PRACTICE_SCORE],
             g_Strings[m_PracticeStageNames[i]],
             (int32_t)gm->records.practice[shot][i][difficulty].score,
             (int32_t)gm->records.practice[shot][i][difficulty].play_count);
         pos.y += 16.0f;
     }
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_SetHighlight(false);
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetHighlight(false);
 }
 
 static CHAIN_STATUS M_Draw(void *const arg)

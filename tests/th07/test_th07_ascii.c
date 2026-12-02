@@ -68,7 +68,7 @@ static RESULT M_Start(const char *const case_name, const bool capture)
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     g_Player.pos = (VEC3) { 1000.0f, 1000.0f, 0.0f };
-    return AsciiText_Register();
+    return Ascii_Register();
 }
 
 // Registers, then gives sprite i u0 = i / 1024 and scripts 3 to 7 sprite
@@ -98,7 +98,7 @@ static void M_Setup(const char *const case_name)
         m_Scripts[i] = (ANM_SCRIPT) { m_Instrs, 3, 0x100 + i };
         Anm_SetScriptEntry(i, &m_Scripts[i]);
     }
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Gfx_BeginTick((GFX_COLOR) {});
 }
 
@@ -151,8 +151,8 @@ TEST(initialize_keeps_the_summary_and_resends_its_interrupt)
     g_AsciiText.glyph_width = 11;
     g_AsciiText.summary_interrupt = 3;
     g_AsciiText.boss_marker_blue[2] = true;
-    AsciiText_AddString((VEC3) {}, "A");
-    AsciiText_Initialize();
+    Ascii_AddString((VEC3) {}, "A");
+    Ascii_Initialize();
     CHECK_EQ_INT(g_AsciiText.glyph_width, 14);
     CHECK_EQ_INT(g_AsciiText.string_count, 0);
     CHECK_EQ_INT(g_AsciiText.summary.pending_interrupt, 3);
@@ -167,11 +167,11 @@ TEST(strings_advance_by_glyph_width_and_scale)
     g_AsciiText.scale_x = 2.0f;
     g_AsciiText.scale_y = 0.5f;
     g_AsciiText.glyph_width = 11;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
-    AsciiText_AddString((VEC3) { 100.0f, 50.0f, 0.0f }, "AB C\nD");
+    Ascii_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
+    Ascii_AddString((VEC3) { 100.0f, 50.0f, 0.0f }, "AB C\nD");
     g_AsciiText.highlight_font = true;
-    AsciiText_SetHighlight(true);
-    AsciiText_AddFormat((VEC3) { 10.0f, 20.0f, 0.0f }, "%c", 'A');
+    Ascii_SetHighlight(true);
+    Ascii_AddFormat((VEC3) { 10.0f, 20.0f, 0.0f }, "%c", 'A');
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
     CHECK_EQ_INT(M_Sprite(0), 'A' - 1);
@@ -194,7 +194,7 @@ TEST(strings_advance_by_glyph_width_and_scale)
 TEST(popups_start_in_the_play_area_and_end_after_sixty_frames)
 {
     M_Setup("popup_lifetime");
-    AsciiText_AddPopup(
+    Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, 105, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
     const ASCII_POPUP *const popup = &g_AsciiText.popups[0];
     CHECK(popup->pos.x == 42.0f && popup->pos.y == 36.0f);
@@ -212,7 +212,7 @@ TEST(popups_start_in_the_play_area_and_end_after_sixty_frames)
 TEST(popups_move_and_count_at_the_game_speed)
 {
     M_Setup("popup_speed");
-    AsciiText_AddPopup2((VEC3) {}, -3, COLOR_WHITE);
+    Ascii_AddPopup2((VEC3) {}, -3, COLOR_WHITE);
     const ASCII_POPUP *const popup = &g_AsciiText.popups[0x2d0];
     CHECK_EQ_INT(popup->digits[0], 10);
     g_GameSpeed = 0.5f;
@@ -231,10 +231,10 @@ TEST(popup_slots_wrap)
 {
     M_Setup("popup_slots");
     g_AsciiText.next_popup = 0x2d0;
-    AsciiText_AddPopup((VEC3) {}, 1, 0);
+    Ascii_AddPopup((VEC3) {}, 1, 0);
     CHECK_EQ_INT(g_AsciiText.next_popup, 1);
     g_AsciiText.next_popup2 = 3;
-    AsciiText_AddPopup2((VEC3) {}, 1, 0);
+    Ascii_AddPopup2((VEC3) {}, 1, 0);
     CHECK_EQ_INT(g_AsciiText.next_popup2, 1);
     CHECK(g_AsciiText.popups[0x2d0].active);
     M_Teardown();
@@ -243,11 +243,11 @@ TEST(popup_slots_wrap)
 TEST(popups_fade_near_the_player_and_swap_digits_late)
 {
     M_Setup("popup_draw");
-    AsciiText_AddPopup(
+    Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, 105, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    AsciiText_AddPopup(
+    Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, -1, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    AsciiText_AddPopup(
+    Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, 7, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
     g_AsciiText.popups[1].timer.current = 56;
     g_AsciiText.popups[2].timer.current = 52;
@@ -268,8 +268,8 @@ TEST(popups_fade_near_the_player_and_swap_digits_late)
 TEST(popup_alpha_bounds)
 {
     M_Setup("popup_alpha");
-    AsciiText_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
-    AsciiText_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 3, COLOR_WHITE);
+    Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
+    Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 3, COLOR_WHITE);
     g_AsciiText.popups[1].timer.current = 56;
     g_Player.pos = (VEC3) { 42.75f, 77.75f, 0.0f };
     M_Draw();
@@ -277,13 +277,13 @@ TEST(popup_alpha_bounds)
     CHECK_EQ_INT(M_Sprite(1), 3 + 0x15);
     M_Teardown();
     M_Setup("popup_alpha_near");
-    AsciiText_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
+    Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
     g_Player.pos = (VEC3) { 42.0f, 36.0f, 0.0f };
     M_Draw();
     CHECK_EQ_INT(M_Color(0) >> 24, 0x50);
     M_Teardown();
     M_Setup("popup_alpha_far");
-    AsciiText_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
+    Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
     M_Draw();
     CHECK_EQ_INT(M_Color(0) >> 24, 0xd0);
     M_Teardown();
@@ -422,8 +422,8 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     g_GameManager.mode.in_replay = true;
     g_GameManager.mode.playing = true;
     g_GameManager.mode.replay_fps = 42;
-    AsciiText_SetFrameRate(59.5f);
-    AsciiText_Initialize();
+    Ascii_SetFrameRate(59.5f);
+    Ascii_Initialize();
     g_AsciiText.color = COLOR_ARGB(0xff, 0x10, 0x20, 0x30);
     g_AsciiText.scale_x = 2.0f;
     g_AsciiText.highlight = true;
@@ -442,15 +442,15 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     M_Draw();
     CHECK_EQ_INT(M_Color(8), COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
     g_Settings.show_fps = false;
-    AsciiText_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
+    Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
     Gfx_BeginTick((GFX_COLOR) {});
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     g_Settings.show_fps = true;
     g_AsciiText.hide_frame_rate = true;
-    AsciiText_Initialize();
+    Ascii_Initialize();
     CHECK(g_AsciiText.hide_frame_rate);
-    AsciiText_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
+    Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
     Gfx_BeginTick((GFX_COLOR) {});
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);

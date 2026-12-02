@@ -1092,7 +1092,7 @@ int32_t Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
             continue;
         }
         Item_Spawn(bullet->pos, g_Bullets.clear_item, ITEM_HOMING);
-        AsciiText_AddPopup(
+        Ascii_AddPopup(
             bullet->pos, score,
             score >= max_bonus ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
                                : COLOR_WHITE);

@@ -1,8 +1,7 @@
 #pragma once
 
 // Sets up th07/gui for tests: its files on test sprites, the game state,
-// and stand-ins for the modules it drives. th07_gui_setup.c defines the
-// globals of those modules and the stand-ins.
+// and the fakes of the modules it drives.
 
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_msg_builder.h"
@@ -14,33 +13,6 @@
 
 // The label that the scripts of GuiSetup_WriteAnm show sprite 1 at.
 #define GUI_SETUP_LABEL 5
-
-// Counts the calls into the stand-ins and holds their last arguments.
-typedef struct {
-    int bullets_cleared;
-    int enemies_cleared;
-    int32_t enemy_max_bonus;
-    int32_t enemy_start;
-    int items_collected;
-    int borders_ended;
-    int resaves;
-    int screen_fades;
-    int32_t screen_fade_duration;
-    uint32_t screen_fade_color;
-    int scene_requests;
-    SCENE requested; // SCENE_QUIT before the first request
-} GUI_CALLS;
-
-// Holds what the stand-ins return.
-typedef struct {
-    SCENE scene; // of Scene_GetRequested
-    bool replay_stages[9]; // of Replay_HasStage, during playback
-    int32_t spell_captures;
-    int32_t spell_attempts;
-} GUI_FAKE;
-
-extern GUI_CALLS g_GuiCalls;
-extern GUI_FAKE g_GuiFake;
 
 // Writes the data directory of case_name with the files of stage and msg
 // as its dialogue file. front.anm holds the lines and the nameplates;

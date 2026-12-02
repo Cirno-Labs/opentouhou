@@ -2,7 +2,7 @@
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "th07/anm/private.h"
-#include "th07/ascii/text.h"
+#include "th07/ascii.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"

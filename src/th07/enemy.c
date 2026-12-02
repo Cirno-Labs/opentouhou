@@ -1279,8 +1279,7 @@ static int32_t M_PopBonus(
 {
     const int32_t popped = *bonus;
     Item_Spawn(pos, ITEM_STAR, ITEM_HOMING);
-    AsciiText_AddPopup(
-        pos, popped, popped >= max_bonus ? M_YELLOW : COLOR_WHITE);
+    Ascii_AddPopup(pos, popped, popped >= max_bonus ? M_YELLOW : COLOR_WHITE);
     *bonus += M_CLEAR_BONUS_STEP;
     if (*bonus > max_bonus) {
         *bonus = max_bonus;

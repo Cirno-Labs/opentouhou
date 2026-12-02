@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -29,55 +30,11 @@
 
 #include <string.h>
 
-RNG g_Rng;
-float g_GameSpeed = 1.0f;
-
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
-static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
-static int32_t m_RunTimeAdds;
 static int32_t m_Sounds[SOUND_COUNT];
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    return SCENE_GAME_RESULT;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return m_Requested;
-}
-
-void PlayTime_AddRun(void)
-{
-    m_RunTimeAdds++;
-}
-
-void Player_StartBorder(void)
-{
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return false;
-}
-
-bool Gui_IsMsgSkippable(void)
-{
-    return false;
-}
-
-bool Enemy_IsBossActive(void)
-{
-    return false;
-}
 
 static CHAIN_STATUS M_Input(void *const arg)
 {
@@ -147,8 +104,9 @@ static void M_Setup(const char *const case_name)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
     memset(m_Sounds, 0, sizeof(m_Sounds));
-    m_Requested = SCENE_GAME_RESULT;
-    m_RunTimeAdds = 0;
+    Scene_Request(SCENE_GAME_RESULT);
+    g_Gui.msg.script = -1;
+    fake_PlayTime = (FAKE_PLAY_TIME) {};
     Chain_InitElem(&m_InputElem, M_Input, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
 }
@@ -157,7 +115,7 @@ static void M_Teardown(void)
 {
     Chain_Release();
     Replay_Discard();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     ResultScreen_CloseSaves();
     ReplayFiles_Clear();
     Anm_Shutdown();
@@ -172,7 +130,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_RunCalc();
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
         const int32_t sound = g_SoundEvents.queue[i];
@@ -270,13 +228,13 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
-    CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(58);
-    CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     const RNG expected = M_After(0, 2);
     M_Tick();
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
     CHECK(ResultSaves_GetScoreFile()->data != nullptr);
     M_Teardown();
@@ -292,16 +250,16 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
     M_PressTimes((BUTTONS_SAMPLE) { .down = true }, 5);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(2);
-    CHECK_EQ_INT(m_RunTimeAdds, 2);
+    CHECK_EQ_INT(fake_PlayTime.run_adds, 2);
     M_Run(100);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    CHECK_EQ_INT(m_RunTimeAdds, 3);
+    CHECK_EQ_INT(fake_PlayTime.run_adds, 3);
     M_Run(45);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
-    CHECK_EQ_INT(m_RunTimeAdds, 3);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
+    CHECK_EQ_INT(fake_PlayTime.run_adds, 3);
     M_Teardown();
 }
 
@@ -352,7 +310,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 1);
@@ -417,7 +375,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 0);
@@ -436,7 +394,7 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
@@ -456,7 +414,7 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
     M_Teardown();
 }
@@ -502,7 +460,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     const SAVED_REPLAY *const slot = ResultSaves_GetSlot(1);
     CHECK(slot->valid);
     CHECK_EQ_STR(slot->summary.name, "A       ");
@@ -534,7 +492,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     M_RecordStage();
     g_GameManager.score.value = 6000000;
     g_GameManager.score.shown = 6000000;
-    m_Requested = SCENE_GAME_RESULT;
+    Scene_Request(SCENE_GAME_RESULT);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_EnterName();
     M_PassStatistics();
@@ -570,7 +528,7 @@ TEST(practice_records_a_better_score_and_opens_the_replay_prompt)
     M_Run(80);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     M_Teardown();
 }
 

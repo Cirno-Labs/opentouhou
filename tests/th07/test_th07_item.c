@@ -43,7 +43,7 @@ typedef struct {
     VEC3 pos;
     int32_t value;
     uint32_t color;
-    bool reserved; // AsciiText_AddPopup2
+    bool reserved; // Ascii_AddPopup2
 } M_POPUP;
 
 typedef struct {
@@ -132,14 +132,12 @@ static void M_AddPopup(
     m_PopupCount++;
 }
 
-void AsciiText_AddPopup(
-    const VEC3 pos, const int32_t value, const uint32_t color)
+void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
 {
     M_AddPopup(pos, value, color, false);
 }
 
-void AsciiText_AddPopup2(
-    const VEC3 pos, const int32_t value, const uint32_t color)
+void Ascii_AddPopup2(const VEC3 pos, const int32_t value, const uint32_t color)
 {
     M_AddPopup(pos, value, color, true);
 }

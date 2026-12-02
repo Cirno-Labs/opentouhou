@@ -84,36 +84,36 @@ static void M_DrawStageClear(void)
     if (Translation_HasBaseTsa()) {
         cursor.x = 200.0f - (float)strlen(g_Strings[STRING_CLEAR_STAGE]) * 8.0f;
     }
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
-    AsciiText_AddString(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
+    Ascii_AddString(
         cursor,
         g_Strings
             [gm->run.stage < 6 ? STRING_STAGE_CLEAR_TITLE
                                : STRING_ALL_CLEAR_TITLE]);
     cursor.y += 32.0f;
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_STAGE], gm->run.stage * 1000000);
     cursor.y += 16.0f;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
+    Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_POINT],
         g_Gui.stage_clear.point_items * 50000);
     cursor.y += 16.0f;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
+    Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_GRAZE], g_Gui.stage_clear.graze * 500);
     cursor.y += 16.0f;
-    AsciiText_AddFormat(
+    Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_CHERRY], g_Gui.stage_clear.cherry * 10);
     if (GuiStageClear_CountsLivesAndBombs()) {
         cursor.y += 16.0f;
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
-        AsciiText_AddFormat(
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
+        Ascii_AddFormat(
             cursor, g_Strings[STRING_CLEAR_PLAYER],
             X87_Ftol(gm->player.lives) * 20000000);
         cursor.y += 16.0f;
-        AsciiText_AddFormat(
+        Ascii_AddFormat(
             cursor, g_Strings[STRING_CLEAR_BOMB],
             X87_Ftol(gm->player.bombs) * 4000000);
     }
@@ -123,22 +123,22 @@ static void M_DrawStageClear(void)
         STRING_CLEAR_LUNATIC, STRING_CLEAR_EXTRA,  STRING_CLEAR_PHANTASM,
     };
     if (gm->run.difficulty >= 0 && gm->run.difficulty < 6) {
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        AsciiText_AddString(cursor, g_Strings[ranks[gm->run.difficulty]]);
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+        Ascii_AddString(cursor, g_Strings[ranks[gm->run.difficulty]]);
     }
     cursor.y += 16.0f;
     if (gm->run.difficulty < 4 && !gm->mode.in_practice
         && (gm->run.start_lives == 3 || gm->run.start_lives == 4)) {
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        AsciiText_AddString(
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+        Ascii_AddString(
             cursor,
             g_Strings
                 [gm->run.start_lives == 3 ? STRING_CLEAR_PENALTY_HALF
                                           : STRING_CLEAR_PENALTY_FIFTH]);
         cursor.y += 16.0f;
     }
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_TOTAL], g_Gui.stage_clear.total);
 }
 
@@ -274,13 +274,13 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
              : seconds >= 10 ? 1
              : seconds >= 5  ? 2
                              : 3];
-    AsciiText_SetColor(alpha | timer_color);
+    Ascii_SetColor(alpha | timer_color);
     const int32_t shown_seconds = seconds > 99 ? 99 : seconds;
     if (shown_seconds < 10 && g_Gui.hud.boss_seconds_drawn != seconds) {
         Sound_Queue(SOUND_TIMEOUT);
     }
-    AsciiText_AddFormat((VEC3) { 384.0f, 16.0f, 0.0f }, "%.2d", shown_seconds);
-    AsciiText_SetColor(COLOR_WHITE);
+    Ascii_AddFormat((VEC3) { 384.0f, 16.0f, 0.0f }, "%.2d", shown_seconds);
+    Ascii_SetColor(COLOR_WHITE);
     g_Gui.hud.boss_seconds_drawn = seconds;
 }
 
@@ -355,18 +355,18 @@ static void M_DrawScore(
 {
     VEC3 pos = { 496.0f, y, 0.0f };
     if (score < 100000000) {
-        AsciiText_AddFormat(pos, "%.8d", (int32_t)score);
+        Ascii_AddFormat(pos, "%.8d", (int32_t)score);
         pos.x += 112.0f;
-        AsciiText_AddFormat(pos, "%1d", continues);
+        Ascii_AddFormat(pos, "%1d", continues);
         return;
     }
     g_AsciiText.scale_y = 0.9f;
     g_AsciiText.scale_x = 1.0f;
-    AsciiText_AddFormat(pos, "%.9d", (int32_t)score);
+    Ascii_AddFormat(pos, "%.9d", (int32_t)score);
     // Nine digits 14 wide at the 0.9 scale; the product is one ulp below
     // 113.4f.
     pos.x += 126.0f * 0.9f;
-    AsciiText_AddFormat(pos, "%1d", continues);
+    Ascii_AddFormat(pos, "%1d", continues);
     g_AsciiText.scale_y = 1.0f;
     g_AsciiText.scale_x = 1.0f;
 }
@@ -418,9 +418,9 @@ static void M_DrawHud(void)
     }
     M_DrawScore(64.0f, gm->score.shown, gm->stats.continues_used);
     M_DrawScore(48.0f, gm->score.high, gm->score.high_continues);
-    AsciiText_AddFormat(
+    Ascii_AddFormat(
         (VEC3) { 496.0f, 160.0f, 0.0f }, "%d", gm->player.graze_total);
-    AsciiText_AddFormat(
+    Ascii_AddFormat(
         (VEC3) { 496.0f, 176.0f, 0.0f }, "%d/%d", gm->player.point_items_total,
         gm->player.next_extend_items);
     const int32_t power = X87_Ftol(gm->player.power);
@@ -434,9 +434,9 @@ static void M_DrawHud(void)
             COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff));
     }
     if (power < M_MAX_POWER) {
-        AsciiText_AddFormat((VEC3) { 496.0f, 144.0f, 0.0f }, "%d", power);
+        Ascii_AddFormat((VEC3) { 496.0f, 144.0f, 0.0f }, "%d", power);
     } else {
-        AsciiText_AddString((VEC3) { 496.0f, 144.0f, 0.0f }, "MAX");
+        Ascii_AddString((VEC3) { 496.0f, 144.0f, 0.0f }, "MAX");
     }
 }
 
@@ -450,7 +450,7 @@ static void M_DrawNoticeText(
             pos.x + (float)strlen(base) * advance / 2.0f + offset;
         pos.x = center - (float)strlen(text) * advance / 2.0f;
     }
-    AsciiText_AddString(pos, text);
+    Ascii_AddString(pos, text);
 }
 
 // Draws text at the narrow style of the Border notices.
@@ -461,9 +461,9 @@ static void M_DrawNarrow(
     g_AsciiText.scale_y = 0.9f;
     g_AsciiText.scale_x = 1.0f;
     g_AsciiText.glyph_width = 11;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xe0, 0xb0, 0xff));
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xb0, 0xff));
     M_DrawNoticeText(pos, base, text, offset);
-    AsciiText_SetColor(COLOR_WHITE);
+    Ascii_SetColor(COLOR_WHITE);
     g_AsciiText.scale_y = 1.0f;
     g_AsciiText.scale_x = 1.0f;
     g_AsciiText.glyph_width = 14;
@@ -477,11 +477,11 @@ static void M_DrawNotice(void)
     }
     switch (g_Gui.popups.notice_kind) {
     case GUI_NOTICE_FULL_POWER:
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
         M_DrawNoticeText(
             notice->pos, "Full Power Mode!",
             g_Strings[STRING_NOTICE_FULL_POWER], 8.5f);
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
         break;
     case GUI_NOTICE_BORDER_START:
         M_DrawNarrow(
@@ -489,11 +489,11 @@ static void M_DrawNotice(void)
             g_Strings[STRING_NOTICE_BORDER_START], -11.5f);
         break;
     case GUI_NOTICE_CHERRY_MAX:
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
         M_DrawNoticeText(
             notice->pos, "CherryPoint Max!",
             g_Strings[STRING_NOTICE_CHERRY_MAX], 8.5f);
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
         break;
     case GUI_NOTICE_BORDER_BONUS: {
         char *const text =
@@ -511,15 +511,15 @@ static void M_DrawPopups(void)
 {
     g_AsciiText.in_arena = true;
     if (g_Gui.popups.bonus.shown) {
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
-        AsciiText_AddFormat(
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
+        Ascii_AddFormat(
             g_Gui.popups.bonus.pos, "BONUS %8d", g_Gui.popups.bonus.value);
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
     }
     M_DrawNotice();
     if (g_Gui.popups.spell_bonus.shown) {
         GUI_POPUP *const popup = &g_Gui.popups.spell_bonus;
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
         popup->pos.x =
             (384.0f - (float)strlen("Spell Card Bonus!") * 16.0f) / 2.0f
             + 32.0f;
@@ -533,11 +533,11 @@ static void M_DrawPopups(void)
         popup->pos.x = (384.0f - (float)strlen(buffer) * 32.0f) / 2.0f + 32.0f;
         g_AsciiText.scale_y = 2.0f;
         g_AsciiText.scale_x = 2.0f;
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        AsciiText_AddString(popup->pos, buffer);
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+        Ascii_AddString(popup->pos, buffer);
         g_AsciiText.scale_y = 1.0f;
         g_AsciiText.scale_x = 1.0f;
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
     }
     g_AsciiText.in_arena = false;
 }

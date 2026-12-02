@@ -121,7 +121,7 @@ void Stage_SetTint(const uint32_t color)
     m_Tint = color;
 }
 
-void AsciiText_SetSummaryInterrupt(const int16_t interrupt)
+void Ascii_SetSummaryInterrupt(const int16_t interrupt)
 {
     g_AsciiText.summary.pending_interrupt = interrupt;
     g_AsciiText.summary_interrupt = interrupt;

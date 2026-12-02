@@ -830,12 +830,12 @@ static void M_ResetTargets(void)
     const int16_t interrupt = g_AsciiText.summary_interrupt;
     if (player->pos.y >= 400.0f) {
         if (interrupt != 2 && player->pos.x < 160.0f) {
-            AsciiText_SetSummaryInterrupt(2);
+            Ascii_SetSummaryInterrupt(2);
         } else if (interrupt == 2 && player->pos.x > 160.0f) {
-            AsciiText_SetSummaryInterrupt(3);
+            Ascii_SetSummaryInterrupt(3);
         }
     } else if (interrupt == 2) {
-        AsciiText_SetSummaryInterrupt(3);
+        Ascii_SetSummaryInterrupt(3);
     }
 }
 
@@ -967,7 +967,7 @@ static RESULT M_Added(void *const arg)
     player->move.speed_scale_x = 1.0f;
     player->state.bomb_window = player->shot_type.bomb_window;
     if (!M_KeepsSprites()) {
-        AsciiText_SetSummaryInterrupt(1);
+        Ascii_SetSummaryInterrupt(1);
     }
     for (int32_t i = 0; i < M_BOSS_MARKERS; i++) {
         g_AsciiText.boss_markers[i].pending_interrupt = 2;
@@ -984,7 +984,7 @@ static void M_Deleted(void *const arg)
 {
     if (!M_KeepsSprites()) {
         Anm_Release(M_ANM_SLOT);
-        AsciiText_SetSummaryInterrupt(99);
+        Ascii_SetSummaryInterrupt(99);
         for (int32_t i = 0; i < M_BOSS_MARKERS; i++) {
             g_AsciiText.boss_markers[i].pending_interrupt = 99;
         }

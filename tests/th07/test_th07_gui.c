@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_gui_setup.h"
 #include "tests/th07/th07_msg_builder.h"
@@ -132,7 +133,7 @@ static void M_Open(const char *const case_name, const int32_t stage)
         Result_Log(Anm_Load(M_TEXT_SLOT, "data/text.anm", 0), LOG_LEVEL_ERROR));
     g_GameManager.camera.viewport =
         (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
-    AsciiText_Initialize();
+    Ascii_Initialize();
 }
 
 static void M_SetUp(const char *const case_name, const int32_t stage)
@@ -143,7 +144,7 @@ static void M_SetUp(const char *const case_name, const int32_t stage)
 
 static void M_TearDown(void)
 {
-    AsciiText_Initialize();
+    Ascii_Initialize();
     GuiSetup_TearDown();
 }
 
@@ -151,7 +152,7 @@ static void M_TearDown(void)
 static void M_Draw(void)
 {
     Gfx_BeginTick((GFX_COLOR) {});
-    AsciiText_Initialize();
+    Ascii_Initialize();
     CHECK(GuiDraw_Frame() == CHAIN_CONTINUE);
     Gfx_EndTick();
 }
@@ -431,8 +432,8 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     Gui_ShowSpellCardName(-1, "Moon Sign");
     GuiSetup_Run(1);
     CHECK(g_Gui.banners.spell_name.shown);
-    g_GuiFake.spell_captures = 12;
-    g_GuiFake.spell_attempts = 5;
+    fake_ResultRecords.captures = 12;
+    fake_ResultRecords.attempts = 5;
     g_Gui.banners.spell_score_bar.pos = (VEC3) { 200.0f, 100.0f, 0.0f };
     ANM_VM *const digit = &g_Gui.banners.spell_score_digit;
     const int32_t sprite = digit->sprite;
@@ -451,7 +452,7 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 6);
     CHECK_EQ_INT(digit->sprite, sprite);
     // A count of 99 or more shows 99.
-    g_GuiFake.spell_attempts = 150;
+    fake_ResultRecords.attempts = 150;
     M_Draw();
     CHECK(digit->sprite_data == Anm_GetSpriteEntry(M_SCORE_DIGIT_SPRITE + 9));
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 7);
@@ -688,7 +689,7 @@ TEST(the_last_stages_count_the_lives_and_the_bombs)
         CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
         g_GameManager.mode.in_practice = cases[i].practice;
         g_GameManager.mode.in_replay = cases[i].replay;
-        g_GuiFake.replay_stages[cases[i].replay_stage] = true;
+        fake_Replay.has_stage[cases[i].replay_stage] = true;
         CHECK(GuiStageClear_CountsLivesAndBombs() == cases[i].counts);
         g_GameManager.player.lives = 2.0f;
         g_GameManager.player.bombs = 3.0f;
@@ -711,7 +712,7 @@ TEST(the_last_stages_count_the_lives_and_the_bombs)
 static void M_GoToNextStage(const char *const case_name, const SCENE scene)
 {
     M_SetUp(case_name, 1);
-    g_GuiFake.scene = scene;
+    fake_Scene.requested = scene;
     Gui_Remove();
     g_GameManager.run.stage = 2;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -781,7 +782,7 @@ TEST(the_three_keep_scenes_keep_the_interface)
         Gui_StartMsg(0);
         g_Gui.stage_clear.total = 9;
         g_Gui.hud.sprites[0].pos.x = 7.0f;
-        g_GuiFake.scene = scenes[i];
+        fake_Scene.requested = scenes[i];
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) != nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) != nullptr);
@@ -808,7 +809,7 @@ TEST(other_scenes_release_the_interface)
     for (size_t i = 0; i < sizeof(scenes) / sizeof(scenes[0]); i++) {
         M_SetUp("release_scenes", 1);
         Gui_StartMsg(0);
-        g_GuiFake.scene = scenes[i];
+        fake_Scene.requested = scenes[i];
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) == nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) == nullptr);

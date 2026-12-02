@@ -2,21 +2,16 @@
 
 #include "tests/gfx_recorder.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
 #include "th07/bullet.h"
 #include "th07/buttons.h"
-#include "th07/enemy.h"
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
-#include "th07/item.h"
-#include "th07/player.h"
-#include "th07/replay.h"
-#include "th07/screen_effect.h"
-#include "th07/screens/result/records.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -32,80 +27,21 @@
 #define M_STOP_OP 20
 #define M_LABEL_OP 21
 
-RNG g_Rng;
-float g_GameSpeed;
-PLAYER g_Player;
-STAGE g_Stage;
-BULLET_MANAGER g_Bullets;
-ENEMY_MANAGER g_Enemies;
-GUI_CALLS g_GuiCalls;
-GUI_FAKE g_GuiFake;
-
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
 
-void Bullet_ClearAllToItems(void)
-{
-    g_GuiCalls.bullets_cleared++;
-}
-
-int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
-{
-    g_GuiCalls.enemies_cleared++;
-    g_GuiCalls.enemy_max_bonus = max_bonus;
-    g_GuiCalls.enemy_start = start;
-    return 0;
-}
-
-void Item_CollectAll(void)
-{
-    g_GuiCalls.items_collected++;
-}
-
-void Player_EndBorder(void)
-{
-    g_GuiCalls.borders_ended++;
-}
-
-bool Replay_HasStage(const int32_t stage)
-{
-    return g_GameManager.mode.in_replay && g_GuiFake.replay_stages[stage];
-}
-
-void Replay_ResaveIfScoreChanged(void)
-{
-    g_GuiCalls.resaves++;
-}
-
-void ResultScreen_GetSpellCardRecord(
-    const int32_t index, int32_t *const captures, int32_t *const attempts)
-{
-    *captures = g_GuiFake.spell_captures;
-    *attempts = g_GuiFake.spell_attempts;
-}
-
-void ScreenEffect_FadeOutScreen(const int32_t duration, const uint32_t color)
-{
-    g_GuiCalls.screen_fades++;
-    g_GuiCalls.screen_fade_duration = duration;
-    g_GuiCalls.screen_fade_color = color;
-}
-
-void Scene_Request(const SCENE scene)
-{
-    g_GuiCalls.scene_requests++;
-    g_GuiCalls.requested = scene;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return g_GuiFake.scene;
-}
-
 static void M_ClearCalls(void)
 {
-    memset(&g_GuiCalls, 0, sizeof(g_GuiCalls));
-    g_GuiCalls.requested = SCENE_QUIT;
+    fake_Bullet.clear_to_items_count = 0;
+    fake_Enemy.clear_count = 0;
+    fake_Enemy.clear_max_bonus = 0;
+    fake_Enemy.clear_start = 0;
+    fake_Item.collect_all_count = 0;
+    fake_Player.border_ends = 0;
+    fake_Replay.resave_count = 0;
+    memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
+    fake_Scene.request_count = 0;
+    fake_Scene.last_request = SCENE_QUIT;
 }
 
 ANM_BUILDER_ANM *GuiSetup_AddAnm(ANM_BUILDER *const builder)
@@ -200,9 +136,16 @@ void GuiSetup_Start(const int32_t stage)
     ASSERT(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
+    memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_Enemy, 0, sizeof(fake_Enemy));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_Replay, 0, sizeof(fake_Replay));
+    memset(&fake_ResultRecords, 0, sizeof(fake_ResultRecords));
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    fake_Scene.scene = SCENE_GAMEPLAY;
+    fake_Scene.requested = SCENE_GAMEPLAY;
     M_ClearCalls();
-    memset(&g_GuiFake, 0, sizeof(g_GuiFake));
-    g_GuiFake.scene = SCENE_GAMEPLAY;
     GameManager_Create(&g_GameManager);
     g_GameManager.run.stage = stage;
     g_GameManager.run.difficulty = 1;

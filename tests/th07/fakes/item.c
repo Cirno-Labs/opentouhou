@@ -1,0 +1,53 @@
+// Implements th07/item.h: records the spawns and the calls in fake_Item and
+// keeps no items.
+#include "th07/item.h"
+
+#include "tests/th07/fakes/fake.h"
+
+#include "core/base/utils.h"
+
+FAKE_ITEM fake_Item;
+
+static ITEM m_Items[ITEM_COUNT];
+
+const ITEM *Item_GetSlots(void)
+{
+    return m_Items;
+}
+
+void Item_Reset(void)
+{
+    fake_Item.reset_count++;
+}
+
+void Item_Update(void)
+{
+    fake_Item.update_count++;
+    if (fake_Item.on_update != nullptr) {
+        fake_Item.on_update();
+    }
+}
+
+void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
+{
+    const int32_t index = MIN(fake_Item.spawn_count, FAKE_MAX_CALLS - 1);
+    fake_Item.spawns[index] = (FAKE_ITEM_SPAWN) { pos, type, state };
+    fake_Item.spawn_count++;
+}
+
+void Item_CollectAll(void)
+{
+    fake_Item.collect_all_count++;
+}
+
+void Item_DropPulled(void)
+{
+    fake_Item.drop_pulled_count++;
+}
+
+void Item_Draw(void)
+{
+    if (fake_Item.on_draw != nullptr) {
+        fake_Item.on_draw();
+    }
+}
