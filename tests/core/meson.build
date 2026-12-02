@@ -531,7 +531,10 @@ if build_games
     dependencies: [sdl3, avcodec, avutil, swscale, cc_libm],
   )
 
-  foreach variant : [['core/text', 'test_text', []], ['core/text/ms_gothic', 'test_text_ms', ['-DTEST_MS_GOTHIC']]]
+  foreach variant : [
+    ['core/text', 'test_text', []],
+    ['core/text/ms_gothic', 'test_text_ms', ['-DTEST_MS_GOTHIC']],
+  ]
     test(
       variant[0],
       executable(

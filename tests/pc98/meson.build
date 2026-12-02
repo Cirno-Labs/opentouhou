@@ -1,4 +1,27 @@
-foreach part : ['mdrv_data', 'mdrv', 'pmd', 'opna', 'vsync', 'master_rng', 'math16', 'bfnt', 'logo1', 'pf', 'pi', 'sprite_sheet', 'pmd_data', 'pmd_effect', 'pmd_effect_stream', 'pmd_fm', 'pmd_lfo', 'pmd_part', 'pmd_pitch', 'pmd_ssg', 'pmd_drums', 'pmd_sequence']
+foreach part : [
+  'mdrv_data',
+  'mdrv',
+  'pmd',
+  'opna',
+  'vsync',
+  'master_rng',
+  'math16',
+  'bfnt',
+  'logo1',
+  'pf',
+  'pi',
+  'sprite_sheet',
+  'pmd_data',
+  'pmd_effect',
+  'pmd_effect_stream',
+  'pmd_fm',
+  'pmd_lfo',
+  'pmd_part',
+  'pmd_pitch',
+  'pmd_ssg',
+  'pmd_drums',
+  'pmd_sequence',
+]
   test(
     'pc98/' + part,
     executable(
@@ -6,7 +29,8 @@ foreach part : ['mdrv_data', 'mdrv', 'pmd', 'opna', 'vsync', 'master_rng', 'math
       'test_pc98_' + part + '.c',
       implicit_include_directories: false,
       link_with: test_lib,
-      dependencies: [pc98_dep, test_deps] + (part in ['mdrv_data', 'sprite_sheet', 'pmd_data'] ? [sdl3] : []),
+      dependencies: [pc98_dep, test_deps]
+        + (part in ['mdrv_data', 'sprite_sheet', 'pmd_data'] ? [sdl3] : []),
     ),
     suite: 'unit',
     env: {'TEST_DIR': tests_tmp / 'pc98' / part},
