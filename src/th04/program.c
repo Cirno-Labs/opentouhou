@@ -1,6 +1,7 @@
 #include "th04/program.h"
 
 #include "th04/assets/data.h"
+#include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/present.h"
 #include "th04/display/text.h"
@@ -10,6 +11,8 @@
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
+
+#include "core/audio/device.h"
 
 #include <string.h>
 
@@ -22,6 +25,7 @@ static SESSION m_Session;
 static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
 static bool m_Initialized;
+static uint64_t m_HostTicks;
 
 static RESULT M_Init(void)
 {
@@ -32,6 +36,13 @@ static RESULT M_Init(void)
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
     MUST(Data_MountArchives(Shell_GetFiles()));
+    MUST(Audio_InitDriver(
+        Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
+    const RESULT sound = Audio_BeginProcess(PROGRAM_OPENING, &g_Settings);
+    if (!IS_OK(sound)) {
+        Audio_ShutdownDriver();
+        return sound;
+    }
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Palette_Init();
@@ -40,12 +51,14 @@ static RESULT M_Init(void)
     if (!IS_OK(presentation)) {
         Text_ShutdownRam();
         Video_Shutdown();
+        Audio_ShutdownDriver();
         return presentation;
     }
     Session_Init(&m_Session, &g_Settings);
     Wait_Init(&m_Clock);
     Wait_Begin(&m_Clock, 0);
     memset(&m_Input, 0, sizeof(m_Input));
+    m_HostTicks = 0;
     m_Initialized = true;
     LOG_INFO("TH04 host initialized; title and gameplay are not implemented");
     return OK;
@@ -53,6 +66,12 @@ static RESULT M_Init(void)
 
 static bool M_Tick(const void *const input)
 {
+    m_HostTicks++;
+    const uint64_t elapsed = m_HostTicks / 60 * UINT64_C(1000000000)
+        + m_HostTicks % 60 * UINT64_C(1000000000) / 60;
+    if (!Result_Log(Audio_Advance(elapsed), LOG_LEVEL_ERROR)) {
+        return false;
+    }
     Input_Reset(&m_Input, input);
     const bool edge = Wait_HostTick(&m_Clock);
     if (edge) {
@@ -69,6 +88,7 @@ static void M_Shutdown(void)
     if (m_Initialized) {
         Wait_End(&m_Clock);
         Session_EndOpening(&m_Session);
+        Audio_ShutdownDriver();
         Present_Shutdown();
         Text_ShutdownRam();
         Video_Shutdown();

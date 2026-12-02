@@ -10,6 +10,7 @@ th04_lib = static_library(
   'effects.c',
   'transition.c',
   'beeper.c',
+  'audio.c',
   'display/draw.c',
   'display/text.c',
   'display/patterns.c',
