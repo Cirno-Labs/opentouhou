@@ -45,3 +45,15 @@ test(
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th04' / 'archives'},
 )
+
+test(
+  'th04/images',
+  executable(
+    'test_th04_images', 'test_th04_images.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th04_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th04' / 'images'},
+)

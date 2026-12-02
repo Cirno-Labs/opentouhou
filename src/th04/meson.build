@@ -7,6 +7,8 @@ th04_lib = static_library(
   'wait.c',
   'hooks.c',
   'assets/data.c',
+  'assets/pictures.c',
+  'assets/sprites.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],
