@@ -13,7 +13,7 @@ Differences from the original
 The program plays as the original game does, and your scores keep the
 format of the original. Beyond the original, it has:
 
-- Native programs for Windows, Linux and macOS, with no PC-98
+- Native packages for Windows, Linux and macOS, with no PC-98
   emulator.
 - The game data read from the game folder, a zip of it, or a PC-98
   hard disk image.
@@ -25,6 +25,7 @@ format of the original. Beyond the original, it has:
 - Portable mode, and --user-dir to keep your files in another folder.
 - The bundled Shinonome 16 font for the text of the PC-98 font ROM, or
   your own dump of the ROM.
+- Updates through othpatch.
 - A message box when the game cannot start, and a log of the last
   start.
 
@@ -44,19 +45,35 @@ The program has no MIDI output: choose FM music to hear music.
 Installing
 ----------
 
-Keep the original game files together in one folder. Put the program
-beside them, next to 夢時空1.DAT and 夢時空2.DAT: oth03.exe on Windows,
-or oth03 on Linux and macOS.
+Keep the original game files together in one folder. Put the files of
+the package beside them, next to 夢時空1.DAT and 夢時空2.DAT:
+
+- Windows: oth03.exe and othpatch.exe
+- Linux: oth03.AppImage and othpatch. If they do not start, make them
+  executable.
+- macOS: oth03.app and othpatch
 
 Then start the program. It keeps new settings and scores in your user
-folder and reads the original game files without changing them.
+folder and reads the original game files without changing them. Keep
+othpatch beside the program, under its supplied name.
 
-In the commands below, use oth03.exe on Windows or ./oth03 on Linux and
-macOS.
+In the commands below, use oth03.exe and othpatch.exe on Windows,
+./oth03.AppImage and ./othpatch on Linux, or ./othpatch on macOS.
+
+On macOS, the program has no developer signature, and macOS runs a
+downloaded program from a temporary copy that cannot see the files
+beside it. Before the first start, open Terminal in the game folder
+and type:
+
+    xattr -dr com.apple.quarantine oth03.app othpatch
 
 To keep the program in a different folder, give it the game folder:
 
     oth03 --data <folder of the game>
+
+On macOS, the program inside oth03.app takes the arguments:
+
+    oth03.app/Contents/MacOS/oth03 --data <folder of the game>
 
 --data also takes a zip of the game folder, or a PC-98 hard disk image
 (.hdi), bare or in a zip. The program reads these without unpacking
@@ -71,6 +88,9 @@ your own font ROM dump, put it in opentouhou/fonts/ in the game
 folder: FONT.ROM as T98Tools makes it, or NEC.BMP, ANEX86.BMP or
 FREECG98.BMP in Anex86's format. The program takes the first that it
 finds, in that order.
+
+The package also includes oth03_readme.txt and oth03_licenses.txt.
+Their names keep them separate from the original game's documents.
 
 
 Your files
@@ -176,6 +196,26 @@ The Options menu changes the [game] settings.
 - [screenshot] resolution: native or window, native by default.
   format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
   default.
+
+
+Updates
+-------
+
+Keep othpatch beside the game, under its supplied name. Each run
+checks for newer releases of the games beside it and of othpatch,
+and asks before installing them:
+
+    othpatch
+
+To accept available updates without a question:
+
+    othpatch --update
+
+Development builds are never replaced by release updates. Updates
+keep your settings and scores. For folder details or all arguments:
+
+    othpatch --verbose
+    othpatch --help
 
 
 Credits

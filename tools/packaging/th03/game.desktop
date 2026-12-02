@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 3: Phantasmagoria of Dim.Dream
+Name[ja]=東方夢時空 ~ Phantasmagoria of Dim.Dream
+Comment=Play Touhou 3 with your original game data
+Exec=oth03
+Icon=th03
+Categories=Game;ArcadeGame;
+Terminal=false
