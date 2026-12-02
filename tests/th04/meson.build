@@ -8,3 +8,21 @@ test(
   ),
   suite: 'unit',
 )
+
+foreach name : [
+  'session',
+
+  'random',
+
+]
+  test(
+    'th04/' + name,
+    executable(
+      'test_th04_' + name, 'test_th04_' + name + '.c',
+      implicit_include_directories: false,
+      link_with: [test_lib, th04_lib],
+      dependencies: [pc98_dep, test_deps],
+    ),
+    suite: 'unit',
+  )
+endforeach
