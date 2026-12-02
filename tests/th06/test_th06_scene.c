@@ -29,7 +29,7 @@ static const char *const m_AnmFiles[] = {
     "data/slpl01b.anm",  "data/replay00.anm",
 };
 
-static const TH06_INPUT m_NoInput;
+static const BUTTONS_SAMPLE m_NoInput;
 static char *m_Directory;
 static int32_t m_Registers;
 static SCENE m_RegisterScene;
@@ -119,7 +119,7 @@ static bool M_TitleRuns(void)
 }
 
 // Runs a tick within a frame, as the shell does.
-static bool M_Tick(const TH06_INPUT *const input)
+static bool M_Tick(const BUTTONS_SAMPLE *const input)
 {
     Gfx_BeginTick((GFX_COLOR) {});
     const bool running = Game_Tick(input);
@@ -203,7 +203,7 @@ TEST(a_switch_clears_the_buttons)
     M_Setup("buttons");
     M_Tick(&m_NoInput); // boot to title
 
-    TH06_INPUT input = {};
+    BUTTONS_SAMPLE input = {};
     input.shoot = true;
     M_Tick(&input); // no switch this calc
     CHECK(g_Buttons.held.shoot);

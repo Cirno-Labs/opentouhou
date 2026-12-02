@@ -14,7 +14,7 @@
 #include "stg/note.h"
 
 RNG g_Rng;
-TH06_INPUT g_Input;
+BUTTONS_SAMPLE g_Input;
 
 RESULT Game_Init(void)
 {
@@ -29,7 +29,7 @@ RESULT Game_Init(void)
     return AsciiText_Register();
 }
 
-bool Game_Tick(const TH06_INPUT *const input)
+bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     g_Input = *input;
     float tick_rate;

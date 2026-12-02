@@ -7,7 +7,7 @@
 // 1.02h executable, or 0 where it is not known yet. text is the UTF-8
 // default. A replacement of a format string keeps its conversions.
 // stg/translation replaces the entries with the translations of patches.
-#define TH06_STRINGS(X)                                                        \
+#define STRINGS(X)                                                             \
     X(SPELL_BONUS_NOTICE, 0x46a7f8, "Spell Card Bonus!")                       \
     X(ASCII_BONUS_FORMAT, 0x46a828, "BONUS %8d")                               \
     X(SHOT_NAME_REIMU_A, 0x46bb98, "博麗 霊夢 (霊)")                           \
@@ -65,11 +65,13 @@
     X(BOMB_NAME_MARISA_A, 0x46a420, "魔符「スターダストレヴァリエ」")          \
     X(BOMB_NAME_MARISA_B, 0x46a450, "恋符「マスタースパーク」")
 
-#define TH06_STRING_ID(id_, address_, text_) STRING_##id_,
+#define M_STRING_ID(id_, address_, text_) STRING_##id_,
 
 typedef enum {
-    TH06_STRINGS(TH06_STRING_ID) STRING_COUNT,
+    STRINGS(M_STRING_ID) STRING_COUNT,
 } STRING;
+
+#undef M_STRING_ID
 
 extern const char *g_Strings[STRING_COUNT];
 

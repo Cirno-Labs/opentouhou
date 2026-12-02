@@ -8,7 +8,7 @@
 // the stick, with their default bindings on the keyboard, a gamepad and a
 // joystick.
 // clang-format off
-#define TH06_ACTIONS(BUTTON, STICK)                                                                                                   \
+#define BUTTONS_ACTIONS(BUTTON, STICK)                                                                                                   \
     BUTTON(shoot,        0x1,    "z",                                   "south",                        "joy_button_0")               \
     BUTTON(bomb,         0x2,    "x",                                   "east",                         "joy_button_1")               \
     BUTTON(focus,        0x4,    "left_shift, right_shift",             "west",                         "joy_button_2")               \
@@ -26,38 +26,38 @@
 // clang-format on
 
 typedef struct {
-#define TH06_BUTTON_FIELD(field_, ...) bool field_;
-#define TH06_STICK_FIELD(field_, ...)                                          \
+#define M_BUTTON_FIELD(field_, ...) bool field_;
+#define M_STICK_FIELD(field_, ...)                                             \
     float field_##_x;                                                          \
     float field_##_y;
-    TH06_ACTIONS(TH06_BUTTON_FIELD, TH06_STICK_FIELD)
-#undef TH06_BUTTON_FIELD
-#undef TH06_STICK_FIELD
-} TH06_INPUT;
+    BUTTONS_ACTIONS(M_BUTTON_FIELD, M_STICK_FIELD)
+#undef M_BUTTON_FIELD
+#undef M_STICK_FIELD
+} BUTTONS_SAMPLE;
 
 // The index of each action in the input schema, for Shell_GetBindings.
 typedef enum {
-#define TH06_ACTION_INDEX(field_, ...) TH06_ACTION_##field_,
-    TH06_ACTIONS(TH06_ACTION_INDEX, TH06_ACTION_INDEX)
-#undef TH06_ACTION_INDEX
-} TH06_ACTION;
+#define M_ACTION_INDEX(field_, ...) BUTTONS_ACTION_##field_,
+    BUTTONS_ACTIONS(M_ACTION_INDEX, M_ACTION_INDEX)
+#undef M_ACTION_INDEX
+} BUTTONS_ACTION;
 
 // Holds each button's bit in the button word, and the masks that menus
 // share: ok confirms a choice, cancel backs out and any is every button.
 // recorded holds the buttons that a replay stores.
 typedef enum {
-#define TH06_BUTTON_MASK(field_, mask_, ...) TH06_BUTTON_##field_ = mask_,
-#define TH06_STICK_MASK(...)
-    TH06_ACTIONS(TH06_BUTTON_MASK, TH06_STICK_MASK)
-#undef TH06_BUTTON_MASK
-#undef TH06_STICK_MASK
-        TH06_BUTTON_ok = TH06_BUTTON_shoot | TH06_BUTTON_confirm,
-    TH06_BUTTON_cancel = TH06_BUTTON_bomb | TH06_BUTTON_menu,
-    TH06_BUTTON_any = 0xffff,
-    TH06_BUTTON_recorded = TH06_BUTTON_shoot | TH06_BUTTON_bomb
-        | TH06_BUTTON_focus | TH06_BUTTON_up | TH06_BUTTON_down
-        | TH06_BUTTON_left | TH06_BUTTON_right | TH06_BUTTON_skip,
-} TH06_BUTTON;
+#define M_BUTTON_MASK(field_, mask_, ...) BUTTONS_MASK_##field_ = mask_,
+#define M_STICK_MASK(...)
+    BUTTONS_ACTIONS(M_BUTTON_MASK, M_STICK_MASK)
+#undef M_BUTTON_MASK
+#undef M_STICK_MASK
+        BUTTONS_MASK_ok = BUTTONS_MASK_shoot | BUTTONS_MASK_confirm,
+    BUTTONS_MASK_cancel = BUTTONS_MASK_bomb | BUTTONS_MASK_menu,
+    BUTTONS_MASK_any = 0xffff,
+    BUTTONS_MASK_recorded = BUTTONS_MASK_shoot | BUTTONS_MASK_bomb
+        | BUTTONS_MASK_focus | BUTTONS_MASK_up | BUTTONS_MASK_down
+        | BUTTONS_MASK_left | BUTTONS_MASK_right | BUTTONS_MASK_skip,
+} BUTTONS_MASK;
 
 extern const INPUT_SCHEMA g_InputSchema;
 
@@ -65,9 +65,9 @@ extern const INPUT_SCHEMA g_InputSchema;
 // input: what is down, what is new this calc and what counts as held
 // for a menu repeat.
 typedef struct {
-    TH06_INPUT held; // down this calc
-    TH06_INPUT pressed; // down this calc, up the calc before
-    TH06_INPUT repeated; // pressed, or held on a calc that repeats
+    BUTTONS_SAMPLE held; // down this calc
+    BUTTONS_SAMPLE pressed; // down this calc, up the calc before
+    BUTTONS_SAMPLE repeated; // pressed, or held on a calc that repeats
     uint16_t word;
     uint16_t previous_word;
     int32_t held_frames;
@@ -89,7 +89,7 @@ void Buttons_ReadSharedFocus(void);
 
 // Reads input into the word of this calc, with the focus of shared_focus
 // from Shell_GetDeviceInput.
-void Buttons_Update(const TH06_INPUT *input);
+void Buttons_Update(const BUTTONS_SAMPLE *input);
 
 // Replaces the gameplay bits with replay_word and repeats the input
 // update against the previous word saved by Buttons_Update.
@@ -107,5 +107,5 @@ bool Buttons_Repeated(uint16_t mask);
 void Buttons_Clear(void);
 
 // Converts to and from the button word that replays store.
-uint16_t Buttons_ToWord(const TH06_INPUT *input);
-TH06_INPUT Buttons_FromWord(uint16_t word);
+uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *input);
+BUTTONS_SAMPLE Buttons_FromWord(uint16_t word);

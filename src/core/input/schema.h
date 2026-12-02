@@ -17,18 +17,19 @@
 //     bool left;
 //     float move_x;
 //     float move_y;
-// } TH06_INPUT;
+// } BUTTONS_SAMPLE;
 //
 // static const INPUT_ACTION m_Actions[] = {
-//     INPUT_BUTTON(TH06_INPUT, shoot, "z", "south", "joy_button_0"),
-//     INPUT_BUTTON(TH06_INPUT, left, "left, keypad_4",
+//     INPUT_BUTTON(BUTTONS_SAMPLE, shoot, "z", "south", "joy_button_0"),
+//     INPUT_BUTTON(BUTTONS_SAMPLE, left, "left, keypad_4",
 //         "dpad_left, left_stick_left", "joy_hat_left"),
-//     INPUT_STICK(TH06_INPUT, move, "left_stick", "joy_axis_0, joy_axis_1"),
+//     INPUT_STICK(BUTTONS_SAMPLE, move, "left_stick", "joy_axis_0,
+//     joy_axis_1"),
 // };
 // static const INPUT_SCHEMA m_Schema =
-//     INPUT_SCHEMA_OF(TH06_INPUT, m_Actions, 1);
+//     INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
 //
-// TH06_INPUT input;
+// BUTTONS_SAMPLE input;
 // Input_Update(state, &input);
 // if (input.shoot) { ... }
 

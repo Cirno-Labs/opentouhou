@@ -19,7 +19,7 @@ MACRO_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 def is_function(lines: list[str], index: int) -> bool:
     """Return whether the top-level statement at index declares or defines
     a function, rather than a bare macro invocation such as an attribute
-    (PRINTF_FORMAT(2, 3)) or an X-macro list (TH06_ACTIONS(BUTTON, STICK))."""
+    (PRINTF_FORMAT(2, 3)) or an X-macro list (BUTTONS_ACTIONS(BUTTON, STICK))."""
     line = lines[index]
     if not line or line[0].isspace() or line.startswith(NOT_FUNCTIONS):
         return False
