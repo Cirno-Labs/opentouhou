@@ -77,6 +77,13 @@ LAYERS = {
         "replay/dosbox/",
         "replay/th03/",
     ],
+    "replay/th04": [
+        *PC98_GAME,
+        "th04/",
+        "replay/harness/",
+        "replay/dosbox/",
+        "replay/th04/",
+    ],
     "replay/th06": [
         *GAME,
         "th06/",

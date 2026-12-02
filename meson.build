@@ -256,6 +256,13 @@ if build_games
       win_subsystem: 'console',
     )
     executable(
+      'th04native', 'replay/th04/native_port.c',
+      implicit_include_directories: false,
+      link_with: [th04_main_lib, th04_harness_lib, th04_lib, harness_native_lib, harness_lib, builtin_libs['th04']],
+      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
+    executable(
       'th06native',
       'replay/th06/native_port.c',
       implicit_include_directories: false,
@@ -377,6 +384,23 @@ if build_games
         name_prefix: '',
         implicit_include_directories: false,
         link_with: [th03_harness_lib, harness_dosbox_lib, harness_lib],
+        link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
+        link_depends: dosbox_export,
+        dependencies: dosbox_deps + [pc98_dep],
+      )
+      executable(
+        'th04dosbox',
+        'replay/dosbox/launch.c',
+        'replay/th04/dosbox_main.c',
+        implicit_include_directories: false,
+        link_with: [harness_lib],
+        dependencies: dosbox_deps,
+      )
+      shared_library(
+        'th04dosbox', 'replay/th04/dosbox_port.c',
+        name_prefix: '',
+        implicit_include_directories: false,
+        link_with: [th04_harness_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
         dependencies: dosbox_deps + [pc98_dep],

@@ -1,0 +1,24 @@
+#include "replay/dosbox/dosbox.h"
+
+#include "core/base/utils.h"
+
+int main(int argc, char **argv)
+{
+    static const DOSBOX_FILE files[] = {
+        { nullptr, "203551f70917389ac608836f9e202468ebea1a4f" },
+    };
+    static const char *const commands[] = {
+        "IMGMOUNT D C:\\" DOSBOX_IMAGE_FILE " -t hdd -fs fat -o cow",
+        "D:",
+        "CD \\TOUHOU\\GENSO",
+        "OP.EXE",
+    };
+    const DOSBOX_PROGRAM program = {
+        .files = files,
+        .file_count = ARRAY_SIZE(files),
+        .commands = commands,
+        .command_count = ARRAY_SIZE(commands),
+        .library = "th04dosbox.so",
+    };
+    return Dosbox_Launch(&program, argc, argv);
+}
