@@ -90,7 +90,8 @@ th07_tests = {
       'sources': th07_data + ['../../src/th07/play_time.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th07/ascii_menu': {
+    'th07/screens/pause': {
+      'part': 'th07_pause',
       'sources': th07_data + ['../../src/th07/play_time.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },

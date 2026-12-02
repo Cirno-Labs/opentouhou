@@ -2,13 +2,13 @@
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "th07/anm/private.h"
-#include "th07/ascii/pause_menu.h"
 #include "th07/ascii/text.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/scene.h"
+#include "th07/screens/pause.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -95,7 +95,7 @@ static void M_Press(const uint16_t mask)
 static PAUSE_MENU *M_Pause(const int32_t state, const int32_t frames)
 {
     PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     menu->state = state;
     menu->state_frames = frames;
     return menu;
@@ -104,7 +104,7 @@ static PAUSE_MENU *M_Pause(const int32_t state, const int32_t frames)
 static void M_PauseFrames(PAUSE_MENU *const menu, const int32_t count)
 {
     for (int32_t i = 0; i < count; i++) {
-        PauseMenu_Update(menu);
+        Pause_Update(menu);
     }
 }
 
@@ -113,10 +113,10 @@ TEST(pause_opens_ten_lines_and_runs_resume_at_once)
     M_Setup();
     g_GameManager.run.difficulty = 2;
     PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
     CHECK_EQ_INT(menu->state_frames, 1);
-    for (int32_t i = 0; i < ASCII_PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         CHECK_EQ_INT(menu->sprites[i].script_index, 0xfe + i);
         CHECK_EQ_INT(menu->sprites[i].int_vars[0], i < 4 ? 1 : 0);
     }
@@ -137,7 +137,7 @@ TEST(pause_keeps_the_practice_and_score_lines_when_they_apply)
     M_Setup();
     g_GameManager.mode.in_practice = true;
     g_GameManager.run.score_disabled = true;
-    PauseMenu_Update(&g_AsciiText.pause_menu);
+    Pause_Update(&g_AsciiText.pause_menu);
     CHECK(g_AsciiText.pause_menu.sprites[8].shown);
     CHECK(g_AsciiText.pause_menu.sprites[9].shown);
     M_Teardown();
@@ -148,23 +148,23 @@ TEST(pause_navigation_waits_four_frames_and_wraps_through_retry)
     M_Setup();
     PAUSE_MENU *const menu = M_Pause(1, 3);
     M_Press(M_UP);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 3);
     CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_PLAYER_SHOT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 2);
     M_Press(M_DOWN);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 3);
     CHECK_EQ_INT(menu->sprites[2].color, COLOR_WHITE);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
     CHECK_EQ_INT(menu->sprites[3].color, COLOR_WHITE);
     CHECK(menu->sprites[3].pos_offset.y == -4.0f);
     M_Press(M_UP | M_DOWN);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 2);
     M_Teardown();
 }
@@ -174,18 +174,18 @@ TEST(pause_in_a_replay_skips_and_freezes_retry)
     M_Setup();
     g_GameManager.mode.in_replay = true;
     PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->sprites[3].pc, -1);
     CHECK_EQ_INT(menu->sprites[3].pending_interrupt, 1);
     menu->state_frames = 4;
     M_Press(M_UP);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 2);
     M_Press(M_DOWN);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
     M_Press(M_RETRY);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
     M_Teardown();
 }
@@ -195,7 +195,7 @@ TEST(pause_resume_closes_after_twenty_frames)
     M_Setup();
     PAUSE_MENU *const menu = M_Pause(1, 4);
     M_Press(M_SHOOT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 4);
     CHECK_EQ_INT(menu->state_frames, 1);
     CHECK_EQ_INT(menu->background.pending_interrupt, 1);
@@ -206,10 +206,10 @@ TEST(pause_resume_closes_after_twenty_frames)
     M_Press(0);
     M_PauseFrames(menu, 19);
     CHECK_EQ_INT(g_GameManager.mode.paused, 2);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 0);
     CHECK_EQ_INT(g_GameManager.mode.paused, 0);
-    for (int32_t i = 0; i < ASCII_PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         CHECK(!menu->sprites[i].shown);
     }
     CHECK_EQ_INT(g_SoundEvents.pause, SOUND_RESUME_MUSIC);
@@ -224,12 +224,12 @@ TEST(pause_resume_keeps_stage_6_music_off_for_300_frames)
     g_GameManager.run.stage = 6;
     g_Gui.frames = 299;
     PAUSE_MENU *const menu = M_Pause(4, 20);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK(g_SoundEvents.pause != SOUND_RESUME_MUSIC);
     g_Gui.frames = 300;
     menu->state = 4;
     menu->state_frames = 20;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(g_SoundEvents.pause, SOUND_RESUME_MUSIC);
     M_Teardown();
 }
@@ -239,19 +239,19 @@ TEST(pause_quit_confirms_and_requests_the_title)
     M_Setup();
     PAUSE_MENU *const menu = M_Pause(2, 4);
     M_Press(M_SHOOT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 6);
     for (int32_t i = 4; i < 7; i++) {
         CHECK_EQ_INT(menu->sprites[i].int_vars[0], 1);
     }
     menu->state_frames = 4;
     M_Press(M_UP);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 5);
     CHECK_EQ_INT(menu->sprites[5].color, COLOR_ARGB(0x80, 0x80, 0x80, 0x80));
     CHECK_EQ_INT(menu->sprites[6].color, COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     M_Press(M_SHOOT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 9);
     CHECK_EQ_INT(menu->sprites[5].color, COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     CHECK(menu->sprites[5].pos_offset.x == -4.0f);
@@ -268,18 +268,18 @@ TEST(pause_retry_confirms_and_requests_a_retry)
     M_Setup();
     PAUSE_MENU *const menu = M_Pause(3, 4);
     M_Press(M_SHOOT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 8);
     menu->state_frames = 4;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 3);
     menu->state = 8;
     menu->state_frames = 4;
     M_Press(M_DOWN);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 7);
     M_Press(M_SHOOT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 10);
     M_Press(0);
     M_PauseFrames(menu, 20);
@@ -292,19 +292,19 @@ TEST(pause_menu_quit_and_retry_buttons_act_at_once)
     M_Setup();
     PAUSE_MENU *const menu = M_Pause(2, 0);
     M_Press(M_MENU);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 4);
     CHECK_EQ_INT(menu->sprites[0].int_vars[0], 2);
     CHECK_EQ_INT(menu->sprites[8].int_vars[0], 0);
     M_Press(M_QUIT);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 9);
     M_Press(M_RETRY);
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 9);
     menu->state = 10;
     menu->state_frames = 10;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 10);
     CHECK_EQ_INT(menu->state_frames, 1);
     M_Teardown();
@@ -344,7 +344,7 @@ TEST(pause_capture_copies_the_play_area_scaled_to_the_sprite)
     sprite.height = 500.0f;
     Anm_SetSpriteEntry(0, &sprite);
     PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK(IS_OK(Anm_DoPendingCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     CHECK_EQ_INT(M_TexturePixel(3, 5), 0xff0000ff);
@@ -368,7 +368,7 @@ TEST(pause_retries_opening_while_a_copy_is_pending)
     g_AsciiText.capture_background = true;
     CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 0);
     CHECK_EQ_INT(menu->state_frames, 0);
     CHECK_EQ_INT(menu->sprites[0].int_vars[0], 0);
@@ -381,7 +381,7 @@ TEST(pause_without_a_renderer_opens_with_no_copy)
     M_Setup();
     g_AsciiText.capture_background = true;
     PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
-    PauseMenu_Update(menu);
+    Pause_Update(menu);
     CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     CHECK_EQ_INT(menu->background.script_index, 0x724);
     M_Teardown();
@@ -390,27 +390,27 @@ TEST(pause_without_a_renderer_opens_with_no_copy)
 TEST(continue_leaves_at_once_when_it_cannot_continue)
 {
     M_Setup();
-    CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
     g_GameManager.score.value = 1234;
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.mode.in_practice = true;
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     CHECK_EQ_INT(g_GameManager.score.shown, 1234);
     g_GameManager.mode.in_practice = false;
     g_GameManager.mode.in_replay = true;
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_REPLAY_END);
     g_GameManager.mode.in_replay = false;
     g_GameManager.stats.continues_used = 3;
     Scene_Request(SCENE_GAMEPLAY);
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     g_GameManager.stats.continues_used = 0;
     g_GameManager.run.difficulty = 4;
     Scene_Request(SCENE_GAMEPLAY);
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     CHECK_EQ_INT(menu->state_frames, 0);
     M_Teardown();
@@ -420,8 +420,8 @@ TEST(continue_opens_on_give_up_after_a_frame_of_continue)
 {
     M_Setup();
     g_GameManager.stats.continues_used = 1;
-    CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
-    PauseMenu_UpdateContinueMenu(menu);
+    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->state, 2);
     CHECK_EQ_INT(menu->state_frames, 1);
     CHECK_EQ_INT(menu->sprites[0].script_index, 0x108);
@@ -434,7 +434,7 @@ TEST(continue_opens_on_give_up_after_a_frame_of_continue)
     CHECK_EQ_INT(menu->sprites[3].color, COLOR_ARGB(0x80, 0x80, 0x80, 0x80));
     CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_MUSIC);
     CHECK_EQ_INT(g_GameManager.records.play_stats.play_seconds, 5);
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->sprites[3].color, COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_MUSIC);
     M_Teardown();
@@ -443,19 +443,19 @@ TEST(continue_opens_on_give_up_after_a_frame_of_continue)
 TEST(continue_give_up_waits_thirty_frames_then_shows_the_result)
 {
     M_Setup();
-    CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 99;
     menu->state = 2;
     menu->state_frames = 29;
     M_Press(M_SHOOT);
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->state, 2);
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->state, 4);
     M_Press(0);
     for (int32_t i = 0; i < 20; i++) {
-        PauseMenu_UpdateContinueMenu(menu);
+        Pause_UpdateContinueMenu(menu);
     }
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     CHECK(!g_GameManager.mode.in_continue_menu);
@@ -469,7 +469,7 @@ TEST(continue_give_up_waits_thirty_frames_then_shows_the_result)
 TEST(continue_resets_the_run_and_counts_the_continue)
 {
     M_Setup();
-    CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
     GAME_MANAGER *const gm = &g_GameManager;
     gm->mode.in_continue_menu = true;
     gm->stats.continues_used = 1;
@@ -491,12 +491,12 @@ TEST(continue_resets_the_run_and_counts_the_continue)
     menu->state = 1;
     menu->state_frames = 4;
     M_Press(M_SHOOT);
-    PauseMenu_UpdateContinueMenu(menu);
+    Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->state, 3);
     CHECK_EQ_INT(menu->background.pending_interrupt, 1);
     M_Press(0);
     for (int32_t i = 0; i < 30; i++) {
-        PauseMenu_UpdateContinueMenu(menu);
+        Pause_UpdateContinueMenu(menu);
     }
     CHECK(!gm->mode.in_continue_menu);
     CHECK_EQ_INT(gm->stats.continues_used, 2);
