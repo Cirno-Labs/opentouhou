@@ -124,7 +124,7 @@ static void M_Setup(const char *const case_name)
 static void M_Teardown(void)
 {
     Chain_Release();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     ResultScreen_CloseSaves();
     Anm_Shutdown();
     GfxRecorder_Stop();
@@ -138,7 +138,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_RunCalc();
     GameTime_Resume();
     Sound_Reset();
@@ -922,7 +922,7 @@ TEST(replay_selections_use_the_second_glyph_set)
     M_Run(40);
     M_Press(m_Shoot);
     M_Run(40);
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();

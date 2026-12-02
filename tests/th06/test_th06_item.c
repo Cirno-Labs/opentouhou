@@ -75,7 +75,7 @@ static void M_Setup(void)
 {
     Rng_SetSeed(&g_Rng, 7);
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    AsciiText_Initialize();
+    Ascii_Initialize();
     GameManager_Create(&g_GameManager);
     g_GameManager.rank.value = 10;
     g_GameManager.rank.max = 99;

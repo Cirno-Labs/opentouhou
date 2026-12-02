@@ -197,7 +197,7 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_Init();
     GameManager_Create(&g_GameManager);
     Scene_Request(SCENE_GAMEPLAY);

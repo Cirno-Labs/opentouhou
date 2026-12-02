@@ -178,7 +178,7 @@ static RESULT M_Added(void *const arg)
     gm->mode.frozen = false;
     gm->score.value = 0;
     gm->mode.game_cleared = false;
-    AsciiText_Initialize();
+    Ascii_Initialize();
     if (replay_failed) {
         Scene_Request(SCENE_TITLE);
     }
@@ -200,7 +200,7 @@ static void M_Deleted(void *const arg)
     Gui_Remove();
     Replay_EndStage();
     gm->mode.playing = false;
-    AsciiText_Initialize();
+    Ascii_Initialize();
 }
 
 static CHAIN_STATUS M_Calc(void *const arg)

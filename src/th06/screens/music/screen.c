@@ -177,7 +177,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             ? COLOR_ARGB(0xe0, 0x80, 0x80, 0x80)
             : COLOR_WHITE;
         title->color = color;
-        AsciiText_SetColor(color);
+        Ascii_SetColor(color);
         title->pos = (VEC3) {
             93.0f,
             104.0f + (float)((i + 1 - screen->list_top) * 18) - 20.0f,
@@ -187,15 +187,15 @@ static CHAIN_STATUS M_Draw(void *const arg)
         VEC3 pos = title->pos;
         pos.x -= 60.0f;
         if (screen->cursor == i) {
-            AsciiText_AddString(pos, "\x7f");
+            Ascii_AddString(pos, "\x7f");
         }
         pos.x += 15.0f;
-        AsciiText_AddFormat(pos, "%2d.", i + 1);
+        Ascii_AddFormat(pos, "%2d.", i + 1);
     }
     for (int32_t i = 0; i < M_COMMENT_SPRITES; i++) {
         M_DrawSprite(&screen->comment[i], M_COMMENT_PARTS + (uint32_t)i);
     }
-    AsciiText_SetColor(COLOR_WHITE);
+    Ascii_SetColor(COLOR_WHITE);
     return CHAIN_CONTINUE;
 }
 

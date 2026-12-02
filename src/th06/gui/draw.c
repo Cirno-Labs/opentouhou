@@ -115,33 +115,33 @@ static void M_DrawStageClear(void)
         return;
     }
     VEC3 cursor = { 74.0f, 128.0f, 0.0f };
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
-    AsciiText_AddString(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
+    Ascii_AddString(
         cursor,
         g_GameManager.run.stage < 6 ? "Stage Clear\n\n" : "All Clear!\n\n");
     cursor.y += 32.0f;
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_AddFormat(
         cursor, "Stage * 1000 = %5d\n", g_GameManager.run.stage * 1000);
     cursor.y += 16.0f;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
+    Ascii_AddFormat(
         cursor, "Power *  100 = %5d\n", g_GameManager.player.power * 100);
     cursor.y += 16.0f;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
+    Ascii_AddFormat(
         cursor, "Graze *   10 = %5d\n", g_GameManager.player.graze * 10);
     cursor.y += 16.0f;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-    AsciiText_AddFormat(
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+    Ascii_AddFormat(
         cursor, "    * Point Item %3d\n", g_GameManager.player.point_items);
     if (g_GameManager.run.stage >= 6) {
         cursor.y += 16.0f;
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
-        AsciiText_AddFormat(
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
+        Ascii_AddFormat(
             cursor, "Player    = %8d\n", g_GameManager.player.lives * 3000000);
         cursor.y += 16.0f;
-        AsciiText_AddFormat(
+        Ascii_AddFormat(
             cursor, "Bomb      = %8d\n", g_GameManager.player.bombs * 1000000);
     }
     cursor.y += 32.0f;
@@ -150,24 +150,24 @@ static void M_DrawStageClear(void)
         "Hard Rank      * 1.2\n", "Lunatic Rank   * 1.5\n",
         "Extra Rank     * 2.0\n",
     };
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     if (g_GameManager.run.difficulty >= 0
         && (size_t)g_GameManager.run.difficulty < ARRAY_SIZE(ranks)) {
-        AsciiText_AddString(cursor, ranks[g_GameManager.run.difficulty]);
+        Ascii_AddString(cursor, ranks[g_GameManager.run.difficulty]);
     }
     cursor.y += 16.0f;
     if (g_GameManager.run.difficulty < 4 && !g_GameManager.mode.in_practice) {
         if (g_GameManager.run.start_lives == 3
             || g_GameManager.run.start_lives == 4) {
-            AsciiText_AddString(
+            Ascii_AddString(
                 cursor,
                 g_GameManager.run.start_lives == 3 ? "Player Penalty * 0.5\n"
                                                    : "Player Penalty * 0.2\n");
             cursor.y += 16.0f;
         }
     }
-    AsciiText_SetColor(COLOR_WHITE);
-    AsciiText_AddFormat(cursor, "Total     = %8d", g_Gui.stage_clear.total);
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_AddFormat(cursor, "Total     = %8d", g_Gui.stage_clear.total);
 }
 
 // Draws a bomb or spell card name and its bar as base_tsa's executable
@@ -205,7 +205,7 @@ static void M_DrawStageLabel(VEC3 pos, const char *const format)
         pos.x =
             224.0f - (float)strlen(text) * 14.0f * g_AsciiText.scale_x / 2.0f;
     }
-    AsciiText_AddString(pos, text);
+    Ascii_AddString(pos, text);
     Mem_Free(text);
 }
 
@@ -217,7 +217,7 @@ static void M_DrawBanners(void)
     screen.interpolate = true;
     if (g_Gui.banners.stage_name.shown) {
         VEC3 pos = { 168.0f, 198.0f, 0.0f };
-        AsciiText_SetColor(
+        Ascii_SetColor(
             (g_Gui.banners.stage_name.color & 0xff000000u) | 0xffff40u);
         if (!g_GameManager.mode.in_demo) {
             Anm_Draw3DRounded(&g_Gui.banners.stage_name, &world);
@@ -237,7 +237,7 @@ static void M_DrawBanners(void)
             pos.x = 136.0f;
             M_DrawStageLabel(pos, g_Strings[STRING_STAGE_LABEL_DEMO]);
         }
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
     }
     if (g_Gui.banners.song_name.shown && !g_GameManager.mode.in_demo) {
         Anm_Draw3DRounded(&g_Gui.banners.song_name, &world);
@@ -292,8 +292,8 @@ static void M_DrawHud(void)
         health->scale_x = g_Gui.hud.boss_health_shown * 288.0f / 14.0f;
         health->pos = (VEC3) { 96.0f, 24.0f, 0.0f };
         Anm_DrawUnrotated(health, &draw);
-        AsciiText_SetColor((g_Gui.hud.boss_bar_alpha << 24) | 0xffff80u);
-        AsciiText_AddFormat((VEC3) { 80, 16, 0 }, "%d", g_Gui.boss.lives);
+        Ascii_SetColor((g_Gui.hud.boss_bar_alpha << 24) | 0xffff80u);
+        Ascii_AddFormat((VEC3) { 80, 16, 0 }, "%d", g_Gui.boss.lives);
         static const uint32_t colors[] = { COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
                                            COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
                                            COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
@@ -303,15 +303,15 @@ static void M_DrawHud(void)
                  : g_Gui.boss.seconds >= 10 ? 1
                  : g_Gui.boss.seconds >= 5  ? 2
                                             : 3];
-        AsciiText_SetColor((g_Gui.hud.boss_bar_alpha << 24) | color);
+        Ascii_SetColor((g_Gui.hud.boss_bar_alpha << 24) | color);
         const int32_t seconds =
             g_Gui.boss.seconds > 99 ? 99 : g_Gui.boss.seconds;
         if (seconds < 10
             && g_Gui.hud.boss_seconds_drawn != g_Gui.boss.seconds) {
             Sound_Queue(SOUND_TIMEOUT);
         }
-        AsciiText_AddFormat((VEC3) { 384, 16, 0 }, "%.2d", seconds);
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_AddFormat((VEC3) { 384, 16, 0 }, "%.2d", seconds);
+        Ascii_SetColor(COLOR_WHITE);
         g_Gui.hud.boss_seconds_drawn = g_Gui.boss.seconds;
     }
     g_GameManager.camera.viewport.x = 0.0f;
@@ -365,16 +365,13 @@ static void M_DrawHud(void)
         }
     }
     if (g_GameManager.player.power < M_MAX_POWER) {
-        AsciiText_AddFormat(
+        Ascii_AddFormat(
             (VEC3) { 496, 186, 0 }, "%d", g_GameManager.player.power);
     }
-    AsciiText_AddFormat(
-        (VEC3) { 496, 82, 0 }, "%.9u", g_GameManager.score.shown);
-    AsciiText_AddFormat(
-        (VEC3) { 496, 58, 0 }, "%.9u", g_GameManager.score.high);
-    AsciiText_AddFormat(
-        (VEC3) { 496, 206, 0 }, "%d", g_GameManager.player.graze);
-    AsciiText_AddFormat(
+    Ascii_AddFormat((VEC3) { 496, 82, 0 }, "%.9u", g_GameManager.score.shown);
+    Ascii_AddFormat((VEC3) { 496, 58, 0 }, "%.9u", g_GameManager.score.high);
+    Ascii_AddFormat((VEC3) { 496, 206, 0 }, "%d", g_GameManager.player.graze);
+    Ascii_AddFormat(
         (VEC3) { 496, 226, 0 }, "%d", g_GameManager.player.point_items);
 }
 
@@ -382,24 +379,24 @@ static void M_DrawPopups(void)
 {
     g_AsciiText.in_arena = true;
     if (g_Gui.popups.bonus.shown) {
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         char *const text = Str_Format(
             g_Strings[STRING_ASCII_BONUS_FORMAT], g_Gui.popups.bonus.value);
         VEC3 pos = g_Gui.popups.bonus.pos;
         if (Translation_HasBaseTsa()) {
             pos.x += 120.0f - (float)strlen(text) * 7.0f * g_AsciiText.scale_x;
         }
-        AsciiText_AddString(pos, text);
+        Ascii_AddString(pos, text);
         Mem_Free(text);
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
     }
     if (g_Gui.popups.full_power.shown) {
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
-        AsciiText_AddString(g_Gui.popups.full_power.pos, "Full Power Mode!!");
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
+        Ascii_AddString(g_Gui.popups.full_power.pos, "Full Power Mode!!");
+        Ascii_SetColor(COLOR_WHITE);
     }
     if (g_Gui.popups.spell_bonus.shown) {
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
         GUI_POPUP *const popup = &g_Gui.popups.spell_bonus;
         popup->pos.x =
             (384.0f - (float)strlen("Spell Card Bonus!") * 16.0f) / 2.0f
@@ -411,18 +408,18 @@ static void M_DrawPopups(void)
             label_pos.x =
                 224.0f - (float)strlen(label) * 7.0f * g_AsciiText.scale_x;
         }
-        AsciiText_AddString(label_pos, label);
+        Ascii_AddString(label_pos, label);
         char buffer[32];
         snprintf(buffer, sizeof(buffer), "+%d", g_Gui.popups.spell_bonus.value);
         g_AsciiText.scale_x = 2.0f;
         g_AsciiText.scale_y = 2.0f;
-        AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
         popup->pos.x = (384.0f - (float)strlen(buffer) * 32.0f) / 2.0f + 32.0f;
         popup->pos.y += 16.0f;
-        AsciiText_AddString(popup->pos, buffer);
+        Ascii_AddString(popup->pos, buffer);
         g_AsciiText.scale_x = 1.0f;
         g_AsciiText.scale_y = 1.0f;
-        AsciiText_SetColor(COLOR_WHITE);
+        Ascii_SetColor(COLOR_WHITE);
     }
     g_AsciiText.in_arena = false;
 }

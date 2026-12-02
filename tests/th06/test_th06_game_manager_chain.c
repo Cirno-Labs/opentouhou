@@ -138,7 +138,7 @@ void Replay_EndStage(void)
     M_Event('r');
 }
 
-void AsciiText_Initialize(void)
+void Ascii_Initialize(void)
 {
     M_Event('A');
 }

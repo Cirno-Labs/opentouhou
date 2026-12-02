@@ -91,7 +91,7 @@ static void M_AddPower(const VEC3 pos, const int32_t amount)
     while (g_GameManager.player.power >= m_PowerLevels[level]) {
         level++;
     }
-    AsciiText_AddPopup(
+    Ascii_AddPopup(
         pos, level != previous_level ? -1 : 10,
         level != previous_level ? COLOR_ARGB(0xff, 0x80, 0xc0, 0xff)
                                 : COLOR_WHITE);
@@ -105,7 +105,7 @@ static void M_CollectPower(const VEC3 pos)
     if (g_GameManager.player.power >= M_FULL_POWER) {
         const int32_t amount = M_AddCombo(1);
         g_GameManager.score.value += (uint32_t)amount;
-        AsciiText_AddPopup(
+        Ascii_AddPopup(
             pos, amount,
             amount >= 12800 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE);
     } else {
@@ -122,7 +122,7 @@ static void M_CollectBigPower(const VEC3 pos)
     if (g_GameManager.player.power >= M_FULL_POWER) {
         const int32_t amount = M_AddCombo(8);
         g_GameManager.score.value += (uint32_t)amount;
-        AsciiText_AddPopup(
+        Ascii_AddPopup(
             pos, amount,
             amount >= 12800 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE);
     } else {
@@ -141,7 +141,7 @@ static void M_CollectPoint(const VEC3 pos)
         const int32_t amount = y < M_COLLECT_LINE
             ? value->high
             : value->base - (y - M_COLLECT_LINE) * value->step;
-        AsciiText_AddPopup(
+        Ascii_AddPopup(
             pos, amount,
             amount >= value->high ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
                                   : COLOR_WHITE);
@@ -182,19 +182,18 @@ static void M_Collect(const ITEM *const item)
             Bullet_ClearAllToItems();
             Gui_ShowFullPowerPopup();
             Sound_Queue(SOUND_POWER_UP);
-            AsciiText_AddPopup(
-                item->pos, -1, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
+            Ascii_AddPopup(item->pos, -1, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
         }
         g_GameManager.player.power = M_FULL_POWER;
         g_GameManager.score.value += 1000;
-        AsciiText_AddPopup(item->pos, 1000, COLOR_WHITE);
+        Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
         break;
     case ITEM_STAR: {
         const int32_t amount = g_Player.bomb.running
             ? 100
             : g_GameManager.player.graze / 3 * 10 + 500;
         g_GameManager.score.value += (uint32_t)amount;
-        AsciiText_AddPopup2(item->pos, amount, COLOR_WHITE);
+        Ascii_AddPopup2(item->pos, amount, COLOR_WHITE);
     } break;
     default:
         break;

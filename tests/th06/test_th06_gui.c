@@ -222,7 +222,7 @@ static RESULT M_SetupStage(const char *const case_name, const int32_t stage)
     M_WriteData(case_name);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_Init();
     GameManager_Create(&g_GameManager);
     g_GameManager.run.stage = stage;
@@ -253,7 +253,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Files_SetPatches(m_Patches);
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_Init();
     GameManager_Create(&g_GameManager);
     g_GameManager.run.stage = 1;
@@ -267,7 +267,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
 static void M_Teardown(void)
 {
     Chain_Release();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Anm_Shutdown();
     Th06Data_Unmount();
     Patch_CloseStack(m_Patches);
@@ -1350,7 +1350,7 @@ static void M_SetupTextImages(
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
         Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_Init();
     GameManager_Create(&g_GameManager);
     g_GameManager.run.stage = stage;
@@ -1889,7 +1889,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     CHECK(Result_Log(
         Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Note_Init(m_Patches);
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_Init();
     GameManager_Create(&g_GameManager);
     g_GameManager.run.stage = 1;
