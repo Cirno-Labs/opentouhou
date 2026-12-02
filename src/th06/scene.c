@@ -4,7 +4,7 @@
 #include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/screens/ending.h"
-#include "th06/screens/music.h"
+#include "th06/screens/music_room.h"
 #include "th06/screens/result.h"
 #include "th06/screens/title.h"
 
@@ -38,7 +38,7 @@ static CHAIN_STATUS M_Switch(void)
             return IS_OK(ResultScreen_Register(0)) ? CHAIN_CONTINUE
                                                    : CHAIN_QUIT;
         case SCENE_MUSIC_ROOM:
-            return IS_OK(MusicScreen_Register()) ? CHAIN_CONTINUE : CHAIN_QUIT;
+            return IS_OK(MusicRoom_Register()) ? CHAIN_CONTINUE : CHAIN_QUIT;
         case SCENE_ENDING:
             GameManager_Remove();
             return IS_OK(Ending_Register()) ? CHAIN_CONTINUE : CHAIN_QUIT;

@@ -11,7 +11,7 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/scene.h"
-#include "th06/screens/music.h"
+#include "th06/screens/music_room.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -29,7 +29,7 @@
 
 RNG g_Rng;
 
-static MUSIC_TUNE m_Tunes[MUSIC_TUNE_COUNT];
+static MUSIC_ROOM_TUNE m_Tunes[MUSIC_ROOM_TUNE_COUNT];
 static char *m_Directory;
 static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
@@ -57,7 +57,7 @@ static int32_t M_Parse(const char *const text)
     int32_t count = -1;
     memset(m_Tunes, 0xcc, sizeof(m_Tunes));
     CHECK(Result_Log(
-        MusicScreen_ReadComments(&reader, m_Tunes, &count), LOG_LEVEL_ERROR));
+        MusicRoom_ReadComments(&reader, m_Tunes, &count), LOG_LEVEL_ERROR));
     return count;
 }
 
@@ -145,7 +145,7 @@ TEST(the_list_holds_32_tunes_and_cuts_long_fields)
     long_title[63] = 0;
     char *const tune = Str_Format("@a.mid\n%s\n", long_title);
     CHECK_EQ_INT(M_Parse(tune), 1);
-    CHECK_EQ_INT(strlen(m_Tunes[0].title), MUSIC_TITLE_BYTES - 1);
+    CHECK_EQ_INT(strlen(m_Tunes[0].title), MUSIC_ROOM_TITLE_BYTES - 1);
     Mem_Free(tune);
 }
 
@@ -173,7 +173,7 @@ static void M_WriteData(const char *const case_name, const int32_t tunes)
         builder.blank_texture = true;
         AnmBuilder_AddSprite(&builder, 0, 0.0f, 0.0f, 16.0f, 16.0f);
         if (i == 2) {
-            for (int32_t row = 0; row < MUSIC_COMMENT_ROWS * 2; row++) {
+            for (int32_t row = 0; row < MUSIC_ROOM_COMMENT_ROWS * 2; row++) {
                 AnmBuilder_AddSprite(
                     &builder, 0x708 - 0x111 + row, 0.0f, (float)(row * 16),
                     512.0f, 16.0f);
@@ -221,7 +221,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     Sound_Reset();
     Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(MusicScreen_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(MusicRoom_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
