@@ -1,4 +1,4 @@
-#include "th06/screens/ending/screen.h"
+#include "th06/screens/ending.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -6,14 +6,20 @@
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/scene.h"
-#include "th06/screens/ending/script.h"
 #include "th06/sound.h"
 
+#include "core/base/arena.h"
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/json.h"
+#include "core/vfs.h"
+#include "shell/game.h"
+#include "stg/end_diff.h"
 
 #include <string.h>
+
+#define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
 
 #define M_CALC_PRIORITY 3
 #define M_DRAW_PRIORITY 1
@@ -65,9 +71,141 @@ typedef struct {
 
 static M_ENDING m_Ending;
 
+// Returns the number of bytes before the first NUL, at most size.
+static size_t M_Length(const uint8_t *const bytes, const size_t size)
+{
+    size_t length = 0;
+    while (length < size && bytes[length] != 0) {
+        length++;
+    }
+    return length;
+}
+
+static char *M_Decode(const uint8_t *const bytes, const size_t size)
+{
+    char *utf8;
+    if (Result_Ignore(Cp932_DecodeText(
+            (const char *)bytes, M_Length(bytes, size), &utf8))) {
+        return utf8;
+    }
+    LOG_WARNING("Dropped an ending text that does not convert");
+    return Mem_AllocZ(1);
+}
+
+static uint8_t M_GetScriptByte(
+    const ENDING_SCRIPT *const script, const size_t offset)
+{
+    return offset < script->size ? script->data[offset] : 0;
+}
+
+static bool M_IsBreak(const uint8_t c)
+{
+    return c == '\n' || c == '\r';
+}
+
+// Returns the end of the half that starts at start: the byte after up to
+// 32 bytes of pairs, or the command or line break that ends it first.
+static size_t M_HalfEnd(const ENDING_SCRIPT *const script, const size_t start)
+{
+    size_t end = start;
+    while (end < script->size && end - start < ENDING_HALF_BYTES) {
+        const uint8_t c = script->data[end];
+        if (c == '@' || c == '\0' || M_IsBreak(c)) {
+            break;
+        }
+        end += 2;
+    }
+    return end;
+}
+
+static void M_ConvertHalves(ENDING_SCRIPT *const script)
+{
+    script->halves = Mem_AllocArrZ(script->size + 1, sizeof(char *));
+    for (size_t start = 0; start < script->size; start++) {
+        if (start != 0 && script->data[start - 1] != '\0'
+            && !M_IsBreak(script->data[start - 1])) {
+            continue;
+        }
+        size_t half = start;
+        while (half < script->size && script->halves[half] == nullptr) {
+            const size_t end = M_HalfEnd(script, half);
+            if (end == half) {
+                break;
+            }
+            uint8_t bytes[ENDING_HALF_BYTES + 2] = {};
+            for (size_t i = half; i < end; i++) {
+                bytes[i - half] = M_GetScriptByte(script, i);
+            }
+            script->halves[half] = M_Decode(bytes, end - half);
+            if (end - half < ENDING_HALF_BYTES) {
+                break;
+            }
+            half = end;
+        }
+    }
+}
+
+static bool M_StartsLine(const ENDING_SCRIPT *const script, const size_t at)
+{
+    return at == 0 || script->data[at - 1] == '\0'
+        || M_IsBreak(script->data[at - 1]);
+}
+
+static void M_ConvertLines(ENDING_SCRIPT *const script)
+{
+    script->halves = Mem_AllocArrZ(script->size + 1, sizeof(char *));
+    for (size_t start = 0; start < script->size; start++) {
+        const uint8_t c = script->data[start];
+        if (!M_StartsLine(script, start) || c == '@' || c == '\0'
+            || M_IsBreak(c)) {
+            continue;
+        }
+        size_t end = start;
+        while (end < script->size && script->data[end] != '\0'
+               && !M_IsBreak(script->data[end])) {
+            end++;
+        }
+        script->halves[start] = M_Decode(&script->data[start], end - start);
+    }
+}
+
+static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
+{
+    *out = (ENDING_SCRIPT) {};
+    READER reader;
+    MUST(
+        Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader),
+        "the ending cannot be read");
+    const size_t size = Reader_Remaining(&reader);
+    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+    const RESULT result = Reader_Result(&reader);
+    Reader_Close(&reader);
+    if (IS_OK(result)) {
+        ARENA arena;
+        Arena_Init(&arena, "ending jdiff", M_DIFF_ARENA_CAPACITY);
+        const JSON_VALUE *const diff =
+            Files_LoadDiff(path, Arena_Allocator(&arena));
+        if (diff != nullptr) {
+            size_t patched_size;
+            uint8_t *const patched =
+                EndDiff_Apply(data, size, diff, &patched_size);
+            Ending_InitScript(patched, patched_size, true, out);
+            Mem_Free(patched);
+        } else {
+            Ending_InitScript(data, size, Files_IsPatched(path), out);
+        }
+        Arena_Free(&arena);
+    }
+    if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+    MUST(result, "%s", path);
+    return OK;
+}
+
 static uint8_t M_ByteAt(const M_ENDING *const ending, const size_t offset)
 {
-    return EndingScript_Byte(&ending->script, offset);
+    return M_GetScriptByte(&ending->script, offset);
 }
 
 static uint8_t M_Current(const M_ENDING *const ending)
@@ -78,8 +216,8 @@ static uint8_t M_Current(const M_ENDING *const ending)
 static RESULT M_Load(M_ENDING *const ending, const char *const path)
 {
     ENDING_SCRIPT script;
-    MUST(EndingScript_Load(path, &script));
-    EndingScript_Free(&ending->script);
+    MUST(M_LoadScript(path, &script));
+    Ending_FreeScript(&ending->script);
     ending->script = script;
     ending->cursor = 0;
     ending->line_delay = 8;
@@ -128,11 +266,6 @@ static void M_ReadPath(
     out[length] = '\0';
 }
 
-static bool M_IsBreak(const uint8_t c)
-{
-    return c == '\n' || c == '\r';
-}
-
 static void M_SkipLine(M_ENDING *const ending)
 {
     while (ending->cursor < ending->script.size
@@ -165,7 +298,7 @@ static void M_ShowHalf(
     // A half that a command interrupts collects bytes from two places, so
     // it has no half converted at load and converts here.
     const char *const loaded = ending->cursor - start == (size_t)length
-        ? EndingScript_GetHalf(&ending->script, start)
+        ? Ending_GetScriptHalf(&ending->script, start)
         : nullptr;
     char *converted = nullptr;
     if (loaded == nullptr) {
@@ -201,7 +334,7 @@ static void M_ShowLine(M_ENDING *const ending)
     }
     ANM_VM *const vm = &ending->sprites[index];
     Anm_StartScript(vm, M_FIRST_TEXT_SCRIPT + index);
-    const char *const line = EndingScript_GetHalf(&ending->script, start);
+    const char *const line = Ending_GetScriptHalf(&ending->script, start);
     Result_Log(
         Anm_RenderText(
             vm, ending->text_color, M_TEXT_SHADOW, "%s",
@@ -584,14 +717,48 @@ static void M_Deleted(void *const arg)
     Anm_Release(0x2e);
     Scene_Request(SCENE_GAME_RESULT);
     Anm_ReleaseSurface(0);
-    EndingScript_Free(&ending->script);
+    Ending_FreeScript(&ending->script);
     Chain_Remove(&ending->draw);
+}
+
+void Ending_InitScript(
+    const void *const data, const size_t size, const bool whole_lines,
+    ENDING_SCRIPT *const out)
+{
+    *out = (ENDING_SCRIPT) {
+        .data = Mem_Dup(data, size),
+        .size = size,
+        .whole_lines = whole_lines,
+    };
+    if (whole_lines) {
+        M_ConvertLines(out);
+    } else {
+        M_ConvertHalves(out);
+    }
+}
+
+void Ending_FreeScript(ENDING_SCRIPT *const script)
+{
+    if (script->halves != nullptr) {
+        for (size_t i = 0; i < script->size; i++) {
+            Mem_Free(script->halves[i]);
+        }
+    }
+    Mem_Free(script->halves);
+    Mem_Free(script->data);
+    *script = (ENDING_SCRIPT) {};
+}
+
+const char *Ending_GetScriptHalf(
+    const ENDING_SCRIPT *const script, const size_t offset)
+{
+    return offset < script->size ? script->halves[offset] : nullptr;
 }
 
 RESULT Ending_Register(void)
 {
     M_ENDING *const ending = &m_Ending;
-    EndingScript_Free(&ending->script);
+    Ending_FreeScript(&ending->script);
     *ending = (M_ENDING) { .line_delay = 8 };
     Timer_Set(&ending->line_timer, 0);
     Timer_Set(&ending->timer, 0);

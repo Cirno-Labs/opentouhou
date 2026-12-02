@@ -33,7 +33,7 @@ static float m_Fade;
 static ENDING_SCRIPT M_Script(const char *const text, const size_t size)
 {
     ENDING_SCRIPT script;
-    EndingScript_Init(text, size, false, &script);
+    Ending_InitScript(text, size, false, &script);
     return script;
 }
 
@@ -45,12 +45,12 @@ TEST(a_line_splits_into_halves_of_32_bytes)
         "0123456789abcdef0123456789ABCDEFtail\r\n";
     ENDING_SCRIPT script = M_Script(text, sizeof(text) - 1);
     CHECK_EQ_STR(
-        EndingScript_GetHalf(&script, 0), "0123456789abcdef0123456789ABCDEF");
-    CHECK_EQ_STR(EndingScript_GetHalf(&script, 32), "xy");
-    CHECK(EndingScript_GetHalf(&script, 1) == nullptr);
-    CHECK_EQ_STR(EndingScript_GetHalf(&script, 36 + 64), "tail");
-    CHECK(EndingScript_GetHalf(&script, 34) == nullptr);
-    EndingScript_Free(&script);
+        Ending_GetScriptHalf(&script, 0), "0123456789abcdef0123456789ABCDEF");
+    CHECK_EQ_STR(Ending_GetScriptHalf(&script, 32), "xy");
+    CHECK(Ending_GetScriptHalf(&script, 1) == nullptr);
+    CHECK_EQ_STR(Ending_GetScriptHalf(&script, 36 + 64), "tail");
+    CHECK(Ending_GetScriptHalf(&script, 34) == nullptr);
+    Ending_FreeScript(&script);
 }
 
 TEST(text_converts_from_cp932_and_a_cut_character_drops_its_half)
@@ -59,19 +59,19 @@ TEST(text_converts_from_cp932_and_a_cut_character_drops_its_half)
         "\r\n"
         "0123456789abcdef0123456789ABCDE" M_KOUMA "\r\n";
     ENDING_SCRIPT script = M_Script(text, sizeof(text) - 1);
-    CHECK_EQ_STR(EndingScript_GetHalf(&script, 0), "紅魔");
-    CHECK_EQ_STR(EndingScript_GetHalf(&script, 6), "");
-    EndingScript_Free(&script);
+    CHECK_EQ_STR(Ending_GetScriptHalf(&script, 0), "紅魔");
+    CHECK_EQ_STR(Ending_GetScriptHalf(&script, 6), "");
+    Ending_FreeScript(&script);
 }
 
 TEST(a_command_line_has_no_half)
 {
     const char text[] = "@c255\0\r\nAB@xx\r\n";
     ENDING_SCRIPT script = M_Script(text, sizeof(text) - 1);
-    CHECK(EndingScript_GetHalf(&script, 0) == nullptr);
-    CHECK_EQ_STR(EndingScript_GetHalf(&script, 8), "AB");
-    CHECK(EndingScript_GetHalf(&script, 10) == nullptr);
-    EndingScript_Free(&script);
+    CHECK(Ending_GetScriptHalf(&script, 0) == nullptr);
+    CHECK_EQ_STR(Ending_GetScriptHalf(&script, 8), "AB");
+    CHECK(Ending_GetScriptHalf(&script, 10) == nullptr);
+    Ending_FreeScript(&script);
 }
 
 static CHAIN_STATUS M_InputUpdate(void *const arg)
@@ -396,15 +396,15 @@ TEST(whole_lines_make_each_text_line_one_half)
         "@c255\0\r\n"
         "A line longer than thirty-two bytes, in UTF-8 ♪\r\n" M_KOUMA "\0\r\n";
     ENDING_SCRIPT script;
-    EndingScript_Init(text, sizeof(text) - 1, true, &script);
-    CHECK(EndingScript_GetHalf(&script, 0) == nullptr);
+    Ending_InitScript(text, sizeof(text) - 1, true, &script);
+    CHECK(Ending_GetScriptHalf(&script, 0) == nullptr);
     CHECK_EQ_STR(
-        EndingScript_GetHalf(&script, 8),
+        Ending_GetScriptHalf(&script, 8),
         "A line longer than thirty-two bytes, in UTF-8 ♪");
-    CHECK(EndingScript_GetHalf(&script, 8 + 32) == nullptr);
+    CHECK(Ending_GetScriptHalf(&script, 8 + 32) == nullptr);
     const size_t kouma = sizeof(text) - 1 - 7;
-    CHECK_EQ_STR(EndingScript_GetHalf(&script, kouma), "紅魔");
-    EndingScript_Free(&script);
+    CHECK_EQ_STR(Ending_GetScriptHalf(&script, kouma), "紅魔");
+    Ending_FreeScript(&script);
 }
 
 static PATCH_STACK *M_Patch(const char *const diff)
