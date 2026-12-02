@@ -11,8 +11,7 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/scene.h"
-#include "th07/screens/ending/screen.h"
-#include "th07/screens/ending/script.h"
+#include "th07/screens/ending.h"
 #include "th07/sound.h"
 
 #include "core/base/memory.h"
@@ -32,7 +31,7 @@ static float m_Fade;
 static ENDING_SCRIPT M_Script(const char *const text, const size_t size)
 {
     ENDING_SCRIPT script;
-    EndingScript_Init(text, size, &script);
+    Ending_InitScript(text, size, &script);
     return script;
 }
 
@@ -40,25 +39,25 @@ TEST(a_text_line_converts_from_cp932_as_a_whole)
 {
     const char text[] = "\x8d\x67\x96\x82\r\n"; // 紅魔
     ENDING_SCRIPT script = M_Script(text, sizeof(text) - 1);
-    CHECK_EQ_STR(EndingScript_GetLine(&script, 0), "紅魔");
-    EndingScript_Free(&script);
+    CHECK_EQ_STR(Ending_GetScriptLine(&script, 0), "紅魔");
+    Ending_FreeScript(&script);
 }
 
 TEST(a_command_line_has_no_text)
 {
     const char text[] = "@c255\0\r\nAB\r\n";
     ENDING_SCRIPT script = M_Script(text, sizeof(text) - 1);
-    CHECK(EndingScript_GetLine(&script, 0) == nullptr);
-    CHECK_EQ_STR(EndingScript_GetLine(&script, 8), "AB");
-    EndingScript_Free(&script);
+    CHECK(Ending_GetScriptLine(&script, 0) == nullptr);
+    CHECK_EQ_STR(Ending_GetScriptLine(&script, 8), "AB");
+    Ending_FreeScript(&script);
 }
 
 TEST(a_line_cut_by_the_end_of_the_data_still_converts)
 {
     const char text[] = "AB";
     ENDING_SCRIPT script = M_Script(text, sizeof(text) - 1);
-    CHECK_EQ_STR(EndingScript_GetLine(&script, 0), "AB");
-    EndingScript_Free(&script);
+    CHECK_EQ_STR(Ending_GetScriptLine(&script, 0), "AB");
+    Ending_FreeScript(&script);
 }
 
 static CHAIN_STATUS M_InputUpdate(void *const arg)
