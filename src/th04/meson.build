@@ -9,6 +9,8 @@ th04_lib = static_library(
   'assets/data.c',
   'assets/pictures.c',
   'assets/sprites.c',
+  'assets/scripts.c',
+  'assets/fonts.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],
@@ -30,7 +32,8 @@ th04_main_lib = static_library(
 games += {
   'th04': {
     'sources': [files('entry.c')],
-    'fonts': [],
+    'fonts': ['fonts/shnmk16.bdf',
+    'fonts/shnm8x16r.bdf'],
     'link_with': [th04_main_lib, th04_lib],
   },
 }

@@ -18,6 +18,8 @@ foreach name : [
   'random',
   'input',
   'wait',
+  'scripts',
+  'fonts',
 
 ]
   test(
