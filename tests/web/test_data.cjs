@@ -57,22 +57,20 @@ test('folder selections survive structured cloning for IndexedDB', async () => {
   assert.equal(new TextDecoder().decode(result.writes.get('/game-data/TOUHOU.DAT')), 'original');
 });
 
-test('ZIP files still stage for every game', async () => {
-  for (const game of ['th01', 'th06', 'th07']) {
-    const selection = data.fromFile(file('Game.ZIP', 'zip'), game);
-    const result = await stage(selection);
-    assert.equal(result.root, '/game.zip');
-    assert.equal(new TextDecoder().decode(result.writes.get('/game.zip')), 'zip');
-  }
+test('ZIP files stage', async () => {
+  const selection = data.fromFile(file('Game.ZIP', 'zip'));
+  const result = await stage(selection);
+  assert.equal(result.root, '/game.zip');
+  assert.equal(new TextDecoder().decode(result.writes.get('/game.zip')), 'zip');
 });
 
-test('th01 accepts bare HDI files and ZIP input', async () => {
+test('bare HDI files and ZIP input stage', async () => {
   for (const name of ['Game.HDI', 'disk.zip']) {
-    const selection = data.fromFile(file(name, 'disk image'), 'th01');
+    const selection = data.fromFile(file(name, 'disk image'));
     const result = await stage(selection);
     assert.equal(result.root, name.endsWith('HDI') ? '/game.hdi' : '/game.zip');
   }
-  assert.throws(() => data.fromFile(file('game.hdi', ''), 'th07'), /ZIP/);
+  assert.throws(() => data.fromFile(file('game.bin', '')), /ZIP or HDI/);
 });
 
 test('remembered ZIP blobs from the old player still stage', async () => {

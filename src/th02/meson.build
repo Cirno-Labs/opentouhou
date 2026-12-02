@@ -97,6 +97,7 @@ games += {
     'title': '東方封魔録',
     'title_en': 'Touhou 02',
     'subtitle_en': 'the Story of Eastern Wonderland',
+    'hdi': true,
     'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th02_sprites,

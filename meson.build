@@ -205,6 +205,7 @@ if build_games
           'ENGLISH_PATCH': game.get('english_patch', false).to_string(),
           'ASPECT': game.get('aspect', '4 / 3'),
           'CONTROLS': game.get('controls', 'stg'),
+          'HDI': game.get('hdi', false).to_string(),
         },
       )
       # The page shows the game's icon, the largest image of its .ico.

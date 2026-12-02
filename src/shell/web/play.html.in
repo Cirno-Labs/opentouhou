@@ -205,6 +205,8 @@
   // Whether the English patch covers this game; else English is the page's
   // language only.
   const ENGLISH_PATCH = @ENGLISH_PATCH@;
+  // Whether the page offers a PC-98 disk image; every page takes one.
+  const HDI = @HDI@;
   @GAME_DATA@
   @WEB_AUDIO@
   // SDL keeps the user folder and the patches folder here. Only the user
@@ -243,9 +245,9 @@
       credit: 'English by the ',
       play: 'Play',
       forget: 'Forget the game data',
+      folder: 'Choose folder',
       drop: 'Drop your game ZIP here, or choose a folder:',
       choose: 'Choose ZIP',
-      folder: 'Choose folder',
       dropHdi: 'Drop your game ZIP or HDI here, or choose a folder:',
       chooseHdi: 'Choose ZIP or HDI',
       private: 'Your game data stays in this browser.',
@@ -269,9 +271,9 @@
       credit: '英語版：',
       play: 'プレイ',
       forget: 'ゲームデータを消す',
+      folder: 'フォルダを選ぶ',
       drop: 'ゲームのzipをここにドロップ、またはフォルダを選択：',
       choose: 'zipを選ぶ',
-      folder: 'フォルダを選ぶ',
       dropHdi: 'ゲームのzipかHDIをここにドロップ、またはフォルダを選択：',
       chooseHdi: 'zipかHDIを選ぶ',
       private: 'ゲームデータはこのブラウザの外に出ません。',
@@ -445,7 +447,7 @@
     const total = Number(response.headers.get('Content-Length')) || 0;
     const bytes = await readWithProgress(response.body, total, 'download', report);
     const name = new URL(url, location.href).pathname.split('/').pop();
-    return GameData.fromFile(new File([bytes], /\.(zip|hdi)$/i.test(name) ? name : 'game.zip'), GAME_ID);
+    return GameData.fromFile(new File([bytes], /\.(zip|hdi)$/i.test(name) ? name : 'game.zip'));
   }
 
   function readLanguage() {
@@ -945,7 +947,7 @@
   }
 
   $('play').addEventListener('click', () => start(stored));
-  if (GAME_ID === 'th01') {
+  if (HDI) {
     $('file').accept = '.zip,.hdi,application/zip';
     document.querySelector('[data-text="drop"]').dataset.text = 'dropHdi';
     document.querySelector('[data-text="choose"]').dataset.text = 'chooseHdi';
@@ -954,7 +956,7 @@
     const file = $('file').files[0];
     if (file) {
       try {
-        choose(GameData.fromFile(file, GAME_ID));
+        choose(GameData.fromFile(file));
       } catch (error) {
         showError(error.message);
       }
@@ -984,7 +986,7 @@
       if (entry?.isDirectory) {
         choose(await GameData.fromDirectory(entry));
       } else if (file) {
-        choose(GameData.fromFile(file, GAME_ID));
+        choose(GameData.fromFile(file));
       }
     } catch (error) {
       showError(error.message);

@@ -125,6 +125,7 @@ games += {
     'subtitle_en': 'Highly Responsive to Prayers',
     'aspect': '16 / 10',
     'controls': 'th01',
+    'hdi': true,
     'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th01_sprites,
