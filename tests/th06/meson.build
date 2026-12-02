@@ -51,7 +51,7 @@ th06_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/player': {
-      'sources': th06_data + ['th06_scene_stubs.c'],
+      'sources': th06_data + ['fakes/bomb.c', 'fakes/bullet.c', 'fakes/effect.c', 'fakes/item.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/scene': {'sources': th06_data, 'env': ['TEST_DIR']},
