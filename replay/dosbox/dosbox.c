@@ -1037,10 +1037,15 @@ uint64_t Dosbox_Now(void)
 
 void Dosbox_PinClock(void)
 {
-    if (Driver_PinnedClock(m_Dosbox.driver) && !m_Dosbox.pinned) {
+    if (Driver_IsClockPinned(m_Dosbox.driver) && !m_Dosbox.pinned) {
         m_Dosbox.epoch = m_Dosbox.host->pin_clock();
         m_Dosbox.pinned = true;
     }
+}
+
+bool Dosbox_IsClockPinned(void)
+{
+    return Driver_IsClockPinned(m_Dosbox.driver);
 }
 
 void Dosbox_RecordClock(const uint32_t key, const uint64_t microseconds)

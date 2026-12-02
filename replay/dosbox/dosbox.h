@@ -19,7 +19,7 @@
 // frame, so emulated time follows the virtual clock; when work took longer
 // than the frame, the clock starts again from the emulated time.
 //
-// A pinned run (Driver_PinnedClock) pins emulated time: work takes none,
+// A pinned run (Driver_IsClockPinned) pins emulated time: work takes none,
 // so time passes only in halts, and frames end on the whole milliseconds
 // of the native backend's clock. Its frames and clock samples then match a
 // native run's, whatever the game's loads cost on the original.
@@ -168,6 +168,9 @@ uint64_t Dosbox_Now(void);
 // runs. The run pins it as the first program of the port starts at
 // the latest. Valid only within a site.
 void Dosbox_PinClock(void);
+
+// Returns whether the current run requests the pinned clock.
+bool Dosbox_IsClockPinned(void);
 
 // Records a measured clock sample during capture. During replay, checks
 // it against the case when that frame/key pair is present.

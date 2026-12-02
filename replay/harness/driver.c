@@ -326,7 +326,7 @@ RESULT Driver_MountWork(DRIVER *const driver, VFS *const vfs)
     return Vfs_MountDir(vfs, "", work, INT32_MAX, true);
 }
 
-bool Driver_PinnedClock(const DRIVER *const driver)
+bool Driver_IsClockPinned(const DRIVER *const driver)
 {
     return driver->backend_options.clock == BACKEND_CLOCK_PINNED;
 }

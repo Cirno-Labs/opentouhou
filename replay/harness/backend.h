@@ -75,7 +75,7 @@ typedef struct {
     // Makes a capture record the buttons that a person holds in place of
     // playing a script, until the game quits. A live run is not headless.
     bool live;
-    // Pins the clock (Driver_PinnedClock) of a capture whose script does
+    // Pins the clock (Driver_IsClockPinned) of a capture whose script does
     // not set backend clock. A script or case that sets it otherwise
     // fails the run.
     bool pinned_clock;
@@ -146,7 +146,7 @@ RESULT Driver_MountWork(DRIVER *driver, VFS *vfs);
 // backend's and the game's work between them takes no emulated time: the
 // case's or script's backend clock, or for a capture whose script does not
 // set it, run's pinned_clock. The other backends ignore it.
-bool Driver_PinnedClock(const DRIVER *driver);
+bool Driver_IsClockPinned(const DRIVER *driver);
 
 // Returns the start values of the case, or of a capture's script, and sets
 // *count. The port applies them as the game starts its first run.
