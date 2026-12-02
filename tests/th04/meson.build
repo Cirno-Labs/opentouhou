@@ -27,6 +27,7 @@ foreach name : [
   'background',
   'effects',
   'transition',
+  'beeper',
 ]
   test(
     'th04/' + name,
