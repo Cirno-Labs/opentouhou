@@ -1,5 +1,6 @@
 #include "th04/program.h"
 
+#include "th04/hooks.h"
 #include "th04/random.h"
 #include "th04/session.h"
 #include "th04/settings.h"
@@ -37,6 +38,7 @@ static bool M_Tick(const void *const input)
     if (!Wait_HostTick(&m_Clock)) {
         return true;
     }
+    Hooks_CallOnVSync();
     Wait_VSync(&m_Clock);
     return false;
 }

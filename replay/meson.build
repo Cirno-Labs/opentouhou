@@ -52,6 +52,12 @@ th03_harness_lib = static_library(
   dependencies: [pc98_dep, sdl3],
 )
 
+th04_harness_lib = static_library(
+  'th04_harness', 'th04/harness.c',
+  implicit_include_directories: false,
+  dependencies: [pc98_dep, sdl3],
+)
+
 th06_harness_lib = static_library(
   'th06_harness',
   'th06/harness.c',
