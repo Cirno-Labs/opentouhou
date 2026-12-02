@@ -3,6 +3,7 @@
 #include "th04/assets/data.h"
 #include "th04/display/palette.h"
 #include "th04/display/present.h"
+#include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/hooks.h"
 #include "th04/random.h"
@@ -32,10 +33,12 @@ static RESULT M_Init(void)
         "Invalid TH04 settings");
     MUST(Data_MountArchives(Shell_GetFiles()));
     Video_Init(&g_HeapAllocator);
+    Text_InitRam();
     Palette_Init();
     Palette_Show();
     const RESULT presentation = Present_Init();
     if (!IS_OK(presentation)) {
+        Text_ShutdownRam();
         Video_Shutdown();
         return presentation;
     }
@@ -55,6 +58,7 @@ static bool M_Tick(const void *const input)
     if (edge) {
         Hooks_CallOnVSync();
         Wait_VSync(&m_Clock);
+        Text_AdvanceBlink();
     }
     Present_Draw();
     return !edge;
@@ -66,6 +70,7 @@ static void M_Shutdown(void)
         Wait_End(&m_Clock);
         Session_EndOpening(&m_Session);
         Present_Shutdown();
+        Text_ShutdownRam();
         Video_Shutdown();
         m_Initialized = false;
     }

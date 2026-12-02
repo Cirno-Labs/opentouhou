@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th04/display/palette.h"
 #include "th04/display/present.h"
+#include "th04/display/text.h"
 #include "th04/display/video.h"
 
 #include "core/base/memory.h"
@@ -69,7 +70,18 @@ static void M_Check(const IMAGE *const image)
                 : ((y + g_Video->scroll) % 400) * VIDEO_WIDTH + x;
             const size_t index =
                 (source / 16 + source / 640 + g_Video->visible_page * 5) % 16;
-            const GFX_COLOR expected = g_Video->palette[index];
+            GFX_COLOR expected = g_Video->palette[index];
+            if (g_Text->visible) {
+                if (y >= 32 && y < 48 && x == 32) {
+                    expected = (GFX_COLOR) { 255, 0, 0, 255 };
+                } else if (y >= 32 && y < 48 && x == 47) {
+                    expected = (GFX_COLOR) { 0, 255, 255, 255 };
+                } else if (
+                    y >= 384 && (x == 624 || x == 639)
+                    && g_Text->blink_frame >= 32) {
+                    expected = (GFX_COLOR) { 255, 0, 0, 255 };
+                }
+            }
             const uint8_t *const actual =
                 image->pixels + (y * VIDEO_WIDTH + x) * 4;
             if (actual[0] != expected.red || actual[1] != expected.green
@@ -81,7 +93,7 @@ static void M_Check(const IMAGE *const image)
     }
 }
 
-TEST(presents_scrolled_pages_and_palette_without_mutating_simulation)
+TEST(presents_scrolled_pages_and_digital_text_without_mutating_simulation)
 {
     if (!Result_Log(M_Init(), LOG_LEVEL_ERROR)) {
         TEST_FAIL("Cannot initialize OpenGL test context");
@@ -90,15 +102,31 @@ TEST(presents_scrolled_pages_and_palette_without_mutating_simulation)
     Video_Init(&g_HeapAllocator);
     Palette_Init();
     M_Pages();
+    Text_InitRam();
+    TEXT_GLYPH *const gaiji = Mem_AllocZ(256 * sizeof(*gaiji));
+    for (size_t y = 0; y < 16; y++) {
+        gaiji[1].rows[y] = 0x8001;
+    }
+    Text_SetFont(nullptr, gaiji);
+    Text_PutGaiji(4, 2, 1, TEXT_RED);
+    Text_FillAttributes(5, 2, 5, 2, TEXT_CYAN);
+    Text_PutGaiji(78, 24, 1, TEXT_RED | TEXT_BLINK);
     CHECK(Result_Ignore(Present_Init()));
     const uint16_t tops[] = { 0, 97, 399, 400, UINT16_MAX };
     for (size_t top = 0; top < sizeof(tops) / sizeof(*tops); top++) {
         Video_ScrollUp(tops[top]);
+        Text_SetVisible(top % 2 == 0);
+        if (top == 2) {
+            for (size_t i = 0; i < 32; i++) {
+                Text_AdvanceBlink();
+            }
+        }
         for (uint8_t page = 0; page < 2; page++) {
             Video_ShowPage(page);
             Video_AccessPage(page ^ 1);
             const VIDEO video = *g_Video;
             const PALETTE_STATE palette = *g_Palette;
+            const TEXT_DISPLAY text = *g_Text;
             for (size_t repeat = 0; repeat < 2; repeat++) {
                 Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
                 Present_Draw();
@@ -110,6 +138,7 @@ TEST(presents_scrolled_pages_and_palette_without_mutating_simulation)
             }
             CHECK(memcmp(g_Video, &video, sizeof(video)) == 0);
             CHECK(memcmp(g_Palette, &palette, sizeof(palette)) == 0);
+            CHECK(memcmp(g_Text, &text, sizeof(text)) == 0);
         }
     }
     const GFX_OUTPUT output = { .width = VIDEO_WIDTH, .height = VIDEO_HEIGHT };
@@ -130,5 +159,7 @@ TEST(presents_scrolled_pages_and_palette_without_mutating_simulation)
     }
     Present_Shutdown();
     Present_Shutdown();
+    Text_ShutdownRam();
+    Mem_Free(gaiji);
     Video_Shutdown();
 }

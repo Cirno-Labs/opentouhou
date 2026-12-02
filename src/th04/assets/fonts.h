@@ -9,6 +9,7 @@ typedef struct {
 
 typedef struct {
     uint16_t rows[16];
+    uint16_t selector;
     uint8_t advance;
 } TEXT_GLYPH;
 
@@ -25,7 +26,8 @@ void Fonts_Free(TEXT_FONT *font);
 
 // Resolves one UTF-8 character through direct ANK or full-width JIS cells.
 // Rows use bit 15 for the leftmost pixel; advance is 8 or 16. Keeps masks
-// unstyled. Graphics ANK word effects and address aliases belong to display.
+// unstyled. selector is a native ANK byte or JIS word. Graphics ANK word
+// effects and address aliases belong to display.
 RESULT Fonts_LoadGlyph(
     const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
 

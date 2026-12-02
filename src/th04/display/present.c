@@ -1,12 +1,21 @@
 #include "th04/display/present.h"
 
+#include "th04/display/text.h"
 #include "th04/display/video.h"
 
 #include "core/gfx/draw.h"
 #include "core/gfx/texture.h"
 
-static GFX_TEXTURE *m_Graphics;
-static uint8_t *m_Pixels;
+#include <string.h>
+
+static GFX_TEXTURE *m_Layers[2];
+static uint8_t *m_Pixels[2];
+static const GFX_COLOR m_TextPalette[9] = {
+    { 0, 0, 0, 0 },       { 0, 0, 0, 255 },     { 0, 0, 255, 255 },
+    { 255, 0, 0, 255 },   { 255, 0, 255, 255 }, { 0, 255, 0, 255 },
+    { 0, 255, 255, 255 }, { 255, 255, 0, 255 }, { 255, 255, 255, 255 },
+};
+
 static const GFX_VERTEX m_Vertices[4] = {
     { { 0, 0, 0 }, { 255, 255, 255, 255 }, { 0, 0 } },
     { { VIDEO_WIDTH, 0, 0 }, { 255, 255, 255, 255 }, { 1, 0 } },
@@ -16,27 +25,43 @@ static const GFX_VERTEX m_Vertices[4] = {
 
 RESULT Present_Init(void)
 {
-    MUST(GfxTexture_CreateIndexed(VIDEO_WIDTH, VIDEO_HEIGHT, &m_Graphics));
-    m_Pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
+    for (size_t i = 0; i < ARRAY_SIZE(m_Layers); i++) {
+        const RESULT result =
+            GfxTexture_CreateIndexed(VIDEO_WIDTH, VIDEO_HEIGHT, &m_Layers[i]);
+        if (!IS_OK(result)) {
+            Present_Shutdown();
+            return result;
+        }
+        m_Pixels[i] = Mem_Alloc(VIDEO_VISIBLE_SIZE);
+    }
+    GfxTexture_UploadPalette(m_Layers[1], 0, 9, m_TextPalette);
     return OK;
 }
 
 void Present_Shutdown(void)
 {
-    GfxTexture_Free(m_Graphics);
-    Mem_Free(m_Pixels);
-    m_Graphics = nullptr;
-    m_Pixels = nullptr;
+    for (size_t i = 0; i < ARRAY_SIZE(m_Layers); i++) {
+        GfxTexture_Free(m_Layers[i]);
+        Mem_Free(m_Pixels[i]);
+    }
+    memset(m_Layers, 0, sizeof(m_Layers));
+    memset(m_Pixels, 0, sizeof(m_Pixels));
 }
 
 void Present_Draw(void)
 {
     const GFX_VIEW view = GfxView_GetScreen();
     Gfx_SetView(&view);
-    Video_Scanout(m_Pixels, VIDEO_WIDTH);
+    Video_Scanout(m_Pixels[0], VIDEO_WIDTH);
     const GFX_RECT screen = { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT };
-    GfxTexture_UploadIndices(m_Graphics, screen, m_Pixels);
-    GfxTexture_UploadPalette(m_Graphics, 0, 16, g_Video->palette);
+    GfxTexture_UploadIndices(m_Layers[0], screen, m_Pixels[0]);
+    GfxTexture_UploadPalette(m_Layers[0], 0, 16, g_Video->palette);
     const GFX_STATE graphics = {};
-    Gfx_DrawQuad(&graphics, m_Graphics, m_Vertices, 0);
+    Gfx_DrawQuad(&graphics, m_Layers[0], m_Vertices, 0);
+    if (g_Text->visible) {
+        Text_Scanout(m_Pixels[1], VIDEO_WIDTH);
+        GfxTexture_UploadIndices(m_Layers[1], screen, m_Pixels[1]);
+        const GFX_STATE text = { .blend = GFX_BLEND_ALPHA };
+        Gfx_DrawQuad(&text, m_Layers[1], m_Vertices, 0);
+    }
 }

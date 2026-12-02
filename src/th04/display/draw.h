@@ -1,0 +1,90 @@
+#pragma once
+
+#include "th04/assets/fonts.h"
+#include "th04/assets/sprites.h"
+
+#include "pc98/zun/math16.h"
+#include "pc98/zun/pi.h"
+
+typedef struct {
+    int16_t left;
+    int16_t top;
+    int16_t right;
+    int16_t bottom;
+} CLIP;
+
+// Draws a physical pixel or inclusive rectangle, clipped to visible storage.
+void Draw_Pixel(int32_t x, int32_t y, uint8_t color);
+void Draw_BoxFill(
+    const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
+    uint8_t color);
+void Draw_Line(
+    const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
+
+// Draws the original midpoint outline, including signed-word coarse rejection.
+void Draw_Circle(
+    const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
+
+// Draws ordered stage-clipped spans, retaining WORD radius arithmetic.
+void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color);
+void Draw_StageLine(int16_t left, int16_t right, int16_t y, uint8_t color);
+void Draw_StagePoint(MATH16_VECTOR point, uint8_t color);
+
+// Clears the CDG alpha mask, then ORs colors, including those outside alpha.
+// Floors unsigned left/8 as SHR does. Requires an alpha/color bank.
+void Draw_Sprite(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
+// Replaces all color planes; floors signed left/8 as SAR does.
+void Draw_OpaqueSprite(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
+// Draws an alpha-only bank in one color, with signed byte alignment.
+void Draw_Mask(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t color);
+
+// Paints one shifted color plane as a GRCG mask, retaining hidden-tail writes.
+void Draw_SpritePlane(
+    const SPRITE_BANK *bank, uint16_t image, uint8_t plane, int16_t left,
+    int16_t top, uint8_t color);
+
+// ORs a source plane into one destination plane, preserving the other three.
+// Floors X to bytes and rolls the destination within 400 physical rows.
+void Draw_RollSpritePlane(
+    const SPRITE_BANK *bank, uint16_t image, uint8_t source_plane,
+    uint8_t destination_plane, int16_t left, int16_t top);
+
+// Runs the BFNT super kernel with its WORD cursor, odd-address carry and
+// transparent color zero. Defines unowned source bytes as zero.
+void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
+
+// Interprets unconverted planar BFNT bytes as raw tiny headers and 16- or
+// 32-pixel masks. Stops at an absent header or incomplete mask. Rolls rows.
+// Bounds each packet to its declared height, including extreme WORD cursors
+// whose native prefix loop would read beyond the owned packet.
+void Draw_TinyPattern(
+    const BFNT *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t extent);
+
+// Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
+// WORD mask bits 7..0 select the left byte, 15..8 the right byte.
+void Draw_Picture(
+    const PI_IMAGE *picture, int16_t left, int16_t top, uint16_t mask);
+void Draw_Quarter(
+    const PI_IMAGE *picture, uint16_t quarter, int16_t left, int16_t top,
+    uint16_t mask);
+
+// Draws loaded glyphs through the WORD effects kernel. ANK starts in AL;
+// spacing and address cursors retain their original WORD aliases.
+void Draw_Text(
+    const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
+    uint8_t color, uint8_t effect, uint16_t spacing);
+void Draw_Gaiji(
+    const TEXT_GLYPH bank[256], const uint8_t *glyphs, size_t count,
+    int16_t left, int16_t top, uint16_t step, uint8_t color);
+
+// Draws compiled masks with original pre-shift and vertical rolling.
+void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
+void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
+void Draw_Pellet(int16_t left, int16_t top, bool bottom, uint8_t color);
