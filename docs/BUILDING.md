@@ -335,13 +335,16 @@ differently, and bugs that only appear there may not be fixed.
 just replay::build <game>
 ```
 
-This cross-builds a game's retail backend, which runs the original game
-under the replay harness ([REPLAY.md](REPLAY.md)), into
-`build/retail/<game>/`. The backends are one Meson project,
-`replay/retail/`, and `replay/retail/<game>/meson.build` lists a game's
-own sources. The games' builds hold their native backends, such as
-`th06native`, and their replay recorders, such as `th06record`. All are
-used locally and never packaged or released.
+This builds a game's reference backend, which runs the original game
+under the replay harness ([REPLAY.md](REPLAY.md)). For a Windows game it
+cross-builds the retail backend into `build/retail/<game>/`; for a PC-98
+game it pulls or builds the patched DOSBox-X image and builds the dosbox
+backend, such as `th02dosbox`, into `build/linux/debug/`. The retail
+backends are one Meson project, `replay/retail/`, and
+`replay/retail/<game>/meson.build` lists a game's own sources. The
+games' builds hold their native backends, such as `th06native`, and
+their replay recorders, such as `th06record`. All are used locally and
+never packaged or released.
 
 `tools/harness` captures and replays cases on either backend, and
 `tools/stage_rpy` captures a case that plays a game's own `.rpy` file.

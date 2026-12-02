@@ -1,8 +1,18 @@
-# Build a game's retail backend (dev only, see docs/BUILDING.md).
+# Build a game's reference backend (dev only, see docs/BUILDING.md): the
+# retail backend of a Windows game, or the patched DOSBox-X and the dosbox
+# backend of a PC-98 game.
 [group('replay')]
 build game:
-    just -f {{justfile_directory()}}/justfile _docker_build win media
-    just -f {{justfile_directory()}}/justfile _docker_run win media replay {{game}}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root={{quote(justfile_directory())}}
+    if [ -d "$root/replay/retail/{{game}}" ]; then
+        just -f "$root/justfile" _docker_build win media
+        just -f "$root/justfile" _docker_run win media replay {{game}}
+    else
+        just -f "$root/justfile" replay::dosbox-x
+        just -f "$root/justfile" _build linux media debug
+    fi
 
 # Build the native backends of this platform's build (debug or release), as
 # tools/harness finds them, and print the program of game.

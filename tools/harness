@@ -71,7 +71,7 @@ def program(args: argparse.Namespace, game: str) -> tuple[Path, str | None]:
         return native_program(game)
     if args.backend == "dosbox":
         program = REPO_DIR / "build" / "linux" / "debug" / f"{game}dosbox"
-        return program, "just build-linux"
+        return program, f"just replay::build {game}"
     return (
         REPO_DIR / "build" / "retail" / game / f"{game}retail.exe",
         f"just replay::build {game}",
