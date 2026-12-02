@@ -79,7 +79,7 @@ jobs:
       - name: Restore the media image
         id: media-cache
         if: ${{ steps.image.outputs.local == 'true' && steps.image.outputs.media_needed == 'true' }}
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/images/media.tar.zst
           key: image-v2-${{ steps.image.outputs.media }}
@@ -87,7 +87,7 @@ jobs:
       - name: Restore the othpatch image
         id: othpatch-cache
         if: ${{ steps.image.outputs.local == 'true' && steps.image.outputs.othpatch_needed == 'true' }}
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/images/othpatch.tar.zst
           key: image-v2-${{ steps.image.outputs.othpatch }}
@@ -95,7 +95,7 @@ jobs:
       - name: Restore the base image
         id: base-cache
         if: ${{ (steps.media-cache.outcome == 'success' && steps.media-cache.outputs.cache-hit != 'true') || (steps.othpatch-cache.outcome == 'success' && steps.othpatch-cache.outputs.cache-hit != 'true') }}
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/images/base.tar.zst
           key: image-v2-${{ steps.image.outputs.base }}
@@ -114,7 +114,7 @@ jobs:
       # a later main build uses.
       - name: Restore ccache
         id: ccache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
           key: ccache-v2-${{ inputs.platform }}-${{ inputs.packages }}-${{ inputs.target }}-${{ hashFiles('justfile', 'tools/docker/pins', 'tools/docker/*/*/Dockerfile', 'tools/docker/win/meson_cross_x86_64.txt', 'tools/docker/web/meson_cross.txt') }}-${{ github.sha }}
@@ -174,7 +174,7 @@ jobs:
 
       - name: Upload the Windows unit tests
         if: ${{ inputs.platform == 'win' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: win-tests-${{ inputs.packages }}-${{ inputs.target }}
           path: build/win-tests.tar.zst
@@ -183,7 +183,7 @@ jobs:
 
       - name: Save ccache
         if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
@@ -208,21 +208,21 @@ jobs:
 
       - name: Save the base image
         if: ${{ steps.pack.outputs.base == 'true' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/images/base.tar.zst
           key: ${{ steps.base-cache.outputs.cache-primary-key }}
 
       - name: Save the media image
         if: ${{ steps.pack.outputs.media == 'true' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/images/media.tar.zst
           key: ${{ steps.media-cache.outputs.cache-primary-key }}
 
       - name: Save the othpatch image
         if: ${{ steps.pack.outputs.othpatch == 'true' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/images/othpatch.tar.zst
           key: ${{ steps.othpatch-cache.outputs.cache-primary-key }}
@@ -282,7 +282,7 @@ jobs:
 
       - name: Upload the packages
         if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages-${{ inputs.packages }}-${{ inputs.platform }}-${{ inputs.target }}
           path: build/packages/
