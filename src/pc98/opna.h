@@ -55,11 +55,19 @@ bool Opna_Irq(const OPNA *chip);
 // exact integer chip-cycle counts at the current prescaler, with no rounding
 // to output frames. On a deadline the backend sets flags and reloads before
 // callback. The callback may read/write registers, including timer control;
-// it must not call Reset or Render. At equal times process A, then B if still
-// due, then FM, then SSG. Complete these events before returning a frame
-// ending at that time. Externally issued writes then occur after those events.
-// Flags latch only with timer enable bits; overflow callbacks also occur when
-// flags are disabled. Irq is a level, so an uncleared flag need not transition
-// on every callback. No host time, files or device state enters synthesis.
+// it must not call Reset, Render or AdvanceTo. At equal times process A, then B
+// if still due, then FM, then SSG. Complete these events before returning a
+// frame ending at that time. Externally issued writes then occur after those
+// events. Flags latch only with timer enable bits; overflow callbacks also
+// occur when flags are disabled. Irq is a level, so an uncleared flag need not
+// transition on every callback. No host time, files or device state enters
+// synthesis.
 void Opna_Render(OPNA *chip, OPNA_FRAME *output, size_t frames);
+
+// Advances within the unfinished sample to an absolute Time, in fifths of
+// a chip cycle. Requires current Time <= time < next 832-unit boundary.
+// Advancing requires that next boundary to fit in uint64_t.
+// Retains the partial integral; Render completes and emits that full sample.
+void Opna_AdvanceTo(OPNA *chip, uint64_t time);
+
 uint64_t Opna_Time(const OPNA *chip);

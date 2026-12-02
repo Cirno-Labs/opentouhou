@@ -288,6 +288,42 @@ TEST(resident_effect_reload_preserves_music_timer_and_pcm_continuity)
     Arena_Free(&reference.arena);
 }
 
+TEST(measure_query_observes_timer_b_between_output_samples)
+{
+    FIXTURE partial;
+    FIXTURE whole;
+    M_Init(&partial);
+    M_Init(&whole);
+    const uint8_t stream[] = { 0xdf, 1, 0x40, 2, 0x80 };
+    const SCORE score = {
+        .fm = stream,
+        .fm_size = sizeof(stream),
+        .fm_part = 0,
+        .ssg_part = 6,
+    };
+    M_Score(&partial, &score);
+    M_Score(&whole, &score);
+    OPNA_FRAME expected[776];
+    OPNA_FRAME actual[776];
+    Pmd_Render(whole.pmd, expected, ARRAY_SIZE(expected));
+    Pmd_Render(partial.pmd, actual, 775);
+    CHECK_EQ_INT(Pmd_Measure(partial.pmd), 0);
+    const uint64_t before = UINT64_C(16153) * 39936 / 1000;
+    const uint64_t after = UINT64_C(16154) * 39936 / 1000;
+    CHECK_EQ_INT(before / 832, 775);
+    CHECK_EQ_INT(after / 832, 775);
+    Pmd_AdvanceTo(partial.pmd, before);
+    CHECK_EQ_INT(Pmd_Measure(partial.pmd), 0);
+    Pmd_AdvanceTo(partial.pmd, after);
+    CHECK_EQ_INT(Pmd_Measure(partial.pmd), 1);
+    CHECK_EQ_INT(Opna_Time(partial.pmd->chip.opna), after);
+    Pmd_Render(partial.pmd, actual + 775, 1);
+    CHECK(memcmp(expected, actual, sizeof(expected)) == 0);
+    CHECK_EQ_INT(Opna_Time(partial.pmd->chip.opna), 645632);
+    Arena_Free(&partial.arena);
+    Arena_Free(&whole.arena);
+}
+
 TEST(missing_effects_fail_before_allocating_a_driver)
 {
     TEST_ALLOCATOR allocator;

@@ -357,3 +357,14 @@ void Pmd_Render(PMD *const pmd, OPNA_FRAME *const output, const size_t frames)
     pmd->error = OK;
     M_Require(result);
 }
+
+void Pmd_AdvanceTo(PMD *const pmd, const uint64_t time)
+{
+    if (pmd->failed) {
+        LOG_FATAL("PMD: PMD clock requires a song reload");
+    }
+    Opna_AdvanceTo(pmd->chip.opna, time);
+    const RESULT result = pmd->error;
+    pmd->error = OK;
+    M_Require(result);
+}

@@ -64,6 +64,10 @@ uint16_t Pmd_Measure(const PMD *pmd);
 
 void Pmd_Render(PMD *pmd, OPNA_FRAME *output, size_t frames);
 
+// Services timers before a command or measure query between PCM samples.
+// Uses Opna_AdvanceTo's absolute time and unfinished-sample preconditions.
+void Pmd_AdvanceTo(PMD *pmd, uint64_t time);
+
 void Pmd_StartPorts(PMD *pmd);
 void Pmd_Silence(PMD *pmd);
 
