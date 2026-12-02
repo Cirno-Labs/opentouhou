@@ -15,6 +15,7 @@ typedef struct {
     uint32_t offset;
     uint32_t packed_size;
     bool compressed;
+    uint8_t key;
 } PF_RECORD;
 
 typedef struct {
@@ -26,14 +27,17 @@ typedef struct {
 static const uint8_t m_Key76 = 0x76;
 static const uint8_t m_Key12 = 0x12;
 
-static RESULT M_ReadName(READER *const reader, char out[M_UTF8_NAME_SIZE])
+static RESULT M_ReadName(
+    READER *const reader, const bool complemented, char out[M_UTF8_NAME_SIZE])
 {
     char bytes[M_NAME_SIZE];
     Reader_ReadBytes(reader, bytes, sizeof(bytes));
     MUST(Reader_Result(reader));
     size_t length = 0;
     while (length < sizeof(bytes) && bytes[length] != '\0') {
-        bytes[length] = (char)~(uint8_t)bytes[length];
+        if (complemented) {
+            bytes[length] = (char)~(uint8_t)bytes[length];
+        }
         FAIL_IF(bytes[length] == '\0', "invalid entry name");
         length++;
     }
@@ -62,7 +66,7 @@ static RESULT M_ReadName(READER *const reader, char out[M_UTF8_NAME_SIZE])
 
 static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
 {
-    PF_ENTRY entries[M_ENTRY_COUNT];
+    PF_ENTRY entries[M_ENTRY_COUNT] = {};
     size_t count = 0;
     for (; count < M_ENTRY_COUNT; count++) {
         const uint16_t type = Reader_ReadU16(archive);
@@ -75,7 +79,7 @@ static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
         FAIL_IF(type != M_RAW && type != M_RLE, "unknown entry type");
         Reader_Skip(archive, 1);
         PF_ENTRY *const entry = &entries[count];
-        MUST(M_ReadName(archive, entry->name));
+        MUST(M_ReadName(archive, true, entry->name));
         entry->record.packed_size = Reader_ReadU32(archive);
         entry->decoded_size = Reader_ReadU32(archive);
         entry->record.offset = Reader_ReadU32(archive);
@@ -161,6 +165,124 @@ static RESULT M_ReadEntry(
     return OK;
 }
 
+static RESULT M_RecordsTh03(
+    READER *const directory, PF_ENTRY *const entries, const uint16_t count,
+    const size_t data_offset, const size_t archive_size,
+    ARCHIVE_TABLE *const table)
+{
+    for (size_t i = 0; i < count; i++) {
+        PF_ENTRY *const entry = &entries[i];
+        const uint16_t type = Reader_ReadU16(directory);
+        entry->record.key = Reader_ReadU8(directory);
+        MUST(M_ReadName(directory, false, entry->name));
+        entry->record.packed_size = Reader_ReadU16(directory);
+        entry->decoded_size = Reader_ReadU16(directory);
+        entry->record.offset = Reader_ReadU32(directory);
+        Reader_Skip(directory, 8);
+        MUST(Reader_Result(directory));
+        FAIL_IF(type != M_RAW && type != M_RLE, "unknown entry type");
+        entry->record.compressed = type == M_RLE;
+        FAIL_IF(
+            entry->record.offset < data_offset
+                || entry->record.offset > archive_size
+                || entry->record.packed_size
+                    > archive_size - entry->record.offset,
+            "%s: entry range is outside the content area", entry->name);
+        FAIL_IF(
+            !entry->record.compressed
+                && entry->record.packed_size != entry->decoded_size
+                && entry->record.packed_size != entry->decoded_size + 1,
+            "%s: uncompressed sizes differ", entry->name);
+    }
+    for (size_t i = 0; i < 32; i++) {
+        FAIL_IF(Reader_ReadU8(directory) != 0, "invalid terminal PF record");
+    }
+    MUST(Reader_Result(directory));
+    for (size_t i = 0; i < count; i++) {
+        bool duplicate = false;
+        for (size_t j = 0; j < i; j++) {
+            if (strcmp(entries[i].name, entries[j].name) == 0) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) {
+            ArchiveTable_Add(
+                table, entries[i].name, entries[i].decoded_size, 0,
+                &entries[i].record, sizeof(entries[i].record));
+        }
+    }
+    return OK;
+}
+
+static RESULT M_ReadTableTh03(READER *const archive, ARCHIVE_TABLE *const table)
+{
+    const uint16_t size = Reader_ReadU16(archive);
+    Reader_Skip(archive, 2);
+    const uint16_t count = Reader_ReadU16(archive);
+    const uint16_t initial_key = Reader_ReadU16(archive);
+    Reader_Skip(archive, 8);
+    MUST(Reader_Result(archive));
+    FAIL_IF(
+        count == 0 || (uint32_t)(count + 1u) * 32 != size
+            || initial_key > UINT8_MAX || size > Reader_Remaining(archive),
+        "invalid TH03 PF directory");
+    uint8_t *const bytes = Reader_ReadAlloc(archive, size, &g_HeapAllocator);
+    MUST(Reader_Result(archive));
+    uint8_t key = (uint8_t)initial_key;
+    for (size_t i = 0; i < size; i++) {
+        bytes[i] ^= key;
+        key = (uint8_t)(key - bytes[i]);
+    }
+    PF_ENTRY *const entries = Mem_AllocArrZ(count, sizeof(*entries));
+    READER directory;
+    Reader_OpenBuffer(&directory, bytes, size, nullptr);
+    const RESULT result = M_RecordsTh03(
+        &directory, entries, count, 16u + size, Reader_Size(archive), table);
+    Reader_Close(&directory);
+    Mem_Free(entries);
+    Mem_Free(bytes);
+    return result;
+}
+
+static RESULT M_ReadEntryTh03(
+    READER *const archive, const void *const context, const void *const data,
+    uint8_t *const out, const size_t size)
+{
+    const PF_RECORD *const record = data;
+    Reader_Seek(archive, record->offset);
+    READER input = Reader_Slice(archive, record->packed_size);
+    MUST(Reader_Result(archive));
+    size_t produced = 0;
+    int32_t previous = -1;
+    while (Reader_Remaining(&input) > 0) {
+        const uint8_t value = Reader_ReadU8(&input) ^ record->key;
+        MUST(Reader_Result(&input));
+        FAIL_IF(produced >= size + 1, "PF expansion exceeds length");
+        if (produced < size) {
+            out[produced] = value;
+        }
+        produced++;
+        if (record->compressed && value == previous) {
+            const uint8_t repeats = Reader_ReadU8(&input) ^ record->key;
+            MUST(Reader_Result(&input));
+            FAIL_IF(
+                repeats > size + 1 - produced, "PF expansion exceeds length");
+            if (produced < size) {
+                const size_t available = size - produced;
+                memset(
+                    out + produced, value,
+                    repeats < available ? repeats : available);
+            }
+            produced += repeats;
+        }
+        previous = value;
+    }
+    FAIL_IF(
+        produced != size && produced != size + 1, "PF expanded length differs");
+    return OK;
+}
+
 static const ARCHIVE_FORMAT m_Formats[] = {
     [PF_TH01] = {
         .lookup = ARCHIVE_LOOKUP_PATH,
@@ -168,11 +290,17 @@ static const ARCHIVE_FORMAT m_Formats[] = {
         .read_entry = M_ReadEntry,
         .context = &m_Key76,
     },
-    [PF_KEY_12] = {
+    [PF_TH02] = {
         .lookup = ARCHIVE_LOOKUP_PATH,
         .read_table = M_ReadTable,
         .read_entry = M_ReadEntry,
         .context = &m_Key12,
+    },
+    [PF_TH03] = {
+        .lookup = ARCHIVE_LOOKUP_PATH,
+        .max_entry_size = UINT16_MAX,
+        .read_table = M_ReadTableTh03,
+        .read_entry = M_ReadEntryTh03,
     },
 };
 
