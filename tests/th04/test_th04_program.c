@@ -1,5 +1,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/data.h"
+#include "tests/th04/fakes/present.h"
+#include "th04/display/video.h"
 #include "th04/program.h"
 #include "th04/settings.h"
 
@@ -20,6 +22,7 @@ TEST(host_initializes_and_returns_without_a_fabricated_scene)
     const INPUT_SAMPLE input = { .up_right = true, .focus = true };
     CHECK(g_GameDesc.tick(&input));
     CHECK(!g_GameDesc.tick(&input));
+    CHECK_EQ_INT(FakePresent_GetDrawCount(), 2);
     PROGRAM_VIEW view;
     Program_GetView(&view);
     CHECK_EQ_INT(view.input.actions, GAME_KEY_UP_RIGHT);
@@ -58,5 +61,20 @@ TEST(archive_errors_leave_shutdown_and_retry_valid)
     FakeData_FailMount(false);
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(presentation_failure_releases_video_and_allows_retry)
+{
+    FakePresent_FailInit(true);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(g_Video->pages[0] == nullptr);
+    CHECK(g_Video->pages[1] == nullptr);
+    g_GameDesc.shutdown();
+    FakePresent_FailInit(false);
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(g_Video->pages[0] != nullptr);
+    g_GameDesc.shutdown();
+    CHECK(g_Video->pages[0] == nullptr);
     NullShell_CloseFiles();
 }

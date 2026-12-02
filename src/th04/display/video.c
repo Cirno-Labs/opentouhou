@@ -1,0 +1,159 @@
+#include "th04/display/video.h"
+
+#include "core/base/assert.h"
+
+#include <string.h>
+
+static VIDEO m_Video;
+static uint8_t *m_Pages[2];
+
+static const ALLOCATOR *m_Allocator;
+
+const VIDEO *const g_Video = &m_Video;
+
+static uint8_t M_Channel(const uint8_t nibble)
+{
+    const uint8_t four = nibble & 15;
+    const uint8_t six = (four << 2) | (four >> 2);
+    return (uint8_t)((six << 2) | (six >> 4));
+}
+
+void Video_Init(const ALLOCATOR *const allocator)
+{
+    ASSERT(m_Allocator == nullptr);
+    memset(&m_Video, 0, sizeof(m_Video));
+    uint8_t *const pages = Allocator_AllocZ(allocator, VIDEO_PAGE_SIZE * 2);
+    m_Allocator = allocator;
+    for (size_t page = 0; page < 2; page++) {
+        m_Pages[page] = pages + page * VIDEO_PAGE_SIZE;
+        m_Video.pages[page] = m_Pages[page];
+    }
+    for (size_t i = 0; i < 16; i++) {
+        m_Video.palette[i].alpha = 255;
+    }
+}
+
+void Video_Shutdown(void)
+{
+    if (m_Allocator != nullptr) {
+        Allocator_Free(m_Allocator, m_Pages[0], VIDEO_PAGE_SIZE * 2);
+    }
+    memset(&m_Video, 0, sizeof(m_Video));
+    memset(m_Pages, 0, sizeof(m_Pages));
+    m_Allocator = nullptr;
+}
+
+void Video_AccessPage(const uint8_t page)
+{
+    m_Video.drawing_page = page & 1;
+}
+
+void Video_ShowPage(const uint8_t page)
+{
+    m_Video.visible_page = page & 1;
+}
+
+void Video_ScrollUp(const uint16_t line)
+{
+    m_Video.scroll = line < VIDEO_HEIGHT ? line : VIDEO_HEIGHT;
+}
+
+void Video_Clear(void)
+{
+    memset(m_Pages[m_Video.drawing_page], 0, VIDEO_VISIBLE_SIZE);
+}
+
+void Video_CopyPage(const uint8_t destination)
+{
+    Video_AccessPage(destination);
+    memcpy(
+        m_Pages[m_Video.drawing_page], m_Pages[m_Video.drawing_page ^ 1],
+        VIDEO_VISIBLE_SIZE);
+}
+
+void Video_CopyRect(
+    const uint8_t source_page, const int16_t source_left,
+    const int16_t source_top, const int16_t width, const int16_t height,
+    const int16_t left, const int16_t top)
+{
+    ASSERT(width >= 0 && height >= 0);
+    ASSERT(source_left >= 0 && source_left + width <= VIDEO_WIDTH);
+    ASSERT(source_top >= 0 && source_top + height <= VIDEO_HEIGHT);
+    ASSERT(left >= 0 && left + width <= VIDEO_WIDTH);
+    ASSERT(top >= 0 && top + height <= VIDEO_HEIGHT);
+    const uint8_t *const source =
+        m_Pages[source_page & 1] + source_top * VIDEO_WIDTH + source_left;
+    uint8_t *const destination =
+        m_Pages[m_Video.drawing_page] + top * VIDEO_WIDTH + left;
+    const bool backward = destination > source;
+    for (int32_t i = 0; i < height; i++) {
+        const int32_t row = backward ? height - 1 - i : i;
+        memmove(
+            destination + row * VIDEO_WIDTH, source + row * VIDEO_WIDTH, width);
+    }
+}
+
+void Video_WritePixel(
+    const uint32_t index, const uint8_t keep, const uint8_t bits)
+{
+    ASSERT(index < VIDEO_PAGE_SIZE);
+    uint8_t *const pixel = m_Pages[m_Video.drawing_page] + index;
+    *pixel = ((*pixel & keep) | bits) & 15;
+}
+
+uint8_t Video_ReadPlaneByte(
+    const uint8_t page, const uint8_t plane, const uint16_t offset)
+{
+    ASSERT(plane < 4 && offset < 32768);
+    const uint8_t *const pixels = m_Pages[page & 1] + (size_t)offset * 8;
+    uint8_t value = 0;
+    for (size_t bit = 0; bit < 8; bit++) {
+        if ((pixels[bit] & (1u << plane)) != 0) {
+            value |= (uint8_t)(0x80u >> bit);
+        }
+    }
+    return value;
+}
+
+void Video_WritePlaneByte(
+    const uint8_t plane, const uint16_t offset, const uint8_t value)
+{
+    ASSERT(plane < 4 && offset < 32768);
+    const uint8_t mask = (uint8_t)(1u << plane);
+    for (size_t bit = 0; bit < 8; bit++) {
+        Video_WritePixel(
+            (uint32_t)offset * 8 + bit, (uint8_t)~mask,
+            (value & (0x80u >> bit)) != 0 ? mask : 0);
+    }
+}
+
+void Video_Scanout(uint8_t *const pixels, const size_t stride)
+{
+    ASSERT(stride >= VIDEO_WIDTH);
+    const uint8_t *const page = m_Pages[m_Video.visible_page];
+    for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
+        const size_t offset = m_Video.scroll < VIDEO_HEIGHT
+            ? ((y + m_Video.scroll) % VIDEO_HEIGHT) * VIDEO_WIDTH
+            : (VIDEO_VISIBLE_SIZE + y * VIDEO_WIDTH) % VIDEO_PAGE_SIZE;
+        const size_t first = VIDEO_PAGE_SIZE - offset < VIDEO_WIDTH
+            ? VIDEO_PAGE_SIZE - offset
+            : VIDEO_WIDTH;
+        memcpy(pixels + y * stride, page + offset, first);
+        if (first < VIDEO_WIDTH) {
+            memcpy(pixels + y * stride + first, page, VIDEO_WIDTH - first);
+        }
+    }
+}
+
+void Video_SetDac(
+    const uint8_t index, const uint8_t red, const uint8_t green,
+    const uint8_t blue)
+{
+    ASSERT(index < 16);
+    m_Video.palette[index] = (GFX_COLOR) {
+        M_Channel(red),
+        M_Channel(green),
+        M_Channel(blue),
+        255,
+    };
+}

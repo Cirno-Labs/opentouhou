@@ -4,6 +4,7 @@ test(
     'test_th04_program',
     'test_th04_program.c',
     'fakes/data.c',
+    'fakes/present.c',
     shell_null_files,
     implicit_include_directories: false,
     link_with: [test_lib, th04_main_lib, th04_lib],
@@ -19,6 +20,8 @@ foreach name : [
   'wait',
   'scripts',
   'fonts',
+  'video',
+  'palette',
 ]
   test(
     'th04/' + name,
@@ -56,4 +59,11 @@ test(
   ),
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th04' / 'images'},
+)
+
+executable(
+  'test_th04_presenter_gl', 'test_th04_presenter_gl.c',
+  implicit_include_directories: false,
+  link_with: [test_lib, th04_lib, core_gfx_gl_lib],
+  dependencies: [core_dep, pc98_dep, test_deps, sdl3],
 )

@@ -1,6 +1,9 @@
 #include "th04/program.h"
 
 #include "th04/assets/data.h"
+#include "th04/display/palette.h"
+#include "th04/display/present.h"
+#include "th04/display/video.h"
 #include "th04/hooks.h"
 #include "th04/random.h"
 #include "th04/session.h"
@@ -28,6 +31,14 @@ static RESULT M_Init(void)
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
     MUST(Data_MountArchives(Shell_GetFiles()));
+    Video_Init(&g_HeapAllocator);
+    Palette_Init();
+    Palette_Show();
+    const RESULT presentation = Present_Init();
+    if (!IS_OK(presentation)) {
+        Video_Shutdown();
+        return presentation;
+    }
     Session_Init(&m_Session, &g_Settings);
     Wait_Init(&m_Clock);
     Wait_Begin(&m_Clock, 0);
@@ -40,12 +51,13 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     Input_Reset(&m_Input, input);
-    if (!Wait_HostTick(&m_Clock)) {
-        return true;
+    const bool edge = Wait_HostTick(&m_Clock);
+    if (edge) {
+        Hooks_CallOnVSync();
+        Wait_VSync(&m_Clock);
     }
-    Hooks_CallOnVSync();
-    Wait_VSync(&m_Clock);
-    return false;
+    Present_Draw();
+    return !edge;
 }
 
 static void M_Shutdown(void)
@@ -53,6 +65,8 @@ static void M_Shutdown(void)
     if (m_Initialized) {
         Wait_End(&m_Clock);
         Session_EndOpening(&m_Session);
+        Present_Shutdown();
+        Video_Shutdown();
         m_Initialized = false;
     }
 }
