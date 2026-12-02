@@ -64,7 +64,7 @@ th07_tests = {
       'sources': th07_data,
       'env': ['TEST_DIR'],
     },
-    'th07/replay/chain': {
+    'th07/replay_chain': {
       'sources': [
         'fakes/enemy.c',
         'fakes/gui.c',

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th07/replay/types.h"
+#include "th07/replay.h"
 
 #include "core/base/result.h"
 
