@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -26,6 +27,7 @@
 #include "stg/rng.h"
 
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <string.h>
 
 #define M_SPRITE 0x200
@@ -34,86 +36,8 @@
 #define M_SPRITE_32 (M_SPRITE + 32)
 #define M_SPRITE_ORIGIN (M_SPRITE + 0x8c)
 #define M_SPRITE_64 0x29a
-#define M_MAX_HITS 16
-
-// The test links these instead of the modules they stand for. The
-// player is at m_AimAngle from everything, and the contacts it reports
-// are m_Graze and m_Hit. Items are never collected, and each test of the
-// graze box records where an item was.
-
-typedef struct {
-    VEC3 pos;
-    VEC3 size;
-    VEC3 origin;
-    float angle;
-    bool can_graze;
-} M_LASER_HIT;
-
-PLAYER g_Player;
 
 static char *m_Directory;
-static float m_AimAngle;
-static int32_t m_AngleCalls;
-static VEC3 m_AngleFrom;
-static PLAYER_CONTACT m_Graze;
-static PLAYER_CONTACT m_Hit;
-static int32_t m_GrazeCalls;
-static int32_t m_HitCalls;
-static M_LASER_HIT m_LaserHits[M_MAX_HITS];
-static int32_t m_LaserHitCount;
-static VEC3 m_Items[ITEM_COUNT];
-static int32_t m_ItemCount;
-static int32_t m_BonusPopups;
-static int32_t m_BonusPopup;
-
-float Player_AngleFrom(const VEC3 pos)
-{
-    m_AngleCalls++;
-    m_AngleFrom = pos;
-    return m_AimAngle;
-}
-
-PLAYER_CONTACT Player_CheckGraze(const VEC3 pos, const VEC3 size)
-{
-    m_GrazeCalls++;
-    return m_Graze;
-}
-
-PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
-{
-    m_HitCalls++;
-    return m_Hit;
-}
-
-void Player_CheckLaserHit(
-    const VEC3 pos, const VEC3 size, const VEC3 origin, const float angle,
-    const bool can_graze)
-{
-    if (m_LaserHitCount < M_MAX_HITS) {
-        m_LaserHits[m_LaserHitCount] =
-            (M_LASER_HIT) { pos, size, origin, angle, can_graze };
-    }
-    m_LaserHitCount++;
-}
-
-bool Player_TouchesGrazeBox(const VEC3 pos, const VEC3 size)
-{
-    if (m_ItemCount < ITEM_COUNT) {
-        m_Items[m_ItemCount] = pos;
-    }
-    m_ItemCount++;
-    return false;
-}
-
-void Gui_ShowBonusPopup(const int32_t bonus)
-{
-    m_BonusPopups++;
-    m_BonusPopup = bonus;
-}
-
-void Gui_ShowFullPowerPopup(void)
-{
-}
 
 typedef struct {
     int32_t id;
@@ -202,16 +126,9 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     GameManager_Create(&g_GameManager);
     Scene_Request(SCENE_GAMEPLAY);
     memset(&g_Player, 0, sizeof(g_Player));
-    m_AimAngle = 0.0f;
-    m_AngleCalls = 0;
-    m_Graze = PLAYER_CONTACT_NONE;
-    m_Hit = PLAYER_CONTACT_NONE;
-    m_GrazeCalls = 0;
-    m_HitCalls = 0;
-    m_LaserHitCount = 0;
-    m_ItemCount = 0;
-    m_BonusPopups = 0;
-    m_BonusPopup = 0;
+    fake_Gui = (FAKE_GUI) {};
+    fake_Player = (FAKE_PLAYER) {};
+    fake_Player.touch_x = NAN;
 }
 
 static void M_Setup(const char *const case_name)
@@ -235,9 +152,9 @@ static void M_Frame(void)
 
 static int32_t M_CountItems(void)
 {
-    m_ItemCount = 0;
+    fake_Player.graze_box_count = 0;
     Item_Update();
-    return m_ItemCount;
+    return fake_Player.graze_box_count;
 }
 
 // Returns a shooter of one bullet of type at 100, 100, flying at angle
@@ -382,10 +299,10 @@ static void M_CheckFans(const float angle1)
              aim++) {
             shooter.aim = (BULLET_AIM)aim;
             const int32_t first = g_Bullets.next_bullet;
-            m_AngleCalls = 0;
+            fake_Player.angle_from_count = 0;
             Bullet_FirePattern(&shooter);
-            CHECK_EQ_INT(m_AngleCalls, 1);
-            CHECK(M_SameVec(m_AngleFrom, shooter.pos));
+            CHECK_EQ_INT(fake_Player.angle_from_count, 1);
+            CHECK(M_SameVec(fake_Player.angle_from_pos, shooter.pos));
             for (int32_t row = 0; row < 3; row++) {
                 const float speed = 4.0f - (4.0f - 0.41f) * (float)row / 3.0f;
                 for (int32_t col = 0; col < columns; col++) {
@@ -399,7 +316,7 @@ static void M_CheckFans(const float angle1)
                         angle *= -1.0f;
                     }
                     if (aim == BULLET_AIM_FAN_AT_PLAYER) {
-                        angle += m_AimAngle;
+                        angle += fake_Player.angle_from;
                     }
                     angle += angle1;
                     const BULLET *const bullet =
@@ -419,9 +336,9 @@ TEST(a_fan_spreads_its_columns_around_angle1)
 {
     M_Setup("fan");
     M_CheckFans(0.25f);
-    m_AimAngle = 0.0f;
+    fake_Player.angle_from = 0.0f;
     M_CheckFans(0.0f);
-    m_AimAngle = 0.3f;
+    fake_Player.angle_from = 0.3f;
     M_CheckFans(0.0f);
     M_Teardown();
 }
@@ -429,7 +346,7 @@ TEST(a_fan_spreads_its_columns_around_angle1)
 TEST(a_ring_spaces_its_columns_and_turns_each_row)
 {
     M_Setup("ring");
-    m_AimAngle = 0.3f;
+    fake_Player.angle_from = 0.3f;
     for (int32_t aim = BULLET_AIM_RING_AT_PLAYER; aim <= BULLET_AIM_RING_OFFSET;
          aim++) {
         BULLET_SHOOTER shooter = M_Shooter(1, 0.25f, 2.0f);
@@ -655,7 +572,7 @@ TEST(a_spawning_bullet_moves_slower_until_its_script_ends)
         CHECK(bullet->state == BULLET_FLYING);
         CHECK(M_SameVec(bullet->pos, pos));
         CHECK_EQ_INT(bullet->timer.current, 1);
-        CHECK_EQ_INT(m_GrazeCalls, i + 1);
+        CHECK_EQ_INT(fake_Player.graze_count, i + 1);
         *bullet = (BULLET) {};
     }
     M_Teardown();
@@ -680,7 +597,7 @@ TEST(a_fading_bullet_moves_at_half_speed_and_is_freed_with_its_script)
     M_Frame();
     CHECK(bullet->state == BULLET_FREE);
     CHECK(bullet->pos.x == 0.0f && bullet->timer.current == 0);
-    CHECK_EQ_INT(m_GrazeCalls, 0);
+    CHECK_EQ_INT(fake_Player.graze_count, 0);
     M_Teardown();
 }
 
@@ -875,14 +792,14 @@ TEST(a_turn_at_the_player_aims_from_the_bullet)
     shooter.ex_ints[0] = 2;
     shooter.ex_ints[1] = 3;
     BULLET *const bullet = M_Fire(&shooter);
-    m_AimAngle = 3.0f;
+    fake_Player.angle_from = 3.0f;
     M_Frame();
     M_Frame();
     const VEC3 before = bullet->pos;
-    m_AngleCalls = 0;
+    fake_Player.angle_from_count = 0;
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 1);
-    CHECK(M_SameVec(m_AngleFrom, before));
+    CHECK_EQ_INT(fake_Player.angle_from_count, 1);
+    CHECK(M_SameVec(fake_Player.angle_from_pos, before));
     CHECK(bullet->angle == 3.0f + 0.25f);
     CHECK_EQ_INT(bullet->flags, BULLET_FLAG_TURN_AT_PLAYER);
     M_Teardown();
@@ -898,9 +815,9 @@ TEST(the_turns_run_one_at_a_time_in_order)
     shooter.ex_ints[1] = 1;
     BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
-    m_AngleCalls = 0;
+    fake_Player.angle_from_count = 0;
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 0);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 0);
     CHECK(bullet->angle == 2.0f);
     CHECK_EQ_INT(bullet->flags, BULLET_FLAG_TURN_AT_PLAYER);
     M_Teardown();
@@ -970,7 +887,7 @@ TEST(a_bullet_that_leaves_the_play_area_is_freed)
     M_Frame();
     CHECK(bullet->state == BULLET_FREE);
     CHECK(bullet->pos.x == 0.0f);
-    CHECK_EQ_INT(m_GrazeCalls, 0);
+    CHECK_EQ_INT(fake_Player.graze_count, 0);
     M_Teardown();
 }
 
@@ -1019,16 +936,16 @@ TEST(a_graze_tests_the_hit_in_the_same_frame)
     M_Setup("graze");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
     BULLET *const bullet = M_Fire(&shooter);
-    m_Graze = PLAYER_CONTACT_BOX;
+    fake_Player.graze = PLAYER_CONTACT_BOX;
     M_Frame();
     CHECK(bullet->grazed);
-    CHECK_EQ_INT(m_GrazeCalls, 1);
-    CHECK_EQ_INT(m_HitCalls, 1);
+    CHECK_EQ_INT(fake_Player.graze_count, 1);
+    CHECK_EQ_INT(fake_Player.hit_count, 1);
     CHECK(bullet->state == BULLET_FLYING);
     M_Frame();
-    CHECK_EQ_INT(m_GrazeCalls, 1);
-    CHECK_EQ_INT(m_HitCalls, 2);
-    m_Hit = PLAYER_CONTACT_BOX;
+    CHECK_EQ_INT(fake_Player.graze_count, 1);
+    CHECK_EQ_INT(fake_Player.hit_count, 2);
+    fake_Player.hit = PLAYER_CONTACT_BOX;
     M_Frame();
     CHECK(bullet->state == BULLET_FADING);
     CHECK_EQ_INT(M_CountItems(), 0);
@@ -1040,13 +957,15 @@ TEST(a_graze_in_a_clear_area_fades_the_bullet_into_a_star)
     M_Setup("graze_clear");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
     BULLET *const bullet = M_Fire(&shooter);
-    m_Graze = PLAYER_CONTACT_CLEARED;
+    fake_Player.graze = PLAYER_CONTACT_CLEARED;
     M_Frame();
     CHECK(bullet->state == BULLET_FADING);
     CHECK(!bullet->grazed);
-    CHECK_EQ_INT(m_HitCalls, 0);
+    CHECK_EQ_INT(fake_Player.hit_count, 0);
     CHECK_EQ_INT(M_CountItems(), 1);
-    CHECK(m_Items[0].x == 108.0f && m_Items[0].y == 100.0f);
+    CHECK(
+        fake_Player.graze_box_pos[0].x == 108.0f
+        && fake_Player.graze_box_pos[0].y == 100.0f);
     M_Teardown();
 }
 
@@ -1055,8 +974,8 @@ TEST(a_hit_in_a_clear_area_fades_the_bullet_into_a_star)
     M_Setup("hit_clear");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
     BULLET *const bullet = M_Fire(&shooter);
-    m_Graze = PLAYER_CONTACT_BOX;
-    m_Hit = PLAYER_CONTACT_CLEARED;
+    fake_Player.graze = PLAYER_CONTACT_BOX;
+    fake_Player.hit = PLAYER_CONTACT_CLEARED;
     M_Frame();
     CHECK(bullet->state == BULLET_FADING);
     CHECK_EQ_INT(M_CountItems(), 1);
@@ -1068,7 +987,7 @@ TEST(the_update_runs_the_items_first)
     M_Setup("items");
     Item_Spawn((VEC3) { 10.0f, 10.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ItemCount, 1);
+    CHECK_EQ_INT(fake_Player.graze_box_count, 1);
     M_Teardown();
 }
 
@@ -1086,7 +1005,7 @@ TEST(a_frozen_game_stops_the_bullets_lasers_and_items)
     CHECK(bullet->pos.x == 100.0f);
     CHECK_EQ_INT(bullet->timer.current, 0);
     CHECK(laser->end_offset == 0.0f);
-    CHECK_EQ_INT(m_ItemCount, 0);
+    CHECK_EQ_INT(fake_Player.graze_box_count, 0);
     M_Teardown();
 }
 
@@ -1111,13 +1030,13 @@ static BULLET_SHOOTER M_LaserShooter(void)
 TEST(a_laser_takes_its_values_from_the_shooter)
 {
     M_Setup("laser");
-    m_AimAngle = 1.0f;
+    fake_Player.angle_from = 1.0f;
     const BULLET_SHOOTER shooter = M_LaserShooter();
     const LASER *const laser = Bullet_SpawnLaser(&shooter);
     CHECK(laser == &g_Bullets.lasers[0]);
     CHECK(laser->active);
     CHECK(laser->angle == 0.5f + 1.0f);
-    CHECK(M_SameVec(m_AngleFrom, shooter.pos));
+    CHECK(M_SameVec(fake_Player.angle_from_pos, shooter.pos));
     CHECK(M_SameVec(laser->pos, shooter.pos));
     CHECK_EQ_INT(laser->flags, BULLET_FLAG_SPAWN_1);
     CHECK(laser->start_offset == 2.0f && laser->end_offset == 10.0f);
@@ -1139,15 +1058,15 @@ TEST(a_laser_takes_its_values_from_the_shooter)
 TEST(a_laser_without_start_frames_starts_firing_unaimed)
 {
     M_Setup("laser_firing");
-    m_AimAngle = 1.0f;
+    fake_Player.angle_from = 1.0f;
     BULLET_SHOOTER shooter = M_LaserShooter();
     shooter.aim = BULLET_AIM_FAN;
     shooter.ex_ints[0] = 0;
-    m_AngleCalls = 0;
+    fake_Player.angle_from_count = 0;
     const LASER *const laser = Bullet_SpawnLaser(&shooter);
     CHECK(laser->state == LASER_FIRING);
     CHECK(laser->angle == 0.5f);
-    CHECK_EQ_INT(m_AngleCalls, 0);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 0);
     M_Teardown();
 }
 
@@ -1180,9 +1099,9 @@ TEST(a_laser_hits_through_its_states)
         LASER_FIRING,   LASER_ENDING,   LASER_ENDING,   LASER_ENDING,
     };
     for (int32_t frame = 0; frame < 8; frame++) {
-        m_LaserHitCount = 0;
+        fake_Player.laser_hit_count = 0;
         M_Frame();
-        CHECK_EQ_INT(m_LaserHitCount, hits[frame]);
+        CHECK_EQ_INT(fake_Player.laser_hit_count, hits[frame]);
         CHECK_EQ_INT(laser->state, states[frame]);
         CHECK(laser->active == (frame < 7));
     }
@@ -1197,10 +1116,10 @@ TEST(a_laser_grazes_every_twelve_frames)
     shooter.ex_ints[1] = 100;
     Bullet_SpawnLaser(&shooter);
     for (int32_t frame = 0; frame < 25; frame++) {
-        m_LaserHitCount = 0;
+        fake_Player.laser_hit_count = 0;
         M_Frame();
-        CHECK_EQ_INT(m_LaserHitCount, 1);
-        CHECK(m_LaserHits[0].can_graze == (frame % 12 == 0));
+        CHECK_EQ_INT(fake_Player.laser_hit_count, 1);
+        CHECK(fake_Player.laser_hits[0].can_graze == (frame % 12 == 0));
     }
     M_Teardown();
 }
@@ -1215,12 +1134,12 @@ TEST(a_laser_without_end_frames_ends_after_firing)
     LASER *const laser = Bullet_SpawnLaser(&shooter);
     M_Frame();
     CHECK(laser->active);
-    m_LaserHitCount = 0;
+    fake_Player.laser_hit_count = 0;
     M_Frame();
     CHECK(!laser->active);
     CHECK_EQ_INT(laser->state, LASER_ENDING);
     CHECK_EQ_INT(laser->timer.current, 0);
-    CHECK_EQ_INT(m_LaserHitCount, 1);
+    CHECK_EQ_INT(fake_Player.laser_hit_count, 1);
     M_Teardown();
 }
 
@@ -1233,12 +1152,12 @@ TEST(a_starting_laser_hits_with_its_width)
     shooter.ex_ints[3] = 0;
     LASER *const laser = Bullet_SpawnLaser(&shooter);
     for (int32_t frame = 0; frame < 12; frame++) {
-        m_LaserHitCount = 0;
+        fake_Player.laser_hit_count = 0;
         M_Frame();
         const float end = 10.0f + 5.0f * (float)(frame + 1);
         const float width =
             40 - 30 < frame ? (float)frame * 8.0f / 40.0f : 1.2f;
-        const M_LASER_HIT *const hit = &m_LaserHits[0];
+        const FAKE_LASER_HIT *const hit = &fake_Player.laser_hits[0];
         CHECK(hit->size.x == width / 2.0f);
         CHECK(hit->size.y == 8.0f / 2.0f);
         CHECK(hit->pos.x == end / 2.0f + 0.0f + 100.0f);
@@ -1264,15 +1183,15 @@ TEST(a_firing_laser_hits_with_its_length_and_follows_with_its_start)
     M_Frame();
     CHECK(laser->start_offset == 0.0f);
     CHECK(laser->end_offset == 5.0f);
-    CHECK(m_LaserHits[0].size.x == 5.0f);
+    CHECK(fake_Player.laser_hits[0].size.x == 5.0f);
     M_Frame();
     M_Frame();
     CHECK(laser->end_offset == 15.0f);
     CHECK(laser->start_offset == 3.0f);
-    m_LaserHitCount = 0;
+    fake_Player.laser_hit_count = 0;
     M_Frame();
-    CHECK(m_LaserHits[0].size.x == 12.0f);
-    CHECK(m_LaserHits[0].pos.x == 12.0f / 2.0f + 8.0f + 100.0f);
+    CHECK(fake_Player.laser_hits[0].size.x == 12.0f);
+    CHECK(fake_Player.laser_hits[0].pos.x == 12.0f / 2.0f + 8.0f + 100.0f);
     M_Teardown();
 }
 
@@ -1286,14 +1205,14 @@ TEST(an_ending_laser_narrows_and_hits_for_its_hit_frames)
     shooter.laser_end_hit_frames = 2;
     LASER *const laser = Bullet_SpawnLaser(&shooter);
     for (int32_t frame = 0; frame < 4; frame++) {
-        m_LaserHitCount = 0;
+        fake_Player.laser_hit_count = 0;
         M_Frame();
         const float width = 8.0f - (float)frame * 8.0f / 4.0f;
         CHECK(laser->beam.scale_x == width / 16.0f);
         const int32_t expected = frame == 0 ? 2 : frame < 2 ? 1 : 0;
-        CHECK_EQ_INT(m_LaserHitCount, expected);
+        CHECK_EQ_INT(fake_Player.laser_hit_count, expected);
         if (frame == 1) {
-            CHECK(m_LaserHits[0].size.x == width / 2.0f);
+            CHECK(fake_Player.laser_hits[0].size.x == width / 2.0f);
         }
     }
     M_Frame();
@@ -1410,10 +1329,12 @@ TEST(clear_all_to_items_turns_bullets_and_lasers_into_stars)
     CHECK_EQ_INT(laser->end_hit_frames, 0);
     CHECK_EQ_INT(ending->end_hit_frames, 0);
     CHECK_EQ_INT(M_CountItems(), 4);
-    CHECK(m_Items[0].x == 58.0f && m_Items[0].y == 100.0f);
-    CHECK(M_SameVec(m_Items[1], M_LaserPoint(0.0f)));
-    CHECK(M_SameVec(m_Items[2], M_LaserPoint(32.0f)));
-    CHECK(M_SameVec(m_Items[3], M_LaserPoint(64.0f)));
+    CHECK(
+        fake_Player.graze_box_pos[0].x == 58.0f
+        && fake_Player.graze_box_pos[0].y == 100.0f);
+    CHECK(M_SameVec(fake_Player.graze_box_pos[1], M_LaserPoint(0.0f)));
+    CHECK(M_SameVec(fake_Player.graze_box_pos[2], M_LaserPoint(32.0f)));
+    CHECK(M_SameVec(fake_Player.graze_box_pos[3], M_LaserPoint(64.0f)));
     M_Teardown();
 }
 
@@ -1428,8 +1349,8 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
     g_GameManager.score.value = 7;
     Bullet_ClearAllWithBonus(2015, false);
     CHECK_EQ_INT(g_GameManager.score.value, 7 + 2000 + 2010 + 2015);
-    CHECK_EQ_INT(m_BonusPopups, 1);
-    CHECK_EQ_INT(m_BonusPopup, 2000 + 2010 + 2015);
+    CHECK_EQ_INT(fake_Gui.bonus_popup_count, 1);
+    CHECK_EQ_INT(fake_Gui.bonus_popup, 2000 + 2010 + 2015);
     CHECK_EQ_INT(g_AsciiText.next_popup, 3);
     CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 0);
     CHECK_EQ_INT(g_AsciiText.popups[1].digits[1], 1);
@@ -1461,7 +1382,7 @@ TEST(clear_all_with_no_bullets_shows_no_bonus)
     M_ClearableLaser();
     Bullet_ClearAllWithBonus(2000, false);
     CHECK_EQ_INT(g_GameManager.score.value, 0);
-    CHECK_EQ_INT(m_BonusPopups, 0);
+    CHECK_EQ_INT(fake_Gui.bonus_popup_count, 0);
     M_Teardown();
 }
 
@@ -1476,10 +1397,14 @@ TEST(clear_all_with_bonus_to_items_drops_a_star_at_each_laser_too)
     CHECK(bullet->state == BULLET_FADING);
     CHECK_EQ_INT(laser->state, LASER_ENDING);
     CHECK_EQ_INT(M_CountItems(), 5);
-    CHECK(m_Items[0].x == 108.0f && m_Items[0].y == 100.0f);
-    CHECK(m_Items[1].x == 108.0f && m_Items[1].y == 100.0f);
-    CHECK(M_SameVec(m_Items[2], M_LaserPoint(0.0f)));
-    CHECK(M_SameVec(m_Items[4], M_LaserPoint(64.0f)));
+    CHECK(
+        fake_Player.graze_box_pos[0].x == 108.0f
+        && fake_Player.graze_box_pos[0].y == 100.0f);
+    CHECK(
+        fake_Player.graze_box_pos[1].x == 108.0f
+        && fake_Player.graze_box_pos[1].y == 100.0f);
+    CHECK(M_SameVec(fake_Player.graze_box_pos[2], M_LaserPoint(0.0f)));
+    CHECK(M_SameVec(fake_Player.graze_box_pos[4], M_LaserPoint(64.0f)));
     M_Teardown();
 }
 

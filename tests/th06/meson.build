@@ -12,7 +12,10 @@ th06_test_libs = [
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
 th06_tests = {
-    'th06/ascii': {'sources': ['../gfx_recorder.c'], 'deps': [test_deps]},
+    'th06/ascii': {
+      'sources': ['../gfx_recorder.c', 'fakes/anm_state.c'],
+      'deps': [test_deps],
+    },
     'th06/screens/pause': {
       'part': 'th06_pause',
       'sources': ['../gfx_recorder.c'],
@@ -20,7 +23,7 @@ th06_tests = {
     },
     'th06/replay': {'deps': [test_deps]},
     'th06/replay_format': {'deps': [test_deps]},
-    'th06/game_manager/chain': {'deps': [test_deps]},
+    'th06/game_manager_chain': {'deps': [test_deps]},
     'th06/score': {'deps': [test_deps]},
     'th06/result_saves': {'env': ['TEST_DIR']},
     'th06/screens/result': {
@@ -39,22 +42,27 @@ th06_tests = {
     'th06/buttons': {'deps': [test_deps]},
     'th06/game_manager': {'deps': [test_deps]},
     'th06/bomb': {
-      'sources': th06_data + ['th06_scene_stubs.c'],
+      'sources': th06_data + [
+        'fakes/effect.c',
+        'fakes/gui.c',
+        'fakes/item.c',
+        'fakes/screen_effect.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/bullet': {
-      'sources': th06_data + ['th06_scene_stubs.c'],
+      'sources': th06_data + ['fakes/gui.c', 'fakes/player.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/item': {
-      'sources': th06_data + ['th06_scene_stubs.c'],
+      'sources': th06_data + ['fakes/bullet.c', 'fakes/gui.c', 'fakes/player.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/player': {
       'sources': th06_data + ['fakes/bomb.c', 'fakes/bullet.c', 'fakes/effect.c', 'fakes/item.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th06/scene': {'sources': th06_data, 'env': ['TEST_DIR']},
+    'th06/scene': {'sources': th06_data + ['fakes/game_manager.c'], 'env': ['TEST_DIR']},
     'th06/screen_effect': {'sources': ['../gfx_recorder.c'], 'deps': [test_deps]},
     'th06/sound': {
       'sources': ['../audio_backend_fake.c', '../pbg3_builder.c', 'th06_data.c'],
@@ -63,11 +71,29 @@ th06_tests = {
     },
     'th06/stage': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
     'th06/ecl': {
-      'sources': ['anm_builder.c', 'ecl_builder.c', '../pbg3_builder.c', 'th06_data.c', 'th06_scene_stubs.c'],
+      'sources': [
+        'anm_builder.c',
+        'ecl_builder.c',
+        '../pbg3_builder.c',
+        'th06_data.c',
+        'fakes/bullet.c',
+        'fakes/effect.c',
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/item.c',
+        'fakes/player.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/enemy': {
-      'sources': th06_data + ['ecl_builder.c', 'th06_scene_stubs.c'],
+      'sources': th06_data + [
+        'ecl_builder.c',
+        'fakes/bullet.c',
+        'fakes/effect.c',
+        'fakes/gui.c',
+        'fakes/item.c',
+        'fakes/player.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/effect': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},

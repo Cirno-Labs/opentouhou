@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/buttons.h"
 #include "th06/game.h"
@@ -31,24 +32,6 @@ static const char *const m_AnmFiles[] = {
 
 static const BUTTONS_SAMPLE m_NoInput;
 static char *m_Directory;
-static int32_t m_Registers;
-static SCENE m_RegisterScene;
-static int32_t m_Removes;
-static SCENE m_RemoveScene;
-
-// Stands in for the gameplay, which needs the files of every stage module.
-RESULT GameManager_Register(void)
-{
-    m_Registers++;
-    m_RegisterScene = Scene_GetRequested();
-    return OK;
-}
-
-void GameManager_Remove(void)
-{
-    m_Removes++;
-    m_RemoveScene = Scene_GetRequested();
-}
 
 static void M_WriteImage(const char *const name)
 {
@@ -92,8 +75,7 @@ static void M_Setup(const char *const case_name)
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     ResultScreen_OpenSaves();
     Sound_Reset();
-    m_Registers = 0;
-    m_Removes = 0;
+    fake_GameManager = (FAKE_GAME_MANAGER) {};
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
 }
 
@@ -143,7 +125,7 @@ TEST(title_goes_to_gameplay)
     Scene_Request(SCENE_GAMEPLAY);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(m_Registers, 1);
+    CHECK_EQ_INT(fake_GameManager.register_count, 1);
     M_Teardown();
 }
 
@@ -156,8 +138,8 @@ TEST(gameplay_next_stage_reregisters)
     Scene_Request(SCENE_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(m_Removes, 1);
-    CHECK_EQ_INT(m_Registers, 2);
+    CHECK_EQ_INT(fake_GameManager.remove_count, 1);
+    CHECK_EQ_INT(fake_GameManager.register_count, 2);
     M_Teardown();
 }
 
@@ -167,11 +149,11 @@ TEST(a_switch_to_the_next_stage_requests_it_until_it_is_set_up)
     M_Tick(&m_NoInput);
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(m_RegisterScene, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(fake_GameManager.register_scene, SCENE_GAMEPLAY);
     Scene_Request(SCENE_NEXT_STAGE);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(m_RemoveScene, SCENE_NEXT_STAGE);
-    CHECK_EQ_INT(m_RegisterScene, SCENE_NEXT_STAGE);
+    CHECK_EQ_INT(fake_GameManager.remove_scene, SCENE_NEXT_STAGE);
+    CHECK_EQ_INT(fake_GameManager.register_scene, SCENE_NEXT_STAGE);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAMEPLAY);
     M_Teardown();
 }

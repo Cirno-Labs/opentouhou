@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bomb.h"
@@ -31,87 +32,13 @@
 
 #define M_START_X 192.0f
 #define M_START_Y 384.0f
-#define M_MAX_CALLS 64
 #define M_OFFSET_X 10.0f
 #define M_OFFSET_Y 20.0f
 
-// The test runs the bombs through the real player update. It links these
-// instead of the modules they stand for. Each records its calls.
-
-typedef struct {
-    EFFECT_TYPE type;
-    VEC3 pos;
-    int32_t count;
-    uint32_t color;
-} M_EFFECT_CALL;
-
-typedef struct {
-    int32_t duration;
-    int32_t from;
-    int32_t to;
-} M_SHAKE_CALL;
-
-ENEMY_MANAGER g_Enemies;
+// The test runs the bombs through the real player update, with the fakes of
+// the modules around it.
 
 static char *m_Directory;
-static int32_t m_NameSprite;
-static const char *m_Name;
-static int32_t m_NameEnds;
-static int32_t m_CollectCalls;
-static M_EFFECT_CALL m_Effects[M_MAX_CALLS];
-static int32_t m_EffectCount;
-static M_SHAKE_CALL m_Shakes[M_MAX_CALLS];
-static int32_t m_ShakeCount;
-static EFFECT m_SpareEffect;
-
-bool Gui_IsMsgRunning(void)
-{
-    return false;
-}
-
-void Gui_ShowBombName(const int32_t sprite, const char *const name)
-{
-    m_NameSprite = sprite;
-    m_Name = name;
-}
-
-void Gui_EndBombName(void)
-{
-    m_NameEnds++;
-}
-
-void Item_CollectAll(void)
-{
-    m_CollectCalls++;
-}
-
-void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
-{
-}
-
-void Bullet_ClearAll(void)
-{
-}
-
-EFFECT *Effect_Spawn(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t count,
-    const uint32_t color)
-{
-    if (m_EffectCount < M_MAX_CALLS) {
-        m_Effects[m_EffectCount] = (M_EFFECT_CALL) { type, pos, count, color };
-    }
-    m_EffectCount++;
-    return &m_SpareEffect;
-}
-
-void ScreenEffect_Shake(
-    const int32_t duration, const int32_t from, const int32_t to)
-{
-    if (m_ShakeCount < M_MAX_CALLS) {
-        m_Shakes[m_ShakeCount] = (M_SHAKE_CALL) { duration, from, to };
-    }
-    m_ShakeCount++;
-}
 
 static uint32_t M_Bits(const float value)
 {
@@ -208,15 +135,14 @@ static void M_Setup(
     memset(&g_Enemies, 0, sizeof(g_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Sound_Reset();
-    m_NameSprite = 0;
-    m_Name = nullptr;
-    m_NameEnds = 0;
-    m_CollectCalls = 0;
-    m_ShakeCount = 0;
+    fake_Effect = (FAKE_EFFECT) {};
+    fake_Gui = (FAKE_GUI) {};
+    fake_Item = (FAKE_ITEM) {};
+    fake_ScreenEffect = (FAKE_SCREEN_EFFECT) {};
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     M_Frame();
     g_Player.state.value = PLAYER_ALIVE;
-    m_EffectCount = 0;
+    fake_Effect.spawn_count = 0;
 }
 
 static void M_StartBomb(void)
@@ -266,7 +192,7 @@ static void M_Steer(PLAYER_BOMB_PART *const orb, const VEC3 aim)
 }
 
 static bool M_SameShake(
-    const M_SHAKE_CALL *const shake, const int32_t duration, const int32_t from,
+    const FAKE_SHAKE *const shake, const int32_t duration, const int32_t from,
     const int32_t to)
 {
     return shake->duration == duration && shake->from == from
@@ -280,15 +206,16 @@ TEST(the_orbs_bomb_starts_with_its_name_and_a_clear_area)
     M_Setup("reimu_a_start", 0, 0);
     M_StartBomb();
     CHECK(g_Player.bomb.running);
-    CHECK_EQ_INT(m_NameSprite, 0x4a1);
-    CHECK_EQ_STR(m_Name, "霊符「夢想封印」");
+    CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a1);
+    CHECK_EQ_STR(fake_Gui.bomb_name, "霊符「夢想封印」");
     CHECK_EQ_INT(g_Player.bomb.duration, 300);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
     CHECK_EQ_INT(g_Player.state.timer.current, 359);
-    CHECK_EQ_INT(m_CollectCalls, 1);
-    CHECK_EQ_INT(m_EffectCount, 1);
-    CHECK_EQ_INT(m_Effects[0].type, EFFECT_SHOCKWAVE);
-    CHECK_EQ_INT(m_Effects[0].color, COLOR_ARGB(0xff, 0x40, 0x40, 0xff));
+    CHECK_EQ_INT(fake_Item.collect_all_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
+    CHECK_EQ_INT(
+        fake_Effect.spawns[0].color, COLOR_ARGB(0xff, 0x40, 0x40, 0xff));
     const PLAYER_CLEAR_AREA area = g_Player.bomb.clear_areas[8];
     CHECK(area.x == M_START_X && area.y == M_START_Y);
     CHECK(area.width == 256.0f && area.height == 256.0f);
@@ -392,7 +319,7 @@ TEST(an_orb_bursts_after_100_damage)
     CHECK_EQ_INT(g_Player.bomb.parts[1].state, 1);
     const VEC3 pos = g_Player.bomb.parts[1].pos;
     g_Player.bomb.hits[1].damage_dealt = 100;
-    m_EffectCount = 0;
+    fake_Effect.spawn_count = 0;
     M_Frame();
     CHECK_EQ_INT(g_Player.bomb.parts[1].state, 2);
     const PLAYER_BOMB_HIT *const hit = &g_Player.bomb.hits[1];
@@ -400,13 +327,13 @@ TEST(an_orb_bursts_after_100_damage)
     CHECK_EQ_INT(hit->damage, 200);
     CHECK(g_Player.bomb.clear_areas[1].width == 256.0f);
     CHECK(g_Player.bomb.clear_areas[1].x == pos.x);
-    CHECK_EQ_INT(m_EffectCount, 2);
-    CHECK_EQ_INT(m_Effects[0].type, EFFECT_PARTICLE + 2);
-    CHECK_EQ_INT(m_Effects[0].count, 8);
-    CHECK(m_Effects[0].pos.x == pos.x);
-    CHECK_EQ_INT(m_Effects[1].type, EFFECT_SHOCKWAVE);
-    CHECK_EQ_INT(m_ShakeCount, 1);
-    CHECK(M_SameShake(&m_Shakes[0], 16, 8, 0));
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_PARTICLE + 2);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 8);
+    CHECK(fake_Effect.spawns[0].pos.x == pos.x);
+    CHECK_EQ_INT(fake_Effect.spawns[1].type, EFFECT_SHOCKWAVE);
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
+    CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 16, 8, 0));
     CHECK(g_Player.bomb.vms[4].pc < 0);
     CHECK(g_Player.bomb.vms[7].pc < 0);
     M_Teardown();
@@ -451,10 +378,10 @@ TEST(the_orbs_bomb_ends_after_300_frames)
     M_StartBomb();
     M_RunTo(299);
     CHECK(g_Player.bomb.running);
-    CHECK_EQ_INT(m_NameEnds, 0);
+    CHECK_EQ_INT(fake_Gui.bomb_name_ends, 0);
     M_Frame();
     CHECK(!g_Player.bomb.running);
-    CHECK_EQ_INT(m_NameEnds, 1);
+    CHECK_EQ_INT(fake_Gui.bomb_name_ends, 1);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
     CHECK_EQ_INT(g_Player.state.timer.current, 59);
     M_Teardown();
@@ -467,13 +394,13 @@ TEST(the_pillars_bomb_starts_through_the_player)
     M_Setup("reimu_b_start", 0, 1);
     g_Player.pos = (VEC3) { 100.0f, 300.0f, 0.49f };
     M_StartBomb();
-    CHECK_EQ_INT(m_NameSprite, 0x4a3);
-    CHECK_EQ_STR(m_Name, "夢符「封魔陣」");
+    CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a3);
+    CHECK_EQ_STR(fake_Gui.bomb_name, "夢符「封魔陣」");
     CHECK_EQ_INT(g_Player.bomb.duration, 140);
     CHECK_EQ_INT(g_Player.state.timer.current, 199);
-    CHECK_EQ_INT(m_CollectCalls, 1);
-    CHECK_EQ_INT(m_ShakeCount, 1);
-    CHECK(M_SameShake(&m_Shakes[0], 60, 2, 6));
+    CHECK_EQ_INT(fake_Item.collect_all_count, 1);
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
+    CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 60, 2, 6));
     const PLAYER_BOMB_PART *const parts = g_Player.bomb.parts;
     CHECK(parts[0].pos.x == 100.0f && parts[0].pos.y == 224.0f);
     CHECK(parts[0].pos.z == 0.42f);
@@ -525,10 +452,10 @@ TEST(the_pillars_shake_the_screen_again_at_frame_60)
     M_Setup("reimu_b_shake", 0, 1);
     M_StartBomb();
     M_RunTo(59);
-    CHECK_EQ_INT(m_ShakeCount, 1);
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
     M_RunTo(60);
-    CHECK_EQ_INT(m_ShakeCount, 2);
-    CHECK(M_SameShake(&m_Shakes[1], 80, 20, 0));
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 2);
+    CHECK(M_SameShake(&fake_ScreenEffect.shakes[1], 80, 20, 0));
     M_RunTo(139);
     CHECK(g_Player.bomb.running);
     M_Frame();
@@ -542,12 +469,12 @@ TEST(the_stars_bomb_sends_eight_stars_out)
 {
     M_Setup("marisa_a_start", 1, 0);
     M_StartBomb();
-    CHECK_EQ_INT(m_NameSprite, 0x4a3);
-    CHECK_EQ_STR(m_Name, "魔符「スターダストレヴァリエ」");
+    CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a3);
+    CHECK_EQ_STR(fake_Gui.bomb_name, "魔符「スターダストレヴァリエ」");
     CHECK_EQ_INT(g_Player.bomb.duration, 250);
     CHECK_EQ_INT(g_Player.state.timer.current, 299);
-    CHECK_EQ_INT(m_ShakeCount, 1);
-    CHECK(M_SameShake(&m_Shakes[0], 120, 4, 1));
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
+    CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 120, 4, 1));
     for (int32_t i = 0; i < PLAYER_BOMB_PART_COUNT; i++) {
         const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[i];
         const float angle = (float)i * 6.2831855f / 8.0f;
@@ -587,8 +514,8 @@ TEST(the_beam_bomb_slows_the_player)
 {
     M_Setup("marisa_b_start", 1, 1);
     M_StartBomb();
-    CHECK_EQ_INT(m_NameSprite, 0x4a1);
-    CHECK_EQ_STR(m_Name, "恋符「マスタースパーク」");
+    CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a1);
+    CHECK_EQ_STR(fake_Gui.bomb_name, "恋符「マスタースパーク」");
     CHECK_EQ_INT(g_Player.bomb.duration, 300);
     CHECK_EQ_INT(g_Player.state.timer.current, 359);
     CHECK_EQ_INT(g_Player.bomb.vms[0].script_index, 0x408);
@@ -625,13 +552,13 @@ TEST(the_beam_shakes_the_screen_at_frames_60_and_120)
     M_Setup("marisa_b_shake", 1, 1);
     M_StartBomb();
     M_RunTo(59);
-    CHECK_EQ_INT(m_ShakeCount, 0);
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 0);
     M_RunTo(60);
-    CHECK_EQ_INT(m_ShakeCount, 1);
-    CHECK(M_SameShake(&m_Shakes[0], 60, 1, 7));
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
+    CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 60, 1, 7));
     M_RunTo(120);
-    CHECK_EQ_INT(m_ShakeCount, 2);
-    CHECK(M_SameShake(&m_Shakes[1], 200, 24, 0));
+    CHECK_EQ_INT(fake_ScreenEffect.shake_count, 2);
+    CHECK(M_SameShake(&fake_ScreenEffect.shakes[1], 200, 24, 0));
     M_Teardown();
 }
 
@@ -643,7 +570,7 @@ TEST(the_end_of_the_beam_restores_the_speed)
     CHECK(g_Player.move.speed_scale_x == 0.3f);
     M_Frame();
     CHECK(!g_Player.bomb.running);
-    CHECK_EQ_INT(m_NameEnds, 1);
+    CHECK_EQ_INT(fake_Gui.bomb_name_ends, 1);
     CHECK(g_Player.move.speed_scale_x == 1.0f);
     CHECK(g_Player.move.speed_scale_y == 1.0f);
     M_Teardown();

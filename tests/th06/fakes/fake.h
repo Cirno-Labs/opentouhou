@@ -7,14 +7,32 @@
 
 #include "th06/bullet.h"
 #include "th06/effect.h"
+#include "th06/enemy.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/scene.h"
 
 #include "core/math/vec.h"
 
 #include <stdint.h>
 
 #define FAKE_MAX_CALLS 64
+
+typedef struct {
+    int32_t slot;
+    const char *path;
+    int32_t first_sprite;
+} FAKE_ANM_LOAD;
+
+typedef struct {
+    FAKE_ANM_LOAD loads[FAKE_MAX_CALLS];
+    int32_t load_count;
+    int32_t releases[FAKE_MAX_CALLS];
+    int32_t release_count;
+    // Anm_Load fails for this slot.
+    int32_t fail_slot;
+    uint32_t generation;
+} FAKE_ANM;
 
 typedef struct {
     int32_t update_count;
@@ -53,6 +71,51 @@ typedef struct {
 } FAKE_EFFECT;
 
 typedef struct {
+    int32_t sub;
+    VEC3 pos;
+    int16_t life;
+    int16_t item;
+    int32_t score;
+} FAKE_ENEMY_SPAWN;
+
+typedef struct {
+    FAKE_ENEMY_SPAWN spawn;
+    int32_t spawn_count;
+    // The enemy each spawn returns.
+    ENEMY enemy;
+    int32_t renew_count;
+    int32_t clamp_count;
+    int32_t release_orbits_count;
+    int32_t kill_all_count;
+} FAKE_ENEMY;
+
+typedef struct {
+    int32_t register_count;
+    SCENE register_scene;
+    int32_t remove_count;
+    SCENE remove_scene;
+} FAKE_GAME_MANAGER;
+
+typedef struct {
+    bool msg_running;
+    bool msg_holds_timeline;
+    bool msg_skippable;
+    int32_t msg_started;
+    int32_t bomb_name_sprite;
+    const char *bomb_name;
+    int32_t bomb_name_ends;
+    int32_t spell_name_count;
+    int32_t spell_name_sprite;
+    char spell_name[64];
+    int32_t spell_name_ends;
+    int32_t spell_bonus_count;
+    int32_t spell_bonus;
+    int32_t bonus_popup_count;
+    int32_t bonus_popup;
+    int32_t full_power_popup_count;
+} FAKE_GUI;
+
+typedef struct {
     VEC3 pos;
     ITEM_TYPE type;
     ITEM_STATE state;
@@ -64,7 +127,58 @@ typedef struct {
     int32_t collect_all_count;
 } FAKE_ITEM;
 
+typedef struct {
+    VEC3 pos;
+    VEC3 size;
+    VEC3 origin;
+    float angle;
+    bool can_graze;
+} FAKE_LASER_HIT;
+
+typedef struct {
+    // What Player_AngleFrom and Player_AngleTo return.
+    float angle_from;
+    float angle_to;
+    int32_t angle_from_count;
+    VEC3 angle_from_pos;
+    // What Player_CheckGraze and Player_CheckHit return.
+    PLAYER_CONTACT graze;
+    PLAYER_CONTACT hit;
+    int32_t graze_count;
+    int32_t hit_count;
+    VEC3 hit_size;
+    FAKE_LASER_HIT laser_hits[FAKE_MAX_CALLS];
+    int32_t laser_hit_count;
+    // Player_TouchesGrazeBox records each box and touches those at x
+    // touch_x.
+    VEC3 graze_box_pos[ITEM_COUNT];
+    VEC3 graze_box_size[ITEM_COUNT];
+    int32_t graze_box_count;
+    float touch_x;
+    // What Player_CalcDamage returns.
+    int32_t damage;
+    bool hit_by_bomb;
+    int32_t damage_count;
+} FAKE_PLAYER;
+
+typedef struct {
+    int32_t duration;
+    int32_t from;
+    int32_t to;
+} FAKE_SHAKE;
+
+typedef struct {
+    FAKE_SHAKE shakes[FAKE_MAX_CALLS];
+    int32_t shake_count;
+} FAKE_SCREEN_EFFECT;
+
+extern FAKE_ANM fake_Anm;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
 extern FAKE_EFFECT fake_Effect;
+extern FAKE_ENEMY fake_Enemy;
+extern FAKE_GAME_MANAGER fake_GameManager;
+extern FAKE_GUI fake_Gui;
 extern FAKE_ITEM fake_Item;
+extern FAKE_PLAYER fake_Player;
+extern FAKE_SCREEN_EFFECT fake_ScreenEffect;
