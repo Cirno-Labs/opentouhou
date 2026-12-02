@@ -1,11 +1,15 @@
 #include "th04/program.h"
 
+#include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
 
 static const char *const m_DataFiles[] = { "幻想郷ED.DAT", "東方幻想.郷" };
 
 static const INPUT_SCHEMA m_InputSchema = { .size = 1, .players = 1 };
+
+static SESSION m_Session;
+static bool m_Initialized;
 
 static RESULT M_Init(void)
 {
@@ -15,6 +19,8 @@ static RESULT M_Init(void)
             || g_Settings.bombs > 2 || g_Settings.bgm < 0 || g_Settings.bgm > 2
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
+    Session_Init(&m_Session, &g_Settings);
+    m_Initialized = true;
     LOG_INFO("TH04 host initialized; title and gameplay are not implemented");
     return OK;
 }
@@ -26,6 +32,10 @@ static bool M_Tick(const void *const input)
 
 static void M_Shutdown(void)
 {
+    if (m_Initialized) {
+        Session_EndOpening(&m_Session);
+        m_Initialized = false;
+    }
 }
 
 const GAME_DESC g_GameDesc = {
