@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/ecl_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bullet.h"
@@ -30,7 +31,6 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
-#define M_MAX_CALLS 64
 #define M_ALL 0xff
 
 // The ECL opcodes the tests use.
@@ -64,142 +64,9 @@
 #define M_SCRIPT_LARGE 1 // sprite 1, 64 by 64, turns green
 #define M_SCRIPT_SHORT 2 // ends at frame 2
 
-// The test links these instead of the other modules. Each records its
-// calls; the player deals m_Damage to every enemy.
-
-typedef struct {
-    EFFECT_TYPE type;
-    VEC3 pos;
-    int32_t count;
-    uint32_t color;
-} M_EFFECT_CALL;
-
-typedef struct {
-    VEC3 pos;
-    ITEM_TYPE type;
-    ITEM_STATE state;
-} M_ITEM_CALL;
-
-PLAYER g_Player;
-BULLET_MANAGER g_Bullets;
-GUI g_Gui;
-STAGE g_Stage;
-
 static char *m_Directory;
 static ECL_BUILDER m_Builder;
 static int32_t m_Sub;
-
-static int32_t m_Damage;
-static bool m_ByBomb;
-static int32_t m_DamageCalls;
-static PLAYER_CONTACT m_Contact;
-static VEC3 m_ContactSize;
-static int32_t m_ClearAll;
-static int32_t m_ClearWithBonus;
-static int32_t m_ClearMaxBonus;
-static bool m_ClearItems;
-static M_EFFECT_CALL m_EffectCalls[M_MAX_CALLS];
-static EFFECT m_Effects[M_MAX_CALLS];
-static int32_t m_EffectCount;
-static M_ITEM_CALL m_ItemCalls[M_MAX_CALLS];
-static int32_t m_ItemCount;
-static LASER m_Laser;
-static bool m_MsgRunning;
-static bool m_MsgHolds;
-static int32_t m_MsgStarted;
-
-float Player_AngleFrom(const VEC3 pos)
-{
-    return 0.0f;
-}
-
-float Player_AngleTo(const VEC3 pos)
-{
-    return 0.0f;
-}
-
-PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
-{
-    m_ContactSize = size;
-    return m_Contact;
-}
-
-int32_t Player_CalcDamage(const VEC3 pos, const VEC3 size, bool *hit_by_bomb)
-{
-    m_DamageCalls++;
-    *hit_by_bomb = m_ByBomb;
-    return m_Damage;
-}
-
-void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
-{
-}
-
-LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
-{
-    return &m_Laser;
-}
-
-void Bullet_ClearAll(void)
-{
-    m_ClearAll++;
-}
-
-void Bullet_ClearAllToItems(void)
-{
-}
-
-void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
-{
-    m_ClearWithBonus++;
-    m_ClearMaxBonus = max_bonus;
-    m_ClearItems = to_items;
-}
-
-EFFECT *Effect_Spawn(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t count,
-    const uint32_t color)
-{
-    const int32_t index = MIN(m_EffectCount, M_MAX_CALLS - 1);
-    m_EffectCalls[index] = (M_EFFECT_CALL) { type, pos, count, color };
-    m_EffectCount++;
-    return &m_Effects[index];
-}
-
-void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
-{
-    if (m_ItemCount < M_MAX_CALLS) {
-        m_ItemCalls[m_ItemCount] = (M_ITEM_CALL) { pos, type, state };
-    }
-    m_ItemCount++;
-}
-
-void Gui_StartMsg(const int32_t index)
-{
-    m_MsgStarted = index;
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return m_MsgRunning;
-}
-
-bool Gui_MsgHoldsTimeline(void)
-{
-    return m_MsgHolds;
-}
-
-void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
-{
-}
-
-void Gui_EndSpellCardName(void)
-{
-}
-
-void Gui_ShowSpellCardBonus(const int32_t bonus)
-{
-}
 
 static uint32_t M_F(const float value)
 {
@@ -245,18 +112,12 @@ static void M_WriteAnm(const char *const name, const int32_t first_id)
 
 static void M_ResetCalls(void)
 {
-    m_Damage = 0;
-    m_ByBomb = false;
-    m_DamageCalls = 0;
-    m_Contact = PLAYER_CONTACT_NONE;
-    m_ClearAll = 0;
-    m_ClearWithBonus = 0;
-    m_EffectCount = 0;
-    m_ItemCount = 0;
-    m_MsgRunning = false;
-    m_MsgHolds = false;
-    m_MsgStarted = -1;
-    memset(m_Effects, 0, sizeof(m_Effects));
+    fake_Bullet = (FAKE_BULLET) {};
+    fake_Effect = (FAKE_EFFECT) {};
+    fake_Gui = (FAKE_GUI) {};
+    fake_Gui.msg_started = -1;
+    fake_Item = (FAKE_ITEM) {};
+    fake_Player = (FAKE_PLAYER) {};
 }
 
 // Starts a test whose subroutine 0 shows the small sprite at frame 0.
@@ -470,7 +331,7 @@ TEST(start_msg_adds_ten_per_character)
     M_Load();
     g_GameManager.run.character = 1;
     M_Frame();
-    CHECK_EQ_INT(m_MsgStarted, 11);
+    CHECK_EQ_INT(fake_Gui.msg_started, 11);
     M_End();
 }
 
@@ -484,9 +345,9 @@ TEST(start_msg_1_on_easy_stage_5_starts_dialogue_3)
     g_GameManager.run.difficulty = 0;
     g_GameManager.run.stage = 5;
     M_Frame();
-    CHECK_EQ_INT(m_MsgStarted, 13);
+    CHECK_EQ_INT(fake_Gui.msg_started, 13);
     M_Frame();
-    CHECK_EQ_INT(m_MsgStarted, 12);
+    CHECK_EQ_INT(fake_Gui.msg_started, 12);
     M_End();
 }
 
@@ -496,12 +357,12 @@ TEST(wait_msg_holds_the_timeline_and_the_progress)
     M_Entry(5, ECL_TIMELINE_WAIT_MSG, 0, m_Pos, -1, -1, -1);
     M_Entry(5, ECL_TIMELINE_SPAWN, 0, m_Pos, -1, -1, -1);
     M_Load();
-    m_MsgHolds = true;
+    fake_Gui.msg_holds_timeline = true;
     M_Frames(8);
     CHECK_EQ_INT(M_ActiveCount(), 0);
     CHECK_EQ_INT(g_Enemies.timeline.time.current, 5);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 5);
-    m_MsgHolds = false;
+    fake_Gui.msg_holds_timeline = false;
     M_Frame();
     CHECK_EQ_INT(M_ActiveCount(), 1);
     CHECK_EQ_INT(g_Enemies.timeline.time.current, 6);
@@ -513,11 +374,11 @@ TEST(progress_stops_while_a_dialogue_runs)
 {
     M_Begin("progress");
     M_Load();
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     M_Frames(3);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 0);
     CHECK_EQ_INT(g_Enemies.timeline.time.current, 3);
-    m_MsgRunning = false;
+    fake_Gui.msg_running = false;
     M_Frame();
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 1);
     M_End();
@@ -594,7 +455,7 @@ TEST(the_rank_does_not_rise_during_a_dialogue)
 {
     M_Begin("rank_msg");
     M_Load();
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     g_Enemies.timeline.time = (TIMER) { .previous = 2399, .current = 2400 };
     M_Frame();
     CHECK_EQ_INT(g_GameManager.rank.value, 0);
@@ -767,10 +628,10 @@ TEST(an_enemy_off_screen_from_the_start_stays)
     M_Load();
     ENEMY *const enemy =
         Enemy_Spawn(0, (VEC3) { -100.0f, 100.0f, 0.0f }, -1, -2, -1);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frames(3);
     CHECK(enemy->flags.active);
-    CHECK_EQ_INT(m_DamageCalls, 0);
+    CHECK_EQ_INT(fake_Player.damage_count, 0);
     M_End();
 }
 
@@ -784,7 +645,7 @@ TEST(a_deleted_script_frees_the_enemy_and_its_orbits)
     CHECK_EQ_INT(enemy->orbits.count, 1);
     M_Frame();
     CHECK(!enemy->flags.active);
-    CHECK(m_Effects[0].fade_out);
+    CHECK(fake_Effect.effects[0].fade_out);
     CHECK_EQ_INT(enemy->orbits.count, 0);
     M_End();
 }
@@ -848,7 +709,7 @@ TEST(shots_deal_their_damage_and_score)
     M_INSTR(0, M_OP_SET_LIFE, 100);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 23;
+    fake_Player.damage = 23;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 77);
     CHECK_EQ_INT(g_GameManager.score.value, 40);
@@ -861,15 +722,15 @@ TEST(the_damage_of_a_frame_is_capped_at_70)
     M_INSTR(0, M_OP_SET_LIFE, 1000);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 100;
+    fake_Player.damage = 100;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 930);
     CHECK_EQ_INT(g_GameManager.score.value, 140);
     M_End();
 }
 
-// Returns the damage that m_Damage deals to a fresh enemy with 1000 life
-// in a frame of a running spell card, and the score it gives.
+// Returns the damage that fake_Player.damage deals to a fresh enemy with 1000
+// life in a frame of a running spell card, and the score it gives.
 static int32_t M_SpellCardHurt(
     const int32_t damage, const bool by_bomb, const bool bombed,
     uint32_t *const score)
@@ -881,8 +742,8 @@ static int32_t M_SpellCardHurt(
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     g_Enemies.spell_card.bombed = bombed;
     g_GameManager.score.value = 0;
-    m_Damage = damage;
-    m_ByBomb = by_bomb;
+    fake_Player.damage = damage;
+    fake_Player.hit_by_bomb = by_bomb;
     M_Frame();
     *score = g_GameManager.score.value;
     return 1000 - enemy->life;
@@ -929,7 +790,7 @@ TEST(an_enemy_that_takes_no_damage_still_scores)
     M_INSTR(0, M_OP_SET_TAKES_DAMAGE, 0);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 30;
+    fake_Player.damage = 30;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 100);
     CHECK_EQ_INT(g_GameManager.score.value, 60);
@@ -943,11 +804,11 @@ TEST(contact_costs_10_life_even_without_damage)
     M_INSTR(0, M_OP_SET_TAKES_DAMAGE, 0);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Contact = PLAYER_CONTACT_BOX;
+    fake_Player.hit = PLAYER_CONTACT_BOX;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 90);
-    CHECK(m_ContactSize.x == 12.0f * (1.0f / 1.5f));
-    m_Contact = PLAYER_CONTACT_CLEARED;
+    CHECK(fake_Player.hit_size.x == 12.0f * (1.0f / 1.5f));
+    fake_Player.hit = PLAYER_CONTACT_CLEARED;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 90);
     M_End();
@@ -960,7 +821,7 @@ TEST(contact_costs_a_boss_nothing)
     M_INSTR(0, M_OP_SET_BOSS, 0);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Contact = PLAYER_CONTACT_BOX;
+    fake_Player.hit = PLAYER_CONTACT_BOX;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 100);
     M_End();
@@ -973,7 +834,7 @@ TEST(contact_damage_can_be_turned_off)
     M_INSTR(0, M_OP_SET_CONTACT_DAMAGE, 0);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Contact = PLAYER_CONTACT_BOX;
+    fake_Player.hit = PLAYER_CONTACT_BOX;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 100);
     M_End();
@@ -985,10 +846,10 @@ TEST(an_enemy_that_cannot_be_shot_is_not_damaged)
     M_INSTR(0, M_OP_SET_SHOOTABLE, 0);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 30;
-    m_Contact = PLAYER_CONTACT_BOX;
+    fake_Player.damage = 30;
+    fake_Player.hit = PLAYER_CONTACT_BOX;
     M_Frame();
-    CHECK_EQ_INT(m_DamageCalls, 0);
+    CHECK_EQ_INT(fake_Player.damage_count, 0);
     CHECK_EQ_INT(enemy->life, 1);
     CHECK(enemy->flags.active);
     M_End();
@@ -1000,9 +861,9 @@ TEST(a_hidden_enemy_is_not_damaged)
     M_INSTR(0, M_OP_SET_HIDDEN, 1);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 30;
+    fake_Player.damage = 30;
     M_Frame();
-    CHECK_EQ_INT(m_DamageCalls, 0);
+    CHECK_EQ_INT(fake_Player.damage_count, 0);
     CHECK(enemy->flags.active);
     M_End();
 }
@@ -1027,7 +888,7 @@ TEST(a_hit_flashes_the_sprite_for_four_frames)
     M_INSTR(0, M_OP_SET_LIFE, 1000);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 1;
+    fake_Player.damage = 1;
     M_Frame();
     CHECK(enemy->vm.color_op);
     CHECK_EQ_INT(enemy->hit_flash_frames, 4);
@@ -1038,7 +899,7 @@ TEST(a_hit_flashes_the_sprite_for_four_frames)
     }
     M_Frame();
     CHECK(enemy->vm.color_op);
-    m_Damage = 0;
+    fake_Player.damage = 0;
     M_Frames(5);
     CHECK(!enemy->vm.color_op);
     M_End();
@@ -1050,7 +911,7 @@ TEST(a_hit_queues_the_damage_sound_as_the_flash_starts)
     M_INSTR(0, M_OP_SET_LIFE, 1000);
     M_Load();
     M_Spawn();
-    m_Damage = 1;
+    fake_Player.damage = 1;
     Sound_Reset();
     M_Frame();
     CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_DAMAGE);
@@ -1068,7 +929,7 @@ TEST(a_death_queues_the_sound_of_the_slot_parity_then_the_hit)
     M_Load();
     Enemy_Spawn(0, m_Pos, -1, -2, 500);
     Enemy_Spawn(0, m_Pos, -1, -2, 500);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     Sound_Reset();
     M_Frame();
     CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_ENEMY_DEATH_0);
@@ -1083,18 +944,18 @@ TEST(death_remove_scores_frees_and_spawns_the_effects)
     M_INSTR(0, M_OP_SET_DEATH_EFFECTS, 2 | 1 << 8);
     M_Load();
     ENEMY *const enemy = Enemy_Spawn(0, m_Pos, -1, -2, 500);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK(!enemy->flags.active);
     CHECK_EQ_INT(enemy->life, 0);
     CHECK_EQ_INT(g_GameManager.score.value, 510);
-    CHECK_EQ_INT(m_EffectCount, 2);
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_EXPLOSION_LARGE);
-    CHECK_EQ_INT(m_EffectCalls[0].count, 1);
-    CHECK(m_EffectCalls[0].color == COLOR_WHITE);
-    CHECK_EQ_INT(m_EffectCalls[1].type, EFFECT_PARTICLE + 1);
-    CHECK_EQ_INT(m_EffectCalls[1].count, 4);
-    CHECK_EQ_INT(m_ItemCount, 0);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_EXPLOSION_LARGE);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
+    CHECK(fake_Effect.spawns[0].color == COLOR_WHITE);
+    CHECK_EQ_INT(fake_Effect.spawns[1].type, EFFECT_PARTICLE + 1);
+    CHECK_EQ_INT(fake_Effect.spawns[1].count, 4);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
     M_End();
 }
 
@@ -1104,13 +965,13 @@ TEST(death_keep_scores_and_keeps_the_enemy_unshootable)
     M_INSTR(0, M_OP_SET_DEATH, ENEMY_DEATH_KEEP);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK(enemy->flags.active);
     CHECK(!enemy->flags.shootable);
     CHECK_EQ_INT(g_GameManager.score.value, 110);
     M_Frame();
-    CHECK_EQ_INT(m_EffectCount, 2);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     M_End();
 }
 
@@ -1120,12 +981,12 @@ TEST(death_drop_keeps_the_enemy_without_score)
     M_INSTR(0, M_OP_SET_DEATH, ENEMY_DEATH_DROP);
     M_Load();
     ENEMY *const enemy = Enemy_Spawn(0, m_Pos, -1, ITEM_BOMB, -1);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK(enemy->flags.active && enemy->flags.shootable);
     CHECK_EQ_INT(g_GameManager.score.value, 10);
-    CHECK_EQ_INT(m_ItemCount, 1);
-    CHECK_EQ_INT(m_ItemCalls[0].type, ITEM_BOMB);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BOMB);
     M_End();
 }
 
@@ -1137,7 +998,7 @@ TEST(death_survive_leaves_one_life_and_hides_the_boss_bar)
     M_INSTR(0, M_OP_SET_BOSS, 0);
     M_Load();
     ENEMY *const enemy = Enemy_Spawn(0, m_Pos, -1, ITEM_BOMB, -1);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK(enemy->flags.active && enemy->flags.shootable);
     CHECK_EQ_INT(enemy->life, 1);
@@ -1145,12 +1006,12 @@ TEST(death_survive_leaves_one_life_and_hides_the_boss_bar)
     CHECK_EQ_INT(enemy->flags.death, ENEMY_DEATH_REMOVE);
     CHECK(!g_Gui.boss.present);
     CHECK_EQ_INT(g_GameManager.score.value, 10);
-    CHECK_EQ_INT(m_ItemCount, 0);
-    CHECK_EQ_INT(m_EffectCount, 5);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 5);
     for (int32_t i = 0; i < 4; i++) {
-        CHECK_EQ_INT(m_EffectCalls[i].type, EFFECT_EXPLOSION_SPIN);
+        CHECK_EQ_INT(fake_Effect.spawns[i].type, EFFECT_EXPLOSION_SPIN);
     }
-    CHECK_EQ_INT(m_EffectCalls[4].type, EFFECT_PARTICLE);
+    CHECK_EQ_INT(fake_Effect.spawns[4].type, EFFECT_PARTICLE);
     M_End();
 }
 
@@ -1160,12 +1021,12 @@ TEST(a_death_mode_above_3_does_nothing_but_the_effects)
     M_INSTR(0, M_OP_SET_DEATH, 5);
     M_Load();
     ENEMY *const enemy = Enemy_Spawn(0, m_Pos, -1, ITEM_BOMB, -1);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK(enemy->flags.active && enemy->flags.shootable);
     CHECK_EQ_INT(enemy->life, -4);
-    CHECK_EQ_INT(m_ItemCount, 0);
-    CHECK_EQ_INT(m_EffectCount, 2);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     M_End();
 }
 
@@ -1182,7 +1043,7 @@ TEST(death_stops_the_callbacks_and_starts_the_death_sub)
     enemy->shots.rank_speed_low = 3.0f;
     enemy->shots.rank_rows_high = 4;
     enemy->script.depth = 2;
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK_EQ_INT(enemy->callbacks.life, -1);
     CHECK_EQ_INT(enemy->callbacks.time, -1);
@@ -1201,15 +1062,15 @@ TEST(an_own_item_drops_with_particles)
     M_INSTR(0, M_OP_SET_DEATH_EFFECTS, 2 << 8);
     M_Load();
     Enemy_Spawn(0, m_Pos, -1, ITEM_POINT, -1);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
-    CHECK_EQ_INT(m_ItemCount, 1);
-    CHECK_EQ_INT(m_ItemCalls[0].type, ITEM_POINT);
-    CHECK_EQ_INT(m_ItemCalls[0].state, ITEM_FALLING);
-    CHECK(m_ItemCalls[0].pos.x == 100.0f);
-    CHECK_EQ_INT(m_EffectCount, 3);
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_PARTICLE + 2);
-    CHECK_EQ_INT(m_EffectCalls[0].count, 3);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_POINT);
+    CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_FALLING);
+    CHECK(fake_Item.spawns[0].pos.x == 100.0f);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 3);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_PARTICLE + 2);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 3);
     M_End();
 }
 
@@ -1218,11 +1079,11 @@ TEST(an_item_dropped_by_the_bomb_homes)
     M_Begin("item_bomb");
     M_Load();
     Enemy_Spawn(0, m_Pos, -1, ITEM_POWER, -1);
-    m_Damage = 5;
-    m_ByBomb = true;
+    fake_Player.damage = 5;
+    fake_Player.hit_by_bomb = true;
     M_Frame();
-    CHECK_EQ_INT(m_ItemCount, 1);
-    CHECK_EQ_INT(m_ItemCalls[0].state, ITEM_HOMING);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_HOMING);
     M_End();
 }
 
@@ -1232,20 +1093,20 @@ TEST(every_third_enemy_drops_from_the_table)
     M_Load();
     g_Enemies.drops.counter = 0;
     g_Enemies.drops.index = 31;
-    m_Damage = 5;
+    fake_Player.damage = 5;
     const ITEM_TYPE expected[] = { ITEM_BIG_POWER, ITEM_POWER, ITEM_POWER };
     int32_t drops = 0;
     for (int32_t i = 0; i < 7; i++) {
-        m_EffectCount = 0;
+        fake_Effect.spawn_count = 0;
         Enemy_Spawn(0, m_Pos, -1, -1, -1);
         M_Frame();
         if (i % 3 == 0) {
-            CHECK_EQ_INT(m_ItemCount, drops + 1);
-            CHECK_EQ_INT(m_ItemCalls[drops].type, expected[drops]);
-            CHECK_EQ_INT(m_EffectCalls[0].count, 6);
+            CHECK_EQ_INT(fake_Item.spawn_count, drops + 1);
+            CHECK_EQ_INT(fake_Item.spawns[drops].type, expected[drops]);
+            CHECK_EQ_INT(fake_Effect.spawns[0].count, 6);
             drops++;
         } else {
-            CHECK_EQ_INT(m_ItemCount, drops);
+            CHECK_EQ_INT(fake_Item.spawn_count, drops);
         }
     }
     CHECK_EQ_INT(g_Enemies.drops.counter, 7);
@@ -1259,9 +1120,9 @@ TEST(an_item_below_minus_1_drops_nothing_and_counts_nothing)
     M_Load();
     g_Enemies.drops.counter = 0;
     Enemy_Spawn(0, m_Pos, -1, -2, -1);
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
-    CHECK_EQ_INT(m_ItemCount, 0);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
     CHECK_EQ_INT(g_Enemies.drops.counter, 0);
     M_End();
 }
@@ -1273,13 +1134,13 @@ TEST(a_boss_death_clears_the_bullets_and_its_orbits)
     M_INSTR(0, M_OP_ADD_ORBIT, 0, M_F(0.0f), M_F(0.0f), M_F(1.0f), M_F(8.0f));
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frame();
     CHECK(!g_Gui.boss.present);
-    CHECK_EQ_INT(m_ClearWithBonus, 1);
-    CHECK_EQ_INT(m_ClearMaxBonus, 0x3200);
-    CHECK(!m_ClearItems);
-    CHECK(m_Effects[0].fade_out);
+    CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_max_bonus, 0x3200);
+    CHECK(!fake_Bullet.clear_to_items);
+    CHECK(fake_Effect.effects[0].fade_out);
     CHECK_EQ_INT(enemy->orbits.count, 0);
     M_End();
 }
@@ -1291,9 +1152,9 @@ TEST(a_boss_death_during_a_spell_card_keeps_the_bullets)
     M_Load();
     M_Spawn();
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    m_Damage = 50;
+    fake_Player.damage = 50;
     M_Frame();
-    CHECK_EQ_INT(m_ClearWithBonus, 0);
+    CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 0);
     M_End();
 }
 
@@ -1304,10 +1165,10 @@ TEST(the_boss_bar_shows_the_life_outside_dialogue)
     M_INSTR(0, M_OP_SET_BOSS, 0);
     M_Load();
     M_Spawn();
-    m_Damage = 30;
+    fake_Player.damage = 30;
     M_Frame();
     CHECK(g_Gui.boss.health == 270.0f / 300.0f);
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     M_Frame();
     CHECK(g_Gui.boss.health == 270.0f / 300.0f);
     M_End();
@@ -1331,10 +1192,10 @@ TEST(the_life_callback_restores_the_life_and_kills_the_others)
     M_Load();
     ENEMY *const boss = M_Spawn();
     ENEMY *const other = Enemy_Spawn(2, m_Pos, -1, -2, -1);
-    m_Damage = 60;
+    fake_Player.damage = 60;
     M_Frame();
     CHECK_EQ_INT(boss->life, 40);
-    m_Damage = 0;
+    fake_Player.damage = 0;
     M_Frame();
     CHECK_EQ_INT(boss->life, 50);
     CHECK_EQ_INT(boss->callbacks.life, -1);
@@ -1364,11 +1225,11 @@ TEST(the_timer_callback_ends_the_spell_card_and_clears_the_bullets)
     ENEMY *const other = Enemy_Spawn(2, m_Pos, -1, -2, -1);
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     g_Enemies.spell_card.capturable = true;
-    m_Damage = 5;
+    fake_Player.damage = 5;
     M_Frames(3);
     CHECK_EQ_INT(boss->script.state.sub, 0);
     CHECK_EQ_INT(g_Gui.boss.seconds, 0);
-    m_Damage = 0;
+    fake_Player.damage = 0;
     M_Frame();
     CHECK_EQ_INT(boss->life, 80);
     CHECK_EQ_INT(boss->callbacks.life, -1);
@@ -1378,7 +1239,7 @@ TEST(the_timer_callback_ends_the_spell_card_and_clears_the_bullets)
     CHECK_EQ_INT(boss->callbacks.timer.current, 1);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_TIMED_OUT);
     CHECK(!g_Enemies.spell_card.capturable);
-    CHECK_EQ_INT(m_ClearAll, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_count, 1);
     CHECK(!other->flags.active);
     M_End();
 }
@@ -1407,7 +1268,7 @@ TEST(the_timer_callback_outside_a_spell_card_keeps_its_state)
     M_Spawn();
     M_Frame();
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
-    CHECK_EQ_INT(m_ClearAll, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_count, 1);
     M_End();
 }
 
@@ -1425,7 +1286,7 @@ TEST(keep_spell_card_leaves_the_spell_card_and_the_bullets)
     M_Frame();
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_RUNNING);
     CHECK(g_Enemies.spell_card.capturable);
-    CHECK_EQ_INT(m_ClearAll, 0);
+    CHECK_EQ_INT(fake_Bullet.clear_count, 0);
     M_End();
 }
 
@@ -1453,7 +1314,7 @@ TEST(a_frozen_game_stops_only_the_callback_timer)
     M_Load();
     ENEMY *const enemy = M_Spawn();
     g_GameManager.mode.frozen = true;
-    m_Damage = 1;
+    fake_Player.damage = 1;
     M_Frames(5);
     CHECK(enemy->move.pos.x == 105.0f);
     CHECK_EQ_INT(enemy->script.state.timer.current, 6);

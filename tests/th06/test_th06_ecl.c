@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/ecl_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bullet.h"
@@ -34,186 +35,15 @@
 #include <string.h>
 
 #define M_QUARTER_PI 0.7853982f
-#define M_MAX_CALLS 64
 #define M_ALL 0xff
-
-// The test links these instead of the other modules. Each records its
-// calls; the player is at m_AimAngle from everything and at m_AwayAngle
-// to everything.
-
-typedef struct {
-    EFFECT_TYPE type;
-    VEC3 pos;
-    int32_t count;
-    uint32_t color;
-} M_EFFECT_CALL;
-
-typedef struct {
-    VEC3 pos;
-    ITEM_TYPE type;
-    ITEM_STATE state;
-} M_ITEM_CALL;
-
-typedef struct {
-    int32_t sub;
-    VEC3 pos;
-    int16_t life;
-    int16_t item;
-    int32_t score;
-} M_SPAWN_CALL;
-
-PLAYER g_Player;
-BULLET_MANAGER g_Bullets;
-ENEMY_MANAGER g_Enemies;
-GUI g_Gui;
-STAGE g_Stage;
 
 static char *m_Directory;
 static ECL_BUILDER m_Builder;
 static int32_t m_Sub;
 static ENEMY m_Enemy;
 
-static float m_AimAngle;
-static float m_AwayAngle;
-static VEC3 m_AngleFrom;
-static BULLET_SHOOTER m_Fired[M_MAX_CALLS];
-static int32_t m_FiredCount;
-static BULLET_SHOOTER m_LaserShots[M_MAX_CALLS];
-static LASER m_Lasers[M_MAX_CALLS];
-static int32_t m_LaserCount;
-static int32_t m_ClearToItems;
-static int32_t m_ClearWithBonus;
-static int32_t m_ClearMaxBonus;
-static bool m_ClearItems;
-static M_EFFECT_CALL m_EffectCalls[M_MAX_CALLS];
-static EFFECT m_Effects[M_MAX_CALLS];
-static int32_t m_EffectCount;
-static M_ITEM_CALL m_ItemCalls[M_MAX_CALLS];
-static int32_t m_ItemCount;
-static M_SPAWN_CALL m_SpawnCall;
-static int32_t m_SpawnCount;
-static ENEMY m_SpareEnemy;
-static int32_t m_ClampCalls;
-static int32_t m_PresentationRenewals;
-static int32_t m_ReleaseOrbitCalls;
-static int32_t m_KillAllCalls;
-static int32_t m_NameSprite;
-static char m_Name[64];
-static int32_t m_NameCalls;
-static int32_t m_EndNameCalls;
-static int32_t m_BonusShown;
-static int32_t m_BonusCalls;
 static ANM_SPRITE m_LargeSprite;
 static ANM_SPRITE m_SmallSprite;
-
-float Player_AngleFrom(const VEC3 pos)
-{
-    m_AngleFrom = pos;
-    return m_AimAngle;
-}
-
-float Player_AngleTo(const VEC3 pos)
-{
-    return m_AwayAngle;
-}
-
-void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
-{
-    if (m_FiredCount < M_MAX_CALLS) {
-        m_Fired[m_FiredCount] = *shooter;
-    }
-    m_FiredCount++;
-}
-
-LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
-{
-    const int32_t index = MIN(m_LaserCount, M_MAX_CALLS - 1);
-    m_LaserShots[index] = *shooter;
-    m_LaserCount++;
-    return &m_Lasers[index];
-}
-
-void Bullet_ClearAllToItems(void)
-{
-    m_ClearToItems++;
-}
-
-void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
-{
-    m_ClearWithBonus++;
-    m_ClearMaxBonus = max_bonus;
-    m_ClearItems = to_items;
-}
-
-EFFECT *Effect_Spawn(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t count,
-    const uint32_t color)
-{
-    const int32_t index = MIN(m_EffectCount, M_MAX_CALLS - 1);
-    m_EffectCalls[index] = (M_EFFECT_CALL) { type, pos, count, color };
-    m_EffectCount++;
-    return &m_Effects[index];
-}
-
-void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
-{
-    if (m_ItemCount < M_MAX_CALLS) {
-        m_ItemCalls[m_ItemCount] = (M_ITEM_CALL) { pos, type, state };
-    }
-    m_ItemCount++;
-}
-
-ENEMY *Enemy_Spawn(
-    const int32_t sub, const VEC3 pos, const int16_t life, const int16_t item,
-    const int32_t score)
-{
-    memset(&m_SpawnCall, 0, sizeof(m_SpawnCall));
-    m_SpawnCall.sub = sub;
-    m_SpawnCall.pos = pos;
-    m_SpawnCall.life = life;
-    m_SpawnCall.item = item;
-    m_SpawnCall.score = score;
-    m_SpawnCount++;
-    return &m_SpareEnemy;
-}
-
-void Enemy_RenewPresentation(ENEMY *const enemy)
-{
-    m_PresentationRenewals++;
-}
-
-void Enemy_ClampPos(ENEMY *const enemy)
-{
-    m_ClampCalls++;
-}
-
-void Enemy_ReleaseOrbits(ENEMY *const enemy)
-{
-    m_ReleaseOrbitCalls++;
-}
-
-void Enemy_KillAll(void)
-{
-    m_KillAllCalls++;
-}
-
-void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
-{
-    m_NameCalls++;
-    m_NameSprite = sprite;
-    SDL_strlcpy(m_Name, name, sizeof(m_Name));
-}
-
-void Gui_EndSpellCardName(void)
-{
-    m_EndNameCalls++;
-}
-
-void Gui_ShowSpellCardBonus(const int32_t bonus)
-{
-    m_BonusCalls++;
-    m_BonusShown = bonus;
-}
 
 static uint32_t M_F(const float value)
 {
@@ -288,22 +118,11 @@ static void M_WriteSprites(void)
 
 static void M_ResetCalls(void)
 {
-    m_FiredCount = 0;
-    m_LaserCount = 0;
-    m_EffectCount = 0;
-    m_ItemCount = 0;
-    m_SpawnCount = 0;
-    m_ClampCalls = 0;
-    m_PresentationRenewals = 0;
-    m_ReleaseOrbitCalls = 0;
-    m_KillAllCalls = 0;
-    m_NameCalls = 0;
-    m_EndNameCalls = 0;
-    m_BonusCalls = 0;
-    m_ClearToItems = 0;
-    m_ClearWithBonus = 0;
-    memset(m_Effects, 0, sizeof(m_Effects));
-    memset(m_Lasers, 0, sizeof(m_Lasers));
+    fake_Bullet = (FAKE_BULLET) {};
+    fake_Effect = (FAKE_EFFECT) {};
+    fake_Enemy = (FAKE_ENEMY) {};
+    fake_Gui = (FAKE_GUI) {};
+    fake_Item = (FAKE_ITEM) {};
 }
 
 static void M_Begin(const char *const case_name)
@@ -327,8 +146,7 @@ static void M_Begin(const char *const case_name)
     memset(&g_Gui, 0, sizeof(g_Gui));
     memset(&g_Stage, 0, sizeof(g_Stage));
     M_ResetCalls();
-    m_AimAngle = 0.0f;
-    m_AwayAngle = 0.0f;
+    fake_Player = (FAKE_PLAYER) {};
     memset(&m_LargeSprite, 0, sizeof(m_LargeSprite));
     m_LargeSprite.slot = -1;
     m_LargeSprite.height = 32.0f;
@@ -536,9 +354,9 @@ TEST(loading_converts_the_spell_card_name_to_utf8)
     EclBuilder_InstrBytes(&m_Builder, m_Sub, 0, 93, M_ALL, args, sizeof(args));
     M_Load();
     M_Frame();
-    CHECK_EQ_INT(m_NameCalls, 1);
-    CHECK_EQ_INT(m_NameSprite, 5);
-    CHECK_EQ_STR(m_Name, "テスト");
+    CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
+    CHECK_EQ_INT(fake_Gui.spell_name_sprite, 5);
+    CHECK_EQ_STR(fake_Gui.spell_name, "テスト");
     M_End();
 }
 
@@ -1134,7 +952,7 @@ TEST(operands_read_the_game_state)
     m_Enemy.move.pos = (VEC3) { 10.0f, 10.0f, 2.0f };
     m_Enemy.callbacks.timer.current = 33;
     m_Enemy.life = 77;
-    m_AimAngle = 0.75f;
+    fake_Player.angle_from = 0.75f;
     M_Frame();
     CHECK_EQ_INT(M_State()->int_vars[0], 1);
     CHECK_EQ_INT(M_State()->int_vars[1], 16);
@@ -1144,7 +962,9 @@ TEST(operands_read_the_game_state)
     CHECK_EQ_INT(M_State()->int_vars[7], 9);
     CHECK(M_State()->float_vars[0] == 13.0f);
     CHECK(M_State()->float_vars[1] == 0.75f);
-    CHECK(m_AngleFrom.x == 10.0f && m_AngleFrom.y == 10.0f);
+    CHECK(
+        fake_Player.angle_from_pos.x == 10.0f
+        && fake_Player.angle_from_pos.y == 10.0f);
     CHECK(
         M_State()->float_vars[2]
         == X87_Sqrt(3.0f * 3.0f + 4.0f * 4.0f + -1.5f * -1.5f));
@@ -1194,8 +1014,8 @@ TEST(set_pos_resolves_each_component_in_place)
     CHECK(m_Enemy.move.pos.x == 7.0f);
     CHECK(m_Enemy.move.pos.y == 7.0f);
     CHECK(m_Enemy.move.pos.z == 7.0f);
-    CHECK_EQ_INT(m_ClampCalls, 1);
-    CHECK_EQ_INT(m_PresentationRenewals, 1);
+    CHECK_EQ_INT(fake_Enemy.clamp_count, 1);
+    CHECK_EQ_INT(fake_Enemy.renew_count, 1);
     M_End();
 }
 
@@ -1232,7 +1052,7 @@ TEST(aiming_at_the_player_adds_an_unresolved_offset)
     M_Begin("aim");
     M_INSTR(0, 51, M_F(-10005.0f), M_FloatVarF(0));
     M_Load();
-    m_AimAngle = 0.5f;
+    fake_Player.angle_from = 0.5f;
     M_State()->float_vars[0] = 3.0f;
     M_Frame();
     CHECK(m_Enemy.move.angle == Angle_AddNormalize(0.5f + -10005.0f, 0.0f));
@@ -1376,8 +1196,8 @@ TEST(fire_sets_the_shooter_up_with_the_rank)
     M_State()->int_vars[0] = 7;
     m_Enemy.move.pos = (VEC3) { 100.0f, 50.0f, 0.0f };
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 2);
-    const BULLET_SHOOTER *shooter = &m_Fired[0];
+    CHECK_EQ_INT(fake_Bullet.fire_count, 2);
+    const BULLET_SHOOTER *shooter = &fake_Bullet.fired[0];
     CHECK_EQ_INT(shooter->type, 3);
     CHECK_EQ_INT(shooter->color, 7);
     CHECK_EQ_INT(shooter->aim, BULLET_AIM_FAN);
@@ -1390,7 +1210,7 @@ TEST(fire_sets_the_shooter_up_with_the_rank)
     CHECK(shooter->angle2 == 0.2f);
     CHECK_EQ_INT(shooter->flags, 0x10);
     CHECK(shooter->pos.x == 100.0f && shooter->pos.y == 50.0f);
-    shooter = &m_Fired[1];
+    shooter = &fake_Bullet.fired[1];
     CHECK_EQ_INT(shooter->aim, BULLET_AIM_RANDOM);
     CHECK_EQ_INT(shooter->columns, 1);
     CHECK_EQ_INT(shooter->rows, 3);
@@ -1400,13 +1220,13 @@ TEST(fire_sets_the_shooter_up_with_the_rank)
     CHECK(shooter->pos.x == 101.0f && shooter->pos.z == 3.0f);
     M_Frame();
     CHECK(m_Enemy.flags.hold_fire);
-    CHECK_EQ_INT(m_FiredCount, 2);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 2);
     CHECK_EQ_INT(m_Enemy.shots.shooter.aim, BULLET_AIM_FAN_AT_PLAYER);
     CHECK_EQ_INT(m_Enemy.shots.shooter.columns, 1);
     M_Frame();
     CHECK(!m_Enemy.flags.hold_fire);
-    CHECK_EQ_INT(m_FiredCount, 3);
-    CHECK_EQ_INT(m_Fired[2].aim, BULLET_AIM_FAN_AT_PLAYER);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 3);
+    CHECK_EQ_INT(fake_Bullet.fired[2].aim, BULLET_AIM_FAN_AT_PLAYER);
     M_End();
 }
 
@@ -1421,15 +1241,15 @@ TEST(timed_shots_fire_every_interval)
         M_Frame();
     }
     CHECK_EQ_INT(m_Enemy.shots.interval, 24);
-    CHECK_EQ_INT(m_FiredCount, 0);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 0);
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
     CHECK_EQ_INT(m_Enemy.shots.timer.current, 0);
     m_Enemy.life = 0;
     for (int32_t i = 0; i < 20; i++) {
         M_Frame();
     }
-    CHECK_EQ_INT(m_FiredCount, 1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
     // The rank shortens the interval, and opcode 77 starts it at random.
     M_InitEnemy(&m_Enemy, 1);
     g_GameManager.rank.value = 32;
@@ -1438,7 +1258,7 @@ TEST(timed_shots_fire_every_interval)
     CHECK_EQ_INT(m_Enemy.shots.interval, 16);
     const int32_t start = (int32_t)Rng_U32InRange(&expected, 16) + 1;
     CHECK_EQ_INT(m_Enemy.shots.timer.current, start == 16 ? 0 : start);
-    CHECK_EQ_INT(m_FiredCount, start == 16 ? 2 : 1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, start == 16 ? 2 : 1);
     M_End();
 }
 
@@ -1498,8 +1318,8 @@ TEST(lasers_start_turn_move_and_end)
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
     M_Frame();
     CHECK_EQ_INT(m_Enemy.shots.laser_index, 3);
-    CHECK_EQ_INT(m_LaserCount, 1);
-    const BULLET_SHOOTER *const shooter = &m_LaserShots[0];
+    CHECK_EQ_INT(fake_Bullet.laser_count, 1);
+    const BULLET_SHOOTER *const shooter = &fake_Bullet.laser_shots[0];
     CHECK_EQ_INT(shooter->type, 2);
     CHECK_EQ_INT(shooter->color, 4);
     CHECK(shooter->angle1 == 0.5f && shooter->speed1 == 3.0f);
@@ -1510,20 +1330,20 @@ TEST(lasers_start_turn_move_and_end)
     CHECK_EQ_INT(shooter->flags, 0x20);
     CHECK_EQ_INT(shooter->aim, BULLET_AIM_FAN);
     CHECK(shooter->pos.x == 10.0f);
-    CHECK(m_Enemy.shots.lasers[3] == &m_Lasers[0]);
+    CHECK(m_Enemy.shots.lasers[3] == &fake_Bullet.lasers[0]);
     M_Frame();
-    CHECK_EQ_INT(m_LaserShots[1].aim, BULLET_AIM_FAN_AT_PLAYER);
+    CHECK_EQ_INT(fake_Bullet.laser_shots[1].aim, BULLET_AIM_FAN_AT_PLAYER);
     LASER *const laser = m_Enemy.shots.lasers[3];
-    CHECK(laser == &m_Lasers[1]);
+    CHECK(laser == &fake_Bullet.lasers[1]);
     laser->angle = 1.0f;
     laser->active = true;
     laser->pos = (VEC3) { 4.0f, 5.0f, 0.0f };
     M_Frame();
     CHECK(laser->angle == 1.0f + 0.25f);
-    m_AimAngle = 2.0f;
+    fake_Player.angle_from = 2.0f;
     M_Frame();
     CHECK(laser->angle == 2.0f + 0.125f);
-    CHECK(m_AngleFrom.x == 4.0f);
+    CHECK(fake_Player.angle_from_pos.x == 4.0f);
     M_Frame();
     CHECK(laser->pos.x == 11.0f && laser->pos.y == 22.0f);
     Timer_Set(&laser->timer, 30);
@@ -1548,14 +1368,14 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     M_Load();
     m_Enemy.shots.rank_columns_high = 5;
     M_Frame();
-    CHECK_EQ_INT(m_NameCalls, 1);
-    CHECK_EQ_INT(m_NameSprite, 2);
-    CHECK_EQ_STR(m_Name, "Spell");
+    CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
+    CHECK_EQ_INT(fake_Gui.spell_name_sprite, 2);
+    CHECK_EQ_STR(fake_Gui.spell_name, "Spell");
     CHECK(g_Enemies.spell_card.capturable);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_RUNNING);
     CHECK_EQ_INT(g_Enemies.spell_card.index, 9);
     CHECK_EQ_INT(g_Enemies.spell_card.bonus, 250000);
-    CHECK_EQ_INT(m_ClearToItems, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK_EQ_INT(g_Stage.spell_card.state, 1);
     CHECK(m_Enemy.shots.rank_speed_low == -0.5f);
     CHECK(m_Enemy.shots.rank_speed_high == 0.5f);
@@ -1566,7 +1386,7 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     CHECK_EQ_INT(card->bonus, 250000);
     g_GameManager.mode.in_replay = true;
     M_Frame();
-    CHECK_EQ_INT(m_NameCalls, 2);
+    CHECK_EQ_INT(fake_Gui.spell_name_count, 2);
     CHECK_EQ_INT(card->attempts, 1);
     M_End();
 }
@@ -1586,7 +1406,7 @@ TEST(a_translated_spell_card_name_is_shown_but_not_recorded)
     EclBuilder_InstrBytes(&m_Builder, m_Sub, 0, 93, M_ALL, args, sizeof(args));
     M_Load();
     M_Frame();
-    CHECK_EQ_STR(m_Name, "Moon Sign");
+    CHECK_EQ_STR(fake_Gui.spell_name, "Moon Sign");
     CHECK_EQ_STR(g_GameManager.records.spell_cards[9].name, "Spell");
     Translation_Shutdown();
     Patch_CloseStack(stack);
@@ -1608,11 +1428,11 @@ TEST(a_captured_spell_card_scores_its_bonus)
     g_GameManager.run.character = 1;
     g_Stage.spell_card.state = 2;
     M_Frame();
-    CHECK_EQ_INT(m_EndNameCalls, 1);
-    CHECK_EQ_INT(m_ClearWithBonus, 1);
-    CHECK_EQ_INT(m_ClearMaxBonus, 0x3200);
-    CHECK(m_ClearItems);
-    CHECK_EQ_INT(m_BonusShown, 300000 + 300000 * 25 / 10);
+    CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_max_bonus, 0x3200);
+    CHECK(fake_Bullet.clear_to_items);
+    CHECK_EQ_INT(fake_Gui.spell_bonus, 300000 + 300000 * 25 / 10);
     CHECK_EQ_INT(g_GameManager.score.value, 1000 + 1050000);
     CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
     const SPELL_CARD_RECORD *const card =
@@ -1633,27 +1453,27 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     g_Enemies.spell_card.capturable = false;
     g_GameManager.mode.in_replay = true;
     M_Frame();
-    CHECK_EQ_INT(m_ClearWithBonus, 1);
-    CHECK_EQ_INT(m_BonusCalls, 0);
+    CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
+    CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
     M_InitEnemy(&m_Enemy, 0);
     g_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
     g_Enemies.spell_card.capturable = true;
     M_Frame();
-    CHECK_EQ_INT(m_EndNameCalls, 2);
-    CHECK_EQ_INT(m_ClearWithBonus, 1);
-    CHECK_EQ_INT(m_BonusCalls, 0);
+    CHECK_EQ_INT(fake_Gui.spell_name_ends, 2);
+    CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
+    CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
     M_InitEnemy(&m_Enemy, 0);
     g_Stage.spell_card.state = 2;
     M_Frame();
-    CHECK_EQ_INT(m_EndNameCalls, 2);
+    CHECK_EQ_INT(fake_Gui.spell_name_ends, 2);
     CHECK_EQ_INT(g_Stage.spell_card.state, 0);
     M_InitEnemy(&m_Enemy, 0);
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     g_Enemies.spell_card.capturable = true;
     M_Frame();
-    CHECK_EQ_INT(m_BonusCalls, 1);
+    CHECK_EQ_INT(fake_Gui.spell_bonus_count, 1);
     CHECK_EQ_INT(g_GameManager.records.spell_cards[0].captures, 0);
     CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
     M_End();
@@ -1671,13 +1491,13 @@ TEST(spawn_and_kill_all_reach_the_enemies)
     M_Load();
     m_Enemy.move.pos.x = 70.0f;
     M_Frame();
-    CHECK_EQ_INT(m_SpawnCount, 1);
-    CHECK_EQ_INT(m_SpawnCall.sub, 1);
-    CHECK(m_SpawnCall.pos.x == 70.0f && m_SpawnCall.pos.y == 5.0f);
-    CHECK_EQ_INT(m_SpawnCall.life, 50);
-    CHECK_EQ_INT(m_SpawnCall.item, 3);
-    CHECK_EQ_INT(m_SpawnCall.score, 1000);
-    CHECK_EQ_INT(m_KillAllCalls, 1);
+    CHECK_EQ_INT(fake_Enemy.spawn_count, 1);
+    CHECK_EQ_INT(fake_Enemy.spawn.sub, 1);
+    CHECK(fake_Enemy.spawn.pos.x == 70.0f && fake_Enemy.spawn.pos.y == 5.0f);
+    CHECK_EQ_INT(fake_Enemy.spawn.life, 50);
+    CHECK_EQ_INT(fake_Enemy.spawn.item, 3);
+    CHECK_EQ_INT(fake_Enemy.spawn.score, 1000);
+    CHECK_EQ_INT(fake_Enemy.kill_all_count, 1);
     M_End();
 }
 
@@ -1808,12 +1628,15 @@ TEST(an_orbit_follows_the_enemy)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 3.0f, 4.0f, 0.0f };
     M_Frame();
-    CHECK_EQ_INT(m_EffectCount, 1);
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_ORBIT);
-    CHECK_EQ_INT(m_EffectCalls[0].color, COLOR_ARGB(0xff, 0xff, 0xe0, 0xe0));
-    CHECK(m_EffectCalls[0].pos.x == 3.0f);
-    CHECK(m_Enemy.orbits.effects[0] == &m_Effects[0]);
-    CHECK(m_Effects[0].axis.y == 0.5f && m_Effects[0].axis.z == 1.0f);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_ORBIT);
+    CHECK_EQ_INT(
+        fake_Effect.spawns[0].color, COLOR_ARGB(0xff, 0xff, 0xe0, 0xe0));
+    CHECK(fake_Effect.spawns[0].pos.x == 3.0f);
+    CHECK(m_Enemy.orbits.effects[0] == &fake_Effect.effects[0]);
+    CHECK(
+        fake_Effect.effects[0].axis.y == 0.5f
+        && fake_Effect.effects[0].axis.z == 1.0f);
     CHECK(m_Enemy.orbits.radius == 40.0f);
     CHECK_EQ_INT(m_Enemy.orbits.count, 1);
     M_End();
@@ -1825,8 +1648,8 @@ TEST(rumia_orbits_use_the_pale_color_add_palette)
     M_INSTR(0, 102, 2, M_F(0.0f), M_F(0.5f), M_F(1.0f), M_F(40.0f));
     M_Load();
     M_Frame();
-    CHECK_EQ_INT(m_EffectCount, 1);
-    CHECK_EQ_INT(m_EffectCalls[0].color, COLOR_WHITE);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].color, COLOR_WHITE);
     M_End();
 }
 
@@ -1842,21 +1665,23 @@ TEST(effects_and_items_drop_at_the_enemy)
     g_GameManager.player.power = 0x10;
     RNG expected = g_Rng;
     M_Frame();
-    CHECK_EQ_INT(m_EffectCalls[0].type, 4);
-    CHECK_EQ_INT(m_EffectCalls[0].count, 3);
-    CHECK_EQ_INT(m_EffectCalls[0].color, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    CHECK_EQ_INT(m_ItemCount, 4);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, 4);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 3);
+    CHECK_EQ_INT(
+        fake_Effect.spawns[0].color, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+    CHECK_EQ_INT(fake_Item.spawn_count, 4);
     for (int32_t i = 0; i < 3; i++) {
         const float x = 100.0f + (Rng_F32InRange(&expected, 144.0f) - 72.0f);
         const float y = 200.0f + (Rng_F32InRange(&expected, 144.0f) - 72.0f);
-        CHECK(m_ItemCalls[i].pos.x == x && m_ItemCalls[i].pos.y == y);
-        CHECK_EQ_INT(m_ItemCalls[i].type, i == 0 ? ITEM_BIG_POWER : ITEM_POWER);
+        CHECK(fake_Item.spawns[i].pos.x == x && fake_Item.spawns[i].pos.y == y);
+        CHECK_EQ_INT(
+            fake_Item.spawns[i].type, i == 0 ? ITEM_BIG_POWER : ITEM_POWER);
     }
-    CHECK_EQ_INT(m_ItemCalls[3].type, 5);
-    CHECK(m_ItemCalls[3].pos.x == 100.0f);
+    CHECK_EQ_INT(fake_Item.spawns[3].type, 5);
+    CHECK(fake_Item.spawns[3].pos.x == 100.0f);
     g_GameManager.player.power = 0x80;
     M_Frame();
-    CHECK_EQ_INT(m_ItemCalls[4].type, ITEM_POINT);
+    CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_POINT);
     M_End();
 }
 
@@ -1872,7 +1697,7 @@ TEST(the_stage_and_the_boss_bar_follow_the_script)
     CHECK(g_Stage.script.resume);
     CHECK_EQ_INT(g_Gui.boss.lives, 3);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 1900);
-    CHECK_EQ_INT(m_ClearToItems, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     M_End();
 }
 
@@ -1914,7 +1739,7 @@ TEST(freeze_bullets_stops_or_scatters_them)
     BULLET *const b = M_AddBullet(1, BULLET_FADING, &m_SmallSprite, pos, 2.0f);
     a->velocity = (VEC3) { 1.0f, 1.0f, 0.0f };
     M_Frame();
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_SHOCKWAVE);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
     CHECK_EQ_INT(a->color, 15);
     CHECK_EQ_INT(a->sprites.flying.sprite, 15);
     CHECK(a->speed == 0.0f && a->velocity.x == 0.0f);
@@ -1947,11 +1772,11 @@ TEST(shoot_from_random_point_fires_from_a_box)
     m_Enemy.shots.offset = (VEC3) { 1.0f, 1.0f, 4.0f };
     RNG expected = g_Rng;
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
     const float x = Rng_F32InRange(&expected, 100.0f) + 50.0f - 100.0f / 2.0f;
     const float y = Rng_F32InRange(&expected, 75.0f) + 60.0f - 75.0f / 2.0f;
-    CHECK(m_Fired[0].pos.x == x && m_Fired[0].pos.y == y);
-    CHECK(m_Fired[0].pos.z == 4.0f);
+    CHECK(fake_Bullet.fired[0].pos.x == x && fake_Bullet.fired[0].pos.y == y);
+    CHECK(fake_Bullet.fired[0].pos.z == 4.0f);
     M_End();
 }
 
@@ -1986,7 +1811,7 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
     angles[0] = Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
     angles[1] = Angle_AddNormalize(angles[0], 2.5132742f);
     for (int32_t frame = 0; frame < 13; frame++) {
-        const int32_t fired = m_FiredCount;
+        const int32_t fired = fake_Bullet.fire_count;
         M_Frame();
         if (frame % 30 == 0) {
             angles[0] = angles[1];
@@ -1995,15 +1820,15 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
             }
         }
         if (frame == 12) {
-            CHECK_EQ_INT(m_FiredCount, fired);
+            CHECK_EQ_INT(fake_Bullet.fire_count, fired);
             CHECK_EQ_INT(M_State()->frame_func, ECL_FUNC_NONE);
             break;
         }
         if (frame % 6 != 0) {
-            CHECK_EQ_INT(m_FiredCount, fired);
+            CHECK_EQ_INT(fake_Bullet.fire_count, fired);
             continue;
         }
-        CHECK_EQ_INT(m_FiredCount, fired + 5);
+        CHECK_EQ_INT(fake_Bullet.fire_count, fired + 5);
         float progress = (float)frame / 12.0f;
         const float t = progress * 0.1f;
         const VEC3 center = {
@@ -2019,7 +1844,7 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
             VEC3 to = {};
             X87_SinCosScale(angles[i], 50.0f, &from.x, &from.y);
             X87_SinCosScale(angles[i + 1], 50.0f, &to.x, &to.y);
-            const BULLET_SHOOTER *const shooter = &m_Fired[fired + i];
+            const BULLET_SHOOTER *const shooter = &fake_Bullet.fired[fired + i];
             CHECK(shooter->pos.x == center.x + ((to.x - from.x) * s + from.x));
             CHECK(shooter->pos.y == center.y + ((to.y - from.y) * s + from.y));
             CHECK(shooter->pos.z == 0.0f);
@@ -2057,7 +1882,7 @@ TEST(freeze_or_send_off_freezes_with_a_low_argument)
     M_State()->int_vars[2] = 5;
     M_Frame();
     CHECK(g_GameManager.mode.frozen);
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_SHOCKWAVE);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
     CHECK_EQ_INT(M_State()->int_vars[2], 0);
     // The game manager keeps the argument in a byte, so -256 is 0.
     M_InitEnemy(&m_Enemy, 1);
@@ -2080,7 +1905,7 @@ TEST(freeze_or_send_off_sends_large_bullets_off)
         }
         M_AddBullet(300, BULLET_FLYING, &m_SmallSprite, (VEC3) {}, 2.0f);
         g_Bullets.bullets[3].color = 5;
-        m_AwayAngle = 0.5f;
+        fake_Player.angle_to = 0.5f;
         M_InitEnemy(&m_Enemy, 0);
         RNG expected = g_Rng;
         M_Frame();
@@ -2147,7 +1972,7 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
     g_GameManager.run.difficulty = 0;
     M_State()->int_vars[2] = 9;
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 9);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 9);
     CHECK_EQ_INT(M_State()->int_vars[2], 10);
     const float scale = 0.5f - (float)1 * 0.5f / 9.0f;
     VEC3 to_player = { 50.0f, 200.0f, 0.0f };
@@ -2167,7 +1992,7 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
         old = perp;
         perp.x = old.x * c + old.y * s;
         perp.y = -old.x * s + old.y * c;
-        const BULLET_SHOOTER *const shooter = &m_Fired[i];
+        const BULLET_SHOOTER *const shooter = &fake_Bullet.fired[i];
         CHECK(shooter->pos.x == 100.0f + perp.x + offset.x);
         CHECK(shooter->pos.y == 100.0f + perp.y + offset.y);
         CHECK(shooter->angle1 == angle);
@@ -2180,18 +2005,18 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
     for (int32_t i = 0; i < 8; i++) {
         M_Frame();
     }
-    CHECK_EQ_INT(m_FiredCount, 9);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 9);
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 18);
-    CHECK(m_Fired[17].angle1 == 0.0f);
-    CHECK_EQ_INT(m_Fired[17].columns, 1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 18);
+    CHECK(fake_Bullet.fired[17].angle1 == 0.0f);
+    CHECK_EQ_INT(fake_Bullet.fired[17].columns, 1);
     g_GameManager.run.difficulty = 2;
     for (int32_t i = 0; i < 9; i++) {
         M_Frame();
     }
-    CHECK_EQ_INT(m_FiredCount, 27);
-    CHECK(m_Fired[26].angle1 == 0.0f);
-    CHECK_EQ_INT(m_Fired[26].columns, 3);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 27);
+    CHECK(fake_Bullet.fired[26].angle1 == 0.0f);
+    CHECK_EQ_INT(fake_Bullet.fired[26].columns, 3);
     M_End();
 }
 
@@ -2211,32 +2036,33 @@ TEST(spark_circle_spawns_pairs_of_sparks)
     const float spark_angle = 0.78f + 0.017453292f - MATH_HALF_PI;
     CHECK(m_Enemy.sparks.angle == spark_angle);
     CHECK_EQ_INT(m_Enemy.sparks.timer.current, 126);
-    CHECK_EQ_INT(m_EffectCount, 2);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     const int32_t k = Rng_U16InRange(&expected, 6) + 6;
     const float r = (float)k * 160.0f / 16.0f + 32.0f;
     const float angle = spark_angle - (float)k * MATH_PI / 40.0f;
-    CHECK(m_EffectCalls[0].pos.x == 100.0f + X87_Cos(angle) * r);
-    CHECK(m_EffectCalls[1].pos.x == 100.0f - X87_Cos(angle) * r);
-    CHECK(m_EffectCalls[1].pos.y == 100.0f + X87_Sin(angle) * r);
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_SPARK);
-    CHECK_EQ_INT(m_EffectCalls[0].color, COLOR_ARGB(0xff, 0x30, 0x30, 0xff));
+    CHECK(fake_Effect.spawns[0].pos.x == 100.0f + X87_Cos(angle) * r);
+    CHECK(fake_Effect.spawns[1].pos.x == 100.0f - X87_Cos(angle) * r);
+    CHECK(fake_Effect.spawns[1].pos.y == 100.0f + X87_Sin(angle) * r);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SPARK);
+    CHECK_EQ_INT(
+        fake_Effect.spawns[0].color, COLOR_ARGB(0xff, 0x30, 0x30, 0xff));
     for (int32_t i = 0; i < 2; i++) {
         const float vx = (Rng_F32(&expected) * 40.0f - 20.0f) / 60.0f;
         const float vy = 8.0f * (float)k / 60.0f - 0.26666668f;
-        CHECK(m_Effects[i].velocity.x == vx);
-        CHECK(m_Effects[i].velocity.y == vy);
-        CHECK(m_Effects[i].acceleration.x == -vx * (1.0f / 120.0f));
-        CHECK(m_Effects[i].acceleration.y == -vy * (1.0f / 120.0f));
+        CHECK(fake_Effect.effects[i].velocity.x == vx);
+        CHECK(fake_Effect.effects[i].velocity.y == vy);
+        CHECK(fake_Effect.effects[i].acceleration.x == -vx * (1.0f / 120.0f));
+        CHECK(fake_Effect.effects[i].acceleration.y == -vy * (1.0f / 120.0f));
     }
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     // At frame 33 the timer is not a multiple of 4 or 8: no sparks.
     M_InitEnemy(&m_Enemy, 0);
     m_Enemy.sparks.timer = (TIMER) { .previous = 32, .current = 33 };
     M_Frame();
-    CHECK_EQ_INT(m_EffectCount, 2);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     M_InitEnemy(&m_Enemy, 1);
     M_Frame();
-    CHECK_EQ_INT(m_ReleaseOrbitCalls, 1);
+    CHECK_EQ_INT(fake_Enemy.release_orbits_count, 1);
     CHECK(m_Enemy.sparks.angle == 0.0f);
     M_End();
 }
@@ -2294,9 +2120,9 @@ TEST(two_ring_shots_fire_lasers_or_the_shooter)
     M_TwoRings(
         m_Enemy.move.pos, Rng_F32InRange(&expected, MATH_TWO_PI), points,
         angles, radii);
-    CHECK_EQ_INT(m_LaserCount, 48);
+    CHECK_EQ_INT(fake_Bullet.laser_count, 48);
     for (int32_t i = 0; i < 48; i++) {
-        const BULLET_SHOOTER *const shooter = &m_LaserShots[i];
+        const BULLET_SHOOTER *const shooter = &fake_Bullet.laser_shots[i];
         CHECK(shooter->pos.x == points[i].x && shooter->pos.y == points[i].y);
         CHECK(shooter->angle1 == angles[i]);
         CHECK(shooter->ex_floats[1] == radii[i]);
@@ -2314,11 +2140,12 @@ TEST(two_ring_shots_fire_lasers_or_the_shooter)
     M_TwoRings(
         m_Enemy.move.pos, Rng_F32InRange(&expected, MATH_TWO_PI), points,
         angles, radii);
-    CHECK_EQ_INT(m_FiredCount, 48);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 48);
     for (int32_t i = 0; i < 48; i++) {
         CHECK(
-            m_Fired[i].pos.x == points[i].x && m_Fired[i].pos.y == points[i].y);
-        CHECK_EQ_INT(m_Fired[i].type, 9);
+            fake_Bullet.fired[i].pos.x == points[i].x
+            && fake_Bullet.fired[i].pos.y == points[i].y);
+        CHECK_EQ_INT(fake_Bullet.fired[i].type, 9);
     }
     M_End();
 }
@@ -2337,19 +2164,21 @@ TEST(shoot_from_large_bullets_counts_them)
         1.0f);
     RNG expected = g_Rng;
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 2);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 2);
     CHECK_EQ_INT(M_State()->int_vars[3], 2);
-    CHECK(m_Fired[0].pos.x == 1.0f && m_Fired[1].pos.y == 4.0f);
+    CHECK(
+        fake_Bullet.fired[0].pos.x == 1.0f
+        && fake_Bullet.fired[1].pos.y == 4.0f);
     for (int32_t i = 0; i < 2; i++) {
         CHECK(
-            m_Fired[i].angle1
+            fake_Bullet.fired[i].angle1
             == Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI);
-        CHECK_EQ_INT(m_Fired[i].type, 3);
-        CHECK_EQ_INT(m_Fired[i].color, 1);
-        CHECK_EQ_INT(m_Fired[i].flags, BULLET_FLAG_SPAWN_3);
-        CHECK_EQ_INT(m_Fired[i].aim, BULLET_AIM_FAN);
-        CHECK_EQ_INT(m_Fired[i].columns, 1);
-        CHECK_EQ_INT(m_Fired[i].rows, 1);
+        CHECK_EQ_INT(fake_Bullet.fired[i].type, 3);
+        CHECK_EQ_INT(fake_Bullet.fired[i].color, 1);
+        CHECK_EQ_INT(fake_Bullet.fired[i].flags, BULLET_FLAG_SPAWN_3);
+        CHECK_EQ_INT(fake_Bullet.fired[i].aim, BULLET_AIM_FAN);
+        CHECK_EQ_INT(fake_Bullet.fired[i].columns, 1);
+        CHECK_EQ_INT(fake_Bullet.fired[i].rows, 1);
     }
     M_End();
 }
@@ -2386,7 +2215,7 @@ TEST(swirl_and_scatter_start_the_small_stopped_bullets)
     }
     CHECK_EQ_INT(g_Bullets.bullets[2].flags, 0);
     CHECK_EQ_INT(g_Bullets.bullets[3].flags, 0);
-    CHECK_EQ_INT(m_EffectCalls[0].type, EFFECT_SHOCKWAVE);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     memset(&g_Bullets, 0, sizeof(g_Bullets));
     M_AddBullet(0, BULLET_FLYING, &m_SmallSprite, (VEC3) {}, 0.0f);
@@ -2448,11 +2277,11 @@ TEST(shoot_from_lasers_fires_along_the_first_eight)
     m_Enemy.shots.lasers[9] = &lasers[9];
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
     VEC3 expected = { 64.0f, 0.0f, 0.0f };
     Angle_Rotate2D(&expected, &expected, 0.5f);
-    CHECK(m_Fired[0].pos.x == expected.x + 10.0f);
-    CHECK(m_Fired[0].pos.y == expected.y + 20.0f);
+    CHECK(fake_Bullet.fired[0].pos.x == expected.x + 10.0f);
+    CHECK(fake_Bullet.fired[0].pos.y == expected.y + 20.0f);
     M_End();
 }
 
@@ -2468,25 +2297,27 @@ TEST(arena_circle_shots_fire_every_sixth_call)
     m_Enemy.shots.shooter.pos.z = 3.0f;
     m_Enemy.shots.shooter.type = 6;
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 4);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 4);
     CHECK_EQ_INT(M_State()->int_vars[3], 1);
     float angle = 0.5f;
     for (int32_t i = 0; i < 4; i++, angle += MATH_TWO_PI / 4.0f) {
         float x;
         float y;
         X87_SinCosScale(angle, 100.0f, &x, &y);
-        CHECK(m_Fired[i].pos.x == x + 192.0f && m_Fired[i].pos.y == y + 224.0f);
-        CHECK(m_Fired[i].pos.z == 3.0f);
-        CHECK(m_Fired[i].angle1 == angle + 0.25f);
-        CHECK_EQ_INT(m_Fired[i].type, 6);
+        CHECK(
+            fake_Bullet.fired[i].pos.x == x + 192.0f
+            && fake_Bullet.fired[i].pos.y == y + 224.0f);
+        CHECK(fake_Bullet.fired[i].pos.z == 3.0f);
+        CHECK(fake_Bullet.fired[i].angle1 == angle + 0.25f);
+        CHECK_EQ_INT(fake_Bullet.fired[i].type, 6);
     }
     for (int32_t i = 0; i < 5; i++) {
         M_Frame();
-        CHECK_EQ_INT(m_FiredCount, 4);
+        CHECK_EQ_INT(fake_Bullet.fire_count, 4);
     }
     CHECK_EQ_INT(M_State()->int_vars[3], 6);
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 8);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 8);
     M_End();
 }
 
@@ -2505,16 +2336,16 @@ TEST(shoot_along_lasers_fires_every_48_pixels)
     m_Enemy.shots.lasers[1] = &laser;
     M_State()->int_vars[3] = 7;
     M_Frame();
-    CHECK_EQ_INT(m_FiredCount, 3);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 3);
     CHECK_EQ_INT(M_State()->int_vars[3], 1);
     float s;
     float c;
     X87_SinCos(0.3f, &s, &c);
     for (int32_t i = 0; i < 3; i++) {
         const float r = 10.0f + 48.0f * (float)i;
-        CHECK(m_Fired[i].pos.x == c * r + 5.0f);
-        CHECK(m_Fired[i].pos.y == s * r + 6.0f);
-        CHECK(m_Fired[i].pos.z == 0.0f);
+        CHECK(fake_Bullet.fired[i].pos.x == c * r + 5.0f);
+        CHECK(fake_Bullet.fired[i].pos.y == s * r + 6.0f);
+        CHECK(fake_Bullet.fired[i].pos.z == 0.0f);
     }
     M_End();
 }
@@ -2596,8 +2427,8 @@ TEST(instant_position_changes_renew_presentation_but_repeats_do_not)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 1, 2, 3 };
     M_Frame();
-    CHECK_EQ_INT(m_PresentationRenewals, 0);
+    CHECK_EQ_INT(fake_Enemy.renew_count, 0);
     M_Frame();
-    CHECK_EQ_INT(m_PresentationRenewals, 1);
+    CHECK_EQ_INT(fake_Enemy.renew_count, 1);
     M_End();
 }

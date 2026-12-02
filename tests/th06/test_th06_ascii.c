@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/th06/fakes/fake.h"
 #include "th06/ascii.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
@@ -12,69 +13,8 @@
 #include <limits.h>
 #include <string.h>
 
-GAME_MANAGER g_GameManager;
-
-static uint32_t m_PresentationGeneration;
-static int32_t m_LoadCount;
-static int32_t m_LoadSlots[3];
-static int32_t m_LoadSprites[3];
-static const char *m_LoadPaths[3];
-static int32_t m_FailLoad;
-static int32_t m_ReleaseCount;
-static int32_t m_Releases[3];
-static SCENE m_Requested;
 static int32_t m_LaterCalls;
 static CHAIN_ELEM m_LaterElem;
-
-RESULT Anm_Load(
-    const int32_t slot, const char *const path, const int32_t first_sprite)
-{
-    const int32_t index = m_LoadCount++;
-    m_LoadSlots[index] = slot;
-    m_LoadSprites[index] = first_sprite;
-    m_LoadPaths[index] = path;
-    return m_FailLoad == slot ? FAIL("test font load failure") : OK;
-}
-
-void Anm_Release(const int32_t slot)
-{
-    m_Releases[m_ReleaseCount++] = slot;
-}
-
-void Anm_RenewPresentation(ANM_VM *const vm)
-{
-    vm->presentation_generation = ++m_PresentationGeneration;
-}
-
-void Anm_InitVm(ANM_VM *const vm)
-{
-    vm->anchor = 0;
-    vm->scale_x = 1.0f;
-    vm->scale_y = 1.0f;
-    vm->color = COLOR_WHITE;
-    vm->shown = true;
-    Timer_Init(&vm->script_time);
-}
-
-void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
-{
-    vm->sprite = (int16_t)sprite;
-}
-
-void Anm_StartScript(ANM_VM *const vm, const int32_t script)
-{
-    vm->script_index = (int16_t)script;
-}
-
-bool Anm_Step(ANM_VM *const vm)
-{
-    return false;
-}
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
 
 static void M_Setup(void)
 {
@@ -85,10 +25,8 @@ static void M_Setup(void)
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_AsciiText.capture_background = false;
-    m_LoadCount = 0;
-    m_FailLoad = 0;
-    m_ReleaseCount = 0;
-    m_Requested = SCENE_NONE;
+    fake_Anm = (FAKE_ANM) {};
+    Scene_Request(SCENE_NONE);
     m_LaterCalls = 0;
 }
 
@@ -99,7 +37,7 @@ static void M_Register(void)
 
 static CHAIN_STATUS M_AfterReplayDeath(void *const arg)
 {
-    CHECK_EQ_INT(m_Requested, SCENE_REPLAY_END);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_REPLAY_END);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_GameManager.score.shown, 12345);
     m_LaterCalls++;
@@ -110,16 +48,16 @@ TEST(register_loads_the_fonts_and_capture_in_original_order)
 {
     M_Setup();
     M_Register();
-    CHECK_EQ_INT(m_LoadCount, 3);
+    CHECK_EQ_INT(fake_Anm.load_count, 3);
     for (int32_t i = 0; i < 3; i++) {
-        CHECK_EQ_INT(m_LoadSlots[i], i + 1);
+        CHECK_EQ_INT(fake_Anm.loads[i].slot, i + 1);
     }
-    CHECK_EQ_STR(m_LoadPaths[0], "data/ascii.anm");
-    CHECK_EQ_STR(m_LoadPaths[1], "data/asciis.anm");
-    CHECK_EQ_STR(m_LoadPaths[2], "data/capture.anm");
-    CHECK_EQ_INT(m_LoadSprites[0], 0);
-    CHECK_EQ_INT(m_LoadSprites[1], 0x77);
-    CHECK_EQ_INT(m_LoadSprites[2], 0x718);
+    CHECK_EQ_STR(fake_Anm.loads[0].path, "data/ascii.anm");
+    CHECK_EQ_STR(fake_Anm.loads[1].path, "data/asciis.anm");
+    CHECK_EQ_STR(fake_Anm.loads[2].path, "data/capture.anm");
+    CHECK_EQ_INT(fake_Anm.loads[0].first_sprite, 0);
+    CHECK_EQ_INT(fake_Anm.loads[1].first_sprite, 0x77);
+    CHECK_EQ_INT(fake_Anm.loads[2].first_sprite, 0x718);
     CHECK_EQ_INT(g_Chain.calc.next->priority, 1);
     CHECK_EQ_INT(g_Chain.draw.next->priority, 10);
     CHECK_EQ_INT(g_Chain.draw.next->next->priority, 15);
@@ -134,28 +72,28 @@ TEST(removal_releases_fonts_and_leaves_the_second_draw_callback)
     M_Setup();
     M_Register();
     Ascii_Remove();
-    CHECK_EQ_INT(m_ReleaseCount, 3);
-    CHECK_EQ_INT(m_Releases[0], 1);
-    CHECK_EQ_INT(m_Releases[1], 2);
-    CHECK_EQ_INT(m_Releases[2], 3);
+    CHECK_EQ_INT(fake_Anm.release_count, 3);
+    CHECK_EQ_INT(fake_Anm.releases[0], 1);
+    CHECK_EQ_INT(fake_Anm.releases[1], 2);
+    CHECK_EQ_INT(fake_Anm.releases[2], 3);
     CHECK(g_Chain.calc.next == nullptr);
     CHECK(g_Chain.draw.next != nullptr);
     CHECK_EQ_INT(g_Chain.draw.next->priority, 10);
     CHECK(g_Chain.draw.next->next == nullptr);
     Ascii_Remove();
-    CHECK_EQ_INT(m_ReleaseCount, 3);
+    CHECK_EQ_INT(fake_Anm.release_count, 3);
 }
 
 TEST(failed_font_registration_keeps_cleanup_available)
 {
     M_Setup();
-    m_FailLoad = 2;
+    fake_Anm.fail_slot = 2;
     CHECK(!Result_Ignore(Ascii_Register()));
-    CHECK_EQ_INT(m_LoadCount, 2);
+    CHECK_EQ_INT(fake_Anm.load_count, 2);
     CHECK(g_Chain.calc.next != nullptr);
     CHECK(g_Chain.draw.next == nullptr);
     Ascii_Remove();
-    CHECK_EQ_INT(m_ReleaseCount, 3);
+    CHECK_EQ_INT(fake_Anm.release_count, 3);
 }
 
 TEST(strings_copy_utf8_and_capture_the_style_at_enqueue)
@@ -296,7 +234,7 @@ TEST(replay_death_routes_before_later_gameplay_callbacks)
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
-    CHECK_EQ_INT(m_Requested, SCENE_REPLAY_END);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_REPLAY_END);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_GameManager.score.shown, 12345);
     CHECK_EQ_INT(m_LaterCalls, 1);

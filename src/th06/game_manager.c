@@ -1,10 +1,11 @@
+#include "th06/game_manager.h"
+
 #include "th06/ascii.h"
 #include "th06/bullet.h"
 #include "th06/ecl.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/game.h"
-#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/player.h"
 #include "th06/replay.h"
@@ -15,6 +16,10 @@
 #include "th06/stage.h"
 
 #include "core/io/reader.h"
+#include "core/math/common.h"
+#include "core/math/x87.h"
+
+GAME_MANAGER g_GameManager;
 
 #define M_CALC_PRIORITY 4
 #define M_DRAW_PRIORITY 2
@@ -288,6 +293,55 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+void GameManager_Create(GAME_MANAGER *const gm)
+{
+    *gm = (GAME_MANAGER) {
+        .play_area = { 32.0f, 16.0f, 384.0f, 448.0f },
+    };
+}
+
+bool GameManager_IsExtraUnlocked(const int32_t character, const int32_t shot)
+{
+    const CLEAR_RECORD *const clear =
+        &g_GameManager.records.clears[character * 2 + shot];
+    return clear->without_continues[1] == 99
+        || clear->without_continues[2] == 99
+        || clear->without_continues[3] == 99;
+}
+
+bool GameManager_IsInPlayArea(
+    const float x, const float y, const float width, const float height)
+{
+    const PLAY_RECT *const area = &g_GameManager.play_area;
+    // Negated comparisons keep a NaN coordinate inside, as in the original.
+    return !(x + width / 2.0f < 0.0f) && !(x - width / 2.0f > area->width)
+        && !(y + height / 2.0f < 0.0f) && !(y - height / 2.0f > area->height);
+}
+
+void GameManager_AddRank(const int32_t amount)
+{
+    g_GameManager.rank.sub += amount;
+    while (g_GameManager.rank.sub >= 100) {
+        g_GameManager.rank.value++;
+        g_GameManager.rank.sub -= 100;
+    }
+    if (g_GameManager.rank.value > g_GameManager.rank.max) {
+        g_GameManager.rank.value = g_GameManager.rank.max;
+    }
+}
+
+void GameManager_SubRank(const int32_t amount)
+{
+    g_GameManager.rank.sub -= amount;
+    while (g_GameManager.rank.sub < 0) {
+        g_GameManager.rank.value--;
+        g_GameManager.rank.sub += 100;
+    }
+    if (g_GameManager.rank.value < g_GameManager.rank.min) {
+        g_GameManager.rank.value = g_GameManager.rank.min;
+    }
+}
+
 RESULT GameManager_Register(void)
 {
     Chain_InitElem(&m_CalcElem, M_Calc, &g_GameManager);
@@ -303,4 +357,60 @@ void GameManager_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
+}
+
+void GameManager_SetUpCamera(const float extra_far)
+{
+    const VIEWPORT *const viewport = &g_GameManager.camera.viewport;
+    const float mid_x = viewport->width / 2.0f;
+    const float half_height = viewport->height / 2.0f;
+    const float aspect = viewport->width / viewport->height;
+    const float fov = 0.5235988f;
+    const float distance = half_height / X87_Tan(fov / 2.0f);
+    const VEC3 up = { 0.0f, 1.0f, 0.0f };
+    const VEC3 at = { mid_x + g_GameManager.camera.offset_x,
+                      -half_height + g_GameManager.camera.offset_y, 0.0f };
+    const VEC3 from = { mid_x, -half_height,
+                        -distance * g_GameManager.camera.zoom };
+    g_GameManager.camera.view = Mat4_LookAtLH(from, at, up);
+    g_GameManager.camera.distance = Math_Abs(distance);
+    g_GameManager.camera.projection =
+        Mat4_PerspectiveFovLH(fov, aspect, 100.0f, 10000.0f + extra_far);
+}
+
+void GameManager_SetUpFixedCamera(const float extra_far)
+{
+    const VIEWPORT *const viewport = &g_GameManager.camera.viewport;
+    const float mid_x = viewport->width / 2.0f;
+    const float half_height = viewport->height / 2.0f;
+    const float aspect = viewport->width / viewport->height;
+    const float fov = 0.5235988f;
+    const float distance = half_height / X87_Tan(fov / 2.0f);
+    const VEC3 up = { 0.0f, 1.0f, 0.0f };
+    const VEC3 at = { mid_x, -half_height, 0.0f };
+    const VEC3 from = { mid_x, -half_height, -distance };
+    g_GameManager.camera.view = Mat4_LookAtLH(from, at, up);
+    g_GameManager.camera.distance = Math_Abs(distance);
+    g_GameManager.camera.projection =
+        Mat4_PerspectiveFovLH(fov, aspect, 100.0f, 10000.0f + extra_far);
+}
+
+ANM_DRAW GameManager_GetScreenDrawContext(void)
+{
+    ANM_DRAW draw = Anm_ScreenDraw();
+    draw.view =
+        Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+    return draw;
+}
+
+ANM_DRAW GameManager_GetDrawContext(void)
+{
+    ANM_DRAW draw = Anm_ScreenDraw();
+    draw.view = (GFX_VIEW) {
+        .view = g_GameManager.camera.view,
+        .projection = g_GameManager.camera.projection,
+        .viewport = g_GameManager.camera.viewport,
+        .id = ANM_VIEW_CAMERA,
+    };
+    return draw;
 }

@@ -12,6 +12,7 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
+#include "th06/gui.h"
 #include "th06/replay.h"
 #include "th06/scene.h"
 #include "th06/screens/result.h"
@@ -28,39 +29,11 @@
 
 #include <string.h>
 
-RNG g_Rng;
-
 static char *m_Directory;
 static PATCH_STACK *m_Patches;
-static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 static int32_t m_Sounds[SOUND_COUNT];
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    return SCENE_GAME_RESULT;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return m_Requested;
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return false;
-}
-
-bool Gui_IsMsgSkippable(void)
-{
-    return false;
-}
 
 static CHAIN_STATUS M_Input(void *const arg)
 {
@@ -123,7 +96,8 @@ static void M_Start(void)
     Rng_SetSeed(&g_Rng, 0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    m_Requested = SCENE_GAME_RESULT;
+    Scene_Request(SCENE_GAME_RESULT);
+    g_Gui.msg.script = -1;
     memset(m_Sounds, 0, sizeof(m_Sounds));
     Chain_InitElem(&m_InputElem, M_Input, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
@@ -242,7 +216,7 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     CHECK_EQ_INT(g_GameManager.records.practice[2][2][1].score, 777);
     const RNG expected = M_After(2);
     M_Tick();
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     PRACTICE_RECORD practice[4][6][4];
     ScoreFile_LoadPractice(ResultSaves_GetScoreFile(), practice);
@@ -287,7 +261,7 @@ TEST(name_entry_saves_the_named_score)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.count, 1);
@@ -361,7 +335,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_LeaveAfterStatistics();
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.count, 0);
@@ -379,10 +353,10 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Run(95);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
-    CHECK(m_Requested != SCENE_TITLE);
+    CHECK(Scene_GetRequested() != SCENE_TITLE);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
     M_Teardown();
 }
@@ -398,10 +372,10 @@ TEST(a_refused_game_cannot_save_its_replay)
     M_Run(95);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
-    CHECK(m_Requested != SCENE_TITLE);
+    CHECK(Scene_GetRequested() != SCENE_TITLE);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(!ResultSaves_GetSlot(0)->valid);
     ResultScreen_RefuseReplays(false);
     M_Teardown();
@@ -436,7 +410,7 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     }
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     const SAVED_REPLAY *const slot = ResultSaves_GetSlot(1);
     CHECK(slot->valid);
@@ -534,10 +508,10 @@ TEST(the_browser_leaves_from_its_last_entry)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK_EQ_INT(m_Sounds[SOUND_CANCEL], 2);
     M_Run(55);
-    CHECK(m_Requested != SCENE_TITLE);
+    CHECK(Scene_GetRequested() != SCENE_TITLE);
     const RNG expected = M_After(2);
     M_Tick();
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     M_Teardown();
 }
