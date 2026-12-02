@@ -33,8 +33,8 @@ th06_tests = {
     },
     'th06/screens/title': {'part': 'th06_title', 'sources': th06_data, 'env': ['TEST_DIR']},
     'th06/screens/ending': {'part': 'th06_ending', 'sources': th06_data, 'env': ['TEST_DIR']},
-    'th06/screens/music': {
-      'part': 'th06_music_screen',
+    'th06/screens/music_room': {
+      'part': 'th06_music_room',
       'sources': th06_data,
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
