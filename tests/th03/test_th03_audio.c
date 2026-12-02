@@ -1,6 +1,9 @@
 #include "tests/test.h"
 #include "tests/th03/sound.h"
 #include "th03/audio.h"
+#include "th03/collision.h"
+#include "th03/enemies.h"
+#include "th03/random.h"
 
 #include "core/base/arena.h"
 
@@ -63,6 +66,46 @@ TEST(effect_requests_keep_call_order_and_wait_for_the_update)
     Audio_PlayEffect(2);
     Audio_UpdateEffects();
     M_Check(&fixture, 8);
+    M_Close(&fixture);
+}
+
+TEST(enemy_explosions_request_sound_on_the_tenth_update)
+{
+    FIXTURE fixture;
+    M_Begin(&fixture);
+    const uint8_t script[] = {
+        0x10, 8, 8, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 3, 200, 0,
+    };
+    FORMATIONS formations = { .count = 2 };
+    for (size_t i = 0; i < formations.count; i++) {
+        formations.items[i].count = 1;
+        formations.items[i].scripts[0] =
+            (ENEMY_SCRIPT) { script, sizeof(script) };
+    }
+    CHECK(Result_Ignore(Enemies_Begin(&formations)));
+    Random_Reset();
+    Random_Seed(1);
+    Enemies_BeginRound(false);
+    Collision_Clear();
+    const MATH16_VECTOR players[2] = { { 2304, 5376 }, { 2304, 5376 } };
+    Enemies_UpdateFormations(0, false);
+    Enemies_UpdateScripts(players);
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 1);
+    Enemies_Explode(0, 0);
+    for (uint8_t age = 1; age <= 36; age++) {
+        Enemies_UpdateScripts(players);
+        if (age == 10) {
+            M_Check(&fixture, -1);
+        }
+        Audio_UpdateEffects();
+        M_Check(&fixture, age == 10 ? 3 : -1);
+        if (age == 10) {
+            Enemies_AdvanceExplosion(0);
+            Audio_ResetEffects();
+        }
+    }
+    CHECK_EQ_INT(Enemies_GetSlot(0).state, 0);
+    CHECK_EQ_INT(Enemies_GetSlot(1).state, 1);
     M_Close(&fixture);
 }
 

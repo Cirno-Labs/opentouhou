@@ -1,5 +1,6 @@
 #include "th03/enemies.h"
 
+#include "th03/audio.h"
 #include "th03/collision.h"
 #include "th03/display/draw.h"
 #include "th03/random.h"
@@ -394,6 +395,7 @@ void Enemies_UpdateScripts(const MATH16_VECTOR player_centers[2])
         if (enemy->state >= 9) {
             if (enemy->age == 10) {
                 enemy->state = 10;
+                Audio_PlayEffect(3);
             } else if (enemy->age == 32) {
                 enemy->state = 9;
             } else if (enemy->age >= 36) {
