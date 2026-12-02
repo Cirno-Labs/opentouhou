@@ -45,7 +45,7 @@ TEST(staged_config_reads_as_the_default_settings)
 {
     VFS *const vfs = M_Stage((const char *const[]) { "reiiden.cfg" }, 1);
     VFS *const user_files = Vfs_Create(&g_HeapAllocator);
-    TH01_SETTINGS settings = {};
+    SETTINGS settings = {};
     CHECK(Result_Log(
         Settings_ImportOriginal(vfs, user_files, &settings), LOG_LEVEL_ERROR));
     Vfs_Destroy(user_files);

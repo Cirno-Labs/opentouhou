@@ -386,7 +386,7 @@ void Score_Begin(
     m_Registration.phase = SCORE_FADE_WAIT;
 }
 
-bool Score_Tick(const TH01_INPUT *const raw, const bool reference_edge)
+bool Score_Tick(const INPUT_SAMPLE *const raw, const bool reference_edge)
 {
     if (reference_edge) {
         VSyncIrq_Edge();

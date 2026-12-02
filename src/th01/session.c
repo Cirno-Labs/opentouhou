@@ -10,7 +10,7 @@ void Session_Init(void)
 }
 
 void Session_Begin(
-    const SESSION_BEGIN begin, const TH01_SETTINGS *const settings,
+    const SESSION_BEGIN begin, const SETTINGS *const settings,
     const uint32_t frame_rand)
 {
     if (begin == SESSION_START) {

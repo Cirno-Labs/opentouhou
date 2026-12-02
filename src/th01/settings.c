@@ -15,19 +15,18 @@ static const char *const m_MusicNames[] = { "off", "fm", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(
-        TH01_SETTINGS, "game", "difficulty", difficulty, M_DIFFICULTY,
+        SETTINGS, "game", "difficulty", difficulty, M_DIFFICULTY,
         m_DifficultyNames),
-    CONFIG_ENUM(TH01_SETTINGS, "game", "music", music, M_MUSIC, m_MusicNames),
-    CONFIG_INT(TH01_SETTINGS, "game", "bombs", bombs, M_BOMBS, 0, 5),
+    CONFIG_ENUM(SETTINGS, "game", "music", music, M_MUSIC, m_MusicNames),
+    CONFIG_INT(SETTINGS, "game", "bombs", bombs, M_BOMBS, 0, 5),
     CONFIG_INT(
-        TH01_SETTINGS, "game", "lives_extra", lives_extra, M_LIVES_EXTRA, 0, 4),
-    CONFIG_BOOL(TH01_SETTINGS, "fixes", "debouncing", fix_debouncing, true),
+        SETTINGS, "game", "lives_extra", lives_extra, M_LIVES_EXTRA, 0, 4),
+    CONFIG_BOOL(SETTINGS, "fixes", "debouncing", fix_debouncing, true),
 };
 
-const CONFIG_SCHEMA g_SettingsSchema =
-    CONFIG_SCHEMA_OF(TH01_SETTINGS, m_Options);
+const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
-TH01_SETTINGS g_Settings = {
+SETTINGS g_Settings = {
     .difficulty = M_DIFFICULTY,
     .music = M_MUSIC,
     .bombs = M_BOMBS,
@@ -35,11 +34,11 @@ TH01_SETTINGS g_Settings = {
     .fix_debouncing = true,
 };
 
-static RESULT M_ReadOriginal(READER *const reader, TH01_SETTINGS *const out)
+static RESULT M_ReadOriginal(READER *const reader, SETTINGS *const out)
 {
     char magic[7];
     Reader_ReadBytes(reader, magic, sizeof(magic));
-    TH01_SETTINGS settings = *out;
+    SETTINGS settings = *out;
     settings.difficulty = Reader_ReadI8(reader);
     settings.music = Reader_ReadI8(reader);
     settings.bombs = Reader_ReadI8(reader);
@@ -67,7 +66,7 @@ static RESULT M_ReadOriginal(READER *const reader, TH01_SETTINGS *const out)
 }
 
 RESULT Settings_ImportOriginal(
-    VFS *const vfs, const VFS *const user_files, TH01_SETTINGS *const settings)
+    VFS *const vfs, const VFS *const user_files, SETTINGS *const settings)
 {
     if (!Vfs_Exists(vfs, "REIIDEN.CFG")
         || Vfs_Exists(user_files, "config.ini")) {

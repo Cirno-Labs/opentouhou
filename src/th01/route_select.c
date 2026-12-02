@@ -120,7 +120,7 @@ RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)
 }
 
 bool RouteSelect_Begin(
-    const ROUTE_SELECT_ASSETS *const assets, const TH01_INPUT *const raw)
+    const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
 {
     ASSERT(m_Selection.phase == ROUTE_SELECT_DONE);
     memset(&m_Selection, 0, sizeof(m_Selection));
@@ -131,7 +131,7 @@ bool RouteSelect_Begin(
 }
 
 bool RouteSelect_Resume(
-    const ROUTE_SELECT_ASSETS *const assets, const TH01_INPUT *const raw)
+    const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
 {
     while (true) {
         switch (m_Selection.phase) {

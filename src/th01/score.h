@@ -32,7 +32,7 @@ void Score_Begin(
 
 // Advances g_VSync exactly once. The application advances audio
 // separately once per host tick. Returns true after registration completes.
-bool Score_Tick(const TH01_INPUT *input, bool reference_edge);
+bool Score_Tick(const INPUT_SAMPLE *input, bool reference_edge);
 
 // Applies one already-sensed source input, in direction/shot/strike order.
 // Returns true for Enter. Exposed for exhaustive grid and input checks.

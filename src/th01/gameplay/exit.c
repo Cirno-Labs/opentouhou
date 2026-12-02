@@ -23,7 +23,7 @@ void GameplayExit_Begin(void)
     m_ExitPhase = GP_EXIT_WAIT;
 }
 
-bool GameplayExit_Step(const TH01_INPUT *const raw, const uint64_t host_tick)
+bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_ExitPhase) {
     case GP_EXIT_WAIT:

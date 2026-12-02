@@ -8,31 +8,31 @@
 
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(
-        TH01_INPUT, up, "up", "dpad_up, left_stick_up",
+        INPUT_SAMPLE, up, "up", "dpad_up, left_stick_up",
         "joy_hat_up, joy_axis_1-"),
     INPUT_BUTTON(
-        TH01_INPUT, down, "down", "dpad_down, left_stick_down",
+        INPUT_SAMPLE, down, "down", "dpad_down, left_stick_down",
         "joy_hat_down, joy_axis_1+"),
     INPUT_BUTTON(
-        TH01_INPUT, left, "left", "dpad_left, left_stick_left",
+        INPUT_SAMPLE, left, "left", "dpad_left, left_stick_left",
         "joy_hat_left, joy_axis_0-"),
     INPUT_BUTTON(
-        TH01_INPUT, right, "right", "dpad_right, left_stick_right",
+        INPUT_SAMPLE, right, "right", "dpad_right, left_stick_right",
         "joy_hat_right, joy_axis_0+"),
-    INPUT_BUTTON(TH01_INPUT, keypad_up, "keypad_8", nullptr, nullptr),
-    INPUT_BUTTON(TH01_INPUT, keypad_down, "keypad_2", nullptr, nullptr),
-    INPUT_BUTTON(TH01_INPUT, keypad_left, "keypad_4", nullptr, nullptr),
-    INPUT_BUTTON(TH01_INPUT, keypad_right, "keypad_6", nullptr, nullptr),
-    INPUT_BUTTON(TH01_INPUT, shot, "z", "south", "joy_button_0"),
-    INPUT_BUTTON(TH01_INPUT, strike, "x", "east", "joy_button_1"),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_up, "keypad_8", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_down, "keypad_2", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_left, "keypad_4", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, keypad_right, "keypad_6", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, shot, "z", "south", "joy_button_0"),
+    INPUT_BUTTON(INPUT_SAMPLE, strike, "x", "east", "joy_button_1"),
     INPUT_BUTTON(
-        TH01_INPUT, ok, "return, keypad_enter", "start", "joy_button_2"),
-    INPUT_BUTTON(TH01_INPUT, cancel, "escape", "back", "joy_button_3"),
-    INPUT_BUTTON(TH01_INPUT, memory_enter, "page_up", nullptr, nullptr),
-    INPUT_BUTTON(TH01_INPUT, memory_leave, "page_down", nullptr, nullptr),
+        INPUT_SAMPLE, ok, "return, keypad_enter", "start", "joy_button_2"),
+    INPUT_BUTTON(INPUT_SAMPLE, cancel, "escape", "back", "joy_button_3"),
+    INPUT_BUTTON(INPUT_SAMPLE, memory_enter, "page_up", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, memory_leave, "page_down", nullptr, nullptr),
 };
 
-const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(TH01_INPUT, m_Actions, 1);
+const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
 
 static GAME_INPUT m_GameInput;
 const GAME_INPUT *const g_GameInput = &m_GameInput;
@@ -71,9 +71,9 @@ static void M_DoubleTap(uint8_t *const pressed, uint8_t *const other)
     }
 }
 
-bool GameInput_SenseGame(const TH01_INPUT *const raw, const bool debug)
+bool GameInput_SenseGame(const INPUT_SAMPLE *const raw, const bool debug)
 {
-    TH01_INPUT *const previous = &m_GameInput.previous;
+    INPUT_SAMPLE *const previous = &m_GameInput.previous;
     if (M_ChangedPair(
             raw->up, raw->keypad_up, &previous->up, &previous->keypad_up)) {
         m_GameInput.up = raw->up || raw->keypad_up;
@@ -132,9 +132,9 @@ bool GameInput_SenseGame(const TH01_INPUT *const raw, const bool debug)
     return player_hit;
 }
 
-void GameInput_SenseEnding(const TH01_INPUT *const raw)
+void GameInput_SenseEnding(const INPUT_SAMPLE *const raw)
 {
-    TH01_INPUT *const previous = &m_GameInput.previous;
+    INPUT_SAMPLE *const previous = &m_GameInput.previous;
     if (raw->up != previous->up) {
         m_GameInput.up = raw->up;
     }
@@ -175,7 +175,7 @@ void GameInput_SenseEnding(const TH01_INPUT *const raw)
 
 static void M_ResetRepeat(void)
 {
-    m_GameInput.previous = (TH01_INPUT) {
+    m_GameInput.previous = (INPUT_SAMPLE) {
         .memory_enter = m_GameInput.previous.memory_enter,
         .memory_leave = m_GameInput.previous.memory_leave,
     };
@@ -191,7 +191,7 @@ void GameInput_Init(void)
 
 void GameInput_ResetGame(void)
 {
-    const TH01_INPUT previous = m_GameInput.previous;
+    const INPUT_SAMPLE previous = m_GameInput.previous;
     const int16_t bomb_frame = m_GameInput.bomb_frame;
     memset(&m_GameInput, 0, sizeof(m_GameInput));
     m_GameInput.previous = previous;
@@ -258,7 +258,7 @@ void GameInput_OpenBombWindow(void)
 }
 
 int32_t GameInput_SenseMenu(
-    MENU_INPUT *const state, const TH01_INPUT *const raw,
+    MENU_INPUT *const state, const INPUT_SAMPLE *const raw,
     const MENU_INPUT_KIND kind, const int32_t choice_count, int32_t selection)
 {
     ASSERT(kind == MENU_INPUT_MAIN || kind == MENU_INPUT_OPTIONS);
@@ -284,7 +284,7 @@ int32_t GameInput_SenseMenu(
 }
 
 void GameInput_LatchIntro(
-    bool *const pending, const TH01_INPUT *const raw,
+    bool *const pending, const INPUT_SAMPLE *const raw,
     const INPUT_BINDING *const key_press)
 {
     if (raw->shot || raw->strike || raw->ok || raw->cancel) {

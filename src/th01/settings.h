@@ -24,14 +24,14 @@ typedef struct {
     int32_t lives_extra;
     // Acts once per confirm press where the original acts on a held key.
     bool fix_debouncing;
-} TH01_SETTINGS;
+} SETTINGS;
 
 // Holds the game options and optional fixes, kept in the [game] and [fixes]
 // sections of the user directory's config.ini.
-extern TH01_SETTINGS g_Settings;
+extern SETTINGS g_Settings;
 extern const CONFIG_SCHEMA g_SettingsSchema;
 
 // Imports REIIDEN.CFG when user_files has no config.ini; an existing config.ini
 // wins even when empty. Keeps settings when REIIDEN.CFG is absent or invalid.
 RESULT Settings_ImportOriginal(
-    VFS *vfs, const VFS *user_files, TH01_SETTINGS *settings);
+    VFS *vfs, const VFS *user_files, SETTINGS *settings);

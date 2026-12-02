@@ -13,7 +13,7 @@
 
 static bool M_Idle(void *const context)
 {
-    return (*g_Th01Scene) == TH01_SCENE_OPENING
+    return (*g_MainScene) == MAIN_SCENE_OPENING
         && g_Opening->phase == OPENING_MAIN;
 }
 
@@ -68,11 +68,13 @@ static void M_Hook(void *const context, DRIVER *const driver)
     TH01_NATIVE *const native = context;
     native->driver = driver;
     native->buttons = Driver_Buttons(driver, 0);
-    Th01Hooks_Set((TH01_HOOKS) { .on_vsync = M_VSync,
-                                 .on_start = M_Start,
-                                 .on_boss = M_Boss,
-                                 .on_stage_time = M_StageTime,
-                                 .arg = native });
+    Hooks_Set((HOOKS) {
+        .on_vsync = M_VSync,
+        .on_start = M_Start,
+        .on_boss = M_Boss,
+        .on_stage_time = M_StageTime,
+        .arg = native,
+    });
 }
 
 int main(int argc, char **argv)

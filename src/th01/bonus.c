@@ -286,7 +286,7 @@ RESULT Bonus_ValidateStageAssets(
 
 bool Bonus_BeginStage(
     const BONUS_STAGE_ASSETS *const stage, const GAME_TEXT_FONT *const font,
-    const int16_t stage_number, const TH01_INPUT *const raw)
+    const int16_t stage_number, const INPUT_SAMPLE *const raw)
 {
     ASSERT(
         m_Bonus.run.phase == BONUS_DONE && stage_number >= 1
@@ -300,7 +300,7 @@ bool Bonus_BeginStage(
 
 bool Bonus_Resume(
     const BONUS_STAGE_ASSETS *const stage, const GAME_TEXT_FONT *const font,
-    const TH01_INPUT *const raw)
+    const INPUT_SAMPLE *const raw)
 {
     while (true) {
         switch (m_Bonus.run.phase) {
@@ -382,7 +382,7 @@ void Bonus_InitTotal(void)
 
 bool Bonus_BeginTotal(
     const BONUS_TOTAL_ASSETS *const assets, const int16_t stage_number,
-    const TH01_INPUT *const raw, const uint64_t host_tick)
+    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     ASSERT(
         m_Total.phase == BONUS_TOTAL_DONE && stage_number >= 5
@@ -397,7 +397,7 @@ bool Bonus_BeginTotal(
 }
 
 bool Bonus_ResumeTotal(
-    const BONUS_TOTAL_ASSETS *const assets, const TH01_INPUT *const raw,
+    const BONUS_TOTAL_ASSETS *const assets, const INPUT_SAMPLE *const raw,
     const uint64_t host_tick)
 {
     while (true) {

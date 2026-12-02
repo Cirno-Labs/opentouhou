@@ -32,22 +32,22 @@ static void M_Init(ARENA *const arena, OPENING_ASSETS *const assets)
         { .codepoint = 0xff28, .width = 16, .rows = { 0x0800 } },
     };
     CHECK(IS_OK(GameText_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
-    g_Settings =
-        (TH01_SETTINGS) { .difficulty = 1, .music = 0, .lives_extra = 0 };
+    memset(&g_Settings, 0, sizeof(g_Settings));
+    g_Settings.difficulty = 1;
     const OPENING_EVENTS events = Opening_Init(assets);
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_PLAY);
     CHECK_EQ_INT(events.track, 0);
     CHECK(events.clear_key_buffer);
 }
 
-static OPENING_EVENTS M_Tick(const TH01_INPUT input)
+static OPENING_EVENTS M_Tick(const INPUT_SAMPLE input)
 {
     return Opening_Tick(&input, false);
 }
 
 static void M_Main(void)
 {
-    const TH01_INPUT input = {};
+    const INPUT_SAMPLE input = {};
     for (int32_t i = 0; i < 200; i++) {
         Opening_Tick(&input, false);
     }
@@ -59,11 +59,11 @@ static void M_Main(void)
 static void M_Options(void)
 {
     M_Main();
-    M_Tick((TH01_INPUT) { .down = true });
-    M_Tick((TH01_INPUT) {});
-    M_Tick((TH01_INPUT) { .down = true, .ok = true });
+    M_Tick((INPUT_SAMPLE) { .down = true });
+    M_Tick((INPUT_SAMPLE) {});
+    M_Tick((INPUT_SAMPLE) { .down = true, .ok = true });
     CHECK_EQ_INT(m_Opening.phase, OPENING_OPTIONS);
-    M_Tick((TH01_INPUT) {});
+    M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(m_Menu.selection, 0);
 }
 
@@ -81,7 +81,7 @@ TEST(title_shares_fade_and_hold_counter_then_draws_unique_rows)
     uint64_t model_random = 1;
     bool model_rows[400] = {};
     for (int32_t tick = 1; tick <= 200; tick++) {
-        Opening_Tick(&(TH01_INPUT) {}, false);
+        Opening_Tick(&(INPUT_SAMPLE) {}, false);
         if (tick == 16) {
             CHECK_EQ_INT(m_Opening.phase, OPENING_HOLD);
             CHECK_EQ_INT(g_Video.palette[1].red, 255);
@@ -133,14 +133,14 @@ TEST(prompt_blinks_after_wait_and_window_keeps_saved_palette)
     OPENING_ASSETS assets;
     M_Init(&arena, &assets);
     for (int32_t i = 0; i < 200; i++) {
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) {});
     }
     for (int32_t i = 0; i < 70; i++) {
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) {});
         CHECK_EQ_INT(Th01Test_Pixel(0, 256, 306), i < 50 ? 15 : 2);
     }
     CHECK_EQ_INT(m_Menu.prompt_frame, 0);
-    Opening_Tick(&(TH01_INPUT) {}, true);
+    Opening_Tick(&(INPUT_SAMPLE) {}, true);
     CHECK_EQ_INT(m_Opening.phase, OPENING_MAIN);
     CHECK_EQ_INT(m_Opening.random, 0);
     CHECK_EQ_INT(m_Opening.frame_rand, 1);
@@ -158,23 +158,23 @@ TEST(settings_wrap_and_horizontal_locks_persist_across_selections)
     OPENING_ASSETS assets;
     M_Init(&arena, &assets);
     M_Options();
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.difficulty, 0);
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.difficulty, 0);
-    M_Tick((TH01_INPUT) {});
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) {});
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.difficulty, 3);
-    M_Tick((TH01_INPUT) {});
-    M_Tick((TH01_INPUT) { .left = true, .right = true });
+    M_Tick((INPUT_SAMPLE) {});
+    M_Tick((INPUT_SAMPLE) { .left = true, .right = true });
     CHECK_EQ_INT(g_Settings.difficulty, 3);
-    M_Tick((TH01_INPUT) { .down = true, .right = true });
+    M_Tick((INPUT_SAMPLE) { .down = true, .right = true });
     CHECK_EQ_INT(g_Settings.music, 0);
-    M_Tick((TH01_INPUT) {});
-    M_Tick((TH01_INPUT) { .right = true });
+    M_Tick((INPUT_SAMPLE) {});
+    M_Tick((INPUT_SAMPLE) { .right = true });
     CHECK_EQ_INT(g_Settings.music, 1);
-    M_Tick((TH01_INPUT) { .down = true });
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) { .down = true });
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.lives_extra, 4);
     Arena_Free(&arena);
 }
@@ -186,31 +186,31 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     M_Init(&arena, &assets);
     M_Options();
     for (int32_t i = 0; i < 3; i++) {
-        M_Tick((TH01_INPUT) { .down = true });
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) { .down = true });
+        M_Tick((INPUT_SAMPLE) {});
     }
-    M_Tick((TH01_INPUT) { .ok = true });
+    M_Tick((INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(m_Opening.phase, OPENING_MUSIC);
-    OPENING_EVENTS events = M_Tick((TH01_INPUT) { .ok = true, .left = true });
+    OPENING_EVENTS events = M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_NONE);
     CHECK_EQ_INT(m_Opening.track, 14);
-    events = M_Tick((TH01_INPUT) { .ok = true, .left = true });
+    events = M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_PLAY);
     CHECK_EQ_INT(events.track, 14);
-    M_Tick((TH01_INPUT) { .cancel = true, .ok = true });
+    M_Tick((INPUT_SAMPLE) { .cancel = true, .ok = true });
     CHECK_EQ_INT(m_Opening.phase, OPENING_WAIT_OPTIONS);
     CHECK_EQ_INT(m_Menu.selection, 3);
     const uint32_t frame_rand = m_Opening.frame_rand;
     for (int32_t i = 0; i < 14; i++) {
-        events = M_Tick((TH01_INPUT) { .down = true });
+        events = M_Tick((INPUT_SAMPLE) { .down = true });
         CHECK_EQ_INT(m_Opening.frame_rand, frame_rand);
         CHECK(!events.clear_key_buffer);
     }
-    events = M_Tick((TH01_INPUT) { .down = true });
+    events = M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(m_Opening.phase, OPENING_OPTIONS);
     CHECK_EQ_INT(m_Opening.frame_rand, frame_rand + 1);
     CHECK(events.clear_key_buffer);
-    M_Tick((TH01_INPUT) { .down = true });
+    M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(m_Menu.selection, 0);
     CHECK_EQ_INT(m_Opening.phase, OPENING_OPTIONS);
     Arena_Free(&arena);
@@ -224,18 +224,18 @@ static uint32_t M_HeldStarts(const bool fix)
     g_Settings.fix_debouncing = fix;
     M_Options();
     for (int32_t i = 0; i < 3; i++) {
-        M_Tick((TH01_INPUT) { .down = true });
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) { .down = true });
+        M_Tick((INPUT_SAMPLE) {});
     }
-    M_Tick((TH01_INPUT) { .ok = true });
+    M_Tick((INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(m_Opening.phase, OPENING_MUSIC);
     for (int32_t i = 0; i < 5; i++) {
-        M_Tick((TH01_INPUT) { .shot = true });
+        M_Tick((INPUT_SAMPLE) { .shot = true });
     }
-    M_Tick((TH01_INPUT) {});
-    const OPENING_EVENTS events = M_Tick((TH01_INPUT) { .ok = true });
+    M_Tick((INPUT_SAMPLE) {});
+    const OPENING_EVENTS events = M_Tick((INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_PLAY);
-    M_Tick((TH01_INPUT) { .ok = true });
+    M_Tick((INPUT_SAMPLE) { .ok = true });
     const uint32_t starts = m_Opening.track_starts;
     Arena_Free(&arena);
     return starts;
@@ -254,25 +254,25 @@ TEST(option_exit_applies_changed_music_then_waits_fifteen_plus_tail)
     M_Init(&arena, &assets);
     M_Options();
     g_Settings.music = 1;
-    M_Tick((TH01_INPUT) { .cancel = true });
+    M_Tick((INPUT_SAMPLE) { .cancel = true });
     const uint32_t frame_rand = m_Opening.frame_rand;
-    OPENING_EVENTS events = M_Tick((TH01_INPUT) {});
+    OPENING_EVENTS events = M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_PLAY);
     CHECK_EQ_INT(events.track, 0);
     for (int32_t i = 1; i < 15; i++) {
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) {});
     }
     CHECK_EQ_INT(m_Opening.phase, OPENING_MAIN);
     CHECK_EQ_INT(m_Opening.frame_rand, frame_rand + 1);
     CHECK_EQ_INT(m_Menu.selection, 2);
-    M_Tick((TH01_INPUT) {});
+    M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(m_Opening.frame_rand, frame_rand + 2);
     CHECK_EQ_INT(m_Menu.selection, 2);
-    M_Tick((TH01_INPUT) { .ok = true });
-    M_Tick((TH01_INPUT) {});
+    M_Tick((INPUT_SAMPLE) { .ok = true });
+    M_Tick((INPUT_SAMPLE) {});
     g_Settings.music = 0;
-    M_Tick((TH01_INPUT) { .cancel = true });
-    events = M_Tick((TH01_INPUT) {});
+    M_Tick((INPUT_SAMPLE) { .cancel = true });
+    events = M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_STOP);
     Arena_Free(&arena);
 }
@@ -285,17 +285,18 @@ TEST(start_fades_to_black_then_emits_its_boundary)
     M_Main();
     const uint32_t frame_rand = m_Opening.frame_rand;
     CHECK_EQ_INT(g_Video.palette[1].red, 255);
-    OPENING_EVENTS events = M_Tick((TH01_INPUT) { .ok = true, .cancel = true });
+    OPENING_EVENTS events =
+        M_Tick((INPUT_SAMPLE) { .ok = true, .cancel = true });
     CHECK_EQ_INT(events.action, OPENING_ACTION_NONE);
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_FADE);
     CHECK_EQ_INT(m_Opening.phase, OPENING_EXIT_FADE);
     CHECK_EQ_INT(m_Opening.frame_rand, frame_rand);
     for (int32_t tick = 1; tick <= 15; tick++) {
-        events = M_Tick((TH01_INPUT) { .ok = true });
+        events = M_Tick((INPUT_SAMPLE) { .ok = true });
         CHECK_EQ_INT(events.action, OPENING_ACTION_NONE);
         CHECK_EQ_INT(g_Video.palette[1].red, tick < 15 ? (15 - tick) * 17 : 0);
     }
-    events = M_Tick((TH01_INPUT) {});
+    events = M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(events.action, OPENING_ACTION_START);
     CHECK_EQ_INT(g_Video.palette[1].red, 0);
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_NONE);
@@ -310,22 +311,22 @@ TEST(continue_fades_and_cancel_wins_over_options)
     OPENING_ASSETS assets;
     M_Init(&arena, &assets);
     M_Main();
-    M_Tick((TH01_INPUT) { .down = true });
-    M_Tick((TH01_INPUT) { .shot = true });
+    M_Tick((INPUT_SAMPLE) { .down = true });
+    M_Tick((INPUT_SAMPLE) { .shot = true });
     CHECK_EQ_INT(m_Opening.phase, OPENING_EXIT_FADE);
     for (int32_t tick = 0; tick < 15; tick++) {
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) {});
     }
-    OPENING_EVENTS events = M_Tick((TH01_INPUT) {});
+    OPENING_EVENTS events = M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(events.action, OPENING_ACTION_CONTINUE);
     Arena_Free(&arena);
     M_Init(&arena, &assets);
     M_Main();
     for (int32_t i = 0; i < 2; i++) {
-        M_Tick((TH01_INPUT) { .down = true });
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) { .down = true });
+        M_Tick((INPUT_SAMPLE) {});
     }
-    events = M_Tick((TH01_INPUT) { .ok = true, .cancel = true });
+    events = M_Tick((INPUT_SAMPLE) { .ok = true, .cancel = true });
     CHECK_EQ_INT(events.action, OPENING_ACTION_QUIT);
     CHECK_EQ_INT(events.audio, OPENING_AUDIO_STOP);
     CHECK_EQ_INT(m_Opening.phase, OPENING_QUIT);
@@ -339,24 +340,24 @@ TEST(horizontal_locks_ignore_releases_in_other_menus_and_waits)
     M_Init(&arena, &assets);
     M_Options();
     const size_t used = arena.used;
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.difficulty, 0);
     for (int32_t i = 0; i < 3; i++) {
-        M_Tick((TH01_INPUT) { .down = true, .left = true });
-        M_Tick((TH01_INPUT) { .left = true });
+        M_Tick((INPUT_SAMPLE) { .down = true, .left = true });
+        M_Tick((INPUT_SAMPLE) { .left = true });
     }
-    M_Tick((TH01_INPUT) { .ok = true, .left = true });
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(m_Opening.track, 14);
-    M_Tick((TH01_INPUT) { .cancel = true });
+    M_Tick((INPUT_SAMPLE) { .cancel = true });
     for (int32_t i = 0; i < 15; i++) {
-        M_Tick((TH01_INPUT) {});
+        M_Tick((INPUT_SAMPLE) {});
     }
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(m_Menu.selection, 0);
     CHECK_EQ_INT(g_Settings.difficulty, 0);
-    M_Tick((TH01_INPUT) {});
-    M_Tick((TH01_INPUT) { .left = true });
+    M_Tick((INPUT_SAMPLE) {});
+    M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Settings.difficulty, 3);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);

@@ -20,15 +20,15 @@ void Gameplay_Reset(void);
 
 // Enters gameplay with the session's current credit and runs the stage start
 // to its first wait; after the opening menu, call Session_Begin first.
-void Gameplay_Begin(const TH01_INPUT *input, uint64_t host_tick);
+void Gameplay_Begin(const INPUT_SAMPLE *input, uint64_t host_tick);
 
 // Advances one host tick with raw input and the reference VSync edge.
 // A program switch first fades to black over sixteen VSyncs, counters stopped.
 GAMEPLAY_REQUEST Gameplay_Tick(
-    const TH01_INPUT *input, bool reference_edge, uint64_t host_tick);
+    const INPUT_SAMPLE *input, bool reference_edge, uint64_t host_tick);
 
 // Enters the Continue menu from a handled score request, within the score's
 // last host tick. Without fix_debouncing, the held name confirm answers Yes.
-void Gameplay_ResumeAfterScore(const TH01_INPUT *input, uint64_t host_tick);
+void Gameplay_ResumeAfterScore(const INPUT_SAMPLE *input, uint64_t host_tick);
 
 void Gameplay_Close(void);

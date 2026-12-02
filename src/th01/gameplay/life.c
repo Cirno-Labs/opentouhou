@@ -50,13 +50,13 @@ static void M_DefaultActors(void)
     Orb_Put(Gameplay_StageSprites(), g_Orb->left, g_Orb->top, 0);
 }
 
-static bool M_BossTick(const TH01_INPUT *const raw, const uint64_t host_tick)
+static bool M_BossTick(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     const BOSS_STRATEGY *const boss = Gameplay_Boss();
     return boss == nullptr || Gameplay_BossCall(boss->update, raw, host_tick);
 }
 
-static void M_LifeBegin(const TH01_INPUT *const raw, const uint64_t host_tick)
+static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     Player_Reset(g_Session.settings.difficulty);
     M_DefaultActors();
@@ -128,7 +128,7 @@ void GameplayLife_Resume(void)
     m_LifePhase = GP_LIFE_AFTER_ORB;
 }
 
-bool GameplayLife_Step(const TH01_INPUT *const raw, const uint64_t host_tick)
+bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_LifePhase) {
     case GP_LIFE_BEGIN:

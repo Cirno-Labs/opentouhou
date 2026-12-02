@@ -19,7 +19,7 @@ typedef struct {
     bool cancel;
     bool memory_enter;
     bool memory_leave;
-} TH01_INPUT;
+} INPUT_SAMPLE;
 
 extern const INPUT_SCHEMA g_InputSchema;
 
@@ -31,7 +31,7 @@ typedef enum {
 } GAME_INPUT_HORIZONTAL;
 
 typedef struct {
-    TH01_INPUT previous;
+    INPUT_SAMPLE previous;
     uint8_t shot_presses;
     uint8_t strike_presses;
     int16_t bomb_frame;
@@ -77,11 +77,11 @@ typedef struct {
 
 // Updates the gameplay flags, and in debug mode the memory-screen flags; bomb
 // stays set until consumed. Returns whether Return was pressed while paused.
-bool GameInput_SenseGame(const TH01_INPUT *raw, bool debug);
+bool GameInput_SenseGame(const INPUT_SAMPLE *raw, bool debug);
 
 // Senses the ending's arrows, Z/X, Return and Escape, without keypad, debug
 // keys or bomb double taps.
-void GameInput_SenseEnding(const TH01_INPUT *raw);
+void GameInput_SenseEnding(const INPUT_SAMPLE *raw);
 
 // Clears every flag, count and history.
 void GameInput_Init(void);
@@ -106,7 +106,7 @@ void GameInput_AdvanceBombFrame(void);
 // Moves selection on up/down presses; options also update held left/right.
 // Requires a positive choice_count and a selection inside it.
 int32_t GameInput_SenseMenu(
-    MENU_INPUT *state, const TH01_INPUT *raw, MENU_INPUT_KIND kind,
+    MENU_INPUT *state, const INPUT_SAMPLE *raw, MENU_INPUT_KIND kind,
     int32_t choice_count, int32_t selection);
 
 // Pushes the bomb window past its edge, so no double tap bombs for frames.
@@ -118,4 +118,4 @@ void GameInput_OpenBombWindow(void);
 // Sets pending on a key press or bound confirmation, ignoring modifiers.
 // Misses taps that begin and end between polls.
 void GameInput_LatchIntro(
-    bool *pending, const TH01_INPUT *raw, const INPUT_BINDING *key_press);
+    bool *pending, const INPUT_SAMPLE *raw, const INPUT_BINDING *key_press);

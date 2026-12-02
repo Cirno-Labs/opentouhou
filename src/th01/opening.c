@@ -156,7 +156,7 @@ static void M_Horizontal(const int32_t delta)
     M_Choice(m_Menu.selection, 15);
 }
 
-static void M_Menu(const TH01_INPUT *const raw, OPENING_EVENTS *const events)
+static void M_Menu(const INPUT_SAMPLE *const raw, OPENING_EVENTS *const events)
 {
     const OPENING_PHASE phase = m_Opening.phase;
     const bool main = phase == OPENING_MAIN;
@@ -275,7 +275,7 @@ OPENING_EVENTS Opening_Init(const OPENING_ASSETS *const assets)
                               .clear_key_buffer = true };
 }
 
-OPENING_EVENTS Opening_Tick(const TH01_INPUT *const raw, const bool any_key)
+OPENING_EVENTS Opening_Tick(const INPUT_SAMPLE *const raw, const bool any_key)
 {
     OPENING_EVENTS events = {};
     if (m_Opening.phase == OPENING_EXIT_FADE) {

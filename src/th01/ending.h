@@ -52,7 +52,7 @@ void Ending_Begin(void);
 
 // Advances VSync once and runs the ending until a wait suspends it. Returns
 // true when the results screen hands its background to score.
-bool Ending_Tick(const TH01_INPUT *input, bool reference_edge);
+bool Ending_Tick(const INPUT_SAMPLE *input, bool reference_edge);
 
 // Starts the program switch after registration, fading the palette to black
 // over sixteen VSyncs with the counters stopped.

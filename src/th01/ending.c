@@ -410,7 +410,7 @@ void Ending_Begin(void)
     M_Results();
 }
 
-bool Ending_Tick(const TH01_INPUT *const raw, const bool reference_edge)
+bool Ending_Tick(const INPUT_SAMPLE *const raw, const bool reference_edge)
 {
     if (reference_edge) {
         VSyncIrq_Edge();

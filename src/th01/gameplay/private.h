@@ -57,18 +57,18 @@ const void *Gameplay_BossAssets(void);
 
 // Fills route with the route selection assets and returns the boss context.
 BOSS_CONTEXT Gameplay_BossContext(
-    ROUTE_SELECT_ASSETS *route, const TH01_INPUT *raw, uint64_t host_tick);
+    ROUTE_SELECT_ASSETS *route, const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Calls call with the boss assets and a fresh context and returns its result.
 bool Gameplay_BossCall(
     bool (*call)(const void *assets, const BOSS_CONTEXT *ctx),
-    const TH01_INPUT *raw, uint64_t host_tick);
+    const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Copies video page from to video page to.
 void Gameplay_CopyPage(int32_t from, int32_t to);
 
 // Senses the game input and sets the player hit on the quit key.
-void Gameplay_Sense(const TH01_INPUT *raw);
+void Gameplay_Sense(const INPUT_SAMPLE *raw);
 
 // Draws text in the menu font at left and top.
 void Gameplay_Draw(
@@ -88,23 +88,23 @@ void GameplayLife_Begin(void);
 void GameplayLife_Resume(void);
 
 // Runs one step of the life and returns whether the tick goes on.
-bool GameplayLife_Step(const TH01_INPUT *raw, uint64_t host_tick);
+bool GameplayLife_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Dims the palette, draws the pause menu and enters it.
 void GameplayPause_Begin(void);
 
 // Runs one step of the pause menu and returns whether the tick goes on.
-bool GameplayPause_Step(const TH01_INPUT *raw);
+bool GameplayPause_Step(const INPUT_SAMPLE *raw);
 
 // Enters the life exit, which waits one VSync first.
 void GameplayExit_Begin(void);
 
 // Runs one step of the life exit and returns whether the tick goes on.
-bool GameplayExit_Step(const TH01_INPUT *raw, uint64_t host_tick);
+bool GameplayExit_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Enters the bonus of the stage, or the total bonus after a boss.
 void GameplayEnd_BeginBonus(
-    int16_t finished, const TH01_INPUT *raw, uint64_t host_tick);
+    int16_t finished, const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Draws the hit player and enters the game over animation.
 void GameplayEnd_BeginGameover(void);
@@ -123,4 +123,4 @@ bool GameplayEnd_Switching(void);
 
 // Runs one step of the end of a stage or run and returns whether the tick
 // goes on.
-bool GameplayEnd_Step(const TH01_INPUT *raw, uint64_t host_tick);
+bool GameplayEnd_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
