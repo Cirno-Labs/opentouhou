@@ -1,6 +1,9 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/data.h"
 #include "th04/program.h"
 #include "th04/settings.h"
+
+#include "shell/null/files.h"
 
 TEST(host_initializes_and_returns_without_a_fabricated_scene)
 {
@@ -28,6 +31,7 @@ TEST(host_initializes_and_returns_without_a_fabricated_scene)
     g_GameDesc.shutdown();
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
+    NullShell_CloseFiles();
 }
 
 TEST(host_rejects_invalid_settings_before_initialization)
@@ -43,4 +47,16 @@ TEST(host_rejects_invalid_settings_before_initialization)
     g_Settings = saved;
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(archive_errors_leave_shutdown_and_retry_valid)
+{
+    FakeData_FailMount(true);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    FakeData_FailMount(false);
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
 }

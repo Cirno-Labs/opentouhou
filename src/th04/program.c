@@ -1,5 +1,6 @@
 #include "th04/program.h"
 
+#include "th04/assets/data.h"
 #include "th04/hooks.h"
 #include "th04/random.h"
 #include "th04/session.h"
@@ -8,7 +9,10 @@
 
 #include <string.h>
 
-static const char *const m_DataFiles[] = { "幻想郷ED.DAT", "東方幻想.郷" };
+static const char *const m_DataFiles[] = {
+    DATA_OPENING_ARCHIVE,
+    DATA_GAME_ARCHIVE,
+};
 
 static SESSION m_Session;
 static WAIT_CLOCK m_Clock;
@@ -23,6 +27,7 @@ static RESULT M_Init(void)
             || g_Settings.bombs > 2 || g_Settings.bgm < 0 || g_Settings.bgm > 2
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
+    MUST(Data_MountArchives(Shell_GetFiles()));
     Session_Init(&m_Session, &g_Settings);
     Wait_Init(&m_Clock);
     Wait_Begin(&m_Clock, 0);
