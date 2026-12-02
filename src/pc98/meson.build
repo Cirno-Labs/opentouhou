@@ -5,6 +5,7 @@ pc98_lib = static_library(
   'mdrv.c',
   'mdrv_data.c',
   'pmd/driver.c',
+  'pmd/output.c',
   'pmd/chip.c',
   'pmd/sequence.c',
   'pmd/fm.c',

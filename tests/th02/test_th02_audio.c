@@ -102,11 +102,11 @@ TEST(headless_render_and_failed_preparation_preserve_timeline)
     M_Init(&fixture);
     M_Init(&reference);
     M_Init(&fresh);
-    GAME_AUDIO *output = nullptr;
+    PMD_OUTPUT *output = nullptr;
     CHECK(!Result_Ignore(
-        Audio_Prepare(Arena_Allocator(&fixture.arena), &output)));
+        PmdOutput_Create(Arena_Allocator(&fixture.arena), &output)));
     CHECK(output == nullptr);
-    Audio_Free(output);
+    PmdOutput_Free(output);
     Audio_InitMusic(fixture.pmd, nullptr, nullptr, true);
     M_RenderTo(1600);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
@@ -132,9 +132,9 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     FIXTURE reference;
     M_Init(&actual);
     M_Init(&reference);
-    GAME_AUDIO *output;
-    CHECK(
-        Result_Ignore(Audio_Prepare(Arena_Allocator(&actual.arena), &output)));
+    PMD_OUTPUT *output;
+    CHECK(Result_Ignore(
+        PmdOutput_Create(Arena_Allocator(&actual.arena), &output)));
     CHECK(Result_Ignore(Audio_SetMasterVolume(0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_MUSIC, 0.25f)));
     float previous_input[2] = {};
@@ -177,7 +177,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     }
     CHECK(fm && ssg);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
-    Audio_Free(output);
+    PmdOutput_Free(output);
     Audio_Shutdown();
     M_Close(&actual);
     M_Close(&reference);
