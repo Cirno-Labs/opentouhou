@@ -1,5 +1,6 @@
 #include "th03/program.h"
 
+#include "th03/assets/data.h"
 #include "th03/input.h"
 #include "th03/version.h"
 #include "th03/wait.h"
@@ -11,7 +12,8 @@ typedef struct {
     WAIT_CLOCK clock;
 } PROGRAM;
 
-static const char *const m_DataFiles[] = { "夢時空1.DAT", "夢時空2.DAT" };
+static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
+                                           DATA_BATTLE_ARCHIVE };
 static PROGRAM m_Program;
 
 static RESULT M_Init(void)
@@ -23,6 +25,7 @@ static RESULT M_Init(void)
             || g_Settings.keys > 2,
         "Invalid TH03 settings");
     Session_Init(&m_Program.view.session, &g_Settings);
+    MUST(Data_MountArchives(Shell_GetFiles()));
     m_Program.view.initialized = true;
     return OK;
 }

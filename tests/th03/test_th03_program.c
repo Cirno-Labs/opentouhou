@@ -1,6 +1,9 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/data.h"
 #include "th03/input.h"
 #include "th03/program.h"
+
+#include "shell/null.h"
 
 TEST(startup_ticks_and_shutdown_repeat)
 {
@@ -24,6 +27,7 @@ TEST(startup_ticks_and_shutdown_repeat)
         Program_GetView(&view);
         CHECK(!view.initialized);
         CHECK(!g_GameDesc.tick(samples));
+        NullShell_CloseFiles();
     }
 }
 
@@ -38,4 +42,17 @@ TEST(failed_startup_can_be_shutdown_and_retried)
     CHECK_EQ_INT(g_GameDesc.data_file_count, 2);
     CHECK_EQ_STR(g_GameDesc.data_files[0], "夢時空1.DAT");
     CHECK_EQ_STR(g_GameDesc.data_files[1], "夢時空2.DAT");
+}
+
+TEST(archive_failure_is_reported_before_the_program_can_tick)
+{
+    fake_DataFailure = true;
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input[2] = {};
+    CHECK(!g_GameDesc.tick(input));
+    g_GameDesc.shutdown();
+    fake_DataFailure = false;
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
 }
