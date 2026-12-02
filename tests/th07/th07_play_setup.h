@@ -1,10 +1,7 @@
 #pragma once
 
 // Sets up th07 gameplay for tests: the real bullets, effects and enemies
-// on test sprites. th07_play_setup.c defines the globals of the modules
-// that a test links stand-ins for, and silent stand-ins for most of them;
-// each test defines Player_AngleFrom, Item_Spawn, ScreenEffect_Shake and
-// ScreenEffect_Flash.
+// on test sprites, with the fakes of the modules around them cleared.
 
 #include <stdint.h>
 

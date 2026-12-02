@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/game.h"
@@ -31,25 +32,7 @@
 #define M_END_OP -1
 #define M_SCRIPT_SHOT 0x440
 #define M_SCRIPT_HIT 0x460
-#define M_MAX_CALLS 64
 #define M_EFFECT_SHOT_HIT ((EFFECT_TYPE)(EFFECT_PARTICLE + 1))
-
-// The test links these instead of the modules they stand for, and keeps
-// th07/game, which would bring in every scene, out.
-
-typedef struct {
-    EFFECT_TYPE type;
-    VEC3 pos;
-} M_EFFECT_CALL;
-
-PLAYER g_Player;
-RNG g_Rng;
-float g_GameSpeed;
-
-static bool m_MsgRunning;
-static M_EFFECT_CALL m_Effects[M_MAX_CALLS];
-static int32_t m_EffectCount;
-static EFFECT m_SpareEffect;
 
 static ANM_INSTR m_LongInstrs[] = {
     INSTR(M_SPRITE_OP, 0, I(M_SPRITE)),
@@ -68,22 +51,6 @@ static SHOT m_Shots[4];
 static SHOT m_FocusedShots[1];
 static SHOT_TABLE m_Tables[2];
 static SHOT_TABLE m_FocusedTables[1];
-
-bool Gui_IsMsgRunning(void)
-{
-    return m_MsgRunning;
-}
-
-EFFECT *Effect_Spawn(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t count,
-    const uint32_t color)
-{
-    if (m_EffectCount < M_MAX_CALLS) {
-        m_Effects[m_EffectCount] = (M_EFFECT_CALL) { type, pos };
-    }
-    m_EffectCount++;
-    return &m_SpareEffect;
-}
 
 static SHOT M_Plain(void)
 {
@@ -158,8 +125,8 @@ static void M_SetUp(void)
     m_FocusedShots[0].damage = 99;
     M_SetShots(1);
     Sound_Reset();
-    m_MsgRunning = false;
-    m_EffectCount = 0;
+    memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
 }
 
 static void M_TearDown(void)
@@ -611,7 +578,7 @@ TEST(a_laser_holds_its_option_and_reaches_the_top)
     CHECK(bullet->vm.scale_y == 384.0f / 14.0f);
     CHECK(bullet->size.y == 384.0f);
     CHECK_EQ_INT(g_Player.shots.lasers[0].timer.current, 99);
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     Player_UpdateShots();
     CHECK_EQ_INT(g_Player.shots.lasers[0].timer.current, 20);
     M_TearDown();
@@ -786,9 +753,9 @@ TEST(a_plain_shot_hits_once_and_stops_slowed_to_an_eighth)
     CHECK_EQ_INT(bullet->vm.script_index, M_SCRIPT_HIT);
     CHECK(bullet->pos.z == 0.1f);
     CHECK(bullet->velocity.x == v.x / 8.0f && bullet->velocity.y == v.y / 8.0f);
-    CHECK_EQ_INT(m_EffectCount, 1);
-    CHECK_EQ_INT(m_Effects[0].type, M_EFFECT_SHOT_HIT);
-    CHECK(m_Effects[0].pos.z == 0.495f);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, M_EFFECT_SHOT_HIT);
+    CHECK(fake_Effect.spawns[0].pos.z == 0.495f);
     CHECK_EQ_INT(M_Damage(at, (VEC3) { 8, 8, 0 }), 0);
     M_TearDown();
 }
@@ -830,7 +797,7 @@ TEST(a_piercing_shot_keeps_hitting_at_full_speed)
     CHECK_EQ_INT(M_Damage(bullet->pos, (VEC3) { 8, 8, 0 }), 30);
     CHECK_EQ_INT(bullet->state, PLAYER_BULLET_HIT);
     CHECK(bullet->velocity.x == v.x && bullet->velocity.y == v.y);
-    CHECK_EQ_INT(m_EffectCount, 1);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
     M_TearDown();
 }
 
@@ -850,7 +817,7 @@ TEST(a_laser_hits_on_even_frames_and_keeps_flying)
         CHECK_EQ_INT(M_Damage(bullet->pos, (VEC3) { 8, 8, 0 }), 30);
         bullet->state = PLAYER_BULLET_FREE;
     }
-    CHECK_EQ_INT(m_EffectCount, 0);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 0);
     M_TearDown();
 }
 
@@ -873,8 +840,8 @@ TEST(a_lingering_shot_grows_and_turns_up_on_its_first_hit)
     CHECK(bullet->size.x == 64.0f && bullet->size.y == 64.0f);
     CHECK(bullet->velocity.x == x && bullet->velocity.y == y);
     CHECK(bullet->angle == -1.0f);
-    CHECK_EQ_INT(m_EffectCount, 2);
-    CHECK(m_Effects[0].pos.x == enemy.x);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
+    CHECK(fake_Effect.spawns[0].pos.x == enemy.x);
     CHECK_EQ_INT(g_Rng.generated, rng.generated);
     M_TearDown();
 }
@@ -909,11 +876,11 @@ TEST(a_lingering_shot_hits_every_other_frame_a_third_as_hard)
     bullet->timer.current = 4;
     CHECK_EQ_INT(M_Damage(bullet->pos, (VEC3) { 8, 8, 0 }), 1);
     CHECK(bullet->velocity.x == 0.88f && bullet->velocity.y == -2.0f * 0.88f);
-    CHECK_EQ_INT(m_EffectCount, 0);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 0);
     bullet->timer.current = 6;
     bullet->damage = 30;
     CHECK_EQ_INT(M_Damage(bullet->pos, (VEC3) { 8, 8, 0 }), 10);
-    CHECK_EQ_INT(m_EffectCount, 1);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
     M_TearDown();
 }
 
@@ -929,11 +896,11 @@ TEST(a_spark_shot_bursts_an_effect_every_8_hits)
     for (int32_t i = 0; i < 6; i++) {
         M_Damage(enemy, (VEC3) { 8, 8, 0 });
     }
-    CHECK_EQ_INT(m_EffectCount, 0);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 0);
     M_Damage(enemy, (VEC3) { 8, 8, 0 });
-    CHECK_EQ_INT(m_EffectCount, 1);
-    CHECK(m_Effects[0].pos.x == bullet->pos.x);
-    CHECK(m_Effects[0].pos.y == enemy.y);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK(fake_Effect.spawns[0].pos.x == bullet->pos.x);
+    CHECK(fake_Effect.spawns[0].pos.y == enemy.y);
     M_TearDown();
 }
 
@@ -952,14 +919,14 @@ TEST(damage_boxes_deal_and_count_their_damage_and_spark_every_4_hits)
     CHECK_EQ_INT(Player_CalcDamage(enemy, (VEC3) { 8, 8, 0 }, &hit_by_bomb), 8);
     CHECK(!hit_by_bomb);
     CHECK_EQ_INT(g_Player.damage_boxes[3].damage_dealt, 7);
-    CHECK_EQ_INT(m_EffectCount, 1);
-    CHECK_EQ_INT(m_Effects[0].type, EFFECT_BOMB_SPARK);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_BOMB_SPARK);
     g_Player.shots.hit_counter = 2;
     g_Player.bomb.running = true;
     CHECK_EQ_INT(Player_CalcDamage(enemy, (VEC3) { 8, 8, 0 }, &hit_by_bomb), 8);
     CHECK(hit_by_bomb);
-    CHECK_EQ_INT(m_EffectCount, 2);
-    CHECK_EQ_INT(m_Effects[1].type, M_EFFECT_SHOT_HIT);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
+    CHECK_EQ_INT(fake_Effect.spawns[1].type, M_EFFECT_SHOT_HIT);
     M_TearDown();
 }
 

@@ -4,6 +4,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/test_fonts.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -53,18 +54,6 @@ static ANM_INSTR m_HelpInstrs[] = {
 
 static ANM_SCRIPT m_HelpScript = { m_HelpInstrs, 2, 0 };
 static char *m_Directory;
-static int32_t m_Registers;
-
-// Stands in for the gameplay, which needs the files of every stage module.
-RESULT GameManager_Register(void)
-{
-    m_Registers++;
-    return OK;
-}
-
-void GameManager_Remove(void)
-{
-}
 
 static void M_PutU32(uint8_t *const b, const size_t offset, const uint32_t v)
 {
@@ -196,7 +185,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
-    m_Registers = 0;
+    memset(&fake_GameManager, 0, sizeof(fake_GameManager));
     g_GameManager.mode.demo_index = 2;
     g_GameManager.records.phantasm_was_open = true;
     FakeShell_Reset();
@@ -334,7 +323,7 @@ TEST(start_sets_up_a_game_from_the_selects)
     CHECK(!g_GameManager.mode.in_replay);
     CHECK(!g_GameManager.mode.in_practice);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(m_Registers, 1);
+    CHECK_EQ_INT(fake_GameManager.register_count, 1);
     M_Teardown();
 }
 
@@ -398,7 +387,7 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
 {
     M_Setup("extra");
     M_OpenTitle();
-    g_GameManager.records.clears[3].no_continues[1] = 99;
+    fake_GameManager.extra_open[3] = true;
     M_Press(m_Down);
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
@@ -412,11 +401,8 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
 
 static void M_OpenPhantasm(void)
 {
-    for (int32_t i = 0; i < 60; i++) {
-        g_GameManager.records.spell_cards[i * 2].captures[SCORE_ALL_SHOTS] = 1;
-    }
-    g_GameManager.records.clears[4].no_continues[0] = 99;
-    g_GameManager.records.clears[4].no_continues[4] = 99;
+    fake_GameManager.extra_open[4] = true;
+    fake_GameManager.phantasm_open[4] = true;
 }
 
 TEST(phantasm_opens_with_sixty_cards_and_starts_at_stage_eight)
@@ -438,7 +424,6 @@ TEST(phantasm_opens_with_sixty_cards_and_starts_at_stage_eight)
     CHECK_EQ_INT(g_GameManager.run.stage, 7);
     CHECK_EQ_INT(g_GameManager.run.character, 2);
     CHECK_EQ_INT(g_GameManager.run.shot_type, 0);
-    CHECK_EQ_INT(g_GameManager.records.clears[4].no_continues[5], 99);
     M_Teardown();
 }
 

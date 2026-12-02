@@ -1,4 +1,6 @@
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
+#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -10,31 +12,12 @@
 
 #define M_CHERRY_OFFSET 54321
 
-RNG g_Rng;
-PLAYER g_Player;
-
-static int32_t m_BorderStarts;
-static int32_t m_FullPopups;
-static int32_t m_FullPopupCherry;
-
-void Player_StartBorder(void)
-{
-    m_BorderStarts++;
-}
-
-void Gui_ShowCherryFullPopup(const int32_t cherry)
-{
-    m_FullPopups++;
-    m_FullPopupCherry = cherry;
-}
-
 static void M_Setup(void)
 {
     GameManager_Create(&g_GameManager);
     memset(&g_Player, 0, sizeof(g_Player));
-    m_BorderStarts = 0;
-    m_FullPopups = 0;
-    m_FullPopupCherry = 0;
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Player, 0, sizeof(fake_Player));
 }
 
 static void M_SetCaptures(const int32_t count)
@@ -214,14 +197,14 @@ TEST(cherry_adds_up_to_its_maximum_and_fills_the_plus)
     GameManager_AddCherry(400);
     CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 400);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 400);
-    CHECK_EQ_INT(m_FullPopups, 0);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 0);
     GameManager_AddCherry(700);
     CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 1000);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 1100);
-    CHECK_EQ_INT(m_FullPopups, 1);
-    CHECK_EQ_INT(m_FullPopupCherry, 1000);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup, 1000);
     GameManager_AddCherry(10);
-    CHECK_EQ_INT(m_FullPopups, 1);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 1110);
 }
 
@@ -230,14 +213,14 @@ TEST(a_full_plus_starts_the_border_once)
     M_Setup();
     M_SetUpCherry(100000);
     GameManager_AddCherry(49999);
-    CHECK_EQ_INT(m_BorderStarts, 0);
+    CHECK_EQ_INT(fake_Player.border_starts, 0);
     GameManager_AddCherry(5);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 50000);
-    CHECK_EQ_INT(m_BorderStarts, 1);
+    CHECK_EQ_INT(fake_Player.border_starts, 1);
     g_Player.border_state = PLAYER_BORDER_RUNNING;
     GameManager_AddCherry(5);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 50000);
-    CHECK_EQ_INT(m_BorderStarts, 1);
+    CHECK_EQ_INT(fake_Player.border_starts, 1);
     CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 50009);
 }
 
@@ -259,14 +242,14 @@ TEST(cherry_without_plus_still_shows_the_full_popup)
     GameManager_AddCherryNoPlus(1000);
     CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 1000);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET);
-    CHECK_EQ_INT(m_FullPopups, 1);
-    CHECK_EQ_INT(m_FullPopupCherry, 1000);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup, 1000);
     M_Setup();
     M_SetUpCherry(1000);
     GameManager_AddCherryQuiet(2000);
     CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 1000);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET);
-    CHECK_EQ_INT(m_FullPopups, 0);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 0);
 }
 
 TEST(cherry_max_rises_up_to_its_limit)

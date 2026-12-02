@@ -14,40 +14,40 @@ th07_gui_fakes = [
   'fakes/bullet.c', 'fakes/enemy.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
   'fakes/result_records.c', 'fakes/scene.c', 'fakes/screen_effect.c', 'fakes/stage.c',
 ]
+# The modules around the gameplay of th07_play_setup.c.
+th07_play_fakes = [
+  'fakes/ascii.c', 'fakes/gui.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
+  'fakes/result_records.c', 'fakes/scene.c', 'fakes/screen_effect.c',
+]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
+# Every test links the real play time, which lives outside th07_lib, unless
+# it links the fake.
+play_time = files('../../src/th07/play_time.c')
 th07_tests = {
     'th07/buttons': {'deps': [test_deps]},
     'th07/gui': {
-      'sources': th07_data + th07_gui_fakes + [
-        '../../src/th07/play_time.c',
-        'th07_gui_setup.c',
-        'th07_msg_builder.c',
-      ],
+      'sources': th07_data + th07_gui_fakes + ['th07_gui_setup.c', 'th07_msg_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     # The _ms tests run again against MS Gothic where $OPENTOUHOU_MSGOTHIC
     # names a msgothic.ttc.
     'th07/gui/text_image': {
       'part': 'th07_text_image',
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
       'dir': 'test_th07_text_image',
     },
     'th07/gui/text_image/ms_gothic': {
       'part': 'th07_text_image_ms',
       'main': 'test_th07_text_image.c',
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'c_args': ['-DTEST_MS_GOTHIC'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
       'dir': 'test_th07_text_image_ms',
     },
     'th07/gui_msg': {
-      'sources': th07_data + th07_gui_fakes + [
-        '../../src/th07/play_time.c',
-        'th07_gui_setup.c',
-        'th07_msg_builder.c',
-      ],
+      'sources': th07_data + th07_gui_fakes + ['th07_gui_setup.c', 'th07_msg_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
@@ -61,78 +61,170 @@ th07_tests = {
     'th07/screens/ending': {'part': 'th07_ending', 'sources': th07_data, 'env': ['TEST_DIR']},
     'th07/screens/music': {
       'part': 'th07_music_screen',
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR'],
     },
-    'th07/replay/chain': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
-    'th07/game_manager': {'deps': [test_deps]},
-    'th07/game_manager/chain': {'deps': [test_deps]},
-    'th07/play_time': {'sources': ['../../src/th07/play_time.c'], 'deps': [test_deps]},
+    'th07/replay/chain': {
+      'sources': [
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/player.c',
+        'fakes/result_saves.c',
+        'replay_lzss_literals.c',
+      ],
+    },
+    'th07/game_manager': {'sources': ['fakes/gui.c', 'fakes/player.c']},
+    'th07/game_manager_chain': {
+      'sources': [
+        'fakes/ascii.c',
+        'fakes/bullet.c',
+        'fakes/ecl_file.c',
+        'fakes/effect.c',
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/play_time.c',
+        'fakes/player.c',
+        'fakes/replay.c',
+        'fakes/result_records.c',
+        'fakes/scene.c',
+        'fakes/screen_effect.c',
+        'fakes/sound.c',
+        'fakes/stage.c',
+      ],
+    },
+    'th07/play_time': {'deps': [test_deps]},
     'th07/scene': {
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data + ['fakes/game_manager.c'],
       'env': ['TEST_DIR'],
     },
     'th07/anm': {
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/stage': {
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th07/anm/vm': {'sources': ['../../src/th07/play_time.c']},
+    'th07/anm/vm': {},
     'th07/anm/draw': {
-      'sources': ['../../src/th07/play_time.c', '../gfx_recorder.c'],
+      'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
     },
     'th07/anm/text': {
-      'sources': ['../../src/th07/play_time.c', '../gfx_recorder.c'],
+      'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
     },
     'th07/anm/text/ms_gothic': {
       'part': 'th07_anm_text_ms',
       'main': 'test_th07_anm_text.c',
-      'sources': ['../../src/th07/play_time.c', '../gfx_recorder.c'],
+      'sources': ['../gfx_recorder.c'],
       'c_args': ['-DTEST_MS_GOTHIC'],
       'env': ['TEST_FONT_DIR'],
     },
-    'th07/screen_effect': {'sources': ['../../src/th07/play_time.c', '../gfx_recorder.c']},
+    'th07/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th07/screens/title': {
       'part': 'th07_title',
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data + ['fakes/game_manager.c'],
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
     'th07/ascii': {
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/screens/pause': {
       'part': 'th07_pause',
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/sound': {
-      'sources': ['../audio_backend_fake.c', 'th07_data.c', '../../src/th07/play_time.c'],
+      'sources': ['../audio_backend_fake.c', 'th07_data.c'],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/files': {'sources': ['th07_data.c'], 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
     'th07/effect': {
-      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/player_shot_type': {'sources': ['th07_data.c'], 'env': ['TEST_DIR']},
-    'th07/bomb': {'sources': th07_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
-    'th07/item': {'sources': th07_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
-    'th07/enemy': {'sources': th07_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
+    'th07/bomb': {
+      'sources': th07_data + [
+        'fakes/bullet.c',
+        'fakes/effect.c',
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/item.c',
+        'fakes/replay.c',
+        'fakes/scene.c',
+        'fakes/screen_effect.c',
+        'fakes/stage.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th07/item': {
+      'sources': th07_data + [
+        'fakes/ascii.c',
+        'fakes/bullet.c',
+        'fakes/effect.c',
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/player.c',
+        'fakes/replay.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th07/enemy': {
+      'sources': th07_data + [
+        'fakes/ascii.c',
+        'fakes/bullet.c',
+        'fakes/ecl_file.c',
+        'fakes/ecl_run.c',
+        'fakes/effect.c',
+        'fakes/gui.c',
+        'fakes/item.c',
+        'fakes/player.c',
+        'fakes/replay.c',
+        'fakes/sound.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th07/ecl': {
-      'sources': th07_data + ['th07_ecl_builder.c', 'th07_play_setup.c'],
+      'sources': th07_data + th07_play_fakes + ['th07_ecl_builder.c', 'th07_play_setup.c'],
       'env': ['TEST_DIR'],
     },
-    'th07/ecl_patterns': {'sources': th07_data + ['th07_play_setup.c'], 'env': ['TEST_DIR']},
-    'th07/player': {'sources': th07_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
-    'th07/bullet': {'sources': th07_data, 'env': ['TEST_DIR']},
-    'th07/player_shots': {'sources': ['../gfx_recorder.c']},
+    'th07/ecl_patterns': {
+      'sources': th07_data + th07_play_fakes + [
+        'fakes/ecl_file.c',
+        'fakes/ecl_run.c',
+        'th07_play_setup.c',
+      ],
+      'env': ['TEST_DIR'],
+    },
+    'th07/player': {
+      'sources': th07_data + [
+        'fakes/bomb.c',
+        'fakes/bullet.c',
+        'fakes/effect.c',
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/item.c',
+        'fakes/replay.c',
+        'fakes/scene.c',
+        'fakes/stage.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th07/bullet': {
+      'sources': th07_data + [
+        'fakes/ascii.c',
+        'fakes/item.c',
+        'fakes/player.c',
+        'fakes/scene.c',
+        'fakes/sound.c',
+      ],
+      'env': ['TEST_DIR'],
+    },
+    'th07/player_shots': {'sources': ['../gfx_recorder.c', 'fakes/effect.c', 'fakes/gui.c']},
 }
 foreach name, t : th07_tests
   part = t.get('part', name.replace('/', '_'))
@@ -146,6 +238,7 @@ foreach name, t : th07_tests
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
       t.get('sources', []),
+      'fakes/play_time.c' in t.get('sources', []) ? [] : play_time,
       shell_fake,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,

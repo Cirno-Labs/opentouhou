@@ -23,32 +23,11 @@
 #include <stdio.h>
 #include <string.h>
 
-RNG g_Rng;
-float g_GameSpeed = 1.0f;
-
-ASCII_TEXT g_AsciiText;
-
 static char *m_Directory;
-static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 static char m_Music[64];
 static float m_Fade;
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    return SCENE_ENDING;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return m_Requested;
-}
 
 static ENDING_SCRIPT M_Script(const char *const text, const size_t size)
 {
@@ -149,7 +128,7 @@ static void M_Setup(const char *const case_name)
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    m_Requested = SCENE_ENDING;
+    Scene_Request(SCENE_ENDING);
     m_Music[0] = '\0';
     m_Fade = 0.0f;
     Sound_Reset();
@@ -187,7 +166,7 @@ static int32_t M_TicksToEnd(const int32_t limit)
 {
     for (int32_t i = 1; i <= limit; i++) {
         M_Tick();
-        if (m_Requested == SCENE_GAME_RESULT) {
+        if (Scene_GetRequested() == SCENE_GAME_RESULT) {
             return i;
         }
     }
@@ -263,7 +242,7 @@ TEST(a_line_wait_ends_early_with_skip_after_a_clear)
     CHECK_EQ_INT(M_TicksToEnd(20), 12);
     Chain_Release();
     Chain_Init();
-    m_Requested = SCENE_ENDING;
+    Scene_Request(SCENE_ENDING);
     Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
@@ -299,14 +278,14 @@ TEST(the_minimum_frames_hold_a_wait_against_confirm)
     M_Tick();
     memset(&m_Input, 0, sizeof(m_Input));
     M_Tick();
-    CHECK(m_Requested != SCENE_GAME_RESULT);
+    CHECK(Scene_GetRequested() != SCENE_GAME_RESULT);
     M_Tick();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.shoot = true;
     M_Tick();
-    CHECK(m_Requested != SCENE_GAME_RESULT);
+    CHECK(Scene_GetRequested() != SCENE_GAME_RESULT);
     M_Tick();
-    CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
     M_Teardown();
 }
 
@@ -339,7 +318,7 @@ TEST(a_text_line_shows_on_the_line_sprites)
     M_RUN("Hello, world.\r\n@z\r\n");
     CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
     M_Tick();
-    CHECK(m_Requested != SCENE_GAME_RESULT);
+    CHECK(Scene_GetRequested() != SCENE_GAME_RESULT);
     CHECK_EQ_INT(M_TicksToEnd(20), 9);
     M_Teardown();
 }
