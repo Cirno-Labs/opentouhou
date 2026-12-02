@@ -10,7 +10,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/scene.h"
-#include "th07/screens/music.h"
+#include "th07/screens/music_room.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -31,7 +31,7 @@
 #define M_LABEL_OP 21
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static MUSIC_TUNE m_Tunes[MUSIC_TUNE_COUNT];
+static MUSIC_ROOM_TUNE m_Tunes[MUSIC_ROOM_TUNE_COUNT];
 static char *m_Directory;
 static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
@@ -43,7 +43,7 @@ static int32_t M_Parse(const char *const text)
     int32_t count = -1;
     memset(m_Tunes, 0xcc, sizeof(m_Tunes));
     CHECK(Result_Log(
-        MusicScreen_ReadComments(&reader, m_Tunes, &count), LOG_LEVEL_ERROR));
+        MusicRoom_ReadComments(&reader, m_Tunes, &count), LOG_LEVEL_ERROR));
     return count;
 }
 
@@ -169,7 +169,7 @@ static void M_WriteData(const char *const case_name, const int32_t tunes)
     ANM_BUILDER_ANM *anm = AnmBuilder_Add(&builder, 16, 16, "@");
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
     M_AddPlainScript(anm, 0);
-    for (int32_t i = 0; i < MUSIC_TUNE_COUNT; i++) {
+    for (int32_t i = 0; i < MUSIC_ROOM_TUNE_COUNT; i++) {
         M_AddTitleScript(anm, i + 1);
     }
     AnmBuilder_WriteFile(&builder, m_Directory, "data/music00.anm");
@@ -177,7 +177,7 @@ static void M_WriteData(const char *const case_name, const int32_t tunes)
     AnmBuilder_Init(&builder);
     anm = AnmBuilder_Add(&builder, 16, 16, "@");
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
-    for (int32_t i = 7; i < 7 + MUSIC_COMMENT_ROWS; i++) {
+    for (int32_t i = 7; i < 7 + MUSIC_ROOM_COMMENT_ROWS; i++) {
         M_AddPlainScript(anm, i);
     }
     AnmBuilder_WriteFile(&builder, m_Directory, "data/text.anm");
@@ -207,7 +207,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     Sound_Reset();
     Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(MusicScreen_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(MusicRoom_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)

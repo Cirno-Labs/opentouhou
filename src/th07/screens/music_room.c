@@ -1,13 +1,13 @@
-#include "th07/screens/music/screen.h"
+#include "th07/screens/music_room.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/game.h"
 #include "th07/scene.h"
-#include "th07/screens/music/comments.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
+#include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/vfs.h"
@@ -15,6 +15,19 @@
 #include "stg/translation.h"
 
 #include <string.h>
+
+// Holds a tune as the file stores it, in CP932.
+typedef struct {
+    uint8_t path[MUSIC_ROOM_PATH_SIZE];
+    uint8_t title[MUSIC_ROOM_ROW_BYTES];
+    uint8_t comment[MUSIC_ROOM_COMMENT_ROWS][MUSIC_ROOM_ROW_BYTES];
+} M_RAW_TUNE;
+
+typedef struct {
+    const uint8_t *data;
+    size_t size;
+    size_t position;
+} M_TEXT;
 
 #define M_ANM_SLOT 0x2e
 #define M_CALC_PRIORITY 3
@@ -41,20 +54,109 @@ typedef struct {
     int32_t playing;
     int32_t list_top;
     int32_t tune_count;
-    MUSIC_TUNE *tunes;
+    MUSIC_ROOM_TUNE *tunes;
     ANM_VM background;
-    ANM_VM titles[MUSIC_TUNE_COUNT];
-    ANM_VM comment[MUSIC_COMMENT_ROWS];
+    ANM_VM titles[MUSIC_ROOM_TUNE_COUNT];
+    ANM_VM comment[MUSIC_ROOM_COMMENT_ROWS];
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
 } M_SCREEN;
 
 static M_SCREEN m_Screen;
 
+static uint8_t M_Current(const M_TEXT *const text)
+{
+    return text->data[text->position];
+}
+
+static bool M_IsBreak(const uint8_t c)
+{
+    return c == '\n' || c == '\r';
+}
+
+// Copies the bytes up to the line break into out, at most size - 1 of
+// them. Returns false when the data ends first.
+static bool M_CopyLine(
+    M_TEXT *const text, uint8_t *const out, const size_t size)
+{
+    size_t length = 0;
+    while (!M_IsBreak(M_Current(text))) {
+        if (length < size - 1) {
+            out[length++] = M_Current(text);
+        }
+        text->position++;
+        if (text->position >= text->size) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Skips line breaks. Returns false when the data ends first.
+static bool M_SkipBreaks(M_TEXT *const text)
+{
+    while (M_IsBreak(M_Current(text))) {
+        text->position++;
+        if (text->position >= text->size) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Reads the tune after its '@'. Returns false when the data ends.
+static bool M_ReadTune(M_TEXT *const text, M_RAW_TUNE *const tune)
+{
+    if (!M_CopyLine(text, tune->path, sizeof(tune->path)) || !M_SkipBreaks(text)
+        || !M_CopyLine(text, tune->title, sizeof(tune->title))) {
+        return false;
+    }
+    for (int32_t row = 0; row < MUSIC_ROOM_COMMENT_ROWS; row++) {
+        if (M_Current(text) == '@') {
+            break;
+        }
+        if (!M_CopyLine(text, tune->comment[row], sizeof(tune->comment[row]))
+            || !M_SkipBreaks(text)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void M_Decode(
+    const uint8_t *const bytes, const size_t size, char *const out,
+    const char *const what)
+{
+    size_t length = 0;
+    while (length < size && bytes[length] != 0) {
+        length++;
+    }
+    char *utf8;
+    if (Result_Ignore(Cp932_DecodeText((const char *)bytes, length, &utf8))) {
+        memcpy(out, utf8, strlen(utf8) + 1);
+        Mem_Free(utf8);
+    } else {
+        LOG_WARNING("Dropped the music room %s that does not convert", what);
+        out[0] = '\0';
+    }
+}
+
+static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
+{
+    *out = (MUSIC_ROOM_TUNE) {};
+    memcpy(out->path, raw->path, sizeof(out->path));
+    M_Decode(raw->title, sizeof(raw->title), out->title, "title");
+    for (int32_t row = 0; row < MUSIC_ROOM_COMMENT_ROWS; row++) {
+        M_Decode(
+            raw->comment[row], sizeof(raw->comment[row]), out->comment[row],
+            "comment");
+    }
+}
+
 // Sends interrupt 1 to the title under the cursor and 2 to the others.
 static void M_HighlightCursor(M_SCREEN *const screen)
 {
-    for (int32_t i = 0; i < MUSIC_TUNE_COUNT; i++) {
+    for (int32_t i = 0; i < MUSIC_ROOM_TUNE_COUNT; i++) {
         screen->titles[i].pending_interrupt =
             i == screen->cursor ? M_SELECTED_INTERRUPT : M_UNSELECTED_INTERRUPT;
     }
@@ -63,8 +165,8 @@ static void M_HighlightCursor(M_SCREEN *const screen)
 // Shows the comment of the tune that plays, one sprite to a row.
 static void M_ShowComment(M_SCREEN *const screen)
 {
-    const MUSIC_TUNE *const tune = &screen->tunes[screen->playing];
-    for (int32_t i = 0; i < MUSIC_COMMENT_ROWS; i++) {
+    const MUSIC_ROOM_TUNE *const tune = &screen->tunes[screen->playing];
+    for (int32_t i = 0; i < MUSIC_ROOM_COMMENT_ROWS; i++) {
         ANM_VM *const vm = &screen->comment[i];
         // base_tsa numbers translations after the empty first source row.
         const int32_t translated_index = i - (Translation_HasBaseTsa() ? 1 : 0);
@@ -130,7 +232,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     case M_STATE_INTRO:
         if (screen->state_frames == 0) {
             M_HighlightCursor(screen);
-            for (int32_t i = 0; i < MUSIC_COMMENT_ROWS; i++) {
+            for (int32_t i = 0; i < MUSIC_ROOM_COMMENT_ROWS; i++) {
                 screen->comment[i].pending_interrupt = M_SELECTED_INTERRUPT;
             }
         }
@@ -150,10 +252,10 @@ static CHAIN_STATUS M_Update(void *const arg)
         screen->state_frames++;
     }
     Anm_Step(&screen->background);
-    for (int32_t i = 0; i < MUSIC_TUNE_COUNT; i++) {
+    for (int32_t i = 0; i < MUSIC_ROOM_TUNE_COUNT; i++) {
         Anm_Step(&screen->titles[i]);
     }
-    for (int32_t i = 0; i < MUSIC_COMMENT_ROWS; i++) {
+    for (int32_t i = 0; i < MUSIC_ROOM_COMMENT_ROWS; i++) {
         Anm_Step(&screen->comment[i]);
     }
     return CHAIN_CONTINUE;
@@ -195,7 +297,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         pos.x += 15.0f;
         Ascii_AddFormat(pos, "%2d.", i + 1);
     }
-    for (int32_t i = 0; i < MUSIC_COMMENT_ROWS; i++) {
+    for (int32_t i = 0; i < MUSIC_ROOM_COMMENT_ROWS; i++) {
         M_DrawSprite(&screen->comment[i], M_COMMENT_PARTS + (uint32_t)i);
     }
     Ascii_SetColor(COLOR_WHITE);
@@ -213,9 +315,10 @@ static RESULT M_Added(void *const arg)
     READER reader;
     MUST(Vfs_Open(
         Shell_GetFiles(), "data/musiccmt.txt", VFS_IN_MEMORY, &reader));
-    screen->tunes = Mem_AllocArrZ(MUSIC_TUNE_COUNT, sizeof(MUSIC_TUNE));
+    screen->tunes =
+        Mem_AllocArrZ(MUSIC_ROOM_TUNE_COUNT, sizeof(MUSIC_ROOM_TUNE));
     const RESULT result =
-        MusicScreen_ReadComments(&reader, screen->tunes, &screen->tune_count);
+        MusicRoom_ReadComments(&reader, screen->tunes, &screen->tune_count);
     Reader_Close(&reader);
     MUST(result, "data/musiccmt.txt");
     for (int32_t i = 0; i < screen->tune_count; i++) {
@@ -231,7 +334,7 @@ static RESULT M_Added(void *const arg)
             (VEC3) { 93.0f, 104.0f + (float)((i + 1) * 18) - 20.0f, 0.0f };
         title->anchor = 3;
     }
-    for (int32_t i = 0; i < MUSIC_COMMENT_ROWS; i++) {
+    for (int32_t i = 0; i < MUSIC_ROOM_COMMENT_ROWS; i++) {
         Anm_CreateVm(&screen->comment[i]);
         Anm_StartScript(&screen->comment[i], M_FIRST_COMMENT_SPRITE + i);
     }
@@ -249,7 +352,43 @@ static void M_Deleted(void *const arg)
     Chain_Remove(&screen->draw);
 }
 
-RESULT MusicScreen_Register(void)
+RESULT MusicRoom_ReadComments(
+    READER *const reader, MUSIC_ROOM_TUNE tunes[MUSIC_ROOM_TUNE_COUNT],
+    int32_t *const count)
+{
+    *count = 0;
+    const size_t size = Reader_Remaining(reader);
+    uint8_t *const data = Reader_ReadAlloc(reader, size, &g_HeapAllocator);
+    MUST(Reader_Result(reader));
+    M_RAW_TUNE *const raw =
+        Mem_AllocArrZ(MUSIC_ROOM_TUNE_COUNT, sizeof(M_RAW_TUNE));
+    M_TEXT text = { data, size, 0 };
+    int32_t found = 0;
+    while (text.position < text.size) {
+        if (M_Current(&text) != '@') {
+            text.position++;
+            continue;
+        }
+        text.position++;
+        if (text.position >= text.size || found >= MUSIC_ROOM_TUNE_COUNT) {
+            break;
+        }
+        if (!M_ReadTune(&text, &raw[found++])) {
+            break;
+        }
+    }
+    for (int32_t i = 0; i < found; i++) {
+        M_Convert(&raw[i], &tunes[i]);
+    }
+    *count = found;
+    Mem_Free(raw);
+    if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+    return OK;
+}
+
+RESULT MusicRoom_Register(void)
 {
     M_SCREEN *const screen = &m_Screen;
     memset(screen, 0, sizeof(*screen));

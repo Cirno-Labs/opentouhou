@@ -59,8 +59,8 @@ th07_tests = {
       'env': ['TEST_DIR'],
     },
     'th07/screens/ending': {'part': 'th07_ending', 'sources': th07_data, 'env': ['TEST_DIR']},
-    'th07/screens/music': {
-      'part': 'th07_music_screen',
+    'th07/screens/music_room': {
+      'part': 'th07_music_room',
       'sources': th07_data,
       'env': ['TEST_DIR'],
     },
