@@ -14,13 +14,11 @@ test(
 
 foreach name : [
   'session',
-
   'random',
   'input',
   'wait',
   'scripts',
   'fonts',
-
 ]
   test(
     'th04/' + name,
