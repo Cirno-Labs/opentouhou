@@ -155,8 +155,7 @@ void Item_Draw(void)
     Anm_DrawRect((GFX_RECT) { 0, 0, 1, 1 }, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
 }
 
-void AsciiText_AddPopup(
-    const VEC3 pos, const int32_t value, const uint32_t color)
+void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
 {
     if (m_PopupCount < M_MAX_CALLS) {
         m_Popups[m_PopupCount] = (M_POPUP_CALL) { pos, value, color };

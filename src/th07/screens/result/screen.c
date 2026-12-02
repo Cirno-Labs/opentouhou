@@ -1146,7 +1146,7 @@ static void M_AddNameCursor(
 {
     char name[9] = "        ";
     name[M_NamePosition(screen)] = '_';
-    AsciiText_AddFormat(pos, format, name);
+    Ascii_AddFormat(pos, format, name);
 }
 
 static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
@@ -1155,19 +1155,17 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
     memcpy(name, entry->name, sizeof(entry->name));
     const int32_t continues = (int8_t)entry->continues_used;
     if (entry->stage <= 6) {
-        AsciiText_AddFormat(
+        Ascii_AddFormat(
             pos, "%8s %9d%1d(%d)", name, entry->score, continues, entry->stage);
     } else if (entry->stage == 7 || entry->stage == 8) {
-        AsciiText_AddFormat(
-            pos, "%8s %9d%1d(1)", name, entry->score, continues);
+        Ascii_AddFormat(pos, "%8s %9d%1d(1)", name, entry->score, continues);
     } else {
-        AsciiText_AddFormat(
-            pos, "%8s %9d%1d(C)", name, entry->score, continues);
+        Ascii_AddFormat(pos, "%8s %9d%1d(C)", name, entry->score, continues);
     }
     char date[sizeof(entry->date) + 1] = {};
     memcpy(date, entry->date, sizeof(entry->date));
     pos.x += 320.0f;
-    AsciiText_AddFormat(pos, " %5s   %3.2f", date, (double)entry->slowdown);
+    Ascii_AddFormat(pos, " %5s   %3.2f", date, (double)entry->slowdown);
 }
 
 static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
@@ -1178,8 +1176,8 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
     M_DrawSprite(title, 0x100);
     pos.y += 18.0f;
     pos.x += 24.0f;
-    AsciiText_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xef));
-    AsciiText_AddString(pos, g_Strings[STRING_RESULTS_HEADER]);
+    Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xef));
+    Ascii_AddString(pos, g_Strings[STRING_RESULTS_HEADER]);
     pos.y += 18.0f;
     const SCORE_LIST *const list =
         M_List(screen, screen->difficulty, screen->shot);
@@ -1190,13 +1188,13 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
     for (int32_t i = 0; i < SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const entry = &list->entries[i];
         if (!naming) {
-            AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xc0, 0xc0));
+            Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xc0, 0xc0));
         } else if (entry->is_new) {
-            AsciiText_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
+            Ascii_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
         } else {
-            AsciiText_SetColor(COLOR_ARGB(0xc0, 0xff, 0xc0, 0xc0));
+            Ascii_SetColor(COLOR_ARGB(0xc0, 0xff, 0xc0, 0xc0));
         }
-        AsciiText_AddFormat(pos, g_Strings[STRING_RESULT_RANK], i + 1);
+        Ascii_AddFormat(pos, g_Strings[STRING_RESULT_RANK], i + 1);
         pos.x += 48.0f;
         if (naming && entry->is_new) {
             M_AddNameCursor(screen, pos, "%8s");
@@ -1229,29 +1227,29 @@ static void M_DrawSpellCards(M_SCREEN *const screen, VEC3 pos)
             ANM_VM *const text = &screen->text_sprites[i];
             text->pos = pos;
             if (card->attempts[shot] == 0) {
-                AsciiText_SetColor(COLOR_ARGB(0xc0, 0xc0, 0xc0, 0xff));
+                Ascii_SetColor(COLOR_ARGB(0xc0, 0xc0, 0xc0, 0xff));
             } else if (card->captures[shot] == 0) {
-                AsciiText_SetColor(COLOR_ARGB(0xff, 0xc0, 0xa0, 0xa0));
+                Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xa0, 0xa0));
             } else {
-                AsciiText_SetColor(
+                Ascii_SetColor(
                     COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff) - (uint32_t)i * 0x80800);
             }
-            AsciiText_AddFormat(pos, "No.%.2d", index + 1);
+            Ascii_AddFormat(pos, "No.%.2d", index + 1);
             text->pos.x += 96.0f;
             M_DrawSprite(text, 0x100 + (uint32_t)i);
             const VEC3 rate = { pos.x + 496.0f, pos.y, pos.z };
             if (card->attempts[shot] == 0) {
-                AsciiText_AddString(rate, "---/---");
+                Ascii_AddString(rate, "---/---");
             } else {
-                AsciiText_AddFormat(
+                Ascii_AddFormat(
                     rate, "%3d/%3d", card->captures[shot],
                     card->attempts[shot]);
             }
-            AsciiText_SetColor(COLOR_ARGB(0xff, 0xa0, 0x80, 0x90));
+            Ascii_SetColor(COLOR_ARGB(0xff, 0xa0, 0x80, 0x90));
             g_AsciiText.scale_x = 0.8f;
             g_AsciiText.scale_y = 0.8f;
             if (card->attempts[shot] != 0) {
-                AsciiText_AddFormat(
+                Ascii_AddFormat(
                     (VEC3) { pos.x + 424.0f, pos.y - 13.0f, pos.z },
                     g_Strings[STRING_MAX_BONUS], card->max_bonus[shot]);
             }
@@ -1280,7 +1278,7 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
             const int32_t index = row * 16 + column;
             float shift = 0.0f;
             if (screen->char_index == index) {
-                AsciiText_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0xc0));
+                Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0xc0));
                 float scale;
                 if (screen->frame % 64 < 32) {
                     scale = 0.8f * (float)(screen->frame % 32) / 32.0f + 1.2f;
@@ -1291,7 +1289,7 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
                 g_AsciiText.scale_y = scale;
                 shift = -(scale - 1.0f) * 8.0f;
             } else {
-                AsciiText_SetColor(COLOR_ARGB(0xc0, 0xc0, 0xc0, 0xc0));
+                Ascii_SetColor(COLOR_ARGB(0xc0, 0xc0, 0xc0, 0xc0));
                 g_AsciiText.scale_x = 1.0f;
                 g_AsciiText.scale_y = 1.0f;
             }
@@ -1301,7 +1299,7 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
             } else if (row == 5 && column == 15) {
                 glyph[0] = (char)0x81;
             }
-            AsciiText_AddString(
+            Ascii_AddString(
                 (VEC3) { pos.x + shift, pos.y + shift, pos.z }, glyph);
             pos.x += 20.0f;
         }
@@ -1316,7 +1314,7 @@ static void M_DrawSlots(M_SCREEN *const screen)
         M_DrawSprite(
             &screen->sprites[M_SLOT_FRAME_SPRITE + i], 0x300 + (uint32_t)i);
     }
-    AsciiText_AddString(
+    Ascii_AddString(
         screen->sprites[M_SLOT_HEADER_SPRITE].pos,
         g_Strings[STRING_REPLAY_SAVE_HEADER]);
     const int32_t shot = g_GameManager.run.shot_index;
@@ -1326,21 +1324,20 @@ static void M_DrawSlots(M_SCREEN *const screen)
     memcpy(date, screen->replay_date, sizeof(screen->replay_date));
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
         const VEC3 pos = screen->sprites[M_SLOT_SPRITE + i].pos;
-        AsciiText_SetColor(
+        Ascii_SetColor(
             i == screen->replay_slot ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
                                      : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
         const SAVED_REPLAY *const slot = &screen->slots[i];
         if (screen->state == M_STATE_REPLAY_NAME) {
-            AsciiText_AddFormat(
+            Ascii_AddFormat(
                 pos, g_Strings[STRING_REPLAY_SAVE_SLOT], i + 1, name, date,
                 g_Strings[m_ShotTypeNames[shot]], screen->replay_score);
-            AsciiText_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
+            Ascii_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
             M_AddNameCursor(screen, pos, "      %8s");
         } else if (!slot->valid) {
-            AsciiText_AddFormat(
-                pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], i + 1);
+            Ascii_AddFormat(pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], i + 1);
         } else {
-            AsciiText_AddFormat(
+            Ascii_AddFormat(
                 pos, g_Strings[STRING_REPLAY_SAVE_SLOT], i + 1,
                 slot->summary.name, slot->summary.date,
                 g_Strings[m_ShotTypeNames[slot->summary.shot]],
@@ -1353,7 +1350,7 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
     const ANM_VM *const panel = &screen->sprites[M_PANEL_SPRITE];
-    AsciiText_SetColor(panel->color);
+    Ascii_SetColor(panel->color);
     const float frames = (float)gm->run.progress_frames;
     float progress = gm->run.difficulty < 4 ? frames / 180621.0f
         : gm->run.difficulty == 4           ? frames / 80000.0f
@@ -1361,33 +1358,33 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
     VEC3 pos = panel->pos;
     pos.x += 210.0f;
     pos.y += 32.0f;
-    AsciiText_AddFormat(pos, "%9d", gm->score.shown);
+    Ascii_AddFormat(pos, "%9d", gm->score.shown);
     pos.x += 126.0f;
-    AsciiText_AddFormat(pos, "%1d", gm->stats.continues_used);
+    Ascii_AddFormat(pos, "%1d", gm->stats.continues_used);
     pos.x -= 126.0f;
     pos.y += 22.0f;
-    AsciiText_AddString(pos, g_Strings[m_DifficultyNames[gm->run.difficulty]]);
+    Ascii_AddString(pos, g_Strings[m_DifficultyNames[gm->run.difficulty]]);
     pos.x += 14.0f;
     pos.y += 22.0f;
     if (!gm->mode.game_cleared) {
         if (progress >= 1.0f) {
             progress = 0.99f;
         }
-        AsciiText_AddFormat(pos, "    %3.2f%%", (double)(progress * 100.0f));
+        Ascii_AddFormat(pos, "    %3.2f%%", (double)(progress * 100.0f));
     } else {
-        AsciiText_AddString(pos, "      100%");
+        Ascii_AddString(pos, "      100%");
     }
     pos.y += 22.0f;
-    AsciiText_AddFormat(pos, "%9d", gm->stats.continues_used);
+    Ascii_AddFormat(pos, "%9d", gm->stats.continues_used);
     pos.y += 22.0f;
-    AsciiText_AddFormat(pos, "%9d", (int32_t)gm->stats.deaths);
+    Ascii_AddFormat(pos, "%9d", (int32_t)gm->stats.deaths);
     pos.y += 22.0f;
-    AsciiText_AddFormat(pos, "%9d", (int32_t)gm->stats.bombs_used);
+    Ascii_AddFormat(pos, "%9d", (int32_t)gm->stats.bombs_used);
     pos.y += 22.0f;
-    AsciiText_AddFormat(pos, "%9d", gm->stats.spell_cards_captured);
+    Ascii_AddFormat(pos, "%9d", gm->stats.spell_cards_captured);
     pos.y += 22.0f;
-    AsciiText_AddFormat(pos, "    %3.2f%%", (double)M_Slowdown());
-    AsciiText_SetColor(COLOR_WHITE);
+    Ascii_AddFormat(pos, "    %3.2f%%", (double)M_Slowdown());
+    Ascii_SetColor(COLOR_WHITE);
 }
 
 static CHAIN_STATUS M_DrawScreen(void *const arg)
@@ -1422,7 +1419,7 @@ static CHAIN_STATUS M_DrawScreen(void *const arg)
         && screen->state <= M_STATE_REPLAY_OVERWRITE) {
         M_DrawSlots(screen);
     }
-    AsciiText_SetColor(COLOR_WHITE);
+    Ascii_SetColor(COLOR_WHITE);
     if (screen->state == M_STATE_STATISTICS
         || screen->state == M_STATE_STATISTICS_LEAVE) {
         M_DrawStatistics(screen);

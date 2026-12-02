@@ -23,7 +23,7 @@ RESULT Game_Init(void)
     g_GameSpeed = 1.0f;
     MUST(Scene_Register());
     MUST(Anm_Load(0, "data/text.anm", 0x700));
-    return AsciiText_Register();
+    return Ascii_Register();
 }
 
 CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
@@ -47,7 +47,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     float tick_rate;
     if (Shell_GetTickRate(&tick_rate)) {
         ResultScreen_CountFrames(tick_rate);
-        AsciiText_SetFrameRate(tick_rate);
+        Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();
     Note_Draw();

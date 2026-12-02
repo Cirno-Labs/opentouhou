@@ -10,12 +10,20 @@ th07_test_libs = [
   core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib, core_gfx_lib,
   core_image_lib, test_fonts_lib,
 ]
+th07_gui_fakes = [
+  'fakes/bullet.c', 'fakes/enemy.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
+  'fakes/result_records.c', 'fakes/scene.c', 'fakes/screen_effect.c', 'fakes/stage.c',
+]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
 th07_tests = {
     'th07/buttons': {'deps': [test_deps]},
     'th07/gui': {
-      'sources': th07_data + ['th07_gui_setup.c', 'th07_msg_builder.c'],
+      'sources': th07_data + th07_gui_fakes + [
+        '../../src/th07/play_time.c',
+        'th07_gui_setup.c',
+        'th07_msg_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     # The _ms tests run again against MS Gothic where $OPENTOUHOU_MSGOTHIC
@@ -35,7 +43,11 @@ th07_tests = {
       'dir': 'test_th07_text_image_ms',
     },
     'th07/gui_msg': {
-      'sources': th07_data + ['th07_gui_setup.c', 'th07_msg_builder.c'],
+      'sources': th07_data + th07_gui_fakes + [
+        '../../src/th07/play_time.c',
+        'th07_gui_setup.c',
+        'th07_msg_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
@@ -43,11 +55,15 @@ th07_tests = {
     'th07/result_saves': {'env': ['TEST_DIR']},
     'th07/screens/result': {
       'part': 'th07_result_screen',
-      'sources': th07_data,
+      'sources': th07_data + ['fakes/play_time.c'],
       'env': ['TEST_DIR'],
     },
     'th07/screens/ending': {'part': 'th07_ending', 'sources': th07_data, 'env': ['TEST_DIR']},
-    'th07/screens/music': {'part': 'th07_music_screen', 'sources': th07_data, 'env': ['TEST_DIR']},
+    'th07/screens/music': {
+      'part': 'th07_music_screen',
+      'sources': th07_data + ['../../src/th07/play_time.c'],
+      'env': ['TEST_DIR'],
+    },
     'th07/replay/chain': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
     'th07/game_manager': {'deps': [test_deps]},
     'th07/game_manager/chain': {'deps': [test_deps]},

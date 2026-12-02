@@ -117,10 +117,10 @@ static void M_AddPower(
         level++;
     }
     if (level != previous_level) {
-        AsciiText_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
+        Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
         Sound_Queue(SOUND_POWER_UP);
     } else {
-        AsciiText_AddPopup(item->pos, 10, COLOR_WHITE);
+        Ascii_AddPopup(item->pos, 10, COLOR_WHITE);
     }
 }
 
@@ -145,7 +145,7 @@ static void M_CollectPower(
     if (M_Power() >= M_FULL_POWER) {
         *amount = M_AddCombo();
         GameManager_AddScore(*amount);
-        AsciiText_AddPopup(
+        Ascii_AddPopup(
             item->pos, *amount, *amount >= 12800 ? M_YELLOW : COLOR_WHITE);
     } else {
         g_GameManager.player.power_item_combo = 0;
@@ -160,7 +160,7 @@ static void M_CollectBigPower(
     const ITEM *const item, const int32_t slot, const int32_t amount)
 {
     if (M_Power() >= M_FULL_POWER) {
-        AsciiText_AddPopup(
+        Ascii_AddPopup(
             item->pos, amount, amount >= 1000 ? M_YELLOW : COLOR_WHITE);
     } else {
         M_AddPower(item, slot, 8);
@@ -230,7 +230,7 @@ static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
         *amount += (M_Cherry() - M_POINT_VALUE) / 5;
     }
     *amount -= *amount % 10;
-    AsciiText_AddPopup(item->pos, *amount, M_PointColor(item));
+    Ascii_AddPopup(item->pos, *amount, M_PointColor(item));
     GameManager_AddScore(*amount);
     g_GameManager.player.point_items++;
     g_GameManager.player.point_items_total++;
@@ -259,13 +259,13 @@ static void M_CollectFullPower(const ITEM *const item, const int32_t slot)
         Bullet_ClearAllToItems();
         Gui_ShowFullPowerPopup();
         Sound_Queue(SOUND_POWER_UP);
-        AsciiText_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
+        Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
         M_ConvertPowerItems(slot);
     }
     g_GameManager.player.power = (float)M_FULL_POWER;
     GameManager_DrawChecksumKeys();
     GameManager_AddScore(1000);
-    AsciiText_AddPopup(item->pos, 1000, COLOR_WHITE);
+    Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
 }
 
 static int32_t M_GrazeValue(void)
@@ -280,7 +280,7 @@ static void M_CollectStar(
     const ITEM *const item, const int32_t slot, int32_t *const amount)
 {
     *amount = g_Player.state.bomb_started ? 100 : M_GrazeValue();
-    AsciiText_AddPopup2(item->pos, *amount, COLOR_WHITE);
+    Ascii_AddPopup2(item->pos, *amount, COLOR_WHITE);
     GameManager_AddScore(*amount);
     if (!g_Player.bomb.running) {
         GameManager_AddCherry(20);
@@ -296,12 +296,12 @@ static void M_CollectCherry(const ITEM *const item, int32_t *const amount)
     if (M_IsCherryFull()) {
         *amount = M_PointValue(item);
         *amount -= *amount % 10;
-        AsciiText_AddPopup(item->pos, *amount, M_PointColor(item));
+        Ascii_AddPopup(item->pos, *amount, M_PointColor(item));
         GameManager_AddScore(*amount);
     }
     *amount = 1000 + g_GameManager.stats.spell_cards_captured * 100;
     if (!M_IsCherryFull()) {
-        AsciiText_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
+        Ascii_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
     }
     GameManager_AddCherry(*amount);
 }
@@ -310,12 +310,12 @@ static void M_CollectBossStar(const ITEM *const item, int32_t *const amount)
 {
     *amount = M_GrazeValue();
     if (M_IsCherryFull()) {
-        AsciiText_AddPopup(item->pos, *amount, COLOR_WHITE);
+        Ascii_AddPopup(item->pos, *amount, COLOR_WHITE);
     }
     GameManager_AddScore(*amount);
     *amount = 100;
     if (!M_IsCherryFull()) {
-        AsciiText_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
+        Ascii_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
     }
     GameManager_AddCherry(*amount);
 }

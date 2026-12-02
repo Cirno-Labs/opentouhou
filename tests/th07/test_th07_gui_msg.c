@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_gui_setup.h"
 #include "tests/th07/th07_msg_builder.h"
 #include "th07/anm.h"
@@ -305,8 +306,8 @@ TEST(starting_a_missing_script_does_nothing)
     GuiSetup_SetUp("missing", 1, &msg);
     Gui_StartMsg(1);
     CHECK(!Gui_IsMsgRunning());
-    CHECK_EQ_INT(g_GuiCalls.bullets_cleared, 0);
-    CHECK_EQ_INT(g_GuiCalls.items_collected, 0);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 0);
     GuiSetup_TearDown();
 }
 
@@ -325,11 +326,11 @@ TEST(starting_a_script_clears_the_play_area)
     CHECK_EQ_INT(g_Gui.msg.wait_frames, 0);
     CHECK_EQ_INT(g_Gui.msg.lines[0].script_index, -1);
     CHECK_EQ_INT(g_Gui.msg.lines[1].script_index, -1);
-    CHECK_EQ_INT(g_GuiCalls.bullets_cleared, 1);
-    CHECK_EQ_INT(g_GuiCalls.enemies_cleared, 1);
-    CHECK_EQ_INT(g_GuiCalls.enemy_max_bonus, 0);
-    CHECK_EQ_INT(g_GuiCalls.enemy_start, 0);
-    CHECK_EQ_INT(g_GuiCalls.items_collected, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(fake_Enemy.clear_count, 1);
+    CHECK_EQ_INT(fake_Enemy.clear_max_bonus, 0);
+    CHECK_EQ_INT(fake_Enemy.clear_start, 0);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 1);
     CHECK(g_Bullets.clear_item == ITEM_STAR);
     GuiSetup_TearDown();
 }
@@ -411,16 +412,16 @@ TEST(each_frame_ends_the_border_and_collects_the_items)
     GuiSetup_SetUp("border", 1, &msg);
     GuiSetup_StartMsg(0);
     GuiSetup_Run(2);
-    CHECK_EQ_INT(g_GuiCalls.borders_ended, 0);
-    CHECK_EQ_INT(g_GuiCalls.items_collected, 2);
+    CHECK_EQ_INT(fake_Player.border_ends, 0);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 2);
     g_Player.border_state = PLAYER_BORDER_PENDING;
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.borders_ended, 1);
+    CHECK_EQ_INT(fake_Player.border_ends, 1);
     g_Player.border_state = PLAYER_BORDER_RUNNING;
     g_Player.state.value = PLAYER_DYING;
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.borders_ended, 2);
-    CHECK_EQ_INT(g_GuiCalls.items_collected, 3);
+    CHECK_EQ_INT(fake_Player.border_ends, 2);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 3);
     GuiSetup_TearDown();
 }
 
@@ -677,10 +678,11 @@ TEST(the_fade_instructions_fade_the_music_and_the_screen)
     GuiSetup_Run(1);
     CHECK(g_SoundEvents.fade_out);
     CHECK_EQ_INT(g_SoundEvents.fade_seconds, 4);
-    CHECK_EQ_INT(g_GuiCalls.screen_fades, 1);
-    CHECK_EQ_INT(g_GuiCalls.screen_fade_duration, 0x192);
+    CHECK_EQ_INT(fake_ScreenEffect.call_count, 1);
+    CHECK(fake_ScreenEffect.calls[0].kind == FAKE_FADE_OUT_SCREEN);
+    CHECK_EQ_INT(fake_ScreenEffect.calls[0].duration, 0x192);
     CHECK_EQ_INT(
-        g_GuiCalls.screen_fade_color, COLOR_ARGB(0x00, 0xff, 0xff, 0xff));
+        fake_ScreenEffect.calls[0].color, COLOR_ARGB(0x00, 0xff, 0xff, 0xff));
     GuiSetup_TearDown();
 }
 
@@ -753,13 +755,13 @@ TEST(the_scene_instruction_goes_on_to_the_next_stage)
     CHECK(Gui_IsMsgRunning());
     CHECK(!Gui_MsgHoldsTimeline());
     CHECK_EQ_INT(g_Gui.loading.caption.sprite, 0x10c);
-    CHECK_EQ_INT(g_GuiCalls.scene_requests, 0);
+    CHECK_EQ_INT(fake_Scene.request_count, 0);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.scene_requests, 1);
-    CHECK(g_GuiCalls.requested == SCENE_NEXT_STAGE);
+    CHECK_EQ_INT(fake_Scene.request_count, 1);
+    CHECK(fake_Scene.last_request == SCENE_NEXT_STAGE);
     CHECK(!g_Gui.next_stage_requested);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.scene_requests, 1);
+    CHECK_EQ_INT(fake_Scene.request_count, 1);
     CHECK(Gui_IsMsgRunning());
     GuiSetup_TearDown();
 }
@@ -787,7 +789,7 @@ TEST(the_scene_instruction_picks_the_scene_by_mode)
         g_GameManager.mode.in_practice = cases[i].practice;
         g_GameManager.mode.in_replay = cases[i].replay;
         GuiSetup_Run(1);
-        CHECK(g_GuiCalls.requested == cases[i].scene);
+        CHECK(fake_Scene.last_request == cases[i].scene);
         CHECK(g_GameManager.mode.game_cleared == cases[i].cleared);
         CHECK_EQ_INT(g_GameManager.score.shown, 12345);
         CHECK(!g_Gui.next_stage_requested);
@@ -801,16 +803,16 @@ TEST(a_replay_with_the_next_stage_goes_on)
 {
     M_SetUpNextScene("replay_next", 3, 1);
     g_GameManager.mode.in_replay = true;
-    g_GuiFake.replay_stages[3] = true;
+    fake_Replay.has_stage[3] = true;
     GuiSetup_Run(1);
-    CHECK(g_GuiCalls.requested == SCENE_REPLAY_END);
+    CHECK(fake_Scene.last_request == SCENE_REPLAY_END);
     GuiSetup_TearDown();
     M_SetUpNextScene("replay_next", 3, 1);
     g_GameManager.mode.in_replay = true;
-    g_GuiFake.replay_stages[4] = true;
+    fake_Replay.has_stage[4] = true;
     GuiSetup_Run(1);
     CHECK(g_Gui.next_stage_requested);
-    CHECK_EQ_INT(g_GuiCalls.scene_requests, 0);
+    CHECK_EQ_INT(fake_Scene.request_count, 0);
     GuiSetup_TearDown();
 }
 
@@ -837,13 +839,13 @@ TEST(only_a_phantasm_replay_is_saved_again)
     M_SetUpNextScene("resave", 8, 5);
     g_GameManager.mode.in_replay = true;
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.resaves, 1);
-    CHECK(g_GuiCalls.requested == SCENE_REPLAY_END);
+    CHECK_EQ_INT(fake_Replay.resave_count, 1);
+    CHECK(fake_Scene.last_request == SCENE_REPLAY_END);
     GuiSetup_TearDown();
     M_SetUpNextScene("no_resave", 7, 4);
     g_GameManager.mode.in_replay = true;
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.resaves, 0);
+    CHECK_EQ_INT(fake_Replay.resave_count, 0);
     CHECK_EQ_INT(g_GameManager.records.play_stats.counts[4].clears, 0);
     GuiSetup_TearDown();
 }
@@ -858,8 +860,8 @@ TEST(an_end_stops_the_dialogue)
     GuiSetup_Run(3);
     CHECK(!Gui_IsMsgRunning());
     CHECK(!Gui_MsgHoldsTimeline());
-    const int32_t collected = g_GuiCalls.items_collected;
+    const int32_t collected = fake_Item.collect_all_count;
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GuiCalls.items_collected, collected);
+    CHECK_EQ_INT(fake_Item.collect_all_count, collected);
     GuiSetup_TearDown();
 }

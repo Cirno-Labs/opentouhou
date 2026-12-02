@@ -77,8 +77,7 @@ void Item_Draw(void)
 {
 }
 
-void AsciiText_AddPopup(
-    const VEC3 pos, const int32_t value, const uint32_t color)
+void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
 {
 }
 

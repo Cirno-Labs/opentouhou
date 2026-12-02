@@ -259,7 +259,7 @@ static RESULT M_Added(void *const arg)
     }
     gm->score.value = 0;
     gm->mode.game_cleared = false;
-    AsciiText_Initialize();
+    Ascii_Initialize();
     gm->mode.calc_dropped = false;
     if (replay_failed) {
         Scene_Request(SCENE_TITLE);
@@ -284,7 +284,7 @@ static void M_Deleted(void *const arg)
     }
     PlayTime_Stop();
     gm->mode.playing = false;
-    AsciiText_Initialize();
+    Ascii_Initialize();
     gm->mode.calc_dropped = false;
     gm->run.stage_frames = 0;
 }

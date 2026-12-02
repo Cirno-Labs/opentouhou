@@ -33,27 +33,8 @@
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static MUSIC_TUNE m_Tunes[MUSIC_TUNE_COUNT];
 static char *m_Directory;
-static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
-
-RNG g_Rng;
-float g_GameSpeed = 1.0f;
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    return SCENE_MUSIC_ROOM;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return m_Requested;
-}
 
 static int32_t M_Parse(const char *const text)
 {
@@ -222,7 +203,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    m_Requested = SCENE_MUSIC_ROOM;
+    Scene_Request(SCENE_MUSIC_ROOM);
     Sound_Reset();
     Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
@@ -232,7 +213,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
 static void M_Teardown(void)
 {
     Chain_Release();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Anm_Shutdown();
     GfxRecorder_Stop();
     Th07Data_Unmount();
@@ -248,7 +229,7 @@ static void M_Tick(const BUTTONS_SAMPLE input)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    AsciiText_Initialize();
+    Ascii_Initialize();
     Chain_RunCalc();
 }
 
@@ -330,7 +311,7 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
     M_Run(9);
     M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th07_00.wav"));
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(g_Chain.calc.next == &m_InputElem && m_InputElem.next == nullptr);
     M_Teardown();
 }
