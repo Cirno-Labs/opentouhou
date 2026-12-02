@@ -3,7 +3,6 @@
 #include "tests/test_dir.h"
 #include "th06/game_manager.h"
 #include "th06/replay.h"
-#include "th06/replay/format.h"
 #include "th06/screens/result.h"
 #include "th06/screens/result/private.h"
 
@@ -16,8 +15,6 @@
 
 #include <SDL3/SDL.h>
 #include <string.h>
-
-GAME_MANAGER g_GameManager;
 
 static uint8_t *M_ScoreBytes(const uint32_t score, size_t *const size)
 {
@@ -66,13 +63,12 @@ static uint8_t *M_ReplayBytes(size_t *const size)
         .expected_frames = 1.0f,
     };
     REPLAY_FORMAT_SAVE prepared;
-    CHECK(Result_Log(ReplayFormat_Prepare(&info, &prepared), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Prepare(&info, &prepared), LOG_LEVEL_ERROR));
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const uint8_t random[4] = { 70, 1, 2, 3 };
     CHECK(Result_Log(
-        ReplayFormat_Write(&writer, &file, &prepared, random),
-        LOG_LEVEL_ERROR));
+        Replay_Write(&writer, &file, &prepared, random), LOG_LEVEL_ERROR));
     uint8_t *const data = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return data;

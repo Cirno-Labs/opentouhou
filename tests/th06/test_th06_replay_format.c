@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "th06/replay.h"
-#include "th06/replay/format.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -103,8 +102,8 @@ static RESULT M_Write(
     const REPLAY_SAVE_INFO *const info, const uint8_t random[4])
 {
     REPLAY_FORMAT_SAVE prepared;
-    MUST(ReplayFormat_Prepare(info, &prepared));
-    return ReplayFormat_Write(writer, file, &prepared, random);
+    MUST(Replay_Prepare(info, &prepared));
+    return Replay_Write(writer, file, &prepared, random);
 }
 
 TEST(reads_an_independent_encrypted_fixture)
@@ -156,7 +155,7 @@ TEST(rejects_non_ascii_dates_on_read_and_save)
                                     "1/10/26",
                                     1.0f, 1.0f };
     REPLAY_FORMAT_SAVE prepared;
-    CHECK(!Result_Ignore(ReplayFormat_Prepare(&info, &prepared)));
+    CHECK(!Result_Ignore(Replay_Prepare(&info, &prepared)));
 }
 
 TEST(decodes_cp932_names)
@@ -394,13 +393,13 @@ TEST(prepares_slowdown_with_the_original_clamps)
     for (size_t i = 0; i < sizeof(achieved) / sizeof(achieved[0]); i++) {
         REPLAY_FORMAT_SAVE prepared;
         info.achieved_frames = achieved[i];
-        CHECK(Result_Ignore(ReplayFormat_Prepare(&info, &prepared)));
+        CHECK(Result_Ignore(Replay_Prepare(&info, &prepared)));
         CHECK(prepared.slowdown == expected[i]);
     }
     REPLAY_FORMAT_SAVE prepared;
     info.date = "bad";
-    CHECK(!Result_Ignore(ReplayFormat_Prepare(&info, &prepared)));
-    CHECK(!Result_Ignore(ReplayFormat_Prepare(nullptr, &prepared)));
+    CHECK(!Result_Ignore(Replay_Prepare(&info, &prepared)));
+    CHECK(!Result_Ignore(Replay_Prepare(nullptr, &prepared)));
 }
 
 TEST(summary_takes_lives_and_bombs_from_the_first_stage)
