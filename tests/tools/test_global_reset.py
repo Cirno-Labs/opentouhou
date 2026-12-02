@@ -24,7 +24,7 @@ class GlobalResetTest(unittest.TestCase):
         self.assertEqual(errors("    g_Bullets = (BULLET_MANAGER) {};\n"), [0])
 
     def test_module_variable_with_initializer_fails(self) -> None:
-        text = "x;\n    m_Input = (TH06_INPUT) {\n        .skip = true,\n    };\n"
+        text = "x;\n    m_Input = (BUTTONS_SAMPLE) {\n        .skip = true,\n    };\n"
         self.assertEqual(errors(text), [1])
 
     def test_memset_passes(self) -> None:

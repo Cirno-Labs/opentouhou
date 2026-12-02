@@ -7,7 +7,7 @@
 static const BINDING m_Bindings[] = {
 #define M_BINDING(name, mask, ...) { #name, mask },
 #define M_STICK(...)
-    TH06_ACTIONS(M_BINDING, M_STICK)
+    BUTTONS_ACTIONS(M_BINDING, M_STICK)
 #undef M_BINDING
 #undef M_STICK
 };

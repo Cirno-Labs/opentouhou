@@ -937,7 +937,7 @@ static void M_Turn(const float dx)
 // over left.
 static void M_Move(void)
 {
-    const TH06_INPUT *const held = &g_Buttons.held;
+    const BUTTONS_SAMPLE *const held = &g_Buttons.held;
     const bool focused = held->focus;
     g_Player.move.focused = focused;
     const float straight =

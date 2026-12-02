@@ -32,7 +32,7 @@ RNG g_Rng;
 static MUSIC_TUNE m_Tunes[MUSIC_TUNE_COUNT];
 static char *m_Directory;
 static SCENE m_Requested;
-static TH06_INPUT m_Input;
+static BUTTONS_SAMPLE m_Input;
 static CHAIN_ELEM m_InputElem;
 
 void Scene_Request(const SCENE scene)
@@ -236,7 +236,7 @@ static void M_Teardown(void)
 }
 
 // Runs one tick and keeps its sound events until the next tick.
-static void M_Tick(const TH06_INPUT input)
+static void M_Tick(const BUTTONS_SAMPLE input)
 {
     Sound_Reset();
     m_Input = input;
@@ -250,17 +250,17 @@ static void M_Tick(const TH06_INPUT input)
 static void M_Run(const int32_t ticks)
 {
     for (int32_t i = 0; i < ticks; i++) {
-        M_Tick((TH06_INPUT) {});
+        M_Tick((BUTTONS_SAMPLE) {});
     }
 }
 
-static void M_Press(const TH06_INPUT input)
+static void M_Press(const BUTTONS_SAMPLE input)
 {
     M_Tick(input);
-    M_Tick((TH06_INPUT) {});
+    M_Tick((BUTTONS_SAMPLE) {});
 }
 
-static const TH06_INPUT m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 
 static bool M_Plays(const char *const path)
 {
@@ -274,7 +274,7 @@ TEST(the_list_takes_input_from_the_tenth_calc)
     M_Run(8);
     M_Tick(m_Shoot);
     CHECK(g_SoundEvents.music == SOUND_MUSIC_KEEP);
-    M_Tick((TH06_INPUT) {});
+    M_Tick((BUTTONS_SAMPLE) {});
     M_Tick(m_Shoot);
     CHECK(M_Plays("bgm/th06_00.mid"));
     M_Teardown();
@@ -284,7 +284,7 @@ TEST(up_from_the_first_tune_plays_the_last)
 {
     M_Setup("wrap", 12);
     M_Run(9);
-    M_Press((TH06_INPUT) { .up = true });
+    M_Press((BUTTONS_SAMPLE) { .up = true });
     M_Tick(m_Shoot);
     CHECK(M_Plays("bgm/th06_11.mid"));
     M_Teardown();
@@ -295,9 +295,9 @@ TEST(down_and_up_count_presses_only)
     M_Setup("presses", 12);
     M_Run(9);
     for (int32_t i = 0; i < 40; i++) {
-        M_Tick((TH06_INPUT) { .down = true });
+        M_Tick((BUTTONS_SAMPLE) { .down = true });
     }
-    M_Tick((TH06_INPUT) {});
+    M_Tick((BUTTONS_SAMPLE) {});
     M_Tick(m_Shoot);
     CHECK(M_Plays("bgm/th06_01.mid"));
     M_Teardown();
@@ -308,12 +308,12 @@ TEST(the_list_scrolls_ten_rows_and_wraps_down)
     M_Setup("scroll", 12);
     M_Run(9);
     for (int32_t i = 0; i < 11; i++) {
-        M_Press((TH06_INPUT) { .down = true });
+        M_Press((BUTTONS_SAMPLE) { .down = true });
     }
     M_Tick(m_Shoot);
     CHECK(M_Plays("bgm/th06_11.mid"));
-    M_Tick((TH06_INPUT) {});
-    M_Press((TH06_INPUT) { .down = true });
+    M_Tick((BUTTONS_SAMPLE) {});
+    M_Press((BUTTONS_SAMPLE) { .down = true });
     M_Tick(m_Shoot);
     CHECK(M_Plays("bgm/th06_00.mid"));
     M_Teardown();
@@ -323,7 +323,7 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
 {
     M_Setup("cancel", 3);
     M_Run(9);
-    M_Tick((TH06_INPUT) { .shoot = true, .bomb = true });
+    M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th06_00.mid"));
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK(g_Chain.calc.next == &m_InputElem && m_InputElem.next == nullptr);
@@ -335,7 +335,7 @@ TEST(the_screen_draws_every_quad_once)
     M_Setup("draw", 12);
     M_Run(9);
     M_Press(m_Shoot);
-    M_Tick((TH06_INPUT) {});
+    M_Tick((BUTTONS_SAMPLE) {});
     CHECK(GfxRecorder_QuadCount() >= 2);
     M_Teardown();
 }

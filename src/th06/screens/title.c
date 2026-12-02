@@ -26,11 +26,11 @@
 #define M_DRAWN_VM_COUNT 0x62
 #define M_IDLE_FRAMES 720
 #define M_TITLE_MUSIC "bgm/th06_01.mid"
-#define M_MAPPING_COUNT (TH06_ACTION_skip + 1)
+#define M_MAPPING_COUNT (BUTTONS_ACTION_skip + 1)
 
 #define M_OPENING                                                              \
-    (TH06_BUTTON_ok | TH06_BUTTON_bomb | TH06_BUTTON_menu | TH06_BUTTON_quit   \
-     | TH06_BUTTON_unlock_end)
+    (BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                   \
+     | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end)
 
 typedef enum {
     M_STATE_START = 0,
@@ -190,10 +190,10 @@ static int32_t M_PracticeStages(void)
 static int32_t M_MoveCursor(M_MENU *const menu, const int32_t count)
 {
     int32_t moved = 0;
-    if (Buttons_Repeated(TH06_BUTTON_up)) {
+    if (Buttons_Repeated(BUTTONS_MASK_up)) {
         menu->cursor--;
         moved = -1;
-    } else if (Buttons_Repeated(TH06_BUTTON_down)) {
+    } else if (Buttons_Repeated(BUTTONS_MASK_down)) {
         menu->cursor++;
         moved = 1;
     } else {
@@ -310,7 +310,8 @@ static void M_ReassignButton(
 {
     M_PAD_BUTTON *const buttons = menu->mapping.buttons;
     for (int32_t i = 0; i < M_MAPPING_COUNT; i++) {
-        const bool shared = i == TH06_ACTION_shoot || i == TH06_ACTION_focus;
+        const bool shared =
+            i == BUTTONS_ACTION_shoot || i == BUTTONS_ACTION_focus;
         if ((!keep_shared || !shared) && M_SameButton(&buttons[i], button)) {
             buttons[i] = replacement;
         }
@@ -339,9 +340,9 @@ static void M_CommitMapping(const M_MENU *const menu)
         }
     }
     const M_PAD_BUTTON *const buttons = menu->mapping.buttons;
-    g_Buttons.shared_focus = buttons[TH06_ACTION_shoot].bound
-        && M_SameButton(&buttons[TH06_ACTION_shoot],
-                        &buttons[TH06_ACTION_focus]);
+    g_Buttons.shared_focus = buttons[BUTTONS_ACTION_shoot].bound
+        && M_SameButton(&buttons[BUTTONS_ACTION_shoot],
+                        &buttons[BUTTONS_ACTION_focus]);
 }
 
 // The highlights take the original's path for its default color add
@@ -534,7 +535,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
     if (menu->state_frames < 20) {
         return;
     }
-    if (Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         switch (menu->cursor) {
         case 0:
             M_StartSelect(menu, false);
@@ -583,13 +584,13 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
             break;
         }
     }
-    if (Buttons_Pressed(TH06_BUTTON_quit)) {
+    if (Buttons_Pressed(BUTTONS_MASK_quit)) {
         menu->state = M_STATE_QUIT;
         menu->state_frames = 0;
         M_Interrupt(menu, 4);
         Sound_Queue(SOUND_CANCEL);
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->cursor = 7;
         Sound_Queue(SOUND_CANCEL);
     }
@@ -684,17 +685,17 @@ static void M_UpdateOptions(M_MENU *const menu)
     if (menu->state_frames < 0x20) {
         return;
     }
-    if (Buttons_Repeated(TH06_BUTTON_left)) {
+    if (Buttons_Repeated(BUTTONS_MASK_left)) {
         M_ChangeOption(menu, -1);
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->cursor = 8;
         Sound_Queue(SOUND_CANCEL);
     }
-    if (Buttons_Repeated(TH06_BUTTON_right)) {
+    if (Buttons_Repeated(BUTTONS_MASK_right)) {
         M_ChangeOption(menu, 1);
     }
-    if (!Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return;
     }
     switch (menu->cursor) {
@@ -779,11 +780,11 @@ static void M_UpdatePadConfig(M_MENU *const menu)
         const M_PAD_BUTTON button = { true, pressed };
         M_ReassignButton(
             menu, &button, *row,
-            menu->cursor == TH06_ACTION_shoot
-                || menu->cursor == TH06_ACTION_focus);
+            menu->cursor == BUTTONS_ACTION_shoot
+                || menu->cursor == BUTTONS_ACTION_focus);
         *row = button;
     }
-    if (!Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return;
     }
     if (menu->cursor == 9) {
@@ -846,7 +847,7 @@ static void M_UpdateDifficulty(M_MENU *const menu)
         entries[4].color = COLOR_WHITE;
         entries[4].pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_CLOSE_SELECT;
         menu->state_frames = 0;
         M_Interrupt(menu, 4);
@@ -859,7 +860,7 @@ static void M_UpdateDifficulty(M_MENU *const menu)
         }
         return;
     }
-    if (!Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return;
     }
     menu->state = M_STATE_CHARACTER;
@@ -908,7 +909,7 @@ static void M_UpdateCharacter(M_MENU *const menu)
     // Left moves the cursor forward and right moves it back. A locked
     // character on the left skips the check of right in that calc.
     bool skip_right = false;
-    if (Buttons_Repeated(TH06_BUTTON_left)) {
+    if (Buttons_Repeated(BUTTONS_MASK_left)) {
         menu->cursor = (menu->cursor + 1) % 2;
         if (M_CharacterLocked(menu->cursor)) {
             menu->cursor = (menu->cursor + 1) % 2;
@@ -918,7 +919,7 @@ static void M_UpdateCharacter(M_MENU *const menu)
             M_ShowCharacters(menu, 9, 0xc);
         }
     }
-    if (!skip_right && Buttons_Repeated(TH06_BUTTON_right)) {
+    if (!skip_right && Buttons_Repeated(BUTTONS_MASK_right)) {
         menu->cursor = (menu->cursor + 1) % 2;
         if (M_CharacterLocked(menu->cursor)) {
             menu->cursor = (menu->cursor + 1) % 2;
@@ -927,14 +928,14 @@ static void M_UpdateCharacter(M_MENU *const menu)
             M_ShowCharacters(menu, 10, 0xb);
         }
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_DIFFICULTY;
         menu->state_frames = 0;
         M_OpenDifficulty(menu);
         Sound_Queue(SOUND_CANCEL);
         return;
     }
-    if (!Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return;
     }
     menu->state = M_STATE_SHOT;
@@ -1004,7 +1005,7 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
     if (menu->state_frames < 30) {
         return CHAIN_CONTINUE;
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_CHARACTER;
         menu->state_frames = 0;
         M_Interrupt(menu, 7);
@@ -1016,7 +1017,7 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
         M_ClearOtherPair(menu, 0x56, menu->cursor);
         return CHAIN_CONTINUE;
     }
-    if (!Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
     gm->run.shot_type = (uint8_t)menu->cursor;
@@ -1042,7 +1043,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_MENU *const menu)
     if (menu->state_frames < 30) {
         return CHAIN_CONTINUE;
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_SHOT;
         menu->state_frames = 0;
         M_BackToSelects(menu, 0xd);
@@ -1050,7 +1051,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_MENU *const menu)
         Sound_Queue(SOUND_OK);
         return CHAIN_CONTINUE;
     }
-    if (!Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
     gm->run.stage = menu->cursor;
@@ -1098,7 +1099,7 @@ static void M_UpdateReplays(M_MENU *const menu)
     if (menu->replay_count != 0) {
         M_MoveCursor(menu, menu->replay_count);
         menu->replay_cursor = menu->cursor;
-        if (Buttons_Pressed(TH06_BUTTON_ok)) {
+        if (Buttons_Pressed(BUTTONS_MASK_ok)) {
             menu->state = M_STATE_REPLAY_STAGE;
             for (int32_t i = 0x61; i < 0x61 + 0x19; i++) {
                 menu->sprites[i].pending_interrupt = 0x11;
@@ -1120,7 +1121,7 @@ static void M_UpdateReplays(M_MENU *const menu)
             }
         }
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_CLOSE_REPLAYS;
         menu->state_frames = 0;
         M_Interrupt(menu, 4);
@@ -1150,7 +1151,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
             }
         }
     }
-    if (Buttons_Pressed(TH06_BUTTON_ok)) {
+    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
         if (Result_Log(
                 TitleScene_SetUpReplay(
@@ -1159,7 +1160,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
             return CHAIN_REMOVE;
         }
     }
-    if (Buttons_Pressed(TH06_BUTTON_cancel)) {
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_REPLAYS;
         menu->state_frames = 0;
         M_Interrupt(menu, 4);
