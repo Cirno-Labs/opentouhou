@@ -21,6 +21,12 @@ Downloads, release notes and help: <https://opentouhou.org/>
   (th02) can be played from start to finish, Extra and the endings
   included. Its test runs match the original PC-98 game frame by frame
   in DOSBox-X.
+- [東方夢時空 ~ Phantasmagoria of Dim.Dream](tools/packaging/th03/oth03_readme.txt)
+  (th03, development) can be played from start to finish, with Story and
+  Versus modes, character endings, FM music and native controls for both
+  players.
+  Recorded full-story runs match the original game state for all nine
+  characters, four difficulties and both palette banks on Linux and Windows.
 
 Each port is written from a matching decompilation, which reproduces the
 original executable byte for byte. This repository turns that source
