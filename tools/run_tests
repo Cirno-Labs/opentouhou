@@ -106,6 +106,11 @@ def load_tests(build_dir: Path, source_dir: Path, wrapper: list[str]) -> list[Te
             env["PATH"] = os.pathsep.join(
                 [*libraries, env.get("PATH", os.environ.get("PATH", ""))]
             )
+            # Wine ignores the Unix PATH and searches WINEPATH instead.
+            env["WINEPATH"] = ";".join(
+                ["Z:" + path for path in libraries]
+                + os.environ.get("WINEPATH", "").split(";")
+            ).rstrip(";")
         workdir = entry["workdir"]
         tests.append(
             Test(
