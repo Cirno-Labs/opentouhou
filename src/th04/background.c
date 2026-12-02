@@ -1,0 +1,371 @@
+#include "th04/background.h"
+
+#include "th04/display/video.h"
+
+#include "core/base/assert.h"
+#include "core/base/utils.h"
+
+#include <string.h>
+
+static BACKGROUND m_Background;
+static const STAGE_SCRIPT *m_Stage;
+static const STAGE_MAP *m_Map;
+static uint16_t m_TileCount;
+static uint8_t m_Dirty[50][32];
+static uint8_t m_PreviousRow;
+
+const BACKGROUND *const g_Background = &m_Background;
+
+static uint16_t M_TileAddress(const uint8_t image)
+{
+    return 72 + image / 25 * 2 + image % 25 * 1280;
+}
+
+static void M_CopyTileRow(
+    const uint16_t y, const size_t column, const uint16_t source)
+{
+    uint8_t pixels[16];
+    for (size_t x = 0; x < 16; x++) {
+        pixels[x] = g_Video->pages[g_Video->drawing_page]
+                                  [((size_t)source * 8 + x) % VIDEO_PAGE_SIZE];
+    }
+    const uint16_t destination = (uint16_t)(y * 80 + 4 + column * 2);
+    for (size_t x = 0; x < 16; x++) {
+        Video_WritePixel(
+            ((size_t)destination * 8 + x) % VIDEO_PAGE_SIZE, 0, pixels[x]);
+    }
+}
+
+static void M_CopyRow(const uint16_t y)
+{
+    const uint8_t *const ring = m_Background.ring[y / 16];
+    for (size_t column = 0; column < 24; column++) {
+        M_CopyTileRow(
+            y, column, (uint16_t)(M_TileAddress(ring[column]) + (y & 15) * 80));
+    }
+}
+
+static void M_MarkRow(
+    const uint16_t row, const uint16_t column, const uint16_t count)
+{
+    for (size_t x = 0; x < count; x++) {
+        const size_t offset = (size_t)row * 32 + column + x;
+        if (offset < sizeof(m_Dirty)) {
+            m_Dirty[offset / 32][offset % 32] = 1;
+        }
+    }
+}
+
+static bool M_Mask(
+    const TRANSITION_MASKS *const masks, const uint8_t cel, const size_t row,
+    const size_t column)
+{
+    return (masks->bytes[cel][row * 4 + column / 8] & (0x80u >> (column & 7)))
+        != 0;
+}
+
+RESULT Background_Begin(
+    const STAGE_SCRIPT *const stage, const STAGE_MAP *const map,
+    const TILE_IMAGES *const tiles)
+{
+    Background_End();
+    MUST(Scripts_ValidateStage(stage, map));
+    FAIL_IF(
+        stage->order_count < 5 || stage->speed_count <= stage->order_count
+            || stage->speeds[stage->order_count] != 0,
+        "Invalid background scroll stream");
+    const uint16_t tile_count = MIN(tiles->count, 100);
+    FAIL_IF(
+        tiles->pixels == nullptr || tile_count == 0
+            || map->required_tile_count > tile_count,
+        "Missing background tiles");
+    for (size_t section = 0; section < map->count; section++) {
+        for (size_t row = 0; row < 5; row++) {
+            for (size_t column = 0; column < 24; column++) {
+                FAIL_IF(
+                    map->sections[section].tiles[row][column] >= tile_count,
+                    "MAP references missing background tile");
+            }
+        }
+    }
+    m_Stage = stage;
+    m_Map = map;
+    m_TileCount = tile_count;
+    m_Background.speed = stage->speed_count;
+    m_Background.section_cursor = 4;
+    m_Background.speed_cursor = 4;
+    const uint8_t page = g_Video->drawing_page;
+    for (uint8_t target = 0; target < 2; target++) {
+        Video_AccessPage(target);
+        for (size_t image = 0; image < tile_count; image++) {
+            for (size_t y = 0; y < 16; y++) {
+                for (size_t x = 0; x < 16; x++) {
+                    Video_WritePixel(
+                        (image % 25 * 16 + y) * 640 + 576 + image / 25 * 16 + x,
+                        0, tiles->pixels[image * 256 + y * 16 + x]);
+                }
+            }
+        }
+    }
+    Video_AccessPage(page);
+    for (size_t section = 0; section < 5; section++) {
+        for (size_t row = 0; row < 5; row++) {
+            memcpy(
+                m_Background.ring[(4 - section) * 5 + row],
+                map->sections[stage->order[section]].tiles[row], 24);
+        }
+    }
+    return OK;
+}
+
+void Background_End(void)
+{
+    memset(&m_Background, 0, sizeof(m_Background));
+    memset(m_Dirty, 0, sizeof(m_Dirty));
+    m_PreviousRow = 0;
+    m_Stage = nullptr;
+    m_Map = nullptr;
+    m_TileCount = 0;
+}
+
+void Background_ReleaseStreams(void)
+{
+    ASSERT(m_Background.speed == 0 && !m_Background.streams_released);
+    m_Stage = nullptr;
+    m_Map = nullptr;
+    m_Background.streams_released = true;
+}
+
+void Background_SetSpeed(const uint8_t speed)
+{
+    ASSERT(!m_Background.streams_released);
+    m_Background.speed = speed;
+}
+
+void Background_SetDisplayLine(const uint16_t line)
+{
+    ASSERT(line < 400);
+    m_Background.display_line = line;
+    Video_ScrollUp(line);
+}
+
+RESULT Background_SetTile(const MATH16_VECTOR position, const uint8_t image)
+{
+    FAIL_IF(
+        m_TileCount == 0 || image >= m_TileCount, "Missing background tile");
+    const int32_t column = Math16_ToPixel(position.x) / 16;
+    int32_t y = Math16_ToPixel(Math16_Wrap(position.y + 256))
+        + m_Background.scroll_line;
+    if (y < 0) {
+        y += 400;
+    } else if (y >= 400) {
+        y -= 400;
+    }
+    const int32_t row = y / 16;
+    FAIL_IF(
+        row < 0 || row >= 25 || column < 0 || column >= 24,
+        "Background tile position outside ring");
+    m_Background.ring[row][column] = image;
+    return OK;
+}
+
+RESULT Background_SetTileVram(
+    const MATH16_VECTOR position, const uint16_t offset)
+{
+    FAIL_IF(offset < 72, "Invalid background tile address");
+    const uint16_t relative = offset - 72;
+    FAIL_IF(
+        (relative & 1) != 0 || relative % 1280 > 6 || relative / 1280 >= 25,
+        "Invalid background tile address");
+    return Background_SetTile(
+        position, (uint8_t)((relative % 1280) / 2 * 25 + relative / 1280));
+}
+
+void Background_Invalidate(
+    const MATH16_VECTOR center, const uint16_t width, const uint16_t height)
+{
+    const int16_t left = Math16_Wrap(Math16_ToPixel(center.x) - (width >> 1));
+    if (left >= 384) {
+        return;
+    }
+    const int16_t extent =
+        Math16_Wrap((left < 0 ? left : left & 15) + width - 1);
+    if (extent < 0) {
+        return;
+    }
+    const uint16_t column = left < 0 ? 0 : (uint16_t)left >> 4;
+    const uint16_t count = ((uint16_t)extent >> 4) + 1;
+    const int16_t signed_height = Math16_Wrap(height);
+    const int16_t half_height =
+        signed_height / 2 - (signed_height % 2 < 0 ? 1 : 0);
+    int16_t top = Math16_Wrap(Math16_ToPixel(center.y) + 16 - half_height);
+    if ((top < 0 && Math16_Wrap(top + height) <= 0) || top >= 384) {
+        return;
+    }
+    top = Math16_Wrap(top + m_Background.prepared_line[g_Video->drawing_page]);
+    if (top < 0) {
+        top = Math16_Wrap(top + 400);
+    } else if (top >= 400) {
+        top = Math16_Wrap(top - 400);
+    }
+    int16_t remaining = Math16_Wrap((top & 7) + height);
+    uint16_t row = (uint16_t)top >> 3;
+    if (Math16_Wrap(top + remaining) >= 400) {
+        do {
+            M_MarkRow(row, column, count);
+            remaining = Math16_Wrap(remaining - 8);
+            row++;
+        } while (row < 50);
+        row -= 50;
+    }
+    do {
+        M_MarkRow(row, column, count);
+        row++;
+        remaining = Math16_Wrap(remaining - 8);
+    } while (remaining > 0);
+}
+
+void Background_InvalidateAll(void)
+{
+    memset(m_Dirty, 1, sizeof(m_Dirty));
+}
+
+void Background_DrawInvalidated(void)
+{
+    ASSERT(m_TileCount != 0);
+    for (size_t half = 50; half-- > 0;) {
+        for (size_t column = 0; column < 24; column++) {
+            if (m_Dirty[half][column] == 0) {
+                continue;
+            }
+            m_Dirty[half][column] = 0;
+            const uint8_t image = m_Background.ring[half / 2][column];
+            for (size_t y = 0; y < 8; y++) {
+                M_CopyTileRow(
+                    half * 8 + y, column,
+                    (uint16_t)(M_TileAddress(image)
+                               + ((half & 1) * 8 + y) * 80));
+            }
+        }
+    }
+}
+
+void Background_DrawAll(void)
+{
+    ASSERT(m_TileCount != 0);
+    for (size_t y = 400; y-- > 0;) {
+        M_CopyRow(y);
+    }
+}
+
+void Background_InvalidateMask(
+    const TRANSITION_MASKS *const masks, const uint8_t cel)
+{
+    ASSERT(cel < 16);
+    for (size_t row = 0; row < 23; row++) {
+        for (size_t column = 0; column < 24; column++) {
+            if (!M_Mask(masks, cel, row, column)) {
+                Background_Invalidate(
+                    (MATH16_VECTOR) {
+                        (int16_t)((column * 16 + 8) * 16),
+                        (int16_t)((row * 16 + 8) * 16),
+                    },
+                    2, 2);
+            }
+        }
+    }
+}
+
+void Background_DrawMask(
+    const TRANSITION_MASKS *const masks, const uint8_t cel, const uint8_t color)
+{
+    ASSERT(cel < 16);
+    for (size_t row = 0; row < 23; row++) {
+        for (size_t column = 0; column < 24; column++) {
+            if (!M_Mask(masks, cel, row, column)) {
+                continue;
+            }
+            for (size_t y = 0; y < 16; y++) {
+                const size_t physical =
+                    (16 + row * 16 + y + m_Background.scroll_line) % 400;
+                for (size_t x = 0; x < 16; x++) {
+                    Video_WritePixel(
+                        physical * 640 + 32 + column * 16 + x, 0, color);
+                }
+            }
+        }
+    }
+}
+
+void Background_Update(const bool scroll_active)
+{
+    ASSERT(
+        m_Stage != nullptr && m_Map != nullptr
+        && !m_Background.streams_released);
+    m_Background.prepared_line[g_Video->drawing_page] =
+        m_Background.scroll_line;
+    if (m_Background.previous_advance != 0 && scroll_active) {
+        Background_SetDisplayLine(m_Background.scroll_line);
+    }
+    m_Background.fraction =
+        (uint8_t)(m_Background.fraction + m_Background.speed);
+    const uint8_t advance = m_Background.fraction >> 4;
+    m_Background.last_delta = advance * 16;
+    if (advance != 0) {
+        m_Background.scroll_line =
+            (m_Background.scroll_line + 400 - advance) % 400;
+        m_Background.fraction &= 15;
+    }
+    if ((advance == 0 && m_Background.previous_advance == 0)
+        || m_Background.speed == 0) {
+        return;
+    }
+    const uint8_t row = m_Background.scroll_line / 16;
+    if (row != m_PreviousRow) {
+        m_PreviousRow = row;
+        if (m_Background.row_in_section == 0) {
+            m_Background.row_in_section = 4;
+            m_Background.section_cursor++;
+            m_Background.speed_cursor++;
+            ASSERT(m_Background.speed_cursor < m_Stage->speed_count);
+            m_Background.speed = m_Stage->speeds[m_Background.speed_cursor];
+            if (m_Background.speed == 0) {
+                m_Background.scroll_line = 0;
+                m_Background.previous_advance = 0;
+                return;
+            }
+        } else {
+            m_Background.row_in_section--;
+        }
+        ASSERT(m_Background.section_cursor < m_Stage->order_count);
+        memcpy(
+            m_Background.ring[row],
+            m_Map->sections[m_Stage->order[m_Background.section_cursor]]
+                .tiles[m_Background.row_in_section],
+            24);
+    }
+    const uint8_t rows = advance + m_Background.previous_advance;
+    m_Background.previous_advance = advance;
+    if (scroll_active) {
+        const uint16_t top = m_Background.scroll_line;
+        const uint8_t first = MIN(rows, 16 - (top & 15));
+        for (size_t column = 0; column < 24; column++) {
+            const uint16_t source =
+                M_TileAddress(m_Background.ring[top / 16][column]);
+            for (size_t y = 0; y < first; y++) {
+                M_CopyTileRow(
+                    (top + y) % 400, column,
+                    (uint16_t)(source + ((top & 15) + y) * 80));
+            }
+            if (rows > first) {
+                const uint16_t next = M_TileAddress(
+                    m_Background.ring[(top / 16 + 1) % 25][column]);
+                const uint16_t start =
+                    top + first >= 400 ? top + first - 400 : top + first;
+                for (size_t y = 0; y < (size_t)(rows - first); y++) {
+                    M_CopyTileRow(start + y, column, (uint16_t)(next + y * 80));
+                }
+            }
+        }
+    }
+}

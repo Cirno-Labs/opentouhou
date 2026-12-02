@@ -24,6 +24,9 @@ foreach name : [
   'palette',
   'draw',
   'text',
+  'background',
+  'effects',
+  'transition',
 ]
   test(
     'th04/' + name,
