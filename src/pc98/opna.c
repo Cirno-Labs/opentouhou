@@ -21,6 +21,8 @@ struct OPNA {
     OPNA_TIMER_CALLBACK callback;
     void *context;
     uint64_t time;
+    uint64_t sample_start;
+    int64_t integral[5];
     uint64_t fm_next;
     uint64_t ssg_next;
     uint64_t timer[2];
@@ -102,6 +104,29 @@ static void M_Events(OPNA *const chip)
     }
 }
 
+static void M_AdvanceTo(OPNA *const chip, const uint64_t end)
+{
+    while (chip->time < end) {
+        uint64_t next = end;
+        const uint64_t events[] = {
+            chip->timer[0],
+            chip->timer[1],
+            chip->fm_next,
+            chip->ssg_next,
+        };
+        for (size_t i = 0; i < 4; i++) {
+            if (events[i] < next) {
+                next = events[i];
+            }
+        }
+        for (size_t i = 0; i < 5; i++) {
+            chip->integral[i] += chip->held[i] * (int64_t)(next - chip->time);
+        }
+        chip->time = next;
+        M_Events(chip);
+    }
+}
+
 OPNA *Opna_Init(
     const ALLOCATOR *const allocator, const OPNA_TIMER_CALLBACK callback,
     void *const context)
@@ -122,6 +147,8 @@ void Opna_Reset(OPNA *const chip)
 {
     ASSERT(!chip->rendering);
     chip->time = 0;
+    chip->sample_start = 0;
+    memset(chip->integral, 0, sizeof(chip->integral));
     chip->timer[0] = chip->timer[1] = M_DISABLED;
     chip->fm_period = chip->ssg_period = 0;
     memset(chip->held, 0, sizeof(chip->held));
@@ -174,37 +201,31 @@ void Opna_Render(
     ASSERT(!chip->rendering);
     chip->rendering = true;
     for (size_t frame = 0; frame < frames; frame++) {
-        ASSERT(chip->time <= UINT64_MAX - M_FRAME_TIME);
-        const uint64_t end = chip->time + M_FRAME_TIME;
-        int64_t sum[5] = {};
-        while (chip->time < end) {
-            uint64_t next = end;
-            const uint64_t events[] = {
-                chip->timer[0],
-                chip->timer[1],
-                chip->fm_next,
-                chip->ssg_next,
-            };
-            for (size_t i = 0; i < 4; i++) {
-                if (events[i] < next) {
-                    next = events[i];
-                }
-            }
-            for (size_t i = 0; i < 5; i++) {
-                sum[i] += chip->held[i] * (int64_t)(next - chip->time);
-            }
-            chip->time = next;
-            M_Events(chip);
-        }
+        ASSERT(chip->sample_start <= UINT64_MAX - M_FRAME_TIME);
+        const uint64_t end = chip->sample_start + M_FRAME_TIME;
+        M_AdvanceTo(chip, end);
         if (output != nullptr) {
             for (size_t i = 0; i < 2; i++) {
-                output[frame].fm_rhythm[i] = sum[i] / M_FRAME_TIME;
+                output[frame].fm_rhythm[i] = chip->integral[i] / M_FRAME_TIME;
             }
             for (size_t i = 0; i < 3; i++) {
-                output[frame].ssg[i] = sum[i + 2] / M_FRAME_TIME;
+                output[frame].ssg[i] = chip->integral[i + 2] / M_FRAME_TIME;
             }
         }
+        memset(chip->integral, 0, sizeof(chip->integral));
+        chip->sample_start = end;
     }
+    chip->rendering = false;
+}
+
+void Opna_AdvanceTo(OPNA *const chip, const uint64_t time)
+{
+    ASSERT(!chip->rendering);
+    ASSERT(time >= chip->time && time - chip->sample_start < M_FRAME_TIME);
+    ASSERT(
+        time == chip->time || chip->sample_start <= UINT64_MAX - M_FRAME_TIME);
+    chip->rendering = true;
+    M_AdvanceTo(chip, time);
     chip->rendering = false;
 }
 

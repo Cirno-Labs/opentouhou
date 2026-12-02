@@ -1,6 +1,7 @@
 #include "tests/test.h"
 
 #include "core/base/arena.h"
+#include "core/base/utils.h"
 #include "pc98/opna.h"
 
 #include <string.h>
@@ -270,6 +271,93 @@ TEST(timer_exact_boundaries_irq_reload_and_disable)
     CHECK(!Opna_Irq(f.chip));
     CHECK_EQ_INT(Opna_ReadPort(f.chip, 0) & 3, 0);
     Arena_Free(&f.arena);
+}
+
+TEST(partial_advance_services_exact_deadlines_before_next_sample)
+{
+    FIXTURE f;
+    M_Init(&f);
+    M_Timers(f.chip);
+    Opna_Render(f.chip, nullptr, 13);
+    CHECK_EQ_INT(Opna_Time(f.chip), 10816);
+    Opna_AdvanceTo(f.chip, 11519);
+    CHECK_EQ_INT(f.count, 0);
+    Opna_AdvanceTo(f.chip, 11520);
+    CHECK_EQ_INT(f.count, 2);
+    CHECK_EQ_INT(f.events[0], 11520);
+    CHECK_EQ_INT(f.events[1], 11520);
+    CHECK_EQ_INT(f.timers[0], 0);
+    CHECK_EQ_INT(f.timers[1], 1);
+    Opna_Render(f.chip, nullptr, 0);
+    CHECK_EQ_INT(Opna_Time(f.chip), 11520);
+    Opna_Render(f.chip, nullptr, 1);
+    CHECK_EQ_INT(Opna_Time(f.chip), 11648);
+    CHECK_EQ_INT(f.count, 2);
+    Arena_Free(&f.arena);
+}
+
+TEST(partial_ssg_integral_survives_writes_and_reset)
+{
+    FIXTURE f;
+    M_Init(&f);
+    Opna_Write(f.chip, 7, 0x3f);
+    Opna_Write(f.chip, 8, 15);
+    OPNA_FRAME first;
+    Opna_Render(f.chip, &first, 1);
+    Opna_AdvanceTo(f.chip, 1000);
+    Opna_Write(f.chip, 8, 0);
+    OPNA_FRAME mixed;
+    Opna_Render(f.chip, &mixed, 1);
+    CHECK_EQ_INT(mixed.ssg[0], 1890);
+    CHECK_EQ_INT(Opna_Time(f.chip), 1664);
+    Opna_AdvanceTo(f.chip, 2000);
+    Opna_Reset(f.chip);
+    CHECK_EQ_INT(Opna_Time(f.chip), 0);
+    Opna_Write(f.chip, 7, 0x3f);
+    Opna_Write(f.chip, 8, 15);
+    Opna_Render(f.chip, &mixed, 1);
+    CHECK(memcmp(&first, &mixed, sizeof(first)) == 0);
+    Arena_Free(&f.arena);
+}
+
+TEST(partial_slices_preserve_timer_writes_and_all_bus_integrals)
+{
+    FIXTURE whole;
+    FIXTURE partial;
+    M_Init(&whole);
+    M_Init(&partial);
+    whole.synthesize = true;
+    partial.synthesize = true;
+    M_Fm(whole.chip, 0, 0xc0);
+    M_Fm(partial.chip, 0, 0xc0);
+    Opna_Write(whole.chip, 7, 0x3f);
+    Opna_Write(partial.chip, 7, 0x3f);
+    M_Timers(whole.chip);
+    M_Timers(partial.chip);
+    OPNA_FRAME expected[1024];
+    OPNA_FRAME actual[1024];
+    Opna_Render(whole.chip, expected, ARRAY_SIZE(expected));
+    for (size_t frame = 0; frame < ARRAY_SIZE(actual); frame++) {
+        const uint64_t start = frame * 832;
+        Opna_AdvanceTo(partial.chip, start);
+        Opna_AdvanceTo(partial.chip, start + 1);
+        Opna_AdvanceTo(partial.chip, start + 137);
+        Opna_AdvanceTo(partial.chip, start + 831);
+        Opna_Render(partial.chip, &actual[frame], 1);
+    }
+    CHECK(memcmp(expected, actual, sizeof(expected)) == 0);
+    CHECK_EQ_INT(whole.count, partial.count);
+    CHECK(
+        memcmp(
+            whole.events, partial.events, whole.count * sizeof(*whole.events))
+        == 0);
+    CHECK(
+        memcmp(
+            whole.timers, partial.timers, whole.count * sizeof(*whole.timers))
+        == 0);
+    CHECK_EQ_INT(partial.allocations, 1);
+    Arena_Free(&whole.arena);
+    Arena_Free(&partial.arena);
 }
 
 TEST(timer_callback_writes_precede_same_time_timer_b)
