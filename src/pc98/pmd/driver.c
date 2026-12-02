@@ -309,6 +309,11 @@ void Pmd_Load(PMD *const pmd, const PMD_SONG *const song)
     pmd->failed = false;
 }
 
+RESULT Pmd_LoadEffects(PMD *const pmd, const PMD_EFFECTS *const effects)
+{
+    return PmdEffect_Load(&pmd->effect, effects);
+}
+
 void Pmd_Start(PMD *const pmd)
 {
     if (pmd->failed) {

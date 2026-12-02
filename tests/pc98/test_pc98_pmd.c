@@ -13,6 +13,7 @@ typedef struct {
     ARENA arena;
     PMD *pmd;
     PMD_SONG *song;
+    const PMD_EFFECTS *effects;
 } FIXTURE;
 
 typedef struct {
@@ -102,6 +103,7 @@ static void M_InitEffectStreamBoard(
     Reader_OpenBuffer(&reader, effects, instrument + 28, nullptr);
     PMD_EFFECTS *bank;
     CHECK(Result_Ignore(PmdData_LoadEffects(&reader, allocator, &bank)));
+    fixture->effects = bank;
     Reader_Close(&reader);
     CHECK(Result_Ignore(
         Pmd_Init(bank, board, initial_timer_b, allocator, &fixture->pmd)));
@@ -252,6 +254,38 @@ TEST(measure_advances_on_timer_b_and_survives_stop_until_restart)
     CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
     Pmd_Stop(fixture.pmd);
     Arena_Free(&fixture.arena);
+}
+
+TEST(resident_effect_reload_preserves_music_timer_and_pcm_continuity)
+{
+    FIXTURE reloaded;
+    FIXTURE reference;
+    M_Init(&reloaded);
+    M_Init(&reference);
+    Pmd_Effect(reloaded.pmd, 0);
+    Pmd_Effect(reference.pmd, 0);
+    Pmd_Render(reloaded.pmd, nullptr, 1234);
+    Pmd_Render(reference.pmd, nullptr, 1234);
+    CHECK(reloaded.pmd->effect.playing);
+    const PMD before = *reloaded.pmd;
+    const uint64_t time = Opna_Time(reloaded.pmd->chip.opna);
+    CHECK(Result_Ignore(Pmd_LoadEffects(reloaded.pmd, reloaded.effects)));
+    CHECK(memcmp(&before, reloaded.pmd, sizeof(before)) == 0);
+    CHECK_EQ_INT(Opna_Time(reloaded.pmd->chip.opna), time);
+    OPNA_FRAME actual[1024];
+    OPNA_FRAME expected[1024];
+    Pmd_Render(reloaded.pmd, actual, ARRAY_SIZE(actual));
+    Pmd_Render(reference.pmd, expected, ARRAY_SIZE(expected));
+    CHECK(memcmp(actual, expected, sizeof(actual)) == 0);
+    CHECK_EQ_INT(Pmd_Measure(reloaded.pmd), Pmd_Measure(reference.pmd));
+    reloaded.pmd->failed = true;
+    reloaded.pmd->error = FAIL("Retained driver failure");
+    CHECK(Result_Ignore(Pmd_LoadEffects(reloaded.pmd, reloaded.effects)));
+    CHECK(reloaded.pmd->failed);
+    CHECK(strcmp(reloaded.pmd->error.message, "Retained driver failure") == 0);
+    Result_Ignore(reloaded.pmd->error);
+    Arena_Free(&reloaded.arena);
+    Arena_Free(&reference.arena);
 }
 
 TEST(missing_effects_fail_before_allocating_a_driver)

@@ -49,6 +49,11 @@ RESULT Pmd_Init(
 // Replaces song data without stopping playback. Stop first when changing
 // songs outside an original driver sequence that loads while playing.
 void Pmd_Load(PMD *pmd, const PMD_SONG *song);
+
+// Replaces resident EFC bytes without restarting music, effects or timers.
+// Copies the bank and retains the driver allocator for later size changes.
+RESULT Pmd_LoadEffects(PMD *pmd, const PMD_EFFECTS *effects);
+
 void Pmd_Start(PMD *pmd);
 void Pmd_Stop(PMD *pmd);
 void Pmd_Fade(PMD *pmd, int8_t speed);

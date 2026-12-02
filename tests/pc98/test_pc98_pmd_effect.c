@@ -89,6 +89,85 @@ TEST(autonomous_note_sets_voice_and_stops_after_duration)
     M_Free(&fixture);
 }
 
+TEST(bank_reload_replaces_mutations_without_restarting_an_active_note)
+{
+    const uint8_t code[] = { 0xff, 0, 0x40, 2, 0x41, 2, 0x80 };
+    FIXTURE fixture;
+    M_Init(&fixture, code, sizeof(code));
+    CHECK(Result_Ignore(PmdEffect_Play(&fixture.player, 0)));
+    CHECK(Result_Ignore(PmdEffect_Step(&fixture.player, 0, false)));
+    uint8_t bytes[512];
+    memcpy(bytes, fixture.bank->bytes, fixture.bank->size);
+    bytes[260] = 0x47;
+    PMD_EFFECTS replacement = *fixture.bank;
+    replacement.bytes = bytes;
+    fixture.player.work[260] = 0x45;
+    const PMD_EFFECT_PLAYER before = fixture.player;
+    const uint64_t time = Opna_Time(fixture.chip.opna);
+    CHECK(Result_Ignore(PmdEffect_Load(&fixture.player, &replacement)));
+    CHECK(memcmp(&before, &fixture.player, sizeof(before)) == 0);
+    CHECK_EQ_INT(fixture.player.work[260], 0x47);
+    CHECK_EQ_INT(Opna_Time(fixture.chip.opna), time);
+    CHECK(Result_Ignore(PmdEffect_Step(&fixture.player, 0, false)));
+    CHECK(Result_Ignore(PmdEffect_Step(&fixture.player, 0, false)));
+    CHECK_EQ_INT(fixture.player.channel.pitch.note, 0x47);
+    M_Free(&fixture);
+}
+
+TEST(bank_reload_grows_and_shrinks_with_matching_allocator_sizes)
+{
+    const uint8_t code[] = { 0xff, 0, 0x40, 255, 0x80 };
+    FIXTURE fixture;
+    M_Init(&fixture, code, sizeof(code));
+    CHECK(Result_Ignore(PmdEffect_Play(&fixture.player, 0)));
+    CHECK(Result_Ignore(PmdEffect_Step(&fixture.player, 0, false)));
+    fixture.allocator.allocations_left = -1;
+    const size_t initial_bytes = fixture.allocator.live_bytes;
+    uint8_t bytes[512];
+    memcpy(bytes, fixture.bank->bytes, fixture.bank->size - 2);
+    memset(bytes + fixture.bank->size - 2, 0, 26);
+    bytes[fixture.bank->size - 2] = 1;
+    M_Word(bytes + fixture.bank->size + 24, 0xff00);
+    PMD_EFFECTS larger = *fixture.bank;
+    larger.bytes = bytes;
+    larger.size += 26;
+    larger.instrument_count++;
+    for (size_t i = 0; i < 3; i++) {
+        PMD_EFFECT_PLAYER before = fixture.player;
+        CHECK(Result_Ignore(PmdEffect_Load(&fixture.player, &larger)));
+        CHECK_EQ_INT(fixture.allocator.live_bytes, initial_bytes + 26);
+        before.work = fixture.player.work;
+        before.work_size = larger.size;
+        CHECK(memcmp(&before, &fixture.player, sizeof(before)) == 0);
+        CHECK(Result_Ignore(PmdEffect_Load(&fixture.player, fixture.bank)));
+        CHECK_EQ_INT(fixture.allocator.live_bytes, initial_bytes);
+        CHECK_EQ_INT(fixture.allocator.size_errors, 0);
+    }
+    const PMD_EFFECT_PLAYER before = fixture.player;
+    larger.size = 1;
+    CHECK(!Result_Ignore(PmdEffect_Load(&fixture.player, &larger)));
+    CHECK(!Result_Ignore(PmdEffect_Load(&fixture.player, nullptr)));
+    CHECK(memcmp(&before, &fixture.player, sizeof(before)) == 0);
+    M_Free(&fixture);
+}
+
+TEST(initial_and_same_size_loads_work_with_an_allocate_only_allocator)
+{
+    const uint8_t code[] = { 0x40, 4, 0x80 };
+    FIXTURE fixture;
+    M_Init(&fixture, code, sizeof(code));
+    ALLOCATOR allocator = fixture.allocator.allocator;
+    allocator.realloc = nullptr;
+    fixture.allocator.allocations_left = -1;
+    PMD_EFFECT_PLAYER player;
+    CHECK(Result_Ignore(
+        PmdEffect_Init(&player, fixture.bank, &allocator, &fixture.chip, 2)));
+    fixture.allocator.allocations_left = 0;
+    CHECK(Result_Ignore(PmdEffect_Load(&player, fixture.bank)));
+    Allocator_Free(&allocator, player.work, player.work_size);
+    M_Free(&fixture);
+}
+
 TEST(tied_note_retains_keys_and_advances_pitch)
 {
     const uint8_t code[] = { 0xff, 0, 0x40, 1, 0xfb, 0x41, 1, 0x80 };
