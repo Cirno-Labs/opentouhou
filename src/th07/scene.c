@@ -3,7 +3,7 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
-#include "th07/screens/ending/screen.h"
+#include "th07/screens/ending.h"
 #include "th07/screens/music/screen.h"
 #include "th07/screens/result/screen.h"
 #include "th07/screens/title.h"
