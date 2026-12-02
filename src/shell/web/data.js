@@ -39,10 +39,9 @@ const GameData = (() => {
     }));
   }
 
-  function fromFile(file, game) {
-    const allowed = game === 'th01' ? /\.(zip|hdi)$/i : /\.zip$/i;
-    if (!file || !allowed.test(file.name)) {
-      throw new Error(game === 'th01' ? 'Choose a ZIP or HDI file.' : 'Choose a ZIP file.');
+  function fromFile(file) {
+    if (!file || !/\.(zip|hdi)$/i.test(file.name)) {
+      throw new Error('Choose a ZIP or HDI file.');
     }
     return file;
   }
