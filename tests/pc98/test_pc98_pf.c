@@ -137,7 +137,7 @@ TEST(contents_use_the_key_of_the_archive)
     }
 }
 
-TEST(key_12_archives_xor_their_contents_with_0x12)
+TEST(th02_archives_xor_their_contents_with_0x12)
 {
     uint8_t bytes[M_ARCHIVE_SIZE] = {};
     const uint8_t packed[] = { 'a', 'a', 2, 'b' };
@@ -152,10 +152,10 @@ TEST(key_12_archives_xor_their_contents_with_0x12)
         bytes[i] ^= 0x76 ^ 0x12;
     }
     READER reader;
-    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), "key12.pf");
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), "th02.pf");
     VFS_SOURCE *source;
     const bool loaded = Result_Ignore(
-        Pf_Open(&reader, PF_KEY_12, "key12.pf", &g_HeapAllocator, &source));
+        Pf_Open(&reader, PF_TH02, "th02.pf", &g_HeapAllocator, &source));
     CHECK(loaded);
     if (loaded) {
         VFS *const vfs = Vfs_Create(&g_HeapAllocator);
@@ -465,4 +465,134 @@ TEST(the_original_seek_counter_limits_lookup_to_254_entries)
         source->funcs->close(source);
     }
     Mem_Free(bytes);
+}
+
+static void M_Th03(
+    uint8_t bytes[128], const char *const name, const uint16_t size,
+    const uint8_t *const packed, const uint16_t packed_size,
+    const bool compressed, const uint8_t member_key)
+{
+    memset(bytes, 0, 128);
+    bytes[0] = 64;
+    bytes[4] = 1;
+    bytes[6] = 0x73;
+    bytes[16] = compressed ? 0x95 : 0x88;
+    bytes[17] = compressed ? 0x95 : 0xf3;
+    bytes[18] = member_key;
+    memcpy(bytes + 19, name, strlen(name));
+    bytes[32] = (uint8_t)packed_size;
+    bytes[33] = (uint8_t)(packed_size >> 8);
+    bytes[34] = (uint8_t)size;
+    bytes[35] = (uint8_t)(size >> 8);
+    bytes[36] = 80;
+    uint8_t key = 0x73;
+    for (size_t i = 16; i < 80; i++) {
+        const uint8_t plain = bytes[i];
+        bytes[i] ^= key;
+        key = (uint8_t)(key - plain);
+    }
+    for (size_t i = 0; i < packed_size; i++) {
+        bytes[80 + i] = packed[i] ^ member_key;
+    }
+}
+
+static RESULT M_OpenTh03(
+    const uint8_t *const bytes, const size_t size,
+    const ALLOCATOR *const allocator, VFS_SOURCE **const source)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, "synthetic-th03.pf");
+    return Pf_Open(&reader, PF_TH03, "synthetic-th03.pf", allocator, source);
+}
+
+TEST(th03_rolling_directory_and_per_member_keys_decode_cp932_names)
+{
+    for (uint8_t key = 0; key < 3; key++) {
+        uint8_t bytes[128];
+        M_Th03(
+            bytes, "\x82\xa0.TXT", 4, (const uint8_t *)"raw!", 4, false,
+            key * 77);
+        TEST_ALLOCATOR allocator;
+        TestAllocator_Init(&allocator);
+        VFS_SOURCE *source;
+        CHECK(Result_Ignore(
+            M_OpenTh03(bytes, sizeof(bytes), &allocator.allocator, &source)));
+        if (source == nullptr) {
+            return;
+        }
+        CHECK(source->funcs->write == nullptr);
+        VFS *const files = Vfs_Create(&g_HeapAllocator);
+        Vfs_MountSource(files, "", source, 0);
+        M_CheckContent(files, "あ.txt", "raw!", 4);
+        Vfs_Destroy(files);
+        CHECK_EQ_INT(allocator.live_blocks, 0);
+    }
+}
+
+TEST(th03_final_run_can_exceed_logical_length_by_exactly_one)
+{
+    const uint8_t packed[] = { 'A', 'A', 3 };
+    uint8_t bytes[128];
+    M_Th03(bytes, "RLE.TXT", 4, packed, sizeof(packed), true, 0xa5);
+    VFS_SOURCE *source;
+    CHECK(Result_Ignore(
+        M_OpenTh03(bytes, sizeof(bytes), &g_HeapAllocator, &source)));
+    if (source == nullptr) {
+        return;
+    }
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(files, "", source, 0);
+    M_CheckContent(files, "rle.txt", "AAAA", 4);
+    Vfs_Destroy(files);
+}
+
+TEST(th03_bad_directories_fail_and_release_owned_allocations)
+{
+    for (size_t kind = 0; kind < 5; kind++) {
+        uint8_t bytes[128];
+        M_Th03(
+            bytes, kind == 4 ? "../bad" : "RAW.TXT", 4, (const uint8_t *)"raw!",
+            4, false, 0xa5);
+        size_t size = sizeof(bytes);
+        if (kind == 0) {
+            bytes[0] = 63;
+        } else if (kind == 1) {
+            bytes[7] = 1;
+        } else if (kind == 2) {
+            size = 79;
+        } else if (kind == 3) {
+            bytes[79] ^= 1;
+        }
+        TEST_ALLOCATOR allocator;
+        TestAllocator_Init(&allocator);
+        VFS_SOURCE *source;
+        CHECK(!Result_Ignore(
+            M_OpenTh03(bytes, size, &allocator.allocator, &source)));
+        CHECK(source == nullptr);
+        CHECK_EQ_INT(allocator.live_blocks, 0);
+    }
+}
+
+TEST(th03_truncated_or_excess_rle_is_rejected_on_open)
+{
+    const uint8_t payloads[3][3] = { { 'A', 'A', 0 },
+                                     { 'A', 'A', 5 },
+                                     { 'A', 'A', 0 } };
+    const uint16_t lengths[] = { 2, 3, 3 };
+    for (size_t i = 0; i < 3; i++) {
+        uint8_t bytes[128];
+        M_Th03(bytes, "BAD.TXT", 4, payloads[i], lengths[i], true, 0x12);
+        VFS_SOURCE *source;
+        CHECK(Result_Ignore(
+            M_OpenTh03(bytes, sizeof(bytes), &g_HeapAllocator, &source)));
+        if (source == nullptr) {
+            return;
+        }
+        VFS *const files = Vfs_Create(&g_HeapAllocator);
+        Vfs_MountSource(files, "", source, 0);
+        READER reader;
+        CHECK(
+            !Result_Ignore(Vfs_Open(files, "bad.txt", VFS_IN_MEMORY, &reader)));
+        Vfs_Destroy(files);
+    }
 }
