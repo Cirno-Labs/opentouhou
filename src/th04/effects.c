@@ -1,0 +1,127 @@
+#include "th04/effects.h"
+
+#include "th04/background.h"
+#include "th04/display/draw.h"
+#include "th04/display/video.h"
+
+#include "core/base/utils.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+static EFFECTS m_Effects;
+
+static const CLIP m_Clip = { 32, 16, 415, 383 };
+
+const EFFECTS *const g_Effects = &m_Effects;
+
+void Effects_Init(void)
+{
+    memset(&m_Effects, 0, sizeof(m_Effects));
+    Effects_ResetStage();
+}
+
+void Effects_ResetStage(void)
+{
+    memset(m_Effects.circles, 0, sizeof(m_Effects.circles));
+    m_Effects.circle_color = 13;
+    m_Effects.shake.x = 0;
+    m_Effects.shake.y = 0;
+}
+
+void Effects_Shutdown(void)
+{
+    memset(&m_Effects, 0, sizeof(m_Effects));
+}
+
+void Effects_AddCircle(const MATH16_VECTOR center, const bool growing)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Effects.circles); i++) {
+        EFFECT_CIRCLE *const circle = &m_Effects.circles[i];
+        if (circle->flag != CIRCLE_FREE) {
+            continue;
+        }
+        circle->flag = CIRCLE_ALIVE;
+        circle->age = 0;
+        circle->center = (MATH16_VECTOR) {
+            Math16_Wrap(center.x / 16 + 32),
+            Math16_Wrap(center.y / 16 + 16),
+        };
+        circle->radius = growing ? 4 : 132;
+        circle->delta = growing ? 8 : -8;
+        return;
+    }
+}
+
+void Effects_SetCircleColor(const uint8_t color)
+{
+    m_Effects.circle_color = color;
+}
+
+void Effects_UpdateCircles(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Effects.circles); i++) {
+        EFFECT_CIRCLE *const circle = &m_Effects.circles[i];
+        if (circle->flag == CIRCLE_REMOVE) {
+            circle->flag = CIRCLE_FREE;
+        }
+        if (circle->flag != CIRCLE_ALIVE) {
+            continue;
+        }
+        circle->radius = Math16_Wrap(circle->radius + circle->delta);
+        circle->age++;
+        if (circle->age > 16) {
+            circle->flag = CIRCLE_REMOVE;
+        }
+    }
+}
+
+void Effects_DrawCircles(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Effects.circles); i++) {
+        const EFFECT_CIRCLE *const circle = &m_Effects.circles[i];
+        if (circle->flag == CIRCLE_ALIVE) {
+            Draw_Circle(
+                &m_Clip, circle->center, (uint16_t)circle->radius,
+                m_Effects.circle_color);
+        }
+    }
+}
+
+void Effects_StartShake(const int16_t frames)
+{
+    m_Effects.shake_time = frames;
+}
+
+void Effects_SetShakeOffset(const MATH16_VECTOR offset)
+{
+    m_Effects.shake = offset;
+}
+
+void Effects_ApplyShake(const uint32_t frame)
+{
+    if (m_Effects.shake_time != 0) {
+        m_Effects.shake.x = (frame & 1) == 0 ? -2 : 2;
+        m_Effects.shake.y = (frame & 3) <= 1 ? -2 : 2;
+        m_Effects.shake_time = Math16_Wrap(m_Effects.shake_time - 1);
+    }
+    const int32_t x = m_Effects.shake.x;
+    const int32_t y = m_Effects.shake.y;
+    if (x != 0 || y != 0) {
+        m_Effects.redraw_time = 2;
+    }
+    const uint8_t page = g_Video->drawing_page;
+    if (x != 0 && abs(x) < 384) {
+        Video_CopyRect(
+            page, 32 + MAX(-x, 0), 0, 384 - abs(x), 400, 32 + MAX(x, 0), 0);
+    }
+    if (y != 0 && abs(y) < 400) {
+        Video_CopyRect(page, 32, MAX(-y, 0), 384, 400 - abs(y), 32, MAX(y, 0));
+    }
+    if (m_Effects.redraw_time != 0) {
+        m_Effects.redraw_time--;
+        Background_InvalidateAll();
+        m_Effects.shake.x = 0;
+        m_Effects.shake.y = 0;
+    }
+}
