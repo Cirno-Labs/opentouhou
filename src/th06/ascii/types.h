@@ -1,13 +1,13 @@
 #pragma once
 
 #include "th06/anm.h"
+#include "th06/screens/pause.h"
 
 #include <stdint.h>
 
 #define ASCII_STRING_COUNT 0x100
 #define ASCII_POPUP_COUNT 0x203
 #define ASCII_NORMAL_POPUP_COUNT 0x200
-#define ASCII_MENU_SPRITE_COUNT 6
 
 typedef struct {
     char *text;
@@ -18,13 +18,6 @@ typedef struct {
     bool highlight;
     bool in_arena;
 } ASCII_STRING;
-
-typedef struct {
-    int32_t state;
-    int32_t state_frames;
-    ANM_VM sprites[ASCII_MENU_SPRITE_COUNT];
-    ANM_VM background;
-} PAUSE_MENU;
 
 typedef struct {
     uint8_t digits[10];

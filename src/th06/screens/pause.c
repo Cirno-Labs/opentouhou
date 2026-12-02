@@ -1,4 +1,4 @@
-#include "th06/ascii/pause_menu.h"
+#include "th06/screens/pause.h"
 
 #include "th06/ascii/text.h"
 #include "th06/game.h"
@@ -13,7 +13,7 @@
 // The pause menu shows a title, resume and quit, then a question, yes and
 // no. The continue menu shows two lines, yes and no, and then draws the
 // number of continues left in sprite 4.
-#define M_PAUSE_SPRITE_COUNT ASCII_MENU_SPRITE_COUNT
+#define M_PAUSE_SPRITE_COUNT PAUSE_SPRITE_COUNT
 #define M_PAUSE_MAIN_COUNT 3
 #define M_PAUSE_RESUME_SPRITE 1
 #define M_PAUSE_YES_SPRITE 4
@@ -197,7 +197,7 @@ static void M_ClosePause(PAUSE_MENU *const menu, const bool quit)
     M_Hide(menu->sprites, M_PAUSE_SPRITE_COUNT);
 }
 
-void PauseMenu_Update(PAUSE_MENU *const menu)
+void Pause_Update(PAUSE_MENU *const menu)
 {
     if (Buttons_Pressed(BUTTONS_MASK_menu)) {
         menu->state = M_PAUSE_RESUMING;
@@ -243,13 +243,13 @@ void PauseMenu_Update(PAUSE_MENU *const menu)
     menu->state_frames++;
 }
 
-void PauseMenu_DrawPauseMenu(PAUSE_MENU *const menu)
+void Pause_DrawPauseMenu(PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.paused != 0) {
         M_SetViewport();
         ANM_DRAW draw = Anm_ScreenDraw();
         draw.interpolate = true;
-        draw.part = ASCII_MENU_SPRITE_COUNT;
+        draw.part = PAUSE_SPRITE_COUNT;
         draw.view =
             Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
         if (g_AsciiText.capture_background && menu->state != M_PAUSE_OPEN) {
@@ -257,7 +257,7 @@ void PauseMenu_DrawPauseMenu(PAUSE_MENU *const menu)
             background.z_write_off = true;
             Anm_DrawUnrotated(&background, &draw);
         }
-        for (int32_t i = 0; i < ASCII_MENU_SPRITE_COUNT; i++) {
+        for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
             if (menu->sprites[i].shown) {
                 draw.part = (uint32_t)i;
                 Anm_DrawUnrotated(&menu->sprites[i], &draw);
@@ -349,7 +349,7 @@ static void M_Continue(PAUSE_MENU *const menu)
     g_GameManager.score.next_extend = 0;
 }
 
-void PauseMenu_UpdateContinueMenu(PAUSE_MENU *const menu)
+void Pause_UpdateContinueMenu(PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.in_practice) {
         g_GameManager.mode.in_continue_menu = false;
@@ -405,13 +405,13 @@ void PauseMenu_UpdateContinueMenu(PAUSE_MENU *const menu)
     menu->state_frames++;
 }
 
-void PauseMenu_DrawContinueMenu(PAUSE_MENU *const menu)
+void Pause_DrawContinueMenu(PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.in_continue_menu) {
         M_SetViewport();
         ANM_DRAW draw = Anm_ScreenDraw();
         draw.interpolate = true;
-        draw.part = ASCII_MENU_SPRITE_COUNT;
+        draw.part = PAUSE_SPRITE_COUNT;
         draw.view =
             Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
         if (g_AsciiText.capture_background
