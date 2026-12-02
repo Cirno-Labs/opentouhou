@@ -15,8 +15,6 @@
 
 #include <string.h>
 
-RNG g_Rng;
-
 static uint8_t *M_TakeBuffer(WRITER *const writer, size_t *const size)
 {
     uint8_t *const data = Writer_TakeBuffer(writer, size);

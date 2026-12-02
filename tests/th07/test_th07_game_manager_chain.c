@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "th07/ascii.h"
 #include "th07/ecl.h"
 #include "th07/effect.h"
@@ -18,16 +19,8 @@
 
 #include <string.h>
 
-RNG g_Rng;
-float g_GameSpeed;
-STAGE g_Stage;
-SETTINGS g_Settings;
-PLAYER g_Player;
-GUI g_Gui;
-
 static char m_SongPath[] = "bgm/th07_02.mid";
 
-static SCENE m_Scene;
 static char m_Events[128];
 static int32_t m_EventCount;
 static char m_Fail;
@@ -37,13 +30,6 @@ static int32_t m_StageGenerated;
 static uint16_t m_StageSeed;
 static int32_t m_ReplayGenerated;
 static uint16_t m_ReplaySeed;
-static int32_t m_BulletCount;
-static bool m_MsgRunning;
-static int32_t m_FadeFrames;
-static float m_MusicFade;
-static int32_t m_PlayTimeAdds;
-static int32_t m_PlayTimeRestarts;
-static int32_t m_PlayTimeStops;
 static int32_t m_AfterCalls;
 static CHAIN_ELEM m_AfterElem;
 
@@ -59,100 +45,90 @@ static RESULT M_Register(const char event)
     return m_Fail == event ? FAIL("test setup failure") : OK;
 }
 
-SCENE Scene_GetRequested(void)
-{
-    return m_Scene;
-}
-
-void Scene_Request(const SCENE scene)
-{
-    m_Scene = scene;
-}
-
-RESULT Player_Register(void)
+static RESULT M_PlayerRegister(void)
 {
     m_PlayerGenerated = g_Rng.generated;
     return M_Register('P');
 }
 
-RESULT Stage_Register(void)
+static RESULT M_StageRegister(void)
 {
     m_StageGenerated = g_Rng.generated;
     m_StageSeed = g_Rng.seed;
     return M_Register('S');
 }
 
-RESULT Bullet_Register(void)
+static RESULT M_BulletRegister(void)
 {
     return M_Register('B');
 }
 
-RESULT Enemy_Register(void)
+static RESULT M_EnemyRegister(void)
 {
     return M_Register('E');
 }
 
-RESULT Ecl_Load(void)
+static RESULT M_EclLoad(void)
 {
     return M_Register('L');
 }
 
-RESULT Effect_Register(void)
+static RESULT M_EffectRegister(void)
 {
     return M_Register('F');
 }
 
-RESULT Gui_Register(void)
+static RESULT M_GuiRegister(void)
 {
     return M_Register('G');
 }
 
-void Stage_Remove(void)
+static void M_StageRemove(void)
 {
     M_Event('s');
 }
 
-void Bullet_Remove(void)
+static void M_BulletRemove(void)
 {
     M_Event('b');
 }
 
-void Player_Remove(void)
+static void M_PlayerRemove(void)
 {
     M_Event('p');
 }
 
-void Enemy_Remove(void)
+static void M_EnemyRemove(void)
 {
     M_Event('e');
 }
 
-void Ecl_Release(void)
+static void M_EclRelease(void)
 {
     M_Event('l');
 }
 
-void Effect_Remove(void)
+static void M_EffectRemove(void)
 {
     M_Event('f');
 }
 
-void Gui_Remove(void)
+static void M_GuiRemove(void)
 {
     M_Event('g');
 }
 
-void Replay_EndStage(void)
+static void M_ReplayEndStage(void)
 {
     M_Event('r');
 }
 
-void Ascii_Initialize(void)
+static void M_AsciiInitialize(void)
 {
     M_Event('A');
 }
 
-RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
+static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
 {
     M_Event(mode == REPLAY_PLAY ? 'R' : 'W');
     if (mode == REPLAY_PLAY) {
@@ -166,73 +142,52 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     return m_ReplayFails ? FAIL("test replay failure") : OK;
 }
 
-void ResultScreen_SaveScore(void)
+static void M_SaveScore(void)
 {
     M_Event('D');
 }
 
-void ResultScreen_LoadGameRecords(void)
+static void M_LoadGameRecords(void)
 {
     M_Event('H');
     g_GameManager.score.high = 1234567;
     g_GameManager.score.high_continues = 2;
 }
 
-void PlayTime_Add(void)
-{
-    m_PlayTimeAdds++;
-}
-
-void PlayTime_Restart(void)
-{
-    m_PlayTimeRestarts++;
-}
-
-void PlayTime_Stop(void)
-{
-    m_PlayTimeStops++;
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return m_MsgRunning;
-}
-
-int32_t Bullet_Count(void)
-{
-    return m_BulletCount;
-}
-
-void ScreenEffect_FadeOut(const int32_t duration, const uint32_t color)
-{
-    m_FadeFrames = duration;
-    CHECK_EQ_INT(color, 0);
-}
-
-void Sound_Queue(const int32_t sound)
+static void M_QueueSound(const int32_t sound)
 {
     M_Event(sound == SOUND_PAUSE ? 'Q' : '?');
 }
 
-void Sound_PlayMusic(const char *const path)
+static void M_PlayMusic(const char *const path)
 {
     CHECK_EQ_STR(path, m_SongPath);
     M_Event('M');
 }
 
-void Sound_StopMusic(void)
+static void M_StopMusic(void)
 {
     M_Event('m');
 }
 
-void Sound_PauseMusic(void)
+static void M_PauseMusic(void)
 {
     M_Event('Z');
 }
 
-void Sound_FadeOutMusic(const float seconds)
+// Checks that every fade out is to black, and returns the frames of the
+// last one, or 0.
+static int32_t M_FadeFrames(void)
 {
-    m_MusicFade = seconds;
+    int32_t frames = 0;
+    for (int32_t i = 0; i < fake_ScreenEffect.call_count; i++) {
+        const FAKE_SCREEN_CALL *const call = &fake_ScreenEffect.calls[i];
+        if (call->kind == FAKE_FADE_OUT) {
+            CHECK_EQ_INT(call->color, 0);
+            frames = call->duration;
+        }
+    }
+    return frames;
 }
 
 static CHAIN_STATUS M_After(void *const arg)
@@ -254,22 +209,53 @@ static void M_Setup(void)
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.shot_type.bombs = 3.0f;
     memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_Ascii, 0, sizeof(fake_Ascii));
+    memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_EclFile, 0, sizeof(fake_EclFile));
+    memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_Enemy, 0, sizeof(fake_Enemy));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_PlayTime, 0, sizeof(fake_PlayTime));
+    memset(&fake_Replay, 0, sizeof(fake_Replay));
+    memset(&fake_ResultRecords, 0, sizeof(fake_ResultRecords));
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
+    memset(&fake_Sound, 0, sizeof(fake_Sound));
+    memset(&fake_Stage, 0, sizeof(fake_Stage));
+    fake_Ascii.on_initialize = M_AsciiInitialize;
+    fake_Bullet.on_register = M_BulletRegister;
+    fake_Bullet.on_remove = M_BulletRemove;
+    fake_EclFile.on_load = M_EclLoad;
+    fake_EclFile.on_release = M_EclRelease;
+    fake_Effect.on_register = M_EffectRegister;
+    fake_Effect.on_remove = M_EffectRemove;
+    fake_Enemy.on_register = M_EnemyRegister;
+    fake_Enemy.on_remove = M_EnemyRemove;
+    fake_Gui.on_register = M_GuiRegister;
+    fake_Gui.on_remove = M_GuiRemove;
+    fake_Player.on_register = M_PlayerRegister;
+    fake_Player.on_remove = M_PlayerRemove;
+    fake_Replay.on_register = M_ReplayRegister;
+    fake_Replay.on_end_stage = M_ReplayEndStage;
+    fake_ResultRecords.on_load_game_records = M_LoadGameRecords;
+    fake_ResultRecords.on_save_score = M_SaveScore;
+    fake_Scene.follow_requests = true;
+    fake_Sound.on_queue = M_QueueSound;
+    fake_Sound.on_play_music = M_PlayMusic;
+    fake_Sound.on_stop_music = M_StopMusic;
+    fake_Sound.on_pause_music = M_PauseMusic;
+    fake_Stage.on_register = M_StageRegister;
+    fake_Stage.on_remove = M_StageRemove;
     g_GameManager.run.difficulty = 1;
     g_GameManager.run.character = 1;
     g_GameManager.run.shot_type = 1;
     strcpy(g_GameManager.mode.replay_path, "replay/test.rpy");
-    m_Scene = SCENE_GAMEPLAY;
+    fake_Scene.requested = SCENE_GAMEPLAY;
     m_EventCount = 0;
     m_Events[0] = '\0';
     m_Fail = '\0';
     m_ReplayFails = false;
-    m_BulletCount = 0;
-    m_MsgRunning = false;
-    m_FadeFrames = 0;
-    m_MusicFade = 0.0f;
-    m_PlayTimeAdds = 0;
-    m_PlayTimeRestarts = 0;
-    m_PlayTimeStops = 0;
     m_AfterCalls = 0;
     g_Stage.data.song_paths[0] = m_SongPath;
 }
@@ -307,7 +293,7 @@ TEST(new_game_registers_in_original_order)
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PDHSBELFGWMA");
     CHECK(g_GameSpeed == 1.0f);
-    CHECK_EQ_INT(m_PlayTimeRestarts, 1);
+    CHECK_EQ_INT(fake_PlayTime.restarts, 1);
     CHECK_EQ_INT(g_GameManager.run.stage, 1);
     CHECK_EQ_INT(g_GameManager.run.shot_index, 3);
     CHECK(g_GameManager.mode.playing);
@@ -364,7 +350,7 @@ TEST(a_failed_replay_returns_to_the_title)
     g_GameManager.mode.in_replay = true;
     m_ReplayFails = true;
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(m_Scene, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.requested, SCENE_TITLE);
 }
 
 TEST(new_game_sets_the_starting_counts)
@@ -461,7 +447,7 @@ TEST(a_practice_takes_its_high_score_and_counts_its_play)
 TEST(new_game_counts_the_play_retry_and_practice)
 {
     M_Setup();
-    m_Scene = SCENE_RETRY;
+    fake_Scene.requested = SCENE_RETRY;
     g_GameManager.mode.in_practice = true;
     g_GameManager.records.play_stats.counts[6].plays[4] = 999999;
     CHECK(Result_Ignore(GameManager_Register()));
@@ -495,7 +481,7 @@ TEST(slow_mode_and_replays_count_no_play)
 TEST(a_next_stage_keeps_the_game)
 {
     M_Setup();
-    m_Scene = SCENE_NEXT_STAGE;
+    fake_Scene.requested = SCENE_NEXT_STAGE;
     g_GameManager.run.stage = 2;
     g_GameManager.score.value = 4321;
     g_GameManager.score.step = 9;
@@ -519,7 +505,7 @@ TEST(a_next_stage_keeps_the_game)
 TEST(stage_6_stops_the_music)
 {
     M_Setup();
-    m_Scene = SCENE_NEXT_STAGE;
+    fake_Scene.requested = SCENE_NEXT_STAGE;
     g_GameManager.run.stage = 5;
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PSBELFGWmA");
@@ -528,7 +514,7 @@ TEST(stage_6_stops_the_music)
 TEST(a_stage_records_the_stages_cleared)
 {
     M_Setup();
-    m_Scene = SCENE_NEXT_STAGE;
+    fake_Scene.requested = SCENE_NEXT_STAGE;
     g_GameManager.run.stage = 3;
     g_GameManager.stats.continues_used = 1;
     CHECK(Result_Ignore(GameManager_Register()));
@@ -623,8 +609,8 @@ TEST(remove_caps_the_score_and_shows_it_in_full)
     CHECK_EQ_INT(g_GameManager.score.value, 999999999);
     CHECK_EQ_INT(g_GameManager.score.shown, 999999999);
     CHECK(!g_GameManager.mode.playing);
-    CHECK_EQ_INT(m_PlayTimeAdds, 1);
-    CHECK_EQ_INT(m_PlayTimeStops, 1);
+    CHECK_EQ_INT(fake_PlayTime.adds, 1);
+    CHECK_EQ_INT(fake_PlayTime.stops, 1);
     CHECK_EQ_INT(g_GameManager.run.stage_frames, 0);
 }
 
@@ -634,8 +620,8 @@ TEST(a_replay_adds_no_play_time)
     g_GameManager.mode.in_replay = true;
     M_Start();
     GameManager_Remove();
-    CHECK_EQ_INT(m_PlayTimeAdds, 0);
-    CHECK_EQ_INT(m_PlayTimeStops, 1);
+    CHECK_EQ_INT(fake_PlayTime.adds, 0);
+    CHECK_EQ_INT(fake_PlayTime.stops, 1);
 }
 
 TEST(the_menu_button_pauses_and_puts_the_play_area_back)
@@ -651,7 +637,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     CHECK(g_GameManager.camera.viewport.x == 32.0f);
     CHECK(g_GameManager.camera.viewport.max_z == 1.0f);
     CHECK_EQ_STR(m_Events, "ZQ");
-    CHECK_EQ_INT(m_PlayTimeAdds, 1);
+    CHECK_EQ_INT(fake_PlayTime.adds, 1);
     CHECK(!g_GameManager.mode.playing);
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_GameManager.run.stage_frames, 0);
@@ -662,7 +648,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
 TEST(stage_6_pauses_without_the_music_early)
 {
     M_Setup();
-    m_Scene = SCENE_NEXT_STAGE;
+    fake_Scene.requested = SCENE_NEXT_STAGE;
     g_GameManager.run.stage = 5;
     M_Start();
     g_Gui.frames = 299;
@@ -710,14 +696,14 @@ TEST(a_demo_fades_out_and_returns_by_its_index)
         M_Start();
         g_GameManager.mode.demo_frames = fades[index] - 1;
         Chain_RunCalc();
-        CHECK_EQ_INT(m_FadeFrames, 120);
-        CHECK(m_MusicFade == 3.0f);
+        CHECK_EQ_INT(M_FadeFrames(), 120);
+        CHECK(fake_Sound.music_fade == 3.0f);
         g_GameManager.mode.demo_frames = fades[index] + 118;
         Chain_RunCalc();
-        CHECK_EQ_INT(m_Scene, SCENE_GAMEPLAY);
+        CHECK_EQ_INT(fake_Scene.requested, SCENE_GAMEPLAY);
         CHECK_EQ_INT(m_AfterCalls, 2);
         Chain_RunCalc();
-        CHECK_EQ_INT(m_Scene, SCENE_TITLE);
+        CHECK_EQ_INT(fake_Scene.requested, SCENE_TITLE);
         CHECK_EQ_INT(m_AfterCalls, 2);
     }
 }
@@ -729,7 +715,7 @@ TEST(any_button_ends_a_demo)
     M_Start();
     g_Buttons.word = 0x100;
     Chain_RunCalc();
-    CHECK_EQ_INT(m_Scene, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.requested, SCENE_TITLE);
     CHECK_EQ_INT(g_GameManager.mode.demo_frames, 1);
 }
 
@@ -766,7 +752,7 @@ TEST(slow_playback_drops_nothing_during_dialogue)
     M_Setup();
     g_GameManager.mode.in_replay = true;
     g_GameManager.mode.replay_speed = 1;
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     M_Start();
     g_GameManager.mode.replay_fps = 10;
     for (int32_t i = 0; i < 6; i++) {
@@ -782,7 +768,7 @@ static int32_t M_SlowModeDrops(const int32_t bullets)
     M_Setup();
     M_Start();
     g_GameManager.run.score_disabled = true;
-    m_BulletCount = bullets;
+    fake_Bullet.count = bullets;
     int32_t dropped = 0;
     for (int32_t i = 0; i < 60; i++) {
         Chain_RunCalc();
@@ -808,7 +794,7 @@ TEST(a_dropped_calc_still_counts_the_score)
     M_Setup();
     M_Start();
     g_GameManager.run.score_disabled = true;
-    m_BulletCount = 320;
+    fake_Bullet.count = 320;
     g_GameManager.mode.drop_frames = 2;
     g_GameManager.score.value = 64;
     Chain_RunCalc();

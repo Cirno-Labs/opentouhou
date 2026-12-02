@@ -1,6 +1,7 @@
 #include "tests/th07/th07_play_setup.h"
 
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -13,8 +14,6 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
-#include "th07/replay.h"
-#include "th07/scene.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -30,92 +29,8 @@
 #define M_SPRITE_OP 3
 #define M_DELETE_OP 1
 
-RNG g_Rng;
-float g_GameSpeed;
-PLAYER g_Player;
-GUI g_Gui;
-ASCII_TEXT g_AsciiText;
-
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
-
-PLAYER_CONTACT Player_CheckGraze(const VEC3 pos, const VEC3 size)
-{
-    return PLAYER_CONTACT_NONE;
-}
-
-PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
-{
-    return PLAYER_CONTACT_NONE;
-}
-
-void Player_CheckLaserHit(
-    const VEC3 pos, const VEC3 size, const VEC3 origin, const float angle,
-    const bool can_graze)
-{
-}
-
-int32_t Player_CalcDamage(
-    const VEC3 pos, const VEC3 size, bool *const hit_by_bomb)
-{
-    return 0;
-}
-
-void Player_StartBorder(void)
-{
-}
-
-void Item_Reset(void)
-{
-}
-
-void Item_Update(void)
-{
-}
-
-void Item_Draw(void)
-{
-}
-
-void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
-{
-}
-
-void Replay_MarkEvent(const REPLAY_EVENT event)
-{
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return SCENE_GAMEPLAY;
-}
-
-void Gui_StartMsg(const int32_t index)
-{
-}
-
-bool Gui_MsgHoldsTimeline(void)
-{
-    return false;
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return false;
-}
-
-void Gui_ShowBonusPopup(const int32_t bonus)
-{
-}
-
-void Gui_ShowCherryFullPopup(const int32_t cherry)
-{
-}
-
-bool Gui_IsLoadingShown(void)
-{
-    return false;
-}
 
 static void M_AddScript(
     ANM_BUILDER_ANM *const anm, const int32_t script, const int32_t sprite,
@@ -194,6 +109,17 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     memset(&g_Stage, 0, sizeof(g_Stage));
     memset(&g_Gui, 0, sizeof(g_Gui));
     memset(&g_AsciiText, 0, sizeof(g_AsciiText));
+    memset(&fake_Ascii, 0, sizeof(fake_Ascii));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_Replay, 0, sizeof(fake_Replay));
+    memset(&fake_ResultRecords, 0, sizeof(fake_ResultRecords));
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
+    fake_Player.hit = PLAYER_CONTACT_NONE;
+    fake_Player.graze = PLAYER_CONTACT_NONE;
+    fake_Scene.requested = SCENE_GAMEPLAY;
     g_GameSpeed = 1.0f;
     ASSERT(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
     ASSERT(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));

@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/replay_lzss_literals.h"
 #include "th07/enemy.h"
 #include "th07/exe_identity.h"
@@ -29,8 +30,6 @@
 #define M_CHERRY_OFFSET 54321
 #define M_PATH "replay/th7_01.rpy"
 
-RNG g_Rng;
-
 // Holds what M_Encode writes for a slot; a slot without frames is left out.
 typedef struct {
     int32_t score;
@@ -49,39 +48,15 @@ typedef struct {
 
 static uint8_t m_Image[M_MAX_SIZE];
 static uint8_t m_File[M_MAX_SIZE];
-static int32_t m_BorderStarts;
-static bool m_Dialogue;
-static bool m_Skippable;
-static bool m_Boss;
 static int32_t m_Calcs;
 static uint16_t m_SeenPlayWord;
 static CHAIN_ELEM m_ObserverElem;
-
-void Player_StartBorder(void)
-{
-    m_BorderStarts++;
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return m_Dialogue;
-}
-
-bool Gui_IsMsgSkippable(void)
-{
-    return m_Skippable;
-}
-
-bool Enemy_IsBossActive(void)
-{
-    return m_Boss;
-}
 
 static uint8_t m_Resaved[M_MAX_SIZE];
 static size_t m_ResavedSize;
 static int32_t m_Resaves;
 
-void ResultScreen_PutReplayFile(
+static void M_PutReplayFile(
     const char *const path, uint8_t *const data, const size_t size)
 {
     CHECK_EQ_STR(path, M_PATH);
@@ -215,10 +190,11 @@ static void M_SetUp(const int32_t stage)
     Chain_Release();
     Chain_Init();
     ReplayFiles_Clear();
-    m_BorderStarts = 0;
-    m_Dialogue = false;
-    m_Skippable = false;
-    m_Boss = false;
+    memset(&fake_Enemy, 0, sizeof(fake_Enemy));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_ResultSaves, 0, sizeof(fake_ResultSaves));
+    fake_ResultSaves.on_put_replay_file = M_PutReplayFile;
     m_Calcs = 0;
     m_SeenPlayWord = 0;
     m_Resaves = 0;
@@ -416,13 +392,13 @@ TEST(skippable_dialogue_restarts_the_chain_on_2_calcs_of_3)
     M_Frames(&spec.slots[1], 0, 20);
     M_Observer(10);
     M_Play(&spec);
-    m_Dialogue = true;
-    m_Skippable = true;
+    fake_Gui.msg_running = true;
+    fake_Gui.msg_skippable = true;
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 2);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 5);
-    m_Skippable = false;
+    fake_Gui.msg_skippable = false;
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 6);
     M_TearDown();
@@ -440,11 +416,11 @@ TEST(fast_playback_restarts_the_chain_on_4_calcs_of_5_without_a_boss)
     CHECK_EQ_INT(m_Calcs, 4);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 9);
-    m_Boss = true;
+    fake_Enemy.boss_active = true;
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 10);
     g_GameManager.mode.replay_speed = 1;
-    m_Boss = false;
+    fake_Enemy.boss_active = false;
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 11);
     M_TearDown();
@@ -482,7 +458,7 @@ TEST(restoring_a_stage_takes_its_state_and_the_replay_config)
     CHECK_EQ_INT(gm->stats.spell_cards_captured, 41);
     CHECK_EQ_INT(gm->run.start_lives, 4);
     CHECK(!gm->run.score_disabled);
-    CHECK_EQ_INT(m_BorderStarts, 0);
+    CHECK_EQ_INT(fake_Player.border_starts, 0);
     CHECK_EQ_INT(gm->score.value, 0);
     M_TearDown();
 }
@@ -495,7 +471,7 @@ TEST(a_full_plus_starts_the_border)
     spec.slots[1].cherry_plus = 50003;
     M_Play(&spec);
     CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 50000);
-    CHECK_EQ_INT(m_BorderStarts, 1);
+    CHECK_EQ_INT(fake_Player.border_starts, 1);
     M_TearDown();
 }
 
@@ -680,8 +656,8 @@ TEST(playback_of_a_missing_slot_or_path_fails)
     M_Frames(&spec.slots[1], 0, 4);
     M_Keep(&spec);
     CHECK(!Result_Ignore(Replay_Register(REPLAY_PLAY, M_PATH)));
-    m_Dialogue = true;
-    m_Skippable = true;
+    fake_Gui.msg_running = true;
+    fake_Gui.msg_skippable = true;
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     Replay_Discard();
     CHECK(g_Chain.calc.next == nullptr);

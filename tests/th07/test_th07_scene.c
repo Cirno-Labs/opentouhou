@@ -2,6 +2,7 @@
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/buttons.h"
@@ -34,8 +35,6 @@ static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
 static const BUTTONS_SAMPLE m_Down = { .down = true };
 static char *m_Directory;
-static int32_t m_Registers;
-static int32_t m_Removes;
 static bool m_RecordingAtRegister;
 
 static int32_t M_CalcCount(const int32_t priority)
@@ -48,19 +47,12 @@ static int32_t M_CalcCount(const int32_t priority)
     return count;
 }
 
-// Stands in for the gameplay, which needs the files of every stage module,
-// and moves to the next stage and records a replay as the real one does.
-RESULT GameManager_Register(void)
+// Moves to the next stage and records a replay as the gameplay does.
+static RESULT M_Register(void)
 {
-    m_Registers++;
     m_RecordingAtRegister = M_CalcCount(M_RECORD_PRIORITY) != 0;
     g_GameManager.run.stage++;
     return Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy");
-}
-
-void GameManager_Remove(void)
-{
-    m_Removes++;
 }
 
 static void M_SetDevice(const INPUT_DEVICE device, const BUTTONS_SAMPLE *input)
@@ -146,8 +138,7 @@ static void M_Setup(const char *const case_name)
     g_Settings.shoot_focuses = true;
     ResultScreen_OpenSaves();
     Sound_Reset();
-    m_Registers = 0;
-    m_Removes = 0;
+    fake_GameManager = (FAKE_GAME_MANAGER) { .on_register = M_Register };
     m_RecordingAtRegister = false;
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
 }
@@ -309,7 +300,7 @@ TEST(title_stays_without_a_request)
 TEST(title_goes_to_gameplay)
 {
     M_StartGameplay("gameplay", 1);
-    CHECK_EQ_INT(m_Registers, 1);
+    CHECK_EQ_INT(fake_GameManager.register_count, 1);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 1);
     M_Teardown();
@@ -390,8 +381,8 @@ TEST(next_stage_reregisters_the_game)
     Scene_Request(SCENE_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(m_Removes, 1);
-    CHECK_EQ_INT(m_Registers, 2);
+    CHECK_EQ_INT(fake_GameManager.remove_count, 1);
+    CHECK_EQ_INT(fake_GameManager.register_count, 2);
     CHECK_EQ_INT(g_GameManager.run.stage, 3);
     CHECK(m_RecordingAtRegister);
     M_Teardown();
@@ -405,7 +396,7 @@ TEST(retry_starts_a_game_from_the_first_stage)
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_GameManager.run.stage, 1);
-    CHECK_EQ_INT(m_Registers, 2);
+    CHECK_EQ_INT(fake_GameManager.register_count, 2);
     CHECK(!m_RecordingAtRegister);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 1);
     M_Teardown();
@@ -434,7 +425,7 @@ TEST(gameplay_to_title_discards_the_replay)
     Scene_Request(SCENE_TITLE);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
-    CHECK_EQ_INT(m_Removes, 1);
+    CHECK_EQ_INT(fake_GameManager.remove_count, 1);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();

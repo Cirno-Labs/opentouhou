@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -35,7 +36,6 @@
 #define M_FAN_ANGLE 0.22439948f
 #define M_START_X 192.0f
 #define M_START_Y 384.0f
-#define M_MAX_CALLS 64
 #define M_SHOOT 0x1
 #define M_BOMB 0x2
 #define M_FOCUS 0x4
@@ -45,145 +45,13 @@
 #define M_RIGHT 0x80
 #define M_EFFECT_GRAZE ((EFFECT_TYPE)(EFFECT_PARTICLE + 4))
 
-// The test links these instead of the modules they stand for. Each
-// records its calls.
-
-typedef struct {
-    EFFECT_TYPE type;
-    VEC3 pos;
-    int32_t count;
-    uint32_t color;
-} M_EFFECT_CALL;
-
-typedef struct {
-    VEC3 pos;
-    ITEM_TYPE type;
-    ITEM_STATE state;
-} M_ITEM_CALL;
-
-RNG g_Rng;
-float g_GameSpeed;
-ENEMY_MANAGER g_Enemies;
-ASCII_TEXT g_AsciiText;
-
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
-static SCENE m_Scene;
-static bool m_MsgRunning;
-static uint32_t m_Events;
-static uint32_t m_Tint;
-static int32_t m_ClearCalls;
-static int32_t m_BombCalls;
-static int32_t m_BombDraws;
-static int32_t m_CollectCalls;
-static int32_t m_DropCalls;
-static int32_t m_StartPopups;
-static int32_t m_BonusPopup;
-static M_EFFECT_CALL m_Effects[M_MAX_CALLS];
-static int32_t m_EffectCount;
-static EFFECT m_Reserved[EFFECT_RESERVED_COUNT];
-static EFFECT_TYPE m_ReservedTypes[EFFECT_RESERVED_COUNT];
-static M_ITEM_CALL m_Items[M_MAX_CALLS];
-static int32_t m_ItemCount;
-static EFFECT m_SpareEffect;
 
-SCENE Scene_GetRequested(void)
+// Starts each reserved effect turning, as the aura's script does.
+static void M_StartReserved(EFFECT *const effect)
 {
-    return m_Scene;
-}
-
-bool Gui_IsMsgRunning(void)
-{
-    return m_MsgRunning;
-}
-
-void Gui_ShowCherryFullPopup(const int32_t cherry)
-{
-}
-
-void Gui_ShowBorderStartPopup(void)
-{
-    m_StartPopups++;
-}
-
-void Gui_ShowBorderBonusPopup(const int32_t points)
-{
-    m_BonusPopup = points;
-}
-
-void Replay_MarkEvent(const REPLAY_EVENT event)
-{
-    m_Events |= event;
-}
-
-void Stage_SetTint(const uint32_t color)
-{
-    m_Tint = color;
-}
-
-void Ascii_SetSummaryInterrupt(const int16_t interrupt)
-{
-    g_AsciiText.summary.pending_interrupt = interrupt;
-    g_AsciiText.summary_interrupt = interrupt;
-}
-
-void Bullet_ClearAll(void)
-{
-    m_ClearCalls++;
-}
-
-void Bomb_Update(void)
-{
-    m_BombCalls++;
-}
-
-void Bomb_Draw(const ANM_DRAW *const draw)
-{
-    m_BombDraws++;
-}
-
-void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
-{
-    if (m_ItemCount < M_MAX_CALLS) {
-        m_Items[m_ItemCount] = (M_ITEM_CALL) { pos, type, state };
-    }
-    m_ItemCount++;
-}
-
-void Item_CollectAll(void)
-{
-    m_CollectCalls++;
-}
-
-void Item_DropPulled(void)
-{
-    m_DropCalls++;
-}
-
-EFFECT *Effect_Spawn(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t count,
-    const uint32_t color)
-{
-    if (m_EffectCount < M_MAX_CALLS) {
-        m_Effects[m_EffectCount] = (M_EFFECT_CALL) { type, pos, count, color };
-    }
-    m_EffectCount++;
-    return &m_SpareEffect;
-}
-
-EFFECT *Effect_SpawnReserved(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t slot,
-    const uint32_t color)
-{
-    EFFECT *const effect = &m_Reserved[slot];
-    *effect = (EFFECT) {};
-    Anm_InitVm(&effect->vm);
-    effect->vm.color = color;
     effect->vm.rotation_speed.z = 0.5f;
-    effect->pos = pos;
-    effect->active = true;
-    m_ReservedTypes[slot] = type;
-    return effect;
 }
 
 // Writes a player ANM file numbered from 0x400: the turning scripts, the
@@ -241,22 +109,19 @@ static void M_Reset(void)
     memset(&g_AsciiText, 0, sizeof(g_AsciiText));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameSpeed = 1.0f;
-    m_Scene = SCENE_GAMEPLAY;
-    m_MsgRunning = false;
-    m_Events = 0;
-    m_Tint = 0;
-    m_ClearCalls = 0;
-    m_BombCalls = 0;
-    m_BombDraws = 0;
-    m_CollectCalls = 0;
-    m_DropCalls = 0;
-    m_StartPopups = 0;
-    m_BonusPopup = -1;
-    m_EffectCount = 0;
-    m_ItemCount = 0;
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    memset(&fake_Replay, 0, sizeof(fake_Replay));
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    memset(&fake_Stage, 0, sizeof(fake_Stage));
+    fake_Scene.requested = SCENE_GAMEPLAY;
+    fake_Gui.border_bonus_popup = -1;
+    fake_Effect.on_spawn_reserved = M_StartReserved;
     for (int32_t i = 0; i < EFFECT_RESERVED_COUNT; i++) {
-        m_Reserved[i] = (EFFECT) {};
-        m_ReservedTypes[i] = (EFFECT_TYPE)-1;
+        fake_Effect.reserved_types[i] = (EFFECT_TYPE)-1;
     }
     Sound_Reset();
 }
@@ -361,8 +226,9 @@ static const VEC3 m_Small = { 2.0f, 2.0f, 0.0f };
 static int32_t M_CountEffects(const EFFECT_TYPE type)
 {
     int32_t count = 0;
-    for (int32_t i = 0; i < m_EffectCount && i < M_MAX_CALLS; i++) {
-        count += m_Effects[i].type == type;
+    for (int32_t i = 0; i < fake_Effect.spawn_count && i < FAKE_MAX_CALLS;
+         i++) {
+        count += fake_Effect.spawns[i].type == type;
     }
     return count;
 }
@@ -427,7 +293,7 @@ TEST(the_stage_scenes_keep_the_sprites)
     };
     for (size_t i = 0; i < ARRAY_SIZE(scenes); i++) {
         M_SetUp("keep", 0);
-        m_Scene = scenes[i];
+        fake_Scene.requested = scenes[i];
         Player_Remove();
         CHECK(Anm_GetScript(0x400) != nullptr);
         CHECK(g_Player.shot_type.tables == nullptr);
@@ -461,7 +327,7 @@ TEST(a_respawn_clears_the_bullets_for_60_frames)
 {
     M_SetUp("respawn_clear", 0);
     M_Frames(100);
-    CHECK_EQ_INT(m_ClearCalls, 60);
+    CHECK_EQ_INT(fake_Bullet.clear_count, 60);
     M_TearDown();
 }
 
@@ -569,8 +435,8 @@ TEST(the_options_slide_in_while_focused_with_the_focus_aura)
     M_Hold(M_FOCUS);
     M_Frame();
     CHECK(g_Player.options.state == PLAYER_OPTIONS_SLIDING_IN);
-    CHECK(m_ReservedTypes[2] == EFFECT_PLAYER_AURA);
-    CHECK(g_Player.effects.focus == &m_Reserved[2]);
+    CHECK(fake_Effect.reserved_types[2] == EFFECT_PLAYER_AURA);
+    CHECK(g_Player.effects.focus == &fake_Effect.reserved[2]);
     M_Frames(8);
     CHECK(g_Player.options.state == PLAYER_OPTIONS_IN);
     M_Frame();
@@ -579,7 +445,7 @@ TEST(the_options_slide_in_while_focused_with_the_focus_aura)
     M_Hold(0);
     M_Frame();
     CHECK(g_Player.options.state == PLAYER_OPTIONS_SLIDING_OUT);
-    CHECK_EQ_INT(m_Reserved[2].vm.pending_interrupt, 1);
+    CHECK_EQ_INT(fake_Effect.reserved[2].vm.pending_interrupt, 1);
     M_TearDown();
 }
 
@@ -665,7 +531,7 @@ TEST(the_aim_angle_returns_upwards_while_still)
     g_Player.shots.aim_angle = -MATH_HALF_PI + 0.03f;
     M_Frame();
     CHECK(g_Player.shots.aim_angle == -MATH_HALF_PI);
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     g_Player.shots.aim_angle = -1.0f;
     M_Frame();
     CHECK(g_Player.shots.aim_angle == -1.0f);
@@ -675,11 +541,11 @@ TEST(the_aim_angle_returns_upwards_while_still)
 TEST(the_shot_button_fires_outside_a_dialogue)
 {
     M_SetUpAlive("fire", 0);
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     M_Hold(M_SHOOT);
     M_Frame();
     CHECK_EQ_INT(g_Player.shots.fire_timer.current, -1);
-    m_MsgRunning = false;
+    fake_Gui.msg_running = false;
     M_Frame();
     CHECK(g_Player.shots.bullets[0].state == PLAYER_BULLET_FLYING);
     M_TearDown();
@@ -734,10 +600,10 @@ TEST(a_bullet_on_the_hitbox_kills_and_marks_the_hit)
         == PLAYER_CONTACT_BOX);
     CHECK(g_Player.state.value == PLAYER_DYING);
     CHECK_EQ_INT(g_Player.state.timer.current, 0);
-    CHECK(m_Events == REPLAY_EVENT_HIT);
+    CHECK(fake_Replay.events == REPLAY_EVENT_HIT);
     CHECK_EQ_INT(g_Rng.generated, expected.generated);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
-    CHECK(m_ReservedTypes[3] == EFFECT_SHOCKWAVE);
+    CHECK(fake_Effect.reserved_types[3] == EFFECT_SHOCKWAVE);
     CHECK(M_Queued(SOUND_PLAYER_DEATH));
     CHECK_EQ_INT(g_Player.clear_item, ITEM_STAR);
     M_TearDown();
@@ -750,7 +616,7 @@ TEST(a_bullet_past_the_hitbox_misses)
         Player_CheckHit(M_At(M_START_X + 2.6f, M_START_Y), m_Small)
         == PLAYER_CONTACT_NONE);
     CHECK(g_Player.state.value == PLAYER_ALIVE);
-    CHECK(m_Events == 0);
+    CHECK(fake_Replay.events == 0);
     M_TearDown();
 }
 
@@ -763,7 +629,7 @@ TEST(a_hit_touches_in_every_state_but_kills_only_a_live_player)
         Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small)
         == PLAYER_CONTACT_BOX);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
-    CHECK(m_Events == REPLAY_EVENT_HIT);
+    CHECK(fake_Replay.events == REPLAY_EVENT_HIT);
     CHECK_EQ_INT(g_Rng.generated, generated);
     M_TearDown();
 }
@@ -772,14 +638,15 @@ TEST(a_hit_in_the_border_breaks_it)
 {
     M_SetUpAlive("hit_border", 0);
     Player_StartBorder();
-    m_Events = 0;
+    fake_Replay.events = 0;
     g_GameManager.cherry.plus = 5000;
     g_Enemies.spell_card.capturable = true;
     g_Enemies.spell_card.bonus = 100;
     CHECK(
         Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small)
         == PLAYER_CONTACT_BOX);
-    CHECK(m_Events == (REPLAY_EVENT_HIT | REPLAY_EVENT_BORDER_BROKEN));
+    CHECK(
+        fake_Replay.events == (REPLAY_EVENT_HIT | REPLAY_EVENT_BORDER_BROKEN));
     CHECK(g_Player.border_state == PLAYER_BORDER_NONE);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
     CHECK_EQ_INT(g_Player.state.timer.current, 40);
@@ -792,8 +659,8 @@ TEST(a_hit_in_the_border_breaks_it)
     CHECK_EQ_INT(area->frames_left, 50);
     CHECK_EQ_INT(area->item, ITEM_BORDER_STAR);
     CHECK_EQ_INT(M_CountEffects(EFFECT_DIVERGE), 32);
-    CHECK(m_Effects[0].type == EFFECT_DIVERGE);
-    const EFFECT *const effect = &m_Reserved[4];
+    CHECK(fake_Effect.spawns[0].type == EFFECT_DIVERGE);
+    const EFFECT *const effect = &fake_Effect.reserved[4];
     CHECK(g_Player.effects.border == effect);
     CHECK_EQ_INT(effect->vm.interp_length[ANM_INTERP_SCALE], 30);
     CHECK(effect->vm.scale_from.x == 0.0625f);
@@ -815,7 +682,7 @@ TEST(a_clear_area_wins_over_the_hitbox_and_gives_its_item)
         == PLAYER_CONTACT_CLEARED);
     CHECK_EQ_INT(g_Player.clear_item, ITEM_BOMB);
     CHECK(g_Player.state.value == PLAYER_ALIVE);
-    CHECK(m_Events == 0);
+    CHECK(fake_Replay.events == 0);
     M_TearDown();
 }
 
@@ -885,9 +752,11 @@ TEST(a_graze_reaches_20_past_the_bullet_to_the_graze_box)
     CHECK_EQ_INT(g_GameManager.score.value, 200);
     CHECK_EQ_INT(g_GameManager.rank.sub, 6);
     CHECK(M_Queued(SOUND_GRAZE));
-    CHECK(m_Effects[0].type == M_EFFECT_GRAZE);
-    CHECK_EQ_INT(m_Effects[0].count, 1);
-    CHECK(m_Effects[0].pos.x == (M_START_X + (M_START_X + 32.9f)) * 0.5f);
+    CHECK(fake_Effect.spawns[0].type == M_EFFECT_GRAZE);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
+    CHECK(
+        fake_Effect.spawns[0].pos.x
+        == (M_START_X + (M_START_X + 32.9f)) * 0.5f);
     CHECK(
         Player_CheckGraze(M_At(M_START_X + 33.1f, M_START_Y), m_Small)
         == PLAYER_CONTACT_NONE);
@@ -910,12 +779,12 @@ TEST(a_graze_in_the_border_adds_to_the_cherry)
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
     CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 80);
     CHECK_EQ_INT(g_GameManager.cherry.max, 1000 + 100000 + 80);
-    CHECK_EQ_INT(m_Effects[0].count, 3);
-    CHECK(m_Effects[0].color == COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 3);
+    CHECK(fake_Effect.spawns[0].color == COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     g_Player.move.focused = true;
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
     CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 110);
-    CHECK_EQ_INT(m_Effects[1].count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[1].count, 1);
     M_TearDown();
 }
 
@@ -954,7 +823,7 @@ TEST(a_laser_test_turns_the_player_into_the_laser)
     CHECK(g_Player.state.value == PLAYER_ALIVE);
     Player_CheckLaserHit(pos, size, origin, MATH_HALF_PI, false);
     CHECK(g_Player.state.value == PLAYER_DYING);
-    CHECK(m_Events == REPLAY_EVENT_HIT);
+    CHECK(fake_Replay.events == REPLAY_EVENT_HIT);
     M_TearDown();
 }
 
@@ -976,7 +845,7 @@ TEST(a_laser_grazes_within_48_and_breaks_the_border)
     Player_CheckLaserHit(
         M_At(M_START_X, M_START_Y), size, M_At(0.0f, 0.0f), 0.0f, true);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
-    CHECK(m_Events & REPLAY_EVENT_BORDER_BROKEN);
+    CHECK(fake_Replay.events & REPLAY_EVENT_BORDER_BROKEN);
     M_TearDown();
 }
 
@@ -1023,10 +892,10 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK(g_Player.bomb.focused);
     CHECK(g_Player.state.bomb_started);
     CHECK_EQ_INT(g_Player.bomb.duration, 999);
-    CHECK_EQ_INT(m_BombCalls, 1);
+    CHECK_EQ_INT(fake_Bomb.update_count, 1);
     CHECK(g_GameManager.player.bombs == 2.0f);
     CHECK(g_GameManager.stats.bombs_used == 1.0f);
-    CHECK(m_Events == REPLAY_EVENT_BOMB);
+    CHECK(fake_Replay.events == REPLAY_EVENT_BOMB);
     CHECK(g_Enemies.spell_card.bombed);
     CHECK(!g_Enemies.spell_card.capturable);
     CHECK_EQ_INT(g_Enemies.spell_card.bonus, 0);
@@ -1034,7 +903,7 @@ TEST(the_bomb_button_starts_a_bomb)
     // The bomb clears bomb_started; a running one keeps it.
     M_Frame();
     CHECK(g_Player.state.bomb_started);
-    CHECK_EQ_INT(m_BombCalls, 2);
+    CHECK_EQ_INT(fake_Bomb.update_count, 2);
     M_TearDown();
 }
 
@@ -1050,7 +919,7 @@ TEST(a_running_bomb_drains_the_cherry_on_its_new_frames)
     g_Player.bomb.timer = (TIMER) { .previous = 5, .current = 6 };
     M_Frame();
     CHECK_EQ_INT(g_GameManager.cherry.value, 1093);
-    CHECK_EQ_INT(m_BombCalls, 2);
+    CHECK_EQ_INT(fake_Bomb.update_count, 2);
     M_TearDown();
 }
 
@@ -1058,9 +927,9 @@ TEST(no_bomb_without_bombs_during_a_dialogue_or_the_cooldown)
 {
     M_SetUpAlive("no_bomb", 0);
     M_Hold(M_BOMB);
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     M_Frame();
-    m_MsgRunning = false;
+    fake_Gui.msg_running = false;
     g_Player.state.bomb_cooldown = 2;
     M_Frame();
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 1);
@@ -1071,7 +940,7 @@ TEST(no_bomb_without_bombs_during_a_dialogue_or_the_cooldown)
     g_Player.state.bomb_window = 0;
     M_Frame();
     CHECK(!g_Player.bomb.running);
-    CHECK_EQ_INT(m_BombCalls, 0);
+    CHECK_EQ_INT(fake_Bomb.update_count, 0);
     M_TearDown();
 }
 
@@ -1092,13 +961,13 @@ TEST(the_bomb_button_in_the_border_breaks_it_and_collects_the_items)
 {
     M_SetUpAlive("bomb_border", 0);
     Player_StartBorder();
-    m_Events = 0;
+    fake_Replay.events = 0;
     M_Hold(M_BOMB);
     M_Frame();
     CHECK(g_Player.border_state == PLAYER_BORDER_NONE);
-    CHECK_EQ_INT(m_CollectCalls, 1);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 1);
     CHECK(!g_Player.bomb.running);
-    CHECK(m_Events == REPLAY_EVENT_BORDER_BROKEN);
+    CHECK(fake_Replay.events == REPLAY_EVENT_BORDER_BROKEN);
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 40);
     M_TearDown();
 }
@@ -1115,21 +984,21 @@ TEST(the_life_goes_when_the_window_closes)
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     g_Player.pos = M_At(50.0f, 60.0f);
     M_Frames(7);
-    CHECK_EQ_INT(m_ItemCount, 0);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
     M_Frame();
-    CHECK(m_Events == (REPLAY_EVENT_HIT | REPLAY_EVENT_DEATH));
+    CHECK(fake_Replay.events == (REPLAY_EVENT_HIT | REPLAY_EVENT_DEATH));
     CHECK(g_GameManager.stats.deaths == 1.0f);
     CHECK(g_GameManager.player.power == 24.0f);
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
     CHECK(!g_Enemies.spell_card.capturable);
-    CHECK_EQ_INT(m_ItemCount, 6);
-    CHECK_EQ_INT(m_Items[0].type, ITEM_BIG_POWER);
-    CHECK_EQ_INT(m_Items[0].state, ITEM_THROWN);
-    CHECK_EQ_INT(m_Items[5].type, ITEM_POWER);
-    CHECK(m_Items[5].pos.x == 50.0f);
+    CHECK_EQ_INT(fake_Item.spawn_count, 6);
+    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
+    CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_THROWN);
+    CHECK_EQ_INT(fake_Item.spawns[5].type, ITEM_POWER);
+    CHECK(fake_Item.spawns[5].pos.x == 50.0f);
     // A quarter of 12345 is 3086, rounded down to 3080.
     CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 12345 - 3080);
-    CHECK_EQ_INT(m_DropCalls, 1);
+    CHECK_EQ_INT(fake_Item.drop_pulled_count, 1);
     CHECK_EQ_INT(g_GameManager.rank.value, 4);
     M_TearDown();
 }
@@ -1166,11 +1035,11 @@ TEST(the_last_life_drops_full_power_items)
     const int32_t cherry = g_GameManager.cherry.value;
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(8);
-    CHECK_EQ_INT(m_ItemCount, 5);
-    CHECK_EQ_INT(m_Items[4].type, ITEM_FULL_POWER);
+    CHECK_EQ_INT(fake_Item.spawn_count, 5);
+    CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_FULL_POWER);
     CHECK(g_GameManager.player.power == 0.0f);
     CHECK_EQ_INT(g_GameManager.cherry.value, cherry);
-    CHECK_EQ_INT(m_DropCalls, 0);
+    CHECK_EQ_INT(fake_Item.drop_pulled_count, 0);
     M_TearDown();
 }
 
@@ -1225,11 +1094,11 @@ TEST(the_border_starts_for_540_frames)
     CHECK(g_Player.state.value == PLAYER_IN_BORDER);
     CHECK_EQ_INT(g_Player.state.timer.current, 540);
     CHECK_EQ_INT(g_Player.state.border_length.current, 540);
-    CHECK(m_Events == REPLAY_EVENT_BORDER);
-    CHECK_EQ_INT(m_StartPopups, 1);
+    CHECK(fake_Replay.events == REPLAY_EVENT_BORDER);
+    CHECK_EQ_INT(fake_Gui.border_start_popup_count, 1);
     CHECK(M_Queued(SOUND_BORDER) && M_Queued(SOUND_BONUS_2));
-    CHECK(m_ReservedTypes[4] == EFFECT_BORDER);
-    const ANM_VM *const vm = &m_Reserved[4].vm;
+    CHECK(fake_Effect.reserved_types[4] == EFFECT_BORDER);
+    const ANM_VM *const vm = &fake_Effect.reserved[4].vm;
     CHECK_EQ_INT(vm->interp_length[ANM_INTERP_SCALE], 540);
     CHECK_EQ_INT(vm->interp_time[ANM_INTERP_SCALE].current, 0);
     CHECK(vm->scale_from.x == 1.0f && vm->scale_to.x == 0.25f);
@@ -1245,7 +1114,7 @@ TEST(the_border_waits_while_the_player_cannot_take_it)
     Timer_Set(&g_Player.state.timer, 2);
     Player_StartBorder();
     CHECK(g_Player.border_state == PLAYER_BORDER_PENDING);
-    CHECK(m_Events == 0);
+    CHECK(fake_Replay.events == 0);
     M_Frame();
     CHECK(g_Player.border_state == PLAYER_BORDER_PENDING);
     M_Frame();
@@ -1263,7 +1132,7 @@ TEST(the_border_waits_during_a_bomb_or_a_dialogue)
     Player_StartBorder();
     CHECK(g_Player.border_state == PLAYER_BORDER_PENDING);
     g_Player.bomb.running = false;
-    m_MsgRunning = true;
+    fake_Gui.msg_running = true;
     Player_StartBorder();
     CHECK(g_Player.border_state == PLAYER_BORDER_PENDING);
     CHECK(g_Player.state.value == PLAYER_ALIVE);
@@ -1275,9 +1144,9 @@ TEST(a_border_in_the_bomb_window_breaks_at_once_and_saves_the_player)
     M_SetUpAlive("border_window", 0);
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frame();
-    m_Events = 0;
+    fake_Replay.events = 0;
     Player_StartBorder();
-    CHECK(m_Events == REPLAY_EVENT_BORDER_BROKEN);
+    CHECK(fake_Replay.events == REPLAY_EVENT_BORDER_BROKEN);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
     CHECK(g_Player.border_state == PLAYER_BORDER_NONE);
     M_TearDown();
@@ -1301,17 +1170,19 @@ TEST(the_border_runs_the_plus_down_and_tints_the_stage)
     M_Frame();
     CHECK_EQ_INT(g_GameManager.cherry.plus, 1000 + 50000);
     CHECK_EQ_INT(g_Player.state.timer.current, 539);
-    CHECK(m_Tint == COLOR_ARGB(0x80, 0x7e, 0x7e, 0x7e));
+    CHECK(fake_Stage.tint == COLOR_ARGB(0x80, 0x7e, 0x7e, 0x7e));
     CHECK(g_Player.vm.color == COLOR_WHITE);
     M_Frames(2);
     CHECK(g_Player.vm.color == COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
     M_Frames(98);
     CHECK_EQ_INT(g_GameManager.cherry.plus, 1000 + 440 * 50000 / 540);
-    CHECK(m_Tint == COLOR_ARGB(0x80, 0x30, 0x30, 0x30));
+    CHECK(fake_Stage.tint == COLOR_ARGB(0x80, 0x30, 0x30, 0x30));
     CHECK(g_Player.vm.color == COLOR_WHITE);
     M_Frames(420);
     CHECK_EQ_INT(g_Player.state.timer.current, 19);
-    CHECK(m_Tint == (uint32_t)(0x80 - 19 * 80 / 30) * 0x10101u + 0x80000000u);
+    CHECK(
+        fake_Stage.tint
+        == (uint32_t)(0x80 - 19 * 80 / 30) * 0x10101u + 0x80000000u);
     M_TearDown();
 }
 
@@ -1327,11 +1198,11 @@ TEST(the_end_of_the_border_awards_the_cherry)
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 40);
     CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 12000);
     CHECK_EQ_INT(g_GameManager.cherry.max, 1000 + 110000);
-    CHECK_EQ_INT(m_BonusPopup, 120000);
+    CHECK_EQ_INT(fake_Gui.border_bonus_popup, 120000);
     CHECK_EQ_INT(g_GameManager.score.value, 12000);
     CHECK_EQ_INT(g_GameManager.cherry.plus, 1000);
     CHECK(g_Player.effects.border == nullptr);
-    CHECK(!m_Reserved[4].active);
+    CHECK(!fake_Effect.reserved[4].active);
     CHECK(M_Queued(SOUND_BONUS));
     M_TearDown();
 }
@@ -1359,10 +1230,10 @@ TEST(the_draw_places_the_player_and_runs_the_bomb_draw)
     Chain_RunDraw();
     CHECK(g_Player.vm.pos.x == 32.0f + M_START_X);
     CHECK(g_Player.option_vms[0].pos.y == 16.0f + M_START_Y);
-    CHECK_EQ_INT(m_BombDraws, 0);
+    CHECK_EQ_INT(fake_Bomb.draw_count, 0);
     g_Player.bomb.running = true;
     Chain_RunDraw();
-    CHECK_EQ_INT(m_BombDraws, 1);
+    CHECK_EQ_INT(fake_Bomb.draw_count, 1);
     M_TearDown();
 }
 
@@ -1372,7 +1243,7 @@ TEST(the_draw_blinks_and_tints_through_the_border)
     Player_StartBorder();
     Timer_Set(&g_Player.state.timer, 300);
     Chain_RunDraw();
-    CHECK(m_Tint == COLOR_ARGB(0x80, 0x30, 0x30, 0x30));
+    CHECK(fake_Stage.tint == COLOR_ARGB(0x80, 0x30, 0x30, 0x30));
     CHECK(g_Player.vm.color == COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
     M_TearDown();
 }

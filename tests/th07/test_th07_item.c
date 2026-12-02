@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -33,125 +34,9 @@
 #define M_PULL_SPEED 8.0f
 #define M_COLLECT_SIZE 24.0f
 #define M_CHERRY_OFFSET 1000
-#define M_MAX_CALLS 64
-
-// The test links these instead of the modules they stand for. The
-// collect box touches every item at x m_TouchX, and records where each
-// item was tested; the others record their calls.
-
-typedef struct {
-    VEC3 pos;
-    int32_t value;
-    uint32_t color;
-    bool reserved; // Ascii_AddPopup2
-} M_POPUP;
-
-typedef struct {
-    EFFECT_TYPE type;
-    VEC3 pos;
-    int32_t count;
-    uint32_t color;
-} M_EFFECT_CALL;
-
-RNG g_Rng;
-float g_GameSpeed;
-PLAYER g_Player;
-ENEMY_MANAGER g_Enemies;
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static VEC3 m_Probes[ITEM_COUNT];
-static int32_t m_ProbeCount;
-static float m_TouchX;
-static float m_Angle;
-static int32_t m_AngleCalls;
-static VEC3 m_AngleFrom;
-static int32_t m_ClearCalls;
-static int32_t m_PowerPopups;
-static int32_t m_CherryPopups;
-static int32_t m_BorderStarts;
-static uint32_t m_Events;
-static int32_t m_EventMarks;
-static M_POPUP m_Popups[M_MAX_CALLS];
-static int32_t m_PopupCount;
-static M_EFFECT_CALL m_Effects[M_MAX_CALLS];
-static int32_t m_EffectCount;
-static EFFECT m_SpareEffect;
 static char *m_Directory;
-
-bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)
-{
-    CHECK(size.x == M_COLLECT_SIZE && size.y == M_COLLECT_SIZE);
-    CHECK(size.z == 16.0f);
-    if (m_ProbeCount < ITEM_COUNT) {
-        m_Probes[m_ProbeCount] = pos;
-    }
-    m_ProbeCount++;
-    return pos.x == m_TouchX;
-}
-
-float Player_AngleFrom(const VEC3 pos)
-{
-    m_AngleCalls++;
-    m_AngleFrom = pos;
-    return m_Angle;
-}
-
-void Player_StartBorder(void)
-{
-    m_BorderStarts++;
-}
-
-void Bullet_ClearAllToItems(void)
-{
-    m_ClearCalls++;
-}
-
-void Gui_ShowFullPowerPopup(void)
-{
-    m_PowerPopups++;
-}
-
-void Gui_ShowCherryFullPopup(const int32_t cherry)
-{
-    m_CherryPopups++;
-}
-
-void Replay_MarkEvent(const REPLAY_EVENT event)
-{
-    m_Events |= event;
-    m_EventMarks++;
-}
-
-static void M_AddPopup(
-    const VEC3 pos, const int32_t value, const uint32_t color,
-    const bool reserved)
-{
-    if (m_PopupCount < M_MAX_CALLS) {
-        m_Popups[m_PopupCount] = (M_POPUP) { pos, value, color, reserved };
-    }
-    m_PopupCount++;
-}
-
-void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
-{
-    M_AddPopup(pos, value, color, false);
-}
-
-void Ascii_AddPopup2(const VEC3 pos, const int32_t value, const uint32_t color)
-{
-    M_AddPopup(pos, value, color, true);
-}
-
-EFFECT *Effect_Spawn(
-    const EFFECT_TYPE type, const VEC3 pos, const int32_t count,
-    const uint32_t color)
-{
-    if (m_EffectCount < M_MAX_CALLS) {
-        m_Effects[m_EffectCount] = (M_EFFECT_CALL) { type, pos, count, color };
-    }
-    m_EffectCount++;
-    return &m_SpareEffect;
-}
 
 static void M_Setup(void)
 {
@@ -174,18 +59,14 @@ static void M_Setup(void)
     g_Player.shot_type.item_pull_speed = M_PULL_SPEED;
     g_Player.shot_type.item_collect_size = M_COLLECT_SIZE;
     memset(&g_Enemies, 0, sizeof(g_Enemies));
-    m_ProbeCount = 0;
-    m_TouchX = M_NO_TOUCH;
-    m_Angle = 1.0f;
-    m_AngleCalls = 0;
-    m_ClearCalls = 0;
-    m_PowerPopups = 0;
-    m_CherryPopups = 0;
-    m_BorderStarts = 0;
-    m_Events = 0;
-    m_EventMarks = 0;
-    m_PopupCount = 0;
-    m_EffectCount = 0;
+    memset(&fake_Ascii, 0, sizeof(fake_Ascii));
+    memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_Replay, 0, sizeof(fake_Replay));
+    fake_Player.touch_x = M_NO_TOUCH;
+    fake_Player.angle_from = 1.0f;
     Sound_Reset();
     Item_Reset();
 }
@@ -195,10 +76,17 @@ static void M_Teardown(void)
     Anm_Shutdown();
 }
 
+// Runs a frame and checks that each item was tested with the collect box.
 static void M_Frame(void)
 {
-    m_ProbeCount = 0;
+    fake_Player.collect_box_count = 0;
     Item_Update();
+    const int32_t count = MIN(fake_Player.collect_box_count, ITEM_COUNT);
+    for (int32_t i = 0; i < count; i++) {
+        const VEC3 size = fake_Player.collect_boxes[i].size;
+        CHECK(size.x == M_COLLECT_SIZE && size.y == M_COLLECT_SIZE);
+        CHECK(size.z == 16.0f);
+    }
 }
 
 static void M_FillPool(void)
@@ -210,9 +98,9 @@ static void M_FillPool(void)
 
 static void M_Free(const float x)
 {
-    m_TouchX = x;
+    fake_Player.touch_x = x;
     M_Frame();
-    m_TouchX = M_NO_TOUCH;
+    fake_Player.touch_x = M_NO_TOUCH;
 }
 
 // Drops an item at the touch line and collects it in one frame. Returns
@@ -220,13 +108,13 @@ static void M_Free(const float x)
 static VEC3 M_Collect(const ITEM_TYPE type, const float y)
 {
     Item_Spawn((VEC3) { M_TOUCH_X, y, 0.0f }, type, ITEM_FALLING);
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 1);
-    m_TouchX = M_NO_TOUCH;
-    const VEC3 pos = m_Probes[0];
+    CHECK_EQ_INT(fake_Player.collect_box_count, 1);
+    fake_Player.touch_x = M_NO_TOUCH;
+    const VEC3 pos = fake_Player.collect_boxes[0].pos;
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 0);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 0);
     return pos;
 }
 
@@ -274,8 +162,10 @@ TEST(a_falling_item_accelerates_to_three_and_falls_out)
         if (y >= 448.0f + 16.0f) {
             break;
         }
-        CHECK_EQ_INT(m_ProbeCount, 1);
-        CHECK(m_Probes[0].x == 10.0f && m_Probes[0].y == y);
+        CHECK_EQ_INT(fake_Player.collect_box_count, 1);
+        CHECK(
+            fake_Player.collect_boxes[0].pos.x == 10.0f
+            && fake_Player.collect_boxes[0].pos.y == y);
         if (speed < 3.0f) {
             speed += 0.03f;
         } else {
@@ -283,7 +173,7 @@ TEST(a_falling_item_accelerates_to_three_and_falls_out)
         }
         frames++;
     }
-    CHECK_EQ_INT(m_ProbeCount, 0);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 0);
     CHECK(speed == 3.0f);
     CHECK(frames > 200);
     CHECK_EQ_INT(g_GameManager.rank.value, 9);
@@ -298,12 +188,12 @@ TEST(an_item_falls_out_at_sixteen_below_the_play_area)
     g_GameManager.play_area.height = y - 16.0f;
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 0);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 0);
     CHECK(!Item_GetSlots()[0].active);
     g_GameManager.play_area.height = nextafterf(y - 16.0f, 1000.0f);
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 1);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 1);
     M_Teardown();
 }
 
@@ -314,13 +204,15 @@ TEST(items_move_and_fall_at_the_game_speed)
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     const float y = 100.0f + -2.2f * 0.5f;
-    CHECK(m_Probes[0].y == y);
+    CHECK(fake_Player.collect_boxes[0].pos.y == y);
     const ITEM *const item = &Item_GetSlots()[0];
     CHECK(item->velocity.y == -2.2f + 0.03f * 0.5f);
     CHECK_EQ_INT(item->timer.current, 0);
     CHECK(item->timer.sub_frame == 0.5f);
     M_Frame();
-    CHECK(m_Probes[0].y == y + (-2.2f + 0.03f * 0.5f) * 0.5f);
+    CHECK(
+        fake_Player.collect_boxes[0].pos.y
+        == y + (-2.2f + 0.03f * 0.5f) * 0.5f);
     CHECK_EQ_INT(item->timer.current, 1);
     M_Teardown();
 }
@@ -341,14 +233,20 @@ TEST(a_thrown_item_flies_to_a_random_target_then_falls)
         const float t = (float)frame / 60.0f;
         x = t * tx + 200.0f * (1.0f - t);
         y = t * ty + 300.0f * (1.0f - t);
-        CHECK_EQ_INT(m_ProbeCount, 1);
-        CHECK(m_Probes[0].x == x && m_Probes[0].y == y);
+        CHECK_EQ_INT(fake_Player.collect_box_count, 1);
+        CHECK(
+            fake_Player.collect_boxes[0].pos.x == x
+            && fake_Player.collect_boxes[0].pos.y == y);
     }
     M_Frame();
-    CHECK(m_Probes[0].x == x && m_Probes[0].y == y);
+    CHECK(
+        fake_Player.collect_boxes[0].pos.x == x
+        && fake_Player.collect_boxes[0].pos.y == y);
     CHECK_EQ_INT(Item_GetSlots()[0].state, ITEM_FALLING);
     M_Frame();
-    CHECK(m_Probes[0].x == x && m_Probes[0].y == y + 0.03f);
+    CHECK(
+        fake_Player.collect_boxes[0].pos.x == x
+        && fake_Player.collect_boxes[0].pos.y == y + 0.03f);
     M_Teardown();
 }
 
@@ -362,8 +260,12 @@ TEST(a_thrown_item_flies_by_the_fraction_of_its_timer)
     M_Frame();
     M_Frame();
     const float t = 0.5f / 60.0f;
-    CHECK(m_Probes[0].x == t * target.x + 200.0f * (1.0f - t));
-    CHECK(m_Probes[0].y == t * target.y + 300.0f * (1.0f - t));
+    CHECK(
+        fake_Player.collect_boxes[0].pos.x
+        == t * target.x + 200.0f * (1.0f - t));
+    CHECK(
+        fake_Player.collect_boxes[0].pos.y
+        == t * target.y + 300.0f * (1.0f - t));
     M_Teardown();
 }
 
@@ -376,9 +278,9 @@ TEST(a_landed_thrown_item_is_pulled_in_at_full_power)
     for (int32_t frame = 0; frame < 61; frame++) {
         M_Frame();
     }
-    CHECK_EQ_INT(m_AngleCalls, 0);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 0);
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 1);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 1);
     CHECK_EQ_INT(Item_GetSlots()[0].state, ITEM_HOMING);
     M_Teardown();
 }
@@ -388,8 +290,8 @@ TEST(a_thrown_item_does_not_fall_out_in_flight)
     M_Setup();
     Item_Spawn((VEC3) { 200.0f, 1000.0f, 0.0f }, ITEM_POWER, ITEM_THROWN);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 1);
-    CHECK(m_Probes[0].y == 1000.0f);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 1);
+    CHECK(fake_Player.collect_boxes[0].pos.y == 1000.0f);
     CHECK_EQ_INT(g_GameManager.rank.sub, 0);
     M_Teardown();
 }
@@ -399,19 +301,23 @@ TEST(full_power_above_the_item_line_pulls_items_in_for_good)
     M_Setup();
     g_GameManager.player.power = 128.0f;
     g_Player.pos.y = nextafterf(M_ITEM_LINE, 0.0f);
-    m_Angle = 2.0f;
+    fake_Player.angle_from = 2.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     float vx;
     float vy;
     X87_SinCosScale(2.0f, M_PULL_SPEED, &vx, &vy);
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 1);
-    CHECK(m_AngleFrom.x == 10.0f && m_AngleFrom.y == 300.0f);
-    CHECK(m_Probes[0].x == 10.0f + vx && m_Probes[0].y == 300.0f + vy);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 1);
+    CHECK(
+        fake_Player.angle_from_pos.x == 10.0f
+        && fake_Player.angle_from_pos.y == 300.0f);
+    CHECK(
+        fake_Player.collect_boxes[0].pos.x == 10.0f + vx
+        && fake_Player.collect_boxes[0].pos.y == 300.0f + vy);
     CHECK(!Item_GetSlots()[0].full_value);
     g_Player.pos.y = 300.0f;
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 2);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 2);
     M_Teardown();
 }
 
@@ -422,7 +328,7 @@ TEST(items_are_not_pulled_in_at_the_item_line)
     g_Player.pos.y = M_ITEM_LINE;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 0);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 0);
     M_Teardown();
 }
 
@@ -433,7 +339,7 @@ TEST(items_are_not_pulled_in_below_full_power)
     g_Player.pos.y = 0.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 0);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 0);
     M_Teardown();
 }
 
@@ -445,7 +351,7 @@ TEST(extra_and_phantasm_pull_items_in_at_any_power)
         g_Player.pos.y = 0.0f;
         Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
         M_Frame();
-        CHECK_EQ_INT(m_AngleCalls, 1);
+        CHECK_EQ_INT(fake_Player.angle_from_count, 1);
         M_Teardown();
     }
 }
@@ -456,7 +362,7 @@ TEST(the_border_pulls_items_in_at_full_value)
     g_Player.border_state = PLAYER_BORDER_RUNNING;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 1);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 1);
     CHECK(Item_GetSlots()[0].full_value);
     M_Teardown();
 }
@@ -470,14 +376,14 @@ TEST(a_respawn_drops_a_pulled_item_and_keeps_its_sideways_speed)
     const ITEM *const item = &Item_GetSlots()[0];
     const float vx = item->velocity.x;
     CHECK(vx != 0.0f);
-    const VEC3 last = m_Probes[0];
+    const VEC3 last = fake_Player.collect_boxes[0].pos;
     g_Player.state.value = PLAYER_RESPAWNING;
     M_Frame();
     CHECK_EQ_INT(item->state, ITEM_FALLING);
-    CHECK(m_Probes[0].x == last.x + vx);
-    CHECK(m_Probes[0].y == last.y + -0.5f);
+    CHECK(fake_Player.collect_boxes[0].pos.x == last.x + vx);
+    CHECK(fake_Player.collect_boxes[0].pos.y == last.y + -0.5f);
     CHECK(item->velocity.y == -0.5f + 0.03f);
-    CHECK_EQ_INT(m_AngleCalls, 1);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 1);
     M_Teardown();
 }
 
@@ -493,7 +399,7 @@ TEST(collect_all_pulls_every_item_in_from_a_slow_rise)
         CHECK(items[i].velocity.x == 0.0f && items[i].velocity.y == -0.5f);
     }
     M_Frame();
-    CHECK_EQ_INT(m_AngleCalls, 2);
+    CHECK_EQ_INT(fake_Player.angle_from_count, 2);
     M_Teardown();
 }
 
@@ -523,9 +429,9 @@ TEST(a_full_pool_drops_nothing)
     Item_Spawn((VEC3) { 10000.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_THROWN);
     CHECK_EQ_INT(g_Rng.generated, generated);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, ITEM_COUNT);
+    CHECK_EQ_INT(fake_Player.collect_box_count, ITEM_COUNT);
     for (int32_t i = 0; i < ITEM_COUNT; i++) {
-        CHECK(m_Probes[i].x == (float)i);
+        CHECK(fake_Player.collect_boxes[i].pos.x == (float)i);
     }
     M_Teardown();
 }
@@ -539,9 +445,9 @@ TEST(a_spawn_takes_the_slot_after_the_last_used)
     M_Free(0.0f);
     Item_Spawn((VEC3) { 3.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 3);
-    CHECK(m_Probes[0].x == 1.0f);
-    CHECK(m_Probes[2].x == 3.0f);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 3);
+    CHECK(fake_Player.collect_boxes[0].pos.x == 1.0f);
+    CHECK(fake_Player.collect_boxes[2].pos.x == 3.0f);
     M_Teardown();
 }
 
@@ -552,8 +458,8 @@ TEST(a_spawn_wraps_to_the_first_free_slot)
     M_Free(5.0f);
     Item_Spawn((VEC3) { 10000.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, ITEM_COUNT);
-    CHECK(m_Probes[5].x == 10000.0f);
+    CHECK_EQ_INT(fake_Player.collect_box_count, ITEM_COUNT);
+    CHECK(fake_Player.collect_boxes[5].pos.x == 10000.0f);
     M_Teardown();
 }
 
@@ -566,9 +472,9 @@ TEST(a_spawn_searches_past_the_end_of_the_pool)
     M_Free(0.0f);
     Item_Spawn((VEC3) { 20000.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, ITEM_COUNT);
-    CHECK(m_Probes[0].x == 20000.0f);
-    CHECK(m_Probes[3].x == 10000.0f);
+    CHECK_EQ_INT(fake_Player.collect_box_count, ITEM_COUNT);
+    CHECK(fake_Player.collect_boxes[0].pos.x == 20000.0f);
+    CHECK(fake_Player.collect_boxes[3].pos.x == 10000.0f);
     M_Teardown();
 }
 
@@ -579,8 +485,8 @@ TEST(a_spawn_finds_a_free_slot_just_before_the_start)
     M_Free((float)(ITEM_COUNT - 1));
     Item_Spawn((VEC3) { 10000.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, ITEM_COUNT);
-    CHECK(m_Probes[ITEM_COUNT - 1].x == 10000.0f);
+    CHECK_EQ_INT(fake_Player.collect_box_count, ITEM_COUNT);
+    CHECK(fake_Player.collect_boxes[ITEM_COUNT - 1].pos.x == 10000.0f);
     M_Teardown();
 }
 
@@ -594,7 +500,7 @@ TEST(reset_removes_every_item)
     Item_Reset();
     CHECK(!Item_GetSlots()[0].drawn);
     M_Frame();
-    CHECK_EQ_INT(m_ProbeCount, 0);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 0);
     Item_Spawn((VEC3) { 7.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     CHECK(Item_GetSlots()[0].active);
     M_Teardown();
@@ -631,10 +537,10 @@ TEST(a_power_item_below_full_power_adds_one_power)
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
     CHECK_EQ_INT(g_GameManager.score.value, 1);
     CHECK_EQ_INT(g_GameManager.rank.sub, 1);
-    CHECK_EQ_INT(m_ClearCalls, 0);
-    CHECK_EQ_INT(m_PopupCount, 1);
-    CHECK_EQ_INT(m_Popups[0].value, 10);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_WHITE);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(fake_Ascii.popup_count, 1);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 10);
+    CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
     M_Teardown();
 }
 
@@ -643,8 +549,9 @@ TEST(a_new_power_level_shows_the_level_up)
     M_Setup();
     g_GameManager.player.power = 7.5f;
     M_Collect(ITEM_POWER, 300.0f);
-    CHECK_EQ_INT(m_Popups[0].value, -1);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_ARGB(0xff, 0xff, 0xc0, 0xa0));
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
+    CHECK_EQ_INT(
+        fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xc0, 0xa0));
     CHECK(M_IsQueued(SOUND_POWER_UP));
     CHECK(M_IsQueued(SOUND_ITEM));
     M_Teardown();
@@ -660,25 +567,27 @@ TEST(reaching_full_power_clears_the_bullets_and_converts_the_others)
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 40.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     const RNG before = g_Rng;
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK(g_GameManager.player.power == 128.0f);
     M_CheckDraws(before, 2);
-    CHECK_EQ_INT(m_ClearCalls, 1);
-    CHECK_EQ_INT(m_PowerPopups, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK_EQ_INT(g_GameManager.score.value, 1);
-    CHECK_EQ_INT(m_Popups[0].value, -1);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     const ITEM *const items = Item_GetSlots();
     CHECK_EQ_INT(items[0].type, ITEM_CHERRY);
     CHECK_EQ_INT(items[1].type, ITEM_CHERRY);
     CHECK_EQ_INT(items[2].type, ITEM_POINT);
     CHECK_EQ_INT(items[3].type, ITEM_POWER);
     CHECK_EQ_INT(items[4].type, ITEM_CHERRY);
-    CHECK_EQ_INT(m_EffectCount, 3);
-    CHECK_EQ_INT(m_Effects[0].type, EFFECT_EXPLOSION);
-    CHECK_EQ_INT(m_Effects[0].count, 1);
-    CHECK_EQ_INT(m_Effects[0].color, COLOR_WHITE);
-    CHECK(m_Effects[2].pos.x == 40.0f && m_Effects[2].pos.y == 300.0f);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 3);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_EXPLOSION);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].color, COLOR_WHITE);
+    CHECK(
+        fake_Effect.spawns[2].pos.x == 40.0f
+        && fake_Effect.spawns[2].pos.y == 300.0f);
     // The thrown item loses where it dropped; the faster ones keep their
     // speed.
     CHECK(items[0].velocity.y == -2.2f + 0.03f);
@@ -694,8 +603,8 @@ TEST(reaching_full_power_in_a_spell_card_keeps_the_bullets)
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     M_Collect(ITEM_BIG_POWER, 300.0f);
     CHECK(g_GameManager.player.power == 128.0f);
-    CHECK_EQ_INT(m_ClearCalls, 0);
-    CHECK_EQ_INT(m_PowerPopups, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     M_Teardown();
 }
 
@@ -708,12 +617,12 @@ TEST(a_power_item_at_full_power_scores_by_the_combo)
     g_GameManager.player.power = 127.9f;
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     g_GameManager.player.power = 128.0f;
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 1);
     CHECK_EQ_INT(g_GameManager.score.value, 2);
     CHECK_EQ_INT(g_GameManager.rank.sub, 1);
-    CHECK_EQ_INT(m_Popups[0].value, 20);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 20);
     M_Teardown();
 }
 
@@ -723,9 +632,9 @@ static void M_CollectComboPower(const int8_t combo)
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     g_GameManager.player.power = 128.0f;
     g_GameManager.player.power_item_combo = combo;
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    m_TouchX = M_NO_TOUCH;
+    fake_Player.touch_x = M_NO_TOUCH;
 }
 
 TEST(the_power_item_combo_stops_at_thirty)
@@ -734,7 +643,8 @@ TEST(the_power_item_combo_stops_at_thirty)
     M_CollectComboPower(30);
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 30);
     CHECK_EQ_INT(g_GameManager.score.value, 5120);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
+    CHECK_EQ_INT(
+        fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     M_Teardown();
 }
 
@@ -759,7 +669,7 @@ TEST(a_big_power_item_adds_eight_power_and_keeps_the_combo)
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 5);
     CHECK_EQ_INT(g_GameManager.score.value, 1);
     CHECK_EQ_INT(g_GameManager.rank.sub, 0);
-    CHECK_EQ_INT(m_Popups[0].value, -1);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     M_Teardown();
 }
 
@@ -774,13 +684,13 @@ TEST(a_big_power_item_at_full_power_shows_the_last_amount_only)
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_FALLING);
     g_GameManager.player.power = 128.0f;
     g_GameManager.player.graze_total = 400;
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(m_PopupCount, 3);
-    CHECK_EQ_INT(m_Popups[0].value, 0);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_WHITE);
-    CHECK_EQ_INT(m_Popups[1].value, 400);
-    CHECK_EQ_INT(m_Popups[2].value, 400);
+    CHECK_EQ_INT(fake_Ascii.popup_count, 3);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 0);
+    CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
+    CHECK_EQ_INT(fake_Ascii.popups[1].value, 400);
+    CHECK_EQ_INT(fake_Ascii.popups[2].value, 400);
     CHECK_EQ_INT(g_GameManager.score.value, 40);
     CHECK(g_GameManager.player.power == 128.0f);
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
@@ -796,9 +706,9 @@ TEST(the_last_amount_starts_at_zero_in_each_update)
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_FALLING);
     g_GameManager.player.power = 128.0f;
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(m_Popups[1].value, 0);
+    CHECK_EQ_INT(fake_Ascii.popups[1].value, 0);
     M_Teardown();
 }
 
@@ -813,8 +723,8 @@ TEST(a_point_item_scores_less_per_whole_pixel_below_the_item_line)
     const VEC3 pos = M_Collect(ITEM_POINT, M_ITEM_LINE + 2.2f + 3.9f);
     CHECK(pos.y > M_ITEM_LINE + 3.0f && pos.y < M_ITEM_LINE + 4.0f);
     CHECK_EQ_INT(g_GameManager.score.value, 4970);
-    CHECK_EQ_INT(m_Popups[0].value, 49700);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_WHITE);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 49700);
+    CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
     CHECK_EQ_INT(g_GameManager.player.point_items, 1);
     CHECK_EQ_INT(g_GameManager.player.point_items_total, 1);
     M_Teardown();
@@ -826,7 +736,8 @@ TEST(a_point_item_scores_in_full_above_the_item_line)
     const VEC3 pos = M_Collect(ITEM_POINT, M_ITEM_LINE + 2.1f);
     CHECK(pos.y < M_ITEM_LINE);
     CHECK_EQ_INT(g_GameManager.score.value, 5000);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
+    CHECK_EQ_INT(
+        fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     M_Teardown();
 }
 
@@ -834,13 +745,14 @@ TEST(a_point_item_pulled_in_by_the_border_scores_in_full)
 {
     M_Setup();
     g_Player.border_state = PLAYER_BORDER_RUNNING;
-    m_Angle = 0.0f;
+    fake_Player.angle_from = 0.0f;
     Item_Spawn(
         (VEC3) { M_TOUCH_X - 8.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK_EQ_INT(g_GameManager.score.value, 5000);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
+    CHECK_EQ_INT(
+        fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     M_Teardown();
 }
 
@@ -864,7 +776,7 @@ TEST(a_full_point_item_scores_the_cherry_above_50000)
     CHECK_EQ_INT(g_GameManager.score.value, 5000);
     M_SetCherry(123456);
     M_Collect(ITEM_POINT, 0.0f);
-    CHECK_EQ_INT(m_Popups[1].value, 123450);
+    CHECK_EQ_INT(fake_Ascii.popups[1].value, 123450);
     CHECK_EQ_INT(g_GameManager.score.value, 5000 + 12345);
     M_Teardown();
 }
@@ -874,7 +786,7 @@ TEST(a_low_point_item_adds_a_fifth_of_the_cherry_above_50000)
     M_Setup();
     M_SetCherry(50000 + 1234);
     M_Collect(ITEM_POINT, M_ITEM_LINE + 2.2f + 10.5f);
-    CHECK_EQ_INT(m_Popups[0].value, 49000 + 240);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 49000 + 240);
     M_Teardown();
 }
 
@@ -968,9 +880,9 @@ TEST(a_bomb_item_adds_a_bomb_up_to_eight)
 // Collects every item at the touch line in one frame.
 static void M_CollectAtTouch(void)
 {
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    m_TouchX = M_NO_TOUCH;
+    fake_Player.touch_x = M_NO_TOUCH;
 }
 
 TEST(a_full_power_item_fills_the_power)
@@ -986,12 +898,12 @@ TEST(a_full_power_item_fills_the_power)
     CHECK(g_GameManager.player.power == 128.0f);
     M_CheckDraws(before, 1);
     CHECK_EQ_INT(g_GameManager.score.value, 100);
-    CHECK_EQ_INT(m_ClearCalls, 1);
-    CHECK_EQ_INT(m_PowerPopups, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK(M_IsQueued(SOUND_POWER_UP));
-    CHECK_EQ_INT(m_PopupCount, 2);
-    CHECK_EQ_INT(m_Popups[0].value, -1);
-    CHECK_EQ_INT(m_Popups[1].value, 1000);
+    CHECK_EQ_INT(fake_Ascii.popup_count, 2);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
+    CHECK_EQ_INT(fake_Ascii.popups[1].value, 1000);
     CHECK_EQ_INT(Item_GetSlots()[0].type, ITEM_CHERRY);
     CHECK_EQ_INT(Item_GetSlots()[1].type, ITEM_FULL_POWER);
     Sound_Reset();
@@ -999,7 +911,7 @@ TEST(a_full_power_item_fills_the_power)
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);
     M_CollectAtTouch();
     CHECK_EQ_INT(g_GameManager.score.value, 200);
-    CHECK_EQ_INT(m_ClearCalls, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK(!M_IsQueued(SOUND_POWER_UP));
     CHECK_EQ_INT(g_GameManager.rank.sub, 0);
     M_Teardown();
@@ -1010,8 +922,8 @@ TEST(a_star_item_scores_by_the_graze_and_adds_cherry)
     M_Setup();
     g_GameManager.player.graze_total = 439;
     M_Collect(ITEM_STAR, 300.0f);
-    CHECK_EQ_INT(m_Popups[0].value, 400);
-    CHECK(m_Popups[0].reserved);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 400);
+    CHECK(fake_Ascii.popups[0].second);
     CHECK_EQ_INT(g_GameManager.score.value, 40);
     CHECK_EQ_INT(M_Cherry(), 20);
     CHECK_EQ_INT(M_Plus(), 20);
@@ -1050,7 +962,7 @@ TEST(a_border_star_adds_cherry_partly_without_the_plus)
     CHECK_EQ_INT(M_Cherry(), 100);
     CHECK_EQ_INT(M_Plus(), 30);
     CHECK_EQ_INT(g_GameManager.score.value, 0);
-    CHECK_EQ_INT(m_PopupCount, 0);
+    CHECK_EQ_INT(fake_Ascii.popup_count, 0);
     M_Teardown();
 }
 
@@ -1062,9 +974,10 @@ TEST(a_cherry_item_adds_cherry_by_the_captures)
     CHECK_EQ_INT(M_Cherry(), 1300);
     CHECK_EQ_INT(M_Plus(), 1300);
     CHECK_EQ_INT(g_GameManager.score.value, 0);
-    CHECK_EQ_INT(m_PopupCount, 1);
-    CHECK_EQ_INT(m_Popups[0].value, 1300);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
+    CHECK_EQ_INT(fake_Ascii.popup_count, 1);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 1300);
+    CHECK_EQ_INT(
+        fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
     M_Teardown();
 }
 
@@ -1075,8 +988,8 @@ TEST(a_cherry_item_scores_as_a_point_item_once_the_cherry_is_full)
     const VEC3 pos = M_Collect(ITEM_CHERRY, M_ITEM_LINE + 2.2f + 3.9f);
     CHECK(pos.y > M_ITEM_LINE + 3.0f);
     CHECK_EQ_INT(g_GameManager.score.value, 4970);
-    CHECK_EQ_INT(m_PopupCount, 1);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_WHITE);
+    CHECK_EQ_INT(fake_Ascii.popup_count, 1);
+    CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
     CHECK_EQ_INT(M_Cherry(), 0);
     CHECK_EQ_INT(M_Plus(), 1000);
     M_Teardown();
@@ -1089,14 +1002,15 @@ TEST(a_boss_star_scores_by_the_graze_and_adds_100_cherry)
     M_Collect(ITEM_BOSS_STAR, 300.0f);
     CHECK_EQ_INT(g_GameManager.score.value, 32);
     CHECK_EQ_INT(M_Cherry(), 100);
-    CHECK_EQ_INT(m_PopupCount, 1);
-    CHECK_EQ_INT(m_Popups[0].value, 100);
-    CHECK_EQ_INT(m_Popups[0].color, COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
+    CHECK_EQ_INT(fake_Ascii.popup_count, 1);
+    CHECK_EQ_INT(fake_Ascii.popups[0].value, 100);
+    CHECK_EQ_INT(
+        fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
     g_GameManager.cherry.max = g_GameManager.cherry.value;
     M_Collect(ITEM_BOSS_STAR, 300.0f);
-    CHECK_EQ_INT(m_PopupCount, 2);
-    CHECK_EQ_INT(m_Popups[1].value, 320);
-    CHECK_EQ_INT(m_Popups[1].color, COLOR_WHITE);
+    CHECK_EQ_INT(fake_Ascii.popup_count, 2);
+    CHECK_EQ_INT(fake_Ascii.popups[1].value, 320);
+    CHECK_EQ_INT(fake_Ascii.popups[1].color, COLOR_WHITE);
     M_Teardown();
 }
 
@@ -1108,14 +1022,14 @@ TEST(every_collect_marks_the_item_event)
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_BORDER_STAR, ITEM_FALLING);
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_BORDER_STAR, ITEM_FALLING);
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(m_Events, REPLAY_EVENT_ITEM);
-    CHECK_EQ_INT(m_EventMarks, 2);
+    CHECK_EQ_INT(fake_Replay.events, REPLAY_EVENT_ITEM);
+    CHECK_EQ_INT(fake_Replay.event_count, 2);
     CHECK(M_IsQueued(SOUND_ITEM));
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(m_EventMarks, 2);
+    CHECK_EQ_INT(fake_Replay.event_count, 2);
     CHECK(!M_IsQueued(SOUND_ITEM));
     M_Teardown();
 }
@@ -1126,7 +1040,7 @@ TEST(an_unknown_type_is_collected_without_effect)
     M_Collect((ITEM_TYPE)10, 300.0f);
     CHECK_EQ_INT(g_GameManager.score.value, 0);
     CHECK_EQ_INT(g_GameManager.rank.sub, 0);
-    CHECK_EQ_INT(m_EventMarks, 1);
+    CHECK_EQ_INT(fake_Replay.event_count, 1);
     M_Teardown();
 }
 
@@ -1175,7 +1089,7 @@ TEST(an_item_steps_its_script_until_it_is_collected)
     CHECK_EQ_INT(item->timer.current, 1);
     M_Frame();
     CHECK_EQ_INT(item->vm.script_time.current, start + 2);
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK_EQ_INT(item->vm.script_time.current, start + 2);
     CHECK_EQ_INT(item->timer.current, 2);
@@ -1191,7 +1105,7 @@ TEST(the_update_leaves_the_items_to_draw)
     Item_Spawn((VEC3) { 30.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     const ITEM *const items = Item_GetSlots();
     CHECK(!items[0].drawn);
-    m_TouchX = M_TOUCH_X;
+    fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK(items[0].drawn && !items[1].drawn && items[2].drawn);
     g_GameManager.play_area.height = 0.0f;

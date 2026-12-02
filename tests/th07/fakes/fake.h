@@ -5,6 +5,8 @@
 // its answers from here; a test clears the structs of the fakes it links
 // before use. A hook, when set, runs inside the call it is named after.
 
+#include "th07/ecl.h"
+#include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -17,6 +19,26 @@
 #include <stdint.h>
 
 #define FAKE_MAX_CALLS 64
+
+typedef struct {
+    VEC3 pos;
+    int32_t value;
+    uint32_t color;
+    // Ascii_AddPopup2 made it.
+    bool second;
+} FAKE_ASCII_POPUP;
+
+typedef struct {
+    FAKE_ASCII_POPUP popups[FAKE_MAX_CALLS];
+    int32_t popup_count;
+    int16_t summary_interrupt;
+    void (*on_initialize)(void);
+} FAKE_ASCII;
+
+typedef struct {
+    int32_t update_count;
+    int32_t draw_count;
+} FAKE_BOMB;
 
 typedef struct {
     int32_t clear_count;
@@ -33,6 +55,43 @@ typedef struct {
 } FAKE_BULLET;
 
 typedef struct {
+    // What Ecl_GetTimeline returns for each index, and how many there are.
+    const ECL_TIMELINE_ENTRY *timelines[ECL_TIMELINE_COUNT];
+    int32_t timeline_count;
+    RESULT (*on_load)(void);
+    void (*on_release)(void);
+} FAKE_ECL_FILE;
+
+typedef struct {
+    int16_t starts[FAKE_MAX_CALLS];
+    int32_t start_count;
+    int32_t run_count;
+    // Ecl_RunEnemy returns what this returns, when set.
+    ECL_RUN (*on_run)(ENEMY *enemy);
+} FAKE_ECL_RUN;
+
+typedef struct {
+    EFFECT_TYPE type;
+    VEC3 pos;
+    int32_t count;
+    uint32_t color;
+} FAKE_EFFECT_SPAWN;
+
+typedef struct {
+    FAKE_EFFECT_SPAWN spawns[FAKE_MAX_CALLS];
+    // The effect each spawn returns.
+    EFFECT effects[FAKE_MAX_CALLS];
+    int32_t spawn_count;
+    // Effect_SpawnReserved starts reserved[slot] with a fresh script and
+    // records its type.
+    EFFECT reserved[EFFECT_RESERVED_COUNT];
+    EFFECT_TYPE reserved_types[EFFECT_RESERVED_COUNT];
+    void (*on_spawn_reserved)(EFFECT *effect);
+    RESULT (*on_register)(void);
+    void (*on_remove)(void);
+} FAKE_EFFECT;
+
+typedef struct {
     int32_t clamp_count;
     int32_t renew_count;
     int32_t release_orbits_count;
@@ -43,6 +102,32 @@ typedef struct {
     RESULT (*on_register)(void);
     void (*on_remove)(void);
 } FAKE_ENEMY;
+
+typedef struct {
+    bool msg_running;
+    bool msg_holds_timeline;
+    bool msg_skippable;
+    int32_t msg_started;
+    int32_t bomb_name_sprite;
+    const char *bomb_name;
+    int32_t bomb_name_ends;
+    int32_t spell_name_count;
+    int32_t spell_name_sprite;
+    char spell_name[64];
+    int32_t spell_name_ends;
+    int32_t spell_bonus_count;
+    int32_t spell_bonus;
+    int32_t bonus_popup_count;
+    int32_t bonus_popup;
+    int32_t full_power_popup_count;
+    int32_t cherry_full_popup_count;
+    int32_t cherry_full_popup;
+    int32_t border_start_popup_count;
+    int32_t border_bonus_popup_count;
+    int32_t border_bonus_popup;
+    RESULT (*on_register)(void);
+    void (*on_remove)(void);
+} FAKE_GUI;
 
 typedef struct {
     VEC3 pos;
@@ -133,6 +218,11 @@ typedef struct {
 } FAKE_RESULT_RECORDS;
 
 typedef struct {
+    // ResultScreen_PutReplayFile runs this, which then owns the data.
+    void (*on_put_replay_file)(const char *path, uint8_t *data, size_t size);
+} FAKE_RESULT_SAVES;
+
+typedef struct {
     // What Scene_Get and Scene_GetRequested return.
     SCENE scene;
     SCENE requested;
@@ -167,10 +257,38 @@ typedef struct {
 } FAKE_SCREEN_EFFECT;
 
 typedef struct {
+    int32_t sounds[FAKE_MAX_CALLS];
+    int32_t sound_count;
+    const char *music;
+    int32_t music_plays;
+    int32_t music_stops;
+    int32_t music_pauses;
+    int32_t music_fades;
+    float music_fade;
+    void (*on_queue)(int32_t sound);
+    void (*on_play_music)(const char *path);
+    void (*on_stop_music)(void);
+    void (*on_pause_music)(void);
+} FAKE_SOUND;
+
+typedef struct {
     uint32_t tint;
     RESULT (*on_register)(void);
     void (*on_remove)(void);
 } FAKE_STAGE;
+
+typedef struct {
+    int32_t register_count;
+    SCENE register_scene;
+    int32_t remove_count;
+    SCENE remove_scene;
+    // GameManager_Register returns what this returns, when set.
+    RESULT (*on_register)(void);
+    // What GameManager_HasExtraOpen and GameManager_HasPhantasmOpen
+    // answer for each shot.
+    bool extra_open[6];
+    bool phantasm_open[6];
+} FAKE_GAME_MANAGER;
 
 typedef struct {
     int32_t run_adds;
@@ -179,13 +297,22 @@ typedef struct {
     int32_t stops;
 } FAKE_PLAY_TIME;
 
+extern FAKE_ASCII fake_Ascii;
+extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
+extern FAKE_ECL_FILE fake_EclFile;
+extern FAKE_ECL_RUN fake_EclRun;
+extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
+extern FAKE_GAME_MANAGER fake_GameManager;
+extern FAKE_GUI fake_Gui;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_PLAY_TIME fake_PlayTime;
 extern FAKE_REPLAY fake_Replay;
 extern FAKE_RESULT_RECORDS fake_ResultRecords;
+extern FAKE_RESULT_SAVES fake_ResultSaves;
 extern FAKE_SCENE fake_Scene;
 extern FAKE_SCREEN_EFFECT fake_ScreenEffect;
+extern FAKE_SOUND fake_Sound;
 extern FAKE_STAGE fake_Stage;

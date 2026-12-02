@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_play_setup.h"
 #include "th07/anm.h"
 #include "th07/bullet.h"
@@ -20,28 +21,12 @@
 #include <string.h>
 
 #define M_SEED 99
-#define M_MAX_CALLS 64
 // The pattern functions fire into the slots from here on.
 #define M_FIRED 512
 #define M_SLOW_SPRITE 0x26f
 #define M_UNTURNED_SPRITE 0x27c
 
-// The test links these instead of the modules they stand for. The player
-// is at m_AimAngle from everything. The screen effects and the scripts of
-// spawned enemies record their calls.
-
-typedef enum {
-    M_SHAKE,
-    M_FLASH,
-} M_SCREEN_KIND;
-
-typedef struct {
-    M_SCREEN_KIND kind;
-    int32_t duration;
-    int32_t a;
-    uint32_t b;
-} M_SCREEN_CALL;
-
+// What each spawned enemy's script starts with.
 typedef struct {
     int16_t sub;
     ECL_VARS vars;
@@ -50,82 +35,22 @@ typedef struct {
 
 static ENEMY m_Enemy;
 static ENEMY m_Boss;
-static float m_AimAngle;
-static VEC3 m_AngleFrom;
-static M_SCREEN_CALL m_Screen[M_MAX_CALLS];
-static int32_t m_ScreenCount;
-static M_SPAWN_CALL m_Spawns[M_MAX_CALLS];
+static M_SPAWN_CALL m_Spawns[FAKE_MAX_CALLS];
 static int32_t m_SpawnCount;
-static int16_t m_StartedSub;
 static ANM_SPRITE m_TallSprite;
 static ANM_SPRITE m_EdgeSprite;
 static ANM_SPRITE m_BurstEdgeSprite;
 
-void ScreenEffect_Shake(
-    const int32_t duration, const int32_t from, const int32_t to)
+static ECL_RUN M_RunEnemy(ENEMY *const enemy)
 {
-    if (m_ScreenCount < M_MAX_CALLS) {
-        m_Screen[m_ScreenCount] =
-            (M_SCREEN_CALL) { M_SHAKE, duration, from, (uint32_t)to };
-    }
-    m_ScreenCount++;
-}
-
-void ScreenEffect_Flash(
-    const int32_t duration, const int32_t count, const uint32_t color)
-{
-    if (m_ScreenCount < M_MAX_CALLS) {
-        m_Screen[m_ScreenCount] =
-            (M_SCREEN_CALL) { M_FLASH, duration, count, color };
-    }
-    m_ScreenCount++;
-}
-
-RESULT Ecl_Load(void)
-{
-    return OK;
-}
-
-void Ecl_Release(void)
-{
-}
-
-int32_t Ecl_GetTimelineCount(void)
-{
-    return 0;
-}
-
-const ECL_TIMELINE_ENTRY *Ecl_GetTimeline(const int32_t index)
-{
-    static const ECL_TIMELINE_ENTRY end = { .time = -1 };
-    return &end;
-}
-
-void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
-{
-    state->sub = sub;
-    m_StartedSub = sub;
-}
-
-ECL_RUN Ecl_RunEnemy(ENEMY *const enemy)
-{
-    if (m_SpawnCount < M_MAX_CALLS) {
+    if (m_SpawnCount < FAKE_MAX_CALLS) {
+        const int32_t start = MIN(fake_EclRun.start_count, FAKE_MAX_CALLS) - 1;
         m_Spawns[m_SpawnCount] =
-            (M_SPAWN_CALL) { m_StartedSub, enemy->script.state.vars,
-                             enemy->move.pos };
+            (M_SPAWN_CALL) { fake_EclRun.starts[start],
+                             enemy->script.state.vars, enemy->move.pos };
     }
     m_SpawnCount++;
     return ECL_RUN_CONTINUE;
-}
-
-float Player_AngleFrom(const VEC3 pos)
-{
-    m_AngleFrom = pos;
-    return m_AimAngle;
-}
-
-void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
-{
 }
 
 static void M_SetUp(const char *const case_name)
@@ -146,8 +71,9 @@ static void M_SetUp(const char *const case_name)
     memset(&m_Boss, 0, sizeof(m_Boss));
     m_Enemy.script.state.sub = 5;
     g_Bullets.next_bullet = M_FIRED;
-    m_AimAngle = 0.0f;
-    m_ScreenCount = 0;
+    memset(&fake_EclFile, 0, sizeof(fake_EclFile));
+    memset(&fake_EclRun, 0, sizeof(fake_EclRun));
+    fake_EclRun.on_run = M_RunEnemy;
     m_SpawnCount = 0;
 }
 
@@ -208,13 +134,18 @@ static bool M_CommandIs(
         && !command->concurrent;
 }
 
+// Checks screen effect call index: a shake from a to b, or a flash of a
+// times in color b.
 static bool M_ScreenIs(
-    const int32_t index, const M_SCREEN_KIND kind, const int32_t duration,
+    const int32_t index, const FAKE_SCREEN_KIND kind, const int32_t duration,
     const int32_t a, const uint32_t b)
 {
-    const M_SCREEN_CALL *const call = &m_Screen[index];
-    return call->kind == kind && call->duration == duration && call->a == a
-        && call->b == b;
+    const FAKE_SCREEN_CALL *const call = &fake_ScreenEffect.calls[index];
+    if (call->kind != kind || call->duration != duration) {
+        return false;
+    }
+    return kind == FAKE_SHAKE ? call->from == a && call->to == (int32_t)b
+                              : call->count == a && call->color == b;
 }
 
 static VEC3 M_Polar(const float angle, const float speed)
@@ -275,9 +206,9 @@ TEST(spin_bullets_curves_each_unturned_bullet_by_its_color)
     red->next_command = 2;
     RNG expected = g_Rng;
     M_Run(ECL_FUNC_SPIN_BULLETS, 0);
-    CHECK_EQ_INT(m_ScreenCount, 2);
-    CHECK(M_ScreenIs(0, M_SHAKE, 30, 12, 0));
-    CHECK(M_ScreenIs(1, M_FLASH, 4, 3, COLOR_ARGB(0x80, 0xff, 0xcf, 0xcf)));
+    CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
+    CHECK(M_ScreenIs(0, FAKE_SHAKE, 30, 12, 0));
+    CHECK(M_ScreenIs(1, FAKE_FLASH, 4, 3, COLOR_ARGB(0x80, 0xff, 0xcf, 0xcf)));
     const float red_angle = M_SpinAngle(&expected, -1.0f);
     const float blue_angle = M_SpinAngle(&expected, 1.0f);
     CHECK(M_CommandIs(
@@ -333,8 +264,8 @@ TEST(fans_from_near_bullets_replace_the_near_red_bullets)
         M_AddBullet(2, 6, (VEC3) { 100.0f, 110.0f, 0.0f }, 1.0f);
     RNG expected = g_Rng;
     M_Run(ECL_FUNC_FANS_FROM_NEAR_BULLETS, 0);
-    CHECK(M_ScreenIs(0, M_SHAKE, 32, 12, 0));
-    CHECK(M_ScreenIs(1, M_FLASH, 4, 1, COLOR_ARGB(0x80, 0xcf, 0xcf, 0xff)));
+    CHECK(M_ScreenIs(0, FAKE_SHAKE, 32, 12, 0));
+    CHECK(M_ScreenIs(1, FAKE_FLASH, 4, 1, COLOR_ARGB(0x80, 0xcf, 0xcf, 0xff)));
     CHECK_EQ_INT(near->state, BULLET_FREE);
     CHECK_EQ_INT(far->state, BULLET_FLYING);
     CHECK_EQ_INT(blue->state, BULLET_FLYING);
@@ -361,7 +292,7 @@ TEST(fans_from_near_bullets_variants_reach_further)
     BULLET *const bullet =
         M_AddBullet(0, 2, (VEC3) { 0.0f, 192.0f, 0.0f }, 1.0f);
     M_Run(ECL_FUNC_FANS_FROM_NEAR_BULLETS, 1);
-    CHECK_EQ_INT(m_ScreenCount, 0);
+    CHECK_EQ_INT(fake_ScreenEffect.call_count, 0);
     CHECK_EQ_INT(bullet->state, BULLET_FLYING);
     M_Run(ECL_FUNC_FANS_FROM_NEAR_BULLETS, 2);
     CHECK_EQ_INT(bullet->state, BULLET_FREE);
@@ -378,7 +309,7 @@ TEST(nop_does_nothing)
     const RNG expected = g_Rng;
     M_Run(ECL_FUNC_NOP, 0);
     CHECK_EQ_INT(bullet->state, BULLET_FLYING);
-    CHECK_EQ_INT(m_ScreenCount, 0);
+    CHECK_EQ_INT(fake_ScreenEffect.call_count, 0);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     M_TearDown();
 }
@@ -616,7 +547,7 @@ TEST(start_petals_falling_shakes_and_drops_the_petals)
         Effect_Spawn(EFFECT_PETAL_DRIFT, (VEC3) {}, 1, COLOR_WHITE);
     petal->acceleration.z = 0.0f;
     M_Run(ECL_FUNC_START_PETALS_FALLING, 0);
-    CHECK(M_ScreenIs(0, M_SHAKE, 80, 8, 0));
+    CHECK(M_ScreenIs(0, FAKE_SHAKE, 80, 8, 0));
     CHECK(petal->acceleration.z == -0.01f);
     M_TearDown();
 }
@@ -706,7 +637,7 @@ TEST(burst_tall_bullets_bursts_those_near_the_enemy)
     edge->sprites.flying.sprite_data = &m_BurstEdgeSprite;
     RNG expected = g_Rng;
     M_Run(ECL_FUNC_BURST_TALL_BULLETS, 0);
-    CHECK(M_ScreenIs(0, M_FLASH, 8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
+    CHECK(M_ScreenIs(0, FAKE_FLASH, 8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
     CHECK_EQ_INT(near->state, BULLET_FREE);
     CHECK_EQ_INT(far->state, BULLET_FLYING);
     CHECK_EQ_INT(edge->state, BULLET_FLYING);
@@ -774,7 +705,7 @@ TEST(turn_bullets_below_curves_the_bullets_in_a_column)
 TEST(aim_turned_bullets_accelerates_them_at_the_player)
 {
     M_SetUp("aim_turned");
-    m_AimAngle = 0.75f;
+    fake_Player.angle_from = 0.75f;
     BULLET *const bullet =
         M_AddBullet(0, 0, (VEC3) { 10.0f, 20.0f, 0.0f }, 2.0f);
     bullet->pattern_state = 1;
@@ -782,10 +713,12 @@ TEST(aim_turned_bullets_accelerates_them_at_the_player)
     BULLET *const other =
         M_AddBullet(1, 0, (VEC3) { 10.0f, 20.0f, 0.0f }, 2.0f);
     M_Run(ECL_FUNC_AIM_TURNED_BULLETS, 0);
-    CHECK(M_ScreenIs(0, M_FLASH, 16, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
+    CHECK(M_ScreenIs(0, FAKE_FLASH, 16, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
     CHECK(M_CommandIs(
         &bullet->commands[0], BULLET_FLAG_ACCELERATE, 90, 0.026666667f, 0.75f));
-    CHECK(m_AngleFrom.x == 10.0f && m_AngleFrom.y == 20.0f);
+    CHECK(
+        fake_Player.angle_from_pos.x == 10.0f
+        && fake_Player.angle_from_pos.y == 20.0f);
     CHECK_EQ_INT(bullet->commands[1].flag, 0);
     CHECK_EQ_INT(bullet->pattern_state, 2);
     CHECK_EQ_INT(other->commands[0].flag, 0);
@@ -796,8 +729,8 @@ TEST(flash_flashes_for_arg_frames)
 {
     M_SetUp("flash");
     M_Run(ECL_FUNC_FLASH, 33);
-    CHECK_EQ_INT(m_ScreenCount, 1);
-    CHECK(M_ScreenIs(0, M_FLASH, 33, 1, COLOR_ARGB(0xd0, 0xcf, 0xcf, 0xff)));
+    CHECK_EQ_INT(fake_ScreenEffect.call_count, 1);
+    CHECK(M_ScreenIs(0, FAKE_FLASH, 33, 1, COLOR_ARGB(0xd0, 0xcf, 0xcf, 0xff)));
     M_TearDown();
 }
 
@@ -846,7 +779,7 @@ TEST(bullets_to_enemies_spawns_the_next_subroutine_on_each)
     BULLET *const other = M_AddBullet(4, 0, (VEC3) {}, 2.0f);
     other->sprites.flying.sprite = 0x277;
     M_Run(ECL_FUNC_BULLETS_TO_ENEMIES, 0);
-    CHECK(M_ScreenIs(0, M_FLASH, 12, 1, COLOR_ARGB(0x80, 0xcf, 0xcf, 0xff)));
+    CHECK(M_ScreenIs(0, FAKE_FLASH, 12, 1, COLOR_ARGB(0x80, 0xcf, 0xcf, 0xff)));
     CHECK_EQ_INT(m_SpawnCount, 2);
     CHECK_EQ_INT(m_Spawns[0].sub, 6);
     CHECK(m_Spawns[0].vars.floats[0] == 0.5f);
@@ -909,7 +842,7 @@ TEST(burst_tall_bullets_fixed_fires_15_by_reach)
     BULLET *const near = M_AddTall(0, 0, pos);
     RNG expected = g_Rng;
     M_Run(ECL_FUNC_BURST_TALL_BULLETS_FIXED, 0);
-    CHECK(M_ScreenIs(0, M_FLASH, 8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
+    CHECK(M_ScreenIs(0, FAKE_FLASH, 8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
     CHECK_EQ_INT(near->state, BULLET_FREE);
     CHECK_EQ_INT(M_FiredCount(), 15);
     M_CheckBurst(&expected, 0, pos, 15, colors, false, 0);

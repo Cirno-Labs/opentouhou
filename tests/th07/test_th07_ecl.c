@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_data.h"
 #include "tests/th07/th07_ecl_builder.h"
 #include "tests/th07/th07_play_setup.h"
@@ -42,106 +43,21 @@
     EclBuilder_Instr(&m_Builder, sub_, time_, opcode_, M_ALL, 0, nullptr, 0)
 #define M_F(x_) EclBuilder_Float(x_)
 #define M_NONE ((uint32_t)-1)
-#define M_MAX_CALLS 16
 #define M_PI_F 3.1415927f
 #define M_HALF_PI 1.5707964f
 #define M_QUARTER_PI 0.7853982f
 #define M_THREE_QUARTER_PI 2.3561945f
-
-// The test links these instead of the modules they stand for. The
-// items and the spell card gui record their calls.
-
-typedef struct {
-    VEC3 pos;
-    ITEM_TYPE type;
-    ITEM_STATE state;
-} M_ITEM_CALL;
-
-typedef struct {
-    int32_t names;
-    int32_t sprite;
-    char name[64];
-    int32_t ends;
-    int32_t bonuses;
-    int32_t bonus;
-    int32_t attempts;
-    int32_t attempt_index;
-    char attempt_name[64];
-    int32_t captures;
-    int32_t capture_index;
-    int32_t capture_bonus;
-} M_SPELL_CALLS;
 
 static const char *m_Directory;
 static ECL_BUILDER m_Builder;
 static uint8_t m_File[ECL_BUILDER_MAX_SIZE];
 static ENEMY m_Enemy;
 static ENEMY m_Other;
-static M_ITEM_CALL m_Items[M_MAX_CALLS];
-static int32_t m_ItemCount;
-static M_SPELL_CALLS m_Spell;
-
-float Player_AngleFrom(const VEC3 pos)
-{
-    return 0.5f;
-}
-
-void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
-{
-    if (m_ItemCount < M_MAX_CALLS) {
-        m_Items[m_ItemCount] = (M_ITEM_CALL) { pos, type, state };
-    }
-    m_ItemCount++;
-}
-
-void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
-{
-    m_Spell.names++;
-    m_Spell.sprite = sprite;
-    SDL_strlcpy(m_Spell.name, name, sizeof(m_Spell.name));
-}
-
-void Gui_EndSpellCardName(void)
-{
-    m_Spell.ends++;
-}
-
-void Gui_ShowSpellCardBonus(const int32_t bonus)
-{
-    m_Spell.bonuses++;
-    m_Spell.bonus = bonus;
-}
-
-void ResultScreen_AddSpellCardAttempt(
-    const int32_t index, const char *const name)
-{
-    m_Spell.attempts++;
-    m_Spell.attempt_index = index;
-    SDL_strlcpy(m_Spell.attempt_name, name, sizeof(m_Spell.attempt_name));
-}
-
-void ResultScreen_AddSpellCardCapture(const int32_t index, const int32_t bonus)
-{
-    m_Spell.captures++;
-    m_Spell.capture_index = index;
-    m_Spell.capture_bonus = bonus;
-}
-
-void ScreenEffect_Shake(
-    const int32_t duration, const int32_t from, const int32_t to)
-{
-}
-
-void ScreenEffect_Flash(
-    const int32_t duration, const int32_t count, const uint32_t color)
-{
-}
 
 static void M_SetUp(const char *const case_name)
 {
     m_Directory = PlaySetup_SetUp(case_name, M_SEED);
-    m_ItemCount = 0;
-    memset(&m_Spell, 0, sizeof(m_Spell));
+    fake_Player.angle_from = 0.5f;
     EclBuilder_Init(&m_Builder);
 }
 
@@ -1464,9 +1380,9 @@ TEST(spell_card_start_sets_the_card_and_its_circle_up)
     m_Enemy.shots.rank_columns_high = 5;
     g_Stage.spell_card.frames = 9;
     M_Frames(1);
-    CHECK_EQ_INT(m_Spell.names, 1);
-    CHECK_EQ_INT(m_Spell.sprite, 3);
-    CHECK_EQ_STR(m_Spell.name, "abc");
+    CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
+    CHECK_EQ_INT(fake_Gui.spell_name_sprite, 3);
+    CHECK_EQ_STR(fake_Gui.spell_name, "abc");
     CHECK_EQ_INT(g_Stage.spell_card.state, 1);
     CHECK_EQ_INT(g_Stage.spell_card.frames, 0);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_RUNNING);
@@ -1482,9 +1398,9 @@ TEST(spell_card_start_sets_the_card_and_its_circle_up)
     CHECK_EQ_INT(circle->type, EFFECT_SPELL_CIRCLE);
     CHECK_EQ_INT(circle->vm.interp_length[ANM_INTERP_SCALE], 420);
     CHECK(circle->vm.scale_to.x == 0.125f && circle->vm.scale_to.y == 0.125f);
-    CHECK_EQ_INT(m_Spell.attempts, 1);
-    CHECK_EQ_INT(m_Spell.attempt_index, 0);
-    CHECK_EQ_STR(m_Spell.attempt_name, "abc");
+    CHECK_EQ_INT(fake_ResultRecords.attempt_count, 1);
+    CHECK_EQ_INT(fake_ResultRecords.attempt_index, 0);
+    CHECK_EQ_STR(fake_ResultRecords.attempt_name, "abc");
     M_TearDown();
 }
 
@@ -1495,8 +1411,8 @@ TEST(spell_card_start_in_a_replay_records_no_attempt)
     M_Start();
     g_GameManager.mode.in_replay = true;
     M_Frames(1);
-    CHECK_EQ_INT(m_Spell.names, 1);
-    CHECK_EQ_INT(m_Spell.attempts, 0);
+    CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
+    CHECK_EQ_INT(fake_ResultRecords.attempt_count, 0);
     M_TearDown();
 }
 
@@ -1544,11 +1460,11 @@ TEST(spell_card_end_captures_the_card)
     const uint32_t score = g_GameManager.score.value;
     Sound_Reset();
     M_Frames(1);
-    CHECK_EQ_INT(m_Spell.ends, 1);
-    CHECK_EQ_INT(m_Spell.bonuses, 1);
-    CHECK_EQ_INT(m_Spell.bonus, 2000500);
-    CHECK_EQ_INT(m_Spell.captures, 1);
-    CHECK_EQ_INT(m_Spell.capture_bonus, 2000500);
+    CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
+    CHECK_EQ_INT(fake_Gui.spell_bonus_count, 1);
+    CHECK_EQ_INT(fake_Gui.spell_bonus, 2000500);
+    CHECK_EQ_INT(fake_ResultRecords.capture_count, 1);
+    CHECK_EQ_INT(fake_ResultRecords.capture_bonus, 2000500);
     CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
     CHECK_EQ_INT(g_GameManager.score.value - score, 2000500 / 10);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
@@ -1569,11 +1485,11 @@ TEST(spell_card_end_without_a_capture_shows_no_bonus)
     M_Frames(1);
     g_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
     M_Frames(1);
-    CHECK_EQ_INT(m_Spell.ends, 1);
-    CHECK_EQ_INT(m_Spell.bonuses, 0);
-    CHECK_EQ_INT(m_Spell.captures, 0);
+    CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
+    CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
+    CHECK_EQ_INT(fake_ResultRecords.capture_count, 0);
     M_Frames(1);
-    CHECK_EQ_INT(m_Spell.ends, 1);
+    CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
     M_TearDown();
 }
 
@@ -1741,25 +1657,25 @@ TEST(drops_spread_power_or_point_items)
     g_GameManager.player.power = 127.9f;
     RNG expected = g_Rng;
     M_Frames(1);
-    CHECK_EQ_INT(m_ItemCount, 3);
-    CHECK_EQ_INT(m_Items[0].type, ITEM_BIG_POWER);
-    CHECK_EQ_INT(m_Items[1].type, ITEM_POWER);
-    CHECK_EQ_INT(m_Items[2].type, ITEM_POWER);
-    CHECK_EQ_INT(m_Items[0].state, ITEM_FALLING);
+    CHECK_EQ_INT(fake_Item.spawn_count, 3);
+    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
+    CHECK_EQ_INT(fake_Item.spawns[1].type, ITEM_POWER);
+    CHECK_EQ_INT(fake_Item.spawns[2].type, ITEM_POWER);
+    CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_FALLING);
     const float x = Rng_F32InRange(&expected, 128.0f) - 64.0f;
     const float y = Rng_F32InRange(&expected, 128.0f) - 64.0f;
-    CHECK(m_Items[0].pos.x == 100.0f + x);
-    CHECK(m_Items[0].pos.y == 200.0f + y);
+    CHECK(fake_Item.spawns[0].pos.x == 100.0f + x);
+    CHECK(fake_Item.spawns[0].pos.y == 200.0f + y);
     g_GameManager.player.power = 128.0f;
     M_Frames(1);
-    CHECK_EQ_INT(m_Items[3].type, ITEM_POINT);
+    CHECK_EQ_INT(fake_Item.spawns[3].type, ITEM_POINT);
     g_GameManager.player.power = 0.0f;
     M_Frames(1);
-    CHECK_EQ_INT(m_Items[4].type, ITEM_POINT);
+    CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_POINT);
     M_Frames(1);
-    CHECK_EQ_INT(m_ItemCount, 6);
-    CHECK_EQ_INT(m_Items[5].type, ITEM_BOMB);
-    CHECK(m_Items[5].pos.x == 100.0f);
+    CHECK_EQ_INT(fake_Item.spawn_count, 6);
+    CHECK_EQ_INT(fake_Item.spawns[5].type, ITEM_BOMB);
+    CHECK(fake_Item.spawns[5].pos.x == 100.0f);
     M_TearDown();
 }
 
@@ -1930,12 +1846,12 @@ TEST(bullet_clears_free_the_bullets_near_or_all)
     bullets[1].pos = (VEC3) { 7.0f, 8.0f, 0.0f };
     M_Frames(1);
     CHECK_EQ_INT(bullets[0].state, BULLET_FREE);
-    CHECK_EQ_INT(m_ItemCount, 1);
-    CHECK_EQ_INT(m_Items[0].type, ITEM_STAR);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_STAR);
     CHECK_EQ_INT(bullets[1].state, BULLET_FLYING);
     M_Frames(1);
     CHECK(bullets[1].state != BULLET_FLYING);
-    CHECK_EQ_INT(m_ItemCount, 1);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
     M_TearDown();
 }
 
