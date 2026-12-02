@@ -51,8 +51,9 @@ The games run natively on Windows, Linux and macOS, with no emulator,
 and in the browser. You need your own copy of each game: this
 repository contains no game code or data.
 
-othpatch, which comes with each game, downloads the English and other
-translations of thpatch.net. It also updates the games and itself.
+othpatch, which comes with each game, updates the games and itself. For
+the Windows games it also downloads the English and other translations
+of thpatch.net.
 
 Next: more games, and the fixes and optional changes known from the
 community's patches.
@@ -78,19 +79,21 @@ mode, the keys, the settings and othpatch.
 
 - Native builds for Linux, macOS and Windows
 - A web version that plays in the browser, requiring no download
-- SDL3 in place of Direct3D 8, DirectInput, DirectSound and Win32
-- Game logic at a fixed 60 Hz, as in the original
+- SDL3 in place of DirectX and the PC-98 hardware
+- Game logic at the original's frame rate
 - Smooth motion on fast displays, which can be turned off
 - Sharp, smooth or integer scaling
 - Window or fullscreen, switched with F11 or Alt+Enter
 - Rebindable keyboard, gamepad and joystick controls
 - Screenshots in PNG or JPEG
-- Replays and scores in the original's formats
-- Original replays play back exactly on every platform
-- Translations from thpatch.net through othpatch
+- Scores and replays in the original's formats
+- Original replays of the Windows games play back exactly on every
+  platform
+- Translations of the Windows games from thpatch.net through othpatch
 - Updates of the games and othpatch through othpatch
 - Portable mode
-- An optional input lag fix in th07, as with VsyncPatch
+- The game's data from its folder, a zip of it, or a PC-98 game's .hdi
+- Optional fixes for known bugs of the originals, set in config.ini
 
 ## Layout
 
@@ -99,7 +102,10 @@ src/core/      shared by every game: rendering, input, audio, text,
                file IO, settings
 src/shell/     the program around core: folders, log file, window,
                main loop, frame pacing
-src/stg/       shared by the shooting games: archives, random numbers
+src/pc98/      shared by the PC-98 games: MDRV and PMD music on the
+               OPNA sound chip, VSync timing, ZUN's archives and images
+src/stg/       shared by the Windows shooting games: archives, random
+               numbers
 src/th<NN>/    one directory per game
 src/othpatch/  the patch downloader and updater
 tests/         unit tests
