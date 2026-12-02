@@ -1,7 +1,10 @@
 test(
   'th04/program',
   executable(
-    'test_th04_program', 'test_th04_program.c',
+    'test_th04_program',
+    'test_th04_program.c',
+    'fakes/data.c',
+    shell_null_files,
     implicit_include_directories: false,
     link_with: [test_lib, th04_main_lib, th04_lib],
     dependencies: [pc98_dep, test_deps],
@@ -28,3 +31,17 @@ foreach name : [
     suite: 'unit',
   )
 endforeach
+
+test(
+  'th04/archives',
+  executable(
+    'test_th04_archives',
+    'test_th04_archives.c',
+    '../../src/shell/game/data.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th04_lib, zip_builder_lib, hdi_builder_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th04' / 'archives'},
+)
