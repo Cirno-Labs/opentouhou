@@ -4,7 +4,7 @@
 #include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/screens/ending.h"
-#include "th07/screens/music/screen.h"
+#include "th07/screens/music_room.h"
 #include "th07/screens/result/screen.h"
 #include "th07/screens/title.h"
 #include "th07/settings.h"
@@ -97,7 +97,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_SCORES:
             return M_Status(ResultScreen_Register(0));
         case SCENE_MUSIC_ROOM:
-            return M_Status(MusicScreen_Register());
+            return M_Status(MusicRoom_Register());
         case SCENE_ENDING:
             GameManager_Remove();
             return M_Status(Ending_Register());
