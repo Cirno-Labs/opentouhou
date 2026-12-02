@@ -13,7 +13,11 @@ test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
 th06_tests = {
     'th06/ascii': {'sources': ['../gfx_recorder.c'], 'deps': [test_deps]},
-    'th06/ascii_menu': {'sources': ['../gfx_recorder.c'], 'deps': [test_deps]},
+    'th06/screens/pause': {
+      'part': 'th06_pause',
+      'sources': ['../gfx_recorder.c'],
+      'deps': [test_deps],
+    },
     'th06/replay': {'deps': [test_deps]},
     'th06/replay_format': {'deps': [test_deps]},
     'th06/game_manager/chain': {'deps': [test_deps]},
