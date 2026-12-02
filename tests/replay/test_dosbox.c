@@ -408,6 +408,7 @@ TEST(frames_end_at_vsync_waits_on_the_virtual_clock)
 {
     const DOSBOX_GUEST *const guest =
         M_Start("dosbox_frames", "frames 12\ninput 3 shot\ninput 5 none\n");
+    CHECK(!Dosbox_IsClockPinned());
     uint32_t loops = 0;
     while (!m_Fake.quit && loops < 100) {
         M_FrameDelay(guest);
@@ -434,6 +435,7 @@ static void M_CheckPinned(
     const char *const name, const char *const script, const bool flag)
 {
     const DOSBOX_GUEST *const guest = M_StartAt(name, script, flag, 12345);
+    CHECK(Dosbox_IsClockPinned());
     for (uint32_t loops = 0; !m_Fake.quit && loops < 100; loops++) {
         M_FrameDelay(guest);
     }

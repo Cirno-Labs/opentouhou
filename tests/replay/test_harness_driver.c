@@ -719,7 +719,7 @@ static bool M_OpenPinned(
     const bool opened =
         Result_Ignore(Driver_Open(&port, &run, "dosbox", &driver));
     if (opened) {
-        *pinned = Driver_PinnedClock(driver);
+        *pinned = Driver_IsClockPinned(driver);
         bool differs;
         CHECK(Result_Ignore(Driver_Close(driver, false, &differs)));
     }
