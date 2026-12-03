@@ -91,6 +91,26 @@ void Draw_TinyPattern(
     const BFNT *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent);
 
+// Draws packed five-plane bytes, including any converted packet prefix.
+// Requires image < count. Rolls at row 400 when roll is set, requiring
+// top 0..399. Retains the super kernel's WORD cursors and address carry.
+void Draw_PackedPattern(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    bool roll);
+
+// Draws packed tiny headers with the same packet bounds as Draw_TinyPattern.
+// Requires image < count and extent 16 or 32.
+void Draw_PackedTinyPattern(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t extent);
+
+// Paints one packed source plane in a color through the super kernel.
+// Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
+// requiring top 0..399. Uses the low four color bits.
+void Draw_PackedPatternMask(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t plane, uint8_t color, bool roll);
+
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
 // WORD mask bits 7..0 select the left byte, 15..8 the right byte.
 void Draw_Picture(

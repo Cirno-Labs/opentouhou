@@ -36,6 +36,126 @@ static size_t M_Cdg(uint8_t bytes[96], const uint8_t layout)
     return 16 + 2 * planes * 8;
 }
 
+static size_t M_Bfnt(
+    uint8_t *const bytes, const uint16_t width, const uint16_t height,
+    const uint16_t count)
+{
+    const size_t size = 32 + (size_t)width * height * count / 2;
+    memset(bytes, 0, size);
+    memcpy(bytes, "BFNT\x1a", 5);
+    bytes[5] = 3;
+    M_Word(bytes, 8, width);
+    M_Word(bytes, 10, height);
+    M_Word(bytes, 14, count - 1);
+    return size;
+}
+
+TEST(packed_patterns_conversion_range_failure_and_retained_tail)
+{
+    uint8_t bytes[32 + 128 * 3];
+    const size_t size = M_Bfnt(bytes, 16, 16, 3);
+    for (size_t image = 0; image < 3; image++) {
+        bytes[32 + image * 128] = 0x12;
+        bytes[33 + image * 128] = 0x48;
+    }
+    bytes[32 + 2 * 128 + 2] = 0xf0;
+    TEST_ALLOCATOR memory;
+    TestAllocator_Init(&memory);
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    PATTERN_BANK raw;
+    CHECK(Result_Ignore(
+        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &raw)));
+    Reader_Close(&reader);
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    PATTERN_BANK converted;
+    CHECK(Result_Ignore(
+        Sprites_LoadPatterns(&reader, &memory.allocator, 1, 2, &converted)));
+    Reader_Close(&reader);
+    memset(bytes, 0xff, sizeof(bytes));
+    CHECK_EQ_INT(converted.width, 16);
+    CHECK_EQ_INT(converted.height, 16);
+    CHECK_EQ_INT(converted.count, 3);
+    CHECK(memcmp(converted.bytes, raw.bytes, 160) == 0);
+    CHECK(memcmp(converted.bytes + 320, raw.bytes + 320, 160) == 0);
+    const uint8_t *const packet = converted.bytes + 160;
+    const uint8_t colors[] = { 1, 2, 4, 8 };
+    for (size_t i = 0; i < 4; i++) {
+        CHECK_EQ_INT(packet[i * 34], 0x80);
+        CHECK_EQ_INT(packet[i * 34 + 1], colors[i]);
+        CHECK_EQ_INT(packet[i * 34 + 2], 0x80u >> i);
+    }
+    CHECK_EQ_INT(packet[136], 0);
+    CHECK_EQ_INT(packet[137], 0);
+    CHECK(memcmp(packet + 138, raw.bytes + 160 + 138, 22) == 0);
+    Sprites_FreePatterns(&raw, &memory.allocator);
+    Sprites_FreePatterns(&converted, &memory.allocator);
+    Sprites_FreePatterns(&converted, &memory.allocator);
+    CHECK_EQ_INT(memory.live_bytes, 0);
+    CHECK_EQ_INT(memory.size_errors, 0);
+}
+
+TEST(packed_patterns_empty_conversion_and_invalid_inputs)
+{
+    uint8_t bytes[32 + 128];
+    size_t size = M_Bfnt(bytes, 16, 16, 1);
+    TEST_ALLOCATOR memory;
+    TestAllocator_Init(&memory);
+    READER reader;
+    PATTERN_BANK bank;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    CHECK(Result_Ignore(
+        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 1, &bank)));
+    CHECK_EQ_INT(bank.bytes[0], 0);
+    CHECK_EQ_INT(bank.bytes[1], 0);
+    Sprites_FreePatterns(&bank, &memory.allocator);
+    Reader_Close(&reader);
+    for (size_t length = 0; length < size; length++) {
+        Reader_OpenBuffer(&reader, bytes, length, nullptr);
+        CHECK(!Result_Ignore(
+            Sprites_LoadPatterns(&reader, &memory.allocator, 0, 1, &bank)));
+        CHECK(bank.bytes == nullptr);
+        CHECK_EQ_INT(bank.count, 0);
+        Reader_Close(&reader);
+    }
+    const uint16_t ranges[][2] = {
+        { 1, 1 },
+        { UINT16_MAX, 2 },
+        { 0, UINT16_MAX },
+    };
+
+    for (size_t i = 0; i < 3; i++) {
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        CHECK(!Result_Ignore(Sprites_LoadPatterns(
+            &reader, &memory.allocator, ranges[i][0], ranges[i][1], &bank)));
+        CHECK(bank.bytes == nullptr);
+        Reader_Close(&reader);
+    }
+    size = M_Bfnt(bytes, 8, 2, 1);
+    bytes[32] = 0x19;
+    for (uint16_t converted = 0; converted < 2; converted++) {
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        CHECK_EQ_INT(
+            Result_Ignore(Sprites_LoadPatterns(
+                &reader, &memory.allocator, 0, converted, &bank)),
+            converted == 0);
+        if (converted == 0) {
+            CHECK_EQ_INT(bank.bytes[0], 0xc0);
+            CHECK_EQ_INT(bank.bytes[2], 0xc0);
+            CHECK_EQ_INT(bank.bytes[8], 0x40);
+        }
+        Sprites_FreePatterns(&bank, &memory.allocator);
+        Reader_Close(&reader);
+    }
+    bytes[5] = 0;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    CHECK(!Result_Ignore(
+        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &bank)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(memory.live_blocks, 0);
+    CHECK_EQ_INT(memory.size_errors, 0);
+}
+
 TEST(cdg_layouts_orientation_and_lifetime)
 {
     for (uint8_t layout = 0; layout <= 2; layout++) {

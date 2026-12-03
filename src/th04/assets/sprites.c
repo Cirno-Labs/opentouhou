@@ -1,6 +1,44 @@
 #include "th04/assets/sprites.h"
 
+#include "pc98/zun/bfnt.h"
+
 #include <string.h>
+
+static void M_ConvertPattern(
+    uint8_t *const bytes, const uint8_t *const pixels, const size_t count)
+{
+    uint8_t packets[640];
+    const size_t plane_size = count / 8;
+    size_t colors = 0;
+    size_t offset = 0;
+    for (uint8_t color = 1; color < 16; color++) {
+        bool present = false;
+        for (size_t i = 0; i < count; i++) {
+            if (pixels[i] == color) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) {
+            continue;
+        }
+        if (++colors > 4) {
+            return;
+        }
+        packets[offset++] = 0x80;
+        packets[offset++] = color;
+        memset(packets + offset, 0, plane_size);
+        for (size_t i = 0; i < count; i++) {
+            if (pixels[i] == color) {
+                packets[offset + i / 8] |= (uint8_t)(0x80u >> (i & 7));
+            }
+        }
+        offset += plane_size;
+    }
+    packets[offset++] = 0;
+    packets[offset++] = 0;
+    memcpy(bytes, packets, offset);
+}
 
 RESULT Sprites_LoadCdg(
     READER *const reader, const ALLOCATOR *const allocator,
@@ -76,6 +114,66 @@ void Sprites_Free(SPRITE_BANK *const bank, const ALLOCATOR *const allocator)
             allocator, (void *)bank->pixels,
             (size_t)bank->width * bank->height * bank->count
                 * sizeof(*bank->pixels));
+    }
+    memset(bank, 0, sizeof(*bank));
+}
+
+RESULT Sprites_LoadPatterns(
+    READER *const reader, const ALLOCATOR *const allocator,
+    const uint16_t tiny_first, const uint16_t tiny_count,
+    PATTERN_BANK *const out)
+{
+    memset(out, 0, sizeof(*out));
+    BFNT source;
+    MUST(Bfnt_Load(reader, &g_HeapAllocator, &source));
+    const bool valid = source.bits_per_pixel == 4
+        && (uint32_t)tiny_first + tiny_count <= (uint32_t)source.count
+        && (tiny_count == 0
+            || (source.width == source.height
+                && (source.width == 16 || source.width == 32)));
+    if (!valid) {
+        Mem_Free((void *)source.pixels);
+        return FAIL("Invalid packed pattern mode or conversion range");
+    }
+    const size_t count = (size_t)source.width * source.height;
+    const size_t stride = count / 8 * 5;
+    uint8_t *const bytes = Allocator_AllocZ(allocator, stride * source.count);
+    for (size_t image = 0; image < (size_t)source.count; image++) {
+        uint8_t *const target = bytes + image * stride;
+        const uint8_t *const pixels = source.pixels + image * count;
+        for (size_t i = 0; i < count; i++) {
+            const uint8_t pixel = pixels[i];
+            const uint8_t bit = (uint8_t)(0x80u >> (i & 7));
+            if (pixel != 0) {
+                target[i / 8] |= bit;
+            }
+            for (size_t plane = 0; plane < 4; plane++) {
+                if ((pixel & (1u << plane)) != 0) {
+                    target[(plane + 1) * (count / 8) + i / 8] |= bit;
+                }
+            }
+        }
+        if (image >= tiny_first && image < (uint32_t)tiny_first + tiny_count) {
+            M_ConvertPattern(target, pixels, count);
+        }
+    }
+    Mem_Free((void *)source.pixels);
+    *out = (PATTERN_BANK) {
+        .width = source.width,
+        .height = source.height,
+        .count = source.count,
+        .bytes = bytes,
+    };
+    return OK;
+}
+
+void Sprites_FreePatterns(
+    PATTERN_BANK *const bank, const ALLOCATOR *const allocator)
+{
+    if (bank->bytes != nullptr) {
+        Allocator_Free(
+            allocator, (void *)bank->bytes,
+            (size_t)bank->width * bank->height / 8 * 5 * bank->count);
     }
     memset(bank, 0, sizeof(*bank));
 }

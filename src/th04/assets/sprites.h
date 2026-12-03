@@ -24,6 +24,13 @@ typedef struct {
 } SPRITE_BANK;
 
 typedef struct {
+    uint16_t width;
+    uint16_t height;
+    uint16_t count;
+    const uint8_t *bytes;
+} PATTERN_BANK;
+
+typedef struct {
     uint16_t count;
     GFX_COLOR palette[16];
     const uint8_t *pixels;
@@ -45,6 +52,17 @@ RESULT Sprites_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
 
 void Sprites_Free(SPRITE_BANK *bank, const ALLOCATOR *allocator);
+
+// Loads four-bit BFNT images into five top-down planes, alpha first.
+// Converts the selected local image range into tiny packets when at most
+// four nonzero colors occur. Retains raw bytes on conversion failure and
+// trailing bytes on success. A nonempty range requires 16 or 32 square
+// images. Leaves out empty on load failure.
+RESULT Sprites_LoadPatterns(
+    READER *reader, const ALLOCATOR *allocator, uint16_t tiny_first,
+    uint16_t tiny_count, PATTERN_BANK *out);
+
+void Sprites_FreePatterns(PATTERN_BANK *bank, const ALLOCATOR *allocator);
 
 // Decodes MPN tiles into count images of 16 by 16 indices and expands the
 // high nibble of each palette channel. Allows trailing bytes.
