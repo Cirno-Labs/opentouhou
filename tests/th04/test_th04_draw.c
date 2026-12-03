@@ -124,6 +124,72 @@ TEST(bfnt_preshifts_and_odd_byte_destinations)
     Video_Shutdown();
 }
 
+TEST(clipped_bfnt_edges_preserve_hidden_storage_and_other_page)
+{
+    static const int16_t origins[] = {
+        -32768, -32, -31, -17, -16, -15, -9,  -8,  -7,  -1,  0,   1,     7,
+        8,      608, 609, 623, 624, 625, 631, 632, 633, 639, 640, 32767,
+    };
+    static const int16_t rows[] = {
+        -32768, -32, -31, -16, -15, -1, 0, 1, 368, 369, 384, 399, 400, 32767,
+    };
+    Video_Init(&g_HeapAllocator);
+    Video_SetDac(1, 2, 3, 4);
+    const GFX_COLOR palette = g_Video->palette[1];
+    Video_AccessPage(1);
+    for (size_t i = VIDEO_VISIBLE_SIZE; i < VIDEO_PAGE_SIZE; i++) {
+        Video_WritePixel(i, 0, 9);
+    }
+    uint8_t pixels[2 * 32 * 32] = {};
+    for (size_t i = 32 * 32; i < sizeof(pixels); i++) {
+        pixels[i] = (i * 7 + i / 32) % 16;
+    }
+    const BFNT bank = {
+        .width = 32,
+        .height = 32,
+        .count = 2,
+        .bits_per_pixel = 4,
+        .pixels = pixels,
+    };
+    uint8_t *const expected = Mem_Alloc(VIDEO_PAGE_SIZE);
+    memset(
+        expected + VIDEO_VISIBLE_SIZE, 9, VIDEO_PAGE_SIZE - VIDEO_VISIBLE_SIZE);
+    for (size_t oy = 0; oy < sizeof(rows) / sizeof(*rows); oy++) {
+        for (size_t ox = 0; ox < sizeof(origins) / sizeof(*origins); ox++) {
+            Video_Clear();
+            memset(expected, 0, VIDEO_VISIBLE_SIZE);
+            const int32_t left = origins[ox];
+            const int32_t top = rows[oy];
+            for (int32_t y = 0; y < 32; y++) {
+                for (int32_t x = 0; x < 32; x++) {
+                    if (left + x >= 0 && left + x < VIDEO_WIDTH && top + y >= 0
+                        && top + y < VIDEO_HEIGHT) {
+                        expected[(top + y) * VIDEO_WIDTH + left + x] =
+                            pixels[32 * 32 + y * 32 + x];
+                    }
+                }
+            }
+            Draw_ClippedPattern(&bank, 1, left, top);
+            CHECK(memcmp(expected, g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
+        }
+    }
+    Video_Clear();
+    Draw_Pixel(9, 9, 13);
+    Draw_ClippedPattern(&bank, 0, 8, 8);
+    CHECK_EQ_INT(g_Video->pages[1][9 * VIDEO_WIDTH + 9], 13);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK(memcmp(&palette, &g_Video->palette[1], sizeof(palette)) == 0);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        if (g_Video->pages[0][i] != 0) {
+            TEST_FAIL("Clipped pattern changed the other page at %zu", i);
+            break;
+        }
+    }
+    Mem_Free(expected);
+    Video_Shutdown();
+}
+
 TEST(graphics_ank_effect_word_dots_and_dissolve_tables)
 {
     Video_Init(&g_HeapAllocator);
