@@ -12,6 +12,7 @@ th04_lib = static_library(
   'beeper.c',
   'audio.c',
   'saves.c',
+  'sparks.c',
   'display/draw.c',
   'display/text.c',
   'display/patterns.c',
