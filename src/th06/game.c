@@ -13,8 +13,6 @@
 #include "shell/game.h"
 #include "stg/note.h"
 
-BUTTONS_SAMPLE g_Input;
-
 RESULT Game_Init(void)
 {
     GameTime_Resume();
@@ -30,7 +28,7 @@ RESULT Game_Init(void)
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
-    g_Input = *input;
+    Buttons_Latch(input);
     float tick_rate;
     if (Shell_GetTickRate(&tick_rate)) {
         Saves_CountFrames(tick_rate);

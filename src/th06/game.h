@@ -18,9 +18,6 @@ typedef struct {
     SETTINGS settings;
 } START_STATE;
 
-// Set by Game_Tick to the input the current tick runs with.
-extern BUTTONS_SAMPLE g_Input;
-
 RESULT Game_Init(void);
 
 // Runs one tick with input: the draw chain, then the update chain. A

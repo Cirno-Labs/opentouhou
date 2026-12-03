@@ -23,6 +23,8 @@ static const INPUT_ACTION m_Actions[] = {
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
 BUTTONS g_Buttons;
+static BUTTONS_SAMPLE m_Input;
+const BUTTONS_SAMPLE *const g_Input = &m_Input;
 
 static void M_Update(void)
 {
@@ -79,6 +81,11 @@ static bool M_SamePadBinding(const INPUT_BINDING a, const INPUT_BINDING b)
     return a.device != INPUT_DEVICE_KEYBOARD && a.device == b.device
         && a.count == b.count
         && memcmp(a.codes, b.codes, a.count * sizeof(a.codes[0])) == 0;
+}
+
+void Buttons_Latch(const BUTTONS_SAMPLE *const input)
+{
+    m_Input = *input;
 }
 
 void Buttons_ReadSharedFocus(void)
