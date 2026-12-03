@@ -26,8 +26,6 @@
 
 #define M_KOUMA "\x8d\x67\x96\x82" // 紅魔 in CP932
 
-RNG g_Rng;
-
 static MUSIC_ROOM_TUNE m_Tunes[MUSIC_ROOM_TUNE_COUNT];
 static char *m_Directory;
 static SCENE m_Requested;
@@ -212,7 +210,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     M_WriteData(case_name, tunes);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));

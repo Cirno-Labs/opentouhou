@@ -240,7 +240,7 @@ extern const ENEMY_MANAGER *const g_Enemies;
 // Adds the update element (priority 9) and the draw element (priority 6),
 // and resets g_Enemies. Adding loads the enemy sprites of
 // g_GameManager.run.stage and draws the first drop counter and drop index
-// from g_Rng.
+// from g_Random.
 RESULT Enemy_Register(void);
 
 // Removes both elements and releases the enemy sprites.

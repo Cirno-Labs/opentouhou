@@ -10,7 +10,7 @@
 #include "core/gfx.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #define M_POOL_SIZE 16
@@ -102,7 +102,7 @@ static CHAIN_STATUS M_Shake(void *const arg)
             * (float)(effect->shake_to - effect->shake_from)
             / (float)effect->duration
         + (float)effect->shake_from;
-    switch (Rng_U32InRange(&g_Rng, 3)) {
+    switch (Random_U32InRange(3)) {
     case 0:
         area->x = m_PlayArea.x;
         area->width = m_PlayArea.width;
@@ -116,7 +116,7 @@ static CHAIN_STATUS M_Shake(void *const arg)
         area->width = m_PlayArea.width - shake;
         break;
     }
-    switch (Rng_U32InRange(&g_Rng, 3)) {
+    switch (Random_U32InRange(3)) {
     case 0:
         area->y = m_PlayArea.y;
         area->height = m_PlayArea.height;

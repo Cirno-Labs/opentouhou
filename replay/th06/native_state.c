@@ -9,6 +9,7 @@
 #include "th06/player.h"
 
 #include "core/base/utils.h"
+#include "stg/random.h"
 
 static uint32_t M_HashShots(const PLAYER *player, uint32_t *count)
 {
@@ -143,8 +144,8 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     row[TH06_COLUMN_rank] = (uint32_t)game->rank.value;
     row[TH06_COLUMN_sub_rank] = (uint32_t)game->rank.sub;
     row[TH06_COLUMN_next_extend] = (uint8_t)game->score.next_extend;
-    row[TH06_COLUMN_rng_seed] = g_Rng.seed;
-    row[TH06_COLUMN_rng_generated] = (uint32_t)g_Rng.generated;
+    row[TH06_COLUMN_rng_seed] = g_Random->seed;
+    row[TH06_COLUMN_rng_generated] = (uint32_t)g_Random->generated;
 
     const PLAYER *const player = &g_Player;
     uint32_t shot_count;

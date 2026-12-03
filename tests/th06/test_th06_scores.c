@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
+#include "tests/random_reference.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -24,6 +25,7 @@
 #include "core/io/file.h"
 #include "core/io/writer.h"
 #include "core/patch.h"
+#include "stg/random.h"
 #include "stg/translation.h"
 
 #include <string.h>
@@ -88,11 +90,11 @@ static void M_Start(void)
 {
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Saves_Load();
-    Rng_SetSeed(&g_Rng, 0x1357);
+    Random_SetSeed(0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
     Scene_Request(SCENE_GAME_RESULT);
@@ -158,11 +160,11 @@ static void M_Press(const BUTTONS_SAMPLE input)
     M_Tick();
 }
 
-static RNG M_After(const int32_t draws)
+static RANDOM M_After(const int32_t draws)
 {
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     for (int32_t i = 0; i < draws; i++) {
-        Rng_U16InRange(&rng, 256);
+        RandomReference_U16InRange(&rng, 256);
     }
     return rng;
 }
@@ -212,10 +214,10 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     CHECK(Anm_GetScript(0x100) == nullptr);
     CHECK_EQ_INT(g_GameManager.records.practice[2][2][1].score, 777);
-    const RNG expected = M_After(2);
+    const RANDOM expected = M_After(2);
     M_Tick();
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     PRACTICE_RECORD practice[4][6][4];
     Saves_LoadPractice(Saves_GetScoreFile(), practice);
     CHECK_EQ_INT(practice[2][2][1].score, 777);
@@ -401,15 +403,15 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .up = true });
     M_Press((BUTTONS_SAMPLE) { .left = true });
-    RNG expected = g_Rng;
-    Rng_U16InRange(&expected, 128);
+    RANDOM expected = *g_Random;
+    RandomReference_U16InRange(&expected, 128);
     for (int32_t i = 0; i < 5; i++) {
-        Rng_U16InRange(&expected, 256);
+        RandomReference_U16InRange(&expected, 256);
     }
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     const SAVED_REPLAY *const slot = Saves_GetSlot(1);
     CHECK(slot->valid);
     CHECK(memcmp(slot->name, "A       ", 9) == 0);
@@ -507,10 +509,10 @@ TEST(the_browser_leaves_from_its_last_entry)
     CHECK_EQ_INT(m_Sounds[SOUND_CANCEL], 2);
     M_Run(55);
     CHECK(Scene_GetRequested() != SCENE_TITLE);
-    const RNG expected = M_After(2);
+    const RANDOM expected = M_After(2);
     M_Tick();
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Teardown();
 }
 

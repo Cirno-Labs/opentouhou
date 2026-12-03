@@ -114,7 +114,7 @@ static RESULT M_SetupStd(const char *const name, const M_STD *const std)
     Th06Data_WriteFile(m_Directory, "data/stg1bg.anm", bytes, size);
     Th06Data_WriteFile(m_Directory, "data/stage1.std", std->bytes, std->size);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;

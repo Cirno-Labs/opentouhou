@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -24,6 +25,7 @@
 #include "core/gfx/private.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 
 #include <SDL3/SDL.h>
@@ -124,8 +126,8 @@ static void M_Setup(
     M_WriteAnm("data/player00.anm");
     M_WriteAnm("data/player01.anm");
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
@@ -261,9 +263,9 @@ TEST(an_orb_launches_at_a_random_angle_and_steers_at_once)
     M_Setup("reimu_a_angle", 0, 0);
     M_StartBomb();
     M_RunTo(79);
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     M_RunTo(80);
-    const float angle = Rng_F32(&rng) * 6.2831855f - 3.1415927f;
+    const float angle = RandomReference_F32(&rng) * 6.2831855f - 3.1415927f;
     PLAYER_BOMB_PART expected = {
         .state = 1,
         .speed = 4.0f,
@@ -591,7 +593,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
     g_Player.bomb.parts[0].pos = (VEC3) { 40, 60, 0 };
     g_GameManager.play_area = (PLAY_RECT) { 32, 16, 384, 448 };
     const int32_t counts[4] = { 5, 5, 25, 5 };
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     for (int32_t shot = 0; shot < 4; shot++) {
         g_GameManager.run.character = (uint8_t)(shot / 2);
         g_GameManager.run.shot_type = (uint8_t)(shot % 2);
@@ -625,8 +627,8 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
             CHECK(GfxRecorder_Blend(0.0f, i)[0].position.x == drawn[i]);
         }
     }
-    CHECK_EQ_INT(g_Rng.seed, before.seed);
-    CHECK_EQ_INT(g_Rng.generated, before.generated);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
+    CHECK_EQ_INT(g_Random->generated, before.generated);
     GfxRecorder_Stop();
     M_Teardown();
 }

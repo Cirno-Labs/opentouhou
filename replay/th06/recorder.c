@@ -11,6 +11,7 @@
 #include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/io/writer.h"
+#include "stg/random.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -95,7 +96,7 @@ static RESULT M_Start(void)
             m_StartNames[i].name);
     }
     MUST(Files_Mount());
-    Rng_SetSeed(&g_Rng, 0);
+    Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
     m_Started = true;
     MUST(Game_Init());

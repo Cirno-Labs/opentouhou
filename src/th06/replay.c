@@ -8,6 +8,7 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <limits.h>
@@ -298,7 +299,7 @@ static RESULT M_PlayAdded(void *const arg)
     g_GameManager.run.shot_type = replay->file->shot % 2;
     g_GameManager.run.difficulty = replay->file->difficulty;
     g_GameManager.player.point_items_total = stage->point_items_total;
-    Rng_SetSeed(&g_Rng, stage->rng_seed);
+    Random_SetSeed(stage->rng_seed);
     g_GameManager.rank.value = stage->rank;
     g_GameManager.player.lives = (int8_t)stage->lives;
     g_GameManager.player.bombs = (int8_t)stage->bombs;
@@ -609,10 +610,10 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
         Replay_EndStage();
         M_Stage(replay)->score = (int32_t)g_GameManager.score.value;
         uint8_t random[4];
-        random[0] = (uint8_t)(Rng_U16InRange(&g_Rng, 128) + 64);
-        random[1] = (uint8_t)Rng_U16InRange(&g_Rng, 256);
-        random[2] = (uint8_t)Rng_U16InRange(&g_Rng, 256);
-        random[3] = (uint8_t)Rng_U16InRange(&g_Rng, 256);
+        random[0] = (uint8_t)(Random_U16InRange(128) + 64);
+        random[1] = (uint8_t)Random_U16InRange(256);
+        random[2] = (uint8_t)Random_U16InRange(256);
+        random[3] = (uint8_t)Random_U16InRange(256);
         result = Replay_Write(writer, replay->file, &prepared, random);
     }
     Replay_Discard();

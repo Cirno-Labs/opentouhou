@@ -13,7 +13,7 @@
 #include "core/base/color.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -116,13 +116,13 @@ static void M_ResetRankGrowth(ENEMY *const enemy)
 static VEC3 M_RandomPos(VEC3 pos)
 {
     if (pos.x <= M_RANDOM_POS) {
-        pos.x = Rng_F32InRange(&g_Rng, g_GameManager.player_area.width);
+        pos.x = Random_F32InRange(g_GameManager.player_area.width);
     }
     if (pos.y <= M_RANDOM_POS) {
-        pos.y = Rng_F32InRange(&g_Rng, g_GameManager.player_area.height);
+        pos.y = Random_F32InRange(g_GameManager.player_area.height);
     }
     if (pos.z <= M_RANDOM_POS) {
-        pos.z = Rng_F32InRange(&g_Rng, M_RANDOM_DEPTH);
+        pos.z = Random_F32InRange(M_RANDOM_DEPTH);
     }
     return pos;
 }
@@ -584,8 +584,8 @@ static RESULT M_Added(void *const arg)
     if (paths->anm2 != nullptr) {
         MUST(Anm_Load(M_ANM_SLOT2, paths->anm2, M_FIRST_SPRITE));
     }
-    m_Enemies.drops.counter = Rng_U16InRange(&g_Rng, 3);
-    m_Enemies.drops.index = Rng_U16InRange(&g_Rng, 8);
+    m_Enemies.drops.counter = Random_U16InRange(3);
+    m_Enemies.drops.index = Random_U16InRange(8);
     m_Enemies.spell_card.state = ENEMY_SPELL_NONE;
     m_Enemies.timeline.index = 0;
     return OK;

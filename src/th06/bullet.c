@@ -17,7 +17,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <string.h>
@@ -181,19 +181,19 @@ static float M_Aim(
         angle += shooter->angle1;
         break;
     case BULLET_AIM_RANDOM_ANGLE:
-        angle = Rng_F32(&g_Rng) * (shooter->angle1 - shooter->angle2)
+        angle = Random_F32() * (shooter->angle1 - shooter->angle2)
             + shooter->angle2;
         break;
     case BULLET_AIM_RING_RANDOM_SPEED:
-        *speed = Rng_F32(&g_Rng) * (shooter->speed1 - shooter->speed2)
+        *speed = Random_F32() * (shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         angle += (float)col * MATH_TWO_PI / (float)shooter->columns;
         angle += (float)row * shooter->angle2 + shooter->angle1;
         break;
     case BULLET_AIM_RANDOM:
-        angle = Rng_F32(&g_Rng) * (shooter->angle1 - shooter->angle2)
+        angle = Random_F32() * (shooter->angle1 - shooter->angle2)
             + shooter->angle2;
-        *speed = Rng_F32(&g_Rng) * (shooter->speed1 - shooter->speed2)
+        *speed = Random_F32() * (shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         break;
     default:
@@ -986,8 +986,8 @@ void Bullet_FreezeAll(const int32_t mode)
             bullet->change.frames = 220;
             Timer_Set(&bullet->timer, 0);
             M_SetVelocity(
-                &bullet->change.accel,
-                Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI, 0.01f);
+                &bullet->change.accel, Random_F32InRange(MATH_TWO_PI) - MATH_PI,
+                0.01f);
             break;
         default:
             break;
@@ -1003,14 +1003,14 @@ void Bullet_SendOffLarge(int32_t count, const float range, const float offset)
             continue;
         }
         if (Bullet_IsLarge(bullet) && bullet->color != 5
-            && Rng_U16(&g_Rng) % 4 == 0) {
+            && Random_U16() % 4 == 0) {
             M_SetColor(bullet, 5);
             const float dx = bullet->pos.x - g_Player.pos.x;
             const float dy = bullet->pos.y - g_Player.pos.y;
             if (X87_Sqrt(dy * dy + dx * dx) > 128.0f) {
-                bullet->angle = Rng_F32InRange(&g_Rng, range) + offset;
+                bullet->angle = Random_F32InRange(range) + offset;
             } else {
-                const float turn = Rng_F32InRange(&g_Rng, MATH_TWO_PI);
+                const float turn = Random_F32InRange(MATH_TWO_PI);
                 bullet->angle =
                     Player_AngleTo(bullet->pos) + MATH_HALF_PI + turn;
             }
@@ -1049,8 +1049,8 @@ void Bullet_ScatterStopped(void)
         }
         M_StartStopped(bullet);
         M_SetVelocity(
-            &bullet->change.accel,
-            Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI, 0.01f);
+            &bullet->change.accel, Random_F32InRange(MATH_TWO_PI) - MATH_PI,
+            0.01f);
     }
 }
 

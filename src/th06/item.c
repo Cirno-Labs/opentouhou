@@ -12,7 +12,7 @@
 #include "core/base/color.h"
 #include "core/base/utils.h"
 #include "core/math/x87.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -318,8 +318,8 @@ void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
         item->state = (int8_t)state;
         Timer_Set(&item->timer, 0);
         if (state == ITEM_THROWN) {
-            item->target.x = Rng_F32(&g_Rng) * 288.0f + 48.0f;
-            item->target.y = Rng_F32(&g_Rng) * 192.0f - 64.0f;
+            item->target.x = Random_F32() * 288.0f + 48.0f;
+            item->target.y = Random_F32() * 192.0f - 64.0f;
             item->target.z = 0.0f;
             item->velocity = item->pos;
         }

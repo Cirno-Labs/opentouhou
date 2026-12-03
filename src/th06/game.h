@@ -5,7 +5,6 @@
 
 #include "core/base/result.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
 
 #include <stdint.h>
 
@@ -19,8 +18,6 @@ typedef struct {
     SETTINGS settings;
 } START_STATE;
 
-// Draws all of the gameplay randomness.
-extern RNG g_Rng;
 // Set by Game_Tick to the input the current tick runs with.
 extern BUTTONS_SAMPLE g_Input;
 

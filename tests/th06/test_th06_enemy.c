@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -26,6 +27,7 @@
 #include "core/math/vec.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 
 #include <SDL3/SDL.h>
@@ -143,8 +145,8 @@ static void M_LoadStage(const int32_t stage)
     const size_t size = EclBuilder_Build(&m_Builder, bytes, nullptr);
     Th06Data_WriteFile(m_Directory, "data/ecldata1.ecl", bytes, size);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
@@ -281,15 +283,15 @@ TEST(a_random_spawn_draws_each_axis_at_or_below_minus_990)
         0, ECL_TIMELINE_SPAWN_RANDOM, 0, (VEC3) { -990.0f, -989.0f, -1000.0f },
         -1, -1, -1);
     M_Load();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
-    const float x = Rng_F32(&expected) * 368.0f;
-    const float z = Rng_F32(&expected) * 800.0f;
+    const float x = RandomReference_F32(&expected) * 368.0f;
+    const float z = RandomReference_F32(&expected) * 800.0f;
     const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK(enemy->move.pos.x == x);
     CHECK(enemy->move.pos.y == -989.0f);
     CHECK(enemy->move.pos.z == z);
-    CHECK(g_Rng.seed == expected.seed);
+    CHECK(g_Random->seed == expected.seed);
     M_End();
 }
 
@@ -300,10 +302,10 @@ TEST(a_random_spawn_draws_y_from_the_player_area_height)
         0, ECL_TIMELINE_SPAWN_RANDOM_MIRRORED_DEFAULT, 0,
         (VEC3) { 50.0f, -999.0f, 0.0f }, -1, -1, -1);
     M_Load();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     const ENEMY *const enemy = &g_Enemies->enemies[0];
-    CHECK(enemy->move.pos.y == Rng_F32(&expected) * 416.0f);
+    CHECK(enemy->move.pos.y == RandomReference_F32(&expected) * 416.0f);
     CHECK(enemy->flags.mirrored);
     M_End();
 }
@@ -471,10 +473,10 @@ TEST(registering_draws_the_drop_counter_and_index)
 {
     M_Begin("register");
     M_Load();
-    RNG expected;
-    Rng_SetSeed(&expected, 99);
-    CHECK_EQ_INT(g_Enemies->drops.counter, Rng_U16(&expected) % 3);
-    CHECK_EQ_INT(g_Enemies->drops.index, Rng_U16(&expected) % 8);
+    RANDOM expected;
+    RandomReference_SetSeed(&expected, 99);
+    CHECK_EQ_INT(g_Enemies->drops.counter, RandomReference_U16(&expected) % 3);
+    CHECK_EQ_INT(g_Enemies->drops.index, RandomReference_U16(&expected) % 8);
     CHECK(Anm_GetScript(0x100 + M_SCRIPT_SMALL) != nullptr);
     CHECK(Anm_GetScript(0x100 + 10 + M_SCRIPT_SMALL) != nullptr);
     Enemy_Remove();

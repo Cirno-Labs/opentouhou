@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -20,6 +21,7 @@
 #include "core/base/utils.h"
 #include "core/gfx/private.h"
 #include "core/math/x87.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 
 #include <SDL3/SDL.h>
@@ -34,8 +36,8 @@ static char *m_Directory;
 
 static void M_Setup(void)
 {
-    Rng_SetSeed(&g_Rng, 7);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(7);
+    Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     GameManager_Reset(&g_GameManager);
     g_GameManager.rank.value = 10;
@@ -156,12 +158,12 @@ TEST(an_item_above_the_fall_out_line_stays)
 TEST(a_thrown_item_flies_to_a_random_target_then_falls)
 {
     M_Setup();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_THROWN);
-    const float tx = Rng_F32(&expected) * 288.0f + 48.0f;
-    const float ty = Rng_F32(&expected) * 192.0f - 64.0f;
-    CHECK(g_Rng.seed == expected.seed);
-    CHECK_EQ_INT(g_Rng.generated, expected.generated);
+    const float tx = RandomReference_F32(&expected) * 288.0f + 48.0f;
+    const float ty = RandomReference_F32(&expected) * 192.0f - 64.0f;
+    CHECK(g_Random->seed == expected.seed);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
     float x = 0.0f;
     float y = 0.0f;
     for (int32_t frame = 0; frame < 60; frame++) {
@@ -275,9 +277,9 @@ TEST(a_full_pool_drops_nothing)
 {
     M_Setup();
     M_FillPool();
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     Item_Spawn((VEC3) { 1000.0f, 0.0f, 0.0f }, ITEM_POINT, ITEM_THROWN);
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     M_Frame();
     CHECK_EQ_INT(fake_Player.graze_box_count, ITEM_COUNT);
     for (int32_t i = 0; i < ITEM_COUNT; i++) {
@@ -630,7 +632,7 @@ TEST(an_unknown_type_is_collected_without_effect)
 
 // Writes an ANM file whose first script draws a random sprite on each of
 // its first 20 frames, which shows each step of the script as a draw from
-// g_Rng.
+// g_Random->
 static void M_WriteAnm(void)
 {
     ANM_BUILDER builder;
@@ -657,14 +659,14 @@ TEST(an_item_steps_its_script_until_it_is_collected)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "item.anm", M_FIRST_SCRIPT), LOG_LEVEL_ERROR));
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
-    CHECK_EQ_INT(g_Rng.generated, 1);
+    CHECK_EQ_INT(g_Random->generated, 1);
     M_Frame();
-    CHECK_EQ_INT(g_Rng.generated, 2);
+    CHECK_EQ_INT(g_Random->generated, 2);
     M_Frame();
-    CHECK_EQ_INT(g_Rng.generated, 3);
+    CHECK_EQ_INT(g_Random->generated, 3);
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(g_Rng.generated, 3);
+    CHECK_EQ_INT(g_Random->generated, 3);
     M_Teardown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);
@@ -677,7 +679,7 @@ TEST(item_drawing_keeps_positions_and_indicator_state_headlessly)
     Item_Spawn((VEC3) { 50.0f, -80.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70.0f, 120.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     const ITEM *const items = Item_GetSlots();
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     Item_Draw();
     CHECK(items[0].pos.y == -80.0f);
     CHECK(items[0].vm.pos.x == 82.0f);
@@ -688,8 +690,8 @@ TEST(item_drawing_keeps_positions_and_indicator_state_headlessly)
     CHECK(items[1].on_screen);
     CHECK(items[1].vm.pos.x == 102.0f);
     CHECK(items[1].vm.pos.y == 136.0f);
-    CHECK_EQ_INT(g_Rng.seed, before.seed);
-    CHECK_EQ_INT(g_Rng.generated, before.generated);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
+    CHECK_EQ_INT(g_Random->generated, before.generated);
     M_Teardown();
 }
 
@@ -706,13 +708,13 @@ TEST(item_draws_identify_each_spawn)
     Item_Spawn((VEC3) { 70, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
-    const uint32_t generated = g_Rng.generated;
+    const uint32_t generated = g_Random->generated;
     Item_Draw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     CHECK(GfxRecorder_QuadId(0) != 0);
     CHECK(GfxRecorder_QuadId(0) != GfxRecorder_QuadId(1));
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     GfxRecorder_Stop();
     M_Teardown();
     Th06Data_Unmount();

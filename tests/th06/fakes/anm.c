@@ -16,7 +16,7 @@ void Anm_RenewPresentation(ANM_VM *const vm)
     vm->presentation_generation = ++fake_Anm.generation;
 }
 
-void Anm_Init(const ALLOCATOR *const allocator, RNG *const rng)
+void Anm_Init(const ALLOCATOR *const allocator)
 {
 }
 

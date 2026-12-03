@@ -7,7 +7,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #define M_CALC_PRIORITY 10
 #define M_DRAW_PRIORITY 8
@@ -50,8 +50,8 @@ static bool M_Move(EFFECT *const effect)
 static bool M_Drift(EFFECT *const effect)
 {
     if (M_IsFirstFrame(effect)) {
-        effect->velocity.x = (Rng_F32(&g_Rng) * 256.0f - 128.0f) / 12.0f;
-        effect->velocity.y = (Rng_F32(&g_Rng) * 256.0f - 128.0f) / 12.0f;
+        effect->velocity.x = (Random_F32() * 256.0f - 128.0f) / 12.0f;
+        effect->velocity.y = (Random_F32() * 256.0f - 128.0f) / 12.0f;
         effect->velocity.z = 0.0f;
         effect->acceleration = M_Div(M_Neg(effect->velocity), 19.0f);
     }
@@ -63,8 +63,8 @@ static bool M_Drift(EFFECT *const effect)
 static bool M_DriftFast(EFFECT *const effect)
 {
     if (M_IsFirstFrame(effect)) {
-        effect->velocity.x = (Rng_F32(&g_Rng) * 256.0f - 128.0f) * 4.0f / 33.0f;
-        effect->velocity.y = (Rng_F32(&g_Rng) * 256.0f - 128.0f) * 4.0f / 33.0f;
+        effect->velocity.x = (Random_F32() * 256.0f - 128.0f) * 4.0f / 33.0f;
+        effect->velocity.y = (Random_F32() * 256.0f - 128.0f) * 4.0f / 33.0f;
         effect->velocity.z = 0.0f;
         effect->acceleration = M_Div(M_Neg(effect->velocity), 20.0f);
     }
@@ -114,7 +114,7 @@ static bool M_Converge(EFFECT *const effect, const float frames)
 {
     if (M_IsFirstFrame(effect)) {
         effect->origin = effect->pos;
-        const float angle = Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI;
+        const float angle = Random_F32InRange(MATH_TWO_PI) - MATH_PI;
         effect->axis = (VEC3) { X87_Cos(angle), X87_Sin(angle), 0.0f };
     }
     const float distance =

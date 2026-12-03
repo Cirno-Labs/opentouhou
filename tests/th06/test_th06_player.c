@@ -24,6 +24,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 
 #include <SDL3/SDL.h>
@@ -100,8 +101,8 @@ static void M_Setup(
     M_WriteAnm("data/player00.anm");
     M_WriteAnm("data/player01.anm");
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };

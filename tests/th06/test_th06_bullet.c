@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -24,6 +25,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 #include "stg/timer.h"
 
@@ -120,8 +122,8 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     M_WriteEtama3();
     M_WriteEtama4(flying_sprite);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
@@ -402,7 +404,7 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
         shooter.columns = 3;
         shooter.rows = 2;
         shooter.aim = (BULLET_AIM)aim;
-        RNG expected = g_Rng;
+        RANDOM expected = *g_Random;
         const int32_t first = g_Bullets->next_bullet;
         Bullet_FirePattern(&shooter);
         for (int32_t row = 0; row < 2; row++) {
@@ -410,10 +412,12 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
                 float angle = 0.0f;
                 float speed = 3.0f - (3.0f - 1.0f) * (float)row / 2.0f;
                 if (aim != BULLET_AIM_RING_RANDOM_SPEED) {
-                    angle = Rng_F32(&expected) * (1.5f - -0.5f) + -0.5f;
+                    angle =
+                        RandomReference_F32(&expected) * (1.5f - -0.5f) + -0.5f;
                 }
                 if (aim != BULLET_AIM_RANDOM_ANGLE) {
-                    speed = Rng_F32(&expected) * (3.0f - 1.0f) + 1.0f;
+                    speed =
+                        RandomReference_F32(&expected) * (3.0f - 1.0f) + 1.0f;
                 }
                 if (aim == BULLET_AIM_RING_RANDOM_SPEED) {
                     angle += (float)col * MATH_TWO_PI / 3.0f;
@@ -425,8 +429,8 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
                 CHECK(bullet->speed == speed);
             }
         }
-        CHECK(g_Rng.seed == expected.seed);
-        CHECK_EQ_INT(g_Rng.generated, expected.generated);
+        CHECK(g_Random->seed == expected.seed);
+        CHECK_EQ_INT(g_Random->generated, expected.generated);
     }
     M_Teardown();
 }
@@ -437,16 +441,16 @@ TEST(a_full_pool_stops_the_pattern)
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
     shooter.columns = BULLET_COUNT + 1;
     shooter.aim = BULLET_AIM_RANDOM_ANGLE;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     Bullet_FirePattern(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        Rng_F32(&expected);
+        RandomReference_F32(&expected);
     }
-    CHECK_EQ_INT(g_Rng.generated, expected.generated);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
     CHECK_EQ_INT(M_CountBullets(), BULLET_COUNT);
     CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_Rng.generated, expected.generated);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
     CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     M_Teardown();
 }
@@ -1524,20 +1528,21 @@ TEST(freeze_all_stops_or_scatters_the_shown_bullets)
     CHECK(a->timer.current != 0 && c->timer.current != 0);
     const BULLET *const shown[] = { a, c };
     const uint16_t flags[] = { a->flags, c->flags };
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     Bullet_FreezeAll(1);
     for (int32_t i = 0; i < 2; i++) {
         const BULLET *const bullet = shown[i];
         float x;
         float y;
         X87_SinCosScale(
-            Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f, &x, &y);
+            RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f,
+            &x, &y);
         CHECK_EQ_INT(bullet->flags, flags[i] | BULLET_FLAG_ACCELERATE);
         CHECK_EQ_INT(bullet->change.frames, 220);
         CHECK_EQ_INT(bullet->timer.current, 0);
         CHECK(bullet->change.accel.x == x && bullet->change.accel.y == y);
     }
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Teardown();
 }
 
@@ -1554,7 +1559,7 @@ TEST(send_off_large_sends_one_in_four_off_up_to_the_count)
         }
         M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 2.0f);
         fake_Player.angle_to = 0.5f;
-        RNG expected = g_Rng;
+        RANDOM expected = *g_Random;
         Bullet_SendOffLarge(max, range, offset);
         int32_t count = max;
         int32_t sent = 0;
@@ -1564,15 +1569,16 @@ TEST(send_off_large_sends_one_in_four_off_up_to_the_count)
                 CHECK_EQ_INT(bullet->color, 5);
                 continue;
             }
-            if (Rng_U16(&expected) % 4 != 0) {
+            if (RandomReference_U16(&expected) % 4 != 0) {
                 CHECK_EQ_INT(bullet->color, 0);
                 continue;
             }
             float angle;
             if (bullet->pos.x > 128.0f) {
-                angle = Rng_F32InRange(&expected, range) + offset;
+                angle = RandomReference_F32InRange(&expected, range) + offset;
             } else {
-                const float turn = Rng_F32InRange(&expected, MATH_TWO_PI);
+                const float turn =
+                    RandomReference_F32InRange(&expected, MATH_TWO_PI);
                 angle = 0.5f + MATH_HALF_PI + turn;
             }
             float x;
@@ -1587,7 +1593,7 @@ TEST(send_off_large_sends_one_in_four_off_up_to_the_count)
         CHECK_EQ_INT(sent, max);
         CHECK_EQ_INT(g_Bullets->bullets[299].color == 5, false);
         CHECK_EQ_INT(g_Bullets->bullets[300].color, 0);
-        CHECK_EQ_INT(g_Rng.seed, expected.seed);
+        CHECK_EQ_INT(g_Random->seed, expected.seed);
         M_Teardown();
     }
 }
@@ -1625,17 +1631,18 @@ TEST(swirl_and_scatter_start_the_small_stopped_bullets)
         M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 1.0f);
     }
     M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 0.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     Bullet_ScatterStopped();
     for (int32_t i = 0; i < 5; i += 4) {
         float x;
         float y;
         X87_SinCosScale(
-            Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f, &x, &y);
+            RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f,
+            &x, &y);
         CHECK(g_Bullets->bullets[i].change.accel.x == x);
         CHECK(g_Bullets->bullets[i].change.accel.y == y);
     }
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Teardown();
 }
 
@@ -1645,7 +1652,7 @@ TEST(burst_around_large_bends_the_small_ones)
     M_Put(M_TYPE_LARGE, 0, (VEC3) { 100.0f, 100.0f, 0.0f }, 1.0f);
     M_Put(M_TYPE_SMALL, 3, (VEC3) { 110.0f, 130.0f, 0.0f }, 0.0f);
     M_Put(M_TYPE_SMALL, 0, (VEC3) { 300.0f, 300.0f, 0.0f }, 0.0f);
-    const RNG expected = g_Rng;
+    const RANDOM expected = *g_Random;
     CHECK_EQ_INT(Bullet_BurstAroundLarge((VEC3) {}), 1);
     const float large = X87_Atan2(100.0f, 100.0f);
     const float angle = (X87_Atan2(130.0f, 110.0f) - large) * 2.2f + large;
@@ -1661,6 +1668,6 @@ TEST(burst_around_large_bends_the_small_ones)
     CHECK(near->speed == 0.01f);
     CHECK_EQ_INT(near->change.frames, 120);
     CHECK_EQ_INT(g_Bullets->bullets[2].flags, 0);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Teardown();
 }

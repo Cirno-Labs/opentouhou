@@ -16,6 +16,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "stg/note.h"
+#include "stg/random.h"
 #include "stg/translation.h"
 
 #include <string.h>
@@ -1189,8 +1190,8 @@ static RESULT M_Added(void *const arg)
 static void M_SaveScoreFile(const M_SCREEN *const screen)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
-    const uint8_t key = (uint8_t)Rng_U16InRange(&g_Rng, 256);
-    const uint8_t random = (uint8_t)Rng_U16InRange(&g_Rng, 256);
+    const uint8_t key = (uint8_t)Random_U16InRange(256);
+    const uint8_t random = (uint8_t)Random_U16InRange(256);
     const SCORE_RECORDS records = {
         .spell_cards = gm->records.spell_cards,
         .clears = gm->records.clears,

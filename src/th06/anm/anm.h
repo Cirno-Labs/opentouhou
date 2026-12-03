@@ -3,7 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/math/vec.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -126,8 +126,8 @@ typedef struct {
 void Anm_RenewPresentation(ANM_VM *vm);
 
 // Sets up empty sprite, script and file tables. They and every file
-// Anm_Load parses come from allocator. Opcode 16 draws from rng.
-void Anm_Init(const ALLOCATOR *allocator, RNG *rng);
+// Anm_Load parses come from allocator. Opcode 16 draws from g_Random.
+void Anm_Init(const ALLOCATOR *allocator);
 
 // Releases every file and the tables.
 void Anm_Shutdown(void);
