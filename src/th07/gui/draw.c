@@ -2,7 +2,7 @@
 #include "th07/enemy.h"
 #include "th07/game_manager.h"
 #include "th07/gui/private.h"
-#include "th07/screens/result/records.h"
+#include "th07/saves.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -225,8 +225,7 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
     }
     int32_t captures;
     int32_t attempts;
-    ResultScreen_GetSpellCardRecord(
-        g_Enemies.spell_card.index, &captures, &attempts);
+    Saves_GetSpellCardRecord(g_Enemies.spell_card.index, &captures, &attempts);
     M_DrawCount(digit, 36.0f, captures, draw);
     M_DrawCount(digit, 14.0f, attempts, draw);
 }

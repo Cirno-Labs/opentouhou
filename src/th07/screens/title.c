@@ -6,10 +6,9 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
-#include "th07/screens/result/records.h"
-#include "th07/screens/result/saves.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -1344,8 +1343,8 @@ static bool M_StagePresent(const M_MENU *const menu, const int32_t index)
 
 static void M_CopyReplays(M_MENU *const menu)
 {
-    menu->replay_count = ResultScreen_ListReplays(menu->replays);
-    menu->replay_scan = ResultScreen_GetReplayScan();
+    menu->replay_count = Saves_ListReplays(menu->replays);
+    menu->replay_scan = Saves_GetReplayScan();
 }
 
 static void M_ChoosePlayback(M_MENU *const menu)
@@ -1468,7 +1467,7 @@ static CHAIN_STATUS M_UpdateReplays(M_MENU *const menu)
 {
     // A list that opened before the scan of the replay directory takes the
     // scanned list once it arrives.
-    if (menu->replay_scan != ResultScreen_GetReplayScan()) {
+    if (menu->replay_scan != Saves_GetReplayScan()) {
         M_CopyReplays(menu);
         if (menu->cursor >= menu->replay_count) {
             menu->cursor = 0;
@@ -1490,7 +1489,7 @@ static CHAIN_STATUS M_UpdateReplays(M_MENU *const menu)
             menu->state_frames = 0;
             menu->help = -1;
             M_CopyReplays(menu);
-            ResultScreen_RequestReplayScan();
+            Saves_RequestReplayScan();
         }
         if (menu->input_lockout >= 30) {
             menu->sub_state = M_SUB_MENU;
@@ -1795,7 +1794,7 @@ static RESULT M_Added(void *const arg)
     if (gm->mode.in_demo) {
         gm->mode.in_replay = false;
     }
-    ResultScreen_LoadTitleRecords();
+    Saves_LoadTitleRecords();
     if (gm->records.play_stats.play_hours < 7) {
         gm->run.max_continues = 3;
     } else if (gm->records.play_stats.play_hours < 14) {

@@ -12,7 +12,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
-#include "th07/screens/result/records.h"
+#include "th07/saves.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -870,8 +870,7 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
     circle->pos = enemy->move.pos;
     enemy->flags.spell_circle_detached = false;
     if (!g_GameManager.mode.in_replay) {
-        ResultScreen_AddSpellCardAttempt(
-            g_Enemies.spell_card.index, instr->text);
+        Saves_AddSpellCardAttempt(g_Enemies.spell_card.index, instr->text);
     }
 }
 
@@ -892,7 +891,7 @@ static void M_EndSpellCard(void)
                 Gui_ShowSpellCardBonus(bonus);
                 GameManager_AddScore(bonus);
                 if (!g_GameManager.mode.in_replay) {
-                    ResultScreen_AddSpellCardCapture(
+                    Saves_AddSpellCardCapture(
                         g_Enemies.spell_card.index, bonus);
                 }
                 g_GameManager.stats.spell_cards_captured++;

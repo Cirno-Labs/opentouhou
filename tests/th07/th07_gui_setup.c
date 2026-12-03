@@ -141,7 +141,7 @@ void GuiSetup_Start(const int32_t stage)
     memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
-    memset(&fake_ResultRecords, 0, sizeof(fake_ResultRecords));
+    memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     fake_Scene.scene = SCENE_GAMEPLAY;
     fake_Scene.requested = SCENE_GAMEPLAY;

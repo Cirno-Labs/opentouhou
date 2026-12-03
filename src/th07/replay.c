@@ -1,12 +1,11 @@
 #include "th07/replay.h"
 
 #include "th07/enemy.h"
-#include "th07/exe_identity.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
-#include "th07/screens/result/saves.h"
+#include "th07/saves.h"
 #include "th07/settings.h"
 
 #include "core/base/assert.h"
@@ -929,7 +928,7 @@ static void M_WriteFile(REPLAY_FILE *const file, const char *const path)
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
-    ResultScreen_PutReplayFile(path, data, size);
+    Saves_PutReplayFile(path, data, size);
 }
 
 RESULT Replay_Write(

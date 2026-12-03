@@ -6,8 +6,7 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
-#include "th07/screens/result/records.h"
-#include "th07/screens/result/saves.h"
+#include "th07/saves.h"
 #include "th07/screens/title.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
@@ -35,7 +34,7 @@ static void M_SetDate(void)
     if (local != nullptr) {
         strftime(date, sizeof(date), "%m/%d", local);
     }
-    ResultScreen_SetDate(date);
+    Saves_SetDate(date);
 }
 
 // Keeps the demo replays of the title for playback, as the saves keep the
@@ -68,15 +67,15 @@ static RESULT M_Init(void)
     Translation_Init(Shell_GetPatches(), &g_TranslationGame);
     if (Patch_ChangesGameplay(Shell_GetPatches())) {
         LOG_INFO("The patches change gameplay, so replays are not saved");
-        ResultScreen_RefuseReplays(true);
+        Saves_RefuseReplays(true);
     }
     MUST(Anm_InitText(Translation_GetFont()));
     Note_Init(Shell_GetPatches());
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     M_KeepDemos();
     GameManager_Create(&g_GameManager);
-    ResultScreen_LoadPlayStats();
+    Saves_LoadPlayStats();
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
@@ -96,8 +95,8 @@ static bool M_Tick(const void *const input)
     } else {
         running = warmup != CHAIN_RUN_QUIT && Game_Tick(input);
     }
-    Result_Log(ResultScreen_WriteSaves(), LOG_LEVEL_WARNING);
-    ResultScreen_ScanReplays();
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_ScanReplays();
     Sound_Update();
     return running;
 }
@@ -106,12 +105,12 @@ static void M_Shutdown(void)
 {
     if (m_GameInitialized) {
         // The original saves score.dat as it exits.
-        ResultScreen_SaveScore();
+        Saves_SaveScore();
         Game_Shutdown();
         m_GameInitialized = false;
     }
-    Result_Log(ResultScreen_WriteSaves(), LOG_LEVEL_WARNING);
-    ResultScreen_CloseSaves();
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_Free();
     ReplayFiles_Clear();
     Sound_Shutdown();
     Note_Shutdown();

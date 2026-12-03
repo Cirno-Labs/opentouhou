@@ -210,17 +210,14 @@ typedef struct {
     int32_t capture_count;
     int32_t capture_index;
     int32_t capture_bonus;
-    // What ResultScreen_GetSpellCardRecord answers.
+    // What Saves_GetSpellCardRecord answers.
     int32_t captures;
     int32_t attempts;
     void (*on_load_game_records)(void);
     void (*on_save_score)(void);
-} FAKE_RESULT_RECORDS;
-
-typedef struct {
-    // ResultScreen_PutReplayFile runs this, which then owns the data.
+    // Saves_PutReplayFile runs this, which then owns the data.
     void (*on_put_replay_file)(const char *path, uint8_t *data, size_t size);
-} FAKE_RESULT_SAVES;
+} FAKE_SAVES;
 
 typedef struct {
     // What Scene_Get and Scene_GetRequested return.
@@ -310,8 +307,7 @@ extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_PLAY_TIME fake_PlayTime;
 extern FAKE_REPLAY fake_Replay;
-extern FAKE_RESULT_RECORDS fake_ResultRecords;
-extern FAKE_RESULT_SAVES fake_ResultSaves;
+extern FAKE_SAVES fake_Saves;
 extern FAKE_SCENE fake_Scene;
 extern FAKE_SCREEN_EFFECT fake_ScreenEffect;
 extern FAKE_SOUND fake_Sound;

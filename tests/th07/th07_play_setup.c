@@ -114,7 +114,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
-    memset(&fake_ResultRecords, 0, sizeof(fake_ResultRecords));
+    memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     fake_Player.hit = PLAYER_CONTACT_NONE;

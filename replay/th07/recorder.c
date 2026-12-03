@@ -5,8 +5,8 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/result/saves.h"
 #include "th07/screens/title.h"
 #include "th07/settings.h"
 
@@ -175,7 +175,7 @@ static bool M_HasEnded(void)
 static RESULT M_Save(
     const char *const path, const void *const inputs, const int32_t frames)
 {
-    ResultScreen_CloseSaves();
+    Saves_Free();
     const char *const slash = strrchr(path, '/');
     const char *const name = slash != nullptr ? slash + 1 : path;
     char dir[1024];
@@ -186,7 +186,7 @@ static RESULT M_Save(
     char *const vfs_path = Str_Format("replay/%s", name);
     const REPLAY_SAVE_INFO info = { .name = "", .date = "01/01/01" };
     Replay_Save(vfs_path, &info);
-    const RESULT written = ResultScreen_WriteSaves();
+    const RESULT written = Saves_Write();
     char *const temp_path = Str_Format("%s/replay/%s", dir, name);
     char *const temp_dir = Str_Format("%s/replay", dir);
     const RESULT result =

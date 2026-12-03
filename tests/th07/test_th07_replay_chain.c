@@ -2,13 +2,12 @@
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/replay_lzss_literals.h"
 #include "th07/enemy.h"
-#include "th07/exe_identity.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/replay.h"
-#include "th07/screens/result/saves.h"
+#include "th07/saves.h"
 #include "th07/settings.h"
 
 #include "core/base/log.h"
@@ -193,8 +192,8 @@ static void M_SetUp(const int32_t stage)
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
-    memset(&fake_ResultSaves, 0, sizeof(fake_ResultSaves));
-    fake_ResultSaves.on_put_replay_file = M_PutReplayFile;
+    memset(&fake_Saves, 0, sizeof(fake_Saves));
+    fake_Saves.on_put_replay_file = M_PutReplayFile;
     m_Calcs = 0;
     m_SeenPlayWord = 0;
     m_Resaves = 0;
