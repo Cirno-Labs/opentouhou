@@ -1,7 +1,10 @@
 #include "replay/harness/native.h"
 #include "replay/th03/harness.h"
-#include "th03/hooks.h"
 #include "th03/program.h"
+
+#include "core/base/hook.h"
+#include "core/base/log.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -25,9 +28,10 @@ static void M_Configure(void *const context)
     g_Settings.fix_debouncing = false;
 }
 
-static void M_Start(void *const context, SESSION *const session)
+static void M_Start(void *const arg, void *const data)
 {
-    const TH03_NATIVE *const native = context;
+    const TH03_NATIVE *const native = arg;
+    SESSION *const session = data;
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
     Th03_ApplyStart(starts, count, session);
@@ -87,9 +91,9 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_reference_profile] = native->reference_profile;
 }
 
-static void M_VSync(void *const context)
+static void M_VSync(void *const arg, void *const data)
 {
-    const TH03_NATIVE *const native = context;
+    const TH03_NATIVE *const native = arg;
     Driver_EndCalc(native->driver);
 }
 
@@ -120,11 +124,6 @@ static void M_Hook(void *const context, DRIVER *const driver)
     size_t count;
     const STAGED_FILE *const files = Driver_Staged(driver, &count);
     native->reference_profile = Th03_ReferenceProfile(files, count);
-    Hooks_Set((HOOKS) {
-        .on_vsync = M_VSync,
-        .on_start = M_Start,
-        .arg = native,
-    });
 }
 
 int main(int argc, char **argv)
@@ -141,7 +140,15 @@ int main(int argc, char **argv)
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
     };
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_VSYNC, M_VSync, &native },
+        { PROGRAM_EVENT_START, M_Start, &native },
+    };
+    if (!Result_Log(
+            Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
+        return 2;
+    }
     const int result = Native_Main(&port, argc, argv);
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     return result;
 }

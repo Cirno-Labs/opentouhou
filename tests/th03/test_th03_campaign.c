@@ -2,15 +2,16 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/saves.h"
-#include "th03/hooks.h"
 #include "th03/program.h"
 
+#include "core/base/hook.h"
 #include "shell/null.h"
 
 static SESSION *m_Session;
 
-static void M_Start(void *const context, SESSION *const session)
+static void M_Start(void *const context, void *const data)
 {
+    SESSION *const session = data;
     m_Session = session;
 }
 
@@ -25,7 +26,8 @@ static void M_Clear(const uint8_t character, const uint8_t credits)
     FakeShell_Reset();
     Fake_Reset();
     fake_ScoresSaved = 0;
-    Hooks_Set((HOOKS) { .on_start = M_Start });
+    Hook_Clear();
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Start, nullptr)));
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Tick();
     fake_Screens.opening.action = OPENING_STORY;
@@ -75,7 +77,7 @@ static void M_Clear(const uint8_t character, const uint8_t credits)
     CHECK_EQ_INT(m_Session->stage, 99);
     CHECK_EQ_INT(m_Session->credits, credits);
     g_GameDesc.shutdown();
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     NullShell_CloseFiles();
 }
 

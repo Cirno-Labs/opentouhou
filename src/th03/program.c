@@ -9,7 +9,6 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
-#include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/screens/cutscene.h"
 #include "th03/screens/ending.h"
@@ -27,6 +26,7 @@
 #include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "pc98/pmd/output.h"
 
 #include <string.h>
@@ -385,7 +385,7 @@ static bool M_Tick(const void *const input)
         samples[0].frame_microseconds - samples[0].origin_microseconds;
     const bool first_tick = !m_Program.started;
     if (first_tick) {
-        Hooks_CallOnStart(&m_Program.session);
+        Hook_Call(PROGRAM_EVENT_START, &m_Program.session);
         Audio_InitMusic(
             m_Program.pmd, m_Program.audio, &m_Program.music,
             m_Program.session.options.music == 1);
@@ -401,7 +401,7 @@ static bool M_Tick(const void *const input)
         m_Program.started = true;
     }
     if (Wait_HostTick(&m_Program.clock)) {
-        Hooks_CallOnVSync();
+        Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
         Wait_VSync(&m_Program.clock);
         Text_AdvanceBlink();
     }
