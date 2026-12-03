@@ -35,6 +35,7 @@ static size_t m_EventCount;
 static uint8_t m_MaskBytes[2048];
 static uint8_t m_CdgBytes[16 + 13152 * 4];
 static unsigned m_OpenCount;
+static uint8_t m_MaskColor;
 
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
@@ -78,11 +79,16 @@ static void M_Event(const char event)
     m_Events[m_EventCount] = 0;
 }
 
-void Background_DrawMask(
-    const TRANSITION_MASKS *const masks, const uint8_t cel, const uint8_t color)
+void Background_SetMaskColor(const uint8_t color)
+{
+    m_MaskColor = color;
+}
+
+void Background_DrawMask(const TRANSITION_MASKS *const masks, const uint8_t cel)
 {
     CHECK(masks == &m_Assets.masks && cel < 16);
-    CHECK_EQ_INT(color, m_Character == CHARACTER_REIMU ? 15 : 2);
+    CHECK_EQ_INT(m_MaskColor, m_Character == CHARACTER_REIMU ? 15 : 2);
+    m_MaskColor = 255;
     m_Cels[cel]++;
 }
 

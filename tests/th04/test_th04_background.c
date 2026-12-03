@@ -235,10 +235,23 @@ TEST(mask_polarity_and_current_scroll_origin)
     Background_Update(false);
     CHECK_EQ_INT(g_Background->scroll_line, 399);
     Background_SetDisplayLine(32);
-    Background_DrawMask(&masks, 3, 5);
+    Background_SetMaskColor(0xa5);
+    Background_DrawMask(&masks, 3);
+    CHECK_EQ_INT(g_Background->mask_color, 0xa5);
     CHECK_EQ_INT(M_Pixel(48, 15), 5);
     CHECK_EQ_INT(M_Pixel(32, 15), 0);
     CHECK_EQ_INT(M_Pixel(48, 383), 0);
+    Background_End();
+    CHECK_EQ_INT(g_Background->mask_color, 0xa5);
+    CHECK(Result_Ignore(
+        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK_EQ_INT(g_Background->mask_color, 0xa5);
+    m_Fixture.stage.order_count = 0;
+    CHECK(!Result_Ignore(
+        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK_EQ_INT(g_Background->mask_color, 0xa5);
+    CHECK_EQ_INT(g_Background->scroll_line, 0);
+    Background_SetMaskColor(0);
     M_End();
 }
 

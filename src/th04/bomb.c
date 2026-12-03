@@ -235,9 +235,8 @@ BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
     if (m_Bomb.frame < 48) {
         const uint8_t cel =
             m_Bomb.frame < 32 ? m_Bomb.frame / 4 : m_Bomb.frame / 2 - 8;
-        Background_DrawMask(
-            &m_Bomb.assets->masks, cel,
-            m_Bomb.character == CHARACTER_REIMU ? 15 : 2);
+        Background_SetMaskColor(m_Bomb.character == CHARACTER_REIMU ? 15 : 2);
+        Background_DrawMask(&m_Bomb.assets->masks, cel);
     } else if (m_Bomb.frame < 176) {
         if (m_Bomb.frame == 48) {
             result.scroll = BOMB_SCROLL_STOP;
