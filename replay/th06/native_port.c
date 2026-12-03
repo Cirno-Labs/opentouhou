@@ -2,9 +2,11 @@
 #include "replay/th06/harness.h"
 #include "replay/th06/native_state.h"
 #include "th06/game.h"
+#include "th06/game_manager.h"
 #include "th06/main.h"
 #include "th06/scene.h"
 #include "th06/scenes/title.h"
+#include "th06/settings.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
@@ -21,6 +23,12 @@ static void M_Start(void *const arg, void *const data)
 {
     START_STATE *const start = data;
     start->rng_seed = 0;
+    // Matches the config that the retail backend stages.
+    start->settings.lives = 2;
+    start->settings.bombs = 3;
+    start->settings.difficulty = DIFFICULTY_NORMAL;
+    start->settings.music = SETTINGS_MUSIC_OFF;
+    start->settings.sound = false;
 }
 
 static void M_CalcEnd(void *const arg, void *const data)
