@@ -1,6 +1,26 @@
 #pragma once
 
-#include "core/base/types.h"
+#include "th04/assets/fonts.h"
+#include "th04/assets/sprites.h"
+#include "th04/session.h"
+
+#include "core/vfs.h"
+
+typedef struct {
+    DISSOLVE_MASKS masks;
+    FONTS_TEXT stage_titles[8];
+    FONTS_TEXT bgm_titles[17];
+    FONTS_TEXT blank_row;
+    uint8_t stage_widths[8];
+    uint8_t bgm_widths[17];
+} TRANSITION_ASSETS;
+
+typedef enum {
+    TRANSITION_POPUP_HISCORE,
+    TRANSITION_POPUP_EXTEND,
+    TRANSITION_POPUP_BONUS,
+    TRANSITION_POPUP_FULL_POWER,
+} TRANSITION_POPUP;
 
 typedef enum {
     OVERLAY_NONE,
@@ -61,16 +81,47 @@ typedef struct {
 
 extern const TRANSITION *const g_Transition;
 
+// Reads 2048 bytes from TXT.BB and 1024 from TXT2.BB in the main namespace,
+// allowing trailing data. Resolves compiled title text once. Leaves out
+// empty on failure and releases partial allocations.
+RESULT Transition_Load(
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    TRANSITION_ASSETS *out);
+void Transition_Free(TRANSITION_ASSETS *assets, const ALLOCATOR *allocator);
+
 void Transition_Begin(void);
 void Transition_End(void);
-void Transition_SetOverlay(OVERLAY_KIND kind);
+
+// Borrows assets until replacement or End, before Free. Selects entry and
+// disables the popup while retaining all process clocks and popup payload.
+void Transition_StartStage(
+    const TRANSITION_ASSETS *assets, STAGE stage, CHARACTER character);
+
+// Replaces the foreground overlay without resetting its clocks.
+void Transition_StartBossTitle(uint8_t bgm_title);
+void Transition_StopOverlay(void);
+
+void Transition_ClearText(void);
+void Transition_CoverText(void);
 
 // Shares the entry clock, leaving it at 72 after entry completes.
 void Transition_StartLeave(void);
 
 // Updates TRAM once per admitted frame. Demo completion writes the original
 // nine-glyph yellow blinking marker; ordinary completion starts titles.
-OVERLAY_EVENT Transition_UpdateOverlay(bool demo);
+// Uses the current background scroll line for title masks when active.
+OVERLAY_EVENT Transition_UpdateOverlay(bool demo, bool scroll_active);
+
+// Invalidates title rows at the original tile-invalidation point.
+void Transition_InvalidateTitles(void);
+
+// Activates the requested popup without restarting its clock.
+void Transition_ShowPopup(TRANSITION_POPUP popup);
+void Transition_SetBonus(uint32_t points);
+
+// Updates the popup separately, after the foreground overlay. New requests
+// from the later score update wait until the following foreground pass.
+void Transition_UpdatePopup(void);
 
 // Begins an already selected departure. Boss/campaign dispatch owns Stage 5
 // bad endings and Mugetsu's handoff, before selecting these clock routes.
