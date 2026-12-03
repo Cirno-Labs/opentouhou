@@ -20,7 +20,7 @@ static CHAIN_ELEM m_LaterElem;
 static void M_Setup(void)
 {
     Chain_Release();
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
@@ -144,7 +144,7 @@ TEST(initialize_resets_contents_and_keeps_external_presentation_facts)
     Ascii_AddString((VEC3) {}, "queued");
     Ascii_AddPopup((VEC3) {}, 45, 0);
     g_AsciiText.pause_menu.state = 6;
-    Ascii_Initialize();
+    Ascii_Reset();
     CHECK_EQ_INT(g_AsciiText.string_count, 0);
     CHECK_EQ_INT(g_AsciiText.pause_menu.state, 0);
     CHECK_EQ_INT(g_AsciiText.next_popup, 0);
@@ -249,7 +249,7 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
     const ANM_SPRITE sprite = {
         .slot = 0, .width = 8.0f, .height = 16.0f, .u1 = 1.0f, .v1 = 1.0f
     };
-    CHECK(Result_Ignore(Anm_CreateTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
     g_AsciiText.glyph.sprite_data = &sprite;
     g_AsciiText.glyph.visible = true;
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "AB");
@@ -261,7 +261,7 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
     CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 20.0f);
     CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 24.0f);
     CHECK_EQ_INT(g_AsciiText.string_count, 0);
-    Anm_ReleaseTexture(0);
+    Anm_FreeTexture(0);
     Chain_Release();
     GfxRecorder_Stop();
 }
@@ -274,9 +274,9 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     const ANM_SPRITE sprite = {
         .slot = 0, .width = 8.0f, .height = 16.0f, .u1 = 1.0f, .v1 = 1.0f
     };
-    CHECK(Result_Ignore(Anm_CreateTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
     Ascii_SetFrameRate(59.5f);
-    Ascii_Initialize();
+    Ascii_Reset();
     g_AsciiText.glyph.sprite_data = &sprite;
     g_AsciiText.glyph.visible = true;
     Ascii_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
@@ -300,7 +300,7 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     g_Settings.show_fps = true;
     g_AsciiText.hide_frame_rate = true;
-    Ascii_Initialize();
+    Ascii_Reset();
     CHECK(g_AsciiText.hide_frame_rate);
     g_AsciiText.glyph.sprite_data = &sprite;
     g_AsciiText.glyph.visible = true;
@@ -316,7 +316,7 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
     g_AsciiText.frame_rate[0] = '\0';
-    Anm_ReleaseTexture(0);
+    Anm_FreeTexture(0);
     Chain_Release();
     GfxRecorder_Stop();
 }
@@ -327,7 +327,7 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     M_Register();
     GfxRecorder_Start();
     const ANM_SPRITE sprite = { .slot = 0, .width = 8, .height = 8 };
-    CHECK(IS_OK(Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
     g_AsciiText.digit.sprite_data = &sprite;
     g_AsciiText.digit.visible = true;
     g_AsciiText.digit.uv_scale_x = g_AsciiText.digit.uv_scale_y = 0.03125f;
@@ -358,7 +358,7 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     Gfx_EndTick();
     const float moved = GfxRecorder_Quad(0)->vertices[0].position.y;
     CHECK(GfxRecorder_Blend(0.0f, 0)[0].position.y == moved);
-    Anm_ReleaseTexture(0);
+    Anm_FreeTexture(0);
     Chain_Release();
     GfxRecorder_Stop();
 }

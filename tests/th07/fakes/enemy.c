@@ -49,7 +49,7 @@ void Enemy_RenewPresentation(ENEMY *const enemy)
     fake_Enemy.renew_count++;
 }
 
-void Enemy_ReleaseOrbits(ENEMY *const enemy)
+void Enemy_FadeOutOrbits(ENEMY *const enemy)
 {
     fake_Enemy.release_orbits_count++;
 }

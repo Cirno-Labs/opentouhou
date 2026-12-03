@@ -110,7 +110,7 @@ static bool M_FileEquals(
 
 static void M_SetUp(const char *const user_dir)
 {
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.shot_index = 2;
     g_GameManager.run.difficulty = 2;
     Rng_SetSeed(&g_Rng, 0x1234);

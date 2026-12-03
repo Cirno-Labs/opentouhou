@@ -74,7 +74,7 @@ static RESULT M_Init(void)
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     M_KeepDemos();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Saves_LoadPlayStats();
     m_GameInitialized = true;
     MUST(Game_Init());

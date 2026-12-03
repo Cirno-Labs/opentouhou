@@ -1130,12 +1130,12 @@ static RESULT M_LoadGraphics(M_SCREEN *const screen)
     MUST(Anm_Load(0x28, "data/result03.anm", 0x125));
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         ANM_VM *const sprite = &screen->sprites[i];
-        Anm_CreateVm(sprite);
+        Anm_ClearVm(sprite);
         Anm_StartScript(sprite, M_FIRST_SCRIPT + i);
     }
     for (int32_t i = 0; i < M_TEXT_SPRITE_COUNT; i++) {
         ANM_VM *const sprite = &screen->text_sprites[i];
-        Anm_CreateVm(sprite);
+        Anm_ClearVm(sprite);
         Anm_InitVm(sprite);
         Anm_SetSprite(sprite, M_FIRST_TEXT_SPRITE + i);
         sprite->anchor = 3;
@@ -1215,11 +1215,11 @@ static void M_Deleted(void *const arg)
         M_SaveScoreFile(screen);
     }
     screen->score_loaded = false;
-    Anm_Release(0x25);
-    Anm_Release(0x26);
-    Anm_Release(0x27);
-    Anm_Release(0x28);
-    Anm_ReleaseSurface(0);
+    Anm_Free(0x25);
+    Anm_Free(0x26);
+    Anm_Free(0x27);
+    Anm_Free(0x28);
+    Anm_FreeSurface(0);
     Chain_Remove(&screen->draw);
 }
 

@@ -298,7 +298,7 @@ static void M_Despawn(ENEMY *const enemy)
         g_Gui.boss.present = false;
     }
     if (enemy->orbits.count != 0) {
-        Enemy_ReleaseOrbits(enemy);
+        Enemy_FadeOutOrbits(enemy);
     }
     if (enemy->flags.boss) {
         g_Enemies.bosses[enemy->boss_index] = nullptr;
@@ -630,7 +630,7 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
         }
         if (enemy->flags.boss) {
             g_Gui.boss.present = false;
-            Enemy_ReleaseOrbits(enemy);
+            Enemy_FadeOutOrbits(enemy);
         }
         [[fallthrough]];
     case ENEMY_DEATH_DROP:
@@ -1128,7 +1128,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    Anm_Release(M_ANM_SLOT);
+    Anm_Free(M_ANM_SLOT);
     M_HideBossMarkers();
 }
 
@@ -1263,7 +1263,7 @@ void Enemy_ClampPos(ENEMY *const enemy)
     }
 }
 
-void Enemy_ReleaseOrbits(ENEMY *const enemy)
+void Enemy_FadeOutOrbits(ENEMY *const enemy)
 {
     for (int32_t i = 0; i < enemy->orbits.count; i++) {
         if (enemy->orbits.effects[i] == nullptr) {

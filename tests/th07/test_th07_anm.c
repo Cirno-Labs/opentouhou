@@ -685,11 +685,11 @@ TEST(chained_anms_take_the_next_slots_and_numbers)
     CHECK_EQ_INT(GfxTexture_GetWidth(Anm_GetTexture(6)), 64);
     CHECK(Anm_GetSpriteEntry(17)->texture_width == 32.0f);
 
-    Anm_Release(5);
+    Anm_Free(5);
     CHECK(Anm_GetTexture(5) == nullptr);
     CHECK(Anm_GetScript(16) == nullptr);
     CHECK(Anm_GetTexture(6) != nullptr);
-    Anm_Release(4);
+    Anm_Free(4);
     CHECK(Anm_GetTexture(4) == nullptr);
     CHECK(Anm_GetTexture(6) == nullptr);
     CHECK_EQ_INT(Anm_GetSpriteEntry(18)->slot, -1);
@@ -727,7 +727,7 @@ TEST(releasing_a_chain_releases_its_slots_loaded_again)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(1, "single.anm", 100), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(GfxTexture_GetWidth(Anm_GetTexture(1)), 8);
-    Anm_Release(0);
+    Anm_Free(0);
     CHECK(Anm_GetTexture(1) == nullptr);
     CHECK_EQ_INT(Anm_GetSpriteEntry(100)->slot, -1);
     M_Teardown(directory);
@@ -816,8 +816,8 @@ static void M_FillTexture(
 TEST(copy_texture_rect_copies_the_kept_pixels)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_CreateTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_CreateTexture(201, 8, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(201, 8, 4, ANM_TEXTURE_RGBA8)));
     M_FillTexture(200, 4, 4, 0x102030ffu);
     CHECK(IS_OK(Anm_CopyTextureRect(
         201, (GFX_RECT) { 5, 1, 2, 2 }, 200, (GFX_RECT) { 1, 2, 2, 2 })));
@@ -830,16 +830,16 @@ TEST(copy_texture_rect_copies_the_kept_pixels)
     CHECK_EQ_INT(M_Pixel(201, 0 * 8 + 5), 0);
     CHECK_EQ_INT(M_Pixel(201, 3 * 8 + 6), 0);
     CHECK_EQ_INT(GfxTexture_GetWidth(Anm_GetTexture(201)), 8);
-    Anm_ReleaseTexture(200);
-    Anm_ReleaseTexture(201);
+    Anm_FreeTexture(200);
+    Anm_FreeTexture(201);
     GfxRecorder_Stop();
 }
 
 TEST(copy_texture_rect_scales_to_dest_and_its_format)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_CreateTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_CreateTexture(201, 8, 8, ANM_TEXTURE_A1R5G5B5)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(201, 8, 8, ANM_TEXTURE_A1R5G5B5)));
     IMAGE image = Image_Create(2, 2, &g_HeapAllocator);
     for (int32_t i = 0; i < 4; i++) {
         image.pixels[i * 4 + 0] = 0x47;
@@ -862,15 +862,15 @@ TEST(copy_texture_rect_scales_to_dest_and_its_format)
             CHECK_EQ_INT(M_Pixel(201, y * 8 + x), inside ? expected : 0);
         }
     }
-    Anm_ReleaseTexture(200);
-    Anm_ReleaseTexture(201);
+    Anm_FreeTexture(200);
+    Anm_FreeTexture(201);
     GfxRecorder_Stop();
 }
 
 TEST(copy_texture_rect_skips_textures_not_loaded)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_CreateTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
     M_FillTexture(200, 2, 2, 0x102030ffu);
     CHECK(IS_OK(Anm_CopyTextureRect(
         201, (GFX_RECT) { 0, 0, 2, 2 }, 200, (GFX_RECT) { 0, 0, 2, 2 })));
@@ -878,14 +878,14 @@ TEST(copy_texture_rect_skips_textures_not_loaded)
         200, (GFX_RECT) { 0, 0, 2, 2 }, 201, (GFX_RECT) { 0, 0, 2, 2 })));
     CHECK_EQ_INT(M_Pixel(200, 0), 0x102030ff);
     CHECK_EQ_INT(M_Pixel(200, 3), 0x132333ff);
-    Anm_ReleaseTexture(200);
+    Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }
 
 TEST(copy_texture_rect_outside_either_texture_fails)
 {
-    CHECK(IS_OK(Anm_CreateTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_CreateTexture(201, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(201, 4, 4, ANM_TEXTURE_RGBA8)));
     CHECK(!Result_Log(
         Anm_CopyTextureRect(
             201, (GFX_RECT) { 0, 0, 2, 2 }, 200, (GFX_RECT) { 3, 0, 2, 2 }),
@@ -898,8 +898,8 @@ TEST(copy_texture_rect_outside_either_texture_fails)
         Anm_CopyTextureRect(
             201, (GFX_RECT) { 0, 0, 0, 2 }, 200, (GFX_RECT) { 0, 0, 2, 2 }),
         LOG_LEVEL_INFO));
-    Anm_ReleaseTexture(200);
-    Anm_ReleaseTexture(201);
+    Anm_FreeTexture(200);
+    Anm_FreeTexture(201);
 }
 
 // Sets the recorded screen to blue with source a gradient whose red and
@@ -971,7 +971,7 @@ TEST(a_pending_copy_scales_the_screen_into_dest)
 {
     GfxRecorder_Start();
     M_SetScreen(m_CopySource);
-    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_DoPendingCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 0);
     CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
@@ -980,7 +980,7 @@ TEST(a_pending_copy_scales_the_screen_into_dest)
     M_CheckCopied(200);
     CHECK(IS_OK(Anm_DoPendingCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
-    Anm_ReleaseTexture(200);
+    Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }
 
@@ -999,7 +999,7 @@ TEST(a_pending_copy_into_a_texture_not_loaded_does_nothing)
 TEST(a_failed_pending_copy_is_dropped)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
     CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
     CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
@@ -1011,7 +1011,7 @@ TEST(a_failed_pending_copy_is_dropped)
     CHECK(Anm_SetPendingCopy(200, m_CopySource, (GFX_RECT) { 6, 4, 8, 6 }));
     CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
     CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(200))->pixels[0], 0);
-    Anm_ReleaseTexture(200);
+    Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }
 
@@ -1033,7 +1033,7 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
 {
     GfxRecorder_Start();
     M_SetScreen(m_CopySource);
-    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
     Chain_Init();
     CHAIN_ELEM draw;
     CHAIN_ELEM calc;
@@ -1047,7 +1047,7 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     M_CheckCopied(200);
     Chain_Release();
-    Anm_ReleaseTexture(200);
+    Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }
 

@@ -63,7 +63,7 @@ static void M_Start(
     m_Script.count = count;
     m_Script.sprite_offset = sprite_offset;
     Anm_SetScriptEntry(M_SCRIPT, &m_Script);
-    Anm_CreateVm(vm);
+    Anm_ClearVm(vm);
     Anm_StartScript(vm, M_SCRIPT);
 }
 
@@ -114,7 +114,7 @@ TEST(starting_a_missing_script_clears_the_vm)
 {
     M_Setup();
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     vm.pos = (VEC3) { 1.0f, 2.0f, 3.0f };
     vm.font_width = 9;
     Anm_StartScript(&vm, 7);
@@ -153,7 +153,7 @@ TEST(a_loop_counts_down_its_own_argument_in_the_script)
     CHECK_EQ_INT(m_Instrs[1].args[0].i, 0);
     // The script keeps its counter at 0, so the next VM runs the body once.
     ANM_VM other;
-    Anm_CreateVm(&other);
+    Anm_ClearVm(&other);
     Anm_StartScript(&other, M_SCRIPT);
     CHECK_EQ_INT(other.int_vars[0], 1);
     CHECK_EQ_INT(m_Instrs[1].args[0].i, -1);
@@ -588,8 +588,8 @@ TEST(series_start_scripts_in_turn_and_step_vms_skips_negative_scripts)
     Anm_SetScriptEntry(10, &scripts[0]);
     Anm_SetScriptEntry(11, &scripts[1]);
     ANM_VM vms[2];
-    Anm_CreateVm(&vms[0]);
-    Anm_CreateVm(&vms[1]);
+    Anm_ClearVm(&vms[0]);
+    Anm_ClearVm(&vms[1]);
     Anm_StartVmSeries(vms, 10, 2);
     CHECK_EQ_INT(vms[0].base_sprite, 100);
     CHECK_EQ_INT(vms[1].base_sprite, 101);

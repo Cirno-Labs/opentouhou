@@ -129,7 +129,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     FakeShell_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {

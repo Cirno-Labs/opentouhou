@@ -121,9 +121,9 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Scene_Request(SCENE_GAMEPLAY);
     memset(&g_Player, 0, sizeof(g_Player));
     fake_Gui = (FAKE_GUI) {};
@@ -1411,7 +1411,7 @@ TEST(clear_all_with_bonus_to_items_drops_a_star_at_each_laser_too)
 TEST(bullet_draws_keep_distinct_lifetimes_when_pool_slots_are_reused)
 {
     M_Setup("bullet_presentation");
-    CHECK(IS_OK(Anm_CreateTexture(6, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(6, 256, 256, ANM_TEXTURE_RGBA8)));
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     g_GameManager.camera.view = Mat4_Identity();
     g_GameManager.camera.projection = Mat4_Identity();

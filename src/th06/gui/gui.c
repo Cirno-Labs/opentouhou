@@ -828,15 +828,15 @@ static void M_StartBanners(void)
 static void M_Release(void)
 {
     for (int32_t i = 0; i < M_STAGE_FACE_COUNT; i++) {
-        Anm_Release(M_STAGE_FACE_SLOT + i);
+        Anm_Free(M_STAGE_FACE_SLOT + i);
     }
     M_FreeMsg();
-    Gui_ReleaseTextImages();
+    Gui_FreeTextImages();
     if (!M_KeepsInterface()) {
-        Anm_Release(M_FRONT_SLOT);
-        Anm_Release(M_LOADING_SLOT);
+        Anm_Free(M_FRONT_SLOT);
+        Anm_Free(M_LOADING_SLOT);
         for (int32_t i = 0; i < M_FACE_COUNT; i++) {
-            Anm_Release(M_FACE_SLOT + i);
+            Anm_Free(M_FACE_SLOT + i);
         }
     }
 }

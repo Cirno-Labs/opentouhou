@@ -68,7 +68,7 @@ TEST(load_sets_sprite_table_and_uvs)
 
     CHECK(Result_Log(Anm_Load(0, "test.anm", 100), LOG_LEVEL_ERROR));
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_SetSprite(&vm, 100);
     CHECK(vm.sprite_data != nullptr);
     CHECK(vm.sprite_data->x0 == 16.0f);
@@ -123,13 +123,13 @@ TEST(release_frees_sprites_and_scripts)
 
     CHECK(Result_Log(Anm_Load(3, "test.anm", 10), LOG_LEVEL_ERROR));
     CHECK(Anm_GetScript(10) != nullptr);
-    Anm_Release(3);
+    Anm_Free(3);
     CHECK(Anm_GetScript(10) == nullptr);
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_SetSprite(&vm, 10);
     CHECK(vm.sprite_data == nullptr);
-    Anm_Release(3); // a second release does nothing
+    Anm_Free(3); // a second release does nothing
 
     M_Teardown(directory);
 }
@@ -153,7 +153,7 @@ TEST(failed_load_forgets_what_it_set)
     CHECK(Anm_GetScript(10) == nullptr);
     CHECK(Anm_GetScript(11) == nullptr);
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_SetSprite(&vm, 10);
     CHECK(vm.sprite_data == nullptr);
 
@@ -243,7 +243,7 @@ TEST(step_set_sprite_shows_it)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.shown);
     CHECK(vm.sprite == 1);
@@ -269,7 +269,7 @@ TEST(step_random_sprite_uses_rng)
     const uint16_t roll = Rng_U16InRange(&expected_rng, 3);
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.sprite == (int16_t)roll);
     CHECK_EQ_INT(m_Rng.generated, expected_rng.generated);
@@ -295,7 +295,7 @@ TEST(step_jump_skips_instructions)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.sprite == -1); // opcode 1 at offset 20 never ran
     CHECK(vm.pc == -1); // and opcode 15 at offset 28 did run
@@ -320,7 +320,7 @@ TEST(step_interrupt_jumps_to_label)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.stopped);
 
@@ -351,7 +351,7 @@ TEST(step_interrupt_falls_back_to_minus_one_label)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     vm.pending_interrupt = 123; // no label 123 exists; falls back to -1
     const bool ended = Anm_Step(&vm);
@@ -375,7 +375,7 @@ TEST(step_interrupt_with_no_label_stays_frozen)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.stopped);
     const int32_t time_before = vm.script_time.current;
@@ -419,7 +419,7 @@ TEST(step_scale_speed_then_interpolation_then_speed_again)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0); // call 1: runs opcodes 11 and 30, then ticks once
     CHECK(vm.scale_x == (10.0f - 1.0f) * 1.0f / 4.0f + 1.0f);
     CHECK(vm.scale_y == (20.0f - 1.0f) * 1.0f / 4.0f + 1.0f);
@@ -458,7 +458,7 @@ TEST(step_alpha_fade_clamps_bytes)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0); // fade_from = 0xffffffff, fade_to = 0xffffffff
     // The alpha byte does not actually change (0xff to 0xff); check the
     // clamp with a lower target instead.
@@ -475,7 +475,7 @@ TEST(step_alpha_fade_clamps_bytes)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm2;
-    Anm_CreateVm(&vm2);
+    Anm_ClearVm(&vm2);
     Anm_StartScript(&vm2, 0); // call 1: alpha = 1/2 of the way to 0
     const uint8_t alpha1 = (uint8_t)(vm2.color >> 24);
     CHECK_EQ_INT(alpha1, 127); // X87_Ftol truncates 127.5 toward zero
@@ -504,7 +504,7 @@ TEST(step_move_linear_interpolates_position)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0); // call 1: posT computed before the timer ticks
     CHECK(vm.pos.x == 0.0f); // move_timer.current is still 0 at the check
     Anm_Step(&vm); // call 2
@@ -530,7 +530,7 @@ TEST(step_uv_scroll_wraps)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.uv_scroll_x == 0.75f);
     Anm_Step(&vm);
@@ -556,7 +556,7 @@ TEST(step_end_hides_sprite_and_stop_keeps_it_shown)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.shown);
     const bool ended = Anm_Step(&vm);
@@ -564,7 +564,7 @@ TEST(step_end_hides_sprite_and_stop_keeps_it_shown)
     CHECK(!vm.shown);
 
     ANM_VM vm2;
-    Anm_CreateVm(&vm2);
+    Anm_ClearVm(&vm2);
     Anm_StartScript(&vm2, 1);
     CHECK(vm2.shown);
     const bool ended2 = Anm_Step(&vm2);
@@ -586,7 +586,7 @@ TEST(step_after_the_script_ended_changes_nothing)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.pc == -1);
     vm.rotation_speed.x = 1.0f;
@@ -619,7 +619,7 @@ TEST(step_flag_opcodes_use_only_the_low_bit)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(!vm.use_pos_offset);
     CHECK(!vm.shown);
@@ -643,7 +643,7 @@ TEST(clear_menu_scripts_leaves_a_running_vm_running)
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0x100);
     CHECK(Anm_GetScript(0x100) != nullptr);
 
@@ -667,7 +667,7 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     RNG rng;
     Rng_SetSeed(&rng, 5);
     Anm_Init(&g_HeapAllocator, &rng);
-    CHECK(Result_Ignore(Anm_CreateTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 0,
                                 .width = 32.0f,
                                 .height = 16.0f,
@@ -676,7 +676,7 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
                                 .v0 = 0.5f,
                                 .v1 = 0.625f };
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_InitVm(&vm);
     vm.sprite_data = &sprite;
     vm.shown = true;
@@ -752,8 +752,8 @@ TEST(anm_metadata_creates_blank_texture_and_high_texture_slots_are_independent)
     CHECK_EQ_INT(GfxTexture_GetWidth(Anm_GetTexture(3)), 64);
     CHECK_EQ_INT(GfxTexture_GetHeight(Anm_GetTexture(3)), 32);
     CHECK(Result_Ignore(
-        Anm_CreateTexture(ANM_TEXTURE_COUNT - 1, 4, 4, ANM_TEXTURE_RGBA8)));
-    Anm_Release(3);
+        Anm_LoadEmptyTexture(ANM_TEXTURE_COUNT - 1, 4, 4, ANM_TEXTURE_RGBA8)));
+    Anm_Free(3);
     CHECK(Anm_GetTexture(3) == nullptr);
     CHECK(Anm_GetTexture(ANM_TEXTURE_COUNT - 1) != nullptr);
     M_Teardown(directory);
@@ -765,7 +765,7 @@ TEST(a_pending_copy_replaces_the_texture_with_the_screen_once)
     Rng_SetSeed(&rng, 3);
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator, &rng);
-    CHECK(Result_Ignore(Anm_CreateTexture(3, 16, 16, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(3, 16, 16, ANM_TEXTURE_RGBA8)));
     GFX_TEXTURE *const original = Anm_GetTexture(3);
     Gfx_BeginTick((GFX_COLOR) {});
     CHECK(Result_Ignore(Anm_DoPendingCopy()));
@@ -787,10 +787,10 @@ TEST(a_pending_copy_replaces_the_texture_with_the_screen_once)
 TEST(presentation_identity_survives_motion_and_breaks_at_discontinuities)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 100, .width = 32, .height = 32 };
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_InitVm(&vm);
     vm.sprite_data = &sprite;
     vm.pos = (VEC3) { 100, 200, 0 };
@@ -818,7 +818,7 @@ TEST(presentation_identity_survives_motion_and_breaks_at_discontinuities)
     CHECK(GfxRecorder_Blend(0.0f, 0)[0].position.x == old.x);
     CHECK(GfxRecorder_Blend(0.0f, 1)[0].position.x == old.x + 20);
     CHECK(GfxRecorder_Blend(0.0f, 2)[0].position.x == old.x + 20);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     GfxRecorder_Stop();
 }
 
@@ -833,7 +833,7 @@ TEST(sprite_changes_renew_only_the_presentation_lifetime)
     M_Setup(directory);
     CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_SetSprite(&vm, 0);
     const uint32_t first = vm.presentation_generation;
     const uint32_t generated = m_Rng.generated;
@@ -864,7 +864,7 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -901,7 +901,7 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
     CHECK_EQ_INT(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
         -1);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
     GfxRecorder_Stop();
 }
@@ -911,7 +911,7 @@ TEST(text_rows_lay_out_markup)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -933,7 +933,7 @@ TEST(text_rows_lay_out_markup)
     const int32_t right =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(right - left >= 14 && right - left <= 16);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
     GfxRecorder_Stop();
 }
@@ -943,7 +943,7 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 256,
@@ -990,7 +990,7 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     CHECK(width == 15.0f);
     CHECK(IS_OK(Anm_MeasureText("<c$東$東東>", 15, &width)));
     CHECK_EQ_INT(width, 31);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
     CHECK(IS_OK(Anm_MeasureText("Ab", 15, &width)));
     CHECK(width == 0.0f);
@@ -1004,7 +1004,7 @@ static VEC2 M_Draw3DSize(void)
     RNG rng;
     Rng_SetSeed(&rng, 5);
     Anm_Init(&g_HeapAllocator, &rng);
-    CHECK(Result_Ignore(Anm_CreateTexture(0, 512, 512, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 512, 512, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 0,
         .x1 = 384.0f,
@@ -1017,7 +1017,7 @@ static VEC2 M_Draw3DSize(void)
         .v1 = 1.0f / 32.0f,
     };
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_InitVm(&vm);
     vm.sprite_data = &sprite;
     vm.shown = true;
@@ -1074,7 +1074,7 @@ static void M_CheckTextSurfaceGradient(void)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_RenderTextToTextureIndex(
         100, 0, 16, 256, 15, 0xffffff, UINT32_MAX, " ")));
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
@@ -1107,7 +1107,7 @@ static void M_CheckTextSurfaceGradient(void)
     CHECK(upper > lower + 16);
     CHECK(lower > 0);
     CHECK(blue);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
     GfxRecorder_Stop();
 }
@@ -1141,7 +1141,7 @@ TEST(text_takes_the_font_of_the_family)
     CHECK(IS_OK(Anm_InitText("IPAPGothic")));
     Anm_ShutdownText();
     CHECK(IS_OK(Anm_InitText("Aroania")));
-    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -1155,7 +1155,7 @@ TEST(text_takes_the_font_of_the_family)
     CHECK(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16)
         >= 0);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
     GfxRecorder_Stop();
 }
@@ -1171,7 +1171,7 @@ TEST(headless_text_sets_shown_without_a_font_or_texture)
 TEST(texture_updates_keep_the_loaded_color_depth)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_CreateTexture(100, 2, 2, ANM_TEXTURE_A4R4G4B4)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 2, 2, ANM_TEXTURE_A4R4G4B4)));
     IMAGE image = Image_Create(1, 1, &g_HeapAllocator);
     memcpy(image.pixels, (uint8_t[]) { 128, 33, 245, 128 }, 4);
     CHECK(IS_OK(Anm_UpdateTexture(100, (GFX_RECT) { 1, 1, 1, 1 }, &image)));
@@ -1183,7 +1183,7 @@ TEST(texture_updates_keep_the_loaded_color_depth)
     CHECK_EQ_INT(pixel[3], 136);
     CHECK_EQ_INT(image.pixels[0], 128);
     Image_Free(&image);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     GfxRecorder_Stop();
 }
 
@@ -1333,7 +1333,7 @@ TEST(title_initialization_runs_commands_without_advancing_animation)
     CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
     GameTime_Hold();
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK_EQ_INT(vm.fade_time, 4);
     CHECK(vm.scale_speed_x == 0.5f);
@@ -1349,7 +1349,7 @@ TEST(title_initialization_runs_commands_without_advancing_animation)
     CHECK(vm.scale_y == 2.0f);
     GameTime_Hold();
     ANM_VM stopped;
-    Anm_CreateVm(&stopped);
+    Anm_ClearVm(&stopped);
     Anm_StartScript(&stopped, 1);
     CHECK(stopped.stopped);
     CHECK_EQ_INT(stopped.script_time.current, 0);
@@ -1364,7 +1364,7 @@ TEST(text_without_a_font_draws_nothing)
     GfxRecorder_Start();
     FontRegistry_Reset(false);
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -1379,7 +1379,7 @@ TEST(text_without_a_font_draws_nothing)
     CHECK(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16)
         < 0);
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
     GfxRecorder_Stop();
 }

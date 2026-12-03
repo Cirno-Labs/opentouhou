@@ -35,7 +35,7 @@ RESULT Anm_Load(
     return fake_Anm.fail_slot == slot ? FAIL("fake load failure") : OK;
 }
 
-void Anm_Release(const int32_t slot)
+void Anm_Free(const int32_t slot)
 {
     if (fake_Anm.release_count < FAKE_MAX_CALLS) {
         fake_Anm.releases[fake_Anm.release_count++] = slot;
@@ -66,7 +66,7 @@ void Anm_SetSpriteEntry(const int32_t index, const ANM_SPRITE *const sprite)
     m_Sprites[index] = *sprite;
 }
 
-void Anm_CreateVm(ANM_VM *const vm)
+void Anm_ClearVm(ANM_VM *const vm)
 {
     *vm = (ANM_VM) {};
     Anm_RenewPresentation(vm);

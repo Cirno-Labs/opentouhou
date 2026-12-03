@@ -70,7 +70,7 @@ void Ascii_Remove(void);
 
 // Clears strings, menus and popups, then resets the drawing style and glyphs.
 // Keeps capture_background.
-void Ascii_Initialize(void);
+void Ascii_Reset(void);
 
 // Updates the frame rate shown at the bottom of the screen.
 void Ascii_SetFrameRate(float rate);

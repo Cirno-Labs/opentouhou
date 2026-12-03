@@ -309,7 +309,7 @@ static RESULT M_Added(void *const arg)
     M_SCREEN *const screen = arg;
     MUST(Anm_LoadSurface(0, "data/result/music.jpg"));
     MUST(Anm_Load(M_ANM_SLOT, "data/music00.anm", M_FIRST_SPRITE));
-    Anm_CreateVm(&screen->background);
+    Anm_ClearVm(&screen->background);
     Anm_StartScript(&screen->background, M_FIRST_SPRITE);
     screen->state_frames = 0;
     READER reader;
@@ -323,7 +323,7 @@ static RESULT M_Added(void *const arg)
     MUST(result, "data/musiccmt.txt");
     for (int32_t i = 0; i < screen->tune_count; i++) {
         ANM_VM *const title = &screen->titles[i];
-        Anm_CreateVm(title);
+        Anm_ClearVm(title);
         Anm_StartScript(title, M_FIRST_TITLE_SPRITE + i);
         Result_Log(
             Anm_RenderText(
@@ -335,7 +335,7 @@ static RESULT M_Added(void *const arg)
         title->anchor = 3;
     }
     for (int32_t i = 0; i < MUSIC_ROOM_COMMENT_ROWS; i++) {
-        Anm_CreateVm(&screen->comment[i]);
+        Anm_ClearVm(&screen->comment[i]);
         Anm_StartScript(&screen->comment[i], M_FIRST_COMMENT_SPRITE + i);
     }
     M_ShowComment(screen);
@@ -347,8 +347,8 @@ static void M_Deleted(void *const arg)
     M_SCREEN *const screen = arg;
     Mem_Free(screen->tunes);
     screen->tunes = nullptr;
-    Anm_ReleaseSurface(0);
-    Anm_Release(M_ANM_SLOT);
+    Anm_FreeSurface(0);
+    Anm_Free(M_ANM_SLOT);
     Chain_Remove(&screen->draw);
 }
 

@@ -156,7 +156,7 @@ static void M_Open(const char *const case_name, const int32_t stage)
         Result_Log(Anm_Load(M_TEXT_SLOT, "data/text.anm", 0), LOG_LEVEL_ERROR));
     g_GameManager.camera.viewport =
         (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
-    Ascii_Initialize();
+    Ascii_Reset();
 }
 
 static void M_SetUp(const char *const case_name, const int32_t stage)
@@ -167,7 +167,7 @@ static void M_SetUp(const char *const case_name, const int32_t stage)
 
 static void M_TearDown(void)
 {
-    Ascii_Initialize();
+    Ascii_Reset();
     GuiSetup_TearDown();
 }
 
@@ -175,7 +175,7 @@ static void M_TearDown(void)
 static void M_Draw(void)
 {
     Gfx_BeginTick((GFX_COLOR) {});
-    Ascii_Initialize();
+    Ascii_Reset();
     CHECK(Gui_Draw() == CHAIN_CONTINUE);
     Gfx_EndTick();
 }

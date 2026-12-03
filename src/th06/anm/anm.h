@@ -146,7 +146,7 @@ RESULT Anm_Load(int32_t slot, const char *path, int32_t first_sprite);
 
 // Releases the ANM file loaded into slot. Does nothing when slot is not
 // loaded.
-void Anm_Release(int32_t slot);
+void Anm_Free(int32_t slot);
 
 // Forgets scripts 0x100 to 0x179, the title menu's.
 void Anm_ClearMenuScripts(void);
@@ -168,7 +168,7 @@ const ANM_SPRITE *Anm_GetSpriteEntry(int32_t index);
 void Anm_SetSpriteEntry(int32_t index, const ANM_SPRITE *sprite);
 
 // Sets vm up as new: zeroed, with no sprite and every TIMER started.
-void Anm_CreateVm(ANM_VM *vm);
+void Anm_ClearVm(ANM_VM *vm);
 
 // Resets the rotation, scale, color, flags, interpolations and
 // script_time of vm. Keeps pos, the sprite and the script.

@@ -8,7 +8,7 @@
 GAME_MANAGER g_GameManager;
 FAKE_GAME_MANAGER fake_GameManager;
 
-void GameManager_Create(GAME_MANAGER *const gm)
+void GameManager_Reset(GAME_MANAGER *const gm)
 {
     *gm = (GAME_MANAGER) {};
     gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };

@@ -18,7 +18,7 @@ void Ascii_Remove(void)
 {
 }
 
-void Ascii_Initialize(void)
+void Ascii_Reset(void)
 {
     if (fake_Ascii.on_initialize != nullptr) {
         fake_Ascii.on_initialize();

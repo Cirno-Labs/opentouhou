@@ -103,7 +103,7 @@ static void M_Setup(
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     g_GameManager.run.character = character;
     g_GameManager.run.shot_type = shot_type;
@@ -238,7 +238,7 @@ TEST(next_stage_keeps_the_sprites)
     Scene_Request(SCENE_NEXT_STAGE);
     Player_Remove();
     CHECK(Anm_GetScript(0x400) != nullptr);
-    Anm_Release(5);
+    Anm_Free(5);
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     CHECK(Anm_GetScript(0x400) == nullptr);
     M_Teardown();
@@ -1234,7 +1234,7 @@ TEST(the_last_death_opens_the_continue_menu)
 TEST(player_options_and_shots_record_distinct_motion)
 {
     M_SetupAlive("player_presentation", 0, 0);
-    CHECK(IS_OK(Anm_CreateTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
     g_GameManager.player.power = 8;
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     g_GameManager.camera.view = Mat4_Identity();

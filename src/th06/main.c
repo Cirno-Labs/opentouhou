@@ -85,7 +85,7 @@ static bool M_Tick(const void *const input)
             return false;
         }
         Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
-        Anm_ReleaseSurface(0);
+        Anm_FreeSurface(0);
     }
     const bool running = Game_Tick(input);
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);

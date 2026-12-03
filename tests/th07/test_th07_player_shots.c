@@ -93,7 +93,7 @@ static void M_SetUp(void)
     Rng_SetSeed(&g_Rng, 1234);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     CHECK(Result_Log(
-        Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Anm_SetSpriteEntry(M_SPRITE, &sprite);
     for (int32_t i = 0x440; i < 0x460; i++) {
         Anm_SetScriptEntry(i, &m_Long);

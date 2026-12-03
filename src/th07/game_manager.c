@@ -283,7 +283,7 @@ static RESULT M_Added(void *const arg)
     }
     gm->score.value = 0;
     gm->mode.game_cleared = false;
-    Ascii_Initialize();
+    Ascii_Reset();
     gm->mode.calc_dropped = false;
     if (replay_failed) {
         Scene_Request(SCENE_TITLE);
@@ -309,7 +309,7 @@ static void M_Deleted(void *const arg)
     }
     PlayTime_Stop();
     gm->mode.playing = false;
-    Ascii_Initialize();
+    Ascii_Reset();
     gm->mode.calc_dropped = false;
     gm->run.stage_frames = 0;
 }
@@ -476,7 +476,7 @@ static void M_ShowFull(const int32_t previous)
     }
 }
 
-void GameManager_Create(GAME_MANAGER *const gm)
+void GameManager_Reset(GAME_MANAGER *const gm)
 {
     memset(gm, 0, sizeof(*gm));
     gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };

@@ -762,8 +762,8 @@ static RESULT M_Added(void *const arg)
 static void M_Deleted(void *const arg)
 {
     if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
-        Anm_Release(M_ANM_SLOT);
-        Anm_Release(M_ANM_SLOT_EX);
+        Anm_Free(M_ANM_SLOT);
+        Anm_Free(M_ANM_SLOT_EX);
     }
 }
 

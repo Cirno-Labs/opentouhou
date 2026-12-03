@@ -50,7 +50,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     Anm_Init(&g_HeapAllocator, &g_Rng);
     CHECK(Result_Log(Anm_Load(0, "effects.anm", 669), LOG_LEVEL_ERROR));
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = stage;
     CHECK(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));
 }
@@ -170,7 +170,7 @@ TEST(an_orbit_fades_out_over_sixteen_frames)
 TEST(effect_draws_identify_each_spawn_without_consuming_random_values)
 {
     M_Setup("effect_presentation", 2);
-    CHECK(IS_OK(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 100, .width = 16, .height = 16 };
     for (int32_t i = 0; i < 2; i++) {
         EFFECT *const effect =

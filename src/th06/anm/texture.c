@@ -63,7 +63,7 @@ static RESULT M_Store(
         Image_Free(image);
         return result;
     }
-    Anm_ReleaseTexture(slot);
+    Anm_FreeTexture(slot);
     m_Textures[slot] =
         (M_TEXTURE) { .texture = texture, .image = *image, .format = format };
     return OK;
@@ -105,7 +105,7 @@ RESULT Anm_LoadTextureAlpha(
     return result;
 }
 
-RESULT Anm_CreateTexture(
+RESULT Anm_LoadEmptyTexture(
     const int32_t slot, const int32_t width, const int32_t height,
     const ANM_TEXTURE_FORMAT format)
 {
@@ -118,7 +118,7 @@ RESULT Anm_CreateTexture(
     return M_Store(slot, &image, format);
 }
 
-void Anm_ReleaseTexture(const int32_t slot)
+void Anm_FreeTexture(const int32_t slot)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     M_TEXTURE *const texture = &m_Textures[slot];
@@ -193,7 +193,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
         memchr(name, '\0', Reader_Size(reader) - name_offset) == nullptr,
         "Unterminated ANM image name");
     if (name[0] == '@') {
-        MUST(Anm_CreateTexture(slot, width, height, format));
+        MUST(Anm_LoadEmptyTexture(slot, width, height, format));
     } else {
         MUST(Anm_LoadTexture(slot, name, format, color_key));
     }
@@ -223,12 +223,12 @@ RESULT Anm_LoadSurface(const int32_t surface, const char *const path)
     const RESULT result = GfxTexture_Create(&image, &texture);
     Image_Free(&image);
     MUST(result);
-    Anm_ReleaseSurface(surface);
+    Anm_FreeSurface(surface);
     m_Surfaces[surface] = texture;
     return OK;
 }
 
-void Anm_ReleaseSurface(const int32_t surface)
+void Anm_FreeSurface(const int32_t surface)
 {
     ASSERT(surface >= 0 && surface < ANM_SURFACE_COUNT);
     GfxTexture_Free(m_Surfaces[surface]);

@@ -214,7 +214,7 @@ static RESULT M_Load(const char *const anm_path, const char *const data_path)
 
 static void M_Release(void)
 {
-    Anm_Release(M_ANM_SLOT);
+    Anm_Free(M_ANM_SLOT);
     Mem_Free(g_Stage.data.name);
     for (int32_t i = 0; i < STAGE_SONG_COUNT; i++) {
         Mem_Free(g_Stage.data.song_names[i]);

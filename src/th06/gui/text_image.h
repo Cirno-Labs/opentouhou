@@ -10,7 +10,7 @@ void Gui_LoadTextImages(void);
 
 // Gives the text sprites their own rows and scripts back, and releases
 // the images.
-void Gui_ReleaseTextImages(void);
+void Gui_FreeTextImages(void);
 
 // Shows the rows of stage on the text sprites: the stage title, the
 // stage's song, the boss title and the boss name. The boss title and the

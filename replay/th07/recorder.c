@@ -106,7 +106,7 @@ static RESULT M_Start(void)
     MUST(Files_Mount());
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     Rng_SetSeed(&g_Rng, 0);
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     m_Started = true;
     MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};

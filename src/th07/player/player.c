@@ -991,14 +991,14 @@ static RESULT M_Added(void *const arg)
 static void M_Deleted(void *const arg)
 {
     if (!M_KeepsSprites()) {
-        Anm_Release(M_ANM_SLOT);
+        Anm_Free(M_ANM_SLOT);
         Ascii_SetSummaryInterrupt(99);
         for (int32_t i = 0; i < M_BOSS_MARKERS; i++) {
             g_AsciiText.boss_markers[i].pending_interrupt = 99;
         }
     }
-    Player_ReleaseShotType(&g_Player.shot_type);
-    Player_ReleaseShotType(&g_Player.shot_type_focused);
+    Player_FreeShotType(&g_Player.shot_type);
+    Player_FreeShotType(&g_Player.shot_type_focused);
 }
 
 RESULT Player_Register(void)

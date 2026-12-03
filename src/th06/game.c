@@ -23,7 +23,7 @@ RESULT Game_Init(void)
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
     Buttons_ReadSharedFocus();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     MUST(Scene_Register());
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();

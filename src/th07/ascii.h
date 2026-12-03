@@ -87,7 +87,7 @@ void Ascii_Remove(void);
 // Clears strings, menus and popups, then resets the drawing style and glyphs.
 // Keeps the summary, boss markers, demo icon, capture_background and
 // highlight_font, and sends summary_interrupt to the summary again.
-void Ascii_Initialize(void);
+void Ascii_Reset(void);
 
 // Updates the frame rate shown at the bottom of the screen.
 void Ascii_SetFrameRate(float rate);

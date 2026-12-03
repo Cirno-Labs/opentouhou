@@ -99,7 +99,7 @@ static void M_Setup(const char *const case_name)
         m_Scripts[i] = (ANM_SCRIPT) { m_Instrs, 3, 0x100 + i };
         Anm_SetScriptEntry(i, &m_Scripts[i]);
     }
-    Ascii_Initialize();
+    Ascii_Reset();
     Gfx_BeginTick((GFX_COLOR) {});
 }
 
@@ -153,7 +153,7 @@ TEST(initialize_keeps_the_summary_and_resends_its_interrupt)
     g_AsciiText.summary_interrupt = 3;
     g_AsciiText.boss_marker_blue[2] = true;
     Ascii_AddString((VEC3) {}, "A");
-    Ascii_Initialize();
+    Ascii_Reset();
     CHECK_EQ_INT(g_AsciiText.glyph_width, 14);
     CHECK_EQ_INT(g_AsciiText.string_count, 0);
     CHECK_EQ_INT(g_AsciiText.summary.pending_interrupt, 3);
@@ -424,7 +424,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     g_GameManager.mode.playing = true;
     g_GameManager.mode.replay_fps = 42;
     Ascii_SetFrameRate(59.5f);
-    Ascii_Initialize();
+    Ascii_Reset();
     g_AsciiText.color = COLOR_ARGB(0xff, 0x10, 0x20, 0x30);
     g_AsciiText.scale_x = 2.0f;
     g_AsciiText.highlight = true;
@@ -449,7 +449,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     g_Settings.show_fps = true;
     g_AsciiText.hide_frame_rate = true;
-    Ascii_Initialize();
+    Ascii_Reset();
     CHECK(g_AsciiText.hide_frame_rate);
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
     Gfx_BeginTick((GFX_COLOR) {});

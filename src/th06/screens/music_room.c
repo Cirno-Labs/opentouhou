@@ -311,7 +311,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static void M_InitSprite(ANM_VM *const vm, const int32_t sprite)
 {
-    Anm_CreateVm(vm);
+    Anm_ClearVm(vm);
     Anm_InitVm(vm);
     Anm_SetSprite(vm, sprite);
 }
@@ -323,7 +323,7 @@ static RESULT M_Added(void *const arg)
     MUST(Anm_Load(0x29, "data/music00.anm", 0x100));
     MUST(Anm_Load(0x2a, "data/music01.anm", 0x101));
     MUST(Anm_Load(0x2b, "data/music02.anm", 0x111));
-    Anm_CreateVm(&screen->background);
+    Anm_ClearVm(&screen->background);
     Anm_StartScript(&screen->background, 0x100);
     screen->state_frames = 0;
     READER reader;
@@ -359,10 +359,10 @@ static void M_Deleted(void *const arg)
     M_SCREEN *const screen = arg;
     Mem_Free(screen->tunes);
     screen->tunes = nullptr;
-    Anm_ReleaseSurface(0);
-    Anm_Release(0x29);
-    Anm_Release(0x2a);
-    Anm_Release(0x2b);
+    Anm_FreeSurface(0);
+    Anm_Free(0x29);
+    Anm_Free(0x2a);
+    Anm_Free(0x2b);
     Chain_Remove(&screen->draw);
 }
 

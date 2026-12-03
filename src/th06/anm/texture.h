@@ -22,9 +22,9 @@ RESULT Anm_LoadTexture(
 RESULT Anm_LoadTextureAlpha(
     int32_t slot, const char *path, ANM_TEXTURE_FORMAT format,
     uint32_t color_key);
-RESULT Anm_CreateTexture(
+RESULT Anm_LoadEmptyTexture(
     int32_t slot, int32_t width, int32_t height, ANM_TEXTURE_FORMAT format);
-void Anm_ReleaseTexture(int32_t slot);
+void Anm_FreeTexture(int32_t slot);
 
 // Loads the texture that the ANM file in reader names into slot: an
 // image file, or an empty texture for a name starting with @.
@@ -40,7 +40,7 @@ IMAGE_DEPTH Anm_GetTextureDepth(int32_t slot);
 RESULT Anm_UpdateTexture(int32_t slot, GFX_RECT rectangle, const IMAGE *image);
 
 RESULT Anm_LoadSurface(int32_t surface, const char *path);
-void Anm_ReleaseSurface(int32_t surface);
+void Anm_FreeSurface(int32_t surface);
 
 // Draw the surface, or rectangle of it, at x, y of the screen, unblended,
 // as the original's CopyRects does.

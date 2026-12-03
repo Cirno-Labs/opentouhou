@@ -137,7 +137,7 @@ static void M_Begin(const char *const case_name)
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
     g_GameManager.run.difficulty = 1;
     memset(&g_Player, 0, sizeof(g_Player));
@@ -178,9 +178,9 @@ static void M_WriteFile(const uint8_t *const bytes, const size_t size)
 static void M_InitEnemy(ENEMY *const enemy, const int16_t sub)
 {
     memset(enemy, 0, sizeof(*enemy));
-    Anm_CreateVm(&enemy->vm);
+    Anm_ClearVm(&enemy->vm);
     for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
-        Anm_CreateVm(&enemy->vms[i]);
+        Anm_ClearVm(&enemy->vms[i]);
     }
     enemy->script.death_sub = -1;
     enemy->script.pending_interrupt = -1;

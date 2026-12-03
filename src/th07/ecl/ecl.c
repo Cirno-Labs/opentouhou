@@ -929,7 +929,7 @@ static void M_SetBoss(ENEMY *const enemy, const ECL_INSTR *const instr)
         g_Enemies.bosses[enemy->boss_index] = nullptr;
         enemy->flags.boss = false;
         M_SetBossMarker(enemy->boss_index, 2);
-        Enemy_ReleaseOrbits(enemy);
+        Enemy_FadeOutOrbits(enemy);
     }
 }
 

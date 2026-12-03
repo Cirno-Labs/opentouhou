@@ -107,7 +107,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Saves_Load();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -123,7 +123,7 @@ static void M_Setup(const char *const case_name)
 static void M_Teardown(void)
 {
     Chain_Release();
-    Ascii_Initialize();
+    Ascii_Reset();
     Saves_Free();
     Anm_Shutdown();
     GfxRecorder_Stop();
@@ -137,7 +137,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_RunCalc();
     GameTime_Resume();
     Sound_Reset();
@@ -920,7 +920,7 @@ TEST(replay_selections_use_the_second_glyph_set)
     M_Run(40);
     M_Press(m_Shoot);
     M_Run(40);
-    Ascii_Initialize();
+    Ascii_Reset();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();

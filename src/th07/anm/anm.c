@@ -329,7 +329,7 @@ static RESULT M_LoadChain(
     size_t base = 0;
     for (*end = slot;; (*end)++) {
         FAIL_IF(*end >= ANM_SLOT_COUNT, "ANM %d needs a slot", *end - slot);
-        Anm_Release(*end);
+        Anm_Free(*end);
         Reader_Seek(file, base);
         READER anm = Reader_Slice(file, Reader_Remaining(file));
         int32_t advance = 0;
@@ -365,20 +365,20 @@ RESULT Anm_Load(
         m_State->slots[slot].count = end - slot;
     } else {
         for (int32_t i = slot; i <= end && i < ANM_SLOT_COUNT; i++) {
-            Anm_Release(i);
+            Anm_Free(i);
         }
     }
     return Result_Prefix(result, "%s", path);
 }
 
-void Anm_Release(const int32_t slot)
+void Anm_Free(const int32_t slot)
 {
     if (slot < 0 || slot >= ANM_SLOT_COUNT || !m_State->slots[slot].loaded) {
         return;
     }
     M_SLOT *const loaded = &m_State->slots[slot];
     for (int32_t i = 1; i < loaded->count; i++) {
-        Anm_Release(slot + i);
+        Anm_Free(slot + i);
     }
     for (int32_t i = 0; i < loaded->sprite_count; i++) {
         if (loaded->sprites[i] >= 0) {
@@ -394,7 +394,7 @@ void Anm_Release(const int32_t slot)
             m_Allocator, loaded->scripts[i].instrs,
             (size_t)loaded->scripts[i].count * sizeof(ANM_INSTR));
     }
-    Anm_ReleaseTexture(slot);
+    Anm_FreeTexture(slot);
     const size_t sprite_count = (size_t)loaded->sprite_count;
     const size_t script_count = (size_t)loaded->script_count;
     Allocator_Free(
@@ -449,13 +449,13 @@ void Anm_Init(const ALLOCATOR *const allocator, RNG *const rng)
 void Anm_Shutdown(void)
 {
     for (int32_t i = 0; i < ANM_SLOT_COUNT; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
     for (int32_t i = 0; i < ANM_TEXTURE_COUNT; i++) {
-        Anm_ReleaseTexture(i);
+        Anm_FreeTexture(i);
     }
     for (int32_t i = 0; i < ANM_SURFACE_COUNT; i++) {
-        Anm_ReleaseSurface(i);
+        Anm_FreeSurface(i);
     }
     Allocator_Free(m_Allocator, m_State, sizeof(M_STATE));
     m_State = nullptr;
@@ -467,7 +467,7 @@ void Anm_RenewPresentation(ANM_VM *const vm)
     vm->presentation_generation = ++m_PresentationGeneration;
 }
 
-void Anm_CreateVm(ANM_VM *const vm)
+void Anm_ClearVm(ANM_VM *const vm)
 {
     *vm = (ANM_VM) {};
     Anm_RenewPresentation(vm);

@@ -212,7 +212,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    Anm_Release(EFFECT_ANM_SLOT);
+    Anm_Free(EFFECT_ANM_SLOT);
 }
 
 RESULT Effect_Register(void)

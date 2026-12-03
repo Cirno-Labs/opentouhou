@@ -55,7 +55,7 @@ typedef enum {
 
 // One loaded ANM file. It owns its scripts, so a VM keeps running one
 // after the script table forgets it, and it records the table entries it
-// set, for Anm_Release. Entries a failed load did not reach are -1, or a
+// set, for Anm_Free. Entries a failed load did not reach are -1, or a
 // script without instructions.
 typedef struct {
     int32_t sprite_count;
@@ -236,7 +236,7 @@ RESULT Anm_Load(
 {
     ASSERT(slot >= 0 && slot < ANM_SLOT_COUNT);
     Note_Remove();
-    Anm_Release(slot);
+    Anm_Free(slot);
     READER reader;
     MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     RESULT result = M_Parse(&reader, slot, first_sprite);
@@ -245,16 +245,16 @@ RESULT Anm_Load(
     }
     Reader_Close(&reader);
     if (!IS_OK(result)) {
-        Anm_Release(slot);
+        Anm_Free(slot);
     }
     return Result_Prefix(result, "%s", path);
 }
 
-void Anm_Release(const int32_t slot)
+void Anm_Free(const int32_t slot)
 {
     ASSERT(slot >= 0 && slot < ANM_SLOT_COUNT);
     M_SLOT *const loaded = &m_State->slots[slot];
-    Anm_ReleaseTexture(slot);
+    Anm_FreeTexture(slot);
     for (int32_t i = 0; i < loaded->sprite_count; i++) {
         if (loaded->sprites[i] >= 0) {
             m_State->sprites[loaded->sprites[i]] = (ANM_SPRITE) { .slot = -1 };
@@ -331,13 +331,13 @@ void Anm_Init(const ALLOCATOR *const allocator, RNG *const rng)
 void Anm_Shutdown(void)
 {
     for (int32_t i = 0; i < ANM_SLOT_COUNT; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
     for (int32_t i = 0; i < ANM_TEXTURE_COUNT; i++) {
-        Anm_ReleaseTexture(i);
+        Anm_FreeTexture(i);
     }
     for (int32_t i = 0; i < ANM_SURFACE_COUNT; i++) {
-        Anm_ReleaseSurface(i);
+        Anm_FreeSurface(i);
     }
     Allocator_Free(m_Allocator, m_State, sizeof(M_STATE));
     m_State = nullptr;
@@ -349,7 +349,7 @@ void Anm_RenewPresentation(ANM_VM *const vm)
     vm->presentation_generation = ++m_PresentationGeneration;
 }
 
-void Anm_CreateVm(ANM_VM *const vm)
+void Anm_ClearVm(ANM_VM *const vm)
 {
     *vm = (ANM_VM) {};
     Anm_RenewPresentation(vm);

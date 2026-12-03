@@ -146,7 +146,7 @@ static void M_LoadStage(const int32_t stage)
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
     g_GameManager.run.difficulty = 1;
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
@@ -1392,7 +1392,7 @@ TEST(enemy_draws_do_not_share_copied_template_identities)
 {
     M_Begin("enemy_presentation");
     M_Load();
-    CHECK(IS_OK(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 100, .width = 16, .height = 16 };
     ENEMY *const first = M_Spawn();
     ENEMY *const second = M_Spawn();

@@ -221,9 +221,9 @@ static RESULT M_SetupStage(const char *const case_name, const int32_t stage)
     M_WriteData(case_name);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = stage;
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -253,9 +253,9 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Files_SetPatches(m_Patches);
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -268,7 +268,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
 static void M_Teardown(void)
 {
     Chain_Release();
-    Ascii_Initialize();
+    Ascii_Reset();
     Anm_Shutdown();
     Th06Data_Unmount();
     Patch_CloseStack(m_Patches);
@@ -1121,8 +1121,9 @@ static void M_DrawTick(void)
 TEST(the_spell_card_name_ends_at_the_right_of_its_row)
 {
     M_Setup("banner_retail");
-    CHECK(Result_Ignore(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_CreateTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(
+        Result_Ignore(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE name = {
         .slot = 100,
         .x1 = 256,
@@ -1170,10 +1171,12 @@ TEST(base_tsa_crops_the_names_and_puts_them_a_texture_width_away)
 {
     M_Setup("banner_base_tsa");
     M_UseBaseTsa();
-    CHECK(Result_Ignore(Anm_CreateTexture(100, 512, 256, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_CreateTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_CreateTexture(102, 512, 256, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_CreateTexture(103, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(
+        Result_Ignore(Anm_LoadEmptyTexture(100, 512, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(
+        Result_Ignore(Anm_LoadEmptyTexture(102, 512, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(103, 64, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE spell = {
         .slot = 100,
         .x1 = 512,
@@ -1354,10 +1357,10 @@ static void M_SetupTextImages(
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
-        Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
-    Ascii_Initialize();
+        Anm_LoadEmptyTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+    Ascii_Reset();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = stage;
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -1537,8 +1540,8 @@ TEST(removing_the_interface_gives_the_text_rows_back)
 // Returns whether the first nameplate draws before the second.
 static bool M_FirstNameplateDrawsFirst(void)
 {
-    CHECK(Result_Ignore(Anm_CreateTexture(100, 64, 64, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_CreateTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(100, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE first = {
         .slot = 100,
         .x1 = 16,
@@ -1628,7 +1631,7 @@ TEST(the_extra_stage_dialogue_loads_the_third_boss_portrait)
 TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
 {
     M_Setup("gui_draw");
-    CHECK(Result_Ignore(Anm_CreateTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 0xd, .width = 16, .height = 16, .u1 = 1.0f, .v1 = 1.0f
     };
@@ -1891,11 +1894,11 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
-        Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_LoadEmptyTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Note_Init(m_Patches);
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));

@@ -36,8 +36,8 @@ static void M_Setup(void)
 {
     Rng_SetSeed(&g_Rng, 7);
     Anm_Init(&g_HeapAllocator, &g_Rng);
-    Ascii_Initialize();
-    GameManager_Create(&g_GameManager);
+    Ascii_Reset();
+    GameManager_Reset(&g_GameManager);
     g_GameManager.rank.value = 10;
     g_GameManager.rank.max = 99;
     memset(&g_Player, 0, sizeof(g_Player));
@@ -701,7 +701,7 @@ TEST(item_draws_identify_each_spawn)
     M_WriteAnm();
     CHECK(IS_OK(Th06Data_Mount(m_Directory)));
     CHECK(IS_OK(Anm_Load(0, "item.anm", M_FIRST_SCRIPT)));
-    CHECK(IS_OK(Anm_CreateTexture(0, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(0, 64, 64, ANM_TEXTURE_RGBA8)));
     Item_Spawn((VEC3) { 50, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     GfxRecorder_Start();

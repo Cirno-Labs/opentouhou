@@ -90,7 +90,7 @@ static void M_Start(void)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Saves_Load();
     Rng_SetSeed(&g_Rng, 0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -112,7 +112,7 @@ static void M_Teardown(void)
 {
     Chain_Release();
     Replay_Discard();
-    Ascii_Initialize();
+    Ascii_Reset();
     Saves_Free();
     Anm_Shutdown();
     GfxRecorder_Stop();
@@ -137,7 +137,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_RunCalc();
     M_CountSounds();
 }
@@ -590,7 +590,7 @@ static void M_SetupText(const char *const case_name, const bool base_tsa)
     M_Start();
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
-        Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     if (base_tsa) {

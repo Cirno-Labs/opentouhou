@@ -912,7 +912,7 @@ static void M_Deleted(void *const arg)
 {
     if (!M_KeepsSprites()) {
         for (int32_t i = 0; i < M_ANM_SLOT_COUNT; i++) {
-            Anm_Release(M_ANM_SLOT + i);
+            Anm_Free(M_ANM_SLOT + i);
         }
     }
 }

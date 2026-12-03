@@ -13,7 +13,7 @@ static void M_Setup(void)
 {
     Chain_Release();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Rng_SetSeed(&g_Rng, 1234);
 }
 

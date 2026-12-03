@@ -209,7 +209,7 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     g_GameManager.run.character = shot / 2;
     g_GameManager.run.shot_type = shot % 2;
