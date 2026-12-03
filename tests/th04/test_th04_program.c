@@ -2,6 +2,7 @@
 #include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/data.h"
 #include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/fakes/music_room.h"
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
@@ -27,6 +28,7 @@ static void M_VSync(void *const context)
 
 static void M_Reset(void)
 {
+    FakeGameplay_Reset();
     FakeOpening_Reset();
     FakeSelection_Reset();
     FakeScores_Reset();
@@ -186,7 +188,7 @@ TEST(font_and_opening_failures_release_partial_initialization)
     }
 }
 
-TEST(unconnected_foreign_handoffs_stop_without_returning_or_drawing)
+TEST(attract_demo_enters_main_with_its_recorded_stage)
 {
     for (OPENING_ACTION action = OPENING_DEMO; action <= OPENING_DEMO;
          action++) {
@@ -194,9 +196,14 @@ TEST(unconnected_foreign_handoffs_stop_without_returning_or_drawing)
         CHECK(Result_Ignore(g_GameDesc.init()));
         FakeOpening_SetAction(action);
         const INPUT_SAMPLE input = {};
-        CHECK(!g_GameDesc.tick(&input));
+        CHECK(g_GameDesc.tick(&input));
         CHECK_EQ_INT(FakeOpening_GetSteps(), 1);
-        CHECK_EQ_INT(FakePresent_GetDrawCount(), 0);
+        CHECK_EQ_INT(FakePresent_GetDrawCount(), 1);
+        CHECK(FakeGameplay_IsActive());
+        const SESSION session = FakeGameplay_GetSession();
+        CHECK_EQ_INT(session.program, PROGRAM_MAIN);
+        CHECK_EQ_INT(session.demo, 1);
+        CHECK_EQ_INT(session.demo_stage, STAGE_FOUR);
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
         CHECK(!FakeFonts_IsLoaded());
@@ -253,7 +260,7 @@ TEST(selection_cancellation_returns_to_the_suspended_menu)
     }
 }
 
-TEST(selection_choice_stops_before_publishing_an_unconnected_main)
+TEST(selection_choice_enters_main_and_releases_opening)
 {
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
@@ -261,9 +268,12 @@ TEST(selection_choice_stops_before_publishing_an_unconnected_main)
     const INPUT_SAMPLE input = {};
     CHECK(g_GameDesc.tick(&input));
     FakeSelection_Complete(false);
-    CHECK(!g_GameDesc.tick(&input));
-    const SESSION session = FakeSelection_GetSession();
-    CHECK_EQ_INT(session.program, PROGRAM_OPENING);
+    CHECK(g_GameDesc.tick(&input));
+    CHECK(FakeGameplay_IsActive());
+    CHECK(!FakeOpening_IsActive());
+    CHECK(FakeGameplay_GetClock().active);
+    const SESSION session = FakeGameplay_GetSession();
+    CHECK_EQ_INT(session.program, PROGRAM_MAIN);
     CHECK_EQ_INT(session.character, CHARACTER_MARISA);
     CHECK_EQ_INT(session.shot, SHOT_B);
     g_GameDesc.shutdown();
@@ -341,4 +351,65 @@ TEST(scores_and_music_failures_release_partial_and_active_screens)
         g_GameDesc.shutdown();
         NullShell_CloseFiles();
     }
+}
+
+TEST(main_pause_and_quit_preserve_the_clock_epoch)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE input = {};
+    CHECK(g_GameDesc.tick(&input));
+    FakeSelection_Complete(false);
+    CHECK(g_GameDesc.tick(&input));
+    FakeGameplay_Request(GAMEPLAY_PAUSE);
+    CHECK(g_GameDesc.tick(&input));
+    const WAIT_CLOCK paused = FakeGameplay_GetClock();
+    CHECK(g_GameDesc.tick(&input));
+    const WAIT_CLOCK later = FakeGameplay_GetClock();
+    CHECK(later.edges > paused.edges);
+    CHECK(later.count1 > paused.count1);
+    FakeGameplay_CompletePause(false);
+    CHECK(g_GameDesc.tick(&input));
+    CHECK_EQ_INT(FakeGameplay_GetPauseResumes(), 1);
+    CHECK(FakeGameplay_GetClock().count1 > later.count1);
+    FakeGameplay_Request(GAMEPLAY_PAUSE);
+    CHECK(g_GameDesc.tick(&input));
+    Video_ScrollUp(123);
+    for (uint8_t page = 0; page < 2; page++) {
+        Video_AccessPage(page);
+        Video_WritePixel(0, 0, 7);
+        Video_WritePixel(VIDEO_VISIBLE_SIZE, 0, 5);
+    }
+    Video_ShowPage(1);
+    FakeGameplay_CompletePause(true);
+    CHECK(g_GameDesc.tick(&input));
+    CHECK_EQ_INT(g_Video->scroll, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    CHECK_EQ_INT(g_Video->pages[0][0], 0);
+    CHECK_EQ_INT(g_Video->pages[1][0], 0);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 5);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE], 5);
+    CHECK_EQ_INT(FakeGameplay_GetPauseResumes(), 2);
+    CHECK(!FakeGameplay_IsActive());
+    CHECK(FakeOpening_IsActive());
+    const SESSION session = FakeGameplay_GetSession();
+    CHECK_EQ_INT(session.program, PROGRAM_OPENING);
+    CHECK_EQ_INT(session.statistics.frames, 123);
+    CHECK_EQ_INT(session.score[2], 4);
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(gameplay_load_failure_releases_preloaded_owners)
+{
+    M_Reset();
+    FakeGameplay_FailLoad(true);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeOpening_IsActive());
+    CHECK(!FakeGameplay_IsActive());
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
 }

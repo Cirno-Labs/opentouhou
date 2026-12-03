@@ -45,6 +45,11 @@ void Wait_ResetCount(WAIT_CLOCK *const clock)
     clock->count1 = 0;
 }
 
+void Wait_ResetCount2(WAIT_CLOCK *const clock)
+{
+    clock->count2 = 0;
+}
+
 void Wait_Delay(
     WAIT *const wait, WAIT_CLOCK *const clock, const uint16_t frames)
 {

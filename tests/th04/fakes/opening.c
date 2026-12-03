@@ -97,6 +97,7 @@ RESULT Opening_Begin(
 {
     m_Clock = clock;
     m_Input = input;
+    m_Suspended = false;
     m_Active = true;
     Saves_BeginProcess(PROGRAM_OPENING);
     MUST(Audio_BeginProcess(PROGRAM_OPENING, &session->options));
