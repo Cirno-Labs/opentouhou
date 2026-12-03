@@ -131,7 +131,7 @@ static CHAIN_STATUS M_Switch(void)
 
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    Buttons_Update(&g_Input);
+    Buttons_Update(g_Input);
     if (m_Current != m_Requested) {
         const CHAIN_STATUS status = M_Switch();
         if (status == CHAIN_QUIT || status == CHAIN_RESET) {
