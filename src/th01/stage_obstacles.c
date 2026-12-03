@@ -26,8 +26,7 @@ static void M_PutBoth(
 static void M_Turret(
     const PTN *const sprites, STAGE_OBSTACLE *const obstacle, const bool reset)
 {
-    if ((SETTINGS_DIFFICULTY)g_Session.settings.difficulty
-        != SETTINGS_DIFFICULTY_EASY) {
+    if ((DIFFICULTY)g_Session.settings.difficulty != DIFFICULTY_EASY) {
         obstacle->frame = Math16_Wrap(obstacle->frame + 1);
     }
     const int16_t interval =

@@ -20,11 +20,11 @@ int16_t Boss_Rank(
     const int16_t lunatic)
 {
     switch (g_Session.settings.difficulty) {
-    case SETTINGS_DIFFICULTY_EASY:
+    case DIFFICULTY_EASY:
         return easy;
-    case SETTINGS_DIFFICULTY_HARD:
+    case DIFFICULTY_HARD:
         return hard;
-    case SETTINGS_DIFFICULTY_LUNATIC:
+    case DIFFICULTY_LUNATIC:
         return lunatic;
     default:
         return normal;

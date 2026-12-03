@@ -9,6 +9,12 @@
 #define SCORE_NAME_SIZE 65
 #define SCORE_FILE_SIZE 247
 
+// Names the stage values that mark a cleared run in a score entry.
+typedef enum {
+    SCORE_STAGE_MAKAI_CLEAR = 50,
+    SCORE_STAGE_JIGOKU_CLEAR = 60,
+} SCORE_STAGE;
+
 typedef struct {
     char name[SCORE_NAME_SIZE];
     char route[9];

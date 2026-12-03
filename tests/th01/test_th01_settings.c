@@ -13,7 +13,7 @@
 static const uint8_t m_Original[] = { 'R', 'E', 'I', 'I', 'D', 'E',
                                       'N', 3,   0,   5,   4 };
 static const SETTINGS m_Selected = {
-    .difficulty = SETTINGS_DIFFICULTY_HARD,
+    .difficulty = DIFFICULTY_HARD,
     .music = SETTINGS_MUSIC_FM,
     .bombs = 2,
     .lives_extra = 1,
@@ -74,7 +74,7 @@ TEST(defaults_match_the_original_options)
     M_CheckSettings(
         settings,
         (SETTINGS) {
-            .difficulty = SETTINGS_DIFFICULTY_NORMAL,
+            .difficulty = DIFFICULTY_NORMAL,
             .music = SETTINGS_MUSIC_FM,
             .bombs = 1,
             .lives_extra = 2,
@@ -138,8 +138,8 @@ TEST(native_ini_accepts_the_original_option_boundaries)
         "4\n",
     };
     static const SETTINGS expected[] = {
-        { SETTINGS_DIFFICULTY_EASY, SETTINGS_MUSIC_OFF, 0, 0, true },
-        { SETTINGS_DIFFICULTY_LUNATIC, SETTINGS_MUSIC_FM, 5, 4, true },
+        { DIFFICULTY_EASY, SETTINGS_MUSIC_OFF, 0, 0, true },
+        { DIFFICULTY_LUNATIC, SETTINGS_MUSIC_FM, 5, 4, true },
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         INI *const ini = M_Parse(texts[i]);
@@ -158,7 +158,7 @@ TEST(original_record_maps_its_bytes_in_order)
     M_CheckSettings(
         settings,
         (SETTINGS) {
-            SETTINGS_DIFFICULTY_LUNATIC,
+            DIFFICULTY_LUNATIC,
             SETTINGS_MUSIC_OFF,
             5,
             4,
@@ -236,7 +236,7 @@ TEST(original_record_accepts_trailing_bytes)
     M_CheckSettings(
         settings,
         (SETTINGS) {
-            SETTINGS_DIFFICULTY_LUNATIC,
+            DIFFICULTY_LUNATIC,
             SETTINGS_MUSIC_OFF,
             5,
             4,

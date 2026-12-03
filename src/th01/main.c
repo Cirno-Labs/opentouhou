@@ -238,8 +238,8 @@ static bool M_Step(const INPUT_SAMPLE *const raw, const bool reference_edge)
         if (Ending_Tick(raw, reference_edge)) {
             const END_RESULT *const result = g_EndResult;
             SCORE_ENTRY entry = { .stage = result->route == SESSION_END_MAKAI
-                                      ? 50
-                                      : 60,
+                                      ? SCORE_STAGE_MAKAI_CLEAR
+                                      : SCORE_STAGE_JIGOKU_CLEAR,
                                   .route = "完" };
             memcpy(&entry.score, &result->score, sizeof(entry.score));
             Score_Begin(&m_ScoreAssets, SCORE_ENDING, result->rank, &entry);

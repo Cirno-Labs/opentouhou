@@ -462,10 +462,10 @@ void Player_Reset(const int32_t difficulty)
     m_Player.sliding = false;
     m_Player.deflecting = false;
     m_Player.previous_ptn = M_LEFT_STILL;
-    m_Player.deflect_duration = difficulty == SETTINGS_DIFFICULTY_EASY ? 15
-        : difficulty == SETTINGS_DIFFICULTY_HARD                       ? 10
-        : difficulty == SETTINGS_DIFFICULTY_LUNATIC                    ? 8
-                                                                       : 12;
+    m_Player.deflect_duration = difficulty == DIFFICULTY_EASY ? 15
+        : difficulty == DIFFICULTY_HARD                       ? 10
+        : difficulty == DIFFICULTY_LUNATIC                    ? 8
+                                                              : 12;
     m_Player.bombing = false;
     m_Player.combo_enabled = false;
     GameInput_Consume(GAME_INPUT_PRESS_BOMB);

@@ -309,7 +309,8 @@ void Hud_SnapStage(void)
 void Hud_PutStage(void)
 {
     ASSERT(
-        g_Session.settings.difficulty >= 0 && g_Session.settings.difficulty <= 3
+        g_Session.settings.difficulty >= DIFFICULTY_EASY
+        && g_Session.settings.difficulty <= DIFFICULTY_LUNATIC
         && (g_Session.stage_id + 1) <= 99);
     char text[3];
     M_Format(text, (g_Session.stage_id + 1), 2);

@@ -50,7 +50,7 @@ TEST(staged_config_reads_as_the_default_settings)
         Settings_ImportOriginal(vfs, user_files, &settings), LOG_LEVEL_ERROR));
     Vfs_Destroy(user_files);
     Vfs_Destroy(vfs);
-    CHECK_EQ_INT(settings.difficulty, SETTINGS_DIFFICULTY_NORMAL);
+    CHECK_EQ_INT(settings.difficulty, DIFFICULTY_NORMAL);
     CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_FM);
     CHECK_EQ_INT(settings.bombs, 1);
     CHECK_EQ_INT(settings.lives_extra, 2);

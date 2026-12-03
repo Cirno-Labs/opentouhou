@@ -74,7 +74,9 @@ static void M_InitFor(const int16_t stage_id, const int16_t route)
         1400, 1400, 4000, 1600, 1600, 1600, 600,  6000, 1200, 1200, 1200, 1200,
         2000, 1400, 1400, 1400, 1400, 4000, 1600, 1800, 1800, 1600, 8000
     };
-    ASSERT(stage_id >= 0 && stage_id < 20 && route >= 0 && route <= 1);
+    ASSERT(
+        stage_id >= 0 && stage_id < 20 && route >= SESSION_ROUTE_MAKAI
+        && route <= SESSION_ROUTE_JIGOKU);
     ASSERT(m_Timer.phase == TIMER_IDLE);
     g_Stage.time = times[stage_id < 5 ? stage_id : route * 15 + stage_id];
     Hooks_CallOnStageTime(&g_Stage.time);

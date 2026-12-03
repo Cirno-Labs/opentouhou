@@ -74,7 +74,7 @@ TEST(miss_keeps_initial_artifacts_and_uses_one_random_draw)
     M_Init(&state, 304, 1);
     memset(&m_Miss, 0, sizeof(m_Miss));
     VSyncIrq_Reset();
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
     g_Session.lives = 2;
     CHECK(IS_OK(Miss_ValidateSprites(&state.miko, &state.stage)));
     uint32_t rng = g_Rng;

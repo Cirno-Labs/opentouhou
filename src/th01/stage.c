@@ -88,8 +88,8 @@ void Stage_HitTestCards(void)
             card->score = (uint32_t)(g_Session.stage_id / 5 * 100 + 100)
                 + (uint32_t)(int32_t)Math16_Wrap(
                       (int32_t)game->combo * game->combo)
-                    * ((SETTINGS_DIFFICULTY)g_Session.settings.difficulty
-                               == SETTINGS_DIFFICULTY_LUNATIC
+                    * ((DIFFICULTY)g_Session.settings.difficulty
+                               == DIFFICULTY_LUNATIC
                            ? 35u
                            : 20u);
             if (card->score > 25600) {
@@ -136,8 +136,8 @@ void Stage_UpdateCards(
             }
             card->flip_frame++;
             if (card->flip_frame >= 24) {
-                if ((SETTINGS_DIFFICULTY)g_Session.settings.difficulty
-                        == SETTINGS_DIFFICULTY_LUNATIC
+                if ((DIFFICULTY)g_Session.settings.difficulty
+                        == DIFFICULTY_LUNATIC
                     && card->flip_frame == 25) {
                     Pellets_AddGroup(
                         g_Session.settings.difficulty, card->left + 12,

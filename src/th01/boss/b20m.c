@@ -1519,8 +1519,9 @@ static void M_TopRain(const B20M_ASSETS *const assets)
     if (m_B20M.status.frame % 8 == 0) {
         M_Group(
             assets, M_Random(assets) % 640, 64,
-            g_Session.settings.difficulty == 3 ? PELLET_GROUP_RANDOM_WIDE
-                                               : PELLET_GROUP_SINGLE,
+            g_Session.settings.difficulty == DIFFICULTY_LUNATIC
+                ? PELLET_GROUP_RANDOM_WIDE
+                : PELLET_GROUP_SINGLE,
             44);
     }
 }
@@ -1564,10 +1565,10 @@ static void M_Radial(const B20M_ASSETS *const assets)
         }
         M_Single(assets, 320, 160, (uint8_t)(m_B20M.radial_angle - 4), 96);
         M_Single(assets, 320, 160, (uint8_t)(m_B20M.radial_angle + 4), 96);
-        if (g_Session.settings.difficulty >= 2) {
+        if (g_Session.settings.difficulty >= DIFFICULTY_HARD) {
             M_Single(assets, 320, 160, (uint8_t)(m_B20M.radial_angle - 4), 64);
             M_Single(assets, 320, 160, (uint8_t)(m_B20M.radial_angle + 4), 64);
-            if (g_Session.settings.difficulty == 3) {
+            if (g_Session.settings.difficulty == DIFFICULTY_LUNATIC) {
                 M_Single(assets, 320, 160, m_B20M.radial_angle, 64);
                 M_Single(assets, 320, 160, m_B20M.radial_angle, 48);
             }

@@ -384,14 +384,13 @@ static void M_Entrance(const B10M_ASSETS *const assets, const PTN *const miko)
             M_Active(31, false);
         }
         if ((m_B10M.status.frame == 240
-             && g_Session.settings.difficulty == SETTINGS_DIFFICULTY_HARD)
+             && g_Session.settings.difficulty == DIFFICULTY_HARD)
             || (m_B10M.status.frame == 260
-                && g_Session.settings.difficulty
-                    == SETTINGS_DIFFICULTY_LUNATIC)) {
+                && g_Session.settings.difficulty == DIFFICULTY_LUNATIC)) {
             M_Group(assets, miko, 4, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
             M_Group(assets, miko, 3, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
             M_Group(assets, miko, 2, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
-            if (g_Session.settings.difficulty == SETTINGS_DIFFICULTY_LUNATIC) {
+            if (g_Session.settings.difficulty == DIFFICULTY_LUNATIC) {
                 M_Group(
                     assets, miko, 0, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
                 M_Group(
@@ -627,11 +626,11 @@ static void M_Lasers(const B10M_ASSETS *const assets, const PTN *const miko)
             m_B10M.subphase = 6;
             m_B10M.status.frame = 0;
             m_B10M.pattern_state = 0;
-            if (g_Session.settings.difficulty == SETTINGS_DIFFICULTY_HARD) {
+            if (g_Session.settings.difficulty == DIFFICULTY_HARD) {
                 M_Group(
                     assets, miko, 4, PELLET_GROUP_THREE_NARROW_AIMED, 3, true);
             }
-            if (g_Session.settings.difficulty == SETTINGS_DIFFICULTY_LUNATIC) {
+            if (g_Session.settings.difficulty == DIFFICULTY_LUNATIC) {
                 M_Group(
                     assets, miko, 4, PELLET_GROUP_FIVE_NARROW_AIMED, 4, true);
             }
@@ -647,7 +646,7 @@ static void M_Lasers(const B10M_ASSETS *const assets, const PTN *const miko)
             m_B10M.subphase = (int16_t)((iteration + 1) * 2);
             m_B10M.status.frame = 0;
             m_B10M.pattern_state = 0;
-            if (g_Session.settings.difficulty > SETTINGS_DIFFICULTY_NORMAL) {
+            if (g_Session.settings.difficulty > DIFFICULTY_NORMAL) {
                 M_Group(
                     assets, miko, 4, PELLET_GROUP_THREE_NARROW_AIMED, 3, true);
             }

@@ -60,7 +60,7 @@ static void M_Case(CASE *const state)
     m_Orb.top = 368;
     g_Rng = 1;
     GameInput_Init();
-    Player_Reset(SETTINGS_DIFFICULTY_NORMAL);
+    Player_Reset(DIFFICULTY_NORMAL);
 }
 
 // Runs one update through the real entry points. While a bomb operation is

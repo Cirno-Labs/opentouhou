@@ -77,7 +77,7 @@ static void M_Init(CASE *const state, const uint8_t hp)
     Hud_Init(Arena_Allocator(&state->arena));
     Hud_Load(nullptr, &state->sprites, &state->font);
     g_Session.stage_id = 0;
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
 }
 
 TEST(card_scores_caps_widths_and_synchronous_order)
@@ -161,7 +161,7 @@ TEST(card_hp_frames_revenge_and_stage_exit)
         for (int32_t stage = 9; stage <= 10; stage++) {
             CASE state;
             M_Init(&state, (uint8_t)hp);
-            g_Session.settings.difficulty = SETTINGS_DIFFICULTY_LUNATIC;
+            g_Session.settings.difficulty = DIFFICULTY_LUNATIC;
             g_Session.stage_id = (int16_t)(stage - 1);
             const size_t used = state.arena.used;
             for (int32_t flip = 0; flip <= hp; flip++) {

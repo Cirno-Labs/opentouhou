@@ -148,8 +148,9 @@ void GameplayEnd_BeginGameover(void)
 void GameplayEnd_BeginVictory(void)
 {
     Gameplay_SyncSession();
-    g_Session.ending =
-        g_Session.route == 0 ? SESSION_END_MAKAI : SESSION_END_JIGOKU;
+    g_Session.ending = g_Session.route == SESSION_ROUTE_MAKAI
+        ? SESSION_END_MAKAI
+        : SESSION_END_JIGOKU;
     if (g_Stage.score > g_Session.highest_score) {
         g_Session.highest_score = g_Stage.score;
     }

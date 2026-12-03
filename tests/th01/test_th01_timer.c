@@ -46,7 +46,7 @@ static void M_Init(FIXTURE *const f)
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_AllocZ(a, 1024) };
     Hud_Load(&f->mask, &f->sprites, &f->font);
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
     g_Session.stage_id = 0;
     Hud_SnapTimer(1000);
 }
@@ -139,7 +139,7 @@ TEST(full_pool_consumes_x_only_and_cycle_and_frame_wrap)
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
         m_Pellets.slots[i].moving = true;
     }
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_LUNATIC;
+    g_Session.settings.difficulty = DIFFICULTY_LUNATIC;
     uint32_t expected = g_Rng;
     m_Timer.hurry_cycle = 255;
     m_Timer.frames_since_hurry = 65535;
