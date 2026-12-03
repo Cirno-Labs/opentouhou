@@ -1,5 +1,8 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/data.h"
+#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
 #include "th04/display/video.h"
 #include "th04/hooks.h"
@@ -10,14 +13,27 @@
 #include "shell/null/files.h"
 
 static unsigned m_Edges;
+static FAKE_OPENING_STEP m_HookSteps[128];
 
 static void M_VSync(void *const context)
 {
+    CHECK(m_Edges < ARRAY_SIZE(m_HookSteps));
+    m_HookSteps[m_Edges] = FakeOpening_Observe();
     m_Edges++;
 }
 
-TEST(host_initializes_and_returns_without_a_fabricated_scene)
+static void M_Reset(void)
 {
+    FakeOpening_Reset();
+    FakeAudioOutput_Reset();
+    FakeFonts_FailLoad(false);
+    m_Edges = 0;
+    Hooks_Set((HOOKS) {});
+}
+
+TEST(host_runs_opening_at_timer_deadlines_and_physical_edges)
+{
+    M_Reset();
     CHECK_EQ_STR(g_GameDesc.id, "th04");
     CHECK_EQ_INT(g_GameDesc.logical_width, 640);
     CHECK_EQ_INT(g_GameDesc.logical_height, 400);
@@ -28,13 +44,34 @@ TEST(host_initializes_and_returns_without_a_fabricated_scene)
     CHECK_EQ_STR(g_GameDesc.data_files[0], "幻想郷ED.DAT");
     CHECK_EQ_STR(g_GameDesc.data_files[1], "東方幻想.郷");
     CHECK(Result_Ignore(g_GameDesc.init()));
-    m_Edges = 0;
     Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+    FakeOpening_QuitAfter(2);
     const INPUT_SAMPLE input = { .up_right = true, .focus = true };
     CHECK(g_GameDesc.tick(&input));
+    CHECK(g_GameDesc.tick(&input));
     CHECK(!g_GameDesc.tick(&input));
-    CHECK_EQ_INT(FakePresent_GetDrawCount(), 2);
-    CHECK_EQ_INT(m_Edges, 1);
+    CHECK_EQ_INT(FakePresent_GetDrawCount(), 3);
+    CHECK_EQ_INT(m_Edges, 2);
+    CHECK_EQ_INT(m_HookSteps[0].chip_time, 1331199);
+    CHECK_EQ_INT(m_HookSteps[0].edges, 0);
+    CHECK_EQ_INT(m_HookSteps[0].count, 0);
+    CHECK_EQ_INT(m_HookSteps[0].blink, 0);
+    CHECK_EQ_INT(m_HookSteps[1].chip_time, 1996800);
+    CHECK_EQ_INT(m_HookSteps[1].edges, 1);
+    CHECK_EQ_INT(m_HookSteps[1].blink, 1);
+    CHECK_EQ_INT(FakeOpening_GetSteps(), 8);
+    CHECK_EQ_INT(FakeOpening_GetStep(0).chip_time, 0);
+    CHECK_EQ_INT(FakeOpening_GetStep(1).chip_time, 665599);
+    CHECK_EQ_INT(FakeOpening_GetStep(3).chip_time, 737280);
+    CHECK_EQ_INT(FakeOpening_GetStep(3).edges, 0);
+    CHECK_EQ_INT(FakeOpening_GetStep(4).chip_time, 1331199);
+    CHECK_EQ_INT(FakeOpening_GetStep(4).edges, 1);
+    CHECK_EQ_INT(FakeOpening_GetStep(4).count, 1);
+    CHECK_EQ_INT(FakeOpening_GetStep(4).blink, 1);
+    CHECK_EQ_INT(FakeOpening_GetStep(6).chip_time, 1474560);
+    for (size_t step = 0; step < FakeOpening_GetSteps(); step++) {
+        CHECK_EQ_INT(FakeOpening_GetStep(step).actions, GAME_KEY_BOMB);
+    }
     Hooks_Set((HOOKS) {});
     g_GameDesc.shutdown();
     g_GameDesc.shutdown();
@@ -45,6 +82,7 @@ TEST(host_initializes_and_returns_without_a_fabricated_scene)
 
 TEST(host_rejects_invalid_settings_before_initialization)
 {
+    M_Reset();
     const SETTINGS saved = g_Settings;
     g_Settings.rank = 4;
     CHECK(!Result_Ignore(g_GameDesc.init()));
@@ -61,6 +99,7 @@ TEST(host_rejects_invalid_settings_before_initialization)
 
 TEST(archive_errors_leave_shutdown_and_retry_valid)
 {
+    M_Reset();
     FakeData_FailMount(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
@@ -72,6 +111,7 @@ TEST(archive_errors_leave_shutdown_and_retry_valid)
 
 TEST(presentation_failure_releases_video_and_allows_retry)
 {
+    M_Reset();
     FakePresent_FailInit(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
     CHECK(g_Video->pages[0] == nullptr);
@@ -83,4 +123,99 @@ TEST(presentation_failure_releases_video_and_allows_retry)
     g_GameDesc.shutdown();
     CHECK(g_Video->pages[0] == nullptr);
     NullShell_CloseFiles();
+}
+
+TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+    const INPUT_SAMPLE input = {};
+    for (unsigned tick = 1; tick < 72; tick++) {
+        CHECK(g_GameDesc.tick(&input));
+    }
+    const size_t before = FakeOpening_GetSteps();
+    const unsigned edges = m_Edges;
+    CHECK(g_GameDesc.tick(&input));
+    const size_t after = FakeOpening_GetSteps();
+    CHECK(after >= before + 2);
+    CHECK_EQ_INT(m_Edges, edges + 1);
+    for (size_t step = before; step + 1 < after; step++) {
+        CHECK(FakeOpening_GetStep(step).chip_time < 47923200);
+    }
+    const FAKE_OPENING_STEP endpoint = FakeOpening_GetStep(after - 1);
+    CHECK_EQ_INT(endpoint.chip_time, 47923200);
+    CHECK_EQ_INT(endpoint.edges, edges + 1);
+    CHECK_EQ_INT(endpoint.blink, (edges + 1) % 128);
+    CHECK_EQ_INT(m_HookSteps[edges].chip_time, 47923200);
+    CHECK_EQ_INT(m_HookSteps[edges].edges, edges);
+    Hooks_Set((HOOKS) {});
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(font_and_opening_failures_release_partial_initialization)
+{
+    for (unsigned stage = 0; stage < 3; stage++) {
+        M_Reset();
+        FakeFonts_FailLoad(stage == 0);
+        FakeOpening_Fail(
+            stage == 1 //
+                ? FAKE_OPENING_LOAD
+                : stage == 2 //
+                    ? FAKE_OPENING_BEGIN
+                    : FAKE_OPENING_OK);
+        CHECK(!Result_Ignore(g_GameDesc.init()));
+        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeOpening_IsActive());
+        CHECK(g_Video->pages[0] == nullptr);
+        g_GameDesc.shutdown();
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        CHECK(FakeOpening_IsActive());
+        g_GameDesc.shutdown();
+        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeOpening_IsActive());
+        NullShell_CloseFiles();
+    }
+}
+
+TEST(unconnected_foreign_handoffs_stop_without_returning_or_drawing)
+{
+    for (OPENING_ACTION action = OPENING_GAME; action <= OPENING_DEMO;
+         action++) {
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        FakeOpening_SetAction(action);
+        const INPUT_SAMPLE input = {};
+        CHECK(!g_GameDesc.tick(&input));
+        CHECK_EQ_INT(FakeOpening_GetSteps(), 1);
+        CHECK_EQ_INT(FakePresent_GetDrawCount(), 0);
+        g_GameDesc.shutdown();
+        CHECK(!FakeOpening_IsActive());
+        CHECK(!FakeFonts_IsLoaded());
+        NullShell_CloseFiles();
+    }
+}
+
+TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
+{
+    for (unsigned stage = 0; stage < 2; stage++) {
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+        if (stage == 0) {
+            FakeOpening_Fail(FAKE_OPENING_UPDATE);
+        } else {
+            FakeAudioOutput_FailNextRender();
+        }
+        const INPUT_SAMPLE input = {};
+        CHECK(!g_GameDesc.tick(&input));
+        CHECK_EQ_INT(m_Edges, 0);
+        CHECK_EQ_INT(FakePresent_GetDrawCount(), 0);
+        Hooks_Set((HOOKS) {});
+        g_GameDesc.shutdown();
+        CHECK(!FakeOpening_IsActive());
+        NullShell_CloseFiles();
+    }
 }
