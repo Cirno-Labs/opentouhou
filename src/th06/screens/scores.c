@@ -269,10 +269,10 @@ static void M_StartNameEntry(M_SCREEN *const screen)
     screen->difficulty = g_GameManager.run.difficulty;
     M_Interrupt(screen, (int16_t)(screen->difficulty + 3));
     M_RenderShotNames(screen);
-    if (g_GameManager.run.shot_type != 0) {
+    if (g_GameManager.run.shot_type != SHOT_TYPE_A) {
         screen->text_sprites[0].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
     }
-    if (g_GameManager.run.shot_type != 1) {
+    if (g_GameManager.run.shot_type != SHOT_TYPE_B) {
         screen->text_sprites[1].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
     }
     const int32_t shot = screen->character * 2 + g_GameManager.run.shot_type;
@@ -847,18 +847,19 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
         Ascii_AddFormat(pos, "%10d", (int32_t)entry->score);
         pos.x += 10.0f * (14.0f * g_AsciiText.scale_x);
         g_AsciiText.scale_x = scale;
-        if (entry->stage >= 8) {
+        if (entry->stage > STAGE_EXTRA) {
             Ascii_AddString(pos, g_Strings[STRING_RESULT_CLEAR_LABEL]);
         } else {
-            Ascii_AddFormat(pos, "(%d)", entry->stage == 7 ? 1 : entry->stage);
+            Ascii_AddFormat(
+                pos, "(%d)", entry->stage == STAGE_EXTRA ? 1 : entry->stage);
         }
         return;
     }
-    if (entry->stage <= 6) {
+    if (entry->stage <= STAGE_6) {
         Ascii_AddFormat(
             pos, g_Strings[STRING_RESULT_SCORE], name, entry->score,
             entry->stage);
-    } else if (entry->stage == 7) {
+    } else if (entry->stage == STAGE_EXTRA) {
         Ascii_AddFormat(
             pos, g_Strings[STRING_RESULT_SCORE_EXTRA], name, entry->score);
     } else {
@@ -899,7 +900,7 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
         const HIGH_SCORE *const second = &right->entries[i];
         if (!naming) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xc0, 0xc0));
-        } else if (shot_type != 0) {
+        } else if (shot_type != SHOT_TYPE_A) {
             Ascii_SetColor(COLOR_ARGB(0x80, 0xff, 0xc0, 0xc0));
         } else if (first->is_new) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
@@ -913,7 +914,7 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
         pos.x += 300.0f;
         if (!naming) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xc0, 0xff));
-        } else if (shot_type != 1) {
+        } else if (shot_type != SHOT_TYPE_B) {
             Ascii_SetColor(COLOR_ARGB(0x80, 0xc0, 0xc0, 0xff));
         } else if (second->is_new) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xf0, 0xf0));
@@ -1044,7 +1045,7 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
     const GAME_MANAGER *const gm = &g_GameManager;
     const ANM_VM *const panel = &screen->sprites[0x25];
     Ascii_SetColor(panel->color);
-    const float progress = gm->run.difficulty < 4
+    const float progress = gm->run.difficulty < DIFFICULTY_EXTRA
         ? (float)gm->run.progress_frames / 89500.0f
         : (float)gm->run.progress_frames / 39600.0f;
     VEC3 pos = panel->pos;
@@ -1054,7 +1055,7 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
     pos.y += 22.0f;
     Ascii_AddString(pos, g_Strings[m_DifficultyNames[gm->run.difficulty]]);
     pos.y += 22.0f;
-    if (gm->run.difficulty == 0 || !gm->mode.game_cleared) {
+    if (gm->run.difficulty == DIFFICULTY_EASY || !gm->mode.game_cleared) {
         Ascii_AddFormat(pos, "    %3.2f%%", (double)(progress * 100.0f));
     } else {
         Ascii_AddString(pos, "      100%");

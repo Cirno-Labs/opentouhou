@@ -245,8 +245,8 @@ static void M_UpdatePopup(
 bool Gui_StageClearCountsLivesAndBombs(void)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
-    return gm->run.stage >= 7
-        || (gm->run.stage == 6 && !gm->mode.in_practice
+    return gm->run.stage >= STAGE_EXTRA
+        || (gm->run.stage == STAGE_6 && !gm->mode.in_practice
             && (!gm->mode.in_replay || Replay_HasStage(5)));
 }
 
@@ -350,7 +350,7 @@ static void M_NextScene(void)
     gm->score.shown = gm->score.value;
     if (gm->mode.in_practice) {
         Scene_Request(SCENE_GAME_RESULT);
-    } else if (gm->run.stage < 6) {
+    } else if (gm->run.stage < STAGE_6) {
         if (gm->mode.in_replay && !Replay_HasStage(gm->run.stage + 1)) {
             Scene_Request(SCENE_REPLAY_END);
             return;
@@ -360,18 +360,19 @@ static void M_NextScene(void)
         g_Gui.next_stage_requested = true;
         g_Gui.msg.script = GUI_MSG_TO_NEXT_STAGE;
     } else if (!gm->mode.in_replay) {
-        if (gm->run.difficulty == 4) {
+        if (gm->run.difficulty == DIFFICULTY_EXTRA) {
             gm->records.clears[gm->run.shot_index].no_continues[4] = 99;
         }
-        if (gm->run.difficulty >= 4) {
+        if (gm->run.difficulty >= DIFFICULTY_EXTRA) {
             gm->records.play_stats.counts[gm->run.difficulty].clears++;
         }
         gm->mode.game_cleared = true;
         Scene_Request(
-            gm->run.difficulty >= 4 ? SCENE_GAME_RESULT : SCENE_ENDING);
+            gm->run.difficulty >= DIFFICULTY_EXTRA ? SCENE_GAME_RESULT
+                                                   : SCENE_ENDING);
     } else {
         // Only a Phantasm replay is saved again, as in the original.
-        if (gm->run.stage == 8) {
+        if (gm->run.stage == STAGE_PHANTASM) {
             Replay_ResaveIfScoreChanged();
         }
         Scene_Request(SCENE_REPLAY_END);
@@ -451,8 +452,8 @@ static void M_ShowSongTitle(const int32_t song)
     ANM_VM *const title = &g_Gui.banners.titles[0];
     Anm_StartScript(
         title,
-        g_GameManager.run.stage != 6 ? M_SONG_TITLE_SCRIPT
-                                     : M_STAGE_6_SONG_TITLE_SCRIPT);
+        g_GameManager.run.stage != STAGE_6 ? M_SONG_TITLE_SCRIPT
+                                           : M_STAGE_6_SONG_TITLE_SCRIPT);
     Anm_SetSprite(title, song + M_SONG_TITLE_SPRITE);
     M_PlaySong(song);
 }
@@ -464,7 +465,7 @@ static void M_ClearStage(void)
     g_Gui.stage_clear.cherry = gm->cherry.max - gm->cherry.offset;
     g_Gui.stage_clear.graze = gm->player.graze;
     g_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
-    if (gm->run.stage < 6) {
+    if (gm->run.stage < STAGE_6) {
         Anm_StartScript(&g_Gui.loading.icon, M_LOADING_SCRIPT);
         Anm_StartScript(&g_Gui.loading.snapshot, M_SNAPSHOT_SCRIPT);
         M_RequestSnapshot();
@@ -609,7 +610,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     M_UpdateInterface();
     M_RunMsg();
     g_Gui.frames++;
-    if (g_GameManager.run.stage == 6 && g_Gui.frames == 300) {
+    if (g_GameManager.run.stage == STAGE_6 && g_Gui.frames == 300) {
         M_PlaySong(0);
     }
     return CHAIN_CONTINUE;
@@ -693,7 +694,9 @@ static RESULT M_LoadMsg(const char *const path)
 static RESULT M_LoadStage(void)
 {
     const int32_t stage = g_GameManager.run.stage;
-    FAIL_IF(stage < 1 || stage > 8, "stage %d has no interface", stage);
+    FAIL_IF(
+        stage < STAGE_1 || stage > STAGE_PHANTASM, "stage %d has no interface",
+        stage);
     M_ShowArt(M_STAGE_ART_SPRITE + 2 * (stage - 1));
     char path[M_PATH_SIZE];
     snprintf(path, sizeof(path), "data/face_%02d_00.anm", stage);
@@ -850,7 +853,7 @@ void Gui_StartMsg(const int32_t index)
         return;
     }
     const int32_t stage = g_GameManager.run.stage;
-    if (stage >= 1 && stage <= 8) {
+    if (stage >= STAGE_1 && stage <= STAGE_PHANTASM) {
         M_ShowArt(M_STAGE_ART_SPRITE + 2 * (stage - 1) + 1);
     }
     switch (stage) {

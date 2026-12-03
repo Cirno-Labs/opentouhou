@@ -733,7 +733,8 @@ static void M_UpdateFiring(void)
         return;
     }
     const bool master_spark = g_Player.bomb.running
-        && g_GameManager.run.character == 1 && g_GameManager.run.shot_type == 1;
+        && g_GameManager.run.character == CHARACTER_MARISA
+        && g_GameManager.run.shot_type == SHOT_TYPE_B;
     if (Timer_HasTicked(timer) && !master_spark) {
         M_FireShots(timer->current);
     }
@@ -1089,7 +1090,8 @@ static void M_UpdateDying(void)
         return;
     }
     g_GameManager.player.lives--;
-    if (g_GameManager.run.difficulty < 4 && !g_GameManager.mode.in_practice) {
+    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA
+        && !g_GameManager.mode.in_practice) {
         g_GameManager.player.bombs = (int8_t)g_GameManager.run.start_bombs;
     } else {
         g_GameManager.player.bombs = 3;

@@ -96,8 +96,8 @@ static void M_DrawStageClear(void)
     Ascii_AddString(
         cursor,
         g_Strings
-            [gm->run.stage < 6 ? STRING_STAGE_CLEAR_TITLE
-                               : STRING_ALL_CLEAR_TITLE]);
+            [gm->run.stage < STAGE_6 ? STRING_STAGE_CLEAR_TITLE
+                                     : STRING_ALL_CLEAR_TITLE]);
     cursor.y += 32.0f;
     Ascii_SetColor(COLOR_WHITE);
     Ascii_AddFormat(
@@ -130,12 +130,12 @@ static void M_DrawStageClear(void)
         STRING_CLEAR_EASY,    STRING_CLEAR_NORMAL, STRING_CLEAR_HARD,
         STRING_CLEAR_LUNATIC, STRING_CLEAR_EXTRA,  STRING_CLEAR_PHANTASM,
     };
-    if (gm->run.difficulty >= 0 && gm->run.difficulty < 6) {
+    if (gm->run.difficulty >= 0 && gm->run.difficulty < DIFFICULTY_COUNT) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
         Ascii_AddString(cursor, g_Strings[ranks[gm->run.difficulty]]);
     }
     cursor.y += 16.0f;
-    if (gm->run.difficulty < 4 && !gm->mode.in_practice
+    if (gm->run.difficulty < DIFFICULTY_EXTRA && !gm->mode.in_practice
         && (gm->run.start_lives == 3 || gm->run.start_lives == 4)) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
         Ascii_AddString(
@@ -153,7 +153,7 @@ static void M_DrawStageClear(void)
 static void M_DrawMsg(void)
 {
     if (g_Gui.msg.script < 0
-        || (g_GameManager.run.stage == 6
+        || (g_GameManager.run.stage == STAGE_6
             && (g_Gui.msg.script == 1 || g_Gui.msg.script == 11))) {
         return;
     }

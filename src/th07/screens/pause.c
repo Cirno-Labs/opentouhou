@@ -302,7 +302,7 @@ static void M_Resume(PAUSE_MENU *const menu)
         return;
     }
     M_ClosePause(menu);
-    if (g_GameManager.run.stage != 6 || g_Gui.frames >= 300) {
+    if (g_GameManager.run.stage != STAGE_6 || g_Gui.frames >= 300) {
         Sound_ResumeMusic();
     }
     PlayTime_Restart();
@@ -522,7 +522,7 @@ void Pause_UpdateContinueMenu(PAUSE_CONTINUE_MENU *const menu)
         return;
     }
     if (g_GameManager.stats.continues_used >= g_GameManager.run.max_continues
-        || g_GameManager.run.difficulty >= 4) {
+        || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
         M_LeaveContinue(SCENE_GAME_RESULT);
         return;
     }

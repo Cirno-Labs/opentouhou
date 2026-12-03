@@ -87,7 +87,7 @@ static float M_LineWidth(void)
 static void M_DrawMsg(void)
 {
     if (g_Gui.msg.script < 0
-        || (g_GameManager.run.stage == 6
+        || (g_GameManager.run.stage == STAGE_6
             && (g_Gui.msg.script == 1 || g_Gui.msg.script == 11))) {
         return;
     }
@@ -125,7 +125,8 @@ static void M_DrawStageClear(void)
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
     Ascii_AddString(
         cursor,
-        g_GameManager.run.stage < 6 ? "Stage Clear\n\n" : "All Clear!\n\n");
+        g_GameManager.run.stage < STAGE_6 ? "Stage Clear\n\n"
+                                          : "All Clear!\n\n");
     cursor.y += 32.0f;
     Ascii_SetColor(COLOR_WHITE);
     Ascii_AddFormat(
@@ -142,7 +143,7 @@ static void M_DrawStageClear(void)
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     Ascii_AddFormat(
         cursor, "    * Point Item %3d\n", g_GameManager.player.point_items);
-    if (g_GameManager.run.stage >= 6) {
+    if (g_GameManager.run.stage >= STAGE_6) {
         cursor.y += 16.0f;
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         Ascii_AddFormat(
@@ -163,7 +164,8 @@ static void M_DrawStageClear(void)
         Ascii_AddString(cursor, ranks[g_GameManager.run.difficulty]);
     }
     cursor.y += 16.0f;
-    if (g_GameManager.run.difficulty < 4 && !g_GameManager.mode.in_practice) {
+    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA
+        && !g_GameManager.mode.in_practice) {
         if (g_GameManager.run.start_lives == 3
             || g_GameManager.run.start_lives == 4) {
             Ascii_AddString(
@@ -229,14 +231,14 @@ static void M_DrawBanners(void)
         if (!g_GameManager.mode.in_demo) {
             Anm_Draw3DRounded(&g_Gui.banners.stage_name, &world);
             const bool logo = Gui_ShowsStageLogo();
-            if (!logo && g_GameManager.run.stage < 6) {
+            if (!logo && g_GameManager.run.stage < STAGE_6) {
                 M_DrawStageLabel(pos, g_Strings[STRING_STAGE_LABEL]);
             } else if (!logo) {
                 pos.x = 136.0f;
                 M_DrawStageLabel(
                     pos,
                     g_Strings
-                        [g_GameManager.run.stage == 6
+                        [g_GameManager.run.stage == STAGE_6
                              ? STRING_STAGE_LABEL_FINAL
                              : STRING_STAGE_LABEL_EXTRA]);
             }

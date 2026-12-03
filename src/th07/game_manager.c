@@ -113,20 +113,20 @@ static void M_SetUpCherry(GAME_MANAGER *const gm)
 {
     const int32_t difficulty = gm->run.difficulty;
     if (!gm->mode.in_practice) {
-        if (difficulty >= 0 && difficulty < 6) {
+        if (difficulty >= 0 && difficulty < DIFFICULTY_COUNT) {
             gm->cherry.max = gm->cherry.offset + m_CherryMaxes[difficulty];
         }
-        if (difficulty >= 4 && difficulty < 6) {
-            gm->cherry.value =
-                gm->cherry.offset + m_ExtraCherries[difficulty - 4];
+        if (difficulty >= DIFFICULTY_EXTRA && difficulty < DIFFICULTY_COUNT) {
+            gm->cherry.value = gm->cherry.offset
+                + m_ExtraCherries[difficulty - DIFFICULTY_EXTRA];
         }
         return;
     }
-    if (difficulty >= 0 && difficulty < 4) {
+    if (difficulty >= 0 && difficulty < DIFFICULTY_EXTRA) {
         gm->cherry.max = gm->cherry.offset + m_CherryMaxes[difficulty];
     }
     const int32_t stage = gm->run.stage + 1;
-    if (stage >= 2 && stage <= 6) {
+    if (stage >= STAGE_2 && stage <= STAGE_6) {
         gm->cherry.max += m_PracticeCherryRaises[stage];
         gm->cherry.value = gm->cherry.max;
     }
@@ -166,7 +166,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
     gm->player.power_item_combo = 0;
     gm->cherry.value = gm->cherry.offset;
     gm->cherry.plus = gm->cherry.offset;
-    if (gm->run.difficulty >= 4) {
+    if (gm->run.difficulty >= DIFFICULTY_EXTRA) {
         gm->run.start_lives = 2;
     }
     if (gm->mode.in_practice) {
@@ -190,7 +190,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
     gm->stats.continues_used = 0;
     gm->player.graze_total = 0;
     gm->player.point_items_total = 0;
-    if (gm->run.difficulty < 4) {
+    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
         gm->player.next_extend_items = 50;
     } else {
         gm->player.next_extend_items = 200;
@@ -245,7 +245,7 @@ static RESULT M_Added(void *const arg)
             with_continues[difficulty] = (uint8_t)(gm->run.stage - 1);
         }
     }
-    if (gm->mode.in_practice && gm->run.stage != 1) {
+    if (gm->mode.in_practice && gm->run.stage != STAGE_1) {
         gm->player.power = 128.0f;
         GameManager_DrawChecksumKeys();
     }
@@ -271,7 +271,7 @@ static RESULT M_Added(void *const arg)
     if (!gm->mode.in_replay) {
         Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy"));
     }
-    if (gm->run.stage == 6) {
+    if (gm->run.stage == STAGE_6) {
         Sound_StopMusic();
     } else if (g_Stage.data.song_paths[0] != nullptr) {
         Sound_PlayMusic(g_Stage.data.song_paths[0]);
@@ -414,7 +414,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         gm->mode.paused = 1;
         M_ResetPlayArea(gm);
         gm->mode.pause_requested = true;
-        if (gm->run.stage != 6 || g_Gui.frames >= 300) {
+        if (gm->run.stage != STAGE_6 || g_Gui.frames >= 300) {
             Sound_PauseMusic();
         }
         Sound_Queue(SOUND_PAUSE);

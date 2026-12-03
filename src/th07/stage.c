@@ -231,10 +231,10 @@ static RESULT M_LoadAnms(const int32_t stage)
         "data/stg4bg.anm",  "data/stg4bg2.anm", "data/stg4bg3.anm",
         "data/stg4bg4.anm", "data/stg4bg5.anm",
     };
-    if (stage < 1) {
+    if (stage < STAGE_1) {
         return OK;
     }
-    if (stage != 4) {
+    if (stage != STAGE_4) {
         char path[32];
         snprintf(path, sizeof(path), "data/stg%dbg.anm", stage);
         return Anm_Load(M_FIRST_ANM_SLOT, path, M_FIRST_SPRITE);
@@ -250,7 +250,7 @@ static RESULT M_Load(const int32_t stage)
 {
     MUST(M_LoadAnms(stage));
     char path[32] = "dummy";
-    if (stage >= 1) {
+    if (stage >= STAGE_1) {
         snprintf(path, sizeof(path), "data/stage%d.std", stage);
     }
     READER reader;

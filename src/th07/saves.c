@@ -474,7 +474,8 @@ void Saves_LoadPractice(
         record.difficulty = Reader_ReadU8(&reader);
         record.stage = Reader_ReadU8(&reader);
         record.reserved = Reader_ReadU8(&reader);
-        if (record.shot >= 6 || record.difficulty >= 5 || record.stage >= 7) {
+        if (record.shot >= 6 || record.difficulty >= DIFFICULTY_PHANTASM
+            || record.stage >= 7) {
             break;
         }
         const int32_t index =

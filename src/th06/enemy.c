@@ -168,8 +168,8 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
         return false;
     case ECL_TIMELINE_START_MSG: {
         const int32_t character = g_GameManager.run.character * 10;
-        if (g_GameManager.run.difficulty == 0 && g_GameManager.run.stage == 5
-            && entry->arg == 1) {
+        if (g_GameManager.run.difficulty == DIFFICULTY_EASY
+            && g_GameManager.run.stage == STAGE_5 && entry->arg == 1) {
             Gui_StartMsg(character + 3);
         } else {
             Gui_StartMsg(entry->arg + character);

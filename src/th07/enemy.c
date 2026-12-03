@@ -414,7 +414,7 @@ static void M_CheckContacts(ENEMY *const enemy)
 static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
 {
     const int32_t stage = g_GameManager.run.stage;
-    const int32_t level = stage >= 5 ? 10 : stage * 2;
+    const int32_t level = stage >= STAGE_5 ? 10 : stage * 2;
     const bool focused = g_Player.move.focused;
     int32_t points = enemy->flags.boss && !focused
         ? hurt / (10 - level / 3) * 10
@@ -434,10 +434,10 @@ static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
 static int32_t M_CutShotDamage(const ENEMY *const enemy, int32_t hurt)
 {
     const int32_t stage = g_GameManager.run.stage;
-    if (stage >= 5 && stage <= 6 && !enemy->flags.boss) {
+    if (stage >= STAGE_5 && stage <= STAGE_6 && !enemy->flags.boss) {
         hurt /= 2;
     }
-    if (stage == 4 && !enemy->flags.boss) {
+    if (stage == STAGE_4 && !enemy->flags.boss) {
         hurt -= hurt / 4 + hurt / 16;
     }
     return hurt;

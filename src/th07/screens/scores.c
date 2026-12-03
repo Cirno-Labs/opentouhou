@@ -1155,10 +1155,10 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
     char name[sizeof(entry->name) + 1] = {};
     memcpy(name, entry->name, sizeof(entry->name));
     const int32_t continues = (int8_t)entry->continues_used;
-    if (entry->stage <= 6) {
+    if (entry->stage <= STAGE_6) {
         Ascii_AddFormat(
             pos, "%8s %9d%1d(%d)", name, entry->score, continues, entry->stage);
-    } else if (entry->stage == 7 || entry->stage == 8) {
+    } else if (entry->stage == STAGE_EXTRA || entry->stage == STAGE_PHANTASM) {
         Ascii_AddFormat(pos, "%8s %9d%1d(1)", name, entry->score, continues);
     } else {
         Ascii_AddFormat(pos, "%8s %9d%1d(C)", name, entry->score, continues);
@@ -1353,9 +1353,9 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
     const ANM_VM *const panel = &screen->sprites[M_PANEL_SPRITE];
     Ascii_SetColor(panel->color);
     const float frames = (float)gm->run.progress_frames;
-    float progress = gm->run.difficulty < 4 ? frames / 180621.0f
-        : gm->run.difficulty == 4           ? frames / 80000.0f
-                                            : frames / 85000.0f;
+    float progress = gm->run.difficulty < DIFFICULTY_EXTRA ? frames / 180621.0f
+        : gm->run.difficulty == DIFFICULTY_EXTRA           ? frames / 80000.0f
+                                                           : frames / 85000.0f;
     VEC3 pos = panel->pos;
     pos.x += 210.0f;
     pos.y += 32.0f;

@@ -254,7 +254,8 @@ static void M_ClearScripts(M_ENDING *const ending)
 static bool M_AnyClear(void)
 {
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-        for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
+        for (int32_t difficulty = 0; difficulty < DIFFICULTY_EXTRA;
+             difficulty++) {
             const CLEAR_RECORD *const clear =
                 &g_GameManager.records.clears[shot];
             if (clear->no_continues[difficulty] == M_CLEAR

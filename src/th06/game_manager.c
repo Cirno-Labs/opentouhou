@@ -85,10 +85,10 @@ static void M_NewGame(void)
     gm->score.high = 100000;
     gm->player.power = 0;
     gm->stats.continues_used = 0;
-    if (gm->run.stage >= 6) {
-        gm->run.difficulty = 4;
+    if (gm->run.stage >= STAGE_6) {
+        gm->run.difficulty = DIFFICULTY_EXTRA;
     }
-    gm->score.next_extend = gm->run.difficulty < 4 ? 0 : 4;
+    gm->score.next_extend = gm->run.difficulty < DIFFICULTY_EXTRA ? 0 : 4;
     gm->player.power_item_combo = 0;
     gm->rank.value = 8;
     gm->player.graze_total = 0;
@@ -144,9 +144,9 @@ static RESULT M_Added(void *const arg)
         }
     }
     if (gm->mode.in_practice) {
-        if (gm->run.stage == 2) {
+        if (gm->run.stage == STAGE_2) {
             gm->player.power = 0x40;
-        } else if (gm->run.stage != 1) {
+        } else if (gm->run.stage != STAGE_1) {
             gm->player.power = 0x80;
         }
     }

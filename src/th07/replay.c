@@ -231,7 +231,8 @@ static RESULT M_Read(
     file->difficulty = Reader_ReadU8(reader);
     FAIL_IF(file->shot > 5, "invalid replay shot %u", file->shot);
     FAIL_IF(
-        file->difficulty > 5, "invalid replay difficulty %u", file->difficulty);
+        file->difficulty > DIFFICULTY_PHANTASM, "invalid replay difficulty %u",
+        file->difficulty);
     Reader_ReadBytes(reader, file->date, sizeof(file->date));
     file->date[sizeof(file->date) - 1] = '\0';
     for (size_t i = 0; file->date[i] != '\0'; i++) {
@@ -470,13 +471,14 @@ static RESULT M_Encode(
 // Extra and Phantasm share slot 7.
 static int32_t M_Slot(void)
 {
-    return g_GameManager.run.stage >= 7 ? 7 : g_GameManager.run.stage;
+    return g_GameManager.run.stage >= STAGE_EXTRA ? STAGE_EXTRA
+                                                  : g_GameManager.run.stage;
 }
 
 static bool M_IsReady(const M_REPLAY *const replay)
 {
-    return replay->file != nullptr && g_GameManager.run.stage >= 1
-        && g_GameManager.run.stage <= 8
+    return replay->file != nullptr && g_GameManager.run.stage >= STAGE_1
+        && g_GameManager.run.stage <= STAGE_PHANTASM
         && replay->file->stages[M_Slot()] != nullptr;
 }
 
@@ -904,7 +906,7 @@ static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
     const GAME_MANAGER *const gm = &g_GameManager;
     uint8_t config[M_CONFIG_SIZE];
     M_BuildConfig(config, (uint8_t)g_Settings.lives, g_Settings.slowdown);
-    return gm->mode.in_practice || gm->run.difficulty >= 4
+    return gm->mode.in_practice || gm->run.difficulty >= DIFFICULTY_EXTRA
         || memcmp(config, file->config, M_CONFIG_SIZE) == 0;
 }
 
@@ -1085,7 +1087,7 @@ void Replay_MarkEvent(const REPLAY_EVENT event)
 
 bool Replay_HasStage(const int32_t stage)
 {
-    ASSERT(stage >= 1 && stage <= 7);
+    ASSERT(stage >= STAGE_1 && stage <= STAGE_EXTRA);
     const M_REPLAY *const replay = m_Replay;
     return replay != nullptr && replay->mode == REPLAY_PLAY
         && replay->file != nullptr && replay->file->stages[stage] != nullptr;

@@ -361,7 +361,7 @@ static int32_t M_Wrap(const int64_t value)
 static const M_STAGE_FILES *M_GetStageFiles(void)
 {
     const int32_t stage = g_GameManager.run.stage;
-    if (stage >= 1 && stage <= 6) {
+    if (stage >= STAGE_1 && stage <= STAGE_6) {
         return &m_StageFiles[stage - 1];
     }
     return &m_StageFiles[6];
@@ -446,7 +446,7 @@ static void M_AddStageClearBonus(void)
     bonus += gm->player.graze * 10;
     bonus += gm->player.power * 100;
     bonus = M_Wrap((int64_t)bonus * gm->player.point_items);
-    if (gm->run.stage >= 6) {
+    if (gm->run.stage >= STAGE_6) {
         bonus += gm->player.lives * 3000000;
         bonus += gm->player.bombs * 1000000;
     }
@@ -528,11 +528,13 @@ static void M_NextScene(void)
     if (gm->mode.in_practice) {
         Scene_Request(SCENE_GAME_RESULT);
     } else if (
-        gm->run.stage < 5 || (gm->run.difficulty != 0 && gm->run.stage == 5)) {
+        gm->run.stage < STAGE_5
+        || (gm->run.difficulty != DIFFICULTY_EASY
+            && gm->run.stage == STAGE_5)) {
         Scene_Request(SCENE_NEXT_STAGE);
     } else if (gm->mode.in_replay) {
         Scene_Request(SCENE_REPLAY_END);
-    } else if (gm->run.difficulty == 4) {
+    } else if (gm->run.difficulty == DIFFICULTY_EXTRA) {
         gm->mode.game_cleared = true;
         Scene_Request(SCENE_GAME_RESULT);
     } else {
@@ -670,7 +672,7 @@ static M_RUN M_RunInstrs(void)
         }
         case M_OP_STAGE_CLEAR:
             g_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
-            if (g_GameManager.run.stage < 6) {
+            if (g_GameManager.run.stage < STAGE_6) {
                 Anm_StartScript(&g_Gui.loading, M_LOADING_SCRIPT);
             } else {
                 g_GameManager.score.next_extend = -1;
@@ -912,11 +914,11 @@ void Gui_StartMsg(const int32_t index)
     if (index != 0 && index != 10) {
         return;
     }
-    if (g_GameManager.run.stage == 6) {
+    if (g_GameManager.run.stage == STAGE_6) {
         Result_Log(
             Anm_Load(EFFECT_ANM_SLOT, "data/eff06.anm", EFFECT_FIRST_SPRITE),
             LOG_LEVEL_ERROR);
-    } else if (g_GameManager.run.stage == 7) {
+    } else if (g_GameManager.run.stage == STAGE_EXTRA) {
         Result_Log(
             Anm_Load(EFFECT_ANM_SLOT, "data/eff07.anm", EFFECT_FIRST_SPRITE),
             LOG_LEVEL_ERROR);
