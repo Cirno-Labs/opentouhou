@@ -9,12 +9,15 @@
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/saves.h"
+#include "th04/screens/opening.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
 #include "th04/wait.h"
 
 #include "core/audio/device.h"
+#include "core/base/arena.h"
+#include "core/base/assert.h"
 
 #include <string.h>
 
@@ -23,13 +26,68 @@ static const char *const m_DataFiles[] = {
     DATA_GAME_ARCHIVE,
 };
 
-static SESSION m_Session;
-static WAIT_CLOCK m_Clock;
-static INPUT_FRAME m_Input;
-static bool m_Initialized;
-static uint64_t m_HostTicks;
+static const char *const m_Screens[] = {
+    [OPENING_NONE] = "opening",          [OPENING_GAME] = "character selection",
+    [OPENING_EXTRA] = "Extra selection", [OPENING_SCORES] = "high scores",
+    [OPENING_MUSIC] = "music room",      [OPENING_DEMO] = "attract demo",
+};
 
-static RESULT M_Init(void)
+static struct {
+    SESSION session;
+    WAIT_CLOCK clock;
+    INPUT_FRAME input;
+    TEXT_FONT font;
+    ARENA arena;
+    OPENING_ASSETS opening;
+    uint64_t host_ticks;
+    uint64_t serviced_time;
+    bool initialized;
+    bool session_initialized;
+    bool scores_initialized;
+    bool audio_initialized;
+    bool arena_initialized;
+    bool font_loaded;
+    bool video_initialized;
+    bool text_initialized;
+    bool presentation_initialized;
+    bool opening_started;
+} m_Program;
+
+static void M_Shutdown(void)
+{
+    if (m_Program.opening_started) {
+        Opening_End();
+    }
+    Wait_End(&m_Program.clock);
+    if (m_Program.session_initialized
+        && m_Program.session.program == PROGRAM_OPENING) {
+        Session_EndOpening(&m_Program.session);
+    }
+    if (m_Program.presentation_initialized) {
+        Present_Shutdown();
+    }
+    if (m_Program.text_initialized) {
+        Text_ShutdownRam();
+    }
+    if (m_Program.video_initialized) {
+        Video_Shutdown();
+    }
+    if (m_Program.font_loaded) {
+        Fonts_Free(&m_Program.font);
+    }
+    if (m_Program.arena_initialized) {
+        Arena_Free(&m_Program.arena);
+    }
+    if (m_Program.audio_initialized) {
+        Audio_ShutdownDriver();
+    }
+    if (m_Program.scores_initialized) {
+        Saves_Shutdown();
+    }
+    memset(&m_Program, 0, sizeof(m_Program));
+}
+
+static RESULT M_Load(void)
 {
     FAIL_IF(
         g_Settings.rank < 0 || g_Settings.rank > 3 || g_Settings.lives < 1
@@ -40,73 +98,101 @@ static RESULT M_Init(void)
     MUST(Settings_ImportOriginal(Shell_GetFiles(), Shell_GetUserFiles()));
     MUST(Data_MountArchives(Shell_GetFiles()));
     MUST(Saves_Init(Shell_GetFiles(), Shell_GetUserFiles()));
-    Saves_BeginProcess(PROGRAM_OPENING);
-    const RESULT driver = Audio_InitDriver(
-        Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized());
-    if (!IS_OK(driver)) {
-        Saves_Shutdown();
-        return driver;
-    }
-    const RESULT sound = Audio_BeginProcess(PROGRAM_OPENING, &g_Settings);
-    if (!IS_OK(sound)) {
-        Audio_ShutdownDriver();
-        Saves_Shutdown();
-        return sound;
-    }
+    m_Program.scores_initialized = true;
+    MUST(Audio_InitDriver(
+        Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
+    m_Program.audio_initialized = true;
+    Session_Init(&m_Program.session, &g_Settings);
+    m_Program.session_initialized = true;
+    Arena_Init(&m_Program.arena, "TH04 OP assets", 8 * 1024 * 1024);
+    m_Program.arena_initialized = true;
+    MUST(Fonts_Load(&m_Program.font));
+    m_Program.font_loaded = true;
+    MUST(Opening_Load(
+        Shell_GetFiles(), &m_Program.font, &m_Program.session,
+        Arena_Allocator(&m_Program.arena), &m_Program.opening));
     Video_Init(&g_HeapAllocator);
+    m_Program.video_initialized = true;
     Text_InitRam();
+    m_Program.text_initialized = true;
     Palette_Init();
     Palette_Show();
-    const RESULT presentation = Present_Init();
-    if (!IS_OK(presentation)) {
-        Text_ShutdownRam();
-        Video_Shutdown();
-        Audio_ShutdownDriver();
-        Saves_Shutdown();
-        return presentation;
-    }
-    Session_Init(&m_Session, &g_Settings);
-    Wait_Init(&m_Clock);
-    Wait_Begin(&m_Clock, 0);
-    memset(&m_Input, 0, sizeof(m_Input));
-    m_HostTicks = 0;
-    m_Initialized = true;
-    LOG_INFO(
-        "TH04 host initialized; opening flow and gameplay are not connected");
+    MUST(Present_Init());
+    m_Program.presentation_initialized = true;
+    Wait_Init(&m_Program.clock);
+    Wait_Begin(&m_Program.clock, 0);
+    m_Program.opening_started = true;
+    MUST(Opening_Begin(
+        &m_Program.opening, &m_Program.session, &m_Program.clock,
+        &m_Program.input));
+    m_Program.initialized = true;
     return OK;
+}
+
+static RESULT M_Init(void)
+{
+    ASSERT(!m_Program.initialized);
+    const RESULT result = M_Load();
+    if (!IS_OK(result)) {
+        M_Shutdown();
+    }
+    return result;
+}
+
+static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
+{
+    OPENING_EVENTS events;
+    MUST(Opening_Update(sample, &events));
+    FAIL_IF(
+        events.action != OPENING_NONE, "TH04 screen not connected: %s",
+        m_Screens[events.action]);
+    *quit = events.quit;
+    return OK;
+}
+
+static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
+{
+    MUST(M_Drain(sample, quit));
+    if (*quit) {
+        return OK;
+    }
+    m_Program.host_ticks++;
+    const uint64_t endpoint = m_Program.host_ticks / 60 * UINT64_C(1000000000)
+        + m_Program.host_ticks % 60 * UINT64_C(1000000000) / 60;
+    uint64_t deadline = Audio_GetNextServiceTime();
+    while (deadline < endpoint) {
+        FAIL_IF(
+            deadline < m_Program.serviced_time,
+            "TH04 sound deadline moved backward");
+        MUST(Audio_Advance(deadline));
+        m_Program.serviced_time = deadline;
+        const uint64_t next = Audio_GetNextServiceTime();
+        FAIL_IF(next <= deadline, "TH04 sound deadline did not advance");
+        MUST(M_Drain(sample, quit));
+        if (*quit) {
+            return OK;
+        }
+        deadline = Audio_GetNextServiceTime();
+    }
+    MUST(Audio_Advance(endpoint));
+    m_Program.serviced_time = endpoint;
+    if (Wait_HostTick(&m_Program.clock)) {
+        Hooks_CallOnVSync();
+        Wait_VSync(&m_Program.clock);
+        Text_AdvanceBlink();
+    }
+    return M_Drain(sample, quit);
 }
 
 static bool M_Tick(const void *const input)
 {
-    m_HostTicks++;
-    const uint64_t elapsed = m_HostTicks / 60 * UINT64_C(1000000000)
-        + m_HostTicks % 60 * UINT64_C(1000000000) / 60;
-    if (!Result_Log(Audio_Advance(elapsed), LOG_LEVEL_ERROR)) {
+    ASSERT(m_Program.initialized);
+    bool quit = false;
+    if (!Result_Log(M_Advance(input, &quit), LOG_LEVEL_ERROR)) {
         return false;
     }
-    Input_Reset(&m_Input, input);
-    const bool edge = Wait_HostTick(&m_Clock);
-    if (edge) {
-        Hooks_CallOnVSync();
-        Wait_VSync(&m_Clock);
-        Text_AdvanceBlink();
-    }
     Present_Draw();
-    return !edge;
-}
-
-static void M_Shutdown(void)
-{
-    if (m_Initialized) {
-        Wait_End(&m_Clock);
-        Session_EndOpening(&m_Session);
-        Audio_ShutdownDriver();
-        Saves_Shutdown();
-        Present_Shutdown();
-        Text_ShutdownRam();
-        Video_Shutdown();
-        m_Initialized = false;
-    }
+    return !quit;
 }
 
 const GAME_DESC g_GameDesc = {
