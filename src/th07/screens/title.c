@@ -113,7 +113,7 @@ typedef struct {
     bool added;
 } M_MENU;
 
-const char *const g_DemoReplayPaths[TITLE_DEMO_COUNT] = {
+static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "data/demo/demorpy0.rpy",
     "data/demo/demorpy1.rpy",
     "data/demo/demorpy2.rpy",
@@ -336,7 +336,7 @@ static bool M_StartDemo(M_MENU *const menu)
 {
     GAME_MANAGER *const gm = &g_GameManager;
     gm->mode.demo_index = (uint8_t)((gm->mode.demo_index + 1) % 3);
-    const char *const path = g_DemoReplayPaths[gm->mode.demo_index];
+    const char *const path = m_DemoPaths[gm->mode.demo_index];
     memcpy(gm->mode.replay_path, path, strlen(path) + 1);
     size_t size;
     const uint8_t *const data = ReplayFiles_Find(path, &size);
@@ -1828,6 +1828,11 @@ static void M_Deleted(void *const arg)
     Anm_FreeSurface(0);
     Chain_Remove(&menu->draw);
     menu->added = false;
+}
+
+const char *Title_GetDemoPath(const int32_t index)
+{
+    return m_DemoPaths[index];
 }
 
 RESULT Title_SetUp(const TITLE_MODE mode)

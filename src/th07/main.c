@@ -42,7 +42,7 @@ static void M_SetDate(void)
 static void M_KeepDemos(void)
 {
     for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
-        const char *const path = g_DemoReplayPaths[i];
+        const char *const path = Title_GetDemoPath(i);
         READER reader;
         if (!Result_Log(
                 Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader),
