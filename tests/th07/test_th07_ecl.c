@@ -658,7 +658,7 @@ static int32_t M_BulletCount(void)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        if (g_Bullets.bullets[i].state != BULLET_FREE) {
+        if (g_Bullets->bullets[i].state != BULLET_FREE) {
             count++;
         }
     }
@@ -911,7 +911,8 @@ TEST(laser_opcodes_change_the_laser_of_a_slot)
     M_INSTR(0, 1, 152, 0, 1, M_F(0.25f));
     M_INSTR(0, 2, 86, 0, 1, M_F(0.25f));
     M_Start();
-    LASER *const laser = &g_Bullets.lasers[0];
+    LASER *const laser =
+        Bullet_SpawnLaser(&(const BULLET_SHOOTER) { .aim = BULLET_AIM_FAN });
     laser->angle = 1.0f;
     m_Enemy.shots.lasers[1] = laser;
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 30.0f };
@@ -938,7 +939,11 @@ TEST(laser_end_starts_the_ending_from_the_shown_width)
     M_INSTR(0, 0, 89, 0, 2);
     M_NOARGS(0, 1, 134);
     M_Start();
-    LASER *const lasers = g_Bullets.lasers;
+    // Takes the laser slots 0 to 2.
+    const BULLET_SHOOTER shooter = { .aim = BULLET_AIM_FAN };
+    LASER *const lasers = Bullet_SpawnLaser(&shooter);
+    Bullet_SpawnLaser(&shooter);
+    Bullet_SpawnLaser(&shooter);
     for (int32_t i = 0; i < 3; i++) {
         lasers[i].active = true;
         lasers[i].state = LASER_FIRING;
@@ -1847,11 +1852,18 @@ TEST(bullet_clears_free_the_bullets_near_or_all)
     M_INSTR(0, 0, 143, 0, M_F(10.0f));
     M_NOARGS(0, 1, 146);
     M_Start();
-    BULLET *const bullets = g_Bullets.bullets;
-    bullets[0].state = BULLET_FLYING;
-    bullets[0].pos = (VEC3) { 6.0f, 8.0f, 0.0f };
-    bullets[1].state = BULLET_FLYING;
-    bullets[1].pos = (VEC3) { 7.0f, 8.0f, 0.0f };
+    // Bullets fly at z 0.1; at the enemy's z, bullet 0 lies on the edge.
+    m_Enemy.move.pos.z = 0.1f;
+    BULLET_SHOOTER shooter;
+    Bullet_ResetShooter(&shooter);
+    shooter.columns = 1;
+    shooter.rows = 1;
+    shooter.aim = BULLET_AIM_FAN;
+    shooter.pos = (VEC3) { 6.0f, 8.0f, 0.0f };
+    Bullet_FirePattern(&shooter);
+    shooter.pos.x = 7.0f;
+    Bullet_FirePattern(&shooter);
+    const BULLET *const bullets = g_Bullets->bullets;
     M_Frames(1);
     CHECK_EQ_INT(bullets[0].state, BULLET_FREE);
     CHECK_EQ_INT(fake_Item.spawn_count, 1);

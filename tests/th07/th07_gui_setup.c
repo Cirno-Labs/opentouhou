@@ -152,9 +152,9 @@ void GuiSetup_Start(const int32_t stage)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage.state, 0, sizeof(fake_Stage.state));
-    memset(&g_Bullets, 0, sizeof(g_Bullets));
+    memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
-    g_Bullets.clear_item = ITEM_STAR;
+    fake_Bullets.clear_item = ITEM_STAR;
     g_GameSpeed = 1.0f;
     Sound_Reset();
 }

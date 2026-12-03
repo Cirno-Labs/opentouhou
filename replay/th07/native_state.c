@@ -168,7 +168,7 @@ void Th07Native_Sample(void *const context, uint32_t *const row)
     row[TH07_COLUMN_shot_count] = shot_count;
     row[TH07_COLUMN_shot_hash] = shot_hash;
 
-    const BULLET_MANAGER *const bullets = &g_Bullets;
+    const BULLET_MANAGER *const bullets = g_Bullets;
     uint32_t bullet_count;
     row[TH07_COLUMN_bullet_hash] = M_HashBullets(bullets, &bullet_count);
     row[TH07_COLUMN_bullet_count] = bullet_count;
