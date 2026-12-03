@@ -5,15 +5,12 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
-#include "stg/rng.h"
-
-static RNG m_Rng;
 
 // Sets vm up on a 64 x 16 sprite of a 256 x 64 texture.
 static void M_Setup(ANM_VM *const vm)
 {
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_LoadEmptyTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     const ANM_SPRITE sprite = {

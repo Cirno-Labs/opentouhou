@@ -198,7 +198,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     M_WriteData(case_name, tunes);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     memset(&g_Buttons, 0, sizeof(g_Buttons));

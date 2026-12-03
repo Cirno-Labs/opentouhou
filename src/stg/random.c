@@ -9,6 +9,11 @@ void Random_SetSeed(const uint16_t seed)
     m_Random.generated = 0;
 }
 
+void Random_RestoreSeed(const uint16_t seed)
+{
+    m_Random.seed = seed;
+}
+
 void Random_ResetGenerated(void)
 {
     m_Random.generated = 0;
@@ -22,8 +27,7 @@ uint16_t Random_U16(void)
     return m_Random.seed;
 }
 
-// Returns 32 random bits: the first Random_U16 gives the high half.
-static uint32_t M_U32(void)
+uint32_t Random_U32(void)
 {
     const uint32_t hi = Random_U16();
     const uint32_t lo = Random_U16();
@@ -32,7 +36,7 @@ static uint32_t M_U32(void)
 
 float Random_F32(void)
 {
-    return (float)M_U32() / 4294967296.0f;
+    return (float)Random_U32() / 4294967296.0f;
 }
 
 float Random_F32InRange(const float range)
@@ -47,5 +51,5 @@ uint16_t Random_U16InRange(const uint16_t range)
 
 uint32_t Random_U32InRange(const uint32_t range)
 {
-    return range != 0 ? M_U32() % range : 0;
+    return range != 0 ? Random_U32() % range : 0;
 }

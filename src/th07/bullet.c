@@ -15,7 +15,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <math.h>
@@ -189,19 +189,19 @@ static float M_Aim(
         angle += shooter->angle1;
         break;
     case BULLET_AIM_RANDOM_ANGLE:
-        angle = Rng_F32(&g_Rng) * (shooter->angle1 - shooter->angle2)
+        angle = Random_F32() * (shooter->angle1 - shooter->angle2)
             + shooter->angle2;
         break;
     case BULLET_AIM_RING_RANDOM_SPEED:
-        *speed = Rng_F32(&g_Rng) * (shooter->speed1 - shooter->speed2)
+        *speed = Random_F32() * (shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         angle += (float)col * MATH_TWO_PI / (float)shooter->columns;
         angle += (float)row * shooter->angle2 + shooter->angle1;
         break;
     case BULLET_AIM_RANDOM:
-        angle = Rng_F32(&g_Rng) * (shooter->angle1 - shooter->angle2)
+        angle = Random_F32() * (shooter->angle1 - shooter->angle2)
             + shooter->angle2;
-        *speed = Rng_F32(&g_Rng) * (shooter->speed1 - shooter->speed2)
+        *speed = Random_F32() * (shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         break;
     default:
@@ -1253,12 +1253,12 @@ void Bullet_Spin(const int32_t which)
         switch (bullet->color) {
         case 2:
         case 4:
-            angle = -MATH_PI / (Rng_F32(&g_Rng) * 60.0f + 180.0f);
+            angle = -MATH_PI / (Random_F32() * 60.0f + 180.0f);
             has_angle = true;
             break;
         case 6:
         case 8:
-            angle = MATH_PI / (Rng_F32(&g_Rng) * 60.0f + 180.0f);
+            angle = MATH_PI / (Random_F32() * 60.0f + 180.0f);
             has_angle = true;
             break;
         default:
@@ -1353,9 +1353,9 @@ void Bullet_DeflectOffLasers(const int32_t frame)
                 continue;
             }
             if (g_GameManager.run.difficulty < 2) {
-                bullet->speed *= Rng_F32(&g_Rng) * 0.3f + 0.7f;
+                bullet->speed *= Random_F32() * 0.3f + 0.7f;
             } else {
-                bullet->speed *= Rng_F32(&g_Rng) * 0.4f + 0.8f;
+                bullet->speed *= Random_F32() * 0.4f + 0.8f;
             }
             const float along =
                 nx * bullet->velocity.x + ny * bullet->velocity.y;

@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -22,7 +23,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <SDL3/SDL.h>
@@ -135,8 +136,8 @@ static void M_Prepare(
     M_WriteEtama(large_sprite, type1_end);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     g_GameSpeed = 1.0f;
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     fake_Scene.requested = SCENE_GAMEPLAY;
@@ -482,7 +483,7 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
         shooter.columns = 3;
         shooter.rows = 2;
         shooter.aim = (BULLET_AIM)aim;
-        RNG expected = g_Rng;
+        RANDOM expected = *g_Random;
         const int32_t first = g_Bullets->next_bullet;
         Bullet_FirePattern(&shooter);
         for (int32_t row = 0; row < 2; row++) {
@@ -490,10 +491,12 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
                 float angle = 0.0f;
                 float speed = 3.0f - (3.0f - 1.0f) * (float)row / 2.0f;
                 if (aim != BULLET_AIM_RING_RANDOM_SPEED) {
-                    angle = Rng_F32(&expected) * (1.5f - -0.5f) + -0.5f;
+                    angle =
+                        RandomReference_F32(&expected) * (1.5f - -0.5f) + -0.5f;
                 }
                 if (aim != BULLET_AIM_RANDOM_ANGLE) {
-                    speed = Rng_F32(&expected) * (3.0f - 1.0f) + 1.0f;
+                    speed =
+                        RandomReference_F32(&expected) * (3.0f - 1.0f) + 1.0f;
                 }
                 if (aim == BULLET_AIM_RING_RANDOM_SPEED) {
                     angle += (float)col * MATH_TWO_PI / 3.0f;
@@ -505,8 +508,8 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
                 CHECK(bullet->speed == speed);
             }
         }
-        CHECK(g_Rng.seed == expected.seed);
-        CHECK_EQ_INT(g_Rng.generated, expected.generated);
+        CHECK(g_Random->seed == expected.seed);
+        CHECK_EQ_INT(g_Random->generated, expected.generated);
     }
     M_Teardown();
 }
@@ -538,16 +541,16 @@ TEST(a_full_pool_stops_the_pattern)
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
     shooter.columns = BULLET_COUNT + 1;
     shooter.aim = BULLET_AIM_RANDOM_ANGLE;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     Bullet_FirePattern(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        Rng_F32(&expected);
+        RandomReference_F32(&expected);
     }
-    CHECK_EQ_INT(g_Rng.generated, expected.generated);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
     CHECK_EQ_INT(M_CountBullets(), BULLET_COUNT);
     CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_Rng.generated, expected.generated);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
     CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     M_Teardown();
 }

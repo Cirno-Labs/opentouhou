@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th07/anm.h"
 #include "th07/game.h"
@@ -6,7 +7,7 @@
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -22,15 +23,14 @@
 #define M_MAX_INSTRS 32
 #define M_SCRIPT 5
 
-static RNG m_Rng;
 static ANM_INSTR m_Instrs[M_MAX_INSTRS];
 static ANM_SCRIPT m_Script;
 
 static void M_Setup(void)
 {
     g_GameSpeed = 1.0f;
-    Rng_SetSeed(&m_Rng, 4);
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Random_SetSeed(4);
+    Anm_Init(&g_HeapAllocator);
     ANM_SPRITE sprite = {
         .slot = 0,
         .x0 = 32.0f,
@@ -255,10 +255,10 @@ TEST(float_arithmetic)
 TEST(rand_draws_from_the_rng_in_order)
 {
     M_Setup();
-    RNG expected = m_Rng;
-    const uint32_t first = Rng_U32InRange(&expected, 1000);
-    const float second = Rng_F32InRange(&expected, 2.5f);
-    const uint32_t third = Rng_U32InRange(&expected, 7);
+    RANDOM expected = *g_Random;
+    const uint32_t first = RandomReference_U32InRange(&expected, 1000);
+    const float second = RandomReference_F32InRange(&expected, 2.5f);
+    const uint32_t third = RandomReference_U32InRange(&expected, 7);
     ANM_VM vm;
     START(
         &vm, INSTR(59, 0, 1, I(10000), I(1000)),
@@ -267,7 +267,7 @@ TEST(rand_draws_from_the_rng_in_order)
     CHECK_EQ_INT(vm.int_vars[0], (int32_t)first);
     CHECK(vm.float_vars[0] == second);
     CHECK_EQ_INT(vm.int_vars[2], (int32_t)third);
-    CHECK_EQ_INT(m_Rng.generated, expected.generated);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
     Anm_Shutdown();
 }
 

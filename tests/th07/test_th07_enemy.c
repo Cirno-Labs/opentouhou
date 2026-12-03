@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -20,7 +21,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <SDL3/SDL.h>
@@ -129,8 +130,8 @@ static void M_SetUp(const char *const case_name)
     Mem_Free(data);
     M_WriteAnm();
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, M_SEED);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(M_SEED);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
@@ -191,10 +192,10 @@ TEST(register_loads_the_stage_sprites_and_draws_the_drops)
 {
     M_SetUp("register");
     CHECK(Anm_GetSpriteEntry(M_SPRITE) != nullptr);
-    RNG rng;
-    Rng_SetSeed(&rng, M_SEED);
-    const uint16_t counter = Rng_U16InRange(&rng, 3);
-    const uint16_t index = Rng_U16InRange(&rng, 8);
+    RANDOM rng;
+    RandomReference_SetSeed(&rng, M_SEED);
+    const uint16_t counter = RandomReference_U16InRange(&rng, 3);
+    const uint16_t index = RandomReference_U16InRange(&rng, 8);
     CHECK_EQ_INT(g_Enemies->drops.counter, counter);
     CHECK_EQ_INT(g_Enemies->drops.index, index);
     CHECK(g_AsciiText->boss_markers[3].pos.x == -999.0f);
@@ -303,9 +304,9 @@ TEST(timeline_random_spawns_draw_each_axis_at_or_below_minus_990)
     };
     fake_EclFile.timelines[0] = timeline;
     fake_EclFile.timeline_count = 1;
-    RNG rng = g_Rng;
-    const float x = Rng_F32InRange(&rng, 368.0f);
-    const float z = Rng_F32InRange(&rng, 800.0f);
+    RANDOM rng = *g_Random;
+    const float x = RandomReference_F32InRange(&rng, 368.0f);
+    const float z = RandomReference_F32InRange(&rng, 800.0f);
     M_Frame();
     const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK(enemy->move.prev_pos.x == x);
@@ -368,14 +369,14 @@ TEST(timeline_starts_dialogue_sets_power_and_interrupts_a_boss)
     static ENEMY boss;
     Enemy_AssignBoss(1, &boss);
     fake_GuiState.boss.present = true;
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     GameManager_DrawChecksumKeys();
-    const uint16_t seed = g_Rng.seed;
-    g_Rng = rng;
+    const uint16_t seed = g_Random->seed;
+    Random_RestoreSeed(rng.seed);
     M_Frame();
     CHECK_EQ_INT(fake_Gui.msg_started, 22);
     CHECK(g_GameManager.player.power == 64.0f);
-    CHECK_EQ_INT(g_Rng.seed, seed);
+    CHECK_EQ_INT(g_Random->seed, seed);
     CHECK_EQ_INT(boss.script.pending_interrupt, 5);
     CHECK_EQ_INT(fake_Ecl.start_count, 0);
     M_TearDown();

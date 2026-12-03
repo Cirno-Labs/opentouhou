@@ -13,6 +13,7 @@
 #include "core/vfs.h"
 #include "shell/game.h"
 #include "stg/lzss.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <stdio.h>
@@ -910,8 +911,8 @@ void Saves_SaveScoreLists(
         .last_name = last_name,
         .play_stats = &gm->records.play_stats,
     };
-    const uint8_t key = (uint8_t)Rng_U16InRange(&g_Rng, 256);
-    const uint8_t random = (uint8_t)Rng_U16InRange(&g_Rng, 256);
+    const uint8_t key = (uint8_t)Random_U16InRange(256);
+    const uint8_t random = (uint8_t)Random_U16InRange(256);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     Saves_WriteScoreFile(

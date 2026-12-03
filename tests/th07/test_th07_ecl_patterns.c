@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_play_setup.h"
@@ -18,7 +19,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -326,9 +327,9 @@ TEST(warp_to_boss_takes_its_position_velocity_and_angle)
     M_TearDown();
 }
 
-static float M_SpinAngle(RNG *const rng, const float sign)
+static float M_SpinAngle(RANDOM *const rng, const float sign)
 {
-    return sign * MATH_PI / (Rng_F32(rng) * 60.0f + 180.0f);
+    return sign * MATH_PI / (RandomReference_F32(rng) * 60.0f + 180.0f);
 }
 
 TEST(spin_bullets_curves_each_unturned_bullet_by_its_color)
@@ -352,7 +353,7 @@ TEST(spin_bullets_curves_each_unturned_bullet_by_its_color)
     const BULLET *const blue = M_AddBullet(1, 6, pos, 2.0f);
     // Keeps the angle of the bullet before it.
     const BULLET *const other = M_AddBullet(2, 3, pos, 2.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_SPIN_BULLETS, 0);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
     CHECK(M_ScreenIs(0, FAKE_SHAKE, 30, 12, 0));
@@ -371,7 +372,7 @@ TEST(spin_bullets_curves_each_unturned_bullet_by_its_color)
     CHECK(M_SameCommand(&turned->commands[0], turn));
     CHECK_EQ_INT(fading->state, BULLET_FADING);
     CHECK_EQ_INT(fading->pattern_state, 0);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_TearDown();
 }
 
@@ -380,7 +381,7 @@ TEST(spin_bullets_on_lunatic_curves_longer)
     M_SetUp("spin_lunatic");
     g_GameManager.run.difficulty = 3;
     const BULLET *const bullet = M_AddBullet(0, 8, (VEC3) {}, 2.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_SPIN_BULLETS, 0);
     CHECK(M_CommandIs(
         &bullet->commands[0], BULLET_FLAG_CURVE, 240, 1.0f / 190.0f,
@@ -411,7 +412,7 @@ TEST(fans_from_near_bullets_replace_the_near_red_bullets)
         M_AddBullet(1, 2, (VEC3) { 200.0f, 180.0f, 0.0f }, 1.0f);
     const BULLET *const blue =
         M_AddBullet(2, 6, (VEC3) { 100.0f, 110.0f, 0.0f }, 1.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_FANS_FROM_NEAR_BULLETS, 0);
     CHECK(M_ScreenIs(0, FAKE_SHAKE, 32, 12, 0));
     CHECK(M_ScreenIs(1, FAKE_FLASH, 4, 1, COLOR_ARGB(0x80, 0xcf, 0xcf, 0xff)));
@@ -419,7 +420,7 @@ TEST(fans_from_near_bullets_replace_the_near_red_bullets)
     CHECK_EQ_INT(far->state, BULLET_FLYING);
     CHECK_EQ_INT(blue->state, BULLET_FLYING);
     CHECK_EQ_INT(M_FiredCount(), 2);
-    const float accel = Rng_F32InRange(&expected, 0.005f) + 0.013f;
+    const float accel = RandomReference_F32InRange(&expected, 0.005f) + 0.013f;
     for (int32_t i = 0; i < 2; i++) {
         const BULLET *const fired = M_Fired(i);
         CHECK_EQ_INT(fired->color, 6);
@@ -456,11 +457,11 @@ TEST(nop_does_nothing)
 {
     M_SetUp("nop");
     const BULLET *const bullet = M_AddBullet(0, 2, (VEC3) {}, 1.0f);
-    const RNG expected = g_Rng;
+    const RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_NOP, 0);
     CHECK_EQ_INT(bullet->state, BULLET_FLYING);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 0);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_TearDown();
 }
 
@@ -648,9 +649,9 @@ TEST(deflect_off_lasers_sends_bullets_along_its_normal)
         1, 3, (VEC3) { 200.0f, 90.0f, 0.0f }, 2.0f, -MATH_QUARTER_PI);
     const BULLET *const outside =
         M_AddBullet(2, 3, (VEC3) { 200.0f, 116.0f, 0.0f }, 2.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_DEFLECT_OFF_LASERS, 0);
-    const float speed = 2.0f * (Rng_F32(&expected) * 0.3f + 0.7f);
+    const float speed = 2.0f * (RandomReference_F32(&expected) * 0.3f + 0.7f);
     CHECK(bullet->speed == speed);
     const float angle = X87_Atan2(1.0f, -0.0f);
     CHECK(bullet->angle == angle);
@@ -659,10 +660,10 @@ TEST(deflect_off_lasers_sends_bullets_along_its_normal)
     CHECK_EQ_INT(bullet->pattern_state, -1);
     CHECK_EQ_INT(
         bullet->sprites.flying.sprite, g_Bullets->types[5].flying.sprite + 3);
-    Rng_F32(&expected);
+    RandomReference_F32(&expected);
     CHECK(up->angle == X87_Atan2(-1.0f, 0.0f));
     CHECK_EQ_INT(outside->pattern_state, 0);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Run(ECL_FUNC_DEFLECT_OFF_LASERS, 0);
     CHECK(bullet->speed == speed);
     M_TearDown();
@@ -677,13 +678,14 @@ TEST(deflect_off_lasers_on_hard_marks_the_laser)
     }
     const BULLET *const bullet =
         M_AddAngled(0, 3, (VEC3) { 200.0f, 100.0f, 0.0f }, 2.0f, MATH_HALF_PI);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     m_Enemy.callbacks.timer.current = 4;
     M_Run(ECL_FUNC_DEFLECT_OFF_LASERS, 0);
     // Of lasers 0 to 3, only laser 1 matches frame 4.
     CHECK_EQ_INT(bullet->pattern_state, 2);
-    CHECK(bullet->speed == 2.0f * (Rng_F32(&expected) * 0.4f + 0.8f));
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK(
+        bullet->speed == 2.0f * (RandomReference_F32(&expected) * 0.4f + 0.8f));
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     m_Enemy.callbacks.timer.current = 0;
     M_Run(ECL_FUNC_DEFLECT_OFF_LASERS, 0);
     CHECK_EQ_INT(bullet->pattern_state, 4);
@@ -738,20 +740,23 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
 // with the colors of the three small types and the turn, as pattern
 // functions 12 and 21 do.
 static void M_CheckBurst(
-    RNG *const expected, const int32_t first, const VEC3 source,
+    RANDOM *const expected, const int32_t first, const VEC3 source,
     const int32_t count, const int16_t colors[3], const bool alternate,
     const int32_t arg)
 {
     static const int16_t types[3] = { 0, 3, 7 };
     for (int32_t j = 0; j < count; j++) {
         const BULLET *const fired = M_Fired(first + j);
-        const float x = source.x + (Rng_F32(expected) * 32.0f - 16.0f);
-        const float y = source.y + (Rng_F32(expected) * 32.0f - 16.0f);
-        const uint16_t pick = Rng_U16InRange(expected, 3);
+        const float x =
+            source.x + (RandomReference_F32(expected) * 32.0f - 16.0f);
+        const float y =
+            source.y + (RandomReference_F32(expected) * 32.0f - 16.0f);
+        const uint16_t pick = RandomReference_U16InRange(expected, 3);
         const float angle = arg == 0
-            ? Rng_F32(expected) * 4.712389f - MATH_HALF_PI
-            : Angle_AddNormalize(Rng_F32(expected) * 4.712389f, 0.7853982f);
-        const float turn = Rng_F32(expected) * 0.008f + 0.01f;
+            ? RandomReference_F32(expected) * 4.712389f - MATH_HALF_PI
+            : Angle_AddNormalize(
+                  RandomReference_F32(expected) * 4.712389f, 0.7853982f);
+        const float turn = RandomReference_F32(expected) * 0.008f + 0.01f;
         const bool spawn = alternate && (j & 1) != 0;
         CHECK_EQ_INT(fired->color, colors[pick]);
         CHECK_EQ_INT(
@@ -782,7 +787,7 @@ TEST(burst_tall_bullets_bursts_those_near_the_enemy)
     const BULLET *const far = M_AddTall(1, 0, (VEC3) { 0.0f, 165.0f, 0.0f });
     const BULLET *const edge =
         M_AddHigh(2, 0, (VEC3) { 0.0f, 100.0f, 0.0f }, 48.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_BURST_TALL_BULLETS, 0);
     CHECK(M_ScreenIs(0, FAKE_FLASH, 8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
     CHECK_EQ_INT(near->state, BULLET_FREE);
@@ -790,7 +795,7 @@ TEST(burst_tall_bullets_bursts_those_near_the_enemy)
     CHECK_EQ_INT(edge->state, BULLET_FLYING);
     CHECK_EQ_INT(M_FiredCount(), 10);
     M_CheckBurst(&expected, 0, pos, 10, colors, true, 0);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_TearDown();
 }
 
@@ -807,7 +812,7 @@ TEST(burst_tall_bullets_counts_and_reach_by_difficulty)
         M_AddTall(0, 0, pos);
         const BULLET *const far =
             M_AddTall(1, 0, (VEC3) { 0.0f, 150.0f, 0.0f });
-        RNG expected = g_Rng;
+        RANDOM expected = *g_Random;
         M_Run(ECL_FUNC_BURST_TALL_BULLETS, 1);
         CHECK_EQ_INT(
             M_FiredCount(), counts[difficulty] * (difficulty < 2 ? 2 : 1));
@@ -981,7 +986,7 @@ TEST(burst_tall_bullets_fixed_fires_15_by_reach)
     m_Enemy.move.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
     const VEC3 pos = { 0.0f, 279.0f, 0.0f };
     const BULLET *const near = M_AddTall(0, 0, pos);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_BURST_TALL_BULLETS_FIXED, 0);
     CHECK(M_ScreenIs(0, FAKE_FLASH, 8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff)));
     CHECK_EQ_INT(near->state, BULLET_FREE);
@@ -1018,11 +1023,11 @@ TEST(fire_from_tall_bullets_skips_every_third_frame)
     m_Enemy.callbacks.timer.current = 3;
     M_Run(ECL_FUNC_FIRE_FROM_TALL_BULLETS, 0);
     CHECK_EQ_INT(M_FiredCount(), 0);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     m_Enemy.callbacks.timer.current = 4;
     M_Run(ECL_FUNC_FIRE_FROM_TALL_BULLETS, 0);
     CHECK_EQ_INT(M_FiredCount(), 4);
-    const float angle = Rng_F32(&expected) * MATH_TWO_PI - MATH_PI;
+    const float angle = RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI;
     CHECK(M_Fired(0)->angle == Angle_AddNormalize(angle, 0.0f));
     CHECK_EQ_INT(M_Fired(0)->color, 6);
     CHECK_EQ_INT(M_Fired(2)->color, 2);

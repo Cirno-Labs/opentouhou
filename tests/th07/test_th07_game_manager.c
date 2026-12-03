@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/game.h"
@@ -5,7 +6,7 @@
 #include "th07/gui.h"
 #include "th07/player.h"
 
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <math.h>
 #include <string.h>
@@ -142,13 +143,13 @@ TEST(each_add_takes_two_checksum_numbers)
     };
     for (size_t i = 0; i < sizeof(adds) / sizeof(adds[0]); i++) {
         M_Setup();
-        Rng_SetSeed(&g_Rng, 0x1234);
-        RNG expected = g_Rng;
-        Rng_U32InRange(&expected, 100000);
-        Rng_U32InRange(&expected, 100000);
+        Random_SetSeed(0x1234);
+        RANDOM expected = *g_Random;
+        RandomReference_U32InRange(&expected, 100000);
+        RandomReference_U32InRange(&expected, 100000);
         adds[i](3);
-        CHECK_EQ_INT(g_Rng.seed, expected.seed);
-        CHECK_EQ_INT(g_Rng.generated, 4);
+        CHECK_EQ_INT(g_Random->seed, expected.seed);
+        CHECK_EQ_INT(g_Random->generated, 4);
     }
     M_Setup();
     GameManager_AddLives(2);

@@ -137,7 +137,7 @@ static RESULT M_Setup(
     M_BuildStd(&std, script, count, instance_object);
     Th07Data_WriteFile(m_Directory, "data/stage1.std", std.bytes, std.size);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Anm_ResetColorModulation();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));

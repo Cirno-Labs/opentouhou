@@ -10,6 +10,7 @@
 #include "th07/scene.h"
 
 #include "core/base/utils.h"
+#include "stg/random.h"
 
 static uint32_t M_HashShots(const PLAYER *player, uint32_t *count)
 {
@@ -155,8 +156,8 @@ void Th07Native_Sample(void *const context, uint32_t *const row)
     }
     row[TH07_COLUMN_rank] = (uint32_t)game->rank.value;
     row[TH07_COLUMN_sub_rank] = (uint32_t)game->rank.sub;
-    row[TH07_COLUMN_rng_seed] = g_Rng.seed;
-    row[TH07_COLUMN_rng_generated] = (uint32_t)g_Rng.generated;
+    row[TH07_COLUMN_rng_seed] = g_Random->seed;
+    row[TH07_COLUMN_rng_generated] = (uint32_t)g_Random->generated;
 
     const PLAYER *const player = &g_Player;
     uint32_t shot_count;

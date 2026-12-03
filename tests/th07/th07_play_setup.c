@@ -21,7 +21,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -99,8 +99,8 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     M_WriteOneSprite("data/eff01.anm");
     M_WriteOneSprite("data/stg1enm.anm");
     ASSERT(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, seed);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(seed);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;

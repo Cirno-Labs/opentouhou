@@ -20,6 +20,7 @@
 #include "core/vfs.h"
 #include "shell/game.h"
 #include "stg/note.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 #include "stg/translation.h"
 
@@ -86,7 +87,7 @@ static RESULT M_Init(void)
         .settings = g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);
-    Rng_SetSeed(&g_Rng, start.rng_seed);
+    Random_SetSeed(start.rng_seed);
     g_Settings = start.settings;
     return OK;
 }

@@ -11,7 +11,7 @@
 #define PLAY_SETUP_SPRITE_32 0x220
 #define PLAY_SETUP_SPRITE_64 0x230
 
-// Writes and opens the data directory of case_name, seeds g_Rng with seed,
+// Writes and opens the data directory of case_name, seeds g_Random with seed,
 // resets the game state and registers the bullets, effects and enemies.
 // etama.anm holds 16 sprites each 8, 16, 32 and 64 high; the flying
 // scripts of types 0, 1 to 6, 7 to 9 and 10 show the first sprite of each

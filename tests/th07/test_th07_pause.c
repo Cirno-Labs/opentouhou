@@ -14,7 +14,7 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -30,7 +30,6 @@
 #define M_QUIT 0x200
 #define M_RETRY 0x4000
 
-static RNG m_Rng;
 // Keeps the number of the last interrupt in int_vars[0].
 static ANM_INSTR m_Instrs[] = {
     INSTR(3, 0, I(0)),
@@ -57,7 +56,7 @@ static void M_Setup(void)
     g_FakeShell.wall_clock = 5000;
     Sound_Reset();
     g_GameSpeed = 1.0f;
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Anm_Init(&g_HeapAllocator);
     const ANM_SPRITE sprite = {
         .x1 = 16.0f,
         .y1 = 8.0f,
@@ -492,7 +491,7 @@ TEST(continue_resets_the_run_and_counts_the_continue)
     gm->cherry.value = 40000;
     gm->records.play_stats.counts[6].continues = 999999;
     g_Player.shot_type.bombs = 3.0f;
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     menu->state = 1;
     menu->state_frames = 4;
     M_Press(M_SHOOT);
@@ -510,7 +509,7 @@ TEST(continue_resets_the_run_and_counts_the_continue)
     CHECK_EQ_INT(gm->score.step, 0);
     CHECK(gm->player.lives == 4.0f);
     CHECK(gm->player.bombs == 3.0f);
-    CHECK_EQ_INT(g_Rng.generated - generated, 8);
+    CHECK_EQ_INT(g_Random->generated - generated, 8);
     CHECK_EQ_INT(gm->player.graze, 0);
     CHECK_EQ_INT(gm->player.point_items, 0);
     CHECK_EQ_INT(gm->player.point_items_total, 0);

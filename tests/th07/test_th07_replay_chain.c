@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/replay_lzss_literals.h"
@@ -15,6 +16,7 @@
 #include "core/base/utils.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <stdio.h>
@@ -205,7 +207,7 @@ static void M_SetUp(const int32_t stage)
     g_GameManager.mode.playing = true;
     g_GameManager.mode.in_replay = true;
     g_GameManager.cherry.offset = M_CHERRY_OFFSET;
-    Rng_SetSeed(&g_Rng, 0x4321);
+    Random_SetSeed(0x4321);
 }
 
 static void M_Observer(const int16_t priority)
@@ -446,9 +448,9 @@ TEST(restoring_a_stage_takes_its_state_and_the_replay_config)
     CHECK_EQ_INT(gm->player.graze_total, 1005);
     CHECK_EQ_INT(gm->player.extends, 2);
     CHECK_EQ_INT(gm->player.next_extend_items, 16);
-    CHECK_EQ_INT(g_Rng.seed, 0xab01);
+    CHECK_EQ_INT(g_Random->seed, 0xab01);
     // The seed keeps the count of the two checksum key draws.
-    CHECK_EQ_INT(g_Rng.generated, 8);
+    CHECK_EQ_INT(g_Random->generated, 8);
     CHECK(gm->player.power == 101.0f);
     CHECK(gm->player.lives == 3.0f);
     CHECK(gm->player.bombs == 2.0f);
@@ -566,7 +568,7 @@ TEST(phantasm_plays_slot_7)
     M_SPEC spec = { .difficulty = 5 };
     M_Frames(&spec.slots[7], 0x70, 4);
     M_Play(&spec);
-    CHECK_EQ_INT(g_Rng.seed, 0xab07);
+    CHECK_EQ_INT(g_Random->seed, 0xab07);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x70);
     M_TearDown();
@@ -608,7 +610,7 @@ TEST(next_stage_restores_its_slot_and_starts_its_frames_again)
     g_Buttons.play_word = 0x12;
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(g_Buttons.play_word, 0);
-    CHECK_EQ_INT(g_Rng.seed, 0xab02);
+    CHECK_EQ_INT(g_Random->seed, 0xab02);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x20);
     CHECK_EQ_INT(g_Buttons.previous_play_word, 0);
@@ -698,10 +700,10 @@ TEST(recording_marks_and_clears_a_pause_request_at_6)
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     g_GameManager.mode.pause_requested = true;
     g_GameManager.mode.playing = false;
-    Rng_U16(&g_Rng);
+    Random_U16();
     M_Calcs(1);
     CHECK(!g_GameManager.mode.pause_requested);
-    CHECK_EQ_INT(g_Rng.generated, 0);
+    CHECK_EQ_INT(g_Random->generated, 0);
     M_TearDown();
 }
 
@@ -732,7 +734,7 @@ TEST(marking_an_event_without_a_recording_does_nothing)
 // Plays a replay of difficulty with frames in slot, then resaves it with
 // a changed score. Sets *before to the RNG as the resave starts.
 static void M_PlayAndResave(
-    const uint8_t difficulty, const int32_t slot, RNG *const before)
+    const uint8_t difficulty, const int32_t slot, RANDOM *const before)
 {
     M_SPEC spec = { .difficulty = difficulty };
     M_Frames(&spec.slots[slot], 0x10, 4);
@@ -743,20 +745,20 @@ static void M_PlayAndResave(
         "%s", M_PATH);
     g_GameManager.score.value = 7777;
     g_GameManager.score.shown = 7770;
-    *before = g_Rng;
+    *before = *g_Random;
     Replay_ResaveIfScoreChanged();
 }
 
 TEST(resave_writes_the_new_scores_with_three_new_keys)
 {
     M_SetUp(8);
-    RNG rng;
+    RANDOM rng;
     M_PlayAndResave(5, 7, &rng);
     uint8_t random[3];
-    random[0] = (uint8_t)(Rng_U16InRange(&rng, 128) + 64);
-    random[1] = (uint8_t)Rng_U16InRange(&rng, 256);
-    random[2] = (uint8_t)Rng_U16InRange(&rng, 256);
-    CHECK(memcmp(&g_Rng, &rng, sizeof(rng)) == 0);
+    random[0] = (uint8_t)(RandomReference_U16InRange(&rng, 128) + 64);
+    random[1] = (uint8_t)RandomReference_U16InRange(&rng, 256);
+    random[2] = (uint8_t)RandomReference_U16InRange(&rng, 256);
+    CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK_EQ_INT(m_Resaves, 1);
     CHECK_EQ_INT(m_Resaved[0xd], random[0]);
     CHECK_EQ_INT(m_Resaved[0xc], random[2]);
@@ -789,10 +791,10 @@ TEST(resave_does_nothing_while_the_score_is_unchanged)
     M_SPEC spec = { .difficulty = 5 };
     M_Frames(&spec.slots[7], 0x10, 4);
     M_Play(&spec);
-    const RNG rng = g_Rng;
+    const RANDOM rng = *g_Random;
     Replay_ResaveIfScoreChanged();
     CHECK_EQ_INT(m_Resaves, 0);
-    CHECK(memcmp(&g_Rng, &rng, sizeof(rng)) == 0);
+    CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK(Replay_HasStage(7));
     M_TearDown();
 }
@@ -801,10 +803,10 @@ TEST(the_replay_fix_keeps_the_source_recording_when_playback_ends)
 {
     M_SetUp(8);
     g_Settings.fix_replay_desync = true;
-    RNG rng;
+    RANDOM rng;
     M_PlayAndResave(5, 7, &rng);
     CHECK_EQ_INT(m_Resaves, 0);
-    CHECK(memcmp(&g_Rng, &rng, sizeof(rng)) == 0);
+    CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK(!Replay_HasStage(7));
     M_TearDown();
 }
@@ -812,10 +814,10 @@ TEST(the_replay_fix_keeps_the_source_recording_when_playback_ends)
 TEST(resave_of_another_config_ends_playback_without_a_write)
 {
     M_SetUp(3);
-    RNG rng;
+    RANDOM rng;
     M_PlayAndResave(1, 3, &rng);
     CHECK_EQ_INT(m_Resaves, 0);
-    CHECK(memcmp(&g_Rng, &rng, sizeof(rng)) == 0);
+    CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK(!Replay_HasStage(3));
     M_TearDown();
 }
@@ -824,7 +826,7 @@ TEST(resave_ignores_the_config_in_practice_extra_and_phantasm)
 {
     M_SetUp(3);
     g_GameManager.mode.in_practice = true;
-    RNG rng;
+    RANDOM rng;
     M_PlayAndResave(1, 3, &rng);
     CHECK_EQ_INT(m_Resaves, 1);
     M_TearDown();
@@ -857,12 +859,12 @@ static const REPLAY_SAVE_INFO m_SaveInfo = {
 TEST(save_writes_the_recording_with_its_name_and_three_new_keys)
 {
     M_Record(3, false);
-    RNG rng = g_Rng;
-    Rng_U16InRange(&rng, 128);
-    Rng_U16InRange(&rng, 256);
-    Rng_U16InRange(&rng, 256);
+    RANDOM rng = *g_Random;
+    RandomReference_U16InRange(&rng, 128);
+    RandomReference_U16InRange(&rng, 256);
+    RandomReference_U16InRange(&rng, 256);
     Replay_Save(M_PATH, &m_SaveInfo);
-    CHECK(memcmp(&g_Rng, &rng, sizeof(rng)) == 0);
+    CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK_EQ_INT(m_Resaves, 1);
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
@@ -997,10 +999,10 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
 TEST(save_of_a_slow_mode_recording_or_a_playback_writes_nothing)
 {
     M_Record(3, true);
-    const RNG rng = g_Rng;
+    const RANDOM rng = *g_Random;
     Replay_Save(M_PATH, &m_SaveInfo);
     CHECK_EQ_INT(m_Resaves, 0);
-    CHECK(memcmp(&g_Rng, &rng, sizeof(rng)) == 0);
+    CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     M_TearDown();
     M_SetUp(3);
     M_SPEC spec = { .difficulty = 1 };

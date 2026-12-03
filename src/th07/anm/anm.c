@@ -13,6 +13,7 @@
 #include "shell/game.h"
 #include "stg/angle.h"
 #include "stg/note.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <string.h>
@@ -131,7 +132,6 @@ typedef struct {
 
 static M_STATE *m_State;
 static const ALLOCATOR *m_Allocator;
-static RNG *m_Rng;
 static uint32_t m_PresentationGeneration;
 
 static int32_t M_JumpArg(const int16_t opcode)
@@ -436,10 +436,9 @@ void Anm_SetSpriteEntry(const int32_t index, const ANM_SPRITE *const sprite)
     }
 }
 
-void Anm_Init(const ALLOCATOR *const allocator, RNG *const rng)
+void Anm_Init(const ALLOCATOR *const allocator)
 {
     m_Allocator = allocator;
-    m_Rng = rng;
     m_State = Allocator_AllocZ(allocator, sizeof(M_STATE));
     for (int32_t i = 0; i < ANM_SPRITE_COUNT; i++) {
         m_State->sprites[i].slot = -1;
@@ -1082,11 +1081,10 @@ static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
         break;
     case M_OP_RAND_INT:
         *M_IntVar(vm, instr, 0) =
-            (int32_t)Rng_U32InRange(m_Rng, (uint32_t)M_Int(vm, instr, 1));
+            (int32_t)Random_U32InRange((uint32_t)M_Int(vm, instr, 1));
         break;
     case M_OP_RAND_FLOAT:
-        *M_FloatVar(vm, instr, 0) =
-            Rng_F32InRange(m_Rng, M_Float(vm, instr, 1));
+        *M_FloatVar(vm, instr, 0) = Random_F32InRange(M_Float(vm, instr, 1));
         break;
     case M_OP_SIN:
         *M_FloatVar(vm, instr, 0) = X87_Sin(M_Float(vm, instr, 1));

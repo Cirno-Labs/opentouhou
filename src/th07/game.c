@@ -11,14 +11,13 @@
 #include "shell/game.h"
 #include "stg/note.h"
 
-RNG g_Rng;
 float g_GameSpeed = 1.0f;
 BUTTONS_SAMPLE g_Input;
 
 RESULT Game_Init(void)
 {
     Gfx_SetPersistentScreen(true);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     g_GameSpeed = 1.0f;
     MUST(Scene_Register());

@@ -6,7 +6,7 @@ test(
     'test_bot.c',
     '../../replay/bot/bot.c',
     implicit_include_directories: false,
-    link_with: [stg_rng_lib, core_ini_lib, core_io_lib, core_base_lib],
+    link_with: [core_ini_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3, cc_libm],
   ),
   suite: 'unit',

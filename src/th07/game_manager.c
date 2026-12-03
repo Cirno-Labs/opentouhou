@@ -21,6 +21,7 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/math/x87.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -156,10 +157,10 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
 {
     // The original allocates a block of random size, then fills its
     // checksum keys.
-    Rng_U32InRange(&g_Rng, 0xffff);
-    gm->cherry.offset = (int32_t)Rng_U32InRange(&g_Rng, 100000) + 6543;
+    Random_U32InRange(0xffff);
+    gm->cherry.offset = (int32_t)Random_U32InRange(100000) + 6543;
     for (int32_t i = 0; i < 29; i++) {
-        Rng_U32InRange(&g_Rng, 100000);
+        Random_U32InRange(100000);
     }
     gm->run.start_lives = (uint8_t)g_Settings.lives;
     gm->run.score_disabled = g_Settings.slowdown;
@@ -256,11 +257,11 @@ static RESULT M_Added(void *const arg)
             Replay_Register(REPLAY_PLAY, gm->mode.replay_path),
             LOG_LEVEL_ERROR);
         // The draws count in generated, but the seed goes back.
-        const uint16_t seed = g_Rng.seed;
+        const uint16_t seed = g_Random->seed;
         GameManager_DrawChecksumKeys();
-        g_Rng.seed = seed;
+        Random_RestoreSeed(seed);
     }
-    gm->run.rng_seed = g_Rng.seed;
+    gm->run.rng_seed = g_Random->seed;
     MUST(Stage_Register(), "stage background");
     MUST(Bullet_Register(), "bullets");
     MUST(Enemy_Register(), "enemies");
@@ -555,17 +556,17 @@ void GameManager_AddScore(const int32_t points)
 
 void GameManager_DrawChecksumKeys(void)
 {
-    Rng_U32InRange(&g_Rng, 100000);
-    Rng_U32InRange(&g_Rng, 100000);
+    Random_U32InRange(100000);
+    Random_U32InRange(100000);
 }
 
 void GameManager_DrawLifeChecksumKeys(void)
 {
     for (int32_t i = 0; i < 5; i++) {
-        Rng_U32InRange(&g_Rng, 100000);
+        Random_U32InRange(100000);
     }
     for (int32_t i = 0; i < 3; i++) {
-        Rng_F32(&g_Rng);
+        Random_F32();
     }
 }
 

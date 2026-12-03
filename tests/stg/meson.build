@@ -90,17 +90,6 @@ test(
 )
 
 test(
-  'stg/rng',
-  executable(
-    'test_rng',
-    'test_rng.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, stg_rng_lib],
-  ),
-  suite: 'unit',
-)
-
-test(
   'stg/wave',
   executable(
     'test_stg_wave',

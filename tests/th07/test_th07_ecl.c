@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_data.h"
@@ -22,7 +23,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <SDL3/SDL.h>
@@ -629,11 +630,14 @@ TEST(operands_draw_random_values)
     M_INSTR(0, 0, 4, 1, 10030, 100);
     M_INSTR(0, 0, 4, 3, 10001, 10056);
     M_Start();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frames(1);
-    CHECK_EQ_INT(M_Ints()[0], (int32_t)Rng_U32(&expected));
-    CHECK(M_Floats()[0] == Rng_F32(&expected) * 6.2831855f - 3.1415927f);
-    CHECK_EQ_INT(M_Ints()[1], (int32_t)Rng_U32InRange(&expected, 10) + 100);
+    CHECK_EQ_INT(M_Ints()[0], (int32_t)RandomReference_U32(&expected));
+    CHECK(
+        M_Floats()[0]
+        == RandomReference_F32(&expected) * 6.2831855f - 3.1415927f);
+    CHECK_EQ_INT(
+        M_Ints()[1], (int32_t)RandomReference_U32InRange(&expected, 10) + 100);
     M_TearDown();
 }
 
@@ -823,10 +827,10 @@ TEST(interval_grows_at_rank_0_and_starts_at_a_random_phase)
     M_INSTR(0, 1, 73, 0, 0);
     M_Start();
     g_GameManager.rank.value = 0;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.interval, 120);
-    const int32_t phase = (int32_t)Rng_U32InRange(&expected, 120);
+    const int32_t phase = (int32_t)RandomReference_U32InRange(&expected, 120);
     CHECK_EQ_INT(m_Enemy.shots.timer.current, phase + 1);
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.interval, 0);
@@ -978,11 +982,11 @@ TEST(dead_writes_still_evaluate_their_operand)
     M_INSTR(0, 0, 88, 1, 10056);
     M_INSTR(0, 0, 147, 1, 10055);
     M_Start();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frames(1);
-    Rng_U32InRange(&expected, 1);
-    Rng_U32(&expected);
-    CHECK(memcmp(&expected, &g_Rng, sizeof(RNG)) == 0);
+    RandomReference_U32InRange(&expected, 1);
+    RandomReference_U32(&expected);
+    CHECK(memcmp(&expected, g_Random, sizeof(RANDOM)) == 0);
     M_TearDown();
 }
 
@@ -1203,9 +1207,10 @@ TEST(random_angle_near_the_right_bound_mirrors_the_move_angle)
     m_Enemy.move.pos = (VEC3) { 150.0f, 0.0f, 0.0f };
     m_Enemy.move.angle = 0.25f;
     g_Player.pos.x = 300.0f;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frames(1);
-    const float drawn = Rng_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI;
+    const float drawn =
+        RandomReference_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI;
     CHECK(drawn >= 0.0f);
     CHECK(M_Floats()[0] == M_PI_F - 0.25f);
     M_TearDown();
@@ -1220,10 +1225,11 @@ TEST(random_angle_turns_from_the_left_bound_and_the_vertical_ones)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 150.0f, 0.0f, 0.0f };
     g_Player.pos.x = 0.0f;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frames(1);
     const float drawn = Angle_AddNormalize(
-        Rng_F32InRange(&expected, M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+        RandomReference_F32InRange(&expected, M_HALF_PI) + M_THREE_QUARTER_PI,
+        0.0f);
     float angle = drawn > 0.0f ? M_PI_F - drawn : -M_PI_F - drawn;
     if (angle > 0.0f) {
         angle = -angle;
@@ -1240,24 +1246,30 @@ TEST(random_angle_155_faces_the_player_or_the_left_edge)
     M_INSTR(0, 1, 155, 1, M_F(10004.0f));
     M_INSTR(0, 2, 155, 1, M_F(10004.0f));
     M_Start();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     m_Enemy.move.pos.x = 100.0f;
     g_Player.pos.x = 0.0f;
     M_Frames(1);
     CHECK(
         M_Floats()[0]
         == Angle_AddNormalize(
-            Rng_F32InRange(&expected, M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f));
+            RandomReference_F32InRange(&expected, M_HALF_PI)
+                + M_THREE_QUARTER_PI,
+            0.0f));
     m_Enemy.move.pos.x = 90.0f;
     M_Frames(1);
-    CHECK(M_Floats()[0] == Rng_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI);
+    CHECK(
+        M_Floats()[0]
+        == RandomReference_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI);
     m_Enemy.move.pos.x = 290.0f;
     g_Player.pos.x = 300.0f;
     M_Frames(1);
     CHECK(
         M_Floats()[0]
         == Angle_AddNormalize(
-            Rng_F32InRange(&expected, M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f));
+            RandomReference_F32InRange(&expected, M_HALF_PI)
+                + M_THREE_QUARTER_PI,
+            0.0f));
     M_TearDown();
 }
 
@@ -1667,15 +1679,15 @@ TEST(drops_spread_power_or_point_items)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
     g_GameManager.player.power = 127.9f;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(fake_Item.spawn_count, 3);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
     CHECK_EQ_INT(fake_Item.spawns[1].type, ITEM_POWER);
     CHECK_EQ_INT(fake_Item.spawns[2].type, ITEM_POWER);
     CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_FALLING);
-    const float x = Rng_F32InRange(&expected, 128.0f) - 64.0f;
-    const float y = Rng_F32InRange(&expected, 128.0f) - 64.0f;
+    const float x = RandomReference_F32InRange(&expected, 128.0f) - 64.0f;
+    const float y = RandomReference_F32InRange(&expected, 128.0f) - 64.0f;
     CHECK(fake_Item.spawns[0].pos.x == 100.0f + x);
     CHECK(fake_Item.spawns[0].pos.y == 200.0f + y);
     g_GameManager.player.power = 128.0f;

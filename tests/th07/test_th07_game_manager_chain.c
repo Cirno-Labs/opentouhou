@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/ascii.h"
@@ -16,6 +17,8 @@
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
+
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -47,14 +50,14 @@ static RESULT M_Register(const char event)
 
 static RESULT M_PlayerRegister(void)
 {
-    m_PlayerGenerated = g_Rng.generated;
+    m_PlayerGenerated = g_Random->generated;
     return M_Register('P');
 }
 
 static RESULT M_StageRegister(void)
 {
-    m_StageGenerated = g_Rng.generated;
-    m_StageSeed = g_Rng.seed;
+    m_StageGenerated = g_Random->generated;
+    m_StageSeed = g_Random->seed;
     return M_Register('S');
 }
 
@@ -133,9 +136,9 @@ static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
     M_Event(mode == REPLAY_PLAY ? 'R' : 'W');
     if (mode == REPLAY_PLAY) {
         CHECK_EQ_STR(path, g_GameManager.mode.replay_path);
-        Rng_SetSeed(&g_Rng, 0x9876);
-        m_ReplayGenerated = g_Rng.generated;
-        m_ReplaySeed = g_Rng.seed;
+        Random_SetSeed(0x9876);
+        m_ReplayGenerated = g_Random->generated;
+        m_ReplaySeed = g_Random->seed;
     } else {
         CHECK_EQ_STR(path, "replay/th7_00.rpy");
     }
@@ -201,7 +204,7 @@ static void M_Setup(void)
     Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    Rng_SetSeed(&g_Rng, 1234);
+    Random_SetSeed(1234);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameSpeed = 0.5f;
     memset(&g_Settings, 0, sizeof(g_Settings));
@@ -270,21 +273,21 @@ static void M_Start(void)
 }
 
 // Returns the generator after count draws of Rng_U32InRange.
-static RNG M_After32(const RNG start, const int32_t count)
+static RANDOM M_After32(const RANDOM start, const int32_t count)
 {
-    RNG rng = start;
+    RANDOM rng = start;
     for (int32_t i = 0; i < count; i++) {
-        Rng_U32InRange(&rng, 100000);
+        RandomReference_U32InRange(&rng, 100000);
     }
     return rng;
 }
 
 // Returns the cherry offset that a new game draws from start.
-static int32_t M_CherryOffset(const RNG start)
+static int32_t M_CherryOffset(const RANDOM start)
 {
-    RNG rng = start;
-    Rng_U32InRange(&rng, 0xffff);
-    return (int32_t)Rng_U32InRange(&rng, 100000) + 6543;
+    RANDOM rng = start;
+    RandomReference_U32InRange(&rng, 0xffff);
+    return (int32_t)RandomReference_U32InRange(&rng, 100000) + 6543;
 }
 
 TEST(new_game_registers_in_original_order)
@@ -302,7 +305,7 @@ TEST(new_game_registers_in_original_order)
 TEST(new_game_takes_the_checksum_numbers_in_order)
 {
     M_Setup();
-    const RNG start = g_Rng;
+    const RANDOM start = *g_Random;
     CHECK(Result_Ignore(GameManager_Register()));
     // The block size and the 30 keys come before the player; the lives,
     // power, deaths and bombs used take two each after it.
@@ -404,7 +407,7 @@ TEST(the_cherry_starts_by_difficulty)
         g_GameManager.run.difficulty = difficulty;
         g_GameManager.cherry.value = 5;
         g_GameManager.cherry.plus = 5;
-        const int32_t offset = M_CherryOffset(g_Rng);
+        const int32_t offset = M_CherryOffset(*g_Random);
         CHECK(Result_Ignore(GameManager_Register()));
         CHECK_EQ_INT(g_GameManager.cherry.offset, offset);
         CHECK_EQ_INT(g_GameManager.cherry.max, offset + maxes[difficulty]);
@@ -421,7 +424,7 @@ TEST(a_practice_cherry_starts_full_past_stage_1)
         g_GameManager.mode.in_practice = true;
         g_GameManager.run.difficulty = 2;
         g_GameManager.run.stage = stage;
-        const int32_t offset = M_CherryOffset(g_Rng);
+        const int32_t offset = M_CherryOffset(*g_Random);
         CHECK(Result_Ignore(GameManager_Register()));
         CHECK_EQ_INT(g_GameManager.cherry.max, offset + maxes[stage]);
         CHECK_EQ_INT(

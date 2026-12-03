@@ -193,7 +193,7 @@ static void M_Setup(const char *const case_name)
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Sound_Reset();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Anm_SetScriptEntry(0x706, &m_HelpScript);
     Chain_Init();
     CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));

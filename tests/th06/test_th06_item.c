@@ -22,7 +22,6 @@
 #include "core/gfx/private.h"
 #include "core/math/x87.h"
 #include "stg/random.h"
-#include "stg/rng.h"
 
 #include <SDL3/SDL.h>
 #include <math.h>

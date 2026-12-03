@@ -20,7 +20,6 @@
 #include "core/text.h"
 #include "core/text/font_registry.h"
 #include "stg/random.h"
-#include "stg/rng.h"
 #include "stg/timer.h"
 #include "stg/translation.h"
 

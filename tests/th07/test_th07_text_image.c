@@ -17,7 +17,7 @@
 #include "core/io/writer.h"
 #include "core/patch.h"
 #include "core/text/font_registry.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/translation.h"
 
 #include <SDL3/SDL.h>
@@ -25,7 +25,6 @@
 #define M_NAMEPLATE_SCRIPT 0x702
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static RNG m_Rng;
 static PATCH_STACK *m_Patches;
 
 // Writes name's png of width x height directly under patches/a/lang/th07,
@@ -89,8 +88,8 @@ static char *M_SetUp(const char *const case_name, const bool with_images)
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
     Files_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
-    Rng_SetSeed(&m_Rng, 4);
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Random_SetSeed(4);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "text.anm", 0x700), LOG_LEVEL_ERROR));
     return directory;
 }

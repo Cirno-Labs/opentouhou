@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
@@ -14,7 +15,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <string.h>
@@ -90,8 +91,8 @@ static void M_SetUp(void)
         .scale_y = 1.0f,
     };
     GfxRecorder_Start();
-    Rng_SetSeed(&g_Rng, 1234);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(1234);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Anm_SetSpriteEntry(M_SPRITE, &sprite);
@@ -540,14 +541,14 @@ TEST(a_rising_shot_speeds_up_upwards_by_a_random_step)
     shot.angle = 0.0f;
     shot.speed = 0.0f;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
-    RNG rng = g_Rng;
-    const float expected = 0.0f - (Rng_F32(&rng) * 0.1f + 0.27f);
+    RANDOM rng = *g_Random;
+    const float expected = 0.0f - (RandomReference_F32(&rng) * 0.1f + 0.27f);
     Player_UpdateShots();
     CHECK(bullet->velocity.y == expected);
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     bullet->state = PLAYER_BULLET_HIT;
     Player_UpdateShots();
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     M_TearDown();
 }
 
@@ -829,8 +830,8 @@ TEST(a_lingering_shot_grows_and_turns_up_on_its_first_hit)
     shot.script = 0x446;
     shot.angle = -1.0f;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
-    RNG rng = g_Rng;
-    const float angle = Rng_F32(&rng) * 1.5707964f - 2.3561945f;
+    RANDOM rng = *g_Random;
+    const float angle = RandomReference_F32(&rng) * 1.5707964f - 2.3561945f;
     float x;
     float y;
     X87_SinCosScale(angle, 6.0f, &x, &y);
@@ -841,7 +842,7 @@ TEST(a_lingering_shot_grows_and_turns_up_on_its_first_hit)
     CHECK(bullet->angle == -1.0f);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     CHECK(fake_Effect.spawns[0].pos.x == enemy.x);
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     M_TearDown();
 }
 
@@ -851,11 +852,11 @@ TEST(a_lingering_shot_draws_its_angle_with_any_script)
     SHOT shot = M_Plain();
     shot.hit = SHOT_HIT_LINGER;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
-    RNG rng = g_Rng;
-    Rng_F32(&rng);
+    RANDOM rng = *g_Random;
+    RandomReference_F32(&rng);
     const VEC3 v = bullet->velocity;
     M_Damage(bullet->pos, (VEC3) { 8, 8, 0 });
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     CHECK(bullet->velocity.x == v.x / 8.0f);
     M_TearDown();
 }

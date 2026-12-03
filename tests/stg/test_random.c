@@ -28,6 +28,13 @@ TEST(u16_matches_the_reference_sequence)
     }
 }
 
+TEST(u32_takes_the_high_half_first)
+{
+    Random_SetSeed(0x1234);
+    CHECK_EQ_INT(Random_U32(), 0x7ac41e86u);
+    CHECK_EQ_INT(g_Random->generated, 2);
+}
+
 typedef struct {
     uint16_t seed;
     uint32_t bits;
@@ -92,4 +99,13 @@ TEST(reset_generated_keeps_the_seed)
     Random_ResetGenerated();
     CHECK_EQ_INT(g_Random->seed, 0x7ac4);
     CHECK_EQ_INT(g_Random->generated, 0);
+}
+
+TEST(restore_seed_keeps_the_count)
+{
+    Random_SetSeed(0x1234);
+    Random_U16();
+    Random_RestoreSeed(0x1234);
+    CHECK_EQ_INT(g_Random->seed, 0x1234);
+    CHECK_EQ_INT(g_Random->generated, 1);
 }

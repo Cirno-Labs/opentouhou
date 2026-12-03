@@ -13,7 +13,7 @@
 #include "core/io/file.h"
 #include "core/io/writer.h"
 #include "core/patch.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -21,7 +21,6 @@
 #define M_NO_PATCH SIZE_MAX
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static RNG m_Rng;
 
 static char *M_SetupFiles(
     const char *const case_name, const char *const name,
@@ -40,8 +39,8 @@ static void M_Setup(const char *const directory)
 {
     GfxRecorder_Start();
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&m_Rng, 4);
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Random_SetSeed(4);
+    Anm_Init(&g_HeapAllocator);
 }
 
 static void M_Teardown(char *const directory)

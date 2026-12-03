@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -25,6 +26,7 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <string.h>
@@ -92,14 +94,14 @@ static void M_Setup(const char *const case_name)
     M_WriteImage("data/result/result.jpg");
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Saves_Load();
     Saves_LoadPlayStats();
     Saves_SetDate("12/24");
     Saves_ResetFrames();
-    Rng_SetSeed(&g_Rng, 0x1357);
+    Random_SetSeed(0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
     memset(m_Sounds, 0, sizeof(m_Sounds));
@@ -162,14 +164,14 @@ static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
     }
 }
 
-static RNG M_After(const int32_t draws_128, const int32_t draws_256)
+static RANDOM M_After(const int32_t draws_128, const int32_t draws_256)
 {
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     for (int32_t i = 0; i < draws_128; i++) {
-        Rng_U16InRange(&rng, 128);
+        RandomReference_U16InRange(&rng, 128);
     }
     for (int32_t i = 0; i < draws_256; i++) {
-        Rng_U16InRange(&rng, 256);
+        RandomReference_U16InRange(&rng, 256);
     }
     return rng;
 }
@@ -231,10 +233,10 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(58);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
-    const RNG expected = M_After(0, 2);
+    const RANDOM expected = M_After(0, 2);
     M_Tick();
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
+    CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     CHECK(Saves_GetScoreFile()->data != nullptr);
     M_Teardown();
 }
@@ -455,9 +457,9 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_PassStatistics();
     M_SaveToSlot2();
     M_EndReplayName();
-    const RNG expected = M_After(1, 2);
+    const RANDOM expected = M_After(1, 2);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
+    CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     const SAVED_REPLAY *const slot = Saves_GetSlot(1);

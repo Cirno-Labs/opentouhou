@@ -17,6 +17,7 @@
 #include "core/io/writer.h"
 #include "core/math/x87.h"
 #include "stg/lzss.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <limits.h>
@@ -584,7 +585,7 @@ static RESULT M_PlayAdded(void *const arg)
     gm->run.start_lives = file->config[M_CONFIG_LIVES];
     gm->run.score_disabled = file->config[M_CONFIG_SLOWDOWN] != 0;
     // Unlike th06's, th07's seed change leaves generated counting.
-    g_Rng.seed = stage->rng_seed;
+    Random_RestoreSeed(stage->rng_seed);
     gm->stats.spell_cards_captured = stage->spell_cards;
     gm->player.extends = stage->point_extends;
     gm->player.next_extend_items = stage->next_extend_points;
@@ -708,7 +709,7 @@ static CHAIN_STATUS M_Mark(void *const arg)
 {
     M_REPLAY *const replay = arg;
     replay->events = 0;
-    g_Rng.generated = 0;
+    Random_ResetGenerated();
     if (g_GameManager.mode.pause_requested) {
         replay->events |= REPLAY_EVENT_PAUSE;
     }
@@ -918,9 +919,9 @@ static void M_WriteFile(REPLAY_FILE *const file, const char *const path)
     file->stages[M_Slot()]->score = (int32_t)gm->score.value;
     file->score = gm->score.shown;
     uint8_t random[3];
-    random[0] = (uint8_t)(Rng_U16InRange(&g_Rng, 128) + 64);
-    random[1] = (uint8_t)Rng_U16InRange(&g_Rng, 256);
-    random[2] = (uint8_t)Rng_U16InRange(&g_Rng, 256);
+    random[0] = (uint8_t)(Random_U16InRange(128) + 64);
+    random[1] = (uint8_t)Random_U16InRange(256);
+    random[2] = (uint8_t)Random_U16InRange(256);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
     if (!Result_Log(Replay_Write(file, &writer, random), LOG_LEVEL_WARNING)) {
