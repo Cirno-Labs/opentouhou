@@ -53,7 +53,7 @@ void Ending_CalculateTitle(END_RESULT *const r)
     } else {
         skill += 12 - (int32_t)((r->total + 1) / 2) * 2;
     }
-    if (r->rank < 4) {
+    if (r->rank <= DIFFICULTY_LUNATIC) {
         skill += (int32_t)r->rank * 20 - 10;
     }
     if (r->route == SESSION_END_JIGOKU) {

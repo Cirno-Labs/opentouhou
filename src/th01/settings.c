@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-#define M_DIFFICULTY SETTINGS_DIFFICULTY_NORMAL
+#define M_DIFFICULTY DIFFICULTY_NORMAL
 #define M_MUSIC SETTINGS_MUSIC_FM
 #define M_BOMBS 1
 #define M_LIVES_EXTRA 2
@@ -48,8 +48,8 @@ static RESULT M_ReadOriginal(READER *const reader, SETTINGS *const out)
         memcmp(magic, "REIIDEN", sizeof(magic)) != 0,
         "Invalid REIIDEN.CFG signature");
     FAIL_IF(
-        settings.difficulty < SETTINGS_DIFFICULTY_EASY
-            || settings.difficulty > SETTINGS_DIFFICULTY_LUNATIC,
+        settings.difficulty < DIFFICULTY_EASY
+            || settings.difficulty > DIFFICULTY_LUNATIC,
         "Invalid REIIDEN.CFG difficulty: %d", settings.difficulty);
     FAIL_IF(
         settings.music < SETTINGS_MUSIC_OFF

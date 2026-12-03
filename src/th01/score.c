@@ -178,10 +178,12 @@ static void M_Initial(void)
         M_EntryScore(e->score, 7, 352, top, color, GAME_TEXT_BLACK);
         if (e->stage < 40) {
             M_EntryScore(e->stage, 2, 528, top, color, GAME_TEXT_BOLD);
-        } else if (e->stage == 50 || e->stage == 60) {
+        } else if (
+            e->stage == SCORE_STAGE_MAKAI_CLEAR
+            || e->stage == SCORE_STAGE_JIGOKU_CLEAR) {
             M_TableText(
-                e->stage == 50 ? "魔界" : "地獄", 528, top, color,
-                GAME_TEXT_BOLD, false, false);
+                e->stage == SCORE_STAGE_MAKAI_CLEAR ? "魔界" : "地獄", 528, top,
+                color, GAME_TEXT_BOLD, false, false);
         }
         M_TableText("－", 560, top, color, GAME_TEXT_BOLD, false, false);
         M_TableText(e->route, 576, top, color, GAME_TEXT_BOLD, false, false);

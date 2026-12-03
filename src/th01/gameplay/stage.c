@@ -108,10 +108,14 @@ static void M_StageBegin(const uint64_t host_tick)
     const int16_t stage = g_Session.stage_id;
     g_Gameplay.boss_stage = stage % 5 == 4;
     g_Stage.boss = stage == 4 ? BOSS_SINGYOKU
-        : stage == 9  ? (g_Session.route == 0 ? BOSS_YUUGENMAGAN : BOSS_MIMA)
-        : stage == 14 ? (g_Session.route == 0 ? BOSS_ELIS : BOSS_KIKURI)
-        : stage == 19 ? (g_Session.route == 0 ? BOSS_SARIEL : BOSS_KONNGARA)
-                      : BOSS_NONE;
+        : stage == 9
+        ? (g_Session.route == SESSION_ROUTE_MAKAI ? BOSS_YUUGENMAGAN
+                                                  : BOSS_MIMA)
+        : stage == 14
+        ? (g_Session.route == SESSION_ROUTE_MAKAI ? BOSS_ELIS : BOSS_KIKURI)
+        : stage == 19
+        ? (g_Session.route == SESSION_ROUTE_MAKAI ? BOSS_SARIEL : BOSS_KONNGARA)
+        : BOSS_NONE;
     Hud_Load(
         &g_GameplayAssets->hud, Gameplay_StageSprites(),
         &g_GameplayAssets->hud_font);

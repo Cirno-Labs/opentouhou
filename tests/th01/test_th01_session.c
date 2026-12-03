@@ -7,7 +7,7 @@ TEST(start_clears_all_run_history_and_restores_credit)
 {
     memset(&g_Session, 0x55, sizeof(g_Session));
     const SETTINGS settings = {
-        .difficulty = SETTINGS_DIFFICULTY_HARD,
+        .difficulty = DIFFICULTY_HARD,
         .music = SETTINGS_MUSIC_FM,
         .bombs = 3,
         .lives_extra = 2,
@@ -29,7 +29,7 @@ TEST(start_clears_all_run_history_and_restores_credit)
         CHECK_EQ_INT(g_Session.continues_per_scene[i], 0);
         CHECK_EQ_INT(g_Session.bonus_per_stage[i], 0);
     }
-    CHECK_EQ_INT(g_Session.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Session.settings.difficulty, DIFFICULTY_HARD);
 }
 
 TEST(continue_preserves_run_history_with_fresh_credit)
@@ -50,7 +50,7 @@ TEST(continue_preserves_run_history_with_fresh_credit)
         g_Session.bonus_per_stage, (int32_t[]) { -1, 1000, 30000, 500000 },
         sizeof(g_Session.bonus_per_stage));
     const SETTINGS settings = {
-        .difficulty = SETTINGS_DIFFICULTY_EASY,
+        .difficulty = DIFFICULTY_EASY,
         .music = SETTINGS_MUSIC_OFF,
         .bombs = 1,
         .lives_extra = 4,

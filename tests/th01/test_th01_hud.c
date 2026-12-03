@@ -46,7 +46,7 @@ static void M_Init(FIXTURE *const f)
     }
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);
     Hud_Load(&f->mask, &f->sprites, &f->font);
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
     CHECK(Result_Ignore(Hud_ValidateAssets(&f->mask, &f->sprites, &f->font)));
 }
 

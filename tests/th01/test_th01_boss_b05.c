@@ -127,7 +127,7 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
         &f->cache[2],
     };
 
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_EASY;
+    g_Session.settings.difficulty = DIFFICULTY_EASY;
 }
 
 static void M_Enter(FIXTURE *const f)

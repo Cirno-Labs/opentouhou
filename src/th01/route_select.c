@@ -35,8 +35,9 @@ static const ROUTE_LINE m_Lines[] = {
 
 static void M_Palette(const uint8_t route)
 {
-    Palette_SetColor(&g_Palette, route == 0 ? 1 : 3, 15, 15, 15);
-    Palette_SetColor(&g_Palette, route == 0 ? 3 : 1, 9, 9, 9);
+    Palette_SetColor(
+        &g_Palette, route == SESSION_ROUTE_MAKAI ? 1 : 3, 15, 15, 15);
+    Palette_SetColor(&g_Palette, route == SESSION_ROUTE_MAKAI ? 3 : 1, 9, 9, 9);
 }
 
 static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)

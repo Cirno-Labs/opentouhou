@@ -1,6 +1,7 @@
 #include "th01/pellets.h"
 
 #include "th01/rng.h"
+#include "th01/settings.h"
 #include "th01/shots.h"
 #include "th01/sprite.h"
 
@@ -21,10 +22,10 @@ static int16_t M_Speed(const int32_t rank, int16_t speed)
 {
     speed = Math16_Wrap(
         speed
-        + (rank == 0       ? 0
-               : rank == 1 ? 6
-               : rank == 2 ? 12
-                           : 18));
+        + (rank == DIFFICULTY_EASY         ? 0
+               : rank == DIFFICULTY_NORMAL ? 6
+               : rank == DIFFICULTY_HARD   ? 12
+                                           : 18));
     speed = Math16_Wrap(speed + Math16_Wrap(m_Pellets.speed * speed) / 40);
     return speed < 16 ? 16 : speed;
 }

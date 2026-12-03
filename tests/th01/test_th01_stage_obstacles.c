@@ -56,7 +56,7 @@ static void M_Init(CASE *const state)
     }
     m_StageObjects.obstacles =
         Arena_AllocZ(&state->arena, 200 * sizeof(STAGE_OBSTACLE));
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
 }
 
 TEST(bumpers_teleport_and_only_reverse_speed_four_even_on_reset)

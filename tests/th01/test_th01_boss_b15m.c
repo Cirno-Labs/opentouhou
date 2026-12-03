@@ -186,7 +186,7 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
     m_Orb.top = 64;
     m_Orb.previous_top = 64;
     Hud_Load(nullptr, &f->stage, &f->font);
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_EASY;
+    g_Session.settings.difficulty = DIFFICULTY_EASY;
 }
 
 static void M_Run(FIXTURE *const f, uint64_t *const tick)

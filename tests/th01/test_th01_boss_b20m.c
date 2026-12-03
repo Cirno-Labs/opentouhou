@@ -184,7 +184,7 @@ static void M_Fixture(FIXTURE *const f, ARENA *const arena)
     g_Session.frame_rand = 0x12345678;
     g_BossSariel.init();
     M_BossSetup(&f->assets);
-    g_Session.settings.difficulty = SETTINGS_DIFFICULTY_EASY;
+    g_Session.settings.difficulty = DIFFICULTY_EASY;
 }
 
 static bool M_Tick(FIXTURE *const f, uint64_t *const tick)

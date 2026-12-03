@@ -1330,8 +1330,9 @@ static void M_SafetyAfterHit(
         const int16_t x = M_Random(assets, miko) % 632;
         M_Group(
             assets, miko, x, 64,
-            g_Session.settings.difficulty == 3 ? PELLET_GROUP_RANDOM_WIDE
-                                               : PELLET_GROUP_SINGLE,
+            g_Session.settings.difficulty == DIFFICULTY_LUNATIC
+                ? PELLET_GROUP_RANDOM_WIDE
+                : PELLET_GROUP_SINGLE,
             72);
     }
     if (m_B15M.safety_circle.frame > 180
