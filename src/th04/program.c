@@ -8,6 +8,7 @@
 #include "th04/display/video.h"
 #include "th04/hooks.h"
 #include "th04/random.h"
+#include "th04/saves.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
@@ -37,11 +38,18 @@ static RESULT M_Init(void)
         "Invalid TH04 settings");
     MUST(Settings_ImportOriginal(Shell_GetFiles(), Shell_GetUserFiles()));
     MUST(Data_MountArchives(Shell_GetFiles()));
-    MUST(Audio_InitDriver(
-        Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
+    MUST(Saves_Init(Shell_GetFiles(), Shell_GetUserFiles()));
+    Saves_BeginProcess(PROGRAM_OPENING);
+    const RESULT driver = Audio_InitDriver(
+        Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized());
+    if (!IS_OK(driver)) {
+        Saves_Shutdown();
+        return driver;
+    }
     const RESULT sound = Audio_BeginProcess(PROGRAM_OPENING, &g_Settings);
     if (!IS_OK(sound)) {
         Audio_ShutdownDriver();
+        Saves_Shutdown();
         return sound;
     }
     Video_Init(&g_HeapAllocator);
@@ -53,6 +61,7 @@ static RESULT M_Init(void)
         Text_ShutdownRam();
         Video_Shutdown();
         Audio_ShutdownDriver();
+        Saves_Shutdown();
         return presentation;
     }
     Session_Init(&m_Session, &g_Settings);
@@ -90,6 +99,7 @@ static void M_Shutdown(void)
         Wait_End(&m_Clock);
         Session_EndOpening(&m_Session);
         Audio_ShutdownDriver();
+        Saves_Shutdown();
         Present_Shutdown();
         Text_ShutdownRam();
         Video_Shutdown();
