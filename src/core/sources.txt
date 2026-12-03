@@ -8,6 +8,7 @@ base/array.c
 base/cp932.c
 base/cp932_table.c
 base/hash_map.c
+base/hook.c
 base/log.c
 base/memory.c
 base/result.c
