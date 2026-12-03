@@ -1,7 +1,10 @@
+#include "th06/gui/draw.h"
+
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
-#include "th06/gui/private.h"
+#include "th06/gui/gui.h"
+#include "th06/gui/text_image.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -222,7 +225,7 @@ static void M_DrawBanners(void)
             (g_Gui.banners.stage_name.color & 0xff000000u) | 0xffff40u);
         if (!g_GameManager.mode.in_demo) {
             Anm_Draw3DRounded(&g_Gui.banners.stage_name, &world);
-            const bool logo = GuiTextImage_ShowsStageLogo();
+            const bool logo = Gui_ShowsStageLogo();
             if (!logo && g_GameManager.run.stage < 6) {
                 M_DrawStageLabel(pos, g_Strings[STRING_STAGE_LABEL]);
             } else if (!logo) {
@@ -425,7 +428,7 @@ static void M_DrawPopups(void)
     g_AsciiText.in_arena = false;
 }
 
-CHAIN_STATUS GuiDraw_Frame(void)
+CHAIN_STATUS Gui_Draw(void)
 {
     M_DrawStageClear();
     M_DrawMsg();

@@ -15,6 +15,8 @@
 // scripts run in the update and draw callbacks record graphics. While the
 // game is frozen, the update does nothing. Names and texts are UTF-8.
 
+#define GUI_HUD_BOSS_BAR 0x13 // the HUD sprite of the boss health bar
+#define GUI_LINE_SCRIPT 0x702 // the script of the first dialogue line
 #define GUI_SPRITE_COUNT 0x1a
 #define GUI_MSG_SIDE_COUNT 2 // the player and the boss
 #define GUI_MSG_LINE_COUNT 2
