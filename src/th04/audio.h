@@ -48,6 +48,11 @@ RESULT Audio_Configure(const SETTINGS *settings);
 // Completes the requested time even when presentation reports a failure.
 RESULT Audio_Advance(uint64_t elapsed_nanoseconds);
 
+// Returns the next resident timer deadline as absolute application
+// nanoseconds, rounded up. Returns UINT64_MAX without a representable
+// deadline. Does not advance time; remains available between processes.
+uint64_t Audio_GetNextServiceTime(void);
+
 // Stops before loading the current namespace's M26 or M86 arrangement.
 // Disabled music skips loading and driver commands. Names are 8.3 bases.
 RESULT Audio_LoadSong(const char *base);

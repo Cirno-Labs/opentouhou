@@ -308,6 +308,21 @@ RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
     return result;
 }
 
+uint64_t Audio_GetNextServiceTime(void)
+{
+    ASSERT(m_Driver.pmd != nullptr);
+    const uint64_t units = Opna_GetNextTimerTime(m_Driver.pmd->chip.opna);
+    const uint64_t seconds = units / M_UNITS_PER_SECOND;
+    if (units == UINT64_MAX || seconds > UINT64_MAX / M_NANOSECONDS) {
+        return UINT64_MAX;
+    }
+    const uint64_t base = seconds * M_NANOSECONDS;
+    const uint64_t fraction =
+        (units % M_UNITS_PER_SECOND * M_NANOSECONDS + M_UNITS_PER_SECOND - 1)
+        / M_UNITS_PER_SECOND;
+    return fraction > UINT64_MAX - base ? UINT64_MAX : base + fraction;
+}
+
 RESULT Audio_LoadSong(const char *const base)
 {
     if (m_Audio.music == MUSIC_OFF) {

@@ -233,3 +233,8 @@ uint64_t Opna_Time(const OPNA *const chip)
 {
     return chip->time;
 }
+
+uint64_t Opna_GetNextTimerTime(const OPNA *const chip)
+{
+    return chip->timer[0] < chip->timer[1] ? chip->timer[0] : chip->timer[1];
+}
