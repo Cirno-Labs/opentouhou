@@ -236,7 +236,7 @@ static int32_t M_CountEffects(const EFFECT_TYPE type)
 static bool M_Queued(const int32_t sound)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        if (g_SoundEvents.queue[i] == sound) {
+        if (g_SoundEvents->queue[i] == sound) {
             return true;
         }
     }

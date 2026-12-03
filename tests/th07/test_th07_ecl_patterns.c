@@ -819,16 +819,16 @@ TEST(music_functions_fade_out_and_play_song_2)
 {
     M_SetUp("music");
     M_Run(ECL_FUNC_FADE_OUT_MUSIC, 0);
-    CHECK(g_SoundEvents.fade_out);
-    CHECK_EQ_INT(g_SoundEvents.fade_seconds, 3);
+    CHECK(g_SoundEvents->fade_out);
+    CHECK_EQ_INT(g_SoundEvents->fade_seconds, 3);
     Sound_Reset();
     char path[] = "bgm/th07_02.mid";
     char stage_path[] = "bgm/th07_01.mid";
     g_Stage.data.song_paths[1] = stage_path;
     g_Stage.data.song_paths[2] = path;
     M_Run(ECL_FUNC_PLAY_BOSS_MUSIC, 0);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th07_02.wav");
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_02.wav");
     memset(g_Stage.data.song_paths, 0, sizeof(g_Stage.data.song_paths));
     M_TearDown();
 }
@@ -887,7 +887,7 @@ TEST(fire_from_tall_bullets_skips_every_third_frame)
     CHECK_EQ_INT(M_Fired(0)->sound, 0x19);
     CHECK_EQ_INT(M_Fired(0)->flags, BULLET_FLAG_SOUND | BULLET_FLAG_SPAWN_3);
     CHECK_EQ_INT(M_Fired(0)->commands[0].flag, 0);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], 0);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], 0);
     m_Enemy.callbacks.timer.current = 5;
     M_Run(ECL_FUNC_FIRE_FROM_TALL_BULLETS, 0);
     CHECK_EQ_INT(M_FiredCount(), 6);

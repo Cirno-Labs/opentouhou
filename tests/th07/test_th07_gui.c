@@ -379,14 +379,14 @@ TEST(the_boss_timer_counts_down_with_a_sound_below_10)
     g_Gui.boss.seconds = 123;
     M_Draw();
     CHECK(M_FindString("99") != nullptr);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     g_Gui.boss.seconds = 9;
     M_Draw();
     CHECK(M_FindString("09") != nullptr);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_TIMEOUT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
     Sound_Reset();
     M_Draw();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_TearDown();
 }
 
@@ -405,7 +405,7 @@ TEST(the_bomb_name_shows_its_portrait_and_bar)
     CHECK_EQ_INT(g_Gui.banners.bomb_frame.sprite, M_GLOW_SPRITE);
     CHECK(g_Gui.banners.bomb_name.script == Anm_GetScript(M_BOMB_NAME_SCRIPT));
     CHECK_EQ_INT(g_Gui.banners.bomb_bar.pending_interrupt, 1);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_CARD);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CARD);
     Gui_EndBombName();
     CHECK_EQ_INT(g_Gui.banners.bomb_name.pending_interrupt, 1);
     CHECK_EQ_INT(g_Gui.banners.bomb_bar.pending_interrupt, 2);
@@ -433,7 +433,7 @@ TEST(the_spell_card_name_places_its_portrait_by_width)
             == Anm_GetScript(M_SPELL_NAME_SCRIPT));
         CHECK_EQ_INT(g_Gui.banners.spell_bar.pending_interrupt, 1);
         CHECK_EQ_INT(g_Gui.banners.spell_score_bar.pending_interrupt, 1);
-        CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_CARD);
+        CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CARD);
         M_TearDown();
     }
     // Without a sprite, the portrait stays as it was.

@@ -132,7 +132,7 @@ static void M_Tick(void)
     Ascii_Reset();
     Chain_RunCalc();
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        const int32_t sound = g_SoundEvents.queue[i];
+        const int32_t sound = g_SoundEvents->queue[i];
         if (sound >= 0 && sound < SOUND_COUNT) {
             m_Sounds[sound]++;
         }

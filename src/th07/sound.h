@@ -136,7 +136,7 @@ typedef struct {
     const ALLOCATOR *allocator;
 } SOUND_BGM_LIST;
 
-extern SOUND_EVENTS g_SoundEvents;
+extern const SOUND_EVENTS *const g_SoundEvents;
 
 // Empties the queue and drops the music change, the fade and the pause.
 void Sound_Reset(void);

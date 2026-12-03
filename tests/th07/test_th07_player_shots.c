@@ -198,7 +198,7 @@ TEST(a_shot_starts_from_its_option_with_its_offset_and_velocity)
     CHECK(bullet->vm.z_write_off);
     CHECK(bullet->shot == &m_Shots[0]);
     CHECK_EQ_INT(bullet->timer.current, 0);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_PLAYER_SHOT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_PLAYER_SHOT);
     M_TearDown();
 }
 

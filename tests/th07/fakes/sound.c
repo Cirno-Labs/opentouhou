@@ -6,7 +6,8 @@
 
 #include "core/base/utils.h"
 
-SOUND_EVENTS g_SoundEvents;
+static SOUND_EVENTS m_SoundEvents;
+const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 FAKE_SOUND fake_Sound;
 
 void Sound_Reset(void)
