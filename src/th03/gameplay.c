@@ -208,24 +208,30 @@ static void M_Round(const bool retry)
     const uint8_t rank = session->options.rank;
     uint8_t levels[2] = { Gauge_GetLevels().players[0],
                           Gauge_GetLevels().players[1] };
-    uint8_t boss = rank == 0 ? session->stage / 2 + m_Gameplay.round
-                             : session->stage + m_Gameplay.round * 2
-            + (rank == 2       ? 2
-                   : rank == 3 ? 8
-                               : 0);
-    m_Gameplay.speed = rank == 3
+    uint8_t boss = rank == DIFFICULTY_EASY
+        ? session->stage / 2 + m_Gameplay.round
+        : session->stage + m_Gameplay.round * 2
+            + (rank == DIFFICULTY_HARD          ? 2
+                   : rank == DIFFICULTY_LUNATIC ? 8
+                                                : 0);
+    m_Gameplay.speed = rank == DIFFICULTY_LUNATIC
         ? 96
-        : (m_Gameplay.round << (rank == 0 ? 4 : 5)) + (rank == 2 ? 32 : 0);
+        : (m_Gameplay.round << (rank == DIFFICULTY_EASY ? 4 : 5))
+            + (rank == DIFFICULTY_HARD ? 32 : 0);
     if (m_Gameplay.speed > 127) {
         m_Gameplay.speed = 127;
     }
-    m_Gameplay.bullet_speed = rank < 2 ? 0 : rank == 2 ? 8 : 24;
+    m_Gameplay.bullet_speed = rank < DIFFICULTY_HARD ? 0
+        : rank == DIFFICULTY_HARD                    ? 8
+                                                     : 24;
     if (boss > 16) {
         boss = 16;
     }
     for (uint8_t p = 0; p < 2; p++) {
         if (session->mode != SESSION_STORY) {
-            levels[p] += rank == 0 ? 1 : rank == 3 ? 4 : 2;
+            levels[p] += rank == DIFFICULTY_EASY ? 1
+                : rank == DIFFICULTY_LUNATIC     ? 4
+                                                 : 2;
         }
         if (levels[p] > 16) {
             levels[p] = 16;
@@ -236,13 +242,13 @@ static void M_Round(const bool retry)
         if (column > 5) {
             column = 5;
         }
-        ASSERT(column >= 0 && session->stage < 10);
+        ASSERT(column >= 0 && session->stage <= STAGE_ENDING);
         uint32_t safety = m_Safety[session->stage][column];
-        if (rank == 0) {
+        if (rank == DIFFICULTY_EASY) {
             safety /= 3;
-        } else if (rank == 2) {
+        } else if (rank == DIFFICULTY_HARD) {
             safety *= 2;
-        } else if (rank == 3) {
+        } else if (rank == DIFFICULTY_LUNATIC) {
             safety = safety * 3 + 500;
         }
         m_Gameplay.safety[1] = safety > 65535 ? 65535 : (uint16_t)safety;
@@ -498,7 +504,7 @@ static bool M_Draw(void)
                 m_Gameplay.loser ^ 1, m_Gameplay.result_frame);
         }
         const uint16_t finish =
-            match ? (m_Gameplay.session->stage < 8 ? 320 : 460) : 160;
+            match ? (m_Gameplay.session->stage < STAGE_9 ? 320 : 460) : 160;
         if (m_Gameplay.result_frame == finish) {
             Hud_BeginCover();
         } else if (Hud_IsCovered()) {
@@ -604,7 +610,8 @@ RESULT Gameplay_Begin(
             ? 65535
             : m_CpuSafety[session->options.rank];
     }
-    m_Gameplay.cpu_damage = session->mode == SESSION_STORY && session->stage < 6
+    m_Gameplay.cpu_damage =
+        session->mode == SESSION_STORY && session->stage < STAGE_7
         ? 3 - session->stage / 2
         : 0;
     M_Round(false);

@@ -91,7 +91,8 @@ static RESULT M_Init(void)
     memset(&m_Program, 0, sizeof(m_Program));
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
-        g_Settings.rank < 0 || g_Settings.rank > 3 || g_Settings.music < 0
+        g_Settings.rank < DIFFICULTY_EASY
+            || g_Settings.rank > DIFFICULTY_LUNATIC || g_Settings.music < 0
             || g_Settings.music > 2 || g_Settings.keys < 0
             || g_Settings.keys > 2,
         "Invalid TH03 settings");
@@ -425,12 +426,13 @@ static bool M_Tick(const void *const input)
         if (events.complete) {
             m_Program.session.characters_unlocked =
                 Saves_CharactersUnlocked(&m_Program.scores);
-            if (m_Program.session.stage == 99 && m_Program.session.credits == 3
+            if (m_Program.session.stage == STAGE_CLEAR
+                && m_Program.session.credits == 3
                 && m_Program.session.paletted[0] < 15) {
                 M_Bonus(&frame);
             } else if (
                 m_Program.session.show_scores
-                || m_Program.session.stage == 99) {
+                || m_Program.session.stage == STAGE_CLEAR) {
                 M_OpeningProcess();
             } else {
                 GameOver_Begin(

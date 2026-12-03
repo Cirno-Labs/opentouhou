@@ -60,8 +60,8 @@ void Results_Draw(
             M_Label(labels, x, 8 + i * 2, i);
         }
         M_Label(labels, x, 20, 5);
-        M_Label(labels, x, 6, session->stage >= 8 ? 7 : 6);
-        if (session->stage >= 8) {
+        M_Label(labels, x, 6, session->stage >= STAGE_9 ? 7 : 6);
+        if (session->stage >= STAGE_9) {
             M_Label(labels, x, 18, 8);
         }
         if (result_frame == 1) {
@@ -76,7 +76,7 @@ void Results_Draw(
                 m_Results.remaining +=
                     (int32_t)m_Results.counts[i] * m_Weights[i];
             }
-            if (session->stage == 8) {
+            if (session->stage == STAGE_9) {
                 m_Results.lives = session->lives;
                 m_Results.remaining += (int32_t)m_Results.lives * 100000;
                 Score_DisableExtends();
@@ -89,7 +89,7 @@ void Results_Draw(
         for (uint8_t i = 0; i < 5; i++) {
             M_Number(gaiji, x, 8 + i * 2, m_Results.counts[i]);
         }
-        if (session->stage == 8) {
+        if (session->stage == STAGE_9) {
             M_Number(gaiji, x, 18, m_Results.lives);
         }
     }
@@ -97,7 +97,7 @@ void Results_Draw(
     for (uint8_t i = 0; i < 5; i++) {
         Draw_Number(left + 216, 64 + i * 16, m_Weights[i], 15, true);
     }
-    if (session->stage == 8) {
+    if (session->stage == STAGE_9) {
         Draw_Number(left + 208, 144, 10000, 15, true);
         Draw_Number(left + 216, 144, 0, 15, true);
     }

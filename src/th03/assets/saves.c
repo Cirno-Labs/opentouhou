@@ -1,5 +1,7 @@
 #include "th03/assets/saves.h"
 
+#include "th03/session.h"
+
 #include "core/io/writer.h"
 #include "pc98/zun/master_rng.h"
 
@@ -113,7 +115,7 @@ static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     }
     for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
         const uint8_t glyph = Reader_ReadU8(&payload);
-        section.records[place].stage = glyph == 48 ? 99
+        section.records[place].stage = glyph == 48 ? STAGE_CLEAR
             : glyph >= M_DIGIT_ZERO && glyph <= M_DIGIT_ZERO + 9
             ? glyph - M_DIGIT_ZERO
             : UINT8_MAX;
@@ -147,7 +149,7 @@ static RESULT M_Validate(const HIGH_SCORE_SECTION *const section)
             record->character > 9, "Invalid YUME.NEM character at place %zu",
             place);
         FAIL_IF(
-            record->stage > 9 && record->stage != 99,
+            record->stage > STAGE_ENDING && record->stage != STAGE_CLEAR,
             "Invalid YUME.NEM stage at place %zu", place);
     }
     return OK;
@@ -198,7 +200,8 @@ static void M_WriteSection(
     }
     for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
         const uint8_t stage = section->records[place].stage;
-        Writer_WriteU8(&payload, stage == 99 ? 48 : stage + M_DIGIT_ZERO);
+        Writer_WriteU8(
+            &payload, stage == STAGE_CLEAR ? 48 : stage + M_DIGIT_ZERO);
     }
     Writer_WriteBytes(&payload, section->keys, sizeof(section->keys));
     size_t size;
@@ -246,7 +249,7 @@ static RESULT M_ReadSettings(READER *const reader, SETTINGS *const out)
     MUST(Reader_Result(reader));
     FAIL_IF(settings.music > 2, "Invalid YUME.CFG music mode");
     FAIL_IF(settings.keys > 2, "Invalid YUME.CFG key mode");
-    FAIL_IF(settings.rank > 3, "Invalid YUME.CFG rank");
+    FAIL_IF(settings.rank > DIFFICULTY_LUNATIC, "Invalid YUME.CFG rank");
     *out = settings;
     return OK;
 }
@@ -311,7 +314,7 @@ void Saves_PrepareSection(
     section->keys[0] = (uint8_t)MasterRng_Next(seed);
     section->keys[1] = (uint8_t)MasterRng_Next(seed);
     section->reserved = (uint8_t)MasterRng_Next(seed);
-    if (stage == 99 && credits == 3) {
+    if (stage == STAGE_CLEAR && credits == 3) {
         section->cleared = 99;
     }
 }
