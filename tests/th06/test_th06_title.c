@@ -9,13 +9,13 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screens/title.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
-#include "th06/time.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -166,7 +166,7 @@ static const BUTTONS_SAMPLE m_Right = { .right = true };
 // Opens the title menu from the title: the first calc takes the key.
 static void M_OpenTitleMenu(void)
 {
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     M_Press(m_Shoot);
     M_Run(20);
 }
@@ -361,7 +361,7 @@ TEST(a_replay_starts_with_the_lives_of_its_first_stage)
 {
     M_Setup("replay");
     M_PutReplay(6, 2);
-    CHECK(Result_Log(TitleScene_SetUp(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
     M_Tick();
     M_Press(m_Shoot);
     M_Run(40);
@@ -384,7 +384,7 @@ TEST(the_replay_stage_cursor_skips_absent_stages)
 {
     M_Setup("replay_skip");
     M_PutReplay(0, 1);
-    CHECK(Result_Log(TitleScene_SetUp(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
     M_Tick();
     M_Press(m_Shoot);
     M_Run(40);
@@ -398,7 +398,7 @@ TEST(the_replay_stage_cursor_skips_absent_stages)
 TEST(the_demo_starts_after_720_idle_calcs)
 {
     M_Setup("demo");
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     M_Run(719);
     CHECK(m_Requested != SCENE_GAMEPLAY);
     M_Tick();
@@ -414,7 +414,7 @@ TEST(the_demo_starts_after_720_idle_calcs)
 TEST(input_restarts_the_demo_count)
 {
     M_Setup("demo_input");
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     M_Run(700);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.skip = true;
@@ -491,7 +491,7 @@ TEST(the_cursor_starts_on_the_entry_of_the_previous_scene)
 {
     M_Setup("cursor");
     m_Previous = SCENE_MUSIC_ROOM;
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     M_Press(m_Shoot);
     M_Run(20);
     M_Press(m_Shoot);
@@ -505,7 +505,7 @@ TEST(a_practice_game_returns_to_the_practice_entry)
     M_Setup("cursor_practice");
     g_GameManager.mode.in_practice = true;
     m_Previous = SCENE_GAME_RESULT;
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     CHECK(!g_GameManager.mode.in_practice);
     M_Press(m_Shoot);
     M_Run(20);
@@ -517,12 +517,12 @@ TEST(a_practice_game_returns_to_the_practice_entry)
 TEST(the_runner_removes_the_title)
 {
     M_Setup("remove");
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     M_Tick();
     CHECK(!M_TitleRemoved());
-    TitleScene_Remove();
+    Title_Remove();
     CHECK(M_TitleRemoved());
-    TitleScene_Remove();
+    Title_Remove();
     M_Teardown();
 }
 
@@ -739,7 +739,7 @@ TEST(the_replay_menu_after_a_replay_takes_the_scanned_list)
     M_WriteReplay("replay/th6_01.rpy", 2);
     Saves_Load();
     M_WriteReplay("replay/th6_02.rpy", 1);
-    CHECK(Result_Log(TitleScene_SetUp(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
     M_Tick();
     Saves_ScanReplays();
     M_Tick();
@@ -807,7 +807,7 @@ TEST(the_title_logo_keeps_its_texture_colors)
     uint8_t bytes[ANM_BUILDER_MAX_SIZE];
     const size_t size = AnmBuilder_Build(&builder, bytes);
     Th06Data_WriteFile(m_Directory, "data/title01.anm", bytes, size);
-    CHECK(Result_Log(TitleScene_SetUp(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
     M_Run(3);
     int32_t logos = 0;
     for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
@@ -914,7 +914,7 @@ TEST(replay_selections_use_the_second_glyph_set)
     Mem_Free(replays);
     M_WriteReplay("replay/th6_01.rpy", 2);
     Saves_Load();
-    CHECK(Result_Log(TitleScene_SetUp(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
     M_Tick();
     Saves_ScanReplays();
     M_Run(40);

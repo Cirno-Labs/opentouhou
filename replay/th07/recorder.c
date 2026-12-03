@@ -120,7 +120,7 @@ static RESULT M_Start(void)
     gm->run.difficulty = m_Starts[M_START_DIFFICULTY];
     gm->run.stage = m_Starts[M_START_STAGE];
     gm->mode.in_practice = true;
-    TitleScene_Remove();
+    Title_Remove();
     Scene_Request(SCENE_GAMEPLAY);
     m_Lives = (int32_t)g_GameManager.player.lives;
     m_Setbacks = 0;

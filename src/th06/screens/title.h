@@ -31,9 +31,14 @@
 // store, so the program keeps it there before the first tick.
 #define TITLE_DEMO_PATH "data/demo/demo00.rpy"
 
-// Adds the title at calc priority 2 and draw priority 0. Opens the replay
-// menu when mode is nonzero, or the title otherwise. The first calc loads
-// the files of the screen it opens.
+// Names the screen that the title opens.
+typedef enum {
+    TITLE_MENU,
+    TITLE_REPLAY_MENU,
+} TITLE_MODE;
+
+// Adds the title at calc priority 2 and draw priority 0, opening the screen
+// that mode names. The first calc loads the files of the screen it opens.
 //
 // Opening the replay menu asks for a scan of the replay directory
 // (th06/saves.h), which runs after that tick. From the title
@@ -41,20 +46,20 @@
 // scanned files. Opened after a replay, the list shows at the first calc
 // with the files of the previous scan, and the scanned files from the
 // second calc on.
-RESULT TitleScene_SetUp(int32_t mode);
+RESULT Title_SetUp(TITLE_MODE mode);
 
 // Sets g_GameManager up to play the replay at path from stage, from 0 for
 // stage 1, as the replay menu does, and requests SCENE_GAMEPLAY. The lives
 // and bombs come from the first stage of the replay, not from stage.
 // Reports failure when path does not fit g_GameManager.
-RESULT TitleScene_SetUpReplay(
+RESULT Title_SetUpReplay(
     const REPLAY_SUMMARY *summary, const char *path, int32_t stage);
 
 // Returns whether the title waits for its key, for a choice at its title
 // menu or for a choice at its replay list. A replay ends at the replay
 // list, or at the key when the replay has no stage after its last.
-bool TitleScene_IsIdle(void);
+bool Title_IsIdle(void);
 
 // Removes the title, as leaving it for a scene does. Does nothing while the
 // title is not added.
-void TitleScene_Remove(void);
+void Title_Remove(void);

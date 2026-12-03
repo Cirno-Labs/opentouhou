@@ -69,13 +69,13 @@ int32_t Bullet_Count(void)
     return fake_Bullet.count;
 }
 
-void BulletShooter_Init(BULLET_SHOOTER *const shooter)
+void Bullet_ResetShooter(BULLET_SHOOTER *const shooter)
 {
     *shooter = (BULLET_SHOOTER) {};
     shooter->bullet_sound = -1;
 }
 
-void BulletShooter_SetCommand(
+void Bullet_SetShooterCommand(
     BULLET_SHOOTER *const shooter, const int32_t index,
     const BULLET_COMMAND command)
 {

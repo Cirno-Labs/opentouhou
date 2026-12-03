@@ -1,4 +1,4 @@
-#include "th06/time.h"
+#include "th06/game_time.h"
 
 static bool m_Held;
 

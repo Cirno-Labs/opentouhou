@@ -111,7 +111,7 @@ static RESULT M_Start(void)
     gm->mode.in_practice = true;
     gm->player.lives = 2;
     gm->player.bombs = 3;
-    TitleScene_Remove();
+    Title_Remove();
     Scene_Request(SCENE_GAMEPLAY);
     m_Lives = g_GameManager.player.lives;
     m_Setbacks = 0;

@@ -1447,7 +1447,7 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
         if (Result_Log(
-                TitleScene_SetUpReplay(
+                Title_SetUpReplay(
                     &replay->summary, replay->path, menu->replay_stage,
                     menu->cursor),
                 LOG_LEVEL_ERROR)) {
@@ -1830,7 +1830,7 @@ static void M_Deleted(void *const arg)
     menu->added = false;
 }
 
-RESULT TitleScene_SetUp(const int32_t mode)
+RESULT Title_SetUp(const TITLE_MODE mode)
 {
     M_MENU *const menu = &m_Menu;
     *menu = (M_MENU) {};
@@ -1850,7 +1850,7 @@ RESULT TitleScene_SetUp(const int32_t mode)
     return Chain_AddDraw(&menu->draw, M_DRAW_PRIORITY);
 }
 
-RESULT TitleScene_SetUpReplay(
+RESULT Title_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage, const int32_t playback)
 {
@@ -1871,14 +1871,14 @@ RESULT TitleScene_SetUpReplay(
     return OK;
 }
 
-bool TitleScene_IsIdle(void)
+bool Title_IsIdle(void)
 {
     return m_Menu.added
         && ((m_Menu.state == M_STATE_TITLE && m_Menu.sub_state == M_SUB_MENU)
             || m_Menu.state == M_STATE_REPLAYS);
 }
 
-void TitleScene_Remove(void)
+void Title_Remove(void)
 {
     if (m_Menu.added) {
         Chain_Remove(&m_Menu.calc);

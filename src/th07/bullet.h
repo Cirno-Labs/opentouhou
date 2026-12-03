@@ -190,7 +190,7 @@ typedef struct BULLET {
 
 // Holds what a pattern fires: rows rows of columns bullets each. Aim
 // gives angle1, angle2, speed1 and speed2 their meaning (see BULLET_AIM).
-// A pattern made on the fly starts from BulletShooter_Init.
+// A pattern made on the fly starts from Bullet_ResetShooter.
 typedef struct {
     int16_t type;
     int16_t color;
@@ -325,10 +325,10 @@ void Bullet_StopAll(void);
 int32_t Bullet_Count(void);
 
 // Zeroes shooter, with no bullet sound.
-void BulletShooter_Init(BULLET_SHOOTER *shooter);
+void Bullet_ResetShooter(BULLET_SHOOTER *shooter);
 
 // Sets command index of shooter and adds its flag to the flags.
-void BulletShooter_SetCommand(
+void Bullet_SetShooterCommand(
     BULLET_SHOOTER *shooter, int32_t index, BULLET_COMMAND command);
 
 // Sets command index of bullet and adds its flag to the flags. The
