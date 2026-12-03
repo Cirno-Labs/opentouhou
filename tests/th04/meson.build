@@ -33,6 +33,7 @@ foreach name : [
   'title',
   'logo',
   'setup',
+  'main_menu',
 ]
   test(
     'th04/' + name,
