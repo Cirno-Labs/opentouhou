@@ -6,8 +6,8 @@
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
+#include "th06/buttons.h"
 #include "th06/files.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/replay.h"
@@ -22,6 +22,7 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 
 #include <string.h>
 

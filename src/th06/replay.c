@@ -1,6 +1,6 @@
 #include "th06/replay.h"
 
-#include "th06/game.h"
+#include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 
@@ -8,6 +8,7 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "stg/chain.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 

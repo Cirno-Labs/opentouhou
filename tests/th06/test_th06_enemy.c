@@ -12,7 +12,6 @@
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/files.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/item.h"

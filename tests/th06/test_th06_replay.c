@@ -1,7 +1,7 @@
 #include "tests/random_reference.h"
 #include "tests/test.h"
+#include "th06/buttons.h"
 #include "th06/files.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/replay.h"
@@ -10,6 +10,7 @@
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 

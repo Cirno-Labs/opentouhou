@@ -1,12 +1,14 @@
 #include "th06/scene.h"
 
-#include "th06/game.h"
+#include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/screens/ending.h"
 #include "th06/screens/music_room.h"
 #include "th06/screens/scores.h"
 #include "th06/screens/title.h"
+
+#include "stg/chain.h"
 
 static SCENE m_Current;
 static SCENE m_Requested;

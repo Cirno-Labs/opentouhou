@@ -7,7 +7,6 @@
 #include "th06/anm.h"
 #include "th06/effect.h"
 #include "th06/files.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 
 #include "core/base/color.h"

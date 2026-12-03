@@ -2,7 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
-#include "th06/game.h"
+#include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
@@ -15,6 +15,7 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "stg/chain.h"
 #include "stg/note.h"
 #include "stg/random.h"
 #include "stg/translation.h"

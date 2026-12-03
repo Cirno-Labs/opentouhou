@@ -1,7 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/screen_effect.h"
