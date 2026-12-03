@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th06/ascii.h"
 #include "th06/bullet.h"
@@ -17,10 +18,10 @@
 
 #include "core/base/color.h"
 #include "core/math/x87.h"
+#include "stg/random.h"
 
 #include <string.h>
 
-RNG g_Rng;
 static STAGE m_Stage;
 const STAGE *const g_Stage = &m_Stage;
 
@@ -65,7 +66,7 @@ void Scene_Request(const SCENE scene)
 
 RESULT Stage_Register(void)
 {
-    m_StageGenerated = g_Rng.generated;
+    m_StageGenerated = g_Random->generated;
     return M_Register('S');
 }
 
@@ -156,9 +157,9 @@ void Ascii_Reset(void)
 RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
 {
     M_Event(mode == 1 ? 'R' : 'W');
-    m_ReplayGenerated = g_Rng.generated;
+    m_ReplayGenerated = g_Random->generated;
     if (m_RestoreReplay) {
-        Rng_SetSeed(&g_Rng, 0x9876);
+        Random_SetSeed(0x9876);
         g_GameManager.score.shown = 20000000;
         g_GameManager.score.value = 20000000;
         g_GameManager.player.power = 80;
@@ -175,7 +176,7 @@ void Saves_LoadGameRecords(
     const int32_t shot, const int32_t difficulty)
 {
     M_Event('D');
-    m_LoadGenerated = g_Rng.generated;
+    m_LoadGenerated = g_Random->generated;
     *high_score = 1234567;
     for (int32_t i = 0; i < 4; i++) {
         for (int32_t j = 0; j < 5; j++) {
@@ -208,7 +209,7 @@ static void M_Setup(void)
     Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    Rng_SetSeed(&g_Rng, 1234);
+    Random_SetSeed(1234);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameManager.run.difficulty = 1;
     g_GameManager.player.lives = 3;
@@ -237,10 +238,10 @@ static void M_Start(void)
 TEST(new_game_initializes_records_and_registers_in_original_order)
 {
     M_Setup();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     uint16_t random_values[32];
     for (int32_t i = 0; i < 2048; i++) {
-        const uint16_t value = Rng_U16(&expected);
+        const uint16_t value = RandomReference_U16(&expected);
         if (i < 32) {
             random_values[i] = value;
         }
@@ -249,7 +250,7 @@ TEST(new_game_initializes_records_and_registers_in_original_order)
     CHECK_EQ_STR(m_Events, "DSPBELFGWA");
     CHECK_EQ_INT(m_LoadGenerated, 2048);
     CHECK_EQ_INT(m_StageGenerated, 0);
-    CHECK_EQ_INT(g_Rng.generated, 0);
+    CHECK_EQ_INT(g_Random->generated, 0);
     CHECK_EQ_INT(g_GameManager.run.rng_seed, expected.seed);
     CHECK_EQ_INT(g_GameManager.run.stage, 1);
     CHECK_EQ_INT(g_GameManager.run.start_lives, 3);
@@ -305,7 +306,7 @@ TEST(next_stage_keeps_totals_and_score_before_final_reset)
     g_GameManager.rank.sub = 88;
     GameManager_Remove();
     m_Scene = SCENE_NEXT_STAGE;
-    Rng_SetSeed(&g_Rng, 4321);
+    Random_SetSeed(4321);
     m_EventCount = 0;
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "SPBELFGWA");

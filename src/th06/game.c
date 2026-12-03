@@ -13,14 +13,13 @@
 #include "shell/game.h"
 #include "stg/note.h"
 
-RNG g_Rng;
 BUTTONS_SAMPLE g_Input;
 
 RESULT Game_Init(void)
 {
     GameTime_Resume();
     Gfx_SetPersistentScreen(true);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Buttons_ReadSharedFocus();
     GameManager_Reset(&g_GameManager);

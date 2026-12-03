@@ -31,6 +31,12 @@ stg_pbg4_lib = static_library(
   link_with: [core_archive_lib, stg_lzss_lib],
 )
 
+stg_random_lib = static_library(
+  'stg_random',
+  'random.c',
+  implicit_include_directories: false,
+)
+
 stg_rng_lib = static_library(
   'stg_rng',
   'rng.c',
@@ -82,8 +88,8 @@ stg_wave_lib = static_library(
 stg_dep = declare_dependency(
   link_with: [
     stg_angle_lib, stg_chain_lib, stg_lzss_lib, stg_note_lib,
-    stg_pbg3_lib, stg_pbg4_lib, stg_replay_files_lib, stg_rng_lib, stg_script_diff_lib,
-    stg_timer_lib, stg_translation_lib, stg_wave_lib,
+    stg_pbg3_lib, stg_pbg4_lib, stg_random_lib, stg_replay_files_lib, stg_rng_lib,
+    stg_script_diff_lib, stg_timer_lib, stg_translation_lib, stg_wave_lib,
   ],
   dependencies: [core_dep],
 )

@@ -1,4 +1,5 @@
 #include "tests/patch_builder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -28,6 +29,7 @@
 #include "core/math/x87.h"
 #include "core/patch.h"
 #include "stg/angle.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 #include "stg/translation.h"
 
@@ -134,8 +136,8 @@ static void M_Begin(const char *const case_name)
     Mem_Free(data);
     M_WriteSprites();
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
     GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
@@ -824,15 +826,22 @@ TEST(random_values_follow_the_generator)
     M_INSTR(0, 9, M_FloatVar(1), M_F(2.0f), M_F(5.0f));
     M_INSTR(0, 6, M_IntVar(2), 0);
     M_Load();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_State()->int_vars[2] = 9;
     M_Frame();
-    CHECK_EQ_INT(M_State()->int_vars[0], Rng_U32InRange(&expected, 10));
-    CHECK_EQ_INT(M_State()->int_vars[1], Rng_U32InRange(&expected, 10) + 100);
-    CHECK(M_State()->float_vars[0] == Rng_F32InRange(&expected, 2.0f));
-    CHECK(M_State()->float_vars[1] == Rng_F32InRange(&expected, 2.0f) + 5.0f);
+    CHECK_EQ_INT(
+        M_State()->int_vars[0], RandomReference_U32InRange(&expected, 10));
+    CHECK_EQ_INT(
+        M_State()->int_vars[1],
+        RandomReference_U32InRange(&expected, 10) + 100);
+    CHECK(
+        M_State()->float_vars[0]
+        == RandomReference_F32InRange(&expected, 2.0f));
+    CHECK(
+        M_State()->float_vars[1]
+        == RandomReference_F32InRange(&expected, 2.0f) + 5.0f);
     CHECK_EQ_INT(M_State()->int_vars[2], 0);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_End();
 }
 
@@ -1151,15 +1160,17 @@ TEST(a_random_angle_turns_away_from_the_bounds)
     M_Instr0(1, 66);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 50.0f, 224.0f, 0.0f };
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     CHECK(m_Enemy.flags.clamp_pos);
     CHECK(m_Enemy.move.bounds_max.y == 448.0f);
     CHECK(
         m_Enemy.move.angle
-        == MATH_PI - (Rng_F32InRange(&expected, 1.0f) + 2.0f));
+        == MATH_PI - (RandomReference_F32InRange(&expected, 1.0f) + 2.0f));
     M_Frame();
-    CHECK(m_Enemy.move.angle == Rng_F32InRange(&expected, 2.0f) + -1.0f);
+    CHECK(
+        m_Enemy.move.angle
+        == RandomReference_F32InRange(&expected, 2.0f) + -1.0f);
     CHECK(!m_Enemy.flags.clamp_pos);
     // Near the top, a negative angle turns downwards.
     EclBuilder_Init(&m_Builder);
@@ -1168,9 +1179,11 @@ TEST(a_random_angle_turns_away_from_the_bounds)
     M_INSTR(0, 50, M_F(-2.0f), M_F(-1.0f));
     M_Load();
     m_Enemy.move.pos = (VEC3) { 200.0f, 10.0f, 0.0f };
-    expected = g_Rng;
+    expected = *g_Random;
     M_Frame();
-    CHECK(m_Enemy.move.angle == -(Rng_F32InRange(&expected, 1.0f) + -2.0f));
+    CHECK(
+        m_Enemy.move.angle
+        == -(RandomReference_F32InRange(&expected, 1.0f) + -2.0f));
     M_End();
 }
 
@@ -1253,10 +1266,11 @@ TEST(timed_shots_fire_every_interval)
     // The rank shortens the interval, and opcode 77 starts it at random.
     M_InitEnemy(&m_Enemy, 1);
     g_GameManager.rank.value = 32;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(m_Enemy.shots.interval, 16);
-    const int32_t start = (int32_t)Rng_U32InRange(&expected, 16) + 1;
+    const int32_t start =
+        (int32_t)RandomReference_U32InRange(&expected, 16) + 1;
     CHECK_EQ_INT(m_Enemy.shots.timer.current, start == 16 ? 0 : start);
     CHECK_EQ_INT(fake_Bullet.fire_count, start == 16 ? 2 : 1);
     M_End();
@@ -1663,7 +1677,7 @@ TEST(effects_and_items_drop_at_the_enemy)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
     g_GameManager.player.power = 0x10;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Effect.spawns[0].type, 4);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 3);
@@ -1671,8 +1685,10 @@ TEST(effects_and_items_drop_at_the_enemy)
         fake_Effect.spawns[0].color, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
     CHECK_EQ_INT(fake_Item.spawn_count, 4);
     for (int32_t i = 0; i < 3; i++) {
-        const float x = 100.0f + (Rng_F32InRange(&expected, 144.0f) - 72.0f);
-        const float y = 200.0f + (Rng_F32InRange(&expected, 144.0f) - 72.0f);
+        const float x =
+            100.0f + (RandomReference_F32InRange(&expected, 144.0f) - 72.0f);
+        const float y =
+            200.0f + (RandomReference_F32InRange(&expected, 144.0f) - 72.0f);
         CHECK(fake_Item.spawns[i].pos.x == x && fake_Item.spawns[i].pos.y == y);
         CHECK_EQ_INT(
             fake_Item.spawns[i].type, i == 0 ? ITEM_BIG_POWER : ITEM_POWER);
@@ -1752,11 +1768,13 @@ TEST(shoot_from_random_point_fires_from_a_box)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 50.0f, 60.0f, 0.0f };
     m_Enemy.shots.offset = (VEC3) { 1.0f, 1.0f, 4.0f };
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.fire_count, 1);
-    const float x = Rng_F32InRange(&expected, 100.0f) + 50.0f - 100.0f / 2.0f;
-    const float y = Rng_F32InRange(&expected, 75.0f) + 60.0f - 75.0f / 2.0f;
+    const float x =
+        RandomReference_F32InRange(&expected, 100.0f) + 50.0f - 100.0f / 2.0f;
+    const float y =
+        RandomReference_F32InRange(&expected, 75.0f) + 60.0f - 75.0f / 2.0f;
     CHECK(fake_Bullet.fired[0].pos.x == x && fake_Bullet.fired[0].pos.y == y);
     CHECK(fake_Bullet.fired[0].pos.z == 4.0f);
     M_End();
@@ -1788,9 +1806,9 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
     m_Enemy.shots.shooter.speed2 = 0.5f;
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 5.0f };
     g_Player.pos = (VEC3) { 200.0f, 300.0f, 0.0f };
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     float angles[6];
-    angles[0] = Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
+    angles[0] = RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
     angles[1] = Angle_AddNormalize(angles[0], 2.5132742f);
     for (int32_t frame = 0; frame < 13; frame++) {
         const int32_t fired = fake_Bullet.fire_count;
@@ -1830,13 +1848,15 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
             CHECK(shooter->pos.x == center.x + ((to.x - from.x) * s + from.x));
             CHECK(shooter->pos.y == center.y + ((to.y - from.y) * s + from.y));
             CHECK(shooter->pos.z == 0.0f);
-            CHECK(shooter->speed1 == 1.0f + Rng_F32InRange(&expected, 0.5f));
+            CHECK(
+                shooter->speed1
+                == 1.0f + RandomReference_F32InRange(&expected, 0.5f));
             CHECK(shooter->angle1 == angle);
             angle -= 0.5235988f * progress;
         }
         CHECK(m_Enemy.shots.shooter.speed1 == 1.0f);
     }
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_End();
 }
 
@@ -1978,13 +1998,13 @@ TEST(spark_circle_spawns_pairs_of_sparks)
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     m_Enemy.sparks.angle = 0.78f;
     m_Enemy.sparks.timer = (TIMER) { .previous = 124, .current = 125 };
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     const float spark_angle = 0.78f + 0.017453292f - MATH_HALF_PI;
     CHECK(m_Enemy.sparks.angle == spark_angle);
     CHECK_EQ_INT(m_Enemy.sparks.timer.current, 126);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
-    const int32_t k = Rng_U16InRange(&expected, 6) + 6;
+    const int32_t k = RandomReference_U16InRange(&expected, 6) + 6;
     const float r = (float)k * 160.0f / 16.0f + 32.0f;
     const float angle = spark_angle - (float)k * MATH_PI / 40.0f;
     CHECK(fake_Effect.spawns[0].pos.x == 100.0f + X87_Cos(angle) * r);
@@ -1994,14 +2014,15 @@ TEST(spark_circle_spawns_pairs_of_sparks)
     CHECK_EQ_INT(
         fake_Effect.spawns[0].color, COLOR_ARGB(0xff, 0x30, 0x30, 0xff));
     for (int32_t i = 0; i < 2; i++) {
-        const float vx = (Rng_F32(&expected) * 40.0f - 20.0f) / 60.0f;
+        const float vx =
+            (RandomReference_F32(&expected) * 40.0f - 20.0f) / 60.0f;
         const float vy = 8.0f * (float)k / 60.0f - 0.26666668f;
         CHECK(fake_Effect.effects[i].velocity.x == vx);
         CHECK(fake_Effect.effects[i].velocity.y == vy);
         CHECK(fake_Effect.effects[i].acceleration.x == -vx * (1.0f / 120.0f));
         CHECK(fake_Effect.effects[i].acceleration.y == -vy * (1.0f / 120.0f));
     }
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     // At frame 33 the timer is not a multiple of 4 or 8: no sparks.
     M_InitEnemy(&m_Enemy, 0);
     m_Enemy.sparks.timer = (TIMER) { .previous = 32, .current = 33 };
@@ -2059,14 +2080,14 @@ TEST(two_ring_shots_fire_lasers_or_the_shooter)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 192.0f, 100.0f, 0.0f };
     g_GameManager.run.difficulty = 0;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     VEC3 points[48];
     float angles[48];
     float radii[48];
     M_TwoRings(
-        m_Enemy.move.pos, Rng_F32InRange(&expected, MATH_TWO_PI), points,
-        angles, radii);
+        m_Enemy.move.pos, RandomReference_F32InRange(&expected, MATH_TWO_PI),
+        points, angles, radii);
     CHECK_EQ_INT(fake_Bullet.laser_count, 48);
     for (int32_t i = 0; i < 48; i++) {
         const BULLET_SHOOTER *const shooter = &fake_Bullet.laser_shots[i];
@@ -2082,11 +2103,11 @@ TEST(two_ring_shots_fire_lasers_or_the_shooter)
     M_InitEnemy(&m_Enemy, 1);
     m_Enemy.move.pos = (VEC3) { 192.0f, 100.0f, 0.0f };
     m_Enemy.shots.shooter.type = 9;
-    expected = g_Rng;
+    expected = *g_Random;
     M_Frame();
     M_TwoRings(
-        m_Enemy.move.pos, Rng_F32InRange(&expected, MATH_TWO_PI), points,
-        angles, radii);
+        m_Enemy.move.pos, RandomReference_F32InRange(&expected, MATH_TWO_PI),
+        points, angles, radii);
     CHECK_EQ_INT(fake_Bullet.fire_count, 48);
     for (int32_t i = 0; i < 48; i++) {
         CHECK(
@@ -2109,7 +2130,7 @@ TEST(shoot_from_large_bullets_counts_them)
     M_AddBullet(
         9, BULLET_SPAWNING_2, &m_LargeSprite, (VEC3) { 3.0f, 4.0f, 0.0f },
         1.0f);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.fire_count, 2);
     CHECK_EQ_INT(M_State()->int_vars[3], 2);
@@ -2119,7 +2140,7 @@ TEST(shoot_from_large_bullets_counts_them)
     for (int32_t i = 0; i < 2; i++) {
         CHECK(
             fake_Bullet.fired[i].angle1
-            == Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI);
+            == RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI);
         CHECK_EQ_INT(fake_Bullet.fired[i].type, 3);
         CHECK_EQ_INT(fake_Bullet.fired[i].color, 1);
         CHECK_EQ_INT(fake_Bullet.fired[i].flags, BULLET_FLAG_SPAWN_3);
@@ -2138,22 +2159,23 @@ TEST(swirl_and_scatter_start_the_small_stopped_bullets)
     M_Call(ECL_FUNC_SCATTER_STOPPED_BULLETS, 0);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
-    const float base = Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
+    const float base =
+        RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
     CHECK_EQ_INT(fake_Bullet.swirl_count, 1);
     CHECK(fake_Bullet.swirl_base == base);
     CHECK(
         fake_Bullet.swirl_center.x == 10.0f
         && fake_Bullet.swirl_center.y == 20.0f);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_InitEnemy(&m_Enemy, 1);
-    expected = g_Rng;
+    expected = *g_Random;
     M_Frame();
-    Rng_F32InRange(&expected, MATH_TWO_PI);
+    RandomReference_F32InRange(&expected, MATH_TWO_PI);
     CHECK_EQ_INT(fake_Bullet.scatter_count, 1);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_End();
 }
 
@@ -2279,7 +2301,7 @@ TEST(burst_around_large_bullets_counts_them_and_runs_the_sparks)
     m_Enemy.sparks.timer = (TIMER) { .previous = 1, .current = 1 };
     m_Enemy.move.pos = (VEC3) { 3.0f, 4.0f, 0.0f };
     fake_Bullet.burst_large = 1;
-    const RNG expected = g_Rng;
+    const RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.burst_count, 1);
     CHECK(
@@ -2287,7 +2309,7 @@ TEST(burst_around_large_bullets_counts_them_and_runs_the_sparks)
         && fake_Bullet.burst_center.y == 4.0f);
     CHECK_EQ_INT(M_State()->int_vars[3], 1);
     CHECK(m_Enemy.sparks.angle == 0.017453292f);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_End();
 }
 
@@ -2310,16 +2332,17 @@ TEST(follow_life_sets_values_from_the_life)
     CHECK_EQ_INT(M_State()->int_vars[5], 40);
     M_InitEnemy(&m_Enemy, 1);
     m_Enemy.life = 1500;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     M_Frame();
     float range = 320.0f - (float)1500 * 160.0f / 6000.0f;
     CHECK(
         M_State()->float_vars[2]
-        == 192.0f - range / 2.0f + Rng_F32InRange(&expected, range));
+        == 192.0f - range / 2.0f
+            + RandomReference_F32InRange(&expected, range));
     range = 128.0f - (float)1500 * 64.0f / 6000.0f;
     CHECK(
         M_State()->float_vars[3]
-        == 96.0f - range / 2.0f + Rng_F32InRange(&expected, range));
+        == 96.0f - range / 2.0f + RandomReference_F32InRange(&expected, range));
     M_End();
 }
 

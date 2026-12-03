@@ -19,6 +19,7 @@
 #include "core/io/reader.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
+#include "stg/random.h"
 
 GAME_MANAGER g_GameManager;
 
@@ -47,7 +48,7 @@ static void M_InitSpellCard(SPELL_CARD_RECORD *const card, const uint16_t index)
 {
     uint8_t bytes[M_SPELL_CARD_BYTES];
     for (int32_t i = 0; i < M_SPELL_CARD_BYTES; i += 2) {
-        const uint16_t value = Rng_U16(&g_Rng);
+        const uint16_t value = Random_U16();
         bytes[i] = (uint8_t)value;
         bytes[i + 1] = (uint8_t)(value >> 8);
     }
@@ -161,8 +162,8 @@ static RESULT M_Added(void *const arg)
         gm->rank.min = m_Ranks[gm->run.difficulty].min;
         gm->rank.max = m_Ranks[gm->run.difficulty].max;
     }
-    g_Rng.generated = 0;
-    gm->run.rng_seed = g_Rng.seed;
+    Random_ResetGenerated();
+    gm->run.rng_seed = g_Random->seed;
     MUST(Stage_Register(), "stage background");
     MUST(Player_Register(), "player");
     MUST(Bullet_Register(), "bullets");

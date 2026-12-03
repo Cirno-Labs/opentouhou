@@ -25,8 +25,6 @@
 
 #include <string.h>
 
-RNG g_Rng;
-
 static const char *const m_AnmFiles[] = {
     "data/title01.anm",  "data/title02.anm",  "data/title03.anm",
     "data/title04.anm",  "data/title01s.anm", "data/title04s.anm",
@@ -105,7 +103,7 @@ static void M_Setup(const char *const case_name)
     M_WriteData(case_name);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Saves_Load();

@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/test_fonts.h"
@@ -18,6 +19,7 @@
 #include "core/patch.h"
 #include "core/text.h"
 #include "core/text/font_registry.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 #include "stg/timer.h"
 #include "stg/translation.h"
@@ -38,13 +40,11 @@ static char *M_SetupFiles(
     return directory;
 }
 
-static RNG m_Rng;
-
 static void M_Setup(const char *const directory)
 {
     CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&m_Rng, 4);
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Random_SetSeed(4);
+    Anm_Init(&g_HeapAllocator);
 }
 
 static void M_Teardown(char *const directory)
@@ -264,15 +264,15 @@ TEST(step_random_sprite_uses_rng)
     M_Setup(directory);
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
-    RNG expected_rng;
-    Rng_SetSeed(&expected_rng, 4);
-    const uint16_t roll = Rng_U16InRange(&expected_rng, 3);
+    RANDOM expected_rng;
+    RandomReference_SetSeed(&expected_rng, 4);
+    const uint16_t roll = RandomReference_U16InRange(&expected_rng, 3);
 
     ANM_VM vm;
     Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
     CHECK(vm.sprite == (int16_t)roll);
-    CHECK_EQ_INT(m_Rng.generated, expected_rng.generated);
+    CHECK_EQ_INT(g_Random->generated, expected_rng.generated);
 
     M_Teardown(directory);
 }
@@ -664,9 +664,8 @@ TEST(clear_menu_scripts_leaves_a_running_vm_running)
 
 TEST(draw_variants_copy_geometry_and_preserve_vm_state)
 {
-    RNG rng;
-    Rng_SetSeed(&rng, 5);
-    Anm_Init(&g_HeapAllocator, &rng);
+    Random_SetSeed(5);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 0,
                                 .width = 32.0f,
@@ -761,10 +760,9 @@ TEST(anm_metadata_creates_blank_texture_and_high_texture_slots_are_independent)
 
 TEST(a_pending_copy_replaces_the_texture_with_the_screen_once)
 {
-    RNG rng;
-    Rng_SetSeed(&rng, 3);
+    Random_SetSeed(3);
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &rng);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(3, 16, 16, ANM_TEXTURE_RGBA8)));
     GFX_TEXTURE *const original = Anm_GetTexture(3);
     Gfx_BeginTick((GFX_COLOR) {});
@@ -836,12 +834,12 @@ TEST(sprite_changes_renew_only_the_presentation_lifetime)
     Anm_ClearVm(&vm);
     Anm_SetSprite(&vm, 0);
     const uint32_t first = vm.presentation_generation;
-    const uint32_t generated = m_Rng.generated;
+    const uint32_t generated = g_Random->generated;
     Anm_SetSprite(&vm, 0);
     CHECK_EQ_INT(vm.presentation_generation, first);
     Anm_SetSprite(&vm, 1);
     CHECK(vm.presentation_generation != first);
-    CHECK_EQ_INT(m_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     M_Teardown(directory);
 }
 
@@ -1001,9 +999,8 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
 // size of the drawn quad.
 static VEC2 M_Draw3DSize(void)
 {
-    RNG rng;
-    Rng_SetSeed(&rng, 5);
-    Anm_Init(&g_HeapAllocator, &rng);
+    Random_SetSeed(5);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 512, 512, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 0,

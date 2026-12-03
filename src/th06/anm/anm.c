@@ -12,6 +12,7 @@
 #include "shell/game.h"
 #include "stg/angle.h"
 #include "stg/note.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <string.h>
@@ -74,7 +75,6 @@ typedef struct {
 
 static M_STATE *m_State;
 static const ALLOCATOR *m_Allocator;
-static RNG *m_Rng;
 static uint32_t m_PresentationGeneration;
 
 static float M_F32(const uint32_t bits)
@@ -318,10 +318,9 @@ void Anm_SetSpriteEntry(const int32_t index, const ANM_SPRITE *const sprite)
     }
 }
 
-void Anm_Init(const ALLOCATOR *const allocator, RNG *const rng)
+void Anm_Init(const ALLOCATOR *const allocator)
 {
     m_Allocator = allocator;
-    m_Rng = rng;
     m_State = Allocator_AllocZ(allocator, sizeof(M_STATE));
     for (int32_t i = 0; i < ANM_SPRITE_COUNT; i++) {
         m_State->sprites[i].slot = -1;
@@ -504,7 +503,7 @@ bool Anm_Step(ANM_VM *const vm)
             Anm_SetSprite(
                 vm,
                 (int32_t)instr->args[0]
-                    + Rng_U16InRange(m_Rng, (uint16_t)instr->args[1])
+                    + Random_U16InRange((uint16_t)instr->args[1])
                     + vm->script->sprite_offset);
             vm->sprite_time = vm->script_time.current;
             break;

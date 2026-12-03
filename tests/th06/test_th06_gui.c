@@ -258,7 +258,7 @@ static void M_WriteData(const char *const case_name)
 static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
 {
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     if (load != nullptr) {
         load();
     }
@@ -299,7 +299,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Mem_Free(patches);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Files_SetPatches(m_Patches);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
@@ -1385,7 +1385,7 @@ static void M_SetupTextImages(
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Files_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
@@ -1923,7 +1923,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Files_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));

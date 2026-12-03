@@ -10,7 +10,7 @@ th06_data = [
   'th06_data.c',
 ]
 th06_test_libs = [
-  th06_lib, stg_translation_lib, stg_note_lib, stg_script_diff_lib, stg_rng_lib, stg_pbg3_lib,
+  th06_lib, stg_translation_lib, stg_note_lib, stg_script_diff_lib, stg_pbg3_lib,
   core_patch_lib, core_json_lib, core_vfs_lib, core_audio_lib, core_config_lib, core_ini_lib,
   core_io_lib, core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
 ]

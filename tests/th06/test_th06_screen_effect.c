@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
@@ -7,6 +8,7 @@
 
 #include "core/gfx/private.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 
 static void M_Setup(void)
@@ -14,7 +16,7 @@ static void M_Setup(void)
     Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    Rng_SetSeed(&g_Rng, 1234);
+    Random_SetSeed(1234);
 }
 
 static bool M_PlayAreaIsAtRest(void)
@@ -49,20 +51,20 @@ TEST(a_shake_has_no_draw_element)
 TEST(a_shake_moves_the_edges_as_the_rng_picks)
 {
     M_Setup();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     ScreenEffect_Shake(3, 8, 0);
     for (int frame = 1; frame < 3; frame++) {
         Chain_RunCalc();
         const float shake = (float)frame * (float)(0 - 8) / (float)3 + (float)8;
-        const uint32_t horizontal = Rng_U32InRange(&expected, 3);
-        const uint32_t vertical = Rng_U32InRange(&expected, 3);
+        const uint32_t horizontal = RandomReference_U32InRange(&expected, 3);
+        const uint32_t vertical = RandomReference_U32InRange(&expected, 3);
         const PLAY_RECT *const area = &g_GameManager.play_area;
         CHECK(area->x == (horizontal == 1 ? 32.0f + shake : 32.0f));
         CHECK(area->width == (horizontal == 0 ? 384.0f : 384.0f - shake));
         CHECK(area->y == (vertical == 1 ? 16.0f + shake : 16.0f));
         CHECK(area->height == (vertical == 0 ? 448.0f : 448.0f - shake));
     }
-    CHECK(g_Rng.seed == expected.seed);
+    CHECK(g_Random->seed == expected.seed);
 }
 
 TEST(a_shake_ends_with_the_play_area_at_rest)
@@ -80,14 +82,14 @@ TEST(a_shake_holds_still_while_the_game_is_frozen)
 {
     M_Setup();
     g_GameManager.mode.frozen = true;
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     ScreenEffect_Shake(2, 8, 0);
     for (int i = 0; i < 5; i++) {
         Chain_RunCalc();
     }
     CHECK(g_Chain->calc.next != nullptr);
     CHECK(M_PlayAreaIsAtRest());
-    CHECK(g_Rng.seed == before.seed);
+    CHECK(g_Random->seed == before.seed);
 }
 
 TEST(releasing_the_chain_frees_every_effect)
@@ -112,7 +114,7 @@ TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)
     Chain_RunCalc();
     Chain_RunCalc();
     Gfx_BeginTick((GFX_COLOR) {});
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
@@ -135,7 +137,7 @@ TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)
     CHECK(GfxRecorder_Quad(0)->state.depth_test == GFX_DEPTH_OFF);
     CHECK(!GfxRecorder_Quad(0)->state.depth_write);
     CHECK(GfxRecorder_Quad(0)->texture == nullptr);
-    CHECK_EQ_INT(g_Rng.seed, before.seed);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
     GfxRecorder_Stop();
     Chain_Shutdown();
 }

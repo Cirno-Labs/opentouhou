@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -13,6 +14,7 @@
 #include "core/base/memory.h"
 #include "core/gfx/private.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 #include "stg/rng.h"
 
 #include <SDL3/SDL.h>
@@ -46,8 +48,8 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     M_WriteAnm("data/eff02.anm", 1, 1000);
     M_WriteAnm("effects.anm", 17, 2);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "effects.anm", 669), LOG_LEVEL_ERROR));
     Chain_Init();
     GameManager_Reset(&g_GameManager);
@@ -119,14 +121,16 @@ TEST(a_drift_picks_its_velocity_on_the_first_frame_only)
     for (int i = 0; i < 32; i++) {
         effects[i] = Effect_Spawn(EFFECT_PARTICLE, m_Origin, 1, 0);
     }
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     Chain_RunCalc();
     // D3DX divides a vector by multiplying with the reciprocal, which
     // rounds differently from a division for some of these values.
     const float step = 1.0f / 19.0f;
     for (int i = 0; i < 32; i++) {
-        const float x = (Rng_F32(&expected) * 256.0f - 128.0f) / 12.0f;
-        const float y = (Rng_F32(&expected) * 256.0f - 128.0f) / 12.0f;
+        const float x =
+            (RandomReference_F32(&expected) * 256.0f - 128.0f) / 12.0f;
+        const float y =
+            (RandomReference_F32(&expected) * 256.0f - 128.0f) / 12.0f;
         CHECK(effects[i]->pos.x == 100.0f + x);
         CHECK(effects[i]->pos.y == 200.0f + y);
         CHECK(effects[i]->acceleration.x == -x * step);
@@ -134,7 +138,7 @@ TEST(a_drift_picks_its_velocity_on_the_first_frame_only)
         CHECK(effects[i]->velocity.x == x + -x * step);
     }
     Chain_RunCalc();
-    CHECK(g_Rng.seed == expected.seed);
+    CHECK(g_Random->seed == expected.seed);
     M_Teardown();
 }
 
@@ -184,13 +188,13 @@ TEST(effect_draws_identify_each_spawn_without_consuming_random_values)
     g_GameManager.camera.projection = Mat4_Identity();
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
-    const uint32_t generated = g_Rng.generated;
+    const uint32_t generated = g_Random->generated;
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     CHECK(GfxRecorder_QuadId(0) != 0);
     CHECK(GfxRecorder_QuadId(0) != GfxRecorder_QuadId(1));
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     GfxRecorder_Stop();
     M_Teardown();
 }

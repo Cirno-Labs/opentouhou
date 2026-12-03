@@ -79,6 +79,17 @@ test(
 )
 
 test(
+  'stg/random',
+  executable(
+    'test_random',
+    'test_random.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, stg_random_lib],
+  ),
+  suite: 'unit',
+)
+
+test(
   'stg/rng',
   executable(
     'test_rng',

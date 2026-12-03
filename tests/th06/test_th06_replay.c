@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th06/files.h"
 #include "th06/game.h"
@@ -9,11 +10,11 @@
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <string.h>
 
-RNG g_Rng;
 GAME_MANAGER g_GameManager;
 
 static uint8_t *m_Bytes;
@@ -90,7 +91,7 @@ static void M_SetUp(void)
     g_GameManager.rank.value = 19;
     g_GameManager.mode.playing = true;
     g_GameManager.mode.in_demo = true;
-    Rng_SetSeed(&g_Rng, 0x4321);
+    Random_SetSeed(0x4321);
 }
 
 static void M_Fixture(void)
@@ -225,17 +226,17 @@ TEST(saving_repeats_stage_termination_and_advances_rng_four_times)
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
     Chain_RunCalc();
     Replay_EndStage();
-    RNG expected = g_Rng;
-    Rng_U16InRange(&expected, 128);
+    RANDOM expected = *g_Random;
+    RandomReference_U16InRange(&expected, 128);
     for (int32_t i = 0; i < 3; i++) {
-        Rng_U16InRange(&expected, 256);
+        RandomReference_U16InRange(&expected, 256);
     }
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {
         return;
     }
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
-    CHECK_EQ_INT(g_Rng.generated, 4);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
+    CHECK_EQ_INT(g_Random->generated, 4);
     CHECK_EQ_INT(file->stages[1]->frame_count, 5);
     CHECK_EQ_INT(file->stages[1]->frames[2].frame, 9999999);
     CHECK_EQ_INT(file->stages[1]->frames[3].frame, 1);
@@ -257,14 +258,14 @@ TEST(playback_restores_stage_state_and_previous_stage_score)
     CHECK_EQ_INT(g_GameManager.player.point_items_total, 55);
     CHECK_EQ_INT(g_GameManager.score.value, 7654321);
     CHECK_EQ_INT(g_GameManager.score.shown, 7654321);
-    CHECK_EQ_INT(g_Rng.seed, 0xabcd);
-    CHECK_EQ_INT(g_Rng.generated, 0);
+    CHECK_EQ_INT(g_Random->seed, 0xabcd);
+    CHECK_EQ_INT(g_Random->generated, 0);
     CHECK_EQ_INT(m_Loads, 0);
     Replay_EndStage();
     g_GameManager.run.stage = 1;
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "ignored.rpy")));
     CHECK_EQ_INT(m_Loads, 0);
-    CHECK_EQ_INT(g_Rng.seed, 0x1234);
+    CHECK_EQ_INT(g_Random->seed, 0x1234);
     Replay_Discard();
 }
 
@@ -333,13 +334,13 @@ TEST(playback_save_discards_without_writing_or_using_rng)
     M_SetUp();
     M_Fixture();
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     CHECK(Result_Ignore(Replay_Save(&writer, nullptr)));
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
-    CHECK_EQ_INT(g_Rng.seed, before.seed);
-    CHECK_EQ_INT(g_Rng.generated, before.generated);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
+    CHECK_EQ_INT(g_Random->generated, before.generated);
     CHECK(g_Chain->calc.next == nullptr);
     CHECK(g_Chain->draw.next == nullptr);
     CHECK(Result_Ignore(Writer_Close(&writer)));
@@ -372,10 +373,10 @@ TEST(invalid_save_metadata_keeps_recording_and_rng_unchanged_for_retry)
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const REPLAY_SAVE_INFO info = { "Name too long", "11/10/26", 60.0f, 60.0f };
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     CHECK(!Result_Ignore(Replay_Save(&writer, &info)));
-    CHECK_EQ_INT(g_Rng.seed, before.seed);
-    CHECK_EQ_INT(g_Rng.generated, before.generated);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
+    CHECK_EQ_INT(g_Random->generated, before.generated);
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
     CHECK(g_Chain->calc.next != nullptr);
     CHECK(Result_Ignore(Writer_Close(&writer)));
@@ -398,7 +399,7 @@ TEST(playback_reads_the_kept_file_and_opens_no_file)
     REPLAY_FILE *file = nullptr;
     CHECK(Result_Ignore(Replay_Read(&reader, &file)));
     CHECK_EQ_INT(g_GameManager.run.difficulty, file->difficulty);
-    CHECK_EQ_INT(g_Rng.seed, file->stages[1]->rng_seed);
+    CHECK_EQ_INT(g_Random->seed, file->stages[1]->rng_seed);
     CHECK_EQ_INT(g_GameManager.player.lives, file->stages[1]->lives);
     Replay_Free(file);
     CHECK_EQ_INT(m_Loads, 0);

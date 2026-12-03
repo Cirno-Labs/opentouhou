@@ -17,7 +17,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #define M_NO_TARGET -100.0f
@@ -146,7 +146,7 @@ static void M_LaunchOrb(const int32_t i)
     orb->state = 1;
     orb->speed = 4.0f;
     orb->pos = g_Player.pos;
-    const float angle = Rng_F32(&g_Rng) * MATH_TWO_PI - MATH_PI;
+    const float angle = Random_F32() * MATH_TWO_PI - MATH_PI;
     orb->velocity.x = X87_Cos(angle) * orb->speed;
     orb->velocity.y = X87_Sin(angle) * orb->speed;
     g_Player.bomb.hits[i].damage_dealt = 0;
