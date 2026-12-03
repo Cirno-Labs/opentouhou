@@ -656,7 +656,7 @@ static bool M_HighlightMenu(M_SCREEN *const screen)
             sprite->pos_offset = (VEC3) {};
         }
     }
-    if (GameManager_IsPhantasmOpen()) {
+    if (GameManager_IsAnyPhantasmUnlocked()) {
         return true;
     }
     screen->sprites[M_PHANTASM_ITEM].visible = false;
@@ -699,7 +699,8 @@ static void M_OpenList(
 static void M_UpdateMenu(M_SCREEN *const screen)
 {
     const int32_t step = M_MoveVertical(&screen->cursor, M_MENU_ITEM_COUNT);
-    if (screen->cursor == M_PHANTASM_ITEM && !GameManager_IsPhantasmOpen()) {
+    if (screen->cursor == M_PHANTASM_ITEM
+        && !GameManager_IsAnyPhantasmUnlocked()) {
         screen->cursor += step;
     }
     M_HighlightMenu(screen);
@@ -879,7 +880,7 @@ static void M_RenderCounts(
 {
     char text[160];
     int32_t length = snprintf(text, sizeof(text), "%s", label);
-    const bool phantasm = GameManager_IsPhantasmOpen();
+    const bool phantasm = GameManager_IsAnyPhantasmUnlocked();
     for (int32_t d = 0; d < PLAY_STATS_DIFFICULTY_COUNT; d++) {
         if (d != 5 || phantasm) {
             length += snprintf(
@@ -899,7 +900,7 @@ static void M_RenderStatRow(
     ANM_VM *const vm, const char *const row, const char *const row_phantasm,
     const int32_t counts[PLAY_STATS_DIFFICULTY_COUNT])
 {
-    if (GameManager_IsPhantasmOpen()) {
+    if (GameManager_IsAnyPhantasmUnlocked()) {
         Result_Log(
             Anm_RenderText(
                 vm, 0xffffff, 0, row_phantasm, counts[0], counts[1], counts[2],
@@ -950,7 +951,7 @@ static void M_RenderPlayStats(M_SCREEN *const screen)
     Result_Log(
         Anm_RenderText(
             vm, 0xffffff, 0, "%s",
-            GameManager_IsPhantasmOpen()
+            GameManager_IsAnyPhantasmUnlocked()
                 ? g_Strings[STRING_STATS_PLAY_COUNT_HEADER_PHANTASM]
                 : g_Strings[STRING_STATS_PLAY_COUNT_HEADER]),
         LOG_LEVEL_WARNING);
@@ -1476,7 +1477,7 @@ static RESULT M_Added(void *const arg)
 {
     M_SCREEN *const screen = arg;
     GAME_MANAGER *const gm = &g_GameManager;
-    GameManager_IsPhantasmOpen();
+    GameManager_IsAnyPhantasmUnlocked();
     MUST(M_LoadGraphics(screen));
     screen->saved_cursor = 0;
     screen->score_loaded = true;
@@ -1487,7 +1488,7 @@ static RESULT M_Added(void *const arg)
         const SCORE_FILE *const file = Saves_GetScoreFile();
         Saves_LoadSpellCards(file, gm->records.spell_cards);
         Saves_LoadClears(file, gm->records.clears);
-        GameManager_IsPhantasmOpen();
+        GameManager_IsAnyPhantasmUnlocked();
         Saves_LoadPractice(file, gm->records.practice);
     }
     if (screen->state == M_STATE_PRACTICE) {

@@ -312,6 +312,14 @@ bool GameManager_IsExtraUnlocked(const int32_t character, const int32_t shot)
         || clear->without_continues[3] == 99;
 }
 
+bool GameManager_IsAnyExtraUnlocked(void)
+{
+    return GameManager_IsExtraUnlocked(0, 0)
+        || GameManager_IsExtraUnlocked(0, 1)
+        || GameManager_IsExtraUnlocked(1, 0)
+        || GameManager_IsExtraUnlocked(1, 1);
+}
+
 bool GameManager_IsInPlayArea(
     const float x, const float y, const float width, const float height)
 {
