@@ -10,6 +10,9 @@
 
 typedef struct {
     const BFNT *bank;
+    const uint8_t *bytes;
+    size_t size;
+    uint16_t height;
     uint16_t image;
     uint16_t source;
     uint16_t destination;
@@ -210,12 +213,19 @@ static uint8_t M_PlanarByte(
     return value;
 }
 
+static uint8_t M_SourceByte(const SUPER *const state, const uint32_t offset)
+{
+    if (state->bank != nullptr) {
+        return M_PlanarByte(state->bank, state->image, offset);
+    }
+    return offset < state->size ? state->bytes[offset] : 0;
+}
+
 static uint16_t M_Take(SUPER *const state, const uint8_t count)
 {
-    uint16_t value = M_PlanarByte(state->bank, state->image, state->source);
+    uint16_t value = M_SourceByte(state, state->source);
     if (count == 2) {
-        value |= (uint16_t)M_PlanarByte(
-                     state->bank, state->image, (uint32_t)state->source + 1)
+        value |= (uint16_t)M_SourceByte(state, (uint32_t)state->source + 1)
             << 8;
     }
     state->source = (uint16_t)(state->source + count);
@@ -238,14 +248,14 @@ static void M_Store(
 
 static void M_SuperPass(
     SUPER *const state, const uint16_t origin, const uint8_t width,
-    const bool odd, const uint8_t shift)
+    const bool odd, const uint8_t shift, const uint16_t roll_row)
 {
     state->destination = origin;
     const bool odd_width = (width & 1) != 0;
     const uint8_t words = (uint8_t)((width >> 1) - (odd && !odd_width ? 1 : 0));
     const int8_t stride = (int8_t)((odd ? (odd_width ? 79 : 78) : 80) - width);
     const uint16_t mask = (uint16_t)(255u >> shift);
-    for (size_t row = 0; row < (size_t)state->bank->height; row++) {
+    for (size_t row = 0; row < state->height; row++) {
         uint16_t carry = 0;
         if (odd) {
             const uint16_t first = M_Rotate(M_Take(state, 1), shift);
@@ -269,6 +279,46 @@ static void M_SuperPass(
             M_Store(state, 1, carry, false);
         }
         state->destination = (uint16_t)(state->destination + stride);
+        if (row + 1 == roll_row) {
+            state->destination = (uint16_t)(state->destination - 32000);
+        }
+    }
+}
+
+static void M_TinyPattern(
+    const SUPER *const state, const int16_t left, const int16_t top,
+    const uint8_t extent)
+{
+    const size_t stride = extent / 8;
+    const size_t packet = 2 + extent * stride;
+    const uint16_t origin =
+        (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const uint8_t shift = (uint16_t)left & 7;
+    for (uint32_t offset = 0; offset + packet <= state->size;
+         offset += packet) {
+        if (M_SourceByte(state, offset) != 0x80) {
+            return;
+        }
+        const uint8_t color = M_SourceByte(state, offset + 1) & 15;
+        uint16_t address = origin;
+        bool prefix = origin >= (400 - extent + 1) * 80;
+        for (size_t y = 0; y < extent; y++) {
+            for (size_t x = 0; x < extent; x++) {
+                const uint8_t mask =
+                    M_SourceByte(state, offset + 2 + y * stride + x / 8);
+                if ((mask & (0x80u >> (x & 7))) != 0) {
+                    const size_t dot = shift + x;
+                    M_ColorByte(
+                        (uint32_t)address + dot / 8,
+                        (uint8_t)(0x80u >> (dot & 7)), 0, color);
+                }
+            }
+            address = (uint16_t)(address + 80);
+            if (prefix && address >= 32000) {
+                address = (uint16_t)(address - 32000);
+                prefix = false;
+            }
+        }
     }
 }
 
@@ -872,16 +922,17 @@ void Draw_Pattern(
     }
     SUPER state = {
         .bank = bank,
+        .height = bank->height,
         .image = image,
         .enabled = 15,
     };
     const uint8_t width = bank->width / 8;
     const uint8_t shift = (uint16_t)left & 7;
-    M_SuperPass(&state, origin, width, odd, shift);
+    M_SuperPass(&state, origin, width, odd, shift, 0);
     for (uint8_t plane = 0; plane < 4; plane++) {
         state.enabled = (uint8_t)(1u << plane);
         state.color = state.enabled;
-        M_SuperPass(&state, origin, width, odd, shift);
+        M_SuperPass(&state, origin, width, odd, shift, 0);
     }
 }
 
@@ -917,37 +968,83 @@ void Draw_TinyPattern(
         image < bank->count && bank->pixels != nullptr
         && bank->bits_per_pixel == 4);
     ASSERT(extent == 16 || extent == 32);
+    const SUPER state = {
+        .bank = bank,
+        .image = image,
+        .size = (size_t)bank->width * bank->height / 8 * 5,
+    };
+    M_TinyPattern(&state, left, top, extent);
+}
+
+void Draw_PackedTinyPattern(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t extent)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(extent == 16 || extent == 32);
     const size_t size = (size_t)bank->width * bank->height / 8 * 5;
-    const size_t stride = extent / 8;
-    const size_t packet = 2 + extent * stride;
-    const uint16_t origin =
-        (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
-    const uint8_t shift = (uint16_t)left & 7;
-    for (uint32_t offset = 0; offset + packet <= size; offset += packet) {
-        if (M_PlanarByte(bank, image, offset) != 0x80) {
-            return;
-        }
-        const uint8_t color = M_PlanarByte(bank, image, offset + 1) & 15;
-        uint16_t address = origin;
-        bool prefix = origin >= (400 - extent + 1) * 80;
-        for (size_t y = 0; y < extent; y++) {
-            for (size_t x = 0; x < extent; x++) {
-                const uint8_t mask =
-                    M_PlanarByte(bank, image, offset + 2 + y * stride + x / 8);
-                if ((mask & (0x80u >> (x & 7))) != 0) {
-                    const size_t dot = shift + x;
-                    M_ColorByte(
-                        (uint32_t)address + dot / 8,
-                        (uint8_t)(0x80u >> (dot & 7)), 0, color);
-                }
-            }
-            address = (uint16_t)(address + 80);
-            if (prefix && address >= 32000) {
-                address = (uint16_t)(address - 32000);
-                prefix = false;
-            }
-        }
+    const SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+    };
+    M_TinyPattern(&state, left, top, extent);
+}
+
+void Draw_PackedPattern(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const bool roll)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    ASSERT(!roll || (top >= 0 && top < 400));
+    const size_t size = (size_t)bank->width * bank->height / 8 * 5;
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const bool odd = (origin & 1) != 0;
+    if (odd) {
+        origin--;
     }
+    SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+        .height = bank->height,
+        .enabled = 15,
+    };
+    const uint8_t width = bank->width / 8;
+    const uint8_t shift = (uint16_t)left & 7;
+    const uint16_t roll_row = roll ? 400 - top : 0;
+    M_SuperPass(&state, origin, width, odd, shift, roll_row);
+    for (uint8_t plane = 0; plane < 4; plane++) {
+        state.enabled = (uint8_t)(1u << plane);
+        state.color = state.enabled;
+        M_SuperPass(&state, origin, width, odd, shift, roll_row);
+    }
+}
+
+void Draw_PackedPatternMask(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t plane, const uint8_t color,
+    const bool roll)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr && plane < 5);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    ASSERT(!roll || (top >= 0 && top < 400));
+    const size_t plane_size = (size_t)bank->width * bank->height / 8;
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const bool odd = (origin & 1) != 0;
+    if (odd) {
+        origin--;
+    }
+    SUPER state = {
+        .bytes = bank->bytes + image * plane_size * 5,
+        .size = plane_size * 5,
+        .height = bank->height,
+        .source = (uint16_t)(plane * plane_size),
+        .enabled = 15,
+        .color = color,
+    };
+    M_SuperPass(
+        &state, origin, bank->width / 8, odd, (uint16_t)left & 7,
+        roll ? 400 - top : 0);
 }
 
 void Draw_Picture(
