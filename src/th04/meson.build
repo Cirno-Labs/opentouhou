@@ -25,6 +25,7 @@ th04_lib = static_library(
   'assets/scripts.c',
   'assets/fonts.c',
   'point_numbers.c',
+  'performance.c',
   'screens/title.c',
   'screens/logo.c',
   'screens/setup.c',

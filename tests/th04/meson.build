@@ -36,6 +36,7 @@ foreach name : [
   'effects',
   'sparks',
   'point_numbers',
+  'performance',
   'transition',
   'beeper',
   'title',
