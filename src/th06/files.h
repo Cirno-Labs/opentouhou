@@ -18,10 +18,10 @@
 // other file replaces the game's file.
 extern const PATCH_GAME g_PatchGame;
 
-#define FILES_ARCHIVE_COUNT 6
+#define FILES_DATA_COUNT 6
 
 // Names the six archives that Files_Mount mounts, in that order.
-extern const char *const g_FilesArchives[FILES_ARCHIVE_COUNT];
+extern const char *const g_FilesData[FILES_DATA_COUNT];
 
 // Mounts 紅魔郷IN, MD, ST, TL, CM and ED.DAT of Shell_GetFiles into it at
 // priorities 11 to 16. A file in more than one archive comes from the
