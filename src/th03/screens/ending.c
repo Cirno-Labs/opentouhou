@@ -595,7 +595,9 @@ void Ending_Begin(
     const SESSION *const session, WAIT_CLOCK *const clock)
 {
     ASSERT(Session_GetCharacter(session->paletted[0]) >= 0);
-    ASSERT(session->options.rank >= 0 && session->options.rank < 4);
+    ASSERT(
+        session->options.rank >= DIFFICULTY_EASY
+        && session->options.rank <= DIFFICULTY_LUNATIC);
     memset(&m_Ending, 0, sizeof(m_Ending));
     m_Ending.assets = assets;
     m_Ending.story = story;

@@ -75,7 +75,7 @@ RESULT Scores_Load(
         out->background.width != 640 || out->background.height != 400,
         "Invalid score background geometry");
     memcpy(out->palette, out->background.palette, sizeof(out->palette));
-    for (size_t rank = 0; rank < 4; rank++) {
+    for (size_t rank = 0; rank < DIFFICULTY_COUNT; rank++) {
         char path[16];
         snprintf(path, sizeof(path), "RFT%zu.CDG", rank);
         READER reader;
@@ -167,7 +167,9 @@ static void M_Row(const size_t place)
         &m_Scores.assets->characters[record->character];
     Draw_Text(
         name->glyphs, name->count, 456, top + 8, (highlight ? 15 : 4) | 0x20);
-    M_Glyph(record->stage == 99 ? 48 : 32 + record->stage, 568, top, highlight);
+    M_Glyph(
+        record->stage == STAGE_CLEAR ? 48 : 32 + record->stage, 568, top,
+        highlight);
 }
 
 static void M_Rows(void)
@@ -180,7 +182,7 @@ static void M_Rows(void)
 
 static int8_t M_Insert(void)
 {
-    if (m_Scores.session->stage == 255) {
+    if (m_Scores.session->stage == STAGE_NONE) {
         return -1;
     }
     uint32_t score = 0;
@@ -330,7 +332,9 @@ void Scores_Begin(
     const SCORES_ASSETS *const assets, HIGH_SCORES *const scores,
     const SESSION *const session, WAIT_CLOCK *const clock)
 {
-    ASSERT(session->options.rank >= 0 && session->options.rank < 4);
+    ASSERT(
+        session->options.rank >= DIFFICULTY_EASY
+        && session->options.rank <= DIFFICULTY_LUNATIC);
     memset(&m_Scores, 0, sizeof(m_Scores));
     m_Scores.assets = assets;
     m_Scores.section = &scores->sections[session->options.rank];
@@ -427,8 +431,8 @@ SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
         m_Scores.phase = SCORES_PRESS;
     }
     if (m_Scores.phase == SCORES_PRESS && keys != 0) {
-        m_Scores.fade_music =
-            m_Scores.session->credits == 0 || m_Scores.session->stage == 99;
+        m_Scores.fade_music = m_Scores.session->credits == 0
+            || m_Scores.session->stage == STAGE_CLEAR;
         if (m_Scores.fade_music) {
             Audio_FadeSong(16);
         }

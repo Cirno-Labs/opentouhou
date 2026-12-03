@@ -21,6 +21,25 @@ typedef enum {
     CHARACTER_COUNT,
 } CHARACTER;
 
+// Names the stages, as session.stage holds them. Story mode fights six
+// random opponents, the decisive battle in STAGE_7, then Chiyuri and
+// Yumemi. A cleared story ends with STAGE_CLEAR, which score records
+// keep; STAGE_NONE marks a score screen opened only to view the scores.
+typedef enum {
+    STAGE_1 = 0,
+    STAGE_2 = 1,
+    STAGE_3 = 2,
+    STAGE_4 = 3,
+    STAGE_5 = 4,
+    STAGE_6 = 5,
+    STAGE_7 = 6,
+    STAGE_8 = 7,
+    STAGE_9 = 8,
+    STAGE_ENDING = 9,
+    STAGE_CLEAR = 99,
+    STAGE_NONE = 255,
+} STAGE_NUMBER;
+
 typedef enum {
     SESSION_NONE = 0,
     SESSION_STORY = 1,

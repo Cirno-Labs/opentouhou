@@ -99,7 +99,7 @@ RESULT Winner_Load(
     MUST(M_Sprites(files, "LOGO5.CDG", 1, allocator, &out->final_logo));
     MUST(Pictures_LoadPalette(files, "LOGO0.RGB", out->palette[0]));
     MUST(Pictures_LoadPalette(files, "LOGO1.RGB", out->palette[1]));
-    for (size_t character = 0; character < 9; character++) {
+    for (size_t character = 0; character < CHARACTER_COUNT; character++) {
         char path[16];
         snprintf(path, sizeof(path), "@%02zuTX.TXT", character);
         READER reader;
@@ -144,9 +144,9 @@ void Winner_Begin(
     m_Winner.input_locked = session->options.fix_debouncing;
     m_Winner.character = (uint8_t)character;
     m_Winner.palette = (played[session->winner] - 1) & 1;
-    m_Winner.message = session->winner == 0 && session->stage == 6 ? 9
-        : session->winner == 0 && session->stage == 7              ? 10
-                                                      : (uint8_t)loser;
+    m_Winner.message = session->winner == 0 && session->stage == STAGE_7 ? 9
+        : session->winner == 0 && session->stage == STAGE_8              ? 10
+                                                            : (uint8_t)loser;
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Video_AccessPage(1);

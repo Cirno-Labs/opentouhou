@@ -5,6 +5,15 @@
 
 #include "core/config.h"
 
+// Names the difficulties, as rank holds them.
+typedef enum {
+    DIFFICULTY_EASY = 0,
+    DIFFICULTY_NORMAL = 1,
+    DIFFICULTY_HARD = 2,
+    DIFFICULTY_LUNATIC = 3,
+    DIFFICULTY_COUNT = 4,
+} DIFFICULTY;
+
 typedef struct {
     int32_t music;
     int32_t keys;

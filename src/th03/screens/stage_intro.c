@@ -100,9 +100,9 @@ static uint8_t M_Background(const SESSION *const session)
     const int32_t opponent = Session_GetCharacter(session->paletted[1]);
     ASSERT(opponent >= 0);
     return session->mode != SESSION_STORY ? 5
-        : opponent == 7                   ? 3
-        : opponent == 8                   ? 2
-        : session->stage == 6             ? 4
+        : opponent == CHARACTER_CHIYURI   ? 3
+        : opponent == CHARACTER_YUMEMI    ? 2
+        : session->stage == STAGE_7       ? 4
                                           : 1;
 }
 
@@ -178,7 +178,7 @@ void StageIntro_Begin(
             96, true, player != 0);
     }
     if (background_index == 1) {
-        ASSERT(session->stage < 9);
+        ASSERT(session->stage <= STAGE_9);
         Draw_Sprite(&assets->numbers, session->stage + 1, 384, 46, true, false);
     }
     for (uint8_t player = 0; player < 2; player++) {
@@ -220,7 +220,7 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
     switch (m_Intro.phase) {
     case STAGE_INTRO_BLACK_IN:
         M_PrepareBattle();
-        events.music = m_Intro.session->stage == 6
+        events.music = m_Intro.session->stage == STAGE_7
             ? MUSIC_DECISIVE
             : m_Music[m_Intro.characters[1]];
         events.load_music = true;

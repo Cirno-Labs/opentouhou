@@ -34,7 +34,7 @@ void Session_ReduceSkill(SESSION *const session, const uint8_t player)
 
 void Session_BeginStory(SESSION *const session)
 {
-    session->demo = session->winner = session->stage = 0;
+    session->demo = session->winner = session->stage = STAGE_1;
     session->cpu[0] = false;
     session->cpu[1] = true;
     session->mode = SESSION_STORY;
@@ -48,7 +48,7 @@ RESULT Session_BeginVersus(SESSION *const session, const uint8_t choice)
     FAIL_IF(choice > 2, "Invalid versus mode %u", choice);
     session->cpu[0] = choice == 2;
     session->cpu[1] = choice != 1;
-    session->demo = session->winner = session->stage = 0;
+    session->demo = session->winner = session->stage = STAGE_1;
     session->mode = (SESSION_MODE)(0x80 + choice);
     session->show_scores = false;
     return OK;
@@ -59,7 +59,9 @@ RESULT Session_ChooseOpponents(SESSION *const session)
     const int32_t selected = Session_GetCharacter(session->paletted[0]);
     FAIL_IF(selected < 0, "Invalid story character %u", session->paletted[0]);
     FAIL_IF(
-        session->options.rank < 0 || session->options.rank > 3, "Invalid rank");
+        session->options.rank < DIFFICULTY_EASY
+            || session->options.rank > DIFFICULTY_LUNATIC,
+        "Invalid rank");
     bool seen[7] = {};
     uint32_t seed = session->seed;
     for (size_t stage = 0; stage < 6; stage++) {
@@ -88,7 +90,7 @@ void Session_BeginDemo(SESSION *const session)
 {
     session->cpu[0] = session->cpu[1] = true;
     session->demo = (uint8_t)(session->demo % 4 + 1);
-    session->winner = session->stage = 0;
+    session->winner = session->stage = STAGE_1;
     session->mode = SESSION_DEMO;
     session->show_scores = false;
     memcpy(
@@ -103,17 +105,17 @@ SESSION_ROUTE Session_NextScene(SESSION *const session)
     if (session->mode != SESSION_STORY || session->winner != 0) {
         return SESSION_MATCH_OVER;
     }
-    ASSERT(session->stage <= 9);
-    session->paletted[1] = session->stage == 9
+    ASSERT(session->stage <= STAGE_ENDING);
+    session->paletted[1] = session->stage == STAGE_ENDING
         ? session->opponent_tail
         : session->opponents[session->stage];
-    if (session->stage == 7) {
+    if (session->stage == STAGE_8) {
         return SESSION_DIALOGUE;
     }
-    if (session->stage == 8) {
+    if (session->stage == STAGE_9) {
         return SESSION_FINAL_DIALOGUE;
     }
-    if (session->stage == 9) {
+    if (session->stage == STAGE_ENDING) {
         return SESSION_ENDING;
     }
     if (Session_GetCharacter(session->paletted[1]) >= CHARACTER_CHIYURI) {
@@ -190,7 +192,7 @@ void Session_ShowScores(SESSION *const session, const bool view)
 {
     session->show_scores = view;
     if (view) {
-        session->stage = 255;
+        session->stage = STAGE_NONE;
     }
 }
 
@@ -201,7 +203,7 @@ void Session_AdvanceStage(SESSION *const session)
 
 void Session_FinishStory(SESSION *const session)
 {
-    session->stage = 99;
+    session->stage = STAGE_CLEAR;
 }
 
 void Session_CancelVersus(SESSION *const session)
