@@ -104,6 +104,13 @@ void Draw_PackedTinyPattern(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent);
 
+// Doubles packed planes in both axes without clipping or vertical rolling.
+// Requires image<count, width 8..2040/multiple 8 and height 1..255. Uses
+// unsigned X/8 and WORD destination/source cursors, including source wrap
+// across five planes. Retains raw colors outside alpha and hidden writes.
+void Draw_PackedLargePattern(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
 // Paints one packed source plane in a color through the super kernel.
 // Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
 // requiring top 0..399. Uses the low four color bits.
