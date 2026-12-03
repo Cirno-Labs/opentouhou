@@ -1,9 +1,11 @@
+#include "th07/player/shots.h"
+
 #include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
-#include "th07/player/private.h"
+#include "th07/player/player.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -440,7 +442,7 @@ static void M_FireShots(const int32_t frame)
     const SHOT_TYPE *const shot_type = g_Player.move.focused
         ? &g_Player.shot_type_focused
         : &g_Player.shot_type;
-    // ShotType_Read makes sure that a table goes past full power.
+    // Player_ReadShotType makes sure that a table goes past full power.
     const int32_t power = X87_Ftol(g_GameManager.player.power);
     int32_t level = 0;
     while (level < shot_type->table_count - 1

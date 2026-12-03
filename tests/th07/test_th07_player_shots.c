@@ -7,7 +7,6 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
-#include "th07/player/private.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"

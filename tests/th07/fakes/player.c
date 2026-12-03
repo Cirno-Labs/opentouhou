@@ -1,4 +1,4 @@
-// Implements th07/player/state.h: answers the aim, contact and damage
+// Implements th07/player/player.h: answers the aim and contact
 // queries from fake_Player and records them there; there is no player to
 // move.
 #include "th07/player.h"
@@ -61,17 +61,6 @@ bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)
     fake_Player.collect_boxes[index] = (FAKE_CONTACT) { pos, size };
     fake_Player.collect_box_count++;
     return pos.x == fake_Player.touch_x;
-}
-
-int32_t Player_CalcDamage(
-    const VEC3 pos, const VEC3 size, bool *const hit_by_bomb)
-{
-    fake_Player.damage_count++;
-    if (fake_Player.on_calc_damage != nullptr) {
-        return fake_Player.on_calc_damage(pos, size, hit_by_bomb);
-    }
-    *hit_by_bomb = fake_Player.hit_by_bomb;
-    return fake_Player.damage;
 }
 
 void Player_StartBorder(void)

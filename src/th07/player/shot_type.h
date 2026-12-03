@@ -96,16 +96,16 @@ typedef struct {
     SHOT_TABLE *tables;
 } SHOT_TYPE;
 
-// Reads a shot type file into *out, which ShotType_Release frees. Fails on
-// an offset outside the file, a table without shots or without its closing
+// Reads a shot type file into *out, which Player_ReleaseShotType frees. Fails
+// on an offset outside the file, a table without shots or without its closing
 // shot (interval < 0), an index outside its enum, an option above 2, a laser
 // entry above 2, a trail longer than 16, a plain interval of 0, a laser move
 // without a laser fire from an option, or no table past full power (128);
 // *out is then empty.
-RESULT ShotType_Read(READER *reader, SHOT_TYPE *out);
+RESULT Player_ReadShotType(READER *reader, SHOT_TYPE *out);
 
 // Reads the shot type file at path through th07/files.
-RESULT ShotType_Load(const char *path, SHOT_TYPE *out);
+RESULT Player_LoadShotType(const char *path, SHOT_TYPE *out);
 
 // Frees the tables of shot_type and leaves it empty.
-void ShotType_Release(SHOT_TYPE *shot_type);
+void Player_ReleaseShotType(SHOT_TYPE *shot_type);

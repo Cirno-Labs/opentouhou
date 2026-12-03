@@ -11,12 +11,14 @@ th07_test_libs = [
   core_image_lib, test_fonts_lib,
 ]
 th07_gui_fakes = [
-  'fakes/bullet.c', 'fakes/enemy.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
+  'fakes/bullet.c', 'fakes/enemy.c', 'fakes/item.c', 'fakes/player.c',
+  'fakes/player_shots.c', 'fakes/replay.c',
   'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c', 'fakes/stage.c',
 ]
 # The modules around the gameplay of th07_play_setup.c.
 th07_play_fakes = [
-  'fakes/ascii.c', 'fakes/gui.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
+  'fakes/ascii.c', 'fakes/gui.c', 'fakes/item.c', 'fakes/player.c',
+  'fakes/player_shots.c', 'fakes/replay.c',
   'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c',
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
@@ -68,6 +70,7 @@ th07_tests = {
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/player.c',
+        'fakes/player_shots.c',
         'fakes/saves.c',
         'replay_lzss_literals.c',
       ],
@@ -83,6 +86,7 @@ th07_tests = {
         'fakes/gui.c',
         'fakes/play_time.c',
         'fakes/player.c',
+        'fakes/player_shots.c',
         'fakes/replay.c',
         'fakes/saves.c',
         'fakes/scene.c',
@@ -168,6 +172,7 @@ th07_tests = {
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/player.c',
+        'fakes/player_shots.c',
         'fakes/replay.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
@@ -182,6 +187,7 @@ th07_tests = {
         'fakes/gui.c',
         'fakes/item.c',
         'fakes/player.c',
+        'fakes/player_shots.c',
         'fakes/replay.c',
         'fakes/sound.c',
       ],
@@ -218,6 +224,7 @@ th07_tests = {
         'fakes/ascii.c',
         'fakes/item.c',
         'fakes/player.c',
+        'fakes/player_shots.c',
         'fakes/scene.c',
         'fakes/sound.c',
       ],

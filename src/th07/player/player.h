@@ -4,6 +4,7 @@
 #include "th07/effect.h"
 #include "th07/item.h"
 #include "th07/player/shot_type.h"
+#include "th07/player/shots.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -19,10 +20,7 @@
 // the Border. The sprite scripts of the shots are part of the simulation: a
 // shot ends with its script. Drawing comes with graphics.
 
-#define PLAYER_BULLET_COUNT 0x60
-#define PLAYER_LASER_COUNT 3
 #define PLAYER_OPTION_COUNT 2
-#define PLAYER_TRAIL_COUNT 16
 #define PLAYER_DAMAGE_BOX_COUNT 0x70
 #define PLAYER_LASER_BOX_FIRST 0x60 // the 16 boxes of the trail laser
 #define PLAYER_CLEAR_AREA_COUNT 0x60
@@ -53,42 +51,6 @@ typedef enum {
     PLAYER_OPTIONS_IN = 3, // the trail lasers fire
     PLAYER_OPTIONS_SLIDING_OUT = 4,
 } PLAYER_OPTIONS;
-
-typedef enum {
-    PLAYER_BULLET_FREE = 0,
-    PLAYER_BULLET_FLYING = 1,
-    PLAYER_BULLET_HIT = 2, // freed when the hit script ends
-} PLAYER_BULLET_STATE;
-
-typedef struct {
-    ANM_VM vm;
-    VEC3 pos;
-    VEC3 trail[PLAYER_TRAIL_COUNT]; // newest first
-    VEC3 size;
-    // A laser keeps its horizontal offset in z, which later shots in the
-    // slot keep.
-    VEC3 velocity;
-    float speed;
-    float angle;
-    TIMER timer;
-    int16_t damage;
-    PLAYER_BULLET_STATE state;
-    SHOT_KIND kind;
-    // Hold the laser of a laser or trail laser: its entry of lasers and
-    // its option from 1.
-    int16_t laser;
-    int16_t option;
-    int16_t trail_length; // the trail points that a trail laser uses
-    const SHOT *shot; // the shot fired into the bullet
-} PLAYER_BULLET;
-
-// Holds a laser: the frames left, its bullet while one flies, and the shot
-// that fired it.
-typedef struct {
-    TIMER timer;
-    PLAYER_BULLET *bullet;
-    const SHOT *shot;
-} PLAYER_LASER;
 
 // Tells what a box touched in Player_CheckHit and Player_CheckGraze.
 typedef enum {
@@ -285,16 +247,6 @@ void Player_CheckLaserHit(
 // Returns whether the box of size centered on pos touches the collect box
 // while the player is alive, invulnerable or in the Border.
 bool Player_TouchesCollectBox(VEC3 pos, VEC3 size);
-
-// Returns the damage that the shots and the damage boxes deal this frame
-// to the box of size centered on pos, an enemy, and nothing before the state
-// timer has ticked, which leaves *hit_by_bomb unchanged. Each shot that
-// touches the box deals its damage, or a third of it (at least 1) during a
-// bomb; a hit behavior may skip the hit. Lasers deal it on even frames and
-// never stop; piercing shots keep hitting at full speed; other shots stop,
-// slowed to an eighth. Every 4th hit of a damage box bursts a spark. Sets
-// *hit_by_bomb to whether a damage box touched it while a bomb runs.
-int32_t Player_CalcDamage(VEC3 pos, VEC3 size, bool *hit_by_bomb);
 
 // Starts the Border for 540 frames. During a bomb, a dialogue, a respawn,
 // invulnerability, or a death past the bomb window, it is left pending

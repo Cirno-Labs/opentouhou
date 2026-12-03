@@ -108,10 +108,11 @@ static void M_ResetCalls(void)
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_PlayerShots, 0, sizeof(fake_PlayerShots));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     memset(&fake_Sound, 0, sizeof(fake_Sound));
     fake_Ecl.on_run = M_RunEnemy;
-    fake_Player.on_calc_damage = M_CalcDamage;
+    fake_PlayerShots.on_calc_damage = M_CalcDamage;
     fake_Player.hit = PLAYER_CONTACT_NONE;
     fake_Player.graze = PLAYER_CONTACT_NONE;
     fake_Gui.msg_started = -1;
@@ -892,10 +893,10 @@ TEST(the_extra_hitbox_adds_its_damage_over_2_5_and_sets_the_bomb_hit)
     ENEMY *const enemy = M_SpawnTarget();
     m_ExtraDamage = 9;
     CHECK_EQ_INT(M_Hurt(enemy, 10), 10);
-    CHECK_EQ_INT(fake_Player.damage_count, 1);
+    CHECK_EQ_INT(fake_PlayerShots.damage_count, 1);
     enemy->extra_hitbox_size = (VEC3) { M_EXTRA_SIZE, 10.0f, 10.0f };
     CHECK_EQ_INT(M_Hurt(enemy, 10), 13);
-    CHECK_EQ_INT(fake_Player.damage_count, 3);
+    CHECK_EQ_INT(fake_PlayerShots.damage_count, 3);
     CHECK_EQ_INT(M_Hurt(enemy, 0), 3);
     // A bomb in the extra hitbox adds nothing.
     m_ExtraByBomb = true;

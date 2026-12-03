@@ -21,7 +21,7 @@ th07_lib = static_library(
   'gui/msg.c',
   'gui/text_image.c',
   'item.c',
-  'player/chain.c',
+  'player/player.c',
   'player/shot_type.c',
   'player/shots.c',
   'replay.c',
