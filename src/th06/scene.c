@@ -5,7 +5,7 @@
 #include "th06/replay.h"
 #include "th06/screens/ending.h"
 #include "th06/screens/music_room.h"
-#include "th06/screens/result.h"
+#include "th06/screens/scores.h"
 #include "th06/screens/title.h"
 
 static SCENE m_Current;
@@ -35,8 +35,8 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_RESET:
             return CHAIN_RESET;
         case SCENE_SCORES:
-            return IS_OK(ResultScreen_Register(0)) ? CHAIN_CONTINUE
-                                                   : CHAIN_QUIT;
+            return IS_OK(Scores_Register(SCORES_BROWSE)) ? CHAIN_CONTINUE
+                                                         : CHAIN_QUIT;
         case SCENE_MUSIC_ROOM:
             return IS_OK(MusicRoom_Register()) ? CHAIN_CONTINUE : CHAIN_QUIT;
         case SCENE_ENDING:
@@ -66,8 +66,8 @@ static CHAIN_STATUS M_Switch(void)
             return M_GoToTitle(0);
         case SCENE_GAME_RESULT:
             GameManager_Remove();
-            return IS_OK(ResultScreen_Register(1)) ? CHAIN_CONTINUE
-                                                   : CHAIN_QUIT;
+            return IS_OK(Scores_Register(SCORES_ENTRY)) ? CHAIN_CONTINUE
+                                                        : CHAIN_QUIT;
         case SCENE_NEXT_STAGE:
             GameManager_Remove();
             if (!IS_OK(GameManager_Register())) {
@@ -121,8 +121,8 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_TITLE:
             return M_GoToTitle(0);
         case SCENE_GAME_RESULT:
-            return IS_OK(ResultScreen_Register(1)) ? CHAIN_CONTINUE
-                                                   : CHAIN_QUIT;
+            return IS_OK(Scores_Register(SCORES_ENTRY)) ? CHAIN_CONTINUE
+                                                        : CHAIN_QUIT;
         default:
             return CHAIN_CONTINUE;
         }
