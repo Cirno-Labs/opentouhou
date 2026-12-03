@@ -926,8 +926,8 @@ TEST(replay_selections_use_the_second_glyph_set)
     Gfx_EndTick();
     int32_t selected = 0;
     int32_t others = 0;
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const string = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const string = &g_AsciiText->strings[i];
         if (string->highlight) {
             CHECK_EQ_INT(string->color, COLOR_WHITE);
             selected++;
@@ -937,6 +937,6 @@ TEST(replay_selections_use_the_second_glyph_set)
     }
     CHECK_EQ_INT(selected, 2);
     CHECK(others > 0);
-    CHECK(!g_AsciiText.highlight);
+    CHECK(!g_AsciiText->highlight);
     M_Teardown();
 }

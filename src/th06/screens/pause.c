@@ -113,7 +113,7 @@ static void M_OpenPause(PAUSE_MENU *const menu)
     M_Interrupt(menu->sprites, 0, M_PAUSE_MAIN_COUNT, 1);
     menu->state++;
     menu->state_frames = 0;
-    if (g_AsciiText.capture_background) {
+    if (g_AsciiText->capture_background) {
         M_StartBackground(&menu->background);
     }
 }
@@ -238,7 +238,7 @@ void Pause_Update(PAUSE_MENU *const menu)
     for (int32_t i = 0; i < M_PAUSE_SPRITE_COUNT; i++) {
         Anm_Step(&menu->sprites[i]);
     }
-    if (g_AsciiText.capture_background) {
+    if (g_AsciiText->capture_background) {
         Anm_Step(&menu->background);
     }
     menu->state_frames++;
@@ -253,7 +253,7 @@ void Pause_DrawPauseMenu(PAUSE_MENU *const menu)
         draw.part = PAUSE_SPRITE_COUNT;
         draw.view = Anm_GetScreenView(
             g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
-        if (g_AsciiText.capture_background && menu->state != M_PAUSE_OPEN) {
+        if (g_AsciiText->capture_background && menu->state != M_PAUSE_OPEN) {
             ANM_VM background = menu->background;
             background.z_write_off = true;
             Anm_DrawUnrotated(&background, &draw);
@@ -277,7 +277,7 @@ static bool M_OpenContinue(PAUSE_MENU *const menu)
             Anm_StartScript(&menu->sprites[i], i < 2 ? i + 8 : i + 4);
             menu->sprites[i].pending_interrupt = 1;
         }
-        if (g_AsciiText.capture_background) {
+        if (g_AsciiText->capture_background) {
             M_StartBackground(&menu->background);
         }
     }
@@ -400,7 +400,7 @@ void Pause_UpdateContinueMenu(PAUSE_MENU *const menu)
     for (int32_t i = 0; i < M_CONTINUE_SPRITE_COUNT; i++) {
         Anm_Step(&menu->sprites[i]);
     }
-    if (g_AsciiText.capture_background) {
+    if (g_AsciiText->capture_background) {
         Anm_Step(&menu->background);
     }
     menu->state_frames++;
@@ -415,7 +415,7 @@ void Pause_DrawContinueMenu(PAUSE_MENU *const menu)
         draw.part = PAUSE_SPRITE_COUNT;
         draw.view = Anm_GetScreenView(
             g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
-        if (g_AsciiText.capture_background
+        if (g_AsciiText->capture_background
             && (menu->state != M_CONTINUE_OPEN || menu->state_frames > 2)) {
             Anm_DrawUnrotated(&menu->background, &draw);
         }

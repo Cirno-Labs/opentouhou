@@ -363,9 +363,9 @@ TEST(a_power_item_below_full_power_adds_one_power)
     CHECK_EQ_INT(g_GameManager.score.value, 10);
     CHECK_EQ_INT(g_GameManager.rank.sub, 1);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 1);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 0);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[1], 1);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 1);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 0);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[1], 1);
     M_Teardown();
 }
 
@@ -378,10 +378,10 @@ TEST(reaching_full_power_clears_the_bullets)
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK_EQ_INT(g_GameManager.score.value, 10);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digit_count, 1);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 10);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digit_count, 1);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 10);
     CHECK_EQ_INT(
-        g_AsciiText.popups[0].color, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
+        g_AsciiText->popups[0].color, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
     M_Teardown();
 }
 
@@ -533,9 +533,9 @@ TEST(a_full_power_item_fills_the_power)
     CHECK_EQ_INT(g_GameManager.score.value, 1000);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 2);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 10);
-    CHECK_EQ_INT(g_AsciiText.popups[1].digit_count, 4);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 2);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 10);
+    CHECK_EQ_INT(g_AsciiText->popups[1].digit_count, 4);
     M_Collect(ITEM_FULL_POWER, 300.0f);
     CHECK_EQ_INT(g_GameManager.score.value, 2000);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
@@ -549,9 +549,9 @@ TEST(a_star_item_scores_by_the_graze)
     g_GameManager.player.graze = 100;
     M_Collect(ITEM_STAR, 300.0f);
     CHECK_EQ_INT(g_GameManager.score.value, 830);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 0);
-    CHECK_EQ_INT(g_AsciiText.next_popup2, 1);
-    CHECK_EQ_INT(g_AsciiText.popups[512].digits[1], 3);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 0);
+    CHECK_EQ_INT(g_AsciiText->next_popup2, 1);
+    CHECK_EQ_INT(g_AsciiText->popups[512].digits[1], 3);
     M_Teardown();
 }
 

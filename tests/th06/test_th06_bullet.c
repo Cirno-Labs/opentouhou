@@ -1351,13 +1351,13 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
     CHECK_EQ_INT(g_GameManager.score.value, 7 + 2000 + 2010 + 2015);
     CHECK_EQ_INT(fake_Gui.bonus_popup_count, 1);
     CHECK_EQ_INT(fake_Gui.bonus_popup, 2000 + 2010 + 2015);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 3);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 0);
-    CHECK_EQ_INT(g_AsciiText.popups[1].digits[1], 1);
-    CHECK_EQ_INT(g_AsciiText.popups[2].digits[0], 5);
-    CHECK_EQ_INT(g_AsciiText.popups[0].color, COLOR_WHITE);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 3);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 0);
+    CHECK_EQ_INT(g_AsciiText->popups[1].digits[1], 1);
+    CHECK_EQ_INT(g_AsciiText->popups[2].digits[0], 5);
+    CHECK_EQ_INT(g_AsciiText->popups[0].color, COLOR_WHITE);
     CHECK_EQ_INT(
-        g_AsciiText.popups[2].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
+        g_AsciiText->popups[2].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     for (int32_t i = 0; i < 3; i++) {
         CHECK(g_Bullets.bullets[i].state == BULLET_FADING);
     }
