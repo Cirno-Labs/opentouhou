@@ -659,7 +659,7 @@ TEST(playback_of_a_missing_slot_or_path_fails)
     fake_Gui.msg_skippable = true;
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     Replay_Discard();
-    CHECK(g_Chain.calc.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
     CHECK(!Result_Ignore(Replay_Register(REPLAY_PLAY, "elsewhere.rpy")));
     M_TearDown();
 }
@@ -725,7 +725,7 @@ TEST(marking_an_event_without_a_recording_does_nothing)
 {
     M_SetUp(1);
     Replay_MarkEvent(REPLAY_EVENT_HIT);
-    CHECK(g_Chain.calc.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
     M_TearDown();
 }
 

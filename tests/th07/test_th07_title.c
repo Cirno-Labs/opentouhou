@@ -263,7 +263,7 @@ static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
 
 static bool M_TitleAdded(void)
 {
-    for (const CHAIN_ELEM *elem = g_Chain.calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
          elem = elem->next) {
         if (elem->priority == 3) {
             return true;
@@ -275,7 +275,7 @@ static bool M_TitleAdded(void)
 static int M_FadeCount(void)
 {
     int count = 0;
-    for (const CHAIN_ELEM *elem = g_Chain.draw.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = g_Chain->draw.next; elem != nullptr;
          elem = elem->next) {
         count += elem->priority == 17;
     }

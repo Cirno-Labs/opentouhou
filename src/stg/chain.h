@@ -47,17 +47,12 @@ typedef struct CHAIN_ELEM {
 typedef struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
-    // Runs after each calc, including before a restart. Returns whether a
-    // pending restart may run. False stops at that completed calc and
-    // returns CHAIN_RUN_CONTINUE. Set by the runner; nullptr in the game.
-    bool (*on_calc_end)(void *arg);
-    void *on_calc_end_arg;
 } CHAIN;
 
-// Holds the game's one chain. The replay runner sets on_calc_end.
-extern CHAIN g_Chain;
+// Shows the game's one chain.
+extern const CHAIN *const g_Chain;
 
-// Empties g_Chain and clears on_calc_end.
+// Empties g_Chain.
 void Chain_Init(void);
 
 // Sets callback and arg and clears everything else.

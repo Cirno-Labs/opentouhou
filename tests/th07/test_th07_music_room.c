@@ -312,7 +312,7 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
     M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th07_00.wav"));
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(g_Chain.calc.next == &m_InputElem && m_InputElem.next == nullptr);
+    CHECK(g_Chain->calc.next == &m_InputElem && m_InputElem.next == nullptr);
     M_Teardown();
 }
 

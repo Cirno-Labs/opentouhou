@@ -1,5 +1,6 @@
 #include "tests/test.h"
 
+#include "core/base/hook.h"
 #include "core/base/utils.h"
 #include "stg/chain.h"
 
@@ -35,8 +36,6 @@ typedef struct {
     CHAIN_ELEM elems[4];
     ELEM args[4];
     int calc_ends;
-    // Makes on_calc_end return false.
-    bool hold;
 } FIXTURE;
 
 static void M_Log(LOG *const log, const char tag)
@@ -76,11 +75,10 @@ static void M_LogDeleted(void *const arg)
     M_Log(elem->log, elem->tag);
 }
 
-static bool M_CalcEnd(void *const arg)
+static void M_CalcEnd(void *const arg, void *const data)
 {
     FIXTURE *const fixture = arg;
     fixture->calc_ends++;
-    return !fixture->hold;
 }
 
 // Adds one element per spec, in order, to the draw chain when draw is
@@ -91,8 +89,9 @@ static void M_Build(
 {
     *fixture = (FIXTURE) {};
     Chain_Init();
-    g_Chain.on_calc_end = M_CalcEnd;
-    g_Chain.on_calc_end_arg = fixture;
+    Hook_Clear();
+    CHECK(Result_Ignore(
+        Hook_Subscribe(CHAIN_EVENT_CALC_END, M_CalcEnd, fixture)));
     for (int i = 0; i < count; i++) {
         ELEM *const arg = &fixture->args[i];
         *arg = (ELEM) { .log = &fixture->log,
@@ -161,36 +160,13 @@ TEST(restart_runs_from_the_start_and_ends_a_calc)
     CHECK_EQ_INT(fixture.calc_ends, 2);
 }
 
-TEST(calc_end_false_holds_a_pending_restart)
-{
-    FIXTURE fixture;
-    BUILD(
-        &fixture, false, { '1', CHAIN_CONTINUE, 0 }, { '2', CHAIN_RESTART, 1 });
-    fixture.hold = true;
-    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
-    CHECK_EQ_STR(fixture.log.text, "12");
-    CHECK_EQ_INT(fixture.calc_ends, 1);
-}
-
-TEST(calc_end_false_turns_quit_and_reset_into_continue)
-{
-    static const CHAIN_STATUS statuses[] = { CHAIN_QUIT, CHAIN_RESET };
-    for (size_t i = 0; i < ARRAY_SIZE(statuses); i++) {
-        FIXTURE fixture;
-        BUILD(&fixture, false, { '1', statuses[i], 0 });
-        fixture.hold = true;
-        CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
-        CHECK_EQ_INT(fixture.calc_ends, 1);
-    }
-}
-
 TEST(restart_runs_again_without_calc_end)
 {
     FIXTURE fixture;
     BUILD(
         &fixture, false, { '1', CHAIN_CONTINUE, 0 },
         { '2', CHAIN_CONTINUE, 1 });
-    g_Chain.on_calc_end = nullptr;
+    Hook_Clear();
     fixture.args[1].status = CHAIN_RESTART;
     fixture.args[1].repeat = 1;
     CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
@@ -229,7 +205,7 @@ TEST(removing_every_element_is_not_an_empty_run)
     FIXTURE fixture;
     BUILD(&fixture, false, { '1', CHAIN_REMOVE, 0 });
     CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
-    CHECK(g_Chain.calc.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
 }
 
 TEST(stopping_on_the_first_callback_is_not_an_empty_run)
@@ -352,6 +328,6 @@ TEST(release_removes_the_update_chain_first_in_order)
     }
     Chain_Shutdown();
     CHECK_EQ_STR(fixture.log.text, "123");
-    CHECK(g_Chain.calc.next == nullptr);
-    CHECK(g_Chain.draw.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(g_Chain->draw.next == nullptr);
 }

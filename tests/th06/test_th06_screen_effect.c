@@ -28,22 +28,22 @@ TEST(a_fade_ends_after_its_duration_and_removes_its_draw_element)
 {
     M_Setup();
     ScreenEffect_FadeIn(4, 0xffffff);
-    CHECK(g_Chain.draw.next != nullptr);
+    CHECK(g_Chain->draw.next != nullptr);
     for (int i = 0; i < 4; i++) {
         Chain_RunCalc();
-        CHECK(g_Chain.calc.next != nullptr);
+        CHECK(g_Chain->calc.next != nullptr);
     }
     Chain_RunCalc();
-    CHECK(g_Chain.calc.next == nullptr);
-    CHECK(g_Chain.draw.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(g_Chain->draw.next == nullptr);
 }
 
 TEST(a_shake_has_no_draw_element)
 {
     M_Setup();
     ScreenEffect_Shake(3, 8, 0);
-    CHECK(g_Chain.calc.next != nullptr);
-    CHECK(g_Chain.draw.next == nullptr);
+    CHECK(g_Chain->calc.next != nullptr);
+    CHECK(g_Chain->draw.next == nullptr);
 }
 
 TEST(a_shake_moves_the_edges_as_the_rng_picks)
@@ -72,7 +72,7 @@ TEST(a_shake_ends_with_the_play_area_at_rest)
     Chain_RunCalc();
     Chain_RunCalc();
     Chain_RunCalc();
-    CHECK(g_Chain.calc.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
     CHECK(M_PlayAreaIsAtRest());
 }
 
@@ -85,7 +85,7 @@ TEST(a_shake_holds_still_while_the_game_is_frozen)
     for (int i = 0; i < 5; i++) {
         Chain_RunCalc();
     }
-    CHECK(g_Chain.calc.next != nullptr);
+    CHECK(g_Chain->calc.next != nullptr);
     CHECK(M_PlayAreaIsAtRest());
     CHECK(g_Rng.seed == before.seed);
 }
@@ -100,7 +100,7 @@ TEST(releasing_the_chain_frees_every_effect)
         Chain_Shutdown();
         Chain_Init();
     }
-    CHECK(g_Chain.calc.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
 }
 
 TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)

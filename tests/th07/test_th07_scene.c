@@ -40,7 +40,7 @@ static bool m_RecordingAtRegister;
 static int32_t M_CalcCount(const int32_t priority)
 {
     int32_t count = 0;
-    for (const CHAIN_ELEM *elem = g_Chain.calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
          elem = elem->next) {
         count += elem->priority == priority;
     }

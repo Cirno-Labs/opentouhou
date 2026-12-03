@@ -90,7 +90,7 @@ static void M_Teardown(void)
 
 static bool M_TitleRuns(void)
 {
-    for (const CHAIN_ELEM *elem = g_Chain.calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
          elem = elem->next) {
         if (elem->priority == 2) {
             return true;

@@ -1,6 +1,7 @@
 #include "stg/chain.h"
 
-CHAIN g_Chain;
+static CHAIN m_Chain;
+const CHAIN *const g_Chain = &m_Chain;
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
@@ -60,19 +61,10 @@ static CHAIN_STATUS M_Run(
     return CHAIN_CONTINUE;
 }
 
-static bool M_CalcEnd(void)
-{
-    Hook_Call(CHAIN_EVENT_CALC_END, nullptr);
-    return g_Chain.on_calc_end == nullptr
-        || g_Chain.on_calc_end(g_Chain.on_calc_end_arg);
-}
-
 void Chain_Init(void)
 {
-    Chain_InitElem(&g_Chain.calc, nullptr, nullptr);
-    Chain_InitElem(&g_Chain.draw, nullptr, nullptr);
-    g_Chain.on_calc_end = nullptr;
-    g_Chain.on_calc_end_arg = nullptr;
+    Chain_InitElem(&m_Chain.calc, nullptr, nullptr);
+    Chain_InitElem(&m_Chain.draw, nullptr, nullptr);
 }
 
 void Chain_InitElem(
@@ -84,12 +76,12 @@ void Chain_InitElem(
 
 RESULT Chain_AddCalc(CHAIN_ELEM *const elem, const int16_t priority)
 {
-    return M_Add(&g_Chain.calc, elem, priority);
+    return M_Add(&m_Chain.calc, elem, priority);
 }
 
 RESULT Chain_AddDraw(CHAIN_ELEM *const elem, const int16_t priority)
 {
-    return M_Add(&g_Chain.draw, elem, priority);
+    return M_Add(&m_Chain.draw, elem, priority);
 }
 
 void Chain_Remove(CHAIN_ELEM *const elem)
@@ -116,14 +108,10 @@ CHAIN_RUN Chain_RunCalc(void)
 {
     int count;
     CHAIN_STATUS status;
-    while ((status = M_Run(&g_Chain.calc, true, &count)) == CHAIN_RESTART) {
-        if (!M_CalcEnd()) {
-            return CHAIN_RUN_CONTINUE;
-        }
-    }
-    if (!M_CalcEnd()) {
-        return CHAIN_RUN_CONTINUE;
-    }
+    do {
+        status = M_Run(&m_Chain.calc, true, &count);
+        Hook_Call(CHAIN_EVENT_CALC_END, nullptr);
+    } while (status == CHAIN_RESTART);
     if (status == CHAIN_QUIT || (status == CHAIN_CONTINUE && count == 0)) {
         return CHAIN_RUN_QUIT;
     }
@@ -133,15 +121,15 @@ CHAIN_RUN Chain_RunCalc(void)
 void Chain_RunDraw(void)
 {
     int count;
-    M_Run(&g_Chain.draw, false, &count);
+    M_Run(&m_Chain.draw, false, &count);
 }
 
 void Chain_Shutdown(void)
 {
-    while (g_Chain.calc.next != nullptr) {
-        Chain_Remove(g_Chain.calc.next);
+    while (m_Chain.calc.next != nullptr) {
+        Chain_Remove(m_Chain.calc.next);
     }
-    while (g_Chain.draw.next != nullptr) {
-        Chain_Remove(g_Chain.draw.next);
+    while (m_Chain.draw.next != nullptr) {
+        Chain_Remove(m_Chain.draw.next);
     }
 }
