@@ -18,13 +18,14 @@ typedef struct {
     uint8_t speed;
     uint8_t previous_advance;
     bool streams_released;
+    uint8_t mask_color;
 } BACKGROUND;
 
 extern const BACKGROUND *const g_Background;
 
 // Uploads up to 100 tiles to both physical pages. Borrows stage/map data
 // until End or ReleaseStreams; decoded tiles may be freed after upload.
-// Leaves state empty on failure.
+// Clears stage state on failure. Begin and End retain the mask color.
 RESULT Background_Begin(
     const STAGE_SCRIPT *stage, const STAGE_MAP *map, const TILE_IMAGES *tiles);
 void Background_End(void);
@@ -34,6 +35,10 @@ void Background_ReleaseStreams(void);
 
 void Background_SetSpeed(uint8_t speed);
 void Background_SetDisplayLine(uint16_t line);
+
+// Retains the complete byte; mask drawing uses its low four bits. Set zero
+// once at fresh MAIN entry, before the first stage begins.
+void Background_SetMaskColor(uint8_t color);
 
 // Replaces a ring entry from playfield Q12.4 coordinates, rounding down to
 // pixels before dividing X into tiles. Rejects missing tiles or ring cells.
@@ -56,8 +61,7 @@ void Background_DrawAll(void);
 // Marks zero-mask tiles using the 2x2 box; paints one-mask tiles separately.
 // Uses the current ring origin for painting, independent of the GDC origin.
 void Background_InvalidateMask(const TRANSITION_MASKS *masks, uint8_t cel);
-void Background_DrawMask(
-    const TRANSITION_MASKS *masks, uint8_t cel, uint8_t color);
+void Background_DrawMask(const TRANSITION_MASKS *masks, uint8_t cel);
 
 // Runs after actor drawing and waiting, before flipping pages. Prepares the
 // current page's origin, advances STD/MAP and copies revealed physical rows.

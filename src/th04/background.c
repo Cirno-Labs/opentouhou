@@ -120,7 +120,9 @@ RESULT Background_Begin(
 
 void Background_End(void)
 {
+    const uint8_t mask_color = m_Background.mask_color;
     memset(&m_Background, 0, sizeof(m_Background));
+    m_Background.mask_color = mask_color;
     memset(m_Dirty, 0, sizeof(m_Dirty));
     m_PreviousRow = 0;
     m_Stage = nullptr;
@@ -147,6 +149,11 @@ void Background_SetDisplayLine(const uint16_t line)
     ASSERT(line < 400);
     m_Background.display_line = line;
     Video_ScrollUp(line);
+}
+
+void Background_SetMaskColor(const uint8_t color)
+{
+    m_Background.mask_color = color;
 }
 
 RESULT Background_SetTile(const MATH16_VECTOR position, const uint8_t image)
@@ -276,8 +283,7 @@ void Background_InvalidateMask(
     }
 }
 
-void Background_DrawMask(
-    const TRANSITION_MASKS *const masks, const uint8_t cel, const uint8_t color)
+void Background_DrawMask(const TRANSITION_MASKS *const masks, const uint8_t cel)
 {
     ASSERT(cel < 16);
     for (size_t row = 0; row < 23; row++) {
@@ -290,7 +296,8 @@ void Background_DrawMask(
                     (16 + row * 16 + y + m_Background.scroll_line) % 400;
                 for (size_t x = 0; x < 16; x++) {
                     Video_WritePixel(
-                        physical * 640 + 32 + column * 16 + x, 0, color);
+                        physical * 640 + 32 + column * 16 + x, 0,
+                        m_Background.mask_color);
                 }
             }
         }
