@@ -45,6 +45,24 @@ RESULT Hook_Subscribe(
     return OK;
 }
 
+RESULT Hook_SubscribeAll(
+    const HOOK_SUBSCRIPTION *const subscriptions, const size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        const HOOK_SUBSCRIPTION *const sub = &subscriptions[i];
+        const RESULT result = Hook_Subscribe(sub->event, sub->fn, sub->arg);
+        if (!IS_OK(result)) {
+            while (i-- > 0) {
+                Hook_Unsubscribe(
+                    subscriptions[i].event, subscriptions[i].fn,
+                    subscriptions[i].arg);
+            }
+            return result;
+        }
+    }
+    return OK;
+}
+
 void Hook_Unsubscribe(
     const char *const event, const HOOK_FN fn, void *const arg)
 {

@@ -1,8 +1,10 @@
 #include "tests/test.h"
 
 #include "core/base/hook.h"
+#include "core/base/utils.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #define M_EVENT "test/event"
 
@@ -85,6 +87,46 @@ TEST(a_full_event_fails_and_keeps_its_subscribers)
     LOG log = {};
     Hook_Call(M_EVENT, &log);
     CHECK_EQ_INT(log.count, added);
+}
+
+TEST(subscribe_all_adds_every_subscription_in_order)
+{
+    Hook_Clear();
+    char a = 'a';
+    char b = 'b';
+    char c = 'c';
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { M_EVENT, M_Record, &b },
+        { "test/other", M_Record, &c },
+        { M_EVENT, M_Record, &a },
+    };
+    CHECK(Result_Ignore(Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks))));
+    LOG log = {};
+    Hook_Call(M_EVENT, &log);
+    Hook_Call("test/other", &log);
+    CHECK_EQ_STR(log.calls, "bac");
+}
+
+TEST(subscribe_all_on_a_full_event_leaves_no_partial_subscriptions)
+{
+    Hook_Clear();
+    char a = 'a';
+    char b = 'b';
+    int added = 0;
+    while (Result_Ignore(Hook_Subscribe(M_EVENT, M_Record, &a))) {
+        added++;
+    }
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { "test/other", M_Record, &b },
+        { M_EVENT, M_Record, &b },
+    };
+    CHECK(!Result_Ignore(Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks))));
+    LOG log = {};
+    Hook_Call("test/other", &log);
+    CHECK_EQ_INT(log.count, 0);
+    Hook_Call(M_EVENT, &log);
+    CHECK_EQ_INT(log.count, added);
+    CHECK(memchr(log.calls, 'b', (size_t)log.count) == nullptr);
 }
 
 TEST(a_full_registry_fails_for_a_new_event)

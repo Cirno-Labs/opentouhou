@@ -6,11 +6,24 @@
 
 #include "core/base/result.h"
 
+#include <stddef.h>
+
 typedef void (*HOOK_FN)(void *arg, void *data);
+
+// One entry of a table that Hook_SubscribeAll adds.
+typedef struct {
+    const char *event;
+    HOOK_FN fn;
+    void *arg;
+} HOOK_SUBSCRIPTION;
 
 // Adds fn to the named event; fails when the registry or the event is full.
 // event must outlive the subscription.
 RESULT Hook_Subscribe(const char *event, HOOK_FN fn, void *arg);
+
+// Adds every subscription in order; on failure removes the ones it added and
+// fails.
+RESULT Hook_SubscribeAll(const HOOK_SUBSCRIPTION *subscriptions, size_t count);
 
 // Removes the subscription of fn with arg; no-op without one.
 void Hook_Unsubscribe(const char *event, HOOK_FN fn, void *arg);
