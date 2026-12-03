@@ -70,7 +70,8 @@ static RESULT M_Init(void)
     memset(&m_Input, 0, sizeof(m_Input));
     m_HostTicks = 0;
     m_Initialized = true;
-    LOG_INFO("TH04 host initialized; title and gameplay are not implemented");
+    LOG_INFO(
+        "TH04 host initialized; opening flow and gameplay are not connected");
     return OK;
 }
 

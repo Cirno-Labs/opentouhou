@@ -1,0 +1,241 @@
+#include "tests/test.h"
+#include "th04/audio.h"
+#include "th04/display/palette.h"
+#include "th04/random.h"
+#include "th04/screens/logo.h"
+
+static AUDIO m_Audio;
+
+const AUDIO *const g_Audio = &m_Audio;
+
+static uint16_t m_Measure;
+static unsigned m_Queries;
+static unsigned m_Loads;
+static unsigned m_Starts;
+static unsigned m_Effects;
+static unsigned m_Updates;
+static bool m_FailSong;
+
+RESULT Audio_LoadSong(const char *const base)
+{
+    CHECK_EQ_STR(base, "logo");
+    CHECK_EQ_INT(g_Palette->tone, 0);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 0);
+    CHECK_EQ_INT(g_Palette->colors[15][0], 255);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    m_Loads++;
+    FAIL_IF(m_FailSong, "Synthetic logo song failure");
+    return OK;
+}
+
+void Audio_StartSong(void)
+{
+    CHECK_EQ_INT(m_Loads, 1);
+    m_Starts++;
+}
+
+uint16_t Audio_GetSongMeasure(void)
+{
+    CHECK(m_Audio.music != MUSIC_OFF);
+    m_Queries++;
+    return m_Measure;
+}
+
+void Audio_PlayEffect(const int16_t id)
+{
+    CHECK_EQ_INT(id, 15);
+    m_Effects++;
+}
+
+void Audio_UpdateEffects(void)
+{
+    m_Updates++;
+}
+
+static void M_Load(LOGO_ASSETS *const assets, WAIT_CLOCK *const clock)
+{
+    static const int32_t counts[] = { 3, 7, 5, 5 };
+    memset(assets, 0, sizeof(*assets));
+    assets->picture.width = 640;
+    assets->picture.height = 400;
+    assets->picture.pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
+    memset(assets->picture.pixels, 4, VIDEO_VISIBLE_SIZE);
+    for (size_t color = 0; color < 16; color++) {
+        assets->picture.palette[color] = (GFX_COLOR) {
+            color * 17,
+            (15 - color) * 17,
+            255,
+            255,
+        };
+    }
+    unsigned pattern = 0;
+    for (size_t i = 0; i < 4; i++) {
+        BFNT *const bank = &assets->fireworks[i];
+        bank->width = bank->height = 16;
+        bank->count = counts[i];
+        bank->bits_per_pixel = 4;
+        bank->has_palette = true;
+        uint8_t *const pixels = Mem_Alloc(counts[i] * 256);
+        memset(pixels, 0, counts[i] * 256);
+        for (int32_t image = 0; image < counts[i]; image++) {
+            pixels[image * 256] = pattern++ % 15 + 1;
+        }
+        bank->pixels = pixels;
+        for (size_t color = 0; color < 16; color++) {
+            bank->palette[color] = (GFX_COLOR) {
+                200 + i,
+                100 + i,
+                50 + i,
+                255,
+            };
+        }
+    }
+    m_Audio.music = MUSIC_FM86;
+    m_Measure = 0;
+    m_Queries = m_Loads = m_Starts = m_Effects = m_Updates = 0;
+    m_FailSong = false;
+    Video_Init(&g_HeapAllocator);
+    Palette_Init();
+    Wait_Init(clock);
+    Wait_Begin(clock, 0);
+    Random_Reset();
+}
+
+static void M_End(LOGO_ASSETS *const assets)
+{
+    Logo_End();
+    Logo_End();
+    Video_Shutdown();
+    Mem_Free(assets->picture.pixels);
+    for (size_t i = 0; i < 4; i++) {
+        Allocator_Free(
+            &g_HeapAllocator, (void *)assets->fireworks[i].pixels,
+            assets->fireworks[i].count * 256);
+    }
+}
+
+TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
+{
+    LOGO_ASSETS assets;
+    WAIT_CLOCK clock;
+    M_Load(&assets, &clock);
+    INPUT_FRAME latch = { .actions = GAME_KEY_Q, .focus = true };
+    INPUT_SAMPLE sample = {};
+    clock.count1 = 9;
+    CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK_EQ_INT(m_Loads, 1);
+    CHECK_EQ_INT(m_Starts, 1);
+    CHECK(!Logo_Update(&sample));
+    CHECK_EQ_INT(clock.count1, 9);
+    CHECK_EQ_INT(latch.actions, GAME_KEY_Q);
+    CHECK(latch.focus);
+    CHECK_EQ_INT(g_Random->seed, 1);
+    CHECK_EQ_INT(g_Video->pages[1][0], 0);
+    m_Measure = 1;
+    CHECK(!Logo_Update(&sample));
+    CHECK_EQ_INT(g_Random->seed, 1);
+    m_Measure = 2;
+    CHECK(!Logo_Update(&sample));
+    CHECK_EQ_INT(clock.count1, 0);
+    CHECK_EQ_INT(m_Updates, 1);
+    CHECK_EQ_INT(latch.actions, 0);
+    CHECK(!latch.focus);
+    CHECK_EQ_INT(g_Random->seed, UINT32_C(0xbedc6c79));
+    CHECK_EQ_INT(g_Video->visible_page, 1);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    CHECK_EQ_INT(g_Video->pages[1][172 * 640 + 172], 1);
+    CHECK_EQ_INT(g_Palette->colors[15][0], 203);
+    CHECK_EQ_INT(g_Palette->colors[0][1], 0);
+    const unsigned queries = m_Queries;
+    sample.shot = true;
+    CHECK(!Logo_Update(&sample));
+    CHECK_EQ_INT(m_Queries, queries);
+    CHECK_EQ_INT(latch.actions, 0);
+    CHECK_EQ_INT(m_Updates, 1);
+    M_End(&assets);
+}
+
+TEST(music_off_resets_count_and_raw_bank_palettes_wait_for_publication)
+{
+    LOGO_ASSETS assets;
+    WAIT_CLOCK clock;
+    M_Load(&assets, &clock);
+    m_Audio.music = MUSIC_OFF;
+    clock.count1 = 400;
+    INPUT_FRAME latch = {};
+    const INPUT_SAMPLE sample = {};
+    CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK(!Logo_Update(&sample));
+    CHECK_EQ_INT(clock.count1, 0);
+    CHECK_EQ_INT(m_Queries, 0);
+    CHECK_EQ_INT(m_Updates, 0);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 203);
+    CHECK_EQ_INT(g_Video->palette[0].red, 0);
+    CHECK_EQ_INT(g_Palette->colors[15][0], 203);
+    CHECK_EQ_INT(g_Video->palette[15].red, 255);
+    CHECK_EQ_INT(g_Video->pages[1][0], 4);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    M_End(&assets);
+}
+
+TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
+{
+    static const unsigned skip_edges[] = { UINT32_MAX, 0, 320 };
+    for (size_t mode = 0; mode < 3; mode++) {
+        LOGO_ASSETS assets;
+        WAIT_CLOCK clock;
+        M_Load(&assets, &clock);
+        m_Audio.music = MUSIC_OFF;
+        INPUT_FRAME latch = {};
+        INPUT_SAMPLE sample = { .shot = skip_edges[mode] == 0 };
+        CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+        CHECK(!Logo_Update(&sample));
+        unsigned edge = 0;
+        bool complete = false;
+        while (!complete && edge < 400) {
+            edge++;
+            Wait_VSync(&clock);
+            sample.shot = edge >= skip_edges[mode];
+            complete = Logo_Update(&sample);
+            if (mode == 0 && edge < 340) {
+                CHECK_EQ_INT(g_Palette->tone, 100);
+            }
+            if (mode == 2 && edge == 340) {
+                CHECK_EQ_INT(g_Palette->tone, 100);
+            }
+        }
+        CHECK(complete);
+        CHECK_EQ_INT(edge, mode == 1 ? 102 : 358);
+        CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
+        CHECK_EQ_INT(m_Effects, mode == 1 ? 80 : 316);
+        CHECK_EQ_INT(g_Palette->tone, 0);
+        if (mode != 1) {
+            CHECK_EQ_INT(g_Random->seed, UINT32_C(0x9838d669));
+        }
+        const uint32_t seed = g_Random->seed;
+        CHECK(Logo_Update(&sample));
+        CHECK_EQ_INT(g_Random->seed, seed);
+        CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
+        M_End(&assets);
+    }
+}
+
+TEST(failed_logo_song_needs_end_and_can_restart)
+{
+    LOGO_ASSETS assets;
+    WAIT_CLOCK clock;
+    M_Load(&assets, &clock);
+    INPUT_FRAME latch = { .actions = GAME_KEY_OK };
+    m_FailSong = true;
+    CHECK(!Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK_EQ_INT(m_Loads, 1);
+    CHECK_EQ_INT(m_Starts, 0);
+    CHECK_EQ_INT(latch.actions, GAME_KEY_OK);
+    CHECK_EQ_INT(g_Random->seed, 1);
+    Logo_End();
+    m_FailSong = false;
+    m_Loads = 0;
+    CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK_EQ_INT(m_Starts, 1);
+    M_End(&assets);
+}
