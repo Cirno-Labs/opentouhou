@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Fail when one line of a meson.build list holds two or more file paths.
+
+Takes the paths of meson.build files. A list of files, in brackets or as
+the arguments of a call, keeps one file per line, so adding or removing one
+touches one line. A file path is a string literal with a file extension
+('game.c', '../fakes/data.c'); lists of arguments, test names and other
+strings are not checked.
+"""
+
+import re
+import sys
+
+TOKEN = re.compile(r"'''.*?'''|'(?:\\.|[^'\\])*'|#.*|[\[\](){}]", re.S)
+PATH = re.compile(r"^[\w./+-]*\.[A-Za-z]\w*$")
+KEYWORD = re.compile(r":\s*$")
+CLOSE = {"]": "[", ")": "(", "}": "{"}
+
+
+def errors(lines: list[str]) -> list[int]:
+    """Return the indices of the lines that hold two or more file paths in
+    one list."""
+    found = []
+    stack: list[str] = []
+    for index, line in enumerate(lines):
+        paths = 0
+        for match in TOKEN.finditer(line):
+            token = match.group()
+            if token.startswith("#"):
+                break
+            if token in "[({":
+                stack.append(token)
+            elif token in CLOSE:
+                if stack and stack[-1] == CLOSE[token]:
+                    stack.pop()
+            elif (
+                stack
+                and stack[-1] in "[("
+                and not KEYWORD.search(line[: match.start()])
+            ):
+                text = token[1:-1]
+                if not text.startswith("-") and PATH.match(text):
+                    paths += 1
+        if paths >= 2:
+            found.append(index)
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    failed = False
+    for name in sys.argv[1:] if argv is None else argv:
+        with open(name, encoding="utf-8") as file:
+            lines = file.read().splitlines()
+        for index in errors(lines):
+            print(f"{name}:{index + 1}: one file per line")
+            failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -16,7 +16,7 @@ repos:
     name: The style checks of tools/lint pass
     entry: tools/lint/check_style
     language: python
-    files: \.(c|h|md|txt)$
+    files: (\.(c|h|md|txt)|(^|/)meson\.build)$
 
   - id: commit-msg
     name: Commit message has a module prefix, follows 50/72, no trailers

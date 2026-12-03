@@ -3,7 +3,12 @@
 # The variables in env point TEST_DIR and XDG_DATA_HOME to its directory
 # under tmp, named after dir or part, and TEST_FONT_DIR to the built-in
 # fonts.
-th06_data = ['../gfx_recorder.c', 'anm_builder.c', '../pbg3_builder.c', 'th06_data.c']
+th06_data = [
+  '../gfx_recorder.c',
+  'anm_builder.c',
+  '../pbg3_builder.c',
+  'th06_data.c',
+]
 th06_test_libs = [
   th06_lib, stg_translation_lib, stg_note_lib, stg_script_diff_lib, stg_rng_lib, stg_pbg3_lib,
   core_patch_lib, core_json_lib, core_vfs_lib, core_audio_lib, core_config_lib, core_ini_lib,
@@ -13,7 +18,10 @@ test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
 th06_tests = {
     'th06/ascii': {
-      'sources': ['../gfx_recorder.c', 'fakes/anm.c'],
+      'sources': [
+        '../gfx_recorder.c',
+        'fakes/anm.c',
+      ],
       'deps': [test_deps],
     },
     'th06/screens/pause': {
@@ -51,21 +59,39 @@ th06_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/bullet': {
-      'sources': th06_data + ['fakes/gui.c', 'fakes/gui_draw.c', 'fakes/player.c'],
+      'sources': th06_data + [
+        'fakes/gui.c',
+        'fakes/gui_draw.c',
+        'fakes/player.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/item': {
-      'sources': th06_data + ['fakes/bullet.c', 'fakes/gui.c', 'fakes/gui_draw.c', 'fakes/player.c'],
+      'sources': th06_data + [
+        'fakes/bullet.c',
+        'fakes/gui.c',
+        'fakes/gui_draw.c',
+        'fakes/player.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/player': {
-      'sources': th06_data + ['fakes/bomb.c', 'fakes/bullet.c', 'fakes/effect.c', 'fakes/item.c'],
+      'sources': th06_data + [
+        'fakes/bomb.c',
+        'fakes/bullet.c',
+        'fakes/effect.c',
+        'fakes/item.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/scene': {'sources': th06_data + ['fakes/game_manager.c'], 'env': ['TEST_DIR']},
     'th06/screen_effect': {'sources': ['../gfx_recorder.c'], 'deps': [test_deps]},
     'th06/sound': {
-      'sources': ['../audio_backend_fake.c', '../pbg3_builder.c', 'th06_data.c'],
+      'sources': [
+        '../audio_backend_fake.c',
+        '../pbg3_builder.c',
+        'th06_data.c',
+      ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR'],
     },
@@ -104,7 +130,10 @@ th06_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th06/files': {
-      'sources': ['../pbg3_builder.c', 'th06_data.c'],
+      'sources': [
+        '../pbg3_builder.c',
+        'th06_data.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
 }

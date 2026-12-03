@@ -153,7 +153,10 @@ foreach part : [
     executable(
       'test_th01_' + part,
       'test_th01_' + part + '.c',
-      part == 'gameplay' ? ['../audio_backend_fake.c', 'th01_assets.c'] + th01_boss_fixtures : [],
+      part == 'gameplay' ? [
+        '../audio_backend_fake.c',
+        'th01_assets.c',
+      ] + th01_boss_fixtures : [],
       implicit_include_directories: false,
       link_with: [
         th01_lib,

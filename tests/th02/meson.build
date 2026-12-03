@@ -72,7 +72,10 @@ foreach t : th02_tests
   t_name = t.get('name')
   t_sources = ['test_th02_' + t_name + '.c'] + t.get('sources', [])
   if t.get('program', true)
-    t_sources += ['fakes/program.c', 'fakes/fake.c']
+    t_sources += [
+      'fakes/program.c',
+      'fakes/fake.c',
+    ]
   endif
   foreach f : t.get('fakes', [])
     t_sources += ['fakes/' + f + '.c']
@@ -120,7 +123,8 @@ test(
   executable(
     'test_th02_session',
     'test_th02_session.c',
-    'fakes/program.c', 'fakes/fake.c',
+    'fakes/program.c',
+    'fakes/fake.c',
     implicit_include_directories: false,
     link_with: [test_lib, th02_lib],
   ),
@@ -131,7 +135,8 @@ test(
   executable(
     'test_th02_random',
     'test_th02_random.c',
-    'fakes/program.c', 'fakes/fake.c',
+    'fakes/program.c',
+    'fakes/fake.c',
     implicit_include_directories: false,
     link_with: [th02_lib, core_base_lib],
   ),
@@ -156,12 +161,21 @@ test(
     'test_th02_program',
     'test_th02_program.c',
     files('../shell_fake.c') + shell_null_files,
-    'fakes/fake.c', 'fakes/data.c', 'fakes/audio.c', 'fakes/bonus.c',
+    'fakes/fake.c',
+    'fakes/data.c',
+    'fakes/audio.c',
+    'fakes/bonus.c',
     'fakes/ending.c',
-    'fakes/fonts.c', 'fakes/game_over.c', 'fakes/gameplay.c',
+    'fakes/fonts.c',
+    'fakes/game_over.c',
+    'fakes/gameplay.c',
     'fakes/opening.c',
-    'fakes/present.c', 'fakes/saves.c', 'fakes/score.c', 'fakes/scores.c',
-    'fakes/scripts.c', 'fakes/sprites.c',
+    'fakes/present.c',
+    'fakes/saves.c',
+    'fakes/score.c',
+    'fakes/scores.c',
+    'fakes/scripts.c',
+    'fakes/sprites.c',
     implicit_include_directories: false,
     link_with: [th02_main_lib, th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_audio_lib, core_base_lib],
     dependencies: [core_dep, pc98_dep, sdl3],

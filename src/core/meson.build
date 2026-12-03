@@ -219,7 +219,10 @@ core_gfx_lib = static_library(
 
 gfx_shaders = custom_target(
   'gfx_shaders',
-  input: ['gfx/vertex.glsl', 'gfx/fragment.glsl'],
+  input: [
+    'gfx/vertex.glsl',
+    'gfx/fragment.glsl',
+  ],
   output: 'gfx_shaders.h',
   command: [python3, files('../../tools/meson/embed_shader'), '@OUTPUT@', '@INPUT@'],
 )

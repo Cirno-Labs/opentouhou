@@ -101,8 +101,16 @@ th01_main_lib = static_library(
 # The sprite sheets of upstream's src/reiiden/sprites, which the programs
 # carry as built-in files.
 th01_sprites = [
-  'bonusbox.bmp', 'ileave_m.bmp', 'laser_s.bmp', 'leaf_l.bmp', 'leaf_r.bmp',
-  'leaf_s.bmp', 'pellet.bmp', 'pellet_c.bmp', 'pillar.bmp', 'shape8x8.bmp',
+  'bonusbox.bmp',
+  'ileave_m.bmp',
+  'laser_s.bmp',
+  'leaf_l.bmp',
+  'leaf_r.bmp',
+  'leaf_s.bmp',
+  'pellet.bmp',
+  'pellet_c.bmp',
+  'pillar.bmp',
+  'shape8x8.bmp',
 ]
 
 th01_sources = [files('entry.c')]
@@ -125,7 +133,10 @@ games += {
     'aspect': '16 / 10',
     'controls': 'th01',
     'hdi': true,
-    'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
+    'fonts': [
+      'fonts/shnmk16.bdf',
+      'fonts/shnm8x16r.bdf',
+    ],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th01_sprites,
     'link_with': [th01_main_lib, th01_lib],

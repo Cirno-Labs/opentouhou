@@ -94,7 +94,10 @@ games += {
     'title_en': 'Touhou 03',
     'subtitle_en': 'Phantasmagoria of Dim.Dream',
     'hdi': true,
-    'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
+    'fonts': [
+      'fonts/shnmk16.bdf',
+      'fonts/shnm8x16r.bdf',
+    ],
     'link_with': [th03_main_lib, th03_lib],
   },
 }

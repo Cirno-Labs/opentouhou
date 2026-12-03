@@ -356,12 +356,17 @@ if build_games
       )
       th03_dosbox_font = custom_target(
         'th03_dosbox_font',
-        input: files('src/shell/builtin/fonts/shnmk16.bdf', 'src/shell/builtin/fonts/shnm8x16r.bdf'),
+        input: files(
+          'src/shell/builtin/fonts/shnmk16.bdf',
+          'src/shell/builtin/fonts/shnm8x16r.bdf',
+        ),
         output: 'th03-font.bmp',
         command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],
       )
       executable(
-        'th03dosbox', 'replay/dosbox/launch.c', 'replay/th03/dosbox_main.c',
+        'th03dosbox',
+        'replay/dosbox/launch.c',
+        'replay/th03/dosbox_main.c',
         implicit_include_directories: false,
         link_with: [harness_lib],
         dependencies: dosbox_deps,
