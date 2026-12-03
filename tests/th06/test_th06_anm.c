@@ -757,25 +757,36 @@ TEST(anm_metadata_creates_blank_texture_and_high_texture_slots_are_independent)
     M_Teardown(directory);
 }
 
-TEST(a_pending_copy_replaces_the_texture_with_the_screen_once)
+TEST(a_pending_copy_shrinks_the_screen_into_the_texture_once)
 {
-    Random_SetSeed(3);
     GfxRecorder_Start();
+    IMAGE screen = Image_Create(640, 480, &g_HeapAllocator);
+    for (int32_t i = 0; i < 640 * 480; i++) {
+        const uint8_t shade = (i % 640 + i / 640) % 2 == 0 ? 0 : 0xff;
+        memset(&screen.pixels[i * 4], shade, 3);
+        screen.pixels[i * 4 + 3] = 0xff;
+    }
+    GfxRecorder_SetScreen(&screen);
+    Image_Free(&screen);
     Anm_Init(&g_HeapAllocator);
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(3, 16, 16, ANM_TEXTURE_RGBA8)));
-    GFX_TEXTURE *const original = Anm_GetTexture(3);
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(3, 4, 4, ANM_TEXTURE_RGBA8)));
+    GFX_TEXTURE *const texture = Anm_GetTexture(3);
     Gfx_BeginTick((GFX_COLOR) {});
     CHECK(Result_Ignore(Anm_DoPendingCopy()));
-    CHECK(Anm_GetTexture(3) == original);
-    Anm_SetPendingCopy(3, (GFX_RECT) { 0, 0, 8, 4 });
+    CHECK_EQ_INT(GfxRecorder_ReadCount(), 0);
+    Anm_SetPendingCopy(3, (GFX_RECT) { 32, 16, 12, 14 });
     CHECK(Result_Ignore(Anm_DoPendingCopy()));
-    GFX_TEXTURE *const copy = Anm_GetTexture(3);
-    CHECK(copy != original);
-    CHECK_EQ_INT(GfxTexture_GetWidth(copy), 8);
-    CHECK_EQ_INT(GfxTexture_GetHeight(copy), 4);
-    CHECK_EQ_INT(GfxRecorder_CopyCount(), 1);
+    CHECK(Anm_GetTexture(3) == texture);
+    const IMAGE *const image = GfxRecorder_TextureImage(texture);
+    CHECK_EQ_INT(image->width, 4);
+    CHECK_EQ_INT(image->height, 4);
+    for (int32_t i = 0; i < 4 * 4; i++) {
+        CHECK(image->pixels[i * 4] > 0x40 && image->pixels[i * 4] < 0xc0);
+        CHECK_EQ_INT(image->pixels[i * 4 + 3], 0xff);
+    }
+    CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     CHECK(Result_Ignore(Anm_DoPendingCopy()));
-    CHECK_EQ_INT(GfxRecorder_CopyCount(), 1);
+    CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     Gfx_EndTick();
     Anm_Shutdown();
     GfxRecorder_Stop();

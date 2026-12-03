@@ -280,21 +280,30 @@ void Anm_CopySurfaceToBackBuffer(
     }
 }
 
-// Replaces the texture of slot with a copy of rectangle of the screen as
-// drawn so far. Sprites that cover the whole texture show the whole
-// rectangle, as the original's stretching copy does.
+// Replaces the texture of slot with rectangle of the screen as drawn so
+// far, shrunk to the texture with a dithered triangle filter.
 static RESULT M_CopyBackBuffer(const int32_t slot, const GFX_RECT rectangle)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
-    if (m_Textures[slot].texture == nullptr) {
+    const M_TEXTURE *const texture = &m_Textures[slot];
+    if (texture->texture == nullptr) {
         return OK;
     }
-    GFX_TEXTURE *copy = nullptr;
-    MUST(GfxTexture_CreateEmpty(rectangle.width, rectangle.height, &copy));
-    GfxTexture_CopyFromScreen(copy, rectangle, 0, 0);
-    GfxTexture_Free(m_Textures[slot].texture);
-    m_Textures[slot].texture = copy;
-    return OK;
+    const int32_t width = texture->image.width;
+    const int32_t height = texture->image.height;
+    IMAGE pixels;
+    MUST(Gfx_ReadScreenRect(rectangle, &g_HeapAllocator, &pixels));
+    if (width <= pixels.width && height <= pixels.height) {
+        Image_DownsampleTriangle(
+            &pixels, width, height, IMAGE_DEPTH_RGB8, IMAGE_DEPTH_RGB8);
+    } else {
+        Image_Resize(&pixels, width, height);
+    }
+    Image_QuantizeDithered(&pixels, M_Depth(texture->format));
+    const RESULT result =
+        Anm_UpdateTexture(slot, (GFX_RECT) { 0, 0, width, height }, &pixels);
+    Image_Free(&pixels);
+    return result;
 }
 
 void Anm_SetPendingCopy(const int32_t slot, const GFX_RECT rectangle)
