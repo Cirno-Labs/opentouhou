@@ -14,7 +14,6 @@
 #include "th02/display/video.h"
 #include "th02/effects.h"
 #include "th02/gameplay.h"
-#include "th02/hooks.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
@@ -35,6 +34,7 @@
 
 #include "core/audio.h"
 #include "core/base/arena.h"
+#include "core/base/hook.h"
 #include "core/vfs.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd_data.h"
@@ -537,7 +537,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
         Audio_FadeSong(15);
     }
     if (!demo) {
-        Hooks_CallOnStart(&m_Program.scenes.session);
+        Hook_Call(PROGRAM_EVENT_START, &m_Program.scenes.session);
     }
     if (m_Program.scenes.session.stage == STAGE_ENDING) {
         M_EnterEnding();
@@ -602,7 +602,7 @@ static bool M_Update(const void *const input)
     const bool edge = VSync_Advance(&m_Program.clock);
     if (edge) {
         Text_AdvanceBlink(&m_Program.display.text);
-        Hooks_CallOnVSync();
+        Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
         Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {

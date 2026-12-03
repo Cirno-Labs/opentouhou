@@ -7,6 +7,13 @@
 
 #include "shell/game.h"
 
+// Raised before each reference VSync; data is nullptr.
+#define PROGRAM_EVENT_VSYNC "program/vsync"
+
+// Raised after shot selection, before MAIN or MAINE starts; data is the
+// SESSION, which a subscriber may change.
+#define PROGRAM_EVENT_START "program/start"
+
 typedef enum {
     PROGRAM_SCENE_OPENING,
     PROGRAM_SCENE_GAMEPLAY,

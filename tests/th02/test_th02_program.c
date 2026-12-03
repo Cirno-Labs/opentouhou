@@ -7,10 +7,11 @@
 #include "tests/th02/fakes/scores.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/gameplay.h"
-#include "th02/hooks.h"
 #include "th02/program.h"
 #include "th02/screens/game_over.h"
 #include "th02/wait.h"
+
+#include "core/base/hook.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -21,9 +22,10 @@ typedef struct {
     uint16_t continues_used;
 } START;
 
-static void M_Start(void *const context, SESSION *const session)
+static void M_Start(void *const arg, void *const data)
 {
-    const START *const start = context;
+    const START *const start = arg;
+    SESSION *const session = data;
     Fake_Called("on_start");
     session->stage = start->stage;
     session->rank = start->rank;
@@ -40,10 +42,8 @@ static void M_Begin(START *const start)
     memset(&fake_Scores, 0, sizeof(fake_Scores));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
     Score_Init();
-    Hooks_Set((HOOKS) {
-        .on_start = M_Start,
-        .arg = start,
-    });
+    Hook_Clear();
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Start, start)));
     CHECK(IS_OK(g_GameDesc.init()));
     Fake_Reset();
 }

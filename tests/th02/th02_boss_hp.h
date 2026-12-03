@@ -1,7 +1,9 @@
 #pragma once
 
 #include "tests/test.h"
-#include "th02/hooks.h"
+#include "th02/bosses/boss.h"
+
+#include "core/base/hook.h"
 
 #include <string.h>
 
@@ -10,26 +12,25 @@ typedef struct {
     size_t count;
 } TEST_BOSS_HP;
 
-static void TestBossHp_Apply(
-    void *const arg, int16_t *const damage, const int16_t threshold)
+static void TestBossHp_Apply(void *const arg, void *const data)
 {
     TEST_BOSS_HP *const hp = arg;
-    CHECK_EQ_INT(*damage, 0);
+    const BOSS_PHASE_EVENT *const event = data;
+    CHECK_EQ_INT(*event->damage, 0);
     CHECK(hp->count < 16);
-    hp->thresholds[hp->count++] = threshold;
-    *damage = threshold - 1;
+    hp->thresholds[hp->count++] = event->threshold;
+    *event->damage = event->threshold - 1;
 }
 
 static inline void TestBossHp_Begin(TEST_BOSS_HP *const hp)
 {
     memset(hp, 0, sizeof(*hp));
-    Hooks_Set((HOOKS) {
-        .on_boss = TestBossHp_Apply,
-        .arg = hp,
-    });
+    Hook_Clear();
+    CHECK(
+        Result_Ignore(Hook_Subscribe(BOSS_EVENT_PHASE, TestBossHp_Apply, hp)));
 }
 
 static inline void TestBossHp_End(void)
 {
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
 }

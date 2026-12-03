@@ -3,12 +3,15 @@
 #include "replay/th02/gameplay_sample.h"
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
+#include "th02/bosses/boss.h"
 #include "th02/display/video.h"
-#include "th02/hooks.h"
 #include "th02/program.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 
+#include "core/base/hook.h"
+#include "core/base/log.h"
+#include "core/base/utils.h"
 #include "shell/game/files.h"
 
 #include <string.h>
@@ -65,25 +68,25 @@ static void M_PrepareInput(
     raw->clock_count = count;
 }
 
-static void M_Start(void *const context, SESSION *const session)
+static void M_Start(void *const arg, void *const data)
 {
-    TH02_NATIVE *const native = context;
+    TH02_NATIVE *const native = arg;
     if (native->started) {
         return;
     }
     native->started = true;
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
-    Th02Start_Apply(starts, count, session);
+    Th02Start_Apply(starts, count, data);
 }
 
-static void M_BossHp(
-    void *const context, int16_t *const damage, const int16_t threshold)
+static void M_BossPhase(void *const arg, void *const data)
 {
-    const TH02_NATIVE *const native = context;
+    const TH02_NATIVE *const native = arg;
+    const BOSS_PHASE_EVENT *const event = data;
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
-    Th02Start_ApplyBoss(starts, count, damage, threshold);
+    Th02Start_ApplyBoss(starts, count, event->damage, event->threshold);
 }
 
 static void M_SampleMain(const PROGRAM_VIEW *const view, uint32_t *const row)
@@ -153,7 +156,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_reduce_effects] = view.reduce_effects;
 }
 
-static void M_VSync(void *const arg)
+static void M_VSync(void *const arg, void *const data)
 {
     const TH02_NATIVE *const native = arg;
     Driver_EndCalc(native->driver);
@@ -164,12 +167,6 @@ static void M_Hook(void *const context, DRIVER *const driver)
     TH02_NATIVE *const native = context;
     native->driver = driver;
     native->buttons = Driver_Buttons(driver, 0);
-    Hooks_Set((HOOKS) {
-        .on_vsync = M_VSync,
-        .on_start = M_Start,
-        .on_boss = M_BossHp,
-        .arg = native,
-    });
 }
 
 int main(int argc, char **argv)
@@ -187,7 +184,18 @@ int main(int argc, char **argv)
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
     };
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_VSYNC, M_VSync, &native },
+        { PROGRAM_EVENT_START, M_Start, &native },
+        { BOSS_EVENT_PHASE, M_BossPhase, &native },
+    };
+    if (!Result_Log(
+            Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
+        Array_Free(&native.clocks);
+        return 2;
+    }
     const int result = Native_Main(&port, argc, argv);
+    Hook_Clear();
     Array_Free(&native.clocks);
     return result == 0 && Program_Failed() ? 2 : result;
 }
