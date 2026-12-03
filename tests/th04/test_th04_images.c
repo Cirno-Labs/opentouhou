@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "th04/assets/pictures.h"
 #include "th04/assets/sprites.h"
+#include "th04/display/palette.h"
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
 {
@@ -76,6 +77,8 @@ TEST(packed_patterns_conversion_range_failure_and_retained_tail)
     CHECK_EQ_INT(converted.width, 16);
     CHECK_EQ_INT(converted.height, 16);
     CHECK_EQ_INT(converted.count, 3);
+    CHECK(!raw.has_palette);
+    CHECK(!converted.has_palette);
     CHECK(memcmp(converted.bytes, raw.bytes, 160) == 0);
     CHECK(memcmp(converted.bytes + 320, raw.bytes + 320, 160) == 0);
     const uint8_t *const packet = converted.bytes + 160;
@@ -152,6 +155,62 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
     CHECK(!Result_Ignore(
         Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &bank)));
     Reader_Close(&reader);
+    CHECK_EQ_INT(memory.live_blocks, 0);
+    CHECK_EQ_INT(memory.size_errors, 0);
+}
+
+TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
+{
+    uint8_t bytes[32 + 48 + 128] = {};
+    M_Bfnt(bytes, 16, 16, 1);
+    bytes[5] = 0x83;
+    for (size_t color = 0; color < 16; color++) {
+        bytes[32 + color * 3] = color * 9 + 1;
+        bytes[33 + color * 3] = 255 - color * 7;
+        bytes[34 + color * 3] = color * 13 + 2;
+    }
+    bytes[80] = 0x12;
+    TEST_ALLOCATOR memory;
+    TestAllocator_Init(&memory);
+    Palette_Init();
+    const PALETTE_STATE before = *g_Palette;
+    READER reader;
+    PATTERN_BANK bank;
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
+    CHECK(Result_Ignore(
+        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 1, &bank)));
+    Reader_Close(&reader);
+    CHECK(bank.has_palette);
+    CHECK_EQ_INT(
+        memcmp(g_Palette->colors, before.colors, sizeof(before.colors)), 0);
+    CHECK_EQ_INT(g_Palette->tone, before.tone);
+    CHECK_EQ_INT(g_Palette->output, before.output);
+    CHECK_EQ_INT(bank.bytes[0], 0x80);
+    memset(bytes, 255, sizeof(bytes));
+    for (size_t color = 0; color < 16; color++) {
+        CHECK_EQ_INT(bank.palette[color].red, 255 - color * 7);
+        CHECK_EQ_INT(bank.palette[color].green, color * 13 + 2);
+        CHECK_EQ_INT(bank.palette[color].blue, color * 9 + 1);
+        CHECK_EQ_INT(bank.palette[color].alpha, color == 0 ? 0 : 255);
+    }
+    Sprites_FreePatterns(&bank, &memory.allocator);
+    CHECK(!bank.has_palette);
+    CHECK(bank.bytes == nullptr);
+    CHECK_EQ_INT(bank.palette[15].red, 0);
+    CHECK_EQ_INT(bank.palette[15].alpha, 0);
+    Sprites_FreePatterns(&bank, &memory.allocator);
+    memset(bytes, 0, sizeof(bytes));
+    M_Bfnt(bytes, 16, 16, 1);
+    bytes[5] = 0x83;
+    for (size_t size = 0; size < sizeof(bytes); size++) {
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        CHECK(!Result_Ignore(
+            Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &bank)));
+        CHECK(!bank.has_palette);
+        CHECK(bank.bytes == nullptr);
+        CHECK_EQ_INT(bank.palette[15].green, 0);
+        Reader_Close(&reader);
+    }
     CHECK_EQ_INT(memory.live_blocks, 0);
     CHECK_EQ_INT(memory.size_errors, 0);
 }

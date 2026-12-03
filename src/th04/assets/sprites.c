@@ -163,7 +163,9 @@ RESULT Sprites_LoadPatterns(
         .height = source.height,
         .count = source.count,
         .bytes = bytes,
+        .has_palette = source.has_palette,
     };
+    memcpy(out->palette, source.palette, sizeof(out->palette));
     return OK;
 }
 

@@ -591,7 +591,12 @@ TEST(packed_large_doubles_both_axes_and_keeps_raw_colors_outside_alpha)
     bytes[13] = 0x01;
     bytes[14] = 0x40;
     bytes[16] = 0x20;
-    const PATTERN_BANK bank = { 8, 2, 2, bytes };
+    const PATTERN_BANK bank = {
+        .width = 8,
+        .height = 2,
+        .count = 2,
+        .bytes = bytes,
+    };
     const CLIP screen = { 0, 0, 639, 399 };
     for (int16_t shift = 0; shift < 8; shift++) {
         Video_Clear();
@@ -618,7 +623,12 @@ TEST(packed_large_uses_unsigned_x_and_word_y_without_vertical_roll)
 {
     Video_Init(&g_HeapAllocator);
     const uint8_t bytes[5] = { 0x80, 0x80, 0, 0, 0 };
-    const PATTERN_BANK bank = { 8, 1, 1, bytes };
+    const PATTERN_BANK bank = {
+        .width = 8,
+        .height = 1,
+        .count = 1,
+        .bytes = bytes,
+    };
     Draw_PackedLargePattern(&bank, 0, -1, 0);
     CHECK_EQ_INT(g_Video->pages[0][65535], 1);
     CHECK_EQ_INT(g_Video->pages[0][65536], 1);
@@ -645,7 +655,12 @@ TEST(packed_large_wraps_its_continuous_source_cursor_across_planes)
     const size_t stride = 255 * 52;
     uint8_t *const bytes = Mem_AllocZ(stride * 5);
     bytes[0] = bytes[stride] = 0x80;
-    const PATTERN_BANK bank = { 2040, 52, 1, bytes };
+    const PATTERN_BANK bank = {
+        .width = 2040,
+        .height = 52,
+        .count = 1,
+        .bytes = bytes,
+    };
     Draw_PackedLargePattern(&bank, 0, 0, 0);
     CHECK_EQ_INT(M_Pixel(0, 0), 1);
     CHECK_EQ_INT(M_Pixel(1, 1), 1);

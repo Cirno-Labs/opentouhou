@@ -31,7 +31,13 @@ static BULLETS m_Bullets;
 const BULLETS *const g_Bullets = &m_Bullets;
 
 static uint8_t m_Byte;
-static const PATTERN_BANK m_Bank = { 32, 32, 256, &m_Byte };
+static const PATTERN_BANK m_Bank = {
+    .width = 32,
+    .height = 32,
+    .count = 256,
+    .bytes = &m_Byte,
+};
+
 static PATTERN_IMAGE m_Patterns[256];
 static DRAW m_Draws[32];
 static size_t m_DrawCount;
