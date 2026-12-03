@@ -12,3 +12,5 @@ unsigned FakeGameplay_GetPauseResumes(void);
 void FakeGameplay_CompletePause(bool quit);
 unsigned FakeGameplay_GetDialogueResumes(void);
 INPUT_FRAME FakeGameplay_GetDialogueInput(void);
+unsigned FakeGameplay_GetGameOverResumes(void);
+INPUT_FRAME FakeGameplay_GetGameOverInput(void);

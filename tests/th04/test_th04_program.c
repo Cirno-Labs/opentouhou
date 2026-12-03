@@ -3,10 +3,12 @@
 #include "tests/th04/fakes/data.h"
 #include "tests/th04/fakes/dialogue.h"
 #include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/fakes/music_room.h"
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
+#include "tests/th04/fakes/registration.h"
 #include "tests/th04/fakes/scores.h"
 #include "tests/th04/fakes/selection.h"
 #include "th04/display/video.h"
@@ -31,6 +33,8 @@ static void M_Reset(void)
 {
     FakeGameplay_Reset();
     FakeDialogue_Reset();
+    FakeGameOver_Reset();
+    FakeRegistration_Reset();
     FakeOpening_Reset();
     FakeSelection_Reset();
     FakeScores_Reset();
@@ -483,4 +487,116 @@ TEST(dialogue_failure_unwinds_before_main_and_font_owners)
     CHECK(!FakeGameplay_IsActive());
     CHECK(!FakeFonts_IsLoaded());
     NullShell_CloseFiles();
+}
+
+TEST(game_over_continue_returns_to_the_same_main_and_input)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    FakeSelection_Complete(false);
+    CHECK(g_GameDesc.tick(&sample));
+    FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(FakeGameOver_IsActive());
+    const WAIT_CLOCK before = FakeGameOver_GetClock();
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(FakeGameOver_GetClock().edges > before.edges);
+    FakeGameOver_Complete(
+        GAME_OVER_CONTINUE,
+        (INPUT_FRAME) { .actions = GAME_KEY_SHOT, .focus = true });
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(!FakeGameOver_IsActive());
+    CHECK(FakeGameplay_IsActive() && FakeDialogue_IsActive());
+    CHECK_EQ_INT(FakeGameplay_GetGameOverResumes(), 1);
+    CHECK_EQ_INT(FakeGameplay_GetGameOverInput().actions, GAME_KEY_SHOT);
+    CHECK(FakeGameplay_GetGameOverInput().focus);
+    CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_MAIN);
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(game_over_refusal_replaces_main_then_delays_registration)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    FakeSelection_Complete(false);
+    CHECK(g_GameDesc.tick(&sample));
+    FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+    CHECK(g_GameDesc.tick(&sample));
+    const uint64_t edge = FakeGameOver_GetClock().edges;
+    FakeGameOver_Complete(GAME_OVER_SCORE, (INPUT_FRAME) {});
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(!FakeGameOver_IsActive());
+    CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
+    CHECK(!FakeRegistration_IsActive() && !FakeOpening_IsActive());
+    CHECK_EQ_INT(FakeGameplay_GetGameOverResumes(), 0);
+    SESSION session = FakeGameplay_GetSession();
+    CHECK_EQ_INT(session.program, PROGRAM_ENDING);
+    CHECK_EQ_INT(session.end_sequence, END_SEQUENCE_SCORE);
+    CHECK_EQ_INT(session.statistics.frames, 123);
+    CHECK_EQ_INT(session.score[2], 4);
+    for (unsigned frame = 0; frame < 130 && !FakeRegistration_IsActive();
+         frame++) {
+        CHECK(g_GameDesc.tick(&sample));
+    }
+    CHECK(FakeRegistration_IsActive());
+    CHECK(FakeRegistration_GetClock().edges > edge);
+    CHECK(FakeRegistration_GetClock().count1 >= 100);
+    CHECK(FakeRegistration_GetClock().count2 >= 100);
+    session = FakeRegistration_GetSession();
+    CHECK_EQ_INT(session.character, CHARACTER_MARISA);
+    CHECK_EQ_INT(session.statistics.frames, 123);
+    FakeRegistration_Complete();
+    CHECK(!g_GameDesc.tick(&sample));
+    CHECK(!FakeRegistration_IsActive());
+    CHECK(!FakeOpening_IsActive());
+    CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_ENDING);
+    g_GameDesc.shutdown();
+    CHECK(!FakeFonts_IsLoaded());
+    NullShell_CloseFiles();
+}
+
+TEST(game_over_and_registration_failures_release_their_borrows)
+{
+    for (unsigned variant = 0; variant < 4; variant++) {
+        M_Reset();
+        FakeGameOver_FailLoad(variant == 0);
+        FakeRegistration_FailLoad(variant == 1);
+        const RESULT result = g_GameDesc.init();
+        if (variant < 2) {
+            CHECK(!Result_Ignore(result));
+        } else {
+            CHECK(Result_Ignore(result));
+            FakeOpening_SetAction(OPENING_GAME);
+            const INPUT_SAMPLE sample = {};
+            CHECK(g_GameDesc.tick(&sample));
+            FakeSelection_Complete(false);
+            CHECK(g_GameDesc.tick(&sample));
+            FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+            CHECK(g_GameDesc.tick(&sample));
+            if (variant == 2) {
+                FakeGameOver_FailUpdate(true);
+            } else {
+                FakeGameOver_Complete(GAME_OVER_SCORE, (INPUT_FRAME) {});
+                for (unsigned frame = 0;
+                     frame < 130 && !FakeRegistration_IsActive(); frame++) {
+                    CHECK(g_GameDesc.tick(&sample));
+                }
+                CHECK(FakeRegistration_IsActive());
+                FakeRegistration_FailUpdate(true);
+            }
+            CHECK(!g_GameDesc.tick(&sample));
+        }
+        g_GameDesc.shutdown();
+        CHECK(!FakeGameOver_IsActive() && !FakeRegistration_IsActive());
+        CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
+        CHECK(!FakeFonts_IsLoaded());
+        NullShell_CloseFiles();
+    }
 }

@@ -57,6 +57,12 @@ RESULT Saves_GetRankingName(
     CHARACTER character, uint8_t place, uint8_t out[HIGH_SCORES_SECTION_SIZE],
     size_t *length);
 
+// Copies a packed NUL-terminated name from the selected decoded MAIN/MAINE
+// section. Excludes the NUL from length and fails at the section end, leaving
+// length and out[0] zero. Performs no file access, decoding or RNG draws.
+RESULT Saves_GetSectionName(
+    uint8_t place, uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *length);
+
 // Scans OP ranks until recreation, retaining accepted masks and the Extra
 // marker. Easy contributes no Extra bits; character selection uses ranks 1..3.
 RESULT Saves_ReadClearData(void);

@@ -131,7 +131,7 @@ static void M_Begin(
     CHECK_EQ_INT(g_Random->seed, 0x12345678);
 }
 
-TEST(ranking_names_continue_through_packed_fields_but_stop_at_the_section)
+TEST(packed_names_follow_their_process_section_and_stop_at_its_end)
 {
     SCORE_SOURCE original = {};
     SCORE_SOURCE user = {};
@@ -186,6 +186,30 @@ TEST(ranking_names_continue_through_packed_fields_but_stop_at_the_section)
     CHECK_EQ_INT(length, 0);
     CHECK_EQ_INT(name[0], 0);
     CHECK_EQ_INT(user.writes, 0);
+    for (PROGRAM_KIND program = PROGRAM_MAIN; program <= PROGRAM_ENDING;
+         program++) {
+        Saves_EndProcess();
+        Saves_BeginProcess(program);
+        CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 2, &recreated)));
+        CHECK(!recreated);
+        CHECK(Result_Ignore(Saves_GetSectionName(9, name, &length)));
+        CHECK_EQ_INT(length, 110);
+        CHECK_EQ_INT(name[110], 0);
+        CHECK(
+            Result_Ignore(Saves_LoadSection(CHARACTER_MARISA, 2, &recreated)));
+        const HIGH_SCORES selected = *g_HighScores;
+        const RANDOM_STATE seed = *g_Random;
+        CHECK(Result_Ignore(Saves_GetSectionName(9, name, &length)));
+        CHECK_EQ_INT(length, 9);
+        CHECK_EQ_INT(name[9], 0);
+        CHECK_EQ_INT(memcmp(g_HighScores, &selected, sizeof(selected)), 0);
+        CHECK_EQ_INT(memcmp(g_Random, &seed, sizeof(seed)), 0);
+        CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 1, &recreated)));
+        CHECK(!Result_Ignore(Saves_GetSectionName(9, name, &length)));
+        CHECK_EQ_INT(length, 0);
+        CHECK_EQ_INT(name[0], 0);
+        CHECK_EQ_INT(user.writes, 0);
+    }
     Saves_Shutdown();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
