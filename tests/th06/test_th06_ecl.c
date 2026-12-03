@@ -143,7 +143,7 @@ static void M_Begin(const char *const case_name)
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     M_ResetCalls();
     fake_Player = (FAKE_PLAYER) {};
@@ -1423,7 +1423,7 @@ TEST(a_captured_spell_card_scores_its_bonus)
     fake_Enemies.spell_card.capturable = true;
     fake_Enemies.spell_card.bonus = 300000;
     fake_Enemies.spell_card.index = 20;
-    g_Gui.boss.seconds = 25;
+    fake_GuiState.boss.seconds = 25;
     g_GameManager.score.value = 1000;
     g_GameManager.run.character = 1;
     Stage_StartSpellCard();
@@ -1610,13 +1610,13 @@ TEST(the_boss_opcode_names_and_releases_a_boss)
     M_Load();
     M_Frame();
     CHECK(g_Enemies->bosses[2] == &m_Enemy);
-    CHECK(g_Gui.boss.present);
-    CHECK(g_Gui.boss.health == 1.0f);
+    CHECK(g_Gui->boss.present);
+    CHECK(g_Gui->boss.health == 1.0f);
     CHECK(m_Enemy.flags.boss);
     CHECK_EQ_INT(m_Enemy.boss_index, 2);
     M_Frame();
     CHECK(g_Enemies->bosses[2] == nullptr);
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     CHECK(!m_Enemy.flags.boss);
     M_End();
 }
@@ -1695,7 +1695,7 @@ TEST(the_stage_and_the_boss_bar_follow_the_script)
     g_GameManager.run.progress_frames = 100;
     M_Frame();
     CHECK(g_Stage->script.resume);
-    CHECK_EQ_INT(g_Gui.boss.lives, 3);
+    CHECK_EQ_INT(g_Gui->boss.lives, 3);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 1900);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     M_End();

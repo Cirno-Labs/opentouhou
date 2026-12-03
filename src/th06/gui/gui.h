@@ -15,18 +15,9 @@
 // scripts run in the update and draw callbacks record graphics. While the
 // game is frozen, the update does nothing. Names and texts are UTF-8.
 
-#define GUI_HUD_BOSS_BAR 0x13 // the HUD sprite of the boss health bar
 #define GUI_LINE_SCRIPT 0x702 // the script of the first dialogue line
-#define GUI_SPRITE_COUNT 0x1a
 #define GUI_MSG_SIDE_COUNT 2 // the player and the boss
 #define GUI_MSG_LINE_COUNT 2
-
-typedef enum {
-    GUI_BOSS_BAR_HIDDEN = 0,
-    GUI_BOSS_BAR_APPEARING = 1,
-    GUI_BOSS_BAR_SHOWN = 2,
-    GUI_BOSS_BAR_LEAVING = 3,
-} GUI_BOSS_BAR;
 
 typedef enum {
     GUI_STAGE_CLEAR_NONE = 0,
@@ -62,8 +53,8 @@ typedef struct {
         const char *nameplate_texts[GUI_MSG_LINE_COUNT];
     } msg;
 
-    // Holds the boss of the boss bar. The enemies and their scripts set
-    // these.
+    // Holds the boss of the boss bar, which the enemies and their scripts
+    // show.
     struct {
         bool present; // stops the spawns of the timeline
         int32_t seconds; // left on the timer; scales the spell card bonus
@@ -71,29 +62,16 @@ typedef struct {
         float health; // the life as a fraction of the maximum
     } boss;
 
-    // Holds the interface that only drawing reads.
-    struct {
-        ANM_VM sprites[GUI_SPRITE_COUNT];
-        GUI_BOSS_BAR boss_bar;
-        // Rises by 4 a frame to 0xff while the bar shows, and falls by 4
-        // while it leaves. It wraps below 0, as unsigned arithmetic does.
-        uint32_t boss_bar_alpha;
-        float boss_health_shown; // follows boss.health
-        int32_t boss_seconds_drawn; // boss.seconds when last drawn
-    } hud;
-
     struct {
         ANM_VM stage_name;
         ANM_VM song_name;
         int32_t song; // the song of g_Stage->data that song_name shows
         ANM_VM bomb_portrait;
         ANM_VM bomb_name;
-        ANM_VM bomb_bar;
         const char *bomb_text;
         float bomb_width;
         ANM_VM spell_portrait;
         ANM_VM spell_name;
-        ANM_VM spell_bar;
         const char *spell_text;
         float spell_width;
     } banners;
@@ -114,7 +92,7 @@ typedef struct {
     } popups;
 } GUI;
 
-extern GUI g_Gui;
+extern const GUI *const g_Gui;
 
 // Adds the update element (priority 12); gui/draw.h adds the draw
 // element. Adding loads the portraits and the dialogue file of
@@ -174,3 +152,18 @@ void Gui_ShowBonusPopup(int32_t bonus);
 
 // Shows popups.full_power until its timer reaches 180.
 void Gui_ShowFullPowerPopup(void);
+
+// Shows the boss bar for a new boss at full health.
+void Gui_ShowBoss(void);
+
+// Lets the boss bar leave.
+void Gui_HideBoss(void);
+
+// Shows seconds left on the boss timer.
+void Gui_ShowBossSeconds(int32_t seconds);
+
+// Shows the life of the boss, as a fraction of the maximum.
+void Gui_ShowBossHealth(float health);
+
+// Shows the number of lives at the left of the boss bar.
+void Gui_ShowBossLives(int32_t lives);

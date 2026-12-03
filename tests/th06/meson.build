@@ -35,7 +35,9 @@ th06_tests = {
     'th06/saves': {'env': ['TEST_DIR']},
     'th06/screens/scores': {
       'part': 'th06_scores',
-      'sources': th06_data,
+      'sources': th06_data + [
+        'fakes/gui.c',
+      ],
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
     'th06/screens/title': {'part': 'th06_title', 'sources': th06_data, 'env': ['TEST_DIR']},
@@ -82,6 +84,7 @@ th06_tests = {
         'fakes/bullet.c',
         'fakes/effect.c',
         'fakes/enemy.c',
+        'fakes/gui.c',
         'fakes/item.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

@@ -163,7 +163,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
     case ECL_TIMELINE_SPAWN_RANDOM_DEFAULT:
     case ECL_TIMELINE_SPAWN_RANDOM_MIRRORED:
     case ECL_TIMELINE_SPAWN_RANDOM_MIRRORED_DEFAULT:
-        if (!g_Gui.boss.present) {
+        if (!g_Gui->boss.present) {
             M_SpawnEntry(entry);
         }
         return false;
@@ -251,7 +251,7 @@ static void M_Despawn(ENEMY *const enemy)
         enemy->flags.shootable = false;
     }
     if (enemy->flags.boss) {
-        g_Gui.boss.present = false;
+        Gui_HideBoss();
     }
     if (enemy->orbits.count != 0) {
         Enemy_FadeOutOrbits(enemy);
@@ -275,8 +275,8 @@ static void M_CheckLifeCallback(ENEMY *const enemy)
 static void M_CheckTimeCallback(ENEMY *const enemy)
 {
     if (enemy->flags.boss) {
-        g_Gui.boss.seconds =
-            (enemy->callbacks.time - enemy->callbacks.timer.current) / 60;
+        Gui_ShowBossSeconds(
+            (enemy->callbacks.time - enemy->callbacks.timer.current) / 60);
     }
     if (enemy->callbacks.timer.current < enemy->callbacks.time) {
         return;
@@ -387,7 +387,7 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
         enemy->life = 1;
         enemy->flags.takes_damage = false;
         enemy->flags.death = ENEMY_DEATH_REMOVE;
-        g_Gui.boss.present = false;
+        Gui_HideBoss();
         for (int32_t i = 0; i < 3; i++) {
             Effect_Spawn(
                 (EFFECT_TYPE)enemy->death.effect, enemy->move.pos, 1,
@@ -403,7 +403,7 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
             enemy->flags.active = false;
         }
         if (enemy->flags.boss) {
-            g_Gui.boss.present = false;
+            Gui_HideBoss();
             Enemy_FadeOutOrbits(enemy);
         }
         [[fallthrough]];
@@ -510,7 +510,7 @@ static void M_UpdateEnemy(ENEMY *const enemy)
             M_Die(enemy, by_bomb);
         }
         if (enemy->flags.boss && !Gui_IsMsgRunning()) {
-            g_Gui.boss.health = (float)enemy->life / (float)enemy->max_life;
+            Gui_ShowBossHealth((float)enemy->life / (float)enemy->max_life);
         }
         M_UpdateHitFlash(enemy, life_before);
     }

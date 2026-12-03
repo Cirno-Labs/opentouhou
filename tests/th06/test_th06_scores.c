@@ -5,13 +5,13 @@
 #include "tests/test_dir.h"
 #include "tests/test_fonts.h"
 #include "tests/th06/anm_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
-#include "th06/gui.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -96,7 +96,7 @@ static void M_Start(void)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
     Scene_Request(SCENE_GAME_RESULT);
-    g_Gui.msg.script = -1;
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(m_Sounds, 0, sizeof(m_Sounds));
     Chain_InitElem(&m_InputElem, M_Input, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));

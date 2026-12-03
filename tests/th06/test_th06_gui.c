@@ -163,6 +163,42 @@ static void M_WriteFace(const char *const name, const int16_t end)
     M_WriteAnm(name, ids, ends, 2);
 }
 
+// Writes an ANM file for a texture of texture_width by texture_height
+// pixels whose script 0 shows sprite 0, width by 16 pixels from the corner,
+// at x, y.
+static void M_WriteSpriteAnm(
+    const char *const name, const int32_t texture_width,
+    const int32_t texture_height, const float width, const float x,
+    const float y)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder, texture_width, texture_height);
+    AnmBuilder_AddSprite(&builder, 0, 0.0f, 0.0f, width, 16.0f);
+    const uint32_t sprite = 0;
+    uint32_t pos[3] = {};
+    memcpy(&pos[0], &x, 4);
+    memcpy(&pos[1], &y, 4);
+    const int32_t script = AnmBuilder_BeginScript(&builder, 0);
+    AnmBuilder_Instr(&builder, script, 0, 1, &sprite, 1);
+    AnmBuilder_Instr(&builder, script, 0, 17, pos, 3);
+    AnmBuilder_Instr(&builder, script, 1000, 15, nullptr, 0);
+    uint8_t bytes[ANM_BUILDER_MAX_SIZE];
+    const size_t size = AnmBuilder_Build(&builder, bytes);
+    Th06Data_WriteFile(m_Directory, name, bytes, size);
+}
+
+// Loads the ANM file name into slot from first and gives it an empty
+// texture of width by height pixels.
+static void M_LoadSpriteAnm(
+    const int32_t slot, const char *const name, const int32_t first,
+    const int32_t width, const int32_t height)
+{
+    CHECK(Result_Log(Anm_Load(slot, name, first), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Anm_LoadEmptyTexture(slot, width, height, ANM_TEXTURE_RGBA8),
+        LOG_LEVEL_ERROR));
+}
+
 // Writes the loading screen: it shows its sprite, stops on frame 2, and
 // ends on the third frame after interrupt 1.
 static void M_WriteLoading(void)
@@ -217,11 +253,15 @@ static void M_WriteData(const char *const case_name)
     M_WriteMsg("data/msg7.dat");
 }
 
-static RESULT M_SetupStage(const char *const case_name, const int32_t stage)
+// Mounts the written data, runs load to load more files when it is not
+// nullptr, and registers the interface for stage.
+static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
 {
-    M_WriteData(case_name);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator, &g_Rng);
+    if (load != nullptr) {
+        load();
+    }
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
@@ -232,6 +272,12 @@ static RESULT M_SetupStage(const char *const case_name, const int32_t stage)
     m_ScriptCount = 0;
     MUST(Gui_Register());
     return Gui_RegisterDraw();
+}
+
+static RESULT M_SetupStage(const char *const case_name, const int32_t stage)
+{
+    M_WriteData(case_name);
+    return M_RegisterStage(stage, nullptr);
 }
 
 static void M_Setup(const char *const case_name)
@@ -291,13 +337,13 @@ TEST(registering_loads_the_interface)
     CHECK(Anm_GetScript(0x619) != nullptr);
     CHECK(Anm_GetScript(0x4a0) != nullptr);
     CHECK(Anm_GetScript(0x4a8) != nullptr);
-    CHECK(g_Gui.hud.sprites[0x13].script == Anm_GetScript(0x613));
-    CHECK(g_Gui.banners.song_name.script == Anm_GetScript(0x701));
-    CHECK_EQ_INT(g_Gui.banners.song_name.font_width, 16);
-    CHECK(g_Gui.banners.bomb_name.script == nullptr);
-    CHECK(!g_Gui.banners.bomb_name.shown);
-    CHECK_EQ_INT(g_Gui.banners.bomb_name.font_height, 15);
-    CHECK_EQ_INT(g_Gui.loading.sprite, -1);
+    CHECK(g_GuiDraw->sprites[0x13].script == Anm_GetScript(0x613));
+    CHECK(g_Gui->banners.song_name.script == Anm_GetScript(0x701));
+    CHECK_EQ_INT(g_Gui->banners.song_name.font_width, 16);
+    CHECK(g_Gui->banners.bomb_name.script == nullptr);
+    CHECK(!g_Gui->banners.bomb_name.shown);
+    CHECK_EQ_INT(g_Gui->banners.bomb_name.font_height, 15);
+    CHECK_EQ_INT(g_Gui->loading.sprite, -1);
     CHECK(!Gui_IsMsgRunning());
     M_Teardown();
 }
@@ -320,7 +366,7 @@ TEST(the_next_stage_keeps_the_interface)
 {
     M_Op(M_Script(), 0, 0);
     M_Setup("next_stage");
-    g_Gui.popups.bonus.value = 1234;
+    Gui_ShowBonusPopup(1234);
     Scene_Request(SCENE_NEXT_STAGE);
     Gui_Remove();
     Gui_RemoveDraw();
@@ -329,10 +375,10 @@ TEST(the_next_stage_keeps_the_interface)
     CHECK(Anm_GetScript(0x4a8) == nullptr);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(g_Gui.popups.bonus.value, 1234);
+    CHECK_EQ_INT(g_Gui->popups.bonus.value, 1234);
     CHECK(Anm_GetScript(0x4a8) != nullptr);
-    CHECK(g_Gui.loading.script == Anm_GetScript(0x619));
-    CHECK_EQ_INT(g_Gui.loading.pending_interrupt, 1);
+    CHECK(g_Gui->loading.script == Anm_GetScript(0x619));
+    CHECK_EQ_INT(g_Gui->loading.pending_interrupt, 1);
     M_Teardown();
 }
 
@@ -410,10 +456,10 @@ TEST(an_instruction_runs_on_its_frame)
     M_Setup("frames");
     Gui_StartMsg(0);
     M_Run(2);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 0);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 3);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 3);
     M_Run(1);
     CHECK(Gui_IsMsgRunning());
     M_Run(1);
@@ -446,9 +492,9 @@ TEST(a_halt_holds_the_script_and_its_timer)
     Gui_StartMsg(0);
     M_Run(5);
     CHECK(Gui_IsMsgRunning());
-    CHECK_EQ_INT(g_Gui.msg.pc, 0);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 0);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 0);
+    CHECK_EQ_INT(g_Gui->msg.pc, 0);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
     M_Teardown();
 }
 
@@ -461,11 +507,11 @@ TEST(a_wait_ends_after_its_frames)
     M_Setup("wait");
     Gui_StartMsg(0);
     M_Run(3);
-    CHECK_EQ_INT(g_Gui.msg.wait_frames, 3);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 0);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 0);
+    CHECK_EQ_INT(g_Gui->msg.wait_frames, 3);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 1);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
     M_Teardown();
 }
 
@@ -480,9 +526,9 @@ TEST(the_shoot_button_ends_a_wait_after_8_frames)
     g_Buttons.held.shoot = true;
     g_Buttons.pressed.shoot = true;
     M_Run(8);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 0);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 1);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
     M_Teardown();
 }
 
@@ -496,8 +542,8 @@ TEST(a_held_shoot_button_does_not_end_a_wait)
     Gui_StartMsg(0);
     g_Buttons.held.shoot = true;
     M_Run(20);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 0);
-    CHECK_EQ_INT(g_Gui.msg.wait_frames, 20);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
+    CHECK_EQ_INT(g_Gui->msg.wait_frames, 20);
     M_Teardown();
 }
 
@@ -511,7 +557,7 @@ TEST(skip_ends_a_wait)
     Gui_StartMsg(0);
     g_Buttons.held.skip = true;
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 1);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
     M_Teardown();
 }
 
@@ -524,8 +570,8 @@ TEST(skip_moves_the_timer_to_the_next_instruction)
     Gui_StartMsg(0);
     g_Buttons.held.skip = true;
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 101);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 101);
     M_Run(1);
     CHECK(!Gui_IsMsgRunning());
     M_Teardown();
@@ -537,12 +583,12 @@ TEST(skip_opens_the_box_at_once)
     M_Setup("skip_box");
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 0);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
     g_Buttons.held.skip = true;
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 60);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 60);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
     M_Teardown();
 }
 
@@ -558,8 +604,8 @@ TEST(an_unskippable_script_ignores_skip)
     g_Buttons.held.skip = true;
     M_Run(3);
     CHECK(!Gui_IsMsgSkippable());
-    CHECK_EQ_INT(g_Gui.msg.timeline_release, 0);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 0);
+    CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
     M_Teardown();
 }
 
@@ -574,30 +620,33 @@ TEST(the_portrait_instructions_start_scripts_and_sprites)
     M_Setup("portraits");
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK(g_Gui.msg.portraits[0].script == Anm_GetScript(0x4a1));
-    CHECK(g_Gui.msg.portraits[1].script == Anm_GetScript(0x4a2));
-    CHECK_EQ_INT(g_Gui.msg.portraits[0].sprite, 0x4a1);
-    CHECK_EQ_INT(g_Gui.msg.portraits[1].sprite, 0x4a9);
+    CHECK(g_Gui->msg.portraits[0].script == Anm_GetScript(0x4a1));
+    CHECK(g_Gui->msg.portraits[1].script == Anm_GetScript(0x4a2));
+    CHECK_EQ_INT(g_Gui->msg.portraits[0].sprite, 0x4a1);
+    CHECK_EQ_INT(g_Gui->msg.portraits[1].sprite, 0x4a9);
     M_Teardown();
 }
 
 TEST(a_line_shows_its_text_in_utf8)
 {
     M_SCRIPT *const script = M_Script();
+    // Waits 5 frames before the line, which counts the wait frames up.
+    M_OpInt(script, 0, 4, 5);
     M_OpText(script, 0, 3, 0, 1, M_KOUMA);
     M_OpText(script, 0, 8, 1, 0, "Reimu");
     M_Op(script, 0, 10);
     M_Setup("line");
     Gui_StartMsg(0);
-    g_Gui.msg.wait_frames = 5;
+    M_Run(5);
+    CHECK_EQ_INT(g_Gui->msg.wait_frames, 5);
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[1], "紅魔");
-    CHECK(g_Gui.msg.lines[1].script == Anm_GetScript(0x703));
-    CHECK_EQ_INT(g_Gui.msg.lines[1].font_width, 15);
-    CHECK_EQ_INT(g_Gui.msg.lines[1].font_height, 15);
-    CHECK_EQ_STR(g_Gui.msg.nameplate_texts[0], "Reimu");
-    CHECK(g_Gui.msg.nameplates[0].script == Anm_GetScript(0x704));
-    CHECK_EQ_INT(g_Gui.msg.wait_frames, 0);
+    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "紅魔");
+    CHECK(g_Gui->msg.lines[1].script == Anm_GetScript(0x703));
+    CHECK_EQ_INT(g_Gui->msg.lines[1].font_width, 15);
+    CHECK_EQ_INT(g_Gui->msg.lines[1].font_height, 15);
+    CHECK_EQ_STR(g_Gui->msg.nameplate_texts[0], "Reimu");
+    CHECK(g_Gui->msg.nameplates[0].script == Anm_GetScript(0x704));
+    CHECK_EQ_INT(g_Gui->msg.wait_frames, 0);
     M_Teardown();
 }
 
@@ -609,7 +658,7 @@ TEST(a_line_that_is_utf8_shows_as_it_is)
     M_Setup("line_utf8");
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "Hello ♪");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "Hello ♪");
     M_Teardown();
 }
 
@@ -625,13 +674,13 @@ TEST(a_first_line_blanks_a_shown_second_line)
     M_Setup("blank");
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "one");
-    CHECK(g_Gui.msg.line_texts[1] == nullptr);
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "one");
+    CHECK(g_Gui->msg.line_texts[1] == nullptr);
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[1], "two");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "two");
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "three");
-    CHECK_EQ_STR(g_Gui.msg.line_texts[1], " ");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "three");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[1], " ");
     M_Teardown();
 }
 
@@ -644,8 +693,8 @@ TEST(an_interrupt_reaches_a_portrait_or_a_line)
     M_Setup("interrupt");
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.msg.portraits[1].pending_interrupt, 7);
-    CHECK_EQ_INT(g_Gui.msg.lines[1].pending_interrupt, 9);
+    CHECK_EQ_INT(g_Gui->msg.portraits[1].pending_interrupt, 7);
+    CHECK_EQ_INT(g_Gui->msg.lines[1].pending_interrupt, 9);
     M_Teardown();
 }
 
@@ -657,8 +706,8 @@ TEST(a_song_instruction_shows_the_song_name)
     M_Setup("song");
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.banners.song, 2);
-    CHECK(g_Gui.banners.song_name.script == Anm_GetScript(0x701));
+    CHECK_EQ_INT(g_Gui->banners.song, 2);
+    CHECK(g_Gui->banners.song_name.script == Anm_GetScript(0x701));
     M_Teardown();
 }
 
@@ -747,12 +796,12 @@ TEST(the_stage_clear_instruction_starts_the_loading_screen)
     g_GameManager.score.next_extend = 2;
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.stage_clear.state, GUI_STAGE_CLEAR_PENDING);
-    CHECK(g_Gui.loading.script == Anm_GetScript(0x619));
-    CHECK(g_Gui.loading.sprite >= 0);
+    CHECK_EQ_INT(g_Gui->stage_clear.state, GUI_STAGE_CLEAR_PENDING);
+    CHECK(g_Gui->loading.script == Anm_GetScript(0x619));
+    CHECK(g_Gui->loading.sprite >= 0);
     CHECK_EQ_INT(g_GameManager.score.next_extend, 2);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.stage_clear.state, GUI_STAGE_CLEAR_SHOWN);
+    CHECK_EQ_INT(g_Gui->stage_clear.state, GUI_STAGE_CLEAR_SHOWN);
     M_Teardown();
 }
 
@@ -767,7 +816,7 @@ TEST(the_last_stage_clear_ends_the_extends)
     Gui_StartMsg(0);
     M_Run(1);
     CHECK_EQ_INT(g_GameManager.score.next_extend, -1);
-    CHECK_EQ_INT(g_Gui.loading.sprite, -1);
+    CHECK_EQ_INT(g_Gui->loading.sprite, -1);
     M_Teardown();
 }
 
@@ -784,27 +833,43 @@ TEST(the_loading_screen_shows_once_it_stops)
     CHECK(Gui_IsLoadingShown());
     M_Run(5);
     CHECK(Gui_IsLoadingShown());
-    g_Gui.loading.pending_interrupt = 1;
+    // The next stage interrupts the loading screen.
+    Scene_Request(SCENE_NEXT_STAGE);
+    Gui_Remove();
+    Gui_RemoveDraw();
+    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
     M_Run(1);
     CHECK(!Gui_IsLoadingShown());
-    CHECK(g_Gui.loading.sprite >= 0);
+    CHECK(g_Gui->loading.sprite >= 0);
     M_Run(3);
-    CHECK_EQ_INT(g_Gui.loading.sprite, -1);
+    CHECK_EQ_INT(g_Gui->loading.sprite, -1);
     M_Teardown();
+}
+
+// Adds a dialogue script that clears the stage, as script 0.
+static void M_AddStageClearScript(void)
+{
+    M_SCRIPT *const script = M_Script();
+    M_Op(script, 0, 9);
+    M_Op(script, 0, 10);
 }
 
 static int32_t M_StageClearBonus(void)
 {
     g_GameManager.score.value = 100;
-    g_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
-    M_Run(1);
-    CHECK_EQ_INT(g_Gui.stage_clear.state, GUI_STAGE_CLEAR_SHOWN);
-    CHECK_EQ_INT(g_GameManager.score.value, 100 + g_Gui.stage_clear.total);
-    return g_Gui.stage_clear.total;
+    // Runs the stage clear script of M_AddStageClearScript, then adds the
+    // bonus on the next frame.
+    Gui_StartMsg(0);
+    M_Run(2);
+    CHECK_EQ_INT(g_Gui->stage_clear.state, GUI_STAGE_CLEAR_SHOWN);
+    CHECK_EQ_INT(g_GameManager.score.value, 100 + g_Gui->stage_clear.total);
+    return g_Gui->stage_clear.total;
 }
 
 TEST(the_stage_clear_bonus_scales_by_difficulty)
 {
+    M_AddStageClearScript();
     M_Setup("bonus");
     g_GameManager.player.graze = 3;
     g_GameManager.player.power = 1;
@@ -826,6 +891,7 @@ TEST(the_stage_clear_bonus_scales_by_difficulty)
 
 TEST(the_stage_clear_bonus_counts_lives_and_bombs_from_stage_6)
 {
+    M_AddStageClearScript();
     M_Setup("bonus_final");
     g_GameManager.run.stage = 6;
     g_GameManager.player.graze = 3;
@@ -838,6 +904,7 @@ TEST(the_stage_clear_bonus_counts_lives_and_bombs_from_stage_6)
 
 TEST(the_starting_lives_cut_the_stage_clear_bonus_everywhere)
 {
+    M_AddStageClearScript();
     M_Setup("bonus_lives");
     g_GameManager.player.graze = 3;
     g_GameManager.player.power = 1;
@@ -858,96 +925,95 @@ TEST(the_starting_lives_cut_the_stage_clear_bonus_everywhere)
 TEST(the_boss_bar_appears_and_leaves)
 {
     M_Setup("boss_bar");
-    g_Gui.boss.present = true;
-    g_Gui.boss.health = 1.0f;
+    Gui_ShowBoss();
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_APPEARING);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 0);
-    CHECK(g_Gui.hud.sprites[0x13].script == Anm_GetScript(0x613));
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_APPEARING);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 0);
+    CHECK(g_GuiDraw->sprites[0x13].script == Anm_GetScript(0x613));
     M_Run(M_APPEAR_FRAMES - 1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_APPEARING);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_APPEARING);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_SHOWN);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 4 * M_APPEAR_FRAMES);
-    g_Gui.boss.present = false;
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_SHOWN);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 4 * M_APPEAR_FRAMES);
+    Gui_HideBoss();
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_LEAVING);
-    CHECK(g_Gui.hud.sprites[0x13].script == Anm_GetScript(0x614));
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_LEAVING);
+    CHECK(g_GuiDraw->sprites[0x13].script == Anm_GetScript(0x614));
     M_Run(M_LEAVE_FRAMES - 2);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_LEAVING);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_LEAVING);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_HIDDEN);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 0);
-    CHECK(g_Gui.hud.boss_health_shown == 0.0f);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_HIDDEN);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 0);
+    CHECK(g_GuiDraw->boss_health_shown == 0.0f);
     M_Teardown();
 }
 
 TEST(the_boss_bar_alpha_rises_to_255)
 {
     M_Setup("alpha_rise");
-    g_Gui.boss.present = true;
+    Gui_ShowBoss();
     M_Run(1 + 63);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 0xfc);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 0xfc);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 0xff);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 0xff);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 0xff);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 0xff);
     M_Teardown();
 }
 
 TEST(the_boss_bar_alpha_wraps_below_0)
 {
     M_Setup("alpha_wrap");
-    g_Gui.boss.present = true;
+    Gui_ShowBoss();
     M_Run(1 + 64);
-    g_Gui.boss.present = false;
+    Gui_HideBoss();
     M_Run(63);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 3);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, 3);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, UINT32_MAX);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, UINT32_MAX);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, UINT32_MAX - 4);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar_alpha, UINT32_MAX - 4);
     M_Teardown();
 }
 
 TEST(a_boss_coming_back_shows_the_bar_once_it_has_left)
 {
     M_Setup("boss_back");
-    g_Gui.boss.present = true;
+    Gui_ShowBoss();
     M_Run(1 + M_APPEAR_FRAMES);
-    g_Gui.boss.present = false;
+    Gui_HideBoss();
     M_Run(1);
-    g_Gui.boss.present = true;
+    Gui_ShowBoss();
     M_Run(M_LEAVE_FRAMES - 2);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_LEAVING);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_LEAVING);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_SHOWN);
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_SHOWN);
     M_Teardown();
 }
 
 TEST(the_boss_health_shown_follows_the_health)
 {
     M_Setup("health");
-    g_Gui.boss.present = true;
-    g_Gui.boss.health = 0.025f;
+    Gui_ShowBoss();
+    Gui_ShowBossHealth(0.025f);
     M_Run(M_APPEAR_FRAMES);
-    CHECK(g_Gui.hud.boss_health_shown == 0.0f);
+    CHECK(g_GuiDraw->boss_health_shown == 0.0f);
     float expected = 0.0f;
     M_Run(1);
     expected += 0.01f;
-    CHECK(g_Gui.hud.boss_health_shown == expected);
+    CHECK(g_GuiDraw->boss_health_shown == expected);
     M_Run(1);
     expected += 0.01f;
-    CHECK(g_Gui.hud.boss_health_shown == expected);
+    CHECK(g_GuiDraw->boss_health_shown == expected);
     M_Run(1);
-    CHECK(g_Gui.hud.boss_health_shown == 0.025f);
-    g_Gui.boss.health = 0.0f;
+    CHECK(g_GuiDraw->boss_health_shown == 0.025f);
+    Gui_ShowBossHealth(0.0f);
     M_Run(1);
     expected = 0.025f;
     expected -= 0.02f;
-    CHECK(g_Gui.hud.boss_health_shown == expected);
+    CHECK(g_GuiDraw->boss_health_shown == expected);
     M_Run(1);
-    CHECK(g_Gui.hud.boss_health_shown == 0.0f);
+    CHECK(g_GuiDraw->boss_health_shown == 0.0f);
     M_Teardown();
 }
 
@@ -956,10 +1022,10 @@ TEST(a_dialogue_stops_the_boss_bar)
     M_Op(M_Script(), 0, 10);
     M_Setup("bar_msg");
     Gui_StartMsg(0);
-    g_Gui.boss.present = true;
+    Gui_ShowBoss();
     M_Run(3);
-    CHECK_EQ_INT(g_Gui.hud.boss_bar, GUI_BOSS_BAR_HIDDEN);
-    CHECK(g_Gui.hud.sprites[0x13].script == Anm_GetScript(0x613));
+    CHECK_EQ_INT(g_GuiDraw->boss_bar, GUI_BOSS_BAR_HIDDEN);
+    CHECK(g_GuiDraw->sprites[0x13].script == Anm_GetScript(0x613));
     M_Teardown();
 }
 
@@ -967,32 +1033,35 @@ TEST(drawing_places_the_boss_health_bar)
 {
     M_Setup("draw_bar");
     Chain_RunDraw();
-    CHECK(g_Gui.hud.sprites[0x15].scale_x == 1.0f);
-    g_Gui.boss.present = true;
-    g_Gui.hud.boss_health_shown = 0.3f;
+    CHECK(g_GuiDraw->sprites[0x15].scale_x == 1.0f);
+    Gui_ShowBoss();
+    Gui_ShowBossHealth(0.3f);
+    // The shown health follows the health once the bar shows.
+    M_Run(120);
+    CHECK(g_GuiDraw->boss_health_shown == 0.3f);
     Chain_RunDraw();
-    CHECK(g_Gui.hud.sprites[0x15].scale_x == 0.3f * 288.0f / 14.0f);
-    CHECK(g_Gui.hud.sprites[0x15].pos.x == 96.0f);
-    CHECK(g_Gui.hud.sprites[0x15].pos.y == 24.0f);
-    CHECK_EQ_INT(g_Gui.hud.sprites[0x15].anchor, 3);
+    CHECK(g_GuiDraw->sprites[0x15].scale_x == 0.3f * 288.0f / 14.0f);
+    CHECK(g_GuiDraw->sprites[0x15].pos.x == 96.0f);
+    CHECK(g_GuiDraw->sprites[0x15].pos.y == 24.0f);
+    CHECK_EQ_INT(g_GuiDraw->sprites[0x15].anchor, 3);
     M_Teardown();
 }
 
 TEST(the_boss_timer_queues_its_sound_when_it_changes_below_10)
 {
     M_Setup("timer_sound");
-    g_Gui.boss.present = true;
-    g_Gui.boss.seconds = 9;
+    Gui_ShowBoss();
+    Gui_ShowBossSeconds(9);
     Sound_Reset();
     Chain_RunDraw();
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
     Sound_Reset();
     Chain_RunDraw();
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
-    g_Gui.boss.seconds = 10;
+    Gui_ShowBossSeconds(10);
     Chain_RunDraw();
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
-    g_Gui.boss.seconds = 8;
+    Gui_ShowBossSeconds(8);
     Chain_RunDraw();
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
     M_Teardown();
@@ -1003,18 +1072,18 @@ TEST(drawing_leaves_the_frame_sprites_where_they_were_drawn_last)
     M_Setup("draw_frame");
     g_GameManager.player.power = 127;
     Chain_RunDraw();
-    CHECK(g_Gui.hud.sprites[6].pos.x == 608.0f);
-    CHECK(g_Gui.hud.sprites[6].pos.y == 448.0f);
-    CHECK(g_Gui.hud.sprites[6].pos.z == 0.49f);
-    CHECK(g_Gui.hud.sprites[7].pos.x == 384.0f);
-    CHECK(g_Gui.hud.sprites[8].pos.y == 464.0f);
-    CHECK(g_Gui.hud.sprites[0x16].pos.x == 0.0f);
-    CHECK(g_Gui.hud.sprites[0x16].pos.y == 464.0f);
-    CHECK(g_Gui.hud.sprites[0x12].pos.x == 0.0f);
+    CHECK(g_GuiDraw->sprites[6].pos.x == 608.0f);
+    CHECK(g_GuiDraw->sprites[6].pos.y == 448.0f);
+    CHECK(g_GuiDraw->sprites[6].pos.z == 0.49f);
+    CHECK(g_GuiDraw->sprites[7].pos.x == 384.0f);
+    CHECK(g_GuiDraw->sprites[8].pos.y == 464.0f);
+    CHECK(g_GuiDraw->sprites[0x16].pos.x == 0.0f);
+    CHECK(g_GuiDraw->sprites[0x16].pos.y == 464.0f);
+    CHECK(g_GuiDraw->sprites[0x12].pos.x == 0.0f);
     g_GameManager.player.power = 128;
     Chain_RunDraw();
-    CHECK(g_Gui.hud.sprites[0x12].pos.x == 496.0f);
-    CHECK(g_Gui.hud.sprites[0x12].pos.y == 186.0f);
+    CHECK(g_GuiDraw->sprites[0x12].pos.x == 496.0f);
+    CHECK(g_GuiDraw->sprites[0x12].pos.y == 186.0f);
     M_Teardown();
 }
 
@@ -1032,13 +1101,13 @@ TEST(the_popups_show_for_their_durations)
 {
     M_Setup("popups");
     Gui_ShowBonusPopup(1200);
-    CHECK_EQ_INT(g_Gui.popups.bonus.value, 1200);
-    CHECK_EQ_INT(M_PopupFrames(&g_Gui.popups.bonus), 251);
+    CHECK_EQ_INT(g_Gui->popups.bonus.value, 1200);
+    CHECK_EQ_INT(M_PopupFrames(&g_Gui->popups.bonus), 251);
     Gui_ShowFullPowerPopup();
-    CHECK_EQ_INT(M_PopupFrames(&g_Gui.popups.full_power), 181);
+    CHECK_EQ_INT(M_PopupFrames(&g_Gui->popups.full_power), 181);
     Gui_ShowSpellCardBonus(300000);
-    CHECK_EQ_INT(g_Gui.popups.spell_bonus.value, 300000);
-    CHECK_EQ_INT(M_PopupFrames(&g_Gui.popups.spell_bonus), 281);
+    CHECK_EQ_INT(g_Gui->popups.spell_bonus.value, 300000);
+    CHECK_EQ_INT(M_PopupFrames(&g_Gui->popups.spell_bonus), 281);
     M_Teardown();
 }
 
@@ -1046,19 +1115,19 @@ TEST(the_names_show_their_portraits)
 {
     M_Setup("names");
     Gui_ShowBombName(0x4a1, "霊符「夢想封印」");
-    CHECK(g_Gui.banners.bomb_portrait.script == Anm_GetScript(0x4a1));
-    CHECK_EQ_INT(g_Gui.banners.bomb_portrait.sprite, 0x4a1);
-    CHECK(g_Gui.banners.bomb_name.script == Anm_GetScript(0x706));
-    CHECK_EQ_STR(g_Gui.banners.bomb_text, "霊符「夢想封印」");
+    CHECK(g_Gui->banners.bomb_portrait.script == Anm_GetScript(0x4a1));
+    CHECK_EQ_INT(g_Gui->banners.bomb_portrait.sprite, 0x4a1);
+    CHECK(g_Gui->banners.bomb_name.script == Anm_GetScript(0x706));
+    CHECK_EQ_STR(g_Gui->banners.bomb_text, "霊符「夢想封印」");
     Gui_EndBombName();
-    CHECK_EQ_INT(g_Gui.banners.bomb_name.pending_interrupt, 1);
+    CHECK_EQ_INT(g_Gui->banners.bomb_name.pending_interrupt, 1);
     Gui_ShowSpellCardName(1, "name");
-    CHECK(g_Gui.banners.spell_portrait.script == Anm_GetScript(0x4a3));
-    CHECK_EQ_INT(g_Gui.banners.spell_portrait.sprite, 0x4a9);
-    CHECK(g_Gui.banners.spell_name.script == Anm_GetScript(0x707));
-    CHECK_EQ_STR(g_Gui.banners.spell_text, "name");
+    CHECK(g_Gui->banners.spell_portrait.script == Anm_GetScript(0x4a3));
+    CHECK_EQ_INT(g_Gui->banners.spell_portrait.sprite, 0x4a9);
+    CHECK(g_Gui->banners.spell_name.script == Anm_GetScript(0x707));
+    CHECK_EQ_STR(g_Gui->banners.spell_text, "name");
     Gui_EndSpellCardName();
-    CHECK_EQ_INT(g_Gui.banners.spell_name.pending_interrupt, 1);
+    CHECK_EQ_INT(g_Gui->banners.spell_name.pending_interrupt, 1);
     M_Teardown();
 }
 
@@ -1068,9 +1137,9 @@ TEST(the_name_bars_take_the_drawn_width_of_the_names)
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     Gui_ShowBombName(0x4a1, "霊符「夢想封印」");
-    CHECK(g_Gui.banners.bomb_width == 16.0f * 15.0f / 2.0f + 16.0f);
+    CHECK(g_Gui->banners.bomb_width == 16.0f * 15.0f / 2.0f + 16.0f);
     Gui_ShowSpellCardName(1, "<b$Moon$Sign> Ray");
-    CHECK(g_Gui.banners.spell_width == 8.0f * 16.0f / 2.0f + 16.0f);
+    CHECK(g_Gui->banners.spell_width == 8.0f * 16.0f / 2.0f + 16.0f);
     Anm_ShutdownText();
     M_Teardown();
 }
@@ -1086,16 +1155,6 @@ static void M_UseBaseTsa(void)
     Mem_Free(patches);
     Translation_Init(m_Patches, &g_TranslationGame);
     CHECK(Translation_HasBaseTsa());
-}
-
-static void M_ShowVm(
-    ANM_VM *const vm, const ANM_SPRITE *const sprite, const float x,
-    const float y)
-{
-    Anm_InitVm(vm);
-    vm->sprite_data = sprite;
-    vm->shown = true;
-    vm->pos = (VEC3) { x, y, 0.0f };
 }
 
 // Draws one tick of the interface and returns the recorded quad of the
@@ -1119,38 +1178,41 @@ static void M_DrawTick(void)
     Gfx_EndTick();
 }
 
+static void M_LoadBannerBars(void)
+{
+    M_LoadSpriteAnm(101, "data/spell_bar.anm", 0x618, 64, 64);
+    M_LoadSpriteAnm(103, "data/bomb_bar.anm", 0x617, 64, 64);
+}
+
+// Sets up stage 1 with the spell card name in slot 100 at spell, its bar in
+// 101, the bomb name in 102 at bomb and its bar in 103. The names are
+// name_width pixels wide, as their textures are.
+static void M_SetupBanners(
+    const char *const case_name, const int32_t name_width, const VEC3 spell,
+    const VEC3 bomb)
+{
+    M_WriteData(case_name);
+    M_WriteSpriteAnm(
+        "data/spell_name.anm", name_width, 256, (float)name_width, spell.x,
+        spell.y);
+    M_WriteSpriteAnm(
+        "data/bomb_name.anm", name_width, 256, (float)name_width, bomb.x,
+        bomb.y);
+    M_WriteSpriteAnm("data/spell_bar.anm", 64, 64, 14.0f, 0.0f, 0.0f);
+    M_WriteSpriteAnm("data/bomb_bar.anm", 64, 64, 14.0f, 0.0f, 0.0f);
+    CHECK(Result_Log(M_RegisterStage(1, M_LoadBannerBars), LOG_LEVEL_ERROR));
+    M_LoadSpriteAnm(100, "data/spell_name.anm", 0x707, name_width, 256);
+    M_LoadSpriteAnm(102, "data/bomb_name.anm", 0x706, name_width, 256);
+    TestFonts_UseBuiltin();
+    CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
+}
+
 TEST(the_spell_card_name_ends_at_the_right_of_its_row)
 {
-    M_Setup("banner_retail");
-    CHECK(
-        Result_Ignore(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
-    const ANM_SPRITE name = {
-        .slot = 100,
-        .x1 = 256,
-        .y1 = 16,
-        .texture_width = 256,
-        .texture_height = 256,
-        .u1 = 1.0f,
-        .v1 = 1.0f / 16.0f,
-        .width = 256,
-        .height = 16,
-    };
-    const ANM_SPRITE bar = {
-        .slot = 101,
-        .x1 = 14,
-        .y1 = 16,
-        .texture_width = 64,
-        .texture_height = 64,
-        .u1 = 14.0f / 64.0f,
-        .v1 = 0.25f,
-        .width = 14,
-        .height = 16,
-    };
-    M_ShowVm(&g_Gui.banners.spell_name, &name, 256.5f, 40.0f);
-    M_ShowVm(&g_Gui.banners.spell_bar, &bar, 0.0f, 0.0f);
-    const float width = 76.0f;
-    g_Gui.banners.spell_width = width;
+    M_SetupBanners(
+        "banner_retail", 256, (VEC3) { 256.5f, 40.0f, 0.0f }, (VEC3) {});
+    Gui_ShowSpellCardName(1, "abcdefgh");
+    const float width = g_Gui->banners.spell_width;
     GfxRecorder_Start();
     M_DrawTick();
     const float bar_x = 256.5f + (128.0f - width * 16.0f / 15.0f / 2.0f);
@@ -1165,51 +1227,20 @@ TEST(the_spell_card_name_ends_at_the_right_of_its_row)
     CHECK(name_quad->vertices[1].position.x == X87_Rint(128.0f + 256.5f));
     CHECK(name_quad->vertices[1].uv.x == 1.0f);
     GfxRecorder_Stop();
+    Anm_ShutdownText();
     M_Teardown();
 }
 
 TEST(base_tsa_crops_the_names_and_puts_them_a_texture_width_away)
 {
-    M_Setup("banner_base_tsa");
+    M_SetupBanners(
+        "banner_base_tsa", 512, (VEC3) { -128.0f, 40.0f, 0.0f },
+        (VEC3) { 576.0f, 440.0f, 0.0f });
     M_UseBaseTsa();
-    CHECK(
-        Result_Ignore(Anm_LoadEmptyTexture(100, 512, 256, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
-    CHECK(
-        Result_Ignore(Anm_LoadEmptyTexture(102, 512, 256, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(103, 64, 64, ANM_TEXTURE_RGBA8)));
-    const ANM_SPRITE spell = {
-        .slot = 100,
-        .x1 = 512,
-        .y1 = 16,
-        .texture_width = 512,
-        .texture_height = 256,
-        .u1 = 1.0f,
-        .v1 = 1.0f / 16.0f,
-        .width = 512,
-        .height = 16,
-    };
-    ANM_SPRITE bomb = spell;
-    bomb.slot = 102;
-    const ANM_SPRITE bar = {
-        .slot = 101,
-        .x1 = 14,
-        .y1 = 16,
-        .texture_width = 64,
-        .texture_height = 64,
-        .u1 = 14.0f / 64.0f,
-        .v1 = 0.25f,
-        .width = 14,
-        .height = 16,
-    };
-    ANM_SPRITE bomb_bar = bar;
-    bomb_bar.slot = 103;
-    M_ShowVm(&g_Gui.banners.spell_name, &spell, -128.0f, 40.0f);
-    M_ShowVm(&g_Gui.banners.spell_bar, &bar, 0.0f, 0.0f);
-    M_ShowVm(&g_Gui.banners.bomb_name, &bomb, 576.0f, 440.0f);
-    M_ShowVm(&g_Gui.banners.bomb_bar, &bomb_bar, 0.0f, 0.0f);
-    g_Gui.banners.spell_width = 116.0f;
-    g_Gui.banners.bomb_width = 116.0f;
+    Gui_ShowSpellCardName(1, "abcdefghijkl");
+    Gui_ShowBombName(0x4a1, "abcdefghijkl");
+    CHECK(g_Gui->banners.spell_width == 116.0f);
+    CHECK(g_Gui->banners.bomb_width == 116.0f);
     GfxRecorder_Start();
     M_DrawTick();
     const GFX_RECORDED_QUAD *quad = M_DrawnQuad(100);
@@ -1229,9 +1260,10 @@ TEST(base_tsa_crops_the_names_and_puts_them_a_texture_width_away)
     CHECK(quad != nullptr);
     CHECK(quad->vertices[0].position.x == 48.0f);
     CHECK(quad->vertices[1].position.x == 164.0f);
-    CHECK(g_Gui.banners.spell_name.pos.x == -128.0f);
-    CHECK(g_Gui.banners.bomb_name.pos.x == 576.0f);
+    CHECK(g_Gui->banners.spell_name.pos.x == -128.0f);
+    CHECK(g_Gui->banners.bomb_name.pos.x == 576.0f);
     GfxRecorder_Stop();
+    Anm_ShutdownText();
     Translation_Shutdown();
     M_Teardown();
 }
@@ -1243,9 +1275,9 @@ TEST(base_tsa_name_bars_take_whole_pixels)
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     Gui_ShowSpellCardName(1, "abc");
-    CHECK(g_Gui.banners.spell_width == 24.0f + 4.0f + 16.0f);
+    CHECK(g_Gui->banners.spell_width == 24.0f + 4.0f + 16.0f);
     Gui_ShowBombName(0x4a1, "abcd");
-    CHECK(g_Gui.banners.bomb_width == 32.0f + 4.0f + 16.0f);
+    CHECK(g_Gui->banners.bomb_width == 32.0f + 4.0f + 16.0f);
     Anm_ShutdownText();
     Translation_Shutdown();
     M_Teardown();
@@ -1444,12 +1476,12 @@ TEST(base_tsa_text_images_replace_the_stage_rows)
     CHECK_EQ_INT(title->slot, 47);
     CHECK(title->y0 == 16.0f && title->width == 384.0f);
     CHECK(title->texture_width == 384.0f && title->v1 == 1.0f);
-    CHECK(g_Gui.banners.stage_name.sprite_data == title);
+    CHECK(g_Gui->banners.stage_name.sprite_data == title);
     const ANM_SPRITE *const song = Anm_GetSpriteEntry(0x701);
     CHECK_EQ_INT(song->slot, 48);
     CHECK(song->y0 == 64.0f && song->height == 32.0f);
-    CHECK(g_Gui.banners.song_name.pos.x == 384.0f);
-    CHECK(g_Gui.banners.song_name.pos.y == 416.0f);
+    CHECK(g_Gui->banners.song_name.pos.x == 384.0f);
+    CHECK(g_Gui->banners.song_name.pos.y == 416.0f);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x704)->slot, 49);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x705)->slot, 50);
     CHECK(M_TextureIsUntouched(47));
@@ -1469,8 +1501,8 @@ TEST(base_tsa_text_images_show_the_boss_song_and_nameplates)
     Gui_StartMsg(0);
     M_Run(1);
     CHECK(Anm_GetSpriteEntry(0x701)->y0 == 32.0f);
-    CHECK(g_Gui.banners.song_name.pos.y == 416.0f);
-    const ANM_VM *const nameplate = &g_Gui.msg.nameplates[0];
+    CHECK(g_Gui->banners.song_name.pos.y == 416.0f);
+    const ANM_VM *const nameplate = &g_Gui->msg.nameplates[0];
     CHECK_EQ_INT(nameplate->sprite_data->slot, 49);
     CHECK(nameplate->pos.x == 224.0f && nameplate->pos.y == 352.0f);
     CHECK(M_TextureIsUntouched(48));
@@ -1511,7 +1543,7 @@ TEST(base_tsa_stage_logo_takes_precedence_over_the_stage_title)
         "text_images_logo", 2, true, M_IMAGE_STAGE_TITLE | M_IMAGE_STAGE_LOGO);
     const ANM_SPRITE *const title = Anm_GetSpriteEntry(0x700);
     CHECK(title->height == 48.0f && title->y0 == 48.0f);
-    CHECK(g_Gui.banners.stage_name.shown);
+    CHECK(g_Gui->banners.stage_name.shown);
     Chain_RunDraw();
     const int32_t with_logo = g_AsciiText->string_count;
     M_TeardownTextImages();
@@ -1538,28 +1570,28 @@ TEST(removing_the_interface_gives_the_text_rows_back)
     M_TeardownTextImages();
 }
 
-// Returns whether the first nameplate draws before the second.
-static bool M_FirstNameplateDrawsFirst(void)
+// Sets up stage 1 with base_tsa when asked, runs a dialogue that shows
+// both nameplates, and returns whether the first draws before the second.
+static bool M_FirstNameplateDrawsFirst(
+    const char *const case_name, const bool base_tsa)
 {
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(100, 64, 64, ANM_TEXTURE_RGBA8)));
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(101, 64, 64, ANM_TEXTURE_RGBA8)));
-    const ANM_SPRITE first = {
-        .slot = 100,
-        .x1 = 16,
-        .y1 = 16,
-        .texture_width = 64,
-        .texture_height = 64,
-        .u1 = 0.25f,
-        .v1 = 0.25f,
-        .width = 16,
-        .height = 16,
-    };
-    ANM_SPRITE second = first;
-    second.slot = 101;
-    g_Gui.msg.script = 0;
-    Timer_Set(&g_Gui.msg.timer, 60);
-    M_ShowVm(&g_Gui.msg.nameplates[0], &first, 100.0f, 100.0f);
-    M_ShowVm(&g_Gui.msg.nameplates[1], &second, 100.0f, 120.0f);
+    M_SCRIPT *const script = M_Script();
+    M_OpText(script, 0, 8, 0, 0, "a");
+    M_OpText(script, 0, 8, 0, 1, "b");
+    M_Op(script, 0, 10);
+    M_WriteData(case_name);
+    M_WriteSpriteAnm("data/plate0.anm", 64, 64, 16.0f, 100.0f, 100.0f);
+    M_WriteSpriteAnm("data/plate1.anm", 64, 64, 16.0f, 100.0f, 120.0f);
+    CHECK(Result_Log(M_RegisterStage(1, nullptr), LOG_LEVEL_ERROR));
+    M_LoadSpriteAnm(100, "data/plate0.anm", 0x704, 64, 64);
+    M_LoadSpriteAnm(101, "data/plate1.anm", 0x705, 64, 64);
+    if (base_tsa) {
+        M_UseBaseTsa();
+    }
+    TestFonts_UseBuiltin();
+    CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
+    Gui_StartMsg(0);
+    M_Run(1);
     GfxRecorder_Start();
     M_DrawTick();
     const GFX_RECORDED_QUAD *const a = M_DrawnQuad(100);
@@ -1567,21 +1599,19 @@ static bool M_FirstNameplateDrawsFirst(void)
     CHECK(a != nullptr && b != nullptr);
     const bool result = a < b;
     GfxRecorder_Stop();
+    Anm_ShutdownText();
     return result;
 }
 
 TEST(nameplates_draw_in_order)
 {
-    M_Setup("nameplates_order");
-    CHECK(M_FirstNameplateDrawsFirst());
+    CHECK(M_FirstNameplateDrawsFirst("nameplates_order", false));
     M_Teardown();
 }
 
 TEST(base_tsa_draws_the_nameplates_in_reverse)
 {
-    M_Setup("nameplates_base_tsa");
-    M_UseBaseTsa();
-    CHECK(!M_FirstNameplateDrawsFirst());
+    CHECK(!M_FirstNameplateDrawsFirst("nameplates_base_tsa", true));
     Translation_Shutdown();
     M_Teardown();
 }
@@ -1604,16 +1634,16 @@ TEST(a_frozen_game_stops_the_interface)
     M_Setup("frozen");
     Gui_StartMsg(0);
     Gui_ShowBonusPopup(5);
-    g_Gui.boss.present = true;
+    Gui_ShowBoss();
     g_Buttons.held.skip = true;
     g_GameManager.mode.frozen = true;
     M_Run(3);
-    CHECK_EQ_INT(g_Gui.popups.bonus.timer.current, 0);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 0);
+    CHECK_EQ_INT(g_Gui->popups.bonus.timer.current, 0);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
     g_GameManager.mode.frozen = false;
     M_Run(1);
-    CHECK_EQ_INT(g_Gui.popups.bonus.timer.current, 1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, 60);
+    CHECK_EQ_INT(g_Gui->popups.bonus.timer.current, 1);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
     M_Teardown();
 }
 
@@ -1631,17 +1661,20 @@ TEST(the_extra_stage_dialogue_loads_the_third_boss_portrait)
 
 TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
 {
-    M_Setup("gui_draw");
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
-    const ANM_SPRITE sprite = {
-        .slot = 0xd, .width = 16, .height = 16, .u1 = 1.0f, .v1 = 1.0f
-    };
+    M_Op(M_Script(), 60, 10);
+    M_WriteData("gui_draw");
+    int32_t ids[GUI_SPRITE_COUNT];
+    int16_t ends[GUI_SPRITE_COUNT];
     for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
-        Anm_InitVm(&g_Gui.hud.sprites[i]);
-        g_Gui.hud.sprites[i].sprite_data = &sprite;
+        ids[i] = i;
+        ends[i] = 1000;
     }
-    g_Gui.msg.script = 0;
-    Timer_Set(&g_Gui.msg.timer, 60);
+    M_WriteAnm("data/front.anm", ids, ends, GUI_SPRITE_COUNT);
+    CHECK(Result_Log(M_RegisterStage(1, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
+    Gui_StartMsg(0);
+    M_Run(61);
+    CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
     g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 0.5f };
     g_GameManager.score.shown = 123456;
     g_GameManager.player.power = 16;
@@ -1682,14 +1715,14 @@ TEST(popups_slide_into_the_playfield_before_their_timer_advances)
     M_Setup("popup_slide");
     Gui_ShowBonusPopup(100);
     Gui_ShowFullPowerPopup();
-    CHECK(g_Gui.popups.bonus.pos.x == 416.0f);
-    CHECK(g_Gui.popups.bonus.pos.y == 32.0f);
-    CHECK(g_Gui.popups.full_power.pos.y == 232.0f);
+    CHECK(g_Gui->popups.bonus.pos.x == 416.0f);
+    CHECK(g_Gui->popups.bonus.pos.y == 32.0f);
+    CHECK(g_Gui->popups.full_power.pos.y == 232.0f);
     M_Run(16);
-    CHECK(g_Gui.popups.bonus.pos.x == 260.0f);
-    CHECK(g_Gui.popups.full_power.pos.x == 260.0f);
+    CHECK(g_Gui->popups.bonus.pos.x == 260.0f);
+    CHECK(g_Gui->popups.full_power.pos.x == 260.0f);
     M_Run(15);
-    CHECK(g_Gui.popups.bonus.pos.x == 104.0f);
+    CHECK(g_Gui->popups.bonus.pos.x == 104.0f);
     M_Teardown();
 }
 
@@ -1713,8 +1746,8 @@ TEST(a_jdiff_replaces_the_lines_of_a_box)
     M_SetupPatched("jdiff_lines", "{'0': {'10_0': {lines: ['One', 'Two']}}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "One");
-    CHECK_EQ_STR(g_Gui.msg.line_texts[1], "Two");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "Two");
     M_Teardown();
 }
 
@@ -1724,7 +1757,7 @@ TEST(a_jdiff_box_can_be_a_bare_array)
     M_SetupPatched("jdiff_bare", "{'0': {'10_0': ['One']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "One");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
     M_Teardown();
 }
 
@@ -1734,8 +1767,8 @@ TEST(fewer_jdiff_lines_delete_the_extra_lines)
     M_SetupPatched("jdiff_fewer", "{'0': {'10_0': ['One']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "One");
-    CHECK(g_Gui.msg.line_texts[1] == nullptr);
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
+    CHECK(g_Gui->msg.line_texts[1] == nullptr);
     M_Teardown();
 }
 
@@ -1745,10 +1778,10 @@ TEST(more_jdiff_lines_add_lines_on_the_same_frame)
     M_SetupPatched("jdiff_more", "{'0': {'10_0': ['One', 'Two']}}");
     Gui_StartMsg(0);
     M_Run(10);
-    CHECK(g_Gui.msg.line_texts[0] == nullptr);
+    CHECK(g_Gui->msg.line_texts[0] == nullptr);
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "One");
-    CHECK_EQ_STR(g_Gui.msg.line_texts[1], "Two");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "Two");
     M_Teardown();
 }
 
@@ -1758,8 +1791,8 @@ TEST(jdiff_lines_past_the_second_are_dropped)
     M_SetupPatched("jdiff_third", "{'0': {'10_0': ['One', 'Two', 'Three']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "One");
-    CHECK_EQ_STR(g_Gui.msg.line_texts[1], "Two");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "Two");
     M_Teardown();
 }
 
@@ -1773,8 +1806,8 @@ TEST(a_jdiff_nameplate_takes_its_h1_key)
         "jdiff_h1", "{'0': {'10_h1_0': ['Rumia'], '10_0': ['Line']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.nameplate_texts[0], "Rumia");
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "Line");
+    CHECK_EQ_STR(g_Gui->msg.nameplate_texts[0], "Rumia");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "Line");
     M_Teardown();
 }
 
@@ -1788,9 +1821,9 @@ TEST(jdiff_boxes_count_within_a_time_code)
     M_SetupPatched("jdiff_boxes", "{'0': {'10_0': ['A'], '10_1': ['B']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "A");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "A");
     M_Run(2);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "B");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "B");
     M_Teardown();
 }
 
@@ -1807,9 +1840,9 @@ TEST(an_untranslated_line_counts_as_a_box)
     M_SetupPatched("jdiff_untranslated", "{'0': {'10_2': ['Z']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "紅魔");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "紅魔");
     M_Run(2);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "Z");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "Z");
     M_Teardown();
 }
 
@@ -1822,9 +1855,9 @@ TEST(a_new_time_code_counts_its_boxes_from_0)
     M_SetupPatched("jdiff_time", "{'0': {'10_0': ['A'], '11_0': ['B']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "A");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "A");
     M_Run(1);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "B");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "B");
     M_Teardown();
 }
 
@@ -1836,7 +1869,7 @@ TEST(jdiff_lines_keep_markup_and_notes)
     Gui_StartMsg(0);
     M_Run(11);
     CHECK_EQ_STR(
-        g_Gui.msg.line_texts[0],
+        g_Gui->msg.line_texts[0],
         "<c$Rumia$x> says\x14"
         "a note");
     M_Teardown();
@@ -1848,7 +1881,7 @@ TEST(a_jdiff_for_another_script_changes_nothing)
     M_SetupPatched("jdiff_other", "{'1': {'10_0': ['One']}}");
     Gui_StartMsg(0);
     M_Run(11);
-    CHECK_EQ_STR(g_Gui.msg.line_texts[0], "紅魔");
+    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "紅魔");
     M_Teardown();
 }
 
@@ -2023,7 +2056,9 @@ TEST(base_tsa_centers_the_translated_stage_label)
         "{\"th06_ascii_centered_stage\":\"AREA %d\"}");
     Mem_Free(patches);
     M_UseBaseTsa();
-    g_Gui.banners.stage_name.shown = true;
+    // Shows the stage name through its script.
+    M_Run(1);
+    CHECK(g_Gui->banners.stage_name.shown);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -2057,7 +2092,8 @@ TEST(base_tsa_centers_the_translated_bonus_notice)
     Mem_Free(patches);
     M_UseBaseTsa();
     Gui_ShowBonusPopup(191600);
-    g_Gui.popups.bonus.pos.x = 104.0f;
+    // Slides the popup in to its place.
+    M_Run(31);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -2071,7 +2107,7 @@ TEST(base_tsa_centers_the_translated_bonus_notice)
         }
     }
     CHECK(found);
-    CHECK(g_Gui.popups.bonus.pos.x == 104.0f);
+    CHECK(g_Gui->popups.bonus.pos.x == 104.0f);
     GfxRecorder_Stop();
     Translation_Shutdown();
     M_Teardown();
@@ -2096,6 +2132,7 @@ TEST(base_tsa_centers_the_translated_spell_bonus_label)
     Chain_RunDraw();
     Gfx_EndTick();
     bool found = false;
+    bool bonus_found = false;
     for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
         const ASCII_STRING *const text = &g_AsciiText->strings[i];
         if (strcmp(text->text, "Captured!") == 0) {
@@ -2103,9 +2140,13 @@ TEST(base_tsa_centers_the_translated_spell_bonus_label)
             CHECK(text->pos.y == 80.0f);
             found = true;
         }
+        if (strcmp(text->text, "+500000") == 0) {
+            CHECK(text->pos.x == 112.0f);
+            bonus_found = true;
+        }
     }
     CHECK(found);
-    CHECK(g_Gui.popups.spell_bonus.pos.x == 112.0f);
+    CHECK(bonus_found);
     GfxRecorder_Stop();
     Translation_Shutdown();
     M_Teardown();

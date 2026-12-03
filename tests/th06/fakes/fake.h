@@ -8,6 +8,7 @@
 #include "th06/bullet.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
+#include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/scene.h"
@@ -203,6 +204,8 @@ extern FAKE_ENEMY fake_Enemy;
 extern ENEMY_MANAGER fake_Enemies;
 extern FAKE_GAME_MANAGER fake_GameManager;
 extern FAKE_GUI fake_Gui;
+// What g_Gui shows.
+extern GUI fake_GuiState;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_SCREEN_EFFECT fake_ScreenEffect;

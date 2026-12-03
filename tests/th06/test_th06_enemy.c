@@ -153,7 +153,7 @@ static void M_LoadStage(const int32_t stage)
     g_GameManager.rank.max = 99;
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     M_ResetCalls();
     CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
     g_GameManager.run.stage = stage;
@@ -314,10 +314,10 @@ TEST(spawns_are_skipped_while_a_boss_is_present)
     M_Entry(0, ECL_TIMELINE_SPAWN, 0, m_Pos, -1, -1, -1);
     M_Entry(1, ECL_TIMELINE_SET_POWER, 40, m_Pos, -1, -1, -1);
     M_Load();
-    g_Gui.boss.present = true;
+    fake_GuiState.boss.present = true;
     M_Frame();
     CHECK_EQ_INT(M_ActiveCount(), 0);
-    g_Gui.boss.present = false;
+    fake_GuiState.boss.present = false;
     M_Frames(2);
     CHECK_EQ_INT(M_ActiveCount(), 0);
     CHECK_EQ_INT(g_GameManager.player.power, 40);
@@ -393,7 +393,7 @@ TEST(interrupt_boss_sets_the_pending_interrupt_of_the_boss)
     ENEMY boss = {};
     boss.script.pending_interrupt = -1;
     Enemy_AssignBoss(2, &boss);
-    g_Gui.boss.present = true;
+    fake_GuiState.boss.present = true;
     M_Frame();
     CHECK_EQ_INT(boss.script.pending_interrupt, 3);
     M_End();
@@ -619,13 +619,13 @@ TEST(leaving_the_play_area_frees_an_enemy_that_was_on_screen)
     ENEMY *const enemy = Enemy_Spawn(0, m_Pos, -1, -2, -1);
     M_Frame();
     CHECK(enemy->flags.on_screen);
-    CHECK(g_Gui.boss.present);
+    CHECK(g_Gui->boss.present);
     M_Frames(2);
     CHECK(enemy->flags.active);
     M_Frame();
     CHECK(!enemy->flags.active);
     CHECK(!enemy->flags.shootable);
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     M_End();
 }
 
@@ -1015,7 +1015,7 @@ TEST(death_survive_leaves_one_life_and_hides_the_boss_bar)
     CHECK_EQ_INT(enemy->life, 1);
     CHECK(!enemy->flags.takes_damage);
     CHECK_EQ_INT(enemy->flags.death, ENEMY_DEATH_REMOVE);
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     CHECK_EQ_INT(g_GameManager.score.value, 10);
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
     CHECK_EQ_INT(fake_Effect.spawn_count, 5);
@@ -1159,7 +1159,7 @@ TEST(a_boss_death_clears_the_bullets_and_its_orbits)
     ENEMY *const enemy = M_Spawn();
     fake_Player.damage = 5;
     M_Frame();
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
     CHECK_EQ_INT(fake_Bullet.clear_max_bonus, 0x3200);
     CHECK(!fake_Bullet.clear_to_items);
@@ -1190,10 +1190,10 @@ TEST(the_boss_bar_shows_the_life_outside_dialogue)
     M_Spawn();
     fake_Player.damage = 30;
     M_Frame();
-    CHECK(g_Gui.boss.health == 270.0f / 300.0f);
+    CHECK(g_Gui->boss.health == 270.0f / 300.0f);
     fake_Gui.msg_running = true;
     M_Frame();
-    CHECK(g_Gui.boss.health == 270.0f / 300.0f);
+    CHECK(g_Gui->boss.health == 270.0f / 300.0f);
     M_End();
 }
 
@@ -1250,7 +1250,7 @@ TEST(the_timer_callback_ends_the_spell_card_and_clears_the_bullets)
     fake_Player.damage = 5;
     M_Frames(3);
     CHECK_EQ_INT(boss->script.state.sub, 0);
-    CHECK_EQ_INT(g_Gui.boss.seconds, 0);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 0);
     fake_Player.damage = 0;
     M_Frame();
     CHECK_EQ_INT(boss->life, 80);
@@ -1321,9 +1321,9 @@ TEST(the_boss_timer_shows_the_seconds_left)
     M_Load();
     M_Spawn();
     M_Frame();
-    CHECK_EQ_INT(g_Gui.boss.seconds, 11);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 11);
     M_Frames(2);
-    CHECK_EQ_INT(g_Gui.boss.seconds, 10);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 10);
     M_End();
 }
 
