@@ -4,6 +4,7 @@
 #include "tests/test_dir.h"
 #include "tests/test_fonts.h"
 #include "tests/th06/anm_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -668,13 +669,13 @@ TEST(a_song_instruction_plays_the_song)
     M_OpInt(script, 0, 7, 2);
     M_Op(script, 0, 10);
     M_Setup("song_music");
-    g_Stage.data.song_paths[2] = path;
+    fake_Stage.state.data.song_paths[2] = path;
     Sound_Reset();
     Gui_StartMsg(0);
     M_Run(1);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th06_03.mid");
-    g_Stage.data.song_paths[2] = nullptr;
+    fake_Stage.state.data.song_paths[2] = nullptr;
     M_Teardown();
 }
 
@@ -1364,9 +1365,9 @@ static void M_SetupTextImages(
     g_GameManager.run.stage = stage;
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Stage.data.name = name;
-    g_Stage.data.song_names[0] = song;
-    g_Stage.data.song_names[1] = song;
+    fake_Stage.state.data.name = name;
+    fake_Stage.state.data.song_names[0] = song;
+    fake_Stage.state.data.song_names[1] = song;
     Scene_Request(SCENE_GAMEPLAY);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
@@ -1374,9 +1375,9 @@ static void M_SetupTextImages(
 
 static void M_TeardownTextImages(void)
 {
-    g_Stage.data.name = nullptr;
-    g_Stage.data.song_names[0] = nullptr;
-    g_Stage.data.song_names[1] = nullptr;
+    fake_Stage.state.data.name = nullptr;
+    fake_Stage.state.data.song_names[0] = nullptr;
+    fake_Stage.state.data.song_names[1] = nullptr;
     Chain_Shutdown();
     Anm_ShutdownText();
     Translation_Shutdown();

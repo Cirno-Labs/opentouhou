@@ -21,7 +21,8 @@
 #include <string.h>
 
 RNG g_Rng;
-STAGE g_Stage;
+static STAGE m_Stage;
+const STAGE *const g_Stage = &m_Stage;
 
 static char m_SongPath[] = "bgm/th06_02.mid";
 
@@ -222,7 +223,7 @@ static void M_Setup(void)
     m_FadeColor = COLOR_WHITE;
     m_AfterCalls = 0;
     m_FrameResets = 0;
-    g_Stage.data.song_paths[0] = m_SongPath;
+    m_Stage.data.song_paths[0] = m_SongPath;
     Sound_Reset();
 }
 

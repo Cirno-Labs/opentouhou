@@ -28,7 +28,8 @@
 #define M_INSTANCE_SIZE 16
 #define M_INSTR_SIZE 20
 
-STAGE g_Stage;
+static STAGE m_Stage;
+const STAGE *const g_Stage = &m_Stage;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
@@ -95,8 +96,8 @@ static RESULT M_ReadObject(
 // keyframe has a keyframe after it, which the camera moves towards.
 static RESULT M_CheckScript(void)
 {
-    const STAGE_INSTR *const script = g_Stage.data.script;
-    const int32_t count = g_Stage.data.script_count;
+    const STAGE_INSTR *const script = m_Stage.data.script;
+    const int32_t count = m_Stage.data.script_count;
     FAIL_IF(count == 0, "the script is empty");
     const STAGE_INSTR *const last = &script[count - 1];
     FAIL_IF(
@@ -124,38 +125,38 @@ static RESULT M_Parse(READER *const reader)
     const size_t script = (size_t)Reader_ReadI32(reader);
     Reader_Skip(reader, 4);
     FAIL_IF(Reader_Failed(reader) || object_count < 0, "bad header");
-    MUST(M_ReadName(reader, &g_Stage.data.name));
+    MUST(M_ReadName(reader, &m_Stage.data.name));
     for (int32_t i = 0; i < STAGE_SONG_COUNT; i++) {
-        MUST(M_ReadName(reader, &g_Stage.data.song_names[i]));
+        MUST(M_ReadName(reader, &m_Stage.data.song_names[i]));
     }
     for (int32_t i = 0; i < STAGE_SONG_COUNT; i++) {
-        MUST(M_ReadName(reader, &g_Stage.data.song_paths[i]));
+        MUST(M_ReadName(reader, &m_Stage.data.song_paths[i]));
     }
 
-    g_Stage.data.objects =
+    m_Stage.data.objects =
         Mem_AllocArrZ((size_t)object_count, sizeof(STAGE_OBJECT));
-    g_Stage.data.object_count = object_count;
+    m_Stage.data.object_count = object_count;
     for (int32_t i = 0; i < object_count; i++) {
         Reader_Seek(reader, M_OBJECTS_OFFSET + 4 * (size_t)i);
         const size_t offset = (size_t)Reader_ReadI32(reader);
         FAIL_IF(Reader_Failed(reader), "object %d runs past the file", i);
         MUST(
-            M_ReadObject(reader, offset, &g_Stage.data.objects[i]), "object %d",
+            M_ReadObject(reader, offset, &m_Stage.data.objects[i]), "object %d",
             i);
-        g_Stage.data.sprite_count += g_Stage.data.objects[i].quad_count;
+        m_Stage.data.sprite_count += m_Stage.data.objects[i].quad_count;
     }
 
     Reader_Seek(reader, instances);
     while (Reader_ReadI16(reader) >= 0) {
         Reader_Skip(reader, M_INSTANCE_SIZE - 2);
-        g_Stage.data.instance_count++;
+        m_Stage.data.instance_count++;
     }
     FAIL_IF(Reader_Failed(reader), "the instances run past the file");
-    g_Stage.data.instances = Mem_AllocArrZ(
-        (size_t)g_Stage.data.instance_count, sizeof(STAGE_INSTANCE));
+    m_Stage.data.instances = Mem_AllocArrZ(
+        (size_t)m_Stage.data.instance_count, sizeof(STAGE_INSTANCE));
     Reader_Seek(reader, instances);
-    for (int32_t i = 0; i < g_Stage.data.instance_count; i++) {
-        STAGE_INSTANCE *const instance = &g_Stage.data.instances[i];
+    for (int32_t i = 0; i < m_Stage.data.instance_count; i++) {
+        STAGE_INSTANCE *const instance = &m_Stage.data.instances[i];
         instance->object = Reader_ReadI16(reader);
         Reader_Skip(reader, 2);
         instance->pos = M_ReadVec3(reader);
@@ -165,13 +166,13 @@ static RESULT M_Parse(READER *const reader)
     }
 
     FAIL_IF(script > Reader_Size(reader), "the script starts past the file");
-    g_Stage.data.script_count =
+    m_Stage.data.script_count =
         (int32_t)((Reader_Size(reader) - script) / M_INSTR_SIZE);
-    g_Stage.data.script =
-        Mem_AllocArrZ((size_t)g_Stage.data.script_count, sizeof(STAGE_INSTR));
+    m_Stage.data.script =
+        Mem_AllocArrZ((size_t)m_Stage.data.script_count, sizeof(STAGE_INSTR));
     Reader_Seek(reader, script);
-    for (int32_t i = 0; i < g_Stage.data.script_count; i++) {
-        STAGE_INSTR *const instr = &g_Stage.data.script[i];
+    for (int32_t i = 0; i < m_Stage.data.script_count; i++) {
+        STAGE_INSTR *const instr = &m_Stage.data.script[i];
         instr->frame = Reader_ReadI32(reader);
         instr->opcode = Reader_ReadI16(reader);
         Reader_Skip(reader, 2);
@@ -183,16 +184,16 @@ static RESULT M_Parse(READER *const reader)
 // Starts a VM for each quad, at its script, and points the quad at it.
 static void M_StartSprites(void)
 {
-    g_Stage.data.sprites =
-        Mem_AllocArrZ((size_t)g_Stage.data.sprite_count, sizeof(ANM_VM));
+    m_Stage.data.sprites =
+        Mem_AllocArrZ((size_t)m_Stage.data.sprite_count, sizeof(ANM_VM));
     int16_t count = 0;
-    for (int32_t i = 0; i < g_Stage.data.object_count; i++) {
-        STAGE_OBJECT *const object = &g_Stage.data.objects[i];
+    for (int32_t i = 0; i < m_Stage.data.object_count; i++) {
+        STAGE_OBJECT *const object = &m_Stage.data.objects[i];
         object->animating = true;
         for (int32_t j = 0; j < object->quad_count; j++) {
             STAGE_QUAD *const quad = &object->quads[j];
             Anm_StartScriptAtOrigin(
-                &g_Stage.data.sprites[count], quad->script + M_FIRST_SPRITE);
+                &m_Stage.data.sprites[count], quad->script + M_FIRST_SPRITE);
             quad->sprite = count++;
         }
     }
@@ -215,32 +216,32 @@ static RESULT M_Load(const char *const anm_path, const char *const data_path)
 static void M_Release(void)
 {
     Anm_Free(M_ANM_SLOT);
-    Mem_Free(g_Stage.data.name);
+    Mem_Free(m_Stage.data.name);
     for (int32_t i = 0; i < STAGE_SONG_COUNT; i++) {
-        Mem_Free(g_Stage.data.song_names[i]);
-        Mem_Free(g_Stage.data.song_paths[i]);
+        Mem_Free(m_Stage.data.song_names[i]);
+        Mem_Free(m_Stage.data.song_paths[i]);
     }
-    for (int32_t i = 0; i < g_Stage.data.object_count; i++) {
-        Mem_Free(g_Stage.data.objects[i].quads);
+    for (int32_t i = 0; i < m_Stage.data.object_count; i++) {
+        Mem_Free(m_Stage.data.objects[i].quads);
     }
-    Mem_Free(g_Stage.data.objects);
-    Mem_Free(g_Stage.data.instances);
-    Mem_Free(g_Stage.data.script);
-    Mem_Free(g_Stage.data.sprites);
-    g_Stage.data = (typeof(g_Stage.data)) {};
+    Mem_Free(m_Stage.data.objects);
+    Mem_Free(m_Stage.data.instances);
+    Mem_Free(m_Stage.data.script);
+    Mem_Free(m_Stage.data.sprites);
+    m_Stage.data = (typeof(m_Stage.data)) {};
 }
 
 static void M_StepObjects(void)
 {
-    for (int32_t i = 0; i < g_Stage.data.object_count; i++) {
-        STAGE_OBJECT *const object = &g_Stage.data.objects[i];
+    for (int32_t i = 0; i < m_Stage.data.object_count; i++) {
+        STAGE_OBJECT *const object = &m_Stage.data.objects[i];
         if (!object->animating) {
             continue;
         }
         int32_t busy = 0;
         for (int32_t j = 0; j < object->quad_count; j++) {
             const STAGE_QUAD *const quad = &object->quads[j];
-            ANM_VM *const vm = &g_Stage.data.sprites[quad->sprite];
+            ANM_VM *const vm = &m_Stage.data.sprites[quad->sprite];
             if (quad->type == 0 || quad->type == 1) {
                 Anm_Step(vm);
             }
@@ -261,24 +262,24 @@ static const STAGE_INSTR *M_RunScript(void)
 {
     while (true) {
         const STAGE_INSTR *const instr =
-            &g_Stage.data.script[g_Stage.script.index];
-        const bool due = g_Stage.script.time.current >= instr->frame;
+            &m_Stage.data.script[m_Stage.script.index];
+        const bool due = m_Stage.script.time.current >= instr->frame;
         switch (instr->opcode) {
         case STAGE_OP_KEYFRAME:
             if (instr->frame == -1) {
-                g_Stage.camera.key_pos = instr->args;
-                g_Stage.camera.pos = g_Stage.camera.key_pos;
+                m_Stage.camera.key_pos = instr->args;
+                m_Stage.camera.pos = m_Stage.camera.key_pos;
             } else if (due) {
-                g_Stage.camera.pos = instr->args;
-                g_Stage.camera.key_pos = instr->args;
-                g_Stage.camera.key_frame = instr->frame;
-                g_Stage.script.index++;
+                m_Stage.camera.pos = instr->args;
+                m_Stage.camera.key_pos = instr->args;
+                m_Stage.camera.key_frame = instr->frame;
+                m_Stage.script.index++;
                 const STAGE_INSTR *next = instr + 1;
                 while (next->opcode != STAGE_OP_KEYFRAME) {
                     next++;
                 }
-                g_Stage.camera.next_key_frame = next->frame;
-                g_Stage.camera.next_key_pos = next->args;
+                m_Stage.camera.next_key_frame = next->frame;
+                m_Stage.camera.next_key_pos = next->args;
                 return next;
             }
             return instr;
@@ -286,43 +287,43 @@ static const STAGE_INSTR *M_RunScript(void)
             if (!due) {
                 return instr;
             }
-            memcpy(&g_Stage.fog.current.color, &instr->args.x, 4);
-            g_Stage.fog.current.near = instr->args.y;
-            g_Stage.fog.current.far = instr->args.z;
-            g_Stage.script.index++;
-            g_Stage.fog.to = g_Stage.fog.current;
+            memcpy(&m_Stage.fog.current.color, &instr->args.x, 4);
+            m_Stage.fog.current.near = instr->args.y;
+            m_Stage.fog.current.far = instr->args.z;
+            m_Stage.script.index++;
+            m_Stage.fog.to = m_Stage.fog.current;
             continue;
         case STAGE_OP_FOG_FADE:
             if (!due) {
                 return instr;
             }
-            g_Stage.fog.from = g_Stage.fog.current;
-            memcpy(&g_Stage.fog.frames, &instr->args.x, 4);
-            Timer_Set(&g_Stage.fog.time, 0);
-            g_Stage.script.index++;
+            m_Stage.fog.from = m_Stage.fog.current;
+            memcpy(&m_Stage.fog.frames, &instr->args.x, 4);
+            Timer_Set(&m_Stage.fog.time, 0);
+            m_Stage.script.index++;
             continue;
         case STAGE_OP_CAMERA_OFFSET:
             if (!due) {
                 return instr;
             }
-            g_Stage.offset.from = g_Stage.offset.to;
-            g_Stage.offset.to = instr->args;
-            g_Stage.script.index++;
+            m_Stage.offset.from = m_Stage.offset.to;
+            m_Stage.offset.to = instr->args;
+            m_Stage.script.index++;
             continue;
         case STAGE_OP_OFFSET_FADE:
             if (!due) {
                 return instr;
             }
-            memcpy(&g_Stage.offset.frames, &instr->args.x, 4);
-            Timer_Set(&g_Stage.offset.time, 0);
-            g_Stage.script.index++;
+            memcpy(&m_Stage.offset.frames, &instr->args.x, 4);
+            Timer_Set(&m_Stage.offset.time, 0);
+            m_Stage.script.index++;
             continue;
         case STAGE_OP_WAIT:
-            if (!g_Stage.script.resume) {
+            if (!m_Stage.script.resume) {
                 return instr;
             }
-            g_Stage.script.index++;
-            g_Stage.script.resume = false;
+            m_Stage.script.index++;
+            m_Stage.script.resume = false;
             continue;
         default:
             return instr;
@@ -332,79 +333,79 @@ static const STAGE_INSTR *M_RunScript(void)
 
 static void M_FadeOffset(void)
 {
-    if (g_Stage.offset.time.current < g_Stage.offset.frames) {
-        Timer_Tick(&g_Stage.offset.time);
+    if (m_Stage.offset.time.current < m_Stage.offset.frames) {
+        Timer_Tick(&m_Stage.offset.time);
     } else {
-        Timer_Set(&g_Stage.offset.time, g_Stage.offset.frames);
+        Timer_Set(&m_Stage.offset.time, m_Stage.offset.frames);
     }
-    const VEC3 delta = Vec3_Sub(g_Stage.offset.to, g_Stage.offset.from);
+    const VEC3 delta = Vec3_Sub(m_Stage.offset.to, m_Stage.offset.from);
     const float t =
-        (float)g_Stage.offset.time.current / (float)g_Stage.offset.frames;
-    g_GameManager.camera.offset_x = delta.x * t + g_Stage.offset.from.x;
-    g_GameManager.camera.offset_y = delta.y * t + g_Stage.offset.from.y;
-    g_GameManager.camera.zoom = delta.z * t + g_Stage.offset.from.z;
+        (float)m_Stage.offset.time.current / (float)m_Stage.offset.frames;
+    g_GameManager.camera.offset_x = delta.x * t + m_Stage.offset.from.x;
+    g_GameManager.camera.offset_y = delta.y * t + m_Stage.offset.from.y;
+    g_GameManager.camera.zoom = delta.z * t + m_Stage.offset.from.z;
 }
 
 static void M_FadeFog(void)
 {
-    Timer_Tick(&g_Stage.fog.time);
-    float t = (float)g_Stage.fog.time.current / (float)g_Stage.fog.frames;
+    Timer_Tick(&m_Stage.fog.time);
+    float t = (float)m_Stage.fog.time.current / (float)m_Stage.fog.frames;
     if (t >= 1.0f) {
         t = 1.0f;
     }
-    const STAGE_FOG *const from = &g_Stage.fog.from;
-    const STAGE_FOG *const to = &g_Stage.fog.to;
+    const STAGE_FOG *const from = &m_Stage.fog.from;
+    const STAGE_FOG *const to = &m_Stage.fog.to;
     uint32_t color = 0;
     for (int32_t i = 0; i < 4; i++) {
         const float a = (float)((from->color >> (i * 8)) & 0xff);
         const float b = (float)((to->color >> (i * 8)) & 0xff);
         color |= (uint32_t)(uint8_t)X87_Ftol((b - a) * t + a) << (i * 8);
     }
-    g_Stage.fog.current.color = color;
-    g_Stage.fog.current.near = (to->near - from->near) * t + from->near;
-    g_Stage.fog.current.far = (to->far - from->far) * t + from->far;
-    if (g_Stage.fog.time.current >= g_Stage.fog.frames) {
-        g_Stage.fog.frames = 0;
+    m_Stage.fog.current.color = color;
+    m_Stage.fog.current.near = (to->near - from->near) * t + from->near;
+    m_Stage.fog.current.far = (to->far - from->far) * t + from->far;
+    if (m_Stage.fog.time.current >= m_Stage.fog.frames) {
+        m_Stage.fog.frames = 0;
     }
 }
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    if (g_Stage.data.script == nullptr) {
+    if (m_Stage.data.script == nullptr) {
         return CHAIN_CONTINUE;
     }
     if (g_GameManager.mode.frozen) {
-        g_Stage.spell_card.background.color =
+        m_Stage.spell_card.background.color =
             COLOR_ARGB(0x60, 0x80, 0x30, 0x30);
         return CHAIN_CONTINUE;
     }
     const STAGE_INSTR *const instr = M_RunScript();
     if (instr->frame != -1) {
-        const float t = ((float)g_Stage.script.time.current
-                         - (float)g_Stage.camera.key_frame)
-            / (float)(g_Stage.camera.next_key_frame - g_Stage.camera.key_frame);
-        const VEC3 next = g_Stage.camera.next_key_pos;
-        const VEC3 key = g_Stage.camera.key_pos;
-        g_Stage.camera.pos.x = (next.x - key.x) * t + key.x;
-        g_Stage.camera.pos.y = (next.y - key.y) * t + key.y;
-        g_Stage.camera.pos.z = (next.z - key.z) * t + key.z;
+        const float t = ((float)m_Stage.script.time.current
+                         - (float)m_Stage.camera.key_frame)
+            / (float)(m_Stage.camera.next_key_frame - m_Stage.camera.key_frame);
+        const VEC3 next = m_Stage.camera.next_key_pos;
+        const VEC3 key = m_Stage.camera.key_pos;
+        m_Stage.camera.pos.x = (next.x - key.x) * t + key.x;
+        m_Stage.camera.pos.y = (next.y - key.y) * t + key.y;
+        m_Stage.camera.pos.z = (next.z - key.z) * t + key.z;
     }
-    if (g_Stage.offset.frames != 0) {
+    if (m_Stage.offset.frames != 0) {
         M_FadeOffset();
     }
-    if (g_Stage.fog.frames != 0) {
+    if (m_Stage.fog.frames != 0) {
         M_FadeFog();
     }
     if (instr->opcode != STAGE_OP_WAIT) {
-        Timer_Tick(&g_Stage.script.time);
+        Timer_Tick(&m_Stage.script.time);
     }
     M_StepObjects();
-    if (g_Stage.spell_card.state >= 1) {
-        if (g_Stage.spell_card.frames == 60) {
-            g_Stage.spell_card.state++;
+    if (m_Stage.spell_card.state >= 1) {
+        if (m_Stage.spell_card.frames == 60) {
+            m_Stage.spell_card.state++;
         }
-        g_Stage.spell_card.frames++;
-        Anm_Step(&g_Stage.spell_card.background);
+        m_Stage.spell_card.frames++;
+        Anm_Step(&m_Stage.spell_card.background);
     }
     return CHAIN_CONTINUE;
 }
@@ -425,13 +426,13 @@ static bool M_ObjectVisible(
 {
     MAT4 matrix = Mat4_Identity();
     for (int32_t side = 0; side < 2; side++) {
-        matrix.m[3][0] = object->pos.x + instance->pos.x - g_Stage.camera.pos.x;
+        matrix.m[3][0] = object->pos.x + instance->pos.x - m_Stage.camera.pos.x;
         if (side != 0) {
             matrix.m[3][0] += object->size.x;
         }
         matrix.m[3][1] =
-            -(object->pos.y + instance->pos.y - g_Stage.camera.pos.y);
-        matrix.m[3][2] = object->pos.z + instance->pos.z - g_Stage.camera.pos.z
+            -(object->pos.y + instance->pos.y - m_Stage.camera.pos.y);
+        matrix.m[3][2] = object->pos.z + instance->pos.z - m_Stage.camera.pos.z
             + object->size.z;
         if (M_ProjectVisible(&matrix, draw)) {
             return true;
@@ -458,17 +459,17 @@ static void M_DrawLayer(const int32_t layer)
     draw.interpolate = true;
     draw.view.fog =
         (GFX_FOG) { .enabled = true,
-                    .begin = g_Stage.fog.current.near,
-                    .end = g_Stage.fog.current.far,
-                    .color = { (uint8_t)(g_Stage.fog.current.color >> 16),
-                               (uint8_t)(g_Stage.fog.current.color >> 8),
-                               (uint8_t)g_Stage.fog.current.color,
-                               (uint8_t)(g_Stage.fog.current.color >> 24) } };
+                    .begin = m_Stage.fog.current.near,
+                    .end = m_Stage.fog.current.far,
+                    .color = { (uint8_t)(m_Stage.fog.current.color >> 16),
+                               (uint8_t)(m_Stage.fog.current.color >> 8),
+                               (uint8_t)m_Stage.fog.current.color,
+                               (uint8_t)(m_Stage.fog.current.color >> 24) } };
     draw.view.id = ANM_VIEW_STAGE;
-    for (int32_t i = 0; i < g_Stage.data.instance_count; i++) {
-        const STAGE_INSTANCE *const instance = &g_Stage.data.instances[i];
+    for (int32_t i = 0; i < m_Stage.data.instance_count; i++) {
+        const STAGE_INSTANCE *const instance = &m_Stage.data.instances[i];
         const STAGE_OBJECT *const object =
-            &g_Stage.data.objects[instance->object];
+            &m_Stage.data.objects[instance->object];
         if (object->layer != layer
             || !M_ObjectVisible(object, instance, &draw)) {
             continue;
@@ -476,14 +477,14 @@ static void M_DrawLayer(const int32_t layer)
         for (int32_t j = 0; j < object->quad_count; j++) {
             draw.part = (uint32_t)i << 16 | (uint32_t)j;
             const STAGE_QUAD *const quad = &object->quads[j];
-            ANM_VM *const vm = &g_Stage.data.sprites[quad->sprite];
+            ANM_VM *const vm = &m_Stage.data.sprites[quad->sprite];
             if (quad->type != 0 || vm->sprite_data == nullptr) {
                 continue;
             }
             vm->pos =
-                (VEC3) { quad->pos.x + instance->pos.x - g_Stage.camera.pos.x,
-                         quad->pos.y + instance->pos.y - g_Stage.camera.pos.y,
-                         quad->pos.z + instance->pos.z - g_Stage.camera.pos.z };
+                (VEC3) { quad->pos.x + instance->pos.x - m_Stage.camera.pos.x,
+                         quad->pos.y + instance->pos.y - m_Stage.camera.pos.y,
+                         quad->pos.z + instance->pos.z - m_Stage.camera.pos.z };
             if (quad->width != 0.0f) {
                 vm->scale_x = quad->width / vm->sprite_data->width;
             }
@@ -520,8 +521,8 @@ static void M_DrawLayer(const int32_t layer)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    g_Stage.fog.color_changed = false;
-    if (g_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown()) {
+    m_Stage.fog.color_changed = false;
+    if (m_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown()) {
         M_DrawLayer(0);
         M_DrawLayer(1);
     }
@@ -530,24 +531,24 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
-    if (g_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown()) {
+    if (m_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown()) {
         M_DrawLayer(2);
         M_DrawLayer(3);
-        if (g_Stage.spell_card.state == 1) {
+        if (m_Stage.spell_card.state == 1) {
             Anm_DrawRect(
                 (GFX_RECT) { 32, 16, 384, 448 },
-                (uint32_t)(uint8_t)(g_Stage.spell_card.frames * 255 / 60)
+                (uint32_t)(uint8_t)(m_Stage.spell_card.frames * 255 / 60)
                     << 24);
         }
     }
-    if (g_Stage.spell_card.state >= 1) {
-        if (g_Stage.spell_card.frames <= 0) {
+    if (m_Stage.spell_card.state >= 1) {
+        if (m_Stage.spell_card.frames <= 0) {
             Anm_StartScript(
-                &g_Stage.spell_card.background, M_SPELL_CARD_SCRIPT);
+                &m_Stage.spell_card.background, M_SPELL_CARD_SCRIPT);
         }
         ANM_DRAW screen = GameManager_GetScreenDrawContext();
         screen.interpolate = true;
-        Anm_Draw(&g_Stage.spell_card.background, &screen);
+        Anm_Draw(&m_Stage.spell_card.background, &screen);
     }
     g_GameManager.camera.viewport.min_z = 0.0f;
     g_GameManager.camera.viewport.max_z = 0.5f;
@@ -569,26 +570,26 @@ static RESULT M_Added(void *const arg)
     };
     const int32_t stage = g_GameManager.run.stage;
     FAIL_IF(stage < 0 || stage > 7, "no stage %d", stage);
-    Timer_Set(&g_Stage.script.time, 0);
-    g_Stage.script.index = 0;
-    g_Stage.camera.pos = (VEC3) {};
-    g_Stage.spell_card.state = 0;
-    g_Stage.fog.frames = 0;
+    Timer_Set(&m_Stage.script.time, 0);
+    m_Stage.script.index = 0;
+    m_Stage.camera.pos = (VEC3) {};
+    m_Stage.spell_card.state = 0;
+    m_Stage.fog.frames = 0;
     const RESULT result = M_Load(paths[stage][0], paths[stage][1]);
     if (!IS_OK(result)) {
         M_Release();
         return result;
     }
-    g_Stage.fog.current = (STAGE_FOG) {
+    m_Stage.fog.current = (STAGE_FOG) {
         .near = 200.0f,
         .far = 500.0f,
         .color = COLOR_ARGB(0xff, 0x00, 0x00, 0x00),
     };
-    g_Stage.offset.to = (VEC3) { 0.0f, 0.0f, 1.0f };
-    g_Stage.offset.from = (VEC3) { 0.0f, 0.0f, 1.0f };
-    g_Stage.offset.frames = 1;
-    Timer_Set(&g_Stage.offset.time, 0);
-    g_Stage.script.resume = false;
+    m_Stage.offset.to = (VEC3) { 0.0f, 0.0f, 1.0f };
+    m_Stage.offset.from = (VEC3) { 0.0f, 0.0f, 1.0f };
+    m_Stage.offset.frames = 1;
+    Timer_Set(&m_Stage.offset.time, 0);
+    m_Stage.script.resume = false;
     return OK;
 }
 
@@ -599,7 +600,7 @@ static void M_Deleted(void *const arg)
 
 RESULT Stage_Register(void)
 {
-    memset(&g_Stage, 0, sizeof(g_Stage));
+    memset(&m_Stage, 0, sizeof(m_Stage));
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
@@ -615,4 +616,20 @@ void Stage_Remove(void)
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
     Chain_Remove(&m_Draw2Elem);
+}
+
+void Stage_StartSpellCard(void)
+{
+    m_Stage.spell_card.state = 1;
+    m_Stage.spell_card.frames = 0;
+}
+
+void Stage_EndSpellCard(void)
+{
+    m_Stage.spell_card.state = 0;
+}
+
+void Stage_Resume(void)
+{
+    m_Stage.script.resume = true;
 }

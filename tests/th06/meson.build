@@ -109,6 +109,7 @@ th06_tests = {
         'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/player.c',
+        'fakes/stage.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -126,7 +127,7 @@ th06_tests = {
     },
     'th06/effect': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
     'th06/gui': {
-      'sources': th06_data,
+      'sources': th06_data + ['fakes/stage.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th06/files': {
