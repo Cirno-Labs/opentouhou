@@ -1,0 +1,81 @@
+#pragma once
+
+#include "th04/session.h"
+
+#include "core/vfs.h"
+
+#define HIGH_SCORES_RANKS 5
+#define HIGH_SCORES_PLACES 10
+#define HIGH_SCORES_NAME_LENGTH 8
+#define HIGH_SCORES_NO_ENTRY 255
+
+typedef struct {
+    uint8_t keys[2];
+    uint16_t checksum;
+    uint8_t names[HIGH_SCORES_PLACES][HIGH_SCORES_NAME_LENGTH + 1];
+    uint8_t scores[HIGH_SCORES_PLACES][8];
+    uint8_t cleared;
+    uint8_t reserved;
+    uint8_t stages[HIGH_SCORES_PLACES];
+    uint8_t unused[HIGH_SCORES_PLACES];
+} HIGH_SCORE_SECTION;
+
+typedef struct {
+    HIGH_SCORE_SECTION first;
+    HIGH_SCORE_SECTION second;
+    uint8_t cleared[CHARACTER_COUNT][HIGH_SCORES_RANKS];
+    uint8_t extra_unlocked;
+} HIGH_SCORES;
+
+// Exposes the process scratch buffers and OP's retained clear masks. Scores
+// and names contain stored gaiji bytes. SaveSection leaves first encoded;
+// LoadSection restores editable data. OP recreation also transforms second.
+extern const HIGH_SCORES *const g_HighScores;
+
+// Reads the user score file, or the original as an in-memory fallback when
+// no user score file exists. Publishes nothing until an actual mutation.
+// Treats files shorter than 1960 bytes as missing; retains trailing bytes.
+// Borrows user_files until Shutdown. Never writes original_files.
+RESULT Saves_Init(VFS *original_files, VFS *user_files);
+void Saves_Shutdown(void);
+
+// Clears process scratch and clear masks without drawing or resetting RNG.
+// Retains the application file snapshot. Selects OP, MAIN or MAINE behavior.
+void Saves_BeginProcess(PROGRAM_KIND program);
+void Saves_EndProcess(void);
+
+// Loads both OP ranking columns. Checks the complete first checksum WORD
+// and the low byte of the second. Recreates all ten sections on failure.
+RESULT Saves_LoadRanking(uint8_t rank, bool *recreated);
+
+// Scans OP ranks until recreation, retaining accepted masks and the Extra
+// marker. Easy contributes no Extra bits; character selection uses ranks 1..3.
+RESULT Saves_ReadClearData(void);
+
+// Loads one MAIN/MAINE section, or recreates all ten. Preserves unused scratch
+// bytes on recreation. MAIN draws one key word, OP/MAINE draw two low bytes.
+RESULT Saves_LoadSection(CHARACTER character, uint8_t rank, bool *recreated);
+
+// Saves the last selection. MAIN writes one section; MAINE rekeys all ten
+// with 22 RNG draws and leaves first as encoded section 9. A write failure
+// retains scratch and consumed RNG, then blocks further work until Shutdown.
+RESULT Saves_SaveSection(void);
+
+// Inserts before equal scores, comparing stored digits after signed gaiji
+// subtraction. Shifts only eight name bytes, preserving row terminators.
+// Returns 255 without mutation when the score is below the last place.
+// Requires a selected MAIN or MAINE section.
+uint8_t Saves_InsertScore(
+    const uint8_t digits[8], STAGE stage, END_SEQUENCE end);
+void Saves_SetName(uint8_t place, uint8_t index, uint8_t glyph);
+
+// Accumulates the shot bit in MAINE's selected section, replacing masks >3.
+void Saves_MarkCleared(SHOT_TYPE shot);
+
+RESULT Saves_LoadHighScore(CHARACTER character, uint8_t rank, uint8_t out[8]);
+
+// Loads even without turbo. Writes a ranked Continue name before gameplay
+// resets resources. Extra Continue entries use the stage-one marker.
+RESULT Saves_SaveContinue(
+    CHARACTER character, uint8_t rank, STAGE stage, bool turbo,
+    const uint8_t digits[8]);

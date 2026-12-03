@@ -44,6 +44,18 @@ foreach name : [
 endforeach
 
 test(
+  'th04/saves',
+  executable(
+    'test_th04_saves', 'test_th04_saves.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, th04_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+  env: {'TEST_DIR': tests_tmp / 'th04' / 'saves'},
+)
+
+test(
   'th04/audio',
   executable(
     'test_th04_audio',
