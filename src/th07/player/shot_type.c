@@ -139,7 +139,7 @@ RESULT Player_ReadShotType(READER *const reader, SHOT_TYPE *const out)
     *out = (SHOT_TYPE) {};
     const RESULT result = M_Read(reader, out);
     if (!IS_OK(result)) {
-        Player_ReleaseShotType(out);
+        Player_FreeShotType(out);
     }
     return result;
 }
@@ -156,7 +156,7 @@ RESULT Player_LoadShotType(const char *const path, SHOT_TYPE *const out)
     return Result_Prefix(result, "%s", path);
 }
 
-void Player_ReleaseShotType(SHOT_TYPE *const shot_type)
+void Player_FreeShotType(SHOT_TYPE *const shot_type)
 {
     if (shot_type->tables != nullptr) {
         for (int32_t i = 0; i < shot_type->table_count; i++) {

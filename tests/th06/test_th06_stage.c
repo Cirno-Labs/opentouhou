@@ -116,7 +116,7 @@ static RESULT M_Setup(
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
     return Stage_Register();
 }
@@ -322,7 +322,7 @@ TEST(stage_layers_record_current_fog_and_instance_geometry)
     const ANM_SPRITE sprite = {
         .slot = 4, .width = 4.0f, .height = 4.0f, .u1 = 1.0f, .v1 = 1.0f
     };
-    CHECK(Result_Ignore(Anm_CreateTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
     ANM_VM *const vm = &g_Stage.data.sprites[0];
     vm->sprite_data = &sprite;
     vm->shown = true;
@@ -355,7 +355,7 @@ TEST(repeated_stage_instances_keep_separate_draw_parts)
     const STAGE_INSTR script[] = { { -1, STAGE_OP_KEYFRAME, { 0, 0, 0 } } };
     CHECK(IS_OK(M_Setup("stage_instance_presentation", script, 1, 0)));
     const ANM_SPRITE sprite = { .slot = 4, .width = 4, .height = 4 };
-    CHECK(IS_OK(Anm_CreateTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
     ANM_VM *const vm = &g_Stage.data.sprites[0];
     vm->sprite_data = &sprite;
     vm->shown = true;

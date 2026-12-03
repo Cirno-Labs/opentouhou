@@ -147,7 +147,7 @@ void Replay_EndStage(void)
     M_Event('r');
 }
 
-void Ascii_Initialize(void)
+void Ascii_Reset(void)
 {
     M_Event('A');
 }
@@ -206,7 +206,7 @@ static void M_Setup(void)
 {
     Chain_Release();
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Rng_SetSeed(&g_Rng, 1234);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameManager.run.difficulty = 1;

@@ -10,7 +10,7 @@
 GAME_MANAGER g_GameManager;
 FAKE_GAME_MANAGER fake_GameManager;
 
-void GameManager_Create(GAME_MANAGER *const gm)
+void GameManager_Reset(GAME_MANAGER *const gm)
 {
     *gm = (GAME_MANAGER) {};
 }

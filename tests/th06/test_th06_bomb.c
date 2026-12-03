@@ -127,7 +127,7 @@ static void M_Setup(
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     g_GameManager.run.character = character;
     g_GameManager.run.shot_type = shot_type;
@@ -583,7 +583,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
     const ANM_SPRITE sprite = {
         .slot = 0, .width = 8.0f, .height = 8.0f, .u1 = 1.0f, .v1 = 1.0f
     };
-    CHECK(Result_Ignore(Anm_CreateTexture(0, 8, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 8, ANM_TEXTURE_RGBA8)));
     g_Player.bomb.running = true;
     g_Player.bomb.timer.current = 30;
     g_Player.bomb.duration = 300;

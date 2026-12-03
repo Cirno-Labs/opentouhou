@@ -94,7 +94,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     Saves_Load();
     Saves_LoadPlayStats();
     Saves_SetDate("12/24");
@@ -114,7 +114,7 @@ static void M_Teardown(void)
 {
     Chain_Release();
     Replay_Discard();
-    Ascii_Initialize();
+    Ascii_Reset();
     Saves_Free();
     ReplayFiles_Clear();
     Anm_Shutdown();
@@ -129,7 +129,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_RunCalc();
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
         const int32_t sound = g_SoundEvents.queue[i];

@@ -290,7 +290,7 @@ static void M_SpawnSpark(const VEC3 pos, const int32_t k)
 static void M_SparkCircle(ENEMY *const enemy, const int32_t *const arg)
 {
     if (enemy->flags.hidden) {
-        Enemy_ReleaseOrbits(enemy);
+        Enemy_FadeOutOrbits(enemy);
         return;
     }
     enemy->sparks.angle += 0.017453292f;

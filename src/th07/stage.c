@@ -265,7 +265,7 @@ static RESULT M_Load(const int32_t stage)
 static void M_Release(void)
 {
     for (int32_t i = 0; i < M_ANM_SLOT_COUNT; i++) {
-        Anm_Release(M_FIRST_ANM_SLOT + i);
+        Anm_Free(M_FIRST_ANM_SLOT + i);
     }
     Mem_Free(g_Stage.data.name);
     for (int32_t i = 0; i < STAGE_SONG_COUNT; i++) {

@@ -6,7 +6,7 @@
 // title) when the active patches hold their files. A nullptr stack does
 // nothing.
 void Gui_LoadTextImages(void);
-void Gui_ReleaseTextImages(void);
+void Gui_FreeTextImages(void);
 
 // Selects the row of a stage's nameplate text images and shows them in
 // place of a live-rendered name or title.

@@ -553,7 +553,7 @@ static RESULT M_Added(void *const arg)
 static void M_Deleted(void *const arg)
 {
     for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
-        Anm_Release(M_FIRST_SLOT + i);
+        Anm_Free(M_FIRST_SLOT + i);
     }
 }
 

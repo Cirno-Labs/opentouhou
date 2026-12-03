@@ -94,7 +94,7 @@ static RESULT M_LoadImage(const M_IMAGE *const image, M_SLOT *const slot)
     const int32_t width = GfxTexture_GetWidth(texture);
     const int32_t height = GfxTexture_GetHeight(texture);
     if (width % image->width != 0 || height % image->height != 0) {
-        Anm_ReleaseTexture(image->texture_slot);
+        Anm_FreeTexture(image->texture_slot);
         return FAIL(
             "%s: the size must be a multiple of %dx%d, got %dx%d", image->file,
             image->width, image->height, width, height);
@@ -175,13 +175,13 @@ void Gui_LoadTextImages(void)
     }
 }
 
-void Gui_ReleaseTextImages(void)
+void Gui_FreeTextImages(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Slots); i++) {
         M_SLOT *const slot = &m_Slots[i];
         M_Commit(slot, false);
         if (slot->image != nullptr) {
-            Anm_ReleaseTexture(slot->image->texture_slot);
+            Anm_FreeTexture(slot->image->texture_slot);
         }
         *slot = (M_SLOT) { .sprite = slot->sprite };
     }

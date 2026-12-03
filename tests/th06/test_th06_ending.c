@@ -33,7 +33,7 @@ static float m_Fade;
 static ENDING_SCRIPT M_Script(const char *const text, const size_t size)
 {
     ENDING_SCRIPT script;
-    Ending_InitScript(text, size, false, &script);
+    Ending_LoadScript(text, size, false, &script);
     return script;
 }
 
@@ -143,7 +143,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     for (int32_t i = 0; i < 4; i++) {
         for (int32_t j = 0; j < 5; j++) {
             g_GameManager.records.clears[i].without_continues[j] = 1;
@@ -396,7 +396,7 @@ TEST(whole_lines_make_each_text_line_one_half)
         "@c255\0\r\n"
         "A line longer than thirty-two bytes, in UTF-8 ♪\r\n" M_KOUMA "\0\r\n";
     ENDING_SCRIPT script;
-    Ending_InitScript(text, sizeof(text) - 1, true, &script);
+    Ending_LoadScript(text, sizeof(text) - 1, true, &script);
     CHECK(Ending_GetScriptHalf(&script, 0) == nullptr);
     CHECK_EQ_STR(
         Ending_GetScriptHalf(&script, 8),

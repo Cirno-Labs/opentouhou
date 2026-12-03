@@ -97,7 +97,7 @@ static char *M_SetUp(const char *const case_name, const bool with_images)
 
 static void M_TearDown(char *const directory)
 {
-    Gui_ReleaseTextImages();
+    Gui_FreeTextImages();
     Translation_Shutdown();
     Anm_Shutdown();
     Th07Data_Unmount();
@@ -165,7 +165,7 @@ TEST(translated_text_uses_the_patch_s_alignment_padding)
     char *const directory = M_SetUp("alignment_padding", false);
     M_UseFont();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, 512, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 512, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .y0 = 16,

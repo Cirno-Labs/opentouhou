@@ -143,7 +143,7 @@ extern GAME_MANAGER g_GameManager;
 // Sets gm up as the game starts: zeroed, with the play area at 32, 16,
 // 384 x 448, the last demo at 2, Phantasm open last time and the replay
 // frame rate at 60.
-void GameManager_Create(GAME_MANAGER *gm);
+void GameManager_Reset(GAME_MANAGER *gm);
 
 // Returns whether a box centered at x, y lies at least partly inside a
 // 384 x 448 play area. The original ignores the size of play_area.

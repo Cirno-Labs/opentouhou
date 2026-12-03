@@ -189,10 +189,10 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
             size_t patched_size;
             uint8_t *const patched =
                 EndDiff_Apply(data, size, diff, &patched_size);
-            Ending_InitScript(patched, patched_size, true, out);
+            Ending_LoadScript(patched, patched_size, true, out);
             Mem_Free(patched);
         } else {
-            Ending_InitScript(data, size, Files_IsPatched(path), out);
+            Ending_LoadScript(data, size, Files_IsPatched(path), out);
         }
         Arena_Free(&arena);
     }
@@ -712,16 +712,16 @@ static void M_Deleted(void *const arg)
 {
     g_AsciiText.hide_frame_rate = false;
     M_ENDING *const ending = arg;
-    Anm_Release(0x2c);
-    Anm_Release(0x2d);
-    Anm_Release(0x2e);
+    Anm_Free(0x2c);
+    Anm_Free(0x2d);
+    Anm_Free(0x2e);
     Scene_Request(SCENE_GAME_RESULT);
-    Anm_ReleaseSurface(0);
+    Anm_FreeSurface(0);
     Ending_FreeScript(&ending->script);
     Chain_Remove(&ending->draw);
 }
 
-void Ending_InitScript(
+void Ending_LoadScript(
     const void *const data, const size_t size, const bool whole_lines,
     ENDING_SCRIPT *const out)
 {

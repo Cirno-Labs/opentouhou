@@ -14,7 +14,7 @@
 
 static void M_Setup(void)
 {
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
@@ -31,7 +31,7 @@ TEST(create_zeroes_and_sets_the_starting_values)
 {
     g_GameManager.player.lives = 3.0f;
     g_GameManager.mode.demo_index = 0;
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     CHECK(g_GameManager.player.lives == 0.0f);
     CHECK(g_GameManager.play_area.x == 32.0f);
     CHECK(g_GameManager.play_area.y == 16.0f);

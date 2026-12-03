@@ -195,15 +195,15 @@ static RESULT M_Added(void *const arg)
     MUST(Anm_Load(1, "data/ascii.anm", 0));
     MUST(Anm_Load(2, "data/asciis.anm", 0x77));
     MUST(Anm_Load(3, "data/capture.anm", 0x718));
-    Ascii_Initialize();
+    Ascii_Reset();
     return OK;
 }
 
 static void M_Deleted(void *const arg)
 {
-    Anm_Release(1);
-    Anm_Release(2);
-    Anm_Release(3);
+    Anm_Free(1);
+    Anm_Free(2);
+    Anm_Free(3);
     for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
         Mem_Free(g_AsciiText.strings[i].text);
         g_AsciiText.strings[i].text = nullptr;
@@ -211,7 +211,7 @@ static void M_Deleted(void *const arg)
     g_AsciiText.string_count = 0;
 }
 
-void Ascii_Initialize(void)
+void Ascii_Reset(void)
 {
     for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
         Mem_Free(g_AsciiText.strings[i].text);

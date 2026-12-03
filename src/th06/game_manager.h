@@ -112,7 +112,7 @@ extern GAME_MANAGER g_GameManager;
 
 // Sets gm up for a new game: zeroed, with the play area at 32, 16,
 // 384 x 448.
-void GameManager_Create(GAME_MANAGER *gm);
+void GameManager_Reset(GAME_MANAGER *gm);
 
 // Returns whether a box centered at x, y lies at least partly inside the
 // play area.

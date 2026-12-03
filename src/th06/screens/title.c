@@ -407,7 +407,7 @@ static void M_StartScripts(
 static RESULT M_LoadTitleResources(M_MENU *const menu)
 {
     for (int32_t i = 0x1b; i <= 0x24; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
     MUST(Anm_Load(0x15, "data/title01.anm", 0x100));
     MUST(Anm_Load(0x18, "data/title02.anm", 0x11b));
@@ -422,7 +422,7 @@ static RESULT M_LoadTitleResources(M_MENU *const menu)
 static RESULT M_LoadSelectResources(M_MENU *const menu)
 {
     for (int32_t i = 0x15; i <= 0x1a; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
     MUST(Anm_LoadSurface(0, "data/title/select00.jpg"));
     MUST(Anm_Load(0x1b, "data/select01.anm", 0x150));
@@ -441,7 +441,7 @@ static RESULT M_LoadSelectResources(M_MENU *const menu)
 static RESULT M_LoadReplayResources(M_MENU *const menu)
 {
     for (int32_t i = 0x15; i <= 0x1a; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
     MUST(Anm_LoadSurface(0, "data/title/select00.jpg"));
     MUST(Anm_Load(0x24, "data/replay00.anm", 0x160));
@@ -1475,9 +1475,9 @@ static void M_Deleted(void *const arg)
 {
     M_MENU *const menu = arg;
     for (int32_t i = 0x15; i <= 0x24; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
-    Anm_ReleaseSurface(0);
+    Anm_FreeSurface(0);
     Anm_ClearMenuScripts();
     Chain_Remove(&menu->draw);
     menu->added = false;
@@ -1488,7 +1488,7 @@ RESULT Title_SetUp(const TITLE_MODE mode)
     M_MENU *const menu = &m_Menu;
     *menu = (M_MENU) {};
     for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        Anm_CreateVm(&menu->sprites[i]);
+        Anm_ClearVm(&menu->sprites[i]);
     }
     g_GameManager.mode.paused = 0;
     menu->state =

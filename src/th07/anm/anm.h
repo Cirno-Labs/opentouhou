@@ -168,7 +168,7 @@ RESULT Anm_Load(int32_t slot, const char *path, int32_t first_sprite);
 
 // Releases the ANM in slot and, for the first slot of a chain, the rest of
 // the chain, even slots loaded again since, as the original does.
-void Anm_Release(int32_t slot);
+void Anm_Free(int32_t slot);
 
 // Returns the loaded script at index, or nullptr when there is none.
 const ANM_SCRIPT *Anm_GetScript(int32_t index);
@@ -188,7 +188,7 @@ void Anm_SetSpriteEntry(int32_t index, const ANM_SPRITE *sprite);
 void Anm_RenewPresentation(ANM_VM *vm);
 
 // Sets vm up as new: zeroed, with no sprite.
-void Anm_CreateVm(ANM_VM *vm);
+void Anm_ClearVm(ANM_VM *vm);
 
 // Resets the animation state of vm, keeping pos, the sprite and the script.
 void Anm_InitVm(ANM_VM *vm);

@@ -48,7 +48,7 @@ static VEC3 M_SpriteCorner(void)
 {
     Anm_Init(&g_HeapAllocator, &g_Rng);
     CHECK(Result_Log(
-        Anm_CreateTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_LoadEmptyTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Anm_SetSpriteEntry(
         3,
         &(ANM_SPRITE) { .x1 = 64.0f,
@@ -62,7 +62,7 @@ static VEC3 M_SpriteCorner(void)
                         .scale_x = 1.0f,
                         .scale_y = 1.0f });
     ANM_VM vm;
-    Anm_CreateVm(&vm);
+    Anm_ClearVm(&vm);
     Anm_InitVm(&vm);
     Anm_SetSprite(&vm, 3);
     vm.pos = (VEC3) { 32.0f, 8.0f, 0.0f };

@@ -41,7 +41,7 @@ typedef struct {
 RESULT Ending_Register(void);
 
 // Prepares a script over a copy of the size bytes of data.
-void Ending_InitScript(const void *data, size_t size, ENDING_SCRIPT *out);
+void Ending_LoadScript(const void *data, size_t size, ENDING_SCRIPT *out);
 
 // Releases a script and leaves it empty.
 void Ending_FreeScript(ENDING_SCRIPT *script);

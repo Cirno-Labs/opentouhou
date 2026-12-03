@@ -1438,15 +1438,15 @@ static RESULT M_LoadGraphics(M_SCREEN *const screen)
     MUST(Anm_Load(M_ANM_SLOT, "data/result00.anm", M_FIRST_SCRIPT));
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         ANM_VM *const sprite = &screen->sprites[i];
-        Anm_CreateVm(sprite);
+        Anm_ClearVm(sprite);
         Anm_StartScript(sprite, M_FIRST_SCRIPT + i);
     }
-    Anm_CreateVm(&screen->divider);
+    Anm_ClearVm(&screen->divider);
     Anm_InitVm(&screen->divider);
     Anm_SetSprite(&screen->divider, M_DIVIDER_SPRITE);
     for (int32_t i = 0; i < M_TEXT_SPRITE_COUNT; i++) {
         ANM_VM *const sprite = &screen->text_sprites[i];
-        Anm_CreateVm(sprite);
+        Anm_ClearVm(sprite);
         Anm_InitVm(sprite);
         Anm_SetSprite(sprite, M_FIRST_TEXT_SPRITE + i);
         sprite->anchor = 3;
@@ -1523,9 +1523,9 @@ static void M_Deleted(void *const arg)
     }
     screen->score_loaded = false;
     for (int32_t slot = M_ANM_SLOT; slot < M_ANM_SLOT + 4; slot++) {
-        Anm_Release(slot);
+        Anm_Free(slot);
     }
-    Anm_ReleaseSurface(0);
+    Anm_FreeSurface(0);
     Chain_Remove(&screen->draw);
 }
 

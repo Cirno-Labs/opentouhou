@@ -747,19 +747,19 @@ static void M_StartBanners(void)
 
 static void M_Release(void)
 {
-    Anm_Release(M_STAGE_TEXT_SLOT);
+    Anm_Free(M_STAGE_TEXT_SLOT);
     for (int32_t slot = M_STAGE_FACE_SLOT; slot <= 0x1f; slot++) {
-        Anm_Release(slot);
+        Anm_Free(slot);
     }
     Gui_FreeMsg(&m_Msg);
-    Gui_ReleaseTextImages();
+    Gui_FreeTextImages();
     if (!M_KeepsInterface()) {
-        Anm_Release(M_FRONT_SLOT);
-        Anm_Release(M_LOADING_SLOT);
-        Anm_Release(M_FACE_SLOT);
-        Anm_Release(0x1a);
-        Anm_Release(0x1b);
-        Anm_Release(M_FRONT_TEXTURE_SLOT);
+        Anm_Free(M_FRONT_SLOT);
+        Anm_Free(M_LOADING_SLOT);
+        Anm_Free(M_FACE_SLOT);
+        Anm_Free(0x1a);
+        Anm_Free(0x1b);
+        Anm_Free(M_FRONT_TEXTURE_SLOT);
         // The original frees the dialogue state, so no dialogue runs.
         g_Gui.msg.script = GUI_MSG_NONE;
     }

@@ -6,7 +6,7 @@
 static void M_Setup(void)
 {
     FakeShell_Reset();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
 }
 
 TEST(add_run_accumulates_into_the_run_time)

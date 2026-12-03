@@ -102,7 +102,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     Rng_SetSeed(&g_Rng, seed);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = 1;
     g_GameManager.run.difficulty = 1;
     memset(&g_Player, 0, sizeof(g_Player));

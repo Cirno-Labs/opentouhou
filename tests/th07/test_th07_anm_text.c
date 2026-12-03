@@ -88,12 +88,13 @@ static void M_Setup(const int32_t texture_width)
 {
     M_UseFont();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(100, texture_width, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(
+        IS_OK(Anm_LoadEmptyTexture(100, texture_width, 64, ANM_TEXTURE_RGBA8)));
 }
 
 static void M_Teardown(void)
 {
-    Anm_ReleaseTexture(100);
+    Anm_FreeTexture(100);
     Anm_ShutdownText();
 }
 

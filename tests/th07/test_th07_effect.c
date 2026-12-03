@@ -104,7 +104,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     Rng_SetSeed(&g_Rng, 99);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     CHECK(Result_Log(
-        Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     const ANM_SPRITE sprite = {
         .slot = 0,
         .x1 = 16.0f,

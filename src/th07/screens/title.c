@@ -1535,7 +1535,7 @@ static CHAIN_STATUS M_UpdateSplash(M_MENU *const menu)
         return CHAIN_CONTINUE;
     }
     menu->splash = false;
-    Anm_ReleaseSurface(0);
+    Anm_FreeSurface(0);
     const RESULT result = M_FinishAdded(menu);
     return IS_OK(result) ? CHAIN_CONTINUE : M_FailLoad(result);
 }
@@ -1823,9 +1823,9 @@ static void M_Deleted(void *const arg)
 {
     M_MENU *const menu = arg;
     for (int32_t i = 0x20; i <= 0x29; i++) {
-        Anm_Release(i);
+        Anm_Free(i);
     }
-    Anm_ReleaseSurface(0);
+    Anm_FreeSurface(0);
     Chain_Remove(&menu->draw);
     menu->added = false;
 }
@@ -1835,10 +1835,10 @@ RESULT Title_SetUp(const TITLE_MODE mode)
     M_MENU *const menu = &m_Menu;
     *menu = (M_MENU) {};
     for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        Anm_CreateVm(&menu->sprites[i]);
+        Anm_ClearVm(&menu->sprites[i]);
     }
     for (int32_t i = 0; i < M_HELP_COUNT; i++) {
-        Anm_CreateVm(&menu->help_sprites[i]);
+        Anm_ClearVm(&menu->help_sprites[i]);
     }
     menu->help = -1;
     g_GameManager.mode.paused = 0;

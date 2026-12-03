@@ -146,7 +146,7 @@ void GuiSetup_Start(const int32_t stage)
     fake_Scene.scene = SCENE_GAMEPLAY;
     fake_Scene.requested = SCENE_GAMEPLAY;
     M_ClearCalls();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = stage;
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));

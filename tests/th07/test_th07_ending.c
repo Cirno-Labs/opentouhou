@@ -31,7 +31,7 @@ static float m_Fade;
 static ENDING_SCRIPT M_Script(const char *const text, const size_t size)
 {
     ENDING_SCRIPT script;
-    Ending_InitScript(text, size, &script);
+    Ending_LoadScript(text, size, &script);
     return script;
 }
 
@@ -117,7 +117,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
         for (int32_t j = 0; j < 6; j++) {
             g_GameManager.records.clears[i].no_continues[j] = 1;

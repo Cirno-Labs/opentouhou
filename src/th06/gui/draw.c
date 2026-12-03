@@ -71,7 +71,7 @@ static float M_LineWidth(void)
     for (int32_t i = 0; script != nullptr && i < script->count; i++) {
         if (script->instrs[i].opcode == M_SET_SPRITE_OPCODE) {
             ANM_VM vm;
-            Anm_CreateVm(&vm);
+            Anm_ClearVm(&vm);
             Anm_SetSprite(
                 &vm,
                 (int32_t)script->instrs[i].args[0] + script->sprite_offset);

@@ -132,7 +132,7 @@ static void M_SetUp(const char *const case_name)
     Rng_SetSeed(&g_Rng, M_SEED);
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     g_GameManager.run.stage = 1;
     g_GameManager.run.shot_index = 1;

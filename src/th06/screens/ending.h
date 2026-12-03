@@ -51,7 +51,7 @@ RESULT Ending_Register(void);
 
 // Prepares a script over a copy of the size bytes of data, with whole
 // lines or with halves of 32 bytes.
-void Ending_InitScript(
+void Ending_LoadScript(
     const void *data, size_t size, bool whole_lines, ENDING_SCRIPT *out);
 
 // Releases a script and leaves it empty.

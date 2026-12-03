@@ -200,7 +200,7 @@ static void M_SetUp(const int32_t stage)
     g_Settings.fix_replay_desync = false;
     g_Settings.fix_input_lag = false;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    GameManager_Create(&g_GameManager);
+    GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = stage;
     g_GameManager.mode.playing = true;
     g_GameManager.mode.in_replay = true;

@@ -226,7 +226,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
 static void M_Teardown(void)
 {
     Chain_Release();
-    Ascii_Initialize();
+    Ascii_Reset();
     Anm_Shutdown();
     GfxRecorder_Stop();
     Th06Data_Unmount();
@@ -242,7 +242,7 @@ static void M_Tick(const BUTTONS_SAMPLE input)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
-    Ascii_Initialize();
+    Ascii_Reset();
     Chain_RunCalc();
 }
 
