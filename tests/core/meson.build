@@ -9,6 +9,7 @@ foreach part : [
   'array',
   'cp932',
   'hash_map',
+  'hook',
   'log',
   'log_fatal_handler',
   'memory',

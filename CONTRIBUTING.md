@@ -157,7 +157,10 @@ Rules:
 
 ## Hooks
 
-- All program hooks go through one dispatcher (`HOOKS`).
+- All hooks go through `core/base/hook`. The module that raises an
+  event publishes its name beside its API (`CHAIN_EVENT_CALC_END`) and
+  calls `Hook_Call`; others `Hook_Subscribe` to the name. No per-game
+  dispatchers and no per-event subscribe functions.
 - Add a hook only when the code cannot run in the place that already
   calls it, such as the tick handler.
 
