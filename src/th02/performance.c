@@ -1,5 +1,7 @@
 #include "th02/performance.h"
 
+#include "th02/settings.h"
+
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -10,7 +12,7 @@ const PERFORMANCE *const g_Performance = &m_Performance;
 void Performance_Init(const int8_t rank)
 {
     memset(&m_Performance, 0, sizeof(m_Performance));
-    m_Performance.maximum = rank == 0 ? 4 : 16;
+    m_Performance.maximum = rank == DIFFICULTY_EASY ? 4 : 16;
 }
 
 void Performance_Advance(const uint32_t stage_frame)

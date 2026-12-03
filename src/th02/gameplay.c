@@ -393,10 +393,10 @@ static void M_BeginStage(
     const BOMB_ASSETS *const bomb)
 {
     SESSION *const session = m_Gameplay.session;
-    ASSERT(session->stage < SESSION_STAGE_COUNT);
+    ASSERT(session->stage < STAGE_COUNT);
     ASSERT(stage->stage == session->stage);
     ASSERT(stage->data.map_count >= 3);
-    ASSERT(session->shot_type < 3);
+    ASSERT(session->shot_type < SHOT_TYPE_COUNT);
     ASSERT(bomb->shot_type == session->shot_type);
     m_Gameplay.stage = stage;
     m_Gameplay.bomb = bomb;
@@ -465,7 +465,7 @@ static void M_ContinueReset(void)
 
 static GAMEPLAY_RESULT M_Result(void)
 {
-    if (m_Gameplay.session->stage == SESSION_ENDING_STAGE) {
+    if (m_Gameplay.session->stage == STAGE_ENDING) {
         return GAMEPLAY_ENDING;
     }
     if (m_Gameplay.phase != GAMEPLAY_DONE) {
@@ -566,7 +566,7 @@ static GAMEPLAY_RESULT M_Update(const INPUT_SAMPLE *const input)
 {
     ASSERT(m_Gameplay.phase != GAMEPLAY_READY);
     if (m_Gameplay.phase == GAMEPLAY_DONE
-        || m_Gameplay.session->stage == SESSION_ENDING_STAGE) {
+        || m_Gameplay.session->stage == STAGE_ENDING) {
         return M_Result();
     }
     m_Gameplay.dialogue_input = *input;

@@ -1,6 +1,7 @@
 #include "th02/assets/stages.h"
 
 #include "th02/assets/tiles.h"
+#include "th02/settings.h"
 
 #include <string.h>
 
@@ -149,11 +150,11 @@ int16_t Stages_GetAimedInterval(
     const STAGE_FORMATION *const formation, const uint8_t rank)
 {
     const int32_t interval = formation->aimed_interval;
-    if (rank == 0) {
+    if (rank == DIFFICULTY_EASY) {
         const uint16_t bits = (uint16_t)((uint16_t)interval << 1);
         return (int16_t)(bits <= INT16_MAX ? bits : (int32_t)bits - 65536);
     }
-    if (rank == 2 || rank == 3) {
+    if (rank == DIFFICULTY_HARD || rank == DIFFICULTY_LUNATIC) {
         return (int16_t)(interval / 2 - (interval < 0 && interval % 2 != 0));
     }
     return (int16_t)interval;

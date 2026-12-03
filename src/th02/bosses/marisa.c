@@ -283,7 +283,8 @@ static void M_MidbossFan(const int16_t frame, const uint8_t rank)
     if (frame % 16 == 0) {
         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         M_Pellets(
-            96, 64, rank == 0 ? BULLET_FAN4_WIDE : BULLET_FAN5_MEDIUM,
+            96, 64,
+            rank == DIFFICULTY_EASY ? BULLET_FAN4_WIDE : BULLET_FAN5_MEDIUM,
             Math16_Wrap(frame - 20));
     }
 }
@@ -704,7 +705,7 @@ static void M_Cast(BOSS_STATE *const boss)
 static void M_Rank(const uint8_t rank)
 {
     MARISA *const marisa = &m_Marisa;
-    if (rank != 0) {
+    if (rank != DIFFICULTY_EASY) {
         marisa->fan = BULLET_FAN5_MEDIUM_AIMED;
         marisa->second_fan = BULLET_FAN4_MEDIUM_AIMED;
         marisa->unused_fan = BULLET_FAN2_MEDIUM;
@@ -991,13 +992,13 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
         for (i = 0; i < MARISA_BIT_COUNT; i += 2) {
             marisa->bit_radius[i] -= 2;
         }
-        if (rank != 0) {
+        if (rank != DIFFICULTY_EASY) {
             for (i = 1; i < MARISA_BIT_COUNT; i += 2) {
                 marisa->bit_radius[i]++;
             }
         }
     } else if (boss->phase_frame < 420) {
-        if (rank != 0) {
+        if (rank != DIFFICULTY_EASY) {
             for (i = 1; i < MARISA_BIT_COUNT; i += 2) {
                 marisa->bit_radius[i]--;
             }

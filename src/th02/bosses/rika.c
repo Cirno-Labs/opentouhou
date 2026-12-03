@@ -66,7 +66,7 @@ static void M_Move(BOSS_STATE *const boss, const uint8_t rank)
         if (boss->phase_frame < 16) {
             if ((boss->phase_frame & 3) == 0) {
                 const uint8_t angle =
-                    rank >= 2 ? (uint8_t)boss->phase_frame : 0;
+                    rank >= DIFFICULTY_HARD ? (uint8_t)boss->phase_frame : 0;
                 Bullets_AddPellets(
                     g_PlayfieldPages->back, 228, 112, angle, BULLET_RING16,
                     Math16_Wrap(boss->phase_frame * 4 + 40));
@@ -359,7 +359,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     if (m_Rika.current.y >= 400) {
         m_Rika.current.y -= 400;
     }
-    const bool easy = session->rank == 0;
+    const bool easy = session->rank == DIFFICULTY_EASY;
     m_Rika.first_pattern = easy ? BULLET_AIMED : BULLET_FAN3_MEDIUM_AIMED;
     m_Rika.second_pattern = BULLET_FAN5_WIDE;
     m_Rika.mirrored_pattern = easy ? BULLET_SINGLE : BULLET_FAN2_MEDIUM;

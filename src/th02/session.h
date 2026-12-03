@@ -9,13 +9,27 @@
 
 #define SESSION_EXTRA_RANK 4
 
-// Stages 0..4 are the main game, which ends after the final stage; 5 is
-// Extra. The ending runs as stage 127, which score records keep for a
+// Names the stages, as session.stage holds them. The main game ends after
+// STAGE_5. The ending runs as STAGE_ENDING, which score records keep for a
 // clear.
-#define SESSION_FINAL_STAGE 4
-#define SESSION_EXTRA_STAGE 5
-#define SESSION_STAGE_COUNT 6
-#define SESSION_ENDING_STAGE 127
+typedef enum {
+    STAGE_1 = 0,
+    STAGE_2 = 1,
+    STAGE_3 = 2,
+    STAGE_4 = 3,
+    STAGE_5 = 4,
+    STAGE_EXTRA = 5,
+    STAGE_COUNT = 6,
+    STAGE_ENDING = 127,
+} STAGE_NUMBER;
+
+// Names the three shot types, as session.shot_type holds them.
+typedef enum {
+    SHOT_TYPE_MOBILITY = 0,
+    SHOT_TYPE_DEFENSE = 1,
+    SHOT_TYPE_ATTACK = 2,
+    SHOT_TYPE_COUNT = 3,
+} SHOT_TYPE_ID;
 
 typedef struct {
     uint8_t stage;

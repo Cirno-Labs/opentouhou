@@ -2,6 +2,7 @@
 
 #include "th02/display/text.h"
 #include "th02/score.h"
+#include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -101,7 +102,7 @@ uint8_t Hud_Put(
     const SCORE *const score, const uint16_t continues, const uint8_t rank,
     const uint8_t power)
 {
-    ASSERT(rank < 5);
+    ASSERT(rank <= SESSION_EXTRA_RANK);
     Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
     Hud_DrawScore(6, score->value);
     M_Continues(6, (int16_t)continues);
@@ -116,10 +117,10 @@ uint8_t Hud_Put(
     const uint8_t level = Hud_DrawPower(power);
     Text_PutGaijiString(
         57, 22, Text_ToGaiji(m_Ranks[rank]).glyphs,
-        rank == 0       ? TRAM_GREEN
-            : rank == 1 ? TRAM_CYAN
-            : rank == 2 ? TRAM_MAGENTA
-                        : TRAM_RED);
+        rank == DIFFICULTY_EASY         ? TRAM_GREEN
+            : rank == DIFFICULTY_NORMAL ? TRAM_CYAN
+            : rank == DIFFICULTY_HARD   ? TRAM_MAGENTA
+                                        : TRAM_RED);
     return level;
 }
 

@@ -97,13 +97,13 @@ static void M_ResetPointNumbersStage(const uint8_t rank)
     }
     m_PointNumbers.color = 15;
     switch (rank) {
-    case 0:
-    case 1:
+    case DIFFICULTY_EASY:
+    case DIFFICULTY_NORMAL:
         m_PointNumbers.operation = m_PointNumbers.operand = 12;
         break;
-    case 2:
-    case 3:
-    case 4:
+    case DIFFICULTY_HARD:
+    case DIFFICULTY_LUNATIC:
+    case SESSION_EXTRA_RANK:
         m_PointNumbers.operation = 10;
         m_PointNumbers.operand = (uint8_t)(1u << (rank - 1));
         break;
@@ -463,8 +463,8 @@ void Items_Update(
         Draw_SpriteRollTiny(pattern, m_Items.current.x, m_Items.current.y);
     }
     if (m_Items.frame_score != 0) {
-        ASSERT(rank <= 4);
-        if (rank >= 2) {
+        ASSERT(rank <= SESSION_EXTRA_RANK);
+        if (rank >= DIFFICULTY_HARD) {
             m_Items.frame_score =
                 (int32_t)((uint32_t)m_Items.frame_score << (rank - 1));
         }

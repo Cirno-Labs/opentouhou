@@ -223,7 +223,9 @@ static void M_MidbossFire(
             Bullets_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 (uint8_t)(128 - stones->midboss_angle[i]),
-                rank != 0 ? BULLET_FAN4_MEDIUM : BULLET_FAN2_MEDIUM, 40);
+                rank != DIFFICULTY_EASY ? BULLET_FAN4_MEDIUM
+                                        : BULLET_FAN2_MEDIUM,
+                40);
         }
     } else if (frame < 352) {
         position->y = Math16_Wrap(position->y + 2);
@@ -450,7 +452,7 @@ static void M_Hits(void)
 static void M_Rank(const uint8_t rank)
 {
     STONES *const stones = &m_Stones;
-    if (rank != 0) {
+    if (rank != DIFFICULTY_EASY) {
         stones->spread = BULLET_FAN5_WIDE_AIMED;
         stones->sprite_start = 0;
         stones->ring = BULLET_RING8;
@@ -689,7 +691,7 @@ static void M_PillarsRandom(BOSS_STATE *const boss, const uint8_t rank)
             column = ((Random_RingU8() % 24) + 2);
             Pillars_Add((column * 16), 96, 12, 0x6F);
         }
-        if (((boss->phase_frame % 40) == 0) && (rank != 0)) {
+        if (((boss->phase_frame % 40) == 0) && (rank != DIFFICULTY_EASY)) {
             Bullets_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 0x00, BULLET_AIMED, ((4 << 4) + 6));

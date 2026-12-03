@@ -193,7 +193,7 @@ RESULT Scripts_LoadDialogue(
     DIALOGUE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(stage >= SESSION_STAGE_COUNT, "Invalid dialogue stage");
+    FAIL_IF(stage >= STAGE_COUNT, "Invalid dialogue stage");
     out->allocator = *allocator;
     const RESULT result = M_LoadDialogue(files, out, stage);
     if (!IS_OK(result)) {

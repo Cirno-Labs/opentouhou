@@ -440,7 +440,9 @@ static void M_DrawVerdictRow(
     const uint16_t style)
 {
     ASSERT(row <= 8 && row != 7);
-    ASSERT(session->rank >= 0 && session->rank < 4);
+    ASSERT(
+        session->rank >= DIFFICULTY_EASY
+        && session->rank <= DIFFICULTY_LUNATIC);
     ASSERT(session->continues_used <= 3);
     ASSERT(session->start_lives <= 4 && session->start_bombs <= 5);
     ASSERT(titles->count >= 12);
@@ -952,7 +954,7 @@ static void M_InitStory(void)
 static void M_BeginStory(
     const ENDING_ASSETS *const assets, const SESSION *const session)
 {
-    ASSERT(session->shot_type <= 2);
+    ASSERT(session->shot_type < SHOT_TYPE_COUNT);
     M_InitStory();
     m_Story.assets = assets;
     m_Story.route =
@@ -1011,7 +1013,8 @@ static bool M_UpdateStory(
 
         case STORY_CHANGE_PICTURE:
             if (m_Story.route == ENDING_STORY_BAD) {
-                M_PictureStory(m_Story.shot == 0 ? 0 : m_Story.shot + 1);
+                M_PictureStory(
+                    m_Story.shot == SHOT_TYPE_MOBILITY ? 0 : m_Story.shot + 1);
             } else {
                 M_StageStory(
                     m_Story.line == 16 ? ENDING_IMAGE_STORY_4
@@ -1290,8 +1293,8 @@ void Ending_Begin(
     const ENDING_ASSETS *const assets, const SESSION *const session,
     const bool extra_unlocked)
 {
-    ASSERT(session->stage == SESSION_ENDING_STAGE);
-    ASSERT(session->shot_type < 3);
+    ASSERT(session->stage == STAGE_ENDING);
+    ASSERT(session->shot_type < SHOT_TYPE_COUNT);
     ASSERT(
         g_DrawClip->left == 0 && g_DrawClip->top == 0
         && g_DrawClip->right == 639 && g_DrawClip->bottom == 399);

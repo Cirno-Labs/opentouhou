@@ -54,7 +54,7 @@ SESSION_EVENTS Session_FinishStart(
     session->demo_num = 0;
     session->highest_score = 0;
     session->rank = m_Start.extra ? SESSION_EXTRA_RANK : settings->difficulty;
-    session->stage = m_Start.extra ? SESSION_EXTRA_STAGE : 0;
+    session->stage = m_Start.extra ? STAGE_EXTRA : 0;
     if (m_Start.extra) {
         session->lives = session->start_lives = 2;
         session->bombs = session->start_bombs = 1;
@@ -70,11 +70,11 @@ SESSION_EVENTS Session_BeginDemo(
     session->lives = session->start_lives = 2;
     session->bombs = session->start_bombs = 3;
     session->music = settings->music;
-    session->rank = SETTINGS_DIFFICULTY_NORMAL;
+    session->rank = DIFFICULTY_NORMAL;
     session->continues_used = 0;
     session->unused_3 = 0;
     session->demo_num = (int8_t)demo;
-    session->shot_type = 0;
+    session->shot_type = SHOT_TYPE_MOBILITY;
     return (SESSION_EVENTS) {
         .force_effect = SOUND_EFFECT_NONE,
         .save_settings = true,

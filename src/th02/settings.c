@@ -8,7 +8,7 @@ static const char *const m_MusicNames[] = { "off", "fm", "midi", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(
-        SETTINGS, "game", "difficulty", difficulty, SETTINGS_DIFFICULTY_NORMAL,
+        SETTINGS, "game", "difficulty", difficulty, DIFFICULTY_NORMAL,
         m_DifficultyNames),
     CONFIG_ENUM(
         SETTINGS, "game", "music", music, SETTINGS_MUSIC_FM, m_MusicNames),
@@ -23,7 +23,7 @@ static const CONFIG_OPTION m_Options[] = {
 const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
 SETTINGS g_Settings = {
-    .difficulty = SETTINGS_DIFFICULTY_NORMAL,
+    .difficulty = DIFFICULTY_NORMAL,
     .music = SETTINGS_MUSIC_FM,
     .bombs = 3,
     .lives = 2,

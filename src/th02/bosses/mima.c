@@ -349,7 +349,7 @@ static void M_BackgroundHalf(
 
 static void M_Rank(const uint8_t rank)
 {
-    const bool easy = rank == 0;
+    const bool easy = rank == DIFFICULTY_EASY;
     m_Mima.ring = BULLET_RING16;
     m_Mima.groups[0] = easy ? BULLET_AIMED : BULLET_FAN5_MEDIUM_AIMED;
     m_Mima.groups[1] = easy ? BULLET_FAN2_MEDIUM_AIMED : BULLET_RING32;
@@ -463,7 +463,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         if (M_Position(boss)->y <= 64) {
             boss->phase_frame = 263;
         }
-        if ((rank != 0) && ((boss->phase_frame % 16) == 0)) {
+        if ((rank != DIFFICULTY_EASY) && ((boss->phase_frame % 16) == 0)) {
             if (m_Mima.form == 0) {
                 angle = BULLET_RING16;
             } else {
@@ -819,7 +819,7 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t rank)
     } else if (boss->phase_frame <= 300) {
         if ((boss->phase_frame % 8) == 0) {
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
-            if (rank != 0) {
+            if (rank != DIFFICULTY_EASY) {
                 M_Star(+0x0A);
                 M_Star(-0x0A);
                 M_Star(+0x1E);
@@ -998,7 +998,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t rank)
         if ((boss->phase_frame & 7) == 0) {
             M_RandomPair();
         }
-        if ((rank > 0) && ((boss->phase_frame & 7) == 4)) {
+        if ((rank > DIFFICULTY_EASY) && ((boss->phase_frame & 7) == 4)) {
             M_RandomPair();
         }
         if ((boss->phase_frame & 7) == 0) {
@@ -1713,7 +1713,7 @@ static BOSS_RESULT M_Transition(
         return BOSS_WAIT;
     }
     if (M_EndTransition(boss, session->continues_used != 0) == BOSS_FINISHED) {
-        session->stage = SESSION_ENDING_STAGE;
+        session->stage = STAGE_ENDING;
         return BOSS_WAIT;
     }
     return BOSS_RUNNING;

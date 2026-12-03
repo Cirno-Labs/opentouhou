@@ -793,7 +793,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     m_Meira.pattern = 0;
     m_Meira.trail_active = false;
     m_Meira.spread_pattern = BULLET_RANDOM_ONE;
-    const bool easy = session->rank == 0;
+    const bool easy = session->rank == DIFFICULTY_EASY;
     m_Meira.fan_pattern = easy ? BULLET_FAN3_WIDE : BULLET_FAN5_WIDE;
     m_Meira.burst_pattern =
         easy ? BULLET_FAN3_MEDIUM_AIMED : BULLET_FAN5_MEDIUM_AIMED;
