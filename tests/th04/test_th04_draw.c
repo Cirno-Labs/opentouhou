@@ -4,6 +4,11 @@
 #include "th04/display/video.h"
 
 static const uint8_t m_RoundInsets[] = { 6, 4, 3, 2, 1, 1, 0, 0, 0 };
+static const uint8_t m_LargeExpected[2][8] = {
+    { 9, 10, 12, 8, 8, 8, 8, 8 },
+    { 8, 8, 8, 8, 8, 2, 8, 9 },
+};
+
 static const MATH16_VECTOR m_Polygon[] = {
     { 10, 10 }, { 20, 10 }, { 20, 20 }, { 10, 20 }, { 10, 10 },
 };
@@ -572,5 +577,82 @@ TEST(packed_wave_keeps_signed_byte_negation_word_aliases_and_division_failure)
         CHECK_EQ_INT(g_Video->pages[0][i], expected);
         CHECK_EQ_INT(g_Video->pages[1][i], 0);
     }
+    Video_Shutdown();
+}
+
+TEST(packed_large_doubles_both_axes_and_keeps_raw_colors_outside_alpha)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    uint8_t bytes[20] = {};
+    memset(bytes, 255, 10);
+    bytes[10] = bytes[12] = bytes[18] = 0x80;
+    bytes[11] = bytes[15] = 0x04;
+    bytes[13] = 0x01;
+    bytes[14] = 0x40;
+    bytes[16] = 0x20;
+    const PATTERN_BANK bank = { 8, 2, 2, bytes };
+    const CLIP screen = { 0, 0, 639, 399 };
+    for (int16_t shift = 0; shift < 8; shift++) {
+        Video_Clear();
+        Draw_BoxFill(&screen, 0, 0, 639, 399, 8);
+        Draw_PackedLargePattern(&bank, 1, 64 + shift, 10);
+        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+            const size_t x = i % 640;
+            const size_t y = i / 640;
+            uint8_t expected = i < VIDEO_VISIBLE_SIZE ? 8 : 0;
+            if (y >= 10 && y < 14 && x >= (size_t)(64 + shift)
+                && x < (size_t)(80 + shift)) {
+                expected = m_LargeExpected[(y - 10) / 2][(x - 64 - shift) / 2];
+            }
+            CHECK_EQ_INT(g_Video->pages[1][i], expected);
+            CHECK_EQ_INT(g_Video->pages[0][i], 0);
+        }
+    }
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    Video_Shutdown();
+}
+
+TEST(packed_large_uses_unsigned_x_and_word_y_without_vertical_roll)
+{
+    Video_Init(&g_HeapAllocator);
+    const uint8_t bytes[5] = { 0x80, 0x80, 0, 0, 0 };
+    const PATTERN_BANK bank = { 8, 1, 1, bytes };
+    Draw_PackedLargePattern(&bank, 0, -1, 0);
+    CHECK_EQ_INT(g_Video->pages[0][65535], 1);
+    CHECK_EQ_INT(g_Video->pages[0][65536], 1);
+    CHECK_EQ_INT(g_Video->pages[0][66175], 1);
+    CHECK_EQ_INT(g_Video->pages[0][66176], 1);
+    CHECK_EQ_INT(M_Pixel(0, 0), 0);
+    Video_Clear();
+    Draw_PackedLargePattern(&bank, 0, 0, 399);
+    CHECK_EQ_INT(M_Pixel(0, 399), 1);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 1);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 1], 1);
+    CHECK_EQ_INT(M_Pixel(0, 0), 0);
+    Video_Clear();
+    Draw_PackedLargePattern(&bank, 0, 0, INT16_MIN);
+    CHECK_EQ_INT(M_Pixel(0, 0), 1);
+    CHECK_EQ_INT(M_Pixel(1, 1), 1);
+    CHECK_EQ_INT(M_Pixel(2, 1), 0);
+    Video_Shutdown();
+}
+
+TEST(packed_large_wraps_its_continuous_source_cursor_across_planes)
+{
+    Video_Init(&g_HeapAllocator);
+    const size_t stride = 255 * 52;
+    uint8_t *const bytes = Mem_AllocZ(stride * 5);
+    bytes[0] = bytes[stride] = 0x80;
+    const PATTERN_BANK bank = { 2040, 52, 1, bytes };
+    Draw_PackedLargePattern(&bank, 0, 0, 0);
+    CHECK_EQ_INT(M_Pixel(0, 0), 1);
+    CHECK_EQ_INT(M_Pixel(1, 1), 1);
+    CHECK_EQ_INT(M_Pixel(16, 98), 8);
+    CHECK_EQ_INT(M_Pixel(17, 99), 8);
+    CHECK_EQ_INT(M_Pixel(15, 98), 0);
+    CHECK_EQ_INT(M_Pixel(18, 99), 0);
+    Mem_Free(bytes);
     Video_Shutdown();
 }
