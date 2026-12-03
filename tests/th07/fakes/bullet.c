@@ -1,12 +1,14 @@
 // Implements th07/bullet.h: records the clears in fake_Bullet, answers the
-// count from there and fires nothing.
+// count from there and fires nothing. Tests fill fake_Bullets; the pattern
+// verbs leave it alone.
 #include "th07/bullet.h"
 
 #include "tests/th07/fakes/fake.h"
 
 #include <string.h>
 
-BULLET_MANAGER g_Bullets;
+BULLET_MANAGER fake_Bullets;
+const BULLET_MANAGER *const g_Bullets = &fake_Bullets;
 FAKE_BULLET fake_Bullet;
 
 static LASER m_Laser;
@@ -83,10 +85,39 @@ void Bullet_SetShooterCommand(
     shooter->flags |= (int32_t)command.flag;
 }
 
-void Bullet_SetCommand(
-    BULLET *const bullet, const int32_t index, const BULLET_COMMAND command)
+void Bullet_Free(const BULLET *const bullet)
 {
-    bullet->commands[index] = command;
-    bullet->flags |= (uint16_t)command.flag;
-    bullet->next_command = 0;
+}
+
+void Bullet_Spin(const int32_t which)
+{
+}
+
+void Bullet_TurnAtLaserEdges(const int32_t frame)
+{
+}
+
+void Bullet_DeflectOffLasers(const int32_t frame)
+{
+}
+
+void Bullet_SlowDown(void)
+{
+}
+
+void Bullet_EndSlowDown(void)
+{
+}
+
+void Bullet_TurnBelow(const VEC3 pos)
+{
+}
+
+void Bullet_AimTurned(void)
+{
+}
+
+void Bullet_ClearToBossStars(void)
+{
+    fake_Bullets.clear_item = ITEM_BOSS_STAR;
 }

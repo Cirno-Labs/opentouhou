@@ -304,6 +304,8 @@ typedef struct {
 extern FAKE_ASCII fake_Ascii;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
+// The bullets behind g_Bullets, which tests fill.
+extern BULLET_MANAGER fake_Bullets;
 extern FAKE_ECL_FILE fake_EclFile;
 extern FAKE_ECL fake_Ecl;
 extern FAKE_EFFECT fake_Effect;

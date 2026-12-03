@@ -37,6 +37,11 @@
 #define M_LASER_ORIGIN_SPRITE 0x292
 #define M_LASER_GROW_FRAMES 30
 #define M_LASER_GRAZE_INTERVAL 12
+// The flying sprites that slowing the game down swaps for its slow sprite.
+#define M_SLOW_FIRST_SPRITE 0x260
+#define M_SLOW_SPRITE 0x26f
+// The bullet type that the bullets turned at a laser take.
+#define M_LASER_TURN_TYPE 5
 #define M_LASER_MAX_START 640.0f
 
 typedef enum {
@@ -65,7 +70,8 @@ static const int32_t m_ColorOffsets32[] = {
     0, 1, 1, 2, 2, 3, 4, 0,
 };
 
-BULLET_MANAGER g_Bullets;
+static BULLET_MANAGER m_Bullets;
+const BULLET_MANAGER *const g_Bullets = &m_Bullets;
 
 static LASER m_SpareLaser;
 static CHAIN_ELEM m_CalcElem;
@@ -133,10 +139,10 @@ static void M_SetColorSprite(
 
 static BULLET *M_FindFree(void)
 {
-    int32_t index = g_Bullets.next_bullet;
+    int32_t index = m_Bullets.next_bullet;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        if (g_Bullets.bullets[index].state == BULLET_FREE) {
-            return &g_Bullets.bullets[index];
+        if (m_Bullets.bullets[index].state == BULLET_FREE) {
+            return &m_Bullets.bullets[index];
         }
         index = (index + 1) % BULLET_COUNT;
     }
@@ -350,12 +356,12 @@ static bool M_Spawn(
     bullet->next_command = 0;
     M_RunCommands(bullet);
     // Fades only after the commands ran.
-    if (g_Bullets.clear_frames != 0
+    if (m_Bullets.clear_frames != 0
         && (bullet->flags & BULLET_FLAG_RESIST_CLEAR) == 0) {
         bullet->state = BULLET_FADING;
     }
-    g_Bullets.next_bullet =
-        (int32_t)(bullet - g_Bullets.bullets + 1) % BULLET_COUNT;
+    m_Bullets.next_bullet =
+        (int32_t)(bullet - m_Bullets.bullets + 1) % BULLET_COUNT;
     return true;
 }
 
@@ -716,38 +722,38 @@ static bool M_UpdateLaser(LASER *const laser)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     Item_Update();
-    g_Bullets.count = 0;
+    m_Bullets.count = 0;
     for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
-        g_Bullets.draw_lists[i] = nullptr;
+        m_Bullets.draw_lists[i] = nullptr;
     }
     // Walks bullet 0 first, then the rest from the last down.
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet =
-            &g_Bullets.bullets[i == 0 ? 0 : BULLET_COUNT - i];
+            &m_Bullets.bullets[i == 0 ? 0 : BULLET_COUNT - i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
-        g_Bullets.count++;
+        m_Bullets.count++;
         if (!M_UpdateBullet(bullet)) {
             M_Free(bullet);
             continue;
         }
         Timer_TickAt(&bullet->timer, g_GameSpeed);
         Timer_TickAt(&bullet->graze_timer, g_GameSpeed);
-        BULLET **const list = &g_Bullets.draw_lists[bullet->sprites.size_class];
+        BULLET **const list = &m_Bullets.draw_lists[bullet->sprites.size_class];
         bullet->next_drawn = *list;
         *list = bullet;
     }
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (!laser->active || !M_UpdateLaser(laser)) {
             continue;
         }
         Timer_TickAt(&laser->timer, g_GameSpeed);
         Anm_Step(&laser->beam);
     }
-    if (g_Bullets.clear_frames != 0) {
-        g_Bullets.clear_frames--;
+    if (m_Bullets.clear_frames != 0) {
+        m_Bullets.clear_frames--;
     }
     return CHAIN_CONTINUE;
 }
@@ -821,14 +827,14 @@ static CHAIN_STATUS M_Draw(void *const arg)
 {
     const ANM_DRAW draw = GameManager_PlayAreaDraw();
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (laser->active) {
             M_DrawLaser(laser, &draw);
         }
     }
     Item_Draw();
     for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
-        for (BULLET *bullet = g_Bullets.draw_lists[i]; bullet != nullptr;
+        for (BULLET *bullet = m_Bullets.draw_lists[i]; bullet != nullptr;
              bullet = bullet->next_drawn) {
             M_DrawBullet(bullet, &draw);
         }
@@ -886,7 +892,7 @@ static RESULT M_Added(void *const arg)
         MUST(Anm_Load(M_ANM_SLOT, "data/etama.anm", M_FIRST_SPRITE));
     }
     for (int32_t i = 0; i < BULLET_TYPE_COUNT; i++) {
-        BULLET_SPRITES *const type = &g_Bullets.types[i];
+        BULLET_SPRITES *const type = &m_Bullets.types[i];
         const int32_t *const scripts = m_TypeScripts[i];
         Anm_StartScript(&type->flying, scripts[M_SCRIPT_FLYING]);
         for (int32_t j = 0; j < BULLET_SPAWN_SPRITE_COUNT; j++) {
@@ -917,12 +923,12 @@ static void M_Deleted(void *const arg)
     }
 }
 
-// Clears g_Bullets with memset: a compound literal of its size goes through
+// Clears m_Bullets with memset: a compound literal of its size goes through
 // the stack, which overflows Windows' 1 MB.
 static void M_Reset(void)
 {
-    memset(&g_Bullets, 0, sizeof(g_Bullets));
-    g_Bullets.clear_item = ITEM_STAR;
+    memset(&m_Bullets, 0, sizeof(m_Bullets));
+    m_Bullets.clear_item = ITEM_STAR;
 }
 
 // Ends laser, which is not ending yet. Drops a clear item at its
@@ -934,7 +940,7 @@ static void M_EndLaser(
     Timer_Set(&laser->timer, 0);
     laser->width = laser->shown_width;
     if (at_origin) {
-        Item_Spawn(laser->pos, g_Bullets.clear_item, ITEM_HOMING);
+        Item_Spawn(laser->pos, m_Bullets.clear_item, ITEM_HOMING);
     }
     if (!along) {
         return;
@@ -949,7 +955,7 @@ static void M_EndLaser(
             s * t + laser->pos.y,
             0.0f,
         };
-        Item_Spawn(pos, g_Bullets.clear_item, ITEM_HOMING);
+        Item_Spawn(pos, m_Bullets.clear_item, ITEM_HOMING);
     }
 }
 
@@ -958,19 +964,19 @@ static void M_EndLaser(
 static void M_ClearAll(const bool to_items, const bool all_lasers)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
+        BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING) {
             continue;
         }
         if (to_items) {
-            Item_Spawn(bullet->pos, g_Bullets.clear_item, ITEM_HOMING);
+            Item_Spawn(bullet->pos, m_Bullets.clear_item, ITEM_HOMING);
             *bullet = (BULLET) {};
         } else {
             bullet->state = BULLET_FADING;
         }
     }
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (!laser->active
             || ((laser->flags & LASER_FLAG_RESIST_CLEAR) != 0 && !all_lasers)) {
             continue;
@@ -980,7 +986,60 @@ static void M_ClearAll(const bool to_items, const bool all_lasers)
         }
         laser->end_hit_frames = 0;
     }
-    g_Bullets.clear_frames = M_CLEAR_FRAMES;
+    m_Bullets.clear_frames = M_CLEAR_FRAMES;
+}
+
+static bool M_IsLive(const BULLET *const bullet)
+{
+    return bullet->state != BULLET_FREE && bullet->state != BULLET_FADING;
+}
+
+static void M_SetLaserTurnSprites(BULLET *const bullet)
+{
+    bullet->sprites = m_Bullets.types[M_LASER_TURN_TYPE];
+    Anm_RenewPresentation(&bullet->sprites.flying);
+    for (int32_t i = 0; i < BULLET_SPAWN_SPRITE_COUNT; i++) {
+        Anm_RenewPresentation(&bullet->sprites.spawning[i]);
+    }
+    Anm_RenewPresentation(&bullet->sprites.fading);
+    Anm_SetSprite(
+        &bullet->sprites.flying, bullet->sprites.flying.sprite + bullet->color);
+}
+
+// Returns whether point, turned by the angle of sin and cos around origin,
+// lies in the box of size around center. Only x and y count.
+static bool M_IsInTurnedBox(
+    const VEC3 point, const VEC3 center, const VEC3 size, const VEC3 origin,
+    const float sin, const float cos)
+{
+    const float dx = point.x - origin.x;
+    const float dy = point.y - origin.y;
+    const float x = (dx * cos + dy * sin) + origin.x;
+    const float y = (dy * cos - dx * sin) + origin.y;
+    const float low_x = center.x - size.x / 2.0f;
+    const float low_y = center.y - size.y / 2.0f;
+    const float high_x = size.x / 2.0f + center.x;
+    const float high_y = size.y / 2.0f + center.y;
+    return !(x > high_x || x < low_x || y > high_y || y < low_y);
+}
+
+// Returns the middle of the beam of laser.
+static VEC3 M_LaserMiddle(const LASER *const laser)
+{
+    const float length = laser->end_offset - laser->start_offset;
+    return (VEC3) { length / 2.0f + laser->start_offset + laser->pos.x,
+                    laser->pos.y, 0.0f };
+}
+
+// Sets command index of bullet and adds its flag to the flags. The
+// commands start over from the first.
+static void M_SetCommand(
+    BULLET *const bullet, const int32_t index, const BULLET_COMMAND command)
+{
+    ASSERT(index >= 0 && index < BULLET_COMMAND_COUNT);
+    bullet->commands[index] = command;
+    bullet->flags |= (uint16_t)command.flag;
+    bullet->next_command = 0;
 }
 
 RESULT Bullet_Register(void)
@@ -998,16 +1057,16 @@ void Bullet_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
-    memset(&g_Bullets, 0, sizeof(g_Bullets));
+    memset(&m_Bullets, 0, sizeof(m_Bullets));
 }
 
 void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
 {
-    if (g_Bullets.count >= BULLET_COUNT) {
+    if (m_Bullets.count >= BULLET_COUNT) {
         return;
     }
     ASSERT(shooter->type >= 0 && shooter->type < BULLET_TYPE_COUNT);
-    const BULLET_SPRITES *const type = &g_Bullets.types[shooter->type];
+    const BULLET_SPRITES *const type = &m_Bullets.types[shooter->type];
     const float aim_angle = Player_AngleFrom(shooter->pos);
     bool spawning = true;
     for (int32_t row = 0; spawning && row < shooter->rows; row++) {
@@ -1022,15 +1081,15 @@ void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
 
 LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
 {
-    if (g_Bullets.clear_frames != 0
+    if (m_Bullets.clear_frames != 0
         && (shooter->flags & LASER_FLAG_RESIST_CLEAR) == 0) {
-        return &g_Bullets.lasers[0];
+        return &m_Bullets.lasers[0];
     }
     ASSERT(
         shooter->color >= 0
         && shooter->color < (int32_t)ARRAY_SIZE(m_ColorOffsets16));
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (laser->active) {
             continue;
         }
@@ -1087,11 +1146,11 @@ int32_t Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
     int32_t total = 0;
     int32_t score = M_FIRST_BONUS;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
+        BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
-        Item_Spawn(bullet->pos, g_Bullets.clear_item, ITEM_HOMING);
+        Item_Spawn(bullet->pos, m_Bullets.clear_item, ITEM_HOMING);
         Ascii_AddPopup(
             bullet->pos, score,
             score >= max_bonus ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
@@ -1104,7 +1163,7 @@ int32_t Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
         bullet->state = BULLET_FADING;
     }
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (!laser->active) {
             continue;
         }
@@ -1113,7 +1172,7 @@ int32_t Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
         }
         laser->end_hit_frames = 0;
     }
-    g_Bullets.clear_frames = M_CLEAR_FRAMES;
+    m_Bullets.clear_frames = M_CLEAR_FRAMES;
     return total;
 }
 
@@ -1121,7 +1180,7 @@ void Bullet_ClearCircleToItems(const VEC3 pos, const float radius)
 {
     const float radius_sq = radius * radius;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
+        BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING) {
             continue;
         }
@@ -1137,7 +1196,7 @@ void Bullet_ClearCircleToItems(const VEC3 pos, const float radius)
 void Bullet_StopAll(void)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
+        BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
@@ -1152,7 +1211,7 @@ void Bullet_StopAll(void)
 
 int32_t Bullet_Count(void)
 {
-    return g_Bullets.count;
+    return m_Bullets.count;
 }
 
 void Bullet_ResetShooter(BULLET_SHOOTER *const shooter)
@@ -1170,11 +1229,229 @@ void Bullet_SetShooterCommand(
     shooter->flags |= (int32_t)command.flag;
 }
 
-void Bullet_SetCommand(
-    BULLET *const bullet, const int32_t index, const BULLET_COMMAND command)
+void Bullet_Free(const BULLET *const bullet)
 {
-    ASSERT(index >= 0 && index < BULLET_COMMAND_COUNT);
-    bullet->commands[index] = command;
-    bullet->flags |= (uint16_t)command.flag;
-    bullet->next_command = 0;
+    M_Free(&m_Bullets.bullets[bullet - m_Bullets.bullets]);
+}
+
+void Bullet_Spin(const int32_t which)
+{
+    // The other colors keep the angle of the bullet before; the original
+    // reads it uninitialized when no bullet came before.
+    float angle = 0.0f;
+    bool has_angle = false;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (!M_IsLive(bullet) || bullet->sprites.flying.sprite_data == nullptr
+            || bullet->pattern_state != 0) {
+            continue;
+        }
+        if ((which == 1 && bullet->color != 8)
+            || (which == 2 && bullet->color != 4)) {
+            continue;
+        }
+        switch (bullet->color) {
+        case 2:
+        case 4:
+            angle = -MATH_PI / (Rng_F32(&g_Rng) * 60.0f + 180.0f);
+            has_angle = true;
+            break;
+        case 6:
+        case 8:
+            angle = MATH_PI / (Rng_F32(&g_Rng) * 60.0f + 180.0f);
+            has_angle = true;
+            break;
+        default:
+            ASSERT(has_angle);
+            break;
+        }
+        bullet->speed = 0.3f;
+        memset(bullet->commands, 0, sizeof(bullet->commands));
+        if (g_GameManager.run.difficulty < 3) {
+            M_SetCommand(
+                bullet, 0,
+                (BULLET_COMMAND) { .args = { 1.0f / 60.0f, angle },
+                                   .frames = 60,
+                                   .flag = BULLET_FLAG_CURVE });
+        } else {
+            M_SetCommand(
+                bullet, 0,
+                (BULLET_COMMAND) { .args = { 1.0f / 190.0f, angle },
+                                   .frames = 240,
+                                   .flag = BULLET_FLAG_CURVE });
+        }
+        bullet->pattern_state = 1;
+    }
+}
+
+void Bullet_TurnAtLaserEdges(const int32_t frame)
+{
+    for (int32_t li = 0; li < LASER_COUNT; li++) {
+        const LASER *const laser = &m_Bullets.lasers[li];
+        // Only lasers 0 and 1 can match.
+        if (!laser->active || frame % 2 != li || laser->state >= LASER_ENDING) {
+            continue;
+        }
+        const VEC3 size = { laser->end_offset - laser->start_offset,
+                            laser->width, 0.0f };
+        const VEC3 middle = M_LaserMiddle(laser);
+        float s;
+        float c;
+        X87_SinCos(laser->angle, &s, &c);
+        for (int32_t n = 0; n < BULLET_COUNT; n++) {
+            BULLET *const bullet = &m_Bullets.bullets[n];
+            if (!M_IsLive(bullet)
+                || bullet->sprites.flying.sprite_data == nullptr
+                || !M_IsInTurnedBox(
+                    bullet->pos, middle, size, laser->pos, s, c)) {
+                continue;
+            }
+            if (bullet->pattern_state > 0) {
+                bullet->pattern_state--;
+            }
+            if (bullet->pattern_state != 0) {
+                continue;
+            }
+            if (bullet->speed > 0.5f) {
+                bullet->speed -= 0.1f;
+            }
+            const float along = c * bullet->velocity.y + s * bullet->velocity.x;
+            bullet->angle = Angle_AddNormalize(
+                laser->angle, along >= 0.0f ? MATH_HALF_PI : -MATH_HALF_PI);
+            X87_SinCosScale(
+                bullet->angle, g_GameSpeed * bullet->speed, &bullet->velocity.x,
+                &bullet->velocity.y);
+            bullet->pattern_state = 10;
+            M_SetLaserTurnSprites(bullet);
+        }
+    }
+}
+
+void Bullet_DeflectOffLasers(const int32_t frame)
+{
+    for (int32_t li = 0; li < LASER_COUNT; li++) {
+        const LASER *const laser = &m_Bullets.lasers[li];
+        if (!laser->active || frame % 3 != li % 3
+            || laser->state >= LASER_ENDING) {
+            continue;
+        }
+        const VEC3 size = { laser->end_offset - laser->start_offset,
+                            laser->width * 1.5f, 0.0f };
+        const VEC3 middle = M_LaserMiddle(laser);
+        float s;
+        float c;
+        X87_SinCos(laser->angle, &s, &c);
+        const float nx = -s;
+        const float ny = c;
+        for (int32_t n = 0; n < BULLET_COUNT; n++) {
+            BULLET *const bullet = &m_Bullets.bullets[n];
+            if (!M_IsLive(bullet)
+                || bullet->sprites.flying.sprite_data == nullptr
+                || bullet->pattern_state == li + 1 || bullet->pattern_state < 0
+                || !M_IsInTurnedBox(
+                    bullet->pos, middle, size, laser->pos, s, c)) {
+                continue;
+            }
+            if (g_GameManager.run.difficulty < 2) {
+                bullet->speed *= Rng_F32(&g_Rng) * 0.3f + 0.7f;
+            } else {
+                bullet->speed *= Rng_F32(&g_Rng) * 0.4f + 0.8f;
+            }
+            const float along =
+                nx * bullet->velocity.x + ny * bullet->velocity.y;
+            if (along >= 0.0f) {
+                bullet->velocity.x = nx;
+                bullet->velocity.y = ny;
+            } else {
+                bullet->velocity.x = -nx;
+                bullet->velocity.y = -ny;
+            }
+            M_SetLaserTurnSprites(bullet);
+            bullet->angle = X87_Atan2(bullet->velocity.y, bullet->velocity.x);
+            // Unlike the turn at a laser's edge, not scaled by the game
+            // speed.
+            X87_SinCosScale(
+                bullet->angle, bullet->speed, &bullet->velocity.x,
+                &bullet->velocity.y);
+            bullet->pattern_state =
+                g_GameManager.run.difficulty < 2 ? -1 : li + 1;
+        }
+    }
+}
+
+void Bullet_SlowDown(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        bullet->velocity = Vec3_Scale(bullet->velocity, g_GameSpeed);
+        ANM_VM *const vm = &bullet->sprites.flying;
+        vm->base_sprite = vm->sprite;
+        if (vm->sprite >= M_SLOW_FIRST_SPRITE && vm->sprite <= M_SLOW_SPRITE) {
+            Anm_SetSprite(vm, M_SLOW_SPRITE);
+        }
+    }
+}
+
+void Bullet_EndSlowDown(void)
+{
+    const float scale = 1.0f / g_GameSpeed;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        bullet->velocity = Vec3_Scale(bullet->velocity, scale);
+        ANM_VM *const vm = &bullet->sprites.flying;
+        if (vm->sprite >= M_SLOW_FIRST_SPRITE && vm->sprite <= M_SLOW_SPRITE) {
+            Anm_SetSprite(vm, vm->base_sprite);
+        }
+    }
+}
+
+void Bullet_TurnBelow(const VEC3 pos)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        if (bullet->pattern_state == 0 && bullet->pos.y > pos.y
+            && bullet->pos.y < 352.0f && pos.x - 16.0f < bullet->pos.x
+            && pos.x + 16.0f > bullet->pos.x) {
+            M_SetCommand(
+                bullet, 0,
+                (BULLET_COMMAND) {
+                    .args = { -bullet->speed / 180.0f,
+                              (i & 1) != 0 ? 0.05235988f : -0.05235988f },
+                    .frames = 160,
+                    .flag = BULLET_FLAG_CURVE });
+            bullet->pattern_state = 1;
+        }
+    }
+}
+
+void Bullet_AimTurned(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->pattern_state != 1) {
+            continue;
+        }
+        M_SetCommand(
+            bullet, 0,
+            (BULLET_COMMAND) {
+                .args = { 0.026666667f, Player_AngleFrom(bullet->pos) },
+                .frames = 90,
+                .flag = BULLET_FLAG_ACCELERATE });
+        bullet->commands[1].flag = 0;
+        bullet->pattern_state = 2;
+    }
+}
+
+void Bullet_ClearToBossStars(void)
+{
+    m_Bullets.clear_item = ITEM_BOSS_STAR;
 }

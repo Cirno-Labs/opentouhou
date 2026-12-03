@@ -330,7 +330,7 @@ TEST(starting_a_script_clears_the_play_area)
     CHECK_EQ_INT(fake_Enemy.clear_max_bonus, 0);
     CHECK_EQ_INT(fake_Enemy.clear_start, 0);
     CHECK_EQ_INT(fake_Item.collect_all_count, 1);
-    CHECK(g_Bullets.clear_item == ITEM_STAR);
+    CHECK(g_Bullets->clear_item == ITEM_STAR);
     GuiSetup_TearDown();
 }
 
@@ -351,11 +351,11 @@ TEST(the_last_stages_set_the_spell_background)
         GuiSetup_SetUp("last_stages", cases[i].stage, &msg);
         Gui_StartMsg(1);
         CHECK_EQ_INT(g_Stage->spell_background.offset, 0);
-        CHECK(g_Bullets.clear_item == ITEM_STAR);
+        CHECK(g_Bullets->clear_item == ITEM_STAR);
         Gui_StartMsg(10);
         CHECK_EQ_INT(g_Stage->spell_background.offset, cases[i].offset);
         CHECK_EQ_INT(g_Stage->spell_background.count, cases[i].count);
-        CHECK(g_Bullets.clear_item == ITEM_BOSS_STAR);
+        CHECK(g_Bullets->clear_item == ITEM_BOSS_STAR);
         GuiSetup_TearDown();
     }
     // Stage 5 sets neither.
@@ -365,7 +365,7 @@ TEST(the_last_stages_set_the_spell_background)
     GuiSetup_SetUp("stage_5", 5, &msg);
     Gui_StartMsg(0);
     CHECK_EQ_INT(g_Stage->spell_background.offset, 0);
-    CHECK(g_Bullets.clear_item == ITEM_STAR);
+    CHECK(g_Bullets->clear_item == ITEM_STAR);
     GuiSetup_TearDown();
 }
 

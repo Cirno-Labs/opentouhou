@@ -269,7 +269,7 @@ typedef struct {
     ITEM_TYPE clear_item;
 } BULLET_MANAGER;
 
-extern BULLET_MANAGER g_Bullets;
+extern const BULLET_MANAGER *const g_Bullets;
 
 // Adds the update element (priority 12) and the draw element (priority
 // 10), and resets g_Bullets. Adding loads the bullet sprites, except in
@@ -331,6 +331,36 @@ void Bullet_ResetShooter(BULLET_SHOOTER *shooter);
 void Bullet_SetShooterCommand(
     BULLET_SHOOTER *shooter, int32_t index, BULLET_COMMAND command);
 
-// Sets command index of bullet and adds its flag to the flags. The
-// commands start over from the first.
-void Bullet_SetCommand(BULLET *bullet, int32_t index, BULLET_COMMAND command);
+// Frees bullet.
+void Bullet_Free(const BULLET *bullet);
+
+// Starts every live bullet that has not spun yet curving at a random rate,
+// left in colors 2 and 4 and right in 6 and 8. which 1 takes only color 8,
+// 2 only color 4.
+void Bullet_Spin(int32_t which);
+
+// Turns the bullets at the edge of laser frame % 2 along it, slowing them
+// down, each again only after 10 calls.
+void Bullet_TurnAtLaserEdges(int32_t frame);
+
+// Sends the bullets that touch the lasers whose index matches frame % 3
+// off along the normal of the laser, at a random fraction of their speed.
+void Bullet_DeflectOffLasers(int32_t frame);
+
+// Scales the velocity of every bullet by g_GameSpeed and swaps the slow
+// sprite in.
+void Bullet_SlowDown(void);
+
+// Undoes Bullet_SlowDown at the current g_GameSpeed.
+void Bullet_EndSlowDown(void);
+
+// Starts the bullets below pos within 16 pixels across, above y 352,
+// curving away, each once.
+void Bullet_TurnBelow(VEC3 pos);
+
+// Starts the bullets that Bullet_TurnBelow turned speeding up towards the
+// player.
+void Bullet_AimTurned(void);
+
+// Makes cleared bullets turn into ITEM_BOSS_STAR until the next register.
+void Bullet_ClearToBossStars(void);

@@ -860,11 +860,11 @@ void Gui_StartMsg(const int32_t index)
     case 6:
     case 8:
         Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
-        g_Bullets.clear_item = ITEM_BOSS_STAR;
+        Bullet_ClearToBossStars();
         break;
     case 7:
         Stage_UseSpellBackgrounds(1, 2);
-        g_Bullets.clear_item = ITEM_BOSS_STAR;
+        Bullet_ClearToBossStars();
         break;
     default:
         break;
