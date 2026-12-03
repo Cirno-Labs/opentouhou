@@ -1,12 +1,13 @@
-// Implements th06/bullet.h: records the shots and clears in fake_Bullet
-// and moves no bullets.
+// Implements th06/bullet.h: records the shots, clears and pattern verbs
+// in fake_Bullet and moves no bullets. Tests fill fake_Bullets.
 #include "th06/bullet.h"
 
 #include "tests/th06/fakes/fake.h"
 
 #include "core/base/utils.h"
 
-BULLET_MANAGER g_Bullets;
+BULLET_MANAGER fake_Bullets;
+const BULLET_MANAGER *const g_Bullets = &fake_Bullets;
 FAKE_BULLET fake_Bullet;
 
 RESULT Bullet_Register(void)
@@ -49,4 +50,44 @@ void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
     fake_Bullet.clear_with_bonus_count++;
     fake_Bullet.clear_max_bonus = max_bonus;
     fake_Bullet.clear_to_items = to_items;
+}
+
+bool Bullet_IsLarge(const BULLET *const bullet)
+{
+    return bullet->sprites.flying.sprite_data != nullptr
+        && bullet->sprites.flying.sprite_data->height >= 30.0f;
+}
+
+void Bullet_FreezeAll(const int32_t mode)
+{
+    fake_Bullet.freeze_count++;
+    fake_Bullet.freeze_mode = mode;
+}
+
+void Bullet_SendOffLarge(
+    const int32_t count, const float range, const float offset)
+{
+    fake_Bullet.send_off_count++;
+    fake_Bullet.send_off_max = count;
+    fake_Bullet.send_off_range = range;
+    fake_Bullet.send_off_offset = offset;
+}
+
+void Bullet_SwirlStopped(const VEC3 center, const float base)
+{
+    fake_Bullet.swirl_count++;
+    fake_Bullet.swirl_center = center;
+    fake_Bullet.swirl_base = base;
+}
+
+void Bullet_ScatterStopped(void)
+{
+    fake_Bullet.scatter_count++;
+}
+
+int32_t Bullet_BurstAroundLarge(const VEC3 center)
+{
+    fake_Bullet.burst_count++;
+    fake_Bullet.burst_center = center;
+    return fake_Bullet.burst_large;
 }

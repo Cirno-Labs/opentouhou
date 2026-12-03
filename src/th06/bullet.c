@@ -32,6 +32,7 @@
 #define M_LASER_ORIGIN_SPRITE 0x28c
 #define M_COLOR_OFFSETS_16 0
 #define M_COLOR_OFFSETS_32 16
+#define M_LARGE_HEIGHT 30.0f
 #define M_OUT_OF_BOUNDS_FRAMES 0x100
 #define M_START_FAST_FRAMES 16
 #define M_LASER_FADE_FRAMES 30
@@ -71,7 +72,8 @@ static const int32_t m_ColorOffsets[] = {
     40000000,   60000000,   1900000000,
 };
 
-BULLET_MANAGER g_Bullets;
+static BULLET_MANAGER m_Bullets;
+const BULLET_MANAGER *const g_Bullets = &m_Bullets;
 
 static BULLET_SPRITES m_Types[BULLET_TYPE_COUNT];
 static LASER m_SpareLaser;
@@ -122,18 +124,18 @@ static void M_SetColorSprite(
 
 static BULLET *M_FindFree(void)
 {
-    BULLET *bullet = &g_Bullets.bullets[g_Bullets.next_bullet];
+    BULLET *bullet = &m_Bullets.bullets[m_Bullets.next_bullet];
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        g_Bullets.next_bullet++;
-        if (g_Bullets.next_bullet >= BULLET_COUNT) {
-            g_Bullets.next_bullet = 0;
+        m_Bullets.next_bullet++;
+        if (m_Bullets.next_bullet >= BULLET_COUNT) {
+            m_Bullets.next_bullet = 0;
         }
         if (bullet->state == BULLET_FREE) {
             return bullet;
         }
         bullet++;
-        if (g_Bullets.next_bullet == 0) {
-            bullet = g_Bullets.bullets;
+        if (m_Bullets.next_bullet == 0) {
+            bullet = m_Bullets.bullets;
         }
     }
     return nullptr;
@@ -604,7 +606,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     Item_Update();
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
+        BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
@@ -615,7 +617,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         Timer_Tick(&bullet->timer);
     }
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (!laser->active || !M_UpdateLaser(laser)) {
             continue;
         }
@@ -648,7 +650,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     draw.interpolate = true;
     draw.depth_test = GFX_DEPTH_ALWAYS;
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (!laser->active) {
             continue;
         }
@@ -679,7 +681,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     Item_Draw();
     for (int32_t pass = 0; pass < 4; pass++) {
         for (int32_t i = 0; i < BULLET_COUNT; i++) {
-            BULLET *const bullet = &g_Bullets.bullets[i];
+            BULLET *const bullet = &m_Bullets.bullets[i];
             const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
             if (bullet->state == BULLET_FREE || sprite == nullptr) {
                 continue;
@@ -775,7 +777,7 @@ static int32_t M_ClearAll(
     int32_t total = 0;
     int32_t score = M_FIRST_BONUS;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
+        BULLET *const bullet = &m_Bullets.bullets[i];
         if (bonus) {
             // Scores a bullet that already fades too, and gives the first
             // bullet the full first bonus even above max_bonus.
@@ -808,7 +810,7 @@ static int32_t M_ClearAll(
         }
     }
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (!laser->active) {
             continue;
         }
@@ -838,9 +840,39 @@ static int32_t M_ClearAll(
     return total;
 }
 
+static bool M_IsShown(const BULLET *const bullet)
+{
+    return bullet->state != BULLET_FREE && bullet->state != BULLET_FADING;
+}
+
+static bool M_IsSmallStopped(const BULLET *const bullet)
+{
+    return bullet->sprites.flying.sprite_data != nullptr
+        && bullet->sprites.flying.sprite_data->height < M_LARGE_HEIGHT
+        && bullet->speed == 0.0f;
+}
+
+static void M_SetColor(BULLET *const bullet, const int16_t color)
+{
+    bullet->color = color;
+    Anm_SetSprite(
+        &bullet->sprites.flying,
+        bullet->sprites.flying.base_sprite + bullet->color);
+}
+
+// Starts a small stopped bullet accelerating, in color 2.
+static void M_StartStopped(BULLET *const bullet)
+{
+    bullet->flags |= BULLET_FLAG_ACCELERATE;
+    M_SetColor(bullet, 2);
+    bullet->speed = 0.01f;
+    Timer_Set(&bullet->timer, 0);
+    bullet->change.frames = 120;
+}
+
 RESULT Bullet_Register(void)
 {
-    memset(&g_Bullets, 0, sizeof(g_Bullets));
+    memset(&m_Bullets, 0, sizeof(m_Bullets));
     for (int32_t i = 0; i < BULLET_TYPE_COUNT; i++) {
         m_Types[i] = (BULLET_SPRITES) {};
     }
@@ -876,7 +908,7 @@ void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
 LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
 {
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &g_Bullets.lasers[i];
+        LASER *const laser = &m_Bullets.lasers[i];
         if (laser->active) {
             continue;
         }
@@ -928,4 +960,131 @@ void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
     if (total != 0) {
         Gui_ShowBonusPopup(total);
     }
+}
+
+bool Bullet_IsLarge(const BULLET *const bullet)
+{
+    return bullet->sprites.flying.sprite_data != nullptr
+        && bullet->sprites.flying.sprite_data->height >= M_LARGE_HEIGHT;
+}
+
+void Bullet_FreezeAll(const int32_t mode)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (!M_IsShown(bullet)) {
+            continue;
+        }
+        M_SetColor(bullet, 15);
+        switch (mode) {
+        case 0:
+            bullet->speed = 0.0f;
+            bullet->velocity = (VEC3) {};
+            break;
+        case 1:
+            bullet->flags |= BULLET_FLAG_ACCELERATE;
+            bullet->change.frames = 220;
+            Timer_Set(&bullet->timer, 0);
+            M_SetVelocity(
+                &bullet->change.accel,
+                Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI, 0.01f);
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+void Bullet_SendOffLarge(int32_t count, const float range, const float offset)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (!M_IsShown(bullet)) {
+            continue;
+        }
+        if (Bullet_IsLarge(bullet) && bullet->color != 5
+            && Rng_U16(&g_Rng) % 4 == 0) {
+            M_SetColor(bullet, 5);
+            const float dx = bullet->pos.x - g_Player.pos.x;
+            const float dy = bullet->pos.y - g_Player.pos.y;
+            if (X87_Sqrt(dy * dy + dx * dx) > 128.0f) {
+                bullet->angle = Rng_F32InRange(&g_Rng, range) + offset;
+            } else {
+                const float turn = Rng_F32InRange(&g_Rng, MATH_TWO_PI);
+                bullet->angle =
+                    Player_AngleTo(bullet->pos) + MATH_HALF_PI + turn;
+            }
+            M_SetVelocity(&bullet->velocity, bullet->angle, bullet->speed);
+            count--;
+            if (count == 0) {
+                break;
+            }
+        }
+    }
+}
+
+void Bullet_SwirlStopped(const VEC3 center, const float base)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (!M_IsShown(bullet) || !M_IsSmallStopped(bullet)) {
+            continue;
+        }
+        M_StartStopped(bullet);
+        const float dx = center.x - bullet->pos.x;
+        const float dy = center.y - bullet->pos.y;
+        float dist = dx * dx + dy * dy;
+        dist = dist > 0.1f ? X87_Sqrt(dist) : 0.0f;
+        M_SetVelocity(
+            &bullet->change.accel, dist * MATH_PI / 256.0f + base, 0.01f);
+    }
+}
+
+void Bullet_ScatterStopped(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (!M_IsShown(bullet) || !M_IsSmallStopped(bullet)) {
+            continue;
+        }
+        M_StartStopped(bullet);
+        M_SetVelocity(
+            &bullet->change.accel,
+            Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI, 0.01f);
+    }
+}
+
+int32_t Bullet_BurstAroundLarge(const VEC3 center)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const large = &m_Bullets.bullets[i];
+        if (!M_IsShown(large) || !Bullet_IsLarge(large)) {
+            continue;
+        }
+        count++;
+        const float large_angle =
+            X87_Atan2(large->pos.y - center.y, large->pos.x - center.x);
+        for (int32_t j = 0; j < BULLET_COUNT; j++) {
+            BULLET *const small = &m_Bullets.bullets[j];
+            if (!M_IsShown(small) || !M_IsSmallStopped(small)) {
+                continue;
+            }
+            const float dx = small->pos.x - large->pos.x;
+            const float dy = small->pos.y - large->pos.y;
+            if (X87_Sqrt(dx * dx + dy * dy) >= 64.0f) {
+                continue;
+            }
+            small->flags |= BULLET_FLAG_ACCELERATE;
+            small->speed = 0.01f;
+            Timer_Set(&small->timer, 0);
+            small->change.frames = 120;
+            const float angle =
+                X87_Atan2(small->pos.y - center.y, small->pos.x - center.x);
+            small->angle = (angle - large_angle) * 2.2f + large_angle;
+            M_SetVelocity(&small->change.accel, small->angle, 0.01f);
+            M_SetColor(small, (int16_t)(small->color + 1));
+        }
+    }
+    return count;
 }

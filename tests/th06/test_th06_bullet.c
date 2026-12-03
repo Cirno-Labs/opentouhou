@@ -25,6 +25,7 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/rng.h"
+#include "stg/timer.h"
 
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -174,9 +175,9 @@ static BULLET_SHOOTER M_Shooter(
     };
 }
 
-static BULLET *M_Fire(const BULLET_SHOOTER *const shooter)
+static const BULLET *M_Fire(const BULLET_SHOOTER *const shooter)
 {
-    BULLET *const bullet = &g_Bullets.bullets[g_Bullets.next_bullet];
+    const BULLET *const bullet = &g_Bullets->bullets[g_Bullets->next_bullet];
     Bullet_FirePattern(shooter);
     return bullet;
 }
@@ -192,11 +193,21 @@ static int32_t M_CountBullets(void)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        if (g_Bullets.bullets[i].state != BULLET_FREE) {
+        if (g_Bullets->bullets[i].state != BULLET_FREE) {
             count++;
         }
     }
     return count;
+}
+
+// Fades every bullet and runs frames until the fades free them.
+static void M_FreeAll(void)
+{
+    Bullet_ClearAll();
+    for (int32_t frame = 0; frame < 16 && M_CountBullets() > 0; frame++) {
+        M_Frame();
+    }
+    CHECK_EQ_INT(M_CountBullets(), 0);
 }
 
 // Returns the frames that script runs until it ends, from its start.
@@ -263,7 +274,7 @@ TEST(registering_removes_every_item_and_bullet)
     CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_CountItems(), 0);
     CHECK_EQ_INT(M_CountBullets(), 0);
-    CHECK_EQ_INT(g_Bullets.next_bullet, 0);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     M_Teardown();
 }
 
@@ -298,7 +309,7 @@ static void M_CheckFans(const float angle1)
         for (int32_t aim = BULLET_AIM_FAN_AT_PLAYER; aim <= BULLET_AIM_FAN;
              aim++) {
             shooter.aim = (BULLET_AIM)aim;
-            const int32_t first = g_Bullets.next_bullet;
+            const int32_t first = g_Bullets->next_bullet;
             fake_Player.angle_from_count = 0;
             Bullet_FirePattern(&shooter);
             CHECK_EQ_INT(fake_Player.angle_from_count, 1);
@@ -320,7 +331,7 @@ static void M_CheckFans(const float angle1)
                     }
                     angle += angle1;
                     const BULLET *const bullet =
-                        &g_Bullets.bullets[first + row * columns + col];
+                        &g_Bullets->bullets[first + row * columns + col];
                     CHECK(bullet->angle == angle);
                     CHECK(bullet->speed == speed);
                     CHECK(
@@ -354,7 +365,7 @@ TEST(a_ring_spaces_its_columns_and_turns_each_row)
         shooter.columns = 5;
         shooter.rows = 2;
         shooter.aim = (BULLET_AIM)aim;
-        const int32_t first = g_Bullets.next_bullet;
+        const int32_t first = g_Bullets->next_bullet;
         Bullet_FirePattern(&shooter);
         for (int32_t row = 0; row < 2; row++) {
             for (int32_t col = 0; col < 5; col++) {
@@ -372,7 +383,7 @@ TEST(a_ring_spaces_its_columns_and_turns_each_row)
                     angle += 0.25f;
                 }
                 const BULLET *const bullet =
-                    &g_Bullets.bullets[first + row * 5 + col];
+                    &g_Bullets->bullets[first + row * 5 + col];
                 CHECK(bullet->angle == Angle_AddNormalize(angle, 0.0f));
             }
         }
@@ -392,7 +403,7 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
         shooter.rows = 2;
         shooter.aim = (BULLET_AIM)aim;
         RNG expected = g_Rng;
-        const int32_t first = g_Bullets.next_bullet;
+        const int32_t first = g_Bullets->next_bullet;
         Bullet_FirePattern(&shooter);
         for (int32_t row = 0; row < 2; row++) {
             for (int32_t col = 0; col < 3; col++) {
@@ -409,7 +420,7 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
                     angle += (float)row * -0.5f + 1.5f;
                 }
                 const BULLET *const bullet =
-                    &g_Bullets.bullets[first + row * 3 + col];
+                    &g_Bullets->bullets[first + row * 3 + col];
                 CHECK(bullet->angle == Angle_AddNormalize(angle, 0.0f));
                 CHECK(bullet->speed == speed);
             }
@@ -433,10 +444,10 @@ TEST(a_full_pool_stops_the_pattern)
     }
     CHECK_EQ_INT(g_Rng.generated, expected.generated);
     CHECK_EQ_INT(M_CountBullets(), BULLET_COUNT);
-    CHECK_EQ_INT(g_Bullets.next_bullet, 0);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     Bullet_FirePattern(&shooter);
     CHECK_EQ_INT(g_Rng.generated, expected.generated);
-    CHECK_EQ_INT(g_Bullets.next_bullet, 0);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     M_Teardown();
 }
 
@@ -470,22 +481,40 @@ TEST(a_shooter_without_the_sound_flag_queues_nothing)
 TEST(a_spawn_takes_the_first_free_bullet_from_next_bullet)
 {
     M_Setup("next_free");
-    BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
-    shooter.columns = BULLET_COUNT;
-    Bullet_FirePattern(&shooter);
-    g_Bullets.bullets[5].state = BULLET_FREE;
-    g_Bullets.bullets[2].state = BULLET_FREE;
-    g_Bullets.next_bullet = 4;
-    shooter.columns = 1;
-    Bullet_FirePattern(&shooter);
-    CHECK(g_Bullets.bullets[5].state == BULLET_FLYING);
-    CHECK(g_Bullets.bullets[2].state == BULLET_FREE);
-    CHECK_EQ_INT(g_Bullets.next_bullet, 6);
-    g_Bullets.bullets[BULLET_COUNT - 1].state = BULLET_FLYING;
-    g_Bullets.next_bullet = BULLET_COUNT - 1;
-    Bullet_FirePattern(&shooter);
-    CHECK(g_Bullets.bullets[2].state == BULLET_FLYING);
-    CHECK_EQ_INT(g_Bullets.next_bullet, 3);
+    // Fills the pool with stopped bullets, but for bullets 2, 5 and
+    // BULLET_COUNT - 2, which leave the play area in the next frame.
+    BULLET_SHOOTER stopped = M_Shooter(0, 0.0f, 0.0f);
+    BULLET_SHOOTER leaving = M_Shooter(0, 0.0f, 10.0f);
+    leaving.pos.x = 380.0f;
+    static const int32_t leaving_slots[] = { 2, 5, BULLET_COUNT - 2 };
+    int32_t next = 0;
+    for (int32_t i = 0; i < 3; i++) {
+        stopped.columns = (int16_t)(leaving_slots[i] - next);
+        Bullet_FirePattern(&stopped);
+        Bullet_FirePattern(&leaving);
+        next = leaving_slots[i] + 1;
+    }
+    stopped.columns = (int16_t)(BULLET_COUNT - next);
+    Bullet_FirePattern(&stopped);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 0);
+    M_Frame();
+    CHECK_EQ_INT(M_CountBullets(), BULLET_COUNT - 3);
+    // Moves next_bullet past bullet 2 and frees bullet 2 again.
+    Bullet_FirePattern(&leaving);
+    M_Frame();
+    CHECK(g_Bullets->bullets[2].state == BULLET_FREE);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 3);
+    stopped.columns = 1;
+    Bullet_FirePattern(&stopped);
+    CHECK(g_Bullets->bullets[5].state == BULLET_FLYING);
+    CHECK(g_Bullets->bullets[2].state == BULLET_FREE);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 6);
+    Bullet_FirePattern(&stopped);
+    CHECK(g_Bullets->bullets[BULLET_COUNT - 2].state == BULLET_FLYING);
+    CHECK_EQ_INT(g_Bullets->next_bullet, BULLET_COUNT - 1);
+    Bullet_FirePattern(&stopped);
+    CHECK(g_Bullets->bullets[2].state == BULLET_FLYING);
+    CHECK_EQ_INT(g_Bullets->next_bullet, 3);
     M_Teardown();
 }
 
@@ -554,7 +583,7 @@ TEST(a_spawning_bullet_moves_slower_until_its_script_ends)
         BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.15f);
         shooter.pos.x = 0.0f;
         shooter.flags = BULLET_FLAG_SPAWN_1 << i;
-        BULLET *const bullet = M_Fire(&shooter);
+        const BULLET *const bullet = M_Fire(&shooter);
         CHECK(bullet->state == (BULLET_STATE)(BULLET_SPAWNING_1 + i));
         const VEC3 v = M_Velocity(0.0f, 0.15f);
         const VEC3 slow = Vec3_Scale(v, 1.0f / divisors[i]);
@@ -573,7 +602,7 @@ TEST(a_spawning_bullet_moves_slower_until_its_script_ends)
         CHECK(M_SameVec(bullet->pos, pos));
         CHECK_EQ_INT(bullet->timer.current, 1);
         CHECK_EQ_INT(fake_Player.graze_count, i + 1);
-        *bullet = (BULLET) {};
+        M_FreeAll();
     }
     M_Teardown();
 }
@@ -582,7 +611,7 @@ TEST(a_fading_bullet_moves_at_half_speed_and_is_freed_with_its_script)
 {
     M_Setup("fading");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.5f, 3.0f);
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     Bullet_ClearAll();
     CHECK(bullet->state == BULLET_FADING);
     const VEC3 half = Vec3_Scale(M_Velocity(0.5f, 3.0f), 0.5f);
@@ -605,7 +634,7 @@ TEST(a_flying_bullet_moves_by_its_velocity)
 {
     M_Setup("flying");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.5f, 3.0f);
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     const VEC3 v = M_Velocity(0.5f, 3.0f);
     VEC3 pos = bullet->pos;
     for (int32_t frame = 1; frame <= 3; frame++) {
@@ -661,7 +690,7 @@ TEST(an_accelerating_bullet_turns_with_its_velocity_for_its_frames)
     shooter.ex_floats[0] = 0.5f;
     shooter.ex_floats[1] = 1.2f;
     shooter.ex_ints[0] = 3;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     VEC3 v = M_Velocity(0.0f, 1.0f);
     const VEC3 accel = M_Velocity(1.2f, 0.5f);
     VEC3 pos = bullet->pos;
@@ -686,7 +715,7 @@ TEST(a_curving_bullet_changes_speed_and_angle_for_its_frames)
     shooter.ex_floats[0] = 0.1f;
     shooter.ex_floats[1] = 0.3f;
     shooter.ex_ints[0] = 2;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     float angle = 3.0f;
     float speed = 1.0f;
     for (int32_t frame = 0; frame < 4; frame++) {
@@ -711,7 +740,7 @@ TEST(a_fast_start_slows_to_the_speed_over_sixteen_frames)
     shooter.flags = BULLET_FLAG_START_FAST | BULLET_FLAG_CURVE;
     shooter.ex_floats[0] = 1.0f;
     shooter.ex_ints[0] = 100;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     VEC3 pos = bullet->pos;
     for (int32_t frame = 0; frame <= 17; frame++) {
         M_Frame();
@@ -737,7 +766,7 @@ TEST(a_turning_bullet_slows_between_turns_and_adds_the_turn_angle)
     shooter.ex_floats[1] = -1.0f;
     shooter.ex_ints[0] = 3;
     shooter.ex_ints[1] = 2;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     CHECK(bullet->turn.speed == 1.3f);
     float angle = 0.5f;
     for (int32_t frame = 0; frame < 8; frame++) {
@@ -771,7 +800,7 @@ TEST(a_turn_takes_the_turn_speed)
     shooter.ex_floats[1] = 1.25f;
     shooter.ex_ints[0] = 1;
     shooter.ex_ints[1] = 1;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     CHECK(bullet->speed == 0.75f);
     M_Frame();
@@ -791,7 +820,7 @@ TEST(a_turn_at_the_player_aims_from_the_bullet)
     shooter.ex_floats[1] = 1.0f;
     shooter.ex_ints[0] = 2;
     shooter.ex_ints[1] = 3;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     fake_Player.angle_from = 3.0f;
     M_Frame();
     M_Frame();
@@ -813,7 +842,7 @@ TEST(the_turns_run_one_at_a_time_in_order)
     shooter.ex_floats[0] = 2.0f;
     shooter.ex_ints[0] = 1;
     shooter.ex_ints[1] = 1;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     fake_Player.angle_from_count = 0;
     M_Frame();
@@ -831,7 +860,7 @@ TEST(a_bouncing_bullet_turns_back_off_a_side)
     shooter.flags = BULLET_FLAG_BOUNCE;
     shooter.ex_floats[0] = 2.0f;
     shooter.ex_ints[0] = 2;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     const float angle = Angle_AddNormalize(-1.603f - MATH_PI, 0.0f);
     CHECK(angle != MATH_PI - 1.603f);
@@ -853,7 +882,7 @@ TEST(a_bouncing_bullet_turns_back_off_the_bottom)
     shooter.flags = BULLET_FLAG_BOUNCE;
     shooter.ex_floats[0] = -1.0f;
     shooter.ex_ints[0] = 3;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     CHECK(bullet->angle == -1.0f);
     CHECK(bullet->speed == 6.0f);
@@ -870,7 +899,7 @@ TEST(a_bounce_without_the_bottom_still_counts_off_the_bottom)
     shooter.flags = BULLET_FLAG_BOUNCE_NO_BOTTOM;
     shooter.ex_floats[0] = 3.0f;
     shooter.ex_ints[0] = 3;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     CHECK(bullet->angle == 1.0f);
     CHECK(bullet->speed == 3.0f);
@@ -883,7 +912,7 @@ TEST(a_bullet_that_leaves_the_play_area_is_freed)
     M_Setup("leave");
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 10.0f);
     shooter.pos.x = 380.0f;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     CHECK(bullet->state == BULLET_FREE);
     CHECK(bullet->pos.x == 0.0f);
@@ -898,7 +927,7 @@ TEST(a_turning_bullet_is_freed_after_0x100_frames_outside)
     shooter.pos.x = 380.0f;
     shooter.flags = BULLET_FLAG_TURN;
     shooter.ex_ints[0] = 1000;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     for (int32_t frame = 1; frame < 0x100; frame++) {
         M_Frame();
         CHECK(bullet->state == BULLET_FLYING);
@@ -915,19 +944,26 @@ TEST(a_bullet_outside_keeps_counting_after_its_turns_end)
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 10.0f);
     shooter.pos.x = 380.0f;
     shooter.flags = BULLET_FLAG_TURN_TO;
+    shooter.ex_floats[0] = MATH_PI;
+    shooter.ex_floats[1] = 1.0f;
     shooter.ex_ints[0] = 2;
     shooter.ex_ints[1] = 1;
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     M_Frame();
     M_Frame();
     M_Frame();
     CHECK_EQ_INT(bullet->flags, 0);
     CHECK(bullet->state == BULLET_FLYING);
     CHECK_EQ_INT(bullet->out_of_bounds_frames, 3);
-    bullet->pos.x = 100.0f;
-    bullet->velocity = (VEC3) {};
-    M_Frame();
+    // The turn sends it back in, which ends the count.
+    int32_t frames = 3;
+    while (bullet->out_of_bounds_frames != 0 && frames < 0x100) {
+        M_Frame();
+        frames++;
+    }
+    CHECK(bullet->state == BULLET_FLYING);
     CHECK_EQ_INT(bullet->out_of_bounds_frames, 0);
+    CHECK(frames < 0x100);
     M_Teardown();
 }
 
@@ -935,7 +971,7 @@ TEST(a_graze_tests_the_hit_in_the_same_frame)
 {
     M_Setup("graze");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     fake_Player.graze = PLAYER_CONTACT_BOX;
     M_Frame();
     CHECK(bullet->grazed);
@@ -956,7 +992,7 @@ TEST(a_graze_in_a_clear_area_fades_the_bullet_into_a_star)
 {
     M_Setup("graze_clear");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     fake_Player.graze = PLAYER_CONTACT_CLEARED;
     M_Frame();
     CHECK(bullet->state == BULLET_FADING);
@@ -973,7 +1009,7 @@ TEST(a_hit_in_a_clear_area_fades_the_bullet_into_a_star)
 {
     M_Setup("hit_clear");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     fake_Player.graze = PLAYER_CONTACT_BOX;
     fake_Player.hit = PLAYER_CONTACT_CLEARED;
     M_Frame();
@@ -995,7 +1031,7 @@ TEST(a_frozen_game_stops_the_bullets_lasers_and_items)
 {
     M_Setup("frozen");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
-    BULLET *const bullet = M_Fire(&shooter);
+    const BULLET *const bullet = M_Fire(&shooter);
     Item_Spawn((VEC3) { 10.0f, 10.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     BULLET_SHOOTER laser_shooter = shooter;
     laser_shooter.ex_ints[1] = 10;
@@ -1033,7 +1069,7 @@ TEST(a_laser_takes_its_values_from_the_shooter)
     fake_Player.angle_from = 1.0f;
     const BULLET_SHOOTER shooter = M_LaserShooter();
     const LASER *const laser = Bullet_SpawnLaser(&shooter);
-    CHECK(laser == &g_Bullets.lasers[0]);
+    CHECK(laser == &g_Bullets->lasers[0]);
     CHECK(laser->active);
     CHECK(laser->angle == 0.5f + 1.0f);
     CHECK(M_SameVec(fake_Player.angle_from_pos, shooter.pos));
@@ -1075,7 +1111,7 @@ TEST(a_full_laser_pool_returns_a_spare_that_never_runs)
     M_Setup("laser_full");
     const BULLET_SHOOTER shooter = M_LaserShooter();
     for (int32_t i = 0; i < LASER_COUNT; i++) {
-        CHECK(Bullet_SpawnLaser(&shooter) == &g_Bullets.lasers[i]);
+        CHECK(Bullet_SpawnLaser(&shooter) == &g_Bullets->lasers[i]);
     }
     LASER *const spare = Bullet_SpawnLaser(&shooter);
     CHECK(spare != nullptr);
@@ -1290,17 +1326,22 @@ TEST(clear_all_fades_the_bullets_and_ends_the_lasers)
 {
     M_Setup("clear");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
-    BULLET *const flying = M_Fire(&shooter);
-    BULLET *const fading = M_Fire(&shooter);
-    fading->state = BULLET_FADING;
-    fading->timer.current = 7;
+    const BULLET *const fading = M_Fire(&shooter);
+    Bullet_ClearAll();
+    for (int32_t frame = 0; frame < 3; frame++) {
+        M_Frame();
+    }
+    CHECK(fading->state == BULLET_FADING);
+    const int32_t fade_frame = fading->timer.current;
+    CHECK(fade_frame != 0);
+    const BULLET *const flying = M_Fire(&shooter);
     LASER *const laser = M_ClearableLaser();
     LASER *const ending = M_ClearableLaser();
     ending->state = LASER_ENDING;
     Bullet_ClearAll();
     CHECK(flying->state == BULLET_FADING);
     CHECK(fading->state == BULLET_FADING);
-    CHECK_EQ_INT(fading->timer.current, 7);
+    CHECK_EQ_INT(fading->timer.current, fade_frame);
     CHECK_EQ_INT(laser->state, LASER_ENDING);
     CHECK_EQ_INT(laser->timer.current, 0);
     CHECK_EQ_INT(ending->timer.current, 2);
@@ -1313,11 +1354,11 @@ TEST(clear_all_fades_the_bullets_and_ends_the_lasers)
 TEST(clear_all_to_items_turns_bullets_and_lasers_into_stars)
 {
     M_Setup("clear_items");
-    const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
-    BULLET *const flying = M_Fire(&shooter);
-    flying->pos.x = 50.0f;
-    BULLET *const fading = M_Fire(&shooter);
-    fading->state = BULLET_FADING;
+    BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
+    const BULLET *const fading = M_Fire(&shooter);
+    Bullet_ClearAll();
+    shooter.pos.x = 50.0f;
+    const BULLET *const flying = M_Fire(&shooter);
     LASER *const laser = M_ClearableLaser();
     LASER *const ending = M_ClearableLaser();
     ending->state = LASER_ENDING;
@@ -1342,10 +1383,11 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
 {
     M_Setup("bonus");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
-    for (int32_t i = 0; i < 3; i++) {
+    M_Fire(&shooter);
+    Bullet_ClearAll();
+    for (int32_t i = 0; i < 2; i++) {
         M_Fire(&shooter);
     }
-    g_Bullets.bullets[1].state = BULLET_FADING;
     g_GameManager.score.value = 7;
     Bullet_ClearAllWithBonus(2015, false);
     CHECK_EQ_INT(g_GameManager.score.value, 7 + 2000 + 2010 + 2015);
@@ -1359,7 +1401,7 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
     CHECK_EQ_INT(
         g_AsciiText->popups[2].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     for (int32_t i = 0; i < 3; i++) {
-        CHECK(g_Bullets.bullets[i].state == BULLET_FADING);
+        CHECK(g_Bullets->bullets[i].state == BULLET_FADING);
     }
     CHECK_EQ_INT(M_CountItems(), 0);
     M_Teardown();
@@ -1390,8 +1432,8 @@ TEST(clear_all_with_bonus_to_items_drops_a_star_at_each_laser_too)
 {
     M_Setup("bonus_items");
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
-    BULLET *const bullet = M_Fire(&shooter);
-    bullet->state = BULLET_FADING;
+    const BULLET *const bullet = M_Fire(&shooter);
+    Bullet_ClearAll();
     LASER *const laser = M_ClearableLaser();
     Bullet_ClearAllWithBonus(2000, true);
     CHECK(bullet->state == BULLET_FADING);
@@ -1415,25 +1457,210 @@ TEST(bullet_draws_keep_distinct_lifetimes_when_pool_slots_are_reused)
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     g_GameManager.camera.view = Mat4_Identity();
     g_GameManager.camera.projection = Mat4_Identity();
-    const BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 1.0f);
-    BULLET *const first = M_Fire(&shooter);
-    BULLET *const second = M_Fire(&shooter);
+    BULLET_SHOOTER leaving = M_Shooter(0, 0.0f, 10.0f);
+    leaving.pos.x = 380.0f;
+    const BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 10.0f);
+    const BULLET *const first = M_Fire(&leaving);
+    M_Fire(&shooter);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     const float x = GfxRecorder_Quad(1)->vertices[0].position.x;
-    first->state = BULLET_FREE;
-    g_Bullets.next_bullet = 0;
-    CHECK(M_Fire(&shooter) == first);
-    first->pos.x += 10.0f;
-    second->pos.x += 10.0f;
+    // Fills the rest of the pool with leaving bullets, so that the next
+    // spawn takes the first slot again once the frame frees them.
+    leaving.columns = BULLET_COUNT - 2;
+    Bullet_FirePattern(&leaving);
+    M_Frame();
+    CHECK(first->state == BULLET_FREE);
+    BULLET_SHOOTER moved = shooter;
+    moved.pos.x += 10.0f;
+    CHECK(M_Fire(&moved) == first);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK(GfxRecorder_Blend(0.0f, 0)[0].position.x == x + 10.0f);
     CHECK(GfxRecorder_Blend(0.0f, 1)[0].position.x == x);
     GfxRecorder_Stop();
+    M_Teardown();
+}
+
+// Pattern verbs
+
+// Bullet types whose sprites are 8 and 32 high.
+#define M_TYPE_SMALL 0
+#define M_TYPE_LARGE 6
+
+// Fires one flying bullet of type and color at pos, with speed.
+static const BULLET *M_Put(
+    const int16_t type, const int16_t color, const VEC3 pos, const float speed)
+{
+    BULLET_SHOOTER shooter = M_Shooter(type, 0.0f, speed);
+    shooter.pos = pos;
+    shooter.color = color;
+    return M_Fire(&shooter);
+}
+
+TEST(freeze_all_stops_or_scatters_the_shown_bullets)
+{
+    M_Setup("freeze");
+    const VEC3 pos = { 1.0f, 2.0f, 0.0f };
+    const BULLET *const b = M_Put(M_TYPE_SMALL, 0, pos, 2.0f);
+    Bullet_ClearAll();
+    const BULLET *const a = M_Put(M_TYPE_SMALL, 0, pos, 2.0f);
+    CHECK(a->velocity.x != 0.0f);
+    Bullet_FreezeAll(0);
+    CHECK_EQ_INT(a->color, 15);
+    CHECK_EQ_INT(a->sprites.flying.sprite, M_SPRITE + 15);
+    CHECK(a->speed == 0.0f && a->velocity.x == 0.0f);
+    CHECK_EQ_INT(b->color, 0);
+    BULLET_SHOOTER spawning = M_Shooter(M_TYPE_SMALL, 0.0f, 2.0f);
+    spawning.pos = pos;
+    spawning.flags = BULLET_FLAG_SPAWN_1;
+    const BULLET *const c = M_Fire(&spawning);
+    M_Frame();
+    CHECK(c->state == BULLET_SPAWNING_1);
+    CHECK(a->timer.current != 0 && c->timer.current != 0);
+    const BULLET *const shown[] = { a, c };
+    const uint16_t flags[] = { a->flags, c->flags };
+    RNG expected = g_Rng;
+    Bullet_FreezeAll(1);
+    for (int32_t i = 0; i < 2; i++) {
+        const BULLET *const bullet = shown[i];
+        float x;
+        float y;
+        X87_SinCosScale(
+            Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f, &x, &y);
+        CHECK_EQ_INT(bullet->flags, flags[i] | BULLET_FLAG_ACCELERATE);
+        CHECK_EQ_INT(bullet->change.frames, 220);
+        CHECK_EQ_INT(bullet->timer.current, 0);
+        CHECK(bullet->change.accel.x == x && bullet->change.accel.y == y);
+    }
+    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    M_Teardown();
+}
+
+TEST(send_off_large_sends_one_in_four_off_up_to_the_count)
+{
+    for (int32_t round = 0; round < 2; round++) {
+        M_Setup("send_off");
+        const int32_t max = round == 0 ? 14 : 52;
+        const float range = round == 0 ? 2.3561945f : MATH_TWO_PI;
+        const float offset = round == 0 ? MATH_QUARTER_PI : 0.0f;
+        for (int32_t i = 0; i < 300; i++) {
+            const VEC3 pos = { i % 2 == 0 ? 0.0f : 300.0f, 0.0f, 0.0f };
+            M_Put(M_TYPE_LARGE, i == 3 ? 5 : 0, pos, 2.0f);
+        }
+        M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 2.0f);
+        fake_Player.angle_to = 0.5f;
+        RNG expected = g_Rng;
+        Bullet_SendOffLarge(max, range, offset);
+        int32_t count = max;
+        int32_t sent = 0;
+        for (int32_t i = 0; i < 300 && count > 0; i++) {
+            const BULLET *const bullet = &g_Bullets->bullets[i];
+            if (i == 3) {
+                CHECK_EQ_INT(bullet->color, 5);
+                continue;
+            }
+            if (Rng_U16(&expected) % 4 != 0) {
+                CHECK_EQ_INT(bullet->color, 0);
+                continue;
+            }
+            float angle;
+            if (bullet->pos.x > 128.0f) {
+                angle = Rng_F32InRange(&expected, range) + offset;
+            } else {
+                const float turn = Rng_F32InRange(&expected, MATH_TWO_PI);
+                angle = 0.5f + MATH_HALF_PI + turn;
+            }
+            float x;
+            float y;
+            X87_SinCosScale(angle, 2.0f, &x, &y);
+            CHECK_EQ_INT(bullet->color, 5);
+            CHECK(bullet->angle == angle);
+            CHECK(bullet->velocity.x == x && bullet->velocity.y == y);
+            count--;
+            sent++;
+        }
+        CHECK_EQ_INT(sent, max);
+        CHECK_EQ_INT(g_Bullets->bullets[299].color == 5, false);
+        CHECK_EQ_INT(g_Bullets->bullets[300].color, 0);
+        CHECK_EQ_INT(g_Rng.seed, expected.seed);
+        M_Teardown();
+    }
+}
+
+TEST(swirl_and_scatter_start_the_small_stopped_bullets)
+{
+    M_Setup("swirl");
+    M_Put(M_TYPE_SMALL, 0, (VEC3) { 13.0f, 24.0f, 0.0f }, 0.0f);
+    M_Put(M_TYPE_SMALL, 0, (VEC3) { 10.0f, 20.0f, 0.0f }, 0.0f);
+    M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 1.0f);
+    M_Put(M_TYPE_LARGE, 0, (VEC3) {}, 0.0f);
+    M_Frame();
+    CHECK(g_Bullets->bullets[0].timer.current != 0);
+    const float base = 0.25f;
+    Bullet_SwirlStopped((VEC3) { 10.0f, 20.0f, 0.0f }, base);
+    const float dists[2] = { X87_Sqrt(9.0f + 16.0f), 0.0f };
+    for (int32_t i = 0; i < 2; i++) {
+        const BULLET *const bullet = &g_Bullets->bullets[i];
+        float x;
+        float y;
+        X87_SinCosScale(dists[i] * MATH_PI / 256.0f + base, 0.01f, &x, &y);
+        CHECK(bullet->change.accel.x == x && bullet->change.accel.y == y);
+        CHECK_EQ_INT(bullet->flags, BULLET_FLAG_ACCELERATE);
+        CHECK_EQ_INT(bullet->color, 2);
+        CHECK(bullet->speed == 0.01f);
+        CHECK_EQ_INT(bullet->change.frames, 120);
+        CHECK_EQ_INT(bullet->timer.current, 0);
+    }
+    CHECK_EQ_INT(g_Bullets->bullets[2].flags, 0);
+    CHECK_EQ_INT(g_Bullets->bullets[3].flags, 0);
+    M_Teardown();
+    M_Setup("scatter");
+    M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 0.0f);
+    for (int32_t i = 1; i < 4; i++) {
+        M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 1.0f);
+    }
+    M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 0.0f);
+    RNG expected = g_Rng;
+    Bullet_ScatterStopped();
+    for (int32_t i = 0; i < 5; i += 4) {
+        float x;
+        float y;
+        X87_SinCosScale(
+            Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f, &x, &y);
+        CHECK(g_Bullets->bullets[i].change.accel.x == x);
+        CHECK(g_Bullets->bullets[i].change.accel.y == y);
+    }
+    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    M_Teardown();
+}
+
+TEST(burst_around_large_bends_the_small_ones)
+{
+    M_Setup("burst");
+    M_Put(M_TYPE_LARGE, 0, (VEC3) { 100.0f, 100.0f, 0.0f }, 1.0f);
+    M_Put(M_TYPE_SMALL, 3, (VEC3) { 110.0f, 130.0f, 0.0f }, 0.0f);
+    M_Put(M_TYPE_SMALL, 0, (VEC3) { 300.0f, 300.0f, 0.0f }, 0.0f);
+    const RNG expected = g_Rng;
+    CHECK_EQ_INT(Bullet_BurstAroundLarge((VEC3) {}), 1);
+    const float large = X87_Atan2(100.0f, 100.0f);
+    const float angle = (X87_Atan2(130.0f, 110.0f) - large) * 2.2f + large;
+    float x;
+    float y;
+    X87_SinCosScale(angle, 0.01f, &x, &y);
+    const BULLET *const near = &g_Bullets->bullets[1];
+    CHECK(near->angle == angle);
+    CHECK(near->change.accel.x == x && near->change.accel.y == y);
+    CHECK_EQ_INT(near->flags, BULLET_FLAG_ACCELERATE);
+    CHECK_EQ_INT(near->color, 4);
+    CHECK_EQ_INT(near->sprites.flying.sprite, M_SPRITE + 4);
+    CHECK(near->speed == 0.01f);
+    CHECK_EQ_INT(near->change.frames, 120);
+    CHECK_EQ_INT(g_Bullets->bullets[2].flags, 0);
+    CHECK_EQ_INT(g_Rng.seed, expected.seed);
     M_Teardown();
 }
