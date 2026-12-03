@@ -38,8 +38,4 @@ int32_t GfxTexture_GetHeight(const GFX_TEXTURE *texture);
 // contents.
 void GfxTexture_Upload(GFX_TEXTURE *texture, GFX_RECT rect, const IMAGE *image);
 
-// Copies source of the logical screen, as drawn so far in this tick, to
-// x, y of an RGBA texture.
-void GfxTexture_CopyFromScreen(
-    GFX_TEXTURE *texture, GFX_RECT source, int32_t x, int32_t y);
 void GfxTexture_Free(GFX_TEXTURE *texture);

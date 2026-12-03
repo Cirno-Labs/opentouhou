@@ -71,12 +71,6 @@ static void M_UploadTexture(
     }
 }
 
-static void M_CopyFromScreen(
-    void *const handle, const GFX_RECT source, const int32_t x, const int32_t y)
-{
-    m_Copies++;
-}
-
 static void M_FreeTexture(void *const handle)
 {
 }
@@ -149,7 +143,6 @@ static const GFX_BACKEND m_Backend = {
     .shutdown = M_Shutdown,
     .create_texture = M_CreateTexture,
     .upload_texture = M_UploadTexture,
-    .copy_from_screen = M_CopyFromScreen,
     .free_texture = M_FreeTexture,
     .begin_pass = M_BeginPass,
     .draw = M_Draw,
