@@ -7,6 +7,20 @@
 
 #include <string.h>
 
+static const MATH16_VECTOR m_ShakeOffsets[] = {
+    { 2, -3 }, { -4, 4 }, { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 },
+};
+
+static size_t M_UndoShift(const size_t pixel, const int16_t x, const int16_t y)
+{
+    const uint32_t source =
+        (uint32_t)((int32_t)pixel - y * VIDEO_WIDTH - x) % VIDEO_PAGE_SIZE;
+    return source < VIDEO_VISIBLE_SIZE && source % VIDEO_WIDTH >= 32
+            && source % VIDEO_WIDTH < 416
+        ? source
+        : pixel;
+}
+
 TEST(circles_divide_toward_zero_and_wait_for_removal)
 {
     Effects_Init();
@@ -100,41 +114,41 @@ TEST(shake_orders_axes_and_preserves_vacated_strips_pages_and_tram)
     uint8_t *const original = Mem_Alloc(VIDEO_PAGE_SIZE);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         original[i] = (i / 640 * 7 + i % 640 * 3) & 15;
-        Video_WritePixel(i, 0, original[i]);
     }
-    Video_ScrollUp(399);
-    Effects_SetShakeOffset((MATH16_VECTOR) { 2, -3 });
-    Effects_ApplyShake(0);
-    for (size_t y = 0; y < 400; y++) {
-        for (size_t x = 0; x < 640; x++) {
-            size_t sx = x;
-            size_t sy = y;
-            if (x >= 32 && x < 416) {
-                if (y < 397) {
-                    sy += 3;
-                }
-                if (x >= 34) {
-                    sx -= 2;
+    for (uint8_t page = 0; page < 2; page++) {
+        for (size_t offset = 0; offset < ARRAY_SIZE(m_ShakeOffsets); offset++) {
+            for (uint8_t target = 0; target < 2; target++) {
+                Video_AccessPage(target);
+                for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+                    Video_WritePixel(i, 0, target == page ? original[i] : 0);
                 }
             }
-            CHECK_EQ_INT(
-                g_Video->pages[0][y * 640 + x], original[sy * 640 + sx]);
-            CHECK_EQ_INT(g_Video->pages[1][y * 640 + x], 0);
+            Video_AccessPage(page);
+            Video_ShowPage(page ^ 1);
+            Video_ScrollUp(399);
+            Effects_Init();
+            const MATH16_VECTOR shake = m_ShakeOffsets[offset];
+            Effects_SetShakeOffset(shake);
+            Effects_ApplyShake(0);
+            for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+                size_t source = M_UndoShift(i, 0, shake.y);
+                source = M_UndoShift(source, shake.x, 0);
+                CHECK_EQ_INT(g_Video->pages[page][i], original[source]);
+                CHECK_EQ_INT(g_Video->pages[page ^ 1][i], 0);
+            }
+            CHECK_EQ_INT(g_Video->drawing_page, page);
+            CHECK_EQ_INT(g_Video->visible_page, page ^ 1);
+            CHECK_EQ_INT(g_Video->scroll, 399);
+            CHECK(memcmp(g_Text, &text, sizeof(text)) == 0);
+            CHECK_EQ_INT(g_Effects->shake.x, 0);
+            CHECK_EQ_INT(g_Effects->shake.y, 0);
+            CHECK_EQ_INT(g_Effects->redraw_time, 1);
+            const uint8_t pixel = g_Video->pages[page][100 * 640 + 100];
+            Effects_ApplyShake(1);
+            CHECK_EQ_INT(g_Video->pages[page][100 * 640 + 100], pixel);
+            CHECK_EQ_INT(g_Effects->redraw_time, 0);
         }
     }
-    CHECK(
-        memcmp(
-            g_Video->pages[0] + VIDEO_VISIBLE_SIZE,
-            original + VIDEO_VISIBLE_SIZE, VIDEO_PAGE_SIZE - VIDEO_VISIBLE_SIZE)
-        == 0);
-    CHECK(memcmp(g_Text, &text, sizeof(text)) == 0);
-    CHECK_EQ_INT(g_Effects->shake.x, 0);
-    CHECK_EQ_INT(g_Effects->shake.y, 0);
-    CHECK_EQ_INT(g_Effects->redraw_time, 1);
-    const uint8_t pixel = g_Video->pages[0][100 * 640 + 100];
-    Effects_ApplyShake(1);
-    CHECK_EQ_INT(g_Video->pages[0][100 * 640 + 100], pixel);
-    CHECK_EQ_INT(g_Effects->redraw_time, 0);
     Effects_StartShake(-32768);
     Effects_ApplyShake(2);
     CHECK_EQ_INT(g_Effects->shake_time, 32767);
