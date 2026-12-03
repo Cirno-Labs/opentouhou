@@ -6,7 +6,7 @@
 #include "core/args.h"
 #include "core/base/arena.h"
 #include "core/base/array.h"
-#include "core/image/pixels.h"
+#include "core/image.h"
 #include "core/vfs/types.h"
 
 // Defines what every backend shares: the command line of its program,

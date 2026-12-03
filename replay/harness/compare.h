@@ -3,7 +3,7 @@
 #include "replay/harness/state.h"
 
 #include "core/base/arena.h"
-#include "core/image/pixels.h"
+#include "core/image.h"
 
 // Compares a run's state rows with a case's, and its screenshots with
 // those of another run.

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/base/result.h"
-#include "core/image/pixels.h"
+#include "core/image.h"
 
 #include <windows.h>
 #include <d3d8.h>

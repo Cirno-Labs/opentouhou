@@ -4,8 +4,7 @@
 #include "tests/test_dir.h"
 
 #include "core/base/memory.h"
-#include "core/image/decode.h"
-#include "core/image/encode.h"
+#include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"

@@ -3,24 +3,38 @@
 
 Takes the paths of C files. A module split into a directory for size keeps
 one public header named after it (th06/anm.h) that includes the directory's
-own headers, and code outside the directory includes only that header.
-SPLIT lists the directories that are split modules; a directory of separate
-modules, such as screens/, has no umbrella and is not listed.
+own headers, and code outside the directory includes only that header. A
+directory is a split module when that header exists and every function its
+headers declare carries the directory's prefix (anm/ declares only Anm_*); a
+directory of separate modules, such as core/base/ or screens/, declares
+several prefixes and is not checked.
 """
 
+import functools
+import pathlib
 import re
 import sys
 
-SPLIT = (
-    "th06/anm",
-    "th06/ecl",
-    "th06/gui",
-    "th07/anm",
-    "th07/ecl",
-    "th07/gui",
-    "th07/player",
-)
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
+DECLARED = re.compile(r"^\w[\w\s\*]*?\b([A-Z][A-Za-z0-9]*)_[A-Za-z0-9]+\s*\(", re.M)
+
+
+def prefix(directory: str) -> str:
+    """Return the prefix a module named after directory exports."""
+    name = directory.rsplit("/", 1)[-1]
+    return "".join(part.capitalize() for part in name.split("_"))
+
+
+@functools.cache
+def is_split(directory: str) -> bool:
+    """Return whether src/directory is one module split for size."""
+    root = pathlib.Path("src", directory)
+    if not root.is_dir() or not root.with_suffix(".h").is_file():
+        return False
+    prefixes = set()
+    for header in root.glob("*.h"):
+        prefixes |= set(DECLARED.findall(header.read_text(encoding="utf-8")))
+    return prefixes == {prefix(directory)}
 
 
 def errors(path: str, lines: list[str]) -> list[tuple[int, str]]:
@@ -29,12 +43,12 @@ def errors(path: str, lines: list[str]) -> list[tuple[int, str]]:
     found = []
     for index, line in enumerate(lines):
         match = INCLUDE.match(line)
-        if not match:
+        if not match or "/" not in match.group(1):
             continue
-        for directory in SPLIT:
-            inside = path.startswith((f"src/{directory}/", f"src/{directory}.h"))
-            if match.group(1).startswith(f"{directory}/") and not inside:
-                found.append((index, directory))
+        directory = match.group(1).rsplit("/", 1)[0]
+        inside = path.startswith((f"src/{directory}/", f"src/{directory}.h"))
+        if not inside and is_split(directory):
+            found.append((index, directory))
     return found
 
 
