@@ -470,3 +470,27 @@ TEST(packed_tiny_packets_overwrite_colors_and_retain_raw_mask_reads)
     CHECK_EQ_INT(M_Pixel(15, 399), 3);
     Video_Shutdown();
 }
+
+TEST(gather_point_keeps_all_eight_rows_in_one_color_and_rolls)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    for (int16_t shift = 0; shift < 16; shift++) {
+        Video_Clear();
+        Draw_GatherPoint(32 + shift, 396, 0x1d);
+        const uint8_t *const rows = Patterns_GetPellet(false);
+        for (size_t y = 0; y < 8; y++) {
+            for (size_t x = 0; x < 8; x++) {
+                CHECK_EQ_INT(
+                    g_Video->pages[1][((396 + y) % 400) * 640 + 32 + shift + x],
+                    (rows[y] & (0x80u >> x)) != 0 ? 13 : 0);
+            }
+        }
+        CHECK_EQ_INT(g_Video->pages[1][396 * 640 + 31 + shift], 0);
+        CHECK_EQ_INT(g_Video->pages[1][3 * 640 + 40 + shift], 0);
+        CHECK_EQ_INT(g_Video->pages[0][396 * 640 + 35 + shift], 0);
+    }
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    Video_Shutdown();
+}
