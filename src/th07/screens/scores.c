@@ -1247,15 +1247,13 @@ static void M_DrawSpellCards(M_SCREEN *const screen, VEC3 pos)
                     card->attempts[shot]);
             }
             Ascii_SetColor(COLOR_ARGB(0xff, 0xa0, 0x80, 0x90));
-            g_AsciiText.scale_x = 0.8f;
-            g_AsciiText.scale_y = 0.8f;
+            Ascii_SetScale(0.8f, 0.8f);
             if (card->attempts[shot] != 0) {
                 Ascii_AddFormat(
                     (VEC3) { pos.x + 424.0f, pos.y - 13.0f, pos.z },
                     g_Strings[STRING_MAX_BONUS], card->max_bonus[shot]);
             }
-            g_AsciiText.scale_x = 1.0f;
-            g_AsciiText.scale_y = 1.0f;
+            Ascii_SetScale(1.0f, 1.0f);
         }
         if (!screen->spell_rows_sliding) {
             pos.y += 33.0f;
@@ -1286,13 +1284,11 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
                 } else {
                     scale = 2.0f - 0.8f * (float)(screen->frame % 32) / 32.0f;
                 }
-                g_AsciiText.scale_x = scale;
-                g_AsciiText.scale_y = scale;
+                Ascii_SetScale(scale, scale);
                 shift = -(scale - 1.0f) * 8.0f;
             } else {
                 Ascii_SetColor(COLOR_ARGB(0xc0, 0xc0, 0xc0, 0xc0));
-                g_AsciiText.scale_x = 1.0f;
-                g_AsciiText.scale_y = 1.0f;
+                Ascii_SetScale(1.0f, 1.0f);
             }
             char glyph[2] = { m_NameAlphabet[index], 0 };
             if (row == 5 && column == 14) {
@@ -1414,8 +1410,7 @@ static CHAIN_STATUS M_DrawScreen(void *const arg)
         || screen->state == M_STATE_REPLAY_NAME) {
         M_DrawAlphabet(screen);
     }
-    g_AsciiText.scale_x = 1.0f;
-    g_AsciiText.scale_y = 1.0f;
+    Ascii_SetScale(1.0f, 1.0f);
     if (screen->state >= M_STATE_REPLAY_PROMPT
         && screen->state <= M_STATE_REPLAY_OVERWRITE) {
         M_DrawSlots(screen);

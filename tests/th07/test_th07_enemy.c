@@ -148,7 +148,7 @@ static void M_SetUp(const char *const case_name)
     g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     g_Player.aim_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     memset(&g_Gui, 0, sizeof(g_Gui));
-    memset(&g_AsciiText, 0, sizeof(g_AsciiText));
+    memset(&fake_Ascii.state, 0, sizeof(fake_Ascii.state));
     g_GameSpeed = 1.0f;
     M_ResetCalls();
     CHECK(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));
@@ -197,8 +197,8 @@ TEST(register_loads_the_stage_sprites_and_draws_the_drops)
     const uint16_t index = Rng_U16InRange(&rng, 8);
     CHECK_EQ_INT(g_Enemies.drops.counter, counter);
     CHECK_EQ_INT(g_Enemies.drops.index, index);
-    CHECK(g_AsciiText.boss_markers[3].pos.x == -999.0f);
-    CHECK(g_AsciiText.boss_markers[0].pos.y == -999.0f);
+    CHECK(g_AsciiText->boss_markers[3].pos.x == -999.0f);
+    CHECK(g_AsciiText->boss_markers[0].pos.y == -999.0f);
     M_TearDown();
 }
 

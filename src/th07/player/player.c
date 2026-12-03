@@ -835,7 +835,7 @@ static void M_ResetTargets(void)
     player->homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     player->aim_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     player->target_found = false;
-    const int16_t interrupt = g_AsciiText.summary_interrupt;
+    const int16_t interrupt = g_AsciiText->summary_interrupt;
     if (player->pos.y >= 400.0f) {
         if (interrupt != 2 && player->pos.x < 160.0f) {
             Ascii_SetSummaryInterrupt(2);
@@ -978,7 +978,7 @@ static RESULT M_Added(void *const arg)
         Ascii_SetSummaryInterrupt(1);
     }
     for (int32_t i = 0; i < M_BOSS_MARKERS; i++) {
-        g_AsciiText.boss_markers[i].pending_interrupt = 2;
+        Ascii_InterruptBossMarker(i, 2);
     }
     const int32_t full = g_GameManager.cherry.offset + M_BORDER_PLUS;
     if (g_GameManager.cherry.plus >= full) {
@@ -994,7 +994,7 @@ static void M_Deleted(void *const arg)
         Anm_Free(M_ANM_SLOT);
         Ascii_SetSummaryInterrupt(99);
         for (int32_t i = 0; i < M_BOSS_MARKERS; i++) {
-            g_AsciiText.boss_markers[i].pending_interrupt = 99;
+            Ascii_InterruptBossMarker(i, 99);
         }
     }
     Player_FreeShotType(&g_Player.shot_type);

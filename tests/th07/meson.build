@@ -167,7 +167,7 @@ th07_tests = {
     },
     'th07/screens/pause': {
       'part': 'th07_pause',
-      'sources': th07_data,
+      'sources': th07_data + ['fakes/ascii.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/sound': {

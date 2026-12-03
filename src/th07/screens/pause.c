@@ -177,7 +177,7 @@ static bool M_OpenPause(PAUSE_MENU *const menu)
     }
     menu->state++;
     menu->state_frames = 0;
-    if (g_AsciiText.capture_background
+    if (g_AsciiText->capture_background
         && !M_StartBackground(&menu->background)) {
         menu->state = M_PAUSE_OPEN;
         return false;
@@ -370,7 +370,7 @@ void Pause_Update(PAUSE_MENU *const menu)
     for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         Anm_Step(&menu->sprites[i]);
     }
-    if (g_AsciiText.capture_background) {
+    if (g_AsciiText->capture_background) {
         Anm_Step(&menu->background);
     }
     menu->state_frames++;
@@ -384,7 +384,7 @@ void Pause_DrawPauseMenu(PAUSE_MENU *const menu)
     M_SetViewport();
     ANM_DRAW draw = GameManager_PlayAreaDraw();
     draw.part = PAUSE_SPRITE_COUNT;
-    if (g_AsciiText.capture_background && menu->state != M_PAUSE_OPEN) {
+    if (g_AsciiText->capture_background && menu->state != M_PAUSE_OPEN) {
         ANM_VM background = menu->background;
         background.z_write_off = true;
         Anm_DrawUnrotated(&background, &draw);
@@ -465,7 +465,7 @@ static M_OPEN M_OpenContinue(PAUSE_CONTINUE_MENU *const menu)
             g_GameManager.run.max_continues + 0x106
                 - g_GameManager.stats.continues_used);
         counter->pending_interrupt = 1;
-        if (g_AsciiText.capture_background
+        if (g_AsciiText->capture_background
             && !M_StartBackground(&menu->background)) {
             menu->state = M_CONTINUE_OPEN;
             return M_OPEN_WAIT;
@@ -565,7 +565,7 @@ void Pause_UpdateContinueMenu(PAUSE_CONTINUE_MENU *const menu)
     for (int32_t i = 0; i < M_CONTINUE_SPRITE_COUNT; i++) {
         Anm_Step(&menu->sprites[i]);
     }
-    if (g_AsciiText.capture_background) {
+    if (g_AsciiText->capture_background) {
         Anm_Step(&menu->background);
     }
     menu->state_frames++;
@@ -579,7 +579,7 @@ void Pause_DrawContinueMenu(PAUSE_CONTINUE_MENU *const menu)
     M_SetViewport();
     ANM_DRAW draw = GameManager_PlayAreaDraw();
     draw.part = PAUSE_CONTINUE_SPRITE_COUNT;
-    if (g_AsciiText.capture_background
+    if (g_AsciiText->capture_background
         && (menu->state != M_CONTINUE_OPEN || menu->state_frames > 2)) {
         Anm_DrawUnrotated(&menu->background, &draw);
     }

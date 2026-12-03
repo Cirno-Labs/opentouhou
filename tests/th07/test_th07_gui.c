@@ -196,9 +196,9 @@ static int32_t M_FindFill(const float x0, const float y0)
 // Returns the queued text that is text, or nullptr.
 static const ASCII_STRING *M_FindString(const char *const text)
 {
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        if (strcmp(g_AsciiText.strings[i].text, text) == 0) {
-            return &g_AsciiText.strings[i];
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        if (strcmp(g_AsciiText->strings[i].text, text) == 0) {
+            return &g_AsciiText->strings[i];
         }
     }
     return nullptr;
@@ -207,7 +207,7 @@ static const ASCII_STRING *M_FindString(const char *const text)
 static int32_t M_StringIndex(const char *const text)
 {
     const ASCII_STRING *const string = M_FindString(text);
-    return string == nullptr ? -1 : (int32_t)(string - g_AsciiText.strings);
+    return string == nullptr ? -1 : (int32_t)(string - g_AsciiText->strings);
 }
 
 // Runs frames until the boss bar shows; returns how many it took.
@@ -554,7 +554,7 @@ TEST(each_notice_draws_its_text)
     text = M_FindString("Supernatural Border!!");
     CHECK(text != nullptr);
     CHECK(text->scale_y == 0.9f);
-    CHECK(g_AsciiText.glyph_width == 14);
+    CHECK(g_AsciiText->glyph_width == 14);
     Gui_ShowBorderBonusPopup(1234);
     M_Draw();
     CHECK(M_FindString("Border Bonus    1234") != nullptr);

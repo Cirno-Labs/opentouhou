@@ -16,7 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
-ASCII_TEXT g_AsciiText;
+static ASCII_TEXT m_AsciiText;
+const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
@@ -27,8 +28,8 @@ static void M_AddPopup(
     const uint32_t color)
 {
     popup->active = true;
-    Anm_RenewPresentation(&g_AsciiText.digit);
-    popup->presentation_generation = g_AsciiText.digit.presentation_generation;
+    Anm_RenewPresentation(&m_AsciiText.digit);
+    popup->presentation_generation = m_AsciiText.digit.presentation_generation;
     uint8_t count = 0;
     if (value >= 0) {
         while (value != 0) {
@@ -386,15 +387,13 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 
 static RESULT M_Added(void *const arg)
 {
-    const bool capture_background = g_AsciiText.capture_background;
-    const bool highlight_font = g_AsciiText.highlight_font;
-    memset(&g_AsciiText, 0, sizeof(g_AsciiText));
-    g_AsciiText.capture_background = capture_background;
-    g_AsciiText.highlight_font = highlight_font;
+    const bool capture_background = m_AsciiText.capture_background;
+    memset(&m_AsciiText, 0, sizeof(m_AsciiText));
+    m_AsciiText.capture_background = capture_background;
     MUST(Anm_Load(1, "data/ascii.anm", 0));
     MUST(Anm_Load(4, "data/capture.anm", 0x724));
     Ascii_Reset();
-    M_StartScripts(&g_AsciiText);
+    M_StartScripts(&m_AsciiText);
     return OK;
 }
 
@@ -404,16 +403,16 @@ static void M_Deleted(void *const arg)
     Anm_Free(2);
     Anm_Free(4);
     Anm_Free(3);
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        Mem_Free(g_AsciiText.strings[i].text);
-        g_AsciiText.strings[i].text = nullptr;
+    for (int32_t i = 0; i < m_AsciiText.string_count; i++) {
+        Mem_Free(m_AsciiText.strings[i].text);
+        m_AsciiText.strings[i].text = nullptr;
     }
-    g_AsciiText.string_count = 0;
+    m_AsciiText.string_count = 0;
 }
 
 void Ascii_Reset(void)
 {
-    ASCII_TEXT *const text = &g_AsciiText;
+    ASCII_TEXT *const text = &m_AsciiText;
     for (int32_t i = 0; i < text->string_count; i++) {
         Mem_Free(text->strings[i].text);
     }
@@ -448,44 +447,79 @@ void Ascii_Reset(void)
 void Ascii_SetFrameRate(const float rate)
 {
     snprintf(
-        g_AsciiText.frame_rate, sizeof(g_AsciiText.frame_rate), "%.02ffps",
+        m_AsciiText.frame_rate, sizeof(m_AsciiText.frame_rate), "%.02ffps",
         (double)rate);
     snprintf(
-        g_AsciiText.replay_rate, sizeof(g_AsciiText.replay_rate), "%2d",
+        m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
         (int)g_GameManager.mode.replay_fps);
 }
 
 void Ascii_SetColor(const uint32_t color)
 {
-    g_AsciiText.color = color;
+    m_AsciiText.color = color;
 }
 
 void Ascii_SetHighlight(const bool highlight)
 {
-    g_AsciiText.highlight = highlight;
+    m_AsciiText.highlight = highlight;
 }
 
 void Ascii_SetSummaryInterrupt(const int16_t interrupt)
 {
-    g_AsciiText.summary.pending_interrupt = interrupt;
-    g_AsciiText.summary_interrupt = interrupt;
+    m_AsciiText.summary.pending_interrupt = interrupt;
+    m_AsciiText.summary_interrupt = interrupt;
+}
+
+void Ascii_SetScale(const float x, const float y)
+{
+    m_AsciiText.scale_x = x;
+    m_AsciiText.scale_y = y;
+}
+
+void Ascii_SetGlyphWidth(const int32_t width)
+{
+    m_AsciiText.glyph_width = width;
+}
+
+void Ascii_SetInArena(const bool in_arena)
+{
+    m_AsciiText.in_arena = in_arena;
+}
+
+void Ascii_HideFrameRate(const bool hide)
+{
+    m_AsciiText.hide_frame_rate = hide;
+}
+
+void Ascii_MoveBossMarker(const int32_t index, const VEC3 pos)
+{
+    m_AsciiText.boss_markers[index].pos = pos;
+}
+
+void Ascii_ColorBossMarker(const int32_t index, const bool blue)
+{
+    m_AsciiText.boss_marker_blue[index] = blue;
+}
+
+void Ascii_InterruptBossMarker(const int32_t index, const int16_t interrupt)
+{
+    m_AsciiText.boss_markers[index].pending_interrupt = interrupt;
 }
 
 void Ascii_AddString(const VEC3 pos, const char *const text)
 {
-    if (g_AsciiText.string_count >= ASCII_STRING_COUNT) {
+    if (m_AsciiText.string_count >= ASCII_STRING_COUNT) {
         return;
     }
     ASCII_STRING *const string =
-        &g_AsciiText.strings[g_AsciiText.string_count++];
+        &m_AsciiText.strings[m_AsciiText.string_count++];
     *string = (ASCII_STRING) {
         .text = Str_Dup(text),
         .pos = pos,
-        .color = g_AsciiText.color,
-        .scale_x = g_AsciiText.scale_x,
-        .scale_y = g_AsciiText.scale_y,
-        .in_arena = g_AsciiText.in_arena,
-        .highlight = g_AsciiText.highlight_font && g_AsciiText.highlight,
+        .color = m_AsciiText.color,
+        .scale_x = m_AsciiText.scale_x,
+        .scale_y = m_AsciiText.scale_y,
+        .in_arena = m_AsciiText.in_arena,
     };
 }
 
@@ -501,35 +535,35 @@ void Ascii_AddFormat(const VEC3 pos, const char *const format, ...)
 
 void Ascii_AddPopup(const VEC3 pos, const int32_t value, const uint32_t color)
 {
-    if (g_AsciiText.next_popup >= ASCII_NORMAL_POPUP_COUNT) {
-        g_AsciiText.next_popup = 0;
+    if (m_AsciiText.next_popup >= ASCII_NORMAL_POPUP_COUNT) {
+        m_AsciiText.next_popup = 0;
     }
-    M_AddPopup(&g_AsciiText.popups[g_AsciiText.next_popup], pos, value, color);
-    g_AsciiText.next_popup++;
+    M_AddPopup(&m_AsciiText.popups[m_AsciiText.next_popup], pos, value, color);
+    m_AsciiText.next_popup++;
 }
 
 void Ascii_AddPopup2(const VEC3 pos, const int32_t value, const uint32_t color)
 {
-    if (g_AsciiText.next_popup2
+    if (m_AsciiText.next_popup2
         >= ASCII_POPUP_COUNT - ASCII_NORMAL_POPUP_COUNT) {
-        g_AsciiText.next_popup2 = 0;
+        m_AsciiText.next_popup2 = 0;
     }
     M_AddPopup(
-        &g_AsciiText.popups[ASCII_NORMAL_POPUP_COUNT + g_AsciiText.next_popup2],
+        &m_AsciiText.popups[ASCII_NORMAL_POPUP_COUNT + m_AsciiText.next_popup2],
         pos, value, color);
-    g_AsciiText.next_popup2++;
+    m_AsciiText.next_popup2++;
 }
 
 RESULT Ascii_Register(void)
 {
-    g_AsciiText.hide_frame_rate = false;
-    Chain_InitElem(&m_CalcElem, M_Update, &g_AsciiText);
+    m_AsciiText.hide_frame_rate = false;
+    Chain_InitElem(&m_CalcElem, M_Update, &m_AsciiText);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     MUST(Chain_AddCalc(&m_CalcElem, 1));
-    Chain_InitElem(&m_DrawElem, M_Draw, &g_AsciiText);
+    Chain_InitElem(&m_DrawElem, M_Draw, &m_AsciiText);
     MUST(Chain_AddDraw(&m_DrawElem, 16));
-    Chain_InitElem(&m_DrawElem2, M_Draw2, &g_AsciiText);
+    Chain_InitElem(&m_DrawElem2, M_Draw2, &m_AsciiText);
     return Chain_AddDraw(&m_DrawElem2, 11);
 }
 

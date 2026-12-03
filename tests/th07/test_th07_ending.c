@@ -210,11 +210,11 @@ TEST(the_clear_records_c_with_and_without_continues)
     g_GameManager.run.shot_index = 3;
     g_GameManager.run.difficulty = 2;
     CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
-    CHECK(g_AsciiText.hide_frame_rate);
+    CHECK(g_AsciiText->hide_frame_rate);
     CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[2], 'c');
     CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[2], 'c');
     Chain_Shutdown();
-    CHECK(!g_AsciiText.hide_frame_rate);
+    CHECK(!g_AsciiText->hide_frame_rate);
     Chain_Init();
     g_GameManager.stats.continues_used = 1;
     g_GameManager.run.difficulty = 3;

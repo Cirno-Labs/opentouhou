@@ -1538,12 +1538,12 @@ TEST(boss_slot_sets_the_boss_bar_and_its_marker)
     CHECK_EQ_INT(m_Enemy.boss_index, 2);
     CHECK(g_Gui.boss.present);
     CHECK(g_Gui.boss.health == 1.0f);
-    CHECK_EQ_INT(g_AsciiText.boss_markers[2].pending_interrupt, 1);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 1);
     M_Frames(1);
     CHECK(g_Enemies.bosses[2] == nullptr);
     CHECK(!m_Enemy.flags.boss);
     CHECK(!g_Gui.boss.present);
-    CHECK_EQ_INT(g_AsciiText.boss_markers[2].pending_interrupt, 2);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 2);
     M_TearDown();
 }
 
@@ -1557,7 +1557,7 @@ TEST(boss_slot_past_the_markers_keeps_them_and_the_bar)
     M_Frames(1);
     CHECK(g_Enemies.bosses[5] == &m_Enemy);
     for (int32_t i = 0; i < ASCII_BOSS_MARKER_COUNT; i++) {
-        CHECK_EQ_INT(g_AsciiText.boss_markers[i].pending_interrupt, 0);
+        CHECK_EQ_INT(g_AsciiText->boss_markers[i].pending_interrupt, 0);
     }
     M_Frames(1);
     CHECK(g_Enemies.bosses[5] == nullptr);

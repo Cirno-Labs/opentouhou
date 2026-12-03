@@ -69,11 +69,9 @@ typedef struct {
     // Enables the menu background scripts when framebuffer capture is
     // available.
     bool capture_background;
-    // Enables the alternate font for highlighted strings.
-    bool highlight_font;
 } ASCII_TEXT;
 
-extern ASCII_TEXT g_AsciiText;
+extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 16 and 11.
 // Loads the ASCII font and the capture sprites, then initializes the state
@@ -85,8 +83,8 @@ RESULT Ascii_Register(void);
 void Ascii_Remove(void);
 
 // Clears strings, menus and popups, then resets the drawing style and glyphs.
-// Keeps the summary, boss markers, demo icon, capture_background and
-// highlight_font, and sends summary_interrupt to the summary again.
+// Keeps the summary, boss markers, demo icon and capture_background, and
+// sends summary_interrupt to the summary again.
 void Ascii_Reset(void);
 
 // Updates the frame rate shown at the bottom of the screen.
@@ -111,3 +109,21 @@ void Ascii_AddPopup2(VEC3 pos, int32_t value, uint32_t color);
 
 // Sends interrupt to the summary and keeps it in summary_interrupt.
 void Ascii_SetSummaryInterrupt(int16_t interrupt);
+
+// Scales the strings queued next.
+void Ascii_SetScale(float x, float y);
+
+// Advances the strings queued next by width pixels a glyph at scale 1.
+void Ascii_SetGlyphWidth(int32_t width);
+
+// Draws the strings queued next inside the play area.
+void Ascii_SetInArena(bool in_arena);
+
+void Ascii_HideFrameRate(bool hide);
+
+void Ascii_MoveBossMarker(int32_t index, VEC3 pos);
+
+// Draws boss marker index in blue or in its first color.
+void Ascii_ColorBossMarker(int32_t index, bool blue);
+
+void Ascii_InterruptBossMarker(int32_t index, int16_t interrupt);

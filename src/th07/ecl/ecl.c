@@ -556,7 +556,7 @@ static void M_SetBossMarker(const int32_t index, const int16_t interrupt)
     // The original also writes the markers of bosses 4 to 7, past its
     // four.
     if (index < ASCII_BOSS_MARKER_COUNT) {
-        g_AsciiText.boss_markers[index].pending_interrupt = interrupt;
+        Ascii_InterruptBossMarker(index, interrupt);
     }
 }
 
