@@ -1,4 +1,4 @@
-// Implements th06/gui/state.h: answers the message queries from fake_Gui,
+// Implements th06/gui/gui.h: answers the message queries from fake_Gui,
 // records what it is asked to show there and draws nothing.
 #include "th06/gui.h"
 

@@ -1,6 +1,7 @@
+#include "th06/gui/text_image.h"
+
 #include "th06/anm.h"
 #include "th06/files.h"
-#include "th06/gui/private.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -179,7 +180,7 @@ static void M_CommitAll(void)
     }
 }
 
-void GuiTextImage_Load(void)
+void Gui_LoadTextImages(void)
 {
     if (!Translation_HasBaseTsa()) {
         return;
@@ -192,7 +193,7 @@ void GuiTextImage_Load(void)
     }
 }
 
-void GuiTextImage_Release(void)
+void Gui_ReleaseTextImages(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Slots); i++) {
         M_SLOT *const slot = &m_Slots[i];
@@ -204,7 +205,7 @@ void GuiTextImage_Release(void)
     }
 }
 
-void GuiTextImage_ShowStage(const int32_t stage)
+void Gui_ShowStageImages(const int32_t stage)
 {
     M_GetSlot(M_STAGE_TITLE)->shown_row = stage - 1;
     M_GetSlot(M_SONG_TITLE)->shown_row = (stage - 1) * 2;
@@ -213,19 +214,19 @@ void GuiTextImage_ShowStage(const int32_t stage)
     M_CommitAll();
 }
 
-void GuiTextImage_ShowBossSong(const int32_t stage)
+void Gui_ShowBossSongImage(const int32_t stage)
 {
     M_GetSlot(M_SONG_TITLE)->shown_row = (stage - 1) * 2 + 1;
     M_CommitAll();
 }
 
-bool GuiTextImage_Replaces(const int32_t sprite)
+bool Gui_TextImageReplaces(const int32_t sprite)
 {
     const M_SLOT *const slot = M_GetSlot(sprite);
     return slot != nullptr && slot->replaced;
 }
 
-bool GuiTextImage_ShowsStageLogo(void)
+bool Gui_ShowsStageLogo(void)
 {
     const M_SLOT *const slot = M_GetSlot(M_STAGE_TITLE);
     return slot->replaced && slot->image == &m_Images[M_STAGE_LOGO_IMAGE];
