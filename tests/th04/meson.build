@@ -44,6 +44,7 @@ foreach name : [
   'lasers',
   'items',
   'stage_bonus',
+  'bomb',
   'transition',
   'beeper',
   'title',
