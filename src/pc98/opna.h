@@ -71,3 +71,8 @@ void Opna_Render(OPNA *chip, OPNA_FRAME *output, size_t frames);
 void Opna_AdvanceTo(OPNA *chip, uint64_t time);
 
 uint64_t Opna_Time(const OPNA *chip);
+
+// Returns the earliest scheduled A/B timer time, in fifths of a chip cycle,
+// or UINT64_MAX when both are disabled. Ignores sample events and IRQ masks.
+// During a timer callback, another tied timer can still equal Time.
+uint64_t Opna_GetNextTimerTime(const OPNA *chip);

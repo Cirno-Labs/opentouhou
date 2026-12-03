@@ -17,6 +17,7 @@ typedef struct {
     bool acknowledge;
     bool disable_b;
     bool synthesize;
+    bool inspect_deadlines;
 } FIXTURE;
 
 static void *M_Allocate(void *const context, const size_t size)
@@ -36,6 +37,10 @@ static void M_Timer(
         f->timers[f->count] = timer;
     }
     f->count++;
+    if (f->inspect_deadlines) {
+        CHECK_EQ_INT(
+            Opna_GetNextTimerTime(chip), timer == 0 ? time : time + 11520);
+    }
     if (f->synthesize && timer == 1) {
         Opna_Write(chip, 0xa0, (time / 11520) & 255);
         Opna_Write(chip, 8, (time / 11520) & 15);
@@ -234,6 +239,45 @@ static void M_Timers(OPNA *const chip)
     Opna_Write(chip, 0x25, 0);
     Opna_Write(chip, 0x26, 255);
     Opna_Write(chip, 0x27, 15);
+}
+
+TEST(next_timer_deadline_tracks_running_intervals_without_advancing)
+{
+    FIXTURE f;
+    M_Init(&f);
+    CHECK(Opna_GetNextTimerTime(f.chip) == UINT64_MAX);
+    Opna_Render(f.chip, nullptr, 1);
+    CHECK(Opna_GetNextTimerTime(f.chip) == UINT64_MAX);
+    Opna_Reset(f.chip);
+    Opna_Write(f.chip, 0x24, 0xfc);
+    Opna_Write(f.chip, 0x25, 0);
+    Opna_Write(f.chip, 0x26, 254);
+    Opna_Write(f.chip, 0x27, 3);
+    CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 11520);
+    Opna_Write(f.chip, 0x24, 0xf8);
+    CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 11520);
+    Opna_Write(f.chip, 0x27, 2);
+    CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 23040);
+    Opna_Write(f.chip, 0x27, 0);
+    CHECK(Opna_GetNextTimerTime(f.chip) == UINT64_MAX);
+    Opna_Reset(f.chip);
+    M_Timers(f.chip);
+    Opna_Write(f.chip, 0x27, 3);
+    f.inspect_deadlines = true;
+    Opna_Render(f.chip, nullptr, 13);
+    Opna_AdvanceTo(f.chip, 11519);
+    CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 11520);
+    CHECK_EQ_INT(Opna_Time(f.chip), 11519);
+    CHECK_EQ_INT(f.count, 0);
+    Opna_AdvanceTo(f.chip, 11520);
+    CHECK_EQ_INT(f.count, 2);
+    CHECK(!Opna_Irq(f.chip));
+    CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 23040);
+    Opna_Write(f.chip, 0x27, 0);
+    CHECK(Opna_GetNextTimerTime(f.chip) == UINT64_MAX);
+    Opna_Reset(f.chip);
+    CHECK(Opna_GetNextTimerTime(f.chip) == UINT64_MAX);
+    Arena_Free(&f.arena);
 }
 
 TEST(timer_exact_boundaries_irq_reload_and_disable)

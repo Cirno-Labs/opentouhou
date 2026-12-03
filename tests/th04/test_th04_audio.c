@@ -158,6 +158,26 @@ TEST(exact_measure_deadline_and_decreasing_time_admission)
     Audio_ShutdownDriver();
 }
 
+TEST(service_deadline_rounds_up_and_survives_process_changes)
+{
+    M_Begin(PMD_BOARD_86, &m_Settings);
+    PMD *const driver = FakeAudioOutput_GetDriver();
+    CHECK_EQ_INT(Audio_GetNextServiceTime(), 18461539);
+    CHECK(Result_Ignore(Audio_Advance(18461538)));
+    CHECK_EQ_INT(Opna_Time(driver->chip.opna), 737279);
+    CHECK_EQ_INT(Audio_GetNextServiceTime(), 18461539);
+    CHECK(Result_Ignore(Audio_Advance(18461539)));
+    CHECK_EQ_INT(Opna_Time(driver->chip.opna), 737280);
+    CHECK_EQ_INT(Audio_GetNextServiceTime(), 36923077);
+    Audio_EndProcess();
+    CHECK_EQ_INT(Audio_GetNextServiceTime(), 36923077);
+    CHECK(Result_Ignore(Audio_Advance(36923077)));
+    CHECK_EQ_INT(Audio_GetNextServiceTime(), 55384616);
+    Opna_Write(driver->chip.opna, 0x27, 0);
+    CHECK(Audio_GetNextServiceTime() == UINT64_MAX);
+    Audio_ShutdownDriver();
+}
+
 static uint64_t M_Schedule(const bool split)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
@@ -182,6 +202,30 @@ TEST(partial_and_whole_advancement_preserve_actual_chip_pcm)
 {
     const uint64_t whole = M_Schedule(false);
     CHECK(whole == M_Schedule(true));
+}
+
+TEST(deadline_driven_service_preserves_music_and_effect_pcm)
+{
+    const uint64_t expected = M_Schedule(false);
+    M_Begin(PMD_BOARD_86, &m_Settings);
+    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    Audio_StartSong();
+    Audio_PlayEffect(4);
+    Audio_UpdateEffects();
+    uint64_t before = 20834;
+    unsigned serviced = 0;
+    while (Audio_GetNextServiceTime() < UINT64_C(100000000)) {
+        const uint64_t deadline = Audio_GetNextServiceTime();
+        CHECK(deadline > before);
+        CHECK(++serviced < 128);
+        CHECK(Result_Ignore(Audio_Advance(deadline)));
+        before = deadline;
+    }
+    CHECK(Result_Ignore(Audio_Advance(100000000)));
+    Audio_FadeSong(4);
+    CHECK(Result_Ignore(Audio_Advance(150000000)));
+    CHECK(FakeAudioOutput_GetHash() == expected);
+    Audio_ShutdownDriver();
 }
 
 TEST(process_changes_keep_resident_song_clock_and_use_separate_namespaces)
