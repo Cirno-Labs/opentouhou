@@ -7,12 +7,12 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/hooks.h"
 #include "th03/input.h"
 #include "th03/program.h"
 
 #include "core/audio.h"
 #include "core/audio/backend.h"
+#include "core/base/hook.h"
 #include "shell/null.h"
 
 #include <SDL3/SDL.h>
@@ -30,19 +30,21 @@ static size_t m_Starts;
 static size_t m_Edges;
 static SESSION *m_Session;
 
-static void M_Capture(void *const context, SESSION *const session)
+static void M_Capture(void *const context, void *const data)
 {
+    SESSION *const session = data;
     m_Session = session;
 }
 
-static void M_Start(void *const context, SESSION *const session)
+static void M_Start(void *const context, void *const data)
 {
+    SESSION *const session = data;
     m_Starts++;
     m_Session = session;
     session->seed = 0x12345678;
 }
 
-static void M_VSync(void *const context)
+static void M_VSync(void *const context, void *const data)
 {
     PROGRAM_VIEW view;
     Program_GetView(&view);
@@ -181,7 +183,9 @@ TEST(invalid_scores_fail_before_the_program_can_tick_and_allow_retry)
 
 TEST(unlocks_are_loaded_into_the_resident_session)
 {
-    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    Hook_Clear();
+    CHECK(
+        Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Capture, nullptr)));
     fake_CharactersUnlocked = true;
     CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
@@ -189,7 +193,7 @@ TEST(unlocks_are_loaded_into_the_resident_session)
     CHECK(m_Session->characters_unlocked);
     g_GameDesc.shutdown();
     fake_CharactersUnlocked = false;
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     NullShell_CloseFiles();
 }
 
@@ -197,7 +201,9 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
 {
     const SETTINGS saved = g_Settings;
     fake_ImportSettings = true;
-    Hooks_Set((HOOKS) { .on_start = M_Capture });
+    Hook_Clear();
+    CHECK(
+        Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Capture, nullptr)));
     CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE input[2] = {};
     CHECK(g_GameDesc.tick(input));
@@ -206,7 +212,7 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     CHECK_EQ_INT(m_Session->options.keys, 2);
     g_GameDesc.shutdown();
     fake_ImportSettings = false;
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     g_Settings = saved;
     NullShell_CloseFiles();
 }
@@ -215,7 +221,12 @@ TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
 {
     m_Starts = 0;
     m_Edges = 0;
-    Hooks_Set((HOOKS) { .on_start = M_Start, .on_vsync = M_VSync });
+    Hook_Clear();
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_START, M_Start, nullptr },
+        { PROGRAM_EVENT_VSYNC, M_VSync, nullptr },
+    };
+    CHECK(Result_Ignore(Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks))));
     CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE samples[2] = {};
     samples[0].p1_up = true;
@@ -228,12 +239,13 @@ TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
     CHECK_EQ_INT(m_Starts, 1);
     CHECK_EQ_INT(m_Edges, 56);
     g_GameDesc.shutdown();
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     NullShell_CloseFiles();
 }
 
-static void M_StartVersus(void *const context, SESSION *const session)
+static void M_StartVersus(void *const context, void *const data)
 {
+    SESSION *const session = data;
     m_Session = session;
     session->mode = SESSION_TWO_PLAYER;
     session->demo = 0;
@@ -257,12 +269,14 @@ static bool M_Tick(char trace[256])
     return running;
 }
 
-static void M_Begin(void (*const on_start)(void *arg, SESSION *session))
+static void M_Begin(const HOOK_FN on_start)
 {
     FakeShell_Reset();
     fake_ScoresSaved = 0;
     memset(m_Input, 0, sizeof(m_Input));
-    Hooks_Set((HOOKS) { .on_start = on_start });
+    Hook_Clear();
+    CHECK(
+        Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, on_start, nullptr)));
     CHECK(Result_Ignore(M_InitReference()));
     char trace[256];
     CHECK(M_Tick(trace));
@@ -271,7 +285,7 @@ static void M_Begin(void (*const on_start)(void *arg, SESSION *session))
 static void M_End(void)
 {
     g_GameDesc.shutdown();
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     NullShell_CloseFiles();
 }
 

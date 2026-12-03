@@ -9,6 +9,13 @@
 
 #include "shell/game.h"
 
+// Raised before each emulated VSync; data is nullptr.
+#define PROGRAM_EVENT_VSYNC "program/vsync"
+
+// Raised on the first tick, after the startup assets load; data is the
+// SESSION, which a subscriber may change.
+#define PROGRAM_EVENT_START "program/start"
+
 typedef enum {
     PROGRAM_STARTUP,
     PROGRAM_OPENING,
