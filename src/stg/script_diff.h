@@ -2,11 +2,15 @@
 
 #include "core/json/types.h"
 
+#include <stddef.h>
 #include <stdint.h>
+
+// Applies thcrap's jdiff patches to the games' dialogue and ending
+// scripts.
 
 // Holds one parsed dialogue instruction of a MSG script (data/msg*.dat).
 // A game's own opcodes say which fields an instruction uses; removes_note
-// marks a line that MsgDiff_Apply replaced, for the drawing code to hide
+// marks a line that ScriptDiff_ApplyMsg replaced, for the drawing code to hide
 // a shown translator note.
 
 typedef struct {
@@ -24,7 +28,7 @@ typedef struct {
     int32_t count;
 } MSG_SCRIPT;
 
-// Tells MsgDiff_Apply a game's own dialogue format: the opcodes of a line
+// Tells ScriptDiff_ApplyMsg a game's own dialogue format: the opcodes of a line
 // and a nameplate instruction, the number of lines a box can hold (past
 // which a jdiff line is dropped), and a predicate for the opcodes that
 // end a script.
@@ -45,6 +49,19 @@ typedef struct {
 // reverse. A jdiff line keeps its markup and translator notes;
 // removes_note marks the line that hides a shown note, as thcrap's
 // patcher marks it.
-void MsgDiff_Apply(
+void ScriptDiff_ApplyMsg(
     MSG_SCRIPT *scripts, int32_t count, const JSON_VALUE *diff,
     MSG_DIFF_FORMAT format);
+
+// Applies a jdiff to an ending script (data/end*.end), as thcrap's .end
+// patcher applies it: a key "<n>", the 0-based number of the line that
+// starts a block of text lines, gives the lines that replace the whole
+// block. A line that starts with '@' is a command and counts as one line;
+// any other line counts until its '\n' or the end of data. The lines keep
+// their markup and translator notes.
+//
+// Returns a copy of the size bytes of data with diff applied, and sets
+// *out_size to its size. Mem_Free releases the copy.
+
+uint8_t *ScriptDiff_ApplyEnd(
+    const uint8_t *data, size_t size, const JSON_VALUE *diff, size_t *out_size);

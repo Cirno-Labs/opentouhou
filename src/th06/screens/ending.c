@@ -15,7 +15,7 @@
 #include "core/json.h"
 #include "core/vfs.h"
 #include "shell/game.h"
-#include "stg/end_diff.h"
+#include "stg/script_diff.h"
 
 #include <string.h>
 
@@ -188,7 +188,7 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
         if (diff != nullptr) {
             size_t patched_size;
             uint8_t *const patched =
-                EndDiff_Apply(data, size, diff, &patched_size);
+                ScriptDiff_ApplyEnd(data, size, diff, &patched_size);
             Ending_LoadScript(patched, patched_size, true, out);
             Mem_Free(patched);
         } else {

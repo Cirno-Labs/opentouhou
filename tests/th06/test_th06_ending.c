@@ -163,7 +163,7 @@ static void M_Setup(const char *const case_name)
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
     GfxRecorder_Stop();
     Th06Data_Unmount();
@@ -234,7 +234,7 @@ TEST(the_clear_records_99_with_and_without_continues)
     CHECK(g_AsciiText.hide_frame_rate);
     CHECK_EQ_INT(g_GameManager.records.clears[3].without_continues[2], 99);
     CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[2], 99);
-    Chain_Release();
+    Chain_Shutdown();
     CHECK(!g_AsciiText.hide_frame_rate);
     Chain_Init();
     g_GameManager.stats.continues_used = 1;
@@ -260,7 +260,7 @@ TEST(a_line_wait_ends_early_with_skip_after_a_clear)
         "0\0\r\n@z\r\n");
     CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_TicksToEnd(20), 12);
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     Scene_Request(SCENE_ENDING);
     Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);

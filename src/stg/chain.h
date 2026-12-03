@@ -75,4 +75,4 @@ CHAIN_RUN Chain_RunCalc(void);
 void Chain_RunDraw(void);
 
 // Removes every element: the update chain's first, in order.
-void Chain_Release(void);
+void Chain_Shutdown(void);

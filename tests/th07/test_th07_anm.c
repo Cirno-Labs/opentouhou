@@ -1046,7 +1046,7 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
     CHECK_EQ_INT(m_ReadsInCalc, 0);
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     M_CheckCopied(200);
-    Chain_Release();
+    Chain_Shutdown();
     Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }

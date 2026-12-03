@@ -204,7 +204,7 @@ static CHAIN_STATUS M_After(void *const arg)
 
 static void M_Setup(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Rng_SetSeed(&g_Rng, 1234);

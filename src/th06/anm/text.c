@@ -6,7 +6,6 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/text.h"
-#include "stg/game_font.h"
 #include "stg/note.h"
 #include "stg/translation.h"
 
@@ -145,7 +144,7 @@ RESULT Anm_InitText(const char *const family)
         return OK;
     }
     MUST(Text_Init());
-    if (!Result_Ignore(GameFont_Open(family, M_FONT_HEIGHT, &m_Font))) {
+    if (!Result_Ignore(Translation_OpenFont(family, M_FONT_HEIGHT, &m_Font))) {
         LOG_WARNING(
             "No font opens, so text is not drawn. Install MS Gothic, or put "
             "a font in opentouhou/fonts/ of the data folder.");

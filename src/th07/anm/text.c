@@ -8,7 +8,6 @@
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "core/text.h"
-#include "stg/game_font.h"
 #include "stg/note.h"
 #include "stg/translation.h"
 
@@ -167,7 +166,7 @@ RESULT Anm_InitText(const char *const family)
         return OK;
     }
     MUST(Text_Init());
-    if (!Result_Ignore(GameFont_Open(family, 30.0f, &m_Font))) {
+    if (!Result_Ignore(Translation_OpenFont(family, 30.0f, &m_Font))) {
         LOG_WARNING(
             "No font opens, so text is not drawn. Install MS Gothic, or put "
             "a font in opentouhou/fonts/ of the data folder.");

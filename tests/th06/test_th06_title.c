@@ -122,7 +122,7 @@ static void M_Setup(const char *const case_name)
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Ascii_Reset();
     Saves_Free();
     Anm_Shutdown();

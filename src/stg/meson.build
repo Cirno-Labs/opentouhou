@@ -11,20 +11,6 @@ stg_chain_lib = static_library(
   implicit_include_directories: false,
 )
 
-stg_end_diff_lib = static_library(
-  'stg_end_diff',
-  'end_diff.c',
-  implicit_include_directories: false,
-  dependencies: [core_dep],
-)
-
-stg_msg_diff_lib = static_library(
-  'stg_msg_diff',
-  'msg_diff.c',
-  implicit_include_directories: false,
-  dependencies: [core_dep],
-)
-
 stg_lzss_lib = static_library(
   'stg_lzss',
   'lzss.c',
@@ -51,6 +37,13 @@ stg_rng_lib = static_library(
   implicit_include_directories: false,
 )
 
+stg_script_diff_lib = static_library(
+  'stg_script_diff',
+  'script_diff.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
 stg_timer_lib = static_library(
   'stg_timer',
   'timer.c',
@@ -64,19 +57,12 @@ stg_translation_lib = static_library(
   dependencies: [core_dep],
 )
 
-stg_game_font_lib = static_library(
-  'stg_game_font',
-  'game_font.c',
-  implicit_include_directories: false,
-  dependencies: [core_dep],
-)
-
 stg_note_lib = static_library(
   'stg_note',
   'note.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
-  link_with: [stg_game_font_lib, stg_translation_lib],
+  link_with: [stg_translation_lib],
 )
 
 stg_replay_files_lib = static_library(
@@ -95,9 +81,9 @@ stg_wave_lib = static_library(
 
 stg_dep = declare_dependency(
   link_with: [
-    stg_angle_lib, stg_chain_lib, stg_end_diff_lib, stg_game_font_lib, stg_lzss_lib,
-    stg_msg_diff_lib, stg_note_lib, stg_pbg3_lib, stg_pbg4_lib, stg_replay_files_lib,
-    stg_rng_lib, stg_timer_lib, stg_translation_lib, stg_wave_lib,
+    stg_angle_lib, stg_chain_lib, stg_lzss_lib, stg_note_lib,
+    stg_pbg3_lib, stg_pbg4_lib, stg_replay_files_lib, stg_rng_lib, stg_script_diff_lib,
+    stg_timer_lib, stg_translation_lib, stg_wave_lib,
   ],
   dependencies: [core_dep],
 )

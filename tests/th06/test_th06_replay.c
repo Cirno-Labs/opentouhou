@@ -64,7 +64,7 @@ static bool M_CalcEnd(void *const arg)
 static void M_SetUp(void)
 {
     Replay_Discard();
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     ReplayFiles_Clear();
     Mem_Free(m_Bytes);
@@ -357,7 +357,7 @@ TEST(missing_stage_failure_can_be_discarded_and_registered_again)
     CHECK(g_Chain.calc.next == nullptr);
     g_GameManager.run.stage = 1;
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    Chain_Release();
+    Chain_Shutdown();
     Replay_Discard();
 }
 
@@ -401,7 +401,7 @@ TEST(playback_reads_the_kept_file_and_opens_no_file)
     Replay_Free(file);
     CHECK_EQ_INT(m_Loads, 0);
     Replay_Discard();
-    Chain_Release();
+    Chain_Shutdown();
 }
 
 TEST(playback_of_a_path_not_kept_fails)
@@ -413,5 +413,5 @@ TEST(playback_of_a_path_not_kept_fails)
     Result_Ignore(result);
     CHECK_EQ_INT(m_Loads, 0);
     Replay_Discard();
-    Chain_Release();
+    Chain_Shutdown();
 }

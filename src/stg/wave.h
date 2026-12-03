@@ -12,4 +12,4 @@
 RESULT Wave_Check(READER *reader, const char *path);
 
 // Converts a DirectSound volume in hundredths of a decibel to a gain.
-float Wave_Gain(int32_t hundredths_of_db);
+float Wave_GetGain(int32_t hundredths_of_db);

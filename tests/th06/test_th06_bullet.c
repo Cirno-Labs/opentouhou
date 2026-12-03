@@ -139,7 +139,7 @@ static void M_Setup(const char *const case_name)
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);

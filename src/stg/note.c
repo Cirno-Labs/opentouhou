@@ -9,7 +9,6 @@
 #include "core/json.h"
 #include "core/patch.h"
 #include "core/text.h"
-#include "stg/game_font.h"
 #include "stg/translation.h"
 
 #include <stdlib.h>
@@ -246,7 +245,7 @@ static RESULT M_LoadFont(const char *const rule)
     m_Style.face = weight >= M_BOLD_WEIGHT ? TEXT_FACE_BOLD : 0;
     m_Style.gdi_raster = true;
     MUST(
-        GameFont_Open(family, (float)height, &m_Font),
+        Translation_OpenFont(family, (float)height, &m_Font),
         "Translator notes are not drawn");
     return Font_SetSizeRounded(m_Font, (float)height, &m_FontOffsetY);
 }

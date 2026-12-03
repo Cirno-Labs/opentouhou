@@ -157,7 +157,7 @@ static void M_SetUp(const char *const case_name)
 static void M_TearDown(void)
 {
     Enemy_Remove();
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
     Th07Data_Unmount();
     GfxRecorder_Stop();

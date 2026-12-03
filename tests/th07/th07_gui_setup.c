@@ -178,7 +178,7 @@ void GuiSetup_SetUp(
 
 void GuiSetup_TearDown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     // Drops a copy a test left pending; no texture is loaded in slot 4.
     ASSERT(IS_OK(Anm_DoPendingCopy()));
     Anm_Shutdown();

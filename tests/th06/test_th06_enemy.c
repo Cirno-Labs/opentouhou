@@ -168,7 +168,7 @@ static void M_Load(void)
 static void M_End(void)
 {
     Enemy_Remove();
-    Chain_Release();
+    Chain_Shutdown();
     Ecl_Free();
     Anm_Shutdown();
     Th06Data_Unmount();
