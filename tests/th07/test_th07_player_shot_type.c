@@ -2,7 +2,7 @@
 #include "tests/test_dir.h"
 #include "tests/th07/th07_data.h"
 #include "th07/files.h"
-#include "th07/player/shot_type.h"
+#include "th07/player.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -58,7 +58,7 @@ static RESULT M_ReadBytes(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result = ShotType_Read(&reader, out);
+    const RESULT result = Player_ReadShotType(&reader, out);
     Reader_Close(&reader);
     return result;
 }
@@ -76,7 +76,7 @@ static bool M_Rejects(const TH07_SHT *const sht)
 {
     SHOT_TYPE shot_type;
     if (Result_Ignore(M_Read(sht, &shot_type))) {
-        ShotType_Release(&shot_type);
+        Player_ReleaseShotType(&shot_type);
         return false;
     }
     return shot_type.tables == nullptr && shot_type.table_count == 0;
@@ -131,7 +131,7 @@ TEST(reads_the_header_and_every_shot_field)
     CHECK_EQ_INT(shot->draw, SHOT_DRAW_TRAIL);
     CHECK_EQ_INT(shot->hit, SHOT_HIT_SPARK);
     CHECK_EQ_INT(out.tables[1].shots[1].fire, SHOT_FIRE_PLAIN);
-    ShotType_Release(&out);
+    Player_ReleaseShotType(&out);
     CHECK(out.tables == nullptr);
     CHECK_EQ_INT(out.table_count, 0);
 }
@@ -164,7 +164,7 @@ TEST(behavior_indices_map_onto_their_enums)
         CHECK_EQ_INT(shot->draw, (SHOT_DRAW)(i % 2));
         CHECK_EQ_INT(shot->hit, (SHOT_HIT)(i % 3));
         CHECK_EQ_INT(shot->kind, kinds[i]);
-        ShotType_Release(&out);
+        Player_ReleaseShotType(&out);
     }
 }
 
@@ -276,7 +276,7 @@ TEST(rejects_a_table_without_its_closing_shot)
     uint8_t *const bytes = Th07Data_BuildSht(&sht, &size);
     SHOT_TYPE out;
     CHECK(Result_Ignore(M_ReadBytes(bytes, size - 0x32, &out)));
-    ShotType_Release(&out);
+    Player_ReleaseShotType(&out);
     CHECK(!Result_Ignore(M_ReadBytes(bytes, size - 0x33, &out)));
     CHECK(out.tables == nullptr);
     Mem_Free(bytes);
@@ -322,10 +322,10 @@ TEST(loads_a_shot_type_through_the_files)
     Mem_Free(bytes);
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
     SHOT_TYPE out;
-    CHECK(Result_Log(ShotType_Load("ply00a.sht", &out), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_LoadShotType("ply00a.sht", &out), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(out.tables[1].count, 2);
-    ShotType_Release(&out);
-    CHECK(!Result_Ignore(ShotType_Load("ply00b.sht", &out)));
+    Player_ReleaseShotType(&out);
+    CHECK(!Result_Ignore(Player_LoadShotType("ply00b.sht", &out)));
     CHECK(out.tables == nullptr);
     Th07Data_Unmount();
     Mem_Free(directory);

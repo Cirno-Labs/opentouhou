@@ -1,4 +1,4 @@
-#include "stg/chain.h"
+#include "th07/player/player.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
@@ -11,7 +11,7 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/item.h"
-#include "th07/player/private.h"
+#include "th07/player/shots.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
 #include "th07/sound.h"
@@ -22,6 +22,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
+#include "stg/chain.h"
 #include "stg/timer.h"
 
 #include <math.h>
@@ -72,6 +73,13 @@
 #define M_COLOR_BORDER_BLINK COLOR_ARGB(0xff, 0xff, 0x00, 0x00)
 
 PLAYER g_Player;
+
+// Holds the update element and the two draw elements of the player.
+typedef struct {
+    CHAIN_ELEM calc;
+    CHAIN_ELEM draw;
+    CHAIN_ELEM draw2;
+} PLAYER_ELEMS;
 
 static PLAYER_ELEMS m_Elems;
 
@@ -932,8 +940,8 @@ static RESULT M_Added(void *const arg)
     if (shot >= ARRAY_SIZE(paths)) {
         return FAIL("no shot type %d", shot);
     }
-    MUST(ShotType_Load(paths[shot], &player->shot_type));
-    MUST(ShotType_Load(focused_paths[shot], &player->shot_type_focused));
+    MUST(Player_LoadShotType(paths[shot], &player->shot_type));
+    MUST(Player_LoadShotType(focused_paths[shot], &player->shot_type_focused));
     const uint8_t character = g_GameManager.run.character;
     if (!M_KeepsSprites() && character < ARRAY_SIZE(sprites)) {
         MUST(Anm_Load(M_ANM_SLOT, sprites[character], M_FIRST_SPRITE));
@@ -989,8 +997,8 @@ static void M_Deleted(void *const arg)
             g_AsciiText.boss_markers[i].pending_interrupt = 99;
         }
     }
-    ShotType_Release(&g_Player.shot_type);
-    ShotType_Release(&g_Player.shot_type_focused);
+    Player_ReleaseShotType(&g_Player.shot_type);
+    Player_ReleaseShotType(&g_Player.shot_type_focused);
 }
 
 RESULT Player_Register(void)

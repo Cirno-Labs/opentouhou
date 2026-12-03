@@ -178,12 +178,6 @@ typedef struct {
     FAKE_CONTACT collect_boxes[ITEM_COUNT];
     int32_t collect_box_count;
     float touch_x;
-    // What Player_CalcDamage returns.
-    int32_t damage;
-    bool hit_by_bomb;
-    int32_t damage_count;
-    // Player_CalcDamage returns what this returns, when set.
-    int32_t (*on_calc_damage)(VEC3 pos, VEC3 size, bool *hit_by_bomb);
     int32_t border_starts;
     int32_t border_ends;
     PLAYER_CLEAR_AREA clear_areas[FAKE_MAX_CALLS];
@@ -191,6 +185,15 @@ typedef struct {
     RESULT (*on_register)(void);
     void (*on_remove)(void);
 } FAKE_PLAYER;
+
+typedef struct {
+    // What Player_CalcDamage returns.
+    int32_t damage;
+    bool hit_by_bomb;
+    int32_t damage_count;
+    // Player_CalcDamage returns what this returns, when set.
+    int32_t (*on_calc_damage)(VEC3 pos, VEC3 size, bool *hit_by_bomb);
+} FAKE_PLAYER_SHOTS;
 
 typedef struct {
     // The REPLAY_EVENT bits marked, and how many marks.
@@ -305,6 +308,7 @@ extern FAKE_GAME_MANAGER fake_GameManager;
 extern FAKE_GUI fake_Gui;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
+extern FAKE_PLAYER_SHOTS fake_PlayerShots;
 extern FAKE_PLAY_TIME fake_PlayTime;
 extern FAKE_REPLAY fake_Replay;
 extern FAKE_SAVES fake_Saves;
