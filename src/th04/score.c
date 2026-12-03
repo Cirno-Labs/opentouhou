@@ -97,6 +97,12 @@ void Score_Continue(void)
     M_Reset();
 }
 
+void Score_DisableExtends(void)
+{
+    ASSERT(m_State.active);
+    m_State.extends = 10;
+}
+
 void Score_Add(const uint32_t points)
 {
     ASSERT(m_State.active);

@@ -32,6 +32,7 @@ th04_lib = static_library(
   'bullets.c',
   'lasers.c',
   'items.c',
+  'stage_bonus.c',
   'screens/title.c',
   'screens/logo.c',
   'screens/setup.c',
