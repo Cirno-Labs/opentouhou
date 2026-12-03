@@ -118,7 +118,7 @@ void Enemy_Remove(void)
     M_Event('e');
 }
 
-void Ecl_Release(void)
+void Ecl_Free(void)
 {
     M_Event('l');
 }

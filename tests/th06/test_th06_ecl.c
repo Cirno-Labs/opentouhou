@@ -159,7 +159,7 @@ static void M_Begin(const char *const case_name)
 
 static void M_End(void)
 {
-    Ecl_Release();
+    Ecl_Free();
     Anm_Shutdown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);

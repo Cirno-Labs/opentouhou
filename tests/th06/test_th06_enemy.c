@@ -169,7 +169,7 @@ static void M_End(void)
 {
     Enemy_Remove();
     Chain_Release();
-    Ecl_Release();
+    Ecl_Free();
     Anm_Shutdown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);
