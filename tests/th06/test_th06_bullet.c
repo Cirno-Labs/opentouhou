@@ -26,7 +26,6 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/random.h"
-#include "stg/rng.h"
 #include "stg/timer.h"
 
 #include <SDL3/SDL.h>

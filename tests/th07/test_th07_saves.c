@@ -1,3 +1,4 @@
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/replay_lzss_literals.h"
@@ -11,6 +12,7 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "shell/null.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <string.h>
@@ -113,7 +115,7 @@ static void M_SetUp(const char *const user_dir)
     GameManager_Reset(&g_GameManager);
     g_GameManager.run.shot_index = 2;
     g_GameManager.run.difficulty = 2;
-    Rng_SetSeed(&g_Rng, 0x1234);
+    Random_SetSeed(0x1234);
     CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, user_dir)));
     Saves_Load();
     Saves_LoadPlayStats();
@@ -173,11 +175,11 @@ TEST(open_treats_an_invalid_score_file_as_empty)
 TEST(save_score_draws_the_key_and_random_byte)
 {
     M_SetUp(nullptr);
-    RNG expected = g_Rng;
-    const uint8_t key = (uint8_t)Rng_U16InRange(&expected, 256);
-    const uint8_t random = (uint8_t)Rng_U16InRange(&expected, 256);
+    RANDOM expected = *g_Random;
+    const uint8_t key = (uint8_t)RandomReference_U16InRange(&expected, 256);
+    const uint8_t random = (uint8_t)RandomReference_U16InRange(&expected, 256);
     Saves_SaveScore();
-    CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
+    CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     const SCORE_FILE *const file = Saves_GetScoreFile();
     CHECK_EQ_INT(file->data[1], key);
     CHECK_EQ_INT(file->data[6], random);

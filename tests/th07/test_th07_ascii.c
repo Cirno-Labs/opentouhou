@@ -14,7 +14,6 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
-#include "stg/rng.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -29,7 +28,6 @@
 #define M_SPRITE_COUNT 0x200
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
-static RNG m_Rng;
 static char *m_Directory;
 static ANM_INSTR m_Instrs[] = {
     INSTR(3, I(0)),
@@ -107,7 +105,7 @@ static RESULT M_Start(
         M_WriteAnm("data/capture.anm");
     }
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Anm_Init(&g_HeapAllocator, &m_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };

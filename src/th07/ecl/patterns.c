@@ -13,7 +13,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #define M_TALL_HEIGHT 60.0f
 #define M_BURST_HEIGHT 48.0f
@@ -108,8 +108,7 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
         Bullet_SetShooterCommand(
             &shooter, 0,
             (BULLET_COMMAND) {
-                .args = { Rng_F32InRange(&g_Rng, 0.005f) + 0.013f,
-                          MATH_HALF_PI },
+                .args = { Random_F32InRange(0.005f) + 0.013f, MATH_HALF_PI },
                 .frames = 180,
                 .flag = BULLET_FLAG_ACCELERATE });
         Bullet_FirePattern(&shooter);
@@ -249,9 +248,9 @@ static void M_Burst(
 {
     for (int32_t j = 0; j < count; j++) {
         shooter->pos = bullet->pos;
-        shooter->pos.x += Rng_F32(&g_Rng) * 32.0f - 16.0f;
-        shooter->pos.y += Rng_F32(&g_Rng) * 32.0f - 16.0f;
-        switch (Rng_U16InRange(&g_Rng, 3)) {
+        shooter->pos.x += Random_F32() * 32.0f - 16.0f;
+        shooter->pos.y += Random_F32() * 32.0f - 16.0f;
+        switch (Random_U16InRange(3)) {
         case 0:
             shooter->type = 0;
             shooter->color = colors[0];
@@ -266,10 +265,10 @@ static void M_Burst(
             break;
         }
         if (arg == 0) {
-            shooter->angle1 = Rng_F32(&g_Rng) * M_BURST_SPREAD - MATH_HALF_PI;
+            shooter->angle1 = Random_F32() * M_BURST_SPREAD - MATH_HALF_PI;
         } else {
-            shooter->angle1 = Angle_AddNormalize(
-                Rng_F32(&g_Rng) * M_BURST_SPREAD, M_QUARTER_PI);
+            shooter->angle1 =
+                Angle_AddNormalize(Random_F32() * M_BURST_SPREAD, M_QUARTER_PI);
         }
         shooter->speed1 = 0.1f;
         shooter->columns = 1;
@@ -279,10 +278,9 @@ static void M_Burst(
         shooter->aim = BULLET_AIM_FAN;
         Bullet_SetShooterCommand(
             shooter, 0,
-            (BULLET_COMMAND) {
-                .args = { Rng_F32(&g_Rng) * 0.008f + 0.01f, 0.0f },
-                .frames = 100,
-                .flag = BULLET_FLAG_CURVE });
+            (BULLET_COMMAND) { .args = { Random_F32() * 0.008f + 0.01f, 0.0f },
+                               .frames = 100,
+                               .flag = BULLET_FLAG_CURVE });
         Bullet_FirePattern(shooter);
     }
 }
@@ -437,7 +435,7 @@ static void M_FireFromTall(
         shooter.pos = bullet->pos;
         shooter.type = variant != 0 ? 1 : 3;
         shooter.color = bullet->color == color_from ? colors[0] : colors[1];
-        shooter.angle1 = Rng_F32(&g_Rng) * MATH_TWO_PI - MATH_PI;
+        shooter.angle1 = Random_F32() * MATH_TWO_PI - MATH_PI;
         shooter.angle2 = -MATH_PI;
         shooter.speed1 = variant != 0 ? 1.2f : 0.8f;
         shooter.columns = variant != 0 ? 1 : columns;

@@ -9,7 +9,7 @@
 #include "core/gfx.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #define M_CALC_PRIORITY 15
@@ -111,7 +111,7 @@ static CHAIN_STATUS M_Flash(void *const arg)
 
 static float M_ShakeAxis(const float shake)
 {
-    switch (Rng_U32InRange(&g_Rng, 3)) {
+    switch (Random_U32InRange(3)) {
     case 1:
         return shake;
     case 2:

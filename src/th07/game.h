@@ -5,7 +5,6 @@
 
 #include "core/base/result.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
 
 #include <stdint.h>
 
@@ -19,8 +18,6 @@ typedef struct {
     SETTINGS settings;
 } START_STATE;
 
-// Draws all of the gameplay randomness.
-extern RNG g_Rng;
 // 1 for full speed, less while ECL slows the game.
 extern float g_GameSpeed;
 // The input used by the update chain.

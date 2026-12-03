@@ -30,7 +30,6 @@
 #include "core/patch.h"
 #include "stg/angle.h"
 #include "stg/random.h"
-#include "stg/rng.h"
 #include "stg/translation.h"
 
 #include <SDL3/SDL.h>

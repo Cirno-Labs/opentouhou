@@ -11,7 +11,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #define M_CALC_PRIORITY 11
 #define M_DRAW_PRIORITY 9
@@ -92,7 +92,7 @@ static VEC3 M_Neg(const VEC3 v)
 
 static float M_RandomAngle(void)
 {
-    return Rng_F32(&g_Rng) * MATH_TWO_PI - MATH_PI;
+    return Random_F32() * MATH_TWO_PI - MATH_PI;
 }
 
 static VEC3 M_CameraCenter(void)
@@ -103,8 +103,8 @@ static VEC3 M_CameraCenter(void)
 
 static void M_InitDrift(EFFECT *const effect)
 {
-    effect->step.x = (Rng_F32(&g_Rng) * 256.0f - 128.0f) / 12.0f;
-    effect->step.y = (Rng_F32(&g_Rng) * 256.0f - 128.0f) / 12.0f;
+    effect->step.x = (Random_F32() * 256.0f - 128.0f) / 12.0f;
+    effect->step.y = (Random_F32() * 256.0f - 128.0f) / 12.0f;
     effect->step.z = 0.0f;
     effect->acceleration = M_Div(M_Neg(effect->step), 19.0f);
     effect->step = Vec3_Scale(effect->step, g_GameSpeed);
@@ -113,8 +113,8 @@ static void M_InitDrift(EFFECT *const effect)
 
 static void M_InitDriftFast(EFFECT *const effect)
 {
-    effect->step.x = (Rng_F32(&g_Rng) * 256.0f - 128.0f) * 4.0f / 33.0f;
-    effect->step.y = (Rng_F32(&g_Rng) * 256.0f - 128.0f) * 4.0f / 33.0f;
+    effect->step.x = (Random_F32() * 256.0f - 128.0f) * 4.0f / 33.0f;
+    effect->step.y = (Random_F32() * 256.0f - 128.0f) * 4.0f / 33.0f;
     effect->step.z = 0.0f;
     effect->acceleration = M_Div(M_Neg(effect->step), 20.0f);
     effect->step = Vec3_Scale(effect->step, g_GameSpeed);
@@ -137,7 +137,7 @@ static void M_InitDiverge(EFFECT *const effect)
     effect->origin = effect->pos;
     effect->origin.z = 0.0f;
     effect->axis = (VEC3) { X87_Cos(angle), X87_Sin(angle), 0.0f };
-    effect->axis = Vec3_Scale(effect->axis, Rng_F32(&g_Rng) * 1.5f + 1.0f);
+    effect->axis = Vec3_Scale(effect->axis, Random_F32() * 1.5f + 1.0f);
 }
 
 static void M_SetPetalSprite(EFFECT *const effect)
@@ -152,7 +152,7 @@ static void M_RollPetalSprite(EFFECT *const effect)
 {
     int32_t percent = g_GameManager.cherry.value - g_GameManager.cherry.offset;
     percent = percent * 100 / g_GameManager.cherry.max;
-    if ((uint32_t)percent >= Rng_U32InRange(&g_Rng, 100)) {
+    if ((uint32_t)percent >= Random_U32InRange(100)) {
         M_SetPetalSprite(effect);
     }
 }
@@ -160,7 +160,7 @@ static void M_RollPetalSprite(EFFECT *const effect)
 static void M_RollPetalSpin(EFFECT *const effect)
 {
     effect->vm.rotation.z = M_RandomAngle();
-    effect->vm.rotation.x = Rng_F32(&g_Rng) * 0.06283186f - 0.031415928f;
+    effect->vm.rotation.x = Random_F32() * 0.06283186f - 0.031415928f;
 }
 
 // Keeps acceleration.z of the effect the slot held before, as the original.
@@ -169,19 +169,19 @@ static void M_InitPetal(EFFECT *const effect)
     const STAGE_CAMERA *const camera = &g_Stage->camera.current;
     const VEC3 back = M_Neg(camera->at);
     effect->true_pos = Vec3_Add(camera->at, camera->eye);
-    effect->true_pos.x += Rng_F32(&g_Rng) * 120.0f - 60.0f + back.x / 2.0f;
-    effect->true_pos.y += Rng_F32(&g_Rng) * 200.0f - 100.0f + back.y / 2.0f;
-    effect->true_pos.z += Rng_F32(&g_Rng) * 100.0f - 100.0f + back.z / 2.0f;
-    effect->step.x = Rng_F32(&g_Rng) * 0.06f - 0.03f + effect->velocity.x;
-    effect->step.y = Rng_F32(&g_Rng) * 0.06f - 0.03f + effect->velocity.y;
-    effect->step.z = Rng_F32(&g_Rng) * 0.1f + 0.03f + effect->velocity.z;
-    effect->acceleration.x = Rng_F32(&g_Rng) * 0.0002f - 0.0001f;
-    effect->acceleration.y = Rng_F32(&g_Rng) * 0.0002f - 0.0001f;
+    effect->true_pos.x += Random_F32() * 120.0f - 60.0f + back.x / 2.0f;
+    effect->true_pos.y += Random_F32() * 200.0f - 100.0f + back.y / 2.0f;
+    effect->true_pos.z += Random_F32() * 100.0f - 100.0f + back.z / 2.0f;
+    effect->step.x = Random_F32() * 0.06f - 0.03f + effect->velocity.x;
+    effect->step.y = Random_F32() * 0.06f - 0.03f + effect->velocity.y;
+    effect->step.z = Random_F32() * 0.1f + 0.03f + effect->velocity.z;
+    effect->acceleration.x = Random_F32() * 0.0002f - 0.0001f;
+    effect->acceleration.y = Random_F32() * 0.0002f - 0.0001f;
     effect->step = Vec3_Scale(effect->step, g_GameSpeed);
     effect->acceleration = Vec3_Scale(effect->acceleration, g_GameSpeed);
     effect->draw_list = 1;
     effect->vm.rotation.z = M_RandomAngle();
-    effect->vm.rotation.x = Rng_F32(&g_Rng) * 0.031415928f - 0.015707964f;
+    effect->vm.rotation.x = Random_F32() * 0.031415928f - 0.015707964f;
     M_RollPetalSprite(effect);
 }
 
@@ -189,13 +189,13 @@ static void M_InitPetal(EFFECT *const effect)
 // radian.
 static void M_InitPetalCircling(EFFECT *const effect, const bool rising)
 {
-    effect->true_pos.x = Rng_F32(&g_Rng) * 160.0f - 80.0f;
-    effect->true_pos.y = Rng_F32(&g_Rng) * 160.0f - 80.0f;
-    effect->true_pos.z = Rng_F32(&g_Rng) * 100.0f - 50.0f;
+    effect->true_pos.x = Random_F32() * 160.0f - 80.0f;
+    effect->true_pos.y = Random_F32() * 160.0f - 80.0f;
+    effect->true_pos.z = Random_F32() * 100.0f - 50.0f;
     effect->step.x = -effect->true_pos.y / effect->velocity.x;
     effect->step.y = effect->true_pos.x / effect->velocity.x;
-    effect->step.z = rising ? Rng_F32(&g_Rng) * 0.1f + 0.09f
-                            : -(Rng_F32(&g_Rng) * 0.2f) - 0.06f;
+    effect->step.z =
+        rising ? Random_F32() * 0.1f + 0.09f : -(Random_F32() * 0.2f) - 0.06f;
     effect->true_pos = Vec3_Add(effect->true_pos, M_CameraCenter());
     effect->step = Vec3_Scale(effect->step, g_GameSpeed);
     effect->draw_list = 1;
@@ -211,12 +211,12 @@ static void M_InitPetalCircling(EFFECT *const effect, const bool rising)
 // The drift's step is not scaled by the game speed, as the original.
 static void M_InitPetalDrift(EFFECT *const effect)
 {
-    effect->true_pos.x = Rng_F32(&g_Rng) * 160.0f - 80.0f;
-    effect->true_pos.y = Rng_F32(&g_Rng) * 160.0f - 80.0f;
-    effect->true_pos.z = Rng_F32(&g_Rng) * 100.0f - 100.0f;
-    effect->step.x = Rng_F32(&g_Rng) * 0.06f - 0.03f + effect->velocity.x;
-    effect->step.y = Rng_F32(&g_Rng) * 0.06f - 0.03f + effect->velocity.y;
-    effect->step.z = Rng_F32(&g_Rng) * 0.02f + 0.01f + effect->velocity.z;
+    effect->true_pos.x = Random_F32() * 160.0f - 80.0f;
+    effect->true_pos.y = Random_F32() * 160.0f - 80.0f;
+    effect->true_pos.z = Random_F32() * 100.0f - 100.0f;
+    effect->step.x = Random_F32() * 0.06f - 0.03f + effect->velocity.x;
+    effect->step.y = Random_F32() * 0.06f - 0.03f + effect->velocity.y;
+    effect->step.z = Random_F32() * 0.02f + 0.01f + effect->velocity.z;
     effect->true_pos = Vec3_Add(effect->true_pos, M_CameraCenter());
     effect->draw_list = 1;
     M_RollPetalSpin(effect);
@@ -226,12 +226,12 @@ static void M_InitPetalDrift(EFFECT *const effect)
 
 static void M_InitPetalFalling(EFFECT *const effect)
 {
-    effect->true_pos.x = Rng_F32(&g_Rng) * 160.0f - 80.0f;
-    effect->true_pos.y = Rng_F32(&g_Rng) * 160.0f - 80.0f;
-    effect->true_pos.z = Rng_F32(&g_Rng) * 200.0f - 0.0f;
-    effect->step.x = Rng_F32(&g_Rng) * 0.06f - 0.03f + effect->velocity.x;
-    effect->step.y = Rng_F32(&g_Rng) * 0.06f - 0.03f + effect->velocity.y;
-    effect->step.z = -(Rng_F32(&g_Rng) * 0.1f) + effect->velocity.z;
+    effect->true_pos.x = Random_F32() * 160.0f - 80.0f;
+    effect->true_pos.y = Random_F32() * 160.0f - 80.0f;
+    effect->true_pos.z = Random_F32() * 200.0f - 0.0f;
+    effect->step.x = Random_F32() * 0.06f - 0.03f + effect->velocity.x;
+    effect->step.y = Random_F32() * 0.06f - 0.03f + effect->velocity.y;
+    effect->step.z = -(Random_F32() * 0.1f) + effect->velocity.z;
     effect->true_pos = Vec3_Add(effect->true_pos, M_CameraCenter());
     effect->step = Vec3_Scale(effect->step, g_GameSpeed);
     effect->draw_list = 1;

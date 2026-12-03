@@ -19,7 +19,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #define M_NO_TARGET -100.0f
@@ -426,7 +426,7 @@ static void M_LaunchHomingOrb(const int32_t i)
     orb->burst_timer = 0;
     orb->homing_speed = 8.0f;
     orb->pos = g_Player.pos;
-    const float angle = Rng_F32(&g_Rng) * MATH_TWO_PI - MATH_PI;
+    const float angle = Random_F32() * MATH_TWO_PI - MATH_PI;
     X87_SinCosScale(
         angle, orb->homing_speed, &orb->velocity.x, &orb->velocity.y);
     g_Player.damage_boxes[i].damage_dealt = 0;
@@ -663,7 +663,7 @@ static void M_MarisaA(void)
 
 static float M_MilkyWayAngle(void)
 {
-    return Rng_F32(&g_Rng) * 0.3926991f - 0.19634955f - MATH_HALF_PI;
+    return Random_F32() * 0.3926991f - 0.19634955f - MATH_HALF_PI;
 }
 
 static void M_LaunchMilkyWayStar(const int32_t i)
@@ -870,11 +870,11 @@ static void M_ThrowKnife(const int32_t i)
     PLAYER_BOMB_PART *const knife = &player->bomb.parts[i];
     knife->state = M_PART_FLYING;
     Anm_StartScriptAtOrigin(&knife->vms[0], (i & 1) + M_KNIFE_FIRST_SCRIPT);
-    knife->angle = Rng_F32(&g_Rng) * MATH_TWO_PI - MATH_PI;
-    knife->speed = Rng_F32(&g_Rng) * 6.0f + 5.5f;
-    knife->speed_step = Rng_F32(&g_Rng) * 0.1f + 0.1f;
+    knife->angle = Random_F32() * MATH_TWO_PI - MATH_PI;
+    knife->speed = Random_F32() * 6.0f + 5.5f;
+    knife->speed_step = Random_F32() * 0.1f + 0.1f;
     // acceleration.x holds the turn of each call.
-    knife->acceleration.x = Rng_F32(&g_Rng) * 0.06283186f - 0.031415927f;
+    knife->acceleration.x = Random_F32() * 0.06283186f - 0.031415927f;
     X87_SinCosScale(
         knife->angle, 24.0f, &knife->velocity.x, &knife->velocity.y);
     knife->pos = Vec3_Add(player->bomb.start_pos, knife->velocity);
@@ -954,11 +954,11 @@ static void M_ThrowDollKnife(const int32_t i)
     knife->state = M_PART_FLYING;
     Anm_StartScriptAtOrigin(&knife->vms[0], (i & 1) + M_DOLL_FIRST_SCRIPT);
     knife->angle = (float)i * MATH_TWO_PI / 96.0f - MATH_PI;
-    knife->speed = Rng_F32(&g_Rng) * 1.0f + 0.5f;
-    knife->speed_step = Rng_F32(&g_Rng) * 0.1f + 0.03f;
+    knife->speed = Random_F32() * 1.0f + 0.5f;
+    knife->speed_step = Random_F32() * 0.1f + 0.03f;
     // Draws below 1, so every knife spins the negative way.
     knife->acceleration.x =
-        Rng_U16InRange(&g_Rng, 1) != 0 ? 0.15707964f : -0.15707964f;
+        Random_U16InRange(1) != 0 ? 0.15707964f : -0.15707964f;
     X87_SinCosScale(
         knife->angle, 24.0f, &knife->velocity.x, &knife->velocity.y);
     knife->pos = Vec3_Add(player->pos, knife->velocity);

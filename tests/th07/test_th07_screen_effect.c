@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th07/anm.h"
 #include "th07/game.h"
@@ -9,7 +10,7 @@
 #include "core/base/memory.h"
 #include "core/gfx/private.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -20,7 +21,7 @@ static void M_Setup(void)
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     g_GameManager.run.stage_frames = 100;
     g_GameSpeed = 1.0f;
-    Rng_SetSeed(&g_Rng, 1234);
+    Random_SetSeed(1234);
     GfxRecorder_Start();
 }
 
@@ -46,7 +47,7 @@ static int M_DrawnAlpha(const int32_t index)
 // Returns the top left corner of a 64 x 16 sprite drawn with it at 0, 0.
 static VEC3 M_SpriteCorner(void)
 {
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_LoadEmptyTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Anm_SetSpriteEntry(
@@ -76,9 +77,9 @@ static VEC3 M_SpriteCorner(void)
     return corner;
 }
 
-static float M_ExpectedAxis(RNG *const rng, const float shake)
+static float M_ExpectedAxis(RANDOM *const rng, const float shake)
 {
-    switch (Rng_U32InRange(rng, 3)) {
+    switch (RandomReference_U32InRange(rng, 3)) {
     case 1:
         return shake;
     case 2:
@@ -128,7 +129,7 @@ TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)
     ScreenEffect_FadeOutScreen(4, 0x654321);
     Chain_RunCalc();
     Chain_RunCalc();
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
@@ -156,7 +157,7 @@ TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)
     CHECK_EQ_INT(screen_out[0].color.alpha, 63);
     CHECK(GfxRecorder_Quad(0)->state.blend == GFX_BLEND_ALPHA);
     CHECK(GfxRecorder_Quad(0)->texture == nullptr);
-    CHECK_EQ_INT(g_Rng.seed, before.seed);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
     M_Teardown();
 }
 
@@ -223,8 +224,8 @@ TEST(a_shake_moves_every_sprite_as_the_rng_picks)
     M_Setup();
     int moved = 0;
     for (uint16_t seed = 0; seed < 8; seed++) {
-        Rng_SetSeed(&g_Rng, seed);
-        RNG expected = g_Rng;
+        Random_SetSeed(seed);
+        RANDOM expected = *g_Random;
         ScreenEffect_Shake(3, 0, 5);
         for (int frame = 1; frame < 3; frame++) {
             Chain_RunCalc();
@@ -233,13 +234,13 @@ TEST(a_shake_moves_every_sprite_as_the_rng_picks)
             const float x = M_ExpectedAxis(&expected, shake);
             const float y = M_ExpectedAxis(&expected, shake);
             moved += x != 0.0f && y != 0.0f;
-            const RNG drawn = g_Rng;
+            const RANDOM drawn = *g_Random;
             const VEC3 corner = M_SpriteCorner();
-            g_Rng = drawn;
+            Random_RestoreSeed(drawn.seed);
             CHECK(corner.x == x + 0.5f);
             CHECK(corner.y == y + 0.5f);
         }
-        CHECK(g_Rng.seed == expected.seed);
+        CHECK(g_Random->seed == expected.seed);
         Chain_RunCalc();
         CHECK(g_Chain->calc.next == nullptr);
     }
@@ -253,18 +254,18 @@ TEST(a_shake_ends_and_leaves_its_last_offset)
     M_Setup();
     int moved = 0;
     for (uint16_t seed = 0; seed < 8; seed++) {
-        Rng_SetSeed(&g_Rng, seed);
+        Random_SetSeed(seed);
         Anm_SetShake(0.0f, 0.0f);
         ScreenEffect_Shake(3, 8, 0);
         Chain_RunCalc();
         Chain_RunCalc();
-        const RNG drawn = g_Rng;
+        const RANDOM drawn = *g_Random;
         const VEC3 last = M_SpriteCorner();
-        g_Rng = drawn;
+        Random_RestoreSeed(drawn.seed);
         moved += last.x != 0.5f || last.y != 0.5f;
         Chain_RunCalc();
         CHECK(g_Chain->calc.next == nullptr);
-        CHECK(g_Rng.seed == drawn.seed);
+        CHECK(g_Random->seed == drawn.seed);
         const VEC3 after = M_SpriteCorner();
         CHECK(after.x == last.x);
         CHECK(after.y == last.y);
@@ -278,11 +279,11 @@ TEST(a_shake_ends_at_once_early_in_a_stage)
 {
     M_Setup();
     g_GameManager.run.stage_frames = 1;
-    const RNG before = g_Rng;
+    const RANDOM before = *g_Random;
     ScreenEffect_Shake(30, 8, 0);
     Chain_RunCalc();
     CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Rng.seed == before.seed);
+    CHECK(g_Random->seed == before.seed);
     M_Teardown();
 }
 

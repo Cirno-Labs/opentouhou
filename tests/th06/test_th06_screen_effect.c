@@ -9,7 +9,6 @@
 #include "core/gfx/private.h"
 #include "stg/chain.h"
 #include "stg/random.h"
-#include "stg/rng.h"
 
 static void M_Setup(void)
 {

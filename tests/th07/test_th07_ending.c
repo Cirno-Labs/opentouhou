@@ -115,7 +115,7 @@ static void M_Setup(const char *const case_name)
     M_WriteData(case_name);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {

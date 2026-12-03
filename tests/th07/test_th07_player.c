@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -28,7 +29,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -157,8 +158,8 @@ static void M_SetUpFiles(
     M_WriteAnm(anm);
     Mem_Free(anm);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
@@ -589,23 +590,23 @@ TEST(the_player_under_the_summary_hides_it)
 TEST(a_bullet_on_the_hitbox_kills_and_marks_the_hit)
 {
     M_SetUpAlive("hit", 0);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     for (int32_t i = 0; i < 5; i++) {
-        Rng_U32InRange(&expected, 100000);
+        RandomReference_U32InRange(&expected, 100000);
     }
     for (int32_t i = 0; i < 3; i++) {
-        Rng_F32(&expected);
+        RandomReference_F32(&expected);
     }
-    Rng_U32InRange(&expected, 100000);
-    Rng_U32InRange(&expected, 100000);
+    RandomReference_U32InRange(&expected, 100000);
+    RandomReference_U32InRange(&expected, 100000);
     CHECK(
         Player_CheckHit(M_At(M_START_X + 2.0f, M_START_Y), m_Small)
         == PLAYER_CONTACT_BOX);
     CHECK(g_Player.state.value == PLAYER_DYING);
     CHECK_EQ_INT(g_Player.state.timer.current, 0);
     CHECK(fake_Replay.events == REPLAY_EVENT_HIT);
-    CHECK_EQ_INT(g_Rng.generated, expected.generated);
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(g_Random->generated, expected.generated);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     CHECK(fake_Effect.reserved_types[3] == EFFECT_SHOCKWAVE);
     CHECK(M_Queued(SOUND_PLAYER_DEATH));
     CHECK_EQ_INT(g_Player.clear_item, ITEM_STAR);
@@ -627,13 +628,13 @@ TEST(a_hit_touches_in_every_state_but_kills_only_a_live_player)
 {
     M_SetUpAlive("hit_states", 0);
     g_Player.state.value = PLAYER_INVULNERABLE;
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     CHECK(
         Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small)
         == PLAYER_CONTACT_BOX);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
     CHECK(fake_Replay.events == REPLAY_EVENT_HIT);
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     M_TearDown();
 }
 

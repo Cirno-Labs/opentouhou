@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -30,7 +31,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #include <SDL3/SDL.h>
@@ -206,8 +207,8 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     M_WriteSht(focused[shot]);
     M_WriteAnm(shot / 2);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
@@ -583,10 +584,10 @@ TEST(a_homing_orb_launches_at_a_random_angle_into_parts_1_to_7)
     for (int32_t i = 0; i < 8; i++) {
         CHECK_EQ_INT(g_Player.bomb.parts[i].state, 0);
     }
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     M_RunTo(80);
-    const float angle = Rng_F32(&rng) * MATH_TWO_PI - MATH_PI;
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    const float angle = RandomReference_F32(&rng) * MATH_TWO_PI - MATH_PI;
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     PLAYER_BOMB_PART expected = { .homing_speed = 8.0f, .pos = g_Player.pos };
     X87_SinCosScale(angle, 8.0f, &expected.velocity.x, &expected.velocity.y);
     M_Steer(&expected, g_Player.pos);
@@ -608,14 +609,14 @@ TEST(a_homing_orb_relaunches_on_each_call_of_its_frame_below_full_speed)
     M_StartBomb(true);
     M_RunTo(79);
     g_GameSpeed = 0.5f;
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     Bomb_Update();
     CHECK_EQ_INT(g_Player.bomb.timer.current, 80);
-    const int32_t per_launch = g_Rng.generated - generated;
+    const int32_t per_launch = g_Random->generated - generated;
     CHECK(per_launch > 0);
     Bomb_Update();
     CHECK_EQ_INT(g_Player.bomb.timer.current, 81);
-    CHECK_EQ_INT(g_Rng.generated - generated, 2 * per_launch);
+    CHECK_EQ_INT(g_Random->generated - generated, 2 * per_launch);
     M_TearDown();
 }
 
@@ -786,9 +787,9 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
 
 // Marisa A focused
 
-static float M_MilkyWayAngle(RNG *const rng)
+static float M_MilkyWayAngle(RANDOM *const rng)
 {
-    return Rng_F32(rng) * 0.3926991f - 0.19634955f - MATH_HALF_PI;
+    return RandomReference_F32(rng) * 0.3926991f - 0.19634955f - MATH_HALF_PI;
 }
 
 TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
@@ -798,11 +799,11 @@ TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
     g_Player.bomb.focused = true;
     g_Player.bomb.duration = 999;
     Timer_Set(&g_Player.bomb.timer, 0);
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     Bomb_Update();
     const float angle = M_MilkyWayAngle(&rng);
     const float turn = M_MilkyWayAngle(&rng);
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     VEC3 velocity = {};
     VEC3 acceleration = {};
     X87_SinCosScale(angle, -5.0f, &velocity.x, &velocity.y);
@@ -831,9 +832,9 @@ TEST(the_milky_way_launches_a_star_every_6_frames_up_to_24)
     CHECK_EQ_INT(g_Player.bomb.parts[1].vms[0].script_index, 0x406);
     M_RunTo(138);
     CHECK_EQ_INT(g_Player.bomb.parts[23].state, 1);
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     M_RunTo(144);
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     CHECK_EQ_INT(g_Player.bomb.parts[24].state, 0);
     M_TearDown();
 }
@@ -973,13 +974,13 @@ typedef struct {
     float turn;
 } M_KNIFE;
 
-static M_KNIFE M_DrawKnife(RNG *const rng)
+static M_KNIFE M_DrawKnife(RANDOM *const rng)
 {
     M_KNIFE knife;
-    knife.angle = Rng_F32(rng) * MATH_TWO_PI - MATH_PI;
-    knife.speed = Rng_F32(rng) * 6.0f + 5.5f;
-    knife.speed_step = Rng_F32(rng) * 0.1f + 0.1f;
-    knife.turn = Rng_F32(rng) * 0.06283186f - 0.031415927f;
+    knife.angle = RandomReference_F32(rng) * MATH_TWO_PI - MATH_PI;
+    knife.speed = RandomReference_F32(rng) * 6.0f + 5.5f;
+    knife.speed_step = RandomReference_F32(rng) * 0.1f + 0.1f;
+    knife.turn = RandomReference_F32(rng) * 0.06283186f - 0.031415927f;
     return knife;
 }
 
@@ -1005,7 +1006,7 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
     g_Player.pos.x = 100.0f;
     M_RunTo(59);
     CHECK_EQ_INT(g_Player.bomb.parts[0].state, 0);
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     M_RunTo(60);
     M_KNIFE expected[5];
     for (int32_t i = 0; i < 5; i++) {
@@ -1013,7 +1014,7 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
         CHECK_EQ_INT(g_Player.bomb.parts[i].state, 1);
         CHECK_EQ_INT(g_Player.bomb.parts[i].vms[0].script_index, 0x405 + i % 2);
     }
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     CHECK_EQ_INT(g_Player.bomb.parts[5].state, 0);
     PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
     VEC3 velocity = {};
@@ -1041,9 +1042,9 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
     CHECK_EQ_INT(box->damage, 10);
     CHECK(M_FindCircle(knife->pos.x, knife->pos.y, 32.0f) != nullptr);
     M_RunTo(120);
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     M_Frame();
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     M_TearDown();
 }
 
@@ -1101,14 +1102,14 @@ TEST(the_doll_throws_two_knives_every_2_frames_from_frame_20)
     M_StartBomb(true);
     M_RunTo(19);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 0);
-    RNG rng = g_Rng;
+    RANDOM rng = *g_Random;
     M_RunTo(20);
     for (int32_t k = 0; k < 2; k++) {
         const int32_t i = k * 48;
         const PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[i];
-        const float speed = Rng_F32(&rng) * 1.0f + 0.5f;
-        const float step = Rng_F32(&rng) * 0.1f + 0.03f;
-        CHECK_EQ_INT(Rng_U16InRange(&rng, 1), 0);
+        const float speed = RandomReference_F32(&rng) * 1.0f + 0.5f;
+        const float step = RandomReference_F32(&rng) * 0.1f + 0.03f;
+        CHECK_EQ_INT(RandomReference_U16InRange(&rng, 1), 0);
         const float angle = (float)i * MATH_TWO_PI / 96.0f - MATH_PI;
         CHECK_EQ_INT(knife->state, 1);
         CHECK_EQ_INT(knife->vms[0].script_index, 0x407);
@@ -1126,7 +1127,7 @@ TEST(the_doll_throws_two_knives_every_2_frames_from_frame_20)
         CHECK(box->pos.x == knife->pos.x && box->size.x == 24.0f);
         CHECK_EQ_INT(box->damage, 22);
     }
-    CHECK_EQ_INT(g_Rng.generated, rng.generated);
+    CHECK_EQ_INT(g_Random->generated, rng.generated);
     CHECK_EQ_INT(g_Player.bomb.parts[1].state, 0);
     M_RunTo(22);
     CHECK_EQ_INT(g_Player.bomb.parts[1].vms[0].script_index, 0x408);
@@ -1149,12 +1150,12 @@ TEST(the_doll_restarts_its_sound_and_shake_on_each_call)
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 120, 4, 1));
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
     Sound_Reset();
-    const int32_t generated = g_Rng.generated;
+    const int32_t generated = g_Random->generated;
     Bomb_Update();
     CHECK_EQ_INT(g_Player.bomb.timer.current, 21);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
-    CHECK_EQ_INT(g_Rng.generated, generated);
+    CHECK_EQ_INT(g_Random->generated, generated);
     g_GameSpeed = 1.0f;
     M_RunTo(115);
     const int32_t shakes = fake_ScreenEffect.call_count;
@@ -1466,10 +1467,10 @@ TEST(each_bomb_draws_its_sprites_without_the_rng)
         M_SetUp("draw_each", cases[i].shot);
         M_StartBomb(cases[i].focused);
         M_RunTo(cases[i].frame);
-        const RNG rng = g_Rng;
+        const RANDOM rng = *g_Random;
         M_Draw();
         CHECK_EQ_INT(GfxRecorder_QuadCount(), cases[i].quads);
-        CHECK_EQ_INT(g_Rng.generated, rng.generated);
+        CHECK_EQ_INT(g_Random->generated, rng.generated);
         M_TearDown();
     }
 }

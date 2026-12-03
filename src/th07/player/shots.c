@@ -12,7 +12,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 #define M_NO_TARGET -100.0f
@@ -306,7 +306,7 @@ static bool M_Move(PLAYER_BULLET *const bullet)
         return false;
     case SHOT_MOVE_RISING:
         if (bullet->state == PLAYER_BULLET_FLYING) {
-            bullet->velocity.y -= Rng_F32(&g_Rng) * 0.1f + 0.27f;
+            bullet->velocity.y -= Random_F32() * 0.1f + 0.27f;
         }
         return false;
     case SHOT_MOVE_LASER:
@@ -390,7 +390,7 @@ static bool M_Hit(PLAYER_BULLET *const bullet, const VEC3 pos)
             bullet->velocity.x *= 0.88f;
             bullet->velocity.y *= 0.88f;
         } else {
-            M_Linger(bullet, Rng_F32(&g_Rng) * 1.5707964f - 2.3561945f);
+            M_Linger(bullet, Random_F32() * 1.5707964f - 2.3561945f);
         }
         if (bullet->timer.current % 6 == 0) {
             Effect_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);

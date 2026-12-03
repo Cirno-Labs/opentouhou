@@ -134,7 +134,7 @@ void GuiSetup_Start(const int32_t stage)
 {
     GfxRecorder_Start();
     ASSERT(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));

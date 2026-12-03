@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -20,7 +21,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -102,8 +103,8 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     M_WriteAnm("data/eff04.anm", 0);
     M_WriteAnm("data/eff04b.anm", 0);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Rng_SetSeed(&g_Rng, 99);
-    Anm_Init(&g_HeapAllocator, &g_Rng);
+    Random_SetSeed(99);
+    Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     const ANM_SPRITE sprite = {
@@ -269,7 +270,7 @@ TEST(a_drift_picks_its_step_at_spawn_scaled_by_the_game_speed)
 {
     M_Setup("drift", 9);
     g_GameSpeed = 0.5f;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     EFFECT *effects[32];
     for (int32_t i = 0; i < 32; i++) {
         effects[i] = Effect_Spawn(EFFECT_PARTICLE + 5, m_Origin, 1, 0);
@@ -278,30 +279,33 @@ TEST(a_drift_picks_its_step_at_spawn_scaled_by_the_game_speed)
     // rounds differently from a division for some of these values.
     const float reciprocal = 1.0f / 19.0f;
     for (int32_t i = 0; i < 32; i++) {
-        const float x = (Rng_F32(&expected) * 256.0f - 128.0f) / 12.0f;
-        const float y = (Rng_F32(&expected) * 256.0f - 128.0f) / 12.0f;
+        const float x =
+            (RandomReference_F32(&expected) * 256.0f - 128.0f) / 12.0f;
+        const float y =
+            (RandomReference_F32(&expected) * 256.0f - 128.0f) / 12.0f;
         const float ax = -x * reciprocal * 0.5f;
         CHECK(effects[i]->step.x == x * 0.5f);
         CHECK(effects[i]->step.y == y * 0.5f);
         CHECK(effects[i]->acceleration.x == ax);
         CHECK(effects[i]->acceleration.y == -y * reciprocal * 0.5f);
     }
-    CHECK(g_Rng.seed == expected.seed);
+    CHECK(g_Random->seed == expected.seed);
     const float x = effects[0]->step.x;
     const float ax = effects[0]->acceleration.x;
     Chain_RunCalc();
     CHECK(effects[0]->pos.x == 100.0f + x);
     CHECK(effects[0]->step.x == x + ax);
-    CHECK(g_Rng.seed == expected.seed);
+    CHECK(g_Random->seed == expected.seed);
     M_Teardown();
 }
 
 TEST(a_fast_drift_slows_over_twenty_frames)
 {
     M_Setup("drift_fast", 9);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     EFFECT *const effect = Effect_Spawn(EFFECT_BOMB_SPARK, m_Origin, 1, 0);
-    const float x = (Rng_F32(&expected) * 256.0f - 128.0f) * 4.0f / 33.0f;
+    const float x =
+        (RandomReference_F32(&expected) * 256.0f - 128.0f) * 4.0f / 33.0f;
     CHECK(effect->step.x == x);
     CHECK(effect->acceleration.x == -x * (1.0f / 20.0f));
     M_Teardown();
@@ -331,10 +335,10 @@ TEST(an_orbit_draws_projected_and_fades_out_over_sixteen_frames)
 TEST(a_charge_comes_in_at_z_zero)
 {
     M_Setup("charge", 9);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     const VEC3 pos = { 100.0f, 200.0f, 5.0f };
     EFFECT *const effect = Effect_Spawn(EFFECT_CHARGE, pos, 1, 0);
-    const float angle = Rng_F32(&expected) * MATH_TWO_PI - MATH_PI;
+    const float angle = RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI;
     CHECK(effect->origin.z == 0.0f);
     CHECK(effect->axis.x == X87_Cos(angle));
     Chain_RunCalc();
@@ -348,11 +352,11 @@ TEST(a_charge_comes_in_at_z_zero)
 TEST(a_burst_goes_out_at_the_angle_of_its_velocity)
 {
     M_Setup("burst", 9);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_BURST, m_Origin, (VEC3) { 1.0f, 0.0f, 0.0f }, 1, 0);
-    const float length = Rng_F32(&expected) * 1.5f + 1.0f;
-    CHECK(g_Rng.seed == expected.seed);
+    const float length = RandomReference_F32(&expected) * 1.5f + 1.0f;
+    CHECK(g_Random->seed == expected.seed);
     CHECK(effect->axis.x == X87_Cos(1.0f) * length);
     CHECK(effect->axis.y == X87_Sin(1.0f) * length);
     for (int i = 0; i < 46; i++) {
@@ -367,11 +371,11 @@ TEST(a_burst_goes_out_at_the_angle_of_its_velocity)
 TEST(a_burst_from_minus_990_picks_a_random_angle)
 {
     M_Setup("burst_random", 9);
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_BURST + 10, m_Origin, (VEC3) { -990.0f, 0.0f, 0.0f }, 1, 0);
-    const float angle = Rng_F32(&expected) * MATH_TWO_PI - MATH_PI;
-    const float length = Rng_F32(&expected) * 1.5f + 1.0f;
+    const float angle = RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI;
+    const float length = RandomReference_F32(&expected) * 1.5f + 1.0f;
     CHECK(effect->axis.x == X87_Cos(angle) * length);
     M_Teardown();
 }
@@ -427,16 +431,16 @@ TEST(a_petal_starts_around_the_camera_and_falls_through_its_view)
     M_SetCamera();
     Anm_SetScriptEntry(0x2bf, &m_Spin);
     g_GameSpeed = 0.5f;
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_PETAL_FALLING, m_Origin, (VEC3) { 0.0f, 0.0f, 0.5f }, 1, 0);
-    const float x = Rng_F32(&expected) * 160.0f - 80.0f;
-    Rng_F32(&expected);
-    const float z = Rng_F32(&expected) * 200.0f - 0.0f;
-    const float step_x = Rng_F32(&expected) * 0.06f - 0.03f;
-    Rng_F32(&expected);
-    const float step_z = -(Rng_F32(&expected) * 0.1f) + 0.5f;
-    const float spin = Rng_F32(&expected) * MATH_TWO_PI - MATH_PI;
+    const float x = RandomReference_F32(&expected) * 160.0f - 80.0f;
+    RandomReference_F32(&expected);
+    const float z = RandomReference_F32(&expected) * 200.0f - 0.0f;
+    const float step_x = RandomReference_F32(&expected) * 0.06f - 0.03f;
+    RandomReference_F32(&expected);
+    const float step_z = -(RandomReference_F32(&expected) * 0.1f) + 0.5f;
+    const float spin = RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI;
     CHECK(effect->true_pos.x == x + 0.0f);
     CHECK(effect->true_pos.z == z + -8000.0f);
     CHECK(effect->step.x == step_x * 0.5f);
@@ -446,8 +450,8 @@ TEST(a_petal_starts_around_the_camera_and_falls_through_its_view)
     CHECK(effect->vm.rotation.z == spin);
     CHECK_EQ_INT(effect->vm.sprite, M_PETAL_SPRITE);
     CHECK_EQ_INT(effect->draw_list, 1);
-    Rng_F32(&expected);
-    CHECK(g_Rng.seed == expected.seed);
+    RandomReference_F32(&expected);
+    CHECK(g_Random->seed == expected.seed);
 
     const float true_z = effect->true_pos.z;
     Chain_RunCalc();
@@ -500,13 +504,14 @@ TEST(the_petal_sprite_shows_as_the_cherry_over_its_whole_maximum)
     g_GameManager.cherry.max = 1100;
     int32_t shown = 0;
     for (int32_t i = 0; i < 200; i++) {
-        RNG expected = g_Rng;
+        RANDOM expected = *g_Random;
         for (int32_t j = 0; j < 10; j++) {
-            Rng_F32(&expected);
+            RandomReference_F32(&expected);
         }
-        const bool roll = 100 * 100 / 1100 >= Rng_U32InRange(&expected, 100);
+        const bool roll =
+            100 * 100 / 1100 >= RandomReference_U32InRange(&expected, 100);
         EFFECT *const effect = Effect_Spawn(EFFECT_PETAL, m_Origin, 1, 0);
-        CHECK(g_Rng.seed == expected.seed);
+        CHECK(g_Random->seed == expected.seed);
         CHECK((effect->vm.sprite == M_PETAL_SPRITE) == roll);
         CHECK(!roll || (effect->vm.color & 0xffffffu) == 0xffffffu);
         shown += roll;
@@ -533,20 +538,20 @@ TEST(a_sinking_petal_always_shows_the_petal_sprite)
 {
     M_Setup("petal_sinking", 9);
     M_SetCamera();
-    RNG expected = g_Rng;
+    RANDOM expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_PETAL_SINKING, m_Origin, (VEC3) { 60.0f, 0.0f, 0.0f }, 1, 0);
-    const float x = Rng_F32(&expected) * 160.0f - 80.0f;
-    const float y = Rng_F32(&expected) * 160.0f - 80.0f;
-    Rng_F32(&expected);
-    const float step_z = -(Rng_F32(&expected) * 0.2f) - 0.06f;
+    const float x = RandomReference_F32(&expected) * 160.0f - 80.0f;
+    const float y = RandomReference_F32(&expected) * 160.0f - 80.0f;
+    RandomReference_F32(&expected);
+    const float step_z = -(RandomReference_F32(&expected) * 0.2f) - 0.06f;
     CHECK(effect->step.x == -y / 60.0f);
     CHECK(effect->step.y == x / 60.0f);
     CHECK(effect->step.z == step_z);
     CHECK_EQ_INT(effect->vm.sprite, M_PETAL_SPRITE);
-    Rng_F32(&expected);
-    Rng_F32(&expected);
-    CHECK(g_Rng.seed == expected.seed);
+    RandomReference_F32(&expected);
+    RandomReference_F32(&expected);
+    CHECK(g_Random->seed == expected.seed);
     M_Teardown();
 }
 

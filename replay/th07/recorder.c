@@ -17,6 +17,7 @@
 #include "core/io/file.h"
 #include "core/vfs.h"
 #include "shell/game/files.h"
+#include "stg/random.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -105,7 +106,7 @@ static RESULT M_Start(void)
     }
     MUST(Files_Mount());
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    Rng_SetSeed(&g_Rng, 0);
+    Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
     m_Started = true;
     MUST(Game_Init());

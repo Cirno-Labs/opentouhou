@@ -20,7 +20,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
-#include "stg/rng.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 #include "stg/translation.h"
 
@@ -205,10 +205,10 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     case 10054:
         return X87_Ftol(enemy->move.circle.angular_velocity);
     case 10055:
-        return (int32_t)Rng_U32(&g_Rng);
+        return (int32_t)Random_U32();
     case 10056:
         return M_Wrap(
-            (int64_t)Rng_U32InRange(&g_Rng, (uint32_t)vars->ints[8])
+            (int64_t)Random_U32InRange((uint32_t)vars->ints[8])
             + vars->ints[9]);
     case 10061:
         return enemy->last_damage;
@@ -367,11 +367,11 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     case 10054:
         return enemy->move.circle.angular_velocity;
     case 10055:
-        return Rng_F32(&g_Rng);
+        return Random_F32();
     case 10056:
-        return Rng_F32InRange(&g_Rng, vars->floats[10]) + vars->floats[11];
+        return Random_F32InRange(vars->floats[10]) + vars->floats[11];
     case 10060:
-        return Rng_F32(&g_Rng) * M_TWO_PI - M_PI_F;
+        return Random_F32() * M_TWO_PI - M_PI_F;
     case 10062:
         return (float)enemy->boss_index;
     case 10061:
@@ -641,9 +641,9 @@ static float M_RandomAngleInBounds(const ENEMY *const enemy)
     float angle;
     if (g_Player.pos.x < enemy->move.pos.x) {
         angle = Angle_AddNormalize(
-            Rng_F32InRange(&g_Rng, M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+            Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
     } else {
-        angle = Rng_F32InRange(&g_Rng, M_HALF_PI) - M_QUARTER_PI;
+        angle = Random_F32InRange(M_HALF_PI) - M_QUARTER_PI;
     }
     if (enemy->move.bounds_min.x + 96.0f > enemy->move.pos.x) {
         if (angle > M_HALF_PI) {
@@ -940,8 +940,8 @@ static void M_DropItems(
     const int32_t count = M_IntArg(enemy, instr, 0);
     for (int32_t i = 0; i < count; i++) {
         VEC3 pos = enemy->move.pos;
-        pos.x += Rng_F32InRange(&g_Rng, M_DROP_SPREAD) - 64.0f;
-        pos.y += Rng_F32InRange(&g_Rng, M_DROP_SPREAD) - 64.0f;
+        pos.x += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
+        pos.y += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
         if (power && X87_Ftol(g_GameManager.player.power) < M_POWER_FULL) {
             Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
         } else {
@@ -1105,12 +1105,12 @@ static void M_StepVars(ENEMY *const enemy, ECL_INSTR *const instr)
         break;
     case ECL_OP_RANDOM_INT: {
         const uint32_t range = (uint32_t)M_IntArg(enemy, instr, 1);
-        M_SetInt(enemy, instr, 0, (int32_t)Rng_U32InRange(&g_Rng, range));
+        M_SetInt(enemy, instr, 0, (int32_t)Random_U32InRange(range));
         break;
     }
     case ECL_OP_RANDOM_INT_FROM: {
         const uint32_t range = (uint32_t)M_IntArg(enemy, instr, 1);
-        const int32_t value = (int32_t)Rng_U32InRange(&g_Rng, range);
+        const int32_t value = (int32_t)Random_U32InRange(range);
         M_SetInt(
             enemy, instr, 0,
             M_Wrap((int64_t)value + M_IntArg(enemy, instr, 2)));
@@ -1118,22 +1118,21 @@ static void M_StepVars(ENEMY *const enemy, ECL_INSTR *const instr)
     }
     case ECL_OP_RANDOM_FLOAT:
         M_SetFloat(
-            enemy, instr, 0,
-            Rng_F32InRange(&g_Rng, M_FloatArg(enemy, instr, 1)));
+            enemy, instr, 0, Random_F32InRange(M_FloatArg(enemy, instr, 1)));
         break;
     case ECL_OP_RANDOM_FLOAT_FROM: {
-        const float value = Rng_F32InRange(&g_Rng, M_FloatArg(enemy, instr, 1));
+        const float value = Random_F32InRange(M_FloatArg(enemy, instr, 1));
         M_SetFloat(enemy, instr, 0, value + M_FloatArg(enemy, instr, 2));
         break;
     }
     case ECL_OP_RANDOM_SIGN_INT: {
-        const int32_t sign = (Rng_U16(&g_Rng) & 1) != 0 ? 1 : -1;
+        const int32_t sign = (Random_U16() & 1) != 0 ? 1 : -1;
         M_SetInt(
             enemy, instr, 0, M_Wrap((int64_t)sign * M_IntArg(enemy, instr, 1)));
         break;
     }
     case ECL_OP_RANDOM_SIGN_FLOAT: {
-        const float sign = (Rng_U16(&g_Rng) & 1) != 0 ? 1.0f : -1.0f;
+        const float sign = (Random_U16() & 1) != 0 ? 1.0f : -1.0f;
         M_SetFloat(enemy, instr, 0, sign * M_FloatArg(enemy, instr, 1));
         break;
     }
@@ -1245,7 +1244,7 @@ static void M_StepVars(ENEMY *const enemy, ECL_INSTR *const instr)
         const float high = M_FloatArg(enemy, instr, 2);
         const float range = high - M_FloatArg(enemy, instr, 1);
         const float value =
-            Rng_F32InRange(&g_Rng, range) + M_FloatArg(enemy, instr, 1);
+            Random_F32InRange(range) + M_FloatArg(enemy, instr, 1);
         M_SetFloat(enemy, instr, 0, value);
         break;
     }
@@ -1272,9 +1271,9 @@ static void M_StepVars(ENEMY *const enemy, ECL_INSTR *const instr)
         if ((g_Player.pos.x < enemy->move.pos.x && enemy->move.pos.x > 96.0f)
             || enemy->move.pos.x > 288.0f) {
             angle = Angle_AddNormalize(
-                Rng_F32InRange(&g_Rng, M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+                Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
         } else {
-            angle = Rng_F32InRange(&g_Rng, M_HALF_PI) - M_QUARTER_PI;
+            angle = Random_F32InRange(M_HALF_PI) - M_QUARTER_PI;
         }
         M_SetFloat(enemy, instr, 0, angle);
         break;
@@ -1417,8 +1416,7 @@ static void M_StepShots(ENEMY *const enemy, const ECL_INSTR *const instr)
             &enemy->shots.timer,
             instr->opcode == ECL_OP_SET_INTERVAL
                 ? 0
-                : (int32_t)Rng_U32InRange(
-                      &g_Rng, (uint32_t)enemy->shots.interval));
+                : (int32_t)Random_U32InRange((uint32_t)enemy->shots.interval));
         break;
     }
     case ECL_OP_HOLD_FIRE:

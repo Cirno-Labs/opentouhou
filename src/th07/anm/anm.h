@@ -3,7 +3,6 @@
 #include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/math/vec.h"
-#include "stg/rng.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -156,7 +155,7 @@ typedef struct {
 } ANM_VM;
 
 // Sets up empty tables, allocated with every loaded file from allocator.
-void Anm_Init(const ALLOCATOR *allocator, RNG *rng);
+void Anm_Init(const ALLOCATOR *allocator);
 
 // Releases every file and the tables.
 void Anm_Shutdown(void);

@@ -15,7 +15,6 @@
 #include "core/gfx/private.h"
 #include "stg/chain.h"
 #include "stg/random.h"
-#include "stg/rng.h"
 
 #include <SDL3/SDL.h>
 
