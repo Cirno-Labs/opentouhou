@@ -5,8 +5,8 @@
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/replay.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/result/private.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -288,7 +288,7 @@ static void M_StartNameEntry(M_SCREEN *const screen)
     };
     memcpy(screen->entry.name, "        ", sizeof(screen->entry.name));
     SCORE_LIST *const list = &screen->scores[screen->difficulty][shot];
-    const int32_t rank = ScoreList_Insert(list, &screen->entry);
+    const int32_t rank = Saves_InsertScore(list, &screen->entry);
     if (rank >= SCORE_LIST_SIZE) {
         screen->named = &screen->entry;
         M_EndNameEntry(screen);
@@ -358,7 +358,7 @@ static void M_ListSlots(M_SCREEN *const screen)
 {
     if (screen->frame == 0) {
         for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
-            const SAVED_REPLAY *const slot = ResultSaves_GetSlot(i);
+            const SAVED_REPLAY *const slot = Saves_GetSlot(i);
             if (slot->valid) {
                 screen->slots[i] = *slot;
             }
@@ -374,7 +374,7 @@ static void M_ListSlots(M_SCREEN *const screen)
         screen->replay_slot = screen->cursor;
         screen->frame = 0;
         memcpy(
-            screen->replay_date, ResultSaves_GetClock()->date,
+            screen->replay_date, Saves_GetClock()->date,
             sizeof(screen->replay_date));
         screen->replay_score = g_GameManager.score.value;
         const bool used = M_SlotIsUsed(screen, screen->cursor);
@@ -414,7 +414,7 @@ static void M_SaveReplay(M_SCREEN *const screen)
             LOG_LEVEL_WARNING)) {
         return;
     }
-    const RESULT_SCREEN_CLOCK *const clock = ResultSaves_GetClock();
+    const SAVES_CLOCK *const clock = Saves_GetClock();
     const REPLAY_SAVE_INFO info = {
         .name = name,
         .date = clock->date,
@@ -429,7 +429,7 @@ static void M_SaveReplay(M_SCREEN *const screen)
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
     if (saved && size != 0) {
-        ResultSaves_PutReplay(screen->replay_slot, data, size);
+        Saves_PutReplay(screen->replay_slot, data, size);
     } else if (data != nullptr) {
         Allocator_Free(&g_HeapAllocator, data, size);
     }
@@ -441,8 +441,8 @@ static void M_UpdateReplayPrompt(M_SCREEN *const screen)
     if (screen->frame == 60) {
         // Continued games cannot be saved. The original also refuses a
         // game speed below full speed, which the port never runs at.
-        const int16_t interrupt = g_GameManager.stats.continues_used != 0
-                || ResultSaves_RefusesReplays()
+        const int16_t interrupt =
+            g_GameManager.stats.continues_used != 0 || Saves_RefusesReplays()
             ? 0xc
             : 9;
         // The original starts at the second sprite and runs one past the
@@ -1066,7 +1066,7 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
     Ascii_AddFormat(pos, "%9d", gm->stats.bombs_used);
     pos.y += 22.0f;
     Ascii_AddFormat(pos, "%9d", gm->stats.spell_cards_captured);
-    const RESULT_SCREEN_CLOCK *const clock = ResultSaves_GetClock();
+    const SAVES_CLOCK *const clock = Saves_GetClock();
     float slowdown =
         (clock->achieved_frames / clock->expected_frames - 0.5f) * 2.0f;
     if (slowdown < 0.0f) {
@@ -1153,22 +1153,22 @@ static RESULT M_Added(void *const arg)
     }
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            ScoreList_InitDefaults(&screen->scores[d][shot], d);
+            Saves_InitScoreList(&screen->scores[d][shot], d);
         }
     }
     screen->saved_cursor = 0;
-    const SCORE_FILE *const file = ResultSaves_GetScoreFile();
+    const SCORE_FILE *const file = Saves_GetScoreFile();
     screen->score_loaded = true;
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            ScoreFile_LoadHighScores(file, &screen->scores[d][shot], shot, d);
+            Saves_LoadHighScores(file, &screen->scores[d][shot], shot, d);
         }
     }
     if (screen->state != M_STATE_NAME_ENTRY
         && screen->state != M_STATE_PRACTICE) {
-        ScoreFile_LoadSpellCards(file, gm->records.spell_cards);
-        ScoreFile_LoadClears(file, gm->records.clears);
-        ScoreFile_LoadPractice(file, gm->records.practice);
+        Saves_LoadSpellCards(file, gm->records.spell_cards);
+        Saves_LoadClears(file, gm->records.clears);
+        Saves_LoadPractice(file, gm->records.practice);
     }
     if (screen->state == M_STATE_PRACTICE) {
         const int32_t shot = gm->run.character * 2 + gm->run.shot_type;
@@ -1199,13 +1199,12 @@ static void M_SaveScoreFile(const M_SCREEN *const screen)
     };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    ScoreFile_Write(
-        &writer, ResultSaves_GetScoreFile(), screen->scores, &records, key,
-        random);
+    Saves_WriteScoreFile(
+        &writer, Saves_GetScoreFile(), screen->scores, &records, key, random);
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
-    ResultSaves_PutScoreFile(data, size);
+    Saves_PutScoreFile(data, size);
 }
 
 static void M_Deleted(void *const arg)

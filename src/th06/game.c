@@ -3,8 +3,8 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/result.h"
 #include "th06/time.h"
 
 #include "core/base/log.h"
@@ -34,7 +34,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     g_Input = *input;
     float tick_rate;
     if (Shell_GetTickRate(&tick_rate)) {
-        ResultScreen_CountFrames(tick_rate);
+        Saves_CountFrames(tick_rate);
         Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();

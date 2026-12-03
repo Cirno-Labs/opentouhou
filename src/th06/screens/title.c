@@ -4,9 +4,9 @@
 #include "th06/ascii.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
-#include "th06/screens/result.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
@@ -554,7 +554,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
             break;
         case 3:
             M_OpenScreen(menu, M_STATE_OPEN_REPLAYS);
-            ResultScreen_RequestReplayScan();
+            Saves_RequestReplayScan();
             g_GameManager.mode.in_practice = false;
             break;
         case 4:
@@ -1067,8 +1067,8 @@ static bool M_StagePresent(const M_MENU *const menu, const int32_t index)
 
 static void M_CopyReplays(M_MENU *const menu)
 {
-    menu->replay_count = ResultScreen_ListReplays(menu->replays);
-    menu->replay_scan = ResultScreen_GetReplayScan();
+    menu->replay_count = Saves_ListReplays(menu->replays);
+    menu->replay_scan = Saves_GetReplayScan();
 }
 
 static void M_ListReplays(M_MENU *const menu)
@@ -1086,7 +1086,7 @@ static void M_UpdateReplays(M_MENU *const menu)
 {
     // A list that opened before the scan of the replay directory, as the
     // one after a replay does, takes the scanned list once it arrives.
-    if (menu->replay_scan != ResultScreen_GetReplayScan()) {
+    if (menu->replay_scan != Saves_GetReplayScan()) {
         M_CopyReplays(menu);
         if (menu->cursor >= menu->replay_count) {
             menu->cursor = 0;
@@ -1454,7 +1454,7 @@ static RESULT M_Added(void *const arg)
     menu->fade_to_color = COLOR_ARGB(0x40, 0x00, 0x00, 0x00);
     menu->fade_frame = 0;
     menu->fade_in_frames = 0;
-    ResultScreen_LoadTitleRecords(gm->records.clears, gm->records.practice);
+    Saves_LoadTitleRecords(gm->records.clears, gm->records.practice);
     if (!gm->mode.in_demo) {
         if (m_MusicStarted) {
             Sound_PlayMusic(M_TITLE_MUSIC);
@@ -1494,7 +1494,7 @@ RESULT TitleScene_SetUp(const int32_t mode)
     g_GameManager.mode.paused = 0;
     menu->state = mode != 0 ? M_STATE_OPEN_REPLAYS : M_STATE_START;
     if (mode != 0) {
-        ResultScreen_RequestReplayScan();
+        Saves_RequestReplayScan();
     }
     Chain_InitElem(&menu->calc, M_Update, menu);
     menu->calc.added = M_Added;

@@ -10,9 +10,8 @@
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/replay.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/result.h"
-#include "th06/screens/result/private.h"
 #include "th06/screens/title.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
@@ -109,7 +108,7 @@ static void M_Setup(const char *const case_name)
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
     GameManager_Create(&g_GameManager);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
@@ -125,7 +124,7 @@ static void M_Teardown(void)
 {
     Chain_Release();
     Ascii_Initialize();
-    ResultScreen_CloseSaves();
+    Saves_Free();
     Anm_Shutdown();
     GfxRecorder_Stop();
     Th06Data_Unmount();
@@ -347,7 +346,7 @@ static void M_PutReplay(const int32_t slot, const int32_t first)
 {
     size_t size;
     uint8_t *const data = M_ReplayBytes(first, &size);
-    ResultSaves_PutReplay(slot, data, size);
+    Saves_PutReplay(slot, data, size);
 }
 
 static void M_WriteReplay(const char *const name, const int32_t first)
@@ -738,11 +737,11 @@ TEST(the_replay_menu_after_a_replay_takes_the_scanned_list)
     CHECK(Result_Log(File_MakeDir(replays), LOG_LEVEL_ERROR));
     Mem_Free(replays);
     M_WriteReplay("replay/th6_01.rpy", 2);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     M_WriteReplay("replay/th6_02.rpy", 1);
     CHECK(Result_Log(TitleScene_SetUp(1), LOG_LEVEL_ERROR));
     M_Tick();
-    ResultScreen_ScanReplays();
+    Saves_ScanReplays();
     M_Tick();
     M_Run(40);
     M_Press(m_Down);
@@ -765,17 +764,17 @@ TEST(the_title_menu_asks_for_a_scan_when_the_replay_menu_opens)
     char *const replays = TestDir_Join(m_Directory, "replay");
     CHECK(Result_Log(File_MakeDir(replays), LOG_LEVEL_ERROR));
     Mem_Free(replays);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     M_WriteReplay("replay/th6_ud0001.rpy", 1);
     M_OpenTitleMenu();
     M_Press(m_Down);
     M_Press(m_Down);
-    const int32_t scan = ResultScreen_GetReplayScan();
+    const int32_t scan = Saves_GetReplayScan();
     m_Input = m_Shoot;
     M_Tick();
     memset(&m_Input, 0, sizeof(m_Input));
-    ResultScreen_ScanReplays();
-    CHECK(ResultScreen_GetReplayScan() != scan);
+    Saves_ScanReplays();
+    CHECK(Saves_GetReplayScan() != scan);
     M_Run(62);
     M_Press(m_Shoot);
     M_Run(40);
@@ -914,10 +913,10 @@ TEST(replay_selections_use_the_second_glyph_set)
     CHECK(Result_Log(File_MakeDir(replays), LOG_LEVEL_ERROR));
     Mem_Free(replays);
     M_WriteReplay("replay/th6_01.rpy", 2);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     CHECK(Result_Log(TitleScene_SetUp(1), LOG_LEVEL_ERROR));
     M_Tick();
-    ResultScreen_ScanReplays();
+    Saves_ScanReplays();
     M_Run(40);
     M_Press(m_Shoot);
     M_Run(40);
