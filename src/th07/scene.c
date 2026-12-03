@@ -5,7 +5,7 @@
 #include "th07/replay.h"
 #include "th07/screens/ending.h"
 #include "th07/screens/music_room.h"
-#include "th07/screens/result/screen.h"
+#include "th07/screens/scores.h"
 #include "th07/screens/title.h"
 #include "th07/settings.h"
 
@@ -53,7 +53,7 @@ static CHAIN_STATUS M_FromGameplay(void)
         return M_DiscardToTitle(0);
     case SCENE_GAME_RESULT:
         GameManager_Remove();
-        return M_Status(ResultScreen_Register(1));
+        return M_Status(Scores_Register(SCORES_ENTRY));
     case SCENE_RETRY:
         GameManager_Remove();
         if (!g_GameManager.mode.in_practice
@@ -95,7 +95,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_RESET:
             return CHAIN_RESET;
         case SCENE_SCORES:
-            return M_Status(ResultScreen_Register(0));
+            return M_Status(Scores_Register(SCORES_BROWSE));
         case SCENE_MUSIC_ROOM:
             return M_Status(MusicRoom_Register());
         case SCENE_ENDING:
@@ -137,7 +137,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_TITLE:
             return M_GoToTitle(0);
         case SCENE_GAME_RESULT:
-            return M_Status(ResultScreen_Register(1));
+            return M_Status(Scores_Register(SCORES_ENTRY));
         default:
             return CHAIN_CONTINUE;
         }

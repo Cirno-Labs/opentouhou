@@ -17,7 +17,7 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/result/screen.h"
+#include "th07/screens/scores.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 
@@ -224,7 +224,7 @@ static void M_EnterName(void)
 TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
 {
     M_Setup("leave");
-    CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_BROWSE), LOG_LEVEL_ERROR));
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
@@ -244,7 +244,7 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
 TEST(the_menu_skips_phantasm_while_it_is_closed)
 {
     M_Setup("phantasm");
-    CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_BROWSE), LOG_LEVEL_ERROR));
     M_Run(21);
     M_PressTimes((BUTTONS_SAMPLE) { .down = true }, 5);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -267,7 +267,7 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
 TEST(the_unlock_sequence_on_hard_marks_every_stage_cleared)
 {
     M_Setup("unlock");
-    CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_BROWSE), LOG_LEVEL_ERROR));
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .down = true });
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -304,7 +304,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     M_Setup("name");
     M_StartGame(5000000);
     g_GameManager.stats.continues_used = 2;
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_EnterName();
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
@@ -330,7 +330,7 @@ TEST(erasing_blanks_the_character_before_the_cursor_and_at_it)
     M_Setup("erase");
     M_StartGame(5000000);
     g_GameManager.mode.game_cleared = true;
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Run(31);
     M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 3);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
@@ -352,7 +352,7 @@ TEST(the_menu_key_erases_the_last_character_and_ends_the_name)
 {
     M_Setup("menu_key");
     M_StartGame(5000000);
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Run(31);
     M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 2);
     M_Press((BUTTONS_SAMPLE) { .menu = true });
@@ -369,7 +369,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
 {
     M_Setup("low");
     M_StartGame(1);
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Run(1);
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
@@ -387,7 +387,7 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
     M_StartGame(5000000);
     g_GameManager.mode.in_replay = true;
     g_GameManager.records.spell_cards[3].attempts[6] = 7;
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Tick();
     CHECK_EQ_INT(g_GameManager.records.spell_cards[3].attempts[6], 0);
     M_PassStatistics();
@@ -406,7 +406,7 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Setup("continued");
     M_StartGame(1);
     g_GameManager.stats.continues_used = 1;
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Run(1);
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -450,7 +450,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_StartGame(5000000);
     g_GameManager.player.lives = 5;
     M_RecordStage();
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_EnterName();
     M_PassStatistics();
     M_SaveToSlot2();
@@ -481,7 +481,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     M_Setup("overwrite");
     M_StartGame(5000000);
     M_RecordStage();
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_EnterName();
     M_PassStatistics();
     M_SaveToSlot2();
@@ -492,7 +492,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     g_GameManager.score.value = 6000000;
     g_GameManager.score.shown = 6000000;
     Scene_Request(SCENE_GAME_RESULT);
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_EnterName();
     M_PassStatistics();
     M_SaveToSlot2();
@@ -520,7 +520,7 @@ TEST(practice_records_a_better_score_and_opens_the_replay_prompt)
     g_GameManager.run.difficulty = 1;
     g_GameManager.records.practice[2][1][1].score = 4000000;
     g_GameManager.records.practice[2][1][2].score = 10;
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Tick();
     CHECK_EQ_INT(g_GameManager.records.practice[2][1][1].score, 5000000);
     CHECK_EQ_INT(g_GameManager.records.practice[2][1][2].score, 10);
@@ -538,7 +538,7 @@ TEST(practice_keeps_a_better_stored_score)
     g_GameManager.mode.in_practice = true;
     g_GameManager.run.stage = 2;
     g_GameManager.records.practice[2][1][2].score = 6000000;
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Tick();
     CHECK_EQ_INT(g_GameManager.records.practice[2][1][2].score, 6000000);
     M_Teardown();
@@ -550,7 +550,7 @@ TEST(the_screen_steps_and_draws_every_sprite)
 {
     M_Setup("draw");
     M_StartGame(5000000);
-    CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     M_Tick();
     M_Tick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0x29 + 1);

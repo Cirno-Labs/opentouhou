@@ -31,7 +31,7 @@ th07_lib = static_library(
   'screens/ending.c',
   'screens/music_room.c',
   'screens/pause.c',
-  'screens/result/screen.c',
+  'screens/scores.c',
   'screens/title.c',
   'settings.c',
   'sound.c',
