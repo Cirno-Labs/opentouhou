@@ -1,7 +1,8 @@
-// Implements th06/anm/state.h: records loads and releases in fake_Anm and
+// Implements th06/anm/anm.h: records loads and releases in fake_Anm and
 // runs no scripts.
+#include "th06/anm.h"
+
 #include "tests/th06/fakes/fake.h"
-#include "th06/anm/state.h"
 
 #include "core/base/color.h"
 

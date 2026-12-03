@@ -1,9 +1,8 @@
 #pragma once
 
-#include "th06/anm/types.h"
-
 #include "core/gfx.h"
 #include "core/image.h"
+#include "core/io/reader.h"
 
 #define ANM_TEXTURE_COUNT 0x108
 #define ANM_SURFACE_COUNT 0x20
@@ -26,6 +25,10 @@ RESULT Anm_LoadTextureAlpha(
 RESULT Anm_CreateTexture(
     int32_t slot, int32_t width, int32_t height, ANM_TEXTURE_FORMAT format);
 void Anm_ReleaseTexture(int32_t slot);
+
+// Loads the texture that the ANM file in reader names into slot: an
+// image file, or an empty texture for a name starting with @.
+RESULT Anm_ReadTexture(READER *reader, int32_t slot);
 
 // Returns the texture without transferring ownership.
 GFX_TEXTURE *Anm_GetTexture(int32_t slot);

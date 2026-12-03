@@ -24,8 +24,11 @@ const GFX_RECORDED_QUAD *GfxRecorder_Quad(int32_t index);
 // Returns the id that quad index was drawn with.
 uint64_t GfxRecorder_QuadId(int32_t index);
 
-// Returns the RGBA8 pixels that texture was created with, or nullptr for a
-// texture created empty. Uploads do not change them.
+// Returns the RGBA8 image that texture was created with, updated by each
+// upload, or nullptr for a texture created empty.
+const IMAGE *GfxRecorder_TextureImage(const GFX_TEXTURE *texture);
+
+// Returns the pixels of GfxRecorder_TextureImage, or nullptr.
 const uint8_t *GfxRecorder_TexturePixels(const GFX_TEXTURE *texture);
 
 // Returns how many copies of the screen were made since GfxRecorder_Start.

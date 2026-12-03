@@ -1,5 +1,6 @@
-#include "th06/anm.h"
-#include "th06/anm/private.h"
+#include "th06/anm/anm.h"
+
+#include "th06/anm/texture.h"
 #include "th06/time.h"
 
 #include "core/base/assert.h"
@@ -240,7 +241,7 @@ RESULT Anm_Load(
     MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     RESULT result = M_Parse(&reader, slot, first_sprite);
     if (IS_OK(result)) {
-        result = AnmTexture_LoadSlot(&reader, slot);
+        result = Anm_ReadTexture(&reader, slot);
     }
     Reader_Close(&reader);
     if (!IS_OK(result)) {

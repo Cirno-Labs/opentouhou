@@ -1,5 +1,6 @@
 #include "th06/game_manager.h"
 
+#include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/bullet.h"
 #include "th06/ecl.h"
@@ -397,15 +398,15 @@ void GameManager_SetUpFixedCamera(const float extra_far)
 
 ANM_DRAW GameManager_GetScreenDrawContext(void)
 {
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view =
-        Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
     return draw;
 }
 
 ANM_DRAW GameManager_GetDrawContext(void)
 {
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view = (GFX_VIEW) {
         .view = g_GameManager.camera.view,
         .projection = g_GameManager.camera.projection,

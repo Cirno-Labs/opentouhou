@@ -8,7 +8,7 @@
 
 typedef struct {
     uintptr_t handle;
-    uint8_t *pixels;
+    IMAGE *image;
 } M_TEXTURE;
 
 typedef ARRAY(GFX_RECORDED_QUAD) M_QUAD_ARRAY;
@@ -43,9 +43,12 @@ static RESULT M_CreateTexture(
     *out = (void *)++m_NextHandle;
     if (pixels != nullptr) {
         const size_t size = (size_t)width * (size_t)height * 4;
-        uint8_t *const copy = Mem_Alloc(size);
-        memcpy(copy, pixels, size);
-        Array_Append(&m_Textures, ((M_TEXTURE) { m_NextHandle, copy }));
+        IMAGE *const copy = Mem_Alloc(sizeof(*copy));
+        *copy = Image_Create(width, height, &g_HeapAllocator);
+        memcpy(copy->pixels, pixels, size);
+        Array_Append(
+            &m_Textures,
+            ((M_TEXTURE) { .handle = m_NextHandle, .image = copy }));
     }
     return OK;
 }
@@ -53,6 +56,19 @@ static RESULT M_CreateTexture(
 static void M_UploadTexture(
     void *const handle, const GFX_RECT rect, const IMAGE *const image)
 {
+    for (int32_t i = 0; i < m_Textures.count; i++) {
+        IMAGE *const texture = m_Textures.items[i].image;
+        if ((void *)m_Textures.items[i].handle != handle) {
+            continue;
+        }
+        for (int32_t y = 0; y < rect.height; y++) {
+            memcpy(
+                &texture->pixels
+                     [((size_t)(rect.y + y) * texture->width + rect.x) * 4],
+                &image->pixels[(size_t)y * image->width * 4],
+                (size_t)rect.width * 4);
+        }
+    }
 }
 
 static void M_CopyFromScreen(
@@ -165,7 +181,8 @@ void GfxRecorder_Stop(void)
     Array_Free(&m_Window);
     Array_Free(&m_WindowViews);
     for (int32_t i = 0; i < m_Textures.count; i++) {
-        Mem_Free(m_Textures.items[i].pixels);
+        Image_Free(m_Textures.items[i].image);
+        Mem_Free(m_Textures.items[i].image);
     }
     Array_Free(&m_Textures);
     if (m_Screen.pixels != nullptr) {
@@ -173,14 +190,20 @@ void GfxRecorder_Stop(void)
     }
 }
 
-const uint8_t *GfxRecorder_TexturePixels(const GFX_TEXTURE *const texture)
+const IMAGE *GfxRecorder_TextureImage(const GFX_TEXTURE *const texture)
 {
     for (int32_t i = 0; i < m_Textures.count; i++) {
         if ((void *)m_Textures.items[i].handle == texture->handle) {
-            return m_Textures.items[i].pixels;
+            return m_Textures.items[i].image;
         }
     }
     return nullptr;
+}
+
+const uint8_t *GfxRecorder_TexturePixels(const GFX_TEXTURE *const texture)
+{
+    const IMAGE *const image = GfxRecorder_TextureImage(texture);
+    return image == nullptr ? nullptr : image->pixels;
 }
 
 int32_t GfxRecorder_QuadCount(void)

@@ -3,6 +3,7 @@
 #include "th06/game_manager.h"
 
 #include "tests/th06/fakes/fake.h"
+#include "th06/anm.h"
 
 GAME_MANAGER g_GameManager;
 FAKE_GAME_MANAGER fake_GameManager;

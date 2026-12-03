@@ -6,7 +6,6 @@
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/anm/private.h"
 #include "th06/ascii.h"
 #include "th06/files.h"
 #include "th06/game.h"
@@ -361,7 +360,7 @@ TEST(base_tsa_overlaps_both_halves_of_a_translated_comment)
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     M_Run(9);
     M_Press(m_Shoot);
-    const IMAGE *const image = AnmTexture_GetImage(0x2b);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(0x2b));
     int32_t visible = 0;
     for (int32_t y = 0; y < 16; y++) {
         for (int32_t x = 1; x < 200; x++) {

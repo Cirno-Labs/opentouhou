@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "th06/anm.h"
 #include "th06/game_manager.h"
 
 #include <math.h>

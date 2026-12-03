@@ -1,5 +1,8 @@
 #include "th06/anm/draw.h"
 
+#include "th06/anm/anm.h"
+#include "th06/anm/texture.h"
+
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 #include "core/math/x87.h"
@@ -150,7 +153,7 @@ static void M_World(
     M_Record(vm, &shifted, positions, nullptr);
 }
 
-ANM_DRAW Anm_ScreenDraw(void)
+ANM_DRAW Anm_GetScreenDraw(void)
 {
     ANM_DRAW draw = {
         .view = GfxView_Screen(),
@@ -161,7 +164,7 @@ ANM_DRAW Anm_ScreenDraw(void)
     return draw;
 }
 
-GFX_VIEW Anm_ScreenView(const VIEWPORT viewport, const uint32_t id)
+GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
 {
     GFX_VIEW view = GfxView_Screen();
     view.projection = Mat4_Identity();

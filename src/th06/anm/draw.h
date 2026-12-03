@@ -1,7 +1,6 @@
 #pragma once
 
-#include "th06/anm/texture.h"
-#include "th06/anm/types.h"
+#include "th06/anm/anm.h"
 
 #include "core/gfx.h"
 
@@ -27,11 +26,11 @@ typedef struct {
 } ANM_DRAW;
 
 // Returns a draw on the screen view, with depth test and writes.
-ANM_DRAW Anm_ScreenDraw(void);
+ANM_DRAW Anm_GetScreenDraw(void);
 
 // Returns the screen view clipped to viewport: positions stay in screen
 // pixels, as the original's pre-transformed vertices do.
-GFX_VIEW Anm_ScreenView(VIEWPORT viewport, uint32_t id);
+GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 
 // Draws rect of the screen in color (0xAARRGGBB), alpha blended, without
 // depth.

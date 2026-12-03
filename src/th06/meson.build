@@ -4,7 +4,7 @@
 # tests/shell_fake.c in the tests.
 th06_lib = static_library(
   'th06_lib',
-  'anm/state.c',
+  'anm/anm.c',
   'anm/draw.c',
   'anm/texture.c',
   'anm/text.c',

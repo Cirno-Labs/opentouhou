@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Fail when code outside a split module's directory includes a header in it.
+
+Takes the paths of C files. A module split into a directory for size keeps
+one public header named after it (th06/anm.h) that includes the directory's
+own headers, and code outside the directory includes only that header.
+SPLIT lists the directories that are split modules; a directory of separate
+modules, such as screens/, has no umbrella and is not listed.
+"""
+
+import re
+import sys
+
+SPLIT = ("th06/anm",)
+INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
+
+
+def errors(path: str, lines: list[str]) -> list[tuple[int, str]]:
+    """Return the line indices and directories of the includes in path that
+    reach into a split directory from outside it."""
+    found = []
+    for index, line in enumerate(lines):
+        match = INCLUDE.match(line)
+        if not match:
+            continue
+        for directory in SPLIT:
+            inside = path.startswith((f"src/{directory}/", f"src/{directory}.h"))
+            if match.group(1).startswith(f"{directory}/") and not inside:
+                found.append((index, directory))
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    failed = False
+    for name in sys.argv[1:] if argv is None else argv:
+        with open(name, encoding="utf-8") as file:
+            lines = file.read().splitlines()
+        for index, directory in errors(name, lines):
+            print(f"{name}:{index + 1}: include {directory}.h, not a header in it")
+            failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

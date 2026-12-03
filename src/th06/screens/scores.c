@@ -805,8 +805,9 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static ANM_DRAW M_Draw(const uint32_t part)
 {
-    ANM_DRAW draw = Anm_ScreenDraw();
-    draw.view = Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_SCREEN);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.view =
+        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_SCREEN);
     draw.interpolate = true;
     draw.part = part;
     return draw;

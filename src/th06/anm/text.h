@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th06/anm/types.h"
+#include "th06/anm/anm.h"
 
 #include "core/base/result.h"
 
