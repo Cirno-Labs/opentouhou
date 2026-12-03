@@ -9,6 +9,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/settings.h"
@@ -144,7 +145,7 @@ static RESULT M_Setup(
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     g_Settings.effects_quality = 2;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     g_GameManager.run.stage = 1;
     g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 1 };
     // Resets the effects, so no petal of an earlier test is drawn.
@@ -348,7 +349,7 @@ TEST(a_fov_fade_runs_on_the_game_speed)
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
     CHECK(Result_Log(M_Setup("fov_fade", script, 5, 0), LOG_LEVEL_ERROR));
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Run(1);
     CHECK(g_Stage->camera.current.fov == 0.0625f);
     CHECK_EQ_INT(g_Stage->script.time.current, 0);
@@ -394,7 +395,7 @@ TEST(the_fog_fade_runs_on_the_game_speed)
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
     CHECK(Result_Log(M_Setup("fog_speed", script, 4, 0), LOG_LEVEL_ERROR));
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Run(1);
     CHECK(g_Stage->fog.current.near == 187.5f);
     M_Teardown();

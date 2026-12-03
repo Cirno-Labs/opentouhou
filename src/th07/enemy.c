@@ -5,6 +5,7 @@
 #include "th07/ecl.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -263,7 +264,7 @@ static void M_RunTimeline(const int32_t index)
         }
         if (time->current == entry->time) {
             if (M_RunEntry(entry)) {
-                Timer_SubAt(time, 1, g_GameSpeed);
+                Timer_SubAt(time, 1, GameTime_Step());
                 break;
             }
         } else if (time->current < entry->time) {
@@ -271,7 +272,7 @@ static void M_RunTimeline(const int32_t index)
         }
         m_Enemies.timelines[index].index++;
     }
-    Timer_TickAt(time, g_GameSpeed);
+    Timer_TickAt(time, GameTime_Step());
 }
 
 static void M_Move(ENEMY *const enemy)
@@ -280,12 +281,12 @@ static void M_Move(ENEMY *const enemy)
     enemy->move.step = Vec3_Sub(*pos, enemy->move.prev_pos);
     enemy->move.prev_pos = *pos;
     if (!enemy->flags.mirrored) {
-        pos->x += g_GameSpeed * enemy->move.velocity.x;
+        pos->x += GameTime_Step() * enemy->move.velocity.x;
     } else {
-        pos->x -= g_GameSpeed * enemy->move.velocity.x;
+        pos->x -= GameTime_Step() * enemy->move.velocity.x;
     }
-    pos->y += g_GameSpeed * enemy->move.velocity.y;
-    pos->z += g_GameSpeed * enemy->move.velocity.z;
+    pos->y += GameTime_Step() * enemy->move.velocity.y;
+    pos->z += GameTime_Step() * enemy->move.velocity.z;
 }
 
 static void M_Despawn(ENEMY *const enemy)
@@ -813,7 +814,7 @@ static void M_UpdateEnemy(ENEMY *const enemy, const int32_t slot, bool *hit)
     // A halted enemy flashes by the hit of the enemy updated before it.
     if (enemy->flags.halted_by_bomb
         && (g_Player.bomb.running || g_Player.state.value != PLAYER_ALIVE)) {
-        Timer_SubAt(&enemy->callbacks.timer, 1, g_GameSpeed);
+        Timer_SubAt(&enemy->callbacks.timer, 1, GameTime_Step());
     } else {
         if (!M_RunScript(enemy)) {
             return;
@@ -833,9 +834,9 @@ static void M_UpdateEnemy(ENEMY *const enemy, const int32_t slot, bool *hit)
         M_UpdateBoss(enemy);
     }
     M_MoveOrbits(enemy);
-    Timer_TickAt(&enemy->callbacks.timer, g_GameSpeed);
+    Timer_TickAt(&enemy->callbacks.timer, GameTime_Step());
     if (enemy->invulnerable_timer.current > 0) {
-        Timer_SubAt(&enemy->invulnerable_timer, 1, g_GameSpeed);
+        Timer_SubAt(&enemy->invulnerable_timer, 1, GameTime_Step());
     }
     if (!enemy->flags.hidden && enemy->flags.active) {
         ASSERT(enemy->draw_list < ENEMY_DRAW_LIST_COUNT);
@@ -870,7 +871,7 @@ static CHAIN_STATUS M_Update(void *const arg)
             M_UpdateEnemy(&m_Enemies.enemies[i], i, &hit);
         }
     }
-    Timer_TickAt(&m_Enemies.frames, g_GameSpeed);
+    Timer_TickAt(&m_Enemies.frames, GameTime_Step());
     return CHAIN_CONTINUE;
 }
 
@@ -1350,7 +1351,7 @@ void Enemy_TickSpellCardBonus(const int32_t start_bonus, const bool keep)
                 * Timer_AsFloat(&m_Enemies.spell_card.bonus_timer) / 60.0f);
         m_Enemies.spell_card.bonus -= m_Enemies.spell_card.bonus % 10;
     }
-    Timer_TickAt(&m_Enemies.spell_card.bonus_timer, g_GameSpeed);
+    Timer_TickAt(&m_Enemies.spell_card.bonus_timer, GameTime_Step());
 }
 
 void Enemy_AddGrazeBonus(const int32_t bonus)

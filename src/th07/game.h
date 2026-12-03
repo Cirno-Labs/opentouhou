@@ -18,9 +18,6 @@ typedef struct {
     SETTINGS settings;
 } START_STATE;
 
-// 1 for full speed, less while ECL slows the game.
-extern float g_GameSpeed;
-
 RESULT Game_Init(void);
 
 // Runs the 30 update steps before the first draw at boot. Does nothing

@@ -7,6 +7,7 @@
 #include "th07/enemy.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/replay.h"
@@ -397,14 +398,15 @@ static void M_Pull(ITEM *const item)
 // area, which frees it.
 static bool M_Move(ITEM *const item)
 {
-    item->pos = Vec3_Add(item->pos, Vec3_Scale(item->velocity, g_GameSpeed));
+    item->pos =
+        Vec3_Add(item->pos, Vec3_Scale(item->velocity, GameTime_Step()));
     if (g_GameManager.play_area.height + 16.0f <= item->pos.y) {
         item->active = false;
         GameManager_SubRank(3);
         return false;
     }
     if (item->velocity.y < M_MAX_FALL_SPEED) {
-        item->velocity.y += M_GRAVITY * g_GameSpeed;
+        item->velocity.y += M_GRAVITY * GameTime_Step();
     } else {
         item->velocity.y = M_MAX_FALL_SPEED;
     }
@@ -473,7 +475,7 @@ void Item_Update(void)
             collected = true;
             continue;
         }
-        Timer_TickAt(&item->timer, g_GameSpeed);
+        Timer_TickAt(&item->timer, GameTime_Step());
         Anm_Step(&item->vm);
         item->drawn = true;
     }

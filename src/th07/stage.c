@@ -4,6 +4,7 @@
 #include "th07/effect.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 
 #include "core/base/color.h"
@@ -525,7 +526,7 @@ static float M_FadeFraction(const STAGE_FADE fade)
     int32_t *const frames = &m_Stage.camera.frames[fade];
     float t;
     if (time->current < *frames) {
-        Timer_TickAt(time, g_GameSpeed);
+        Timer_TickAt(time, GameTime_Step());
         t = Timer_AsFloat(time) / (float)*frames;
     } else {
         Timer_Set(time, *frames);
@@ -615,7 +616,7 @@ static void M_FadeCamera(void)
 
 static void M_FadeFog(void)
 {
-    Timer_TickAt(&m_Stage.fog.time, g_GameSpeed);
+    Timer_TickAt(&m_Stage.fog.time, GameTime_Step());
     float t = Timer_AsFloat(&m_Stage.fog.time) / (float)m_Stage.fog.frames;
     if (t >= 1.0f) {
         t = 1.0f;
@@ -650,7 +651,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         M_FadeFog();
     }
     if (instr->opcode != STAGE_OP_WAIT) {
-        Timer_TickAt(&m_Stage.script.time, g_GameSpeed);
+        Timer_TickAt(&m_Stage.script.time, GameTime_Step());
     }
     M_StepObjects();
     if (m_Stage.spell_card.state >= 1) {

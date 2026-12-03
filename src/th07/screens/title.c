@@ -5,6 +5,7 @@
 #include "th07/buttons.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -1788,7 +1789,7 @@ static RESULT M_Added(void *const arg)
 {
     M_MENU *const menu = arg;
     GAME_MANAGER *const gm = &g_GameManager;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     if (gm->mode.in_replay) {
         gm->run.character = CHARACTER_REIMU;
         gm->run.shot_index = 0;

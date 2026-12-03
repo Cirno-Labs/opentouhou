@@ -2,6 +2,7 @@
 
 #include "th07/anm/texture.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -745,7 +746,7 @@ static bool M_Interrupt(ANM_VM *const vm)
     vm->stopped = false;
     if (instrs[i].opcode != M_OP_LABEL) {
         if (fallback < 0) {
-            Timer_SubAt(&vm->script_time, 1, g_GameSpeed);
+            Timer_SubAt(&vm->script_time, 1, GameTime_Step());
             return false;
         }
         i = fallback;
@@ -909,13 +910,13 @@ static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
         if (vm->wait_timer.current == 0) {
             Timer_Set(&vm->wait_timer, M_Int(vm, instr, 0));
         } else {
-            Timer_SubAt(&vm->wait_timer, 1, g_GameSpeed);
+            Timer_SubAt(&vm->wait_timer, 1, GameTime_Step());
         }
         if (vm->wait_timer.current <= 0) {
             Timer_Set(&vm->wait_timer, 0);
             break;
         }
-        Timer_SubAt(&vm->script_time, 1, g_GameSpeed);
+        Timer_SubAt(&vm->script_time, 1, GameTime_Step());
         return false;
     case M_OP_STOP_HIDDEN:
         vm->shown = false;
@@ -923,7 +924,7 @@ static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
     case M_OP_STOP:
         if (vm->pending_interrupt == 0) {
             vm->stopped = true;
-            Timer_SubAt(&vm->script_time, 1, g_GameSpeed);
+            Timer_SubAt(&vm->script_time, 1, GameTime_Step());
             return false;
         }
         return M_Interrupt(vm);
@@ -1166,7 +1167,7 @@ static uint32_t M_LerpByte(
 static void M_Interpolate(ANM_VM *const vm, const ANM_INTERP interp)
 {
     TIMER *const time = &vm->interp_time[interp];
-    Timer_TickAt(time, g_GameSpeed);
+    Timer_TickAt(time, GameTime_Step());
     float t;
     if (time->current >= vm->interp_length[interp]) {
         t = 1.0f;
@@ -1233,7 +1234,7 @@ bool Anm_Step(ANM_VM *const vm)
         running = M_Run(vm, instr);
     }
 
-    const float speed = g_GameSpeed;
+    const float speed = GameTime_Step();
     if (vm->rotation_speed.x != 0.0f) {
         vm->rotation.x =
             Angle_AddNormalize(vm->rotation.x, speed * vm->rotation_speed.x);

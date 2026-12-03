@@ -12,6 +12,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/sound.h"
@@ -119,7 +120,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     fake_Player.hit = PLAYER_CONTACT_NONE;
     fake_Player.graze = PLAYER_CONTACT_NONE;
     fake_Scene.requested = SCENE_GAMEPLAY;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     ASSERT(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
     ASSERT(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));
     ASSERT(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));

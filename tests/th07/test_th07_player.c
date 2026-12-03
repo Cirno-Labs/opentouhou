@@ -14,6 +14,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -112,7 +113,7 @@ static void M_Reset(void)
         Ascii_InterruptBossMarker(i, 0);
     }
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
@@ -375,7 +376,7 @@ TEST(the_player_moves_at_the_speeds_of_the_shot_type)
 TEST(the_player_moves_at_the_game_speed_and_the_speed_scale)
 {
     M_SetUpAlive("move_speed", 0);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     g_Player.move.speed_scale_x = 0.5f;
     M_Hold(M_LEFT | M_DOWN);
     M_Frame();
@@ -528,7 +529,7 @@ TEST(the_aim_angle_returns_upwards_while_still)
 {
     M_SetUpAlive("aim_back", 0);
     g_Player.shots.aim_angle = -1.0f;
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Hold(M_SHOOT);
     M_Frame();
     CHECK(g_Player.shots.aim_angle == -1.0f + -0.062831856f * 0.5f);

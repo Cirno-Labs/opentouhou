@@ -8,6 +8,7 @@
 #include "th07/enemy.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -801,7 +802,7 @@ static void M_RunInterps(ENEMY *const enemy)
         if (!interp->active) {
             continue;
         }
-        Timer_TickAt(&interp->timer, g_GameSpeed);
+        Timer_TickAt(&interp->timer, GameTime_Step());
         if (interp->timer.current >= interp->duration) {
             Timer_Set(&interp->timer, interp->duration);
         }
@@ -1025,7 +1026,7 @@ static bool M_StartPeriodic(ENEMY *const enemy)
     if (enemy->script.periodic.sub < 0) {
         return false;
     }
-    Timer_TickAt(&enemy->script.periodic.timer, g_GameSpeed);
+    Timer_TickAt(&enemy->script.periodic.timer, GameTime_Step());
     if (enemy->script.periodic.timer.current
         < enemy->script.periodic.interval.current) {
         return false;
@@ -1897,7 +1898,7 @@ static M_STEP M_Step(
         M_Interrupt(enemy, *pc + 1);
         return M_STEP_RESTART;
     case ECL_OP_ADD_TIME:
-        Timer_AddAt(&state->timer, M_IntArg(enemy, instr, 0), g_GameSpeed);
+        Timer_AddAt(&state->timer, M_IntArg(enemy, instr, 0), GameTime_Step());
         return M_STEP_NEXT;
     case ECL_OP_SET_INT:
     case ECL_OP_SET_FLOAT:
@@ -2059,9 +2060,9 @@ static void M_Move(ENEMY *const enemy)
     case ENEMY_MOVE_CIRCLE: {
         enemy->move.circle.angle = Angle_AddNormalize(
             enemy->move.circle.angle,
-            g_GameSpeed * enemy->move.circle.angular_velocity);
+            GameTime_Step() * enemy->move.circle.angular_velocity);
         enemy->move.circle.radius =
-            g_GameSpeed * enemy->move.circle.radius_velocity
+            GameTime_Step() * enemy->move.circle.radius_velocity
             + enemy->move.circle.radius;
         float x;
         float y;
@@ -2075,16 +2076,16 @@ static void M_Move(ENEMY *const enemy)
     }
     case ENEMY_MOVE_ANGLE:
         enemy->move.angle = Angle_AddNormalize(
-            enemy->move.angle, g_GameSpeed * enemy->move.angular_velocity);
+            enemy->move.angle, GameTime_Step() * enemy->move.angular_velocity);
         enemy->move.speed =
-            g_GameSpeed * enemy->move.acceleration + enemy->move.speed;
+            GameTime_Step() * enemy->move.acceleration + enemy->move.speed;
         X87_SinCosScale(
             enemy->move.angle, enemy->move.speed, &enemy->move.velocity.x,
             &enemy->move.velocity.y);
         enemy->move.velocity.z = 0.0f;
         break;
     case ENEMY_MOVE_TO: {
-        Timer_SubAt(&enemy->move.timer, 1, g_GameSpeed);
+        Timer_SubAt(&enemy->move.timer, 1, GameTime_Step());
         float t = 1.0f
             - Timer_AsFloat(&enemy->move.timer) / (float)enemy->move.duration;
         if (t < 0.0f) {
@@ -2110,7 +2111,7 @@ static void M_Move(ENEMY *const enemy)
         return;
     }
     if (enemy->move.duration > 0) {
-        Timer_SubAt(&enemy->move.timer, 1, g_GameSpeed);
+        Timer_SubAt(&enemy->move.timer, 1, GameTime_Step());
         if (enemy->move.timer.current <= 0) {
             enemy->flags.move = ENEMY_MOVE_VELOCITY;
         }
@@ -2200,8 +2201,8 @@ restart:
     }
     while (true) {
         if (state->wait.current > 0) {
-            Timer_SubAt(&state->wait, 1, g_GameSpeed);
-            Timer_SubAt(&state->timer, 1, g_GameSpeed);
+            Timer_SubAt(&state->wait, 1, GameTime_Step());
+            Timer_SubAt(&state->timer, 1, GameTime_Step());
             break;
         }
         ECL_INSTR *const instr = Ecl_GetInstr(state->sub, pc);
@@ -2228,7 +2229,7 @@ restart:
     M_Move(enemy);
     if (enemy->life > 0) {
         if (enemy->shots.interval > 0) {
-            Timer_TickAt(&enemy->shots.timer, g_GameSpeed);
+            Timer_TickAt(&enemy->shots.timer, GameTime_Step());
             if (enemy->shots.timer.current >= enemy->shots.interval) {
                 enemy->shots.shooter.pos =
                     Vec3_Add(enemy->move.pos, enemy->shots.offset);
@@ -2245,7 +2246,7 @@ restart:
         M_RunInterps(enemy);
     }
     state->pc = pc;
-    Timer_TickAt(&state->timer, g_GameSpeed);
+    Timer_TickAt(&state->timer, GameTime_Step());
     M_UpdateSpellCardBonus(enemy);
     M_UpdateHiddenByBomb(enemy);
     return ECL_RUN_CONTINUE;

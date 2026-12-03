@@ -11,6 +11,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/scene.h"
 #include "th07/sound.h"
@@ -574,7 +575,7 @@ TEST(a_later_notice_replaces_an_earlier_one)
 TEST(a_notice_slides_in_at_the_game_speed)
 {
     M_SetUp("notice_slide", 1);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Gui_ShowBorderStartPopup();
     GuiSetup_Run(1);
     CHECK(g_Gui->popups.notice.pos.x == 416.0f);

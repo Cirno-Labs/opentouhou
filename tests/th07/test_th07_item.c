@@ -12,6 +12,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -53,7 +54,7 @@ static void M_Setup(void)
     g_GameManager.cherry.plus = M_CHERRY_OFFSET;
     g_GameManager.player.lives = 2.0f;
     g_GameManager.player.bombs = 3.0f;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.pos.y = 400.0f;
     g_Player.shot_type.item_line = M_ITEM_LINE;
@@ -201,7 +202,7 @@ TEST(an_item_falls_out_at_sixteen_below_the_play_area)
 TEST(items_move_and_fall_at_the_game_speed)
 {
     M_Setup();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     const float y = 100.0f + -2.2f * 0.5f;
@@ -254,7 +255,7 @@ TEST(a_thrown_item_flies_to_a_random_target_then_falls)
 TEST(a_thrown_item_flies_by_the_fraction_of_its_timer)
 {
     M_Setup();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_THROWN);
     const ITEM *const item = &Item_GetSlots()[0];
     const VEC3 target = item->target;

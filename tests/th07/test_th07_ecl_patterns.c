@@ -9,6 +9,7 @@
 #include "th07/enemy.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -589,7 +590,7 @@ TEST(turn_at_laser_edges_turns_the_bullets_on_a_laser)
         M_AddAngled(0, 3, (VEC3) { 200.0f, 109.0f, 0.0f }, 2.0f, -MATH_HALF_PI);
     const BULLET *const outside =
         M_AddBullet(1, 3, (VEC3) { 200.0f, 111.0f, 0.0f }, 2.0f);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Run(ECL_FUNC_TURN_AT_LASER_EDGES, 0);
     CHECK(inside->speed == 2.0f - 0.1f);
     CHECK(inside->angle == -MATH_HALF_PI);
@@ -640,7 +641,7 @@ TEST(turn_at_laser_edges_only_ever_matches_lasers_0_and_1)
 TEST(deflect_off_lasers_sends_bullets_along_its_normal)
 {
     M_SetUp("deflect");
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_AddLaser((VEC3) { 100.0f, 100.0f, 0.0f }, 0.0f, 20.0f);
     // Inside 1.5 times the width only.
     const BULLET *const bullet = M_AddAngled(
@@ -716,7 +717,7 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
     const int16_t sprite = fading->sprites.flying.sprite;
     M_Run(ECL_FUNC_SLOW_DOWN, 3);
     const float speed = 1.0f / 3.0f;
-    CHECK(g_GameSpeed == speed);
+    CHECK(GameTime_Step() == speed);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[0].pending_interrupt, 2);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[1].pending_interrupt, 2);
     CHECK(slow->velocity.x == 3.0f * speed);
@@ -726,7 +727,7 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
     CHECK_EQ_INT(fading->sprites.flying.sprite, sprite);
     CHECK(freed->velocity.x == 1.0f);
     M_Run(ECL_FUNC_END_SLOW_DOWN, 1);
-    CHECK(g_GameSpeed == 1.0f);
+    CHECK(GameTime_Step() == 1.0f);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[0].pending_interrupt, 1);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[1].pending_interrupt, 1);
     const float back = 1.0f / speed;

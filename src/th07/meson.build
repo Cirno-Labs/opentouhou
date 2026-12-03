@@ -37,6 +37,7 @@ th07_lib = static_library(
   'sound.c',
   'stage.c',
   'strings.c',
+  'game_time.c',
   implicit_include_directories: false,
   dependencies: [core_dep, stg_dep],
 )

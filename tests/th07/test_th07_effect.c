@@ -10,6 +10,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
@@ -93,7 +94,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     g_Settings.effects_quality = 2;
     GfxRecorder_Start();
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     m_Directory = TestDir_Prepare(case_name);
     Th07Data_WriteArchive(m_Directory, &m_Version, 1);
     Th07Data_WriteMusic(m_Directory, nullptr, 0);
@@ -257,7 +258,7 @@ TEST(timers_run_at_the_game_speed)
 {
     M_Setup("speed", 9);
     EFFECT *const effect = Effect_Spawn(EFFECT_EXPLOSION, m_Origin, 1, 0);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Chain_RunCalc();
     CHECK_EQ_INT(effect->timer.current, 0);
     CHECK(effect->timer.sub_frame == 0.5f);
@@ -269,7 +270,7 @@ TEST(timers_run_at_the_game_speed)
 TEST(a_drift_picks_its_step_at_spawn_scaled_by_the_game_speed)
 {
     M_Setup("drift", 9);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     RANDOM expected = *g_Random;
     EFFECT *effects[32];
     for (int32_t i = 0; i < 32; i++) {
@@ -430,7 +431,7 @@ TEST(a_petal_starts_around_the_camera_and_falls_through_its_view)
     M_Setup("petal", 9);
     M_SetCamera();
     Anm_SetScriptEntry(0x2bf, &m_Spin);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     RANDOM expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_PETAL_FALLING, m_Origin, (VEC3) { 0.0f, 0.0f, 0.5f }, 1, 0);
@@ -482,7 +483,7 @@ TEST(a_petal_keeps_the_z_acceleration_its_slot_had)
 {
     M_Setup("petal_leak", 9);
     M_SetCamera();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     EFFECT *const old = Effect_Spawn(EFFECT_EXPLOSION, m_Origin, 1, 0);
     old->acceleration.z = 4.0f;
     old->active = false;
@@ -559,7 +560,7 @@ TEST(drifting_petals_start_falling_on_request)
 {
     M_Setup("petal_falling", 9);
     M_SetCamera();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     EFFECT *const drift = Effect_SpawnMoving(
         EFFECT_PETAL_DRIFT, m_Origin, (VEC3) { 0.0f, 0.0f, 0.5f }, 1, 0);
     CHECK(drift->acceleration.z == 0.0f);

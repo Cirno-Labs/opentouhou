@@ -5,6 +5,7 @@
 #include "th07/effect.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -235,7 +236,7 @@ static void M_Slow(const float scale)
 static void M_Finish(void)
 {
     g_Player.state.value = PLAYER_INVULNERABLE;
-    Timer_TickAt(M_Timer(), g_GameSpeed);
+    Timer_TickAt(M_Timer(), GameTime_Step());
 }
 
 // Sets the cherry drain of each frame to share of the cherry, less on the
@@ -297,8 +298,8 @@ static void M_AddClearCircle(const VEC3 pos, const float radius)
 
 static void M_StepOrb(PLAYER_BOMB_PART *const orb)
 {
-    orb->pos.x += g_GameSpeed * orb->velocity.x;
-    orb->pos.y += g_GameSpeed * orb->velocity.y;
+    orb->pos.x += GameTime_Step() * orb->velocity.x;
+    orb->pos.y += GameTime_Step() * orb->velocity.y;
     for (int32_t k = 0; k < M_ORB_SPRITES; k++) {
         Anm_Step(&orb->vms[k]);
     }
@@ -393,7 +394,7 @@ static void M_ReimuA(void)
             continue;
         }
         if (orb->state == M_PART_FLYING) {
-            orb->speed -= 0.4f * g_GameSpeed;
+            orb->speed -= 0.4f * GameTime_Step();
             X87_SinCosScale(
                 orb->angle, orb->speed, &orb->velocity.x, &orb->velocity.y);
             if (orb->speed < -10.0f) {
@@ -416,7 +417,7 @@ static void M_ReimuA(void)
         }
         M_StepOrb(orb);
     }
-    Timer_TickAt(timer, g_GameSpeed);
+    Timer_TickAt(timer, GameTime_Step());
 }
 
 static void M_LaunchHomingOrb(const int32_t i)
@@ -517,7 +518,7 @@ static void M_ReimuAFocused(void)
         }
         M_StepOrb(orb);
     }
-    Timer_TickAt(timer, g_GameSpeed);
+    Timer_TickAt(timer, GameTime_Step());
 }
 
 // Keeps two vertical and two horizontal barriers through where the player
@@ -645,8 +646,8 @@ static void M_MarisaA(void)
     } else {
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
             PLAYER_BOMB_PART *const star = &player->bomb.parts[i];
-            star->pos =
-                Vec3_Add(star->pos, Vec3_Scale(star->velocity, g_GameSpeed));
+            star->pos = Vec3_Add(
+                star->pos, Vec3_Scale(star->velocity, GameTime_Step()));
             if (Timer_HasTicked(M_Timer()) && M_Timer()->current % 3 != 0) {
                 PLAYER_DAMAGE_BOX *const box = &player->damage_boxes[i];
                 M_AddClearCircle(star->pos, 96.0f);
@@ -727,9 +728,9 @@ static void M_MarisaAFocused(void)
         }
         star->trail[0] = star->pos;
         star->pos =
-            Vec3_Add(star->pos, Vec3_Scale(star->velocity, g_GameSpeed));
+            Vec3_Add(star->pos, Vec3_Scale(star->velocity, GameTime_Step()));
         star->velocity = Vec3_Add(
-            star->velocity, Vec3_Scale(star->acceleration, g_GameSpeed));
+            star->velocity, Vec3_Scale(star->acceleration, GameTime_Step()));
         if (star->pos.y < -256.0f) {
             star->state = M_PART_FREE;
         }
@@ -894,7 +895,7 @@ static void M_MoveKnife(const int32_t i)
         knife->angle, knife->speed, &knife->velocity.x, &knife->velocity.y);
     if (box->damage_dealt < 30) {
         knife->pos =
-            Vec3_Add(knife->pos, Vec3_Scale(knife->velocity, g_GameSpeed));
+            Vec3_Add(knife->pos, Vec3_Scale(knife->velocity, GameTime_Step()));
         M_AddClearCircle(knife->pos, 32.0f);
         box->size.x = 24.0f;
         box->size.y = 24.0f;
@@ -994,7 +995,7 @@ static void M_MoveDollKnife(const int32_t i)
     }
     if (box->damage_dealt == 0) {
         knife->pos =
-            Vec3_Add(knife->pos, Vec3_Scale(knife->velocity, g_GameSpeed));
+            Vec3_Add(knife->pos, Vec3_Scale(knife->velocity, GameTime_Step()));
         M_AddClearCircle(knife->pos, 32.0f);
         box->size.x = 24.0f;
         box->size.y = 24.0f;
@@ -1006,7 +1007,7 @@ static void M_MoveDollKnife(const int32_t i)
         Effect_Spawn(EFFECT_EXPLOSION, knife->pos, 1, M_COLOR_KNIFE_HIT);
     }
     Anm_Step(&knife->vms[0]);
-    Timer_TickAt(&knife->timer, g_GameSpeed);
+    Timer_TickAt(&knife->timer, GameTime_Step());
 }
 
 // Throws a ring of 96 knives from the player, two every 2 frames from frame
@@ -1185,15 +1186,15 @@ static void M_SakuyaBFocused(void)
         }
         part->acceleration = Vec3_Scale(
             Vec3_Scale(Vec3_Sub(player->pos, part->pos), 1.0f / 1700.0f),
-            g_GameSpeed);
+            GameTime_Step());
         part->velocity = Vec3_Add(
-            part->velocity, Vec3_Scale(part->acceleration, g_GameSpeed));
+            part->velocity, Vec3_Scale(part->acceleration, GameTime_Step()));
         for (int32_t k = PLAYER_BOMB_PART_TRAIL_COUNT - 1; k > 0; k--) {
             part->trail[k] = part->trail[k - 1];
         }
         part->trail[0] = part->pos;
         part->pos =
-            Vec3_Add(part->pos, Vec3_Scale(part->velocity, g_GameSpeed));
+            Vec3_Add(part->pos, Vec3_Scale(part->velocity, GameTime_Step()));
         Anm_Step(&part->vms[0]);
     }
     M_Finish();

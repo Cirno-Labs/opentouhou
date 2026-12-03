@@ -6,6 +6,7 @@
 #include "th07/effect.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/sound.h"
@@ -105,7 +106,7 @@ static void M_SetUp(void)
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     memset(&g_Player, 0, sizeof(g_Player));
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
         Anm_InitVm(&g_Player.shots.bullets[i].vm);
@@ -428,13 +429,13 @@ TEST(laser_timers_run_down_at_the_game_speed_and_cut_to_50_when_idle)
     Timer_Set(&lasers[0].timer, 100);
     Timer_Set(&lasers[1].timer, 1);
     Timer_Set(&g_Player.shots.fire_timer, 0);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Player_UpdateShots();
     CHECK_EQ_INT(lasers[0].timer.current, 99);
     CHECK(lasers[1].bullet == nullptr);
     Player_UpdateShots();
     CHECK_EQ_INT(lasers[0].timer.current, 99);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Player_UpdateShots();
     CHECK_EQ_INT(lasers[0].timer.current, 98);
     Timer_Set(&g_Player.shots.fire_timer, -1);
@@ -463,7 +464,7 @@ TEST(a_shot_moves_by_its_velocity_at_the_game_speed)
     PLAYER_BULLET *const bullet = M_FireOne(M_Plain());
     bullet->velocity = (VEC3) { 0.3f, -0.7f, 0.0f };
     const VEC3 start = bullet->pos;
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Player_UpdateShots();
     CHECK(bullet->pos.x == start.x + 0.5f * 0.3f);
     CHECK(bullet->pos.y == start.y + 0.5f * -0.7f);
@@ -692,7 +693,7 @@ TEST(firing_runs_30_frames_on_whole_frames_but_not_in_a_marisa_b_bomb)
     CHECK_EQ_INT(M_Flying(), 6);
     M_TearDown();
     M_SetUp();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Player_StartFiring();
     Player_UpdateFiring();
     Player_UpdateFiring();

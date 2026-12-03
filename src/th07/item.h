@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 // Runs the items that enemies, cleared bullets and the player drop: moves
-// them at g_GameSpeed, and collects those that touch the collect box, which
+// them at GameTime_Step, and collects those that touch the collect box, which
 // changes the score, the power, the cherry, the bombs, the lives and the
 // rank; point items also win extends. The player pulls items in during the
 // Border, and above its shot type's item line at full power or in Extra and

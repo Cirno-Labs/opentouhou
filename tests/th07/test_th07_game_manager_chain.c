@@ -7,6 +7,7 @@
 #include "th07/enemy.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
@@ -206,7 +207,7 @@ static void M_Setup(void)
     GameManager_Reset(&g_GameManager);
     Random_SetSeed(1234);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     memset(&g_Settings, 0, sizeof(g_Settings));
     g_Settings.lives = 3;
     memset(&g_Player, 0, sizeof(g_Player));
@@ -295,7 +296,7 @@ TEST(new_game_registers_in_original_order)
     M_Setup();
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PDHSBELFGWMA");
-    CHECK(g_GameSpeed == 1.0f);
+    CHECK(GameTime_Step() == 1.0f);
     CHECK_EQ_INT(fake_PlayTime.restarts, 1);
     CHECK_EQ_INT(g_GameManager.run.stage, 1);
     CHECK_EQ_INT(g_GameManager.run.shot_index, 3);

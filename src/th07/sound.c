@@ -1,6 +1,7 @@
 #include "th07/sound.h"
 
 #include "th07/game.h"
+#include "th07/game_time.h"
 #include "th07/settings.h"
 
 #include "core/audio.h"
@@ -423,8 +424,8 @@ void Sound_FadeOutMusic(const float seconds)
         return;
     }
     float duration = seconds;
-    if (g_GameSpeed != 0.0f && g_GameSpeed <= 1.0f) {
-        duration = seconds / g_GameSpeed;
+    if (GameTime_Step() != 0.0f && GameTime_Step() <= 1.0f) {
+        duration = seconds / GameTime_Step();
     }
     m_SoundEvents.fade_out = true;
     m_SoundEvents.fade_seconds = X87_Ftol(duration);

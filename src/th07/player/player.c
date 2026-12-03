@@ -9,6 +9,7 @@
 #include "th07/enemy.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player/shots.h"
@@ -306,7 +307,7 @@ static void M_SlideOptions(void)
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_IN:
     slide_in:
-        Timer_TickAt(timer, g_GameSpeed);
+        Timer_TickAt(timer, GameTime_Step());
         t = M_SlideT(timer);
         side_y = (1.0f - t) * 32.0f + -32.0f;
         t = t * t;
@@ -333,7 +334,7 @@ static void M_SlideOptions(void)
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_OUT:
     slide_out:
-        Timer_TickAt(timer, g_GameSpeed);
+        Timer_TickAt(timer, GameTime_Step());
         t = M_SlideT(timer);
         side_y = 32.0f * t + -32.0f;
         t = t * t;
@@ -414,7 +415,7 @@ static void M_FanOptions(void)
             M_EndFocusAura();
             goto fan_in;
         }
-        Timer_TickAt(timer, g_GameSpeed);
+        Timer_TickAt(timer, GameTime_Step());
         M_FanAt(M_SlideT(timer));
         if (timer->current >= M_OPTION_SLIDE_FRAMES) {
             g_Player.options.state = PLAYER_OPTIONS_IN;
@@ -442,7 +443,7 @@ static void M_FanOptions(void)
             M_StartFocusAura();
             goto fan_out;
         }
-        Timer_TickAt(timer, g_GameSpeed);
+        Timer_TickAt(timer, GameTime_Step());
         M_FanAt(1.0f - M_SlideT(timer));
         if (timer->current >= M_OPTION_SLIDE_FRAMES) {
             g_Player.options.state = PLAYER_OPTIONS_OUT;
@@ -466,8 +467,8 @@ static void M_Aim(void)
             *angle = M_AIM_MAX;
         }
     } else if (fabsf(*angle - -MATH_HALF_PI) > M_AIM_SNAP) {
-        *angle += *angle < -MATH_HALF_PI ? M_AIM_RETURN * g_GameSpeed
-                                         : -M_AIM_RETURN * g_GameSpeed;
+        *angle += *angle < -MATH_HALF_PI ? M_AIM_RETURN * GameTime_Step()
+                                         : -M_AIM_RETURN * GameTime_Step();
     } else {
         *angle = -MATH_HALF_PI;
     }
@@ -520,8 +521,8 @@ static void M_HandleInput(void)
     }
     M_Turn(dx);
     player->move.last_x = dx;
-    player->move.delta_x = dx * player->move.speed_scale_x * g_GameSpeed;
-    const float delta_y = dy * player->move.speed_scale_y * g_GameSpeed;
+    player->move.delta_x = dx * player->move.speed_scale_x * GameTime_Step();
+    const float delta_y = dy * player->move.speed_scale_y * GameTime_Step();
     player->pos.x += player->move.delta_x;
     player->pos.y += delta_y;
 
@@ -770,7 +771,7 @@ static void M_UpdateInvulnerable(void)
     if (player->effects.bomb_aura != nullptr) {
         player->effects.bomb_aura->pos = player->pos;
     }
-    Timer_SubAt(&player->state.timer, 1, g_GameSpeed);
+    Timer_SubAt(&player->state.timer, 1, GameTime_Step());
     if (player->state.timer.current <= 0) {
         M_EndEffect(&player->effects.bomb_aura);
         player->state.value = PLAYER_ALIVE;
@@ -797,7 +798,7 @@ static void M_UpdateInBorder(void)
         plus = 0;
     }
     g_GameManager.cherry.plus = plus + g_GameManager.cherry.offset;
-    Timer_SubAt(&player->state.timer, 1, g_GameSpeed);
+    Timer_SubAt(&player->state.timer, 1, GameTime_Step());
     if (player->state.timer.current <= 0) {
         player->vm.color = COLOR_WHITE;
         Player_EndBorder();
@@ -818,7 +819,7 @@ static void M_UpdateState(void)
     } else if (player->state.value == PLAYER_IN_BORDER) {
         M_UpdateInBorder();
     } else {
-        Timer_TickAt(&player->state.timer, g_GameSpeed);
+        Timer_TickAt(&player->state.timer, GameTime_Step());
     }
 }
 

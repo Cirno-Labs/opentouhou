@@ -2,6 +2,7 @@
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
+#include "th07/game_time.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
 
@@ -11,14 +12,12 @@
 #include "shell/game.h"
 #include "stg/note.h"
 
-float g_GameSpeed = 1.0f;
-
 RESULT Game_Init(void)
 {
     Gfx_SetPersistentScreen(true);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     MUST(Scene_Register());
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();
