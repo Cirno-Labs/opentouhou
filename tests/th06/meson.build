@@ -44,17 +44,18 @@ th06_tests = {
       'sources': th06_data + [
         'fakes/effect.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/screen_effect.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/bullet': {
-      'sources': th06_data + ['fakes/gui.c', 'fakes/player.c'],
+      'sources': th06_data + ['fakes/gui.c', 'fakes/gui_draw.c', 'fakes/player.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/item': {
-      'sources': th06_data + ['fakes/bullet.c', 'fakes/gui.c', 'fakes/player.c'],
+      'sources': th06_data + ['fakes/bullet.c', 'fakes/gui.c', 'fakes/gui_draw.c', 'fakes/player.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th06/player': {
@@ -79,6 +80,7 @@ th06_tests = {
         'fakes/effect.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/player.c',
       ],
@@ -90,6 +92,7 @@ th06_tests = {
         'fakes/bullet.c',
         'fakes/effect.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/player.c',
       ],

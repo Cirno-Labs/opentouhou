@@ -98,6 +98,11 @@ RESULT Gui_Register(void)
     return M_Register('G');
 }
 
+RESULT Gui_RegisterDraw(void)
+{
+    return OK;
+}
+
 void Stage_Remove(void)
 {
     M_Event('s');
@@ -131,6 +136,10 @@ void Effect_Remove(void)
 void Gui_Remove(void)
 {
     M_Event('g');
+}
+
+void Gui_RemoveDraw(void)
+{
 }
 
 void Replay_EndStage(void)

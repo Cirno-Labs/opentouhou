@@ -6,7 +6,6 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
-#include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
 #include "th06/scene.h"
 #include "th06/sound.h"
@@ -29,7 +28,6 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 12
-#define M_DRAW_PRIORITY 11
 #define M_FRONT_SLOT 0xd
 #define M_LOADING_SLOT 0xe
 #define M_FACE_SLOT 0xf
@@ -137,7 +135,6 @@ static const M_STAGE_FILES m_StageFiles[] = {
 static MSG_SCRIPT *m_Scripts;
 static int32_t m_ScriptCount;
 static CHAIN_ELEM m_CalcElem;
-static CHAIN_ELEM m_DrawElem;
 
 // Returns the title of the song of stage, or original. song 0 is the
 // stage's theme and 1 its boss theme, which are the tracks stage * 2 and
@@ -738,13 +735,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Places the sprites of the boss bar and the frame where the drawing
-// places them, because their scripts may move or scale them from there.
-static CHAIN_STATUS M_Draw(void *const arg)
-{
-    return Gui_Draw();
-}
-
 static bool M_KeepsInterface(void)
 {
     return Scene_GetRequested() == SCENE_NEXT_STAGE;
@@ -899,15 +889,12 @@ RESULT Gui_Register(void)
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
-    MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
-    return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
+    return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
 }
 
 void Gui_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
-    Chain_Remove(&m_DrawElem);
 }
 
 void Gui_StartMsg(const int32_t index)

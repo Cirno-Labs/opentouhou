@@ -17,8 +17,8 @@ th07_gui_fakes = [
 ]
 # The modules around the gameplay of th07_play_setup.c.
 th07_play_fakes = [
-  'fakes/ascii.c', 'fakes/gui.c', 'fakes/item.c', 'fakes/player.c',
-  'fakes/player_shots.c', 'fakes/replay.c',
+  'fakes/ascii.c', 'fakes/gui.c', 'fakes/gui_draw.c', 'fakes/item.c',
+  'fakes/player.c', 'fakes/player_shots.c', 'fakes/replay.c',
   'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c',
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
@@ -69,13 +69,14 @@ th07_tests = {
       'sources': [
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/player.c',
         'fakes/player_shots.c',
         'fakes/saves.c',
         'replay_lzss_literals.c',
       ],
     },
-    'th07/game_manager': {'sources': ['fakes/gui.c', 'fakes/player.c']},
+    'th07/game_manager': {'sources': ['fakes/gui.c', 'fakes/gui_draw.c', 'fakes/player.c']},
     'th07/game_manager_chain': {
       'sources': [
         'fakes/ascii.c',
@@ -84,6 +85,7 @@ th07_tests = {
         'fakes/effect.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/play_time.c',
         'fakes/player.c',
         'fakes/player_shots.c',
@@ -156,6 +158,7 @@ th07_tests = {
         'fakes/effect.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/replay.c',
         'fakes/scene.c',
@@ -171,6 +174,7 @@ th07_tests = {
         'fakes/effect.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/player.c',
         'fakes/player_shots.c',
         'fakes/replay.c',
@@ -185,6 +189,7 @@ th07_tests = {
         'fakes/ecl_file.c',
         'fakes/effect.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/player.c',
         'fakes/player_shots.c',
@@ -212,6 +217,7 @@ th07_tests = {
         'fakes/effect.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item.c',
         'fakes/replay.c',
         'fakes/scene.c',
@@ -230,7 +236,7 @@ th07_tests = {
       ],
       'env': ['TEST_DIR'],
     },
-    'th07/player_shots': {'sources': ['../gfx_recorder.c', 'fakes/effect.c', 'fakes/gui.c']},
+    'th07/player_shots': {'sources': ['../gfx_recorder.c', 'fakes/effect.c', 'fakes/gui.c', 'fakes/gui_draw.c']},
 }
 foreach name, t : th07_tests
   part = t.get('part', name.replace('/', '_'))

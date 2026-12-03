@@ -116,8 +116,8 @@ typedef struct {
 
 extern GUI g_Gui;
 
-// Adds the update element (priority 12) and the draw element (priority
-// 11). Adding loads the portraits and the dialogue file of
+// Adds the update element (priority 12); gui/draw.h adds the draw
+// element. Adding loads the portraits and the dialogue file of
 // g_GameManager.run.stage. Outside SCENE_NEXT_STAGE, it also resets g_Gui
 // and loads the interface, the loading screen and the portraits of the
 // character. In SCENE_NEXT_STAGE, it keeps them and lets the loading
@@ -132,7 +132,7 @@ extern GUI g_Gui;
 // another box after the note.
 RESULT Gui_Register(void);
 
-// Removes both elements and releases the stage's portraits and dialogue
+// Removes the update element and releases the stage's portraits and dialogue
 // file. Outside SCENE_NEXT_STAGE, also releases the rest.
 void Gui_Remove(void);
 
