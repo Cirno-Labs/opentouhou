@@ -38,6 +38,9 @@ typedef struct CHAIN_ELEM {
     struct CHAIN_ELEM *next;
 } CHAIN_ELEM;
 
+// Raised after each calc pass, including before a restart; data is nullptr.
+#define CHAIN_EVENT_CALC_END "chain/calc_end"
+
 // Holds the update and draw chains. Each lists elements by priority,
 // lower first; an element added at an existing priority runs after the
 // elements already there.

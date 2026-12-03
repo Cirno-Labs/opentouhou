@@ -180,7 +180,9 @@ static RESULT M_Start(M_NATIVE *const native)
     }
     native->game_started = true;
     MUST(port->game->init(), "%s failed to start", port->game->id);
-    port->port.seed(port->port.context);
+    if (port->port.seed != nullptr) {
+        port->port.seed(port->port.context);
+    }
     return OK;
 }
 

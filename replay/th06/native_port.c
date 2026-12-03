@@ -6,6 +6,9 @@
 #include "th06/scene.h"
 #include "th06/screens/title.h"
 
+#include "core/base/hook.h"
+#include "core/base/log.h"
+
 // Runs th06 on the native backend as th06native.
 
 static bool M_Idle(void *const context)
@@ -13,35 +16,45 @@ static bool M_Idle(void *const context)
     return Scene_Get() == SCENE_TITLE && Title_IsIdle();
 }
 
-static void M_Seed(void *const context)
+static void M_Start(void *const arg, void *const data)
 {
-    Rng_SetSeed(&g_Rng, 0);
+    START_STATE *const start = data;
+    start->rng_seed = 0;
 }
 
-static bool M_CalcEnd(void *const arg)
+static void M_CalcEnd(void *const arg, void *const data)
 {
-    Driver_EndCalc(arg);
-    return true;
+    DRIVER *const *const driver = arg;
+    Driver_EndCalc(*driver);
 }
 
-// Hooks the calcs before each tick, since a reset of the game clears them.
 static void M_Hook(void *const context, DRIVER *const driver)
 {
-    g_Chain.on_calc_end = M_CalcEnd;
-    g_Chain.on_calc_end_arg = driver;
+    DRIVER **const hooked = context;
+    *hooked = driver;
 }
 
 int main(int argc, char **argv)
 {
+    DRIVER *driver = nullptr;
     const NATIVE_PORT port = {
         .port = {
             .game = &g_Th06Harness,
+            .context = &driver,
             .sample = Th06Native_Sample,
             .idle = M_Idle,
-            .seed = M_Seed,
         },
         .game = &g_GameDesc,
         .hook = M_Hook,
     };
-    return Native_Main(&port, argc, argv);
+    if (!Result_Log(
+            Hook_Subscribe(GAME_EVENT_START, M_Start, nullptr), LOG_LEVEL_ERROR)
+        || !Result_Log(
+            Hook_Subscribe(CHAIN_EVENT_CALC_END, M_CalcEnd, &driver),
+            LOG_LEVEL_ERROR)) {
+        return 2;
+    }
+    const int result = Native_Main(&port, argc, argv);
+    Hook_Clear();
+    return result;
 }

@@ -100,7 +100,7 @@ typedef struct {
     // Returns whether the game rests at its main menu with no run going.
     bool (*idle)(void *context);
     // Sets the gameplay RNG to the game's fixed state before the first
-    // calc.
+    // calc, or nullptr when the game's own start hook does.
     void (*seed)(void *context);
     // Requests a full repaint: the game draws its whole screen again over
     // its next frames, as after a scene change. nullptr when the game
