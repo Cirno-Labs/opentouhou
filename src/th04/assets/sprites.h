@@ -31,6 +31,11 @@ typedef struct {
 } PATTERN_BANK;
 
 typedef struct {
+    const PATTERN_BANK *bank;
+    uint16_t image;
+} PATTERN_IMAGE;
+
+typedef struct {
     uint16_t count;
     GFX_COLOR palette[16];
     const uint8_t *pixels;
