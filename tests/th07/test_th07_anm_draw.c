@@ -52,7 +52,7 @@ TEST(unrotated_sprites_round_after_the_shake)
     M_Setup(&vm);
     vm.pos = (VEC3) { 100.25f, 50.75f, 0.5f };
     vm.uv_scroll_x = 0.125f;
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     Anm_DrawUnrotated(&vm, &draw);
     Anm_SetShake(1.5f, 0.0f);
     Anm_DrawUnrotated(&vm, &draw);
@@ -75,7 +75,7 @@ TEST(sprites_outside_the_viewport_are_skipped)
 {
     ANM_VM vm;
     M_Setup(&vm);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { -40.0f, 50.0f, 0.0f };
     Anm_DrawNoRound(&vm, &draw);
     vm.pos.x = -31.0f;
@@ -91,7 +91,7 @@ TEST(screen_sprites_blend_without_rejecting_overlapping_depths)
 {
     ANM_VM vm;
     M_Setup(&vm);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     Anm_DrawNoRound(&vm, &draw);
     vm.pos.z = 0.5f;
@@ -113,7 +113,7 @@ TEST(colors_modulate_and_color2_replaces_color)
 {
     ANM_VM vm;
     M_Setup(&vm);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     vm.color = COLOR_ARGB(0x80, 0x40, 0x20, 0x10);
     Anm_SetColorModulation(COLOR_ARGB(0x80, 0xff, 0x40, 0x80));
@@ -138,7 +138,7 @@ TEST(rotated_sprites_turn_the_other_way_from_th06)
 {
     ANM_VM vm;
     M_Setup(&vm);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     vm.rotation.z = 0.5f;
     Anm_Draw(&vm, &draw);
@@ -165,7 +165,7 @@ TEST(projected_sprites_scale_by_the_right_vector_and_reject_depth)
     stage.projection.m[0][0] = 2.0f;
     Anm_SetCameras(&camera, &stage, (VEC3) { 0.03125f, 0.0f, 0.0f });
     Anm_SetCamera(ANM_CAMERA_FIXED);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
     Anm_DrawProjected(&vm, &draw);
     vm.pos.z = 1.5f;
@@ -196,7 +196,7 @@ TEST(draw_3d_sets_up_the_camera_of_its_flag)
     stage.id = ANM_VIEW_STAGE;
     Anm_SetCameras(&camera, &stage, (VEC3) { 0.03125f, 0.0f, 0.0f });
     Anm_SetCamera(ANM_CAMERA_FIXED);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
     vm.scale_x = 2.0f;
     vm.scale_changed = true;
@@ -229,7 +229,7 @@ TEST(strips_draw_a_quad_per_vertex_pair)
 {
     ANM_VM vm;
     M_Setup(&vm);
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
     draw.part = 5;
     vm.blend_add = true;
@@ -260,7 +260,7 @@ TEST(strips_of_hidden_or_transparent_sprites_are_skipped)
 {
     ANM_VM vm;
     M_Setup(&vm);
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     const ANM_STRIP_VERTEX vertices[4] = {};
     vm.visible = false;
     Anm_DrawStrip(&vm, vertices, 4, &draw);

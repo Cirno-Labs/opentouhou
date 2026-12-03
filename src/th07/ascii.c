@@ -1,5 +1,6 @@
 #include "th07/ascii.h"
 
+#include "th07/anm.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/player.h"
@@ -61,8 +62,8 @@ static void M_SetViewport(const bool in_arena)
 
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
 {
-    ANM_DRAW draw = Anm_ScreenDraw();
-    draw.view = Anm_ScreenView(g_GameManager.camera.viewport, view);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.view = Anm_GetScreenView(g_GameManager.camera.viewport, view);
     return draw;
 }
 

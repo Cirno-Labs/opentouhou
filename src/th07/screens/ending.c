@@ -555,8 +555,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         const ANM_VM *const vm = &ending->sprites[i];
         if (vm->script_index != 0) {
-            ANM_DRAW draw = Anm_ScreenDraw();
-            draw.view = Anm_ScreenView(
+            ANM_DRAW draw = Anm_GetScreenDraw();
+            draw.view = Anm_GetScreenView(
                 (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f },
                 ANM_VIEW_SCREEN);
             draw.interpolate = true;

@@ -5,7 +5,6 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
-#include "th07/anm/private.h"
 #include "th07/files.h"
 #include "th07/game.h"
 
@@ -39,6 +38,7 @@ static char *M_SetupFiles(
 
 static void M_Setup(const char *const directory)
 {
+    GfxRecorder_Start();
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
     Rng_SetSeed(&m_Rng, 4);
     Anm_Init(&g_HeapAllocator, &m_Rng);
@@ -49,6 +49,7 @@ static void M_Teardown(char *const directory)
     Anm_Shutdown();
     Th07Data_Unmount();
     Mem_Free(directory);
+    GfxRecorder_Stop();
 }
 
 static void M_AddEmptyScript(ANM_BUILDER_ANM *const anm, const int32_t id)
@@ -88,7 +89,8 @@ static void M_WritePng(
 
 static uint32_t M_Pixel(const int32_t slot, const int32_t index)
 {
-    const uint8_t *const pixel = AnmTexture_GetImage(slot)->pixels + index * 4;
+    const uint8_t *const pixel =
+        GfxRecorder_TextureImage(Anm_GetTexture(slot))->pixels + index * 4;
     return (uint32_t)pixel[0] << 24 | (uint32_t)pixel[1] << 16
         | (uint32_t)pixel[2] << 8 | pixel[3];
 }
@@ -354,8 +356,8 @@ static void M_LoadImage(
     AnmBuilder_SetImage(anm, source, 2, 1, pixels, size);
     char *directory;
     CHECK(M_Loads(case_name, &builder, 1, 0, &directory));
-    CHECK_EQ_INT(AnmTexture_GetImage(1)->width, 2);
-    CHECK_EQ_INT(AnmTexture_GetImage(1)->height, 1);
+    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(1))->width, 2);
+    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(1))->height, 1);
     out[0] = M_Pixel(1, 0);
     out[1] = M_Pixel(1, 1);
     M_Teardown(directory);
@@ -813,6 +815,7 @@ static void M_FillTexture(
 
 TEST(copy_texture_rect_copies_the_kept_pixels)
 {
+    GfxRecorder_Start();
     CHECK(IS_OK(Anm_CreateTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_CreateTexture(201, 8, 4, ANM_TEXTURE_RGBA8)));
     M_FillTexture(200, 4, 4, 0x102030ffu);
@@ -829,10 +832,12 @@ TEST(copy_texture_rect_copies_the_kept_pixels)
     CHECK_EQ_INT(GfxTexture_GetWidth(Anm_GetTexture(201)), 8);
     Anm_ReleaseTexture(200);
     Anm_ReleaseTexture(201);
+    GfxRecorder_Stop();
 }
 
 TEST(copy_texture_rect_scales_to_dest_and_its_format)
 {
+    GfxRecorder_Start();
     CHECK(IS_OK(Anm_CreateTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_CreateTexture(201, 8, 8, ANM_TEXTURE_A1R5G5B5)));
     IMAGE image = Image_Create(2, 2, &g_HeapAllocator);
@@ -859,10 +864,12 @@ TEST(copy_texture_rect_scales_to_dest_and_its_format)
     }
     Anm_ReleaseTexture(200);
     Anm_ReleaseTexture(201);
+    GfxRecorder_Stop();
 }
 
 TEST(copy_texture_rect_skips_textures_not_loaded)
 {
+    GfxRecorder_Start();
     CHECK(IS_OK(Anm_CreateTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
     M_FillTexture(200, 2, 2, 0x102030ffu);
     CHECK(IS_OK(Anm_CopyTextureRect(
@@ -872,6 +879,7 @@ TEST(copy_texture_rect_skips_textures_not_loaded)
     CHECK_EQ_INT(M_Pixel(200, 0), 0x102030ff);
     CHECK_EQ_INT(M_Pixel(200, 3), 0x132333ff);
     Anm_ReleaseTexture(200);
+    GfxRecorder_Stop();
 }
 
 TEST(copy_texture_rect_outside_either_texture_fails)
@@ -932,7 +940,7 @@ static void M_CheckCopied(const int32_t slot)
         }
     }
     Image_Resize(&expected, m_CopyDest.width, m_CopyDest.height);
-    const IMAGE *const image = AnmTexture_GetImage(slot);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(slot));
     for (int32_t y = 0; y < image->height; y++) {
         for (int32_t x = 0; x < image->width; x++) {
             const int32_t dx = x - m_CopyDest.x;
@@ -1002,7 +1010,7 @@ TEST(a_failed_pending_copy_is_dropped)
     CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
     CHECK(Anm_SetPendingCopy(200, m_CopySource, (GFX_RECT) { 6, 4, 8, 6 }));
     CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
-    CHECK_EQ_INT(AnmTexture_GetImage(200)->pixels[0], 0);
+    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(200))->pixels[0], 0);
     Anm_ReleaseTexture(200);
     GfxRecorder_Stop();
 }

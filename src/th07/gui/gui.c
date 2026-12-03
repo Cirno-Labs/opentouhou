@@ -1,5 +1,6 @@
 #include "th07/gui.h"
 
+#include "th07/anm.h"
 #include "th07/bullet.h"
 #include "th07/enemy.h"
 #include "th07/files.h"

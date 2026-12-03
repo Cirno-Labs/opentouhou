@@ -1,5 +1,6 @@
 #include "th07/stage.h"
 
+#include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
@@ -791,7 +792,7 @@ static void M_DrawLayer(const int32_t layer)
     Anm_SetCameras(&fixed, &stage, g_Stage.camera.current.right);
     Anm_SetCamera(ANM_CAMERA_STAGE);
     Anm_SetLastCamera(ANM_CAMERA_STAGE);
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view = stage;
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     draw.interpolate = true;
@@ -879,7 +880,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         }
     }
     GFX_VIEW view =
-        Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
     Gfx_SetView(&view);
     Gfx_Clear(
         g_Stage.clear_color != 0 ? GFX_CLEAR_COLOR | GFX_CLEAR_DEPTH

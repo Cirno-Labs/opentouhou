@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
+#include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/files.h"
 #include "th07/game.h"

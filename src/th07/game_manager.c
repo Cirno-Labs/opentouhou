@@ -1,5 +1,6 @@
 #include "th07/game_manager.h"
 
+#include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/bullet.h"
 #include "th07/ecl.h"
@@ -492,9 +493,9 @@ bool GameManager_IsInPlayArea(
 
 ANM_DRAW GameManager_PlayAreaDraw(void)
 {
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view =
-        Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
     draw.interpolate = true;
     return draw;
 }

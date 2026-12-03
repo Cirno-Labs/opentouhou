@@ -1,5 +1,6 @@
-#include "th07/anm.h"
-#include "th07/anm/private.h"
+#include "th07/anm/anm.h"
+
+#include "th07/anm/texture.h"
 #include "th07/game.h"
 
 #include "core/base/assert.h"
@@ -237,7 +238,7 @@ static RESULT M_Parse(
         4 * (uint64_t)sprite_count + 8 * (uint64_t)script_count
             > Reader_Size(reader) - M_HEADER_SIZE,
         "the sprite and script tables run past the file");
-    MUST(AnmTexture_LoadSlot(reader, slot));
+    MUST(Anm_ReadTexture(reader, slot));
     GFX_TEXTURE *const texture = Anm_GetTexture(slot);
     const float texture_width = (float)GfxTexture_GetWidth(texture);
     const float texture_height = (float)GfxTexture_GetHeight(texture);
