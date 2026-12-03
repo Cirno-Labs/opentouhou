@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -88,7 +89,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Player, 0, sizeof(g_Player));
-    memset(&g_Stage, 0, sizeof(g_Stage));
+    memset(&fake_Stage, 0, sizeof(fake_Stage));
     g_Settings.effects_quality = 2;
     GfxRecorder_Start();
     g_GameSpeed = 1.0f;
@@ -142,7 +143,7 @@ static void M_Teardown(void)
 // Looks along +z from far behind the origin, so petals stay in view.
 static void M_SetCamera(void)
 {
-    STAGE_CAMERA *const camera = &g_Stage.camera.current;
+    STAGE_CAMERA *const camera = &fake_Stage.state.camera.current;
     camera->eye = (VEC3) { 0.0f, 0.0f, -10000.0f };
     camera->at = (VEC3) { 0.0f, 0.0f, 4000.0f };
     camera->up = (VEC3) { 0.0f, 1.0f, 0.0f };
@@ -173,8 +174,8 @@ TEST(registering_loads_the_stage_effects)
     M_Setup("register", 4);
     CHECK(Anm_GetScript(0x2dc) != nullptr);
     CHECK(Anm_GetScript(0x2dd) != nullptr);
-    CHECK_EQ_INT(g_Stage.spell_background.count, 2);
-    CHECK_EQ_INT(g_Stage.spell_background.offset, 0);
+    CHECK_EQ_INT(g_Stage->spell_background.count, 2);
+    CHECK_EQ_INT(g_Stage->spell_background.offset, 0);
     Effect_Remove();
     CHECK(Anm_GetScript(0x2dc) == nullptr);
     CHECK(Anm_GetScript(0x2dd) == nullptr);

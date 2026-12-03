@@ -350,11 +350,11 @@ TEST(the_last_stages_set_the_spell_background)
         }
         GuiSetup_SetUp("last_stages", cases[i].stage, &msg);
         Gui_StartMsg(1);
-        CHECK_EQ_INT(g_Stage.spell_background.offset, 0);
+        CHECK_EQ_INT(g_Stage->spell_background.offset, 0);
         CHECK(g_Bullets.clear_item == ITEM_STAR);
         Gui_StartMsg(10);
-        CHECK_EQ_INT(g_Stage.spell_background.offset, cases[i].offset);
-        CHECK_EQ_INT(g_Stage.spell_background.count, cases[i].count);
+        CHECK_EQ_INT(g_Stage->spell_background.offset, cases[i].offset);
+        CHECK_EQ_INT(g_Stage->spell_background.count, cases[i].count);
         CHECK(g_Bullets.clear_item == ITEM_BOSS_STAR);
         GuiSetup_TearDown();
     }
@@ -364,7 +364,7 @@ TEST(the_last_stages_set_the_spell_background)
     MsgBuilder_Op(&msg, MsgBuilder_BeginScript(&msg), 0, GUI_MSG_OP_HALT);
     GuiSetup_SetUp("stage_5", 5, &msg);
     Gui_StartMsg(0);
-    CHECK_EQ_INT(g_Stage.spell_background.offset, 0);
+    CHECK_EQ_INT(g_Stage->spell_background.offset, 0);
     CHECK(g_Bullets.clear_item == ITEM_STAR);
     GuiSetup_TearDown();
 }
@@ -635,14 +635,14 @@ TEST(a_song_shows_its_title_and_plays)
         MsgBuilder_Op(&msg, s, 0, GUI_MSG_OP_HALT);
         GuiSetup_SetUp("song", cases[i].stage, &msg);
         char path[] = "bgm/th07_02.mid";
-        g_Stage.data.song_paths[1] = path;
+        fake_Stage.state.data.song_paths[1] = path;
         GuiSetup_StartMsg(0);
         GuiSetup_Run(1);
         CHECK(g_Gui.banners.titles[0].script == Anm_GetScript(cases[i].script));
         CHECK_EQ_INT(g_Gui.banners.titles[0].sprite, 0x804);
         CHECK(g_SoundEvents->music == SOUND_MUSIC_PLAY);
         CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_02.wav");
-        g_Stage.data.song_paths[1] = nullptr;
+        fake_Stage.state.data.song_paths[1] = nullptr;
         GuiSetup_TearDown();
     }
 }
@@ -654,13 +654,13 @@ TEST(stage_6_plays_its_first_song_on_frame_300)
     MsgBuilder_Op(&msg, MsgBuilder_BeginScript(&msg), 0, GUI_MSG_OP_END);
     GuiSetup_SetUp("frame_300", 6, &msg);
     char path[] = "bgm/th07_11.mid";
-    g_Stage.data.song_paths[0] = path;
+    fake_Stage.state.data.song_paths[0] = path;
     GuiSetup_Run(299);
     CHECK(g_SoundEvents->music == SOUND_MUSIC_KEEP);
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_Gui.frames, 300);
     CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_11.wav");
-    g_Stage.data.song_paths[0] = nullptr;
+    fake_Stage.state.data.song_paths[0] = nullptr;
     GuiSetup_TearDown();
 }
 

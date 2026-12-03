@@ -20,6 +20,9 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
+// The script that the first spell background sprite starts.
+#define M_SPELL_BACKGROUND_SCRIPT 0x2dc
+
 #define M_STD_SIZE 4096
 #define M_STAGE_SPRITE 0x300
 #define M_PETAL_SCRIPT 0x2bf
@@ -139,7 +142,6 @@ static RESULT M_Setup(
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&g_Gui, 0, sizeof(g_Gui));
-    memset(&g_Stage, 0, sizeof(g_Stage));
     g_Settings.effects_quality = 2;
     g_GameSpeed = 1.0f;
     g_GameManager.run.stage = 1;
@@ -187,18 +189,18 @@ static const STAGE_INSTR m_Keyframes[] = {
 TEST(registering_loads_the_data_file)
 {
     CHECK(Result_Log(M_Setup("load", m_Keyframes, 3, 0), LOG_LEVEL_ERROR));
-    CHECK_EQ_STR(g_Stage.data.name, "妖々夢");
-    CHECK_EQ_STR(g_Stage.data.song_names[0], "song");
-    CHECK_EQ_STR(g_Stage.data.song_paths[0], "th07_01.wav");
-    CHECK_EQ_INT(g_Stage.data.objects[0].layer, 1);
-    CHECK_EQ_INT(g_Stage.data.objects[0].quad_count, 1);
-    CHECK(g_Stage.data.objects[0].quads[0].width == 32.0f);
-    CHECK(g_Stage.data.instances[0].pos.x == 5.0f);
-    CHECK_EQ_INT(g_Stage.data.script_count, 3);
-    CHECK(g_Stage.data.sprites[0].script == Anm_GetScript(0x300));
-    CHECK(g_Stage.camera.current.eye.z == 1000.0f);
-    CHECK(g_Stage.camera.start.fov == 0.5235988f);
-    CHECK(g_Stage.fog.current.color == COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
+    CHECK_EQ_STR(g_Stage->data.name, "妖々夢");
+    CHECK_EQ_STR(g_Stage->data.song_names[0], "song");
+    CHECK_EQ_STR(g_Stage->data.song_paths[0], "th07_01.wav");
+    CHECK_EQ_INT(g_Stage->data.objects[0].layer, 1);
+    CHECK_EQ_INT(g_Stage->data.objects[0].quad_count, 1);
+    CHECK(g_Stage->data.objects[0].quads[0].width == 32.0f);
+    CHECK(g_Stage->data.instances[0].pos.x == 5.0f);
+    CHECK_EQ_INT(g_Stage->data.script_count, 3);
+    CHECK(g_Stage->data.sprites[0].script == Anm_GetScript(0x300));
+    CHECK(g_Stage->camera.current.eye.z == 1000.0f);
+    CHECK(g_Stage->camera.start.fov == 0.5235988f);
+    CHECK(g_Stage->fog.current.color == COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
     M_Teardown();
 }
 
@@ -206,13 +208,13 @@ TEST(keyframes_move_the_camera_in_jumps)
 {
     CHECK(Result_Log(M_Setup("camera", m_Keyframes, 3, 0), LOG_LEVEL_ERROR));
     M_Run(10);
-    CHECK(g_Stage.camera.pos.x == 0.0f);
-    CHECK(g_Stage.camera.next_key_pos.y == 20.0f);
-    CHECK_EQ_INT(g_Stage.camera.next_key_frame, 10);
+    CHECK(g_Stage->camera.pos.x == 0.0f);
+    CHECK(g_Stage->camera.next_key_pos.y == 20.0f);
+    CHECK_EQ_INT(g_Stage->camera.next_key_frame, 10);
     M_Run(1);
-    CHECK(g_Stage.camera.pos.x == 10.0f);
-    CHECK(g_Stage.camera.pos.z == 30.0f);
-    CHECK_EQ_INT(g_Stage.camera.next_key_frame, -1);
+    CHECK(g_Stage->camera.pos.x == 10.0f);
+    CHECK(g_Stage->camera.pos.z == 30.0f);
+    CHECK_EQ_INT(g_Stage->camera.next_key_frame, -1);
     M_Teardown();
 }
 
@@ -228,14 +230,14 @@ TEST(a_label_restarts_the_script_after_it)
     };
     CHECK(Result_Log(M_Setup("label", script, 6, 0), LOG_LEVEL_ERROR));
     M_Run(5);
-    CHECK_EQ_INT(g_Stage.script.time.current, 0);
-    CHECK_EQ_INT(g_Stage.script.index, 1);
-    g_Stage.script.label = 7;
+    CHECK_EQ_INT(g_Stage->script.time.current, 0);
+    CHECK_EQ_INT(g_Stage->script.index, 1);
+    Stage_JumpToLabel(7);
     M_Run(1);
-    CHECK_EQ_INT(g_Stage.script.label, 0);
-    CHECK_EQ_INT(g_Stage.script.index, 5);
-    CHECK_EQ_INT(g_Stage.script.time.current, 51);
-    CHECK_EQ_INT(g_Stage.clear_color, 0x204060);
+    CHECK_EQ_INT(g_Stage->script.label, 0);
+    CHECK_EQ_INT(g_Stage->script.index, 5);
+    CHECK_EQ_INT(g_Stage->script.time.current, 51);
+    CHECK_EQ_INT(g_Stage->clear_color, 0x204060);
     M_Teardown();
 }
 
@@ -249,11 +251,11 @@ TEST(a_label_the_script_lacks_passes_the_next_wait)
     };
     CHECK(Result_Log(M_Setup("no_label", script, 4, 0), LOG_LEVEL_ERROR));
     M_Run(1);
-    g_Stage.script.label = 9;
+    Stage_JumpToLabel(9);
     M_Run(1);
-    CHECK_EQ_INT(g_Stage.script.label, 0);
-    CHECK_EQ_INT(g_Stage.script.index, 2);
-    CHECK_EQ_INT(g_Stage.script.time.current, 0);
+    CHECK_EQ_INT(g_Stage->script.label, 0);
+    CHECK_EQ_INT(g_Stage->script.index, 2);
+    CHECK_EQ_INT(g_Stage->script.time.current, 0);
     M_Teardown();
 }
 
@@ -266,8 +268,8 @@ TEST(a_wait_not_yet_due_holds_the_clock)
     };
     CHECK(Result_Log(M_Setup("early_wait", script, 3, 0), LOG_LEVEL_ERROR));
     M_Run(10);
-    CHECK_EQ_INT(g_Stage.script.time.current, 0);
-    CHECK_EQ_INT(g_Stage.script.index, 1);
+    CHECK_EQ_INT(g_Stage->script.time.current, 0);
+    CHECK_EQ_INT(g_Stage->script.index, 1);
     M_Teardown();
 }
 
@@ -289,9 +291,9 @@ TEST(a_jump_moves_the_petals_with_the_next_eye)
     CHECK(petal->true_pos.x == 15.0f);
     CHECK(petal->true_pos.y == 4.0f);
     CHECK(petal->true_pos.z == -100.0f);
-    CHECK(g_Stage.camera.current.eye.x == 30.0f);
-    CHECK(g_Stage.camera.start.eye.x == 25.0f);
-    CHECK_EQ_INT(g_Stage.script.time.current, 3);
+    CHECK(g_Stage->camera.current.eye.x == 30.0f);
+    CHECK(g_Stage->camera.start.eye.x == 25.0f);
+    CHECK_EQ_INT(g_Stage->script.time.current, 3);
     M_Teardown();
 }
 
@@ -305,15 +307,15 @@ TEST(an_eye_fade_eases_from_the_last_eye_to_the_new_one)
     };
     CHECK(Result_Log(M_Setup("eye_fade", script, 4, 0), LOG_LEVEL_ERROR));
     M_Run(1);
-    CHECK(g_Stage.camera.current.eye.x == 43.75f);
-    CHECK(g_Stage.camera.current.eye.z == 562.5f);
+    CHECK(g_Stage->camera.current.eye.x == 43.75f);
+    CHECK(g_Stage->camera.current.eye.z == 562.5f);
     M_Run(2);
-    CHECK(g_Stage.camera.current.eye.x == 93.75f);
+    CHECK(g_Stage->camera.current.eye.x == 93.75f);
     M_Run(1);
-    CHECK(g_Stage.camera.current.eye.x == 100.0f);
-    CHECK_EQ_INT(g_Stage.camera.frames[STAGE_FADE_EYE], 4);
+    CHECK(g_Stage->camera.current.eye.x == 100.0f);
+    CHECK_EQ_INT(g_Stage->camera.frames[STAGE_FADE_EYE], 4);
     M_Run(1);
-    CHECK_EQ_INT(g_Stage.camera.frames[STAGE_FADE_EYE], 0);
+    CHECK_EQ_INT(g_Stage->camera.frames[STAGE_FADE_EYE], 0);
     M_Teardown();
 }
 
@@ -330,8 +332,8 @@ TEST(a_hermite_fade_follows_its_tangents)
     };
     CHECK(Result_Log(M_Setup("hermite", script, 7, 0), LOG_LEVEL_ERROR));
     M_Run(1);
-    CHECK(g_Stage.camera.current.at.x == 2.5f);
-    CHECK(g_Stage.camera.current.dir.x == 1.0f);
+    CHECK(g_Stage->camera.current.at.x == 2.5f);
+    CHECK(g_Stage->camera.current.dir.x == 1.0f);
     M_Teardown();
 }
 
@@ -339,19 +341,19 @@ TEST(a_fov_fade_runs_on_the_game_speed)
 {
     const STAGE_INSTR script[] = {
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { 0, STAGE_OP_FOV, { 0.0f, 0.0f, 0.0f } },
         { 0, STAGE_OP_FOV_FADE, { M_Bits(2), M_Bits(STAGE_EASE_IN2), 0.0f } },
         { 0, STAGE_OP_FOV, { 1.0f, 0.0f, 0.0f } },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
-    CHECK(Result_Log(M_Setup("fov_fade", script, 4, 0), LOG_LEVEL_ERROR));
-    g_Stage.camera.end.fov = 0.0f;
+    CHECK(Result_Log(M_Setup("fov_fade", script, 5, 0), LOG_LEVEL_ERROR));
     g_GameSpeed = 0.5f;
     M_Run(1);
-    CHECK(g_Stage.camera.current.fov == 0.0625f);
-    CHECK_EQ_INT(g_Stage.script.time.current, 0);
+    CHECK(g_Stage->camera.current.fov == 0.0625f);
+    CHECK_EQ_INT(g_Stage->script.time.current, 0);
     M_Run(1);
-    CHECK(g_Stage.camera.current.fov == 0.25f);
-    CHECK_EQ_INT(g_Stage.script.time.current, 1);
+    CHECK(g_Stage->camera.current.fov == 0.25f);
+    CHECK_EQ_INT(g_Stage->script.time.current, 1);
     M_Teardown();
 }
 
@@ -368,12 +370,14 @@ TEST(the_fog_fades_to_the_new_fog)
     };
     CHECK(Result_Log(M_Setup("fog", script, 4, 0), LOG_LEVEL_ERROR));
     M_Run(1);
-    CHECK(g_Stage.fog.current.near == 175.0f);
-    CHECK(g_Stage.fog.current.far == 450.0f);
-    CHECK_EQ_INT(g_Stage.fog.current.color, COLOR_ARGB(0xff, 0x20, 0x10, 0x30));
+    CHECK(g_Stage->fog.current.near == 175.0f);
+    CHECK(g_Stage->fog.current.far == 450.0f);
+    CHECK_EQ_INT(
+        g_Stage->fog.current.color, COLOR_ARGB(0xff, 0x20, 0x10, 0x30));
     M_Run(3);
-    CHECK_EQ_INT(g_Stage.fog.frames, 0);
-    CHECK_EQ_INT(g_Stage.fog.current.color, COLOR_ARGB(0xff, 0x80, 0x40, 0xc0));
+    CHECK_EQ_INT(g_Stage->fog.frames, 0);
+    CHECK_EQ_INT(
+        g_Stage->fog.current.color, COLOR_ARGB(0xff, 0x80, 0x40, 0xc0));
     M_Teardown();
 }
 
@@ -391,7 +395,7 @@ TEST(the_fog_fade_runs_on_the_game_speed)
     CHECK(Result_Log(M_Setup("fog_speed", script, 4, 0), LOG_LEVEL_ERROR));
     g_GameSpeed = 0.5f;
     M_Run(1);
-    CHECK(g_Stage.fog.current.near == 187.5f);
+    CHECK(g_Stage->fog.current.near == 187.5f);
     M_Teardown();
 }
 
@@ -401,9 +405,9 @@ TEST(objects_stop_animating_when_their_scripts_end)
     // Starting the script ran its first frame, so it stops on the second
     // update.
     M_Run(1);
-    CHECK(g_Stage.data.objects[0].animating);
+    CHECK(g_Stage->data.objects[0].animating);
     M_Run(1);
-    CHECK(!g_Stage.data.objects[0].animating);
+    CHECK(!g_Stage->data.objects[0].animating);
     M_Teardown();
 }
 
@@ -418,11 +422,11 @@ TEST(a_negative_layer_script_hides_layer_zero)
     };
     CHECK(Result_Log(M_Setup("layers", script, 5, 0), LOG_LEVEL_ERROR));
     M_Run(1);
-    CHECK_EQ_INT(g_Stage.layers[0].sprite, 0x300);
-    CHECK_EQ_INT(g_Stage.layers[1].sprite, 0x300);
+    CHECK_EQ_INT(g_Stage->layers[0].sprite, 0x300);
+    CHECK_EQ_INT(g_Stage->layers[1].sprite, 0x300);
     M_Run(1);
-    CHECK_EQ_INT(g_Stage.layers[0].sprite, -1);
-    CHECK_EQ_INT(g_Stage.layers[1].sprite, 0x300);
+    CHECK_EQ_INT(g_Stage->layers[0].sprite, -1);
+    CHECK_EQ_INT(g_Stage->layers[1].sprite, 0x300);
     M_Teardown();
 }
 
@@ -430,17 +434,16 @@ TEST(a_spell_card_runs_its_sprites_and_fades_in_over_sixty_frames)
 {
     CHECK(
         Result_Log(M_Setup("spell_card", m_Keyframes, 3, 0), LOG_LEVEL_ERROR));
-    Anm_StartScript(&g_Stage.spell_background.sprites[0], 0x300);
-    g_Stage.spell_background.count = 1;
-    g_Stage.spell_card.state = 1;
+    Stage_UseSpellBackgrounds(0x300 - M_SPELL_BACKGROUND_SCRIPT, 1);
+    Stage_StartSpellCard();
     for (int i = 0; i < 60; i++) {
         Chain_RunDraw();
         M_Run(1);
-        CHECK_EQ_INT(g_Stage.spell_card.state, 1);
+        CHECK_EQ_INT(g_Stage->spell_card.state, 1);
     }
-    CHECK(g_Stage.spell_background.sprites[0].pc < 0);
+    CHECK(g_Stage->spell_background.sprites[0].pc < 0);
     M_Run(1);
-    CHECK_EQ_INT(g_Stage.spell_card.state, 2);
+    CHECK_EQ_INT(g_Stage->spell_card.state, 2);
     M_Teardown();
 }
 
@@ -448,11 +451,11 @@ TEST(set_tint_averages_with_a_tint_already_set)
 {
     CHECK(Result_Log(M_Setup("tint", m_Keyframes, 3, 0), LOG_LEVEL_ERROR));
     Stage_SetTint(COLOR_ARGB(0x40, 0xff, 0x20, 0x10));
-    CHECK_EQ_INT(g_Stage.tint.color, COLOR_ARGB(0x40, 0xff, 0x20, 0x10));
+    CHECK_EQ_INT(g_Stage->tint.color, COLOR_ARGB(0x40, 0xff, 0x20, 0x10));
     Stage_SetTint(COLOR_ARGB(0xc0, 0x01, 0x30, 0x40));
-    CHECK_EQ_INT(g_Stage.tint.color, COLOR_ARGB(0x80, 0x80, 0x28, 0x28));
+    CHECK_EQ_INT(g_Stage->tint.color, COLOR_ARGB(0x80, 0x80, 0x28, 0x28));
     Chain_RunDraw();
-    CHECK_EQ_INT(g_Stage.tint.color, COLOR_ARGB(0x00, 0x80, 0x80, 0x80));
+    CHECK_EQ_INT(g_Stage->tint.color, COLOR_ARGB(0x00, 0x80, 0x80, 0x80));
     M_Teardown();
 }
 
@@ -463,7 +466,7 @@ TEST(a_keyframe_with_none_after_it_fails_the_load)
         { -1, STAGE_OP_FOG, { 0.0f, 0.0f, 0.0f } },
     };
     CHECK(!Result_Ignore(M_Setup("no_next_key", script, 2, 0)));
-    CHECK(g_Stage.data.script == nullptr);
+    CHECK(g_Stage->data.script == nullptr);
     M_Teardown();
 }
 
@@ -513,7 +516,7 @@ static const STAGE_INSTR m_Camera[] = {
 TEST(stage_layers_draw_through_the_stage_camera_in_fog)
 {
     CHECK(Result_Log(M_Setup("draw", m_Camera, 4, 0), LOG_LEVEL_ERROR));
-    g_Stage.data.sprites[0].stage_camera = true;
+    g_Stage->data.sprites[0].stage_camera = true;
     Stage_SetTint(COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
     M_StartPetal();
     M_Run(1);
@@ -531,9 +534,9 @@ TEST(stage_layers_draw_through_the_stage_camera_in_fog)
     CHECK(quad->view.fog.end == 500.0f);
     CHECK_EQ_INT(quad->view.fog.color.alpha, 0xff);
     CHECK_EQ_INT(quad->vertices[0].color.red, 0x7f);
-    CHECK(g_Stage.data.sprites[0].pos.x == 9.0f);
-    CHECK(g_Stage.data.sprites[0].scale_x == 2.0f);
-    CHECK(g_Stage.camera.current.right.x == -1.0f);
+    CHECK(g_Stage->data.sprites[0].pos.x == 9.0f);
+    CHECK(g_Stage->data.sprites[0].scale_x == 2.0f);
+    CHECK(g_Stage->camera.current.right.x == -1.0f);
     GfxRecorder_Stop();
     M_Teardown();
 }
@@ -546,11 +549,12 @@ static void M_CheckCameraWrap(const bool projected)
         { 0, STAGE_OP_AT, { 0.0f, 0.0f, 1.0f } },
         { 1, STAGE_OP_JUMP, { M_Bits(4), M_Bits(1), 0.0f } },
         { 1, STAGE_OP_EYE, { 20.0f, 0.0f, -200.0f } },
+        { 2, STAGE_OP_EYE, { 24.0f, 0.0f, -200.0f } },
         { -1, STAGE_OP_KEYFRAME, {} },
     };
-    CHECK(Result_Log(M_Setup("camera_wrap", script, 6, 0), LOG_LEVEL_ERROR));
-    g_Stage.data.sprites[0].stage_camera = true;
-    g_Stage.data.sprites[0].auto_rotate = projected ? 2 : 0;
+    CHECK(Result_Log(M_Setup("camera_wrap", script, 7, 0), LOG_LEVEL_ERROR));
+    g_Stage->data.sprites[0].stage_camera = true;
+    g_Stage->data.sprites[0].auto_rotate = projected ? 2 : 0;
     M_Run(1);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
@@ -578,7 +582,7 @@ static void M_CheckCameraWrap(const bool projected)
     CHECK(memcmp(&view->view, &current.view.view, sizeof(MAT4)) == 0);
     CHECK(
         memcmp(&view->projection, &current.view.projection, sizeof(MAT4)) == 0);
-    g_Stage.camera.current.eye.x += 4.0f;
+    M_Run(1);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
@@ -614,9 +618,14 @@ TEST(projected_sprites_reset_blending_then_resume_it)
 
 TEST(objects_behind_the_camera_are_not_drawn)
 {
-    CHECK(Result_Log(M_Setup("behind", m_Camera, 4, 0), LOG_LEVEL_ERROR));
+    const STAGE_INSTR script[] = {
+        { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { 0, STAGE_OP_EYE, { 0.0f, 0.0f, -200.0f } },
+        { 0, STAGE_OP_AT, { 0.0f, 0.0f, -1.0f } },
+        { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+    };
+    CHECK(Result_Log(M_Setup("behind", script, 4, 0), LOG_LEVEL_ERROR));
     M_Run(1);
-    g_Stage.camera.current.dir.z = -1.0f;
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -648,14 +657,15 @@ TEST(projected_sprites_fade_into_the_fog_by_hand)
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { 0, STAGE_OP_EYE, { 9.0f, 0.0f, -200.0f } },
         { 0, STAGE_OP_AT, { 0.0f, 0.0f, 1.0f } },
+        { 0,
+          STAGE_OP_FOG,
+          { M_Bits((int32_t)COLOR_ARGB(0xff, 0, 0, 0)), 0.0f, 400.0f } },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
-    CHECK(Result_Log(M_Setup("projected", script, 4, 0), LOG_LEVEL_ERROR));
-    ANM_VM *const vm = &g_Stage.data.sprites[0];
+    CHECK(Result_Log(M_Setup("projected", script, 5, 0), LOG_LEVEL_ERROR));
+    ANM_VM *const vm = &g_Stage->data.sprites[0];
     vm->auto_rotate = 2;
     M_Run(1);
-    g_Stage.fog.current.near = 0.0f;
-    g_Stage.fog.current.far = 400.0f;
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();

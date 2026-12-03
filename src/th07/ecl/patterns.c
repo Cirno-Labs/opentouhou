@@ -410,8 +410,7 @@ static void M_StartPetalsFalling(ENEMY *const enemy, const int32_t arg)
 static void M_SlowDown(ENEMY *const enemy, const int32_t arg)
 {
     g_GameSpeed = 1.0f / (float)arg;
-    g_Stage.spell_background.sprites[0].pending_interrupt = 2;
-    g_Stage.spell_background.sprites[1].pending_interrupt = 2;
+    Stage_InterruptSpellBackgrounds(2);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &g_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE) {
@@ -444,8 +443,7 @@ static void M_EndSlowDown(ENEMY *const enemy, const int32_t arg)
     // which no script asks for.
     ASSERT(arg == 0 || arg == 1);
     g_GameSpeed = 1.0f;
-    g_Stage.spell_background.sprites[0].pending_interrupt = 1;
-    g_Stage.spell_background.sprites[1].pending_interrupt = 1;
+    Stage_InterruptSpellBackgrounds(1);
 }
 
 // Fires count bullets around bullet, each of one of three small types at
@@ -632,7 +630,7 @@ static void M_CountUnturned(ENEMY *const enemy, const int32_t arg)
 
 static void M_PlayBossMusic(ENEMY *const enemy, const int32_t arg)
 {
-    Sound_PlayMusic(g_Stage.data.song_paths[2]);
+    Sound_PlayMusic(g_Stage->data.song_paths[2]);
 }
 
 static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
