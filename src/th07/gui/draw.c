@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#define M_DRAW_PRIORITY 12
 #define M_SCORE_DIGIT_SPRITE 0x84
 #define M_MAX_POWER 128
 #define M_FRAME_Z 0.49f
@@ -27,6 +28,8 @@
 #define M_FRAME_EDGE 13
 #define M_LIFE_ICON 9
 #define M_BOMB_ICON 10
+
+static CHAIN_ELEM m_Elem;
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
@@ -555,4 +558,20 @@ CHAIN_STATUS Gui_Draw(void)
     M_DrawHud();
     M_DrawPopups();
     return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_Draw(void *const arg)
+{
+    return Gui_Draw();
+}
+
+RESULT Gui_RegisterDraw(void)
+{
+    Chain_InitElem(&m_Elem, M_Draw, nullptr);
+    return Chain_AddDraw(&m_Elem, M_DRAW_PRIORITY);
+}
+
+void Gui_RemoveDraw(void)
+{
+    Chain_Remove(&m_Elem);
 }

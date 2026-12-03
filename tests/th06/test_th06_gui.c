@@ -229,7 +229,8 @@ static RESULT M_SetupStage(const char *const case_name, const int32_t stage)
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
     m_ScriptCount = 0;
-    return Gui_Register();
+    MUST(Gui_Register());
+    return Gui_RegisterDraw();
 }
 
 static void M_Setup(const char *const case_name)
@@ -261,6 +262,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Scene_Request(SCENE_GAMEPLAY);
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -304,6 +306,7 @@ TEST(removing_releases_the_files)
     M_Op(M_Script(), 0, 0);
     M_Setup("remove");
     Gui_Remove();
+    Gui_RemoveDraw();
     CHECK(Anm_GetScript(0x613) == nullptr);
     CHECK(Anm_GetScript(0x4a0) == nullptr);
     CHECK(Anm_GetScript(0x4a8) == nullptr);
@@ -319,10 +322,12 @@ TEST(the_next_stage_keeps_the_interface)
     g_Gui.popups.bonus.value = 1234;
     Scene_Request(SCENE_NEXT_STAGE);
     Gui_Remove();
+    Gui_RemoveDraw();
     CHECK(Anm_GetScript(0x613) != nullptr);
     CHECK(Anm_GetScript(0x4a0) != nullptr);
     CHECK(Anm_GetScript(0x4a8) == nullptr);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(g_Gui.popups.bonus.value, 1234);
     CHECK(Anm_GetScript(0x4a8) != nullptr);
     CHECK(g_Gui.loading.script == Anm_GetScript(0x619));
@@ -1361,6 +1366,7 @@ static void M_SetupTextImages(
     g_Stage.data.song_names[1] = song;
     Scene_Request(SCENE_GAMEPLAY);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
 }
 
 static void M_TeardownTextImages(void)
@@ -1519,6 +1525,7 @@ TEST(removing_the_interface_gives_the_text_rows_back)
     M_SetupTextImages("text_images_release", 1, true, M_IMAGE_ALL);
     const ANM_SCRIPT *const song = Anm_GetScript(0x701);
     Gui_Remove();
+    Gui_RemoveDraw();
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x700)->slot, 0);
     CHECK(Anm_GetSpriteEntry(0x701)->y0 == 16.0f);
     CHECK(Anm_GetScript(0x701) != song);
@@ -1895,6 +1902,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Scene_Request(SCENE_GAMEPLAY);
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
 }
 
 static void M_TeardownNotes(void)

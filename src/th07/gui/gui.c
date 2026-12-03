@@ -6,7 +6,6 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
-#include "th07/gui/draw.h"
 #include "th07/gui/msg.h"
 #include "th07/gui/text_image.h"
 #include "th07/item.h"
@@ -37,7 +36,6 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 13
-#define M_DRAW_PRIORITY 12
 #define M_FRONT_SLOT 0x15
 #define M_FRONT_TEXTURE_SLOT 0x16 // the second ANM of front.anm
 #define M_LOADING_SLOT 0x17
@@ -112,7 +110,6 @@ static const uint32_t m_TextColors[GUI_MSG_SIDE_COUNT] = {
 
 static GUI_MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
-static CHAIN_ELEM m_DrawElem;
 
 static int32_t M_Wrap(const int64_t value)
 {
@@ -618,11 +615,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_Draw(void *const arg)
-{
-    return Gui_Draw();
-}
-
 static void M_HideInterface(void)
 {
     g_Gui.loading.icon.sprite = -1;
@@ -830,15 +822,12 @@ RESULT Gui_Register(void)
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
-    MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
-    return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
+    return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
 }
 
 void Gui_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
-    Chain_Remove(&m_DrawElem);
 }
 
 void Gui_StartMsg(const int32_t index)

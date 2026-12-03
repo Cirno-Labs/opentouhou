@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#define M_DRAW_PRIORITY 11
 #define M_BOSS_HEALTH_BAR 0x15
 #define M_MAX_POWER 128
 #define M_FRAME_Z 0.49f
@@ -26,6 +27,8 @@
 #define M_FULL_POWER_SPRITE 0x12
 #define M_VALUE_BACKGROUND 0x16
 #define M_SET_SPRITE_OPCODE 1
+
+static CHAIN_ELEM m_Elem;
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
@@ -436,4 +439,22 @@ CHAIN_STATUS Gui_Draw(void)
     M_DrawHud();
     M_DrawPopups();
     return CHAIN_CONTINUE;
+}
+
+// Places the sprites of the boss bar and the frame where the drawing
+// places them, because their scripts may move or scale them from there.
+static CHAIN_STATUS M_Draw(void *const arg)
+{
+    return Gui_Draw();
+}
+
+RESULT Gui_RegisterDraw(void)
+{
+    Chain_InitElem(&m_Elem, M_Draw, nullptr);
+    return Chain_AddDraw(&m_Elem, M_DRAW_PRIORITY);
+}
+
+void Gui_RemoveDraw(void)
+{
+    Chain_Remove(&m_Elem);
 }

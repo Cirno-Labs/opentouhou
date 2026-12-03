@@ -267,6 +267,7 @@ static RESULT M_Added(void *const arg)
     MUST(Ecl_Load(), "enemy scripts");
     MUST(Effect_Register(), "effects");
     MUST(Gui_Register(), "interface");
+    MUST(Gui_RegisterDraw(), "interface");
     if (!gm->mode.in_replay) {
         Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy"));
     }
@@ -301,6 +302,7 @@ static void M_Deleted(void *const arg)
     Ecl_Free();
     Effect_Remove();
     Gui_Remove();
+    Gui_RemoveDraw();
     Replay_EndStage();
     if (!gm->mode.in_replay) {
         PlayTime_Add();
