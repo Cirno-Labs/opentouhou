@@ -25,6 +25,12 @@ void Draw_BoxFill(
 void Draw_RoundBoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
     uint16_t radius, uint8_t color);
+
+// ORs color into a convex polygon using clipped Q16 edge steps and half-pixel
+// rounding. Requires 3..10 vertices and a copy of vertex zero at points[count].
+// Clips to the visible page and preserves hidden storage. WORD-overflow
+// geometry outside the Music Room's coordinate range is unverified.
+void Draw_Polygon(const MATH16_VECTOR *points, uint8_t count, uint8_t color);
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
 

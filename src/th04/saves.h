@@ -8,6 +8,7 @@
 #define HIGH_SCORES_PLACES 10
 #define HIGH_SCORES_NAME_LENGTH 8
 #define HIGH_SCORES_NO_ENTRY 255
+#define HIGH_SCORES_SECTION_SIZE 196
 
 typedef struct {
     uint8_t keys[2];
@@ -47,6 +48,14 @@ void Saves_EndProcess(void);
 // Loads both OP ranking columns. Checks the complete first checksum WORD
 // and the low byte of the second. Recreates all ten sections on failure.
 RESULT Saves_LoadRanking(uint8_t rank, bool *recreated);
+
+// Copies a name from OP's current ranking scratch through its first NUL,
+// including any continuation into later packed fields. Excludes the NUL
+// from length. Reports failure if the section ends first and leaves length
+// and out[0] zero. Reads scratch without decoding, file access or RNG draws.
+RESULT Saves_GetRankingName(
+    CHARACTER character, uint8_t place, uint8_t out[HIGH_SCORES_SECTION_SIZE],
+    size_t *length);
 
 // Scans OP ranks until recreation, retaining accepted masks and the Extra
 // marker. Easy contributes no Extra bits; character selection uses ranks 1..3.

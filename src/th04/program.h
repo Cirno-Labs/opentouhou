@@ -1,8 +1,8 @@
 #pragma once
 
-// Runs startup, menus and selection on the resident sound/VSync epoch.
-// Stops with an error on an unconnected gameplay, score, music or demo
-// handoff. Selection cancellation resumes the suspended main menu.
+// Runs startup, menus, selection, scores and the music room on the resident
+// sound/VSync epoch. Stops with an error on unconnected gameplay or demo
+// handoffs. Completed OP screens resume the suspended main menu.
 
 #include "shell/game.h"
 

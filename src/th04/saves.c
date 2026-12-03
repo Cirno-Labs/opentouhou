@@ -6,9 +6,8 @@
 
 #include <string.h>
 
-#define M_SECTION_SIZE 196
 #define M_SECTION_COUNT (CHARACTER_COUNT * HIGH_SCORES_RANKS)
-#define M_FILE_SIZE (M_SECTION_SIZE * M_SECTION_COUNT)
+#define M_FILE_SIZE (HIGH_SCORES_SECTION_SIZE * M_SECTION_COUNT)
 #define M_GAIJI_ZERO 0xa0
 #define M_GAIJI_DOT 0xc4
 #define M_GAIJI_ALL 0xe9
@@ -35,7 +34,8 @@ static const uint8_t m_ContinueName[8] = {
 };
 
 static void M_Pack(
-    const HIGH_SCORE_SECTION *const section, uint8_t bytes[M_SECTION_SIZE])
+    const HIGH_SCORE_SECTION *const section,
+    uint8_t bytes[HIGH_SCORES_SECTION_SIZE])
 {
     bytes[0] = section->keys[0];
     bytes[1] = section->keys[1];
@@ -50,7 +50,8 @@ static void M_Pack(
 }
 
 static void M_Unpack(
-    const uint8_t bytes[M_SECTION_SIZE], HIGH_SCORE_SECTION *const section)
+    const uint8_t bytes[HIGH_SCORES_SECTION_SIZE],
+    HIGH_SCORE_SECTION *const section)
 {
     section->keys[0] = bytes[0];
     section->keys[1] = bytes[1];
@@ -68,10 +69,10 @@ static uint8_t M_Rotate(const uint8_t value)
     return (uint8_t)((value >> 3) | (value << 5));
 }
 
-static uint16_t M_Checksum(const uint8_t bytes[M_SECTION_SIZE])
+static uint16_t M_Checksum(const uint8_t bytes[HIGH_SCORES_SECTION_SIZE])
 {
     uint16_t sum = 0;
-    for (size_t i = 4; i < M_SECTION_SIZE; i++) {
+    for (size_t i = 4; i < HIGH_SCORES_SECTION_SIZE; i++) {
         sum = (uint16_t)(sum + bytes[i]);
     }
     return sum;
@@ -79,7 +80,7 @@ static uint16_t M_Checksum(const uint8_t bytes[M_SECTION_SIZE])
 
 static void M_Encode(HIGH_SCORE_SECTION *const section)
 {
-    uint8_t bytes[M_SECTION_SIZE];
+    uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
     M_Pack(section, bytes);
     section->checksum = M_Checksum(bytes);
     const uint16_t key = Random_Next();
@@ -92,7 +93,7 @@ static void M_Encode(HIGH_SCORE_SECTION *const section)
     bytes[2] = (uint8_t)section->checksum;
     bytes[3] = (uint8_t)(section->checksum >> 8);
     uint8_t feedback = 0;
-    for (size_t i = M_SECTION_SIZE; i-- > 4;) {
+    for (size_t i = HIGH_SCORES_SECTION_SIZE; i-- > 4;) {
         bytes[i] = (uint8_t)(bytes[i] - bytes[0] - feedback);
         feedback = M_Rotate(bytes[i]) ^ bytes[1];
     }
@@ -101,13 +102,14 @@ static void M_Encode(HIGH_SCORE_SECTION *const section)
 
 static uint16_t M_Decode(HIGH_SCORE_SECTION *const section)
 {
-    uint8_t bytes[M_SECTION_SIZE];
+    uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
     M_Pack(section, bytes);
-    for (size_t i = 4; i < M_SECTION_SIZE - 1; i++) {
+    for (size_t i = 4; i < HIGH_SCORES_SECTION_SIZE - 1; i++) {
         bytes[i] = (uint8_t)(bytes[i] + bytes[0]
                              + (M_Rotate(bytes[i + 1]) ^ bytes[1]));
     }
-    bytes[M_SECTION_SIZE - 1] = (uint8_t)(bytes[M_SECTION_SIZE - 1] + bytes[0]);
+    bytes[HIGH_SCORES_SECTION_SIZE - 1] =
+        (uint8_t)(bytes[HIGH_SCORES_SECTION_SIZE - 1] + bytes[0]);
     const uint16_t delta = (uint16_t)(section->checksum - M_Checksum(bytes));
     M_Unpack(bytes, section);
     return delta;
@@ -132,22 +134,24 @@ static RESULT M_Ready(void)
 
 static void M_Read(const size_t index, HIGH_SCORE_SECTION *const section)
 {
-    uint8_t bytes[M_SECTION_SIZE];
+    uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
     M_Pack(section, bytes);
-    const size_t offset = index * M_SECTION_SIZE;
+    const size_t offset = index * HIGH_SCORES_SECTION_SIZE;
     if (offset < m_Store.size) {
         const size_t remaining = m_Store.size - offset;
         memcpy(
             bytes, m_Store.bytes + offset,
-            remaining < M_SECTION_SIZE ? remaining : M_SECTION_SIZE);
+            remaining < HIGH_SCORES_SECTION_SIZE //
+                ? remaining
+                : HIGH_SCORES_SECTION_SIZE);
     }
     M_Unpack(bytes, section);
 }
 
 static void M_Write(const size_t index, const HIGH_SCORE_SECTION *const section)
 {
-    const size_t offset = index * M_SECTION_SIZE;
-    const size_t end = offset + M_SECTION_SIZE;
+    const size_t offset = index * HIGH_SCORES_SECTION_SIZE;
+    const size_t end = offset + HIGH_SCORES_SECTION_SIZE;
     if (end > m_Store.size) {
         m_Store.bytes = Mem_Realloc(m_Store.bytes, end);
         memset(m_Store.bytes + m_Store.size, 0, end - m_Store.size);
@@ -292,6 +296,30 @@ RESULT Saves_ReadClearData(void)
             }
         }
     }
+    return OK;
+}
+
+RESULT Saves_GetRankingName(
+    const CHARACTER character, const uint8_t place,
+    uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *const length)
+{
+    ASSERT(m_Store.program == PROGRAM_OPENING);
+    ASSERT(character >= CHARACTER_REIMU && character < CHARACTER_COUNT);
+    ASSERT(place < HIGH_SCORES_PLACES);
+    *length = 0;
+    out[0] = 0;
+    MUST(M_Ready());
+    uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
+    const HIGH_SCORE_SECTION *const scores = character == CHARACTER_REIMU
+        ? &m_HighScores.first
+        : &m_HighScores.second;
+    M_Pack(scores, bytes);
+    const size_t start = 4 + place * (HIGH_SCORES_NAME_LENGTH + 1);
+    const uint8_t *const end = memchr(bytes + start, 0, sizeof(bytes) - start);
+    FAIL_IF(end == nullptr, "Ranking name has no terminator in its section");
+    *length = (size_t)(end - (bytes + start));
+    memcpy(out, bytes + start, *length);
+    out[*length] = 0;
     return OK;
 }
 

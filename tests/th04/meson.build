@@ -9,6 +9,8 @@ test(
     'fakes/fonts.c',
     'fakes/opening.c',
     'fakes/selection.c',
+    'fakes/scores.c',
+    'fakes/music_room.c',
     'fakes/audio_output.c',
     shell_null_files,
     implicit_include_directories: false,
@@ -40,6 +42,8 @@ foreach name : [
   'main_menu',
   'opening',
   'selection',
+  'scores',
+  'music_room',
 ]
   test(
     'th04/' + name,

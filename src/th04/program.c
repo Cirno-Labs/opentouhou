@@ -9,7 +9,9 @@
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/saves.h"
+#include "th04/screens/music_room.h"
 #include "th04/screens/opening.h"
+#include "th04/screens/scores.h"
 #include "th04/screens/selection.h"
 #include "th04/session.h"
 #include "th04/settings.h"
@@ -21,6 +23,13 @@
 #include "core/base/assert.h"
 
 #include <string.h>
+
+typedef enum {
+    SCENE_OPENING,
+    SCENE_SELECTION,
+    SCENE_SCORES,
+    SCENE_MUSIC,
+} PROGRAM_SCENE;
 
 static const char *const m_DataFiles[] = {
     DATA_OPENING_ARCHIVE,
@@ -41,6 +50,9 @@ static struct {
     ARENA arena;
     OPENING_ASSETS opening;
     SELECTION_ASSETS selection;
+    SCORES_ASSETS scores;
+    MUSIC_ROOM_ASSETS music;
+    PROGRAM_SCENE scene;
     uint64_t host_ticks;
     uint64_t serviced_time;
     bool initialized;
@@ -53,13 +65,20 @@ static struct {
     bool text_initialized;
     bool presentation_initialized;
     bool opening_started;
-    bool selection_started;
+    bool music_process_started;
 } m_Program;
 
 static void M_Shutdown(void)
 {
-    if (m_Program.selection_started) {
+    if (m_Program.scene == SCENE_SELECTION) {
         Selection_End();
+    } else if (m_Program.scene == SCENE_SCORES) {
+        Scores_End();
+    } else if (m_Program.scene == SCENE_MUSIC) {
+        MusicRoom_End();
+    }
+    if (m_Program.music_process_started) {
+        MusicRoom_EndProcess();
     }
     if (m_Program.opening_started) {
         Opening_End();
@@ -120,6 +139,12 @@ static RESULT M_Load(void)
     MUST(Selection_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
         &m_Program.selection));
+    MUST(Scores_Load(
+        Shell_GetFiles(), Arena_Allocator(&m_Program.arena),
+        &m_Program.scores));
+    MUST(MusicRoom_Load(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
+        &m_Program.music));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();
@@ -134,6 +159,8 @@ static RESULT M_Load(void)
     MUST(Opening_Begin(
         &m_Program.opening, &m_Program.session, &m_Program.clock,
         &m_Program.input));
+    MusicRoom_BeginProcess();
+    m_Program.music_process_started = true;
     m_Program.initialized = true;
     return OK;
 }
@@ -151,7 +178,7 @@ static RESULT M_Init(void)
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
     while (true) {
-        if (m_Program.selection_started) {
+        if (m_Program.scene == SCENE_SELECTION) {
             const SELECTION_EVENTS selection = Selection_Update(sample);
             if (!selection.complete) {
                 *quit = false;
@@ -161,7 +188,26 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
                 !selection.cancelled,
                 "TH04 gameplay not connected after character selection");
             Selection_End();
-            m_Program.selection_started = false;
+            m_Program.scene = SCENE_OPENING;
+            Opening_Return();
+        } else if (
+            m_Program.scene == SCENE_SCORES || m_Program.scene == SCENE_MUSIC) {
+            bool complete;
+            if (m_Program.scene == SCENE_SCORES) {
+                MUST(Scores_Update(sample, &complete));
+            } else {
+                MUST(MusicRoom_Update(sample, &complete));
+            }
+            if (!complete) {
+                *quit = false;
+                return OK;
+            }
+            if (m_Program.scene == SCENE_SCORES) {
+                Scores_End();
+            } else {
+                MusicRoom_End();
+            }
+            m_Program.scene = SCENE_OPENING;
             Opening_Return();
         }
         OPENING_EVENTS events;
@@ -173,7 +219,22 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
                 &m_Program.selection, &m_Program.opening.menu.picture,
                 &m_Program.session, &m_Program.clock, &m_Program.input,
                 g_HighScores->cleared);
-            m_Program.selection_started = true;
+            m_Program.scene = SCENE_SELECTION;
+            continue;
+        }
+        if (events.action == OPENING_SCORES) {
+            Scores_Begin(
+                &m_Program.scores, &m_Program.opening.title.background,
+                m_Program.opening.gaiji, &m_Program.opening.score_numerals,
+                &m_Program.opening.score_labels, m_Program.session.options.rank,
+                &m_Program.clock, &m_Program.input);
+            m_Program.scene = SCENE_SCORES;
+            continue;
+        }
+        if (events.action == OPENING_MUSIC) {
+            MusicRoom_Begin(
+                &m_Program.music, &m_Program.clock, &m_Program.input);
+            m_Program.scene = SCENE_MUSIC;
             continue;
         }
         FAIL_IF(
