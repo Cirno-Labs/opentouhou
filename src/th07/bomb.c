@@ -13,6 +13,7 @@
 #include "th07/stage.h"
 #include "th07/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/utils.h"
 #include "core/math/common.h"
@@ -64,25 +65,11 @@
 #define M_TINT_FRAMES 60
 
 typedef struct {
-    int32_t sprite; // of the portrait
+    int32_t portrait; // the sprite beside the name
     STRING name;
-} M_NAME;
-
-// Holds the names of the bombs by shot_index * 2 + focused.
-static const M_NAME m_Names[] = {
-    { 0x4a1, STRING_BOMB_REIMU_A_UNFOCUSED },
-    { 0x4a1, STRING_BOMB_REIMU_A_FOCUSED },
-    { 0x4a1, STRING_BOMB_REIMU_B_UNFOCUSED },
-    { 0x4a1, STRING_BOMB_REIMU_B_FOCUSED },
-    { 0x4a3, STRING_BOMB_MARISA_A_UNFOCUSED },
-    { 0x4a2, STRING_BOMB_MARISA_A_FOCUSED },
-    { 0x4a1, STRING_BOMB_MARISA_B_UNFOCUSED },
-    { 0x4a2, STRING_BOMB_MARISA_B_FOCUSED },
-    { 0x4a1, STRING_BOMB_SAKUYA_A_UNFOCUSED },
-    { 0x4a1, STRING_BOMB_SAKUYA_A_FOCUSED },
-    { 0x4a3, STRING_BOMB_SAKUYA_B_UNFOCUSED },
-    { 0x4a3, STRING_BOMB_SAKUYA_B_FOCUSED },
-};
+    void (*update)(void);
+    void (*draw)(const ANM_DRAW *draw);
+} BOMB_STRATEGY;
 
 // Holds the widths and heights of the barriers of Reimu B.
 static const VEC2 m_BarrierSizes[M_BARRIER_COUNT] = {
@@ -92,14 +79,119 @@ static const VEC2 m_BarrierSizes[M_BARRIER_COUNT] = {
     { 384.0f, 62.0f },
 };
 
+static void M_ReimuA(void);
+static void M_ReimuAFocused(void);
+static void M_ReimuB(void);
+static void M_ReimuBFocused(void);
+static void M_MarisaA(void);
+static void M_MarisaAFocused(void);
+static void M_MarisaB(void);
+static void M_MarisaBFocused(void);
+static void M_SakuyaA(void);
+static void M_SakuyaAFocused(void);
+static void M_SakuyaB(void);
+static void M_SakuyaBFocused(void);
+static void M_DrawReimuA(const ANM_DRAW *draw);
+static void M_DrawReimuAFocused(const ANM_DRAW *draw);
+static void M_DrawReimuB(const ANM_DRAW *draw);
+static void M_DrawReimuBFocused(const ANM_DRAW *draw);
+static void M_DrawMarisaA(const ANM_DRAW *draw);
+static void M_DrawMarisaAFocused(const ANM_DRAW *draw);
+static void M_DrawMarisaB(const ANM_DRAW *draw);
+static void M_DrawMarisaBFocused(const ANM_DRAW *draw);
+static void M_DrawSakuyaA(const ANM_DRAW *draw);
+static void M_DrawSakuyaAFocused(const ANM_DRAW *draw);
+static void M_DrawSakuyaB(const ANM_DRAW *draw);
+static void M_DrawSakuyaBFocused(const ANM_DRAW *draw);
+
+// Holds the bombs by shot_index * 2 + focused.
+static const BOMB_STRATEGY m_Bombs[] = {
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_REIMU_A_UNFOCUSED,
+        .update = M_ReimuA,
+        .draw = M_DrawReimuA,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_REIMU_A_FOCUSED,
+        .update = M_ReimuAFocused,
+        .draw = M_DrawReimuAFocused,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_REIMU_B_UNFOCUSED,
+        .update = M_ReimuB,
+        .draw = M_DrawReimuB,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_REIMU_B_FOCUSED,
+        .update = M_ReimuBFocused,
+        .draw = M_DrawReimuBFocused,
+    },
+    {
+        .portrait = 0x4a3,
+        .name = STRING_BOMB_MARISA_A_UNFOCUSED,
+        .update = M_MarisaA,
+        .draw = M_DrawMarisaA,
+    },
+    {
+        .portrait = 0x4a2,
+        .name = STRING_BOMB_MARISA_A_FOCUSED,
+        .update = M_MarisaAFocused,
+        .draw = M_DrawMarisaAFocused,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_MARISA_B_UNFOCUSED,
+        .update = M_MarisaB,
+        .draw = M_DrawMarisaB,
+    },
+    {
+        .portrait = 0x4a2,
+        .name = STRING_BOMB_MARISA_B_FOCUSED,
+        .update = M_MarisaBFocused,
+        .draw = M_DrawMarisaBFocused,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_SAKUYA_A_UNFOCUSED,
+        .update = M_SakuyaA,
+        .draw = M_DrawSakuyaA,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_SAKUYA_A_FOCUSED,
+        .update = M_SakuyaAFocused,
+        .draw = M_DrawSakuyaAFocused,
+    },
+    {
+        .portrait = 0x4a3,
+        .name = STRING_BOMB_SAKUYA_B_UNFOCUSED,
+        .update = M_SakuyaB,
+        .draw = M_DrawSakuyaB,
+    },
+    {
+        .portrait = 0x4a3,
+        .name = STRING_BOMB_SAKUYA_B_FOCUSED,
+        .update = M_SakuyaBFocused,
+        .draw = M_DrawSakuyaBFocused,
+    },
+};
+
 static TIMER *M_Timer(void)
 {
     return &g_Player.bomb.timer;
 }
 
-static int32_t M_Index(void)
+// Returns the bomb of the run's shot type and the bomb's focus.
+static const BOMB_STRATEGY *M_Strategy(void)
 {
-    return g_GameManager.run.shot_index * 2 + (g_Player.bomb.focused ? 1 : 0);
+    const int32_t index =
+        g_GameManager.run.shot_index * 2 + (g_Player.bomb.focused ? 1 : 0);
+    ASSERT(index >= 0 && index < (int32_t)ARRAY_SIZE(m_Bombs));
+    return &m_Bombs[index];
 }
 
 static bool M_TimerHasTickedTo(const TIMER *const timer, const int32_t frame)
@@ -130,8 +222,8 @@ static bool M_Ends(void)
 
 static void M_ShowName(void)
 {
-    const M_NAME *const name = &m_Names[M_Index()];
-    Gui_ShowBombName(name->sprite, g_Strings[name->name]);
+    const BOMB_STRATEGY *const bomb = M_Strategy();
+    Gui_ShowBombName(bomb->portrait, g_Strings[bomb->name]);
 }
 
 static void M_Slow(const float scale)
@@ -1354,90 +1446,11 @@ static void M_DrawSakuyaBFocused(const ANM_DRAW *const draw)
 
 void Bomb_Update(void)
 {
-    switch (M_Index()) {
-    case 0:
-        M_ReimuA();
-        break;
-    case 1:
-        M_ReimuAFocused();
-        break;
-    case 2:
-        M_ReimuB();
-        break;
-    case 3:
-        M_ReimuBFocused();
-        break;
-    case 4:
-        M_MarisaA();
-        break;
-    case 5:
-        M_MarisaAFocused();
-        break;
-    case 6:
-        M_MarisaB();
-        break;
-    case 7:
-        M_MarisaBFocused();
-        break;
-    case 8:
-        M_SakuyaA();
-        break;
-    case 9:
-        M_SakuyaAFocused();
-        break;
-    case 10:
-        M_SakuyaB();
-        break;
-    case 11:
-        M_SakuyaBFocused();
-        break;
-    default:
-        break;
-    }
+    M_Strategy()->update();
 }
 
 void Bomb_Draw(const ANM_DRAW *const draw)
 {
     M_Tint();
-    switch (g_GameManager.run.shot_index * 2
-            + (g_Player.bomb.focused ? 1 : 0)) {
-    case 0:
-        M_DrawReimuA(draw);
-        break;
-    case 1:
-        M_DrawReimuAFocused(draw);
-        break;
-    case 2:
-        M_DrawReimuB(draw);
-        break;
-    case 3:
-        M_DrawReimuBFocused(draw);
-        break;
-    case 4:
-        M_DrawMarisaA(draw);
-        break;
-    case 5:
-        M_DrawMarisaAFocused(draw);
-        break;
-    case 6:
-        M_DrawMarisaB(draw);
-        break;
-    case 7:
-        M_DrawMarisaBFocused(draw);
-        break;
-    case 8:
-        M_DrawSakuyaA(draw);
-        break;
-    case 9:
-        M_DrawSakuyaAFocused(draw);
-        break;
-    case 10:
-        M_DrawSakuyaB(draw);
-        break;
-    case 11:
-        M_DrawSakuyaBFocused(draw);
-        break;
-    default:
-        break;
-    }
+    M_Strategy()->draw(draw);
 }
