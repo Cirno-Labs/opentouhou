@@ -10,7 +10,6 @@
 #include "th07/buttons.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/play_time.h"
@@ -26,6 +25,7 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 

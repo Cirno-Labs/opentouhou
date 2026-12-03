@@ -2,7 +2,6 @@
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th07/anm.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/screen_effect.h"

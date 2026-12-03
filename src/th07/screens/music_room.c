@@ -2,7 +2,7 @@
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/game.h"
+#include "th07/buttons.h"
 #include "th07/scene.h"
 #include "th07/sound.h"
 
@@ -12,6 +12,7 @@
 #include "core/base/memory.h"
 #include "core/vfs.h"
 #include "shell/game.h"
+#include "stg/chain.h"
 #include "stg/translation.h"
 
 #include <string.h>

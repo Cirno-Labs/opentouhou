@@ -8,7 +8,6 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/files.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/scene.h"
 #include "th07/screens/ending.h"
@@ -18,6 +17,7 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/patch.h"
+#include "stg/chain.h"
 
 #include <stdio.h>
 #include <string.h>

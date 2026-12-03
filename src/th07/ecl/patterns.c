@@ -2,7 +2,6 @@
 #include "th07/ecl/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/screen_effect.h"

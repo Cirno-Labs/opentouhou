@@ -2,10 +2,10 @@
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/ascii.h"
+#include "th07/buttons.h"
 #include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
@@ -19,6 +19,7 @@
 #include "th07/sound.h"
 #include "th07/stage.h"
 
+#include "stg/chain.h"
 #include "stg/random.h"
 
 #include <string.h>
