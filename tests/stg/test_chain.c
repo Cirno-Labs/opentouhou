@@ -350,7 +350,7 @@ TEST(release_removes_the_update_chain_first_in_order)
     for (int i = 0; i < 3; i++) {
         fixture.elems[i].deleted = M_LogDeleted;
     }
-    Chain_Release();
+    Chain_Shutdown();
     CHECK_EQ_STR(fixture.log.text, "123");
     CHECK(g_Chain.calc.next == nullptr);
     CHECK(g_Chain.draw.next == nullptr);

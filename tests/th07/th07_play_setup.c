@@ -133,7 +133,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
 
 void PlaySetup_TearDown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
     Th07Data_Unmount();
     Mem_Free(m_Directory);

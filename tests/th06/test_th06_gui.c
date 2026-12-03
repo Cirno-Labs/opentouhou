@@ -267,7 +267,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Ascii_Reset();
     Anm_Shutdown();
     Th06Data_Unmount();
@@ -1377,7 +1377,7 @@ static void M_TeardownTextImages(void)
     g_Stage.data.name = nullptr;
     g_Stage.data.song_names[0] = nullptr;
     g_Stage.data.song_names[1] = nullptr;
-    Chain_Release();
+    Chain_Shutdown();
     Anm_ShutdownText();
     Translation_Shutdown();
     M_Teardown();
@@ -1910,7 +1910,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
 
 static void M_TeardownNotes(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Note_Shutdown();
     Anm_ShutdownText();
     Translation_Shutdown();

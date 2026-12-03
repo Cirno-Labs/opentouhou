@@ -110,7 +110,7 @@ static void M_Setup(const char *const case_name)
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Replay_Discard();
     Ascii_Reset();
     Saves_Free();
@@ -240,7 +240,7 @@ TEST(the_browser_loads_the_records_and_a_game_keeps_its_own)
     g_GameManager.records.clears[2].with_continues[3] = 7;
     CHECK(Result_Log(Scores_Register(SCORES_ENTRY), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 7);
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     Saves_Load();
     CHECK(Result_Log(Scores_Register(SCORES_BROWSE), LOG_LEVEL_ERROR));

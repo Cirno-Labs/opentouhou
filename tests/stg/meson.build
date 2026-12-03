@@ -19,28 +19,15 @@ test(
 )
 
 test(
-  'stg/end_diff',
+  'stg/script_diff',
   executable(
-    'test_end_diff',
-    'test_end_diff.c',
+    'test_script_diff',
+    'test_script_diff.c',
     implicit_include_directories: false,
-    link_with: [stg_end_diff_lib, core_json_lib, core_io_lib, core_base_lib],
+    link_with: [stg_script_diff_lib, core_json_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3],
   ),
-  env: {'TEST_DIR': tests_tmp / 'stg_end_diff'},
-  suite: 'unit',
-)
-
-test(
-  'stg/msg_diff',
-  executable(
-    'test_msg_diff',
-    'test_msg_diff.c',
-    implicit_include_directories: false,
-    link_with: [stg_msg_diff_lib, core_json_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  env: {'TEST_DIR': tests_tmp / 'stg_msg_diff'},
+  env: {'TEST_DIR': tests_tmp / 'stg_script_diff'},
   suite: 'unit',
 )
 

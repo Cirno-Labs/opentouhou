@@ -2,7 +2,7 @@
 
 #include "core/base/result.h"
 #include "core/io/reader.h"
-#include "stg/msg_diff.h"
+#include "stg/script_diff.h"
 
 #include <stdint.h>
 
@@ -27,7 +27,7 @@ typedef enum {
     GUI_MSG_OP_FADE_OUT_SCREEN = 14,
 } GUI_MSG_OP;
 
-// MSG_INSTR and MSG_SCRIPT (stg/msg_diff.h) hold a dialogue instruction
+// MSG_INSTR and MSG_SCRIPT (stg/script_diff.h) hold a dialogue instruction
 // and script. Opcodes 1, 2, 3, 5 and 8 use who: 0 is the player and 1
 // the boss, and opcode 5 takes 2 and 3 for the lines. index is the
 // script or sprite of opcodes 1 and 2, the line of opcodes 3 and 8, and

@@ -134,7 +134,7 @@ void Chain_RunDraw(void)
     M_Run(&g_Chain.draw, false, &count);
 }
 
-void Chain_Release(void)
+void Chain_Shutdown(void)
 {
     while (g_Chain.calc.next != nullptr) {
         Chain_Remove(g_Chain.calc.next);

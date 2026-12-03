@@ -221,7 +221,7 @@ static void M_SaveRecords(void (*const set)(void))
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
     Saves_Free();
     ReplayFiles_Clear();

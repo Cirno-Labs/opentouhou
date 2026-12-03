@@ -90,6 +90,6 @@ TEST(check_searches_to_the_end_when_sizes_overrun_the_limit)
 
 TEST(gain_converts_hundredths_of_a_decibel)
 {
-    CHECK(Wave_Gain(0) == 1.0f);
-    CHECK(fabsf(Wave_Gain(-2000) - 0.1f) < 1e-7f);
+    CHECK(Wave_GetGain(0) == 1.0f);
+    CHECK(fabsf(Wave_GetGain(-2000) - 0.1f) < 1e-7f);
 }

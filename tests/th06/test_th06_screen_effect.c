@@ -11,7 +11,7 @@
 
 static void M_Setup(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Rng_SetSeed(&g_Rng, 1234);
@@ -97,7 +97,7 @@ TEST(releasing_the_chain_frees_every_effect)
         for (int i = 0; i < 16; i++) {
             ScreenEffect_FadeOut(60, 0);
         }
-        Chain_Release();
+        Chain_Shutdown();
         Chain_Init();
     }
     CHECK(g_Chain.calc.next == nullptr);
@@ -137,7 +137,7 @@ TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)
     CHECK(GfxRecorder_Quad(0)->texture == nullptr);
     CHECK_EQ_INT(g_Rng.seed, before.seed);
     GfxRecorder_Stop();
-    Chain_Release();
+    Chain_Shutdown();
 }
 
 TEST(title_initialization_holds_the_first_fade_step)
@@ -157,5 +157,5 @@ TEST(title_initialization_holds_the_first_fade_step)
         GameTime_Resume();
     }
     GfxRecorder_Stop();
-    Chain_Release();
+    Chain_Shutdown();
 }

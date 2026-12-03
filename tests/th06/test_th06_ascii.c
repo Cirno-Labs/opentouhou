@@ -19,7 +19,7 @@ static CHAIN_ELEM m_LaterElem;
 
 static void M_Setup(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Ascii_Reset();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
@@ -262,7 +262,7 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
     CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 24.0f);
     CHECK_EQ_INT(g_AsciiText.string_count, 0);
     Anm_FreeTexture(0);
-    Chain_Release();
+    Chain_Shutdown();
     GfxRecorder_Stop();
 }
 
@@ -317,7 +317,7 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
     g_AsciiText.frame_rate[0] = '\0';
     Anm_FreeTexture(0);
-    Chain_Release();
+    Chain_Shutdown();
     GfxRecorder_Stop();
 }
 
@@ -359,6 +359,6 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     const float moved = GfxRecorder_Quad(0)->vertices[0].position.y;
     CHECK(GfxRecorder_Blend(0.0f, 0)[0].position.y == moved);
     Anm_FreeTexture(0);
-    Chain_Release();
+    Chain_Shutdown();
     GfxRecorder_Stop();
 }

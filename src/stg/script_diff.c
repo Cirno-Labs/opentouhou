@@ -1,4 +1,4 @@
-#include "stg/msg_diff.h"
+#include "stg/script_diff.h"
 
 #include "core/base/array.h"
 #include "core/base/log.h"
@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef ARRAY(uint8_t) M_BYTES;
 typedef ARRAY(MSG_INSTR) M_INSTR_ARRAY;
 
 // Holds the state of applying the jdiff of one script, as thcrap's MSG
@@ -27,6 +28,28 @@ typedef struct {
     // that hides the note.
     const JSON_VALUE *noted;
 } M_PATCH_STATE;
+
+// Returns the end of the line at start: the byte after its '\n', or the
+// end of data.
+static size_t M_LineEnd(
+    const uint8_t *const data, const size_t size, const size_t start)
+{
+    const uint8_t *const line_break = memchr(data + start, '\n', size - start);
+    return line_break != nullptr ? (size_t)(line_break - data) + 1 : size;
+}
+
+static void M_AppendLines(M_BYTES *const out, const JSON_VALUE *const lines)
+{
+    for (int32_t i = 0; i < lines->array.count; i++) {
+        const char *const line = Json_GetString(Json_At(lines, i), nullptr);
+        if (line == nullptr) {
+            continue;
+        }
+        Array_AppendSlice(out, (const uint8_t *)line, (int32_t)strlen(line));
+        Array_Append(out, '\r');
+        Array_Append(out, '\n');
+    }
+}
 
 static void M_SetText(MSG_INSTR *const instr, const char *const text)
 {
@@ -177,7 +200,45 @@ static void M_PatchScript(
     Array_Free(&state.out);
 }
 
-void MsgDiff_Apply(
+uint8_t *ScriptDiff_ApplyEnd(
+    const uint8_t *const data, const size_t size, const JSON_VALUE *const diff,
+    size_t *const out_size)
+{
+    M_BYTES out;
+    Array_Init(&out, &g_HeapAllocator);
+    int32_t line = 0;
+    size_t at = 0;
+    while (at < size) {
+        if (data[at] == '@') {
+            const size_t end = M_LineEnd(data, size, at);
+            Array_AppendSlice(&out, &data[at], (int32_t)(end - at));
+            at = end;
+            line++;
+            continue;
+        }
+        char key[16];
+        snprintf(key, sizeof(key), "%d", line);
+        const JSON_VALUE *const lines = Json_Get(Json_Get(diff, key), "lines");
+        if (lines != nullptr && lines->type == JSON_ARRAY) {
+            M_AppendLines(&out, lines);
+        }
+        while (at < size && data[at] != '@') {
+            const size_t end = M_LineEnd(data, size, at);
+            if (lines == nullptr || lines->type != JSON_ARRAY) {
+                Array_AppendSlice(&out, &data[at], (int32_t)(end - at));
+            }
+            at = end;
+            line++;
+        }
+    }
+    *out_size = (size_t)out.count;
+    uint8_t *const result =
+        Mem_Dup(out.count > 0 ? out.items : data, *out_size);
+    Array_Free(&out);
+    return result;
+}
+
+void ScriptDiff_ApplyMsg(
     MSG_SCRIPT *const scripts, const int32_t count,
     const JSON_VALUE *const diff, const MSG_DIFF_FORMAT format)
 {

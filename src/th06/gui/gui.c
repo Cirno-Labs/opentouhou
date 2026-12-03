@@ -21,8 +21,8 @@
 #include "core/vfs.h"
 #include "shell/game.h"
 #include "stg/chain.h"
-#include "stg/msg_diff.h"
 #include "stg/note.h"
+#include "stg/script_diff.h"
 #include "stg/translation.h"
 
 #include <string.h>
@@ -325,7 +325,7 @@ static void M_PatchMsg(const char *const path)
     Arena_Init(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
     const JSON_VALUE *const diff =
         Files_LoadDiff(path, Arena_Allocator(&arena));
-    MsgDiff_Apply(
+    ScriptDiff_ApplyMsg(
         m_Scripts, m_ScriptCount, diff,
         (MSG_DIFF_FORMAT) {
             .line = M_OP_LINE,

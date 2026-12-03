@@ -48,7 +48,7 @@ RESULT Wave_Check(READER *const reader, const char *const path)
     return OK;
 }
 
-float Wave_Gain(const int32_t hundredths_of_db)
+float Wave_GetGain(const int32_t hundredths_of_db)
 {
     return powf(10.0f, (float)hundredths_of_db / 2000.0f);
 }

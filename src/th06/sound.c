@@ -283,7 +283,7 @@ static void M_StepFade(void)
         m_Player.fade_frames * M_FADE_DEPTH / m_Player.fade_total
         - M_FADE_DEPTH;
     Result_Log(
-        AudioStream_SetVolume(m_Player.music, Wave_Gain(volume)),
+        AudioStream_SetVolume(m_Player.music, Wave_GetGain(volume)),
         LOG_LEVEL_WARNING);
 }
 
@@ -304,7 +304,7 @@ static void M_PlayQueued(void)
         }
         const AUDIO_PLAY_OPTIONS options = {
             .group = AUDIO_GROUP_EFFECTS,
-            .volume = Wave_Gain(m_Sounds[sound].volume),
+            .volume = Wave_GetGain(m_Sounds[sound].volume),
             .pan = 0.0f,
             .pitch = 1.0f,
         };

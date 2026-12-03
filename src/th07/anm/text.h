@@ -4,8 +4,8 @@
 
 #include "core/base/result.h"
 
-// Opens the text font outside game ticks, as GameFont_Open
-// (stg/game_font.h) opens it for family. Without a font, logs a warning
+// Opens the text font outside game ticks, as Translation_OpenFont
+// (stg/translation.h) opens it for family. Without a font, logs a warning
 // and draws no text, and still updates shown, so headless play needs no
 // font setup; reports failure only when font rasterization does not
 // initialize.

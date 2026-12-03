@@ -186,7 +186,7 @@ static CHAIN_STATUS M_MarkEvent(void *const arg)
 static void M_SetUp(const int32_t stage)
 {
     Replay_Discard();
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     ReplayFiles_Clear();
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));
@@ -239,7 +239,7 @@ static void M_Calcs(const int32_t count)
 static void M_TearDown(void)
 {
     Replay_Discard();
-    Chain_Release();
+    Chain_Shutdown();
     ReplayFiles_Clear();
 }
 

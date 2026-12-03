@@ -1,6 +1,8 @@
 #pragma once
 
+#include "core/base/result.h"
 #include "core/patch/stack.h"
+#include "core/text/font.h"
 
 #include <stdint.h>
 
@@ -52,6 +54,14 @@ const char *Translation_GetFont(void);
 // Returns base_tsa's cached font weight for the game, or requested when
 // the patch or its font cache is absent.
 int32_t Translation_GetFontWeight(int32_t requested);
+
+// Opens the games' text font at pixel_height: family linked with the default
+// font, or the default font alone when family is nullptr or does not open,
+// which is logged as a warning. The default font is ＭＳ ゴシック linked with
+// MS UI Gothic, as the originals' GDI links them, else IPAGothic linked with
+// IPAPGothic sized em to cell, so that lines keep MS Gothic's widths.
+// Reports failure when no font opens.
+RESULT Translation_OpenFont(const char *family, float pixel_height, FONT **out);
 
 // Returns whether nmlgc/base_tsa is in the patch stack. A game then draws
 // its nameplates and its bomb and spell card names as that patch's

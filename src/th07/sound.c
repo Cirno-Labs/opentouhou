@@ -260,7 +260,8 @@ static void M_SetVolume(const int32_t hundredths_of_db)
 {
     if (m_Player.music != nullptr) {
         Result_Log(
-            AudioStream_SetVolume(m_Player.music, Wave_Gain(hundredths_of_db)),
+            AudioStream_SetVolume(
+                m_Player.music, Wave_GetGain(hundredths_of_db)),
             LOG_LEVEL_WARNING);
     }
 }
@@ -355,7 +356,7 @@ static void M_PlayQueued(void)
         }
         const AUDIO_PLAY_OPTIONS options = {
             .group = AUDIO_GROUP_EFFECTS,
-            .volume = Wave_Gain(m_Sounds[sound].volume),
+            .volume = Wave_GetGain(m_Sounds[sound].volume),
             .pan = 0.0f,
             .pitch = 1.0f,
         };

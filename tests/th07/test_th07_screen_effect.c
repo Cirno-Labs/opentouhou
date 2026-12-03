@@ -15,7 +15,7 @@
 
 static void M_Setup(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     g_GameManager.run.stage_frames = 100;
@@ -26,7 +26,7 @@ static void M_Setup(void)
 
 static void M_Teardown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Chain_Init();
     GfxRecorder_Stop();
 }
@@ -309,7 +309,7 @@ TEST(releasing_the_chain_frees_every_effect)
         for (int i = 0; i < 32; i++) {
             ScreenEffect_Flash(60, 1, 0);
         }
-        Chain_Release();
+        Chain_Shutdown();
         Chain_Init();
     }
     CHECK(g_Chain.calc.next == nullptr);

@@ -232,7 +232,7 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
 
 static void M_TearDown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
     Th07Data_Unmount();
     GfxRecorder_Stop();

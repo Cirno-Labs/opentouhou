@@ -51,6 +51,6 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 
 void Game_Shutdown(void)
 {
-    Chain_Release();
+    Chain_Shutdown();
     Anm_Shutdown();
 }

@@ -6,6 +6,7 @@
 #include "core/base/string.h"
 #include "core/json.h"
 #include "core/patch.h"
+#include "core/text/font_registry.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -15,6 +16,10 @@
 #define M_KEY_SIZE 16
 #define M_BASE_TSA_PATCH "nmlgc/base_tsa"
 #define M_THEME_KEY_SIZE 32
+#define M_GOTHIC "ＭＳ ゴシック"
+#define M_UI_GOTHIC "MS UI Gothic"
+#define M_FREE_GOTHIC "IPAGothic"
+#define M_FREE_UI_GOTHIC "IPAPGothic"
 
 static const TRANSLATION_GAME *m_Game;
 static char **m_SpellNames; // m_Game->spell_count entries
@@ -115,6 +120,41 @@ static void M_LoadFont(
     const char *const font = Json_GetString(
         Json_Get(Patch_LoadSettings(patches, allocator), "font"), nullptr);
     m_Font = font != nullptr ? Str_Dup(font) : nullptr;
+}
+
+// Opens family linked with fallback_family, or returns nullptr when family
+// does not open. A missing fallback is left out.
+static FONT *M_OpenLinked(
+    const char *const family, const char *const fallback_family,
+    const float pixel_height)
+{
+    FONT *font;
+    if (!Result_Ignore(FontRegistry_Open(family, pixel_height, &font))) {
+        return nullptr;
+    }
+    FONT *fallback;
+    if (Result_Ignore(
+            FontRegistry_Open(fallback_family, pixel_height, &fallback))) {
+        Font_SetFallback(font, fallback);
+    }
+    return font;
+}
+
+// Opens the default font, or returns nullptr when neither pair opens.
+static FONT *M_OpenDefault(const float pixel_height)
+{
+    FONT *const font = M_OpenLinked(M_GOTHIC, M_UI_GOTHIC, pixel_height);
+    if (font != nullptr) {
+        return font;
+    }
+    FONT *const free_font =
+        M_OpenLinked(M_FREE_GOTHIC, M_FREE_UI_GOTHIC, pixel_height);
+    if (free_font != nullptr
+        && !Result_Log(Font_SetEmToCell(free_font), LOG_LEVEL_WARNING)) {
+        Font_Free(free_font);
+        return nullptr;
+    }
+    return free_font;
 }
 
 void Translation_Init(
@@ -262,6 +302,26 @@ int32_t Translation_GetFontWeight(const int32_t requested)
     return m_HasBaseTsa && m_Game != nullptr && m_Game->font_cache_weight > 0
         ? m_Game->font_cache_weight
         : requested;
+}
+
+RESULT Translation_OpenFont(
+    const char *const family, const float pixel_height, FONT **const out)
+{
+    *out = nullptr;
+    FONT *const base = M_OpenDefault(pixel_height);
+    if (family != nullptr
+        && Result_Log(
+            FontRegistry_Open(family, pixel_height, out), LOG_LEVEL_WARNING)) {
+        if (base != nullptr) {
+            Font_SetFallback(*out, base);
+        }
+        return OK;
+    }
+    *out = base;
+    FAIL_IF(
+        base == nullptr, "No font has the family %s or %s", M_GOTHIC,
+        M_FREE_GOTHIC);
+    return OK;
 }
 
 bool Translation_HasBaseTsa(void)
