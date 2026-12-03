@@ -3,7 +3,6 @@
 #include "th06/ecl/ecl.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/item.h"
 #include "th06/player.h"

@@ -2,8 +2,8 @@
 
 #include "replay/harness/state.h"
 #include "th06/bullet.h"
+#include "th06/buttons.h"
 #include "th06/enemy.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/item.h"
 #include "th06/player.h"

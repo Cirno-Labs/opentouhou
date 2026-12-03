@@ -3,13 +3,14 @@
 #include "tests/th06/fakes/fake.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
-#include "th06/game.h"
+#include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/scene.h"
 #include "th06/settings.h"
 
 #include "core/base/color.h"
 #include "core/gfx/private.h"
+#include "stg/chain.h"
 
 #include <limits.h>
 #include <string.h>

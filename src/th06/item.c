@@ -3,7 +3,6 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/bullet.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/player.h"

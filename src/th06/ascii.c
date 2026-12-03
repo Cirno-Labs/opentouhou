@@ -1,13 +1,13 @@
 #include "th06/ascii.h"
 
 #include "th06/anm.h"
-#include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/settings.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "stg/chain.h"
 
 #include <stdarg.h>
 #include <stdio.h>
