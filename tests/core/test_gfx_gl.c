@@ -548,24 +548,6 @@ TEST(present_draws_finer_than_a_logical_pixel)
     Image_Free(&image);
 }
 
-TEST(copy_from_screen_takes_the_screen_drawn_so_far)
-{
-    REQUIRE_GL();
-    GFX_TEXTURE *texture = nullptr;
-    CHECK_OK(GfxTexture_CreateEmpty(SIZE, SIZE, &texture));
-    Gfx_BeginTick(BLACK);
-    M_Rect(&m_Opaque, nullptr, 0, 0, SIZE, 4, 0.5f, RED, 1.0f);
-    GfxTexture_CopyFromScreen(texture, (GFX_RECT) { 0, 0, SIZE, SIZE }, 0, 0);
-    M_Fill(&m_Opaque, nullptr, GREEN);
-    M_Rect(&m_Opaque, texture, 0, 0, 4, SIZE, 0.5f, WHITE, 1.0f);
-    IMAGE image = M_Screen();
-    M_CheckPixel(&image, 0, 0, RED, 0);
-    M_CheckPixel(&image, 0, 5, BLACK, 0);
-    M_CheckPixel(&image, 5, 0, GREEN, 0);
-    Image_Free(&image);
-    GfxTexture_Free(texture);
-}
-
 TEST(upload_changes_only_the_quads_drawn_after_it)
 {
     REQUIRE_GL();

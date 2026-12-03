@@ -72,8 +72,6 @@ typedef struct {
     void (*upload_palette)(
         void *handle, int32_t first, int32_t count, const GFX_COLOR *colors);
     void (*upload_texture)(void *handle, GFX_RECT rect, const IMAGE *image);
-    void (*copy_from_screen)(
-        void *handle, GFX_RECT source, int32_t x, int32_t y);
     void (*free_texture)(void *handle);
     // Starts drawing into the target of pass. Clears the border to
     // output->border and output->rect to clear, with depth 1. With preserve,

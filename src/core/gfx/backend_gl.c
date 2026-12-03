@@ -717,20 +717,6 @@ static void M_UploadTexture(
         GL_UNSIGNED_BYTE, image->pixels);
 }
 
-static void M_CopyFromScreen(
-    void *const handle, const GFX_RECT source, const int32_t x, const int32_t y)
-{
-    const M_GL *const gl = &m_Backend.gl;
-    gl->bind_framebuffer(GL_READ_FRAMEBUFFER, m_Backend.screen.framebuffer);
-    gl->bind_texture(GL_TEXTURE_2D, ((M_TEXTURE *)handle)->pixels);
-    gl->copy_tex_sub_image_2d(
-        GL_TEXTURE_2D, 0, x, y, source.x, source.y, source.width,
-        source.height);
-    if (m_Backend.target != nullptr) {
-        gl->bind_framebuffer(GL_FRAMEBUFFER, m_Backend.target->framebuffer);
-    }
-}
-
 static void M_FreeTexture(void *const handle)
 {
     M_TEXTURE *const texture = handle;
@@ -937,7 +923,6 @@ static const GFX_BACKEND m_GlBackend = {
     .upload_indices = M_UploadIndices,
     .upload_palette = M_UploadPalette,
     .upload_texture = M_UploadTexture,
-    .copy_from_screen = M_CopyFromScreen,
     .free_texture = M_FreeTexture,
     .begin_pass = M_BeginPass,
     .draw = M_Draw,

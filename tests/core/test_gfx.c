@@ -17,7 +17,6 @@
 typedef enum {
     EVENT_CREATE,
     EVENT_UPLOAD,
-    EVENT_COPY,
     EVENT_FREE,
     EVENT_BEGIN_SCREEN,
     EVENT_BEGIN_WINDOW,
@@ -80,12 +79,6 @@ static void M_UploadTexture(
     void *const handle, const GFX_RECT rect, const IMAGE *const image)
 {
     M_Record(EVENT_UPLOAD, 0);
-}
-
-static void M_CopyFromScreen(
-    void *const handle, const GFX_RECT source, const int32_t x, const int32_t y)
-{
-    M_Record(EVENT_COPY, 0);
 }
 
 static void M_FreeTexture(void *const handle)
@@ -167,7 +160,6 @@ static const GFX_BACKEND m_RecordingBackend = {
     .shutdown = M_Shutdown,
     .create_texture = M_CreateTexture,
     .upload_texture = M_UploadTexture,
-    .copy_from_screen = M_CopyFromScreen,
     .free_texture = M_FreeTexture,
     .begin_pass = M_BeginPass,
     .draw = M_Draw,
@@ -369,7 +361,7 @@ TEST(a_clear_between_quads_blends_into_the_present)
     M_Stop();
 }
 
-TEST(uploads_and_copies_follow_the_batches_drawn_before_them)
+TEST(uploads_follow_the_batches_drawn_before_them)
 {
     M_Start();
     GFX_TEXTURE *texture = nullptr;
@@ -381,33 +373,15 @@ TEST(uploads_and_copies_follow_the_batches_drawn_before_them)
     GfxTexture_Upload(texture, (GFX_RECT) { 0, 0, 4, 4 }, &image);
     M_Draw4(&m_Alpha, texture, 4.0f, 0);
     M_Draw4(&m_Alpha, texture, 8.0f, 0);
-    GfxTexture_CopyFromScreen(texture, (GFX_RECT) { 0, 0, 4, 4 }, 0, 0);
-    GfxTexture_CopyFromScreen(texture, (GFX_RECT) { 0, 0, 4, 4 }, 0, 0);
     M_Draw4(&m_Alpha, texture, 12.0f, 0);
     Gfx_EndTick();
     const EVENT expected[] = {
-        EVENT_BEGIN_SCREEN, EVENT_DRAW, EVENT_UPLOAD, EVENT_DRAW,
-        EVENT_COPY,         EVENT_COPY, EVENT_DRAW,   EVENT_END,
+        EVENT_BEGIN_SCREEN, EVENT_DRAW, EVENT_UPLOAD, EVENT_DRAW, EVENT_END,
     };
     M_CheckEvents(expected, ARRAY_SIZE(expected));
     CHECK_EQ_INT(m_Recording.batch_counts[3], 1);
-    CHECK_EQ_INT(m_Recording.batches[0].first, 12);
+    CHECK_EQ_INT(m_Recording.batches[0].first, 4);
     Image_Free(&image);
-    GfxTexture_Free(texture);
-    M_Stop();
-}
-
-TEST(a_copy_outside_the_screen_is_cut_or_skipped)
-{
-    M_Start();
-    GFX_TEXTURE *texture = nullptr;
-    CHECK(Result_Log(GfxTexture_CreateEmpty(4, 4, &texture), LOG_LEVEL_ERROR));
-    M_ClearEvents();
-    GfxTexture_CopyFromScreen(texture, (GFX_RECT) { WIDTH, 0, 4, 4 }, 0, 0);
-    GfxTexture_CopyFromScreen(texture, (GFX_RECT) { 0, 0, 4, 4 }, 4, 0);
-    CHECK_EQ_INT(m_Recording.count, 0);
-    GfxTexture_CopyFromScreen(texture, (GFX_RECT) { -2, 0, 4, 4 }, 0, 0);
-    CHECK_EQ_INT(m_Recording.count, 1);
     GfxTexture_Free(texture);
     M_Stop();
 }

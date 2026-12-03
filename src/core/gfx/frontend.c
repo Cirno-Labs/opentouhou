@@ -645,44 +645,6 @@ void GfxTexture_Upload(
     m_Frontend.backend->upload_texture(texture->handle, rect, image);
 }
 
-void GfxTexture_CopyFromScreen(
-    GFX_TEXTURE *const texture, GFX_RECT source, int32_t x, int32_t y)
-{
-    ASSERT(!texture->indexed);
-    if (texture->handle == nullptr) {
-        return;
-    }
-    if (source.x < 0) {
-        x -= source.x;
-        source.width += source.x;
-        source.x = 0;
-    }
-    if (source.y < 0) {
-        y -= source.y;
-        source.height += source.y;
-        source.y = 0;
-    }
-    if (x < 0) {
-        source.x -= x;
-        source.width += x;
-        x = 0;
-    }
-    if (y < 0) {
-        source.y -= y;
-        source.height += y;
-        y = 0;
-    }
-    source.width =
-        MIN(source.width, MIN(m_Frontend.width - source.x, texture->width - x));
-    source.height = MIN(
-        source.height, MIN(m_Frontend.height - source.y, texture->height - y));
-    if (source.width <= 0 || source.height <= 0) {
-        return;
-    }
-    M_Flush();
-    m_Frontend.backend->copy_from_screen(texture->handle, source, x, y);
-}
-
 void GfxTexture_Free(GFX_TEXTURE *const texture)
 {
     if (texture == nullptr) {
