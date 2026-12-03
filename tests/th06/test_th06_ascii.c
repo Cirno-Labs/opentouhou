@@ -17,6 +17,14 @@
 static int32_t m_LaterCalls;
 static CHAIN_ELEM m_LaterElem;
 
+// Makes every sprite of the fake anm sprite.
+static void M_UseSprite(const ANM_SPRITE *const sprite)
+{
+    for (int32_t i = 0; i < ANM_SPRITE_COUNT; i++) {
+        Anm_SetSpriteEntry(i, sprite);
+    }
+}
+
 static void M_Setup(void)
 {
     Chain_Shutdown();
@@ -25,8 +33,9 @@ static void M_Setup(void)
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_AsciiText.capture_background = false;
+    Ascii_EnableBackgroundCapture(false);
     fake_Anm = (FAKE_ANM) {};
+    M_UseSprite(&(const ANM_SPRITE) { .slot = -1 });
     Scene_Request(SCENE_NONE);
     m_LaterCalls = 0;
 }
@@ -62,10 +71,10 @@ TEST(register_loads_the_fonts_and_capture_in_original_order)
     CHECK_EQ_INT(g_Chain->calc.next->priority, 1);
     CHECK_EQ_INT(g_Chain->draw.next->priority, 10);
     CHECK_EQ_INT(g_Chain->draw.next->next->priority, 15);
-    CHECK_EQ_INT(g_AsciiText.digit.anchor, 0);
-    CHECK_EQ_INT(g_AsciiText.digit.sprite, 0);
-    CHECK_EQ_INT(g_AsciiText.glyph.sprite, 0x20);
-    CHECK(g_AsciiText.digit.pos.z == 0.1f);
+    CHECK_EQ_INT(g_AsciiText->digit.anchor, 0);
+    CHECK_EQ_INT(g_AsciiText->digit.sprite, 0);
+    CHECK_EQ_INT(g_AsciiText->glyph.sprite, 0x20);
+    CHECK(g_AsciiText->digit.pos.z == 0.1f);
 }
 
 TEST(removal_releases_fonts_and_leaves_the_second_draw_callback)
@@ -102,23 +111,22 @@ TEST(strings_copy_utf8_and_capture_the_style_at_enqueue)
     M_Setup();
     M_Register();
     char text[] = "東方 text";
-    g_AsciiText.scale_x = 2.0f;
-    g_AsciiText.scale_y = 3.0f;
-    g_AsciiText.in_arena = true;
+    Ascii_SetScale(2.0f, 3.0f);
+    Ascii_SetInArena(true);
     Ascii_SetColor(COLOR_ARGB(0x12, 0x34, 0x56, 0x78));
     Ascii_SetHighlight(true);
     Ascii_AddString((VEC3) { 5.0f, 6.0f, 7.0f }, text);
     text[0] = 'x';
     Ascii_SetColor(0);
     Ascii_SetHighlight(false);
-    CHECK_EQ_STR(g_AsciiText.strings[0].text, "東方 text");
+    CHECK_EQ_STR(g_AsciiText->strings[0].text, "東方 text");
     CHECK_EQ_INT(
-        g_AsciiText.strings[0].color, COLOR_ARGB(0x12, 0x34, 0x56, 0x78));
-    CHECK(g_AsciiText.strings[0].scale_x == 2.0f);
-    CHECK(g_AsciiText.strings[0].scale_y == 3.0f);
-    CHECK(g_AsciiText.strings[0].highlight);
-    CHECK(g_AsciiText.strings[0].in_arena);
-    CHECK(g_AsciiText.strings[0].pos.z == 7.0f);
+        g_AsciiText->strings[0].color, COLOR_ARGB(0x12, 0x34, 0x56, 0x78));
+    CHECK(g_AsciiText->strings[0].scale_x == 2.0f);
+    CHECK(g_AsciiText->strings[0].scale_y == 3.0f);
+    CHECK(g_AsciiText->strings[0].highlight);
+    CHECK(g_AsciiText->strings[0].in_arena);
+    CHECK(g_AsciiText->strings[0].pos.z == 7.0f);
 }
 
 TEST(string_queue_is_bounded_and_draw_clears_it)
@@ -128,58 +136,64 @@ TEST(string_queue_is_bounded_and_draw_clears_it)
     for (int32_t i = 0; i < ASCII_STRING_COUNT + 4; i++) {
         Ascii_AddFormat((VEC3) {}, "line %d", i);
     }
-    CHECK_EQ_INT(g_AsciiText.string_count, ASCII_STRING_COUNT);
-    CHECK_EQ_STR(g_AsciiText.strings[255].text, "line 255");
+    CHECK_EQ_INT(g_AsciiText->string_count, ASCII_STRING_COUNT);
+    CHECK_EQ_STR(g_AsciiText->strings[255].text, "line 255");
     Chain_RunDraw();
-    CHECK_EQ_INT(g_AsciiText.string_count, 0);
-    CHECK(g_AsciiText.strings[0].text == nullptr);
+    CHECK_EQ_INT(g_AsciiText->string_count, 0);
+    CHECK(g_AsciiText->strings[0].text == nullptr);
     Ascii_AddFormat((VEC3) {}, "%080d", 3);
-    CHECK_EQ_INT(strlen(g_AsciiText.strings[0].text), 80);
+    CHECK_EQ_INT(strlen(g_AsciiText->strings[0].text), 80);
 }
 
 TEST(initialize_resets_contents_and_keeps_external_presentation_facts)
 {
     M_Setup();
-    g_AsciiText.capture_background = true;
+    M_Register();
+    Ascii_EnableBackgroundCapture(true);
     Ascii_AddString((VEC3) {}, "queued");
     Ascii_AddPopup((VEC3) {}, 45, 0);
-    g_AsciiText.pause_menu.state = 6;
+    g_GameManager.mode.paused = 1;
+    Chain_RunCalc();
+    g_GameManager.mode.paused = 0;
+    CHECK(g_AsciiText->pause_menu.state != 0);
     Ascii_Reset();
-    CHECK_EQ_INT(g_AsciiText.string_count, 0);
-    CHECK_EQ_INT(g_AsciiText.pause_menu.state, 0);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 0);
-    CHECK(!g_AsciiText.popups[0].active);
-    CHECK(g_AsciiText.capture_background);
-    CHECK_EQ_INT(g_AsciiText.color, COLOR_WHITE);
-    CHECK(g_AsciiText.scale_x == 1.0f && g_AsciiText.scale_y == 1.0f);
+    CHECK_EQ_INT(g_AsciiText->string_count, 0);
+    CHECK_EQ_INT(g_AsciiText->pause_menu.state, 0);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 0);
+    CHECK(!g_AsciiText->popups[0].active);
+    CHECK(g_AsciiText->capture_background);
+    CHECK_EQ_INT(g_AsciiText->color, COLOR_WHITE);
+    CHECK(g_AsciiText->scale_x == 1.0f && g_AsciiText->scale_y == 1.0f);
 }
 
 TEST(popups_keep_decimal_digits_and_wrap_the_two_pools_independently)
 {
     M_Setup();
     Ascii_AddPopup((VEC3) {}, 1203, COLOR_ARGB(0xab, 0xcd, 0xef, 0x01));
-    CHECK_EQ_INT(g_AsciiText.popups[0].digit_count, 4);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 3);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[1], 0);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[2], 2);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[3], 1);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digit_count, 4);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 3);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[1], 0);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[2], 2);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[3], 1);
     Ascii_AddPopup((VEC3) {}, INT32_MIN, 0);
-    CHECK_EQ_INT(g_AsciiText.popups[1].digit_count, 1);
-    CHECK_EQ_INT(g_AsciiText.popups[1].digits[0], 10);
+    CHECK_EQ_INT(g_AsciiText->popups[1].digit_count, 1);
+    CHECK_EQ_INT(g_AsciiText->popups[1].digits[0], 10);
     Ascii_AddPopup((VEC3) {}, 0, 0);
-    CHECK_EQ_INT(g_AsciiText.popups[2].digits[0], 0);
+    CHECK_EQ_INT(g_AsciiText->popups[2].digits[0], 0);
     Ascii_AddPopup((VEC3) {}, INT32_MAX, 0);
-    CHECK_EQ_INT(g_AsciiText.popups[3].digit_count, 10);
-    g_AsciiText.next_popup = ASCII_NORMAL_POPUP_COUNT;
+    CHECK_EQ_INT(g_AsciiText->popups[3].digit_count, 10);
+    while (g_AsciiText->next_popup < ASCII_NORMAL_POPUP_COUNT) {
+        Ascii_AddPopup((VEC3) {}, 0, 0);
+    }
     Ascii_AddPopup((VEC3) {}, 9, 0);
-    CHECK_EQ_INT(g_AsciiText.popups[0].digits[0], 9);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 1);
+    CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 9);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 1);
     for (int32_t i = 0; i < 4; i++) {
         Ascii_AddPopup2((VEC3) {}, i, 0);
     }
-    CHECK_EQ_INT(g_AsciiText.popups[512].digits[0], 3);
-    CHECK_EQ_INT(g_AsciiText.next_popup2, 1);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 1);
+    CHECK_EQ_INT(g_AsciiText->popups[512].digits[0], 3);
+    CHECK_EQ_INT(g_AsciiText->next_popup2, 1);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 1);
 }
 
 TEST(popups_move_for_61_calcs_and_freeze_in_both_menus)
@@ -190,19 +204,19 @@ TEST(popups_move_for_61_calcs_and_freeze_in_both_menus)
     for (int32_t i = 0; i < 60; i++) {
         Chain_RunCalc();
     }
-    CHECK(g_AsciiText.popups[0].active);
-    CHECK(g_AsciiText.popups[0].pos.y == 20.0f);
+    CHECK(g_AsciiText->popups[0].active);
+    CHECK(g_AsciiText->popups[0].pos.y == 20.0f);
     g_GameManager.mode.paused = 2;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_AsciiText.popups[0].timer.current, 60);
+    CHECK_EQ_INT(g_AsciiText->popups[0].timer.current, 60);
     g_GameManager.mode.paused = 0;
     g_GameManager.mode.in_continue_menu = true;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_AsciiText.popups[0].timer.current, 60);
+    CHECK_EQ_INT(g_AsciiText->popups[0].timer.current, 60);
     g_GameManager.mode.in_continue_menu = false;
     Chain_RunCalc();
-    CHECK(!g_AsciiText.popups[0].active);
-    CHECK(g_AsciiText.popups[0].pos.y == 19.5f);
+    CHECK(!g_AsciiText->popups[0].active);
+    CHECK(g_AsciiText->popups[0].pos.y == 19.5f);
 }
 
 TEST(draw_keeps_string_layout_and_popup_position_state)
@@ -211,16 +225,15 @@ TEST(draw_keeps_string_layout_and_popup_position_state)
     M_Register();
     Ascii_AddPopup(
         (VEC3) { 40.0f, 25.0f, 3.0f }, 123, COLOR_ARGB(0x55, 0x55, 0x55, 0x55));
-    g_AsciiText.scale_x = 2.0f;
-    g_AsciiText.scale_y = 2.0f;
+    Ascii_SetScale(2.0f, 2.0f);
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A \nB");
     Chain_RunDraw();
-    CHECK(g_AsciiText.digit.pos.x == 52.0f);
-    CHECK(g_AsciiText.digit.pos.y == 25.0f);
-    CHECK(g_AsciiText.glyph.pos.x == 38.0f);
-    CHECK(g_AsciiText.glyph.pos.y == 52.0f);
-    CHECK_EQ_INT(g_AsciiText.glyph.sprite, 'B' - 0x15);
-    CHECK_EQ_INT(g_AsciiText.glyph.anchor, 3);
+    CHECK(g_AsciiText->digit.pos.x == 52.0f);
+    CHECK(g_AsciiText->digit.pos.y == 25.0f);
+    CHECK(g_AsciiText->glyph.pos.x == 38.0f);
+    CHECK(g_AsciiText->glyph.pos.y == 52.0f);
+    CHECK_EQ_INT(g_AsciiText->glyph.sprite, 'B' - 0x15);
+    CHECK_EQ_INT(g_AsciiText->glyph.anchor, 3);
     CHECK(g_GameManager.camera.viewport.width == 640.0f);
 }
 
@@ -250,8 +263,7 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
         .slot = 0, .width = 8.0f, .height = 16.0f, .u1 = 1.0f, .v1 = 1.0f
     };
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
-    g_AsciiText.glyph.sprite_data = &sprite;
-    g_AsciiText.glyph.visible = true;
+    M_UseSprite(&sprite);
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "AB");
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -260,7 +272,7 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
     CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 10.0f);
     CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 20.0f);
     CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 24.0f);
-    CHECK_EQ_INT(g_AsciiText.string_count, 0);
+    CHECK_EQ_INT(g_AsciiText->string_count, 0);
     Anm_FreeTexture(0);
     Chain_Shutdown();
     GfxRecorder_Stop();
@@ -275,23 +287,22 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
         .slot = 0, .width = 8.0f, .height = 16.0f, .u1 = 1.0f, .v1 = 1.0f
     };
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
+    M_UseSprite(&sprite);
     Ascii_SetFrameRate(59.5f);
     Ascii_Reset();
-    g_AsciiText.glyph.sprite_data = &sprite;
-    g_AsciiText.glyph.visible = true;
     Ascii_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
-    g_AsciiText.scale_x = 2.0f;
-    g_AsciiText.highlight = true;
-    g_AsciiText.in_arena = true;
+    Ascii_SetScale(2.0f, g_AsciiText->scale_y);
+    Ascii_SetHighlight(true);
+    Ascii_SetInArena(true);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
     CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 512.0f);
     CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 464.0f);
-    CHECK_EQ_INT(g_AsciiText.color, COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
-    CHECK(g_AsciiText.scale_x == 2.0f);
-    CHECK(g_AsciiText.highlight && g_AsciiText.in_arena);
+    CHECK_EQ_INT(g_AsciiText->color, COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
+    CHECK(g_AsciiText->scale_x == 2.0f);
+    CHECK(g_AsciiText->highlight && g_AsciiText->in_arena);
     g_Settings.show_fps = false;
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
     Gfx_BeginTick((GFX_COLOR) {});
@@ -299,23 +310,21 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     g_Settings.show_fps = true;
-    g_AsciiText.hide_frame_rate = true;
+    Ascii_HideFrameRate(true);
     Ascii_Reset();
-    CHECK(g_AsciiText.hide_frame_rate);
-    g_AsciiText.glyph.sprite_data = &sprite;
-    g_AsciiText.glyph.visible = true;
+    CHECK(g_AsciiText->hide_frame_rate);
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 10.0f);
-    g_AsciiText.hide_frame_rate = false;
+    Ascii_HideFrameRate(false);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
-    g_AsciiText.frame_rate[0] = '\0';
+    g_Settings.show_fps = false;
     Anm_FreeTexture(0);
     Chain_Shutdown();
     GfxRecorder_Stop();
@@ -328,9 +337,7 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     GfxRecorder_Start();
     const ANM_SPRITE sprite = { .slot = 0, .width = 8, .height = 8 };
     CHECK(IS_OK(Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
-    g_AsciiText.digit.sprite_data = &sprite;
-    g_AsciiText.digit.visible = true;
-    g_AsciiText.digit.uv_scale_x = g_AsciiText.digit.uv_scale_y = 0.03125f;
+    M_UseSprite(&sprite);
     g_GameManager.camera.view = Mat4_Identity();
     g_GameManager.camera.projection = Mat4_Identity();
     Ascii_AddPopup((VEC3) { 20, 30, 0 }, 12, COLOR_WHITE);
@@ -341,9 +348,10 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
     const VEC3 first = GfxRecorder_Quad(0)->vertices[0].position;
     const VEC3 second = GfxRecorder_Quad(2)->vertices[0].position;
-    g_AsciiText.popups[0].pos.y += 10.0f;
-    g_AsciiText.popups[1].pos.y += 10.0f;
-    Anm_RenewPresentation(&g_AsciiText.digit);
+    for (int32_t i = 0; i < 20; i++) {
+        Chain_RunCalc();
+    }
+    Ascii_AddPopup2((VEC3) {}, 1, 0);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
@@ -351,7 +359,9 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     CHECK(GfxRecorder_Blend(0.0f, 0)[0].position.y == first.y);
     CHECK(GfxRecorder_Blend(0.0f, 2)[0].position.x == second.x);
     CHECK(GfxRecorder_Blend(0.0f, 2)[0].position.y == second.y);
-    g_AsciiText.next_popup = 0;
+    while (g_AsciiText->next_popup < ASCII_NORMAL_POPUP_COUNT) {
+        Ascii_AddPopup((VEC3) {}, 0, 0);
+    }
     Ascii_AddPopup((VEC3) { 20, 0, 0 }, 12, COLOR_WHITE);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();

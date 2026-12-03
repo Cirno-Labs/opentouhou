@@ -80,12 +80,14 @@ void Anm_InitVm(ANM_VM *const vm)
     vm->scale_y = 1.0f;
     vm->color = COLOR_WHITE;
     vm->shown = true;
+    vm->visible = true;
     Timer_Init(&vm->script_time);
 }
 
 void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
 {
     vm->sprite = (int16_t)sprite;
+    vm->sprite_data = &m_Sprites[sprite];
 }
 
 void Anm_StartScript(ANM_VM *const vm, const int32_t script)

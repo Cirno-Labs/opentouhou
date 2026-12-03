@@ -212,7 +212,7 @@ static void M_DrawStageLabel(VEC3 pos, const char *const format)
     char *const text = Str_Format(format, g_GameManager.run.stage);
     if (Translation_HasBaseTsa()) {
         pos.x =
-            224.0f - (float)strlen(text) * 14.0f * g_AsciiText.scale_x / 2.0f;
+            224.0f - (float)strlen(text) * 14.0f * g_AsciiText->scale_x / 2.0f;
     }
     Ascii_AddString(pos, text);
     Mem_Free(text);
@@ -386,14 +386,14 @@ static void M_DrawHud(void)
 
 static void M_DrawPopups(void)
 {
-    g_AsciiText.in_arena = true;
+    Ascii_SetInArena(true);
     if (g_Gui.popups.bonus.shown) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         char *const text = Str_Format(
             g_Strings[STRING_ASCII_BONUS_FORMAT], g_Gui.popups.bonus.value);
         VEC3 pos = g_Gui.popups.bonus.pos;
         if (Translation_HasBaseTsa()) {
-            pos.x += 120.0f - (float)strlen(text) * 7.0f * g_AsciiText.scale_x;
+            pos.x += 120.0f - (float)strlen(text) * 7.0f * g_AsciiText->scale_x;
         }
         Ascii_AddString(pos, text);
         Mem_Free(text);
@@ -415,22 +415,20 @@ static void M_DrawPopups(void)
         const char *const label = g_Strings[STRING_SPELL_BONUS_NOTICE];
         if (Translation_HasBaseTsa()) {
             label_pos.x =
-                224.0f - (float)strlen(label) * 7.0f * g_AsciiText.scale_x;
+                224.0f - (float)strlen(label) * 7.0f * g_AsciiText->scale_x;
         }
         Ascii_AddString(label_pos, label);
         char buffer[32];
         snprintf(buffer, sizeof(buffer), "+%d", g_Gui.popups.spell_bonus.value);
-        g_AsciiText.scale_x = 2.0f;
-        g_AsciiText.scale_y = 2.0f;
+        Ascii_SetScale(2.0f, 2.0f);
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
         popup->pos.x = (384.0f - (float)strlen(buffer) * 32.0f) / 2.0f + 32.0f;
         popup->pos.y += 16.0f;
         Ascii_AddString(popup->pos, buffer);
-        g_AsciiText.scale_x = 1.0f;
-        g_AsciiText.scale_y = 1.0f;
+        Ascii_SetScale(1.0f, 1.0f);
         Ascii_SetColor(COLOR_WHITE);
     }
-    g_AsciiText.in_arena = false;
+    Ascii_SetInArena(false);
 }
 
 CHAIN_STATUS Gui_Draw(void)

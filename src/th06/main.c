@@ -78,7 +78,7 @@ static RESULT M_Init(void)
     Hook_Call(GAME_EVENT_START, &start);
     Rng_SetSeed(&g_Rng, start.rng_seed);
     g_Settings = start.settings;
-    g_AsciiText.capture_background = true;
+    Ascii_EnableBackgroundCapture(true);
     return OK;
 }
 

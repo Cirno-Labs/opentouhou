@@ -664,13 +664,13 @@ TEST(base_tsa_fits_ten_score_digits_into_nine_cells)
     Chain_RunDraw();
     Gfx_EndTick();
     int32_t found = 0;
-    for (int32_t i = 0; i + 2 < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const name = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i + 2 < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const name = &g_AsciiText->strings[i];
         if (strcmp(name->text, "Nanashi ") != 0) {
             continue;
         }
-        const ASCII_STRING *const score = &g_AsciiText.strings[i + 1];
-        const ASCII_STRING *const stage = &g_AsciiText.strings[i + 2];
+        const ASCII_STRING *const score = &g_AsciiText->strings[i + 1];
+        const ASCII_STRING *const stage = &g_AsciiText->strings[i + 2];
         CHECK_EQ_INT(strlen(score->text), 10);
         CHECK(score->scale_x == 0.9f);
         CHECK(score->scale_y == name->scale_y);
@@ -697,12 +697,12 @@ TEST(base_tsa_keeps_the_clear_label_outside_a_ten_digit_score)
     Chain_RunDraw();
     Gfx_EndTick();
     int32_t found = 0;
-    for (int32_t i = 0; i + 1 < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const score = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i + 1 < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const score = &g_AsciiText->strings[i];
         if (strcmp(score->text, "1234567890") != 0) {
             continue;
         }
-        const ASCII_STRING *const label = &g_AsciiText.strings[i + 1];
+        const ASCII_STRING *const label = &g_AsciiText->strings[i + 1];
         CHECK(score->scale_x == 0.9f);
         CHECK_EQ_STR(label->text, "(Done)");
         CHECK(label->scale_x == 1.0f);
@@ -732,8 +732,8 @@ static float M_CaptureOffset(void)
     Gfx_EndTick();
     float number = -1.0f;
     float capture = -1.0f;
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const string = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const string = &g_AsciiText->strings[i];
         if (strcmp(string->text, "No.01") == 0) {
             number = string->pos.x;
         } else if (

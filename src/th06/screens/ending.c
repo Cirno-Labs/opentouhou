@@ -693,7 +693,7 @@ static RESULT M_Added(void *const arg)
     M_ENDING *const ending = arg;
     GAME_MANAGER *const gm = &g_GameManager;
     gm->mode.game_cleared = true;
-    g_AsciiText.hide_frame_rate = true;
+    Ascii_HideFrameRate(true);
     MUST(Anm_Load(0x2c, "data/staff01.anm", 0x600));
     MUST(Anm_Load(0x2d, "data/staff02.anm", 0x607));
     MUST(Anm_Load(0x2e, "data/staff03.anm", 0x60e));
@@ -715,7 +715,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    g_AsciiText.hide_frame_rate = false;
+    Ascii_HideFrameRate(false);
     M_ENDING *const ending = arg;
     Anm_Free(0x2c);
     Anm_Free(0x2d);

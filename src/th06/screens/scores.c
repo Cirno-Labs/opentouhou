@@ -841,12 +841,12 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
     // or clear label as three strings.
     if (Translation_HasBaseTsa()) {
         Ascii_AddString(pos, name);
-        const float scale = g_AsciiText.scale_x;
+        const float scale = g_AsciiText->scale_x;
         pos.x += 9.0f * (14.0f * scale);
-        g_AsciiText.scale_x = 0.9f;
+        Ascii_SetScale(0.9f, g_AsciiText->scale_y);
         Ascii_AddFormat(pos, "%10d", (int32_t)entry->score);
-        pos.x += 10.0f * (14.0f * g_AsciiText.scale_x);
-        g_AsciiText.scale_x = scale;
+        pos.x += 10.0f * (14.0f * g_AsciiText->scale_x);
+        Ascii_SetScale(scale, g_AsciiText->scale_y);
         if (entry->stage > STAGE_EXTRA) {
             Ascii_AddString(pos, g_Strings[STRING_RESULT_CLEAR_LABEL]);
         } else {
@@ -983,13 +983,11 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
                 } else {
                     scale = 2.0f - 0.8f * (float)(screen->frame % 32) / 32.0f;
                 }
-                g_AsciiText.scale_x = scale;
-                g_AsciiText.scale_y = scale;
+                Ascii_SetScale(scale, scale);
                 shift = -(scale - 1.0f) * 8.0f;
             } else {
                 Ascii_SetColor(COLOR_ARGB(0x60, 0xc0, 0xc0, 0xc0));
-                g_AsciiText.scale_x = 1.0f;
-                g_AsciiText.scale_y = 1.0f;
+                Ascii_SetScale(1.0f, 1.0f);
             }
             char glyph[2] = { (char)m_NameAlphabet[index], 0 };
             if (row == 5 && column == 14) {
@@ -1108,8 +1106,7 @@ static CHAIN_STATUS M_DrawScreen(void *const arg)
         || screen->state == M_STATE_REPLAY_NAME) {
         M_DrawAlphabet(screen);
     }
-    g_AsciiText.scale_x = 1.0f;
-    g_AsciiText.scale_y = 1.0f;
+    Ascii_SetScale(1.0f, 1.0f);
     if (screen->state >= M_STATE_REPLAY_PROMPT
         && screen->state <= M_STATE_REPLAY_OVERWRITE) {
         M_DrawSlots(screen);

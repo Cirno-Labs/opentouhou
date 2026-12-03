@@ -10,7 +10,8 @@
 
 #include <string.h>
 
-ASCII_TEXT g_AsciiText;
+static ASCII_TEXT m_AsciiText;
+const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 GAME_MANAGER g_GameManager;
 
 static SCENE m_Requested;
@@ -25,7 +26,7 @@ static int32_t m_SetSprite;
 
 static void M_Reset(void)
 {
-    memset(&g_AsciiText, 0, sizeof(g_AsciiText));
+    memset(&m_AsciiText, 0, sizeof(m_AsciiText));
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     m_Requested = SCENE_NONE;
@@ -77,7 +78,7 @@ void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
 TEST(pause_starts_all_lines_and_falls_through_to_resume)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.pause_menu;
     Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
     CHECK_EQ_INT(menu->state_frames, 1);
@@ -97,8 +98,8 @@ TEST(pause_starts_all_lines_and_falls_through_to_resume)
 TEST(pause_capture_starts_and_steps_the_background)
 {
     M_Reset();
-    g_AsciiText.capture_background = true;
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    m_AsciiText.capture_background = true;
+    PAUSE_MENU *const menu = &m_AsciiText.pause_menu;
     Pause_Update(menu);
     CHECK_EQ_INT(m_StartCount, 7);
     CHECK_EQ_INT(m_StartScripts[6], 0x718);
@@ -112,7 +113,7 @@ TEST(pause_capture_starts_and_steps_the_background)
 TEST(pause_resume_waits_four_frames_for_selection_and_twenty_to_close)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.pause_menu;
     menu->state = 1;
     menu->state_frames = 3;
     g_GameManager.mode.paused = 2;
@@ -146,7 +147,7 @@ TEST(pause_resume_waits_four_frames_for_selection_and_twenty_to_close)
 TEST(pause_quit_overrides_resume_and_waits_twenty_frames)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.pause_menu;
     g_GameManager.mode.paused = 2;
     M_ShowSprites(menu);
     menu->sprites[4].shown = false;
@@ -171,7 +172,7 @@ TEST(pause_quit_overrides_resume_and_waits_twenty_frames)
 TEST(pause_quit_confirmation_can_return_to_the_quit_choice)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.pause_menu;
     menu->state = 2;
     menu->state_frames = 4;
     g_Buttons.word = 1;
@@ -193,7 +194,7 @@ TEST(pause_quit_confirmation_can_return_to_the_quit_choice)
 TEST(pause_quit_confirmation_can_select_yes)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.pause_menu;
     menu->state = 5;
     menu->state_frames = 4;
     g_Buttons.word = 0x10;
@@ -216,7 +217,7 @@ TEST(practice_continue_exits_before_replay_and_copies_score_before_request)
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 77;
     g_GameManager.score.shown = 12;
-    Pause_UpdateContinueMenu(&g_AsciiText.continue_menu);
+    Pause_UpdateContinueMenu(&m_AsciiText.continue_menu);
     CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
     CHECK_EQ_INT(m_ShownAtRequest, 77);
     CHECK(!m_ContinueAtRequest);
@@ -230,13 +231,13 @@ TEST(replay_continue_requests_replay_end_before_copying_score)
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 77;
     g_GameManager.score.shown = 12;
-    Pause_UpdateContinueMenu(&g_AsciiText.continue_menu);
+    Pause_UpdateContinueMenu(&m_AsciiText.continue_menu);
     CHECK_EQ_INT(m_Requested, SCENE_REPLAY_END);
     CHECK_EQ_INT(m_ShownAtRequest, 12);
     CHECK_EQ_INT(g_GameManager.score.shown, 77);
     CHECK(!m_ContinueAtRequest);
     CHECK_EQ_INT(m_StepCount, 0);
-    CHECK_EQ_INT(g_AsciiText.continue_menu.state_frames, 0);
+    CHECK_EQ_INT(m_AsciiText.continue_menu.state_frames, 0);
 }
 
 TEST(extra_and_three_used_continues_go_to_results)
@@ -247,7 +248,7 @@ TEST(extra_and_three_used_continues_go_to_results)
         g_GameManager.run.difficulty = scenario == 0 ? 4 : 1;
         g_GameManager.stats.continues_used = scenario == 0 ? 0 : 3;
         g_GameManager.score.value = 123;
-        Pause_UpdateContinueMenu(&g_AsciiText.continue_menu);
+        Pause_UpdateContinueMenu(&m_AsciiText.continue_menu);
         CHECK_EQ_INT(m_Requested, SCENE_GAME_RESULT);
         CHECK_EQ_INT(g_GameManager.score.shown, 123);
         CHECK_EQ_INT(m_StepCount, 0);
@@ -258,7 +259,7 @@ TEST(extra_and_three_used_continues_go_to_results)
 TEST(continue_starts_in_state_two_but_uses_state_one_visuals_once)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.continue_menu;
     Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->state, 2);
     CHECK_EQ_INT(menu->state_frames, 1);
@@ -278,7 +279,7 @@ TEST(continue_starts_in_state_two_but_uses_state_one_visuals_once)
 TEST(continue_no_waits_thirty_frames_but_yes_waits_four)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.continue_menu;
     menu->state = 2;
     menu->state_frames = 29;
     g_Buttons.word = 1;
@@ -301,7 +302,7 @@ TEST(continue_no_waits_thirty_frames_but_yes_waits_four)
 TEST(continuing_restores_start_resources_and_preserves_totals_and_rank)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.continue_menu;
     menu->state = 3;
     menu->state_frames = 29;
     M_ShowSprites(menu);
@@ -351,7 +352,7 @@ TEST(continuing_restores_start_resources_and_preserves_totals_and_rank)
 TEST(giving_up_finishes_after_twenty_frames_without_stepping)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.continue_menu;
     menu->state = 4;
     menu->state_frames = 19;
     M_ShowSprites(menu);
@@ -372,7 +373,7 @@ TEST(giving_up_finishes_after_twenty_frames_without_stepping)
 TEST(menu_draws_preserve_viewport_depth_and_copy_the_continue_digit)
 {
     M_Reset();
-    PAUSE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_MENU *const menu = &m_AsciiText.continue_menu;
     g_GameManager.play_area = (PLAY_RECT) { 32.75f, 16.25f, 383.5f, 447.5f };
     g_GameManager.camera.viewport.min_z = 0.25f;
     g_GameManager.camera.viewport.max_z = 0.75f;
@@ -391,9 +392,9 @@ TEST(menu_draws_preserve_viewport_depth_and_copy_the_continue_digit)
     CHECK(menu->sprites[4].pos.x == 112.0f);
     CHECK_EQ_INT(m_SetSprite, 0x1c);
     g_GameManager.play_area.x = 40.0f;
-    Pause_DrawPauseMenu(&g_AsciiText.pause_menu);
+    Pause_DrawPauseMenu(&m_AsciiText.pause_menu);
     CHECK(g_GameManager.camera.viewport.x == 32.0f);
     g_GameManager.mode.paused = 2;
-    Pause_DrawPauseMenu(&g_AsciiText.pause_menu);
+    Pause_DrawPauseMenu(&m_AsciiText.pause_menu);
     CHECK(g_GameManager.camera.viewport.x == 40.0f);
 }

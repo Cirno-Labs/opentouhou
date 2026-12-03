@@ -58,7 +58,7 @@ typedef struct {
     bool capture_background;
 } ASCII_TEXT;
 
-extern ASCII_TEXT g_AsciiText;
+extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 15 and 10.
 // Loads the ASCII fonts and capture sprites, then initializes the state.
@@ -80,6 +80,18 @@ void Ascii_SetColor(uint32_t color);
 // Draws the strings queued next with the second glyph set in white, as the
 // original does with its default color add emulation.
 void Ascii_SetHighlight(bool highlight);
+
+// Scales the strings queued next.
+void Ascii_SetScale(float x, float y);
+
+// Draws the strings queued next inside the play area.
+void Ascii_SetInArena(bool in_arena);
+
+void Ascii_HideFrameRate(bool hide);
+
+// Turns the menu background scripts on when framebuffer capture is
+// available.
+void Ascii_EnableBackgroundCapture(bool enabled);
 
 // Copies UTF-8 text with the current style into the queue. Drops strings
 // after the first 256. The main draw callback clears the queue.

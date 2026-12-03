@@ -1513,13 +1513,13 @@ TEST(base_tsa_stage_logo_takes_precedence_over_the_stage_title)
     CHECK(title->height == 48.0f && title->y0 == 48.0f);
     CHECK(g_Gui.banners.stage_name.shown);
     Chain_RunDraw();
-    const int32_t with_logo = g_AsciiText.string_count;
+    const int32_t with_logo = g_AsciiText->string_count;
     M_TeardownTextImages();
     m_ScriptCount = 0;
     M_SetupTextImages("text_images_title", 2, true, M_IMAGE_STAGE_TITLE);
     CHECK(Anm_GetSpriteEntry(0x700)->height == 16.0f);
     Chain_RunDraw();
-    CHECK_EQ_INT(g_AsciiText.string_count, with_logo + 1);
+    CHECK_EQ_INT(g_AsciiText->string_count, with_logo + 1);
     M_TeardownTextImages();
 }
 
@@ -1666,8 +1666,8 @@ TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
     }
     CHECK(found_dialogue);
     bool found_score = false;
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        if (strcmp(g_AsciiText.strings[i].text, "000123456") == 0) {
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        if (strcmp(g_AsciiText->strings[i].text, "000123456") == 0) {
             found_score = true;
         }
     }
@@ -2029,8 +2029,8 @@ TEST(base_tsa_centers_the_translated_stage_label)
     Chain_RunDraw();
     Gfx_EndTick();
     bool found = false;
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const text = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const text = &g_AsciiText->strings[i];
         if (strcmp(text->text, "AREA 1") == 0) {
             CHECK(text->pos.x == 182.0f);
             CHECK(text->pos.y == 198.0f);
@@ -2063,8 +2063,8 @@ TEST(base_tsa_centers_the_translated_bonus_notice)
     Chain_RunDraw();
     Gfx_EndTick();
     bool found = false;
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const text = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const text = &g_AsciiText->strings[i];
         if (strcmp(text->text, "Prize 191600") == 0) {
             CHECK(text->pos.x == 140.0f);
             found = true;
@@ -2096,8 +2096,8 @@ TEST(base_tsa_centers_the_translated_spell_bonus_label)
     Chain_RunDraw();
     Gfx_EndTick();
     bool found = false;
-    for (int32_t i = 0; i < g_AsciiText.string_count; i++) {
-        const ASCII_STRING *const text = &g_AsciiText.strings[i];
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const text = &g_AsciiText->strings[i];
         if (strcmp(text->text, "Captured!") == 0) {
             CHECK(text->pos.x == 161.0f);
             CHECK(text->pos.y == 80.0f);
