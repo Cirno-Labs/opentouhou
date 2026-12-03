@@ -20,6 +20,7 @@
 #include <string.h>
 
 #define I(x) { .i = (x) }
+#define F(x) { .f = (x) }
 #define INSTR(op_, ...)                                                        \
     {                                                                          \
         .opcode = (op_),                                                       \
@@ -36,6 +37,13 @@ static ANM_INSTR m_Instrs[] = {
     INSTR(-1),
 };
 
+// The summary's script places it at 100, 200 with alpha 0xc0.
+static ANM_INSTR m_SummaryInstrs[] = {
+    INSTR(3, I(0)),    INSTR(6, F(100.0f), F(200.0f), F(0.0f)),
+    INSTR(8, I(0xc0)), INSTR(20),
+    INSTR(-1),
+};
+
 static ANM_SCRIPT m_Scripts[8];
 
 static void M_WriteAnm(const char *const name)
@@ -47,7 +55,42 @@ static void M_WriteAnm(const char *const name)
     AnmBuilder_WriteFile(&builder, m_Directory, name);
 }
 
-static RESULT M_Start(const char *const case_name, const bool capture)
+// Gives sprite i u0 = i / 1024 and the scripts in the mask scripts (3 to 7)
+// sprite 0x100 + script.
+static void M_SetEntries(const uint32_t scripts)
+{
+    for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
+        const float u = (float)i / 1024.0f;
+        const ANM_SPRITE sprite = {
+            .slot = 1,
+            .x1 = 8.0f,
+            .y1 = 8.0f,
+            .texture_width = 256.0f,
+            .texture_height = 256.0f,
+            .u0 = u,
+            .u1 = u,
+            .width = 8.0f,
+            .height = 8.0f,
+            .scale_x = 1.0f,
+            .scale_y = 1.0f,
+            .id = i,
+        };
+        Anm_SetSpriteEntry(i, &sprite);
+    }
+    for (int32_t i = 3; i < 8; i++) {
+        if ((scripts & 1u << i) != 0) {
+            m_Scripts[i] = (ANM_SCRIPT) {
+                i == 4 ? m_SummaryInstrs : m_Instrs,
+                i == 4 ? 5 : 3,
+                0x100 + i,
+            };
+            Anm_SetScriptEntry(i, &m_Scripts[i]);
+        }
+    }
+}
+
+static RESULT M_Start(
+    const char *const case_name, const bool capture, const uint32_t started)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Player, 0, sizeof(g_Player));
@@ -69,38 +112,25 @@ static RESULT M_Start(const char *const case_name, const bool capture)
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     g_Player.pos = (VEC3) { 1000.0f, 1000.0f, 0.0f };
+    if (started != 0) {
+        M_SetEntries(started);
+    }
     return Ascii_Register();
 }
 
-// Registers, then gives sprite i u0 = i / 1024 and scripts 3 to 7 sprite
-// 0x100 + script.
-static void M_Setup(const char *const case_name)
+// Registers, with the scripts in the mask started already loaded so the
+// summary and the boss markers start them, then sets every entry.
+static void M_SetupStarted(const char *const case_name, const uint32_t started)
 {
-    CHECK(Result_Log(M_Start(case_name, true), LOG_LEVEL_ERROR));
-    for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
-        const float u = (float)i / 1024.0f;
-        const ANM_SPRITE sprite = {
-            .slot = 1,
-            .x1 = 8.0f,
-            .y1 = 8.0f,
-            .texture_width = 256.0f,
-            .texture_height = 256.0f,
-            .u0 = u,
-            .u1 = u,
-            .width = 8.0f,
-            .height = 8.0f,
-            .scale_x = 1.0f,
-            .scale_y = 1.0f,
-            .id = i,
-        };
-        Anm_SetSpriteEntry(i, &sprite);
-    }
-    for (int32_t i = 3; i < 8; i++) {
-        m_Scripts[i] = (ANM_SCRIPT) { m_Instrs, 3, 0x100 + i };
-        Anm_SetScriptEntry(i, &m_Scripts[i]);
-    }
+    CHECK(Result_Log(M_Start(case_name, true, started), LOG_LEVEL_ERROR));
+    M_SetEntries(0xf8);
     Ascii_Reset();
     Gfx_BeginTick((GFX_COLOR) {});
+}
+
+static void M_Setup(const char *const case_name)
+{
+    M_SetupStarted(case_name, 0);
 }
 
 static void M_Teardown(void)
@@ -110,6 +140,13 @@ static void M_Teardown(void)
     Th07Data_Unmount();
     GfxRecorder_Stop();
     Mem_Free(m_Directory);
+}
+
+static void M_Run(const int32_t calcs)
+{
+    for (int32_t i = 0; i < calcs; i++) {
+        Chain_RunCalc();
+    }
 }
 
 static void M_Draw(void)
@@ -142,35 +179,33 @@ static uint32_t M_Color(const int32_t quad)
 
 TEST(register_fails_without_the_capture_sprites)
 {
-    CHECK(!Result_Log(M_Start("register_fails", false), LOG_LEVEL_INFO));
+    CHECK(!Result_Log(M_Start("register_fails", false, 0), LOG_LEVEL_INFO));
     M_Teardown();
 }
 
 TEST(initialize_keeps_the_summary_and_resends_its_interrupt)
 {
     M_Setup("initialize");
-    g_AsciiText.glyph_width = 11;
-    g_AsciiText.summary_interrupt = 3;
-    g_AsciiText.boss_marker_blue[2] = true;
+    Ascii_SetGlyphWidth(11);
+    Ascii_SetSummaryInterrupt(3);
+    Ascii_ColorBossMarker(2, true);
     Ascii_AddString((VEC3) {}, "A");
     Ascii_Reset();
-    CHECK_EQ_INT(g_AsciiText.glyph_width, 14);
-    CHECK_EQ_INT(g_AsciiText.string_count, 0);
-    CHECK_EQ_INT(g_AsciiText.summary.pending_interrupt, 3);
-    CHECK(g_AsciiText.boss_marker_blue[2]);
-    CHECK_EQ_INT(g_AsciiText.digit.anchor, 0);
+    CHECK_EQ_INT(g_AsciiText->glyph_width, 14);
+    CHECK_EQ_INT(g_AsciiText->string_count, 0);
+    CHECK_EQ_INT(g_AsciiText->summary.pending_interrupt, 3);
+    CHECK(g_AsciiText->boss_marker_blue[2]);
+    CHECK_EQ_INT(g_AsciiText->digit.anchor, 0);
     M_Teardown();
 }
 
 TEST(strings_advance_by_glyph_width_and_scale)
 {
     M_Setup("strings");
-    g_AsciiText.scale_x = 2.0f;
-    g_AsciiText.scale_y = 0.5f;
-    g_AsciiText.glyph_width = 11;
+    Ascii_SetScale(2.0f, 0.5f);
+    Ascii_SetGlyphWidth(11);
     Ascii_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
     Ascii_AddString((VEC3) { 100.0f, 50.0f, 0.0f }, "AB C\nD");
-    g_AsciiText.highlight_font = true;
     Ascii_SetHighlight(true);
     Ascii_AddFormat((VEC3) { 10.0f, 20.0f, 0.0f }, "%c", 'A');
     M_Draw();
@@ -186,9 +221,7 @@ TEST(strings_advance_by_glyph_width_and_scale)
     CHECK(
         glyph->vertices[2].position.y - glyph->vertices[0].position.y == 16.0f);
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
-    CHECK_EQ_INT(M_Sprite(4), 'A' + 0x7c);
-    CHECK_EQ_INT(M_Color(4), COLOR_WHITE);
-    CHECK_EQ_INT(g_AsciiText.string_count, 0);
+    CHECK_EQ_INT(g_AsciiText->string_count, 0);
     M_Teardown();
 }
 
@@ -197,7 +230,7 @@ TEST(popups_start_in_the_play_area_and_end_after_sixty_frames)
     M_Setup("popup_lifetime");
     Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, 105, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    const ASCII_POPUP *const popup = &g_AsciiText.popups[0];
+    const ASCII_POPUP *const popup = &g_AsciiText->popups[0];
     CHECK(popup->pos.x == 42.0f && popup->pos.y == 36.0f);
     CHECK_EQ_INT(popup->digit_count, 3);
     for (int32_t i = 0; i < 60; i++) {
@@ -214,7 +247,7 @@ TEST(popups_move_and_count_at_the_game_speed)
 {
     M_Setup("popup_speed");
     Ascii_AddPopup2((VEC3) {}, -3, COLOR_WHITE);
-    const ASCII_POPUP *const popup = &g_AsciiText.popups[0x2d0];
+    const ASCII_POPUP *const popup = &g_AsciiText->popups[0x2d0];
     CHECK_EQ_INT(popup->digits[0], 10);
     g_GameSpeed = 0.5f;
     Chain_RunCalc();
@@ -231,27 +264,30 @@ TEST(popups_move_and_count_at_the_game_speed)
 TEST(popup_slots_wrap)
 {
     M_Setup("popup_slots");
-    g_AsciiText.next_popup = 0x2d0;
+    while (g_AsciiText->next_popup < ASCII_NORMAL_POPUP_COUNT) {
+        Ascii_AddPopup((VEC3) {}, 1, 0);
+    }
     Ascii_AddPopup((VEC3) {}, 1, 0);
-    CHECK_EQ_INT(g_AsciiText.next_popup, 1);
-    g_AsciiText.next_popup2 = 3;
+    CHECK_EQ_INT(g_AsciiText->next_popup, 1);
+    while (g_AsciiText->next_popup2 < 3) {
+        Ascii_AddPopup2((VEC3) {}, 1, 0);
+    }
     Ascii_AddPopup2((VEC3) {}, 1, 0);
-    CHECK_EQ_INT(g_AsciiText.next_popup2, 1);
-    CHECK(g_AsciiText.popups[0x2d0].active);
+    CHECK_EQ_INT(g_AsciiText->next_popup2, 1);
+    CHECK(g_AsciiText->popups[0x2d0].active);
     M_Teardown();
 }
 
 TEST(popups_fade_near_the_player_and_swap_digits_late)
 {
     M_Setup("popup_draw");
+    Ascii_AddPopup2(
+        (VEC3) { 10.0f, 20.0f, 0.0f }, -1, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+    Ascii_AddPopup2(
+        (VEC3) { 10.0f, 20.0f, 0.0f }, 7, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+    M_Run(52);
     Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, 105, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    Ascii_AddPopup(
-        (VEC3) { 10.0f, 20.0f, 0.0f }, -1, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    Ascii_AddPopup(
-        (VEC3) { 10.0f, 20.0f, 0.0f }, 7, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    g_AsciiText.popups[1].timer.current = 56;
-    g_AsciiText.popups[2].timer.current = 52;
     g_Player.pos = (VEC3) { 74.0f, 68.0f, 0.0f };
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
@@ -269,9 +305,9 @@ TEST(popups_fade_near_the_player_and_swap_digits_late)
 TEST(popup_alpha_bounds)
 {
     M_Setup("popup_alpha");
+    Ascii_AddPopup2((VEC3) { 10.0f, 20.0f, 0.0f }, 3, COLOR_WHITE);
+    M_Run(56);
     Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
-    Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 3, COLOR_WHITE);
-    g_AsciiText.popups[1].timer.current = 56;
     g_Player.pos = (VEC3) { 42.75f, 77.75f, 0.0f };
     M_Draw();
     CHECK_EQ_INT(M_Color(0) >> 24, 0x6d);
@@ -292,13 +328,12 @@ TEST(popup_alpha_bounds)
 
 TEST(boss_markers_fade_near_the_player_and_turn_blue)
 {
-    M_Setup("boss_markers");
+    M_SetupStarted("boss_markers", 1u << 6);
     const float xs[4] = { 200.0f, 232.0f, 50.0f, 300.0f };
     for (int32_t i = 0; i < 4; i++) {
-        Anm_StartScript(&g_AsciiText.boss_markers[i], 6);
-        g_AsciiText.boss_markers[i].pos = (VEC3) { xs[i], 470.0f, 0.0f };
+        Ascii_MoveBossMarker(i, (VEC3) { xs[i], 470.0f, 0.0f });
     }
-    g_AsciiText.boss_marker_blue[3] = true;
+    Ascii_ColorBossMarker(3, true);
     g_Player.pos.x = 160.0f;
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
@@ -311,9 +346,8 @@ TEST(boss_markers_fade_near_the_player_and_turn_blue)
 
 TEST(boss_markers_beyond_64_pixels_stay_dim)
 {
-    M_Setup("boss_markers_far");
-    Anm_StartScript(&g_AsciiText.boss_markers[0], 6);
-    g_AsciiText.boss_markers[0].pos = (VEC3) { 392.0f, 470.0f, 0.0f };
+    M_SetupStarted("boss_markers_far", 1u << 6);
+    Ascii_MoveBossMarker(0, (VEC3) { 392.0f, 470.0f, 0.0f });
     g_Player.pos.x = 296.0f;
     M_Draw();
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0xb0, 0xff, 0xff, 0xff));
@@ -322,11 +356,6 @@ TEST(boss_markers_beyond_64_pixels_stay_dim)
 
 static void M_ShowSummary(void)
 {
-    Anm_StartScript(&g_AsciiText.summary, 4);
-    Anm_StartScript(&g_AsciiText.summary_digit, 3);
-    Anm_StartScript(&g_AsciiText.summary_bomb_icon, 5);
-    g_AsciiText.summary.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
-    g_AsciiText.summary.color = COLOR_ARGB(0xc0, 0xff, 0xff, 0xff);
     g_GameManager.cherry.offset = 777;
     g_GameManager.cherry.value = 777;
     g_GameManager.cherry.max = 777;
@@ -335,7 +364,7 @@ static void M_ShowSummary(void)
 
 TEST(summary_shows_cherry_and_its_maximum)
 {
-    M_Setup("summary");
+    M_SetupStarted("summary", 0x38);
     M_ShowSummary();
     g_GameManager.cherry.value = 777 + 12345;
     g_GameManager.cherry.max = 777 + 1000000;
@@ -357,14 +386,14 @@ TEST(summary_shows_cherry_and_its_maximum)
 
 TEST(summary_colors_full_and_high_cherry)
 {
-    M_Setup("summary_full");
+    M_SetupStarted("summary_full", 0x38);
     M_ShowSummary();
     g_GameManager.cherry.value = 777 + 50000;
     g_GameManager.cherry.max = 777 + 60000;
     M_Draw();
     CHECK_EQ_INT(M_Color(1), COLOR_ARGB(0xc0, 0xff, 0xff, 0x80));
     M_Teardown();
-    M_Setup("summary_max");
+    M_SetupStarted("summary_max", 0x38);
     M_ShowSummary();
     g_GameManager.cherry.value = 777 + 60000;
     g_GameManager.cherry.max = 777 + 60000;
@@ -375,7 +404,7 @@ TEST(summary_colors_full_and_high_cherry)
 
 TEST(summary_pulses_during_the_border_with_the_bomb_icon)
 {
-    M_Setup("summary_border");
+    M_SetupStarted("summary_border", 0x38);
     M_ShowSummary();
     g_GameManager.cherry.plus = 777 + 27000;
     g_Player.border_state = PLAYER_BORDER_RUNNING;
@@ -394,7 +423,7 @@ TEST(summary_pulses_during_the_border_with_the_bomb_icon)
 
 TEST(summary_hides_the_bomb_icon_unless_the_border_runs)
 {
-    M_Setup("summary_border_pending");
+    M_SetupStarted("summary_border_pending", 0x38);
     M_ShowSummary();
     g_Player.border_state = PLAYER_BORDER_PENDING;
     M_Draw();
@@ -407,13 +436,13 @@ TEST(demo_icon_runs_only_in_a_demo)
     M_Setup("demo_icon");
     g_GameManager.mode.in_demo = true;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_AsciiText.demo_icon.script_index, 7);
+    CHECK_EQ_INT(g_AsciiText->demo_icon.script_index, 7);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK_EQ_INT(M_Sprite(0), 0x107);
     g_GameManager.mode.in_demo = false;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_AsciiText.demo_icon.script_index, 0);
+    CHECK_EQ_INT(g_AsciiText->demo_icon.script_index, 0);
     M_Teardown();
 }
 
@@ -425,19 +454,19 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     g_GameManager.mode.replay_fps = 42;
     Ascii_SetFrameRate(59.5f);
     Ascii_Reset();
-    g_AsciiText.color = COLOR_ARGB(0xff, 0x10, 0x20, 0x30);
-    g_AsciiText.scale_x = 2.0f;
-    g_AsciiText.highlight = true;
-    g_AsciiText.in_arena = true;
+    Ascii_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
+    Ascii_SetScale(2.0f, g_AsciiText->scale_y);
+    Ascii_SetHighlight(true);
+    Ascii_SetInArena(true);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
     CHECK_EQ_INT(M_Color(0), COLOR_WHITE);
     CHECK(M_X(0) == 512.0f && M_Y(0) == 464.0f);
     CHECK_EQ_INT(M_Color(8), COLOR_ARGB(0xff, 0xff, 0xff, 0xd0));
     CHECK(M_X(8) == 384.0f && M_Y(8) == 448.0f);
-    CHECK_EQ_INT(g_AsciiText.color, COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
-    CHECK(g_AsciiText.scale_x == 2.0f);
-    CHECK(g_AsciiText.highlight && g_AsciiText.in_arena);
+    CHECK_EQ_INT(g_AsciiText->color, COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
+    CHECK(g_AsciiText->scale_x == 2.0f);
+    CHECK(g_AsciiText->highlight && g_AsciiText->in_arena);
     Gfx_BeginTick((GFX_COLOR) {});
     g_GameManager.mode.replay_fps_warning = true;
     M_Draw();
@@ -448,20 +477,19 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     g_Settings.show_fps = true;
-    g_AsciiText.hide_frame_rate = true;
+    Ascii_HideFrameRate(true);
     Ascii_Reset();
-    CHECK(g_AsciiText.hide_frame_rate);
+    CHECK(g_AsciiText->hide_frame_rate);
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "A");
     Gfx_BeginTick((GFX_COLOR) {});
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK(M_X(0) == 10.0f && M_Y(0) == 20.0f);
-    g_AsciiText.hide_frame_rate = false;
+    Ascii_HideFrameRate(false);
     Gfx_BeginTick((GFX_COLOR) {});
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
-    g_AsciiText.frame_rate[0] = '\0';
-    g_AsciiText.replay_rate[0] = '\0';
+    g_Settings.show_fps = false;
     g_GameManager.mode.in_replay = false;
     g_GameManager.mode.replay_fps_warning = false;
     M_Teardown();

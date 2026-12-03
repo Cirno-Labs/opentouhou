@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
+#include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/game.h"
@@ -44,6 +45,8 @@ static ANM_INSTR m_Instrs[] = {
 };
 
 static ANM_SCRIPT m_Script = { m_Instrs, 9, 0 };
+static PAUSE_MENU m_PauseMenu;
+static PAUSE_CONTINUE_MENU m_ContinueMenu;
 
 static void M_Setup(void)
 {
@@ -72,7 +75,9 @@ static void M_Setup(void)
         Anm_SetScriptEntry(i, &m_Script);
     }
     Anm_SetScriptEntry(0x724, &m_Script);
-    memset(&g_AsciiText, 0, sizeof(g_AsciiText));
+    memset(&fake_Ascii, 0, sizeof(fake_Ascii));
+    memset(&m_PauseMenu, 0, sizeof(m_PauseMenu));
+    memset(&m_ContinueMenu, 0, sizeof(m_ContinueMenu));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
     g_GameManager.mode.paused = 2;
@@ -94,7 +99,7 @@ static void M_Press(const uint16_t mask)
 
 static PAUSE_MENU *M_Pause(const int32_t state, const int32_t frames)
 {
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_PauseMenu;
     Pause_Update(menu);
     menu->state = state;
     menu->state_frames = frames;
@@ -112,7 +117,7 @@ TEST(pause_opens_ten_lines_and_runs_resume_at_once)
 {
     M_Setup();
     g_GameManager.run.difficulty = 2;
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_PauseMenu;
     Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 1);
     CHECK_EQ_INT(menu->state_frames, 1);
@@ -137,9 +142,9 @@ TEST(pause_keeps_the_practice_and_score_lines_when_they_apply)
     M_Setup();
     g_GameManager.mode.in_practice = true;
     g_GameManager.run.score_disabled = true;
-    Pause_Update(&g_AsciiText.pause_menu);
-    CHECK(g_AsciiText.pause_menu.sprites[8].shown);
-    CHECK(g_AsciiText.pause_menu.sprites[9].shown);
+    Pause_Update(&m_PauseMenu);
+    CHECK(m_PauseMenu.sprites[8].shown);
+    CHECK(m_PauseMenu.sprites[9].shown);
     M_Teardown();
 }
 
@@ -173,7 +178,7 @@ TEST(pause_in_a_replay_skips_and_freezes_retry)
 {
     M_Setup();
     g_GameManager.mode.in_replay = true;
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_PauseMenu;
     Pause_Update(menu);
     CHECK_EQ_INT(menu->sprites[3].pc, -1);
     CHECK_EQ_INT(menu->sprites[3].pending_interrupt, 1);
@@ -336,14 +341,14 @@ TEST(pause_capture_copies_the_play_area_scaled_to_the_sprite)
     GfxRecorder_SetScreen(&screen);
     Image_Free(&screen);
     CHECK(IS_OK(Anm_LoadEmptyTexture(4, 512, 512, ANM_TEXTURE_RGBA8)));
-    g_AsciiText.capture_background = true;
+    fake_Ascii.state.capture_background = true;
     ANM_SPRITE sprite = *Anm_GetSpriteEntry(0);
     sprite.x0 = 3.0f;
     sprite.y0 = 5.0f;
     sprite.width = 400.0f;
     sprite.height = 500.0f;
     Anm_SetSpriteEntry(0, &sprite);
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_PauseMenu;
     Pause_Update(menu);
     CHECK(IS_OK(Anm_DoPendingCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
@@ -365,9 +370,9 @@ TEST(pause_retries_opening_while_a_copy_is_pending)
 {
     M_Setup();
     GfxRecorder_Start();
-    g_AsciiText.capture_background = true;
+    fake_Ascii.state.capture_background = true;
     CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    PAUSE_MENU *const menu = &m_PauseMenu;
     Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 0);
     CHECK_EQ_INT(menu->state_frames, 0);
@@ -379,8 +384,8 @@ TEST(pause_retries_opening_while_a_copy_is_pending)
 TEST(pause_without_a_renderer_opens_with_no_copy)
 {
     M_Setup();
-    g_AsciiText.capture_background = true;
-    PAUSE_MENU *const menu = &g_AsciiText.pause_menu;
+    fake_Ascii.state.capture_background = true;
+    PAUSE_MENU *const menu = &m_PauseMenu;
     Pause_Update(menu);
     CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     CHECK_EQ_INT(menu->background.script_index, 0x724);
@@ -390,7 +395,7 @@ TEST(pause_without_a_renderer_opens_with_no_copy)
 TEST(continue_leaves_at_once_when_it_cannot_continue)
 {
     M_Setup();
-    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &m_ContinueMenu;
     g_GameManager.score.value = 1234;
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.mode.in_practice = true;
@@ -420,7 +425,7 @@ TEST(continue_opens_on_give_up_after_a_frame_of_continue)
 {
     M_Setup();
     g_GameManager.stats.continues_used = 1;
-    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &m_ContinueMenu;
     Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->state, 2);
     CHECK_EQ_INT(menu->state_frames, 1);
@@ -443,7 +448,7 @@ TEST(continue_opens_on_give_up_after_a_frame_of_continue)
 TEST(continue_give_up_waits_thirty_frames_then_shows_the_result)
 {
     M_Setup();
-    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &m_ContinueMenu;
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 99;
     menu->state = 2;
@@ -469,7 +474,7 @@ TEST(continue_give_up_waits_thirty_frames_then_shows_the_result)
 TEST(continue_resets_the_run_and_counts_the_continue)
 {
     M_Setup();
-    PAUSE_CONTINUE_MENU *const menu = &g_AsciiText.continue_menu;
+    PAUSE_CONTINUE_MENU *const menu = &m_ContinueMenu;
     GAME_MANAGER *const gm = &g_GameManager;
     gm->mode.in_continue_menu = true;
     gm->stats.continues_used = 1;

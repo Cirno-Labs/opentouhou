@@ -367,15 +367,13 @@ static void M_DrawScore(
         Ascii_AddFormat(pos, "%1d", continues);
         return;
     }
-    g_AsciiText.scale_y = 0.9f;
-    g_AsciiText.scale_x = 1.0f;
+    Ascii_SetScale(1.0f, 0.9f);
     Ascii_AddFormat(pos, "%.9d", (int32_t)score);
     // Nine digits 14 wide at the 0.9 scale; the product is one ulp below
     // 113.4f.
     pos.x += 126.0f * 0.9f;
     Ascii_AddFormat(pos, "%1d", continues);
-    g_AsciiText.scale_y = 1.0f;
-    g_AsciiText.scale_x = 1.0f;
+    Ascii_SetScale(1.0f, 1.0f);
 }
 
 static void M_DrawHud(void)
@@ -452,7 +450,7 @@ static void M_DrawNoticeText(
     const float offset)
 {
     if (Translation_HasBaseTsa()) {
-        const float advance = 14.0f * g_AsciiText.scale_y;
+        const float advance = 14.0f * g_AsciiText->scale_y;
         const float center =
             pos.x + (float)strlen(base) * advance / 2.0f + offset;
         pos.x = center - (float)strlen(text) * advance / 2.0f;
@@ -465,15 +463,13 @@ static void M_DrawNarrow(
     const VEC3 pos, const char *const base, const char *const text,
     const float offset)
 {
-    g_AsciiText.scale_y = 0.9f;
-    g_AsciiText.scale_x = 1.0f;
-    g_AsciiText.glyph_width = 11;
+    Ascii_SetScale(1.0f, 0.9f);
+    Ascii_SetGlyphWidth(11);
     Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xb0, 0xff));
     M_DrawNoticeText(pos, base, text, offset);
     Ascii_SetColor(COLOR_WHITE);
-    g_AsciiText.scale_y = 1.0f;
-    g_AsciiText.scale_x = 1.0f;
-    g_AsciiText.glyph_width = 14;
+    Ascii_SetScale(1.0f, 1.0f);
+    Ascii_SetGlyphWidth(14);
 }
 
 static void M_DrawNotice(void)
@@ -516,7 +512,7 @@ static void M_DrawNotice(void)
 
 static void M_DrawPopups(void)
 {
-    g_AsciiText.in_arena = true;
+    Ascii_SetInArena(true);
     if (g_Gui.popups.bonus.shown) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         Ascii_AddFormat(
@@ -538,15 +534,13 @@ static void M_DrawPopups(void)
         char buffer[32];
         snprintf(buffer, sizeof(buffer), "+%d", popup->value);
         popup->pos.x = (384.0f - (float)strlen(buffer) * 32.0f) / 2.0f + 32.0f;
-        g_AsciiText.scale_y = 2.0f;
-        g_AsciiText.scale_x = 2.0f;
+        Ascii_SetScale(2.0f, 2.0f);
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
         Ascii_AddString(popup->pos, buffer);
-        g_AsciiText.scale_y = 1.0f;
-        g_AsciiText.scale_x = 1.0f;
+        Ascii_SetScale(1.0f, 1.0f);
         Ascii_SetColor(COLOR_WHITE);
     }
-    g_AsciiText.in_arena = false;
+    Ascii_SetInArena(false);
 }
 
 CHAIN_STATUS Gui_Draw(void)

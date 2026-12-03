@@ -690,13 +690,15 @@ static void M_UpdateBoss(const ENEMY *const enemy)
     if (enemy->boss_index >= ASCII_BOSS_MARKER_COUNT) {
         return;
     }
-    ANM_VM *const marker = &g_AsciiText.boss_markers[enemy->boss_index];
-    marker->pos = (VEC3) {
-        enemy->flags.hidden ? M_NOWHERE : enemy->move.pos.x + M_MARKER_OFFSET,
-        M_MARKER_Y,
-        0.0f,
-    };
-    g_AsciiText.boss_marker_blue[enemy->boss_index] = enemy->vm.use_color2;
+    Ascii_MoveBossMarker(
+        enemy->boss_index,
+        (VEC3) {
+            enemy->flags.hidden ? M_NOWHERE
+                                : enemy->move.pos.x + M_MARKER_OFFSET,
+            M_MARKER_Y,
+            0.0f,
+        });
+    Ascii_ColorBossMarker(enemy->boss_index, enemy->vm.use_color2);
 }
 
 static void M_MoveOrbits(ENEMY *const enemy)
@@ -1107,8 +1109,7 @@ static CHAIN_STATUS M_DrawHigh(void *const arg)
 static void M_HideBossMarkers(void)
 {
     for (int32_t i = 0; i < ASCII_BOSS_MARKER_COUNT; i++) {
-        g_AsciiText.boss_markers[i].pos =
-            (VEC3) { M_NOWHERE, M_NOWHERE, M_NOWHERE };
+        Ascii_MoveBossMarker(i, (VEC3) { M_NOWHERE, M_NOWHERE, M_NOWHERE });
     }
 }
 

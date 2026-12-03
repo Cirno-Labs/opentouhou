@@ -5,6 +5,7 @@
 // its answers from here; a test clears the structs of the fakes it links
 // before use. A hook, when set, runs inside the call it is named after.
 
+#include "th07/ascii.h"
 #include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
@@ -30,6 +31,7 @@ typedef struct {
 } FAKE_ASCII_POPUP;
 
 typedef struct {
+    ASCII_TEXT state; // what g_AsciiText shows
     FAKE_ASCII_POPUP popups[FAKE_MAX_CALLS];
     int32_t popup_count;
     int16_t summary_interrupt;

@@ -106,7 +106,10 @@ static void M_WriteSht(const char *const name)
 static void M_Reset(void)
 {
     memset(&g_Enemies, 0, sizeof(g_Enemies));
-    memset(&g_AsciiText, 0, sizeof(g_AsciiText));
+    Ascii_SetSummaryInterrupt(0);
+    for (int32_t i = 0; i < ASCII_BOSS_MARKER_COUNT; i++) {
+        Ascii_InterruptBossMarker(i, 0);
+    }
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameSpeed = 1.0f;
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
@@ -261,9 +264,9 @@ TEST(register_reads_the_shot_type_and_places_the_player_respawning)
     CHECK(g_Player.options.state == PLAYER_OPTIONS_OUT);
     CHECK_EQ_INT(g_Player.shot_type_focused.table_count, 1);
     CHECK(Anm_GetScript(0x480) != nullptr);
-    CHECK_EQ_INT(g_AsciiText.summary_interrupt, 1);
-    CHECK_EQ_INT(g_AsciiText.boss_markers[2].pending_interrupt, 2);
-    CHECK_EQ_INT(g_AsciiText.boss_markers[3].pending_interrupt, 0);
+    CHECK_EQ_INT(g_AsciiText->summary_interrupt, 1);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 2);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[3].pending_interrupt, 0);
     M_TearDown();
 }
 
@@ -281,8 +284,8 @@ TEST(remove_releases_the_sprites_and_the_shot_types)
     CHECK(Anm_GetScript(0x400) == nullptr);
     CHECK(g_Player.shot_type.tables == nullptr);
     CHECK(g_Player.shot_type_focused.tables == nullptr);
-    CHECK_EQ_INT(g_AsciiText.summary_interrupt, 99);
-    CHECK_EQ_INT(g_AsciiText.boss_markers[0].pending_interrupt, 99);
+    CHECK_EQ_INT(g_AsciiText->summary_interrupt, 99);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[0].pending_interrupt, 99);
     M_TearDown();
 }
 
@@ -297,7 +300,7 @@ TEST(the_stage_scenes_keep_the_sprites)
         Player_Remove();
         CHECK(Anm_GetScript(0x400) != nullptr);
         CHECK(g_Player.shot_type.tables == nullptr);
-        CHECK_EQ_INT(g_AsciiText.summary_interrupt, 1);
+        CHECK_EQ_INT(g_AsciiText->summary_interrupt, 1);
         M_TearDown();
     }
 }
@@ -569,15 +572,15 @@ TEST(the_player_under_the_summary_hides_it)
     M_SetUpAlive("summary", 0);
     g_Player.pos = M_At(100.0f, 410.0f);
     M_Frame();
-    CHECK_EQ_INT(g_AsciiText.summary_interrupt, 2);
+    CHECK_EQ_INT(g_AsciiText->summary_interrupt, 2);
     g_Player.pos = M_At(200.0f, 410.0f);
     M_Frame();
-    CHECK_EQ_INT(g_AsciiText.summary_interrupt, 3);
+    CHECK_EQ_INT(g_AsciiText->summary_interrupt, 3);
     g_Player.pos = M_At(100.0f, 410.0f);
     M_Frame();
     g_Player.pos = M_At(100.0f, 300.0f);
     M_Frame();
-    CHECK_EQ_INT(g_AsciiText.summary_interrupt, 3);
+    CHECK_EQ_INT(g_AsciiText->summary_interrupt, 3);
     M_TearDown();
 }
 
