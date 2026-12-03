@@ -10,6 +10,7 @@
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/screens/opening.h"
+#include "th04/screens/selection.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
@@ -39,6 +40,7 @@ static struct {
     TEXT_FONT font;
     ARENA arena;
     OPENING_ASSETS opening;
+    SELECTION_ASSETS selection;
     uint64_t host_ticks;
     uint64_t serviced_time;
     bool initialized;
@@ -51,10 +53,14 @@ static struct {
     bool text_initialized;
     bool presentation_initialized;
     bool opening_started;
+    bool selection_started;
 } m_Program;
 
 static void M_Shutdown(void)
 {
+    if (m_Program.selection_started) {
+        Selection_End();
+    }
     if (m_Program.opening_started) {
         Opening_End();
     }
@@ -111,6 +117,9 @@ static RESULT M_Load(void)
     MUST(Opening_Load(
         Shell_GetFiles(), &m_Program.font, &m_Program.session,
         Arena_Allocator(&m_Program.arena), &m_Program.opening));
+    MUST(Selection_Load(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
+        &m_Program.selection));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();
@@ -141,13 +150,38 @@ static RESULT M_Init(void)
 
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
-    OPENING_EVENTS events;
-    MUST(Opening_Update(sample, &events));
-    FAIL_IF(
-        events.action != OPENING_NONE, "TH04 screen not connected: %s",
-        m_Screens[events.action]);
-    *quit = events.quit;
-    return OK;
+    while (true) {
+        if (m_Program.selection_started) {
+            const SELECTION_EVENTS selection = Selection_Update(sample);
+            if (!selection.complete) {
+                *quit = false;
+                return OK;
+            }
+            FAIL_IF(
+                !selection.cancelled,
+                "TH04 gameplay not connected after character selection");
+            Selection_End();
+            m_Program.selection_started = false;
+            Opening_Return();
+        }
+        OPENING_EVENTS events;
+        MUST(Opening_Update(sample, &events));
+        if (events.action == OPENING_GAME || events.action == OPENING_EXTRA) {
+            Session_PrepareSelection(
+                &m_Program.session, events.action == OPENING_EXTRA);
+            Selection_Begin(
+                &m_Program.selection, &m_Program.opening.menu.picture,
+                &m_Program.session, &m_Program.clock, &m_Program.input,
+                g_HighScores->cleared);
+            m_Program.selection_started = true;
+            continue;
+        }
+        FAIL_IF(
+            events.action != OPENING_NONE, "TH04 screen not connected: %s",
+            m_Screens[events.action]);
+        *quit = events.quit;
+        return OK;
+    }
 }
 
 static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)

@@ -88,6 +88,26 @@ void Session_CompleteStartup(
     session->logo_shown |= logo_shown;
 }
 
+void Session_PrepareSelection(SESSION *const session, const bool extra)
+{
+    ASSERT(session->program == PROGRAM_OPENING);
+    session->stage = session->resource_stage = extra ? STAGE_EXTRA : STAGE_ONE;
+    session->stage_character = (uint8_t)('0' + session->stage);
+    session->credit_lives = extra ? 3 : (uint8_t)session->options.lives;
+    session->credit_bombs = extra ? 2 : (uint8_t)session->options.bombs;
+    session->character = CHARACTER_REIMU;
+}
+
+void Session_ChooseSelection(
+    SESSION *const session, const CHARACTER character, const SHOT_TYPE shot)
+{
+    ASSERT(session->program == PROGRAM_OPENING);
+    ASSERT(character >= CHARACTER_REIMU && character < CHARACTER_COUNT);
+    ASSERT(shot >= SHOT_A && shot < SHOT_COUNT);
+    session->character = character;
+    session->shot = shot;
+}
+
 void Session_BeginNormal(
     SESSION *const session, const CHARACTER character, const SHOT_TYPE shot)
 {

@@ -86,6 +86,14 @@ void Session_ApplyOptions(SESSION *session, const SETTINGS *settings);
 void Session_AdvanceMenuSeed(SESSION *session);
 void Session_MarkLogoShown(SESSION *session);
 void Session_CompleteStartup(SESSION *session, uint32_t seed, bool logo_shown);
+
+// Publishes selection's stage and credit resources while OP stays active.
+// Preserves the previous shot, demo state and process generator.
+void Session_PrepareSelection(SESSION *session, bool extra);
+
+// Publishes the selected loadout before selection's final fade.
+void Session_ChooseSelection(
+    SESSION *session, CHARACTER character, SHOT_TYPE shot);
 void Session_BeginNormal(SESSION *session, CHARACTER character, SHOT_TYPE shot);
 void Session_BeginExtra(SESSION *session, CHARACTER character, SHOT_TYPE shot);
 

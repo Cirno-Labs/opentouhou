@@ -18,6 +18,13 @@ void Draw_Pixel(int32_t x, int32_t y, uint8_t color);
 void Draw_BoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
     uint8_t color);
+
+// Fills inclusive rounded bounds with WORD midpoint and clip arithmetic.
+// Sorts endpoints and clamps radius to both half extents. Requires a
+// nonempty clip contained in the visible 640 by 400 screen.
+void Draw_RoundBoxFill(
+    const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
+    uint16_t radius, uint8_t color);
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
 

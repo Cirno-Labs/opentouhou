@@ -4,6 +4,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
+#include "tests/th04/fakes/selection.h"
 #include "th04/display/video.h"
 #include "th04/hooks.h"
 #include "th04/input.h"
@@ -25,6 +26,7 @@ static void M_VSync(void *const context)
 static void M_Reset(void)
 {
     FakeOpening_Reset();
+    FakeSelection_Reset();
     FakeAudioOutput_Reset();
     FakeFonts_FailLoad(false);
     m_Edges = 0;
@@ -182,7 +184,7 @@ TEST(font_and_opening_failures_release_partial_initialization)
 
 TEST(unconnected_foreign_handoffs_stop_without_returning_or_drawing)
 {
-    for (OPENING_ACTION action = OPENING_GAME; action <= OPENING_DEMO;
+    for (OPENING_ACTION action = OPENING_SCORES; action <= OPENING_DEMO;
          action++) {
         M_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
@@ -218,4 +220,64 @@ TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
         CHECK(!FakeOpening_IsActive());
         NullShell_CloseFiles();
     }
+}
+
+TEST(selection_cancellation_returns_to_the_suspended_menu)
+{
+    for (OPENING_ACTION action = OPENING_GAME; action <= OPENING_EXTRA;
+         action++) {
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        FakeOpening_SetAction(action);
+        const INPUT_SAMPLE input = { .ok = true };
+        CHECK(g_GameDesc.tick(&input));
+        CHECK(FakeSelection_IsActive());
+        const SESSION session = FakeSelection_GetSession();
+        CHECK_EQ_INT(session.program, PROGRAM_OPENING);
+        CHECK_EQ_INT(
+            session.stage, action == OPENING_EXTRA ? STAGE_EXTRA : STAGE_ONE);
+        const size_t steps = FakeOpening_GetSteps();
+        CHECK(g_GameDesc.tick(&input));
+        CHECK_EQ_INT(FakeOpening_GetSteps(), steps);
+        FakeSelection_Complete(true);
+        CHECK(g_GameDesc.tick(&input));
+        CHECK(!FakeSelection_IsActive());
+        CHECK(FakeOpening_GetSteps() > steps);
+        CHECK_EQ_INT(FakeOpening_GetStep(steps).actions, GAME_KEY_OK);
+        g_GameDesc.shutdown();
+        NullShell_CloseFiles();
+    }
+}
+
+TEST(selection_choice_stops_before_publishing_an_unconnected_main)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE input = {};
+    CHECK(g_GameDesc.tick(&input));
+    FakeSelection_Complete(false);
+    CHECK(!g_GameDesc.tick(&input));
+    const SESSION session = FakeSelection_GetSession();
+    CHECK_EQ_INT(session.program, PROGRAM_OPENING);
+    CHECK_EQ_INT(session.character, CHARACTER_MARISA);
+    CHECK_EQ_INT(session.shot, SHOT_B);
+    g_GameDesc.shutdown();
+    CHECK(!FakeSelection_IsActive());
+    NullShell_CloseFiles();
+}
+
+TEST(selection_load_failure_releases_preloaded_opening_assets)
+{
+    M_Reset();
+    FakeSelection_FailLoad(true);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeOpening_IsActive());
+    CHECK(!FakeSelection_IsActive());
+    g_GameDesc.shutdown();
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
 }

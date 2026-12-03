@@ -19,6 +19,7 @@ static FAKE_OPENING_FAILURE m_Failure;
 static OPENING_ACTION m_Action;
 static bool m_Active;
 static bool m_AudioStarted;
+static bool m_Suspended;
 
 void FakeOpening_Reset(void)
 {
@@ -30,6 +31,7 @@ void FakeOpening_Reset(void)
     m_Failure = FAKE_OPENING_OK;
     m_Action = OPENING_NONE;
     m_Active = m_AudioStarted = false;
+    m_Suspended = false;
 }
 
 void FakeOpening_Fail(const FAKE_OPENING_FAILURE failure)
@@ -108,6 +110,7 @@ RESULT Opening_Begin(
 RESULT Opening_Update(const INPUT_SAMPLE *sample, OPENING_EVENTS *const out)
 {
     CHECK(m_Active);
+    CHECK(!m_Suspended);
     CHECK(m_Count < ARRAY_SIZE(m_Steps));
     m_Steps[m_Count++] = FakeOpening_Observe();
     memset(out, 0, sizeof(*out));
@@ -115,13 +118,15 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample, OPENING_EVENTS *const out)
         m_Failure == FAKE_OPENING_UPDATE, "Synthetic opening update failure");
     out->quit = m_Clock->edges >= m_QuitAfter;
     out->action = m_Action;
+    m_Suspended = m_Action != OPENING_NONE;
     m_Action = OPENING_NONE;
     return OK;
 }
 
 void Opening_Return(void)
 {
-    TEST_FAIL("Program returned from an unconnected screen");
+    CHECK(m_Suspended);
+    m_Suspended = false;
 }
 
 void Opening_End(void)

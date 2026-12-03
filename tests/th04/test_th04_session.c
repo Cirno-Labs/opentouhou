@@ -77,6 +77,44 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
     CHECK_EQ_INT(memcmp(session.score, m_Statistics.score, 8), 0);
 }
 
+TEST(selection_publishes_entry_and_loadout_without_replacing_op)
+{
+    for (unsigned extra = 0; extra < 2; extra++) {
+        SESSION session;
+        Session_Init(&session, &m_Options);
+        Session_BeginNormal(&session, CHARACTER_MARISA, SHOT_B);
+        Session_SetResources(&session, 2, 1);
+        Session_RecordPlayerStatistics(&session, 7, 9);
+        Session_AddGraze(&session, 500);
+        Session_ReturnToOpening(&session, &m_Statistics);
+        Session_PrepareDemo(&session);
+        Random_Seed(123);
+        Random_Fill();
+        Random_NextRing();
+        const RANDOM_STATE random = *g_Random;
+        SESSION expected = session;
+        expected.stage = expected.resource_stage =
+            extra != 0 ? STAGE_EXTRA : STAGE_ONE;
+        expected.stage_character = extra != 0 ? '6' : '0';
+        expected.credit_lives = extra != 0 ? 3 : 6;
+        expected.credit_bombs = extra != 0 ? 2 : 0;
+        expected.character = CHARACTER_REIMU;
+        Session_PrepareSelection(&session, extra != 0);
+        CHECK_EQ_INT(memcmp(&session, &expected, sizeof(session)), 0);
+        CHECK_EQ_INT(memcmp(g_Random, &random, sizeof(random)), 0);
+        for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
+             character++) {
+            for (SHOT_TYPE shot = SHOT_A; shot < SHOT_COUNT; shot++) {
+                expected.character = character;
+                expected.shot = shot;
+                Session_ChooseSelection(&session, character, shot);
+                CHECK_EQ_INT(memcmp(&session, &expected, sizeof(session)), 0);
+                CHECK_EQ_INT(memcmp(g_Random, &random, sizeof(random)), 0);
+            }
+        }
+    }
+}
+
 TEST(ending_is_published_before_main_is_replaced)
 {
     SESSION session;

@@ -3,9 +3,56 @@
 #include "th04/display/patterns.h"
 #include "th04/display/video.h"
 
+static const uint8_t m_RoundInsets[] = { 6, 4, 3, 2, 1, 1, 0, 0, 0 };
+
 static uint8_t M_Pixel(const size_t x, const size_t y)
 {
     return g_Video->pages[0][y * VIDEO_WIDTH + x];
+}
+
+TEST(rounded_selection_box_has_inclusive_midpoint_corners)
+{
+    const CLIP screen = { 0, 0, 639, 399 };
+    Video_Init(&g_HeapAllocator);
+    Draw_RoundBoxFill(&screen, 272, 376, 80, 312, 8, 2);
+    for (int y = 0; y < VIDEO_HEIGHT; y++) {
+        int inset = 0;
+        if (y >= 312 && y < 320) {
+            inset = m_RoundInsets[y - 312];
+        } else if (y > 368 && y <= 376) {
+            inset = m_RoundInsets[376 - y];
+        }
+        for (int x = 0; x < VIDEO_WIDTH; x++) {
+            const bool inside =
+                y >= 312 && y <= 376 && x >= 80 + inset && x <= 272 - inset;
+            CHECK_EQ_INT(M_Pixel(x, y), inside ? 2 : 0);
+        }
+    }
+    Video_Clear();
+    Draw_RoundBoxFill(&screen, 10, 10, 12, 12, UINT16_MAX, 3);
+    CHECK_EQ_INT(M_Pixel(10, 10), 3);
+    CHECK_EQ_INT(M_Pixel(11, 10), 3);
+    CHECK_EQ_INT(M_Pixel(10, 11), 3);
+    CHECK_EQ_INT(M_Pixel(12, 11), 3);
+    CHECK_EQ_INT(M_Pixel(11, 12), 3);
+    Video_Shutdown();
+}
+
+TEST(rounded_box_retains_word_relative_clip_rejection)
+{
+    const CLIP clip = { 32, 16, 415, 383 };
+    Video_Init(&g_HeapAllocator);
+    Draw_RoundBoxFill(&clip, INT16_MIN, 0, INT16_MAX, 399, 0, 5);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        CHECK_EQ_INT(g_Video->pages[0][i], 0);
+    }
+    Draw_RoundBoxFill(&clip, 40, 30, 30, 10, 0, 7);
+    CHECK_EQ_INT(M_Pixel(31, 16), 0);
+    CHECK_EQ_INT(M_Pixel(32, 16), 7);
+    CHECK_EQ_INT(M_Pixel(40, 30), 7);
+    CHECK_EQ_INT(M_Pixel(41, 30), 0);
+    CHECK_EQ_INT(M_Pixel(40, 31), 0);
+    Video_Shutdown();
 }
 
 TEST(stage_clip_wrap_and_circle_zero_radius)
