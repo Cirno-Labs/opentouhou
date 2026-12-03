@@ -28,6 +28,7 @@ th04_lib = static_library(
   'screens/setup.c',
   'screens/main_menu.c',
   'screens/opening.c',
+  'screens/selection.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],

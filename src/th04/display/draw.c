@@ -73,6 +73,49 @@ static void M_Dot(
     }
 }
 
+static bool M_RoundClip(
+    int16_t *const first, int16_t *const last, const int16_t origin,
+    const int16_t extent)
+{
+    if (*first > *last) {
+        const int16_t swap = *first;
+        *first = *last;
+        *last = swap;
+    }
+    const int16_t end = Math16_Wrap(*last - origin);
+    if (end < 0) {
+        return false;
+    }
+    *first = MAX(0, Math16_Wrap(*first - origin));
+    *last = MIN(end, extent);
+    if (*last < *first) {
+        return false;
+    }
+    *first += origin;
+    *last += origin;
+    return true;
+}
+
+static void M_RoundBox(
+    const CLIP *const clip, int16_t left, int16_t top, int16_t right,
+    int16_t bottom, const uint8_t color)
+{
+    if (M_RoundClip(&left, &right, clip->left, clip->right - clip->left)
+        && M_RoundClip(&top, &bottom, clip->top, clip->bottom - clip->top)) {
+        Draw_BoxFill(clip, left, top, right, bottom, color);
+    }
+}
+
+static void M_RoundLine(
+    const CLIP *const clip, int16_t left, int16_t right, const int16_t y,
+    const uint8_t color)
+{
+    if ((uint16_t)Math16_Wrap(y - clip->top) <= clip->bottom - clip->top
+        && M_RoundClip(&left, &right, clip->left, clip->right - clip->left)) {
+        Draw_BoxFill(clip, left, y, right, y, color);
+    }
+}
+
 static void M_CircleFour(
     const CLIP *const clip, const int16_t cx, const int16_t cy,
     const int16_t height, const int16_t x, const int16_t y, const bool inside,
@@ -366,6 +409,54 @@ void Draw_BoxFill(
             Draw_Pixel(x, y, color);
         }
     }
+}
+
+void Draw_RoundBoxFill(
+    const CLIP *const clip, int16_t left, int16_t top, int16_t right,
+    int16_t bottom, uint16_t radius, const uint8_t color)
+{
+    ASSERT(clip->left >= 0 && clip->left <= clip->right);
+    ASSERT(clip->right < VIDEO_WIDTH);
+    ASSERT(clip->top >= 0 && clip->top <= clip->bottom);
+    ASSERT(clip->bottom < VIDEO_HEIGHT);
+    if (left > right) {
+        const int16_t swap = left;
+        left = right;
+        right = swap;
+    }
+    if (top > bottom) {
+        const int16_t swap = top;
+        top = bottom;
+        bottom = swap;
+    }
+    radius = MIN(radius, (uint16_t)(right - left) >> 1);
+    radius = MIN(radius, (uint16_t)(bottom - top) >> 1);
+    if (radius == 0) {
+        M_RoundBox(clip, left, top, right, bottom, color);
+        return;
+    }
+    top += radius;
+    bottom -= radius;
+    if (bottom - 1 >= top + 1) {
+        M_RoundBox(clip, left, top + 1, right, bottom - 1, color);
+    }
+    left += radius;
+    right -= radius;
+    uint16_t x = radius;
+    uint16_t y = 0;
+    int16_t decision = (int16_t)radius;
+    do {
+        M_RoundLine(clip, left - x, right + x, top - y, color);
+        M_RoundLine(clip, left - x, right + x, bottom + y, color);
+        decision = Math16_Wrap(decision - (y * 2 + 1));
+        if (decision < 0) {
+            M_RoundLine(clip, left - y, right + y, top - x, color);
+            M_RoundLine(clip, left - y, right + y, bottom + x, color);
+            x--;
+            decision = Math16_Wrap(decision + x * 2);
+        }
+        y++;
+    } while (x >= y);
 }
 
 void Draw_Line(
