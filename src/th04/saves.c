@@ -299,6 +299,21 @@ RESULT Saves_ReadClearData(void)
     return OK;
 }
 
+static RESULT M_Name(
+    const HIGH_SCORE_SECTION *const section, const uint8_t place,
+    uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *const length)
+{
+    uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
+    M_Pack(section, bytes);
+    const size_t start = 4 + place * (HIGH_SCORES_NAME_LENGTH + 1);
+    const uint8_t *const end = memchr(bytes + start, 0, sizeof(bytes) - start);
+    FAIL_IF(end == nullptr, "Score name has no terminator in its section");
+    *length = (size_t)(end - (bytes + start));
+    memcpy(out, bytes + start, *length);
+    out[*length] = 0;
+    return OK;
+}
+
 RESULT Saves_GetRankingName(
     const CHARACTER character, const uint8_t place,
     uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *const length)
@@ -309,18 +324,23 @@ RESULT Saves_GetRankingName(
     *length = 0;
     out[0] = 0;
     MUST(M_Ready());
-    uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
-    const HIGH_SCORE_SECTION *const scores = character == CHARACTER_REIMU
-        ? &m_HighScores.first
-        : &m_HighScores.second;
-    M_Pack(scores, bytes);
-    const size_t start = 4 + place * (HIGH_SCORES_NAME_LENGTH + 1);
-    const uint8_t *const end = memchr(bytes + start, 0, sizeof(bytes) - start);
-    FAIL_IF(end == nullptr, "Ranking name has no terminator in its section");
-    *length = (size_t)(end - (bytes + start));
-    memcpy(out, bytes + start, *length);
-    out[*length] = 0;
-    return OK;
+    return M_Name(
+        character == CHARACTER_REIMU //
+            ? &m_HighScores.first
+            : &m_HighScores.second,
+        place, out, length);
+}
+
+RESULT Saves_GetSectionName(
+    const uint8_t place, uint8_t out[HIGH_SCORES_SECTION_SIZE],
+    size_t *const length)
+{
+    ASSERT(m_Store.program != PROGRAM_OPENING && place < HIGH_SCORES_PLACES);
+    *length = 0;
+    out[0] = 0;
+    MUST(M_Ready());
+    ASSERT(m_Store.selected && m_Store.decoded);
+    return M_Name(&m_HighScores.first, place, out, length);
 }
 
 RESULT Saves_LoadSection(

@@ -14,6 +14,8 @@ static PAUSE_RESULT m_Pause;
 static unsigned m_Resumes;
 static unsigned m_DialogueResumes;
 static INPUT_FRAME m_DialogueInput;
+static unsigned m_GameOverResumes;
+static INPUT_FRAME m_GameOverInput;
 static bool m_Active;
 static bool m_FailLoad;
 static bool m_Pausing;
@@ -27,6 +29,8 @@ void FakeGameplay_Reset(void)
     m_Pause = PAUSE_WAIT;
     m_Resumes = 0;
     m_DialogueResumes = 0;
+    m_GameOverResumes = 0;
+    memset(&m_GameOverInput, 0, sizeof(m_GameOverInput));
     memset(&m_DialogueInput, 0, sizeof(m_DialogueInput));
     m_Active = m_FailLoad = m_Pausing = false;
 }
@@ -134,6 +138,25 @@ void Gameplay_ResumeDialogue(void)
         || m_Event == GAMEPLAY_DIALOGUE_AFTER_BOSS);
     m_DialogueResumes++;
     m_DialogueInput = *m_Input;
+    m_Event = GAMEPLAY_RUNNING;
+}
+
+unsigned FakeGameplay_GetGameOverResumes(void)
+{
+    return m_GameOverResumes;
+}
+
+INPUT_FRAME FakeGameplay_GetGameOverInput(void)
+{
+    return m_GameOverInput;
+}
+
+void Gameplay_ResumeGameOver(void)
+{
+    CHECK(m_Active && !m_Pausing);
+    CHECK_EQ_INT(m_Event, GAMEPLAY_GAME_OVER);
+    m_GameOverResumes++;
+    m_GameOverInput = *m_Input;
     m_Event = GAMEPLAY_RUNNING;
 }
 
