@@ -29,6 +29,7 @@ th04_lib = static_library(
   'hud.c',
   'score.c',
   'shots.c',
+  'bullets.c',
   'screens/title.c',
   'screens/logo.c',
   'screens/setup.c',
