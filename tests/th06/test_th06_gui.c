@@ -672,8 +672,8 @@ TEST(a_song_instruction_plays_the_song)
     Sound_Reset();
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th06_03.mid");
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th06_03.mid");
     g_Stage.data.song_paths[2] = nullptr;
     M_Teardown();
 }
@@ -687,8 +687,8 @@ TEST(the_fade_instruction_fades_the_music_out_over_4_seconds)
     Sound_Reset();
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK(g_SoundEvents.fade_out);
-    CHECK(g_SoundEvents.fade_seconds == 4.0f);
+    CHECK(g_SoundEvents->fade_out);
+    CHECK(g_SoundEvents->fade_seconds == 4.0f);
     M_Teardown();
 }
 
@@ -984,16 +984,16 @@ TEST(the_boss_timer_queues_its_sound_when_it_changes_below_10)
     g_Gui.boss.seconds = 9;
     Sound_Reset();
     Chain_RunDraw();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_TIMEOUT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
     Sound_Reset();
     Chain_RunDraw();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     g_Gui.boss.seconds = 10;
     Chain_RunDraw();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     g_Gui.boss.seconds = 8;
     Chain_RunDraw();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_TIMEOUT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
     M_Teardown();
 }
 
@@ -1590,10 +1590,10 @@ TEST(the_names_queue_the_card_sound)
     M_Setup("names_sound");
     Sound_Reset();
     Gui_ShowBombName(0x4a1, "name");
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_CARD);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CARD);
     Sound_Reset();
     Gui_ShowSpellCardName(1, "name");
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_CARD);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CARD);
     M_Teardown();
 }
 

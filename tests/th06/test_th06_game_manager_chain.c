@@ -435,22 +435,22 @@ TEST(extend_queues_its_sound_only_below_eight_lives)
     g_GameManager.score.shown = 20000000;
     g_GameManager.player.lives = 8;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     g_GameManager.score.value = 40000010;
     g_GameManager.score.shown = 40000000;
     g_GameManager.player.lives = 2;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_EXTEND);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EXTEND);
 }
 
 TEST(stage_music_plays_on_add_and_stops_on_removal)
 {
     M_Setup();
     M_Start();
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th06_02.mid");
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th06_02.mid");
     GameManager_Remove();
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_STOP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
 }
 
 TEST(demo_leaves_the_music_alone)
@@ -459,7 +459,7 @@ TEST(demo_leaves_the_music_alone)
     g_GameManager.mode.in_demo = true;
     M_Start();
     GameManager_Remove();
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
 }
 
 TEST(score_clamps_and_does_not_fall_below_the_shown_score)

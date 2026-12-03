@@ -263,8 +263,8 @@ static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 
 static bool M_Plays(const char *const path)
 {
-    return g_SoundEvents.music == SOUND_MUSIC_PLAY
-        && strcmp(g_SoundEvents.music_path, path) == 0;
+    return g_SoundEvents->music == SOUND_MUSIC_PLAY
+        && strcmp(g_SoundEvents->music_path, path) == 0;
 }
 
 TEST(the_list_takes_input_from_the_tenth_calc)
@@ -272,7 +272,7 @@ TEST(the_list_takes_input_from_the_tenth_calc)
     M_Setup("intro", 3);
     M_Run(8);
     M_Tick(m_Shoot);
-    CHECK(g_SoundEvents.music == SOUND_MUSIC_KEEP);
+    CHECK(g_SoundEvents->music == SOUND_MUSIC_KEEP);
     M_Tick((BUTTONS_SAMPLE) {});
     M_Tick(m_Shoot);
     CHECK(M_Plays("bgm/th06_00.mid"));

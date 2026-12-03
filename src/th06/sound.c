@@ -15,7 +15,8 @@
 // first SOUND_COUNT.
 #define M_SLOT_COUNT 0x80
 
-SOUND_EVENTS g_SoundEvents = { .queue = { -1, -1, -1 } };
+static SOUND_EVENTS m_SoundEvents = { .queue = { -1, -1, -1 } };
+const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 
 #define M_FILE_COUNT 26
 #define M_FADE_DEPTH 5000
@@ -290,7 +291,7 @@ static void M_StepFade(void)
 static void M_PlayQueued(void)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        const int32_t sound = g_SoundEvents.queue[i];
+        const int32_t sound = m_SoundEvents.queue[i];
         if (sound < 0) {
             break;
         }
@@ -315,9 +316,9 @@ static void M_PlayQueued(void)
 
 void Sound_Reset(void)
 {
-    memset(&g_SoundEvents, 0, sizeof(g_SoundEvents));
+    memset(&m_SoundEvents, 0, sizeof(m_SoundEvents));
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        g_SoundEvents.queue[i] = -1;
+        m_SoundEvents.queue[i] = -1;
     }
 }
 
@@ -327,14 +328,14 @@ void Sound_Queue(const int32_t sound)
         return;
     }
     int32_t i = 0;
-    while (i < SOUND_QUEUE_SIZE && g_SoundEvents.queue[i] >= 0) {
-        if (g_SoundEvents.queue[i] == sound) {
+    while (i < SOUND_QUEUE_SIZE && m_SoundEvents.queue[i] >= 0) {
+        if (m_SoundEvents.queue[i] == sound) {
             return;
         }
         i++;
     }
     if (i < SOUND_QUEUE_SIZE) {
-        g_SoundEvents.queue[i] = sound;
+        m_SoundEvents.queue[i] = sound;
     }
 }
 
@@ -344,22 +345,22 @@ void Sound_PlayMusic(const char *const path)
     if (length >= SOUND_PATH_SIZE) {
         return;
     }
-    memcpy(g_SoundEvents.music_path, path, length + 1);
-    g_SoundEvents.music = SOUND_MUSIC_PLAY;
-    g_SoundEvents.fade_out = false;
+    memcpy(m_SoundEvents.music_path, path, length + 1);
+    m_SoundEvents.music = SOUND_MUSIC_PLAY;
+    m_SoundEvents.fade_out = false;
 }
 
 void Sound_StopMusic(void)
 {
-    g_SoundEvents.music = SOUND_MUSIC_STOP;
-    g_SoundEvents.fade_out = false;
+    m_SoundEvents.music = SOUND_MUSIC_STOP;
+    m_SoundEvents.fade_out = false;
 }
 
 void Sound_FadeOutMusic(const float seconds)
 {
-    if (g_SoundEvents.music != SOUND_MUSIC_STOP) {
-        g_SoundEvents.fade_out = true;
-        g_SoundEvents.fade_seconds = seconds;
+    if (m_SoundEvents.music != SOUND_MUSIC_STOP) {
+        m_SoundEvents.fade_out = true;
+        m_SoundEvents.fade_seconds = seconds;
     }
 }
 
@@ -384,15 +385,15 @@ void Sound_Update(void)
     if (m_Player.enabled) {
         const bool music = g_Settings.music != SETTINGS_MUSIC_OFF;
         M_StepFade();
-        if (g_SoundEvents.music == SOUND_MUSIC_PLAY) {
+        if (m_SoundEvents.music == SOUND_MUSIC_PLAY) {
             if (music && g_Settings.sound) {
-                M_PlayMusic(g_SoundEvents.music_path);
+                M_PlayMusic(m_SoundEvents.music_path);
             }
-        } else if (g_SoundEvents.music == SOUND_MUSIC_STOP && music) {
+        } else if (m_SoundEvents.music == SOUND_MUSIC_STOP && music) {
             M_StopMusic();
         }
-        if (g_SoundEvents.fade_out && music) {
-            M_FadeOut(g_SoundEvents.fade_seconds);
+        if (m_SoundEvents.fade_out && music) {
+            M_FadeOut(m_SoundEvents.fade_seconds);
         }
         M_StartMusic();
         if (g_Settings.sound) {

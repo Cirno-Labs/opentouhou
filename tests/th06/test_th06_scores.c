@@ -123,7 +123,7 @@ static void M_Teardown(void)
 static void M_CountSounds(void)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        const int32_t sound = g_SoundEvents.queue[i];
+        const int32_t sound = g_SoundEvents->queue[i];
         if (sound >= 0 && sound < SOUND_COUNT) {
             m_Sounds[sound]++;
         }

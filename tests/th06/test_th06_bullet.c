@@ -449,10 +449,10 @@ TEST(the_sound_flag_queues_the_sound_also_from_a_full_pool)
     shooter.sound = SOUND_SHOT_1;
     Sound_Reset();
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_SHOT_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_1);
     Sound_Reset();
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_SHOT_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_1);
     M_Teardown();
 }
 
@@ -463,7 +463,7 @@ TEST(a_shooter_without_the_sound_flag_queues_nothing)
     shooter.sound = SOUND_SHOT_1;
     Sound_Reset();
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Teardown();
 }
 
