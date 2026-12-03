@@ -1,14 +1,15 @@
+#include "th07/gui/text_image.h"
+
 #include "th07/anm.h"
 #include "th07/files.h"
-#include "th07/gui/private.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
 #include "stg/translation.h"
 
-#define M_BOSS_TITLE M_NAMEPLATE_SCRIPT
-#define M_BOSS_NAME (M_NAMEPLATE_SCRIPT + 1)
+#define M_BOSS_TITLE 0x702
+#define M_BOSS_NAME 0x703
 #define M_SCRIPT_FIRST_SPRITE 0x700
 
 typedef struct {
@@ -161,7 +162,7 @@ static void M_CommitAll(void)
     }
 }
 
-void GuiTextImage_Load(void)
+void Gui_LoadTextImages(void)
 {
     if (!Translation_HasBaseTsa()) {
         return;
@@ -174,7 +175,7 @@ void GuiTextImage_Load(void)
     }
 }
 
-void GuiTextImage_Release(void)
+void Gui_ReleaseTextImages(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Slots); i++) {
         M_SLOT *const slot = &m_Slots[i];
@@ -186,14 +187,14 @@ void GuiTextImage_Release(void)
     }
 }
 
-void GuiTextImage_ShowStage(const int32_t stage)
+void Gui_ShowStageImages(const int32_t stage)
 {
     M_GetSlot(M_BOSS_TITLE)->shown_row = stage - 1;
     M_GetSlot(M_BOSS_NAME)->shown_row = stage - 1;
     M_CommitAll();
 }
 
-bool GuiTextImage_Replaces(const int32_t sprite)
+bool Gui_TextImageReplaces(const int32_t sprite)
 {
     const M_SLOT *const slot = M_GetSlot(sprite);
     return slot != nullptr && slot->replaced;

@@ -7,7 +7,6 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
-#include "th07/gui/private.h"
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/scene.h"
@@ -29,7 +28,7 @@ static RESULT M_Read(const MSG_BUILDER *const msg, GUI_MSG_FILE *const file)
     const size_t size = MsgBuilder_Build(msg, bytes);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return GuiMsg_Read(&reader, file);
+    return Gui_ReadMsg(&reader, file);
 }
 
 // Checks that msg fails to read and leaves the file empty.
@@ -92,7 +91,7 @@ TEST(a_good_file_reads_every_instruction)
     CHECK_EQ_INT(in[11].opcode, GUI_MSG_OP_FADE_OUT_SCREEN);
     CHECK_EQ_INT(in[12].opcode, GUI_MSG_OP_HALT);
     CHECK_EQ_INT(file.scripts[1].instrs[0].opcode, GUI_MSG_OP_NEXT_SCENE);
-    GuiMsg_Free(&file);
+    Gui_FreeMsg(&file);
     CHECK_EQ_INT(file.count, 0);
 }
 
@@ -102,12 +101,12 @@ TEST(a_short_header_fails_the_read)
     static const uint8_t bytes[2] = { 1, 0 };
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(!Result_Ignore(GuiMsg_Read(&reader, &file)));
+    CHECK(!Result_Ignore(Gui_ReadMsg(&reader, &file)));
     CHECK_EQ_INT(file.count, 0);
     // A count of offsets that the file cannot hold fails too.
     static const uint8_t many[8] = { 9, 0, 0, 0, 8, 0, 0, 0 };
     Reader_OpenBuffer(&reader, many, sizeof(many), nullptr);
-    CHECK(!Result_Ignore(GuiMsg_Read(&reader, &file)));
+    CHECK(!Result_Ignore(Gui_ReadMsg(&reader, &file)));
     CHECK(file.scripts == nullptr);
 }
 
@@ -168,7 +167,7 @@ TEST(short_arguments_fail_the_read)
         MsgBuilder_Op(&msg, t, 0, GUI_MSG_OP_END);
         GUI_MSG_FILE file;
         CHECK(Result_Log(M_Read(&msg, &file), LOG_LEVEL_ERROR));
-        GuiMsg_Free(&file);
+        Gui_FreeMsg(&file);
     }
 }
 
@@ -213,7 +212,7 @@ TEST(a_utf8_text_reads_as_itself)
     GUI_MSG_FILE file = {};
     CHECK(IS_OK(M_Read(&msg, &file)));
     CHECK_EQ_STR(file.scripts[0].instrs[0].text, "\xe7\xb4\x85");
-    GuiMsg_Free(&file);
+    Gui_FreeMsg(&file);
 }
 
 TEST(names_out_of_range_fail_the_read)
@@ -250,7 +249,7 @@ TEST(names_out_of_range_fail_the_read)
         if (cases[i].good) {
             GUI_MSG_FILE file;
             CHECK(Result_Log(M_Read(&msg, &file), LOG_LEVEL_ERROR));
-            GuiMsg_Free(&file);
+            Gui_FreeMsg(&file);
         } else {
             M_CheckRejected(&msg);
         }
@@ -503,12 +502,12 @@ TEST(skip_fast_forwards_a_skippable_script)
     // box.
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_Gui.msg.pc, 1);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, M_BOX_OPEN_FRAMES);
+    CHECK_EQ_INT(g_Gui.msg.timer.current, GUI_BOX_OPEN_FRAMES);
     // The next frame jumps to the release, and the box keeps the timer
     // at 60 until the halt.
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_Gui.msg.pc, 2);
-    CHECK_EQ_INT(g_Gui.msg.timer.current, M_BOX_OPEN_FRAMES);
+    CHECK_EQ_INT(g_Gui.msg.timer.current, GUI_BOX_OPEN_FRAMES);
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_Gui.msg.timer.current, 200);
     GuiSetup_TearDown();

@@ -11,7 +11,7 @@ modules, such as screens/, has no umbrella and is not listed.
 import re
 import sys
 
-SPLIT = ("th06/anm", "th06/gui", "th07/anm")
+SPLIT = ("th06/anm", "th06/gui", "th07/anm", "th07/gui")
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 
 
