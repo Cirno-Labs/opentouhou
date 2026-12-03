@@ -42,6 +42,7 @@ void Player_End(void);
 void Player_ResetStage(void);
 void Player_MarkHit(void);
 void Player_SetBombDisabled(bool disabled);
+void Player_SetInvincibility(uint8_t frames);
 
 // Updates motion, firing, options, bomb startup and miss state in order.
 // Requires active Shots, Items, Bomb, Bullets and Performance owners. Commit

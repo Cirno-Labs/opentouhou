@@ -49,6 +49,7 @@ foreach name : [
   'enemies',
   'stage',
   'midboss',
+  'boss',
   'transition',
   'beeper',
   'title',
