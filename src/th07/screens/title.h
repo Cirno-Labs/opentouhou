@@ -30,8 +30,6 @@
 // the first tick.
 #define TITLE_DEMO_COUNT 3
 
-extern const char *const g_DemoReplayPaths[TITLE_DEMO_COUNT];
-
 // Names the screen that the title opens.
 typedef enum {
     TITLE_MENU,
@@ -63,3 +61,6 @@ bool Title_IsIdle(void);
 // Removes the title, as leaving it for a scene does. Does nothing while the
 // title is not added.
 void Title_Remove(void);
+
+// Returns the path of demo replay index, from 0 below TITLE_DEMO_COUNT.
+const char *Title_GetDemoPath(int32_t index);

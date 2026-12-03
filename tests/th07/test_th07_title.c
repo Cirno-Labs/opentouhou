@@ -140,7 +140,7 @@ static void M_KeepDemo(
 {
     size_t size;
     uint8_t *const bytes = M_Replay(shot, difficulty, slots, &size);
-    ReplayFiles_Add(g_DemoReplayPaths[index], bytes, size);
+    ReplayFiles_Add(Title_GetDemoPath(index), bytes, size);
 }
 
 static void M_WriteImage(const char *const name)
@@ -769,7 +769,7 @@ TEST(the_demo_starts_after_nine_hundred_idle_calcs_and_cycles)
         CHECK(g_GameManager.mode.in_replay);
         CHECK_EQ_INT(g_GameManager.run.stage, stages[round]);
         CHECK_EQ_STR(
-            g_GameManager.mode.replay_path, g_DemoReplayPaths[round % 3]);
+            g_GameManager.mode.replay_path, Title_GetDemoPath(round % 3));
         M_Tick(m_NoInput);
         Scene_Request(SCENE_TITLE);
     }
