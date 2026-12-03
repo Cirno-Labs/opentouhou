@@ -16,7 +16,8 @@
 // first SOUND_COUNT.
 #define M_SLOT_COUNT 0x80
 
-SOUND_EVENTS g_SoundEvents = { .queue = { -1, -1, -1, -1, -1 } };
+static SOUND_EVENTS m_SoundEvents = { .queue = { -1, -1, -1, -1, -1 } };
+const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 
 #define M_BGM_PATH "thbgm.dat"
 #define M_BGM_LIST_PATH "bgm/thbgm.fmt"
@@ -311,22 +312,22 @@ static void M_Resume(void)
 
 static void M_ApplyMusic(void)
 {
-    switch (g_SoundEvents.music) {
+    switch (m_SoundEvents.music) {
     case SOUND_MUSIC_KEEP:
         break;
     case SOUND_MUSIC_PLAY:
         if (m_Player.tracks.count != 0) {
-            M_PlayMusic(g_SoundEvents.music_path);
+            M_PlayMusic(m_SoundEvents.music_path);
         }
         break;
     case SOUND_MUSIC_STOP:
         M_StopMusic();
         break;
     }
-    if (g_SoundEvents.fade_out) {
-        M_FadeOut(g_SoundEvents.fade_seconds);
+    if (m_SoundEvents.fade_out) {
+        M_FadeOut(m_SoundEvents.fade_seconds);
     }
-    switch (g_SoundEvents.pause) {
+    switch (m_SoundEvents.pause) {
     case SOUND_PAUSE_KEEP:
         break;
     case SOUND_PAUSE_MUSIC:
@@ -341,11 +342,11 @@ static void M_ApplyMusic(void)
 static void M_PlayQueued(void)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        const int32_t sound = g_SoundEvents.queue[i];
+        const int32_t sound = m_SoundEvents.queue[i];
         if (sound < 0) {
             break;
         }
-        g_SoundEvents.queue[i] = -1;
+        m_SoundEvents.queue[i] = -1;
         if (!m_Player.effects_loaded || sound >= SOUND_COUNT) {
             continue;
         }
@@ -367,9 +368,9 @@ static void M_PlayQueued(void)
 
 void Sound_Reset(void)
 {
-    memset(&g_SoundEvents, 0, sizeof(g_SoundEvents));
+    memset(&m_SoundEvents, 0, sizeof(m_SoundEvents));
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        g_SoundEvents.queue[i] = -1;
+        m_SoundEvents.queue[i] = -1;
     }
 }
 
@@ -379,54 +380,54 @@ void Sound_Queue(const int32_t sound)
         return;
     }
     int32_t i = 0;
-    while (i < SOUND_QUEUE_SIZE && g_SoundEvents.queue[i] >= 0) {
-        if (g_SoundEvents.queue[i] == sound) {
+    while (i < SOUND_QUEUE_SIZE && m_SoundEvents.queue[i] >= 0) {
+        if (m_SoundEvents.queue[i] == sound) {
             return;
         }
         i++;
     }
     if (i < SOUND_QUEUE_SIZE) {
-        g_SoundEvents.queue[i] = sound;
+        m_SoundEvents.queue[i] = sound;
     }
 }
 
 void Sound_PlayMusic(const char *const path)
 {
-    if (M_WavePath(path, g_SoundEvents.music_path)) {
-        g_SoundEvents.music = SOUND_MUSIC_PLAY;
-        g_SoundEvents.fade_out = false;
-        g_SoundEvents.pause = SOUND_PAUSE_KEEP;
+    if (M_WavePath(path, m_SoundEvents.music_path)) {
+        m_SoundEvents.music = SOUND_MUSIC_PLAY;
+        m_SoundEvents.fade_out = false;
+        m_SoundEvents.pause = SOUND_PAUSE_KEEP;
     }
 }
 
 void Sound_StopMusic(void)
 {
-    g_SoundEvents.music = SOUND_MUSIC_STOP;
-    g_SoundEvents.fade_out = false;
-    g_SoundEvents.pause = SOUND_PAUSE_KEEP;
+    m_SoundEvents.music = SOUND_MUSIC_STOP;
+    m_SoundEvents.fade_out = false;
+    m_SoundEvents.pause = SOUND_PAUSE_KEEP;
 }
 
 void Sound_PauseMusic(void)
 {
-    g_SoundEvents.pause = SOUND_PAUSE_MUSIC;
+    m_SoundEvents.pause = SOUND_PAUSE_MUSIC;
 }
 
 void Sound_ResumeMusic(void)
 {
-    g_SoundEvents.pause = SOUND_RESUME_MUSIC;
+    m_SoundEvents.pause = SOUND_RESUME_MUSIC;
 }
 
 void Sound_FadeOutMusic(const float seconds)
 {
-    if (g_SoundEvents.music == SOUND_MUSIC_STOP) {
+    if (m_SoundEvents.music == SOUND_MUSIC_STOP) {
         return;
     }
     float duration = seconds;
     if (g_GameSpeed != 0.0f && g_GameSpeed <= 1.0f) {
         duration = seconds / g_GameSpeed;
     }
-    g_SoundEvents.fade_out = true;
-    g_SoundEvents.fade_seconds = X87_Ftol(duration);
+    m_SoundEvents.fade_out = true;
+    m_SoundEvents.fade_seconds = X87_Ftol(duration);
 }
 
 RESULT Sound_ReadBgmList(
@@ -516,9 +517,9 @@ void Sound_Update(void)
     if (g_Settings.music != SETTINGS_MUSIC_OFF) {
         M_ApplyMusic();
     }
-    g_SoundEvents.music = SOUND_MUSIC_KEEP;
-    g_SoundEvents.fade_out = false;
-    g_SoundEvents.pause = SOUND_PAUSE_KEEP;
+    m_SoundEvents.music = SOUND_MUSIC_KEEP;
+    m_SoundEvents.fade_out = false;
+    m_SoundEvents.pause = SOUND_PAUSE_KEEP;
     M_StartMusic();
     if (g_Settings.sound) {
         M_PlayQueued();

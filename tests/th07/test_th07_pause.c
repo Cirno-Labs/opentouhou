@@ -152,7 +152,7 @@ TEST(pause_navigation_waits_four_frames_and_wraps_through_retry)
     CHECK_EQ_INT(menu->state, 1);
     Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 3);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_PLAYER_SHOT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_PLAYER_SHOT);
     Pause_Update(menu);
     CHECK_EQ_INT(menu->state, 2);
     M_Press(M_DOWN);
@@ -202,7 +202,7 @@ TEST(pause_resume_closes_after_twenty_frames)
     for (int32_t i = 0; i < 4; i++) {
         CHECK_EQ_INT(menu->sprites[i].int_vars[0], 2);
     }
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_OK);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
     M_Press(0);
     M_PauseFrames(menu, 19);
     CHECK_EQ_INT(g_GameManager.mode.paused, 2);
@@ -212,7 +212,7 @@ TEST(pause_resume_closes_after_twenty_frames)
     for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
         CHECK(!menu->sprites[i].shown);
     }
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_RESUME_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     CHECK_EQ_INT(g_GameManager.play_time.play_tick, 5000);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAMEPLAY);
     M_Teardown();
@@ -225,12 +225,12 @@ TEST(pause_resume_keeps_stage_6_music_off_for_300_frames)
     g_Gui.frames = 299;
     PAUSE_MENU *const menu = M_Pause(4, 20);
     Pause_Update(menu);
-    CHECK(g_SoundEvents.pause != SOUND_RESUME_MUSIC);
+    CHECK(g_SoundEvents->pause != SOUND_RESUME_MUSIC);
     g_Gui.frames = 300;
     menu->state = 4;
     menu->state_frames = 20;
     Pause_Update(menu);
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_RESUME_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     M_Teardown();
 }
 
@@ -259,7 +259,7 @@ TEST(pause_quit_confirms_and_requests_the_title)
     M_PauseFrames(menu, 20);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK_EQ_INT(g_GameManager.mode.paused, 0);
-    CHECK(g_SoundEvents.pause != SOUND_RESUME_MUSIC);
+    CHECK(g_SoundEvents->pause != SOUND_RESUME_MUSIC);
     M_Teardown();
 }
 
@@ -432,11 +432,11 @@ TEST(continue_opens_on_give_up_after_a_frame_of_continue)
     }
     CHECK_EQ_INT(menu->sprites[2].color, COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     CHECK_EQ_INT(menu->sprites[3].color, COLOR_ARGB(0x80, 0x80, 0x80, 0x80));
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_MUSIC);
     CHECK_EQ_INT(g_GameManager.records.play_stats.play_seconds, 5);
     Pause_UpdateContinueMenu(menu);
     CHECK_EQ_INT(menu->sprites[3].color, COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_MUSIC);
     M_Teardown();
 }
 
@@ -518,7 +518,7 @@ TEST(continue_resets_the_run_and_counts_the_continue)
     CHECK_EQ_INT(gm->records.play_stats.counts[6].plays[4], 1);
     CHECK_EQ_INT(gm->records.play_stats.counts[2].continues, 1);
     CHECK_EQ_INT(gm->records.play_stats.counts[6].continues, 999999);
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_RESUME_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAMEPLAY);
     M_Teardown();
 }

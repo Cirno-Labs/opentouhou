@@ -1470,7 +1470,7 @@ TEST(spell_card_end_captures_the_card)
     CHECK_EQ_INT(g_Stage.spell_card.state, 0);
     CHECK(m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE] == nullptr);
     CHECK(!circle->active);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], 0xf);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], 0xf);
     M_TearDown();
 }
 
@@ -1773,7 +1773,7 @@ TEST(cherry_label_and_sound_reach_their_modules)
     M_Frames(1);
     CHECK_EQ_INT(g_GameManager.cherry.plus - plus, 500);
     CHECK_EQ_INT(g_Stage.script.label, 6);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], 9);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], 9);
     M_TearDown();
 }
 

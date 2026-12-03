@@ -312,7 +312,7 @@ TEST(start_sets_up_a_game_from_the_selects)
     M_OpenTitle();
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_STOP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
     CHECK_EQ_INT(g_GameManager.run.difficulty, 1);
     CHECK_EQ_INT(g_GameManager.run.character, 0);
     CHECK_EQ_INT(g_GameManager.run.shot_type, 0);
@@ -642,7 +642,7 @@ TEST(the_options_change_the_settings_and_the_window_mode)
     M_Press(m_Left);
     M_Press(m_Down);
     M_Tick(m_Left);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     CHECK_EQ_INT(g_Settings.music, 0);
     M_Tick(m_NoInput);
     M_Press(m_Down);
@@ -677,9 +677,9 @@ TEST(the_options_close_after_an_idle_minute)
     M_Setup("options_idle");
     M_OpenOptions();
     M_Run(3600 - 6);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Run(1);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_CANCEL);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CANCEL);
     M_Teardown();
 }
 
@@ -713,7 +713,7 @@ TEST(the_key_config_swaps_a_pressed_button_with_its_row)
     g_FakeShell.pad_pending = true;
     g_FakeShell.pad_press = M_Binding("west");
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_OK);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
     M_PressTimes(m_Up, 1);
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_FakeShell.request_count, 4);
@@ -803,15 +803,15 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     g_GameManager.records.phantasm_was_open = false;
     M_SaveRecords(M_OpenPhantasm);
     M_Run(900);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     CHECK(g_GameManager.records.phantasm_was_open);
     M_Teardown();
     M_Setup("splash_open");
     M_SaveRecords(M_OpenPhantasm);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     M_Teardown();
 }
 
@@ -823,13 +823,13 @@ TEST(a_held_key_cuts_the_splash_short_at_the_120th_calc)
     for (int32_t i = 0; i < 120; i++) {
         M_Tick(m_Bomb);
     }
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Tick(m_Bomb);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_OK);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
     M_Run(59);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     M_Teardown();
 }
 
@@ -837,8 +837,8 @@ TEST(the_title_music_keeps_playing_back_from_the_scores)
 {
     M_Setup("scores");
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th07_01.wav");
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_01.wav");
     M_Run(9);
     M_PressTimes(m_Down, 3);
     M_Press(m_Shoot);
@@ -852,7 +852,7 @@ TEST(the_title_music_keeps_playing_back_from_the_scores)
         M_Tick(m_NoInput);
     }
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     CHECK(M_TitleAdded());
     CHECK_EQ_INT(M_FadeCount(), 1);
     M_Teardown();

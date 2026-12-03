@@ -640,8 +640,8 @@ TEST(a_song_shows_its_title_and_plays)
         GuiSetup_Run(1);
         CHECK(g_Gui.banners.titles[0].script == Anm_GetScript(cases[i].script));
         CHECK_EQ_INT(g_Gui.banners.titles[0].sprite, 0x804);
-        CHECK(g_SoundEvents.music == SOUND_MUSIC_PLAY);
-        CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th07_02.wav");
+        CHECK(g_SoundEvents->music == SOUND_MUSIC_PLAY);
+        CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_02.wav");
         g_Stage.data.song_paths[1] = nullptr;
         GuiSetup_TearDown();
     }
@@ -656,10 +656,10 @@ TEST(stage_6_plays_its_first_song_on_frame_300)
     char path[] = "bgm/th07_11.mid";
     g_Stage.data.song_paths[0] = path;
     GuiSetup_Run(299);
-    CHECK(g_SoundEvents.music == SOUND_MUSIC_KEEP);
+    CHECK(g_SoundEvents->music == SOUND_MUSIC_KEEP);
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_Gui.frames, 300);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th07_11.wav");
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_11.wav");
     g_Stage.data.song_paths[0] = nullptr;
     GuiSetup_TearDown();
 }
@@ -675,8 +675,8 @@ TEST(the_fade_instructions_fade_the_music_and_the_screen)
     GuiSetup_SetUp("fades", 1, &msg);
     GuiSetup_StartMsg(0);
     GuiSetup_Run(1);
-    CHECK(g_SoundEvents.fade_out);
-    CHECK_EQ_INT(g_SoundEvents.fade_seconds, 4);
+    CHECK(g_SoundEvents->fade_out);
+    CHECK_EQ_INT(g_SoundEvents->fade_seconds, 4);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 1);
     CHECK(fake_ScreenEffect.calls[0].kind == FAKE_FADE_OUT_SCREEN);
     CHECK_EQ_INT(fake_ScreenEffect.calls[0].duration, 0x192);

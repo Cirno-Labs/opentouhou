@@ -152,11 +152,11 @@ static void M_Tick(void)
     Chain_RunDraw();
     Gfx_EndTick();
     Chain_RunCalc();
-    if (g_SoundEvents.music == SOUND_MUSIC_PLAY) {
-        memcpy(m_Music, g_SoundEvents.music_path, sizeof(m_Music) - 1);
+    if (g_SoundEvents->music == SOUND_MUSIC_PLAY) {
+        memcpy(m_Music, g_SoundEvents->music_path, sizeof(m_Music) - 1);
     }
-    if (g_SoundEvents.fade_out) {
-        m_Fade = (float)g_SoundEvents.fade_seconds;
+    if (g_SoundEvents->fade_out) {
+        m_Fade = (float)g_SoundEvents->fade_seconds;
     }
 }
 

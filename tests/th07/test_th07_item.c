@@ -142,7 +142,7 @@ static void M_CheckDraws(RNG before, const int32_t updates)
 static bool M_IsQueued(const int32_t sound)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        if (g_SoundEvents.queue[i] == sound) {
+        if (g_SoundEvents->queue[i] == sound) {
             return true;
         }
     }

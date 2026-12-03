@@ -284,7 +284,7 @@ static void M_WaitReady(void)
 static void M_CheckQueue(const int32_t *const expected)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
-        CHECK_EQ_INT(g_SoundEvents.queue[i], expected[i]);
+        CHECK_EQ_INT(g_SoundEvents->queue[i], expected[i]);
     }
 }
 
@@ -321,19 +321,19 @@ TEST(play_names_the_wav_track_and_ignores_a_path_without_a_dot)
 {
     Sound_Reset();
     Sound_PlayMusic("bgm/th07_13b.mid");
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th07_13b.wav");
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_13b.wav");
     Sound_PlayMusic("bgm/x.m");
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/x.wav");
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/x.wav");
     Sound_PlayMusic("bgm/x.midi");
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/x.wavi");
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/x.wavi");
     Sound_PlayMusic("bgm/nodot");
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/x.wavi");
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/x.wavi");
     char path[SOUND_PATH_SIZE];
     memset(path, 'a', sizeof(path) - 5);
     memcpy(path + sizeof(path) - 5, ".mid", 5);
     Sound_PlayMusic(path);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/x.wavi");
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/x.wavi");
 }
 
 TEST(play_and_stop_drop_an_earlier_fade_and_pause)
@@ -342,27 +342,27 @@ TEST(play_and_stop_drop_an_earlier_fade_and_pause)
     Sound_FadeOutMusic(3.0f);
     Sound_PauseMusic();
     Sound_PlayMusic("bgm/th07_01.mid");
-    CHECK(!g_SoundEvents.fade_out);
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_KEEP);
+    CHECK(!g_SoundEvents->fade_out);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_KEEP);
     Sound_FadeOutMusic(3.0f);
     Sound_ResumeMusic();
     Sound_StopMusic();
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_STOP);
-    CHECK(!g_SoundEvents.fade_out);
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
+    CHECK(!g_SoundEvents->fade_out);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_KEEP);
     Sound_FadeOutMusic(3.0f);
-    CHECK(!g_SoundEvents.fade_out);
+    CHECK(!g_SoundEvents->fade_out);
 }
 
 TEST(the_later_of_pause_and_resume_wins)
 {
     Sound_Reset();
     Sound_PauseMusic();
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_MUSIC);
     Sound_ResumeMusic();
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_RESUME_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     Sound_PauseMusic();
-    CHECK_EQ_INT(g_SoundEvents.pause, SOUND_PAUSE_MUSIC);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_MUSIC);
 }
 
 TEST(fade_seconds_stretch_while_slow_and_cut_to_whole_seconds)
@@ -373,8 +373,8 @@ TEST(fade_seconds_stretch_while_slow_and_cut_to_whole_seconds)
         Sound_Reset();
         g_GameSpeed = speeds[i];
         Sound_FadeOutMusic(3.5f);
-        CHECK(g_SoundEvents.fade_out);
-        CHECK_EQ_INT(g_SoundEvents.fade_seconds, expected[i]);
+        CHECK(g_SoundEvents->fade_out);
+        CHECK_EQ_INT(g_SoundEvents->fade_seconds, expected[i]);
     }
     g_GameSpeed = 1.0f;
 }
@@ -459,7 +459,7 @@ TEST(sounds_stay_queued_while_sound_is_off)
     Sound_Queue(SOUND_GRAZE);
     Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_GRAZE);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GRAZE);
     g_Settings.sound = true;
     M_CheckNear(
         M_PlayEffect(SOUND_GRAZE), M_EffectFileValue(24) * M_Gain(-900));
@@ -486,7 +486,7 @@ TEST(play_opens_the_track_in_the_next_update_and_starts_it_once_ready)
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
     Sound_PlayMusic("bgm/th07_02.mid");
     Sound_Update();
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_CheckNear(M_StartMusic(), M_MusicValue(32));
     M_CheckNear(M_Mix(), M_MusicValue(33));
     M_Stop(directory);
@@ -577,7 +577,7 @@ TEST(music_off_ignores_the_music_events)
     M_CheckNear(M_Mix(), M_MusicValue(3));
     Sound_PlayMusic("bgm/th07_02.mid");
     Sound_Update();
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     for (uint32_t i = 4; i < 70; i++) {
         Sound_Update();
         M_CheckNear(M_Mix(), M_MusicValue(i % 16));
@@ -654,7 +654,7 @@ TEST(player_without_audio_reports_failure_and_clears_the_events)
     Sound_Queue(SOUND_GRAZE);
     Sound_PlayMusic("bgm/th07_01.mid");
     Sound_Update();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     Sound_Shutdown();
 }
