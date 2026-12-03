@@ -6,7 +6,8 @@
 
 #include <SDL3/SDL.h>
 
-GUI g_Gui;
+GUI fake_GuiState;
+const GUI *const g_Gui = &fake_GuiState;
 FAKE_GUI fake_Gui;
 
 RESULT Gui_Register(void)
@@ -43,7 +44,7 @@ bool Gui_IsMsgSkippable(void)
 
 bool Gui_IsLoadingShown(void)
 {
-    return false;
+    return fake_Gui.loading_shown;
 }
 
 void Gui_ShowBombName(const int32_t sprite, const char *const name)
@@ -101,4 +102,52 @@ void Gui_ShowBorderBonusPopup(const int32_t points)
 {
     fake_Gui.border_bonus_popup_count++;
     fake_Gui.border_bonus_popup = points;
+}
+
+bool Gui_StageClearCountsLivesAndBombs(void)
+{
+    return false;
+}
+
+void Gui_ShowBoss(void)
+{
+    fake_GuiState.boss.present = true;
+    fake_GuiState.boss.health = 1.0f;
+}
+
+void Gui_HideBoss(void)
+{
+    fake_GuiState.boss.present = false;
+}
+
+void Gui_ShowBossSeconds(const int32_t seconds)
+{
+    fake_GuiState.boss.seconds = seconds;
+}
+
+void Gui_ShowBossHealth(const float health)
+{
+    fake_GuiState.boss.health = health;
+}
+
+void Gui_ShowBossLives(const int32_t lives)
+{
+    fake_GuiState.boss.lives = lives;
+}
+
+void Gui_ClearBossSections(void)
+{
+    for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
+        fake_GuiState.boss.sections[i].end = 0.0f;
+        fake_GuiState.boss.sections[i].start = 0.0f;
+    }
+}
+
+void Gui_ShowBossSection(
+    const int32_t index, const float end, const float start,
+    const int32_t color)
+{
+    fake_GuiState.boss.sections[index].end = end;
+    fake_GuiState.boss.sections[index].start = start;
+    fake_GuiState.boss.sections[index].color = color;
 }

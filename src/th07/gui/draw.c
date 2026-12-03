@@ -28,8 +28,17 @@
 #define M_FRAME_EDGE 13
 #define M_LIFE_ICON 9
 #define M_BOMB_ICON 10
+#define M_FRONT_SCRIPT 0x600
+#define M_TILE_SCRIPT 0x726 // and 0x727, in a checkerboard
+#define M_BOSS_BAR_ALPHA_STEP 4
+#define M_BOSS_BAR_ALPHA_RISE_END 0xfc
+#define M_BOSS_BAR_ALPHA_MAX 0xff
+#define M_BOSS_HEALTH_RISE 0.01f
+#define M_BOSS_HEALTH_FALL 0.02f
 
 static CHAIN_ELEM m_Elem;
+static GUI_DRAW m_Draw;
+const GUI_DRAW *const g_GuiDraw = &m_Draw;
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
@@ -74,17 +83,16 @@ static void M_Bar(
 }
 
 // Draws vm moved by its pos_offset.
-static void M_DrawOffset(ANM_VM *const vm, const ANM_DRAW *const draw)
+static void M_DrawOffset(const ANM_VM *const vm, const ANM_DRAW *const draw)
 {
-    const VEC3 pos = vm->pos;
-    vm->pos = Vec3_Add(vm->pos, vm->pos_offset);
-    Anm_DrawUnrotated(vm, draw);
-    vm->pos = pos;
+    ANM_VM moved = *vm;
+    moved.pos = Vec3_Add(vm->pos, vm->pos_offset);
+    Anm_DrawUnrotated(&moved, draw);
 }
 
 static void M_DrawStageClear(void)
 {
-    if (g_Gui.stage_clear.state == GUI_STAGE_CLEAR_NONE) {
+    if (g_Gui->stage_clear.state == GUI_STAGE_CLEAR_NONE) {
         return;
     }
     const GAME_MANAGER *const gm = &g_GameManager;
@@ -106,14 +114,14 @@ static void M_DrawStageClear(void)
     Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
     Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_POINT],
-        g_Gui.stage_clear.point_items * 50000);
+        g_Gui->stage_clear.point_items * 50000);
     cursor.y += 16.0f;
     Ascii_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
     Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_GRAZE], g_Gui.stage_clear.graze * 500);
+        cursor, g_Strings[STRING_CLEAR_GRAZE], g_Gui->stage_clear.graze * 500);
     cursor.y += 16.0f;
     Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_CHERRY], g_Gui.stage_clear.cherry * 10);
+        cursor, g_Strings[STRING_CLEAR_CHERRY], g_Gui->stage_clear.cherry * 10);
     if (Gui_StageClearCountsLivesAndBombs()) {
         cursor.y += 16.0f;
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
@@ -147,38 +155,38 @@ static void M_DrawStageClear(void)
     }
     Ascii_SetColor(COLOR_WHITE);
     Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_TOTAL], g_Gui.stage_clear.total);
+        cursor, g_Strings[STRING_CLEAR_TOTAL], g_Gui->stage_clear.total);
 }
 
 static void M_DrawMsg(void)
 {
-    if (g_Gui.msg.script < 0
+    if (g_Gui->msg.script < 0
         || (g_GameManager.run.stage == STAGE_6
-            && (g_Gui.msg.script == 1 || g_Gui.msg.script == 11))) {
+            && (g_Gui->msg.script == 1 || g_Gui->msg.script == 11))) {
         return;
     }
-    const float height = g_Gui.msg.timer.current < GUI_BOX_OPEN_FRAMES
-        ? Timer_AsFloat(&g_Gui.msg.timer) * 48.0f / 60.0f
+    const float height = g_Gui->msg.timer.current < GUI_BOX_OPEN_FRAMES
+        ? Timer_AsFloat(&g_Gui->msg.timer) * 48.0f / 60.0f
         : 48.0f;
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
     draw.interpolate = true;
-    Anm_DrawUnrotated(&g_Gui.msg.portraits[0], &draw);
+    Anm_DrawUnrotated(&g_Gui->msg.portraits[0], &draw);
     // Only the boss's portrait moves by its offset.
-    M_DrawOffset(&g_Gui.msg.portraits[1], &draw);
+    M_DrawOffset(&g_Gui->msg.portraits[1], &draw);
     const float x = g_GameManager.play_area.x;
     M_Gradient(
         x + 16.0f, 384.0f, x + 384.0f - 16.0f, 384.0f + height, 0.0f,
         COLOR_ARGB(0xd0, 0x00, 0x00, 0x00), COLOR_ARGB(0xd0, 0x00, 0x00, 0x00),
         COLOR_ARGB(0x90, 0x00, 0x00, 0x00), COLOR_ARGB(0x90, 0x00, 0x00, 0x00));
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
-        Anm_DrawUnrotated(&g_Gui.msg.lines[i], &draw);
+        Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
     // base_tsa's bosstitle_line_order binhacks render the two nameplate
     // lines (name and title) in the opposite order.
     const bool reversed = Translation_HasBaseTsa();
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(
-            &g_Gui.msg.nameplates[reversed ? GUI_MSG_LINE_COUNT - 1 - i : i],
+            &g_Gui->msg.nameplates[reversed ? GUI_MSG_LINE_COUNT - 1 - i : i],
             &draw);
     }
 }
@@ -211,13 +219,13 @@ static void M_DrawCount(
 // attempts.
 static void M_DrawSpellScore(const ANM_DRAW *const draw)
 {
-    ANM_VM *const digit = &g_Gui.banners.spell_score_digit;
+    ANM_VM *const digit = &m_Draw.spell_score_digit;
     int32_t score =
         g_Enemies->spell_card.bonus + g_Enemies->spell_card.graze_bonus;
     if (!g_Enemies->spell_card.capturable) {
         score = 0;
     }
-    digit->pos = g_Gui.banners.spell_score_bar.pos;
+    digit->pos = m_Draw.spell_score_bar.pos;
     digit->pos.x -= 40.0f;
     bool shown = false;
     for (int32_t divisor = 10000000; divisor > 0; divisor /= 10) {
@@ -246,28 +254,28 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
         COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
         COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
     };
-    const uint32_t alpha = g_Gui.hud.boss_bar_alpha << 24;
-    const float shown = g_Gui.hud.boss_health_shown;
+    const uint32_t alpha = m_Draw.boss_bar_alpha << 24;
+    const float shown = m_Draw.boss_health_shown;
     M_Bar(
         64.0f, 19.0f, shown * 320.0f + 64.0f, 23.0f, alpha | 0xffffffu,
         alpha | 0x202060u);
     for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
-        const float start = g_Gui.boss.sections[i].start;
-        const float end = g_Gui.boss.sections[i].end;
+        const float start = g_Gui->boss.sections[i].start;
+        const float end = g_Gui->boss.sections[i].end;
         // A section at start 0 is unused; one past the shown health is
         // not drawn.
         if (start == 0.0f || end >= shown) {
             continue;
         }
         const float top = shown < start ? shown : start;
-        const int32_t color = g_Gui.boss.sections[i].color;
+        const int32_t color = g_Gui->boss.sections[i].color;
         M_Bar(
             end * 320.0f + 64.0f, 19.0f, top * 320.0f + 64.0f, 23.0f,
             alpha | ((uint32_t)color & 0xffffffu),
             alpha | ((uint32_t)(color >> 2) & 0x3f3f3fu));
     }
-    Anm_DrawUnrotated(&g_Gui.hud.sprites[GUI_HUD_BOSS_BAR], draw);
-    const int32_t lives = g_Gui.boss.lives;
+    Anm_DrawUnrotated(&m_Draw.sprites[GUI_HUD_BOSS_BAR], draw);
+    const int32_t lives = g_Gui->boss.lives;
     const float shrink = lives <= 5 ? 2.0f : 1.0f;
     for (int32_t i = 0; i < lives; i++) {
         M_Bar(
@@ -275,7 +283,7 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
             (float)(i + 1) * 26.0f / (float)lives + 35.0f - shrink, 23.0f,
             alpha | (uint32_t)(0xffffff - i * 0xff / 9), alpha | 0x202020u);
     }
-    const int32_t seconds = g_Gui.boss.seconds;
+    const int32_t seconds = g_Gui->boss.seconds;
     const uint32_t timer_color = timer_colors
         [seconds >= 20       ? 0
              : seconds >= 10 ? 1
@@ -283,12 +291,12 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
                              : 3];
     Ascii_SetColor(alpha | timer_color);
     const int32_t shown_seconds = seconds > 99 ? 99 : seconds;
-    if (shown_seconds < 10 && g_Gui.hud.boss_seconds_drawn != seconds) {
+    if (shown_seconds < 10 && m_Draw.boss_seconds_drawn != seconds) {
         Sound_Queue(SOUND_TIMEOUT);
     }
     Ascii_AddFormat((VEC3) { 384.0f, 16.0f, 0.0f }, "%.2d", shown_seconds);
     Ascii_SetColor(COLOR_WHITE);
-    g_Gui.hud.boss_seconds_drawn = seconds;
+    m_Draw.boss_seconds_drawn = seconds;
 }
 
 static void M_DrawBanners(void)
@@ -297,50 +305,51 @@ static void M_DrawBanners(void)
     draw.interpolate = true;
     for (int32_t i = 0; i < GUI_TITLE_COUNT; i++) {
         draw.part = (uint32_t)i;
-        Anm_Draw(&g_Gui.banners.titles[i], &draw);
+        Anm_Draw(&g_Gui->banners.titles[i], &draw);
     }
     draw.part = 0;
-    if (g_Gui.banners.bomb_portrait.shown) {
-        Anm_DrawUnrotated(&g_Gui.banners.bomb_portrait, &draw);
-        Anm_DrawUnrotated(&g_Gui.banners.bomb_glow, &draw);
-        Anm_Draw(&g_Gui.banners.bomb_frame, &draw);
+    if (g_Gui->banners.bomb_portrait.shown) {
+        Anm_DrawUnrotated(&g_Gui->banners.bomb_portrait, &draw);
+        Anm_DrawUnrotated(&g_Gui->banners.bomb_glow, &draw);
+        Anm_Draw(&g_Gui->banners.bomb_frame, &draw);
     }
-    if (g_Gui.banners.spell_portrait.shown) {
-        M_DrawOffset(&g_Gui.banners.spell_portrait, &draw);
-        Anm_DrawUnrotated(&g_Gui.banners.spell_glow, &draw);
-        Anm_Draw(&g_Gui.banners.spell_frame, &draw);
+    if (g_Gui->banners.spell_portrait.shown) {
+        M_DrawOffset(&g_Gui->banners.spell_portrait, &draw);
+        Anm_DrawUnrotated(&g_Gui->banners.spell_glow, &draw);
+        Anm_Draw(&g_Gui->banners.spell_frame, &draw);
     }
-    if (g_Gui.banners.bomb_name.shown) {
-        g_Gui.banners.bomb_bar.pos = g_Gui.banners.bomb_name.pos;
-        Anm_DrawUnrotated(&g_Gui.banners.bomb_bar, &draw);
-        Anm_Draw(&g_Gui.banners.bomb_name, &draw);
+    if (g_Gui->banners.bomb_name.shown) {
+        m_Draw.bomb_bar.pos = g_Gui->banners.bomb_name.pos;
+        Anm_DrawUnrotated(&m_Draw.bomb_bar, &draw);
+        Anm_Draw(&g_Gui->banners.bomb_name, &draw);
     }
-    if (g_Gui.banners.spell_name.shown) {
-        g_Gui.banners.spell_bar.pos = g_Gui.banners.spell_name.pos;
-        Anm_DrawUnrotated(&g_Gui.banners.spell_bar, &draw);
-        Anm_Draw(&g_Gui.banners.spell_name, &draw);
-        Anm_DrawUnrotated(&g_Gui.banners.spell_score_bar, &draw);
+    if (g_Gui->banners.spell_name.shown) {
+        m_Draw.spell_bar.pos = g_Gui->banners.spell_name.pos;
+        Anm_DrawUnrotated(&m_Draw.spell_bar, &draw);
+        Anm_Draw(&g_Gui->banners.spell_name, &draw);
+        Anm_DrawUnrotated(&m_Draw.spell_score_bar, &draw);
         draw.interpolate = false;
         M_DrawSpellScore(&draw);
         draw.interpolate = true;
     }
-    if (g_Gui.loading.icon.sprite >= 0) {
-        Anm_DrawUnrotated(&g_Gui.loading.icon, &draw);
-        Anm_DrawUnrotated(&g_Gui.loading.snapshot, &draw);
-        if (g_Gui.loading.caption.sprite >= 0) {
-            g_Gui.loading.caption.pos = (VEC3) { 304.0f, 448.0f, 0.0f };
-            Anm_DrawUnrotated(&g_Gui.loading.caption, &draw);
+    if (g_Gui->loading.icon.sprite >= 0) {
+        Anm_DrawUnrotated(&g_Gui->loading.icon, &draw);
+        Anm_DrawUnrotated(&g_Gui->loading.snapshot, &draw);
+        if (g_Gui->loading.caption.sprite >= 0) {
+            ANM_VM caption = g_Gui->loading.caption;
+            caption.pos = (VEC3) { 304.0f, 448.0f, 0.0f };
+            Anm_DrawUnrotated(&caption, &draw);
         }
     }
-    if (g_Gui.loading.tiles_running != 0) {
+    if (m_Draw.tiles_running != 0) {
         for (int32_t i = 0; i < GUI_TILE_COUNT; i++) {
             draw.part = (uint32_t)i;
-            Anm_DrawProjected3D(&g_Gui.loading.tiles[i], &draw);
+            Anm_DrawProjected3D(&m_Draw.tiles[i], &draw);
         }
         draw.part = 0;
     }
-    if (g_Gui.msg.script < 0
-        && (int32_t)g_Gui.boss.present + (int32_t)g_Gui.hud.boss_bar > 0) {
+    if (g_Gui->msg.script < 0
+        && (int32_t)g_Gui->boss.present + (int32_t)m_Draw.boss_bar > 0) {
         M_DrawBossBar(&draw);
     }
 }
@@ -349,7 +358,7 @@ static void M_HudSprite(
     const int32_t index, const float x, const float y, const float z,
     ANM_DRAW *const draw)
 {
-    ANM_VM *const vm = &g_Gui.hud.sprites[index];
+    ANM_VM *const vm = &m_Draw.sprites[index];
     vm->pos = (VEC3) { x, y, z };
     Anm_DrawUnrotated(vm, draw);
     draw->part++;
@@ -396,10 +405,10 @@ static void M_DrawHud(void)
         M_HudSprite(M_FRAME_EDGE, x, 0.0f, M_FRAME_Z, &draw);
         M_HudSprite(M_FRAME_EDGE, x, 464.0f, M_FRAME_Z, &draw);
     }
-    Anm_DrawUnrotated(&g_Gui.hud.sprites[0], &draw);
-    Anm_Draw(&g_Gui.hud.sprites[1], &draw);
+    Anm_DrawUnrotated(&m_Draw.sprites[0], &draw);
+    Anm_Draw(&m_Draw.sprites[1], &draw);
     for (int32_t i = 2; i <= 8; i++) {
-        Anm_DrawUnrotated(&g_Gui.hud.sprites[i], &draw);
+        Anm_DrawUnrotated(&m_Draw.sprites[i], &draw);
     }
     static const float item_rows[] = { 96.0f, 112.0f, 144.0f, 160.0f, 176.0f };
     M_HudSprite(M_FRAME_EDGE, 496.0f, 48.0f, M_FRAME_Z, &draw);
@@ -474,11 +483,11 @@ static void M_DrawNarrow(
 
 static void M_DrawNotice(void)
 {
-    const GUI_POPUP *const notice = &g_Gui.popups.notice;
+    const GUI_POPUP *const notice = &g_Gui->popups.notice;
     if (!notice->shown) {
         return;
     }
-    switch (g_Gui.popups.notice_kind) {
+    switch (g_Gui->popups.notice_kind) {
     case GUI_NOTICE_FULL_POWER:
         Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
         M_DrawNoticeText(
@@ -513,34 +522,88 @@ static void M_DrawNotice(void)
 static void M_DrawPopups(void)
 {
     Ascii_SetInArena(true);
-    if (g_Gui.popups.bonus.shown) {
+    if (g_Gui->popups.bonus.shown) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         Ascii_AddFormat(
-            g_Gui.popups.bonus.pos, "BONUS %8d", g_Gui.popups.bonus.value);
+            g_Gui->popups.bonus.pos, "BONUS %8d", g_Gui->popups.bonus.value);
         Ascii_SetColor(COLOR_WHITE);
     }
     M_DrawNotice();
-    if (g_Gui.popups.spell_bonus.shown) {
-        GUI_POPUP *const popup = &g_Gui.popups.spell_bonus;
+    if (g_Gui->popups.spell_bonus.shown) {
+        const GUI_POPUP *const popup = &g_Gui->popups.spell_bonus;
+        VEC3 pos = pos;
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
-        popup->pos.x =
-            (384.0f - (float)strlen("Spell Card Bonus!") * 16.0f) / 2.0f
+        pos.x = (384.0f - (float)strlen("Spell Card Bonus!") * 16.0f) / 2.0f
             + 32.0f;
-        popup->pos.y = 80.0f;
+        pos.y = 80.0f;
         M_DrawNoticeText(
-            popup->pos, "Spell Card Bonus!",
-            g_Strings[STRING_SPELL_BONUS_NOTICE], 17.5f);
-        popup->pos.y += 16.0f;
+            pos, "Spell Card Bonus!", g_Strings[STRING_SPELL_BONUS_NOTICE],
+            17.5f);
+        pos.y += 16.0f;
         char buffer[32];
         snprintf(buffer, sizeof(buffer), "+%d", popup->value);
-        popup->pos.x = (384.0f - (float)strlen(buffer) * 32.0f) / 2.0f + 32.0f;
+        pos.x = (384.0f - (float)strlen(buffer) * 32.0f) / 2.0f + 32.0f;
         Ascii_SetScale(2.0f, 2.0f);
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        Ascii_AddString(popup->pos, buffer);
+        Ascii_AddString(pos, buffer);
         Ascii_SetScale(1.0f, 1.0f);
         Ascii_SetColor(COLOR_WHITE);
     }
     Ascii_SetInArena(false);
+}
+
+static void M_UpdateBossBar(void)
+{
+    ANM_VM *const bar = &m_Draw.sprites[GUI_HUD_BOSS_BAR];
+    if (g_Gui->boss.present) {
+        if (m_Draw.boss_bar == GUI_BOSS_BAR_HIDDEN) {
+            bar->pending_interrupt = 1;
+            m_Draw.boss_bar = GUI_BOSS_BAR_APPEARING;
+            m_Draw.boss_bar_alpha = 0;
+        } else {
+            if (bar->stopped) {
+                m_Draw.boss_bar = GUI_BOSS_BAR_SHOWN;
+            }
+            if (m_Draw.boss_bar_alpha < M_BOSS_BAR_ALPHA_RISE_END) {
+                m_Draw.boss_bar_alpha += M_BOSS_BAR_ALPHA_STEP;
+            } else {
+                m_Draw.boss_bar_alpha = M_BOSS_BAR_ALPHA_MAX;
+            }
+        }
+    } else if (m_Draw.boss_bar != GUI_BOSS_BAR_HIDDEN) {
+        if (m_Draw.boss_bar <= GUI_BOSS_BAR_SHOWN) {
+            bar->pending_interrupt = 2;
+            m_Draw.boss_bar = GUI_BOSS_BAR_LEAVING;
+        }
+        // From 0xff, the alpha passes 3 and wraps below 0.
+        if (m_Draw.boss_bar_alpha > 0) {
+            m_Draw.boss_bar_alpha -= M_BOSS_BAR_ALPHA_STEP;
+        } else {
+            m_Draw.boss_bar_alpha = 0;
+        }
+        // The bar still waits at the stop of its shown state until the
+        // interrupt runs, so a shown bar hides on the frame it leaves.
+        if (bar->stopped) {
+            m_Draw.boss_bar = GUI_BOSS_BAR_HIDDEN;
+            m_Draw.boss_health_shown = 0.0f;
+            m_Draw.boss_bar_alpha = 0;
+        }
+    }
+    if (m_Draw.boss_bar >= GUI_BOSS_BAR_SHOWN) {
+        const float health = g_Gui->boss.health;
+        float *const shown = &m_Draw.boss_health_shown;
+        if (health > *shown) {
+            *shown += M_BOSS_HEALTH_RISE;
+            if (health < *shown) {
+                *shown = health;
+            }
+        } else if (health < *shown) {
+            *shown -= M_BOSS_HEALTH_FALL;
+            if (health > *shown) {
+                *shown = health;
+            }
+        }
+    }
 }
 
 CHAIN_STATUS Gui_Draw(void)
@@ -568,4 +631,98 @@ RESULT Gui_RegisterDraw(void)
 void Gui_RemoveDraw(void)
 {
     Chain_Remove(&m_Elem);
+}
+
+void Gui_ResetDraw(void)
+{
+    memset(&m_Draw, 0, sizeof(m_Draw));
+}
+
+void Gui_StartHud(void)
+{
+    for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
+        Anm_StartScript(&m_Draw.sprites[i], i + M_FRONT_SCRIPT);
+    }
+}
+
+void Gui_StartStageBars(void)
+{
+    m_Draw.boss_bar = GUI_BOSS_BAR_HIDDEN;
+    m_Draw.boss_health_shown = 0.0f;
+    Anm_StartScript(&m_Draw.bomb_bar, 1);
+    Anm_StartScript(&m_Draw.spell_bar, 0);
+    Anm_StartScript(&m_Draw.spell_score_bar, 2);
+    Anm_StartScript(&m_Draw.spell_score_digit, 3);
+}
+
+void Gui_StepHud(void)
+{
+    if (g_Gui->msg.script < 0) {
+        M_UpdateBossBar();
+    }
+    Anm_StepVms(m_Draw.sprites, GUI_SPRITE_COUNT);
+}
+
+void Gui_StepBars(void)
+{
+    Anm_Step(&m_Draw.bomb_bar);
+    Anm_Step(&m_Draw.spell_bar);
+    Anm_Step(&m_Draw.spell_score_bar);
+}
+
+void Gui_ShowBombBar(void)
+{
+    m_Draw.bomb_bar.pending_interrupt = 1;
+}
+
+void Gui_EndBombBar(void)
+{
+    m_Draw.bomb_bar.pending_interrupt = 2;
+}
+
+void Gui_ShowSpellBars(void)
+{
+    m_Draw.spell_bar.pending_interrupt = 1;
+    m_Draw.spell_score_bar.pending_interrupt = 1;
+}
+
+void Gui_EndSpellBars(void)
+{
+    m_Draw.spell_bar.pending_interrupt = 2;
+    m_Draw.spell_score_bar.pending_interrupt = 2;
+}
+
+void Gui_StartTiles(void)
+{
+    for (int32_t y = 0; y < GUI_TILE_ROWS; y++) {
+        for (int32_t x = 0; x < GUI_TILE_COLUMNS; x++) {
+            ANM_VM *const tile = &m_Draw.tiles[y * GUI_TILE_COLUMNS + x];
+            Anm_StartScript(tile, ((y + x) & 1) + M_TILE_SCRIPT);
+            tile->int_vars[4] = y + x * 2;
+            tile->pos.x = (float)x * 32.0f - 0.5f + 16.0f;
+            tile->pos.y = (float)y * 32.0f - 0.5f + 16.0f;
+            tile->pos.z = 0.0f;
+            tile->uv_scroll_x = (float)x * 32.0f / 512.0f;
+            tile->uv_scroll_y = (float)y * 32.0f / 512.0f;
+        }
+    }
+    m_Draw.tiles_running = GUI_TILE_COUNT;
+}
+
+void Gui_StepTiles(void)
+{
+    if (m_Draw.tiles_running != 0) {
+        int32_t running = GUI_TILE_COUNT;
+        for (int32_t i = 0; i < GUI_TILE_COUNT; i++) {
+            if (Anm_Step(&m_Draw.tiles[i])) {
+                running--;
+            }
+        }
+        m_Draw.tiles_running = running;
+    }
+}
+
+void Gui_StopTiles(void)
+{
+    m_Draw.tiles_running = 0;
 }

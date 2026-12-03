@@ -414,7 +414,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         gm->mode.paused = 1;
         M_ResetPlayArea(gm);
         gm->mode.pause_requested = true;
-        if (gm->run.stage != STAGE_6 || g_Gui.frames >= 300) {
+        if (gm->run.stage != STAGE_6 || g_Gui->frames >= 300) {
             Sound_PauseMusic();
         }
         Sound_Queue(SOUND_PAUSE);

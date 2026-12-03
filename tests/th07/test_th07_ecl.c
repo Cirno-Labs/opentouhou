@@ -1549,13 +1549,13 @@ TEST(boss_slot_sets_the_boss_bar_and_its_marker)
     CHECK(g_Enemies->bosses[2] == &m_Enemy);
     CHECK(m_Enemy.flags.boss);
     CHECK_EQ_INT(m_Enemy.boss_index, 2);
-    CHECK(g_Gui.boss.present);
-    CHECK(g_Gui.boss.health == 1.0f);
+    CHECK(g_Gui->boss.present);
+    CHECK(g_Gui->boss.health == 1.0f);
     CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 1);
     M_Frames(1);
     CHECK(g_Enemies->bosses[2] == nullptr);
     CHECK(!m_Enemy.flags.boss);
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 2);
     M_TearDown();
 }
@@ -1574,7 +1574,7 @@ TEST(boss_slot_past_the_markers_keeps_them_and_the_bar)
     }
     M_Frames(1);
     CHECK(g_Enemies->bosses[5] == nullptr);
-    CHECK(g_Gui.boss.present);
+    CHECK(g_Gui->boss.present);
     M_TearDown();
 }
 
@@ -1586,20 +1586,20 @@ TEST(life_clears_the_bar_sections_of_boss_0)
     M_INSTR(0, 0, 139, 0, 1, 50, 150, 0xff);
     M_INSTR(0, 1, 110, 0, 100);
     M_Start();
-    g_Gui.boss.sections[3].end = 0.5f;
+    fake_GuiState.boss.sections[3].end = 0.5f;
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.life, 200);
     CHECK_EQ_INT(m_Enemy.max_life, 200);
-    CHECK(g_Gui.boss.sections[3].end == 0.5f);
-    CHECK(g_Gui.boss.sections[1].end == 0.25f);
-    CHECK(g_Gui.boss.sections[1].start == 0.75f);
-    CHECK_EQ_INT(g_Gui.boss.sections[1].color, 0xff);
+    CHECK(g_Gui->boss.sections[3].end == 0.5f);
+    CHECK(g_Gui->boss.sections[1].end == 0.25f);
+    CHECK(g_Gui->boss.sections[1].start == 0.75f);
+    CHECK_EQ_INT(g_Gui->boss.sections[1].color, 0xff);
     m_Enemy.flags.boss = true;
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.life, 100);
-    CHECK(g_Gui.boss.sections[1].end == 0.0f);
-    CHECK(g_Gui.boss.sections[1].start == 0.0f);
-    CHECK(g_Gui.boss.sections[3].end == 0.0f);
+    CHECK(g_Gui->boss.sections[1].end == 0.0f);
+    CHECK(g_Gui->boss.sections[1].start == 0.0f);
+    CHECK(g_Gui->boss.sections[3].end == 0.0f);
     M_TearDown();
 }
 
@@ -1611,7 +1611,7 @@ TEST(boss_lives_add_half_a_minute_of_progress)
     M_Start();
     g_GameManager.run.progress_frames = 10;
     M_Frames(1);
-    CHECK_EQ_INT(g_Gui.boss.lives, 3);
+    CHECK_EQ_INT(g_Gui->boss.lives, 3);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 1810);
     M_TearDown();
 }

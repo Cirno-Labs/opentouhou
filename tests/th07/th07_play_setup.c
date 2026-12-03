@@ -107,7 +107,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     g_GameManager.run.difficulty = 1;
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Item, 0, sizeof(fake_Item));

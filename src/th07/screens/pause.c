@@ -302,7 +302,7 @@ static void M_Resume(PAUSE_MENU *const menu)
         return;
     }
     M_ClosePause(menu);
-    if (g_GameManager.run.stage != STAGE_6 || g_Gui.frames >= 300) {
+    if (g_GameManager.run.stage != STAGE_6 || g_Gui->frames >= 300) {
         Sound_ResumeMusic();
     }
     PlayTime_Restart();

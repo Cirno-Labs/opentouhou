@@ -208,7 +208,7 @@ static void M_Setup(void)
     g_Settings.lives = 3;
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.shot_type.bombs = 3.0f;
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_EclFile, 0, sizeof(fake_EclFile));
@@ -651,7 +651,7 @@ TEST(stage_6_pauses_without_the_music_early)
     fake_Scene.requested = SCENE_NEXT_STAGE;
     g_GameManager.run.stage = 5;
     M_Start();
-    g_Gui.frames = 299;
+    fake_GuiState.frames = 299;
     g_Buttons.word = 0x8;
     Chain_RunCalc();
     CHECK_EQ_STR(m_Events, "Q");

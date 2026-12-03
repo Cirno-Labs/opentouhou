@@ -221,7 +221,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
     case ECL_TIMELINE_SPAWN_RANDOM_DEFAULT:
     case ECL_TIMELINE_SPAWN_RANDOM_MIRRORED:
     case ECL_TIMELINE_SPAWN_RANDOM_MIRRORED_DEFAULT:
-        if (!g_Gui.boss.present) {
+        if (!g_Gui->boss.present) {
             M_SpawnEntry(entry);
         }
         return false;
@@ -296,7 +296,7 @@ static void M_Despawn(ENEMY *const enemy)
         enemy->flags.shootable = false;
     }
     if (enemy->flags.boss && enemy->boss_index < 4) {
-        g_Gui.boss.present = false;
+        Gui_HideBoss();
     }
     if (enemy->orbits.count != 0) {
         Enemy_FadeOutOrbits(enemy);
@@ -331,8 +331,8 @@ static bool M_CheckLifeCallback(ENEMY *const enemy)
 static bool M_CheckTimeCallback(ENEMY *const enemy)
 {
     if (enemy->flags.boss && enemy->boss_index == 0) {
-        g_Gui.boss.seconds =
-            (enemy->callbacks.time - enemy->callbacks.timer.current) / 60;
+        Gui_ShowBossSeconds(
+            (enemy->callbacks.time - enemy->callbacks.timer.current) / 60);
     }
     if (enemy->callbacks.timer.current < enemy->callbacks.time) {
         return false;
@@ -612,7 +612,7 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
         enemy->life = 1;
         enemy->flags.takes_damage = false;
         enemy->flags.death = ENEMY_DEATH_REMOVE;
-        g_Gui.boss.present = false;
+        Gui_HideBoss();
         Replay_MarkEvent(REPLAY_EVENT_ENEMY_GONE);
         // Spawns the effect three times here, and once more below.
         if (enemy->death.effect >= 0) {
@@ -630,7 +630,7 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
             enemy->flags.active = false;
         }
         if (enemy->flags.boss) {
-            g_Gui.boss.present = false;
+            Gui_HideBoss();
             Enemy_FadeOutOrbits(enemy);
         }
         [[fallthrough]];
@@ -684,7 +684,7 @@ static void M_UpdateHitFlash(ENEMY *const enemy, const bool hit)
 static void M_UpdateBoss(const ENEMY *const enemy)
 {
     if (!Gui_IsMsgRunning() && enemy->boss_index == 0) {
-        g_Gui.boss.health = (float)enemy->life / (float)enemy->max_life;
+        Gui_ShowBossHealth((float)enemy->life / (float)enemy->max_life);
     }
     // The original also writes the markers of bosses 4 to 7, past its
     // four.
