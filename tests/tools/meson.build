@@ -2,7 +2,7 @@
 # build. They need neither a built program nor the network.
 foreach name : [
   'changelog', 'commit_msg', 'harness', 'header_spacing', 'include_paths', 'layers',
-  'module_exports', 'module_intro', 'othpatch_release', 'package_docs',
+  'meson_lists', 'module_exports', 'module_intro', 'othpatch_release', 'package_docs',
   'package_files', 'release_index', 'umbrella_includes', 'versioning',
 ]
   test(

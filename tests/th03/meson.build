@@ -102,7 +102,8 @@ test(
   'th03/archives',
   executable(
     'test_th03_archives',
-    'test_th03_archives.c', '../../src/shell/data.c',
+    'test_th03_archives.c',
+    '../../src/shell/data.c',
     implicit_include_directories: false,
     link_with: [test_lib, th03_lib, zip_builder_lib, hdi_builder_lib],
     dependencies: [pc98_dep, test_deps, sdl3],

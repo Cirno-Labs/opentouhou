@@ -76,7 +76,11 @@ th02_main_lib = static_library(
 )
 
 th02_sprites = [
-  'bombpart.bmp', 'pellet.bmp', 'pointnum.bmp', 'sparks.bmp', 'verdict.bmp',
+  'bombpart.bmp',
+  'pellet.bmp',
+  'pointnum.bmp',
+  'sparks.bmp',
+  'verdict.bmp',
 ]
 
 th02_sources = [files('entry.c')]
@@ -97,7 +101,10 @@ games += {
     'title_en': 'Touhou 02',
     'subtitle_en': 'the Story of Eastern Wonderland',
     'hdi': true,
-    'fonts': ['fonts/shnmk16.bdf', 'fonts/shnm8x16r.bdf'],
+    'fonts': [
+      'fonts/shnmk16.bdf',
+      'fonts/shnm8x16r.bdf',
+    ],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th02_sprites,
     'link_with': [th02_main_lib, th02_lib],

@@ -3,7 +3,11 @@
 # The variables in env point TEST_DIR and XDG_DATA_HOME to its directory
 # under tmp, named after dir or part, and TEST_FONT_DIR to the built-in
 # fonts.
-th07_data = ['th07_anm_builder.c', 'th07_data.c', '../gfx_recorder.c']
+th07_data = [
+  'th07_anm_builder.c',
+  'th07_data.c',
+  '../gfx_recorder.c',
+]
 th07_test_libs = [
   th07_lib, stg_chain_lib, stg_angle_lib, stg_timer_lib, stg_rng_lib, stg_pbg4_lib, stg_lzss_lib,
   stg_script_diff_lib, core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib,
@@ -11,15 +15,29 @@ th07_test_libs = [
   core_image_lib, test_fonts_lib,
 ]
 th07_gui_fakes = [
-  'fakes/bullet.c', 'fakes/enemy.c', 'fakes/item.c', 'fakes/player.c',
-  'fakes/player_shots.c', 'fakes/replay.c',
-  'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c', 'fakes/stage.c',
+  'fakes/bullet.c',
+  'fakes/enemy.c',
+  'fakes/item.c',
+  'fakes/player.c',
+  'fakes/player_shots.c',
+  'fakes/replay.c',
+  'fakes/saves.c',
+  'fakes/scene.c',
+  'fakes/screen_effect.c',
+  'fakes/stage.c',
 ]
 # The modules around the gameplay of th07_play_setup.c.
 th07_play_fakes = [
-  'fakes/ascii.c', 'fakes/gui.c', 'fakes/gui_draw.c', 'fakes/item.c',
-  'fakes/player.c', 'fakes/player_shots.c', 'fakes/replay.c',
-  'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c',
+  'fakes/ascii.c',
+  'fakes/gui.c',
+  'fakes/gui_draw.c',
+  'fakes/item.c',
+  'fakes/player.c',
+  'fakes/player_shots.c',
+  'fakes/replay.c',
+  'fakes/saves.c',
+  'fakes/scene.c',
+  'fakes/screen_effect.c',
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
@@ -29,7 +47,10 @@ play_time = files('../../src/th07/play_time.c')
 th07_tests = {
     'th07/buttons': {'deps': [test_deps]},
     'th07/gui': {
-      'sources': th07_data + th07_gui_fakes + ['th07_gui_setup.c', 'th07_msg_builder.c'],
+      'sources': th07_data + th07_gui_fakes + [
+        'th07_gui_setup.c',
+        'th07_msg_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     # The _ms tests run again against MS Gothic where $OPENTOUHOU_MSGOTHIC
@@ -49,7 +70,10 @@ th07_tests = {
       'dir': 'test_th07_text_image_ms',
     },
     'th07/gui_msg': {
-      'sources': th07_data + th07_gui_fakes + ['th07_gui_setup.c', 'th07_msg_builder.c'],
+      'sources': th07_data + th07_gui_fakes + [
+        'th07_gui_setup.c',
+        'th07_msg_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
@@ -76,7 +100,11 @@ th07_tests = {
         'replay_lzss_literals.c',
       ],
     },
-    'th07/game_manager': {'sources': ['fakes/gui.c', 'fakes/gui_draw.c', 'fakes/player.c']},
+    'th07/game_manager': {'sources': [
+      'fakes/gui.c',
+      'fakes/gui_draw.c',
+      'fakes/player.c',
+    ]},
     'th07/game_manager_chain': {
       'sources': [
         'fakes/ascii.c',
@@ -142,7 +170,10 @@ th07_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/sound': {
-      'sources': ['../audio_backend_fake.c', 'th07_data.c'],
+      'sources': [
+        '../audio_backend_fake.c',
+        'th07_data.c',
+      ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -199,7 +230,10 @@ th07_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/ecl': {
-      'sources': th07_data + th07_play_fakes + ['th07_ecl_builder.c', 'th07_play_setup.c'],
+      'sources': th07_data + th07_play_fakes + [
+        'th07_ecl_builder.c',
+        'th07_play_setup.c',
+      ],
       'env': ['TEST_DIR'],
     },
     'th07/ecl_patterns': {
@@ -236,7 +270,12 @@ th07_tests = {
       ],
       'env': ['TEST_DIR'],
     },
-    'th07/player_shots': {'sources': ['../gfx_recorder.c', 'fakes/effect.c', 'fakes/gui.c', 'fakes/gui_draw.c']},
+    'th07/player_shots': {'sources': [
+      '../gfx_recorder.c',
+      'fakes/effect.c',
+      'fakes/gui.c',
+      'fakes/gui_draw.c',
+    ]},
 }
 foreach name, t : th07_tests
   part = t.get('part', name.replace('/', '_'))

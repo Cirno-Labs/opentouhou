@@ -67,7 +67,9 @@ endif
 test(
   'replay/th03/dosbox_port',
   executable(
-    'test_th03_dosbox_port', 'test_th03_dosbox_port.c', '../../replay/th03/dosbox_port.c',
+    'test_th03_dosbox_port',
+    'test_th03_dosbox_port.c',
+    '../../replay/th03/dosbox_port.c',
     implicit_include_directories: false,
     link_with: [test_lib, th03_lib, th03_harness_lib, harness_lib],
     dependencies: [pc98_dep, test_deps, sdl3],

@@ -41,6 +41,7 @@ CHECKS = [
     ("check_md_wrap", r"\.(md|txt)$", r"^src/shell/builtin/fonts/"),
     ("check_md_underline", r"\.(md|txt)$", r"^src/shell/builtin/fonts/"),
     ("check_list_marker", r"\.(md|txt)$", r"^src/shell/builtin/fonts/"),
+    ("check_meson_lists", r"(^|/)meson\.build$", None),
 ]
 
 
