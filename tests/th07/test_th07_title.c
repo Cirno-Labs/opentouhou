@@ -233,7 +233,7 @@ static void M_Teardown(void)
 static void M_Tick(const BUTTONS_SAMPLE input)
 {
     Sound_Reset();
-    g_Input = input;
+    Buttons_Latch(&input);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();

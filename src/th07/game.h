@@ -20,8 +20,6 @@ typedef struct {
 
 // 1 for full speed, less while ECL slows the game.
 extern float g_GameSpeed;
-// The input used by the update chain.
-extern BUTTONS_SAMPLE g_Input;
 
 RESULT Game_Init(void);
 
