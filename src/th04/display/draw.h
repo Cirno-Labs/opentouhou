@@ -57,6 +57,12 @@ void Draw_Mask(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t color);
 
+// Draws a top-down 32 by 32 one-bit cel, flooring X to bytes. Requires
+// top 0..399. Rolls rows at 400 and retains horizontal carry into the
+// next row, hidden tail or plane aliases. Uses the low four color bits.
+void Draw_DissolveMask(
+    const uint8_t bytes[128], int16_t left, int16_t top, uint8_t color);
+
 // Paints one shifted color plane as a GRCG mask, retaining hidden-tail writes.
 void Draw_SpritePlane(
     const SPRITE_BANK *bank, uint16_t image, uint8_t plane, int16_t left,
