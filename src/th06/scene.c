@@ -12,10 +12,10 @@ static SCENE m_Current;
 static SCENE m_Requested;
 static CHAIN_ELEM m_Elem;
 
-static CHAIN_STATUS M_GoToTitle(const int32_t mode)
+static CHAIN_STATUS M_GoToTitle(const TITLE_MODE mode)
 {
     m_Requested = SCENE_TITLE;
-    return IS_OK(TitleScene_SetUp(mode)) ? CHAIN_CONTINUE : CHAIN_QUIT;
+    return IS_OK(Title_SetUp(mode)) ? CHAIN_CONTINUE : CHAIN_QUIT;
 }
 
 // Mirrors App::OnUpdate's switch on the current scene and the one
@@ -24,7 +24,7 @@ static CHAIN_STATUS M_Switch(void)
 {
     switch (m_Current) {
     case SCENE_BOOT:
-        return M_GoToTitle(0);
+        return M_GoToTitle(TITLE_MENU);
 
     case SCENE_TITLE:
         switch (m_Requested) {
@@ -51,7 +51,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_QUIT:
             return CHAIN_QUIT;
         case SCENE_TITLE:
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         default:
             return CHAIN_CONTINUE;
         }
@@ -63,7 +63,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_TITLE:
             GameManager_Remove();
             Replay_Discard();
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         case SCENE_GAME_RESULT:
             GameManager_Remove();
             return IS_OK(Scores_Register(SCORES_ENTRY)) ? CHAIN_CONTINUE
@@ -76,7 +76,7 @@ static CHAIN_STATUS M_Switch(void)
             if (m_Requested == SCENE_TITLE) {
                 GameManager_Remove();
                 Replay_Discard();
-                return M_GoToTitle(0);
+                return M_GoToTitle(TITLE_MENU);
             }
             m_Requested = SCENE_GAMEPLAY;
             return CHAIN_CONTINUE;
@@ -84,7 +84,8 @@ static CHAIN_STATUS M_Switch(void)
             GameManager_Remove();
             Replay_Discard();
             m_Requested = SCENE_TITLE;
-            return IS_OK(TitleScene_SetUp(1)) ? CHAIN_CONTINUE : CHAIN_QUIT;
+            return IS_OK(Title_SetUp(TITLE_REPLAY_MENU)) ? CHAIN_CONTINUE
+                                                         : CHAIN_QUIT;
         case SCENE_ENDING:
             GameManager_Remove();
             return IS_OK(Ending_Register()) ? CHAIN_CONTINUE : CHAIN_QUIT;
@@ -99,7 +100,7 @@ static CHAIN_STATUS M_Switch(void)
             return CHAIN_QUIT;
         case SCENE_TITLE:
             Replay_Discard();
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         default:
             return CHAIN_CONTINUE;
         }
@@ -109,7 +110,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_QUIT:
             return CHAIN_QUIT;
         case SCENE_TITLE:
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         default:
             return CHAIN_CONTINUE;
         }
@@ -119,7 +120,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_QUIT:
             return CHAIN_QUIT;
         case SCENE_TITLE:
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         case SCENE_GAME_RESULT:
             return IS_OK(Scores_Register(SCORES_ENTRY)) ? CHAIN_CONTINUE
                                                         : CHAIN_QUIT;

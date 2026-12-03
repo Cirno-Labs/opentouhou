@@ -19,15 +19,15 @@ static CHAIN_STATUS M_Status(const RESULT result)
     return IS_OK(result) ? CHAIN_CONTINUE : CHAIN_QUIT;
 }
 
-static CHAIN_STATUS M_GoToTitle(const int32_t mode)
+static CHAIN_STATUS M_GoToTitle(const TITLE_MODE mode)
 {
     m_Requested = SCENE_TITLE;
-    return M_Status(TitleScene_SetUp(mode));
+    return M_Status(Title_SetUp(mode));
 }
 
 // The original passes through boot on the way to the title, so the
 // replay sees that request.
-static CHAIN_STATUS M_DiscardToTitle(const int32_t mode)
+static CHAIN_STATUS M_DiscardToTitle(const TITLE_MODE mode)
 {
     m_Requested = SCENE_BOOT;
     Replay_Discard();
@@ -50,7 +50,7 @@ static CHAIN_STATUS M_FromGameplay(void)
         return CHAIN_QUIT;
     case SCENE_TITLE:
         GameManager_Remove();
-        return M_DiscardToTitle(0);
+        return M_DiscardToTitle(TITLE_MENU);
     case SCENE_GAME_RESULT:
         GameManager_Remove();
         return M_Status(Scores_Register(SCORES_ENTRY));
@@ -69,7 +69,7 @@ static CHAIN_STATUS M_FromGameplay(void)
         return M_ReregisterGameplay();
     case SCENE_REPLAY_END:
         GameManager_Remove();
-        return M_DiscardToTitle(1);
+        return M_DiscardToTitle(TITLE_REPLAY_MENU);
     case SCENE_ENDING:
         g_GameManager.records.play_stats.counts[g_GameManager.run.difficulty]
             .clears++;
@@ -84,7 +84,7 @@ static CHAIN_STATUS M_Switch(void)
 {
     switch (m_Current) {
     case SCENE_BOOT:
-        return M_GoToTitle(0);
+        return M_GoToTitle(TITLE_MENU);
 
     case SCENE_TITLE:
         switch (m_Requested) {
@@ -111,7 +111,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_QUIT:
             return CHAIN_QUIT;
         case SCENE_TITLE:
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         default:
             return CHAIN_CONTINUE;
         }
@@ -125,7 +125,7 @@ static CHAIN_STATUS M_Switch(void)
             Replay_Discard();
             return CHAIN_QUIT;
         case SCENE_TITLE:
-            return M_DiscardToTitle(0);
+            return M_DiscardToTitle(TITLE_MENU);
         default:
             return CHAIN_CONTINUE;
         }
@@ -135,7 +135,7 @@ static CHAIN_STATUS M_Switch(void)
         case SCENE_QUIT:
             return CHAIN_QUIT;
         case SCENE_TITLE:
-            return M_GoToTitle(0);
+            return M_GoToTitle(TITLE_MENU);
         case SCENE_GAME_RESULT:
             return M_Status(Scores_Register(SCORES_ENTRY));
         default:

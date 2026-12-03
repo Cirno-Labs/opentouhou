@@ -172,7 +172,7 @@ static BULLET_SHOOTER M_Shooter(
     const int16_t type, const float angle, const float speed)
 {
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     shooter.type = type;
     shooter.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     shooter.angle1 = angle;
@@ -768,7 +768,7 @@ static BULLET *M_FireCommands(
     BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 2.0f);
     shooter.bullet_sound = M_SOUND;
     for (int32_t i = 0; i < count; i++) {
-        BulletShooter_SetCommand(&shooter, i, commands[i]);
+        Bullet_SetShooterCommand(&shooter, i, commands[i]);
     }
     return M_Fire(&shooter);
 }
@@ -810,7 +810,7 @@ TEST(a_command_without_its_flag_is_skipped_and_a_zero_flag_ends_them)
     M_Setup("skipped");
     BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 2.0f);
     shooter.commands[0] = (BULLET_COMMAND) { .flag = BULLET_FLAG_CURVE };
-    BulletShooter_SetCommand(
+    Bullet_SetShooterCommand(
         &shooter, 1, (BULLET_COMMAND) { .flag = BULLET_FLAG_START_FAST });
     BULLET *bullet = M_Fire(&shooter);
     CHECK_EQ_INT(bullet->running, BULLET_FLAG_START_FAST);
@@ -829,13 +829,13 @@ TEST(stay_outside_skips_the_play_area_test_and_starts_the_next_command)
         BULLET_SHOOTER shooter = M_Shooter(1, MATH_PI, 1.0f);
         shooter.pos.x = -100.0f;
         if (stay != 0) {
-            BulletShooter_SetCommand(
+            Bullet_SetShooterCommand(
                 &shooter, 0,
                 (BULLET_COMMAND) {
                     .flag = BULLET_FLAG_STAY_OUTSIDE,
                     .frames = 3,
                 });
-            BulletShooter_SetCommand(
+            Bullet_SetShooterCommand(
                 &shooter, 1,
                 (BULLET_COMMAND) { .flag = BULLET_FLAG_START_FAST });
         }
@@ -1040,7 +1040,7 @@ static BULLET *M_FireBounce(
     BULLET_SHOOTER shooter = M_Shooter(1, angle, 5.0f);
     shooter.pos = pos;
     shooter.bullet_sound = M_SOUND;
-    BulletShooter_SetCommand(
+    Bullet_SetShooterCommand(
         &shooter, 0,
         (BULLET_COMMAND) { .args = { 3.0f }, .frames = max, .flag = flag });
     return M_Fire(&shooter);
@@ -1091,7 +1091,7 @@ TEST(a_turning_bullet_is_freed_after_0x80_frames_outside)
     M_Setup("outside");
     BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
     shooter.pos.x = -100.0f;
-    BulletShooter_SetCommand(
+    Bullet_SetShooterCommand(
         &shooter, 0,
         (BULLET_COMMAND) {
             .args = { 0.0f, 0.0f },
@@ -1792,7 +1792,7 @@ TEST(a_bullet_fired_in_the_clear_frames_fades_after_its_commands)
     Bullet_ClearAll();
     BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 0.0f);
     shooter.flags = BULLET_FLAG_SPAWN_1;
-    BulletShooter_SetCommand(
+    Bullet_SetShooterCommand(
         &shooter, 0, (BULLET_COMMAND) { .flag = BULLET_FLAG_START_FAST });
     const BULLET *bullet = M_Fire(&shooter);
     CHECK(bullet->state == BULLET_FADING);
@@ -1886,7 +1886,7 @@ TEST(stop_all_stops_every_bullet_in_color_0_and_keeps_its_behaviors)
     M_Setup("stop_all");
     BULLET_SHOOTER shooter = M_Shooter(1, 0.5f, 2.0f);
     shooter.color = 3;
-    BulletShooter_SetCommand(
+    Bullet_SetShooterCommand(
         &shooter, 0,
         (BULLET_COMMAND) {
             .args = { 0.0f, 0.25f },
@@ -1908,7 +1908,7 @@ TEST(the_setters_add_the_flag_and_a_bullet_starts_its_commands_over)
 {
     M_Setup("setters");
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     CHECK_EQ_INT(shooter.bullet_sound, -1);
     CHECK_EQ_INT(shooter.type, 0);
     const BULLET_COMMAND command = {
@@ -1919,7 +1919,7 @@ TEST(the_setters_add_the_flag_and_a_bullet_starts_its_commands_over)
         .concurrent = true,
     };
     shooter.flags = BULLET_FLAG_SOUND;
-    BulletShooter_SetCommand(&shooter, 4, command);
+    Bullet_SetShooterCommand(&shooter, 4, command);
     CHECK_EQ_INT(shooter.flags, BULLET_FLAG_SOUND | BULLET_FLAG_TURN_TO);
     CHECK(shooter.commands[4].args[1] == 2.0f);
     CHECK_EQ_INT(shooter.commands[4].count, 4);

@@ -7,8 +7,8 @@
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/files.h"
+#include "th06/game_time.h"
 #include "th06/strings.h"
-#include "th06/time.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"

@@ -11,7 +11,7 @@
 
 static bool M_Idle(void *const context)
 {
-    return Scene_Get() == SCENE_TITLE && TitleScene_IsIdle();
+    return Scene_Get() == SCENE_TITLE && Title_IsIdle();
 }
 
 static void M_Seed(void *const context)

@@ -157,7 +157,7 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
         break;
     }
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &g_Bullets.bullets[i];
         if (!M_IsLive(bullet) || bullet->sprites.flying.sprite_data == nullptr
@@ -179,7 +179,7 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
         shooter.rows = 1;
         shooter.flags = BULLET_FLAG_SPAWN_1;
         shooter.aim = BULLET_AIM_RANDOM_ANGLE;
-        BulletShooter_SetCommand(
+        Bullet_SetShooterCommand(
             &shooter, 0,
             (BULLET_COMMAND) {
                 .args = { Rng_F32InRange(&g_Rng, 0.005f) + 0.013f,
@@ -219,7 +219,7 @@ static void M_CopyBossCircle(ENEMY *const enemy, const int32_t arg)
 static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     const bool lunatic = M_Difficulty() == 3;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &g_Bullets.bullets[i];
@@ -244,7 +244,7 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
         }
         shooter.rows = 1;
         shooter.flags = BULLET_FLAG_SPAWN_1;
-        BulletShooter_SetCommand(
+        Bullet_SetShooterCommand(
             &shooter, 0,
             (BULLET_COMMAND) { .frames = 130,
                                .flag = BULLET_FLAG_STAY_OUTSIDE });
@@ -485,7 +485,7 @@ static void M_Burst(
         shooter->flags =
             alternate_spawn && (j & 1) != 0 ? BULLET_FLAG_SPAWN_1 : 0;
         shooter->aim = BULLET_AIM_FAN;
-        BulletShooter_SetCommand(
+        Bullet_SetShooterCommand(
             shooter, 0,
             (BULLET_COMMAND) {
                 .args = { Rng_F32(&g_Rng) * 0.008f + 0.01f, 0.0f },
@@ -499,7 +499,7 @@ static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
 {
     static const int16_t colors[3] = { 2, 2, 1 };
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     ScreenEffect_Flash(8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
     const int32_t difficulty = M_Difficulty();
     const int32_t count = difficulty == 0 ? 10
@@ -573,7 +573,7 @@ static bool M_IsUnturnedSprite(const BULLET *const bullet)
 static void M_FireBackFromUnturned(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         const BULLET *const bullet = &g_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE || bullet->pattern_state != 0
@@ -639,7 +639,7 @@ static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
 {
     static const int16_t colors[3] = { 4, 4, 2 };
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     const float reach = M_Difficulty() == 2 ? 128.0f : 180.0f;
     ScreenEffect_Flash(8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -663,7 +663,7 @@ static void M_FireFromTall(
     const int16_t columns, const int32_t turn_frames, const float turn_speed)
 {
     BULLET_SHOOTER shooter;
-    BulletShooter_Init(&shooter);
+    Bullet_ResetShooter(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         const BULLET *const bullet = &g_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE
@@ -685,7 +685,7 @@ static void M_FireFromTall(
         shooter.aim = BULLET_AIM_RING;
         shooter.bullet_sound = 0x19;
         if (variant != 0) {
-            BulletShooter_SetCommand(
+            Bullet_SetShooterCommand(
                 &shooter, 0,
                 (BULLET_COMMAND) { .args = { 0.0f, turn_speed },
                                    .frames = turn_frames,

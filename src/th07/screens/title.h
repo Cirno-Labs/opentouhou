@@ -32,6 +32,12 @@
 
 extern const char *const g_DemoReplayPaths[TITLE_DEMO_COUNT];
 
+// Names the screen that the title opens.
+typedef enum {
+    TITLE_MENU,
+    TITLE_REPLAY_MENU,
+} TITLE_MODE;
+
 // Adds the title at calc priority 3 and draw priority 0. The title opens
 // the replay menu after a replay, and the title menu otherwise; mode is
 // unused, as in the original.
@@ -39,21 +45,21 @@ extern const char *const g_DemoReplayPaths[TITLE_DEMO_COUNT];
 // The replay menu asks for a scan of the replay directory
 // (th07/saves.h) as it opens, which runs after that tick.
 // The menu shows the files of the previous scan until then.
-RESULT TitleScene_SetUp(int32_t mode);
+RESULT Title_SetUp(TITLE_MODE mode);
 
 // Sets g_GameManager up to play the replay at path from stage, from 0 for
 // stage 1, as the replay menu does, and requests SCENE_GAMEPLAY. A
 // Phantasm replay always starts at stage 8. playback is the replay menu's
 // choice: 0 normal, 1 slow, 2 fast. Reports failure when path does not fit
 // g_GameManager.
-RESULT TitleScene_SetUpReplay(
+RESULT Title_SetUpReplay(
     const REPLAY_SUMMARY *summary, const char *path, int32_t stage,
     int32_t playback);
 
 // Returns whether the title rests at the title menu, ready for input, or
 // at the replay menu.
-bool TitleScene_IsIdle(void);
+bool Title_IsIdle(void);
 
 // Removes the title, as leaving it for a scene does. Does nothing while the
 // title is not added.
-void TitleScene_Remove(void);
+void Title_Remove(void);

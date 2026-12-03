@@ -3,9 +3,9 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/time.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
