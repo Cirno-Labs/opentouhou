@@ -52,8 +52,8 @@ th07_tests = {
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
     'th07/saves': {'sources': ['replay_lzss_literals.c'], 'env': ['TEST_DIR']},
-    'th07/screens/result': {
-      'part': 'th07_result_screen',
+    'th07/screens/scores': {
+      'part': 'th07_scores',
       'sources': th07_data + ['fakes/play_time.c'],
       'env': ['TEST_DIR'],
     },
