@@ -36,7 +36,7 @@
 // the files of the screen it opens.
 //
 // Opening the replay menu asks for a scan of the replay directory
-// (th06/screens/result/saves.h), which runs after that tick. From the title
+// (th06/saves.h), which runs after that tick. From the title
 // menu, the list first shows at the 60th calc after the choice, with the
 // scanned files. Opened after a replay, the list shows at the first calc
 // with the files of the previous scan, and the scanned files from the

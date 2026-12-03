@@ -8,9 +8,8 @@
 #include "th06/buttons.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/result.h"
-#include "th06/screens/result/private.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 
@@ -73,7 +72,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     Sound_Reset();
     fake_GameManager = (FAKE_GAME_MANAGER) {};
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
@@ -82,7 +81,7 @@ static void M_Setup(const char *const case_name)
 static void M_Teardown(void)
 {
     Game_Shutdown();
-    ResultScreen_CloseSaves();
+    Saves_Free();
     GfxRecorder_Stop();
     Th06Data_Unmount();
     Sound_Reset();
@@ -200,17 +199,17 @@ TEST(a_switch_clears_the_buttons)
 TEST(a_tick_counts_the_measured_tick_rate)
 {
     M_Setup("tick_rate");
-    ResultScreen_ResetFrames();
+    Saves_ResetFrames();
     g_GameManager.mode.playing = true;
     M_Tick(&m_NoInput);
-    CHECK(ResultSaves_GetClock()->expected_frames == 0.0f);
+    CHECK(Saves_GetClock()->expected_frames == 0.0f);
     g_FakeShell.tick_rate_measured = true;
     g_FakeShell.tick_rate = 45.0f;
     M_Tick(&m_NoInput);
     CHECK(!g_FakeShell.tick_rate_measured);
-    CHECK(ResultSaves_GetClock()->expected_frames == 60.0f);
-    CHECK(ResultSaves_GetClock()->achieved_frames == 48.0f);
+    CHECK(Saves_GetClock()->expected_frames == 60.0f);
+    CHECK(Saves_GetClock()->achieved_frames == 48.0f);
     g_GameManager.mode.playing = false;
-    ResultScreen_ResetFrames();
+    Saves_ResetFrames();
     M_Teardown();
 }

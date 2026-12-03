@@ -6,8 +6,8 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/replay.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/result.h"
 #include "th06/screens/title.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
@@ -34,7 +34,7 @@ static void M_SetDate(void)
     if (local != nullptr) {
         strftime(date, sizeof(date), "%m/%d/%y", local);
     }
-    ResultScreen_SetDate(date);
+    Saves_SetDate(date);
 }
 
 // Keeps the demo replay of the title for playback, as the saves keep the
@@ -59,12 +59,12 @@ static RESULT M_Init(void)
     Translation_Init(Shell_GetPatches(), &g_TranslationGame);
     if (Patch_ChangesGameplay(Shell_GetPatches())) {
         LOG_INFO("The patches change gameplay, so replays are not saved");
-        ResultScreen_RefuseReplays(true);
+        Saves_RefuseReplays(true);
     }
     MUST(Anm_InitText(Translation_GetFont()));
     Note_Init(Shell_GetPatches());
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     Result_Log(M_KeepDemo(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
     MUST(Game_Init());
@@ -88,8 +88,8 @@ static bool M_Tick(const void *const input)
         Anm_ReleaseSurface(0);
     }
     const bool running = Game_Tick(input);
-    Result_Log(ResultScreen_WriteSaves(), LOG_LEVEL_WARNING);
-    ResultScreen_ScanReplays();
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_ScanReplays();
     Sound_Update();
     return running;
 }
@@ -100,8 +100,8 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
-    Result_Log(ResultScreen_WriteSaves(), LOG_LEVEL_WARNING);
-    ResultScreen_CloseSaves();
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_Free();
     ReplayFiles_Clear();
     Sound_Shutdown();
     Note_Shutdown();

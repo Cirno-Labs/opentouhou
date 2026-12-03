@@ -9,9 +9,9 @@
 #include "th06/gui.h"
 #include "th06/player.h"
 #include "th06/replay.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
-#include "th06/screens/result.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 
@@ -157,7 +157,7 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     return m_ReplayFailed ? FAIL("test replay failure") : OK;
 }
 
-void ResultScreen_LoadGameRecords(
+void Saves_LoadGameRecords(
     uint32_t *const high_score, SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT],
     CLEAR_RECORD clears[SCORE_SHOT_COUNT],
     PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
@@ -176,7 +176,7 @@ void ResultScreen_LoadGameRecords(
     practice[shot][g_GameManager.run.stage][difficulty].score = 555;
 }
 
-void ResultScreen_ResetFrames(void)
+void Saves_ResetFrames(void)
 {
     m_FrameResets++;
 }

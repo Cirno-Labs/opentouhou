@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th06/anm/draw.h"
-#include "th06/screens/result/types.h"
+#include "th06/saves.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"

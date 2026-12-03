@@ -14,9 +14,9 @@
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/replay.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screens/result.h"
-#include "th06/screens/result/private.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -92,7 +92,7 @@ static void M_Start(void)
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
     GameManager_Create(&g_GameManager);
-    ResultScreen_OpenSaves();
+    Saves_Load();
     Rng_SetSeed(&g_Rng, 0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
@@ -114,7 +114,7 @@ static void M_Teardown(void)
     Chain_Release();
     Replay_Discard();
     Ascii_Initialize();
-    ResultScreen_CloseSaves();
+    Saves_Free();
     Anm_Shutdown();
     GfxRecorder_Stop();
     Th06Data_Unmount();
@@ -172,8 +172,7 @@ static void M_LoadSaved(
     SCORE_LIST *const list, const int32_t shot, const int32_t difficulty)
 {
     *list = (SCORE_LIST) {};
-    ScoreFile_LoadHighScores(
-        ResultSaves_GetScoreFile(), list, shot, difficulty);
+    Saves_LoadHighScores(Saves_GetScoreFile(), list, shot, difficulty);
 }
 
 static void M_StartGame(const uint32_t score)
@@ -185,8 +184,8 @@ static void M_StartGame(const uint32_t score)
     g_GameManager.score.value = score;
     g_GameManager.score.shown = score;
     const SCORE_FILE empty = {};
-    ScoreFile_LoadClears(&empty, g_GameManager.records.clears);
-    ScoreFile_LoadPractice(&empty, g_GameManager.records.practice);
+    Saves_LoadClears(&empty, g_GameManager.records.clears);
+    Saves_LoadPractice(&empty, g_GameManager.records.practice);
 }
 
 // Waits through the statistics and leaves from the replay prompt.
@@ -209,7 +208,7 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     g_GameManager.run.difficulty = 1;
     g_GameManager.score.value = 777;
     const SCORE_FILE empty = {};
-    ScoreFile_LoadPractice(&empty, g_GameManager.records.practice);
+    Saves_LoadPractice(&empty, g_GameManager.records.practice);
     g_GameManager.records.practice[2][2][1].score = 500;
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     CHECK(Anm_GetScript(0x100) == nullptr);
@@ -219,7 +218,7 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     PRACTICE_RECORD practice[4][6][4];
-    ScoreFile_LoadPractice(ResultSaves_GetScoreFile(), practice);
+    Saves_LoadPractice(Saves_GetScoreFile(), practice);
     CHECK_EQ_INT(practice[2][2][1].score, 777);
     M_Teardown();
 }
@@ -244,7 +243,7 @@ TEST(the_browser_loads_the_records_and_a_game_keeps_its_own)
     CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 7);
     Chain_Release();
     Chain_Init();
-    ResultScreen_OpenSaves();
+    Saves_Load();
     CHECK(Result_Log(ResultScreen_Register(0), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 1);
     M_Teardown();
@@ -357,7 +356,7 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(!ResultSaves_GetSlot(0)->valid);
+    CHECK(!Saves_GetSlot(0)->valid);
     M_Teardown();
 }
 
@@ -365,7 +364,7 @@ TEST(a_refused_game_cannot_save_its_replay)
 {
     M_Setup("refused");
     M_StartGame(5000000);
-    ResultScreen_RefuseReplays(true);
+    Saves_RefuseReplays(true);
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .menu = true });
@@ -376,8 +375,8 @@ TEST(a_refused_game_cannot_save_its_replay)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(!ResultSaves_GetSlot(0)->valid);
-    ResultScreen_RefuseReplays(false);
+    CHECK(!Saves_GetSlot(0)->valid);
+    Saves_RefuseReplays(false);
     M_Teardown();
 }
 
@@ -388,7 +387,7 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     g_GameManager.run.stage = 1;
     g_GameManager.player.lives = 5;
     CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
-    ResultScreen_SetDate("12/24/26");
+    Saves_SetDate("12/24/26");
     CHECK(Result_Log(ResultScreen_Register(1), LOG_LEVEL_ERROR));
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -412,7 +411,7 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
-    const SAVED_REPLAY *const slot = ResultSaves_GetSlot(1);
+    const SAVED_REPLAY *const slot = Saves_GetSlot(1);
     CHECK(slot->valid);
     CHECK(memcmp(slot->name, "A       ", 9) == 0);
     CHECK_EQ_STR(slot->summary.date, "12/24/26");

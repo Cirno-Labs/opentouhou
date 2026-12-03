@@ -9,7 +9,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
-#include "th06/screens/result.h"
+#include "th06/saves.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 
@@ -735,7 +735,7 @@ static void M_StartSpellCard(ENEMY *const enemy, const M_INSTR *const instr)
     enemy->shots.rank_rows_low = 0;
     enemy->shots.rank_rows_high = 0;
     if (!g_GameManager.mode.in_replay) {
-        ResultScreen_AddSpellCardAttempt(
+        Saves_AddSpellCardAttempt(
             g_Enemies.spell_card.index, instr->text,
             g_Enemies.spell_card.bonus);
     }
@@ -753,7 +753,7 @@ static void M_EndSpellCard(void)
                 Gui_ShowSpellCardBonus(bonus);
                 g_GameManager.score.value += (uint32_t)bonus;
                 if (!g_GameManager.mode.in_replay) {
-                    ResultScreen_AddSpellCardCapture(
+                    Saves_AddSpellCardCapture(
                         g_Enemies.spell_card.index,
                         g_GameManager.run.character * 2
                             + g_GameManager.run.shot_type);

@@ -9,9 +9,9 @@
 #include "th06/gui.h"
 #include "th06/player.h"
 #include "th06/replay.h"
+#include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
-#include "th06/screens/result.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 
@@ -95,7 +95,7 @@ static void M_NewGame(void)
     for (uint16_t i = 0; i < M_SPELL_CARD_COUNT; i++) {
         M_InitSpellCard(&gm->records.spell_cards[i], i);
     }
-    ResultScreen_LoadGameRecords(
+    Saves_LoadGameRecords(
         &gm->score.high, gm->records.spell_cards, gm->records.clears,
         gm->records.practice, gm->run.character * 2 + gm->run.shot_type,
         gm->run.difficulty);
@@ -178,7 +178,7 @@ static RESULT M_Added(void *const arg)
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;
     if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
-        ResultScreen_ResetFrames();
+        Saves_ResetFrames();
     }
     gm->mode.frozen = false;
     gm->score.value = 0;
