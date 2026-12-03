@@ -3,6 +3,7 @@
 CHAIN g_Chain;
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 
 static RESULT M_Add(
     CHAIN_ELEM *const head, CHAIN_ELEM *const elem, const int16_t priority)
@@ -61,6 +62,7 @@ static CHAIN_STATUS M_Run(
 
 static bool M_CalcEnd(void)
 {
+    Hook_Call(CHAIN_EVENT_CALC_END, nullptr);
     return g_Chain.on_calc_end == nullptr
         || g_Chain.on_calc_end(g_Chain.on_calc_end_arg);
 }
