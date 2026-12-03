@@ -1,6 +1,5 @@
 #include "th01/timer.h"
 
-#include "th01/hooks.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
@@ -10,6 +9,7 @@
 #include "th01/vsync_irq.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
@@ -79,7 +79,7 @@ static void M_InitFor(const int16_t stage_id, const int16_t route)
         && route <= SESSION_ROUTE_JIGOKU);
     ASSERT(m_Timer.phase == TIMER_IDLE);
     g_Stage.time = times[stage_id < 5 ? stage_id : route * 15 + stage_id];
-    Hooks_CallOnStageTime(&g_Stage.time);
+    Hook_Call(TIMER_EVENT_STAGE_START, &g_Stage.time);
     m_Timer.frames_since_hurry = 0;
 }
 

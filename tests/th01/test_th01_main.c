@@ -18,6 +18,7 @@
 
 #include "core/audio.h"
 #include "core/base/arena.h"
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
 #include "core/io/reader.h"
@@ -508,7 +509,7 @@ typedef struct {
     MAIN_SCENE scene;
 } VSYNC_LOG;
 
-static void M_OnVSync(void *const arg)
+static void M_OnVSync(void *const arg, void *const data)
 {
     VSYNC_LOG *const log = arg;
     log->calls++;
@@ -520,7 +521,7 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     VSYNC_LOG log = {};
-    Hooks_Set((HOOKS) { .on_vsync = M_OnVSync, .arg = &log });
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_VSYNC, M_OnVSync, &log)));
     VSYNC_CLOCK clock = {};
     int edges = 0;
     for (int i = 0; i < 30; i++) {
@@ -536,6 +537,6 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     CHECK_EQ_INT((*g_MainScene), MAIN_SCENE_GAMEPLAY);
     CHECK(g_Stage.frame == 0);
     CHECK_EQ_INT(g_Opening->frame_rand, 1);
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     M_Shutdown();
 }
