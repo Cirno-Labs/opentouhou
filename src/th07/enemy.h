@@ -320,7 +320,7 @@ typedef struct {
     ENEMY *draw_lists[ENEMY_DRAW_LIST_COUNT];
 } ENEMY_MANAGER;
 
-extern ENEMY_MANAGER g_Enemies;
+extern const ENEMY_MANAGER *const g_Enemies;
 
 // Adds the update element (priority 10) and the draw elements (priorities
 // 5 and 7), and resets g_Enemies. Adding loads stgNenm.anm of
@@ -369,3 +369,25 @@ int32_t Enemy_ClearForBonus(int32_t max_bonus, int32_t start);
 
 // Returns whether any boss slot is set.
 bool Enemy_IsBossActive(void);
+
+// Starts spell card index, worth bonus if captured, its bonus falling to
+// nothing over seconds.
+void Enemy_StartSpellCard(int32_t index, int32_t bonus, int32_t seconds);
+
+// Lowers the bonus from start_bonus by the time run, unless keep, and
+// advances the bonus timer.
+void Enemy_TickSpellCardBonus(int32_t start_bonus, bool keep);
+
+void Enemy_AddGrazeBonus(int32_t bonus);
+
+void Enemy_EndSpellCard(void);
+
+// Makes the running spell card uncapturable and drops its bonus.
+void Enemy_FailSpellCard(void);
+
+// Makes the running spell card uncapturable, drops its bonus and records
+// the bomb.
+void Enemy_BombSpellCard(void);
+
+// Makes enemy, or nullptr for none, the boss at index.
+void Enemy_AssignBoss(int32_t index, ENEMY *enemy);

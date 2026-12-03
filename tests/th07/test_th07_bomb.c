@@ -219,7 +219,7 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     g_GameManager.cherry.max = 1000 + 200000;
     g_GameManager.player.lives = 2.0f;
     g_GameManager.player.bombs = 3.0f;
-    memset(&g_Enemies, 0, sizeof(g_Enemies));
+    memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     Ascii_SetSummaryInterrupt(0);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameSpeed = 1.0f;

@@ -176,7 +176,7 @@ TEST(warp_to_boss_takes_its_position_velocity_and_angle)
     m_Boss.move.pos = (VEC3) { 1.0f, 2.0f, 3.0f };
     m_Boss.move.velocity = (VEC3) { 4.0f, 5.0f, 6.0f };
     m_Boss.move.angle = 0.5f;
-    g_Enemies.bosses[2] = &m_Boss;
+    Enemy_AssignBoss(2, &m_Boss);
     M_Run(ECL_FUNC_WARP_TO_BOSS, 2);
     CHECK(m_Enemy.move.pos.x == 1.0f && m_Enemy.move.pos.z == 3.0f);
     CHECK(m_Enemy.move.velocity.y == 5.0f);
@@ -358,7 +358,7 @@ TEST(copy_boss_circle_takes_the_circle_of_boss_0)
     m_Boss.move.circle.radius = 40.0f;
     m_Boss.move.circle.angular_velocity = 0.25f;
     m_Boss.move.circle.angle = 1.0f;
-    g_Enemies.bosses[0] = &m_Boss;
+    Enemy_AssignBoss(0, &m_Boss);
     M_Run(ECL_FUNC_COPY_BOSS_CIRCLE, 0);
     CHECK(m_Enemy.move.start.x == 10.0f && m_Enemy.move.start.z == 30.0f);
     CHECK(m_Enemy.move.circle.radius == 40.0f);
@@ -788,7 +788,7 @@ TEST(bullets_to_enemies_spawns_the_next_subroutine_on_each)
     CHECK(m_Spawns[0].pos.x == 10.0f && m_Spawns[0].pos.y == 20.0f);
     CHECK(m_Spawns[1].vars.floats[0] == 0.25f);
     CHECK(m_Spawns[1].vars.floats[7] == -MATH_PI + 0.7853982f);
-    const ENEMY *const spawned = &g_Enemies.enemies[0];
+    const ENEMY *const spawned = &g_Enemies->enemies[0];
     CHECK(spawned->flags.active);
     CHECK_EQ_INT(spawned->life, 1);
     CHECK_EQ_INT(spawned->score, 10);

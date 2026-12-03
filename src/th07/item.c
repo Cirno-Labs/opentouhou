@@ -93,7 +93,7 @@ static void M_FillPower(const int32_t slot)
 {
     g_GameManager.player.power = (float)M_FULL_POWER;
     GameManager_DrawChecksumKeys();
-    if (g_Enemies.spell_card.state == ENEMY_SPELL_NONE) {
+    if (g_Enemies->spell_card.state == ENEMY_SPELL_NONE) {
         Bullet_ClearAllToItems();
     }
     Gui_ShowFullPowerPopup();

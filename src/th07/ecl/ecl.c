@@ -533,7 +533,7 @@ static float M_RankLerpFloat(const float low, const float high)
 static ENEMY *M_Boss(const int32_t index)
 {
     ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
-    return g_Enemies.bosses[index];
+    return g_Enemies->bosses[index];
 }
 
 static LASER **M_Laser(ENEMY *const enemy, const int32_t index)
@@ -685,7 +685,7 @@ static void M_Fire(ENEMY *const enemy, const ECL_INSTR *const instr)
     shooter->speed1 = M_FloatOp(enemy, instr, instr->args[3].f, 0x10);
     shooter->angle2 = M_FloatOp(enemy, instr, instr->args[6].f, 0x80);
     shooter->speed2 = M_FloatOp(enemy, instr, instr->args[4].f, 0x20);
-    if (g_Enemies.spell_card.state == ENEMY_SPELL_NONE) {
+    if (g_Enemies->spell_card.state == ENEMY_SPELL_NONE) {
         shooter->columns = (int16_t)(shooter->columns
                                      + M_RankLerp(
                                          enemy->shots.rank_columns_low,
@@ -835,15 +835,10 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
         Translation_GetSpellName(M_ArgShort(instr, 1), instr->text));
     Bullet_ClearAllToItems();
     Stage_StartSpellCard();
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    g_Enemies.spell_card.capturable = true;
-    g_Enemies.spell_card.index = (uint16_t)M_ArgShort(instr, 1);
-    g_Enemies.spell_card.bonus = m_SpellCardBonuses[g_Enemies.spell_card.index];
-    g_Enemies.spell_card.graze_bonus = 0;
+    const uint16_t index = (uint16_t)M_ArgShort(instr, 1);
     const int32_t seconds = enemy->callbacks.time / 60 + 10;
     ASSERT(seconds != 0);
-    g_Enemies.spell_card.bonus_step = g_Enemies.spell_card.bonus / seconds;
-    Timer_Set(&g_Enemies.spell_card.bonus_timer, 0);
+    Enemy_StartSpellCard(index, m_SpellCardBonuses[index], seconds);
     enemy->shots.rank_speed_low = -0.5f;
     enemy->shots.rank_speed_high = 0.5f;
     enemy->shots.rank_columns_low = 0;
@@ -862,36 +857,36 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
     circle->pos = enemy->move.pos;
     enemy->flags.spell_circle_detached = false;
     if (!g_GameManager.mode.in_replay) {
-        Saves_AddSpellCardAttempt(g_Enemies.spell_card.index, instr->text);
+        Saves_AddSpellCardAttempt(g_Enemies->spell_card.index, instr->text);
     }
 }
 
 static void M_EndSpellCard(void)
 {
-    if (g_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
+    if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
         Gui_EndSpellCardName();
-        if (g_Enemies.spell_card.state == ENEMY_SPELL_RUNNING) {
+        if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
             int32_t bonus = Bullet_ClearAllWithBonus(M_CLEAR_BONUS, true);
             bonus = Enemy_ClearForBonus(M_CLEAR_BONUS, bonus);
             if (bonus != 0) {
                 GameManager_AddScore(bonus);
                 Gui_ShowBonusPopup(bonus);
             }
-            if (g_Enemies.spell_card.capturable) {
-                bonus = g_Enemies.spell_card.bonus
-                    + g_Enemies.spell_card.graze_bonus;
+            if (g_Enemies->spell_card.capturable) {
+                bonus = g_Enemies->spell_card.bonus
+                    + g_Enemies->spell_card.graze_bonus;
                 Gui_ShowSpellCardBonus(bonus);
                 GameManager_AddScore(bonus);
                 if (!g_GameManager.mode.in_replay) {
                     Saves_AddSpellCardCapture(
-                        g_Enemies.spell_card.index, bonus);
+                        g_Enemies->spell_card.index, bonus);
                 }
                 g_GameManager.stats.spell_cards_captured++;
             }
         }
-        g_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+        Enemy_EndSpellCard();
         for (int32_t i = 0; i < ENEMY_BOSS_COUNT; i++) {
-            ENEMY *const boss = g_Enemies.bosses[i];
+            ENEMY *const boss = g_Enemies->bosses[i];
             if (boss != nullptr
                 && boss->orbits.effects[ENEMY_SPELL_CIRCLE] != nullptr) {
                 boss->orbits.effects[ENEMY_SPELL_CIRCLE]->active = false;
@@ -908,7 +903,7 @@ static void M_SetBoss(ENEMY *const enemy, const ECL_INSTR *const instr)
     if (M_IntArg(enemy, instr, 0) >= 0) {
         const int32_t index = M_IntArg(enemy, instr, 0);
         ASSERT(index < ENEMY_BOSS_COUNT);
-        g_Enemies.bosses[index] = enemy;
+        Enemy_AssignBoss(index, enemy);
         g_Gui.boss.present = true;
         g_Gui.boss.health = 1.0f;
         enemy->flags.boss = true;
@@ -919,7 +914,7 @@ static void M_SetBoss(ENEMY *const enemy, const ECL_INSTR *const instr)
             g_Gui.boss.present = false;
         }
         ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
-        g_Enemies.bosses[enemy->boss_index] = nullptr;
+        Enemy_AssignBoss(enemy->boss_index, nullptr);
         enemy->flags.boss = false;
         M_SetBossMarker(enemy->boss_index, 2);
         Enemy_FadeOutOrbits(enemy);
@@ -2160,19 +2155,13 @@ static void M_Turn(ENEMY *const enemy)
 static void M_UpdateSpellCardBonus(ENEMY *const enemy)
 {
     if (!enemy->flags.boss || enemy->boss_index != 0
-        || g_Enemies.spell_card.state == ENEMY_SPELL_NONE
-        || !g_Enemies.spell_card.capturable) {
+        || g_Enemies->spell_card.state == ENEMY_SPELL_NONE
+        || !g_Enemies->spell_card.capturable) {
         return;
     }
-    if (!enemy->flags.keep_spell_card) {
-        const int32_t index = g_Enemies.spell_card.index;
-        g_Enemies.spell_card.bonus = X87_Ftol(
-            (float)m_SpellCardBonuses[index]
-            - (float)g_Enemies.spell_card.bonus_step
-                * Timer_AsFloat(&g_Enemies.spell_card.bonus_timer) / 60.0f);
-        g_Enemies.spell_card.bonus -= g_Enemies.spell_card.bonus % 10;
-    }
-    Timer_TickAt(&g_Enemies.spell_card.bonus_timer, g_GameSpeed);
+    Enemy_TickSpellCardBonus(
+        m_SpellCardBonuses[g_Enemies->spell_card.index],
+        enemy->flags.keep_spell_card);
 }
 
 static void M_UpdateHiddenByBomb(ENEMY *const enemy)
@@ -2180,8 +2169,8 @@ static void M_UpdateHiddenByBomb(ENEMY *const enemy)
     if (!enemy->flags.boss || g_GameManager.run.stage < M_STAGE_EXTRA) {
         return;
     }
-    if (g_Player.bomb.running && g_Enemies.spell_card.state != ENEMY_SPELL_NONE
-        && g_Enemies.spell_card.index >= M_HIDDEN_SPELL_CARDS) {
+    if (g_Player.bomb.running && g_Enemies->spell_card.state != ENEMY_SPELL_NONE
+        && g_Enemies->spell_card.index >= M_HIDDEN_SPELL_CARDS) {
         enemy->flags.hidden_by_bomb = true;
         enemy->bomb_hide_frames = 1;
     } else if (enemy->bomb_hide_frames > 0) {

@@ -468,9 +468,9 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     CHECK(digit->sprite_data == Anm_GetSpriteEntry(M_SCORE_DIGIT_SPRITE + 5));
     CHECK_EQ_INT(digit->sprite, sprite);
     // 1234567, then 12 and 5: six digits more than a 0.
-    g_Enemies.spell_card.capturable = true;
-    g_Enemies.spell_card.bonus = 1234000;
-    g_Enemies.spell_card.graze_bonus = 567;
+    fake_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.bonus = 1234000;
+    fake_Enemies.spell_card.graze_bonus = 567;
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 6);
     CHECK_EQ_INT(digit->sprite, sprite);

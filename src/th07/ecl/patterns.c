@@ -72,7 +72,7 @@ static void M_SetLaserTurnSprites(BULLET *const bullet)
 static void M_WarpToBoss(ENEMY *const enemy, const int32_t arg)
 {
     ASSERT(arg >= 0 && arg < ENEMY_BOSS_COUNT);
-    const ENEMY *const boss = g_Enemies.bosses[arg];
+    const ENEMY *const boss = g_Enemies->bosses[arg];
     ASSERT(boss != nullptr);
     enemy->move.pos = boss->move.pos;
     enemy->move.velocity = boss->move.velocity;
@@ -209,7 +209,7 @@ static void M_TallBulletToEffect(ENEMY *const enemy, const int32_t arg)
 
 static void M_CopyBossCircle(ENEMY *const enemy, const int32_t arg)
 {
-    const ENEMY *const boss = g_Enemies.bosses[0];
+    const ENEMY *const boss = g_Enemies->bosses[0];
     ASSERT(boss != nullptr);
     enemy->move.start = boss->move.pos;
     enemy->move.circle.radius = boss->move.circle.radius;

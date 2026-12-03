@@ -151,8 +151,7 @@ static void M_BreakBorder(void)
     vm->color_to &= 0xffffffu;
     vm->int_vars[0] = M_BORDER_FADE_FRAMES;
     player->effects.border = effect;
-    g_Enemies.spell_card.bonus = 0;
-    g_Enemies.spell_card.capturable = false;
+    Enemy_FailSpellCard();
     player->border_state = PLAYER_BORDER_NONE;
     player->state.value = PLAYER_INVULNERABLE;
     Timer_Set(&player->state.timer, M_AFTER_BORDER_FRAMES);
@@ -228,7 +227,7 @@ static void M_Graze(const VEC3 pos)
     }
     GameManager_AddRank(6);
     Sound_Queue(SOUND_GRAZE);
-    g_Enemies.spell_card.graze_bonus += 2500 + M_Cherry() / 1500 * 20;
+    Enemy_AddGrazeBonus(2500 + M_Cherry() / 1500 * 20);
     GameManager_AddScore(2000);
     if (border) {
         const int32_t gain = focused ? 30 : 80;
@@ -589,11 +588,8 @@ static void M_StartBomb(void)
     Timer_Set(&player->bomb.timer, 0);
     player->bomb.duration = M_BOMB_FRAMES;
     Bomb_Update();
-    g_Enemies.spell_card.bonus = 0;
-    g_Enemies.spell_card.capturable = false;
+    Enemy_BombSpellCard();
     GameManager_SubRank(200);
-    g_Enemies.spell_card.bombed =
-        g_Enemies.spell_card.state != ENEMY_SPELL_NONE;
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
     if (player->state.bomb_window > player->shot_type.bomb_window) {
         player->state.bomb_window = player->shot_type.bomb_window;
@@ -711,8 +707,7 @@ static bool M_UpdateDying(void)
         if (player->state.bomb_window == 0) {
             Replay_MarkEvent(REPLAY_EVENT_DEATH);
             g_GameManager.player.power_item_combo = 0;
-            g_Enemies.spell_card.bonus = 0;
-            g_Enemies.spell_card.capturable = false;
+            Enemy_FailSpellCard();
             GameManager_AddDeaths(1);
             M_DropItems();
             GameManager_SubRank(1600);

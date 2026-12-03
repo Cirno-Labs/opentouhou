@@ -213,8 +213,8 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
 {
     ANM_VM *const digit = &g_Gui.banners.spell_score_digit;
     int32_t score =
-        g_Enemies.spell_card.bonus + g_Enemies.spell_card.graze_bonus;
-    if (!g_Enemies.spell_card.capturable) {
+        g_Enemies->spell_card.bonus + g_Enemies->spell_card.graze_bonus;
+    if (!g_Enemies->spell_card.capturable) {
         score = 0;
     }
     digit->pos = g_Gui.banners.spell_score_bar.pos;
@@ -233,7 +233,7 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
     }
     int32_t captures;
     int32_t attempts;
-    Saves_GetSpellCardRecord(g_Enemies.spell_card.index, &captures, &attempts);
+    Saves_GetSpellCardRecord(g_Enemies->spell_card.index, &captures, &attempts);
     M_DrawCount(digit, 36.0f, captures, draw);
     M_DrawCount(digit, 14.0f, attempts, draw);
 }
