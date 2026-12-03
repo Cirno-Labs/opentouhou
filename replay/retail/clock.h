@@ -11,7 +11,7 @@ typedef struct {
 } CLOCK_RANGE;
 
 // Puts module's timeGetTime and QueryPerformanceCounter on a frame clock
-// that starts at 0 and moves on only by Clock_Advance, one frame of
+// that starts at the real time and moves on only by Clock_Advance, one frame of
 // frame_rate rounded up to the millisecond. A read from one of the count
 // pacing ranges moves a clock of its own on by a whole frame instead, so
 // a timed wait there ends at its first check, and the game asks Windows

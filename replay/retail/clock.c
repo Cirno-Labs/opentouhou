@@ -21,12 +21,22 @@ static struct {
     uint64_t frames;
     // Gives one frame in milliseconds, rounded up.
     LONG frame_ms;
+    // Gives the real time at install: th06's title fades in for 120 frames
+    // instead of 200 when its start time reads 0.
+    DWORD start;
     volatile LONG time;
     volatile LONG pacing_time;
     // Gives 1 more than the frame whose message queue ran empty, 0 before.
     uint64_t emptied;
     BOOL(WINAPI *peek)(LPMSG, HWND, UINT, UINT, UINT);
 } m_Clock;
+
+// Returns the time at the start of frame, in milliseconds.
+static LONG M_Time(const uint64_t frame)
+{
+    return (LONG)(m_Clock.start
+                  + (DWORD)ceil((double)frame * 1000.0 / m_Clock.frame_rate));
+}
 
 static DWORD M_Now(const uintptr_t caller)
 {
@@ -83,6 +93,9 @@ bool Clock_Install(
     m_Clock.pacing = pacing;
     m_Clock.pacing_count = count;
     m_Clock.real_time = real_time;
+    m_Clock.start = timeGetTime();
+    m_Clock.time = M_Time(0);
+    m_Clock.pacing_time = m_Clock.time;
     if (real_time) {
         timeBeginPeriod(1);
         QueryPerformanceFrequency(&m_Clock.real_frequency);
@@ -119,7 +132,7 @@ static void M_WaitReal(const LONG time)
         return;
     }
     const LONGLONG deadline = m_Clock.real_start.QuadPart
-        + (LONGLONG)(time - m_Clock.real_start_time)
+        + (LONGLONG)(LONG)((DWORD)time - (DWORD)m_Clock.real_start_time)
             * m_Clock.real_frequency.QuadPart / 1000;
     for (;; QueryPerformanceCounter(&now)) {
         if (now.QuadPart >= deadline) {
@@ -133,8 +146,7 @@ static void M_WaitReal(const LONG time)
 void Clock_Advance(void)
 {
     m_Clock.frames++;
-    const LONG time =
-        (LONG)ceil((double)m_Clock.frames * 1000.0 / m_Clock.frame_rate);
+    const LONG time = M_Time(m_Clock.frames);
     if (m_Clock.real_time) {
         M_WaitReal(time);
     }
