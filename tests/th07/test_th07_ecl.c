@@ -7,7 +7,6 @@
 #include "th07/ascii.h"
 #include "th07/bullet.h"
 #include "th07/ecl.h"
-#include "th07/ecl/private.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
@@ -63,7 +62,7 @@ static void M_SetUp(const char *const case_name)
 
 static void M_TearDown(void)
 {
-    Ecl_Release();
+    Ecl_Free();
     PlaySetup_TearDown();
 }
 

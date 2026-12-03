@@ -103,7 +103,7 @@ static void M_EnemyRemove(void)
     M_Event('e');
 }
 
-static void M_EclRelease(void)
+static void M_EclFree(void)
 {
     M_Event('l');
 }
@@ -227,7 +227,7 @@ static void M_Setup(void)
     fake_Bullet.on_register = M_BulletRegister;
     fake_Bullet.on_remove = M_BulletRemove;
     fake_EclFile.on_load = M_EclLoad;
-    fake_EclFile.on_release = M_EclRelease;
+    fake_EclFile.on_free = M_EclFree;
     fake_Effect.on_register = M_EffectRegister;
     fake_Effect.on_remove = M_EffectRemove;
     fake_Enemy.on_register = M_EnemyRegister;

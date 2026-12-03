@@ -298,7 +298,7 @@ static void M_Deleted(void *const arg)
     Bullet_Remove();
     Player_Remove();
     Enemy_Remove();
-    Ecl_Release();
+    Ecl_Free();
     Effect_Remove();
     Gui_Remove();
     Replay_EndStage();

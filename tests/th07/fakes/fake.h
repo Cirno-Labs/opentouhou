@@ -59,7 +59,7 @@ typedef struct {
     const ECL_TIMELINE_ENTRY *timelines[ECL_TIMELINE_COUNT];
     int32_t timeline_count;
     RESULT (*on_load)(void);
-    void (*on_release)(void);
+    void (*on_free)(void);
 } FAKE_ECL_FILE;
 
 typedef struct {
@@ -68,7 +68,7 @@ typedef struct {
     int32_t run_count;
     // Ecl_RunEnemy returns what this returns, when set.
     ECL_RUN (*on_run)(ENEMY *enemy);
-} FAKE_ECL_RUN;
+} FAKE_ECL;
 
 typedef struct {
     EFFECT_TYPE type;
@@ -298,7 +298,7 @@ extern FAKE_ASCII fake_Ascii;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
 extern FAKE_ECL_FILE fake_EclFile;
-extern FAKE_ECL_RUN fake_EclRun;
+extern FAKE_ECL fake_Ecl;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
 extern FAKE_GAME_MANAGER fake_GameManager;

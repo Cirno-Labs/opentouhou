@@ -1,10 +1,9 @@
-#include "th07/ecl/run.h"
+#include "th07/ecl/ecl.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/bullet.h"
-#include "th07/ecl/patterns.h"
-#include "th07/ecl/private.h"
+#include "th07/ecl/file.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game.h"
@@ -1832,7 +1831,7 @@ static void M_StepWorld(ENEMY *const enemy, ECL_INSTR *const instr)
     case ECL_OP_CALL_FUNC: {
         const int32_t func = M_IntArg(enemy, instr, 0);
         ASSERT(func >= 0 && func < ECL_FUNC_COUNT);
-        Ecl_RunPattern(enemy, (ECL_FUNC)func, instr->args[1].i);
+        g_EclPatterns[func].run(enemy, instr->args[1].i);
         break;
     }
     case ECL_OP_SET_FRAME_FUNC:
@@ -2267,7 +2266,7 @@ restart:
             M_Turn(enemy);
         }
         if (state->frame_func != ECL_FUNC_NONE) {
-            Ecl_RunPattern(enemy, state->frame_func, state->frame_func_arg);
+            g_EclPatterns[state->frame_func].run(enemy, state->frame_func_arg);
         }
         M_RunInterps(enemy);
     }

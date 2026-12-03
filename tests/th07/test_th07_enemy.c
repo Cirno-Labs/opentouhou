@@ -63,7 +63,7 @@ static ECL_RUN M_RunEnemy(ENEMY *const enemy)
     if (enemy->vm.sprite_data == nullptr) {
         Anm_InitVm(&enemy->vm);
         Anm_SetSprite(&enemy->vm, M_SPRITE);
-        const int32_t index = fake_EclRun.run_count - 1;
+        const int32_t index = fake_Ecl.run_count - 1;
         if (index < FAKE_MAX_CALLS) {
             m_MirroredAtStart[index] = enemy->flags.mirrored;
         }
@@ -103,14 +103,14 @@ static void M_ResetCalls(void)
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_EclFile, 0, sizeof(fake_EclFile));
-    memset(&fake_EclRun, 0, sizeof(fake_EclRun));
+    memset(&fake_Ecl, 0, sizeof(fake_Ecl));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     memset(&fake_Sound, 0, sizeof(fake_Sound));
-    fake_EclRun.on_run = M_RunEnemy;
+    fake_Ecl.on_run = M_RunEnemy;
     fake_Player.on_calc_damage = M_CalcDamage;
     fake_Player.hit = PLAYER_CONTACT_NONE;
     fake_Player.graze = PLAYER_CONTACT_NONE;
@@ -213,7 +213,7 @@ TEST(spawn_sets_life_before_the_first_frame_only)
     CHECK_EQ_INT(enemy->score, 900);
     CHECK_EQ_INT(enemy->death.item, 5);
     CHECK(enemy->flags.mirrored);
-    CHECK_EQ_INT(fake_EclRun.starts[0], 3);
+    CHECK_EQ_INT(fake_Ecl.starts[0], 3);
     CHECK(enemy->move.pos.x == 10.0f);
     ENEMY *const other = Enemy_Spawn(3, (VEC3) {}, -1, -1, -1, false);
     CHECK(other == &g_Enemies.enemies[1]);
@@ -263,7 +263,7 @@ TEST(spawn_without_a_free_slot_returns_the_spare)
     ENEMY *const enemy = M_SpawnAt(0.0f, 0.0f);
     CHECK(
         enemy < g_Enemies.enemies || enemy >= g_Enemies.enemies + ENEMY_COUNT);
-    CHECK_EQ_INT(fake_EclRun.run_count, 0);
+    CHECK_EQ_INT(fake_Ecl.run_count, 0);
     M_TearDown();
 }
 
@@ -330,7 +330,7 @@ TEST(timelines_hold_while_the_dialogue_or_a_boss_waits)
     fake_Gui.msg_holds_timeline = true;
     ENEMY *const boss = M_SpawnAt(100.0f, 100.0f);
     boss->flags.hidden = true;
-    fake_EclRun.start_count = 0;
+    fake_Ecl.start_count = 0;
     g_Enemies.bosses[2] = boss;
     M_Frame();
     M_Frame();
@@ -340,11 +340,11 @@ TEST(timelines_hold_while_the_dialogue_or_a_boss_waits)
     M_Frame();
     CHECK_EQ_INT(g_Enemies.timelines[0].time.current, 1);
     M_Frame();
-    CHECK_EQ_INT(fake_EclRun.start_count, 1);
+    CHECK_EQ_INT(fake_Ecl.start_count, 1);
     g_Enemies.bosses[2] = nullptr;
     M_Frame();
     M_Frame();
-    CHECK_EQ_INT(fake_EclRun.start_count, 2);
+    CHECK_EQ_INT(fake_Ecl.start_count, 2);
     M_TearDown();
 }
 
@@ -374,7 +374,7 @@ TEST(timeline_starts_dialogue_sets_power_and_interrupts_a_boss)
     CHECK(g_GameManager.player.power == 64.0f);
     CHECK_EQ_INT(g_Rng.seed, seed);
     CHECK_EQ_INT(boss->script.pending_interrupt, 5);
-    CHECK_EQ_INT(fake_EclRun.start_count, 0);
+    CHECK_EQ_INT(fake_Ecl.start_count, 0);
     M_TearDown();
 }
 
@@ -459,8 +459,8 @@ TEST(a_life_callback_restarts_the_script_and_kills_the_other_enemies)
     enemy->script.periodic.sub = 3;
     enemy->script.depth = 4;
     enemy->shots.interval = 9;
-    fake_EclRun.start_count = 0;
-    const int32_t runs = fake_EclRun.run_count;
+    fake_Ecl.start_count = 0;
+    const int32_t runs = fake_Ecl.run_count;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 120);
     CHECK_EQ_INT(enemy->callbacks.life[2], -1);
@@ -469,11 +469,11 @@ TEST(a_life_callback_restarts_the_script_and_kills_the_other_enemies)
     CHECK_EQ_INT(enemy->script.depth, 0);
     CHECK_EQ_INT(enemy->shots.interval, 0);
     CHECK(enemy->shots.rank_speed_high == 0.5f);
-    CHECK_EQ_INT(fake_EclRun.starts[0], 6);
-    CHECK_EQ_INT(fake_EclRun.starts[1], 9);
+    CHECK_EQ_INT(fake_Ecl.starts[0], 6);
+    CHECK_EQ_INT(fake_Ecl.starts[1], 9);
     CHECK_EQ_INT(other->life, 0);
     // The script runs again in the frame of the callback.
-    CHECK_EQ_INT(fake_EclRun.run_count - runs, 3);
+    CHECK_EQ_INT(fake_Ecl.run_count - runs, 3);
     M_TearDown();
 }
 
@@ -496,9 +496,9 @@ TEST(the_timer_callback_takes_a_quarter_of_the_cherry_less_its_last_digit)
     M_Frame();
     CHECK_EQ_INT(g_Gui.boss.seconds, 2);
     enemy->callbacks.timer.current = 120;
-    fake_EclRun.start_count = 0;
+    fake_Ecl.start_count = 0;
     M_Frame();
-    CHECK_EQ_INT(fake_EclRun.starts[0], 4);
+    CHECK_EQ_INT(fake_Ecl.starts[0], 4);
     CHECK_EQ_INT(enemy->life, 300);
     CHECK_EQ_INT(enemy->callbacks.life[0], -1);
     CHECK_EQ_INT(enemy->callbacks.life[1], 200);
@@ -522,9 +522,9 @@ TEST(halted_enemies_hold_their_timer_and_flash_by_the_hit_before_them)
     hit->life = 1000;
     g_Player.state.value = PLAYER_DYING;
     m_Damage = 5;
-    const int32_t runs = fake_EclRun.run_count;
+    const int32_t runs = fake_Ecl.run_count;
     M_Frame();
-    CHECK_EQ_INT(fake_EclRun.run_count - runs, 1);
+    CHECK_EQ_INT(fake_Ecl.run_count - runs, 1);
     CHECK_EQ_INT(halted->callbacks.timer.current, timer);
     CHECK(hit->vm.use_color2);
     CHECK(halted->vm.use_color2);
@@ -632,7 +632,7 @@ TEST(bonus_clears_start_at_2000_even_above_the_maximum)
     ENEMY *const plain = M_SpawnAt(50.0f, 60.0f);
     plain->flags.shootable = false;
     plain->script.death_sub = 12;
-    fake_EclRun.start_count = 0;
+    fake_Ecl.start_count = 0;
     CHECK_EQ_INT(Enemy_ClearForBonus(0, 5), 5 + 2000);
     CHECK_EQ_INT(fake_Ascii.popup_count, 3);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 2000);
@@ -644,7 +644,7 @@ TEST(bonus_clears_start_at_2000_even_above_the_maximum)
     CHECK_EQ_INT(fake_Item.spawns[2].state, ITEM_HOMING);
     CHECK_EQ_INT(boss->life, 1);
     CHECK_EQ_INT(grazeable->life, 0);
-    CHECK_EQ_INT(fake_EclRun.starts[0], 12);
+    CHECK_EQ_INT(fake_Ecl.starts[0], 12);
     CHECK_EQ_INT(Enemy_ClearForBonus(2050, 0), 2000 + 2030 + 2050);
     CHECK_EQ_INT(fake_Ascii.popups[4].color, COLOR_WHITE);
     CHECK_EQ_INT(
