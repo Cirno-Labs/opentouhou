@@ -1,6 +1,7 @@
 #include "th06/enemy.h"
 
 #include "th06/anm.h"
+#include "th06/ecl.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
