@@ -494,3 +494,83 @@ TEST(gather_point_keeps_all_eight_rows_in_one_color_and_rolls)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Video_Shutdown();
 }
+
+TEST(packed_wave_alternates_on_positive_length_high_byte_and_keeps_raw_planes)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    uint8_t bytes[30] = {};
+    for (size_t row = 0; row < 3; row++) {
+        bytes[row * 2] = 0x80;
+        bytes[6 + row * 2] = 0x80;
+        bytes[12 + row * 2] = 0x40;
+    }
+    const PATTERN_BANK bank = {
+        .width = 16,
+        .height = 3,
+        .count = 1,
+        .bytes = bytes,
+    };
+    const CLIP screen = { 0, 0, 639, 399 };
+    for (int16_t shift = 0; shift < 16; shift++) {
+        Draw_BoxFill(&screen, 0, 0, 639, 399, 8);
+        CHECK(Result_Ignore(
+            Draw_PackedWave(&bank, 0, 64 + shift, 10, 256, 16, 64)));
+        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+            const size_t x = i % 640;
+            const size_t y = i / 640;
+            const size_t origin = (y == 11 ? 48 : 79) + shift;
+            uint8_t expected = i < VIDEO_VISIBLE_SIZE ? 8 : 0;
+            if (y >= 10 && y <= 12) {
+                if (x == origin) {
+                    expected = 1;
+                } else if (x == origin + 1) {
+                    expected = 10;
+                }
+            }
+            CHECK_EQ_INT(g_Video->pages[1][i], expected);
+            CHECK_EQ_INT(g_Video->pages[0][i], 0);
+        }
+    }
+    Video_Clear();
+    CHECK(Result_Ignore(Draw_PackedWave(&bank, 0, 64, 10, 255, 16, 64)));
+    CHECK_EQ_INT(g_Video->pages[1][11 * 640 + 79], 1);
+    CHECK_EQ_INT(g_Video->pages[1][11 * 640 + 48], 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    Video_Shutdown();
+}
+
+TEST(packed_wave_keeps_signed_byte_negation_word_aliases_and_division_failure)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t bytes[20] = {};
+    bytes[0] = bytes[2] = bytes[4] = bytes[6] = 0x80;
+    const PATTERN_BANK bank = {
+        .width = 16,
+        .height = 2,
+        .count = 1,
+        .bytes = bytes,
+    };
+    CHECK(Result_Ignore(
+        Draw_PackedWave(&bank, 0, 128, 10, INT16_MIN, INT8_MIN, 64)));
+    CHECK_EQ_INT(M_Pixel(1, 10), 1);
+    CHECK_EQ_INT(M_Pixel(1, 11), 1);
+    CHECK_EQ_INT(M_Pixel(255, 11), 0);
+    Video_Clear();
+    CHECK(Result_Ignore(Draw_PackedWave(&bank, 0, 0, 0, 1, 1, 192)));
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_PAGE_SIZE - 1], 1);
+    CHECK_EQ_INT(g_Video->pages[0][639], 1);
+    CHECK_EQ_INT(M_Pixel(0, 0), 0);
+    Video_WritePixel(VIDEO_PAGE_SIZE - 1, 0, 0);
+    Video_Clear();
+    CHECK(Result_Ignore(Draw_PackedWave(&bank, 0, 15, 399, 1, 0, 0)));
+    CHECK(!Result_Ignore(Draw_PackedWave(&bank, 0, 32, 32, 0, 16, 64)));
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        const uint8_t expected =
+            i == 399 * 640 + 15 || i == VIDEO_VISIBLE_SIZE + 15 ? 1 : 0;
+        CHECK_EQ_INT(g_Video->pages[0][i], expected);
+        CHECK_EQ_INT(g_Video->pages[1][i], 0);
+    }
+    Video_Shutdown();
+}

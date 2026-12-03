@@ -111,6 +111,15 @@ void Draw_PackedPatternMask(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
 
+// Draws raw packed planes with a sine displacement on each row. Requires
+// image < count, width 16..2032 in multiples of 16 and height 1..96.
+// Retains signed X alignment and WORD cursors without clipping or rolling.
+// Alternates amplitude when the original length's high byte is nonzero.
+// Reports division by zero before writing pixels when length is zero.
+RESULT Draw_PackedWave(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    int16_t length, int8_t amplitude, uint16_t phase);
+
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
 // WORD mask bits 7..0 select the left byte, 15..8 the right byte.
 void Draw_Picture(

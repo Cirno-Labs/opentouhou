@@ -29,6 +29,36 @@ typedef struct {
 
 static const uint32_t m_PlaneBases[4] = { 0xa8000, 0xb0000, 0xb8000, 0xe0000 };
 
+static const int8_t m_WaveSine[256] = {
+    0,    3,    6,    9,    12,   15,   18,   21,   24,   28,   31,   34,
+    37,   40,   43,   46,   48,   51,   54,   57,   60,   63,   65,   68,
+    71,   73,   76,   78,   81,   83,   85,   88,   90,   92,   94,   96,
+    98,   100,  102,  104,  106,  108,  109,  111,  112,  114,  115,  117,
+    118,  119,  120,  121,  122,  123,  124,  124,  125,  126,  126,  127,
+    127,  127,  127,  127,  127,  127,  127,  127,  127,  127,  126,  126,
+    125,  124,  124,  123,  122,  121,  120,  119,  118,  117,  115,  114,
+    112,  111,  109,  108,  106,  104,  102,  100,  98,   96,   94,   92,
+    90,   88,   85,   83,   81,   78,   76,   73,   71,   68,   65,   63,
+    60,   57,   54,   51,   48,   46,   43,   40,   37,   34,   31,   28,
+    24,   21,   18,   15,   12,   9,    6,    3,    0,    -3,   -6,   -9,
+    -12,  -15,  -18,  -21,  -24,  -28,  -31,  -34,  -37,  -40,  -43,  -46,
+    -48,  -51,  -54,  -57,  -60,  -63,  -65,  -68,  -71,  -73,  -76,  -78,
+    -81,  -83,  -85,  -88,  -90,  -92,  -94,  -96,  -98,  -100, -102, -104,
+    -106, -108, -109, -111, -112, -114, -115, -117, -118, -119, -120, -121,
+    -122, -123, -124, -124, -125, -126, -126, -127, -127, -127, -127, -127,
+    -127, -127, -127, -127, -127, -127, -126, -126, -125, -124, -124, -123,
+    -122, -121, -120, -119, -118, -117, -115, -114, -112, -111, -109, -108,
+    -106, -104, -102, -100, -98,  -96,  -94,  -92,  -90,  -88,  -85,  -83,
+    -81,  -78,  -76,  -73,  -71,  -68,  -65,  -63,  -60,  -57,  -54,  -51,
+    -48,  -46,  -43,  -40,  -37,  -34,  -31,  -28,  -24,  -21,  -18,  -15,
+    -12,  -9,   -6,   -3,
+};
+
+static const uint16_t m_WaveEdges[16] = {
+    0,      0x0080, 0x00c0, 0x00e0, 0x00f0, 0x00f8, 0x00fc, 0x00fe,
+    0x00ff, 0x80ff, 0xc0ff, 0xe0ff, 0xf0ff, 0xf8ff, 0xfcff, 0xfeff,
+};
+
 static uint8_t M_PolygonNext(
     const uint8_t start, const int8_t direction, const uint8_t count)
 {
@@ -1045,6 +1075,57 @@ void Draw_PackedPatternMask(
     M_SuperPass(
         &state, origin, bank->width / 8, odd, (uint16_t)left & 7,
         roll ? 400 - top : 0);
+}
+
+RESULT Draw_PackedWave(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const int16_t length, int8_t amplitude,
+    const uint16_t phase)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(bank->width >= 16 && bank->width <= 2032 && bank->width % 16 == 0);
+    ASSERT(bank->height > 0 && bank->height <= 96);
+    FAIL_IF(length == 0, "Wave length division by zero");
+    const uint16_t divisor = length < 0 ? (uint16_t)-(int32_t)length : length;
+    const bool alternate = ((uint16_t)length >> 8) != 0;
+    uint16_t origins[96];
+    uint8_t shifts[96];
+    for (uint16_t row = 0; row < bank->height; row++) {
+        const uint8_t angle = (uint8_t)(row * 256u / divisor + phase);
+        const int16_t product = amplitude * m_WaveSine[angle];
+        const int16_t displacement =
+            product >= 0 ? product / 128 : -((-product + 127) / 128);
+        const int16_t x = Math16_Wrap(left + displacement);
+        const int16_t aligned = Math16_Wrap((uint16_t)x & 0xfff0);
+        origins[row] = (uint16_t)(((int32_t)top + row) * 80 + aligned / 8);
+        shifts[row] = (uint16_t)x & 15;
+        if (alternate) {
+            amplitude = (int8_t)(uint8_t)-amplitude;
+        }
+    }
+    const size_t size = (size_t)bank->width * bank->height / 8 * 5;
+    SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+        .enabled = 15,
+    };
+    for (uint8_t plane = 0; plane < 5; plane++) {
+        for (uint16_t row = 0; row < bank->height; row++) {
+            state.destination = origins[row];
+            const uint8_t shift = shifts[row];
+            const uint16_t mask = m_WaveEdges[shift];
+            uint16_t carry = 0;
+            for (uint16_t word = 0; word < bank->width / 16; word++) {
+                const uint16_t value = M_Rotate(M_Take(&state, 2), shift);
+                M_Store(&state, 2, (uint16_t)(carry | (value & ~mask)), true);
+                carry = value & mask;
+            }
+            M_Store(&state, 2, carry, false);
+        }
+        state.enabled = (uint8_t)(1u << plane);
+        state.color = state.enabled;
+    }
+    return OK;
 }
 
 void Draw_Picture(
