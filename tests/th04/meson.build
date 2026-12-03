@@ -45,6 +45,7 @@ foreach name : [
   'items',
   'stage_bonus',
   'bomb',
+  'player',
   'transition',
   'beeper',
   'title',
