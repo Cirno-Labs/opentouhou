@@ -131,6 +131,66 @@ static void M_Begin(
     CHECK_EQ_INT(g_Random->seed, 0x12345678);
 }
 
+TEST(ranking_names_continue_through_packed_fields_but_stop_at_the_section)
+{
+    SCORE_SOURCE original = {};
+    SCORE_SOURCE user = {};
+    original.size = M_FILE_SIZE;
+    original.present = true;
+    original.bytes = Mem_AllocZ(original.size);
+    for (size_t section = 0; section < 10; section++) {
+        uint8_t *const row = original.bytes + section * M_SECTION_SIZE;
+        memset(row + 4, 0x81, M_SECTION_SIZE - 4);
+        if (section == 2) {
+            row[195] = 0;
+        } else if (section == 7) {
+            row[94] = 0;
+        }
+        uint16_t checksum = 0;
+        for (size_t i = 4; i < M_SECTION_SIZE; i++) {
+            checksum += row[i];
+        }
+        row[2] = checksum;
+        row[3] = checksum >> 8;
+        uint8_t feedback = 0;
+        for (size_t i = M_SECTION_SIZE; i-- > 4;) {
+            row[i] -= feedback;
+            feedback = (row[i] >> 3) | (row[i] << 5);
+        }
+    }
+    VFS *const data = M_Files(&original, false);
+    VFS *const native = M_Files(&user, true);
+    M_Begin(data, native, PROGRAM_OPENING);
+    bool recreated;
+    CHECK(Result_Ignore(Saves_LoadRanking(2, &recreated)));
+    CHECK(!recreated);
+    const HIGH_SCORES before = *g_HighScores;
+    const RANDOM_STATE random = *g_Random;
+    uint8_t name[HIGH_SCORES_SECTION_SIZE];
+    size_t length;
+    CHECK(
+        Result_Ignore(Saves_GetRankingName(CHARACTER_REIMU, 9, name, &length)));
+    CHECK_EQ_INT(length, 110);
+    CHECK_EQ_INT(name[0], 0x81);
+    CHECK_EQ_INT(name[109], 0x81);
+    CHECK_EQ_INT(name[110], 0);
+    CHECK(Result_Ignore(
+        Saves_GetRankingName(CHARACTER_MARISA, 9, name, &length)));
+    CHECK_EQ_INT(length, 9);
+    CHECK_EQ_INT(memcmp(g_HighScores, &before, sizeof(before)), 0);
+    CHECK_EQ_INT(memcmp(g_Random, &random, sizeof(random)), 0);
+    CHECK_EQ_INT(user.writes, 0);
+    CHECK(Result_Ignore(Saves_LoadRanking(1, &recreated)));
+    CHECK(!Result_Ignore(
+        Saves_GetRankingName(CHARACTER_REIMU, 9, name, &length)));
+    CHECK_EQ_INT(length, 0);
+    CHECK_EQ_INT(name[0], 0);
+    CHECK_EQ_INT(user.writes, 0);
+    Saves_Shutdown();
+    Vfs_Destroy(data);
+    Vfs_Destroy(native);
+}
+
 TEST(fresh_profiles_recreate_ten_sections_with_their_exact_rng_draws)
 {
     for (PROGRAM_KIND program = PROGRAM_OPENING; program <= PROGRAM_ENDING;

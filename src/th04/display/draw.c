@@ -17,7 +17,44 @@ typedef struct {
     uint8_t color;
 } SUPER;
 
+typedef struct {
+    uint8_t end;
+    int8_t direction;
+    int64_t x;
+    int64_t step;
+} POLYGON_EDGE;
+
 static const uint32_t m_PlaneBases[4] = { 0xa8000, 0xb0000, 0xb8000, 0xe0000 };
+
+static uint8_t M_PolygonNext(
+    const uint8_t start, const int8_t direction, const uint8_t count)
+{
+    return (uint8_t)((start + direction + count) % count);
+}
+
+static void M_PolygonEdge(
+    POLYGON_EDGE *const edge, const MATH16_VECTOR *const points,
+    const uint8_t count, uint8_t start, const bool clip)
+{
+    uint8_t end = M_PolygonNext(start, edge->direction, count);
+    if (clip) {
+        while (points[end].y < 0) {
+            start = end;
+            end = M_PolygonNext(end, edge->direction, count);
+        }
+    }
+    int32_t x = points[start].x;
+    int32_t y = points[start].y;
+    if (clip && y < 0) {
+        x += (int64_t)(points[end].x - x) * -y / (points[end].y - y);
+        y = 0;
+    }
+    const int32_t height = points[end].y - y;
+    edge->end = end;
+    edge->x = (int64_t)x * 65536 + 32768;
+    edge->step = (int64_t)Math16_Wrap(points[end].x - x) * 65536
+        / (height == 0 ? 1 : height);
+}
 
 static uint8_t M_Outcode(const MATH16_VECTOR p, const CLIP *const clip)
 {
@@ -388,6 +425,73 @@ static void M_Picture(
                     row * VIDEO_WIDTH + px, 0,
                     picture->pixels[(sy + y) * picture->width + sx + x]);
             }
+        }
+    }
+}
+
+void Draw_Polygon(
+    const MATH16_VECTOR *const points, const uint8_t count, const uint8_t color)
+{
+    ASSERT(count >= 3 && count <= 10);
+    ASSERT(points[count].x == points[0].x && points[count].y == points[0].y);
+    int16_t top = points[0].y;
+    int16_t bottom = top;
+    int16_t left = points[0].x;
+    int16_t right = left;
+    uint8_t first = 0;
+    uint8_t last = 0;
+    for (uint8_t i = 1; i < count; i++) {
+        if (points[i].y < top) {
+            top = points[i].y;
+            first = last = i;
+        } else if (points[i].y == top) {
+            last = i;
+        }
+        bottom = MAX(bottom, points[i].y);
+        left = MIN(left, points[i].x);
+        right = MAX(right, points[i].x);
+    }
+    if (top >= VIDEO_HEIGHT || bottom < 0 || left >= VIDEO_WIDTH || right < 0) {
+        return;
+    }
+    if (first == 0 && last == count - 1) {
+        first = last;
+        last = 0;
+    }
+    POLYGON_EDGE a = { .direction = -1 };
+    POLYGON_EDGE b = { .direction = 1 };
+    M_PolygonEdge(&a, points, count, first, true);
+    M_PolygonEdge(&b, points, count, last, true);
+    int32_t y = MAX(top, 0);
+    bottom = MIN(bottom, VIDEO_HEIGHT - 1);
+    while (y <= bottom) {
+        const int16_t end = MIN(points[a.end].y, points[b.end].y);
+        const bool final = bottom <= end;
+        const int32_t stop = final ? bottom : end - 1;
+        for (int32_t row = y; row <= MAX(y, stop); row++) {
+            const int32_t xa =
+                (int32_t)(a.x >= 0 ? a.x / 65536 : -((-a.x + 65535) / 65536));
+            const int32_t xb =
+                (int32_t)(b.x >= 0 ? b.x / 65536 : -((-b.x + 65535) / 65536));
+            const int32_t lo = MAX(0, MIN(xa, xb));
+            const int32_t hi = MIN(VIDEO_WIDTH - 1, MAX(xa, xb));
+            if (row >= 0 && row < VIDEO_HEIGHT) {
+                for (int32_t x = lo; x <= hi; x++) {
+                    Video_WritePixel(row * VIDEO_WIDTH + x, 15, color);
+                }
+            }
+            a.x += a.step;
+            b.x += b.step;
+        }
+        if (final) {
+            break;
+        }
+        y = end;
+        if (points[a.end].y == end) {
+            M_PolygonEdge(&a, points, count, a.end, false);
+        }
+        if (points[b.end].y == end) {
+            M_PolygonEdge(&b, points, count, b.end, false);
         }
     }
 }

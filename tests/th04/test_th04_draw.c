@@ -4,6 +4,9 @@
 #include "th04/display/video.h"
 
 static const uint8_t m_RoundInsets[] = { 6, 4, 3, 2, 1, 1, 0, 0, 0 };
+static const MATH16_VECTOR m_Polygon[] = {
+    { 10, 10 }, { 20, 10 }, { 20, 20 }, { 10, 20 }, { 10, 10 },
+};
 
 static uint8_t M_Pixel(const size_t x, const size_t y)
 {
@@ -35,6 +38,30 @@ TEST(rounded_selection_box_has_inclusive_midpoint_corners)
     CHECK_EQ_INT(M_Pixel(10, 11), 3);
     CHECK_EQ_INT(M_Pixel(12, 11), 3);
     CHECK_EQ_INT(M_Pixel(11, 12), 3);
+    Video_Shutdown();
+}
+
+TEST(polygon_ors_inclusive_edges_without_touching_other_storage)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        Video_WritePixel(i, 0, i < VIDEO_VISIBLE_SIZE ? 14 : 9);
+    }
+    Draw_Polygon(m_Polygon, 4, 1);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        const size_t x = i % VIDEO_WIDTH;
+        const size_t y = i / VIDEO_WIDTH;
+        const uint8_t expected = i >= VIDEO_VISIBLE_SIZE //
+            ? 9
+            : x >= 10 && x <= 20 && y >= 10 && y <= 20 //
+                ? 15
+                : 14;
+        CHECK_EQ_INT(g_Video->pages[1][i], expected);
+        CHECK_EQ_INT(g_Video->pages[0][i], 0);
+    }
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     Video_Shutdown();
 }
 
