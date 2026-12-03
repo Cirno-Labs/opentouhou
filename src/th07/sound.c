@@ -1,6 +1,5 @@
 #include "th07/sound.h"
 
-#include "th07/game.h"
 #include "th07/game_time.h"
 #include "th07/settings.h"
 

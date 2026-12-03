@@ -1,7 +1,6 @@
 #include "th07/anm/anm.h"
 
 #include "th07/anm/texture.h"
-#include "th07/game.h"
 #include "th07/game_time.h"
 
 #include "core/base/assert.h"

@@ -8,7 +8,6 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/files.h"
-#include "th07/game.h"
 #include "th07/scene.h"
 #include "th07/screens/music_room.h"
 #include "th07/sound.h"
@@ -21,6 +20,7 @@
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/translation.h"
 
 #include <string.h>

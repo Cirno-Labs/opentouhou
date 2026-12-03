@@ -6,7 +6,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/files.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
@@ -15,6 +14,7 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "stg/chain.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>

@@ -4,7 +4,6 @@
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/effect.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"

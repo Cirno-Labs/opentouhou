@@ -1,7 +1,6 @@
 #include "th07/ascii.h"
 
 #include "th07/anm.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
@@ -11,6 +10,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/math/x87.h"
+#include "stg/chain.h"
 
 #include <math.h>
 #include <stdarg.h>

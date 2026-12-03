@@ -2,7 +2,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/replay_lzss_literals.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/saves.h"

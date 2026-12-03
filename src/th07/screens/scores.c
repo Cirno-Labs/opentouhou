@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/play_time.h"
 #include "th07/replay.h"
@@ -17,6 +16,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "stg/chain.h"
 #include "stg/note.h"
 #include "stg/translation.h"
 

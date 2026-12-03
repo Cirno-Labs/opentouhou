@@ -9,7 +9,6 @@
 #include "th07/ascii.h"
 #include "th07/bullet.h"
 #include "th07/files.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"

@@ -1,6 +1,6 @@
 #include "th07/scene.h"
 
-#include "th07/game.h"
+#include "th07/buttons.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/screens/ending.h"
@@ -8,6 +8,8 @@
 #include "th07/screens/scores.h"
 #include "th07/screens/title.h"
 #include "th07/settings.h"
+
+#include "stg/chain.h"
 
 static SCENE m_Current;
 static SCENE m_Requested;

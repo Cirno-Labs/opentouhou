@@ -8,8 +8,8 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
+#include "th07/buttons.h"
 #include "th07/files.h"
-#include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -23,6 +23,7 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/replay_files.h"
 
 #include <stdio.h>
