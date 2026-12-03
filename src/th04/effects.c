@@ -6,7 +6,6 @@
 
 #include "core/base/utils.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 static EFFECTS m_Effects;
@@ -14,6 +13,23 @@ static EFFECTS m_Effects;
 static const CLIP m_Clip = { 32, 16, 415, 383 };
 
 const EFFECTS *const g_Effects = &m_Effects;
+
+static void M_Shift(const int16_t x, const int16_t y)
+{
+    const uint8_t *const pixels = g_Video->pages[g_Video->drawing_page];
+    const bool backward = x > 0 || y > 0;
+    const int32_t delta = (int32_t)y * VIDEO_WIDTH + x;
+    for (int32_t row = 0; row < VIDEO_HEIGHT; row++) {
+        const int32_t top = backward ? VIDEO_HEIGHT - 1 - row : row;
+        for (int32_t column = 0; column < 384; column++) {
+            const int32_t left = backward ? 415 - column : 32 + column;
+            const int32_t source = top * VIDEO_WIDTH + left;
+            const uint32_t destination =
+                (uint32_t)(source + delta) % VIDEO_PAGE_SIZE;
+            Video_WritePixel(destination, 0, pixels[source]);
+        }
+    }
+}
 
 void Effects_Init(void)
 {
@@ -105,18 +121,16 @@ void Effects_ApplyShake(const uint32_t frame)
         m_Effects.shake.y = (frame & 3) <= 1 ? -2 : 2;
         m_Effects.shake_time = Math16_Wrap(m_Effects.shake_time - 1);
     }
-    const int32_t x = m_Effects.shake.x;
-    const int32_t y = m_Effects.shake.y;
+    const int16_t x = m_Effects.shake.x;
+    const int16_t y = m_Effects.shake.y;
     if (x != 0 || y != 0) {
         m_Effects.redraw_time = 2;
     }
-    const uint8_t page = g_Video->drawing_page;
-    if (x != 0 && abs(x) < 384) {
-        Video_CopyRect(
-            page, 32 + MAX(-x, 0), 0, 384 - abs(x), 400, 32 + MAX(x, 0), 0);
+    if (x != 0) {
+        M_Shift(x, 0);
     }
-    if (y != 0 && abs(y) < 400) {
-        Video_CopyRect(page, 32, MAX(-y, 0), 384, 400 - abs(y), 32, MAX(y, 0));
+    if (y != 0) {
+        M_Shift(0, y);
     }
     if (m_Effects.redraw_time != 0) {
         m_Effects.redraw_time--;

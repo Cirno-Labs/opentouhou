@@ -46,5 +46,6 @@ void Effects_SetShakeOffset(MATH16_VECTOR offset);
 
 // Runs once per admitted frame after overlays. Advances the signed timer,
 // moves the physical page X then Y, retains vacated strips, and invalidates
-// backgrounds for two frames. Clears applied offsets without moving TRAM.
+// backgrounds for two frames. Retains horizontal border spill and wrapped
+// hidden-tail writes. Clears applied offsets without moving TRAM.
 void Effects_ApplyShake(uint32_t frame);
