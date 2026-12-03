@@ -1,10 +1,11 @@
-// Implements th06/enemy.h: records the calls in fake_Enemy and runs no
-// enemies.
+// Implements th06/enemy.h: shows fake_Enemies as g_Enemies, records the
+// calls in fake_Enemy and runs no enemies.
 #include "th06/enemy.h"
 
 #include "tests/th06/fakes/fake.h"
 
-ENEMY_MANAGER g_Enemies;
+ENEMY_MANAGER fake_Enemies;
+const ENEMY_MANAGER *const g_Enemies = &fake_Enemies;
 FAKE_ENEMY fake_Enemy;
 
 RESULT Enemy_Register(void)
@@ -43,4 +44,34 @@ void Enemy_FadeOutOrbits(ENEMY *const enemy)
 void Enemy_KillAll(void)
 {
     fake_Enemy.kill_all_count++;
+}
+
+void Enemy_StartSpellCard(const int32_t index, const int32_t bonus)
+{
+    fake_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    fake_Enemies.spell_card.index = index;
+    fake_Enemies.spell_card.bonus = bonus;
+}
+
+void Enemy_EndSpellCard(void)
+{
+    fake_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+}
+
+void Enemy_FailSpellCard(void)
+{
+    fake_Enemies.spell_card.capturable = false;
+}
+
+void Enemy_BombSpellCard(void)
+{
+    fake_Enemies.spell_card.capturable = false;
+    fake_Enemies.spell_card.bombed =
+        fake_Enemies.spell_card.state != ENEMY_SPELL_NONE;
+}
+
+void Enemy_AssignBoss(const int32_t index, ENEMY *const enemy)
+{
+    fake_Enemies.bosses[index] = enemy;
 }

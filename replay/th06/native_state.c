@@ -163,7 +163,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     row[TH06_COLUMN_laser_hash] = M_HashLasers(bullets, &laser_count);
     row[TH06_COLUMN_laser_count] = laser_count;
 
-    const ENEMY_MANAGER *const enemies = &g_Enemies;
+    const ENEMY_MANAGER *const enemies = g_Enemies;
     row[TH06_COLUMN_spell_card] = (uint8_t)enemies->spell_card.state
         | (uint8_t)enemies->spell_card.capturable << 8
         | (uint32_t)(uint16_t)enemies->spell_card.index << 16;

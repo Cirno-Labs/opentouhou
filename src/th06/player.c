@@ -607,7 +607,7 @@ static void M_Graze(const VEC3 pos)
 
 static void M_Die(void)
 {
-    g_Enemies.spell_card.capturable = false;
+    Enemy_FailSpellCard();
     Effect_Spawn(EFFECT_SHOCKWAVE, g_Player.pos, 1, M_COLOR_SHOCKWAVE);
     Effect_Spawn(M_EFFECT_DEATH, g_Player.pos, 16, COLOR_WHITE);
     g_Player.state.value = PLAYER_DYING;
@@ -996,10 +996,8 @@ static void M_StartBomb(void)
     Timer_Set(&g_Player.bomb.timer, 0);
     g_Player.bomb.duration = 999;
     Bomb_Update();
-    g_Enemies.spell_card.capturable = false;
+    Enemy_BombSpellCard();
     GameManager_SubRank(200);
-    g_Enemies.spell_card.bombed =
-        g_Enemies.spell_card.state != ENEMY_SPELL_NONE;
 }
 
 static void M_DropItems(void)

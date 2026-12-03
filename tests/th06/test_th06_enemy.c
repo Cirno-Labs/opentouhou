@@ -214,7 +214,7 @@ static int32_t M_ActiveCount(void)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        if (g_Enemies.enemies[i].flags.active) {
+        if (g_Enemies->enemies[i].flags.active) {
             count++;
         }
     }
@@ -230,7 +230,7 @@ TEST(a_spawn_entry_gives_its_values)
     M_Entry(0, ECL_TIMELINE_SPAWN, 0, m_Pos, 50, 3, 1234);
     M_Load();
     M_Frame();
-    const ENEMY *const enemy = &g_Enemies.enemies[0];
+    const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK(enemy->flags.active);
     CHECK(enemy->move.pos.x == 100.0f && enemy->move.pos.y == 100.0f);
     CHECK_EQ_INT(enemy->life, 50);
@@ -248,7 +248,7 @@ TEST(a_default_spawn_keeps_the_values_of_the_script)
     M_Entry(0, ECL_TIMELINE_SPAWN_DEFAULT, 0, m_Pos, 50, 3, 1234);
     M_Load();
     M_Frame();
-    const ENEMY *const enemy = &g_Enemies.enemies[0];
+    const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK_EQ_INT(enemy->life, 300);
     CHECK_EQ_INT(enemy->max_life, 300);
     CHECK_EQ_INT(enemy->score, 100);
@@ -265,12 +265,12 @@ TEST(a_mirrored_spawn_mirrors_the_horizontal_movement)
     M_Entry(0, ECL_TIMELINE_SPAWN_DEFAULT, 0, m_Pos, -1, -1, -1);
     M_Load();
     M_Frame();
-    CHECK(g_Enemies.enemies[0].flags.mirrored);
-    CHECK(g_Enemies.enemies[1].flags.mirrored);
-    CHECK(!g_Enemies.enemies[2].flags.mirrored);
-    CHECK(g_Enemies.enemies[0].move.pos.x == 98.0f);
-    CHECK(g_Enemies.enemies[0].move.pos.y == 101.0f);
-    CHECK(g_Enemies.enemies[2].move.pos.x == 102.0f);
+    CHECK(g_Enemies->enemies[0].flags.mirrored);
+    CHECK(g_Enemies->enemies[1].flags.mirrored);
+    CHECK(!g_Enemies->enemies[2].flags.mirrored);
+    CHECK(g_Enemies->enemies[0].move.pos.x == 98.0f);
+    CHECK(g_Enemies->enemies[0].move.pos.y == 101.0f);
+    CHECK(g_Enemies->enemies[2].move.pos.x == 102.0f);
     M_End();
 }
 
@@ -285,7 +285,7 @@ TEST(a_random_spawn_draws_each_axis_at_or_below_minus_990)
     M_Frame();
     const float x = Rng_F32(&expected) * 368.0f;
     const float z = Rng_F32(&expected) * 800.0f;
-    const ENEMY *const enemy = &g_Enemies.enemies[0];
+    const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK(enemy->move.pos.x == x);
     CHECK(enemy->move.pos.y == -989.0f);
     CHECK(enemy->move.pos.z == z);
@@ -302,7 +302,7 @@ TEST(a_random_spawn_draws_y_from_the_player_area_height)
     M_Load();
     RNG expected = g_Rng;
     M_Frame();
-    const ENEMY *const enemy = &g_Enemies.enemies[0];
+    const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK(enemy->move.pos.y == Rng_F32(&expected) * 416.0f);
     CHECK(enemy->flags.mirrored);
     M_End();
@@ -360,12 +360,12 @@ TEST(wait_msg_holds_the_timeline_and_the_progress)
     fake_Gui.msg_holds_timeline = true;
     M_Frames(8);
     CHECK_EQ_INT(M_ActiveCount(), 0);
-    CHECK_EQ_INT(g_Enemies.timeline.time.current, 5);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 5);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 5);
     fake_Gui.msg_holds_timeline = false;
     M_Frame();
     CHECK_EQ_INT(M_ActiveCount(), 1);
-    CHECK_EQ_INT(g_Enemies.timeline.time.current, 6);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 6);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 6);
     M_End();
 }
@@ -377,7 +377,7 @@ TEST(progress_stops_while_a_dialogue_runs)
     fake_Gui.msg_running = true;
     M_Frames(3);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 0);
-    CHECK_EQ_INT(g_Enemies.timeline.time.current, 3);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 3);
     fake_Gui.msg_running = false;
     M_Frame();
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 1);
@@ -392,7 +392,7 @@ TEST(interrupt_boss_sets_the_pending_interrupt_of_the_boss)
     M_Load();
     ENEMY boss = {};
     boss.script.pending_interrupt = -1;
-    g_Enemies.bosses[2] = &boss;
+    Enemy_AssignBoss(2, &boss);
     g_Gui.boss.present = true;
     M_Frame();
     CHECK_EQ_INT(boss.script.pending_interrupt, 3);
@@ -407,10 +407,10 @@ TEST(wait_boss_holds_while_the_boss_is_active)
     M_Load();
     ENEMY boss = {};
     boss.flags.active = true;
-    g_Enemies.bosses[1] = &boss;
+    Enemy_AssignBoss(1, &boss);
     M_Frames(3);
     CHECK_EQ_INT(M_ActiveCount(), 0);
-    CHECK_EQ_INT(g_Enemies.timeline.time.current, 0);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 0);
     boss.flags.active = false;
     M_Frame();
     CHECK_EQ_INT(M_ActiveCount(), 1);
@@ -433,7 +433,9 @@ TEST(the_rank_rises_every_period_shortened_by_the_lives)
     M_Begin("rank");
     M_Load();
     g_GameManager.player.lives = 2;
-    g_Enemies.timeline.time = (TIMER) { .previous = 1919, .current = 1920 };
+    M_Frames(1920);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 1920);
+    CHECK_EQ_INT(g_GameManager.rank.value, 0);
     M_Frame();
     CHECK_EQ_INT(g_GameManager.rank.value, 1);
     M_Frame();
@@ -447,7 +449,7 @@ TEST(the_rank_does_not_rise_before_the_first_tick)
     M_Load();
     M_Frame();
     CHECK_EQ_INT(g_GameManager.rank.value, 0);
-    CHECK_EQ_INT(g_Enemies.timeline.time.current, 1);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 1);
     M_End();
 }
 
@@ -456,7 +458,8 @@ TEST(the_rank_does_not_rise_during_a_dialogue)
     M_Begin("rank_msg");
     M_Load();
     fake_Gui.msg_running = true;
-    g_Enemies.timeline.time = (TIMER) { .previous = 2399, .current = 2400 };
+    M_Frames(2400);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 2400);
     M_Frame();
     CHECK_EQ_INT(g_GameManager.rank.value, 0);
     M_End();
@@ -470,8 +473,8 @@ TEST(registering_draws_the_drop_counter_and_index)
     M_Load();
     RNG expected;
     Rng_SetSeed(&expected, 99);
-    CHECK_EQ_INT(g_Enemies.drops.counter, Rng_U16(&expected) % 3);
-    CHECK_EQ_INT(g_Enemies.drops.index, Rng_U16(&expected) % 8);
+    CHECK_EQ_INT(g_Enemies->drops.counter, Rng_U16(&expected) % 3);
+    CHECK_EQ_INT(g_Enemies->drops.index, Rng_U16(&expected) % 8);
     CHECK(Anm_GetScript(0x100 + M_SCRIPT_SMALL) != nullptr);
     CHECK(Anm_GetScript(0x100 + 10 + M_SCRIPT_SMALL) != nullptr);
     Enemy_Remove();
@@ -492,10 +495,13 @@ TEST(spawn_takes_the_first_free_slot)
 {
     M_Begin("spawn_slot");
     M_Load();
-    CHECK(M_Spawn() == &g_Enemies.enemies[0]);
-    CHECK(M_Spawn() == &g_Enemies.enemies[1]);
-    g_Enemies.enemies[0].flags.active = false;
-    CHECK(M_Spawn() == &g_Enemies.enemies[0]);
+    CHECK(Enemy_Spawn(0, m_Pos, 1, -2, -1) == &g_Enemies->enemies[0]);
+    CHECK(Enemy_Spawn(0, m_Pos, 100, -2, -1) == &g_Enemies->enemies[1]);
+    fake_Player.damage = 5;
+    M_Frame();
+    CHECK(!g_Enemies->enemies[0].flags.active);
+    CHECK(g_Enemies->enemies[1].flags.active);
+    CHECK(M_Spawn() == &g_Enemies->enemies[0]);
     M_End();
 }
 
@@ -531,17 +537,18 @@ TEST(a_full_pool_returns_a_spare_that_never_runs)
     M_Entry(0, ECL_TIMELINE_SPAWN_MIRRORED, 0, m_Pos, -1, -1, -1);
     M_Load();
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        CHECK(M_Spawn() == &g_Enemies.enemies[i]);
+        CHECK(M_Spawn() == &g_Enemies->enemies[i]);
     }
     ENEMY *const spare = M_Spawn();
     CHECK(
-        spare < g_Enemies.enemies || spare >= g_Enemies.enemies + ENEMY_COUNT);
+        spare < g_Enemies->enemies
+        || spare >= g_Enemies->enemies + ENEMY_COUNT);
     CHECK(!spare->flags.active);
     M_Frame();
     CHECK(spare->flags.mirrored);
     CHECK(!spare->flags.active);
     CHECK_EQ_INT(spare->life, 0);
-    CHECK_EQ_INT(g_Enemies.enemies[0].life, 300);
+    CHECK_EQ_INT(g_Enemies->enemies[0].life, 300);
     M_End();
 }
 
@@ -735,12 +742,16 @@ static int32_t M_SpellCardHurt(
     const int32_t damage, const bool by_bomb, const bool bombed,
     uint32_t *const score)
 {
-    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        g_Enemies.enemies[i].flags.active = false;
-    }
+    Enemy_KillAll();
+    fake_Player.damage = 0;
+    M_Frame();
+    CHECK_EQ_INT(M_ActiveCount(), 0);
     ENEMY *const enemy = M_Spawn();
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    g_Enemies.spell_card.bombed = bombed;
+    Enemy_StartSpellCard(0, 0);
+    if (bombed) {
+        Enemy_BombSpellCard();
+    }
+    CHECK(g_Enemies->spell_card.bombed == bombed);
     g_GameManager.score.value = 0;
     fake_Player.damage = damage;
     fake_Player.hit_by_bomb = by_bomb;
@@ -1087,13 +1098,25 @@ TEST(an_item_dropped_by_the_bomb_homes)
     M_End();
 }
 
+static bool M_NextKillDropsLastItem(void)
+{
+    return g_Enemies->drops.counter % 3 == 0 && g_Enemies->drops.index == 31;
+}
+
 TEST(every_third_enemy_drops_from_the_table)
 {
     M_Begin("drops");
     M_Load();
-    g_Enemies.drops.counter = 0;
-    g_Enemies.drops.index = 31;
     fake_Player.damage = 5;
+    for (int32_t i = 0; i < 200 && !M_NextKillDropsLastItem(); i++) {
+        Enemy_Spawn(0, m_Pos, -1, -1, -1);
+        M_Frame();
+        M_ResetCalls();
+        fake_Player.damage = 5;
+    }
+    CHECK_EQ_INT(g_Enemies->drops.index, 31);
+    const int32_t counter = g_Enemies->drops.counter;
+    CHECK_EQ_INT(counter % 3, 0);
     const ITEM_TYPE expected[] = { ITEM_BIG_POWER, ITEM_POWER, ITEM_POWER };
     int32_t drops = 0;
     for (int32_t i = 0; i < 7; i++) {
@@ -1109,8 +1132,8 @@ TEST(every_third_enemy_drops_from_the_table)
             CHECK_EQ_INT(fake_Item.spawn_count, drops);
         }
     }
-    CHECK_EQ_INT(g_Enemies.drops.counter, 7);
-    CHECK_EQ_INT(g_Enemies.drops.index, 2);
+    CHECK_EQ_INT(g_Enemies->drops.counter, counter + 7);
+    CHECK_EQ_INT(g_Enemies->drops.index, 2);
     M_End();
 }
 
@@ -1118,12 +1141,12 @@ TEST(an_item_below_minus_1_drops_nothing_and_counts_nothing)
 {
     M_Begin("drops_none");
     M_Load();
-    g_Enemies.drops.counter = 0;
+    const int32_t counter = g_Enemies->drops.counter;
     Enemy_Spawn(0, m_Pos, -1, -2, -1);
     fake_Player.damage = 5;
     M_Frame();
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
-    CHECK_EQ_INT(g_Enemies.drops.counter, 0);
+    CHECK_EQ_INT(g_Enemies->drops.counter, counter);
     M_End();
 }
 
@@ -1151,7 +1174,7 @@ TEST(a_boss_death_during_a_spell_card_keeps_the_bullets)
     M_INSTR(0, M_OP_SET_BOSS, 0);
     M_Load();
     M_Spawn();
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    Enemy_StartSpellCard(0, 0);
     fake_Player.damage = 50;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 0);
@@ -1223,8 +1246,7 @@ TEST(the_timer_callback_ends_the_spell_card_and_clears_the_bullets)
     M_Load();
     ENEMY *const boss = M_Spawn();
     ENEMY *const other = Enemy_Spawn(2, m_Pos, -1, -2, -1);
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    g_Enemies.spell_card.capturable = true;
+    Enemy_StartSpellCard(0, 0);
     fake_Player.damage = 5;
     M_Frames(3);
     CHECK_EQ_INT(boss->script.state.sub, 0);
@@ -1237,8 +1259,8 @@ TEST(the_timer_callback_ends_the_spell_card_and_clears_the_bullets)
     CHECK_EQ_INT(boss->callbacks.time, -1);
     CHECK_EQ_INT(boss->callbacks.time_sub, 2);
     CHECK_EQ_INT(boss->callbacks.timer.current, 1);
-    CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_TIMED_OUT);
-    CHECK(!g_Enemies.spell_card.capturable);
+    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_TIMED_OUT);
+    CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(fake_Bullet.clear_count, 1);
     CHECK(!other->flags.active);
     M_End();
@@ -1252,9 +1274,11 @@ TEST(a_second_timeout_counts_past_timed_out)
     M_INSTR(0, M_OP_SET_BOSS, 0);
     M_Load();
     M_Spawn();
-    g_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
+    Enemy_StartSpellCard(0, 0);
     M_Frame();
-    CHECK_EQ_INT(g_Enemies.spell_card.state, 3);
+    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_TIMED_OUT);
+    M_Frame();
+    CHECK_EQ_INT(g_Enemies->spell_card.state, 3);
     M_End();
 }
 
@@ -1267,7 +1291,7 @@ TEST(the_timer_callback_outside_a_spell_card_keeps_its_state)
     M_Load();
     M_Spawn();
     M_Frame();
-    CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
+    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
     CHECK_EQ_INT(fake_Bullet.clear_count, 1);
     M_End();
 }
@@ -1281,11 +1305,10 @@ TEST(keep_spell_card_leaves_the_spell_card_and_the_bullets)
     M_INSTR(0, M_OP_SET_BOSS, 0);
     M_Load();
     M_Spawn();
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    g_Enemies.spell_card.capturable = true;
+    Enemy_StartSpellCard(0, 0);
     M_Frame();
-    CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_RUNNING);
-    CHECK(g_Enemies.spell_card.capturable);
+    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_RUNNING);
+    CHECK(g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(fake_Bullet.clear_count, 0);
     M_End();
 }
@@ -1321,7 +1344,7 @@ TEST(a_frozen_game_stops_only_the_callback_timer)
     CHECK_EQ_INT(enemy->life, 95);
     CHECK_EQ_INT(enemy->callbacks.timer.current, 0);
     CHECK_EQ_INT(enemy->callbacks.time, 2);
-    CHECK_EQ_INT(g_Enemies.timeline.time.current, 5);
+    CHECK_EQ_INT(g_Enemies->timeline.time.current, 5);
     g_GameManager.mode.frozen = false;
     M_Frame();
     CHECK_EQ_INT(enemy->callbacks.timer.current, 1);
