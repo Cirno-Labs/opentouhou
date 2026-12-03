@@ -32,6 +32,7 @@ foreach name : [
   'beeper',
   'title',
   'logo',
+  'setup',
 ]
   test(
     'th04/' + name,
