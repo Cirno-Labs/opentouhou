@@ -212,7 +212,7 @@ static CHAIN_STATUS M_WarmupCalc(void *const arg)
 {
     M_WARMUP *const warmup = arg;
     warmup->calcs++;
-    CHECK(g_Input.shoot);
+    CHECK(g_Input->shoot);
     return warmup->calcs == warmup->stop_at ? warmup->status : CHAIN_CONTINUE;
 }
 

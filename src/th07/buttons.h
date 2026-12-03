@@ -76,6 +76,13 @@ typedef struct {
 
 // Holds the buttons of the current calc.
 extern BUTTONS g_Buttons;
+// Holds the input that the current tick runs with.
+extern const BUTTONS_SAMPLE *const g_Input;
+
+// Stores the sample the shell read for this tick, from Game_Tick. The
+// scene's calc later reads it through g_Input and turns it into held and
+// pressed buttons with Buttons_Update.
+void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
 // Reads input into the word, then steps the repeat.
 // With shoot_focuses, a pad's held shoot also focuses, from the gamepad

@@ -12,7 +12,6 @@
 #include "stg/note.h"
 
 float g_GameSpeed = 1.0f;
-BUTTONS_SAMPLE g_Input;
 
 RESULT Game_Init(void)
 {
@@ -30,7 +29,7 @@ CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
     if (Scene_Get() != SCENE_BOOT) {
         return CHAIN_RUN_CONTINUE;
     }
-    g_Input = *input;
+    Buttons_Latch(input);
     for (int32_t frame = 0; frame < 30; frame++) {
         const CHAIN_RUN run = Chain_RunCalc();
         if (run != CHAIN_RUN_CONTINUE) {
@@ -42,7 +41,7 @@ CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
-    g_Input = *input;
+    Buttons_Latch(input);
     float tick_rate;
     if (Shell_GetTickRate(&tick_rate)) {
         Saves_CountFrames(tick_rate);
