@@ -11,7 +11,9 @@
 #include "th06/sound.h"
 #include "th06/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
+#include "core/base/utils.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
@@ -37,6 +39,13 @@
 #define M_SHAKE_WARMUP_FRAMES 60
 #define M_COLOR_SHOCKWAVE COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
 
+typedef struct {
+    int32_t portrait; // the sprite beside the name
+    STRING name;
+    void (*update)(void);
+    void (*draw)(const ANM_DRAW *draw);
+} BOMB_STRATEGY;
+
 // Holds the widths and heights of the pillars of Reimu B.
 static const VEC2 m_PillarSizes[M_PILLAR_COUNT] = {
     { 62.0f, 448.0f },
@@ -44,6 +53,58 @@ static const VEC2 m_PillarSizes[M_PILLAR_COUNT] = {
     { 62.0f, 448.0f },
     { 384.0f, 62.0f },
 };
+
+static void M_ReimuA(void);
+static void M_ReimuB(void);
+static void M_MarisaA(void);
+static void M_MarisaB(void);
+static void M_DrawReimuA(const ANM_DRAW *draw);
+static void M_DrawReimuB(const ANM_DRAW *draw);
+static void M_DrawMarisaA(const ANM_DRAW *draw);
+static void M_DrawMarisaB(const ANM_DRAW *draw);
+
+// Holds the bombs by character * 2 + shot_type.
+static const BOMB_STRATEGY m_Bombs[] = {
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_NAME_REIMU_A,
+        .update = M_ReimuA,
+        .draw = M_DrawReimuA,
+    },
+    {
+        .portrait = 0x4a3,
+        .name = STRING_BOMB_NAME_REIMU_B,
+        .update = M_ReimuB,
+        .draw = M_DrawReimuB,
+    },
+    {
+        .portrait = 0x4a3,
+        .name = STRING_BOMB_NAME_MARISA_A,
+        .update = M_MarisaA,
+        .draw = M_DrawMarisaA,
+    },
+    {
+        .portrait = 0x4a1,
+        .name = STRING_BOMB_NAME_MARISA_B,
+        .update = M_MarisaB,
+        .draw = M_DrawMarisaB,
+    },
+};
+
+// Returns the bomb of the run's character and shot type.
+static const BOMB_STRATEGY *M_Strategy(void)
+{
+    const int32_t index =
+        g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
+    ASSERT(index >= 0 && index < (int32_t)ARRAY_SIZE(m_Bombs));
+    return &m_Bombs[index];
+}
+
+static void M_ShowName(void)
+{
+    const BOMB_STRATEGY *const bomb = M_Strategy();
+    Gui_ShowBombName(bomb->portrait, g_Strings[bomb->name]);
+}
 
 static TIMER *M_Timer(void)
 {
@@ -165,7 +226,7 @@ static void M_ReimuA(void)
         return;
     }
     if (M_Starts()) {
-        Gui_ShowBombName(0x4a1, g_Strings[STRING_BOMB_NAME_REIMU_A]);
+        M_ShowName();
         player->bomb.duration = 300;
         Timer_Set(&player->state.timer, 360);
         for (int32_t i = 0; i < PLAYER_BOMB_PART_COUNT; i++) {
@@ -224,7 +285,7 @@ static void M_ReimuB(void)
     }
     if (M_Starts()) {
         Item_CollectAll();
-        Gui_ShowBombName(0x4a3, g_Strings[STRING_BOMB_NAME_REIMU_B]);
+        M_ShowName();
         player->bomb.duration = 140;
         Timer_Set(&player->state.timer, 200);
         for (int32_t i = 0; i < M_PILLAR_COUNT; i++) {
@@ -275,7 +336,7 @@ static void M_MarisaA(void)
     }
     if (M_Starts()) {
         Item_CollectAll();
-        Gui_ShowBombName(0x4a3, g_Strings[STRING_BOMB_NAME_MARISA_A]);
+        M_ShowName();
         player->bomb.duration = 250;
         Timer_Set(&player->state.timer, 300);
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
@@ -325,7 +386,7 @@ static void M_MarisaB(void)
     }
     if (M_Starts()) {
         Item_CollectAll();
-        Gui_ShowBombName(0x4a1, g_Strings[STRING_BOMB_NAME_MARISA_B]);
+        M_ShowName();
         player->bomb.duration = 300;
         Timer_Set(&player->state.timer, 360);
         for (int32_t i = 0; i < M_BEAM_SPRITES; i++) {
@@ -473,22 +534,7 @@ static void M_DrawMarisaB(const ANM_DRAW *const draw)
 
 void Bomb_Update(void)
 {
-    switch (g_GameManager.run.character * 2 + g_GameManager.run.shot_type) {
-    case 0:
-        M_ReimuA();
-        break;
-    case 1:
-        M_ReimuB();
-        break;
-    case 2:
-        M_MarisaA();
-        break;
-    case 3:
-        M_MarisaB();
-        break;
-    default:
-        break;
-    }
+    M_Strategy()->update();
 }
 
 void Bomb_Draw(void)
@@ -499,18 +545,5 @@ void Bomb_Draw(void)
     M_Dim();
     ANM_DRAW draw = GameManager_GetScreenDrawContext();
     draw.interpolate = true;
-    switch (g_GameManager.run.character * 2 + g_GameManager.run.shot_type) {
-    case 0:
-        M_DrawReimuA(&draw);
-        break;
-    case 1:
-        M_DrawReimuB(&draw);
-        break;
-    case 2:
-        M_DrawMarisaA(&draw);
-        break;
-    case 3:
-        M_DrawMarisaB(&draw);
-        break;
-    }
+    M_Strategy()->draw(&draw);
 }
