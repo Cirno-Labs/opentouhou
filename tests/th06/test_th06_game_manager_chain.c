@@ -352,7 +352,7 @@ TEST(module_failure_keeps_the_element_for_original_cleanup)
     m_Fail = 'E';
     CHECK(!Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "DSPBE");
-    CHECK(g_Chain.calc.next != nullptr);
+    CHECK(g_Chain->calc.next != nullptr);
     GameManager_Remove();
     CHECK_EQ_STR(m_Events, "DSPBEsbpelfgrA");
 }

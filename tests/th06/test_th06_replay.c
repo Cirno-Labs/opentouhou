@@ -5,6 +5,7 @@
 #include "th06/gui.h"
 #include "th06/replay.h"
 
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
@@ -55,10 +56,9 @@ static CHAIN_STATUS M_Observe(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-static bool M_CalcEnd(void *const arg)
+static void M_CalcEnd(void *const arg, void *const data)
 {
     m_CalcEnds++;
-    return true;
 }
 
 static void M_SetUp(void)
@@ -66,6 +66,7 @@ static void M_SetUp(void)
     Replay_Discard();
     Chain_Shutdown();
     Chain_Init();
+    Hook_Clear();
     ReplayFiles_Clear();
     Mem_Free(m_Bytes);
     m_Bytes = nullptr;
@@ -169,8 +170,8 @@ TEST(recording_keeps_input_changes_and_masks_live_controls)
     CHECK_EQ_INT(stage->rng_seed, 0x1234);
     CHECK_EQ_INT(stage->point_items_total, 55);
     CHECK_EQ_INT(stage->power_item_combo, 6);
-    CHECK(g_Chain.calc.next == nullptr);
-    CHECK(g_Chain.draw.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(g_Chain->draw.next == nullptr);
     Replay_Free(file);
 }
 
@@ -306,11 +307,12 @@ TEST(skippable_dialogue_restarts_the_calc_chain_without_drawing)
 {
     M_SetUp();
     M_Fixture();
+    CHECK(Result_Ignore(
+        Hook_Subscribe(CHAIN_EVENT_CALC_END, M_CalcEnd, nullptr)));
     Chain_InitElem(&m_InputElem, M_Input, nullptr);
     Chain_InitElem(&m_ObserverElem, M_Observe, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_InputElem, 0)));
     CHECK(Result_Ignore(Chain_AddCalc(&m_ObserverElem, 6)));
-    g_Chain.on_calc_end = M_CalcEnd;
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
     m_Dialogue = true;
     m_Skippable = true;
@@ -338,8 +340,8 @@ TEST(playback_save_discards_without_writing_or_using_rng)
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
     CHECK_EQ_INT(g_Rng.seed, before.seed);
     CHECK_EQ_INT(g_Rng.generated, before.generated);
-    CHECK(g_Chain.calc.next == nullptr);
-    CHECK(g_Chain.draw.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(g_Chain->draw.next == nullptr);
     CHECK(Result_Ignore(Writer_Close(&writer)));
 }
 
@@ -354,7 +356,7 @@ TEST(missing_stage_failure_can_be_discarded_and_registered_again)
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     Replay_EndStage();
     Replay_Discard();
-    CHECK(g_Chain.calc.next == nullptr);
+    CHECK(g_Chain->calc.next == nullptr);
     g_GameManager.run.stage = 1;
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
     Chain_Shutdown();
@@ -375,7 +377,7 @@ TEST(invalid_save_metadata_keeps_recording_and_rng_unchanged_for_retry)
     CHECK_EQ_INT(g_Rng.seed, before.seed);
     CHECK_EQ_INT(g_Rng.generated, before.generated);
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
-    CHECK(g_Chain.calc.next != nullptr);
+    CHECK(g_Chain->calc.next != nullptr);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {

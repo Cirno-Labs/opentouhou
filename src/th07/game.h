@@ -1,10 +1,23 @@
 #pragma once
 
 #include "th07/buttons.h"
+#include "th07/settings.h"
 
 #include "core/base/result.h"
 #include "stg/chain.h"
 #include "stg/rng.h"
+
+#include <stdint.h>
+
+// Raised once at startup, before the start state applies; data is the
+// START_STATE, which a subscriber may change.
+#define GAME_EVENT_START "game/start"
+
+// Holds what the game starts with: the gameplay RNG seed and the settings.
+typedef struct {
+    uint16_t rng_seed;
+    SETTINGS settings;
+} START_STATE;
 
 // Draws all of the gameplay randomness.
 extern RNG g_Rng;

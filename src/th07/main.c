@@ -13,6 +13,7 @@
 #include "th07/strings.h"
 #include "th07/version.h"
 
+#include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/patch.h"
@@ -80,7 +81,13 @@ static RESULT M_Init(void)
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
     // original seeds it at start. Replays restore their own seeds.
-    Rng_SetSeed(&g_Rng, (uint16_t)time(nullptr));
+    START_STATE start = {
+        .rng_seed = (uint16_t)time(nullptr),
+        .settings = g_Settings,
+    };
+    Hook_Call(GAME_EVENT_START, &start);
+    Rng_SetSeed(&g_Rng, start.rng_seed);
+    g_Settings = start.settings;
     return OK;
 }
 
