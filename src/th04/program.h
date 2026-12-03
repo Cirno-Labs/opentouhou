@@ -1,7 +1,7 @@
 #pragma once
 
-// Validates the TH04 host and returns at its first physical VSync. Title and
-// gameplay scenes are not implemented.
+// Validates the TH04 host and returns at its first physical VSync.
+// The opening flow and gameplay are not connected.
 
 #include "th04/input.h"
 #include "th04/session.h"
