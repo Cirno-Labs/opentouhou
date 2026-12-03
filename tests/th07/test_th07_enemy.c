@@ -147,7 +147,7 @@ static void M_SetUp(const char *const case_name)
     g_Player.pos = (VEC3) { 192.0f, 400.0f, 0.0f };
     g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     g_Player.aim_target = (VEC3) { -999.0f, -999.0f, 0.0f };
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Ascii.state, 0, sizeof(fake_Ascii.state));
     g_GameSpeed = 1.0f;
     M_ResetCalls();
@@ -367,7 +367,7 @@ TEST(timeline_starts_dialogue_sets_power_and_interrupts_a_boss)
     g_GameManager.run.character = 2;
     static ENEMY boss;
     Enemy_AssignBoss(1, &boss);
-    g_Gui.boss.present = true;
+    fake_GuiState.boss.present = true;
     RNG rng = g_Rng;
     GameManager_DrawChecksumKeys();
     const uint16_t seed = g_Rng.seed;
@@ -413,14 +413,14 @@ TEST(leaving_the_play_area_despawns_a_boss_and_marks_the_replay)
     enemy->boss_index = 1;
     enemy->flags.death = ENEMY_DEATH_KEEP;
     Enemy_AssignBoss(1, enemy);
-    g_Gui.boss.present = true;
+    fake_GuiState.boss.present = true;
     M_Frame();
     CHECK(enemy->flags.on_screen);
     enemy->move.pos.x = 400.0f + M_SPRITE_SIZE;
     M_Frame();
     CHECK(!enemy->flags.active);
     CHECK(g_Enemies->bosses[1] == nullptr);
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     CHECK((fake_Replay.events & REPLAY_EVENT_ENEMY_GONE) != 0);
     M_TearDown();
 }
@@ -495,7 +495,7 @@ TEST(the_timer_callback_takes_a_quarter_of_the_cherry_less_its_last_digit)
     Enemy_StartSpellCard(0, 5000, 1);
     g_GameManager.cherry.value = M_CHERRY_OFFSET + 12345;
     M_Frame();
-    CHECK_EQ_INT(g_Gui.boss.seconds, 2);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 2);
     enemy->callbacks.timer.current = 120;
     fake_Ecl.start_count = 0;
     M_Frame();
@@ -582,7 +582,7 @@ TEST(surviving_enemies_spawn_their_effect_four_times_and_still_sound)
     ENEMY *const second = M_SpawnAt(100.0f, 100.0f);
     second->flags.death = ENEMY_DEATH_SURVIVE;
     second->death.effect = 2;
-    g_Gui.boss.present = true;
+    fake_GuiState.boss.present = true;
     enemy->life = 100;
     m_Damage = 1;
     M_Frame();
@@ -590,7 +590,7 @@ TEST(surviving_enemies_spawn_their_effect_four_times_and_still_sound)
     CHECK_EQ_INT(second->life, 1);
     CHECK(!second->flags.takes_damage);
     CHECK_EQ_INT(second->flags.death, ENEMY_DEATH_REMOVE);
-    CHECK(!g_Gui.boss.present);
+    CHECK(!g_Gui->boss.present);
     CHECK_EQ_INT(fake_Effect.spawn_count, 5);
     CHECK_EQ_INT(fake_Effect.spawns[3].type, 2);
     CHECK_EQ_INT(fake_Effect.spawns[4].type, EFFECT_PARTICLE);

@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -141,7 +142,7 @@ static RESULT M_Setup(
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Player, 0, sizeof(g_Player));
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
     g_Settings.effects_quality = 2;
     g_GameSpeed = 1.0f;
     g_GameManager.run.stage = 1;
@@ -640,8 +641,7 @@ TEST(the_loading_sprite_hides_the_layers)
     CHECK(Result_Log(M_Setup("loading", m_Camera, 4, 0), LOG_LEVEL_ERROR));
     M_StartPetal();
     M_Run(1);
-    g_Gui.loading.icon.sprite = 0;
-    g_Gui.loading.icon.stopped = true;
+    fake_Gui.loading_shown = true;
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();

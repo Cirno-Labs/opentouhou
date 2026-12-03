@@ -52,7 +52,7 @@ static void M_Setup(void)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Player, 0, sizeof(g_Player));
-    memset(&g_Gui, 0, sizeof(g_Gui));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     FakeShell_Reset();
     g_FakeShell.wall_clock = 5000;
     Sound_Reset();
@@ -227,11 +227,11 @@ TEST(pause_resume_keeps_stage_6_music_off_for_300_frames)
 {
     M_Setup();
     g_GameManager.run.stage = 6;
-    g_Gui.frames = 299;
+    fake_GuiState.frames = 299;
     PAUSE_MENU *const menu = M_Pause(4, 20);
     Pause_Update(menu);
     CHECK(g_SoundEvents->pause != SOUND_RESUME_MUSIC);
-    g_Gui.frames = 300;
+    fake_GuiState.frames = 300;
     menu->state = 4;
     menu->state_frames = 20;
     Pause_Update(menu);

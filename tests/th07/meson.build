@@ -81,7 +81,10 @@ th07_tests = {
     'th07/saves': {'sources': ['replay_lzss_literals.c'], 'env': ['TEST_DIR']},
     'th07/screens/scores': {
       'part': 'th07_scores',
-      'sources': th07_data + ['fakes/play_time.c'],
+      'sources': th07_data + [
+        'fakes/gui.c',
+        'fakes/play_time.c',
+      ],
       'env': ['TEST_DIR'],
     },
     'th07/screens/ending': {'part': 'th07_ending', 'sources': th07_data, 'env': ['TEST_DIR']},
@@ -136,7 +139,7 @@ th07_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/stage': {
-      'sources': th07_data,
+      'sources': th07_data + ['fakes/gui.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/anm/vm': {},
@@ -167,7 +170,10 @@ th07_tests = {
     },
     'th07/screens/pause': {
       'part': 'th07_pause',
-      'sources': th07_data + ['fakes/ascii.c'],
+      'sources': th07_data + [
+        'fakes/ascii.c',
+        'fakes/gui.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/sound': {

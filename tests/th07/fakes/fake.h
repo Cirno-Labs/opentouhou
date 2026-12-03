@@ -9,6 +9,7 @@
 #include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
+#include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/replay.h"
@@ -110,6 +111,7 @@ typedef struct {
     bool msg_running;
     bool msg_holds_timeline;
     bool msg_skippable;
+    bool loading_shown;
     int32_t msg_started;
     int32_t bomb_name_sprite;
     const char *bomb_name;
@@ -314,6 +316,8 @@ extern FAKE_ENEMY fake_Enemy;
 extern ENEMY_MANAGER fake_Enemies;
 extern FAKE_GAME_MANAGER fake_GameManager;
 extern FAKE_GUI fake_Gui;
+// What g_Gui shows.
+extern GUI fake_GuiState;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_PLAYER_SHOTS fake_PlayerShots;

@@ -904,14 +904,13 @@ static void M_SetBoss(ENEMY *const enemy, const ECL_INSTR *const instr)
         const int32_t index = M_IntArg(enemy, instr, 0);
         ASSERT(index < ENEMY_BOSS_COUNT);
         Enemy_AssignBoss(index, enemy);
-        g_Gui.boss.present = true;
-        g_Gui.boss.health = 1.0f;
+        Gui_ShowBoss();
         enemy->flags.boss = true;
         enemy->boss_index = (uint8_t)M_IntArg(enemy, instr, 0);
         M_SetBossMarker(enemy->boss_index, 1);
     } else {
         if (enemy->boss_index < M_BAR_BOSSES) {
-            g_Gui.boss.present = false;
+            Gui_HideBoss();
         }
         ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
         Enemy_AssignBoss(enemy->boss_index, nullptr);
@@ -1555,10 +1554,7 @@ static void M_StepEnemy(ENEMY *const enemy, const ECL_INSTR *const instr)
         enemy->max_life = M_IntArg(enemy, instr, 0);
         enemy->life = enemy->max_life;
         if (enemy->boss_index == 0 && enemy->flags.boss) {
-            for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
-                g_Gui.boss.sections[i].end = 0.0f;
-                g_Gui.boss.sections[i].start = 0.0f;
-            }
+            Gui_ClearBossSections();
         }
         break;
     case ECL_OP_SET_BOSS_SECTION: {
@@ -1569,13 +1565,11 @@ static void M_StepEnemy(ENEMY *const enemy, const ECL_INSTR *const instr)
             (float)M_IntArg(enemy, instr, 1) / (float)enemy->max_life;
         const float start =
             (float)M_IntArg(enemy, instr, 2) / (float)enemy->max_life;
-        g_Gui.boss.sections[index].end = end;
-        g_Gui.boss.sections[index].start = start;
-        g_Gui.boss.sections[index].color = M_IntArg(enemy, instr, 3);
+        Gui_ShowBossSection(index, end, start, M_IntArg(enemy, instr, 3));
         break;
     }
     case ECL_OP_SET_BOSS_LIVES:
-        g_Gui.boss.lives = M_IntArg(enemy, instr, 0);
+        Gui_ShowBossLives(M_IntArg(enemy, instr, 0));
         g_GameManager.run.progress_frames += 1800;
         break;
     case ECL_OP_SET_KEEP_SPELL_CARD:

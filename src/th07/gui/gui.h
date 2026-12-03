@@ -18,25 +18,13 @@
 // scripts run in the update; the draw callback records graphics. Timers
 // run at the game speed. Names and texts are UTF-8.
 
-#define GUI_HUD_BOSS_BAR 11 // the HUD sprite of the boss health bar
 #define GUI_BOX_OPEN_FRAMES 60
-#define GUI_SPRITE_COUNT 0x21
 #define GUI_TITLE_COUNT 5
 #define GUI_BOSS_SECTION_COUNT 8
-#define GUI_TILE_COLUMNS 12
-#define GUI_TILE_ROWS 14
-#define GUI_TILE_COUNT (GUI_TILE_COLUMNS * GUI_TILE_ROWS)
 #define GUI_MSG_NONE -1
 // Follows the script that ended the stage until the scene switches; the
 // dialogue counts as running then.
 #define GUI_MSG_TO_NEXT_STAGE -2
-
-typedef enum {
-    GUI_BOSS_BAR_HIDDEN = 0,
-    GUI_BOSS_BAR_APPEARING = 1,
-    GUI_BOSS_BAR_SHOWN = 2,
-    GUI_BOSS_BAR_LEAVING = 3,
-} GUI_BOSS_BAR;
 
 typedef enum {
     GUI_STAGE_CLEAR_NONE = 0,
@@ -82,8 +70,8 @@ typedef struct {
     // Makes the next update request SCENE_NEXT_STAGE.
     bool next_stage_requested;
 
-    // Holds the boss of the boss bar. The enemies and their scripts set
-    // these.
+    // Holds the boss of the boss bar, which the enemies and their scripts
+    // show.
     struct {
         bool present; // stops the spawns of the timeline
         int32_t seconds; // left on the timer; scales the spell card bonus
@@ -98,31 +86,16 @@ typedef struct {
         } sections[GUI_BOSS_SECTION_COUNT];
     } boss;
 
-    // Holds the interface that only drawing reads.
-    struct {
-        ANM_VM sprites[GUI_SPRITE_COUNT];
-        GUI_BOSS_BAR boss_bar;
-        // Rises by 4 a frame to 0xff while the bar shows, and falls by 4
-        // while it leaves. It wraps below 0, as unsigned arithmetic does.
-        uint32_t boss_bar_alpha;
-        float boss_health_shown; // follows boss.health
-        int32_t boss_seconds_drawn; // boss.seconds when last drawn
-    } hud;
-
     struct {
         ANM_VM titles[GUI_TITLE_COUNT]; // of the stage and its songs
         ANM_VM bomb_portrait;
         ANM_VM bomb_glow;
         ANM_VM bomb_frame;
         ANM_VM bomb_name;
-        ANM_VM bomb_bar;
         ANM_VM spell_portrait;
         ANM_VM spell_glow;
         ANM_VM spell_frame;
         ANM_VM spell_name;
-        ANM_VM spell_bar;
-        ANM_VM spell_score_bar;
-        ANM_VM spell_score_digit;
     } banners;
 
     // Holds the screens between stages. Each sprite shows while it is not
@@ -131,8 +104,6 @@ typedef struct {
         ANM_VM icon;
         ANM_VM caption;
         ANM_VM snapshot; // the play area as the last stage ended
-        ANM_VM tiles[GUI_TILE_COUNT]; // break the snapshot up
-        int32_t tiles_running; // the tiles whose scripts have not ended
     } loading;
 
     struct {
@@ -151,7 +122,7 @@ typedef struct {
     } popups;
 } GUI;
 
-extern GUI g_Gui;
+extern const GUI *const g_Gui;
 
 // Adds the update element (priority 13); gui/draw.h adds the draw
 // element. Adding loads the portraits, the titles and the dialogue file of
@@ -219,3 +190,25 @@ void Gui_ShowBorderBonusPopup(int32_t points);
 // after stage 6, and after stage 6 itself outside practice and outside a
 // replay that does not hold stage 5.
 bool Gui_StageClearCountsLivesAndBombs(void);
+
+// Shows the boss bar for a new boss at full health.
+void Gui_ShowBoss(void);
+
+// Lets the boss bar leave.
+void Gui_HideBoss(void);
+
+// Shows seconds left on the boss timer.
+void Gui_ShowBossSeconds(int32_t seconds);
+
+// Shows the life of the boss, as a fraction of the maximum.
+void Gui_ShowBossHealth(float health);
+
+// Shows the number of lives at the left of the boss bar.
+void Gui_ShowBossLives(int32_t lives);
+
+// Removes every section of the boss bar.
+void Gui_ClearBossSections(void);
+
+// Shows section index of the boss bar from end up to start, as fractions
+// of the bar, in color.
+void Gui_ShowBossSection(int32_t index, float end, float start, int32_t color);

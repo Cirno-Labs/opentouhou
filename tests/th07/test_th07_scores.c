@@ -104,7 +104,7 @@ static void M_Setup(const char *const case_name)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(m_Sounds, 0, sizeof(m_Sounds));
     Scene_Request(SCENE_GAME_RESULT);
-    g_Gui.msg.script = -1;
+    fake_GuiState.msg.script = -1;
     fake_PlayTime = (FAKE_PLAY_TIME) {};
     Chain_InitElem(&m_InputElem, M_Input, nullptr);
     CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
