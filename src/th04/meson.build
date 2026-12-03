@@ -23,6 +23,7 @@ th04_lib = static_library(
   'assets/sprites.c',
   'assets/scripts.c',
   'assets/fonts.c',
+  'screens/title.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],

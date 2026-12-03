@@ -30,6 +30,7 @@ foreach name : [
   'effects',
   'transition',
   'beeper',
+  'title',
 ]
   test(
     'th04/' + name,
