@@ -432,8 +432,8 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     Gui_ShowSpellCardName(-1, "Moon Sign");
     GuiSetup_Run(1);
     CHECK(g_Gui.banners.spell_name.shown);
-    fake_ResultRecords.captures = 12;
-    fake_ResultRecords.attempts = 5;
+    fake_Saves.captures = 12;
+    fake_Saves.attempts = 5;
     g_Gui.banners.spell_score_bar.pos = (VEC3) { 200.0f, 100.0f, 0.0f };
     ANM_VM *const digit = &g_Gui.banners.spell_score_digit;
     const int32_t sprite = digit->sprite;
@@ -452,7 +452,7 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 6);
     CHECK_EQ_INT(digit->sprite, sprite);
     // A count of 99 or more shows 99.
-    fake_ResultRecords.attempts = 150;
+    fake_Saves.attempts = 150;
     M_Draw();
     CHECK(digit->sprite_data == Anm_GetSpriteEntry(M_SCORE_DIGIT_SPRITE + 9));
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 7);

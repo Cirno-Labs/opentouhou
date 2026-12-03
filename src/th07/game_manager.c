@@ -10,10 +10,9 @@
 #include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
-#include "th07/screens/result/records.h"
-#include "th07/screens/result/saves.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -97,8 +96,8 @@ static void M_ResetPlayArea(GAME_MANAGER *const gm)
 // from it. A practice takes its high score from the practice scores.
 static void M_LoadScoreFile(GAME_MANAGER *const gm)
 {
-    ResultScreen_SaveScore();
-    ResultScreen_LoadGameRecords();
+    Saves_SaveScore();
+    Saves_LoadGameRecords();
     if (gm->mode.in_practice) {
         PRACTICE_RECORD *const practice =
             &gm->records.practice[gm->run.shot_index][gm->run.stage]
@@ -278,7 +277,7 @@ static RESULT M_Added(void *const arg)
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;
     if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
-        ResultScreen_ResetFrames();
+        Saves_ResetFrames();
     }
     gm->score.value = 0;
     gm->mode.game_cleared = false;

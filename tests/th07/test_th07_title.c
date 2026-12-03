@@ -13,10 +13,8 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/result/private.h"
-#include "th07/screens/result/records.h"
-#include "th07/screens/result/saves.h"
 #include "th07/screens/title.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
@@ -204,7 +202,7 @@ static void M_Setup(const char *const case_name)
 
 static void M_OpenSaves(void)
 {
-    ResultScreen_OpenSaves();
+    Saves_Load();
 }
 
 // Opens the saves, loads the records, lets set change them and writes them
@@ -213,20 +211,20 @@ static void M_SaveRecords(void (*const set)(void))
 {
     static SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     M_OpenSaves();
-    ResultScreen_LoadTitleRecords();
-    ResultScreen_LoadPlayStats();
+    Saves_LoadTitleRecords();
+    Saves_LoadPlayStats();
     set();
-    ResultRecords_LoadLists(lists);
+    Saves_LoadScoreLists(lists);
     LAST_NAME_RECORD last_name;
-    ResultRecords_LoadLastName(&last_name);
-    ResultRecords_WriteScore(lists, &last_name);
+    Saves_LoadLastName(&last_name);
+    Saves_SaveScoreLists(lists, &last_name);
 }
 
 static void M_Teardown(void)
 {
     Chain_Release();
     Anm_Shutdown();
-    ResultScreen_CloseSaves();
+    Saves_Free();
     ReplayFiles_Clear();
     GfxRecorder_Stop();
     Th07Data_Unmount();
@@ -241,7 +239,7 @@ static void M_Tick(const BUTTONS_SAMPLE input)
     Chain_RunDraw();
     Gfx_EndTick();
     Chain_RunCalc();
-    ResultScreen_ScanReplays();
+    Saves_ScanReplays();
 }
 
 static void M_Run(const int32_t ticks)

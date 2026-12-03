@@ -37,7 +37,7 @@ extern const char *const g_DemoReplayPaths[TITLE_DEMO_COUNT];
 // unused, as in the original.
 //
 // The replay menu asks for a scan of the replay directory
-// (th07/screens/result/saves.h) as it opens, which runs after that tick.
+// (th07/saves.h) as it opens, which runs after that tick.
 // The menu shows the files of the previous scan until then.
 RESULT TitleScene_SetUp(int32_t mode);
 

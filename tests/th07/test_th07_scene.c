@@ -10,8 +10,8 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/result/saves.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 
@@ -136,7 +136,7 @@ static void M_Setup(const char *const case_name)
         M_SetDevice((INPUT_DEVICE)device, &m_NoInput);
     }
     g_Settings.shoot_focuses = true;
-    ResultScreen_OpenSaves();
+    Saves_Load();
     Sound_Reset();
     fake_GameManager = (FAKE_GAME_MANAGER) { .on_register = M_Register };
     m_RecordingAtRegister = false;
@@ -146,7 +146,7 @@ static void M_Setup(const char *const case_name)
 static void M_Teardown(void)
 {
     Game_Shutdown();
-    ResultScreen_CloseSaves();
+    Saves_Free();
     GfxRecorder_Stop();
     Th07Data_Unmount();
     Sound_Reset();

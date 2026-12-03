@@ -12,12 +12,12 @@ th07_test_libs = [
 ]
 th07_gui_fakes = [
   'fakes/bullet.c', 'fakes/enemy.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
-  'fakes/result_records.c', 'fakes/scene.c', 'fakes/screen_effect.c', 'fakes/stage.c',
+  'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c', 'fakes/stage.c',
 ]
 # The modules around the gameplay of th07_play_setup.c.
 th07_play_fakes = [
   'fakes/ascii.c', 'fakes/gui.c', 'fakes/item.c', 'fakes/player.c', 'fakes/replay.c',
-  'fakes/result_records.c', 'fakes/scene.c', 'fakes/screen_effect.c',
+  'fakes/saves.c', 'fakes/scene.c', 'fakes/screen_effect.c',
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
@@ -51,8 +51,7 @@ th07_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
-    'th07/score': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
-    'th07/result_saves': {'env': ['TEST_DIR']},
+    'th07/saves': {'sources': ['replay_lzss_literals.c'], 'env': ['TEST_DIR']},
     'th07/screens/result': {
       'part': 'th07_result_screen',
       'sources': th07_data + ['fakes/play_time.c'],
@@ -69,7 +68,7 @@ th07_tests = {
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/player.c',
-        'fakes/result_saves.c',
+        'fakes/saves.c',
         'replay_lzss_literals.c',
       ],
     },
@@ -85,7 +84,7 @@ th07_tests = {
         'fakes/play_time.c',
         'fakes/player.c',
         'fakes/replay.c',
-        'fakes/result_records.c',
+        'fakes/saves.c',
         'fakes/scene.c',
         'fakes/screen_effect.c',
         'fakes/sound.c',

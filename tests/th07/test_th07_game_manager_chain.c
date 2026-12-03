@@ -10,9 +10,9 @@
 #include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
-#include "th07/screens/result/records.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -218,7 +218,7 @@ static void M_Setup(void)
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_PlayTime, 0, sizeof(fake_PlayTime));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
-    memset(&fake_ResultRecords, 0, sizeof(fake_ResultRecords));
+    memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     memset(&fake_Sound, 0, sizeof(fake_Sound));
@@ -238,8 +238,8 @@ static void M_Setup(void)
     fake_Player.on_remove = M_PlayerRemove;
     fake_Replay.on_register = M_ReplayRegister;
     fake_Replay.on_end_stage = M_ReplayEndStage;
-    fake_ResultRecords.on_load_game_records = M_LoadGameRecords;
-    fake_ResultRecords.on_save_score = M_SaveScore;
+    fake_Saves.on_load_game_records = M_LoadGameRecords;
+    fake_Saves.on_save_score = M_SaveScore;
     fake_Scene.follow_requests = true;
     fake_Sound.on_queue = M_QueueSound;
     fake_Sound.on_play_music = M_PlayMusic;

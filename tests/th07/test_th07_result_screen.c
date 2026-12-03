@@ -15,9 +15,8 @@
 #include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/result/private.h"
-#include "th07/screens/result/records.h"
 #include "th07/screens/result/screen.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
@@ -96,10 +95,10 @@ static void M_Setup(const char *const case_name)
     Anm_Init(&g_HeapAllocator, &g_Rng);
     Chain_Init();
     GameManager_Create(&g_GameManager);
-    ResultScreen_OpenSaves();
-    ResultScreen_LoadPlayStats();
-    ResultScreen_SetDate("12/24");
-    ResultScreen_ResetFrames();
+    Saves_Load();
+    Saves_LoadPlayStats();
+    Saves_SetDate("12/24");
+    Saves_ResetFrames();
     Rng_SetSeed(&g_Rng, 0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
@@ -116,7 +115,7 @@ static void M_Teardown(void)
     Chain_Release();
     Replay_Discard();
     Ascii_Initialize();
-    ResultScreen_CloseSaves();
+    Saves_Free();
     ReplayFiles_Clear();
     Anm_Shutdown();
     GfxRecorder_Stop();
@@ -178,8 +177,8 @@ static RNG M_After(const int32_t draws_128, const int32_t draws_256)
 static void M_LoadSaved(SCORE_LIST *const list, const int32_t shot)
 {
     memset(list, 0, sizeof(*list));
-    ScoreFile_LoadHighScores(
-        ResultSaves_GetScoreFile(), list, shot, g_GameManager.run.difficulty);
+    Saves_LoadHighScores(
+        Saves_GetScoreFile(), list, shot, g_GameManager.run.difficulty);
 }
 
 static void M_StartGame(const uint32_t score)
@@ -194,8 +193,8 @@ static void M_StartGame(const uint32_t score)
     gm->score.value = score;
     gm->score.shown = score;
     const SCORE_FILE empty = {};
-    ScoreFile_LoadClears(&empty, gm->records.clears);
-    ScoreFile_LoadPractice(&empty, gm->records.practice);
+    Saves_LoadClears(&empty, gm->records.clears);
+    Saves_LoadPractice(&empty, gm->records.practice);
 }
 
 // Waits through the statistics to the replay prompt.
@@ -236,7 +235,7 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
     M_Tick();
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
     CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
-    CHECK(ResultSaves_GetScoreFile()->data != nullptr);
+    CHECK(Saves_GetScoreFile()->data != nullptr);
     M_Teardown();
 }
 
@@ -321,7 +320,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     CHECK(memcmp(entry->name, "A       ", 9) == 0);
     CHECK(memcmp(entry->date, "12/24", 6) == 0);
     LAST_NAME_RECORD last_name = {};
-    CHECK(ScoreFile_LoadLastName(ResultSaves_GetScoreFile(), &last_name));
+    CHECK(Saves_CopyLastName(Saves_GetScoreFile(), &last_name));
     CHECK(memcmp(last_name.name, "A       ", 9) == 0);
     M_Teardown();
 }
@@ -395,7 +394,7 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(!ResultSaves_GetSlot(0)->valid);
+    CHECK(!Saves_GetSlot(0)->valid);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 0);
@@ -415,7 +414,7 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(!ResultSaves_GetSlot(0)->valid);
+    CHECK(!Saves_GetSlot(0)->valid);
     M_Teardown();
 }
 
@@ -461,7 +460,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     CHECK(memcmp(&g_Rng, &expected, sizeof(expected)) == 0);
     M_Run(61);
     CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    const SAVED_REPLAY *const slot = ResultSaves_GetSlot(1);
+    const SAVED_REPLAY *const slot = Saves_GetSlot(1);
     CHECK(slot->valid);
     CHECK_EQ_STR(slot->summary.name, "A       ");
     CHECK_EQ_STR(slot->summary.date, "12/24");
@@ -508,7 +507,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(ResultSaves_GetSlot(1)->summary.score, 6000000);
+    CHECK_EQ_INT(Saves_GetSlot(1)->summary.score, 6000000);
     M_Teardown();
 }
 

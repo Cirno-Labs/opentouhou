@@ -7,8 +7,8 @@
 #include "th07/game_manager.h"
 #include "th07/play_time.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/result/private.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -163,7 +163,7 @@ static bool M_RecordsNoScore(void)
 
 static float M_Slowdown(void)
 {
-    const RESULT_SCREEN_CLOCK *const clock = ResultSaves_GetClock();
+    const SAVES_CLOCK *const clock = Saves_GetClock();
     float rate =
         (clock->achieved_frames / clock->expected_frames - 0.5f) * 2.0f;
     if (rate < 0.0f) {
@@ -363,10 +363,10 @@ static void M_StartNameEntry(M_SCREEN *const screen)
     M_CopyName(
         entry->name, sizeof(entry->name), screen->last_name.name,
         sizeof(screen->last_name.name));
-    memcpy(entry->date, ResultSaves_GetClock()->date, sizeof(entry->date));
+    memcpy(entry->date, Saves_GetClock()->date, sizeof(entry->date));
     entry->slowdown = M_Slowdown();
     SCORE_LIST *const list = &screen->scores[screen->difficulty][screen->shot];
-    const int32_t rank = ScoreList_Insert(list, entry);
+    const int32_t rank = Saves_InsertScore(list, entry);
     if (rank >= SCORE_LIST_SIZE) {
         screen->named = entry;
         M_EndNameEntry(screen);
@@ -440,7 +440,7 @@ static void M_ListSlots(M_SCREEN *const screen)
 {
     if (screen->frame == 0) {
         for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
-            const SAVED_REPLAY *const slot = ResultSaves_GetSlot(i);
+            const SAVED_REPLAY *const slot = Saves_GetSlot(i);
             if (slot->valid) {
                 screen->slots[i] = *slot;
             }
@@ -456,7 +456,7 @@ static void M_ListSlots(M_SCREEN *const screen)
         screen->replay_slot = screen->cursor;
         screen->frame = 0;
         memcpy(
-            screen->replay_date, ResultSaves_GetClock()->date,
+            screen->replay_date, Saves_GetClock()->date,
             sizeof(screen->replay_date));
         screen->replay_score = g_GameManager.score.value;
         const bool used = screen->slots[screen->cursor].valid;
@@ -501,10 +501,10 @@ static void M_SaveReplay(const M_SCREEN *const screen)
     }
     const REPLAY_SAVE_INFO info = {
         .name = name,
-        .date = ResultSaves_GetClock()->date,
+        .date = Saves_GetClock()->date,
         .slowdown = M_Slowdown(),
     };
-    char *const path = ResultScreen_GetSlotPath(screen->replay_slot);
+    char *const path = Saves_GetSlotPath(screen->replay_slot);
     Replay_Save(path, &info);
     Mem_Free(path);
     Mem_Free(name);
@@ -517,8 +517,7 @@ static void M_UpdateReplayPrompt(M_SCREEN *const screen)
         if (M_RecordsNoScore()) {
             interrupt = 0x13;
         } else if (
-            g_GameManager.stats.continues_used != 0
-            || ResultSaves_RefusesReplays()) {
+            g_GameManager.stats.continues_used != 0 || Saves_RefusesReplays()) {
             interrupt = 0xe;
         }
         M_Interrupt(screen, interrupt);
@@ -1480,15 +1479,15 @@ static RESULT M_Added(void *const arg)
     MUST(M_LoadGraphics(screen));
     screen->saved_cursor = 0;
     screen->score_loaded = true;
-    ResultRecords_LoadLists(screen->scores);
-    screen->name_entry_at_end = ResultRecords_LoadLastName(&screen->last_name);
+    Saves_LoadScoreLists(screen->scores);
+    screen->name_entry_at_end = Saves_LoadLastName(&screen->last_name);
     if (screen->state != M_STATE_NAME_ENTRY
         && screen->state != M_STATE_PRACTICE) {
-        const SCORE_FILE *const file = ResultSaves_GetScoreFile();
-        ScoreFile_LoadSpellCards(file, gm->records.spell_cards);
-        ScoreFile_LoadClears(file, gm->records.clears);
+        const SCORE_FILE *const file = Saves_GetScoreFile();
+        Saves_LoadSpellCards(file, gm->records.spell_cards);
+        Saves_LoadClears(file, gm->records.clears);
         GameManager_IsPhantasmOpen();
-        ScoreFile_LoadPractice(file, gm->records.practice);
+        Saves_LoadPractice(file, gm->records.practice);
     }
     if (screen->state == M_STATE_PRACTICE) {
         const int32_t stage = gm->run.stage - 1;
@@ -1519,7 +1518,7 @@ static void M_Deleted(void *const arg)
 {
     M_SCREEN *const screen = arg;
     if (screen->score_loaded) {
-        ResultRecords_WriteScore(screen->scores, &screen->last_name);
+        Saves_SaveScoreLists(screen->scores, &screen->last_name);
     }
     screen->score_loaded = false;
     for (int32_t slot = M_ANM_SLOT; slot < M_ANM_SLOT + 4; slot++) {
