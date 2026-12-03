@@ -1,3 +1,4 @@
+#include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -5,7 +6,6 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
-#include "th07/anm/private.h"
 #include "th07/files.h"
 #include "th07/gui/private.h"
 #include "th07/strings.h"
@@ -146,7 +146,7 @@ static void M_UseFont(void)
 
 static int32_t M_TextColumn(void)
 {
-    const IMAGE *const image = AnmTexture_GetImage(100);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     for (int32_t x = 0; x < image->width; x++) {
         for (int32_t y = 16; y < 31; y++) {
             if (image->pixels[((size_t)y * image->width + x) * 4 + 3] > 32) {
@@ -159,6 +159,7 @@ static int32_t M_TextColumn(void)
 
 TEST(translated_text_uses_the_patch_s_alignment_padding)
 {
+    GfxRecorder_Start();
     char *const directory = M_SetUp("alignment_padding", false);
     M_UseFont();
     CHECK(IS_OK(Anm_InitText(nullptr)));
@@ -182,4 +183,5 @@ TEST(translated_text_uses_the_patch_s_alignment_padding)
     CHECK_EQ_INT(M_TextColumn() - left, 53);
     Anm_ShutdownText();
     M_TearDown(directory);
+    GfxRecorder_Stop();
 }

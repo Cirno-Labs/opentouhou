@@ -1,7 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
-#include "th07/anm/private.h"
+#include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
@@ -312,7 +312,7 @@ TEST(pause_menu_quit_and_retry_buttons_act_at_once)
 
 static uint32_t M_TexturePixel(const int32_t x, const int32_t y)
 {
-    const IMAGE *const image = AnmTexture_GetImage(4);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(4));
     const uint8_t *const pixel = &image->pixels[(y * image->width + x) * 4];
     return (uint32_t)pixel[0] << 24 | (uint32_t)pixel[1] << 16
         | (uint32_t)pixel[2] << 8 | pixel[3];

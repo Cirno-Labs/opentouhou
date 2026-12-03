@@ -3,6 +3,7 @@
 #include "th07/bomb.h"
 
 #include "tests/th07/fakes/fake.h"
+#include "th07/anm.h"
 
 FAKE_BOMB fake_Bomb;
 

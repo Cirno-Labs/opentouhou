@@ -1410,7 +1410,7 @@ TEST(the_private_square_pulls_its_sprites_back_to_the_player)
 static void M_Draw(void)
 {
     Gfx_BeginTick((GFX_COLOR) {});
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
     Bomb_Draw(&draw);
     Gfx_EndTick();

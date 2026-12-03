@@ -8,7 +8,6 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
-#include "th07/anm/private.h"
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
@@ -893,7 +892,7 @@ TEST(options_render_the_translated_help)
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     M_OpenOptions();
-    const IMAGE *const image = AnmTexture_GetImage(0x20);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(0x20));
     CHECK(image != nullptr);
     for (int32_t i = 0; i < image->width * image->height; i++) {
         CHECK_EQ_INT(image->pixels[(size_t)i * 4 + 3], 0);

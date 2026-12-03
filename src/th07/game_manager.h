@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th07/anm/draw.h"
+#include "th07/anm.h"
 #include "th07/saves.h"
 
 #include "core/base/result.h"

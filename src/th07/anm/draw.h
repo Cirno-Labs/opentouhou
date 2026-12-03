@@ -1,7 +1,6 @@
 #pragma once
 
-#include "th07/anm/texture.h"
-#include "th07/anm/types.h"
+#include "th07/anm/anm.h"
 
 #include "core/gfx.h"
 
@@ -39,11 +38,11 @@ typedef struct {
 } ANM_STRIP_VERTEX;
 
 // Returns a draw on the screen view, with unconditional depth writes.
-ANM_DRAW Anm_ScreenDraw(void);
+ANM_DRAW Anm_GetScreenDraw(void);
 
 // Returns the screen view clipped to viewport, with positions in screen
 // pixels.
-GFX_VIEW Anm_ScreenView(VIEWPORT viewport, uint32_t id);
+GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 
 // Fills rect with color (0xAARRGGBB), alpha blended, without depth.
 void Anm_DrawRect(GFX_RECT rect, uint32_t color);

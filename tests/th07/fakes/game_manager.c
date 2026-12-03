@@ -4,6 +4,7 @@
 #include "th07/game_manager.h"
 
 #include "tests/th07/fakes/fake.h"
+#include "th07/anm.h"
 #include "th07/scene.h"
 
 GAME_MANAGER g_GameManager;

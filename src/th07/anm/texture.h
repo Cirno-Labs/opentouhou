@@ -1,7 +1,5 @@
 #pragma once
 
-#include "th07/anm/types.h"
-
 #include "core/gfx.h"
 #include "core/image.h"
 #include "core/io/reader.h"
@@ -27,6 +25,12 @@ RESULT Anm_LoadTextureAlpha(
 RESULT Anm_CreateTexture(
     int32_t slot, int32_t width, int32_t height, ANM_TEXTURE_FORMAT format);
 void Anm_ReleaseTexture(int32_t slot);
+
+// Loads the texture of the ANM file in reader into slot: the image it
+// holds, the image file it names, or an empty texture for a name starting
+// with @.
+RESULT Anm_ReadTexture(READER *reader, int32_t slot);
+
 GFX_TEXTURE *Anm_GetTexture(int32_t slot);
 
 // Returns the loaded texture's channel depth.

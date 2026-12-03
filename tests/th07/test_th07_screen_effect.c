@@ -66,7 +66,7 @@ static VEC3 M_SpriteCorner(void)
     Anm_InitVm(&vm);
     Anm_SetSprite(&vm, 3);
     vm.pos = (VEC3) { 32.0f, 8.0f, 0.0f };
-    const ANM_DRAW draw = Anm_ScreenDraw();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
     Gfx_BeginTick((GFX_COLOR) {});
     Anm_DrawNoRound(&vm, &draw);
     Gfx_EndTick();

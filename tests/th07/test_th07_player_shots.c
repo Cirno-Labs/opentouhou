@@ -943,9 +943,9 @@ TEST(flying_shots_draw_turned_in_the_play_area_with_their_trail)
         bullet->trail[i] = (VEC3) { 10.0f * (float)i, 20.0f, 0.3f };
     }
     bullet->trail[3].x = -999.0f;
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view =
-        Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
     Gfx_BeginTick((GFX_COLOR) {});
     Player_DrawShots(PLAYER_BULLET_HIT, &draw);
     Gfx_EndTick();

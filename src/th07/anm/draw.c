@@ -1,5 +1,8 @@
 #include "th07/anm/draw.h"
 
+#include "th07/anm/anm.h"
+#include "th07/anm/texture.h"
+
 #include "core/base/color.h"
 #include "core/math/x87.h"
 
@@ -248,7 +251,7 @@ static VEC3 M_Project(const VEC3 v, const MAT4 *const world)
         v, &camera->viewport, &camera->projection, &camera->view, world);
 }
 
-ANM_DRAW Anm_ScreenDraw(void)
+ANM_DRAW Anm_GetScreenDraw(void)
 {
     ANM_DRAW draw = {
         .view = GfxView_Screen(),
@@ -259,7 +262,7 @@ ANM_DRAW Anm_ScreenDraw(void)
     return draw;
 }
 
-GFX_VIEW Anm_ScreenView(const VIEWPORT viewport, const uint32_t id)
+GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
 {
     GFX_VIEW view = GfxView_Screen();
     const float depth = viewport.max_z - viewport.min_z;
