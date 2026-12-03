@@ -51,6 +51,7 @@ th06_tests = {
     'th06/bomb': {
       'sources': th06_data + [
         'fakes/effect.c',
+        'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
         'fakes/item.c',
@@ -80,6 +81,7 @@ th06_tests = {
         'fakes/bomb.c',
         'fakes/bullet.c',
         'fakes/effect.c',
+        'fakes/enemy.c',
         'fakes/item.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

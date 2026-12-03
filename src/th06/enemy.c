@@ -46,7 +46,8 @@ typedef struct {
     const char *anm2;
 } M_ANM_PATHS;
 
-ENEMY_MANAGER g_Enemies;
+static ENEMY_MANAGER m_Enemies;
+const ENEMY_MANAGER *const g_Enemies = &m_Enemies;
 
 static const uint8_t m_ItemDrops[M_DROP_COUNT] = {
     0, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0,
@@ -73,7 +74,7 @@ static CHAIN_ELEM m_DrawElem;
 
 static void M_Reset(void)
 {
-    memset(&g_Enemies, 0, sizeof(g_Enemies));
+    memset(&m_Enemies, 0, sizeof(m_Enemies));
     memset(&m_Spare, 0, sizeof(m_Spare));
     memset(&m_Template, 0, sizeof(m_Template));
     ENEMY *const enemy = &m_Template;
@@ -146,7 +147,7 @@ static void M_SpawnEntry(const ECL_TIMELINE_ENTRY *const entry)
 static ENEMY *M_GetBoss(const int32_t index)
 {
     ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
-    return g_Enemies.bosses[index];
+    return m_Enemies.bosses[index];
 }
 
 // Runs one entry of the timeline on its frame. Returns whether the
@@ -202,7 +203,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
 static void M_RunTimeline(void)
 {
     const ECL_TIMELINE_ENTRY *const timeline = Ecl_GetTimeline();
-    TIMER *const time = &g_Enemies.timeline.time;
+    TIMER *const time = &m_Enemies.timeline.time;
     if (!Gui_IsMsgRunning()) {
         const int32_t period =
             M_RANK_PERIOD - g_GameManager.player.lives * M_RANK_PERIOD_PER_LIFE;
@@ -212,7 +213,7 @@ static void M_RunTimeline(void)
     }
     while (true) {
         const ECL_TIMELINE_ENTRY *const entry =
-            &timeline[g_Enemies.timeline.index];
+            &timeline[m_Enemies.timeline.index];
         if (entry->time < 0) {
             break;
         }
@@ -224,7 +225,7 @@ static void M_RunTimeline(void)
         } else if (time->current < entry->time) {
             break;
         }
-        g_Enemies.timeline.index++;
+        m_Enemies.timeline.index++;
     }
     if (!Gui_IsMsgRunning()) {
         g_GameManager.run.progress_frames++;
@@ -289,12 +290,12 @@ static void M_CheckTimeCallback(ENEMY *const enemy)
     enemy->callbacks.time_sub = enemy->script.death_sub;
     Timer_Set(&enemy->callbacks.timer, 0);
     if (!enemy->flags.keep_spell_card) {
-        g_Enemies.spell_card.capturable = false;
+        m_Enemies.spell_card.capturable = false;
         // Counts up rather than setting ENEMY_SPELL_TIMED_OUT, so a second
         // timeout in one spell card goes past it.
-        if (g_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
-            g_Enemies.spell_card.state =
-                (ENEMY_SPELL)(g_Enemies.spell_card.state + 1);
+        if (m_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
+            m_Enemies.spell_card.state =
+                (ENEMY_SPELL)(m_Enemies.spell_card.state + 1);
         }
         Bullet_ClearAll();
     }
@@ -310,7 +311,7 @@ static int32_t M_SpellCardDamage(const int32_t hurt, const bool by_bomb)
 {
     int32_t divisor = 7;
     if (by_bomb) {
-        if (!g_Enemies.spell_card.bombed) {
+        if (!m_Enemies.spell_card.bombed) {
             return 0;
         }
         divisor = 3;
@@ -342,7 +343,7 @@ static bool M_TakeDamage(ENEMY *const enemy)
         hurt = M_HURT_CAP;
     }
     g_GameManager.score.value += (uint32_t)(hurt / 5 * 10);
-    if (g_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
+    if (m_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
         hurt = M_SpellCardDamage(hurt, by_bomb);
     }
     if (enemy->flags.takes_damage) {
@@ -363,17 +364,17 @@ static void M_DropItem(const ENEMY *const enemy, const bool by_bomb)
         Effect_Spawn(particle, enemy->move.pos, 3, COLOR_WHITE);
         Item_Spawn(enemy->move.pos, (ITEM_TYPE)enemy->death.item, state);
     } else if (enemy->death.item == -1) {
-        if (g_Enemies.drops.counter % 3 == 0) {
+        if (m_Enemies.drops.counter % 3 == 0) {
             Effect_Spawn(particle, enemy->move.pos, 6, COLOR_WHITE);
             Item_Spawn(
-                enemy->move.pos, (ITEM_TYPE)m_ItemDrops[g_Enemies.drops.index],
+                enemy->move.pos, (ITEM_TYPE)m_ItemDrops[m_Enemies.drops.index],
                 state);
-            g_Enemies.drops.index++;
-            if (g_Enemies.drops.index >= M_DROP_COUNT) {
-                g_Enemies.drops.index = 0;
+            m_Enemies.drops.index++;
+            if (m_Enemies.drops.index >= M_DROP_COUNT) {
+                m_Enemies.drops.index = 0;
             }
         }
-        g_Enemies.drops.counter++;
+        m_Enemies.drops.counter++;
     }
 }
 
@@ -409,7 +410,7 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
     case ENEMY_DEATH_DROP:
         M_DropItem(enemy, by_bomb);
         if (enemy->flags.boss
-            && g_Enemies.spell_card.state == ENEMY_SPELL_NONE) {
+            && m_Enemies.spell_card.state == ENEMY_SPELL_NONE) {
             Bullet_ClearAllWithBonus(M_BOSS_CLEAR_BONUS, false);
         }
         enemy->life = 0;
@@ -417,7 +418,7 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
     default:
         break;
     }
-    Sound_Queue((int32_t)(enemy - g_Enemies.enemies) % 2 + SOUND_ENEMY_DEATH_0);
+    Sound_Queue((int32_t)(enemy - m_Enemies.enemies) % 2 + SOUND_ENEMY_DEATH_0);
     Effect_Spawn(
         (EFFECT_TYPE)enemy->death.effect, enemy->move.pos, 1, COLOR_WHITE);
     Effect_Spawn(
@@ -523,11 +524,11 @@ static CHAIN_STATUS M_Update(void *const arg)
 {
     M_RunTimeline();
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        if (g_Enemies.enemies[i].flags.active) {
-            M_UpdateEnemy(&g_Enemies.enemies[i]);
+        if (m_Enemies.enemies[i].flags.active) {
+            M_UpdateEnemy(&m_Enemies.enemies[i]);
         }
     }
-    Timer_Tick(&g_Enemies.timeline.time);
+    Timer_Tick(&m_Enemies.timeline.time);
     return CHAIN_CONTINUE;
 }
 
@@ -559,7 +560,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     ANM_DRAW draw = GameManager_GetDrawContext();
     draw.interpolate = true;
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        ENEMY *const enemy = &g_Enemies.enemies[i];
+        ENEMY *const enemy = &m_Enemies.enemies[i];
         if (!enemy->flags.active || enemy->flags.hidden) {
             continue;
         }
@@ -583,10 +584,10 @@ static RESULT M_Added(void *const arg)
     if (paths->anm2 != nullptr) {
         MUST(Anm_Load(M_ANM_SLOT2, paths->anm2, M_FIRST_SPRITE));
     }
-    g_Enemies.drops.counter = Rng_U16InRange(&g_Rng, 3);
-    g_Enemies.drops.index = Rng_U16InRange(&g_Rng, 8);
-    g_Enemies.spell_card.state = ENEMY_SPELL_NONE;
-    g_Enemies.timeline.index = 0;
+    m_Enemies.drops.counter = Rng_U16InRange(&g_Rng, 3);
+    m_Enemies.drops.index = Rng_U16InRange(&g_Rng, 8);
+    m_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+    m_Enemies.timeline.index = 0;
     return OK;
 }
 
@@ -618,7 +619,7 @@ ENEMY *Enemy_Spawn(
     const int32_t score)
 {
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        ENEMY *const enemy = &g_Enemies.enemies[i];
+        ENEMY *const enemy = &m_Enemies.enemies[i];
         if (enemy->flags.active) {
             continue;
         }
@@ -685,7 +686,7 @@ void Enemy_FadeOutOrbits(ENEMY *const enemy)
 void Enemy_KillAll(void)
 {
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        ENEMY *const enemy = &g_Enemies.enemies[i];
+        ENEMY *const enemy = &m_Enemies.enemies[i];
         if (!enemy->flags.active || enemy->flags.boss) {
             continue;
         }
@@ -696,4 +697,34 @@ void Enemy_KillAll(void)
             enemy->script.death_sub = -1;
         }
     }
+}
+
+void Enemy_StartSpellCard(const int32_t index, const int32_t bonus)
+{
+    m_Enemies.spell_card.capturable = true;
+    m_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    m_Enemies.spell_card.index = index;
+    m_Enemies.spell_card.bonus = bonus;
+}
+
+void Enemy_EndSpellCard(void)
+{
+    m_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+}
+
+void Enemy_FailSpellCard(void)
+{
+    m_Enemies.spell_card.capturable = false;
+}
+
+void Enemy_BombSpellCard(void)
+{
+    m_Enemies.spell_card.capturable = false;
+    m_Enemies.spell_card.bombed =
+        m_Enemies.spell_card.state != ENEMY_SPELL_NONE;
+}
+
+void Enemy_AssignBoss(const int32_t index, ENEMY *const enemy)
+{
+    m_Enemies.bosses[index] = enemy;
 }

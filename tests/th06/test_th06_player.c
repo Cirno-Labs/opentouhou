@@ -110,7 +110,7 @@ static void M_Setup(
     g_GameManager.rank.value = 20;
     g_GameManager.rank.max = 99;
     Scene_Request(SCENE_GAMEPLAY);
-    memset(&g_Enemies, 0, sizeof(g_Enemies));
+    memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_Gui.msg.script = -1;
     fake_Bomb = (FAKE_BOMB) {};
@@ -843,14 +843,14 @@ TEST(a_bomb_box_sparks_every_4_hits)
 TEST(a_bullet_on_the_hitbox_kills_the_player)
 {
     M_SetupAlive("die", 0, 0);
-    g_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.capturable = true;
     g_Player.shots.laser_timers[1].current = 50;
     const float x = M_START_X - 1.25f - 1.0f;
     CHECK(Player_CheckHit(M_At(x, M_START_Y), m_Small) == PLAYER_CONTACT_BOX);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_DYING);
     CHECK_EQ_INT(g_Player.state.timer.current, 0);
     CHECK_EQ_INT(g_GameManager.stats.deaths, 1);
-    CHECK(!g_Enemies.spell_card.capturable);
+    CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(g_Player.shots.laser_timers[1].current, 2);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
@@ -1033,8 +1033,8 @@ TEST(the_bomb_button_starts_a_bomb)
 {
     M_SetupAlive("bomb", 0, 0);
     g_GameManager.player.bombs = 3;
-    g_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
-    g_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
+    fake_Enemies.spell_card.capturable = true;
     g_Buttons.pressed.bomb = true;
     M_Frame();
     CHECK(g_Player.bomb.running);
@@ -1044,8 +1044,8 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK_EQ_INT(g_GameManager.player.bombs, 2);
     CHECK_EQ_INT(g_GameManager.stats.bombs_used, 1);
     CHECK_EQ_INT(g_GameManager.rank.value, 18);
-    CHECK(!g_Enemies.spell_card.capturable);
-    CHECK(g_Enemies.spell_card.bombed);
+    CHECK(!g_Enemies->spell_card.capturable);
+    CHECK(g_Enemies->spell_card.bombed);
     M_Frame();
     CHECK_EQ_INT(fake_Bomb.update_count, 2);
     CHECK_EQ_INT(g_GameManager.player.bombs, 2);
@@ -1056,10 +1056,10 @@ TEST(a_bomb_outside_a_spell_card_clears_bombed)
 {
     M_SetupAlive("bomb_no_spell", 0, 0);
     g_GameManager.player.bombs = 1;
-    g_Enemies.spell_card.bombed = true;
+    fake_Enemies.spell_card.bombed = true;
     g_Buttons.pressed.bomb = true;
     M_Frame();
-    CHECK(!g_Enemies.spell_card.bombed);
+    CHECK(!g_Enemies->spell_card.bombed);
     M_Teardown();
 }
 

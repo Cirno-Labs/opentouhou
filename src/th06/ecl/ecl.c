@@ -513,13 +513,9 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
     Gui_ShowSpellCardName(
         M_ArgShort(instr, 0),
         Translation_GetSpellName(M_ArgShort(instr, 1), instr->text));
-    g_Enemies.spell_card.capturable = true;
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    g_Enemies.spell_card.index = M_ArgShort(instr, 1);
-    ASSERT(
-        g_Enemies.spell_card.index >= 0
-        && g_Enemies.spell_card.index < ECL_SPELL_CARD_COUNT);
-    g_Enemies.spell_card.bonus = m_SpellCardBonuses[g_Enemies.spell_card.index];
+    const int32_t index = M_ArgShort(instr, 1);
+    ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
+    Enemy_StartSpellCard(index, m_SpellCardBonuses[index]);
     Bullet_ClearAllToItems();
     Stage_StartSpellCard();
     enemy->shots.rank_speed_low = -0.5f;
@@ -530,32 +526,32 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
     enemy->shots.rank_rows_high = 0;
     if (!g_GameManager.mode.in_replay) {
         Saves_AddSpellCardAttempt(
-            g_Enemies.spell_card.index, instr->text,
-            g_Enemies.spell_card.bonus);
+            g_Enemies->spell_card.index, instr->text,
+            g_Enemies->spell_card.bonus);
     }
 }
 
 static void M_EndSpellCard(void)
 {
-    if (g_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
+    if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
         Gui_EndSpellCardName();
-        if (g_Enemies.spell_card.state == ENEMY_SPELL_RUNNING) {
+        if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
             Bullet_ClearAllWithBonus(0x3200, true);
-            if (g_Enemies.spell_card.capturable) {
-                const int32_t bonus = g_Enemies.spell_card.bonus
-                    + g_Enemies.spell_card.bonus * g_Gui.boss.seconds / 10;
+            if (g_Enemies->spell_card.capturable) {
+                const int32_t bonus = g_Enemies->spell_card.bonus
+                    + g_Enemies->spell_card.bonus * g_Gui.boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
                 g_GameManager.score.value += (uint32_t)bonus;
                 if (!g_GameManager.mode.in_replay) {
                     Saves_AddSpellCardCapture(
-                        g_Enemies.spell_card.index,
+                        g_Enemies->spell_card.index,
                         g_GameManager.run.character * 2
                             + g_GameManager.run.shot_type);
                 }
                 g_GameManager.stats.spell_cards_captured++;
             }
         }
-        g_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+        Enemy_EndSpellCard();
     }
     Stage_EndSpellCard();
 }
@@ -575,7 +571,7 @@ static void M_SetBoss(ENEMY *const enemy, const int32_t index)
 {
     if (index >= 0) {
         ASSERT(index < ENEMY_BOSS_COUNT);
-        g_Enemies.bosses[index] = enemy;
+        Enemy_AssignBoss(index, enemy);
         g_Gui.boss.present = true;
         g_Gui.boss.health = 1.0f;
         enemy->flags.boss = true;
@@ -583,7 +579,7 @@ static void M_SetBoss(ENEMY *const enemy, const int32_t index)
     } else {
         g_Gui.boss.present = false;
         ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
-        g_Enemies.bosses[enemy->boss_index] = nullptr;
+        Enemy_AssignBoss(enemy->boss_index, nullptr);
         enemy->flags.boss = false;
     }
 }

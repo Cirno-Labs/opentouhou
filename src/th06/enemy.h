@@ -235,7 +235,7 @@ typedef struct {
     } timeline;
 } ENEMY_MANAGER;
 
-extern ENEMY_MANAGER g_Enemies;
+extern const ENEMY_MANAGER *const g_Enemies;
 
 // Adds the update element (priority 9) and the draw element (priority 6),
 // and resets g_Enemies. Adding loads the enemy sprites of
@@ -266,3 +266,17 @@ void Enemy_FadeOutOrbits(ENEMY *enemy);
 // Kills every active enemy except the bosses: sets its life to 0, and
 // starts the death subroutine of one that cannot be shot.
 void Enemy_KillAll(void);
+
+// Starts spell card index, worth bonus if captured.
+void Enemy_StartSpellCard(int32_t index, int32_t bonus);
+
+void Enemy_EndSpellCard(void);
+
+// Makes the running spell card uncapturable.
+void Enemy_FailSpellCard(void);
+
+// Makes the running spell card uncapturable and records the bomb.
+void Enemy_BombSpellCard(void);
+
+// Makes enemy, or nullptr for none, the boss at index.
+void Enemy_AssignBoss(int32_t index, ENEMY *enemy);
