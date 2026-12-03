@@ -14,7 +14,7 @@
 // Mounts the patches above the six archives, which mount at 11 to 16.
 #define M_PATCH_PRIORITY 100
 
-const char *const g_FilesArchives[FILES_ARCHIVE_COUNT] = {
+const char *const g_FilesData[FILES_DATA_COUNT] = {
     "紅魔郷IN.DAT", "紅魔郷MD.DAT", "紅魔郷ST.DAT",
     "紅魔郷TL.DAT", "紅魔郷CM.DAT", "紅魔郷ED.DAT",
 };
@@ -78,8 +78,8 @@ RESULT Files_Mount(void)
 {
     // All six archives mount at once: only ver0102.dat appears in more
     // than one of them, so a game file never needs a specific archive.
-    for (size_t i = 0; i < ARRAY_SIZE(g_FilesArchives); i++) {
-        MUST(M_MountArchive(g_FilesArchives[i], (int32_t)(16 - i)));
+    for (size_t i = 0; i < ARRAY_SIZE(g_FilesData); i++) {
+        MUST(M_MountArchive(g_FilesData[i], (int32_t)(16 - i)));
     }
     return OK;
 }
