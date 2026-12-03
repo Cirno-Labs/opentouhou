@@ -12,7 +12,6 @@
 #include "th07/game.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
-#include "th07/gui/private.h"
 #include "th07/scene.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -23,6 +22,30 @@
 #include "stg/translation.h"
 
 #include <string.h>
+
+#define M_FRONT_SLOT 0x15
+#define M_SNAPSHOT_TEXTURE_SLOT 4
+#define M_FRONT_SCRIPT 0x600
+#define M_LOADING_SCRIPT 0x61e
+#define M_SNAPSHOT_SCRIPT 0x725
+#define M_TILE_SCRIPT 0x726 // and 0x727, in a checkerboard
+#define M_TITLE_SCRIPT 0x800
+#define M_BOMB_NAME_SCRIPT 0x704
+#define M_SPELL_NAME_SCRIPT 0x705
+#define M_PLAYER_PORTRAIT 0x4a0
+#define M_BOMB_PORTRAIT_SCRIPT 0x4a1
+#define M_BOSS_PORTRAIT_SCRIPT 0x4a2
+#define M_SPELL_PORTRAIT_SCRIPT 0x4a3
+#define M_BOMB_GLOW_SCRIPT 0x4a4
+#define M_SPELL_GLOW_SCRIPT 0x4a5
+#define M_BOMB_FRAME_SCRIPT 0x4a6
+#define M_SPELL_FRAME_SCRIPT 0x4a7
+#define M_GLOW_SPRITE 0x4ac
+#define M_BOSS_PORTRAIT_SPRITE 0x4ad
+#define M_SCORE_DIGIT_SPRITE 0x84
+#define M_BONUS_POPUP_FRAMES 250
+#define M_NOTICE_POPUP_FRAMES 180
+#define M_SPELL_BONUS_POPUP_FRAMES 280
 
 #define M_SPRITE_OP 3
 #define M_DELETE_OP 1
@@ -77,7 +100,7 @@ static void M_WriteInterface(void)
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *anm = GuiSetup_AddAnm(&builder);
     for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
-        if (i == M_BOSS_BAR) {
+        if (i == GUI_HUD_BOSS_BAR) {
             M_AddBarScript(anm, i);
         } else {
             GuiSetup_AddScript(anm, i);
@@ -153,7 +176,7 @@ static void M_Draw(void)
 {
     Gfx_BeginTick((GFX_COLOR) {});
     Ascii_Initialize();
-    CHECK(GuiDraw_Frame() == CHAIN_CONTINUE);
+    CHECK(Gui_Draw() == CHAIN_CONTINUE);
     Gfx_EndTick();
 }
 
@@ -233,7 +256,7 @@ TEST(a_shown_boss_bar_hides_on_the_frame_it_starts_to_leave)
     CHECK_EQ_INT(g_Gui.hud.boss_bar_alpha, 0);
     CHECK(g_Gui.hud.boss_health_shown == 0.0f);
     // The leave interrupt still runs the bar's script.
-    CHECK(!g_Gui.hud.sprites[M_BOSS_BAR].stopped);
+    CHECK(!g_Gui.hud.sprites[GUI_HUD_BOSS_BAR].stopped);
     M_TearDown();
 }
 
@@ -690,7 +713,7 @@ TEST(the_last_stages_count_the_lives_and_the_bombs)
         g_GameManager.mode.in_practice = cases[i].practice;
         g_GameManager.mode.in_replay = cases[i].replay;
         fake_Replay.has_stage[cases[i].replay_stage] = true;
-        CHECK(GuiStageClear_CountsLivesAndBombs() == cases[i].counts);
+        CHECK(Gui_StageClearCountsLivesAndBombs() == cases[i].counts);
         g_GameManager.player.lives = 2.0f;
         g_GameManager.player.bombs = 3.0f;
         g_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
@@ -839,7 +862,7 @@ TEST(the_draw_runs_from_the_stage_clear_to_the_popups)
     g_Gui.stage_clear.state = GUI_STAGE_CLEAR_SHOWN;
     Gui_ShowBonusPopup(500000);
     Gui_StartMsg(0);
-    Timer_Set(&g_Gui.msg.timer, M_BOX_OPEN_FRAMES);
+    Timer_Set(&g_Gui.msg.timer, GUI_BOX_OPEN_FRAMES);
     M_Draw();
     const int32_t clear = M_StringIndex("Stage Clear");
     const int32_t score = M_StringIndex("00123456");

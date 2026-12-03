@@ -1,4 +1,5 @@
-#include "th07/gui/private.h"
+#include "th07/gui/msg.h"
+
 #include "th07/stage.h"
 
 #include "core/base/cp932.h"
@@ -8,7 +9,7 @@
 
 #define M_TEXT_OFFSET 4
 
-bool GuiMsg_IsFinal(const uint8_t opcode)
+bool Gui_IsFinalMsgOp(const uint8_t opcode)
 {
     return opcode == GUI_MSG_OP_END || opcode == GUI_MSG_OP_HALT
         || opcode == GUI_MSG_OP_NEXT_SCENE;
@@ -140,7 +141,7 @@ static RESULT M_ReadScript(
         Mem_Free(instr.text);
         MUST(result, "instruction %d", count);
         count++;
-    } while (!GuiMsg_IsFinal(instr.opcode));
+    } while (!Gui_IsFinalMsgOp(instr.opcode));
 
     script->instrs = Mem_AllocArrZ((size_t)count, sizeof(MSG_INSTR));
     script->count = count;
@@ -171,17 +172,17 @@ static RESULT M_Read(READER *const reader, GUI_MSG_FILE *const out)
     return OK;
 }
 
-RESULT GuiMsg_Read(READER *const reader, GUI_MSG_FILE *const out)
+RESULT Gui_ReadMsg(READER *const reader, GUI_MSG_FILE *const out)
 {
     memset(out, 0, sizeof(*out));
     const RESULT result = M_Read(reader, out);
     if (!IS_OK(result)) {
-        GuiMsg_Free(out);
+        Gui_FreeMsg(out);
     }
     return result;
 }
 
-void GuiMsg_Free(GUI_MSG_FILE *const file)
+void Gui_FreeMsg(GUI_MSG_FILE *const file)
 {
     for (int32_t i = 0; i < file->count; i++) {
         for (int32_t j = 0; j < file->scripts[i].count; j++) {

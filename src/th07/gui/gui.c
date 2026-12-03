@@ -1,4 +1,4 @@
-#include "th07/gui.h"
+#include "th07/gui/gui.h"
 
 #include "th07/anm.h"
 #include "th07/bullet.h"
@@ -6,7 +6,9 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
-#include "th07/gui/private.h"
+#include "th07/gui/draw.h"
+#include "th07/gui/msg.h"
+#include "th07/gui/text_image.h"
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/replay.h"
@@ -33,6 +35,52 @@
 
 #include <stdio.h>
 #include <string.h>
+
+#define M_CALC_PRIORITY 13
+#define M_DRAW_PRIORITY 12
+#define M_FRONT_SLOT 0x15
+#define M_FRONT_TEXTURE_SLOT 0x16 // the second ANM of front.anm
+#define M_LOADING_SLOT 0x17
+#define M_STAGE_TEXT_SLOT 0x18
+#define M_FACE_SLOT 0x19
+#define M_STAGE_FACE_SLOT 0x1c
+#define M_SNAPSHOT_TEXTURE_SLOT 4
+#define M_FRONT_SCRIPT 0x600
+#define M_LOADING_SCRIPT 0x61e
+#define M_SNAPSHOT_SCRIPT 0x725
+#define M_TILE_SCRIPT 0x726 // and 0x727, in a checkerboard
+#define M_TITLE_SCRIPT 0x800
+#define M_SONG_TITLE_SCRIPT 0x804
+#define M_STAGE_6_SONG_TITLE_SCRIPT 0x805
+#define M_SONG_TITLE_SPRITE 0x803
+#define M_LINE_SCRIPT 0x700
+#define M_NAMEPLATE_SCRIPT 0x702
+#define M_BOMB_NAME_SCRIPT 0x704
+#define M_SPELL_NAME_SCRIPT 0x705
+#define M_PLAYER_PORTRAIT 0x4a0
+#define M_BOMB_PORTRAIT_SCRIPT 0x4a1
+#define M_BOSS_PORTRAIT_SCRIPT 0x4a2
+#define M_SPELL_PORTRAIT_SCRIPT 0x4a3
+#define M_BOMB_GLOW_SCRIPT 0x4a4
+#define M_SPELL_GLOW_SCRIPT 0x4a5
+#define M_BOMB_FRAME_SCRIPT 0x4a6
+#define M_SPELL_FRAME_SCRIPT 0x4a7
+#define M_GLOW_SPRITE 0x4ac
+#define M_BOSS_PORTRAIT_SPRITE 0x4ad
+#define M_BOSS_ART_TARGET_SPRITE 0x609
+#define M_STAGE_ART_SPRITE 0x60e // two a stage: the stage, then its boss
+#define M_CAPTION_SPRITE 0x10c
+#define M_LINE_FONT_SIZE 15
+#define M_NAME_FONT_SIZE 15
+#define M_SHOOT_WAIT_FRAMES 12
+#define M_BOSS_BAR_ALPHA_STEP 4
+#define M_BOSS_BAR_ALPHA_RISE_END 0xfc
+#define M_BOSS_BAR_ALPHA_MAX 0xff
+#define M_BOSS_HEALTH_RISE 0.01f
+#define M_BOSS_HEALTH_FALL 0.02f
+#define M_BONUS_POPUP_FRAMES 250
+#define M_NOTICE_POPUP_FRAMES 180
+#define M_SPELL_BONUS_POPUP_FRAMES 280
 
 #define M_PATH_SIZE 32
 #define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
@@ -128,7 +176,7 @@ static bool M_ShootPressed(void)
 
 static void M_UpdateBossBar(void)
 {
-    ANM_VM *const bar = &g_Gui.hud.sprites[M_BOSS_BAR];
+    ANM_VM *const bar = &g_Gui.hud.sprites[GUI_HUD_BOSS_BAR];
     if (g_Gui.boss.present) {
         if (g_Gui.hud.boss_bar == GUI_BOSS_BAR_HIDDEN) {
             bar->pending_interrupt = 1;
@@ -197,7 +245,7 @@ static void M_UpdatePopup(
     Timer_TickAt(&popup->timer, g_GameSpeed);
 }
 
-bool GuiStageClear_CountsLivesAndBombs(void)
+bool Gui_StageClearCountsLivesAndBombs(void)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
     return gm->run.stage >= 7
@@ -213,7 +261,7 @@ static void M_AddStageClearBonus(void)
     bonus += g_Gui.stage_clear.graze * 50;
     bonus += g_Gui.stage_clear.point_items * 5000;
     bonus += g_Gui.stage_clear.cherry;
-    if (GuiStageClear_CountsLivesAndBombs()) {
+    if (Gui_StageClearCountsLivesAndBombs()) {
         bonus += X87_Ftol(gm->player.lives) * 2000000;
         bonus += X87_Ftol(gm->player.bombs) * 400000;
     }
@@ -473,7 +521,7 @@ static M_RUN M_RunInstrs(void)
             if (instr->removes_note) {
                 Note_Remove();
             }
-            if (!GuiTextImage_Replaces(M_NAMEPLATE_SCRIPT)) {
+            if (!Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT)) {
                 Result_Log(
                     Translation_HasBaseTsa()
                         ? Anm_RenderText(
@@ -550,8 +598,8 @@ static void M_RunMsg(void)
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
         Anm_Step(&g_Gui.msg.nameplates[i]);
     }
-    if (g_Gui.msg.timer.current < M_BOX_OPEN_FRAMES && M_SkipHeld()) {
-        Timer_Set(&g_Gui.msg.timer, M_BOX_OPEN_FRAMES);
+    if (g_Gui.msg.timer.current < GUI_BOX_OPEN_FRAMES && M_SkipHeld()) {
+        Timer_Set(&g_Gui.msg.timer, GUI_BOX_OPEN_FRAMES);
     }
 }
 
@@ -572,7 +620,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    return GuiDraw_Frame();
+    return Gui_Draw();
 }
 
 static void M_HideInterface(void)
@@ -631,17 +679,17 @@ static void M_PatchMsg(const char *const path)
             .line = GUI_MSG_OP_LINE,
             .nameplate = GUI_MSG_OP_NAMEPLATE,
             .line_count = GUI_MSG_LINE_COUNT,
-            .is_final = GuiMsg_IsFinal,
+            .is_final = Gui_IsFinalMsgOp,
         });
     Arena_Free(&arena);
 }
 
 static RESULT M_LoadMsg(const char *const path)
 {
-    GuiMsg_Free(&m_Msg);
+    Gui_FreeMsg(&m_Msg);
     READER reader;
     MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT result = GuiMsg_Read(&reader, &m_Msg);
+    const RESULT result = Gui_ReadMsg(&reader, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
     M_PatchMsg(path);
@@ -711,8 +759,8 @@ static void M_Release(void)
     for (int32_t slot = M_STAGE_FACE_SLOT; slot <= 0x1f; slot++) {
         Anm_Release(slot);
     }
-    GuiMsg_Free(&m_Msg);
-    GuiTextImage_Release();
+    Gui_FreeMsg(&m_Msg);
+    Gui_ReleaseTextImages();
     if (!M_KeepsInterface()) {
         Anm_Release(M_FRONT_SLOT);
         Anm_Release(M_LOADING_SLOT);
@@ -740,8 +788,8 @@ static RESULT M_Load(void)
         }
     }
     M_StartBanners();
-    GuiTextImage_Load();
-    GuiTextImage_ShowStage(g_GameManager.run.stage);
+    Gui_LoadTextImages();
+    Gui_ShowStageImages(g_GameManager.run.stage);
     return OK;
 }
 

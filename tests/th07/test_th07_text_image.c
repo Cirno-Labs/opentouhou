@@ -7,7 +7,7 @@
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
 #include "th07/files.h"
-#include "th07/gui/private.h"
+#include "th07/gui.h"
 #include "th07/strings.h"
 
 #include "core/base/memory.h"
@@ -21,6 +21,8 @@
 #include "stg/translation.h"
 
 #include <SDL3/SDL.h>
+
+#define M_NAMEPLATE_SCRIPT 0x702
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static RNG m_Rng;
@@ -95,7 +97,7 @@ static char *M_SetUp(const char *const case_name, const bool with_images)
 
 static void M_TearDown(char *const directory)
 {
-    GuiTextImage_Release();
+    Gui_ReleaseTextImages();
     Translation_Shutdown();
     Anm_Shutdown();
     Th07Data_Unmount();
@@ -108,10 +110,10 @@ TEST(base_tsa_s_nameplate_images_replace_the_boss_title_and_name)
 {
     char *const directory = M_SetUp("nameplate_images", /* with_images */ true);
     CHECK(Translation_HasBaseTsa());
-    GuiTextImage_Load();
-    GuiTextImage_ShowStage(1);
-    CHECK(GuiTextImage_Replaces(M_NAMEPLATE_SCRIPT));
-    CHECK(GuiTextImage_Replaces(M_NAMEPLATE_SCRIPT + 1));
+    Gui_LoadTextImages();
+    Gui_ShowStageImages(1);
+    CHECK(Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT));
+    CHECK(Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT + 1));
     M_TearDown(directory);
 }
 
@@ -120,10 +122,10 @@ TEST(base_tsa_without_nameplate_images_keeps_the_game_s_sprites)
     char *const directory =
         M_SetUp("no_nameplate_images", /* with_images */ false);
     CHECK(Translation_HasBaseTsa());
-    GuiTextImage_Load();
-    GuiTextImage_ShowStage(1);
-    CHECK(!GuiTextImage_Replaces(M_NAMEPLATE_SCRIPT));
-    CHECK(!GuiTextImage_Replaces(M_NAMEPLATE_SCRIPT + 1));
+    Gui_LoadTextImages();
+    Gui_ShowStageImages(1);
+    CHECK(!Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT));
+    CHECK(!Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT + 1));
     M_TearDown(directory);
 }
 #endif

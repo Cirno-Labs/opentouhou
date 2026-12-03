@@ -1,8 +1,10 @@
+#include "th07/gui/draw.h"
+
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/enemy.h"
 #include "th07/game_manager.h"
-#include "th07/gui/private.h"
+#include "th07/gui/gui.h"
 #include "th07/saves.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -16,6 +18,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#define M_SCORE_DIGIT_SPRITE 0x84
+#define M_MAX_POWER 128
 #define M_FRAME_Z 0.49f
 #define M_FRAME_ITEM_Z 0.48f
 #define M_ICON_Z 0.46f
@@ -107,7 +111,7 @@ static void M_DrawStageClear(void)
     cursor.y += 16.0f;
     Ascii_AddFormat(
         cursor, g_Strings[STRING_CLEAR_CHERRY], g_Gui.stage_clear.cherry * 10);
-    if (GuiStageClear_CountsLivesAndBombs()) {
+    if (Gui_StageClearCountsLivesAndBombs()) {
         cursor.y += 16.0f;
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         Ascii_AddFormat(
@@ -150,7 +154,7 @@ static void M_DrawMsg(void)
             && (g_Gui.msg.script == 1 || g_Gui.msg.script == 11))) {
         return;
     }
-    const float height = g_Gui.msg.timer.current < M_BOX_OPEN_FRAMES
+    const float height = g_Gui.msg.timer.current < GUI_BOX_OPEN_FRAMES
         ? Timer_AsFloat(&g_Gui.msg.timer) * 48.0f / 60.0f
         : 48.0f;
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
@@ -259,7 +263,7 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
             alpha | ((uint32_t)color & 0xffffffu),
             alpha | ((uint32_t)(color >> 2) & 0x3f3f3fu));
     }
-    Anm_DrawUnrotated(&g_Gui.hud.sprites[M_BOSS_BAR], draw);
+    Anm_DrawUnrotated(&g_Gui.hud.sprites[GUI_HUD_BOSS_BAR], draw);
     const int32_t lives = g_Gui.boss.lives;
     const float shrink = lives <= 5 ? 2.0f : 1.0f;
     for (int32_t i = 0; i < lives; i++) {
@@ -542,7 +546,7 @@ static void M_DrawPopups(void)
     g_AsciiText.in_arena = false;
 }
 
-CHAIN_STATUS GuiDraw_Frame(void)
+CHAIN_STATUS Gui_Draw(void)
 {
     Anm_SetShake(0.0f, 0.0f);
     M_DrawStageClear();

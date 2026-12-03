@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th07/anm.h"
+#include "th07/gui/msg.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -17,9 +18,9 @@
 // scripts run in the update; the draw callback records graphics. Timers
 // run at the game speed. Names and texts are UTF-8.
 
+#define GUI_HUD_BOSS_BAR 11 // the HUD sprite of the boss health bar
+#define GUI_BOX_OPEN_FRAMES 60
 #define GUI_SPRITE_COUNT 0x21
-#define GUI_MSG_SIDE_COUNT 2 // the player and the boss
-#define GUI_MSG_LINE_COUNT 2
 #define GUI_TITLE_COUNT 5
 #define GUI_BOSS_SECTION_COUNT 8
 #define GUI_TILE_COLUMNS 12
@@ -158,7 +159,7 @@ extern GUI g_Gui;
 // resets g_Gui and loads the interface, the portraits of the character and
 // the loading screen. In SCENE_NEXT_STAGE, it keeps them, copies the play
 // area into the snapshot and lays the tiles out. Another stage, a missing file
-// or a dialogue file that GuiMsg_Read rejects fails the add.
+// or a dialogue file that Gui_ReadMsg rejects fails the add.
 RESULT Gui_Register(void);
 
 // Removes both elements and releases the stage's files. Outside the three
@@ -213,3 +214,8 @@ void Gui_ShowFullPowerPopup(void);
 void Gui_ShowCherryFullPopup(int32_t cherry);
 void Gui_ShowBorderStartPopup(void);
 void Gui_ShowBorderBonusPopup(int32_t points);
+
+// Returns whether the stage clear bonus counts the lives and the bombs:
+// after stage 6, and after stage 6 itself outside practice and outside a
+// replay that does not hold stage 5.
+bool Gui_StageClearCountsLivesAndBombs(void);
