@@ -37,6 +37,7 @@ th04_lib = static_library(
   'player.c',
   'enemies.c',
   'stage.c',
+  'gameplay.c',
   'midboss.c',
   'bosses/boss.c',
   'bosses/orange.c',

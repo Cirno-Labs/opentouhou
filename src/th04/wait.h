@@ -40,6 +40,10 @@ bool Wait_HostTick(WAIT_CLOCK *clock);
 // Counts one physical edge and reports whether the IRQ advanced counters.
 bool Wait_VSync(WAIT_CLOCK *clock);
 void Wait_ResetCount(WAIT_CLOCK *clock);
+
+// Clears only the stage-setup counter, preserving cadence and count1.
+void Wait_ResetCount2(WAIT_CLOCK *clock);
+
 void Wait_Delay(WAIT *wait, WAIT_CLOCK *clock, uint16_t frames);
 
 // Chooses IRQ-counter or physical-edge waiting at entry, without resetting

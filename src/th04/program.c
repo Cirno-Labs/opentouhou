@@ -6,11 +6,13 @@
 #include "th04/display/present.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/gameplay.h"
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/screens/music_room.h"
 #include "th04/screens/opening.h"
+#include "th04/screens/pause.h"
 #include "th04/screens/scores.h"
 #include "th04/screens/selection.h"
 #include "th04/session.h"
@@ -29,6 +31,8 @@ typedef enum {
     SCENE_SELECTION,
     SCENE_SCORES,
     SCENE_MUSIC,
+    SCENE_GAMEPLAY,
+    SCENE_PAUSE,
 } PROGRAM_SCENE;
 
 static const char *const m_DataFiles[] = {
@@ -52,6 +56,8 @@ static struct {
     SELECTION_ASSETS selection;
     SCORES_ASSETS scores;
     MUSIC_ROOM_ASSETS music;
+    GAMEPLAY_ASSETS gameplay;
+    PAUSE_ASSETS pause;
     PROGRAM_SCENE scene;
     uint64_t host_ticks;
     uint64_t serviced_time;
@@ -66,6 +72,7 @@ static struct {
     bool presentation_initialized;
     bool opening_started;
     bool music_process_started;
+    bool gameplay_started;
 } m_Program;
 
 static void M_Shutdown(void)
@@ -76,6 +83,12 @@ static void M_Shutdown(void)
         Scores_End();
     } else if (m_Program.scene == SCENE_MUSIC) {
         MusicRoom_End();
+    }
+    if (m_Program.scene == SCENE_PAUSE) {
+        Pause_End();
+    }
+    if (m_Program.gameplay_started) {
+        Gameplay_End();
     }
     if (m_Program.music_process_started) {
         MusicRoom_EndProcess();
@@ -129,7 +142,7 @@ static RESULT M_Load(void)
     m_Program.audio_initialized = true;
     Session_Init(&m_Program.session, &g_Settings);
     m_Program.session_initialized = true;
-    Arena_Init(&m_Program.arena, "TH04 OP assets", 8 * 1024 * 1024);
+    Arena_Init(&m_Program.arena, "TH04 assets", 32 * 1024 * 1024);
     m_Program.arena_initialized = true;
     MUST(Fonts_Load(&m_Program.font));
     m_Program.font_loaded = true;
@@ -145,6 +158,11 @@ static RESULT M_Load(void)
     MUST(MusicRoom_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
         &m_Program.music));
+    MUST(Gameplay_Load(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
+        &m_Program.gameplay));
+    MUST(Pause_Load(
+        &m_Program.font, Arena_Allocator(&m_Program.arena), &m_Program.pause));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();
@@ -175,19 +193,100 @@ static RESULT M_Init(void)
     return result;
 }
 
+static RESULT M_StartGameplay(const bool demo)
+{
+    const bool extra = m_Program.session.stage == STAGE_EXTRA;
+    const CHARACTER character = m_Program.session.character;
+    const SHOT_TYPE shot = m_Program.session.shot;
+    MusicRoom_EndProcess();
+    m_Program.music_process_started = false;
+    Opening_End();
+    m_Program.opening_started = false;
+    Wait_End(&m_Program.clock);
+    if (demo) {
+        Session_BeginDemo(&m_Program.session);
+    } else if (extra) {
+        Session_BeginExtra(&m_Program.session, character, shot);
+    } else {
+        Session_BeginNormal(&m_Program.session, character, shot);
+    }
+    m_Program.scene = SCENE_GAMEPLAY;
+    m_Program.gameplay_started = true;
+    return Gameplay_Begin(
+        &m_Program.gameplay, &m_Program.session, &m_Program.clock,
+        &m_Program.input);
+}
+
+static RESULT M_ReturnOpening(const RUN_STATISTICS *const statistics)
+{
+    Gameplay_End();
+    m_Program.gameplay_started = false;
+    Session_ReturnToOpening(&m_Program.session, statistics);
+    Video_ScrollUp(0);
+    for (int page = 1; page >= 0; page--) {
+        Video_AccessPage((uint8_t)page);
+        Video_Clear();
+    }
+    Video_ShowPage(0);
+    Palette_Init();
+    Palette_Show();
+    Wait_Begin(&m_Program.clock, 0);
+    m_Program.scene = SCENE_OPENING;
+    m_Program.opening_started = true;
+    MUST(Opening_Begin(
+        &m_Program.opening, &m_Program.session, &m_Program.clock,
+        &m_Program.input));
+    MusicRoom_BeginProcess();
+    m_Program.music_process_started = true;
+    return OK;
+}
+
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
     while (true) {
+        if (m_Program.scene == SCENE_PAUSE) {
+            const PAUSE_RESULT result = Pause_Update(sample);
+            if (result == PAUSE_WAIT) {
+                *quit = false;
+                return OK;
+            }
+            Pause_End();
+            Gameplay_ResumePause(result == PAUSE_QUIT);
+            m_Program.scene = SCENE_GAMEPLAY;
+        }
+        if (m_Program.scene == SCENE_GAMEPLAY) {
+            GAMEPLAY_EVENTS events;
+            MUST(Gameplay_Update(sample, &events));
+            switch (events.event) {
+            case GAMEPLAY_RUNNING:
+                *quit = false;
+                return OK;
+            case GAMEPLAY_PAUSE:
+                Pause_Begin(
+                    &m_Program.pause, &m_Program.clock, &m_Program.input);
+                m_Program.scene = SCENE_PAUSE;
+                continue;
+            case GAMEPLAY_RETURN_OPENING:
+                MUST(M_ReturnOpening(&events.statistics));
+                continue;
+            case GAMEPLAY_GAME_OVER:
+                return FAIL("TH04 Game Over not connected");
+            case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
+            case GAMEPLAY_DIALOGUE_AFTER_BOSS:
+                return FAIL("TH04 dialogue not connected");
+            }
+        }
         if (m_Program.scene == SCENE_SELECTION) {
             const SELECTION_EVENTS selection = Selection_Update(sample);
             if (!selection.complete) {
                 *quit = false;
                 return OK;
             }
-            FAIL_IF(
-                !selection.cancelled,
-                "TH04 gameplay not connected after character selection");
             Selection_End();
+            if (!selection.cancelled) {
+                MUST(M_StartGameplay(false));
+                continue;
+            }
             m_Program.scene = SCENE_OPENING;
             Opening_Return();
         } else if (
@@ -235,6 +334,11 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
             MusicRoom_Begin(
                 &m_Program.music, &m_Program.clock, &m_Program.input);
             m_Program.scene = SCENE_MUSIC;
+            continue;
+        }
+        if (events.action == OPENING_DEMO) {
+            Session_PrepareDemo(&m_Program.session);
+            MUST(M_StartGameplay(true));
             continue;
         }
         FAIL_IF(
