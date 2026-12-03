@@ -5,8 +5,8 @@
 // copy-on-write. Its unpacked main entry is replaced only in guest memory
 // by an authored loop calling original VSYNC_START, frame_delay(1), input
 // reset/sense and IRAND. Original counter waits admit one invocation per
-// physical edge. The native profile drives the same primitives through the
-// normal game bootstrap and its edge dispatcher.
+// physical edge. The native profile runs the same primitives on its own
+// wait clock, without starting the production game scenes.
 // Shift is supplied in BIOS modifier state at 053Ah before the original
 // input call; it is separate from the key bitmap. Keyboard firmware and
 // typematic delivery are not part of this controlled input profile.
