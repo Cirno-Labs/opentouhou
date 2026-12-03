@@ -1,16 +1,16 @@
 #pragma once
 
 #include "th06/anm.h"
-#include "th06/screens/pause.h"
 
 #include "core/base/result.h"
 #include "core/base/utils.h"
 
 #include <stdint.h>
 
-// Runs the ASCII text queue, score popups, pause menu and continue menu.
-// Records atlas glyphs, popups and menu sprites into the supplied frame.
-// Framebuffer capture and its background scripts are disabled headless.
+// Runs the ASCII text queue and score popups, and holds the setting of the
+// menu backgrounds of th06/scenes/pause. Records atlas glyphs and popups
+// into the supplied frame. Framebuffer capture and its background scripts
+// are disabled headless.
 
 #define ASCII_STRING_COUNT 0x100
 #define ASCII_POPUP_COUNT 0x203
@@ -50,8 +50,6 @@ typedef struct {
     bool highlight;
     int32_t next_popup;
     int32_t next_popup2;
-    PAUSE_MENU pause_menu;
-    PAUSE_MENU continue_menu;
     ASCII_POPUP popups[ASCII_POPUP_COUNT];
     // Enables the menu background scripts when framebuffer capture is
     // available.

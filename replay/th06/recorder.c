@@ -6,7 +6,7 @@
 #include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/scene.h"
-#include "th06/screens/title.h"
+#include "th06/scenes/title.h"
 
 #include "core/base/string.h"
 #include "core/base/utils.h"
@@ -112,7 +112,6 @@ static RESULT M_Start(void)
     gm->mode.in_practice = true;
     gm->player.lives = 2;
     gm->player.bombs = 3;
-    Title_Remove();
     Scene_Request(SCENE_GAMEPLAY);
     m_Lives = g_GameManager.player.lives;
     m_Setbacks = 0;
@@ -157,7 +156,7 @@ static RECORDER_SCORE M_Score(void)
 // clear and after the last life.
 static bool M_HasEnded(void)
 {
-    return Scene_Get() == SCENE_GAME_RESULT;
+    return Scene_Get() == SCENE_SCORE_ENTRY;
 }
 
 static RESULT M_Save(

@@ -459,17 +459,17 @@ static void M_NextScene(void)
     GAME_MANAGER *const gm = &g_GameManager;
     gm->score.shown = gm->score.value;
     if (gm->mode.in_practice) {
-        Scene_Request(SCENE_GAME_RESULT);
+        Scene_Request(SCENE_SCORE_ENTRY);
     } else if (
         gm->run.stage < STAGE_5
         || (gm->run.difficulty != DIFFICULTY_EASY
             && gm->run.stage == STAGE_5)) {
         Scene_Request(SCENE_NEXT_STAGE);
     } else if (gm->mode.in_replay) {
-        Scene_Request(SCENE_REPLAY_END);
+        Scene_Request(SCENE_TITLE_REPLAYS);
     } else if (gm->run.difficulty == DIFFICULTY_EXTRA) {
         gm->mode.game_cleared = true;
-        Scene_Request(SCENE_GAME_RESULT);
+        Scene_Request(SCENE_SCORE_ENTRY);
     } else {
         Scene_Request(SCENE_ENDING);
     }
@@ -672,7 +672,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static bool M_KeepsInterface(void)
 {
-    return Scene_GetRequested() == SCENE_NEXT_STAGE;
+    return g_GameManager.mode.next_stage;
 }
 
 static RESULT M_LoadInterface(void)

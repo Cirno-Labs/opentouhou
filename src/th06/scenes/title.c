@@ -1,4 +1,4 @@
-#include "th06/screens/title.h"
+#include "th06/scenes/title.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -92,8 +92,6 @@ typedef struct {
     int32_t pending_windowed;
     SAVED_REPLAY replays[SAVED_REPLAY_COUNT];
     int32_t replay_scan;
-    CHAIN_ELEM calc;
-    CHAIN_ELEM draw;
     bool added;
 } M_MENU;
 
@@ -1123,6 +1121,29 @@ static void M_UpdateReplays(M_MENU *const menu)
     }
 }
 
+// Sets g_GameManager up to play the replay at path from stage, from 0 for
+// stage 1, and requests SCENE_GAMEPLAY. The lives and bombs come from the
+// first stage of the replay, not from stage.
+static RESULT M_SetUpReplay(
+    const REPLAY_SUMMARY *const summary, const char *const path,
+    const int32_t stage)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    FAIL_IF(
+        strlen(path) >= sizeof(gm->mode.replay_path),
+        "replay path is too long");
+    gm->mode.in_replay = true;
+    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
+    gm->run.difficulty = summary->difficulty;
+    gm->run.character = summary->shot / 2;
+    gm->run.shot_type = summary->shot % 2;
+    gm->player.lives = (int8_t)summary->lives;
+    gm->player.bombs = (int8_t)summary->bombs;
+    gm->run.stage = stage;
+    Scene_Request(SCENE_GAMEPLAY);
+    return OK;
+}
+
 static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
 {
     if (menu->state_frames < 40) {
@@ -1147,7 +1168,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
         if (Result_Log(
-                Title_SetUpReplay(&replay->summary, replay->path, menu->cursor),
+                M_SetUpReplay(&replay->summary, replay->path, menu->cursor),
                 LOG_LEVEL_ERROR)) {
             return CHAIN_REMOVE;
         }
@@ -1267,7 +1288,7 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
         status = M_Leave(menu->state_frames, SCENE_QUIT);
         break;
     case M_STATE_SCORES:
-        status = M_Leave(menu->state_frames, SCENE_SCORES);
+        status = M_Leave(menu->state_frames, SCENE_SCORE_BROWSE);
         break;
     case M_STATE_MUSIC_ROOM:
         status = M_Leave(menu->state_frames, SCENE_MUSIC_ROOM);
@@ -1276,9 +1297,9 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
     return status;
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+static CHAIN_STATUS M_Update(void)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
     if (M_UpdateState(menu) == CHAIN_REMOVE) {
         return CHAIN_REMOVE;
     }
@@ -1383,11 +1404,11 @@ static void M_DrawPracticeScores(const M_MENU *const menu)
     Ascii_SetColor(COLOR_WHITE);
 }
 
-static CHAIN_STATUS M_Draw(void *const arg)
+static void M_Draw(void)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
     if (menu->state == M_STATE_START) {
-        return CHAIN_CONTINUE;
+        return;
     }
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
     const GFX_RECT screen = { 0, 0, 640, 480 };
@@ -1412,21 +1433,30 @@ static CHAIN_STATUS M_Draw(void *const arg)
         M_DrawReplays(menu);
     }
     M_DrawPracticeScores(menu);
-    return CHAIN_CONTINUE;
 }
 
-static RESULT M_Added(void *const arg)
+// Opens the title menu, or with replays the replay menu.
+static RESULT M_Begin(const SCENE from, const bool replays)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
     GAME_MANAGER *const gm = &g_GameManager;
+    *menu = (M_MENU) {};
+    for (int32_t i = 0; i < M_VM_COUNT; i++) {
+        Anm_ClearVm(&menu->sprites[i]);
+    }
+    gm->mode.paused = 0;
+    menu->state = replays ? M_STATE_OPEN_REPLAYS : M_STATE_START;
+    if (replays) {
+        Saves_RequestReplayScan();
+    }
     Anm_ClearMenuScripts();
-    switch (Scene_Get()) {
+    switch (from) {
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
-    case SCENE_GAME_RESULT:
+    case SCENE_SCORE_ENTRY:
         menu->cursor = gm->run.difficulty == DIFFICULTY_EXTRA ? 1 : 0;
         break;
-    case SCENE_SCORES:
+    case SCENE_SCORE_BROWSE:
         menu->cursor = 4;
         break;
     case SCENE_MUSIC_ROOM:
@@ -1452,7 +1482,7 @@ static RESULT M_Added(void *const arg)
             Sound_PlayMusic(M_TITLE_MUSIC);
             ScreenEffect_FadeIn(120, 0xffffff);
         } else {
-            if (Scene_Get() == SCENE_BOOT) {
+            if (from == SCENE_BOOT) {
                 GameTime_Hold();
             }
             ScreenEffect_FadeIn(200, 0xffffff);
@@ -1461,65 +1491,50 @@ static RESULT M_Added(void *const arg)
     gm->mode.in_demo = false;
     gm->mode.demo_frames = 0;
     menu->added = true;
-    return OK;
-}
-
-static void M_Deleted(void *const arg)
-{
-    M_MENU *const menu = arg;
-    for (int32_t i = 0x15; i <= 0x24; i++) {
-        Anm_Free(i);
-    }
-    Anm_FreeSurface(0);
-    Anm_ClearMenuScripts();
-    Chain_Remove(&menu->draw);
-    menu->added = false;
-}
-
-RESULT Title_SetUp(const TITLE_MODE mode)
-{
-    M_MENU *const menu = &m_Menu;
-    *menu = (M_MENU) {};
-    for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        Anm_ClearVm(&menu->sprites[i]);
-    }
-    g_GameManager.mode.paused = 0;
-    menu->state =
-        mode == TITLE_REPLAY_MENU ? M_STATE_OPEN_REPLAYS : M_STATE_START;
-    if (mode == TITLE_REPLAY_MENU) {
-        Saves_RequestReplayScan();
-    }
-    Chain_InitElem(&menu->calc, M_Update, menu);
-    menu->calc.added = M_Added;
-    menu->calc.deleted = M_Deleted;
-    MUST(Chain_AddCalc(&menu->calc, M_CALC_PRIORITY));
-    Chain_InitElem(&menu->draw, M_Draw, menu);
-    MUST(Chain_AddDraw(&menu->draw, M_DRAW_PRIORITY));
     // A first calc of the title can take the opening key at once, and the
     // replay menu loads on its first calc.
     menu->state_frames = 60;
     return OK;
 }
 
-RESULT Title_SetUpReplay(
-    const REPLAY_SUMMARY *const summary, const char *const path,
-    const int32_t stage)
+static void M_End(const SCENE to)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    FAIL_IF(
-        strlen(path) >= sizeof(gm->mode.replay_path),
-        "replay path is too long");
-    gm->mode.in_replay = true;
-    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
-    gm->run.difficulty = summary->difficulty;
-    gm->run.character = summary->shot / 2;
-    gm->run.shot_type = summary->shot % 2;
-    gm->player.lives = (int8_t)summary->lives;
-    gm->player.bombs = (int8_t)summary->bombs;
-    gm->run.stage = stage;
-    Scene_Request(SCENE_GAMEPLAY);
-    return OK;
+    M_MENU *const menu = &m_Menu;
+    for (int32_t i = 0x15; i <= 0x24; i++) {
+        Anm_Free(i);
+    }
+    Anm_FreeSurface(0);
+    Anm_ClearMenuScripts();
+    menu->added = false;
 }
+
+static RESULT M_BeginMenu(const SCENE from)
+{
+    return M_Begin(from, false);
+}
+
+static RESULT M_BeginReplays(const SCENE from)
+{
+    return M_Begin(from, true);
+}
+
+const SCENE_STRATEGY g_SceneTitle = {
+    .begin = M_BeginMenu,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};
+
+const SCENE_STRATEGY g_SceneTitleReplays = {
+    .begin = M_BeginReplays,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};
 
 bool Title_IsIdle(void)
 {
@@ -1527,11 +1542,4 @@ bool Title_IsIdle(void)
         && (m_Menu.state == M_STATE_WAIT_FOR_KEY
             || m_Menu.state == M_STATE_TITLE_MENU
             || m_Menu.state == M_STATE_REPLAYS);
-}
-
-void Title_Remove(void)
-{
-    if (m_Menu.added) {
-        Chain_Remove(&m_Menu.calc);
-    }
 }

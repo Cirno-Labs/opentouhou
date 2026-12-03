@@ -115,6 +115,7 @@ typedef struct {
         bool playing; // neither menu is open
         bool game_cleared;
         bool in_practice;
+        bool next_stage; // a stage ends or begins as the next of the game
         bool in_replay;
         bool in_demo;
         int32_t demo_frames;
@@ -169,7 +170,7 @@ void GameManager_SubRank(int32_t amount);
 
 // Adds the update element (priority 4) and draw element (priority 2).
 // Resets the stage frame count, advances the stage number and starts
-// the stage. Outside SCENE_NEXT_STAGE, also initializes a new game.
+// the stage. Outside mode.next_stage, also initializes a new game.
 // Returns failure when setup fails.
 RESULT GameManager_Register(void);
 

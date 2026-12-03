@@ -96,9 +96,9 @@ extern const GUI *const g_Gui;
 
 // Adds the update element (priority 12); gui/draw.h adds the draw
 // element. Adding loads the portraits and the dialogue file of
-// g_GameManager.run.stage. Outside SCENE_NEXT_STAGE, it also resets g_Gui
+// g_GameManager.run.stage. Outside a next stage, it also resets g_Gui
 // and loads the interface, the loading screen and the portraits of the
-// character. In SCENE_NEXT_STAGE, it keeps them and lets the loading
+// character. In a next stage, it keeps them and lets the loading
 // screen leave. A dialogue file fails the add when a script runs past the
 // file, an instruction has fewer arguments than its opcode reads, a text
 // is neither UTF-8 nor CP932, or an instruction names a side, a line or a
@@ -111,7 +111,7 @@ extern const GUI *const g_Gui;
 RESULT Gui_Register(void);
 
 // Removes the update element and releases the stage's portraits and dialogue
-// file. Outside SCENE_NEXT_STAGE, also releases the rest.
+// file. Outside a next stage, also releases the rest.
 void Gui_Remove(void);
 
 // Starts dialogue script index of the dialogue file. Does nothing when

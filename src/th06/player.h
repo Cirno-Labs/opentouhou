@@ -194,12 +194,12 @@ extern PLAYER g_Player;
 
 // Adds the update element (priority 7) and the draw elements (priorities
 // 5 and 7), and resets g_Player. Adding loads the sprites of the
-// character, except in SCENE_NEXT_STAGE, which keeps them. It then places
+// character, except in a next stage, which keeps them. It then places
 // the player at the bottom of the play area, respawning.
 RESULT Player_Register(void);
 
 // Removes the three elements. Releases the sprites of the character,
-// except in SCENE_NEXT_STAGE.
+// except in a next stage.
 void Player_Remove(void);
 
 // Returns the angle from pos to the player, or pi / 2 when they coincide.

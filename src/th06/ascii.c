@@ -72,11 +72,6 @@ static CHAIN_STATUS M_Update(void *const arg)
                 popup->active = false;
             }
         }
-    } else if (g_GameManager.mode.paused != 0) {
-        Pause_Update(&text->pause_menu);
-    }
-    if (g_GameManager.mode.in_continue_menu) {
-        Pause_UpdateContinueMenu(&text->continue_menu);
     }
     return CHAIN_CONTINUE;
 }
@@ -150,8 +145,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->strings[i].text = nullptr;
     }
     text->string_count = 0;
-    Pause_DrawPauseMenu(&text->pause_menu);
-    Pause_DrawContinueMenu(&text->continue_menu);
     return CHAIN_CONTINUE;
 }
 

@@ -107,9 +107,9 @@ typedef struct {
 
 typedef struct {
     int32_t register_count;
-    SCENE register_scene;
+    bool register_next_stage;
     int32_t remove_count;
-    SCENE remove_scene;
+    bool remove_next_stage;
 } FAKE_GAME_MANAGER;
 
 typedef struct {

@@ -10,7 +10,7 @@
 #include "th06/files.h"
 #include "th06/game_manager.h"
 #include "th06/scene.h"
-#include "th06/screens/ending.h"
+#include "th06/scenes/ending.h"
 #include "th06/sound.h"
 
 #include "core/base/memory.h"
@@ -27,7 +27,6 @@
 
 static char *m_Directory;
 static BUTTONS_SAMPLE m_Input;
-static CHAIN_ELEM m_InputElem;
 static char m_Music[64];
 static float m_Fade;
 
@@ -75,12 +74,6 @@ TEST(a_command_line_has_no_half)
     Ending_FreeScript(&script);
 }
 
-static CHAIN_STATUS M_InputUpdate(void *const arg)
-{
-    Buttons_Update(&m_Input);
-    return CHAIN_CONTINUE;
-}
-
 static void M_WriteScript(
     const char *const name, const char *const text, const size_t size)
 {
@@ -89,19 +82,37 @@ static void M_WriteScript(
 
 #define M_SCRIPT(name_, text_) M_WriteScript(name_, text_, sizeof(text_) - 1)
 
+static void M_WriteImage(const char *const name)
+{
+    IMAGE image = Image_Create(640, 960, &g_HeapAllocator);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Image_EncodePng(&image, &writer);
+    size_t size;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Th06Data_WriteFile(m_Directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+    Image_Free(&image);
+}
+
+// Writes the ending's files and those of the score entry it goes to.
 static void M_WriteData(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
     Th06Data_WriteArchives(m_Directory, -1);
-    char *const end = TestDir_Join(m_Directory, "data/end");
-    CHECK(Result_Log(File_MakeDir(end), LOG_LEVEL_ERROR));
-    Mem_Free(end);
+    const char *const dirs[] = { "data/end", "data/result" };
+    for (size_t i = 0; i < 2; i++) {
+        char *const dir = TestDir_Join(m_Directory, dirs[i]);
+        CHECK(Result_Log(File_MakeDir(dir), LOG_LEVEL_ERROR));
+        Mem_Free(dir);
+    }
     const char *const anms[] = {
-        "data/staff01.anm",
-        "data/staff02.anm",
-        "data/staff03.anm",
+        "data/staff01.anm",  "data/staff02.anm",  "data/staff03.anm",
+        "data/result00.anm", "data/result01.anm", "data/result02.anm",
+        "data/result03.anm",
     };
-    for (size_t i = 0; i < 3; i++) {
+    for (size_t i = 0; i < sizeof(anms) / sizeof(anms[0]); i++) {
         ANM_BUILDER builder;
         AnmBuilder_Init(&builder, 32, 32);
         builder.blank_texture = true;
@@ -114,16 +125,8 @@ static void M_WriteData(const char *const case_name)
         const size_t size = AnmBuilder_Build(&builder, bytes);
         Th06Data_WriteFile(m_Directory, anms[i], bytes, size);
     }
-    IMAGE image = Image_Create(640, 960, &g_HeapAllocator);
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    Image_EncodePng(&image, &writer);
-    size_t size;
-    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
-    Result_Ignore(Writer_Close(&writer));
-    Th06Data_WriteFile(m_Directory, "data/end/back.jpg", bytes, size);
-    Allocator_Free(&g_HeapAllocator, bytes, size);
-    Image_Free(&image);
+    M_WriteImage("data/end/back.jpg");
+    M_WriteImage("data/result/result.jpg");
     const char *const names[] = {
         "data/end00.end", "data/end01.end",  "data/end10.end",
         "data/end11.end", "data/end00b.end", "data/end10b.end",
@@ -154,12 +157,10 @@ static void M_Setup(const char *const case_name)
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    Scene_Request(SCENE_ENDING);
     m_Music[0] = '\0';
     m_Fade = 0.0f;
     Sound_Reset();
-    Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
-    CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -178,6 +179,7 @@ static void M_Tick(void)
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
+    Buttons_Latch(&m_Input);
     Chain_RunCalc();
     if (g_SoundEvents->music == SOUND_MUSIC_PLAY) {
         memcpy(m_Music, g_SoundEvents->music_path, sizeof(m_Music) - 1);
@@ -187,12 +189,20 @@ static void M_Tick(void)
     }
 }
 
-// Returns the number of ticks until the ending requests the result screen.
+// Begins the ending in a tick that also runs its first calc.
+static void M_BeginEnding(void)
+{
+    Scene_Request(SCENE_ENDING);
+    M_Tick();
+    CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
+}
+
+// Returns the number of ticks until the score entry runs after the ending.
 static int32_t M_TicksToEnd(const int32_t limit)
 {
     for (int32_t i = 1; i <= limit; i++) {
         M_Tick();
-        if (Scene_GetRequested() == SCENE_GAME_RESULT) {
+        if (Scene_Get() == SCENE_SCORE_ENTRY) {
             return i;
         }
     }
@@ -208,7 +218,7 @@ static void M_CheckScript(
     g_GameManager.run.shot_type = (uint8_t)shot;
     g_GameManager.run.difficulty = difficulty;
     g_GameManager.stats.continues_used = (uint8_t)continues;
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(5), 1);
     CHECK_EQ_STR(m_Music, path);
     CHECK(g_GameManager.mode.game_cleared);
@@ -231,16 +241,21 @@ TEST(the_clear_records_99_with_and_without_continues)
     g_GameManager.run.character = 1;
     g_GameManager.run.shot_type = 1;
     g_GameManager.run.difficulty = 2;
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_SCRIPT(
+        "data/end11.end",
+        "@w10\0"
+        "0\0\r\n@z\r\n");
+    M_BeginEnding();
     CHECK(g_AsciiText->hide_frame_rate);
     CHECK_EQ_INT(g_GameManager.records.clears[3].without_continues[2], 99);
     CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[2], 99);
     Chain_Shutdown();
     CHECK(!g_AsciiText->hide_frame_rate);
     Chain_Init();
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
     g_GameManager.stats.continues_used = 1;
     g_GameManager.run.difficulty = 3;
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(g_GameManager.records.clears[3].without_continues[3], 1);
     CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[3], 99);
     M_Teardown();
@@ -259,17 +274,15 @@ TEST(a_line_wait_ends_early_with_skip_after_a_clear)
     M_RUN(
         "@w10\0"
         "0\0\r\n@z\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(20), 12);
     Chain_Shutdown();
     Chain_Init();
-    Scene_Request(SCENE_ENDING);
-    Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
-    CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.skip = true;
-    CHECK_EQ_INT(M_TicksToEnd(20), 1);
+    CHECK_EQ_INT(M_TicksToEnd(20), 2);
 
     M_Teardown();
 }
@@ -280,7 +293,7 @@ TEST(skip_runs_nothing_more_before_a_clear)
     M_RUN(
         "@w10\0"
         "0\0\r\n@z\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.skip = true;
     CHECK_EQ_INT(M_TicksToEnd(20), 12);
@@ -293,21 +306,21 @@ TEST(the_minimum_frames_hold_a_wait_against_confirm)
     M_RUN(
         "@w10\0"
         "3\0\r\n@z\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
-    M_Tick();
+    M_BeginEnding();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.shoot = true;
     M_Tick();
     memset(&m_Input, 0, sizeof(m_Input));
     M_Tick();
-    CHECK(Scene_GetRequested() != SCENE_GAME_RESULT);
     M_Tick();
+    CHECK(Scene_Get() != SCENE_SCORE_ENTRY);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.shoot = true;
     M_Tick();
-    CHECK(Scene_GetRequested() != SCENE_GAME_RESULT);
     M_Tick();
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAME_RESULT);
+    CHECK(Scene_Get() != SCENE_SCORE_ENTRY);
+    M_Tick();
+    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);
     M_Teardown();
 }
 
@@ -318,7 +331,7 @@ TEST(a_loaded_script_skips_its_first_line)
     M_SCRIPT("data/next.end", "@z\r\n@msecond.mid\0\r\n@z\r\n");
     Th06Data_Unmount();
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(5), 1);
     CHECK_EQ_STR(m_Music, "second.mid");
     M_Teardown();
@@ -328,7 +341,7 @@ TEST(music_fades_over_its_seconds)
 {
     M_Setup("fade_music");
     M_RUN("@M3\0\r\n@z\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     M_TicksToEnd(5);
     CHECK(m_Fade == 3.0f);
     M_Teardown();
@@ -338,9 +351,9 @@ TEST(a_text_line_shows_on_the_line_sprites)
 {
     M_Setup("text");
     M_RUN("0123456789abcdef0123456789ABCDEFxy\r\n@z\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     M_Tick();
-    CHECK(Scene_GetRequested() != SCENE_GAME_RESULT);
+    CHECK(Scene_Get() != SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(M_TicksToEnd(20), 9);
     M_Teardown();
 }
@@ -353,7 +366,7 @@ TEST(a_full_second_half_takes_another_step_for_its_line_break)
         "0\0\r\n"
         "0123456789abcdef0123456789ABCDEF"
         "0123456789abcdef0123456789ABCDEF\r\n@z\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(5), 3);
     M_Teardown();
 }
@@ -365,9 +378,9 @@ TEST(a_fade_out_holds_its_last_color)
         "@1"
         "2\0\r\n@r100\0"
         "100\0\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     uint8_t alphas[4];
-    for (int32_t i = 0; i < 4; i++) {
+    for (int32_t i = 1; i < 4; i++) {
         M_Tick();
         const int32_t count = GfxRecorder_QuadCount();
         alphas[i] = count > 0
@@ -384,7 +397,7 @@ TEST(a_script_without_its_end_command_ends_at_its_last_byte)
 {
     M_Setup("no_end");
     M_RUN("@c255\0\r\n");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(5), 1);
     M_Teardown();
 }
@@ -433,7 +446,7 @@ TEST(a_patched_ending_shows_a_line_in_one_step)
     PATCH_STACK *const stack = M_Patch(
         "{'1': {lines: ['A translated line of more than sixty-four bytes, "
         "which shows whole.']}}");
-    CHECK(Result_Log(Ending_Register(), LOG_LEVEL_ERROR));
+    M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(5), 2);
     M_Teardown();
     Patch_CloseStack(stack);

@@ -10,7 +10,7 @@
 #include "th06/buttons.h"
 #include "th06/files.h"
 #include "th06/scene.h"
-#include "th06/screens/music_room.h"
+#include "th06/scenes/music_room.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -29,24 +29,7 @@
 
 static MUSIC_ROOM_TUNE m_Tunes[MUSIC_ROOM_TUNE_COUNT];
 static char *m_Directory;
-static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
-static CHAIN_ELEM m_InputElem;
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    return SCENE_MUSIC_ROOM;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return m_Requested;
-}
 
 static int32_t M_Parse(const char *const text)
 {
@@ -147,12 +130,6 @@ TEST(the_list_holds_32_tunes_and_cuts_long_fields)
     Mem_Free(tune);
 }
 
-static CHAIN_STATUS M_InputUpdate(void *const arg)
-{
-    Buttons_Update(&m_Input);
-    return CHAIN_CONTINUE;
-}
-
 static void M_WriteData(const char *const case_name, const int32_t tunes)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -215,11 +192,10 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     Chain_Init();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    m_Requested = SCENE_MUSIC_ROOM;
     Sound_Reset();
-    Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
-    CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(MusicRoom_Register(), LOG_LEVEL_ERROR));
+    // The first tick begins the music room and runs its first calc.
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    Scene_Request(SCENE_MUSIC_ROOM);
 }
 
 static void M_Teardown(void)
@@ -242,6 +218,7 @@ static void M_Tick(const BUTTONS_SAMPLE input)
     Chain_RunDraw();
     Gfx_EndTick();
     Ascii_Reset();
+    Buttons_Latch(&m_Input);
     Chain_RunCalc();
 }
 
@@ -323,8 +300,9 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
     M_Run(9);
     M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th06_00.mid"));
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
-    CHECK(g_Chain->calc.next == &m_InputElem && m_InputElem.next == nullptr);
+    CHECK(g_Chain->calc.next != nullptr && g_Chain->calc.next->next == nullptr);
+    M_Tick((BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
     M_Teardown();
 }
 

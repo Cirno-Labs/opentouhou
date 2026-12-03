@@ -1,4 +1,4 @@
-#include "th06/screens/music_room.h"
+#include "th06/scenes/music_room.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -57,11 +57,9 @@ typedef struct {
     ANM_VM background;
     ANM_VM titles[MUSIC_ROOM_TUNE_COUNT];
     ANM_VM comment[M_COMMENT_SPRITES];
-    CHAIN_ELEM calc;
-    CHAIN_ELEM draw;
-} M_SCREEN;
+} M_ROOM;
 
-static M_SCREEN m_Screen;
+static M_ROOM m_Room;
 
 static uint8_t M_Current(const M_TEXT *const text)
 {
@@ -158,17 +156,17 @@ static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
 
 // Shows the comment of the tune that plays, two sprites to a row, the
 // second only when its half of the row has text.
-static void M_ShowComment(M_SCREEN *const screen)
+static void M_ShowComment(M_ROOM *const room)
 {
-    const MUSIC_ROOM_TUNE *const tune = &screen->tunes[screen->playing];
+    const MUSIC_ROOM_TUNE *const tune = &room->tunes[room->playing];
     for (int32_t i = 0; i < M_COMMENT_SPRITES; i++) {
-        ANM_VM *const vm = &screen->comment[i];
+        ANM_VM *const vm = &room->comment[i];
         const char *half = tune->comment[i / 2][i % 2];
         // A translated row shows whole on the sprite of its first half.
         // With base_tsa, the second sprite draws the same row 247 pixels
         // to the left, so it shows the part that the first one cuts off.
         const char *const translated =
-            Translation_GetMusicComment(screen->playing, i / 2);
+            Translation_GetMusicComment(room->playing, i / 2);
         const bool overlap = translated != nullptr && Translation_HasBaseTsa();
         if (translated != nullptr) {
             half = overlap || i % 2 == 0 ? translated : "";
@@ -201,31 +199,31 @@ static void M_ShowComment(M_SCREEN *const screen)
     }
 }
 
-// Returns whether the screen leaves.
-static bool M_UpdateList(M_SCREEN *const screen)
+// Returns whether the music room leaves.
+static bool M_UpdateList(M_ROOM *const room)
 {
     if (Buttons_Pressed(BUTTONS_MASK_up)) {
-        screen->cursor--;
-        if (screen->cursor < 0) {
-            screen->cursor = screen->tune_count - 1;
-            screen->list_top = screen->tune_count - M_LIST_ROWS;
-        } else if (screen->list_top > screen->cursor) {
-            screen->list_top = screen->cursor;
+        room->cursor--;
+        if (room->cursor < 0) {
+            room->cursor = room->tune_count - 1;
+            room->list_top = room->tune_count - M_LIST_ROWS;
+        } else if (room->list_top > room->cursor) {
+            room->list_top = room->cursor;
         }
     }
     if (Buttons_Pressed(BUTTONS_MASK_down)) {
-        screen->cursor++;
-        if (screen->cursor >= screen->tune_count) {
-            screen->cursor = 0;
-            screen->list_top = 0;
-        } else if (screen->list_top <= screen->cursor - M_LIST_ROWS) {
-            screen->list_top = screen->cursor - (M_LIST_ROWS - 1);
+        room->cursor++;
+        if (room->cursor >= room->tune_count) {
+            room->cursor = 0;
+            room->list_top = 0;
+        } else if (room->list_top <= room->cursor - M_LIST_ROWS) {
+            room->list_top = room->cursor - (M_LIST_ROWS - 1);
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok) && screen->tune_count != 0) {
-        screen->playing = screen->cursor;
-        Sound_PlayMusic(screen->tunes[screen->playing].path);
-        M_ShowComment(screen);
+    if (Buttons_Pressed(BUTTONS_MASK_ok) && room->tune_count != 0) {
+        room->playing = room->cursor;
+        Sound_PlayMusic(room->tunes[room->playing].path);
+        M_ShowComment(room);
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         Scene_Request(SCENE_TITLE);
@@ -234,30 +232,30 @@ static bool M_UpdateList(M_SCREEN *const screen)
     return false;
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+static CHAIN_STATUS M_Update(void)
 {
-    M_SCREEN *const screen = arg;
-    const M_STATE old_state = screen->state;
-    switch (screen->state) {
+    M_ROOM *const room = &m_Room;
+    const M_STATE old_state = room->state;
+    switch (room->state) {
     case M_STATE_INTRO:
         // The list takes input from the calc after the change, as the
         // original's intro handler reports no change.
-        if (screen->state_frames >= 8) {
-            screen->state = M_STATE_LIST;
+        if (room->state_frames >= 8) {
+            room->state = M_STATE_LIST;
         }
         break;
     case M_STATE_LIST:
-        if (M_UpdateList(screen)) {
+        if (M_UpdateList(room)) {
             return CHAIN_REMOVE;
         }
         break;
     }
-    if (old_state != screen->state) {
-        screen->state_frames = 0;
+    if (old_state != room->state) {
+        room->state_frames = 0;
     } else {
-        screen->state_frames++;
+        room->state_frames++;
     }
-    Anm_Step(&screen->background);
+    Anm_Step(&room->background);
     return CHAIN_CONTINUE;
 }
 
@@ -271,43 +269,41 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-static CHAIN_STATUS M_Draw(void *const arg)
+static void M_Draw(void)
 {
-    M_SCREEN *const screen = arg;
+    M_ROOM *const room = &m_Room;
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
-    M_DrawSprite(&screen->background, 0);
-    for (int32_t i = screen->list_top; i < screen->list_top + M_LIST_ROWS;
-         i++) {
+    M_DrawSprite(&room->background, 0);
+    for (int32_t i = room->list_top; i < room->list_top + M_LIST_ROWS; i++) {
         // The original reads past its titles for a list shorter than ten
         // rows.
         if (i < 0 || i >= MUSIC_ROOM_TUNE_COUNT) {
             continue;
         }
-        ANM_VM *const title = &screen->titles[i];
-        const uint32_t color = screen->cursor != i
+        ANM_VM *const title = &room->titles[i];
+        const uint32_t color = room->cursor != i
             ? COLOR_ARGB(0xe0, 0x80, 0x80, 0x80)
             : COLOR_WHITE;
         title->color = color;
         Ascii_SetColor(color);
         title->pos = (VEC3) {
             93.0f,
-            104.0f + (float)((i + 1 - screen->list_top) * 18) - 20.0f,
+            104.0f + (float)((i + 1 - room->list_top) * 18) - 20.0f,
             0.0f,
         };
         M_DrawSprite(title, M_TITLE_PARTS + (uint32_t)i);
         VEC3 pos = title->pos;
         pos.x -= 60.0f;
-        if (screen->cursor == i) {
+        if (room->cursor == i) {
             Ascii_AddString(pos, "\x7f");
         }
         pos.x += 15.0f;
         Ascii_AddFormat(pos, "%2d.", i + 1);
     }
     for (int32_t i = 0; i < M_COMMENT_SPRITES; i++) {
-        M_DrawSprite(&screen->comment[i], M_COMMENT_PARTS + (uint32_t)i);
+        M_DrawSprite(&room->comment[i], M_COMMENT_PARTS + (uint32_t)i);
     }
     Ascii_SetColor(COLOR_WHITE);
-    return CHAIN_CONTINUE;
 }
 
 static void M_InitSprite(ANM_VM *const vm, const int32_t sprite)
@@ -317,54 +313,53 @@ static void M_InitSprite(ANM_VM *const vm, const int32_t sprite)
     Anm_SetSprite(vm, sprite);
 }
 
-static RESULT M_Added(void *const arg)
+static RESULT M_Begin(const SCENE from)
 {
-    M_SCREEN *const screen = arg;
+    M_ROOM *const room = &m_Room;
+    *room = (M_ROOM) {};
     MUST(Anm_LoadSurface(0, "data/result/music.jpg"));
     MUST(Anm_Load(0x29, "data/music00.anm", 0x100));
     MUST(Anm_Load(0x2a, "data/music01.anm", 0x101));
     MUST(Anm_Load(0x2b, "data/music02.anm", 0x111));
-    Anm_ClearVm(&screen->background);
-    Anm_StartScript(&screen->background, 0x100);
-    screen->state_frames = 0;
+    Anm_ClearVm(&room->background);
+    Anm_StartScript(&room->background, 0x100);
+    room->state_frames = 0;
     READER reader;
     MUST(Vfs_Open(
         Shell_GetFiles(), "data/musiccmt.txt", VFS_IN_MEMORY, &reader));
-    screen->tunes =
-        Mem_AllocArrZ(MUSIC_ROOM_TUNE_COUNT, sizeof(MUSIC_ROOM_TUNE));
+    room->tunes = Mem_AllocArrZ(MUSIC_ROOM_TUNE_COUNT, sizeof(MUSIC_ROOM_TUNE));
     const RESULT result =
-        MusicRoom_ReadComments(&reader, screen->tunes, &screen->tune_count);
+        MusicRoom_ReadComments(&reader, room->tunes, &room->tune_count);
     Reader_Close(&reader);
     MUST(result, "data/musiccmt.txt");
-    for (int32_t i = 0; i < screen->tune_count; i++) {
-        ANM_VM *const title = &screen->titles[i];
+    for (int32_t i = 0; i < room->tune_count; i++) {
+        ANM_VM *const title = &room->titles[i];
         M_InitSprite(title, M_FIRST_TITLE_SPRITE + i);
         Result_Log(
             Anm_RenderText(
                 title, 0xc0e0ff, 0x302080, "%s",
-                Translation_GetMusicTitle(i, screen->tunes[i].title)),
+                Translation_GetMusicTitle(i, room->tunes[i].title)),
             LOG_LEVEL_WARNING);
         title->pos =
             (VEC3) { 93.0f, 104.0f + (float)((i + 1) * 18) - 20.0f, 0.0f };
         title->anchor = 3;
     }
     for (int32_t i = 0; i < M_COMMENT_SPRITES; i++) {
-        M_InitSprite(&screen->comment[i], M_FIRST_COMMENT_SPRITE + i);
+        M_InitSprite(&room->comment[i], M_FIRST_COMMENT_SPRITE + i);
     }
-    M_ShowComment(screen);
+    M_ShowComment(room);
     return OK;
 }
 
-static void M_Deleted(void *const arg)
+static void M_End(const SCENE to)
 {
-    M_SCREEN *const screen = arg;
-    Mem_Free(screen->tunes);
-    screen->tunes = nullptr;
+    M_ROOM *const room = &m_Room;
+    Mem_Free(room->tunes);
+    room->tunes = nullptr;
     Anm_FreeSurface(0);
     Anm_Free(0x29);
     Anm_Free(0x2a);
     Anm_Free(0x2b);
-    Chain_Remove(&screen->draw);
 }
 
 RESULT MusicRoom_ReadComments(
@@ -403,14 +398,11 @@ RESULT MusicRoom_ReadComments(
     return OK;
 }
 
-RESULT MusicRoom_Register(void)
-{
-    M_SCREEN *const screen = &m_Screen;
-    *screen = (M_SCREEN) {};
-    Chain_InitElem(&screen->calc, M_Update, screen);
-    screen->calc.added = M_Added;
-    screen->calc.deleted = M_Deleted;
-    MUST(Chain_AddCalc(&screen->calc, M_CALC_PRIORITY));
-    Chain_InitElem(&screen->draw, M_Draw, screen);
-    return Chain_AddDraw(&screen->draw, M_DRAW_PRIORITY);
-}
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+    .begin = M_Begin,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+};

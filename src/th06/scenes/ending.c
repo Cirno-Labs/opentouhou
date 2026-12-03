@@ -1,4 +1,4 @@
-#include "th06/screens/ending.h"
+#include "th06/scenes/ending.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -66,8 +66,6 @@ typedef struct {
     int32_t fade_duration;
     M_FADE fade_type;
     size_t cursor;
-    CHAIN_ELEM calc;
-    CHAIN_ELEM draw;
 } M_ENDING;
 
 static M_ENDING m_Ending;
@@ -586,9 +584,9 @@ done:
     return M_STEP_WAIT;
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+static CHAIN_STATUS M_Update(void)
 {
-    M_ENDING *const ending = arg;
+    M_ENDING *const ending = &m_Ending;
     for (int32_t run = 0;; run++) {
         if (M_RunScript(ending) == M_STEP_END) {
             return CHAIN_REMOVE;
@@ -647,9 +645,9 @@ static uint32_t M_StepFade(M_ENDING *const ending)
     return ending->fade_color;
 }
 
-static CHAIN_STATUS M_Draw(void *const arg)
+static void M_Draw(void)
 {
-    M_ENDING *const ending = arg;
+    M_ENDING *const ending = &m_Ending;
     Anm_CopySurfaceRectToBackBuffer(
         0, 0, 0,
         (GFX_RECT) { (int32_t)ending->scroll_x, (int32_t)ending->scroll_y, 640,
@@ -670,7 +668,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     if ((color & 0xff000000) != 0) {
         Anm_DrawRect((GFX_RECT) { 0, 0, 640, 480 }, color);
     }
-    return CHAIN_CONTINUE;
 }
 
 static const char *M_ScriptPath(void)
@@ -689,9 +686,13 @@ static const char *M_ScriptPath(void)
                                             : "data/end11.end";
 }
 
-static RESULT M_Added(void *const arg)
+static RESULT M_Begin(const SCENE from)
 {
-    M_ENDING *const ending = arg;
+    M_ENDING *const ending = &m_Ending;
+    Ending_FreeScript(&ending->script);
+    *ending = (M_ENDING) { .line_delay = 8 };
+    Timer_Set(&ending->line_timer, 0);
+    Timer_Set(&ending->timer, 0);
     GAME_MANAGER *const gm = &g_GameManager;
     gm->mode.game_cleared = true;
     Ascii_HideFrameRate(true);
@@ -714,17 +715,16 @@ static RESULT M_Added(void *const arg)
     return M_Load(ending, M_ScriptPath());
 }
 
-static void M_Deleted(void *const arg)
+static void M_End(const SCENE to)
 {
     Ascii_HideFrameRate(false);
-    M_ENDING *const ending = arg;
+    M_ENDING *const ending = &m_Ending;
     Anm_Free(0x2c);
     Anm_Free(0x2d);
     Anm_Free(0x2e);
-    Scene_Request(SCENE_GAME_RESULT);
+    Scene_Request(SCENE_SCORE_ENTRY);
     Anm_FreeSurface(0);
     Ending_FreeScript(&ending->script);
-    Chain_Remove(&ending->draw);
 }
 
 void Ending_LoadScript(
@@ -761,17 +761,11 @@ const char *Ending_GetScriptHalf(
     return offset < script->size ? script->halves[offset] : nullptr;
 }
 
-RESULT Ending_Register(void)
-{
-    M_ENDING *const ending = &m_Ending;
-    Ending_FreeScript(&ending->script);
-    *ending = (M_ENDING) { .line_delay = 8 };
-    Timer_Set(&ending->line_timer, 0);
-    Timer_Set(&ending->timer, 0);
-    Chain_InitElem(&ending->calc, M_Update, ending);
-    ending->calc.added = M_Added;
-    ending->calc.deleted = M_Deleted;
-    MUST(Chain_AddCalc(&ending->calc, M_CALC_PRIORITY));
-    Chain_InitElem(&ending->draw, M_Draw, ending);
-    return Chain_AddDraw(&ending->draw, M_DRAW_PRIORITY);
-}
+const SCENE_STRATEGY g_SceneEnding = {
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+    .begin = M_Begin,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+};

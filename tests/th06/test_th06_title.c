@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
+#include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -13,7 +14,6 @@
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/title.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 
@@ -32,38 +32,13 @@ static const char *const m_AnmFiles[] = {
     "data/select01.anm", "data/select02.anm", "data/select03.anm",
     "data/select04.anm", "data/select05.anm", "data/slpl00a.anm",
     "data/slpl00b.anm",  "data/slpl01a.anm",  "data/slpl01b.anm",
-    "data/replay00.anm",
+    "data/replay00.anm", "data/result00.anm", "data/result01.anm",
+    "data/result02.anm", "data/result03.anm", "data/music00.anm",
+    "data/music01.anm",  "data/music02.anm",
 };
 
 static char *m_Directory;
-static SCENE m_Previous;
-static SCENE m_Requested;
 static BUTTONS_SAMPLE m_Input;
-static CHAIN_ELEM m_InputElem;
-static int32_t m_Calcs;
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    return m_Previous;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return m_Requested;
-}
-
-static CHAIN_STATUS M_Input(void *const arg)
-{
-    Buttons_Update(&m_Input);
-    m_Calcs++;
-    return CHAIN_CONTINUE;
-}
-
 static void M_WriteImage(const char *const name)
 {
     IMAGE image = Image_Create(4, 4, &g_HeapAllocator);
@@ -82,9 +57,12 @@ static void M_WriteData(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
     Th06Data_WriteArchives(m_Directory, -1);
-    char *const title = TestDir_Join(m_Directory, "data/title");
-    CHECK(Result_Log(File_MakeDir(title), LOG_LEVEL_ERROR));
-    Mem_Free(title);
+    const char *const dirs[] = { "data/title", "data/result" };
+    for (size_t i = 0; i < 2; i++) {
+        char *const dir = TestDir_Join(m_Directory, dirs[i]);
+        CHECK(Result_Log(File_MakeDir(dir), LOG_LEVEL_ERROR));
+        Mem_Free(dir);
+    }
     for (size_t i = 0; i < sizeof(m_AnmFiles) / sizeof(m_AnmFiles[0]); i++) {
         ANM_BUILDER builder;
         AnmBuilder_Init(&builder, 32, 32);
@@ -96,6 +74,9 @@ static void M_WriteData(const char *const case_name)
     }
     M_WriteImage("data/title/title00.jpg");
     M_WriteImage("data/title/select00.jpg");
+    M_WriteImage("data/result/result.jpg");
+    M_WriteImage("data/result/music.jpg");
+    Th06Data_WriteFile(m_Directory, "data/musiccmt.txt", "", 0);
 }
 
 static void M_Setup(const char *const case_name)
@@ -111,12 +92,9 @@ static void M_Setup(const char *const case_name)
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    m_Previous = SCENE_BOOT;
-    m_Requested = SCENE_TITLE;
-    m_Calcs = 0;
     Sound_Reset();
-    Chain_InitElem(&m_InputElem, M_Input, nullptr);
-    CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
+    fake_GameManager = (FAKE_GAME_MANAGER) {};
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -131,15 +109,17 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
 }
 
-static void M_Tick(void)
+static CHAIN_RUN M_Tick(void)
 {
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
     Ascii_Reset();
-    Chain_RunCalc();
+    Buttons_Latch(&m_Input);
+    const CHAIN_RUN run = Chain_RunCalc();
     GameTime_Resume();
     Sound_Reset();
+    return run;
 }
 
 static void M_Run(const int32_t ticks)
@@ -162,10 +142,27 @@ static const BUTTONS_SAMPLE m_Down = { .down = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
 static const BUTTONS_SAMPLE m_Right = { .right = true };
 
-// Opens the title menu from the title: the first calc takes the key.
+// Switches to scene in a tick that also runs its first calc.
+static void M_Begin(const SCENE scene)
+{
+    Scene_Request(scene);
+    M_Tick();
+    CHECK_EQ_INT(Scene_Get(), scene);
+}
+
+// Begins the replay menu, which only a game goes to.
+static void M_BeginReplays(void)
+{
+    M_Begin(SCENE_GAMEPLAY);
+    Scene_Request(SCENE_TITLE_REPLAYS);
+    M_Tick();
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+}
+
+// Opens the title menu from the title: the second calc takes the key.
 static void M_OpenTitleMenu(void)
 {
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
+    M_Begin(SCENE_TITLE);
     M_Press(m_Shoot);
     M_Run(20);
 }
@@ -201,7 +198,7 @@ TEST(start_sets_up_a_game_from_the_settings)
     g_Settings.bombs = 0;
     M_OpenTitleMenu();
     M_ConfirmSelects();
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK(M_TitleRemoved());
     CHECK_EQ_INT(g_GameManager.run.difficulty, 1);
     CHECK_EQ_INT(g_GameManager.run.character, 0);
@@ -230,7 +227,7 @@ TEST(the_selects_choose_difficulty_character_and_shot)
     M_Run(30);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_GameManager.run.difficulty, 3);
     CHECK_EQ_INT(g_GameManager.run.character, 1);
     CHECK_EQ_INT(g_GameManager.run.shot_type, 1);
@@ -263,7 +260,7 @@ TEST(extra_start_needs_a_clear_and_starts_with_two_lives)
     M_Press(m_Shoot);
     M_Run(30);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_GameManager.run.difficulty, 4);
     CHECK_EQ_INT(g_GameManager.run.character, 0);
     CHECK_EQ_INT(g_GameManager.run.shot_type, 1);
@@ -292,7 +289,7 @@ TEST(practice_starts_at_a_cleared_stage)
     M_Run(30);
     M_Press(m_Up);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK(g_GameManager.mode.in_practice);
     CHECK_EQ_INT(g_GameManager.run.difficulty, 0);
     CHECK_EQ_INT(g_GameManager.run.stage, 4);
@@ -360,13 +357,12 @@ TEST(a_replay_starts_with_the_lives_of_its_first_stage)
 {
     M_Setup("replay");
     M_PutReplay(6, 2);
-    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
-    M_Tick();
+    M_BeginReplays();
     M_Press(m_Shoot);
     M_Run(40);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK(M_TitleRemoved());
     CHECK(g_GameManager.mode.in_replay);
     CHECK_EQ_STR(g_GameManager.mode.replay_path, "replay/th6_07.rpy");
@@ -383,8 +379,7 @@ TEST(the_replay_stage_cursor_skips_absent_stages)
 {
     M_Setup("replay_skip");
     M_PutReplay(0, 1);
-    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
-    M_Tick();
+    M_BeginReplays();
     M_Press(m_Shoot);
     M_Run(40);
     M_Press(m_Down);
@@ -397,11 +392,11 @@ TEST(the_replay_stage_cursor_skips_absent_stages)
 TEST(the_demo_starts_after_720_idle_calcs)
 {
     M_Setup("demo");
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
+    M_Begin(SCENE_TITLE);
     M_Run(719);
-    CHECK(m_Requested != SCENE_GAMEPLAY);
+    CHECK(Scene_Get() != SCENE_GAMEPLAY);
     M_Tick();
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK(g_GameManager.mode.in_demo);
     CHECK(g_GameManager.mode.in_replay);
     CHECK_EQ_STR(g_GameManager.mode.replay_path, "data/demo/demo00.rpy");
@@ -413,14 +408,14 @@ TEST(the_demo_starts_after_720_idle_calcs)
 TEST(input_restarts_the_demo_count)
 {
     M_Setup("demo_input");
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
-    M_Run(700);
+    M_Begin(SCENE_TITLE);
+    M_Run(699);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.skip = true;
     M_Tick();
     memset(&m_Input, 0, sizeof(m_Input));
-    M_Run(700);
-    CHECK(m_Requested != SCENE_GAMEPLAY);
+    M_Run(701);
+    CHECK(Scene_Get() != SCENE_GAMEPLAY);
     M_Teardown();
 }
 
@@ -468,10 +463,10 @@ TEST(the_scores_entry_leaves_after_60_frames)
         M_Press(m_Down);
     }
     M_Press(m_Shoot);
-    M_Run(57);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    M_Run(58);
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
     M_Run(2);
-    CHECK_EQ_INT(m_Requested, SCENE_SCORES);
+    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
     CHECK(M_TitleRemoved());
     M_Teardown();
 }
@@ -482,46 +477,40 @@ TEST(quit_leaves_after_60_frames)
     M_OpenTitleMenu();
     M_Press((BUTTONS_SAMPLE) { .quit = true });
     M_Run(59);
-    CHECK_EQ_INT(m_Requested, SCENE_QUIT);
+    CHECK_EQ_INT(M_Tick(), CHAIN_RUN_QUIT);
     M_Teardown();
 }
 
 TEST(the_cursor_starts_on_the_entry_of_the_previous_scene)
 {
     M_Setup("cursor");
-    m_Previous = SCENE_MUSIC_ROOM;
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
+    M_Begin(SCENE_MUSIC_ROOM);
+    M_OpenTitleMenu();
     M_Press(m_Shoot);
-    M_Run(20);
-    M_Press(m_Shoot);
-    M_Run(60);
-    CHECK_EQ_INT(m_Requested, SCENE_MUSIC_ROOM);
+    M_Run(61);
+    CHECK_EQ_INT(Scene_Get(), SCENE_MUSIC_ROOM);
     M_Teardown();
 }
 
 TEST(a_practice_game_returns_to_the_practice_entry)
 {
     M_Setup("cursor_practice");
+    M_Begin(SCENE_GAMEPLAY);
     g_GameManager.mode.in_practice = true;
-    m_Previous = SCENE_GAME_RESULT;
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
+    M_OpenTitleMenu();
     CHECK(!g_GameManager.mode.in_practice);
-    M_Press(m_Shoot);
-    M_Run(20);
     M_Press(m_Shoot);
     CHECK(g_GameManager.mode.in_practice);
     M_Teardown();
 }
 
-TEST(the_runner_removes_the_title)
+TEST(leaving_removes_the_title)
 {
     M_Setup("remove");
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
-    M_Tick();
+    M_Begin(SCENE_TITLE);
     CHECK(!M_TitleRemoved());
-    Title_Remove();
+    M_Begin(SCENE_SCORE_BROWSE);
     CHECK(M_TitleRemoved());
-    Title_Remove();
     M_Teardown();
 }
 
@@ -738,8 +727,7 @@ TEST(the_replay_menu_after_a_replay_takes_the_scanned_list)
     M_WriteReplay("replay/th6_01.rpy", 2);
     Saves_Load();
     M_WriteReplay("replay/th6_02.rpy", 1);
-    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
-    M_Tick();
+    M_BeginReplays();
     Saves_ScanReplays();
     M_Tick();
     M_Run(40);
@@ -747,7 +735,7 @@ TEST(the_replay_menu_after_a_replay_takes_the_scanned_list)
     M_Press(m_Shoot);
     M_Run(40);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     const size_t length = strlen(g_GameManager.mode.replay_path);
     CHECK(
         strcmp(
@@ -778,7 +766,7 @@ TEST(the_title_menu_asks_for_a_scan_when_the_replay_menu_opens)
     M_Press(m_Shoot);
     M_Run(40);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(m_Requested, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     const size_t length = strlen(g_GameManager.mode.replay_path);
     CHECK(
         strcmp(
@@ -806,8 +794,8 @@ TEST(the_title_logo_keeps_its_texture_colors)
     uint8_t bytes[ANM_BUILDER_MAX_SIZE];
     const size_t size = AnmBuilder_Build(&builder, bytes);
     Th06Data_WriteFile(m_Directory, "data/title01.anm", bytes, size);
-    CHECK(Result_Log(Title_SetUp(TITLE_MENU), LOG_LEVEL_ERROR));
-    M_Run(3);
+    M_Begin(SCENE_TITLE);
+    M_Run(2);
     int32_t logos = 0;
     for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
         const uint64_t id = GfxRecorder_QuadId(i);
@@ -913,8 +901,7 @@ TEST(replay_selections_use_the_second_glyph_set)
     Mem_Free(replays);
     M_WriteReplay("replay/th6_01.rpy", 2);
     Saves_Load();
-    CHECK(Result_Log(Title_SetUp(TITLE_REPLAY_MENU), LOG_LEVEL_ERROR));
-    M_Tick();
+    M_BeginReplays();
     Saves_ScanReplays();
     M_Run(40);
     M_Press(m_Shoot);

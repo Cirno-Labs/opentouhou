@@ -100,12 +100,12 @@ Rules:
   lines.
 - A module split into a directory keeps one public header named after
   it (`gui.h`) and one prefix; the headers inside the directory are for
-  its own files only. A directory of separate modules (`screens/`,
+  its own files only. A directory of separate modules (`scenes/`,
   `bosses/`) has no umbrella header.
 - Each module uses one prefix: its own name. `background.h` exports
   `Background_*`, not `BackgroundScroll_*`.
 - Do not write the same module twice for different bosses, effects
-  or screens. Write one module and give it a strategy table per case,
+  or scenes. Write one module and give it a strategy table per case,
   like `g_BossMima`, a `BOSS_STRATEGY`. Add a strategy table only when
   at least two existing cases need it, with only the fields they use.
 - A header with one function usually belongs in its caller or in a
@@ -118,7 +118,7 @@ Rules:
   clearly smaller.
 - Two modules never include each other, and a lower module never
   includes the one that drives it: a boss does not include the program,
-  and gameplay does not include a screen. The one exception is a
+  and gameplay does not include a scene. The one exception is a
   strategy table: it may include the module that runs it.
 
 ## Names
@@ -137,8 +137,11 @@ Rules:
   bindings.
 - Use named enums for game states, not numbers: `STAGE_EXTRA`, not
   `stage == 5`.
-- Each screen is its own module, named after what it does:
-  `main_menu.c` with `MainMenu_*`, `options_menu.c`, `pause_menu.c`.
+- Each scene is its own module under `scenes/`, named after what it
+  does, and exports its strategies as `g_Scene<Name>`, such as
+  `g_SceneTitle` in `scenes/title.c`. A scene nested in another, such
+  as the pause menu in gameplay, is that scene's child. The driver in
+  `scene.c` holds the table of scenes and switches between them.
 
 ## State and data
 

@@ -109,7 +109,7 @@ static void M_Setup(
     g_GameManager.run.shot_type = shot_type;
     g_GameManager.rank.value = 20;
     g_GameManager.rank.max = 99;
-    Scene_Request(SCENE_GAMEPLAY);
+    g_GameManager.mode.next_stage = false;
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     fake_Gui.msg_running = false;
@@ -235,7 +235,7 @@ TEST(remove_releases_the_sprites_outside_next_stage)
 TEST(next_stage_keeps_the_sprites)
 {
     M_Setup("next_stage", 0, 0);
-    Scene_Request(SCENE_NEXT_STAGE);
+    g_GameManager.mode.next_stage = true;
     Player_Remove();
     CHECK(Anm_GetScript(0x400) != nullptr);
     Anm_Free(5);

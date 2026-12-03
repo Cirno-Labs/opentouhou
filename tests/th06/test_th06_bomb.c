@@ -132,7 +132,7 @@ static void M_Setup(
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     g_GameManager.run.character = character;
     g_GameManager.run.shot_type = shot_type;
-    Scene_Request(SCENE_GAMEPLAY);
+    g_GameManager.mode.next_stage = false;
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Sound_Reset();

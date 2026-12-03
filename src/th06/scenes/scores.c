@@ -1,4 +1,4 @@
-#include "th06/screens/scores.h"
+#include "th06/scenes/scores.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -86,9 +86,7 @@ typedef struct {
     SAVED_REPLAY slots[SAVED_REPLAY_SLOT_COUNT];
     char replay_date[9];
     uint32_t replay_score;
-    CHAIN_ELEM calc;
-    CHAIN_ELEM draw;
-} M_SCREEN;
+} M_BOARD;
 
 // Holds the glyphs of the name entry grid, 16 to a row, as CP932 bytes.
 // The last two cells stand for a space and for the end of the name.
@@ -116,23 +114,23 @@ static const STRING m_DifficultyNames[5] = {
     STRING_RESULT_DIFFICULTY_EXTRA,
 };
 
-static M_SCREEN m_Screen;
+static M_BOARD m_Board;
 
-static void M_Interrupt(M_SCREEN *const screen, const int16_t interrupt)
+static void M_Interrupt(M_BOARD *const board, const int16_t interrupt)
 {
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
-        screen->sprites[i].pending_interrupt = interrupt;
+        board->sprites[i].pending_interrupt = interrupt;
     }
 }
 
 // Renders the names of the two shot types of the character, centered, or
 // at the left of their rows with base_tsa, as its executable patches do.
-static void M_RenderShotNames(M_SCREEN *const screen)
+static void M_RenderShotNames(M_BOARD *const board)
 {
     for (int32_t i = 0; i < 2; i++) {
-        ANM_VM *const vm = &screen->text_sprites[i];
+        ANM_VM *const vm = &board->text_sprites[i];
         const char *const name =
-            g_Strings[m_ShotNames[screen->character * 2 + i]];
+            g_Strings[m_ShotNames[board->character * 2 + i]];
         Result_Log(
             Translation_HasBaseTsa()
                 ? Anm_RenderText(vm, 0xffffff, 0, "%s", name)
@@ -141,39 +139,39 @@ static void M_RenderShotNames(M_SCREEN *const screen)
     }
 }
 
-static void M_MoveCursorVertical(M_SCREEN *const screen, const int32_t count)
+static void M_MoveCursorVertical(M_BOARD *const board, const int32_t count)
 {
     if (Buttons_Repeated(BUTTONS_MASK_up)) {
-        screen->cursor--;
-        if (screen->cursor < 0) {
-            screen->cursor += count;
+        board->cursor--;
+        if (board->cursor < 0) {
+            board->cursor += count;
         }
         Sound_Queue(SOUND_SELECT);
     }
     if (Buttons_Repeated(BUTTONS_MASK_down)) {
-        screen->cursor++;
-        if (screen->cursor >= count) {
-            screen->cursor -= count;
+        board->cursor++;
+        if (board->cursor >= count) {
+            board->cursor -= count;
         }
         Sound_Queue(SOUND_SELECT);
     }
 }
 
 // Returns whether the cursor moved. Left takes precedence over right.
-static bool M_MoveCursorHorizontal(M_SCREEN *const screen, const int32_t count)
+static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
 {
     if (Buttons_Repeated(BUTTONS_MASK_left)) {
-        screen->cursor--;
-        if (screen->cursor < 0) {
-            screen->cursor += count;
+        board->cursor--;
+        if (board->cursor < 0) {
+            board->cursor += count;
         }
         Sound_Queue(SOUND_SELECT);
         return true;
     }
     if (Buttons_Repeated(BUTTONS_MASK_right)) {
-        screen->cursor++;
-        if (screen->cursor >= count) {
-            screen->cursor -= count;
+        board->cursor++;
+        if (board->cursor >= count) {
+            board->cursor -= count;
         }
         Sound_Queue(SOUND_SELECT);
         return true;
@@ -182,62 +180,62 @@ static bool M_MoveCursorHorizontal(M_SCREEN *const screen, const int32_t count)
 }
 
 // Moves the name entry cursor over the grid, skipping the empty cells.
-static void M_MoveCharIndex(M_SCREEN *const screen)
+static void M_MoveCharIndex(M_BOARD *const board)
 {
     if (Buttons_Repeated(BUTTONS_MASK_up)) {
         do {
-            screen->char_index -= 16;
-            if (screen->char_index < 0) {
-                screen->char_index += M_ALPHABET_SIZE;
+            board->char_index -= 16;
+            if (board->char_index < 0) {
+                board->char_index += M_ALPHABET_SIZE;
             }
-        } while (m_NameAlphabet[screen->char_index] == ' ');
+        } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
     if (Buttons_Repeated(BUTTONS_MASK_down)) {
         do {
-            screen->char_index += 16;
-            if (screen->char_index >= M_ALPHABET_SIZE) {
-                screen->char_index -= M_ALPHABET_SIZE;
+            board->char_index += 16;
+            if (board->char_index >= M_ALPHABET_SIZE) {
+                board->char_index -= M_ALPHABET_SIZE;
             }
-        } while (m_NameAlphabet[screen->char_index] == ' ');
+        } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
     if (Buttons_Repeated(BUTTONS_MASK_left)) {
         do {
-            screen->char_index--;
-            if (screen->char_index % 16 == 15) {
-                screen->char_index += 16;
+            board->char_index--;
+            if (board->char_index % 16 == 15) {
+                board->char_index += 16;
             }
-            if (screen->char_index < 0) {
-                screen->char_index = 15;
+            if (board->char_index < 0) {
+                board->char_index = 15;
             }
-        } while (m_NameAlphabet[screen->char_index] == ' ');
+        } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
     if (Buttons_Repeated(BUTTONS_MASK_right)) {
         do {
-            screen->char_index++;
-            if (screen->char_index % 16 == 0) {
-                screen->char_index -= 16;
+            board->char_index++;
+            if (board->char_index % 16 == 0) {
+                board->char_index -= 16;
             }
-        } while (m_NameAlphabet[screen->char_index] == ' ');
+        } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
 }
 
 // Returns the position that the next character of a name goes to. A
 // cursor at the end of the name replaces the last character.
-static int32_t M_NamePosition(const M_SCREEN *const screen)
+static int32_t M_NamePosition(const M_BOARD *const board)
 {
-    return screen->cursor >= M_NAME_LENGTH ? M_NAME_LENGTH - 1 : screen->cursor;
+    return board->cursor >= M_NAME_LENGTH ? M_NAME_LENGTH - 1 : board->cursor;
 }
 
-static void M_AdvanceNameCursor(M_SCREEN *const screen)
+static void M_AdvanceNameCursor(M_BOARD *const board)
 {
-    if (screen->cursor < M_NAME_LENGTH) {
-        screen->cursor++;
-        if (screen->cursor == M_NAME_LENGTH) {
-            screen->char_index = M_ALPHABET_END;
+    if (board->cursor < M_NAME_LENGTH) {
+        board->cursor++;
+        if (board->cursor == M_NAME_LENGTH) {
+            board->char_index = M_ALPHABET_END;
         }
     }
     Sound_Queue(SOUND_OK);
@@ -247,172 +245,172 @@ static void M_AdvanceNameCursor(M_SCREEN *const screen)
 // original does. The character before the cursor therefore stays until a
 // new character replaces it, except at the end of the name, where the
 // last character is cleared.
-static void M_EraseNameCharacter(M_SCREEN *const screen, uint8_t *const name)
+static void M_EraseNameCharacter(M_BOARD *const board, uint8_t *const name)
 {
-    const int32_t position = M_NamePosition(screen);
-    if (screen->cursor > 0) {
-        screen->cursor--;
+    const int32_t position = M_NamePosition(board);
+    if (board->cursor > 0) {
+        board->cursor--;
         name[position] = ' ';
     }
     Sound_Queue(SOUND_CANCEL);
 }
 
-static void M_EndNameEntry(M_SCREEN *const screen)
+static void M_EndNameEntry(M_BOARD *const board)
 {
-    screen->state = M_STATE_STATISTICS;
-    screen->frame = 0;
-    M_Interrupt(screen, 2);
-    memcpy(screen->name, screen->named->name, sizeof(screen->named->name));
+    board->state = M_STATE_STATISTICS;
+    board->frame = 0;
+    M_Interrupt(board, 2);
+    memcpy(board->name, board->named->name, sizeof(board->named->name));
 }
 
-static void M_StartNameEntry(M_SCREEN *const screen)
+static void M_StartNameEntry(M_BOARD *const board)
 {
-    screen->character = g_GameManager.run.character;
-    screen->difficulty = g_GameManager.run.difficulty;
-    M_Interrupt(screen, (int16_t)(screen->difficulty + 3));
-    M_RenderShotNames(screen);
+    board->character = g_GameManager.run.character;
+    board->difficulty = g_GameManager.run.difficulty;
+    M_Interrupt(board, (int16_t)(board->difficulty + 3));
+    M_RenderShotNames(board);
     if (g_GameManager.run.shot_type != SHOT_TYPE_A) {
-        screen->text_sprites[0].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
+        board->text_sprites[0].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
     }
     if (g_GameManager.run.shot_type != SHOT_TYPE_B) {
-        screen->text_sprites[1].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
+        board->text_sprites[1].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
     }
-    const int32_t shot = screen->character * 2 + g_GameManager.run.shot_type;
-    screen->entry = (HIGH_SCORE) {
+    const int32_t shot = board->character * 2 + g_GameManager.run.shot_type;
+    board->entry = (HIGH_SCORE) {
         .magic = HIGH_SCORE_MAGIC,
         .is_new = true,
         .score = g_GameManager.score.value,
         .shot = (uint8_t)shot,
-        .difficulty = (uint8_t)screen->difficulty,
+        .difficulty = (uint8_t)board->difficulty,
         .stage = g_GameManager.mode.game_cleared
             ? M_CLEAR_STAGE
             : (uint8_t)g_GameManager.run.stage,
     };
-    memcpy(screen->entry.name, "        ", sizeof(screen->entry.name));
-    SCORE_LIST *const list = &screen->scores[screen->difficulty][shot];
-    const int32_t rank = Saves_InsertScore(list, &screen->entry);
+    memcpy(board->entry.name, "        ", sizeof(board->entry.name));
+    SCORE_LIST *const list = &board->scores[board->difficulty][shot];
+    const int32_t rank = Saves_InsertScore(list, &board->entry);
     if (rank >= SCORE_LIST_SIZE) {
-        screen->named = &screen->entry;
-        M_EndNameEntry(screen);
+        board->named = &board->entry;
+        M_EndNameEntry(board);
         return;
     }
-    screen->named = &list->entries[rank];
-    screen->cursor = 0;
-    screen->name[0] = 0;
+    board->named = &list->entries[rank];
+    board->cursor = 0;
+    board->name[0] = 0;
 }
 
-static void M_UpdateNameEntry(M_SCREEN *const screen)
+static void M_UpdateNameEntry(M_BOARD *const board)
 {
-    if (screen->frame == 0) {
-        M_StartNameEntry(screen);
-        if (screen->state != M_STATE_NAME_ENTRY) {
+    if (board->frame == 0) {
+        M_StartNameEntry(board);
+        if (board->state != M_STATE_NAME_ENTRY) {
             return;
         }
     }
-    if (screen->frame < 30) {
+    if (board->frame < 30) {
         return;
     }
-    M_MoveCharIndex(screen);
-    uint8_t *const name = screen->named->name;
+    M_MoveCharIndex(board);
+    uint8_t *const name = board->named->name;
     if (Buttons_Repeated(BUTTONS_MASK_ok)) {
-        if (screen->char_index == M_ALPHABET_END) {
+        if (board->char_index == M_ALPHABET_END) {
             Sound_Queue(SOUND_CANCEL);
-            M_EndNameEntry(screen);
+            M_EndNameEntry(board);
             return;
         }
-        name[M_NamePosition(screen)] = screen->char_index < M_ALPHABET_SPACE
-            ? m_NameAlphabet[screen->char_index]
+        name[M_NamePosition(board)] = board->char_index < M_ALPHABET_SPACE
+            ? m_NameAlphabet[board->char_index]
             : ' ';
-        M_AdvanceNameCursor(screen);
+        M_AdvanceNameCursor(board);
     }
     if (Buttons_Repeated(BUTTONS_MASK_cancel)) {
-        M_EraseNameCharacter(screen, name);
+        M_EraseNameCharacter(board, name);
     }
     if (Buttons_Pressed(BUTTONS_MASK_menu)) {
         Sound_Queue(SOUND_CANCEL);
-        M_EndNameEntry(screen);
+        M_EndNameEntry(board);
     }
 }
 
-static void M_Leave(M_SCREEN *const screen)
+static void M_Leave(M_BOARD *const board)
 {
-    screen->frame = 0;
+    board->frame = 0;
     Sound_Queue(SOUND_CANCEL);
-    screen->state = M_STATE_LEAVE;
-    M_Interrupt(screen, 2);
+    board->state = M_STATE_LEAVE;
+    M_Interrupt(board, 2);
 }
 
-static void M_HighlightChoice(M_SCREEN *const screen)
+static void M_HighlightChoice(M_BOARD *const board)
 {
-    ANM_VM *const yes = &screen->sprites[0x10];
-    ANM_VM *const no = &screen->sprites[0x11];
-    const bool first = screen->cursor == 0;
+    ANM_VM *const yes = &board->sprites[0x10];
+    ANM_VM *const no = &board->sprites[0x11];
+    const bool first = board->cursor == 0;
     yes->color = (yes->color & 0xff000000) | (first ? 0xff6060 : 0x606060);
     no->color = (no->color & 0xff000000) | (first ? 0x606060 : 0xff6060);
 }
 
-static bool M_SlotIsUsed(const M_SCREEN *const screen, const int32_t slot)
+static bool M_SlotIsUsed(const M_BOARD *const board, const int32_t slot)
 {
-    return screen->slots[slot].valid;
+    return board->slots[slot].valid;
 }
 
-static void M_ListSlots(M_SCREEN *const screen)
+static void M_ListSlots(M_BOARD *const board)
 {
-    if (screen->frame == 0) {
+    if (board->frame == 0) {
         for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
             const SAVED_REPLAY *const slot = Saves_GetSlot(i);
             if (slot->valid) {
-                screen->slots[i] = *slot;
+                board->slots[i] = *slot;
             }
         }
     }
-    if (screen->frame < 20) {
+    if (board->frame < 20) {
         return;
     }
-    M_MoveCursorVertical(screen, SAVED_REPLAY_SLOT_COUNT);
-    screen->replay_slot = screen->cursor;
+    M_MoveCursorVertical(board, SAVED_REPLAY_SLOT_COUNT);
+    board->replay_slot = board->cursor;
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
-        screen->replay_slot = screen->cursor;
-        screen->frame = 0;
+        board->replay_slot = board->cursor;
+        board->frame = 0;
         memcpy(
-            screen->replay_date, Saves_GetClock()->date,
-            sizeof(screen->replay_date));
-        screen->replay_score = g_GameManager.score.value;
-        const bool used = M_SlotIsUsed(screen, screen->cursor);
-        M_Interrupt(screen, used ? 0xb : 0xf);
-        screen->sprites[screen->replay_slot + M_SLOT_SPRITE].pending_interrupt =
+            board->replay_date, Saves_GetClock()->date,
+            sizeof(board->replay_date));
+        board->replay_score = g_GameManager.score.value;
+        const bool used = M_SlotIsUsed(board, board->cursor);
+        M_Interrupt(board, used ? 0xb : 0xf);
+        board->sprites[board->replay_slot + M_SLOT_SPRITE].pending_interrupt =
             0xe;
-        screen->state = used ? M_STATE_REPLAY_OVERWRITE : M_STATE_REPLAY_NAME;
-        screen->cursor = 0;
-        screen->char_index = 0;
+        board->state = used ? M_STATE_REPLAY_OVERWRITE : M_STATE_REPLAY_NAME;
+        board->cursor = 0;
+        board->char_index = 0;
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         Sound_Queue(SOUND_CANCEL);
-        screen->state = M_STATE_REPLAY_PROMPT;
-        M_Interrupt(screen, 2);
-        screen->frame = 0;
+        board->state = M_STATE_REPLAY_PROMPT;
+        M_Interrupt(board, 2);
+        board->frame = 0;
     }
 }
 
-static void M_ChooseSlot(M_SCREEN *const screen)
+static void M_ChooseSlot(M_BOARD *const board)
 {
     Sound_Queue(SOUND_OK);
-    screen->state = M_STATE_REPLAY_SLOTS;
-    M_Interrupt(screen, 10);
-    screen->frame = 0;
-    M_ListSlots(screen);
+    board->state = M_STATE_REPLAY_SLOTS;
+    M_Interrupt(board, 10);
+    board->frame = 0;
+    M_ListSlots(board);
 }
 
-static void M_SaveReplay(M_SCREEN *const screen)
+static void M_SaveReplay(M_BOARD *const board)
 {
     size_t length = 0;
-    while (length < sizeof(screen->name) && screen->name[length] != 0) {
+    while (length < sizeof(board->name) && board->name[length] != 0) {
         length++;
     }
     char *name;
     if (!Result_Log(
-            Cp932_Decode((const char *)screen->name, length, &name),
+            Cp932_Decode((const char *)board->name, length, &name),
             LOG_LEVEL_WARNING)) {
         return;
     }
@@ -431,16 +429,16 @@ static void M_SaveReplay(M_SCREEN *const screen)
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
     if (saved && size != 0) {
-        Saves_PutReplay(screen->replay_slot, data, size);
+        Saves_PutReplay(board->replay_slot, data, size);
     } else if (data != nullptr) {
         Allocator_Free(&g_HeapAllocator, data, size);
     }
     Mem_Free(name);
 }
 
-static void M_UpdateReplayPrompt(M_SCREEN *const screen)
+static void M_UpdateReplayPrompt(M_BOARD *const board)
 {
-    if (screen->frame == 60) {
+    if (board->frame == 60) {
         // Continued games cannot be saved. The original also refuses a
         // game speed below full speed, which the port never runs at.
         const int16_t interrupt =
@@ -450,137 +448,137 @@ static void M_UpdateReplayPrompt(M_SCREEN *const screen)
         // The original starts at the second sprite and runs one past the
         // last, onto the first text sprite, which never runs a script.
         for (int32_t i = 1; i < M_SPRITE_COUNT; i++) {
-            screen->sprites[i].pending_interrupt = interrupt;
+            board->sprites[i].pending_interrupt = interrupt;
         }
-        screen->text_sprites[0].pending_interrupt = interrupt;
+        board->text_sprites[0].pending_interrupt = interrupt;
         if (interrupt != 9) {
-            screen->state = M_STATE_REPLAY_REFUSED;
+            board->state = M_STATE_REPLAY_REFUSED;
         }
-        screen->cursor = 0;
+        board->cursor = 0;
     }
-    M_HighlightChoice(screen);
-    if (screen->frame < 80) {
+    M_HighlightChoice(board);
+    if (board->frame < 80) {
         return;
     }
-    M_MoveCursorHorizontal(screen, 2);
+    M_MoveCursorHorizontal(board, 2);
     if (Buttons_Pressed(BUTTONS_MASK_cancel)
         || Buttons_Pressed(BUTTONS_MASK_menu)) {
-        M_Leave(screen);
+        M_Leave(board);
         return;
     }
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
-        if (screen->cursor == 0) {
-            M_ChooseSlot(screen);
+        if (board->cursor == 0) {
+            M_ChooseSlot(board);
         } else {
-            M_Leave(screen);
+            M_Leave(board);
         }
     }
 }
 
-static void M_UpdateReplayName(M_SCREEN *const screen)
+static void M_UpdateReplayName(M_BOARD *const board)
 {
-    if (screen->frame < 30) {
+    if (board->frame < 30) {
         return;
     }
-    M_MoveCharIndex(screen);
+    M_MoveCharIndex(board);
     if (Buttons_Repeated(BUTTONS_MASK_ok)) {
-        const int32_t position = M_NamePosition(screen);
-        if (screen->char_index < M_ALPHABET_SPACE) {
-            screen->name[position] = m_NameAlphabet[screen->char_index];
-        } else if (screen->char_index == M_ALPHABET_SPACE) {
-            screen->name[position] = ' ';
+        const int32_t position = M_NamePosition(board);
+        if (board->char_index < M_ALPHABET_SPACE) {
+            board->name[position] = m_NameAlphabet[board->char_index];
+        } else if (board->char_index == M_ALPHABET_SPACE) {
+            board->name[position] = ' ';
         } else {
-            M_SaveReplay(screen);
-            screen->frame = 0;
-            screen->state = M_STATE_LEAVE;
-            M_Interrupt(screen, 2);
+            M_SaveReplay(board);
+            board->frame = 0;
+            board->state = M_STATE_LEAVE;
+            M_Interrupt(board, 2);
         }
         // The original goes on after the save as after any character.
-        M_AdvanceNameCursor(screen);
+        M_AdvanceNameCursor(board);
     }
     if (Buttons_Repeated(BUTTONS_MASK_cancel)) {
-        M_EraseNameCharacter(screen, screen->name);
+        M_EraseNameCharacter(board, board->name);
     }
     if (Buttons_Pressed(BUTTONS_MASK_menu)) {
-        M_ChooseSlot(screen);
+        M_ChooseSlot(board);
     }
 }
 
-static void M_UpdateReplayOverwrite(M_SCREEN *const screen)
+static void M_UpdateReplayOverwrite(M_BOARD *const board)
 {
-    M_HighlightChoice(screen);
-    if (screen->frame < 20) {
+    M_HighlightChoice(board);
+    if (board->frame < 20) {
         return;
     }
-    M_MoveCursorHorizontal(screen, 2);
+    M_MoveCursorHorizontal(board, 2);
     if (Buttons_Pressed(BUTTONS_MASK_cancel)
         || Buttons_Pressed(BUTTONS_MASK_menu)) {
-        M_ChooseSlot(screen);
+        M_ChooseSlot(board);
         return;
     }
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
-        screen->frame = 0;
-        if (screen->cursor == 0) {
-            M_Interrupt(screen, 0xf);
-            screen->sprites[screen->replay_slot + M_SLOT_SPRITE]
+        board->frame = 0;
+        if (board->cursor == 0) {
+            M_Interrupt(board, 0xf);
+            board->sprites[board->replay_slot + M_SLOT_SPRITE]
                 .pending_interrupt = 0xe;
-            screen->state = M_STATE_REPLAY_NAME;
+            board->state = M_STATE_REPLAY_NAME;
         } else {
-            M_ChooseSlot(screen);
+            M_ChooseSlot(board);
         }
     }
 }
 
-static void M_UpdateReplaySaving(M_SCREEN *const screen)
+static void M_UpdateReplaySaving(M_BOARD *const board)
 {
-    switch (screen->state) {
+    switch (board->state) {
     case M_STATE_REPLAY_PROMPT:
-        M_UpdateReplayPrompt(screen);
+        M_UpdateReplayPrompt(board);
         break;
     case M_STATE_REPLAY_REFUSED:
-        if (screen->frame >= 20
+        if (board->frame >= 20
             && (Buttons_Pressed(BUTTONS_MASK_ok)
                 || Buttons_Pressed(BUTTONS_MASK_cancel))) {
-            M_Leave(screen);
+            M_Leave(board);
         }
         break;
     case M_STATE_REPLAY_SLOTS:
-        M_ListSlots(screen);
+        M_ListSlots(board);
         break;
     case M_STATE_REPLAY_NAME:
-        M_UpdateReplayName(screen);
+        M_UpdateReplayName(board);
         break;
     case M_STATE_REPLAY_OVERWRITE:
-        M_UpdateReplayOverwrite(screen);
+        M_UpdateReplayOverwrite(board);
         break;
     default:
         break;
     }
 }
 
-static void M_UpdateStatistics(M_SCREEN *const screen)
+static void M_UpdateStatistics(M_BOARD *const board)
 {
-    ANM_VM *const panel = &screen->sprites[0x25];
-    if (screen->state == M_STATE_STATISTICS) {
-        if (screen->frame <= 30) {
+    ANM_VM *const panel = &board->sprites[0x25];
+    if (board->state == M_STATE_STATISTICS) {
+        if (board->frame <= 30) {
             panel->pending_interrupt = 0x10;
         }
-        if (screen->frame >= 90 && Buttons_Pressed(BUTTONS_MASK_ok)) {
+        if (board->frame >= 90 && Buttons_Pressed(BUTTONS_MASK_ok)) {
             panel->pending_interrupt = 2;
-            screen->frame = 0;
-            screen->state = M_STATE_STATISTICS_LEAVE;
+            board->frame = 0;
+            board->state = M_STATE_STATISTICS_LEAVE;
         }
-    } else if (screen->frame >= 30) {
-        screen->frame = 59;
-        screen->state = M_STATE_REPLAY_PROMPT;
+    } else if (board->frame >= 30) {
+        board->frame = 59;
+        board->state = M_STATE_REPLAY_PROMPT;
     }
 }
 
-static void M_HighlightMenu(M_SCREEN *const screen)
+static void M_HighlightMenu(M_BOARD *const board)
 {
     for (int32_t i = 0; i <= 6; i++) {
-        ANM_VM *const sprite = &screen->sprites[1 + i];
-        if (i == screen->cursor) {
+        ANM_VM *const sprite = &board->sprites[1 + i];
+        if (i == board->cursor) {
             sprite->color = COLOR_WHITE;
             sprite->pos_offset = (VEC3) { -4.0f, -4.0f, 0.0f };
         } else {
@@ -590,50 +588,50 @@ static void M_HighlightMenu(M_SCREEN *const screen)
     }
 }
 
-static void M_OpenMenu(M_SCREEN *const screen)
+static void M_OpenMenu(M_BOARD *const board)
 {
-    if (screen->frame == 0) {
-        M_Interrupt(screen, 1);
+    if (board->frame == 0) {
+        M_Interrupt(board, 1);
         for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
-            screen->sprites[i].color_op = true;
+            board->sprites[i].color_op = true;
         }
-        M_HighlightMenu(screen);
+        M_HighlightMenu(board);
     }
 }
 
-static void M_UpdateMenu(M_SCREEN *const screen)
+static void M_UpdateMenu(M_BOARD *const board)
 {
-    M_MoveCursorVertical(screen, 7);
-    M_HighlightMenu(screen);
+    M_MoveCursorVertical(board, 7);
+    M_HighlightMenu(board);
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
-        switch (screen->cursor) {
+        switch (board->cursor) {
         case 0:
         case 1:
         case 2:
         case 3:
         case 4:
-            M_Interrupt(screen, (int16_t)(screen->cursor + 3));
-            screen->difficulty = screen->cursor;
-            screen->state = (M_STATE)(screen->cursor + 3);
-            screen->list_state = screen->state;
-            screen->frame = 0;
-            screen->cursor = screen->saved_cursor;
-            screen->character = -1;
-            screen->spell_page = -1;
+            M_Interrupt(board, (int16_t)(board->cursor + 3));
+            board->difficulty = board->cursor;
+            board->state = (M_STATE)(board->cursor + 3);
+            board->list_state = board->state;
+            board->frame = 0;
+            board->cursor = board->saved_cursor;
+            board->character = -1;
+            board->spell_page = -1;
             break;
         case 5:
-            M_Interrupt(screen, (int16_t)(screen->cursor + 3));
-            screen->difficulty = screen->cursor;
-            screen->state = M_STATE_SPELL_CARDS;
-            screen->list_state = screen->state;
-            screen->frame = 0;
-            screen->character = -1;
-            screen->cursor = screen->saved_spell_page;
-            screen->spell_page = -1;
+            M_Interrupt(board, (int16_t)(board->cursor + 3));
+            board->difficulty = board->cursor;
+            board->state = M_STATE_SPELL_CARDS;
+            board->list_state = board->state;
+            board->frame = 0;
+            board->character = -1;
+            board->cursor = board->saved_spell_page;
+            board->spell_page = -1;
             break;
         case 6:
-            M_Interrupt(screen, 2);
-            screen->state = M_STATE_LEAVE;
+            M_Interrupt(board, 2);
+            board->state = M_STATE_LEAVE;
             Sound_Queue(SOUND_CANCEL);
             break;
         default:
@@ -641,31 +639,31 @@ static void M_UpdateMenu(M_SCREEN *const screen)
         }
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        screen->cursor = 6;
+        board->cursor = 6;
         Sound_Queue(SOUND_CANCEL);
     }
 }
 
-static void M_ReturnToMenu(M_SCREEN *const screen, int32_t *const saved)
+static void M_ReturnToMenu(M_BOARD *const board, int32_t *const saved)
 {
     Sound_Queue(SOUND_CANCEL);
-    screen->state = M_STATE_OPEN_MENU;
-    screen->frame = 1;
-    M_Interrupt(screen, 1);
-    *saved = screen->cursor;
-    screen->cursor = screen->difficulty;
+    board->state = M_STATE_OPEN_MENU;
+    board->frame = 1;
+    M_Interrupt(board, 1);
+    *saved = board->cursor;
+    board->cursor = board->difficulty;
 }
 
 // Counts the button sequence that marks every stage cleared: five presses
 // of unlock_start, two of quit and three of unlock_end, with focus or skip
 // held. The next calc applies it.
-static void M_UpdateUnlock(M_SCREEN *const screen)
+static void M_UpdateUnlock(M_BOARD *const board)
 {
     if ((g_Buttons.word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
-        screen->cheat_progress = 0;
+        board->cheat_progress = 0;
         return;
     }
-    if (screen->cheat_progress >= 10) {
+    if (board->cheat_progress >= 10) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
             for (int32_t k = 0; k < 5; k++) {
                 g_GameManager.records.clears[shot].without_continues[k] =
@@ -674,46 +672,46 @@ static void M_UpdateUnlock(M_SCREEN *const screen)
                     M_CLEAR_STAGE;
             }
         }
-        screen->cheat_progress = 0;
+        board->cheat_progress = 0;
         Sound_Queue(SOUND_EXTEND);
         return;
     }
-    const uint16_t step = screen->cheat_progress < 5 ? 0x800
-        : screen->cheat_progress < 7                 ? 0x200
-                                                     : 0x400;
+    const uint16_t step = board->cheat_progress < 5 ? 0x800
+        : board->cheat_progress < 7                 ? 0x200
+                                                    : 0x400;
     if (Buttons_Pressed(step)) {
-        screen->cheat_progress++;
+        board->cheat_progress++;
     } else if (
         Buttons_Pressed(
             BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu
             | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end)) {
-        screen->cheat_progress = 0;
+        board->cheat_progress = 0;
     }
 }
 
-static void M_UpdateScores(M_SCREEN *const screen)
+static void M_UpdateScores(M_BOARD *const board)
 {
-    if (screen->character != screen->cursor && screen->frame == 20) {
-        screen->character = screen->cursor;
-        M_RenderShotNames(screen);
+    if (board->character != board->cursor && board->frame == 20) {
+        board->character = board->cursor;
+        M_RenderShotNames(board);
     }
-    if (screen->frame < 30) {
+    if (board->frame < 30) {
         return;
     }
-    if (M_MoveCursorHorizontal(screen, 2)) {
-        screen->frame = 0;
-        M_Interrupt(screen, (int16_t)(screen->difficulty + 3));
+    if (M_MoveCursorHorizontal(board, 2)) {
+        board->frame = 0;
+        M_Interrupt(board, (int16_t)(board->difficulty + 3));
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        M_ReturnToMenu(screen, &screen->saved_cursor);
+        M_ReturnToMenu(board, &board->saved_cursor);
     }
 }
 
-static void M_UpdateSpellCards(M_SCREEN *const screen)
+static void M_UpdateSpellCards(M_BOARD *const board)
 {
-    if (screen->spell_page != screen->cursor && screen->frame == 20) {
-        screen->spell_page = screen->cursor;
-        const int32_t first = screen->spell_page * M_SPELL_PAGE_SIZE;
+    if (board->spell_page != board->cursor && board->frame == 20) {
+        board->spell_page = board->cursor;
+        const int32_t first = board->spell_page * M_SPELL_PAGE_SIZE;
         for (int32_t i = first; i < first + M_SPELL_PAGE_SIZE; i++) {
             if (i >= SPELL_CARD_COUNT) {
                 break;
@@ -727,7 +725,7 @@ static void M_UpdateSpellCards(M_SCREEN *const screen)
             }
             Result_Log(
                 Anm_RenderText(
-                    &screen->text_sprites[i % M_SPELL_PAGE_SIZE], 0xffffff, 0,
+                    &board->text_sprites[i % M_SPELL_PAGE_SIZE], 0xffffff, 0,
                     "%s",
                     card->attempts == 0
                         ? g_Strings[STRING_RESULT_UNKNOWN_SPELL_CARD]
@@ -735,73 +733,73 @@ static void M_UpdateSpellCards(M_SCREEN *const screen)
                 LOG_LEVEL_WARNING);
         }
     }
-    if (screen->frame < 30) {
+    if (board->frame < 30) {
         return;
     }
-    if (M_MoveCursorHorizontal(screen, 7)) {
-        screen->frame = 0;
-        M_Interrupt(screen, (int16_t)(screen->difficulty + 3));
+    if (M_MoveCursorHorizontal(board, 7)) {
+        board->frame = 0;
+        M_Interrupt(board, (int16_t)(board->difficulty + 3));
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        M_ReturnToMenu(screen, &screen->saved_spell_page);
+        M_ReturnToMenu(board, &board->saved_spell_page);
     }
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+static CHAIN_STATUS M_Update(void)
 {
-    M_SCREEN *const screen = arg;
-    switch (screen->state) {
+    M_BOARD *const board = &m_Board;
+    switch (board->state) {
     case M_STATE_PRACTICE:
         Scene_Request(SCENE_TITLE);
         return CHAIN_REMOVE;
     case M_STATE_OPEN_MENU:
-        M_OpenMenu(screen);
-        if (screen->frame < 20) {
+        M_OpenMenu(board);
+        if (board->frame < 20) {
             break;
         }
-        screen->state = M_STATE_MENU;
-        screen->frame = 0;
+        board->state = M_STATE_MENU;
+        board->frame = 0;
         [[fallthrough]];
     case M_STATE_MENU:
-        M_UpdateMenu(screen);
+        M_UpdateMenu(board);
         break;
     case M_STATE_LEAVE:
-        if (screen->frame < 60) {
+        if (board->frame < 60) {
             break;
         }
         Scene_Request(SCENE_TITLE);
         return CHAIN_REMOVE;
     case M_STATE_SCORES_EXTRA:
-        M_UpdateUnlock(screen);
+        M_UpdateUnlock(board);
         [[fallthrough]];
     case M_STATE_SCORES_EASY:
     case M_STATE_SCORES_NORMAL:
     case M_STATE_SCORES_HARD:
     case M_STATE_SCORES_LUNATIC:
-        M_UpdateScores(screen);
+        M_UpdateScores(board);
         break;
     case M_STATE_SPELL_CARDS:
-        M_UpdateSpellCards(screen);
+        M_UpdateSpellCards(board);
         break;
     case M_STATE_NAME_ENTRY:
-        M_UpdateNameEntry(screen);
+        M_UpdateNameEntry(board);
         break;
     case M_STATE_REPLAY_PROMPT:
     case M_STATE_REPLAY_REFUSED:
     case M_STATE_REPLAY_SLOTS:
     case M_STATE_REPLAY_NAME:
     case M_STATE_REPLAY_OVERWRITE:
-        M_UpdateReplaySaving(screen);
+        M_UpdateReplaySaving(board);
         break;
     case M_STATE_STATISTICS:
     case M_STATE_STATISTICS_LEAVE:
-        M_UpdateStatistics(screen);
+        M_UpdateStatistics(board);
         break;
     }
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
-        Anm_Step(&screen->sprites[i]);
+        Anm_Step(&board->sprites[i]);
     }
-    screen->frame++;
+    board->frame++;
     return CHAIN_CONTINUE;
 }
 
@@ -825,13 +823,13 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
 // as one array, so a shot past the end of a row reaches into the next
 // difficulty. Returns nullptr outside the array.
 static const SCORE_LIST *M_List(
-    const M_SCREEN *const screen, const int32_t difficulty, const int32_t shot)
+    const M_BOARD *const board, const int32_t difficulty, const int32_t shot)
 {
     const int32_t index = difficulty * SCORE_SHOT_COUNT + shot;
     if (index < 0 || index >= SCORE_DIFFICULTY_COUNT * SCORE_SHOT_COUNT) {
         return nullptr;
     }
-    return &screen->scores[index / SCORE_SHOT_COUNT][index % SCORE_SHOT_COUNT];
+    return &board->scores[index / SCORE_SHOT_COUNT][index % SCORE_SHOT_COUNT];
 }
 
 static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
@@ -871,31 +869,31 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
 }
 
 static void M_AddNameCursor(
-    const M_SCREEN *const screen, const VEC3 pos, const char *const format)
+    const M_BOARD *const board, const VEC3 pos, const char *const format)
 {
     char name[9] = "        ";
-    name[M_NamePosition(screen)] = '_';
+    name[M_NamePosition(board)] = '_';
     Ascii_AddFormat(pos, format, name);
 }
 
-static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
+static void M_DrawScores(M_BOARD *const board, VEC3 pos)
 {
-    screen->text_sprites[0].pos = pos;
-    M_DrawSprite(&screen->text_sprites[0], 0x100);
+    board->text_sprites[0].pos = pos;
+    M_DrawSprite(&board->text_sprites[0], 0x100);
     pos.x += 320.0f;
-    screen->text_sprites[1].pos = pos;
-    M_DrawSprite(&screen->text_sprites[1], 0x101);
+    board->text_sprites[1].pos = pos;
+    M_DrawSprite(&board->text_sprites[1], 0x101);
     pos.x -= 320.0f;
     pos.y += 18.0f;
     pos.y += 18.0f;
     const SCORE_LIST *const left =
-        M_List(screen, screen->difficulty, screen->character * 2);
+        M_List(board, board->difficulty, board->character * 2);
     const SCORE_LIST *const right =
-        M_List(screen, screen->difficulty, screen->character * 2 + 1);
+        M_List(board, board->difficulty, board->character * 2 + 1);
     if (left == nullptr || right == nullptr) {
         return;
     }
-    const bool naming = screen->state == M_STATE_NAME_ENTRY;
+    const bool naming = board->state == M_STATE_NAME_ENTRY;
     const uint8_t shot_type = g_GameManager.run.shot_type;
     for (int32_t i = 0; i < SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const first = &left->entries[i];
@@ -906,7 +904,7 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
             Ascii_SetColor(COLOR_ARGB(0x80, 0xff, 0xc0, 0xc0));
         } else if (first->is_new) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
-            M_AddNameCursor(screen, pos, "   %8s");
+            M_AddNameCursor(board, pos, "   %8s");
         } else {
             Ascii_SetColor(COLOR_ARGB(0x80, 0xff, 0xff, 0xc0));
         }
@@ -920,7 +918,7 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
             Ascii_SetColor(COLOR_ARGB(0x80, 0xc0, 0xc0, 0xff));
         } else if (second->is_new) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xf0, 0xf0));
-            M_AddNameCursor(screen, pos, "%8s");
+            M_AddNameCursor(board, pos, "%8s");
         } else {
             Ascii_SetColor(COLOR_ARGB(0xc0, 0xc0, 0xc0, 0xff));
         }
@@ -930,18 +928,18 @@ static void M_DrawScores(M_SCREEN *const screen, VEC3 pos)
     }
 }
 
-static void M_DrawSpellCards(M_SCREEN *const screen, VEC3 pos)
+static void M_DrawSpellCards(M_BOARD *const board, VEC3 pos)
 {
     pos.y += 16.0f;
     for (int32_t i = 0; i < M_SPELL_PAGE_SIZE; i++) {
-        const int32_t index = screen->spell_page * M_SPELL_PAGE_SIZE + i;
+        const int32_t index = board->spell_page * M_SPELL_PAGE_SIZE + i;
         if (index >= SPELL_CARD_COUNT) {
             break;
         }
         if (index >= 0) {
             const SPELL_CARD_RECORD *const card =
                 &g_GameManager.records.spell_cards[index];
-            ANM_VM *const text = &screen->text_sprites[i];
+            ANM_VM *const text = &board->text_sprites[i];
             text->pos = pos;
             if (card->attempts == 0) {
                 Ascii_SetColor(COLOR_ARGB(0x80, 0xc0, 0xc0, 0xff));
@@ -969,7 +967,7 @@ static void M_DrawSpellCards(M_SCREEN *const screen, VEC3 pos)
     }
 }
 
-static void M_DrawAlphabet(const M_SCREEN *const screen)
+static void M_DrawAlphabet(const M_BOARD *const board)
 {
     VEC3 pos = { 160.0f, 356.0f, 0.0f };
     for (int32_t row = 0; row < 6; row++) {
@@ -977,13 +975,13 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
         for (column = 0; column < 16; column++) {
             const int32_t index = row * 16 + column;
             float shift = 0.0f;
-            if (screen->char_index == index) {
+            if (board->char_index == index) {
                 Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0xc0));
                 float scale;
-                if (screen->frame % 64 < 32) {
-                    scale = 0.8f * (float)(screen->frame % 32) / 32.0f + 1.2f;
+                if (board->frame % 64 < 32) {
+                    scale = 0.8f * (float)(board->frame % 32) / 32.0f + 1.2f;
                 } else {
-                    scale = 2.0f - 0.8f * (float)(screen->frame % 32) / 32.0f;
+                    scale = 2.0f - 0.8f * (float)(board->frame % 32) / 32.0f;
                 }
                 Ascii_SetScale(scale, scale);
                 shift = -(scale - 1.0f) * 8.0f;
@@ -1006,28 +1004,28 @@ static void M_DrawAlphabet(const M_SCREEN *const screen)
     }
 }
 
-static void M_DrawSlots(M_SCREEN *const screen)
+static void M_DrawSlots(M_BOARD *const board)
 {
     for (int32_t i = 0; i < 6; i++) {
-        M_DrawSprite(&screen->sprites[0xf + i], 0x200 + (uint32_t)i);
+        M_DrawSprite(&board->sprites[0xf + i], 0x200 + (uint32_t)i);
     }
     Ascii_AddString(
-        screen->sprites[0x15].pos, g_Strings[STRING_REPLAY_SAVE_HEADER]);
+        board->sprites[0x15].pos, g_Strings[STRING_REPLAY_SAVE_HEADER]);
     const int32_t shot =
         g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
-        const VEC3 pos = screen->sprites[M_SLOT_SPRITE + i].pos;
+        const VEC3 pos = board->sprites[M_SLOT_SPRITE + i].pos;
         Ascii_SetColor(
-            i == screen->replay_slot ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
-                                     : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
-        const SAVED_REPLAY *const slot = &screen->slots[i];
-        if (screen->state == M_STATE_REPLAY_NAME) {
+            i == board->replay_slot ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
+                                    : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
+        const SAVED_REPLAY *const slot = &board->slots[i];
+        if (board->state == M_STATE_REPLAY_NAME) {
             Ascii_AddFormat(
                 pos, g_Strings[STRING_REPLAY_SAVE_SLOT], i + 1,
-                (const char *)screen->name, screen->replay_date,
-                g_Strings[m_ShotTypeNames[shot]], screen->replay_score);
+                (const char *)board->name, board->replay_date,
+                g_Strings[m_ShotTypeNames[shot]], board->replay_score);
             Ascii_SetColor(COLOR_ARGB(0xff, 0xf0, 0xf0, 0xff));
-            M_AddNameCursor(screen, pos, "      %8s");
+            M_AddNameCursor(board, pos, "      %8s");
         } else if (!slot->valid) {
             Ascii_AddFormat(pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], i + 1);
         } else {
@@ -1040,10 +1038,10 @@ static void M_DrawSlots(M_SCREEN *const screen)
     }
 }
 
-static void M_DrawStatistics(const M_SCREEN *const screen)
+static void M_DrawStatistics(const M_BOARD *const board)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
-    const ANM_VM *const panel = &screen->sprites[0x25];
+    const ANM_VM *const panel = &board->sprites[0x25];
     Ascii_SetColor(panel->color);
     const float progress = gm->run.difficulty < DIFFICULTY_EXTRA
         ? (float)gm->run.progress_frames / 89500.0f
@@ -1082,9 +1080,9 @@ static void M_DrawStatistics(const M_SCREEN *const screen)
     Ascii_SetColor(COLOR_WHITE);
 }
 
-static CHAIN_STATUS M_DrawScreen(void *const arg)
+static void M_DrawBoard(void)
 {
-    M_SCREEN *const screen = arg;
+    M_BOARD *const board = &m_Board;
     VIEWPORT *const viewport = &g_GameManager.camera.viewport;
     viewport->x = 0.0f;
     viewport->y = 0.0f;
@@ -1092,36 +1090,35 @@ static CHAIN_STATUS M_DrawScreen(void *const arg)
     viewport->height = 480.0f;
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
-        ANM_VM sprite = screen->sprites[i];
+        ANM_VM sprite = board->sprites[i];
         sprite.pos = Vec3_Add(sprite.pos, sprite.pos_offset);
         M_DrawSprite(&sprite, (uint32_t)i);
     }
-    const ANM_VM *const board = &screen->sprites[0xe];
-    if (board->pos.x < 640.0f) {
-        if (screen->list_state != M_STATE_SPELL_CARDS) {
-            M_DrawScores(screen, board->pos);
+    const ANM_VM *const panel = &board->sprites[0xe];
+    if (panel->pos.x < 640.0f) {
+        if (board->list_state != M_STATE_SPELL_CARDS) {
+            M_DrawScores(board, panel->pos);
         } else {
-            M_DrawSpellCards(screen, board->pos);
+            M_DrawSpellCards(board, panel->pos);
         }
     }
-    if (screen->state == M_STATE_NAME_ENTRY
-        || screen->state == M_STATE_REPLAY_NAME) {
-        M_DrawAlphabet(screen);
+    if (board->state == M_STATE_NAME_ENTRY
+        || board->state == M_STATE_REPLAY_NAME) {
+        M_DrawAlphabet(board);
     }
     Ascii_SetScale(1.0f, 1.0f);
-    if (screen->state >= M_STATE_REPLAY_PROMPT
-        && screen->state <= M_STATE_REPLAY_OVERWRITE) {
-        M_DrawSlots(screen);
+    if (board->state >= M_STATE_REPLAY_PROMPT
+        && board->state <= M_STATE_REPLAY_OVERWRITE) {
+        M_DrawSlots(board);
     }
     Ascii_SetColor(COLOR_WHITE);
-    if (screen->state == M_STATE_STATISTICS
-        || screen->state == M_STATE_STATISTICS_LEAVE) {
-        M_DrawStatistics(screen);
+    if (board->state == M_STATE_STATISTICS
+        || board->state == M_STATE_STATISTICS_LEAVE) {
+        M_DrawStatistics(board);
     }
-    return CHAIN_CONTINUE;
 }
 
-static RESULT M_LoadGraphics(M_SCREEN *const screen)
+static RESULT M_LoadGraphics(M_BOARD *const board)
 {
     MUST(Anm_LoadSurface(0, "data/result/result.jpg"));
     MUST(Anm_Load(0x25, "data/result00.anm", 0x100));
@@ -1129,12 +1126,12 @@ static RESULT M_LoadGraphics(M_SCREEN *const screen)
     MUST(Anm_Load(0x27, "data/result02.anm", 0x10f));
     MUST(Anm_Load(0x28, "data/result03.anm", 0x125));
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
-        ANM_VM *const sprite = &screen->sprites[i];
+        ANM_VM *const sprite = &board->sprites[i];
         Anm_ClearVm(sprite);
         Anm_StartScript(sprite, M_FIRST_SCRIPT + i);
     }
     for (int32_t i = 0; i < M_TEXT_SPRITE_COUNT; i++) {
-        ANM_VM *const sprite = &screen->text_sprites[i];
+        ANM_VM *const sprite = &board->text_sprites[i];
         Anm_ClearVm(sprite);
         Anm_InitVm(sprite);
         Anm_SetSprite(sprite, M_FIRST_TEXT_SPRITE + i);
@@ -1145,33 +1142,40 @@ static RESULT M_LoadGraphics(M_SCREEN *const screen)
     return OK;
 }
 
-static RESULT M_Added(void *const arg)
+// Opens the score browser, or after a game the name entry or the practice
+// score.
+static RESULT M_Begin(const bool entry)
 {
-    M_SCREEN *const screen = arg;
+    M_BOARD *const board = &m_Board;
     GAME_MANAGER *const gm = &g_GameManager;
-    if (screen->state != M_STATE_PRACTICE) {
-        MUST(M_LoadGraphics(screen));
+    *board = (M_BOARD) { .cursor = 1 };
+    if (entry) {
+        board->state =
+            gm->mode.in_practice ? M_STATE_PRACTICE : M_STATE_NAME_ENTRY;
+    }
+    if (board->state != M_STATE_PRACTICE) {
+        MUST(M_LoadGraphics(board));
     }
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            Saves_InitScoreList(&screen->scores[d][shot], d);
+            Saves_InitScoreList(&board->scores[d][shot], d);
         }
     }
-    screen->saved_cursor = 0;
+    board->saved_cursor = 0;
     const SCORE_FILE *const file = Saves_GetScoreFile();
-    screen->score_loaded = true;
+    board->score_loaded = true;
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            Saves_LoadHighScores(file, &screen->scores[d][shot], shot, d);
+            Saves_LoadHighScores(file, &board->scores[d][shot], shot, d);
         }
     }
-    if (screen->state != M_STATE_NAME_ENTRY
-        && screen->state != M_STATE_PRACTICE) {
+    if (board->state != M_STATE_NAME_ENTRY
+        && board->state != M_STATE_PRACTICE) {
         Saves_LoadSpellCards(file, gm->records.spell_cards);
         Saves_LoadClears(file, gm->records.clears);
         Saves_LoadPractice(file, gm->records.practice);
     }
-    if (screen->state == M_STATE_PRACTICE) {
+    if (board->state == M_STATE_PRACTICE) {
         const int32_t shot = gm->run.character * 2 + gm->run.shot_type;
         const int32_t stage = gm->run.stage - 1;
         FAIL_IF(
@@ -1188,7 +1192,7 @@ static RESULT M_Added(void *const arg)
     return OK;
 }
 
-static void M_SaveScoreFile(const M_SCREEN *const screen)
+static void M_SaveScoreFile(const M_BOARD *const board)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
     const uint8_t key = (uint8_t)Random_U16InRange(256);
@@ -1201,40 +1205,51 @@ static void M_SaveScoreFile(const M_SCREEN *const screen)
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     Saves_WriteScoreFile(
-        &writer, Saves_GetScoreFile(), screen->scores, &records, key, random);
+        &writer, Saves_GetScoreFile(), board->scores, &records, key, random);
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
     Saves_PutScoreFile(data, size);
 }
 
-static void M_Deleted(void *const arg)
+static void M_End(const SCENE to)
 {
-    M_SCREEN *const screen = arg;
-    if (screen->score_loaded) {
-        M_SaveScoreFile(screen);
+    M_BOARD *const board = &m_Board;
+    if (board->score_loaded) {
+        M_SaveScoreFile(board);
     }
-    screen->score_loaded = false;
+    board->score_loaded = false;
     Anm_Free(0x25);
     Anm_Free(0x26);
     Anm_Free(0x27);
     Anm_Free(0x28);
     Anm_FreeSurface(0);
-    Chain_Remove(&screen->draw);
 }
 
-RESULT Scores_Register(const SCORES_MODE mode)
+static RESULT M_BeginBrowse(const SCENE from)
 {
-    M_SCREEN *const screen = &m_Screen;
-    *screen = (M_SCREEN) { .cursor = 1 };
-    Chain_InitElem(&screen->calc, M_Update, screen);
-    screen->calc.added = M_Added;
-    screen->calc.deleted = M_Deleted;
-    if (mode == SCORES_ENTRY) {
-        screen->state = g_GameManager.mode.in_practice ? M_STATE_PRACTICE
-                                                       : M_STATE_NAME_ENTRY;
-    }
-    MUST(Chain_AddCalc(&screen->calc, M_CALC_PRIORITY));
-    Chain_InitElem(&screen->draw, M_DrawScreen, screen);
-    return Chain_AddDraw(&screen->draw, M_DRAW_PRIORITY);
+    return M_Begin(false);
 }
+
+static RESULT M_BeginEntry(const SCENE from)
+{
+    return M_Begin(true);
+}
+
+const SCENE_STRATEGY g_SceneScoreBrowse = {
+    .begin = M_BeginBrowse,
+    .update = M_Update,
+    .draw = M_DrawBoard,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};
+
+const SCENE_STRATEGY g_SceneScoreEntry = {
+    .begin = M_BeginEntry,
+    .update = M_Update,
+    .draw = M_DrawBoard,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};
