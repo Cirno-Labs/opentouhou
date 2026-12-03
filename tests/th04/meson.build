@@ -58,6 +58,7 @@ foreach name : [
   'selection',
   'scores',
   'music_room',
+  'pause',
 ]
   test(
     'th04/' + name,
