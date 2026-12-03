@@ -33,6 +33,10 @@ typedef struct {
     uint8_t bytes[16][128];
 } TRANSITION_MASKS;
 
+typedef struct {
+    uint8_t bytes[24][128];
+} DISSOLVE_MASKS;
+
 // Decodes bottom-up CDG/CD2 planes into top-down pixels, image after image.
 // Colors-only banks cover every pixel, including index zero. Alpha-only
 // banks have color zero. Ignores DOS address fields. Leaves out empty on

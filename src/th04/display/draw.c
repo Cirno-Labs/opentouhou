@@ -753,6 +753,26 @@ void Draw_Mask(
     M_CdgPass(bank, image, left, top, 4, false, color);
 }
 
+void Draw_DissolveMask(
+    const uint8_t bytes[128], const int16_t left, const int16_t top,
+    const uint8_t color)
+{
+    ASSERT(top >= 0 && top < 400);
+    const uint16_t shifted = (uint16_t)((uint16_t)top << 6);
+    uint16_t address = (uint16_t)((left / 8 - (left % 8 < 0 ? 1 : 0)) + shifted
+                                  + (shifted >> 2));
+    for (size_t y = 0; y < 32; y++) {
+        for (size_t byte = 0; byte < 4; byte++) {
+            M_ColorByte(
+                (uint32_t)address + byte, bytes[y * 4 + byte], 0, color);
+        }
+        address = (uint16_t)(address + 80);
+        if (top > 368 && y + 1 == (size_t)(400 - top)) {
+            address = (uint16_t)(address - 32000);
+        }
+    }
+}
+
 void Draw_SpritePlane(
     const SPRITE_BANK *const bank, const uint16_t image, const uint8_t plane,
     const int16_t left, const int16_t top, const uint8_t color)

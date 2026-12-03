@@ -373,3 +373,29 @@ TEST(raw_tiny_headers_sizes_and_vertical_roll)
     CHECK_EQ_INT(M_Pixel(0, 1), 3);
     Video_Shutdown();
 }
+
+TEST(dissolve_cels_align_to_bytes_and_keep_rolling_and_hidden_tail_writes)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        Video_WritePixel(i, 0, 2);
+    }
+    uint8_t cel[128] = {};
+    cel[0] = 0x80;
+    cel[5] = 0x40;
+    cel[127] = 1;
+    Draw_DissolveMask(cel, 15, 399, 11);
+    CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 8], 11);
+    CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 9], 2);
+    CHECK_EQ_INT(g_Video->pages[1][17], 11);
+    CHECK_EQ_INT(g_Video->pages[1][30 * 640 + 39], 11);
+    Draw_DissolveMask(cel, 639, 368, 0xf5);
+    CHECK_EQ_INT(g_Video->pages[1][368 * 640 + 632], 5);
+    CHECK_EQ_INT(g_Video->pages[1][370 * 640 + 1], 5);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 23], 5);
+    CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 8], 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    Video_Shutdown();
+}
