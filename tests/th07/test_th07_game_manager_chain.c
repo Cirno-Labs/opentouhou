@@ -257,7 +257,7 @@ static void M_Setup(void)
     m_Fail = '\0';
     m_ReplayFails = false;
     m_AfterCalls = 0;
-    g_Stage.data.song_paths[0] = m_SongPath;
+    fake_Stage.state.data.song_paths[0] = m_SongPath;
 }
 
 static void M_Start(void)

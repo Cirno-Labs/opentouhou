@@ -273,8 +273,8 @@ static RESULT M_Added(void *const arg)
     }
     if (gm->run.stage == STAGE_6) {
         Sound_StopMusic();
-    } else if (g_Stage.data.song_paths[0] != nullptr) {
-        Sound_PlayMusic(g_Stage.data.song_paths[0]);
+    } else if (g_Stage->data.song_paths[0] != nullptr) {
+        Sound_PlayMusic(g_Stage->data.song_paths[0]);
     }
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;

@@ -190,7 +190,7 @@ typedef struct {
     bool clear_once; // clears the play area to black at the next draw
 } STAGE;
 
-extern STAGE g_Stage;
+extern const STAGE *const g_Stage;
 
 // Adds the update element (priority 7) and the draw elements (priorities
 // 3 and 4). Adding loads the files of g_GameManager.run.stage. A data
@@ -204,3 +204,23 @@ void Stage_Remove(void);
 // Sets the tint to color, or to the average of the two while the tint's
 // alpha is set.
 void Stage_SetTint(uint32_t color);
+
+// Sets the tint as Stage_SetTint does and keeps it through the next frame.
+void Stage_KeepTint(uint32_t color);
+
+// Fades in the spell card background and starts its scripts.
+void Stage_StartSpellCard(void);
+
+// Drops the spell card background.
+void Stage_EndSpellCard(void);
+
+// Picks the count spell background scripts from offset on that the next
+// spell card starts.
+void Stage_UseSpellBackgrounds(int32_t offset, int32_t count);
+
+// Sends interrupt to the first two spell background sprites.
+void Stage_InterruptSpellBackgrounds(int16_t interrupt);
+
+// Makes the stage script jump past the LABEL instruction with this number,
+// ending a WAIT; a label the script lacks lets the next WAIT pass.
+void Stage_JumpToLabel(int32_t label);

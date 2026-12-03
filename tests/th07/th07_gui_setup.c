@@ -151,7 +151,7 @@ void GuiSetup_Start(const int32_t stage)
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&g_Player, 0, sizeof(g_Player));
-    memset(&g_Stage, 0, sizeof(g_Stage));
+    memset(&fake_Stage.state, 0, sizeof(fake_Stage.state));
     memset(&g_Bullets, 0, sizeof(g_Bullets));
     memset(&g_Enemies, 0, sizeof(g_Enemies));
     g_Bullets.clear_item = ITEM_STAR;

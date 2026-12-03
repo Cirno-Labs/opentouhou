@@ -28,7 +28,6 @@
 
 #define M_MAX_DEPTH 15
 #define M_FIRST_SCRIPT 0x900
-#define M_SPELL_BACKGROUND_SCRIPT 0x2dc
 #define M_INTERP_HERMITE 7
 #define M_ORBIT_EFFECT 0xd
 #define M_TURN_SPEED 0.01f
@@ -835,13 +834,7 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
         M_ArgShort(instr, 0),
         Translation_GetSpellName(M_ArgShort(instr, 1), instr->text));
     Bullet_ClearAllToItems();
-    g_Stage.spell_card.state = 1;
-    g_Stage.spell_card.frames = 0;
-    for (int32_t i = 0; i < g_Stage.spell_background.count; i++) {
-        Anm_StartScript(
-            &g_Stage.spell_background.sprites[i],
-            i + g_Stage.spell_background.offset + M_SPELL_BACKGROUND_SCRIPT);
-    }
+    Stage_StartSpellCard();
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     g_Enemies.spell_card.capturable = true;
     g_Enemies.spell_card.index = (uint16_t)M_ArgShort(instr, 1);
@@ -907,7 +900,7 @@ static void M_EndSpellCard(void)
         }
         Sound_Queue(M_SOUND_SPELL_END);
     }
-    g_Stage.spell_card.state = 0;
+    Stage_EndSpellCard();
 }
 
 static void M_SetBoss(ENEMY *const enemy, const ECL_INSTR *const instr)
@@ -1823,7 +1816,7 @@ static void M_StepWorld(ENEMY *const enemy, ECL_INSTR *const instr)
         Sound_Queue(M_IntArg(enemy, instr, 0));
         break;
     case ECL_OP_SET_STAGE_LABEL:
-        g_Stage.script.label = M_IntArg(enemy, instr, 0);
+        Stage_JumpToLabel(M_IntArg(enemy, instr, 0));
         break;
     case ECL_OP_ADD_CHERRY:
         GameManager_AddCherry(M_IntArg(enemy, instr, 0));

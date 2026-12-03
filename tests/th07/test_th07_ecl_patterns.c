@@ -568,8 +568,8 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
     M_Run(ECL_FUNC_SLOW_DOWN, 3);
     const float speed = 1.0f / 3.0f;
     CHECK(g_GameSpeed == speed);
-    CHECK_EQ_INT(g_Stage.spell_background.sprites[0].pending_interrupt, 2);
-    CHECK_EQ_INT(g_Stage.spell_background.sprites[1].pending_interrupt, 2);
+    CHECK_EQ_INT(g_Stage->spell_background.sprites[0].pending_interrupt, 2);
+    CHECK_EQ_INT(g_Stage->spell_background.sprites[1].pending_interrupt, 2);
     CHECK(slow->velocity.x == 3.0f * speed && slow->velocity.z == speed);
     CHECK_EQ_INT(slow->sprites.flying.sprite, M_SLOW_SPRITE);
     CHECK_EQ_INT(slow->sprites.flying.base_sprite, M_SLOW_SPRITE - 4);
@@ -578,8 +578,8 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
     CHECK(freed->velocity.x == 1.0f);
     M_Run(ECL_FUNC_END_SLOW_DOWN, 1);
     CHECK(g_GameSpeed == 1.0f);
-    CHECK_EQ_INT(g_Stage.spell_background.sprites[0].pending_interrupt, 1);
-    CHECK_EQ_INT(g_Stage.spell_background.sprites[1].pending_interrupt, 1);
+    CHECK_EQ_INT(g_Stage->spell_background.sprites[0].pending_interrupt, 1);
+    CHECK_EQ_INT(g_Stage->spell_background.sprites[1].pending_interrupt, 1);
     const float back = 1.0f / speed;
     CHECK(slow->velocity.x == 3.0f * speed * back);
     CHECK_EQ_INT(slow->sprites.flying.sprite, M_SLOW_SPRITE - 4);
@@ -824,12 +824,14 @@ TEST(music_functions_fade_out_and_play_song_2)
     Sound_Reset();
     char path[] = "bgm/th07_02.mid";
     char stage_path[] = "bgm/th07_01.mid";
-    g_Stage.data.song_paths[1] = stage_path;
-    g_Stage.data.song_paths[2] = path;
+    fake_Stage.state.data.song_paths[1] = stage_path;
+    fake_Stage.state.data.song_paths[2] = path;
     M_Run(ECL_FUNC_PLAY_BOSS_MUSIC, 0);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_02.wav");
-    memset(g_Stage.data.song_paths, 0, sizeof(g_Stage.data.song_paths));
+    memset(
+        fake_Stage.state.data.song_paths, 0,
+        sizeof(fake_Stage.state.data.song_paths));
     M_TearDown();
 }
 

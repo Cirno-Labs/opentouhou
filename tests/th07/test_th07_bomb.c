@@ -1435,10 +1435,10 @@ TEST(the_draw_tints_the_stage_over_the_first_and_last_60_frames)
     M_StartBomb(false);
     for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
         g_Player.bomb.timer.current = cases[i].frame;
-        g_Stage.tint.keep = false;
+        fake_Stage.state.tint.keep = false;
         M_Draw();
         CHECK_EQ_INT(fake_Stage.tint, cases[i].tint);
-        CHECK(g_Stage.tint.keep);
+        CHECK(g_Stage->tint.keep);
     }
     M_TearDown();
 }

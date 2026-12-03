@@ -12,6 +12,7 @@
 #include "th07/player.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
+#include "th07/stage.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -272,6 +273,7 @@ typedef struct {
 } FAKE_SOUND;
 
 typedef struct {
+    STAGE state; // what g_Stage shows
     uint32_t tint;
     RESULT (*on_register)(void);
     void (*on_remove)(void);

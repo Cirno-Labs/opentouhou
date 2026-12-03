@@ -97,7 +97,7 @@ static float M_RandomAngle(void)
 
 static VEC3 M_CameraCenter(void)
 {
-    const STAGE_CAMERA *const camera = &g_Stage.camera.current;
+    const STAGE_CAMERA *const camera = &g_Stage->camera.current;
     return Vec3_Add(M_Div(camera->at, 2.0f), camera->eye);
 }
 
@@ -166,7 +166,7 @@ static void M_RollPetalSpin(EFFECT *const effect)
 // Keeps acceleration.z of the effect the slot held before, as the original.
 static void M_InitPetal(EFFECT *const effect)
 {
-    const STAGE_CAMERA *const camera = &g_Stage.camera.current;
+    const STAGE_CAMERA *const camera = &g_Stage->camera.current;
     const VEC3 back = M_Neg(camera->at);
     effect->true_pos = Vec3_Add(camera->at, camera->eye);
     effect->true_pos.x += Rng_F32(&g_Rng) * 120.0f - 60.0f + back.x / 2.0f;
@@ -344,7 +344,7 @@ static void M_Along(EFFECT *const effect, const float distance)
 // Ends a petal that leaves the stage camera's view or reaches z 0.
 static bool M_Petal(EFFECT *const effect)
 {
-    const STAGE_CAMERA *const camera = &g_Stage.camera.current;
+    const STAGE_CAMERA *const camera = &g_Stage->camera.current;
     effect->step = Vec3_Add(effect->step, effect->acceleration);
     effect->true_pos = Vec3_Add(effect->true_pos, effect->step);
     effect->pos = effect->true_pos;
@@ -400,7 +400,7 @@ static bool M_UpdateEffect(EFFECT *const effect)
     }
     case EFFECT_AT_CAMERA:
         effect->true_pos =
-            Vec3_Add(g_Stage.camera.current.at, g_Stage.camera.current.eye);
+            Vec3_Add(g_Stage->camera.current.at, g_Stage->camera.current.eye);
         effect->pos = effect->true_pos;
         effect->pos.z = 0.0f;
         effect->draw_list = 3;
@@ -514,38 +514,38 @@ static void M_Reset(void)
 static RESULT M_Added(void *const arg)
 {
     M_Reset();
-    g_Stage.spell_background.offset = 0;
     switch (g_GameManager.run.stage) {
     case 0:
     case 1:
-        g_Stage.spell_background.count = 1;
+        Stage_UseSpellBackgrounds(0, 1);
         return Anm_Load(0x11, "data/eff01.anm", 0x2dc);
     case 2:
-        g_Stage.spell_background.count = 1;
+        Stage_UseSpellBackgrounds(0, 1);
         return Anm_Load(0x11, "data/eff02.anm", 0x2dc);
     case 3:
-        g_Stage.spell_background.count = 1;
+        Stage_UseSpellBackgrounds(0, 1);
         return Anm_Load(0x11, "data/eff03.anm", 0x2dc);
     case 4:
-        g_Stage.spell_background.count = 2;
+        Stage_UseSpellBackgrounds(0, 2);
         MUST(Anm_Load(0x11, "data/eff04.anm", 0x2dc));
         return Anm_Load(0x12, "data/eff04b.anm", 0x2dd);
     case 5:
-        g_Stage.spell_background.count = 2;
+        Stage_UseSpellBackgrounds(0, 2);
         return Anm_Load(0x11, "data/eff05.anm", 0x2dc);
     case 6:
-        g_Stage.spell_background.count = 2;
+        Stage_UseSpellBackgrounds(0, 2);
         MUST(Anm_Load(0x11, "data/eff05.anm", 0x2dc));
         return Anm_Load(0x13, "data/eff06.anm", 0x2de);
     case 7:
-        g_Stage.spell_background.count = 1;
+        Stage_UseSpellBackgrounds(0, 1);
         MUST(Anm_Load(0x11, "data/eff02.anm", 0x2dc));
         return Anm_Load(0x12, "data/eff07.anm", 0x2dd);
     case 8:
-        g_Stage.spell_background.count = 2;
+        Stage_UseSpellBackgrounds(0, 2);
         MUST(Anm_Load(0x11, "data/eff07.anm", 0x2dc));
         return Anm_Load(0x13, "data/eff08.anm", 0x2de);
     default:
+        Stage_UseSpellBackgrounds(0, g_Stage->spell_background.count);
         return OK;
     }
 }

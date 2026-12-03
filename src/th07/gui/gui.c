@@ -157,7 +157,7 @@ static void M_RequestSnapshot(void)
 
 static void M_PlaySong(const int32_t song)
 {
-    Sound_PlayMusic(g_Stage.data.song_paths[song]);
+    Sound_PlayMusic(g_Stage->data.song_paths[song]);
 }
 
 static bool M_SkipHeld(void)
@@ -859,12 +859,11 @@ void Gui_StartMsg(const int32_t index)
     switch (stage) {
     case 6:
     case 8:
-        g_Stage.spell_background.offset = 2;
+        Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
         g_Bullets.clear_item = ITEM_BOSS_STAR;
         break;
     case 7:
-        g_Stage.spell_background.offset = 1;
-        g_Stage.spell_background.count = 2;
+        Stage_UseSpellBackgrounds(1, 2);
         g_Bullets.clear_item = ITEM_BOSS_STAR;
         break;
     default:

@@ -1212,8 +1212,7 @@ static void M_Tint(void)
         shade = 0x30;
     }
     Anm_ResetColorModulation();
-    Stage_SetTint(0x80u << 24 | (uint32_t)shade * 0x010101u);
-    g_Stage.tint.keep = true;
+    Stage_KeepTint(0x80u << 24 | (uint32_t)shade * 0x010101u);
 }
 
 // Moves vm to pos in the play area, at depth 0.

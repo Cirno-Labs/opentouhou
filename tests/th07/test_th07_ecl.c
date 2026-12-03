@@ -1377,13 +1377,13 @@ TEST(spell_card_start_sets_the_card_and_its_circle_up)
     M_StartSpellCard();
     M_Start();
     m_Enemy.shots.rank_columns_high = 5;
-    g_Stage.spell_card.frames = 9;
+    fake_Stage.state.spell_card.frames = 9;
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
     CHECK_EQ_INT(fake_Gui.spell_name_sprite, 3);
     CHECK_EQ_STR(fake_Gui.spell_name, "abc");
-    CHECK_EQ_INT(g_Stage.spell_card.state, 1);
-    CHECK_EQ_INT(g_Stage.spell_card.frames, 0);
+    CHECK_EQ_INT(g_Stage->spell_card.state, 1);
+    CHECK_EQ_INT(g_Stage->spell_card.frames, 0);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_RUNNING);
     CHECK(g_Enemies.spell_card.capturable);
     CHECK_EQ_INT(g_Enemies.spell_card.index, 0);
@@ -1467,7 +1467,7 @@ TEST(spell_card_end_captures_the_card)
     CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
     CHECK_EQ_INT(g_GameManager.score.value - score, 2000500 / 10);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
-    CHECK_EQ_INT(g_Stage.spell_card.state, 0);
+    CHECK_EQ_INT(g_Stage->spell_card.state, 0);
     CHECK(m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE] == nullptr);
     CHECK(!circle->active);
     CHECK_EQ_INT(g_SoundEvents->queue[0], 0xf);
@@ -1772,7 +1772,7 @@ TEST(cherry_label_and_sound_reach_their_modules)
     Sound_Reset();
     M_Frames(1);
     CHECK_EQ_INT(g_GameManager.cherry.plus - plus, 500);
-    CHECK_EQ_INT(g_Stage.script.label, 6);
+    CHECK_EQ_INT(g_Stage->script.label, 6);
     CHECK_EQ_INT(g_SoundEvents->queue[0], 9);
     M_TearDown();
 }

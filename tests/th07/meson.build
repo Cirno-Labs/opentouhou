@@ -38,6 +38,7 @@ th07_play_fakes = [
   'fakes/saves.c',
   'fakes/scene.c',
   'fakes/screen_effect.c',
+  'fakes/stage.c',
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
@@ -179,7 +180,7 @@ th07_tests = {
     },
     'th07/files': {'sources': ['th07_data.c'], 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
     'th07/effect': {
-      'sources': th07_data,
+      'sources': th07_data + ['fakes/stage.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/player_shot_type': {'sources': ['th07_data.c'], 'env': ['TEST_DIR']},
