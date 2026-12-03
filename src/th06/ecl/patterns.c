@@ -16,8 +16,6 @@
 #include "stg/angle.h"
 #include "stg/rng.h"
 
-#define M_LARGE_HEIGHT 30.0f
-
 static const int32_t m_ShotTypeValues[2][2][3] = {
     { { 0, 3, 1 }, { 2, 3, 4 } },
     { { 1, 4, 0 }, { 4, 2, 3 } },
@@ -45,59 +43,16 @@ static void M_SinCosScale(VEC3 *const v, const float angle, const float radius)
     X87_SinCosScale(angle, radius, &v->x, &v->y);
 }
 
-static bool M_IsLarge(const BULLET *const bullet)
-{
-    return bullet->sprites.flying.sprite_data != nullptr
-        && bullet->sprites.flying.sprite_data->height >= M_LARGE_HEIGHT;
-}
-
-static bool M_IsSmallStopped(const BULLET *const bullet)
-{
-    return bullet->sprites.flying.sprite_data != nullptr
-        && bullet->sprites.flying.sprite_data->height < M_LARGE_HEIGHT
-        && bullet->speed == 0.0f;
-}
-
 static bool M_IsShown(const BULLET *const bullet)
 {
     return bullet->state != BULLET_FREE && bullet->state != BULLET_FADING;
-}
-
-static void M_SetColor(BULLET *const bullet, const int16_t color)
-{
-    bullet->color = color;
-    Anm_SetSprite(
-        &bullet->sprites.flying,
-        bullet->sprites.flying.base_sprite + bullet->color);
 }
 
 static void M_FreezeBullets(ENEMY *const enemy, const int32_t *const arg)
 {
     const int32_t choice = M_FuncArg(arg);
     Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
-        if (!M_IsShown(bullet)) {
-            continue;
-        }
-        M_SetColor(bullet, 15);
-        switch (choice) {
-        case 0:
-            bullet->speed = 0.0f;
-            bullet->velocity = (VEC3) {};
-            break;
-        case 1:
-            bullet->flags |= BULLET_FLAG_ACCELERATE;
-            bullet->change.frames = 220;
-            Timer_Set(&bullet->timer, 0);
-            M_SinCosScale(
-                &bullet->change.accel,
-                Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI, 0.01f);
-            break;
-        default:
-            break;
-        }
-    }
+    Bullet_FreezeAll(choice);
 }
 
 static void M_ShootFromRandomPoint(ENEMY *const enemy, const int32_t *const arg)
@@ -176,37 +131,6 @@ static void M_GetShotTypeValues(ENEMY *const enemy, const int32_t *const arg)
     enemy->script.state.int_vars[3] = values[2];
 }
 
-// Turns up to count large bullets, one in four at random, into color 5
-// and sends them off: away from the player when it is near, else at a
-// random angle in range from offset.
-static void M_SendOff(int32_t count, const float range, const float offset)
-{
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
-        if (!M_IsShown(bullet)) {
-            continue;
-        }
-        if (M_IsLarge(bullet) && bullet->color != 5
-            && Rng_U16(&g_Rng) % 4 == 0) {
-            M_SetColor(bullet, 5);
-            const float dx = bullet->pos.x - g_Player.pos.x;
-            const float dy = bullet->pos.y - g_Player.pos.y;
-            if (X87_Sqrt(dy * dy + dx * dx) > 128.0f) {
-                bullet->angle = Rng_F32InRange(&g_Rng, range) + offset;
-            } else {
-                const float turn = Rng_F32InRange(&g_Rng, MATH_TWO_PI);
-                bullet->angle =
-                    Player_AngleTo(bullet->pos) + MATH_HALF_PI + turn;
-            }
-            M_SinCosScale(&bullet->velocity, bullet->angle, bullet->speed);
-            count--;
-            if (count == 0) {
-                break;
-            }
-        }
-    }
-}
-
 static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
 {
     const int32_t mode = M_FuncArg(arg);
@@ -214,9 +138,9 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
         Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
         g_GameManager.mode.frozen = (int8_t)mode != 0;
     } else if (g_GameManager.run.difficulty <= DIFFICULTY_NORMAL) {
-        M_SendOff(14, 2.3561945f, MATH_QUARTER_PI);
+        Bullet_SendOffLarge(14, 2.3561945f, MATH_QUARTER_PI);
     } else {
-        M_SendOff(52, MATH_TWO_PI, 0.0f);
+        Bullet_SendOffLarge(52, MATH_TWO_PI, 0.0f);
     }
     enemy->script.state.int_vars[2] = 0;
 }
@@ -390,8 +314,8 @@ static void M_ShootFromLargeBullets(
     int32_t count = 0;
     BULLET_SHOOTER shooter = {};
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets.bullets[i];
-        if (!M_IsShown(bullet) || !M_IsLarge(bullet)) {
+        const BULLET *const bullet = &g_Bullets->bullets[i];
+        if (!M_IsShown(bullet) || !Bullet_IsLarge(bullet)) {
             continue;
         }
         shooter.pos = bullet->pos;
@@ -409,33 +333,11 @@ static void M_ShootFromLargeBullets(
     enemy->script.state.int_vars[3] = count;
 }
 
-// Starts a small stopped bullet accelerating, in color 2.
-static void M_StartStopped(BULLET *const bullet)
-{
-    bullet->flags |= BULLET_FLAG_ACCELERATE;
-    M_SetColor(bullet, 2);
-    bullet->speed = 0.01f;
-    Timer_Set(&bullet->timer, 0);
-    bullet->change.frames = 120;
-}
-
 static void M_SwirlStoppedBullets(ENEMY *const enemy, const int32_t *const arg)
 {
     const float base = Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI;
     Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
-        if (!M_IsShown(bullet) || !M_IsSmallStopped(bullet)) {
-            continue;
-        }
-        M_StartStopped(bullet);
-        const float dx = enemy->move.pos.x - bullet->pos.x;
-        const float dy = enemy->move.pos.y - bullet->pos.y;
-        float dist = dx * dx + dy * dy;
-        dist = dist > 0.1f ? X87_Sqrt(dist) : 0.0f;
-        M_SinCosScale(
-            &bullet->change.accel, dist * MATH_PI / 256.0f + base, 0.01f);
-    }
+    Bullet_SwirlStopped(enemy->move.pos, base);
 }
 
 // Is like M_SwirlStoppedBullets, each bullet accelerating in a random
@@ -445,16 +347,7 @@ static void M_ScatterStoppedBullets(
 {
     Rng_F32InRange(&g_Rng, MATH_TWO_PI);
     Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &g_Bullets.bullets[i];
-        if (!M_IsShown(bullet) || !M_IsSmallStopped(bullet)) {
-            continue;
-        }
-        M_StartStopped(bullet);
-        M_SinCosScale(
-            &bullet->change.accel,
-            Rng_F32InRange(&g_Rng, MATH_TWO_PI) - MATH_PI, 0.01f);
-    }
+    Bullet_ScatterStopped();
 }
 
 // Runs M_SparkCircle while the enemy has life. A bomb makes the enemy
@@ -553,37 +446,7 @@ static void M_ShootAlongLasers(ENEMY *const enemy, const int32_t *const arg)
 static void M_BurstAroundLargeBullets(
     ENEMY *const enemy, const int32_t *const arg)
 {
-    int32_t count = 0;
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const large = &g_Bullets.bullets[i];
-        if (!M_IsShown(large) || !M_IsLarge(large)) {
-            continue;
-        }
-        count++;
-        const float large_angle = X87_Atan2(
-            large->pos.y - enemy->move.pos.y, large->pos.x - enemy->move.pos.x);
-        for (int32_t j = 0; j < BULLET_COUNT; j++) {
-            BULLET *const small = &g_Bullets.bullets[j];
-            if (!M_IsShown(small) || !M_IsSmallStopped(small)) {
-                continue;
-            }
-            const float dx = small->pos.x - large->pos.x;
-            const float dy = small->pos.y - large->pos.y;
-            if (X87_Sqrt(dx * dx + dy * dy) >= 64.0f) {
-                continue;
-            }
-            small->flags |= BULLET_FLAG_ACCELERATE;
-            small->speed = 0.01f;
-            Timer_Set(&small->timer, 0);
-            small->change.frames = 120;
-            const float angle = X87_Atan2(
-                small->pos.y - enemy->move.pos.y,
-                small->pos.x - enemy->move.pos.x);
-            small->angle = (angle - large_angle) * 2.2f + large_angle;
-            M_SinCosScale(&small->change.accel, small->angle, 0.01f);
-            M_SetColor(small, (int16_t)(small->color + 1));
-        }
-    }
+    const int32_t count = Bullet_BurstAroundLarge(enemy->move.pos);
     M_SparksAndBombShield(enemy, arg);
     enemy->script.state.int_vars[3] = count;
 }

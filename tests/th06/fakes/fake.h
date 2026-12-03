@@ -55,6 +55,20 @@ typedef struct {
     int32_t clear_with_bonus_count;
     int32_t clear_max_bonus;
     bool clear_to_items;
+    int32_t freeze_count;
+    int32_t freeze_mode;
+    int32_t send_off_count;
+    int32_t send_off_max;
+    float send_off_range;
+    float send_off_offset;
+    int32_t swirl_count;
+    VEC3 swirl_center;
+    float swirl_base;
+    int32_t scatter_count;
+    int32_t burst_count;
+    VEC3 burst_center;
+    // What Bullet_BurstAroundLarge returns.
+    int32_t burst_large;
 } FAKE_BULLET;
 
 typedef struct {
@@ -181,6 +195,8 @@ typedef struct {
 extern FAKE_ANM fake_Anm;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
+// The bullets behind g_Bullets, which tests fill.
+extern BULLET_MANAGER fake_Bullets;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
 // What g_Enemies shows.

@@ -196,7 +196,7 @@ typedef struct {
     int32_t next_bullet; // where a pattern looks for a free bullet first
 } BULLET_MANAGER;
 
-extern BULLET_MANAGER g_Bullets;
+extern const BULLET_MANAGER *const g_Bullets;
 
 // Adds the update element (priority 11) and the draw element (priority
 // 9), and resets g_Bullets. Adding loads the bullet sprites, except in
@@ -231,3 +231,29 @@ void Bullet_ClearAllToItems(void);
 // to_items, also drops the star items of Bullet_ClearAllToItems, plus one
 // at the position of each laser.
 void Bullet_ClearAllWithBonus(int32_t max_bonus, bool to_items);
+
+// Returns whether the flying sprite of bullet is 30 pixels high or more.
+bool Bullet_IsLarge(const BULLET *bullet);
+
+// Turns every shown bullet to color 15. Mode 0 also stops it, mode 1
+// starts it accelerating at a random angle for 220 frames.
+void Bullet_FreezeAll(int32_t mode);
+
+// Turns up to count large bullets, one in four at random, into color 5
+// and sends them off: away from the player when it is near, else at a
+// random angle in range from offset.
+void Bullet_SendOffLarge(int32_t count, float range, float offset);
+
+// Starts every small stopped bullet accelerating in color 2, at an angle
+// that grows with its distance from center, turned by base.
+void Bullet_SwirlStopped(VEC3 center, float base);
+
+// Starts every small stopped bullet accelerating in color 2 at a random
+// angle.
+void Bullet_ScatterStopped(void);
+
+// Around every large bullet, starts the small stopped bullets within 64
+// accelerating away from center, bent towards the direction of the large
+// one, and moves them to the next color. Returns the count of large
+// bullets.
+int32_t Bullet_BurstAroundLarge(VEC3 center);

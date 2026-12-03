@@ -141,7 +141,7 @@ static void M_Begin(const char *const case_name)
     g_GameManager.run.stage = 1;
     g_GameManager.run.difficulty = 1;
     memset(&g_Player, 0, sizeof(g_Player));
-    memset(&g_Bullets, 0, sizeof(g_Bullets));
+    memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Gui, 0, sizeof(g_Gui));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
@@ -217,7 +217,7 @@ static BULLET *M_AddBullet(
     const int32_t index, const BULLET_STATE state, const ANM_SPRITE *sprite,
     const VEC3 pos, const float speed)
 {
-    BULLET *const bullet = &g_Bullets.bullets[index];
+    BULLET *const bullet = &fake_Bullets.bullets[index];
     bullet->state = state;
     bullet->sprites.flying.sprite_data = sprite;
     bullet->sprites.flying.base_sprite = 0;
@@ -1727,39 +1727,21 @@ static void M_Call(const ECL_FUNC func, const int32_t arg)
     M_INSTR(0, 121, M_U(func), M_U(arg));
 }
 
-TEST(freeze_bullets_stops_or_scatters_them)
+TEST(freeze_bullets_freezes_them_in_the_mode_of_the_argument)
 {
     M_Begin("freeze");
     M_Call(ECL_FUNC_FREEZE_BULLETS, 0);
     m_Sub = EclBuilder_BeginSub(&m_Builder);
     M_Call(ECL_FUNC_FREEZE_BULLETS, 1);
     M_Load();
-    const VEC3 pos = { 1.0f, 2.0f, 0.0f };
-    BULLET *const a = M_AddBullet(0, BULLET_FLYING, &m_SmallSprite, pos, 2.0f);
-    BULLET *const b = M_AddBullet(1, BULLET_FADING, &m_SmallSprite, pos, 2.0f);
-    a->velocity = (VEC3) { 1.0f, 1.0f, 0.0f };
     M_Frame();
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
-    CHECK_EQ_INT(a->color, 15);
-    CHECK_EQ_INT(a->sprites.flying.sprite, 15);
-    CHECK(a->speed == 0.0f && a->velocity.x == 0.0f);
-    CHECK_EQ_INT(b->color, 0);
+    CHECK_EQ_INT(fake_Bullet.freeze_count, 1);
+    CHECK_EQ_INT(fake_Bullet.freeze_mode, 0);
     M_InitEnemy(&m_Enemy, 1);
-    M_AddBullet(2, BULLET_SPAWNING_1, &m_SmallSprite, pos, 2.0f);
-    RNG expected = g_Rng;
     M_Frame();
-    for (int32_t i = 0; i < 3; i += 2) {
-        const BULLET *const bullet = &g_Bullets.bullets[i];
-        float x;
-        float y;
-        X87_SinCosScale(
-            Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f, &x, &y);
-        CHECK_EQ_INT(bullet->flags, BULLET_FLAG_ACCELERATE);
-        CHECK_EQ_INT(bullet->change.frames, 220);
-        CHECK_EQ_INT(bullet->timer.current, 0);
-        CHECK(bullet->change.accel.x == x && bullet->change.accel.y == y);
-    }
-    CHECK_EQ_INT(g_Rng.seed, expected.seed);
+    CHECK_EQ_INT(fake_Bullet.freeze_count, 2);
+    CHECK_EQ_INT(fake_Bullet.freeze_mode, 1);
     M_End();
 }
 
@@ -1898,52 +1880,17 @@ TEST(freeze_or_send_off_sends_large_bullets_off)
     M_Load();
     for (int32_t difficulty = 0; difficulty < 4; difficulty += 3) {
         g_GameManager.run.difficulty = difficulty;
-        memset(&g_Bullets, 0, sizeof(g_Bullets));
-        for (int32_t i = 0; i < 300; i++) {
-            const VEC3 pos = { i % 2 == 0 ? 0.0f : 300.0f, 0.0f, 0.0f };
-            M_AddBullet(i, BULLET_FLYING, &m_LargeSprite, pos, 2.0f);
-        }
-        M_AddBullet(300, BULLET_FLYING, &m_SmallSprite, (VEC3) {}, 2.0f);
-        g_Bullets.bullets[3].color = 5;
-        fake_Player.angle_to = 0.5f;
         M_InitEnemy(&m_Enemy, 0);
-        RNG expected = g_Rng;
         M_Frame();
-        int32_t count = difficulty <= 1 ? 14 : 52;
-        int32_t sent = 0;
-        for (int32_t i = 0; i < 300 && count > 0; i++) {
-            const BULLET *const bullet = &g_Bullets.bullets[i];
-            if (i == 3) {
-                CHECK_EQ_INT(bullet->color, 5);
-                continue;
-            }
-            if (Rng_U16(&expected) % 4 != 0) {
-                CHECK_EQ_INT(bullet->color, 0);
-                continue;
-            }
-            float angle;
-            if (bullet->pos.x > 128.0f) {
-                angle = difficulty <= 1
-                    ? Rng_F32InRange(&expected, 2.3561945f) + M_QUARTER_PI
-                    : Rng_F32InRange(&expected, MATH_TWO_PI);
-            } else {
-                const float turn = Rng_F32InRange(&expected, MATH_TWO_PI);
-                angle = 0.5f + MATH_HALF_PI + turn;
-            }
-            float x;
-            float y;
-            X87_SinCosScale(angle, 2.0f, &x, &y);
-            CHECK_EQ_INT(bullet->color, 5);
-            CHECK(bullet->angle == angle);
-            CHECK(bullet->velocity.x == x && bullet->velocity.y == y);
-            count--;
-            sent++;
-        }
-        CHECK_EQ_INT(sent, difficulty <= 1 ? 14 : 52);
-        CHECK_EQ_INT(g_Bullets.bullets[299].color == 5, false);
-        CHECK_EQ_INT(g_Bullets.bullets[300].color, 0);
-        CHECK_EQ_INT(g_Rng.seed, expected.seed);
+        CHECK_EQ_INT(fake_Bullet.send_off_max, difficulty <= 1 ? 14 : 52);
+        CHECK(
+            fake_Bullet.send_off_range
+            == (difficulty <= 1 ? 2.3561945f : MATH_TWO_PI));
+        CHECK(
+            fake_Bullet.send_off_offset
+            == (difficulty <= 1 ? MATH_QUARTER_PI : 0.0f));
     }
+    CHECK_EQ_INT(fake_Bullet.send_off_count, 2);
     M_End();
 }
 
@@ -2191,47 +2138,21 @@ TEST(swirl_and_scatter_start_the_small_stopped_bullets)
     M_Call(ECL_FUNC_SCATTER_STOPPED_BULLETS, 0);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
-    M_AddBullet(
-        0, BULLET_FLYING, &m_SmallSprite, (VEC3) { 13.0f, 24.0f, 0.0f }, 0.0f);
-    M_AddBullet(
-        1, BULLET_FLYING, &m_SmallSprite, (VEC3) { 10.0f, 20.0f, 0.0f }, 0.0f);
-    M_AddBullet(2, BULLET_FLYING, &m_SmallSprite, (VEC3) {}, 1.0f);
-    M_AddBullet(3, BULLET_FLYING, &m_LargeSprite, (VEC3) {}, 0.0f);
     RNG expected = g_Rng;
     M_Frame();
     const float base = Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
-    const float dists[2] = { X87_Sqrt(9.0f + 16.0f), 0.0f };
-    for (int32_t i = 0; i < 2; i++) {
-        const BULLET *const bullet = &g_Bullets.bullets[i];
-        float x;
-        float y;
-        X87_SinCosScale(dists[i] * MATH_PI / 256.0f + base, 0.01f, &x, &y);
-        CHECK(bullet->change.accel.x == x && bullet->change.accel.y == y);
-        CHECK_EQ_INT(bullet->flags, BULLET_FLAG_ACCELERATE);
-        CHECK_EQ_INT(bullet->color, 2);
-        CHECK(bullet->speed == 0.01f);
-        CHECK_EQ_INT(bullet->change.frames, 120);
-        CHECK_EQ_INT(bullet->timer.current, 0);
-    }
-    CHECK_EQ_INT(g_Bullets.bullets[2].flags, 0);
-    CHECK_EQ_INT(g_Bullets.bullets[3].flags, 0);
+    CHECK_EQ_INT(fake_Bullet.swirl_count, 1);
+    CHECK(fake_Bullet.swirl_base == base);
+    CHECK(
+        fake_Bullet.swirl_center.x == 10.0f
+        && fake_Bullet.swirl_center.y == 20.0f);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
-    memset(&g_Bullets, 0, sizeof(g_Bullets));
-    M_AddBullet(0, BULLET_FLYING, &m_SmallSprite, (VEC3) {}, 0.0f);
-    M_AddBullet(4, BULLET_FLYING, &m_SmallSprite, (VEC3) {}, 0.0f);
     M_InitEnemy(&m_Enemy, 1);
     expected = g_Rng;
     M_Frame();
     Rng_F32InRange(&expected, MATH_TWO_PI);
-    for (int32_t i = 0; i < 5; i += 4) {
-        float x;
-        float y;
-        X87_SinCosScale(
-            Rng_F32InRange(&expected, MATH_TWO_PI) - MATH_PI, 0.01f, &x, &y);
-        CHECK(g_Bullets.bullets[i].change.accel.x == x);
-        CHECK(g_Bullets.bullets[i].change.accel.y == y);
-    }
+    CHECK_EQ_INT(fake_Bullet.scatter_count, 1);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     M_End();
 }
@@ -2350,38 +2271,21 @@ TEST(shoot_along_lasers_fires_every_48_pixels)
     M_End();
 }
 
-TEST(burst_around_large_bullets_bends_the_small_ones)
+TEST(burst_around_large_bullets_counts_them_and_runs_the_sparks)
 {
     M_Begin("burst");
     M_INSTR(0, 122, ECL_FUNC_BURST_AROUND_LARGE_BULLETS);
     M_Load();
     m_Enemy.sparks.timer = (TIMER) { .previous = 1, .current = 1 };
-    M_AddBullet(
-        0, BULLET_FLYING, &m_LargeSprite, (VEC3) { 100.0f, 100.0f, 0.0f },
-        1.0f);
-    BULLET *const near = M_AddBullet(
-        1, BULLET_FLYING, &m_SmallSprite, (VEC3) { 110.0f, 130.0f, 0.0f },
-        0.0f);
-    near->color = 3;
-    M_AddBullet(
-        2, BULLET_FLYING, &m_SmallSprite, (VEC3) { 300.0f, 300.0f, 0.0f },
-        0.0f);
+    m_Enemy.move.pos = (VEC3) { 3.0f, 4.0f, 0.0f };
+    fake_Bullet.burst_large = 1;
     const RNG expected = g_Rng;
     M_Frame();
+    CHECK_EQ_INT(fake_Bullet.burst_count, 1);
+    CHECK(
+        fake_Bullet.burst_center.x == 3.0f
+        && fake_Bullet.burst_center.y == 4.0f);
     CHECK_EQ_INT(M_State()->int_vars[3], 1);
-    const float large = X87_Atan2(100.0f, 100.0f);
-    const float angle = (X87_Atan2(130.0f, 110.0f) - large) * 2.2f + large;
-    float x;
-    float y;
-    X87_SinCosScale(angle, 0.01f, &x, &y);
-    CHECK(near->angle == angle);
-    CHECK(near->change.accel.x == x && near->change.accel.y == y);
-    CHECK_EQ_INT(near->flags, BULLET_FLAG_ACCELERATE);
-    CHECK_EQ_INT(near->color, 4);
-    CHECK_EQ_INT(near->sprites.flying.sprite, 4);
-    CHECK(near->speed == 0.01f);
-    CHECK_EQ_INT(near->change.frames, 120);
-    CHECK_EQ_INT(g_Bullets.bullets[2].flags, 0);
     CHECK(m_Enemy.sparks.angle == 0.017453292f);
     CHECK_EQ_INT(g_Rng.seed, expected.seed);
     M_End();
