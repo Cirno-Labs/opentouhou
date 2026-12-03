@@ -43,6 +43,7 @@ foreach name : [
   'bullets',
   'lasers',
   'items',
+  'stage_bonus',
   'transition',
   'beeper',
   'title',

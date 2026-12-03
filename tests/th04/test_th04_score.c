@@ -138,6 +138,20 @@ TEST(all_five_extend_thresholds_are_consumed_after_score_drawing)
     Score_End();
 }
 
+TEST(all_clear_disables_extends_until_continue_resets_score)
+{
+    M_Begin(1);
+    Score_DisableExtends();
+    Score_Add(300000);
+    CHECK_EQ_INT(M_Drain(), 0);
+    CHECK_EQ_INT(m_Raises, 0);
+    Score_Continue();
+    Score_Add(300000);
+    CHECK_EQ_INT(M_Drain(), 1);
+    CHECK_EQ_INT(m_Raises, 1);
+    Score_End();
+}
+
 TEST(graze_rewards_follow_rank_and_pending_additions_wrap_as_dwords)
 {
     for (uint8_t rank = 0; rank < ARRAY_SIZE(m_Rewards); rank++) {

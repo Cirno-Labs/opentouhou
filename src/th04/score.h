@@ -31,6 +31,9 @@ void Score_End(void);
 // extend/record flags. Preserves the high score and scratch digits.
 void Score_Continue(void);
 
+// Disables further score extends at the all-clear award point.
+void Score_DisableExtends(void);
+
 // Queues ten-point units with DWORD wrap.
 void Score_Add(uint32_t points);
 
