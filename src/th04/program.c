@@ -7,11 +7,12 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/hooks.h"
-#include "th04/random.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
+#include "th04/wait.h"
 
 #include "core/audio/device.h"
 
@@ -123,14 +124,3 @@ const GAME_DESC g_GameDesc = {
     .tick = M_Tick,
     .shutdown = M_Shutdown,
 };
-
-void Program_GetView(PROGRAM_VIEW *const out)
-{
-    *out = (PROGRAM_VIEW) {
-        .session = m_Session,
-        .input = m_Input,
-        .clock = m_Clock,
-        .random_seed = g_Random->seed,
-        .random_cursor = g_Random->cursor,
-    };
-}

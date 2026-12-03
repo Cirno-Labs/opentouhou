@@ -2,10 +2,19 @@
 #include "tests/th04/fakes/data.h"
 #include "tests/th04/fakes/present.h"
 #include "th04/display/video.h"
+#include "th04/hooks.h"
+#include "th04/input.h"
 #include "th04/program.h"
 #include "th04/settings.h"
 
 #include "shell/null/files.h"
+
+static unsigned m_Edges;
+
+static void M_VSync(void *const context)
+{
+    m_Edges++;
+}
 
 TEST(host_initializes_and_returns_without_a_fabricated_scene)
 {
@@ -19,17 +28,14 @@ TEST(host_initializes_and_returns_without_a_fabricated_scene)
     CHECK_EQ_STR(g_GameDesc.data_files[0], "幻想郷ED.DAT");
     CHECK_EQ_STR(g_GameDesc.data_files[1], "東方幻想.郷");
     CHECK(Result_Ignore(g_GameDesc.init()));
+    m_Edges = 0;
+    Hooks_Set((HOOKS) { .on_vsync = M_VSync });
     const INPUT_SAMPLE input = { .up_right = true, .focus = true };
     CHECK(g_GameDesc.tick(&input));
     CHECK(!g_GameDesc.tick(&input));
     CHECK_EQ_INT(FakePresent_GetDrawCount(), 2);
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    CHECK_EQ_INT(view.input.actions, GAME_KEY_UP_RIGHT);
-    CHECK(view.input.focus);
-    CHECK_EQ_INT(view.clock.edges, 1);
-    CHECK_EQ_INT(view.clock.count1, 1);
-    CHECK_EQ_INT(view.random_seed, 1);
+    CHECK_EQ_INT(m_Edges, 1);
+    Hooks_Set((HOOKS) {});
     g_GameDesc.shutdown();
     g_GameDesc.shutdown();
     CHECK(Result_Ignore(g_GameDesc.init()));

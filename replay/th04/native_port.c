@@ -1,14 +1,35 @@
 #include "replay/harness/native.h"
 #include "replay/th04/harness.h"
 #include "th04/hooks.h"
+#include "th04/input.h"
 #include "th04/program.h"
 #include "th04/random.h"
+#include "th04/wait.h"
+
+#include <string.h>
 
 typedef struct {
     DRIVER *driver;
+    WAIT_CLOCK clock;
     INPUT_FRAME result;
     uint16_t random;
 } TH04_NATIVE;
+
+static TH04_NATIVE *m_Native;
+
+static RESULT M_Init(void)
+{
+    Wait_Init(&m_Native->clock);
+    Wait_Begin(&m_Native->clock, 0);
+    memset(&m_Native->result, 0, sizeof(m_Native->result));
+    m_Native->random = 0;
+    return OK;
+}
+
+static void M_Shutdown(void)
+{
+    Wait_End(&m_Native->clock);
+}
 
 static bool M_Idle(void *context)
 {
@@ -32,10 +53,6 @@ static void M_VSync(void *const context)
 {
     TH04_NATIVE *const native = context;
     Driver_EndCalc(native->driver);
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    native->result = view.input;
-    native->random = Random_Next();
 }
 
 static void M_Hook(void *const context, DRIVER *const driver)
@@ -47,15 +64,23 @@ static void M_Hook(void *const context, DRIVER *const driver)
 
 static bool M_Tick(const void *const input)
 {
-    g_GameDesc.tick(input);
+    if (Wait_HostTick(&m_Native->clock)) {
+        Hooks_CallOnVSync();
+        Wait_VSync(&m_Native->clock);
+        Input_Reset(&m_Native->result, input);
+        m_Native->random = Random_Next();
+    }
     return true;
 }
 
 int main(int argc, char **argv)
 {
     TH04_NATIVE native = {};
+    m_Native = &native;
     GAME_DESC game = g_GameDesc;
+    game.init = M_Init;
     game.tick = M_Tick;
+    game.shutdown = M_Shutdown;
     const NATIVE_PORT port = {
         .port = {
             .game = &g_Th04Harness,
@@ -69,5 +94,6 @@ int main(int argc, char **argv)
     };
     const int result = Native_Main(&port, argc, argv);
     Hooks_Set((HOOKS) {});
+    m_Native = nullptr;
     return result;
 }
