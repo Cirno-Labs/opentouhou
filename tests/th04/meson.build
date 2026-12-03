@@ -35,6 +35,7 @@ foreach name : [
   'background',
   'effects',
   'sparks',
+  'point_numbers',
   'transition',
   'beeper',
   'title',
