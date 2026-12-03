@@ -59,6 +59,11 @@ void Draw_RollSpritePlane(
 // transparent color zero. Defines unowned source bytes as zero.
 void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 
+// Draws nonzero BFNT colors clipped to the visible drawing page.
+// Preserves hidden VRAM, the displayed page and the palette.
+void Draw_ClippedPattern(
+    const BFNT *bank, uint16_t image, int16_t left, int16_t top);
+
 // Interprets unconverted planar BFNT bytes as raw tiny headers and 16- or
 // 32-pixel masks. Stops at an absent header or incomplete mask. Rolls rows.
 // Bounds each packet to its declared height, including extreme WORD cursors

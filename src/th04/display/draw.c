@@ -670,6 +670,30 @@ void Draw_Pattern(
     }
 }
 
+void Draw_ClippedPattern(
+    const BFNT *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    ASSERT(
+        image < bank->count && bank->pixels != nullptr
+        && bank->bits_per_pixel == 4);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    const int32_t first_x = MAX(0, -(int32_t)left);
+    const int32_t first_y = MAX(0, -(int32_t)top);
+    const int32_t last_x = MIN(bank->width, VIDEO_WIDTH - (int32_t)left);
+    const int32_t last_y = MIN(bank->height, VIDEO_HEIGHT - (int32_t)top);
+    const size_t origin = (size_t)image * bank->width * bank->height;
+    for (int32_t y = first_y; y < last_y; y++) {
+        for (int32_t x = first_x; x < last_x; x++) {
+            const uint8_t color =
+                bank->pixels[origin + (size_t)y * bank->width + x];
+            if (color != 0) {
+                Draw_Pixel(left + x, top + y, color);
+            }
+        }
+    }
+}
+
 void Draw_TinyPattern(
     const BFNT *const bank, const uint16_t image, const int16_t left,
     const int16_t top, const uint8_t extent)
