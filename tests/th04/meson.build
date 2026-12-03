@@ -40,6 +40,7 @@ foreach name : [
   'hud',
   'score',
   'shots',
+  'bullets',
   'transition',
   'beeper',
   'title',
