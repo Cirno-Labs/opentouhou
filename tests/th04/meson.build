@@ -38,6 +38,7 @@ foreach name : [
   'point_numbers',
   'performance',
   'hud',
+  'score',
   'transition',
   'beeper',
   'title',
