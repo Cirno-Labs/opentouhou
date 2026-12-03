@@ -1,5 +1,10 @@
 # th06 changelog
 
+## Unreleased
+
+- Fixed the game behind the pause and continue menus, which is blurred
+  as in the original.
+
 ## 1.0.3 (2026-11-29)
 
 - Added the web player, which plays the game in a browser.
