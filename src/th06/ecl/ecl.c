@@ -521,8 +521,7 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
         && g_Enemies.spell_card.index < ECL_SPELL_CARD_COUNT);
     g_Enemies.spell_card.bonus = m_SpellCardBonuses[g_Enemies.spell_card.index];
     Bullet_ClearAllToItems();
-    g_Stage.spell_card.state = 1;
-    g_Stage.spell_card.frames = 0;
+    Stage_StartSpellCard();
     enemy->shots.rank_speed_low = -0.5f;
     enemy->shots.rank_speed_high = 0.5f;
     enemy->shots.rank_columns_low = 0;
@@ -558,7 +557,7 @@ static void M_EndSpellCard(void)
         }
         g_Enemies.spell_card.state = ENEMY_SPELL_NONE;
     }
-    g_Stage.spell_card.state = 0;
+    Stage_EndSpellCard();
 }
 
 static void M_Spawn(ENEMY *const enemy, ECL_INSTR *const instr)
@@ -1111,7 +1110,7 @@ static M_STEP M_Step(
         Item_Spawn(enemy->move.pos, (ITEM_TYPE)instr->args[0], ITEM_FALLING);
         break;
     case ECL_OP_RESUME_STAGE:
-        g_Stage.script.resume = true;
+        Stage_Resume();
         break;
     case ECL_OP_SET_BOSS_LIVES:
         g_Gui.boss.lives = instr->args[0];

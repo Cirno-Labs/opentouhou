@@ -638,7 +638,7 @@ static M_RUN M_RunInstrs(void)
             g_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
             g_Gui.banners.song = instr->value;
             if (instr->value >= 0 && instr->value < STAGE_SONG_COUNT
-                && g_Stage.data.song_names[instr->value] != nullptr
+                && g_Stage->data.song_names[instr->value] != nullptr
                 && !Gui_TextImageReplaces(M_SONG_NAME_SCRIPT)) {
                 Result_Log(
                     Anm_RenderTextRightAligned(
@@ -646,11 +646,11 @@ static M_RUN M_RunInstrs(void)
                         g_Strings[STRING_SONG_NAME_FORMAT],
                         M_GetSongName(
                             g_GameManager.run.stage, instr->value,
-                            g_Stage.data.song_names[instr->value])),
+                            g_Stage->data.song_names[instr->value])),
                     LOG_LEVEL_WARNING);
             }
-            if (g_Stage.data.song_paths[instr->value] != nullptr) {
-                Sound_PlayMusic(g_Stage.data.song_paths[instr->value]);
+            if (g_Stage->data.song_paths[instr->value] != nullptr) {
+                Sound_PlayMusic(g_Stage->data.song_paths[instr->value]);
             }
             break;
         case M_OP_NAMEPLATE: {
@@ -800,23 +800,23 @@ static void M_StartBanners(void)
     Anm_StartScript(&g_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
     g_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
     g_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
-    if (g_Stage.data.name != nullptr
+    if (g_Stage->data.name != nullptr
         && !Gui_TextImageReplaces(M_STAGE_NAME_SCRIPT)) {
         Result_Log(
             Anm_RenderTextCentered(
                 &g_Gui.banners.stage_name, 0xe0ffff, 0, "%s",
                 Translation_GetStageName(
-                    g_GameManager.run.stage, g_Stage.data.name)),
+                    g_GameManager.run.stage, g_Stage->data.name)),
             LOG_LEVEL_WARNING);
     }
-    if (g_Stage.data.song_names[0] != nullptr
+    if (g_Stage->data.song_names[0] != nullptr
         && !Gui_TextImageReplaces(M_SONG_NAME_SCRIPT)) {
         Result_Log(
             Anm_RenderTextRightAligned(
                 &g_Gui.banners.song_name, 0xe0ffff, 0,
                 g_Strings[STRING_SONG_NAME_FORMAT],
                 M_GetSongName(
-                    g_GameManager.run.stage, 0, g_Stage.data.song_names[0])),
+                    g_GameManager.run.stage, 0, g_Stage->data.song_names[0])),
             LOG_LEVEL_WARNING);
     }
     g_Gui.banners.song = 0;

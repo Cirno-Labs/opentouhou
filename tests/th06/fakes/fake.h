@@ -11,6 +11,7 @@
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/scene.h"
+#include "th06/stage.h"
 
 #include "core/math/vec.h"
 
@@ -172,6 +173,11 @@ typedef struct {
     int32_t shake_count;
 } FAKE_SCREEN_EFFECT;
 
+typedef struct {
+    // Shown as g_Stage.
+    STAGE state;
+} FAKE_STAGE;
+
 extern FAKE_ANM fake_Anm;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
@@ -182,3 +188,4 @@ extern FAKE_GUI fake_Gui;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_SCREEN_EFFECT fake_ScreenEffect;
+extern FAKE_STAGE fake_Stage;

@@ -174,8 +174,8 @@ static RESULT M_Added(void *const arg)
     if (!gm->mode.in_replay) {
         Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th6_00.rpy"));
     }
-    if (!gm->mode.in_demo && g_Stage.data.song_paths[0] != nullptr) {
-        Sound_PlayMusic(g_Stage.data.song_paths[0]);
+    if (!gm->mode.in_demo && g_Stage->data.song_paths[0] != nullptr) {
+        Sound_PlayMusic(g_Stage->data.song_paths[0]);
     }
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;

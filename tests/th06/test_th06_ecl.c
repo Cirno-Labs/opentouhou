@@ -144,7 +144,7 @@ static void M_Begin(const char *const case_name)
     memset(&g_Bullets, 0, sizeof(g_Bullets));
     memset(&g_Enemies, 0, sizeof(g_Enemies));
     memset(&g_Gui, 0, sizeof(g_Gui));
-    memset(&g_Stage, 0, sizeof(g_Stage));
+    memset(&fake_Stage, 0, sizeof(fake_Stage));
     M_ResetCalls();
     fake_Player = (FAKE_PLAYER) {};
     memset(&m_LargeSprite, 0, sizeof(m_LargeSprite));
@@ -1376,7 +1376,7 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     CHECK_EQ_INT(g_Enemies.spell_card.index, 9);
     CHECK_EQ_INT(g_Enemies.spell_card.bonus, 250000);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
-    CHECK_EQ_INT(g_Stage.spell_card.state, 1);
+    CHECK_EQ_INT(g_Stage->spell_card.state, 1);
     CHECK(m_Enemy.shots.rank_speed_low == -0.5f);
     CHECK(m_Enemy.shots.rank_speed_high == 0.5f);
     CHECK_EQ_INT(m_Enemy.shots.rank_columns_high, 0);
@@ -1426,7 +1426,7 @@ TEST(a_captured_spell_card_scores_its_bonus)
     g_Gui.boss.seconds = 25;
     g_GameManager.score.value = 1000;
     g_GameManager.run.character = 1;
-    g_Stage.spell_card.state = 2;
+    Stage_StartSpellCard();
     M_Frame();
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
     CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
@@ -1440,7 +1440,7 @@ TEST(a_captured_spell_card_scores_its_bonus)
     CHECK_EQ_INT(card->captures, 1);
     CHECK_EQ_INT(card->history[0], 2);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
-    CHECK_EQ_INT(g_Stage.spell_card.state, 0);
+    CHECK_EQ_INT(g_Stage->spell_card.state, 0);
     M_End();
 }
 
@@ -1465,10 +1465,10 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
     CHECK_EQ_INT(g_Enemies.spell_card.state, ENEMY_SPELL_NONE);
     M_InitEnemy(&m_Enemy, 0);
-    g_Stage.spell_card.state = 2;
+    Stage_StartSpellCard();
     M_Frame();
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 2);
-    CHECK_EQ_INT(g_Stage.spell_card.state, 0);
+    CHECK_EQ_INT(g_Stage->spell_card.state, 0);
     M_InitEnemy(&m_Enemy, 0);
     g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     g_Enemies.spell_card.capturable = true;
@@ -1694,7 +1694,7 @@ TEST(the_stage_and_the_boss_bar_follow_the_script)
     M_Load();
     g_GameManager.run.progress_frames = 100;
     M_Frame();
-    CHECK(g_Stage.script.resume);
+    CHECK(g_Stage->script.resume);
     CHECK_EQ_INT(g_Gui.boss.lives, 3);
     CHECK_EQ_INT(g_GameManager.run.progress_frames, 1900);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);

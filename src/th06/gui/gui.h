@@ -85,7 +85,7 @@ typedef struct {
     struct {
         ANM_VM stage_name;
         ANM_VM song_name;
-        int32_t song; // the song of g_Stage.data that song_name shows
+        int32_t song; // the song of g_Stage->data that song_name shows
         ANM_VM bomb_portrait;
         ANM_VM bomb_name;
         ANM_VM bomb_bar;

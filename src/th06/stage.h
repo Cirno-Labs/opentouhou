@@ -116,7 +116,7 @@ typedef struct {
     } spell_card;
 } STAGE;
 
-extern STAGE g_Stage;
+extern const STAGE *const g_Stage;
 
 // Adds the update element (priority 6) and the draw elements (priorities
 // 3 and 4). Adding loads the files of g_GameManager.run.stage. A data
@@ -126,3 +126,12 @@ RESULT Stage_Register(void);
 
 // Removes the three elements and releases the stage's files.
 void Stage_Remove(void);
+
+// Fades in the spell card background.
+void Stage_StartSpellCard(void);
+
+// Drops the spell card background.
+void Stage_EndSpellCard(void);
+
+// Passes the stage script's current wait.
+void Stage_Resume(void);
