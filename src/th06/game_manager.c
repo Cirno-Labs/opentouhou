@@ -119,7 +119,7 @@ static void M_NewGame(void)
 static RESULT M_Added(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!gm->mode.next_stage) {
         M_NewGame();
     } else {
         gm->score.shown = gm->score.value;
@@ -180,7 +180,7 @@ static RESULT M_Added(void *const arg)
     }
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!gm->mode.next_stage) {
         Saves_ResetFrames();
     }
     gm->mode.frozen = false;
@@ -230,6 +230,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (!gm->mode.in_continue_menu && gm->mode.paused == 0 && !gm->mode.in_demo
         && g_Buttons.pressed.menu) {
         gm->mode.paused = 1;
+        Scene_OpenChild();
         gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     }
     gm->mode.playing = !gm->mode.in_continue_menu && gm->mode.paused == 0;

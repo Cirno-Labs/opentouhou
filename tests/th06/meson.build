@@ -21,10 +21,11 @@ th06_tests = {
       'sources': [
         '../gfx_recorder.c',
         'fakes/anm.c',
+        'fakes/game_manager.c',
       ],
       'deps': [test_deps],
     },
-    'th06/screens/pause': {
+    'th06/scenes/pause': {
       'part': 'th06_pause',
       'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
@@ -33,16 +34,24 @@ th06_tests = {
     'th06/replay_format': {'deps': [test_deps]},
     'th06/game_manager_chain': {'deps': [test_deps]},
     'th06/saves': {'env': ['TEST_DIR']},
-    'th06/screens/scores': {
+    'th06/scenes/scores': {
       'part': 'th06_scores',
       'sources': th06_data + [
         'fakes/gui.c',
       ],
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
-    'th06/screens/title': {'part': 'th06_title', 'sources': th06_data, 'env': ['TEST_DIR']},
-    'th06/screens/ending': {'part': 'th06_ending', 'sources': th06_data, 'env': ['TEST_DIR']},
-    'th06/screens/music_room': {
+    'th06/scenes/title': {
+      'part': 'th06_title',
+      'sources': th06_data + ['fakes/game_manager.c'],
+      'env': ['TEST_DIR'],
+    },
+    'th06/scenes/ending': {
+      'part': 'th06_ending',
+      'sources': th06_data,
+      'env': ['TEST_DIR'],
+    },
+    'th06/scenes/music_room': {
       'part': 'th06_music_room',
       'sources': th06_data,
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],

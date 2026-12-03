@@ -54,14 +54,13 @@ static RESULT M_Register(const char event)
     return m_Fail == event ? FAIL("test setup failure") : OK;
 }
 
-SCENE Scene_GetRequested(void)
-{
-    return m_Scene;
-}
-
 void Scene_Request(const SCENE scene)
 {
     m_Scene = scene;
+}
+
+void Scene_OpenChild(void)
+{
 }
 
 RESULT Stage_Register(void)
@@ -215,6 +214,7 @@ static void M_Setup(void)
     g_GameManager.player.lives = 3;
     g_GameManager.player.bombs = 2;
     m_Scene = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     m_EventCount = 0;
     m_Events[0] = '\0';
     m_Fail = '\0';
@@ -305,7 +305,7 @@ TEST(next_stage_keeps_totals_and_score_before_final_reset)
     g_GameManager.stats.deaths = 2;
     g_GameManager.rank.sub = 88;
     GameManager_Remove();
-    m_Scene = SCENE_NEXT_STAGE;
+    g_GameManager.mode.next_stage = true;
     Random_SetSeed(4321);
     m_EventCount = 0;
     CHECK(Result_Ignore(GameManager_Register()));

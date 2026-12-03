@@ -47,9 +47,20 @@ typedef struct {
 } M_SCRIPT;
 
 static char *m_Directory;
+static SCENE m_Requested;
 static PATCH_STACK *m_Patches;
 static M_SCRIPT m_Scripts[M_MAX_SCRIPTS];
 static int32_t m_ScriptCount;
+
+// Keeps the scene the gui requests; no scene runs.
+void Scene_Request(const SCENE scene)
+{
+    m_Requested = scene;
+}
+
+void Scene_OpenChild(void)
+{
+}
 
 static void M_Instr(
     M_SCRIPT *const script, const uint16_t time, const uint8_t opcode,
@@ -269,6 +280,7 @@ static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
+    g_GameManager.mode.next_stage = false;
     m_ScriptCount = 0;
     MUST(Gui_Register());
     return Gui_RegisterDraw();
@@ -307,6 +319,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
+    g_GameManager.mode.next_stage = false;
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
@@ -367,7 +380,7 @@ TEST(the_next_stage_keeps_the_interface)
     M_Op(M_Script(), 0, 0);
     M_Setup("next_stage");
     Gui_ShowBonusPopup(1234);
-    Scene_Request(SCENE_NEXT_STAGE);
+    g_GameManager.mode.next_stage = true;
     Gui_Remove();
     Gui_RemoveDraw();
     CHECK(Anm_GetScript(0x613) != nullptr);
@@ -764,7 +777,7 @@ static SCENE M_NextScene(
     Gui_StartMsg(0);
     M_Run(1);
     CHECK(Gui_IsMsgRunning());
-    return Scene_GetRequested();
+    return m_Requested;
 }
 
 TEST(the_scene_instruction_picks_the_next_scene)
@@ -777,12 +790,12 @@ TEST(the_scene_instruction_picks_the_next_scene)
     CHECK_EQ_INT(M_NextScene(5, 1, false, false), SCENE_NEXT_STAGE);
     CHECK_EQ_INT(M_NextScene(5, 0, false, false), SCENE_ENDING);
     CHECK_EQ_INT(M_NextScene(6, 2, false, false), SCENE_ENDING);
-    CHECK_EQ_INT(M_NextScene(6, 2, false, true), SCENE_REPLAY_END);
-    CHECK_EQ_INT(M_NextScene(1, 1, true, false), SCENE_GAME_RESULT);
+    CHECK_EQ_INT(M_NextScene(6, 2, false, true), SCENE_TITLE_REPLAYS);
+    CHECK_EQ_INT(M_NextScene(1, 1, true, false), SCENE_SCORE_ENTRY);
     CHECK(!g_GameManager.mode.game_cleared);
-    CHECK_EQ_INT(M_NextScene(7, 4, false, false), SCENE_GAME_RESULT);
+    CHECK_EQ_INT(M_NextScene(7, 4, false, false), SCENE_SCORE_ENTRY);
     CHECK(g_GameManager.mode.game_cleared);
-    CHECK_EQ_INT(M_NextScene(7, 4, false, true), SCENE_REPLAY_END);
+    CHECK_EQ_INT(M_NextScene(7, 4, false, true), SCENE_TITLE_REPLAYS);
     CHECK(!g_GameManager.mode.game_cleared);
     M_Teardown();
 }
@@ -834,7 +847,7 @@ TEST(the_loading_screen_shows_once_it_stops)
     M_Run(5);
     CHECK(Gui_IsLoadingShown());
     // The next stage interrupts the loading screen.
-    Scene_Request(SCENE_NEXT_STAGE);
+    g_GameManager.mode.next_stage = true;
     Gui_Remove();
     Gui_RemoveDraw();
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -1401,6 +1414,7 @@ static void M_SetupTextImages(
     fake_Stage.state.data.song_names[0] = song;
     fake_Stage.state.data.song_names[1] = song;
     Scene_Request(SCENE_GAMEPLAY);
+    g_GameManager.mode.next_stage = false;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
 }
@@ -1937,6 +1951,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     g_GameManager.run.difficulty = 1;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
+    g_GameManager.mode.next_stage = false;
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));

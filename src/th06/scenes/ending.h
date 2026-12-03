@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th06/scene.h"
+
 #include "core/base/result.h"
 
 #include <stddef.h>
@@ -7,7 +9,7 @@
 
 // Runs the ending and the staff roll: the script shows text lines, pictures and
 // backgrounds, changes the music, scrolls and fades. When the script ends, the
-// ending removes itself and requests SCENE_GAME_RESULT. A script that runs past
+// ending removes itself and requests SCENE_SCORE_ENTRY. A script that runs past
 // its last byte ends there, where the original reads on.
 //
 // Since a clear of the same shot and difficulty was recorded before, or
@@ -43,11 +45,11 @@ typedef struct {
     bool whole_lines;
 } ENDING_SCRIPT;
 
-// Adds the ending at calc priority 3 and draw priority 1. Records the clear
-// of the shot and difficulty and loads the staff sprites and the script:
-// the bad ending of the character after Easy or a continue, else the good
-// ending of the shot. Reports failure when a file fails to load.
-RESULT Ending_Register(void);
+// Runs the ending at calc priority 3 and draw priority 1. Records the
+// clear of the shot and difficulty and loads the staff sprites and the
+// script: the bad ending of the character after Easy or a continue, else the
+// good ending of the shot. Reports failure when a file fails to load.
+extern const SCENE_STRATEGY g_SceneEnding;
 
 // Prepares a script over a copy of the size bytes of data, with whole
 // lines or with halves of 32 bytes.

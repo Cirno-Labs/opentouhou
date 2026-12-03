@@ -6,7 +6,6 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
-#include "th06/scene.h"
 #include "th06/sound.h"
 
 #include "core/base/assert.h"
@@ -738,7 +737,7 @@ static void M_SetHitbox(BULLET_SPRITES *const type, const int32_t script)
 
 static RESULT M_Added(void *const arg)
 {
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!g_GameManager.mode.next_stage) {
         MUST(Anm_Load(M_ANM_SLOT, "data/etama3.anm", M_FIRST_SPRITE));
         MUST(Anm_Load(M_ANM_SLOT_EX, "data/etama4.anm", M_FIRST_SPRITE_EX));
     }
@@ -762,7 +761,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!g_GameManager.mode.next_stage) {
         Anm_Free(M_ANM_SLOT);
         Anm_Free(M_ANM_SLOT_EX);
     }

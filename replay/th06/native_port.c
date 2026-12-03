@@ -4,7 +4,7 @@
 #include "th06/game.h"
 #include "th06/main.h"
 #include "th06/scene.h"
-#include "th06/screens/title.h"
+#include "th06/scenes/title.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"

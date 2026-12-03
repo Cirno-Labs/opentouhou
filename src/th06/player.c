@@ -1085,6 +1085,7 @@ static void M_UpdateDying(void)
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (g_GameManager.player.lives <= 0) {
         g_GameManager.mode.in_continue_menu = true;
+        Scene_OpenChild();
         return;
     }
     g_GameManager.player.lives--;
@@ -1229,7 +1230,7 @@ static RESULT M_Added(void *const arg)
     PLAYER *const player = &g_Player;
     const uint8_t character = g_GameManager.run.character;
     if (character < ARRAY_SIZE(paths)) {
-        if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+        if (!g_GameManager.mode.next_stage) {
             MUST(Anm_Load(M_ANM_SLOT, paths[character], M_FIRST_SPRITE));
         }
         Anm_StartScript(&player->vm, M_SCRIPT_STILL);
@@ -1271,7 +1272,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!g_GameManager.mode.next_stage) {
         Anm_Free(M_ANM_SLOT);
     }
 }

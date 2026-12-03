@@ -1,7 +1,13 @@
 #pragma once
 
 #include "core/base/result.h"
+#include "stg/chain.h"
 
+#include <stdint.h>
+
+// Names a scene, or a request that enters one. SCENE_NEXT_STAGE begins
+// gameplay again, and SCENE_TITLE_REPLAYS begins the title at its replay
+// menu.
 typedef enum {
     SCENE_NONE = -1,
     SCENE_BOOT = 0,
@@ -10,21 +16,37 @@ typedef enum {
     SCENE_NEXT_STAGE,
     SCENE_QUIT,
     SCENE_RESET,
-    SCENE_SCORES,
-    SCENE_GAME_RESULT,
-    SCENE_REPLAY_END,
+    SCENE_SCORE_BROWSE,
+    SCENE_SCORE_ENTRY,
+    SCENE_TITLE_REPLAYS,
     SCENE_MUSIC_ROOM,
     SCENE_ENDING,
+    SCENE_COUNT,
 } SCENE;
 
+// Runs one scene: begin as it starts, update and draw at the two
+// priorities when it has them, and end with the scene requested next.
+// update returns CHAIN_REMOVE to end the scene. child is the scene that
+// Scene_OpenChild opens over it.
+typedef struct SCENE_STRATEGY {
+    RESULT (*begin)(SCENE from);
+    CHAIN_STATUS (*update)(void);
+    void (*draw)(void);
+    void (*end)(SCENE to);
+    int16_t calc_priority;
+    int16_t draw_priority;
+    const struct SCENE_STRATEGY *child;
+} SCENE_STRATEGY;
+
 // Adds the element that runs first in every calc: it updates g_Buttons
-// from the tick's input, then sets up the requested scene.
+// from the tick's input, then switches to the scene requested, starting
+// with the title.
 RESULT Scene_Register(void);
 
-// Requests a switch at the start of the next calc.
+// Requests a scene, which the next calc switches to.
 void Scene_Request(SCENE scene);
-SCENE Scene_Get(void);
 
-// Returns the scene last requested. While a switch sets a scene up, this
-// is the scene being set up, and Scene_Get returns the scene before it.
-SCENE Scene_GetRequested(void);
+// Opens the child of the running scene at once, unless it is open.
+void Scene_OpenChild(void);
+
+SCENE Scene_Get(void);

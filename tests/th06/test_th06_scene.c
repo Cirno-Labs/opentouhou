@@ -88,15 +88,19 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
 }
 
-static bool M_TitleRuns(void)
+static int32_t M_CountCalcs(const int16_t priority)
 {
+    int32_t count = 0;
     for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
          elem = elem->next) {
-        if (elem->priority == 2) {
-            return true;
-        }
+        count += elem->priority == priority;
     }
-    return false;
+    return count;
+}
+
+static bool M_TitleRuns(void)
+{
+    return M_CountCalcs(2) != 0;
 }
 
 // Runs a tick within a frame, as the shell does.
@@ -128,6 +132,38 @@ TEST(title_goes_to_gameplay)
     M_Teardown();
 }
 
+TEST(a_switch_ends_the_scene_that_runs)
+{
+    M_Setup("leave_title");
+    M_Tick(&m_NoInput);
+    CHECK(M_TitleRuns());
+    Scene_Request(SCENE_GAMEPLAY);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK(!M_TitleRuns());
+    M_Teardown();
+}
+
+TEST(pause_runs_as_a_child_of_gameplay_after_ascii)
+{
+    M_Setup("pause");
+    M_Tick(&m_NoInput);
+    Scene_OpenChild();
+    CHECK_EQ_INT(M_CountCalcs(1), 1);
+    Scene_Request(SCENE_GAMEPLAY);
+    M_Tick(&m_NoInput);
+    g_GameManager.mode.paused = 1;
+    Scene_OpenChild();
+    Scene_OpenChild();
+    CHECK_EQ_INT(M_CountCalcs(1), 2);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK_EQ_INT(M_CountCalcs(1), 2);
+    g_GameManager.mode.paused = 0;
+    M_Tick(&m_NoInput);
+    CHECK_EQ_INT(M_CountCalcs(1), 1);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    M_Teardown();
+}
+
 TEST(gameplay_next_stage_reregisters)
 {
     M_Setup("next_stage");
@@ -142,18 +178,18 @@ TEST(gameplay_next_stage_reregisters)
     M_Teardown();
 }
 
-TEST(a_switch_to_the_next_stage_requests_it_until_it_is_set_up)
+TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
 {
     M_Setup("next_stage_request");
     M_Tick(&m_NoInput);
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(fake_GameManager.register_scene, SCENE_GAMEPLAY);
+    CHECK(!fake_GameManager.register_next_stage);
     Scene_Request(SCENE_NEXT_STAGE);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(fake_GameManager.remove_scene, SCENE_NEXT_STAGE);
-    CHECK_EQ_INT(fake_GameManager.register_scene, SCENE_NEXT_STAGE);
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_GAMEPLAY);
+    CHECK(fake_GameManager.remove_next_stage);
+    CHECK(fake_GameManager.register_next_stage);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     M_Teardown();
 }
 

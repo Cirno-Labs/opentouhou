@@ -8,7 +8,7 @@
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
-#include "th06/screens/title.h"
+#include "th06/scenes/title.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 #include "th06/strings.h"

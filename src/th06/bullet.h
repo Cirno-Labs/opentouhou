@@ -200,12 +200,12 @@ extern const BULLET_MANAGER *const g_Bullets;
 
 // Adds the update element (priority 11) and the draw element (priority
 // 9), and resets g_Bullets. Adding loads the bullet sprites, except in
-// SCENE_NEXT_STAGE, which keeps them. It then sets the bullet types up
+// a next stage, which keeps them. It then sets the bullet types up
 // from the sprites and removes every item.
 RESULT Bullet_Register(void);
 
 // Removes both elements. Releases the bullet sprites, except in
-// SCENE_NEXT_STAGE.
+// a next stage.
 void Bullet_Remove(void);
 
 // Fires the pattern of shooter into free bullets, aimed at the player in

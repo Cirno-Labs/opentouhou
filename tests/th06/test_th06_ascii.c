@@ -37,7 +37,6 @@ static void M_Setup(void)
     Ascii_EnableBackgroundCapture(false);
     fake_Anm = (FAKE_ANM) {};
     M_UseSprite(&(const ANM_SPRITE) { .slot = -1 });
-    Scene_Request(SCENE_NONE);
     m_LaterCalls = 0;
 }
 
@@ -48,7 +47,6 @@ static void M_Register(void)
 
 static CHAIN_STATUS M_AfterReplayDeath(void *const arg)
 {
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_REPLAY_END);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_GameManager.score.shown, 12345);
     m_LaterCalls++;
@@ -153,13 +151,8 @@ TEST(initialize_resets_contents_and_keeps_external_presentation_facts)
     Ascii_EnableBackgroundCapture(true);
     Ascii_AddString((VEC3) {}, "queued");
     Ascii_AddPopup((VEC3) {}, 45, 0);
-    g_GameManager.mode.paused = 1;
-    Chain_RunCalc();
-    g_GameManager.mode.paused = 0;
-    CHECK(g_AsciiText->pause_menu.state != 0);
     Ascii_Reset();
     CHECK_EQ_INT(g_AsciiText->string_count, 0);
-    CHECK_EQ_INT(g_AsciiText->pause_menu.state, 0);
     CHECK_EQ_INT(g_AsciiText->next_popup, 0);
     CHECK(!g_AsciiText->popups[0].active);
     CHECK(g_AsciiText->capture_background);
@@ -238,7 +231,7 @@ TEST(draw_keeps_string_layout_and_popup_position_state)
     CHECK(g_GameManager.camera.viewport.width == 640.0f);
 }
 
-TEST(replay_death_routes_before_later_gameplay_callbacks)
+TEST(pause_scene_routes_replay_death_before_later_gameplay_callbacks)
 {
     M_Setup();
     M_Register();
@@ -246,13 +239,18 @@ TEST(replay_death_routes_before_later_gameplay_callbacks)
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 12345;
     g_GameManager.score.shown = 9000;
+    CHECK(Result_Ignore(Scene_Register()));
+    Scene_Request(SCENE_GAMEPLAY);
+    Chain_RunCalc();
+    Scene_OpenChild();
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_REPLAY_END);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_GameManager.score.shown, 12345);
     CHECK_EQ_INT(m_LaterCalls, 1);
+    Chain_RunCalc();
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
 }
 
 TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
