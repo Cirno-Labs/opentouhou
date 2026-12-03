@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/data.h"
+#include "tests/th04/fakes/dialogue.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/fakes/music_room.h"
@@ -29,6 +30,7 @@ static void M_VSync(void *const context)
 static void M_Reset(void)
 {
     FakeGameplay_Reset();
+    FakeDialogue_Reset();
     FakeOpening_Reset();
     FakeSelection_Reset();
     FakeScores_Reset();
@@ -411,5 +413,74 @@ TEST(gameplay_load_failure_releases_preloaded_owners)
     CHECK(!FakeOpening_IsActive());
     CHECK(!FakeGameplay_IsActive());
     g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(dialogue_returns_to_the_same_main_call_and_shared_input)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    FakeSelection_Complete(false);
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(FakeDialogue_IsActive());
+    const GAMEPLAY_EVENT requests[] = {
+        GAMEPLAY_DIALOGUE_BEFORE_BOSS,
+        GAMEPLAY_DIALOGUE_AFTER_BOSS,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(requests); i++) {
+        FakeGameplay_Request(requests[i]);
+        CHECK(g_GameDesc.tick(&sample));
+        CHECK(FakeDialogue_IsShowing());
+        CHECK_EQ_INT(FakeDialogue_GetStarts(), i + 1);
+        CHECK_EQ_INT(FakeDialogue_GetStage(), STAGE_ONE);
+        CHECK_EQ_INT(FakeDialogue_GetCharacter(), CHARACTER_MARISA);
+        const WAIT_CLOCK before = FakeGameplay_GetClock();
+        CHECK(g_GameDesc.tick(&sample));
+        CHECK(FakeGameplay_GetClock().edges > before.edges);
+        CHECK_EQ_INT(FakeGameplay_GetDialogueResumes(), i);
+        FakeDialogue_Complete(
+            (INPUT_FRAME) { .actions = GAME_KEY_BOMB, .focus = true });
+        CHECK(g_GameDesc.tick(&sample));
+        CHECK(!FakeDialogue_IsShowing());
+        CHECK_EQ_INT(FakeGameplay_GetDialogueResumes(), i + 1);
+        CHECK_EQ_INT(FakeGameplay_GetDialogueInput().actions, GAME_KEY_BOMB);
+        CHECK(FakeGameplay_GetDialogueInput().focus);
+        CHECK(FakeGameplay_IsActive());
+    }
+    FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(!FakeDialogue_IsActive());
+    CHECK(!FakeGameplay_IsActive());
+    CHECK(FakeOpening_IsActive());
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(dialogue_failure_unwinds_before_main_and_font_owners)
+{
+    M_Reset();
+    FakeDialogue_FailLoad(true);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!FakeFonts_IsLoaded());
+    g_GameDesc.shutdown();
+    FakeDialogue_FailLoad(false);
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    FakeSelection_Complete(false);
+    CHECK(g_GameDesc.tick(&sample));
+    FakeGameplay_Request(GAMEPLAY_DIALOGUE_BEFORE_BOSS);
+    FakeDialogue_FailUpdate(true);
+    CHECK(!g_GameDesc.tick(&sample));
+    CHECK(FakeDialogue_IsActive());
+    CHECK(FakeGameplay_IsActive());
+    g_GameDesc.shutdown();
+    CHECK(!FakeDialogue_IsActive());
+    CHECK(!FakeGameplay_IsActive());
+    CHECK(!FakeFonts_IsLoaded());
     NullShell_CloseFiles();
 }

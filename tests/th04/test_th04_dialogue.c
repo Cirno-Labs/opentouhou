@@ -1,0 +1,548 @@
+#include "tests/test.h"
+#include "tests/test_allocator.h"
+#include "th04/audio.h"
+#include "th04/display/palette.h"
+#include "th04/display/text.h"
+#include "th04/display/video.h"
+#include "th04/gameplay.h"
+#include "th04/random.h"
+#include "th04/screens/dialogue.h"
+
+#include "core/base/cp932.h"
+#include "core/base/string.h"
+#include "core/text/font_registry.h"
+
+static uint8_t m_Bytes[65536];
+static const char *m_OverrideName;
+static const char *m_OverrideText;
+static const char *m_SecondName;
+static const char *m_SecondText;
+static const char *m_Missing;
+static bool m_BadPortrait;
+static TEXT_FONT m_Font;
+static VFS *m_Files;
+static TEST_ALLOCATOR m_Memory;
+static DIALOGUE_ASSETS m_Assets;
+static WAIT_CLOCK m_Clock;
+static INPUT_FRAME m_Input;
+static PATTERN_IMAGE m_Patterns[256];
+static uint16_t m_PatternCount;
+static unsigned m_Clears;
+static unsigned m_Appends;
+static AUDIO m_Audio;
+
+const AUDIO *const g_Audio = &m_Audio;
+
+static int16_t m_Effects[16];
+static size_t m_EffectCount;
+static unsigned m_Resets;
+static unsigned m_Updates;
+static unsigned m_MusicLoads;
+static unsigned m_MusicStarts;
+static unsigned m_MusicStops;
+
+void Gameplay_ClearStagePatterns(void)
+{
+    memset(m_Patterns + 128, 0, sizeof(m_Patterns) / 2);
+    m_PatternCount = 128;
+    m_Clears++;
+}
+
+RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
+{
+    FAIL_IF(bank->count > 256 - m_PatternCount, "Authored pattern capacity");
+    for (uint16_t image = 0; image < bank->count; image++) {
+        m_Patterns[m_PatternCount++] = (PATTERN_IMAGE) { bank, image };
+    }
+    if (bank->has_palette) {
+        Palette_Import(bank->palette);
+    }
+    m_Appends++;
+    return OK;
+}
+
+const PATTERN_IMAGE *Gameplay_GetPatterns(void)
+{
+    return m_Patterns;
+}
+
+RESULT Audio_LoadSong(const char *const base)
+{
+    CHECK_EQ_STR(base, "ST00B");
+    m_MusicLoads++;
+    return OK;
+}
+
+void Audio_StartSong(void)
+{
+    m_MusicStarts++;
+}
+
+void Audio_StopSong(void)
+{
+    m_MusicStops++;
+}
+
+void Audio_ResetEffects(void)
+{
+    m_Resets++;
+}
+
+void Audio_PlayEffect(const int16_t id)
+{
+    CHECK(m_EffectCount < ARRAY_SIZE(m_Effects));
+    m_Effects[m_EffectCount++] = id;
+}
+
+void Audio_UpdateEffects(void)
+{
+    m_Updates++;
+}
+
+static void M_Word(const size_t offset, const uint16_t value)
+{
+    m_Bytes[offset] = (uint8_t)value;
+    m_Bytes[offset + 1] = (uint8_t)(value >> 8);
+}
+
+static bool M_Contains(const VFS_SOURCE *source, const char *const path)
+{
+    return Str_StartsWith(path, "main/")
+        && (m_Missing == nullptr || !Str_EqualIgnoreCase(path + 5, m_Missing));
+}
+
+static RESULT M_Open(
+    VFS_SOURCE *source, const char *const path, VFS_MODE mode,
+    READER *const out)
+{
+    memset(m_Bytes, 0, sizeof(m_Bytes));
+    const char *const name = path + 5;
+    size_t size;
+    if (Str_EndsWith(name, ".txt")) {
+        const char *const text = m_OverrideName != nullptr
+                && Str_EqualIgnoreCase(name, m_OverrideName)
+            ? m_OverrideText
+            : m_SecondName != nullptr
+                && Str_EqualIgnoreCase(name, m_SecondName) //
+            ? m_SecondText
+            : "\\#\\#\\#";
+        char *encoded;
+        MUST(Cp932_Encode(text, strlen(text), &encoded));
+        size = strlen(encoded);
+        CHECK(size < sizeof(m_Bytes));
+        memcpy(m_Bytes, encoded, size);
+        Mem_Free(encoded);
+    } else if (
+        Str_EndsWith(name, ".bft")
+        || Str_EqualIgnoreCase(name, "ｱｲｳｴｵｶｷｸｹｺｻｼ")) {
+        memcpy(m_Bytes, "BFNT\x1a", 5);
+        m_Bytes[5] = 0x83;
+        M_Word(8, 16);
+        M_Word(10, 16);
+        memset(m_Bytes + 32, 51, 48);
+        memset(m_Bytes + 80, 0x55, 128);
+        size = 208;
+    } else {
+        CHECK(Str_EndsWith(name, ".cd2"));
+        uint8_t bank = 0;
+        uint8_t count = 4;
+        if (Str_StartsWith(name, "kao")) {
+            bank = (uint8_t)(name[3] - '0');
+            count = bank == 0 ? 6 : bank == 1 ? 5 : bank == 2 ? 3 : 4;
+        } else {
+            bank = (uint8_t)(name[3] - '0' + 4);
+            count = name[3] == '5' //
+                ? 2
+                : name[3] == '6' || name[3] == '8' //
+                    ? 1
+                    : name[3] == '7' //
+                        ? 3
+                        : 4;
+        }
+        M_Word(0, 2048);
+        M_Word(2, 128);
+        M_Word(
+            4,
+            m_BadPortrait && Str_EqualIgnoreCase(name, "BSS8.CD2") ? 127 : 128);
+        M_Word(8, 4);
+        m_Bytes[10] = count;
+        m_Bytes[11] = 1;
+        for (uint8_t image = 0; image < count; image++) {
+            const uint8_t color = (bank + image + 1) & 15;
+            const size_t start = 16 + (size_t)image * 2048 * 5;
+            memset(m_Bytes + start, 255, 2048);
+            for (uint8_t plane = 0; plane < 4; plane++) {
+                memset(
+                    m_Bytes + start + (plane + 1) * 2048,
+                    (color & (1 << plane)) != 0 ? 255 : 0, 2048);
+            }
+        }
+        size = 16 + (size_t)count * 2048 * 5;
+    }
+    Reader_OpenBuffer(out, m_Bytes, size, path);
+    return OK;
+}
+
+static void M_Close(VFS_SOURCE *source)
+{
+}
+
+static const VFS_SOURCE_FUNCS m_Functions = {
+    .contains = M_Contains,
+    .open = M_Open,
+    .close = M_Close,
+};
+
+static VFS_SOURCE m_Source = {
+    .name = "authored dialogue assets",
+    .funcs = &m_Functions,
+};
+
+static void M_Init(void)
+{
+    m_OverrideName = m_OverrideText = m_SecondName = m_SecondText = nullptr;
+    m_Missing = nullptr;
+    m_BadPortrait = false;
+    memset(&m_Input, 0, sizeof(m_Input));
+    memset(m_Patterns, 0, sizeof(m_Patterns));
+    memset(&m_Audio, 0, sizeof(m_Audio));
+    m_PatternCount = 128;
+    m_Clears = m_Appends = 0;
+    m_EffectCount = 0;
+    m_Resets = m_Updates = 0;
+    m_MusicLoads = m_MusicStarts = m_MusicStops = 0;
+    FontRegistry_Reset(false);
+    uint8_t *const rom = Mem_AllocZ(288768);
+    FontRegistry_AddFile("FONT.ROM", "authored dialogue font", rom, 288768);
+    Mem_Free(rom);
+    CHECK(Result_Ignore(Fonts_Load(&m_Font)));
+    m_Files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(m_Files, "", &m_Source, 0);
+    TestAllocator_Init(&m_Memory);
+    Video_Init(&g_HeapAllocator);
+    Text_InitRam();
+    Text_SetFont(&m_Font, nullptr);
+    Wait_Init(&m_Clock);
+    Wait_Begin(&m_Clock, 0);
+    Palette_Init();
+}
+
+static void M_Free(void)
+{
+    Dialogue_End();
+    memset(m_Patterns, 0, sizeof(m_Patterns));
+    Dialogue_Free(&m_Assets, &m_Memory.allocator);
+    CHECK_EQ_INT(m_Memory.live_blocks, 0);
+    CHECK_EQ_INT(m_Memory.size_errors, 0);
+    Text_ShutdownRam();
+    Video_Shutdown();
+    Fonts_Free(&m_Font);
+    Vfs_Destroy(m_Files);
+    FontRegistry_Reset(false);
+}
+
+static void M_Load(void)
+{
+    CHECK(Result_Log(
+        Dialogue_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
+        LOG_LEVEL_ERROR));
+    Dialogue_Begin(&m_Assets, &m_Clock, &m_Input);
+}
+
+static bool M_Step(const INPUT_SAMPLE *const sample, const bool edge)
+{
+    if (edge) {
+        Wait_VSync(&m_Clock);
+    }
+    bool complete = false;
+    CHECK(Result_Log(Dialogue_Update(sample, &complete), LOG_LEVEL_ERROR));
+    return complete;
+}
+
+static void M_Finish(void)
+{
+    const INPUT_SAMPLE released = {};
+    for (size_t edge = 0; edge < 2000; edge++) {
+        if (M_Step(&released, true)) {
+            return;
+        }
+    }
+    CHECK(false);
+}
+
+TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
+{
+    M_Init();
+    Palette_SetToneQuiet(37);
+    const PALETTE_STATE palette = *g_Palette;
+    Random_Seed(777);
+    Random_Fill();
+    const RANDOM_STATE random = *g_Random;
+    for (size_t variant = 0; variant < 5; variant++) {
+        m_Missing = variant == 1 //
+            ? "_DM16.TXT"
+            : variant == 2 //
+                ? "AUTH.BFT"
+                : nullptr;
+        m_BadPortrait = variant == 3;
+        m_OverrideName = variant == 2 //
+            ? "_DM00.TXT"
+            : variant == 4 //
+                ? "_DM14B.TXT"
+                : nullptr;
+        m_OverrideText = variant == 2 ? "\\l,AUTH.BFT \\#\\#" : "0あ";
+        const RESULT result =
+            Dialogue_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets);
+        if (variant == 0) {
+            CHECK(Result_Log(result, LOG_LEVEL_ERROR));
+            for (size_t character = 0; character < CHARACTER_COUNT;
+                 character++) {
+                for (size_t stage = 0; stage < 7; stage++) {
+                    CHECK(m_Assets.stage[character][stage] != nullptr);
+                }
+                CHECK(m_Assets.bad[character] != nullptr);
+            }
+        } else {
+            CHECK(!Result_Ignore(result));
+            const DIALOGUE_ASSETS empty = {};
+            CHECK_EQ_INT(memcmp(&empty, &m_Assets, sizeof(empty)), 0);
+        }
+        CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
+        CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
+        CHECK_EQ_INT(m_EffectCount, 0);
+        Dialogue_Free(&m_Assets, &m_Memory.allocator);
+        Dialogue_Free(&m_Assets, &m_Memory.allocator);
+        CHECK_EQ_INT(m_Memory.live_blocks, 0);
+        CHECK_EQ_INT(m_Memory.size_errors, 0);
+    }
+    M_Free();
+}
+
+TEST(dialogue_text_skip_still_requires_paired_release_and_press)
+{
+    for (uint8_t front = 0; front < 2; front++) {
+        M_Init();
+        m_OverrideName = "_DM00.TXT";
+        m_OverrideText = "0\\=0あ\\$\\#1\\=1い\\$\\#";
+        M_Load();
+        for (uint8_t page = 0; page < 2; page++) {
+            Video_AccessPage(page);
+            for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+                Video_WritePixel(i, 0, i < VIDEO_VISIBLE_SIZE ? page + 2 : 5);
+            }
+        }
+        Video_ShowPage(front);
+        const INPUT_SAMPLE held = { .shot = true };
+        const INPUT_SAMPLE released = {};
+        for (size_t scene = 0; scene < 2; scene++) {
+            Dialogue_Start(m_Assets.stage[0][0]);
+            CHECK(!M_Step(&held, false));
+            for (size_t i = 0; i < 37; i++) {
+                CHECK(!M_Step(&held, true));
+            }
+            CHECK_EQ_INT(
+                g_Text->codes[scene == 0 ? 20 : 12][scene == 0 ? 20 : 6],
+                scene == 0 ? 0x2204 : 0x2404);
+            CHECK_EQ_INT(
+                g_Video->pages[front]
+                              [(scene == 0 ? 240 : 112) * 640
+                               + (scene == 0 ? 32 : 288)],
+                scene == 0 ? 1 : 6);
+            CHECK(!M_Step(&released, true));
+            CHECK(!M_Step(&released, true));
+            CHECK(!M_Step(&held, true));
+            CHECK(M_Step(&released, true));
+            CHECK(M_Step(&released, false));
+            CHECK_EQ_INT(g_Video->drawing_page, front ^ 1);
+            CHECK_EQ_INT(g_Video->visible_page, front);
+        }
+        CHECK_EQ_INT(g_Video->pages[0][0], 2);
+        CHECK_EQ_INT(g_Video->pages[1][0], 3);
+        CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 5);
+        CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE], 5);
+        M_Free();
+    }
+}
+
+TEST(dialogue_replacement_discards_only_the_script_cursor)
+{
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "0\\t37\\e\\#\\#\\#";
+    m_SecondName = "_DM01.TXT";
+    m_SecondText = "\\e\\ga9\\k2\\#\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Finish();
+    CHECK_EQ_INT(m_EffectCount, 1);
+    CHECK_EQ_INT(m_Effects[0], 100);
+    CHECK_EQ_INT(g_Palette->tone, 37);
+    Dialogue_Start(m_Assets.stage[0][1]);
+    const INPUT_SAMPLE released = {};
+    CHECK(!M_Step(&released, false));
+    for (size_t i = 0; i < 36; i++) {
+        CHECK(!M_Step(&released, true));
+    }
+    CHECK_EQ_INT(m_EffectCount, 2);
+    CHECK_EQ_INT(m_Effects[1], 100);
+    CHECK_EQ_INT(g_Text->codes[20][20], 0x0956);
+    M_Finish();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Finish();
+    CHECK_EQ_INT(m_EffectCount, 3);
+    CHECK_EQ_INT(m_Effects[2], 100);
+    CHECK_EQ_INT(m_Resets, 3);
+    CHECK_EQ_INT(m_Updates, 3);
+    M_Free();
+}
+
+TEST(dialogue_extra_portraits_follow_the_three_real_exits)
+{
+    M_Init();
+    m_OverrideName = "_DM06.TXT";
+    m_OverrideText = "1\\=0\\k2\\#\\#1\\=2\\k2\\#\\#1\\=0\\k2\\#\\#";
+    M_Load();
+    const INPUT_SAMPLE released = {};
+    const uint8_t colors[] = { 11, 14, 13 };
+    for (size_t scene = 0; scene < 3; scene++) {
+        Dialogue_Start(m_Assets.stage[0][STAGE_EXTRA]);
+        CHECK(!M_Step(&released, false));
+        for (size_t i = 0; i < 37; i++) {
+            CHECK(!M_Step(&released, true));
+        }
+        CHECK_EQ_INT(g_Video->pages[0][112 * 640 + 288], colors[scene]);
+        M_Finish();
+    }
+    M_Free();
+}
+
+TEST(dialogue_portrait_alias_uses_the_absolute_slot_and_current_side)
+{
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "0\\=6\\k2\\#\\#\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    const INPUT_SAMPLE released = {};
+    CHECK(!M_Step(&released, false));
+    for (size_t edge = 0; edge < 37; edge++) {
+        CHECK(!M_Step(&released, true));
+    }
+    CHECK_EQ_INT(g_Video->pages[0][240 * 640 + 32], 5);
+    M_Finish();
+    M_Free();
+}
+
+TEST(dialogue_bad_script_replacement_retains_freed_boss_bindings)
+{
+    M_Init();
+    m_OverrideName = "_DM04.TXT";
+    m_OverrideText = "1\\d\\#\\#\\#";
+    m_SecondName = "_DM04B.TXT";
+    m_SecondText = "\\=0\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][STAGE_FIVE]);
+    M_Finish();
+    Dialogue_Start(m_Assets.bad[0]);
+    const INPUT_SAMPLE released = {};
+    CHECK(!M_Step(&released, false));
+    for (size_t edge = 0; edge < 36; edge++) {
+        CHECK(!M_Step(&released, true));
+    }
+    Wait_VSync(&m_Clock);
+    bool complete = true;
+    CHECK(!Result_Ignore(Dialogue_Update(&released, &complete)));
+    CHECK(!complete);
+    M_Free();
+}
+
+TEST(dialogue_fade_completion_does_not_reuse_an_old_counter_wait)
+{
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "\\fi1\\ga1\\k2\\#\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    const INPUT_SAMPLE released = {};
+    CHECK(!M_Step(&released, false));
+    for (size_t edge = 0; edge < 36; edge++) {
+        CHECK(!M_Step(&released, true));
+    }
+    m_Clock.count1 = 65520;
+    for (size_t edge = 0; edge < 18; edge++) {
+        CHECK(!M_Step(&released, true));
+    }
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    CHECK_EQ_INT(g_Text->codes[0][0], 0x0156);
+    M_Finish();
+    M_Free();
+}
+
+TEST(dialogue_resource_name_can_use_twelve_single_byte_katakana)
+{
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "\\c\\l,ｱｲｳｴｵｶｷｸｹｺｻｼ \\#\\#\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Finish();
+    CHECK_EQ_INT(m_Appends, 1);
+    CHECK(m_Patterns[128].bank != nullptr);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 51);
+    CHECK_EQ_INT(g_Video->palette[0].red, 0);
+    M_Free();
+}
+
+TEST(dialogue_force_effect_narrows_after_reset_and_keeps_rejected_reset)
+{
+    M_Init();
+    m_Audio.effects = EFFECTS_FM;
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "\\e256\\e257\\e272\\e255\\e511\\e767\\e999\\#\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    const INPUT_SAMPLE released = {};
+    CHECK(!M_Step(&released, false));
+    for (size_t edge = 0; edge < 35; edge++) {
+        CHECK(!M_Step(&released, true));
+    }
+    Wait_VSync(&m_Clock);
+    bool complete = true;
+    CHECK(!Result_Ignore(Dialogue_Update(&released, &complete)));
+    CHECK(!complete);
+    CHECK_EQ_INT(m_Resets, 7);
+    CHECK_EQ_INT(m_EffectCount, 3);
+    CHECK_EQ_INT(m_Effects[0], 0);
+    CHECK_EQ_INT(m_Effects[1], 1);
+    CHECK_EQ_INT(m_Effects[2], 16);
+    CHECK_EQ_INT(m_Updates, 6);
+    M_Free();
+}
+
+TEST(dialogue_commands_keep_raw_palette_roll_and_service_order)
+{
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText =
+        "\\c\\l,絵.BFT \\b40,399,128\\T33\\fi0\\wo0\\g0\\e1"
+        "\\m,ST00B \\m$\\m*\\Z\\#\\#\\#";
+    M_Load();
+    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Finish();
+    CHECK_EQ_INT(m_Clears, 1);
+    CHECK_EQ_INT(m_Appends, 1);
+    CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 40], 5);
+    CHECK_EQ_INT(g_Video->pages[0][40], 5);
+    CHECK_EQ_INT(g_Video->pages[0][14 * 640 + 40], 5);
+    CHECK_EQ_INT(g_Video->pages[0][15 * 640 + 40], 0);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 0);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 51);
+    CHECK_EQ_INT(g_Palette->tone, 200);
+    CHECK_EQ_INT(g_Video->scroll, 0);
+    CHECK_EQ_INT(m_EffectCount, 1);
+    CHECK_EQ_INT(m_Effects[0], 1);
+    CHECK_EQ_INT(m_MusicLoads, 1);
+    CHECK_EQ_INT(m_MusicStarts, 2);
+    CHECK_EQ_INT(m_MusicStops, 1);
+    M_Free();
+}

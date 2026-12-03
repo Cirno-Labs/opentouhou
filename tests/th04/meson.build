@@ -13,6 +13,7 @@ test(
     'fakes/music_room.c',
     'fakes/audio_output.c',
     'fakes/gameplay.c',
+    'fakes/dialogue.c',
     shell_null_files,
     implicit_include_directories: false,
     link_with: [test_lib, th04_main_lib, th04_lib],
@@ -64,6 +65,7 @@ foreach name : [
   'scores',
   'music_room',
   'pause',
+  'dialogue',
 ]
   test(
     'th04/' + name,

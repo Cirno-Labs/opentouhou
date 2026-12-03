@@ -105,6 +105,16 @@ void Gameplay_ResumeGameOver(void);
 // activation immediately replaces it. Bomb background calls consume no pass.
 void Gameplay_ResumeDialogue(void);
 
+// Changes the shared stage bindings at suspended scene points. Clear retains
+// the common first 128 images. Append retains its quiet palette import and
+// reports invalid geometry or capacity before changing bindings.
+void Gameplay_ClearStagePatterns(void);
+RESULT Gameplay_AppendPatterns(const PATTERN_BANK *bank);
+
+// Borrows the stable read-only 256-slot MAIN table until End. Script-loaded
+// banks must remain alive until Gameplay_End, including after Dialogue_End.
+const PATTERN_IMAGE *Gameplay_GetPatterns(void);
+
 // Drops all actor and source borrows before assets/font/arena release.
 // Ends owned MAIN Audio/Saves/Score state without changing Session's
 // program or ending the resident audio driver. Discards pending score delta.
