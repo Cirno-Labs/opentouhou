@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/config.h"
+#include "core/vfs.h"
 
 typedef struct {
     int32_t rank;
@@ -9,6 +10,7 @@ typedef struct {
     int32_t bgm;
     int32_t sound_effects;
     bool turbo;
+    bool setup_complete;
 } SETTINGS;
 
 extern SETTINGS g_Settings;
@@ -19,3 +21,9 @@ void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.
 void Settings_Save(INI *ini);
+
+// Imports MIKO.CFG only while native config.ini is absent. Keeps rank FF as
+// pending setup with typed rank 1. Missing, short or invalid records use the
+// original factory options and request setup. Ignores DOS process metadata
+// and trailing bytes. I/O failure leaves settings unchanged. Writes no files.
+RESULT Settings_ImportOriginal(VFS *original_files, const VFS *user_files);
