@@ -188,7 +188,7 @@ static uint32_t M_PointColor(const ITEM *const item)
 
 static int32_t M_NextExtendItems(const int32_t extends)
 {
-    if (g_GameManager.run.difficulty < 4) {
+    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
         if (extends < 3) {
             return extends * 75 + 50;
         }
@@ -368,7 +368,8 @@ static void M_Collect(
 static bool M_IsPulled(const ITEM *const item)
 {
     const bool above_line =
-        (M_Power() >= M_FULL_POWER || g_GameManager.run.difficulty >= 4)
+        (M_Power() >= M_FULL_POWER
+         || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA)
         && g_Player.pos.y < g_Player.shot_type.item_line;
     return item->state == ITEM_HOMING || above_line
         || g_Player.border_state == PLAYER_BORDER_RUNNING;

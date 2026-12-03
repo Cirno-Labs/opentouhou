@@ -352,7 +352,8 @@ static void M_ClearScripts(M_ENDING *const ending)
 static bool M_AnyClear(void)
 {
     for (int32_t shot = 0; shot < 4; shot++) {
-        for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
+        for (int32_t difficulty = 0; difficulty < DIFFICULTY_EXTRA;
+             difficulty++) {
             const CLEAR_RECORD *const clear =
                 &g_GameManager.records.clears[shot];
             if (clear->without_continues[difficulty] == M_CLEAR
@@ -674,13 +675,17 @@ static CHAIN_STATUS M_Draw(void *const arg)
 static const char *M_ScriptPath(void)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
-    if (gm->run.difficulty == 0 || gm->stats.continues_used != 0) {
-        return gm->run.character == 0 ? "data/end00b.end" : "data/end10b.end";
+    if (gm->run.difficulty == DIFFICULTY_EASY
+        || gm->stats.continues_used != 0) {
+        return gm->run.character == CHARACTER_REIMU ? "data/end00b.end"
+                                                    : "data/end10b.end";
     }
-    if (gm->run.character == 0) {
-        return gm->run.shot_type == 0 ? "data/end00.end" : "data/end01.end";
+    if (gm->run.character == CHARACTER_REIMU) {
+        return gm->run.shot_type == SHOT_TYPE_A ? "data/end00.end"
+                                                : "data/end01.end";
     }
-    return gm->run.shot_type == 0 ? "data/end10.end" : "data/end11.end";
+    return gm->run.shot_type == SHOT_TYPE_A ? "data/end10.end"
+                                            : "data/end11.end";
 }
 
 static RESULT M_Added(void *const arg)

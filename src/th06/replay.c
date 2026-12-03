@@ -97,7 +97,8 @@ static RESULT M_Read(READER *const reader, REPLAY_FILE *const file)
     file->difficulty = Reader_ReadU8(reader);
     FAIL_IF(file->shot > 3, "invalid replay shot %u", file->shot);
     FAIL_IF(
-        file->difficulty > 4, "invalid replay difficulty %u", file->difficulty);
+        file->difficulty > DIFFICULTY_EXTRA, "invalid replay difficulty %u",
+        file->difficulty);
     Reader_Skip(reader, 8);
     Reader_ReadBytes(reader, file->date, 8);
     file->date[8] = '\0';
@@ -243,14 +244,14 @@ static RESULT M_Write(
 static REPLAY_STAGE *M_Stage(const M_REPLAY *const replay)
 {
     const int32_t stage = g_GameManager.run.stage;
-    ASSERT(stage >= 1 && stage <= 7);
+    ASSERT(stage >= STAGE_1 && stage <= STAGE_EXTRA);
     return replay->file->stages[stage];
 }
 
 static bool M_IsReady(const M_REPLAY *const replay)
 {
-    return replay->file != nullptr && g_GameManager.run.stage >= 1
-        && g_GameManager.run.stage <= 7 && M_Stage(replay) != nullptr;
+    return replay->file != nullptr && g_GameManager.run.stage >= STAGE_1
+        && g_GameManager.run.stage <= STAGE_EXTRA && M_Stage(replay) != nullptr;
 }
 
 static void M_EnsureFrames(M_REPLAY *const replay, const int32_t count)
@@ -572,7 +573,8 @@ void Replay_EndStage(void)
 {
     M_REPLAY *const replay = m_Replay;
     if (replay == nullptr || replay->file == nullptr
-        || g_GameManager.run.stage < 1 || g_GameManager.run.stage > 7
+        || g_GameManager.run.stage < STAGE_1
+        || g_GameManager.run.stage > STAGE_EXTRA
         || M_Stage(replay) == nullptr) {
         return;
     }
@@ -595,7 +597,8 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
             writer == nullptr || info == nullptr,
             "replay save information is missing");
         FAIL_IF(
-            g_GameManager.run.stage < 1 || g_GameManager.run.stage > 7,
+            g_GameManager.run.stage < STAGE_1
+                || g_GameManager.run.stage > STAGE_EXTRA,
             "no replay stage %d", g_GameManager.run.stage);
         FAIL_IF(
             replay->file == nullptr || M_Stage(replay) == nullptr,

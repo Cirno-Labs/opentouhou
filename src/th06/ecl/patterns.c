@@ -169,7 +169,7 @@ static void M_GetShotTypeValues(ENEMY *const enemy, const int32_t *const arg)
 {
     const uint8_t character = g_GameManager.run.character;
     const uint8_t shot_type = g_GameManager.run.shot_type;
-    ASSERT(character < 2 && shot_type < 2);
+    ASSERT(character < CHARACTER_COUNT && shot_type < SHOT_TYPE_COUNT);
     const int32_t *const values = m_ShotTypeValues[character][shot_type];
     enemy->script.state.int_vars[1] = values[0];
     enemy->script.state.int_vars[2] = values[1];
@@ -213,7 +213,7 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
     if (mode < 2) {
         Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
         g_GameManager.mode.frozen = (int8_t)mode != 0;
-    } else if (g_GameManager.run.difficulty <= 1) {
+    } else if (g_GameManager.run.difficulty <= DIFFICULTY_NORMAL) {
         M_SendOff(14, 2.3561945f, MATH_QUARTER_PI);
     } else {
         M_SendOff(52, MATH_TWO_PI, 0.0f);
@@ -231,7 +231,8 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
         BULLET_SHOOTER shooter = {};
         shooter.type = 8;
         shooter.aim = BULLET_AIM_FAN_AT_PLAYER;
-        shooter.columns = g_GameManager.run.difficulty <= 1 ? 1 : 3;
+        shooter.columns =
+            g_GameManager.run.difficulty <= DIFFICULTY_NORMAL ? 1 : 3;
         shooter.rows = 1;
         shooter.angle2 = 0.5235988f;
         shooter.flags = 0;
@@ -258,7 +259,8 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
             perp.y = -old.x * s + old.y * c;
             shooter.pos = Vec3_Add(Vec3_Add(enemy->move.pos, perp), offset);
             shooter.speed1 = 2.0f;
-            if ((count & 1) != 0 && g_GameManager.run.difficulty <= 1) {
+            if ((count & 1) != 0
+                && g_GameManager.run.difficulty <= DIFFICULTY_NORMAL) {
                 shooter.angle1 = angle;
             }
             shooter.color = 3;
@@ -350,7 +352,8 @@ static void M_TwoRingShots(ENEMY *const enemy, const int32_t *const arg)
                 shooter.pos = at[i];
                 shooter.type = 1;
                 if (mode == 0) {
-                    const bool easy = g_GameManager.run.difficulty <= 1;
+                    const bool easy =
+                        g_GameManager.run.difficulty <= DIFFICULTY_NORMAL;
                     shooter.color = easy ? 2 : 8;
                     shooter.angle1 = angle;
                     shooter.speed1 = 0.0f;

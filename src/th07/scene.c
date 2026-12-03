@@ -57,7 +57,7 @@ static CHAIN_STATUS M_FromGameplay(void)
     case SCENE_RETRY:
         GameManager_Remove();
         if (!g_GameManager.mode.in_practice
-            && g_GameManager.run.difficulty < 4) {
+            && g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
             g_GameManager.run.stage = 0;
         } else {
             g_GameManager.run.stage--;

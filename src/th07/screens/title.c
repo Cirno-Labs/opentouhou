@@ -408,7 +408,7 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
     case 1:
         if (GameManager_IsAnyExtraUnlocked()) {
             gm->mode.in_practice = false;
-            menu->cursor = g_Settings.difficulty == 5;
+            menu->cursor = g_Settings.difficulty == DIFFICULTY_PHANTASM;
             M_OpenSelect(menu, M_STATE_EXTRA_DIFFICULTY);
             return CHAIN_CONTINUE;
         }
@@ -978,7 +978,7 @@ static void M_SkipLocked(
 static void M_ShowCharacter(
     M_MENU *const menu, const int32_t character, const bool visible)
 {
-    if (character >= 3) {
+    if (character >= CHARACTER_COUNT) {
         return;
     }
     const int32_t indices[] = {
@@ -992,7 +992,7 @@ static void M_ShowCharacter(
 
 static void M_ShowCharacters(M_MENU *const menu, const bool visible)
 {
-    for (int32_t character = 0; character < 3; character++) {
+    for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
         M_ShowCharacter(menu, character, visible);
     }
 }
@@ -1001,7 +1001,7 @@ static void M_ShowCharacters(M_MENU *const menu, const bool visible)
 // also makes the others transparent.
 static void M_ChooseCharacter(M_MENU *const menu, const bool clear)
 {
-    for (int32_t character = 0; character < 3; character++) {
+    for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
         const int32_t indices[] = {
             0x47 + character * 3,
             0x50 + character,
@@ -1020,7 +1020,7 @@ static void M_ChooseCharacter(M_MENU *const menu, const bool clear)
 static void M_MarkDifficulty(M_MENU *const menu)
 {
     const int32_t difficulty = g_Settings.difficulty;
-    if (difficulty < 4) {
+    if (difficulty < DIFFICULTY_EXTRA) {
         menu->sprites[difficulty + 0x43].pending_interrupt = 9;
     } else if (!GameManager_IsAnyPhantasmUnlocked()) {
         menu->sprites[0xa1].pending_interrupt = 9;
@@ -1197,7 +1197,7 @@ static CHAIN_STATUS M_UpdateCharacter(M_MENU *const menu)
 static void M_ShowShots(M_MENU *const menu)
 {
     const int32_t character = g_GameManager.run.character;
-    if (character < 3) {
+    if (character < CHARACTER_COUNT) {
         M_ShowCharacter(menu, character, true);
         menu->sprites[0x50 + character].visible = false;
         menu->sprites[0x53 + character].visible = false;
@@ -1223,7 +1223,7 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
             menu->cursor = gm->run.shot_type;
             M_SkipLocked(menu, 2, M_ShotOpen);
             M_ShowShots(menu);
-            if (gm->run.character < 3) {
+            if (gm->run.character < CHARACTER_COUNT) {
                 M_HighlightShot(menu);
             }
             menu->state_frames = 0;
@@ -1241,7 +1241,7 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
     case M_SUB_MENU:
         if (M_MoveCursor(menu, 2) != 0) {
             M_SkipLocked(menu, 2, M_ShotOpen);
-            if (gm->run.character < 3) {
+            if (gm->run.character < CHARACTER_COUNT) {
                 M_HighlightShot(menu);
             }
         }
@@ -1250,8 +1250,9 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
             Sound_Queue(SOUND_OK);
             if (!gm->mode.in_practice) {
                 gm->run.difficulty = g_Settings.difficulty;
-                gm->run.stage =
-                    gm->run.difficulty < 4 ? 0 : gm->run.difficulty + 2;
+                gm->run.stage = gm->run.difficulty < DIFFICULTY_EXTRA
+                    ? 0
+                    : gm->run.difficulty + 2;
                 M_StartPlay();
                 return CHAIN_REMOVE;
             }
@@ -1659,7 +1660,8 @@ static void M_DrawReplays(const M_MENU *const menu)
                     chosen ? COLOR_ARGB(0x60, 0xff, 0xff, 0xff)
                            : COLOR_ARGB(0x60, 0x80, 0x80, 0x80));
             }
-            const char *const name = i < 6 || summary->difficulty <= 4
+            const char *const name =
+                i < 6 || summary->difficulty <= DIFFICULTY_EXTRA
                 ? m_StageNames[i]
                 : m_StageNames[7];
             const VEC3 pos = menu->sprites[0x97 + i].pos;
@@ -1749,7 +1751,7 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
     case SCENE_GAME_RESULT:
-        menu->cursor = gm->run.difficulty >= 4;
+        menu->cursor = gm->run.difficulty >= DIFFICULTY_EXTRA;
         break;
     case SCENE_SCORES:
         menu->cursor = 4;
@@ -1788,7 +1790,7 @@ static RESULT M_Added(void *const arg)
     GAME_MANAGER *const gm = &g_GameManager;
     g_GameSpeed = 1.0f;
     if (gm->mode.in_replay) {
-        gm->run.character = 0;
+        gm->run.character = CHARACTER_REIMU;
         gm->run.shot_index = 0;
     }
     if (gm->mode.in_demo) {
@@ -1869,7 +1871,7 @@ RESULT Title_SetUpReplay(
     gm->run.character = summary->shot / 2;
     gm->run.shot_type = summary->shot % 2;
     gm->run.shot_index = summary->shot;
-    gm->run.stage = gm->run.difficulty >= 5 ? 7 : stage;
+    gm->run.stage = gm->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage;
     Scene_Request(SCENE_GAMEPLAY);
     gm->mode.replay_speed = (uint8_t)playback;
     Sound_StopMusic();

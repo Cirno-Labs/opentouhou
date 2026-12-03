@@ -171,7 +171,7 @@ static int32_t M_PracticeStages(void)
     const int32_t cleared = g_GameManager.records.clears[M_Shot()]
                                 .with_continues[g_GameManager.run.difficulty];
     int32_t stages = cleared > 6 ? 6 : cleared;
-    if (g_GameManager.run.difficulty == 0 && stages == 6) {
+    if (g_GameManager.run.difficulty == DIFFICULTY_EASY && stages == 6) {
         stages = 5;
     }
     return stages;
@@ -504,11 +504,11 @@ static void M_StartSelect(M_MENU *const menu, const bool practice)
 {
     M_OpenScreen(menu, M_STATE_OPEN_SELECT);
     g_GameManager.mode.in_practice = practice;
-    if (g_GameManager.run.difficulty >= 4) {
-        g_GameManager.run.difficulty = 1;
+    if (g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
+        g_GameManager.run.difficulty = DIFFICULTY_NORMAL;
     }
-    if (g_Settings.difficulty >= 4) {
-        g_Settings.difficulty = 1;
+    if (g_Settings.difficulty >= DIFFICULTY_EXTRA) {
+        g_Settings.difficulty = DIFFICULTY_NORMAL;
     }
 }
 
@@ -536,7 +536,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
             if (GameManager_IsAnyExtraUnlocked()) {
                 M_OpenScreen(menu, M_STATE_OPEN_SELECT);
                 g_GameManager.mode.in_practice = false;
-                g_GameManager.run.difficulty = 4;
+                g_GameManager.run.difficulty = DIFFICULTY_EXTRA;
             } else {
                 Sound_Queue(SOUND_CANCEL);
             }
@@ -596,7 +596,7 @@ static void M_StartDemo(void)
     gm->mode.demo_frames = 0;
     memcpy(gm->mode.replay_path, TITLE_DEMO_PATH, sizeof(TITLE_DEMO_PATH));
     gm->run.stage = 3;
-    gm->run.difficulty = 3;
+    gm->run.difficulty = DIFFICULTY_LUNATIC;
     Scene_Request(SCENE_GAMEPLAY);
 }
 
@@ -709,7 +709,7 @@ static void M_UpdateOptions(M_MENU *const menu)
         g_Settings.bombs = 3;
         g_Settings.music = SETTINGS_MUSIC_WAVE;
         g_Settings.sound = true;
-        g_Settings.difficulty = 1;
+        g_Settings.difficulty = DIFFICULTY_NORMAL;
         Sound_PlayMusic(M_TITLE_MUSIC);
         break;
     case 8:
@@ -806,7 +806,7 @@ static void M_ClearOtherPair(
 
 static void M_OpenDifficulty(M_MENU *const menu)
 {
-    if (g_GameManager.run.difficulty < 4) {
+    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
         M_Interrupt(menu, 6);
         menu->cursor = g_Settings.difficulty;
     } else {
@@ -819,7 +819,7 @@ static void M_UpdateDifficulty(M_MENU *const menu)
 {
     GAME_MANAGER *const gm = &g_GameManager;
     ANM_VM *const entries = &menu->sprites[0x51];
-    if (gm->run.difficulty < 4) {
+    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
         M_MoveCursor(menu, 4);
         for (int32_t i = 0; i < 4; i++) {
             if (i != menu->cursor) {
@@ -844,7 +844,7 @@ static void M_UpdateDifficulty(M_MENU *const menu)
         menu->state_frames = 0;
         M_Interrupt(menu, 4);
         Sound_Queue(SOUND_CANCEL);
-        if (gm->run.difficulty < 4) {
+        if (gm->run.difficulty < DIFFICULTY_EXTRA) {
             g_Settings.difficulty = menu->cursor;
             menu->cursor = gm->mode.in_practice ? 2 : 0;
         } else {
@@ -859,13 +859,13 @@ static void M_UpdateDifficulty(M_MENU *const menu)
     menu->state_frames = 0;
     M_Interrupt(menu, 7);
     Sound_Queue(SOUND_OK);
-    if (gm->run.difficulty < 4) {
+    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
         menu->sprites[menu->cursor + 0x51].pending_interrupt = 8;
         gm->run.difficulty = menu->cursor;
         menu->cursor = gm->run.character;
     } else {
         menu->sprites[0x55].pending_interrupt = 8;
-        gm->run.difficulty = 4;
+        gm->run.difficulty = DIFFICULTY_EXTRA;
         menu->cursor = GameManager_IsExtraUnlocked(gm->run.character, 0)
                 || GameManager_IsExtraUnlocked(gm->run.character, 1)
             ? gm->run.character
@@ -877,7 +877,7 @@ static void M_UpdateDifficulty(M_MENU *const menu)
 
 static bool M_CharacterLocked(const int32_t character)
 {
-    return g_GameManager.run.difficulty == 4
+    return g_GameManager.run.difficulty == DIFFICULTY_EXTRA
         && !GameManager_IsExtraUnlocked(character, 0)
         && !GameManager_IsExtraUnlocked(character, 1);
 }
@@ -937,7 +937,7 @@ static void M_UpdateCharacter(M_MENU *const menu)
     M_ClearOtherPair(menu, 0x56, menu->cursor);
     M_ClearOtherPair(menu, 0x5c, menu->cursor);
     gm->run.character = (uint8_t)menu->cursor;
-    if (gm->run.difficulty < 4
+    if (gm->run.difficulty < DIFFICULTY_EXTRA
         || GameManager_IsExtraUnlocked(gm->run.character, gm->run.shot_type)) {
         menu->cursor = gm->run.shot_type;
     } else {
@@ -953,7 +953,7 @@ static void M_StartGame(void)
     GAME_MANAGER *const gm = &g_GameManager;
     gm->player.lives = (int8_t)g_Settings.lives;
     gm->player.bombs = (int8_t)g_Settings.bombs;
-    if (gm->run.difficulty == 4 || gm->mode.in_practice) {
+    if (gm->run.difficulty == DIFFICULTY_EXTRA || gm->mode.in_practice) {
         gm->player.lives = 2;
         gm->player.bombs = 3;
     }
@@ -975,7 +975,7 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
 {
     GAME_MANAGER *const gm = &g_GameManager;
     M_MoveCursor(menu, 2);
-    if (gm->run.difficulty == 4
+    if (gm->run.difficulty == DIFFICULTY_EXTRA
         && !GameManager_IsExtraUnlocked(gm->run.character, menu->cursor)) {
         menu->cursor = 1 - menu->cursor;
     }
@@ -1014,7 +1014,7 @@ static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
     }
     gm->run.shot_type = (uint8_t)menu->cursor;
     if (!gm->mode.in_practice) {
-        gm->run.stage = gm->run.difficulty < 4 ? 0 : 6;
+        gm->run.stage = gm->run.difficulty < DIFFICULTY_EXTRA ? 0 : 6;
         M_StartGame();
         return CHAIN_REMOVE;
     }
@@ -1423,7 +1423,7 @@ static RESULT M_Added(void *const arg)
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
     case SCENE_GAME_RESULT:
-        menu->cursor = gm->run.difficulty == 4 ? 1 : 0;
+        menu->cursor = gm->run.difficulty == DIFFICULTY_EXTRA ? 1 : 0;
         break;
     case SCENE_SCORES:
         menu->cursor = 4;

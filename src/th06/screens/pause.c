@@ -365,7 +365,7 @@ void Pause_UpdateContinueMenu(PAUSE_MENU *const menu)
         return;
     }
     if (g_GameManager.stats.continues_used >= 3
-        || g_GameManager.run.difficulty >= 4) {
+        || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
         g_GameManager.mode.in_continue_menu = false;
         Scene_Request(SCENE_GAME_RESULT);
         g_GameManager.score.shown = g_GameManager.score.value;
