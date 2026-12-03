@@ -1,5 +1,6 @@
 #include "th06/screen_effect.h"
 
+#include "th06/anm.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/time.h"

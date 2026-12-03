@@ -6,7 +6,6 @@
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/anm/private.h"
 #include "th06/files.h"
 #include "th06/strings.h"
 #include "th06/time.h"
@@ -690,7 +689,7 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     vm.color_op = true;
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     Anm_Draw(&vm, &draw);
     Anm_DrawNoRound(&vm, &draw);
     vm.rotation.z = 0.5f;
@@ -798,7 +797,7 @@ TEST(presentation_identity_survives_motion_and_breaks_at_discontinuities)
     vm.uv_scale_x = 0.125f;
     vm.uv_scale_y = 0.125f;
     const uint32_t generation = vm.presentation_generation;
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
     draw.part = 7;
     Gfx_BeginTick((GFX_COLOR) {});
@@ -862,6 +861,7 @@ static int32_t M_FirstTextPixel(const IMAGE *const image, const int32_t row)
 
 TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
 {
+    GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
     CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
@@ -876,7 +876,7 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
     CHECK(IS_OK(Anm_RenderText(&vm, 0x001122ee, UINT32_MAX, "%s", "東")));
     CHECK(vm.shown);
-    const IMAGE *const image = AnmTexture_GetImage(100);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t left = M_FirstTextPixel(image, 16);
     CHECK(left >= 0 && left < 8);
     CHECK_EQ_INT(M_FirstTextPixel(image, 0), -1);
@@ -890,19 +890,25 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
     CHECK(colored);
     CHECK(IS_OK(
         Anm_RenderTextRightAligned(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
-    const int32_t right = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t right =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(right - left >= 112 && right - left <= 114);
     CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
-    const int32_t center = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t center =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(center - left >= 56 && center - left <= 58);
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", " ")));
-    CHECK_EQ_INT(M_FirstTextPixel(AnmTexture_GetImage(100), 16), -1);
+    CHECK_EQ_INT(
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
+        -1);
     Anm_ReleaseTexture(100);
     Anm_ShutdownText();
+    GfxRecorder_Stop();
 }
 
 TEST(text_rows_lay_out_markup)
 {
+    GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
     CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
@@ -916,19 +922,25 @@ TEST(text_rows_lay_out_markup)
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
-    const int32_t left = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t left =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "<s$東>")));
-    CHECK_EQ_INT(M_FirstTextPixel(AnmTexture_GetImage(100), 16), -1);
+    CHECK_EQ_INT(
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
+        -1);
     CHECK(
         IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "<r$東$東東>")));
-    const int32_t right = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t right =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(right - left >= 14 && right - left <= 16);
     Anm_ReleaseTexture(100);
     Anm_ShutdownText();
+    GfxRecorder_Stop();
 }
 
 TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
 {
+    GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
     CHECK(IS_OK(Anm_CreateTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
@@ -945,27 +957,35 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     ANM_VM vm = { .sprite_data = &moved, .font_width = 15 };
     moved.x0 = 192.0f - 2 * 16 / 2;
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
-    const int32_t right = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t right =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     moved.x0 = 192.0f / 2 - 2 * 16 / 4;
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
-    const int32_t center = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t center =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     vm.sprite_data = &sprite;
     CHECK(IS_OK(
         Anm_RenderTextRightAligned(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
-    const int32_t plain = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t plain =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(plain, right);
     CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
-    CHECK_EQ_INT(M_FirstTextPixel(AnmTexture_GetImage(100), 16), center);
+    CHECK_EQ_INT(
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
+        center);
     float width;
     CHECK(IS_OK(Anm_MeasureText("<l$Ab>", 15, &width)));
     moved.x0 = (float)(int32_t)(192.0f - width);
     vm.sprite_data = &moved;
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "<l$Ab>")));
-    const int32_t markup = M_FirstTextPixel(AnmTexture_GetImage(100), 16);
+    const int32_t markup =
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     vm.sprite_data = &sprite;
     CHECK(IS_OK(
         Anm_RenderTextRightAligned(&vm, 0xffffff, UINT32_MAX, "%s", "<l$Ab>")));
-    CHECK_EQ_INT(M_FirstTextPixel(AnmTexture_GetImage(100), 16), markup);
+    CHECK_EQ_INT(
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
+        markup);
     CHECK(IS_OK(Anm_MeasureText("Ab", 15, &width)));
     CHECK(width == 15.0f);
     CHECK(IS_OK(Anm_MeasureText("<c$東$東東>", 15, &width)));
@@ -974,6 +994,7 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     Anm_ShutdownText();
     CHECK(IS_OK(Anm_MeasureText("Ab", 15, &width)));
     CHECK(width == 0.0f);
+    GfxRecorder_Stop();
 }
 
 // Draws a 384 x 16 sprite of a 512 x 512 texture in 3D and returns the
@@ -1002,7 +1023,7 @@ static VEC2 M_Draw3DSize(void)
     vm.shown = true;
     vm.uv_scale_x = 384.0f / 512.0f;
     vm.uv_scale_y = 16.0f / 512.0f;
-    ANM_DRAW draw = Anm_ScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view = (GFX_VIEW) {
         .view = Mat4_Identity(),
         .projection = Mat4_Identity(),
@@ -1050,12 +1071,13 @@ TEST(base_tsa_world_sprites_take_their_size_in_pixels)
 
 static void M_CheckTextSurfaceGradient(void)
 {
+    GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
     CHECK(IS_OK(Anm_CreateTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_RenderTextToTextureIndex(
         100, 0, 16, 256, 15, 0xffffff, UINT32_MAX, " ")));
-    const IMAGE *const image = AnmTexture_GetImage(100);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const uint8_t *const top = image->pixels + (size_t)16 * 256 * 4;
     const uint8_t *const bottom = image->pixels + (size_t)31 * 256 * 4;
     CHECK(top[0] > bottom[0]);
@@ -1087,6 +1109,7 @@ static void M_CheckTextSurfaceGradient(void)
     CHECK(blue);
     Anm_ReleaseTexture(100);
     Anm_ShutdownText();
+    GfxRecorder_Stop();
 }
 
 TEST(text_shades_glyphs_and_transparent_rgb_before_scaling)
@@ -1113,6 +1136,7 @@ TEST(base_tsa_keeps_the_gdi_text_gradient)
 
 TEST(text_takes_the_font_of_the_family)
 {
+    GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText("IPAPGothic")));
     Anm_ShutdownText();
@@ -1128,9 +1152,12 @@ TEST(text_takes_the_font_of_the_family)
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
-    CHECK(M_FirstTextPixel(AnmTexture_GetImage(100), 16) >= 0);
+    CHECK(
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16)
+        >= 0);
     Anm_ReleaseTexture(100);
     Anm_ShutdownText();
+    GfxRecorder_Stop();
 }
 
 TEST(headless_text_sets_shown_without_a_font_or_texture)
@@ -1143,11 +1170,13 @@ TEST(headless_text_sets_shown_without_a_font_or_texture)
 
 TEST(texture_updates_keep_the_loaded_color_depth)
 {
+    GfxRecorder_Start();
     CHECK(IS_OK(Anm_CreateTexture(100, 2, 2, ANM_TEXTURE_A4R4G4B4)));
     IMAGE image = Image_Create(1, 1, &g_HeapAllocator);
     memcpy(image.pixels, (uint8_t[]) { 128, 33, 245, 128 }, 4);
     CHECK(IS_OK(Anm_UpdateTexture(100, (GFX_RECT) { 1, 1, 1, 1 }, &image)));
-    const uint8_t *const pixel = AnmTexture_GetImage(100)->pixels + 12;
+    const uint8_t *const pixel =
+        GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels + 12;
     CHECK_EQ_INT(pixel[0], 136);
     CHECK_EQ_INT(pixel[1], 34);
     CHECK_EQ_INT(pixel[2], 238);
@@ -1155,6 +1184,7 @@ TEST(texture_updates_keep_the_loaded_color_depth)
     CHECK_EQ_INT(image.pixels[0], 128);
     Image_Free(&image);
     Anm_ReleaseTexture(100);
+    GfxRecorder_Stop();
 }
 
 static void M_PutWord(uint8_t *const out, const uint32_t value)
@@ -1225,12 +1255,14 @@ static int32_t M_LoadMaskedAlpha(
     CHECK(Result_Log(
         Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
         LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
     M_Setup(directory);
     Files_SetPatches(stack);
     CHECK(Result_Log(Anm_Load(3, "masked.anm", 0), LOG_LEVEL_ERROR));
-    const IMAGE *const image = AnmTexture_GetImage(3);
-    const int32_t alpha = image->pixels != nullptr ? image->pixels[3] : -1;
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(3));
+    const int32_t alpha = image != nullptr ? image->pixels[3] : -1;
     M_Teardown(directory);
+    GfxRecorder_Stop();
     Patch_CloseStack(stack);
     Mem_Free(patches);
     return alpha;
@@ -1253,6 +1285,7 @@ TEST(a_patch_mask_gives_the_patch_image_alpha)
 
 TEST(a_patch_keeps_black_pixels_with_partial_alpha)
 {
+    GfxRecorder_Start();
     char *const directory = TestDir_Prepare("patch_black_alpha");
     Th06Data_WriteArchives(directory, -1);
     M_WritePng(directory, "img.png", 0, 0, 255);
@@ -1269,14 +1302,15 @@ TEST(a_patch_keeps_black_pixels_with_partial_alpha)
     M_Setup(directory);
     CHECK(IS_OK(Anm_LoadTexture(
         100, "img.png", ANM_TEXTURE_A4R4G4B4, COLOR_ARGB(255, 0, 0, 0))));
-    CHECK_EQ_INT(AnmTexture_GetImage(100)->pixels[3], 0);
+    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3], 0);
     Files_SetPatches(stack);
     CHECK(IS_OK(Anm_LoadTexture(
         100, "img.png", ANM_TEXTURE_A4R4G4B4, COLOR_ARGB(255, 0, 0, 0))));
-    CHECK_EQ_INT(AnmTexture_GetImage(100)->pixels[3], 153);
+    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3], 153);
     M_Teardown(directory);
     Patch_CloseStack(stack);
     Mem_Free(patches);
+    GfxRecorder_Stop();
 }
 
 TEST(title_initialization_runs_commands_without_advancing_animation)
@@ -1327,6 +1361,7 @@ TEST(title_initialization_runs_commands_without_advancing_animation)
 
 TEST(text_without_a_font_draws_nothing)
 {
+    GfxRecorder_Start();
     FontRegistry_Reset(false);
     CHECK(IS_OK(Anm_InitText(nullptr)));
     CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
@@ -1341,7 +1376,10 @@ TEST(text_without_a_font_draws_nothing)
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
     CHECK(vm.shown);
-    CHECK(M_FirstTextPixel(AnmTexture_GetImage(100), 16) < 0);
+    CHECK(
+        M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16)
+        < 0);
     Anm_ReleaseTexture(100);
     Anm_ShutdownText();
+    GfxRecorder_Stop();
 }

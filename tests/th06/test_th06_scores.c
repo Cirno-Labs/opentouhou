@@ -7,7 +7,6 @@
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/anm/private.h"
 #include "th06/ascii.h"
 #include "th06/files.h"
 #include "th06/game.h"
@@ -618,7 +617,7 @@ static void M_TeardownText(void)
 // Returns the leftmost column of text row row that text drew into, or -1.
 static int32_t M_LeftmostDrawn(const int32_t row)
 {
-    const IMAGE *const image = AnmTexture_GetImage(0);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(0));
     int32_t leftmost = -1;
     for (int32_t y = row * 16; y < row * 16 + 16; y++) {
         for (int32_t x = 0; x < image->width; x++) {

@@ -6,7 +6,6 @@
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/anm/private.h"
 #include "th06/ascii.h"
 #include "th06/files.h"
 #include "th06/game.h"
@@ -1306,6 +1305,7 @@ static void M_SetupTextImages(
 {
     static char name[] = "Stage";
     static char song[] = "Song";
+    GfxRecorder_Start();
     M_WriteData(case_name);
     const int32_t front_ids[] = { 0x13, 0x14 };
     const int16_t front_ends[] = { M_APPEAR_FRAMES, M_LEAVE_FRAMES };
@@ -1372,13 +1372,14 @@ static void M_TeardownTextImages(void)
     Anm_ShutdownText();
     Translation_Shutdown();
     M_Teardown();
+    GfxRecorder_Stop();
 }
 
 // Returns whether the texture of slot holds no pixel that text drew: every
 // pixel is the red of M_WriteTextImage.
 static bool M_TextureIsUntouched(const int32_t slot)
 {
-    const IMAGE *const image = AnmTexture_GetImage(slot);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(slot));
     for (int64_t i = 0; i < (int64_t)image->width * image->height; i++) {
         const uint8_t *const pixel = &image->pixels[i * 4];
         if (pixel[0] != 255 || pixel[1] != 0 || pixel[3] != 255) {
@@ -1391,7 +1392,7 @@ static bool M_TextureIsUntouched(const int32_t slot)
 // Returns whether the row of text.anm's texture at y holds a drawn pixel.
 static bool M_TextRowIsDrawn(const int32_t y)
 {
-    const IMAGE *const image = AnmTexture_GetImage(0);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(0));
     for (int64_t i = (int64_t)y * image->width;
          i < (int64_t)(y + 16) * image->width; i++) {
         if (image->pixels[i * 4 + 3] != 0) {
@@ -1501,18 +1502,14 @@ TEST(base_tsa_stage_logo_takes_precedence_over_the_stage_title)
     const ANM_SPRITE *const title = Anm_GetSpriteEntry(0x700);
     CHECK(title->height == 48.0f && title->y0 == 48.0f);
     CHECK(g_Gui.banners.stage_name.shown);
-    GfxRecorder_Start();
     Chain_RunDraw();
     const int32_t with_logo = g_AsciiText.string_count;
-    GfxRecorder_Stop();
     M_TeardownTextImages();
     m_ScriptCount = 0;
     M_SetupTextImages("text_images_title", 2, true, M_IMAGE_STAGE_TITLE);
     CHECK(Anm_GetSpriteEntry(0x700)->height == 16.0f);
-    GfxRecorder_Start();
     Chain_RunDraw();
     CHECK_EQ_INT(g_AsciiText.string_count, with_logo + 1);
-    GfxRecorder_Stop();
     M_TeardownTextImages();
 }
 

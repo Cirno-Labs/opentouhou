@@ -1,6 +1,5 @@
 #include "th06/anm/texture.h"
 
-#include "th06/anm/private.h"
 #include "th06/files.h"
 
 #include "core/base/assert.h"
@@ -170,13 +169,7 @@ RESULT Anm_UpdateTexture(
     return result;
 }
 
-const IMAGE *AnmTexture_GetImage(const int32_t slot)
-{
-    ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
-    return &m_Textures[slot].image;
-}
-
-RESULT AnmTexture_LoadSlot(READER *const reader, const int32_t slot)
+RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
 {
     Reader_Seek(reader, 12);
     const int32_t width = Reader_ReadI32(reader);

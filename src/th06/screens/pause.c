@@ -1,5 +1,6 @@
 #include "th06/screens/pause.h"
 
+#include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
@@ -247,11 +248,11 @@ void Pause_DrawPauseMenu(PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.paused != 0) {
         M_SetViewport();
-        ANM_DRAW draw = Anm_ScreenDraw();
+        ANM_DRAW draw = Anm_GetScreenDraw();
         draw.interpolate = true;
         draw.part = PAUSE_SPRITE_COUNT;
-        draw.view =
-            Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        draw.view = Anm_GetScreenView(
+            g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
         if (g_AsciiText.capture_background && menu->state != M_PAUSE_OPEN) {
             ANM_VM background = menu->background;
             background.z_write_off = true;
@@ -409,11 +410,11 @@ void Pause_DrawContinueMenu(PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.in_continue_menu) {
         M_SetViewport();
-        ANM_DRAW draw = Anm_ScreenDraw();
+        ANM_DRAW draw = Anm_GetScreenDraw();
         draw.interpolate = true;
         draw.part = PAUSE_SPRITE_COUNT;
-        draw.view =
-            Anm_ScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        draw.view = Anm_GetScreenView(
+            g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
         if (g_AsciiText.capture_background
             && (menu->state != M_CONTINUE_OPEN || menu->state_frames > 2)) {
             Anm_DrawUnrotated(&menu->background, &draw);

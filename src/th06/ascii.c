@@ -1,5 +1,6 @@
 #include "th06/ascii.h"
 
+#include "th06/anm.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/settings.h"
@@ -109,8 +110,8 @@ static void M_DrawStrings(void)
                     Anm_SetSprite(&text->glyph, *c + 0x61);
                     text->glyph.color = COLOR_WHITE;
                 }
-                ANM_DRAW draw = Anm_ScreenDraw();
-                draw.view = Anm_ScreenView(
+                ANM_DRAW draw = Anm_GetScreenDraw();
+                draw.view = Anm_GetScreenView(
                     g_GameManager.camera.viewport,
                     clipped ? ANM_VIEW_PLAY_AREA : ANM_VIEW_HUD);
                 Anm_DrawUnrotated(&text->glyph, &draw);

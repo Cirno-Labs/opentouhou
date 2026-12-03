@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/th06/fakes/fake.h"
+#include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"

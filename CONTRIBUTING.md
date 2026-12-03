@@ -98,6 +98,10 @@ Rules:
   public API. Everything else is `static` in the `.c` file.
 - Split a module into a directory only when it passes about 1500
   lines.
+- A module split into a directory keeps one public header named after
+  it (`gui.h`) and one prefix; the headers inside the directory are for
+  its own files only. A directory of separate modules (`screens/`,
+  `bosses/`) has no umbrella header.
 - Each module uses one prefix: its own name. `background.h` exports
   `Background_*`, not `BackgroundScroll_*`.
 - Do not write the same module twice for different bosses, effects

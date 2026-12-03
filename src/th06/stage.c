@@ -1,5 +1,6 @@
 #include "th06/stage.h"
 
+#include "th06/anm.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
@@ -506,7 +507,7 @@ static void M_DrawLayer(const int32_t layer)
                 vm->scale_x = (right.x - origin.x) / width;
                 vm->scale_y = vm->scale_x;
                 vm->pos = origin;
-                ANM_DRAW screen = Anm_ScreenDraw();
+                ANM_DRAW screen = Anm_GetScreenDraw();
                 screen.interpolate = true;
                 screen.part = draw.part;
                 Anm_DrawNoRound(vm, &screen);

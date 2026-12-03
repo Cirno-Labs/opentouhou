@@ -1,5 +1,6 @@
 #include "th06/anm/text.h"
 
+#include "th06/anm/anm.h"
 #include "th06/anm/texture.h"
 
 #include "core/base/cp932.h"

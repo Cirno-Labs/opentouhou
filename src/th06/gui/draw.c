@@ -1,3 +1,4 @@
+#include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
 #include "th06/gui/private.h"
@@ -31,8 +32,8 @@ static GFX_COLOR M_DrawColor(const uint32_t color)
 
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
 {
-    ANM_DRAW draw = Anm_ScreenDraw();
-    draw.view = Anm_ScreenView(g_GameManager.camera.viewport, view);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.view = Anm_GetScreenView(g_GameManager.camera.viewport, view);
     draw.depth_test = GFX_DEPTH_ALWAYS;
     return draw;
 }

@@ -1,5 +1,6 @@
 #include "th06/gui.h"
 
+#include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/effect.h"
 #include "th06/files.h"
