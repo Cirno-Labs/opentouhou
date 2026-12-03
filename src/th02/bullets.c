@@ -84,8 +84,11 @@ static void M_ClearSpawn(void)
 static void M_InitSpawn(const int8_t rank)
 {
     m_Spawn.rank = rank;
-    m_Spawn.speed_bias = rank == 0 ? -10 : rank == 3 ? 12 : 0;
-    m_Spawn.base_layers = rank == 2 || rank == 3 ? 1 : 0;
+    m_Spawn.speed_bias = rank == DIFFICULTY_EASY ? -10
+        : rank == DIFFICULTY_LUNATIC             ? 12
+                                                 : 0;
+    m_Spawn.base_layers =
+        rank == DIFFICULTY_HARD || rank == DIFFICULTY_LUNATIC ? 1 : 0;
     m_Spawn.layers = m_Spawn.base_layers;
 }
 
@@ -104,7 +107,7 @@ static bool M_Tune(int16_t *const speed)
         return false;
     }
     m_Spawn.slow_cycle++;
-    if (m_Spawn.rank == 0 && (m_Spawn.slow_cycle & 1) != 0) {
+    if (m_Spawn.rank == DIFFICULTY_EASY && (m_Spawn.slow_cycle & 1) != 0) {
         return true;
     }
     *speed = 16;
@@ -133,7 +136,7 @@ static bool M_NextLayer(
         return false;
     }
     *speed = *speed / 2 - (*speed < 0 && *speed % 2 != 0);
-    if (m_Spawn.rank == 3) {
+    if (m_Spawn.rank == DIFFICULTY_LUNATIC) {
         *speed += 8;
     }
     if (*speed < 16) {

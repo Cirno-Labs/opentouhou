@@ -87,12 +87,12 @@ void Pillars_Init(void)
 
 void Pillars_BeginStage(const uint8_t stage)
 {
-    ASSERT(stage < SESSION_STAGE_COUNT);
+    ASSERT(stage < STAGE_COUNT);
     for (size_t i = 0; i < PILLAR_COUNT; i++) {
         m_Pillars.slots[i].state = ENTITY_FREE;
     }
     m_Pillars.frames_new = 16;
-    m_Pillars.enabled = stage == 3 || stage == SESSION_EXTRA_STAGE;
+    m_Pillars.enabled = stage == STAGE_4 || stage == STAGE_EXTRA;
 }
 
 void Pillars_Enable(void)

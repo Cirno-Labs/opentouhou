@@ -461,7 +461,7 @@ static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
         return true;
     }
     if (!m_Flow.started || m_Flow.post != post) {
-        if (!post && stage >= 3 && !M_PrepareTalk(patterns)) {
+        if (!post && stage >= STAGE_4 && !M_PrepareTalk(patterns)) {
             return false;
         }
         m_Flow.started = true;

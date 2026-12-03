@@ -525,7 +525,7 @@ void Enemies_Update(
                         }
                         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
                         Score_AddPoints((uint32_t)formation->score);
-                        if (rank == 3) {
+                        if (rank == DIFFICULTY_LUNATIC) {
                             Bullets_AddPellets(
                                 g_PlayfieldPages->back,
                                 Math16_Wrap(

@@ -179,7 +179,7 @@ void Heap_Begin(
     M_Allocate(0x438);
     M_CloseFile();
     M_Image(&bomb->illustration);
-    if (bomb->shot_type == 1) {
+    if (bomb->shot_type == SHOT_TYPE_DEFENSE) {
         M_OpenFile();
         M_Allocate(0x1440);
         M_CloseFile();

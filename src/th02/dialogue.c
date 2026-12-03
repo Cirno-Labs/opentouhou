@@ -385,7 +385,7 @@ static void M_Generic(
     DIALOGUE_SEQUENCE *const sequence, const DIALOGUE_SCRIPTS *const scripts,
     const uint8_t stage, const bool post)
 {
-    ASSERT(stage < SESSION_STAGE_COUNT);
+    ASSERT(stage < STAGE_COUNT);
     const unsigned script = stage * 2 + post;
     sequence->faces = scripts->faces[script];
     sequence->count = scripts->counts[script];
@@ -454,13 +454,13 @@ void Dialogue_BeginIntro(
     const DIALOGUE_ASSETS *const assets, DIALOGUE_RUNTIME *const runtime,
     const uint8_t stage)
 {
-    ASSERT(stage == 1 || stage == SESSION_EXTRA_STAGE);
+    ASSERT(stage == STAGE_2 || stage == STAGE_EXTRA);
     M_BeginSequence(sequence, patterns, assets, runtime, true);
-    sequence->intro_faces[0] = stage == 1 ? 0 : 255;
-    sequence->intro_faces[1] = stage == 1 ? 96 : 0;
+    sequence->intro_faces[0] = stage == STAGE_2 ? 0 : 255;
+    sequence->intro_faces[1] = stage == STAGE_2 ? 96 : 0;
     sequence->intro_faces[2] = 255;
     sequence->faces = sequence->intro_faces;
-    sequence->count = stage == 1 ? 2 : 3;
+    sequence->count = stage == STAGE_2 ? 2 : 3;
     ASSERT((unsigned)runtime->box + sequence->count <= assets->count);
 }
 

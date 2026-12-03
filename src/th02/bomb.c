@@ -133,7 +133,7 @@ static void M_DrawTransition(const int16_t scroll, const uint8_t frame[72])
 
 static void M_Text(const BOMB_ASSETS *const assets, const uint8_t frame)
 {
-    ASSERT(assets->shot_type == 1 && frame < 18);
+    ASSERT(assets->shot_type == SHOT_TYPE_DEFENSE && frame < 18);
     const uint8_t *source = assets->text[frame];
     const TEXT_CHARACTER space = { .code = 0x20 };
     for (uint16_t y = 1; y <= 23; y++) {

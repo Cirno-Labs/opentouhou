@@ -49,8 +49,8 @@ typedef struct {
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
     ENDING_ASSETS ending;
-    PATTERN_BANK stage_patterns[SESSION_STAGE_COUNT];
-    STAGE_ASSETS stages[SESSION_STAGE_COUNT];
+    PATTERN_BANK stage_patterns[STAGE_COUNT];
+    STAGE_ASSETS stages[STAGE_COUNT];
     BOMB_ASSETS bombs[3];
     uint8_t bomb_tail[BOMB_TAIL_SIZE];
     uint8_t bomb_slack[BOMB_TAIL_SLACK];
@@ -116,7 +116,8 @@ static RESULT M_LoadAssets(VFS *const files)
             &m_Program.assets.gameplay);
     }
     if (IS_OK(result)) {
-        for (uint8_t shot = 0; IS_OK(result) && shot < 3; shot++) {
+        for (uint8_t shot = 0; IS_OK(result) && shot < SHOT_TYPE_COUNT;
+             shot++) {
             result = Sprites_LoadBomb(
                 files, shot, Arena_Allocator(&m_Program.assets.arena),
                 &m_Program.assets.bombs[shot]);
@@ -136,8 +137,7 @@ static RESULT M_LoadAssets(VFS *const files)
                 files, Arena_Allocator(&m_Program.assets.arena),
                 &m_Program.assets.gameplay.bosses.sigma);
         }
-        for (uint8_t stage = 0; IS_OK(result) && stage < SESSION_STAGE_COUNT;
-             stage++) {
+        for (uint8_t stage = 0; IS_OK(result) && stage < STAGE_COUNT; stage++) {
             m_Program.assets.stage_patterns[stage] =
                 m_Program.assets.gameplay.patterns;
             result = Sprites_LoadStage(
@@ -312,7 +312,7 @@ static void M_Registration(const INPUT_SAMPLE *const input, const bool ending)
     const uint32_t date = input->date != 0 ? input->date : 19000101;
     const SCORES_RUN run = {
         .score = m_Program.scenes.session.score,
-        .stage = ending ? SESSION_ENDING_STAGE
+        .stage = ending ? STAGE_ENDING
                         : (uint8_t)(m_Program.scenes.session.stage + 1),
         .shot_type = m_Program.scenes.session.shot_type,
         .year = (int16_t)(date / 10000),
@@ -400,9 +400,9 @@ static void M_BeginBonus(const INPUT_SAMPLE *const input)
     };
     const BONUS_RESULT result = Bonus_Begin(
         &m_Program.assets.gameplay.bonus, &run,
-        m_Program.scenes.session.stage == SESSION_EXTRA_STAGE,
-        m_Program.scenes.session.stage < 2
-                || m_Program.scenes.session.stage == SESSION_EXTRA_STAGE
+        m_Program.scenes.session.stage == STAGE_EXTRA,
+        m_Program.scenes.session.stage < STAGE_3
+                || m_Program.scenes.session.stage == STAGE_EXTRA
             ? 2
             : 1,
         input);
@@ -415,14 +415,14 @@ static void M_UpdateBonus(const INPUT_SAMPLE *const input)
     if (!Bonus_Update(input).complete) {
         return;
     }
-    if (m_Program.scenes.session.stage == SESSION_EXTRA_STAGE) {
+    if (m_Program.scenes.session.stage == STAGE_EXTRA) {
         m_Program.scenes.save_scores =
             Saves_RecordClear(
                 &m_Program.scenes.scores, m_Program.scenes.session.shot_type,
                 true, m_Program.scenes.session.continues_used)
             >= 0;
         Score_ClearDelta();
-        m_Program.scenes.session.stage = SESSION_ENDING_STAGE;
+        m_Program.scenes.session.stage = STAGE_ENDING;
         M_Ending(true);
         return;
     }
@@ -438,10 +438,10 @@ static void M_UpdateStageLeave(void)
     Score_ClearDelta();
     const uint8_t completed_stage = m_Program.scenes.session.stage;
     m_Program.scenes.session.stage++;
-    if (completed_stage < 2) {
+    if (completed_stage < STAGE_3) {
         Effects_SetSparkDrift(0);
     }
-    if (completed_stage == 0) {
+    if (completed_stage == STAGE_1) {
         Effects_StopLightning();
     }
     Audio_FadeSong(40);
@@ -509,8 +509,8 @@ static void M_UpdateGameplay(const INPUT_SAMPLE *const input)
         M_Opening(input);
     } else if (
         result == GAMEPLAY_CLEAR
-        && (m_Program.scenes.session.stage < SESSION_FINAL_STAGE
-            || m_Program.scenes.session.stage == SESSION_EXTRA_STAGE)) {
+        && (m_Program.scenes.session.stage < STAGE_5
+            || m_Program.scenes.session.stage == STAGE_EXTRA)) {
         M_BeginBonus(input);
     } else if (result != GAMEPLAY_RUNNING) {
         Score_Commit();
@@ -539,7 +539,7 @@ static void M_StartGame(const MAIN_MENU_EVENTS *const events)
     if (!demo) {
         Hooks_CallOnStart(&m_Program.scenes.session);
     }
-    if (m_Program.scenes.session.stage == SESSION_ENDING_STAGE) {
+    if (m_Program.scenes.session.stage == STAGE_ENDING) {
         M_EnterEnding();
         return;
     }

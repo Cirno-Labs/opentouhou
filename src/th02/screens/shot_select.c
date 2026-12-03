@@ -59,7 +59,7 @@ static void M_Header(
 {
     M_Panel(128, 16, 512, 48, 12);
     M_Text(&assets->choose, 144, 24, 12);
-    if (session->stage == SESSION_EXTRA_STAGE) {
+    if (session->stage == STAGE_EXTRA) {
         M_Panel(16, 48, 624, 96, 12);
         M_Text(&assets->extra_note[0], 32, 56, 15);
         M_Text(&assets->extra_note[1], 32, 72, 15);
@@ -142,7 +142,7 @@ static void M_BeginRender(
     M_PictureRender(assets, 0, 24, 136);
     M_PictureRender(assets, 1, 224, 224);
     M_PictureRender(assets, 2, 440, 136);
-    session->shot_type = 1;
+    session->shot_type = SHOT_TYPE_DEFENSE;
     M_DarkenRender(24, 136);
     M_DarkenRender(440, 136);
     M_DescriptionRender(assets, 0, 7);

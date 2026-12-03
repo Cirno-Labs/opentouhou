@@ -70,7 +70,7 @@ static void M_Init(FIXTURE *const fixture)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
-    fixture->settings = (SETTINGS) { .difficulty = SETTINGS_DIFFICULTY_NORMAL,
+    fixture->settings = (SETTINGS) { .difficulty = DIFFICULTY_NORMAL,
                                      .music = SETTINGS_MUSIC_FM,
                                      .bombs = 3,
                                      .lives = 2 };
@@ -216,7 +216,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK(!Opening_GetSample().menu.options_input);
     M_Edge(0);
     M_Edge(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(fixture.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
+    CHECK_EQ_INT(fixture.settings.difficulty, DIFFICULTY_HARD);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     CHECK(!Opening_GetSample().menu.in_options);
@@ -226,7 +226,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK(!Opening_GetSample().menu.main_ready);
     M_Edge(0);
     CHECK(Opening_GetSample().menu.main_ready);
-    CHECK_EQ_INT(fixture.settings.difficulty, SETTINGS_DIFFICULTY_HARD);
+    CHECK_EQ_INT(fixture.settings.difficulty, DIFFICULTY_HARD);
     Arena_Free(&fixture.arena);
 }
 

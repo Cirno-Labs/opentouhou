@@ -97,7 +97,7 @@ RESULT Tiles_Load(
     BACKGROUND_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(stage >= SESSION_STAGE_COUNT, "Invalid stage asset number");
+    FAIL_IF(stage >= STAGE_COUNT, "Invalid stage asset number");
     out->allocator = *allocator;
     char path[] = "stage0.map";
     path[5] += stage;

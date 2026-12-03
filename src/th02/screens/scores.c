@@ -119,7 +119,7 @@ static void M_EntryTable(
         Text_PutNumber(26, 6 + i, 8, record->score, attribute, false);
         Text_PutGaiji(
             44, 6 + i,
-            record->stage == SESSION_ENDING_STAGE
+            record->stage == STAGE_ENDING
                 ? GAIJI_ALL
                 : (uint8_t)(GAIJI_DIGIT_0 + record->stage),
             attribute);
@@ -177,7 +177,7 @@ static void M_Table(
     const SCORES_VIEW_ASSETS *const assets)
 {
     const int32_t rank = settings->difficulty;
-    ASSERT(rank >= 0 && rank < 4);
+    ASSERT(rank >= DIFFICULTY_EASY && rank <= DIFFICULTY_LUNATIC);
     const HIGH_SCORE_SECTION *const section = &scores->sections[rank];
     Text_PutGaijiString(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TRAM_GREEN);
     Text_PutGaijiString(40, 2, Text_ToGaiji(m_Ranks[rank]).glyphs, TRAM_GREEN);
@@ -186,15 +186,14 @@ static void M_Table(
         const HIGH_SCORE_RECORD *const record = &section->records[i];
         ASSERT(
             memchr(record->name_glyphs, 0, HIGH_SCORES_NAME_GLYPHS) != nullptr);
-        ASSERT(record->shot_type < 3);
+        ASSERT(record->shot_type < SHOT_TYPE_COUNT);
         const uint16_t y = 7 + i;
         Text_PutGaijiString(12, y, record->name_glyphs, TRAM_WHITE);
         Text_PutNumber(26, y, 8, record->score, TRAM_WHITE, false);
         Text_PutGaiji(
             44, y,
-            record->stage == SESSION_ENDING_STAGE
-                ? GAIJI_ALL
-                : GAIJI_DIGIT_0 + record->stage,
+            record->stage == STAGE_ENDING ? GAIJI_ALL
+                                          : GAIJI_DIGIT_0 + record->stage,
             TRAM_WHITE);
         Text_PutText(
             48, y, &assets->shot_types[record->shot_type], UINT16_MAX,

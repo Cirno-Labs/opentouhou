@@ -430,7 +430,7 @@ void Effects_BeginStage(const uint8_t stage, const bool reduce_effects)
 void Effects_InvalidateWeather(void)
 {
     ASSERT(g_PlayfieldPages->back < 2 && g_PlayfieldPages->front < 2);
-    if (m_Weather.stage < 2) {
+    if (m_Weather.stage < STAGE_3) {
         for (size_t i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
             WEATHER_PARTICLE *const p = &m_Weather.particles[i];
             if (p->state == ENTITY_FREE) {
@@ -445,7 +445,7 @@ void Effects_InvalidateWeather(void)
                     p->position[g_PlayfieldPages->front];
             }
         }
-    } else if (m_Weather.stage == 2) {
+    } else if (m_Weather.stage == STAGE_3) {
         for (unsigned i = 0; i < 64; i++) {
             const ENTITY_POINT point =
                 m_Weather.dots[g_PlayfieldPages->back][i];
@@ -458,13 +458,13 @@ void Effects_UpdateWeather(
     const uint8_t stage, const bool reduce_effects, uint8_t *const slowdown)
 {
     m_Weather.stage = stage;
-    if (stage == 0) {
+    if (stage == STAGE_1) {
         M_Storm(reduce_effects);
-    } else if (stage == 1) {
+    } else if (stage == STAGE_2) {
         M_Rain();
-    } else if (stage == 2) {
+    } else if (stage == STAGE_3) {
         M_Vortex(slowdown);
-    } else if (stage == 3) {
+    } else if (stage == STAGE_4) {
         M_Portal();
     }
 }

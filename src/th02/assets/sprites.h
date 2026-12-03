@@ -46,7 +46,7 @@ typedef struct {
 // Each landed boss adds its own bank by value here (as e.g. MARISA_ASSETS
 // marisa;), once its asset type exists.
 typedef struct {
-    DIALOGUE_ASSETS stages[SESSION_STAGE_COUNT];
+    DIALOGUE_ASSETS stages[STAGE_COUNT];
     DIALOGUE_SCRIPTS scripts;
     MARISA_ASSETS marisa;
     MIMA_ASSETS mima;

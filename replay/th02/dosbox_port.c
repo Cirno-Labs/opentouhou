@@ -243,7 +243,7 @@ static void M_Start(void)
                 &starts[i].value, fields[field].size);
         }
     }
-    if (M_Byte(resident, (uint16_t)(offset + 11)) == SESSION_ENDING_STAGE) {
+    if (M_Byte(resident, (uint16_t)(offset + 11)) == STAGE_ENDING) {
         // Reuse the unused debug-launcher name for the ending executable.
         const uint16_t ending_name[] = { 0x1ac, segment };
         Dosbox_Write(segment, ending_name[0], "maine", sizeof("maine"));

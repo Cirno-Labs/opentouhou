@@ -249,7 +249,7 @@ RESULT Sprites_LoadStage(
     PATTERN_BANK *const patterns, STAGE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(stage >= SESSION_STAGE_COUNT, "Invalid stage asset number");
+    FAIL_IF(stage >= STAGE_COUNT, "Invalid stage asset number");
     out->allocator = *allocator;
     out->stage = stage;
     PATTERN_BANK *const loaded = Mem_Alloc(sizeof(*loaded));
@@ -425,7 +425,7 @@ static RESULT M_Bytes(
 static RESULT M_BombLoad(
     VFS *const files, const uint8_t shot_type, BOMB_ASSETS *const out)
 {
-    FAIL_IF(shot_type >= 3, "Invalid bomb shot type");
+    FAIL_IF(shot_type >= SHOT_TYPE_COUNT, "Invalid bomb shot type");
     uint8_t *particles;
     size_t particles_size;
     MUST(SpriteSheet_Load(
@@ -442,7 +442,7 @@ static RESULT M_BombLoad(
     MUST(M_Bytes(
         files, "bombs.bft", 32, (uint8_t *)out->transition,
         sizeof(out->transition)));
-    if (shot_type == 1) {
+    if (shot_type == SHOT_TYPE_DEFENSE) {
         MUST(M_Bytes(
             files, "bomb1.bft", 80, (uint8_t *)out->text, sizeof(out->text)));
     }

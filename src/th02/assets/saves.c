@@ -1,5 +1,7 @@
 #include "th02/assets/saves.h"
 
+#include "th02/session.h"
+
 #include "core/base/assert.h"
 #include "core/vfs/open.h"
 
@@ -48,7 +50,7 @@ static void M_DefaultScores(HIGH_SCORES *const scores)
             record->score = 10000 - (int32_t)place * 1000;
             memset(record->name_glyphs, 0xda, HIGH_SCORES_NAME_GLYPHS - 1);
             record->stage = 5 - place / 2;
-            record->shot_type = 1;
+            record->shot_type = SHOT_TYPE_DEFENSE;
             record->year = 1900;
             record->day = record->month = 1;
         }
@@ -189,7 +191,7 @@ int8_t Saves_RecordClear(
     HIGH_SCORES *const scores, const uint8_t shot_type, const bool extra,
     const uint16_t continues_used)
 {
-    ASSERT(shot_type < 3);
+    ASSERT(shot_type < SHOT_TYPE_COUNT);
     if (extra) {
         scores->sections[3].cleared =
             (int16_t)((uint16_t)scores->sections[3].cleared
@@ -272,8 +274,8 @@ static RESULT M_ReadSettings(READER *const reader, SETTINGS *const out)
     Reader_Skip(reader, 3);
     MUST(Reader_Result(reader));
     FAIL_IF(
-        settings.difficulty < SETTINGS_DIFFICULTY_EASY
-            || settings.difficulty > SETTINGS_DIFFICULTY_LUNATIC,
+        settings.difficulty < DIFFICULTY_EASY
+            || settings.difficulty > DIFFICULTY_LUNATIC,
         "Invalid huuma.cfg difficulty: %d", settings.difficulty);
     FAIL_IF(
         settings.music < SETTINGS_MUSIC_OFF

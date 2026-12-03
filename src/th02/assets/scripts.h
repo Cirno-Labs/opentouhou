@@ -88,7 +88,7 @@ typedef struct {
 } DIALOGUE_SCRIPTS;
 
 typedef struct {
-    TEXT_STRING stages[SESSION_STAGE_COUNT];
+    TEXT_STRING stages[STAGE_COUNT];
     TEXT_STRING music[12];
     TEXT_STRING blank;
     TEXT_STRING music_blank;

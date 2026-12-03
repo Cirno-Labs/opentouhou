@@ -33,7 +33,7 @@ static void M_Init(FIXTURE *const fixture)
     Draw_ClipReset();
     Palette_Init();
     Text_ConsoleInit(&fixture->console, 0xc1);
-    fixture->settings.difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    fixture->settings.difficulty = DIFFICULTY_NORMAL;
     fixture->background.view = (TITLE_FLASH_IMAGE) { fixture->pixels, 16, 2 };
     fixture->assets.glyphs = &fixture->glyphs;
     fixture->assets.menu_background = fixture->background;

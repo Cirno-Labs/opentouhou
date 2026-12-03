@@ -47,7 +47,7 @@ void Stage_Begin(
     const STAGE_TITLE_ASSETS *const titles, const uint8_t stage,
     const bool demo, const bool reduce_effects)
 {
-    ASSERT(stage < SESSION_STAGE_COUNT);
+    ASSERT(stage < STAGE_COUNT);
     memset(&m_Stage.world, 0, sizeof(m_Stage.world));
     Background_ClearPages();
     Playfield_Clear();
@@ -55,13 +55,14 @@ void Stage_Begin(
     m_Stage.phase = STAGE_PHASE_SCROLL;
     memset(&m_Flow, 0, sizeof(m_Flow));
     m_Flow.enemy_updates = true;
-    m_Flow.after_tile_effect = stage < 3 || (stage == 3 && !reduce_effects);
+    m_Flow.after_tile_effect =
+        stage < STAGE_4 || (stage == STAGE_4 && !reduce_effects);
     m_Stage.world.midboss_row = m_MidbossRows[stage];
     Background_SetScrollRate(
-        stage == 3 ? 2 : 1,
-        stage == 3 || stage == 4           ? 1
-            : stage == SESSION_EXTRA_STAGE ? 2
-                                           : 4);
+        stage == STAGE_4 ? 2 : 1,
+        stage == STAGE_4 || stage == STAGE_5 ? 1
+            : stage == STAGE_EXTRA           ? 2
+                                             : 4);
     m_Stage.index = stage;
     m_Stage.reduce_effects = reduce_effects;
     Pillars_BeginStage(stage);
@@ -200,7 +201,7 @@ void Stage_RevealTitle(void)
     if (m_Titles.demo) {
         Text_PutGaijiString(18, 12, assets->demo_label, 0xc3);
     } else {
-        if (m_Titles.stage == SESSION_EXTRA_STAGE) {
+        if (m_Titles.stage == STAGE_EXTRA) {
             Text_PutGaijiString(16, 12, assets->extra_label, 0xc1);
         } else {
             uint8_t label[sizeof(assets->stage_label)];

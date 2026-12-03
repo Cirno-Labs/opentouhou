@@ -166,7 +166,7 @@ static void M_Reset(void)
 {
     SETTINGS *const settings = m_Options.context->settings;
     SESSION *const session = m_Options.context->session;
-    settings->difficulty = SETTINGS_DIFFICULTY_NORMAL;
+    settings->difficulty = DIFFICULTY_NORMAL;
     settings->music = SETTINGS_MUSIC_FM;
     M_Restart();
     settings->lives = 2;

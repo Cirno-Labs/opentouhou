@@ -1,5 +1,7 @@
 #include "th02/screens/menu.h"
 
+#include "th02/settings.h"
+
 #include "core/base/assert.h"
 
 static const char *const m_Ranks[] = {
@@ -36,6 +38,6 @@ void Menu_Clear(TRAM_CONSOLE *const console, const uint8_t clear_attribute)
 
 const char *Menu_GetDifficultyName(const int8_t difficulty)
 {
-    ASSERT(difficulty >= 0 && difficulty < 4);
+    ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);
     return m_Ranks[difficulty];
 }
