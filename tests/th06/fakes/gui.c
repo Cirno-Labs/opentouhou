@@ -1,12 +1,14 @@
 // Implements th06/gui/gui.h: answers the message queries from fake_Gui,
-// records what it is asked to show there and draws nothing.
+// records what it is asked to show there, keeps the boss in fake_GuiState
+// and draws nothing.
 #include "th06/gui.h"
 
 #include "tests/th06/fakes/fake.h"
 
 #include <SDL3/SDL.h>
 
-GUI g_Gui;
+GUI fake_GuiState;
+const GUI *const g_Gui = &fake_GuiState;
 FAKE_GUI fake_Gui;
 
 RESULT Gui_Register(void)
@@ -81,4 +83,30 @@ void Gui_ShowBonusPopup(const int32_t bonus)
 void Gui_ShowFullPowerPopup(void)
 {
     fake_Gui.full_power_popup_count++;
+}
+
+void Gui_ShowBoss(void)
+{
+    fake_GuiState.boss.present = true;
+    fake_GuiState.boss.health = 1.0f;
+}
+
+void Gui_HideBoss(void)
+{
+    fake_GuiState.boss.present = false;
+}
+
+void Gui_ShowBossSeconds(const int32_t seconds)
+{
+    fake_GuiState.boss.seconds = seconds;
+}
+
+void Gui_ShowBossHealth(const float health)
+{
+    fake_GuiState.boss.health = health;
+}
+
+void Gui_ShowBossLives(const int32_t lives)
+{
+    fake_GuiState.boss.lives = lives;
 }

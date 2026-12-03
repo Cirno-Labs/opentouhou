@@ -112,7 +112,7 @@ static void M_Setup(
     Scene_Request(SCENE_GAMEPLAY);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Gui.msg.script = -1;
+    fake_Gui.msg_running = false;
     fake_Bomb = (FAKE_BOMB) {};
     fake_Bullet = (FAKE_BULLET) {};
     fake_Effect = (FAKE_EFFECT) {};
@@ -505,7 +505,7 @@ TEST(the_power_level_starts_at_its_threshold)
 TEST(no_shots_start_during_a_dialogue)
 {
     M_SetupAlive("dialogue", 0, 0);
-    g_Gui.msg.script = 0;
+    fake_Gui.msg_running = true;
     M_Shoot();
     CHECK_EQ_INT(M_CountBullets(), 0);
     CHECK_EQ_INT(g_Player.shots.fire_timer.current, -1);
@@ -1070,10 +1070,10 @@ TEST(no_bomb_without_bombs_during_a_dialogue_or_while_respawning)
     M_Frame();
     CHECK(!g_Player.bomb.running);
     g_GameManager.player.bombs = 3;
-    g_Gui.msg.script = 0;
+    fake_Gui.msg_running = true;
     M_Frame();
     CHECK(!g_Player.bomb.running);
-    g_Gui.msg.script = -1;
+    fake_Gui.msg_running = false;
     g_Player.state.bomb_window = 0;
     M_Frame();
     CHECK(!g_Player.bomb.running);

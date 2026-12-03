@@ -539,7 +539,7 @@ static void M_EndSpellCard(void)
             Bullet_ClearAllWithBonus(0x3200, true);
             if (g_Enemies->spell_card.capturable) {
                 const int32_t bonus = g_Enemies->spell_card.bonus
-                    + g_Enemies->spell_card.bonus * g_Gui.boss.seconds / 10;
+                    + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
                 g_GameManager.score.value += (uint32_t)bonus;
                 if (!g_GameManager.mode.in_replay) {
@@ -572,12 +572,11 @@ static void M_SetBoss(ENEMY *const enemy, const int32_t index)
     if (index >= 0) {
         ASSERT(index < ENEMY_BOSS_COUNT);
         Enemy_AssignBoss(index, enemy);
-        g_Gui.boss.present = true;
-        g_Gui.boss.health = 1.0f;
+        Gui_ShowBoss();
         enemy->flags.boss = true;
         enemy->boss_index = (uint8_t)index;
     } else {
-        g_Gui.boss.present = false;
+        Gui_HideBoss();
         ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
         Enemy_AssignBoss(enemy->boss_index, nullptr);
         enemy->flags.boss = false;
@@ -1109,7 +1108,7 @@ static M_STEP M_Step(
         Stage_Resume();
         break;
     case ECL_OP_SET_BOSS_LIVES:
-        g_Gui.boss.lives = instr->args[0];
+        Gui_ShowBossLives(instr->args[0]);
         g_GameManager.run.progress_frames += 1800;
         break;
     case ECL_OP_SPAWN:

@@ -6,6 +6,7 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
+#include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
 #include "th06/scene.h"
 #include "th06/sound.h"
@@ -35,10 +36,6 @@
 #define M_STAGE_FACE_SLOT 0x12
 #define M_STAGE_FACE_COUNT 3
 #define M_FRONT_SCRIPT 0x600
-#define M_BOSS_BAR_APPEAR_SCRIPT 0x613
-#define M_BOSS_BAR_LEAVE_SCRIPT 0x614
-#define M_BOMB_BAR_SCRIPT 0x617
-#define M_SPELL_BAR_SCRIPT 0x618
 #define M_LOADING_SCRIPT 0x619
 #define M_PLAYER_PORTRAIT 0x4a0
 #define M_BOSS_PORTRAIT_SCRIPT 0x4a2
@@ -57,11 +54,6 @@
 #define M_LINE_FONT_SIZE 15
 #define M_SHOOT_WAIT_FRAMES 8
 #define M_BOX_OPEN_FRAMES 60
-#define M_BOSS_BAR_ALPHA_STEP 4
-#define M_BOSS_BAR_ALPHA_RISE_END 0xfc
-#define M_BOSS_BAR_ALPHA_MAX 0xff
-#define M_BOSS_HEALTH_RISE 0.01f
-#define M_BOSS_HEALTH_FALL 0.02f
 #define M_BONUS_POPUP_FRAMES 250
 #define M_FULL_POWER_POPUP_FRAMES 180
 #define M_SPELL_BONUS_POPUP_FRAMES 280
@@ -103,7 +95,8 @@ typedef struct {
     const char *msg;
 } M_STAGE_FILES;
 
-GUI g_Gui;
+static GUI m_Gui;
+const GUI *const g_Gui = &m_Gui;
 
 static const int32_t m_FaceFirstSprites[M_FACE_COUNT] = { 0x4a0, 0x4a2, 0x4a4 };
 static const char *const m_Faces[][M_FACE_COUNT] = {
@@ -314,8 +307,8 @@ static void M_FreeMsg(void)
     m_Scripts = nullptr;
     m_ScriptCount = 0;
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
-        g_Gui.msg.line_texts[i] = nullptr;
-        g_Gui.msg.nameplate_texts[i] = nullptr;
+        m_Gui.msg.line_texts[i] = nullptr;
+        m_Gui.msg.nameplate_texts[i] = nullptr;
     }
 }
 
@@ -348,8 +341,8 @@ static RESULT M_LoadMsg(const char *const path)
     }
     MUST(result, "%s", path);
     M_PatchMsg(path);
-    g_Gui.msg.script = -1;
-    g_Gui.msg.pc = 0;
+    m_Gui.msg.script = -1;
+    m_Gui.msg.pc = 0;
     return OK;
 }
 
@@ -365,60 +358,6 @@ static const M_STAGE_FILES *M_GetStageFiles(void)
         return &m_StageFiles[stage - 1];
     }
     return &m_StageFiles[6];
-}
-
-static void M_UpdateBossBar(void)
-{
-    ANM_VM *const bar = &g_Gui.hud.sprites[GUI_HUD_BOSS_BAR];
-    if (g_Gui.boss.present) {
-        if (g_Gui.hud.boss_bar == GUI_BOSS_BAR_HIDDEN) {
-            Anm_StartScript(bar, M_BOSS_BAR_APPEAR_SCRIPT);
-            g_Gui.hud.boss_bar = GUI_BOSS_BAR_APPEARING;
-            g_Gui.hud.boss_bar_alpha = 0;
-        } else {
-            // A bar that leaves when a boss comes back counts as shown
-            // once its leaving script ends.
-            if (Anm_Step(bar)) {
-                g_Gui.hud.boss_bar = GUI_BOSS_BAR_SHOWN;
-            }
-            if (g_Gui.hud.boss_bar_alpha < M_BOSS_BAR_ALPHA_RISE_END) {
-                g_Gui.hud.boss_bar_alpha += M_BOSS_BAR_ALPHA_STEP;
-            } else {
-                g_Gui.hud.boss_bar_alpha = M_BOSS_BAR_ALPHA_MAX;
-            }
-        }
-    } else if (g_Gui.hud.boss_bar != GUI_BOSS_BAR_HIDDEN) {
-        if (g_Gui.hud.boss_bar <= GUI_BOSS_BAR_SHOWN) {
-            Anm_StartScript(bar, M_BOSS_BAR_LEAVE_SCRIPT);
-            g_Gui.hud.boss_bar = GUI_BOSS_BAR_LEAVING;
-        }
-        // From 0xff, the alpha passes 3 and wraps below 0.
-        if (g_Gui.hud.boss_bar_alpha > 0) {
-            g_Gui.hud.boss_bar_alpha -= M_BOSS_BAR_ALPHA_STEP;
-        } else {
-            g_Gui.hud.boss_bar_alpha = 0;
-        }
-        if (Anm_Step(bar)) {
-            g_Gui.hud.boss_bar = GUI_BOSS_BAR_HIDDEN;
-            g_Gui.hud.boss_health_shown = 0.0f;
-            g_Gui.hud.boss_bar_alpha = 0;
-        }
-    }
-    if (g_Gui.hud.boss_bar >= GUI_BOSS_BAR_SHOWN) {
-        const float health = g_Gui.boss.health;
-        float *const shown = &g_Gui.hud.boss_health_shown;
-        if (health > *shown) {
-            *shown += M_BOSS_HEALTH_RISE;
-            if (health < *shown) {
-                *shown = health;
-            }
-        } else if (health < *shown) {
-            *shown -= M_BOSS_HEALTH_FALL;
-            if (health > *shown) {
-                *shown = health;
-            }
-        }
-    }
 }
 
 static void M_UpdatePopup(
@@ -485,40 +424,34 @@ static void M_AddStageClearBonus(void)
     default:
         break;
     }
-    g_Gui.stage_clear.total = bonus;
+    m_Gui.stage_clear.total = bonus;
     g_GameManager.score.value += (uint32_t)bonus;
-    g_Gui.stage_clear.state = GUI_STAGE_CLEAR_SHOWN;
+    m_Gui.stage_clear.state = GUI_STAGE_CLEAR_SHOWN;
 }
 
 static void M_UpdateInterface(void)
 {
-    for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
-        if (i == GUI_HUD_BOSS_BAR && g_Gui.msg.script < 0) {
-            M_UpdateBossBar();
-        } else {
-            Anm_Step(&g_Gui.hud.sprites[i]);
-        }
+    Gui_StepHud();
+    Anm_Step(&m_Gui.banners.stage_name);
+    Anm_Step(&m_Gui.banners.song_name);
+    Anm_Step(&m_Gui.banners.bomb_portrait);
+    Anm_Step(&m_Gui.banners.bomb_name);
+    Anm_Step(&m_Gui.banners.spell_portrait);
+    Anm_Step(&m_Gui.banners.spell_name);
+    if (m_Gui.loading.sprite >= 0 && Anm_Step(&m_Gui.loading)) {
+        m_Gui.loading.sprite = -1;
     }
-    Anm_Step(&g_Gui.banners.stage_name);
-    Anm_Step(&g_Gui.banners.song_name);
-    Anm_Step(&g_Gui.banners.bomb_portrait);
-    Anm_Step(&g_Gui.banners.bomb_name);
-    Anm_Step(&g_Gui.banners.spell_portrait);
-    Anm_Step(&g_Gui.banners.spell_name);
-    if (g_Gui.loading.sprite >= 0 && Anm_Step(&g_Gui.loading)) {
-        g_Gui.loading.sprite = -1;
-    }
-    M_UpdatePopup(&g_Gui.popups.bonus, M_BONUS_POPUP_FRAMES, true);
-    M_UpdatePopup(&g_Gui.popups.full_power, M_FULL_POWER_POPUP_FRAMES, true);
-    M_UpdatePopup(&g_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
-    if (g_Gui.stage_clear.state == GUI_STAGE_CLEAR_PENDING) {
+    M_UpdatePopup(&m_Gui.popups.bonus, M_BONUS_POPUP_FRAMES, true);
+    M_UpdatePopup(&m_Gui.popups.full_power, M_FULL_POWER_POPUP_FRAMES, true);
+    M_UpdatePopup(&m_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
+    if (m_Gui.stage_clear.state == GUI_STAGE_CLEAR_PENDING) {
         M_AddStageClearBonus();
     }
 }
 
 static bool M_SkipHeld(void)
 {
-    return g_Gui.msg.skippable && g_Buttons.held.skip;
+    return m_Gui.msg.skippable && g_Buttons.held.skip;
 }
 
 static void M_NextScene(void)
@@ -544,25 +477,25 @@ static void M_NextScene(void)
 
 static void M_ShowLine(const MSG_INSTR *const instr)
 {
-    if (instr->index == 0 && g_Gui.msg.lines[1].script_index >= 0) {
-        g_Gui.msg.line_texts[1] = " ";
+    if (instr->index == 0 && m_Gui.msg.lines[1].script_index >= 0) {
+        m_Gui.msg.line_texts[1] = " ";
         Result_Log(
             Anm_RenderText(
-                &g_Gui.msg.lines[1], m_TextColors[instr->who], 0, "%s", " "),
+                &m_Gui.msg.lines[1], m_TextColors[instr->who], 0, "%s", " "),
             LOG_LEVEL_WARNING);
     }
-    ANM_VM *const line = &g_Gui.msg.lines[instr->index];
+    ANM_VM *const line = &m_Gui.msg.lines[instr->index];
     Anm_StartScript(line, instr->index + GUI_LINE_SCRIPT);
     line->font_height = M_LINE_FONT_SIZE;
     line->font_width = line->font_height;
-    g_Gui.msg.line_texts[instr->index] = instr->text;
+    m_Gui.msg.line_texts[instr->index] = instr->text;
     if (instr->removes_note) {
         Note_Remove();
     }
     Result_Log(
         Anm_RenderText(line, m_TextColors[instr->who], 0, "%s", instr->text),
         LOG_LEVEL_WARNING);
-    g_Gui.msg.wait_frames = 0;
+    m_Gui.msg.wait_frames = 0;
 }
 
 // Returns whether the wait of instr holds the script this frame. The
@@ -572,41 +505,41 @@ static bool M_Waits(const MSG_INSTR *const instr)
 {
     if (M_SkipHeld()
         || (g_Buttons.pressed.shoot
-            && g_Gui.msg.wait_frames >= M_SHOOT_WAIT_FRAMES)) {
+            && m_Gui.msg.wait_frames >= M_SHOOT_WAIT_FRAMES)) {
         return false;
     }
-    if (g_Gui.msg.wait_frames >= instr->value) {
+    if (m_Gui.msg.wait_frames >= instr->value) {
         return false;
     }
-    g_Gui.msg.wait_frames++;
+    m_Gui.msg.wait_frames++;
     return true;
 }
 
 static M_RUN M_RunInstrs(void)
 {
-    const MSG_SCRIPT *const script = &m_Scripts[g_Gui.msg.script];
+    const MSG_SCRIPT *const script = &m_Scripts[m_Gui.msg.script];
     if (M_SkipHeld()) {
-        Timer_Set(&g_Gui.msg.timer, script->instrs[g_Gui.msg.pc].time);
+        Timer_Set(&m_Gui.msg.timer, script->instrs[m_Gui.msg.pc].time);
     }
     while (true) {
-        const MSG_INSTR *const instr = &script->instrs[g_Gui.msg.pc];
-        if (g_Gui.msg.timer.current < instr->time) {
+        const MSG_INSTR *const instr = &script->instrs[m_Gui.msg.pc];
+        if (m_Gui.msg.timer.current < instr->time) {
             return M_RUN_WAITING;
         }
         switch (instr->opcode) {
         case M_OP_END:
-            g_Gui.msg.script = -1;
+            m_Gui.msg.script = -1;
             return M_RUN_ENDED;
         case M_OP_PORTRAIT_SCRIPT:
             Anm_StartScript(
-                &g_Gui.msg.portraits[instr->who],
+                &m_Gui.msg.portraits[instr->who],
                 instr->index
                     + (instr->who != 0 ? M_BOSS_PORTRAIT_SCRIPT
                                        : M_PLAYER_PORTRAIT));
             break;
         case M_OP_PORTRAIT_SPRITE:
             Anm_SetSprite(
-                &g_Gui.msg.portraits[instr->who],
+                &m_Gui.msg.portraits[instr->who],
                 instr->index
                     + (instr->who != 0 ? M_BOSS_PORTRAIT_SPRITE
                                        : M_PLAYER_PORTRAIT));
@@ -621,28 +554,28 @@ static M_RUN M_RunInstrs(void)
             break;
         case M_OP_INTERRUPT:
             if (instr->who < GUI_MSG_SIDE_COUNT) {
-                g_Gui.msg.portraits[instr->who].pending_interrupt =
+                m_Gui.msg.portraits[instr->who].pending_interrupt =
                     instr->index;
             } else {
-                g_Gui.msg.lines[instr->who - GUI_MSG_SIDE_COUNT]
+                m_Gui.msg.lines[instr->who - GUI_MSG_SIDE_COUNT]
                     .pending_interrupt = instr->index;
             }
             break;
         case M_OP_RELEASE_TIMELINE:
-            g_Gui.msg.timeline_release++;
+            m_Gui.msg.timeline_release++;
             break;
         case M_OP_SONG:
             Gui_ShowBossSongImage(g_GameManager.run.stage);
-            Anm_StartScript(&g_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
-            g_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
-            g_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
-            g_Gui.banners.song = instr->value;
+            Anm_StartScript(&m_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
+            m_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
+            m_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
+            m_Gui.banners.song = instr->value;
             if (instr->value >= 0 && instr->value < STAGE_SONG_COUNT
                 && g_Stage->data.song_names[instr->value] != nullptr
                 && !Gui_TextImageReplaces(M_SONG_NAME_SCRIPT)) {
                 Result_Log(
                     Anm_RenderTextRightAligned(
-                        &g_Gui.banners.song_name, 0xe0ffff, 0,
+                        &m_Gui.banners.song_name, 0xe0ffff, 0,
                         g_Strings[STRING_SONG_NAME_FORMAT],
                         M_GetSongName(
                             g_GameManager.run.stage, instr->value,
@@ -654,9 +587,9 @@ static M_RUN M_RunInstrs(void)
             }
             break;
         case M_OP_NAMEPLATE: {
-            ANM_VM *const nameplate = &g_Gui.msg.nameplates[instr->index];
+            ANM_VM *const nameplate = &m_Gui.msg.nameplates[instr->index];
             Anm_StartScript(nameplate, instr->index + M_NAMEPLATE_SCRIPT);
-            g_Gui.msg.nameplate_texts[instr->index] = instr->text;
+            m_Gui.msg.nameplate_texts[instr->index] = instr->text;
             if (!Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT)) {
                 if (instr->removes_note) {
                     Note_Remove();
@@ -667,13 +600,13 @@ static M_RUN M_RunInstrs(void)
                         instr->text),
                     LOG_LEVEL_WARNING);
             }
-            g_Gui.msg.wait_frames = 0;
+            m_Gui.msg.wait_frames = 0;
             break;
         }
         case M_OP_STAGE_CLEAR:
-            g_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
+            m_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
             if (g_GameManager.run.stage < STAGE_6) {
-                Anm_StartScript(&g_Gui.loading, M_LOADING_SCRIPT);
+                Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
             } else {
                 g_GameManager.score.next_extend = -1;
             }
@@ -687,43 +620,43 @@ static M_RUN M_RunInstrs(void)
             M_NextScene();
             return M_RUN_HALTED;
         case M_OP_SKIPPABLE:
-            g_Gui.msg.skippable = instr->value != 0;
+            m_Gui.msg.skippable = instr->value != 0;
             break;
         default:
             break;
         }
-        g_Gui.msg.pc++;
+        m_Gui.msg.pc++;
     }
 }
 
 static void M_RunMsg(void)
 {
-    if (g_Gui.msg.script < 0) {
+    if (m_Gui.msg.script < 0) {
         return;
     }
-    if (g_Gui.msg.timeline_release > 0) {
-        g_Gui.msg.timeline_release--;
+    if (m_Gui.msg.timeline_release > 0) {
+        m_Gui.msg.timeline_release--;
     }
     switch (M_RunInstrs()) {
     case M_RUN_ENDED:
         return;
     case M_RUN_WAITING:
-        Timer_Tick(&g_Gui.msg.timer);
+        Timer_Tick(&m_Gui.msg.timer);
         break;
     case M_RUN_HALTED:
         break;
     }
     for (int32_t i = 0; i < GUI_MSG_SIDE_COUNT; i++) {
-        Anm_Step(&g_Gui.msg.portraits[i]);
+        Anm_Step(&m_Gui.msg.portraits[i]);
     }
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
-        Anm_Step(&g_Gui.msg.lines[i]);
+        Anm_Step(&m_Gui.msg.lines[i]);
     }
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
-        Anm_Step(&g_Gui.msg.nameplates[i]);
+        Anm_Step(&m_Gui.msg.nameplates[i]);
     }
-    if (g_Gui.msg.timer.current < M_BOX_OPEN_FRAMES && M_SkipHeld()) {
-        Timer_Set(&g_Gui.msg.timer, M_BOX_OPEN_FRAMES);
+    if (m_Gui.msg.timer.current < M_BOX_OPEN_FRAMES && M_SkipHeld()) {
+        Timer_Set(&m_Gui.msg.timer, M_BOX_OPEN_FRAMES);
     }
 }
 
@@ -746,7 +679,7 @@ static RESULT M_LoadInterface(void)
 {
     MUST(Anm_Load(M_FRONT_SLOT, "data/front.anm", M_FRONT_SCRIPT));
     MUST(Anm_Load(M_LOADING_SLOT, "data/loading.anm", M_LOADING_SCRIPT));
-    g_Gui.loading.sprite = -1;
+    m_Gui.loading.sprite = -1;
     const uint8_t character = g_GameManager.run.character;
     if (character < ARRAY_SIZE(m_Faces)) {
         for (int32_t i = 0; i < M_FACE_COUNT; i++) {
@@ -777,34 +710,31 @@ static void M_StopBanner(ANM_VM *const vm)
 
 static void M_StartBanners(void)
 {
-    g_Gui.boss.present = false;
-    g_Gui.hud.boss_bar = GUI_BOSS_BAR_HIDDEN;
-    g_Gui.boss.health = 0.0f;
-    g_Gui.hud.boss_health_shown = 0.0f;
-    Anm_StartScript(&g_Gui.banners.bomb_portrait, M_BOMB_PORTRAIT_SCRIPT);
-    Anm_StartScript(&g_Gui.banners.spell_portrait, M_SPELL_PORTRAIT_SCRIPT);
-    Anm_StartScript(&g_Gui.banners.bomb_name, M_BOMB_NAME_SCRIPT);
-    Anm_StartScript(&g_Gui.banners.spell_name, M_SPELL_NAME_SCRIPT);
-    Anm_StartScript(&g_Gui.banners.bomb_bar, M_BOMB_BAR_SCRIPT);
-    Anm_StartScript(&g_Gui.banners.spell_bar, M_SPELL_BAR_SCRIPT);
-    M_StopBanner(&g_Gui.banners.bomb_portrait);
-    M_StopBanner(&g_Gui.banners.bomb_name);
-    M_StopBanner(&g_Gui.banners.spell_portrait);
-    M_StopBanner(&g_Gui.banners.spell_name);
-    g_Gui.banners.bomb_name.font_width = M_NAME_FONT_SIZE;
-    g_Gui.banners.bomb_name.font_height = M_NAME_FONT_SIZE;
-    g_Gui.banners.spell_name.font_width = M_NAME_FONT_SIZE;
-    g_Gui.banners.spell_name.font_height = M_NAME_FONT_SIZE;
+    m_Gui.boss.present = false;
+    m_Gui.boss.health = 0.0f;
+    Anm_StartScript(&m_Gui.banners.bomb_portrait, M_BOMB_PORTRAIT_SCRIPT);
+    Anm_StartScript(&m_Gui.banners.spell_portrait, M_SPELL_PORTRAIT_SCRIPT);
+    Anm_StartScript(&m_Gui.banners.bomb_name, M_BOMB_NAME_SCRIPT);
+    Anm_StartScript(&m_Gui.banners.spell_name, M_SPELL_NAME_SCRIPT);
+    Gui_StartStageBars();
+    M_StopBanner(&m_Gui.banners.bomb_portrait);
+    M_StopBanner(&m_Gui.banners.bomb_name);
+    M_StopBanner(&m_Gui.banners.spell_portrait);
+    M_StopBanner(&m_Gui.banners.spell_name);
+    m_Gui.banners.bomb_name.font_width = M_NAME_FONT_SIZE;
+    m_Gui.banners.bomb_name.font_height = M_NAME_FONT_SIZE;
+    m_Gui.banners.spell_name.font_width = M_NAME_FONT_SIZE;
+    m_Gui.banners.spell_name.font_height = M_NAME_FONT_SIZE;
     Gui_ShowStageImages(g_GameManager.run.stage);
-    Anm_StartScript(&g_Gui.banners.stage_name, M_STAGE_NAME_SCRIPT);
-    Anm_StartScript(&g_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
-    g_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
-    g_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
+    Anm_StartScript(&m_Gui.banners.stage_name, M_STAGE_NAME_SCRIPT);
+    Anm_StartScript(&m_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
+    m_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
+    m_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
     if (g_Stage->data.name != nullptr
         && !Gui_TextImageReplaces(M_STAGE_NAME_SCRIPT)) {
         Result_Log(
             Anm_RenderTextCentered(
-                &g_Gui.banners.stage_name, 0xe0ffff, 0, "%s",
+                &m_Gui.banners.stage_name, 0xe0ffff, 0, "%s",
                 Translation_GetStageName(
                     g_GameManager.run.stage, g_Stage->data.name)),
             LOG_LEVEL_WARNING);
@@ -813,18 +743,18 @@ static void M_StartBanners(void)
         && !Gui_TextImageReplaces(M_SONG_NAME_SCRIPT)) {
         Result_Log(
             Anm_RenderTextRightAligned(
-                &g_Gui.banners.song_name, 0xe0ffff, 0,
+                &m_Gui.banners.song_name, 0xe0ffff, 0,
                 g_Strings[STRING_SONG_NAME_FORMAT],
                 M_GetSongName(
                     g_GameManager.run.stage, 0, g_Stage->data.song_names[0])),
             LOG_LEVEL_WARNING);
     }
-    g_Gui.banners.song = 0;
-    g_Gui.msg.script = -1;
-    g_Gui.stage_clear.state = GUI_STAGE_CLEAR_NONE;
-    g_Gui.popups.bonus.shown = false;
-    g_Gui.popups.full_power.shown = false;
-    g_Gui.popups.spell_bonus.shown = false;
+    m_Gui.banners.song = 0;
+    m_Gui.msg.script = -1;
+    m_Gui.stage_clear.state = GUI_STAGE_CLEAR_NONE;
+    m_Gui.popups.bonus.shown = false;
+    m_Gui.popups.full_power.shown = false;
+    m_Gui.popups.spell_bonus.shown = false;
 }
 
 static void M_Release(void)
@@ -848,14 +778,12 @@ static RESULT M_Load(void)
     if (!M_KeepsInterface()) {
         MUST(M_LoadInterface());
     } else {
-        Anm_StartScript(&g_Gui.loading, M_LOADING_SCRIPT);
-        g_Gui.loading.pending_interrupt = 1;
+        Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
+        m_Gui.loading.pending_interrupt = 1;
     }
     MUST(M_LoadStage());
     if (!M_KeepsInterface()) {
-        for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
-            Anm_StartScript(&g_Gui.hud.sprites[i], i + M_FRONT_SCRIPT);
-        }
+        Gui_StartHud();
     }
     Gui_LoadTextImages();
     M_StartBanners();
@@ -886,7 +814,8 @@ static void M_ShowPopup(GUI_POPUP *const popup, const int32_t value)
 RESULT Gui_Register(void)
 {
     if (!M_KeepsInterface()) {
-        memset(&g_Gui, 0, sizeof(g_Gui));
+        memset(&m_Gui, 0, sizeof(m_Gui));
+        Gui_ResetDraw();
     }
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     m_CalcElem.added = M_Added;
@@ -904,13 +833,13 @@ void Gui_StartMsg(const int32_t index)
     if (index < 0 || index >= m_ScriptCount) {
         return;
     }
-    g_Gui.msg = (typeof(g_Gui.msg)) {};
-    g_Gui.msg.script = index;
-    g_Gui.msg.pc = 0;
+    m_Gui.msg = (typeof(m_Gui.msg)) {};
+    m_Gui.msg.script = index;
+    m_Gui.msg.pc = 0;
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
-        g_Gui.msg.lines[i].script_index = -1;
+        m_Gui.msg.lines[i].script_index = -1;
     }
-    g_Gui.msg.skippable = true;
+    m_Gui.msg.skippable = true;
     if (index != 0 && index != 10) {
         return;
     }
@@ -932,25 +861,25 @@ void Gui_StartMsg(const int32_t index)
 
 bool Gui_IsMsgRunning(void)
 {
-    return g_Gui.msg.script >= 0;
+    return m_Gui.msg.script >= 0;
 }
 
 bool Gui_MsgHoldsTimeline(void)
 {
-    if (g_Gui.msg.timeline_release > 0) {
+    if (m_Gui.msg.timeline_release > 0) {
         return false;
     }
-    return g_Gui.msg.script >= 0;
+    return m_Gui.msg.script >= 0;
 }
 
 bool Gui_IsMsgSkippable(void)
 {
-    return g_Gui.msg.skippable;
+    return m_Gui.msg.skippable;
 }
 
 bool Gui_IsLoadingShown(void)
 {
-    return g_Gui.loading.sprite >= 0 && g_Gui.loading.stopped;
+    return m_Gui.loading.sprite >= 0 && m_Gui.loading.stopped;
 }
 
 // Returns the width of the bar under a banner name: the name as
@@ -974,59 +903,85 @@ static float M_BannerWidth(const ANM_VM *const vm, const char *const name)
 
 void Gui_ShowBombName(const int32_t sprite, const char *const name)
 {
-    Anm_StartScript(&g_Gui.banners.bomb_portrait, M_BOMB_PORTRAIT_SCRIPT);
-    Anm_SetSprite(&g_Gui.banners.bomb_portrait, sprite);
-    Anm_StartScript(&g_Gui.banners.bomb_name, M_BOMB_NAME_SCRIPT);
-    g_Gui.banners.bomb_text = name;
+    Anm_StartScript(&m_Gui.banners.bomb_portrait, M_BOMB_PORTRAIT_SCRIPT);
+    Anm_SetSprite(&m_Gui.banners.bomb_portrait, sprite);
+    Anm_StartScript(&m_Gui.banners.bomb_name, M_BOMB_NAME_SCRIPT);
+    m_Gui.banners.bomb_text = name;
     Result_Log(
-        Anm_RenderText(&g_Gui.banners.bomb_name, 0xf0f0ff, 0, "%s", name),
+        Anm_RenderText(&m_Gui.banners.bomb_name, 0xf0f0ff, 0, "%s", name),
         LOG_LEVEL_WARNING);
-    g_Gui.banners.bomb_width = M_BannerWidth(&g_Gui.banners.bomb_name, name);
+    m_Gui.banners.bomb_width = M_BannerWidth(&m_Gui.banners.bomb_name, name);
     Sound_Queue(SOUND_CARD);
 }
 
 void Gui_EndBombName(void)
 {
-    g_Gui.banners.bomb_name.pending_interrupt = 1;
+    m_Gui.banners.bomb_name.pending_interrupt = 1;
 }
 
 void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
 {
     Note_Remove();
-    Anm_StartScript(&g_Gui.banners.spell_portrait, M_SPELL_PORTRAIT_SCRIPT);
+    Anm_StartScript(&m_Gui.banners.spell_portrait, M_SPELL_PORTRAIT_SCRIPT);
     Anm_SetSprite(
-        &g_Gui.banners.spell_portrait, sprite + M_SPELL_PORTRAIT_SPRITE);
-    Anm_StartScript(&g_Gui.banners.spell_name, M_SPELL_NAME_SCRIPT);
-    g_Gui.banners.spell_text = name;
-    ANM_VM *const vm = &g_Gui.banners.spell_name;
+        &m_Gui.banners.spell_portrait, sprite + M_SPELL_PORTRAIT_SPRITE);
+    Anm_StartScript(&m_Gui.banners.spell_name, M_SPELL_NAME_SCRIPT);
+    m_Gui.banners.spell_text = name;
+    ANM_VM *const vm = &m_Gui.banners.spell_name;
     Result_Log(
         Translation_HasBaseTsa()
             ? Anm_RenderText(vm, 0xfff0f0, 0, "%s", name)
             : Anm_RenderTextRightAligned(vm, 0xfff0f0, 0, "%s", name),
         LOG_LEVEL_WARNING);
-    g_Gui.banners.spell_width = M_BannerWidth(vm, name);
+    m_Gui.banners.spell_width = M_BannerWidth(vm, name);
     Sound_Queue(SOUND_CARD);
 }
 
 void Gui_EndSpellCardName(void)
 {
-    g_Gui.banners.spell_name.pending_interrupt = 1;
+    m_Gui.banners.spell_name.pending_interrupt = 1;
 }
 
 void Gui_ShowSpellCardBonus(const int32_t bonus)
 {
-    M_ShowPopup(&g_Gui.popups.spell_bonus, bonus);
-    g_Gui.popups.spell_bonus.pos = (VEC3) { 224, 16, 0 };
+    M_ShowPopup(&m_Gui.popups.spell_bonus, bonus);
+    m_Gui.popups.spell_bonus.pos = (VEC3) { 224, 16, 0 };
 }
 
 void Gui_ShowBonusPopup(const int32_t bonus)
 {
-    M_ShowPopup(&g_Gui.popups.bonus, bonus);
-    g_Gui.popups.bonus.pos = (VEC3) { 416, 32, 0 };
+    M_ShowPopup(&m_Gui.popups.bonus, bonus);
+    m_Gui.popups.bonus.pos = (VEC3) { 416, 32, 0 };
 }
 
 void Gui_ShowFullPowerPopup(void)
 {
-    M_ShowPopup(&g_Gui.popups.full_power, 0);
-    g_Gui.popups.full_power.pos = (VEC3) { 416, 232, 0 };
+    M_ShowPopup(&m_Gui.popups.full_power, 0);
+    m_Gui.popups.full_power.pos = (VEC3) { 416, 232, 0 };
+}
+
+void Gui_ShowBoss(void)
+{
+    m_Gui.boss.present = true;
+    m_Gui.boss.health = 1.0f;
+}
+
+void Gui_HideBoss(void)
+{
+    m_Gui.boss.present = false;
+}
+
+void Gui_ShowBossSeconds(const int32_t seconds)
+{
+    m_Gui.boss.seconds = seconds;
+}
+
+void Gui_ShowBossHealth(const float health)
+{
+    m_Gui.boss.health = health;
+}
+
+void Gui_ShowBossLives(const int32_t lives)
+{
+    m_Gui.boss.lives = lives;
 }
