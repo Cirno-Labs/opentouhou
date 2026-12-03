@@ -58,7 +58,7 @@ static void M_Setup(void)
     g_Player.shot_type.item_line = M_ITEM_LINE;
     g_Player.shot_type.item_pull_speed = M_PULL_SPEED;
     g_Player.shot_type.item_collect_size = M_COLLECT_SIZE;
-    memset(&g_Enemies, 0, sizeof(g_Enemies));
+    memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
@@ -600,7 +600,7 @@ TEST(reaching_full_power_in_a_spell_card_keeps_the_bullets)
 {
     M_Setup();
     g_GameManager.player.power = 125.0f;
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     M_Collect(ITEM_BIG_POWER, 300.0f);
     CHECK(g_GameManager.player.power == 128.0f);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
@@ -889,7 +889,7 @@ TEST(a_full_power_item_fills_the_power)
 {
     M_Setup();
     g_GameManager.player.power = 20.0f;
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);

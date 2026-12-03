@@ -105,7 +105,7 @@ static void M_WriteSht(const char *const name)
 
 static void M_Reset(void)
 {
-    memset(&g_Enemies, 0, sizeof(g_Enemies));
+    memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     Ascii_SetSummaryInterrupt(0);
     for (int32_t i = 0; i < ASCII_BOSS_MARKER_COUNT; i++) {
         Ascii_InterruptBossMarker(i, 0);
@@ -643,8 +643,8 @@ TEST(a_hit_in_the_border_breaks_it)
     Player_StartBorder();
     fake_Replay.events = 0;
     g_GameManager.cherry.plus = 5000;
-    g_Enemies.spell_card.capturable = true;
-    g_Enemies.spell_card.bonus = 100;
+    fake_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.bonus = 100;
     CHECK(
         Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small)
         == PLAYER_CONTACT_BOX);
@@ -655,8 +655,8 @@ TEST(a_hit_in_the_border_breaks_it)
     CHECK_EQ_INT(g_Player.state.timer.current, 40);
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 40);
     CHECK_EQ_INT(g_GameManager.cherry.plus, 1000);
-    CHECK(!g_Enemies.spell_card.capturable);
-    CHECK_EQ_INT(g_Enemies.spell_card.bonus, 0);
+    CHECK(!g_Enemies->spell_card.capturable);
+    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
     const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[0];
     CHECK(area->radius == 32.0f && area->radius_growth == 16.0f);
     CHECK_EQ_INT(area->frames_left, 50);
@@ -771,7 +771,7 @@ TEST(a_graze_adds_to_the_graze_bonus_by_the_cherry)
     M_SetUpAlive("graze_bonus", 0);
     g_GameManager.cherry.value = 1000 + 3100;
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
-    CHECK_EQ_INT(g_Enemies.spell_card.graze_bonus, 2500 + 2 * 20);
+    CHECK_EQ_INT(g_Enemies->spell_card.graze_bonus, 2500 + 2 * 20);
     M_TearDown();
 }
 
@@ -885,9 +885,9 @@ TEST(the_angle_points_from_a_position_to_the_player)
 TEST(the_bomb_button_starts_a_bomb)
 {
     M_SetUpAlive("bomb", 0);
-    g_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
-    g_Enemies.spell_card.capturable = true;
-    g_Enemies.spell_card.bonus = 500;
+    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    fake_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.bonus = 500;
     g_Player.move.focused = true;
     M_Hold(M_BOMB);
     M_Frame();
@@ -899,9 +899,9 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK(g_GameManager.player.bombs == 2.0f);
     CHECK(g_GameManager.stats.bombs_used == 1.0f);
     CHECK(fake_Replay.events == REPLAY_EVENT_BOMB);
-    CHECK(g_Enemies.spell_card.bombed);
-    CHECK(!g_Enemies.spell_card.capturable);
-    CHECK_EQ_INT(g_Enemies.spell_card.bonus, 0);
+    CHECK(g_Enemies->spell_card.bombed);
+    CHECK(!g_Enemies->spell_card.capturable);
+    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
     CHECK_EQ_INT(g_GameManager.rank.value, 18);
     // The bomb clears bomb_started; a running one keeps it.
     M_Frame();
@@ -983,7 +983,7 @@ TEST(the_life_goes_when_the_window_closes)
     g_GameManager.player.power = 40.0f;
     g_GameManager.player.power_item_combo = 9;
     g_GameManager.cherry.value = 1000 + 12345;
-    g_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.capturable = true;
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     g_Player.pos = M_At(50.0f, 60.0f);
     M_Frames(7);
@@ -993,7 +993,7 @@ TEST(the_life_goes_when_the_window_closes)
     CHECK(g_GameManager.stats.deaths == 1.0f);
     CHECK(g_GameManager.player.power == 24.0f);
     CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
-    CHECK(!g_Enemies.spell_card.capturable);
+    CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(fake_Item.spawn_count, 6);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
     CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_THROWN);

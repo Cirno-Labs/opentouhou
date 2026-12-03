@@ -1,12 +1,13 @@
-// Implements th07/enemy.h: records the calls in fake_Enemy and runs no
-// enemies.
+// Implements th07/enemy.h: shows fake_Enemies as g_Enemies, records the
+// calls in fake_Enemy and runs no enemies.
 #include "th07/enemy.h"
 
 #include "tests/th07/fakes/fake.h"
 
 #include <string.h>
 
-ENEMY_MANAGER g_Enemies;
+ENEMY_MANAGER fake_Enemies;
+const ENEMY_MANAGER *const g_Enemies = &fake_Enemies;
 FAKE_ENEMY fake_Enemy;
 
 static ENEMY m_Enemy;
@@ -65,4 +66,48 @@ int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
 bool Enemy_IsBossActive(void)
 {
     return fake_Enemy.boss_active;
+}
+
+void Enemy_StartSpellCard(
+    const int32_t index, const int32_t bonus, const int32_t seconds)
+{
+    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    fake_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.index = index;
+    fake_Enemies.spell_card.bonus = bonus;
+    fake_Enemies.spell_card.graze_bonus = 0;
+    fake_Enemies.spell_card.bonus_step = bonus / seconds;
+}
+
+void Enemy_TickSpellCardBonus(const int32_t start_bonus, const bool keep)
+{
+}
+
+void Enemy_AddGrazeBonus(const int32_t bonus)
+{
+    fake_Enemies.spell_card.graze_bonus += bonus;
+}
+
+void Enemy_EndSpellCard(void)
+{
+    fake_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+}
+
+void Enemy_FailSpellCard(void)
+{
+    fake_Enemies.spell_card.bonus = 0;
+    fake_Enemies.spell_card.capturable = false;
+}
+
+void Enemy_BombSpellCard(void)
+{
+    fake_Enemies.spell_card.bonus = 0;
+    fake_Enemies.spell_card.capturable = false;
+    fake_Enemies.spell_card.bombed =
+        fake_Enemies.spell_card.state != ENEMY_SPELL_NONE;
+}
+
+void Enemy_AssignBoss(const int32_t index, ENEMY *const enemy)
+{
+    fake_Enemies.bosses[index] = enemy;
 }

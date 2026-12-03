@@ -308,6 +308,8 @@ extern FAKE_ECL_FILE fake_EclFile;
 extern FAKE_ECL fake_Ecl;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
+// What g_Enemies shows.
+extern ENEMY_MANAGER fake_Enemies;
 extern FAKE_GAME_MANAGER fake_GameManager;
 extern FAKE_GUI fake_Gui;
 extern FAKE_ITEM fake_Item;
