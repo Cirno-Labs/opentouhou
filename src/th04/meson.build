@@ -25,6 +25,7 @@ th04_lib = static_library(
   'assets/fonts.c',
   'screens/title.c',
   'screens/logo.c',
+  'screens/setup.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],
