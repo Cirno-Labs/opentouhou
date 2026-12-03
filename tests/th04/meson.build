@@ -34,6 +34,7 @@ foreach name : [
   'logo',
   'setup',
   'main_menu',
+  'opening',
 ]
   test(
     'th04/' + name,

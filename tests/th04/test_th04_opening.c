@@ -1,0 +1,470 @@
+#include "tests/test.h"
+#include "th04/audio.h"
+#include "th04/display/draw.h"
+#include "th04/display/palette.h"
+#include "th04/display/text.h"
+#include "th04/saves.h"
+#include "th04/screens/opening.h"
+
+#include "core/base/arena.h"
+
+typedef struct {
+    ARENA arena;
+    OPENING_ASSETS *assets;
+    SESSION session;
+    WAIT_CLOCK clock;
+    INPUT_FRAME input;
+    SETTINGS saved;
+} FIXTURE;
+
+static AUDIO m_Audio;
+
+const AUDIO *const g_Audio = &m_Audio;
+
+static HIGH_SCORES m_Scores;
+
+const HIGH_SCORES *const g_HighScores = &m_Scores;
+
+static unsigned m_AudioBegins;
+static unsigned m_AudioEnds;
+static unsigned m_ScoreBegins;
+static unsigned m_ScoreEnds;
+static unsigned m_Scans;
+static unsigned m_Stops;
+static unsigned m_Starts;
+static unsigned m_LogoLoads;
+static unsigned m_MenuLoads;
+static uint16_t m_Measure;
+static bool m_FailAudio;
+static bool m_FailSong;
+static bool m_FailScan;
+
+RESULT Audio_Configure(const SETTINGS *const settings)
+{
+    m_Audio.music = (MUSIC_MODE)settings->bgm;
+    m_Audio.effects = (EFFECTS_MODE)settings->sound_effects;
+    return OK;
+}
+
+RESULT Audio_BeginProcess(
+    const PROGRAM_KIND program, const SETTINGS *const settings)
+{
+    CHECK_EQ_INT(program, PROGRAM_OPENING);
+    m_AudioBegins++;
+    FAIL_IF(m_FailAudio, "Synthetic opening sound failure");
+    return Audio_Configure(settings);
+}
+
+void Audio_EndProcess(void)
+{
+    m_AudioEnds++;
+}
+
+RESULT Audio_LoadSong(const char *const base)
+{
+    if (strcmp(base, "logo") == 0) {
+        m_LogoLoads++;
+    } else {
+        CHECK_EQ_STR(base, "op");
+        m_MenuLoads++;
+    }
+    FAIL_IF(m_FailSong, "Synthetic opening song failure");
+    return OK;
+}
+
+void Audio_StartSong(void)
+{
+    m_Starts++;
+}
+
+void Audio_StopSong(void)
+{
+    m_Stops++;
+}
+
+uint16_t Audio_GetSongMeasure(void)
+{
+    return m_Measure;
+}
+
+void Audio_ResetEffects(void)
+{
+}
+
+void Audio_PlayEffect(const int16_t id)
+{
+}
+
+void Audio_UpdateEffects(void)
+{
+}
+
+void Saves_BeginProcess(const PROGRAM_KIND program)
+{
+    CHECK_EQ_INT(program, PROGRAM_OPENING);
+    m_ScoreBegins++;
+}
+
+void Saves_EndProcess(void)
+{
+    m_ScoreEnds++;
+}
+
+RESULT Saves_ReadClearData(void)
+{
+    m_Scans++;
+    FAIL_IF(m_FailScan, "Synthetic opening score failure");
+    return OK;
+}
+
+static void M_Bank(
+    FIXTURE *const f, SPRITE_BANK *const bank, const uint16_t width,
+    const uint16_t count, const CDG_LAYOUT layout)
+{
+    bank->width = width;
+    bank->height = 16;
+    bank->count = count;
+    bank->layout = layout;
+    SPRITE_PIXEL *const pixels =
+        Arena_AllocArrZ(&f->arena, (size_t)width * 16 * count, sizeof(*pixels));
+    for (size_t i = 0; i < count; i++) {
+        pixels[i * width * 16].mask = true;
+        pixels[i * width * 16].color = 2;
+    }
+    bank->pixels = pixels;
+}
+
+static void M_Init(
+    FIXTURE *const f, const bool setup_complete, const bool logo_shown,
+    const uint8_t demo)
+{
+    memset(f, 0, sizeof(*f));
+    f->saved = g_Settings;
+    Arena_Init(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
+    f->assets = Arena_AllocZ(&f->arena, sizeof(*f->assets));
+    PI_IMAGE *const background = &f->assets->title.background;
+    background->width = 640;
+    background->height = 400;
+    background->pixels = Arena_Alloc(&f->arena, VIDEO_VISIBLE_SIZE);
+    memset(background->pixels, 6, VIDEO_VISIBLE_SIZE);
+    for (size_t color = 0; color < 16; color++) {
+        background->palette[color] = (GFX_COLOR) {
+            color * 17,
+            (15 - color) * 17,
+            255,
+            255,
+        };
+        f->assets->score_labels.palette[color] =
+            (GFX_COLOR) { 77, 88, 99, 255 };
+    }
+    f->assets->score_labels.has_palette = true;
+    for (size_t cel = 0; cel < 6; cel++) {
+        f->assets->title.slides[cel] = *background;
+        f->assets->title.slides[cel].height = 108;
+    }
+    f->assets->setup.picture = *background;
+    f->assets->logo.picture = *background;
+    BFNT *const windows = &f->assets->setup.windows;
+    windows->width = windows->height = 16;
+    windows->count = 9;
+    windows->bits_per_pixel = 4;
+    uint8_t *const patterns = Arena_Alloc(&f->arena, 20 * 256);
+    memset(patterns, 7, 20 * 256);
+    windows->pixels = patterns;
+    for (size_t bank = 0; bank < 4; bank++) {
+        f->assets->logo.fireworks[bank] = *windows;
+        f->assets->logo.fireworks[bank].count = 5;
+    }
+    M_Bank(f, &f->assets->menu.numerals, 96, 10, CDG_ALPHA);
+    M_Bank(f, &f->assets->menu.labels, 96, 25, CDG_ALPHA);
+    M_Bank(f, &f->assets->menu.cursors, 32, 2, CDG_ALPHA_COLORS);
+    f->assets->gaiji[1].rows[0] = 0x8000;
+    f->assets->gaiji[1].advance = 16;
+    const SETTINGS settings = {
+        .rank = 3,
+        .lives = 3,
+        .bombs = 2,
+        .bgm = 0,
+        .sound_effects = 1,
+        .turbo = true,
+        .setup_complete = setup_complete,
+    };
+    g_Settings = settings;
+    Session_Init(&f->session, &settings);
+    f->session.logo_shown = logo_shown;
+    f->session.demo = demo;
+    Wait_Init(&f->clock);
+    Wait_Begin(&f->clock, 0);
+    Video_Init(&g_HeapAllocator);
+    Palette_Init();
+    Text_InitRam();
+    memset(&m_Audio, 0, sizeof(m_Audio));
+    memset(&m_Scores, 0, sizeof(m_Scores));
+    m_AudioBegins = m_AudioEnds = m_ScoreBegins = m_ScoreEnds = m_Scans = 0;
+    m_Stops = m_Starts = m_LogoLoads = m_MenuLoads = 0;
+    m_Measure = 0;
+    m_FailAudio = m_FailSong = m_FailScan = false;
+}
+
+static void M_End(FIXTURE *const f)
+{
+    Opening_End();
+    Opening_End();
+    Arena_Free(&f->arena);
+    Text_ShutdownRam();
+    Video_Shutdown();
+    g_Settings = f->saved;
+}
+
+static INPUT_SAMPLE M_Sample(const uint16_t keys)
+{
+    return (INPUT_SAMPLE) {
+        .up = (keys & GAME_KEY_UP) != 0,
+        .down = (keys & GAME_KEY_DOWN) != 0,
+        .right = (keys & GAME_KEY_RIGHT) != 0,
+        .ok = (keys & GAME_KEY_OK) != 0,
+        .shot = (keys & GAME_KEY_SHOT) != 0,
+        .cancel = (keys & GAME_KEY_CANCEL) != 0,
+    };
+}
+
+static OPENING_EVENTS M_Update(const uint16_t keys)
+{
+    const INPUT_SAMPLE sample = M_Sample(keys);
+    OPENING_EVENTS events;
+    CHECK(Result_Ignore(Opening_Update(&sample, &events)));
+    return events;
+}
+
+static OPENING_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
+{
+    Wait_VSync(&f->clock);
+    return M_Update(keys);
+}
+
+static OPENING_EVENTS M_Press(FIXTURE *const f, const uint16_t keys)
+{
+    CHECK_EQ_INT(M_Tick(f, 0).action, OPENING_NONE);
+    return M_Tick(f, keys);
+}
+
+static void M_Begin(FIXTURE *const f)
+{
+    CHECK(Result_Ignore(
+        Opening_Begin(f->assets, &f->session, &f->clock, &f->input)));
+    CHECK_EQ_INT(m_ScoreBegins, 1);
+}
+
+static void M_Menu(FIXTURE *const f)
+{
+    M_Begin(f);
+    M_Update(0);
+    for (unsigned i = 0; i < 175; i++) {
+        CHECK_EQ_INT(M_Tick(f, 0).action, OPENING_NONE);
+    }
+    CHECK_EQ_INT(m_Scans, 1);
+    CHECK_EQ_INT(f->session.seed, 1);
+}
+
+TEST(title_to_menu_retains_raw_ranking_palette_without_publishing_it)
+{
+    for (unsigned demo = 0; demo < 2; demo++) {
+        FIXTURE f;
+        M_Init(&f, true, true, demo);
+        M_Menu(&f);
+        CHECK_EQ_INT(m_AudioBegins, 1);
+        CHECK_EQ_INT(m_Stops, demo == 0 ? 1 : 0);
+        CHECK_EQ_INT(m_MenuLoads, demo == 0 ? 1 : 0);
+        CHECK_EQ_INT(m_Starts, demo == 0 ? 1 : 0);
+        CHECK_EQ_INT(g_Palette->colors[1][0], 77);
+        CHECK_EQ_INT(g_Video->palette[1].red, 16);
+        CHECK_EQ_INT(g_Text->attributes[0][0], TEXT_WHITE);
+        const uint32_t seed = f.session.seed;
+        const INPUT_FRAME latch = f.input;
+        M_Update(GAME_KEY_CANCEL);
+        CHECK_EQ_INT(f.session.seed, seed);
+        CHECK_EQ_INT(f.input.actions, latch.actions);
+        Text_PutGaiji(0, 0, 1, TEXT_WHITE);
+        uint8_t *const text = Mem_Alloc(VIDEO_VISIBLE_SIZE);
+        Text_Scanout(text, VIDEO_WIDTH);
+        CHECK_EQ_INT(text[0], 8);
+        Opening_End();
+        Text_Scanout(text, VIDEO_WIDTH);
+        CHECK_EQ_INT(text[0], 0);
+        CHECK_EQ_INT(m_AudioEnds, 1);
+        CHECK_EQ_INT(m_ScoreEnds, 1);
+        Mem_Free(text);
+        M_End(&f);
+    }
+}
+
+TEST(foreign_return_uses_shared_latch_and_completes_the_suffix_once)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    m_Scores.extra_unlocked = 1;
+    M_Menu(&f);
+    M_Press(&f, GAME_KEY_DOWN);
+    const uint32_t before = f.session.seed;
+    M_Tick(&f, 0);
+    const OPENING_EVENTS action = M_Tick(&f, GAME_KEY_OK | GAME_KEY_CANCEL);
+    CHECK_EQ_INT(action.action, OPENING_EXTRA);
+    CHECK(!action.quit);
+    CHECK_EQ_INT(f.session.seed, before + 1);
+    M_Update(GAME_KEY_DOWN);
+    CHECK_EQ_INT(f.input.actions, GAME_KEY_OK | GAME_KEY_CANCEL);
+    CHECK_EQ_INT(f.session.seed, before + 1);
+    const INPUT_SAMPLE released = {};
+    Input_Reset(&f.input, &released);
+    Opening_Return();
+    CHECK_EQ_INT(M_Update(GAME_KEY_CANCEL).action, OPENING_NONE);
+    CHECK_EQ_INT(f.input.actions, 0);
+    CHECK_EQ_INT(f.session.seed, before + 2);
+    CHECK_EQ_INT(f.clock.count1, 0);
+    M_Update(GAME_KEY_CANCEL);
+    CHECK_EQ_INT(f.session.seed, before + 2);
+    CHECK_EQ_INT(f.input.actions, 0);
+    CHECK(!M_Tick(&f, GAME_KEY_CANCEL).quit);
+    M_Tick(&f, 0);
+    CHECK(!M_Tick(&f, GAME_KEY_CANCEL).quit);
+    const uint32_t seed = f.session.seed;
+    CHECK(!M_Update(0).quit);
+    CHECK(M_Tick(&f, 0).quit);
+    CHECK_EQ_INT(f.session.seed, seed);
+    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    M_End(&f);
+}
+
+TEST(scores_return_cancel_waits_one_count_before_quitting)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    M_Menu(&f);
+    M_Press(&f, GAME_KEY_DOWN);
+    CHECK_EQ_INT(M_Press(&f, GAME_KEY_OK).action, OPENING_SCORES);
+    const uint32_t seed = f.session.seed;
+    const INPUT_SAMPLE cancel = { .cancel = true };
+    Input_Reset(&f.input, &cancel);
+    Opening_Return();
+    CHECK(!M_Update(0).quit);
+    CHECK_EQ_INT(f.session.seed, seed + 1);
+    CHECK(!M_Update(0).quit);
+    CHECK_EQ_INT(f.session.seed, seed + 1);
+    CHECK(M_Tick(&f, 0).quit);
+    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    M_End(&f);
+}
+
+TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    M_Menu(&f);
+    for (unsigned i = 0; i < 639; i++) {
+        CHECK_EQ_INT(M_Tick(&f, 0).action, OPENING_NONE);
+    }
+    CHECK_EQ_INT(f.session.seed, 640);
+    const OPENING_EVENTS demo = M_Tick(&f, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(demo.action, OPENING_DEMO);
+    CHECK(!demo.quit);
+    CHECK_EQ_INT(f.session.seed, 640);
+    CHECK_EQ_INT(f.clock.count1, 1);
+    CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
+    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(f.session.seed, 640);
+    Session_BeginNormal(&f.session, CHARACTER_REIMU, SHOT_A);
+    Opening_End();
+    CHECK_EQ_INT(f.session.program, PROGRAM_MAIN);
+    M_End(&f);
+}
+
+TEST(setup_finishes_before_audio_and_logo_flag_waits_for_completion)
+{
+    FIXTURE f;
+    M_Init(&f, false, false, 0);
+    M_Begin(&f);
+    CHECK_EQ_INT(m_AudioBegins, 0);
+    for (unsigned edge = 1; edge <= 131; edge++) {
+        const uint16_t keys = edge == 40 || edge == 90 ? GAME_KEY_OK : 0;
+        M_Tick(&f, keys);
+        if (edge < 131) {
+            CHECK_EQ_INT(m_AudioBegins, 0);
+            CHECK(!f.session.options.setup_complete);
+        }
+    }
+    CHECK_EQ_INT(m_AudioBegins, 1);
+    CHECK_EQ_INT(m_LogoLoads, 1);
+    CHECK_EQ_INT(m_Stops, 0);
+    CHECK_EQ_INT(f.session.options.rank, 1);
+    CHECK_EQ_INT(g_Settings.rank, 1);
+    CHECK_EQ_INT(g_Settings.bgm, 2);
+    CHECK_EQ_INT(g_Settings.sound_effects, 1);
+    CHECK(g_Settings.setup_complete);
+    CHECK(!f.session.logo_shown);
+    m_Measure = 2;
+    M_Update(GAME_KEY_SHOT);
+    CHECK(!f.session.logo_shown);
+    for (unsigned edge = 132; edge <= 231; edge++) {
+        M_Tick(&f, GAME_KEY_SHOT);
+        CHECK_EQ_INT(f.session.logo_shown, edge == 231);
+    }
+    CHECK_EQ_INT(m_Stops, 1);
+    CHECK_EQ_INT(m_Scans, 0);
+    for (unsigned edge = 232; edge <= 406; edge++) {
+        M_Tick(&f, 0);
+    }
+    CHECK_EQ_INT(m_Scans, 1);
+    CHECK_EQ_INT(m_MenuLoads, 1);
+    CHECK_EQ_INT(f.session.seed, 1);
+    M_End(&f);
+}
+
+TEST(failed_begin_song_and_score_scan_remain_closed_until_end)
+{
+    for (unsigned failure = 0; failure < 3; failure++) {
+        FIXTURE f;
+        M_Init(&f, true, true, 0);
+        m_FailAudio = failure == 0;
+        m_FailSong = failure == 1;
+        m_FailScan = failure == 2;
+        const bool begun = Result_Ignore(
+            Opening_Begin(f.assets, &f.session, &f.clock, &f.input));
+        CHECK_EQ_INT(begun, failure != 0);
+        const INPUT_SAMPLE sample = {};
+        OPENING_EVENTS events;
+        bool success = begun;
+        for (unsigned edge = 1; success && edge <= 175; edge++) {
+            Wait_VSync(&f.clock);
+            success = Result_Ignore(Opening_Update(&sample, &events));
+        }
+        CHECK(!success);
+        CHECK(!Result_Ignore(Opening_Update(&sample, &events)));
+        CHECK_EQ_INT(m_Scans, failure == 2 ? 1 : 0);
+        M_End(&f);
+        CHECK_EQ_INT(m_AudioEnds, failure == 0 ? 0 : 1);
+        CHECK_EQ_INT(m_ScoreEnds, 1);
+    }
+}
+
+TEST(failed_menu_restart_keeps_native_settings_equal_to_session)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    M_Menu(&f);
+    M_Press(&f, GAME_KEY_UP);
+    M_Press(&f, GAME_KEY_UP);
+    M_Press(&f, GAME_KEY_OK);
+    for (unsigned row = 0; row < 3; row++) {
+        M_Press(&f, GAME_KEY_DOWN);
+    }
+    M_Tick(&f, 0);
+    m_FailSong = true;
+    Wait_VSync(&f.clock);
+    const INPUT_SAMPLE right = { .right = true };
+    OPENING_EVENTS events;
+    CHECK(!Result_Ignore(Opening_Update(&right, &events)));
+    CHECK_EQ_INT(f.session.options.bgm, 1);
+    CHECK_EQ_INT(g_Settings.bgm, 1);
+    CHECK(!Result_Ignore(Opening_Update(&right, &events)));
+    M_End(&f);
+}
