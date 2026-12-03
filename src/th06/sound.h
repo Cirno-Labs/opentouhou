@@ -89,7 +89,7 @@ typedef struct {
     float fade_seconds;
 } SOUND_EVENTS;
 
-extern SOUND_EVENTS g_SoundEvents;
+extern const SOUND_EVENTS *const g_SoundEvents;
 
 // Empties the queue and drops the music change and the fade.
 void Sound_Reset(void);

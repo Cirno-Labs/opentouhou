@@ -227,13 +227,13 @@ TEST(an_orb_queues_its_sound_as_it_launches_and_as_it_bursts)
 {
     M_Setup("reimu_a_sound", 0, 0);
     M_StartBomb();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_RunTo(80);
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_GUN);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GUN);
     Sound_Reset();
     g_Player.bomb.hits[1].damage_dealt = 100;
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_SHOT_0_LOUD);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_0_LOUD);
     M_Teardown();
 }
 
@@ -418,7 +418,7 @@ TEST(the_bombs_of_reimu_b_and_marisa_queue_their_sounds_as_they_start)
     for (int32_t i = 0; i < 3; i++) {
         M_Setup("start_sound", (i + 1) / 2, (i + 1) % 2);
         M_StartBomb();
-        CHECK_EQ_INT(g_SoundEvents.queue[0], sounds[i]);
+        CHECK_EQ_INT(g_SoundEvents->queue[0], sounds[i]);
         M_Teardown();
     }
 }

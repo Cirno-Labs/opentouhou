@@ -46,9 +46,9 @@ static void M_CheckNear(const float actual, const float expected)
 
 static void M_CheckQueue(const int32_t a, const int32_t b, const int32_t c)
 {
-    CHECK_EQ_INT(g_SoundEvents.queue[0], a);
-    CHECK_EQ_INT(g_SoundEvents.queue[1], b);
-    CHECK_EQ_INT(g_SoundEvents.queue[2], c);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], a);
+    CHECK_EQ_INT(g_SoundEvents->queue[1], b);
+    CHECK_EQ_INT(g_SoundEvents->queue[2], c);
 }
 
 static float M_Mix(void)
@@ -249,12 +249,12 @@ TEST(play_music_records_the_path_and_drops_an_earlier_fade)
     Sound_Reset();
     Sound_FadeOutMusic(4.0f);
     Sound_PlayMusic("bgm/th06_02.mid");
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents.music_path, "bgm/th06_02.mid");
-    CHECK(!g_SoundEvents.fade_out);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th06_02.mid");
+    CHECK(!g_SoundEvents->fade_out);
     Sound_FadeOutMusic(4.0f);
-    CHECK(g_SoundEvents.fade_out);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_PLAY);
+    CHECK(g_SoundEvents->fade_out);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
 }
 
 TEST(stop_music_drops_a_fade_and_a_later_fade_does_nothing)
@@ -262,10 +262,10 @@ TEST(stop_music_drops_a_fade_and_a_later_fade_does_nothing)
     Sound_Reset();
     Sound_FadeOutMusic(4.0f);
     Sound_StopMusic();
-    CHECK(!g_SoundEvents.fade_out);
+    CHECK(!g_SoundEvents->fade_out);
     Sound_FadeOutMusic(4.0f);
-    CHECK(!g_SoundEvents.fade_out);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_STOP);
+    CHECK(!g_SoundEvents->fade_out);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
 }
 
 TEST(play_music_ignores_a_path_too_long)
@@ -275,7 +275,7 @@ TEST(play_music_ignores_a_path_too_long)
     memset(path, 'a', SOUND_PATH_SIZE);
     path[SOUND_PATH_SIZE] = '\0';
     Sound_PlayMusic(path);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
 }
 
 TEST(player_without_audio_reports_failure_and_clears_the_events)
@@ -286,7 +286,7 @@ TEST(player_without_audio_reports_failure_and_clears_the_events)
     Sound_PlayMusic("bgm/th06_01.mid");
     Sound_Update();
     M_CheckQueue(-1, -1, -1);
-    CHECK_EQ_INT(g_SoundEvents.music, SOUND_MUSIC_KEEP);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     Sound_Shutdown();
 }
 

@@ -567,8 +567,8 @@ TEST(a_star_item_scores_100_in_a_bomb)
 
 static void M_CheckQueue(const int32_t first, const int32_t second)
 {
-    CHECK_EQ_INT(g_SoundEvents.queue[0], first);
-    CHECK_EQ_INT(g_SoundEvents.queue[1], second);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], first);
+    CHECK_EQ_INT(g_SoundEvents->queue[1], second);
     Sound_Reset();
 }
 

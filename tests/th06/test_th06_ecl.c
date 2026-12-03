@@ -1292,8 +1292,8 @@ TEST(play_sound_queues_its_argument)
     M_Load();
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], 7);
-    CHECK_EQ_INT(g_SoundEvents.queue[1], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], 7);
+    CHECK_EQ_INT(g_SoundEvents->queue[1], -1);
     M_End();
 }
 
@@ -1788,10 +1788,10 @@ TEST(star_pattern_queues_its_sound_on_the_frames_it_fires)
     M_State()->int_vars[3] = 12;
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_SHOT_0_QUIET);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_0_QUIET);
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_End();
 }
 
@@ -1955,10 +1955,10 @@ TEST(side_arc_fans_queue_their_sound_on_the_frames_they_fire)
     M_State()->int_vars[2] = 9;
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], SOUND_SHOT_0);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_0);
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents.queue[0], -1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_End();
 }
 
