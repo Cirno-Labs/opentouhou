@@ -28,6 +28,17 @@ typedef struct {
     uint8_t angle;
 } BOSS_STATE;
 
+// Raised when a boss phase starts, after the damage counter is cleared; data
+// is a BOSS_PHASE_EVENT whose damage subscribers may set.
+#define BOSS_EVENT_PHASE "boss/phase"
+
+// Holds the damage counter, which a subscriber may change, and the smallest
+// damage that defeats the boss or advances its phase.
+typedef struct {
+    int16_t *damage;
+    int16_t threshold;
+} BOSS_PHASE_EVENT;
+
 // The banks and the session that one fight runs with, from Boss_BeginFight
 // to its Boss_EndFight.
 typedef struct {
@@ -139,8 +150,7 @@ extern const BOSS_STRATEGY g_BossSigma;
 // Clears only the phase frame, damage, defeat and hit-flash flags.
 void Boss_ResetState(BOSS_STATE *boss);
 
-// Clears a damage counter, then passes the replay hook the smallest damage
-// that defeats the boss or advances its phase.
+// Clears a damage counter, then raises BOSS_EVENT_PHASE.
 void Boss_ResetDamage(int16_t *damage, int16_t threshold);
 
 // Returns the shot damage inside the box and adds it times multiplier to

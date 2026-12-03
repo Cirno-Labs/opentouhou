@@ -7,13 +7,13 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/heap.h"
-#include "th02/hooks.h"
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -35,7 +35,8 @@ void Boss_ResetState(BOSS_STATE *const boss)
 void Boss_ResetDamage(int16_t *const damage, const int16_t threshold)
 {
     *damage = 0;
-    Hooks_CallOnBoss(damage, threshold);
+    BOSS_PHASE_EVENT event = { .damage = damage, .threshold = threshold };
+    Hook_Call(BOSS_EVENT_PHASE, &event);
 }
 
 int16_t Boss_Hit(

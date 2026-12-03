@@ -4,7 +4,6 @@
 #include "replay/th02/start.h"
 #include "th02/bosses/boss.h"
 #include "th02/bullets.h"
-#include "th02/hooks.h"
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/program.h"
@@ -12,7 +11,9 @@
 #include "th02/settings.h"
 #include "th02/stage.h"
 
+#include "core/base/hook.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/config.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
@@ -60,19 +61,20 @@ static int32_t m_Lives;
 static int32_t m_Setbacks;
 static uint8_t m_Stage;
 
-static void M_OnStart(void *const arg, SESSION *const session)
+static void M_OnStart(void *const arg, void *const data)
 {
     if (!m_StartApplied) {
         m_StartApplied = true;
-        Th02Start_Apply(m_Starts, m_StartCount, session);
+        Th02Start_Apply(m_Starts, m_StartCount, data);
     }
 }
 
 // Applies the boss start values at each damage reset of a boss.
-static void M_OnBoss(
-    void *const arg, int16_t *const damage, const int16_t threshold)
+static void M_OnBoss(void *const arg, void *const data)
 {
-    Th02Start_ApplyBoss(m_Starts, m_StartCount, damage, threshold);
+    const BOSS_PHASE_EVENT *const event = data;
+    Th02Start_ApplyBoss(
+        m_Starts, m_StartCount, event->damage, event->threshold);
 }
 
 static size_t M_FindUserFile(
@@ -207,10 +209,12 @@ static RESULT M_Start(void)
     m_InGameplay = false;
     m_Frame = 0;
     m_Setbacks = 0;
-    Hooks_Set((HOOKS) {
-        .on_start = M_OnStart,
-        .on_boss = M_OnBoss,
-    });
+    Hook_Clear();
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_START, M_OnStart, nullptr },
+        { BOSS_EVENT_PHASE, M_OnBoss, nullptr },
+    };
+    MUST(Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)));
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -366,6 +370,7 @@ static void M_Stop(void)
         g_GameDesc.shutdown();
         m_Initialized = false;
     }
+    Hook_Clear();
 }
 
 int main(int argc, char **argv)
