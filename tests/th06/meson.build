@@ -25,8 +25,8 @@ th06_tests = {
     'th06/replay_format': {'deps': [test_deps]},
     'th06/game_manager_chain': {'deps': [test_deps]},
     'th06/saves': {'env': ['TEST_DIR']},
-    'th06/screens/result': {
-      'part': 'th06_result_screen',
+    'th06/screens/scores': {
+      'part': 'th06_scores',
       'sources': th06_data,
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },

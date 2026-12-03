@@ -1,4 +1,4 @@
-#include "th06/screens/result/screen.h"
+#include "th06/screens/scores.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
@@ -1222,14 +1222,14 @@ static void M_Deleted(void *const arg)
     Chain_Remove(&screen->draw);
 }
 
-RESULT ResultScreen_Register(const int32_t mode)
+RESULT Scores_Register(const SCORES_MODE mode)
 {
     M_SCREEN *const screen = &m_Screen;
     *screen = (M_SCREEN) { .cursor = 1 };
     Chain_InitElem(&screen->calc, M_Update, screen);
     screen->calc.added = M_Added;
     screen->calc.deleted = M_Deleted;
-    if (mode != 0) {
+    if (mode == SCORES_ENTRY) {
         screen->state = g_GameManager.mode.in_practice ? M_STATE_PRACTICE
                                                        : M_STATE_NAME_ENTRY;
     }
