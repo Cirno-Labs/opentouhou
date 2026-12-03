@@ -14,6 +14,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -223,7 +224,7 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     Ascii_SetSummaryInterrupt(0);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     Chain_RunCalc();
     g_Player.state.value = PLAYER_ALIVE;
@@ -545,7 +546,7 @@ TEST(the_orbs_slow_at_the_game_speed)
     const PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[0];
     const float speed = orb->speed;
     const VEC3 pos = orb->pos;
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frame();
     CHECK(orb->speed == speed - 0.4f * 0.5f);
     CHECK(orb->pos.x == pos.x + 0.5f * orb->velocity.x);
@@ -608,7 +609,7 @@ TEST(a_homing_orb_relaunches_on_each_call_of_its_frame_below_full_speed)
     M_SetUp("reimu_a_focused_slow", M_REIMU_A);
     M_StartBomb(true);
     M_RunTo(79);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     const int32_t generated = g_Random->generated;
     Bomb_Update();
     CHECK_EQ_INT(g_Player.bomb.timer.current, 80);
@@ -763,7 +764,7 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
 {
     M_SetUp("marisa_a_boxes", M_MARISA_A);
     M_StartBomb(false);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frame();
     const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[2];
     CHECK(star->pos.x == M_START_X + star->velocity.x * 0.5f);
@@ -775,7 +776,7 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
     CHECK(M_FindCircle(star->pos.x, star->pos.y, 96.0f) != nullptr);
     M_Frame();
     CHECK(box->size.x == 0.0f);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     M_Frame();
     CHECK_EQ_INT(g_Player.bomb.timer.current, 3);
     CHECK(box->size.x == 128.0f);
@@ -1053,7 +1054,7 @@ TEST(the_knives_throw_turn_and_speed_up_on_each_call_below_full_speed)
     M_SetUp("sakuya_a_slow", M_SAKUYA_A);
     M_StartBomb(false);
     M_RunTo(59);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Bomb_Update();
     CHECK_EQ_INT(g_Player.bomb.timer.current, 60);
     const PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
@@ -1143,7 +1144,7 @@ TEST(the_doll_restarts_its_sound_and_shake_on_each_call)
     M_SetUp("sakuya_a_focused_shake", M_SAKUYA_A);
     M_StartBomb(true);
     M_RunTo(19);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Sound_Reset();
     Bomb_Update();
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 1);
@@ -1156,7 +1157,7 @@ TEST(the_doll_restarts_its_sound_and_shake_on_each_call)
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
     CHECK_EQ_INT(g_Random->generated, generated);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     M_RunTo(115);
     const int32_t shakes = fake_ScreenEffect.call_count;
     M_Frame();
@@ -1367,7 +1368,7 @@ TEST(the_private_square_hits_around_its_first_sprite_on_each_call)
     CHECK_EQ_INT(box->damage, 1);
     CHECK(M_FindCircle(M_START_X, M_START_Y, 96.0f) != nullptr);
     const int32_t areas = M_CountAreas();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Bomb_Update();
     Bomb_Update();
     CHECK_EQ_INT(M_CountAreas(), areas + 2);
@@ -1384,7 +1385,7 @@ TEST(the_private_square_pulls_its_sprites_back_to_the_player)
     CHECK(part->trail[31].x == M_START_X);
     part->velocity = (VEC3) { 1.0f, -2.0f, 0.0f };
     part->pos = (VEC3) { 100.0f, 200.0f, 0.0f };
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frame();
     const VEC3 acceleration = Vec3_Scale(
         Vec3_Scale(

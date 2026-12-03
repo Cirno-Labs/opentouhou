@@ -6,6 +6,7 @@
 #include "th07/bullet.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -409,7 +410,7 @@ TEST(the_timer_runs_at_the_game_speed)
     MsgBuilder_Op(&msg, MsgBuilder_BeginScript(&msg), 10, GUI_MSG_OP_HALT);
     GuiSetup_SetUp("speed", 1, &msg);
     GuiSetup_StartMsg(0);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     GuiSetup_Run(4);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 2);
     GuiSetup_TearDown();

@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "th07/anm.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -28,7 +29,7 @@ static ANM_SCRIPT m_Script;
 
 static void M_Setup(void)
 {
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Random_SetSeed(4);
     Anm_Init(&g_HeapAllocator);
     ANM_SPRITE sprite = {
@@ -497,7 +498,7 @@ TEST(timers_and_speeds_run_at_the_game_speed)
         INSTR(14, 0, 0, F(0.5f), F(0.0f)), INSTR(80, 0, 0, F(0.25f)),
         INSTR(32, 0, 0, I(4), I(0), F(4.0f), F(0.0f), F(0.0f)),
         INSTR(37, 1, 1, I(10000), I(1)), END);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Anm_Step(&vm);
     CHECK_EQ_INT(vm.script_time.current, 1);
     CHECK(vm.script_time.sub_frame == 0.5f);
@@ -510,7 +511,7 @@ TEST(timers_and_speeds_run_at_the_game_speed)
     CHECK_EQ_INT(vm.script_time.current, 2);
     CHECK(vm.script_time.sub_frame == 0.0f);
     CHECK(vm.pos.x == 2.0f);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Anm_Shutdown();
 }
 
@@ -519,7 +520,7 @@ TEST(stops_and_waits_hold_by_a_fraction_at_the_game_speed)
     M_Setup();
     ANM_VM vm;
     START(&vm, INSTR(20, 0, 0, I(0)), END);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     for (int32_t i = 0; i < 3; i++) {
         Anm_Step(&vm);
         CHECK_EQ_INT(vm.script_time.current, 0);
@@ -529,7 +530,7 @@ TEST(stops_and_waits_hold_by_a_fraction_at_the_game_speed)
     Anm_Step(&vm);
     CHECK_EQ_INT(vm.wait_timer.current, 1);
     CHECK(vm.wait_timer.sub_frame == 0.5f);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Anm_Shutdown();
 }
 

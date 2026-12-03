@@ -3,6 +3,7 @@
 #include "tests/th07/th07_data.h"
 #include "th07/files.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 
@@ -229,7 +230,7 @@ static RESULT M_Start(const char *const directory)
     Sound_Reset();
     g_Settings.music = SETTINGS_MUSIC_WAVE;
     g_Settings.sound = true;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     return Sound_Init();
 }
 
@@ -371,12 +372,12 @@ TEST(fade_seconds_stretch_while_slow_and_cut_to_whole_seconds)
     const int32_t expected[] = { 3, 7, 11, 3, 3 };
     for (size_t i = 0; i < ARRAY_SIZE(speeds); i++) {
         Sound_Reset();
-        g_GameSpeed = speeds[i];
+        GameTime_SlowDown(speeds[i]);
         Sound_FadeOutMusic(3.5f);
         CHECK(g_SoundEvents->fade_out);
         CHECK_EQ_INT(g_SoundEvents->fade_seconds, expected[i]);
     }
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
 }
 
 TEST(list_reads_the_tracks_up_to_the_empty_name)

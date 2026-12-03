@@ -11,6 +11,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -155,7 +156,7 @@ void GuiSetup_Start(const int32_t stage)
     memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     fake_Bullets.clear_item = ITEM_STAR;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Sound_Reset();
 }
 

@@ -8,6 +8,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/settings.h"
 
@@ -93,7 +94,7 @@ static RESULT M_Start(
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Player, 0, sizeof(g_Player));
     GfxRecorder_Start();
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     m_Directory = TestDir_Prepare(case_name);
     Th07Data_WriteArchive(m_Directory, &m_Version, 1);
     Th07Data_WriteMusic(m_Directory, nullptr, 0);
@@ -247,7 +248,7 @@ TEST(popups_move_and_count_at_the_game_speed)
     Ascii_AddPopup2((VEC3) {}, -3, COLOR_WHITE);
     const ASCII_POPUP *const popup = &g_AsciiText->popups[0x2d0];
     CHECK_EQ_INT(popup->digits[0], 10);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     Chain_RunCalc();
     Chain_RunCalc();
     Chain_RunCalc();

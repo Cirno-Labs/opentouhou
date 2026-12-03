@@ -7,6 +7,7 @@
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
@@ -219,7 +220,7 @@ static RESULT M_Added(void *const arg)
     GAME_MANAGER *const gm = arg;
     gm->run.shot_index = (uint8_t)(gm->run.character * 2 + gm->run.shot_type);
     PlayTime_Restart();
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
         MUST(M_NewGame(gm));
     } else {

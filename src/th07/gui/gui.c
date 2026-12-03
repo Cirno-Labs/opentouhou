@@ -6,6 +6,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui/draw.h"
 #include "th07/gui/gui.h"
 #include "th07/gui/msg.h"
@@ -182,7 +183,7 @@ static void M_UpdatePopup(
     if (popup->timer.current >= frames) {
         popup->shown = false;
     }
-    Timer_TickAt(&popup->timer, g_GameSpeed);
+    Timer_TickAt(&popup->timer, GameTime_Step());
 }
 
 bool Gui_StageClearCountsLivesAndBombs(void)
@@ -512,7 +513,7 @@ static void M_RunMsg(void)
     case M_RUN_ENDED:
         return;
     case M_RUN_WAITING:
-        Timer_TickAt(&m_Gui.msg.timer, g_GameSpeed);
+        Timer_TickAt(&m_Gui.msg.timer, GameTime_Step());
         break;
     case M_RUN_HALTED:
         break;

@@ -8,7 +8,7 @@
 
 // Runs the subroutines of the loaded enemy script file (ecl/file.h) on an
 // enemy's state: its instructions, movement, timed shots, curves and
-// pattern functions. Timers and movement run at g_GameSpeed, which
+// pattern functions. Timers and movement run at GameTime_Step, which
 // pattern functions 10 and 11 change. The shared variables 10037 to 10044
 // last across loads, as in the original.
 

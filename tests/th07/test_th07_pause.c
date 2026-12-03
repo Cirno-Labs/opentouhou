@@ -6,6 +6,7 @@
 #include "th07/ascii.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/scene.h"
@@ -55,7 +56,7 @@ static void M_Setup(void)
     FakeShell_Reset();
     g_FakeShell.wall_clock = 5000;
     Sound_Reset();
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Anm_Init(&g_HeapAllocator);
     const ANM_SPRITE sprite = {
         .x1 = 16.0f,

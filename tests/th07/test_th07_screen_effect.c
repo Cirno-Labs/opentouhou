@@ -4,6 +4,7 @@
 #include "th07/anm.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/screen_effect.h"
 
 #include "core/base/color.h"
@@ -20,7 +21,7 @@ static void M_Setup(void)
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     g_GameManager.run.stage_frames = 100;
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Random_SetSeed(1234);
     GfxRecorder_Start();
 }
@@ -109,7 +110,7 @@ TEST(a_fade_ends_after_its_duration_and_removes_its_draw_element)
 TEST(a_fade_runs_at_the_game_speed)
 {
     M_Setup();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     ScreenEffect_FadeOutScreen(2, 0);
     for (int i = 0; i < 4; i++) {
         Chain_RunCalc();

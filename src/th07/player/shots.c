@@ -4,6 +4,7 @@
 #include "th07/effect.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player/player.h"
 #include "th07/sound.h"
@@ -494,7 +495,7 @@ void Player_UpdateFiring(void)
     if (Timer_HasTicked(timer) && !master_spark) {
         M_FireShots(timer->current);
     }
-    Timer_TickAt(timer, g_GameSpeed);
+    Timer_TickAt(timer, GameTime_Step());
     if (timer->current >= M_FIRE_FRAMES || g_Player.state.value == PLAYER_DYING
         || g_Player.state.value == PLAYER_RESPAWNING) {
         Timer_Set(timer, -1);
@@ -531,7 +532,7 @@ void Player_UpdateShots(void)
         }
         if (lasers[i].timer.current > 0
             && lasers[i].timer.current < M_TRAIL_LASER_FRAMES) {
-            Timer_SubAt(&lasers[i].timer, 1, g_GameSpeed);
+            Timer_SubAt(&lasers[i].timer, 1, GameTime_Step());
         }
         if (g_Player.shots.fire_timer.current < 0
             && lasers[i].timer.current > M_LASER_IDLE_FRAMES) {
@@ -550,8 +551,8 @@ void Player_UpdateShots(void)
             bullet->state = PLAYER_BULLET_FREE;
             continue;
         }
-        bullet->pos.x += g_GameSpeed * bullet->velocity.x;
-        bullet->pos.y += g_GameSpeed * bullet->velocity.y;
+        bullet->pos.x += GameTime_Step() * bullet->velocity.x;
+        bullet->pos.y += GameTime_Step() * bullet->velocity.y;
         // A shot freed here still runs its script and timer this frame.
         if (!M_IsLaser(bullet->kind)
             && !GameManager_IsInPlayArea(
@@ -562,7 +563,7 @@ void Player_UpdateShots(void)
         if (Anm_Step(&bullet->vm)) {
             bullet->state = PLAYER_BULLET_FREE;
         }
-        Timer_TickAt(&bullet->timer, g_GameSpeed);
+        Timer_TickAt(&bullet->timer, GameTime_Step());
     }
 }
 

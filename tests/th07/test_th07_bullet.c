@@ -11,6 +11,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/scene.h"
 #include "th07/sound.h"
@@ -135,7 +136,7 @@ static void M_Prepare(
     Mem_Free(data);
     M_WriteEtama(large_sprite, type1_end);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
@@ -526,7 +527,7 @@ TEST(a_single_row_takes_speed1)
 TEST(the_velocity_takes_the_unnormalized_angle_at_the_game_speed)
 {
     M_Setup("velocity");
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     const BULLET_SHOOTER shooter = M_Shooter(1, 4.0f, 3.0f);
     const BULLET *const bullet = M_Fire(&shooter);
     CHECK(bullet->angle == Angle_AddNormalize(4.0f, 0.0f));
@@ -731,7 +732,7 @@ TEST(a_spawning_bullet_starts_four_steps_back_and_moves_slower)
 TEST(a_bullet_grazes_after_sixteen_frames_at_the_game_speed)
 {
     M_Setup("graze_timer");
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_FireStill();
     fake_Player.graze = PLAYER_CONTACT_NONE;
     M_Frames(32);
@@ -843,7 +844,7 @@ TEST(the_update_runs_the_items_first)
 TEST(a_flying_bullet_moves_by_its_velocity_unscaled)
 {
     M_Setup("flying");
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     const BULLET_SHOOTER shooter = M_Shooter(1, 1.0f, 2.0f);
     const BULLET *const bullet = M_Fire(&shooter);
     const VEC3 velocity = bullet->velocity;
@@ -971,7 +972,7 @@ TEST(a_later_acceleration_or_curve_plays_the_sound_as_it_starts)
 TEST(a_fast_start_slows_to_the_speed_over_sixteen_frames)
 {
     M_Setup("start_fast");
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     const BULLET_COMMAND command = { .flag = BULLET_FLAG_START_FAST };
     const BULLET *const bullet = M_FireCommands(&command, 1);
     for (int32_t i = 0; i < 33; i++) {
@@ -1019,7 +1020,7 @@ TEST(an_acceleration_adds_along_its_angle_and_turns_with_the_velocity)
 TEST(a_curve_changes_speed_and_angle_at_the_game_speed)
 {
     M_Setup("curve");
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     const BULLET_COMMAND command = {
         .args = { 0.25f, 0.125f },
         .frames = 2,
@@ -1533,7 +1534,7 @@ TEST(a_laser_runs_at_the_game_speed)
     shooter.flags = LASER_FLAG_FADE;
     shooter.laser.start_frames = 10;
     const LASER *const fading = Bullet_SpawnLaser(&shooter);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frame();
     CHECK(laser->end_offset == 12.5f);
     CHECK(laser->shown_width == 1.2f);

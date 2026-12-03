@@ -6,7 +6,7 @@
 // bomb state of g_Player (player.h). Each bomb moves its parts, sets the
 // damage boxes and clear areas of g_Player that act this frame, keeps the
 // player invulnerable and ends after its duration. Parts move and timers
-// run at g_GameSpeed.
+// run at GameTime_Step.
 
 // Runs the bomb of g_GameManager.run.shot_index, the focused one while
 // g_Player.bomb.focused is set, for a frame while g_Player.bomb.running is

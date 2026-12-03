@@ -13,6 +13,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/saves.h"
@@ -1031,7 +1032,7 @@ TEST(angle_move_runs_at_the_game_speed_until_its_timer_ends)
     M_INSTR(0, 0, 50, 0, M_F(0.5f));
     M_INSTR(0, 0, 59, 0, 2);
     M_Start();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     m_Enemy.move.angle = 1.0f;
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.flags.move, ENEMY_MOVE_ANGLE);
@@ -1137,7 +1138,7 @@ TEST(move_to_runs_at_the_game_speed_and_lands_on_its_target)
     EclBuilder_BeginSub(&m_Builder);
     M_INSTR(0, 0, 55, 0, 4, 1, M_F(8.0f), M_F(4.0f), M_F(0.0f));
     M_Start();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     m_Enemy.move.velocity = (VEC3) { 9.0f, 9.0f, 9.0f };
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.flags.move, ENEMY_MOVE_TO);
@@ -1176,7 +1177,7 @@ TEST(circle_move_turns_and_widens_at_the_game_speed)
     M_INSTR(0, 1, 57, 0, M_F(2.0f), M_F(0.0f));
     M_INSTR(0, 1, 58, 0, M_F(1.0f), M_F(0.0f));
     M_Start();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     m_Enemy.move.pos = (VEC3) { 1.0f, 2.0f, 0.0f };
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.flags.move, ENEMY_MOVE_CIRCLE);
@@ -1280,7 +1281,7 @@ TEST(curve_runs_at_the_game_speed_and_ends)
     M_INSTR(0, 0, 27, 0, M_F(10004.0f), 4, 0, 0, M_F(0.0f), M_F(8.0f), 0, 0);
     M_INSTR(0, 0, 27, 0, M_F(10005.0f), 2, 3, 1, M_F(0.0f), M_F(8.0f), 0, 0);
     M_Start();
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frames(1);
     CHECK(M_Floats()[0] == 1.0f);
     CHECK(M_Floats()[1] == 0.5f);
@@ -1440,7 +1441,7 @@ TEST(spell_card_bonus_falls_by_the_frame_and_drops_its_last_digit)
     M_Start();
     M_Frames(2);
     CHECK_EQ_INT(g_Enemies->spell_card.bonus, 1998030);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frames(1);
     CHECK_EQ_INT(g_Enemies->spell_card.bonus, 1996070);
     M_Frames(1);
@@ -1768,21 +1769,21 @@ TEST(patterns_run_once_or_each_frame_with_word_1)
     M_INSTR(1, 1, 122, 0, M_NONE, 0);
     M_Start();
     M_Frames(1);
-    CHECK(g_GameSpeed == 0.25f);
+    CHECK(GameTime_Step() == 0.25f);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func, ECL_FUNC_NONE);
     M_InitEnemy(&m_Enemy, 1);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func, ECL_FUNC_SLOW_DOWN);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func_arg, 2);
-    CHECK(g_GameSpeed == 0.5f);
-    g_GameSpeed = 1.0f;
+    CHECK(GameTime_Step() == 0.5f);
+    GameTime_Resume();
     M_Frames(1);
-    CHECK(g_GameSpeed == 0.5f);
-    g_GameSpeed = 1.0f;
+    CHECK(GameTime_Step() == 0.5f);
+    GameTime_Resume();
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func, ECL_FUNC_NONE);
-    CHECK(g_GameSpeed == 1.0f);
+    CHECK(GameTime_Step() == 1.0f);
     M_TearDown();
 }
 

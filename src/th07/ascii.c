@@ -3,6 +3,7 @@
 #include "th07/anm.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/settings.h"
 
@@ -106,8 +107,8 @@ static CHAIN_STATUS M_Update(void *const arg)
             if (!popup->active) {
                 continue;
             }
-            popup->pos.y -= 0.5f * g_GameSpeed;
-            Timer_TickAt(&popup->timer, g_GameSpeed);
+            popup->pos.y -= 0.5f * GameTime_Step();
+            Timer_TickAt(&popup->timer, GameTime_Step());
             if (popup->timer.current > 60) {
                 popup->active = false;
             }

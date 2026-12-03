@@ -11,6 +11,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -150,7 +151,7 @@ static void M_SetUp(const char *const case_name)
     g_Player.aim_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Ascii.state, 0, sizeof(fake_Ascii.state));
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     M_ResetCalls();
     CHECK(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));
 }
@@ -395,7 +396,7 @@ TEST(enemies_move_at_the_game_speed_and_keep_the_last_step)
     ENEMY *const enemy = M_SpawnAt(100.0f, 100.0f);
     ENEMY *const mirrored =
         Enemy_Spawn(0, (VEC3) { 100.0f, 100.0f, 0.0f }, -1, -2, -1, true);
-    g_GameSpeed = 0.5f;
+    GameTime_SlowDown(0.5f);
     M_Frame();
     M_Frame();
     CHECK(enemy->move.pos.x == 102.0f);

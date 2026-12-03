@@ -4,6 +4,7 @@
 #include "th07/enemy.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/game_time.h"
 #include "th07/screen_effect.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -224,7 +225,7 @@ static void M_StartPetalsFalling(ENEMY *const enemy, const int32_t arg)
 
 static void M_SlowDown(ENEMY *const enemy, const int32_t arg)
 {
-    g_GameSpeed = 1.0f / (float)arg;
+    GameTime_SlowDown(1.0f / (float)arg);
     Stage_InterruptSpellBackgrounds(2);
     Bullet_SlowDown();
 }
@@ -235,7 +236,7 @@ static void M_EndSlowDown(ENEMY *const enemy, const int32_t arg)
     // The original sets a flag of the app for a speed 1 / arg below 1,
     // which no script asks for.
     ASSERT(arg == 0 || arg == 1);
-    g_GameSpeed = 1.0f;
+    GameTime_Resume();
     Stage_InterruptSpellBackgrounds(1);
 }
 
