@@ -384,7 +384,7 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
 {
     M_Setup("extra");
     M_OpenTitle();
-    fake_GameManager.extra_open[3] = true;
+    fake_GameManager.extra_unlocked[3] = true;
     M_Press(m_Down);
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
@@ -398,8 +398,8 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
 
 static void M_OpenPhantasm(void)
 {
-    fake_GameManager.extra_open[4] = true;
-    fake_GameManager.phantasm_open[4] = true;
+    fake_GameManager.extra_unlocked[4] = true;
+    fake_GameManager.phantasm_unlocked[4] = true;
 }
 
 TEST(phantasm_opens_with_sixty_cards_and_starts_at_stage_eight)

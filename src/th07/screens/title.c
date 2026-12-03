@@ -406,7 +406,7 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
                                  : M_STATE_DIFFICULTY);
         return CHAIN_CONTINUE;
     case 1:
-        if (GameManager_AnyShotHasExtraOpen()) {
+        if (GameManager_IsAnyExtraUnlocked()) {
             gm->mode.in_practice = false;
             menu->cursor = g_Settings.difficulty == 5;
             M_OpenSelect(menu, M_STATE_EXTRA_DIFFICULTY);
@@ -494,7 +494,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
 {
     const int32_t moved = M_MoveCursor(menu, 8);
     if (moved != 0) {
-        while (!GameManager_AnyShotHasExtraOpen() && menu->cursor == 1) {
+        while (!GameManager_IsAnyExtraUnlocked() && menu->cursor == 1) {
             menu->cursor += moved;
         }
         M_Highlight(menu, 1, 8, menu->cursor);
@@ -937,11 +937,11 @@ static bool M_CharacterOpen(const int32_t character)
 {
     switch (g_Settings.difficulty) {
     case 4:
-        return GameManager_HasExtraOpen(character * 2)
-            || GameManager_HasExtraOpen(character * 2 + 1);
+        return GameManager_IsExtraUnlocked(character * 2)
+            || GameManager_IsExtraUnlocked(character * 2 + 1);
     case 5:
-        return GameManager_HasPhantasmOpen(character * 2)
-            || GameManager_HasPhantasmOpen(character * 2 + 1);
+        return GameManager_IsPhantasmUnlocked(character * 2)
+            || GameManager_IsPhantasmUnlocked(character * 2 + 1);
     default:
         return true;
     }
@@ -952,9 +952,9 @@ static bool M_ShotOpen(const int32_t shot)
     const int32_t index = g_GameManager.run.character * 2 + shot;
     switch (g_Settings.difficulty) {
     case 4:
-        return GameManager_HasExtraOpen(index);
+        return GameManager_IsExtraUnlocked(index);
     case 5:
-        return GameManager_HasPhantasmOpen(index);
+        return GameManager_IsPhantasmUnlocked(index);
     default:
         return true;
     }
@@ -1022,7 +1022,7 @@ static void M_MarkDifficulty(M_MENU *const menu)
     const int32_t difficulty = g_Settings.difficulty;
     if (difficulty < 4) {
         menu->sprites[difficulty + 0x43].pending_interrupt = 9;
-    } else if (!GameManager_IsPhantasmOpen()) {
+    } else if (!GameManager_IsAnyPhantasmUnlocked()) {
         menu->sprites[0xa1].pending_interrupt = 9;
     } else {
         menu->sprites[difficulty + 0x9e].pending_interrupt = 9;
@@ -1061,7 +1061,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_MENU *const menu)
             menu->cursor = g_Settings.difficulty;
             if (!extra) {
                 M_Interrupt(menu, 7);
-            } else if (!GameManager_IsPhantasmOpen()) {
+            } else if (!GameManager_IsAnyPhantasmUnlocked()) {
                 M_Interrupt(menu, 12);
                 menu->cursor = 4;
             } else {
@@ -1092,7 +1092,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_MENU *const menu)
         break;
     case M_SUB_MENU: {
         const int32_t count =
-            !extra ? 4 : (GameManager_IsPhantasmOpen() ? 2 : 1);
+            !extra ? 4 : (GameManager_IsAnyPhantasmUnlocked() ? 2 : 1);
         if (M_MoveCursor(menu, count) != 0 && (!extra || count == 2)) {
             M_HighlightDifficulty(menu);
         }
@@ -1802,7 +1802,7 @@ static RESULT M_Added(void *const arg)
     } else {
         gm->run.max_continues = 5;
     }
-    const bool open = GameManager_IsPhantasmOpen();
+    const bool open = GameManager_IsAnyPhantasmUnlocked();
     if (!gm->records.phantasm_was_open && open) {
         gm->records.phantasm_was_open = open;
         Result_Log(

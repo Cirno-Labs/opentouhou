@@ -26,30 +26,30 @@ ANM_DRAW GameManager_PlayAreaDraw(void)
     return (ANM_DRAW) {};
 }
 
-bool GameManager_HasExtraOpen(const int32_t shot)
+bool GameManager_IsExtraUnlocked(const int32_t shot)
 {
-    return fake_GameManager.extra_open[shot];
+    return fake_GameManager.extra_unlocked[shot];
 }
 
-bool GameManager_AnyShotHasExtraOpen(void)
+bool GameManager_IsAnyExtraUnlocked(void)
 {
     for (int32_t shot = 0; shot < 6; shot++) {
-        if (fake_GameManager.extra_open[shot]) {
+        if (fake_GameManager.extra_unlocked[shot]) {
             return true;
         }
     }
     return false;
 }
 
-bool GameManager_HasPhantasmOpen(const int32_t shot)
+bool GameManager_IsPhantasmUnlocked(const int32_t shot)
 {
-    return fake_GameManager.phantasm_open[shot];
+    return fake_GameManager.phantasm_unlocked[shot];
 }
 
-bool GameManager_IsPhantasmOpen(void)
+bool GameManager_IsAnyPhantasmUnlocked(void)
 {
     for (int32_t shot = 0; shot < 6; shot++) {
-        if (fake_GameManager.phantasm_open[shot]) {
+        if (fake_GameManager.phantasm_unlocked[shot]) {
             return true;
         }
     }

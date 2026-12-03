@@ -502,7 +502,7 @@ ANM_DRAW GameManager_PlayAreaDraw(void)
     return draw;
 }
 
-bool GameManager_HasExtraOpen(const int32_t shot)
+bool GameManager_IsExtraUnlocked(const int32_t shot)
 {
     const uint8_t *const cleared =
         g_GameManager.records.clears[shot].no_continues;
@@ -510,17 +510,17 @@ bool GameManager_HasExtraOpen(const int32_t shot)
         || cleared[3] == 99;
 }
 
-bool GameManager_AnyShotHasExtraOpen(void)
+bool GameManager_IsAnyExtraUnlocked(void)
 {
     for (int32_t shot = 0; shot < M_SHOT_COUNT; shot++) {
-        if (GameManager_HasExtraOpen(shot)) {
+        if (GameManager_IsExtraUnlocked(shot)) {
             return true;
         }
     }
     return false;
 }
 
-bool GameManager_HasPhantasmOpen(const int32_t shot)
+bool GameManager_IsPhantasmUnlocked(const int32_t shot)
 {
     uint8_t *const cleared = g_GameManager.records.clears[shot].no_continues;
     if (M_SpellCardsCaptured() >= M_PHANTASM_CAPTURES && cleared[4] == 99) {
@@ -529,7 +529,7 @@ bool GameManager_HasPhantasmOpen(const int32_t shot)
     return cleared[5] == 99;
 }
 
-bool GameManager_IsPhantasmOpen(void)
+bool GameManager_IsAnyPhantasmUnlocked(void)
 {
     if (M_SpellCardsCaptured() >= M_PHANTASM_CAPTURES) {
         for (int32_t shot = 0; shot < M_SHOT_COUNT; shot++) {

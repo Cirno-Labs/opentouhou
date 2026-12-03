@@ -159,14 +159,6 @@ static int32_t M_CurrentWindowed(void)
     return Shell_IsFullscreen() ? 0 : 1;
 }
 
-static bool M_AnyExtraUnlocked(void)
-{
-    return GameManager_IsExtraUnlocked(0, 0)
-        || GameManager_IsExtraUnlocked(0, 1)
-        || GameManager_IsExtraUnlocked(1, 0)
-        || GameManager_IsExtraUnlocked(1, 1);
-}
-
 static int32_t M_Shot(void)
 {
     return g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
@@ -523,7 +515,7 @@ static void M_StartSelect(M_MENU *const menu, const bool practice)
 static void M_UpdateTitleMenu(M_MENU *const menu)
 {
     const int32_t moved = M_MoveCursor(menu, 8);
-    if (menu->cursor == 1 && !M_AnyExtraUnlocked()) {
+    if (menu->cursor == 1 && !GameManager_IsAnyExtraUnlocked()) {
         menu->cursor += moved;
     }
     for (int32_t i = 0; i < 8; i++) {
@@ -541,7 +533,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
             M_StartSelect(menu, false);
             break;
         case 1:
-            if (M_AnyExtraUnlocked()) {
+            if (GameManager_IsAnyExtraUnlocked()) {
                 M_OpenScreen(menu, M_STATE_OPEN_SELECT);
                 g_GameManager.mode.in_practice = false;
                 g_GameManager.run.difficulty = 4;

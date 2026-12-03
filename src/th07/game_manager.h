@@ -155,18 +155,19 @@ ANM_DRAW GameManager_PlayAreaDraw(void);
 
 // Returns whether shot (character * 2 + shot type) opens the Extra stage:
 // a clear of Easy, Normal, Hard or Lunatic without continues.
-bool GameManager_HasExtraOpen(int32_t shot);
+bool GameManager_IsExtraUnlocked(int32_t shot);
 
-bool GameManager_AnyShotHasExtraOpen(void);
+// Returns whether any shot opens the Extra stage.
+bool GameManager_IsAnyExtraUnlocked(void);
 
 // Returns whether shot opens the Phantasm stage. With 60 spell cards
 // captured, first marks Phantasm cleared for shot if it cleared Extra, as
 // the original does.
-bool GameManager_HasPhantasmOpen(int32_t shot);
+bool GameManager_IsPhantasmUnlocked(int32_t shot);
 
 // Returns whether any shot opens the Phantasm stage, marking the clears
-// as GameManager_HasPhantasmOpen does for every shot.
-bool GameManager_IsPhantasmOpen(void);
+// as GameManager_IsPhantasmUnlocked does for every shot.
+bool GameManager_IsAnyPhantasmUnlocked(void);
 
 // Adds points to the score, which counts tens, and drops the remainder.
 void GameManager_AddScore(int32_t points);

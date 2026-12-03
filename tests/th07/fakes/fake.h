@@ -284,10 +284,10 @@ typedef struct {
     SCENE remove_scene;
     // GameManager_Register returns what this returns, when set.
     RESULT (*on_register)(void);
-    // What GameManager_HasExtraOpen and GameManager_HasPhantasmOpen
+    // What GameManager_IsExtraUnlocked and GameManager_IsPhantasmUnlocked
     // answer for each shot.
-    bool extra_open[6];
-    bool phantasm_open[6];
+    bool extra_unlocked[6];
+    bool phantasm_unlocked[6];
 } FAKE_GAME_MANAGER;
 
 typedef struct {

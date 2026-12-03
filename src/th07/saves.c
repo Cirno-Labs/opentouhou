@@ -930,7 +930,7 @@ void Saves_SaveScore(void)
     Saves_LoadLastName(&last_name);
     Saves_LoadSpellCards(file, gm->records.spell_cards);
     Saves_LoadClears(file, gm->records.clears);
-    GameManager_IsPhantasmOpen();
+    GameManager_IsAnyPhantasmUnlocked();
     Saves_LoadPractice(file, gm->records.practice);
     Saves_SaveScoreLists(m_Lists, &last_name);
 }

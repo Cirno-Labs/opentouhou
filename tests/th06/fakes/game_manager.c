@@ -25,6 +25,11 @@ bool GameManager_IsExtraUnlocked(const int32_t character, const int32_t shot)
     return false;
 }
 
+bool GameManager_IsAnyExtraUnlocked(void)
+{
+    return false;
+}
+
 void GameManager_AddRank(const int32_t amount)
 {
 }

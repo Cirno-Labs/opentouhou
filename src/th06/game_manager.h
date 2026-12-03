@@ -123,6 +123,9 @@ bool GameManager_IsInPlayArea(float x, float y, float width, float height);
 // with continues do not count.
 bool GameManager_IsExtraUnlocked(int32_t character, int32_t shot);
 
+// Returns whether any shot of any character opens the Extra stage.
+bool GameManager_IsAnyExtraUnlocked(void);
+
 // Adds amount hundredths to the rank, up to rank.max.
 void GameManager_AddRank(int32_t amount);
 

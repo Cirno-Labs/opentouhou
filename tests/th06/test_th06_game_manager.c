@@ -100,11 +100,13 @@ TEST(extra_opens_with_a_normal_to_lunatic_clear_without_continues)
     clear->without_continues[0] = 99;
     clear->with_continues[2] = 99;
     CHECK(!GameManager_IsExtraUnlocked(1, 1));
+    CHECK(!GameManager_IsAnyExtraUnlocked());
     for (int32_t difficulty = 1; difficulty <= 3; difficulty++) {
         *clear = (CLEAR_RECORD) {};
         clear->without_continues[difficulty] = 99;
         CHECK(GameManager_IsExtraUnlocked(1, 1));
         CHECK(!GameManager_IsExtraUnlocked(1, 0));
+        CHECK(GameManager_IsAnyExtraUnlocked());
     }
     clear->without_continues[3] = 98;
     CHECK(!GameManager_IsExtraUnlocked(1, 1));
