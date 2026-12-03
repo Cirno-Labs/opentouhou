@@ -176,8 +176,8 @@ th07_tests = {
       'sources': th07_data + [
         'fakes/ascii.c',
         'fakes/bullet.c',
+        'fakes/ecl.c',
         'fakes/ecl_file.c',
-        'fakes/ecl_run.c',
         'fakes/effect.c',
         'fakes/gui.c',
         'fakes/item.c',
@@ -193,8 +193,8 @@ th07_tests = {
     },
     'th07/ecl_patterns': {
       'sources': th07_data + th07_play_fakes + [
+        'fakes/ecl.c',
         'fakes/ecl_file.c',
-        'fakes/ecl_run.c',
         'th07_play_setup.c',
       ],
       'env': ['TEST_DIR'],

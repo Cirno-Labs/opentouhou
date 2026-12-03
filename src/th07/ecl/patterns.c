@@ -1,7 +1,6 @@
-#include "th07/ecl/patterns.h"
-
 #include "th07/anm.h"
 #include "th07/bullet.h"
+#include "th07/ecl/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game.h"
@@ -81,7 +80,7 @@ static void M_WarpToBoss(ENEMY *const enemy, const int32_t arg)
     enemy->flags.warping_to_boss = true;
 }
 
-static void M_SpinBullets(const int32_t arg)
+static void M_SpinBullets(ENEMY *const enemy, const int32_t arg)
 {
     ScreenEffect_Shake(30, 12, 0);
     ScreenEffect_Flash(4, 3, COLOR_ARGB(0x80, 0xff, 0xcf, 0xcf));
@@ -133,7 +132,7 @@ static void M_SpinBullets(const int32_t arg)
     }
 }
 
-static void M_FansFromNearBullets(const ENEMY *const enemy, const int32_t arg)
+static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
 {
     float range;
     switch (arg) {
@@ -192,7 +191,7 @@ static void M_FansFromNearBullets(const ENEMY *const enemy, const int32_t arg)
     }
 }
 
-static void M_TallBulletToEffect(ENEMY *const enemy)
+static void M_TallBulletToEffect(ENEMY *const enemy, const int32_t arg)
 {
     enemy->script.state.vars.floats[0] = -999.0f;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -208,7 +207,7 @@ static void M_TallBulletToEffect(ENEMY *const enemy)
     }
 }
 
-static void M_CopyBossCircle(ENEMY *const enemy)
+static void M_CopyBossCircle(ENEMY *const enemy, const int32_t arg)
 {
     const ENEMY *const boss = g_Enemies.bosses[0];
     ASSERT(boss != nullptr);
@@ -217,7 +216,7 @@ static void M_CopyBossCircle(ENEMY *const enemy)
     enemy->move.circle.angular_velocity = boss->move.circle.angular_velocity;
 }
 
-static void M_FansBackFromBullets(const int32_t arg)
+static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
     BulletShooter_Init(&shooter);
@@ -307,7 +306,7 @@ static VEC3 M_LaserMiddle(const LASER *const laser)
                     laser->pos.y, 0.0f };
 }
 
-static void M_TurnAtLaserEdges(const ENEMY *const enemy)
+static void M_TurnAtLaserEdges(ENEMY *const enemy, const int32_t arg)
 {
     for (int32_t li = 0; li < LASER_COUNT; li++) {
         const LASER *const laser = &g_Bullets.lasers[li];
@@ -351,7 +350,7 @@ static void M_TurnAtLaserEdges(const ENEMY *const enemy)
     }
 }
 
-static void M_DeflectOffLasers(const ENEMY *const enemy)
+static void M_DeflectOffLasers(ENEMY *const enemy, const int32_t arg)
 {
     for (int32_t li = 0; li < LASER_COUNT; li++) {
         const LASER *const laser = &g_Bullets.lasers[li];
@@ -402,13 +401,13 @@ static void M_DeflectOffLasers(const ENEMY *const enemy)
     }
 }
 
-static void M_StartPetalsFalling(void)
+static void M_StartPetalsFalling(ENEMY *const enemy, const int32_t arg)
 {
     ScreenEffect_Shake(80, 8, 0);
     Effect_StartPetalsFalling();
 }
 
-static void M_SlowDown(const int32_t arg)
+static void M_SlowDown(ENEMY *const enemy, const int32_t arg)
 {
     g_GameSpeed = 1.0f / (float)arg;
     g_Stage.spell_background.sprites[0].pending_interrupt = 2;
@@ -427,7 +426,7 @@ static void M_SlowDown(const int32_t arg)
     }
 }
 
-static void M_EndSlowDown(const int32_t arg)
+static void M_EndSlowDown(ENEMY *const enemy, const int32_t arg)
 {
     const float scale = 1.0f / g_GameSpeed;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -496,7 +495,7 @@ static void M_Burst(
     }
 }
 
-static void M_BurstTallBullets(const ENEMY *const enemy, const int32_t arg)
+static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
 {
     static const int16_t colors[3] = { 2, 2, 1 };
     BULLET_SHOOTER shooter;
@@ -522,7 +521,7 @@ static void M_BurstTallBullets(const ENEMY *const enemy, const int32_t arg)
     }
 }
 
-static void M_TurnBulletsBelow(const ENEMY *const enemy)
+static void M_TurnBulletsBelow(ENEMY *const enemy, const int32_t arg)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &g_Bullets.bullets[i];
@@ -545,7 +544,7 @@ static void M_TurnBulletsBelow(const ENEMY *const enemy)
     }
 }
 
-static void M_AimTurnedBullets(void)
+static void M_AimTurnedBullets(ENEMY *const enemy, const int32_t arg)
 {
     ScreenEffect_Flash(16, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -571,7 +570,7 @@ static bool M_IsUnturnedSprite(const BULLET *const bullet)
         && sprite <= M_UNTURNED_LAST_SPRITE;
 }
 
-static void M_FireBackFromUnturned(const ENEMY *const enemy)
+static void M_FireBackFromUnturned(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
     BulletShooter_Init(&shooter);
@@ -595,7 +594,7 @@ static void M_FireBackFromUnturned(const ENEMY *const enemy)
     }
 }
 
-static void M_BulletsToEnemies(const ENEMY *const enemy)
+static void M_BulletsToEnemies(ENEMY *const enemy, const int32_t arg)
 {
     ECL_VARS vars = enemy->script.state.vars;
     const int32_t sub = enemy->script.state.sub + 1;
@@ -619,7 +618,7 @@ static void M_BulletsToEnemies(const ENEMY *const enemy)
     }
 }
 
-static void M_CountUnturned(ENEMY *const enemy)
+static void M_CountUnturned(ENEMY *const enemy, const int32_t arg)
 {
     enemy->script.state.vars.ints[0] = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -631,12 +630,12 @@ static void M_CountUnturned(ENEMY *const enemy)
     }
 }
 
-static void M_PlayBossMusic(void)
+static void M_PlayBossMusic(ENEMY *const enemy, const int32_t arg)
 {
     Sound_PlayMusic(g_Stage.data.song_paths[2]);
 }
 
-static void M_BurstTallBulletsFixed(const ENEMY *const enemy, const int32_t arg)
+static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
 {
     static const int16_t colors[3] = { 4, 4, 2 };
     BULLET_SHOOTER shooter;
@@ -659,7 +658,7 @@ static void M_BurstTallBulletsFixed(const ENEMY *const enemy, const int32_t arg)
 
 // Fires from each tall bullet above y 320 that does not turn: columns slow
 // bullets in variant 0, or one fast one that turns at the player once.
-static void M_FireFromTallBullets(
+static void M_FireFromTall(
     const int32_t variant, const int16_t colors[2], const int16_t color_from,
     const int16_t columns, const int32_t turn_frames, const float turn_speed)
 {
@@ -697,89 +696,61 @@ static void M_FireFromTallBullets(
     }
 }
 
-void Ecl_RunPattern(ENEMY *const enemy, const ECL_FUNC func, const int32_t arg)
+static void M_Nop(ENEMY *const enemy, const int32_t arg)
+{
+}
+
+static void M_Flash(ENEMY *const enemy, const int32_t arg)
+{
+    ScreenEffect_Flash(arg, 1, COLOR_ARGB(0xd0, 0xcf, 0xcf, 0xff));
+}
+
+static void M_FadeOutMusic(ENEMY *const enemy, const int32_t arg)
+{
+    Sound_FadeOutMusic(3.0f);
+}
+
+static void M_FireFromTallBullets(ENEMY *const enemy, const int32_t arg)
 {
     const int32_t frame = enemy->callbacks.timer.current;
-    switch (func) {
-    case ECL_FUNC_WARP_TO_BOSS:
-        M_WarpToBoss(enemy, arg);
-        break;
-    case ECL_FUNC_SPIN_BULLETS:
-        M_SpinBullets(arg);
-        break;
-    case ECL_FUNC_FANS_FROM_NEAR_BULLETS:
-        M_FansFromNearBullets(enemy, arg);
-        break;
-    case ECL_FUNC_NOP:
-        break;
-    case ECL_FUNC_TALL_BULLET_TO_EFFECT:
-        M_TallBulletToEffect(enemy);
-        break;
-    case ECL_FUNC_COPY_BOSS_CIRCLE:
-        M_CopyBossCircle(enemy);
-        break;
-    case ECL_FUNC_FANS_BACK_FROM_BULLETS:
-        M_FansBackFromBullets(arg);
-        break;
-    case ECL_FUNC_TURN_AT_LASER_EDGES:
-        M_TurnAtLaserEdges(enemy);
-        break;
-    case ECL_FUNC_DEFLECT_OFF_LASERS:
-        M_DeflectOffLasers(enemy);
-        break;
-    case ECL_FUNC_START_PETALS_FALLING:
-        M_StartPetalsFalling();
-        break;
-    case ECL_FUNC_SLOW_DOWN:
-        M_SlowDown(arg);
-        break;
-    case ECL_FUNC_END_SLOW_DOWN:
-        M_EndSlowDown(arg);
-        break;
-    case ECL_FUNC_BURST_TALL_BULLETS:
-        M_BurstTallBullets(enemy, arg);
-        break;
-    case ECL_FUNC_TURN_BULLETS_BELOW:
-        M_TurnBulletsBelow(enemy);
-        break;
-    case ECL_FUNC_AIM_TURNED_BULLETS:
-        M_AimTurnedBullets();
-        break;
-    case ECL_FUNC_FLASH:
-        ScreenEffect_Flash(arg, 1, COLOR_ARGB(0xd0, 0xcf, 0xcf, 0xff));
-        break;
-    case ECL_FUNC_FIRE_BACK_FROM_UNTURNED:
-        M_FireBackFromUnturned(enemy);
-        break;
-    case ECL_FUNC_BULLETS_TO_ENEMIES:
-        M_BulletsToEnemies(enemy);
-        break;
-    case ECL_FUNC_COUNT_UNTURNED:
-        M_CountUnturned(enemy);
-        break;
-    case ECL_FUNC_FADE_OUT_MUSIC:
-        Sound_FadeOutMusic(3.0f);
-        break;
-    case ECL_FUNC_PLAY_BOSS_MUSIC:
-        M_PlayBossMusic();
-        break;
-    case ECL_FUNC_BURST_TALL_BULLETS_FIXED:
-        M_BurstTallBulletsFixed(enemy, arg);
-        break;
-    case ECL_FUNC_FIRE_FROM_TALL_BULLETS:
-        if (frame % 3 != 0) {
-            static const int16_t colors[2] = { 6, 2 };
-            M_FireFromTallBullets(frame % 2, colors, 1, 2, 60, 3.1f);
-        }
-        break;
-    case ECL_FUNC_FIRE_FROM_TALL_BULLETS_2:
-        if (frame % 3 != 2) {
-            static const int16_t colors[2] = { 10, 13 };
-            M_FireFromTallBullets(frame % 3, colors, 2, 1, 40, 2.9f);
-        }
-        break;
-    default:
-        ASSERT(false);
-        break;
+    if (frame % 3 != 0) {
+        static const int16_t colors[2] = { 6, 2 };
+        M_FireFromTall(frame % 2, colors, 1, 2, 60, 3.1f);
     }
 }
+
+static void M_FireFromTallBullets2(ENEMY *const enemy, const int32_t arg)
+{
+    const int32_t frame = enemy->callbacks.timer.current;
+    if (frame % 3 != 2) {
+        static const int16_t colors[2] = { 10, 13 };
+        M_FireFromTall(frame % 3, colors, 2, 1, 40, 2.9f);
+    }
+}
+
+const ECL_PATTERN g_EclPatterns[ECL_FUNC_COUNT] = {
+    [ECL_FUNC_WARP_TO_BOSS] = { .run = M_WarpToBoss },
+    [ECL_FUNC_SPIN_BULLETS] = { .run = M_SpinBullets },
+    [ECL_FUNC_FANS_FROM_NEAR_BULLETS] = { .run = M_FansFromNearBullets },
+    [ECL_FUNC_NOP] = { .run = M_Nop },
+    [ECL_FUNC_TALL_BULLET_TO_EFFECT] = { .run = M_TallBulletToEffect },
+    [ECL_FUNC_COPY_BOSS_CIRCLE] = { .run = M_CopyBossCircle },
+    [ECL_FUNC_FANS_BACK_FROM_BULLETS] = { .run = M_FansBackFromBullets },
+    [ECL_FUNC_TURN_AT_LASER_EDGES] = { .run = M_TurnAtLaserEdges },
+    [ECL_FUNC_DEFLECT_OFF_LASERS] = { .run = M_DeflectOffLasers },
+    [ECL_FUNC_START_PETALS_FALLING] = { .run = M_StartPetalsFalling },
+    [ECL_FUNC_SLOW_DOWN] = { .run = M_SlowDown },
+    [ECL_FUNC_END_SLOW_DOWN] = { .run = M_EndSlowDown },
+    [ECL_FUNC_BURST_TALL_BULLETS] = { .run = M_BurstTallBullets },
+    [ECL_FUNC_TURN_BULLETS_BELOW] = { .run = M_TurnBulletsBelow },
+    [ECL_FUNC_AIM_TURNED_BULLETS] = { .run = M_AimTurnedBullets },
+    [ECL_FUNC_FLASH] = { .run = M_Flash },
+    [ECL_FUNC_FIRE_BACK_FROM_UNTURNED] = { .run = M_FireBackFromUnturned },
+    [ECL_FUNC_BULLETS_TO_ENEMIES] = { .run = M_BulletsToEnemies },
+    [ECL_FUNC_COUNT_UNTURNED] = { .run = M_CountUnturned },
+    [ECL_FUNC_FADE_OUT_MUSIC] = { .run = M_FadeOutMusic },
+    [ECL_FUNC_PLAY_BOSS_MUSIC] = { .run = M_PlayBossMusic },
+    [ECL_FUNC_BURST_TALL_BULLETS_FIXED] = { .run = M_BurstTallBulletsFixed },
+    [ECL_FUNC_FIRE_FROM_TALL_BULLETS] = { .run = M_FireFromTallBullets },
+    [ECL_FUNC_FIRE_FROM_TALL_BULLETS_2] = { .run = M_FireFromTallBullets2 },
+};

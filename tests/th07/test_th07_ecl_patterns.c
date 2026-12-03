@@ -3,7 +3,7 @@
 #include "tests/th07/th07_play_setup.h"
 #include "th07/anm.h"
 #include "th07/bullet.h"
-#include "th07/ecl/patterns.h"
+#include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game.h"
@@ -44,10 +44,10 @@ static ANM_SPRITE m_BurstEdgeSprite;
 static ECL_RUN M_RunEnemy(ENEMY *const enemy)
 {
     if (m_SpawnCount < FAKE_MAX_CALLS) {
-        const int32_t start = MIN(fake_EclRun.start_count, FAKE_MAX_CALLS) - 1;
+        const int32_t start = MIN(fake_Ecl.start_count, FAKE_MAX_CALLS) - 1;
         m_Spawns[m_SpawnCount] =
-            (M_SPAWN_CALL) { fake_EclRun.starts[start],
-                             enemy->script.state.vars, enemy->move.pos };
+            (M_SPAWN_CALL) { fake_Ecl.starts[start], enemy->script.state.vars,
+                             enemy->move.pos };
     }
     m_SpawnCount++;
     return ECL_RUN_CONTINUE;
@@ -72,8 +72,8 @@ static void M_SetUp(const char *const case_name)
     m_Enemy.script.state.sub = 5;
     g_Bullets.next_bullet = M_FIRED;
     memset(&fake_EclFile, 0, sizeof(fake_EclFile));
-    memset(&fake_EclRun, 0, sizeof(fake_EclRun));
-    fake_EclRun.on_run = M_RunEnemy;
+    memset(&fake_Ecl, 0, sizeof(fake_Ecl));
+    fake_Ecl.on_run = M_RunEnemy;
     m_SpawnCount = 0;
 }
 
@@ -84,7 +84,7 @@ static void M_TearDown(void)
 
 static void M_Run(const ECL_FUNC func, const int32_t arg)
 {
-    Ecl_RunPattern(&m_Enemy, func, arg);
+    g_EclPatterns[func].run(&m_Enemy, arg);
 }
 
 // Puts a bullet of type 1 in slot index, flying from pos at speed.

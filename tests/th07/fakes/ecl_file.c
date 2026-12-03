@@ -1,7 +1,7 @@
 // Implements th07/ecl/file.h: answers the timeline from fake_EclFile and
 // loads no file.
 #include "tests/th07/fakes/fake.h"
-#include "th07/ecl/file.h"
+#include "th07/ecl.h"
 
 FAKE_ECL_FILE fake_EclFile;
 
@@ -10,10 +10,10 @@ RESULT Ecl_Load(void)
     return fake_EclFile.on_load != nullptr ? fake_EclFile.on_load() : OK;
 }
 
-void Ecl_Release(void)
+void Ecl_Free(void)
 {
-    if (fake_EclFile.on_release != nullptr) {
-        fake_EclFile.on_release();
+    if (fake_EclFile.on_free != nullptr) {
+        fake_EclFile.on_free();
     }
 }
 

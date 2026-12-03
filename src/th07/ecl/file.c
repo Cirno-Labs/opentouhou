@@ -1,6 +1,5 @@
 #include "th07/ecl/file.h"
 
-#include "th07/ecl/private.h"
 #include "th07/game_manager.h"
 
 #include "core/base/assert.h"
@@ -379,7 +378,7 @@ bool Ecl_IsSub(const int32_t sub)
 
 RESULT Ecl_Load(void)
 {
-    Ecl_Release();
+    Ecl_Free();
     const int32_t stage = g_GameManager.run.stage;
     ASSERT(stage >= 0 && stage < (int32_t)ARRAY_SIZE(m_Paths));
     const char *const path = m_Paths[stage];
@@ -388,12 +387,12 @@ RESULT Ecl_Load(void)
     const RESULT result = M_Parse(&reader);
     Reader_Close(&reader);
     if (!IS_OK(result)) {
-        Ecl_Release();
+        Ecl_Free();
     }
     return Result_Prefix(result, "%s", path);
 }
 
-void Ecl_Release(void)
+void Ecl_Free(void)
 {
     M_FreeSubs();
     for (int32_t i = 0; i < ECL_TIMELINE_COUNT; i++) {
