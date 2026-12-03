@@ -8,6 +8,7 @@
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/base/utils.h"
 
 // Runs th06 on the native backend as th06native.
 
@@ -47,11 +48,12 @@ int main(int argc, char **argv)
         .game = &g_GameDesc,
         .hook = M_Hook,
     };
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { GAME_EVENT_START, M_Start, nullptr },
+        { CHAIN_EVENT_CALC_END, M_CalcEnd, &driver },
+    };
     if (!Result_Log(
-            Hook_Subscribe(GAME_EVENT_START, M_Start, nullptr), LOG_LEVEL_ERROR)
-        || !Result_Log(
-            Hook_Subscribe(CHAIN_EVENT_CALC_END, M_CalcEnd, &driver),
-            LOG_LEVEL_ERROR)) {
+            Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
         return 2;
     }
     const int result = Native_Main(&port, argc, argv);
