@@ -2,6 +2,10 @@
 
 #include "core/base/types.h"
 
+// Raised after the stage time is set for a new stage; data is the uint16_t
+// time, which a subscriber may change.
+#define TIMER_EVENT_STAGE_START "timer/stage_start"
+
 // Clears the stage time and hurry history for a new gameplay run.
 void StageTimer_Init(void);
 

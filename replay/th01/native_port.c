@@ -3,10 +3,14 @@
 #include "replay/th01/harness.h"
 #include "replay/th01/native_state.h"
 #include "replay/th01/start.h"
+#include "th01/boss/boss.h"
 #include "th01/main.h"
 #include "th01/opening.h"
 #include "th01/settings.h"
+#include "th01/timer.h"
 
+#include "core/base/hook.h"
+#include "core/base/log.h"
 #include "core/base/utils.h"
 
 // Runs th01 on the native backend as th01native.
@@ -29,13 +33,13 @@ static void M_Configure(void *const context)
     g_Settings.fix_debouncing = false;
 }
 
-static void M_VSync(void *const arg)
+static void M_VSync(void *const arg, void *const data)
 {
     const TH01_NATIVE *const native = arg;
     Driver_EndCalc(native->driver);
 }
 
-static void M_Start(void *const arg)
+static void M_Start(void *const arg, void *const data)
 {
     TH01_NATIVE *const native = arg;
     if (native->started) {
@@ -47,16 +51,18 @@ static void M_Start(void *const arg)
     Th01Start_Apply(starts, count);
 }
 
-static void M_Boss(void *const arg, int16_t *const hp)
+static void M_Boss(void *const arg, void *const data)
 {
+    int16_t *const hp = data;
     TH01_NATIVE *const native = arg;
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
     Th01Start_ApplyBoss(starts, count, hp);
 }
 
-static void M_StageTime(void *const arg, uint16_t *const time)
+static void M_StageTime(void *const arg, void *const data)
 {
+    uint16_t *const time = data;
     TH01_NATIVE *const native = arg;
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
@@ -68,13 +74,6 @@ static void M_Hook(void *const context, DRIVER *const driver)
     TH01_NATIVE *const native = context;
     native->driver = driver;
     native->buttons = Driver_Buttons(driver, 0);
-    Hooks_Set((HOOKS) {
-        .on_vsync = M_VSync,
-        .on_start = M_Start,
-        .on_boss = M_Boss,
-        .on_stage_time = M_StageTime,
-        .arg = native,
-    });
 }
 
 int main(int argc, char **argv)
@@ -94,5 +93,17 @@ int main(int argc, char **argv)
         .configure = M_Configure,
         .hook = M_Hook,
     };
-    return Native_Main(&port, argc, argv);
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_VSYNC, M_VSync, &native },
+        { PROGRAM_EVENT_START, M_Start, &native },
+        { BOSS_EVENT_SETUP, M_Boss, &native },
+        { TIMER_EVENT_STAGE_START, M_StageTime, &native },
+    };
+    if (!Result_Log(
+            Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
+        return 2;
+    }
+    const int result = Native_Main(&port, argc, argv);
+    Hook_Clear();
+    return result;
 }

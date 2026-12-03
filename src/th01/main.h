@@ -1,8 +1,13 @@
 #pragma once
 
-#include "th01/hooks.h"
-
 #include "shell/game.h"
+
+// Raised on each reference VSync, before the frame runs; data is nullptr.
+#define PROGRAM_EVENT_VSYNC "program/vsync"
+
+// Raised when a new run starts from the opening, after its session begins;
+// data is nullptr.
+#define PROGRAM_EVENT_START "program/start"
 
 // Describes the TH01 native game to shell/game.
 extern const GAME_DESC g_GameDesc;

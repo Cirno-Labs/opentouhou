@@ -2,7 +2,6 @@
 
 #include "th01/boss.h"
 #include "th01/gameplay/private.h"
-#include "th01/hooks.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/orb.h"
@@ -22,6 +21,7 @@
 #include "th01/vsync_irq.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 
 #include <string.h>
 
@@ -39,7 +39,7 @@ static GAMEPLAY_STAGE_PHASE m_StagePhase;
 
 static void M_HookBossHp(void)
 {
-    Hooks_CallOnBoss(&(*g_Boss)->hp);
+    Hook_Call(BOSS_EVENT_SETUP, &(*g_Boss)->hp);
 }
 
 static void M_BossSetup(const uint64_t host_tick)

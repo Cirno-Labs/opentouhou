@@ -3,14 +3,16 @@
 #include "replay/th01/harness.h"
 #include "replay/th01/start.h"
 #include "th01/boss.h"
-#include "th01/hooks.h"
 #include "th01/input.h"
 #include "th01/main.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
+#include "th01/timer.h"
 
+#include "core/base/hook.h"
+#include "core/base/utils.h"
 #include "core/config.h"
 #include "core/io/file.h"
 #include "shell/game/builtin.h"
@@ -37,7 +39,7 @@ static int16_t m_StartStage;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
 
-static void M_OnStart(void *const arg)
+static void M_OnStart(void *const arg, void *const data)
 {
     if (!m_StartApplied) {
         m_StartApplied = true;
@@ -45,14 +47,14 @@ static void M_OnStart(void *const arg)
     }
 }
 
-static void M_OnBoss(void *const arg, int16_t *const hp)
+static void M_OnBoss(void *const arg, void *const data)
 {
-    Th01Start_ApplyBoss(m_Starts, m_StartCount, hp);
+    Th01Start_ApplyBoss(m_Starts, m_StartCount, data);
 }
 
-static void M_OnStageTime(void *const arg, uint16_t *const time)
+static void M_OnStageTime(void *const arg, void *const data)
 {
-    Th01Start_ApplyStageTime(m_Starts, m_StartCount, time);
+    Th01Start_ApplyStageTime(m_Starts, m_StartCount, data);
 }
 
 static RESULT M_SetStart(const char *const name, const char *const value)
@@ -84,11 +86,13 @@ static RESULT M_Start(void)
     m_StartApplied = false;
     m_InGameplay = false;
     m_Setbacks = 0;
-    Hooks_Set((HOOKS) {
-        .on_start = M_OnStart,
-        .on_boss = M_OnBoss,
-        .on_stage_time = M_OnStageTime,
-    });
+    Hook_Clear();
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_START, M_OnStart, nullptr },
+        { BOSS_EVENT_SETUP, M_OnBoss, nullptr },
+        { TIMER_EVENT_STAGE_START, M_OnStageTime, nullptr },
+    };
+    MUST(Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)));
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -229,6 +233,7 @@ static void M_Stop(void)
         g_GameDesc.shutdown();
         m_Initialized = false;
     }
+    Hook_Clear();
 }
 
 int main(int argc, char **argv)

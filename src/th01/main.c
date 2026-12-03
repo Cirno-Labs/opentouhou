@@ -15,6 +15,7 @@
 #include "core/audio.h"
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "core/text/font_registry.h"
 #include "core/text/font_rom.h"
 #include "core/vfs.h"
@@ -193,7 +194,7 @@ static bool M_OpeningEvents(
                                                   : SESSION_CONTINUE,
             &g_Settings, g_Opening->frame_rand);
         if (events.action == OPENING_ACTION_START) {
-            Hooks_CallOnStart();
+            Hook_Call(PROGRAM_EVENT_START, nullptr);
         }
         Score_SyncSession();
         Gameplay_Begin(raw, m_HostTick);
@@ -313,7 +314,7 @@ static bool M_Tick(const void *const input)
     m_HostTick++;
     const bool reference_edge = VSync_Advance(&m_Frame);
     if (reference_edge) {
-        Hooks_CallOnVSync();
+        Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }
     Music_Update();
     const bool running = M_Step(raw, reference_edge);

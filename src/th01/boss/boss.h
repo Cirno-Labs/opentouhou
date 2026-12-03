@@ -23,6 +23,10 @@ typedef struct {
     int8_t phase;
 } BOSS_STATE;
 
+// Raised after the active boss sets its HP, at setup and on resume; data is
+// the int16_t HP, which a subscriber may change.
+#define BOSS_EVENT_SETUP "boss/setup"
+
 // Points to the active boss's own state, selected by its setup. The actor
 // retains this storage across fights. Boss_Init clears the selection.
 extern BOSS_STATE *const *const g_Boss;
