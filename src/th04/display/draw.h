@@ -132,3 +132,8 @@ void Draw_Gaiji(
 void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
 void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
 void Draw_Pellet(int16_t left, int16_t top, bool bottom, uint8_t color);
+
+// Draws all eight rows of the compiled pellet mask in one color. Requires
+// top 0..399. Floors X to bytes with SAR arithmetic, retains WORD address
+// carry and rolls at row 400. Uses the low four color bits.
+void Draw_GatherPoint(int16_t left, int16_t top, uint8_t color);

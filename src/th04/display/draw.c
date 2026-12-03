@@ -1160,3 +1160,10 @@ void Draw_Pellet(
         }
     }
 }
+
+void Draw_GatherPoint(
+    const int16_t left, const int16_t top, const uint8_t color)
+{
+    ASSERT(top >= 0 && top < 400);
+    M_MaskGlyph(Patterns_GetPellet(false), 8, left, top, color);
+}
