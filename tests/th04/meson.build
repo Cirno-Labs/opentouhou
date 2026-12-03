@@ -16,6 +16,7 @@ test(
 
 foreach name : [
   'session',
+  'settings',
   'random',
   'input',
   'wait',

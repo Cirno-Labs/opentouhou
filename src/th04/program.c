@@ -35,6 +35,7 @@ static RESULT M_Init(void)
             || g_Settings.bombs > 2 || g_Settings.bgm < 0 || g_Settings.bgm > 2
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
+    MUST(Settings_ImportOriginal(Shell_GetFiles(), Shell_GetUserFiles()));
     MUST(Data_MountArchives(Shell_GetFiles()));
     MUST(Audio_InitDriver(
         Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
