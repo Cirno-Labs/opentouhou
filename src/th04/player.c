@@ -239,6 +239,12 @@ void Player_SetBombDisabled(const bool disabled)
     m_Player.bomb_disabled = disabled;
 }
 
+void Player_SetInvincibility(const uint8_t frames)
+{
+    ASSERT(m_Player.begun);
+    m_Player.view.invincibility = frames;
+}
+
 PLAYER_UPDATE Player_Update(
     const INPUT_FRAME input, const MATH16_VECTOR homing,
     SHOT_TAIL_VALUES *const tail)
