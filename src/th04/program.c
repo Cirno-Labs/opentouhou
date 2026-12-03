@@ -10,6 +10,7 @@
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/saves.h"
+#include "th04/screens/dialogue.h"
 #include "th04/screens/music_room.h"
 #include "th04/screens/opening.h"
 #include "th04/screens/pause.h"
@@ -33,6 +34,7 @@ typedef enum {
     SCENE_MUSIC,
     SCENE_GAMEPLAY,
     SCENE_PAUSE,
+    SCENE_DIALOGUE,
 } PROGRAM_SCENE;
 
 static const char *const m_DataFiles[] = {
@@ -58,6 +60,7 @@ static struct {
     MUSIC_ROOM_ASSETS music;
     GAMEPLAY_ASSETS gameplay;
     PAUSE_ASSETS pause;
+    DIALOGUE_ASSETS dialogue;
     PROGRAM_SCENE scene;
     uint64_t host_ticks;
     uint64_t serviced_time;
@@ -73,6 +76,7 @@ static struct {
     bool opening_started;
     bool music_process_started;
     bool gameplay_started;
+    bool dialogue_started;
 } m_Program;
 
 static void M_Shutdown(void)
@@ -86,6 +90,9 @@ static void M_Shutdown(void)
     }
     if (m_Program.scene == SCENE_PAUSE) {
         Pause_End();
+    }
+    if (m_Program.dialogue_started) {
+        Dialogue_End();
     }
     if (m_Program.gameplay_started) {
         Gameplay_End();
@@ -109,6 +116,9 @@ static void M_Shutdown(void)
     }
     if (m_Program.video_initialized) {
         Video_Shutdown();
+    }
+    if (m_Program.arena_initialized) {
+        Dialogue_Free(&m_Program.dialogue, Arena_Allocator(&m_Program.arena));
     }
     if (m_Program.font_loaded) {
         Fonts_Free(&m_Program.font);
@@ -161,6 +171,9 @@ static RESULT M_Load(void)
     MUST(Gameplay_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
         &m_Program.gameplay));
+    MUST(Dialogue_Load(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
+        &m_Program.dialogue));
     MUST(Pause_Load(
         &m_Program.font, Arena_Allocator(&m_Program.arena), &m_Program.pause));
     Video_Init(&g_HeapAllocator);
@@ -212,13 +225,18 @@ static RESULT M_StartGameplay(const bool demo)
     }
     m_Program.scene = SCENE_GAMEPLAY;
     m_Program.gameplay_started = true;
-    return Gameplay_Begin(
+    MUST(Gameplay_Begin(
         &m_Program.gameplay, &m_Program.session, &m_Program.clock,
-        &m_Program.input);
+        &m_Program.input));
+    Dialogue_Begin(&m_Program.dialogue, &m_Program.clock, &m_Program.input);
+    m_Program.dialogue_started = true;
+    return OK;
 }
 
 static RESULT M_ReturnOpening(const RUN_STATISTICS *const statistics)
 {
+    Dialogue_End();
+    m_Program.dialogue_started = false;
     Gameplay_End();
     m_Program.gameplay_started = false;
     Session_ReturnToOpening(&m_Program.session, statistics);
@@ -244,6 +262,16 @@ static RESULT M_ReturnOpening(const RUN_STATISTICS *const statistics)
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
     while (true) {
+        if (m_Program.scene == SCENE_DIALOGUE) {
+            bool complete;
+            MUST(Dialogue_Update(sample, &complete));
+            if (!complete) {
+                *quit = false;
+                return OK;
+            }
+            Gameplay_ResumeDialogue();
+            m_Program.scene = SCENE_GAMEPLAY;
+        }
         if (m_Program.scene == SCENE_PAUSE) {
             const PAUSE_RESULT result = Pause_Update(sample);
             if (result == PAUSE_WAIT) {
@@ -273,7 +301,11 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
                 return FAIL("TH04 Game Over not connected");
             case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
             case GAMEPLAY_DIALOGUE_AFTER_BOSS:
-                return FAIL("TH04 dialogue not connected");
+                Dialogue_Start(
+                    m_Program.dialogue
+                        .stage[m_Program.session.character][events.stage]);
+                m_Program.scene = SCENE_DIALOGUE;
+                continue;
             }
         }
         if (m_Program.scene == SCENE_SELECTION) {

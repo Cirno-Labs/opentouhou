@@ -10,3 +10,5 @@ SESSION FakeGameplay_GetSession(void);
 WAIT_CLOCK FakeGameplay_GetClock(void);
 unsigned FakeGameplay_GetPauseResumes(void);
 void FakeGameplay_CompletePause(bool quit);
+unsigned FakeGameplay_GetDialogueResumes(void);
+INPUT_FRAME FakeGameplay_GetDialogueInput(void);

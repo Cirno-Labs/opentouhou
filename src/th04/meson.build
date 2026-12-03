@@ -52,6 +52,7 @@ th04_lib = static_library(
   'screens/scores.c',
   'screens/music_room.c',
   'screens/pause.c',
+  'screens/dialogue.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],

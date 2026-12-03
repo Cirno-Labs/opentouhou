@@ -147,6 +147,8 @@ static const char *const m_Songs[3][2] = {
     { "ST02", "ST02" },
 };
 
+static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };
+
 static RESULT M_LoadPatterns(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
     const uint16_t first, const uint16_t count, PATTERN_BANK *const out)
@@ -379,7 +381,11 @@ static RESULT M_Begin(
     m_Gameplay.saves_started = true;
     Session_InitGameplay(session);
     Session_SetResources(session, session->credit_lives, session->credit_bombs);
-    Text_Clear(TEXT_BLACK | TEXT_REVERSE);
+    for (int16_t row = 0; row < TEXT_ROWS; row++) {
+        for (int16_t column = 0; column < TEXT_COLUMNS; column++) {
+            Text_PutGlyph(column, row, &m_Space, TEXT_BLACK | TEXT_REVERSE);
+        }
+    }
     m_Gameplay.rank = session->demo != 0 //
         ? 2
         : session->stage == STAGE_EXTRA //
@@ -970,6 +976,28 @@ void Gameplay_ResumeDialogue(void)
         Boss_ResumeDeparture();
     }
     m_Gameplay.event = GAMEPLAY_RUNNING;
+}
+
+void Gameplay_ClearStagePatterns(void)
+{
+    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.event != GAMEPLAY_RUNNING);
+    M_ClearStagePatterns();
+}
+
+RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
+{
+    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.event != GAMEPLAY_RUNNING);
+    const RESULT result = M_AppendPatterns(bank);
+    m_Gameplay.failed = !IS_OK(result);
+    return result;
+}
+
+const PATTERN_IMAGE *Gameplay_GetPatterns(void)
+{
+    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    return m_Gameplay.patterns;
 }
 
 void Gameplay_End(void)

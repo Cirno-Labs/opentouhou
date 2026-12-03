@@ -228,6 +228,13 @@ TEST(
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(m_Session.lives, 3);
     CHECK_EQ_INT(m_Session.bombs, 2);
+    for (int row = 0; row < TEXT_ROWS; row++) {
+        for (int column = 0; column < TEXT_COLUMNS; column++) {
+            CHECK_EQ_INT(g_Text->codes[row][column], ' ');
+            CHECK_EQ_INT(
+                g_Text->attributes[row][column], TEXT_BLACK | TEXT_REVERSE);
+        }
+    }
     for (size_t i = 0; i < 5; i++) {
         M_Edge();
     }
