@@ -29,6 +29,7 @@ static unsigned m_SaveBegins;
 static unsigned m_SaveEnds;
 static unsigned m_Songs;
 static bool m_FailScore;
+static uint8_t m_LastScoreRank;
 static const char *m_ExpectedSong;
 static const uint8_t m_FinalBody[54 * 2880];
 
@@ -80,6 +81,7 @@ void Saves_EndProcess(void)
 
 RESULT Saves_LoadHighScore(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
+    m_LastScoreRank = rank;
     FAIL_IF(m_FailScore, "Authored high score failure");
     memset(out, 0, 8);
     return OK;
@@ -216,70 +218,84 @@ TEST(unsupported_later_demo_context_fails_before_actor_initialization)
     M_End();
 }
 
-TEST(final_stage_owns_masks_and_replaces_enemy_patterns_before_activation)
+TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
 {
-    M_Init();
-    m_ExpectedSong = "ST05";
-    GAMEPLAY_STAGE_ASSETS *const stage = &m_Assets.stages[STAGE_SIX];
-    *stage = m_Assets.stages[STAGE_ONE];
-    stage->patterns = M_Patterns(32, 32, 16);
-    memset(&stage->boss, 0, sizeof(stage->boss));
-    stage->boss.stage = STAGE_SIX;
-    CHECK(Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
-    for (size_t i = 0; i < 5; i++) {
-        Session_AdvanceStage(&m_Session);
-    }
-    const INPUT_SAMPLE pause = { .cancel = true };
-    GAMEPLAY_EVENTS events = M_Update(&pause);
-    for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
-        M_Edge();
-        events = M_Update(&pause);
-    }
-    CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
-    CHECK_EQ_INT(events.stage, STAGE_SIX);
-    CHECK_EQ_INT(m_Songs, 1);
-    CHECK(Gameplay_GetPatterns()[128].bank == &stage->patterns);
-    CHECK_EQ_INT(Gameplay_GetPatterns()[143].image, 15);
-    CHECK(Gameplay_GetPatterns()[144].bank == nullptr);
-    CHECK_EQ_INT(Boss_GetPhase(), 0);
-    Background_SetSpeed(0);
-    m_Input.actions = 0;
-    Gameplay_ResumePause(false);
-    const INPUT_SAMPLE released = {};
-    for (size_t i = 0; i < 10; i++) {
-        M_Edge();
-        events = M_Update(&released);
-        if (events.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS) {
-            break;
+    for (STAGE target = STAGE_SIX; target <= STAGE_EXTRA; target++) {
+        M_Init();
+        m_ExpectedSong = target == STAGE_SIX ? "ST05" : "ST06";
+        GAMEPLAY_STAGE_ASSETS *const stage = &m_Assets.stages[target];
+        *stage = m_Assets.stages[STAGE_ONE];
+        stage->patterns = M_Patterns(32, 32, 16);
+        memset(&stage->boss, 0, sizeof(stage->boss));
+        stage->boss.stage = target;
+        if (target == STAGE_EXTRA) {
+            stage->boss.backdrop = m_Assets.bombs[0].picture;
+            stage->boss.alternate_backdrop = stage->boss.backdrop;
+            const SETTINGS settings = m_Session.options;
+            Session_Init(&m_Session, &settings);
+            Session_BeginExtra(&m_Session, CHARACTER_REIMU, SHOT_A);
         }
+        CHECK(Result_Ignore(
+            Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+        for (size_t i = 0; target == STAGE_SIX && i < 5; i++) {
+            Session_AdvanceStage(&m_Session);
+        }
+        const INPUT_SAMPLE pause = { .cancel = true };
+        GAMEPLAY_EVENTS events = M_Update(&pause);
+        for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
+            M_Edge();
+            events = M_Update(&pause);
+        }
+        CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
+        CHECK_EQ_INT(events.stage, target);
+        CHECK_EQ_INT(m_LastScoreRank, target == STAGE_EXTRA ? 4 : 1);
+        CHECK_EQ_INT(m_Songs, 1);
+        CHECK(Gameplay_GetPatterns()[128].bank == &stage->patterns);
+        CHECK_EQ_INT(Gameplay_GetPatterns()[143].image, 15);
+        CHECK(Gameplay_GetPatterns()[144].bank == nullptr);
+        CHECK_EQ_INT(Boss_GetPhase(), 0);
+        Background_SetSpeed(0);
+        m_Input.actions = 0;
+        Gameplay_ResumePause(false);
+        const INPUT_SAMPLE released = {};
+        for (size_t i = 0; i < 10; i++) {
+            M_Edge();
+            events = M_Update(&released);
+            if (events.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS) {
+                break;
+            }
+        }
+        CHECK_EQ_INT(events.event, GAMEPLAY_DIALOGUE_BEFORE_BOSS);
+        Gameplay_ClearStagePatterns();
+        CHECK(Gameplay_GetPatterns()[127].bank == &m_Assets.small_patterns);
+        CHECK(Gameplay_GetPatterns()[128].bank == nullptr);
+        const PATTERN_BANK body = {
+            .width = 48,
+            .height = 96,
+            .count = 54,
+            .bytes = m_FinalBody,
+        };
+        const PATTERN_BANK extra = M_Patterns(32, 32, 8);
+        CHECK(Result_Ignore(Gameplay_AppendPatterns(&body)));
+        CHECK(Result_Ignore(Gameplay_AppendPatterns(&extra)));
+        CHECK(Gameplay_GetPatterns()[181].bank == &body);
+        CHECK_EQ_INT(Gameplay_GetPatterns()[181].image, 53);
+        CHECK(Gameplay_GetPatterns()[182].bank == &extra);
+        CHECK_EQ_INT(Gameplay_GetPatterns()[189].image, 7);
+        CHECK(Gameplay_GetPatterns()[190].bank == nullptr);
+        Gameplay_ResumeDialogue();
+        for (size_t i = 0; i < 200; i++) {
+            M_Edge();
+            CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_RUNNING);
+        }
+        CHECK_EQ_INT(Boss_GetPhase(), 2);
+        CHECK_EQ_INT(
+            g_Boss->bombing_background,
+            target == STAGE_EXTRA //
+                ? BOSS_BACKGROUND_EXTRA
+                : BOSS_BACKGROUND_YUUKA6);
+        M_End();
     }
-    CHECK_EQ_INT(events.event, GAMEPLAY_DIALOGUE_BEFORE_BOSS);
-    Gameplay_ClearStagePatterns();
-    CHECK(Gameplay_GetPatterns()[127].bank == &m_Assets.small_patterns);
-    CHECK(Gameplay_GetPatterns()[128].bank == nullptr);
-    const PATTERN_BANK body = {
-        .width = 48,
-        .height = 96,
-        .count = 54,
-        .bytes = m_FinalBody,
-    };
-    const PATTERN_BANK extra = M_Patterns(32, 32, 8);
-    CHECK(Result_Ignore(Gameplay_AppendPatterns(&body)));
-    CHECK(Result_Ignore(Gameplay_AppendPatterns(&extra)));
-    CHECK(Gameplay_GetPatterns()[181].bank == &body);
-    CHECK_EQ_INT(Gameplay_GetPatterns()[181].image, 53);
-    CHECK(Gameplay_GetPatterns()[182].bank == &extra);
-    CHECK_EQ_INT(Gameplay_GetPatterns()[189].image, 7);
-    CHECK(Gameplay_GetPatterns()[190].bank == nullptr);
-    Gameplay_ResumeDialogue();
-    for (size_t i = 0; i < 200; i++) {
-        M_Edge();
-        CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_RUNNING);
-    }
-    CHECK_EQ_INT(Boss_GetPhase(), 2);
-    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_YUUKA6);
-    M_End();
 }
 
 TEST(
