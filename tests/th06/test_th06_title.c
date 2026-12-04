@@ -815,9 +815,10 @@ TEST(the_title_logo_keeps_its_texture_colors)
     M_Teardown();
 }
 
-TEST(options_use_the_precolored_selected_sprites)
+// Gives script i sprite i, and its selected sprite i + 0x7a the right half
+// of the texture.
+static void M_WriteOptionAnm(void)
 {
-    M_Setup("option_colors");
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder, 32, 32);
     builder.blank_texture = true;
@@ -838,6 +839,26 @@ TEST(options_use_the_precolored_selected_sprites)
     uint8_t bytes[ANM_BUILDER_MAX_SIZE];
     const size_t size = AnmBuilder_Build(&builder, bytes);
     Th06Data_WriteFile(m_Directory, "data/title01.anm", bytes, size);
+}
+
+// Reports whether the last tick drew VM vm with its selected sprite. The
+// options set the sprites before reading input, so a change shows a tick
+// later.
+static bool M_DrawnSelected(const uint32_t vm)
+{
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const uint64_t id = GfxRecorder_QuadId(i);
+        if (id != 0 && (uint32_t)id == vm) {
+            return GfxRecorder_Quad(i)->vertices[0].uv.x == 0.5f;
+        }
+    }
+    return false;
+}
+
+TEST(options_use_the_precolored_selected_sprites)
+{
+    M_Setup("option_colors");
+    M_WriteOptionAnm();
     M_OpenOptions();
     int32_t selected = 0;
     for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
@@ -924,5 +945,33 @@ TEST(replay_selections_use_the_second_glyph_set)
     CHECK_EQ_INT(selected, 2);
     CHECK(others > 0);
     CHECK(!g_AsciiText->highlight);
+    M_Teardown();
+}
+
+TEST(the_graphic_row_cycles_and_keeps_its_highlight)
+{
+    M_Setup("graphic_row");
+    M_WriteOptionAnm();
+    M_OpenOptions();
+    CHECK(M_DrawnSelected(23));
+    CHECK(!M_DrawnSelected(24));
+    M_Press(m_Down);
+    M_Press(m_Down);
+    M_Press(m_Right);
+    M_Run(1);
+    CHECK(!M_DrawnSelected(23));
+    CHECK(M_DrawnSelected(24));
+    M_Press(m_Right);
+    M_Run(1);
+    CHECK(M_DrawnSelected(23));
+    M_Press((BUTTONS_SAMPLE) { .left = true });
+    M_Run(1);
+    CHECK(M_DrawnSelected(24));
+    for (int32_t i = 0; i < 4; i++) {
+        M_Press(m_Down);
+    }
+    M_Press(m_Shoot);
+    M_Run(1);
+    CHECK(M_DrawnSelected(24));
     M_Teardown();
 }

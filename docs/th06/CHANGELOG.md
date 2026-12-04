@@ -6,6 +6,9 @@
   as in the original.
 - Fixed the default joystick buttons of pause and skip, which were
   swapped: pause is button 4 and skip button 3, as in the original.
+- Fixed the Graphic option, which Left and Right now switch between
+  32Bits and 16Bits as in the original, without changing the color
+  depth.
 
 ## 1.0.3 (2026-11-29)
 
