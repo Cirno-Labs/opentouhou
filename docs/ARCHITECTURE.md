@@ -134,8 +134,9 @@ display frame then shows the last tick's logical screen, scaled.
 
 A game is a set of scenes, such as the title, gameplay, pause and the
 ending, which `stg/scene` runs for th06 and th07. Each scene is a
-`SCENE_STRATEGY` of begin, update, draw and end; begin learns the scene
-it came from and end the scene that comes next. A game gives the driver
+`SCENE_STRATEGY` of init, begin, update, draw and end; init runs once
+before any scene begins, begin learns the scene it came from and end the
+scene that comes next. A game gives the driver
 one table: its scenes, the transitions between them and the few calls
 that differ between games.
 

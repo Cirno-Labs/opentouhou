@@ -182,6 +182,12 @@ static CHAIN_STATUS M_Calc(void *const arg)
 
 RESULT Scene_Register(const SCENE_FLOW *const flow)
 {
+    for (int32_t scene = 0; scene < flow->scene_count; scene++) {
+        const SCENE_STRATEGY *const strategy = flow->scenes[scene];
+        if (strategy != nullptr && strategy->init != nullptr) {
+            MUST(strategy->init());
+        }
+    }
     m_Flow = flow;
     m_Current = SCENE_NONE;
     m_Requested = flow->first;
