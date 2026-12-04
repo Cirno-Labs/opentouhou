@@ -151,6 +151,11 @@ that differ between games.
 - The transition table lists every allowed switch and push, and whether
   a switch keeps or discards the replay being recorded. A request with
   no transition is ignored, as the originals ignore it.
+- Gameplay asks for a switch or a push itself, with `Scene_Request` or
+  `Scene_Push`, at the point where the original switched. The scene
+  driver is a service like the chain; a module that calls it does not
+  depend on the scenes, so no result enum or event struct mirrors the
+  scene list to route the call elsewhere.
 
 `pc98/scene` runs the PC-98 games the same way, with no draw, no
 priorities and no replay kinds: a scene draws as it updates, and a
