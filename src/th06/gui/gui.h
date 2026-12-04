@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th06/anm.h"
+#include "th06/gui/msg.h"
 
 #include "core/base/result.h"
 #include "stg/timer.h"
@@ -16,8 +17,6 @@
 // game is frozen, the update does nothing. Names and texts are UTF-8.
 
 #define GUI_LINE_SCRIPT 0x702 // the script of the first dialogue line
-#define GUI_MSG_SIDE_COUNT 2 // the player and the boss
-#define GUI_MSG_LINE_COUNT 2
 
 // Holds a message shown for a while at a fixed place.
 typedef struct {

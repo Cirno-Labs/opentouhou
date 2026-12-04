@@ -14,8 +14,6 @@
 #include "th06/strings.h"
 
 #include "core/base/arena.h"
-#include "core/base/cp932.h"
-#include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/io/reader.h"
 #include "core/json.h"
@@ -59,30 +57,6 @@
 #define M_SPELL_BONUS_POPUP_FRAMES 280
 #define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
 
-// Selects what a dialogue instruction does. The script stops on opcodes
-// 0, 10 and 11 and never runs past them.
-typedef enum {
-    M_OP_END = 0,
-    M_OP_PORTRAIT_SCRIPT = 1,
-    M_OP_PORTRAIT_SPRITE = 2,
-    M_OP_LINE = 3,
-    M_OP_WAIT = 4,
-    M_OP_INTERRUPT = 5,
-    M_OP_RELEASE_TIMELINE = 6,
-    M_OP_SONG = 7,
-    M_OP_NAMEPLATE = 8,
-    M_OP_STAGE_CLEAR = 9,
-    M_OP_HALT = 10,
-    M_OP_NEXT_SCENE = 11,
-    M_OP_FADE_OUT_MUSIC = 12,
-    M_OP_SKIPPABLE = 13,
-} M_OP;
-
-// Holds one parsed dialogue instruction. Opcodes 1, 2, 3, 5 and 8 use
-// who: 0 is the player and 1 the boss, and opcode 5 takes 2 and 3 for the
-// lines. index is the script or sprite of opcodes 1 and 2, the line of
-// opcodes 3 and 8, and the label of opcode 5. value holds the argument of
-// opcodes 4, 7 and 13.
 // Tells how a frame of the dialogue script ended.
 typedef enum {
     M_RUN_ENDED,
@@ -125,8 +99,7 @@ static const M_STAGE_FILES m_StageFiles[] = {
       "data/msg7.dat" },
 };
 
-static MSG_SCRIPT *m_Scripts;
-static int32_t m_ScriptCount;
+static GUI_MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
 // Returns the title of the song of stage, or original. song 0 is the
@@ -141,171 +114,9 @@ static const char *M_GetSongName(
     return Translation_GetTheme(stage * 2 + song, original);
 }
 
-static bool M_IsFinal(const uint8_t opcode)
-{
-    return opcode == M_OP_END || opcode == M_OP_HALT
-        || opcode == M_OP_NEXT_SCENE;
-}
-
-static size_t M_ArgsSize(const uint8_t opcode)
-{
-    switch (opcode) {
-    case M_OP_PORTRAIT_SCRIPT:
-    case M_OP_PORTRAIT_SPRITE:
-    case M_OP_WAIT:
-    case M_OP_SONG:
-        return 4;
-    case M_OP_LINE:
-    case M_OP_NAMEPLATE:
-        return 5;
-    case M_OP_INTERRUPT:
-        return 3;
-    case M_OP_SKIPPABLE:
-        return 1;
-    default:
-        return 0;
-    }
-}
-
-static RESULT M_CheckInstr(const MSG_INSTR *const instr)
-{
-    switch (instr->opcode) {
-    case M_OP_PORTRAIT_SCRIPT:
-    case M_OP_PORTRAIT_SPRITE:
-        FAIL_IF(
-            instr->who < 0 || instr->who >= GUI_MSG_SIDE_COUNT,
-            "a portrait instruction names side %d", instr->who);
-        return OK;
-    case M_OP_LINE:
-    case M_OP_NAMEPLATE:
-        FAIL_IF(
-            instr->index < 0 || instr->index >= GUI_MSG_LINE_COUNT,
-            "a text instruction names line %d", instr->index);
-        return OK;
-    case M_OP_INTERRUPT:
-        FAIL_IF(
-            instr->who < 0
-                || instr->who >= GUI_MSG_SIDE_COUNT + GUI_MSG_LINE_COUNT,
-            "an interrupt names sprite %d", instr->who);
-        return OK;
-    case M_OP_SONG:
-        FAIL_IF(
-            instr->value < 0 || instr->value >= STAGE_SONG_COUNT,
-            "a song instruction names song %d", instr->value);
-        return OK;
-    default:
-        return OK;
-    }
-}
-
-// Reads the instruction at the position into instr, and moves to the next
-// one. On failure, instr->text may hold a text to release.
-static RESULT M_ReadInstr(READER *const reader, MSG_INSTR *const instr)
-{
-    const size_t start = Reader_Tell(reader);
-    instr->time = Reader_ReadU16(reader);
-    instr->opcode = Reader_ReadU8(reader);
-    const size_t size = Reader_ReadU8(reader);
-    FAIL_IF(
-        Reader_Failed(reader) || size > Reader_Remaining(reader),
-        "the instruction at 0x%zx runs past the file", start);
-    FAIL_IF(
-        size < M_ArgsSize(instr->opcode),
-        "the instruction at 0x%zx has %zu bytes of arguments", start, size);
-    uint8_t args[UINT8_MAX] = {};
-    Reader_ReadBytes(reader, args, size);
-    READER fields;
-    Reader_OpenBuffer(&fields, args, size, nullptr);
-    switch (instr->opcode) {
-    case M_OP_WAIT:
-    case M_OP_SONG:
-        instr->value = Reader_ReadI32(&fields);
-        break;
-    case M_OP_SKIPPABLE:
-        instr->value = Reader_ReadU8(&fields);
-        break;
-    case M_OP_INTERRUPT:
-        instr->who = Reader_ReadI16(&fields);
-        instr->index = Reader_ReadU8(&fields);
-        break;
-    case M_OP_LINE:
-    case M_OP_NAMEPLATE: {
-        instr->who = Reader_ReadI16(&fields);
-        instr->index = Reader_ReadI16(&fields);
-        const uint8_t *const text = &args[4];
-        const uint8_t *const end = memchr(text, '\0', size - 4);
-        FAIL_IF(
-            end == nullptr, "the text at 0x%zx runs past its instruction",
-            start);
-        MUST(
-            Cp932_DecodeText(
-                (const char *)text, (size_t)(end - text), &instr->text),
-            "the text at 0x%zx", start);
-        break;
-    }
-    default:
-        instr->who = Reader_ReadI16(&fields);
-        instr->index = Reader_ReadI16(&fields);
-        break;
-    }
-    return M_CheckInstr(instr);
-}
-
-// Parses the script at offset up to the first instruction it stops on.
-static RESULT M_ParseScript(
-    READER *const reader, const size_t offset, MSG_SCRIPT *const script)
-{
-    Reader_Seek(reader, offset);
-    int32_t count = 0;
-    MSG_INSTR instr;
-    do {
-        instr = (MSG_INSTR) {};
-        const RESULT result = M_ReadInstr(reader, &instr);
-        Mem_Free(instr.text);
-        MUST(result, "instruction %d", count);
-        count++;
-    } while (!M_IsFinal(instr.opcode));
-
-    script->instrs = Mem_AllocArrZ((size_t)count, sizeof(MSG_INSTR));
-    script->count = count;
-    Reader_Seek(reader, offset);
-    for (int32_t i = 0; i < count; i++) {
-        MUST(M_ReadInstr(reader, &script->instrs[i]));
-    }
-    return OK;
-}
-
-static RESULT M_ParseMsg(READER *const reader)
-{
-    const int32_t count = Reader_ReadI32(reader);
-    FAIL_IF(
-        Reader_Failed(reader) || count < 0
-            || (size_t)count > Reader_Remaining(reader) / 4,
-        "bad header");
-    m_Scripts = Mem_AllocArrZ((size_t)count, sizeof(MSG_SCRIPT));
-    m_ScriptCount = count;
-    for (int32_t i = 0; i < count; i++) {
-        Reader_Seek(reader, 4 + 4 * (size_t)i);
-        const int32_t offset = Reader_ReadI32(reader);
-        FAIL_IF(offset < 0, "script %d starts at %d", i, offset);
-        MUST(
-            M_ParseScript(reader, (size_t)offset, &m_Scripts[i]), "script %d",
-            i);
-    }
-    return OK;
-}
-
 static void M_FreeMsg(void)
 {
-    for (int32_t i = 0; i < m_ScriptCount; i++) {
-        for (int32_t j = 0; j < m_Scripts[i].count; j++) {
-            Mem_Free(m_Scripts[i].instrs[j].text);
-        }
-        Mem_Free(m_Scripts[i].instrs);
-    }
-    Mem_Free(m_Scripts);
-    m_Scripts = nullptr;
-    m_ScriptCount = 0;
+    Gui_FreeMsg(&m_Msg);
     for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
         m_Gui.msg.line_texts[i] = nullptr;
         m_Gui.msg.nameplate_texts[i] = nullptr;
@@ -319,12 +130,12 @@ static void M_PatchMsg(const char *const path)
     const JSON_VALUE *const diff =
         Files_LoadDiff(path, Arena_Allocator(&arena));
     ScriptDiff_ApplyMsg(
-        m_Scripts, m_ScriptCount, diff,
+        m_Msg.scripts, m_Msg.count, diff,
         (MSG_DIFF_FORMAT) {
-            .line = M_OP_LINE,
-            .nameplate = M_OP_NAMEPLATE,
+            .line = GUI_MSG_OP_LINE,
+            .nameplate = GUI_MSG_OP_NAMEPLATE,
             .line_count = GUI_MSG_LINE_COUNT,
-            .is_final = M_IsFinal,
+            .is_final = Gui_IsFinalMsgOp,
         });
     Arena_Free(&arena);
 }
@@ -334,11 +145,8 @@ static RESULT M_LoadMsg(const char *const path)
     M_FreeMsg();
     READER reader;
     MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT result = M_ParseMsg(&reader);
+    const RESULT result = Gui_ReadMsg(&reader, &m_Msg);
     Reader_Close(&reader);
-    if (!IS_OK(result)) {
-        M_FreeMsg();
-    }
     MUST(result, "%s", path);
     M_PatchMsg(path);
     m_Gui.msg.script = -1;
@@ -457,7 +265,7 @@ static bool M_Waits(const MSG_INSTR *const instr)
 
 static M_RUN M_RunInstrs(void)
 {
-    const MSG_SCRIPT *const script = &m_Scripts[m_Gui.msg.script];
+    const MSG_SCRIPT *const script = &m_Msg.scripts[m_Gui.msg.script];
     if (M_SkipHeld()) {
         Timer_Set(&m_Gui.msg.timer, script->instrs[m_Gui.msg.pc].time);
     }
@@ -468,30 +276,30 @@ static M_RUN M_RunInstrs(void)
             return M_RUN_WAITING;
         }
         switch (instr->opcode) {
-        case M_OP_END:
+        case GUI_MSG_OP_END:
             m_Gui.msg.script = -1;
             return M_RUN_ENDED;
-        case M_OP_PORTRAIT_SCRIPT:
+        case GUI_MSG_OP_PORTRAIT_SCRIPT:
             Anm_StartScript(
                 &m_Gui.msg.portraits[instr->who],
                 instr->index
                     + (boss ? M_BOSS_PORTRAIT_SCRIPT : M_PLAYER_PORTRAIT));
             break;
-        case M_OP_PORTRAIT_SPRITE:
+        case GUI_MSG_OP_PORTRAIT_SPRITE:
             Anm_SetSprite(
                 &m_Gui.msg.portraits[instr->who],
                 instr->index
                     + (boss ? M_BOSS_PORTRAIT_SPRITE : M_PLAYER_PORTRAIT));
             break;
-        case M_OP_LINE:
+        case GUI_MSG_OP_LINE:
             M_ShowLine(instr);
             break;
-        case M_OP_WAIT:
+        case GUI_MSG_OP_WAIT:
             if (M_Waits(instr)) {
                 return M_RUN_HALTED;
             }
             break;
-        case M_OP_INTERRUPT:
+        case GUI_MSG_OP_INTERRUPT:
             if (instr->who < GUI_MSG_SIDE_COUNT) {
                 m_Gui.msg.portraits[instr->who].pending_interrupt =
                     instr->index;
@@ -500,10 +308,10 @@ static M_RUN M_RunInstrs(void)
                     .pending_interrupt = instr->index;
             }
             break;
-        case M_OP_RELEASE_TIMELINE:
+        case GUI_MSG_OP_RELEASE_TIMELINE:
             m_Gui.msg.timeline_release++;
             break;
-        case M_OP_SONG:
+        case GUI_MSG_OP_SONG:
             Gui_ShowBossSongImage(g_GameManager.run.stage);
             Anm_StartScript(&m_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
             m_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
@@ -525,7 +333,7 @@ static M_RUN M_RunInstrs(void)
                 Sound_PlayMusic(g_Stage->data.song_paths[instr->value]);
             }
             break;
-        case M_OP_NAMEPLATE: {
+        case GUI_MSG_OP_NAMEPLATE: {
             ANM_VM *const nameplate = &m_Gui.msg.nameplates[instr->index];
             Anm_StartScript(nameplate, instr->index + M_NAMEPLATE_SCRIPT);
             m_Gui.msg.nameplate_texts[instr->index] = instr->text;
@@ -542,7 +350,7 @@ static M_RUN M_RunInstrs(void)
             m_Gui.msg.wait_frames = 0;
             break;
         }
-        case M_OP_STAGE_CLEAR:
+        case GUI_MSG_OP_STAGE_CLEAR:
             Scene_Push(SCENE_BONUS);
             if (g_GameManager.run.stage < STAGE_6) {
                 Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
@@ -550,15 +358,15 @@ static M_RUN M_RunInstrs(void)
                 g_GameManager.score.next_extend = -1;
             }
             break;
-        case M_OP_FADE_OUT_MUSIC:
+        case GUI_MSG_OP_FADE_OUT_MUSIC:
             Sound_FadeOutMusic(4.0f);
             break;
-        case M_OP_HALT:
+        case GUI_MSG_OP_HALT:
             return M_RUN_HALTED;
-        case M_OP_NEXT_SCENE:
+        case GUI_MSG_OP_NEXT_SCENE:
             M_NextScene();
             return M_RUN_HALTED;
-        case M_OP_SKIPPABLE:
+        case GUI_MSG_OP_SKIPPABLE:
             m_Gui.msg.skippable = instr->value != 0;
             break;
         default:
@@ -768,7 +576,7 @@ void Gui_Remove(void)
 
 void Gui_StartMsg(const int32_t index)
 {
-    if (index < 0 || index >= m_ScriptCount) {
+    if (index < 0 || index >= m_Msg.count) {
         return;
     }
     m_Gui.msg = (typeof(m_Gui.msg)) {};
