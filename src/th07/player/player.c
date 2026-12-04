@@ -282,6 +282,49 @@ static void M_EndFocusAura(void)
     }
 }
 
+// Turns a slide or fan back to state, from where the other one was, and
+// starts or ends the focus aura with it.
+static void M_TurnOptions(const PLAYER_OPTIONS state)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    g_Player.options.state = state;
+    Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
+    if (state == PLAYER_OPTIONS_SLIDING_IN) {
+        M_StartFocusAura();
+    } else {
+        M_EndFocusAura();
+    }
+}
+
+// Moves a slide in one frame on, setting the options' offset.
+static void M_SlideIn(float *const side_x, float *const side_y)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    Timer_TickAt(timer, GameTime_Step());
+    float t = M_SlideT(timer);
+    *side_y = (1.0f - t) * 32.0f + -32.0f;
+    t = t * t;
+    *side_x = -16.0f * t + 24.0f;
+    if (timer->current >= M_OPTION_SLIDE_FRAMES) {
+        g_Player.options.state = PLAYER_OPTIONS_IN;
+    }
+}
+
+// Moves a slide out one frame on, setting the options' offset.
+static void M_SlideOut(float *const side_x, float *const side_y)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    Timer_TickAt(timer, GameTime_Step());
+    float t = M_SlideT(timer);
+    *side_y = 32.0f * t + -32.0f;
+    t = t * t;
+    t = 1.0f - t;
+    *side_x = -16.0f * t + 24.0f;
+    if (timer->current >= M_OPTION_SLIDE_FRAMES) {
+        g_Player.options.state = PLAYER_OPTIONS_OUT;
+    }
+}
+
 // Slides the options in beside the player while focused, and out while
 // not.
 static void M_SlideOptions(void)
@@ -290,7 +333,6 @@ static void M_SlideOptions(void)
     const bool focused = g_Player.move.focused;
     float side_x = 0.0f;
     float side_y = 0.0f;
-    float t;
     switch (g_Player.options.state) {
     case PLAYER_OPTIONS_NONE:
         Timer_Set(timer, 0);
@@ -305,20 +347,10 @@ static void M_SlideOptions(void)
         M_StartFocusAura();
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_IN:
-    slide_in:
-        Timer_TickAt(timer, GameTime_Step());
-        t = M_SlideT(timer);
-        side_y = (1.0f - t) * 32.0f + -32.0f;
-        t = t * t;
-        side_x = -16.0f * t + 24.0f;
-        if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-            g_Player.options.state = PLAYER_OPTIONS_IN;
-        }
+        M_SlideIn(&side_x, &side_y);
         if (!focused) {
-            g_Player.options.state = PLAYER_OPTIONS_SLIDING_OUT;
-            Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
-            M_EndFocusAura();
-            goto slide_out;
+            M_TurnOptions(PLAYER_OPTIONS_SLIDING_OUT);
+            M_SlideOut(&side_x, &side_y);
         }
         break;
     case PLAYER_OPTIONS_IN:
@@ -332,21 +364,10 @@ static void M_SlideOptions(void)
         M_EndFocusAura();
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_OUT:
-    slide_out:
-        Timer_TickAt(timer, GameTime_Step());
-        t = M_SlideT(timer);
-        side_y = 32.0f * t + -32.0f;
-        t = t * t;
-        t = 1.0f - t;
-        side_x = -16.0f * t + 24.0f;
-        if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-            g_Player.options.state = PLAYER_OPTIONS_OUT;
-        }
+        M_SlideOut(&side_x, &side_y);
         if (focused) {
-            g_Player.options.state = PLAYER_OPTIONS_SLIDING_IN;
-            Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
-            M_StartFocusAura();
-            goto slide_in;
+            M_TurnOptions(PLAYER_OPTIONS_SLIDING_IN);
+            M_SlideIn(&side_x, &side_y);
         }
         break;
     }
@@ -382,6 +403,19 @@ static void M_FanAt(const float t)
     g_Player.options.pos[0].y += spread.y;
 }
 
+// Moves a fan one frame on, out while spreading and back otherwise.
+static void M_Fan(const bool spreading)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    Timer_TickAt(timer, GameTime_Step());
+    const float t = M_SlideT(timer);
+    M_FanAt(spreading ? t : 1.0f - t);
+    if (timer->current >= M_OPTION_SLIDE_FRAMES) {
+        g_Player.options.state =
+            spreading ? PLAYER_OPTIONS_IN : PLAYER_OPTIONS_OUT;
+    }
+}
+
 // Fans Sakuya B's options out along the aim angle while focused, and back
 // beside the player while not.
 static void M_FanOptions(void)
@@ -407,18 +441,10 @@ static void M_FanOptions(void)
         M_StartFocusAura();
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_IN:
-    fan_out:
         if (!focused) {
-            g_Player.options.state = PLAYER_OPTIONS_SLIDING_OUT;
-            Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
-            M_EndFocusAura();
-            goto fan_in;
+            M_TurnOptions(PLAYER_OPTIONS_SLIDING_OUT);
         }
-        Timer_TickAt(timer, GameTime_Step());
-        M_FanAt(M_SlideT(timer));
-        if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-            g_Player.options.state = PLAYER_OPTIONS_IN;
-        }
+        M_Fan(focused);
         break;
     case PLAYER_OPTIONS_IN:
         Timer_Set(timer, 0);
@@ -435,18 +461,10 @@ static void M_FanOptions(void)
         M_EndFocusAura();
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_OUT:
-    fan_in:
         if (focused) {
-            g_Player.options.state = PLAYER_OPTIONS_SLIDING_IN;
-            Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
-            M_StartFocusAura();
-            goto fan_out;
+            M_TurnOptions(PLAYER_OPTIONS_SLIDING_IN);
         }
-        Timer_TickAt(timer, GameTime_Step());
-        M_FanAt(1.0f - M_SlideT(timer));
-        if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-            g_Player.options.state = PLAYER_OPTIONS_OUT;
-        }
+        M_Fan(focused);
         break;
     }
 }
