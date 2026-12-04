@@ -371,8 +371,9 @@ RESULT MusicFm_Command(
         if (p[0] == 255) {
             fm->volume_down = p[1];
         } else {
-            const int value = p[1] == 0 ? (fm->board != PMD_BOARD_26 ? 0 : 16)
-                                        : fm->volume_down + (int8_t)p[1];
+            const int value = p[1] == 0 //
+                ? (fm->board != PMD_BOARD_26 ? 0 : 16)
+                : fm->volume_down + (int8_t)p[1];
             fm->volume_down = (uint8_t)CLAMP(value, 0, 255);
         }
         return OK;

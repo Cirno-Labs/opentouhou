@@ -7,9 +7,9 @@
 static uint8_t M_Rate(
     const PMD_PART_ENVELOPE *const envelope, const unsigned index)
 {
-    uint8_t rate = (uint8_t)((index == 3 ? envelope->rates[index] * 2
-                                         : envelope->rates[index])
-                             - 16);
+    const int scaled =
+        index == 3 ? envelope->rates[index] * 2 : envelope->rates[index];
+    uint8_t rate = (uint8_t)(scaled - 16);
     if ((index == 1 || index == 2) && (rate & 128) != 0) {
         rate = (uint8_t)(rate * 2);
     }
@@ -154,9 +154,9 @@ static void M_Volume(
             modulated = (uint16_t)(modulated + channel->lfos[1].value);
         }
         if ((channel->lfo_flags & 0x22) != 0) {
-            volume = (modulated & 0x8000) != 0 ? 0
-                : modulated >= 16              ? 15
-                                               : (uint8_t)modulated;
+            volume = (modulated & 0x8000) != 0 //
+                ? 0
+                : modulated >= 16 ? 15 : (uint8_t)modulated;
         }
     }
     PmdChip_Write(ssg->chip, (uint8_t)(8 + index), volume);
@@ -348,8 +348,9 @@ void MusicSsg_Stop(MUSIC_SSG *const ssg)
 {
     PmdChip_Write(
         ssg->chip, 7,
-        ssg->effect_active ? (uint8_t)((ssg->chip->registers[7] & 0x3f) | 0x9b)
-                           : 0xbf);
+        ssg->effect_active //
+            ? (uint8_t)((ssg->chip->registers[7] & 0x3f) | 0x9b)
+            : 0xbf);
 }
 
 void MusicSsg_Reset(MUSIC_SSG *const ssg)

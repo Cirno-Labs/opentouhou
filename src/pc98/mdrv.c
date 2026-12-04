@@ -233,8 +233,9 @@ static uint8_t M_Channel(const M_TRACK *const track)
         // Retain the IRQ index after the PCM slot.
         return 4;
     }
-    return (track->channel & 0x80) != 0 ? (track->channel & 7) % 3
-                                        : track->channel & 3;
+    return (track->channel & 0x80) != 0 //
+        ? (track->channel & 7) % 3
+        : track->channel & 3;
 }
 
 static uint8_t M_EffectSlot(const M_TRACK *const track)
@@ -247,10 +248,10 @@ static M_VOICE *M_Voice(MDRV *const mdrv, const M_TRACK *const track)
     if (track->effect) {
         return &mdrv->effect[M_EffectSlot(track)];
     }
-    return &mdrv->music
-                [(track->channel & 0x80) != 0       ? track->channel & 7
-                     : (track->channel & 0x40) != 0 ? 7 + M_Channel(track)
-                                                    : 6];
+    const size_t slot = (track->channel & 0x80) != 0 //
+        ? track->channel & 7
+        : (track->channel & 0x40) != 0 ? 7 + M_Channel(track) : 6;
+    return &mdrv->music[slot];
 }
 
 static M_SSG_PROGRAM *M_Pattern(MDRV *const mdrv, const M_TRACK *const track)
@@ -383,13 +384,14 @@ static void M_EnvelopeStage(
 {
     voice->envelope_stage = stage;
     voice->envelope_wait = 1;
-    voice->envelope_step = stage == 0 ? pattern->attack
-        : stage == 1                  ? pattern->decay
-        : stage == 2                  ? pattern->sustain_rate
-                                      : pattern->release;
-    voice->envelope_target = stage == 0 ? 255
-        : stage == 1                    ? pattern->sustain
-                                        : 0;
+    voice->envelope_step = stage == 0 //
+        ? pattern->attack
+        : stage == 1 //
+            ? pattern->decay
+            : stage == 2 ? pattern->sustain_rate : pattern->release;
+    voice->envelope_target = stage == 0 //
+        ? 255
+        : stage == 1 ? pattern->sustain : 0;
 }
 
 static void M_Envelope(
@@ -400,9 +402,10 @@ static void M_Envelope(
     }
     if (--voice->envelope_wait == 0) {
         voice->envelope_wait = 1;
-        int level = voice->envelope_level
-            + (voice->envelope_stage == 0 ? voice->envelope_step
-                                          : -(int)voice->envelope_step);
+        const int step = voice->envelope_stage == 0
+            ? voice->envelope_step
+            : -(int)voice->envelope_step;
+        int level = voice->envelope_level + step;
         const bool reached = voice->envelope_stage == 0
             ? level >= voice->envelope_target
             : level <= voice->envelope_target;
@@ -717,9 +720,9 @@ static void M_SetVolume(
             M_Output(mdrv, track, 0x18 + index, mdrv->rhythm[index], false);
         }
     } else {
-        voice->volume = opcode == 0xf4 ? voice->volume + p[0]
-            : opcode == 0xf5           ? voice->volume - p[0]
-                                       : p[0];
+        voice->volume = opcode == 0xf4 //
+            ? voice->volume + p[0]
+            : opcode == 0xf5 ? voice->volume - p[0] : p[0];
         if ((track->channel & 0x40) == 0) {
             M_Volume(mdrv, track, voice);
         }
@@ -1201,10 +1204,10 @@ static void M_Mask(
 // slot down.
 static M_TRACK *M_Track(M_SEQUENCE *const sequence, const uint16_t ordinal)
 {
-    return &sequence->tracks
-                [sequence->music != nullptr
-                     ? ordinal
-                     : sequence->track_count - 1 - ordinal];
+    const int32_t index = sequence->music != nullptr
+        ? ordinal
+        : sequence->track_count - 1 - ordinal;
+    return &sequence->tracks[index];
 }
 
 // Clocks the tracks whose channel masked by mask equals group. Music SSG

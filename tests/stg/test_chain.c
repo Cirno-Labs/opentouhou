@@ -101,8 +101,9 @@ static void M_Build(
         Chain_InitElem(elem, M_Callback, arg);
         elem->deleted = M_Deleted;
         Result_Ignore(
-            draw ? Chain_AddDraw(elem, specs[i].priority)
-                 : Chain_AddCalc(elem, specs[i].priority));
+            draw //
+                ? Chain_AddDraw(elem, specs[i].priority)
+                : Chain_AddCalc(elem, specs[i].priority));
     }
 }
 
