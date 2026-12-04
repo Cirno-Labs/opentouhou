@@ -968,7 +968,7 @@ bool Bullet_IsLarge(const BULLET *const bullet)
         && bullet->sprites.flying.sprite_data->height >= M_LARGE_HEIGHT;
 }
 
-void Bullet_FreezeAll(const int32_t mode)
+void Bullet_StopAll(const int32_t mode)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.bullets[i];

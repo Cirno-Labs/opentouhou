@@ -1504,7 +1504,7 @@ static const BULLET *M_Put(
     return M_Fire(&shooter);
 }
 
-TEST(freeze_all_stops_or_scatters_the_shown_bullets)
+TEST(stop_all_stops_or_scatters_the_shown_bullets)
 {
     M_Setup("freeze");
     const VEC3 pos = { 1.0f, 2.0f, 0.0f };
@@ -1512,7 +1512,7 @@ TEST(freeze_all_stops_or_scatters_the_shown_bullets)
     Bullet_ClearAll();
     const BULLET *const a = M_Put(M_TYPE_SMALL, 0, pos, 2.0f);
     CHECK(a->velocity.x != 0.0f);
-    Bullet_FreezeAll(0);
+    Bullet_StopAll(0);
     CHECK_EQ_INT(a->color, 15);
     CHECK_EQ_INT(a->sprites.flying.sprite, M_SPRITE + 15);
     CHECK(a->speed == 0.0f && a->velocity.x == 0.0f);
@@ -1527,7 +1527,7 @@ TEST(freeze_all_stops_or_scatters_the_shown_bullets)
     const BULLET *const shown[] = { a, c };
     const uint16_t flags[] = { a->flags, c->flags };
     RANDOM expected = *g_Random;
-    Bullet_FreezeAll(1);
+    Bullet_StopAll(1);
     for (int32_t i = 0; i < 2; i++) {
         const BULLET *const bullet = shown[i];
         float x;

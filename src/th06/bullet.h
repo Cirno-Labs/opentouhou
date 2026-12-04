@@ -237,7 +237,7 @@ bool Bullet_IsLarge(const BULLET *bullet);
 
 // Turns every shown bullet to color 15. Mode 0 also stops it, mode 1
 // starts it accelerating at a random angle for 220 frames.
-void Bullet_FreezeAll(int32_t mode);
+void Bullet_StopAll(int32_t mode);
 
 // Turns up to count large bullets, one in four at random, into color 5
 // and sends them off: away from the player when it is near, else at a
