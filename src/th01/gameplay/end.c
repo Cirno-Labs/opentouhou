@@ -9,6 +9,7 @@
 #include "th01/player.h"
 #include "th01/rng.h"
 #include "th01/scale2x.h"
+#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/sound.h"
@@ -68,12 +69,12 @@ static void M_Switch(void)
         g_Gameplay.bgm_started = true;
         return;
     case GAMEPLAY_SWITCH_OPENING:
-        g_Gameplay.request = GAMEPLAY_REQUEST_OPENING;
         g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
+        Scene_Request(SCENE_TITLE);
         return;
     case GAMEPLAY_SWITCH_ENDING:
-        g_Gameplay.request = GAMEPLAY_REQUEST_ENDING;
         g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
+        Scene_Request(SCENE_ENDING);
         return;
     }
 }
@@ -280,8 +281,9 @@ bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         Pellets_EraseAndResetMoving();
         Extend_Reset();
         Gameplay_SyncSession();
-        g_Gameplay.request = GAMEPLAY_REQUEST_SCORE;
+        g_Gameplay.scoring = true;
         g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
+        Scene_Push(SCENE_SCORE_ENTRY);
         return true;
     case GP_END_CONTINUE:
         Gameplay_Sense(raw);

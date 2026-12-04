@@ -20,7 +20,8 @@ typedef enum {
 } GAMEPLAY_SEQUENCE;
 
 typedef struct {
-    GAMEPLAY_REQUEST request;
+    // Score registration runs over gameplay; Continue follows.
+    bool scoring;
     GAMEPLAY_SEQUENCE sequence;
     VSYNC_WAIT wait;
     bool wait_for_shot;

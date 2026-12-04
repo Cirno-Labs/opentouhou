@@ -454,9 +454,10 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
     g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
-    g_Gameplay.request = GAMEPLAY_REQUEST_SCORE;
+    g_Gameplay.scoring = true;
     g_Session.score = 12345;
     g_Session.stage_id = 4;
+    Scene_Push(SCENE_SCORE_ENTRY);
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_Fixture.score_begins, 1);
@@ -467,7 +468,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(g_Gameplay.request, GAMEPLAY_REQUEST_NONE);
+    CHECK(!g_Gameplay.scoring);
     CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_END);
     CHECK_EQ_INT(m_EndPhase, GP_END_CONTINUE_DELAY);
     CHECK(!m_Fixture.saves->pending[0]);
@@ -483,7 +484,7 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
     g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
-    g_Gameplay.request = GAMEPLAY_REQUEST_ENDING;
+    Scene_Request(SCENE_ENDING);
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(Scene_GetTop(), SCENE_ENDING);
     CHECK_EQ_INT(m_Fixture.ending_begins, 1);
