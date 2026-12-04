@@ -6,6 +6,7 @@
 #include "th06/game_manager.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/assert.h"
@@ -121,8 +122,8 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
 
 static void M_GetShotTypeValues(ENEMY *const enemy, const int32_t *const arg)
 {
-    const uint8_t character = g_GameManager.run.character;
-    const uint8_t shot_type = g_GameManager.run.shot_type;
+    const uint8_t character = g_Session->run.character;
+    const uint8_t shot_type = g_Session->run.shot_type;
     ASSERT(character < CHARACTER_COUNT && shot_type < SHOT_TYPE_COUNT);
     const int32_t *const values = m_ShotTypeValues[character][shot_type];
     enemy->script.state.int_vars[1] = values[0];
@@ -136,7 +137,7 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
     if (mode < 2) {
         Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
         g_GameManager.mode.frozen = (int8_t)mode != 0;
-    } else if (g_GameManager.run.difficulty <= DIFFICULTY_NORMAL) {
+    } else if (g_Session->run.difficulty <= DIFFICULTY_NORMAL) {
         Bullet_SendOffLarge(14, 2.3561945f, MATH_QUARTER_PI);
     } else {
         Bullet_SendOffLarge(52, MATH_TWO_PI, 0.0f);
@@ -155,7 +156,7 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
         shooter.type = 8;
         shooter.aim = BULLET_AIM_FAN_AT_PLAYER;
         shooter.columns =
-            g_GameManager.run.difficulty <= DIFFICULTY_NORMAL ? 1 : 3;
+            g_Session->run.difficulty <= DIFFICULTY_NORMAL ? 1 : 3;
         shooter.rows = 1;
         shooter.angle2 = 0.5235988f;
         shooter.flags = 0;
@@ -183,7 +184,7 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
             shooter.pos = Vec3_Add(Vec3_Add(enemy->move.pos, perp), offset);
             shooter.speed1 = 2.0f;
             if ((count & 1) != 0
-                && g_GameManager.run.difficulty <= DIFFICULTY_NORMAL) {
+                && g_Session->run.difficulty <= DIFFICULTY_NORMAL) {
                 shooter.angle1 = angle;
             }
             shooter.color = 3;
@@ -276,7 +277,7 @@ static void M_TwoRingShots(ENEMY *const enemy, const int32_t *const arg)
                 shooter.type = 1;
                 if (mode == 0) {
                     const bool easy =
-                        g_GameManager.run.difficulty <= DIFFICULTY_NORMAL;
+                        g_Session->run.difficulty <= DIFFICULTY_NORMAL;
                     shooter.color = easy ? 2 : 8;
                     shooter.angle1 = angle;
                     shooter.speed1 = 0.0f;

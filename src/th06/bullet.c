@@ -6,6 +6,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/assert.h"
@@ -956,7 +957,7 @@ void Bullet_ClearAllToItems(void)
 void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
 {
     const int32_t total = M_ClearAll(to_items, true, max_bonus);
-    g_GameManager.score.value += (uint32_t)total;
+    Session_AddScore((uint32_t)total);
     if (total != 0) {
         Gui_ShowBonusPopup(total);
     }

@@ -6,6 +6,7 @@
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/player.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/color.h"
@@ -62,32 +63,30 @@ static int32_t m_Next;
 // last bonus.
 static int32_t M_AddCombo(const int32_t count)
 {
-    g_GameManager.player.power_item_combo =
-        (int8_t)(g_GameManager.player.power_item_combo + count);
-    if ((uint32_t)g_GameManager.player.power_item_combo
+    Session_SetPowerItemCombo(
+        (int8_t)(g_Session->player.power_item_combo + count));
+    if ((uint32_t)g_Session->player.power_item_combo
         >= ARRAY_SIZE(m_PowerItemBonus)) {
-        g_GameManager.player.power_item_combo =
-            (int8_t)(ARRAY_SIZE(m_PowerItemBonus) - 1);
+        Session_SetPowerItemCombo((int8_t)(ARRAY_SIZE(m_PowerItemBonus) - 1));
     }
-    return m_PowerItemBonus[g_GameManager.player.power_item_combo];
+    return m_PowerItemBonus[g_Session->player.power_item_combo];
 }
 
 static void M_AddPower(const VEC3 pos, const int32_t amount)
 {
     int32_t level = 0;
-    while (g_GameManager.player.power >= m_PowerLevels[level]) {
+    while (g_Session->player.power >= m_PowerLevels[level]) {
         level++;
     }
     const int32_t previous_level = level;
-    g_GameManager.player.power =
-        (uint16_t)(g_GameManager.player.power + amount);
-    if (g_GameManager.player.power >= M_FULL_POWER) {
-        g_GameManager.player.power = M_FULL_POWER;
+    Session_SetPower((uint16_t)(g_Session->player.power + amount));
+    if (g_Session->player.power >= M_FULL_POWER) {
+        Session_SetPower(M_FULL_POWER);
         Bullet_ClearAllToItems();
         Gui_ShowFullPowerPopup();
     }
-    g_GameManager.score.value += 10;
-    while (g_GameManager.player.power >= m_PowerLevels[level]) {
+    Session_AddScore(10);
+    while (g_Session->player.power >= m_PowerLevels[level]) {
         level++;
     }
     Ascii_AddPopup(
@@ -102,26 +101,26 @@ static void M_AddPower(const VEC3 pos, const int32_t amount)
 
 static void M_CollectPower(const VEC3 pos)
 {
-    if (g_GameManager.player.power >= M_FULL_POWER) {
+    if (g_Session->player.power >= M_FULL_POWER) {
         const int32_t amount = M_AddCombo(1);
-        g_GameManager.score.value += (uint32_t)amount;
+        Session_AddScore((uint32_t)amount);
         Ascii_AddPopup(
             pos, amount,
             amount >= 12800 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE);
     } else {
-        g_GameManager.player.power_item_combo = 0;
+        Session_SetPowerItemCombo(0);
         M_AddPower(pos, 1);
     }
-    GameManager_AddRank(1);
+    Session_AddRank(1);
 }
 
 // Leaves power_item_combo as it is below full power, and changes no rank,
 // unlike a small power item.
 static void M_CollectBigPower(const VEC3 pos)
 {
-    if (g_GameManager.player.power >= M_FULL_POWER) {
+    if (g_Session->player.power >= M_FULL_POWER) {
         const int32_t amount = M_AddCombo(8);
-        g_GameManager.score.value += (uint32_t)amount;
+        Session_AddScore((uint32_t)amount);
         Ascii_AddPopup(
             pos, amount,
             amount >= 12800 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE);
@@ -134,7 +133,7 @@ static void M_CollectBigPower(const VEC3 pos)
 // height.
 static void M_CollectPoint(const VEC3 pos)
 {
-    const int32_t difficulty = g_GameManager.run.difficulty;
+    const int32_t difficulty = g_Session->run.difficulty;
     if (difficulty >= 0 && difficulty < (int32_t)ARRAY_SIZE(m_PointValues)) {
         const M_POINT_VALUE *const value = &m_PointValues[difficulty];
         const int32_t y = X87_Ftol(pos.y);
@@ -146,11 +145,10 @@ static void M_CollectPoint(const VEC3 pos)
             amount >= value->high //
                 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
                 : COLOR_WHITE);
-        g_GameManager.score.value += (uint32_t)amount;
+        Session_AddScore((uint32_t)amount);
     }
-    g_GameManager.player.point_items++;
-    g_GameManager.player.point_items_total++;
-    GameManager_AddRank(pos.y < M_COLLECT_LINE ? 30 : 3);
+    Session_AddPointItem();
+    Session_AddRank(pos.y < M_COLLECT_LINE ? 30 : 3);
 }
 
 static void M_Collect(const ITEM *const item)
@@ -166,34 +164,34 @@ static void M_Collect(const ITEM *const item)
         M_CollectBigPower(item->pos);
         break;
     case ITEM_BOMB:
-        if (g_GameManager.player.bombs < M_MAX_BOMBS) {
-            g_GameManager.player.bombs++;
+        if (g_Session->player.bombs < M_MAX_BOMBS) {
+            Session_AddBomb();
         }
-        GameManager_AddRank(5);
+        Session_AddRank(5);
         break;
     case ITEM_LIFE:
-        if (g_GameManager.player.lives < M_MAX_LIVES) {
-            g_GameManager.player.lives++;
+        if (g_Session->player.lives < M_MAX_LIVES) {
+            Session_AddLife();
         }
-        GameManager_AddRank(200);
+        Session_AddRank(200);
         Sound_Queue(SOUND_EXTEND);
         break;
     case ITEM_FULL_POWER:
-        if (g_GameManager.player.power < M_FULL_POWER) {
+        if (g_Session->player.power < M_FULL_POWER) {
             Bullet_ClearAllToItems();
             Gui_ShowFullPowerPopup();
             Sound_Queue(SOUND_POWER_UP);
             Ascii_AddPopup(item->pos, -1, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
         }
-        g_GameManager.player.power = M_FULL_POWER;
-        g_GameManager.score.value += 1000;
+        Session_SetPower(M_FULL_POWER);
+        Session_AddScore(1000);
         Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
         break;
     case ITEM_STAR: {
         const int32_t amount = g_Player.bomb.running
             ? 100
-            : g_GameManager.player.graze / 3 * 10 + 500;
-        g_GameManager.score.value += (uint32_t)amount;
+            : g_Session->player.graze / 3 * 10 + 500;
+        Session_AddScore((uint32_t)amount);
         Ascii_AddPopup2(item->pos, amount, COLOR_WHITE);
     } break;
     default:
@@ -216,7 +214,7 @@ static bool M_Move(ITEM *const item)
     item->pos = Vec3_Add(item->pos, item->velocity);
     if (g_GameManager.play_area.height + 16.0f <= item->pos.y) {
         item->active = false;
-        GameManager_SubRank(3);
+        Session_SubRank(3);
         return false;
     }
     if (item->velocity.y < M_MAX_FALL_SPEED) {
@@ -246,7 +244,7 @@ static bool M_Update(ITEM *const item)
         return M_Move(item);
     }
     if (item->state == ITEM_HOMING
-        || (g_GameManager.player.power >= M_FULL_POWER
+        || (g_Session->player.power >= M_FULL_POWER
             && g_Player.pos.y < M_COLLECT_LINE)) {
         M_Home(item);
     } else {

@@ -6,6 +6,7 @@
 #include "th06/anm.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/session.h"
 #include "th06/stage.h"
 
 #include "core/base/color.h"
@@ -116,7 +117,8 @@ static RESULT M_SetupStd(const char *const name, const M_STD *const std)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = 1;
+    Session_Reset();
+    Session_SetStage(1);
     return Stage_Register();
 }
 

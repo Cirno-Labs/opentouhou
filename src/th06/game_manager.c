@@ -13,6 +13,7 @@
 #include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 
@@ -27,19 +28,6 @@ GAME_MANAGER g_GameManager;
 #define M_DRAW_PRIORITY 2
 #define M_SPELL_CARD_COUNT 64
 #define M_SPELL_CARD_BYTES 64
-
-static const uint32_t m_ExtendScores[] = {
-    10000000, 20000000, 40000000, 60000000, 1900000000,
-};
-
-static const struct {
-    int32_t value;
-    int32_t min;
-    int32_t max;
-} m_Ranks[] = {
-    { 16, 12, 20 }, { 16, 10, 32 }, { 16, 10, 32 },
-    { 16, 10, 32 }, { 16, 14, 18 },
-};
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
@@ -75,45 +63,26 @@ static void M_InitSpellCard(SPELL_CARD_RECORD *const card, const uint16_t index)
 static void M_NewGame(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->run.start_bombs = (uint8_t)gm->player.bombs;
-    gm->run.start_lives = (uint8_t)gm->player.lives;
     gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     gm->player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    gm->run.progress_frames = 0;
-    gm->score.shown = 0;
-    gm->score.value = 0;
-    gm->score.step = 0;
-    gm->score.high = 100000;
-    gm->player.power = 0;
-    gm->stats.continues_used = 0;
-    if (gm->run.stage >= STAGE_6) {
-        gm->run.difficulty = DIFFICULTY_EXTRA;
-    }
-    gm->score.next_extend = gm->run.difficulty < DIFFICULTY_EXTRA ? 0 : 4;
-    gm->player.power_item_combo = 0;
-    gm->rank.value = 8;
-    gm->player.graze_total = 0;
-    gm->player.point_items_total = 0;
+    Session_NewGame();
     for (uint16_t i = 0; i < M_SPELL_CARD_COUNT; i++) {
         M_InitSpellCard(&gm->records.spell_cards[i], i);
     }
+    const int32_t shot =
+        g_Session->run.character * 2 + g_Session->run.shot_type;
+    uint32_t high = g_Session->score.high;
     Saves_LoadGameRecords(
-        &gm->score.high, gm->records.spell_cards, gm->records.clears,
-        gm->records.practice, gm->run.character * 2 + gm->run.shot_type,
-        gm->run.difficulty);
-    if (gm->mode.in_practice) {
-        gm->score.high =
+        &high, gm->records.spell_cards, gm->records.clears,
+        gm->records.practice, shot, g_Session->run.difficulty);
+    Session_SetHighScore(high);
+    if (g_Session->run.in_practice) {
+        Session_SetHighScore(
             gm->records
-                .practice[gm->run.character * 2 + gm->run.shot_type]
-                         [gm->run.stage][gm->run.difficulty]
-                .score;
+                .practice[shot][g_Session->run.stage][g_Session->run.difficulty]
+                .score);
     }
-    gm->rank.value = m_Ranks[gm->run.difficulty].value;
-    gm->rank.min = m_Ranks[gm->run.difficulty].min;
-    gm->rank.max = m_Ranks[gm->run.difficulty].max;
-    gm->stats.deaths = 0;
-    gm->stats.bombs_used = 0;
-    gm->stats.spell_cards_captured = 0;
+    Session_ResetRank();
 }
 
 static RESULT M_Added(void *const arg)
@@ -121,49 +90,34 @@ static RESULT M_Added(void *const arg)
     GAME_MANAGER *const gm = arg;
     if (!gm->mode.next_stage) {
         M_NewGame();
-    } else {
-        gm->score.shown = gm->score.value;
-        gm->score.step = 0;
     }
-    gm->rank.sub = 0;
-    gm->player.point_items = 0;
-    gm->player.graze = 0;
+    Session_StartStage(gm->mode.next_stage);
     gm->mode.paused = 0;
-    gm->run.stage++;
-    if (!gm->mode.in_replay) {
+    if (!g_Session->run.in_replay) {
         CLEAR_RECORD *const clear =
-            &gm->records.clears[gm->run.character * 2 + gm->run.shot_type];
-        if (gm->stats.continues_used == 0
-            && clear->without_continues[gm->run.difficulty]
-                < gm->run.stage - 1) {
-            clear->without_continues[gm->run.difficulty] =
-                (uint8_t)(gm->run.stage - 1);
+            &gm->records.clears
+                 [g_Session->run.character * 2 + g_Session->run.shot_type];
+        if (g_Session->stats.continues_used == 0
+            && clear->without_continues[g_Session->run.difficulty]
+                < g_Session->run.stage - 1) {
+            clear->without_continues[g_Session->run.difficulty] =
+                (uint8_t)(g_Session->run.stage - 1);
         }
-        if (clear->with_continues[gm->run.difficulty] < gm->run.stage - 1) {
-            clear->with_continues[gm->run.difficulty] =
-                (uint8_t)(gm->run.stage - 1);
-        }
-    }
-    if (gm->mode.in_practice) {
-        if (gm->run.stage == STAGE_2) {
-            gm->player.power = 0x40;
-        } else if (gm->run.stage != STAGE_1) {
-            gm->player.power = 0x80;
+        if (clear->with_continues[g_Session->run.difficulty]
+            < g_Session->run.stage - 1) {
+            clear->with_continues[g_Session->run.difficulty] =
+                (uint8_t)(g_Session->run.stage - 1);
         }
     }
     bool replay_failed = false;
-    if (gm->mode.in_replay) {
+    if (g_Session->run.in_replay) {
         replay_failed = !Result_Log(
             Replay_Register(REPLAY_PLAY, gm->mode.replay_path),
             LOG_LEVEL_ERROR);
-        while (m_ExtendScores[gm->score.next_extend] <= gm->score.shown) {
-            gm->score.next_extend++;
-        }
-        gm->rank.min = m_Ranks[gm->run.difficulty].min;
-        gm->rank.max = m_Ranks[gm->run.difficulty].max;
+        Session_ResumeReplay();
     }
     Random_ResetGenerated();
-    gm->run.rng_seed = g_Random->seed;
+    Session_SetRngSeed(g_Random->seed);
     MUST(Stage_Register(), "stage background");
     MUST(Player_Register(), "player");
     MUST(Bullet_Register(), "bullets");
@@ -172,10 +126,10 @@ static RESULT M_Added(void *const arg)
     MUST(Effect_Register(), "effects");
     MUST(Gui_Register(), "interface");
     MUST(Gui_RegisterDraw(), "interface");
-    if (!gm->mode.in_replay) {
+    if (!g_Session->run.in_replay) {
         Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th6_00.rpy"));
     }
-    if (!gm->mode.in_demo && g_Stage->data.song_paths[0] != nullptr) {
+    if (!g_Session->run.in_demo && g_Stage->data.song_paths[0] != nullptr) {
         Sound_PlayMusic(g_Stage->data.song_paths[0]);
     }
     gm->mode.in_continue_menu = false;
@@ -184,8 +138,7 @@ static RESULT M_Added(void *const arg)
         Saves_ResetFrames();
     }
     gm->mode.frozen = false;
-    gm->score.value = 0;
-    gm->mode.game_cleared = false;
+    Session_OpenStage();
     Ascii_Reset();
     if (replay_failed) {
         Scene_Request(SCENE_TITLE);
@@ -196,7 +149,7 @@ static RESULT M_Added(void *const arg)
 static void M_Deleted(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (!gm->mode.in_demo) {
+    if (!g_Session->run.in_demo) {
         Sound_StopMusic();
     }
     Stage_Remove();
@@ -215,7 +168,7 @@ static void M_Deleted(void *const arg)
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (gm->mode.in_demo) {
+    if (g_Session->run.in_demo) {
         if (Buttons_Pressed(BUTTONS_MASK_any)) {
             Scene_Request(SCENE_TITLE);
         }
@@ -227,8 +180,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
             Scene_Request(SCENE_TITLE);
         }
     }
-    if (!gm->mode.in_continue_menu && gm->mode.paused == 0 && !gm->mode.in_demo
-        && g_Buttons.pressed.menu) {
+    if (!gm->mode.in_continue_menu && gm->mode.paused == 0
+        && !g_Session->run.in_demo && g_Buttons.pressed.menu) {
         gm->mode.paused = 1;
         Scene_Push(SCENE_PAUSE);
         gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
@@ -247,45 +200,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
         || gm->mode.in_continue_menu) {
         return CHAIN_STOP;
     }
-    if (gm->score.value >= 1000000000) {
-        gm->score.value = 999999990;
-    }
-    if (gm->score.shown != gm->score.value) {
-        if (gm->score.value < gm->score.shown) {
-            gm->score.value = gm->score.shown;
-        }
-        uint32_t step = (gm->score.value - gm->score.shown) >> 5;
-        if (step >= 0x1343e) {
-            step = 0x1343e;
-        } else if (step < 10) {
-            step = 10;
-        }
-        step -= step % 10;
-        if (gm->score.step < step) {
-            gm->score.step = step;
-        }
-        if (gm->score.shown + gm->score.step > gm->score.value) {
-            gm->score.step = gm->score.value - gm->score.shown;
-        }
-        gm->score.shown += gm->score.step;
-        if (gm->score.shown >= gm->score.value) {
-            gm->score.step = 0;
-            gm->score.shown = gm->score.value;
-        }
-        if (gm->score.next_extend >= 0
-            && m_ExtendScores[gm->score.next_extend] <= gm->score.shown) {
-            if (gm->player.lives < 8) {
-                gm->player.lives++;
-                Sound_Queue(SOUND_EXTEND);
-            }
-            gm->score.next_extend++;
-            GameManager_AddRank(200);
-        }
-        if (gm->score.high < gm->score.shown) {
-            gm->score.high = gm->score.shown;
-        }
-    }
-    gm->run.stage_frames++;
+    Session_CountScore();
+    gm->stage_frames++;
     return CHAIN_CONTINUE;
 }
 
@@ -331,36 +247,12 @@ bool GameManager_IsInPlayArea(
         && !(y + height / 2.0f < 0.0f) && !(y - height / 2.0f > area->height);
 }
 
-void GameManager_AddRank(const int32_t amount)
-{
-    g_GameManager.rank.sub += amount;
-    while (g_GameManager.rank.sub >= 100) {
-        g_GameManager.rank.value++;
-        g_GameManager.rank.sub -= 100;
-    }
-    if (g_GameManager.rank.value > g_GameManager.rank.max) {
-        g_GameManager.rank.value = g_GameManager.rank.max;
-    }
-}
-
-void GameManager_SubRank(const int32_t amount)
-{
-    g_GameManager.rank.sub -= amount;
-    while (g_GameManager.rank.sub < 0) {
-        g_GameManager.rank.value--;
-        g_GameManager.rank.sub += 100;
-    }
-    if (g_GameManager.rank.value < g_GameManager.rank.min) {
-        g_GameManager.rank.value = g_GameManager.rank.min;
-    }
-}
-
 RESULT GameManager_Register(void)
 {
     Chain_InitElem(&m_CalcElem, M_Calc, &g_GameManager);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
-    g_GameManager.run.stage_frames = 0;
+    g_GameManager.stage_frames = 0;
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
     Chain_InitElem(&m_DrawElem, M_Draw, &g_GameManager);
     return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);

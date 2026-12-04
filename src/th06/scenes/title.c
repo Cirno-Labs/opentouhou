@@ -8,6 +8,7 @@
 #include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
@@ -276,9 +277,9 @@ static void M_FadeOut(M_MENU *const menu)
 static void M_StartSelect(M_MENU *const menu, const bool practice)
 {
     M_OpenScreen(menu, M_STATE_OPEN_SELECT);
-    g_GameManager.mode.in_practice = practice;
-    if (g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
-        g_GameManager.run.difficulty = DIFFICULTY_NORMAL;
+    Session_SetPractice(practice);
+    if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
+        Session_SetDifficulty(DIFFICULTY_NORMAL);
     }
     if (g_Settings.difficulty >= DIFFICULTY_EXTRA) {
         g_Settings.difficulty = DIFFICULTY_NORMAL;
@@ -308,8 +309,8 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
         case 1:
             if (GameManager_IsAnyExtraUnlocked()) {
                 M_OpenScreen(menu, M_STATE_OPEN_SELECT);
-                g_GameManager.mode.in_practice = false;
-                g_GameManager.run.difficulty = DIFFICULTY_EXTRA;
+                Session_SetPractice(false);
+                Session_SetDifficulty(DIFFICULTY_EXTRA);
             } else {
                 Sound_Queue(SOUND_CANCEL);
             }
@@ -320,7 +321,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
         case 3:
             M_OpenScreen(menu, M_STATE_OPEN_REPLAYS);
             Saves_RequestReplayScan();
-            g_GameManager.mode.in_practice = false;
+            Session_SetPractice(false);
             break;
         case 4:
             M_OpenScreen(menu, M_STATE_SCORES);
@@ -368,12 +369,12 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
 static void M_StartDemo(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->mode.in_replay = true;
-    gm->mode.in_demo = true;
+    Session_SetReplay(true);
+    Session_SetDemo(true);
     gm->mode.demo_frames = 0;
     memcpy(gm->mode.replay_path, TITLE_DEMO_PATH, sizeof(TITLE_DEMO_PATH));
-    gm->run.stage = 3;
-    gm->run.difficulty = DIFFICULTY_LUNATIC;
+    Session_SetStage(3);
+    Session_SetDifficulty(DIFFICULTY_LUNATIC);
     Scene_Request(SCENE_GAMEPLAY);
 }
 
@@ -445,9 +446,9 @@ static void M_UpdateReplays(M_MENU *const menu)
     }
 }
 
-// Sets g_GameManager up to play the replay at path from stage, from 0 for
-// stage 1, and requests SCENE_GAMEPLAY. The lives and bombs come from the
-// first stage of the replay, not from stage.
+// Sets the session and g_GameManager up to play the replay at path from stage,
+// from 0 for stage 1, and requests SCENE_GAMEPLAY. The lives and bombs come
+// from the first stage of the replay, not from stage.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage)
@@ -456,14 +457,14 @@ static RESULT M_SetUpReplay(
     FAIL_IF(
         strlen(path) >= sizeof(gm->mode.replay_path),
         "replay path is too long");
-    gm->mode.in_replay = true;
+    Session_SetReplay(true);
     memcpy(gm->mode.replay_path, path, strlen(path) + 1);
-    gm->run.difficulty = summary->difficulty;
-    gm->run.character = summary->shot / 2;
-    gm->run.shot_type = summary->shot % 2;
-    gm->player.lives = (int8_t)summary->lives;
-    gm->player.bombs = (int8_t)summary->bombs;
-    gm->run.stage = stage;
+    Session_SetDifficulty(summary->difficulty);
+    Session_SetCharacter(summary->shot / 2);
+    Session_SetShotType(summary->shot % 2);
+    Session_SetLives((int8_t)summary->lives);
+    Session_SetBombs((int8_t)summary->bombs);
+    Session_SetStage(stage);
     Scene_Request(SCENE_GAMEPLAY);
     return OK;
 }
@@ -746,7 +747,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
     case SCENE_SCORE_ENTRY:
-        menu->cursor = gm->run.difficulty == DIFFICULTY_EXTRA ? 1 : 0;
+        menu->cursor = g_Session->run.difficulty == DIFFICULTY_EXTRA ? 1 : 0;
         break;
     case SCENE_SCORE_BROWSE:
         menu->cursor = 4;
@@ -758,16 +759,16 @@ static RESULT M_Begin(const SCENE from, const bool replays)
         menu->cursor = 0;
         break;
     }
-    if (gm->mode.in_practice) {
+    if (g_Session->run.in_practice) {
         menu->cursor = 2;
     }
-    gm->mode.in_practice = false;
+    Session_SetPractice(false);
     menu->fade_from_color = 0;
     menu->fade_to_color = COLOR_ARGB(0x40, 0x00, 0x00, 0x00);
     menu->fade_frame = 0;
     menu->fade_in_frames = 0;
     Saves_LoadTitleRecords(gm->records.clears, gm->records.practice);
-    if (!gm->mode.in_demo) {
+    if (!g_Session->run.in_demo) {
         if (m_MusicStarted) {
             Sound_PlayMusic(TITLE_MUSIC);
             ScreenEffect_FadeIn(120, 0xffffff);
@@ -778,7 +779,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
             ScreenEffect_FadeIn(200, 0xffffff);
         }
     }
-    gm->mode.in_demo = false;
+    Session_SetDemo(false);
     gm->mode.demo_frames = 0;
     menu->added = true;
     // A first calc of the title can take the opening key at once, and the

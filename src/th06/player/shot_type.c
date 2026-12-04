@@ -1,6 +1,6 @@
 #include "th06/player/shot_type.h"
 
-#include "th06/game_manager.h"
+#include "th06/session.h"
 
 // clang-format off
 static const SHOT m_Shots0_0[] = {
@@ -362,5 +362,5 @@ static const SHOT_TYPE m_ShotTypes[] = {
 const SHOT_TYPE *Player_GetShotType(void)
 {
     return &m_ShotTypes
-        [g_GameManager.run.character * 2 + g_GameManager.run.shot_type];
+        [g_Session->run.character * 2 + g_Session->run.shot_type];
 }

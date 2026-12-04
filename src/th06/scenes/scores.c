@@ -7,6 +7,7 @@
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -265,26 +266,26 @@ static void M_EndNameEntry(M_BOARD *const board)
 
 static void M_StartNameEntry(M_BOARD *const board)
 {
-    board->character = g_GameManager.run.character;
-    board->difficulty = g_GameManager.run.difficulty;
+    board->character = g_Session->run.character;
+    board->difficulty = g_Session->run.difficulty;
     M_Interrupt(board, (int16_t)(board->difficulty + 3));
     M_RenderShotNames(board);
-    if (g_GameManager.run.shot_type != SHOT_TYPE_A) {
+    if (g_Session->run.shot_type != SHOT_TYPE_A) {
         board->text_sprites[0].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
     }
-    if (g_GameManager.run.shot_type != SHOT_TYPE_B) {
+    if (g_Session->run.shot_type != SHOT_TYPE_B) {
         board->text_sprites[1].color = COLOR_ARGB(0x80, 0xff, 0xff, 0xff);
     }
-    const int32_t shot = board->character * 2 + g_GameManager.run.shot_type;
+    const int32_t shot = board->character * 2 + g_Session->run.shot_type;
     board->entry = (HIGH_SCORE) {
         .magic = HIGH_SCORE_MAGIC,
         .is_new = true,
-        .score = g_GameManager.score.value,
+        .score = g_Session->score.value,
         .shot = (uint8_t)shot,
         .difficulty = (uint8_t)board->difficulty,
-        .stage = g_GameManager.mode.game_cleared
+        .stage = g_Session->run.game_cleared //
             ? M_CLEAR_STAGE
-            : (uint8_t)g_GameManager.run.stage,
+            : (uint8_t)g_Session->run.stage,
     };
     memcpy(board->entry.name, "        ", sizeof(board->entry.name));
     SCORE_LIST *const list = &board->scores[board->difficulty][shot];
@@ -376,7 +377,7 @@ static void M_ListSlots(M_BOARD *const board)
         memcpy(
             board->replay_date, Saves_GetClock()->date,
             sizeof(board->replay_date));
-        board->replay_score = g_GameManager.score.value;
+        board->replay_score = g_Session->score.value;
         const bool used = M_SlotIsUsed(board, board->cursor);
         M_Interrupt(board, used ? 0xb : 0xf);
         board->sprites[board->replay_slot + M_SLOT_SPRITE].pending_interrupt =
@@ -444,7 +445,7 @@ static void M_UpdateReplayPrompt(M_BOARD *const board)
         // Continued games cannot be saved. The original also refuses a
         // game speed below full speed, which the port never runs at.
         const int16_t interrupt =
-            g_GameManager.stats.continues_used != 0 || Saves_RefusesReplays()
+            g_Session->stats.continues_used != 0 || Saves_RefusesReplays() //
             ? 0xc
             : 9;
         // The original starts at the second sprite and runs one past the
@@ -898,7 +899,7 @@ static void M_DrawScores(M_BOARD *const board, VEC3 pos)
         return;
     }
     const bool naming = board->state == M_STATE_NAME_ENTRY;
-    const uint8_t shot_type = g_GameManager.run.shot_type;
+    const uint8_t shot_type = g_Session->run.shot_type;
     for (int32_t i = 0; i < SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const first = &left->entries[i];
         const HIGH_SCORE *const second = &right->entries[i];
@@ -1016,7 +1017,7 @@ static void M_DrawSlots(M_BOARD *const board)
     Ascii_AddString(
         board->sprites[0x15].pos, g_Strings[STRING_REPLAY_SAVE_HEADER]);
     const int32_t shot =
-        g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
+        g_Session->run.character * 2 + g_Session->run.shot_type;
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
         const VEC3 pos = board->sprites[M_SLOT_SPRITE + i].pos;
         Ascii_SetColor(
@@ -1045,32 +1046,33 @@ static void M_DrawSlots(M_BOARD *const board)
 
 static void M_DrawStatistics(const M_BOARD *const board)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     const ANM_VM *const panel = &board->sprites[0x25];
     Ascii_SetColor(panel->color);
-    const float progress = gm->run.difficulty < DIFFICULTY_EXTRA
-        ? (float)gm->run.progress_frames / 89500.0f
-        : (float)gm->run.progress_frames / 39600.0f;
+    const float progress = g_Session->run.difficulty < DIFFICULTY_EXTRA
+        ? (float)g_Session->run.progress_frames / 89500.0f
+        : (float)g_Session->run.progress_frames / 39600.0f;
     VEC3 pos = panel->pos;
     pos.x += 224.0f;
     pos.y += 32.0f;
-    Ascii_AddFormat(pos, "%9d", gm->score.shown);
+    Ascii_AddFormat(pos, "%9d", g_Session->score.shown);
     pos.y += 22.0f;
-    Ascii_AddString(pos, g_Strings[m_DifficultyNames[gm->run.difficulty]]);
+    Ascii_AddString(
+        pos, g_Strings[m_DifficultyNames[g_Session->run.difficulty]]);
     pos.y += 22.0f;
-    if (gm->run.difficulty == DIFFICULTY_EASY || !gm->mode.game_cleared) {
+    if (g_Session->run.difficulty == DIFFICULTY_EASY
+        || !g_Session->run.game_cleared) {
         Ascii_AddFormat(pos, "    %3.2f%%", (double)(progress * 100.0f));
     } else {
         Ascii_AddString(pos, "      100%");
     }
     pos.y += 22.0f;
-    Ascii_AddFormat(pos, "%9d", gm->stats.continues_used);
+    Ascii_AddFormat(pos, "%9d", g_Session->stats.continues_used);
     pos.y += 22.0f;
-    Ascii_AddFormat(pos, "%9d", gm->stats.deaths);
+    Ascii_AddFormat(pos, "%9d", g_Session->stats.deaths);
     pos.y += 22.0f;
-    Ascii_AddFormat(pos, "%9d", gm->stats.bombs_used);
+    Ascii_AddFormat(pos, "%9d", g_Session->stats.bombs_used);
     pos.y += 22.0f;
-    Ascii_AddFormat(pos, "%9d", gm->stats.spell_cards_captured);
+    Ascii_AddFormat(pos, "%9d", g_Session->stats.spell_cards_captured);
     const SAVES_CLOCK *const clock = Saves_GetClock();
     float slowdown =
         (clock->achieved_frames / clock->expected_frames - 0.5f) * 2.0f;
@@ -1156,7 +1158,7 @@ static RESULT M_Begin(const bool entry)
     *board = (M_BOARD) { .cursor = 1 };
     if (entry) {
         board->state =
-            gm->mode.in_practice ? M_STATE_PRACTICE : M_STATE_NAME_ENTRY;
+            g_Session->run.in_practice ? M_STATE_PRACTICE : M_STATE_NAME_ENTRY;
     }
     if (board->state != M_STATE_PRACTICE) {
         MUST(M_LoadGraphics(board));
@@ -1181,17 +1183,18 @@ static RESULT M_Begin(const bool entry)
         Saves_LoadPractice(file, gm->records.practice);
     }
     if (board->state == M_STATE_PRACTICE) {
-        const int32_t shot = gm->run.character * 2 + gm->run.shot_type;
-        const int32_t stage = gm->run.stage - 1;
+        const int32_t shot =
+            g_Session->run.character * 2 + g_Session->run.shot_type;
+        const int32_t stage = g_Session->run.stage - 1;
         FAIL_IF(
             stage < 0 || stage >= SCORE_STAGE_COUNT
-                || gm->run.difficulty >= SCORE_PRACTICE_DIFFICULTY_COUNT,
-            "no practice score for stage %d, difficulty %d", gm->run.stage,
-            gm->run.difficulty);
+                || g_Session->run.difficulty >= SCORE_PRACTICE_DIFFICULTY_COUNT,
+            "no practice score for stage %d, difficulty %d",
+            g_Session->run.stage, g_Session->run.difficulty);
         PRACTICE_RECORD *const record =
-            &gm->records.practice[shot][stage][gm->run.difficulty];
-        if (record->score < gm->score.value) {
-            record->score = gm->score.value;
+            &gm->records.practice[shot][stage][g_Session->run.difficulty];
+        if (record->score < g_Session->score.value) {
+            record->score = g_Session->score.value;
         }
     }
     return OK;

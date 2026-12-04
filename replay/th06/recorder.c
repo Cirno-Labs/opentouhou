@@ -7,6 +7,7 @@
 #include "th06/replay.h"
 #include "th06/scene.h"
 #include "th06/scenes/title.h"
+#include "th06/session.h"
 
 #include "core/base/string.h"
 #include "core/base/utils.h"
@@ -98,22 +99,22 @@ static RESULT M_Start(void)
     MUST(Files_Mount());
     Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     m_Started = true;
     MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
     FAIL_IF(!Game_Tick(&none), "the game quit at boot");
     FAIL_IF(Scene_Get() != SCENE_TITLE, "the game did not reach the title");
     // Sets practice up as the title's practice menu does.
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->run.character = (uint8_t)m_Starts[M_START_CHARACTER];
-    gm->run.shot_type = (uint8_t)m_Starts[M_START_SHOT];
-    gm->run.difficulty = m_Starts[M_START_DIFFICULTY];
-    gm->run.stage = m_Starts[M_START_STAGE];
-    gm->mode.in_practice = true;
-    gm->player.lives = 2;
-    gm->player.bombs = 3;
+    Session_SetCharacter((uint8_t)m_Starts[M_START_CHARACTER]);
+    Session_SetShotType((uint8_t)m_Starts[M_START_SHOT]);
+    Session_SetDifficulty(m_Starts[M_START_DIFFICULTY]);
+    Session_SetStage(m_Starts[M_START_STAGE]);
+    Session_SetPractice(true);
+    Session_SetLives(2);
+    Session_SetBombs(3);
     Scene_Request(SCENE_GAMEPLAY);
-    m_Lives = g_GameManager.player.lives;
+    m_Lives = g_Session->player.lives;
     m_Setbacks = 0;
     return OK;
 }
@@ -127,7 +128,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 static bool M_Tick(const void *const input)
 {
     const bool running = Game_Tick(input);
-    const int32_t lives = g_GameManager.player.lives;
+    const int32_t lives = g_Session->player.lives;
     m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
     m_Lives = lives;
     return running;
@@ -145,8 +146,8 @@ static RECORDER_SCORE M_Score(void)
 {
     return (RECORDER_SCORE) {
         .values = {
-            g_GameManager.mode.game_cleared ? 1 : 0,
-            g_GameManager.score.value,
+            g_Session->run.game_cleared ? 1 : 0,
+            g_Session->score.value,
         },
         .count = 2,
     };

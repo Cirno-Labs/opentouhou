@@ -6,6 +6,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/assert.h"
@@ -167,9 +168,9 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
         }
         return false;
     case ECL_TIMELINE_START_MSG: {
-        const int32_t character = g_GameManager.run.character * 10;
-        if (g_GameManager.run.difficulty == DIFFICULTY_EASY
-            && g_GameManager.run.stage == STAGE_5 && entry->arg == 1) {
+        const int32_t character = g_Session->run.character * 10;
+        if (g_Session->run.difficulty == DIFFICULTY_EASY
+            && g_Session->run.stage == STAGE_5 && entry->arg == 1) {
             Gui_StartMsg(character + 3);
         } else {
             Gui_StartMsg(entry->arg + character);
@@ -185,7 +186,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
         return false;
     }
     case ECL_TIMELINE_SET_POWER:
-        g_GameManager.player.power = (uint16_t)entry->arg;
+        Session_SetPower((uint16_t)entry->arg);
         return false;
     case ECL_TIMELINE_WAIT_BOSS: {
         const ENEMY *const boss = M_GetBoss(entry->arg);
@@ -205,9 +206,9 @@ static void M_RunTimeline(void)
     TIMER *const time = &m_Enemies.timeline.time;
     if (!Gui_IsMsgRunning()) {
         const int32_t period =
-            M_RANK_PERIOD - g_GameManager.player.lives * M_RANK_PERIOD_PER_LIFE;
+            M_RANK_PERIOD - g_Session->player.lives * M_RANK_PERIOD_PER_LIFE;
         if (Timer_HasTicked(time) && time->current % period == 0) {
-            GameManager_AddRank(M_RANK_STEP);
+            Session_AddRank(M_RANK_STEP);
         }
     }
     while (true) {
@@ -227,7 +228,7 @@ static void M_RunTimeline(void)
         m_Enemies.timeline.index++;
     }
     if (!Gui_IsMsgRunning()) {
-        g_GameManager.run.progress_frames++;
+        Session_AddProgressFrames(1);
     }
 }
 
@@ -341,7 +342,7 @@ static bool M_TakeDamage(ENEMY *const enemy)
     if (hurt >= M_HURT_CAP) {
         hurt = M_HURT_CAP;
     }
-    g_GameManager.score.value += (uint32_t)(hurt / 5 * 10);
+    Session_AddScore((uint32_t)(hurt / 5 * 10));
     if (m_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
         hurt = M_SpellCardDamage(hurt, by_bomb);
     }
@@ -395,7 +396,7 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
         break;
     case ENEMY_DEATH_REMOVE:
     case ENEMY_DEATH_KEEP:
-        g_GameManager.score.value += (uint32_t)enemy->score;
+        Session_AddScore((uint32_t)enemy->score);
         if (enemy->flags.death == ENEMY_DEATH_KEEP) {
             enemy->flags.shootable = false;
         } else {
@@ -574,7 +575,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static RESULT M_Added(void *const arg)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     ASSERT(stage >= 0 && stage < M_STAGE_COUNT);
     const M_ANM_PATHS *const paths = &m_AnmPaths[stage];
     if (paths->anm != nullptr) {

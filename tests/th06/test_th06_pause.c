@@ -4,6 +4,7 @@
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/scenes/pause.h"
+#include "th06/session.h"
 
 #include "core/base/color.h"
 #include "core/base/log.h"
@@ -27,6 +28,7 @@ static void M_Reset(void)
 {
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     m_Requested = SCENE_NONE;
     m_PopCount = 0;
@@ -48,7 +50,7 @@ void Scene_Pop(void)
 void Scene_Request(const SCENE scene)
 {
     m_Requested = scene;
-    m_ShownAtRequest = g_GameManager.score.shown;
+    m_ShownAtRequest = g_Session->score.shown;
 }
 
 void Anm_StartScript(ANM_VM *const vm, const int32_t script)

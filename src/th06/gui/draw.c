@@ -5,6 +5,7 @@
 #include "th06/game_manager.h"
 #include "th06/gui/gui.h"
 #include "th06/gui/text_image.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -99,7 +100,7 @@ static float M_LineWidth(void)
 static void M_DrawMsg(void)
 {
     if (g_Gui->msg.script < 0
-        || (g_GameManager.run.stage == STAGE_6
+        || (g_Session->run.stage == STAGE_6
             && (g_Gui->msg.script == 1 || g_Gui->msg.script == 11))) {
         return;
     }
@@ -158,7 +159,7 @@ static void M_DrawPatchedBanner(
 
 static void M_DrawStageLabel(VEC3 pos, const char *const format)
 {
-    char *const text = Str_Format(format, g_GameManager.run.stage);
+    char *const text = Str_Format(format, g_Session->run.stage);
     if (Translation_HasBaseTsa()) {
         pos.x =
             224.0f - (float)strlen(text) * 14.0f * g_AsciiText->scale_x / 2.0f;
@@ -177,14 +178,14 @@ static void M_DrawBanners(void)
         VEC3 pos = { 168.0f, 198.0f, 0.0f };
         Ascii_SetColor(
             (g_Gui->banners.stage_name.color & 0xff000000u) | 0xffff40u);
-        if (!g_GameManager.mode.in_demo) {
+        if (!g_Session->run.in_demo) {
             Anm_Draw3DRounded(&g_Gui->banners.stage_name, &world);
             const bool logo = Gui_ShowsStageLogo();
-            if (!logo && g_GameManager.run.stage < STAGE_6) {
+            if (!logo && g_Session->run.stage < STAGE_6) {
                 M_DrawStageLabel(pos, g_Strings[STRING_STAGE_LABEL]);
             } else if (!logo) {
                 pos.x = 136.0f;
-                const STRING label = g_GameManager.run.stage == STAGE_6
+                const STRING label = g_Session->run.stage == STAGE_6
                     ? STRING_STAGE_LABEL_FINAL
                     : STRING_STAGE_LABEL_EXTRA;
                 M_DrawStageLabel(pos, g_Strings[label]);
@@ -195,7 +196,7 @@ static void M_DrawBanners(void)
         }
         Ascii_SetColor(COLOR_WHITE);
     }
-    if (g_Gui->banners.song_name.shown && !g_GameManager.mode.in_demo) {
+    if (g_Gui->banners.song_name.shown && !g_Session->run.in_demo) {
         Anm_Draw3DRounded(&g_Gui->banners.song_name, &world);
     }
     Anm_DrawUnrotated(&g_Gui->banners.bomb_portrait, &screen);
@@ -304,33 +305,32 @@ static void M_DrawHud(void)
     }
     M_HudSprite(M_VALUE_BACKGROUND, 488, 464);
     M_HudSprite(M_VALUE_BACKGROUND, 0, 464);
-    for (int32_t i = 0; i < g_GameManager.player.lives; i++) {
+    for (int32_t i = 0; i < g_Session->player.lives; i++) {
         M_HudSprite(0x10, 496.0f + (float)i * 16.0f, 122.0f);
     }
-    for (int32_t i = 0; i < g_GameManager.player.bombs; i++) {
+    for (int32_t i = 0; i < g_Session->player.bombs; i++) {
         M_HudSprite(0x11, 496.0f + (float)i * 16.0f, 146.0f);
     }
-    if (g_GameManager.player.power > 0) {
+    if (g_Session->player.power > 0) {
         M_Gradient(
-            496, 186, (float)g_GameManager.player.power + 496.0f, 202, 0.1f,
+            496, 186, (float)g_Session->player.power + 496.0f, 202, 0.1f,
             COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff));
-        if (g_GameManager.player.power >= M_MAX_POWER) {
+        if (g_Session->player.power >= M_MAX_POWER) {
             sprites[M_FULL_POWER_SPRITE].pos = (VEC3) { 496, 186, 0 };
             Anm_DrawUnrotated(&sprites[M_FULL_POWER_SPRITE], &draw);
         }
     }
-    if (g_GameManager.player.power < M_MAX_POWER) {
-        Ascii_AddFormat(
-            (VEC3) { 496, 186, 0 }, "%d", g_GameManager.player.power);
+    if (g_Session->player.power < M_MAX_POWER) {
+        Ascii_AddFormat((VEC3) { 496, 186, 0 }, "%d", g_Session->player.power);
     }
-    Ascii_AddFormat((VEC3) { 496, 82, 0 }, "%.9u", g_GameManager.score.shown);
-    Ascii_AddFormat((VEC3) { 496, 58, 0 }, "%.9u", g_GameManager.score.high);
-    Ascii_AddFormat((VEC3) { 496, 206, 0 }, "%d", g_GameManager.player.graze);
+    Ascii_AddFormat((VEC3) { 496, 82, 0 }, "%.9u", g_Session->score.shown);
+    Ascii_AddFormat((VEC3) { 496, 58, 0 }, "%.9u", g_Session->score.high);
+    Ascii_AddFormat((VEC3) { 496, 206, 0 }, "%d", g_Session->player.graze);
     Ascii_AddFormat(
-        (VEC3) { 496, 226, 0 }, "%d", g_GameManager.player.point_items);
+        (VEC3) { 496, 226, 0 }, "%d", g_Session->player.point_items);
 }
 
 static void M_DrawPopups(void)

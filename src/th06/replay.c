@@ -3,6 +3,7 @@
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
+#include "th06/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -245,20 +246,20 @@ static RESULT M_Write(
 
 static REPLAY_STAGE *M_Stage(const M_REPLAY *const replay)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     ASSERT(stage >= STAGE_1 && stage <= STAGE_EXTRA);
     return replay->file->stages[stage];
 }
 
 static bool M_IsReady(const M_REPLAY *const replay)
 {
-    return replay->file != nullptr && g_GameManager.run.stage >= STAGE_1
-        && g_GameManager.run.stage <= STAGE_EXTRA && M_Stage(replay) != nullptr;
+    return replay->file != nullptr && g_Session->run.stage >= STAGE_1
+        && g_Session->run.stage <= STAGE_EXTRA && M_Stage(replay) != nullptr;
 }
 
 static void M_EnsureFrames(M_REPLAY *const replay, const int32_t count)
 {
-    const int32_t index = g_GameManager.run.stage;
+    const int32_t index = g_Session->run.stage;
     int32_t *const capacity = &replay->capacities[index];
     if (*capacity >= count) {
         return;
@@ -292,26 +293,27 @@ static RESULT M_PlayAdded(void *const arg)
     if (replay->file == nullptr) {
         MUST(M_Load(replay));
     }
-    const int32_t index = g_GameManager.run.stage;
+    const int32_t index = g_Session->run.stage;
     FAIL_IF(index < 1 || index > 7, "no replay stage %d", index);
     REPLAY_STAGE *const stage = replay->file->stages[index];
     FAIL_IF(stage == nullptr, "replay has no stage %d", index);
-    g_GameManager.run.character = replay->file->shot / 2;
-    g_GameManager.run.shot_type = replay->file->shot % 2;
-    g_GameManager.run.difficulty = replay->file->difficulty;
-    g_GameManager.player.point_items_total = stage->point_items_total;
+    SESSION session = *g_Session;
+    session.run.character = replay->file->shot / 2;
+    session.run.shot_type = replay->file->shot % 2;
+    session.run.difficulty = replay->file->difficulty;
+    session.player.point_items_total = stage->point_items_total;
     Random_SetSeed(stage->rng_seed);
-    g_GameManager.rank.value = stage->rank;
-    g_GameManager.player.lives = (int8_t)stage->lives;
-    g_GameManager.player.bombs = (int8_t)stage->bombs;
-    g_GameManager.player.power = stage->power;
+    session.rank.value = stage->rank;
+    session.player.lives = (int8_t)stage->lives;
+    session.player.bombs = (int8_t)stage->bombs;
+    session.player.power = stage->power;
     replay->cursor = 0;
-    g_GameManager.player.power_item_combo = (int8_t)stage->power_item_combo;
+    session.player.power_item_combo = (int8_t)stage->power_item_combo;
     if (index >= 2 && replay->file->stages[index - 1] != nullptr) {
-        g_GameManager.score.shown =
-            (uint32_t)replay->file->stages[index - 1]->score;
-        g_GameManager.score.value = g_GameManager.score.shown;
+        session.score.shown = (uint32_t)replay->file->stages[index - 1]->score;
+        session.score.value = session.score.shown;
     }
+    Session_Restore(&session);
     return OK;
 }
 
@@ -319,18 +321,18 @@ static RESULT M_RecordAdded(void *const arg)
 {
     M_REPLAY *const replay = arg;
     replay->frame = 0;
-    const int32_t index = g_GameManager.run.stage;
+    const int32_t index = g_Session->run.stage;
     FAIL_IF(index < 1 || index > 7, "no replay stage %d", index);
     if (replay->file == nullptr) {
         replay->file = Mem_AllocZ(sizeof(REPLAY_FILE));
         replay->file->shot =
-            g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
-        replay->file->difficulty = (uint8_t)g_GameManager.run.difficulty;
+            g_Session->run.character * 2 + g_Session->run.shot_type;
+        replay->file->difficulty = (uint8_t)g_Session->run.difficulty;
         memcpy(replay->file->name, "NO N", 4);
     } else {
         REPLAY_STAGE *const previous = replay->file->stages[index - 1];
         FAIL_IF(previous == nullptr, "replay has no previous stage");
-        previous->score = (int32_t)g_GameManager.score.value;
+        previous->score = (int32_t)g_Session->score.value;
     }
     if (replay->file->stages[index] != nullptr) {
         Mem_Free(replay->file->stages[index]->frames);
@@ -339,13 +341,13 @@ static RESULT M_RecordAdded(void *const arg)
     }
     REPLAY_STAGE *const stage = Mem_AllocZ(sizeof(REPLAY_STAGE));
     replay->file->stages[index] = stage;
-    stage->bombs = (uint8_t)g_GameManager.player.bombs;
-    stage->lives = (uint8_t)g_GameManager.player.lives;
-    stage->power = (uint8_t)g_GameManager.player.power;
-    stage->rank = (uint8_t)g_GameManager.rank.value;
-    stage->point_items_total = g_GameManager.player.point_items_total;
-    stage->rng_seed = g_GameManager.run.rng_seed;
-    stage->power_item_combo = (uint8_t)g_GameManager.player.power_item_combo;
+    stage->bombs = (uint8_t)g_Session->player.bombs;
+    stage->lives = (uint8_t)g_Session->player.lives;
+    stage->power = (uint8_t)g_Session->player.power;
+    stage->rank = (uint8_t)g_Session->rank.value;
+    stage->point_items_total = g_Session->player.point_items_total;
+    stage->rng_seed = g_Session->run.rng_seed;
+    stage->power_item_combo = (uint8_t)g_Session->player.power_item_combo;
     replay->cursor = 0;
     M_EnsureFrames(replay, 1);
     stage->frames[0] = (REPLAY_FRAME) {};
@@ -575,8 +577,7 @@ void Replay_EndStage(void)
 {
     M_REPLAY *const replay = m_Replay;
     if (replay == nullptr || replay->file == nullptr
-        || g_GameManager.run.stage < STAGE_1
-        || g_GameManager.run.stage > STAGE_EXTRA
+        || g_Session->run.stage < STAGE_1 || g_Session->run.stage > STAGE_EXTRA
         || M_Stage(replay) == nullptr) {
         return;
     }
@@ -599,17 +600,17 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
             writer == nullptr || info == nullptr,
             "replay save information is missing");
         FAIL_IF(
-            g_GameManager.run.stage < STAGE_1
-                || g_GameManager.run.stage > STAGE_EXTRA,
-            "no replay stage %d", g_GameManager.run.stage);
+            g_Session->run.stage < STAGE_1
+                || g_Session->run.stage > STAGE_EXTRA,
+            "no replay stage %d", g_Session->run.stage);
         FAIL_IF(
             replay->file == nullptr || M_Stage(replay) == nullptr,
             "replay has no stage to save");
         REPLAY_FORMAT_SAVE prepared;
         MUST(Replay_Prepare(info, &prepared));
-        replay->file->score = g_GameManager.score.shown;
+        replay->file->score = g_Session->score.shown;
         Replay_EndStage();
-        M_Stage(replay)->score = (int32_t)g_GameManager.score.value;
+        M_Stage(replay)->score = (int32_t)g_Session->score.value;
         uint8_t random[4];
         random[0] = (uint8_t)(Random_U16InRange(128) + 64);
         random[1] = (uint8_t)Random_U16InRange(256);

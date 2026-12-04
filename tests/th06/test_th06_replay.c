@@ -5,6 +5,7 @@
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/replay.h"
+#include "th06/session.h"
 
 #include "core/base/hook.h"
 #include "core/base/memory.h"
@@ -81,17 +82,20 @@ static void M_SetUp(void)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&g_GameManager, 0, sizeof(g_GameManager));
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = 1;
-    g_GameManager.run.rng_seed = 0x1234;
-    g_GameManager.player.lives = 3;
-    g_GameManager.player.bombs = 2;
-    g_GameManager.player.power = 64;
-    g_GameManager.player.point_items_total = 55;
-    g_GameManager.player.power_item_combo = 6;
-    g_GameManager.rank.value = 19;
+    Session_Reset();
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
+    Session_SetRngSeed(0x1234);
+    Session_SetLives(3);
+    Session_SetBombs(2);
+    Session_SetPower(64);
+    SESSION session = *g_Session;
+    session.player.point_items_total = 55;
+    Session_Restore(&session);
+    Session_SetPowerItemCombo(6);
+    Session_SetRank(19);
     g_GameManager.mode.playing = true;
-    g_GameManager.mode.in_demo = true;
+    Session_SetDemo(true);
     Random_SetSeed(0x4321);
 }
 
@@ -204,12 +208,16 @@ TEST(next_stage_records_previous_score_and_save_keeps_both_scores)
     g_Buttons.word = 1;
     Chain_RunCalc();
     Replay_EndStage();
-    g_GameManager.score.value = 111;
-    g_GameManager.run.stage = 2;
-    g_GameManager.run.rng_seed = 0xabcd;
+    SESSION session = *g_Session;
+    session.score.value = 111;
+    Session_Restore(&session);
+    Session_SetStage(2);
+    Session_SetRngSeed(0xabcd);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
-    g_GameManager.score.shown = 222;
-    g_GameManager.score.value = 333;
+    session = *g_Session;
+    session.score.shown = 222;
+    session.score.value = 333;
+    Session_Restore(&session);
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {
         return;
@@ -249,21 +257,21 @@ TEST(playback_restores_stage_state_and_previous_stage_score)
 {
     M_SetUp();
     M_Fixture();
-    g_GameManager.run.stage = 2;
+    Session_SetStage(2);
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    CHECK_EQ_INT(g_GameManager.run.character, 1);
-    CHECK_EQ_INT(g_GameManager.run.shot_type, 1);
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 2);
-    CHECK_EQ_INT(g_GameManager.player.power, 64);
-    CHECK_EQ_INT(g_GameManager.rank.value, 19);
-    CHECK_EQ_INT(g_GameManager.player.point_items_total, 55);
-    CHECK_EQ_INT(g_GameManager.score.value, 7654321);
-    CHECK_EQ_INT(g_GameManager.score.shown, 7654321);
+    CHECK_EQ_INT(g_Session->run.character, 1);
+    CHECK_EQ_INT(g_Session->run.shot_type, 1);
+    CHECK_EQ_INT(g_Session->run.difficulty, 2);
+    CHECK_EQ_INT(g_Session->player.power, 64);
+    CHECK_EQ_INT(g_Session->rank.value, 19);
+    CHECK_EQ_INT(g_Session->player.point_items_total, 55);
+    CHECK_EQ_INT(g_Session->score.value, 7654321);
+    CHECK_EQ_INT(g_Session->score.shown, 7654321);
     CHECK_EQ_INT(g_Random->seed, 0xabcd);
     CHECK_EQ_INT(g_Random->generated, 0);
     CHECK_EQ_INT(m_Loads, 0);
     Replay_EndStage();
-    g_GameManager.run.stage = 1;
+    Session_SetStage(1);
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "ignored.rpy")));
     CHECK_EQ_INT(m_Loads, 0);
     CHECK_EQ_INT(g_Random->seed, 0x1234);
@@ -351,7 +359,7 @@ TEST(missing_stage_failure_can_be_discarded_and_registered_again)
 {
     M_SetUp();
     M_Fixture();
-    g_GameManager.run.stage = 3;
+    Session_SetStage(3);
     CHECK(!Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
     m_Dialogue = true;
     m_Skippable = true;
@@ -359,7 +367,7 @@ TEST(missing_stage_failure_can_be_discarded_and_registered_again)
     Replay_EndStage();
     Replay_Discard();
     CHECK(g_Chain->calc.next == nullptr);
-    g_GameManager.run.stage = 1;
+    Session_SetStage(1);
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
     Chain_Shutdown();
     Replay_Discard();
@@ -393,15 +401,15 @@ TEST(playback_reads_the_kept_file_and_opens_no_file)
 {
     M_SetUp();
     M_Fixture();
-    g_GameManager.run.stage = 1;
+    Session_SetStage(1);
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
     READER reader;
     Reader_OpenBuffer(&reader, m_Bytes, m_Size, nullptr);
     REPLAY_FILE *file = nullptr;
     CHECK(Result_Ignore(Replay_Read(&reader, &file)));
-    CHECK_EQ_INT(g_GameManager.run.difficulty, file->difficulty);
+    CHECK_EQ_INT(g_Session->run.difficulty, file->difficulty);
     CHECK_EQ_INT(g_Random->seed, file->stages[1]->rng_seed);
-    CHECK_EQ_INT(g_GameManager.player.lives, file->stages[1]->lives);
+    CHECK_EQ_INT(g_Session->player.lives, file->stages[1]->lives);
     Replay_Free(file);
     CHECK_EQ_INT(m_Loads, 0);
     Replay_Discard();

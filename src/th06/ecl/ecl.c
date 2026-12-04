@@ -4,11 +4,11 @@
 #include "th06/bullet.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
-#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/saves.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 
@@ -69,7 +69,10 @@ static const uint32_t m_OrbitColors[0x1c] = {
     COLOR_ARGB(0xff, 0xff, 0xe0, 0xe0), COLOR_ARGB(0xff, 0xff, 0xff, 0xff),
 };
 
-// Hold the values that operands -10021, -10023 and -10025 point at.
+// Hold the values that operands -10013, -10014, -10021, -10023 and -10025
+// point at. An increment of -10013 or -10014 goes on to the session.
+static int32_t m_Difficulty;
+static int32_t m_Rank;
 static float m_PlayerAngle;
 static float m_PlayerDistance;
 static int32_t m_ShotTypeOperand;
@@ -136,12 +139,12 @@ static void M_SinCosScale(VEC3 *const v, const float angle, const float radius)
 
 static float M_RankLerpFloat(const float low, const float high)
 {
-    return (float)g_GameManager.rank.value * (high - low) / 32.0f + low;
+    return (float)g_Session->rank.value * (high - low) / 32.0f + low;
 }
 
 static int32_t M_RankLerp(const int32_t low, const int32_t high)
 {
-    return g_GameManager.rank.value * (high - low) / 32 + low;
+    return g_Session->rank.value * (high - low) / 32 + low;
 }
 
 // Returns the slot of the call stack at depth. A depth of -1 is the
@@ -175,11 +178,13 @@ static void *M_Resolve(
         switch (value) {
         case -10013:
             kind = M_OPERAND_READ_ONLY;
-            ref = &g_GameManager.run.difficulty;
+            m_Difficulty = g_Session->run.difficulty;
+            ref = &m_Difficulty;
             break;
         case -10014:
             kind = M_OPERAND_READ_ONLY;
-            ref = &g_GameManager.rank.value;
+            m_Rank = g_Session->rank.value;
+            ref = &m_Rank;
             break;
         case -10015:
             kind = M_OPERAND_FLOAT;
@@ -227,7 +232,7 @@ static void *M_Resolve(
             break;
         case -10025:
             m_ShotTypeOperand =
-                g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
+                g_Session->run.character * 2 + g_Session->run.shot_type;
             kind = M_OPERAND_INT;
             ref = &m_ShotTypeOperand;
             break;
@@ -523,7 +528,7 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
     enemy->shots.rank_columns_high = 0;
     enemy->shots.rank_rows_low = 0;
     enemy->shots.rank_rows_high = 0;
-    if (!g_GameManager.mode.in_replay) {
+    if (!g_Session->run.in_replay) {
         Saves_AddSpellCardAttempt(
             g_Enemies->spell_card.index, instr->text,
             g_Enemies->spell_card.bonus);
@@ -540,14 +545,14 @@ static void M_EndSpellCard(void)
                 const int32_t bonus = g_Enemies->spell_card.bonus
                     + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
-                g_GameManager.score.value += (uint32_t)bonus;
-                if (!g_GameManager.mode.in_replay) {
+                Session_AddScore((uint32_t)bonus);
+                if (!g_Session->run.in_replay) {
                     Saves_AddSpellCardCapture(
                         g_Enemies->spell_card.index,
-                        g_GameManager.run.character * 2
-                            + g_GameManager.run.shot_type);
+                        g_Session->run.character * 2
+                            + g_Session->run.shot_type);
                 }
-                g_GameManager.stats.spell_cards_captured++;
+                Session_AddSpellCardCapture();
             }
         }
         Enemy_EndSpellCard();
@@ -602,7 +607,7 @@ static void M_DropItems(const ENEMY *const enemy, const int32_t count)
         VEC3 pos = enemy->move.pos;
         pos.x += Random_F32InRange(144.0f) - 72.0f;
         pos.y += Random_F32InRange(144.0f) - 72.0f;
-        if (g_GameManager.player.power < 0x80) {
+        if (g_Session->player.power < 0x80) {
             Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
         } else {
             Item_Spawn(pos, ITEM_POINT, ITEM_FALLING);
@@ -770,6 +775,11 @@ static M_STEP M_Step(
         void *const ref = M_Resolve(enemy, &instr->args[0], nullptr);
         const int64_t step = op == ECL_OP_INCREMENT ? 1 : -1;
         M_StoreInt(ref, M_Wrap(M_LoadInt(ref) + step));
+        if (ref == &m_Difficulty) {
+            Session_SetDifficulty(m_Difficulty);
+        } else if (ref == &m_Rank) {
+            Session_SetRank(m_Rank);
+        }
         break;
     }
     case ECL_OP_ANGLE:
@@ -1107,7 +1117,7 @@ static M_STEP M_Step(
         break;
     case ECL_OP_SET_BOSS_LIVES:
         Gui_ShowBossLives(instr->args[0]);
-        g_GameManager.run.progress_frames += 1800;
+        Session_AddProgressFrames(1800);
         break;
     case ECL_OP_SPAWN:
         M_Spawn(enemy, instr);
@@ -1269,7 +1279,7 @@ restart:
         }
         ASSERT(instr->time != -1);
         const uint32_t difficulty = (uint32_t)1
-            << ((uint32_t)g_GameManager.run.difficulty & 31);
+            << ((uint32_t)g_Session->run.difficulty & 31);
         if ((instr->difficulty_mask & difficulty) == 0) {
             pc++;
             continue;

@@ -16,6 +16,7 @@
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/color.h"
@@ -104,11 +105,14 @@ static void M_Setup(
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    g_GameManager.run.character = character;
-    g_GameManager.run.shot_type = shot_type;
-    g_GameManager.rank.value = 20;
-    g_GameManager.rank.max = 99;
+    Session_SetCharacter(character);
+    Session_SetShotType(shot_type);
+    Session_SetRank(20);
+    SESSION session = *g_Session;
+    session.rank.max = 99;
+    Session_Restore(&session);
     g_GameManager.mode.next_stage = false;
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -391,10 +395,10 @@ TEST(the_player_does_not_move_while_dying)
 TEST(options_appear_at_power_8)
 {
     M_SetupAlive("options", 0, 0);
-    g_GameManager.player.power = 7;
+    Session_SetPower(7);
     M_Frame();
     CHECK_EQ_INT(g_Player.options.state, PLAYER_OPTIONS_NONE);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Frame();
     CHECK_EQ_INT(g_Player.options.state, PLAYER_OPTIONS_OUT);
     CHECK(g_Player.options.pos[0].x == M_START_X - 24.0f);
@@ -406,7 +410,7 @@ TEST(options_appear_at_power_8)
 TEST(options_slide_in_over_8_frames_while_focused)
 {
     M_SetupAlive("slide_in", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Frame();
     g_Buttons.held.focus = true;
     M_Frame();
@@ -425,7 +429,7 @@ TEST(options_slide_in_over_8_frames_while_focused)
 TEST(a_slide_that_turns_back_starts_where_the_other_was)
 {
     M_SetupAlive("slide_back", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Frame();
     g_Buttons.held.focus = true;
     M_Frames(3);
@@ -486,13 +490,13 @@ TEST(a_burst_lasts_30_frames)
 TEST(the_power_level_starts_at_its_threshold)
 {
     M_SetupAlive("power_7", 0, 0);
-    g_GameManager.player.power = 7;
+    Session_SetPower(7);
     M_Shoot();
     CHECK_EQ_INT(M_CountBullets(), 1);
     M_Teardown();
 
     M_SetupAlive("power_8", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     CHECK_EQ_INT(M_CountBullets(), 3);
     const PLAYER_BULLET *const option = &g_Player.shots.bullets[1];
@@ -515,7 +519,7 @@ TEST(no_shots_start_during_a_dialogue)
 TEST(a_shot_that_does_not_fire_leaves_its_bullet_free)
 {
     M_SetupAlive("skip", 1, 0);
-    g_GameManager.player.power = 16;
+    Session_SetPower(16);
     g_Buttons.held.shoot = true;
     M_Frames(16);
     CHECK(g_Player.shots.bullets[5].angle == -1.5707964f);
@@ -528,7 +532,7 @@ TEST(a_shot_that_does_not_fire_leaves_its_bullet_free)
 TEST(shots_past_the_last_free_bullet_do_not_fire)
 {
     M_SetupAlive("full", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT - 1; i++) {
         M_PlaceBullet(i, M_At(100.0f, 200.0f), 1)->velocity = (VEC3) {};
     }
@@ -582,7 +586,7 @@ TEST(a_shot_outside_the_play_area_is_freed)
 TEST(a_homing_shot_steers_to_the_target)
 {
     M_SetupAlive("homing", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     PLAYER_BULLET *const bullet = &g_Player.shots.bullets[1];
     const VEC3 start = bullet->pos;
@@ -608,7 +612,7 @@ TEST(a_homing_shot_steers_to_the_target)
 TEST(a_homing_shot_steers_only_in_its_first_40_frames)
 {
     M_SetupAlive("homing_40", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     PLAYER_BULLET *const bullet = &g_Player.shots.bullets[1];
     const VEC3 velocity = bullet->velocity;
@@ -622,7 +626,7 @@ TEST(a_homing_shot_steers_only_in_its_first_40_frames)
 TEST(a_homing_shot_without_a_target_speeds_up)
 {
     M_SetupAlive("homing_speed", 0, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     PLAYER_BULLET *const bullet = &g_Player.shots.bullets[1];
     bullet->speed = 5.0f;
@@ -639,7 +643,7 @@ TEST(a_homing_shot_without_a_target_speeds_up)
 TEST(a_rising_shot_accelerates_upwards)
 {
     M_SetupAlive("rising", 1, 0);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     const PLAYER_BULLET *const bullet = &g_Player.shots.bullets[1];
     CHECK_EQ_INT(bullet->type, PLAYER_BULLET_RISING);
@@ -653,7 +657,7 @@ TEST(a_rising_shot_accelerates_upwards)
 TEST(a_laser_stays_on_its_option_and_reaches_the_top)
 {
     M_SetupAlive("laser", 1, 1);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     const PLAYER_BULLET *const laser = &g_Player.shots.bullets[1];
     CHECK_EQ_INT(laser->type, PLAYER_BULLET_LASER);
@@ -674,7 +678,7 @@ TEST(a_laser_stays_on_its_option_and_reaches_the_top)
 TEST(a_laser_gets_its_interrupt_at_70_frames_left)
 {
     M_SetupAlive("laser_end", 1, 1);
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     M_Shoot();
     M_Frames(49);
     CHECK_EQ_INT(g_Player.shots.bullets[1].state, PLAYER_BULLET_FLYING);
@@ -849,7 +853,7 @@ TEST(a_bullet_on_the_hitbox_kills_the_player)
     CHECK(Player_CheckHit(M_At(x, M_START_Y), m_Small) == PLAYER_CONTACT_BOX);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_DYING);
     CHECK_EQ_INT(g_Player.state.timer.current, 0);
-    CHECK_EQ_INT(g_GameManager.stats.deaths, 1);
+    CHECK_EQ_INT(g_Session->stats.deaths, 1);
     CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(g_Player.shots.laser_timers[1].current, 2);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
@@ -885,7 +889,7 @@ TEST(a_hit_only_kills_a_live_player)
     g_Player.state.value = PLAYER_INVULNERABLE;
     CHECK(Player_CheckHit(g_Player.pos, m_Small) == PLAYER_CONTACT_BOX);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
-    CHECK_EQ_INT(g_GameManager.stats.deaths, 0);
+    CHECK_EQ_INT(g_Session->stats.deaths, 0);
     M_Teardown();
 }
 
@@ -911,10 +915,10 @@ TEST(a_graze_reaches_20_past_the_bullet)
     M_SetupAlive("graze", 0, 0);
     const float x = M_START_X - 1.25f - 20.0f - 1.0f;
     CHECK(Player_CheckGraze(M_At(x, M_START_Y), m_Small) == PLAYER_CONTACT_BOX);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
-    CHECK_EQ_INT(g_GameManager.player.graze_total, 1);
-    CHECK_EQ_INT(g_GameManager.score.value, 500);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 6);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze_total, 1);
+    CHECK_EQ_INT(g_Session->score.value, 500);
+    CHECK_EQ_INT(g_Session->rank.sub, 6);
     CHECK_EQ_INT(fake_Effect.spawn_count, 1);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SMALL_PARTICLE);
     CHECK(fake_Effect.spawns[0].pos.x == (M_START_X + x) * 0.5f);
@@ -937,11 +941,13 @@ TEST(a_graze_queues_the_graze_sound)
 TEST(the_graze_counters_stop_at_their_limits)
 {
     M_SetupAlive("graze_limit", 0, 0);
-    g_GameManager.player.graze = 9999;
-    g_GameManager.player.graze_total = 999999;
+    SESSION session = *g_Session;
+    session.player.graze = 9999;
+    session.player.graze_total = 999999;
+    Session_Restore(&session);
     Player_CheckGraze(g_Player.pos, m_Small);
-    CHECK_EQ_INT(g_GameManager.player.graze, 9999);
-    CHECK_EQ_INT(g_GameManager.player.graze_total, 999999);
+    CHECK_EQ_INT(g_Session->player.graze, 9999);
+    CHECK_EQ_INT(g_Session->player.graze_total, 999999);
     M_Teardown();
 }
 
@@ -950,8 +956,8 @@ TEST(a_graze_during_a_bomb_scores_but_does_not_count)
     M_SetupAlive("graze_bomb", 0, 0);
     g_Player.bomb.running = true;
     CHECK(Player_CheckGraze(g_Player.pos, m_Small) == PLAYER_CONTACT_BOX);
-    CHECK_EQ_INT(g_GameManager.player.graze, 0);
-    CHECK_EQ_INT(g_GameManager.score.value, 500);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
+    CHECK_EQ_INT(g_Session->score.value, 500);
     M_Teardown();
 }
 
@@ -974,7 +980,7 @@ TEST(a_laser_test_turns_the_player_into_the_laser)
     Player_CheckLaserHit(
         g_Player.pos, (VEC3) { 4.0f, 4.0f, 0.0f }, origin, MATH_HALF_PI, true);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_ALIVE);
-    CHECK_EQ_INT(g_GameManager.player.graze, 0);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
     Player_CheckLaserHit(
         M_At(M_START_X - 100.0f, M_START_Y - 100.0f),
         (VEC3) { 4.0f, 4.0f, 0.0f }, origin, MATH_HALF_PI, true);
@@ -987,18 +993,18 @@ TEST(a_laser_grazes_within_48)
     M_SetupAlive("laser_graze", 0, 0);
     const VEC3 near = M_At(M_START_X + 1.25f + 1.0f + 48.0f, M_START_Y);
     Player_CheckLaserHit(near, m_Small, M_At(0.0f, 0.0f), 0.0f, false);
-    CHECK_EQ_INT(g_GameManager.player.graze, 0);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
     Player_CheckLaserHit(near, m_Small, M_At(0.0f, 0.0f), 0.0f, true);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
     CHECK(
         fake_Effect.spawns[0].pos.x == M_START_X
         && fake_Effect.spawns[0].pos.y == M_START_Y);
     const VEC3 far = M_At(near.x + 0.5f, M_START_Y);
     Player_CheckLaserHit(far, m_Small, M_At(0.0f, 0.0f), 0.0f, true);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
     g_Player.state.value = PLAYER_RESPAWNING;
     Player_CheckLaserHit(near, m_Small, M_At(0.0f, 0.0f), 0.0f, true);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_RESPAWNING);
     M_Teardown();
 }
@@ -1032,7 +1038,7 @@ TEST(the_angles_point_between_the_player_and_a_position)
 TEST(the_bomb_button_starts_a_bomb)
 {
     M_SetupAlive("bomb", 0, 0);
-    g_GameManager.player.bombs = 3;
+    Session_SetBombs(3);
     fake_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
     fake_Enemies.spell_card.capturable = true;
     g_Buttons.pressed.bomb = true;
@@ -1041,21 +1047,21 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK_EQ_INT(g_Player.bomb.duration, 999);
     CHECK_EQ_INT(g_Player.bomb.timer.current, 0);
     CHECK_EQ_INT(fake_Bomb.update_count, 1);
-    CHECK_EQ_INT(g_GameManager.player.bombs, 2);
-    CHECK_EQ_INT(g_GameManager.stats.bombs_used, 1);
-    CHECK_EQ_INT(g_GameManager.rank.value, 18);
+    CHECK_EQ_INT(g_Session->player.bombs, 2);
+    CHECK_EQ_INT(g_Session->stats.bombs_used, 1);
+    CHECK_EQ_INT(g_Session->rank.value, 18);
     CHECK(!g_Enemies->spell_card.capturable);
     CHECK(g_Enemies->spell_card.bombed);
     M_Frame();
     CHECK_EQ_INT(fake_Bomb.update_count, 2);
-    CHECK_EQ_INT(g_GameManager.player.bombs, 2);
+    CHECK_EQ_INT(g_Session->player.bombs, 2);
     M_Teardown();
 }
 
 TEST(a_bomb_outside_a_spell_card_clears_bombed)
 {
     M_SetupAlive("bomb_no_spell", 0, 0);
-    g_GameManager.player.bombs = 1;
+    Session_SetBombs(1);
     fake_Enemies.spell_card.bombed = true;
     g_Buttons.pressed.bomb = true;
     M_Frame();
@@ -1069,7 +1075,7 @@ TEST(no_bomb_without_bombs_during_a_dialogue_or_while_respawning)
     g_Buttons.pressed.bomb = true;
     M_Frame();
     CHECK(!g_Player.bomb.running);
-    g_GameManager.player.bombs = 3;
+    Session_SetBombs(3);
     fake_Gui.msg_running = true;
     M_Frame();
     CHECK(!g_Player.bomb.running);
@@ -1102,8 +1108,8 @@ TEST(the_update_clears_the_bomb_sizes_but_keeps_the_places)
 TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
 {
     M_SetupAlive("deathbomb", 0, 0);
-    g_GameManager.player.bombs = 3;
-    g_GameManager.player.lives = 2;
+    Session_SetBombs(3);
+    Session_SetLives(2);
     fake_Bomb.invulnerable = true;
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(5);
@@ -1113,16 +1119,16 @@ TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
     g_Buttons.pressed.bomb = false;
     M_Frames(40);
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
-    CHECK_EQ_INT(g_GameManager.player.lives, 2);
+    CHECK_EQ_INT(g_Session->player.lives, 2);
     M_Teardown();
 }
 
 TEST(the_items_drop_when_the_window_closes)
 {
     M_SetupAlive("drop", 0, 0);
-    g_GameManager.player.lives = 2;
-    g_GameManager.player.power = 20;
-    g_GameManager.player.power_item_combo = 5;
+    Session_SetLives(2);
+    Session_SetPower(20);
+    Session_SetPowerItemCombo(5);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(5);
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
@@ -1136,45 +1142,49 @@ TEST(the_items_drop_when_the_window_closes)
     CHECK(
         fake_Item.spawns[0].pos.x == M_START_X
         && fake_Item.spawns[0].pos.y == M_START_Y);
-    CHECK_EQ_INT(g_GameManager.player.power, 4);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
-    CHECK_EQ_INT(g_GameManager.rank.value, 4);
+    CHECK_EQ_INT(g_Session->player.power, 4);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
+    CHECK_EQ_INT(g_Session->rank.value, 4);
     M_Teardown();
 }
 
 TEST(a_death_below_16_power_takes_all_of_it)
 {
     M_SetupAlive("drop_16", 0, 0);
-    g_GameManager.player.lives = 2;
-    g_GameManager.player.power = 10;
+    Session_SetLives(2);
+    Session_SetPower(10);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(6);
-    CHECK_EQ_INT(g_GameManager.player.power, 0);
+    CHECK_EQ_INT(g_Session->player.power, 0);
     M_Teardown();
 }
 
 TEST(the_last_death_drops_full_power_and_ends_the_extends)
 {
     M_SetupAlive("drop_last", 0, 0);
-    g_GameManager.player.power = 100;
-    g_GameManager.score.next_extend = 2;
+    Session_SetPower(100);
+    SESSION session = *g_Session;
+    session.score.next_extend = 2;
+    Session_Restore(&session);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(6);
     CHECK_EQ_INT(fake_Item.spawn_count, 5);
     for (int32_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(fake_Item.spawns[i].type, ITEM_FULL_POWER);
     }
-    CHECK_EQ_INT(g_GameManager.player.power, 0);
-    CHECK_EQ_INT(g_GameManager.score.next_extend, -1);
+    CHECK_EQ_INT(g_Session->player.power, 0);
+    CHECK_EQ_INT(g_Session->score.next_extend, -1);
     M_Teardown();
 }
 
 TEST(the_player_respawns_30_frames_after_the_hit)
 {
     M_SetupAlive("respawn", 0, 0);
-    g_GameManager.player.lives = 2;
-    g_GameManager.player.bombs = 0;
-    g_GameManager.run.start_bombs = 2;
+    Session_SetLives(2);
+    Session_SetBombs(0);
+    SESSION session = *g_Session;
+    session.run.start_bombs = 2;
+    Session_Restore(&session);
     Player_CheckHit(g_Player.pos, m_Small);
     g_Player.pos = M_At(100.0f, 100.0f);
     M_Frames(30);
@@ -1185,8 +1195,8 @@ TEST(the_player_respawns_30_frames_after_the_hit)
     CHECK(g_Player.pos.z == 0.2f);
     CHECK_EQ_INT(g_Player.state.timer.current, 1);
     CHECK_EQ_INT(g_Player.state.respawn_clear_frames, 89);
-    CHECK_EQ_INT(g_GameManager.player.lives, 1);
-    CHECK_EQ_INT(g_GameManager.player.bombs, 2);
+    CHECK_EQ_INT(g_Session->player.lives, 1);
+    CHECK_EQ_INT(g_Session->player.bombs, 2);
     M_Frames(29);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_RESPAWNING);
     M_Frame();
@@ -1197,35 +1207,41 @@ TEST(the_player_respawns_30_frames_after_the_hit)
 TEST(practice_and_the_extra_stage_respawn_with_3_bombs)
 {
     M_SetupAlive("respawn_practice", 0, 0);
-    g_GameManager.player.lives = 2;
-    g_GameManager.run.start_bombs = 2;
-    g_GameManager.mode.in_practice = true;
+    Session_SetLives(2);
+    SESSION session = *g_Session;
+    session.run.start_bombs = 2;
+    Session_Restore(&session);
+    Session_SetPractice(true);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(31);
-    CHECK_EQ_INT(g_GameManager.player.bombs, 3);
+    CHECK_EQ_INT(g_Session->player.bombs, 3);
     M_Teardown();
 
     M_SetupAlive("respawn_extra", 0, 0);
-    g_GameManager.player.lives = 2;
-    g_GameManager.run.start_bombs = 2;
-    g_GameManager.run.difficulty = 4;
+    Session_SetLives(2);
+    session = *g_Session;
+    session.run.start_bombs = 2;
+    Session_Restore(&session);
+    Session_SetDifficulty(4);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(31);
-    CHECK_EQ_INT(g_GameManager.player.bombs, 3);
+    CHECK_EQ_INT(g_Session->player.bombs, 3);
     M_Teardown();
 }
 
 TEST(the_last_death_opens_the_continue_menu)
 {
     M_SetupAlive("continue", 0, 0);
-    g_GameManager.player.bombs = 1;
-    g_GameManager.run.start_bombs = 2;
+    Session_SetBombs(1);
+    SESSION session = *g_Session;
+    session.run.start_bombs = 2;
+    Session_Restore(&session);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(31);
     CHECK(g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_RESPAWNING);
-    CHECK_EQ_INT(g_GameManager.player.lives, 0);
-    CHECK_EQ_INT(g_GameManager.player.bombs, 1);
+    CHECK_EQ_INT(g_Session->player.lives, 0);
+    CHECK_EQ_INT(g_Session->player.bombs, 1);
     CHECK_EQ_INT(g_Player.state.timer.current, 1);
     CHECK_EQ_INT(g_Player.state.bomb_window, 0);
     M_Teardown();
@@ -1235,7 +1251,7 @@ TEST(player_options_and_shots_record_distinct_motion)
 {
     M_SetupAlive("player_presentation", 0, 0);
     CHECK(IS_OK(Anm_LoadEmptyTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
-    g_GameManager.player.power = 8;
+    Session_SetPower(8);
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     g_GameManager.camera.view = Mat4_Identity();
     g_GameManager.camera.projection = Mat4_Identity();

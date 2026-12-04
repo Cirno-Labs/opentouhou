@@ -5,6 +5,7 @@
 #include "th06/game_manager.h"
 #include "th06/player/player.h"
 #include "th06/player/shot_type.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/color.h"
@@ -79,7 +80,7 @@ static M_FIRE M_FireShot(
     const SHOT_TABLE *const levels = Player_GetShotType()->tables;
     int32_t level = 0;
     while (level < SHOT_TABLE_COUNT - 1
-           && g_GameManager.player.power >= levels[level].max_power) {
+           && g_Session->player.power >= levels[level].max_power) {
         level++;
     }
     const SHOT_TABLE *const table = &levels[level];
@@ -215,8 +216,8 @@ void Player_UpdateFiring(void)
         return;
     }
     const bool master_spark = g_Player.bomb.running
-        && g_GameManager.run.character == CHARACTER_MARISA
-        && g_GameManager.run.shot_type == SHOT_TYPE_B;
+        && g_Session->run.character == CHARACTER_MARISA
+        && g_Session->run.shot_type == SHOT_TYPE_B;
     if (Timer_HasTicked(timer) && !master_spark) {
         M_FireShots(timer->current);
     }

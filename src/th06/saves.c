@@ -2,6 +2,7 @@
 
 #include "th06/game_manager.h"
 #include "th06/replay.h"
+#include "th06/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"

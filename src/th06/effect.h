@@ -52,7 +52,7 @@ typedef struct {
 } EFFECT;
 
 // Adds the update element (priority 10) and the draw element (priority
-// 8). Adding loads the effect sprites of g_GameManager.run.stage.
+// 8). Adding loads the effect sprites of g_Session->run.stage.
 RESULT Effect_Register(void);
 
 // Removes both elements and releases the effect sprites.

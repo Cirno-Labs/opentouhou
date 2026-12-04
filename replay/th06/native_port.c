@@ -2,10 +2,10 @@
 #include "replay/th06/harness.h"
 #include "replay/th06/native_state.h"
 #include "th06/game.h"
-#include "th06/game_manager.h"
 #include "th06/main.h"
 #include "th06/scene.h"
 #include "th06/scenes/title.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 
 #include "core/base/hook.h"

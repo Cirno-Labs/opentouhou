@@ -11,6 +11,7 @@
 #include "th06/item.h"
 #include "th06/player/shot_type.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/color.h"
@@ -103,17 +104,12 @@ static bool M_IsDyingOrRespawning(void)
 static void M_Graze(const VEC3 pos)
 {
     if (!g_Player.bomb.running) {
-        if (g_GameManager.player.graze < 9999) {
-            g_GameManager.player.graze++;
-        }
-        if (g_GameManager.player.graze_total < 999999) {
-            g_GameManager.player.graze_total++;
-        }
+        Session_AddGraze();
     }
     const VEC3 mid = Vec3_Scale(Vec3_Add(g_Player.pos, pos), 1.0f / 2.0f);
     Effect_Spawn(EFFECT_SMALL_PARTICLE, mid, 1, COLOR_WHITE);
-    g_GameManager.score.value += 500;
-    GameManager_AddRank(6);
+    Session_AddScore(500);
+    Session_AddRank(6);
     Sound_Queue(SOUND_GRAZE);
 }
 
@@ -125,7 +121,7 @@ static void M_Die(void)
     g_Player.state.value = PLAYER_DYING;
     Timer_Set(&g_Player.state.timer, 0);
     Sound_Queue(SOUND_PLAYER_DEATH);
-    g_GameManager.stats.deaths++;
+    Session_AddDeath();
     for (int32_t i = 0; i < PLAYER_LASER_COUNT; i++) {
         Timer_Set(&g_Player.shots.laser_timers[i], 2);
     }
@@ -178,7 +174,7 @@ static void M_MoveOptions(void)
     float side_y = 0.0f;
     g_Player.options.pos[0] = g_Player.pos;
     g_Player.options.pos[1] = g_Player.pos;
-    if (g_GameManager.player.power < M_OPTIONS_MIN_POWER) {
+    if (g_Session->player.power < M_OPTIONS_MIN_POWER) {
         g_Player.options.state = PLAYER_OPTIONS_NONE;
     } else if (g_Player.options.state == PLAYER_OPTIONS_NONE) {
         g_Player.options.state = PLAYER_OPTIONS_OUT;
@@ -297,38 +293,37 @@ static void M_Move(void)
 
 static void M_StartBomb(void)
 {
-    g_GameManager.stats.bombs_used++;
-    g_GameManager.player.bombs--;
+    Session_UseBomb();
     g_Player.bomb.running = true;
     Timer_Set(&g_Player.bomb.timer, 0);
     g_Player.bomb.duration = 999;
     Bomb_Update();
     Enemy_BombSpellCard();
-    GameManager_SubRank(200);
+    Session_SubRank(200);
 }
 
 static void M_DropItems(void)
 {
     const VEC3 pos = g_Player.pos;
-    g_GameManager.player.power_item_combo = 0;
-    if (g_GameManager.player.lives > 0) {
+    Session_SetPowerItemCombo(0);
+    if (g_Session->player.lives > 0) {
         Item_Spawn(pos, ITEM_BIG_POWER, ITEM_THROWN);
         for (int32_t i = 0; i < 5; i++) {
             Item_Spawn(pos, ITEM_POWER, ITEM_THROWN);
         }
-        if (g_GameManager.player.power <= 16) {
-            g_GameManager.player.power = 0;
+        if (g_Session->player.power <= 16) {
+            Session_SetPower(0);
         } else {
-            g_GameManager.player.power -= 16;
+            Session_SetPower((uint16_t)(g_Session->player.power - 16));
         }
     } else {
         for (int32_t i = 0; i < 5; i++) {
             Item_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
         }
-        g_GameManager.player.power = 0;
-        g_GameManager.score.next_extend = -1;
+        Session_SetPower(0);
+        Session_EndExtends();
     }
-    GameManager_SubRank(1600);
+    Session_SubRank(1600);
 }
 
 static void M_UpdateRespawning(void)
@@ -390,17 +385,17 @@ static void M_UpdateDying(void)
     player->vm.scale_x = 3.0f;
     player->vm.scale_y = 3.0f;
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
-    if (g_GameManager.player.lives <= 0) {
+    if (g_Session->player.lives <= 0) {
         g_GameManager.mode.in_continue_menu = true;
         Scene_Push(SCENE_GAME_OVER);
         return;
     }
-    g_GameManager.player.lives--;
-    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA
-        && !g_GameManager.mode.in_practice) {
-        g_GameManager.player.bombs = (int8_t)g_GameManager.run.start_bombs;
+    Session_LoseLife();
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA
+        && !g_Session->run.in_practice) {
+        Session_SetBombs((int8_t)g_Session->run.start_bombs);
     } else {
-        g_GameManager.player.bombs = 3;
+        Session_SetBombs(3);
     }
     M_UpdateRespawning();
 }
@@ -441,7 +436,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         Bomb_Update();
     } else if (
         !Gui_IsMsgRunning() && player->state.bomb_window != 0
-        && g_GameManager.player.bombs > 0 && g_Buttons.pressed.bomb) {
+        && g_Session->player.bombs > 0 && g_Buttons.pressed.bomb) {
         M_StartBomb();
     }
     if (player->state.value == PLAYER_DYING) {
@@ -515,7 +510,7 @@ static RESULT M_Added(void *const arg)
         "data/player01.anm",
     };
     PLAYER *const player = &g_Player;
-    const uint8_t character = g_GameManager.run.character;
+    const uint8_t character = g_Session->run.character;
     if (character < ARRAY_SIZE(paths)) {
         if (!g_GameManager.mode.next_stage) {
             MUST(Anm_Load(M_ANM_SLOT, paths[character], M_FIRST_SPRITE));

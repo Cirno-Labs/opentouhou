@@ -1,12 +1,14 @@
 #include "tests/test.h"
 #include "th06/anm.h"
 #include "th06/game_manager.h"
+#include "th06/session.h"
 
 #include <math.h>
 
 TEST(screen_sprites_keep_their_pixels_and_use_viewport_depth)
 {
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 0.5f };
     GameManager_SetUpFixedCamera(0.0f);
     const MAT4 world = Mat4_Identity();
@@ -36,9 +38,10 @@ TEST(screen_sprites_keep_their_pixels_and_use_viewport_depth)
 
 TEST(create_zeroes_and_places_the_play_area)
 {
-    g_GameManager.player.lives = 3;
+    Session_SetLives(3);
     GameManager_Reset(&g_GameManager);
-    CHECK_EQ_INT(g_GameManager.player.lives, 0);
+    Session_Reset();
+    CHECK_EQ_INT(g_Session->player.lives, 0);
     CHECK(g_GameManager.play_area.x == 32.0f);
     CHECK(g_GameManager.play_area.y == 16.0f);
     CHECK(g_GameManager.play_area.width == 384.0f);
@@ -48,6 +51,7 @@ TEST(create_zeroes_and_places_the_play_area)
 TEST(a_box_touching_an_edge_is_in_the_play_area)
 {
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     CHECK(GameManager_IsInPlayArea(-4.0f, 100.0f, 8.0f, 8.0f));
     CHECK(GameManager_IsInPlayArea(388.0f, 100.0f, 8.0f, 8.0f));
     CHECK(!GameManager_IsInPlayArea(-4.5f, 100.0f, 8.0f, 8.0f));
@@ -57,6 +61,7 @@ TEST(a_box_touching_an_edge_is_in_the_play_area)
 TEST(the_play_area_check_reads_its_current_size)
 {
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.play_area.width = 376.0f;
     CHECK(!GameManager_IsInPlayArea(381.0f, 100.0f, 8.0f, 8.0f));
 }
@@ -64,38 +69,46 @@ TEST(the_play_area_check_reads_its_current_size)
 TEST(a_nan_position_is_in_the_play_area)
 {
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     CHECK(GameManager_IsInPlayArea(NAN, NAN, 8.0f, 8.0f));
 }
 
 TEST(add_rank_carries_hundredths_and_stops_at_max)
 {
     GameManager_Reset(&g_GameManager);
-    g_GameManager.rank.value = 10;
-    g_GameManager.rank.max = 12;
-    GameManager_AddRank(150);
-    CHECK_EQ_INT(g_GameManager.rank.value, 11);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 50);
-    GameManager_AddRank(300);
-    CHECK_EQ_INT(g_GameManager.rank.value, 12);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 50);
+    Session_Reset();
+    Session_SetRank(10);
+    SESSION session = *g_Session;
+    session.rank.max = 12;
+    Session_Restore(&session);
+    Session_AddRank(150);
+    CHECK_EQ_INT(g_Session->rank.value, 11);
+    CHECK_EQ_INT(g_Session->rank.sub, 50);
+    Session_AddRank(300);
+    CHECK_EQ_INT(g_Session->rank.value, 12);
+    CHECK_EQ_INT(g_Session->rank.sub, 50);
 }
 
 TEST(sub_rank_borrows_hundredths_and_stops_at_min)
 {
     GameManager_Reset(&g_GameManager);
-    g_GameManager.rank.value = 10;
-    g_GameManager.rank.min = 9;
-    GameManager_SubRank(50);
-    CHECK_EQ_INT(g_GameManager.rank.value, 9);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 50);
-    GameManager_SubRank(250);
-    CHECK_EQ_INT(g_GameManager.rank.value, 9);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 0);
+    Session_Reset();
+    Session_SetRank(10);
+    SESSION session = *g_Session;
+    session.rank.min = 9;
+    Session_Restore(&session);
+    Session_SubRank(50);
+    CHECK_EQ_INT(g_Session->rank.value, 9);
+    CHECK_EQ_INT(g_Session->rank.sub, 50);
+    Session_SubRank(250);
+    CHECK_EQ_INT(g_Session->rank.value, 9);
+    CHECK_EQ_INT(g_Session->rank.sub, 0);
 }
 
 TEST(extra_opens_with_a_normal_to_lunatic_clear_without_continues)
 {
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     CLEAR_RECORD *const clear = &g_GameManager.records.clears[3];
     clear->without_continues[0] = 99;
     clear->with_continues[2] = 99;

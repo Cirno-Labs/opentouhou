@@ -6,6 +6,7 @@
 #include "th06/game_time.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -21,6 +22,7 @@ RESULT Game_Init(void)
     Chain_Init();
     Buttons_ReadSharedFocus();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     MUST(Scene_Register(&g_SceneFlow));
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();

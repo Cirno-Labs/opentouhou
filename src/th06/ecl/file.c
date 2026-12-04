@@ -1,6 +1,6 @@
 #include "th06/ecl/file.h"
 
-#include "th06/game_manager.h"
+#include "th06/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -294,7 +294,7 @@ bool Ecl_IsSub(const int32_t sub)
 RESULT Ecl_Load(void)
 {
     Ecl_Free();
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     ASSERT(stage >= 0 && stage < (int32_t)ARRAY_SIZE(m_Paths));
     const char *const path = m_Paths[stage];
     READER reader;

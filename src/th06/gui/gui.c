@@ -9,6 +9,7 @@
 #include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 #include "th06/strings.h"
@@ -156,7 +157,7 @@ static RESULT M_LoadMsg(const char *const path)
 
 static const M_STAGE_FILES *M_GetStageFiles(void)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     if (stage >= STAGE_1 && stage <= STAGE_6) {
         return &m_StageFiles[stage - 1];
     }
@@ -204,19 +205,18 @@ static bool M_SkipHeld(void)
 
 static void M_NextScene(void)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->score.shown = gm->score.value;
-    if (gm->mode.in_practice) {
+    Session_ShowScore();
+    if (g_Session->run.in_practice) {
         Scene_Request(SCENE_SCORE_ENTRY);
     } else if (
-        gm->run.stage < STAGE_5
-        || (gm->run.difficulty != DIFFICULTY_EASY
-            && gm->run.stage == STAGE_5)) {
+        g_Session->run.stage < STAGE_5
+        || (g_Session->run.difficulty != DIFFICULTY_EASY
+            && g_Session->run.stage == STAGE_5)) {
         Scene_Request(SCENE_NEXT_STAGE);
-    } else if (gm->mode.in_replay) {
+    } else if (g_Session->run.in_replay) {
         Scene_Request(SCENE_TITLE_REPLAYS);
-    } else if (gm->run.difficulty == DIFFICULTY_EXTRA) {
-        gm->mode.game_cleared = true;
+    } else if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
+        Session_MarkCleared();
         Scene_Request(SCENE_SCORE_ENTRY);
     } else {
         Scene_Request(SCENE_ENDING);
@@ -312,7 +312,7 @@ static M_RUN M_RunInstrs(void)
             m_Gui.msg.timeline_release++;
             break;
         case GUI_MSG_OP_SONG:
-            Gui_ShowBossSongImage(g_GameManager.run.stage);
+            Gui_ShowBossSongImage(g_Session->run.stage);
             Anm_StartScript(&m_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
             m_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
             m_Gui.banners.song_name.font_height = M_SONG_FONT_SIZE;
@@ -325,7 +325,7 @@ static M_RUN M_RunInstrs(void)
                         &m_Gui.banners.song_name, 0xe0ffff, 0,
                         g_Strings[STRING_SONG_NAME_FORMAT],
                         M_GetSongName(
-                            g_GameManager.run.stage, instr->value,
+                            g_Session->run.stage, instr->value,
                             g_Stage->data.song_names[instr->value])),
                     LOG_LEVEL_WARNING);
             }
@@ -352,10 +352,10 @@ static M_RUN M_RunInstrs(void)
         }
         case GUI_MSG_OP_STAGE_CLEAR:
             Scene_Push(SCENE_BONUS);
-            if (g_GameManager.run.stage < STAGE_6) {
+            if (g_Session->run.stage < STAGE_6) {
                 Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
             } else {
-                g_GameManager.score.next_extend = -1;
+                Session_EndExtends();
             }
             break;
         case GUI_MSG_OP_FADE_OUT_MUSIC:
@@ -427,7 +427,7 @@ static RESULT M_LoadInterface(void)
     MUST(Anm_Load(M_FRONT_SLOT, "data/front.anm", M_FRONT_SCRIPT));
     MUST(Anm_Load(M_LOADING_SLOT, "data/loading.anm", M_LOADING_SCRIPT));
     m_Gui.loading.sprite = -1;
-    const uint8_t character = g_GameManager.run.character;
+    const uint8_t character = g_Session->run.character;
     if (character < ARRAY_SIZE(m_Faces)) {
         for (int32_t i = 0; i < M_FACE_COUNT; i++) {
             MUST(Anm_Load(
@@ -472,7 +472,7 @@ static void M_StartBanners(void)
     m_Gui.banners.bomb_name.font_height = M_NAME_FONT_SIZE;
     m_Gui.banners.spell_name.font_width = M_NAME_FONT_SIZE;
     m_Gui.banners.spell_name.font_height = M_NAME_FONT_SIZE;
-    Gui_ShowStageImages(g_GameManager.run.stage);
+    Gui_ShowStageImages(g_Session->run.stage);
     Anm_StartScript(&m_Gui.banners.stage_name, M_STAGE_NAME_SCRIPT);
     Anm_StartScript(&m_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
     m_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
@@ -483,7 +483,7 @@ static void M_StartBanners(void)
             Anm_RenderTextCentered(
                 &m_Gui.banners.stage_name, 0xe0ffff, 0, "%s",
                 Translation_GetStageName(
-                    g_GameManager.run.stage, g_Stage->data.name)),
+                    g_Session->run.stage, g_Stage->data.name)),
             LOG_LEVEL_WARNING);
     }
     if (g_Stage->data.song_names[0] != nullptr
@@ -493,7 +493,7 @@ static void M_StartBanners(void)
                 &m_Gui.banners.song_name, 0xe0ffff, 0,
                 g_Strings[STRING_SONG_NAME_FORMAT],
                 M_GetSongName(
-                    g_GameManager.run.stage, 0, g_Stage->data.song_names[0])),
+                    g_Session->run.stage, 0, g_Stage->data.song_names[0])),
             LOG_LEVEL_WARNING);
     }
     m_Gui.banners.song = 0;
@@ -589,11 +589,11 @@ void Gui_StartMsg(const int32_t index)
     if (index != 0 && index != 10) {
         return;
     }
-    if (g_GameManager.run.stage == STAGE_6) {
+    if (g_Session->run.stage == STAGE_6) {
         Result_Log(
             Anm_Load(EFFECT_ANM_SLOT, "data/eff06.anm", EFFECT_FIRST_SPRITE),
             LOG_LEVEL_ERROR);
-    } else if (g_GameManager.run.stage == STAGE_EXTRA) {
+    } else if (g_Session->run.stage == STAGE_EXTRA) {
         Result_Log(
             Anm_Load(EFFECT_ANM_SLOT, "data/eff07.anm", EFFECT_FIRST_SPRITE),
             LOG_LEVEL_ERROR);

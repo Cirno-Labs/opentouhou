@@ -16,6 +16,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 
@@ -147,16 +148,19 @@ static void M_LoadStage(const int32_t stage)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    g_GameManager.rank.max = 99;
+    SESSION session = *g_Session;
+    session.rank.max = 99;
+    Session_Restore(&session);
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     M_ResetCalls();
     CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
-    g_GameManager.run.stage = stage;
+    Session_SetStage(stage);
     CHECK(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));
 }
 
@@ -320,7 +324,7 @@ TEST(spawns_are_skipped_while_a_boss_is_present)
     fake_GuiState.boss.present = false;
     M_Frames(2);
     CHECK_EQ_INT(M_ActiveCount(), 0);
-    CHECK_EQ_INT(g_GameManager.player.power, 40);
+    CHECK_EQ_INT(g_Session->player.power, 40);
     M_End();
 }
 
@@ -329,7 +333,7 @@ TEST(start_msg_adds_ten_per_character)
     M_Begin("msg");
     M_Entry(0, ECL_TIMELINE_START_MSG, 1, m_Pos, -1, -1, -1);
     M_Load();
-    g_GameManager.run.character = 1;
+    Session_SetCharacter(1);
     M_Frame();
     CHECK_EQ_INT(fake_Gui.msg_started, 11);
     M_End();
@@ -341,9 +345,9 @@ TEST(start_msg_1_on_easy_stage_5_starts_dialogue_3)
     M_Entry(0, ECL_TIMELINE_START_MSG, 1, m_Pos, -1, -1, -1);
     M_Entry(1, ECL_TIMELINE_START_MSG, 2, m_Pos, -1, -1, -1);
     M_Load();
-    g_GameManager.run.character = 1;
-    g_GameManager.run.difficulty = 0;
-    g_GameManager.run.stage = 5;
+    Session_SetCharacter(1);
+    Session_SetDifficulty(0);
+    Session_SetStage(5);
     M_Frame();
     CHECK_EQ_INT(fake_Gui.msg_started, 13);
     M_Frame();
@@ -361,12 +365,12 @@ TEST(wait_msg_holds_the_timeline_and_the_progress)
     M_Frames(8);
     CHECK_EQ_INT(M_ActiveCount(), 0);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 5);
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, 5);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 5);
     fake_Gui.msg_holds_timeline = false;
     M_Frame();
     CHECK_EQ_INT(M_ActiveCount(), 1);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 6);
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, 6);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 6);
     M_End();
 }
 
@@ -376,11 +380,11 @@ TEST(progress_stops_while_a_dialogue_runs)
     M_Load();
     fake_Gui.msg_running = true;
     M_Frames(3);
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, 0);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 0);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 3);
     fake_Gui.msg_running = false;
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, 1);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 1);
     M_End();
 }
 
@@ -432,14 +436,14 @@ TEST(the_rank_rises_every_period_shortened_by_the_lives)
 {
     M_Begin("rank");
     M_Load();
-    g_GameManager.player.lives = 2;
+    Session_SetLives(2);
     M_Frames(1920);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 1920);
-    CHECK_EQ_INT(g_GameManager.rank.value, 0);
+    CHECK_EQ_INT(g_Session->rank.value, 0);
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, 1);
+    CHECK_EQ_INT(g_Session->rank.value, 1);
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, 1);
+    CHECK_EQ_INT(g_Session->rank.value, 1);
     M_End();
 }
 
@@ -448,7 +452,7 @@ TEST(the_rank_does_not_rise_before_the_first_tick)
     M_Begin("rank_first");
     M_Load();
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, 0);
+    CHECK_EQ_INT(g_Session->rank.value, 0);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 1);
     M_End();
 }
@@ -461,7 +465,7 @@ TEST(the_rank_does_not_rise_during_a_dialogue)
     M_Frames(2400);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 2400);
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, 0);
+    CHECK_EQ_INT(g_Session->rank.value, 0);
     M_End();
 }
 
@@ -719,7 +723,7 @@ TEST(shots_deal_their_damage_and_score)
     fake_Player.damage = 23;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 77);
-    CHECK_EQ_INT(g_GameManager.score.value, 40);
+    CHECK_EQ_INT(g_Session->score.value, 40);
     M_End();
 }
 
@@ -732,7 +736,7 @@ TEST(the_damage_of_a_frame_is_capped_at_70)
     fake_Player.damage = 100;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 930);
-    CHECK_EQ_INT(g_GameManager.score.value, 140);
+    CHECK_EQ_INT(g_Session->score.value, 140);
     M_End();
 }
 
@@ -752,11 +756,13 @@ static int32_t M_SpellCardHurt(
         Enemy_BombSpellCard();
     }
     CHECK(g_Enemies->spell_card.bombed == bombed);
-    g_GameManager.score.value = 0;
+    SESSION session = *g_Session;
+    session.score.value = 0;
+    Session_Restore(&session);
     fake_Player.damage = damage;
     fake_Player.hit_by_bomb = by_bomb;
     M_Frame();
-    *score = g_GameManager.score.value;
+    *score = g_Session->score.value;
     return 1000 - enemy->life;
 }
 
@@ -804,7 +810,7 @@ TEST(an_enemy_that_takes_no_damage_still_scores)
     fake_Player.damage = 30;
     M_Frame();
     CHECK_EQ_INT(enemy->life, 100);
-    CHECK_EQ_INT(g_GameManager.score.value, 60);
+    CHECK_EQ_INT(g_Session->score.value, 60);
     M_End();
 }
 
@@ -959,7 +965,7 @@ TEST(death_remove_scores_frees_and_spawns_the_effects)
     M_Frame();
     CHECK(!enemy->flags.active);
     CHECK_EQ_INT(enemy->life, 0);
-    CHECK_EQ_INT(g_GameManager.score.value, 510);
+    CHECK_EQ_INT(g_Session->score.value, 510);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_EXPLOSION_LARGE);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
@@ -980,7 +986,7 @@ TEST(death_keep_scores_and_keeps_the_enemy_unshootable)
     M_Frame();
     CHECK(enemy->flags.active);
     CHECK(!enemy->flags.shootable);
-    CHECK_EQ_INT(g_GameManager.score.value, 110);
+    CHECK_EQ_INT(g_Session->score.value, 110);
     M_Frame();
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     M_End();
@@ -995,7 +1001,7 @@ TEST(death_drop_keeps_the_enemy_without_score)
     fake_Player.damage = 5;
     M_Frame();
     CHECK(enemy->flags.active && enemy->flags.shootable);
-    CHECK_EQ_INT(g_GameManager.score.value, 10);
+    CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(fake_Item.spawn_count, 1);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BOMB);
     M_End();
@@ -1016,7 +1022,7 @@ TEST(death_survive_leaves_one_life_and_hides_the_boss_bar)
     CHECK(!enemy->flags.takes_damage);
     CHECK_EQ_INT(enemy->flags.death, ENEMY_DEATH_REMOVE);
     CHECK(!g_Gui->boss.present);
-    CHECK_EQ_INT(g_GameManager.score.value, 10);
+    CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
     CHECK_EQ_INT(fake_Effect.spawn_count, 5);
     for (int32_t i = 0; i < 4; i++) {

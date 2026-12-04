@@ -16,6 +16,7 @@
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -86,6 +87,7 @@ static void M_Start(void)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     Saves_Load();
     Random_SetSeed(0x1357);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -178,12 +180,14 @@ static void M_LoadSaved(
 
 static void M_StartGame(const uint32_t score)
 {
-    g_GameManager.run.character = 1;
-    g_GameManager.run.shot_type = 0;
-    g_GameManager.run.difficulty = 2;
-    g_GameManager.run.stage = 4;
-    g_GameManager.score.value = score;
-    g_GameManager.score.shown = score;
+    Session_SetCharacter(1);
+    Session_SetShotType(0);
+    Session_SetDifficulty(2);
+    Session_SetStage(4);
+    SESSION session = *g_Session;
+    session.score.value = score;
+    session.score.shown = score;
+    Session_Restore(&session);
     const SCORE_FILE empty = {};
     Saves_LoadClears(&empty, g_GameManager.records.clears);
     Saves_LoadPractice(&empty, g_GameManager.records.practice);
@@ -202,12 +206,14 @@ static void M_LeaveAfterStatistics(void)
 TEST(practice_records_a_better_score_and_leaves_at_once)
 {
     M_Setup("practice");
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.character = 1;
-    g_GameManager.run.shot_type = 0;
-    g_GameManager.run.stage = 3;
-    g_GameManager.run.difficulty = 1;
-    g_GameManager.score.value = 777;
+    Session_SetPractice(true);
+    Session_SetCharacter(1);
+    Session_SetShotType(0);
+    Session_SetStage(3);
+    Session_SetDifficulty(1);
+    SESSION session = *g_Session;
+    session.score.value = 777;
+    Session_Restore(&session);
     const SCORE_FILE empty = {};
     Saves_LoadPractice(&empty, g_GameManager.records.practice);
     g_GameManager.records.practice[2][2][1].score = 500;
@@ -227,9 +233,11 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
 TEST(practice_keeps_a_better_stored_score)
 {
     M_Setup("practice_worse");
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.stage = 1;
-    g_GameManager.score.value = 400;
+    Session_SetPractice(true);
+    Session_SetStage(1);
+    SESSION session = *g_Session;
+    session.score.value = 400;
+    Session_Restore(&session);
     g_GameManager.records.practice[0][0][0].score = 500;
     M_Begin(SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(g_GameManager.records.practice[0][0][0].score, 500);
@@ -277,7 +285,9 @@ TEST(a_cleared_game_stores_stage_99)
 {
     M_Setup("cleared");
     M_StartGame(5000000);
-    g_GameManager.mode.game_cleared = true;
+    SESSION session = *g_Session;
+    session.run.game_cleared = true;
+    Session_Restore(&session);
     M_Begin(SCENE_SCORE_ENTRY);
     M_Run(30);
     M_Press((BUTTONS_SAMPLE) { .menu = true });
@@ -349,7 +359,9 @@ TEST(a_continued_game_cannot_save_its_replay)
 {
     M_Setup("continued");
     M_StartGame(5000000);
-    g_GameManager.stats.continues_used = 1;
+    SESSION session = *g_Session;
+    session.stats.continues_used = 1;
+    Session_Restore(&session);
     M_Begin(SCENE_SCORE_ENTRY);
     M_Run(30);
     M_Press((BUTTONS_SAMPLE) { .menu = true });
@@ -390,8 +402,8 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
 {
     M_Setup("replay");
     M_StartGame(5000000);
-    g_GameManager.run.stage = 1;
-    g_GameManager.player.lives = 5;
+    Session_SetStage(1);
+    Session_SetLives(5);
     CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
     Saves_SetDate("12/24/26");
     M_Begin(SCENE_SCORE_ENTRY);
@@ -424,12 +436,12 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     CHECK_EQ_STR(slot->summary.date, "12/24/26");
     CHECK_EQ_INT(slot->summary.shot, 2);
     CHECK_EQ_INT(slot->summary.score, 5000000);
-    g_GameManager.player.lives = 0;
-    g_GameManager.mode.in_replay = true;
+    Session_SetLives(0);
+    Session_SetReplay(true);
     CHECK(
         Result_Log(Replay_Register(REPLAY_PLAY, slot->path), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(g_GameManager.player.lives, 5);
-    CHECK_EQ_INT(g_GameManager.run.character, 1);
+    CHECK_EQ_INT(g_Session->player.lives, 5);
+    CHECK_EQ_INT(g_Session->run.character, 1);
     Replay_Discard();
     M_Teardown();
 }
@@ -697,7 +709,9 @@ TEST(base_tsa_keeps_the_clear_label_outside_a_ten_digit_score)
 {
     M_SetupText("clear_score_width", true);
     M_StartGame(1234567890);
-    g_GameManager.mode.game_cleared = true;
+    SESSION session = *g_Session;
+    session.run.game_cleared = true;
+    Session_Restore(&session);
     g_Strings[STRING_RESULT_CLEAR_LABEL] = "(Done)";
     M_Begin(SCENE_SCORE_ENTRY);
     M_Run(2);
