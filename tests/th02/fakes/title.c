@@ -13,11 +13,6 @@ TITLE_SAMPLE Title_GetSample(void)
     return (TITLE_SAMPLE) {};
 }
 
-void Title_Init(void)
-{
-    Fake_Called("Title_Init");
-}
-
 MENU_NAV *Title_GetNav(void)
 {
     static MENU_NAV nav;
@@ -27,14 +22,6 @@ MENU_NAV *Title_GetNav(void)
 void Title_ResetDisplay(void)
 {
     Fake_Called("Title_ResetDisplay");
-}
-
-RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets)
-{
-    Fake_Called("Title_Load");
-    return Fake_GetReturn("Title_Load", 0) != 0
-        ? FAIL("Title_Load fake failure")
-        : OK;
 }
 
 static RESULT M_Begin(const SCENE from)

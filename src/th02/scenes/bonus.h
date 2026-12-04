@@ -15,9 +15,6 @@ typedef enum {
     BONUS_EXTRA_TIME,
 } BONUS_LABEL;
 
-// Clears the bonus state, once at startup.
-void Bonus_Init(void);
-
 // Awards the stage-clear or Extra-clear bonus over gameplay and holds it
 // on screen for its release/press waits. A stage then wipes into the next
 // one and pops; Extra pops with the ending as the next stage.

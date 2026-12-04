@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/scene.h"
+#include "tests/th02/th02_init.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
 #include "tests/th02/th02_tram.h"
@@ -194,6 +195,11 @@ static void M_Init(FIXTURE *const f)
     g_Settings.lives = 2;
     Session_Init(&g_Program.run.session);
     TestSaves_Defaults(&g_Program.run.scores);
+    // Without files, the title and the music room clear and fail to load.
+    TestInit_Begin();
+    CHECK(!Result_Ignore(g_SceneTitle.init()));
+    CHECK(IS_OK(g_SceneOptions.init()));
+    CHECK(!Result_Ignore(g_SceneMusicRoom.init()));
     TITLE_ASSETS *const assets = &g_Program.assets.title;
     BFNT *const logo = &g_Program.assets.logo;
     *logo = (BFNT) { .width = 64, .height = 16, .count = 16 };
@@ -210,10 +216,13 @@ static void M_Init(FIXTURE *const f)
                         .data = Allocator_AllocZ(allocator, 160),
                         .storage_size = 160 };
     }
-    Title_Init();
-    Options_Init();
-    MusicRoom_Init();
     M_Switch(SCENE_LOGO, SCENE_NONE);
+}
+
+static void M_Free(FIXTURE *const f)
+{
+    TestInit_End();
+    Arena_Free(&f->arena);
 }
 
 // Gives the select its images.
@@ -249,7 +258,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
     CHECK_EQ_INT(M_Sample().menu.selection, 0);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(title_flashes_three_images_and_ends_on_the_menu_palette)
@@ -286,7 +295,7 @@ TEST(title_flashes_three_images_and_ends_on_the_menu_palette)
         CHECK_EQ_INT(g_Video->palette[i].green, 34);
         CHECK_EQ_INT(g_Video->palette[i].blue, 51);
     }
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
@@ -307,7 +316,7 @@ TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
     CHECK_EQ_INT(M_Step(0, false), M_STAY);
     CHECK_EQ_INT(M_Edge(0), SCENE_NONE);
     CHECK(!M_Sample().in_menu);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(logo_skip_resets_the_visible_page_for_title)
@@ -322,7 +331,7 @@ TEST(logo_skip_resets_the_visible_page_for_title)
     CHECK(!M_InLogo());
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(logo_palette_advances_before_the_next_wait)
@@ -336,7 +345,7 @@ TEST(logo_palette_advances_before_the_next_wait)
     CHECK_EQ_INT(g_Video->palette[1].red, 17);
     M_Step(0, false);
     CHECK_EQ_INT(g_Video->palette[1].red, 17);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(menu_requires_release_and_handles_up_then_down_independently)
@@ -362,7 +371,7 @@ TEST(menu_requires_release_and_handles_up_then_down_independently)
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_UP | GAME_KEY_DOWN), M_STAY);
     CHECK_EQ_INT(M_Sample().menu.selection, 2);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
@@ -396,7 +405,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     M_Edge(0);
     CHECK(M_Sample().menu.main_ready);
     CHECK_EQ_INT(g_Settings.difficulty, DIFFICULTY_HARD);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
@@ -429,7 +438,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     CHECK(M_Sample().menu.main_input);
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
     CHECK_EQ_INT(M_Edge(0), SCENE_NONE);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
@@ -473,7 +482,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(music_without_assets_fails_the_tick_through_the_program)
@@ -487,7 +496,7 @@ TEST(music_without_assets_fails_the_tick_through_the_program)
     }
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_NONE);
     CHECK_EQ_INT(g_Program.run.request, TITLE_MENU_MUSIC);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
@@ -501,7 +510,6 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
             CHECK_EQ_INT(
                 Saves_RecordClear(&g_Program.run.scores, shot, false, 0), shot);
         }
-        Title_Init();
         M_Switch(SCENE_LOGO, SCENE_NONE);
         M_Menu();
         if (extra != 0) {
@@ -543,7 +551,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         CHECK_EQ_STR(M_Audio(), "FadeSong");
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(m_Saves, 1);
-        Arena_Free(&f.arena);
+        M_Free(&f);
     }
 }
 
@@ -567,7 +575,7 @@ TEST(program_return_resets_the_display_for_the_title)
     CHECK_EQ_INT(g_Video->first_address, 0);
     CHECK_EQ_INT(g_Video->second_address, 0);
     CHECK_EQ_STR(M_Audio(), "StopSong");
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 // Idles at the menu until the demo starts and returns its number.
@@ -603,7 +611,7 @@ TEST(demo_return_browses_the_scores_before_the_title_keeping_the_counters)
     CHECK_EQ_STR(M_Audio(), "");
     M_Menu();
     CHECK_EQ_STR(M_Audio(), "ForceEffect");
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
@@ -620,7 +628,7 @@ TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
     g_Program.run.session.demo_num = 0;
     M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
@@ -645,7 +653,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
     CHECK_EQ_STR(M_Audio(), "");
     M_Menu();
     CHECK_EQ_STR(M_Audio(), "ForceEffect");
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(unreleased_keys_allow_the_idle_demo)
@@ -659,7 +667,7 @@ TEST(unreleased_keys_allow_the_idle_demo)
     CHECK_EQ_INT(M_Edge(GAME_KEY_Q), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Program.run.session.demo_num, 1);
     CHECK_EQ_INT(M_Sample().menu.idle_frame, 641);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(program_return_refreshes_unlock_from_exact_score_markers)
@@ -687,7 +695,7 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_ITEM);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(menu_clear_uses_live_console_state)
@@ -707,5 +715,5 @@ TEST(menu_clear_uses_live_console_state)
     CHECK_EQ_INT(TestTram_Attribute(0), 0xc1);
     CHECK_EQ_INT(TestTram_Attribute(1999), 0xc1);
     CHECK_EQ_INT(TestTram_Attribute(2000), 0x99);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }

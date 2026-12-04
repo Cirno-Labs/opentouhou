@@ -1,10 +1,20 @@
 #include "th02/program.h"
 
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/program.h"
+
+#include "shell/game/files.h"
 
 #include <string.h>
 
 PROGRAM_SHARED g_Program;
+
+VFS *fake_ProgramFiles;
+
+VFS *Shell_GetFiles(void)
+{
+    return fake_ProgramFiles;
+}
 
 static RESULT M_Init(void)
 {

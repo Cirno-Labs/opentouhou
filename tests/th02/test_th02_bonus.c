@@ -278,7 +278,7 @@ static void M_Init(TEST_SOUND *const sound)
 {
     TestPalette_Zero();
     TestVSync_Set(0, 0, 0);
-    Bonus_Init();
+    CHECK(IS_OK(g_SceneBonus.init()));
     Text_InitRam();
     Palette_Init();
     Score_Init();
@@ -351,7 +351,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK_EQ_INT(fake_Score.transferred, 17);
     TestSound_Check(&sound, -1);
     const SCORE awarded = *g_Score;
-    Bonus_Init();
+    CHECK(IS_OK(g_SceneBonus.init()));
     CHECK(memcmp(g_Score, &awarded, sizeof(awarded)) == 0);
     TestSound_Check(&sound, -1);
     TestSound_Free(&sound);

@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/scene.h"
+#include "tests/th02/th02_init.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
@@ -46,8 +47,15 @@ static void M_Init(
     g_Program.display.console.cursor_column = 31;
     g_Program.display.console.cursor_row = 7;
     *Title_GetNav() = (MENU_NAV) { .selection = row, .in_option = true };
-    Options_Init();
+    TestInit_Begin();
+    CHECK(IS_OK(g_SceneOptions.init()));
     CHECK(IS_OK(g_SceneOptions.begin(SCENE_TITLE)));
+}
+
+static void M_Free(FIXTURE *const f)
+{
+    TestInit_End();
+    Arena_Free(&f->arena);
 }
 
 // Runs one frame after a VSync; returns whether the options popped.
@@ -94,7 +102,7 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     CHECK_EQ_INT(m_Session->frame, before + 4);
     CHECK_EQ_INT(Title_GetNav()->idle_frame, 4);
     CHECK(!Options_GetSample().input);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(the_first_frame_waits_for_the_menu_frame)
@@ -105,7 +113,7 @@ TEST(the_first_frame_waits_for_the_menu_frame)
     CHECK(!Options_GetSample().ready);
     M_Frame(0);
     CHECK(Options_GetSample().ready);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(music_changes_restart_the_music_in_both_directions)
@@ -124,7 +132,7 @@ TEST(music_changes_restart_the_music_in_both_directions)
     CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_OFF);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 3);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 0);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(reset_restores_defaults_and_the_resident_reset_marker)
@@ -146,7 +154,7 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     CHECK_EQ_INT(m_Session->score, 1234);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 1);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(cancel_pops_after_the_frame_with_the_cursor_on_option)
@@ -159,7 +167,7 @@ TEST(cancel_pops_after_the_frame_with_the_cursor_on_option)
     CHECK(!Title_GetNav()->in_option && !Options_GetSample().ready);
     CHECK_EQ_INT(Title_GetNav()->selection, 3);
     CHECK_EQ_INT(m_Session->frame, before + 2);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
@@ -177,7 +185,7 @@ TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
     CHECK_EQ_INT(TestTram_Attribute(2000), 0x99);
     CHECK_EQ_INT(g_Video->pages[0][0], 9);
     CHECK(!f.console.cursor_visible && !f.console.system_line_visible);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(option_values_restore_the_source_width_and_select_page_zero)
@@ -208,7 +216,7 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
                                                          : 9);
         CHECK_EQ_INT(g_Video->pages[1][i], 3);
     }
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
@@ -225,7 +233,7 @@ TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 47), 0x3757);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 53), 0x3257);
     CHECK_EQ_INT(TestTram_Attribute(17 * 80 + 54), TRAM_WHITE);
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }
 
 TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
@@ -254,5 +262,5 @@ TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
         CHECK_EQ_INT(tram.cells[i].code, 0x99);
         CHECK_EQ_INT(tram.cells[i].attribute, 0x99);
     }
-    Arena_Free(&f.arena);
+    M_Free(&f);
 }

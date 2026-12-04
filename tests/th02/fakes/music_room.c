@@ -2,19 +2,6 @@
 
 #include "tests/th02/fakes/fake.h"
 
-void MusicRoom_Init(void)
-{
-    Fake_Called("MusicRoom_Init");
-}
-
-RESULT MusicRoom_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    MUSIC_ROOM_ASSETS *assets)
-{
-    Fake_Called("MusicRoom_Load");
-    return OK;
-}
-
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("MusicRoom_Begin");

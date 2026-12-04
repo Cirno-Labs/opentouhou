@@ -7,8 +7,6 @@
 #include "th02/menu.h"
 #include "th02/scene.h"
 
-#include "core/vfs.h"
-
 #define TITLE_FLASH_COUNT 3
 
 typedef struct {
@@ -45,9 +43,6 @@ typedef struct {
 // Returns the state that Program_GetView reports.
 TITLE_SAMPLE Title_GetSample(void);
 
-// Clears the title's state.
-void Title_Init(void);
-
 // Returns the cursor and idle counter that the main menu shares with the
 // options pushed over it.
 MENU_NAV *Title_GetNav(void);
@@ -55,10 +50,6 @@ MENU_NAV *Title_GetNav(void);
 // Resets the display and the VSync counters as OP begins; the score browse
 // calls it after a demo.
 void Title_ResetDisplay(void);
-
-// Loads the title into an allocator group that outlives every scene;
-// failure leaves cleanup to the group.
-RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets);
 
 // Runs OP: begin(from) starts the title sequence, or resumes the menu
 // from the score browse or the music room.

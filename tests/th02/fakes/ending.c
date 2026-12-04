@@ -5,21 +5,6 @@
 
 #include <string.h>
 
-void Ending_Init(void)
-{
-    Fake_Called("Ending_Init");
-}
-
-RESULT Ending_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    ENDING_ASSETS *out)
-{
-    Fake_Called("Ending_Load");
-    return Fake_GetReturn("Ending_Load", 0) != 0
-        ? FAIL("Ending_Load fake failure")
-        : OK;
-}
-
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("Ending_Begin");

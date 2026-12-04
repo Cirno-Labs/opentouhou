@@ -39,13 +39,5 @@ typedef struct {
     ENDING_TEXT_SCRIPT verdict[ENDING_STORY_COUNT];
 } ENDING_ASSETS;
 
-void Ending_Init(void);
-
-// Loads the ending into the allocator group, which must outlive every
-// scene; discard the group on failure.
-RESULT Ending_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    ENDING_ASSETS *out);
-
 // Runs the ending until it hands over to the score entry.
 extern const SCENE_STRATEGY g_SceneEnding;

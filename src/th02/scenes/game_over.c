@@ -85,14 +85,20 @@ static void M_Choices(void)
         m_GameOver.yes ? TRAM_WHITE : (TRAM_WHITE | TRAM_REVERSE));
 }
 
-void GameOver_Init(void)
+static void M_Clear(void)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));
 }
 
+static RESULT M_Init(void)
+{
+    M_Clear();
+    return OK;
+}
+
 static void M_Start(const SESSION *const session)
 {
-    GameOver_Init();
+    M_Clear();
     m_GameOver.session = session;
     m_GameOver.row = 21;
     m_GameOver.phase = GAME_OVER_COVER;
@@ -243,11 +249,12 @@ static void M_End(const SCENE next)
 {
     g_Program.run.game_over = false;
     if (next != SCENE_SCORE_ENTRY) {
-        GameOver_Init();
+        M_Clear();
     }
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
     .end = M_End,
