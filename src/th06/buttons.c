@@ -88,6 +88,11 @@ void Buttons_Latch(const BUTTONS_SAMPLE *const input)
     m_Input = *input;
 }
 
+void Buttons_SetSharedFocus(const bool shared)
+{
+    g_Buttons.shared_focus = shared;
+}
+
 void Buttons_ReadSharedFocus(void)
 {
     INPUT_BINDING shoot[M_MAX_BINDINGS];

@@ -118,7 +118,7 @@ static bool M_Ends(void)
         return false;
     }
     Gui_EndBombName();
-    g_Player.bomb.running = false;
+    Player_EndBomb();
     return true;
 }
 
@@ -136,7 +136,7 @@ static bool M_SetsBoxes(const int32_t every)
 
 static void M_Finish(void)
 {
-    g_Player.state.value = PLAYER_INVULNERABLE;
+    Player_BecomeInvulnerable();
     Timer_Tick(M_Timer());
 }
 
