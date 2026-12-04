@@ -268,7 +268,6 @@ if build_games
     executable(
       'th07native',
       'replay/th07/native_port.c',
-      'src/th07/play_time.c',
       implicit_include_directories: false,
       link_with: [
         th07_main_lib, th07_harness_lib, th07_lib, harness_native_lib, harness_lib,
@@ -439,7 +438,6 @@ if build_games
     executable(
       'th07record',
       'replay/th07/recorder.c',
-      'src/th07/play_time.c',
       implicit_include_directories: false,
       link_with: [bot_lib, th07_lib],
       dependencies: [core_dep, stg_dep, sdl3] + external_deps,
