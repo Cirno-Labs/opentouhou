@@ -4,8 +4,8 @@
 
 #include "th03/assets/fonts.h"
 #include "th03/assets/sprites.h"
+#include "th03/cutscene.h"
 #include "th03/input.h"
-#include "th03/screens/cutscene.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 

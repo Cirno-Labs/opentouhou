@@ -3,8 +3,8 @@
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
 #include "th03/gauge.h"
+#include "th03/results.h"
 #include "th03/score.h"
-#include "th03/screens/results.h"
 
 #include "core/base/arena.h"
 
