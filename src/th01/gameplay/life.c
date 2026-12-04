@@ -23,6 +23,7 @@
 #include "th01/vsync_irq.h"
 
 typedef enum {
+    GP_LIFE_STAGE,
     GP_LIFE_BEGIN,
     GP_LIFE_BOSS_BEGIN,
     GP_LIFE_WAIT_SHOT,
@@ -155,7 +156,7 @@ static void M_BeginNextStage(void)
         Video_SelectDrawingPage(1);
         StageObjects_PutAllBackgrounds();
         Video_SelectDrawingPage(0);
-        GameplayStage_Begin();
+        GameplayLife_BeginStage();
     }
 }
 
@@ -204,15 +205,22 @@ static bool M_Exit(void)
     return true;
 }
 
+void GameplayLife_BeginStage(void)
+{
+    GameplayStage_Begin();
+    m_LifePhase = GP_LIFE_STAGE;
+}
+
 void GameplayLife_Begin(void)
 {
-    g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = GP_LIFE_BEGIN;
 }
 
 bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_LifePhase) {
+    case GP_LIFE_STAGE:
+        return GameplayStage_Step(raw, host_tick);
     case GP_LIFE_BEGIN:
         M_LifeBegin(raw, host_tick);
         return true;

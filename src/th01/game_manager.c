@@ -23,22 +23,9 @@
 GAME_MANAGER g_GameManager;
 const GAMEPLAY_ASSETS *g_GameplayAssets;
 
-// Runs one step of the sequence and returns whether the tick goes on.
-static bool M_StepSequence(
-    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
-{
-    switch (g_GameManager.sequence) {
-    case GAMEPLAY_SEQUENCE_STAGE:
-        return GameplayStage_Step(raw, host_tick);
-    case GAMEPLAY_SEQUENCE_LIFE:
-        return GameplayLife_Step(raw, host_tick);
-    }
-    return false;
-}
-
 static void M_Run(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    while (M_StepSequence(raw, host_tick)) {}
+    while (GameplayLife_Step(raw, host_tick)) {}
 }
 
 const PTN *GameManager_StageSprites(void)
@@ -112,7 +99,7 @@ void GameManager_Init(
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Stage_Leave();
     g_GameManager.wait_for_shot = true;
-    GameplayStage_Begin();
+    GameplayLife_BeginStage();
     StageObjects_Prepare(allocator);
     Hud_Init(allocator);
     HudHp_Init(allocator);
@@ -126,7 +113,7 @@ void GameManager_Reset(void)
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Stage_Leave();
     g_GameManager.wait_for_shot = true;
-    GameplayStage_Begin();
+    GameplayLife_BeginStage();
     Palette_Init(&g_Palette);
     memset(&g_StagePalette, 0, sizeof(g_StagePalette));
     Boss_Init();
