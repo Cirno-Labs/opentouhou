@@ -98,9 +98,10 @@ checks:
 - `replay::dosbox` checks a PC-98 port against its original on the
   dosbox backend, and `replay::live-dosbox` does it for a person's play.
 - `replay::dosbox-cases` captures one case per script of a directory on
-  the original; `replay::check` then replays them all on the native
-  backend. Both walk subdirectories, and the scripts live next to their
-  cases in the cases repository, so both take its game directory:
+  the original, and recaptures each case there that has no script from
+  the inputs it carries; `replay::check` then replays them all on the
+  native backend. Both walk subdirectories, so both take the cases
+  repository's game directory:
 
   ```
   just replay::dosbox-cases th01 DATA CASES/th01 CASES/th01
