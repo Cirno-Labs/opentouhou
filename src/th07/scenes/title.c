@@ -1855,6 +1855,12 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
+static RESULT M_BeginReplays(const SCENE from)
+{
+    Scene_Request(SCENE_TITLE);
+    return OK;
+}
+
 static void M_End(const SCENE to)
 {
     M_MENU *const menu = &m_Menu;
@@ -1893,4 +1899,8 @@ const SCENE_STRATEGY g_SceneTitle = {
     .end = M_End,
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
+};
+
+const SCENE_STRATEGY g_SceneTitleReplays = {
+    .begin = M_BeginReplays,
 };

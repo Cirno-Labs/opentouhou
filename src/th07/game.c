@@ -25,7 +25,7 @@ RESULT Game_Init(void)
 
 CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
 {
-    if (Scene_Get() != SCENE_BOOT) {
+    if (Scene_Get() != SCENE_NONE) {
         return CHAIN_RUN_CONTINUE;
     }
     Buttons_Latch(input);

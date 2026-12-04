@@ -110,6 +110,8 @@ typedef struct {
     bool register_next_stage;
     int32_t remove_count;
     bool remove_next_stage;
+    // GameManager_Register returns what this returns, when set.
+    RESULT (*on_register)(void);
 } FAKE_GAME_MANAGER;
 
 typedef struct {

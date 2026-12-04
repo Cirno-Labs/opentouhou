@@ -11,22 +11,24 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 
-// Holds the strategy that a scene runs, and the scene that this request
-// enters as, or SCENE_BOOT for itself.
+// Bounds the switches of one calc: a one-shot, the scene it requests, and
+// the scene that one requests as it begins.
+#define M_HOPS 3
+
+// Holds a scene's strategy.
 typedef struct {
     const SCENE_STRATEGY *strategy;
-    SCENE runs_as;
 } M_SCENE;
 
 static const M_SCENE m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = { &g_SceneTitle, SCENE_BOOT },
-    [SCENE_TITLE_REPLAYS] = { &g_SceneTitleReplays, SCENE_TITLE },
-    [SCENE_GAMEPLAY] = { &g_SceneGameplay, SCENE_BOOT },
-    [SCENE_NEXT_STAGE] = { &g_SceneGameplay, SCENE_GAMEPLAY },
-    [SCENE_SCORE_BROWSE] = { &g_SceneScoreBrowse, SCENE_BOOT },
-    [SCENE_SCORE_ENTRY] = { &g_SceneScoreEntry, SCENE_BOOT },
-    [SCENE_MUSIC_ROOM] = { &g_SceneMusicRoom, SCENE_BOOT },
-    [SCENE_ENDING] = { &g_SceneEnding, SCENE_BOOT },
+    [SCENE_TITLE] = { &g_SceneTitle },
+    [SCENE_TITLE_REPLAYS] = { &g_SceneTitleReplays },
+    [SCENE_GAMEPLAY] = { &g_SceneGameplay },
+    [SCENE_NEXT_STAGE] = { &g_SceneGameplayAgain },
+    [SCENE_SCORE_BROWSE] = { &g_SceneScoreBrowse },
+    [SCENE_SCORE_ENTRY] = { &g_SceneScoreEntry },
+    [SCENE_MUSIC_ROOM] = { &g_SceneMusicRoom },
+    [SCENE_ENDING] = { &g_SceneEnding },
 };
 
 // Holds one request that App::OnUpdate takes from a scene; it ignores the
@@ -43,16 +45,16 @@ typedef struct {
 } M_EDGE;
 
 static const M_EDGE m_Edges[] = {
-    { SCENE_BOOT, SCENE_TITLE, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_TITLE_REPLAYS, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_GAMEPLAY, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_NEXT_STAGE, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_SCORE_BROWSE, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_SCORE_ENTRY, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_MUSIC_ROOM, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_ENDING, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_QUIT, M_KEEP_REPLAY },
-    { SCENE_BOOT, SCENE_RESET, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_TITLE, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_TITLE_REPLAYS, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_GAMEPLAY, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_NEXT_STAGE, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_SCORE_BROWSE, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_SCORE_ENTRY, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_MUSIC_ROOM, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_ENDING, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_QUIT, M_KEEP_REPLAY },
+    { SCENE_NONE, SCENE_RESET, M_KEEP_REPLAY },
     { SCENE_TITLE, SCENE_GAMEPLAY, M_KEEP_REPLAY },
     { SCENE_TITLE, SCENE_SCORE_BROWSE, M_KEEP_REPLAY },
     { SCENE_TITLE, SCENE_MUSIC_ROOM, M_KEEP_REPLAY },
@@ -65,6 +67,8 @@ static const M_EDGE m_Edges[] = {
     { SCENE_GAMEPLAY, SCENE_TITLE, M_DISCARD_REPLAY },
     { SCENE_GAMEPLAY, SCENE_TITLE_REPLAYS, M_DISCARD_REPLAY },
     { SCENE_GAMEPLAY, SCENE_QUIT, M_KEEP_REPLAY },
+    { SCENE_NEXT_STAGE, SCENE_GAMEPLAY, M_KEEP_REPLAY },
+    { SCENE_TITLE_REPLAYS, SCENE_TITLE, M_KEEP_REPLAY },
     { SCENE_SCORE_BROWSE, SCENE_TITLE, M_KEEP_REPLAY },
     { SCENE_SCORE_BROWSE, SCENE_QUIT, M_KEEP_REPLAY },
     { SCENE_SCORE_ENTRY, SCENE_TITLE, M_DISCARD_REPLAY },
@@ -150,11 +154,14 @@ static void M_End(M_RUNNING *const running)
         return;
     }
     running->running = false;
-    running->strategy->end(m_Requested);
+    if (running->strategy->end != nullptr) {
+        running->strategy->end(m_Requested);
+    }
 }
 
-// Takes the request to from the current scene, as App::OnUpdate does.
-static CHAIN_STATUS M_Switch(const SCENE to)
+// Takes the request to from the current scene, as App::OnUpdate does, and
+// begins it from the scene from.
+static CHAIN_STATUS M_Switch(const SCENE to, const SCENE from)
 {
     const M_EDGE *edge = nullptr;
     for (size_t i = 0; i < ARRAY_SIZE(m_Edges) && edge == nullptr; i++) {
@@ -163,6 +170,7 @@ static CHAIN_STATUS M_Switch(const SCENE to)
         }
     }
     if (edge == nullptr) {
+        m_Current = to;
         return CHAIN_CONTINUE;
     }
     const bool discards = edge->replay == M_DISCARD_REPLAY;
@@ -180,39 +188,35 @@ static CHAIN_STATUS M_Switch(const SCENE to)
     if (discards) {
         Replay_Discard();
     }
-    if (!IS_OK(M_Begin(&m_Scene, m_Scenes[to].strategy, m_Current))) {
+    if (!IS_OK(M_Begin(&m_Scene, m_Scenes[to].strategy, from))) {
         return CHAIN_QUIT;
     }
-    if (m_Requested == to && m_Scenes[to].runs_as != SCENE_BOOT) {
-        m_Requested = m_Scenes[to].runs_as;
-    }
+    m_Current = to;
     return CHAIN_CONTINUE;
 }
 
+// Switches to the scene requested, and again while a scene requests another
+// as it begins, up to M_HOPS times, so that a one-shot scene takes no frame.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     Buttons_Update(g_Input);
     if (m_Current == m_Requested) {
         return CHAIN_CONTINUE;
     }
-    const SCENE to = m_Requested;
-    CHAIN_STATUS status = M_Switch(to);
-    // A next stage that requests a scene as it begins goes there at once.
-    if (status == CHAIN_CONTINUE && to == SCENE_NEXT_STAGE
-        && m_Requested != SCENE_GAMEPLAY) {
-        status = M_Switch(m_Requested);
-    }
-    if (status != CHAIN_CONTINUE) {
-        return status;
+    const SCENE from = m_Current;
+    for (int32_t hop = 0; hop < M_HOPS && m_Current != m_Requested; hop++) {
+        const CHAIN_STATUS status = M_Switch(m_Requested, from);
+        if (status != CHAIN_CONTINUE) {
+            return status;
+        }
     }
     Buttons_Clear();
-    m_Current = m_Requested;
     return CHAIN_CONTINUE;
 }
 
 RESULT Scene_Register(void)
 {
-    m_Current = SCENE_BOOT;
+    m_Current = SCENE_NONE;
     m_Requested = SCENE_TITLE;
     m_Scene.running = false;
     m_Child.running = false;

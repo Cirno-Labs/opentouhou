@@ -38,3 +38,13 @@ const SCENE_STRATEGY g_SceneGameplay = {
     .end = M_End,
     .child = &g_ScenePause,
 };
+
+static RESULT M_BeginAgain(const SCENE from)
+{
+    Scene_Request(SCENE_GAMEPLAY);
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneGameplayAgain = {
+    .begin = M_BeginAgain,
+};

@@ -6,3 +6,6 @@
 // again as the next stage and starting it again on a retry, with
 // th07/scenes/pause as its child.
 extern const SCENE_STRATEGY g_SceneGameplay;
+
+// Begins gameplay again, as the next stage or as a retry.
+extern const SCENE_STRATEGY g_SceneGameplayAgain;

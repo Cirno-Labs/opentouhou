@@ -319,7 +319,7 @@ TEST(reset_starts_again_from_boot)
     M_Tick(&m_NoInput);
     Scene_Request(SCENE_RESET);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_BOOT);
+    CHECK_EQ_INT(Scene_Get(), SCENE_NONE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
@@ -383,6 +383,26 @@ TEST(next_stage_reregisters_the_game)
     CHECK(fake_GameManager.remove_next_stage);
     CHECK(fake_GameManager.register_next_stage);
     CHECK(m_RecordingAtRegister);
+    M_Teardown();
+}
+
+static RESULT M_RequestTitle(void)
+{
+    Scene_Request(SCENE_TITLE);
+    return M_Register();
+}
+
+TEST(the_next_stage_begins_gameplay_in_one_calc_and_drops_its_request)
+{
+    M_StartGameplay("next_stage_drop", 2);
+    fake_GameManager.on_register = M_RequestTitle;
+    Scene_Request(SCENE_NEXT_STAGE);
+    M_Tick(&m_NoInput);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(fake_GameManager.register_count, 2);
+    M_Tick(&m_NoInput);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
     M_Teardown();
 }
 
