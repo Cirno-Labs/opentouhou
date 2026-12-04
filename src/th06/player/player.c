@@ -12,7 +12,6 @@
 #include "th06/item.h"
 #include "th06/player/shot_type.h"
 #include "th06/playfield.h"
-#include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 
@@ -386,7 +385,6 @@ static void M_UpdateDying(void)
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (g_Session->player.lives <= 0) {
         g_GameManager.mode.in_continue_menu = true;
-        Scene_Push(SCENE_GAME_OVER);
         return;
     }
     Session_LoseLife();

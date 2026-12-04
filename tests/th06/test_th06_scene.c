@@ -10,6 +10,7 @@
 #include "th06/game_manager.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 
@@ -181,6 +182,48 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
     CHECK(fake_GameManager.remove_next_stage);
     CHECK(fake_GameManager.register_next_stage);
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    M_Teardown();
+}
+
+// Stops the calc while the continue menu is open, as th06/game_manager does.
+static CHAIN_STATUS M_FreezeForMenu(void *const arg)
+{
+    return g_GameManager.mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
+}
+
+TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
+{
+    M_Setup("death_clear");
+    M_Tick(&m_NoInput);
+    Scene_Request(SCENE_GAMEPLAY);
+    M_Tick(&m_NoInput);
+    CHAIN_ELEM freeze;
+    Chain_InitElem(&freeze, M_FreezeForMenu, nullptr);
+    CHECK(Result_Log(Chain_AddCalc(&freeze, 4), LOG_LEVEL_ERROR));
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
+    Session_SetPower(0);
+    SESSION session = *g_Session;
+    session.player.graze = 0;
+    session.player.point_items = 1;
+    session.run.start_lives = 2;
+    Session_Restore(&session);
+    const uint32_t score = g_Session->score.value;
+    const int32_t menus = M_CountCalcs(1);
+    const int32_t bonuses = M_CountCalcs(11);
+    // The player sets the flag on its last death, then the gui clears the
+    // stage in the same calc.
+    g_GameManager.mode.in_continue_menu = true;
+    Scene_Push(SCENE_BONUS);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK_EQ_INT(M_CountCalcs(1), menus + 1);
+    CHECK_EQ_INT(M_CountCalcs(11), bonuses + 1);
+    CHECK_EQ_INT(g_Session->score.value, score);
+    Session_SetPractice(true);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK_EQ_INT(g_Session->score.value, score + 1000);
+    Chain_Remove(&freeze);
     M_Teardown();
 }
 

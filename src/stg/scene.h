@@ -55,7 +55,7 @@ typedef struct {
     size_t transition_count;
     // The scene the first calc enters.
     SCENE first;
-    // th06/th07: Buttons_Update.
+    // th06/th07: Buttons_Update, then the continue menu after a death.
     void (*begin_calc)(void);
     // th06/th07: Buttons_Clear.
     void (*end_switch)(void);

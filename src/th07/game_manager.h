@@ -17,7 +17,7 @@ typedef struct {
 
     struct {
         uint8_t paused; // 0, 1 while the pause menu opens, 2 while it is open
-        bool in_continue_menu;
+        bool in_continue_menu; // open, or opens at the start of the next calc
         bool playing; // neither menu is open
         bool retry; // a stage ends or begins as a retry of the game
         int32_t demo_frames;

@@ -485,6 +485,46 @@ TEST(game_result_discards_the_replay_on_quit)
     M_Teardown();
 }
 
+// Stops the calc while the continue menu is open, as th07/game_manager does.
+static CHAIN_STATUS M_FreezeForMenu(void *const arg)
+{
+    return g_GameManager.mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
+}
+
+TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
+{
+    M_StartGameplay("death_clear", 1);
+    CHAIN_ELEM freeze;
+    Chain_InitElem(&freeze, M_FreezeForMenu, nullptr);
+    CHECK(Result_Log(Chain_AddCalc(&freeze, 2), LOG_LEVEL_ERROR));
+    Session_SetDifficulty(DIFFICULTY_NORMAL);
+    Session_SetMaxContinues(3);
+    SESSION session = *g_Session;
+    session.player.graze = 0;
+    session.player.point_items = 0;
+    session.cherry.max = session.cherry.offset;
+    session.run.start_lives = 2;
+    session.run.in_practice = false;
+    Session_Restore(&session);
+    const int32_t score = (int32_t)g_Session->score.value;
+    const int32_t menus = M_CalcCount(1);
+    const int32_t bonuses = M_CalcCount(12);
+    // The player sets the flag on its last death, then the gui clears the
+    // stage in the same calc.
+    g_GameManager.mode.in_continue_menu = true;
+    Scene_Push(SCENE_BONUS);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK_EQ_INT(M_CalcCount(1), menus + 1);
+    CHECK_EQ_INT(M_CalcCount(12), bonuses + 1);
+    CHECK_EQ_INT((int32_t)g_Session->score.value, score);
+    Session_SetPractice(true);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK_EQ_INT((int32_t)g_Session->score.value, score + 100000);
+    Chain_Remove(&freeze);
+    M_Teardown();
+}
+
 TEST(a_switch_clears_the_buttons)
 {
     M_Setup("buttons");

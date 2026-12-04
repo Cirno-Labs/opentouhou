@@ -1,6 +1,7 @@
 #include "th06/scene.h"
 
 #include "th06/buttons.h"
+#include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/scenes/bonus.h"
 #include "th06/scenes/ending.h"
@@ -73,9 +74,16 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_TITLE, SCENE_SELECT, SCENE_PUSH },
 };
 
+// Opens the continue menu at the start of the calc after a death sets the
+// flag, so that a stage clear in the frame of the death comes first and its
+// bonus is added once the menu closes. The push does nothing while the menu
+// is open.
 static void M_BeginCalc(void)
 {
     Buttons_Update(g_Input);
+    if (g_GameManager.mode.in_continue_menu) {
+        Scene_Push(SCENE_GAME_OVER);
+    }
 }
 
 const SCENE_FLOW g_SceneFlow = {

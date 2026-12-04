@@ -14,7 +14,6 @@
 #include "th07/player/shots.h"
 #include "th07/playfield.h"
 #include "th07/replay.h"
-#include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -738,7 +737,6 @@ static bool M_UpdateDying(void)
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (X87_Ftol(g_Session->player.lives) <= 0) {
         g_GameManager.mode.in_continue_menu = true;
-        Scene_Push(SCENE_GAME_OVER);
         return false;
     }
     Session_AddLives(-1);

@@ -1,5 +1,11 @@
 # th07 changelog
 
+## Unreleased
+
+- Fixed a stage clear on the frame of the last death, which lost its
+  bonus; the bonus is added as the continue menu closes, as in the
+  original.
+
 ## 1.0.1 (2026-11-29)
 
 - Added the web player, which plays the game in a browser.
