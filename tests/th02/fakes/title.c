@@ -18,6 +18,11 @@ void Title_Init(void)
     Fake_Called("Title_Init");
 }
 
+void Title_BeginProgram(void)
+{
+    Fake_Called("Title_BeginProgram");
+}
+
 RESULT Title_Load(
     VFS *files, TEXT_FONT *font, const ALLOCATOR *allocator,
     TITLE_ASSETS *assets)

@@ -13,6 +13,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
+#include "th02/scenes/scores.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
 #include "th02/settings.h"
@@ -32,6 +33,14 @@ typedef struct {
 } FIXTURE;
 
 static int m_Saves;
+static const SCENE_STRATEGY *m_Scene;
+
+// Begins scene, as the driver would switch to it from from.
+static void M_Switch(const SCENE scene, const SCENE from)
+{
+    m_Scene = scene == SCENE_SCORE_BROWSE ? &g_SceneScoreBrowse : &g_SceneTitle;
+    CHECK(IS_OK(m_Scene->begin(from)));
+}
 
 // Joins the fake's Audio_ calls, MusicOn queries left out.
 static const char *M_Audio(void)
@@ -67,16 +76,25 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
     Input_Latch(&sample);
 }
 
-// Runs one update without a VSync and returns the scene it requested.
+// Runs one update without a VSync and returns the scene it requested,
+// switching between the title and the score browse.
 static SCENE M_Step(const uint16_t keys, const bool skip_logo)
 {
     M_Sense(keys, skip_logo);
     const int requests = Fake_CallCount("Scene_Request");
-    g_SceneTitle.update();
+    m_Scene->update();
     m_Saves += g_Program.run.save_settings;
     g_Program.run.save_settings = false;
-    return Fake_CallCount("Scene_Request") != requests ? fake_Scene.last_request
-                                                       : M_STAY;
+    if (Fake_CallCount("Scene_Request") == requests) {
+        return M_STAY;
+    }
+    const SCENE request = fake_Scene.last_request;
+    if (request == SCENE_SCORE_BROWSE && m_Scene == &g_SceneTitle) {
+        M_Switch(SCENE_SCORE_BROWSE, SCENE_TITLE);
+    } else if (request == SCENE_TITLE && m_Scene == &g_SceneScoreBrowse) {
+        M_Switch(SCENE_TITLE, SCENE_SCORE_BROWSE);
+    }
+    return request;
 }
 
 // Runs one update after a VSync.
@@ -96,7 +114,8 @@ static void M_Menu(void)
 {
     for (size_t i = 0; i < 1000 && !M_Sample().in_menu; i++) {
         Wait_VSync();
-        CHECK_EQ_INT(M_Step(0, M_Sample().logo), M_STAY);
+        const SCENE request = M_Step(0, M_Sample().logo);
+        CHECK(request != SCENE_NONE && request != SCENE_GAMEPLAY);
     }
     CHECK(M_Sample().in_menu);
 }
@@ -141,7 +160,7 @@ static void M_Init(FIXTURE *const f)
                         .storage_size = 160 };
     }
     Title_Init();
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_NONE)));
+    M_Switch(SCENE_TITLE, SCENE_NONE);
 }
 
 // Gives the shot select its images, so a start runs through it.
@@ -334,7 +353,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
     const int32_t before = g_Program.run.session.frame;
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_SCORE_BROWSE);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_Program.run.session.frame, before);
     M_Step(0, false);
@@ -345,7 +364,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
         CHECK(!M_Sample().in_menu);
         CHECK_EQ_INT(g_Program.run.session.frame, before);
     }
-    CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), SCENE_TITLE);
     CHECK(M_Sample().in_menu);
     CHECK_EQ_INT(g_Program.run.session.frame, before + 1);
     CHECK(!M_Sample().menu.main_ready);
@@ -429,7 +448,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
                 Saves_RecordClear(&g_Program.run.scores, shot, false, 0), shot);
         }
         Title_Init();
-        CHECK(IS_OK(g_SceneTitle.begin(SCENE_NONE)));
+        M_Switch(SCENE_TITLE, SCENE_NONE);
         M_Menu();
         if (extra != 0) {
             M_Edge(GAME_KEY_DOWN);
@@ -483,7 +502,7 @@ TEST(program_return_skips_the_launcher_logo)
     Video_ShowPage(1);
     Video_AccessPage(1);
     Video_SetSplit(23, 15080, 8);
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
     CHECK(!M_Sample().logo);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
@@ -510,7 +529,7 @@ static int8_t M_IdleDemo(void)
     return 0;
 }
 
-TEST(demo_return_times_out_scores_before_title_without_resetting_counters)
+TEST(demo_return_browses_the_scores_before_the_title_keeping_the_counters)
 {
     FIXTURE f;
     M_Init(&f);
@@ -518,7 +537,7 @@ TEST(demo_return_times_out_scores_before_title_without_resetting_counters)
     TestVSync_Set(0, 0, 400);
     Palette_SetTone(0);
     Fake_Reset();
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_Palette->tone, 100);
     for (unsigned edge = 0; edge < 371; edge++) {
@@ -539,14 +558,14 @@ TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
     FIXTURE f;
     M_Init(&f);
     CHECK_EQ_INT(M_IdleDemo(), 1);
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 2);
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 3);
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
     g_Program.run.session.demo_num = 0;
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
     Arena_Free(&f.arena);
 }
@@ -559,7 +578,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
     M_Sense(GAME_KEY_CANCEL, false);
     TestVSync_Set(0, 0, 0);
     Fake_Reset();
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
     for (unsigned edge = 0; edge < 3; edge++) {
         M_Edge(GAME_KEY_CANCEL);
         CHECK(!M_Sample().in_menu);
@@ -606,7 +625,7 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Edge(0);
     M_Edge(GAME_KEY_UP);
     CHECK_EQ_INT(M_Sample().menu.selection, 0);
-    CHECK(IS_OK(g_SceneTitle.begin(SCENE_GAMEPLAY)));
+    M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);

@@ -277,7 +277,6 @@ static RESULT M_LoadScreen(
 
 typedef struct {
     TITLE_MENU_ACTION action;
-    uint16_t score_frames;
     uint8_t demo;
     bool wait_frame;
     bool quit;
@@ -381,7 +380,6 @@ static TITLE_MENU_EVENTS M_MenuSuspend(const TITLE_MENU_ACTION action)
     m_Menu.pending = action;
     return (TITLE_MENU_EVENTS) {
         .action = action,
-        .score_frames = action == TITLE_MENU_SCORES ? 2000 : 0,
         .demo = action == TITLE_MENU_DEMO ? m_Menu.demo : 0,
         .quit = m_Menu.quit,
     };
@@ -563,7 +561,6 @@ typedef enum {
     M_PHASE_SHOT_FADE_IN,
     M_PHASE_SHOTS,
     M_PHASE_SHOT_FADE_OUT,
-    M_PHASE_RETURN_SCORES,
 } M_PHASE;
 
 typedef struct {
@@ -625,30 +622,6 @@ static bool M_RunScreen(void)
 }
 
 static TITLE_MENU_EVENTS M_Resume(uint16_t keys);
-
-static TITLE_MENU_EVENTS M_Scores(const uint16_t keys)
-{
-    const SCORES_VIEW_EVENTS events = Scores_UpdateView(keys);
-    if (events.done) {
-        return M_Resume(0);
-    }
-    M_Delay(events.wait_frames);
-    return (TITLE_MENU_EVENTS) {};
-}
-
-static TITLE_MENU_EVENTS M_ReturnScores(const uint16_t keys)
-{
-    const SCORES_VIEW_EVENTS events = Scores_UpdateView(keys);
-    if (events.done) {
-        Video_ShowPage(0);
-        Video_AccessPage(0);
-        m_Opening.program.phase = M_PHASE_TITLE;
-        M_RunScreen();
-    } else {
-        M_Delay(events.wait_frames);
-    }
-    return (TITLE_MENU_EVENTS) {};
-}
 
 static TITLE_MENU_EVENTS M_Music(const uint16_t keys)
 {
@@ -717,12 +690,10 @@ static TITLE_MENU_EVENTS M_MenuEvents(
         M_Delay(start_events.wait_frames);
         return (TITLE_MENU_EVENTS) {};
     }
-    if (events.action == TITLE_MENU_SCORES && m_Opening.scores != nullptr) {
+    if (events.action == TITLE_MENU_SCORES) {
+        // The score browse runs as its own scene and begins this one again.
         m_Opening.program.phase = M_PHASE_SCORES;
-        Scores_BeginView(
-            m_Opening.scores, m_Opening.settings, &m_Opening.assets->scores,
-            events.score_frames);
-        return M_Scores(keys);
+        return events;
     } else if (
         events.action == TITLE_MENU_MUSIC
         && m_Opening.assets->music.background.view.pixels != nullptr) {
@@ -809,12 +780,6 @@ static TITLE_MENU_EVENTS M_Run(
     if (m_Opening.program.quit_pending) {
         m_Opening.program.phase = M_PHASE_DONE;
         return (TITLE_MENU_EVENTS) { .quit = true };
-    }
-    if (m_Opening.program.phase == M_PHASE_SCORES) {
-        return M_Scores(keys);
-    }
-    if (m_Opening.program.phase == M_PHASE_RETURN_SCORES) {
-        return M_ReturnScores(keys);
     }
     if (m_Opening.program.phase == M_PHASE_MUSIC) {
         return M_Music(keys);
@@ -920,19 +885,6 @@ static void M_BeginProgram(void)
     M_EnterTitle();
 }
 
-static void M_BeginDemoReturn(const uint16_t keys)
-{
-    M_BeginProgram();
-    if (m_Opening.scores != nullptr) {
-        Palette_SetTone(100);
-        Scores_BeginView(
-            m_Opening.scores, m_Opening.settings, &m_Opening.assets->scores,
-            350);
-        m_Opening.program.phase = M_PHASE_RETURN_SCORES;
-        M_ReturnScores(keys);
-    }
-}
-
 void Title_Init(void)
 {
     memset(&m_Opening, 0, sizeof(m_Opening));
@@ -979,6 +931,32 @@ static void M_Start(const TITLE_MENU_EVENTS *const events)
         session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
 
+void Title_BeginProgram(void)
+{
+    Palette_SetTone(0);
+    Text_ConsoleClear(&g_Program.display.console);
+    Draw_ClipReset();
+    g_Program.display.gaiji = g_Program.assets.title.gaiji;
+    M_BeginProgram();
+}
+
+// Acts on what the menu handed over.
+static void M_Handle(const TITLE_MENU_EVENTS *const menu)
+{
+    if (menu->quit) {
+        Scene_Request(SCENE_NONE);
+    } else if (menu->action == TITLE_MENU_SCORES) {
+        Scene_Request(SCENE_SCORE_BROWSE);
+    } else if (
+        menu->action == TITLE_MENU_START || menu->action == TITLE_MENU_EXTRA
+        || menu->action == TITLE_MENU_DEMO) {
+        M_Start(menu);
+    } else if (menu->action != TITLE_MENU_NONE) {
+        g_Program.run.request = menu->action;
+        Scene_Request(SCENE_NONE);
+    }
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     m_Edges = g_WaitVSync->edges;
@@ -987,16 +965,18 @@ static RESULT M_Begin(const SCENE from)
         M_BeginLogo(
             &g_Program.assets.title, &g_Program.run.session, &g_Settings,
             &g_Program.run.scores, &g_Program.display.console, 1);
-        return OK;
-    }
-    Palette_SetTone(0);
-    Text_ConsoleClear(&g_Program.display.console);
-    Draw_ClipReset();
-    g_Program.display.gaiji = g_Program.assets.title.gaiji;
-    if (g_Program.run.session.demo_num != 0) {
-        M_BeginDemoReturn(Input_Sense(g_Input));
+    } else if (
+        from == SCENE_SCORE_BROWSE
+        && m_Opening.program.phase == M_PHASE_SCORES) {
+        const TITLE_MENU_EVENTS menu = M_Resume(0);
+        M_Handle(&menu);
+    } else if (from == SCENE_SCORE_BROWSE) {
+        // After a demo, the browse began OP before it showed the scores.
+        Video_ShowPage(0);
+        Video_AccessPage(0);
+        M_RunScreen();
     } else {
-        M_BeginProgram();
+        Title_BeginProgram();
         M_Run(false, Input_Sense(g_Input), Input_HasLogoKey(g_Input));
     }
     return OK;
@@ -1008,16 +988,7 @@ static void M_Update(void)
     m_Edges = g_WaitVSync->edges;
     const TITLE_MENU_EVENTS menu =
         M_Run(edge, Input_Sense(g_Input), Input_HasLogoKey(g_Input));
-    if (menu.quit) {
-        Scene_Request(SCENE_NONE);
-    } else if (
-        menu.action == TITLE_MENU_START || menu.action == TITLE_MENU_EXTRA
-        || menu.action == TITLE_MENU_DEMO) {
-        M_Start(&menu);
-    } else if (menu.action != TITLE_MENU_NONE) {
-        g_Program.run.request = menu.action;
-        Scene_Request(SCENE_NONE);
-    }
+    M_Handle(&menu);
 }
 
 const SCENE_STRATEGY g_SceneTitle = {
