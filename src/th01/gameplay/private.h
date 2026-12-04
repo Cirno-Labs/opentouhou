@@ -71,6 +71,9 @@ void GameplayExit_Begin(void);
 // Runs one step of the life exit and returns whether the tick goes on.
 bool GameplayExit_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
 
+// Enters the next stage, or fades out to re-execute for a boss stage.
+void GameplayEnd_BeginNextStage(void);
+
 // Records the ending and the high score and enters the wait before it.
 void GameplayEnd_BeginVictory(void);
 

@@ -39,14 +39,6 @@ void GameManager_Draw(
     const char *text, int32_t left, int32_t top, uint8_t color,
     GAME_TEXT_WEIGHT weight, bool clear);
 
-// The scenes pushed over gameplay hand back with one of these as they pop.
-
-// Goes on with the life after the orb, as the pause menu closes.
-void GameManager_Resume(void);
-
-// Goes on to the next stage, or re-executes for a boss stage.
-void GameManager_EndBonus(void);
-
 // Fades out and restarts the run with a new credit.
 void GameManager_Continue(void);
 

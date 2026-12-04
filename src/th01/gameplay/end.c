@@ -62,7 +62,7 @@ static bool M_SwitchToEnding(void)
     return false;
 }
 
-void GameManager_EndBonus(void)
+void GameplayEnd_BeginNextStage(void)
 {
     if (g_Pellets->speed < 0) {
         Pellets_SetSpeed(0);
