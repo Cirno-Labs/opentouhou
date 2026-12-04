@@ -25,6 +25,7 @@
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
+#include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
 #include "th02/screens/scores.h"
@@ -72,8 +73,8 @@ static RESULT M_LoadAssets(VFS *const files)
 {
     MUST(Data_LoadDemos(files, g_Program.assets.demos));
     RESULT result = Title_Load(
-        files, &g_Program.display.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.title);
+        files, Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.title);
     if (IS_OK(result)) {
         const FONTS_GLYPH_LOADER font =
             Fonts_GetGlyphLoader(&g_Program.display.font);
@@ -84,6 +85,11 @@ static RESULT M_LoadAssets(VFS *const files)
             result = MusicRoom_Load(
                 files, &font, Arena_Allocator(&g_Program.assets.arena),
                 &g_Program.assets.music_room);
+        }
+        if (IS_OK(result)) {
+            result = Select_Load(
+                files, &font, Arena_Allocator(&g_Program.assets.arena),
+                &g_Program.assets.select);
         }
     }
     if (IS_OK(result)) {
@@ -365,6 +371,7 @@ static void M_Shutdown(void)
     memset(g_Program.assets.bomb_slack, 0, sizeof(g_Program.assets.bomb_slack));
     memset(&g_Program.assets.ending, 0, sizeof(g_Program.assets.ending));
     memset(&g_Program.assets.options, 0, sizeof(g_Program.assets.options));
+    memset(&g_Program.assets.select, 0, sizeof(g_Program.assets.select));
     memset(
         &g_Program.assets.music_room, 0, sizeof(g_Program.assets.music_room));
 }

@@ -12,7 +12,6 @@
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
-#include "core/base/hook.h"
 #include "core/base/utils.h"
 #include "pc98/zun/logo1.h"
 
@@ -536,9 +535,6 @@ typedef enum {
     M_PHASE_SCORES,
     M_PHASE_MUSIC,
     M_PHASE_START,
-    M_PHASE_SHOT_FADE_IN,
-    M_PHASE_SHOTS,
-    M_PHASE_SHOT_FADE_OUT,
 } M_PHASE;
 
 typedef struct {
@@ -555,11 +551,9 @@ typedef struct {
     SETTINGS *settings;
     TRAM_CONSOLE *console;
     const BFNT *logo;
-    const SHOT_SELECT_ASSETS *shots;
     const HIGH_SCORES *scores;
     uint8_t next_demo;
     uint8_t last_demo;
-    uint8_t clear_attribute;
     HIGH_SCORE_CLEARS clears;
     M_PROGRAM program;
 } M_OPENING;
@@ -599,54 +593,11 @@ static bool M_RunScreen(void)
     }
 }
 
-static void M_FadeWait(void)
-{
-    Wait_Edge(&m_Opening.program.wait);
-}
-
-static TITLE_MENU_EVENTS M_Shots(const uint16_t keys)
-{
-    while (true) {
-        const SHOT_SELECT_EVENTS events = ShotSelect_Update(keys);
-        if (events.wait == SHOT_SELECT_FRAME) {
-            M_Delay(1);
-            return (TITLE_MENU_EVENTS) {};
-        }
-        if (events.wait == SHOT_SELECT_FADE_OUT) {
-            ShotSelect_BeginFadeOut();
-            m_Opening.program.phase = M_PHASE_SHOT_FADE_OUT;
-            M_FadeWait();
-            return (TITLE_MENU_EVENTS) {};
-        }
-        if (events.wait == SHOT_SELECT_COMPLETE) {
-            m_Opening.program.phase = M_PHASE_SUSPENDED;
-            return (TITLE_MENU_EVENTS) { .action = m_Opening.session->stage
-                                                 == STAGE_EXTRA
-                                             ? TITLE_MENU_EXTRA
-                                             : TITLE_MENU_START };
-        }
-    }
-}
-
-static TITLE_MENU_EVENTS M_ShotFade(const uint16_t keys)
-{
-    if (!ShotSelect_FadeVSync()) {
-        M_FadeWait();
-        return (TITLE_MENU_EVENTS) {};
-    }
-    if (m_Opening.program.phase == M_PHASE_SHOT_FADE_OUT) {
-        return M_Shots(keys);
-    }
-    ShotSelect_BeginInput();
-    m_Opening.program.phase = M_PHASE_SHOTS;
-    return M_Shots(keys);
-}
-
 static TITLE_MENU_EVENTS M_MenuEvents(
     TITLE_MENU_EVENTS events, const uint16_t keys)
 {
-    if ((events.action == TITLE_MENU_START || events.action == TITLE_MENU_EXTRA)
-        && m_Opening.shots != nullptr) {
+    if (events.action == TITLE_MENU_START
+        || events.action == TITLE_MENU_EXTRA) {
         const SESSION_EVENTS start_events =
             Session_BeginStart(events.action == TITLE_MENU_EXTRA);
         Audio_ForceEffect(start_events.force_effect);
@@ -758,27 +709,10 @@ static TITLE_MENU_EVENTS M_Run(
         return (TITLE_MENU_EVENTS) { .quit = true };
     }
     if (m_Opening.program.phase == M_PHASE_START) {
-        Session_FinishStart(m_Opening.session, m_Opening.settings);
-        g_Program.run.save_settings = true;
-        if (m_Opening.console != nullptr) {
-            Text_ConsoleClear(m_Opening.console);
-        } else {
-            Text_Fill(' ', m_Opening.clear_attribute);
-        }
-        ShotSelect_Begin(
-            m_Opening.session, m_Opening.shots,
-            m_Opening.session->stage == STAGE_EXTRA ? m_Opening.clears.extra
-                                                    : m_Opening.clears.game);
-        m_Opening.program.phase = M_PHASE_SHOT_FADE_IN;
-        M_FadeWait();
+        // The select runs pushed over the title and starts the game.
+        m_Opening.program.phase = M_PHASE_SUSPENDED;
+        Scene_Push(SCENE_SELECT);
         return (TITLE_MENU_EVENTS) {};
-    }
-    if (m_Opening.program.phase == M_PHASE_SHOT_FADE_IN
-        || m_Opening.program.phase == M_PHASE_SHOT_FADE_OUT) {
-        return M_ShotFade(keys);
-    }
-    if (m_Opening.program.phase == M_PHASE_SHOTS) {
-        return M_Shots(keys);
     }
     if (m_Opening.program.phase == M_PHASE_TITLE) {
         if (!M_RunScreen()) {
@@ -795,15 +729,13 @@ static TITLE_MENU_EVENTS M_Run(
 }
 
 static RESULT M_LoadAll(
-    VFS *const files, TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
     MUST(Sprites_LoadLogo(files, allocator, &assets->logo));
     MUST(Sprites_LoadGaiji(files, VFS_STREAM, &assets->gaiji));
     MUST(M_LoadScreen(files, allocator, assets));
-    const FONTS_GLYPH_LOADER view = Fonts_GetGlyphLoader(font);
     MUST(Scores_LoadView(files, allocator, &assets->scores));
-    MUST(ShotSelect_Load(files, &view, allocator, &assets->shots));
     return OK;
 }
 
@@ -827,17 +759,12 @@ static void M_BeginLogo(
     M_ScreenInit();
     Session_CancelStart();
     M_MenuInit();
-    ShotSelect_Init();
     Scores_InitView();
     m_Opening.assets = assets;
     m_Opening.session = session;
     m_Opening.settings = settings;
     m_Opening.console = console;
     m_Opening.logo = &assets->logo;
-    m_Opening.shots = assets->shots.background.view.pixels != nullptr
-        ? &assets->shots
-        : nullptr;
-    m_Opening.clear_attribute = console != nullptr ? console->attribute : 0xe1;
     m_Opening.next_demo = next_demo;
     m_Opening.scores = scores;
     Video_BeginLogo(&m_Opening.program.logo);
@@ -849,7 +776,6 @@ static void M_BeginProgram(void)
     memset(&m_Opening.program, 0, sizeof(m_Opening.program));
     Session_CancelStart();
     M_MenuInit();
-    ShotSelect_Init();
     Scores_InitView();
     m_Opening.next_demo = (uint8_t)(m_Opening.session->demo_num % 3 + 1);
     M_EnterTitle();
@@ -861,18 +787,17 @@ void Title_Init(void)
     M_ScreenInit();
     Session_CancelStart();
     M_MenuInit();
-    ShotSelect_Init();
     Scores_InitView();
 }
 
 RESULT Title_Load(
-    VFS *const files, TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
     memset(assets, 0, sizeof(*assets));
     TITLE_ASSETS staged;
     memset(&staged, 0, sizeof(staged));
-    MUST(M_LoadAll(files, font, allocator, &staged));
+    MUST(M_LoadAll(files, allocator, &staged));
     *assets = staged;
     assets->menu.glyphs = &assets->gaiji;
     return OK;
@@ -882,20 +807,14 @@ RESULT Title_Load(
 // whether this tick has one.
 static uint64_t m_Edges;
 
-// Starts the demo or the game that the menu chose, then MAIN or MAINE.
-static void M_Start(const TITLE_MENU_EVENTS *const events)
+// Starts the demo that the menu chose, then MAIN or MAINE.
+static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
 {
     SESSION *const session = &g_Program.run.session;
-    const bool demo = events->action == TITLE_MENU_DEMO;
-    if (demo) {
-        Session_BeginDemo(session, &g_Settings, events->demo);
-        Session_ConfigureDemo(session);
-        g_Program.run.save_settings = true;
-        m_Opening.last_demo = events->demo;
-    } else {
-        Audio_FadeSong(15);
-        Hook_Call(PROGRAM_EVENT_START, session);
-    }
+    Session_BeginDemo(session, &g_Settings, events->demo);
+    Session_ConfigureDemo(session);
+    g_Program.run.save_settings = true;
+    m_Opening.last_demo = events->demo;
     Scene_Request(
         session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
@@ -927,10 +846,8 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
         menu->action == TITLE_MENU_MUSIC
         && m_Opening.program.phase == M_PHASE_MUSIC) {
         Scene_Request(SCENE_MUSIC_ROOM);
-    } else if (
-        menu->action == TITLE_MENU_START || menu->action == TITLE_MENU_EXTRA
-        || menu->action == TITLE_MENU_DEMO) {
-        M_Start(menu);
+    } else if (menu->action == TITLE_MENU_DEMO) {
+        M_StartDemo(menu);
     } else if (menu->action != TITLE_MENU_NONE) {
         g_Program.run.request = menu->action;
         Scene_Request(SCENE_NONE);

@@ -11,6 +11,7 @@
 #include "th02/scenes/ending.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
+#include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -30,6 +31,7 @@ typedef struct {
     TITLE_ASSETS title;
     OPTIONS_ASSETS options;
     MUSIC_ROOM_ASSETS music_room;
+    SELECT_ASSETS select;
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
     ENDING_ASSETS ending;
