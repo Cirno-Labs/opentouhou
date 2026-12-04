@@ -88,6 +88,10 @@ checks:
   screenshots compares the two backends' frames. It needs msgothic.ttc
   in the Fonts folder of the Wine prefix as a real file, not a link
   into WSL's /mnt/c, which the original's 32-bit FreeType cannot open.
+  A native run draws with the built-in fonts alone, so that its
+  screenshots do not depend on the machine; `--system-fonts` lets it
+  open installed ones too, so that it draws MS Gothic as the original
+  does, and the recipe passes it.
 - `replay::rpy-cases` captures the original playing each `.rpy` file of
   a directory.
 - `replay::live` captures a person's play of the original.

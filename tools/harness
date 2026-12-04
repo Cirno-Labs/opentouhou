@@ -219,6 +219,8 @@ def replay(args: argparse.Namespace) -> int:
     argv = common_argv(args, "replay", args.out)
     if args.fast:
         argv.append("--fast")
+    if args.system_fonts:
+        argv.append("--system-fonts")
     if args.shots is not None:
         shots = args.shots
         if shots.startswith("@"):
@@ -429,6 +431,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     replay_parser.add_argument(
         "--against", type=Path, help="an earlier run's output directory"
+    )
+    replay_parser.add_argument(
+        "--system-fonts",
+        action="store_true",
+        help="a native run also opens the system's fonts, such as MS Gothic",
     )
     replay_parser.set_defaults(run=replay)
 
