@@ -8,6 +8,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -171,10 +172,10 @@ static void M_KillAll(void)
 static VEC3 M_RandomPos(VEC3 pos)
 {
     if (pos.x <= M_RANDOM_POS) {
-        pos.x = Random_F32InRange(g_GameManager.player_area.width);
+        pos.x = Random_F32InRange(g_Playfield->player_area.width);
     }
     if (pos.y <= M_RANDOM_POS) {
-        pos.y = Random_F32InRange(g_GameManager.player_area.height);
+        pos.y = Random_F32InRange(g_Playfield->player_area.height);
     }
     if (pos.z <= M_RANDOM_POS) {
         pos.z = Random_F32InRange(M_RANDOM_DEPTH);
@@ -724,8 +725,7 @@ static bool M_IsInPlayArea(const ENEMY *const enemy, const VEC3 pos)
 {
     const ANM_SPRITE *const sprite = enemy->vm.sprite_data;
     ASSERT(sprite != nullptr);
-    return GameManager_IsInPlayArea(
-        pos.x, pos.y, sprite->width, sprite->height);
+    return Playfield_IsInArea(pos.x, pos.y, sprite->width, sprite->height);
 }
 
 // Returns whether the enemy left the play area after it came on screen:
@@ -907,8 +907,8 @@ static void M_DrawAt(
 {
     vm->pos = Vec3_Add(pos, vm->pos_offset);
     vm->pos.z = z;
-    vm->pos.x = g_GameManager.play_area.x + vm->pos.x;
-    vm->pos.y = g_GameManager.play_area.y + vm->pos.y;
+    vm->pos.x = g_Playfield->area.x + vm->pos.x;
+    vm->pos.y = g_Playfield->area.y + vm->pos.y;
     Anm_Draw(vm, draw);
 }
 
@@ -1076,8 +1076,8 @@ static void M_DrawEnemy(ENEMY *const enemy, const ANM_DRAW *const draw)
     vm->pos.z = 0.29f;
     if ((enemy->trail.flags & ENEMY_TRAIL_HIDE_HEAD) == 0
         && !enemy->flags.hidden_by_bomb) {
-        vm->pos.x = g_GameManager.play_area.x + vm->pos.x;
-        vm->pos.y = g_GameManager.play_area.y + vm->pos.y;
+        vm->pos.x = g_Playfield->area.x + vm->pos.x;
+        vm->pos.y = g_Playfield->area.y + vm->pos.y;
         Anm_Draw(vm, draw);
     }
     M_DrawExtraSprite(enemy, &enemy->vms[1], -enemy->move.angle, draw);
@@ -1088,7 +1088,7 @@ static void M_DrawEnemy(ENEMY *const enemy, const ANM_DRAW *const draw)
 
 static void M_DrawLists(const int32_t first)
 {
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     for (int32_t i = first; i < first + 2; i++) {
         for (ENEMY *enemy = m_Enemies.draw_lists[i]; enemy != nullptr;
              enemy = enemy->next_drawn) {

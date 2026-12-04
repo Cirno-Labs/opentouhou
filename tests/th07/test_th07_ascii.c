@@ -9,6 +9,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -110,8 +111,9 @@ static RESULT M_Start(
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
+    Playfield_ResetArea();
+    Playfield_Update();
+    Playfield_SetViewport(true);
     g_Player.pos = (VEC3) { 1000.0f, 1000.0f, 0.0f };
     if (started != 0) {
         M_SetEntries(started);

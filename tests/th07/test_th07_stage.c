@@ -11,6 +11,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
@@ -148,7 +149,8 @@ static RESULT M_Setup(
     g_Settings.effects_quality = 2;
     GameTime_Resume();
     Session_SetStage(1);
-    g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 1 };
+    Playfield_Reset();
+    Playfield_Update();
     // Resets the effects, so no petal of an earlier test is drawn.
     MUST(Effect_Register());
     return Stage_Register();

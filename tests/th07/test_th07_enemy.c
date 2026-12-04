@@ -14,6 +14,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -136,7 +137,6 @@ static void M_SetUp(const char *const case_name)
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     Session_SetStage(1);
     Session_SetShotIndex(1);
     SESSION session = *g_Session;
@@ -148,8 +148,7 @@ static void M_SetUp(const char *const case_name)
     session = *g_Session;
     session.rank.max = 99;
     Session_Restore(&session);
-    g_GameManager.camera.viewport =
-        (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
+    Playfield_Update();
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.pos = (VEC3) { 192.0f, 400.0f, 0.0f };
     g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
@@ -1103,8 +1102,8 @@ TEST(strips_sit_at_the_fixed_play_area_corner)
 {
     M_SetUp("trail_strip_corner");
     ENEMY *const enemy = M_SpawnAt(100.0f, 100.0f);
-    g_GameManager.play_area.x = 40.0f;
-    g_GameManager.play_area.y = 20.0f;
+    fake_Playfield.area.x = 40.0f;
+    fake_Playfield.area.y = 20.0f;
     CHECK_EQ_INT(M_DrawStripOf4(enemy, 0), 4);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(1);
     CHECK(quad->vertices[0].position.x == 100.0f + 32.0f + 0.5f);

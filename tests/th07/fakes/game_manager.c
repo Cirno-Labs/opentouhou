@@ -4,7 +4,6 @@
 #include "th07/game_manager.h"
 
 #include "tests/th07/fakes/fake.h"
-#include "th07/anm.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 
@@ -14,17 +13,6 @@ FAKE_GAME_MANAGER fake_GameManager;
 void GameManager_Reset(GAME_MANAGER *const gm)
 {
     *gm = (GAME_MANAGER) {};
-}
-
-bool GameManager_IsInPlayArea(
-    const float x, const float y, const float width, const float height)
-{
-    return false;
-}
-
-ANM_DRAW GameManager_GetDrawContext(void)
-{
-    return (ANM_DRAW) {};
 }
 
 bool GameManager_IsExtraUnlocked(const int32_t shot)

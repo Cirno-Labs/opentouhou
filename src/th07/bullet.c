@@ -5,6 +5,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 
@@ -447,7 +448,7 @@ static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
 static void M_Bounce(BULLET *const bullet)
 {
     const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
-    if (GameManager_IsInPlayArea(
+    if (Playfield_IsInArea(
             bullet->pos.x, bullet->pos.y, sprite->width, sprite->height)) {
         return;
     }
@@ -504,7 +505,7 @@ static bool M_TestBounds(BULLET *const bullet)
         | BULLET_FLAG_TURN_TO | BULLET_FLAG_BOUNCE
         | BULLET_FLAG_BOUNCE_NO_BOTTOM;
     const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
-    if (GameManager_IsInPlayArea(
+    if (Playfield_IsInArea(
             bullet->pos.x, bullet->pos.y, sprite->width, sprite->height)) {
         bullet->out_of_bounds_frames = 0;
         return true;
@@ -766,9 +767,8 @@ static void M_DrawOrigin(
 {
     ANM_VM *const origin = &laser->origin;
     origin->pos = (VEC3) {
-        g_GameManager.play_area.x
-            + (cosine * laser->start_offset + laser->pos.x),
-        g_GameManager.play_area.y + (sine * laser->start_offset + laser->pos.y),
+        g_Playfield->area.x + (cosine * laser->start_offset + laser->pos.x),
+        g_Playfield->area.y + (sine * laser->start_offset + laser->pos.y),
         0.05f,
     };
     origin->color = (laser->beam.color & 0xffffffu) | 0xff000000u;
@@ -790,8 +790,8 @@ static void M_DrawLaser(LASER *const laser, const ANM_DRAW *const draw)
     const float length =
         (laser->end_offset - laser->start_offset) / 2.0f + laser->start_offset;
     laser->beam.pos = (VEC3) {
-        g_GameManager.play_area.x + (cosine * length + laser->pos.x),
-        g_GameManager.play_area.y + (sine * length + laser->pos.y),
+        g_Playfield->area.x + (cosine * length + laser->pos.x),
+        g_Playfield->area.y + (sine * length + laser->pos.y),
         0.05f,
     };
     Anm_Draw(&laser->beam, draw);
@@ -812,8 +812,8 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
         vm = &bullet->sprites.fading;
     }
     vm->pos = (VEC3) {
-        g_GameManager.play_area.x + bullet->pos.x,
-        g_GameManager.play_area.y + bullet->pos.y,
+        g_Playfield->area.x + bullet->pos.x,
+        g_Playfield->area.y + bullet->pos.y,
         0.05f,
     };
     vm->color = (vm->color & 0xff000000u) | 0xffffffu;
@@ -826,7 +826,7 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    const ANM_DRAW draw = GameManager_GetDrawContext();
+    const ANM_DRAW draw = Playfield_GetDraw();
     for (int32_t i = 0; i < LASER_COUNT; i++) {
         LASER *const laser = &m_Bullets.lasers[i];
         if (laser->active) {

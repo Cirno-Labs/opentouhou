@@ -3,11 +3,11 @@
 #include "th07/anm.h"
 #include "th07/bullet.h"
 #include "th07/effect.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -898,7 +898,7 @@ static void M_MoveKnife(const int32_t i)
         Anm_StartScriptAtOrigin(&knife->vms[0], M_KNIFE_HIT_SCRIPT);
         box->damage_dealt = M_KNIFE_SPENT;
     }
-    if (!GameManager_IsInPlayArea(knife->pos.x, knife->pos.y, 64.0f, 64.0f)) {
+    if (!Playfield_IsInArea(knife->pos.x, knife->pos.y, 64.0f, 64.0f)) {
         knife->state = M_PART_FREE;
     }
     Anm_Step(&knife->vms[0]);
@@ -1213,8 +1213,8 @@ static void M_Tint(void)
 static void M_Place(ANM_VM *const vm, const VEC3 pos)
 {
     vm->pos = pos;
-    vm->pos.x = g_GameManager.play_area.x + vm->pos.x;
-    vm->pos.y = g_GameManager.play_area.y + vm->pos.y;
+    vm->pos.x = g_Playfield->area.x + vm->pos.x;
+    vm->pos.y = g_Playfield->area.y + vm->pos.y;
     vm->pos.z = 0.0f;
 }
 
@@ -1408,8 +1408,8 @@ static void M_DrawSakuyaB(const ANM_DRAW *const draw)
         ANM_VM *const vm = &square->vms[0];
         M_Place(vm, vm->pos);
         Anm_Draw(vm, draw);
-        vm->pos.x -= g_GameManager.play_area.x;
-        vm->pos.y -= g_GameManager.play_area.y;
+        vm->pos.x -= g_Playfield->area.x;
+        vm->pos.y -= g_Playfield->area.y;
     }
 }
 

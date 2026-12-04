@@ -24,6 +24,7 @@ th07_lib = static_library(
   'player/player.c',
   'player/shot_type.c',
   'player/shots.c',
+  'playfield.c',
   'replay.c',
   'saves.c',
   'scene.c',

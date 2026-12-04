@@ -12,6 +12,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/playfield.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -202,8 +203,7 @@ static void M_Open(const char *const case_name, const int32_t stage)
     GuiSetup_Start(stage);
     CHECK(
         Result_Log(Anm_Load(M_TEXT_SLOT, "data/text.anm", 0), LOG_LEVEL_ERROR));
-    g_GameManager.camera.viewport =
-        (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
+    Playfield_Update();
     Ascii_Reset();
 }
 

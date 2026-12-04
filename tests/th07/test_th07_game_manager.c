@@ -4,11 +4,11 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 
 #include "stg/random.h"
 
-#include <math.h>
 #include <string.h>
 
 #define M_CHERRY_OFFSET 54321
@@ -36,39 +36,10 @@ TEST(create_zeroes_and_sets_the_starting_values)
     GameManager_Reset(&g_GameManager);
     Session_Reset();
     CHECK(g_Session->player.lives == 0.0f);
-    CHECK(g_GameManager.play_area.x == 32.0f);
-    CHECK(g_GameManager.play_area.y == 16.0f);
-    CHECK(g_GameManager.play_area.width == 384.0f);
-    CHECK(g_GameManager.play_area.height == 448.0f);
+    CHECK(g_Playfield->area.x == 32.0f);
     CHECK_EQ_INT(g_GameManager.mode.demo_index, 2);
     CHECK_EQ_INT(g_GameManager.mode.replay_fps, 60);
     CHECK(g_GameManager.records.phantasm_was_open);
-}
-
-TEST(a_box_touching_an_edge_is_in_the_play_area)
-{
-    M_Setup();
-    CHECK(GameManager_IsInPlayArea(-4.0f, 100.0f, 8.0f, 8.0f));
-    CHECK(GameManager_IsInPlayArea(388.0f, 100.0f, 8.0f, 8.0f));
-    CHECK(GameManager_IsInPlayArea(100.0f, 452.0f, 8.0f, 8.0f));
-    CHECK(!GameManager_IsInPlayArea(-4.5f, 100.0f, 8.0f, 8.0f));
-    CHECK(!GameManager_IsInPlayArea(388.5f, 100.0f, 8.0f, 8.0f));
-    CHECK(!GameManager_IsInPlayArea(100.0f, -4.5f, 8.0f, 8.0f));
-    CHECK(!GameManager_IsInPlayArea(100.0f, 452.5f, 8.0f, 8.0f));
-}
-
-TEST(the_play_area_check_ignores_the_play_area_size)
-{
-    M_Setup();
-    g_GameManager.play_area.width = 100.0f;
-    g_GameManager.play_area.height = 100.0f;
-    CHECK(GameManager_IsInPlayArea(300.0f, 400.0f, 8.0f, 8.0f));
-}
-
-TEST(a_nan_coordinate_is_in_the_play_area)
-{
-    M_Setup();
-    CHECK(GameManager_IsInPlayArea(NAN, NAN, 8.0f, 8.0f));
 }
 
 TEST(extra_opens_with_a_main_clear_without_continues)

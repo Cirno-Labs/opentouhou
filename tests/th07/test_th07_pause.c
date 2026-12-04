@@ -8,6 +8,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/playfield.h"
 #include "th07/scene.h"
 #include "th07/scenes/pause.h"
 #include "th07/session.h"
@@ -93,7 +94,7 @@ static void M_SetUpWith(const bool renderer)
     g_GameManager.mode.paused = 2;
     Session_SetStage(1);
     // The sprites sit at the origin, which a full-screen area keeps in view.
-    g_GameManager.play_area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
+    fake_Playfield.area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
 }
 
 static void M_Setup(void)

@@ -11,6 +11,7 @@
 #include "th07/gui.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -381,7 +382,7 @@ TEST(new_game_sets_the_starting_counts)
     CHECK_EQ_INT(g_Session->player.next_extend_items, 50);
     CHECK_EQ_INT(g_Session->rank.min, 10);
     CHECK_EQ_INT(g_Session->rank.max, 32);
-    CHECK(g_GameManager.player_area.width == 368.0f);
+    CHECK(g_Playfield->player_area.width == 368.0f);
 }
 
 TEST(extra_and_practice_set_their_lives)
@@ -661,15 +662,15 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
 {
     M_Setup();
     M_Start();
-    g_GameManager.play_area.x = 40.0f;
+    fake_Playfield.area.x = 40.0f;
     g_Buttons.word = 0x8;
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager.mode.paused, 1);
     CHECK_EQ_INT(fake_Scene.push_count, 1);
     CHECK(g_GameManager.mode.pause_requested);
-    CHECK(g_GameManager.play_area.x == 32.0f);
-    CHECK(g_GameManager.camera.viewport.x == 32.0f);
-    CHECK(g_GameManager.camera.viewport.max_z == 1.0f);
+    CHECK(g_Playfield->area.x == 32.0f);
+    CHECK(g_Playfield->viewport.x == 32.0f);
+    CHECK(g_Playfield->viewport.max_z == 1.0f);
     CHECK_EQ_STR(m_Events, "ZQ");
     CHECK_EQ_INT(fake_PlayTime.adds, 1);
     CHECK(!g_GameManager.mode.playing);
