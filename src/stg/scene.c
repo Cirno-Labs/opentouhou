@@ -8,8 +8,9 @@
 // the scene that one requests as it begins.
 #define M_HOPS 3
 
-// Bounds the stack: the bottom scene and one pushed over it.
-#define M_DEPTH 2
+// Bounds the stack: the bottom scene, one pushed over it and a menu over
+// that.
+#define M_DEPTH 3
 
 // Holds a scene on the stack and the elements that run it.
 typedef struct {
