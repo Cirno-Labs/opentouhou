@@ -30,6 +30,11 @@ th06_tests = {
       'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
     },
+    'th06/scenes/game_over': {
+      'part': 'th06_game_over',
+      'sources': ['../gfx_recorder.c'],
+      'deps': [test_deps],
+    },
     'th06/replay': {'deps': [test_deps]},
     'th06/replay_format': {'deps': [test_deps]},
     'th06/game_manager_chain': {'deps': [test_deps]},

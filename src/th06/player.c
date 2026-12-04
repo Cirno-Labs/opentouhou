@@ -1087,7 +1087,7 @@ static void M_UpdateDying(void)
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (g_GameManager.player.lives <= 0) {
         g_GameManager.mode.in_continue_menu = true;
-        Scene_Push(SCENE_PAUSE);
+        Scene_Push(SCENE_GAME_OVER);
         return;
     }
     g_GameManager.player.lives--;

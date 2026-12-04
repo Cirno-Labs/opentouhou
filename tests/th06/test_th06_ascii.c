@@ -231,7 +231,7 @@ TEST(draw_keeps_string_layout_and_popup_position_state)
     CHECK(g_GameManager.camera.viewport.width == 640.0f);
 }
 
-TEST(pause_scene_routes_replay_death_before_later_gameplay_callbacks)
+TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
 {
     M_Setup();
     M_Register();
@@ -242,7 +242,7 @@ TEST(pause_scene_routes_replay_death_before_later_gameplay_callbacks)
     CHECK(Result_Ignore(Scene_Register(&g_SceneFlow)));
     Scene_Request(SCENE_GAMEPLAY);
     Chain_RunCalc();
-    Scene_Push(SCENE_PAUSE);
+    Scene_Push(SCENE_GAME_OVER);
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
