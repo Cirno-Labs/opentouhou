@@ -111,6 +111,13 @@ typedef struct {
         int32_t spell_cards_captured;
         uint8_t continues_used;
     } stats;
+
+    // Mirrors the boss slots and the spell card of the enemies, for the
+    // modules that run below them.
+    struct {
+        bool boss; // a boss slot is set
+        bool spell_card; // a spell card runs, timed out or not
+    } fight;
 } SESSION;
 
 extern const SESSION *const g_Session;
@@ -261,3 +268,6 @@ void Session_SetDemo(bool in_demo);
 // the one before.
 void Session_SetStageCleared(bool cleared);
 void Session_MarkCleared(void);
+
+void Session_SetBoss(bool boss);
+void Session_SetSpellCard(bool spell_card);

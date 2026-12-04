@@ -371,9 +371,6 @@ void Enemy_KillAll(void);
 // Returns start plus the bonuses.
 int32_t Enemy_ClearForBonus(int32_t max_bonus, int32_t start);
 
-// Returns whether any boss slot is set.
-bool Enemy_IsBossActive(void);
-
 // Starts spell card index, worth bonus if captured, its bonus falling to
 // nothing over seconds.
 void Enemy_StartSpellCard(int32_t index, int32_t bonus, int32_t seconds);
@@ -393,5 +390,6 @@ void Enemy_FailSpellCard(void);
 // the bomb.
 void Enemy_BombSpellCard(void);
 
-// Makes enemy, or nullptr for none, the boss at index.
+// Makes enemy, or nullptr for none, the boss at index, and records in
+// the session whether any boss slot is set.
 void Enemy_AssignBoss(int32_t index, ENEMY *enemy);

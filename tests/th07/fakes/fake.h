@@ -123,7 +123,6 @@ typedef struct {
     int32_t clear_count;
     int32_t clear_max_bonus;
     int32_t clear_start;
-    bool boss_active;
     RESULT (*on_register)(void);
     void (*on_remove)(void);
 } FAKE_ENEMY;

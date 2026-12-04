@@ -83,6 +83,8 @@ static void M_Reset(void)
     memset(&m_Enemies, 0, sizeof(m_Enemies));
     memset(&m_Spare, 0, sizeof(m_Spare));
     memset(&m_Template, 0, sizeof(m_Template));
+    Session_SetBoss(false);
+    Session_SetSpellCard(false);
     ENEMY *const enemy = &m_Template;
     for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
         enemy->vms[i].script_index = -1;
@@ -289,7 +291,7 @@ static void M_Despawn(ENEMY *const enemy)
         Enemy_FadeOutOrbits(enemy);
     }
     if (enemy->flags.boss) {
-        m_Enemies.bosses[enemy->boss_index] = nullptr;
+        Enemy_AssignBoss(enemy->boss_index, nullptr);
     }
     Replay_MarkEvent(REPLAY_EVENT_ENEMY_GONE);
 }
@@ -1110,6 +1112,7 @@ static RESULT M_Added(void *const arg)
     m_Enemies.drops.counter = Random_U16InRange(3);
     m_Enemies.drops.index = Random_U16InRange(8);
     m_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+    Session_SetSpellCard(false);
     M_HideBossMarkers();
     return OK;
 }
@@ -1319,20 +1322,11 @@ int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
     return total;
 }
 
-bool Enemy_IsBossActive(void)
-{
-    for (int32_t i = 0; i < ENEMY_BOSS_COUNT; i++) {
-        if (m_Enemies.bosses[i] != nullptr) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void Enemy_StartSpellCard(
     const int32_t index, const int32_t bonus, const int32_t seconds)
 {
     m_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    Session_SetSpellCard(true);
     m_Enemies.spell_card.capturable = true;
     m_Enemies.spell_card.index = index;
     m_Enemies.spell_card.bonus = bonus;
@@ -1361,6 +1355,7 @@ void Enemy_AddGrazeBonus(const int32_t bonus)
 void Enemy_EndSpellCard(void)
 {
     m_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+    Session_SetSpellCard(false);
 }
 
 void Enemy_FailSpellCard(void)
@@ -1380,4 +1375,9 @@ void Enemy_BombSpellCard(void)
 void Enemy_AssignBoss(const int32_t index, ENEMY *const enemy)
 {
     m_Enemies.bosses[index] = enemy;
+    bool boss = false;
+    for (int32_t i = 0; i < ENEMY_BOSS_COUNT; i++) {
+        boss = boss || m_Enemies.bosses[i] != nullptr;
+    }
+    Session_SetBoss(boss);
 }

@@ -1,7 +1,6 @@
 #include "th07/replay.h"
 
 #include "th07/buttons.h"
-#include "th07/enemy.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -818,7 +817,7 @@ static CHAIN_STATUS M_Restart(void *const arg)
     if (Gui_IsMsgRunning() && Gui_IsMsgSkippable() && replay->frame % 3 != 2) {
         return CHAIN_RESTART;
     }
-    if (g_GameManager.mode.replay_speed == 2 && !Enemy_IsBossActive()
+    if (g_GameManager.mode.replay_speed == 2 && !g_Session->fight.boss
         && replay->frame % 5 != 4) {
         return CHAIN_RESTART;
     }

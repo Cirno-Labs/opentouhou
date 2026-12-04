@@ -3,6 +3,7 @@
 #include "th07/enemy.h"
 
 #include "tests/th07/fakes/fake.h"
+#include "th07/session.h"
 
 #include <string.h>
 
@@ -63,15 +64,11 @@ int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
     return 0;
 }
 
-bool Enemy_IsBossActive(void)
-{
-    return fake_Enemy.boss_active;
-}
-
 void Enemy_StartSpellCard(
     const int32_t index, const int32_t bonus, const int32_t seconds)
 {
     fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    Session_SetSpellCard(true);
     fake_Enemies.spell_card.capturable = true;
     fake_Enemies.spell_card.index = index;
     fake_Enemies.spell_card.bonus = bonus;
@@ -91,6 +88,7 @@ void Enemy_AddGrazeBonus(const int32_t bonus)
 void Enemy_EndSpellCard(void)
 {
     fake_Enemies.spell_card.state = ENEMY_SPELL_NONE;
+    Session_SetSpellCard(false);
 }
 
 void Enemy_FailSpellCard(void)
