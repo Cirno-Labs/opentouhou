@@ -58,6 +58,12 @@ static size_t M_Cdg(const char *const name)
         m_BadEye && Str_EqualIgnoreCase(name, "EYE4.CDG") ? 376 : 384;
     if (Str_StartsWith(name, "bb")) {
         height = 274;
+    } else if (Str_EqualIgnoreCase(name, "ST04.CDG")) {
+        width = 96;
+        height = 80;
+    } else if (Str_EqualIgnoreCase(name, "ST04BK.CDG")) {
+        width = 288;
+        height = 256;
     } else if (Str_StartsWith(name, "st03")) {
         width = height = 256;
     } else if (Str_StartsWith(name, "st")) {
@@ -83,6 +89,7 @@ static RESULT M_Open(
     READER *const out)
 {
     const char *const name = path + 5;
+    CHECK(!Str_EqualIgnoreCase(name, "ST04.BMT"));
     memset(m_Bytes, 0, sizeof(m_Bytes));
     size_t size;
     if (Str_EndsWith(name, ".bft") || Str_EndsWith(name, ".bmt")) {
@@ -157,7 +164,7 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
     Random_Seed(777);
     Random_Fill();
     const RANDOM_STATE random = *g_Random;
-    for (size_t variant = 0; variant < 6; variant++) {
+    for (size_t variant = 0; variant < 8; variant++) {
         m_Missing = variant == 1 //
             ? "DEMO4.REC"
             : variant == 2 //
@@ -166,7 +173,11 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
                     ? "ST03BK2.CDG"
                     : variant == 5 //
                         ? "ST03.STD"
-                        : nullptr;
+                        : variant == 6 //
+                            ? "ST04.CDG"
+                            : variant == 7 //
+                                ? "ST04BK.CDG"
+                                : nullptr;
         m_BadEye = variant == 3;
         GAMEPLAY_ASSETS assets;
         const RESULT result =
@@ -188,6 +199,10 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
             CHECK(
                 assets.stages[3].boss.backdrop.pixels
                 != assets.stages[3].boss.alternate_backdrop.pixels);
+            CHECK_EQ_INT(assets.stages[4].stars.width, 96);
+            CHECK_EQ_INT(assets.stages[4].stars.height, 80);
+            CHECK_EQ_INT(assets.stages[4].boss.backdrop.width, 288);
+            CHECK(assets.stages[4].boss.intro.bytes == nullptr);
             CHECK_EQ_INT(assets.demos[3].focus[0], 45);
         } else {
             CHECK(!Result_Ignore(result));

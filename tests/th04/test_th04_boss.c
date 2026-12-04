@@ -9,12 +9,15 @@
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/items.h"
+#include "th04/lasers.h"
+#include "th04/midboss.h"
 #include "th04/player.h"
 #include "th04/point_numbers.h"
 #include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
+#include "th04/stage.h"
 
 static BULLETS m_Bullets;
 
@@ -77,6 +80,65 @@ static size_t m_BackdropSize;
 static size_t m_MaskSize;
 static STAGE m_LoadStage;
 static bool m_AlternateShort;
+static size_t m_StageStops;
+static size_t m_MidbossClears;
+static size_t m_LaserUpdates;
+static size_t m_LaserDraws;
+static LASER_TEMPLATE m_LaserTemplate;
+static bool m_LaserHit;
+static uint16_t m_ZoomImage;
+static const PATTERN_BANK *m_ZoomBank;
+
+void Stage_Stop(void)
+{
+    m_StageStops++;
+}
+
+void Midboss_ClearStartFrame(void)
+{
+    m_MidbossClears++;
+}
+
+void Lasers_SetTemplate(const LASER_TEMPLATE *const value)
+{
+    m_LaserTemplate = *value;
+}
+
+void Lasers_Add(void)
+{
+    Audio_PlayEffect(5);
+}
+
+bool Lasers_Update(MATH16_VECTOR player)
+{
+    m_LaserUpdates++;
+    return m_LaserHit;
+}
+
+void Lasers_Draw(void)
+{
+    m_LaserDraws++;
+}
+
+void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color)
+{
+}
+
+void Draw_StageBoxFill(
+    int16_t left, int16_t top, int16_t right, int16_t bottom, uint8_t color)
+{
+    m_FillTop[m_Fills % 2] = top;
+    m_FillBottom[m_Fills++ % 2] = bottom;
+}
+
+void Draw_PackedZoomPattern(
+    const PATTERN_BANK *const bank, const uint16_t image, int16_t left,
+    int16_t top, const uint16_t zoom)
+{
+    CHECK_EQ_INT(zoom, 3);
+    m_ZoomBank = bank;
+    m_ZoomImage = image;
+}
 
 void Audio_PlayEffect(const int16_t id)
 {
@@ -337,6 +399,12 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     m_GatherWrites = 0;
     m_Trails = 0;
     m_FullBackgrounds = 0;
+    m_StageStops = 0;
+    m_MidbossClears = 0;
+    m_LaserUpdates = 0;
+    m_LaserDraws = 0;
+    m_LaserHit = false;
+    m_ZoomBank = nullptr;
     for (size_t i = 0; i < 256; i++) {
         m_Patterns[i] = (PATTERN_IMAGE) { &m_Bank, i };
     }
@@ -805,4 +873,150 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
     CHECK_EQ_INT(g_Palette->output, before.output);
     CHECK_EQ_INT(memory.size_errors, 0);
     Vfs_Destroy(files);
+}
+
+TEST(yuuka5_retains_setup_state_and_stops_scheduler_at_first_active_update)
+{
+    M_Begin(STAGE_FIVE, 3);
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    M_Tick();
+    CHECK_EQ_INT(m_StageStops, 0);
+    CHECK_EQ_INT(m_LaserUpdates, 0);
+    CHECK_EQ_INT(Boss_Activate(), BOSS_BACKGROUND_YUUKA5);
+    M_Tick();
+    CHECK_EQ_INT(m_StageStops, 1);
+    CHECK_EQ_INT(m_MidbossClears, 1);
+    CHECK_EQ_INT(m_LaserUpdates, 1);
+    CHECK_EQ_INT(m_Homing.x, 3072);
+    CHECK_EQ_INT(m_Homing.y, 1024);
+    for (size_t i = 0; i < 128; i++) {
+        M_Tick();
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), 1);
+    CHECK_EQ_INT(m_MaskColor, 15);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_YUUKA5);
+    CHECK_EQ_INT(m_StageStops, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.hp = 77;
+    fight.state.angle = 88;
+    fight.extra[15] = 99;
+    fight.yuuka5.cloud_accumulator = 123;
+    g_BossYuuka5.start_stage(&fight, 3);
+    CHECK_EQ_INT(fight.state.hp, 77);
+    CHECK_EQ_INT(fight.state.angle, 88);
+    CHECK_EQ_INT(fight.extra[0], 180);
+    CHECK_EQ_INT(fight.extra[15], 99);
+    CHECK_EQ_INT(fight.yuuka5.cloud_accumulator, 123);
+    CHECK_EQ_INT(fight.hit_radius.x, 416);
+    M_End();
+}
+
+TEST(yuuka5_movement_skips_hit_wrapper_and_moves_on_closing_frame)
+{
+    M_Begin(STAGE_FIVE, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 2;
+    fight.state.mode = 255;
+    fight.state.phase_frame = 64;
+    fight.state.current = (MATH16_VECTOR) { 3000, 1000 };
+    fight.state.velocity = (MATH16_VECTOR) { -17, 29 };
+    fight.yuuka5.move_state = 2;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossYuuka5.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.current.x, 2983);
+    CHECK_EQ_INT(fight.state.current.y, 1029);
+    CHECK_EQ_INT(fight.state.previous.x, 3000);
+    CHECK_EQ_INT(fight.yuuka5.move_state, 3);
+    CHECK_EQ_INT(fight.state.phase_frame, 1);
+    CHECK_EQ_INT(m_Hits, 0);
+    CHECK_EQ_INT(m_Bullets.template.origin.x, 3000);
+    CHECK_EQ_INT(m_Bullets.template.origin.y, 1256);
+    CHECK_EQ_INT(m_Homing.y, 1029);
+    M_End();
+}
+
+TEST(yuuka5_aim_fault_preserves_origin_before_attack_and_tail)
+{
+    M_Begin(STAGE_FIVE, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 11;
+    fight.state.mode = 1;
+    fight.state.phase_frame = 1;
+    fight.state.current = (MATH16_VECTOR) { 3072, -27904 };
+    m_Bullets.template.angle = 222;
+    m_Bullets.template.spawn_type = BULLET_PELLET;
+    BOSS_UPDATE out = {};
+    CHECK(!Result_Ignore(g_BossYuuka5.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Bullets.template.origin.y, -27648);
+    CHECK_EQ_INT(m_Bullets.template.angle, 222);
+    CHECK_EQ_INT(m_Bullets.template.spawn_type, BULLET_PELLET);
+    CHECK_EQ_INT(fight.state.phase_frame, 1);
+    CHECK_EQ_INT(m_Hits, 0);
+    CHECK_EQ_INT(m_LaserUpdates, 0);
+    M_End();
+}
+
+TEST(yuuka5_laser_creation_updates_and_merges_incoming_hit)
+{
+    M_Begin(STAGE_FIVE, 2);
+    BOSS_FIGHT fight = {};
+    g_BossYuuka5.start_stage(&fight, 2);
+    fight.state.phase = 13;
+    fight.state.phase_frame = 96;
+    fight.state.hp = 1234;
+    m_PlayerHit = true;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossYuuka5.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_LaserTemplate.origin.y, 1280);
+    CHECK_EQ_INT(m_LaserTemplate.maximum_radius, 168);
+    CHECK_EQ_INT(m_LaserTemplate.static_frames, 144);
+    CHECK_EQ_INT(m_LaserTemplate.line_frames, 32);
+    CHECK_EQ_INT(m_Sounds[5], 1);
+    CHECK_EQ_INT(m_LaserUpdates, 1);
+    CHECK_EQ_INT(m_MaxHp, 9000);
+    CHECK(m_PlayerHit);
+    m_PlayerHit = false;
+    m_LaserHit = true;
+    CHECK(Result_Ignore(g_BossYuuka5.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK(m_PlayerHit);
+    fight.state.phase = 254;
+    CHECK(Result_Ignore(g_BossYuuka5.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_LaserUpdates, 2);
+    M_End();
+}
+
+TEST(yuuka5_death_uses_bound_death_bank_and_partial_idle_keeps_damage)
+{
+    M_Begin(STAGE_FIVE, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 254;
+    fight.state.sprite = 4;
+    fight.state.current = (MATH16_VECTOR) { 3072, 1024 };
+    bool palette = false;
+    const PATTERN_BANK death = {
+        .width = 32,
+        .height = 32,
+        .count = 8,
+        .bytes = &m_Byte,
+    };
+    m_Patterns[4] = (PATTERN_IMAGE) { &death, 0 };
+    CHECK(Result_Ignore(
+        g_BossYuuka5.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK(m_ZoomBank == &death);
+    CHECK_EQ_INT(m_ZoomImage, 0);
+    CHECK_EQ_INT(m_LaserDraws, 1);
+    fight.state.phase = 2;
+    fight.state.damage = 7;
+    m_Patterns[130].bank = nullptr;
+    CHECK(!Result_Ignore(
+        g_BossYuuka5.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_Draws, 1);
+    CHECK_EQ_INT(fight.state.damage, 7);
+    CHECK_EQ_INT(m_LaserDraws, 1);
+    M_End();
 }

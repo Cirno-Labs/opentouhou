@@ -27,20 +27,27 @@ extern const BACKGROUND *const g_Background;
 // Uploads up to 100 tiles to both physical pages. Borrows stage/map data
 // until End or ReleaseStreams; decoded tiles may be freed after upload.
 // Selects the stage's draw callback. Clears stage state on failure. Begin
-// and End retain the mask color and carpet animation counters.
+// and End retain the mask color and carpet counters. Stage 5 Begin resets
+// star positions; End retains them. Borrows stage_sprites until End;
+// Stage 5 requires one 96x80 colors-only image.
 RESULT Background_Begin(
     STAGE stage, const STAGE_SCRIPT *script, const STAGE_MAP *map,
-    const TILE_IMAGES *tiles);
+    const TILE_IMAGES *tiles, const SPRITE_BANK *stage_sprites);
 void Background_End(void);
 
 // Clears retained stage-effect state once at fresh MAIN entry, before Begin.
 void Background_ResetStageEffects(void);
 
 // Runs the selected stage effect after Gather and before Bomb drawing.
+// Freezes stars during boss phases 1..253; scroll_active selects their origin.
 // Retains current-page pixels while changing the ring and dirty flags.
 // Reports missing table entries or tiles at use, retaining earlier writes.
 // Requires only End after failure.
-RESULT Background_DrawStage(uint16_t frame);
+RESULT Background_DrawStage(
+    uint16_t frame, uint8_t boss_phase, bool scroll_active);
+
+// Marks the stage effect before restoring dirty tiles, including frozen stars.
+void Background_InvalidateStage(void);
 
 // Drops stopped stage/map borrows while retaining the ring and tile bank.
 void Background_ReleaseStreams(void);

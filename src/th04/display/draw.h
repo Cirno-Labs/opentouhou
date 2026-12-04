@@ -19,6 +19,13 @@ void Draw_BoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
     uint8_t color);
 
+// Sorts signed endpoints, then clips with WORD origin subtraction and
+// signed differences to the inclusive playfield X32..415 and Y16..383.
+void Draw_StageBoxFill(
+    int16_t left, int16_t top, int16_t right, int16_t bottom, uint8_t color);
+void Draw_StageVerticalLine(
+    int16_t x, int16_t top, int16_t bottom, uint8_t color);
+
 // Fills inclusive rounded bounds with WORD midpoint and clip arithmetic.
 // Sorts endpoints and clamps radius to both half extents. Requires a
 // nonempty clip contained in the visible 640 by 400 screen.
@@ -111,6 +118,15 @@ void Draw_PackedTinyPattern(
 // across five planes. Retains raw colors outside alpha and hidden writes.
 void Draw_PackedLargePattern(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
+// Scales raw color planes through inclusive stage-clipped stamps, ignoring
+// alpha and skipping color zero. Requires image<count, nonnull bytes,
+// width 8..2040/multiple8 and height 1..255. Retains WORD source cursors,
+// positions and zoom-1 endpoints; zero zoom stamps reversed bounds.
+// Defines unowned source bytes as zero.
+void Draw_PackedZoomPattern(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint16_t zoom);
 
 // Paints one packed source plane in a color through the super kernel.
 // Requires image < count and plane 0..4. Rolls at row 400 when roll is set,

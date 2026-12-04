@@ -87,17 +87,13 @@ static const char *const m_IntroPaths[] = {
 };
 
 static const char *const m_BackdropPaths[] = {
-    "main/ST00BK.CDG",
-    "main/ST01BK.CDG",
-    "main/ST02BK.CDG",
-    "main/ST03BK.CDG",
+    "main/ST00BK.CDG", "main/ST01BK.CDG", "main/ST02BK.CDG",
+    "main/ST03BK.CDG", "main/ST04BK.CDG",
 };
 
 static const char *const m_MaskPaths[] = {
-    "main/ST00.BB",
-    "main/ST01.BB",
-    "main/ST02.BB",
-    "main/ST03.BB",
+    "main/ST00.BB", "main/ST01.BB", "main/ST02.BB",
+    "main/ST03.BB", "main/ST04.BB",
 };
 
 static const ITEM_KIND m_Drops[3][5] = {
@@ -111,21 +107,29 @@ static RESULT M_Load(
     BOSS_ASSETS *const out)
 {
     READER reader;
-    MUST(Vfs_Open(files, m_IntroPaths[stage], VFS_STREAM, &reader));
-    RESULT result = Sprites_LoadPatterns(&reader, allocator, 0, 0, &out->intro);
-    Reader_Close(&reader);
-    MUST(result);
+    RESULT result;
+    if (stage != STAGE_FIVE) {
+        MUST(Vfs_Open(files, m_IntroPaths[stage], VFS_STREAM, &reader));
+        result = Sprites_LoadPatterns(&reader, allocator, 0, 0, &out->intro);
+        Reader_Close(&reader);
+        MUST(result);
+    }
     MUST(Vfs_Open(files, m_BackdropPaths[stage], VFS_STREAM, &reader));
     result = Sprites_LoadCdg(&reader, allocator, &out->backdrop);
     Reader_Close(&reader);
     MUST(result);
-    const uint16_t backdrop_height = stage == STAGE_FOUR //
+    const uint16_t backdrop_width = stage == STAGE_FIVE //
+        ? 288
+        : stage == STAGE_FOUR //
+            ? 256
+            : 384;
+    const uint16_t backdrop_height = stage >= STAGE_FOUR //
         ? 256
         : stage == STAGE_ONE //
             ? 128
             : 112;
     FAIL_IF(
-        out->backdrop.width != (stage == STAGE_FOUR ? 256 : 384)
+        out->backdrop.width != backdrop_width
             || out->backdrop.height != backdrop_height
             || out->backdrop.count != 1 || out->backdrop.layout != CDG_COLORS,
         "Invalid boss backdrop geometry or layout");
@@ -267,13 +271,39 @@ static RESULT M_DrawBig(
     return OK;
 }
 
+static RESULT M_DrawYuuka5Background(BOSS_TILES *const tiles)
+{
+    const BOSS_STATE *const state = &m_Boss.fight.state;
+    if (state->phase == 0) {
+        *tiles =
+            state->phase_frame <= 2 ? BOSS_TILES_ALL : BOSS_TILES_INVALIDATE;
+    } else if (state->phase == 1) {
+        const uint8_t cel = (uint8_t)(state->phase_frame / 4);
+        if (cel < 8) {
+            Background_DrawAll();
+        } else {
+            g_BossYuuka5.fill_backdrop(0);
+            Draw_OpaqueSprite(m_Boss.backdrop, 0, 128, 128);
+        }
+        FAIL_IF(cel >= 16, "Yuuka 5 mask cursor outside owned bank");
+        Background_DrawMask(&m_Boss.assets->masks, cel);
+    } else if (state->phase < 254) {
+        Boss_DrawBackdrop(128, 128, 0);
+    } else {
+        *tiles = state->phase == 254 || state->phase_frame <= 2
+            ? BOSS_TILES_ALL
+            : BOSS_TILES_INVALIDATE;
+    }
+    return OK;
+}
+
 RESULT Boss_Load(
     VFS *const files, const STAGE stage, const ALLOCATOR *const allocator,
     BOSS_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(
-        stage < STAGE_ONE || stage > STAGE_FOUR, "Unsupported boss stage %d",
+        stage < STAGE_ONE || stage > STAGE_FIVE, "Unsupported boss stage %d",
         stage);
     const RESULT result = M_Load(files, stage, allocator, out);
     if (!IS_OK(result)) {
@@ -333,7 +363,7 @@ void Boss_StartStage(
     const BOSS_ASSETS *const assets, const uint8_t rank, const CHARACTER player)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage >= STAGE_ONE && assets->stage <= STAGE_FOUR);
+    ASSERT(assets->stage >= STAGE_ONE && assets->stage <= STAGE_FIVE);
     ASSERT(rank <= 3 && assets->backdrop.pixels != nullptr);
     ASSERT(player >= CHARACTER_REIMU && player < CHARACTER_COUNT);
     m_Boss.assets = assets;
@@ -345,6 +375,8 @@ void Boss_StartStage(
             ASSERT(assets->alternate_backdrop.pixels != nullptr);
             m_Boss.backdrop = &assets->alternate_backdrop;
         }
+    } else if (assets->stage == STAGE_FIVE) {
+        m_Boss.strategy = &g_BossYuuka5;
     } else {
         m_Boss.strategy = m_Strategies[assets->stage];
     }
@@ -355,9 +387,18 @@ BOSS_BACKGROUND Boss_Activate(void)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && m_Boss.strategy != nullptr);
     m_Boss.active = true;
+    if (m_Boss.assets->stage == STAGE_FIVE) {
+        return BOSS_BACKGROUND_YUUKA5;
+    }
     return m_Boss.assets->stage == STAGE_FOUR
         ? BOSS_BACKGROUND_OPPONENT
         : (BOSS_BACKGROUND)(m_Boss.assets->stage + BOSS_BACKGROUND_ORANGE);
+}
+
+uint8_t Boss_GetPhase(void)
+{
+    ASSERT(m_Boss.begun);
+    return m_Boss.fight.state.phase;
 }
 
 RESULT Boss_Update(
@@ -396,14 +437,16 @@ RESULT Boss_DrawBackground(
         return OK;
     }
     if (background < BOSS_BACKGROUND_ORANGE
-        || background > BOSS_BACKGROUND_OPPONENT || m_Boss.assets == nullptr) {
+        || background > BOSS_BACKGROUND_YUUKA5 || m_Boss.assets == nullptr) {
         m_Boss.failed = true;
         return FAIL("Unregistered boss background %d", background);
     }
-    const RESULT result = background == BOSS_BACKGROUND_OPPONENT
-        ? Boss_DrawOpponentBackground(&m_Boss.fight, tiles)
-        : m_Strategies[background - BOSS_BACKGROUND_ORANGE]->draw_background(
-              &m_Boss.fight, tiles);
+    const RESULT result = background == BOSS_BACKGROUND_YUUKA5 //
+        ? M_DrawYuuka5Background(tiles)
+        : background == BOSS_BACKGROUND_OPPONENT
+            ? Boss_DrawOpponentBackground(&m_Boss.fight, tiles)
+            : m_Strategies[background - BOSS_BACKGROUND_ORANGE]
+                  ->draw_background(&m_Boss.fight, tiles);
     m_Boss.failed = !IS_OK(result);
     return result;
 }
@@ -561,7 +604,7 @@ void Boss_SetBombingBackground(const BOSS_BACKGROUND background)
     ASSERT(m_Boss.begun && !m_Boss.failed);
     ASSERT(
         background >= BOSS_BACKGROUND_TILES_ALL
-        && background <= BOSS_BACKGROUND_OPPONENT);
+        && background <= BOSS_BACKGROUND_YUUKA5);
     m_Boss.view.bombing_background = background;
 }
 
@@ -624,13 +667,17 @@ RESULT Boss_DrawPattern(
 {
     PATTERN_IMAGE image = {};
     MUST(M_GetPattern(patterns, pattern, &image));
-    if (kind == BOSS_PATTERN_LARGE) {
+    if (kind == BOSS_PATTERN_LARGE || kind == BOSS_PATTERN_ZOOM) {
         FAIL_IF(
             image.bank->width < 8 || image.bank->width > 2040
                 || image.bank->width % 8 != 0 || image.bank->height == 0
                 || image.bank->height > 255,
-            "Boss pattern outside doubled geometry domain");
-        Draw_PackedLargePattern(image.bank, image.image, left, top);
+            "Boss pattern outside scaled geometry domain");
+        if (kind == BOSS_PATTERN_ZOOM) {
+            Draw_PackedZoomPattern(image.bank, image.image, left, top, 3);
+        } else {
+            Draw_PackedLargePattern(image.bank, image.image, left, top);
+        }
     } else {
         FAIL_IF(
             image.bank->width == 0 || image.bank->width % 8 != 0

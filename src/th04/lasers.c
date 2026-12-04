@@ -37,33 +37,15 @@ typedef struct {
     bool active;
 } LASERS;
 
-static const CLIP m_Clip = { 32, 16, 415, 383 };
 static LASERS m_Lasers;
-
-static void M_Box(
-    int16_t left, int16_t top, int16_t right, int16_t bottom,
-    const uint8_t color)
-{
-    if (left > right) {
-        const int16_t saved = left;
-        left = right;
-        right = saved;
-    }
-    if (top > bottom) {
-        const int16_t saved = top;
-        top = bottom;
-        bottom = saved;
-    }
-    Draw_BoxFill(&m_Clip, left, top, right, bottom, color);
-}
 
 static void M_Band(
     const MATH16_VECTOR center, const int16_t left, const int16_t right,
     const int16_t width, const int16_t radius, const uint8_t color)
 {
     Draw_CircleFill(center, (uint16_t)radius, color);
-    M_Box(left, center.y, Math16_Wrap(left + width), 383, color);
-    M_Box(Math16_Wrap(right - width), center.y, right, 383, color);
+    Draw_StageBoxFill(left, center.y, Math16_Wrap(left + width), 383, color);
+    Draw_StageBoxFill(Math16_Wrap(right - width), center.y, right, 383, color);
 }
 
 void Lasers_Begin(void)
@@ -180,12 +162,8 @@ void Lasers_Draw(void)
         }
         const int16_t x = Math16_Wrap(Math16_ToPixel(laser->origin.x) + 32);
         if (laser->flag == LASER_LINE) {
-            const MATH16_VECTOR from = {
-                x,
-                Math16_Wrap(Math16_ToPixel(laser->origin.y) + 16),
-            };
-            const MATH16_VECTOR to = { x, 383 };
-            Draw_Line(&m_Clip, from, to, 15);
+            Draw_StageVerticalLine(
+                x, Math16_Wrap(Math16_ToPixel(laser->origin.y) + 16), 383, 15);
             continue;
         }
         const MATH16_VECTOR center = {
@@ -208,7 +186,7 @@ void Lasers_Draw(void)
         }
         Draw_CircleFill(
             center, (uint16_t)Math16_Wrap(laser->radius - quarter), 15);
-        M_Box(
+        Draw_StageBoxFill(
             Math16_Wrap(left + quarter), center.y, Math16_Wrap(right - quarter),
             383, 15);
     }

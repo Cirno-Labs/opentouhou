@@ -20,6 +20,7 @@ typedef struct {
     TILE_IMAGES tiles;
     PATTERN_BANK patterns;
     BOSS_ASSETS boss;
+    SPRITE_BANK stars;
 } GAMEPLAY_STAGE_ASSETS;
 
 typedef struct {
@@ -35,7 +36,7 @@ typedef struct {
     HUD_ASSETS hud;
     TRANSITION_ASSETS transition;
     STAGE_BONUS_ASSETS bonus;
-    GAMEPLAY_STAGE_ASSETS stages[4];
+    GAMEPLAY_STAGE_ASSETS stages[5];
     TILE_IMAGES marisa_stage_one_tiles;
     DEMO_DATA demos[4];
 } GAMEPLAY_ASSETS;
@@ -58,7 +59,7 @@ typedef struct {
 } GAMEPLAY_EVENTS;
 
 // Preloads immutable MAIN resources for both characters and the first
-// four stages, all rank-selected eyes and four recorded demo banks.
+// five stages, all rank-selected eyes and four recorded demo banks.
 // Retains raw palette metadata and borrows font until Free. Performs no
 // runtime palette import, process initialization or random draws.
 // Leaves out empty on failure and releases partial allocations.
@@ -76,8 +77,8 @@ void Gameplay_Free(GAMEPLAY_ASSETS *assets, const ALLOCATOR *allocator);
 // Audio and Saves processes, Score and the fresh MAIN Wait_Begin point.
 // Does not enter MAIN twice or restart these owners on a stage/Continue.
 // Fresh resident entry is Stage 1 or Extra; demos start from Stage 1 and
-// then select their recorded stage. Stages 2..4 are reached within this
-// MAIN lifetime. Current actor admission is Stage 1..4; unsupported later
+// then select their recorded stage. Stages 2..5 are reached within this
+// MAIN lifetime. Current actor admission is Stage 1..5; unsupported later
 // stages fail before starting their actors. Later acceptance stays open.
 RESULT Gameplay_Begin(
     const GAMEPLAY_ASSETS *assets, SESSION *session, WAIT_CLOCK *clock,
