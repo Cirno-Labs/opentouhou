@@ -87,6 +87,41 @@ TEST(angle_defines_unsigned_magnitudes_at_the_minimum_coordinate)
     CHECK_EQ_INT(Math16_Angle(INT16_MIN, 1), 192);
 }
 
+TEST(calculated_angle_preserves_signed_minimum_returns_and_faults)
+{
+    static const struct {
+        int16_t y;
+        int16_t x;
+        uint8_t angle;
+    } cases[] = {
+        { 4096, INT16_MIN, 64 },
+        { -4096, INT16_MIN, 192 },
+        { INT16_MIN, 4096, 0 },
+        { INT16_MIN, -4096, 128 },
+        { 129, INT16_MIN, 64 },
+        { INT16_MIN, 129, 0 },
+        { INT16_MIN, INT16_MIN, 160 },
+        { 0, 0, 0 },
+        { 1, 1, 32 },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        uint8_t angle = 231;
+        CHECK(Result_Ignore(
+            Math16_CalculateAngle(cases[i].y, cases[i].x, &angle)));
+        CHECK_EQ_INT(angle, cases[i].angle);
+    }
+    static const int16_t faults[] = { -128, -1, 0, 1, 128 };
+    for (size_t i = 0; i < sizeof(faults) / sizeof(*faults); i++) {
+        uint8_t angle = 231;
+        CHECK(!Result_Ignore(
+            Math16_CalculateAngle(faults[i], INT16_MIN, &angle)));
+        CHECK_EQ_INT(angle, 231);
+        CHECK(!Result_Ignore(
+            Math16_CalculateAngle(INT16_MIN, faults[i], &angle)));
+        CHECK_EQ_INT(angle, 231);
+    }
+}
+
 TEST(vectors_use_lookup_angles_and_wrapped_coordinate_differences)
 {
     MATH16_VECTOR vector = Math16_Vector(100, 32);

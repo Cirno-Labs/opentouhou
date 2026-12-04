@@ -441,6 +441,71 @@ TEST(packed_patterns_share_super_carry_and_roll_masks)
     Video_Shutdown();
 }
 
+TEST(packed_or_mask_retains_unselected_planes_and_other_page)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t bytes[160] = {};
+    bytes[0] = 0x80;
+    bytes[2] = 0x40;
+    const PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 1,
+        .bytes = bytes,
+    };
+    Video_ShowPage(1);
+    for (int16_t shift = 0; shift < 16; shift++) {
+        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+            Video_WritePixel(i, 0, 6);
+        }
+        Draw_OrPackedPatternMask(&bank, 0, 64 + shift, 399, 0, 9, false);
+        CHECK_EQ_INT(M_Pixel(64 + shift, 399), 15);
+        CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 65 + shift], 15);
+        CHECK_EQ_INT(M_Pixel(65 + shift, 0), 6);
+        CHECK_EQ_INT(M_Pixel(63 + shift, 399), 6);
+        CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 64 + shift], 0);
+        CHECK_EQ_INT(g_Video->drawing_page, 0);
+        CHECK_EQ_INT(g_Video->visible_page, 1);
+        Draw_OrPackedPatternMask(&bank, 0, 64 + shift, 399, 0, 0, false);
+        CHECK_EQ_INT(M_Pixel(64 + shift, 399), 15);
+        Draw_PackedPatternMask(&bank, 0, 64 + shift, 399, 0, 9, false);
+        CHECK_EQ_INT(M_Pixel(64 + shift, 399), 9);
+    }
+    Video_Shutdown();
+}
+
+TEST(packed_negative_roll_keeps_word_alias_before_visible_row_zero)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t bytes[160] = {};
+    bytes[0] = 0x80;
+    bytes[2] = 0x40;
+    bytes[32] = 0x80;
+    bytes[64 + 2] = 0x40;
+    const PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 1,
+        .bytes = bytes,
+    };
+    for (int16_t shift = 0; shift < 16; shift++) {
+        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+            Video_WritePixel(i, 0, 0);
+        }
+        const size_t hidden = VIDEO_PAGE_SIZE - 640 + 64 + shift;
+        Draw_PackedPattern(&bank, 0, 64 + shift, -1, true);
+        CHECK_EQ_INT(g_Video->pages[0][hidden], 1);
+        CHECK_EQ_INT(M_Pixel(65 + shift, 0), 2);
+        CHECK_EQ_INT(M_Pixel(64 + shift, 399), 0);
+        CHECK_EQ_INT(g_Video->pages[0][hidden - 1], 0);
+        Draw_PackedPatternMask(&bank, 0, 64 + shift, -1, 0, 15, true);
+        CHECK_EQ_INT(g_Video->pages[0][hidden], 15);
+        CHECK_EQ_INT(M_Pixel(65 + shift, 0), 15);
+        CHECK_EQ_INT(g_Video->pages[1][hidden], 0);
+    }
+    Video_Shutdown();
+}
+
 TEST(packed_tiny_packets_overwrite_colors_and_retain_raw_mask_reads)
 {
     Video_Init(&g_HeapAllocator);

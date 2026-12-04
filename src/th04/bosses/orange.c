@@ -543,7 +543,8 @@ static RESULT M_DrawForeground(
         left = Math16_Wrap(left + 16);
         top = Math16_Wrap(top + 8);
         MUST(Boss_DrawPattern(
-            patterns, state->sprite + frame % 8 / 4, left, top, false, false));
+            patterns, state->sprite + frame % 8 / 4, left, top,
+            BOSS_PATTERN_NORMAL));
         if (state->phase == 0 && state->phase_frame >= 192) {
             const uint16_t radius = (uint16_t)((352 - state->phase_frame) * 2);
             const MATH16_VECTOR center = {
@@ -558,9 +559,10 @@ static RESULT M_DrawForeground(
         top = Math16_Wrap(top - 8);
         MUST(Boss_DrawPattern(
             patterns, state->sprite + frame % 16 / 4, left, top,
-            state->damage != 0, false));
+            state->damage != 0 ? BOSS_PATTERN_WHITE : BOSS_PATTERN_NORMAL));
     } else if (state->phase == 254) {
-        MUST(Boss_DrawPattern(patterns, state->sprite, left, top, false, true));
+        MUST(Boss_DrawPattern(
+            patterns, state->sprite, left, top, BOSS_PATTERN_LARGE));
     }
     return Boss_DrawExplosions(patterns, palette_changed);
 }

@@ -331,6 +331,33 @@ static void M_SuperPass(
     }
 }
 
+static void M_PackedMask(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t plane, const uint8_t enabled,
+    const uint8_t color, const bool roll)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr && plane < 5);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    ASSERT(!roll || (top >= -255 && top < 400));
+    const size_t plane_size = (size_t)bank->width * bank->height / 8;
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const bool odd = (origin & 1) != 0;
+    if (odd) {
+        origin--;
+    }
+    SUPER state = {
+        .bytes = bank->bytes + image * plane_size * 5,
+        .size = plane_size * 5,
+        .height = bank->height,
+        .source = (uint16_t)(plane * plane_size),
+        .enabled = enabled,
+        .color = color,
+    };
+    M_SuperPass(
+        &state, origin, bank->width / 8, odd, (uint16_t)left & 7,
+        roll ? 400 - top : 0);
+}
+
 static void M_TinyPattern(
     const SUPER *const state, const int16_t left, const int16_t top,
     const uint8_t extent)
@@ -1042,7 +1069,7 @@ void Draw_PackedPattern(
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
     ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
-    ASSERT(!roll || (top >= 0 && top < 400));
+    ASSERT(!roll || (top >= -255 && top < 400));
     const size_t size = (size_t)bank->width * bank->height / 8 * 5;
     uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
     const bool odd = (origin & 1) != 0;
@@ -1104,26 +1131,18 @@ void Draw_PackedPatternMask(
     const int16_t top, const uint8_t plane, const uint8_t color,
     const bool roll)
 {
-    ASSERT(image < bank->count && bank->bytes != nullptr && plane < 5);
-    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
-    ASSERT(!roll || (top >= 0 && top < 400));
-    const size_t plane_size = (size_t)bank->width * bank->height / 8;
-    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
-    const bool odd = (origin & 1) != 0;
-    if (odd) {
-        origin--;
-    }
-    SUPER state = {
-        .bytes = bank->bytes + image * plane_size * 5,
-        .size = plane_size * 5,
-        .height = bank->height,
-        .source = (uint16_t)(plane * plane_size),
-        .enabled = 15,
-        .color = color,
-    };
-    M_SuperPass(
-        &state, origin, bank->width / 8, odd, (uint16_t)left & 7,
-        roll ? 400 - top : 0);
+    M_PackedMask(bank, image, left, top, plane, 15, color, roll);
+}
+
+void Draw_OrPackedPatternMask(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t source_plane,
+    const uint8_t destination_mask, const bool roll)
+{
+    ASSERT(destination_mask < 16);
+    M_PackedMask(
+        bank, image, left, top, source_plane, destination_mask,
+        destination_mask, roll);
 }
 
 RESULT Draw_PackedWave(

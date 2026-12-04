@@ -1,5 +1,7 @@
 #include "pc98/zun/math16.h"
 
+#include "core/base/assert.h"
+
 static const int16_t m_Sine[65] = {
     0,   6,   13,  19,  25,  31,  38,  44,  50,  56,  62,  68,  74,
     80,  86,  92,  98,  104, 109, 115, 121, 126, 132, 137, 142, 147,
@@ -106,6 +108,36 @@ uint8_t Math16_Angle(const int16_t y, const int16_t x)
         angle = -angle;
     }
     return (uint8_t)angle;
+}
+
+RESULT Math16_CalculateAngle(
+    const int16_t y, const int16_t x, uint8_t *const out)
+{
+    ASSERT(out != nullptr);
+    if (x != INT16_MIN && y != INT16_MIN) {
+        *out = Math16_Angle(y, x);
+        return OK;
+    }
+    if (x == INT16_MIN && y == INT16_MIN) {
+        *out = 160;
+        return OK;
+    }
+    const int16_t other = x == INT16_MIN ? y : x;
+    const uint32_t magnitude = (uint32_t)(other < 0 ? -(int32_t)other : other);
+    FAIL_IF(magnitude == 0, "Arctangent division by zero");
+    FAIL_IF(magnitude <= 128, "Arctangent division overflows");
+    const uint8_t index = (uint8_t)(UINT32_C(0x800000) / magnitude);
+    int32_t angle;
+    if (x == INT16_MIN) {
+        angle = 64 + m_Atan[index];
+        if (y < 0) {
+            angle = -angle;
+        }
+    } else {
+        angle = x >= 0 ? -m_Atan[index] : m_Atan[index] - 128;
+    }
+    *out = (uint8_t)angle;
+    return OK;
 }
 
 MATH16_VECTOR Math16_Vector(const int16_t length, const int32_t angle)

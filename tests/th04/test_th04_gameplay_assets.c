@@ -54,13 +54,15 @@ static size_t M_Bfnt(const char *const name)
 static size_t M_Cdg(const char *const name)
 {
     uint16_t height = 176;
+    uint16_t width =
+        m_BadEye && Str_EqualIgnoreCase(name, "EYE4.CDG") ? 376 : 384;
     if (Str_StartsWith(name, "bb")) {
         height = 274;
+    } else if (Str_StartsWith(name, "st03")) {
+        width = height = 256;
     } else if (Str_StartsWith(name, "st")) {
         height = Str_StartsWith(name, "st00") ? 128 : 112;
     }
-    const uint16_t width =
-        m_BadEye && Str_EqualIgnoreCase(name, "EYE4.CDG") ? 376 : 384;
     const uint16_t plane = width / 8 * height;
     M_Word(0, plane);
     M_Word(2, width);
@@ -155,12 +157,16 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
     Random_Seed(777);
     Random_Fill();
     const RANDOM_STATE random = *g_Random;
-    for (size_t variant = 0; variant < 4; variant++) {
+    for (size_t variant = 0; variant < 6; variant++) {
         m_Missing = variant == 1 //
             ? "DEMO4.REC"
             : variant == 2 //
                 ? "ST02.BB"
-                : nullptr;
+                : variant == 4 //
+                    ? "ST03BK2.CDG"
+                    : variant == 5 //
+                        ? "ST03.STD"
+                        : nullptr;
         m_BadEye = variant == 3;
         GAMEPLAY_ASSETS assets;
         const RESULT result =
@@ -177,6 +183,11 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
             CHECK_EQ_INT(assets.heroes[1].height, 48);
             CHECK_EQ_INT(assets.eyes[4].width, 384);
             CHECK_EQ_INT(assets.stages[2].boss.backdrop.height, 112);
+            CHECK_EQ_INT(assets.stages[3].boss.backdrop.width, 256);
+            CHECK_EQ_INT(assets.stages[3].boss.alternate_backdrop.height, 256);
+            CHECK(
+                assets.stages[3].boss.backdrop.pixels
+                != assets.stages[3].boss.alternate_backdrop.pixels);
             CHECK_EQ_INT(assets.demos[3].focus[0], 45);
         } else {
             CHECK(!Result_Ignore(result));

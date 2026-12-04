@@ -14,6 +14,38 @@ static uint16_t m_TileCount;
 static uint8_t m_Dirty[50][32];
 static uint8_t m_PreviousRow;
 
+static struct {
+    int16_t cel;
+    uint8_t level;
+    bool active;
+} m_Carpet;
+
+static const uint8_t m_CarpetImages[3][24] = {
+    {
+        0, 0, 0, 48, 0, 48, 0,  0, 0,  0, 0, 0,
+        0, 0, 0, 0,  0, 0,  49, 0, 49, 0, 0, 0,
+    },
+    {
+        36, 35, 34, 50, 34, 50, 34, 34, 34, 34, 34, 34,
+        34, 34, 34, 34, 34, 34, 51, 34, 51, 34, 35, 36,
+    },
+    {
+        39, 38, 37, 52, 37, 52, 37, 37, 37, 37, 37, 37,
+        37, 37, 37, 37, 37, 37, 53, 37, 53, 37, 38, 39,
+    },
+};
+
+static const uint8_t m_CarpetAnimation[8][24] = {
+    { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 },
+    { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 },
+    { 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2 },
+    { 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2 },
+    { 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2 },
+    { 2, 2, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2 },
+    { 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2 },
+    { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+};
+
 const BACKGROUND *const g_Background = &m_Background;
 
 static uint16_t M_TileAddress(const uint8_t image)
@@ -65,14 +97,15 @@ static bool M_Mask(
 }
 
 RESULT Background_Begin(
-    const STAGE_SCRIPT *const stage, const STAGE_MAP *const map,
-    const TILE_IMAGES *const tiles)
+    const STAGE stage, const STAGE_SCRIPT *const script,
+    const STAGE_MAP *const map, const TILE_IMAGES *const tiles)
 {
     Background_End();
-    MUST(Scripts_ValidateStage(stage, map));
+    ASSERT(stage >= STAGE_ONE && stage <= STAGE_EXTRA);
+    MUST(Scripts_ValidateStage(script, map));
     FAIL_IF(
-        stage->order_count < 5 || stage->speed_count <= stage->order_count
-            || stage->speeds[stage->order_count] != 0,
+        script->order_count < 5 || script->speed_count <= script->order_count
+            || script->speeds[script->order_count] != 0,
         "Invalid background scroll stream");
     const uint16_t tile_count = MIN(tiles->count, 100);
     FAIL_IF(
@@ -88,10 +121,10 @@ RESULT Background_Begin(
             }
         }
     }
-    m_Stage = stage;
+    m_Stage = script;
     m_Map = map;
     m_TileCount = tile_count;
-    m_Background.speed = stage->speed_count;
+    m_Background.speed = script->speed_count;
     m_Background.section_cursor = 4;
     m_Background.speed_cursor = 4;
     const uint8_t page = g_Video->drawing_page;
@@ -112,9 +145,10 @@ RESULT Background_Begin(
         for (size_t row = 0; row < 5; row++) {
             memcpy(
                 m_Background.ring[(4 - section) * 5 + row],
-                map->sections[stage->order[section]].tiles[row], 24);
+                map->sections[script->order[section]].tiles[row], 24);
         }
     }
+    m_Carpet.active = stage == STAGE_FOUR;
     return OK;
 }
 
@@ -128,6 +162,72 @@ void Background_End(void)
     m_Stage = nullptr;
     m_Map = nullptr;
     m_TileCount = 0;
+    m_Carpet.active = false;
+}
+
+void Background_ResetStageEffects(void)
+{
+    ASSERT(m_Stage == nullptr);
+    memset(&m_Carpet, 0, sizeof(m_Carpet));
+}
+
+RESULT Background_DrawStage(const uint16_t frame)
+{
+    if (!m_Carpet.active) {
+        return OK;
+    }
+    Background_Invalidate((MATH16_VECTOR) { 3072, 0 }, 384, 2);
+    FAIL_IF(
+        m_Carpet.cel < 0 || m_Carpet.cel >= 8, "Invalid carpet animation cel");
+    const uint16_t row = m_Background.scroll_line / 16;
+    for (size_t column = 0; column < 24; column++) {
+        if (m_CarpetAnimation[m_Carpet.cel][column] == 2) {
+            FAIL_IF(m_Carpet.level >= 3, "Invalid carpet light level");
+            const uint8_t image = m_CarpetImages[m_Carpet.level][column];
+            FAIL_IF(image >= m_TileCount, "Missing carpet tile %u", image);
+            FAIL_IF(row >= 25, "Carpet row outside background ring");
+            m_Background.ring[row][column] = image;
+        }
+    }
+    if (frame <= 1) {
+        for (size_t y = 0; y < 25; y++) {
+            for (size_t column = 0; column < 24; column++) {
+                const uint8_t image = m_CarpetImages[0][column];
+                FAIL_IF(image >= m_TileCount, "Missing carpet tile %u", image);
+                m_Background.ring[y][column] = image;
+            }
+        }
+        Background_InvalidateAll();
+        m_Carpet.level = 0;
+        return OK;
+    }
+    if (m_Carpet.level == 0 && frame < 1664) {
+        return OK;
+    }
+    if (m_Carpet.level >= 2) {
+        m_Carpet.active = false;
+        return OK;
+    }
+    for (size_t column = 0; column < 24; column++) {
+        if (m_CarpetAnimation[m_Carpet.cel][column] == 1) {
+            const uint8_t image = m_CarpetImages[m_Carpet.level + 1][column];
+            FAIL_IF(image >= m_TileCount, "Missing carpet tile %u", image);
+            for (size_t y = 0; y < 25; y++) {
+                m_Background.ring[y][column] = image;
+            }
+            for (size_t y = 0; y < 50; y++) {
+                m_Dirty[y][column] = 1;
+            }
+        }
+    }
+    if (frame % 4 == 0) {
+        m_Carpet.cel++;
+        if (m_Carpet.cel > 7) {
+            m_Carpet.level++;
+            m_Carpet.cel = 0;
+        }
+    }
+    return OK;
 }
 
 void Background_ReleaseStreams(void)

@@ -93,7 +93,8 @@ void Draw_TinyPattern(
 
 // Draws packed five-plane bytes, including any converted packet prefix.
 // Requires image < count. Rolls at row 400 when roll is set, requiring
-// top 0..399. Retains the super kernel's WORD cursors and address carry.
+// top -255..399. Negative rows retain their WORD addresses and plane aliases;
+// only bottom overflow rolls. Retains source cursors and address carry.
 void Draw_PackedPattern(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll);
@@ -113,10 +114,19 @@ void Draw_PackedLargePattern(
 
 // Paints one packed source plane in a color through the super kernel.
 // Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
-// requiring top 0..399. Uses the low four color bits.
+// requiring top -255..399 without normalizing negative rows.
+// Uses the low four color bits.
 void Draw_PackedPatternMask(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
+
+// ORs a packed source plane into selected destination planes through the
+// super kernel. Requires image < count, source_plane 0..4 and a four-bit
+// destination mask. Rolls only bottom overflow when roll is set, requiring
+// top -255..399; negative rows retain WORD addresses and plane aliases.
+void Draw_OrPackedPatternMask(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t source_plane, uint8_t destination_mask, bool roll);
 
 // Draws raw packed planes with a sine displacement on each row. Requires
 // image < count, width 16..2032 in multiples of 16 and height 1..96.

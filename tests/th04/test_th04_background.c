@@ -8,7 +8,7 @@ typedef struct {
     MAP_SECTION sections[8];
     uint8_t order[64];
     uint8_t speeds[65];
-    uint8_t pixels[40 * 256];
+    uint8_t pixels[64 * 256];
     STAGE_SCRIPT stage;
     STAGE_MAP map;
     TILE_IMAGES tiles;
@@ -32,7 +32,7 @@ static void M_Begin(void)
                 m_Fixture.sections[section].tiles[row], section * 5 + row, 24);
         }
     }
-    for (size_t image = 0; image < 40; image++) {
+    for (size_t image = 0; image < 64; image++) {
         for (size_t y = 0; y < 16; y++) {
             for (size_t x = 0; x < 16; x++) {
                 m_Fixture.pixels[image * 256 + y * 16 + x] =
@@ -51,8 +51,9 @@ static void M_Begin(void)
     m_Fixture.tiles.pixels = m_Fixture.pixels;
     m_Fixture.tiles.count = 40;
     Video_Init(&g_HeapAllocator);
-    CHECK(Result_Ignore(
-        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    Background_ResetStageEffects();
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_ONE, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
 }
 
 static void M_End(void)
@@ -64,6 +65,60 @@ static void M_End(void)
 static uint8_t M_Pixel(const size_t x, const size_t y)
 {
     return g_Video->pages[g_Video->drawing_page][y * 640 + x];
+}
+
+TEST(carpet_delays_paint_and_retains_counters_until_fresh_main)
+{
+    M_Begin();
+    m_Fixture.tiles.count = 64;
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_FOUR, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    Background_DrawAll();
+    const uint8_t previous = M_Pixel(32, 16);
+    CHECK(Result_Ignore(Background_DrawStage(0)));
+    CHECK_EQ_INT(g_Background->ring[1][0], 0);
+    CHECK_EQ_INT(g_Background->ring[1][3], 48);
+    CHECK_EQ_INT(g_Background->ring[1][18], 49);
+    CHECK_EQ_INT(M_Pixel(32, 16), previous);
+    Background_DrawInvalidated();
+    CHECK_EQ_INT(M_Pixel(32, 16), M_Color(0, 0, 0));
+    for (uint16_t frame = 2; frame <= 1724; frame++) {
+        CHECK(Result_Ignore(Background_DrawStage(frame)));
+    }
+    CHECK_EQ_INT(g_Background->ring[12][0], 39);
+    CHECK_EQ_INT(g_Background->ring[12][3], 52);
+    CHECK_EQ_INT(g_Background->ring[12][18], 53);
+    CHECK(Result_Ignore(Background_SetTile((MATH16_VECTOR) { 0, -256 }, 1)));
+    CHECK(Result_Ignore(Background_DrawStage(1725)));
+    CHECK_EQ_INT(g_Background->ring[0][0], 39);
+    CHECK(Result_Ignore(Background_SetTile((MATH16_VECTOR) { 0, -256 }, 2)));
+    CHECK(Result_Ignore(Background_DrawStage(1726)));
+    CHECK_EQ_INT(g_Background->ring[0][0], 2);
+    Background_End();
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_FOUR, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(Result_Ignore(Background_DrawStage(10)));
+    CHECK_EQ_INT(g_Background->ring[0][0], 39);
+    Background_End();
+    Background_ResetStageEffects();
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_FOUR, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(Result_Ignore(Background_DrawStage(10)));
+    CHECK_EQ_INT(g_Background->ring[0][0], 0);
+    M_End();
+}
+
+TEST(carpet_missing_tile_reports_at_use_after_preceding_ring_writes)
+{
+    M_Begin();
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_FOUR, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(!Result_Ignore(Background_DrawStage(0)));
+    CHECK_EQ_INT(g_Background->ring[0][0], 0);
+    CHECK_EQ_INT(g_Background->ring[0][2], 0);
+    CHECK_EQ_INT(g_Background->ring[0][3], 20);
+    CHECK_EQ_INT(g_Background->ring[1][0], 21);
+    M_End();
 }
 
 TEST(initial_ring_chunk_speed_and_physical_full_render)
@@ -199,8 +254,8 @@ TEST(large_scroll_tail_keeps_hidden_destination_writes)
     }
     m_Fixture.stage.order_count = 64;
     m_Fixture.stage.speed_count = 65;
-    CHECK(Result_Ignore(
-        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_ONE, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
     for (size_t frame = 0; frame < 389; frame++) {
         Background_SetSpeed(16);
         Background_Update(false);
@@ -243,12 +298,12 @@ TEST(mask_polarity_and_current_scroll_origin)
     CHECK_EQ_INT(M_Pixel(48, 383), 0);
     Background_End();
     CHECK_EQ_INT(g_Background->mask_color, 0xa5);
-    CHECK(Result_Ignore(
-        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(Result_Ignore(Background_Begin(
+        STAGE_ONE, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
     CHECK_EQ_INT(g_Background->mask_color, 0xa5);
     m_Fixture.stage.order_count = 0;
-    CHECK(!Result_Ignore(
-        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(!Result_Ignore(Background_Begin(
+        STAGE_ONE, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
     CHECK_EQ_INT(g_Background->mask_color, 0xa5);
     CHECK_EQ_INT(g_Background->scroll_line, 0);
     Background_SetMaskColor(0);
@@ -275,8 +330,8 @@ TEST(stopped_stream_lifetime_and_failed_resource_validation)
     CHECK_EQ_INT(g_Background->ring[1][0], 28);
     CHECK(!Result_Ignore(Background_SetTileVram((MATH16_VECTOR) { 0, 0 }, 73)));
     CHECK(!Result_Ignore(Background_SetTile((MATH16_VECTOR) { 0, 0 }, 40)));
-    CHECK(!Result_Ignore(
-        Background_Begin(&m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
+    CHECK(!Result_Ignore(Background_Begin(
+        STAGE_ONE, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles)));
     CHECK_EQ_INT(g_Background->speed, 0);
     CHECK(!g_Background->streams_released);
     M_End();

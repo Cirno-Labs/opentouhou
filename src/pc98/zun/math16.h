@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/base/result.h"
 #include "core/base/types.h"
 
 // Reproduces ZUN's fixed-point trig and vector math, as the PC-98 games'
@@ -29,6 +30,11 @@ int16_t Math16_Wave(int16_t amplitude, int32_t angle);
 // INT16_MIN component uses its unsigned magnitude, where the original's
 // signed comparison picks an overflowing division.
 uint8_t Math16_Angle(int16_t y, int16_t x);
+
+// Uses the signed 16-bit comparison after absolute value. Reports zero
+// divisors and quotient overflow. Requires nonnull out and leaves it
+// unchanged on failure.
+RESULT Math16_CalculateAngle(int16_t y, int16_t x, uint8_t *out);
 MATH16_VECTOR Math16_Vector(int16_t length, int32_t angle);
 
 // Aims from one point at another, adding the offset to the angle. The
