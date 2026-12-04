@@ -19,6 +19,7 @@ enum SCENE : int32_t {
     SCENE_OPTIONS,
     SCENE_SELECT,
     SCENE_GAME_OVER,
+    SCENE_BONUS,
     SCENE_COUNT,
 };
 

@@ -346,11 +346,6 @@ static RESULT M_LoadMsg(const char *const path)
     return OK;
 }
 
-static int32_t M_Wrap(const int64_t value)
-{
-    return (int32_t)(uint32_t)(uint64_t)value;
-}
-
 static const M_STAGE_FILES *M_GetStageFiles(void)
 {
     const int32_t stage = g_GameManager.run.stage;
@@ -377,58 +372,6 @@ static void M_UpdatePopup(
     Timer_Tick(&popup->timer);
 }
 
-static void M_AddStageClearBonus(void)
-{
-    const GAME_MANAGER *const gm = &g_GameManager;
-    int32_t bonus = 0;
-    bonus += gm->run.stage * 1000;
-    bonus += gm->player.graze * 10;
-    bonus += gm->player.power * 100;
-    bonus = M_Wrap((int64_t)bonus * gm->player.point_items);
-    if (gm->run.stage >= STAGE_6) {
-        bonus += gm->player.lives * 3000000;
-        bonus += gm->player.bombs * 1000000;
-    }
-    switch (gm->run.difficulty) {
-    case 0:
-        bonus /= 2;
-        bonus -= bonus % 10;
-        break;
-    case 2:
-        bonus = M_Wrap((int64_t)bonus * 12) / 10;
-        bonus -= bonus % 10;
-        break;
-    case 3:
-        bonus = M_Wrap((int64_t)bonus * 15) / 10;
-        bonus -= bonus % 10;
-        break;
-    case 4:
-        bonus = M_Wrap((int64_t)bonus * 2);
-        bonus -= bonus % 10;
-        break;
-    default:
-        break;
-    }
-    // The penalty for starting with more lives applies on every
-    // difficulty and in practice, though the stage clear text shows it
-    // only below the extra difficulty and outside practice.
-    switch (gm->run.start_lives) {
-    case 3:
-        bonus = M_Wrap((int64_t)bonus * 5) / 10;
-        bonus -= bonus % 10;
-        break;
-    case 4:
-        bonus = M_Wrap((int64_t)bonus * 2) / 10;
-        bonus -= bonus % 10;
-        break;
-    default:
-        break;
-    }
-    m_Gui.stage_clear.total = bonus;
-    g_GameManager.score.value += (uint32_t)bonus;
-    m_Gui.stage_clear.state = GUI_STAGE_CLEAR_SHOWN;
-}
-
 static void M_UpdateInterface(void)
 {
     Gui_StepHud();
@@ -444,9 +387,6 @@ static void M_UpdateInterface(void)
     M_UpdatePopup(&m_Gui.popups.bonus, M_BONUS_POPUP_FRAMES, true);
     M_UpdatePopup(&m_Gui.popups.full_power, M_FULL_POWER_POPUP_FRAMES, true);
     M_UpdatePopup(&m_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
-    if (m_Gui.stage_clear.state == GUI_STAGE_CLEAR_PENDING) {
-        M_AddStageClearBonus();
-    }
 }
 
 static bool M_SkipHeld(void)
@@ -603,7 +543,7 @@ static M_RUN M_RunInstrs(void)
             break;
         }
         case M_OP_STAGE_CLEAR:
-            m_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
+            Scene_Push(SCENE_BONUS);
             if (g_GameManager.run.stage < STAGE_6) {
                 Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
             } else {
@@ -750,7 +690,6 @@ static void M_StartBanners(void)
     }
     m_Gui.banners.song = 0;
     m_Gui.msg.script = -1;
-    m_Gui.stage_clear.state = GUI_STAGE_CLEAR_NONE;
     m_Gui.popups.bonus.shown = false;
     m_Gui.popups.full_power.shown = false;
     m_Gui.popups.spell_bonus.shown = false;

@@ -30,6 +30,7 @@ th06_tests = {
       'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
     },
+    'th06/scenes/bonus': {'part': 'th06_bonus', 'deps': [test_deps]},
     'th06/scenes/game_over': {
       'part': 'th06_game_over',
       'sources': ['../gfx_recorder.c'],
