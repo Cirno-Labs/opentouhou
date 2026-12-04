@@ -4,6 +4,8 @@
 
 - Fixed the game behind the pause and continue menus, which is blurred
   as in the original.
+- Fixed the default joystick buttons of pause and skip, which were
+  swapped: pause is button 4 and skip button 3, as in the original.
 
 ## 1.0.3 (2026-11-29)
 
