@@ -60,6 +60,8 @@ GAME_MANAGER_EVENTS GameManager_Update(const INPUT_SAMPLE *input)
 void GameManager_Resume(bool quit, uint16_t keys)
 {
     Fake_Called("GameManager_Resume");
+    Fake_SetReturn("GameManager_Resume.quit", quit);
+    Fake_SetReturn("GameManager_Resume.keys", keys);
     m_Paused = false;
     Fake_SetReturn("GameManager_Update.paused", 0);
 }
