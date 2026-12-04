@@ -39,7 +39,6 @@ static void M_Resume(void)
     Palette_Set(&g_Palette, &g_StagePalette);
     GameInput_ResetGame();
     Sprite_Restore16(232, 128, 176, 32);
-    GameManager_Resume();
     Scene_Pop();
 }
 

@@ -2,17 +2,11 @@
 
 #include "th01/assets.h"
 #include "th01/bonus.h"
-#include "th01/game_manager.h"
 #include "th01/program.h"
+#include "th01/session.h"
 #include "th01/stage.h"
 
 static bool m_Total;
-
-static void M_End(void)
-{
-    GameManager_EndBonus();
-    Scene_Pop();
-}
 
 static RESULT M_Begin(const SCENE from)
 {
@@ -23,7 +17,7 @@ static RESULT M_Begin(const SCENE from)
         ? Bonus_BeginTotal(&a->total, stage, g_Tick->raw, g_Tick->host_tick)
         : Bonus_BeginStage(a->bonus, &a->bonus_font, stage, g_Tick->raw);
     if (done) {
-        M_End();
+        Scene_Pop();
     }
     return OK;
 }
@@ -35,7 +29,7 @@ static void M_Update(void)
         ? Bonus_ResumeTotal(&a->total, g_Tick->raw, g_Tick->host_tick)
         : Bonus_Resume(a->bonus, &a->bonus_font, g_Tick->raw);
     if (done) {
-        M_End();
+        Scene_Pop();
     }
 }
 

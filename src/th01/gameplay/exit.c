@@ -12,6 +12,7 @@
 typedef enum {
     GP_EXIT_WAIT,
     GP_EXIT_MISS,
+    GP_EXIT_BONUS,
 } GAMEPLAY_EXIT_PHASE;
 
 static GAMEPLAY_EXIT_PHASE m_ExitPhase;
@@ -42,6 +43,7 @@ bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
                 g_Stage.first_stage = true;
             }
             g_Session.stage_id++;
+            m_ExitPhase = GP_EXIT_BONUS;
             Scene_Push(SCENE_BONUS);
             return false;
         }
@@ -63,6 +65,9 @@ bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         Player_ClearHit();
         Player_GrantInvincibility(150);
         GameplayLife_Begin();
+        return true;
+    case GP_EXIT_BONUS:
+        GameplayEnd_BeginNextStage();
         return true;
     }
     return true;
