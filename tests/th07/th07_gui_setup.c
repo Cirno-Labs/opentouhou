@@ -41,7 +41,7 @@ static void M_ClearCalls(void)
     fake_Replay.resave_count = 0;
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     fake_Scene.request_count = 0;
-    fake_Scene.last_request = SCENE_QUIT;
+    fake_Scene.last_request = SCENE_NONE;
 }
 
 ANM_BUILDER_ANM *GuiSetup_AddAnm(ANM_BUILDER *const builder)

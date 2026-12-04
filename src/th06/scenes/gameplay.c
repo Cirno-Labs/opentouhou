@@ -1,7 +1,6 @@
 #include "th06/scenes/gameplay.h"
 
 #include "th06/game_manager.h"
-#include "th06/scenes/pause.h"
 
 static RESULT M_Begin(const SCENE from)
 {
@@ -18,7 +17,6 @@ static void M_End(const SCENE to)
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .end = M_End,
-    .child = &g_ScenePause,
 };
 
 static RESULT M_BeginAgain(const SCENE from)

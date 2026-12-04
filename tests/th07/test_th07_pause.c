@@ -262,7 +262,8 @@ TEST(pause_resume_closes_after_twenty_frames)
     }
     M_Wait(19);
     CHECK_EQ_INT(g_GameManager.mode.paused, 2);
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(fake_Scene.pop_count, 1);
     CHECK_EQ_INT(g_GameManager.mode.paused, 0);
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     CHECK_EQ_INT(g_GameManager.play_time.play_tick, 5000);
@@ -472,7 +473,9 @@ TEST(continue_leaves_at_once_when_it_cannot_continue)
     g_GameManager.score.value = 1234;
     g_GameManager.mode.in_practice = true;
     M_Open();
-    CHECK_EQ_INT(M_UpdateContinue(0), CHAIN_REMOVE);
+    fake_Scene.pop_count = 0;
+    M_UpdateContinue(0);
+    CHECK_EQ_INT(fake_Scene.pop_count, 1);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(g_GameManager.score.shown, 1234);

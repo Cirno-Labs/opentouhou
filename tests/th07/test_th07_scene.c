@@ -304,11 +304,11 @@ TEST(title_goes_to_gameplay)
     M_Teardown();
 }
 
-TEST(quit_from_title_ends_the_tick_with_false)
+TEST(popping_the_title_ends_the_tick_with_false)
 {
     M_Setup("quit");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_QUIT);
+    Scene_Pop();
     CHECK(!M_Tick(&m_NoInput));
     M_Teardown();
 }
@@ -484,7 +484,7 @@ TEST(game_result_discards_the_replay_on_quit)
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 1);
-    Scene_Request(SCENE_QUIT);
+    Scene_Pop();
     CHECK(!M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
     M_Teardown();
