@@ -6,7 +6,7 @@
 - Added TH04 startup, title, options and character selection menus with
   their music transitions.
 - Added TH04 score browsing and the music room.
-- Added the first five TH04 stages, dialogue and pause.
+- Added the six normal TH04 stages, dialogue and pause.
 - Added TH04 Game Over, Continue and score-name entry.
 - Added TH04 ending cutscenes, the staff roll, verdict and congratulations.
 - Added import of original TH04 options on the first native run.

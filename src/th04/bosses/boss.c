@@ -612,7 +612,10 @@ void Boss_UpdateDefeat(
         return;
     }
     if (!m_Boss.departing) {
-        Transition_BeginDeparture(DEPARTURE_ORDINARY);
+        Transition_BeginDeparture(
+            m_Boss.assets->stage == STAGE_SIX //
+                ? DEPARTURE_FINAL
+                : DEPARTURE_ORDINARY);
         m_Boss.departing = true;
     }
     out->departure = Transition_UpdateDeparture();
