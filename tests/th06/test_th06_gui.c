@@ -48,6 +48,7 @@ typedef struct {
 
 static char *m_Directory;
 static SCENE m_Requested;
+static SCENE m_Pushed;
 static PATCH_STACK *m_Patches;
 static M_SCRIPT m_Scripts[M_MAX_SCRIPTS];
 static int32_t m_ScriptCount;
@@ -60,6 +61,7 @@ void Scene_Request(const SCENE scene)
 
 void Scene_Push(const SCENE scene)
 {
+    m_Pushed = scene;
 }
 
 void Scene_Pop(void)
@@ -811,14 +813,13 @@ TEST(the_stage_clear_instruction_starts_the_loading_screen)
     M_Op(script, 0, 10);
     M_Setup("stage_clear");
     g_GameManager.score.next_extend = 2;
+    m_Pushed = SCENE_NONE;
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_Gui->stage_clear.state, GUI_STAGE_CLEAR_PENDING);
+    CHECK_EQ_INT(m_Pushed, SCENE_BONUS);
     CHECK(g_Gui->loading.script == Anm_GetScript(0x619));
     CHECK(g_Gui->loading.sprite >= 0);
     CHECK_EQ_INT(g_GameManager.score.next_extend, 2);
-    M_Run(1);
-    CHECK_EQ_INT(g_Gui->stage_clear.state, GUI_STAGE_CLEAR_SHOWN);
     M_Teardown();
 }
 
@@ -861,81 +862,6 @@ TEST(the_loading_screen_shows_once_it_stops)
     CHECK(g_Gui->loading.sprite >= 0);
     M_Run(3);
     CHECK_EQ_INT(g_Gui->loading.sprite, -1);
-    M_Teardown();
-}
-
-// Adds a dialogue script that clears the stage, as script 0.
-static void M_AddStageClearScript(void)
-{
-    M_SCRIPT *const script = M_Script();
-    M_Op(script, 0, 9);
-    M_Op(script, 0, 10);
-}
-
-static int32_t M_StageClearBonus(void)
-{
-    g_GameManager.score.value = 100;
-    // Runs the stage clear script of M_AddStageClearScript, then adds the
-    // bonus on the next frame.
-    Gui_StartMsg(0);
-    M_Run(2);
-    CHECK_EQ_INT(g_Gui->stage_clear.state, GUI_STAGE_CLEAR_SHOWN);
-    CHECK_EQ_INT(g_GameManager.score.value, 100 + g_Gui->stage_clear.total);
-    return g_Gui->stage_clear.total;
-}
-
-TEST(the_stage_clear_bonus_scales_by_difficulty)
-{
-    M_AddStageClearScript();
-    M_Setup("bonus");
-    g_GameManager.player.graze = 3;
-    g_GameManager.player.power = 1;
-    g_GameManager.player.point_items = 7;
-    g_GameManager.run.start_lives = 2;
-    const int32_t base = (1000 + 30 + 100) * 7;
-    g_GameManager.run.difficulty = 0;
-    CHECK_EQ_INT(M_StageClearBonus(), 3950);
-    g_GameManager.run.difficulty = 1;
-    CHECK_EQ_INT(M_StageClearBonus(), base);
-    g_GameManager.run.difficulty = 2;
-    CHECK_EQ_INT(M_StageClearBonus(), 9490);
-    g_GameManager.run.difficulty = 3;
-    CHECK_EQ_INT(M_StageClearBonus(), 11860);
-    g_GameManager.run.difficulty = 4;
-    CHECK_EQ_INT(M_StageClearBonus(), 15820);
-    M_Teardown();
-}
-
-TEST(the_stage_clear_bonus_counts_lives_and_bombs_from_stage_6)
-{
-    M_AddStageClearScript();
-    M_Setup("bonus_final");
-    g_GameManager.run.stage = 6;
-    g_GameManager.player.graze = 3;
-    g_GameManager.player.point_items = 2;
-    g_GameManager.player.lives = 2;
-    g_GameManager.player.bombs = 1;
-    CHECK_EQ_INT(M_StageClearBonus(), (6000 + 30) * 2 + 6000000 + 1000000);
-    M_Teardown();
-}
-
-TEST(the_starting_lives_cut_the_stage_clear_bonus_everywhere)
-{
-    M_AddStageClearScript();
-    M_Setup("bonus_lives");
-    g_GameManager.player.graze = 3;
-    g_GameManager.player.power = 1;
-    g_GameManager.player.point_items = 7;
-    g_GameManager.run.difficulty = 2;
-    g_GameManager.run.start_lives = 3;
-    CHECK_EQ_INT(M_StageClearBonus(), 4740);
-    g_GameManager.run.start_lives = 4;
-    CHECK_EQ_INT(M_StageClearBonus(), 1890);
-    g_GameManager.mode.in_practice = true;
-    CHECK_EQ_INT(M_StageClearBonus(), 1890);
-    g_GameManager.mode.in_practice = false;
-    g_GameManager.run.difficulty = 4;
-    CHECK_EQ_INT(M_StageClearBonus(), 3160);
     M_Teardown();
 }
 

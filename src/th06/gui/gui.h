@@ -9,7 +9,7 @@
 
 // Runs the dialogue scripts (MSG) of a stage and the interface over the
 // play area. A dialogue holds the enemy timeline, stops the player from
-// shooting and bombing, and ends the stage: it adds the stage clear bonus
+// shooting and bombing, and ends the stage: it pushes the stage clear bonus
 // and switches the scene. The interface keeps the state of the boss bar,
 // the banners and the popups that other modules show. Their sprite
 // scripts run in the update and draw callbacks record graphics. While the
@@ -18,12 +18,6 @@
 #define GUI_LINE_SCRIPT 0x702 // the script of the first dialogue line
 #define GUI_MSG_SIDE_COUNT 2 // the player and the boss
 #define GUI_MSG_LINE_COUNT 2
-
-typedef enum {
-    GUI_STAGE_CLEAR_NONE = 0,
-    GUI_STAGE_CLEAR_PENDING = 1, // the next update adds the bonus
-    GUI_STAGE_CLEAR_SHOWN = 2,
-} GUI_STAGE_CLEAR;
 
 // Holds a message shown for a while at a fixed place.
 typedef struct {
@@ -79,11 +73,6 @@ typedef struct {
     // Holds the loading screen between stages. It shows while its sprite
     // is not negative.
     ANM_VM loading;
-
-    struct {
-        GUI_STAGE_CLEAR state;
-        int32_t total;
-    } stage_clear;
 
     struct {
         GUI_POPUP bonus; // the bonus for cleared bullets

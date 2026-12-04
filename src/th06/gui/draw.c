@@ -128,71 +128,6 @@ static void M_DrawMsg(void)
     }
 }
 
-static void M_DrawStageClear(void)
-{
-    if (g_Gui->stage_clear.state == GUI_STAGE_CLEAR_NONE) {
-        return;
-    }
-    VEC3 cursor = { 74.0f, 128.0f, 0.0f };
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
-    Ascii_AddString(
-        cursor,
-        g_GameManager.run.stage < STAGE_6 //
-            ? "Stage Clear\n\n"
-            : "All Clear!\n\n");
-    cursor.y += 32.0f;
-    Ascii_SetColor(COLOR_WHITE);
-    Ascii_AddFormat(
-        cursor, "Stage * 1000 = %5d\n", g_GameManager.run.stage * 1000);
-    cursor.y += 16.0f;
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
-    Ascii_AddFormat(
-        cursor, "Power *  100 = %5d\n", g_GameManager.player.power * 100);
-    cursor.y += 16.0f;
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
-    Ascii_AddFormat(
-        cursor, "Graze *   10 = %5d\n", g_GameManager.player.graze * 10);
-    cursor.y += 16.0f;
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-    Ascii_AddFormat(
-        cursor, "    * Point Item %3d\n", g_GameManager.player.point_items);
-    if (g_GameManager.run.stage >= STAGE_6) {
-        cursor.y += 16.0f;
-        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
-        Ascii_AddFormat(
-            cursor, "Player    = %8d\n", g_GameManager.player.lives * 3000000);
-        cursor.y += 16.0f;
-        Ascii_AddFormat(
-            cursor, "Bomb      = %8d\n", g_GameManager.player.bombs * 1000000);
-    }
-    cursor.y += 32.0f;
-    static const char *const ranks[] = {
-        "Easy Rank      * 0.5\n", "Normal Rank    * 1.0\n",
-        "Hard Rank      * 1.2\n", "Lunatic Rank   * 1.5\n",
-        "Extra Rank     * 2.0\n",
-    };
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-    if (g_GameManager.run.difficulty >= 0
-        && (size_t)g_GameManager.run.difficulty < ARRAY_SIZE(ranks)) {
-        Ascii_AddString(cursor, ranks[g_GameManager.run.difficulty]);
-    }
-    cursor.y += 16.0f;
-    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA
-        && !g_GameManager.mode.in_practice) {
-        if (g_GameManager.run.start_lives == 3
-            || g_GameManager.run.start_lives == 4) {
-            Ascii_AddString(
-                cursor,
-                g_GameManager.run.start_lives == 3 //
-                    ? "Player Penalty * 0.5\n"
-                    : "Player Penalty * 0.2\n");
-            cursor.y += 16.0f;
-        }
-    }
-    Ascii_SetColor(COLOR_WHITE);
-    Ascii_AddFormat(cursor, "Total     = %8d", g_Gui->stage_clear.total);
-}
-
 // Draws a bomb or spell card name and its bar as base_tsa's executable
 // patches do. The name row is cropped to the bar width less 16 pixels from
 // its left edge. The crop moves by the texture width less half the crop
@@ -447,7 +382,6 @@ static void M_DrawPopups(void)
 
 CHAIN_STATUS Gui_Draw(void)
 {
-    M_DrawStageClear();
     M_DrawMsg();
     M_DrawBanners();
     M_DrawHud();
