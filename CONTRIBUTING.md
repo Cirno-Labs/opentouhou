@@ -19,6 +19,9 @@ The layer rules and the determinism rules in `docs/ARCHITECTURE.md`
 bind every change; simulation code in particular must follow "Simulation
 state and determinism" there.
 
+Menus and screens stay row for row as in the original. A setting that
+the original lacks goes into `config.ini`, not onto a screen.
+
 ## Setting up
 
 Install the tools that "Requirements" in `docs/BUILDING.md` lists. Then
@@ -40,6 +43,12 @@ prek -a             # run the checks on the whole tree
 ```
 
 `docs/BUILDING.md` describes the other tests and builds.
+
+- A change to the loader of a game data format loads every real file of
+  that format before it merges; synthetic tests alone do not prove a
+  loader.
+- A change to code in `stg/` or `core/` that a released game uses runs
+  that game's replay cases.
 
 ## Sending a change
 
@@ -91,6 +100,9 @@ Rules:
 - In a header, a blank line comes before each commented function
   declaration, so that every documented function stands apart.
 - clang-format formats everything; never hand-format against it.
+- Scale images with FFmpeg's swscale and resample audio with its
+  swresample, never with code of our own, unless matching a quirk of
+  the original needs it or the own code is a deliberate improvement.
 
 ## Modules
 
@@ -263,6 +275,8 @@ For commit messages, documentation and pull requests:
   starts with `Added`, `Changed`, `Fixed` or `Removed`.
 - Never list a fix of a change that no release has shipped. Correct
   the entry of that change instead.
+- A port's first release matches the original, so a feature that the
+  original has gets no `Added` entry. Only a feature that it lacks does.
 
 ## Commits
 
