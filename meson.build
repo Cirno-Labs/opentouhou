@@ -229,10 +229,10 @@ if build_games
       'replay/th01/native_port.c',
       implicit_include_directories: false,
       link_with: [
-        th01_main_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_native_lib,
+        th01_program_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_native_lib,
         harness_lib, builtin_libs['th01'],
       ],
-      dependencies: [core_dep, stg_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -411,10 +411,10 @@ if build_games
       'replay/th01/recorder.c',
       implicit_include_directories: false,
       link_with: [
-        bot_lib, shell_fonts_lib, th01_main_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_lib,
+        bot_lib, shell_fonts_lib, th01_program_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_lib,
         builtin_libs['th01'],
       ],
-      dependencies: [core_dep, stg_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(

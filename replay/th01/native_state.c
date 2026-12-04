@@ -3,11 +3,11 @@
 #include "replay/harness/state.h"
 #include "th01/boss.h"
 #include "th01/ending.h"
-#include "th01/main.h"
 #include "th01/opening.h"
 #include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
+#include "th01/program.h"
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/settings.h"
@@ -144,27 +144,22 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     const TH01_NATIVE *const native = context;
     memset(row, 0, TH01_COLUMN_COUNT * sizeof(*row));
     row[TH01_COLUMN_buttons] = native->buttons;
-    const bool ending_scores = (*g_MainScene) == MAIN_SCENE_ENDING_SCORE;
-    if ((*g_MainScene) == MAIN_SCENE_LOGO) {
-        row[TH01_COLUMN_program] = 1;
-    } else if ((*g_MainScene) == MAIN_SCENE_OPENING) {
-        row[TH01_COLUMN_program] = 2;
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    row[TH01_COLUMN_program] = (uint32_t)view.program;
+    if (view.program == 2) {
         row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_Opening->count1);
         row[TH01_COLUMN_frame_rand] = g_Opening->frame_rand;
         row[TH01_COLUMN_rng] = g_Opening->random;
         row[TH01_COLUMN_track] = (uint32_t)g_Opening->track;
         row[TH01_COLUMN_track_starts] = g_Opening->track_starts;
-    } else if (
-        (*g_MainScene) == MAIN_SCENE_ENDING
-        || (*g_MainScene) == MAIN_SCENE_SWITCH || ending_scores) {
+    } else if (view.program == 4) {
         const END_RESULT *const result = g_EndResult;
-        row[TH01_COLUMN_program] = 4;
         row[TH01_COLUMN_vsync_count1] = M_I32(g_VSync->count1);
         row[TH01_COLUMN_rng] = result->random;
         row[TH01_COLUMN_route] = (uint32_t)result->route;
         row[TH01_COLUMN_score] = result->score;
-    } else {
-        row[TH01_COLUMN_program] = 3;
+    } else if (view.program == 3) {
         M_Gameplay(row);
     }
     row[TH01_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;

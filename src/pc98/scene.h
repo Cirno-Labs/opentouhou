@@ -60,3 +60,6 @@ void Scene_Request(SCENE scene);
 
 // Returns the bottom scene.
 SCENE Scene_Get(void);
+
+// Returns the top scene, which a scene under it checks to hold.
+SCENE Scene_GetTop(void);

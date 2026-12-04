@@ -1,0 +1,78 @@
+#include "th01/scenes/scores.h"
+
+#include "th01/assets.h"
+#include "th01/program.h"
+#include "th01/session.h"
+
+#include <string.h>
+
+// Registration after the ending, then its switch back to OP.
+static bool m_Ending;
+static bool m_Switching;
+
+static void M_BeginGameover(void)
+{
+    SCORE_ENTRY entry = {
+        .score = (int32_t)g_Session.score,
+        .stage = (int16_t)(g_Session.stage_id + 1),
+    };
+    strcpy(
+        entry.route,
+        g_Session.stage_id < 5 //
+            ? "社"
+            : g_Session.route == SESSION_ROUTE_MAKAI //
+                ? "魔"
+                : "地");
+    Score_Begin(
+        &g_Assets->scores, SCORE_GAMEOVER, g_Session.settings.difficulty,
+        &entry);
+}
+
+static void M_BeginEnding(void)
+{
+    const END_RESULT *const result = g_EndResult;
+    const int16_t stage = result->route == SESSION_END_MAKAI
+        ? SCORE_STAGE_MAKAI_CLEAR
+        : SCORE_STAGE_JIGOKU_CLEAR;
+    SCORE_ENTRY entry = { .stage = stage, .route = "完" };
+    memcpy(&entry.score, &result->score, sizeof(entry.score));
+    Score_Begin(&g_Assets->scores, SCORE_ENDING, result->rank, &entry);
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    m_Ending = from == SCENE_ENDING;
+    m_Switching = false;
+    if (m_Ending) {
+        M_BeginEnding();
+    } else {
+        M_BeginGameover();
+    }
+    return OK;
+}
+
+static void M_Update(void)
+{
+    if (m_Switching) {
+        if (Ending_SwitchTick(g_Tick->reference_edge)) {
+            Ending_Clear();
+            Scene_Request(SCENE_TITLE);
+        }
+        return;
+    }
+    if (!Score_Tick(g_Tick->raw, g_Tick->reference_edge)) {
+        return;
+    }
+    Score_SyncSession();
+    if (m_Ending) {
+        Ending_BeginSwitch();
+        m_Switching = true;
+    } else {
+        Scene_Pop();
+    }
+}
+
+const SCENE_STRATEGY g_SceneScoreEntry = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

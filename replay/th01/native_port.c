@@ -4,8 +4,8 @@
 #include "replay/th01/native_state.h"
 #include "replay/th01/start.h"
 #include "th01/boss/boss.h"
-#include "th01/main.h"
 #include "th01/opening.h"
+#include "th01/program.h"
 #include "th01/settings.h"
 #include "th01/timer.h"
 
@@ -17,8 +17,9 @@
 
 static bool M_Idle(void *const context)
 {
-    return (*g_MainScene) == MAIN_SCENE_OPENING
-        && g_Opening->phase == OPENING_MAIN;
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    return view.scene == SCENE_TITLE && g_Opening->phase == OPENING_MAIN;
 }
 
 // Does nothing: OP's frame_rand starts at 0, and gameplay seeds its RNG

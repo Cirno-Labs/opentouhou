@@ -80,7 +80,8 @@ th01_lib = static_library(
   'stage_obstacles.c',
   'stage_orb.c',
   implicit_include_directories: false,
-  dependencies: [core_dep, stg_dep, pc98_dep],
+  dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_scene_lib],
 )
 
 th01_version = custom_target(
@@ -90,12 +91,19 @@ th01_version = custom_target(
   build_always_stale: true,
 )
 
-th01_main_lib = static_library(
-  'th01_main',
-  'main.c',
+th01_program_lib = static_library(
+  'th01_program',
+  'program.c',
+  'scene.c',
+  'scenes/ending.c',
+  'scenes/gameplay.c',
+  'scenes/logo.c',
+  'scenes/scores.c',
+  'scenes/title.c',
   th01_version,
   implicit_include_directories: false,
-  dependencies: [core_dep, stg_dep, pc98_dep],
+  dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_scene_lib],
 )
 
 # The sprite sheets of upstream's src/reiiden/sprites, which the programs
@@ -139,6 +147,6 @@ games += {
     ],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th01_sprites,
-    'link_with': [th01_main_lib, th01_lib],
+    'link_with': [th01_program_lib, th01_lib],
   },
 }

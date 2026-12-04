@@ -21,15 +21,15 @@ th01_boss_fixtures = files(
   'th01_assets_b20m.c',
 )
 test(
-  'th01/main',
+  'th01/program',
   executable(
-    'test_th01_main',
-    'test_th01_main.c',
+    'test_th01_program',
+    'test_th01_program.c',
     'th01_assets.c',
     th01_boss_fixtures,
     '../audio_backend_fake.c',
     implicit_include_directories: false,
-    link_with: [th01_main_lib, th01_lib, core_audio_lib, core_text_lib,
+    link_with: [th01_program_lib, th01_lib, core_audio_lib, core_text_lib,
       core_image_lib, core_hash_lib, core_config_lib, core_ini_lib,
       core_io_lib, core_base_lib],
     dependencies: [pc98_dep, sdl3_ttf, sdl3, avcodec, avutil, avformat,

@@ -4,7 +4,7 @@
 #include "replay/th01/start.h"
 #include "th01/boss.h"
 #include "th01/input.h"
-#include "th01/main.h"
+#include "th01/program.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
@@ -108,11 +108,18 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
     return true;
 }
 
+static bool M_Playing(void)
+{
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    return view.playing;
+}
+
 // Counts each life lost in gameplay as a setback.
 static bool M_Tick(const void *const input)
 {
     const bool running = g_GameDesc.tick(input);
-    if (!m_InGameplay && (*g_MainScene) == MAIN_SCENE_GAMEPLAY) {
+    if (!m_InGameplay && M_Playing()) {
         m_InGameplay = true;
         m_StartStage = g_Session.stage_id;
         m_Lives = g_Session.lives;
@@ -155,9 +162,7 @@ static RECORDER_SCORE M_Score(void)
 // another stage.
 static bool M_HasEnded(void)
 {
-    return m_InGameplay
-        && ((*g_MainScene) != MAIN_SCENE_GAMEPLAY
-            || g_Session.stage_id != m_StartStage);
+    return m_InGameplay && (!M_Playing() || g_Session.stage_id != m_StartStage);
 }
 
 static uint32_t M_Buttons(const uint8_t *const input)
