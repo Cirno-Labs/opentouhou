@@ -1,6 +1,7 @@
 #include "th07/scenes/gameplay.h"
 
 #include "th07/game_manager.h"
+#include "th07/scenes/game_over.h"
 #include "th07/scenes/pause.h"
 
 static RESULT M_Begin(const SCENE from)
@@ -10,6 +11,7 @@ static RESULT M_Begin(const SCENE from)
         g_GameManager.mode.retry = false;
     }
     Pause_Reset();
+    GameOver_Reset();
     return GameManager_Register();
 }
 

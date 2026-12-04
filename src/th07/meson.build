@@ -29,6 +29,7 @@ th07_lib = static_library(
   'scene.c',
   'screen_effect.c',
   'scenes/ending.c',
+  'scenes/game_over.c',
   'scenes/gameplay.c',
   'scenes/music_room.c',
   'scenes/pause.c',
