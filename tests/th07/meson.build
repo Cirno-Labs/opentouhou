@@ -301,6 +301,7 @@ th07_tests = {
     },
     'th07/player_shots': {'sources': [
       '../gfx_recorder.c',
+      'fakes/bomb.c',
       'fakes/effect.c',
       'fakes/gui.c',
       'fakes/gui_draw.c',

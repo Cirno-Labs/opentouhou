@@ -800,7 +800,7 @@ TEST(shots_score_cherry_by_the_stage_and_more_on_unfocused_bosses)
     // The stage counts up to 5.
     Session_SetStage(6);
     CHECK_EQ_INT(M_CherryAt(enemy, 57, 0), 20);
-    g_Player.bomb.running = true;
+    fake_Player.bombing = true;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 0);
     M_TearDown();
 }
@@ -842,9 +842,9 @@ TEST(shot_0_cuts_the_damage_to_enemies_but_bosses_on_stages_4_to_6)
     g_Player.move.focused = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
     g_Player.move.focused = false;
-    g_Player.bomb.running = true;
+    fake_Player.bombing = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
-    g_Player.bomb.running = false;
+    fake_Player.bombing = false;
     enemy->flags.boss = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
     Session_SetShotIndex(1);

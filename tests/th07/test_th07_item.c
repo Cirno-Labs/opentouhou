@@ -970,7 +970,7 @@ TEST(a_star_item_scores_100_as_a_bomb_starts)
 TEST(a_star_item_in_a_bomb_adds_cherry_by_its_slot)
 {
     M_Setup();
-    g_Player.bomb.running = true;
+    fake_Player.bombing = true;
     M_Collect(ITEM_STAR, 300.0f);
     CHECK_EQ_INT(g_Session->score.value, 30);
     CHECK_EQ_INT(M_Cherry(), 10);

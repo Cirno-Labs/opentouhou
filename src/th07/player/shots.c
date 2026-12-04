@@ -1,6 +1,7 @@
 #include "th07/player/shots.h"
 
 #include "th07/anm.h"
+#include "th07/bomb.h"
 #include "th07/effect.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
@@ -228,7 +229,7 @@ static bool M_RunLaser(PLAYER_BULLET *const bullet)
     if (laser->bullet != bullet && bullet->vm.stopped) {
         bullet->vm.pending_interrupt = 1;
     }
-    if ((Gui_IsMsgRunning() || g_Player.bomb.running)
+    if ((Gui_IsMsgRunning() || g_Bomb->running)
         && laser->timer.current > M_LASER_CUT_FRAMES) {
         Timer_Set(&laser->timer, M_LASER_CUT_FRAMES);
     }
@@ -273,8 +274,7 @@ static bool M_HoldTrailLaser(PLAYER_BULLET *const bullet)
     }
     for (int32_t i = 0; i < bullet->trail_length; i++) {
         if (bullet->trail[i].x >= M_TRAIL_SET) {
-            PLAYER_DAMAGE_BOX *const box =
-                &g_Player.damage_boxes[PLAYER_LASER_BOX_FIRST + i];
+            PLAYER_LASER_BOX *const box = &g_Player.laser_boxes[i];
             box->pos = bullet->trail[i];
             box->damage = 1;
             box->size = bullet->size;
@@ -490,7 +490,7 @@ void Player_UpdateFiring(void)
     if (timer->current < 0) {
         return;
     }
-    const bool master_spark = g_Player.bomb.running
+    const bool master_spark = g_Bomb->running
         && g_Session->run.character == M_MARISA
         && g_Session->run.shot_type == M_SHOT_TYPE_B;
     if (Timer_HasTicked(timer) && !master_spark) {
@@ -623,7 +623,7 @@ int32_t Player_CalcDamage(
         if (M_Hit(bullet, pos)) {
             continue;
         }
-        if (!g_Player.bomb.running) {
+        if (!g_Bomb->running) {
             damage += bullet->damage;
         } else {
             damage += bullet->damage / 3 != 0 ? bullet->damage / 3 : 1;
@@ -643,8 +643,19 @@ int32_t Player_CalcDamage(
             bullet->velocity.y /= 8.0f;
         }
     }
-    for (int32_t i = 0; i < PLAYER_DAMAGE_BOX_COUNT; i++) {
-        PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[i];
+    int32_t hits;
+    damage += Bomb_DamageEnemy(enemy_min, enemy_max, &hits);
+    for (int32_t i = 0; i < hits; i++) {
+        g_Player.shots.hit_counter++;
+        if (g_Player.shots.hit_counter % M_BOX_SPARK_HITS == 0) {
+            Effect_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
+        }
+    }
+    if (hits > 0 && g_Bomb->running) {
+        *hit_by_bomb = true;
+    }
+    for (int32_t i = 0; i < PLAYER_LASER_BOX_COUNT; i++) {
+        PLAYER_LASER_BOX *const box = &g_Player.laser_boxes[i];
         if (box->size.x <= 0.0f) {
             continue;
         }
@@ -659,13 +670,9 @@ int32_t Player_CalcDamage(
         box->damage_dealt += box->damage;
         g_Player.shots.hit_counter++;
         if (g_Player.shots.hit_counter % M_BOX_SPARK_HITS == 0) {
-            Effect_Spawn(
-                i < PLAYER_LASER_BOX_FIRST //
-                    ? EFFECT_BOMB_SPARK
-                    : M_EFFECT_SHOT_HIT,
-                pos, 1, COLOR_WHITE);
+            Effect_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);
         }
-        if (g_Player.bomb.running) {
+        if (g_Bomb->running) {
             *hit_by_bomb = true;
         }
     }

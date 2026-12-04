@@ -21,12 +21,7 @@
 // shot ends with its script. Drawing comes with graphics.
 
 #define PLAYER_OPTION_COUNT 2
-#define PLAYER_DAMAGE_BOX_COUNT 0x70
-#define PLAYER_LASER_BOX_FIRST 0x60 // the 16 boxes of the trail laser
-#define PLAYER_CLEAR_AREA_COUNT 0x60
-#define PLAYER_BOMB_PART_COUNT 0x80
-#define PLAYER_BOMB_PART_SPRITE_COUNT 8
-#define PLAYER_BOMB_PART_TRAIL_COUNT 0x20
+#define PLAYER_LASER_BOX_COUNT 16
 
 typedef enum {
     PLAYER_ALIVE = 0,
@@ -59,49 +54,14 @@ typedef enum {
     PLAYER_CONTACT_CLEARED = 2, // a clear area
 } PLAYER_CONTACT;
 
-// Holds one of the parts that a bomb moves.
-typedef struct {
-    int32_t state;
-    int32_t burst_timer;
-    union {
-        float homing_speed;
-        float laser_angle;
-        float speed_step; // added to speed every frame
-    };
-    float speed;
-    float angle;
-    VEC3 pos;
-    VEC3 trail[PLAYER_BOMB_PART_TRAIL_COUNT]; // newest first
-    VEC3 velocity;
-    VEC3 acceleration;
-    ANM_VM vms[PLAYER_BOMB_PART_SPRITE_COUNT];
-    EFFECT *effect;
-    TIMER timer;
-} PLAYER_BOMB_PART;
-
-// Holds a box that damages enemies: a bomb's, or from
-// PLAYER_LASER_BOX_FIRST a trail laser's. The box is unused while size.x is
-// 0 or less.
+// Holds a box of the trail laser that damages enemies. The box is unused
+// while size.x is 0 or less.
 typedef struct {
     VEC3 pos;
     VEC3 size;
     int32_t damage; // dealt to each enemy that the box touches, per frame
     int32_t damage_dealt;
-} PLAYER_DAMAGE_BOX;
-
-// Holds an area, centered on x and y, that clears the enemy bullets that
-// touch it: a box while width is set, else a circle while radius is set.
-// The area is freed at the start of the update after frames_left runs out.
-typedef struct {
-    float x;
-    float y;
-    float width;
-    float height;
-    float radius;
-    float radius_growth;
-    int32_t frames_left;
-    ITEM_TYPE item; // what a cleared bullet turns into
-} PLAYER_CLEAR_AREA;
+} PLAYER_LASER_BOX;
 
 typedef struct {
     ANM_VM vm;
@@ -176,9 +136,9 @@ typedef struct {
     bool target_found;
 
     // The player update clears the boxes at the start of each frame, and
-    // the bomb and the trail laser set those that act in that frame.
-    PLAYER_DAMAGE_BOX damage_boxes[PLAYER_DAMAGE_BOX_COUNT];
-    PLAYER_CLEAR_AREA clear_areas[PLAYER_CLEAR_AREA_COUNT];
+    // the trail laser sets those that act in that frame. Enemies test them
+    // after the damage boxes of the bomb.
+    PLAYER_LASER_BOX laser_boxes[PLAYER_LASER_BOX_COUNT];
 
     // Hold the effects that follow the player: while focused, through a
     // bomb, and through the Border.
@@ -187,16 +147,6 @@ typedef struct {
         EFFECT *bomb_aura;
         EFFECT *border;
     } effects;
-
-    struct {
-        bool running;
-        bool focused; // when the bomb started
-        int32_t duration;
-        int32_t drain; // of the cherry, each frame
-        TIMER timer;
-        PLAYER_BOMB_PART parts[PLAYER_BOMB_PART_COUNT];
-        VEC3 start_pos;
-    } bomb;
 
     // Hold the shot types of g_Session->run.shot_index, unfocused and
     // focused, from the add of the player to its removal.
@@ -257,11 +207,23 @@ void Player_StartBorder(void);
 // times the cherry, and makes the player invulnerable for 40 frames.
 void Player_EndBorder(void);
 
-// Marks the bomb as no longer running.
-void Player_EndBomb(void);
+// Returns whether the bomb runs.
+bool Player_IsBombing(void);
 
 // Puts the player in PLAYER_INVULNERABLE, as a bomb finishes.
 void Player_BecomeInvulnerable(void);
+
+// Keeps the player invulnerable for frames frames, as a bomb starts.
+void Player_SetInvulnerableFrames(int32_t frames);
+
+// Replaces the bomb aura with a spell circle that shrinks over the
+// invulnerable frames, turning the other way. The old aura stops but keeps
+// its slot.
+void Player_StartBombAura(void);
+
+// Clears state.bomb_started, as the focused bomb of Sakuya B does on its
+// first frame.
+void Player_EndBombStart(void);
 
 // Scales the player's movement by scale on both axes, as a bomb slows it.
 void Player_SetSpeedScale(float scale);
@@ -275,13 +237,3 @@ void Player_SetAimTarget(VEC3 pos);
 // Marks that a boss gave the targets this frame, which keeps the lower
 // enemies from taking them.
 void Player_MarkTargetFound(void);
-
-// Sets the first free clear area, else the last, to a width by height box
-// at pos that lasts until the next update, and returns it.
-PLAYER_CLEAR_AREA *Player_AddClearArea(
-    VEC3 pos, float width, float height, ITEM_TYPE item);
-
-// Is like Player_AddClearArea for a circle of radius that grows by growth
-// each frame for frames frames.
-PLAYER_CLEAR_AREA *Player_AddClearCircle(
-    VEC3 pos, float radius, float growth, int32_t frames, ITEM_TYPE item);

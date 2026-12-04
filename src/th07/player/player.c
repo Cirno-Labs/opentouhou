@@ -56,7 +56,6 @@
 #define M_BORDER_FADE_FRAMES 30
 #define M_BORDER_PLUS 50000
 #define M_AFTER_BORDER_FRAMES 40
-#define M_BOMB_FRAMES 999
 #define M_BOMB_WINDOW_GAIN 6
 #define M_GRAZE_MARGIN 20.0f
 #define M_LASER_GRAZE_MARGIN 48.0f
@@ -67,6 +66,8 @@
 #define M_SLOT_FOCUS 2
 #define M_SLOT_SHOCKWAVE 3
 #define M_SLOT_BORDER 4
+#define M_AURA_SCALE 0.0625f
+#define M_AURA_COLOR 0xff4040u
 #define M_EFFECT_DEATH ((EFFECT_TYPE)(EFFECT_PARTICLE + 2))
 #define M_EFFECT_GRAZE ((EFFECT_TYPE)(EFFECT_PARTICLE + 4))
 #define M_COLOR_SHOCKWAVE COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
@@ -159,7 +160,7 @@ static void M_BreakBorder(void)
     Timer_Set(&player->state.timer, M_AFTER_BORDER_FRAMES);
     player->state.bomb_cooldown = M_AFTER_BORDER_FRAMES;
     Session_SetBorder(0);
-    Player_AddClearCircle(player->pos, 32.0f, 16.0f, 50, ITEM_BORDER_STAR);
+    Bomb_AddClearCircle(player->pos, 32.0f, 16.0f, 50, ITEM_BORDER_STAR);
     float angle = -MATH_PI;
     for (int32_t i = 0; i < M_BREAK_SPARKS; i++, angle += MATH_PI / 16.0f) {
         effect = Effect_Spawn(EFFECT_DIVERGE, player->pos, 1, COLOR_WHITE);
@@ -178,8 +179,8 @@ static bool M_TouchesClearArea(const VEC3 pos, const VEC3 size)
     VEC3 min;
     VEC3 max;
     M_Box(pos, size, &min, &max);
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[i];
+    for (int32_t i = 0; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[i];
         if (area->width != 0.0f) {
             const VEC3 area_min = {
                 area->x - area->width / 2.0f,
@@ -213,7 +214,7 @@ static void M_Graze(const VEC3 pos)
 {
     const bool border = g_Player.border_state == PLAYER_BORDER_RUNNING;
     const bool focused = g_Player.move.focused;
-    if (!g_Player.bomb.running) {
+    if (!g_Bomb->running) {
         Session_AddGraze();
     }
     const VEC3 mid = Vec3_Scale(Vec3_Add(g_Player.pos, pos), 1.0f / 2.0f);
@@ -577,18 +578,9 @@ static void M_HandleInput(void)
 
 static void M_UpdateAreas(void)
 {
-    for (int32_t i = 0; i < PLAYER_DAMAGE_BOX_COUNT; i++) {
-        g_Player.damage_boxes[i].size.x = 0.0f;
-    }
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[i];
-        if (area->frames_left <= 0) {
-            area->radius = 0.0f;
-            area->width = 0.0f;
-        } else {
-            area->frames_left--;
-            area->radius += area->radius_growth;
-        }
+    Bomb_ClearAreas();
+    for (int32_t i = 0; i < PLAYER_LASER_BOX_COUNT; i++) {
+        g_Player.laser_boxes[i].size.x = 0.0f;
     }
 }
 
@@ -598,12 +590,8 @@ static void M_StartBomb(void)
     Replay_MarkEvent(REPLAY_EVENT_BOMB);
     Session_AddBombsUsed(1);
     Session_AddBombs(-1);
-    player->bomb.focused = player->move.focused;
-    player->bomb.running = true;
     player->state.bomb_started = true;
-    Timer_Set(&player->bomb.timer, 0);
-    player->bomb.duration = M_BOMB_FRAMES;
-    Bomb_Update();
+    Bomb_Start(player->move.focused);
     Enemy_BombSpellCard();
     Session_SubRank(200);
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
@@ -618,7 +606,7 @@ static void M_UpdateBomb(void)
 {
     PLAYER *const player = &g_Player;
     const bool bomb_held = Buttons_FromWord(g_Buttons.play_word).bomb;
-    if (player->border_state != PLAYER_BORDER_NONE && !player->bomb.running
+    if (player->border_state != PLAYER_BORDER_NONE && !g_Bomb->running
         && bomb_held) {
         M_BreakBorder();
         player->state.bomb_started = false;
@@ -631,10 +619,7 @@ static void M_UpdateBomb(void)
     if (player->state.bomb_cooldown != 0) {
         player->state.bomb_cooldown--;
     }
-    if (player->bomb.running) {
-        if (Timer_HasTicked(&player->bomb.timer)) {
-            Session_SubCherry(player->bomb.drain);
-        }
+    if (g_Bomb->running) {
         Bomb_Update();
         return;
     }
@@ -891,7 +876,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     PLAYER *const player = &g_Player;
     const ANM_DRAW draw = Playfield_GetDraw();
     Player_DrawShots(PLAYER_BULLET_FLYING, &draw);
-    if (player->bomb.running) {
+    if (g_Bomb->running) {
         Bomb_Draw(&draw);
     }
     if (!g_GameManager.mode.in_continue_menu) {
@@ -964,8 +949,8 @@ static RESULT M_Added(void *const arg)
     player->pos.z = 0.49f;
     player->options.pos[0].z = 0.49f;
     player->options.pos[1].z = 0.49f;
-    for (int32_t i = 0; i < PLAYER_DAMAGE_BOX_COUNT; i++) {
-        player->damage_boxes[i].size.x = 0.0f;
+    for (int32_t i = 0; i < PLAYER_LASER_BOX_COUNT; i++) {
+        player->laser_boxes[i].size.x = 0.0f;
     }
     const float hitbox = player->shot_type.hitbox_size / 2.0f;
     player->box.hitbox_size = (VEC3) { hitbox, hitbox, 5.0f };
@@ -981,7 +966,6 @@ static RESULT M_Added(void *const arg)
         player->shots.bullets[i].state = PLAYER_BULLET_FREE;
     }
     Timer_Set(&player->shots.fire_timer, -1);
-    player->bomb.running = false;
     player->shots.aim_angle = -MATH_HALF_PI;
     player->move.speed_scale_y = 1.0f;
     player->move.speed_scale_x = 1.0f;
@@ -1014,6 +998,7 @@ static void M_Deleted(void *const arg)
 RESULT Player_Register(void)
 {
     memset(&g_Player, 0, sizeof(g_Player));
+    Bomb_Reset();
     Timer_Set(&g_Player.state.timer, 0);
     Chain_InitElem(&m_Elems.calc, M_Update, nullptr);
     m_Elems.calc.added = M_Added;
@@ -1132,7 +1117,7 @@ bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)
 void Player_StartBorder(void)
 {
     PLAYER *const player = &g_Player;
-    if (player->bomb.running || Gui_IsMsgRunning()) {
+    if (g_Bomb->running || Gui_IsMsgRunning()) {
         player->border_state = PLAYER_BORDER_PENDING;
         return;
     }
@@ -1200,53 +1185,44 @@ void Player_EndBorder(void)
     M_EndEffect(&player->effects.border);
 }
 
-// Returns the first free clear area, else the last.
-static PLAYER_CLEAR_AREA *M_FreeClearArea(void)
+bool Player_IsBombing(void)
 {
-    PLAYER_CLEAR_AREA *area = g_Player.clear_areas;
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT - 1; i++, area++) {
-        if (area->width == 0.0f && area->radius == 0.0f) {
-            break;
-        }
-    }
-    return area;
-}
-
-PLAYER_CLEAR_AREA *Player_AddClearArea(
-    const VEC3 pos, const float width, const float height, const ITEM_TYPE item)
-{
-    PLAYER_CLEAR_AREA *const area = M_FreeClearArea();
-    area->x = pos.x;
-    area->y = pos.y;
-    area->width = width;
-    area->height = height;
-    area->frames_left = 0;
-    area->item = item;
-    return area;
-}
-
-PLAYER_CLEAR_AREA *Player_AddClearCircle(
-    const VEC3 pos, const float radius, const float growth,
-    const int32_t frames, const ITEM_TYPE item)
-{
-    PLAYER_CLEAR_AREA *const area = M_FreeClearArea();
-    area->x = pos.x;
-    area->y = pos.y;
-    area->radius = radius;
-    area->radius_growth = growth;
-    area->frames_left = frames;
-    area->item = item;
-    return area;
-}
-
-void Player_EndBomb(void)
-{
-    g_Player.bomb.running = false;
+    return g_Bomb->running;
 }
 
 void Player_BecomeInvulnerable(void)
 {
     g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetInvulnerableFrames(const int32_t frames)
+{
+    Timer_Set(&g_Player.state.timer, frames);
+}
+
+void Player_StartBombAura(void)
+{
+    PLAYER *const player = &g_Player;
+    if (player->effects.bomb_aura != nullptr) {
+        player->effects.bomb_aura->active = false;
+    }
+    EFFECT *const effect =
+        Effect_SpawnReserved(EFFECT_SPELL_CIRCLE, player->pos, 0, COLOR_WHITE);
+    ANM_VM *const vm = &effect->vm;
+    Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);
+    vm->interp_length[ANM_INTERP_SCALE] = player->state.timer.current;
+    vm->interp_ease[ANM_INTERP_SCALE] = ANM_EASE_LINEAR;
+    vm->scale_from = (VEC2) { vm->scale_x, vm->scale_y };
+    vm->scale_to = (VEC2) { M_AURA_SCALE, M_AURA_SCALE };
+    vm->int_vars[0] = player->state.timer.current;
+    vm->rotation_speed.z *= -1.0f;
+    vm->color = (vm->color & 0xff000000u) | M_AURA_COLOR;
+    player->effects.bomb_aura = effect;
+}
+
+void Player_EndBombStart(void)
+{
+    g_Player.state.bomb_started = false;
 }
 
 void Player_SetSpeedScale(const float scale)

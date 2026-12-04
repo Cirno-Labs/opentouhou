@@ -280,7 +280,7 @@ static void M_CollectStar(
     *amount = g_Player.state.bomb_started ? 100 : M_GrazeValue();
     Ascii_AddPopup2(item->pos, *amount, COLOR_WHITE);
     Session_AddScore(*amount);
-    if (!g_Player.bomb.running) {
+    if (!Player_IsBombing()) {
         GameManager_AddCherry(20);
     } else if ((slot & 1) == 0) {
         GameManager_AddCherry(10);

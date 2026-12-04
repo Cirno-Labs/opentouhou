@@ -111,6 +111,7 @@ static void M_SetUp(void)
     Playfield_SetViewport(true);
     GameTime_Resume();
     memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
         Anm_InitVm(&g_Player.shots.bullets[i].vm);
     }
@@ -664,7 +665,7 @@ TEST(a_trail_laser_leaves_damage_boxes_along_its_trail)
     PLAYER_BULLET *const bullet = M_FireOne(shot);
     Player_UpdateShots();
     CHECK(bullet->trail[0].x == -999.0f);
-    CHECK(g_Player.damage_boxes[PLAYER_LASER_BOX_FIRST].size.x == 0.0f);
+    CHECK(g_Player.laser_boxes[0].size.x == 0.0f);
     CHECK(bullet->pos.x == 189.0f);
     CHECK(bullet->pos.y == 384.0f / 2.0f - 32.0f);
     CHECK(bullet->vm.scale_y == (384.0f + 64.0f) / 14.0f);
@@ -673,11 +674,10 @@ TEST(a_trail_laser_leaves_damage_boxes_along_its_trail)
     Player_UpdateShots();
     Player_UpdateShots();
     CHECK(bullet->trail[1].x == first.x && bullet->trail[1].y == first.y);
-    const PLAYER_DAMAGE_BOX *const box =
-        &g_Player.damage_boxes[PLAYER_LASER_BOX_FIRST];
+    const PLAYER_LASER_BOX *const box = &g_Player.laser_boxes[0];
     CHECK(box->pos.x == first.x && box->size.x == 20.0f);
     CHECK_EQ_INT(box->damage, 1);
-    CHECK(g_Player.damage_boxes[PLAYER_LASER_BOX_FIRST + 1].size.x == 0.0f);
+    CHECK(g_Player.laser_boxes[1].size.x == 0.0f);
     M_TearDown();
 }
 
@@ -704,7 +704,7 @@ TEST(firing_runs_30_frames_on_whole_frames_but_not_in_a_marisa_b_bomb)
     CHECK_EQ_INT(M_Flying(), 2);
     M_TearDown();
     M_SetUp();
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     Session_SetCharacter(1);
     Session_SetShotType(1);
     Player_StartFiring();
@@ -779,7 +779,7 @@ TEST(a_shot_misses_a_box_it_does_not_touch)
 TEST(a_bomb_cuts_shot_damage_to_a_third_at_least_1)
 {
     M_SetUp();
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     SHOT shot = M_Plain();
     shot.damage = 2;
     shot.kind = SHOT_KIND_PIERCING;
@@ -912,21 +912,19 @@ TEST(damage_boxes_deal_and_count_their_damage_and_spark_every_4_hits)
 {
     M_SetUp();
     const VEC3 enemy = { 50.0f, 60.0f, 0.0f };
-    g_Player.damage_boxes[3] =
-        (PLAYER_DAMAGE_BOX) { enemy, { 16, 16, 0 }, 7, 0 };
-    g_Player.damage_boxes[PLAYER_LASER_BOX_FIRST] =
-        (PLAYER_DAMAGE_BOX) { enemy, { 16, 16, 0 }, 1, 0 };
-    g_Player.damage_boxes[4] =
-        (PLAYER_DAMAGE_BOX) { enemy, { 0, 16, 0 }, 9, 0 };
+    fake_Bomb.damage = 7;
+    fake_Bomb.hits = 1;
+    g_Player.laser_boxes[0] = (PLAYER_LASER_BOX) { enemy, { 16, 16, 0 }, 1, 0 };
+    g_Player.laser_boxes[1] = (PLAYER_LASER_BOX) { enemy, { 0, 16, 0 }, 9, 0 };
     g_Player.shots.hit_counter = 3;
     bool hit_by_bomb = true;
     CHECK_EQ_INT(Player_CalcDamage(enemy, (VEC3) { 8, 8, 0 }, &hit_by_bomb), 8);
     CHECK(!hit_by_bomb);
-    CHECK_EQ_INT(g_Player.damage_boxes[3].damage_dealt, 7);
+    CHECK_EQ_INT(g_Player.laser_boxes[0].damage_dealt, 1);
     CHECK_EQ_INT(fake_Effect.spawn_count, 1);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_BOMB_SPARK);
     g_Player.shots.hit_counter = 2;
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     CHECK_EQ_INT(Player_CalcDamage(enemy, (VEC3) { 8, 8, 0 }, &hit_by_bomb), 8);
     CHECK(hit_by_bomb);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
