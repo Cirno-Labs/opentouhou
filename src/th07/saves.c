@@ -2,6 +2,7 @@
 
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -800,7 +801,7 @@ void Saves_AddSpellCardAttempt(const int32_t index, const char *const name)
     SPELL_CARD_RECORD *const card = M_Card(index);
     M_StoreName(card, name);
     M_Check(card);
-    M_CountUp(&card->attempts[g_GameManager.run.shot_index]);
+    M_CountUp(&card->attempts[g_Session->run.shot_index]);
     M_CountUp(&card->attempts[SCORE_ALL_SHOTS]);
     M_Seal(card);
 }
@@ -809,7 +810,7 @@ void Saves_AddSpellCardCapture(const int32_t index, const int32_t bonus)
 {
     SPELL_CARD_RECORD *const card = M_Card(index);
     M_Check(card);
-    const int32_t shot = g_GameManager.run.shot_index;
+    const int32_t shot = g_Session->run.shot_index;
     const int32_t slots[] = { shot, SCORE_ALL_SHOTS };
     for (int32_t i = 0; i < 2; i++) {
         // The original compares the bonus as unsigned.
@@ -826,8 +827,8 @@ void Saves_GetSpellCardRecord(
     const int32_t index, int32_t *const captures, int32_t *const attempts)
 {
     const SPELL_CARD_RECORD *const card = M_Card(index);
-    *captures = card->captures[g_GameManager.run.shot_index];
-    *attempts = card->attempts[g_GameManager.run.shot_index];
+    *captures = card->captures[g_Session->run.shot_index];
+    *attempts = card->attempts[g_Session->run.shot_index];
 }
 
 void Saves_LoadGameRecords(void)
@@ -843,9 +844,11 @@ void Saves_LoadGameRecords(void)
         card->index = (uint16_t)i;
     }
     const SCORE_FILE *const file = Saves_GetScoreFile();
-    gm->score.high = Saves_GetHighScore(
-        file, gm->run.shot_index, gm->run.difficulty,
-        &gm->score.high_continues);
+    uint8_t high_continues = g_Session->score.high_continues;
+    const uint32_t high = Saves_GetHighScore(
+        file, g_Session->run.shot_index, g_Session->run.difficulty,
+        &high_continues);
+    Session_SetHighScore(high, high_continues);
     Saves_LoadSpellCards(file, gm->records.spell_cards);
     Saves_LoadClears(file, gm->records.clears);
     Saves_LoadPractice(file, gm->records.practice);

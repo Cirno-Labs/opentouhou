@@ -3,6 +3,7 @@
 #include "th07/game_manager.h"
 #include "th07/scenes/game_over.h"
 #include "th07/scenes/pause.h"
+#include "th07/session.h"
 
 static RESULT M_Begin(const SCENE from)
 {
@@ -23,14 +24,15 @@ static void M_End(const SCENE to)
     gm->mode.next_stage = to == SCENE_NEXT_STAGE;
     gm->mode.retry = to == SCENE_RETRY;
     if (to == SCENE_ENDING) {
-        gm->records.play_stats.counts[gm->run.difficulty].clears++;
+        gm->records.play_stats.counts[g_Session->run.difficulty].clears++;
     }
     GameManager_Remove();
     if (gm->mode.retry) {
-        if (!gm->mode.in_practice && gm->run.difficulty < DIFFICULTY_EXTRA) {
-            gm->run.stage = 0;
+        if (!g_Session->run.in_practice
+            && g_Session->run.difficulty < DIFFICULTY_EXTRA) {
+            Session_SetStage(0);
         } else {
-            gm->run.stage--;
+            Session_SetStage(g_Session->run.stage - 1);
         }
     }
 }

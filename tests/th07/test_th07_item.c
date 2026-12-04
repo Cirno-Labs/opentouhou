@@ -16,6 +16,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -44,15 +45,20 @@ static void M_Setup(void)
     Random_SetSeed(7);
     Anm_Init(&g_HeapAllocator);
     GameManager_Reset(&g_GameManager);
-    g_GameManager.rank.value = 10;
-    g_GameManager.rank.max = 99;
-    g_GameManager.run.difficulty = 1;
-    g_GameManager.cherry.offset = M_CHERRY_OFFSET;
-    g_GameManager.cherry.value = M_CHERRY_OFFSET;
-    g_GameManager.cherry.max = M_CHERRY_OFFSET + 200000;
-    g_GameManager.cherry.plus = M_CHERRY_OFFSET;
-    g_GameManager.player.lives = 2.0f;
-    g_GameManager.player.bombs = 3.0f;
+    Session_Reset();
+    Session_SetRank(10);
+    SESSION session = *g_Session;
+    session.rank.max = 99;
+    Session_Restore(&session);
+    Session_SetDifficulty(1);
+    session = *g_Session;
+    session.cherry.offset = M_CHERRY_OFFSET;
+    session.cherry.value = M_CHERRY_OFFSET;
+    session.cherry.max = M_CHERRY_OFFSET + 200000;
+    session.cherry.plus = M_CHERRY_OFFSET;
+    Session_Restore(&session);
+    Session_SetLives(2.0f);
+    Session_SetBombs(3.0f);
     GameTime_Resume();
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.pos.y = 400.0f;
@@ -121,12 +127,12 @@ static VEC3 M_Collect(const ITEM_TYPE type, const float y)
 
 static int32_t M_Cherry(void)
 {
-    return g_GameManager.cherry.value - M_CHERRY_OFFSET;
+    return g_Session->cherry.value - M_CHERRY_OFFSET;
 }
 
 static int32_t M_Plus(void)
 {
-    return g_GameManager.cherry.plus - M_CHERRY_OFFSET;
+    return g_Session->cherry.plus - M_CHERRY_OFFSET;
 }
 
 // Checks that g_Random moved from before by updates checksum updates of two
@@ -177,8 +183,8 @@ TEST(a_falling_item_accelerates_to_three_and_falls_out)
     CHECK_EQ_INT(fake_Player.collect_box_count, 0);
     CHECK(speed == 3.0f);
     CHECK(frames > 200);
-    CHECK_EQ_INT(g_GameManager.rank.value, 9);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 97);
+    CHECK_EQ_INT(g_Session->rank.value, 9);
+    CHECK_EQ_INT(g_Session->rank.sub, 97);
     M_Teardown();
 }
 
@@ -273,7 +279,7 @@ TEST(a_thrown_item_flies_by_the_fraction_of_its_timer)
 TEST(a_landed_thrown_item_is_pulled_in_at_full_power)
 {
     M_Setup();
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     g_Player.pos.y = 50.0f;
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_THROWN);
     for (int32_t frame = 0; frame < 61; frame++) {
@@ -293,14 +299,14 @@ TEST(a_thrown_item_does_not_fall_out_in_flight)
     M_Frame();
     CHECK_EQ_INT(fake_Player.collect_box_count, 1);
     CHECK(fake_Player.collect_boxes[0].pos.y == 1000.0f);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 0);
+    CHECK_EQ_INT(g_Session->rank.sub, 0);
     M_Teardown();
 }
 
 TEST(full_power_above_the_item_line_pulls_items_in_for_good)
 {
     M_Setup();
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     g_Player.pos.y = nextafterf(M_ITEM_LINE, 0.0f);
     fake_Player.angle_from = 2.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
@@ -325,7 +331,7 @@ TEST(full_power_above_the_item_line_pulls_items_in_for_good)
 TEST(items_are_not_pulled_in_at_the_item_line)
 {
     M_Setup();
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     g_Player.pos.y = M_ITEM_LINE;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
@@ -336,7 +342,7 @@ TEST(items_are_not_pulled_in_at_the_item_line)
 TEST(items_are_not_pulled_in_below_full_power)
 {
     M_Setup();
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     g_Player.pos.y = 0.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
@@ -348,7 +354,7 @@ TEST(extra_and_phantasm_pull_items_in_at_any_power)
 {
     for (int32_t difficulty = 4; difficulty < 6; difficulty++) {
         M_Setup();
-        g_GameManager.run.difficulty = difficulty;
+        Session_SetDifficulty(difficulty);
         g_Player.pos.y = 0.0f;
         Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
         M_Frame();
@@ -510,11 +516,11 @@ TEST(reset_removes_every_item)
 TEST(a_power_item_spawns_as_a_cherry_item_at_full_power)
 {
     M_Setup();
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     Item_Spawn((VEC3) { 10.0f, 0.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 20.0f, 0.0f, 0.0f }, ITEM_BIG_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 30.0f, 0.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     Item_Spawn((VEC3) { 40.0f, 0.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     const ITEM *const items = Item_GetSlots();
     CHECK_EQ_INT(items[0].type, ITEM_CHERRY);
@@ -529,15 +535,15 @@ TEST(a_power_item_spawns_as_a_cherry_item_at_full_power)
 TEST(a_power_item_below_full_power_adds_one_power)
 {
     M_Setup();
-    g_GameManager.player.power = 10.0f;
-    g_GameManager.player.power_item_combo = 5;
+    Session_SetPower(10.0f);
+    Session_SetPowerItemCombo(5);
     const RANDOM before = *g_Random;
     M_Collect(ITEM_POWER, 300.0f);
-    CHECK(g_GameManager.player.power == 11.0f);
+    CHECK(g_Session->player.power == 11.0f);
     M_CheckDraws(before, 1);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
-    CHECK_EQ_INT(g_GameManager.score.value, 1);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 1);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
+    CHECK_EQ_INT(g_Session->score.value, 1);
+    CHECK_EQ_INT(g_Session->rank.sub, 1);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
     CHECK_EQ_INT(fake_Ascii.popup_count, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 10);
@@ -548,7 +554,7 @@ TEST(a_power_item_below_full_power_adds_one_power)
 TEST(a_new_power_level_shows_the_level_up)
 {
     M_Setup();
-    g_GameManager.player.power = 7.5f;
+    Session_SetPower(7.5f);
     M_Collect(ITEM_POWER, 300.0f);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     CHECK_EQ_INT(
@@ -561,7 +567,7 @@ TEST(a_new_power_level_shows_the_level_up)
 TEST(reaching_full_power_clears_the_bullets_and_converts_the_others)
 {
     M_Setup();
-    g_GameManager.player.power = 127.0f;
+    Session_SetPower(127.0f);
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 20.0f, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_THROWN);
     Item_Spawn((VEC3) { 30.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
@@ -570,11 +576,11 @@ TEST(reaching_full_power_clears_the_bullets_and_converts_the_others)
     const RANDOM before = *g_Random;
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK(g_GameManager.player.power == 128.0f);
+    CHECK(g_Session->player.power == 128.0f);
     M_CheckDraws(before, 2);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
-    CHECK_EQ_INT(g_GameManager.score.value, 1);
+    CHECK_EQ_INT(g_Session->score.value, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     const ITEM *const items = Item_GetSlots();
     CHECK_EQ_INT(items[0].type, ITEM_CHERRY);
@@ -600,10 +606,10 @@ TEST(reaching_full_power_clears_the_bullets_and_converts_the_others)
 TEST(reaching_full_power_in_a_spell_card_keeps_the_bullets)
 {
     M_Setup();
-    g_GameManager.player.power = 125.0f;
+    Session_SetPower(125.0f);
     fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     M_Collect(ITEM_BIG_POWER, 300.0f);
-    CHECK(g_GameManager.player.power == 128.0f);
+    CHECK(g_Session->player.power == 128.0f);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     M_Teardown();
@@ -612,27 +618,27 @@ TEST(reaching_full_power_in_a_spell_card_keeps_the_bullets)
 TEST(a_power_item_at_full_power_scores_by_the_combo)
 {
     M_Setup();
-    g_GameManager.player.power = 128.0f;
-    g_GameManager.player.power_item_combo = 0;
+    Session_SetPower(128.0f);
+    Session_SetPowerItemCombo(0);
     Item_Reset();
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 1);
-    CHECK_EQ_INT(g_GameManager.score.value, 2);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 1);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 1);
+    CHECK_EQ_INT(g_Session->score.value, 2);
+    CHECK_EQ_INT(g_Session->rank.sub, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 20);
     M_Teardown();
 }
 
 static void M_CollectComboPower(const int8_t combo)
 {
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
-    g_GameManager.player.power = 128.0f;
-    g_GameManager.player.power_item_combo = combo;
+    Session_SetPower(128.0f);
+    Session_SetPowerItemCombo(combo);
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     fake_Player.touch_x = M_NO_TOUCH;
@@ -642,8 +648,8 @@ TEST(the_power_item_combo_stops_at_thirty)
 {
     M_Setup();
     M_CollectComboPower(30);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 30);
-    CHECK_EQ_INT(g_GameManager.score.value, 5120);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 30);
+    CHECK_EQ_INT(g_Session->score.value, 5120);
     CHECK_EQ_INT(
         fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     M_Teardown();
@@ -653,23 +659,23 @@ TEST(a_negative_power_item_combo_takes_the_last_bonus)
 {
     M_Setup();
     M_CollectComboPower(-5);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 30);
-    CHECK_EQ_INT(g_GameManager.score.value, 5120);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 30);
+    CHECK_EQ_INT(g_Session->score.value, 5120);
     M_Teardown();
 }
 
 TEST(a_big_power_item_adds_eight_power_and_keeps_the_combo)
 {
     M_Setup();
-    g_GameManager.player.power = 10.0f;
-    g_GameManager.player.power_item_combo = 5;
+    Session_SetPower(10.0f);
+    Session_SetPowerItemCombo(5);
     const RANDOM before = *g_Random;
     M_Collect(ITEM_BIG_POWER, 300.0f);
-    CHECK(g_GameManager.player.power == 18.0f);
+    CHECK(g_Session->player.power == 18.0f);
     M_CheckDraws(before, 1);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 5);
-    CHECK_EQ_INT(g_GameManager.score.value, 1);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 0);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 5);
+    CHECK_EQ_INT(g_Session->score.value, 1);
+    CHECK_EQ_INT(g_Session->rank.sub, 0);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     M_Teardown();
 }
@@ -677,14 +683,16 @@ TEST(a_big_power_item_adds_eight_power_and_keeps_the_combo)
 TEST(a_big_power_item_at_full_power_shows_the_last_amount_only)
 {
     M_Setup();
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_STAR, ITEM_FALLING);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_FALLING);
-    g_GameManager.player.power = 128.0f;
-    g_GameManager.player.graze_total = 400;
+    Session_SetPower(128.0f);
+    SESSION session = *g_Session;
+    session.player.graze_total = 400;
+    Session_Restore(&session);
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK_EQ_INT(fake_Ascii.popup_count, 3);
@@ -692,21 +700,23 @@ TEST(a_big_power_item_at_full_power_shows_the_last_amount_only)
     CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
     CHECK_EQ_INT(fake_Ascii.popups[1].value, 400);
     CHECK_EQ_INT(fake_Ascii.popups[2].value, 400);
-    CHECK_EQ_INT(g_GameManager.score.value, 40);
-    CHECK(g_GameManager.player.power == 128.0f);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
+    CHECK_EQ_INT(g_Session->score.value, 40);
+    CHECK(g_Session->player.power == 128.0f);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
     M_Teardown();
 }
 
 TEST(the_last_amount_starts_at_zero_in_each_update)
 {
     M_Setup();
-    g_GameManager.player.graze_total = 400;
+    SESSION session = *g_Session;
+    session.player.graze_total = 400;
+    Session_Restore(&session);
     M_Collect(ITEM_STAR, 300.0f);
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_FALLING);
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK_EQ_INT(fake_Ascii.popups[1].value, 0);
@@ -715,7 +725,9 @@ TEST(the_last_amount_starts_at_zero_in_each_update)
 
 static void M_SetCherry(const int32_t cherry)
 {
-    g_GameManager.cherry.value = M_CHERRY_OFFSET + cherry;
+    SESSION session = *g_Session;
+    session.cherry.value = M_CHERRY_OFFSET + cherry;
+    Session_Restore(&session);
 }
 
 TEST(a_point_item_scores_less_per_whole_pixel_below_the_item_line)
@@ -723,11 +735,11 @@ TEST(a_point_item_scores_less_per_whole_pixel_below_the_item_line)
     M_Setup();
     const VEC3 pos = M_Collect(ITEM_POINT, M_ITEM_LINE + 2.2f + 3.9f);
     CHECK(pos.y > M_ITEM_LINE + 3.0f && pos.y < M_ITEM_LINE + 4.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 4970);
+    CHECK_EQ_INT(g_Session->score.value, 4970);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 49700);
     CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
-    CHECK_EQ_INT(g_GameManager.player.point_items, 1);
-    CHECK_EQ_INT(g_GameManager.player.point_items_total, 1);
+    CHECK_EQ_INT(g_Session->player.point_items, 1);
+    CHECK_EQ_INT(g_Session->player.point_items_total, 1);
     M_Teardown();
 }
 
@@ -736,7 +748,7 @@ TEST(a_point_item_scores_in_full_above_the_item_line)
     M_Setup();
     const VEC3 pos = M_Collect(ITEM_POINT, M_ITEM_LINE + 2.1f);
     CHECK(pos.y < M_ITEM_LINE);
-    CHECK_EQ_INT(g_GameManager.score.value, 5000);
+    CHECK_EQ_INT(g_Session->score.value, 5000);
     CHECK_EQ_INT(
         fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     M_Teardown();
@@ -751,7 +763,7 @@ TEST(a_point_item_pulled_in_by_the_border_scores_in_full)
         (VEC3) { M_TOUCH_X - 8.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.score.value, 5000);
+    CHECK_EQ_INT(g_Session->score.value, 5000);
     CHECK_EQ_INT(
         fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
     M_Teardown();
@@ -762,10 +774,10 @@ TEST(a_point_item_adds_rank_by_the_fixed_line)
     M_Setup();
     g_Player.shot_type.item_line = 200.0f;
     M_Collect(ITEM_POINT, 131.0f);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 3);
-    CHECK_EQ_INT(g_GameManager.score.value, 5000);
+    CHECK_EQ_INT(g_Session->rank.sub, 3);
+    CHECK_EQ_INT(g_Session->score.value, 5000);
     M_Collect(ITEM_POINT, 130.0f);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 13);
+    CHECK_EQ_INT(g_Session->rank.sub, 13);
     M_Teardown();
 }
 
@@ -774,11 +786,11 @@ TEST(a_full_point_item_scores_the_cherry_above_50000)
     M_Setup();
     M_SetCherry(50000);
     M_Collect(ITEM_POINT, 0.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 5000);
+    CHECK_EQ_INT(g_Session->score.value, 5000);
     M_SetCherry(123456);
     M_Collect(ITEM_POINT, 0.0f);
     CHECK_EQ_INT(fake_Ascii.popups[1].value, 123450);
-    CHECK_EQ_INT(g_GameManager.score.value, 5000 + 12345);
+    CHECK_EQ_INT(g_Session->score.value, 5000 + 12345);
     M_Teardown();
 }
 
@@ -794,16 +806,18 @@ TEST(a_low_point_item_adds_a_fifth_of_the_cherry_above_50000)
 TEST(point_items_win_every_extend_they_reach)
 {
     M_Setup();
-    g_GameManager.player.point_items_total = 199;
-    g_GameManager.player.lives = 7.0f;
+    SESSION session = *g_Session;
+    session.player.point_items_total = 199;
+    Session_Restore(&session);
+    Session_SetLives(7.0f);
     const RANDOM before = *g_Random;
     M_Collect(ITEM_POINT, 0.0f);
-    CHECK_EQ_INT(g_GameManager.player.extends, 3);
-    CHECK_EQ_INT(g_GameManager.player.next_extend_items, 300);
-    CHECK(g_GameManager.player.lives == 8.0f);
-    CHECK(g_GameManager.player.bombs == 5.0f);
+    CHECK_EQ_INT(g_Session->player.extends, 3);
+    CHECK_EQ_INT(g_Session->player.next_extend_items, 300);
+    CHECK(g_Session->player.lives == 8.0f);
+    CHECK(g_Session->player.bombs == 5.0f);
     M_CheckDraws(before, 3);
-    CHECK_EQ_INT(g_GameManager.rank.value, 16);
+    CHECK_EQ_INT(g_Session->rank.value, 16);
     CHECK(M_IsQueued(SOUND_EXTEND));
     M_Teardown();
 }
@@ -814,17 +828,21 @@ TEST(the_extends_follow_the_difficulty)
     static const int32_t extra[] = { 200, 500, 800, 1300, 1800 };
     M_Setup();
     for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(normal); i++) {
-        g_GameManager.player.extends = i;
-        g_GameManager.player.point_items_total = -1;
+        SESSION session = *g_Session;
+        session.player.extends = i;
+        session.player.point_items_total = -1;
+        Session_Restore(&session);
         M_Collect(ITEM_POINT, 0.0f);
-        CHECK_EQ_INT(g_GameManager.player.next_extend_items, normal[i]);
+        CHECK_EQ_INT(g_Session->player.next_extend_items, normal[i]);
     }
-    g_GameManager.run.difficulty = 4;
+    Session_SetDifficulty(4);
     for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(extra); i++) {
-        g_GameManager.player.extends = i;
-        g_GameManager.player.point_items_total = -1;
+        SESSION session = *g_Session;
+        session.player.extends = i;
+        session.player.point_items_total = -1;
+        Session_Restore(&session);
         M_Collect(ITEM_POINT, 0.0f);
-        CHECK_EQ_INT(g_GameManager.player.next_extend_items, extra[i]);
+        CHECK_EQ_INT(g_Session->player.next_extend_items, extra[i]);
     }
     M_Teardown();
 }
@@ -832,33 +850,35 @@ TEST(the_extends_follow_the_difficulty)
 TEST(no_extend_is_won_once_none_are_left)
 {
     M_Setup();
-    g_GameManager.player.extends = -1;
-    g_GameManager.player.point_items_total = 5000;
+    Session_EndExtends();
+    SESSION session = *g_Session;
+    session.player.point_items_total = 5000;
+    Session_Restore(&session);
     M_Collect(ITEM_POINT, 0.0f);
-    CHECK_EQ_INT(g_GameManager.player.extends, -1);
-    CHECK(g_GameManager.player.lives == 2.0f);
+    CHECK_EQ_INT(g_Session->player.extends, -1);
+    CHECK(g_Session->player.lives == 2.0f);
     M_Teardown();
 }
 
 TEST(a_life_item_adds_a_life_then_a_bomb_up_to_eight)
 {
     M_Setup();
-    g_GameManager.player.lives = 7.0f;
-    g_GameManager.player.bombs = 7.0f;
+    Session_SetLives(7.0f);
+    Session_SetBombs(7.0f);
     const RANDOM before = *g_Random;
     M_Collect(ITEM_LIFE, 300.0f);
-    CHECK(g_GameManager.player.lives == 8.0f);
+    CHECK(g_Session->player.lives == 8.0f);
     CHECK(M_IsQueued(SOUND_EXTEND));
-    CHECK_EQ_INT(g_GameManager.rank.value, 12);
+    CHECK_EQ_INT(g_Session->rank.value, 12);
     M_Collect(ITEM_LIFE, 300.0f);
-    CHECK(g_GameManager.player.lives == 8.0f);
-    CHECK(g_GameManager.player.bombs == 8.0f);
-    CHECK_EQ_INT(g_GameManager.rank.value, 14);
+    CHECK(g_Session->player.lives == 8.0f);
+    CHECK(g_Session->player.bombs == 8.0f);
+    CHECK_EQ_INT(g_Session->rank.value, 14);
     M_CheckDraws(before, 2);
     Sound_Reset();
     M_Collect(ITEM_LIFE, 300.0f);
     CHECK(!M_IsQueued(SOUND_EXTEND));
-    CHECK_EQ_INT(g_GameManager.rank.value, 14);
+    CHECK_EQ_INT(g_Session->rank.value, 14);
     M_CheckDraws(before, 2);
     M_Teardown();
 }
@@ -866,15 +886,15 @@ TEST(a_life_item_adds_a_life_then_a_bomb_up_to_eight)
 TEST(a_bomb_item_adds_a_bomb_up_to_eight)
 {
     M_Setup();
-    g_GameManager.player.bombs = 7.5f;
+    Session_SetBombs(7.5f);
     const RANDOM before = *g_Random;
     M_Collect(ITEM_BOMB, 300.0f);
-    CHECK(g_GameManager.player.bombs == 8.5f);
+    CHECK(g_Session->player.bombs == 8.5f);
     M_CheckDraws(before, 1);
     M_Collect(ITEM_BOMB, 300.0f);
-    CHECK(g_GameManager.player.bombs == 8.5f);
+    CHECK(g_Session->player.bombs == 8.5f);
     M_CheckDraws(before, 1);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 10);
+    CHECK_EQ_INT(g_Session->rank.sub, 10);
     M_Teardown();
 }
 
@@ -889,16 +909,16 @@ static void M_CollectAtTouch(void)
 TEST(a_full_power_item_fills_the_power)
 {
     M_Setup();
-    g_GameManager.player.power = 20.0f;
+    Session_SetPower(20.0f);
     fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);
     const RANDOM before = *g_Random;
     M_CollectAtTouch();
-    CHECK(g_GameManager.player.power == 128.0f);
+    CHECK(g_Session->player.power == 128.0f);
     M_CheckDraws(before, 1);
-    CHECK_EQ_INT(g_GameManager.score.value, 100);
+    CHECK_EQ_INT(g_Session->score.value, 100);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK(M_IsQueued(SOUND_POWER_UP));
@@ -911,21 +931,23 @@ TEST(a_full_power_item_fills_the_power)
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);
     M_CollectAtTouch();
-    CHECK_EQ_INT(g_GameManager.score.value, 200);
+    CHECK_EQ_INT(g_Session->score.value, 200);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK(!M_IsQueued(SOUND_POWER_UP));
-    CHECK_EQ_INT(g_GameManager.rank.sub, 0);
+    CHECK_EQ_INT(g_Session->rank.sub, 0);
     M_Teardown();
 }
 
 TEST(a_star_item_scores_by_the_graze_and_adds_cherry)
 {
     M_Setup();
-    g_GameManager.player.graze_total = 439;
+    SESSION session = *g_Session;
+    session.player.graze_total = 439;
+    Session_Restore(&session);
     M_Collect(ITEM_STAR, 300.0f);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 400);
     CHECK(fake_Ascii.popups[0].second);
-    CHECK_EQ_INT(g_GameManager.score.value, 40);
+    CHECK_EQ_INT(g_Session->score.value, 40);
     CHECK_EQ_INT(M_Cherry(), 20);
     CHECK_EQ_INT(M_Plus(), 20);
     M_Teardown();
@@ -934,10 +956,12 @@ TEST(a_star_item_scores_by_the_graze_and_adds_cherry)
 TEST(a_star_item_scores_100_as_a_bomb_starts)
 {
     M_Setup();
-    g_GameManager.player.graze_total = 439;
+    SESSION session = *g_Session;
+    session.player.graze_total = 439;
+    Session_Restore(&session);
     g_Player.state.bomb_started = true;
     M_Collect(ITEM_STAR, 300.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 10);
+    CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(M_Cherry(), 20);
     M_Teardown();
 }
@@ -947,7 +971,7 @@ TEST(a_star_item_in_a_bomb_adds_cherry_by_its_slot)
     M_Setup();
     g_Player.bomb.running = true;
     M_Collect(ITEM_STAR, 300.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 30);
+    CHECK_EQ_INT(g_Session->score.value, 30);
     CHECK_EQ_INT(M_Cherry(), 10);
     CHECK_EQ_INT(M_Plus(), 10);
     M_Collect(ITEM_STAR, 300.0f);
@@ -962,7 +986,7 @@ TEST(a_border_star_adds_cherry_partly_without_the_plus)
     M_Collect(ITEM_BORDER_STAR, 300.0f);
     CHECK_EQ_INT(M_Cherry(), 100);
     CHECK_EQ_INT(M_Plus(), 30);
-    CHECK_EQ_INT(g_GameManager.score.value, 0);
+    CHECK_EQ_INT(g_Session->score.value, 0);
     CHECK_EQ_INT(fake_Ascii.popup_count, 0);
     M_Teardown();
 }
@@ -970,11 +994,13 @@ TEST(a_border_star_adds_cherry_partly_without_the_plus)
 TEST(a_cherry_item_adds_cherry_by_the_captures)
 {
     M_Setup();
-    g_GameManager.stats.spell_cards_captured = 3;
+    SESSION session = *g_Session;
+    session.stats.spell_cards_captured = 3;
+    Session_Restore(&session);
     M_Collect(ITEM_CHERRY, 300.0f);
     CHECK_EQ_INT(M_Cherry(), 1300);
     CHECK_EQ_INT(M_Plus(), 1300);
-    CHECK_EQ_INT(g_GameManager.score.value, 0);
+    CHECK_EQ_INT(g_Session->score.value, 0);
     CHECK_EQ_INT(fake_Ascii.popup_count, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 1300);
     CHECK_EQ_INT(
@@ -985,10 +1011,12 @@ TEST(a_cherry_item_adds_cherry_by_the_captures)
 TEST(a_cherry_item_scores_as_a_point_item_once_the_cherry_is_full)
 {
     M_Setup();
-    g_GameManager.cherry.max = g_GameManager.cherry.value;
+    SESSION session = *g_Session;
+    session.cherry.max = g_Session->cherry.value;
+    Session_Restore(&session);
     const VEC3 pos = M_Collect(ITEM_CHERRY, M_ITEM_LINE + 2.2f + 3.9f);
     CHECK(pos.y > M_ITEM_LINE + 3.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 4970);
+    CHECK_EQ_INT(g_Session->score.value, 4970);
     CHECK_EQ_INT(fake_Ascii.popup_count, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
     CHECK_EQ_INT(M_Cherry(), 0);
@@ -999,15 +1027,19 @@ TEST(a_cherry_item_scores_as_a_point_item_once_the_cherry_is_full)
 TEST(a_boss_star_scores_by_the_graze_and_adds_100_cherry)
 {
     M_Setup();
-    g_GameManager.player.graze_total = 80;
+    SESSION session = *g_Session;
+    session.player.graze_total = 80;
+    Session_Restore(&session);
     M_Collect(ITEM_BOSS_STAR, 300.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 32);
+    CHECK_EQ_INT(g_Session->score.value, 32);
     CHECK_EQ_INT(M_Cherry(), 100);
     CHECK_EQ_INT(fake_Ascii.popup_count, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 100);
     CHECK_EQ_INT(
         fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
-    g_GameManager.cherry.max = g_GameManager.cherry.value;
+    session = *g_Session;
+    session.cherry.max = g_Session->cherry.value;
+    Session_Restore(&session);
     M_Collect(ITEM_BOSS_STAR, 300.0f);
     CHECK_EQ_INT(fake_Ascii.popup_count, 2);
     CHECK_EQ_INT(fake_Ascii.popups[1].value, 320);
@@ -1039,8 +1071,8 @@ TEST(an_unknown_type_is_collected_without_effect)
 {
     M_Setup();
     M_Collect((ITEM_TYPE)10, 300.0f);
-    CHECK_EQ_INT(g_GameManager.score.value, 0);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 0);
+    CHECK_EQ_INT(g_Session->score.value, 0);
+    CHECK_EQ_INT(g_Session->rank.sub, 0);
     CHECK_EQ_INT(fake_Replay.event_count, 1);
     M_Teardown();
 }

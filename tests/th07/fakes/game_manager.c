@@ -6,6 +6,7 @@
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 
 GAME_MANAGER g_GameManager;
 FAKE_GAME_MANAGER fake_GameManager;
@@ -56,46 +57,6 @@ bool GameManager_IsAnyPhantasmUnlocked(void)
     return false;
 }
 
-void GameManager_AddScore(const int32_t points)
-{
-}
-
-void GameManager_AddLives(const int32_t lives)
-{
-}
-
-void GameManager_AddBombs(const int32_t bombs)
-{
-}
-
-void GameManager_AddPower(const int32_t power)
-{
-}
-
-void GameManager_AddDeaths(const int32_t deaths)
-{
-}
-
-void GameManager_AddBombsUsed(const int32_t bombs)
-{
-}
-
-void GameManager_DrawChecksumKeys(void)
-{
-}
-
-void GameManager_DrawLifeChecksumKeys(void)
-{
-}
-
-void GameManager_AddRank(const int32_t amount)
-{
-}
-
-void GameManager_SubRank(const int32_t amount)
-{
-}
-
 RESULT GameManager_Register(void)
 {
     fake_GameManager.register_count++;
@@ -117,17 +78,5 @@ void GameManager_AddCherry(const int32_t amount)
 }
 
 void GameManager_AddCherryNoPlus(const int32_t amount)
-{
-}
-
-void GameManager_AddCherryQuiet(const int32_t amount)
-{
-}
-
-void GameManager_RaiseCherryMax(const int32_t amount)
-{
-}
-
-void GameManager_SubCherry(const int32_t amount)
 {
 }

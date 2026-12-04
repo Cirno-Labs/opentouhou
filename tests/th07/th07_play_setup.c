@@ -14,6 +14,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -103,8 +104,9 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));

@@ -8,6 +8,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -103,6 +104,7 @@ static void M_SetUp(void)
         Anm_SetScriptEntry(i, &m_Short);
     }
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
     GameTime_Resume();
@@ -271,10 +273,10 @@ TEST(the_table_past_the_power_and_the_focused_type_fire)
     m_Tables[0] = (SHOT_TABLE) { 8, 1, &m_Shots[0] };
     m_Tables[1] = (SHOT_TABLE) { 999, 1, &m_Shots[1] };
     g_Player.shot_type.table_count = 2;
-    g_GameManager.player.power = 7.9f;
+    Session_SetPower(7.9f);
     M_Fire(0);
     CHECK_EQ_INT(M_Bullet(0)->damage, 1);
-    g_GameManager.player.power = 8.0f;
+    Session_SetPower(8.0f);
     M_Fire(0);
     CHECK_EQ_INT(M_Bullet(1)->damage, 2);
     g_Player.move.focused = true;
@@ -701,12 +703,12 @@ TEST(firing_runs_30_frames_on_whole_frames_but_not_in_a_marisa_b_bomb)
     M_TearDown();
     M_SetUp();
     g_Player.bomb.running = true;
-    g_GameManager.run.character = 1;
-    g_GameManager.run.shot_type = 1;
+    Session_SetCharacter(1);
+    Session_SetShotType(1);
     Player_StartFiring();
     Player_UpdateFiring();
     CHECK_EQ_INT(M_Flying(), 0);
-    g_GameManager.run.shot_type = 0;
+    Session_SetShotType(0);
     Player_StartFiring();
     Timer_Set(&g_Player.shots.fire_timer, 0);
     Player_UpdateFiring();

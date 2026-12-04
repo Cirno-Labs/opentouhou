@@ -4,6 +4,7 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/session.h"
 
 #include "stg/random.h"
 
@@ -15,6 +16,7 @@
 static void M_Setup(void)
 {
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
@@ -29,10 +31,11 @@ static void M_SetCaptures(const int32_t count)
 
 TEST(create_zeroes_and_sets_the_starting_values)
 {
-    g_GameManager.player.lives = 3.0f;
+    Session_SetLives(3.0f);
     g_GameManager.mode.demo_index = 0;
     GameManager_Reset(&g_GameManager);
-    CHECK(g_GameManager.player.lives == 0.0f);
+    Session_Reset();
+    CHECK(g_Session->player.lives == 0.0f);
     CHECK(g_GameManager.play_area.x == 32.0f);
     CHECK(g_GameManager.play_area.y == 16.0f);
     CHECK(g_GameManager.play_area.width == 384.0f);
@@ -128,17 +131,17 @@ TEST(phantasm_open_marks_every_shot_that_cleared_extra)
 TEST(score_counts_tens_and_drops_the_remainder)
 {
     M_Setup();
-    GameManager_AddScore(1239);
-    CHECK_EQ_INT(g_GameManager.score.value, 123);
-    GameManager_AddScore(-15);
-    CHECK_EQ_INT(g_GameManager.score.value, 122);
+    Session_AddScore(1239);
+    CHECK_EQ_INT(g_Session->score.value, 123);
+    Session_AddScore(-15);
+    CHECK_EQ_INT(g_Session->score.value, 122);
 }
 
 TEST(each_add_takes_two_checksum_numbers)
 {
     void (*const adds[])(int32_t) = {
-        GameManager_AddLives,  GameManager_AddBombs,     GameManager_AddPower,
-        GameManager_AddDeaths, GameManager_AddBombsUsed,
+        Session_AddLives,  Session_AddBombs,     Session_AddPower,
+        Session_AddDeaths, Session_AddBombsUsed,
     };
     for (size_t i = 0; i < sizeof(adds) / sizeof(adds[0]); i++) {
         M_Setup();
@@ -151,43 +154,47 @@ TEST(each_add_takes_two_checksum_numbers)
         CHECK_EQ_INT(g_Random->generated, 4);
     }
     M_Setup();
-    GameManager_AddLives(2);
-    GameManager_AddBombs(-1);
-    GameManager_AddPower(16);
-    GameManager_AddDeaths(1);
-    GameManager_AddBombsUsed(1);
-    CHECK(g_GameManager.player.lives == 2.0f);
-    CHECK(g_GameManager.player.bombs == -1.0f);
-    CHECK(g_GameManager.player.power == 16.0f);
-    CHECK(g_GameManager.stats.deaths == 1.0f);
-    CHECK(g_GameManager.stats.bombs_used == 1.0f);
+    Session_AddLives(2);
+    Session_AddBombs(-1);
+    Session_AddPower(16);
+    Session_AddDeaths(1);
+    Session_AddBombsUsed(1);
+    CHECK(g_Session->player.lives == 2.0f);
+    CHECK(g_Session->player.bombs == -1.0f);
+    CHECK(g_Session->player.power == 16.0f);
+    CHECK(g_Session->stats.deaths == 1.0f);
+    CHECK(g_Session->stats.bombs_used == 1.0f);
 }
 
 TEST(rank_moves_in_hundredths_within_its_bounds)
 {
     M_Setup();
-    g_GameManager.rank.value = 16;
-    g_GameManager.rank.min = 10;
-    g_GameManager.rank.max = 18;
-    GameManager_AddRank(250);
-    CHECK_EQ_INT(g_GameManager.rank.value, 18);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 50);
-    GameManager_AddRank(500);
-    CHECK_EQ_INT(g_GameManager.rank.value, 18);
-    GameManager_SubRank(160);
-    CHECK_EQ_INT(g_GameManager.rank.value, 16);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 90);
-    GameManager_SubRank(2000);
-    CHECK_EQ_INT(g_GameManager.rank.value, 10);
+    Session_SetRank(16);
+    SESSION session = *g_Session;
+    session.rank.min = 10;
+    session.rank.max = 18;
+    Session_Restore(&session);
+    Session_AddRank(250);
+    CHECK_EQ_INT(g_Session->rank.value, 18);
+    CHECK_EQ_INT(g_Session->rank.sub, 50);
+    Session_AddRank(500);
+    CHECK_EQ_INT(g_Session->rank.value, 18);
+    Session_SubRank(160);
+    CHECK_EQ_INT(g_Session->rank.value, 16);
+    CHECK_EQ_INT(g_Session->rank.sub, 90);
+    Session_SubRank(2000);
+    CHECK_EQ_INT(g_Session->rank.value, 10);
 }
 
 // Starts the cherry counters at the offset that a new game draws.
 static void M_SetUpCherry(const int32_t max)
 {
-    g_GameManager.cherry.offset = M_CHERRY_OFFSET;
-    g_GameManager.cherry.value = M_CHERRY_OFFSET;
-    g_GameManager.cherry.max = M_CHERRY_OFFSET + max;
-    g_GameManager.cherry.plus = M_CHERRY_OFFSET;
+    SESSION session = *g_Session;
+    session.cherry.offset = M_CHERRY_OFFSET;
+    session.cherry.value = M_CHERRY_OFFSET;
+    session.cherry.max = M_CHERRY_OFFSET + max;
+    session.cherry.plus = M_CHERRY_OFFSET;
+    Session_Restore(&session);
 }
 
 TEST(cherry_adds_up_to_its_maximum_and_fills_the_plus)
@@ -195,17 +202,17 @@ TEST(cherry_adds_up_to_its_maximum_and_fills_the_plus)
     M_Setup();
     M_SetUpCherry(1000);
     GameManager_AddCherry(400);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 400);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 400);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 400);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 400);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 0);
     GameManager_AddCherry(700);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 1000);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 1100);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 1100);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup, 1000);
     GameManager_AddCherry(10);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 1110);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 1110);
 }
 
 TEST(a_full_plus_starts_the_border_once)
@@ -215,24 +222,26 @@ TEST(a_full_plus_starts_the_border_once)
     GameManager_AddCherry(49999);
     CHECK_EQ_INT(fake_Player.border_starts, 0);
     GameManager_AddCherry(5);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 50000);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 50000);
     CHECK_EQ_INT(fake_Player.border_starts, 1);
     g_Player.border_state = PLAYER_BORDER_RUNNING;
     GameManager_AddCherry(5);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 50000);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 50000);
     CHECK_EQ_INT(fake_Player.border_starts, 1);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 50009);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 50009);
 }
 
 TEST(a_cherry_loss_leaves_the_plus)
 {
     M_Setup();
     M_SetUpCherry(1000);
-    g_GameManager.cherry.value += 500;
-    g_GameManager.cherry.plus += 300;
+    SESSION session = *g_Session;
+    session.cherry.value += 500;
+    session.cherry.plus += 300;
+    Session_Restore(&session);
     GameManager_AddCherry(-100);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 400);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 300);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 400);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 300);
 }
 
 TEST(cherry_without_plus_still_shows_the_full_popup)
@@ -240,15 +249,15 @@ TEST(cherry_without_plus_still_shows_the_full_popup)
     M_Setup();
     M_SetUpCherry(1000);
     GameManager_AddCherryNoPlus(1000);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 1000);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup, 1000);
     M_Setup();
     M_SetUpCherry(1000);
-    GameManager_AddCherryQuiet(2000);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 1000);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET);
+    Session_AddCherry(2000);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET);
     CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 0);
 }
 
@@ -256,25 +265,31 @@ TEST(cherry_max_rises_up_to_its_limit)
 {
     M_Setup();
     M_SetUpCherry(9999000);
-    GameManager_RaiseCherryMax(980);
-    CHECK_EQ_INT(g_GameManager.cherry.max, M_CHERRY_OFFSET + 9999980);
-    GameManager_RaiseCherryMax(10);
-    CHECK_EQ_INT(g_GameManager.cherry.max, M_CHERRY_OFFSET + 9999990);
-    GameManager_RaiseCherryMax(10000);
-    CHECK_EQ_INT(g_GameManager.cherry.max, M_CHERRY_OFFSET + 9999990);
+    Session_RaiseCherryMax(980);
+    CHECK_EQ_INT(g_Session->cherry.max, M_CHERRY_OFFSET + 9999980);
+    Session_RaiseCherryMax(10);
+    CHECK_EQ_INT(g_Session->cherry.max, M_CHERRY_OFFSET + 9999990);
+    Session_RaiseCherryMax(10000);
+    CHECK_EQ_INT(g_Session->cherry.max, M_CHERRY_OFFSET + 9999990);
 }
 
 TEST(cherry_falls_down_to_its_offset)
 {
     M_Setup();
     M_SetUpCherry(1000);
-    g_GameManager.cherry.value += 500;
-    GameManager_SubCherry(500);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET);
-    g_GameManager.cherry.value += 500;
-    GameManager_SubCherry(501);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET);
-    g_GameManager.cherry.value += 500;
-    GameManager_SubCherry(100);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 400);
+    SESSION session = *g_Session;
+    session.cherry.value += 500;
+    Session_Restore(&session);
+    Session_SubCherry(500);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET);
+    session = *g_Session;
+    session.cherry.value += 500;
+    Session_Restore(&session);
+    Session_SubCherry(501);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET);
+    session = *g_Session;
+    session.cherry.value += 500;
+    Session_Restore(&session);
+    Session_SubCherry(100);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 400);
 }

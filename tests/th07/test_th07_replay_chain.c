@@ -9,6 +9,7 @@
 #include "th07/player.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 
 #include "core/base/log.h"
@@ -204,10 +205,13 @@ static void M_SetUp(const int32_t stage)
     g_Settings.fix_input_lag = false;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = stage;
+    Session_Reset();
+    Session_SetStage(stage);
     g_GameManager.mode.playing = true;
-    g_GameManager.mode.in_replay = true;
-    g_GameManager.cherry.offset = M_CHERRY_OFFSET;
+    Session_SetReplay(true);
+    SESSION session = *g_Session;
+    session.cherry.offset = M_CHERRY_OFFSET;
+    Session_Restore(&session);
     Random_SetSeed(0x4321);
 }
 
@@ -378,10 +382,10 @@ TEST(playback_waits_while_not_playing_and_in_slow_mode)
     M_Calcs(5);
     CHECK_EQ_INT(g_Buttons.play_word, 0);
     g_GameManager.mode.playing = true;
-    g_GameManager.run.score_disabled = true;
+    Session_SetScoreDisabled(true);
     M_Calcs(5);
     CHECK_EQ_INT(g_Buttons.play_word, 0);
-    g_GameManager.run.score_disabled = false;
+    Session_SetScoreDisabled(false);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x40);
     M_TearDown();
@@ -434,34 +438,35 @@ TEST(restoring_a_stage_takes_its_state_and_the_replay_config)
     M_SPEC spec = { .difficulty = 2 };
     M_Frames(&spec.slots[1], 0, 4);
     spec.slots[1].cherry_plus = 49999;
-    g_GameManager.run.start_lives = 2;
-    g_GameManager.run.score_disabled = true;
+    SESSION session = *g_Session;
+    session.run.start_lives = 2;
+    Session_Restore(&session);
+    Session_SetScoreDisabled(true);
     M_Play(&spec);
-    const GAME_MANAGER *const gm = &g_GameManager;
-    CHECK_EQ_INT(gm->run.character, 1);
-    CHECK_EQ_INT(gm->run.shot_type, 1);
-    CHECK_EQ_INT(gm->run.shot_index, 3);
-    CHECK_EQ_INT(gm->run.difficulty, 2);
-    CHECK_EQ_INT(gm->player.point_items_total, 101);
-    CHECK_EQ_INT(gm->cherry.value, M_CHERRY_OFFSET + 1002);
-    CHECK_EQ_INT(gm->cherry.max, M_CHERRY_OFFSET + 1003);
-    CHECK_EQ_INT(gm->cherry.plus, M_CHERRY_OFFSET + 49999);
-    CHECK_EQ_INT(gm->player.graze_total, 1005);
-    CHECK_EQ_INT(gm->player.extends, 2);
-    CHECK_EQ_INT(gm->player.next_extend_items, 16);
+    CHECK_EQ_INT(g_Session->run.character, 1);
+    CHECK_EQ_INT(g_Session->run.shot_type, 1);
+    CHECK_EQ_INT(g_Session->run.shot_index, 3);
+    CHECK_EQ_INT(g_Session->run.difficulty, 2);
+    CHECK_EQ_INT(g_Session->player.point_items_total, 101);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 1002);
+    CHECK_EQ_INT(g_Session->cherry.max, M_CHERRY_OFFSET + 1003);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 49999);
+    CHECK_EQ_INT(g_Session->player.graze_total, 1005);
+    CHECK_EQ_INT(g_Session->player.extends, 2);
+    CHECK_EQ_INT(g_Session->player.next_extend_items, 16);
     CHECK_EQ_INT(g_Random->seed, 0xab01);
     // The seed keeps the count of the two checksum key draws.
     CHECK_EQ_INT(g_Random->generated, 8);
-    CHECK(gm->player.power == 101.0f);
-    CHECK(gm->player.lives == 3.0f);
-    CHECK(gm->player.bombs == 2.0f);
-    CHECK_EQ_INT(gm->rank.value, 21);
-    CHECK_EQ_INT(gm->player.power_item_combo, 11);
-    CHECK_EQ_INT(gm->stats.spell_cards_captured, 41);
-    CHECK_EQ_INT(gm->run.start_lives, 4);
-    CHECK(!gm->run.score_disabled);
+    CHECK(g_Session->player.power == 101.0f);
+    CHECK(g_Session->player.lives == 3.0f);
+    CHECK(g_Session->player.bombs == 2.0f);
+    CHECK_EQ_INT(g_Session->rank.value, 21);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 11);
+    CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 41);
+    CHECK_EQ_INT(g_Session->run.start_lives, 4);
+    CHECK(!g_Session->run.score_disabled);
     CHECK_EQ_INT(fake_Player.border_starts, 0);
-    CHECK_EQ_INT(gm->score.value, 0);
+    CHECK_EQ_INT(g_Session->score.value, 0);
     M_TearDown();
 }
 
@@ -472,7 +477,7 @@ TEST(a_full_plus_starts_the_border)
     M_Frames(&spec.slots[1], 0, 4);
     spec.slots[1].cherry_plus = 50003;
     M_Play(&spec);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, M_CHERRY_OFFSET + 50000);
+    CHECK_EQ_INT(g_Session->cherry.plus, M_CHERRY_OFFSET + 50000);
     CHECK_EQ_INT(fake_Player.border_starts, 1);
     M_TearDown();
 }
@@ -486,14 +491,14 @@ TEST(stages_2_to_6_take_the_previous_slot_score)
     }
     for (int32_t stage = 1; stage <= 8; stage++) {
         M_SetUp(stage);
-        g_GameManager.score.value = 77;
-        g_GameManager.score.shown = 66;
+        SESSION session = *g_Session;
+        session.score.value = 77;
+        session.score.shown = 66;
+        Session_Restore(&session);
         M_Play(&spec);
         const bool takes = stage >= 2 && stage <= 6;
-        CHECK_EQ_INT(
-            g_GameManager.score.value, takes ? (stage - 1) * 1000 : 77);
-        CHECK_EQ_INT(
-            g_GameManager.score.shown, takes ? (stage - 1) * 1000 : 66);
+        CHECK_EQ_INT(g_Session->score.value, takes ? (stage - 1) * 1000 : 77);
+        CHECK_EQ_INT(g_Session->score.shown, takes ? (stage - 1) * 1000 : 66);
         M_TearDown();
     }
 }
@@ -512,9 +517,9 @@ static int32_t M_ScoreAfterEnding(const int32_t calcs, const bool fix)
     M_Play(&spec);
     M_Calcs(calcs);
     Replay_EndStage();
-    g_GameManager.run.stage = 3;
+    Session_SetStage(3);
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
-    const int32_t score = (int32_t)g_GameManager.score.value;
+    const int32_t score = (int32_t)g_Session->score.value;
     M_TearDown();
     return score;
 }
@@ -548,7 +553,7 @@ static uint16_t M_PreviousOnResumeAfterEnding(const int32_t calcs)
     M_Play(&spec);
     M_Calcs(calcs);
     Replay_EndStage();
-    g_GameManager.run.stage = 2;
+    Session_SetStage(2);
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
     M_Calcs(3);
     CHECK_EQ_INT(g_Buttons.play_word, 1);
@@ -593,7 +598,7 @@ TEST(has_stage_tells_the_slots_of_the_replay_being_played)
 TEST(has_stage_is_false_while_recording)
 {
     M_SetUp(1);
-    g_GameManager.mode.in_replay = false;
+    Session_SetReplay(false);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     CHECK(!Replay_HasStage(1));
     M_TearDown();
@@ -607,7 +612,7 @@ TEST(next_stage_restores_its_slot_and_starts_its_frames_again)
     M_Frames(&spec.slots[2], 0x20, 8);
     M_Play(&spec);
     M_Calcs(3);
-    g_GameManager.run.stage = 2;
+    Session_SetStage(2);
     g_Buttons.play_word = 0x12;
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(g_Buttons.play_word, 0);
@@ -670,7 +675,7 @@ TEST(playback_of_a_missing_slot_or_path_fails)
 TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
 {
     M_SetUp(1);
-    g_GameManager.mode.in_replay = false;
+    Session_SetReplay(false);
     M_Observer(8);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     g_Buttons.word = 0x11;
@@ -688,7 +693,7 @@ TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x13);
     g_GameManager.mode.playing = true;
-    g_GameManager.run.score_disabled = true;
+    Session_SetScoreDisabled(true);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x8);
     M_TearDown();
@@ -697,7 +702,7 @@ TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
 TEST(recording_marks_and_clears_a_pause_request_at_6)
 {
     M_SetUp(1);
-    g_GameManager.mode.in_replay = false;
+    Session_SetReplay(false);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     g_GameManager.mode.pause_requested = true;
     g_GameManager.mode.playing = false;
@@ -717,7 +722,7 @@ TEST(registering_clears_the_play_words)
     CHECK_EQ_INT(g_Buttons.play_word, 0);
     CHECK_EQ_INT(g_Buttons.previous_play_word, 0);
     g_Buttons.play_word = 5;
-    g_GameManager.run.stage = 2;
+    Session_SetStage(2);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     CHECK_EQ_INT(g_Buttons.play_word, 0);
     Replay_EndStage();
@@ -744,8 +749,10 @@ static void M_PlayAndResave(
     snprintf(
         g_GameManager.mode.replay_path, sizeof(g_GameManager.mode.replay_path),
         "%s", M_PATH);
-    g_GameManager.score.value = 7777;
-    g_GameManager.score.shown = 7770;
+    SESSION session = *g_Session;
+    session.score.value = 7777;
+    session.score.shown = 7770;
+    Session_Restore(&session);
     *before = *g_Random;
     Replay_ResaveIfScoreChanged();
 }
@@ -826,7 +833,7 @@ TEST(resave_of_another_config_ends_playback_without_a_write)
 TEST(resave_ignores_the_config_in_practice_extra_and_phantasm)
 {
     M_SetUp(3);
-    g_GameManager.mode.in_practice = true;
+    Session_SetPractice(true);
     RANDOM rng;
     M_PlayAndResave(1, 3, &rng);
     CHECK_EQ_INT(m_Resaves, 1);
@@ -841,14 +848,18 @@ TEST(resave_ignores_the_config_in_practice_extra_and_phantasm)
 static void M_Record(const int32_t count, const bool slow_mode)
 {
     M_SetUp(2);
-    g_GameManager.mode.in_replay = false;
-    g_GameManager.run.score_disabled = slow_mode;
-    g_GameManager.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_SetReplay(false);
+    Session_SetScoreDisabled(slow_mode);
+    SESSION session = *g_Session;
+    session.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_Restore(&session);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     g_Buttons.word = 0x3;
     M_Calcs(count);
-    g_GameManager.score.value = 4444;
-    g_GameManager.score.shown = 4440;
+    session = *g_Session;
+    session.score.value = 4444;
+    session.score.shown = 4440;
+    Session_Restore(&session);
 }
 
 static const REPLAY_SAVE_INFO m_SaveInfo = {
@@ -890,8 +901,10 @@ TEST(save_writes_the_recording_with_its_name_and_three_new_keys)
 TEST(save_writes_the_events_marked_in_each_calc)
 {
     M_SetUp(2);
-    g_GameManager.mode.in_replay = false;
-    g_GameManager.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_SetReplay(false);
+    SESSION session = *g_Session;
+    session.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_Restore(&session);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     M_MarksEvent(REPLAY_EVENT_HIT);
     M_Calcs(1);
@@ -932,7 +945,7 @@ TEST(the_input_lag_fix_takes_the_live_buttons_outside_playback)
     g_Settings.fix_input_lag = true;
     Replay_TakeLiveButtons();
     CHECK_EQ_INT(g_Buttons.play_word, 0);
-    g_GameManager.mode.in_replay = false;
+    Session_SetReplay(false);
     Replay_TakeLiveButtons();
     g_Buttons.word = 0x13;
     Replay_TakeLiveButtons();
@@ -957,8 +970,10 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
     static const uint16_t words[] = { 0, 0x1, 0x3, 0x3, 0x1, 0 };
     uint16_t live[ARRAY_SIZE(words)] = {};
     M_SetUp(2);
-    g_GameManager.mode.in_replay = false;
-    g_GameManager.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_SetReplay(false);
+    SESSION session = *g_Session;
+    session.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_Restore(&session);
     g_Settings.fix_input_lag = true;
     Chain_InitElem(&m_ObserverElem, M_BombOnPress, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_ObserverElem, 8)));
@@ -985,7 +1000,7 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
     CHECK_EQ_INT(stage->frames[2].events, REPLAY_EVENT_BOMB);
     Replay_Free(file);
     ReplayFiles_Add(M_PATH, Mem_Dup(m_Resaved, m_ResavedSize), m_ResavedSize);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
     M_Calcs(1);

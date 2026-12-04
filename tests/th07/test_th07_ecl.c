@@ -11,11 +11,11 @@
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/saves.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -686,7 +686,7 @@ TEST(fire_grows_the_shot_with_the_rank)
     M_INSTR(0, 0, 131, 0, M_F(0.0f), M_F(2.0f), 0, 4, -2, 2);
     M_Fire(0, 0, 2);
     M_Start();
-    g_GameManager.rank.value = 16;
+    Session_SetRank(16);
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
     M_Frames(1);
     const BULLET_SHOOTER *const shooter = &m_Enemy.shots.shooter;
@@ -733,7 +733,7 @@ TEST(fire_during_a_spell_card_skips_the_rank)
     M_INSTR(0, 0, 131, 0, M_F(0.0f), M_F(2.0f), 0, 4, -2, 2);
     M_Fire(0, 0, 1);
     M_Start();
-    g_GameManager.rank.value = 16;
+    Session_SetRank(16);
     Enemy_StartSpellCard(0, 0, 1);
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.shooter.columns, 3);
@@ -807,7 +807,7 @@ TEST(interval_shrinks_with_the_rank_and_fires_under_hold_fire)
     M_Fire(0, 0, 1);
     M_INSTR(0, 0, 73, 0, 10);
     M_Start();
-    g_GameManager.rank.value = 32;
+    Session_SetRank(32);
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.interval, 8);
     M_Frames(6);
@@ -826,7 +826,7 @@ TEST(interval_grows_at_rank_0_and_starts_at_a_random_phase)
     M_INSTR(0, 0, 74, 0, 100);
     M_INSTR(0, 1, 73, 0, 0);
     M_Start();
-    g_GameManager.rank.value = 0;
+    Session_SetRank(0);
     RANDOM expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.interval, 120);
@@ -1426,7 +1426,7 @@ TEST(spell_card_start_in_a_replay_records_no_attempt)
     M_SetUp("spell_replay");
     M_StartSpellCard();
     M_Start();
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
     CHECK_EQ_INT(fake_Saves.attempt_count, 0);
@@ -1476,7 +1476,7 @@ TEST(spell_card_end_captures_the_card)
     const EFFECT *const circle = m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE];
     Enemy_AddGrazeBonus(500);
     CHECK_EQ_INT(g_Enemies->spell_card.bonus, 2000000);
-    const uint32_t score = g_GameManager.score.value;
+    const uint32_t score = g_Session->score.value;
     Sound_Reset();
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
@@ -1484,8 +1484,8 @@ TEST(spell_card_end_captures_the_card)
     CHECK_EQ_INT(fake_Gui.spell_bonus, 2000500);
     CHECK_EQ_INT(fake_Saves.capture_count, 1);
     CHECK_EQ_INT(fake_Saves.capture_bonus, 2000500);
-    CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
-    CHECK_EQ_INT(g_GameManager.score.value - score, 2000500 / 10);
+    CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
+    CHECK_EQ_INT(g_Session->score.value - score, 2000500 / 10);
     CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
     CHECK_EQ_INT(g_Stage->spell_card.state, 0);
     CHECK(m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE] == nullptr);
@@ -1524,7 +1524,7 @@ static bool M_HiddenByBomb(const int32_t stage, const int32_t index)
 {
     M_InitEnemy(&m_Enemy, 0);
     m_Enemy.flags.boss = true;
-    g_GameManager.run.stage = stage;
+    Session_SetStage(stage);
     g_Player.bomb.running = true;
     Enemy_StartSpellCard(index, 0, 1);
     M_Frames(1);
@@ -1621,10 +1621,12 @@ TEST(boss_lives_add_half_a_minute_of_progress)
     EclBuilder_BeginSub(&m_Builder);
     M_INSTR(0, 0, 126, 0, 3);
     M_Start();
-    g_GameManager.run.progress_frames = 10;
+    SESSION session = *g_Session;
+    session.run.progress_frames = 10;
+    Session_Restore(&session);
     M_Frames(1);
     CHECK_EQ_INT(g_Gui->boss.lives, 3);
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, 1810);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 1810);
     M_TearDown();
 }
 
@@ -1678,7 +1680,7 @@ TEST(drops_spread_power_or_point_items)
     M_INSTR(0, 3, 124, 0, ITEM_BOMB);
     M_Start();
     m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
-    g_GameManager.player.power = 127.9f;
+    Session_SetPower(127.9f);
     RANDOM expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(fake_Item.spawn_count, 3);
@@ -1690,10 +1692,10 @@ TEST(drops_spread_power_or_point_items)
     const float y = RandomReference_F32InRange(&expected, 128.0f) - 64.0f;
     CHECK(fake_Item.spawns[0].pos.x == 100.0f + x);
     CHECK(fake_Item.spawns[0].pos.y == 200.0f + y);
-    g_GameManager.player.power = 128.0f;
+    Session_SetPower(128.0f);
     M_Frames(1);
     CHECK_EQ_INT(fake_Item.spawns[3].type, ITEM_POINT);
-    g_GameManager.player.power = 0.0f;
+    Session_SetPower(0.0f);
     M_Frames(1);
     CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_POINT);
     M_Frames(1);
@@ -1794,10 +1796,10 @@ TEST(cherry_label_and_sound_reach_their_modules)
     M_INSTR(0, 0, 125, 0, 6);
     M_INSTR(0, 0, 105, 0, 9);
     M_Start();
-    const int32_t plus = g_GameManager.cherry.plus;
+    const int32_t plus = g_Session->cherry.plus;
     Sound_Reset();
     M_Frames(1);
-    CHECK_EQ_INT(g_GameManager.cherry.plus - plus, 500);
+    CHECK_EQ_INT(g_Session->cherry.plus - plus, 500);
     CHECK_EQ_INT(g_Stage->script.label, 6);
     CHECK_EQ_INT(g_SoundEvents->queue[0], 9);
     M_TearDown();

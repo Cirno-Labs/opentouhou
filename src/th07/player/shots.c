@@ -6,6 +6,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player/player.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -444,7 +445,7 @@ static void M_FireShots(const int32_t frame)
         ? &g_Player.shot_type_focused
         : &g_Player.shot_type;
     // Player_ReadShotType makes sure that a table goes past full power.
-    const int32_t power = X87_Ftol(g_GameManager.player.power);
+    const int32_t power = X87_Ftol(g_Session->player.power);
     int32_t level = 0;
     while (level < shot_type->table_count - 1
            && power >= shot_type->tables[level].max_power) {
@@ -490,8 +491,8 @@ void Player_UpdateFiring(void)
         return;
     }
     const bool master_spark = g_Player.bomb.running
-        && g_GameManager.run.character == M_MARISA
-        && g_GameManager.run.shot_type == M_SHOT_TYPE_B;
+        && g_Session->run.character == M_MARISA
+        && g_Session->run.shot_type == M_SHOT_TYPE_B;
     if (Timer_HasTicked(timer) && !master_spark) {
         M_FireShots(timer->current);
     }

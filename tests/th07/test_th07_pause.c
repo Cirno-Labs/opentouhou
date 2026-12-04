@@ -10,6 +10,7 @@
 #include "th07/gui.h"
 #include "th07/scene.h"
 #include "th07/scenes/pause.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -54,6 +55,7 @@ static void M_SetSpriteWidth(const int32_t index, const float width)
 static void M_SetUpWith(const bool renderer)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     FakeShell_Reset();
@@ -89,7 +91,7 @@ static void M_SetUpWith(const bool renderer)
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     g_GameManager.mode.paused = 2;
-    g_GameManager.run.stage = 1;
+    Session_SetStage(1);
     // The sprites sit at the origin, which a full-screen area keeps in view.
     g_GameManager.play_area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
 }
@@ -172,7 +174,7 @@ static void M_OpenReady(void)
 TEST(pause_opens_ten_lines_and_runs_resume_at_once)
 {
     M_Setup();
-    g_GameManager.run.difficulty = 2;
+    Session_SetDifficulty(2);
     M_SetSpriteWidth(0x10f, 10.0f);
     CHECK_EQ_INT(M_Open(), CHAIN_CONTINUE);
     CHECK_EQ_INT(M_Draw(), 8);
@@ -190,8 +192,8 @@ TEST(pause_opens_ten_lines_and_runs_resume_at_once)
 TEST(pause_keeps_the_practice_and_score_lines_when_they_apply)
 {
     M_Setup();
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.score_disabled = true;
+    Session_SetPractice(true);
+    Session_SetScoreDisabled(true);
     M_Open();
     CHECK_EQ_INT(M_Draw(), 10);
     M_Teardown();
@@ -228,7 +230,7 @@ TEST(pause_navigation_waits_four_frames_and_wraps_through_retry)
 TEST(pause_in_a_replay_skips_and_freezes_retry)
 {
     M_Setup();
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     M_OpenReady();
     M_Draw();
     CHECK(M_Width(2) == 4.0f);
@@ -283,7 +285,7 @@ static SOUND_PAUSE_CHANGE M_Resume(void)
 TEST(pause_resume_keeps_stage_6_music_off_for_300_frames)
 {
     M_Setup();
-    g_GameManager.run.stage = 6;
+    Session_SetStage(6);
     fake_GuiState.frames = 299;
     CHECK(M_Resume() != SOUND_RESUME_MUSIC);
     g_GameManager.mode.paused = 2;

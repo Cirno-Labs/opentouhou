@@ -339,7 +339,7 @@ void Saves_WriteScoreFile(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *records, uint8_t key, uint8_t random);
 
-// Starts an attempt at spell card index by g_GameManager.run.shot_index,
+// Starts an attempt at spell card index by g_Session->run.shot_index,
 // outside replays: stores the CP932 name as the original's strcpy does,
 // and resets the counts when the record's checksum does not match. Then
 // counts the attempt for the shot and for every shot, up to 9999. A name
@@ -348,12 +348,12 @@ void Saves_WriteScoreFile(
 void Saves_AddSpellCardAttempt(int32_t index, const char *name);
 
 // Counts a capture of spell card index with bonus by
-// g_GameManager.run.shot_index, outside replays, for the shot and for every
+// g_Session->run.shot_index, outside replays, for the shot and for every
 // shot: the best bonus and the captures, up to 9999.
 void Saves_AddSpellCardCapture(int32_t index, int32_t bonus);
 
 // Returns the captures and the attempts of spell card index by
-// g_GameManager.run.shot_index.
+// g_Session->run.shot_index.
 void Saves_GetSpellCardRecord(
     int32_t index, int32_t *captures, int32_t *attempts);
 

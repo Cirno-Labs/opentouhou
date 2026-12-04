@@ -19,6 +19,7 @@
 #include "th07/player.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -162,18 +163,21 @@ static void M_SetUpFiles(
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    g_GameManager.run.character = shot / 2;
-    g_GameManager.run.shot_type = shot % 2;
-    g_GameManager.run.shot_index = shot;
-    g_GameManager.rank.value = 20;
-    g_GameManager.rank.max = 99;
-    g_GameManager.cherry.offset = 1000;
-    g_GameManager.cherry.value = 1000;
-    g_GameManager.cherry.max = 1000 + 100000;
-    g_GameManager.cherry.plus = 1000;
-    g_GameManager.player.lives = 2.0f;
-    g_GameManager.player.bombs = 3.0f;
+    Session_SetCharacter(shot / 2);
+    Session_SetShotType(shot % 2);
+    Session_SetShotIndex(shot);
+    Session_SetRank(20);
+    SESSION session = *g_Session;
+    session.rank.max = 99;
+    session.cherry.offset = 1000;
+    session.cherry.value = 1000;
+    session.cherry.max = 1000 + 100000;
+    session.cherry.plus = 1000;
+    Session_Restore(&session);
+    Session_SetLives(2.0f);
+    Session_SetBombs(3.0f);
     M_Reset();
 }
 
@@ -309,9 +313,11 @@ TEST(the_stage_scenes_keep_the_sprites)
 TEST(a_full_plus_leaves_the_border_pending_on_register)
 {
     M_SetUpFiles("full_plus", 0, false);
-    g_GameManager.cherry.plus = 1000 + 60000;
+    SESSION session = *g_Session;
+    session.cherry.plus = 1000 + 60000;
+    Session_Restore(&session);
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(g_GameManager.cherry.plus, 1000 + 50000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 50000);
     CHECK(g_Player.border_state == PLAYER_BORDER_PENDING);
     M_TearDown();
 }
@@ -643,7 +649,9 @@ TEST(a_hit_in_the_border_breaks_it)
     M_SetUpAlive("hit_border", 0);
     Player_StartBorder();
     fake_Replay.events = 0;
-    g_GameManager.cherry.plus = 5000;
+    SESSION session = *g_Session;
+    session.cherry.plus = 5000;
+    Session_Restore(&session);
     fake_Enemies.spell_card.capturable = true;
     fake_Enemies.spell_card.bonus = 100;
     CHECK(
@@ -655,7 +663,7 @@ TEST(a_hit_in_the_border_breaks_it)
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
     CHECK_EQ_INT(g_Player.state.timer.current, 40);
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 40);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000);
     CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
     const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[0];
@@ -751,10 +759,10 @@ TEST(a_graze_reaches_20_past_the_bullet_to_the_graze_box)
     CHECK(
         Player_CheckGraze(M_At(M_START_X + 32.9f, M_START_Y), m_Small)
         == PLAYER_CONTACT_BOX);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
-    CHECK_EQ_INT(g_GameManager.player.graze_total, 1);
-    CHECK_EQ_INT(g_GameManager.score.value, 200);
-    CHECK_EQ_INT(g_GameManager.rank.sub, 6);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze_total, 1);
+    CHECK_EQ_INT(g_Session->score.value, 200);
+    CHECK_EQ_INT(g_Session->rank.sub, 6);
     CHECK(M_Queued(SOUND_GRAZE));
     CHECK(fake_Effect.spawns[0].type == M_EFFECT_GRAZE);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
@@ -770,7 +778,9 @@ TEST(a_graze_reaches_20_past_the_bullet_to_the_graze_box)
 TEST(a_graze_adds_to_the_graze_bonus_by_the_cherry)
 {
     M_SetUpAlive("graze_bonus", 0);
-    g_GameManager.cherry.value = 1000 + 3100;
+    SESSION session = *g_Session;
+    session.cherry.value = 1000 + 3100;
+    Session_Restore(&session);
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
     CHECK_EQ_INT(g_Enemies->spell_card.graze_bonus, 2500 + 2 * 20);
     M_TearDown();
@@ -781,13 +791,13 @@ TEST(a_graze_in_the_border_adds_to_the_cherry)
     M_SetUpAlive("graze_border", 0);
     Player_StartBorder();
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 80);
-    CHECK_EQ_INT(g_GameManager.cherry.max, 1000 + 100000 + 80);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 80);
+    CHECK_EQ_INT(g_Session->cherry.max, 1000 + 100000 + 80);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 3);
     CHECK(fake_Effect.spawns[0].color == COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
     g_Player.move.focused = true;
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 110);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 110);
     CHECK_EQ_INT(fake_Effect.spawns[1].count, 1);
     M_TearDown();
 }
@@ -797,8 +807,8 @@ TEST(a_graze_during_a_bomb_scores_but_does_not_count)
     M_SetUpAlive("graze_bomb", 0);
     g_Player.bomb.running = true;
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
-    CHECK_EQ_INT(g_GameManager.player.graze, 0);
-    CHECK_EQ_INT(g_GameManager.score.value, 200);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
+    CHECK_EQ_INT(g_Session->score.value, 200);
     M_TearDown();
 }
 
@@ -813,7 +823,7 @@ TEST(no_graze_while_dying_or_respawning)
     CHECK(
         Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small)
         == PLAYER_CONTACT_NONE);
-    CHECK_EQ_INT(g_GameManager.player.graze, 0);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
     M_TearDown();
 }
 
@@ -838,13 +848,13 @@ TEST(a_laser_grazes_within_48_and_breaks_the_border)
     Player_CheckLaserHit(
         M_At(M_START_X + 51.0f, M_START_Y), size, M_At(0.0f, 0.0f), 0.0f,
         false);
-    CHECK_EQ_INT(g_GameManager.player.graze, 0);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
     Player_CheckLaserHit(
         M_At(M_START_X + 51.0f, M_START_Y), size, M_At(0.0f, 0.0f), 0.0f, true);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
     Player_CheckLaserHit(
         M_At(M_START_X + 52.0f, M_START_Y), size, M_At(0.0f, 0.0f), 0.0f, true);
-    CHECK_EQ_INT(g_GameManager.player.graze, 1);
+    CHECK_EQ_INT(g_Session->player.graze, 1);
     Player_StartBorder();
     Player_CheckLaserHit(
         M_At(M_START_X, M_START_Y), size, M_At(0.0f, 0.0f), 0.0f, true);
@@ -897,13 +907,13 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK(g_Player.state.bomb_started);
     CHECK_EQ_INT(g_Player.bomb.duration, 999);
     CHECK_EQ_INT(fake_Bomb.update_count, 1);
-    CHECK(g_GameManager.player.bombs == 2.0f);
-    CHECK(g_GameManager.stats.bombs_used == 1.0f);
+    CHECK(g_Session->player.bombs == 2.0f);
+    CHECK(g_Session->stats.bombs_used == 1.0f);
     CHECK(fake_Replay.events == REPLAY_EVENT_BOMB);
     CHECK(g_Enemies->spell_card.bombed);
     CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
-    CHECK_EQ_INT(g_GameManager.rank.value, 18);
+    CHECK_EQ_INT(g_Session->rank.value, 18);
     // The bomb clears bomb_started; a running one keeps it.
     M_Frame();
     CHECK(g_Player.state.bomb_started);
@@ -917,12 +927,14 @@ TEST(a_running_bomb_drains_the_cherry_on_its_new_frames)
     g_Player.bomb.running = true;
     g_Player.bomb.drain = 7;
     g_Player.bomb.timer = (TIMER) { .previous = 5, .current = 5 };
-    g_GameManager.cherry.value = 1100;
+    SESSION session = *g_Session;
+    session.cherry.value = 1100;
+    Session_Restore(&session);
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1100);
+    CHECK_EQ_INT(g_Session->cherry.value, 1100);
     g_Player.bomb.timer = (TIMER) { .previous = 5, .current = 6 };
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1093);
+    CHECK_EQ_INT(g_Session->cherry.value, 1093);
     CHECK_EQ_INT(fake_Bomb.update_count, 2);
     M_TearDown();
 }
@@ -937,10 +949,10 @@ TEST(no_bomb_without_bombs_during_a_dialogue_or_the_cooldown)
     g_Player.state.bomb_cooldown = 2;
     M_Frame();
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 1);
-    g_GameManager.player.bombs = 0.9f;
+    Session_SetBombs(0.9f);
     g_Player.state.bomb_cooldown = 0;
     M_Frame();
-    g_GameManager.player.bombs = 3.0f;
+    Session_SetBombs(3.0f);
     g_Player.state.bomb_window = 0;
     M_Frame();
     CHECK(!g_Player.bomb.running);
@@ -981,9 +993,11 @@ TEST(the_bomb_button_in_the_border_breaks_it_and_collects_the_items)
 TEST(the_life_goes_when_the_window_closes)
 {
     M_SetUpAlive("death", 0);
-    g_GameManager.player.power = 40.0f;
-    g_GameManager.player.power_item_combo = 9;
-    g_GameManager.cherry.value = 1000 + 12345;
+    Session_SetPower(40.0f);
+    Session_SetPowerItemCombo(9);
+    SESSION session = *g_Session;
+    session.cherry.value = 1000 + 12345;
+    Session_Restore(&session);
     fake_Enemies.spell_card.capturable = true;
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     g_Player.pos = M_At(50.0f, 60.0f);
@@ -991,9 +1005,9 @@ TEST(the_life_goes_when_the_window_closes)
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
     M_Frame();
     CHECK(fake_Replay.events == (REPLAY_EVENT_HIT | REPLAY_EVENT_DEATH));
-    CHECK(g_GameManager.stats.deaths == 1.0f);
-    CHECK(g_GameManager.player.power == 24.0f);
-    CHECK_EQ_INT(g_GameManager.player.power_item_combo, 0);
+    CHECK(g_Session->stats.deaths == 1.0f);
+    CHECK(g_Session->player.power == 24.0f);
+    CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
     CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(fake_Item.spawn_count, 6);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
@@ -1001,9 +1015,9 @@ TEST(the_life_goes_when_the_window_closes)
     CHECK_EQ_INT(fake_Item.spawns[5].type, ITEM_POWER);
     CHECK(fake_Item.spawns[5].pos.x == 50.0f);
     // A quarter of 12345 is 3086, rounded down to 3080.
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 12345 - 3080);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 12345 - 3080);
     CHECK_EQ_INT(fake_Item.drop_pulled_count, 1);
-    CHECK_EQ_INT(g_GameManager.rank.value, 4);
+    CHECK_EQ_INT(g_Session->rank.value, 4);
     M_TearDown();
 }
 
@@ -1011,12 +1025,14 @@ TEST(a_death_takes_at_most_100000_of_the_cherry_or_60000_for_sakuya)
 {
     for (uint8_t shot = 3; shot <= 4; shot++) {
         M_SetUpAlive("death_cap", shot);
-        g_GameManager.cherry.max = 10000000;
-        g_GameManager.cherry.value = 1000 + 800000;
+        SESSION session = *g_Session;
+        session.cherry.max = 10000000;
+        session.cherry.value = 1000 + 800000;
+        Session_Restore(&session);
         Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
         M_Frames(8);
         const int32_t cap = shot == 4 ? 60000 : 100000;
-        CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 800000 - cap);
+        CHECK_EQ_INT(g_Session->cherry.value, 1000 + 800000 - cap);
         M_TearDown();
     }
 }
@@ -1024,25 +1040,25 @@ TEST(a_death_takes_at_most_100000_of_the_cherry_or_60000_for_sakuya)
 TEST(a_death_at_16_power_or_less_takes_all_of_it)
 {
     M_SetUpAlive("death_power", 0);
-    g_GameManager.player.power = 16.9f;
+    Session_SetPower(16.9f);
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(8);
-    CHECK(g_GameManager.player.power == 0.0f);
+    CHECK(g_Session->player.power == 0.0f);
     M_TearDown();
 }
 
 TEST(the_last_life_drops_full_power_items)
 {
     M_SetUpAlive("last_life", 0);
-    g_GameManager.player.lives = 0.0f;
-    g_GameManager.player.power = 100.0f;
-    const int32_t cherry = g_GameManager.cherry.value;
+    Session_SetLives(0.0f);
+    Session_SetPower(100.0f);
+    const int32_t cherry = g_Session->cherry.value;
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(8);
     CHECK_EQ_INT(fake_Item.spawn_count, 5);
     CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_FULL_POWER);
-    CHECK(g_GameManager.player.power == 0.0f);
-    CHECK_EQ_INT(g_GameManager.cherry.value, cherry);
+    CHECK(g_Session->player.power == 0.0f);
+    CHECK_EQ_INT(g_Session->cherry.value, cherry);
     CHECK_EQ_INT(fake_Item.drop_pulled_count, 0);
     M_TearDown();
 }
@@ -1050,7 +1066,7 @@ TEST(the_last_life_drops_full_power_items)
 TEST(the_player_shrinks_away_then_respawns_with_its_bombs)
 {
     M_SetUpAlive("respawn", 0);
-    g_GameManager.player.bombs = 0.0f;
+    Session_SetBombs(0.0f);
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     g_Player.pos = M_At(50.0f, 60.0f);
     // The state timer counts through the bomb window too.
@@ -1065,8 +1081,8 @@ TEST(the_player_shrinks_away_then_respawns_with_its_bombs)
     M_Frames(16);
     CHECK(g_Player.state.value == PLAYER_RESPAWNING);
     CHECK(g_Player.pos.x == M_START_X && g_Player.pos.y == M_START_Y);
-    CHECK(g_GameManager.player.lives == 1.0f);
-    CHECK(g_GameManager.player.bombs == 3.0f);
+    CHECK(g_Session->player.lives == 1.0f);
+    CHECK(g_Session->player.bombs == 3.0f);
     CHECK(g_Player.vm.scale_x == 0.0f);
     CHECK_EQ_INT(g_Player.state.respawn_clear_frames, 59);
     M_Frames(30);
@@ -1079,7 +1095,7 @@ TEST(the_player_shrinks_away_then_respawns_with_its_bombs)
 TEST(no_life_left_opens_the_continue_menu)
 {
     M_SetUpAlive("continue", 0);
-    g_GameManager.player.lives = 0.0f;
+    Session_SetLives(0.0f);
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(31);
     CHECK(g_GameManager.mode.in_continue_menu);
@@ -1172,14 +1188,14 @@ TEST(the_border_runs_the_plus_down_and_tints_the_stage)
     M_SetUpAlive("border_plus", 0);
     Player_StartBorder();
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.cherry.plus, 1000 + 50000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 50000);
     CHECK_EQ_INT(g_Player.state.timer.current, 539);
     CHECK(fake_Stage.tint == COLOR_ARGB(0x80, 0x7e, 0x7e, 0x7e));
     CHECK(g_Player.vm.color == COLOR_WHITE);
     M_Frames(2);
     CHECK(g_Player.vm.color == COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
     M_Frames(98);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, 1000 + 440 * 50000 / 540);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 440 * 50000 / 540);
     CHECK(fake_Stage.tint == COLOR_ARGB(0x80, 0x30, 0x30, 0x30));
     CHECK(g_Player.vm.color == COLOR_WHITE);
     M_Frames(420);
@@ -1193,18 +1209,20 @@ TEST(the_border_runs_the_plus_down_and_tints_the_stage)
 TEST(the_end_of_the_border_awards_the_cherry)
 {
     M_SetUpAlive("border_end", 0);
-    g_GameManager.cherry.value = 1000 + 2000;
+    SESSION session = *g_Session;
+    session.cherry.value = 1000 + 2000;
+    Session_Restore(&session);
     Player_StartBorder();
     M_Frames(540);
     CHECK(g_Player.border_state == PLAYER_BORDER_NONE);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
     CHECK_EQ_INT(g_Player.state.timer.current, 40);
     CHECK_EQ_INT(g_Player.state.bomb_cooldown, 40);
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 12000);
-    CHECK_EQ_INT(g_GameManager.cherry.max, 1000 + 110000);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 12000);
+    CHECK_EQ_INT(g_Session->cherry.max, 1000 + 110000);
     CHECK_EQ_INT(fake_Gui.border_bonus_popup, 120000);
-    CHECK_EQ_INT(g_GameManager.score.value, 12000);
-    CHECK_EQ_INT(g_GameManager.cherry.plus, 1000);
+    CHECK_EQ_INT(g_Session->score.value, 12000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000);
     CHECK(g_Player.effects.border == nullptr);
     CHECK(!fake_Effect.reserved[4].active);
     CHECK(M_Queued(SOUND_BONUS));
@@ -1218,7 +1236,7 @@ TEST(the_end_of_the_border_awards_even_while_pending)
     g_Player.state.bomb_window = 0;
     Player_StartBorder();
     Player_EndBorder();
-    CHECK_EQ_INT(g_GameManager.cherry.value, 1000 + 10000);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 10000);
     CHECK(g_Player.state.value == PLAYER_INVULNERABLE);
     CHECK(g_Player.border_state == PLAYER_BORDER_NONE);
     CHECK_EQ_INT(g_Player.state.bomb_window, 8);

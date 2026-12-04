@@ -20,6 +20,7 @@
 #include "th07/replay.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 #include "th07/strings.h"
@@ -211,15 +212,18 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    g_GameManager.run.character = shot / 2;
-    g_GameManager.run.shot_type = shot % 2;
-    g_GameManager.run.shot_index = shot;
-    g_GameManager.cherry.offset = 1000;
-    g_GameManager.cherry.value = 1000 + 100000;
-    g_GameManager.cherry.max = 1000 + 200000;
-    g_GameManager.player.lives = 2.0f;
-    g_GameManager.player.bombs = 3.0f;
+    Session_SetCharacter(shot / 2);
+    Session_SetShotType(shot % 2);
+    Session_SetShotIndex(shot);
+    SESSION session = *g_Session;
+    session.cherry.offset = 1000;
+    session.cherry.value = 1000 + 100000;
+    session.cherry.max = 1000 + 200000;
+    Session_Restore(&session);
+    Session_SetLives(2.0f);
+    Session_SetBombs(3.0f);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     Ascii_SetSummaryInterrupt(0);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -397,8 +401,10 @@ TEST(the_drain_divides_by_difficulty_and_duration_in_tens)
     };
     for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
         M_SetUp("drain", M_REIMU_A);
-        g_GameManager.run.difficulty = cases[i].difficulty;
-        g_GameManager.cherry.value = 1000 + cases[i].cherry;
+        Session_SetDifficulty(cases[i].difficulty);
+        SESSION session = *g_Session;
+        session.cherry.value = 1000 + cases[i].cherry;
+        Session_Restore(&session);
         M_StartBomb(false);
         CHECK_EQ_INT(g_Player.bomb.drain, cases[i].drain);
         M_TearDown();

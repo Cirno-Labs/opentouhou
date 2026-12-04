@@ -12,6 +12,7 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 
@@ -51,7 +52,9 @@ static int32_t M_CalcCount(const int32_t priority)
 static RESULT M_Register(void)
 {
     m_RecordingAtRegister = M_CalcCount(M_RECORD_PRIORITY) != 0;
-    g_GameManager.run.stage++;
+    SESSION session = *g_Session;
+    session.run.stage++;
+    Session_Restore(&session);
     return Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy");
 }
 
@@ -130,6 +133,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     FakeShell_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
@@ -198,7 +202,7 @@ static void M_StartGameplay(const char *const case_name, const int32_t stage)
     M_Tick(&m_Shoot);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    g_GameManager.run.stage = stage;
+    Session_SetStage(stage);
 }
 
 typedef struct {
@@ -370,7 +374,7 @@ TEST(next_stage_reregisters_the_game)
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(fake_GameManager.remove_count, 1);
     CHECK_EQ_INT(fake_GameManager.register_count, 2);
-    CHECK_EQ_INT(g_GameManager.run.stage, 3);
+    CHECK_EQ_INT(g_Session->run.stage, 3);
     CHECK(fake_GameManager.remove_next_stage);
     CHECK(fake_GameManager.register_next_stage);
     CHECK(m_RecordingAtRegister);
@@ -400,11 +404,11 @@ TEST(the_next_stage_begins_gameplay_in_one_calc_and_drops_its_request)
 TEST(retry_starts_a_game_from_the_first_stage)
 {
     M_StartGameplay("retry", 4);
-    g_GameManager.run.difficulty = 3;
+    Session_SetDifficulty(3);
     Scene_Request(SCENE_RETRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(g_GameManager.run.stage, 1);
+    CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(fake_GameManager.register_count, 2);
     CHECK(fake_GameManager.register_retry);
     CHECK(!fake_GameManager.register_next_stage);
@@ -416,17 +420,17 @@ TEST(retry_starts_a_game_from_the_first_stage)
 TEST(retry_replays_the_stage_in_a_practice_and_in_extra)
 {
     M_StartGameplay("retry_practice", 4);
-    g_GameManager.mode.in_practice = true;
+    Session_SetPractice(true);
     Scene_Request(SCENE_RETRY);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(g_GameManager.run.stage, 4);
+    CHECK_EQ_INT(g_Session->run.stage, 4);
     M_Teardown();
 
     M_StartGameplay("retry_extra", 7);
-    g_GameManager.run.difficulty = 4;
+    Session_SetDifficulty(4);
     Scene_Request(SCENE_RETRY);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(g_GameManager.run.stage, 7);
+    CHECK_EQ_INT(g_Session->run.stage, 7);
     M_Teardown();
 }
 
@@ -456,12 +460,12 @@ TEST(replay_end_discards_the_replay_and_goes_to_the_title)
 TEST(ending_counts_a_clear_of_the_difficulty)
 {
     M_StartGameplay("ending", 6);
-    g_GameManager.run.difficulty = 2;
+    Session_SetDifficulty(2);
     Scene_Request(SCENE_ENDING);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
     CHECK_EQ_INT(g_GameManager.records.play_stats.counts[2].clears, 1);
-    CHECK(g_GameManager.mode.game_cleared);
+    CHECK(g_Session->run.game_cleared);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);

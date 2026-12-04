@@ -8,6 +8,7 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scenes/title.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -77,6 +78,7 @@ static RESULT M_Init(void)
     Saves_Load();
     M_KeepDemos();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     Saves_LoadPlayStats();
     m_GameInitialized = true;
     MUST(Game_Init());

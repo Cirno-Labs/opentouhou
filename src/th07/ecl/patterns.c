@@ -2,9 +2,9 @@
 #include "th07/ecl/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/screen_effect.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -37,7 +37,7 @@ static float M_Height(const BULLET *const bullet)
 
 static int32_t M_Difficulty(void)
 {
-    return g_GameManager.run.difficulty;
+    return g_Session->run.difficulty;
 }
 
 static void M_WarpToBoss(ENEMY *const enemy, const int32_t arg)

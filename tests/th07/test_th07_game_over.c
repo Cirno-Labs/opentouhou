@@ -49,6 +49,7 @@ static void M_SetSpriteWidth(const int32_t index, const float width)
 static void M_Setup(void)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     FakeShell_Reset();
@@ -79,8 +80,8 @@ static void M_Setup(void)
     Anm_SetScriptEntry(0x724, &m_Script);
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_GameManager.run.max_continues = 3;
-    g_GameManager.run.stage = 1;
+    Session_SetMaxContinues(3);
+    Session_SetStage(1);
     // The sprites sit at the origin, which a full-screen area keeps in view.
     g_GameManager.play_area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
 }
@@ -145,23 +146,29 @@ static uint32_t M_Color(const int32_t quad)
 TEST(game_over_leaves_at_once_when_it_cannot_continue)
 {
     M_Setup();
-    g_GameManager.score.value = 1234;
-    g_GameManager.mode.in_practice = true;
+    SESSION session = *g_Session;
+    session.score.value = 1234;
+    Session_Restore(&session);
+    Session_SetPractice(true);
     M_Open();
     CHECK_EQ_INT(fake_Scene.pop_count, 1);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(g_GameManager.score.shown, 1234);
-    g_GameManager.mode.in_practice = false;
-    g_GameManager.mode.in_replay = true;
+    CHECK_EQ_INT(g_Session->score.shown, 1234);
+    Session_SetPractice(false);
+    Session_SetReplay(true);
     M_Update(0);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE_REPLAYS);
-    g_GameManager.mode.in_replay = false;
-    g_GameManager.stats.continues_used = 3;
+    Session_SetReplay(false);
+    session = *g_Session;
+    session.stats.continues_used = 3;
+    Session_Restore(&session);
     M_Update(0);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
-    g_GameManager.stats.continues_used = 0;
-    g_GameManager.run.difficulty = DIFFICULTY_PHANTASM;
+    session = *g_Session;
+    session.stats.continues_used = 0;
+    Session_Restore(&session);
+    Session_SetDifficulty(DIFFICULTY_PHANTASM);
     fake_Scene.last_request = SCENE_NONE;
     M_Update(0);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
@@ -172,7 +179,9 @@ TEST(game_over_leaves_at_once_when_it_cannot_continue)
 TEST(game_over_opens_on_give_up_after_a_frame_of_continue)
 {
     M_Setup();
-    g_GameManager.stats.continues_used = 1;
+    SESSION session = *g_Session;
+    session.stats.continues_used = 1;
+    Session_Restore(&session);
     M_Open();
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_MUSIC);
     CHECK_EQ_INT(g_GameManager.records.play_stats.play_seconds, 5);
@@ -193,7 +202,9 @@ TEST(game_over_opens_on_give_up_after_a_frame_of_continue)
 TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
 {
     M_Setup();
-    g_GameManager.score.value = 99;
+    SESSION session = *g_Session;
+    session.score.value = 99;
+    Session_Restore(&session);
     M_Open();
     for (int32_t i = 0; i < 29; i++) {
         M_Update(M_SHOOT);
@@ -209,7 +220,7 @@ TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
     CHECK_EQ_INT(fake_Scene.pop_count, 1);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
     CHECK(!g_GameManager.mode.in_continue_menu);
-    CHECK_EQ_INT(g_GameManager.score.shown, 99);
+    CHECK_EQ_INT(g_Session->score.shown, 99);
     CHECK_EQ_INT(g_GameManager.play_time.play_tick, 5000);
     M_Teardown();
 }
@@ -218,19 +229,25 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
 {
     M_Setup();
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->stats.continues_used = 1;
-    gm->score.value = 5000;
-    gm->score.step = 7;
-    gm->run.start_lives = 4;
-    gm->run.difficulty = 2;
-    gm->run.shot_index = 3;
-    gm->player.graze = 10;
-    gm->player.point_items = 11;
-    gm->player.point_items_total = 12;
-    gm->player.power = 64.0f;
-    gm->player.extends = 2;
-    gm->cherry.offset = 321;
-    gm->cherry.value = 40000;
+    SESSION session = *g_Session;
+    session.stats.continues_used = 1;
+    session.score.value = 5000;
+    session.score.step = 7;
+    session.run.start_lives = 4;
+    Session_Restore(&session);
+    Session_SetDifficulty(2);
+    Session_SetShotIndex(3);
+    session = *g_Session;
+    session.player.graze = 10;
+    session.player.point_items = 11;
+    session.player.point_items_total = 12;
+    Session_Restore(&session);
+    Session_SetPower(64.0f);
+    session = *g_Session;
+    session.player.extends = 2;
+    session.cherry.offset = 321;
+    session.cherry.value = 40000;
+    Session_Restore(&session);
     gm->records.play_stats.counts[6].continues = 999999;
     g_Player.shot_type.bombs = 3.0f;
     M_Open();
@@ -247,20 +264,20 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
     }
     CHECK_EQ_INT(fake_Scene.pop_count, 1);
     CHECK(!gm->mode.in_continue_menu);
-    CHECK_EQ_INT(gm->stats.continues_used, 2);
-    CHECK_EQ_INT(gm->score.value, 2);
-    CHECK_EQ_INT(gm->score.shown, 2);
-    CHECK_EQ_INT(gm->score.step, 0);
-    CHECK(gm->player.lives == 4.0f);
-    CHECK(gm->player.bombs == 3.0f);
+    CHECK_EQ_INT(g_Session->stats.continues_used, 2);
+    CHECK_EQ_INT(g_Session->score.value, 2);
+    CHECK_EQ_INT(g_Session->score.shown, 2);
+    CHECK_EQ_INT(g_Session->score.step, 0);
+    CHECK(g_Session->player.lives == 4.0f);
+    CHECK(g_Session->player.bombs == 3.0f);
     CHECK_EQ_INT(g_Random->generated - generated, 8);
-    CHECK_EQ_INT(gm->player.graze, 0);
-    CHECK_EQ_INT(gm->player.point_items, 0);
-    CHECK_EQ_INT(gm->player.point_items_total, 0);
-    CHECK(gm->player.power == 0.0f);
-    CHECK_EQ_INT(gm->player.extends, 0);
-    CHECK_EQ_INT(gm->player.next_extend_items, 50);
-    CHECK_EQ_INT(gm->cherry.value, 321);
+    CHECK_EQ_INT(g_Session->player.graze, 0);
+    CHECK_EQ_INT(g_Session->player.point_items, 0);
+    CHECK_EQ_INT(g_Session->player.point_items_total, 0);
+    CHECK(g_Session->player.power == 0.0f);
+    CHECK_EQ_INT(g_Session->player.extends, 0);
+    CHECK_EQ_INT(g_Session->player.next_extend_items, 50);
+    CHECK_EQ_INT(g_Session->cherry.value, 321);
     CHECK_EQ_INT(gm->records.play_stats.counts[2].plays[0], 1);
     CHECK_EQ_INT(gm->records.play_stats.counts[2].plays[4], 1);
     CHECK_EQ_INT(gm->records.play_stats.counts[6].plays[4], 1);

@@ -9,6 +9,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/screen_effect.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 #include "th07/strings.h"
@@ -189,7 +190,7 @@ static TIMER *M_Timer(void)
 static const BOMB_STRATEGY *M_Strategy(void)
 {
     const int32_t index =
-        g_GameManager.run.shot_index * 2 + (g_Player.bomb.focused ? 1 : 0);
+        g_Session->run.shot_index * 2 + (g_Player.bomb.focused ? 1 : 0);
     ASSERT(index >= 0 && index < (int32_t)ARRAY_SIZE(m_Bombs));
     return &m_Bombs[index];
 }
@@ -245,9 +246,8 @@ static void M_SetDrain(int32_t minimum, const float share)
 {
     PLAYER *const player = &g_Player;
     int32_t drain = X87_Ftol(
-        (float)(g_GameManager.cherry.value - g_GameManager.cherry.offset)
-        * share);
-    switch (g_GameManager.run.difficulty) {
+        (float)(g_Session->cherry.value - g_Session->cherry.offset) * share);
+    switch (g_Session->run.difficulty) {
     case 2:
         drain /= 2;
         break;

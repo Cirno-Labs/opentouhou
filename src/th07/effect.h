@@ -69,7 +69,7 @@ typedef struct {
 } EFFECT;
 
 // Adds the update element (priority 11) and the draw element (priority
-// 9). Adding loads the effect sprites of g_GameManager.run.stage, from
+// 9). Adding loads the effect sprites of g_Session->run.stage, from
 // data/eff01.anm to eff08.anm, and sets the stage's spell background count.
 RESULT Effect_Register(void);
 

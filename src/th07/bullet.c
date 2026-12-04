@@ -5,6 +5,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/assert.h"
@@ -1268,7 +1269,7 @@ void Bullet_Spin(const int32_t which)
         }
         bullet->speed = 0.3f;
         memset(bullet->commands, 0, sizeof(bullet->commands));
-        if (g_GameManager.run.difficulty < 3) {
+        if (g_Session->run.difficulty < 3) {
             M_SetCommand(
                 bullet, 0,
                 (BULLET_COMMAND) { .args = { 1.0f / 60.0f, angle },
@@ -1353,7 +1354,7 @@ void Bullet_DeflectOffLasers(const int32_t frame)
                     bullet->pos, middle, size, laser->pos, s, c)) {
                 continue;
             }
-            if (g_GameManager.run.difficulty < 2) {
+            if (g_Session->run.difficulty < 2) {
                 bullet->speed *= Random_F32() * 0.3f + 0.7f;
             } else {
                 bullet->speed *= Random_F32() * 0.4f + 0.8f;
@@ -1374,8 +1375,7 @@ void Bullet_DeflectOffLasers(const int32_t frame)
             X87_SinCosScale(
                 bullet->angle, bullet->speed, &bullet->velocity.x,
                 &bullet->velocity.y);
-            bullet->pattern_state =
-                g_GameManager.run.difficulty < 2 ? -1 : li + 1;
+            bullet->pattern_state = g_Session->run.difficulty < 2 ? -1 : li + 1;
         }
     }
 }

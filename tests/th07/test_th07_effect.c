@@ -11,6 +11,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
 
@@ -89,6 +90,7 @@ static void M_WriteAnm(const char *const name, const int32_t script)
 static void M_Setup(const char *const case_name, const int32_t stage)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     g_Settings.effects_quality = 2;
@@ -126,9 +128,11 @@ static void M_Setup(const char *const case_name, const int32_t stage)
         Anm_SetScriptEntry(i, &m_Long);
     }
     Chain_Init();
-    g_GameManager.run.stage = stage;
+    Session_SetStage(stage);
     g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameManager.cherry.max = 100;
+    SESSION session = *g_Session;
+    session.cherry.max = 100;
+    Session_Restore(&session);
     CHECK(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));
 }
 
@@ -499,9 +503,11 @@ TEST(the_petal_sprite_shows_as_the_cherry_over_its_whole_maximum)
 {
     M_Setup("petal_sprite", 9);
     M_SetCamera();
-    g_GameManager.cherry.offset = 1000;
-    g_GameManager.cherry.value = 1100;
-    g_GameManager.cherry.max = 1100;
+    SESSION session = *g_Session;
+    session.cherry.offset = 1000;
+    session.cherry.value = 1100;
+    session.cherry.max = 1100;
+    Session_Restore(&session);
     int32_t shown = 0;
     for (int32_t i = 0; i < 200; i++) {
         RANDOM expected = *g_Random;
@@ -525,7 +531,9 @@ TEST(a_cherry_below_its_offset_always_shows_the_petal_sprite)
 {
     M_Setup("petal_sprite_below", 9);
     M_SetCamera();
-    g_GameManager.cherry.offset = 1000;
+    SESSION session = *g_Session;
+    session.cherry.offset = 1000;
+    Session_Restore(&session);
     for (int32_t i = 0; i < 20; i++) {
         EFFECT *const effect = Effect_Spawn(EFFECT_PETAL, m_Origin, 1, 0);
         CHECK_EQ_INT(effect->vm.sprite, M_PETAL_SPRITE);
@@ -610,7 +618,9 @@ TEST(the_first_petal_type_draws_transparent_and_keeps_its_color)
 {
     M_Setup("petal_scale", 9);
     M_SetCamera();
-    g_GameManager.cherry.value = 100;
+    SESSION session = *g_Session;
+    session.cherry.value = 100;
+    Session_Restore(&session);
     EFFECT *const effect = Effect_Spawn(EFFECT_PETAL, m_Origin, 1, COLOR_WHITE);
     effect->true_pos = (VEC3) { 0.0f, 0.0f, -8000.0f };
     effect->step = (VEC3) {};
@@ -627,7 +637,9 @@ TEST(the_first_petal_type_draws_in_the_color_scale)
 {
     M_Setup("petal_color_scale", 9);
     M_SetCamera();
-    g_GameManager.cherry.value = 100;
+    SESSION session = *g_Session;
+    session.cherry.value = 100;
+    Session_Restore(&session);
     Effect_SetColorScale(0.5f, 2.0f, 3.0f, 0.5f);
     EFFECT *const effect = Effect_Spawn(
         EFFECT_PETAL, m_Origin, 1, COLOR_ARGB(0xff, 0x80, 0x40, 0x20));

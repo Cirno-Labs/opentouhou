@@ -9,6 +9,7 @@
 #include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -255,18 +256,18 @@ static bool M_StartDemo(M_MENU *const menu)
         menu->idle_frames = 0;
         return false;
     }
-    gm->mode.in_replay = true;
-    gm->mode.in_demo = true;
+    Session_SetReplay(true);
+    Session_SetDemo(true);
     gm->mode.demo_frames = 0;
-    gm->run.difficulty = file->difficulty;
-    gm->run.character = file->shot / 2;
-    gm->run.shot_type = file->shot % 2;
-    gm->run.shot_index = file->shot;
+    Session_SetDifficulty(file->difficulty);
+    Session_SetCharacter(file->shot / 2);
+    Session_SetShotType(file->shot % 2);
+    Session_SetShotIndex(file->shot);
     int32_t slot = 1;
     while (slot < 7 && file->stages[slot] == nullptr) {
         slot++;
     }
-    gm->run.stage = slot - 1;
+    Session_SetStage(slot - 1);
     Replay_Free(file);
     Scene_Request(SCENE_GAMEPLAY);
     gm->mode.replay_speed = 0;
@@ -290,7 +291,7 @@ static void M_OpenSelect(M_MENU *const menu)
 
 static void M_OpenReplays(M_MENU *const menu)
 {
-    g_GameManager.mode.in_practice = false;
+    Session_SetPractice(false);
     M_SetState(menu, M_STATE_REPLAYS);
     Title_Interrupt(13);
     M_InterruptHelp(menu, 2);
@@ -300,17 +301,16 @@ static void M_OpenReplays(M_MENU *const menu)
 // stays and its calc goes on.
 static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     *stay = false;
     switch (menu->cursor) {
     case 0:
     case 2:
-        gm->mode.in_practice = menu->cursor == 2;
+        Session_SetPractice(menu->cursor == 2);
         M_OpenSelect(menu);
         return CHAIN_CONTINUE;
     case 1:
         if (GameManager_IsAnyExtraUnlocked()) {
-            gm->mode.in_practice = false;
+            Session_SetPractice(false);
             M_OpenSelect(menu);
             return CHAIN_CONTINUE;
         }
@@ -350,7 +350,6 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
 
 static CHAIN_STATUS M_EnterTitle(M_MENU *const menu)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     const SCENE previous = menu->from;
     if (menu->prev_state == M_STATE_TITLE && previous != SCENE_SCORE_BROWSE) {
         Sound_PlayMusic(M_TITLE_MUSIC);
@@ -373,11 +372,11 @@ static CHAIN_STATUS M_EnterTitle(M_MENU *const menu)
     menu->prev_cursor = -1;
     menu->sub_state = M_SUB_MENU;
     menu->idle_frames = 0;
-    if (gm->mode.in_replay) {
+    if (g_Session->run.in_replay) {
         M_SetState(menu, M_STATE_REPLAYS);
         Title_Interrupt(13);
         M_InterruptHelp(menu, 2);
-        gm->mode.in_replay = false;
+        Session_SetReplay(false);
         return CHAIN_AGAIN;
     }
     if (menu->returning_from_practice) {
@@ -571,13 +570,14 @@ static RESULT M_SetUpReplay(
     FAIL_IF(
         strlen(path) >= sizeof(gm->mode.replay_path),
         "replay path is too long");
-    gm->mode.in_replay = true;
+    Session_SetReplay(true);
     memcpy(gm->mode.replay_path, path, strlen(path) + 1);
-    gm->run.difficulty = summary->difficulty;
-    gm->run.character = summary->shot / 2;
-    gm->run.shot_type = summary->shot % 2;
-    gm->run.shot_index = summary->shot;
-    gm->run.stage = gm->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage;
+    Session_SetDifficulty(summary->difficulty);
+    Session_SetCharacter(summary->shot / 2);
+    Session_SetShotType(summary->shot % 2);
+    Session_SetShotIndex(summary->shot);
+    Session_SetStage(
+        g_Session->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage);
     Scene_Request(SCENE_GAMEPLAY);
     gm->mode.replay_speed = (uint8_t)playback;
     Sound_StopMusic();
@@ -864,7 +864,7 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
     case SCENE_SCORE_ENTRY:
-        menu->cursor = gm->run.difficulty >= DIFFICULTY_EXTRA;
+        menu->cursor = g_Session->run.difficulty >= DIFFICULTY_EXTRA;
         break;
     case SCENE_SCORE_BROWSE:
         menu->cursor = 4;
@@ -877,13 +877,13 @@ static RESULT M_FinishAdded(M_MENU *const menu)
         break;
     }
     menu->returning_from_practice = false;
-    if (gm->mode.in_practice) {
+    if (g_Session->run.in_practice) {
         menu->cursor = 2;
         menu->returning_from_practice = true;
     }
-    gm->mode.in_practice = false;
+    Session_SetPractice(false);
     MUST(Anm_Load(0x20, "data/title01.anm", 0x900));
-    if (!gm->mode.in_demo) {
+    if (!g_Session->run.in_demo) {
         ScreenEffect_FadeIn(70, 0xffffff);
     }
     for (int32_t i = 0; i < M_HELP_COUNT; i++) {
@@ -892,7 +892,7 @@ static RESULT M_FinishAdded(M_MENU *const menu)
         Anm_SetSprite(vm, vm->sprite + i);
     }
     menu->help = 0;
-    gm->mode.in_demo = false;
+    Session_SetDemo(false);
     gm->mode.demo_frames = 0;
     return OK;
 }
@@ -912,20 +912,20 @@ static RESULT M_Begin(const SCENE from)
     g_GameManager.mode.paused = 0;
     GAME_MANAGER *const gm = &g_GameManager;
     GameTime_Resume();
-    if (gm->mode.in_replay) {
-        gm->run.character = CHARACTER_REIMU;
-        gm->run.shot_index = 0;
+    if (g_Session->run.in_replay) {
+        Session_SetCharacter(CHARACTER_REIMU);
+        Session_SetShotIndex(0);
     }
-    if (gm->mode.in_demo) {
-        gm->mode.in_replay = false;
+    if (g_Session->run.in_demo) {
+        Session_SetReplay(false);
     }
     Saves_LoadTitleRecords();
     if (gm->records.play_stats.play_hours < 7) {
-        gm->run.max_continues = 3;
+        Session_SetMaxContinues(3);
     } else if (gm->records.play_stats.play_hours < 14) {
-        gm->run.max_continues = 4;
+        Session_SetMaxContinues(4);
     } else {
-        gm->run.max_continues = 5;
+        Session_SetMaxContinues(5);
     }
     const bool open = GameManager_IsAnyPhantasmUnlocked();
     if (!gm->records.phantasm_was_open && open) {

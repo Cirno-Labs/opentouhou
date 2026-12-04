@@ -10,6 +10,7 @@
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -55,17 +56,17 @@ static int32_t m_Next;
 
 static int32_t M_Power(void)
 {
-    return X87_Ftol(g_GameManager.player.power);
+    return X87_Ftol(g_Session->player.power);
 }
 
 static int32_t M_Cherry(void)
 {
-    return g_GameManager.cherry.value - g_GameManager.cherry.offset;
+    return g_Session->cherry.value - g_Session->cherry.offset;
 }
 
 static bool M_IsCherryFull(void)
 {
-    return g_GameManager.cherry.value >= g_GameManager.cherry.max;
+    return g_Session->cherry.value >= g_Session->cherry.max;
 }
 
 static void M_ConvertPowerItems(const int32_t except)
@@ -91,8 +92,8 @@ static void M_ConvertPowerItems(const int32_t except)
 // power items but the one in slot into cherry items.
 static void M_FillPower(const int32_t slot)
 {
-    g_GameManager.player.power = (float)M_FULL_POWER;
-    GameManager_DrawChecksumKeys();
+    Session_SetPower((float)M_FULL_POWER);
+    Session_DrawChecksumKeys();
     if (g_Enemies->spell_card.state == ENEMY_SPELL_NONE) {
         Bullet_ClearAllToItems();
     }
@@ -108,11 +109,11 @@ static void M_AddPower(
         level++;
     }
     const int32_t previous_level = level;
-    GameManager_AddPower(amount);
+    Session_AddPower(amount);
     if (M_Power() >= M_FULL_POWER) {
         M_FillPower(slot);
     }
-    GameManager_AddScore(10);
+    Session_AddScore(10);
     while (M_Power() >= m_PowerLevels[level]) {
         level++;
     }
@@ -129,14 +130,12 @@ static void M_AddPower(
 // last bonus.
 static int32_t M_AddCombo(void)
 {
-    g_GameManager.player.power_item_combo =
-        (int8_t)(g_GameManager.player.power_item_combo + 1);
-    if ((uint32_t)g_GameManager.player.power_item_combo
+    Session_SetPowerItemCombo((int8_t)(g_Session->player.power_item_combo + 1));
+    if ((uint32_t)g_Session->player.power_item_combo
         >= ARRAY_SIZE(m_PowerItemBonus)) {
-        g_GameManager.player.power_item_combo =
-            (int8_t)(ARRAY_SIZE(m_PowerItemBonus) - 1);
+        Session_SetPowerItemCombo((int8_t)(ARRAY_SIZE(m_PowerItemBonus) - 1));
     }
-    return m_PowerItemBonus[g_GameManager.player.power_item_combo];
+    return m_PowerItemBonus[g_Session->player.power_item_combo];
 }
 
 static void M_CollectPower(
@@ -144,14 +143,14 @@ static void M_CollectPower(
 {
     if (M_Power() >= M_FULL_POWER) {
         *amount = M_AddCombo();
-        GameManager_AddScore(*amount);
+        Session_AddScore(*amount);
         Ascii_AddPopup(
             item->pos, *amount, *amount >= 12800 ? M_YELLOW : COLOR_WHITE);
     } else {
-        g_GameManager.player.power_item_combo = 0;
+        Session_SetPowerItemCombo(0);
         M_AddPower(item, slot, 1);
     }
-    GameManager_AddRank(1);
+    Session_AddRank(1);
 }
 
 // Shows amount at full power without scoring it: the original shows a
@@ -188,7 +187,7 @@ static uint32_t M_PointColor(const ITEM *const item)
 
 static int32_t M_NextExtendItems(const int32_t extends)
 {
-    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         if (extends < 3) {
             return extends * 75 + 50;
         }
@@ -208,15 +207,15 @@ static int32_t M_NextExtendItems(const int32_t extends)
 
 static void M_AddLifeOrBomb(void)
 {
-    if (X87_Ftol(g_GameManager.player.lives) < M_MAX_LIVES) {
-        GameManager_AddLives(1);
-    } else if (X87_Ftol(g_GameManager.player.bombs) < M_MAX_BOMBS) {
-        GameManager_AddBombs(1);
+    if (X87_Ftol(g_Session->player.lives) < M_MAX_LIVES) {
+        Session_AddLives(1);
+    } else if (X87_Ftol(g_Session->player.bombs) < M_MAX_BOMBS) {
+        Session_AddBombs(1);
     } else {
         return;
     }
     Sound_Queue(SOUND_EXTEND);
-    GameManager_AddRank(200);
+    Session_AddRank(200);
 }
 
 static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
@@ -231,24 +230,22 @@ static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
     }
     *amount -= *amount % 10;
     Ascii_AddPopup(item->pos, *amount, M_PointColor(item));
-    GameManager_AddScore(*amount);
-    g_GameManager.player.point_items++;
-    g_GameManager.player.point_items_total++;
+    Session_AddScore(*amount);
+    Session_AddPointItem();
     // Adds rank by a fixed line, unlike the score.
-    GameManager_AddRank(item->pos.y < M_RANK_LINE ? 10 : 3);
-    if (g_GameManager.player.extends < 0) {
+    Session_AddRank(item->pos.y < M_RANK_LINE ? 10 : 3);
+    if (g_Session->player.extends < 0) {
         return;
     }
     // Wins every extend that the total reaches, not only the next.
     while (true) {
-        g_GameManager.player.next_extend_items =
-            M_NextExtendItems(g_GameManager.player.extends);
-        if (g_GameManager.player.point_items_total
-            < g_GameManager.player.next_extend_items) {
+        Session_SetNextExtend(M_NextExtendItems(g_Session->player.extends));
+        if (g_Session->player.point_items_total
+            < g_Session->player.next_extend_items) {
             break;
         }
         M_AddLifeOrBomb();
-        g_GameManager.player.extends++;
+        Session_AddExtend();
     }
 }
 
@@ -262,15 +259,15 @@ static void M_CollectFullPower(const ITEM *const item, const int32_t slot)
         Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
         M_ConvertPowerItems(slot);
     }
-    g_GameManager.player.power = (float)M_FULL_POWER;
-    GameManager_DrawChecksumKeys();
-    GameManager_AddScore(1000);
+    Session_SetPower((float)M_FULL_POWER);
+    Session_DrawChecksumKeys();
+    Session_AddScore(1000);
     Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
 }
 
 static int32_t M_GrazeValue(void)
 {
-    const int32_t amount = g_GameManager.player.graze_total / 40 * 10 + 300;
+    const int32_t amount = g_Session->player.graze_total / 40 * 10 + 300;
     return amount <= 0 ? 10 : amount;
 }
 
@@ -281,7 +278,7 @@ static void M_CollectStar(
 {
     *amount = g_Player.state.bomb_started ? 100 : M_GrazeValue();
     Ascii_AddPopup2(item->pos, *amount, COLOR_WHITE);
-    GameManager_AddScore(*amount);
+    Session_AddScore(*amount);
     if (!g_Player.bomb.running) {
         GameManager_AddCherry(20);
     } else if ((slot & 1) == 0) {
@@ -297,9 +294,9 @@ static void M_CollectCherry(const ITEM *const item, int32_t *const amount)
         *amount = M_PointValue(item);
         *amount -= *amount % 10;
         Ascii_AddPopup(item->pos, *amount, M_PointColor(item));
-        GameManager_AddScore(*amount);
+        Session_AddScore(*amount);
     }
-    *amount = 1000 + g_GameManager.stats.spell_cards_captured * 100;
+    *amount = 1000 + g_Session->stats.spell_cards_captured * 100;
     if (!M_IsCherryFull()) {
         Ascii_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
     }
@@ -312,7 +309,7 @@ static void M_CollectBossStar(const ITEM *const item, int32_t *const amount)
     if (M_IsCherryFull()) {
         Ascii_AddPopup(item->pos, *amount, COLOR_WHITE);
     }
-    GameManager_AddScore(*amount);
+    Session_AddScore(*amount);
     *amount = 100;
     if (!M_IsCherryFull()) {
         Ascii_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
@@ -336,10 +333,10 @@ static void M_Collect(
         M_CollectBigPower(item, slot, *amount);
         break;
     case ITEM_BOMB:
-        if (X87_Ftol(g_GameManager.player.bombs) < M_MAX_BOMBS) {
-            GameManager_AddBombs(1);
+        if (X87_Ftol(g_Session->player.bombs) < M_MAX_BOMBS) {
+            Session_AddBombs(1);
         }
-        GameManager_AddRank(5);
+        Session_AddRank(5);
         break;
     case ITEM_FULL_POWER:
         M_CollectFullPower(item, slot);
@@ -367,9 +364,8 @@ static void M_Collect(
 
 static bool M_IsPulled(const ITEM *const item)
 {
-    const bool above_line =
-        (M_Power() >= M_FULL_POWER
-         || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA)
+    const bool above_line = (M_Power() >= M_FULL_POWER
+                             || g_Session->run.difficulty >= DIFFICULTY_EXTRA)
         && g_Player.pos.y < g_Player.shot_type.item_line;
     return item->state == ITEM_HOMING || above_line
         || g_Player.border_state == PLAYER_BORDER_RUNNING;
@@ -401,7 +397,7 @@ static bool M_Move(ITEM *const item)
         Vec3_Add(item->pos, Vec3_Scale(item->velocity, GameTime_Step()));
     if (g_GameManager.play_area.height + 16.0f <= item->pos.y) {
         item->active = false;
-        GameManager_SubRank(3);
+        Session_SubRank(3);
         return false;
     }
     if (item->velocity.y < M_MAX_FALL_SPEED) {

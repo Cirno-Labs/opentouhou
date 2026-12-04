@@ -10,6 +10,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -739,11 +740,13 @@ static void M_SetUpStageClear(const char *const case_name, const int32_t stage)
     MsgBuilder_Op(&msg, s, 0, GUI_MSG_OP_STAGE_CLEAR);
     MsgBuilder_Op(&msg, s, 0, GUI_MSG_OP_HALT);
     GuiSetup_SetUp(case_name, stage, &msg);
-    g_GameManager.player.point_items = 120;
-    g_GameManager.player.graze = 300;
-    g_GameManager.cherry.offset = 1000;
-    g_GameManager.cherry.max = 1000 + 70000;
-    g_GameManager.player.extends = 2;
+    SESSION session = *g_Session;
+    session.player.point_items = 120;
+    session.player.graze = 300;
+    session.cherry.offset = 1000;
+    session.cherry.max = 1000 + 70000;
+    session.player.extends = 2;
+    Session_Restore(&session);
     GuiSetup_StartMsg(0);
 }
 
@@ -757,7 +760,7 @@ TEST(the_stage_clear_pushes_the_bonus_and_starts_the_loading_screen)
     CHECK(g_Gui->loading.snapshot.script == Anm_GetScript(0x725));
     // The snapshot's copy is pending, so another request is refused.
     CHECK(!Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
-    CHECK_EQ_INT(g_GameManager.player.extends, 2);
+    CHECK_EQ_INT(g_Session->player.extends, 2);
     GuiSetup_Run(1);
     CHECK(Gui_IsLoadingShown());
     GuiSetup_TearDown();
@@ -767,7 +770,7 @@ TEST(the_last_stage_clear_ends_the_extends)
 {
     M_SetUpStageClear("last_clear", 6);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GameManager.player.extends, -1);
+    CHECK_EQ_INT(g_Session->player.extends, -1);
     CHECK(g_Gui->loading.icon.script == nullptr);
     CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     GuiSetup_TearDown();
@@ -780,9 +783,11 @@ static void M_SetUpNextScene(
     MsgBuilder_Init(&msg);
     MsgBuilder_Op(&msg, MsgBuilder_BeginScript(&msg), 0, GUI_MSG_OP_NEXT_SCENE);
     GuiSetup_SetUp(case_name, stage, &msg);
-    g_GameManager.run.difficulty = difficulty;
-    g_GameManager.run.shot_index = 3;
-    g_GameManager.score.value = 12345;
+    Session_SetDifficulty(difficulty);
+    Session_SetShotIndex(3);
+    SESSION session = *g_Session;
+    session.score.value = 12345;
+    Session_Restore(&session);
     GuiSetup_StartMsg(0);
 }
 
@@ -792,7 +797,7 @@ TEST(the_scene_instruction_goes_on_to_the_next_stage)
     CHECK(Result_Log(
         Anm_Load(M_CAPTION_SLOT, "data/caption.anm", 0x10c), LOG_LEVEL_ERROR));
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GameManager.score.shown, 12345);
+    CHECK_EQ_INT(g_Session->score.shown, 12345);
     CHECK_EQ_INT(g_Gui->msg.script, GUI_MSG_TO_NEXT_STAGE);
     CHECK(Gui_IsMsgRunning());
     CHECK(!Gui_MsgHoldsTimeline());
@@ -828,12 +833,12 @@ TEST(the_scene_instruction_picks_the_scene_by_mode)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         M_SetUpNextScene("by_mode", cases[i].stage, cases[i].difficulty);
-        g_GameManager.mode.in_practice = cases[i].practice;
-        g_GameManager.mode.in_replay = cases[i].replay;
+        Session_SetPractice(cases[i].practice);
+        Session_SetReplay(cases[i].replay);
         GuiSetup_Run(1);
         CHECK(fake_Scene.last_request == cases[i].scene);
-        CHECK(g_GameManager.mode.game_cleared == cases[i].cleared);
-        CHECK_EQ_INT(g_GameManager.score.shown, 12345);
+        CHECK(g_Session->run.game_cleared == cases[i].cleared);
+        CHECK_EQ_INT(g_Session->score.shown, 12345);
         CHECK(!g_Gui->next_stage_requested);
         // The script holds at the instruction.
         CHECK_EQ_INT(g_Gui->msg.script, 0);
@@ -844,13 +849,13 @@ TEST(the_scene_instruction_picks_the_scene_by_mode)
 TEST(a_replay_with_the_next_stage_goes_on)
 {
     M_SetUpNextScene("replay_next", 3, 1);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     fake_Replay.has_stage[3] = true;
     GuiSetup_Run(1);
     CHECK(fake_Scene.last_request == SCENE_TITLE_REPLAYS);
     GuiSetup_TearDown();
     M_SetUpNextScene("replay_next", 3, 1);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     fake_Replay.has_stage[4] = true;
     GuiSetup_Run(1);
     CHECK(g_Gui->next_stage_requested);
@@ -879,13 +884,13 @@ TEST(clearing_extra_and_phantasm_counts_the_clear)
 TEST(only_a_phantasm_replay_is_saved_again)
 {
     M_SetUpNextScene("resave", 8, 5);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Replay.resave_count, 1);
     CHECK(fake_Scene.last_request == SCENE_TITLE_REPLAYS);
     GuiSetup_TearDown();
     M_SetUpNextScene("no_resave", 7, 4);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Replay.resave_count, 0);
     CHECK_EQ_INT(g_GameManager.records.play_stats.counts[4].clears, 0);

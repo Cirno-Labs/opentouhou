@@ -324,7 +324,7 @@ extern const ENEMY_MANAGER *const g_Enemies;
 
 // Adds the update element (priority 10) and the draw elements (priorities
 // 5 and 7), and resets g_Enemies. Adding loads stgNenm.anm of
-// g_GameManager.run.stage (1 to 8), then draws the drop counter and the
+// g_Session->run.stage (1 to 8), then draws the drop counter and the
 // drop index from g_Random in that order, ends the spell card and moves the
 // boss markers to -999.
 RESULT Enemy_Register(void);

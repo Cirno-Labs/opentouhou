@@ -13,6 +13,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -655,7 +656,7 @@ static void M_GoToNextStage(const char *const case_name, const SCENE scene)
     M_SetUp(case_name, 1);
     g_GameManager.mode.next_stage = scene == SCENE_NEXT_STAGE;
     Gui_Remove();
-    g_GameManager.run.stage = 2;
+    Session_SetStage(2);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
 }
 
@@ -739,7 +740,7 @@ TEST(the_three_keep_scenes_keep_the_interface)
         CHECK(Anm_GetScript(M_PLAYER_PORTRAIT) != nullptr);
         CHECK(Anm_GetScript(M_TITLE_SCRIPT) == nullptr);
         CHECK_EQ_INT(g_Gui->msg.script, 0);
-        g_GameManager.run.stage = 2;
+        Session_SetStage(2);
         CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
         for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
             CHECK(g_GuiDraw->sprites[j].pos.x == placed[j].x);
@@ -794,7 +795,9 @@ TEST(the_draw_runs_from_the_score_to_the_popups)
     GuiSetup_Run(1);
     GuiSetup_Press(0);
     CHECK(g_Gui->msg.timer.current == GUI_BOX_OPEN_FRAMES);
-    g_GameManager.score.shown = 123456;
+    SESSION session = *g_Session;
+    session.score.shown = 123456;
+    Session_Restore(&session);
     M_Draw();
     const int32_t score = M_StringIndex("00123456");
     const int32_t bonus = M_StringIndex("BONUS   500000");

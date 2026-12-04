@@ -6,6 +6,7 @@
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/saves.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 
 #include "core/base/assert.h"
@@ -473,15 +474,15 @@ static RESULT M_Encode(
 // Extra and Phantasm share slot 7.
 static int32_t M_Slot(void)
 {
-    return g_GameManager.run.stage >= STAGE_EXTRA //
+    return g_Session->run.stage >= STAGE_EXTRA //
         ? STAGE_EXTRA
-        : g_GameManager.run.stage;
+        : g_Session->run.stage;
 }
 
 static bool M_IsReady(const M_REPLAY *const replay)
 {
-    return replay->file != nullptr && g_GameManager.run.stage >= STAGE_1
-        && g_GameManager.run.stage <= STAGE_PHANTASM
+    return replay->file != nullptr && g_Session->run.stage >= STAGE_1
+        && g_Session->run.stage <= STAGE_PHANTASM
         && replay->file->stages[M_Slot()] != nullptr;
 }
 
@@ -554,49 +555,56 @@ static RESULT M_PlayAdded(void *const arg)
         replay->early_events =
             replay->fix_desync && M_HasEarlyEvents(replay->file);
     }
-    const int32_t stage_number = g_GameManager.run.stage;
+    const int32_t stage_number = g_Session->run.stage;
     FAIL_IF(
         stage_number < 1 || stage_number > 8, "no replay stage %d",
         stage_number);
     const REPLAY_FILE *const file = replay->file;
     const REPLAY_STAGE *const stage = file->stages[M_Slot()];
     FAIL_IF(stage == nullptr, "replay has no slot %d", M_Slot());
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->run.character = file->shot / 2;
-    gm->run.shot_type = file->shot % 2;
-    gm->run.shot_index = file->shot;
-    gm->run.difficulty = file->difficulty;
-    gm->player.point_items_total = stage->point_items_total;
-    gm->rank.value = stage->rank;
-    gm->player.lives = (float)stage->lives;
-    GameManager_DrawChecksumKeys();
-    gm->player.bombs = (float)stage->bombs;
-    gm->player.power = (float)stage->power;
-    GameManager_DrawChecksumKeys();
-    gm->player.graze_total = stage->graze_total;
+    SESSION session = *g_Session;
+    session.run.character = file->shot / 2;
+    session.run.shot_type = file->shot % 2;
+    session.run.shot_index = file->shot;
+    session.run.difficulty = file->difficulty;
+    session.player.point_items_total = stage->point_items_total;
+    session.rank.value = stage->rank;
+    session.player.lives = (float)stage->lives;
+    Session_DrawChecksumKeys();
+    session.player.bombs = (float)stage->bombs;
+    session.player.power = (float)stage->power;
+    Session_DrawChecksumKeys();
+    session.player.graze_total = stage->graze_total;
     replay->cursor = 0;
-    gm->player.power_item_combo = (int8_t)stage->power_item_combo;
-    gm->cherry.value = stage->cherry + gm->cherry.offset;
-    gm->cherry.max = stage->cherry_max + gm->cherry.offset;
-    gm->cherry.plus = stage->cherry_plus + gm->cherry.offset;
-    if (gm->cherry.plus >= gm->cherry.offset + M_BORDER_PLUS) {
-        gm->cherry.plus = gm->cherry.offset + M_BORDER_PLUS;
+    session.player.power_item_combo = (int8_t)stage->power_item_combo;
+    session.cherry.value = stage->cherry + session.cherry.offset;
+    session.cherry.max = stage->cherry_max + session.cherry.offset;
+    session.cherry.plus = stage->cherry_plus + session.cherry.offset;
+    const bool border =
+        session.cherry.plus >= session.cherry.offset + M_BORDER_PLUS;
+    if (border) {
+        session.cherry.plus = session.cherry.offset + M_BORDER_PLUS;
+    }
+    Session_Restore(&session);
+    if (border) {
         Player_StartBorder();
     }
+    session = *g_Session;
     // The original puts the replay's whole configuration in place.
-    gm->run.start_lives = file->config[M_CONFIG_LIVES];
-    gm->run.score_disabled = file->config[M_CONFIG_SLOWDOWN] != 0;
+    session.run.start_lives = file->config[M_CONFIG_LIVES];
+    session.run.score_disabled = file->config[M_CONFIG_SLOWDOWN] != 0;
     // Unlike th06's, th07's seed change leaves generated counting.
     Random_RestoreSeed(stage->rng_seed);
-    gm->stats.spell_cards_captured = stage->spell_cards;
-    gm->player.extends = stage->point_extends;
-    gm->player.next_extend_items = stage->next_extend_points;
+    session.stats.spell_cards_captured = stage->spell_cards;
+    session.player.extends = stage->point_extends;
+    session.player.next_extend_items = stage->next_extend_points;
     replay->fps_cursor = 0;
     if (stage_number >= 2 && stage_number <= 6
         && file->stages[stage_number - 1] != nullptr) {
-        gm->score.value = (uint32_t)file->stages[stage_number - 1]->score;
-        gm->score.shown = gm->score.value;
+        session.score.value = (uint32_t)file->stages[stage_number - 1]->score;
+        session.score.shown = session.score.value;
     }
+    Session_Restore(&session);
     return OK;
 }
 
@@ -646,29 +654,29 @@ static void M_BuildConfig(
 static RESULT M_RecordAdded(void *const arg)
 {
     M_REPLAY *const replay = arg;
-    GAME_MANAGER *const gm = &g_GameManager;
     replay->frame = 0;
-    const int32_t stage_number = gm->run.stage;
+    const int32_t stage_number = g_Session->run.stage;
     FAIL_IF(
         stage_number < 1 || stage_number > 8, "no replay stage %d",
         stage_number);
     if (replay->file == nullptr) {
         REPLAY_FILE *const file = Mem_AllocZ(sizeof(REPLAY_FILE));
         replay->file = file;
-        file->shot = gm->run.shot_index;
-        file->difficulty = (uint8_t)gm->run.difficulty;
+        file->shot = g_Session->run.shot_index;
+        file->difficulty = (uint8_t)g_Session->run.difficulty;
         // The original copies four bytes of "NO NAME".
         memcpy(file->name, "NO N", 4);
         memcpy(file->exe_version, "0100b", 6);
         file->exe_size = TH07_EXE_SIZE;
         file->exe_checksum = TH07_EXE_CHECKSUM;
         M_BuildConfig(
-            file->config, gm->run.start_lives, gm->run.score_disabled);
+            file->config, g_Session->run.start_lives,
+            g_Session->run.score_disabled);
     } else if (replay->file->stages[stage_number - 1] != nullptr) {
         // Stage n's previous slot is n - 1, so Phantasm (stage 8) writes
         // into its own slot, as the original does.
         replay->file->stages[stage_number - 1]->score =
-            (int32_t)gm->score.value;
+            (int32_t)g_Session->score.value;
     }
     const int32_t slot = M_Slot();
     REPLAY_FILE *const file = replay->file;
@@ -683,20 +691,20 @@ static RESULT M_RecordAdded(void *const arg)
     replay->fps_capacities[slot] = 0;
     REPLAY_STAGE *const stage = Mem_AllocZ(sizeof(REPLAY_STAGE));
     file->stages[slot] = stage;
-    stage->graze_total = gm->player.graze_total;
-    stage->bombs = (uint8_t)X87_Ftol(gm->player.bombs);
-    stage->lives = (uint8_t)X87_Ftol(gm->player.lives);
-    stage->power = (uint8_t)X87_Ftol(gm->player.power);
-    stage->rank = (uint8_t)gm->rank.value;
-    stage->point_items_total = gm->player.point_items_total;
-    stage->rng_seed = gm->run.rng_seed;
-    stage->power_item_combo = (uint8_t)gm->player.power_item_combo;
-    stage->cherry = gm->cherry.value - gm->cherry.offset;
-    stage->cherry_max = gm->cherry.max - gm->cherry.offset;
-    stage->cherry_plus = gm->cherry.plus - gm->cherry.offset;
-    stage->spell_cards = (uint8_t)gm->stats.spell_cards_captured;
-    stage->point_extends = gm->player.extends;
-    stage->next_extend_points = gm->player.next_extend_items;
+    stage->graze_total = g_Session->player.graze_total;
+    stage->bombs = (uint8_t)X87_Ftol(g_Session->player.bombs);
+    stage->lives = (uint8_t)X87_Ftol(g_Session->player.lives);
+    stage->power = (uint8_t)X87_Ftol(g_Session->player.power);
+    stage->rank = (uint8_t)g_Session->rank.value;
+    stage->point_items_total = g_Session->player.point_items_total;
+    stage->rng_seed = g_Session->run.rng_seed;
+    stage->power_item_combo = (uint8_t)g_Session->player.power_item_combo;
+    stage->cherry = g_Session->cherry.value - g_Session->cherry.offset;
+    stage->cherry_max = g_Session->cherry.max - g_Session->cherry.offset;
+    stage->cherry_plus = g_Session->cherry.plus - g_Session->cherry.offset;
+    stage->spell_cards = (uint8_t)g_Session->stats.spell_cards_captured;
+    stage->point_extends = g_Session->player.extends;
+    stage->next_extend_points = g_Session->player.next_extend_items;
     replay->cursor = 0;
     replay->fps_cursor = 0;
     stage->frames = M_Grow(
@@ -733,7 +741,7 @@ static CHAIN_STATUS M_Record(void *const arg)
         g_Buttons.previous_play_word = g_Buttons.play_word;
         g_Buttons.play_word = g_Buttons.word;
     }
-    if (g_GameManager.run.score_disabled) {
+    if (g_Session->run.score_disabled) {
         return CHAIN_CONTINUE;
     }
     const int32_t slot = M_Slot();
@@ -764,7 +772,7 @@ static CHAIN_STATUS M_Record(void *const arg)
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_REPLAY *const replay = arg;
-    if (!g_GameManager.mode.playing || g_GameManager.run.score_disabled
+    if (!g_GameManager.mode.playing || g_Session->run.score_disabled
         || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
@@ -906,10 +914,10 @@ static void M_ClearButtons(REPLAY_FILE *const file, int32_t slot, int32_t index)
 // original asks only outside practice, Extra and Phantasm.
 static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     uint8_t config[M_CONFIG_SIZE];
     M_BuildConfig(config, (uint8_t)g_Settings.lives, g_Settings.slowdown);
-    return gm->mode.in_practice || gm->run.difficulty >= DIFFICULTY_EXTRA
+    return g_Session->run.in_practice
+        || g_Session->run.difficulty >= DIFFICULTY_EXTRA
         || memcmp(config, file->config, M_CONFIG_SIZE) == 0;
 }
 
@@ -917,9 +925,8 @@ static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
 // path with new keys drawn from the gameplay RNG.
 static void M_WriteFile(REPLAY_FILE *const file, const char *const path)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    file->stages[M_Slot()]->score = (int32_t)gm->score.value;
-    file->score = gm->score.shown;
+    file->stages[M_Slot()]->score = (int32_t)g_Session->score.value;
+    file->score = g_Session->score.shown;
     uint8_t random[3];
     random[0] = (uint8_t)(Random_U16InRange(128) + 64);
     random[1] = (uint8_t)Random_U16InRange(256);
@@ -997,7 +1004,7 @@ void Replay_Free(REPLAY_FILE *const file)
 
 void Replay_TakeLiveButtons(void)
 {
-    if (g_Settings.fix_input_lag && !g_GameManager.mode.in_replay) {
+    if (g_Settings.fix_input_lag && !g_Session->run.in_replay) {
         g_Buttons.previous_play_word = g_Buttons.play_word;
         g_Buttons.play_word = g_Buttons.word;
     }
@@ -1103,7 +1110,7 @@ void Replay_ResaveIfScoreChanged(void)
         Chain_Remove(&replay->calc);
         return;
     }
-    if (replay == nullptr || g_GameManager.score.value == replay->file->score) {
+    if (replay == nullptr || g_Session->score.value == replay->file->score) {
         return;
     }
     if (M_HasCurrentConfig(replay->file)) {

@@ -8,7 +8,7 @@
 // player invulnerable and ends after its duration. Parts move and timers
 // run at GameTime_Step.
 
-// Runs the bomb of g_GameManager.run.shot_index, the focused one while
+// Runs the bomb of g_Session->run.shot_index, the focused one while
 // g_Player.bomb.focused is set, for a frame while g_Player.bomb.running is
 // set. On its first frame, the bomb shows its name with Gui_ShowBombName,
 // collects every item, and sets its duration, its cherry drain, the state

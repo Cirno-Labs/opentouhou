@@ -14,6 +14,7 @@
 #include "th07/player/shots.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -90,8 +91,8 @@ static bool M_KeepsSprites(void)
 
 static bool M_IsSakuyaB(void)
 {
-    return g_GameManager.run.character == M_SAKUYA
-        && g_GameManager.run.shot_type == M_SHOT_TYPE_B;
+    return g_Session->run.character == M_SAKUYA
+        && g_Session->run.shot_type == M_SHOT_TYPE_B;
 }
 
 static bool M_IsDyingOrRespawning(void)
@@ -102,7 +103,7 @@ static bool M_IsDyingOrRespawning(void)
 
 static int32_t M_Cherry(void)
 {
-    return g_GameManager.cherry.value - g_GameManager.cherry.offset;
+    return g_Session->cherry.value - g_Session->cherry.offset;
 }
 
 static void M_Box(
@@ -156,7 +157,7 @@ static void M_BreakBorder(void)
     player->state.value = PLAYER_INVULNERABLE;
     Timer_Set(&player->state.timer, M_AFTER_BORDER_FRAMES);
     player->state.bomb_cooldown = M_AFTER_BORDER_FRAMES;
-    g_GameManager.cherry.plus = g_GameManager.cherry.offset;
+    Session_SetBorder(0);
     Player_AddClearCircle(player->pos, 32.0f, 16.0f, 50, ITEM_BORDER_STAR);
     float angle = -MATH_PI;
     for (int32_t i = 0; i < M_BREAK_SPARKS; i++, angle += MATH_PI / 16.0f) {
@@ -212,12 +213,7 @@ static void M_Graze(const VEC3 pos)
     const bool border = g_Player.border_state == PLAYER_BORDER_RUNNING;
     const bool focused = g_Player.move.focused;
     if (!g_Player.bomb.running) {
-        if (g_GameManager.player.graze < 9999) {
-            g_GameManager.player.graze++;
-        }
-        if (g_GameManager.player.graze_total < 999999) {
-            g_GameManager.player.graze_total++;
-        }
+        Session_AddGraze();
     }
     const VEC3 mid = Vec3_Scale(Vec3_Add(g_Player.pos, pos), 1.0f / 2.0f);
     if (border && !focused) {
@@ -225,20 +221,20 @@ static void M_Graze(const VEC3 pos)
     } else {
         Effect_Spawn(M_EFFECT_GRAZE, mid, 1, COLOR_WHITE);
     }
-    GameManager_AddRank(6);
+    Session_AddRank(6);
     Sound_Queue(SOUND_GRAZE);
     Enemy_AddGrazeBonus(2500 + M_Cherry() / 1500 * 20);
-    GameManager_AddScore(2000);
+    Session_AddScore(2000);
     if (border) {
         const int32_t gain = focused ? 30 : 80;
-        GameManager_RaiseCherryMax(gain);
-        GameManager_AddCherryQuiet(gain);
+        Session_RaiseCherryMax(gain);
+        Session_AddCherry(gain);
     }
 }
 
 static void M_Die(void)
 {
-    GameManager_DrawChecksumKeys();
+    Session_DrawChecksumKeys();
     Effect_SpawnReserved(
         EFFECT_SHOCKWAVE, g_Player.pos, M_SLOT_SHOCKWAVE, M_COLOR_SHOCKWAVE);
     Effect_Spawn(M_EFFECT_DEATH, g_Player.pos, 16, COLOR_WHITE);
@@ -259,7 +255,7 @@ static bool M_Hit(void)
     if (g_Player.state.value != PLAYER_ALIVE) {
         return true;
     }
-    GameManager_DrawLifeChecksumKeys();
+    Session_DrawLifeChecksumKeys();
     M_Die();
     return false;
 }
@@ -599,8 +595,8 @@ static void M_StartBomb(void)
 {
     PLAYER *const player = &g_Player;
     Replay_MarkEvent(REPLAY_EVENT_BOMB);
-    GameManager_AddBombsUsed(1);
-    GameManager_AddBombs(-1);
+    Session_AddBombsUsed(1);
+    Session_AddBombs(-1);
     player->bomb.focused = player->move.focused;
     player->bomb.running = true;
     player->state.bomb_started = true;
@@ -608,7 +604,7 @@ static void M_StartBomb(void)
     player->bomb.duration = M_BOMB_FRAMES;
     Bomb_Update();
     Enemy_BombSpellCard();
-    GameManager_SubRank(200);
+    Session_SubRank(200);
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
     if (player->state.bomb_window > player->shot_type.bomb_window) {
         player->state.bomb_window = player->shot_type.bomb_window;
@@ -636,13 +632,13 @@ static void M_UpdateBomb(void)
     }
     if (player->bomb.running) {
         if (Timer_HasTicked(&player->bomb.timer)) {
-            GameManager_SubCherry(player->bomb.drain);
+            Session_SubCherry(player->bomb.drain);
         }
         Bomb_Update();
         return;
     }
     if (!Gui_IsMsgRunning() && player->state.bomb_window != 0
-        && X87_Ftol(g_GameManager.player.bombs) > 0
+        && X87_Ftol(g_Session->player.bombs) > 0
         && player->state.bomb_cooldown == 0 && bomb_held) {
         M_StartBomb();
     } else {
@@ -654,12 +650,12 @@ static void M_DropItems(void)
 {
     PLAYER *const player = &g_Player;
     const VEC3 pos = player->pos;
-    if (X87_Ftol(g_GameManager.player.lives) > 0) {
-        if (X87_Ftol(g_GameManager.player.power) <= 16) {
-            g_GameManager.player.power = 0.0f;
-            GameManager_DrawChecksumKeys();
+    if (X87_Ftol(g_Session->player.lives) > 0) {
+        if (X87_Ftol(g_Session->player.power) <= 16) {
+            Session_SetPower(0.0f);
+            Session_DrawChecksumKeys();
         } else {
-            GameManager_AddPower(-16);
+            Session_AddPower(-16);
         }
         Item_Spawn(pos, ITEM_BIG_POWER, ITEM_THROWN);
         for (int32_t i = 0; i < 5; i++) {
@@ -668,16 +664,16 @@ static void M_DropItems(void)
         int32_t loss =
             X87_Ftol((float)M_Cherry() * player->shot_type.death_cherry_share);
         const int32_t cap =
-            g_GameManager.run.character != M_SAKUYA ? 100000 : 60000;
+            g_Session->run.character != M_SAKUYA ? 100000 : 60000;
         if (loss > cap) {
             loss = cap;
         }
         loss -= loss % 10;
-        g_GameManager.cherry.value -= loss;
+        Session_LoseCherry(loss);
         Item_DropPulled();
     } else {
-        g_GameManager.player.power = 0.0f;
-        GameManager_DrawChecksumKeys();
+        Session_SetPower(0.0f);
+        Session_DrawChecksumKeys();
         for (int32_t i = 0; i < 5; i++) {
             Item_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
         }
@@ -725,11 +721,11 @@ static bool M_UpdateDying(void)
         player->state.bomb_window--;
         if (player->state.bomb_window == 0) {
             Replay_MarkEvent(REPLAY_EVENT_DEATH);
-            g_GameManager.player.power_item_combo = 0;
+            Session_SetPowerItemCombo(0);
             Enemy_FailSpellCard();
-            GameManager_AddDeaths(1);
+            Session_AddDeaths(1);
             M_DropItems();
-            GameManager_SubRank(1600);
+            Session_SubRank(1600);
         }
         return false;
     }
@@ -754,13 +750,13 @@ static bool M_UpdateDying(void)
     player->vm.scale_x = 3.0f;
     player->vm.scale_y = 3.0f;
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
-    if (X87_Ftol(g_GameManager.player.lives) <= 0) {
+    if (X87_Ftol(g_Session->player.lives) <= 0) {
         g_GameManager.mode.in_continue_menu = true;
         Scene_Push(SCENE_GAME_OVER);
         return false;
     }
-    GameManager_AddLives(-1);
-    g_GameManager.player.bombs = (float)X87_Ftol(player->shot_type.bombs);
+    Session_AddLives(-1);
+    Session_SetBombs((float)X87_Ftol(player->shot_type.bombs));
     return true;
 }
 
@@ -816,7 +812,7 @@ static void M_UpdateInBorder(void)
     if (plus < 0) {
         plus = 0;
     }
-    g_GameManager.cherry.plus = plus + g_GameManager.cherry.offset;
+    Session_SetBorder(plus);
     Timer_SubAt(&player->state.timer, 1, GameTime_Step());
     if (player->state.timer.current <= 0) {
         player->vm.color = COLOR_WHITE;
@@ -951,13 +947,13 @@ static RESULT M_Added(void *const arg)
         "data/player02.anm",
     };
     PLAYER *const player = &g_Player;
-    const uint8_t shot = g_GameManager.run.shot_index;
+    const uint8_t shot = g_Session->run.shot_index;
     if (shot >= ARRAY_SIZE(paths)) {
         return FAIL("no shot type %d", shot);
     }
     MUST(Player_LoadShotType(paths[shot], &player->shot_type));
     MUST(Player_LoadShotType(focused_paths[shot], &player->shot_type_focused));
-    const uint8_t character = g_GameManager.run.character;
+    const uint8_t character = g_Session->run.character;
     if (!M_KeepsSprites() && character < ARRAY_SIZE(sprites)) {
         MUST(Anm_Load(M_ANM_SLOT, sprites[character], M_FIRST_SPRITE));
     }
@@ -995,9 +991,7 @@ static RESULT M_Added(void *const arg)
     for (int32_t i = 0; i < M_BOSS_MARKERS; i++) {
         Ascii_InterruptBossMarker(i, 2);
     }
-    const int32_t full = g_GameManager.cherry.offset + M_BORDER_PLUS;
-    if (g_GameManager.cherry.plus >= full) {
-        g_GameManager.cherry.plus = full;
+    if (Session_FillBorder(0)) {
         Player_StartBorder();
     }
     return OK;
@@ -1184,12 +1178,12 @@ void Player_StartBorder(void)
 void Player_EndBorder(void)
 {
     PLAYER *const player = &g_Player;
-    GameManager_RaiseCherryMax(10000);
-    GameManager_AddCherryQuiet(10000);
+    Session_RaiseCherryMax(10000);
+    Session_AddCherry(10000);
     const int32_t bonus = M_Cherry() * 10;
-    GameManager_AddScore(bonus);
+    Session_AddScore(bonus);
     Gui_ShowBorderBonusPopup(bonus);
-    g_GameManager.cherry.plus = g_GameManager.cherry.offset;
+    Session_SetBorder(0);
     Sound_Queue(SOUND_BONUS);
     if (player->state.value == PLAYER_RESPAWNING) {
         player->vm.scale_x = 1.0f;
