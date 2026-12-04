@@ -32,9 +32,9 @@ static void M_BeginSwitch(const GAMEPLAY_SWITCH to)
 {
     m_SwitchTo = to;
     Palette_BeginFade(
-        &g_Gameplay.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
-    VSyncIrq_BeginWait(&g_Gameplay.wait);
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_END;
+        &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
+    VSyncIrq_BeginWait(&g_GameManager.wait);
+    g_GameManager.step = GameplayEnd_Step;
     m_EndPhase = GP_END_SWITCH;
 }
 
@@ -42,32 +42,32 @@ static void M_Switch(void)
 {
     switch (m_SwitchTo) {
     case GAMEPLAY_SWITCH_STAGE:
-        Gameplay_Reset();
+        GameManager_Reset();
         Sound_Load(11);
         Sound_Play();
         return;
     case GAMEPLAY_SWITCH_CONTINUE:
         Session_Continue(g_Pellets->speed, (int16_t)Extend_ResidentLives());
-        Gameplay_Reset();
-        g_Gameplay.bgm_started = true;
+        GameManager_Reset();
+        g_GameManager.bgm_started = true;
         return;
     case GAMEPLAY_SWITCH_OPENING:
-        g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
+        g_GameManager.step = nullptr;
         Scene_Request(SCENE_TITLE);
         return;
     case GAMEPLAY_SWITCH_ENDING:
-        g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
+        g_GameManager.step = nullptr;
         Scene_Request(SCENE_ENDING);
         return;
     }
 }
 
-void Gameplay_EndBonus(void)
+void GameManager_EndBonus(void)
 {
     if (g_Pellets->speed < 0) {
         Pellets_SetSpeed(0);
     }
-    Gameplay_SyncSession();
+    GameManager_SyncSession();
     if (g_Session.stage_id % 5 == 4 || g_Stage.boss != BOSS_NONE) {
         Sound_Fade();
         M_BeginSwitch(GAMEPLAY_SWITCH_STAGE);
@@ -80,36 +80,36 @@ void Gameplay_EndBonus(void)
     }
 }
 
-void Gameplay_Continue(void)
+void GameManager_Continue(void)
 {
     M_BeginSwitch(GAMEPLAY_SWITCH_CONTINUE);
 }
 
-void Gameplay_Quit(void)
+void GameManager_Quit(void)
 {
     M_BeginSwitch(GAMEPLAY_SWITCH_OPENING);
 }
 
 void GameplayEnd_BeginVictory(void)
 {
-    Gameplay_SyncSession();
+    GameManager_SyncSession();
     g_Session.ending = g_Session.route == SESSION_ROUTE_MAKAI
         ? SESSION_END_MAKAI
         : SESSION_END_JIGOKU;
     if (g_Stage.score > g_Session.highest_score) {
         g_Session.highest_score = g_Stage.score;
     }
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_END;
+    g_GameManager.step = GameplayEnd_Step;
     m_EndPhase = GP_END_VICTORY_DELAY;
 }
 
 bool GameplayEnd_Switching(void)
 {
-    return g_Gameplay.sequence == GAMEPLAY_SEQUENCE_END
+    return g_GameManager.step == GameplayEnd_Step
         && m_EndPhase == GP_END_SWITCH;
 }
 
-bool GameplayEnd_Step(void)
+bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_EndPhase) {
     case GP_END_VICTORY_DELAY:
@@ -119,12 +119,12 @@ bool GameplayEnd_Step(void)
         M_BeginSwitch(GAMEPLAY_SWITCH_ENDING);
         return true;
     case GP_END_SWITCH:
-        if (!VSyncIrq_WaitReady(&g_Gameplay.wait)) {
+        if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
             return false;
         }
-        Palette_FadeStep(&g_Gameplay.switch_fade, &g_Palette);
-        if (g_Gameplay.switch_fade.remaining > 0) {
-            VSyncIrq_BeginWait(&g_Gameplay.wait);
+        Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
+        if (g_GameManager.switch_fade.remaining > 0) {
+            VSyncIrq_BeginWait(&g_GameManager.wait);
         } else {
             M_Switch();
         }

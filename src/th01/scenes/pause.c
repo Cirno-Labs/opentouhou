@@ -1,6 +1,6 @@
 #include "th01/scenes/pause.h"
 
-#include "th01/gameplay.h"
+#include "th01/game_manager.h"
 #include "th01/input.h"
 #include "th01/palette.h"
 #include "th01/player.h"
@@ -22,13 +22,13 @@ static struct {
 
 static void M_Draw(const bool quit)
 {
-    Gameplay_Draw(
+    GameManager_Draw(
         quit ? "本当に終了しちゃうの？" : "ＰＡＵＳＥ", quit ? 224 : 272, 128,
         7, GAME_TEXT_BLACK, false);
-    Gameplay_Draw(
+    GameManager_Draw(
         quit ? "　うそですぅ　　はいっ" : "　再開　　終了", quit ? 224 : 256,
         144, 7, GAME_TEXT_BLACK, false);
-    Gameplay_Draw("●", quit ? 224 : 256, 144, 7, GAME_TEXT_NORMAL, false);
+    GameManager_Draw("●", quit ? 224 : 256, 144, 7, GAME_TEXT_NORMAL, false);
     m_Pause.selection = 0;
     GameInput_ResetMenu();
     m_Pause.waiting = false;
@@ -39,14 +39,14 @@ static void M_Resume(void)
     Palette_Set(&g_Palette, &g_StagePalette);
     GameInput_ResetGame();
     Sprite_Restore16(232, 128, 176, 32);
-    Gameplay_Resume();
+    GameManager_Resume();
     Scene_Pop();
 }
 
 static void M_Quit(void)
 {
-    Gameplay_SyncSession();
-    Gameplay_Quit();
+    GameManager_SyncSession();
+    GameManager_Quit();
     Scene_Pop();
 }
 
@@ -58,7 +58,7 @@ static bool M_Poll(const bool quit)
         }
         m_Pause.waiting = false;
         if (g_GameInput->paused) {
-            Gameplay_Sense(g_Tick->raw);
+            GameManager_Sense(g_Tick->raw);
             if (g_Player->is_hit) {
                 M_Quit();
                 return false;
@@ -71,7 +71,7 @@ static bool M_Poll(const bool quit)
                     g_GameInput->horizontal == GAME_INPUT_RIGHT;
                 Sprite_Restore16(
                     (int16_t)(select_second ? left : second), 144, 16, 16);
-                Gameplay_Draw(
+                GameManager_Draw(
                     "●", select_second ? second : left, 144, 7,
                     GAME_TEXT_NORMAL, false);
                 m_Pause.selection = select_second;

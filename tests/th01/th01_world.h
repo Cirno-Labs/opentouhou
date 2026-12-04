@@ -4,7 +4,7 @@
 #include "th01/bonus.h"
 #include "th01/boss.h"
 #include "th01/extend.h"
-#include "th01/gameplay.h"
+#include "th01/game_manager.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/items.h"

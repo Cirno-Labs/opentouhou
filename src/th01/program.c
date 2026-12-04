@@ -1,7 +1,7 @@
 #include "th01/program.h"
 
 #include "th01/assets.h"
-#include "th01/gameplay.h"
+#include "th01/game_manager.h"
 #include "th01/input.h"
 #include "th01/music.h"
 #include "th01/present.h"
@@ -125,7 +125,7 @@ static RESULT M_Init(void)
     MUST(Music_Init(
         Arena_Allocator(&m_Arena), m_Assets.gameplay.songs, GAMEPLAY_SONG_COUNT,
         &m_Assets.gameplay.effects));
-    Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
+    GameManager_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     if (Audio_IsInitialized()) {
         Result_Log(
             GameAudio_Prepare(Arena_Allocator(&m_Arena), &m_Audio),
@@ -175,7 +175,7 @@ static void M_Shutdown(void)
     m_Audio = nullptr;
     Present_Close();
     Ending_Close();
-    Gameplay_Close();
+    GameManager_Close();
     Arena_Free(&m_Arena);
     memset(&g_Video, 0, sizeof(g_Video));
     Score_Close();

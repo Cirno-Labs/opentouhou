@@ -2,7 +2,7 @@
 
 #include "th01/assets.h"
 #include "th01/extend.h"
-#include "th01/gameplay.h"
+#include "th01/game_manager.h"
 #include "th01/input.h"
 #include "th01/items.h"
 #include "th01/orb.h"
@@ -67,7 +67,8 @@ static void M_BeginContinue(void)
         "Ｎｏ　　　   ",
     };
     for (int32_t i = 0; i < 5; i++) {
-        Gameplay_Draw(lines[i], 0, i * 16, i < 3 ? 7 : 1, GAME_TEXT_BOLD, true);
+        GameManager_Draw(
+            lines[i], 0, i * 16, i < 3 ? 7 : 1, GAME_TEXT_BOLD, true);
     }
     Video_SelectDrawingPage(0);
     Scale2x_Copy(160, 64, 0, 0, 144, 16);
@@ -141,13 +142,13 @@ static bool M_ContinueDelay(void)
     m_GameOver.locked &= confirm;
     if (confirm && !m_GameOver.locked) {
         if (m_GameOver.selection == 0) {
-            M_Leave(Gameplay_Continue);
+            M_Leave(GameManager_Continue);
             return false;
         }
         Player_ClearHit();
         GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
         Sound_Stop();
-        M_Leave(Gameplay_Quit);
+        M_Leave(GameManager_Quit);
         return false;
     }
     if (m_GameOver.continue_frame > 3000 || g_GameInput->paused) {
@@ -156,7 +157,7 @@ static bool M_ContinueDelay(void)
         if (m_GameOver.continue_frame > 3000) {
             Sound_Stop();
         }
-        M_Leave(Gameplay_Quit);
+        M_Leave(GameManager_Quit);
         return false;
     }
     if (g_GameInput->up) {
@@ -199,14 +200,14 @@ static bool M_Step(void)
         Shots_EraseAndReset();
         Pellets_EraseAndResetMoving();
         Extend_Reset();
-        Gameplay_SyncSession();
+        GameManager_SyncSession();
         m_GameOver.phase = M_SCORING;
         Scene_Push(SCENE_SCORE_ENTRY);
         return false;
     case M_SCORING:
         return false;
     case M_CONTINUE:
-        Gameplay_Sense(g_Tick->raw);
+        GameManager_Sense(g_Tick->raw);
         m_GameOver.continue_frame++;
         m_GameOver.phase = M_CONTINUE_DELAY;
         return true;
@@ -219,7 +220,7 @@ static bool M_Step(void)
 static RESULT M_Begin(const SCENE from)
 {
     Items_Reset();
-    Orb_Put(Gameplay_StageSprites(), g_Orb->left, g_Orb->top, 0);
+    Orb_Put(GameManager_StageSprites(), g_Orb->left, g_Orb->top, 0);
     const int16_t image = MasterRng_Next(&g_Rng) % 8 == 0 ? 23 : 22;
     Sprite_PtnPut(
         &g_Assets->gameplay.miko, image, -1, g_Player->left, PLAYER_TOP);

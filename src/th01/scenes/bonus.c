@@ -2,7 +2,7 @@
 
 #include "th01/assets.h"
 #include "th01/bonus.h"
-#include "th01/gameplay.h"
+#include "th01/game_manager.h"
 #include "th01/program.h"
 #include "th01/stage.h"
 #include "th01/vsync_irq.h"
@@ -11,7 +11,7 @@ static bool m_Total;
 
 static void M_End(void)
 {
-    Gameplay_EndBonus();
+    GameManager_EndBonus();
     Scene_Pop();
 }
 
