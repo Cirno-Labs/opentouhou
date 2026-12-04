@@ -231,12 +231,6 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
     return true;
 }
 
-static bool M_IsPlaying(const PROGRAM_SCENE scene)
-{
-    return scene == PROGRAM_SCENE_GAMEPLAY || scene == PROGRAM_SCENE_BONUS
-        || scene == PROGRAM_SCENE_STAGE_LEAVE;
-}
-
 // Gives the game the clock samples that the native backend's frame clock
 // gives it, so that a capture of the saved script plays the same run.
 // Counts each life lost in play as a setback and keeps the boss's damage.
@@ -255,12 +249,12 @@ static bool M_Tick(const void *const input)
     const bool running = g_GameDesc.tick(&raw);
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    if (!m_InGameplay && view.scene == PROGRAM_SCENE_GAMEPLAY) {
+    if (!m_InGameplay && view.playing) {
         m_InGameplay = true;
         m_Stage = view.stage;
         m_Lives = g_Score->lives;
     }
-    if (m_InGameplay && M_IsPlaying(view.scene)) {
+    if (m_InGameplay && view.playing) {
         if (view.stage != m_Stage) {
             m_Stage = view.stage;
         }
@@ -294,7 +288,7 @@ static bool M_HasEnded(void)
 {
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    return m_InGameplay && !M_IsPlaying(view.scene);
+    return m_InGameplay && !view.playing;
 }
 
 static uint32_t M_Buttons(const uint8_t *const input)

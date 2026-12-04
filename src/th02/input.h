@@ -107,6 +107,12 @@ typedef struct {
 
 extern const INPUT_SCHEMA g_InputSchema;
 
+// Holds the input that the current tick runs with.
+extern const INPUT_SAMPLE *const g_Input;
+
+// Stores the sample of this tick, which the scenes read through g_Input.
+void Input_Latch(const INPUT_SAMPLE *sample);
+
 // Returns the key mask, keeping contradictory bits; Space and Z both shoot.
 uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 

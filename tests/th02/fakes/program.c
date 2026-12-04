@@ -4,6 +4,8 @@
 
 #include <string.h>
 
+PROGRAM_SHARED g_Program;
+
 static RESULT M_Init(void)
 {
     Fake_Called("Program_Init");

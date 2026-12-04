@@ -49,6 +49,9 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_SAMPLE *input);
 
 // Continues the frame a pause interrupted with the keys the pause left; a
 // quit finishes that frame before the run ends.
+// Reports whether the stage waits for the pause menu to close.
+bool Gameplay_IsPaused(void);
+
 void Gameplay_Resume(bool quit, uint16_t keys);
 
 // Drops the borrowed session and assets.
