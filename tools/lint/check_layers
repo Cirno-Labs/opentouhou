@@ -8,6 +8,9 @@ a game uses core, shell and stg, and a PC-98 game pc98 too. A file belongs to
 the longest directory of LAYERS that holds it. A quoted include that no
 pattern of its directory matches is an error, and so is a file in a
 directory that LAYERS lacks.
+
+core serves every game, so a name in its code (not a comment or a string)
+names no game either: no th06_ or Th06 as a word part.
 """
 
 import re
@@ -124,6 +127,33 @@ LAYERS = {
     "tests/th07": [*GAME, "th07/", *TEST_HELPERS, "tests/th07/"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
+WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
+# A game as a word part of a name: th06_, TH06, g_Th06, initTh06.
+GAME_RE = re.compile(r"(?:^|_)(?i:th)\d\d(?!\d)|(?<=[a-z])T[hH]\d\d(?!\d)")
+# Comments, strings and character literals, which hold no names.
+TEXT_RE = re.compile(
+    r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S
+)
+
+
+def game_names(lines: list[str]) -> list[tuple[int, str]]:
+    """Return the index and message of each name in the code of lines that
+    names a game."""
+    code = TEXT_RE.sub(
+        lambda match: re.sub(r"[^\n]", " ", match.group(0)), "\n".join(lines)
+    )
+    found = []
+    for index, line in enumerate(code.split("\n")):
+        found.extend(
+            (
+                index,
+                f"core may not name a game ({name}): move the code into the"
+                " game, or take what differs as a parameter",
+            )
+            for name in WORD_RE.findall(line)
+            if GAME_RE.search(name)
+        )
+    return found
 
 
 def directory(path: str) -> str | None:
@@ -151,6 +181,8 @@ def errors(path: str, lines: list[str]) -> list[tuple[int, str]]:
         match = INCLUDE.match(line)
         if match and not any(pattern.match(match.group(1)) for pattern in patterns):
             found.append((index, f"{owner} may not include {match.group(1)}"))
+    if owner == "src/core":
+        found.extend(game_names(lines))
     return found
 
 
