@@ -12,6 +12,9 @@
 - Fixed the Graphic option, which Left and Right now switch between
   32Bits and 16Bits as in the original; 16Bits draws in 16-bit color,
   in a window too.
+- Fixed the Default row of the key configuration, which restored the
+  startup buttons: it now sets shot and focus on button 0, bomb on
+  button 1 and leaves the rest unbound, as in the original.
 
 ## 1.0.3 (2026-11-29)
 
