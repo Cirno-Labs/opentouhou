@@ -1,5 +1,8 @@
-#include "th01/route_select.h"
+#include "th01/scenes/route_select.h"
 
+#include "th01/assets.h"
+#include "th01/game_manager.h"
+#include "th01/program.h"
 #include "th01/scale2x.h"
 #include "th01/session.h"
 #include "th01/sound.h"
@@ -8,6 +11,13 @@
 #include "core/base/assert.h"
 
 #include <string.h>
+
+typedef enum {
+    ROUTE_SELECT_DONE,
+    ROUTE_SELECT_INITIAL_WAIT,
+    ROUTE_SELECT_CHOOSE,
+    ROUTE_SELECT_REPEAT_WAIT,
+} ROUTE_SELECT_PHASE;
 
 typedef struct {
     const char *text;
@@ -120,18 +130,9 @@ RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)
     return OK;
 }
 
-bool RouteSelect_Begin(
-    const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
-{
-    ASSERT(m_Selection.phase == ROUTE_SELECT_DONE);
-    memset(&m_Selection, 0, sizeof(m_Selection));
-    m_Selection.phase = ROUTE_SELECT_INITIAL_WAIT;
-    M_Draw(assets);
-    GameInput_ResetGame();
-    return RouteSelect_Resume(assets, raw);
-}
-
-bool RouteSelect_Resume(
+// Polls input only at completed fifty-count or five-count waits; a held
+// confirm and the paused-Return shot still count.
+static bool M_Resume(
     const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
 {
     while (true) {
@@ -185,7 +186,62 @@ bool RouteSelect_Resume(
     }
 }
 
-void RouteSelect_Init(void)
+// Reuses count1 at once for the initial fifty-count wait.
+static bool M_Start(
+    const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
 {
     memset(&m_Selection, 0, sizeof(m_Selection));
+    m_Selection.phase = ROUTE_SELECT_INITIAL_WAIT;
+    M_Draw(assets);
+    GameInput_ResetGame();
+    return M_Resume(assets, raw);
 }
+
+static ROUTE_SELECT_ASSETS M_Assets(void)
+{
+    const GAMEPLAY_ASSETS *const a = &g_Assets->gameplay;
+    return (ROUTE_SELECT_ASSETS) {
+        .font = &a->route_font,
+        .stage = &a->boss_stage,
+        .makai = &a->groups[1],
+        .jigoku = &a->groups[2],
+    };
+}
+
+static void M_Close(void)
+{
+    GameManager_EndRouteSelect();
+    Scene_Pop();
+}
+
+static RESULT M_Init(void)
+{
+    memset(&m_Selection, 0, sizeof(m_Selection));
+    return OK;
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    const ROUTE_SELECT_ASSETS assets = M_Assets();
+    if (M_Start(&assets, g_Tick->raw)) {
+        M_Close();
+    }
+    return OK;
+}
+
+static void M_Update(void)
+{
+    if (g_Tick->reference_edge) {
+        VSyncIrq_Edge();
+    }
+    const ROUTE_SELECT_ASSETS assets = M_Assets();
+    if (M_Resume(&assets, g_Tick->raw)) {
+        M_Close();
+    }
+}
+
+const SCENE_STRATEGY g_SceneRouteSelect = {
+    .init = M_Init,
+    .begin = M_Begin,
+    .update = M_Update,
+};

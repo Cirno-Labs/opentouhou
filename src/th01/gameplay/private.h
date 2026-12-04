@@ -40,9 +40,9 @@ const BOSS_STRATEGY *GameManager_Boss(void);
 // Returns the loaded assets of the boss of the stage.
 const void *GameManager_BossAssets(void);
 
-// Fills route with the route selection assets and returns the boss context.
+// Returns the boss context.
 BOSS_CONTEXT GameManager_BossContext(
-    ROUTE_SELECT_ASSETS *route, const INPUT_SAMPLE *raw, uint64_t host_tick);
+    const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Calls call with the boss assets and a fresh context and returns its result.
 bool GameManager_BossCall(

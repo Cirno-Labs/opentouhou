@@ -3,7 +3,7 @@
 #include "th01/boss/strategy.h"
 #include "th01/items.h"
 #include "th01/miss.h"
-#include "th01/route_select.h"
+#include "th01/scenes/route_select.h"
 #include "th01/shots.h"
 
 #define M_LOAD(name, loader, out)                                              \

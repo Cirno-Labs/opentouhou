@@ -50,20 +50,12 @@ const void *GameManager_BossAssets(void)
 }
 
 BOSS_CONTEXT GameManager_BossContext(
-    ROUTE_SELECT_ASSETS *const route, const INPUT_SAMPLE *const raw,
-    const uint64_t host_tick)
+    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
-    *route = (ROUTE_SELECT_ASSETS) {
-        .font = &a->route_font,
-        .stage = GameManager_StageSprites(),
-        .makai = &a->groups[1],
-        .jigoku = &a->groups[2],
-    };
     return (BOSS_CONTEXT) {
         .miko = &a->miko,
         .stage = GameManager_StageSprites(),
-        .route = route,
         .raw = raw,
         .host_tick = host_tick,
     };
@@ -73,8 +65,7 @@ bool GameManager_BossCall(
     bool (*const call)(const void *assets, const BOSS_CONTEXT *ctx),
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    ROUTE_SELECT_ASSETS route;
-    const BOSS_CONTEXT ctx = GameManager_BossContext(&route, raw, host_tick);
+    const BOSS_CONTEXT ctx = GameManager_BossContext(raw, host_tick);
     return call(GameManager_BossAssets(), &ctx);
 }
 
@@ -82,6 +73,17 @@ void GameManager_Push(const SCENE scene)
 {
     g_GameManager.step = nullptr;
     Scene_Push(scene);
+}
+
+bool GameManager_PushRouteSelect(void)
+{
+    GameManager_Push(SCENE_ROUTE_SELECT);
+    return g_GameManager.step == nullptr;
+}
+
+void GameManager_EndRouteSelect(void)
+{
+    g_GameManager.step = GameplayLife_Step;
 }
 
 void GameManager_CopyPage(const int32_t from, const int32_t to)

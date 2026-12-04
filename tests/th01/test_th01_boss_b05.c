@@ -29,11 +29,17 @@ static void M_BossSetup(const B05_ASSETS *const assets)
     g_BossSingyoku.setup(assets, &ctx);
 }
 
-static bool M_BossUpdate(
-    const PTN *const miko, const ROUTE_SELECT_ASSETS *const route,
-    const INPUT_SAMPLE *const raw)
+static int32_t m_RoutePushes;
+
+bool GameManager_PushRouteSelect(void)
 {
-    const BOSS_CONTEXT ctx = { .miko = miko, .route = route, .raw = raw };
+    m_RoutePushes++;
+    return true;
+}
+
+static bool M_BossUpdate(const PTN *const miko, const INPUT_SAMPLE *const raw)
+{
+    const BOSS_CONTEXT ctx = { .miko = miko, .raw = raw };
     return g_BossSingyoku.update(nullptr, &ctx);
 }
 
@@ -43,8 +49,6 @@ typedef struct {
     PTN stage;
     PTN miko;
     STAGE_GROUP cache[3];
-    ROUTE_SELECT_ASSETS route_assets;
-
 } FIXTURE;
 
 static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
@@ -121,24 +125,16 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
     m_Player.left = 300;
     m_Orb.previous_top = 64;
     Hud_Load(nullptr, &f->stage, &f->font);
-    f->route_assets = (ROUTE_SELECT_ASSETS) {
-        &f->font,
-        &f->stage,
-        &f->cache[1],
-        &f->cache[2],
-    };
-
     g_Session.settings.difficulty = DIFFICULTY_EASY;
 }
 
 static void M_Enter(FIXTURE *const f)
 {
     const INPUT_SAMPLE raw = {};
-    CHECK(!M_BossUpdate(&f->miko, &f->route_assets, &raw));
+    CHECK(!M_BossUpdate(&f->miko, &raw));
     for (int32_t frame = 0; frame < 200; frame++) {
         VSyncIrq_Edge();
-        CHECK_EQ_INT(
-            M_BossUpdate(&f->miko, &f->route_assets, &raw), frame == 199);
+        CHECK_EQ_INT(M_BossUpdate(&f->miko, &raw), frame == 199);
     }
     CHECK_EQ_INT(m_B05.status.phase, B05_PHASE_SPHERE);
     CHECK_EQ_INT(m_B05.status.frame, 0);
@@ -239,18 +235,16 @@ TEST(entrance_waits_all_frames_and_leaves_world_untouched)
         const PLAYER player = m_Player;
         const ORB orb = m_Orb;
         const uint32_t rng = g_Rng;
-        CHECK(!M_BossUpdate(&f.miko, &f.route_assets, &raw));
+        CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK_EQ_INT(m_B05.status.frame, 1 + reuse);
         CHECK_EQ_INT(m_B05.hit.frame, 0);
         CHECK_EQ_INT(g_Palette.saved.colors[5][0], 0);
         const B05 frozen = m_B05;
-        CHECK(!M_BossUpdate(&f.miko, &f.route_assets, &raw));
+        CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);
         for (int32_t edge = 0; edge < 200 - reuse; edge++) {
             VSyncIrq_Edge();
-            CHECK_EQ_INT(
-                M_BossUpdate(&f.miko, &f.route_assets, &raw),
-                edge == 199 - reuse);
+            CHECK_EQ_INT(M_BossUpdate(&f.miko, &raw), edge == 199 - reuse);
         }
         CHECK_EQ_INT(m_B05.status.phase, B05_PHASE_SPHERE);
         CHECK_EQ_INT(m_B05.pattern, 0);
@@ -268,7 +262,7 @@ TEST(entrance_waits_all_frames_and_leaves_world_untouched)
     }
 }
 
-TEST(real_hit_controller_reaches_both_cached_routes)
+TEST(real_hit_controller_pushes_route_selection)
 {
     for (int32_t rank = 0; rank < 4; rank++) {
         ARENA arena;
@@ -291,7 +285,7 @@ TEST(real_hit_controller_reaches_both_cached_routes)
             m_Orb.previous_left = hit ? (int16_t)(m_B05.sphere.left + 32) : 0;
             m_Orb.previous_top = hit ? (int16_t)(m_B05.sphere.top + 32) : 64;
             g_Session.frame_rand = (uint32_t)step;
-            CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+            CHECK(M_BossUpdate(&f.miko, &raw));
             phase_two |= m_B05.status.phase == B05_PHASE_TRANSFORMS;
         }
         CHECK(phase_two);
@@ -307,32 +301,32 @@ TEST(real_hit_controller_reaches_both_cached_routes)
             .previous_top = 100 * 16,
         };
         m_Pellets.slots[1] = (PELLET) { .cloud_frame = 7 };
-        CHECK(!M_BossUpdate(&f.miko, &f.route_assets, &raw));
+        CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK(!m_Pellets.slots[0].moving);
         CHECK(!m_Pellets.slots[1].moving);
         CHECK_EQ_INT(m_Pellets.slots[1].cloud_frame, 7);
         CHECK_EQ_INT(m_Group.active->id, 0);
         CHECK(!g_Stage.cleared && !m_Player.is_hit);
         const B05 frozen = m_B05;
-        CHECK(!M_BossUpdate(&f.miko, &f.route_assets, &raw));
+        CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);
         const uint32_t rng = g_Rng;
         const uint32_t frame_rand = g_Session.frame_rand;
-        for (int32_t edge = 0; edge < 1000 && m_B05.pending != B05_FINISHED;
-             edge++) {
-            const INPUT_SAMPLE held = { .shot = true, .down = rank % 2 == 1 };
+        m_RoutePushes = 0;
+        for (int32_t edge = 0; edge < 1000 && m_RoutePushes == 0; edge++) {
             VSyncIrq_Edge();
-            M_BossUpdate(&f.miko, &f.route_assets, &held);
+            CHECK(!M_BossUpdate(&f.miko, &raw));
         }
+        CHECK_EQ_INT(m_RoutePushes, 1);
+        CHECK_EQ_INT(m_B05.pending, B05_ROUTE);
+        CHECK(M_BossUpdate(&f.miko, &raw));
         CHECK_EQ_INT(m_B05.pending, B05_FINISHED);
-        CHECK_EQ_INT(g_Session.route, rank % 2);
-        CHECK(m_Group.active == &f.cache[1 + rank % 2]);
-        CHECK(g_Stage.cleared && m_Player.is_hit);
+        CHECK_EQ_INT(m_RoutePushes, 1);
         CHECK_EQ_INT(g_Rng, rng);
         CHECK_EQ_INT(g_Session.frame_rand, frame_rand);
         CHECK_EQ_INT(arena.used, used);
         const B05 finished = m_B05;
-        CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+        CHECK(M_BossUpdate(&f.miko, &raw));
         CHECK(memcmp(&m_B05, &finished, sizeof(m_B05)) == 0);
         Arena_Free(&arena);
     }
@@ -361,14 +355,14 @@ TEST(full_pool_consumes_male_rng_and_crossing_fires_late)
     }
     const INPUT_SAMPLE raw = {};
     VSyncIrq_Reset();
-    CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+    CHECK(M_BossUpdate(&f.miko, &raw));
     CHECK_EQ_INT(g_Rng, expected);
     CHECK(memcmp(&m_Pellets, &full, sizeof(full)) == 0);
     m_B05.status.frame = 159;
-    CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+    CHECK(M_BossUpdate(&f.miko, &raw));
     CHECK_EQ_INT(m_B05.person.image, 5);
     m_B05.status.frame = 163;
-    CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+    CHECK(M_BossUpdate(&f.miko, &raw));
     CHECK_EQ_INT(m_B05.person.image, 5);
     m_B05.pattern = 3;
     m_B05.status.frame = 184;
@@ -376,13 +370,13 @@ TEST(full_pool_consumes_male_rng_and_crossing_fires_late)
     for (int32_t i = 0; i < 20; i++) {
         MasterRng_Next(&expected);
     }
-    CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+    CHECK(M_BossUpdate(&f.miko, &raw));
     CHECK_EQ_INT(g_Rng, expected);
     memset(&m_Pellets, 0, sizeof(m_Pellets));
     m_B05.pattern = 2;
     for (int32_t i = 0; i < 3; i++) {
         m_B05.status.frame = (int16_t)(239 + i * 8);
-        CHECK(M_BossUpdate(&f.miko, &f.route_assets, &raw));
+        CHECK(M_BossUpdate(&f.miko, &raw));
         CHECK(m_Pellets.slots[i * 2].moving);
         CHECK(m_Pellets.slots[i * 2 + 1].moving);
     }
