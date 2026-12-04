@@ -924,36 +924,52 @@ static void M_SetScreen(const GFX_RECT source)
 static GFX_RECT m_CopySource = { 30, 20, 4, 3 };
 static GFX_RECT m_CopyDest = { 2, 1, 8, 6 };
 
-static void M_CheckCopied(const int32_t slot)
+// Returns the gradient that M_SetScreen draws into a source of this size.
+static IMAGE M_Gradient(const int32_t width, const int32_t height)
 {
-    IMAGE expected =
-        Image_Create(m_CopySource.width, m_CopySource.height, &g_HeapAllocator);
-    for (int32_t y = 0; y < m_CopySource.height; y++) {
-        for (int32_t x = 0; x < m_CopySource.width; x++) {
-            uint8_t *const pixel =
-                &expected.pixels[(y * m_CopySource.width + x) * 4];
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    for (int32_t y = 0; y < height; y++) {
+        for (int32_t x = 0; x < width; x++) {
+            uint8_t *const pixel = &image.pixels[(y * width + x) * 4];
             pixel[0] = (uint8_t)(x * 40);
             pixel[1] = (uint8_t)(y * 60);
             pixel[2] = 0x80;
             pixel[3] = 0xff;
         }
     }
-    Image_Resize(&expected, m_CopyDest.width, m_CopyDest.height);
+    return image;
+}
+
+// Checks that the texture of slot holds expected at dest and outside
+// elsewhere.
+static void M_CheckTexture(
+    const int32_t slot, const GFX_RECT dest, const IMAGE *const expected,
+    const uint8_t outside[4])
+{
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(slot));
     for (int32_t y = 0; y < image->height; y++) {
         for (int32_t x = 0; x < image->width; x++) {
-            const int32_t dx = x - m_CopyDest.x;
-            const int32_t dy = y - m_CopyDest.y;
-            const bool inside = dx >= 0 && dx < m_CopyDest.width && dy >= 0
-                && dy < m_CopyDest.height;
+            const int32_t dx = x - dest.x;
+            const int32_t dy = y - dest.y;
+            const bool inside =
+                dx >= 0 && dx < dest.width && dy >= 0 && dy < dest.height;
             const uint8_t *const wanted = inside
-                ? &expected.pixels[(dy * m_CopyDest.width + dx) * 4]
-                : (const uint8_t[4]) {};
+                ? &expected->pixels[(dy * dest.width + dx) * 4]
+                : outside;
             CHECK(
                 memcmp(&image->pixels[(y * image->width + x) * 4], wanted, 4)
                 == 0);
         }
     }
+}
+
+// Checks that the texture of slot holds the gradient of m_CopySource
+// enlarged to m_CopyDest.
+static void M_CheckCopied(const int32_t slot)
+{
+    IMAGE expected = M_Gradient(m_CopySource.width, m_CopySource.height);
+    Image_Resize(&expected, m_CopyDest.width, m_CopyDest.height);
+    M_CheckTexture(slot, m_CopyDest, &expected, (const uint8_t[4]) {});
     Image_Free(&expected);
 }
 
@@ -979,6 +995,25 @@ TEST(a_pending_copy_scales_the_screen_into_dest)
     M_CheckCopied(200);
     CHECK(IS_OK(Anm_DoPendingCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
+    Anm_FreeTexture(200);
+    GfxRecorder_Stop();
+}
+
+TEST(a_pending_copy_shrinks_the_screen_with_a_dithered_triangle_filter)
+{
+    const GFX_RECT source = { 40, 30, 6, 4 };
+    const GFX_RECT dest = { 1, 2, 3, 2 };
+    GfxRecorder_Start();
+    M_SetScreen(source);
+    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 8, 8, ANM_TEXTURE_R5G6B5)));
+    CHECK(Anm_SetPendingCopy(200, source, dest));
+    CHECK(IS_OK(Anm_DoPendingCopy()));
+    IMAGE expected = M_Gradient(source.width, source.height);
+    Image_DownsampleTriangleDithered(
+        &expected, dest.width, dest.height, IMAGE_DEPTH_RGB8,
+        IMAGE_DEPTH_R5G6B5);
+    M_CheckTexture(200, dest, &expected, (const uint8_t[4]) { 0, 0, 0, 0xff });
+    Image_Free(&expected);
     Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }
