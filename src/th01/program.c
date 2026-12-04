@@ -5,6 +5,7 @@
 #include "th01/input.h"
 #include "th01/music.h"
 #include "th01/present.h"
+#include "th01/scene.h"
 #include "th01/settings.h"
 #include "th01/version.h"
 #include "th01/vsync_irq.h"
@@ -188,28 +189,6 @@ static void M_Shutdown(void)
 void Program_ClearIntro(void)
 {
     m_Tick.intro_pressed = false;
-}
-
-void Program_GetView(PROGRAM_VIEW *const out)
-{
-    const SCENE bottom = Scene_Get();
-    const SCENE top = Scene_GetTop();
-    out->scene = top;
-    switch (bottom) {
-    case SCENE_LOGO:
-        out->program = 1;
-        break;
-    case SCENE_TITLE:
-        out->program = 2;
-        break;
-    case SCENE_GAMEPLAY:
-        out->program = 3;
-        break;
-    default:
-        out->program = 4;
-        break;
-    }
-    out->playing = bottom == SCENE_GAMEPLAY && top != SCENE_SCORE_ENTRY;
 }
 
 const GAME_DESC g_GameDesc = {

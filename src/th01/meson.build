@@ -83,6 +83,7 @@ th01_version = custom_target(
 
 th01_program_lib = static_library(
   'th01_program',
+  'menu.c',
   'program.c',
   'scene.c',
   'scenes/bonus.c',

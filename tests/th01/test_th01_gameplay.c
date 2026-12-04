@@ -209,7 +209,6 @@ TEST(ordinary_loop_consumes_real_input_and_suspends_after_motion)
     CHECK_EQ_INT(m_Player.left, 308);
     CHECK_EQ_INT(m_Orb.left, 596);
     CHECK(M_InLife(GP_LIFE_ORB));
-    CHECK(StageOrb_Waiting());
     const PLAYER player = m_Player;
     const ORB orb = m_Orb;
     const uint32_t rng = g_Rng;

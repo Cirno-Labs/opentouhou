@@ -1,9 +1,9 @@
 #include "th01/scenes/options.h"
 
 #include "th01/assets.h"
+#include "th01/menu.h"
 #include "th01/music.h"
 #include "th01/program.h"
-#include "th01/scenes/title.h"
 #include "th01/settings.h"
 #include "th01/sound.h"
 
@@ -128,7 +128,7 @@ static int32_t M_Top(const int32_t count)
 
 static void M_Choice(const int32_t choice, const uint8_t color)
 {
-    const TITLE_MENU *const menu = g_TitleMenu;
+    const MENU *const menu = g_Menu;
     const bool music = m_Phase == M_MUSIC;
     const int32_t top = music ? M_Top(3) + choice * 40 : M_Top(5) + choice * 20;
     Video_Restore16((GFX_RECT) { 228, top, 176, 16 });
@@ -165,10 +165,10 @@ static int32_t M_Ring(
 
 static void M_Horizontal(const int32_t delta)
 {
-    TITLE_MENU *const menu = Title_GetMenu();
+    const MENU *const menu = g_Menu;
     if (m_Phase == M_MUSIC) {
         if (menu->selection == 0) {
-            menu->track = M_Ring(menu->track, delta, M_TRACK_COUNT);
+            Menu_SetTrack(M_Ring(menu->track, delta, M_TRACK_COUNT));
         }
     } else if (menu->selection == 0) {
         g_Settings.difficulty = M_Ring(g_Settings.difficulty, delta, 4);
@@ -182,31 +182,23 @@ static void M_Horizontal(const int32_t delta)
 
 static void M_Enter(const M_PHASE phase, const int32_t selection)
 {
-    TITLE_MENU *const menu = Title_GetMenu();
     m_Phase = phase;
-    menu->entering = true;
-    menu->selection = selection;
+    Menu_EnterPage(selection);
 }
 
 static void M_Menu(void)
 {
-    TITLE_MENU *const menu = Title_GetMenu();
+    const MENU *const menu = g_Menu;
     const bool music = m_Phase == M_MUSIC;
     const int32_t count = music ? 2 : 5;
     const int32_t previous = menu->selection;
     // Senses with the previous page's item count, including the stale music
     // exit 3, then discards the selection.
-    menu->selection = GameInput_SenseMenu(
-        &menu->input, g_Tick->raw, MENU_INPUT_OPTIONS, menu->option_item_count,
+    Menu_Sense(
+        g_Tick->raw, MENU_INPUT_OPTIONS, menu->option_item_count,
         menu->entering ? 0 : menu->selection);
-    if (menu->entering) {
-        menu->entering = false;
-        menu->selection = 0;
-        menu->option_item_count = count;
-        if (music) {
-            menu->input.ok = false;
-            menu->input.shot = false;
-        }
+    if (Menu_TakeEntering()) {
+        Menu_SettlePage(count, music);
         const int32_t erased = music ? 5 : 4;
         Video_Restore16((GFX_RECT) { 220, M_Top(erased), 176, erased * 20 });
         for (int32_t i = 0; i < count; i++) {
@@ -218,14 +210,12 @@ static void M_Menu(void)
         M_Choice(menu->selection, 15);
     }
     const int32_t slot = music ? 1 : 0;
-    if (menu->input.left && !menu->left_locked[slot]) {
+    if (Menu_PressLeft(slot)) {
         M_Horizontal(-1);
     }
-    menu->left_locked[slot] = menu->input.left;
-    if (menu->input.right && !menu->right_locked[slot]) {
+    if (Menu_PressRight(slot)) {
         M_Horizontal(1);
     }
-    menu->right_locked[slot] = menu->input.right;
     const bool confirm = menu->input.ok || menu->input.shot;
     if (!music) {
         if ((confirm && menu->selection == 4) || menu->input.cancel) {
@@ -238,24 +228,23 @@ static void M_Menu(void)
         if ((confirm && menu->selection == 1) || menu->input.cancel) {
             M_Enter(M_WAIT_OPTIONS, 3);
         }
-        const bool held = g_Settings.fix_debouncing && menu->confirm_locked;
-        if (confirm && menu->selection == 0 && !held) {
+        const bool locked = Menu_LatchConfirm(confirm);
+        if (confirm && menu->selection == 0
+            && !(g_Settings.fix_debouncing && locked)) {
             M_Play(menu->track);
-            menu->track_starts++;
+            Menu_CountTrackStart();
         }
-        menu->confirm_locked = confirm;
     }
     Program_ClearIntro();
-    menu->frame_rand++;
+    Menu_AdvanceFrame();
 }
 
 static void M_Wait(void)
 {
-    TITLE_MENU *const menu = Title_GetMenu();
     if (m_Wait == 0) {
-        if (m_Phase == M_WAIT_MAIN && g_Settings.music != menu->music_mode) {
-            menu->music_mode = g_Settings.music;
-            if (menu->music_mode == SETTINGS_MUSIC_OFF) {
+        if (m_Phase == M_WAIT_MAIN && g_Settings.music != g_Menu->music_mode) {
+            Menu_SetMusicMode(g_Settings.music);
+            if (g_Menu->music_mode == SETTINGS_MUSIC_OFF) {
                 Music_Stop();
             } else {
                 M_Play(0);
@@ -265,15 +254,15 @@ static void M_Wait(void)
     }
     if (--m_Wait == 0) {
         m_Phase = m_Phase == M_WAIT_MAIN ? M_DONE : M_OPTIONS;
-        menu->frame_rand++;
-        menu->count1 = 0;
+        Menu_AdvanceFrame();
+        Menu_ClearVsync();
         Program_ClearIntro();
     }
 }
 
 static RESULT M_Begin(const SCENE from)
 {
-    M_Enter(M_OPTIONS, Title_GetMenu()->selection);
+    M_Enter(M_OPTIONS, g_Menu->selection);
     m_Wait = 0;
     return OK;
 }
@@ -288,13 +277,12 @@ static void M_Update(void)
         Scene_Pop();
         return;
     }
-    TITLE_MENU *const menu = Title_GetMenu();
-    menu->count1++;
+    Menu_CountVsync();
     if (m_Phase == M_WAIT_OPTIONS || m_Phase == M_WAIT_MAIN) {
         M_Wait();
         return;
     }
-    menu->count1 = 0;
+    Menu_ClearVsync();
     M_Menu();
 }
 
