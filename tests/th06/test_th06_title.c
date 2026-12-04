@@ -455,6 +455,20 @@ TEST(the_options_change_and_restore_the_settings)
     M_Teardown();
 }
 
+TEST(options_opened_with_cancel_start_at_the_cancel_row)
+{
+    M_Setup("options_cancel");
+    M_OpenTitleMenu();
+    for (int32_t i = 0; i < 5; i++) {
+        M_Press(m_Down);
+    }
+    M_Press((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
+    M_Run(32);
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Settings.lives, 2);
+    M_Teardown();
+}
+
 TEST(the_scores_entry_leaves_after_60_frames)
 {
     M_Setup("scores");
