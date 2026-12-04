@@ -25,8 +25,7 @@ typedef double double_t;
 
 static inline void otm_ForceEval(double x)
 {
-    volatile double y = x;
-    (void)y;
+    [[maybe_unused]] volatile double y = x;
 }
 #define OTM_FORCE_EVAL(x_) otm_ForceEval(x_)
 
