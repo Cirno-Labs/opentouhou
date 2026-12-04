@@ -47,6 +47,10 @@ static MATH16_VECTOR m_Homing;
 static bool m_PlayerHit;
 static uint8_t m_Slowdown;
 static uint16_t m_Damage;
+static uint16_t m_OrdinaryDamage;
+static size_t m_RedDraws;
+static uint8_t m_YuukaBackgroundPhase;
+static int16_t m_YuukaBackgroundFrame;
 static int16_t m_Hp;
 static int16_t m_MaxHp;
 static size_t m_Hits;
@@ -146,6 +150,16 @@ void Audio_PlayEffect(const int16_t id)
     m_Sounds[id]++;
 }
 
+RESULT Background_DrawYuuka6(
+    const uint8_t phase, const int16_t frame, const TRANSITION_MASKS *masks,
+    const PATTERN_IMAGE patterns[256], bool *const palette_changed)
+{
+    m_YuukaBackgroundPhase = phase;
+    m_YuukaBackgroundFrame = frame;
+    *palette_changed = true;
+    return OK;
+}
+
 void Background_SetMaskColor(const uint8_t color)
 {
     m_MaskColor = color;
@@ -241,7 +255,7 @@ uint16_t Shots_Hit(
     bool bombing, uint16_t frame)
 {
     m_Hits++;
-    return against_boss ? m_Damage : 0;
+    return against_boss ? m_Damage : m_OrdinaryDamage;
 }
 
 void Hud_UpdateHp(const int16_t current, const int16_t maximum)
@@ -317,7 +331,10 @@ void Draw_OrPackedPatternMask(
     const uint8_t source_plane, const uint8_t destination_mask, const bool roll)
 {
     CHECK_EQ_INT(source_plane, 0);
-    CHECK_EQ_INT(destination_mask, 9);
+    CHECK(destination_mask == 9 || destination_mask == 2);
+    if (destination_mask == 2) {
+        m_RedDraws++;
+    }
     CHECK(!roll);
     m_Trails++;
     m_Draws++;
@@ -383,6 +400,8 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     m_PlayerHit = false;
     m_Slowdown = 1;
     m_Damage = 0;
+    m_OrdinaryDamage = 0;
+    m_RedDraws = 0;
     m_Hits = 0;
     m_Fires = 0;
     m_Points = 0;
@@ -447,7 +466,8 @@ TEST(activation_entrance_and_byte_damage_preserve_late_flash)
     CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_ORANGE);
     CHECK_EQ_INT(m_MaskColor, 0);
     BOSS_TILES tiles;
-    CHECK(Result_Ignore(Boss_DrawBackground(BOSS_BACKGROUND_ORANGE, &tiles)));
+    CHECK(Result_Ignore(Boss_DrawBackground(
+        BOSS_BACKGROUND_ORANGE, m_Patterns, &tiles, &(bool) { false })));
     CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
     CHECK_EQ_INT(m_MaskCel, 0);
     for (size_t i = 0; i < 32; i++) {
@@ -467,6 +487,8 @@ TEST(activation_entrance_and_byte_damage_preserve_late_flash)
     CHECK(Result_Ignore(Boss_DrawForeground(m_Patterns, 0, &palette)));
     CHECK(m_White);
     m_Damage = 0;
+    m_OrdinaryDamage = 0;
+    m_RedDraws = 0;
     M_Tick();
     CHECK(Result_Ignore(Boss_DrawForeground(m_Patterns, 0, &palette)));
     CHECK(!m_White);
@@ -550,7 +572,8 @@ TEST(copied_background_uses_current_backdrop_and_fill_dispatch)
         M_Tick();
     }
     BOSS_TILES tiles;
-    CHECK(Result_Ignore(Boss_DrawBackground(BOSS_BACKGROUND_ORANGE, &tiles)));
+    CHECK(Result_Ignore(Boss_DrawBackground(
+        BOSS_BACKGROUND_ORANGE, m_Patterns, &tiles, &(bool) { false })));
     CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
     CHECK(m_Backdrop == &next.backdrop);
     CHECK_EQ_INT(m_BackdropTop, 136);
@@ -574,8 +597,8 @@ TEST(opponent_selection_keeps_mask_color_and_uses_character_backdrop)
         }
         CHECK_EQ_INT(m_MaskColor, 15);
         BOSS_TILES tiles;
-        CHECK(Result_Ignore(
-            Boss_DrawBackground(BOSS_BACKGROUND_OPPONENT, &tiles)));
+        CHECK(Result_Ignore(Boss_DrawBackground(
+            BOSS_BACKGROUND_OPPONENT, m_Patterns, &tiles, &(bool) { false })));
         CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
         CHECK_EQ_INT(m_FullBackgrounds, 1);
         CHECK_EQ_INT(m_MaskCel, 0);
@@ -583,8 +606,8 @@ TEST(opponent_selection_keeps_mask_color_and_uses_character_backdrop)
             M_Tick();
         }
         Background_SetMaskColor(6);
-        CHECK(Result_Ignore(
-            Boss_DrawBackground(BOSS_BACKGROUND_OPPONENT, &tiles)));
+        CHECK(Result_Ignore(Boss_DrawBackground(
+            BOSS_BACKGROUND_OPPONENT, m_Patterns, &tiles, &(bool) { false })));
         CHECK_EQ_INT(m_MaskCel, 8);
         CHECK_EQ_INT(m_MaskColor, 6);
         CHECK_EQ_INT(m_Fills, 4);
@@ -1019,4 +1042,237 @@ TEST(yuuka5_death_uses_bound_death_bank_and_partial_idle_keeps_damage)
     CHECK_EQ_INT(fight.state.damage, 7);
     CHECK_EQ_INT(m_LaserDraws, 1);
     M_End();
+}
+
+TEST(yuuka6_setup_retains_case_state_and_background_uses_live_phase)
+{
+    M_Begin(STAGE_SIX, 3);
+    CHECK_EQ_INT(Boss_Activate(), BOSS_BACKGROUND_YUUKA6);
+    M_Tick();
+    CHECK_EQ_INT(m_StageStops, 1);
+    CHECK_EQ_INT(m_MidbossClears, 1);
+    CHECK_EQ_INT(m_MaxHp, 13300);
+    CHECK_EQ_INT(m_Homing.y, 1280);
+    BOSS_TILES tiles;
+    bool palette = false;
+    CHECK(Result_Ignore(Boss_DrawBackground(
+        BOSS_BACKGROUND_YUUKA6, m_Patterns, &tiles, &palette)));
+    CHECK(palette);
+    CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+    CHECK_EQ_INT(m_YuukaBackgroundPhase, 0);
+    CHECK_EQ_INT(m_YuukaBackgroundFrame, 1);
+    for (size_t i = 0; i < 128; i++) {
+        M_Tick();
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), 1);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_YUUKA6);
+    CHECK_EQ_INT(m_MaskColor, 15);
+    BOSS_FIGHT fight = {};
+    fight.state.hp = 77;
+    fight.yuuka6.body_flash = 123;
+    fight.yuuka6.mirror_state = 2;
+    fight.extra[15] = 99;
+    g_BossYuuka6.start_stage(&fight, 3);
+    CHECK_EQ_INT(fight.state.hp, 77);
+    CHECK_EQ_INT(fight.extra[0], 96);
+    CHECK_EQ_INT(fight.extra[1], 4);
+    CHECK_EQ_INT(fight.extra[15], 99);
+    CHECK_EQ_INT(fight.yuuka6.body_flash, 123);
+    CHECK_EQ_INT(fight.yuuka6.mirror_state, 2);
+    CHECK_EQ_INT(fight.hit_radius.y, 768);
+    M_End();
+}
+
+TEST(yuuka6_body_mirror_and_cross_use_their_own_damage_widths)
+{
+    M_Begin(STAGE_SIX, 1);
+    BOSS_FIGHT fight = {};
+    g_BossYuuka6.start_stage(&fight, 1);
+    fight.state.phase = 8;
+    fight.state.phase_frame = 65;
+    fight.state.hp = 1000;
+    fight.state.end_hp = 0;
+    fight.yuuka6.mirror_state = 2;
+    fight.crosses[0].flag = 1;
+    fight.crosses[0].center = (MATH16_VECTOR) { 2000, 2000 };
+    fight.crosses[0].age = 56;
+    fight.crosses[0].hp = 1000;
+    m_Input.frame = 1;
+    m_Damage = 256;
+    m_OrdinaryDamage = 256;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.hp, 1000);
+    CHECK_EQ_INT(fight.state.damage, 0);
+    CHECK_EQ_INT(fight.yuuka6.mirror_damage, 0);
+    CHECK_EQ_INT(fight.crosses[0].damage, 256);
+    CHECK_EQ_INT(fight.crosses[0].hp, 744);
+    CHECK_EQ_INT(m_Sounds[4], 2);
+    CHECK_EQ_INT(m_Hits, 3);
+    M_End();
+}
+
+TEST(yuuka6_offscreen_cross_finishes_hit_iteration_and_preserves_backing_slot)
+{
+    M_Begin(STAGE_SIX, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 5;
+    fight.crosses[0].flag = 1;
+    fight.crosses[0].angle = 128;
+    fight.crosses[0].speed = 32;
+    fight.crosses[0].center = (MATH16_VECTOR) { -255, 3000 };
+    fight.crosses[0].age = 56;
+    fight.crosses[0].hp = 100;
+    fight.crosses[32].flag = 77;
+    fight.crosses[32].hp = 1234;
+    m_OrdinaryDamage = 100;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.crosses[0].flag, 16);
+    CHECK_EQ_INT(fight.crosses[0].age, 1);
+    CHECK_EQ_INT(fight.crosses[0].center.x, -287);
+    CHECK_EQ_INT(m_Score, 3000);
+    CHECK_EQ_INT(m_Items, 1);
+    CHECK_EQ_INT(fight.crosses[32].flag, 77);
+    CHECK_EQ_INT(fight.crosses[32].hp, 1234);
+    M_End();
+}
+
+TEST(yuuka6_angle_and_divisor_failures_retain_the_actual_prefix)
+{
+    M_Begin(STAGE_SIX, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 5;
+    fight.crosses[0].flag = 1;
+    fight.crosses[0].center = m_Input.player;
+    fight.crosses[0].center.x = Math16_Wrap(m_Input.player.x - 32768);
+    m_PlayerHit = true;
+    BOSS_UPDATE out = {};
+    CHECK(!Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK(m_PlayerHit);
+    CHECK_EQ_INT(m_LaserUpdates, 1);
+    CHECK_EQ_INT(m_Hits, 0);
+    CHECK_EQ_INT(fight.crosses[0].age, 0);
+    CHECK_EQ_INT(fight.crosses[0].flag, 0);
+    M_End();
+    M_Begin(STAGE_SIX, 1);
+    memset(&fight, 0, sizeof(fight));
+    fight.state.phase = 8;
+    fight.state.mode = 1;
+    fight.state.phase_frame = 64;
+    fight.state.current.y = 1000;
+    const uint8_t cursor = g_Random->cursor;
+    CHECK(!Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 2));
+    CHECK_EQ_INT(m_Bullets.template.origin.y, 1512);
+    CHECK_EQ_INT(m_Bullets.template.count, 5);
+    CHECK_EQ_INT(fight.state.sprite, 140);
+    CHECK_EQ_INT(fight.state.phase_frame, 64);
+    CHECK_EQ_INT(m_LaserUpdates, 0);
+    M_End();
+}
+
+TEST(yuuka6_body_pair_commits_flash_only_after_both_draws)
+{
+    M_Begin(STAGE_SIX, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 8;
+    fight.state.sprite = 128;
+    fight.state.damage = 7;
+    fight.yuuka6.mirror_state = 2;
+    fight.yuuka6.mirror_damage = 9;
+    bool palette = false;
+    m_Patterns[129].bank = nullptr;
+    CHECK(!Result_Ignore(
+        g_BossYuuka6.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_RedDraws, 1);
+    CHECK_EQ_INT(fight.state.damage, 7);
+    CHECK_EQ_INT(fight.yuuka6.body_flash, 0);
+    CHECK_EQ_INT(m_LaserDraws, 0);
+    m_Patterns[129] = (PATTERN_IMAGE) { &m_Bank, 129 };
+    CHECK(Result_Ignore(
+        g_BossYuuka6.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_RedDraws, 5);
+    CHECK_EQ_INT(fight.state.damage, 0);
+    CHECK_EQ_INT(fight.yuuka6.body_flash, 1);
+    CHECK_EQ_INT(fight.yuuka6.mirror_damage, 0);
+    CHECK_EQ_INT(fight.yuuka6.mirror_flash, 1);
+    fight.state.sprite = 0;
+    fight.state.damage = 3;
+    fight.yuuka6.mirror_damage = 4;
+    fight.crosses[0].flag = 16;
+    CHECK(Result_Ignore(
+        g_BossYuuka6.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(fight.state.damage, 3);
+    CHECK_EQ_INT(fight.yuuka6.mirror_damage, 4);
+    CHECK_EQ_INT(fight.crosses[0].flag, 17);
+    const size_t tails = m_LaserDraws;
+    fight.state.phase = 254;
+    fight.state.sprite = 4;
+    CHECK(Result_Ignore(
+        g_BossYuuka6.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_ZoomImage, 4);
+    CHECK_EQ_INT(m_LaserDraws, tails);
+    CHECK_EQ_INT(fight.crosses[0].flag, 17);
+    M_End();
+}
+
+TEST(yuuka6_last_phase_marks_real_defeat_before_the_common_tail)
+{
+    M_Begin(STAGE_SIX, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 17;
+    fight.state.phase_frame = 31;
+    fight.state.phase_state = 1;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.phase, 254);
+    CHECK_EQ_INT(fight.state.phase_frame, 0);
+    CHECK_EQ_INT(m_Bullets.zap, 1);
+    CHECK_EQ_INT(m_Score, (uint16_t)(70 * 1280));
+    CHECK_EQ_INT(m_Invincibility, 255);
+    CHECK(out.palette_changed);
+    CHECK_EQ_INT(m_LaserUpdates, 1);
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_LaserUpdates, 1);
+    M_End();
+}
+
+TEST(yuuka6_frees_the_old_backdrop_borrow_and_loads_only_masks)
+{
+    M_Begin(STAGE_FIVE, 1);
+    Boss_DrawBackdrop(96, 128, 1);
+    const size_t fills = m_Fills;
+    Boss_Reset();
+    BOSS_ASSETS next = { .stage = STAGE_SIX };
+    Boss_StartStage(&next, 1, CHARACTER_REIMU);
+    m_Backdrop = nullptr;
+    Boss_DrawBackdrop(96, 128, 1);
+    CHECK(m_Backdrop == nullptr);
+    CHECK_EQ_INT(m_Fills, fills + 2);
+    M_End();
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(files, "main", &m_Source, 0);
+    TEST_ALLOCATOR memory;
+    TestAllocator_Init(&memory);
+    m_LoadStage = STAGE_SIX;
+    m_IntroSize = 0;
+    m_BackdropSize = 0;
+    m_MaskSize = sizeof(m_MaskBytes);
+    CHECK(Result_Ignore(Boss_Load(files, STAGE_SIX, &memory.allocator, &next)));
+    CHECK(next.intro.bytes == nullptr);
+    CHECK(next.backdrop.pixels == nullptr);
+    CHECK_EQ_INT(memory.live_blocks, 0);
+    Boss_Free(&next, &memory.allocator);
+    m_MaskSize = 2047;
+    CHECK(
+        !Result_Ignore(Boss_Load(files, STAGE_SIX, &memory.allocator, &next)));
+    CHECK_EQ_INT(memory.live_blocks, 0);
+    Vfs_Destroy(files);
 }

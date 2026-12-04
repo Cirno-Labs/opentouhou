@@ -51,6 +51,8 @@ void Background_SetShotTail(const SHOT_TAIL_VALUES *tail);
 // Reports unowned patterns, masks, checkerboard descriptors or clip calls
 // at use, retaining earlier state and pixel changes. Requires only End
 // after failure. Begin/End retain the animation; ResetStageEffects clears it.
+// An unselected clip leaves motion unchanged. Mono drawing consumes the
+// first 32 bytes of the bound raw packet, including larger sprite packets.
 RESULT Background_DrawYuuka6(
     uint8_t boss_phase, int16_t boss_frame, const TRANSITION_MASKS *masks,
     const PATTERN_IMAGE patterns[256], bool *palette_changed);
