@@ -64,6 +64,10 @@ TITLE_SAMPLE Title_GetSample(void);
 // Clears the title's state.
 void Title_Init(void);
 
+// Begins OP again without the logo, at the title sequence; the score
+// browse calls it after a demo.
+void Title_BeginProgram(void);
+
 // Loads the title into an allocator group that outlives every scene;
 // failure leaves cleanup to the group.
 RESULT Title_Load(

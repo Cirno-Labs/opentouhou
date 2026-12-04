@@ -105,7 +105,8 @@ static void M_UpdatePlay(void)
     if (result == GAME_MANAGER_ENDING) {
         M_Ending(false);
     } else if (result == GAME_MANAGER_DEMO_END) {
-        Scene_Request(SCENE_TITLE);
+        // A demo returns to the title through the score browse.
+        Scene_Request(SCENE_SCORE_BROWSE);
     } else if (
         result == GAME_MANAGER_CLEAR
         && (session->stage < STAGE_5 || session->stage == STAGE_EXTRA)) {

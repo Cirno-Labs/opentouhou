@@ -121,7 +121,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_buttons] = native->buttons;
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    if (view.scene != SCENE_TITLE) {
+    if (view.scene != SCENE_TITLE && view.scene != SCENE_SCORE_BROWSE) {
         row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
         if (view.ending_program) {
             row[TH02_COLUMN_count1] = g_WaitVSync->count1;

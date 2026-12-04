@@ -3,8 +3,16 @@
 #include "th02/display/palette.h"
 #include "th02/input.h"
 #include "th02/program.h"
+#include "th02/scenes/title.h"
 #include "th02/score.h"
 #include "th02/screens/scores.h"
+#include "th02/settings.h"
+#include "th02/wait.h"
+
+#include <string.h>
+
+// Holds the browse's frame wait.
+static WAIT m_Wait;
 
 // Holds whether the entry follows the ending, which returns to the title.
 static bool m_Ending;
@@ -46,4 +54,42 @@ static RESULT M_Begin(const SCENE from)
 const SCENE_STRATEGY g_SceneScoreEntry = {
     .begin = M_Begin,
     .update = M_Update,
+};
+
+static void M_BrowseStep(void)
+{
+    const SCORES_VIEW_EVENTS events = Scores_UpdateView(Input_Sense(g_Input));
+    if (events.done) {
+        Scene_Request(SCENE_TITLE);
+    } else {
+        Wait_Delay(&m_Wait, events.wait_frames);
+    }
+}
+
+static RESULT M_BrowseBegin(const SCENE from)
+{
+    memset(&m_Wait, 0, sizeof(m_Wait));
+    const bool demo = from == SCENE_GAMEPLAY;
+    if (demo) {
+        Title_BeginProgram();
+        Palette_SetTone(100);
+    }
+    Scores_BeginView(
+        &g_Program.run.scores, &g_Settings, &g_Program.assets.title.scores,
+        demo ? 350 : 2000);
+    M_BrowseStep();
+    return OK;
+}
+
+static void M_BrowseUpdate(void)
+{
+    if (Wait_Ready(&m_Wait, nullptr, 0)) {
+        Wait_Cancel(&m_Wait);
+        M_BrowseStep();
+    }
+}
+
+const SCENE_STRATEGY g_SceneScoreBrowse = {
+    .begin = M_BrowseBegin,
+    .update = M_BrowseUpdate,
 };
