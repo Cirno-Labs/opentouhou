@@ -119,27 +119,27 @@ static const char *const m_DemoPaths[] = {
 
 static const char *const m_StagePatternPaths[] = {
     "main/ST00.BFT", "main/ST01.BFT", "main/ST02.BFT",
-    "main/ST03.BFT", "main/ST04.BFT",
+    "main/ST03.BFT", "main/ST04.BFT", "main/ST05.BFT",
 };
 
 static const char *const m_TilePaths[] = {
     "main/ST00.MPN", "main/ST01.MPN", "main/ST02.MPN",
-    "main/ST03.MPN", "main/ST04.MPN",
+    "main/ST03.MPN", "main/ST04.MPN", "main/ST05.MPN",
 };
 
 static const char *const m_MapPaths[] = {
     "main/ST00.MAP", "main/ST01.MAP", "main/ST02.MAP",
-    "main/ST03.MAP", "main/ST04.MAP",
+    "main/ST03.MAP", "main/ST04.MAP", "main/ST05.MAP",
 };
 
 static const char *const m_ScriptPaths[] = {
     "main/ST00.STD", "main/ST01.STD", "main/ST02.STD",
-    "main/ST03.STD", "main/ST04.STD",
+    "main/ST03.STD", "main/ST04.STD", "main/ST05.STD",
 };
 
-static const char *const m_Songs[5][2] = {
+static const char *const m_Songs[6][2] = {
     { "ST00", "ST10" }, { "ST01", "ST01" }, { "ST02", "ST02" },
-    { "ST03", "ST03" }, { "ST04", "ST04" },
+    { "ST03", "ST03" }, { "ST04", "ST04" }, { "ST05", "ST05" },
 };
 
 static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };
@@ -253,7 +253,7 @@ static RESULT M_Load(
     MUST(Hud_Load(font, allocator, &out->hud));
     MUST(Transition_Load(files, font, allocator, &out->transition));
     MUST(StageBonus_Load(font, allocator, &out->bonus));
-    for (STAGE stage = STAGE_ONE; stage <= STAGE_FIVE; stage++) {
+    for (STAGE stage = STAGE_ONE; stage <= STAGE_SIX; stage++) {
         MUST(M_LoadStage(files, stage, allocator, &out->stages[stage]));
     }
     MUST(M_LoadTiles(
@@ -406,7 +406,7 @@ static RESULT M_Begin(
         Session_InitDemo(session);
     }
     FAIL_IF(
-        session->stage > STAGE_FIVE, "TH04 gameplay stage not connected: %u",
+        session->stage > STAGE_SIX, "TH04 gameplay stage not connected: %u",
         session->stage + 1);
     const bool turbo = session->demo != 0 || session->stage == STAGE_EXTRA
         || session->options.turbo;
@@ -500,7 +500,8 @@ static RESULT M_StartStage(void)
     MUST(M_AppendPatterns(&current->patterns));
     Midboss_StartStage(stage);
     Boss_Reset();
-    if (stage != STAGE_FIVE || current->boss.intro.bytes != nullptr) {
+    if ((stage != STAGE_FIVE && stage != STAGE_SIX)
+        || current->boss.intro.bytes != nullptr) {
         MUST(M_AppendPatterns(&current->boss.intro));
     }
     Boss_StartStage(&current->boss, m_Gameplay.rank, session->character);
@@ -639,7 +640,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Gameplay.phase) {
         case GAMEPLAY_STAGE_START:
             FAIL_IF(
-                m_Gameplay.session->stage > STAGE_FIVE,
+                m_Gameplay.session->stage > STAGE_SIX,
                 "TH04 gameplay stage not connected: %u",
                 m_Gameplay.session->stage + 1);
             m_Gameplay.stage = m_Gameplay.session->stage;

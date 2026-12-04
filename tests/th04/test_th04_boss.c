@@ -1244,6 +1244,40 @@ TEST(yuuka6_last_phase_marks_real_defeat_before_the_common_tail)
     M_End();
 }
 
+TEST(yuuka6_defeat_enters_all_clear_and_good_ending_without_dialogue)
+{
+    for (size_t profile = 0; profile < 5; profile++) {
+        M_Begin(STAGE_SIX, MIN(profile, 3));
+        Boss_Activate();
+        m_Damage = profile == 4 ? 0 : 19;
+        BOSS_UPDATE out = {};
+        size_t frames = 0;
+        while (frames++ < 40000 && out.departure.event == TRANSITION_CONTINUE) {
+            out = M_Tick();
+            bool palette = false;
+            CHECK(Result_Ignore(
+                Boss_DrawForeground(m_Patterns, m_Input.frame, &palette)));
+        }
+        CHECK_EQ_INT(out.departure.event, TRANSITION_ALL_CLEAR);
+        CHECK(out.defeated == (profile != 4));
+        CHECK(out.departure.set_tone && out.departure.add_graze);
+        CHECK_EQ_INT(g_Transition->route, DEPARTURE_FINAL);
+        CHECK_EQ_INT(g_Transition->departure_frame, 1);
+        CHECK(m_BombDisabled);
+        CHECK_EQ_INT(m_Invincibility, 255);
+        while (g_Transition->departure_frame < 416) {
+            out = M_Tick();
+            CHECK_EQ_INT(out.departure.event, TRANSITION_CONTINUE);
+            CHECK(!out.departure.add_graze);
+        }
+        out = M_Tick();
+        CHECK_EQ_INT(out.departure.event, TRANSITION_END_GAME);
+        CHECK_EQ_INT(g_Transition->departure_frame, 416);
+        CHECK_EQ_INT(g_Transition->departure, DEPARTURE_ENDED);
+        M_End();
+    }
+}
+
 TEST(yuuka6_frees_the_old_backdrop_borrow_and_loads_only_masks)
 {
     M_Begin(STAGE_FIVE, 1);
