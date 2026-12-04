@@ -92,8 +92,9 @@ static void M_AddPower(const VEC3 pos, const int32_t amount)
     }
     Ascii_AddPopup(
         pos, level != previous_level ? -1 : 10,
-        level != previous_level ? COLOR_ARGB(0xff, 0x80, 0xc0, 0xff)
-                                : COLOR_WHITE);
+        level != previous_level //
+            ? COLOR_ARGB(0xff, 0x80, 0xc0, 0xff)
+            : COLOR_WHITE);
     if (level != previous_level) {
         Sound_Queue(SOUND_POWER_UP);
     }
@@ -142,8 +143,9 @@ static void M_CollectPoint(const VEC3 pos)
             : value->base - (y - M_COLLECT_LINE) * value->step;
         Ascii_AddPopup(
             pos, amount,
-            amount >= value->high ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
-                                  : COLOR_WHITE);
+            amount >= value->high //
+                ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
+                : COLOR_WHITE);
         g_GameManager.score.value += (uint32_t)amount;
     }
     g_GameManager.player.point_items++;

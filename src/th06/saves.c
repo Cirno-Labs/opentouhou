@@ -333,8 +333,9 @@ void Saves_LoadSpellCards(
         }
         const uint8_t *const end =
             memchr(card.name_bytes, 0, sizeof(card.name_bytes));
-        const size_t length = end != nullptr ? (size_t)(end - card.name_bytes)
-                                             : sizeof(card.name_bytes);
+        const size_t length = end != nullptr //
+            ? (size_t)(end - card.name_bytes)
+            : sizeof(card.name_bytes);
         char *name;
         if (Result_Ignore(
                 Cp932_Decode((const char *)card.name_bytes, length, &name))) {

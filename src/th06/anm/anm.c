@@ -590,9 +590,9 @@ bool Anm_Step(ANM_VM *const vm)
         case M_OP_MOVE:
         case M_OP_MOVE_OUT:
         case M_OP_MOVE_OUT4:
-            vm->move_mode = instr->opcode == M_OP_MOVE ? ANM_MOVE_LINEAR
-                : instr->opcode == M_OP_MOVE_OUT       ? ANM_MOVE_OUT
-                                                       : ANM_MOVE_OUT4;
+            vm->move_mode = instr->opcode == M_OP_MOVE //
+                ? ANM_MOVE_LINEAR
+                : instr->opcode == M_OP_MOVE_OUT ? ANM_MOVE_OUT : ANM_MOVE_OUT4;
             vm->move_from = vm->use_pos_offset ? vm->pos_offset : vm->pos;
             vm->move_to = (VEC3) {
                 M_F32(instr->args[0]),
