@@ -24,8 +24,9 @@ agents.
 # Safety
 
 - The original game data is the user's, never in git, and has no backup.
-  Read it; never write, move, delete or copy it, and never commit any of
-  it or anything derived from it (images, sounds, scripts, traces).
+  Read it; never write, move or delete it, and never commit any of it or
+  anything derived from it (images, sounds, scripts, traces). Copying it
+  read-only to the user's own machines, for checks there, is allowed.
 - Constants compiled into an original executable (tables, masks, sprites
   in its data segment) are code: port them as static arrays. Data files
   stay out.
