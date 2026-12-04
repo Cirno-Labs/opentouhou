@@ -138,7 +138,9 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
                 m_GameInput.down = direction == 1;
                 m_GameInput.horizontal = direction == 2 //
                     ? GAME_INPUT_LEFT
-                    : direction == 3 ? GAME_INPUT_RIGHT : 0;
+                    : direction == 3 //
+                        ? GAME_INPUT_RIGHT
+                        : 0;
                 CHECK(!Score_OnInput());
                 CHECK(m_Registration.row >= 0 && m_Registration.row < 6);
                 CHECK(m_Registration.column >= 0 && m_Registration.column < 18);

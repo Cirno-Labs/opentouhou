@@ -100,7 +100,9 @@ TEST(reads_bytes_most_significant_bit_first_in_b_r_g_e_order)
                     ? 2
                     : x == 18 //
                         ? 4
-                        : x == 27 ? 8 : 0;
+                        : x == 27 //
+                            ? 8
+                            : 0;
             CHECK_EQ_INT(sprites.pixels[x], expected);
         }
     }

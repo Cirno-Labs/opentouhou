@@ -469,7 +469,9 @@ TEST(loss_runs_forty_eight_ticks_and_finishes_without_the_final_flash_or_shake)
             loss.foreground_shift,
             i == 47 //
                 ? 0
-                : ((48 - i) & 3) < 2 ? 6 : -6);
+                : ((48 - i) & 3) < 2 //
+                    ? 6
+                    : -6);
         shift = loss.foreground_shift;
     }
     CHECK(!Player_UpdateLoss(0, shift, 48).active);

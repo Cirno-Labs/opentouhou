@@ -863,7 +863,9 @@ void Extra_Draw(
             const uint8_t phase = e->frame / 4;
             const uint8_t cel = (phase & 3) == 0 //
                 ? 0
-                : (phase & 3) == 1 ? 1 : 2 + (phase & 1);
+                : (phase & 3) == 1 //
+                    ? 1
+                    : 2 + (phase & 1);
             M_Sprite(
                 extra, (cel & 1) * 48, (cel / 2) * 48, 48, 24, p.x - 24,
                 p.y - 24, &clip);
@@ -874,7 +876,9 @@ void Extra_Draw(
                 ? 3
                 : e->frame == 1 //
                     ? 2
-                    : e->frame == 2 ? 1 : 0;
+                    : e->frame == 2 //
+                        ? 1
+                        : 0;
             M_Sprite(
                 extra, (cel & 1) * 48, (cel / 2) * 48, 48, 24, p.x - 24,
                 p.y - 24, &clip);

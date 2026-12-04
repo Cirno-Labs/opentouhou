@@ -195,7 +195,9 @@ static void M_Track(
             const int16_t center = Math16_Wrap(e->left + 32);
             e->image = Math16_Wrap(center - g_Player->left) > 32 //
                 ? 4
-                : Math16_Wrap(g_Player->left - center) > 32 ? 5 : 3;
+                : Math16_Wrap(g_Player->left - center) > 32 //
+                    ? 5
+                    : 3;
         }
     }
 }
@@ -363,7 +365,9 @@ static void M_Entrance(const B10M_ASSETS *const assets, const PTN *const miko)
                     ? 1
                     : delta < 40 //
                         ? 2
-                        : delta < 60 ? 6 : 3;
+                        : delta < 60 //
+                            ? 6
+                            : 3;
             }
         }
         if (m_B10M.status.frame == 100) {
@@ -380,7 +384,9 @@ static void M_Entrance(const B10M_ASSETS *const assets, const PTN *const miko)
             31,
             m_B10M.status.frame == 240 //
                 ? 2
-                : m_B10M.status.frame == 260 ? 1 : 0);
+                : m_B10M.status.frame == 260 //
+                    ? 1
+                    : 0);
         if (m_B10M.status.frame == 240) {
             M_Active(31, false);
         }
@@ -639,11 +645,11 @@ static void M_Lasers(const B10M_ASSETS *const assets, const PTN *const miko)
             }
         }
     } else {
-        m_B10M.eyes[4].image = m_B10M.pattern_state <= 256
+        m_B10M.eyes[4].image = m_B10M.pattern_state <= 256 //
             ? (iteration == 1 ? 5 : 4)
             : m_B10M.pattern_state >= 384 //
-            ? (iteration == 1 ? 4 : 5)
-            : 3;
+                ? (iteration == 1 ? 4 : 5)
+                : 3;
         M_Laser(assets, miko, iteration == 1, false);
         if (m_B10M.pattern_state >= 592) {
             M_Laser(assets, miko, iteration == 1, true);

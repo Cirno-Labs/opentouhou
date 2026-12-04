@@ -16,7 +16,9 @@ static void M_Row(
         }
         const uint8_t planes = offset + byte >= 0x10000 //
             ? 4
-            : offset + byte >= 0x8000 ? 6 : 15;
+            : offset + byte >= 0x8000 //
+                ? 6
+                : 15;
         for (int32_t bit = 0; bit < 8; bit++) {
             if ((mask[byte] & (0x80u >> bit)) != 0) {
                 const uint32_t pixel = address * 8 + bit;

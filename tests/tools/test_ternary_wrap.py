@@ -48,6 +48,28 @@ class TernaryWrapTest(unittest.TestCase):
         )
         self.assertEqual(errors(text), [])
 
+    def test_nested_arm_fails(self) -> None:
+        text = (
+            "    move_y = (y < 72) //\n"
+            "        ? 1\n"
+            "        : (y > 108) ? -1 : (1 - (Random_RingU8() % 3));\n"
+        )
+        self.assertEqual(errors(text), [2])
+
+    def test_flat_chain_fails(self) -> None:
+        text = (
+            "    selection = right\n"
+            "        ? (selection + 1) % 3\n"
+            "        : selection == 0 //\n"
+            "        ? 2\n"
+            "        : selection - 1;\n"
+        )
+        self.assertEqual(errors(text), [3])
+
+    def test_bracketed_nested_arm_passes(self) -> None:
+        text = "    image = state <= 256 //\n        ? (first ? 5 : 4)\n        : 3;\n"
+        self.assertEqual(errors(text), [])
+
     def test_arm_spanning_lines_passes(self) -> None:
         text = (
             "    result = font != nullptr //\n"
@@ -154,6 +176,20 @@ class NoOpTest(unittest.TestCase):
             "}\n"
         )
         self.assertEqual(no_ops(text), [2])
+
+    def test_nested_comments_pass(self) -> None:
+        text = (
+            "int f(int position_y, int random)\n"
+            "{\n"
+            "    const int move_y = (position_y < 72) //\n"
+            "        ? 1\n"
+            "        : (position_y > 108) //\n"
+            "            ? -1\n"
+            "            : (1 - (random % 3));\n"
+            "    return move_y;\n"
+            "}\n"
+        )
+        self.assertEqual(no_ops(text), [])
 
     def test_cache_skips_unchanged_files(self) -> None:
         text = (

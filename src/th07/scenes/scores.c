@@ -773,7 +773,9 @@ static void M_UpdateUnlock(M_BOARD *const board)
         ? BUTTONS_MASK_up
         : board->unlock_progress < 5 //
             ? 0x2000
-            : board->unlock_progress < 7 ? BUTTONS_MASK_down : 0x200;
+            : board->unlock_progress < 7 //
+                ? BUTTONS_MASK_down
+                : 0x200;
     if (Buttons_Pressed(step)) {
         board->unlock_progress++;
     } else if (Buttons_Pressed(M_UNLOCK_RESET)) {

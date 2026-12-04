@@ -26,11 +26,13 @@ static void M_Point(const int16_t point, const int16_t section_point)
         for (int32_t page = 1; page >= 0; page--) {
             Video_SelectDrawingPage(page);
             for (int32_t x = 0; x < 7; x++) {
-                const uint8_t color = section_point < m_Health.first_redwhite
+                const uint8_t color = section_point < m_Health.first_redwhite //
                     ? 10
                     : section_point >= m_Health.first_white //
-                    ? 7
-                    : x % 2 == 0 ? 10 : 7;
+                        ? 7
+                        : x % 2 == 0 //
+                            ? 10
+                            : 7;
                 Video_Pixel(left + x, y, color);
             }
         }

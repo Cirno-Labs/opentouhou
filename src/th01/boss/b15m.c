@@ -805,7 +805,9 @@ static int16_t M_LasersAcross(
             assets, miko, x, y, m_B15M.circle_radius, 4,
             m_B15M.status.frame < 100 //
                 ? 2
-                : m_B15M.status.frame < 110 ? 8 : 32,
+                : m_B15M.status.frame < 110 //
+                    ? 8
+                    : 32,
             0, 255);
     } else if (m_B15M.status.frame == 120) {
         M_EraseCircle(assets, miko, x, y, m_B15M.circle_radius, 32);

@@ -2339,7 +2339,9 @@ static void M_PatternNext(const int16_t first, const int16_t last)
 {
     m_B20M.pattern = last == 1 //
         ? Math16_Wrap(1 - m_B20M.pattern)
-        : m_B20M.pattern == last ? first : Math16_Wrap(m_B20M.pattern + 1);
+        : m_B20M.pattern == last //
+            ? first
+            : Math16_Wrap(m_B20M.pattern + 1);
     m_B20M.patterns_done = Math16_Wrap(m_B20M.patterns_done + 1);
 }
 
@@ -2481,12 +2483,16 @@ static bool M_Tail(const B20M_ASSETS *const assets)
         M_PatternNext(
             phase == B20M_PHASE_WAVY //
                 ? 10
-                : phase == B20M_PHASE_SECOND_FORM ? 4 : 0,
+                : phase == B20M_PHASE_SECOND_FORM //
+                    ? 4
+                    : 0,
             phase == B20M_PHASE_BIRDS || phase == B20M_PHASE_VERTICAL_BIRDS //
                 ? 2
                 : phase == B20M_PHASE_VERTICAL //
                     ? 1
-                    : phase == B20M_PHASE_WAVY ? 5 : 8);
+                    : phase == B20M_PHASE_WAVY //
+                        ? 5
+                        : 8);
     }
     M_Hit(assets);
     if (phase == B20M_PHASE_SECOND_FORM) {
@@ -2524,12 +2530,13 @@ static void M_AfterGust(const B20M_ASSETS *const assets)
     if (phase != B20M_PHASE_GUST_1) {
         m_B20M.boss_palette = g_Palette.saved;
     }
-    m_B20M.patterns_until_next = phase == B20M_PHASE_GUST_1
+    m_B20M.patterns_until_next = phase == B20M_PHASE_GUST_1 //
         ? 1 + M_Random(assets) % 5
-        : phase == B20M_PHASE_GUST_2 ? 3 + M_Random(assets) % 4
-        : phase == B20M_PHASE_GUST_3 //
-        ? 2 + M_Random(assets) % 5
-        : 1 + M_Random(assets) % 6;
+        : phase == B20M_PHASE_GUST_2 //
+            ? 3 + M_Random(assets) % 4
+            : phase == B20M_PHASE_GUST_3 //
+                ? 2 + M_Random(assets) % 5
+                : 1 + M_Random(assets) % 6;
 }
 
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
@@ -2567,7 +2574,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
                 ? 1
                 : m_B20M.call_phase == B20M_PHASE_GUST_2 //
                     ? 2
-                    : m_B20M.call_phase == B20M_PHASE_GUST_3 ? 3 : 0;
+                    : m_B20M.call_phase == B20M_PHASE_GUST_3 //
+                        ? 3
+                        : 0;
             M_GustFinish(assets, image);
             M_AfterGust(assets);
             return true;

@@ -177,7 +177,9 @@ int Main_Run(
     };
     const M_COMMAND *const command = args.remove != nullptr //
         ? &m_Remove
-        : args.list ? &m_List : &m_Run;
+        : args.list //
+            ? &m_List
+            : &m_Run;
     int code = 1;
     const RESULT started = command->network ? Fetch_Init() : OK;
     if (IS_OK(started)) {

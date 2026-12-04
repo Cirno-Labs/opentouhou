@@ -296,7 +296,9 @@ static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
         ? 10
         : difficulty == DIFFICULTY_NORMAL //
             ? 18
-            : difficulty == DIFFICULTY_HARD ? 22 : 25;
+            : difficulty == DIFFICULTY_HARD //
+                ? 22
+                : 25;
     const float reach = difficulty < DIFFICULTY_HARD ? 64.0f : 48.0f;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         const BULLET *const bullet = &g_Bullets->bullets[i];

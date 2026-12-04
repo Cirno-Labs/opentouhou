@@ -89,7 +89,9 @@ static void M_Cell(const int32_t row, const int32_t column, char out[9])
                 ? "SP"
                 : column == 15 //
                     ? "←"
-                    : column == 16 ? "→" : "終");
+                    : column == 16 //
+                        ? "→"
+                        : "終");
     }
 }
 

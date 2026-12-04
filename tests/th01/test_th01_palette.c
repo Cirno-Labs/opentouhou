@@ -274,7 +274,9 @@ TEST(saved_steps_preserve_direction_and_alias_contracts)
                     ? 9
                     : target > 7 //
                         ? 8
-                        : target == 7 ? 7 : 6);
+                        : target == 7 //
+                            ? 7
+                            : 6);
         }
     }
     const PALETTE saved = state.saved;

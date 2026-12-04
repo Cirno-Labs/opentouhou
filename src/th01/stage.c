@@ -27,7 +27,9 @@ static void M_ScorePopups(const GAME_TEXT_FONT *const font)
             card->flip_frame >= 21 ? card->flip_frame - 20 : 0;
         const int16_t offset = card->score > 10000 //
             ? -8
-            : card->score > 1000 ? 0 : 8;
+            : card->score > 1000 //
+                ? 0
+                : 8;
         if (popup_y != 0) {
             Sprite_Restore16(
                 card->left + offset, card->top + 8 - (popup_y - 1), 40, 16);

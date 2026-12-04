@@ -271,7 +271,9 @@ void Hud_DrawGauges(const PI_IMAGE *const enemy, const uint16_t result_frame)
                 ? 10
                 : charged < 192 //
                     ? 8
-                    : charged < 255 ? 6 : 12;
+                    : charged < 255 //
+                        ? 6
+                        : 12;
         M_GaugeBar(32 + p * 320, charged, color);
     }
 }

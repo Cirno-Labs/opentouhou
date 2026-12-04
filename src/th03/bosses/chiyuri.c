@@ -288,7 +288,9 @@ static void M_Draw(
         }
         const int32_t start = boss->frame < 32 //
             ? 256
-            : boss->frame < 64 ? 512 : 768;
+            : boss->frame < 64 //
+                ? 512
+                : 768;
         const int16_t radius = Math16_Wrap(start - boss->frame * 8);
         const uint8_t phase =
             (uint8_t)(s->move_phase
@@ -317,7 +319,9 @@ static void M_Draw(
                     ? 2
                     : f >= 8 //
                         ? 5
-                        : f >= 4 ? 6 : 15;
+                        : f >= 4 //
+                            ? 6
+                            : 15;
         Boss_Put(
             tick, extra, 64, 0, 128, 64, left, top, color, DRAW_REPLACE,
             0xffff);

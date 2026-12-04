@@ -25,7 +25,9 @@ static void M_Depth(PMD_LFO *const lfo)
         const uint8_t result = (uint8_t)(magnitude + lfo->depth);
         lfo->delta = result < 128 //
             ? (uint8_t)(0 - result)
-            : lfo->depth >= 128 ? 0 : 0x81;
+            : lfo->depth >= 128 //
+                ? 0
+                : 0x81;
     } else {
         const uint8_t result = (uint8_t)(lfo->delta + lfo->depth);
         lfo->delta = result < 128 ? result : lfo->depth >= 128 ? 0 : 127;

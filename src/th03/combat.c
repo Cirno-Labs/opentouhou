@@ -155,7 +155,9 @@ static bool M_CheckExplosion(
         player,
         against == AGAINST_PELLET //
             ? 1
-            : against == AGAINST_BLUE ? 40 : 80);
+            : against == AGAINST_BLUE //
+                ? 40
+                : 80);
     const int16_t base = against == AGAINST_PELLET
         ? chain->hits * 2
         : (against == AGAINST_BLUE ? 100 : 444) + chain->hits * 16;
@@ -539,7 +541,9 @@ void Combat_DrawFireballs(
         if (effect->state >= 9) {
             const uint8_t cel = effect->age < 12 //
                 ? 0
-                : effect->age < 32 ? 1 + ((effect->age / 4) & 1) : 3;
+                : effect->age < 32 //
+                    ? 1 + ((effect->age / 4) & 1)
+                    : 3;
             source = m_FireballExplosions[cel];
             size = 64;
             picture = enemy;

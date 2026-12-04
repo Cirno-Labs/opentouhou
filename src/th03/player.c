@@ -132,7 +132,9 @@ static void M_Pose(PLAYER *const player)
 {
     player->movement_cel = m_Players.velocity.x == 0 //
         ? 0
-        : m_Players.velocity.x < 0 ? 1 : 2;
+        : m_Players.velocity.x < 0 //
+            ? 1
+            : 2;
 }
 
 static int16_t M_Damage(
@@ -290,7 +292,9 @@ static void M_Hyper(const uint8_t index, const uint32_t frame)
     for (size_t i = 0; i < 4; i++) {
         const int16_t adjustment = i < 2 //
             ? (slow ? -16 : 32)
-            : slow ? (player->character == CHARACTER_MARISA ? -12 : -8) : 24;
+            : slow //
+                ? (player->character == CHARACTER_MARISA ? -12 : -8)
+                : 24;
         player->speed[i] = (uint8_t)(player->speed[i] + adjustment);
     }
 }
@@ -314,7 +318,9 @@ static void M_AddShots(const uint8_t index)
         index, center,
         player->shot_mode == 3 //
             ? 4
-            : player->shot_mode == 2 ? 2 : 1);
+            : player->shot_mode == 2 //
+                ? 2
+                : 1);
 }
 
 bool Player_UseBomb(
@@ -695,7 +701,9 @@ void Player_Draw(
                 ? 0
                 : player->gauge_charged < 2048 //
                     ? 4
-                    : player->gauge_charged < 4080 ? 8 : 12;
+                    : player->gauge_charged < 4080 //
+                        ? 8
+                        : 12;
             Draw_Pattern(
                 rings, level + ((result_frame >> 2) & 3), left, top - 15);
         }
