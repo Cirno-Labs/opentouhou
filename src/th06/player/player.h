@@ -193,3 +193,12 @@ void Player_CheckLaserHit(
 // Returns whether the box of size centered on pos touches the graze box
 // while the player is alive or invulnerable.
 bool Player_TouchesGrazeBox(VEC3 pos, VEC3 size);
+
+// Marks the bomb as no longer running.
+void Player_EndBomb(void);
+
+// Puts the player in PLAYER_INVULNERABLE, as a bomb finishes.
+void Player_BecomeInvulnerable(void);
+
+// Aims the homing shots at pos.
+void Player_SetHomingTarget(VEC3 pos);

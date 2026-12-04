@@ -69,3 +69,18 @@ int32_t Player_CalcDamage(
     *hit_by_bomb = fake_Player.hit_by_bomb;
     return fake_Player.damage;
 }
+
+void Player_EndBomb(void)
+{
+    g_Player.bomb.running = false;
+}
+
+void Player_BecomeInvulnerable(void)
+{
+    g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetHomingTarget(const VEC3 pos)
+{
+    g_Player.homing_target = pos;
+}

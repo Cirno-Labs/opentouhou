@@ -94,6 +94,9 @@ void Buttons_Latch(const BUTTONS_SAMPLE *input);
 // Sets shared_focus from the bindings that Shell_GetBindings gives.
 void Buttons_ReadSharedFocus(void);
 
+// Sets shared_focus, as the options screen saves a mapping.
+void Buttons_SetSharedFocus(bool shared);
+
 // Reads input into the word of this calc, with the focus of shared_focus
 // from Shell_GetDeviceInput.
 void Buttons_Update(const BUTTONS_SAMPLE *input);

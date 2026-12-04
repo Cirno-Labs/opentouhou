@@ -213,9 +213,10 @@ static void M_CommitMapping(const M_OPTIONS *const options)
         }
     }
     const M_PAD_BUTTON *const buttons = options->mapping.buttons;
-    g_Buttons.shared_focus = buttons[BUTTONS_ACTION_shoot].bound
-        && M_SameButton(&buttons[BUTTONS_ACTION_shoot],
-                        &buttons[BUTTONS_ACTION_focus]);
+    Buttons_SetSharedFocus(
+        buttons[BUTTONS_ACTION_shoot].bound
+        && M_SameButton(
+            &buttons[BUTTONS_ACTION_shoot], &buttons[BUTTONS_ACTION_focus]));
 }
 
 // Returns the rows that the Default row sets: shot and focus on shot's

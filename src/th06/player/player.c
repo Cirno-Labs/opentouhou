@@ -685,3 +685,18 @@ bool Player_TouchesGrazeBox(const VEC3 pos, const VEC3 size)
     M_Box(pos, size, &min, &max);
     return M_Overlap(g_Player.box.graze_min, g_Player.box.graze_max, min, max);
 }
+
+void Player_EndBomb(void)
+{
+    g_Player.bomb.running = false;
+}
+
+void Player_BecomeInvulnerable(void)
+{
+    g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetHomingTarget(const VEC3 pos)
+{
+    g_Player.homing_target = pos;
+}
