@@ -197,7 +197,7 @@ static void M_Setup(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     Anm_SetScriptEntry(0x706, &m_HelpScript);
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
 }
 
 static void M_OpenSaves(void)

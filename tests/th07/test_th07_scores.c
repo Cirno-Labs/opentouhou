@@ -85,7 +85,7 @@ static void M_ClearPads(void)
 // Registers the scene driver, which stays at boot until a scene begins.
 static void M_RegisterScenes(void)
 {
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
     Scene_Request(SCENE_NONE);
 }
 

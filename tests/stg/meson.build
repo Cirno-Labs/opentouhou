@@ -56,6 +56,17 @@ test(
 )
 
 test(
+  'stg/scene',
+  executable(
+    'test_stg_scene',
+    'test_scene.c',
+    implicit_include_directories: false,
+    link_with: [stg_scene_lib, stg_chain_lib, core_base_lib],
+  ),
+  suite: 'unit',
+)
+
+test(
   'stg/angle',
   executable(
     'test_stg_angle',

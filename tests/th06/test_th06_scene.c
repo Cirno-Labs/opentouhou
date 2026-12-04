@@ -132,17 +132,6 @@ TEST(title_goes_to_gameplay)
     M_Teardown();
 }
 
-TEST(a_switch_ends_the_scene_that_runs)
-{
-    M_Setup("leave_title");
-    M_Tick(&m_NoInput);
-    CHECK(M_TitleRuns());
-    Scene_Request(SCENE_GAMEPLAY);
-    CHECK(M_Tick(&m_NoInput));
-    CHECK(!M_TitleRuns());
-    M_Teardown();
-}
-
 TEST(pause_is_pushed_over_gameplay_after_ascii)
 {
     M_Setup("pause");
@@ -192,38 +181,6 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
     CHECK(fake_GameManager.remove_next_stage);
     CHECK(fake_GameManager.register_next_stage);
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    M_Teardown();
-}
-
-static RESULT M_RequestTitle(void)
-{
-    Scene_Request(SCENE_TITLE);
-    return OK;
-}
-
-TEST(a_next_stage_that_requests_the_title_reaches_it_in_one_calc)
-{
-    M_Setup("next_stage_title");
-    M_Tick(&m_NoInput);
-    Scene_Request(SCENE_GAMEPLAY);
-    M_Tick(&m_NoInput);
-    fake_GameManager.on_register = M_RequestTitle;
-    Scene_Request(SCENE_NEXT_STAGE);
-    CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
-    CHECK(M_TitleRuns());
-    CHECK_EQ_INT(fake_GameManager.register_count, 2);
-    CHECK_EQ_INT(fake_GameManager.remove_count, 2);
-    M_Teardown();
-}
-
-TEST(popping_the_last_scene_ends_the_tick_with_false)
-{
-    M_Setup("quit");
-    M_Tick(&m_NoInput);
-    Scene_Pop();
-    CHECK(!M_TitleRuns());
-    CHECK(!M_Tick(&m_NoInput));
     M_Teardown();
 }
 

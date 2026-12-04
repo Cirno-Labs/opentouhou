@@ -304,15 +304,6 @@ TEST(title_goes_to_gameplay)
     M_Teardown();
 }
 
-TEST(popping_the_title_ends_the_tick_with_false)
-{
-    M_Setup("quit");
-    M_Tick(&m_NoInput);
-    Scene_Pop();
-    CHECK(!M_Tick(&m_NoInput));
-    M_Teardown();
-}
-
 TEST(reset_starts_again_from_boot)
 {
     M_Setup("reset");

@@ -1,16 +1,11 @@
 #pragma once
 
-#include "core/base/result.h"
-#include "stg/chain.h"
-
-#include <stdint.h>
+#include "stg/scene.h"
 
 // Names a scene. SCENE_NEXT_STAGE and SCENE_TITLE_REPLAYS are one-shot
 // scenes that begin gameplay as the next stage and the title at its replay
-// menu.
-typedef enum {
-    // Names the program before its first scene.
-    SCENE_NONE = -1,
+// menu. SCENE_RESET has no strategy: requesting it resets the run.
+enum SCENE : int32_t {
     SCENE_TITLE = 1,
     SCENE_GAMEPLAY,
     SCENE_NEXT_STAGE,
@@ -24,34 +19,7 @@ typedef enum {
     SCENE_OPTIONS,
     SCENE_SELECT,
     SCENE_COUNT,
-} SCENE;
+};
 
-// Runs one scene: update and draw at the two priorities, when it has
-// them. update returns CHAIN_REMOVE to end the bottom scene before a switch.
-typedef struct SCENE_STRATEGY {
-    // from: the scene that ended or was popped back to; SCENE_NONE at start
-    RESULT (*begin)(SCENE from);
-    CHAIN_STATUS (*update)(void);
-    void (*draw)(void);
-    // next: SCENE_NONE when popped
-    void (*end)(SCENE next);
-    int16_t calc_priority;
-    int16_t draw_priority;
-} SCENE_STRATEGY;
-
-// Adds the element that runs first in every calc: it updates g_Buttons
-// from the tick's input, then switches to the scene requested, starting
-// with the title.
-RESULT Scene_Register(void);
-
-// Pushes scene over the top one at once.
-void Scene_Push(SCENE scene);
-
-// Pops the top scene at once; popping the last one quits.
-void Scene_Pop(void);
-
-// Replaces the stack's bottom at the next calc (edges' keep/discard).
-void Scene_Request(SCENE scene);
-
-// Returns the bottom scene.
-SCENE Scene_Get(void);
+// Holds the scenes, transitions and hooks that Scene_Register takes.
+extern const SCENE_FLOW g_SceneFlow;
