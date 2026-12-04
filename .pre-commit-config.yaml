@@ -16,6 +16,7 @@ repos:
     name: The style checks of tools/lint pass
     entry: tools/lint/check_style
     language: python
+    additional_dependencies: [clang-format==22.1.8]
     files: (\.(c|h|md|txt)|(^|/)meson\.build)$
 
   - id: commit-msg
