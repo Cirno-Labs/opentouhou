@@ -119,6 +119,10 @@ void Ascii_SetInArena(bool in_arena);
 
 void Ascii_HideFrameRate(bool hide);
 
+// Turns the menu background scripts on when framebuffer capture is
+// available.
+void Ascii_EnableBackgroundCapture(bool enabled);
+
 void Ascii_MoveBossMarker(int32_t index, VEC3 pos);
 
 // Draws boss marker index in blue or in its first color.
