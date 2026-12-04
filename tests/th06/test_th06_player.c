@@ -114,7 +114,7 @@ static void M_Setup(
     SESSION session = *g_Session;
     session.rank.max = 99;
     Session_Restore(&session);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     fake_Gui.msg_running = false;
@@ -240,7 +240,7 @@ TEST(remove_releases_the_sprites_outside_next_stage)
 TEST(next_stage_keeps_the_sprites)
 {
     M_Setup("next_stage", 0, 0);
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Player_Remove();
     CHECK(Anm_GetScript(0x400) != nullptr);
     Anm_Free(5);

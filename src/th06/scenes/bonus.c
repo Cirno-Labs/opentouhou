@@ -1,7 +1,6 @@
 #include "th06/scenes/bonus.h"
 
 #include "th06/ascii.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/session.h"
 
@@ -89,7 +88,7 @@ static void M_AddBonus(void)
 static RESULT M_Begin(const SCENE from)
 {
     m_Bonus.added = false;
-    if (!g_GameManager.mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         m_Bonus.total = 0;
     }
     return OK;

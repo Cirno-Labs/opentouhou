@@ -111,7 +111,7 @@ static CHAIN_ELEM m_CalcElem;
 
 static bool M_KeepsInterface(void)
 {
-    return g_GameManager.mode.next_stage;
+    return g_Session->run.stage_cleared;
 }
 
 static GFX_RECT M_SpriteRect(const int32_t sprite)

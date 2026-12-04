@@ -1,16 +1,17 @@
 #include "th06/scenes/gameplay.h"
 
 #include "th06/game_manager.h"
+#include "th06/session.h"
 
 static RESULT M_Begin(const SCENE from)
 {
-    g_GameManager.mode.next_stage = from == SCENE_GAMEPLAY;
+    Session_SetStageCleared(from == SCENE_GAMEPLAY);
     return GameManager_Register();
 }
 
 static void M_End(const SCENE to)
 {
-    g_GameManager.mode.next_stage = to == SCENE_NEXT_STAGE;
+    Session_SetStageCleared(to == SCENE_NEXT_STAGE);
     GameManager_Remove();
 }
 

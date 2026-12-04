@@ -222,7 +222,7 @@ static void M_Setup(void)
     Session_SetLives(3);
     Session_SetBombs(2);
     m_Scene = SCENE_GAMEPLAY;
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     m_EventCount = 0;
     m_Events[0] = '\0';
     m_Fail = '\0';
@@ -317,7 +317,7 @@ TEST(next_stage_keeps_totals_and_score_before_final_reset)
     session.rank.sub = 88;
     Session_Restore(&session);
     GameManager_Remove();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Random_SetSeed(4321);
     m_EventCount = 0;
     CHECK(Result_Ignore(GameManager_Register()));

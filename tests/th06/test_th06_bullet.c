@@ -129,7 +129,7 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     memset(&g_Player, 0, sizeof(g_Player));
     fake_Gui = (FAKE_GUI) {};
     fake_Player = (FAKE_PLAYER) {};
@@ -245,7 +245,7 @@ TEST(registering_loads_the_bullet_sprites_and_removing_releases_them)
 TEST(the_next_stage_keeps_the_bullet_sprites)
 {
     M_Setup("next_stage");
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Bullet_Remove();
     CHECK(Anm_GetScript(512) != nullptr);
     char *const path = TestDir_Join(m_Directory, "data/etama3.anm");
@@ -254,7 +254,7 @@ TEST(the_next_stage_keeps_the_bullet_sprites)
     CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
     const BULLET_SHOOTER shooter = M_Shooter(7, 0.0f, 1.0f);
     CHECK(M_Fire(&shooter)->sprites.hitbox_size.x == 11.0f);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     Bullet_Remove();
     CHECK(Anm_GetScript(512) == nullptr);
     CHECK(!Result_Log(Bullet_Register(), LOG_LEVEL_DEBUG));

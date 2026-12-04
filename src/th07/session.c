@@ -125,10 +125,10 @@ void Session_UpdateShotIndex(void)
         (uint8_t)(m_Session.run.character * 2 + m_Session.run.shot_type);
 }
 
-void Session_StartStage(const bool next_stage)
+void Session_StartStage(void)
 {
     SESSION *const s = &m_Session;
-    if (next_stage) {
+    if (s->run.stage_cleared) {
         s->score.shown = s->score.value;
         s->score.step = 0;
     }
@@ -463,6 +463,11 @@ void Session_SetReplay(const bool in_replay)
 void Session_SetDemo(const bool in_demo)
 {
     m_Session.run.in_demo = in_demo;
+}
+
+void Session_SetStageCleared(const bool cleared)
+{
+    m_Session.run.stage_cleared = cleared;
 }
 
 void Session_MarkCleared(void)

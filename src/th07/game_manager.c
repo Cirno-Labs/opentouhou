@@ -137,12 +137,12 @@ static RESULT M_Added(void *const arg)
     Session_UpdateShotIndex();
     PlayTime_Restart();
     GameTime_Resume();
-    if (!gm->mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         MUST(M_NewGame(gm));
     } else {
         MUST(Player_Register(), "player");
     }
-    Session_StartStage(gm->mode.next_stage);
+    Session_StartStage();
     gm->mode.paused = 0;
     if (!g_Session->run.in_replay) {
         uint8_t *const no_continues =
@@ -191,7 +191,7 @@ static RESULT M_Added(void *const arg)
     }
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;
-    if (!gm->mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         Saves_ResetFrames();
     }
     Session_OpenStage();

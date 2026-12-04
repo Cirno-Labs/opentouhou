@@ -1,5 +1,5 @@
 // Implements th06/game_manager.h without the gameplay: counts registers
-// and removes in fake_GameManager, with mode.next_stage at each, and
+// and removes in fake_GameManager, with run.stage_cleared at each, and
 // reads the records as the real one does.
 #include "th06/game_manager.h"
 
@@ -40,7 +40,7 @@ bool GameManager_IsAnyExtraUnlocked(void)
 RESULT GameManager_Register(void)
 {
     fake_GameManager.register_count++;
-    fake_GameManager.register_next_stage = g_GameManager.mode.next_stage;
+    fake_GameManager.register_next_stage = g_Session->run.stage_cleared;
     return fake_GameManager.on_register != nullptr
         ? fake_GameManager.on_register()
         : OK;
@@ -49,5 +49,5 @@ RESULT GameManager_Register(void)
 void GameManager_Remove(void)
 {
     fake_GameManager.remove_count++;
-    fake_GameManager.remove_next_stage = g_GameManager.mode.next_stage;
+    fake_GameManager.remove_next_stage = g_Session->run.stage_cleared;
 }

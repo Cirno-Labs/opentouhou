@@ -290,7 +290,7 @@ static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
     Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     m_ScriptCount = 0;
     MUST(Gui_Register());
     return Gui_RegisterDraw();
@@ -330,7 +330,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
@@ -391,7 +391,7 @@ TEST(the_next_stage_keeps_the_interface)
     M_Op(M_Script(), 0, 0);
     M_Setup("next_stage");
     Gui_ShowBonusPopup(1234);
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Gui_Remove();
     Gui_RemoveDraw();
     CHECK(Anm_GetScript(0x613) != nullptr);
@@ -865,7 +865,7 @@ TEST(the_loading_screen_shows_once_it_stops)
     M_Run(5);
     CHECK(Gui_IsLoadingShown());
     // The next stage interrupts the loading screen.
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Gui_Remove();
     Gui_RemoveDraw();
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -1359,7 +1359,7 @@ static void M_SetupTextImages(
     fake_Stage.state.data.song_names[0] = song;
     fake_Stage.state.data.song_names[1] = song;
     Scene_Request(SCENE_GAMEPLAY);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
 }
@@ -1900,7 +1900,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));

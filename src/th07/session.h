@@ -93,6 +93,7 @@ typedef struct {
         bool in_practice;
         bool in_demo;
         bool in_replay;
+        bool stage_cleared; // play reaches the stage by clearing the one before
         bool game_cleared;
     } run;
 
@@ -144,9 +145,10 @@ void Session_SetUpCherry(void);
 // Sets shot_index from the character and the shot type.
 void Session_UpdateShotIndex(void);
 
-// Starts the next stage: with next_stage, shows the whole score; zeroes
-// the sub rank, the stage's point items and graze; advances the stage.
-void Session_StartStage(bool next_stage);
+// Starts the next stage: when the one before was cleared, shows the
+// whole score; zeroes the sub rank, the stage's point items and graze;
+// advances the stage.
+void Session_StartStage(void);
 
 // Zeroes the score value, which counts back up to the shown score, and
 // clears game_cleared.
@@ -254,4 +256,8 @@ void Session_SetScoreDisabled(bool disabled);
 void Session_SetPractice(bool in_practice);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+
+// Records whether play reaches the stage that ends or begins by clearing
+// the one before.
+void Session_SetStageCleared(bool cleared);
 void Session_MarkCleared(void);

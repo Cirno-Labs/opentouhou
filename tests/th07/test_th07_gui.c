@@ -654,7 +654,7 @@ TEST(the_bonus_popups_show_for_their_frames)
 static void M_GoToNextStage(const char *const case_name, const SCENE scene)
 {
     M_SetUp(case_name, 1);
-    g_GameManager.mode.next_stage = scene == SCENE_NEXT_STAGE;
+    Session_SetStageCleared(scene == SCENE_NEXT_STAGE);
     Gui_Remove();
     Session_SetStage(2);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -733,7 +733,7 @@ TEST(the_three_keep_scenes_keep_the_interface)
         }
         CHECK(moved);
         Gui_StartMsg(0);
-        g_GameManager.mode.next_stage = scenes[i] == SCENE_NEXT_STAGE;
+        Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) != nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) != nullptr);
@@ -762,7 +762,7 @@ TEST(other_scenes_release_the_interface)
     for (size_t i = 0; i < sizeof(scenes) / sizeof(scenes[0]); i++) {
         M_SetUp("release_scenes", 1);
         Gui_StartMsg(0);
-        g_GameManager.mode.next_stage = scenes[i] == SCENE_NEXT_STAGE;
+        Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) == nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) == nullptr);

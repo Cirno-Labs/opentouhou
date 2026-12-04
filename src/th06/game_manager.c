@@ -89,10 +89,10 @@ static void M_NewGame(void)
 static RESULT M_Added(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (!gm->mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         M_NewGame();
     }
-    Session_StartStage(gm->mode.next_stage);
+    Session_StartStage();
     gm->mode.paused = 0;
     if (!g_Session->run.in_replay) {
         CLEAR_RECORD *const clear =
@@ -135,7 +135,7 @@ static RESULT M_Added(void *const arg)
     }
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;
-    if (!gm->mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         Saves_ResetFrames();
     }
     GameTime_Freeze(false);

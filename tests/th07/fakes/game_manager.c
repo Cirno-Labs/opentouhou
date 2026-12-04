@@ -1,5 +1,5 @@
 // Implements th07/game_manager.h without the gameplay: counts registers
-// and removes in fake_GameManager, with mode.next_stage and mode.retry at
+// and removes in fake_GameManager, with run.stage_cleared and mode.retry at
 // each, and answers the unlock queries from it.
 #include "th07/game_manager.h"
 
@@ -48,7 +48,7 @@ bool GameManager_IsAnyPhantasmUnlocked(void)
 RESULT GameManager_Register(void)
 {
     fake_GameManager.register_count++;
-    fake_GameManager.register_next_stage = g_GameManager.mode.next_stage;
+    fake_GameManager.register_next_stage = g_Session->run.stage_cleared;
     fake_GameManager.register_retry = g_GameManager.mode.retry;
     return fake_GameManager.on_register != nullptr
         ? fake_GameManager.on_register()
@@ -58,7 +58,7 @@ RESULT GameManager_Register(void)
 void GameManager_Remove(void)
 {
     fake_GameManager.remove_count++;
-    fake_GameManager.remove_next_stage = g_GameManager.mode.next_stage;
+    fake_GameManager.remove_next_stage = g_Session->run.stage_cleared;
 }
 
 void GameManager_AddCherry(const int32_t amount)

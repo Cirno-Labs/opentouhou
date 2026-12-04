@@ -2,7 +2,6 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
@@ -741,7 +740,7 @@ static void M_SetHitbox(BULLET_SPRITES *const type, const int32_t script)
 
 static RESULT M_Added(void *const arg)
 {
-    if (!g_GameManager.mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         MUST(Anm_Load(M_ANM_SLOT, "data/etama3.anm", M_FIRST_SPRITE));
         MUST(Anm_Load(M_ANM_SLOT_EX, "data/etama4.anm", M_FIRST_SPRITE_EX));
     }
@@ -765,7 +764,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    if (!g_GameManager.mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         Anm_Free(M_ANM_SLOT);
         Anm_Free(M_ANM_SLOT_EX);
     }

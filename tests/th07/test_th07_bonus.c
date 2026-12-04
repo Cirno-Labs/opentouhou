@@ -239,7 +239,7 @@ TEST(the_total_shows_from_the_last_stage_until_the_next_is_added)
 {
     M_SetUp();
     M_Push();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     SESSION session = *g_Session;
     session.player.point_items = 0;
     Session_Restore(&session);
@@ -247,7 +247,7 @@ TEST(the_total_shows_from_the_last_stage_until_the_next_is_added)
     CHECK_EQ_INT(M_Total(), 985003);
     g_SceneBonus.update();
     CHECK_EQ_INT(M_Total(), 385003);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     CHECK(Result_Log(g_SceneBonus.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Total(), 0);
     M_TearDown();

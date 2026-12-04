@@ -143,7 +143,7 @@ TEST(the_push_calc_shows_the_last_total_only_in_the_next_stage)
     g_SceneBonus.draw();
     CHECK_EQ_STR(m_LastText, "Total     =        0");
     M_Bonus();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     CHECK(Result_Log(g_SceneBonus.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     g_SceneBonus.draw();
     CHECK_EQ_STR(m_LastText, "Total     =     1000");
