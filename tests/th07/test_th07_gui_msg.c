@@ -747,21 +747,18 @@ static void M_SetUpStageClear(const char *const case_name, const int32_t stage)
     GuiSetup_StartMsg(0);
 }
 
-TEST(the_stage_clear_starts_the_loading_screen)
+TEST(the_stage_clear_pushes_the_bonus_and_starts_the_loading_screen)
 {
     M_SetUpStageClear("stage_clear", 5);
     GuiSetup_Run(1);
-    CHECK(g_Gui->stage_clear.state == GUI_STAGE_CLEAR_PENDING);
-    CHECK_EQ_INT(g_Gui->stage_clear.point_items, 120);
-    CHECK_EQ_INT(g_Gui->stage_clear.graze, 300);
-    CHECK_EQ_INT(g_Gui->stage_clear.cherry, 70000);
+    CHECK_EQ_INT(fake_Scene.push_count, 1);
+    CHECK_EQ_INT(fake_Scene.last_push, SCENE_BONUS);
     CHECK(g_Gui->loading.icon.script == Anm_GetScript(0x61e));
     CHECK(g_Gui->loading.snapshot.script == Anm_GetScript(0x725));
     // The snapshot's copy is pending, so another request is refused.
     CHECK(!Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     CHECK_EQ_INT(g_GameManager.player.extends, 2);
     GuiSetup_Run(1);
-    CHECK(g_Gui->stage_clear.state == GUI_STAGE_CLEAR_SHOWN);
     CHECK(Gui_IsLoadingShown());
     GuiSetup_TearDown();
 }

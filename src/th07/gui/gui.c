@@ -27,7 +27,6 @@
 #include "core/gfx.h"
 #include "core/io/reader.h"
 #include "core/json.h"
-#include "core/math/x87.h"
 #include "core/vfs.h"
 #include "shell/game.h"
 #include "stg/chain.h"
@@ -109,11 +108,6 @@ static const uint32_t m_TextColors[GUI_MSG_SIDE_COUNT] = {
 static GUI_MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
-static int32_t M_Wrap(const int64_t value)
-{
-    return (int32_t)(uint32_t)(uint64_t)value;
-}
-
 static bool M_KeepsInterface(void)
 {
     return g_GameManager.mode.next_stage;
@@ -186,65 +180,6 @@ static void M_UpdatePopup(
     Timer_TickAt(&popup->timer, GameTime_Step());
 }
 
-bool Gui_StageClearCountsLivesAndBombs(void)
-{
-    const GAME_MANAGER *const gm = &g_GameManager;
-    return gm->run.stage >= STAGE_EXTRA
-        || (gm->run.stage == STAGE_6 && !gm->mode.in_practice
-            && (!gm->mode.in_replay || Replay_HasStage(5)));
-}
-
-static void M_AddStageClearBonus(void)
-{
-    const GAME_MANAGER *const gm = &g_GameManager;
-    int32_t bonus = 0;
-    bonus += gm->run.stage * 100000;
-    bonus += m_Gui.stage_clear.graze * 50;
-    bonus += m_Gui.stage_clear.point_items * 5000;
-    bonus += m_Gui.stage_clear.cherry;
-    if (Gui_StageClearCountsLivesAndBombs()) {
-        bonus += X87_Ftol(gm->player.lives) * 2000000;
-        bonus += X87_Ftol(gm->player.bombs) * 400000;
-    }
-    switch (gm->run.difficulty) {
-    case 0:
-        bonus /= 2;
-        break;
-    case 2:
-        bonus = M_Wrap((int64_t)bonus * 12) / 10;
-        break;
-    case 3:
-        bonus = M_Wrap((int64_t)bonus * 15) / 10;
-        break;
-    case 4:
-    case 5:
-        bonus = M_Wrap((int64_t)bonus * 2);
-        break;
-    default:
-        break;
-    }
-    // The penalty for starting with more lives applies on every
-    // difficulty and in practice, though the stage clear text shows it
-    // only below Extra and outside practice.
-    switch (gm->run.start_lives) {
-    case 3:
-        bonus = M_Wrap((int64_t)bonus * 5) / 10;
-        break;
-    case 4:
-        bonus = M_Wrap((int64_t)bonus * 2) / 10;
-        break;
-    default:
-        break;
-    }
-    m_Gui.stage_clear.total = bonus;
-    // The original adds the bonus in ten calls, each dropping its last
-    // digit.
-    for (int32_t i = 0; i < 10; i++) {
-        GameManager_AddScore(bonus);
-    }
-    m_Gui.stage_clear.state = GUI_STAGE_CLEAR_SHOWN;
-}
-
 static void M_UpdateInterface(void)
 {
     Gui_StepHud();
@@ -270,9 +205,6 @@ static void M_UpdateInterface(void)
     M_UpdatePopup(&m_Gui.popups.bonus, M_BONUS_POPUP_FRAMES, true);
     M_UpdatePopup(&m_Gui.popups.notice, M_NOTICE_POPUP_FRAMES, true);
     M_UpdatePopup(&m_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
-    if (m_Gui.stage_clear.state == GUI_STAGE_CLEAR_PENDING) {
-        M_AddStageClearBonus();
-    }
 }
 
 static void M_NextScene(void)
@@ -392,10 +324,7 @@ static void M_ShowSongTitle(const int32_t song)
 static void M_ClearStage(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    m_Gui.stage_clear.point_items = gm->player.point_items;
-    m_Gui.stage_clear.cherry = gm->cherry.max - gm->cherry.offset;
-    m_Gui.stage_clear.graze = gm->player.graze;
-    m_Gui.stage_clear.state = GUI_STAGE_CLEAR_PENDING;
+    Scene_Push(SCENE_BONUS);
     if (gm->run.stage < STAGE_6) {
         Anm_StartScript(&m_Gui.loading.icon, M_LOADING_SCRIPT);
         Anm_StartScript(&m_Gui.loading.snapshot, M_SNAPSHOT_SCRIPT);
@@ -656,7 +585,6 @@ static void M_StartBanners(void)
     gui->banners.spell_name.font_width = M_NAME_FONT_SIZE;
     gui->banners.spell_name.font_height = M_NAME_FONT_SIZE;
     gui->msg.script = GUI_MSG_NONE;
-    gui->stage_clear.state = GUI_STAGE_CLEAR_NONE;
     gui->popups.bonus.shown = false;
     gui->popups.notice.shown = false;
     gui->popups.spell_bonus.shown = false;

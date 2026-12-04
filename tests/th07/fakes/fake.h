@@ -233,6 +233,7 @@ typedef struct {
     int32_t request_count;
     SCENE last_request;
     int32_t push_count;
+    SCENE last_push;
     int32_t pop_count;
 } FAKE_SCENE;
 

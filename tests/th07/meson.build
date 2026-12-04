@@ -168,6 +168,11 @@ th07_tests = {
       'sources': th07_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th07/scenes/bonus': {
+      'part': 'th07_bonus',
+      'sources': th07_data + ['fakes/replay.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th07/scenes/game_over': {
       'part': 'th07_game_over',
       'sources': th07_data + [

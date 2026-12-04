@@ -212,15 +212,13 @@ static void M_SetUp(const char *const case_name, const int32_t stage)
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
 }
 
-// Runs the stage clear dialogue: one frame clears the stage and the next
-// adds its bonus.
+// Runs the stage clear dialogue, which pushes the bonus, and a frame after.
 static void M_RunStageClear(void)
 {
     GuiSetup_StartMsg(M_STAGE_CLEAR_MSG);
     GuiSetup_Run(1);
-    CHECK(g_Gui->stage_clear.state == GUI_STAGE_CLEAR_PENDING);
+    CHECK_EQ_INT(fake_Scene.last_push, SCENE_BONUS);
     GuiSetup_Run(1);
-    CHECK(g_Gui->stage_clear.state == GUI_STAGE_CLEAR_SHOWN);
 }
 
 static void M_TearDown(void)
@@ -651,141 +649,6 @@ TEST(the_bonus_popups_show_for_their_frames)
     M_TearDown();
 }
 
-// Clears stage on difficulty with start_lives and returns the total, in
-// tens. Stage 3 gives 985003 on Normal before the penalty.
-static int32_t M_ClearStage(
-    const char *const case_name, const int32_t stage, const int32_t difficulty,
-    const uint8_t start_lives)
-{
-    M_SetUp(case_name, stage);
-    g_GameManager.run.difficulty = difficulty;
-    g_GameManager.run.start_lives = start_lives;
-    g_GameManager.player.lives = 2.0f;
-    g_GameManager.player.bombs = 3.0f;
-    g_GameManager.player.graze = 300;
-    g_GameManager.player.point_items = 120;
-    g_GameManager.cherry.max = g_GameManager.cherry.offset + 70003;
-    M_RunStageClear();
-    return g_Gui->stage_clear.total;
-}
-
-TEST(the_stage_clear_bonus_scales_by_difficulty)
-{
-    static const int32_t totals[] = {
-        492501, 985003, 1182003, 1477504, 1970006, 1970006,
-    };
-    for (int32_t i = 0; i < 6; i++) {
-        CHECK_EQ_INT(M_ClearStage("clear_difficulty", 3, i, 2), totals[i]);
-        M_TearDown();
-    }
-}
-
-TEST(the_stage_clear_bonus_adds_ten_times_a_tenth)
-{
-    CHECK_EQ_INT(M_ClearStage("clear_score", 3, 1, 2), 985003);
-    CHECK_EQ_INT(g_GameManager.score.value, 985000);
-    // Only one update adds it.
-    GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GameManager.score.value, 985000);
-    M_TearDown();
-}
-
-TEST(the_stage_clear_bonus_wraps_as_32_bits)
-{
-    M_SetUp("clear_wrap", 1);
-    g_GameManager.run.difficulty = 3;
-    g_GameManager.player.graze = 3000000;
-    M_RunStageClear();
-    // 150100000 * 15 wraps to -2043467296.
-    CHECK_EQ_INT(g_Gui->stage_clear.total, -204346729);
-    M_TearDown();
-}
-
-TEST(the_start_lives_penalty_applies_on_every_difficulty)
-{
-    CHECK_EQ_INT(M_ClearStage("penalty", 3, 1, 3), 492501);
-    M_TearDown();
-    CHECK_EQ_INT(M_ClearStage("penalty", 3, 1, 4), 197000);
-    M_TearDown();
-    CHECK_EQ_INT(M_ClearStage("penalty", 3, 4, 3), 985003);
-    M_TearDown();
-    M_Open("penalty_practice", 3);
-    g_GameManager.mode.in_practice = true;
-    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
-    g_GameManager.run.start_lives = 4;
-    g_GameManager.cherry.max = g_GameManager.cherry.offset + 1000;
-    M_RunStageClear();
-    CHECK_EQ_INT(g_Gui->stage_clear.total, (300000 + 1000) * 2 / 10);
-    M_TearDown();
-}
-
-TEST(the_penalty_text_shows_below_extra_outside_practice)
-{
-    static const struct {
-        int32_t difficulty;
-        uint8_t start_lives;
-        bool practice;
-        const char *text;
-    } cases[] = {
-        { 0, 3, false, "Player Penalty*0.5" },
-        { 3, 4, false, "Player Penalty*0.2" },
-        { 1, 2, false, nullptr },
-        { 4, 3, false, nullptr },
-        { 1, 3, true, nullptr },
-    };
-    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
-        M_ClearStage(
-            "penalty_text", 3, cases[i].difficulty, cases[i].start_lives);
-        g_GameManager.mode.in_practice = cases[i].practice;
-        M_Draw();
-        CHECK(M_FindString("Stage Clear") != nullptr);
-        const bool penalty = M_FindString("Player Penalty*0.5") != nullptr
-            || M_FindString("Player Penalty*0.2") != nullptr;
-        CHECK(penalty == (cases[i].text != nullptr));
-        if (cases[i].text != nullptr) {
-            CHECK(M_FindString(cases[i].text) != nullptr);
-        }
-        M_TearDown();
-    }
-}
-
-TEST(the_last_stages_count_the_lives_and_the_bombs)
-{
-    static const struct {
-        int32_t stage;
-        bool practice;
-        bool replay;
-        int32_t replay_stage;
-        bool counts;
-    } cases[] = {
-        { 5, false, false, 0, false }, { 6, false, false, 0, true },
-        { 6, true, false, 0, false },  { 6, false, true, 0, false },
-        { 6, false, true, 5, true },   { 6, false, true, 6, false },
-        { 7, true, false, 0, true },   { 8, false, true, 0, true },
-    };
-    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
-        M_Open("lives_and_bombs", cases[i].stage);
-        CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
-        g_GameManager.mode.in_practice = cases[i].practice;
-        g_GameManager.mode.in_replay = cases[i].replay;
-        fake_Replay.has_stage[cases[i].replay_stage] = true;
-        CHECK(Gui_StageClearCountsLivesAndBombs() == cases[i].counts);
-        g_GameManager.player.lives = 2.0f;
-        g_GameManager.player.bombs = 3.0f;
-        M_RunStageClear();
-        const int32_t clear = cases[i].stage * 100000;
-        CHECK_EQ_INT(
-            g_Gui->stage_clear.total,
-            cases[i].counts ? clear + 4000000 + 1200000 : clear);
-        M_Draw();
-        CHECK(
-            (M_FindString("Player = 40000000") != nullptr) == cases[i].counts);
-        CHECK(
-            (M_FindString("Bomb   = 12000000") != nullptr) == cases[i].counts);
-        M_TearDown();
-    }
-}
-
 // Registers stage 1, then stage 2 in the scene that keeps the interface.
 static void M_GoToNextStage(const char *const case_name, const SCENE scene)
 {
@@ -838,13 +701,10 @@ TEST(the_tiles_run_until_their_scripts_end)
 TEST(a_gameplay_register_resets_the_interface)
 {
     M_SetUp("register_resets", 1);
-    M_RunStageClear();
-    CHECK(g_Gui->stage_clear.total != 0);
     Gui_ShowFullPowerPopup();
     CHECK(g_Gui->popups.notice.shown);
     Gui_Remove();
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(g_Gui->stage_clear.total, 0);
     CHECK(!g_Gui->popups.notice.shown);
     for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
         CHECK(
@@ -862,8 +722,6 @@ TEST(the_three_keep_scenes_keep_the_interface)
     for (size_t i = 0; i < sizeof(scenes) / sizeof(scenes[0]); i++) {
         M_SetUp("keep_scenes", 1);
         M_RunStageClear();
-        const int32_t total = g_Gui->stage_clear.total;
-        CHECK(total != 0);
         // The draw places the frame sprites of the interface.
         M_Draw();
         VEC3 placed[GUI_SPRITE_COUNT];
@@ -883,7 +741,6 @@ TEST(the_three_keep_scenes_keep_the_interface)
         CHECK_EQ_INT(g_Gui->msg.script, 0);
         g_GameManager.run.stage = 2;
         CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
-        CHECK_EQ_INT(g_Gui->stage_clear.total, total);
         for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
             CHECK(g_GuiDraw->sprites[j].pos.x == placed[j].x);
             CHECK(g_GuiDraw->sprites[j].pos.y == placed[j].y);
@@ -927,10 +784,9 @@ TEST(the_draw_ignores_the_shake)
     M_TearDown();
 }
 
-TEST(the_draw_runs_from_the_stage_clear_to_the_popups)
+TEST(the_draw_runs_from_the_score_to_the_popups)
 {
     M_SetUp("draw_order", 1);
-    M_RunStageClear();
     Gui_ShowBonusPopup(500000);
     // Holding skip for a frame opens the box at once.
     Gui_StartMsg(0);
@@ -940,11 +796,9 @@ TEST(the_draw_runs_from_the_stage_clear_to_the_popups)
     CHECK(g_Gui->msg.timer.current == GUI_BOX_OPEN_FRAMES);
     g_GameManager.score.shown = 123456;
     M_Draw();
-    const int32_t clear = M_StringIndex("Stage Clear");
     const int32_t score = M_StringIndex("00123456");
     const int32_t bonus = M_StringIndex("BONUS   500000");
-    CHECK(clear >= 0);
-    CHECK(score > clear);
+    CHECK(score >= 0);
     CHECK(bonus > score);
     // The dialogue box comes before the frame of the interface, whose
     // first sprite is centered on the top left.
@@ -1053,48 +907,6 @@ TEST(base_tsa_aligns_the_translated_spell_bonus_label)
     const ASCII_STRING *const bonus = M_FindString("+12345");
     CHECK(bonus != nullptr);
     CHECK(bonus->pos.x == 128.0f);
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
-    M_TearDown();
-}
-
-TEST(base_tsa_aligns_the_translated_stage_clear_table)
-{
-    M_SetUp("translated_stage_clear", 2);
-    // (200000 + 60377) * 12 / 10 is 312452, the 3124520 of the total row.
-    g_GameManager.run.difficulty = 2;
-    g_GameManager.cherry.max = g_GameManager.cherry.offset + 60377;
-    M_RunStageClear();
-    CHECK_EQ_INT(g_Gui->stage_clear.total, 312452);
-    M_Draw();
-    CHECK(M_FindString("Stage Clear")->pos.x == 144.0f);
-    char *const patches = TestDir_Prepare("translated_stage_clear_patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th07/stringlocs.js",
-        "{\"Rx98518\":\"title\",\"Rx984fc\":\"clear\",\"Rx98474\":\"rank\","
-        "\"Rx98400\":\"total\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"title\":\"Complete\",\"clear\":\"Stage = %8d\",\"rank\":\"Hard "
-        "x1.2\",\"total\":\"Sum = %8d0\"}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(
-        IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
-    Translation_Init(stack, &g_TranslationGame);
-    M_Draw();
-    const ASCII_STRING *const title = M_FindString("Complete");
-    const ASCII_STRING *const clear = M_FindString("Stage =  2000000");
-    const ASCII_STRING *const rank = M_FindString("Hard x1.2");
-    const ASCII_STRING *const total = M_FindString("Sum =   3124520");
-    CHECK(
-        title != nullptr && clear != nullptr && rank != nullptr
-        && total != nullptr);
-    CHECK(title->pos.x == 112.0f);
-    CHECK(clear->pos.x == title->pos.x && clear->pos.y == 160.0f);
-    CHECK(rank->pos.x == title->pos.x && rank->pos.y == 240.0f);
-    CHECK(total->pos.x == title->pos.x && total->pos.y == 256.0f);
     Translation_Shutdown();
     Patch_CloseStack(stack);
     Mem_Free(patches);
