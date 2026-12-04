@@ -6,7 +6,7 @@
 #include "th02/assets/fonts.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
-#include "th02/screens/menu.h"
+#include "th02/menu.h"
 #include "th02/screens/title.h"
 #include "th02/session.h"
 #include "th02/settings.h"
