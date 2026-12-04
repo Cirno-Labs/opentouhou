@@ -39,35 +39,37 @@ typedef struct {
 // Holds base_tsa's scripts for the nameplate's name and title text
 // images, as its textimage_init breakpoint names them. The float
 // arguments are IEEE 754 bit patterns.
+// clang-format off
 static ANM_INSTR m_BossTitleScript[] = {
     { .opcode = 3, .args = { { .i = 2 } } },
-    { .opcode = 6,
-      .args = { { .f = 224.0f }, { .f = 352.0f }, { .f = 0.0f } } },
+    { .opcode = 6, .args = { { .f = 224.0f }, { .f = 352.0f }, { .f = 0.0f } } },
     { .opcode = 8, .args = { { .i = 0 } } },
     { .opcode = 15, .args = { { .i = 240 }, { .i = 60 } } },
     { .opcode = 15, .time = 360, .args = { { .i = 0 }, { .i = 60 } } },
     { .opcode = 1, .time = 420 },
 };
+// clang-format on
 
+// clang-format off
 static ANM_INSTR m_BossNameScript[] = {
     { .opcode = 3, .args = { { .i = 3 } } },
-    { .opcode = 6,
-      .args = { { .f = 224.0f }, { .f = 352.0f }, { .f = 0.0f } } },
+    { .opcode = 6, .args = { { .f = 224.0f }, { .f = 352.0f }, { .f = 0.0f } } },
     { .opcode = 8, .args = { { .i = 0 } } },
     { .opcode = 15, .args = { { .i = 240 }, { .i = 60 } } },
     { .opcode = 15, .time = 360, .args = { { .i = 0 }, { .i = 60 } } },
     { .opcode = 1, .time = 420 },
 };
+// clang-format on
 
 // Reproduces base_tsa's text image setup for th07: the two pre-drawn
 // nameplate images (the speaker's name and their title), their texture
 // slots and their scripts. Each is a strip of one row per stage.
+// clang-format off
 static const M_IMAGE m_Images[] = {
-    { "ti_bosstitle.png", M_BOSS_TITLE, 50, 384, 64, m_BossTitleScript,
-      ARRAY_SIZE(m_BossTitleScript) },
-    { "ti_bossname.png", M_BOSS_NAME, 51, 384, 64, m_BossNameScript,
-      ARRAY_SIZE(m_BossNameScript) },
+    { "ti_bosstitle.png", M_BOSS_TITLE, 50, 384, 64, m_BossTitleScript, ARRAY_SIZE(m_BossTitleScript) },
+    { "ti_bossname.png", M_BOSS_NAME, 51, 384, 64, m_BossNameScript, ARRAY_SIZE(m_BossNameScript) },
 };
+// clang-format on
 
 static M_SLOT m_Slots[] = {
     { .sprite = M_BOSS_TITLE },
