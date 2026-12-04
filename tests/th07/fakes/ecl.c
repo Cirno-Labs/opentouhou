@@ -23,6 +23,7 @@ void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
 ECL_RUN Ecl_RunEnemy(ENEMY *const enemy)
 {
     fake_Ecl.run_count++;
-    return fake_Ecl.on_run != nullptr ? fake_Ecl.on_run(enemy)
-                                      : ECL_RUN_CONTINUE;
+    return fake_Ecl.on_run != nullptr //
+        ? fake_Ecl.on_run(enemy)
+        : ECL_RUN_CONTINUE;
 }

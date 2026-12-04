@@ -25,6 +25,7 @@ int32_t Ecl_GetTimelineCount(void)
 const ECL_TIMELINE_ENTRY *Ecl_GetTimeline(const int32_t index)
 {
     static const ECL_TIMELINE_ENTRY end = { .time = -1 };
-    return index < fake_EclFile.timeline_count ? fake_EclFile.timelines[index]
-                                               : &end;
+    return index < fake_EclFile.timeline_count //
+        ? fake_EclFile.timelines[index]
+        : &end;
 }

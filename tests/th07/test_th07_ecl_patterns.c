@@ -285,8 +285,9 @@ static bool M_ScreenIs(
     if (call->kind != kind || call->duration != duration) {
         return false;
     }
-    return kind == FAKE_SHAKE ? call->from == a && call->to == (int32_t)b
-                              : call->count == a && call->color == b;
+    return kind == FAKE_SHAKE //
+        ? call->from == a && call->to == (int32_t)b
+        : call->count == a && call->color == b;
 }
 
 static VEC3 M_Polar(const float angle, const float speed)

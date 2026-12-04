@@ -659,8 +659,9 @@ static bool M_UpdateLaser(LASER *const laser)
             M_FadeLaser(laser);
         } else {
             const int32_t grow_frames =
-                laser->start_frames > M_LASER_GROW_FRAMES ? M_LASER_GROW_FRAMES
-                                                          : laser->start_frames;
+                laser->start_frames > M_LASER_GROW_FRAMES //
+                ? M_LASER_GROW_FRAMES
+                : laser->start_frames;
             const float width =
                 laser->start_frames - grow_frames < laser->timer.current
                 ? Timer_AsFloat(&laser->timer) * laser->width
@@ -1152,8 +1153,9 @@ int32_t Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
         Item_Spawn(bullet->pos, m_Bullets.clear_item, ITEM_HOMING);
         Ascii_AddPopup(
             bullet->pos, score,
-            score >= max_bonus ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
-                               : COLOR_WHITE);
+            score >= max_bonus //
+                ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
+                : COLOR_WHITE);
         total += score;
         score += M_BONUS_STEP;
         if (score > max_bonus) {

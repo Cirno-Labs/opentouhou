@@ -611,15 +611,17 @@ static bool M_IsVar(const ANM_INSTR *const instr, const int32_t n)
 static int32_t M_Int(
     const ANM_VM *const vm, const ANM_INSTR *const instr, const int32_t n)
 {
-    return M_IsVar(instr, n) ? M_IntValue(vm, instr->args[n].i)
-                             : instr->args[n].i;
+    return M_IsVar(instr, n) //
+        ? M_IntValue(vm, instr->args[n].i)
+        : instr->args[n].i;
 }
 
 static float M_Float(
     const ANM_VM *const vm, const ANM_INSTR *const instr, const int32_t n)
 {
-    return M_IsVar(instr, n) ? M_FloatValue(vm, instr->args[n].f)
-                             : instr->args[n].f;
+    return M_IsVar(instr, n) //
+        ? M_FloatValue(vm, instr->args[n].f)
+        : instr->args[n].f;
 }
 
 // Without a variable, writes go to the argument in the script, which every
@@ -898,9 +900,9 @@ static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
     case M_OP_MOVE:
     case M_OP_MOVE_OUT:
     case M_OP_MOVE_OUT4: {
-        const ANM_EASE ease = instr->opcode == M_OP_MOVE ? ANM_EASE_LINEAR
-            : instr->opcode == M_OP_MOVE_OUT             ? ANM_EASE_OUT2
-                                                         : ANM_EASE_OUT4;
+        const ANM_EASE ease = instr->opcode == M_OP_MOVE //
+            ? ANM_EASE_LINEAR
+            : instr->opcode == M_OP_MOVE_OUT ? ANM_EASE_OUT2 : ANM_EASE_OUT4;
         M_StartMove(vm, instr, 0);
         M_StartInterp(vm, ANM_INTERP_POS, M_Int(vm, instr, 3), ease);
         break;

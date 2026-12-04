@@ -803,8 +803,9 @@ static void M_DrawReplays(const M_MENU *const menu)
                 M_SetRowColor(chosen, COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
             } else {
                 Ascii_SetColor(
-                    chosen ? COLOR_ARGB(0x60, 0xff, 0xff, 0xff)
-                           : COLOR_ARGB(0x60, 0x80, 0x80, 0x80));
+                    chosen //
+                        ? COLOR_ARGB(0x60, 0xff, 0xff, 0xff)
+                        : COLOR_ARGB(0x60, 0x80, 0x80, 0x80));
             }
             const char *const name =
                 i < 6 || summary->difficulty <= DIFFICULTY_EXTRA

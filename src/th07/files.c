@@ -211,8 +211,9 @@ JSON_VALUE *Files_LoadDiff(
         return diff;
     }
     const char *const name = M_Fallback(path);
-    return name == nullptr ? nullptr
-                           : Patch_LoadDiff(m_Patches, name, allocator);
+    return name == nullptr //
+        ? nullptr
+        : Patch_LoadDiff(m_Patches, name, allocator);
 }
 
 bool Files_IsPatched(const char *const path)

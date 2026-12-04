@@ -299,8 +299,9 @@ static void M_NextScene(void)
         }
         gm->mode.game_cleared = true;
         Scene_Request(
-            gm->run.difficulty >= DIFFICULTY_EXTRA ? SCENE_SCORE_ENTRY
-                                                   : SCENE_ENDING);
+            gm->run.difficulty >= DIFFICULTY_EXTRA //
+                ? SCENE_SCORE_ENTRY
+                : SCENE_ENDING);
     } else {
         // Only a Phantasm replay is saved again, as in the original.
         if (gm->run.stage == STAGE_PHANTASM) {
@@ -315,12 +316,11 @@ static void M_NextScene(void)
 static void M_ShowPortrait(const MSG_INSTR *const instr)
 {
     ANM_VM *const portrait = &m_Gui.msg.portraits[instr->who];
+    const bool boss = instr->who != 0;
     if (instr->opcode == GUI_MSG_OP_PORTRAIT_SCRIPT) {
         Anm_StartScript(
             portrait,
-            instr->index
-                + (instr->who != 0 ? M_BOSS_PORTRAIT_SCRIPT
-                                   : M_PLAYER_PORTRAIT));
+            instr->index + (boss ? M_BOSS_PORTRAIT_SCRIPT : M_PLAYER_PORTRAIT));
         ASSERT(portrait->sprite_data != nullptr);
         portrait->pos_offset.x =
             portrait->sprite_data->width > 128.0f ? -112.0f : 0.0f;
@@ -328,8 +328,7 @@ static void M_ShowPortrait(const MSG_INSTR *const instr)
     }
     Anm_SetSprite(
         portrait,
-        instr->index
-            + (instr->who != 0 ? M_BOSS_PORTRAIT_SPRITE : M_PLAYER_PORTRAIT));
+        instr->index + (boss ? M_BOSS_PORTRAIT_SPRITE : M_PLAYER_PORTRAIT));
     ASSERT(portrait->sprite_data != nullptr);
     if (portrait->sprite_data->width > 256.0f) {
         portrait->pos_offset.x = -208.0f;
@@ -383,8 +382,9 @@ static void M_ShowSongTitle(const int32_t song)
     ANM_VM *const title = &m_Gui.banners.titles[0];
     Anm_StartScript(
         title,
-        g_GameManager.run.stage != STAGE_6 ? M_SONG_TITLE_SCRIPT
-                                           : M_STAGE_6_SONG_TITLE_SCRIPT);
+        g_GameManager.run.stage != STAGE_6 //
+            ? M_SONG_TITLE_SCRIPT
+            : M_STAGE_6_SONG_TITLE_SCRIPT);
     Anm_SetSprite(title, song + M_SONG_TITLE_SPRITE);
     M_PlaySong(song);
 }

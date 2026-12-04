@@ -1565,8 +1565,9 @@ TEST(the_beams_draw_along_their_angles_turned_a_quarter)
         g_Player.pos.x = 100.0f;
         M_Draw();
         const int32_t i = 2;
-        const ANM_VM *const vm = focused != 0 ? &g_Player.bomb.parts[0].vms[i]
-                                              : &g_Player.bomb.parts[i].vms[0];
+        const ANM_VM *const vm = focused != 0 //
+            ? &g_Player.bomb.parts[0].vms[i]
+            : &g_Player.bomb.parts[i].vms[0];
         const float angle = focused != 0
             ? 0.62831855f * (float)i / 3.0f - MATH_PI + 1.2566371f
             : g_Player.bomb.parts[i].laser_angle;

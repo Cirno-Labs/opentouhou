@@ -769,10 +769,11 @@ static void M_UpdateUnlock(M_BOARD *const board)
         Sound_Queue(SOUND_EXTEND);
         return;
     }
-    const uint16_t step = board->unlock_progress < 3 ? BUTTONS_MASK_up
-        : board->unlock_progress < 5                 ? 0x2000
-        : board->unlock_progress < 7                 ? BUTTONS_MASK_down
-                                                     : 0x200;
+    const uint16_t step = board->unlock_progress < 3 //
+        ? BUTTONS_MASK_up
+        : board->unlock_progress < 5 //
+            ? 0x2000
+            : board->unlock_progress < 7 ? BUTTONS_MASK_down : 0x200;
     if (Buttons_Pressed(step)) {
         board->unlock_progress++;
     } else if (Buttons_Pressed(M_UNLOCK_RESET)) {
@@ -1319,8 +1320,9 @@ static void M_DrawSlots(M_BOARD *const board)
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
         const VEC3 pos = board->sprites[M_SLOT_SPRITE + i].pos;
         Ascii_SetColor(
-            i == board->replay_slot ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
-                                    : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
+            i == board->replay_slot //
+                ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
+                : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
         const SAVED_REPLAY *const slot = &board->slots[i];
         if (board->state == M_STATE_REPLAY_NAME) {
             Ascii_AddFormat(
@@ -1346,9 +1348,11 @@ static void M_DrawStatistics(const M_BOARD *const board)
     const ANM_VM *const panel = &board->sprites[M_PANEL_SPRITE];
     Ascii_SetColor(panel->color);
     const float frames = (float)gm->run.progress_frames;
-    float progress = gm->run.difficulty < DIFFICULTY_EXTRA ? frames / 180621.0f
-        : gm->run.difficulty == DIFFICULTY_EXTRA           ? frames / 80000.0f
-                                                           : frames / 85000.0f;
+    float progress = gm->run.difficulty < DIFFICULTY_EXTRA //
+        ? frames / 180621.0f
+        : gm->run.difficulty == DIFFICULTY_EXTRA //
+            ? frames / 80000.0f
+            : frames / 85000.0f;
     VEC3 pos = panel->pos;
     pos.x += 210.0f;
     pos.y += 32.0f;

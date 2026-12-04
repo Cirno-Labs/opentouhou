@@ -101,11 +101,10 @@ static void M_DrawStageClear(void)
         cursor.x = 200.0f - (float)strlen(g_Strings[STRING_CLEAR_STAGE]) * 8.0f;
     }
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
-    Ascii_AddString(
-        cursor,
-        g_Strings
-            [gm->run.stage < STAGE_6 ? STRING_STAGE_CLEAR_TITLE
-                                     : STRING_ALL_CLEAR_TITLE]);
+    const STRING title = gm->run.stage < STAGE_6 //
+        ? STRING_STAGE_CLEAR_TITLE
+        : STRING_ALL_CLEAR_TITLE;
+    Ascii_AddString(cursor, g_Strings[title]);
     cursor.y += 32.0f;
     Ascii_SetColor(COLOR_WHITE);
     Ascii_AddFormat(
@@ -146,11 +145,10 @@ static void M_DrawStageClear(void)
     if (gm->run.difficulty < DIFFICULTY_EXTRA && !gm->mode.in_practice
         && (gm->run.start_lives == 3 || gm->run.start_lives == 4)) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        Ascii_AddString(
-            cursor,
-            g_Strings
-                [gm->run.start_lives == 3 ? STRING_CLEAR_PENALTY_HALF
-                                          : STRING_CLEAR_PENALTY_FIFTH]);
+        const STRING penalty = gm->run.start_lives == 3
+            ? STRING_CLEAR_PENALTY_HALF
+            : STRING_CLEAR_PENALTY_FIFTH;
+        Ascii_AddString(cursor, g_Strings[penalty]);
         cursor.y += 16.0f;
     }
     Ascii_SetColor(COLOR_WHITE);
@@ -284,11 +282,12 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
             alpha | (uint32_t)(0xffffff - i * 0xff / 9), alpha | 0x202020u);
     }
     const int32_t seconds = g_Gui->boss.seconds;
-    const uint32_t timer_color = timer_colors
-        [seconds >= 20       ? 0
-             : seconds >= 10 ? 1
-             : seconds >= 5  ? 2
-                             : 3];
+    const int32_t level = seconds >= 20 //
+        ? 0
+        : seconds >= 10 //
+            ? 1
+            : seconds >= 5 ? 2 : 3;
+    const uint32_t timer_color = timer_colors[level];
     Ascii_SetColor(alpha | timer_color);
     const int32_t shown_seconds = seconds > 99 ? 99 : seconds;
     if (shown_seconds < 10 && m_Draw.boss_seconds_drawn != seconds) {

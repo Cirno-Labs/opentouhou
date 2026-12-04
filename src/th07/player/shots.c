@@ -43,8 +43,9 @@ static void M_Box(
 
 static void M_FireShot(PLAYER_BULLET *const bullet, const SHOT *const shot)
 {
-    bullet->pos = shot->option == 0 ? g_Player.pos
-                                    : g_Player.options.pos[shot->option - 1];
+    bullet->pos = shot->option == 0 //
+        ? g_Player.pos
+        : g_Player.options.pos[shot->option - 1];
     bullet->pos.x += shot->offset_x;
     bullet->pos.y += shot->offset_y;
     bullet->pos.z = 0.495f;
@@ -658,8 +659,9 @@ int32_t Player_CalcDamage(
         g_Player.shots.hit_counter++;
         if (g_Player.shots.hit_counter % M_BOX_SPARK_HITS == 0) {
             Effect_Spawn(
-                i < PLAYER_LASER_BOX_FIRST ? EFFECT_BOMB_SPARK
-                                           : M_EFFECT_SHOT_HIT,
+                i < PLAYER_LASER_BOX_FIRST //
+                    ? EFFECT_BOMB_SPARK
+                    : M_EFFECT_SHOT_HIT,
                 pos, 1, COLOR_WHITE);
         }
         if (g_Player.bomb.running) {
