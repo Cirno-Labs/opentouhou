@@ -79,7 +79,7 @@ static const char *const m_Faces[][M_FACE_COUNT] = {
     { "data/face01a.anm", "data/face01b.anm", "data/face01c.anm" },
 };
 
-static const uint32_t m_TextColors[GUI_MSG_SIDE_COUNT] = { 0xe8f0ff, 0xffe8f0 };
+static const uint32_t m_TextColors[MSG_SIDE_COUNT] = { 0xe8f0ff, 0xffe8f0 };
 
 static const int32_t m_StageFaceFirstSprites[M_STAGE_FACE_COUNT] = {
     0x4a8,
@@ -100,7 +100,12 @@ static const M_STAGE_FILES m_StageFiles[] = {
       "data/msg7.dat" },
 };
 
-static GUI_MSG_FILE m_Msg;
+static const MSG_LIMITS m_MsgLimits = {
+    .last_op = MSG_OP_SKIPPABLE,
+    .song_count = STAGE_SONG_COUNT,
+};
+
+static MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
 // Returns the title of the song of stage, or original. song 0 is the
@@ -117,8 +122,8 @@ static const char *M_GetSongName(
 
 static void M_FreeMsg(void)
 {
-    Gui_FreeMsg(&m_Msg);
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    Msg_Free(&m_Msg);
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         m_Gui.msg.line_texts[i] = nullptr;
         m_Gui.msg.nameplate_texts[i] = nullptr;
     }
@@ -133,10 +138,10 @@ static void M_PatchMsg(const char *const path)
     ScriptDiff_ApplyMsg(
         m_Msg.scripts, m_Msg.count, diff,
         (MSG_DIFF_FORMAT) {
-            .line = GUI_MSG_OP_LINE,
-            .nameplate = GUI_MSG_OP_NAMEPLATE,
-            .line_count = GUI_MSG_LINE_COUNT,
-            .is_final = Gui_IsFinalMsgOp,
+            .line = MSG_OP_LINE,
+            .nameplate = MSG_OP_NAMEPLATE,
+            .line_count = MSG_LINE_COUNT,
+            .is_final = Msg_IsFinalOp,
         });
     Arena_Free(&arena);
 }
@@ -146,7 +151,7 @@ static RESULT M_LoadMsg(const char *const path)
     M_FreeMsg();
     READER reader;
     MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT result = Gui_ReadMsg(&reader, &m_Msg);
+    const RESULT result = Msg_Read(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
     M_PatchMsg(path);
@@ -276,42 +281,42 @@ static M_RUN M_RunInstrs(void)
             return M_RUN_WAITING;
         }
         switch (instr->opcode) {
-        case GUI_MSG_OP_END:
+        case MSG_OP_END:
             m_Gui.msg.script = -1;
             return M_RUN_ENDED;
-        case GUI_MSG_OP_PORTRAIT_SCRIPT:
+        case MSG_OP_PORTRAIT_SCRIPT:
             Anm_StartScript(
                 &m_Gui.msg.portraits[instr->who],
                 instr->index
                     + (boss ? M_BOSS_PORTRAIT_SCRIPT : M_PLAYER_PORTRAIT));
             break;
-        case GUI_MSG_OP_PORTRAIT_SPRITE:
+        case MSG_OP_PORTRAIT_SPRITE:
             Anm_SetSprite(
                 &m_Gui.msg.portraits[instr->who],
                 instr->index
                     + (boss ? M_BOSS_PORTRAIT_SPRITE : M_PLAYER_PORTRAIT));
             break;
-        case GUI_MSG_OP_LINE:
+        case MSG_OP_LINE:
             M_ShowLine(instr);
             break;
-        case GUI_MSG_OP_WAIT:
+        case MSG_OP_WAIT:
             if (M_Waits(instr)) {
                 return M_RUN_HALTED;
             }
             break;
-        case GUI_MSG_OP_INTERRUPT:
-            if (instr->who < GUI_MSG_SIDE_COUNT) {
+        case MSG_OP_INTERRUPT:
+            if (instr->who < MSG_SIDE_COUNT) {
                 m_Gui.msg.portraits[instr->who].pending_interrupt =
                     instr->index;
             } else {
-                m_Gui.msg.lines[instr->who - GUI_MSG_SIDE_COUNT]
-                    .pending_interrupt = instr->index;
+                m_Gui.msg.lines[instr->who - MSG_SIDE_COUNT].pending_interrupt =
+                    instr->index;
             }
             break;
-        case GUI_MSG_OP_RELEASE_TIMELINE:
+        case MSG_OP_RELEASE_TIMELINE:
             m_Gui.msg.timeline_release++;
             break;
-        case GUI_MSG_OP_SONG:
+        case MSG_OP_SONG:
             Gui_ShowBossSongImage(g_Session->run.stage);
             Anm_StartScript(&m_Gui.banners.song_name, M_SONG_NAME_SCRIPT);
             m_Gui.banners.song_name.font_width = M_SONG_FONT_SIZE;
@@ -333,7 +338,7 @@ static M_RUN M_RunInstrs(void)
                 Sound_PlayMusic(g_Stage->data.song_paths[instr->value]);
             }
             break;
-        case GUI_MSG_OP_NAMEPLATE: {
+        case MSG_OP_NAMEPLATE: {
             ANM_VM *const nameplate = &m_Gui.msg.nameplates[instr->index];
             Anm_StartScript(nameplate, instr->index + M_NAMEPLATE_SCRIPT);
             m_Gui.msg.nameplate_texts[instr->index] = instr->text;
@@ -350,7 +355,7 @@ static M_RUN M_RunInstrs(void)
             m_Gui.msg.wait_frames = 0;
             break;
         }
-        case GUI_MSG_OP_STAGE_CLEAR:
+        case MSG_OP_STAGE_CLEAR:
             Scene_Push(SCENE_BONUS);
             if (g_Session->run.stage < STAGE_6) {
                 Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
@@ -358,15 +363,15 @@ static M_RUN M_RunInstrs(void)
                 Session_EndExtends();
             }
             break;
-        case GUI_MSG_OP_FADE_OUT_MUSIC:
+        case MSG_OP_FADE_OUT_MUSIC:
             Sound_FadeOutMusic(4.0f);
             break;
-        case GUI_MSG_OP_HALT:
+        case MSG_OP_HALT:
             return M_RUN_HALTED;
-        case GUI_MSG_OP_NEXT_SCENE:
+        case MSG_OP_NEXT_SCENE:
             M_NextScene();
             return M_RUN_HALTED;
-        case GUI_MSG_OP_SKIPPABLE:
+        case MSG_OP_SKIPPABLE:
             m_Gui.msg.skippable = instr->value != 0;
             break;
         default:
@@ -393,13 +398,13 @@ static void M_RunMsg(void)
     case M_RUN_HALTED:
         break;
     }
-    for (int32_t i = 0; i < GUI_MSG_SIDE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_SIDE_COUNT; i++) {
         Anm_Step(&m_Gui.msg.portraits[i]);
     }
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_Step(&m_Gui.msg.lines[i]);
     }
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_Step(&m_Gui.msg.nameplates[i]);
     }
     if (m_Gui.msg.timer.current < M_BOX_OPEN_FRAMES && M_SkipHeld()) {
@@ -582,7 +587,7 @@ void Gui_StartMsg(const int32_t index)
     m_Gui.msg = (typeof(m_Gui.msg)) {};
     m_Gui.msg.script = index;
     m_Gui.msg.pc = 0;
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         m_Gui.msg.lines[i].script_index = -1;
     }
     m_Gui.msg.skippable = true;

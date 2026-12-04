@@ -9,7 +9,6 @@
 #include "th07/game_time.h"
 #include "th07/gui/draw.h"
 #include "th07/gui/gui.h"
-#include "th07/gui/msg.h"
 #include "th07/gui/text_image.h"
 #include "th07/item.h"
 #include "th07/player.h"
@@ -101,12 +100,17 @@ static const M_CHARACTER_FILES m_CharacterFiles[] = {
     { "data/face_sk00.anm", "data/loading3.anm" },
 };
 
-static const uint32_t m_TextColors[GUI_MSG_SIDE_COUNT] = {
+static const uint32_t m_TextColors[MSG_SIDE_COUNT] = {
     COLOR_ARGB(0x00, 0xe8, 0xf0, 0xff),
     COLOR_ARGB(0x00, 0xff, 0xe8, 0xf0),
 };
 
-static GUI_MSG_FILE m_Msg;
+static const MSG_LIMITS m_MsgLimits = {
+    .last_op = MSG_OP_FADE_OUT_SCREEN,
+    .song_count = STAGE_SONG_COUNT,
+};
+
+static MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
 static bool M_KeepsInterface(void)
@@ -251,7 +255,7 @@ static void M_ShowPortrait(const MSG_INSTR *const instr)
 {
     ANM_VM *const portrait = &m_Gui.msg.portraits[instr->who];
     const bool boss = instr->who != 0;
-    if (instr->opcode == GUI_MSG_OP_PORTRAIT_SCRIPT) {
+    if (instr->opcode == MSG_OP_PORTRAIT_SCRIPT) {
         Anm_StartScript(
             portrait,
             instr->index + (boss ? M_BOSS_PORTRAIT_SCRIPT : M_PLAYER_PORTRAIT));
@@ -344,37 +348,37 @@ static M_RUN M_RunInstrs(void)
             return M_RUN_WAITING;
         }
         switch (instr->opcode) {
-        case GUI_MSG_OP_END:
+        case MSG_OP_END:
             m_Gui.msg.script = GUI_MSG_NONE;
             return M_RUN_ENDED;
-        case GUI_MSG_OP_PORTRAIT_SCRIPT:
-        case GUI_MSG_OP_PORTRAIT_SPRITE:
+        case MSG_OP_PORTRAIT_SCRIPT:
+        case MSG_OP_PORTRAIT_SPRITE:
             M_ShowPortrait(instr);
             break;
-        case GUI_MSG_OP_LINE:
+        case MSG_OP_LINE:
             M_ShowLine(instr);
             break;
-        case GUI_MSG_OP_WAIT:
+        case MSG_OP_WAIT:
             if (M_Waits(instr)) {
                 return M_RUN_HALTED;
             }
             break;
-        case GUI_MSG_OP_INTERRUPT:
-            if (instr->who < GUI_MSG_SIDE_COUNT) {
+        case MSG_OP_INTERRUPT:
+            if (instr->who < MSG_SIDE_COUNT) {
                 m_Gui.msg.portraits[instr->who].pending_interrupt =
                     instr->index;
             } else {
-                m_Gui.msg.lines[instr->who - GUI_MSG_SIDE_COUNT]
-                    .pending_interrupt = instr->index;
+                m_Gui.msg.lines[instr->who - MSG_SIDE_COUNT].pending_interrupt =
+                    instr->index;
             }
             break;
-        case GUI_MSG_OP_RELEASE_TIMELINE:
+        case MSG_OP_RELEASE_TIMELINE:
             m_Gui.msg.timeline_release++;
             break;
-        case GUI_MSG_OP_SONG:
+        case MSG_OP_SONG:
             M_ShowSongTitle(instr->value);
             break;
-        case GUI_MSG_OP_NAMEPLATE: {
+        case MSG_OP_NAMEPLATE: {
             ANM_VM *const nameplate = &m_Gui.msg.nameplates[instr->index];
             Anm_StartScript(nameplate, instr->index + M_NAMEPLATE_SCRIPT);
             if (instr->removes_note) {
@@ -394,21 +398,21 @@ static M_RUN M_RunInstrs(void)
             m_Gui.msg.wait_frames = 0;
             break;
         }
-        case GUI_MSG_OP_STAGE_CLEAR:
+        case MSG_OP_STAGE_CLEAR:
             M_ClearStage();
             break;
-        case GUI_MSG_OP_HALT:
+        case MSG_OP_HALT:
             return M_RUN_HALTED;
-        case GUI_MSG_OP_NEXT_SCENE:
+        case MSG_OP_NEXT_SCENE:
             M_NextScene();
             return M_RUN_HALTED;
-        case GUI_MSG_OP_FADE_OUT_MUSIC:
+        case MSG_OP_FADE_OUT_MUSIC:
             Sound_FadeOutMusic(4.0f);
             break;
-        case GUI_MSG_OP_SKIPPABLE:
+        case MSG_OP_SKIPPABLE:
             m_Gui.msg.skippable = instr->value != 0;
             break;
-        case GUI_MSG_OP_FADE_OUT_SCREEN:
+        case MSG_OP_FADE_OUT_SCREEN:
             ScreenEffect_FadeOutScreen(
                 0x192, COLOR_ARGB(0x00, 0xff, 0xff, 0xff));
             break;
@@ -448,13 +452,13 @@ static void M_RunMsg(void)
     case M_RUN_HALTED:
         break;
     }
-    for (int32_t i = 0; i < GUI_MSG_SIDE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_SIDE_COUNT; i++) {
         Anm_Step(&m_Gui.msg.portraits[i]);
     }
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_Step(&m_Gui.msg.lines[i]);
     }
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_Step(&m_Gui.msg.nameplates[i]);
     }
     if (m_Gui.msg.timer.current < GUI_BOX_OPEN_FRAMES && M_SkipHeld()) {
@@ -518,20 +522,20 @@ static void M_PatchMsg(const char *const path)
     ScriptDiff_ApplyMsg(
         m_Msg.scripts, m_Msg.count, diff,
         (MSG_DIFF_FORMAT) {
-            .line = GUI_MSG_OP_LINE,
-            .nameplate = GUI_MSG_OP_NAMEPLATE,
-            .line_count = GUI_MSG_LINE_COUNT,
-            .is_final = Gui_IsFinalMsgOp,
+            .line = MSG_OP_LINE,
+            .nameplate = MSG_OP_NAMEPLATE,
+            .line_count = MSG_LINE_COUNT,
+            .is_final = Msg_IsFinalOp,
         });
     Arena_Free(&arena);
 }
 
 static RESULT M_LoadMsg(const char *const path)
 {
-    Gui_FreeMsg(&m_Msg);
+    Msg_Free(&m_Msg);
     READER reader;
     MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT result = Gui_ReadMsg(&reader, &m_Msg);
+    const RESULT result = Msg_Read(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
     M_PatchMsg(path);
@@ -597,7 +601,7 @@ static void M_Release(void)
     for (int32_t slot = M_STAGE_FACE_SLOT; slot <= 0x1f; slot++) {
         Anm_Free(slot);
     }
-    Gui_FreeMsg(&m_Msg);
+    Msg_Free(&m_Msg);
     Gui_FreeTextImages();
     if (!M_KeepsInterface()) {
         Anm_Free(M_FRONT_SLOT);
@@ -684,7 +688,7 @@ void Gui_StartMsg(const int32_t index)
     memset(&m_Gui.msg, 0, sizeof(m_Gui.msg));
     m_Gui.msg.script = index;
     m_Gui.msg.pc = 0;
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         m_Gui.msg.lines[i].script_index = -1;
     }
     m_Gui.msg.skippable = true;

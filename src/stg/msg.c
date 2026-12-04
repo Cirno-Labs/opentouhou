@@ -1,6 +1,4 @@
-#include "th07/gui/msg.h"
-
-#include "th07/stage.h"
+#include "stg/msg.h"
 
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
@@ -9,59 +7,59 @@
 
 #define M_TEXT_OFFSET 4
 
-bool Gui_IsFinalMsgOp(const uint8_t opcode)
+bool Msg_IsFinalOp(const uint8_t opcode)
 {
-    return opcode == GUI_MSG_OP_END || opcode == GUI_MSG_OP_HALT
-        || opcode == GUI_MSG_OP_NEXT_SCENE;
+    return opcode == MSG_OP_END || opcode == MSG_OP_HALT
+        || opcode == MSG_OP_NEXT_SCENE;
 }
 
 static size_t M_ArgsSize(const uint8_t opcode)
 {
     switch (opcode) {
-    case GUI_MSG_OP_PORTRAIT_SCRIPT:
-    case GUI_MSG_OP_PORTRAIT_SPRITE:
-    case GUI_MSG_OP_WAIT:
-    case GUI_MSG_OP_SONG:
+    case MSG_OP_PORTRAIT_SCRIPT:
+    case MSG_OP_PORTRAIT_SPRITE:
+    case MSG_OP_WAIT:
+    case MSG_OP_SONG:
         return 4;
-    case GUI_MSG_OP_LINE:
-    case GUI_MSG_OP_NAMEPLATE:
+    case MSG_OP_LINE:
+    case MSG_OP_NAMEPLATE:
         return M_TEXT_OFFSET + 1;
-    case GUI_MSG_OP_INTERRUPT:
+    case MSG_OP_INTERRUPT:
         return 3;
-    case GUI_MSG_OP_SKIPPABLE:
+    case MSG_OP_SKIPPABLE:
         return 1;
     default:
         return 0;
     }
 }
 
-static RESULT M_CheckInstr(const MSG_INSTR *const instr)
+static RESULT M_CheckInstr(
+    const MSG_LIMITS *const limits, const MSG_INSTR *const instr)
 {
     switch (instr->opcode) {
-    case GUI_MSG_OP_PORTRAIT_SCRIPT:
-    case GUI_MSG_OP_PORTRAIT_SPRITE:
+    case MSG_OP_PORTRAIT_SCRIPT:
+    case MSG_OP_PORTRAIT_SPRITE:
         FAIL_IF(
-            instr->who < 0 || instr->who >= GUI_MSG_SIDE_COUNT,
+            instr->who < 0 || instr->who >= MSG_SIDE_COUNT,
             "a portrait instruction names side %d", instr->who);
         return OK;
-    case GUI_MSG_OP_LINE:
-    case GUI_MSG_OP_NAMEPLATE:
+    case MSG_OP_LINE:
+    case MSG_OP_NAMEPLATE:
         FAIL_IF(
-            instr->who < 0 || instr->who >= GUI_MSG_SIDE_COUNT,
+            instr->who < 0 || instr->who >= MSG_SIDE_COUNT,
             "a text instruction names side %d", instr->who);
         FAIL_IF(
-            instr->index < 0 || instr->index >= GUI_MSG_LINE_COUNT,
+            instr->index < 0 || instr->index >= MSG_LINE_COUNT,
             "a text instruction names line %d", instr->index);
         return OK;
-    case GUI_MSG_OP_INTERRUPT:
+    case MSG_OP_INTERRUPT:
         FAIL_IF(
-            instr->who < 0
-                || instr->who >= GUI_MSG_SIDE_COUNT + GUI_MSG_LINE_COUNT,
+            instr->who < 0 || instr->who >= MSG_SIDE_COUNT + MSG_LINE_COUNT,
             "an interrupt names sprite %d", instr->who);
         return OK;
-    case GUI_MSG_OP_SONG:
+    case MSG_OP_SONG:
         FAIL_IF(
-            instr->value < 0 || instr->value >= STAGE_SONG_COUNT,
+            instr->value < 0 || instr->value >= limits->song_count,
             "a song instruction names song %d", instr->value);
         return OK;
     default:
@@ -71,7 +69,9 @@ static RESULT M_CheckInstr(const MSG_INSTR *const instr)
 
 // Reads the instruction at the position into instr, and moves to the next
 // one. On failure, instr->text may hold a text to release.
-static RESULT M_ReadInstr(READER *const reader, MSG_INSTR *const instr)
+static RESULT M_ReadInstr(
+    READER *const reader, const MSG_LIMITS *const limits,
+    MSG_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
     instr->time = Reader_ReadU16(reader);
@@ -81,7 +81,7 @@ static RESULT M_ReadInstr(READER *const reader, MSG_INSTR *const instr)
         Reader_Failed(reader) || size > Reader_Remaining(reader),
         "the instruction at 0x%zx runs past the file", start);
     FAIL_IF(
-        instr->opcode > GUI_MSG_OP_FADE_OUT_SCREEN,
+        instr->opcode > limits->last_op,
         "the instruction at 0x%zx has opcode %d", start, instr->opcode);
     FAIL_IF(
         size < M_ArgsSize(instr->opcode),
@@ -91,19 +91,19 @@ static RESULT M_ReadInstr(READER *const reader, MSG_INSTR *const instr)
     READER fields;
     Reader_OpenBuffer(&fields, args, size, nullptr);
     switch (instr->opcode) {
-    case GUI_MSG_OP_WAIT:
-    case GUI_MSG_OP_SONG:
+    case MSG_OP_WAIT:
+    case MSG_OP_SONG:
         instr->value = Reader_ReadI32(&fields);
         break;
-    case GUI_MSG_OP_SKIPPABLE:
+    case MSG_OP_SKIPPABLE:
         instr->value = Reader_ReadU8(&fields);
         break;
-    case GUI_MSG_OP_INTERRUPT:
+    case MSG_OP_INTERRUPT:
         instr->who = Reader_ReadI16(&fields);
         instr->index = Reader_ReadU8(&fields);
         break;
-    case GUI_MSG_OP_LINE:
-    case GUI_MSG_OP_NAMEPLATE: {
+    case MSG_OP_LINE:
+    case MSG_OP_NAMEPLATE: {
         instr->who = Reader_ReadI16(&fields);
         instr->index = Reader_ReadI16(&fields);
         const uint8_t *const text = &args[M_TEXT_OFFSET];
@@ -117,42 +117,44 @@ static RESULT M_ReadInstr(READER *const reader, MSG_INSTR *const instr)
             "the text at 0x%zx", start);
         break;
     }
-    case GUI_MSG_OP_PORTRAIT_SCRIPT:
-    case GUI_MSG_OP_PORTRAIT_SPRITE:
+    case MSG_OP_PORTRAIT_SCRIPT:
+    case MSG_OP_PORTRAIT_SPRITE:
         instr->who = Reader_ReadI16(&fields);
         instr->index = Reader_ReadI16(&fields);
         break;
     default:
         break;
     }
-    return M_CheckInstr(instr);
+    return M_CheckInstr(limits, instr);
 }
 
 // Reads the script at offset up to the first instruction it stops on.
 static RESULT M_ReadScript(
-    READER *const reader, const size_t offset, MSG_SCRIPT *const script)
+    READER *const reader, const MSG_LIMITS *const limits, const size_t offset,
+    MSG_SCRIPT *const script)
 {
     Reader_Seek(reader, offset);
     int32_t count = 0;
     MSG_INSTR instr;
     do {
         memset(&instr, 0, sizeof(instr));
-        const RESULT result = M_ReadInstr(reader, &instr);
+        const RESULT result = M_ReadInstr(reader, limits, &instr);
         Mem_Free(instr.text);
         MUST(result, "instruction %d", count);
         count++;
-    } while (!Gui_IsFinalMsgOp(instr.opcode));
+    } while (!Msg_IsFinalOp(instr.opcode));
 
     script->instrs = Mem_AllocArrZ((size_t)count, sizeof(MSG_INSTR));
     script->count = count;
     Reader_Seek(reader, offset);
     for (int32_t i = 0; i < count; i++) {
-        MUST(M_ReadInstr(reader, &script->instrs[i]));
+        MUST(M_ReadInstr(reader, limits, &script->instrs[i]));
     }
     return OK;
 }
 
-static RESULT M_Read(READER *const reader, GUI_MSG_FILE *const out)
+static RESULT M_Read(
+    READER *const reader, const MSG_LIMITS *const limits, MSG_FILE *const out)
 {
     const int32_t count = Reader_ReadI32(reader);
     FAIL_IF(
@@ -166,23 +168,24 @@ static RESULT M_Read(READER *const reader, GUI_MSG_FILE *const out)
         const int32_t offset = Reader_ReadI32(reader);
         FAIL_IF(offset < 0, "script %d starts at %d", i, offset);
         MUST(
-            M_ReadScript(reader, (size_t)offset, &out->scripts[i]), "script %d",
-            i);
+            M_ReadScript(reader, limits, (size_t)offset, &out->scripts[i]),
+            "script %d", i);
     }
     return OK;
 }
 
-RESULT Gui_ReadMsg(READER *const reader, GUI_MSG_FILE *const out)
+RESULT Msg_Read(
+    READER *const reader, const MSG_LIMITS *const limits, MSG_FILE *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Read(reader, out);
+    const RESULT result = M_Read(reader, limits, out);
     if (!IS_OK(result)) {
-        Gui_FreeMsg(out);
+        Msg_Free(out);
     }
     return result;
 }
 
-void Gui_FreeMsg(GUI_MSG_FILE *const file)
+void Msg_Free(MSG_FILE *const file)
 {
     for (int32_t i = 0; i < file->count; i++) {
         for (int32_t j = 0; j < file->scripts[i].count; j++) {

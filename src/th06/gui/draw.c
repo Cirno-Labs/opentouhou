@@ -118,13 +118,13 @@ static void M_DrawMsg(void)
         center - 16.0f, 384.0f, center + width + 16.0f, 384.0f + height, 0.0f,
         COLOR_ARGB(0xd0, 0x00, 0x00, 0x00), COLOR_ARGB(0xd0, 0x00, 0x00, 0x00),
         COLOR_ARGB(0x90, 0x00, 0x00, 0x00), COLOR_ARGB(0x90, 0x00, 0x00, 0x00));
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
     const bool reversed = Translation_HasBaseTsa();
-    for (int32_t i = 0; i < GUI_MSG_LINE_COUNT; i++) {
+    for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(
-            &g_Gui->msg.nameplates[reversed ? GUI_MSG_LINE_COUNT - 1 - i : i],
+            &g_Gui->msg.nameplates[reversed ? MSG_LINE_COUNT - 1 - i : i],
             &draw);
     }
 }

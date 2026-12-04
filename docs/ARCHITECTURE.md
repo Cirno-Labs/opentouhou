@@ -247,10 +247,11 @@ Two rules hold across modules:
 driver, the frame timer, ZUN's LZSS coder, the PBG3 and PBG4 archive
 formats, the random number generator, angle arithmetic, the wave file
 check, the replay files kept for playback, the text font, the thcrap
-translations and the translator notes shown over the screen, and the
-patches of MSG and ending scripts. Each `src/thXX/` holds the rest of
-its game: the `GAME_DESC`, the scenes, the rules and tables, the
-features, and its script engines, such as ANM and ECL.
+translations and the translator notes shown over the screen, the MSG
+dialogue reader, and the patches of MSG and ending scripts. Each
+`src/thXX/` holds the rest of its game: the `GAME_DESC`, the scenes, the
+rules and tables, the features, and its script engines, such as ANM and
+ECL.
 
 ## Data, saves and config
 

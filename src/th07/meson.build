@@ -18,7 +18,6 @@ th07_lib = static_library(
   'game_manager.c',
   'gui/draw.c',
   'gui/gui.c',
-  'gui/msg.c',
   'gui/text_image.c',
   'item.c',
   'play_time.c',

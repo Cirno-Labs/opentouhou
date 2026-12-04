@@ -79,6 +79,11 @@ hdi_builder_lib = static_library(
   'hdi_builder.c',
   implicit_include_directories: false,
 )
+msg_builder_lib = static_library(
+  'msg_builder_lib',
+  'msg_builder.c',
+  implicit_include_directories: false,
+)
 
 # A test's TEST_DIR or XDG_DATA_HOME must stay under tests/tmp/ (see
 # test_dir.h), which this gives areas in their own subdirectory in place of

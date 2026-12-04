@@ -1,9 +1,9 @@
 #pragma once
 
 #include "th06/anm.h"
-#include "th06/gui/msg.h"
 
 #include "core/base/result.h"
+#include "stg/msg.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -37,13 +37,13 @@ typedef struct {
         // frame.
         uint32_t timeline_release;
         bool skippable; // the skip button fast-forwards the script
-        ANM_VM portraits[GUI_MSG_SIDE_COUNT];
-        ANM_VM lines[GUI_MSG_LINE_COUNT];
-        ANM_VM nameplates[GUI_MSG_LINE_COUNT];
+        ANM_VM portraits[MSG_SIDE_COUNT];
+        ANM_VM lines[MSG_LINE_COUNT];
+        ANM_VM nameplates[MSG_LINE_COUNT];
         // Point at the texts in the loaded dialogue file that the lines and
         // the nameplates show.
-        const char *line_texts[GUI_MSG_LINE_COUNT];
-        const char *nameplate_texts[GUI_MSG_LINE_COUNT];
+        const char *line_texts[MSG_LINE_COUNT];
+        const char *nameplate_texts[MSG_LINE_COUNT];
     } msg;
 
     // Holds the boss of the boss bar, which the enemies and their scripts

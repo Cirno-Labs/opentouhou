@@ -1,10 +1,10 @@
 #include "tests/gfx_recorder.h"
+#include "tests/msg_builder.h"
 #include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_gui_setup.h"
-#include "tests/th07/th07_msg_builder.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/enemy.h"
@@ -185,18 +185,16 @@ static void M_Open(const char *const case_name, const int32_t stage)
 {
     MSG_BUILDER msg;
     MsgBuilder_Init(&msg);
-    MsgBuilder_Op(&msg, MsgBuilder_BeginScript(&msg), 0, GUI_MSG_OP_HALT);
+    MsgBuilder_Op(&msg, MsgBuilder_BeginScript(&msg), 0, MSG_OP_HALT);
     const int32_t clear = MsgBuilder_BeginScript(&msg);
-    MsgBuilder_Op(&msg, clear, 0, GUI_MSG_OP_STAGE_CLEAR);
-    MsgBuilder_Op(&msg, clear, 0, GUI_MSG_OP_END);
+    MsgBuilder_Op(&msg, clear, 0, MSG_OP_STAGE_CLEAR);
+    MsgBuilder_Op(&msg, clear, 0, MSG_OP_END);
     const int32_t portraits = MsgBuilder_BeginScript(&msg);
     for (int32_t who = 0; who < 2; who++) {
-        MsgBuilder_OpWho(
-            &msg, portraits, 0, GUI_MSG_OP_PORTRAIT_SCRIPT, who, 0);
-        MsgBuilder_OpWho(
-            &msg, portraits, 0, GUI_MSG_OP_PORTRAIT_SPRITE, who, 2);
+        MsgBuilder_OpWho(&msg, portraits, 0, MSG_OP_PORTRAIT_SCRIPT, who, 0);
+        MsgBuilder_OpWho(&msg, portraits, 0, MSG_OP_PORTRAIT_SPRITE, who, 2);
     }
-    MsgBuilder_Op(&msg, portraits, 0, GUI_MSG_OP_HALT);
+    MsgBuilder_Op(&msg, portraits, 0, MSG_OP_HALT);
     GuiSetup_WriteData(case_name, stage, &msg);
     GuiSetup_WriteStage(stage + 1, &msg);
     M_WriteInterface();

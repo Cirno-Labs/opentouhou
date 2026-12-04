@@ -1,10 +1,10 @@
 #pragma once
 
 #include "th07/anm.h"
-#include "th07/gui/msg.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
+#include "stg/msg.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -56,9 +56,9 @@ typedef struct {
         // frame.
         uint32_t timeline_release;
         bool skippable; // the skip button fast-forwards the script
-        ANM_VM portraits[GUI_MSG_SIDE_COUNT];
-        ANM_VM lines[GUI_MSG_LINE_COUNT];
-        ANM_VM nameplates[GUI_MSG_LINE_COUNT];
+        ANM_VM portraits[MSG_SIDE_COUNT];
+        ANM_VM lines[MSG_LINE_COUNT];
+        ANM_VM nameplates[MSG_LINE_COUNT];
     } msg;
 
     // Makes the next update request SCENE_NEXT_STAGE.
@@ -116,7 +116,7 @@ extern const GUI *const g_Gui;
 // resets g_Gui and loads the interface, the portraits of the character and
 // the loading screen. In SCENE_NEXT_STAGE, it keeps them, copies the play
 // area into the snapshot and lays the tiles out. Another stage, a missing file
-// or a dialogue file that Gui_ReadMsg rejects fails the add.
+// or a dialogue file that Msg_Read rejects fails the add.
 RESULT Gui_Register(void);
 
 // Removes the update element and releases the stage's files. Outside the three
