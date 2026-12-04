@@ -2,13 +2,13 @@
 
 #include "replay/harness/state.h"
 #include "th01/boss.h"
+#include "th01/menu.h"
 #include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/program.h"
 #include "th01/rng.h"
+#include "th01/scene.h"
 #include "th01/scenes/ending.h"
-#include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
@@ -19,6 +19,22 @@
 static uint32_t M_I32(const int32_t value)
 {
     return (uint32_t)value;
+}
+
+// Returns the original's program the bottom scene runs in: 1 ZUNSOFT, 2 OP,
+// 3 REIIDEN, 4 FUUIN.
+static int32_t M_Program(void)
+{
+    switch (Scene_Get()) {
+    case SCENE_LOGO:
+        return 1;
+    case SCENE_TITLE:
+        return 2;
+    case SCENE_GAMEPLAY:
+        return 3;
+    default:
+        return 4;
+    }
 }
 
 static uint32_t M_HashCards(const STAGE_OBJECTS *const objects)
@@ -144,22 +160,21 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     const TH01_NATIVE *const native = context;
     memset(row, 0, TH01_COLUMN_COUNT * sizeof(*row));
     row[TH01_COLUMN_buttons] = native->buttons;
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    row[TH01_COLUMN_program] = (uint32_t)view.program;
-    if (view.program == 2) {
-        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_TitleMenu->count1);
-        row[TH01_COLUMN_frame_rand] = g_TitleMenu->frame_rand;
-        row[TH01_COLUMN_rng] = g_TitleMenu->random;
-        row[TH01_COLUMN_track] = (uint32_t)g_TitleMenu->track;
-        row[TH01_COLUMN_track_starts] = g_TitleMenu->track_starts;
-    } else if (view.program == 4) {
+    const int32_t program = M_Program();
+    row[TH01_COLUMN_program] = (uint32_t)program;
+    if (program == 2) {
+        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_Menu->count1);
+        row[TH01_COLUMN_frame_rand] = g_Menu->frame_rand;
+        row[TH01_COLUMN_rng] = g_Menu->random;
+        row[TH01_COLUMN_track] = (uint32_t)g_Menu->track;
+        row[TH01_COLUMN_track_starts] = g_Menu->track_starts;
+    } else if (program == 4) {
         const END_RESULT *const result = g_EndResult;
         row[TH01_COLUMN_vsync_count1] = M_I32(g_VSync->count1);
         row[TH01_COLUMN_rng] = result->random;
         row[TH01_COLUMN_route] = (uint32_t)result->route;
         row[TH01_COLUMN_score] = result->score;
-    } else if (view.program == 3) {
+    } else if (program == 3) {
         M_Gameplay(row);
     }
     row[TH01_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;

@@ -13,11 +13,6 @@ void StageOrb_Init(void)
     memset(&m_OrbComposite, 0, sizeof(m_OrbComposite));
 }
 
-bool StageOrb_Waiting(void)
-{
-    return m_OrbComposite.waiting;
-}
-
 bool Stage_BeginOrbComposite(
     const PTN *const sprites, const GAME_TEXT_FONT *const font,
     const PELLET_ASSETS *const pellet_assets)

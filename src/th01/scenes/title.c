@@ -1,6 +1,7 @@
 #include "th01/scenes/title.h"
 
 #include "th01/assets.h"
+#include "th01/menu.h"
 #include "th01/music.h"
 #include "th01/palette.h"
 #include "th01/program.h"
@@ -10,7 +11,6 @@
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/pf.h"
 
 #include <string.h>
@@ -34,9 +34,6 @@ static const char *const m_MainMenuItems[4] = {
 };
 
 static const char m_Prompt[] = " ＨＩＴ　ＫＥＹ";
-
-static TITLE_MENU m_Menu;
-const TITLE_MENU *const g_TitleMenu = &m_Menu;
 
 static struct {
     M_PHASE phase;
@@ -95,11 +92,6 @@ RESULT Title_LoadAssets(
     return GameText_Load(rom, characters, allocator, &out->font);
 }
 
-TITLE_MENU *Title_GetMenu(void)
-{
-    return &m_Menu;
-}
-
 static void M_Image(const PI_IMAGE *const image, const int32_t key)
 {
     const VIDEO_IMAGE view = {
@@ -140,7 +132,7 @@ static void M_Lines(void)
     for (int32_t i = 0; i < 2; i++) {
         int32_t y;
         do {
-            y = MasterRng_Next(&m_Menu.random) % VIDEO_HEIGHT;
+            y = Menu_NextRandom() % VIDEO_HEIGHT;
         } while (m_Title.drawn_rows[y]);
         m_Title.drawn_rows[y] = true;
         m_Title.line_y[i] = y;
@@ -155,45 +147,41 @@ static void M_Window(void)
     M_Image(&g_Assets->title.window, 15);
     Palette_Import(&m_Title.palette.resource, g_Assets->title.window.palette);
     Video_Copy(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
-    m_Menu.random = m_Menu.frame_rand;
     m_Title.phase = M_MAIN;
-    m_Menu.entering = true;
-    m_Menu.in_main = true;
+    Menu_EnterMain();
 }
 
 static void M_MainMenu(void)
 {
-    const int32_t previous = m_Menu.selection;
-    m_Menu.selection = GameInput_SenseMenu(
-        &m_Menu.input, g_Tick->raw, MENU_INPUT_MAIN, 4, m_Menu.selection);
-    if (m_Menu.entering) {
-        m_Menu.entering = false;
+    const int32_t previous = g_Menu->selection;
+    Menu_Sense(g_Tick->raw, MENU_INPUT_MAIN, 4, g_Menu->selection);
+    if (Menu_TakeEntering()) {
         Video_Restore16((GFX_RECT) { 220, M_Top(5), 176, 5 * 20 });
         for (int32_t i = 0; i < 4; i++) {
             M_Choice(i, 5);
         }
-        M_Choice(m_Menu.selection, 15);
-    } else if (previous != m_Menu.selection) {
+        M_Choice(g_Menu->selection, 15);
+    } else if (previous != g_Menu->selection) {
         M_Choice(previous, 5);
-        M_Choice(m_Menu.selection, 15);
+        M_Choice(g_Menu->selection, 15);
     }
-    const bool confirm = m_Menu.input.ok || m_Menu.input.shot;
-    if (confirm && m_Menu.selection < 2) {
+    const bool confirm = g_Menu->input.ok || g_Menu->input.shot;
+    if (confirm && g_Menu->selection < 2) {
         m_Title.exit_kind =
-            m_Menu.selection == 0 ? SESSION_START : SESSION_CONTINUE;
+            g_Menu->selection == 0 ? SESSION_START : SESSION_CONTINUE;
         m_Title.phase = M_EXIT_FADE;
-        m_Menu.in_main = false;
+        Menu_LeaveMain();
         Palette_BeginFade(
             &m_Title.fade, &m_Title.palette, PALETTE_FADE_BLACK_OUT);
         Music_Fade();
         return;
     }
-    m_Menu.frame_rand++;
+    Menu_AdvanceFrame();
     Program_ClearIntro();
     // Cancel wins over the options.
-    if (m_Menu.input.cancel || (confirm && m_Menu.selection == 3)) {
+    if (g_Menu->input.cancel || (confirm && g_Menu->selection == 3)) {
         Scene_Request(SCENE_NONE);
-    } else if (confirm && m_Menu.selection == 2) {
+    } else if (confirm && g_Menu->selection == 2) {
         Scene_Push(SCENE_OPTIONS);
     }
 }
@@ -204,7 +192,7 @@ static void M_ExitFade(void)
     if (m_Title.fade.remaining != 0) {
         return;
     }
-    Session_Begin(m_Title.exit_kind, &g_Settings, m_Menu.frame_rand);
+    Session_Begin(m_Title.exit_kind, &g_Settings, g_Menu->frame_rand);
     if (m_Title.exit_kind == SESSION_START) {
         Hook_Call(PROGRAM_EVENT_START, nullptr);
     }
@@ -214,8 +202,8 @@ static void M_ExitFade(void)
 
 static void M_Prompt(void)
 {
-    if (m_Menu.count1 != 0) {
-        m_Menu.count1 = 0;
+    if (g_Menu->count1 != 0) {
+        Menu_ClearVsync();
         if (m_Title.prompt_frame % 70 < 50) {
             M_Text(m_Prompt, 244, M_Top(1), 15, GAME_TEXT_BOLD);
         } else {
@@ -228,13 +216,10 @@ static void M_Prompt(void)
 static RESULT M_Begin(const SCENE from)
 {
     const TITLE_ASSETS *const assets = &g_Assets->title;
-    memset(&m_Menu, 0, sizeof(m_Menu));
     memset(&m_Title, 0, sizeof(m_Title));
     Video_SetScroll(0);
     m_Title.phase = M_FADE;
-    m_Menu.random = 1;
-    m_Menu.option_item_count = 4;
-    m_Menu.music_mode = g_Settings.music;
+    Menu_Reset(g_Settings.music);
     Palette_Init(&m_Title.palette);
     Video_SelectDrawingPage(1);
     Video_SelectVisiblePage(0);
@@ -253,7 +238,7 @@ static RESULT M_Begin(const SCENE from)
     // OP starts after a program switch, unless the logo ran first: count
     // the VSync that the switch latched.
     if (from != SCENE_LOGO) {
-        m_Menu.count1 = 1;
+        Menu_CountVsync();
     }
     return OK;
 }
@@ -267,7 +252,7 @@ static void M_Update(void)
         M_ExitFade();
         return;
     }
-    m_Menu.count1++;
+    Menu_CountVsync();
     switch (m_Title.phase) {
     case M_FADE: {
         const bool stepped = Palette_FadeStep(&m_Title.fade, &m_Title.palette);
@@ -278,14 +263,14 @@ static void M_Update(void)
         return;
     }
     case M_HOLD:
-        if (m_Menu.count1 >= 100) {
-            m_Menu.count1 = 0;
+        if (g_Menu->count1 >= 100) {
+            Menu_ClearVsync();
             m_Title.phase = M_LINES;
             M_Lines();
         }
         return;
     case M_LINES:
-        m_Menu.count1 = 0;
+        Menu_ClearVsync();
         if (m_Title.line_count < 100) {
             M_Lines();
             return;
@@ -303,7 +288,7 @@ static void M_Update(void)
     default:
         break;
     }
-    m_Menu.count1 = 0;
+    Menu_ClearVsync();
     M_MainMenu();
 }
 

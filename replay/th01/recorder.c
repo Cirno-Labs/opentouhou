@@ -5,6 +5,7 @@
 #include "th01/boss.h"
 #include "th01/input.h"
 #include "th01/program.h"
+#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
@@ -110,9 +111,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 
 static bool M_Playing(void)
 {
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    return view.playing;
+    return Scene_Get() == SCENE_GAMEPLAY && Scene_GetTop() != SCENE_SCORE_ENTRY;
 }
 
 // Counts each life lost in gameplay as a setback.
