@@ -3,6 +3,7 @@
 #include "th01/scenes/ending.h"
 #include "th01/scenes/gameplay.h"
 #include "th01/scenes/logo.h"
+#include "th01/scenes/options.h"
 #include "th01/scenes/scores.h"
 #include "th01/scenes/title.h"
 
@@ -11,6 +12,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_LOGO] = &g_SceneLogo,
     [SCENE_TITLE] = &g_SceneTitle,
+    [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
     [SCENE_ENDING] = &g_SceneEnding,
@@ -25,6 +27,7 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_GAMEPLAY, SCENE_ENDING, SCENE_SWITCH },
     { SCENE_ENDING, SCENE_SCORE_ENTRY, SCENE_SWITCH },
     { SCENE_SCORE_ENTRY, SCENE_TITLE, SCENE_SWITCH },
+    { SCENE_TITLE, SCENE_OPTIONS, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_SCORE_ENTRY, SCENE_PUSH },
 };
 

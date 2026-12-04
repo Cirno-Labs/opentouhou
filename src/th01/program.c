@@ -78,15 +78,19 @@ static RESULT M_LoadAssets(void)
         }
     }
     if (IS_OK(result)) {
-        result = Opening_MountArchive(vfs);
+        result = Title_MountArchive(vfs);
     }
     FONT_ROM *rom = nullptr;
     if (IS_OK(result)) {
         result = M_OpenFont(&rom);
     }
     if (IS_OK(result)) {
-        result = Opening_LoadAssets(
-            vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.opening);
+        result = Title_LoadAssets(
+            vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.title);
+    }
+    if (IS_OK(result)) {
+        result = Options_LoadAssets(
+            rom, Arena_Allocator(&m_Arena), &m_Assets.options);
     }
     if (IS_OK(result)) {
         result = GameplayAssets_Load(
@@ -174,7 +178,6 @@ static void M_Shutdown(void)
     Gameplay_Close();
     Arena_Free(&m_Arena);
     memset(&g_Video, 0, sizeof(g_Video));
-    Opening_Close();
     Score_Close();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }

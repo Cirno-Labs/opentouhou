@@ -53,13 +53,13 @@ test(
   suite: 'unit',
 )
 test(
-  'th01/opening',
+  'th01/title',
   executable(
-    'test_th01_opening',
-    'test_th01_opening.c',
+    'test_th01_title',
+    'test_th01_title.c',
     '../input_backend_fake.c',
     implicit_include_directories: false,
-    link_with: [th01_lib, core_text_lib, core_image_lib, core_input_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_io_lib, core_base_lib],
+    link_with: [th01_program_lib, th01_lib, core_text_lib, core_image_lib, core_input_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_io_lib, core_base_lib],
     dependencies: [pc98_dep, sdl3_ttf, sdl3, cc_libm],
   ),
   suite: 'unit',

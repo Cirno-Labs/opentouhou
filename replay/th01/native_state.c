@@ -3,12 +3,12 @@
 #include "replay/harness/state.h"
 #include "th01/boss.h"
 #include "th01/ending.h"
-#include "th01/opening.h"
 #include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/program.h"
 #include "th01/rng.h"
+#include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
@@ -148,11 +148,11 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     Program_GetView(&view);
     row[TH01_COLUMN_program] = (uint32_t)view.program;
     if (view.program == 2) {
-        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_Opening->count1);
-        row[TH01_COLUMN_frame_rand] = g_Opening->frame_rand;
-        row[TH01_COLUMN_rng] = g_Opening->random;
-        row[TH01_COLUMN_track] = (uint32_t)g_Opening->track;
-        row[TH01_COLUMN_track_starts] = g_Opening->track_starts;
+        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_TitleMenu->count1);
+        row[TH01_COLUMN_frame_rand] = g_TitleMenu->frame_rand;
+        row[TH01_COLUMN_rng] = g_TitleMenu->random;
+        row[TH01_COLUMN_track] = (uint32_t)g_TitleMenu->track;
+        row[TH01_COLUMN_track_starts] = g_TitleMenu->track_starts;
     } else if (view.program == 4) {
         const END_RESULT *const result = g_EndResult;
         row[TH01_COLUMN_vsync_count1] = M_I32(g_VSync->count1);
