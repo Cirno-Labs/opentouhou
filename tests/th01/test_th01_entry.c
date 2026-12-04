@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/main.h"
+#include "th01/program.h"
 
 #include "shell/game/entry.h"
 

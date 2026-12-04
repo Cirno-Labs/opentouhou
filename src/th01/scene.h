@@ -1,0 +1,16 @@
+#pragma once
+
+#include "pc98/scene.h"
+
+// Names a scene.
+enum SCENE : int32_t {
+    SCENE_LOGO = 1,
+    SCENE_TITLE,
+    SCENE_GAMEPLAY,
+    SCENE_SCORE_ENTRY,
+    SCENE_ENDING,
+    SCENE_COUNT,
+};
+
+// th01's scenes and the transitions between them.
+extern const SCENE_FLOW g_SceneFlow;

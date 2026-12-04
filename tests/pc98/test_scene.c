@@ -164,8 +164,11 @@ TEST(the_bottom_switches_after_the_ticks_updates)
     M_Play();
     m_UpdateRequest = SCENE_MENU;
     Scene_Push(SCENE_PAUSE);
+    CHECK_EQ_INT(Scene_GetTop(), SCENE_PAUSE);
+    CHECK_EQ_INT(Scene_Get(), SCENE_PLAY);
     CHECK(Scene_Update());
     CHECK_EQ_STR(m_Log, "+UuUuP-U-P+M");
+    CHECK_EQ_INT(Scene_GetTop(), SCENE_MENU);
     CHECK_EQ_INT(m_Next, SCENE_MENU);
     CHECK_EQ_INT(m_From, SCENE_PLAY);
     CHECK_EQ_INT(Scene_Get(), SCENE_MENU);

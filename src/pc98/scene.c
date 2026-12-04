@@ -7,8 +7,8 @@
 // as it begins.
 #define M_HOPS 3
 
-// Bounds the stack: the bottom scene and one pushed over it.
-#define M_DEPTH 2
+// Bounds the stack: the bottom scene and two pushed over it.
+#define M_DEPTH 3
 
 static const SCENE_FLOW *m_Flow;
 static SCENE m_Current;
@@ -128,4 +128,9 @@ void Scene_Request(const SCENE scene)
 SCENE Scene_Get(void)
 {
     return m_Current;
+}
+
+SCENE Scene_GetTop(void)
+{
+    return m_Depth == 0 ? SCENE_NONE : m_Stack[m_Depth - 1];
 }
