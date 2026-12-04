@@ -549,7 +549,11 @@ static RESULT M_Boss(void)
     case TRANSITION_CONTINUE:
         break;
     case TRANSITION_DIALOGUE:
-        m_Gameplay.event = GAMEPLAY_DIALOGUE_AFTER_BOSS;
+        m_Gameplay.event = m_Gameplay.stage == STAGE_FIVE
+                && (g_Score->digits[0] != 0
+                    || m_Gameplay.session->options.rank == 0)
+            ? GAMEPLAY_DIALOGUE_BAD_ENDING
+            : GAMEPLAY_DIALOGUE_AFTER_BOSS;
         return OK;
     case TRANSITION_BONUS:
         StageBonus_AwardClear(
@@ -571,8 +575,13 @@ static RESULT M_Boss(void)
         m_Gameplay.phase = GAMEPLAY_BOSS_WAIT;
         return OK;
     case TRANSITION_END_GAME:
+        Session_PrepareEnding(m_Gameplay.session, END_SEQUENCE_GOOD);
+        m_Gameplay.event = GAMEPLAY_ENDING;
+        return OK;
     case TRANSITION_END_EXTRA:
-        return FAIL("TH04 ending route not connected");
+        Session_PrepareExtra(m_Gameplay.session);
+        m_Gameplay.event = GAMEPLAY_ENDING;
+        return OK;
     }
     m_Gameplay.phase = GAMEPLAY_ITEMS;
     return OK;
@@ -938,7 +947,8 @@ RESULT Gameplay_Update(
     out->event = m_Gameplay.event;
     out->stage = m_Gameplay.stage;
     if (out->event == GAMEPLAY_GAME_OVER
-        || out->event == GAMEPLAY_RETURN_OPENING) {
+        || out->event == GAMEPLAY_RETURN_OPENING
+        || out->event == GAMEPLAY_ENDING) {
         M_Statistics(&out->statistics);
     }
     return result;
@@ -964,7 +974,13 @@ void Gameplay_ResumeDialogue(void)
     ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
     ASSERT(
         m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
-        || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS);
+        || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS
+        || m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING);
+    if (m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
+        Session_PrepareEnding(m_Gameplay.session, END_SEQUENCE_BAD);
+        m_Gameplay.event = GAMEPLAY_ENDING;
+        return;
+    }
     m_Gameplay.background = GAMEPLAY_BG_TIMED_TILES;
     m_Gameplay.full_background_time = 2;
     if (m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS) {

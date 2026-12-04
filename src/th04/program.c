@@ -10,6 +10,8 @@
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/saves.h"
+#include "th04/screens/congratulations.h"
+#include "th04/screens/cutscene.h"
 #include "th04/screens/dialogue.h"
 #include "th04/screens/game_over.h"
 #include "th04/screens/music_room.h"
@@ -18,6 +20,8 @@
 #include "th04/screens/registration.h"
 #include "th04/screens/scores.h"
 #include "th04/screens/selection.h"
+#include "th04/screens/staff_roll.h"
+#include "th04/screens/verdict.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
@@ -41,7 +45,10 @@ typedef enum {
     SCENE_MAIN_END_FADE,
     SCENE_REGISTRATION_DELAY,
     SCENE_REGISTRATION,
-    SCENE_ENDING_MISSING,
+    SCENE_CUTSCENE,
+    SCENE_STAFF_ROLL,
+    SCENE_VERDICT,
+    SCENE_CONGRATULATIONS,
 } PROGRAM_SCENE;
 
 static const char *const m_DataFiles[] = {
@@ -70,6 +77,10 @@ static struct {
     DIALOGUE_ASSETS dialogue;
     GAME_OVER_ASSETS game_over;
     REGISTRATION_ASSETS registration;
+    CUTSCENE_ASSETS cutscene;
+    STAFF_ROLL_ASSETS staff_roll;
+    VERDICT_ASSETS verdict;
+    CONGRATULATIONS_ASSETS congratulations;
     RUN_STATISTICS statistics;
     PALETTE_FADE main_fade;
     WAIT registration_wait;
@@ -107,6 +118,14 @@ static void M_Shutdown(void)
         GameOver_End();
     } else if (m_Program.scene == SCENE_REGISTRATION) {
         Registration_End();
+    } else if (m_Program.scene == SCENE_CUTSCENE) {
+        Cutscene_End();
+    } else if (m_Program.scene == SCENE_STAFF_ROLL) {
+        StaffRoll_End();
+    } else if (m_Program.scene == SCENE_VERDICT) {
+        Verdict_End();
+    } else if (m_Program.scene == SCENE_CONGRATULATIONS) {
+        Congratulations_End();
     }
     if (m_Program.dialogue_started) {
         Dialogue_End();
@@ -143,6 +162,12 @@ static void M_Shutdown(void)
         GameOver_Free(&m_Program.game_over, Arena_Allocator(&m_Program.arena));
         Registration_Free(
             &m_Program.registration, Arena_Allocator(&m_Program.arena));
+        Cutscene_Free(&m_Program.cutscene, Arena_Allocator(&m_Program.arena));
+        StaffRoll_Free(
+            &m_Program.staff_roll, Arena_Allocator(&m_Program.arena));
+        Verdict_Free(&m_Program.verdict, Arena_Allocator(&m_Program.arena));
+        Congratulations_Free(
+            &m_Program.congratulations, Arena_Allocator(&m_Program.arena));
     }
     if (m_Program.font_loaded) {
         Fonts_Free(&m_Program.font);
@@ -206,6 +231,18 @@ static RESULT M_Load(void)
     MUST(Registration_Load(
         Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
         &m_Program.registration));
+    MUST(Cutscene_Load(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
+        &m_Program.cutscene));
+    MUST(StaffRoll_Load(
+        Shell_GetFiles(), Arena_Allocator(&m_Program.arena),
+        &m_Program.staff_roll));
+    MUST(Verdict_Load(
+        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.arena),
+        &m_Program.verdict));
+    MUST(Congratulations_Load(
+        Shell_GetFiles(), Arena_Allocator(&m_Program.arena),
+        &m_Program.congratulations));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();
@@ -294,6 +331,57 @@ static RESULT M_ReturnOpening(const RUN_STATISTICS *const statistics)
     return OK;
 }
 
+static RESULT M_ReturnFromMaine(void)
+{
+    Saves_EndProcess();
+    Audio_EndProcess();
+    m_Program.ending_started = false;
+    Session_EndEnding(&m_Program.session);
+    M_ClearVideo();
+    Text_Clear(0);
+    Palette_Init();
+    Palette_Show();
+    Wait_Begin(&m_Program.clock, 0);
+    m_Program.scene = SCENE_OPENING;
+    m_Program.opening_started = true;
+    MUST(Opening_Begin(
+        &m_Program.opening, &m_Program.session, &m_Program.clock,
+        &m_Program.input));
+    MusicRoom_BeginProcess();
+    m_Program.music_process_started = true;
+    return OK;
+}
+
+static void M_DelayRegistration(void)
+{
+    Wait_Delay(&m_Program.registration_wait, &m_Program.clock, 100);
+    m_Program.scene = SCENE_REGISTRATION_DELAY;
+}
+
+static void M_StartVerdict(void)
+{
+    Verdict_Begin(
+        &m_Program.verdict, &m_Program.session, m_Program.opening.gaiji,
+        &m_Program.clock, &m_Program.input);
+    m_Program.scene = SCENE_VERDICT;
+}
+
+static void M_StartCongratulations(void)
+{
+    Congratulations_Begin(
+        &m_Program.congratulations, &m_Program.session, &m_Program.clock,
+        &m_Program.input);
+    m_Program.scene = SCENE_CONGRATULATIONS;
+}
+
+static void M_FadeMainEnding(void)
+{
+    Audio_FadeSong(4);
+    Palette_BeginFade(
+        &m_Program.main_fade, &m_Program.clock, PALETTE_BLACK_OUT, 16);
+    m_Program.scene = SCENE_MAIN_END_FADE;
+}
+
 static RESULT M_StartMaine(void)
 {
     Dialogue_End();
@@ -311,11 +399,14 @@ static RESULT M_StartMaine(void)
     MUST(Audio_BeginProcess(PROGRAM_ENDING, &m_Program.session.options));
     Saves_BeginProcess(PROGRAM_ENDING);
     m_Program.ending_started = true;
-    if (m_Program.session.end_sequence == END_SEQUENCE_SCORE) {
-        Wait_Delay(&m_Program.registration_wait, &m_Program.clock, 100);
-        m_Program.scene = SCENE_REGISTRATION_DELAY;
+    if (m_Program.session.end_sequence == END_SEQUENCE_SCORE
+        || m_Program.session.end_sequence == END_SEQUENCE_EXTRA) {
+        M_DelayRegistration();
     } else {
-        m_Program.scene = SCENE_ENDING_MISSING;
+        Cutscene_Begin(
+            &m_Program.cutscene, &m_Program.session, m_Program.opening.gaiji,
+            &m_Program.clock, &m_Program.input);
+        m_Program.scene = SCENE_CUTSCENE;
     }
     return OK;
 }
@@ -336,11 +427,7 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
                 m_Program.scene = SCENE_GAMEPLAY;
             } else if (result == GAME_OVER_BAD_ENDING) {
                 Session_PrepareEnding(&m_Program.session, END_SEQUENCE_BAD);
-                Audio_FadeSong(4);
-                Palette_BeginFade(
-                    &m_Program.main_fade, &m_Program.clock, PALETTE_BLACK_OUT,
-                    16);
-                m_Program.scene = SCENE_MAIN_END_FADE;
+                M_FadeMainEnding();
             } else {
                 m_Program.scene = SCENE_REGISTRATION_DELAY;
                 MUST(M_StartMaine());
@@ -373,14 +460,73 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
                 return OK;
             }
             Registration_End();
-            m_Program.scene = SCENE_ENDING_MISSING;
+            if (m_Program.session.end_sequence == END_SEQUENCE_EXTRA) {
+                Palette_SetTone(0);
+                M_StartCongratulations();
+            } else if (m_Program.session.end_sequence == END_SEQUENCE_SCORE) {
+                M_StartVerdict();
+            } else {
+                Audio_FadeSong(4);
+                MUST(M_ReturnFromMaine());
+            }
+            continue;
         }
-        if (m_Program.scene == SCENE_ENDING_MISSING) {
-            return FAIL(
-                "TH04 %s not connected",
-                m_Program.session.end_sequence == END_SEQUENCE_SCORE
-                    ? "verdict"
-                    : "ending");
+        if (m_Program.scene == SCENE_CUTSCENE) {
+            bool complete;
+            MUST(Cutscene_Update(sample, &complete));
+            if (!complete) {
+                *quit = false;
+                return OK;
+            }
+            Cutscene_End();
+            StaffRoll_Begin(&m_Program.staff_roll, &m_Program.clock);
+            m_Program.scene = SCENE_STAFF_ROLL;
+            continue;
+        }
+        if (m_Program.scene == SCENE_STAFF_ROLL) {
+            bool complete;
+            MUST(StaffRoll_Update(&complete));
+            if (!complete) {
+                *quit = false;
+                return OK;
+            }
+            StaffRoll_End();
+            M_StartVerdict();
+            continue;
+        }
+        if (m_Program.scene == SCENE_VERDICT) {
+            if (!Verdict_Update(sample)) {
+                *quit = false;
+                return OK;
+            }
+            Verdict_End();
+            if (m_Program.session.end_sequence == END_SEQUENCE_GOOD
+                || (m_Program.session.end_sequence == END_SEQUENCE_BAD
+                    && m_Program.session.options.rank == 0)) {
+                M_StartCongratulations();
+            } else {
+                Audio_FadeSong(4);
+                if (m_Program.session.end_sequence == END_SEQUENCE_BAD) {
+                    M_DelayRegistration();
+                } else {
+                    MUST(M_ReturnFromMaine());
+                }
+            }
+            continue;
+        }
+        if (m_Program.scene == SCENE_CONGRATULATIONS) {
+            if (!Congratulations_Update(sample)) {
+                *quit = false;
+                return OK;
+            }
+            Congratulations_End();
+            if (m_Program.session.end_sequence == END_SEQUENCE_EXTRA) {
+                M_StartVerdict();
+            } else {
+                Audio_FadeSong(4);
+                M_DelayRegistration();
+            }
+            continue;
         }
         if (m_Program.scene == SCENE_DIALOGUE) {
             bool complete;
@@ -424,11 +570,18 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
                     &m_Program.input);
                 m_Program.scene = SCENE_GAME_OVER;
                 continue;
+            case GAMEPLAY_ENDING:
+                m_Program.statistics = events.statistics;
+                M_FadeMainEnding();
+                continue;
             case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
             case GAMEPLAY_DIALOGUE_AFTER_BOSS:
+            case GAMEPLAY_DIALOGUE_BAD_ENDING:
                 Dialogue_Start(
-                    m_Program.dialogue
-                        .stage[m_Program.session.character][events.stage]);
+                    events.event == GAMEPLAY_DIALOGUE_BAD_ENDING
+                        ? m_Program.dialogue.bad[m_Program.session.character]
+                        : m_Program.dialogue.stage[m_Program.session.character]
+                                                  [events.stage]);
                 m_Program.scene = SCENE_DIALOGUE;
                 continue;
             }

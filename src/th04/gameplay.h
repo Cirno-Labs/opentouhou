@@ -46,6 +46,8 @@ typedef enum {
     GAMEPLAY_GAME_OVER,
     GAMEPLAY_DIALOGUE_BEFORE_BOSS,
     GAMEPLAY_DIALOGUE_AFTER_BOSS,
+    GAMEPLAY_DIALOGUE_BAD_ENDING,
+    GAMEPLAY_ENDING,
     GAMEPLAY_RETURN_OPENING,
 } GAMEPLAY_EVENT;
 
@@ -86,7 +88,7 @@ RESULT Gameplay_Begin(
 // late-draw order, and performs no asset I/O. Scene requests remain pending
 // until their matching Resume operation. A failed update retains preceding
 // effects and permits only End. Statistics are valid on GAME_OVER and
-// RETURN_OPENING, before any successful MAIN replacement ends its owners.
+// RETURN_OPENING and ENDING, before MAIN replacement ends its owners.
 RESULT Gameplay_Update(const INPUT_SAMPLE *sample, GAMEPLAY_EVENTS *out);
 
 // Resumes after Pause using the shared latch left by that screen. Quit
@@ -103,6 +105,7 @@ void Gameplay_ResumeGameOver(void);
 // continues the same Boss call and awards its returned defeated fact.
 // Installs the source two-pass full-tile normal background; pre-boss
 // activation immediately replaces it. Bomb background calls consume no pass.
+// Bad-ending dialogue publishes ENDING without resuming the boss or actors.
 void Gameplay_ResumeDialogue(void);
 
 // Changes the shared stage bindings at suspended scene points. Clear retains

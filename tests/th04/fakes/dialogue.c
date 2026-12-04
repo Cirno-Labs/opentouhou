@@ -94,6 +94,8 @@ RESULT Dialogue_Load(
             out->stage[character][stage] = script;
         }
         out->bad[character] = &m_Data.scripts[character][7];
+        m_Data.scripts[character][7].character = character;
+        m_Data.scripts[character][7].stage = STAGE_FIVE;
     }
     return OK;
 }

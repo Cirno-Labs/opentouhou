@@ -16,6 +16,7 @@ test(
     'fakes/dialogue.c',
     'fakes/game_over.c',
     'fakes/registration.c',
+    'fakes/ending.c',
     shell_null_files,
     implicit_include_directories: false,
     link_with: [test_lib, th04_main_lib, th04_lib],
@@ -70,6 +71,7 @@ foreach name : [
   'dialogue',
   'game_over',
   'registration',
+  'ending_screens',
 ]
   test(
     'th04/' + name,

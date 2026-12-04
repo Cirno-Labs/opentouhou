@@ -2,6 +2,7 @@
 #include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/data.h"
 #include "tests/th04/fakes/dialogue.h"
+#include "tests/th04/fakes/ending.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
@@ -35,6 +36,7 @@ static void M_Reset(void)
     FakeDialogue_Reset();
     FakeGameOver_Reset();
     FakeRegistration_Reset();
+    FakeEnding_Reset();
     FakeOpening_Reset();
     FakeSelection_Reset();
     FakeScores_Reset();
@@ -553,10 +555,16 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     CHECK_EQ_INT(session.character, CHARACTER_MARISA);
     CHECK_EQ_INT(session.statistics.frames, 123);
     FakeRegistration_Complete();
-    CHECK(!g_GameDesc.tick(&sample));
+    CHECK(g_GameDesc.tick(&sample));
     CHECK(!FakeRegistration_IsActive());
+    CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_VERDICT);
     CHECK(!FakeOpening_IsActive());
     CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_ENDING);
+    FakeEnding_Complete();
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK(FakeOpening_IsActive());
+    CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
+    CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
     g_GameDesc.shutdown();
     CHECK(!FakeFonts_IsLoaded());
     NullShell_CloseFiles();
@@ -596,6 +604,153 @@ TEST(game_over_and_registration_failures_release_their_borrows)
         g_GameDesc.shutdown();
         CHECK(!FakeGameOver_IsActive() && !FakeRegistration_IsActive());
         CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
+        CHECK(!FakeFonts_IsLoaded());
+        NullShell_CloseFiles();
+    }
+}
+
+static void M_EnterEnding(const END_SEQUENCE sequence, const int32_t rank)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    FakeOpening_SetAction(OPENING_GAME);
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    FakeSelection_Complete(false);
+    CHECK(g_GameDesc.tick(&sample));
+    FakeGameplay_PrepareEnding(sequence, rank);
+    for (unsigned frame = 0;
+         frame < 400 && FakeEnding_GetScreen() == FAKE_ENDING_NONE
+         && !FakeRegistration_IsActive();
+         frame++) {
+        CHECK(g_GameDesc.tick(&sample));
+    }
+    CHECK(!FakeGameplay_IsActive());
+    CHECK(!FakeDialogue_IsActive() && !FakeOpening_IsActive());
+    CHECK_EQ_INT(FakeGameplay_GetSession().statistics.frames, 123);
+}
+
+static void M_CompleteEndingScreen(const FAKE_ENDING_SCREEN screen)
+{
+    CHECK_EQ_INT(FakeEnding_GetScreen(), screen);
+    FakeEnding_Complete();
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+}
+
+TEST(normal_endings_run_cutscene_staff_verdict_then_registration)
+{
+    const SETTINGS saved = g_Settings;
+    for (unsigned variant = 0; variant < 3; variant++) {
+        g_Settings.rank = variant == 2 ? 0 : 1;
+        const END_SEQUENCE sequence =
+            variant == 0 ? END_SEQUENCE_GOOD : END_SEQUENCE_BAD;
+        M_EnterEnding(sequence, variant == 2 ? 0 : 1);
+        CHECK_EQ_INT(FakeEnding_GetSession().end_sequence, sequence);
+        M_CompleteEndingScreen(FAKE_ENDING_CUTSCENE);
+        M_CompleteEndingScreen(FAKE_ENDING_STAFF);
+        M_CompleteEndingScreen(FAKE_ENDING_VERDICT);
+        if (variant != 1) {
+            M_CompleteEndingScreen(FAKE_ENDING_CONGRATULATIONS);
+        }
+        CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
+        CHECK(!FakeRegistration_IsActive());
+        const INPUT_SAMPLE sample = {};
+        for (unsigned frame = 0; frame < 130 && !FakeRegistration_IsActive();
+             frame++) {
+            CHECK(g_GameDesc.tick(&sample));
+        }
+        CHECK(FakeRegistration_IsActive());
+        FakeRegistration_Complete();
+        CHECK(g_GameDesc.tick(&sample));
+        CHECK(FakeOpening_IsActive());
+        CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
+        g_GameDesc.shutdown();
+        NullShell_CloseFiles();
+    }
+    g_Settings = saved;
+}
+
+TEST(extra_registers_before_congratulations_and_verdict)
+{
+    M_EnterEnding(END_SEQUENCE_EXTRA, 1);
+    CHECK(FakeRegistration_IsActive());
+    CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
+    FakeRegistration_Complete();
+    const INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK_EQ_INT(FakeEnding_GetSession().end_sequence, END_SEQUENCE_EXTRA);
+    M_CompleteEndingScreen(FAKE_ENDING_CONGRATULATIONS);
+    M_CompleteEndingScreen(FAKE_ENDING_VERDICT);
+    CHECK(FakeOpening_IsActive());
+    CHECK(!FakeRegistration_IsActive());
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(bad_dialogue_and_game_over_use_the_main_ending_fade)
+{
+    for (unsigned variant = 0; variant < 2; variant++) {
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        FakeOpening_SetAction(OPENING_GAME);
+        const INPUT_SAMPLE sample = {};
+        CHECK(g_GameDesc.tick(&sample));
+        FakeSelection_Complete(false);
+        CHECK(g_GameDesc.tick(&sample));
+        if (variant == 0) {
+            FakeGameplay_Request(GAMEPLAY_DIALOGUE_BAD_ENDING);
+            CHECK(g_GameDesc.tick(&sample));
+            CHECK(FakeDialogue_IsShowing());
+            CHECK_EQ_INT(FakeDialogue_GetStage(), STAGE_FIVE);
+            CHECK_EQ_INT(FakeDialogue_GetCharacter(), CHARACTER_MARISA);
+            FakeDialogue_Complete((INPUT_FRAME) { .actions = GAME_KEY_SHOT });
+        } else {
+            FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+            CHECK(g_GameDesc.tick(&sample));
+            FakeGameOver_Complete(GAME_OVER_BAD_ENDING, (INPUT_FRAME) {});
+        }
+        CHECK(g_GameDesc.tick(&sample));
+        CHECK(FakeGameplay_IsActive());
+        CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_MAIN);
+        CHECK_EQ_INT(FakeGameplay_GetSession().end_sequence, END_SEQUENCE_BAD);
+        CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
+        for (unsigned frame = 0;
+             frame < 400 && FakeEnding_GetScreen() == FAKE_ENDING_NONE;
+             frame++) {
+            CHECK(g_GameDesc.tick(&sample));
+        }
+        CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_CUTSCENE);
+        CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
+        CHECK_EQ_INT(FakeEnding_GetSession().end_sequence, END_SEQUENCE_BAD);
+        CHECK_EQ_INT(FakeEnding_GetSession().statistics.frames, 123);
+        g_GameDesc.shutdown();
+        NullShell_CloseFiles();
+    }
+}
+
+TEST(ending_load_and_update_failures_release_their_borrows)
+{
+    for (FAKE_ENDING_SCREEN screen = FAKE_ENDING_CUTSCENE;
+         screen <= FAKE_ENDING_CONGRATULATIONS; screen++) {
+        M_Reset();
+        FakeEnding_FailLoad(screen);
+        CHECK(!Result_Ignore(g_GameDesc.init()));
+        g_GameDesc.shutdown();
+        CHECK(!FakeFonts_IsLoaded());
+        CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
+        NullShell_CloseFiles();
+    }
+    for (unsigned variant = 0; variant < 2; variant++) {
+        M_EnterEnding(END_SEQUENCE_GOOD, 1);
+        if (variant != 0) {
+            M_CompleteEndingScreen(FAKE_ENDING_CUTSCENE);
+        }
+        FakeEnding_FailUpdate(true);
+        const INPUT_SAMPLE sample = {};
+        CHECK(!g_GameDesc.tick(&sample));
+        g_GameDesc.shutdown();
+        CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
         CHECK(!FakeFonts_IsLoaded());
         NullShell_CloseFiles();
     }

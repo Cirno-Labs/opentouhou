@@ -4,6 +4,7 @@
 
 void FakeGameplay_Reset(void);
 void FakeGameplay_Request(GAMEPLAY_EVENT event);
+void FakeGameplay_PrepareEnding(END_SEQUENCE sequence, int32_t rank);
 void FakeGameplay_FailLoad(bool fail);
 bool FakeGameplay_IsActive(void);
 SESSION FakeGameplay_GetSession(void);

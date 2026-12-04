@@ -7,5 +7,6 @@
 - Added TH04 score browsing and the music room.
 - Added the first three TH04 stages, dialogue and pause.
 - Added TH04 Game Over, Continue and score-name entry.
+- Added TH04 ending cutscenes, the staff roll, verdict and congratulations.
 - Added import of original TH04 options on the first native run.
 - Added TH04 high-score storage in the user folder.
