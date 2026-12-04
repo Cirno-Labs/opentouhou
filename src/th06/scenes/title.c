@@ -773,7 +773,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
             ScreenEffect_FadeIn(120, 0xffffff);
         } else {
             if (from == SCENE_NONE) {
-                GameTime_Hold();
+                GameTime_SlowDown(0.0f);
             }
             ScreenEffect_FadeIn(200, 0xffffff);
         }
