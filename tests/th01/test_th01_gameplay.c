@@ -2,9 +2,9 @@
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_world.h"
 #include "th01/boss/boss.c"
+#include "th01/game_manager.c"
 #include "th01/gameplay/end.c"
 #include "th01/gameplay/exit.c"
-#include "th01/gameplay/gameplay.c"
 #include "th01/gameplay/life.c"
 #include "th01/gameplay/stage.c"
 #include "th01/hud.c"
@@ -54,7 +54,7 @@ static RESULT M_BeginNothing(const SCENE from)
 
 static void M_UpdateGameplay(void)
 {
-    Gameplay_Tick(g_Tick->raw, g_Tick->reference_edge, g_Tick->host_tick);
+    GameManager_Update(g_Tick->raw, g_Tick->reference_edge, g_Tick->host_tick);
 }
 
 // Score registration finishes in its first tick.
@@ -113,36 +113,33 @@ static bool M_InGameOver(const M_PHASE phase)
 
 static bool M_InStage(const GAMEPLAY_STAGE_PHASE phase)
 {
-    return g_Gameplay.sequence == GAMEPLAY_SEQUENCE_STAGE
-        && m_StagePhase == phase;
+    return g_GameManager.step == GameplayStage_Step && m_StagePhase == phase;
 }
 
 static bool M_InLife(const GAMEPLAY_LIFE_PHASE phase)
 {
-    return g_Gameplay.sequence == GAMEPLAY_SEQUENCE_LIFE
-        && m_LifePhase == phase;
+    return g_GameManager.step == GameplayLife_Step && m_LifePhase == phase;
 }
 
 static bool M_InExit(const GAMEPLAY_EXIT_PHASE phase)
 {
-    return g_Gameplay.sequence == GAMEPLAY_SEQUENCE_EXIT
-        && m_ExitPhase == phase;
+    return g_GameManager.step == GameplayExit_Step && m_ExitPhase == phase;
 }
 
 static bool M_InEnd(const GAMEPLAY_END_PHASE phase)
 {
-    return g_Gameplay.sequence == GAMEPLAY_SEQUENCE_END && m_EndPhase == phase;
+    return g_GameManager.step == GameplayEnd_Step && m_EndPhase == phase;
 }
 
 static void M_EnterLife(const GAMEPLAY_LIFE_PHASE phase)
 {
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_LIFE;
+    g_GameManager.step = GameplayLife_Step;
     m_LifePhase = phase;
 }
 
 static void M_EnterExit(const GAMEPLAY_EXIT_PHASE phase)
 {
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_EXIT;
+    g_GameManager.step = GameplayExit_Step;
     m_ExitPhase = phase;
 }
 
@@ -175,7 +172,7 @@ static void M_Init(FIXTURE *const f)
     g_Session.settings.music = SETTINGS_MUSIC_FM;
     m_ProgramAssets.gameplay = *Th01TestAssets_Create(a);
     f->assets = &m_ProgramAssets.gameplay;
-    Gameplay_Init(a, f->assets);
+    GameManager_Init(a, f->assets);
     CHECK(IS_OK(Scene_Init(&m_Flow)));
     CHECK(m_Hud.numbers != nullptr);
     CHECK(Result_Log(
@@ -183,7 +180,7 @@ static void M_Init(FIXTURE *const f)
             a, f->assets->songs, GAMEPLAY_SONG_COUNT, &f->assets->effects),
         LOG_LEVEL_ERROR));
 
-    Gameplay_Reset();
+    GameManager_Reset();
     VSyncIrq_Reset();
     StageObjects_InitPrepared(
         &f->assets->groups[0].layouts, 0, true, &f->assets->stage);
@@ -192,7 +189,7 @@ static void M_Init(FIXTURE *const f)
     M_EnterLife(GP_LIFE_FRAME_BEGIN);
     g_Stage.timer_initialized = true;
     g_Stage.first_stage = false;
-    g_Gameplay.invincibility.frame[0] = 255;
+    g_GameManager.invincibility.frame[0] = 255;
 }
 
 TEST(ordinary_loop_consumes_real_input_and_suspends_after_motion)
@@ -261,7 +258,7 @@ TEST(real_shot_boundary_advances_player_before_timer_and_rng_seed)
     M_Init(&f);
 
     M_EnterLife(GP_LIFE_WAIT_SHOT);
-    g_Gameplay.wait_for_shot = true;
+    g_GameManager.wait_for_shot = true;
     g_Stage.timer_initialized = false;
     GameInput_Init();
     g_Session.frame_rand = 42;
@@ -273,7 +270,7 @@ TEST(real_shot_boundary_advances_player_before_timer_and_rng_seed)
     CHECK_EQ_INT(g_Session.frame_rand, 42);
     M_Tick(&raw, true, 2);
     CHECK(g_Stage.timer_initialized);
-    CHECK(!g_Gameplay.wait_for_shot);
+    CHECK(!g_GameManager.wait_for_shot);
     CHECK_EQ_INT(g_Stage.frame, 1);
     CHECK_EQ_INT(g_Session.frame_rand, 43);
     CHECK_EQ_INT(m_Player.bomb_frame, 2);
@@ -330,10 +327,10 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
         M_Tick(&raw, true, tick);
     }
     CHECK_EQ_INT(g_VSync->count1, count1);
-    CHECK_EQ_INT(g_Gameplay.switch_fade.remaining, 1);
+    CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 1);
     M_Tick(&raw, true, 137);
-    CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_TERMINAL);
-    CHECK_EQ_INT(g_Gameplay.switch_fade.remaining, 0);
+    CHECK(g_GameManager.step == nullptr);
+    CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 0);
     CHECK_EQ_INT(m_Pellets.destroy_score_delta, 70);
     CHECK_EQ_INT(g_Stage.score, 1000);
     Arena_Free(&f.arena);
@@ -344,14 +341,14 @@ TEST(miss_clears_debug_damage_without_losing_active_boss_state)
     FIXTURE f;
     M_Init(&f);
     g_Session.stage_id = 4;
-    g_Gameplay.boss_stage = true;
+    g_GameManager.boss_stage = true;
     g_Stage.boss = BOSS_SINGYOKU;
     BossStrategy_Get(BOSS_SINGYOKU)
         ->setup(f.assets->bosses[BOSS_SINGYOKU], &(BOSS_CONTEXT) {});
     BOSS_STATE *const boss = (*g_Boss);
     const BOSS_STATE state = *boss;
     M_EnterExit(GP_EXIT_WAIT);
-    VSyncIrq_BeginWait(&g_Gameplay.wait);
+    VSyncIrq_BeginWait(&g_GameManager.wait);
     m_Player.is_hit = true;
     m_TestDamage = true;
     const INPUT_SAMPLE raw = {};
@@ -441,7 +438,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
         }
     }
     CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_HELD);
+    CHECK(g_GameManager.step == nullptr);
     M_Tick(&raw, false, tick);
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     CHECK_EQ_INT(g_Session.continues_total, 1);
@@ -470,7 +467,7 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     M_Init(&f);
 
     g_Session.settings.fix_debouncing = fix;
-    Gameplay_Push(SCENE_GAME_OVER);
+    GameManager_Push(SCENE_GAME_OVER);
     m_GameOver.phase = M_SCORING;
     Scene_Push(SCENE_SCORE_ENTRY);
     uint64_t tick = 0;
@@ -503,7 +500,7 @@ TEST(gameover_restores_defined_adjacent_array_values)
         M_Init(&f);
 
         f.arena.capacity = f.arena.used;
-        Gameplay_Push(SCENE_GAME_OVER);
+        GameManager_Push(SCENE_GAME_OVER);
         memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
         memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
         const int16_t frame = frames[test];
@@ -589,7 +586,7 @@ TEST(real_gameover_score_registration_precedes_continue)
         }
         CHECK_EQ_INT(g_VSync->edge, edge + 16);
         CHECK_EQ_INT(g_VSync->count1, count + 16);
-        CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_HELD);
+        CHECK(g_GameManager.step == nullptr);
         CHECK_EQ_INT(g_Session.continues_total, 0);
         tick++;
         CHECK(Score_Tick(&(INPUT_SAMPLE) { .ok = true }, true));
@@ -629,14 +626,14 @@ TEST(live_hud_high_score_is_distinct_from_run_history)
     g_Session.table_high_score = 1000;
     g_Session.high_score = 0xffffffff;
     g_Session.highest_score = 42;
-    Gameplay_Reset();
+    GameManager_Reset();
     CHECK_EQ_INT(g_Session.high_score, 1000);
     CHECK_EQ_INT(g_Session.highest_score, 42);
     g_Stage.score = 0x80000000;
     Hud_ScoreAndCombo();
     CHECK_EQ_INT(g_Session.high_score, 0x80000000);
     CHECK_EQ_INT(g_Session.highest_score, 42);
-    Gameplay_Reset();
+    GameManager_Reset();
     CHECK_EQ_INT(g_Session.high_score, 1000);
     CHECK_EQ_INT(g_Session.highest_score, 42);
     Arena_Free(&f.arena);
@@ -651,7 +648,7 @@ TEST(ending_seed_is_saved_after_the_life_exit_scroll_wait)
     g_Session.lives = 0;
     g_Session.frame_rand = 1234567;
     g_Session.exit_rand = 99;
-    VSyncIrq_BeginWait(&g_Gameplay.wait);
+    VSyncIrq_BeginWait(&g_GameManager.wait);
     M_Tick(&(INPUT_SAMPLE) {}, false, 1);
     CHECK_EQ_INT(g_Session.exit_rand, 99);
     CHECK(M_InExit(GP_EXIT_WAIT));
@@ -748,7 +745,7 @@ TEST(prepared_output_survives_world_reset_and_opening_controls)
     Sound_Effect(SOUND_EFFECT_MISS);
     Music_Update();
     const size_t used = f.arena.used;
-    Gameplay_Reset();
+    GameManager_Reset();
     CHECK(m_Output == output);
     Music_Fade();
     Music_Update();
@@ -790,14 +787,14 @@ TEST(reset_restores_prepared_defaults_without_rebuilding_storage)
     BossStrategy_Get(BOSS_SINGYOKU)
         ->setup(f.assets->bosses[BOSS_SINGYOKU], &(BOSS_CONTEXT) {});
     CHECK((*g_Boss) != nullptr);
-    memset(&g_Gameplay, 0xa5, sizeof(g_Gameplay));
+    memset(&g_GameManager, 0xa5, sizeof(g_GameManager));
     g_Stage.frame = UINT32_MAX;
     g_Stage.boss = BOSS_SINGYOKU;
-    Gameplay_Reset();
+    GameManager_Reset();
     CHECK_EQ_INT(f.arena.used, used);
     CHECK(m_Group.active == &f.assets->groups[Session_GetStageGroup()]);
     CHECK(M_InStage(GP_STAGE_BEGIN));
-    CHECK(g_Stage.first_stage && g_Gameplay.wait_for_shot);
+    CHECK(g_Stage.first_stage && g_GameManager.wait_for_shot);
     CHECK_EQ_INT(g_Stage.frame, 0);
     CHECK((*g_Boss) == nullptr);
     CHECK_EQ_INT(g_Stage.boss, BOSS_NONE);

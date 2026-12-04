@@ -18,16 +18,16 @@ static GAMEPLAY_EXIT_PHASE m_ExitPhase;
 
 void GameplayExit_Begin(void)
 {
-    VSyncIrq_BeginWait(&g_Gameplay.wait);
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_EXIT;
+    VSyncIrq_BeginWait(&g_GameManager.wait);
+    g_GameManager.step = GameplayExit_Step;
     m_ExitPhase = GP_EXIT_WAIT;
 }
 
-bool GameplayExit_Step(void)
+bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_ExitPhase) {
     case GP_EXIT_WAIT:
-        if (!VSyncIrq_WaitReady(&g_Gameplay.wait)) {
+        if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
             return false;
         }
         Video_SetScroll(0);
@@ -38,23 +38,24 @@ bool GameplayExit_Step(void)
             g_Stage.cleared = false;
             Player_ClearHit();
             if (g_Stage.boss != BOSS_NONE) {
-                g_Gameplay.wait_for_shot = true;
+                g_GameManager.wait_for_shot = true;
                 g_Stage.first_stage = true;
             }
             g_Session.stage_id++;
-            Gameplay_Push(SCENE_BONUS);
+            GameManager_Push(SCENE_BONUS);
         } else if (g_Session.lives <= 0) {
-            Gameplay_Push(SCENE_GAME_OVER);
+            GameManager_Push(SCENE_GAME_OVER);
         } else {
             Sound_Effect(SOUND_EFFECT_MISS);
             g_Session.lives--;
             Extend_SyncResidentLives(g_Session.lives);
-            Miss_Begin(&g_GameplayAssets->miko, Gameplay_StageSprites());
+            Miss_Begin(&g_GameplayAssets->miko, GameManager_StageSprites());
             m_ExitPhase = GP_EXIT_MISS;
         }
         return true;
     case GP_EXIT_MISS:
-        if (!Miss_Resume(&g_GameplayAssets->miko, Gameplay_StageSprites(), 1)) {
+        if (!Miss_Resume(
+                &g_GameplayAssets->miko, GameManager_StageSprites(), 1)) {
             return false;
         }
         Player_ClearHit();

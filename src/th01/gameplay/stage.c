@@ -44,14 +44,15 @@ static void M_HookBossHp(void)
 
 static void M_BossSetup(const uint64_t host_tick)
 {
-    const BOSS_STRATEGY *const boss = Gameplay_Boss();
+    const BOSS_STRATEGY *const boss = GameManager_Boss();
     if (boss == nullptr) {
         Boss_Deselect();
         return;
     }
     ROUTE_SELECT_ASSETS route;
-    const BOSS_CONTEXT ctx = Gameplay_BossContext(&route, nullptr, host_tick);
-    boss->setup(Gameplay_BossAssets(), &ctx);
+    const BOSS_CONTEXT ctx =
+        GameManager_BossContext(&route, nullptr, host_tick);
+    boss->setup(GameManager_BossAssets(), &ctx);
     if (boss->resume_setup == nullptr) {
         M_HookBossHp();
     }
@@ -75,29 +76,29 @@ static void M_TitleChar(void)
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
     Sound_Effect(SOUND_EFFECT_TITLE_TEXT);
     Tram_PutKanji16Reverse(GameText_Find(
-        &g_GameplayAssets->menu_font, chars[g_Gameplay.animation_frame]));
+        &g_GameplayAssets->menu_font, chars[g_GameManager.animation_frame]));
 }
 
 static void M_StageBackground(void)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
-    const BOSS_STRATEGY *const boss = Gameplay_Boss();
+    const BOSS_STRATEGY *const boss = GameManager_Boss();
     const PI_IMAGE *const background =
         boss != nullptr && boss->background != nullptr
-        ? boss->background(Gameplay_BossAssets())
+        ? boss->background(GameManager_BossAssets())
         : &a->backgrounds[Session_GetStageGroup()];
     Video_SelectDrawingPage(0);
     if (g_Stage.first_stage) {
         memcpy(g_Video.pages[0], background->pixels, VIDEO_PAGE_SIZE);
         Palette_Import(&g_StagePalette, background->palette);
         Palette_Set(&g_Palette, &g_StagePalette);
-        Gameplay_CopyPage(0, 1);
+        GameManager_CopyPage(0, 1);
     } else {
-        Gameplay_CopyPage(1, 0);
+        GameManager_CopyPage(1, 0);
         Sprite_PtnPut(&a->miko, 0, -1, g_Player->left, PLAYER_TOP);
     }
     StageGroup_BeginStage(
-        g_Session.stage_id, g_Stage.first_stage, Gameplay_StageSprites());
+        g_Session.stage_id, g_Stage.first_stage, GameManager_StageSprites());
     m_StagePhase = GP_STAGE_OBJECT_ENTRANCE;
 }
 
@@ -106,7 +107,7 @@ static void M_StageBegin(const uint64_t host_tick)
     Pellets_EraseAndResetMoving();
     Shots_EraseAndReset();
     const int16_t stage = g_Session.stage_id;
-    g_Gameplay.boss_stage = stage % 5 == 4;
+    g_GameManager.boss_stage = stage % 5 == 4;
     const bool makai = g_Session.route == SESSION_ROUTE_MAKAI;
     g_Stage.boss = stage == 4 //
         ? BOSS_SINGYOKU
@@ -118,19 +119,19 @@ static void M_StageBegin(const uint64_t host_tick)
                     ? (makai ? BOSS_SARIEL : BOSS_KONNGARA)
                     : BOSS_NONE;
     Hud_Load(
-        &g_GameplayAssets->hud, Gameplay_StageSprites(),
+        &g_GameplayAssets->hud, GameManager_StageSprites(),
         &g_GameplayAssets->hud_font);
     Player_EndInvincibility();
     M_BossSetup(host_tick);
-    if (g_Gameplay.boss_stage) {
+    if (g_GameManager.boss_stage) {
         g_Stage.first_stage = true;
         Items_Reset();
     }
-    const BOSS_STRATEGY *const boss = Gameplay_Boss();
+    const BOSS_STRATEGY *const boss = GameManager_Boss();
     if (boss != nullptr && boss->resume_setup != nullptr) {
         m_StagePhase = GP_STAGE_BOSS_SETUP;
     } else if (boss != nullptr && boss->begin_entrance != nullptr) {
-        boss->begin_entrance(Gameplay_BossAssets());
+        boss->begin_entrance(GameManager_BossAssets());
         m_StagePhase = GP_STAGE_FINAL_ENTRANCE;
     } else {
         M_StageBackground();
@@ -146,7 +147,7 @@ static void M_StageReady(void)
     Player_SetBombFrame(0);
     g_Stage.frame = 0;
     Orb_ResetFlight();
-    if (g_Session.stage_id % 5 == 0 || g_Gameplay.boss_stage) {
+    if (g_Session.stage_id % 5 == 0 || g_GameManager.boss_stage) {
         Player_Center();
     }
     Player_StopActions();
@@ -156,49 +157,49 @@ static void M_StageReady(void)
 
 void GameplayStage_Begin(void)
 {
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_STAGE;
+    g_GameManager.step = GameplayStage_Step;
     m_StagePhase = GP_STAGE_BEGIN;
 }
 
-bool GameplayStage_Step(const uint64_t host_tick)
+bool GameplayStage_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_StagePhase) {
     case GP_STAGE_BEGIN:
         M_StageBegin(host_tick);
         return true;
     case GP_STAGE_BOSS_SETUP:
-        if (!Gameplay_BossCall(
-                Gameplay_Boss()->resume_setup, nullptr, host_tick)) {
+        if (!GameManager_BossCall(
+                GameManager_Boss()->resume_setup, nullptr, host_tick)) {
             return false;
         }
         M_HookBossHp();
         M_StageBackground();
         return true;
     case GP_STAGE_FINAL_ENTRANCE:
-        if (!Gameplay_BossCall(
-                Gameplay_Boss()->resume_entrance, nullptr, host_tick)) {
+        if (!GameManager_BossCall(
+                GameManager_Boss()->resume_entrance, nullptr, host_tick)) {
             return false;
         }
         M_StageReady();
         return true;
     case GP_STAGE_OBJECT_ENTRANCE:
-        if (!StageObjects_ResumeEntrance(Gameplay_StageSprites())) {
+        if (!StageObjects_ResumeEntrance(GameManager_StageSprites())) {
             return false;
         }
         if (g_Stage.first_stage) {
-            Gameplay_CopyPage(0, 1);
+            GameManager_CopyPage(0, 1);
         } else {
             StageObjects_CopyToBackground();
             Sprite_PtnPut(
                 &g_GameplayAssets->miko, 0, -1, g_Player->left, PLAYER_TOP);
-            Items_Render(Gameplay_StageSprites());
+            Items_Render(GameManager_StageSprites());
         }
-        if (Gameplay_Boss() != nullptr
-            && Gameplay_Boss()->finish_entrance != nullptr) {
-            Gameplay_Boss()->finish_entrance();
+        if (GameManager_Boss() != nullptr
+            && GameManager_Boss()->finish_entrance != nullptr) {
+            GameManager_Boss()->finish_entrance();
         }
-        g_Gameplay.animation_frame = 0;
-        if (g_Session.stage_id % 5 == 0 || g_Gameplay.boss_stage) {
+        g_GameManager.animation_frame = 0;
+        if (g_Session.stage_id % 5 == 0 || g_GameManager.boss_stage) {
             M_TitleChar();
             m_StagePhase = GP_STAGE_TITLE;
         } else {
@@ -210,7 +211,7 @@ bool GameplayStage_Step(const uint64_t host_tick)
         if (!VSyncIrq_DelayReady(8)) {
             return false;
         }
-        if (++g_Gameplay.animation_frame < 6) {
+        if (++g_GameManager.animation_frame < 6) {
             M_TitleChar();
         } else {
             M_Line("STAGE");

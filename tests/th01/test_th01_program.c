@@ -2,9 +2,9 @@
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_world.h"
 #include "th01/ending.h"
+#include "th01/game_manager.c"
 #include "th01/gameplay/end.c"
 #include "th01/gameplay/exit.c"
-#include "th01/gameplay/gameplay.c"
 #include "th01/gameplay/life.c"
 #include "th01/gameplay/stage.c"
 #include "th01/hud.c"
@@ -460,7 +460,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     M_Play();
     g_Stage.score = 12345;
     g_Session.stage_id = 4;
-    Gameplay_Push(SCENE_GAME_OVER);
+    GameManager_Push(SCENE_GAME_OVER);
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
     for (int i = 0; i < 1000 && Scene_GetTop() != SCENE_SCORE_ENTRY; i++) {
         CHECK(M_Tick((INPUT_SAMPLE) {}));
@@ -474,7 +474,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
-    CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_HELD);
+    CHECK(g_GameManager.step == nullptr);
     CHECK(!m_Fixture.saves->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
     CHECK_EQ_INT(m_Fixture.switch_begins, 0);
@@ -487,7 +487,7 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
+    g_GameManager.step = nullptr;
     Scene_Request(SCENE_ENDING);
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(Scene_GetTop(), SCENE_ENDING);
