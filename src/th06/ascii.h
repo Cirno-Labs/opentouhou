@@ -8,9 +8,9 @@
 #include <stdint.h>
 
 // Runs the ASCII text queue and score popups, and holds the setting of the
-// menu backgrounds of th06/scenes/pause. Records atlas glyphs and popups
-// into the supplied frame. Framebuffer capture and its background scripts
-// are disabled headless.
+// menu backgrounds of th06/scenes/pause and th06/scenes/game_over. Records
+// atlas glyphs and popups into the supplied frame. Framebuffer capture and its
+// background scripts are disabled headless.
 
 #define ASCII_STRING_COUNT 0x100
 #define ASCII_POPUP_COUNT 0x203
