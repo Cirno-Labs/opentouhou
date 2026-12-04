@@ -109,7 +109,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     fake_Title.action = TITLE_MENU_NONE;
     Fake_Reset();
     Fake_Return(Ending_Update, 1);
-    fake_Scores.entry_events.result = SCORES_ENTRY_FRAME;
+    fake_Scores.complete = false;
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Ending_Update Scores_BeginEntry Scores_UpdateEntry");
     CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
@@ -118,8 +118,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry");
     CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
-    fake_Scores.entry_events =
-        (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_COMPLETE, true };
+    fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry Title_Begin Saves_SaveScores");
     CHECK_EQ_INT(M_View().scene, SCENE_TITLE);
@@ -140,8 +139,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
         fake_Title.action = TITLE_MENU_NONE;
         Fake_Reset();
         Fake_Return(Ending_Update, 1);
-        fake_Scores.entry_events =
-            (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_COMPLETE, true };
+        fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
         Fake_Return(Saves_SaveScores, audio == 0);
         Fake_Return(Audio_Failed, audio != 0);
         CHECK(!M_Tick(&input, trace));
@@ -198,14 +196,14 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         CHECK(!M_View().playing);
         Fake_Reset();
         Fake_Return(GameOver_Update, FAKE_GAME_OVER_NAME);
-        fake_Scores.entry_events.result = SCORES_ENTRY_FRAME;
+        fake_Scores.complete = false;
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace, "GameOver_Update Scores_BeginEntry Scores_UpdateEntry");
         CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
         CHECK(!M_View().ending_program);
         Fake_Reset();
-        fake_Scores.entry_events.result = SCORES_ENTRY_COMPLETE;
+        fake_Scores.complete = true;
         Fake_Return(
             GameOver_Update,
             resume != 0 ? FAKE_GAME_OVER_RESUME : FAKE_GAME_OVER_EXIT);

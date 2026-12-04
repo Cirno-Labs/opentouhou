@@ -1,10 +1,11 @@
 #include "tests/th02/fakes/scores.h"
 
 #include "tests/th02/fakes/fake.h"
-
-#include <string.h>
+#include "th02/program.h"
 
 FAKE_SCORES fake_Scores;
+
+static bool m_Ending;
 
 int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues)
 {
@@ -12,38 +13,49 @@ int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues)
     return (int32_t)Fake_GetReturn("Scores_GetMainScore", 0);
 }
 
-void Scores_InitEntry(void)
+RESULT Scores_Load(
+    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *assets)
 {
-    Fake_Called("Scores_InitEntry");
+    Fake_Called("Scores_Load");
+    return OK;
 }
 
-void Scores_BeginEntry(
-    HIGH_SCORE_SECTION *section, const SCORES_RUN *run, bool ending,
-    const INPUT_SAMPLE *input)
-{
-    Fake_Called("Scores_BeginEntry");
-}
-
-SCORES_ENTRY_EVENTS Scores_UpdateEntry(const INPUT_SAMPLE *input)
+static void M_EntryUpdate(void)
 {
     Fake_Called("Scores_UpdateEntry");
-    return fake_Scores.entry_events;
+    if (!fake_Scores.complete) {
+        return;
+    }
+    g_Program.run.save_scores |= fake_Scores.save_section;
+    fake_Scores.save_section = false;
+    Scene_Request(m_Ending ? SCENE_TITLE : SCENE_GAMEPLAY);
 }
 
-void Scores_InitView(void)
+static RESULT M_EntryBegin(const SCENE from)
 {
-    Fake_Called("Scores_InitView");
+    Fake_Called("Scores_BeginEntry");
+    m_Ending = from == SCENE_ENDING;
+    M_EntryUpdate();
+    return OK;
 }
 
-void Scores_BeginView(
-    const HIGH_SCORES *scores, const SETTINGS *settings,
-    const SCORES_VIEW_ASSETS *assets, uint16_t duration)
+const SCENE_STRATEGY g_SceneScoreEntry = {
+    .begin = M_EntryBegin,
+    .update = M_EntryUpdate,
+};
+
+static RESULT M_BrowseBegin(const SCENE from)
 {
     Fake_Called("Scores_BeginView");
+    return OK;
 }
 
-SCORES_VIEW_EVENTS Scores_UpdateView(uint16_t keys)
+static void M_BrowseUpdate(void)
 {
     Fake_Called("Scores_UpdateView");
-    return (SCORES_VIEW_EVENTS) {};
 }
+
+const SCENE_STRATEGY g_SceneScoreBrowse = {
+    .begin = M_BrowseBegin,
+    .update = M_BrowseUpdate,
+};

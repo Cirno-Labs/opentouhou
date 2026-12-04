@@ -1,12 +1,13 @@
 #pragma once
 
-// A fake th02/screens/scores.c: Scores_UpdateEntry returns the events the
-// test puts in fake_Scores.
+// A fake th02/scenes/scores.c: the score entry completes when the test
+// sets fake_Scores.complete.
 
-#include "th02/screens/scores.h"
+#include "th02/scenes/scores.h"
 
 typedef struct {
-    SCORES_ENTRY_EVENTS entry_events;
+    bool complete;
+    bool save_section;
 } FAKE_SCORES;
 
 extern FAKE_SCORES fake_Scores;

@@ -7,8 +7,8 @@
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/program.h"
+#include "th02/scenes/scores.h"
 #include "th02/score.h"
-#include "th02/screens/scores.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"

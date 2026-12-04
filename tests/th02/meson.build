@@ -37,7 +37,7 @@ th02_tests = [
   {'name': 'music_fade', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep']},
   {'name': 'game_over', 'deps': ['pc98_dep'], 'main': true, 'fakes': ['game_manager', 'scene']},
   {'name': 'options', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene']},
-  {'name': 'scores', 'libs': ['core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'scores'}},
+  {'name': 'scores', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'scores'}},
   {'name': 'pause', 'main': true, 'fakes': ['game_manager', 'scene', 'stage']},
   {'name': 'music_room', 'libs': ['core_io_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene']},
   {'name': 'select', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene']},
