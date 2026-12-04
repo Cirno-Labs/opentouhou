@@ -71,9 +71,12 @@ typedef struct {
     GFX_TEXTURE *freed;
     M_PASS_VIEW_ARRAY pass_views;
     M_VERTEX_ARRAY blended;
+    bool screen_16bit; // the depth the backend holds
 } M_FRONTEND;
 
 static M_FRONTEND m_Frontend;
+// Holds the depth asked for, which outlives a restart.
+static bool m_Screen16Bit;
 
 static M_TICK *M_Current(void)
 {
@@ -693,6 +696,30 @@ GFX_VIEW GfxView_OffsetPixels(
     return shifted;
 }
 
+// Gives the backend the asked depth, outside a tick.
+static RESULT M_ApplyScreenDepth(void)
+{
+    if (m_Frontend.screen_16bit == m_Screen16Bit) {
+        return OK;
+    }
+    m_Frontend.screen_16bit = m_Screen16Bit;
+    m_Frontend.ticks[0].drawn = false;
+    m_Frontend.ticks[1].drawn = false;
+    if (m_Frontend.backend->set_screen_16bit == nullptr) {
+        return OK;
+    }
+    return m_Frontend.backend->set_screen_16bit(m_Screen16Bit);
+}
+
+RESULT Gfx_SetScreen16Bit(const bool on)
+{
+    m_Screen16Bit = on;
+    if (!m_Frontend.started || m_Frontend.in_tick) {
+        return OK;
+    }
+    return M_ApplyScreenDepth();
+}
+
 void Gfx_BeginTick(const GFX_COLOR clear)
 {
     if (!m_Frontend.started) {
@@ -701,6 +728,7 @@ void Gfx_BeginTick(const GFX_COLOR clear)
     if (m_Frontend.in_tick) {
         Gfx_EndTick();
     }
+    Result_Log(M_ApplyScreenDepth(), LOG_LEVEL_ERROR);
     M_ReleaseFreed();
     m_Frontend.current = 1 - m_Frontend.current;
     M_TICK *const tick = M_Current();

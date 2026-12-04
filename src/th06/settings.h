@@ -10,12 +10,11 @@
 // its configuration.
 //
 // These settings of the original are not ported:
-// - the color depth, which the title's Graphic option only shows, the
-//   frame skip, MIDI music (MIDI plays the wave files), and the option
-//   flags of the original's configuration tool: color add emulation,
-//   vertex buffers, 16-bit textures, back buffer clears, frame items,
-//   Gouraud shading, depth tests, the 60-frame mode, color blending, the
-//   reference rasterizer, fog and DirectInput;
+// - the frame skip, MIDI music (MIDI plays the wave files), and the
+//   option flags of the original's configuration tool: color add
+//   emulation, vertex buffers, 16-bit textures, back buffer clears, frame
+//   items, Gouraud shading, depth tests, the 60-frame mode, color
+//   blending, the reference rasterizer, fog and DirectInput;
 // - the pad axis thresholds, which core's [input] settings own.
 //
 // The window mode and the pad button mapping are the shell's [video]
@@ -28,12 +27,20 @@ typedef enum {
     SETTINGS_MUSIC_MIDI = 2,
 } SETTINGS_MUSIC;
 
+typedef enum {
+    SETTINGS_COLOR_32 = 0,
+    SETTINGS_COLOR_16 = 1,
+} SETTINGS_COLOR;
+
 typedef struct {
     int32_t lives; // the lives a game starts with, from 0 to 4
     int32_t bombs; // the bombs a game starts with, from 0 to 3
     // The difficulty that the difficulty select starts on, from 0 to 4.
     int32_t difficulty;
     int32_t music; // a SETTINGS_MUSIC
+    // A SETTINGS_COLOR: the screen's color depth. It applies in both window
+    // modes; the original's applies in fullscreen only.
+    int32_t color;
     // Plays sound effects, and music unless music is SETTINGS_MUSIC_OFF.
     bool sound;
     // Shows the frame rate outside ending scenes.

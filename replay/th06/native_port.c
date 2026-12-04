@@ -29,6 +29,7 @@ static void M_Start(void *const arg, void *const data)
     start->settings.difficulty = DIFFICULTY_NORMAL;
     start->settings.music = SETTINGS_MUSIC_OFF;
     start->settings.sound = false;
+    start->settings.color = SETTINGS_COLOR_32;
 }
 
 static void M_CalcEnd(void *const arg, void *const data)

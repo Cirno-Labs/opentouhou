@@ -15,6 +15,7 @@
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
+#include "core/gfx.h"
 #include "shell/game.h"
 #include "stg/chain.h"
 
@@ -90,9 +91,6 @@ typedef struct {
     // Holds the window mode that the options show: 0 for fullscreen, 1 for
     // windowed.
     int32_t pending_windowed;
-    // Holds the Graphic row: 0 for 32Bits, 1 for 16Bits. The port keeps
-    // its color depth either way.
-    int32_t color_mode;
     SAVED_REPLAY replays[SAVED_REPLAY_COUNT];
     int32_t replay_scan;
     bool added;
@@ -625,7 +623,7 @@ static void M_ChangeOption(M_MENU *const menu, const int32_t step)
         M_CycleSetting(&g_Settings.bombs, 4, step);
         break;
     case 2:
-        M_CycleSetting(&menu->color_mode, 2, step);
+        M_CycleSetting(&g_Settings.color, 2, step);
         break;
     case 3:
         Sound_StopMusic();
@@ -665,7 +663,7 @@ static void M_UpdateOptions(M_MENU *const menu)
         M_HighlightOption(menu, &menu->sprites[vm++], 1, i, g_Settings.bombs);
     }
     for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(menu, &menu->sprites[vm++], 2, i, menu->color_mode);
+        M_HighlightOption(menu, &menu->sprites[vm++], 2, i, g_Settings.color);
     }
     for (int32_t i = 0; i < 2; i++) {
         M_HighlightOption(
@@ -728,6 +726,10 @@ static void M_UpdateOptions(M_MENU *const menu)
         if (menu->pending_windowed != M_CurrentWindowed()) {
             Shell_RequestFullscreen(menu->pending_windowed == 0);
         }
+        // The original restarts for a new color depth too.
+        Result_Log(
+            Gfx_SetScreen16Bit(g_Settings.color == SETTINGS_COLOR_16),
+            LOG_LEVEL_WARNING);
         break;
     default:
         break;

@@ -16,6 +16,11 @@ typedef struct SDL_Window SDL_Window;
 RESULT Gfx_Init(SDL_Window *window, int32_t width, int32_t height);
 void Gfx_Shutdown(void);
 
+// Sets whether the logical screen holds 16-bit color (5-6-5 bits, no
+// alpha), as a 16-bit back buffer does: each draw's blended result is
+// rounded to it. Off by default. Changing it clears the screen.
+RESULT Gfx_SetScreen16Bit(bool on);
+
 // Returns whether the renderer is started.
 bool Gfx_IsStarted(void);
 

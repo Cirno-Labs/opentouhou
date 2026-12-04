@@ -961,9 +961,11 @@ TEST(the_graphic_row_cycles_and_keeps_its_highlight)
     M_Run(1);
     CHECK(!M_DrawnSelected(23));
     CHECK(M_DrawnSelected(24));
+    CHECK_EQ_INT(g_Settings.color, SETTINGS_COLOR_16);
     M_Press(m_Right);
     M_Run(1);
     CHECK(M_DrawnSelected(23));
+    CHECK_EQ_INT(g_Settings.color, SETTINGS_COLOR_32);
     M_Press((BUTTONS_SAMPLE) { .left = true });
     M_Run(1);
     CHECK(M_DrawnSelected(24));
@@ -973,5 +975,6 @@ TEST(the_graphic_row_cycles_and_keeps_its_highlight)
     M_Press(m_Shoot);
     M_Run(1);
     CHECK(M_DrawnSelected(24));
+    CHECK_EQ_INT(g_Settings.color, SETTINGS_COLOR_16);
     M_Teardown();
 }

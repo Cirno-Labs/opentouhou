@@ -96,6 +96,9 @@ typedef struct {
     // last one.
     RESULT (*read_pixels)(
         GFX_PASS pass, const ALLOCATOR *allocator, IMAGE *out);
+    // Sets Gfx_SetScreen16Bit's depth between passes, clearing the screen.
+    // nullptr accepts it.
+    RESULT (*set_screen_16bit)(bool on);
 } GFX_BACKEND;
 
 extern const GFX_BACKEND g_GfxBackendNull;
