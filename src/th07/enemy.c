@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/ecl.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
@@ -479,7 +478,7 @@ static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
             hurt = M_CutShotDamage(enemy, hurt);
         }
         if (points != 0) {
-            GameManager_AddCherry(points);
+            Player_AddCherry(points);
         }
     }
     if (hurt >= M_HURT_CAP) {

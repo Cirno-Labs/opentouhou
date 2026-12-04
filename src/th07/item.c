@@ -5,7 +5,6 @@
 #include "th07/bullet.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -281,11 +280,11 @@ static void M_CollectStar(
     Ascii_AddPopup2(item->pos, *amount, COLOR_WHITE);
     Session_AddScore(*amount);
     if (!Player_IsBombing()) {
-        GameManager_AddCherry(20);
+        Player_AddCherry(20);
     } else if ((slot & 1) == 0) {
-        GameManager_AddCherry(10);
+        Player_AddCherry(10);
     } else {
-        GameManager_AddCherryNoPlus(10);
+        Player_AddCherryNoPlus(10);
     }
 }
 
@@ -301,7 +300,7 @@ static void M_CollectCherry(const ITEM *const item, int32_t *const amount)
     if (!M_IsCherryFull()) {
         Ascii_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
     }
-    GameManager_AddCherry(*amount);
+    Player_AddCherry(*amount);
 }
 
 static void M_CollectBossStar(const ITEM *const item, int32_t *const amount)
@@ -315,7 +314,7 @@ static void M_CollectBossStar(const ITEM *const item, int32_t *const amount)
     if (!M_IsCherryFull()) {
         Ascii_AddPopup(item->pos, *amount, M_CHERRY_COLOR);
     }
-    GameManager_AddCherry(*amount);
+    Player_AddCherry(*amount);
 }
 
 // Collects the item in slot. amount holds the last amount that a collect
@@ -352,8 +351,8 @@ static void M_Collect(
         M_CollectCherry(item, amount);
         break;
     case ITEM_BORDER_STAR:
-        GameManager_AddCherry(30);
-        GameManager_AddCherryNoPlus(70);
+        Player_AddCherry(30);
+        Player_AddCherryNoPlus(70);
         break;
     case ITEM_BOSS_STAR:
         M_CollectBossStar(item, amount);

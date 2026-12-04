@@ -6,7 +6,6 @@
 #include "th07/ecl/file.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
@@ -1820,7 +1819,7 @@ static void M_StepWorld(ENEMY *const enemy, ECL_INSTR *const instr)
         Stage_JumpToLabel(M_IntArg(enemy, instr, 0));
         break;
     case ECL_OP_ADD_CHERRY:
-        GameManager_AddCherry(M_IntArg(enemy, instr, 0));
+        Player_AddCherry(M_IntArg(enemy, instr, 0));
         break;
     case ECL_OP_CALL_FUNC: {
         const int32_t func = M_IntArg(enemy, instr, 0);

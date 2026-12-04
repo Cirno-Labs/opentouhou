@@ -1206,6 +1206,82 @@ TEST(the_end_of_the_border_awards_even_while_pending)
     M_TearDown();
 }
 
+// Sets the cherry maximum to max above the offset of 1000.
+static void M_SetCherryMax(const int32_t max)
+{
+    SESSION session = *g_Session;
+    session.cherry.max = 1000 + max;
+    Session_Restore(&session);
+}
+
+TEST(cherry_adds_up_to_its_maximum_and_fills_the_plus)
+{
+    M_SetUpAlive("cherry", 0);
+    M_SetCherryMax(1000);
+    Player_AddCherry(400);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 400);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 400);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 0);
+    Player_AddCherry(700);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 1100);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup, 1000);
+    Player_AddCherry(10);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 1110);
+    M_TearDown();
+}
+
+TEST(a_full_plus_starts_the_border_once)
+{
+    M_SetUpAlive("cherry_border", 0);
+    Player_AddCherry(49999);
+    CHECK(g_Player.border_state == PLAYER_BORDER_NONE);
+    Player_AddCherry(5);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 50000);
+    CHECK(g_Player.border_state == PLAYER_BORDER_RUNNING);
+    CHECK_EQ_INT(fake_Gui.border_start_popup_count, 1);
+    Player_AddCherry(5);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 50000);
+    CHECK_EQ_INT(fake_Gui.border_start_popup_count, 1);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 50009);
+    M_TearDown();
+}
+
+TEST(a_cherry_loss_leaves_the_plus)
+{
+    M_SetUpAlive("cherry_loss", 0);
+    M_SetCherryMax(1000);
+    SESSION session = *g_Session;
+    session.cherry.value += 500;
+    session.cherry.plus += 300;
+    Session_Restore(&session);
+    Player_AddCherry(-100);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 400);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 300);
+    M_TearDown();
+}
+
+TEST(cherry_without_plus_still_shows_the_full_popup)
+{
+    M_SetUpAlive("cherry_no_plus", 0);
+    M_SetCherryMax(1000);
+    Player_AddCherryNoPlus(1000);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 1);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup, 1000);
+    M_TearDown();
+    M_SetUpAlive("cherry_no_plus_session", 0);
+    M_SetCherryMax(1000);
+    Session_AddCherry(2000);
+    CHECK_EQ_INT(g_Session->cherry.value, 1000 + 1000);
+    CHECK_EQ_INT(g_Session->cherry.plus, 1000);
+    CHECK_EQ_INT(fake_Gui.cherry_full_popup_count, 0);
+    M_TearDown();
+}
+
 // The draw
 
 TEST(the_draw_places_the_player_and_runs_the_bomb_draw)

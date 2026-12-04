@@ -90,11 +90,3 @@ RESULT GameManager_Register(void);
 // scripts and ends the replay stage. Caps the score at 999,999,999 tens
 // and shows it in full.
 void GameManager_Remove(void);
-
-// Adds amount to the cherry, up to its maximum. Outside the Supernatural
-// Border, a gain also fills the plus, and a plus that reaches 50000
-// starts the Border. A cherry that this fills shows the full popup.
-void GameManager_AddCherry(int32_t amount);
-
-// GameManager_AddCherry without the plus.
-void GameManager_AddCherryNoPlus(int32_t amount);

@@ -995,6 +995,15 @@ static void M_Deleted(void *const arg)
     Player_FreeShotType(&g_Player.shot_type_focused);
 }
 
+static void M_ShowFull(const int32_t previous)
+{
+    if (g_Session->cherry.value >= g_Session->cherry.max
+        && previous != g_Session->cherry.value) {
+        Gui_ShowCherryFullPopup(
+            g_Session->cherry.value - g_Session->cherry.offset);
+    }
+}
+
 RESULT Player_Register(void)
 {
     memset(&g_Player, 0, sizeof(g_Player));
@@ -1183,6 +1192,21 @@ void Player_EndBorder(void)
     player->state.bomb_cooldown = M_AFTER_BORDER_FRAMES;
     player->border_state = PLAYER_BORDER_NONE;
     M_EndEffect(&player->effects.border);
+}
+
+void Player_AddCherry(const int32_t amount)
+{
+    const int32_t previous = Session_AddCherry(amount);
+    if (amount > 0 && g_Player.border_state == PLAYER_BORDER_NONE
+        && Session_FillBorder(amount)) {
+        Player_StartBorder();
+    }
+    M_ShowFull(previous);
+}
+
+void Player_AddCherryNoPlus(const int32_t amount)
+{
+    M_ShowFull(Session_AddCherry(amount));
 }
 
 bool Player_IsBombing(void)

@@ -4,6 +4,7 @@
 #include "th07/player.h"
 
 #include "tests/th07/fakes/fake.h"
+#include "th07/session.h"
 
 #include "core/base/utils.h"
 
@@ -66,6 +67,22 @@ bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)
 void Player_StartBorder(void)
 {
     fake_Player.border_starts++;
+}
+
+// Keeps the cherry and the plus of the real Player_AddCherry, which the
+// item, enemy and script tests check, without the full popup.
+void Player_AddCherry(const int32_t amount)
+{
+    Session_AddCherry(amount);
+    if (amount > 0 && g_Player.border_state == PLAYER_BORDER_NONE
+        && Session_FillBorder(amount)) {
+        Player_StartBorder();
+    }
+}
+
+void Player_AddCherryNoPlus(const int32_t amount)
+{
+    Session_AddCherry(amount);
 }
 
 void Player_EndBorder(void)

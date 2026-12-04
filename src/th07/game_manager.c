@@ -329,15 +329,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-static void M_ShowFull(const int32_t previous)
-{
-    if (g_Session->cherry.value >= g_Session->cherry.max
-        && previous != g_Session->cherry.value) {
-        Gui_ShowCherryFullPopup(
-            g_Session->cherry.value - g_Session->cherry.offset);
-    }
-}
-
 void GameManager_Reset(GAME_MANAGER *const gm)
 {
     memset(gm, 0, sizeof(*gm));
@@ -409,19 +400,4 @@ void GameManager_Remove(void)
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
     Session_EndScore();
-}
-
-void GameManager_AddCherry(const int32_t amount)
-{
-    const int32_t previous = Session_AddCherry(amount);
-    if (amount > 0 && g_Player.border_state == PLAYER_BORDER_NONE
-        && Session_FillBorder(amount)) {
-        Player_StartBorder();
-    }
-    M_ShowFull(previous);
-}
-
-void GameManager_AddCherryNoPlus(const int32_t amount)
-{
-    M_ShowFull(Session_AddCherry(amount));
 }
