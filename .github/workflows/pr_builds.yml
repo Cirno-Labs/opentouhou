@@ -24,13 +24,34 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
       - name: Install prek
         run: pipx install prek==0.2.24
 
       - name: Run the checks
+        if: github.event_name != 'pull_request'
         run: |
           prek -a || { git diff; exit 1; }
+
+      # The commit-msg hook is skipped by --no-verify, and a later commit
+      # can hide a failure, so each commit of the pull request is checked.
+      - name: Run the checks on each commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          message="$RUNNER_TEMP/message"
+          for commit in $(git rev-list --reverse --no-merges "$BASE..$HEAD"); do
+            git checkout -q -f "$commit"
+            git log -1 --format=%B "$commit" > "$message"
+            if ! prek -a || ! tools/lint/check_commit_msg "$message"; then
+              git diff
+              echo "::error::$(git log -1 --format='%h %s' "$commit") fails the checks"
+              exit 1
+            fi
+          done
 
   build_linux:
     name: Linux
