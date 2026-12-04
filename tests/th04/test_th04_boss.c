@@ -70,6 +70,7 @@ static size_t m_Invalidations;
 static uint8_t m_MaskCel;
 static int16_t m_BackdropTop;
 static const SPRITE_BANK *m_Backdrop;
+static size_t m_BackdropFills;
 static int16_t m_FillTop[2];
 static int16_t m_FillBottom[2];
 static size_t m_Fills;
@@ -374,6 +375,7 @@ void Draw_OpaqueSprite(
 {
     m_Backdrop = bank;
     m_BackdropTop = top;
+    m_BackdropFills = m_Fills;
 }
 
 void Draw_BoxFill(
@@ -1041,6 +1043,52 @@ TEST(yuuka5_death_uses_bound_death_bank_and_partial_idle_keeps_damage)
     CHECK_EQ_INT(m_Draws, 1);
     CHECK_EQ_INT(fight.state.damage, 7);
     CHECK_EQ_INT(m_LaserDraws, 1);
+    M_End();
+}
+
+TEST(extra_background_preserves_entrance_and_active_draw_order)
+{
+    M_Begin(STAGE_FIVE, 2);
+    Boss_Activate();
+    BOSS_TILES tiles;
+    bool palette = false;
+    for (size_t frame = 0; frame < 4; frame++) {
+        CHECK(Result_Ignore(Boss_DrawBackground(
+            BOSS_BACKGROUND_EXTRA, m_Patterns, &tiles, &palette)));
+        CHECK_EQ_INT(
+            tiles, frame <= 2 ? BOSS_TILES_ALL : BOSS_TILES_INVALIDATE);
+        M_Tick();
+    }
+    for (size_t frame = 0; frame < 256 && Boss_GetPhase() == 0; frame++) {
+        M_Tick();
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), 1);
+    for (size_t frame = 0; frame < 64; frame++) {
+        const size_t full = m_FullBackgrounds;
+        const size_t fills = m_Fills;
+        CHECK(Result_Ignore(Boss_DrawBackground(
+            BOSS_BACKGROUND_EXTRA, m_Patterns, &tiles, &palette)));
+        CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+        CHECK_EQ_INT(m_MaskCel, frame / 4);
+        CHECK_EQ_INT(m_FullBackgrounds, full + (frame < 32));
+        CHECK_EQ_INT(m_Fills, fills + (frame >= 32));
+        if (frame >= 32) {
+            CHECK(m_Backdrop == &m_Assets.backdrop);
+            CHECK_EQ_INT(m_BackdropTop, 16);
+            CHECK_EQ_INT(m_BackdropFills, m_Fills);
+            CHECK_EQ_INT(m_FillTop[(m_Fills - 1) % 2], 208);
+            CHECK_EQ_INT(m_FillBottom[(m_Fills - 1) % 2], 383);
+        }
+        M_Tick();
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    CHECK(Result_Ignore(Boss_DrawBackground(
+        BOSS_BACKGROUND_EXTRA, m_Patterns, &tiles, &palette)));
+    CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+    CHECK_EQ_INT(m_BackdropFills + 1, m_Fills);
+    CHECK(!palette);
+    Boss_SetBombingBackground(BOSS_BACKGROUND_EXTRA);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_EXTRA);
     M_End();
 }
 

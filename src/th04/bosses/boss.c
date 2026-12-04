@@ -313,6 +313,33 @@ static RESULT M_DrawYuuka5Background(BOSS_TILES *const tiles)
     return OK;
 }
 
+static RESULT M_DrawExtraBackground(BOSS_TILES *const tiles)
+{
+    const BOSS_STATE *const state = &m_Boss.fight.state;
+    if (state->phase == 0) {
+        *tiles =
+            state->phase_frame <= 2 ? BOSS_TILES_ALL : BOSS_TILES_INVALIDATE;
+    } else if (state->phase == 1) {
+        const uint8_t cel = (uint8_t)(state->phase_frame / 4);
+        if (cel < 8) {
+            Background_DrawAll();
+        } else {
+            Draw_StageBoxFill(32, 208, 415, 383, 1);
+            Draw_OpaqueSprite(m_Boss.backdrop, 0, 32, 16);
+        }
+        FAIL_IF(cel >= 16, "Extra mask cursor outside owned bank");
+        Background_DrawMask(&m_Boss.assets->masks, cel);
+    } else if (state->phase < 254) {
+        Draw_OpaqueSprite(m_Boss.backdrop, 0, 32, 16);
+        Draw_StageBoxFill(32, 208, 415, 383, 1);
+    } else {
+        *tiles = state->phase == 254 || state->phase_frame <= 2
+            ? BOSS_TILES_ALL
+            : BOSS_TILES_INVALIDATE;
+    }
+    return OK;
+}
+
 RESULT Boss_Load(
     VFS *const files, const STAGE stage, const ALLOCATOR *const allocator,
     BOSS_ASSETS *const out)
@@ -463,20 +490,22 @@ RESULT Boss_DrawBackground(
         return OK;
     }
     if (background < BOSS_BACKGROUND_ORANGE
-        || background > BOSS_BACKGROUND_YUUKA6 || m_Boss.assets == nullptr) {
+        || background > BOSS_BACKGROUND_EXTRA || m_Boss.assets == nullptr) {
         m_Boss.failed = true;
         return FAIL("Unregistered boss background %d", background);
     }
-    const RESULT result = background == BOSS_BACKGROUND_YUUKA6 //
-        ? Background_DrawYuuka6(
-              m_Boss.fight.state.phase, m_Boss.fight.state.phase_frame,
-              &m_Boss.assets->masks, patterns, palette_changed)
-        : background == BOSS_BACKGROUND_YUUKA5 //
-            ? M_DrawYuuka5Background(tiles)
-            : background == BOSS_BACKGROUND_OPPONENT
-                ? Boss_DrawOpponentBackground(&m_Boss.fight, tiles)
-                : m_Strategies[background - BOSS_BACKGROUND_ORANGE]
-                      ->draw_background(&m_Boss.fight, tiles);
+    const RESULT result = background == BOSS_BACKGROUND_EXTRA //
+        ? M_DrawExtraBackground(tiles)
+        : background == BOSS_BACKGROUND_YUUKA6 //
+            ? Background_DrawYuuka6(
+                  m_Boss.fight.state.phase, m_Boss.fight.state.phase_frame,
+                  &m_Boss.assets->masks, patterns, palette_changed)
+            : background == BOSS_BACKGROUND_YUUKA5 //
+                ? M_DrawYuuka5Background(tiles)
+                : background == BOSS_BACKGROUND_OPPONENT
+                    ? Boss_DrawOpponentBackground(&m_Boss.fight, tiles)
+                    : m_Strategies[background - BOSS_BACKGROUND_ORANGE]
+                          ->draw_background(&m_Boss.fight, tiles);
     m_Boss.failed = !IS_OK(result);
     return result;
 }
@@ -637,7 +666,7 @@ void Boss_SetBombingBackground(const BOSS_BACKGROUND background)
     ASSERT(m_Boss.begun && !m_Boss.failed);
     ASSERT(
         background >= BOSS_BACKGROUND_TILES_ALL
-        && background <= BOSS_BACKGROUND_YUUKA6);
+        && background <= BOSS_BACKGROUND_EXTRA);
     m_Boss.view.bombing_background = background;
 }
 
