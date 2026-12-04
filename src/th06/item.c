@@ -188,9 +188,8 @@ static void M_Collect(const ITEM *const item)
         Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
         break;
     case ITEM_STAR: {
-        const int32_t amount = g_Player.bomb.running
-            ? 100
-            : g_Session->player.graze / 3 * 10 + 500;
+        const int32_t amount =
+            Player_IsBombing() ? 100 : g_Session->player.graze / 3 * 10 + 500;
         Session_AddScore((uint32_t)amount);
         Ascii_AddPopup2(item->pos, amount, COLOR_WHITE);
     } break;

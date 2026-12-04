@@ -2191,14 +2191,14 @@ TEST(the_bomb_shield_holds_until_sixty_frames_after_a_bomb)
     M_Load();
     m_Enemy.turns.left = 3;
     m_Enemy.flags.shootable = true;
-    g_Player.bomb.running = true;
+    fake_Player.bombing = true;
     M_Frame();
     CHECK_EQ_INT(m_Enemy.vm.script_index, 0x1a5);
     CHECK_EQ_INT(m_Enemy.turns.left, -1);
     CHECK(!m_Enemy.flags.shootable);
     CHECK_EQ_INT(m_Enemy.shield_timer.current, 60);
     CHECK(m_Enemy.sparks.angle == 0.017453292f);
-    g_Player.bomb.running = false;
+    fake_Player.bombing = false;
     for (int32_t i = 0; i < 59; i++) {
         M_Frame();
     }

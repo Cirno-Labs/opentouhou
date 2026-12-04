@@ -75,8 +75,8 @@ static bool M_Overlap(
 
 static bool M_TouchesClearArea(const VEC3 min, const VEC3 max)
 {
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        const PLAYER_CLEAR_AREA *const area = &g_Player.bomb.clear_areas[i];
+    for (int32_t i = 0; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[i];
         if (area->width == 0.0f) {
             continue;
         }
@@ -105,7 +105,7 @@ static bool M_IsDyingOrRespawning(void)
 
 static void M_Graze(const VEC3 pos)
 {
-    if (!g_Player.bomb.running) {
+    if (!g_Bomb->running) {
         Session_AddGraze();
     }
     const VEC3 mid = Vec3_Scale(Vec3_Add(g_Player.pos, pos), 1.0f / 2.0f);
@@ -296,10 +296,7 @@ static void M_Move(void)
 static void M_StartBomb(void)
 {
     Session_UseBomb();
-    g_Player.bomb.running = true;
-    Timer_Set(&g_Player.bomb.timer, 0);
-    g_Player.bomb.duration = 999;
-    Bomb_Update();
+    Bomb_Start();
     Enemy_BombSpellCard();
     Session_SubRank(200);
 }
@@ -426,15 +423,8 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (GameTime_IsFrozen()) {
         return CHAIN_CONTINUE;
     }
-    // Clears only the sizes: a bomb that sets the size of a clear area
-    // without its place reuses the place of the frame before.
-    for (int32_t i = 0; i < PLAYER_BOMB_HIT_COUNT; i++) {
-        player->bomb.hits[i].size.x = 0.0f;
-    }
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        player->bomb.clear_areas[i].width = 0.0f;
-    }
-    if (player->bomb.running) {
+    Bomb_ClearAreas();
+    if (g_Bomb->running) {
         Bomb_Update();
     } else if (
         !Gui_IsMsgRunning() && player->state.bomb_window != 0
@@ -523,9 +513,6 @@ static RESULT M_Added(void *const arg)
     player->pos.z = 0.49f;
     player->options.pos[0].z = 0.49f;
     player->options.pos[1].z = 0.49f;
-    for (int32_t i = 0; i < PLAYER_BOMB_HIT_COUNT; i++) {
-        player->bomb.hits[i].size.x = 0.0f;
-    }
     player->box.hitbox_size = (VEC3) { 1.25f, 1.25f, 5.0f };
     player->box.graze_size = (VEC3) { 12.0f, 12.0f, 5.0f };
     const SHOT_TYPE *const shot_type = Player_GetShotType();
@@ -543,7 +530,6 @@ static RESULT M_Added(void *const arg)
         player->shots.bullets[i].state = PLAYER_BULLET_FREE;
     }
     Timer_Set(&player->shots.fire_timer, -1);
-    player->bomb.running = false;
     for (int32_t i = 0; i < PLAYER_LASER_COUNT; i++) {
         Timer_Set(&player->shots.laser_timers[i], 0);
     }
@@ -563,6 +549,7 @@ static void M_Deleted(void *const arg)
 RESULT Player_Register(void)
 {
     memset(&g_Player, 0, sizeof(g_Player));
+    Bomb_Reset();
     Timer_Set(&g_Player.state.timer, 0);
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     m_CalcElem.added = M_Added;
@@ -687,14 +674,25 @@ bool Player_TouchesGrazeBox(const VEC3 pos, const VEC3 size)
     return M_Overlap(g_Player.box.graze_min, g_Player.box.graze_max, min, max);
 }
 
-void Player_EndBomb(void)
+bool Player_IsBombing(void)
 {
-    g_Player.bomb.running = false;
+    return g_Bomb->running;
 }
 
 void Player_BecomeInvulnerable(void)
 {
     g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetInvulnerableFrames(const int32_t frames)
+{
+    Timer_Set(&g_Player.state.timer, frames);
+}
+
+void Player_SetSpeedScale(const float scale)
+{
+    g_Player.move.speed_scale_y = scale;
+    g_Player.move.speed_scale_x = scale;
 }
 
 void Player_SetHomingTarget(const VEC3 pos)

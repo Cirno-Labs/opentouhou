@@ -17,10 +17,6 @@
 // with graphics.
 
 #define PLAYER_OPTION_COUNT 2
-#define PLAYER_BOMB_PART_COUNT 8
-#define PLAYER_BOMB_SPRITE_COUNT 32
-#define PLAYER_BOMB_HIT_COUNT 32
-#define PLAYER_CLEAR_AREA_COUNT 16
 
 typedef enum {
     PLAYER_ALIVE = 0,
@@ -44,34 +40,6 @@ typedef enum {
     PLAYER_CONTACT_BOX = 1, // the hitbox, or the graze area
     PLAYER_CONTACT_CLEARED = 2, // an area of the bomb that clears bullets
 } PLAYER_CONTACT;
-
-// Holds one of the parts that a bomb moves: the orbs of Reimu A, the
-// pillars of Reimu B, the stars of Marisa A. For an orb of Reimu A, state
-// is 1 while it flies; from 2 it counts the frames of its burst up to 30.
-typedef struct {
-    int32_t state;
-    float speed;
-    VEC3 pos;
-    VEC3 velocity;
-} PLAYER_BOMB_PART;
-
-// Holds a box of the bomb that damages enemies. The box is unused while
-// size.x is 0 or less.
-typedef struct {
-    VEC3 pos;
-    VEC3 size;
-    int32_t damage; // dealt to each enemy that the box touches, per frame
-    int32_t damage_dealt;
-} PLAYER_BOMB_HIT;
-
-// Holds a box of the bomb, centered on x and y, that clears the enemy
-// bullets that touch it. The box is unused while width is 0.
-typedef struct {
-    float x;
-    float y;
-    float width;
-    float height;
-} PLAYER_CLEAR_AREA;
 
 typedef struct {
     ANM_VM vm;
@@ -139,18 +107,6 @@ typedef struct {
     // update resets it to -999, -999, and the enemy update sets it. An x
     // of -100 or less means no target.
     VEC3 homing_target;
-
-    struct {
-        bool running;
-        int32_t duration;
-        TIMER timer;
-        PLAYER_BOMB_PART parts[PLAYER_BOMB_PART_COUNT];
-        ANM_VM vms[PLAYER_BOMB_SPRITE_COUNT];
-        // The player update clears the boxes at the start of each frame,
-        // and the bomb sets those that act in that frame.
-        PLAYER_BOMB_HIT hits[PLAYER_BOMB_HIT_COUNT];
-        PLAYER_CLEAR_AREA clear_areas[PLAYER_CLEAR_AREA_COUNT];
-    } bomb;
 } PLAYER;
 
 extern PLAYER g_Player;
@@ -194,11 +150,17 @@ void Player_CheckLaserHit(
 // while the player is alive or invulnerable.
 bool Player_TouchesGrazeBox(VEC3 pos, VEC3 size);
 
-// Marks the bomb as no longer running.
-void Player_EndBomb(void);
+// Returns whether the bomb runs.
+bool Player_IsBombing(void);
 
 // Puts the player in PLAYER_INVULNERABLE, as a bomb finishes.
 void Player_BecomeInvulnerable(void);
+
+// Keeps the player invulnerable for frames frames, as a bomb starts.
+void Player_SetInvulnerableFrames(int32_t frames);
+
+// Scales the player's movement by scale on both axes, as a bomb slows it.
+void Player_SetSpeedScale(float scale);
 
 // Aims the homing shots at pos.
 void Player_SetHomingTarget(VEC3 pos);

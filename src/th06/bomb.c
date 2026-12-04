@@ -20,6 +20,8 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
+#include <string.h>
+
 #define M_NO_TARGET -100.0f
 #define M_ORB_SPRITES 4
 #define M_ORB_FIRST_SCRIPT 0x485
@@ -53,6 +55,9 @@ static const VEC2 m_PillarSizes[M_PILLAR_COUNT] = {
     { 62.0f, 448.0f },
     { 384.0f, 62.0f },
 };
+
+static BOMB m_Bomb;
+const BOMB *const g_Bomb = &m_Bomb;
 
 static void M_ReimuA(void);
 static void M_ReimuB(void);
@@ -108,17 +113,17 @@ static void M_ShowName(void)
 
 static TIMER *M_Timer(void)
 {
-    return &g_Player.bomb.timer;
+    return &m_Bomb.timer;
 }
 
 // Ends the bomb once its duration is over, and returns whether it did.
 static bool M_Ends(void)
 {
-    if (M_Timer()->current < g_Player.bomb.duration) {
+    if (M_Timer()->current < m_Bomb.duration) {
         return false;
     }
     Gui_EndBombName();
-    Player_EndBomb();
+    m_Bomb.running = false;
     return true;
 }
 
@@ -142,36 +147,36 @@ static void M_Finish(void)
 
 static void M_LaunchOrb(const int32_t i)
 {
-    PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[i];
+    BOMB_PART *const orb = &m_Bomb.parts[i];
     orb->state = 1;
     orb->speed = 4.0f;
     orb->pos = g_Player.pos;
     const float angle = Random_F32() * MATH_TWO_PI - MATH_PI;
     orb->velocity.x = X87_Cos(angle) * orb->speed;
     orb->velocity.y = X87_Sin(angle) * orb->speed;
-    g_Player.bomb.hits[i].damage_dealt = 0;
+    m_Bomb.damage_boxes[i].damage_dealt = 0;
     for (int32_t k = 0; k < M_ORB_SPRITES; k++) {
         Anm_StartScriptAtOrigin(
-            &g_Player.bomb.vms[i * M_ORB_SPRITES + k], k + M_ORB_FIRST_SCRIPT);
+            &m_Bomb.vms[i * M_ORB_SPRITES + k], k + M_ORB_FIRST_SCRIPT);
     }
     Sound_Queue(SOUND_GUN);
 }
 
 static void M_BurstOrb(const int32_t i)
 {
-    PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[i];
-    PLAYER_BOMB_HIT *const hit = &g_Player.bomb.hits[i];
+    BOMB_PART *const orb = &m_Bomb.parts[i];
+    BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
     Effect_Spawn((EFFECT_TYPE)(EFFECT_PARTICLE + 2), orb->pos, 8, COLOR_WHITE);
     Effect_Spawn(EFFECT_SHOCKWAVE, orb->pos, 1, M_COLOR_SHOCKWAVE);
     orb->state = 2;
     for (int32_t k = 0; k < M_ORB_SPRITES; k++) {
-        g_Player.bomb.vms[i * M_ORB_SPRITES + k].pending_interrupt = 1;
+        m_Bomb.vms[i * M_ORB_SPRITES + k].pending_interrupt = 1;
     }
-    hit->size.x = 256.0f;
-    hit->size.y = 256.0f;
-    hit->damage = 200;
-    g_Player.bomb.clear_areas[i].width = 256.0f;
-    g_Player.bomb.clear_areas[i].height = 256.0f;
+    box->size.x = 256.0f;
+    box->size.y = 256.0f;
+    box->damage = 200;
+    m_Bomb.clear_areas[i].width = 256.0f;
+    m_Bomb.clear_areas[i].height = 256.0f;
     Sound_Queue(SOUND_SHOT_0_LOUD);
     ScreenEffect_Shake(16, 8, 0);
 }
@@ -180,8 +185,8 @@ static void M_BurstOrb(const int32_t i)
 // is none, and bursts it after 100 damage or in the last 30 frames.
 static void M_SteerOrb(const int32_t i)
 {
-    PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[i];
-    PLAYER_BOMB_HIT *const hit = &g_Player.bomb.hits[i];
+    BOMB_PART *const orb = &m_Bomb.parts[i];
+    BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
     const VEC3 aim = g_Player.homing_target.x > M_NO_TARGET
         ? g_Player.homing_target
         : g_Player.pos;
@@ -200,18 +205,18 @@ static void M_SteerOrb(const int32_t i)
     }
     orb->velocity.x = x * orb->speed / len;
     orb->velocity.y = y * orb->speed / len;
-    hit->size.x = 48.0f;
-    hit->size.y = 48.0f;
-    hit->pos = orb->pos;
-    hit->damage = 8;
-    g_Player.bomb.clear_areas[i] = (PLAYER_CLEAR_AREA) {
+    box->size.x = 48.0f;
+    box->size.y = 48.0f;
+    box->pos = orb->pos;
+    box->damage = 8;
+    m_Bomb.clear_areas[i] = (BOMB_CLEAR_AREA) {
         orb->pos.x,
         orb->pos.y,
         48.0f,
         48.0f,
     };
-    if (hit->damage_dealt >= M_ORB_BURST_DAMAGE
-        || M_Timer()->current >= g_Player.bomb.duration - M_ORB_BURST_FRAMES) {
+    if (box->damage_dealt >= M_ORB_BURST_DAMAGE
+        || M_Timer()->current >= m_Bomb.duration - M_ORB_BURST_FRAMES) {
         M_BurstOrb(i);
     }
 }
@@ -220,21 +225,21 @@ static void M_SteerOrb(const int32_t i)
 // 1 to 7. Frame 64 would launch into part 0, which stays unused.
 static void M_ReimuA(void)
 {
-    PLAYER *const player = &g_Player;
+    const PLAYER *const player = &g_Player;
     TIMER *const timer = M_Timer();
     if (M_Ends()) {
         return;
     }
     if (M_Starts()) {
         M_ShowName();
-        player->bomb.duration = 300;
-        Timer_Set(&player->state.timer, 360);
-        for (int32_t i = 0; i < PLAYER_BOMB_PART_COUNT; i++) {
-            player->bomb.parts[i].state = 0;
+        m_Bomb.duration = 300;
+        Player_SetInvulnerableFrames(360);
+        for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
+            m_Bomb.parts[i].state = 0;
         }
         Item_CollectAll();
         Effect_Spawn(EFFECT_SHOCKWAVE, player->pos, 1, M_COLOR_SHOCKWAVE);
-        player->bomb.clear_areas[8] = (PLAYER_CLEAR_AREA) {
+        m_Bomb.clear_areas[8] = (BOMB_CLEAR_AREA) {
             player->pos.x,
             player->pos.y,
             256.0f,
@@ -248,9 +253,9 @@ static void M_ReimuA(void)
             M_LaunchOrb(i);
         }
     }
-    player->state.value = PLAYER_INVULNERABLE;
-    for (int32_t i = 0; i < PLAYER_BOMB_PART_COUNT; i++) {
-        PLAYER_BOMB_PART *const orb = &player->bomb.parts[i];
+    Player_BecomeInvulnerable();
+    for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
+        BOMB_PART *const orb = &m_Bomb.parts[i];
         if (orb->state == 0) {
             continue;
         }
@@ -267,7 +272,7 @@ static void M_ReimuA(void)
         orb->pos.x += orb->velocity.x;
         orb->pos.y += orb->velocity.y;
         for (int32_t k = 0; k < M_ORB_SPRITES; k++) {
-            Anm_Step(&player->bomb.vms[i * M_ORB_SPRITES + k]);
+            Anm_Step(&m_Bomb.vms[i * M_ORB_SPRITES + k]);
         }
     }
     Timer_Tick(timer);
@@ -279,48 +284,47 @@ static void M_ReimuA(void)
 // at the places of the frame before.
 static void M_ReimuB(void)
 {
-    PLAYER *const player = &g_Player;
+    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
     if (M_Starts()) {
         Item_CollectAll();
         M_ShowName();
-        player->bomb.duration = 140;
-        Timer_Set(&player->state.timer, 200);
+        m_Bomb.duration = 140;
+        Player_SetInvulnerableFrames(200);
         for (int32_t i = 0; i < M_PILLAR_COUNT; i++) {
-            Anm_StartScriptAtOrigin(
-                &player->bomb.vms[i], i + M_PILLAR_FIRST_SCRIPT);
+            Anm_StartScriptAtOrigin(&m_Bomb.vms[i], i + M_PILLAR_FIRST_SCRIPT);
         }
         Sound_Queue(SOUND_POWER_1);
-        player->bomb.parts[0].pos = (VEC3) { player->pos.x, 224.0f, 0.42f };
-        player->bomb.parts[1].pos = (VEC3) { 192.0f, player->pos.y, 0.415f };
-        player->bomb.parts[2].pos = (VEC3) { player->pos.x, 224.0f, 0.41f };
-        player->bomb.parts[3].pos = (VEC3) { 192.0f, player->pos.y, 0.405f };
+        m_Bomb.parts[0].pos = (VEC3) { player->pos.x, 224.0f, 0.42f };
+        m_Bomb.parts[1].pos = (VEC3) { 192.0f, player->pos.y, 0.415f };
+        m_Bomb.parts[2].pos = (VEC3) { player->pos.x, 224.0f, 0.41f };
+        m_Bomb.parts[3].pos = (VEC3) { 192.0f, player->pos.y, 0.405f };
         ScreenEffect_Shake(60, 2, 6);
     } else {
         if (M_Timer()->current == M_SHAKE_WARMUP_FRAMES) {
             ScreenEffect_Shake(80, 20, 0);
         }
         for (int32_t i = 0; i < M_PILLAR_COUNT; i++) {
-            player->bomb.clear_areas[i].width = m_PillarSizes[i].x;
-            player->bomb.clear_areas[i].height = m_PillarSizes[i].y;
+            m_Bomb.clear_areas[i].width = m_PillarSizes[i].x;
+            m_Bomb.clear_areas[i].height = m_PillarSizes[i].y;
         }
         for (int32_t i = 0; i < M_PILLAR_COUNT; i++) {
-            const PLAYER_BOMB_PART *const pillar = &player->bomb.parts[i];
-            const ANM_VM *const vm = &player->bomb.vms[i];
-            PLAYER_CLEAR_AREA *const area = &player->bomb.clear_areas[i];
-            PLAYER_BOMB_HIT *const hit = &player->bomb.hits[i];
-            Anm_Step(&player->bomb.vms[i]);
+            const BOMB_PART *const pillar = &m_Bomb.parts[i];
+            const ANM_VM *const vm = &m_Bomb.vms[i];
+            BOMB_CLEAR_AREA *const area = &m_Bomb.clear_areas[i];
+            BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
+            Anm_Step(&m_Bomb.vms[i]);
             if (!M_SetsBoxes(2)) {
                 continue;
             }
             area->x = pillar->pos.x + vm->pos_offset.x;
             area->y = pillar->pos.y + vm->pos_offset.y;
-            hit->size.x = area->width;
-            hit->size.y = area->height;
-            hit->pos = Vec3_Add(pillar->pos, vm->pos_offset);
-            hit->damage = 8;
+            box->size.x = area->width;
+            box->size.y = area->height;
+            box->pos = Vec3_Add(pillar->pos, vm->pos_offset);
+            box->damage = 8;
         }
     }
     M_Finish();
@@ -330,19 +334,19 @@ static void M_ReimuB(void)
 // three.
 static void M_MarisaA(void)
 {
-    PLAYER *const player = &g_Player;
+    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
     if (M_Starts()) {
         Item_CollectAll();
         M_ShowName();
-        player->bomb.duration = 250;
-        Timer_Set(&player->state.timer, 300);
+        m_Bomb.duration = 250;
+        Player_SetInvulnerableFrames(300);
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
-            PLAYER_BOMB_PART *const star = &player->bomb.parts[i];
+            BOMB_PART *const star = &m_Bomb.parts[i];
             Anm_StartScriptAtOrigin(
-                &player->bomb.vms[i], i % 3 + M_STAR_FIRST_SCRIPT);
+                &m_Bomb.vms[i], i % 3 + M_STAR_FIRST_SCRIPT);
             star->pos = player->pos;
             const float angle = (float)i * MATH_TWO_PI / 8.0f;
             star->velocity.x = X87_Cos(angle) * 2.0f;
@@ -353,22 +357,22 @@ static void M_MarisaA(void)
         ScreenEffect_Shake(120, 4, 1);
     } else {
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
-            PLAYER_BOMB_PART *const star = &player->bomb.parts[i];
+            BOMB_PART *const star = &m_Bomb.parts[i];
             star->pos = Vec3_Add(star->pos, star->velocity);
             if (M_SetsBoxes(3)) {
-                PLAYER_BOMB_HIT *const hit = &player->bomb.hits[i];
-                player->bomb.clear_areas[i] = (PLAYER_CLEAR_AREA) {
+                BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
+                m_Bomb.clear_areas[i] = (BOMB_CLEAR_AREA) {
                     star->pos.x,
                     star->pos.y,
                     128.0f,
                     128.0f,
                 };
-                hit->size.x = 128.0f;
-                hit->size.y = 128.0f;
-                hit->pos = star->pos;
-                hit->damage = 8;
+                box->size.x = 128.0f;
+                box->size.y = 128.0f;
+                box->pos = star->pos;
+                box->damage = 8;
             }
-            Anm_Step(&player->bomb.vms[i]);
+            Anm_Step(&m_Bomb.vms[i]);
         }
     }
     M_Finish();
@@ -378,25 +382,22 @@ static void M_MarisaA(void)
 // the player while it runs. Its box acts three frames in four.
 static void M_MarisaB(void)
 {
-    PLAYER *const player = &g_Player;
+    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
-        player->move.speed_scale_y = 1.0f;
-        player->move.speed_scale_x = 1.0f;
+        Player_SetSpeedScale(1.0f);
         return;
     }
     if (M_Starts()) {
         Item_CollectAll();
         M_ShowName();
-        player->bomb.duration = 300;
-        Timer_Set(&player->state.timer, 360);
+        m_Bomb.duration = 300;
+        Player_SetInvulnerableFrames(360);
         for (int32_t i = 0; i < M_BEAM_SPRITES; i++) {
-            Anm_StartScriptAtOrigin(
-                &player->bomb.vms[i], i + M_BEAM_FIRST_SCRIPT);
-            player->bomb.parts[i].pos = player->pos;
+            Anm_StartScriptAtOrigin(&m_Bomb.vms[i], i + M_BEAM_FIRST_SCRIPT);
+            m_Bomb.parts[i].pos = player->pos;
         }
         Sound_Queue(SOUND_SPARK);
-        player->move.speed_scale_y = M_BEAM_SPEED_SCALE;
-        player->move.speed_scale_x = M_BEAM_SPEED_SCALE;
+        Player_SetSpeedScale(M_BEAM_SPEED_SCALE);
     } else {
         if (M_Timer()->current == M_SHAKE_WARMUP_FRAMES) {
             ScreenEffect_Shake(60, 1, 7);
@@ -404,22 +405,22 @@ static void M_MarisaB(void)
             ScreenEffect_Shake(200, 24, 0);
         }
         if (M_SetsBoxes(4)) {
-            PLAYER_CLEAR_AREA *const area = &player->bomb.clear_areas[0];
-            PLAYER_BOMB_HIT *const hit = &player->bomb.hits[0];
-            *area = (PLAYER_CLEAR_AREA) {
+            BOMB_CLEAR_AREA *const area = &m_Bomb.clear_areas[0];
+            BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[0];
+            *area = (BOMB_CLEAR_AREA) {
                 192.0f,
                 player->pos.y / 2.0f,
                 384.0f,
                 player->pos.y,
             };
-            hit->size.x = 384.0f;
-            hit->size.y = player->pos.y;
-            hit->pos.x = area->x;
-            hit->pos.y = area->y;
-            hit->damage = 12;
+            box->size.x = 384.0f;
+            box->size.y = player->pos.y;
+            box->pos.x = area->x;
+            box->pos.y = area->y;
+            box->damage = 12;
         }
         for (int32_t i = 0; i < M_BEAM_SPRITES; i++) {
-            Anm_Step(&player->bomb.vms[i]);
+            Anm_Step(&m_Bomb.vms[i]);
         }
     }
     M_Finish();
@@ -427,14 +428,12 @@ static void M_MarisaB(void)
 
 static void M_Dim(void)
 {
-    const PLAYER *const player = &g_Player;
     int32_t alpha;
-    if (player->bomb.timer.current < 60) {
-        const float t = (float)player->bomb.timer.current * 176.0f / 60.0f;
+    if (m_Bomb.timer.current < 60) {
+        const float t = (float)m_Bomb.timer.current * 176.0f / 60.0f;
         alpha = t >= 176.0f ? 176 : X87_Ftol(t);
-    } else if (player->bomb.timer.current >= player->bomb.duration - 60) {
-        const float t =
-            ((float)player->bomb.duration - (float)player->bomb.timer.current)
+    } else if (m_Bomb.timer.current >= m_Bomb.duration - 60) {
+        const float t = ((float)m_Bomb.duration - (float)m_Bomb.timer.current)
             * 176.0f / 60.0f;
         alpha = t < 0.0f ? 0 : X87_Ftol(t);
     } else {
@@ -453,13 +452,13 @@ static void M_Place(ANM_VM *const vm, const VEC3 pos, const bool offset)
 
 static void M_DrawReimuA(const ANM_DRAW *const draw)
 {
-    for (int32_t i = 0; i < PLAYER_BOMB_PART_COUNT; i++) {
-        if (g_Player.bomb.parts[i].state == 0) {
+    for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
+        if (m_Bomb.parts[i].state == 0) {
             continue;
         }
         for (int32_t j = 0; j < 4; j++) {
-            ANM_VM *const vm = &g_Player.bomb.vms[i * 4 + j];
-            M_Place(vm, g_Player.bomb.parts[i].pos, true);
+            ANM_VM *const vm = &m_Bomb.vms[i * 4 + j];
+            M_Place(vm, m_Bomb.parts[i].pos, true);
             Anm_DrawUnrotated(vm, draw);
         }
     }
@@ -468,8 +467,8 @@ static void M_DrawReimuA(const ANM_DRAW *const draw)
 static void M_DrawReimuB(const ANM_DRAW *const draw)
 {
     for (int32_t i = 0; i < 4; i++) {
-        ANM_VM *const vm = &g_Player.bomb.vms[i];
-        M_Place(vm, g_Player.bomb.parts[i].pos, true);
+        ANM_VM *const vm = &m_Bomb.vms[i];
+        M_Place(vm, m_Bomb.parts[i].pos, true);
         Anm_Draw(vm, draw);
     }
 }
@@ -477,15 +476,14 @@ static void M_DrawReimuB(const ANM_DRAW *const draw)
 static void M_DrawMarisaA(const ANM_DRAW *const draw)
 {
     ANM_DRAW trail = *draw;
-    for (int32_t i = 0; i < PLAYER_BOMB_PART_COUNT; i++) {
-        ANM_VM *const vm = &g_Player.bomb.vms[i];
-        M_Place(vm, g_Player.bomb.parts[i].pos, false);
+    for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
+        ANM_VM *const vm = &m_Bomb.vms[i];
+        M_Place(vm, m_Bomb.parts[i].pos, false);
         vm->scale_x = 3.2f;
         vm->scale_y = 3.2f;
         trail.part = 0;
         Anm_Draw(vm, &trail);
-        vm->pos = Vec3_Sub(
-            vm->pos, Vec3_Scale(g_Player.bomb.parts[i].velocity, 6.0f));
+        vm->pos = Vec3_Sub(vm->pos, Vec3_Scale(m_Bomb.parts[i].velocity, 6.0f));
         vm->pos.x += -32.0f;
         vm->pos.y += -32.0f;
         vm->pos.z = 0.0f;
@@ -493,13 +491,11 @@ static void M_DrawMarisaA(const ANM_DRAW *const draw)
         vm->scale_y = 2.2f;
         trail.part = 1;
         Anm_Draw(vm, &trail);
-        vm->pos = Vec3_Sub(
-            vm->pos, Vec3_Scale(g_Player.bomb.parts[i].velocity, 2.0f));
+        vm->pos = Vec3_Sub(vm->pos, Vec3_Scale(m_Bomb.parts[i].velocity, 2.0f));
         vm->pos.x += 64.0f;
         vm->pos.y += 64.0f;
         vm->pos.z = 0.0f;
-        vm->pos = Vec3_Sub(
-            vm->pos, Vec3_Scale(g_Player.bomb.parts[i].velocity, 2.0f));
+        vm->pos = Vec3_Sub(vm->pos, Vec3_Scale(m_Bomb.parts[i].velocity, 2.0f));
         vm->pos.x += -32.0f;
         vm->pos.y += -32.0f;
         vm->pos.z = 0.0f;
@@ -513,7 +509,7 @@ static void M_DrawMarisaA(const ANM_DRAW *const draw)
 static void M_DrawMarisaB(const ANM_DRAW *const draw)
 {
     for (int32_t i = 0; i < 4; i++) {
-        ANM_VM *const vm = &g_Player.bomb.vms[i];
+        ANM_VM *const vm = &m_Bomb.vms[i];
         if (vm->sprite_data == nullptr) {
             continue;
         }
@@ -532,14 +528,67 @@ static void M_DrawMarisaB(const ANM_DRAW *const draw)
     }
 }
 
+void Bomb_Reset(void)
+{
+    memset(&m_Bomb, 0, sizeof(m_Bomb));
+}
+
+void Bomb_Start(void)
+{
+    m_Bomb.running = true;
+    Timer_Set(&m_Bomb.timer, 0);
+    m_Bomb.duration = 999;
+    M_Strategy()->update();
+}
+
 void Bomb_Update(void)
 {
     M_Strategy()->update();
 }
 
+void Bomb_ClearAreas(void)
+{
+    for (int32_t i = 0; i < BOMB_DAMAGE_BOX_COUNT; i++) {
+        m_Bomb.damage_boxes[i].size.x = 0.0f;
+    }
+    for (int32_t i = 0; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        m_Bomb.clear_areas[i].width = 0.0f;
+    }
+}
+
+int32_t Bomb_DamageEnemy(const VEC3 min, const VEC3 max, int32_t *const hits)
+{
+    int32_t damage = 0;
+    *hits = 0;
+    for (int32_t i = 0; i < BOMB_DAMAGE_BOX_COUNT; i++) {
+        BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
+        if (box->size.x <= 0.0f) {
+            continue;
+        }
+        const VEC3 box_min = {
+            box->pos.x - box->size.x / 2.0f,
+            box->pos.y - box->size.y / 2.0f,
+            0.0f,
+        };
+        const VEC3 box_max = {
+            box->size.x / 2.0f + box->pos.x,
+            box->size.y / 2.0f + box->pos.y,
+            0.0f,
+        };
+        if (box_min.x > max.x || box_max.x < min.x || box_min.y > max.y
+            || box_max.y < min.y) {
+            continue;
+        }
+        damage += box->damage;
+        box->damage_dealt += box->damage;
+        (*hits)++;
+    }
+    return damage;
+}
+
 void Bomb_Draw(void)
 {
-    if (!g_Player.bomb.running) {
+    if (!m_Bomb.running) {
         return;
     }
     M_Dim();

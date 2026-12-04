@@ -118,7 +118,7 @@ static void M_Setup(
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     fake_Gui.msg_running = false;
-    fake_Bomb = (FAKE_BOMB) {};
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
     fake_Bullet = (FAKE_BULLET) {};
     fake_Effect = (FAKE_EFFECT) {};
     fake_Item = (FAKE_ITEM) {};
@@ -283,12 +283,12 @@ TEST(a_frozen_game_stops_the_player)
 {
     M_SetupAlive("frozen", 0, 0);
     GameTime_Freeze(true);
-    g_Player.bomb.hits[0].size.x = 5.0f;
     const int32_t frames = g_Player.state.timer.current;
+    const int32_t clears = fake_Bomb.clear_count;
     g_Buttons.held.right = true;
     M_Frame();
     CHECK(g_Player.pos.x == M_START_X);
-    CHECK(g_Player.bomb.hits[0].size.x == 5.0f);
+    CHECK_EQ_INT(fake_Bomb.clear_count, clears);
     CHECK_EQ_INT(g_Player.state.timer.current, frames);
     M_Teardown();
 }
@@ -550,14 +550,14 @@ TEST(shots_past_the_last_free_bullet_do_not_fire)
 TEST(no_shots_fire_during_the_bomb_of_marisa_b)
 {
     M_SetupAlive("master_spark", 1, 1);
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     M_Shoot();
     CHECK_EQ_INT(M_CountBullets(), 0);
     CHECK_EQ_INT(g_Player.shots.fire_timer.current, 1);
     M_Teardown();
 
     M_SetupAlive("other_bomb", 1, 0);
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     M_Shoot();
     CHECK_EQ_INT(M_CountBullets(), 1);
     M_Teardown();
@@ -739,7 +739,7 @@ TEST(a_hit_shot_is_freed_when_its_hit_script_ends)
 TEST(shots_deal_a_third_during_a_bomb)
 {
     M_SetupAlive("bomb_third", 0, 0);
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     M_PlaceBullet(0, M_At(100.0f, 200.0f), 48);
     M_PlaceBullet(1, M_At(100.0f, 200.0f), 2);
     bool by_bomb;
@@ -803,22 +803,20 @@ TEST(a_laser_keeps_flying_and_bursts_every_8_hits)
     M_Teardown();
 }
 
-TEST(a_bomb_box_deals_its_damage_and_counts_it)
+TEST(the_bomb_damage_counts_only_while_it_runs)
 {
     M_SetupAlive("bomb_hit", 0, 0);
-    PLAYER_BOMB_HIT *const hit = &g_Player.bomb.hits[3];
-    hit->pos = M_At(100.0f, 100.0f);
-    hit->size = (VEC3) { 50.0f, 50.0f, 0.0f };
-    hit->damage = 8;
+    fake_Bomb.damage = 8;
+    fake_Bomb.hits = 1;
     bool by_bomb = true;
     CHECK_EQ_INT(Player_CalcDamage(M_At(125.0f, 125.0f), m_Small, &by_bomb), 8);
     CHECK(!by_bomb);
-    g_Player.bomb.running = true;
+    CHECK(fake_Bomb.damage_min.x == 124.0f && fake_Bomb.damage_max.y == 126.0f);
+    fake_Bomb.state.running = true;
     CHECK_EQ_INT(Player_CalcDamage(M_At(125.0f, 125.0f), m_Small, &by_bomb), 8);
     CHECK(by_bomb);
-    CHECK_EQ_INT(hit->damage_dealt, 16);
-    CHECK_EQ_INT(Player_CalcDamage(M_At(127.0f, 125.0f), m_Small, &by_bomb), 0);
-    hit->size.x = 0.0f;
+    fake_Bomb.damage = 0;
+    fake_Bomb.hits = 0;
     CHECK_EQ_INT(Player_CalcDamage(M_At(100.0f, 100.0f), m_Small, &by_bomb), 0);
     CHECK(!by_bomb);
     M_Teardown();
@@ -827,15 +825,12 @@ TEST(a_bomb_box_deals_its_damage_and_counts_it)
 TEST(a_bomb_box_sparks_every_4_hits)
 {
     M_SetupAlive("bomb_spark", 0, 0);
-    PLAYER_BOMB_HIT *const hit = &g_Player.bomb.hits[0];
-    hit->pos = M_At(100.0f, 100.0f);
-    hit->size = (VEC3) { 50.0f, 50.0f, 0.0f };
-    hit->damage = 8;
+    fake_Bomb.damage = 8;
+    fake_Bomb.hits = 3;
     bool by_bomb;
-    for (int32_t i = 0; i < 3; i++) {
-        Player_CalcDamage(M_At(110.0f, 100.0f), m_Small, &by_bomb);
-    }
+    Player_CalcDamage(M_At(110.0f, 100.0f), m_Small, &by_bomb);
     CHECK_EQ_INT(fake_Effect.spawn_count, 0);
+    fake_Bomb.hits = 1;
     Player_CalcDamage(M_At(110.0f, 100.0f), m_Small, &by_bomb);
     CHECK_EQ_INT(fake_Effect.spawn_count, 1);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_BOMB_SPARK);
@@ -897,14 +892,14 @@ TEST(a_hit_only_kills_a_live_player)
 TEST(a_clear_area_wins_over_the_hitbox)
 {
     M_SetupAlive("clear_area", 0, 0);
-    g_Player.bomb.clear_areas[2] =
-        (PLAYER_CLEAR_AREA) { 300.0f, 300.0f, 0.0f, 400.0f };
+    fake_Bomb.state.clear_areas[2] =
+        (BOMB_CLEAR_AREA) { 300.0f, 300.0f, 0.0f, 400.0f };
     CHECK(Player_CheckHit(g_Player.pos, m_Small) == PLAYER_CONTACT_BOX);
     M_Teardown();
 
     M_SetupAlive("clear_area_2", 0, 0);
-    g_Player.bomb.clear_areas[2] =
-        (PLAYER_CLEAR_AREA) { 300.0f, 300.0f, 220.0f, 200.0f };
+    fake_Bomb.state.clear_areas[2] =
+        (BOMB_CLEAR_AREA) { 300.0f, 300.0f, 220.0f, 200.0f };
     CHECK(Player_CheckHit(g_Player.pos, m_Small) == PLAYER_CONTACT_CLEARED);
     CHECK(Player_CheckGraze(g_Player.pos, m_Small) == PLAYER_CONTACT_CLEARED);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_ALIVE);
@@ -955,7 +950,7 @@ TEST(the_graze_counters_stop_at_their_limits)
 TEST(a_graze_during_a_bomb_scores_but_does_not_count)
 {
     M_SetupAlive("graze_bomb", 0, 0);
-    g_Player.bomb.running = true;
+    fake_Bomb.state.running = true;
     CHECK(Player_CheckGraze(g_Player.pos, m_Small) == PLAYER_CONTACT_BOX);
     CHECK_EQ_INT(g_Session->player.graze, 0);
     CHECK_EQ_INT(g_Session->score.value, 500);
@@ -1044,9 +1039,7 @@ TEST(the_bomb_button_starts_a_bomb)
     fake_Enemies.spell_card.capturable = true;
     g_Buttons.pressed.bomb = true;
     M_Frame();
-    CHECK(g_Player.bomb.running);
-    CHECK_EQ_INT(g_Player.bomb.duration, 999);
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 0);
+    CHECK_EQ_INT(fake_Bomb.start_count, 1);
     CHECK_EQ_INT(fake_Bomb.update_count, 1);
     CHECK_EQ_INT(g_Session->player.bombs, 2);
     CHECK_EQ_INT(g_Session->stats.bombs_used, 1);
@@ -1075,32 +1068,27 @@ TEST(no_bomb_without_bombs_during_a_dialogue_or_while_respawning)
     M_SetupAlive("no_bomb", 0, 0);
     g_Buttons.pressed.bomb = true;
     M_Frame();
-    CHECK(!g_Player.bomb.running);
+    CHECK_EQ_INT(fake_Bomb.start_count, 0);
     Session_SetBombs(3);
     fake_Gui.msg_running = true;
     M_Frame();
-    CHECK(!g_Player.bomb.running);
+    CHECK_EQ_INT(fake_Bomb.start_count, 0);
     fake_Gui.msg_running = false;
     g_Player.state.bomb_window = 0;
     M_Frame();
-    CHECK(!g_Player.bomb.running);
+    CHECK_EQ_INT(fake_Bomb.start_count, 0);
     CHECK_EQ_INT(fake_Bomb.update_count, 0);
     M_Teardown();
 }
 
-TEST(the_update_clears_the_bomb_sizes_but_keeps_the_places)
+TEST(the_update_clears_the_bomb_areas_before_the_bomb_runs)
 {
     M_SetupAlive("bomb_clear", 0, 0);
-    g_Player.bomb.running = true;
-    g_Player.bomb.hits[0].size = (VEC3) { 5.0f, 6.0f, 0.0f };
-    g_Player.bomb.clear_areas[0] =
-        (PLAYER_CLEAR_AREA) { 1.0f, 2.0f, 3.0f, 4.0f };
+    fake_Bomb.state.running = true;
+    const int32_t clears = fake_Bomb.clear_count;
     M_Frame();
-    CHECK(
-        fake_Bomb.seen_hit.size.x == 0.0f && fake_Bomb.seen_hit.size.y == 6.0f);
-    CHECK(fake_Bomb.seen_area.width == 0.0f);
-    CHECK(fake_Bomb.seen_area.x == 1.0f && fake_Bomb.seen_area.y == 2.0f);
-    CHECK(fake_Bomb.seen_area.height == 4.0f);
+    CHECK_EQ_INT(fake_Bomb.clear_count, clears + 1);
+    CHECK_EQ_INT(fake_Bomb.clear_count_at_update, clears + 1);
     M_Teardown();
 }
 
