@@ -112,9 +112,10 @@ Rules:
 - Split a module into a directory only when it passes about 1500
   lines.
 - A module split into a directory keeps one public header named after
-  it (`gui.h`) and one prefix; the headers inside the directory are for
-  its own files only. A directory of separate modules (`scenes/`,
-  `bosses/`) has no umbrella header.
+  it (`gui.h`) and one prefix. That header only includes the headers of
+  its parts, which carry the declarations; other modules may include a
+  part's header directly (`core/math/vec.h`). A directory of separate
+  modules (`scenes/`, `bosses/`) has no umbrella header.
 - Each module uses one prefix: its own name. `background.h` exports
   `Background_*`, not `BackgroundScroll_*`.
 - Do not write the same module twice for different bosses, effects
