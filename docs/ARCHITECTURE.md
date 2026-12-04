@@ -129,6 +129,27 @@ each quad and view that has an id blended toward the tick before, so
 that motion is smooth at any refresh rate. A setting turns this off; the
 display frame then shows the last tick's logical screen, scaled.
 
+### Scenes
+
+A game is a set of scenes, such as the title, gameplay, pause and the
+ending, which `stg/scene` runs for th06 and th07. Each scene is a
+`SCENE_STRATEGY` of begin, update, draw and end; begin learns the scene
+it came from and end the scene that comes next. A game gives the driver
+one table: its scenes, the transitions between them and the few calls
+that differ between games.
+
+- The scenes form a stack. A scene pushed over another, such as pause
+  over gameplay or the options over the title, starts at once; every
+  scene on the stack updates, the top one first, and draws, the bottom
+  one first, as the originals order them. Popping the last scene quits.
+- A request replaces the bottom scene at the start of the next update,
+  where the originals switch. Next stage, retry and the return to the
+  replay menu are one-shot scenes that request their target as they
+  begin, and the driver follows such requests within the same update.
+- The transition table lists every allowed switch and push, and whether
+  a switch keeps or discards the replay being recorded. A request with
+  no transition is ignored, as the originals ignore it.
+
 ## Simulation state and determinism
 
 These rules apply to every line of code `tick` reaches. How a game
@@ -207,15 +228,14 @@ Two rules hold across modules:
 - Text is UTF-8 everywhere. Shift-JIS exists only when original data is
   read or original-format files are written.
 
-`stg` holds what the shooting games share: the task chain, the frame
-timer, ZUN's LZSS coder, the PBG3 and PBG4 archive formats, the random
-number generator, angle arithmetic, the wave file check, the replay
-files kept for playback, the text font, the thcrap translations and the
-translator notes shown over the screen, and the patches of MSG and ending
-scripts. Each
-`src/thXX/` holds the rest of its game: the `GAME_DESC`, the scenes,
-the rules and tables, the features, and its script engines, such as ANM
-and ECL.
+`stg` holds what the shooting games share: the task chain, the scene
+driver, the frame timer, ZUN's LZSS coder, the PBG3 and PBG4 archive
+formats, the random number generator, angle arithmetic, the wave file
+check, the replay files kept for playback, the text font, the thcrap
+translations and the translator notes shown over the screen, and the
+patches of MSG and ending scripts. Each `src/thXX/` holds the rest of
+its game: the `GAME_DESC`, the scenes, the rules and tables, the
+features, and its script engines, such as ANM and ECL.
 
 ## Data, saves and config
 

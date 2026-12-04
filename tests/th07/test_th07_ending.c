@@ -154,7 +154,7 @@ static void M_Setup(const char *const case_name)
     m_Fade = 0.0f;
     Sound_Reset();
     M_ClearPads();
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -251,7 +251,7 @@ TEST(the_clear_records_c_with_and_without_continues)
     Chain_Shutdown();
     CHECK(!g_AsciiText->hide_frame_rate);
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
     g_GameManager.stats.continues_used = 1;
     g_GameManager.run.difficulty = 3;
     M_BeginEnding();
@@ -277,7 +277,7 @@ TEST(a_line_wait_ends_early_with_skip_after_a_clear)
     CHECK_EQ_INT(M_TicksToEnd(20), 12);
     Chain_Shutdown();
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
     M_BeginEnding();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.skip = true;

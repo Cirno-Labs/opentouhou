@@ -21,7 +21,7 @@ RESULT Game_Init(void)
     Chain_Init();
     Buttons_ReadSharedFocus();
     GameManager_Reset(&g_GameManager);
-    MUST(Scene_Register());
+    MUST(Scene_Register(&g_SceneFlow));
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();
 }

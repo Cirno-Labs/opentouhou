@@ -94,7 +94,7 @@ static void M_Setup(const char *const case_name)
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
     fake_GameManager = (FAKE_GAME_MANAGER) {};
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)

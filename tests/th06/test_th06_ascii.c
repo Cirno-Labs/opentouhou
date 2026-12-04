@@ -239,7 +239,7 @@ TEST(pause_scene_routes_replay_death_before_later_gameplay_callbacks)
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 12345;
     g_GameManager.score.shown = 9000;
-    CHECK(Result_Ignore(Scene_Register()));
+    CHECK(Result_Ignore(Scene_Register(&g_SceneFlow)));
     Scene_Request(SCENE_GAMEPLAY);
     Chain_RunCalc();
     Scene_Push(SCENE_PAUSE);

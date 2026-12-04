@@ -6,7 +6,7 @@
 
 FAKE_SCENE fake_Scene;
 
-RESULT Scene_Register(void)
+RESULT Scene_Register(const SCENE_FLOW *const game)
 {
     return OK;
 }

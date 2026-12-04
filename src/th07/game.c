@@ -18,7 +18,7 @@ RESULT Game_Init(void)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();
-    MUST(Scene_Register());
+    MUST(Scene_Register(&g_SceneFlow));
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();
 }

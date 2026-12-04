@@ -194,7 +194,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
     // The first tick begins the music room and runs its first calc.
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
     Scene_Request(SCENE_MUSIC_ROOM);
 }
 

@@ -92,7 +92,7 @@ static void M_Start(void)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(m_Sounds, 0, sizeof(m_Sounds));
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
 }
 
 static void M_Setup(const char *const case_name)
@@ -244,7 +244,7 @@ TEST(the_browser_loads_the_records_and_a_game_keeps_its_own)
     CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 7);
     Chain_Shutdown();
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
     Saves_Load();
     M_Begin(SCENE_SCORE_BROWSE);
     CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 1);
