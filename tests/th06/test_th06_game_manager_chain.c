@@ -1,6 +1,5 @@
 #include "tests/random_reference.h"
 #include "tests/test.h"
-#include "th06/ascii.h"
 #include "th06/bullet.h"
 #include "th06/buttons.h"
 #include "th06/ecl.h"
@@ -153,11 +152,6 @@ void Replay_EndStage(void)
     M_Event('r');
 }
 
-void Ascii_Reset(void)
-{
-    M_Event('A');
-}
-
 RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
 {
     M_Event(mode == 1 ? 'R' : 'W');
@@ -255,7 +249,7 @@ TEST(new_game_initializes_records_and_registers_in_original_order)
         }
     }
     M_Start();
-    CHECK_EQ_STR(m_Events, "DSPBELFGWA");
+    CHECK_EQ_STR(m_Events, "DSPBELFGW");
     CHECK_EQ_INT(m_LoadGenerated, 2048);
     CHECK_EQ_INT(m_StageGenerated, 0);
     CHECK_EQ_INT(g_Random->generated, 0);
@@ -296,10 +290,10 @@ TEST(removal_uses_original_module_order_and_stops_playing)
     M_Start();
     m_EventCount = 0;
     GameManager_Remove();
-    CHECK_EQ_STR(m_Events, "sbpelfgrA");
+    CHECK_EQ_STR(m_Events, "sbpelfgr");
     CHECK(!g_GameManager.mode.playing);
     GameManager_Remove();
-    CHECK_EQ_STR(m_Events, "sbpelfgrA");
+    CHECK_EQ_STR(m_Events, "sbpelfgr");
 }
 
 TEST(next_stage_keeps_totals_and_score_before_final_reset)
@@ -321,7 +315,7 @@ TEST(next_stage_keeps_totals_and_score_before_final_reset)
     Random_SetSeed(4321);
     m_EventCount = 0;
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_STR(m_Events, "SPBELFGWA");
+    CHECK_EQ_STR(m_Events, "SPBELFGW");
     CHECK_EQ_INT(g_Session->run.stage, 2);
     CHECK_EQ_INT(g_Session->score.shown, 12345678);
     CHECK_EQ_INT(g_Session->score.value, 0);
@@ -340,7 +334,7 @@ TEST(replay_restores_before_stage_rng_count_resets)
     Session_SetReplay(true);
     m_RestoreReplay = true;
     M_Start();
-    CHECK_EQ_STR(m_Events, "DRSPBELFGA");
+    CHECK_EQ_STR(m_Events, "DRSPBELFG");
     CHECK_EQ_INT(m_ReplayGenerated, 2048);
     CHECK_EQ_INT(g_Session->run.rng_seed, 0x9876);
     CHECK_EQ_INT(g_Session->score.next_extend, 2);
@@ -356,7 +350,7 @@ TEST(replay_failure_finishes_setup_and_requests_title)
     Session_SetReplay(true);
     m_ReplayFailed = true;
     M_Start();
-    CHECK_EQ_STR(m_Events, "DRSPBELFGA");
+    CHECK_EQ_STR(m_Events, "DRSPBELFG");
     CHECK_EQ_INT(m_Scene, SCENE_TITLE);
 }
 
@@ -368,7 +362,7 @@ TEST(module_failure_keeps_the_element_for_original_cleanup)
     CHECK_EQ_STR(m_Events, "DSPBE");
     CHECK(g_Chain->calc.next != nullptr);
     GameManager_Remove();
-    CHECK_EQ_STR(m_Events, "DSPBEsbpelfgrA");
+    CHECK_EQ_STR(m_Events, "DSPBEsbpelfgr");
 }
 
 TEST(extra_forces_difficulty_and_disables_normal_extends)

@@ -961,6 +961,7 @@ static void M_End(const SCENE to)
     // The original removes the game manager on this switch.
     if (to == SCENE_ENDING) {
         GameManager_Remove();
+        Ascii_Reset();
     }
 }
 

@@ -106,7 +106,6 @@ th07_tests = {
     ]},
     'th07/game_manager_chain': {
       'sources': [
-        'fakes/ascii.c',
         'fakes/bullet.c',
         'fakes/ecl_file.c',
         'fakes/effect.c',

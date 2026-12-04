@@ -1,5 +1,6 @@
 #include "th07/scenes/gameplay.h"
 
+#include "th07/ascii.h"
 #include "th07/game_manager.h"
 #include "th07/scenes/game_over.h"
 #include "th07/scenes/pause.h"
@@ -13,7 +14,9 @@ static RESULT M_Begin(const SCENE from)
     }
     Pause_Reset();
     GameOver_Reset();
-    return GameManager_Register();
+    MUST(GameManager_Register());
+    Ascii_Reset();
+    return OK;
 }
 
 // Ends the stage. A retry starts again from stage 1, or from the stage
@@ -27,6 +30,7 @@ static void M_End(const SCENE to)
         gm->records.play_stats.counts[g_Session->run.difficulty].clears++;
     }
     GameManager_Remove();
+    Ascii_Reset();
     if (gm->mode.retry) {
         if (!g_Session->run.in_practice
             && g_Session->run.difficulty < DIFFICULTY_EXTRA) {

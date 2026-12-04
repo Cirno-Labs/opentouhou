@@ -1,7 +1,6 @@
 #include "th06/game_manager.h"
 
 #include "th06/anm.h"
-#include "th06/ascii.h"
 #include "th06/bullet.h"
 #include "th06/buttons.h"
 #include "th06/ecl.h"
@@ -140,7 +139,6 @@ static RESULT M_Added(void *const arg)
     }
     GameTime_Freeze(false);
     Session_OpenStage();
-    Ascii_Reset();
     if (replay_failed) {
         Scene_Request(SCENE_TITLE);
     }
@@ -163,7 +161,6 @@ static void M_Deleted(void *const arg)
     Gui_RemoveDraw();
     Replay_EndStage();
     gm->mode.playing = false;
-    Ascii_Reset();
 }
 
 static CHAIN_STATUS M_Calc(void *const arg)
