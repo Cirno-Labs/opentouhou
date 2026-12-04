@@ -1,10 +1,12 @@
 #include "th01/bomb.h"
+#include "th01/boss.h"
 #include "th01/extend.h"
 #include "th01/gameplay/private.h"
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/invincibility.h"
 #include "th01/items.h"
+#include "th01/miss.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
@@ -15,6 +17,7 @@
 #include "th01/sprite.h"
 #include "th01/stage.h"
 #include "th01/timer.h"
+#include "th01/video.h"
 #include "th01/vsync_irq.h"
 
 typedef enum {
@@ -29,6 +32,10 @@ typedef enum {
     GP_LIFE_BOSS,
     GP_LIFE_ORB,
     GP_LIFE_AFTER_ORB,
+    GP_LIFE_EXIT,
+    GP_LIFE_MISS,
+    GP_LIFE_BONUS,
+    GP_LIFE_VICTORY_DELAY,
 } GAMEPLAY_LIFE_PHASE;
 
 static GAMEPLAY_LIFE_PHASE m_LifePhase;
@@ -117,6 +124,51 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
     m_LifePhase = after;
 }
 
+static void M_RecordVictory(void)
+{
+    GameManager_SyncSession();
+    g_Session.ending = g_Session.route == SESSION_ROUTE_MAKAI
+        ? SESSION_END_MAKAI
+        : SESSION_END_JIGOKU;
+    if (g_Stage.score > g_Session.highest_score) {
+        g_Session.highest_score = g_Stage.score;
+    }
+}
+
+// Runs the first step of the life exit and returns whether the tick goes on.
+static bool M_Exit(void)
+{
+    if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
+        return false;
+    }
+    Video_SetScroll(0);
+    g_Session.exit_rand = g_Session.frame_rand;
+    Boss_ClearTestDamage();
+    Player_SetBombFrame(200);
+    if (g_Stage.cleared) {
+        g_Stage.cleared = false;
+        Player_ClearHit();
+        if (g_Stage.boss != BOSS_NONE) {
+            g_GameManager.wait_for_shot = true;
+            g_Stage.first_stage = true;
+        }
+        g_Session.stage_id++;
+        m_LifePhase = GP_LIFE_BONUS;
+        Scene_Push(SCENE_BONUS);
+        return false;
+    }
+    if (g_Session.lives <= 0) {
+        Scene_Push(SCENE_GAME_OVER);
+        return false;
+    }
+    Sound_Effect(SOUND_EFFECT_MISS);
+    g_Session.lives--;
+    Session_StoreResidentLives();
+    Miss_Begin(&g_GameplayAssets->miko, GameManager_StageSprites());
+    m_LifePhase = GP_LIFE_MISS;
+    return true;
+}
+
 void GameplayLife_Begin(void)
 {
     g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
@@ -154,7 +206,8 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     case GP_LIFE_FRAME_BEGIN:
         if (g_Player->is_hit) {
             g_Stage.timer_initialized = false;
-            GameplayExit_Begin();
+            VSyncIrq_BeginWait(&g_GameManager.wait);
+            m_LifePhase = GP_LIFE_EXIT;
             return true;
         }
         g_Session.frame_rand++;
@@ -226,7 +279,8 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     case GP_LIFE_AFTER_ORB:
         Extend_Update();
         if (g_Stage.game_cleared) {
-            GameplayEnd_BeginVictory();
+            M_RecordVictory();
+            m_LifePhase = GP_LIFE_VICTORY_DELAY;
         } else {
             if (g_Pellets->destroy_score_delta != 0) {
                 Stage_AddScore(g_Pellets->destroy_score_delta);
@@ -235,6 +289,26 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             }
             m_LifePhase = GP_LIFE_FRAME_BEGIN;
         }
+        return true;
+    case GP_LIFE_EXIT:
+        return M_Exit();
+    case GP_LIFE_MISS:
+        if (!Miss_Resume(
+                &g_GameplayAssets->miko, GameManager_StageSprites(), 1)) {
+            return false;
+        }
+        Player_ClearHit();
+        Player_GrantInvincibility(150);
+        m_LifePhase = GP_LIFE_BEGIN;
+        return true;
+    case GP_LIFE_BONUS:
+        GameplayEnd_BeginNextStage();
+        return true;
+    case GP_LIFE_VICTORY_DELAY:
+        if (!VSyncIrq_DelayReady(120)) {
+            return false;
+        }
+        GameplayEnd_BeginEnding();
         return true;
     }
     return true;

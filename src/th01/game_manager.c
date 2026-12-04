@@ -32,8 +32,6 @@ static bool M_StepSequence(
         return GameplayStage_Step(raw, host_tick);
     case GAMEPLAY_SEQUENCE_LIFE:
         return GameplayLife_Step(raw, host_tick);
-    case GAMEPLAY_SEQUENCE_EXIT:
-        return GameplayExit_Step(raw, host_tick);
     case GAMEPLAY_SEQUENCE_END:
         return GameplayEnd_Step(raw, host_tick);
     }

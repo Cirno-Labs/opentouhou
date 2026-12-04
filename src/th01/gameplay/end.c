@@ -10,13 +10,6 @@
 #include "th01/video.h"
 #include "th01/vsync_irq.h"
 
-typedef enum {
-    GP_END_VICTORY_DELAY,
-    GP_END_SWITCH,
-} GAMEPLAY_END_PHASE;
-
-static GAMEPLAY_END_PHASE m_EndPhase;
-
 // Runs after game_switch_binary's black-out: REIIDEN again for a boss
 // stage or a Continue, or a switch to OP or FUUIN. Returns whether
 // gameplay goes on.
@@ -30,7 +23,6 @@ static void M_BeginSwitch(bool (*const then)(void))
     VSyncIrq_BeginWait(&g_GameManager.wait);
     VSyncIrq_Mask(true);
     g_GameManager.sequence = GAMEPLAY_SEQUENCE_END;
-    m_EndPhase = GP_END_SWITCH;
 }
 
 static bool M_RestartStage(void)
@@ -89,38 +81,20 @@ void GameManager_Quit(void)
     M_BeginSwitch(M_SwitchToTitle);
 }
 
-void GameplayEnd_BeginVictory(void)
+void GameplayEnd_BeginEnding(void)
 {
-    GameManager_SyncSession();
-    g_Session.ending = g_Session.route == SESSION_ROUTE_MAKAI
-        ? SESSION_END_MAKAI
-        : SESSION_END_JIGOKU;
-    if (g_Stage.score > g_Session.highest_score) {
-        g_Session.highest_score = g_Stage.score;
-    }
-    g_GameManager.sequence = GAMEPLAY_SEQUENCE_END;
-    m_EndPhase = GP_END_VICTORY_DELAY;
+    M_BeginSwitch(M_SwitchToEnding);
 }
 
 bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    switch (m_EndPhase) {
-    case GP_END_VICTORY_DELAY:
-        if (!VSyncIrq_DelayReady(120)) {
-            return false;
-        }
-        M_BeginSwitch(M_SwitchToEnding);
-        return true;
-    case GP_END_SWITCH:
-        if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
-            return false;
-        }
-        Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
-        if (g_GameManager.switch_fade.remaining > 0) {
-            VSyncIrq_BeginWait(&g_GameManager.wait);
-            return true;
-        }
-        return m_Then();
+    if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
+        return false;
     }
-    return true;
+    Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
+    if (g_GameManager.switch_fade.remaining > 0) {
+        VSyncIrq_BeginWait(&g_GameManager.wait);
+        return true;
+    }
+    return m_Then();
 }

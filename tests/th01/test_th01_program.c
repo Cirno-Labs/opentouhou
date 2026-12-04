@@ -3,7 +3,6 @@
 #include "tests/th01/th01_world.h"
 #include "th01/game_manager.c"
 #include "th01/gameplay/end.c"
-#include "th01/gameplay/exit.c"
 #include "th01/gameplay/life.c"
 #include "th01/gameplay/stage.c"
 #include "th01/hud.c"
