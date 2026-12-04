@@ -377,6 +377,24 @@ TEST(triangle_filter_keeps_both_axes_when_one_size_changes)
     Image_Free(&image);
 }
 
+TEST(dithered_triangle_downsampling_dithers_the_unrounded_average)
+{
+    IMAGE image = Image_Create(2, 2, &g_HeapAllocator);
+    const uint8_t reds[] = { 16, 17, 16, 17 };
+    for (int32_t i = 0; i < 4; i++) {
+        image.pixels[i * 4] = reds[i];
+        image.pixels[i * 4 + 1] = 0;
+        image.pixels[i * 4 + 2] = 0;
+        image.pixels[i * 4 + 3] = 255;
+    }
+    Image_DownsampleTriangleDithered(
+        &image, 1, 1, IMAGE_DEPTH_RGB8, IMAGE_DEPTH_R5G6B5);
+    CHECK_EQ_INT(image.pixels[0], 16);
+    CHECK_EQ_INT(image.pixels[1], 0);
+    CHECK_EQ_INT(image.pixels[3], 255);
+    Image_Free(&image);
+}
+
 TEST(dithered_surface_copies_keep_the_ordered_packed_colors)
 {
     static const struct {

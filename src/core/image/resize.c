@@ -57,14 +57,15 @@ static float M_UnpackChannel(const uint8_t value, const int32_t bits)
         : (float)(value >> (8 - bits)) / (float)((1u << bits) - 1u);
 }
 
-static uint8_t M_PackChannel(const float value, const int32_t bits)
+static uint8_t M_PackChannel(
+    const float value, const int32_t bits, const float bias)
 {
     if (bits == 0) {
         return 255;
     }
     const uint32_t maximum = (1u << bits) - 1u;
     const uint32_t packed = (uint32_t)floorf(
-        fminf(1.0f, fmaxf(0.0f, value)) * (float)maximum + 0.5f);
+        fminf(1.0f, fmaxf(0.0f, value)) * (float)maximum + bias);
     uint32_t expanded = packed;
     int32_t filled = bits;
     while (filled < 8) {
@@ -99,9 +100,10 @@ void Image_Resize(IMAGE *const image, const int32_t width, const int32_t height)
     *image = result;
 }
 
-void Image_DownsampleTriangle(
+static void M_DownsampleTriangle(
     IMAGE *const image, const int32_t width, const int32_t height,
-    const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth)
+    const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth,
+    const bool dithered)
 {
     if (width < 1 || height < 1 || width > image->width
         || height > image->height) {
@@ -110,7 +112,11 @@ void Image_DownsampleTriangle(
             height, image->width, image->height);
     }
     if (width == image->width && height == image->height) {
-        Image_Quantize(image, destination_depth);
+        if (dithered) {
+            Image_QuantizeDithered(image, destination_depth);
+        } else {
+            Image_Quantize(image, destination_depth);
+        }
         return;
     }
     IMAGE result = Image_Create(width, height, image->allocator);
@@ -144,6 +150,9 @@ void Image_DownsampleTriangle(
         const double top = y * scale_y;
         const double bottom = (y + 1) * scale_y;
         for (int32_t x = 0; x < width; x++) {
+            const float bias = dithered
+                ? (float)(31 - 2 * g_ImageDitherRanks[y % 4][x % 4]) / 32.0f
+                : 0.5f;
             float sum[4] = {};
             for (int32_t i = (int32_t)floor(top - 0.5);
                  i < (int32_t)ceil(bottom + 0.5); i++) {
@@ -155,12 +164,28 @@ void Image_DownsampleTriangle(
                 }
             }
             for (int32_t c = 0; c < 4; c++) {
-                result.pixels[((size_t)y * width + x) * 4 + c] =
-                    M_PackChannel(sum[c], M_ChannelBits(destination_depth, c));
+                result.pixels[((size_t)y * width + x) * 4 + c] = M_PackChannel(
+                    sum[c], M_ChannelBits(destination_depth, c), bias);
             }
         }
     }
     Mem_Free(rows);
     Image_Free(image);
     *image = result;
+}
+
+void Image_DownsampleTriangle(
+    IMAGE *const image, const int32_t width, const int32_t height,
+    const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth)
+{
+    M_DownsampleTriangle(
+        image, width, height, source_depth, destination_depth, false);
+}
+
+void Image_DownsampleTriangleDithered(
+    IMAGE *const image, const int32_t width, const int32_t height,
+    const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth)
+{
+    M_DownsampleTriangle(
+        image, width, height, source_depth, destination_depth, true);
 }
