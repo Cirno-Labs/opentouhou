@@ -20,6 +20,7 @@
 #include "th07/stage.h"
 
 #include "core/base/color.h"
+#include "core/base/utils.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
@@ -252,6 +253,19 @@ TEST(load_rejects_an_instruction_past_the_file_or_too_short)
     M_TearDown();
 }
 
+TEST(load_rejects_an_opcode_the_game_does_not_have)
+{
+    static const int16_t opcodes[] = { -2, 162, 200 };
+    M_SetUp("load_opcode");
+    for (size_t i = 0; i < ARRAY_SIZE(opcodes); i++) {
+        EclBuilder_Init(&m_Builder);
+        EclBuilder_BeginSub(&m_Builder);
+        M_NOARGS(0, 0, opcodes[i]);
+        CHECK(!M_Loads());
+    }
+    M_TearDown();
+}
+
 TEST(load_rejects_a_jump_between_instructions)
 {
     M_SetUp("load_jump");
@@ -394,6 +408,20 @@ TEST(run_steps_the_instructions_due_on_each_frame)
     CHECK_EQ_INT(M_Ints()[1], 2);
     CHECK_EQ_INT(M_Ints()[2], 0);
     CHECK(M_Frame() == ECL_RUN_DELETE);
+    M_TearDown();
+}
+
+TEST(run_opcodes_0_127_and_141_do_nothing)
+{
+    M_SetUp("run_nop");
+    EclBuilder_BeginSub(&m_Builder);
+    M_NOARGS(0, 0, 0);
+    M_NOARGS(0, 0, 127);
+    M_NOARGS(0, 0, 141);
+    M_INSTR(0, 0, 4, 1, 10000, 7);
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[0], 7);
     M_TearDown();
 }
 

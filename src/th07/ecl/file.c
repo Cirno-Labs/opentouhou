@@ -33,7 +33,7 @@ static const char *const m_Paths[9] = {
 };
 
 // Holds the number of argument words that each opcode reads.
-static const uint8_t m_WordsRead[162] = {
+static const uint8_t m_WordsRead[ECL_OP_COUNT] = {
     0, 0, 2, 3, 2, 2, 2, 3, 2, 3, 2,  2,  3, 3, 3, 3, 3, 1, 1,  3, 3, 3, 3, 3,
     2, 2, 5, 8, 4, 4, 4, 4, 4, 4, 4,  4,  4, 4, 4, 4, 1, 1, 0,  3, 3, 1, 3, 3,
     1, 1, 1, 3, 1, 2, 4, 5, 8, 2, 2,  1,  1, 1, 4, 0, 8, 8, 8,  8, 8, 8, 8, 8,
@@ -47,15 +47,6 @@ static ECL_SUB *m_Subs;
 static int32_t m_SubCount;
 static ECL_TIMELINE_ENTRY *m_Timelines[ECL_TIMELINE_COUNT];
 static int32_t m_TimelineCount;
-
-// Returns the number of argument words that opcode reads.
-static int32_t M_WordsRead(const int16_t opcode)
-{
-    if (opcode < 0 || opcode >= (int16_t)ARRAY_SIZE(m_WordsRead)) {
-        return 0;
-    }
-    return m_WordsRead[opcode];
-}
 
 static bool M_IsJump(const int16_t opcode)
 {
@@ -104,6 +95,18 @@ static RESULT M_ReadName(
     return OK;
 }
 
+static bool M_IsOpcode(const int16_t opcode)
+{
+    switch (opcode) {
+#define M_CASE(name, value, handler) case ECL_OP_##name:
+        ECL_OPS(M_CASE)
+#undef M_CASE
+        return true;
+    default:
+        return false;
+    }
+}
+
 // Reads the instruction at the position into instr, and moves to the next
 // one.
 static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
@@ -126,9 +129,13 @@ static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
         Reader_Failed(reader) || size < M_INSTR_HEADER_SIZE
             || (size_t)size > Reader_Size(reader) - start,
         "the instruction at 0x%zx runs past the file", start);
+    FAIL_IF(
+        !M_IsOpcode(instr->opcode),
+        "the instruction at 0x%zx has opcode %d, which the game does not have",
+        start, instr->opcode);
     const int32_t words = (size - M_INSTR_HEADER_SIZE) / 4;
     FAIL_IF(
-        words < M_WordsRead(instr->opcode),
+        words < m_WordsRead[instr->opcode],
         "the instruction at 0x%zx is too short for opcode %d", start,
         instr->opcode);
     for (int32_t i = 0; i < MIN(words, (int32_t)ECL_ARG_COUNT); i++) {
