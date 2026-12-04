@@ -122,7 +122,7 @@ void GameplayLife_Begin(void)
     m_LifePhase = GP_LIFE_BEGIN;
 }
 
-void GameplayLife_Resume(void)
+void Gameplay_Resume(void)
 {
     g_Gameplay.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = GP_LIFE_AFTER_ORB;
@@ -223,7 +223,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             return false;
         }
         if (g_GameInput->paused) {
-            GameplayPause_Begin();
+            Gameplay_Push(SCENE_PAUSE);
         } else {
             m_LifePhase = GP_LIFE_AFTER_ORB;
         }

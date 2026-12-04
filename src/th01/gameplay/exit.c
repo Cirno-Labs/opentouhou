@@ -23,7 +23,7 @@ void GameplayExit_Begin(void)
     m_ExitPhase = GP_EXIT_WAIT;
 }
 
-bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
+bool GameplayExit_Step(void)
 {
     switch (m_ExitPhase) {
     case GP_EXIT_WAIT:
@@ -42,9 +42,9 @@ bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
                 g_Stage.first_stage = true;
             }
             g_Session.stage_id++;
-            GameplayEnd_BeginBonus(g_Session.stage_id, raw, host_tick);
+            Gameplay_Push(SCENE_BONUS);
         } else if (g_Session.lives <= 0) {
-            GameplayEnd_BeginGameover();
+            Gameplay_Push(SCENE_GAME_OVER);
         } else {
             Sound_Effect(SOUND_EFFECT_MISS);
             g_Session.lives--;

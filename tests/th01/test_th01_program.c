@@ -6,7 +6,6 @@
 #include "th01/gameplay/exit.c"
 #include "th01/gameplay/gameplay.c"
 #include "th01/gameplay/life.c"
-#include "th01/gameplay/pause.c"
 #include "th01/gameplay/stage.c"
 #include "th01/hud.c"
 #include "th01/hud_hp.c"
@@ -459,12 +458,13 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
-    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_TERMINAL;
-    g_Gameplay.scoring = true;
-    g_Session.score = 12345;
+    g_Stage.score = 12345;
     g_Session.stage_id = 4;
-    Scene_Push(SCENE_SCORE_ENTRY);
-    CHECK(M_Tick((INPUT_SAMPLE) {}));
+    Gameplay_Push(SCENE_GAME_OVER);
+    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
+    for (int i = 0; i < 1000 && Scene_GetTop() != SCENE_SCORE_ENTRY; i++) {
+        CHECK(M_Tick((INPUT_SAMPLE) {}));
+    }
     CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_Fixture.score_begins, 1);
     CHECK_EQ_INT(m_Fixture.score_context, SCORE_GAMEOVER);
@@ -473,10 +473,8 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     CHECK_EQ_STR(m_Fixture.score_entry.route, "社");
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
-    CHECK(!g_Gameplay.scoring);
-    CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_END);
-    CHECK_EQ_INT(m_EndPhase, GP_END_CONTINUE_DELAY);
+    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
+    CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_HELD);
     CHECK(!m_Fixture.saves->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
     CHECK_EQ_INT(m_Fixture.switch_begins, 0);
