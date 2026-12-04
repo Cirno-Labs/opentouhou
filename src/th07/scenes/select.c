@@ -298,9 +298,10 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             Sound_Queue(SOUND_OK);
             M_SetState(
                 select,
-                extra ? M_STATE_EXTRA_CHARACTER
-                      : M_SelectState(
-                            M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER));
+                extra //
+                    ? M_STATE_EXTRA_CHARACTER
+                    : M_SelectState(
+                          M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER));
             select->cursor = 0;
             return CHAIN_CONTINUE;
         }

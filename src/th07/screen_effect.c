@@ -52,8 +52,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
 {
     const M_EFFECT *const effect = arg;
     Anm_DrawRect(
-        effect->area == M_AREA_PLAY ? (GFX_RECT) { 32, 16, 384, 448 }
-                                    : (GFX_RECT) { 0, 0, 640, 480 },
+        effect->area == M_AREA_PLAY //
+            ? (GFX_RECT) { 32, 16, 384, 448 }
+            : (GFX_RECT) { 0, 0, 640, 480 },
         (uint32_t)effect->alpha << 24 | effect->color);
     return CHAIN_CONTINUE;
 }

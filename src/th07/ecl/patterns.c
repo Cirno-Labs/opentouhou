@@ -292,10 +292,11 @@ static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
     Bullet_ResetShooter(&shooter);
     ScreenEffect_Flash(8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
     const int32_t difficulty = M_Difficulty();
-    const int32_t count = difficulty == DIFFICULTY_EASY ? 10
-        : difficulty == DIFFICULTY_NORMAL               ? 18
-        : difficulty == DIFFICULTY_HARD                 ? 22
-                                                        : 25;
+    const int32_t count = difficulty == DIFFICULTY_EASY //
+        ? 10
+        : difficulty == DIFFICULTY_NORMAL //
+            ? 18
+            : difficulty == DIFFICULTY_HARD ? 22 : 25;
     const float reach = difficulty < DIFFICULTY_HARD ? 64.0f : 48.0f;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         const BULLET *const bullet = &g_Bullets->bullets[i];

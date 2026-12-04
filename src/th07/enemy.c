@@ -694,8 +694,9 @@ static void M_UpdateBoss(const ENEMY *const enemy)
     Ascii_MoveBossMarker(
         enemy->boss_index,
         (VEC3) {
-            enemy->flags.hidden ? M_NOWHERE
-                                : enemy->move.pos.x + M_MARKER_OFFSET,
+            enemy->flags.hidden //
+                ? M_NOWHERE
+                : enemy->move.pos.x + M_MARKER_OFFSET,
             M_MARKER_Y,
             0.0f,
         });

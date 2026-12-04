@@ -473,8 +473,9 @@ static RESULT M_Encode(
 // Extra and Phantasm share slot 7.
 static int32_t M_Slot(void)
 {
-    return g_GameManager.run.stage >= STAGE_EXTRA ? STAGE_EXTRA
-                                                  : g_GameManager.run.stage;
+    return g_GameManager.run.stage >= STAGE_EXTRA //
+        ? STAGE_EXTRA
+        : g_GameManager.run.stage;
 }
 
 static bool M_IsReady(const M_REPLAY *const replay)

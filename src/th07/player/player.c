@@ -466,8 +466,9 @@ static void M_Aim(void)
             *angle = M_AIM_MAX;
         }
     } else if (fabsf(*angle - -MATH_HALF_PI) > M_AIM_SNAP) {
-        *angle += *angle < -MATH_HALF_PI ? M_AIM_RETURN * GameTime_Step()
-                                         : -M_AIM_RETURN * GameTime_Step();
+        *angle += *angle < -MATH_HALF_PI //
+            ? M_AIM_RETURN * GameTime_Step()
+            : -M_AIM_RETURN * GameTime_Step();
     } else {
         *angle = -MATH_HALF_PI;
     }

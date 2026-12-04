@@ -885,8 +885,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
         Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
     Gfx_SetView(&view);
     Gfx_Clear(
-        m_Stage.clear_color != 0 ? GFX_CLEAR_COLOR | GFX_CLEAR_DEPTH
-                                 : GFX_CLEAR_DEPTH,
+        m_Stage.clear_color != 0 //
+            ? GFX_CLEAR_COLOR | GFX_CLEAR_DEPTH
+            : GFX_CLEAR_DEPTH,
         M_Rgba(m_Stage.clear_color));
     const uint32_t color = m_Stage.fog.current.color;
     memset(&m_Fog, 0, sizeof(m_Fog));
