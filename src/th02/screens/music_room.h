@@ -4,7 +4,7 @@
 
 #include "th02/assets/fonts.h"
 #include "th02/display/draw.h"
-#include "th02/screens/title.h"
+#include "th02/menu.h"
 
 #define MUSIC_ROOM_TRACK_COUNT 15
 #define MUSIC_ROOM_QUIT 16
@@ -13,7 +13,7 @@
 #define MUSIC_ROOM_COMMENT_BACKGROUND_SIZE 12800
 
 typedef struct {
-    TITLE_IMAGE background;
+    PICTURE background;
     FONTS_TEXT choices[MUSIC_ROOM_QUIT + 1];
     FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
@@ -37,7 +37,7 @@ void MusicRoom_Reset(void);
 
 // Enters the room, clearing the input state and keeping the playing
 // track and the renderer's animation.
-void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, const TITLE_ASSETS *menu);
+void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, const MENU_ASSETS *menu);
 
 // Runs one frame for keys, which hold through the comments and the exit
 // release, as in retail.

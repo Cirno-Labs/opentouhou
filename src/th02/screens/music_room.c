@@ -3,6 +3,8 @@
 #include "th02/assets/scripts.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
+#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/input.h"
 
 #include "core/base/assert.h"
@@ -36,7 +38,7 @@ typedef struct {
 
 typedef struct {
     const MUSIC_ROOM_ASSETS *assets;
-    const TITLE_ASSETS *menu;
+    const MENU_ASSETS *menu;
     MUSIC_ROOM_BUFFERS buffers;
     MUSIC_POLYGONS polygons;
     uint32_t seed;
@@ -131,7 +133,7 @@ static void M_Clear(void)
     Video_Clear();
 }
 
-static void M_Image(const TITLE_IMAGE *const image)
+static void M_Image(const PICTURE *const image)
 {
     Palette_Import(image->palette);
     Palette_Show();
@@ -218,7 +220,7 @@ static void M_InitRender(void)
 }
 
 static void M_BeginRender(
-    const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const menu,
+    const MUSIC_ROOM_ASSETS *const assets, const MENU_ASSETS *const menu,
     const uint8_t selection)
 {
     m_Render.assets = assets;
@@ -230,8 +232,8 @@ static void M_BeginRender(
         assets->background.view.width == VIDEO_WIDTH
         && assets->background.view.height == VIDEO_HEIGHT);
     ASSERT(
-        menu->menu_background.view.width == VIDEO_WIDTH
-        && menu->menu_background.view.height == VIDEO_HEIGHT);
+        menu->background.view.width == VIDEO_WIDTH
+        && menu->background.view.height == VIDEO_HEIGHT);
     ASSERT(selection < MUSIC_ROOM_TRACK_COUNT);
     m_Render.logical_page = 1;
     Palette_SetTone(0);
@@ -286,8 +288,8 @@ static void M_End(void)
     Video_AccessPage(0);
     M_Clear();
     Video_AccessPage(1);
-    M_Image(&m_Render.menu->menu_background);
-    Palette_Import(m_Render.menu->menu_palette);
+    M_Image(&m_Render.menu->background);
+    Palette_Import(m_Render.menu->palette);
     Palette_Show();
     Video_CopyPage(0);
     Video_AccessPage(0);
@@ -328,7 +330,7 @@ void MusicRoom_Reset(void)
 }
 
 void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const menu)
+    const MUSIC_ROOM_ASSETS *const assets, const MENU_ASSETS *const menu)
 {
     ASSERT(m_Room.playing < MUSIC_ROOM_TRACK_COUNT);
     const uint8_t playing = m_Room.playing;
@@ -430,7 +432,7 @@ RESULT MusicRoom_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {
-    MUST(Title_LoadImage(files, "op3.pi", allocator, &assets->background));
+    MUST(Pictures_LoadPicture(files, "op3.pi", allocator, &assets->background));
     FAIL_IF(
         assets->background.view.width != VIDEO_WIDTH
             || assets->background.view.height != VIDEO_HEIGHT,

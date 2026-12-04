@@ -3,14 +3,14 @@
 // The shot type selection before a run.
 
 #include "th02/assets/fonts.h"
+#include "th02/assets/pictures.h"
 #include "th02/display/draw.h"
 #include "th02/input.h"
-#include "th02/screens/title.h"
 #include "th02/session.h"
 
 typedef struct {
-    TITLE_IMAGE background;
-    TITLE_FLASH_IMAGE portraits[3];
+    PICTURE background;
+    PICTURE_VIEW portraits[3];
     FONTS_TEXT descriptions[3][3];
     FONTS_TEXT choose;
     FONTS_TEXT extra_note[2];

@@ -23,8 +23,8 @@
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
 #include "th02/scenes/pause.h"
+#include "th02/scenes/title.h"
 #include "th02/score.h"
-#include "th02/screens/opening.h"
 #include "th02/screens/options.h"
 #include "th02/screens/scores.h"
 #include "th02/session.h"
@@ -70,9 +70,9 @@ static const char *const m_SceneNames[] = {
 static RESULT M_LoadAssets(VFS *const files)
 {
     MUST(Data_LoadDemos(files, g_Program.assets.demos));
-    RESULT result = Opening_Load(
+    RESULT result = Title_Load(
         files, &g_Program.display.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.opening);
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.title);
     if (IS_OK(result)) {
         result = Sprites_LoadGameplay(
             files, Arena_Allocator(&g_Program.assets.arena),
@@ -169,7 +169,7 @@ static RESULT M_Init(void)
 {
     g_Program.display.font_saved = false;
     m_Program.initialized = false;
-    g_Program.run.request = MAIN_MENU_NONE;
+    g_Program.run.request = TITLE_MENU_NONE;
     g_Program.run.game_over = g_Program.run.ending_program = false;
     g_Program.run.save_scores = g_Program.run.save_settings = m_Program.failed =
         false;
@@ -207,9 +207,9 @@ static RESULT M_Init(void)
         m_Program.audio.pmd, m_Program.audio.output, &g_Program.assets.music,
         g_Settings.music != SETTINGS_MUSIC_OFF);
     g_Program.display.saved_gaiji = g_Program.display.gaiji;
-    g_Program.display.gaiji = g_Program.assets.opening.gaiji;
+    g_Program.display.gaiji = g_Program.assets.title.gaiji;
     g_Program.display.font_saved = true;
-    g_Program.assets.opening.title.glyphs = &g_Program.display.gaiji;
+    g_Program.assets.title.menu.glyphs = &g_Program.display.gaiji;
     Video_Init(Arena_Allocator(&g_Program.assets.arena));
     Text_InitRam();
     Text_DisplayInit(&g_Program.display.text, 0);
@@ -253,7 +253,7 @@ static bool M_Update(const void *const input)
     }
     // The launcher hides text while its logo runs.
     const bool text_visible = text_shown
-        && !(title && Scene_Get() == SCENE_TITLE && Opening_GetSample().logo);
+        && !(title && Scene_Get() == SCENE_TITLE && Title_GetSample().logo);
     Audio_End();
     if (Audio_Failed()) {
         return false;
@@ -287,11 +287,11 @@ static bool M_FinishTick(void)
         Result_Log(error, LOG_LEVEL_ERROR);
         success = false;
     }
-    if (g_Program.run.request != MAIN_MENU_NONE) {
+    if (g_Program.run.request != TITLE_MENU_NONE) {
         LOG_ERROR(
             "cannot open %s: its assets are not loaded",
             m_SceneNames[g_Program.run.request]);
-        g_Program.run.request = MAIN_MENU_NONE;
+        g_Program.run.request = TITLE_MENU_NONE;
         success = false;
     }
     m_Program.failed |= !success;
@@ -332,7 +332,7 @@ static void M_Shutdown(void)
     Arena_Free(&g_Program.assets.arena);
     GameManager_End();
     Pause_Init();
-    Opening_End();
+    Title_Init();
     Bonus_Init();
     Ending_Init();
     Scores_InitEntry();
@@ -370,7 +370,7 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .stage = g_Program.run.session.stage,
         .reduce_effects = g_Program.run.session.reduce_effects,
         .ending_program = g_Program.run.ending_program,
-        .opening = Opening_GetSample(),
+        .title = Title_GetSample(),
         .boss_damage = Boss_GetDamage(),
     };
 }

@@ -7,7 +7,6 @@
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/menu.h"
-#include "th02/screens/title.h"
 #include "th02/session.h"
 #include "th02/settings.h"
 
@@ -30,7 +29,7 @@ typedef struct {
 typedef struct {
     SESSION *session;
     SETTINGS *settings;
-    const TITLE_ASSETS *assets;
+    const MENU_ASSETS *assets;
     const OPTIONS_TEXT *text;
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;

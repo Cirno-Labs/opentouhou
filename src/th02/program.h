@@ -9,7 +9,7 @@
 #include "th02/assets/sprites.h"
 #include "th02/scene.h"
 #include "th02/scenes/ending.h"
-#include "th02/screens/opening.h"
+#include "th02/scenes/title.h"
 #include "th02/session.h"
 #include "th02/stage.h"
 
@@ -25,7 +25,7 @@
 
 typedef struct {
     ARENA arena;
-    OPENING_ASSETS opening;
+    TITLE_ASSETS title;
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
     ENDING_ASSETS ending;
@@ -50,7 +50,7 @@ typedef struct {
     SESSION session;
     HIGH_SCORES scores;
     // A menu action whose assets are not loaded, which fails the tick.
-    MAIN_MENU_ACTION request;
+    TITLE_MENU_ACTION request;
     bool save_scores;
     bool save_settings;
     // The continue prompt is up.
@@ -74,7 +74,7 @@ typedef struct {
     uint8_t stage;
     bool reduce_effects;
     bool ending_program;
-    OPENING_SAMPLE opening;
+    TITLE_SAMPLE title;
     int16_t boss_damage;
 } PROGRAM_VIEW;
 

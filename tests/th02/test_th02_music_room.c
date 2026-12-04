@@ -11,7 +11,7 @@
 
 typedef struct {
     MUSIC_ROOM_ASSETS assets;
-    TITLE_ASSETS menu;
+    MENU_ASSETS menu;
     uint8_t background[VIDEO_VISIBLE_SIZE];
     uint8_t menu_pixels[VIDEO_VISIBLE_SIZE];
     uint16_t rows[16];
@@ -40,15 +40,15 @@ static FIXTURE *M_Init(void)
     memset(fixture->background, 2, sizeof(fixture->background));
     memset(fixture->menu_pixels, 4, sizeof(fixture->menu_pixels));
     fixture->assets.background.view =
-        (TITLE_FLASH_IMAGE) { fixture->background, 640, 400 };
-    fixture->menu.menu_background.view =
-        (TITLE_FLASH_IMAGE) { fixture->menu_pixels, 640, 400 };
+        (PICTURE_VIEW) { fixture->background, 640, 400 };
+    fixture->menu.background.view =
+        (PICTURE_VIEW) { fixture->menu_pixels, 640, 400 };
     for (int i = 0; i < 16; i++) {
         fixture->rows[i] = 0x8000;
         fixture->assets.background.palette[i] =
             (GFX_COLOR) { i * 17, 0, 0, 255 };
-        fixture->menu.menu_background.palette[i] =
-            fixture->menu.menu_palette[i] = (GFX_COLOR) { 0, i * 17, 0, 255 };
+        fixture->menu.background.palette[i] = fixture->menu.palette[i] =
+            (GFX_COLOR) { 0, i * 17, 0, 255 };
     }
     fixture->glyph = (DRAW_TEXT_GLYPH) { fixture->rows, false };
     for (int i = 0; i <= MUSIC_ROOM_QUIT; i++) {

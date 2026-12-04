@@ -30,8 +30,8 @@ static bool M_Idle(void *context)
     if (view.scene != SCENE_TITLE) {
         return false;
     }
-    const OPENING_SAMPLE opening = view.opening;
-    return opening.in_menu && !opening.menu.in_options;
+    const TITLE_SAMPLE title = view.title;
+    return title.in_menu && !title.menu.in_options;
 }
 
 static void M_Seed(void *context)
@@ -132,23 +132,23 @@ static void M_Sample(void *const context, uint32_t *const row)
         M_SampleVideo(view.ending_program, row);
         return;
     }
-    const OPENING_SAMPLE opening = view.opening;
-    if (opening.logo) {
+    const TITLE_SAMPLE title = view.title;
+    if (title.logo) {
         row[TH02_COLUMN_program] = 1;
-        row[TH02_COLUMN_logo_frame] = (uint32_t)opening.logo_frame;
+        row[TH02_COLUMN_logo_frame] = (uint32_t)title.logo_frame;
         return;
     }
     row[TH02_COLUMN_program] = 2;
     row[TH02_COLUMN_count1] = g_WaitVSync->count1;
     row[TH02_COLUMN_count2] = g_WaitVSync->count2;
     row[TH02_COLUMN_frame] = (uint32_t)view.frame;
-    row[TH02_COLUMN_selection] = (uint32_t)(int32_t)opening.menu.selection;
-    row[TH02_COLUMN_in_options] = opening.menu.in_options;
-    row[TH02_COLUMN_idle] = opening.menu.idle_frame;
-    row[TH02_COLUMN_main_ready] = opening.menu.main_ready;
-    row[TH02_COLUMN_main_input] = opening.menu.main_input;
-    row[TH02_COLUMN_options_ready] = opening.menu.options_ready;
-    row[TH02_COLUMN_options_input] = opening.menu.options_input;
+    row[TH02_COLUMN_selection] = (uint32_t)(int32_t)title.menu.selection;
+    row[TH02_COLUMN_in_options] = title.menu.in_options;
+    row[TH02_COLUMN_idle] = title.menu.idle_frame;
+    row[TH02_COLUMN_main_ready] = title.menu.main_ready;
+    row[TH02_COLUMN_main_input] = title.menu.main_input;
+    row[TH02_COLUMN_options_ready] = title.menu.options_ready;
+    row[TH02_COLUMN_options_input] = title.menu.options_input;
     row[TH02_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;
     row[TH02_COLUMN_music] = (uint32_t)g_Settings.music;
     row[TH02_COLUMN_bombs] = (uint32_t)g_Settings.bombs;
