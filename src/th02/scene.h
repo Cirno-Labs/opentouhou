@@ -9,6 +9,8 @@ enum SCENE : int32_t {
     SCENE_SCORE_ENTRY,
     SCENE_ENDING,
     SCENE_PAUSE,
+    SCENE_BONUS,
+    SCENE_GAME_OVER,
     SCENE_COUNT,
 };
 
