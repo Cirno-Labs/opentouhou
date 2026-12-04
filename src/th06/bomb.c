@@ -2,10 +2,10 @@
 
 #include "th06/anm.h"
 #include "th06/effect.h"
-#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -446,8 +446,8 @@ static void M_Dim(void)
 static void M_Place(ANM_VM *const vm, const VEC3 pos, const bool offset)
 {
     vm->pos = offset ? Vec3_Add(pos, vm->pos_offset) : pos;
-    vm->pos.x += g_GameManager.play_area.x;
-    vm->pos.y += g_GameManager.play_area.y;
+    vm->pos.x += g_Playfield->area.x;
+    vm->pos.y += g_Playfield->area.y;
     vm->pos.z = 0.0f;
 }
 
@@ -525,8 +525,8 @@ static void M_DrawMarisaB(const ANM_DRAW *const draw)
             X87_Sin(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
         angle = 1.5707964f - angle;
         vm->rotation.z = Angle_AddNormalize(angle, 3.1415927f);
-        vm->pos.x += g_GameManager.play_area.x;
-        vm->pos.y += g_GameManager.play_area.y;
+        vm->pos.x += g_Playfield->area.x;
+        vm->pos.y += g_Playfield->area.y;
         vm->pos.z = 0.0f;
         Anm_Draw(vm, draw);
     }
@@ -543,7 +543,7 @@ void Bomb_Draw(void)
         return;
     }
     M_Dim();
-    ANM_DRAW draw = GameManager_GetScreenDrawContext();
+    ANM_DRAW draw = Playfield_GetScreenDraw();
     draw.interpolate = true;
     M_Strategy()->draw(&draw);
 }

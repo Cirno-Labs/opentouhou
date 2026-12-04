@@ -12,9 +12,11 @@
 #include "th06/enemy.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -106,7 +108,6 @@ static void M_Setup(
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);
     Session_SetRank(20);
@@ -281,7 +282,7 @@ TEST(invulnerability_ends_after_240_frames)
 TEST(a_frozen_game_stops_the_player)
 {
     M_SetupAlive("frozen", 0, 0);
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     g_Player.bomb.hits[0].size.x = 5.0f;
     const int32_t frames = g_Player.state.timer.current;
     g_Buttons.held.right = true;
@@ -1252,9 +1253,8 @@ TEST(player_options_and_shots_record_distinct_motion)
     M_SetupAlive("player_presentation", 0, 0);
     CHECK(IS_OK(Anm_LoadEmptyTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
     Session_SetPower(8);
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     M_Shoot();
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});

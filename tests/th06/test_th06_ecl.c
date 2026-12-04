@@ -13,6 +13,7 @@
 #include "th06/enemy.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -1887,13 +1888,13 @@ TEST(freeze_or_send_off_freezes_with_a_low_argument)
     M_Load();
     M_State()->int_vars[2] = 5;
     M_Frame();
-    CHECK(g_GameManager.mode.frozen);
+    CHECK(GameTime_IsFrozen());
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
     CHECK_EQ_INT(M_State()->int_vars[2], 0);
     // The game manager keeps the argument in a byte, so -256 is 0.
     M_InitEnemy(&m_Enemy, 1);
     M_Frame();
-    CHECK(!g_GameManager.mode.frozen);
+    CHECK(!GameTime_IsFrozen());
     M_End();
 }
 

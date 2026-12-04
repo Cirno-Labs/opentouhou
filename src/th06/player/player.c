@@ -7,9 +7,11 @@
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player/shot_type.h"
+#include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -269,7 +271,7 @@ static void M_Move(void)
     g_Player.pos.x += dx * g_Player.move.speed_scale_x;
     g_Player.pos.y += dy * g_Player.move.speed_scale_y;
 
-    const PLAY_RECT *const area = &g_GameManager.player_area;
+    const PLAY_RECT *const area = &g_Playfield->player_area;
     if (g_Player.pos.x < area->x) {
         g_Player.pos.x = area->x;
     } else if (area->x + area->width < g_Player.pos.x) {
@@ -378,8 +380,8 @@ static void M_UpdateDying(void)
         return;
     }
     player->state.value = PLAYER_RESPAWNING;
-    player->pos.x = g_GameManager.play_area.width / 2.0f;
-    player->pos.y = g_GameManager.play_area.height - 64.0f;
+    player->pos.x = g_Playfield->area.width / 2.0f;
+    player->pos.y = g_Playfield->area.height - 64.0f;
     player->pos.z = 0.2f;
     Timer_Set(&player->state.timer, 0);
     player->vm.scale_x = 3.0f;
@@ -421,7 +423,7 @@ static void M_UpdateInvulnerable(void)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     PLAYER *const player = &g_Player;
-    if (g_GameManager.mode.frozen) {
+    if (GameTime_IsFrozen()) {
         return CHAIN_CONTINUE;
     }
     // Clears only the sizes: a bomb that sets the size of a clear area
@@ -472,11 +474,10 @@ static CHAIN_STATUS M_Draw(void *const arg)
     Player_DrawShots(PLAYER_BULLET_FLYING);
     Bomb_Draw();
     PLAYER *const player = &g_Player;
-    ANM_DRAW draw = GameManager_GetScreenDrawContext();
+    ANM_DRAW draw = Playfield_GetScreenDraw();
     draw.interpolate = true;
-    player->vm.pos =
-        (VEC3) { g_GameManager.play_area.x + player->pos.x,
-                 g_GameManager.play_area.y + player->pos.y, 0.49f };
+    player->vm.pos = (VEC3) { g_Playfield->area.x + player->pos.x,
+                              g_Playfield->area.y + player->pos.y, 0.49f };
     if (!g_GameManager.mode.in_continue_menu) {
         Anm_DrawUnrotated(&player->vm, &draw);
         if (player->options.state != PLAYER_OPTIONS_NONE
@@ -484,8 +485,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
                 || player->state.value == PLAYER_INVULNERABLE)) {
             for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
                 player->option_vms[i].pos = player->options.pos[i];
-                player->option_vms[i].pos.x += g_GameManager.play_area.x;
-                player->option_vms[i].pos.y += g_GameManager.play_area.y;
+                player->option_vms[i].pos.x += g_Playfield->area.x;
+                player->option_vms[i].pos.y += g_Playfield->area.y;
                 player->option_vms[i].pos.z = 0.491f;
                 Anm_Draw(&player->option_vms[i], &draw);
             }
@@ -517,8 +518,8 @@ static RESULT M_Added(void *const arg)
         }
         Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     }
-    player->pos.x = g_GameManager.play_area.width / 2.0f;
-    player->pos.y = g_GameManager.play_area.height - 64.0f;
+    player->pos.x = g_Playfield->area.width / 2.0f;
+    player->pos.y = g_Playfield->area.height - 64.0f;
     player->pos.z = 0.49f;
     player->options.pos[0].z = 0.49f;
     player->options.pos[1].z = 0.49f;

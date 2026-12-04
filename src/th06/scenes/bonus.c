@@ -2,6 +2,7 @@
 
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/session.h"
 
 #include "core/base/color.h"
@@ -96,7 +97,7 @@ static RESULT M_Begin(const SCENE from)
 
 static CHAIN_STATUS M_Update(void)
 {
-    if (!g_GameManager.mode.frozen && !m_Bonus.added) {
+    if (!GameTime_IsFrozen() && !m_Bonus.added) {
         M_AddBonus();
     }
     return CHAIN_CONTINUE;

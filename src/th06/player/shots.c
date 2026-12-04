@@ -2,9 +2,9 @@
 
 #include "th06/anm.h"
 #include "th06/effect.h"
-#include "th06/game_manager.h"
 #include "th06/player/player.h"
 #include "th06/player/shot_type.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 
@@ -263,7 +263,7 @@ void Player_UpdateShots(void)
         bullet->vm.pos = bullet->pos;
         // A shot freed here still runs its script and timer this frame.
         if (bullet->type != PLAYER_BULLET_LASER
-            && !GameManager_IsInPlayArea(
+            && !Playfield_IsInArea(
                 bullet->pos.x, bullet->pos.y, bullet->vm.sprite_data->width,
                 bullet->vm.sprite_data->height)) {
             bullet->state = PLAYER_BULLET_FREE;
@@ -277,7 +277,7 @@ void Player_UpdateShots(void)
 
 void Player_DrawShots(const PLAYER_BULLET_STATE state)
 {
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
         PLAYER_BULLET *const bullet = &g_Player.shots.bullets[i];

@@ -2,6 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/settings.h"
 
 #include "core/base/color.h"
@@ -45,17 +46,6 @@ static void M_AddPopup(
     popup->pos = pos;
 }
 
-static void M_SetViewport(const bool in_arena)
-{
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = in_arena ? (float)(uint32_t)g_GameManager.play_area.x : 0.0f;
-    viewport->y = in_arena ? (float)(uint32_t)g_GameManager.play_area.y : 0.0f;
-    viewport->width =
-        in_arena ? (float)(uint32_t)g_GameManager.play_area.width : 640.0f;
-    viewport->height =
-        in_arena ? (float)(uint32_t)g_GameManager.play_area.height : 480.0f;
-}
-
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
@@ -90,7 +80,7 @@ static void M_DrawStrings(void)
         const float advance = 14.0f * string->scale_x;
         if (clipped != string->in_arena) {
             clipped = string->in_arena;
-            M_SetViewport(clipped);
+            Playfield_SetViewport(!clipped);
         }
         for (const uint8_t *c = (const uint8_t *)string->text; *c != 0; c++) {
             if (*c == '\n') {
@@ -108,7 +98,7 @@ static void M_DrawStrings(void)
                 }
                 ANM_DRAW draw = Anm_GetScreenDraw();
                 draw.view = Anm_GetScreenView(
-                    g_GameManager.camera.viewport,
+                    g_Playfield->viewport,
                     clipped ? ANM_VIEW_PLAY_AREA : ANM_VIEW_HUD);
                 Anm_DrawUnrotated(&text->glyph, &draw);
                 text->glyph.pos.x += advance;
@@ -151,7 +141,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    M_SetViewport(true);
+    Playfield_SetViewport(false);
     for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
         const ASCII_POPUP *const popup = &text->popups[i];
         if (!popup->active) {
@@ -162,7 +152,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         text->digit.color = popup->color;
         for (int32_t digit = popup->digit_count - 1; digit >= 0; digit--) {
             Anm_SetSprite(&text->digit, popup->digits[digit]);
-            ANM_DRAW draw = GameManager_GetDrawContext();
+            ANM_DRAW draw = Playfield_GetDraw();
             draw.interpolate = true;
             draw.part = (uint32_t)digit;
             ANM_VM vm = text->digit;

@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/scenes/bonus.h"
 #include "th06/session.h"
 
@@ -58,10 +59,10 @@ TEST(the_bonus_is_added_once_on_the_first_calc_that_is_not_frozen)
     session.score.value = 100;
     Session_Restore(&session);
     CHECK(Result_Log(g_SceneBonus.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     g_SceneBonus.update();
     CHECK_EQ_INT(g_Session->score.value, 100);
-    g_GameManager.mode.frozen = false;
+    GameTime_Freeze(false);
     g_SceneBonus.update();
     CHECK_EQ_INT(g_Session->score.value, 1100);
     g_SceneBonus.update();

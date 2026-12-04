@@ -7,8 +7,10 @@
 #include "th06/ecl.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -18,9 +20,9 @@
 #include "th06/stage.h"
 
 #include "core/io/reader.h"
-#include "core/math/common.h"
-#include "core/math/x87.h"
 #include "stg/random.h"
+
+#include <string.h>
 
 GAME_MANAGER g_GameManager;
 
@@ -63,8 +65,7 @@ static void M_InitSpellCard(SPELL_CARD_RECORD *const card, const uint16_t index)
 static void M_NewGame(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
-    gm->player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
+    Playfield_ResetArea();
     Session_NewGame();
     for (uint16_t i = 0; i < M_SPELL_CARD_COUNT; i++) {
         M_InitSpellCard(&gm->records.spell_cards[i], i);
@@ -137,7 +138,7 @@ static RESULT M_Added(void *const arg)
     if (!gm->mode.next_stage) {
         Saves_ResetFrames();
     }
-    gm->mode.frozen = false;
+    GameTime_Freeze(false);
     Session_OpenStage();
     Ascii_Reset();
     if (replay_failed) {
@@ -184,18 +185,10 @@ static CHAIN_STATUS M_Calc(void *const arg)
         && !g_Session->run.in_demo && g_Buttons.pressed.menu) {
         gm->mode.paused = 1;
         Scene_Push(SCENE_PAUSE);
-        gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+        Playfield_ResetArea();
     }
     gm->mode.playing = !gm->mode.in_continue_menu && gm->mode.paused == 0;
-    gm->camera.viewport = (VIEWPORT) {
-        .x = (float)(uint32_t)gm->play_area.x,
-        .y = (float)(uint32_t)gm->play_area.y,
-        .width = (float)(uint32_t)gm->play_area.width,
-        .height = (float)(uint32_t)gm->play_area.height,
-        .min_z = 0.5f,
-        .max_z = 1.0f,
-    };
-    GameManager_SetUpCamera(0.0f);
+    Playfield_Update();
     if (gm->mode.paused == 1 || gm->mode.paused == 2
         || gm->mode.in_continue_menu) {
         return CHAIN_STOP;
@@ -216,9 +209,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 void GameManager_Reset(GAME_MANAGER *const gm)
 {
-    *gm = (GAME_MANAGER) {
-        .play_area = { 32.0f, 16.0f, 384.0f, 448.0f },
-    };
+    memset(gm, 0, sizeof(*gm));
+    GameTime_Freeze(false);
+    Playfield_Reset();
 }
 
 bool GameManager_IsExtraUnlocked(const int32_t character, const int32_t shot)
@@ -238,15 +231,6 @@ bool GameManager_IsAnyExtraUnlocked(void)
         || GameManager_IsExtraUnlocked(1, 1);
 }
 
-bool GameManager_IsInPlayArea(
-    const float x, const float y, const float width, const float height)
-{
-    const PLAY_RECT *const area = &g_GameManager.play_area;
-    // Negated comparisons keep a NaN coordinate inside, as in the original.
-    return !(x + width / 2.0f < 0.0f) && !(x - width / 2.0f > area->width)
-        && !(y + height / 2.0f < 0.0f) && !(y - height / 2.0f > area->height);
-}
-
 RESULT GameManager_Register(void)
 {
     Chain_InitElem(&m_CalcElem, M_Calc, &g_GameManager);
@@ -262,62 +246,4 @@ void GameManager_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
-}
-
-void GameManager_SetUpCamera(const float extra_far)
-{
-    const VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    const float mid_x = viewport->width / 2.0f;
-    const float half_height = viewport->height / 2.0f;
-    const float aspect = viewport->width / viewport->height;
-    const float fov = 0.5235988f;
-    const float distance = half_height / X87_Tan(fov / 2.0f);
-    const VEC3 up = { 0.0f, 1.0f, 0.0f };
-    const VEC3 at = { mid_x + g_GameManager.camera.offset_x,
-                      -half_height + g_GameManager.camera.offset_y, 0.0f };
-    const VEC3 from = { mid_x, -half_height,
-                        -distance * g_GameManager.camera.zoom };
-    g_GameManager.camera.view = Mat4_LookAtLH(from, at, up);
-    g_GameManager.camera.distance = Math_Abs(distance);
-    g_GameManager.camera.projection =
-        Mat4_PerspectiveFovLH(fov, aspect, 100.0f, 10000.0f + extra_far);
-}
-
-void GameManager_SetUpFixedCamera(const float extra_far)
-{
-    const VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    const float mid_x = viewport->width / 2.0f;
-    const float half_height = viewport->height / 2.0f;
-    const float aspect = viewport->width / viewport->height;
-    const float fov = 0.5235988f;
-    const float distance = half_height / X87_Tan(fov / 2.0f);
-    const VEC3 up = { 0.0f, 1.0f, 0.0f };
-    const VEC3 at = { mid_x, -half_height, 0.0f };
-    const VEC3 from = { mid_x, -half_height, -distance };
-    g_GameManager.camera.view = Mat4_LookAtLH(from, at, up);
-    g_GameManager.camera.distance = Math_Abs(distance);
-    g_GameManager.camera.projection =
-        Mat4_PerspectiveFovLH(fov, aspect, 100.0f, 10000.0f + extra_far);
-}
-
-ANM_DRAW GameManager_GetScreenDrawContext(void)
-{
-    ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view =
-        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
-    return draw;
-}
-
-ANM_DRAW GameManager_GetDrawContext(void)
-{
-    ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view = (GFX_VIEW) {
-        .view = g_GameManager.camera.view,
-        .projection = g_GameManager.camera.projection,
-        .viewport = g_GameManager.camera.viewport,
-        // The stage leaves this fog on for everything drawn after it.
-        .fog = Stage_GetFog(1000.0f, 2000.0f),
-        .id = ANM_VIEW_CAMERA,
-    };
-    return draw;
 }

@@ -11,7 +11,9 @@
 #include "th06/buttons.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
+#include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -1126,7 +1128,8 @@ static const GFX_RECORDED_QUAD *M_DrawnQuad(const int32_t slot)
 
 static void M_DrawTick(void)
 {
-    g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 0.5f };
+    Playfield_Update();
+    Playfield_SetFixedCamera();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();
@@ -1592,11 +1595,11 @@ TEST(a_frozen_game_stops_the_interface)
     Gui_ShowBonusPopup(5);
     Gui_ShowBoss();
     g_Buttons.held.skip = true;
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     M_Run(3);
     CHECK_EQ_INT(g_Gui->popups.bonus.timer.current, 0);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
-    g_GameManager.mode.frozen = false;
+    GameTime_Freeze(false);
     M_Run(1);
     CHECK_EQ_INT(g_Gui->popups.bonus.timer.current, 1);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
@@ -1631,7 +1634,8 @@ TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
     Gui_StartMsg(0);
     M_Run(61);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
-    g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 0.5f };
+    Playfield_Update();
+    Playfield_SetFixedCamera();
     SESSION session = *g_Session;
     session.score.shown = 123456;
     Session_Restore(&session);
@@ -1663,7 +1667,7 @@ TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
         }
     }
     CHECK(found_score);
-    CHECK(g_GameManager.camera.viewport.width == 640.0f);
+    CHECK(g_Playfield->viewport.width == 640.0f);
     GfxRecorder_Stop();
     M_Teardown();
 }

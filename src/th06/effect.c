@@ -1,7 +1,7 @@
 #include "th06/effect.h"
 
 #include "th06/anm.h"
-#include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 
 #include "core/math/common.h"
@@ -177,7 +177,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
     for (int32_t i = 0; i < EFFECT_COUNT; i++) {
         if (m_Effects[i].active) {

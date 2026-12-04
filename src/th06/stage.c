@@ -1,8 +1,9 @@
 #include "th06/stage.h"
 
 #include "th06/anm.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 
 #include "core/base/color.h"
@@ -255,6 +256,27 @@ static void M_StepObjects(void)
     }
 }
 
+static GFX_FOG M_GetFog(const float begin, const float end)
+{
+    const uint32_t color = m_Stage.fog.current.color;
+    return (GFX_FOG) {
+        .enabled = true,
+        .begin = begin,
+        .end = end,
+        .color = {
+            (uint8_t)(color >> 16),
+            (uint8_t)(color >> 8),
+            (uint8_t)color,
+            (uint8_t)(color >> 24),
+        },
+    };
+}
+
+static void M_PushFog(void)
+{
+    Playfield_SetFog(M_GetFog(1000.0f, 2000.0f));
+}
+
 // Runs the script instructions due at the current frame. Returns the one
 // it stopped at, or the next keyframe after one it passed, as the
 // original does: the camera and the clock look at that one.
@@ -290,6 +312,7 @@ static const STAGE_INSTR *M_RunScript(void)
             memcpy(&m_Stage.fog.current.color, &instr->args.x, 4);
             m_Stage.fog.current.near = instr->args.y;
             m_Stage.fog.current.far = instr->args.z;
+            M_PushFog();
             m_Stage.script.index++;
             m_Stage.fog.to = m_Stage.fog.current;
             continue;
@@ -341,9 +364,11 @@ static void M_FadeOffset(void)
     const VEC3 delta = Vec3_Sub(m_Stage.offset.to, m_Stage.offset.from);
     const float t =
         (float)m_Stage.offset.time.current / (float)m_Stage.offset.frames;
-    g_GameManager.camera.offset_x = delta.x * t + m_Stage.offset.from.x;
-    g_GameManager.camera.offset_y = delta.y * t + m_Stage.offset.from.y;
-    g_GameManager.camera.zoom = delta.z * t + m_Stage.offset.from.z;
+    Playfield_SetCameraOffset((VEC3) {
+        delta.x * t + m_Stage.offset.from.x,
+        delta.y * t + m_Stage.offset.from.y,
+        delta.z * t + m_Stage.offset.from.z,
+    });
 }
 
 static void M_FadeFog(void)
@@ -364,6 +389,7 @@ static void M_FadeFog(void)
     m_Stage.fog.current.color = color;
     m_Stage.fog.current.near = (to->near - from->near) * t + from->near;
     m_Stage.fog.current.far = (to->far - from->far) * t + from->far;
+    M_PushFog();
     if (m_Stage.fog.time.current >= m_Stage.fog.frames) {
         m_Stage.fog.frames = 0;
     }
@@ -374,7 +400,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (m_Stage.data.script == nullptr) {
         return CHAIN_CONTINUE;
     }
-    if (g_GameManager.mode.frozen) {
+    if (GameTime_IsFrozen()) {
         m_Stage.spell_card.background.color =
             COLOR_ARGB(0x60, 0x80, 0x30, 0x30);
         return CHAIN_CONTINUE;
@@ -453,24 +479,11 @@ static bool M_ObjectVisible(
     return false;
 }
 
-GFX_FOG Stage_GetFog(const float begin, const float end)
-{
-    const uint32_t color = m_Stage.fog.current.color;
-    return (GFX_FOG) {
-        .enabled = true,
-        .begin = begin,
-        .end = end,
-        .color = { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                   (uint8_t)color, (uint8_t)(color >> 24) },
-    };
-}
-
 static void M_DrawLayer(const int32_t layer)
 {
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
-    draw.view.fog =
-        Stage_GetFog(m_Stage.fog.current.near, m_Stage.fog.current.far);
+    draw.view.fog = M_GetFog(m_Stage.fog.current.near, m_Stage.fog.current.far);
     draw.view.id = ANM_VIEW_STAGE;
     for (int32_t i = 0; i < m_Stage.data.instance_count; i++) {
         const STAGE_INSTANCE *const instance = &m_Stage.data.instances[i];
@@ -552,13 +565,11 @@ static CHAIN_STATUS M_Draw2(void *const arg)
             Anm_StartScript(
                 &m_Stage.spell_card.background, M_SPELL_CARD_SCRIPT);
         }
-        ANM_DRAW screen = GameManager_GetScreenDrawContext();
+        ANM_DRAW screen = Playfield_GetScreenDraw();
         screen.interpolate = true;
         Anm_Draw(&m_Stage.spell_card.background, &screen);
     }
-    g_GameManager.camera.viewport.min_z = 0.0f;
-    g_GameManager.camera.viewport.max_z = 0.5f;
-    GameManager_SetUpFixedCamera(0.0f);
+    Playfield_SetFixedCamera();
     return CHAIN_CONTINUE;
 }
 
@@ -591,6 +602,7 @@ static RESULT M_Added(void *const arg)
         .far = 500.0f,
         .color = COLOR_ARGB(0xff, 0x00, 0x00, 0x00),
     };
+    M_PushFog();
     m_Stage.offset.to = (VEC3) { 0.0f, 0.0f, 1.0f };
     m_Stage.offset.from = (VEC3) { 0.0f, 0.0f, 1.0f };
     m_Stage.offset.frames = 1;
@@ -607,6 +619,7 @@ static void M_Deleted(void *const arg)
 RESULT Stage_Register(void)
 {
     memset(&m_Stage, 0, sizeof(m_Stage));
+    M_PushFog();
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;

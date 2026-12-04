@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
 
@@ -21,7 +22,7 @@ static void M_Setup(void)
 
 static bool M_PlayAreaIsAtRest(void)
 {
-    const PLAY_RECT *const area = &g_GameManager.play_area;
+    const PLAY_RECT *const area = &g_Playfield->area;
     return area->x == 32.0f && area->y == 16.0f && area->width == 384.0f
         && area->height == 448.0f;
 }
@@ -58,7 +59,7 @@ TEST(a_shake_moves_the_edges_as_the_rng_picks)
         const float shake = (float)frame * (float)(0 - 8) / (float)3 + (float)8;
         const uint32_t horizontal = RandomReference_U32InRange(&expected, 3);
         const uint32_t vertical = RandomReference_U32InRange(&expected, 3);
-        const PLAY_RECT *const area = &g_GameManager.play_area;
+        const PLAY_RECT *const area = &g_Playfield->area;
         CHECK(area->x == (horizontal == 1 ? 32.0f + shake : 32.0f));
         CHECK(area->width == (horizontal == 0 ? 384.0f : 384.0f - shake));
         CHECK(area->y == (vertical == 1 ? 16.0f + shake : 16.0f));
@@ -81,7 +82,7 @@ TEST(a_shake_ends_with_the_play_area_at_rest)
 TEST(a_shake_holds_still_while_the_game_is_frozen)
 {
     M_Setup();
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     const RANDOM before = *g_Random;
     ScreenEffect_Shake(2, 8, 0);
     for (int i = 0; i < 5; i++) {

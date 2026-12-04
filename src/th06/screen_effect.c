@@ -1,8 +1,8 @@
 #include "th06/screen_effect.h"
 
 #include "th06/anm.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/playfield.h"
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
@@ -88,48 +88,49 @@ static CHAIN_STATUS M_FadeOut(void *const arg)
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;
-    PLAY_RECT *const area = &g_GameManager.play_area;
-    if (g_GameManager.mode.frozen) {
-        *area = m_PlayArea;
+    if (GameTime_IsFrozen()) {
+        Playfield_ResetArea();
         return CHAIN_CONTINUE;
     }
     Timer_TickAt(&effect->timer, GameTime_Step());
     if (effect->timer.current >= effect->duration) {
-        *area = m_PlayArea;
+        Playfield_ResetArea();
         return CHAIN_REMOVE;
     }
     const float shake = (float)effect->timer.current
             * (float)(effect->shake_to - effect->shake_from)
             / (float)effect->duration
         + (float)effect->shake_from;
+    PLAY_RECT area = m_PlayArea;
     switch (Random_U32InRange(3)) {
     case 0:
-        area->x = m_PlayArea.x;
-        area->width = m_PlayArea.width;
+        area.x = m_PlayArea.x;
+        area.width = m_PlayArea.width;
         break;
     case 1:
-        area->x = m_PlayArea.x + shake;
-        area->width = m_PlayArea.width - shake;
+        area.x = m_PlayArea.x + shake;
+        area.width = m_PlayArea.width - shake;
         break;
     case 2:
-        area->x = m_PlayArea.x;
-        area->width = m_PlayArea.width - shake;
+        area.x = m_PlayArea.x;
+        area.width = m_PlayArea.width - shake;
         break;
     }
     switch (Random_U32InRange(3)) {
     case 0:
-        area->y = m_PlayArea.y;
-        area->height = m_PlayArea.height;
+        area.y = m_PlayArea.y;
+        area.height = m_PlayArea.height;
         break;
     case 1:
-        area->y = m_PlayArea.y + shake;
-        area->height = m_PlayArea.height - shake;
+        area.y = m_PlayArea.y + shake;
+        area.height = m_PlayArea.height - shake;
         break;
     case 2:
-        area->y = m_PlayArea.y;
-        area->height = m_PlayArea.height - shake;
+        area.y = m_PlayArea.y;
+        area.height = m_PlayArea.height - shake;
         break;
     }
+    Playfield_SetArea(area);
     return CHAIN_CONTINUE;
 }
 

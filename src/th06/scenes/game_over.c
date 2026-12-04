@@ -4,6 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 
 #include "core/base/color.h"
@@ -206,15 +207,11 @@ static CHAIN_STATUS M_Update(void)
 static void M_Draw(void)
 {
     M_MENU *const menu = &m_Menu;
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = (float)(uint32_t)g_GameManager.play_area.x;
-    viewport->y = (float)(uint32_t)g_GameManager.play_area.y;
-    viewport->width = (float)(uint32_t)g_GameManager.play_area.width;
-    viewport->height = (float)(uint32_t)g_GameManager.play_area.height;
+    Playfield_SetViewport(false);
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
     draw.part = M_BACKGROUND_PART;
-    draw.view = Anm_GetScreenView(*viewport, ANM_VIEW_PLAY_AREA);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
     if (g_AsciiText->capture_background
         && (menu->state != M_OPEN || menu->state_frames > 2)) {
         Anm_DrawUnrotated(&menu->background, &draw);

@@ -4,6 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 
 #include "core/base/color.h"
@@ -43,15 +44,6 @@ typedef struct {
 static M_MENU m_Pause;
 
 static const VEC3 m_Raised = { -4.0f, -4.0f, 0.0f };
-
-static void M_SetViewport(void)
-{
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = (float)(uint32_t)g_GameManager.play_area.x;
-    viewport->y = (float)(uint32_t)g_GameManager.play_area.y;
-    viewport->width = (float)(uint32_t)g_GameManager.play_area.width;
-    viewport->height = (float)(uint32_t)g_GameManager.play_area.height;
-}
 
 static void M_InterruptShown(ANM_VM *const sprites, const int32_t count)
 {
@@ -264,12 +256,11 @@ static CHAIN_STATUS M_Update(void)
 static void M_Draw(void)
 {
     const M_MENU *const menu = &m_Pause;
-    M_SetViewport();
+    Playfield_SetViewport(false);
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
     draw.part = M_PAUSE_SPRITE_COUNT;
-    draw.view =
-        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
     if (g_AsciiText->capture_background && menu->state != M_PAUSE_OPEN) {
         ANM_VM background = menu->background;
         background.z_write_off = true;

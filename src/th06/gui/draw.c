@@ -2,9 +2,9 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
-#include "th06/game_manager.h"
 #include "th06/gui/gui.h"
 #include "th06/gui/text_image.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
@@ -52,7 +52,7 @@ static GFX_COLOR M_DrawColor(const uint32_t color)
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view = Anm_GetScreenView(g_GameManager.camera.viewport, view);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, view);
     draw.depth_test = GFX_DEPTH_ALWAYS;
     return draw;
 }
@@ -112,8 +112,8 @@ static void M_DrawMsg(void)
         ? (float)g_Gui->msg.timer.current * 48.0f / 60.0f
         : 48.0f;
     const float width = M_LineWidth();
-    const float center = (g_GameManager.play_area.width - width) / 2.0f
-        + g_GameManager.play_area.x;
+    const float center =
+        (g_Playfield->area.width - width) / 2.0f + g_Playfield->area.x;
     M_Gradient(
         center - 16.0f, 384.0f, center + width + 16.0f, 384.0f + height, 0.0f,
         COLOR_ARGB(0xd0, 0x00, 0x00, 0x00), COLOR_ARGB(0xd0, 0x00, 0x00, 0x00),
@@ -170,7 +170,7 @@ static void M_DrawStageLabel(VEC3 pos, const char *const format)
 
 static void M_DrawBanners(void)
 {
-    ANM_DRAW world = GameManager_GetDrawContext();
+    ANM_DRAW world = Playfield_GetDraw();
     world.interpolate = true;
     ANM_DRAW screen = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
     screen.interpolate = true;
@@ -273,10 +273,7 @@ static void M_DrawHud(void)
         Ascii_SetColor(COLOR_WHITE);
         m_Draw.boss_seconds_drawn = g_Gui->boss.seconds;
     }
-    g_GameManager.camera.viewport.x = 0.0f;
-    g_GameManager.camera.viewport.y = 0.0f;
-    g_GameManager.camera.viewport.width = 640.0f;
-    g_GameManager.camera.viewport.height = 480.0f;
+    Playfield_SetViewport(true);
     draw = M_ScreenDraw(ANM_VIEW_HUD);
     for (float y = 0.0f; y < 464.0f; y += 32.0f) {
         M_HudSprite(M_FRAME_SIDE, 0.0f, y);
