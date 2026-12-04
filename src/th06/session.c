@@ -30,7 +30,7 @@ void Session_Restore(const SESSION *const state)
     m_Session = *state;
 }
 
-void Session_NewGame(void)
+void Session_StartGame(void)
 {
     SESSION *const s = &m_Session;
     s->run.start_bombs = (uint8_t)s->player.bombs;
@@ -183,9 +183,9 @@ void Session_SetLives(const int8_t lives)
     m_Session.player.lives = lives;
 }
 
-void Session_AddLife(void)
+void Session_AddLives(const int32_t lives)
 {
-    m_Session.player.lives++;
+    m_Session.player.lives = (int8_t)(m_Session.player.lives + lives);
 }
 
 void Session_LoseLife(void)
@@ -198,15 +198,15 @@ void Session_SetBombs(const int8_t bombs)
     m_Session.player.bombs = bombs;
 }
 
-void Session_AddBomb(void)
+void Session_AddBombs(const int32_t bombs)
 {
-    m_Session.player.bombs++;
+    m_Session.player.bombs = (int8_t)(m_Session.player.bombs + bombs);
 }
 
-void Session_UseBomb(void)
+void Session_AddBombsUsed(const int32_t bombs)
 {
-    m_Session.stats.bombs_used++;
-    m_Session.player.bombs--;
+    m_Session.stats.bombs_used += bombs;
+    m_Session.player.bombs = (int8_t)(m_Session.player.bombs - bombs);
 }
 
 void Session_SetPower(const uint16_t power)
@@ -235,9 +235,9 @@ void Session_AddGraze(void)
     }
 }
 
-void Session_AddDeath(void)
+void Session_AddDeaths(const int32_t deaths)
 {
-    m_Session.stats.deaths++;
+    m_Session.stats.deaths += deaths;
 }
 
 void Session_AddSpellCardCapture(void)

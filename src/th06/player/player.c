@@ -122,7 +122,7 @@ static void M_Die(void)
     g_Player.state.value = PLAYER_DYING;
     Timer_Set(&g_Player.state.timer, 0);
     Sound_Queue(SOUND_PLAYER_DEATH);
-    Session_AddDeath();
+    Session_AddDeaths(1);
     for (int32_t i = 0; i < PLAYER_LASER_COUNT; i++) {
         Timer_Set(&g_Player.shots.laser_timers[i], 2);
     }
@@ -294,7 +294,7 @@ static void M_Move(void)
 
 static void M_StartBomb(void)
 {
-    Session_UseBomb();
+    Session_AddBombsUsed(1);
     Bomb_Start();
     Enemy_BombSpellCard();
     Session_SubRank(200);

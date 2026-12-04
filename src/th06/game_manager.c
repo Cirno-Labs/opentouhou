@@ -66,7 +66,7 @@ static void M_NewGame(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
     Playfield_ResetArea();
-    Session_NewGame();
+    Session_StartGame();
     for (uint16_t i = 0; i < M_SPELL_CARD_COUNT; i++) {
         M_InitSpellCard(&gm->records.spell_cards[i], i);
     }
