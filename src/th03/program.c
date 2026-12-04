@@ -49,7 +49,6 @@ typedef struct {
     SESSION session;
     PROGRAM_KIND program;
     PROGRAM_SCENE scene;
-    INPUT_FRAME input;
     INPUT_FRAME pause_input;
     bool paused;
     bool initialized;
@@ -81,17 +80,10 @@ static const char *const m_DataFiles[] = {
 
 static PROGRAM m_Program;
 
-static void M_Sense(const INPUT_FRAME *const input, const bool interface_input)
-{
-    m_Program.input = *input;
-    if (interface_input) {
-        m_Program.input.single |= input->players[0];
-    }
-}
-
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
+    Input_Reset();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
         g_Settings.rank < DIFFICULTY_EASY
@@ -194,7 +186,7 @@ static void M_OpeningProcess(void)
     Selection_Init();
     MusicRoom_Init();
     Wait_BeginProgram(&m_Program.clock);
-    memset(&m_Program.input, 0, sizeof(m_Program.input));
+    Input_Reset();
     m_Program.opening_started = false;
     m_Program.program = PROGRAM_OPENING;
     if (m_Program.session.mode >= SESSION_VERSUS_CPU
@@ -217,7 +209,7 @@ static void M_StageIntro(const bool fresh)
     }
     if (m_Program.program != PROGRAM_MAINL) {
         Wait_BeginProgram(&m_Program.clock);
-        memset(&m_Program.input, 0, sizeof(m_Program.input));
+        Input_Reset();
     }
     Audio_StopSong();
     Shell_RequestSaveSettings();
@@ -235,7 +227,7 @@ static void M_Scores(const bool view)
     Session_ShowScores(&m_Program.session, view);
     if (m_Program.program != PROGRAM_MAINL) {
         Wait_BeginProgram(&m_Program.clock);
-        memset(&m_Program.input, 0, sizeof(m_Program.input));
+        Input_Reset();
     }
     Scores_Begin(
         &m_Program.score_assets, &m_Program.scores, &m_Program.session,
@@ -260,7 +252,7 @@ static void M_Dialogue(const uint8_t part, const INPUT_FRAME *const input)
     m_Program.program = PROGRAM_MAINL;
     const CUTSCENE_EVENTS events = Cutscene_Update(input);
     if (events.sensed) {
-        M_Sense(input, true);
+        Input_Keep(input, true);
     }
     if (events.complete) {
         M_StageIntro(false);
@@ -290,7 +282,7 @@ static void M_Bonus(const INPUT_FRAME *const input)
     m_Program.scene = PROGRAM_BONUS;
     const CUTSCENE_EVENTS events = Cutscene_Update(input);
     if (events.sensed) {
-        M_Sense(input, true);
+        Input_Keep(input, true);
     }
     if (events.complete) {
         M_OpeningProcess();
@@ -330,7 +322,7 @@ static void M_PostMatch(const INPUT_FRAME *const input)
     };
     Wait_BeginProgram(&m_Program.clock);
     Audio_ResetEffects();
-    memset(&m_Program.input, 0, sizeof(m_Program.input));
+    Input_Reset();
     const SESSION_ROUTE route = Session_NextScene(&m_Program.session);
     if (route == SESSION_FINAL_DIALOGUE || route == SESSION_ENDING) {
         M_AfterWinner(input);
@@ -381,7 +373,8 @@ static GAMEPLAY_EVENTS M_Battle(const INPUT_FRAME *const frame)
 
 static bool M_Tick(const void *const input)
 {
-    const INPUT_FRAME frame = Input_Sense(input);
+    Input_Sense(input);
+    const INPUT_FRAME frame = *g_Input;
     if (!m_Program.initialized) {
         return false;
     }
@@ -504,7 +497,7 @@ static bool M_Tick(const void *const input)
             Audio_LoadSong(events.music);
         }
         if (events.clear_single) {
-            m_Program.input.single = 0;
+            Input_ClearSingle();
         }
         sensed = events.sensed;
         if (events.complete) {
@@ -520,7 +513,7 @@ static bool M_Tick(const void *const input)
             }
             m_Program.program = PROGRAM_MAIN;
             m_Program.scene = PROGRAM_BATTLE;
-            memset(&m_Program.input, 0, sizeof(m_Program.input));
+            Input_Reset();
             const GAMEPLAY_EVENTS battle = M_Battle(&frame);
             sensed = battle.sensed;
             sensed_input = battle.input;
@@ -581,7 +574,7 @@ static bool M_Tick(const void *const input)
         }
     }
     if (sensed) {
-        M_Sense(
+        Input_Keep(
             &sensed_input,
             interface_input && m_Program.scene != PROGRAM_BATTLE);
     }
@@ -609,13 +602,14 @@ static void M_Shutdown(void)
     Fonts_Free(&m_Program.font);
     Arena_Free(&m_Program.assets);
     memset(&m_Program, 0, sizeof(m_Program));
+    Input_Reset();
 }
 
 void Program_GetView(PROGRAM_VIEW *const out)
 {
     *out = (PROGRAM_VIEW) {
         .program = m_Program.program,
-        .input = m_Program.input,
+        .input = Input_GetKept(),
         .options = m_Program.session.options,
         .seed = m_Program.session.seed,
         .mode = m_Program.session.mode,
