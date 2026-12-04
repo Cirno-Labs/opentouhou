@@ -14,6 +14,7 @@
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/scenes/music_room.h"
+#include "th02/scenes/options.h"
 #include "th02/scenes/scores.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
@@ -35,13 +36,28 @@ typedef struct {
 
 static int m_Saves;
 static const SCENE_STRATEGY *m_Scene;
+// Holds the scene pushed over m_Scene, or nullptr.
+static const SCENE_STRATEGY *m_Top;
+
+static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
+{
+    switch (scene) {
+    case SCENE_SCORE_BROWSE:
+        return &g_SceneScoreBrowse;
+    case SCENE_MUSIC_ROOM:
+        return &g_SceneMusicRoom;
+    case SCENE_OPTIONS:
+        return &g_SceneOptions;
+    default:
+        return &g_SceneTitle;
+    }
+}
 
 // Begins scene, as the driver would switch to it from from.
 static void M_Switch(const SCENE scene, const SCENE from)
 {
-    m_Scene = scene == SCENE_SCORE_BROWSE ? &g_SceneScoreBrowse
-        : scene == SCENE_MUSIC_ROOM       ? &g_SceneMusicRoom
-                                          : &g_SceneTitle;
+    m_Top = nullptr;
+    m_Scene = M_Strategy(scene);
     CHECK(IS_OK(m_Scene->begin(from)));
 }
 
@@ -80,12 +96,25 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
 }
 
 // Runs one update without a VSync and returns the scene it requested,
-// switching between the title, the score browse and the music room.
+// switching between the title, the score browse and the music room, and
+// running a scene pushed over the title first, as the driver does.
 static SCENE M_Step(const uint16_t keys, const bool skip_logo)
 {
     M_Sense(keys, skip_logo);
     const int requests = Fake_CallCount("Scene_Request");
+    const int pops = Fake_CallCount("Scene_Pop");
+    if (m_Top != nullptr) {
+        m_Top->update();
+    }
+    if (Fake_CallCount("Scene_Pop") != pops) {
+        m_Top = nullptr;
+    }
+    const int pushes = Fake_CallCount("Scene_Push");
     m_Scene->update();
+    if (Fake_CallCount("Scene_Push") != pushes) {
+        m_Top = M_Strategy(fake_Scene.last_push);
+        CHECK(IS_OK(m_Top->begin(SCENE_TITLE)));
+    }
     m_Saves += g_Program.run.save_settings;
     g_Program.run.save_settings = false;
     if (Fake_CallCount("Scene_Request") == requests) {
@@ -166,6 +195,7 @@ static void M_Init(FIXTURE *const f)
                         .storage_size = 160 };
     }
     Title_Init();
+    Options_Init();
     MusicRoom_Init();
     M_Switch(SCENE_TITLE, SCENE_NONE);
 }
@@ -330,12 +360,12 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK_EQ_INT(M_Sample().menu.selection, 3);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
     CHECK(M_Sample().menu.in_options);
-    CHECK(!M_Sample().menu.options_ready);
+    CHECK(!Options_GetSample().ready);
     M_Step(0, false);
-    CHECK(!M_Sample().menu.options_ready);
+    CHECK(!Options_GetSample().ready);
     M_Edge(GAME_KEY_OK);
-    CHECK(M_Sample().menu.options_ready);
-    CHECK(!M_Sample().menu.options_input);
+    CHECK(Options_GetSample().ready);
+    CHECK(!Options_GetSample().input);
     M_Edge(0);
     M_Edge(GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Settings.difficulty, DIFFICULTY_HARD);

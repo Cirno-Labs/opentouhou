@@ -7,7 +7,6 @@
 #include "th02/assets/pictures.h"
 #include "th02/menu.h"
 #include "th02/scene.h"
-#include "th02/screens/options.h"
 #include "th02/screens/scores.h"
 #include "th02/screens/shot_select.h"
 
@@ -22,7 +21,6 @@ typedef struct {
     MENU_ASSETS menu;
     PICTURE background;
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
-    OPTIONS_TEXT reduction[3];
     SCORES_VIEW_ASSETS scores;
     SHOT_SELECT_ASSETS shots;
 } TITLE_ASSETS;
@@ -44,8 +42,6 @@ typedef struct {
     bool in_options;
     bool main_ready;
     bool main_input;
-    bool options_ready;
-    bool options_input;
 } TITLE_MENU_SAMPLE;
 
 typedef struct {
@@ -60,6 +56,10 @@ TITLE_SAMPLE Title_GetSample(void);
 
 // Clears the title's state.
 void Title_Init(void);
+
+// Returns the cursor and idle counter that the main menu shares with the
+// options pushed over it.
+MENU_NAV *Title_GetNav(void);
 
 // Begins OP again without the logo, at the title sequence; the score
 // browse calls it after a demo.

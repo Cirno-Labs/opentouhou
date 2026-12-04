@@ -23,10 +23,10 @@
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
 #include "th02/scenes/music_room.h"
+#include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
-#include "th02/screens/options.h"
 #include "th02/screens/scores.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -77,9 +77,14 @@ static RESULT M_LoadAssets(VFS *const files)
     if (IS_OK(result)) {
         const FONTS_GLYPH_LOADER font =
             Fonts_GetGlyphLoader(&g_Program.display.font);
-        result = MusicRoom_Load(
-            files, &font, Arena_Allocator(&g_Program.assets.arena),
-            &g_Program.assets.music_room);
+        result = Options_Load(
+            &font, Arena_Allocator(&g_Program.assets.arena),
+            &g_Program.assets.options);
+        if (IS_OK(result)) {
+            result = MusicRoom_Load(
+                files, &font, Arena_Allocator(&g_Program.assets.arena),
+                &g_Program.assets.music_room);
+        }
     }
     if (IS_OK(result)) {
         result = Sprites_LoadGameplay(
@@ -231,6 +236,7 @@ static RESULT M_Init(void)
 
     Session_Init(&g_Program.run.session);
     g_Program.run.session.reduce_effects = g_Settings.reduce_effects;
+    Options_Init();
     MusicRoom_Init();
     MUST(Scene_Init(&g_SceneFlow));
     MUST(Present_Init());
@@ -358,6 +364,7 @@ static void M_Shutdown(void)
     memset(g_Program.assets.bomb_tail, 0, sizeof(g_Program.assets.bomb_tail));
     memset(g_Program.assets.bomb_slack, 0, sizeof(g_Program.assets.bomb_slack));
     memset(&g_Program.assets.ending, 0, sizeof(g_Program.assets.ending));
+    memset(&g_Program.assets.options, 0, sizeof(g_Program.assets.options));
     memset(
         &g_Program.assets.music_room, 0, sizeof(g_Program.assets.music_room));
 }
@@ -382,6 +389,7 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .reduce_effects = g_Program.run.session.reduce_effects,
         .ending_program = g_Program.run.ending_program,
         .title = Title_GetSample(),
+        .options = Options_GetSample(),
         .boss_damage = Boss_GetDamage(),
     };
 }

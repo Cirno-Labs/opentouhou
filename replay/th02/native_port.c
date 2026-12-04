@@ -148,8 +148,8 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_idle] = title.menu.idle_frame;
     row[TH02_COLUMN_main_ready] = title.menu.main_ready;
     row[TH02_COLUMN_main_input] = title.menu.main_input;
-    row[TH02_COLUMN_options_ready] = title.menu.options_ready;
-    row[TH02_COLUMN_options_input] = title.menu.options_input;
+    row[TH02_COLUMN_options_ready] = view.options.ready;
+    row[TH02_COLUMN_options_input] = view.options.input;
     row[TH02_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;
     row[TH02_COLUMN_music] = (uint32_t)g_Settings.music;
     row[TH02_COLUMN_bombs] = (uint32_t)g_Settings.bombs;

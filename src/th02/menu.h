@@ -19,6 +19,8 @@ typedef struct {
     int8_t selection;
     bool in_option;
     bool extra_unlocked;
+    // Counts the frames since the last key, which both menus advance.
+    uint16_t idle_frame;
 } MENU_NAV;
 
 // Moves the cursor with signed-byte wrap; redraw the old and new choice.
