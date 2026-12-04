@@ -230,7 +230,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (!gm->mode.in_continue_menu && gm->mode.paused == 0 && !gm->mode.in_demo
         && g_Buttons.pressed.menu) {
         gm->mode.paused = 1;
-        Scene_OpenChild();
+        Scene_Push(SCENE_PAUSE);
         gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     }
     gm->mode.playing = !gm->mode.in_continue_menu && gm->mode.paused == 0;

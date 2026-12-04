@@ -623,7 +623,7 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Runs the menus that are open, the pause menu first, and ends the scene
+// Runs the menus that are open, the pause menu first, and pops the scene
 // when neither is.
 static CHAIN_STATUS M_Update(void)
 {
@@ -633,9 +633,11 @@ static CHAIN_STATUS M_Update(void)
     if (g_GameManager.mode.in_continue_menu) {
         M_UpdateContinue(&m_Continue);
     }
-    return g_GameManager.mode.paused != 0 || g_GameManager.mode.in_continue_menu
-        ? CHAIN_CONTINUE
-        : CHAIN_REMOVE;
+    if (g_GameManager.mode.paused == 0
+        && !g_GameManager.mode.in_continue_menu) {
+        Scene_Pop();
+    }
+    return CHAIN_CONTINUE;
 }
 
 static void M_Draw(void)

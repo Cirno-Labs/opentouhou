@@ -444,11 +444,11 @@ static RESULT M_LoadReplayResources(M_MENU *const menu)
     return OK;
 }
 
-// Requests the quit after a file failed to load, as the original does.
+// Quits after a file failed to load, as the original does.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
-    Scene_Request(SCENE_QUIT);
+    Scene_Pop();
     return CHAIN_REMOVE;
 }
 
@@ -1195,12 +1195,17 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
     return CHAIN_CONTINUE;
 }
 
+// Leaves for scene after 60 frames, or quits for SCENE_NONE.
 static CHAIN_STATUS M_Leave(const int32_t frames, const SCENE scene)
 {
     if (frames < 60) {
         return CHAIN_CONTINUE;
     }
-    Scene_Request(scene);
+    if (scene == SCENE_NONE) {
+        Scene_Pop();
+    } else {
+        Scene_Request(scene);
+    }
     return CHAIN_REMOVE;
 }
 
@@ -1296,7 +1301,7 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
         status = M_UpdatePracticeStage(menu);
         break;
     case M_STATE_QUIT:
-        status = M_Leave(menu->state_frames, SCENE_QUIT);
+        status = M_Leave(menu->state_frames, SCENE_NONE);
         break;
     case M_STATE_SCORES:
         status = M_Leave(menu->state_frames, SCENE_SCORE_BROWSE);

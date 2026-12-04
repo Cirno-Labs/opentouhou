@@ -15,6 +15,7 @@ const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 GAME_MANAGER g_GameManager;
 
 static SCENE m_Requested;
+static int32_t m_PopCount;
 static uint32_t m_ShownAtRequest;
 static bool m_ContinueAtRequest;
 static int32_t m_StepCount;
@@ -30,6 +31,7 @@ static void M_Reset(void)
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     m_Requested = SCENE_NONE;
+    m_PopCount = 0;
     m_ShownAtRequest = 0;
     m_ContinueAtRequest = false;
     m_StepCount = 0;
@@ -40,6 +42,11 @@ static void M_Reset(void)
 static void M_ClearStepCount(void)
 {
     m_StepCount = 0;
+}
+
+void Scene_Pop(void)
+{
+    m_PopCount++;
 }
 
 void Scene_Request(const SCENE scene)
@@ -164,7 +171,8 @@ TEST(pause_resume_waits_four_frames_for_selection_and_twenty_to_close)
     M_UpdateFrames(19);
     CHECK_EQ_INT(g_GameManager.mode.paused, 2);
     M_ClearStepCount();
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(g_GameManager.mode.paused, 0);
     CHECK_EQ_INT(m_StepCount, 7);
     for (int32_t i = 0; i < 6; i++) {
@@ -185,7 +193,8 @@ TEST(pause_quit_overrides_resume_and_waits_twenty_frames)
     M_UpdateFrames(19);
     CHECK_EQ_INT(m_Requested, SCENE_NONE);
     M_ClearStepCount();
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
     CHECK_EQ_INT(m_StepCount, 7);
 }
@@ -220,7 +229,8 @@ TEST(pause_quit_confirmation_can_select_yes)
     }
     M_UpdateFrames(19);
     CHECK_EQ_INT(m_Requested, SCENE_NONE);
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE);
 }
 
@@ -233,7 +243,8 @@ TEST(practice_continue_exits_before_replay_and_copies_score_before_request)
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 77;
     g_GameManager.score.shown = 12;
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_ShownAtRequest, 77);
     CHECK(!m_ContinueAtRequest);
@@ -248,7 +259,8 @@ TEST(replay_continue_requests_replay_end_before_copying_score)
     g_GameManager.mode.in_continue_menu = true;
     g_GameManager.score.value = 77;
     g_GameManager.score.shown = 12;
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_Requested, SCENE_TITLE_REPLAYS);
     CHECK_EQ_INT(m_ShownAtRequest, 12);
     CHECK_EQ_INT(g_GameManager.score.shown, 77);
@@ -265,7 +277,8 @@ TEST(extra_and_three_used_continues_go_to_results)
         g_GameManager.run.difficulty = scenario == 0 ? 4 : 1;
         g_GameManager.stats.continues_used = scenario == 0 ? 0 : 3;
         g_GameManager.score.value = 123;
-        CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+        M_Update(0);
+        CHECK_EQ_INT(m_PopCount, 1);
         CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
         CHECK_EQ_INT(g_GameManager.score.shown, 123);
         CHECK_EQ_INT(m_StepCount, 0);
@@ -339,7 +352,8 @@ TEST(continuing_restores_start_resources_and_preserves_totals_and_rank)
     CHECK(g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_GameManager.stats.continues_used, 1);
     M_ClearStepCount();
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_StepCount, 0);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_GameManager.stats.continues_used, 2);
@@ -371,7 +385,8 @@ TEST(giving_up_finishes_after_twenty_frames_without_stepping)
     M_UpdateFrames(19);
     CHECK_EQ_INT(m_Requested, SCENE_NONE);
     M_ClearStepCount();
-    CHECK_EQ_INT(M_Update(0), CHAIN_REMOVE);
+    M_Update(0);
+    CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_StepCount, 0);
     CHECK_EQ_INT(g_GameManager.score.shown, 456);

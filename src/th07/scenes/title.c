@@ -317,12 +317,12 @@ static int32_t M_MoveCursorSideways(M_MENU *const menu, const int32_t count)
     return 0;
 }
 
-// Requests the quit after a file failed to load. The original removes the
-// title and leaves the game in no scene.
+// Quits after a file failed to load. The original removes the title and
+// leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
-    Scene_Request(SCENE_QUIT);
+    Scene_Pop();
     return CHAIN_REMOVE;
 }
 
@@ -543,7 +543,7 @@ static CHAIN_STATUS M_UpdateTitle(M_MENU *const menu)
         return M_UpdateTitleMenu(menu);
     case M_SUB_QUIT:
         if (menu->state_frames >= 60) {
-            Scene_Request(SCENE_QUIT);
+            Scene_Pop();
             return CHAIN_REMOVE;
         }
         break;

@@ -36,7 +36,6 @@ static void M_End(const SCENE to)
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .end = M_End,
-    .child = &g_ScenePause,
 };
 
 static RESULT M_BeginAgain(const SCENE from)

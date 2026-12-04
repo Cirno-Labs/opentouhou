@@ -414,7 +414,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (!gm->mode.in_continue_menu && gm->mode.paused == 0 && !gm->mode.in_demo
         && !gm->mode.calc_dropped && Buttons_Pressed(BUTTONS_MASK_menu)) {
         gm->mode.paused = 1;
-        Scene_OpenChild();
+        Scene_Push(SCENE_PAUSE);
         M_ResetPlayArea(gm);
         gm->mode.pause_requested = true;
         if (gm->run.stage != STAGE_6 || g_Gui->frames >= 300) {

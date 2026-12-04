@@ -139,9 +139,10 @@ Rules:
   `stage == 5`.
 - Each scene is its own module under `scenes/`, named after what it
   does, and exports its strategies as `g_Scene<Name>`, such as
-  `g_SceneTitle` in `scenes/title.c`. A scene nested in another, such
-  as the pause menu in gameplay, is that scene's child. The driver in
-  `scene.c` holds the table of scenes and switches between them.
+  `g_SceneTitle` in `scenes/title.c`. A scene that opens over another,
+  such as the pause menu over gameplay, is pushed over it. The driver in
+  `scene.c` holds the table of scenes and their edges, and switches,
+  pushes and pops them.
 
 ## State and data
 

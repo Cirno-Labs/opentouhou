@@ -143,17 +143,19 @@ TEST(a_switch_ends_the_scene_that_runs)
     M_Teardown();
 }
 
-TEST(pause_runs_as_a_child_of_gameplay_after_ascii)
+TEST(pause_is_pushed_over_gameplay_after_ascii)
 {
     M_Setup("pause");
     M_Tick(&m_NoInput);
-    Scene_OpenChild();
+    Scene_Push(SCENE_PAUSE);
     CHECK_EQ_INT(M_CountCalcs(1), 1);
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
     g_GameManager.mode.paused = 1;
-    Scene_OpenChild();
-    Scene_OpenChild();
+    Scene_Push(SCENE_MUSIC_ROOM);
+    CHECK_EQ_INT(M_CountCalcs(2), 0);
+    Scene_Push(SCENE_PAUSE);
+    Scene_Push(SCENE_PAUSE);
     CHECK_EQ_INT(M_CountCalcs(1), 2);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), 2);
@@ -215,11 +217,12 @@ TEST(a_next_stage_that_requests_the_title_reaches_it_in_one_calc)
     M_Teardown();
 }
 
-TEST(quit_ends_the_tick_with_false)
+TEST(popping_the_last_scene_ends_the_tick_with_false)
 {
     M_Setup("quit");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_QUIT);
+    Scene_Pop();
+    CHECK(!M_TitleRuns());
     CHECK(!M_Tick(&m_NoInput));
     M_Teardown();
 }

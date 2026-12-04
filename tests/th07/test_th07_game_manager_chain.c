@@ -637,7 +637,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     g_Buttons.word = 0x8;
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager.mode.paused, 1);
-    CHECK_EQ_INT(fake_Scene.open_child_count, 1);
+    CHECK_EQ_INT(fake_Scene.push_count, 1);
     CHECK(g_GameManager.mode.pause_requested);
     CHECK(g_GameManager.play_area.x == 32.0f);
     CHECK(g_GameManager.camera.viewport.x == 32.0f);

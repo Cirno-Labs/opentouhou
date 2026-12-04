@@ -59,7 +59,11 @@ void Scene_Request(const SCENE scene)
     m_Scene = scene;
 }
 
-void Scene_OpenChild(void)
+void Scene_Push(const SCENE scene)
+{
+}
+
+void Scene_Pop(void)
 {
 }
 

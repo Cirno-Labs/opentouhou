@@ -242,7 +242,7 @@ TEST(pause_scene_routes_replay_death_before_later_gameplay_callbacks)
     CHECK(Result_Ignore(Scene_Register()));
     Scene_Request(SCENE_GAMEPLAY);
     Chain_RunCalc();
-    Scene_OpenChild();
+    Scene_Push(SCENE_PAUSE);
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
