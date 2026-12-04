@@ -109,7 +109,7 @@ void Session_Restore(const SESSION *state);
 // Starts a new game: keeps the chosen lives and bombs as the start
 // stock, zeroes the score, power and totals, moves stage 6 and later to
 // Extra and sets the high score to 100000.
-void Session_NewGame(void);
+void Session_StartGame(void);
 
 // Sets the rank and its bounds for the difficulty and zeroes the deaths,
 // bombs used and spell cards captured.
@@ -146,13 +146,13 @@ void Session_SetHighScore(uint32_t high);
 void Session_EndExtends(void);
 
 void Session_SetLives(int8_t lives);
-void Session_AddLife(void);
+void Session_AddLives(int32_t lives);
 void Session_LoseLife(void);
 void Session_SetBombs(int8_t bombs);
-void Session_AddBomb(void);
+void Session_AddBombs(int32_t bombs);
 
-// Counts a bomb used and takes it from the stock.
-void Session_UseBomb(void);
+// Counts bombs used and takes them from the stock.
+void Session_AddBombsUsed(int32_t bombs);
 void Session_SetPower(uint16_t power);
 void Session_SetPowerItemCombo(int8_t combo);
 
@@ -162,7 +162,7 @@ void Session_AddPointItem(void);
 // Counts one graze for the stage and the game, up to their caps.
 void Session_AddGraze(void);
 
-void Session_AddDeath(void);
+void Session_AddDeaths(int32_t deaths);
 void Session_AddSpellCardCapture(void);
 void Session_AddProgressFrames(int32_t frames);
 

@@ -165,13 +165,13 @@ static void M_Collect(const ITEM *const item)
         break;
     case ITEM_BOMB:
         if (g_Session->player.bombs < M_MAX_BOMBS) {
-            Session_AddBomb();
+            Session_AddBombs(1);
         }
         Session_AddRank(5);
         break;
     case ITEM_LIFE:
         if (g_Session->player.lives < M_MAX_LIVES) {
-            Session_AddLife();
+            Session_AddLives(1);
         }
         Session_AddRank(200);
         Sound_Queue(SOUND_EXTEND);
