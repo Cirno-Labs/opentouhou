@@ -43,6 +43,8 @@ th04_lib = static_library(
   'bosses/orange.c',
   'bosses/kurumi.c',
   'bosses/elly.c',
+  'bosses/reimu.c',
+  'bosses/marisa.c',
   'screens/title.c',
   'screens/logo.c',
   'screens/setup.c',

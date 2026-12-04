@@ -543,8 +543,8 @@ static RESULT M_DrawForeground(
     const int16_t top = Math16_Wrap(Math16_ToPixel(state->current.y) - 16);
     if (state->phase < 2) {
         MUST(Boss_DrawPattern(
-            patterns, 146 + state->sprite + frame % 16 / 4, left, top, false,
-            false));
+            patterns, 146 + state->sprite + frame % 16 / 4, left, top,
+            BOSS_PATTERN_NORMAL));
         if (state->phase == 0 && state->phase_frame > 128) {
             const uint16_t radius = (uint16_t)((320 - state->phase_frame) * 2);
             const MATH16_VECTOR center = {
@@ -564,7 +564,8 @@ static RESULT M_DrawForeground(
             pattern += frame % 8 / 4;
         }
         MUST(Boss_DrawPattern(
-            patterns, pattern, left, top, state->damage != 0, false));
+            patterns, pattern, left, top,
+            state->damage != 0 ? BOSS_PATTERN_WHITE : BOSS_PATTERN_NORMAL));
         for (size_t i = 0; i < 6; i++) {
             const BOSS_RAY *const ray = &fight->rays[i];
             if (ray->flag != 0) {
@@ -580,7 +581,8 @@ static RESULT M_DrawForeground(
             }
         }
     } else if (state->phase == 254) {
-        MUST(Boss_DrawPattern(patterns, state->sprite, left, top, false, true));
+        MUST(Boss_DrawPattern(
+            patterns, state->sprite, left, top, BOSS_PATTERN_LARGE));
     }
     return Boss_DrawExplosions(patterns, palette_changed);
 }

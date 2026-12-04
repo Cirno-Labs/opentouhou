@@ -57,6 +57,7 @@ static uint8_t m_Invincibility;
 static bool m_BombDisabled;
 static bool m_White;
 static size_t m_Draws;
+static size_t m_Lines;
 static size_t m_LargeDraws;
 static size_t m_Invalidations;
 static uint8_t m_MaskCel;
@@ -66,13 +67,16 @@ static int16_t m_FillTop[2];
 static int16_t m_FillBottom[2];
 static size_t m_Fills;
 static size_t m_GatherWrites;
+static size_t m_Trails;
+static size_t m_FullBackgrounds;
 static uint8_t m_IntroBytes[32 + 48 + 128];
-static uint8_t m_BackdropBytes[16 + 24576];
+static uint8_t m_BackdropBytes[16 + 32768];
 static uint8_t m_MaskBytes[2051];
 static size_t m_IntroSize;
 static size_t m_BackdropSize;
 static size_t m_MaskSize;
 static STAGE m_LoadStage;
+static bool m_AlternateShort;
 
 void Audio_PlayEffect(const int16_t id)
 {
@@ -98,6 +102,16 @@ void Background_InvalidateMask(const TRANSITION_MASKS *masks, const uint8_t cel)
 
 void Background_DrawInvalidated(void)
 {
+}
+
+void Background_DrawAll(void)
+{
+    m_FullBackgrounds++;
+}
+
+void Background_DrawMask(const TRANSITION_MASKS *masks, const uint8_t cel)
+{
+    m_MaskCel = cel;
 }
 
 void Background_InvalidateAll(void)
@@ -216,6 +230,10 @@ void Sparks_AddCircle(MATH16_VECTOR center, int16_t radius, uint16_t count)
 {
 }
 
+void Sparks_AddRandom(MATH16_VECTOR center, int16_t radius, uint16_t count)
+{
+}
+
 void Draw_PackedPattern(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll)
@@ -229,6 +247,17 @@ void Draw_PackedPatternMask(
     uint8_t plane, uint8_t color, bool roll)
 {
     m_White = true;
+    m_Draws++;
+}
+
+void Draw_OrPackedPatternMask(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const uint8_t source_plane, const uint8_t destination_mask, const bool roll)
+{
+    CHECK_EQ_INT(source_plane, 0);
+    CHECK_EQ_INT(destination_mask, 9);
+    CHECK(!roll);
+    m_Trails++;
     m_Draws++;
 }
 
@@ -257,6 +286,7 @@ void Draw_Circle(
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color)
 {
+    m_Lines++;
 }
 
 void Draw_OpaqueSprite(
@@ -283,6 +313,7 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     memset(&m_Assets, 0, sizeof(m_Assets));
     m_Assets.stage = stage;
     m_Assets.backdrop.pixels = &m_Pixel;
+    m_Assets.alternate_backdrop.pixels = &m_Pixel;
     m_Input.player = (MATH16_VECTOR) { 3072, 5120 };
     m_Input.rank = rank;
     m_Homing.x = -15984;
@@ -299,10 +330,13 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     m_Invincibility = 0;
     m_BombDisabled = false;
     m_Draws = 0;
+    m_Lines = 0;
     m_LargeDraws = 0;
     m_Invalidations = 0;
     m_Fills = 0;
     m_GatherWrites = 0;
+    m_Trails = 0;
+    m_FullBackgrounds = 0;
     for (size_t i = 0; i < 256; i++) {
         m_Patterns[i] = (PATTERN_IMAGE) { &m_Bank, i };
     }
@@ -313,7 +347,7 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     Boss_Begin();
     Boss_ResetPool();
     Boss_Reset();
-    Boss_StartStage(&m_Assets, rank);
+    Boss_StartStage(&m_Assets, rank, CHARACTER_REIMU);
 }
 
 static BOSS_UPDATE M_Tick(void)
@@ -441,7 +475,7 @@ TEST(copied_background_uses_current_backdrop_and_fill_dispatch)
     CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_ORANGE);
     BOSS_ASSETS next = m_Assets;
     next.stage = STAGE_TWO;
-    Boss_StartStage(&next, 1);
+    Boss_StartStage(&next, 1, CHARACTER_REIMU);
     CHECK_EQ_INT(Boss_Activate(), BOSS_BACKGROUND_KURUMI);
     CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_ORANGE);
     for (size_t i = 0; i < 321; i++) {
@@ -456,6 +490,188 @@ TEST(copied_background_uses_current_backdrop_and_fill_dispatch)
     CHECK_EQ_INT(m_FillBottom[0], 399);
     CHECK_EQ_INT(m_FillTop[1], 16);
     CHECK_EQ_INT(m_FillBottom[1], 95);
+    M_End();
+}
+
+TEST(opponent_selection_keeps_mask_color_and_uses_character_backdrop)
+{
+    for (CHARACTER player = CHARACTER_REIMU; player < CHARACTER_COUNT;
+         player++) {
+        M_Begin(STAGE_FOUR, 1);
+        Boss_Reset();
+        Boss_StartStage(&m_Assets, 1, player);
+        CHECK_EQ_INT(Boss_Activate(), BOSS_BACKGROUND_OPPONENT);
+        for (size_t frame = 0; frame < 97; frame++) {
+            M_Tick();
+        }
+        CHECK_EQ_INT(m_MaskColor, 15);
+        BOSS_TILES tiles;
+        CHECK(Result_Ignore(
+            Boss_DrawBackground(BOSS_BACKGROUND_OPPONENT, &tiles)));
+        CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+        CHECK_EQ_INT(m_FullBackgrounds, 1);
+        CHECK_EQ_INT(m_MaskCel, 0);
+        for (size_t frame = 0; frame < 32; frame++) {
+            M_Tick();
+        }
+        Background_SetMaskColor(6);
+        CHECK(Result_Ignore(
+            Boss_DrawBackground(BOSS_BACKGROUND_OPPONENT, &tiles)));
+        CHECK_EQ_INT(m_MaskCel, 8);
+        CHECK_EQ_INT(m_MaskColor, 6);
+        CHECK_EQ_INT(m_Fills, 4);
+        CHECK_EQ_INT(m_BackdropTop, 72);
+        const SPRITE_BANK *const backdrop = player == CHARACTER_REIMU
+            ? &m_Assets.alternate_backdrop
+            : &m_Assets.backdrop;
+        CHECK(m_Backdrop == backdrop);
+        CHECK_EQ_INT(m_Invalidations, 0);
+        M_End();
+    }
+}
+
+TEST(both_opponents_reach_defeat_with_real_shared_departure)
+{
+    for (CHARACTER player = CHARACTER_REIMU; player < CHARACTER_COUNT;
+         player++) {
+        for (uint8_t rank = 0; rank < 4; rank++) {
+            M_Begin(STAGE_FOUR, rank);
+            Boss_Reset();
+            Boss_StartStage(&m_Assets, rank, player);
+            Boss_Activate();
+            m_Damage = 255;
+            BOSS_UPDATE out = {};
+            size_t frames = 0;
+            while (frames++ < 40000
+                   && out.departure.event != TRANSITION_DIALOGUE) {
+                out = M_Tick();
+                bool palette = false;
+                CHECK(Result_Ignore(
+                    Boss_DrawForeground(m_Patterns, m_Input.frame, &palette)));
+            }
+            CHECK_EQ_INT(out.departure.event, TRANSITION_DIALOGUE);
+            CHECK(m_Points > 0);
+            CHECK(m_Items > 0);
+            CHECK(m_Score > 0);
+            CHECK_EQ_INT(m_Invalidations, 0);
+            CHECK(m_LargeDraws > 0);
+            const size_t hits = m_Hits;
+            Boss_ResumeDeparture();
+            out = M_Tick();
+            CHECK_EQ_INT(out.departure.event, TRANSITION_BONUS);
+            CHECK(out.defeated);
+            CHECK_EQ_INT(m_Hits, hits);
+            M_End();
+        }
+    }
+}
+
+TEST(reimu_movement_uses_plane_preserving_trail_draws)
+{
+    M_Begin(STAGE_FOUR, 1);
+    Boss_Reset();
+    Boss_StartStage(&m_Assets, 1, CHARACTER_MARISA);
+    Boss_Activate();
+    for (size_t frame = 0; frame < 320; frame++) {
+        M_Tick();
+        bool palette = false;
+        CHECK(Result_Ignore(
+            Boss_DrawForeground(m_Patterns, m_Input.frame, &palette)));
+    }
+    CHECK(m_Trails > 0);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Items, 0);
+    M_End();
+}
+
+TEST(opponent_source_division_faults_retain_preceding_writes)
+{
+    M_Begin(STAGE_FOUR, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 8;
+    fight.state.phase_frame = 32;
+    fight.state.current = (MATH16_VECTOR) { 3072, 1024 };
+    BOSS_UPDATE out = {};
+    CHECK(!Result_Ignore(g_BossReimu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.sprite, 136);
+    CHECK_EQ_INT(fight.reimu.scratch.move_speed, 56);
+    CHECK_EQ_INT(fight.reimu.scratch.center.x, 3072);
+    CHECK_EQ_INT(m_Sounds[8], 1);
+    CHECK_EQ_INT(m_Hits, 0);
+    M_End();
+
+    M_Begin(STAGE_FOUR, 1);
+    memset(&fight, 0, sizeof(fight));
+    fight.state.phase = 2;
+    fight.state.mode = 1;
+    fight.state.phase_frame = 148;
+    fight.state.current = (MATH16_VECTOR) { 3071, -30976 };
+    fight.state.velocity = (MATH16_VECTOR) { 17, 29 };
+    fight.extra[15] = 150;
+    CHECK(!Result_Ignore(g_BossMarisa.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.velocity.x, -1);
+    CHECK_EQ_INT(fight.state.velocity.y, 29);
+    CHECK_EQ_INT(fight.extra[13], 0);
+    CHECK_EQ_INT(m_Hits, 0);
+    M_End();
+}
+
+TEST(marisa_flystep_fault_retains_aimed_template)
+{
+    M_Begin(STAGE_FOUR, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 2;
+    fight.state.mode = 2;
+    fight.state.phase_frame = 148;
+    fight.state.current = (MATH16_VECTOR) { 3072, 1024 };
+    fight.extra[15] = 148;
+    m_Bullets.template.angle = 222;
+    BOSS_UPDATE out = {};
+    CHECK(!Result_Ignore(g_BossMarisa.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Bullets.template.angle, 64);
+    CHECK_EQ_INT(fight.extra[13], 0);
+    CHECK_EQ_INT(m_Hits, 0);
+    M_End();
+}
+
+TEST(marisa_unknown_bit_fire_retains_pattern_count)
+{
+    M_Begin(STAGE_FOUR, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 2;
+    fight.state.mode = 4;
+    fight.state.phase_frame = 96;
+    fight.marisa.alive = 1;
+    fight.marisa.fire = 0xdead;
+    fight.bits[0].flag = 1;
+    m_Bullets.template.count = 77;
+    BOSS_UPDATE out = {};
+    CHECK(!Result_Ignore(g_BossMarisa.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Bullets.template.count, 22);
+    CHECK_EQ_INT(m_Fires, 0);
+    CHECK_EQ_INT(m_Hits, 0);
+    M_End();
+}
+
+TEST(marisa_invalid_packed_center_retains_preceding_lines)
+{
+    M_Begin(STAGE_FOUR, 1);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 2;
+    fight.state.sprite = 128;
+    fight.state.current = (MATH16_VECTOR) { 3072, 1024 };
+    fight.state.damage = 7;
+    fight.marisa.alive = 5;
+    bool palette = false;
+    CHECK(!Result_Ignore(
+        g_BossMarisa.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_Draws, 1);
+    CHECK_EQ_INT(fight.state.damage, 0);
+    CHECK_EQ_INT(m_Lines, 3);
     M_End();
 }
 
@@ -484,7 +700,12 @@ static RESULT M_Open(
     if (strstr(path, ".bmt") != nullptr) {
         Reader_OpenBuffer(reader, m_IntroBytes, m_IntroSize, path);
     } else if (strstr(path, ".cdg") != nullptr) {
-        Reader_OpenBuffer(reader, m_BackdropBytes, m_BackdropSize, path);
+        Reader_OpenBuffer(
+            reader, m_BackdropBytes,
+            m_AlternateShort && strstr(path, "bk2") != nullptr //
+                ? 16
+                : m_BackdropSize,
+            path);
     } else {
         Reader_OpenBuffer(reader, m_MaskBytes, m_MaskSize, path);
     }
@@ -529,24 +750,31 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
     TestAllocator_Init(&memory);
     Palette_Init();
     const PALETTE_STATE before = *g_Palette;
-    for (STAGE stage = STAGE_ONE; stage <= STAGE_THREE; stage++) {
+    for (STAGE stage = STAGE_ONE; stage <= STAGE_FOUR; stage++) {
         m_LoadStage = stage;
-        const uint16_t height = stage == STAGE_ONE ? 128 : 112;
-        const uint16_t plane_size = 48 * height;
+        const uint16_t height = stage == STAGE_FOUR //
+            ? 256
+            : stage == STAGE_ONE //
+                ? 128
+                : 112;
+        const uint16_t width = stage == STAGE_FOUR ? 256 : 384;
+        const uint16_t plane_size = width / 8 * height;
         memset(m_BackdropBytes, 0, sizeof(m_BackdropBytes));
         M_Word(m_BackdropBytes, 0, plane_size);
-        M_Word(m_BackdropBytes, 2, 384);
+        M_Word(m_BackdropBytes, 2, width);
         M_Word(m_BackdropBytes, 4, height);
-        M_Word(m_BackdropBytes, 8, 12);
+        M_Word(m_BackdropBytes, 8, width / 32);
         m_BackdropBytes[10] = 1;
-        for (size_t failure = 0; failure < 4; failure++) {
+        const size_t complete = stage == STAGE_FOUR ? 4 : 3;
+        for (size_t failure = 0; failure <= complete; failure++) {
+            m_AlternateShort = stage == STAGE_FOUR && failure == 3;
             m_IntroSize = failure == 0 ? 31 : sizeof(m_IntroBytes);
             m_BackdropSize = failure == 1 ? 16 : 16 + plane_size * 4;
             m_MaskSize = failure == 2 ? 2047 : sizeof(m_MaskBytes);
             BOSS_ASSETS assets;
             const bool success = Result_Ignore(
                 Boss_Load(files, stage, &memory.allocator, &assets));
-            CHECK(success == (failure == 3));
+            CHECK(success == (failure == complete));
             if (success) {
                 CHECK_EQ_INT(assets.stage, stage);
                 CHECK(assets.intro.has_palette);
@@ -555,10 +783,15 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
                 CHECK_EQ_INT(assets.intro.palette[0].blue, 17);
                 CHECK_EQ_INT(assets.masks.bytes[15][127], 0xa5);
                 CHECK_EQ_INT(assets.backdrop.height, height);
-                CHECK_EQ_INT(memory.live_blocks, 2);
+                CHECK_EQ_INT(memory.live_blocks, stage == STAGE_FOUR ? 3 : 2);
+                if (stage == STAGE_FOUR) {
+                    CHECK_EQ_INT(assets.alternate_backdrop.width, 256);
+                    CHECK_EQ_INT(assets.alternate_backdrop.height, 256);
+                }
             } else {
                 CHECK(assets.intro.bytes == nullptr);
                 CHECK(assets.backdrop.pixels == nullptr);
+                CHECK(assets.alternate_backdrop.pixels == nullptr);
                 CHECK_EQ_INT(memory.live_blocks, 0);
             }
             Boss_Free(&assets, &memory.allocator);

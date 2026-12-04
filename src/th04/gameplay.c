@@ -121,30 +121,35 @@ static const char *const m_StagePatternPaths[] = {
     "main/ST00.BFT",
     "main/ST01.BFT",
     "main/ST02.BFT",
+    "main/ST03.BFT",
 };
 
 static const char *const m_TilePaths[] = {
     "main/ST00.MPN",
     "main/ST01.MPN",
     "main/ST02.MPN",
+    "main/ST03.MPN",
 };
 
 static const char *const m_MapPaths[] = {
     "main/ST00.MAP",
     "main/ST01.MAP",
     "main/ST02.MAP",
+    "main/ST03.MAP",
 };
 
 static const char *const m_ScriptPaths[] = {
     "main/ST00.STD",
     "main/ST01.STD",
     "main/ST02.STD",
+    "main/ST03.STD",
 };
 
-static const char *const m_Songs[3][2] = {
+static const char *const m_Songs[4][2] = {
     { "ST00", "ST10" },
     { "ST01", "ST01" },
     { "ST02", "ST02" },
+    { "ST03", "ST03" },
 };
 
 static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };
@@ -247,7 +252,7 @@ static RESULT M_Load(
     MUST(Hud_Load(font, allocator, &out->hud));
     MUST(Transition_Load(files, font, allocator, &out->transition));
     MUST(StageBonus_Load(font, allocator, &out->bonus));
-    for (STAGE stage = STAGE_ONE; stage <= STAGE_THREE; stage++) {
+    for (STAGE stage = STAGE_ONE; stage <= STAGE_FOUR; stage++) {
         MUST(M_LoadStage(files, stage, allocator, &out->stages[stage]));
     }
     MUST(M_LoadTiles(
@@ -400,7 +405,7 @@ static RESULT M_Begin(
         Session_InitDemo(session);
     }
     FAIL_IF(
-        session->stage > STAGE_THREE, "TH04 gameplay stage not connected: %u",
+        session->stage > STAGE_FOUR, "TH04 gameplay stage not connected: %u",
         session->stage + 1);
     const bool turbo = session->demo != 0 || session->stage == STAGE_EXTRA
         || session->options.turbo;
@@ -424,6 +429,7 @@ static RESULT M_Begin(
     Effects_Init();
     Transition_Begin();
     Background_SetMaskColor(0);
+    Background_ResetStageEffects();
     m_Gameplay.actors_started = true;
     if (session->demo != 0) {
         Shots_SetPower(128);
@@ -492,14 +498,14 @@ static RESULT M_StartStage(void)
     Midboss_StartStage(stage);
     Boss_Reset();
     MUST(M_AppendPatterns(&current->boss.intro));
-    Boss_StartStage(&current->boss, m_Gameplay.rank);
+    Boss_StartStage(&current->boss, m_Gameplay.rank, session->character);
     const TILE_IMAGES *const tiles =
         stage == STAGE_ONE && session->character == CHARACTER_MARISA
         ? &assets->marisa_stage_one_tiles
         : &current->tiles;
     Palette_Import(tiles->palette);
     Palette_Show();
-    MUST(Background_Begin(&current->script, &current->map, tiles));
+    MUST(Background_Begin(stage, &current->script, &current->map, tiles));
     MUST(Stage_Begin(&current->script));
     Video_AccessPage(0);
     return OK;
@@ -589,6 +595,7 @@ static RESULT M_Boss(void)
 
 static RESULT M_Draw(void)
 {
+    MUST(Background_DrawStage(m_Gameplay.frame));
     const BOMB_FRAME_RESULT bomb =
         Bomb_UpdateAndDraw(m_Gameplay.frame, g_Background->scroll_line);
     if (bomb.scroll != BOMB_SCROLL_KEEP) {
@@ -624,7 +631,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Gameplay.phase) {
         case GAMEPLAY_STAGE_START:
             FAIL_IF(
-                m_Gameplay.session->stage > STAGE_THREE,
+                m_Gameplay.session->stage > STAGE_FOUR,
                 "TH04 gameplay stage not connected: %u",
                 m_Gameplay.session->stage + 1);
             m_Gameplay.stage = m_Gameplay.session->stage;

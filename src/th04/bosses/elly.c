@@ -694,13 +694,18 @@ static RESULT M_DrawForeground(
         MUST(Boss_DrawPattern(
             patterns, state->sprite, Math16_ToPixel(state->current.x),
             Math16_Wrap(Math16_ToPixel(state->current.y) - 16),
-            state->phase < 254 && state->damage != 0, state->phase == 254));
+            state->phase == 254 //
+                ? BOSS_PATTERN_LARGE
+                : state->phase < 254 && state->damage != 0
+                    ? BOSS_PATTERN_WHITE
+                    : BOSS_PATTERN_NORMAL));
     }
     if (elly->scythe_flag == 1 && elly->current.x >= 0 && elly->current.x < 6144
         && elly->current.y >= 0 && elly->current.y < 5888) {
         MUST(Boss_DrawPattern(
             patterns, 142 + frame % 8 / 2, Math16_ToPixel(elly->current.x),
-            Math16_Wrap(Math16_ToPixel(elly->current.y) - 16), false, false));
+            Math16_Wrap(Math16_ToPixel(elly->current.y) - 16),
+            BOSS_PATTERN_NORMAL));
     }
     return Boss_DrawExplosions(patterns, palette_changed);
 }

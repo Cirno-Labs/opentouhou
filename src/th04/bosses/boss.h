@@ -12,7 +12,17 @@ typedef enum {
     BOSS_BACKGROUND_ORANGE,
     BOSS_BACKGROUND_KURUMI,
     BOSS_BACKGROUND_ELLY,
+    BOSS_BACKGROUND_OPPONENT,
 } BOSS_BACKGROUND;
+
+typedef enum {
+    BOSS_PATTERN_NORMAL,
+    BOSS_PATTERN_WHITE,
+    BOSS_PATTERN_LARGE,
+    BOSS_PATTERN_ROLL,
+    BOSS_PATTERN_WHITE_ROLL,
+    BOSS_PATTERN_TRAIL,
+} BOSS_PATTERN;
 
 typedef enum {
     BOSS_TILES_NONE,
@@ -54,6 +64,62 @@ typedef struct {
 } BOSS_RAY;
 
 typedef struct {
+    uint8_t flag;
+    uint8_t angle;
+    MATH16_VECTOR center;
+    MATH16_VECTOR origin;
+    MATH16_VECTOR velocity;
+    uint16_t spin_time;
+    int16_t distance;
+    int16_t unknown;
+    uint8_t padding[4];
+    uint8_t move_speed;
+    int8_t angle_speed;
+} BOSS_ORB;
+
+typedef struct {
+    uint8_t flag;
+    uint8_t angle;
+    MATH16_VECTOR center;
+    int16_t pattern;
+    uint8_t padding[8];
+    int16_t distance;
+    int16_t moveout_speed;
+    int16_t hp;
+    int16_t damage;
+    uint8_t unused;
+    int8_t angle_speed;
+} BOSS_BIT;
+
+typedef enum {
+    BOSS_BIT_FIRE_NONE,
+    BOSS_BIT_FIRE_SPREAD = 0x3494,
+    BOSS_BIT_FIRE_SINGLE = 0x35d1,
+} BOSS_BIT_FIRE;
+
+typedef struct {
+    BOSS_ORB scratch;
+    int8_t angle_delta;
+    uint8_t orb_pattern;
+    uint8_t trail_visible;
+    uint8_t pattern8_angle;
+    uint8_t pulse_direction;
+} BOSS_REIMU;
+
+typedef struct {
+    int16_t center_x[4];
+    int16_t center_y[4];
+    uint8_t previous_mode;
+    uint8_t previous_alive;
+    uint8_t palette_direction;
+    uint8_t angle_speed;
+    uint8_t alive;
+    uint8_t bitless_cycle;
+    uint8_t variant;
+    uint16_t fire;
+} BOSS_MARISA;
+
+typedef struct {
     uint8_t pattern_group;
     uint8_t scythe_mode;
     uint8_t scythe_flag;
@@ -72,15 +138,22 @@ typedef struct {
     uint8_t extra[16];
     MATH16_VECTOR hit_radius;
     bool timed_out;
-    BOSS_RAY rays[33];
+    union {
+        BOSS_RAY rays[33];
+        BOSS_ORB orbs[33];
+        BOSS_BIT bits[33];
+    };
     BOSS_ELLY elly;
     uint8_t kurumi_turn_toggle;
     uint8_t kurumi_unknown;
+    BOSS_REIMU reimu;
+    BOSS_MARISA marisa;
 } BOSS_FIGHT;
 
 typedef struct {
     PATTERN_BANK intro;
     SPRITE_BANK backdrop;
+    SPRITE_BANK alternate_backdrop;
     TRANSITION_MASKS masks;
     STAGE stage;
 } BOSS_ASSETS;
@@ -117,10 +190,13 @@ typedef struct {
 extern const BOSS_STRATEGY g_BossOrange;
 extern const BOSS_STRATEGY g_BossKurumi;
 extern const BOSS_STRATEGY g_BossElly;
+extern const BOSS_STRATEGY g_BossReimu;
+extern const BOSS_STRATEGY g_BossMarisa;
 extern const BOSS *const g_Boss;
 
-// Loads the complete early-stage intro bank, colors-only backdrop and
-// first 2048 mask bytes. Allows trailing mask bytes. Retains the intro
+// Loads the complete Stage 1..4 intro bank, colors-only backdrop and
+// first 2048 mask bytes. Stage 4 owns both opponent backdrops.
+// Allows trailing mask bytes. Retains the intro
 // palette without importing it. Game imports it at the original setup
 // load point, before StartStage's Stage 1 overrides. Leaves out empty on
 // failure.
@@ -138,13 +214,14 @@ void Boss_ResetPool(void);
 // Disables update/foreground dispatch. Clears phase, mode, phase_state,
 // phase_frame, velocity, damage and the small explosion alive flags;
 // sets timed_out. Retains positions, HP, sprite, angle, end_hp, extra
-// bytes, custom slots, big explosion, Elly state and desired bomb renderer.
+// bytes, custom slots, big explosion, case state and desired bomb renderer.
 void Boss_Reset(void);
 
 // Installs stage setup after Reset, borrowing assets until replacement or
 // End. Retains unspecified state. Stage 1 sets palette zero's R/G quietly.
-// Requires a supported stage, matching assets and rank 0..3.
-void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
+// Selects the opposite character on Stage 4. Requires matching assets,
+// rank 0..3 and a valid player character.
+void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank, CHARACTER player);
 
 // Enables update/foreground dispatch after pre-boss dialogue. Returns the
 // normal background identity without changing the desired bomb background.
@@ -156,10 +233,10 @@ BOSS_BACKGROUND Boss_Activate(void);
 // immediately. Errors retain preceding effects and permit only End.
 // Transition alone advances departure time; mirrors its clock into the
 // actor after every step, including blocked and resumed steps. Rejects
-// a nonterminating Orange selection only after a rejected draw revisits
+// a nonterminating mode selection only after a rejected draw revisits
 // the initial random-ring cursor. Retains each draw/mode store and allows
 // a successful candidate on the final wrap.
-// Requires rank 0..3 for these early-stage variants.
+// Requires rank 0..3 for these ordinary-stage variants.
 // Reports defeated only for BONUS and ALL_CLEAR departure events.
 // OR palette_changed into the pending palette-show latch.
 RESULT Boss_Update(
@@ -200,10 +277,19 @@ void Boss_UpdateDefeat(
 void Boss_SetBombingBackground(BOSS_BACKGROUND background);
 void Boss_DrawBackdrop(int16_t left, int16_t top, uint8_t color);
 
+// Runs the shared opponent renderer with current assets and retained mask
+// color. Preserves filler, picture and one-mask paint order on entrance.
+RESULT Boss_DrawOpponentBackground(BOSS_FIGHT *fight, BOSS_TILES *tiles);
+void Boss_FillOpponentBackdrop(uint8_t color);
+
 // Wraps the WORD mask cursor; reports offsets outside the owned bank.
 RESULT Boss_DrawEntrance(int16_t cel);
+
+// Resolves the current binding at use. TRAIL ORs alpha into blue/intensity
+// while retaining red/green. Reports missing patterns or unsupported
+// primitive geometry before that draw, retaining preceding effects.
 RESULT Boss_DrawPattern(
     const PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
-    int16_t top, bool white, bool large);
+    int16_t top, BOSS_PATTERN kind);
 RESULT Boss_DrawExplosions(
     const PATTERN_IMAGE patterns[256], bool *palette_changed);

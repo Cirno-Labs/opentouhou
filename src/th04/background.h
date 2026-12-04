@@ -2,6 +2,7 @@
 
 #include "th04/assets/scripts.h"
 #include "th04/assets/sprites.h"
+#include "th04/session.h"
 
 #include "pc98/zun/math16.h"
 
@@ -25,10 +26,21 @@ extern const BACKGROUND *const g_Background;
 
 // Uploads up to 100 tiles to both physical pages. Borrows stage/map data
 // until End or ReleaseStreams; decoded tiles may be freed after upload.
-// Clears stage state on failure. Begin and End retain the mask color.
+// Selects the stage's draw callback. Clears stage state on failure. Begin
+// and End retain the mask color and carpet animation counters.
 RESULT Background_Begin(
-    const STAGE_SCRIPT *stage, const STAGE_MAP *map, const TILE_IMAGES *tiles);
+    STAGE stage, const STAGE_SCRIPT *script, const STAGE_MAP *map,
+    const TILE_IMAGES *tiles);
 void Background_End(void);
+
+// Clears retained stage-effect state once at fresh MAIN entry, before Begin.
+void Background_ResetStageEffects(void);
+
+// Runs the selected stage effect after Gather and before Bomb drawing.
+// Retains current-page pixels while changing the ring and dirty flags.
+// Reports missing table entries or tiles at use, retaining earlier writes.
+// Requires only End after failure.
+RESULT Background_DrawStage(uint16_t frame);
 
 // Drops stopped stage/map borrows while retaining the ring and tile bank.
 void Background_ReleaseStreams(void);

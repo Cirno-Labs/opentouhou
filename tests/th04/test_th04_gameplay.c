@@ -199,15 +199,15 @@ TEST(failed_begin_releases_only_acquired_processes)
     CHECK_EQ_INT(m_Clock.count2, count);
 }
 
-TEST(unsupported_recorded_stage_fails_before_actor_initialization)
+TEST(unsupported_later_demo_context_fails_before_actor_initialization)
 {
     M_Init();
     m_Session.demo = 1;
-    m_Session.demo_stage = STAGE_FOUR;
+    m_Session.demo_stage = STAGE_FIVE;
     memset(&m_Assets, 0, sizeof(m_Assets));
     CHECK(!Result_Ignore(
         Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
-    CHECK_EQ_INT(m_Session.stage, STAGE_FOUR);
+    CHECK_EQ_INT(m_Session.stage, STAGE_FIVE);
     CHECK_EQ_INT(g_Random->seed, 318);
     M_End();
 }
