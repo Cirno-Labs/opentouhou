@@ -176,12 +176,14 @@ static M_JUMP M_Jump(const uint32_t address, const DOSBOX_REGS *const regs)
     uint8_t code[2];
     m_Dosbox.host->read(address, code, sizeof(code));
     if (code[0] >= 0x70 && code[0] <= 0x7f) {
-        return M_Condition(code[0] & 0x0f, regs->flags) ? M_JUMP_TAKEN
-                                                        : M_JUMP_NOT_TAKEN;
+        return M_Condition(code[0] & 0x0f, regs->flags) //
+            ? M_JUMP_TAKEN
+            : M_JUMP_NOT_TAKEN;
     }
     if (code[0] == 0x0f && code[1] >= 0x80 && code[1] <= 0x8f) {
-        return M_Condition(code[1] & 0x0f, regs->flags) ? M_JUMP_TAKEN
-                                                        : M_JUMP_NOT_TAKEN;
+        return M_Condition(code[1] & 0x0f, regs->flags) //
+            ? M_JUMP_TAKEN
+            : M_JUMP_NOT_TAKEN;
     }
     switch (code[0]) {
     case 0xe9:

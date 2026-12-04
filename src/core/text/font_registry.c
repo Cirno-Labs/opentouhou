@@ -169,8 +169,9 @@ static const uint8_t *M_FindTable(
         if (memcmp(data + record, tag, 4) == 0) {
             const size_t table = Text_ReadBe(data + record + 8, 4);
             *length = Text_ReadBe(data + record + 12, 4);
-            return table <= size && *length <= size - table ? data + table
-                                                            : nullptr;
+            return table <= size && *length <= size - table //
+                ? data + table
+                : nullptr;
         }
     }
     return nullptr;

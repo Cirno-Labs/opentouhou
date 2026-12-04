@@ -43,8 +43,9 @@ static char *M_Format(ARENA *const arena, const char *const fmt, ...)
 // Returns url with a '/' at its end.
 static const char *M_FolderUrl(ARENA *const arena, const char *const url)
 {
-    return Str_EndsWith(url, "/") ? Str_DupWith(Arena_Allocator(arena), url)
-                                  : M_Format(arena, "%s/", url);
+    return Str_EndsWith(url, "/") //
+        ? Str_DupWith(Arena_Allocator(arena), url)
+        : M_Format(arena, "%s/", url);
 }
 
 static bool M_IsSafeName(const char *const name)

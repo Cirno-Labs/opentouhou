@@ -186,10 +186,11 @@ static RESULT M_Render(
                 while (font != nullptr && font->font != op->copy.glyph_font) {
                     font = font->fallback;
                 }
-                result = font != nullptr ? TextRaster_Glyph(
-                                               font, op->copy.glyph_index,
-                                               &glyph, &offset_x, &offset_y)
-                                         : FAIL("Glyph has no loaded font");
+                result = font != nullptr //
+                    ? TextRaster_Glyph(
+                          font, op->copy.glyph_index, &glyph, &offset_x,
+                          &offset_y)
+                    : FAIL("Glyph has no loaded font");
                 if (!IS_OK(result)) {
                     break;
                 }

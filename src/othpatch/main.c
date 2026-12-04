@@ -110,8 +110,9 @@ static int M_RunCommand(APP_CONTEXT *const run, const M_COMMAND *const command)
     }
     if (command->summary) {
         fputs(
-            ok ? "\nAll done. Go yukkuri!\n"
-               : "\nSomething failed, see above.\n",
+            ok //
+                ? "\nAll done. Go yukkuri!\n"
+                : "\nSomething failed, see above.\n",
             run->out);
     }
     if (command->summary && run->first_run) {
@@ -174,9 +175,9 @@ int Main_Run(
         .ansi = output == MAIN_OUTPUT_ANSI,
         .version = version,
     };
-    const M_COMMAND *const command = args.remove != nullptr ? &m_Remove
-        : args.list                                         ? &m_List
-                                                            : &m_Run;
+    const M_COMMAND *const command = args.remove != nullptr //
+        ? &m_Remove
+        : args.list ? &m_List : &m_Run;
     int code = 1;
     const RESULT started = command->network ? Fetch_Init() : OK;
     if (IS_OK(started)) {

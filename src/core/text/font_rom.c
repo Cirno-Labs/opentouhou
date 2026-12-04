@@ -510,16 +510,14 @@ bool FontRom_Glyph(
         || (code_point >= 0xD800 && code_point <= 0xDFFF)) {
         return false;
     }
+    const bool two_bytes = code_point < 0x800;
     const char utf8[] = {
-        (char)(code_point < 0x800 ? 0xC0 | code_point >> 6
-                                  : 0xE0 | code_point >> 12),
-        (char)(code_point < 0x800 ? 0x80 | (code_point & 0x3F)
-                                  : 0x80 | (code_point >> 6 & 0x3F)),
+        (char)(two_bytes ? 0xC0 | code_point >> 6 : 0xE0 | code_point >> 12),
+        (char)(0x80 | ((two_bytes ? code_point : code_point >> 6) & 0x3F)),
         (char)(0x80 | (code_point & 0x3F)),
     };
     char *bytes;
-    if (!Result_Ignore(
-            Cp932_Encode(utf8, code_point < 0x800 ? 2 : 3, &bytes))) {
+    if (!Result_Ignore(Cp932_Encode(utf8, two_bytes ? 2 : 3, &bytes))) {
         return false;
     }
     const size_t size = strlen(bytes);

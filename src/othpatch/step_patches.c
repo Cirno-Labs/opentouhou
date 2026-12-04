@@ -658,8 +658,9 @@ static bool M_Run(APP_CONTEXT *const run)
         return false;
     }
     if (code != nullptr && StepPatches_IsOriginal(code)) {
-        return language.kind == M_KIND_UPDATE ? M_UpdateOriginal(&language)
-                                              : M_SetOriginal(&language, false);
+        return language.kind == M_KIND_UPDATE //
+            ? M_UpdateOriginal(&language)
+            : M_SetOriginal(&language, false);
     }
     if (code != nullptr) {
         return M_Install(&language, code, false);

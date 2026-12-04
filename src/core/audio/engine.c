@@ -563,8 +563,9 @@ static float M_Gain(const AUDIO_PLAY_OPTIONS *const options, const int channel)
     if (m_Muted || group->muted) {
         return 0.0f;
     }
-    const float balance = channel == 0 ? MIN(1.0f, 1.0f - options->pan)
-                                       : MIN(1.0f, 1.0f + options->pan);
+    const float balance = channel == 0 //
+        ? MIN(1.0f, 1.0f - options->pan)
+        : MIN(1.0f, 1.0f + options->pan);
     return m_Volume * group->volume * options->volume * balance;
 }
 

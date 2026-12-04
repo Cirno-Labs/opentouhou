@@ -135,9 +135,9 @@ RESULT Folders_Find(
     *out = (FOLDERS) {};
     out->program_dir = M_ProgramDirOf(input);
     const char *const appimage = M_AppImageOf(input);
-    const char *const program = appimage != nullptr ? appimage
-        : input->program != nullptr                 ? input->program
-                                                    : game_id;
+    const char *const program = appimage != nullptr //
+        ? appimage
+        : input->program != nullptr ? input->program : game_id;
     out->program_name = Str_Dup(M_FileName(program));
     if (input->data_dir != nullptr) {
         out->data_dir = Str_Dup(input->data_dir);
