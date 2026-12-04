@@ -32,7 +32,10 @@ shell_null_files = files(
   'data.c',
   'null/files.c',
 )
-shell_null_devices = files('null/devices.c')
+shell_null_devices = files(
+  'null/devices.c',
+  'game/request_queue.c',
+)
 
 # The built-in files of the games below builtin. Each game lists the ones
 # that it carries, and the build packs them into a zip that is linked into

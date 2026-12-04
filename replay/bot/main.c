@@ -1102,8 +1102,7 @@ static RESULT M_Run(const RECORDER_GAME *const game, const M_ARGS *const args)
 static RESULT M_Main(const RECORDER_GAME *const game, const M_ARGS *const args)
 {
     MUST(M_SetStarts(game, args));
-    NullShell_SetInputSize(
-        game->input_schema->size * (size_t)game->input_schema->players);
+    NullShell_SetInputSchema(game->input_schema);
     RESULT result = NullShell_OpenFiles(args->data, nullptr);
     if (IS_OK(result)) {
         result = M_Run(game, args);

@@ -88,7 +88,7 @@ static RESULT M_MapButtons(M_NATIVE *const native)
     }
     native->input_size = schema->size * (size_t)schema->players;
     native->input = Arena_AllocZ(&native->arena, native->input_size);
-    NullShell_SetInputSize(native->input_size);
+    NullShell_SetInputSchema(schema);
     return OK;
 }
 
@@ -200,6 +200,7 @@ static RESULT M_Frame(M_NATIVE *const native)
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
     }
     const bool running = native->port->game->tick(native->input);
+    NullShell_EndTick();
     if (draw) {
         Gfx_EndTick();
     }
