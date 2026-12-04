@@ -28,6 +28,23 @@ test(
   suite: 'unit',
 )
 
+test(
+  'shell/null/devices',
+  executable(
+    'test_null_devices',
+    'test_null_devices.c',
+    '../input_backend_fake.c',
+    shell_null_devices,
+    implicit_include_directories: false,
+    link_with: [
+      core_input_lib, core_config_lib, core_ini_lib, core_io_lib,
+      core_base_lib,
+    ],
+    dependencies: [sdl3],
+  ),
+  suite: 'unit',
+)
+
 # The tests include shell's private headers, so they compile against the
 # sources directly instead of the library.
 test(
