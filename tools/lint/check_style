@@ -35,6 +35,7 @@ CHECKS = [
     ("check_infinite_loop", r"\.[ch]$", VENDOR),
     ("check_void_cast", r"\.[ch]$", VENDOR),
     ("check_ternary_wrap", r"\.[ch]$", None),
+    ("check_game_names", r"^src/th\d\d/.*\.[ch]$", None),
     ("check_module_exports", r"^src/th02/.*\.c$", None),
     ("check_fakes", r"^tests/th02/fakes/.*\.c$", None),
     ("check_test_includes", r"^(src|tests)/th0[23]/.*\.[ch]$", None),

@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Fail when a name inside a game repeats the game.
+
+Takes the paths of C files. In src/thNN, an identifier of the code (not a
+comment or a string) holds no ThNN or THNN as a word part: g_Settings,
+not g_Th02Settings. A name that a shared layer declares, such as pc98's
+PF_TH01, belongs to that layer and passes.
+"""
+
+import re
+import sys
+from functools import cache
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[2]
+SHARED = ("core", "shell", "stg", "pc98")
+GAME_RE = re.compile(r"^src/th(\d\d)/")
+WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
+# Comments, strings and character literals, which hold no names.
+TEXT_RE = re.compile(
+    r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S
+)
+
+
+def code(text: str) -> str:
+    """Return text with its comments and literals blanked, lines kept."""
+    return TEXT_RE.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), text)
+
+
+@cache
+def shared_names() -> frozenset[str]:
+    """Return every word of the shared layers' headers."""
+    words: set[str] = set()
+    for layer in SHARED:
+        for path in (ROOT / "src" / layer).rglob("*.h"):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            words.update(WORD_RE.findall(code(text)))
+    return frozenset(words)
+
+
+def errors(game: str, text: str) -> list[tuple[int, str]]:
+    """Return the line index and name of each identifier that repeats game."""
+    part = re.compile(rf"(?:^|_|(?<=[a-z]))(?:Th|TH){game}(?!\d)")
+    found = []
+    for index, line in enumerate(code(text).split("\n")):
+        for name in WORD_RE.findall(line):
+            if part.search(name) and name not in shared_names():
+                found.append((index, name))
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    failed = False
+    for name in sys.argv[1:] if argv is None else argv:
+        match = GAME_RE.match(PurePosixPath(name).as_posix())
+        if not match:
+            continue
+        text = Path(name).read_text(encoding="utf-8")
+        for index, identifier in errors(match.group(1), text):
+            print(
+                f"{name}:{index + 1}: drop the game from {identifier}: names"
+                " inside a game do not repeat it (g_Settings, not g_Th02Settings)"
+            )
+            failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
