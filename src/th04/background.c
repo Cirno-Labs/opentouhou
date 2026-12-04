@@ -213,8 +213,8 @@ static RESULT M_ClipYuukaShape(YUUKA_SHAPE *const shape)
         } else if (p->y >= 6144) {
             p->y = Math16_Wrap(p->y - 6272);
         }
-    } else {
-        return FAIL("Yuuka background clip is not initialized");
+    } else if (m_Yuuka6.clip != YUUKA_CLIP_NONE) {
+        return FAIL("Unowned Yuuka background clip");
     }
     return OK;
 }
@@ -388,11 +388,22 @@ static RESULT M_DrawYuukaParticles(
         const PATTERN_IMAGE *const image = &patterns[pattern];
         FAIL_IF(
             image->bank == nullptr || image->bank->bytes == nullptr
-                || image->image >= image->bank->count
-                || image->bank->width != 16 || image->bank->height != 16,
+                || image->image >= image->bank->count || image->bank->width == 0
+                || image->bank->width % 8 != 0 || image->bank->height == 0,
             "Invalid Yuuka particle pattern %u", pattern);
+        const size_t packet_size =
+            (size_t)image->bank->width / 8 * image->bank->height * 5;
+        FAIL_IF(packet_size < 32, "Yuuka particle packet is too short");
+        uint8_t bytes[160] = {};
+        memcpy(bytes, image->bank->bytes + image->image * packet_size, 32);
+        const PATTERN_BANK mono = {
+            .width = 16,
+            .height = 16,
+            .count = 1,
+            .bytes = bytes,
+        };
         Draw_PackedPatternMask(
-            image->bank, image->image,
+            &mono, 0,
             Math16_Wrap(Math16_ToPixel(m_Yuuka6.shapes[i].position.x) + 24),
             Math16_Wrap(Math16_ToPixel(m_Yuuka6.shapes[i].position.y) + 8), 0,
             color, false);

@@ -505,7 +505,8 @@ TEST(yuuka_background_reports_mask_and_angle_errors_after_the_draw_prefix)
         .background_state = 4,
         .background_fade = 253,
     };
-    tail.shapes[0].position = (MATH16_VECTOR) { 3200, 3072 };
+    tail.shapes[0].position =
+        (MATH16_VECTOR) { Math16_Wrap(3200 - 32768), 3072 };
     Background_SetShotTail(&tail);
     CHECK(!Result_Ignore(
         Background_DrawYuuka6(6, 0, nullptr, nullptr, &changed)));
@@ -516,24 +517,39 @@ TEST(yuuka_background_reports_mask_and_angle_errors_after_the_draw_prefix)
     M_End();
 }
 
-TEST(yuuka_background_rejects_missing_clip_and_pattern_after_motion)
+TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
 {
     M_Begin();
+    Random_Reset();
+    Random_Fill();
     Palette_Init();
-    SHOT_TAIL_VALUES tail = {
-        .background_state = 17,
-        .background_fade = 1,
-    };
-    tail.shapes[0].speed = 16;
-    Background_SetShotTail(&tail);
     bool changed = false;
-    CHECK(!Result_Ignore(
-        Background_DrawYuuka6(255, 0, nullptr, nullptr, &changed)));
+    CHECK(
+        Result_Ignore(Background_DrawYuuka6(0, 2, nullptr, nullptr, &changed)));
+    SHOT_TAIL_VALUES tail;
+    Background_GetShotTail(&tail);
+    tail.background_state = 4;
+    tail.background_fade = 1;
+    tail.shapes[0].position = (MATH16_VECTOR) { 6400, 6400 };
+    tail.shapes[0].angle = 0;
+    tail.shapes[0].speed = 32;
+    Background_SetShotTail(&tail);
+    const uint8_t bytes[960] = {};
+    const PATTERN_BANK bank = {
+        .width = 32,
+        .height = 48,
+        .count = 1,
+        .bytes = bytes,
+    };
+    PATTERN_IMAGE patterns[256] = {};
+    patterns[120].bank = &bank;
+    CHECK(Result_Ignore(
+        Background_DrawYuuka6(4, 0, nullptr, patterns, &changed)));
     CHECK(changed);
     Background_GetShotTail(&tail);
     CHECK_EQ_INT(tail.background_fade, 2);
-    CHECK_EQ_INT(tail.shapes[0].position.x, 16);
-    CHECK_EQ_INT(tail.shapes[1].position.x, 0);
+    CHECK_EQ_INT(tail.shapes[0].position.x, 6432);
+    CHECK_EQ_INT(tail.shapes[0].position.y, 6400);
     M_End();
 
     M_Begin();
@@ -554,5 +570,33 @@ TEST(yuuka_background_rejects_missing_clip_and_pattern_after_motion)
     CHECK_EQ_INT(tail.background_fade, 1);
     CHECK_EQ_INT(tail.shapes[0].position.x, 16);
     CHECK_EQ_INT(g_Random->cursor, 112);
+    M_End();
+}
+
+TEST(yuuka_background_without_initialization_uses_first_32_hero_packet_bytes)
+{
+    M_Begin();
+    Palette_Init();
+    uint8_t bytes[2 * 960] = {};
+    memset(bytes + 960, 255, 32);
+    const PATTERN_BANK bank = {
+        .width = 32,
+        .height = 48,
+        .count = 2,
+        .bytes = bytes,
+    };
+    PATTERN_IMAGE patterns[256] = {};
+    patterns[0] = (PATTERN_IMAGE) { &bank, 1 };
+    bool changed = false;
+    CHECK(Result_Ignore(
+        Background_DrawYuuka6(2, 0, nullptr, patterns, &changed)));
+    CHECK(changed);
+    CHECK_EQ_INT(M_Pixel(24, 8), 8);
+    CHECK_EQ_INT(M_Pixel(39, 8), 8);
+    CHECK_EQ_INT(M_Pixel(40, 8), 0);
+    SHOT_TAIL_VALUES tail;
+    Background_GetShotTail(&tail);
+    CHECK_EQ_INT(tail.background_fade, 1);
+    CHECK_EQ_INT(tail.shapes[0].position.x, 0);
     M_End();
 }

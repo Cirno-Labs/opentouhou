@@ -14,6 +14,7 @@ typedef enum {
     BOSS_BACKGROUND_ELLY,
     BOSS_BACKGROUND_OPPONENT,
     BOSS_BACKGROUND_YUUKA5,
+    BOSS_BACKGROUND_YUUKA6,
 } BOSS_BACKGROUND;
 
 typedef enum {
@@ -24,6 +25,7 @@ typedef enum {
     BOSS_PATTERN_WHITE_ROLL,
     BOSS_PATTERN_TRAIL,
     BOSS_PATTERN_ZOOM,
+    BOSS_PATTERN_RED,
 } BOSS_PATTERN;
 
 typedef enum {
@@ -93,6 +95,21 @@ typedef struct {
     int8_t angle_speed;
 } BOSS_BIT;
 
+typedef struct {
+    uint8_t flag;
+    uint8_t angle;
+    MATH16_VECTOR center;
+    uint8_t unused_position[4];
+    MATH16_VECTOR velocity;
+    uint16_t age;
+    int16_t filled_radius;
+    int16_t ring_distance;
+    int16_t hp;
+    int16_t damage;
+    uint8_t speed;
+    uint8_t padding;
+} BOSS_CROSS;
+
 typedef enum {
     BOSS_BIT_FIRE_NONE,
     BOSS_BIT_FIRE_SPREAD = 0x3494,
@@ -144,6 +161,19 @@ typedef struct {
 } BOSS_YUUKA5;
 
 typedef struct {
+    uint8_t sprite_flag;
+    uint8_t fly_path;
+    int16_t animation_frame;
+    uint8_t aux_flag;
+    MATH16_VECTOR mirror;
+    uint8_t mirror_state;
+    uint8_t mirror_damage;
+    uint8_t previous_pattern;
+    uint8_t body_flash;
+    uint8_t mirror_flash;
+} BOSS_YUUKA6;
+
+typedef struct {
     BOSS_STATE state;
     uint8_t extra[16];
     MATH16_VECTOR hit_radius;
@@ -152,6 +182,7 @@ typedef struct {
         BOSS_RAY rays[33];
         BOSS_ORB orbs[33];
         BOSS_BIT bits[33];
+        BOSS_CROSS crosses[33];
     };
     BOSS_ELLY elly;
     uint8_t kurumi_turn_toggle;
@@ -159,6 +190,7 @@ typedef struct {
     BOSS_REIMU reimu;
     BOSS_MARISA marisa;
     BOSS_YUUKA5 yuuka5;
+    BOSS_YUUKA6 yuuka6;
 } BOSS_FIGHT;
 
 typedef struct {
@@ -191,7 +223,7 @@ typedef struct {
     RESULT (*update)(
         BOSS_FIGHT *fight, const BOSS_INPUT *input, MATH16_VECTOR *homing,
         bool *player_hit, uint8_t *slowdown, BOSS_UPDATE *out);
-    // Yuuka 5 uses the owner's backdrop renderer and leaves this null.
+    // Both Yuuka cases use the owner's backdrop renderer and leave this null.
     RESULT (*draw_background)(BOSS_FIGHT *fight, BOSS_TILES *tiles);
     RESULT (*draw_foreground)(
         BOSS_FIGHT *fight, const PATTERN_IMAGE patterns[256], uint16_t frame,
@@ -205,10 +237,11 @@ extern const BOSS_STRATEGY g_BossElly;
 extern const BOSS_STRATEGY g_BossReimu;
 extern const BOSS_STRATEGY g_BossMarisa;
 extern const BOSS_STRATEGY g_BossYuuka5;
+extern const BOSS_STRATEGY g_BossYuuka6;
 extern const BOSS *const g_Boss;
 
-// Loads the Stage 1..5 colors-only backdrop and
-// first 2048 mask bytes. Stages 1..4 also load an intro bank.
+// Loads the Stage 1..6 first 2048 mask bytes. Stages 1..5 also load a
+// colors-only backdrop, and Stages 1..4 also load an intro bank.
 // Stage 4 owns both opponent backdrops.
 // Allows trailing mask bytes. Retains the intro
 // palette without importing it. Game imports it at the original setup
@@ -234,7 +267,8 @@ void Boss_Reset(void);
 // Installs stage setup after Reset, borrowing assets until replacement or
 // End. Retains unspecified state. Stage 1 sets palette zero's R/G quietly.
 // Selects the opposite character on Stage 4. Requires matching assets,
-// rank 0..3 and a valid player character.
+// rank 0..3 and a valid player character. Stage 6 accepts empty image banks
+// and clears the previous backdrop borrow while retaining its fill callback.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank, CHARACTER player);
 
 // Enables update/foreground dispatch after pre-boss dialogue. Returns the
@@ -268,7 +302,9 @@ void Boss_ResumeDeparture(void);
 // and backdrop-fill dispatch. NONE completes drawing here. INVALIDATE
 // requests Game's full tiles_render actor-invalidation chain; ALL requests
 // the complete tile restore. Elly's own invalidation precedes that request.
-RESULT Boss_DrawBackground(BOSS_BACKGROUND background, BOSS_TILES *tiles);
+RESULT Boss_DrawBackground(
+    BOSS_BACKGROUND background, const PATTERN_IMAGE patterns[256],
+    BOSS_TILES *tiles, bool *palette_changed);
 
 // Borrows current pattern bindings. Advances explosions and palette tone
 // at the original late draw point. ORs actual changes into palette_changed.

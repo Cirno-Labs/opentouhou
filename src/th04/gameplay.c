@@ -456,7 +456,8 @@ static void M_Invalidate(void)
 static RESULT M_DrawBackground(const BOSS_BACKGROUND background)
 {
     BOSS_TILES tiles;
-    MUST(Boss_DrawBackground(background, &tiles));
+    MUST(Boss_DrawBackground(
+        background, m_Gameplay.patterns, &tiles, &m_Gameplay.palette_changed));
     if (tiles == BOSS_TILES_INVALIDATE) {
         M_Invalidate();
     } else if (tiles == BOSS_TILES_ALL) {
