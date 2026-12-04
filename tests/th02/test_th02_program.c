@@ -75,8 +75,7 @@ static PROGRAM_VIEW M_View(void)
     return view;
 }
 
-static const char m_StartEnding[] =
-    "Opening_Update on_start Saves_GetClears Ending_Begin";
+static const char m_StartEnding[] = "Opening_Update on_start Ending_Begin";
 
 TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
 {
@@ -287,7 +286,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         if (extra != 0) {
             CHECK_EQ_STR(
                 trace,
-                "Bonus_Update Scores_GetMainScore Saves_GetClears Ending_Begin "
+                "Bonus_Update Scores_GetMainScore Ending_Begin "
                 "Saves_SaveScores");
             CHECK_EQ_INT(M_View().scene, SCENE_ENDING);
             CHECK_EQ_INT(M_View().stage, 127);

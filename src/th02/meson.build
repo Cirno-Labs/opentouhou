@@ -12,7 +12,6 @@ th02_lib = static_library(
   'bosses/sigma.c',
   'bosses/stones.c',
   'dialogue.c',
-  'screens/ending.c',
   'wait.c',
   'assets/stages.c',
   'stage.c',
