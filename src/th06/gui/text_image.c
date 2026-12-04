@@ -70,16 +70,15 @@ static const ANM_INSTR m_BossNameScript[] = {
 // Reproduces base_tsa's text image setup: the pre-drawn images of text
 // rows, their texture slots, their row sizes and their scripts. For each
 // sprite, a later image takes precedence over an earlier one.
+// clang-format off
 static const M_IMAGE m_Images[] = {
     { "ti_sttitle.png", M_STAGE_TITLE, 47, 384, 16, nullptr, 0 },
     { "ti_stlogo.png", M_STAGE_TITLE, 47, 384, 48, nullptr, 0 },
-    { "ti_bgm.png", M_SONG_TITLE, 48, 384, 32, m_SongScript,
-      ARRAY_SIZE(m_SongScript) },
-    { "ti_bosstitle.png", M_BOSS_TITLE, 49, 384, 64, m_BossTitleScript,
-      ARRAY_SIZE(m_BossTitleScript) },
-    { "ti_bossname.png", M_BOSS_NAME, 50, 384, 64, m_BossNameScript,
-      ARRAY_SIZE(m_BossNameScript) },
+    { "ti_bgm.png", M_SONG_TITLE, 48, 384, 32, m_SongScript, ARRAY_SIZE(m_SongScript) },
+    { "ti_bosstitle.png", M_BOSS_TITLE, 49, 384, 64, m_BossTitleScript, ARRAY_SIZE(m_BossTitleScript) },
+    { "ti_bossname.png", M_BOSS_NAME, 50, 384, 64, m_BossNameScript, ARRAY_SIZE(m_BossNameScript) },
 };
+// clang-format on
 
 static M_SLOT m_Slots[] = {
     { .sprite = M_STAGE_TITLE },
