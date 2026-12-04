@@ -129,6 +129,7 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_PLAY, SCENE_MENU, SCENE_DISCARD_REPLAY },
     { SCENE_PLAY, SCENE_NONE, SCENE_DISCARD_REPLAY },
     { SCENE_PLAY, SCENE_PAUSE, SCENE_PUSH },
+    { SCENE_PAUSE, SCENE_MENU, SCENE_PUSH },
     { SCENE_AGAIN, SCENE_PLAY, SCENE_KEEP_REPLAY },
 };
 
@@ -291,6 +292,22 @@ TEST(a_push_begins_at_once_where_a_transition_allows_it)
     CHECK_EQ_STR(m_Log, "+U-U");
     CHECK_EQ_INT(m_Next, SCENE_NONE);
     CHECK_EQ_INT(Scene_Get(), SCENE_PLAY);
+    Chain_Shutdown();
+}
+
+TEST(a_push_over_a_pushed_scene_pops_back_to_it)
+{
+    M_Setup(false);
+    M_Play();
+    Scene_Push(SCENE_PAUSE);
+    Scene_Push(SCENE_MENU);
+    CHECK_EQ_STR(m_Log, "+U+M");
+    CHECK_EQ_INT(m_From, SCENE_PAUSE);
+    Scene_Pop();
+    CHECK_EQ_STR(m_Log, "+U+M-M");
+    m_Updates = 0;
+    Chain_RunCalc();
+    CHECK_EQ_INT(m_Updates, 2);
     Chain_Shutdown();
 }
 
