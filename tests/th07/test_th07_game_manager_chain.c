@@ -257,7 +257,7 @@ static void M_Setup(void)
     Session_SetCharacter(1);
     Session_SetShotType(1);
     strcpy(g_GameManager.mode.replay_path, "replay/test.rpy");
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     g_GameManager.mode.retry = false;
     m_EventCount = 0;
     m_Events[0] = '\0';
@@ -491,7 +491,7 @@ TEST(slow_mode_and_replays_count_no_play)
 TEST(a_next_stage_keeps_the_game)
 {
     M_Setup();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Session_SetStage(2);
     SESSION session = *g_Session;
     session.score.value = 4321;
@@ -519,7 +519,7 @@ TEST(a_next_stage_keeps_the_game)
 TEST(stage_6_stops_the_music)
 {
     M_Setup();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Session_SetStage(5);
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PSBELFGWmA");
@@ -528,7 +528,7 @@ TEST(stage_6_stops_the_music)
 TEST(a_stage_records_the_stages_cleared)
 {
     M_Setup();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Session_SetStage(3);
     SESSION session = *g_Session;
     session.stats.continues_used = 1;
@@ -683,7 +683,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
 TEST(stage_6_pauses_without_the_music_early)
 {
     M_Setup();
-    g_GameManager.mode.next_stage = true;
+    Session_SetStageCleared(true);
     Session_SetStage(5);
     M_Start();
     fake_GuiState.frames = 299;

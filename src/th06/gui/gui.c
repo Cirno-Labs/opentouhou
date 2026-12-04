@@ -5,7 +5,6 @@
 #include "th06/buttons.h"
 #include "th06/effect.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
@@ -420,7 +419,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static bool M_KeepsInterface(void)
 {
-    return g_GameManager.mode.next_stage;
+    return g_Session->run.stage_cleared;
 }
 
 static RESULT M_LoadInterface(void)

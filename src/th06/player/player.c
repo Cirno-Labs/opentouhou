@@ -503,7 +503,7 @@ static RESULT M_Added(void *const arg)
     PLAYER *const player = &g_Player;
     const uint8_t character = g_Session->run.character;
     if (character < ARRAY_SIZE(paths)) {
-        if (!g_GameManager.mode.next_stage) {
+        if (!g_Session->run.stage_cleared) {
             MUST(Anm_Load(M_ANM_SLOT, paths[character], M_FIRST_SPRITE));
         }
         Anm_StartScript(&player->vm, M_SCRIPT_STILL);
@@ -541,7 +541,7 @@ static RESULT M_Added(void *const arg)
 
 static void M_Deleted(void *const arg)
 {
-    if (!g_GameManager.mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         Anm_Free(M_ANM_SLOT);
     }
 }

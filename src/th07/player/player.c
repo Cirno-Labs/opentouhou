@@ -88,7 +88,7 @@ static PLAYER_ELEMS m_Elems;
 
 static bool M_KeepsSprites(void)
 {
-    return g_GameManager.mode.next_stage;
+    return g_Session->run.stage_cleared;
 }
 
 static bool M_IsSakuyaB(void)

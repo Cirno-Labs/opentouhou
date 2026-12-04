@@ -2,7 +2,6 @@
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
@@ -91,7 +90,7 @@ static void M_SetVelocity(VEC3 *const v, const float angle, const float speed)
 
 static bool M_KeepsSprites(void)
 {
-    return g_GameManager.mode.next_stage;
+    return g_Session->run.stage_cleared;
 }
 
 static bool M_IsRunning(const ANM_VM *const vm)

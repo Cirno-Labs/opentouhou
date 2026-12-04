@@ -134,7 +134,7 @@ static void M_Setup(
     Session_Reset();
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);
-    g_GameManager.mode.next_stage = false;
+    Session_SetStageCleared(false);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Sound_Reset();

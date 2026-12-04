@@ -78,6 +78,7 @@ typedef struct {
         bool in_practice;
         bool in_replay;
         bool in_demo;
+        bool stage_cleared; // play reaches the stage by clearing the one before
         bool game_cleared;
     } run;
 
@@ -114,10 +115,10 @@ void Session_NewGame(void);
 // bombs used and spell cards captured.
 void Session_ResetRank(void);
 
-// Starts the next stage: with next_stage, shows the whole score;
-// zeroes the sub rank, the stage's point items and graze; advances the
-// stage. In practice, gives the stage's start power.
-void Session_StartStage(bool next_stage);
+// Starts the next stage: when the one before was cleared, shows the
+// whole score; zeroes the sub rank, the stage's point items and graze;
+// advances the stage. In practice, gives the stage's start power.
+void Session_StartStage(void);
 
 // Moves the next extend past the shown score and resets the rank bounds,
 // as a replay stage starts.
@@ -184,4 +185,8 @@ void Session_SetRngSeed(uint16_t seed);
 void Session_SetPractice(bool in_practice);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+
+// Records whether play reaches the stage that ends or begins by clearing
+// the one before.
+void Session_SetStageCleared(bool cleared);
 void Session_MarkCleared(void);

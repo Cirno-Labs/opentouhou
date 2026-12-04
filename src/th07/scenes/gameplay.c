@@ -8,7 +8,7 @@
 static RESULT M_Begin(const SCENE from)
 {
     if (from != SCENE_GAMEPLAY) {
-        g_GameManager.mode.next_stage = false;
+        Session_SetStageCleared(false);
         g_GameManager.mode.retry = false;
     }
     Pause_Reset();
@@ -21,7 +21,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_End(const SCENE to)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->mode.next_stage = to == SCENE_NEXT_STAGE;
+    Session_SetStageCleared(to == SCENE_NEXT_STAGE);
     gm->mode.retry = to == SCENE_RETRY;
     if (to == SCENE_ENDING) {
         gm->records.play_stats.counts[g_Session->run.difficulty].clears++;

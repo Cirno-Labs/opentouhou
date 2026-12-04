@@ -19,7 +19,6 @@ typedef struct {
         uint8_t paused; // 0, 1 while the pause menu opens, 2 while it is open
         bool in_continue_menu;
         bool playing; // neither menu is open
-        bool next_stage; // a stage ends or begins as the next of the game
         bool retry; // a stage ends or begins as a retry of the game
         int32_t demo_frames;
         uint8_t demo_index; // the demo replay played last, from 0 to 2
@@ -82,9 +81,9 @@ bool GameManager_IsAnyPhantasmUnlocked(void);
 
 // Adds the update element (priority 2) and draw element (priority 2).
 // Adding resets the game speed to 1, advances the stage number and
-// starts the stage. Outside mode.next_stage, also initializes a new
-// game, with the random numbers that the original's checksum setup
-// draws. Returns failure when setup fails.
+// starts the stage. Unless the stage before was cleared, also
+// initializes a new game, with the random numbers that the original's
+// checksum setup draws. Returns failure when setup fails.
 RESULT GameManager_Register(void);
 
 // Removes both elements and the gameplay modules, releases the enemy

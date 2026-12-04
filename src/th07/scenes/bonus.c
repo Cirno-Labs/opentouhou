@@ -1,7 +1,6 @@
 #include "th07/scenes/bonus.h"
 
 #include "th07/ascii.h"
-#include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/strings.h"
@@ -96,9 +95,8 @@ static void M_AddBonus(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     m_Bonus.added = false;
-    if (!gm->mode.next_stage) {
+    if (!g_Session->run.stage_cleared) {
         m_Bonus.total = 0;
     }
     m_Bonus.point_items = g_Session->player.point_items;
