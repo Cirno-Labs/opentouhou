@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th02/assets/fonts.h"
+#include "th02/menu.h"
 #include "th02/screens/main_menu.h"
-#include "th02/screens/menu.h"
 #include "th02/screens/music_room.h"
 #include "th02/screens/options.h"
 #include "th02/screens/scores.h"
