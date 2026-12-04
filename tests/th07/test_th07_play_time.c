@@ -2,11 +2,13 @@
 #include "tests/test.h"
 #include "th07/game_manager.h"
 #include "th07/play_time.h"
+#include "th07/session.h"
 
 static void M_Setup(void)
 {
     FakeShell_Reset();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
 }
 
 TEST(add_run_accumulates_into_the_run_time)

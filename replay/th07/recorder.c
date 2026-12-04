@@ -8,6 +8,7 @@
 #include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/scenes/title.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 
 #include "core/base/memory.h"
@@ -108,6 +109,7 @@ static RESULT M_Start(void)
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     m_Started = true;
     MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
@@ -115,14 +117,13 @@ static RESULT M_Start(void)
     FAIL_IF(warmup == CHAIN_RUN_QUIT, "the game quit while booting");
     FAIL_IF(Scene_Get() != SCENE_TITLE, "the game did not reach the title");
     // Sets practice up as the title's practice menu does.
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->run.character = (uint8_t)m_Starts[M_START_CHARACTER];
-    gm->run.shot_type = (uint8_t)m_Starts[M_START_SHOT];
-    gm->run.difficulty = m_Starts[M_START_DIFFICULTY];
-    gm->run.stage = m_Starts[M_START_STAGE];
-    gm->mode.in_practice = true;
+    Session_SetCharacter((uint8_t)m_Starts[M_START_CHARACTER]);
+    Session_SetShotType((uint8_t)m_Starts[M_START_SHOT]);
+    Session_SetDifficulty(m_Starts[M_START_DIFFICULTY]);
+    Session_SetStage(m_Starts[M_START_STAGE]);
+    Session_SetPractice(true);
     Scene_Request(SCENE_GAMEPLAY);
-    m_Lives = (int32_t)g_GameManager.player.lives;
+    m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
     return OK;
 }
@@ -136,7 +137,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 static bool M_Tick(const void *const input)
 {
     const bool running = Game_Tick(input);
-    const int32_t lives = (int32_t)g_GameManager.player.lives;
+    const int32_t lives = (int32_t)g_Session->player.lives;
     m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
     m_Lives = lives;
     return running;
@@ -154,8 +155,8 @@ static RECORDER_SCORE M_Score(void)
 {
     return (RECORDER_SCORE) {
         .values = {
-            g_GameManager.mode.game_cleared ? 1 : 0,
-            g_GameManager.score.value,
+            g_Session->run.game_cleared ? 1 : 0,
+            g_Session->score.value,
         },
         .count = 2,
     };

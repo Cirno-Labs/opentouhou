@@ -5,6 +5,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/screen_effect.h"
+#include "th07/session.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -19,7 +20,8 @@ static void M_Setup(void)
     Chain_Shutdown();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
-    g_GameManager.run.stage_frames = 100;
+    Session_Reset();
+    g_GameManager.stage_frames = 100;
     GameTime_Resume();
     Random_SetSeed(1234);
     GfxRecorder_Start();
@@ -278,7 +280,7 @@ TEST(a_shake_ends_and_leaves_its_last_offset)
 TEST(a_shake_ends_at_once_early_in_a_stage)
 {
     M_Setup();
-    g_GameManager.run.stage_frames = 1;
+    g_GameManager.stage_frames = 1;
     const RANDOM before = *g_Random;
     ScreenEffect_Shake(30, 8, 0);
     Chain_RunCalc();

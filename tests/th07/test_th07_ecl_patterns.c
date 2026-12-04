@@ -7,9 +7,9 @@
 #include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -380,7 +380,7 @@ TEST(spin_bullets_curves_each_unturned_bullet_by_its_color)
 TEST(spin_bullets_on_lunatic_curves_longer)
 {
     M_SetUp("spin_lunatic");
-    g_GameManager.run.difficulty = 3;
+    Session_SetDifficulty(3);
     const BULLET *const bullet = M_AddBullet(0, 8, (VEC3) {}, 2.0f);
     RANDOM expected = *g_Random;
     M_Run(ECL_FUNC_SPIN_BULLETS, 0);
@@ -526,7 +526,7 @@ TEST(copy_boss_circle_takes_the_circle_of_boss_0)
 static void M_CheckFansBack(
     const int16_t color, const uint16_t first_flags, const uint16_t flags)
 {
-    const int32_t first = g_GameManager.run.difficulty < 3 ? 4 : 2;
+    const int32_t first = g_Session->run.difficulty < 3 ? 4 : 2;
     CHECK_EQ_INT(M_FiredCount(), first + 3);
     for (int32_t i = 0; i < first + 3; i++) {
         const BULLET *const fired = M_Fired(i);
@@ -565,7 +565,7 @@ TEST(fans_back_from_bullets_drop_their_command_flag_but_on_lunatic)
     M_Run(ECL_FUNC_FANS_BACK_FROM_BULLETS, 1);
     M_CheckFansBack(2, BULLET_FLAG_SPAWN_1, 0);
     M_FreeBullets();
-    g_GameManager.run.difficulty = 3;
+    Session_SetDifficulty(3);
     M_AddBullet(0, 15, (VEC3) { 100.0f, 100.0f, 0.0f }, 2.0f);
     M_Run(ECL_FUNC_FANS_BACK_FROM_BULLETS, 1);
     M_CheckFansBack(
@@ -673,7 +673,7 @@ TEST(deflect_off_lasers_sends_bullets_along_its_normal)
 TEST(deflect_off_lasers_on_hard_marks_the_laser)
 {
     M_SetUp("deflect_hard");
-    g_GameManager.run.difficulty = 2;
+    Session_SetDifficulty(2);
     for (int32_t i = 0; i < 4; i++) {
         M_AddLaser((VEC3) { 100.0f, 100.0f, 0.0f }, 0.0f, 20.0f);
     }
@@ -780,7 +780,7 @@ TEST(burst_tall_bullets_bursts_those_near_the_enemy)
 {
     static const int16_t colors[3] = { 2, 2, 1 };
     M_SetUp("burst");
-    g_GameManager.run.difficulty = 0;
+    Session_SetDifficulty(0);
     m_Enemy.move.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
     const VEC3 pos = { 50.0f, 163.0f, 0.0f };
     const BULLET *const near = M_AddTall(0, 0, pos);
@@ -808,7 +808,7 @@ TEST(burst_tall_bullets_counts_and_reach_by_difficulty)
     m_Enemy.move.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
     for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
         M_FreeBullets();
-        g_GameManager.run.difficulty = difficulty;
+        Session_SetDifficulty(difficulty);
         const VEC3 pos = { 0.0f, 147.0f, 0.0f };
         M_AddTall(0, 0, pos);
         const BULLET *const far =
@@ -994,7 +994,7 @@ TEST(burst_tall_bullets_fixed_fires_15_by_reach)
     CHECK_EQ_INT(M_FiredCount(), 15);
     M_CheckBurst(&expected, 0, pos, 15, colors, false, 0);
     M_FreeBullets();
-    g_GameManager.run.difficulty = 2;
+    Session_SetDifficulty(2);
     const BULLET *const far = M_AddTall(0, 0, (VEC3) { 0.0f, 228.0f, 0.0f });
     M_Run(ECL_FUNC_BURST_TALL_BULLETS_FIXED, 0);
     CHECK_EQ_INT(far->state, BULLET_FLYING);

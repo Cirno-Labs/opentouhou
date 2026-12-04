@@ -11,6 +11,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
 
@@ -141,11 +142,12 @@ static RESULT M_Setup(
     Anm_ResetColorModulation();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     g_Settings.effects_quality = 2;
     GameTime_Resume();
-    g_GameManager.run.stage = 1;
+    Session_SetStage(1);
     g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 1 };
     // Resets the effects, so no petal of an earlier test is drawn.
     MUST(Effect_Register());

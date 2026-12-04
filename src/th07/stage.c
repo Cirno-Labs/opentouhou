@@ -5,6 +5,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/session.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -936,7 +937,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 
 static RESULT M_Added(void *const arg)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     FAIL_IF(stage < 0 || stage > 8, "no stage %d", stage);
     Timer_Set(&m_Stage.script.time, 0);
     m_Stage.script.index = 0;

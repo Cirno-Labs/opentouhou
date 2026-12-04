@@ -7,6 +7,7 @@
 #include "th07/gui.h"
 #include "th07/play_time.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -165,14 +166,14 @@ static bool M_OpenPause(M_PAUSE_MENU *const menu)
     M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 1);
     Anm_SetSprite(
         &menu->sprites[M_PAUSE_DIFFICULTY_SPRITE],
-        g_GameManager.run.difficulty + 0x10d);
-    if (!g_GameManager.mode.in_practice) {
+        g_Session->run.difficulty + 0x10d);
+    if (!g_Session->run.in_practice) {
         menu->sprites[M_PAUSE_PRACTICE_SPRITE].shown = false;
     }
-    if (!g_GameManager.run.score_disabled) {
+    if (!g_Session->run.score_disabled) {
         menu->sprites[M_PAUSE_UNSCORED_SPRITE].shown = false;
     }
-    if (g_GameManager.mode.in_replay) {
+    if (g_Session->run.in_replay) {
         menu->sprites[M_PAUSE_RETRY_LINE].pc = -1;
     }
     menu->state++;
@@ -206,7 +207,7 @@ static void M_OnResume(M_PAUSE_MENU *const menu)
     if (menu->state_frames < 4) {
         return;
     }
-    const bool in_replay = g_GameManager.mode.in_replay;
+    const bool in_replay = g_Session->run.in_replay;
     M_MoveLine(
         menu, in_replay ? M_PAUSE_ON_QUIT : M_PAUSE_ON_RETRY, M_PAUSE_ON_QUIT);
     if (M_Confirmed()) {
@@ -234,7 +235,7 @@ static void M_OnQuit(M_PAUSE_MENU *const menu)
     if (menu->state_frames < 4) {
         return;
     }
-    const bool in_replay = g_GameManager.mode.in_replay;
+    const bool in_replay = g_Session->run.in_replay;
     M_MoveLine(
         menu, M_PAUSE_ON_RESUME,
         in_replay ? M_PAUSE_ON_RESUME : M_PAUSE_ON_RETRY);
@@ -302,7 +303,7 @@ static void M_Resume(M_PAUSE_MENU *const menu)
         return;
     }
     M_ClosePause(menu);
-    if (g_GameManager.run.stage != STAGE_6 || g_Gui->frames >= 300) {
+    if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {
         Sound_ResumeMusic();
     }
     PlayTime_Restart();
@@ -329,7 +330,7 @@ static void M_UpdatePause(M_PAUSE_MENU *const menu)
     }
     // Retail tests for quitting here, so a new press restarts the wait of
     // retrying.
-    if (!g_GameManager.mode.in_replay && Buttons_Pressed(BUTTONS_MASK_retry)
+    if (!g_Session->run.in_replay && Buttons_Pressed(BUTTONS_MASK_retry)
         && menu->state != M_PAUSE_QUITTING) {
         M_StartClose(menu, M_PAUSE_RETRYING);
     }

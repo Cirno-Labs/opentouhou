@@ -8,48 +8,10 @@
 
 #include <stdint.h>
 
-// Runs stage setup, score counting, pause gating, demo timing and the
-// calcs that slow playback and slow mode drop. Unported modules have
-// explicit stand-ins. The depth clear and the loading screen come with
-// their presentation modules.
-
-// Names the playable characters, as run.character holds them.
-typedef enum {
-    CHARACTER_REIMU = 0,
-    CHARACTER_MARISA = 1,
-    CHARACTER_SAKUYA = 2,
-    CHARACTER_COUNT = 3,
-} CHARACTER;
-
-// Names the two shot types of each character, as run.shot_type holds them.
-typedef enum {
-    SHOT_TYPE_A = 0,
-    SHOT_TYPE_B = 1,
-    SHOT_TYPE_COUNT = 2,
-} SHOT_TYPE_ID;
-
-// Names the difficulties, as run.difficulty holds them.
-typedef enum {
-    DIFFICULTY_EASY = 0,
-    DIFFICULTY_NORMAL = 1,
-    DIFFICULTY_HARD = 2,
-    DIFFICULTY_LUNATIC = 3,
-    DIFFICULTY_EXTRA = 4,
-    DIFFICULTY_PHANTASM = 5,
-    DIFFICULTY_COUNT = 6,
-} DIFFICULTY;
-
-// Names the stages, as run.stage holds them.
-typedef enum {
-    STAGE_1 = 1,
-    STAGE_2 = 2,
-    STAGE_3 = 3,
-    STAGE_4 = 4,
-    STAGE_5 = 5,
-    STAGE_6 = 6,
-    STAGE_EXTRA = 7,
-    STAGE_PHANTASM = 8,
-} STAGE_NUMBER;
+// Runs stage setup, pause gating, demo timing and the calcs that slow
+// playback and slow mode drop, and drives the session's score counting
+// each frame. Unported modules have explicit stand-ins. The depth clear
+// and the loading screen come with their presentation modules.
 
 // A rectangle in play-area pixels.
 typedef struct {
@@ -59,80 +21,16 @@ typedef struct {
     float height;
 } PLAY_RECT;
 
-// Holds the state of the game being played. The original keeps lives,
-// bombs, power, deaths and bombs used as floats behind checksums against
-// tampering; the port keeps the floats and every random number the
-// checksums draw, and drops the checksums.
+// Holds the state of the game being played.
 typedef struct {
-    // Counts in units of ten points.
-    struct {
-        uint32_t value; // up to 999,999,999
-        uint32_t shown; // counts up to value by step a frame
-        uint32_t step;
-        uint32_t high;
-        uint8_t high_continues; // continues_used when high was last set
-    } score;
-
-    struct {
-        float lives;
-        float bombs;
-        float power; // up to 128
-        int32_t point_items; // this stage
-        int32_t point_items_total;
-        int32_t extends; // won by point items, -1 once none are left
-        int32_t next_extend_items; // point_items_total of the next extend
-        int8_t power_item_combo; // power items in a row at full power, up to 30
-        int32_t graze; // up to 9999
-        int32_t graze_total; // up to 999999
-    } player;
-
-    // Counts the cherry points.
-    struct {
-        int32_t value; // up to max
-        int32_t max;
-        int32_t plus; // fills toward the Supernatural Border, up to 50000
-        int32_t offset; // added to value, max and plus against tampering
-    } cherry;
-
-    struct {
-        int32_t difficulty; // 0 to 3, 4 for Extra, 5 for Phantasm
-        uint8_t character;
-        uint8_t shot_type;
-        uint8_t shot_index; // character * 2 + shot_type
-        int32_t stage; // 1 to 6, 7 for Extra, 8 for Phantasm
-        uint16_t rng_seed; // the gameplay seed when the stage started
-        int32_t stage_frames;
-        int32_t progress_frames; // frames played, which the result shows
-        uint8_t start_lives; // a continue restores them
-        int32_t max_continues;
-        bool score_disabled; // slow mode: no score and no replay are saved
-    } run;
-
-    // Moves between min and max in hundredths, through sub.
-    struct {
-        int32_t value;
-        int32_t min;
-        int32_t max;
-        int32_t sub;
-    } rank;
-
-    struct {
-        float deaths;
-        float bombs_used;
-        int32_t spell_cards_captured;
-        uint8_t continues_used;
-    } stats;
+    int32_t stage_frames;
 
     struct {
         uint8_t paused; // 0, 1 while the pause menu opens, 2 while it is open
         bool in_continue_menu;
         bool playing; // neither menu is open
-        bool game_cleared;
         bool next_stage; // a stage ends or begins as the next of the game
         bool retry; // a stage ends or begins as a retry of the game
-        bool in_practice;
-        bool in_demo;
-        bool in_replay;
         int32_t demo_frames;
         uint8_t demo_index; // the demo replay played last, from 0 to 2
         uint8_t replay_speed; // 0 normal, 1 slow, 2 fast
@@ -209,31 +107,6 @@ bool GameManager_IsPhantasmUnlocked(int32_t shot);
 // as GameManager_IsPhantasmUnlocked does for every shot.
 bool GameManager_IsAnyPhantasmUnlocked(void);
 
-// Adds points to the score, which counts tens, and drops the remainder.
-void GameManager_AddScore(int32_t points);
-
-// Each adds to its count, then draws two random numbers as the original's
-// checksum update does.
-void GameManager_AddLives(int32_t lives);
-void GameManager_AddBombs(int32_t bombs);
-void GameManager_AddPower(int32_t power);
-void GameManager_AddDeaths(int32_t deaths);
-void GameManager_AddBombsUsed(int32_t bombs);
-
-// Draws the two random numbers of the original's checksum update, which
-// follows each direct change to lives, bombs or power.
-void GameManager_DrawChecksumKeys(void);
-
-// Draws the eight random numbers of the original's life checksum keys,
-// which a killing hit makes before the death.
-void GameManager_DrawLifeChecksumKeys(void);
-
-// Adds amount hundredths to the rank, up to rank.max.
-void GameManager_AddRank(int32_t amount);
-
-// Takes amount hundredths from the rank, down to rank.min.
-void GameManager_SubRank(int32_t amount);
-
 // Adds the update element (priority 2) and draw element (priority 2).
 // Adding resets the game speed to 1, advances the stage number and
 // starts the stage. Outside mode.next_stage, also initializes a new
@@ -253,12 +126,3 @@ void GameManager_AddCherry(int32_t amount);
 
 // GameManager_AddCherry without the plus.
 void GameManager_AddCherryNoPlus(int32_t amount);
-
-// GameManager_AddCherry without the plus and the popup.
-void GameManager_AddCherryQuiet(int32_t amount);
-
-// Raises the cherry maximum by amount, up to 9,999,990.
-void GameManager_RaiseCherryMax(int32_t amount);
-
-// Takes amount from the cherry, down to 0.
-void GameManager_SubCherry(int32_t amount);

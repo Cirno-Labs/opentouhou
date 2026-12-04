@@ -9,6 +9,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 
 #include "core/base/utils.h"
 #include "stg/random.h"
@@ -133,30 +134,32 @@ void Th07Native_Sample(void *const context, uint32_t *const row)
 {
     const GAME_MANAGER *const game = &g_GameManager;
     row[TH07_COLUMN_buttons] = g_Buttons.play_word;
-    row[TH07_COLUMN_stage] = (uint32_t)game->run.stage;
-    row[TH07_COLUMN_stage_frames] = (uint32_t)game->run.stage_frames;
+    row[TH07_COLUMN_stage] = (uint32_t)g_Session->run.stage;
+    row[TH07_COLUMN_stage_frames] = (uint32_t)game->stage_frames;
     row[TH07_COLUMN_game_speed] = State_F32(GameTime_Step());
     // The original's title holds an uninitialized GameStats.
     for (int32_t i = TH07_COLUMN_score; i <= TH07_COLUMN_cherry_plus; i++) {
         row[i] = 0;
     }
     if (Scene_Get() == SCENE_GAMEPLAY) {
-        const int32_t offset = game->cherry.offset;
-        row[TH07_COLUMN_score] = game->score.value;
-        row[TH07_COLUMN_gui_score] = game->score.shown;
-        row[TH07_COLUMN_lives] = State_F32(game->player.lives);
-        row[TH07_COLUMN_bombs] = State_F32(game->player.bombs);
-        row[TH07_COLUMN_power] = State_F32(game->player.power);
-        row[TH07_COLUMN_graze] = (uint32_t)game->player.graze;
-        row[TH07_COLUMN_point_items] = (uint32_t)game->player.point_items;
+        const int32_t offset = g_Session->cherry.offset;
+        row[TH07_COLUMN_score] = g_Session->score.value;
+        row[TH07_COLUMN_gui_score] = g_Session->score.shown;
+        row[TH07_COLUMN_lives] = State_F32(g_Session->player.lives);
+        row[TH07_COLUMN_bombs] = State_F32(g_Session->player.bombs);
+        row[TH07_COLUMN_power] = State_F32(g_Session->player.power);
+        row[TH07_COLUMN_graze] = (uint32_t)g_Session->player.graze;
+        row[TH07_COLUMN_point_items] = (uint32_t)g_Session->player.point_items;
         row[TH07_COLUMN_next_extend_items] =
-            (uint32_t)game->player.next_extend_items;
-        row[TH07_COLUMN_cherry] = (uint32_t)(game->cherry.value - offset);
-        row[TH07_COLUMN_cherry_max] = (uint32_t)(game->cherry.max - offset);
-        row[TH07_COLUMN_cherry_plus] = (uint32_t)(game->cherry.plus - offset);
+            (uint32_t)g_Session->player.next_extend_items;
+        row[TH07_COLUMN_cherry] = (uint32_t)(g_Session->cherry.value - offset);
+        row[TH07_COLUMN_cherry_max] =
+            (uint32_t)(g_Session->cherry.max - offset);
+        row[TH07_COLUMN_cherry_plus] =
+            (uint32_t)(g_Session->cherry.plus - offset);
     }
-    row[TH07_COLUMN_rank] = (uint32_t)game->rank.value;
-    row[TH07_COLUMN_sub_rank] = (uint32_t)game->rank.sub;
+    row[TH07_COLUMN_rank] = (uint32_t)g_Session->rank.value;
+    row[TH07_COLUMN_sub_rank] = (uint32_t)g_Session->rank.sub;
     row[TH07_COLUMN_rng_seed] = g_Random->seed;
     row[TH07_COLUMN_rng_generated] = (uint32_t)g_Random->generated;
 
@@ -191,7 +194,7 @@ void Th07Native_Sample(void *const context, uint32_t *const row)
     row[TH07_COLUMN_item_hash] = M_HashItems(Item_GetSlots(), &item_count);
     row[TH07_COLUMN_item_count] = item_count;
 
-    row[TH07_COLUMN_difficulty] = (uint32_t)game->run.difficulty;
-    row[TH07_COLUMN_character] = game->run.character;
-    row[TH07_COLUMN_shot_type] = game->run.shot_type;
+    row[TH07_COLUMN_difficulty] = (uint32_t)g_Session->run.difficulty;
+    row[TH07_COLUMN_character] = g_Session->run.character;
+    row[TH07_COLUMN_shot_type] = g_Session->run.shot_type;
 }

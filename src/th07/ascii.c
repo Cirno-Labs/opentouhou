@@ -4,6 +4,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 
 #include "core/base/color.h"
@@ -115,7 +116,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         }
     }
     M_RunScripts(text);
-    if (g_GameManager.mode.in_demo) {
+    if (g_Session->run.in_demo) {
         if (text->demo_icon.script_index == 0) {
             Anm_StartScript(&text->demo_icon, 7);
         }
@@ -209,7 +210,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->highlight = false;
         text->in_arena = false;
         Ascii_AddString((VEC3) { 512.0f, 464.0f, 0.0f }, text->frame_rate);
-        if (g_GameManager.mode.in_replay && g_GameManager.mode.playing) {
+        if (g_Session->run.in_replay && g_GameManager.mode.playing) {
             text->color = g_GameManager.mode.replay_fps_warning
                 ? COLOR_ARGB(0xff, 0xff, 0x40, 0x40)
                 : COLOR_ARGB(0xff, 0xff, 0xff, 0xd0);
@@ -299,7 +300,7 @@ static void M_DrawSummaryNumber(
 static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
 {
     ANM_VM *const digit = &text->summary_digit;
-    const int32_t offset = g_GameManager.cherry.offset;
+    const int32_t offset = g_Session->cherry.offset;
     draw->part = 0;
     Anm_DrawUnrotated(&text->summary, draw);
     draw->part++;
@@ -307,8 +308,8 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
     digit->pos.y = text->summary.pos.y + 11.0f;
     digit->pos.z = text->summary.pos.z;
     Anm_SetAlpha(digit, (uint8_t)(text->summary.color >> 24));
-    const int32_t cherry = g_GameManager.cherry.value - offset;
-    if (g_GameManager.cherry.value >= g_GameManager.cherry.max) {
+    const int32_t cherry = g_Session->cherry.value - offset;
+    if (g_Session->cherry.value >= g_Session->cherry.max) {
         M_SetRgb(digit, 0xff, 0xd0, 0x80);
     } else if (cherry >= 50000) {
         M_SetRgb(digit, 0xff, 0xff, 0x80);
@@ -317,7 +318,7 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
     }
     M_DrawSummaryNumber(text, cherry, 100000, 6, 7.0f, draw);
 
-    const int32_t max = g_GameManager.cherry.max - offset;
+    const int32_t max = g_Session->cherry.max - offset;
     M_SetRgb(digit, 0xf0, 0xd0, 0xe0);
     digit->pos.x += 9.0f;
     if (max < 1000000) {
@@ -330,7 +331,7 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
 
     digit->pos.x = text->summary.pos.x + 40.0f + 6.0f + 7.0f;
     digit->pos.y = text->summary.pos.y + 2.0f;
-    const int32_t plus = g_GameManager.cherry.plus - offset;
+    const int32_t plus = g_Session->cherry.plus - offset;
     float step;
     if (g_Player.border_state != PLAYER_BORDER_NONE) {
         int32_t pulse = plus % 4000;

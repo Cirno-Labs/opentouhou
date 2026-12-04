@@ -12,6 +12,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/saves.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
 
@@ -108,6 +109,11 @@ static const uint32_t m_OrbitColors[0x1c] = {
 static int32_t m_SharedInts[4];
 static float m_SharedFloats[4];
 
+// Hold the values that variables 10016 and 10017 point at. A write to
+// either goes on to the session.
+static int32_t m_Difficulty;
+static int32_t m_Rank;
+
 static int32_t M_Wrap(const int64_t value)
 {
     return (int32_t)(uint32_t)(uint64_t)value;
@@ -154,15 +160,15 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     }
     switch (id) {
     case 10016:
-        return g_GameManager.run.difficulty;
+        return g_Session->run.difficulty;
     case 10017:
-        return g_GameManager.rank.value;
+        return g_Session->rank.value;
     case 10025:
         return enemy->callbacks.timer.current;
     case 10027:
         return enemy->life;
     case 10028:
-        return g_GameManager.run.shot_index;
+        return g_Session->run.shot_index;
     case 10072:
     case 10073:
         return X87_Ftol(vars->floats[8 + id - 10072]);
@@ -252,10 +258,12 @@ static int32_t *M_ResolveInt(
         return &m_SharedInts[id - 10037];
     }
     if (id == 10016) {
-        return &g_GameManager.run.difficulty;
+        m_Difficulty = g_Session->run.difficulty;
+        return &m_Difficulty;
     }
     if (id == 10017) {
-        return &g_GameManager.rank.value;
+        m_Rank = g_Session->rank.value;
+        return &m_Rank;
     }
     if (id == 10025) {
         return &enemy->callbacks.timer.current;
@@ -304,15 +312,15 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     }
     switch (n) {
     case 10016:
-        return (float)g_GameManager.run.difficulty;
+        return (float)g_Session->run.difficulty;
     case 10017:
-        return (float)g_GameManager.rank.value;
+        return (float)g_Session->rank.value;
     case 10025:
         return (float)enemy->callbacks.timer.current;
     case 10027:
         return (float)enemy->life;
     case 10028:
-        return (float)g_GameManager.run.shot_index;
+        return (float)g_Session->run.shot_index;
     case 10070:
         return (float)enemy->death.item;
     case 10071:
@@ -498,7 +506,13 @@ static void M_SetInt(
     ENEMY *const enemy, ECL_INSTR *const instr, const int32_t n,
     const int32_t value)
 {
-    *M_IntVar(enemy, instr, n) = value;
+    int32_t *const ref = M_IntVar(enemy, instr, n);
+    *ref = value;
+    if (ref == &m_Difficulty) {
+        Session_SetDifficulty(m_Difficulty);
+    } else if (ref == &m_Rank) {
+        Session_SetRank(m_Rank);
+    }
 }
 
 static void M_SetFloat(
@@ -522,12 +536,12 @@ static uint8_t M_ArgByte(const ECL_INSTR *const instr, const int32_t index)
 
 static int32_t M_RankLerp(const int32_t low, const int32_t high)
 {
-    return g_GameManager.rank.value * (high - low) / 32 + low;
+    return g_Session->rank.value * (high - low) / 32 + low;
 }
 
 static float M_RankLerpFloat(const float low, const float high)
 {
-    return (float)g_GameManager.rank.value * (high - low) / 32.0f + low;
+    return (float)g_Session->rank.value * (high - low) / 32.0f + low;
 }
 
 static ENEMY *M_Boss(const int32_t index)
@@ -856,7 +870,7 @@ static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
     vm->scale_to = (VEC2) { M_SPELL_CIRCLE_SCALE, M_SPELL_CIRCLE_SCALE };
     circle->pos = enemy->move.pos;
     enemy->flags.spell_circle_detached = false;
-    if (!g_GameManager.mode.in_replay) {
+    if (!g_Session->run.in_replay) {
         Saves_AddSpellCardAttempt(g_Enemies->spell_card.index, instr->text);
     }
 }
@@ -869,19 +883,19 @@ static void M_EndSpellCard(void)
             int32_t bonus = Bullet_ClearAllWithBonus(M_CLEAR_BONUS, true);
             bonus = Enemy_ClearForBonus(M_CLEAR_BONUS, bonus);
             if (bonus != 0) {
-                GameManager_AddScore(bonus);
+                Session_AddScore(bonus);
                 Gui_ShowBonusPopup(bonus);
             }
             if (g_Enemies->spell_card.capturable) {
                 bonus = g_Enemies->spell_card.bonus
                     + g_Enemies->spell_card.graze_bonus;
                 Gui_ShowSpellCardBonus(bonus);
-                GameManager_AddScore(bonus);
-                if (!g_GameManager.mode.in_replay) {
+                Session_AddScore(bonus);
+                if (!g_Session->run.in_replay) {
                     Saves_AddSpellCardCapture(
                         g_Enemies->spell_card.index, bonus);
                 }
-                g_GameManager.stats.spell_cards_captured++;
+                Session_AddSpellCardCapture();
             }
         }
         Enemy_EndSpellCard();
@@ -942,7 +956,7 @@ static void M_DropItems(
         VEC3 pos = enemy->move.pos;
         pos.x += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
         pos.y += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
-        if (power && X87_Ftol(g_GameManager.player.power) < M_POWER_FULL) {
+        if (power && X87_Ftol(g_Session->player.power) < M_POWER_FULL) {
             Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
         } else {
             Item_Spawn(pos, ITEM_POINT, ITEM_FALLING);
@@ -1568,7 +1582,7 @@ static void M_StepEnemy(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
     case ECL_OP_SET_BOSS_LIVES:
         Gui_ShowBossLives(M_IntArg(enemy, instr, 0));
-        g_GameManager.run.progress_frames += 1800;
+        Session_AddProgressFrames(1800);
         break;
     case ECL_OP_SET_KEEP_SPELL_CARD:
         enemy->flags.keep_spell_card = (instr->args[0].i & 1) != 0;
@@ -2158,7 +2172,7 @@ static void M_UpdateSpellCardBonus(ENEMY *const enemy)
 
 static void M_UpdateHiddenByBomb(ENEMY *const enemy)
 {
-    if (!enemy->flags.boss || g_GameManager.run.stage < M_STAGE_EXTRA) {
+    if (!enemy->flags.boss || g_Session->run.stage < M_STAGE_EXTRA) {
         return;
     }
     if (g_Player.bomb.running && g_Enemies->spell_card.state != ENEMY_SPELL_NONE
@@ -2185,7 +2199,7 @@ ECL_RUN Ecl_RunEnemy(ENEMY *const enemy)
 {
     ECL_STATE *const state = &enemy->script.state;
     const uint32_t difficulty = 1u
-        << ((uint32_t)g_GameManager.run.difficulty & 31);
+        << ((uint32_t)g_Session->run.difficulty & 31);
     int32_t pc;
 restart:
     pc = state->pc;

@@ -20,19 +20,23 @@
 static void M_SetUp(void)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->run.stage = 3;
-    gm->run.difficulty = DIFFICULTY_NORMAL;
-    gm->run.start_lives = 2;
-    gm->player.lives = 2.0f;
-    gm->player.bombs = 3.0f;
-    gm->player.graze = 300;
-    gm->player.point_items = 120;
-    gm->cherry.offset = 1000;
-    gm->cherry.max = 1000 + 70003;
+    Session_SetStage(3);
+    Session_SetDifficulty(DIFFICULTY_NORMAL);
+    SESSION session = *g_Session;
+    session.run.start_lives = 2;
+    Session_Restore(&session);
+    Session_SetLives(2.0f);
+    Session_SetBombs(3.0f);
+    session = *g_Session;
+    session.player.graze = 300;
+    session.player.point_items = 120;
+    session.cherry.offset = 1000;
+    session.cherry.max = 1000 + 70003;
+    Session_Restore(&session);
 }
 
 static void M_TearDown(void)
@@ -78,8 +82,10 @@ static int32_t M_Total(void)
 static int32_t M_Clear(const int32_t difficulty, const uint8_t start_lives)
 {
     M_SetUp();
-    g_GameManager.run.difficulty = difficulty;
-    g_GameManager.run.start_lives = start_lives;
+    Session_SetDifficulty(difficulty);
+    SESSION session = *g_Session;
+    session.run.start_lives = start_lives;
+    Session_Restore(&session);
     M_Push();
     return M_Total();
 }
@@ -88,12 +94,12 @@ TEST(the_bonus_is_added_once_on_its_first_calc)
 {
     M_SetUp();
     CHECK(Result_Log(g_SceneBonus.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(g_GameManager.score.value, 0);
+    CHECK_EQ_INT(g_Session->score.value, 0);
     g_SceneBonus.update();
     // The original adds it in ten calls, each dropping its last digit.
-    CHECK_EQ_INT(g_GameManager.score.value, 985000);
+    CHECK_EQ_INT(g_Session->score.value, 985000);
     g_SceneBonus.update();
-    CHECK_EQ_INT(g_GameManager.score.value, 985000);
+    CHECK_EQ_INT(g_Session->score.value, 985000);
     M_TearDown();
 }
 
@@ -101,9 +107,11 @@ TEST(the_bonus_takes_the_clear_as_it_is_pushed)
 {
     M_SetUp();
     CHECK(Result_Log(g_SceneBonus.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    g_GameManager.player.graze = 0;
-    g_GameManager.player.point_items = 0;
-    g_GameManager.cherry.max = 0;
+    SESSION session = *g_Session;
+    session.player.graze = 0;
+    session.player.point_items = 0;
+    session.cherry.max = 0;
+    Session_Restore(&session);
     g_SceneBonus.update();
     CHECK_EQ_INT(M_Total(), 985003);
     CHECK(M_FindString("Point  =  6000000") != nullptr);
@@ -126,11 +134,13 @@ TEST(the_bonus_scales_by_difficulty)
 TEST(the_bonus_wraps_as_32_bits)
 {
     M_SetUp();
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = DIFFICULTY_LUNATIC;
-    g_GameManager.player.graze = 3000000;
-    g_GameManager.player.point_items = 0;
-    g_GameManager.cherry.max = g_GameManager.cherry.offset;
+    Session_SetStage(1);
+    Session_SetDifficulty(DIFFICULTY_LUNATIC);
+    SESSION session = *g_Session;
+    session.player.graze = 3000000;
+    session.player.point_items = 0;
+    session.cherry.max = g_Session->cherry.offset;
+    Session_Restore(&session);
     M_Push();
     // 150100000 * 15 wraps to -2043467296.
     CHECK_EQ_INT(M_Total(), -204346729);
@@ -146,11 +156,13 @@ TEST(the_start_lives_penalty_applies_on_every_difficulty)
     CHECK_EQ_INT(M_Clear(DIFFICULTY_EXTRA, 3), 985003);
     M_TearDown();
     M_SetUp();
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.start_lives = 4;
-    g_GameManager.player.graze = 0;
-    g_GameManager.player.point_items = 0;
-    g_GameManager.cherry.max = g_GameManager.cherry.offset + 1000;
+    Session_SetPractice(true);
+    SESSION session = *g_Session;
+    session.run.start_lives = 4;
+    session.player.graze = 0;
+    session.player.point_items = 0;
+    session.cherry.max = g_Session->cherry.offset + 1000;
+    Session_Restore(&session);
     M_Push();
     CHECK_EQ_INT(M_Total(), (300000 + 1000) * 2 / 10);
     M_TearDown();
@@ -172,7 +184,7 @@ TEST(the_penalty_text_shows_below_extra_outside_practice)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         M_Clear(cases[i].difficulty, cases[i].start_lives);
-        g_GameManager.mode.in_practice = cases[i].practice;
+        Session_SetPractice(cases[i].practice);
         Ascii_Reset();
         g_SceneBonus.draw();
         CHECK(M_FindString("Stage Clear") != nullptr);
@@ -202,13 +214,14 @@ TEST(the_last_stages_count_the_lives_and_the_bombs)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         M_SetUp();
-        GAME_MANAGER *const gm = &g_GameManager;
-        gm->run.stage = cases[i].stage;
-        gm->player.graze = 0;
-        gm->player.point_items = 0;
-        gm->cherry.max = gm->cherry.offset;
-        gm->mode.in_practice = cases[i].practice;
-        gm->mode.in_replay = cases[i].replay;
+        Session_SetStage(cases[i].stage);
+        SESSION session = *g_Session;
+        session.player.graze = 0;
+        session.player.point_items = 0;
+        session.cherry.max = g_Session->cherry.offset;
+        Session_Restore(&session);
+        Session_SetPractice(cases[i].practice);
+        Session_SetReplay(cases[i].replay);
         fake_Replay.has_stage[cases[i].replay_stage] = true;
         M_Push();
         const int32_t clear = cases[i].stage * 100000;
@@ -227,7 +240,9 @@ TEST(the_total_shows_from_the_last_stage_until_the_next_is_added)
     M_SetUp();
     M_Push();
     g_GameManager.mode.next_stage = true;
-    g_GameManager.player.point_items = 0;
+    SESSION session = *g_Session;
+    session.player.point_items = 0;
+    Session_Restore(&session);
     CHECK(Result_Log(g_SceneBonus.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Total(), 985003);
     g_SceneBonus.update();
@@ -242,11 +257,13 @@ TEST(base_tsa_aligns_the_translated_stage_clear_table)
 {
     M_SetUp();
     // (200000 + 60377) * 12 / 10 is 312452, the 3124520 of the total row.
-    g_GameManager.run.stage = 2;
-    g_GameManager.run.difficulty = DIFFICULTY_HARD;
-    g_GameManager.player.graze = 0;
-    g_GameManager.player.point_items = 0;
-    g_GameManager.cherry.max = g_GameManager.cherry.offset + 60377;
+    Session_SetStage(2);
+    Session_SetDifficulty(DIFFICULTY_HARD);
+    SESSION session = *g_Session;
+    session.player.graze = 0;
+    session.player.point_items = 0;
+    session.cherry.max = g_Session->cherry.offset + 60377;
+    Session_Restore(&session);
     M_Push();
     CHECK_EQ_INT(M_Total(), 312452);
     CHECK(M_FindString("Stage Clear")->pos.x == 144.0f);

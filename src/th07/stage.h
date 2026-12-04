@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th07/anm.h"
+#include "th07/session.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -193,7 +194,7 @@ typedef struct {
 extern const STAGE *const g_Stage;
 
 // Adds the update element (priority 7) and the draw elements (priorities
-// 3 and 4). Adding loads the files of g_GameManager.run.stage. A data
+// 3 and 4). Adding loads the files of g_Session->run.stage. A data
 // file with a quad list or a script that runs past its end, a jump out
 // of the script, or a keyframe with no keyframe after it, fails the add.
 RESULT Stage_Register(void);

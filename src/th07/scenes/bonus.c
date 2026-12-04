@@ -3,6 +3,7 @@
 #include "th07/ascii.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/session.h"
 #include "th07/strings.h"
 
 #include "core/base/color.h"
@@ -38,25 +39,23 @@ static int32_t M_Wrap(const int64_t value)
 // replay that does not hold stage 5.
 static bool M_CountsLivesAndBombs(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
-    return gm->run.stage >= STAGE_EXTRA
-        || (gm->run.stage == STAGE_6 && !gm->mode.in_practice
-            && (!gm->mode.in_replay || Replay_HasStage(5)));
+    return g_Session->run.stage >= STAGE_EXTRA
+        || (g_Session->run.stage == STAGE_6 && !g_Session->run.in_practice
+            && (!g_Session->run.in_replay || Replay_HasStage(5)));
 }
 
 static void M_AddBonus(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     int32_t bonus = 0;
-    bonus += gm->run.stage * 100000;
+    bonus += g_Session->run.stage * 100000;
     bonus += m_Bonus.graze * 50;
     bonus += m_Bonus.point_items * 5000;
     bonus += m_Bonus.cherry;
     if (M_CountsLivesAndBombs()) {
-        bonus += X87_Ftol(gm->player.lives) * 2000000;
-        bonus += X87_Ftol(gm->player.bombs) * 400000;
+        bonus += X87_Ftol(g_Session->player.lives) * 2000000;
+        bonus += X87_Ftol(g_Session->player.bombs) * 400000;
     }
-    switch (gm->run.difficulty) {
+    switch (g_Session->run.difficulty) {
     case 0:
         bonus /= 2;
         break;
@@ -76,7 +75,7 @@ static void M_AddBonus(void)
     // The penalty for starting with more lives applies on every
     // difficulty and in practice, though the stage clear text shows it
     // only below Extra and outside practice.
-    switch (gm->run.start_lives) {
+    switch (g_Session->run.start_lives) {
     case 3:
         bonus = M_Wrap((int64_t)bonus * 5) / 10;
         break;
@@ -90,7 +89,7 @@ static void M_AddBonus(void)
     // The original adds the bonus in ten calls, each dropping its last
     // digit.
     for (int32_t i = 0; i < 10; i++) {
-        GameManager_AddScore(bonus);
+        Session_AddScore(bonus);
     }
     m_Bonus.added = true;
 }
@@ -102,9 +101,9 @@ static RESULT M_Begin(const SCENE from)
     if (!gm->mode.next_stage) {
         m_Bonus.total = 0;
     }
-    m_Bonus.point_items = gm->player.point_items;
-    m_Bonus.cherry = gm->cherry.max - gm->cherry.offset;
-    m_Bonus.graze = gm->player.graze;
+    m_Bonus.point_items = g_Session->player.point_items;
+    m_Bonus.cherry = g_Session->cherry.max - g_Session->cherry.offset;
+    m_Bonus.graze = g_Session->player.graze;
     return OK;
 }
 
@@ -118,20 +117,19 @@ static CHAIN_STATUS M_Update(void)
 
 static void M_Draw(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     VEC3 cursor = { 144.0f, 128.0f, 0.0f };
     if (Translation_HasBaseTsa()) {
         cursor.x = 200.0f - (float)strlen(g_Strings[STRING_CLEAR_STAGE]) * 8.0f;
     }
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
-    const STRING title = gm->run.stage < STAGE_6 //
+    const STRING title = g_Session->run.stage < STAGE_6
         ? STRING_STAGE_CLEAR_TITLE
         : STRING_ALL_CLEAR_TITLE;
     Ascii_AddString(cursor, g_Strings[title]);
     cursor.y += 32.0f;
     Ascii_SetColor(COLOR_WHITE);
     Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_STAGE], gm->run.stage * 1000000);
+        cursor, g_Strings[STRING_CLEAR_STAGE], g_Session->run.stage * 1000000);
     cursor.y += 16.0f;
     Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
     Ascii_AddFormat(
@@ -147,26 +145,29 @@ static void M_Draw(void)
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
         Ascii_AddFormat(
             cursor, g_Strings[STRING_CLEAR_PLAYER],
-            X87_Ftol(gm->player.lives) * 20000000);
+            X87_Ftol(g_Session->player.lives) * 20000000);
         cursor.y += 16.0f;
         Ascii_AddFormat(
             cursor, g_Strings[STRING_CLEAR_BOMB],
-            X87_Ftol(gm->player.bombs) * 4000000);
+            X87_Ftol(g_Session->player.bombs) * 4000000);
     }
     cursor.y += 32.0f;
     static const STRING ranks[] = {
         STRING_CLEAR_EASY,    STRING_CLEAR_NORMAL, STRING_CLEAR_HARD,
         STRING_CLEAR_LUNATIC, STRING_CLEAR_EXTRA,  STRING_CLEAR_PHANTASM,
     };
-    if (gm->run.difficulty >= 0 && gm->run.difficulty < DIFFICULTY_COUNT) {
+    if (g_Session->run.difficulty >= 0
+        && g_Session->run.difficulty < DIFFICULTY_COUNT) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        Ascii_AddString(cursor, g_Strings[ranks[gm->run.difficulty]]);
+        Ascii_AddString(cursor, g_Strings[ranks[g_Session->run.difficulty]]);
     }
     cursor.y += 16.0f;
-    if (gm->run.difficulty < DIFFICULTY_EXTRA && !gm->mode.in_practice
-        && (gm->run.start_lives == 3 || gm->run.start_lives == 4)) {
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA
+        && !g_Session->run.in_practice
+        && (g_Session->run.start_lives == 3
+            || g_Session->run.start_lives == 4)) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        const STRING penalty = gm->run.start_lives == 3
+        const STRING penalty = g_Session->run.start_lives == 3
             ? STRING_CLEAR_PENALTY_HALF
             : STRING_CLEAR_PENALTY_FIFTH;
         Ascii_AddString(cursor, g_Strings[penalty]);

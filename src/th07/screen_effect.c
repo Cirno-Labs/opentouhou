@@ -125,7 +125,7 @@ static float M_ShakeAxis(const float shake)
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;
-    if (g_GameManager.run.stage_frames <= 1) {
+    if (g_GameManager.stage_frames <= 1) {
         return CHAIN_REMOVE;
     }
     Timer_TickAt(&effect->timer, GameTime_Step());

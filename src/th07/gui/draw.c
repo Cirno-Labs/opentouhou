@@ -6,6 +6,7 @@
 #include "th07/game_manager.h"
 #include "th07/gui/gui.h"
 #include "th07/saves.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -93,7 +94,7 @@ static void M_DrawOffset(const ANM_VM *const vm, const ANM_DRAW *const draw)
 static void M_DrawMsg(void)
 {
     if (g_Gui->msg.script < 0
-        || (g_GameManager.run.stage == STAGE_6
+        || (g_Session->run.stage == STAGE_6
             && (g_Gui->msg.script == 1 || g_Gui->msg.script == 11))) {
         return;
     }
@@ -322,7 +323,6 @@ static void M_DrawScore(
 
 static void M_DrawHud(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     g_GameManager.camera.viewport.x = 0.0f;
     g_GameManager.camera.viewport.y = 0.0f;
     g_GameManager.camera.viewport.width = 640.0f;
@@ -352,12 +352,12 @@ static void M_DrawHud(void)
         M_HudSprite(M_FRAME_EDGE, 496.0f, item_rows[i], M_FRAME_ITEM_Z, &draw);
     }
     M_HudSprite(M_FRAME_EDGE, 512.0f, 464.0f, M_FRAME_ITEM_Z, &draw);
-    const int32_t lives = X87_Ftol(gm->player.lives);
+    const int32_t lives = X87_Ftol(g_Session->player.lives);
     float x = 496.0f;
     for (int32_t i = 0; i < lives; i++, x += 16.0f) {
         M_HudSprite(M_LIFE_ICON, x, 96.0f, M_ICON_Z, &draw);
     }
-    const int32_t bombs = X87_Ftol(gm->player.bombs);
+    const int32_t bombs = X87_Ftol(g_Session->player.bombs);
     x = 496.0f;
     for (int32_t i = 0; i < bombs; i++, x += 16.0f) {
         M_HudSprite(M_BOMB_ICON, x, 112.0f, M_ICON_Z, &draw);
@@ -365,14 +365,15 @@ static void M_DrawHud(void)
     for (x = 32.0f; x < 368.0f; x += 128.0f) {
         M_HudSprite(M_FRAME_EDGE, x, 464.0f, M_FRAME_Z, &draw);
     }
-    M_DrawScore(64.0f, gm->score.shown, gm->stats.continues_used);
-    M_DrawScore(48.0f, gm->score.high, gm->score.high_continues);
+    M_DrawScore(64.0f, g_Session->score.shown, g_Session->stats.continues_used);
+    M_DrawScore(48.0f, g_Session->score.high, g_Session->score.high_continues);
     Ascii_AddFormat(
-        (VEC3) { 496.0f, 160.0f, 0.0f }, "%d", gm->player.graze_total);
+        (VEC3) { 496.0f, 160.0f, 0.0f }, "%d", g_Session->player.graze_total);
     Ascii_AddFormat(
-        (VEC3) { 496.0f, 176.0f, 0.0f }, "%d/%d", gm->player.point_items_total,
-        gm->player.next_extend_items);
-    const int32_t power = X87_Ftol(gm->player.power);
+        (VEC3) { 496.0f, 176.0f, 0.0f }, "%d/%d",
+        g_Session->player.point_items_total,
+        g_Session->player.next_extend_items);
+    const int32_t power = X87_Ftol(g_Session->player.power);
     if (power > 0) {
         const float right = (float)(power + 496);
         M_Gradient(

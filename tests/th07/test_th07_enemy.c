@@ -15,6 +15,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -134,14 +135,19 @@ static void M_SetUp(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.shot_index = 1;
-    g_GameManager.cherry.offset = M_CHERRY_OFFSET;
-    g_GameManager.cherry.value = M_CHERRY_OFFSET;
-    g_GameManager.cherry.max = M_CHERRY_OFFSET + 200000;
-    g_GameManager.player.lives = 2.0f;
-    g_GameManager.rank.max = 99;
+    Session_SetStage(1);
+    Session_SetShotIndex(1);
+    SESSION session = *g_Session;
+    session.cherry.offset = M_CHERRY_OFFSET;
+    session.cherry.value = M_CHERRY_OFFSET;
+    session.cherry.max = M_CHERRY_OFFSET + 200000;
+    Session_Restore(&session);
+    Session_SetLives(2.0f);
+    session = *g_Session;
+    session.rank.max = 99;
+    Session_Restore(&session);
     g_GameManager.camera.viewport =
         (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
     memset(&g_Player, 0, sizeof(g_Player));
@@ -365,17 +371,17 @@ TEST(timeline_starts_dialogue_sets_power_and_interrupts_a_boss)
     };
     fake_EclFile.timelines[0] = timeline;
     fake_EclFile.timeline_count = 1;
-    g_GameManager.run.character = 2;
+    Session_SetCharacter(2);
     static ENEMY boss;
     Enemy_AssignBoss(1, &boss);
     fake_GuiState.boss.present = true;
     RANDOM rng = *g_Random;
-    GameManager_DrawChecksumKeys();
+    Session_DrawChecksumKeys();
     const uint16_t seed = g_Random->seed;
     Random_RestoreSeed(rng.seed);
     M_Frame();
     CHECK_EQ_INT(fake_Gui.msg_started, 22);
-    CHECK(g_GameManager.player.power == 64.0f);
+    CHECK(g_Session->player.power == 64.0f);
     CHECK_EQ_INT(g_Random->seed, seed);
     CHECK_EQ_INT(boss.script.pending_interrupt, 5);
     CHECK_EQ_INT(fake_Ecl.start_count, 0);
@@ -494,7 +500,9 @@ TEST(the_timer_callback_takes_a_quarter_of_the_cherry_less_its_last_digit)
     enemy->script.death_sub = 8;
     Timer_Set(&enemy->callbacks.timer, 0);
     Enemy_StartSpellCard(0, 5000, 1);
-    g_GameManager.cherry.value = M_CHERRY_OFFSET + 12345;
+    SESSION session = *g_Session;
+    session.cherry.value = M_CHERRY_OFFSET + 12345;
+    Session_Restore(&session);
     M_Frame();
     CHECK_EQ_INT(g_Gui->boss.seconds, 2);
     enemy->callbacks.timer.current = 120;
@@ -509,7 +517,7 @@ TEST(the_timer_callback_takes_a_quarter_of_the_cherry_less_its_last_digit)
     CHECK(!g_Enemies->spell_card.capturable);
     CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
     CHECK_EQ_INT(fake_Bullet.clear_and_kept_lasers_count, 1);
-    CHECK_EQ_INT(g_GameManager.cherry.value, M_CHERRY_OFFSET + 12345 - 3080);
+    CHECK_EQ_INT(g_Session->cherry.value, M_CHERRY_OFFSET + 12345 - 3080);
     M_TearDown();
 }
 
@@ -564,7 +572,7 @@ TEST(removed_enemies_score_and_drop_their_item)
     m_DamageByBomb = true;
     M_Frame();
     CHECK(!enemy->flags.active);
-    CHECK_EQ_INT(g_GameManager.score.value, 500);
+    CHECK_EQ_INT(g_Session->score.value, 500);
     CHECK_EQ_INT(fake_Item.spawn_count, 1);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BOMB);
     CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_HOMING);
@@ -761,9 +769,9 @@ static int32_t M_Hurt(ENEMY *const enemy, const int32_t damage)
 static int32_t M_CherryAt(
     ENEMY *const enemy, const int32_t damage, const int32_t frame)
 {
-    const int32_t cherry = g_GameManager.cherry.value;
+    const int32_t cherry = g_Session->cherry.value;
     M_HurtAt(enemy, damage, frame);
-    return g_GameManager.cherry.value - cherry;
+    return g_Session->cherry.value - cherry;
 }
 
 TEST(shots_score_cherry_by_the_stage_and_more_on_unfocused_bosses)
@@ -775,10 +783,10 @@ TEST(shots_score_cherry_by_the_stage_and_more_on_unfocused_bosses)
     enemy->flags.boss = true;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 60);
     // Stage 3: 49 / (10 - 2).
-    g_GameManager.run.stage = 3;
+    Session_SetStage(3);
     CHECK_EQ_INT(M_CherryAt(enemy, 49, 0), 60);
     // Stage 5: 60 / (10 - 3) tens up to 70, and 60 / (30 - 10).
-    g_GameManager.run.stage = 5;
+    Session_SetStage(5);
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 70);
     g_Player.move.focused = true;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 30);
@@ -791,7 +799,7 @@ TEST(shots_score_cherry_by_the_stage_and_more_on_unfocused_bosses)
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 30);
     CHECK_EQ_INT(M_CherryAt(enemy, 5, 0), 10);
     // The stage counts up to 5.
-    g_GameManager.run.stage = 6;
+    Session_SetStage(6);
     CHECK_EQ_INT(M_CherryAt(enemy, 57, 0), 20);
     g_Player.bomb.running = true;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 0);
@@ -802,15 +810,15 @@ TEST(shots_deal_at_most_70_and_score_a_fifth_of_it)
 {
     M_SetUp("damage_cap");
     ENEMY *const enemy = M_SpawnTarget();
-    const uint32_t score = g_GameManager.score.value;
+    const uint32_t score = g_Session->score.value;
     CHECK_EQ_INT(M_Hurt(enemy, 100), 70);
     // GameManager_AddScore takes tens.
-    CHECK_EQ_INT(g_GameManager.score.value - score, 14);
+    CHECK_EQ_INT(g_Session->score.value - score, 14);
     CHECK_EQ_INT(enemy->last_damage, 70);
     // Damage still scores where it takes no life.
     enemy->flags.takes_damage = false;
     CHECK_EQ_INT(M_Hurt(enemy, 34), 0);
-    CHECK_EQ_INT(g_GameManager.score.value - score, 14 + 6);
+    CHECK_EQ_INT(g_Session->score.value - score, 14 + 6);
     CHECK_EQ_INT(enemy->last_damage, 0);
     M_TearDown();
 }
@@ -818,19 +826,19 @@ TEST(shots_deal_at_most_70_and_score_a_fifth_of_it)
 TEST(shot_0_cuts_the_damage_to_enemies_but_bosses_on_stages_4_to_6)
 {
     M_SetUp("damage_shot_0");
-    g_GameManager.run.shot_index = 0;
+    Session_SetShotIndex(0);
     ENEMY *const enemy = M_SpawnTarget();
-    g_GameManager.run.stage = 3;
+    Session_SetStage(3);
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
-    g_GameManager.run.stage = 4;
+    Session_SetStage(4);
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64 - 16 - 4);
-    g_GameManager.run.stage = 5;
+    Session_SetStage(5);
     CHECK_EQ_INT(M_Hurt(enemy, 64), 32);
-    g_GameManager.run.stage = 6;
+    Session_SetStage(6);
     CHECK_EQ_INT(M_Hurt(enemy, 64), 32);
-    g_GameManager.run.stage = 7;
+    Session_SetStage(7);
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
-    g_GameManager.run.stage = 5;
+    Session_SetStage(5);
     // The cut goes with the cherry, which focus and the bomb stop.
     g_Player.move.focused = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
@@ -840,7 +848,7 @@ TEST(shot_0_cuts_the_damage_to_enemies_but_bosses_on_stages_4_to_6)
     g_Player.bomb.running = false;
     enemy->flags.boss = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
-    g_GameManager.run.shot_index = 1;
+    Session_SetShotIndex(1);
     enemy->flags.boss = false;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
     M_TearDown();
@@ -849,14 +857,14 @@ TEST(shot_0_cuts_the_damage_to_enemies_but_bosses_on_stages_4_to_6)
 TEST(shot_0_takes_20_and_30_cherry_down_by_10_on_odd_frames)
 {
     M_SetUp("damage_shot_0_odd");
-    g_GameManager.run.shot_index = 0;
+    Session_SetShotIndex(0);
     ENEMY *const enemy = M_SpawnTarget();
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 20);
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 1), 10);
     CHECK_EQ_INT(M_CherryAt(enemy, 90, 3), 20);
     CHECK_EQ_INT(M_CherryAt(enemy, 120, 1), 40);
     CHECK_EQ_INT(M_CherryAt(enemy, 5, 1), 10);
-    g_GameManager.run.shot_index = 1;
+    Session_SetShotIndex(1);
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 1), 20);
     M_TearDown();
 }
@@ -1019,7 +1027,7 @@ TEST(targets_go_to_the_lowest_enemy_unless_a_boss_is_nearer_in_x)
 TEST(character_2_aims_at_enemies_60_to_120_degrees_above_the_player)
 {
     M_SetUp("targets_aim");
-    g_GameManager.run.character = 2;
+    Session_SetCharacter(2);
     // 45 and 135 degrees above the player, then 63 and 90.
     M_SpawnAt(292.0f, 300.0f);
     M_SpawnAt(92.0f, 300.0f);
@@ -1116,28 +1124,28 @@ static void M_FramesUntil(const int32_t frame)
 TEST(the_sub_rank_grows_every_2400_less_240_per_life_frames)
 {
     M_SetUp("rank_period");
-    const int32_t rank = g_GameManager.rank.value;
+    const int32_t rank = g_Session->rank.value;
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, rank);
+    CHECK_EQ_INT(g_Session->rank.value, rank);
     M_FramesUntil(2400 - 2 * 240);
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, rank + 1);
+    CHECK_EQ_INT(g_Session->rank.value, rank + 1);
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, rank + 1);
-    g_GameManager.player.lives = 3.0f;
+    CHECK_EQ_INT(g_Session->rank.value, rank + 1);
+    Session_SetLives(3.0f);
     M_FramesUntil(2 * (2400 - 3 * 240));
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, rank + 2);
+    CHECK_EQ_INT(g_Session->rank.value, rank + 2);
     // Dialogue stops the rank and the frame count.
-    const int32_t frames = g_GameManager.run.progress_frames;
+    const int32_t frames = g_Session->run.progress_frames;
     fake_Gui.msg_running = true;
     M_FramesUntil(3 * (2400 - 3 * 240));
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.rank.value, rank + 2);
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, frames);
+    CHECK_EQ_INT(g_Session->rank.value, rank + 2);
+    CHECK_EQ_INT(g_Session->run.progress_frames, frames);
     fake_Gui.msg_running = false;
     M_Frame();
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, frames + 1);
+    CHECK_EQ_INT(g_Session->run.progress_frames, frames + 1);
     M_TearDown();
 }
 

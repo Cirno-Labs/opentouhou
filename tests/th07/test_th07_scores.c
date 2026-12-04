@@ -19,6 +19,7 @@
 #include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/scenes/scores.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 
@@ -107,6 +108,7 @@ static void M_Setup(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     Saves_Load();
     Saves_LoadPlayStats();
     Saves_SetDate("12/24");
@@ -190,20 +192,22 @@ static void M_LoadSaved(SCORE_LIST *const list, const int32_t shot)
 {
     memset(list, 0, sizeof(*list));
     Saves_LoadHighScores(
-        Saves_GetScoreFile(), list, shot, g_GameManager.run.difficulty);
+        Saves_GetScoreFile(), list, shot, g_Session->run.difficulty);
 }
 
 static void M_StartGame(const uint32_t score)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->run.character = 1;
-    gm->run.shot_type = 0;
-    gm->run.shot_index = 2;
-    gm->run.difficulty = 2;
-    gm->run.stage = 4;
-    gm->run.start_lives = (uint8_t)g_Settings.lives;
-    gm->score.value = score;
-    gm->score.shown = score;
+    Session_SetCharacter(1);
+    Session_SetShotType(0);
+    Session_SetShotIndex(2);
+    Session_SetDifficulty(2);
+    Session_SetStage(4);
+    SESSION session = *g_Session;
+    session.run.start_lives = (uint8_t)g_Settings.lives;
+    session.score.value = score;
+    session.score.shown = score;
+    Session_Restore(&session);
     const SCORE_FILE empty = {};
     Saves_LoadClears(&empty, gm->records.clears);
     Saves_LoadPractice(&empty, gm->records.practice);
@@ -316,7 +320,9 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
 {
     M_Setup("name");
     M_StartGame(5000000);
-    g_GameManager.stats.continues_used = 2;
+    SESSION session = *g_Session;
+    session.stats.continues_used = 2;
+    Session_Restore(&session);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_EnterName();
     M_PassStatistics();
@@ -342,7 +348,7 @@ TEST(erasing_blanks_the_character_before_the_cursor_and_at_it)
 {
     M_Setup("erase");
     M_StartGame(5000000);
-    g_GameManager.mode.game_cleared = true;
+    Session_MarkCleared();
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Run(31);
     M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 3);
@@ -398,7 +404,7 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
 {
     M_Setup("replayed");
     M_StartGame(5000000);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     g_GameManager.records.spell_cards[3].attempts[6] = 7;
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick();
@@ -418,7 +424,9 @@ TEST(a_continued_game_cannot_save_its_replay)
 {
     M_Setup("continued");
     M_StartGame(1);
-    g_GameManager.stats.continues_used = 1;
+    SESSION session = *g_Session;
+    session.stats.continues_used = 1;
+    Session_Restore(&session);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Run(1);
     M_PassStatistics();
@@ -434,7 +442,7 @@ TEST(a_continued_game_cannot_save_its_replay)
 // Records 31 calcs of stage 1.
 static void M_RecordStage(void)
 {
-    g_GameManager.run.stage = 1;
+    Session_SetStage(1);
     CHECK(Result_Log(
         Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy"), LOG_LEVEL_ERROR));
     g_GameManager.mode.playing = true;
@@ -461,7 +469,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
 {
     M_Setup("replay");
     M_StartGame(5000000);
-    g_GameManager.player.lives = 5;
+    Session_SetLives(5);
     M_RecordStage();
     Scene_Request(SCENE_SCORE_ENTRY);
     M_EnterName();
@@ -481,11 +489,11 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     CHECK_EQ_INT(slot->summary.difficulty, 2);
     CHECK_EQ_INT(slot->summary.score, 5000000);
     CHECK(slot->summary.stages[1]);
-    g_GameManager.player.lives = 0;
-    g_GameManager.mode.in_replay = true;
+    Session_SetLives(0);
+    Session_SetReplay(true);
     CHECK(
         Result_Log(Replay_Register(REPLAY_PLAY, slot->path), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT((int32_t)g_GameManager.player.lives, 5);
+    CHECK_EQ_INT((int32_t)g_Session->player.lives, 5);
     M_Teardown();
 }
 
@@ -505,8 +513,10 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     Chain_Init();
     M_RegisterScenes();
     M_RecordStage();
-    g_GameManager.score.value = 6000000;
-    g_GameManager.score.shown = 6000000;
+    SESSION session = *g_Session;
+    session.score.value = 6000000;
+    session.score.shown = 6000000;
+    Session_Restore(&session);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_EnterName();
     M_PassStatistics();
@@ -530,9 +540,9 @@ TEST(practice_records_a_better_score_and_opens_the_replay_prompt)
 {
     M_Setup("practice");
     M_StartGame(5000000);
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.stage = 2;
-    g_GameManager.run.difficulty = 1;
+    Session_SetPractice(true);
+    Session_SetStage(2);
+    Session_SetDifficulty(1);
     g_GameManager.records.practice[2][1][1].score = 4000000;
     g_GameManager.records.practice[2][1][2].score = 10;
     Scene_Request(SCENE_SCORE_ENTRY);
@@ -550,8 +560,8 @@ TEST(practice_keeps_a_better_stored_score)
 {
     M_Setup("practice_kept");
     M_StartGame(5000000);
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.stage = 2;
+    Session_SetPractice(true);
+    Session_SetStage(2);
     g_GameManager.records.practice[2][1][2].score = 6000000;
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick();

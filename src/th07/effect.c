@@ -4,6 +4,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
 
@@ -150,8 +151,8 @@ static void M_SetPetalSprite(EFFECT *const effect)
 // from its offset, but the percentage divides by the whole maximum.
 static void M_RollPetalSprite(EFFECT *const effect)
 {
-    int32_t percent = g_GameManager.cherry.value - g_GameManager.cherry.offset;
-    percent = percent * 100 / g_GameManager.cherry.max;
+    int32_t percent = g_Session->cherry.value - g_Session->cherry.offset;
+    percent = percent * 100 / g_Session->cherry.max;
     if ((uint32_t)percent >= Random_U32InRange(100)) {
         M_SetPetalSprite(effect);
     }
@@ -514,7 +515,7 @@ static void M_Reset(void)
 static RESULT M_Added(void *const arg)
 {
     M_Reset();
-    switch (g_GameManager.run.stage) {
+    switch (g_Session->run.stage) {
     case 0:
     case 1:
         Stage_UseSpellBackgrounds(0, 1);

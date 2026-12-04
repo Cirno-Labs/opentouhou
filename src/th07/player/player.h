@@ -198,7 +198,7 @@ typedef struct {
         VEC3 start_pos;
     } bomb;
 
-    // Hold the shot types of g_GameManager.run.shot_index, unfocused and
+    // Hold the shot types of g_Session->run.shot_index, unfocused and
     // focused, from the add of the player to its removal.
     SHOT_TYPE shot_type;
     SHOT_TYPE shot_type_focused;
@@ -208,7 +208,7 @@ extern PLAYER g_Player;
 
 // Adds the update element (priority 8) and the draw elements (priorities
 // 6 and 8), and resets g_Player. Adding loads both shot types of
-// g_GameManager.run.shot_index, and fails when one does not load. It loads
+// g_Session->run.shot_index, and fails when one does not load. It loads
 // the sprites of the character, except in SCENE_NEXT_STAGE,
 // which keeps them. It then
 // places the player at the bottom of the play area, respawning, which

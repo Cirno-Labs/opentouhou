@@ -12,6 +12,7 @@
 #include "th07/game_manager.h"
 #include "th07/scene.h"
 #include "th07/scenes/ending.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/memory.h"
@@ -141,13 +142,14 @@ static void M_Setup(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
         for (int32_t j = 0; j < 6; j++) {
             g_GameManager.records.clears[i].no_continues[j] = 1;
             g_GameManager.records.clears[i].with_continues[j] = 1;
         }
     }
-    g_GameManager.run.difficulty = 1;
+    Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
     m_Music[0] = '\0';
@@ -208,15 +210,17 @@ static void M_CheckScript(
     const int32_t continues, const char *const path)
 {
     M_Setup("pick");
-    g_GameManager.run.character = (uint8_t)character;
-    g_GameManager.run.shot_type = (uint8_t)shot_type;
-    g_GameManager.run.shot_index = (uint8_t)(character * 2 + shot_type);
-    g_GameManager.run.difficulty = difficulty;
-    g_GameManager.stats.continues_used = (uint8_t)continues;
+    Session_SetCharacter((uint8_t)character);
+    Session_SetShotType((uint8_t)shot_type);
+    Session_SetShotIndex((uint8_t)(character * 2 + shot_type));
+    Session_SetDifficulty(difficulty);
+    SESSION session = *g_Session;
+    session.stats.continues_used = (uint8_t)continues;
+    Session_Restore(&session);
     M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(5), 1);
     CHECK_EQ_STR(m_Music, path);
-    CHECK(g_GameManager.mode.game_cleared);
+    CHECK(g_Session->run.game_cleared);
     M_Teardown();
 }
 
@@ -236,10 +240,10 @@ TEST(the_shot_picks_the_good_ending_and_a_continue_the_bad_one)
 TEST(the_clear_records_c_with_and_without_continues)
 {
     M_Setup("clear");
-    g_GameManager.run.character = 1;
-    g_GameManager.run.shot_type = 1;
-    g_GameManager.run.shot_index = 3;
-    g_GameManager.run.difficulty = 2;
+    Session_SetCharacter(1);
+    Session_SetShotType(1);
+    Session_SetShotIndex(3);
+    Session_SetDifficulty(2);
     M_SCRIPT(
         "data/end11.end",
         "@w10\0"
@@ -252,8 +256,10 @@ TEST(the_clear_records_c_with_and_without_continues)
     CHECK(!g_AsciiText->hide_frame_rate);
     Chain_Init();
     CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
-    g_GameManager.stats.continues_used = 1;
-    g_GameManager.run.difficulty = 3;
+    SESSION session = *g_Session;
+    session.stats.continues_used = 1;
+    Session_Restore(&session);
+    Session_SetDifficulty(3);
     M_BeginEnding();
     CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[3], 1);
     CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[3], 'c');

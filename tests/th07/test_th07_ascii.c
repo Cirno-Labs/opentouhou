@@ -9,6 +9,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 
 #include "core/base/color.h"
@@ -92,6 +93,7 @@ static RESULT M_Start(
     const char *const case_name, const bool capture, const uint32_t started)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     GfxRecorder_Start();
     GameTime_Resume();
@@ -355,18 +357,22 @@ TEST(boss_markers_beyond_64_pixels_stay_dim)
 
 static void M_ShowSummary(void)
 {
-    g_GameManager.cherry.offset = 777;
-    g_GameManager.cherry.value = 777;
-    g_GameManager.cherry.max = 777;
-    g_GameManager.cherry.plus = 777;
+    SESSION session = *g_Session;
+    session.cherry.offset = 777;
+    session.cherry.value = 777;
+    session.cherry.max = 777;
+    session.cherry.plus = 777;
+    Session_Restore(&session);
 }
 
 TEST(summary_shows_cherry_and_its_maximum)
 {
     M_SetupStarted("summary", 0x38);
     M_ShowSummary();
-    g_GameManager.cherry.value = 777 + 12345;
-    g_GameManager.cherry.max = 777 + 1000000;
+    SESSION session = *g_Session;
+    session.cherry.value = 777 + 12345;
+    session.cherry.max = 777 + 1000000;
+    Session_Restore(&session);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1 + 5 + 7 + 1);
     CHECK_EQ_INT(M_Sprite(0), 0x104);
@@ -387,15 +393,19 @@ TEST(summary_colors_full_and_high_cherry)
 {
     M_SetupStarted("summary_full", 0x38);
     M_ShowSummary();
-    g_GameManager.cherry.value = 777 + 50000;
-    g_GameManager.cherry.max = 777 + 60000;
+    SESSION session = *g_Session;
+    session.cherry.value = 777 + 50000;
+    session.cherry.max = 777 + 60000;
+    Session_Restore(&session);
     M_Draw();
     CHECK_EQ_INT(M_Color(1), COLOR_ARGB(0xc0, 0xff, 0xff, 0x80));
     M_Teardown();
     M_SetupStarted("summary_max", 0x38);
     M_ShowSummary();
-    g_GameManager.cherry.value = 777 + 60000;
-    g_GameManager.cherry.max = 777 + 60000;
+    session = *g_Session;
+    session.cherry.value = 777 + 60000;
+    session.cherry.max = 777 + 60000;
+    Session_Restore(&session);
     M_Draw();
     CHECK_EQ_INT(M_Color(1), COLOR_ARGB(0xc0, 0xff, 0xd0, 0x80));
     M_Teardown();
@@ -405,7 +415,9 @@ TEST(summary_pulses_during_the_border_with_the_bomb_icon)
 {
     M_SetupStarted("summary_border", 0x38);
     M_ShowSummary();
-    g_GameManager.cherry.plus = 777 + 27000;
+    SESSION session = *g_Session;
+    session.cherry.plus = 777 + 27000;
+    Session_Restore(&session);
     g_Player.border_state = PLAYER_BORDER_RUNNING;
     M_Draw();
     const int32_t count = GfxRecorder_QuadCount();
@@ -433,13 +445,13 @@ TEST(summary_hides_the_bomb_icon_unless_the_border_runs)
 TEST(demo_icon_runs_only_in_a_demo)
 {
     M_Setup("demo_icon");
-    g_GameManager.mode.in_demo = true;
+    Session_SetDemo(true);
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->demo_icon.script_index, 7);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK_EQ_INT(M_Sprite(0), 0x107);
-    g_GameManager.mode.in_demo = false;
+    Session_SetDemo(false);
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->demo_icon.script_index, 0);
     M_Teardown();
@@ -448,7 +460,7 @@ TEST(demo_icon_runs_only_in_a_demo)
 TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
 {
     M_Setup("frame_rate");
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     g_GameManager.mode.playing = true;
     g_GameManager.mode.replay_fps = 42;
     Ascii_SetFrameRate(59.5f);
@@ -489,7 +501,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
     g_Settings.show_fps = false;
-    g_GameManager.mode.in_replay = false;
+    Session_SetReplay(false);
     g_GameManager.mode.replay_fps_warning = false;
     M_Teardown();
 }

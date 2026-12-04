@@ -6,6 +6,7 @@
 #include "th07/game_manager.h"
 #include "th07/scene.h"
 #include "th07/scenes/title.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -116,7 +117,7 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
 static CHAIN_STATUS M_StartPlay(void)
 {
     Scene_Request(SCENE_GAMEPLAY);
-    g_GameManager.mode.in_replay = false;
+    Session_SetReplay(false);
     Sound_StopMusic();
     Title_Return(TITLE_RETURN_LEAVE, 0);
     Scene_Pop();
@@ -145,7 +146,7 @@ static bool M_CharacterOpen(const int32_t character)
 
 static bool M_ShotOpen(const int32_t shot)
 {
-    const int32_t index = g_GameManager.run.character * 2 + shot;
+    const int32_t index = g_Session->run.character * 2 + shot;
     switch (g_Settings.difficulty) {
     case 4:
         return GameManager_IsExtraUnlocked(index);
@@ -227,7 +228,7 @@ static void M_MarkDifficulty(M_SELECT *const select)
 
 static M_STATE M_SelectState(const M_STATE normal, const M_STATE practice)
 {
-    return g_GameManager.mode.in_practice ? practice : normal;
+    return g_Session->run.in_practice ? practice : normal;
 }
 
 static void M_HighlightDifficulty(M_SELECT *const select)
@@ -318,10 +319,10 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         if (select->state_frames >= 30) {
             int32_t cursor = 1;
             if (!extra) {
-                cursor = g_GameManager.mode.in_practice ? 2 : 0;
+                cursor = g_Session->run.in_practice ? 2 : 0;
             }
             Title_Return(TITLE_RETURN_MENU, cursor);
-            g_GameManager.mode.in_practice = false;
+            Session_SetPractice(false);
             Scene_Pop();
             return CHAIN_CONTINUE;
         }
@@ -339,7 +340,7 @@ static CHAIN_STATUS M_UpdateCharacter(M_SELECT *const select)
         if (select->input_lockout == 0) {
             Title_Interrupt(8);
             M_MarkDifficulty(select);
-            select->cursor = g_GameManager.run.character;
+            select->cursor = g_Session->run.character;
             M_SkipLocked(select, 3, M_CharacterOpen);
             M_ShowCharacters(select, false);
             M_ShowCharacter(select, select->cursor, true);
@@ -362,7 +363,7 @@ static CHAIN_STATUS M_UpdateCharacter(M_SELECT *const select)
             M_ChooseCharacter(select, false);
         }
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
-            g_GameManager.run.character = (uint8_t)select->cursor;
+            Session_SetCharacter((uint8_t)select->cursor);
             Sound_Queue(SOUND_OK);
             M_SetState(
                 select,
@@ -374,7 +375,7 @@ static CHAIN_STATUS M_UpdateCharacter(M_SELECT *const select)
         }
         if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
             Sound_Queue(SOUND_CANCEL);
-            g_GameManager.run.character = (uint8_t)select->cursor;
+            Session_SetCharacter((uint8_t)select->cursor);
             M_SetState(
                 select,
                 select->state == M_STATE_EXTRA_CHARACTER
@@ -394,7 +395,7 @@ static CHAIN_STATUS M_UpdateCharacter(M_SELECT *const select)
 // Shows the chosen character's portrait and shot types.
 static void M_ShowShots(M_SELECT *const select)
 {
-    const int32_t character = g_GameManager.run.character;
+    const int32_t character = g_Session->run.character;
     if (character < CHARACTER_COUNT) {
         M_ShowCharacter(select, character, true);
         Title_GetSprite(0x50 + character)->visible = false;
@@ -404,24 +405,23 @@ static void M_ShowShots(M_SELECT *const select)
 
 static void M_HighlightShot(M_SELECT *const select)
 {
-    const int32_t first = 0x48 + g_GameManager.run.character * 3;
+    const int32_t first = 0x48 + g_Session->run.character * 3;
     Title_SetSprite(Title_GetSprite(first + 1 - select->cursor), 1);
     Title_SetSprite(Title_GetSprite(first + select->cursor), 0);
 }
 
 static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     switch (select->sub_state) {
     case M_SUB_ENTER:
         if (select->input_lockout == 0) {
             Title_Interrupt(10);
             M_MarkDifficulty(select);
             M_ShowCharacters(select, false);
-            select->cursor = gm->run.shot_type;
+            select->cursor = g_Session->run.shot_type;
             M_SkipLocked(select, 2, M_ShotOpen);
             M_ShowShots(select);
-            if (gm->run.character < CHARACTER_COUNT) {
+            if (g_Session->run.character < CHARACTER_COUNT) {
                 M_HighlightShot(select);
             }
             select->state_frames = 0;
@@ -429,7 +429,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
         if (select->returning) {
             M_SetState(select, M_STATE_PRACTICE_STAGE);
             select->returning = false;
-            select->cursor = gm->run.stage - 1;
+            select->cursor = g_Session->run.stage - 1;
             return CHAIN_CONTINUE;
         }
         if (select->input_lockout == 30) {
@@ -439,18 +439,19 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
     case M_SUB_MENU:
         if (Title_MoveCursor(&select->cursor, 2) != 0) {
             M_SkipLocked(select, 2, M_ShotOpen);
-            if (gm->run.character < CHARACTER_COUNT) {
+            if (g_Session->run.character < CHARACTER_COUNT) {
                 M_HighlightShot(select);
             }
         }
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
-            gm->run.shot_type = (uint8_t)select->cursor;
+            Session_SetShotType((uint8_t)select->cursor);
             Sound_Queue(SOUND_OK);
-            if (!gm->mode.in_practice) {
-                gm->run.difficulty = g_Settings.difficulty;
-                gm->run.stage = gm->run.difficulty < DIFFICULTY_EXTRA
-                    ? 0
-                    : gm->run.difficulty + 2;
+            if (!g_Session->run.in_practice) {
+                Session_SetDifficulty(g_Settings.difficulty);
+                Session_SetStage(
+                    g_Session->run.difficulty < DIFFICULTY_EXTRA
+                        ? 0
+                        : g_Session->run.difficulty + 2);
                 return M_StartPlay();
             }
             select->cursor = 0;
@@ -459,7 +460,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
         }
         if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
             Sound_Queue(SOUND_CANCEL);
-            gm->run.shot_type = (uint8_t)select->cursor;
+            Session_SetShotType((uint8_t)select->cursor);
             M_SetState(
                 select,
                 select->state == M_STATE_EXTRA_SHOT
@@ -479,7 +480,8 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 static int32_t M_PracticeStages(void)
 {
     const GAME_MANAGER *const gm = &g_GameManager;
-    const int32_t shot = gm->run.character * 2 + gm->run.shot_type;
+    const int32_t shot =
+        g_Session->run.character * 2 + g_Session->run.shot_type;
     int32_t count =
         gm->records.clears[shot].with_continues[g_Settings.difficulty];
     if (count >= 99) {
@@ -490,7 +492,6 @@ static int32_t M_PracticeStages(void)
 
 static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     switch (select->sub_state) {
     case M_SUB_ENTER:
         if (select->input_lockout == 0) {
@@ -498,7 +499,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
             M_ShowCharacters(select, false);
             M_ShowShots(select);
             select->state_frames = 0;
-            gm->mode.in_practice = true;
+            Session_SetPractice(true);
         }
         if (select->input_lockout == 30) {
             select->sub_state = M_SUB_MENU;
@@ -512,13 +513,13 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
         Title_MoveCursor(&select->cursor, count);
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
             Sound_Queue(SOUND_OK);
-            gm->run.difficulty = g_Settings.difficulty;
-            gm->run.stage = select->cursor;
+            Session_SetDifficulty(g_Settings.difficulty);
+            Session_SetStage(select->cursor);
             return M_StartPlay();
         }
         if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
             Sound_Queue(SOUND_CANCEL);
-            select->cursor = gm->run.shot_type;
+            select->cursor = g_Session->run.shot_type;
             // The original goes back to the shot select of a normal start,
             // which still starts a practice.
             M_SetState(select, M_STATE_SHOT);
@@ -541,7 +542,8 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
     VEC3 pos = Title_GetSprite(0x83)->pos;
     Ascii_AddString(pos, g_Strings[STRING_PRACTICE_STAGE_HEADER]);
     pos.y += 16.0f;
-    const int32_t shot = gm->run.character * 2 + gm->run.shot_type;
+    const int32_t shot =
+        g_Session->run.character * 2 + g_Session->run.shot_type;
     const int32_t difficulty = g_Settings.difficulty;
     const int32_t cleared = gm->records.clears[shot].with_continues[difficulty];
     for (int32_t i = 0; i < 6; i++) {

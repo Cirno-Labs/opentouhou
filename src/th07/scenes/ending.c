@@ -6,6 +6,7 @@
 #include "th07/files.h"
 #include "th07/game_manager.h"
 #include "th07/scene.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/arena.h"
@@ -574,7 +575,6 @@ static void M_Draw(void)
 // difficulty being played, as the original's two static tables do.
 static const char *M_ScriptPath(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     static const char *const s_good[SCORE_SHOT_COUNT] = {
         "data/end00.end", "data/end01.end", "data/end10.end",
         "data/end11.end", "data/end20.end", "data/end21.end",
@@ -584,10 +584,10 @@ static const char *M_ScriptPath(void)
         "data/end10b.end",
         "data/end20b.end",
     };
-    if (gm->stats.continues_used != 0) {
-        return s_bad[gm->run.character];
+    if (g_Session->stats.continues_used != 0) {
+        return s_bad[g_Session->run.character];
     }
-    return s_good[gm->run.shot_index];
+    return s_good[g_Session->run.shot_index];
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -598,13 +598,13 @@ static RESULT M_Begin(const SCENE from)
     Timer_Set(&ending->line_timer, 0);
     Timer_Set(&ending->timer, 0);
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->mode.game_cleared = true;
+    Session_MarkCleared();
     Ascii_HideFrameRate(true);
     MUST(Anm_Load(0x31, "data/staff01.anm", M_FIRST_STAFF));
-    CLEAR_RECORD *const clear = &gm->records.clears[gm->run.shot_index];
-    const int32_t difficulty = gm->run.difficulty;
+    CLEAR_RECORD *const clear = &gm->records.clears[g_Session->run.shot_index];
+    const int32_t difficulty = g_Session->run.difficulty;
     ending->can_skip = false;
-    if (gm->stats.continues_used == 0) {
+    if (g_Session->stats.continues_used == 0) {
         if (clear->no_continues[difficulty] == M_CLEAR) {
             ending->can_skip = true;
         }

@@ -6,6 +6,7 @@
 #include "th07/game_manager.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -97,7 +98,7 @@ static void M_Leave(const SCENE scene)
 {
     g_GameManager.mode.in_continue_menu = false;
     Scene_Request(scene);
-    g_GameManager.score.shown = g_GameManager.score.value;
+    Session_ShowScore();
     Scene_Pop();
 }
 
@@ -111,27 +112,16 @@ static void M_CountUp(int32_t *const count)
 static void M_Continue(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->stats.continues_used++;
-    gm->score.shown = gm->stats.continues_used;
-    gm->score.step = 0;
-    gm->score.value = gm->score.shown;
-    gm->player.lives = (float)gm->run.start_lives;
-    GameManager_DrawChecksumKeys();
-    gm->player.bombs = (float)X87_Ftol(g_Player.shot_type.bombs);
-    gm->player.graze = 0;
-    gm->player.point_items = 0;
-    gm->player.point_items_total = 0;
-    gm->player.power = 0.0f;
-    GameManager_DrawChecksumKeys();
-    gm->player.extends = 0;
-    gm->player.next_extend_items = 50;
-    gm->cherry.value = gm->cherry.offset;
-    const int32_t shot = gm->run.shot_index + 1;
-    M_CountUp(&gm->records.play_stats.counts[gm->run.difficulty].plays[0]);
+    Session_Continue((float)X87_Ftol(g_Player.shot_type.bombs));
+    const int32_t shot = g_Session->run.shot_index + 1;
+    M_CountUp(
+        &gm->records.play_stats.counts[g_Session->run.difficulty].plays[0]);
     M_CountUp(&gm->records.play_stats.counts[6].plays[0]);
-    M_CountUp(&gm->records.play_stats.counts[gm->run.difficulty].plays[shot]);
+    M_CountUp(
+        &gm->records.play_stats.counts[g_Session->run.difficulty].plays[shot]);
     M_CountUp(&gm->records.play_stats.counts[6].plays[shot]);
-    M_CountUp(&gm->records.play_stats.counts[gm->run.difficulty].continues);
+    M_CountUp(
+        &gm->records.play_stats.counts[g_Session->run.difficulty].continues);
     M_CountUp(&gm->records.play_stats.counts[6].continues);
     Sound_ResumeMusic();
     PlayTime_Restart();
@@ -159,8 +149,8 @@ static M_OPENING M_Open(M_MENU *const menu)
         Anm_StartScript(counter, 0x10c);
         Anm_SetSprite(
             counter,
-            g_GameManager.run.max_continues + 0x106
-                - g_GameManager.stats.continues_used);
+            g_Session->run.max_continues + 0x106
+                - g_Session->stats.continues_used);
         counter->pending_interrupt = 1;
         if (g_AsciiText->capture_background
             && !M_StartBackground(&menu->background)) {
@@ -217,16 +207,16 @@ static RESULT M_Begin(const SCENE from)
 static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
-    if (g_GameManager.mode.in_practice) {
+    if (g_Session->run.in_practice) {
         M_Leave(SCENE_SCORE_ENTRY);
         return CHAIN_CONTINUE;
     }
-    if (g_GameManager.mode.in_replay) {
+    if (g_Session->run.in_replay) {
         M_Leave(SCENE_TITLE_REPLAYS);
         return CHAIN_CONTINUE;
     }
-    if (g_GameManager.stats.continues_used >= g_GameManager.run.max_continues
-        || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
+    if (g_Session->stats.continues_used >= g_Session->run.max_continues
+        || g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
         M_Leave(SCENE_SCORE_ENTRY);
         return CHAIN_CONTINUE;
     }
@@ -251,7 +241,7 @@ static CHAIN_STATUS M_Update(void)
         if (menu->state_frames >= 20) {
             M_Close(menu);
             Scene_Request(SCENE_SCORE_ENTRY);
-            g_GameManager.score.shown = g_GameManager.score.value;
+            Session_ShowScore();
             PlayTime_Restart();
             Scene_Pop();
             return CHAIN_CONTINUE;

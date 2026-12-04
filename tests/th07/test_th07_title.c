@@ -15,6 +15,7 @@
 #include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/scenes/title.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -183,6 +184,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     memset(&fake_GameManager, 0, sizeof(fake_GameManager));
     g_GameManager.mode.demo_index = 2;
     g_GameManager.records.phantasm_was_open = true;
@@ -317,12 +319,12 @@ TEST(start_sets_up_a_game_from_the_selects)
     M_ConfirmSelects();
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 1);
-    CHECK_EQ_INT(g_GameManager.run.character, 0);
-    CHECK_EQ_INT(g_GameManager.run.shot_type, 0);
-    CHECK_EQ_INT(g_GameManager.run.stage, 0);
-    CHECK(!g_GameManager.mode.in_replay);
-    CHECK(!g_GameManager.mode.in_practice);
+    CHECK_EQ_INT(g_Session->run.difficulty, 1);
+    CHECK_EQ_INT(g_Session->run.character, 0);
+    CHECK_EQ_INT(g_Session->run.shot_type, 0);
+    CHECK_EQ_INT(g_Session->run.stage, 0);
+    CHECK(!g_Session->run.in_replay);
+    CHECK(!g_Session->run.in_practice);
     M_Tick(m_NoInput);
     CHECK_EQ_INT(fake_GameManager.register_count, 1);
     M_Teardown();
@@ -343,9 +345,9 @@ TEST(the_selects_choose_difficulty_character_and_shot)
     M_Press(m_Down);
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 3);
-    CHECK_EQ_INT(g_GameManager.run.character, 2);
-    CHECK_EQ_INT(g_GameManager.run.shot_type, 1);
+    CHECK_EQ_INT(g_Session->run.difficulty, 3);
+    CHECK_EQ_INT(g_Session->run.character, 2);
+    CHECK_EQ_INT(g_Session->run.shot_type, 1);
     CHECK_EQ_INT(g_Settings.difficulty, 3);
     M_Teardown();
 }
@@ -361,7 +363,7 @@ TEST(a_cancel_goes_back_one_select_and_keeps_the_choice)
     M_Run(30);
     M_Press(m_Right);
     M_Press(m_Bomb);
-    CHECK_EQ_INT(g_GameManager.run.character, 1);
+    CHECK_EQ_INT(g_Session->run.character, 1);
     M_Run(30);
     M_Press(m_Bomb);
     M_Run(30);
@@ -369,8 +371,8 @@ TEST(a_cancel_goes_back_one_select_and_keeps_the_choice)
     M_Run(10);
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 2);
-    CHECK_EQ_INT(g_GameManager.run.character, 1);
+    CHECK_EQ_INT(g_Session->run.difficulty, 2);
+    CHECK_EQ_INT(g_Session->run.character, 1);
     M_Teardown();
 }
 
@@ -380,7 +382,7 @@ TEST(the_cursor_skips_a_locked_extra_start)
     M_OpenTitle();
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK(g_GameManager.mode.in_practice);
+    CHECK(g_Session->run.in_practice);
     M_Teardown();
 }
 
@@ -392,10 +394,10 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
     M_Press(m_Down);
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 4);
-    CHECK_EQ_INT(g_GameManager.run.stage, 6);
-    CHECK_EQ_INT(g_GameManager.run.character, 1);
-    CHECK_EQ_INT(g_GameManager.run.shot_type, 1);
+    CHECK_EQ_INT(g_Session->run.difficulty, 4);
+    CHECK_EQ_INT(g_Session->run.stage, 6);
+    CHECK_EQ_INT(g_Session->run.character, 1);
+    CHECK_EQ_INT(g_Session->run.shot_type, 1);
     CHECK_EQ_INT(g_Settings.difficulty, 4);
     M_Teardown();
 }
@@ -421,10 +423,10 @@ TEST(phantasm_opens_with_sixty_cards_and_starts_at_stage_eight)
     M_Run(30);
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 5);
-    CHECK_EQ_INT(g_GameManager.run.stage, 7);
-    CHECK_EQ_INT(g_GameManager.run.character, 2);
-    CHECK_EQ_INT(g_GameManager.run.shot_type, 0);
+    CHECK_EQ_INT(g_Session->run.difficulty, 5);
+    CHECK_EQ_INT(g_Session->run.stage, 7);
+    CHECK_EQ_INT(g_Session->run.character, 2);
+    CHECK_EQ_INT(g_Session->run.shot_type, 0);
     M_Teardown();
 }
 
@@ -446,9 +448,9 @@ TEST(practice_lists_the_cleared_stages)
     M_Press(m_Up);
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
-    CHECK(g_GameManager.mode.in_practice);
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 0);
-    CHECK_EQ_INT(g_GameManager.run.stage, 2);
+    CHECK(g_Session->run.in_practice);
+    CHECK_EQ_INT(g_Session->run.difficulty, 0);
+    CHECK_EQ_INT(g_Session->run.stage, 2);
     M_Teardown();
 }
 
@@ -463,7 +465,7 @@ TEST(a_whole_clear_opens_six_practice_stages)
     M_Press(m_Up);
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.stage, 5);
+    CHECK_EQ_INT(g_Session->run.stage, 5);
     M_Teardown();
 }
 
@@ -476,16 +478,16 @@ TEST(the_title_goes_back_to_the_practice_stage_after_a_practice)
 {
     M_Setup("practice_back");
     M_SaveRecords(M_SetNormalClears);
-    g_GameManager.mode.in_practice = true;
-    g_GameManager.run.stage = 4;
+    Session_SetPractice(true);
+    Session_SetStage(4);
     M_Tick(m_NoInput);
-    CHECK(!g_GameManager.mode.in_practice);
+    CHECK(!g_Session->run.in_practice);
     M_Run(4);
-    CHECK(g_GameManager.mode.in_practice);
+    CHECK(g_Session->run.in_practice);
     M_Run(30);
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.run.stage, 3);
+    CHECK_EQ_INT(g_Session->run.stage, 3);
     M_Teardown();
 }
 
@@ -511,13 +513,13 @@ TEST(the_replay_menu_starts_a_stage_with_the_playback_choice)
     M_PressTimes(m_Down, 2);
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
-    CHECK(g_GameManager.mode.in_replay);
+    CHECK(g_Session->run.in_replay);
     CHECK_EQ_INT(g_GameManager.mode.replay_speed, 2);
-    CHECK_EQ_INT(g_GameManager.run.stage, 3);
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 2);
-    CHECK_EQ_INT(g_GameManager.run.character, 1);
-    CHECK_EQ_INT(g_GameManager.run.shot_type, 1);
-    CHECK_EQ_INT(g_GameManager.run.shot_index, 3);
+    CHECK_EQ_INT(g_Session->run.stage, 3);
+    CHECK_EQ_INT(g_Session->run.difficulty, 2);
+    CHECK_EQ_INT(g_Session->run.character, 1);
+    CHECK_EQ_INT(g_Session->run.shot_type, 1);
+    CHECK_EQ_INT(g_Session->run.shot_index, 3);
     CHECK(
         strstr(g_GameManager.mode.replay_path, "replay/th7_03.rpy") != nullptr);
     M_Teardown();
@@ -531,7 +533,7 @@ TEST(the_replay_menu_starts_at_the_first_stage_and_skips_missing_ones)
     M_Press(m_Shoot);
     M_Press(m_Shoot);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_GameManager.run.stage, 2);
+    CHECK_EQ_INT(g_Session->run.stage, 2);
     CHECK_EQ_INT(g_GameManager.mode.replay_speed, 0);
     M_Teardown();
     M_Setup("replay_stage_up");
@@ -542,7 +544,7 @@ TEST(the_replay_menu_starts_at_the_first_stage_and_skips_missing_ones)
     M_Press(m_Shoot);
     M_Press(m_Up);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_GameManager.run.stage, 5);
+    CHECK_EQ_INT(g_Session->run.stage, 5);
     CHECK_EQ_INT(g_GameManager.mode.replay_speed, 2);
     M_Teardown();
 }
@@ -553,8 +555,8 @@ TEST(a_phantasm_replay_starts_at_stage_eight)
     M_WriteReplay("replay/th7_01.rpy", 4, 5, 1 << 7);
     M_OpenReplays();
     M_PressTimes(m_Shoot, 3);
-    CHECK_EQ_INT(g_GameManager.run.stage, 7);
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 5);
+    CHECK_EQ_INT(g_Session->run.stage, 7);
+    CHECK_EQ_INT(g_Session->run.difficulty, 5);
     M_Teardown();
 }
 
@@ -613,13 +615,13 @@ TEST(a_replay_menu_after_a_replay_opens_at_once)
     M_Setup("replay_back");
     M_WriteReplay("replay/th7_01.rpy", 0, 0, 1 << 1);
     M_OpenSaves();
-    g_GameManager.mode.in_replay = true;
-    g_GameManager.run.character = 2;
-    g_GameManager.run.shot_index = 5;
+    Session_SetReplay(true);
+    Session_SetCharacter(2);
+    Session_SetShotIndex(5);
     M_Tick(m_NoInput);
-    CHECK(!g_GameManager.mode.in_replay);
-    CHECK_EQ_INT(g_GameManager.run.character, 0);
-    CHECK_EQ_INT(g_GameManager.run.shot_index, 0);
+    CHECK(!g_Session->run.in_replay);
+    CHECK_EQ_INT(g_Session->run.character, 0);
+    CHECK_EQ_INT(g_Session->run.shot_index, 0);
     M_Run(40);
     M_PressTimes(m_Shoot, 3);
     CHECK(M_PlayRequested());
@@ -769,16 +771,16 @@ TEST(the_demo_starts_after_nine_hundred_idle_calcs_and_cycles)
         M_Tick(m_NoInput);
         CHECK(M_PlayRequested());
         CHECK_EQ_INT(g_GameManager.mode.demo_index, round % 3);
-        CHECK(g_GameManager.mode.in_demo);
-        CHECK(g_GameManager.mode.in_replay);
-        CHECK_EQ_INT(g_GameManager.run.stage, stages[round]);
+        CHECK(g_Session->run.in_demo);
+        CHECK(g_Session->run.in_replay);
+        CHECK_EQ_INT(g_Session->run.stage, stages[round]);
         CHECK_EQ_STR(
             g_GameManager.mode.replay_path, Title_GetDemoPath(round % 3));
         M_Tick(m_NoInput);
         Scene_Request(SCENE_TITLE);
     }
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 3);
-    CHECK_EQ_INT(g_GameManager.run.shot_index, 2);
+    CHECK_EQ_INT(g_Session->run.difficulty, 3);
+    CHECK_EQ_INT(g_Session->run.shot_index, 2);
     M_Teardown();
 }
 

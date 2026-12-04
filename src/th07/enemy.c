@@ -9,6 +9,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/assert.h"
@@ -226,7 +227,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
         }
         return false;
     case ECL_TIMELINE_START_MSG:
-        Gui_StartMsg(entry->arg + g_GameManager.run.character * 10);
+        Gui_StartMsg(entry->arg + g_Session->run.character * 10);
         return false;
     case ECL_TIMELINE_WAIT_MSG:
         return Gui_MsgHoldsTimeline();
@@ -237,8 +238,8 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
         return false;
     }
     case ECL_TIMELINE_SET_POWER:
-        g_GameManager.player.power = (float)entry->arg;
-        GameManager_DrawChecksumKeys();
+        Session_SetPower((float)entry->arg);
+        Session_DrawChecksumKeys();
         return false;
     case ECL_TIMELINE_WAIT_BOSS: {
         const ENEMY *const boss = M_GetBoss(entry->arg);
@@ -366,10 +367,10 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
         // Takes a quarter of the cherry, less its last digit, from the
         // value with its offset.
         const int32_t cherry =
-            g_GameManager.cherry.value - g_GameManager.cherry.offset;
+            g_Session->cherry.value - g_Session->cherry.offset;
         int32_t lost = X87_Ftol((float)cherry * 0.25f);
         lost -= lost % 10;
-        g_GameManager.cherry.value -= lost;
+        Session_LoseCherry(lost);
     }
     M_KillAll();
     M_ResetScript(enemy);
@@ -414,7 +415,7 @@ static void M_CheckContacts(ENEMY *const enemy)
 // a boss while unfocused.
 static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     const int32_t level = stage >= STAGE_5 ? 10 : stage * 2;
     const bool focused = g_Player.move.focused;
     int32_t points = enemy->flags.boss && !focused
@@ -434,7 +435,7 @@ static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
 // not bosses.
 static int32_t M_CutShotDamage(const ENEMY *const enemy, int32_t hurt)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     if (stage >= STAGE_5 && stage <= STAGE_6 && !enemy->flags.boss) {
         hurt /= 2;
     }
@@ -469,7 +470,7 @@ static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
     if ((enemy->flags.boss || !g_Player.move.focused)
         && !g_Player.bomb.running) {
         int32_t points = M_CherryPoints(enemy, hurt);
-        if (g_GameManager.run.shot_index == 0) {
+        if (g_Session->run.shot_index == 0) {
             // Odd frames take 20 and 30 points down to 10 and 20.
             if ((points == 20 || points == 30)
                 && (enemy->callbacks.timer.current & 1) != 0) {
@@ -484,7 +485,7 @@ static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
     if (hurt >= M_HURT_CAP) {
         hurt = M_HURT_CAP;
     }
-    GameManager_AddScore(hurt / 5 * 10);
+    Session_AddScore(hurt / 5 * 10);
     if (!enemy->flags.takes_damage) {
         return;
     }
@@ -521,7 +522,7 @@ static void M_UpdateTargets(const ENEMY *const enemy)
         if (!g_Player.target_found || fabsf(homing.x) > fabsf(toward.x)) {
             g_Player.homing_target = pos;
         }
-        if (g_GameManager.run.character == M_AIMING_CHARACTER) {
+        if (g_Session->run.character == M_AIMING_CHARACTER) {
             const VEC3 aim = Vec3_Sub(g_Player.aim_target, g_Player.pos);
             if (M_InAimWindow(pos)
                 && (!g_Player.target_found || fabsf(aim.x) > fabsf(toward.x))) {
@@ -538,7 +539,7 @@ static void M_UpdateTargets(const ENEMY *const enemy)
     if (g_Player.homing_target.y < pos.y) {
         g_Player.homing_target = pos;
     }
-    if (g_GameManager.run.character == M_AIMING_CHARACTER
+    if (g_Session->run.character == M_AIMING_CHARACTER
         && g_Player.aim_target.y < M_AIM_NONE && M_InAimWindow(pos)) {
         g_Player.aim_target = pos;
     }
@@ -623,7 +624,7 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
         break;
     case ENEMY_DEATH_REMOVE:
     case ENEMY_DEATH_KEEP:
-        GameManager_AddScore(enemy->score);
+        Session_AddScore(enemy->score);
         if (enemy->flags.death == ENEMY_DEATH_KEEP) {
             enemy->flags.shootable = false;
         } else {
@@ -641,7 +642,7 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
             int32_t bonus = Bullet_ClearAllWithBonus(M_BOSS_CLEAR_BONUS, true);
             bonus = Enemy_ClearForBonus(M_BOSS_CLEAR_BONUS, bonus);
             if (bonus != 0) {
-                GameManager_AddScore(bonus);
+                Session_AddScore(bonus);
                 Gui_ShowBonusPopup(bonus);
             }
         }
@@ -849,12 +850,12 @@ static CHAIN_STATUS M_Update(void *const arg)
 {
     if (!Gui_IsMsgRunning()) {
         const int32_t period = M_RANK_PERIOD
-            - (int32_t)g_GameManager.player.lives * M_RANK_PERIOD_PER_LIFE;
+            - (int32_t)g_Session->player.lives * M_RANK_PERIOD_PER_LIFE;
         if (Timer_HasTicked(&m_Enemies.frames)
             && m_Enemies.frames.current % period == 0) {
-            GameManager_AddRank(M_RANK_STEP);
+            Session_AddRank(M_RANK_STEP);
         }
-        g_GameManager.run.progress_frames++;
+        Session_AddProgressFrames(1);
     }
     for (int32_t i = 0; i < ENEMY_DRAW_LIST_COUNT; i++) {
         m_Enemies.draw_lists[i] = nullptr;
@@ -1117,7 +1118,7 @@ static void M_HideBossMarkers(void)
 
 static RESULT M_Added(void *const arg)
 {
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     ASSERT(stage >= 1 && stage <= M_STAGE_COUNT);
     char path[32];
     snprintf(path, sizeof(path), "data/stg%denm.anm", (int)stage);

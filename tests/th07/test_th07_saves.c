@@ -5,6 +5,7 @@
 #include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
+#include "th07/session.h"
 
 #include "core/base/memory.h"
 #include "core/io/file.h"
@@ -112,8 +113,9 @@ static bool M_FileEquals(
 static void M_SetUp(const char *const user_dir)
 {
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.shot_index = 2;
-    g_GameManager.run.difficulty = 2;
+    Session_Reset();
+    Session_SetShotIndex(2);
+    Session_SetDifficulty(2);
     Random_SetSeed(0x1234);
     CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, user_dir)));
     Saves_Load();
@@ -149,8 +151,8 @@ TEST(open_reads_the_game_records_of_the_score_file)
 {
     char *const directory = M_OpenWithScore("open", 4000000);
     Saves_LoadGameRecords();
-    CHECK_EQ_INT(g_GameManager.score.high, 4000000);
-    CHECK_EQ_INT(g_GameManager.score.high_continues, 3);
+    CHECK_EQ_INT(g_Session->score.high, 4000000);
+    CHECK_EQ_INT(g_Session->score.high_continues, 3);
     CHECK_EQ_INT(g_GameManager.records.clears[1].with_continues[2], 4);
     CHECK_EQ_INT(g_GameManager.records.play_stats.play_hours, 11);
     M_TearDown();
@@ -164,7 +166,7 @@ TEST(open_treats_an_invalid_score_file_as_empty)
     TestDir_Write(path, "not a score file at all, too short?", 36);
     M_SetUp(directory);
     Saves_LoadGameRecords();
-    CHECK_EQ_INT(g_GameManager.score.high, SCORE_DEFAULT_HIGH_SCORE);
+    CHECK_EQ_INT(g_Session->score.high, SCORE_DEFAULT_HIGH_SCORE);
     CHECK_EQ_INT(g_GameManager.records.play_stats.header.size, 0x160);
     M_TearDown();
     Mem_Free(path);
@@ -194,9 +196,9 @@ TEST(save_score_reloads_the_records_and_keeps_the_play_stats)
     Saves_SaveScore();
     CHECK_EQ_INT(g_GameManager.records.clears[1].with_continues[2], 4);
     CHECK_EQ_INT(g_GameManager.records.practice[0][0][0].score, 0);
+    uint8_t high_continues = 0;
     CHECK_EQ_INT(
-        Saves_GetHighScore(
-            Saves_GetScoreFile(), 2, 2, &g_GameManager.score.high_continues),
+        Saves_GetHighScore(Saves_GetScoreFile(), 2, 2, &high_continues),
         4000000);
     g_GameManager.records.play_stats.play_hours = 0;
     Saves_LoadPlayStats();
