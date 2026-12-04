@@ -150,13 +150,13 @@ RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 // clear the low word of the next stage's saved score.
 void Replay_EndStage(void);
 
-// Ends the stage being recorded and writes the recording to path, as
-// g_GameManager.mode.replay_path names it, with the score and info, through
-// Saves_PutReplayFile. Draws three values from the gameplay RNG when
-// it writes. Writes nothing for a recording in slow mode, or for one made
+// Ends the stage being recorded and writes the recording to writer, with
+// the score and info. Draws three values from the gameplay RNG when it
+// writes. Writes nothing for a recording in slow mode, or for one made
 // with another config than the current one outside practice, Extra and
-// Phantasm. Then releases the session, also a playback session.
-void Replay_Save(const char *path, const REPLAY_SAVE_INFO *info);
+// Phantasm. Then releases the session, also a playback session, also when
+// the write fails. Leaves writer open.
+RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
 // Releases the session without saving.
 void Replay_Discard(void);
@@ -164,13 +164,13 @@ void Replay_Discard(void);
 // Marks event in the calc being recorded. Does nothing without a recording.
 void Replay_MarkEvent(REPLAY_EVENT event);
 
-// Writes the replay being played to g_GameManager.mode.replay_path again
-// when the score differs from the one it holds: with the score set at the
-// end of the current slot and in its header, and with new keys drawn from
-// the gameplay RNG. Writes nothing when the replay was recorded with
-// another config than the current one, outside practice, Extra and
-// Phantasm, or when replay_desync is enabled. Then ends playback either way.
-void Replay_ResaveIfScoreChanged(void);
+// Writes the replay being played again to writer when the score differs
+// from the one it holds: with the score set at the end of the current slot
+// and in its header, and with new keys drawn from the gameplay RNG. Writes
+// nothing when the replay was recorded with another config than the
+// current one, outside practice, Extra and Phantasm, or when replay_desync
+// is enabled. Then ends playback either way. Leaves writer open.
+RESULT Replay_ResaveIfScoreChanged(WRITER *writer);
 
 // With [fixes] input_lag enabled, sets the play words from the live word
 // outside replay playback. Called after each calc reads the buttons, also

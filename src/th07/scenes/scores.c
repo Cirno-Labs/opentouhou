@@ -18,6 +18,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/io/writer.h"
 #include "stg/chain.h"
 #include "stg/note.h"
 #include "stg/translation.h"
@@ -505,7 +506,18 @@ static void M_SaveReplay(const M_BOARD *const board)
         .slowdown = M_Slowdown(),
     };
     char *const path = Saves_GetSlotPath(board->replay_slot);
-    Replay_Save(path, &info);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    const bool saved =
+        Result_Log(Replay_Save(&writer, &info), LOG_LEVEL_WARNING);
+    size_t size;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    if (saved && size != 0) {
+        Saves_PutReplayFile(path, data, size);
+    } else if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
     Mem_Free(path);
     Mem_Free(name);
 }

@@ -5,7 +5,6 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
-#include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -922,7 +921,7 @@ static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
 
 // Sets the score of the current slot and of the file, then writes file to
 // path with new keys drawn from the gameplay RNG.
-static void M_WriteFile(REPLAY_FILE *const file, const char *const path)
+static RESULT M_WriteFile(REPLAY_FILE *const file, WRITER *const writer)
 {
     file->stages[M_Slot()]->score = (int32_t)g_Session->score.value;
     file->score = g_Session->score.shown;
@@ -930,16 +929,7 @@ static void M_WriteFile(REPLAY_FILE *const file, const char *const path)
     random[0] = (uint8_t)(Random_U16InRange(128) + 64);
     random[1] = (uint8_t)Random_U16InRange(256);
     random[2] = (uint8_t)Random_U16InRange(256);
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
-    if (!Result_Log(Replay_Write(file, &writer, random), LOG_LEVEL_WARNING)) {
-        Result_Ignore(Writer_Close(&writer));
-        return;
-    }
-    size_t size;
-    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
-    Result_Ignore(Writer_Close(&writer));
-    Saves_PutReplayFile(path, data, size);
+    return Replay_Write(file, writer, random);
 }
 
 RESULT Replay_Write(
@@ -1100,36 +1090,40 @@ bool Replay_HasStage(const int32_t stage)
         && replay->file != nullptr && replay->file->stages[stage] != nullptr;
 }
 
-void Replay_ResaveIfScoreChanged(void)
+RESULT Replay_ResaveIfScoreChanged(WRITER *const writer)
 {
     M_REPLAY *const replay = m_Replay;
     if (replay != nullptr && replay->fix_desync) {
         Chain_Remove(&replay->calc);
-        return;
+        return OK;
     }
     if (replay == nullptr || g_Session->score.value == replay->file->score) {
-        return;
+        return OK;
     }
+    RESULT result = OK;
     if (M_HasCurrentConfig(replay->file)) {
-        M_WriteFile(replay->file, g_GameManager.mode.replay_path);
+        result = M_WriteFile(replay->file, writer);
     }
     Chain_Remove(&replay->calc);
+    return result;
 }
 
-void Replay_Save(const char *const path, const REPLAY_SAVE_INFO *const info)
+RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
 {
     M_REPLAY *const replay = m_Replay;
     if (replay == nullptr) {
-        return;
+        return OK;
     }
     REPLAY_FILE *const file = replay->file;
+    RESULT result = OK;
     if (replay->mode == REPLAY_RECORD && M_IsReady(replay)
         && M_HasCurrentConfig(file) && file->config[M_CONFIG_SLOWDOWN] == 0) {
         Replay_EndStage();
         file->slowdown = info->slowdown;
         snprintf(file->name, sizeof(file->name), "%s", info->name);
         memcpy(file->date, info->date, sizeof(file->date));
-        M_WriteFile(file, path);
+        result = M_WriteFile(file, writer);
     }
     Chain_Remove(&replay->calc);
+    return result;
 }

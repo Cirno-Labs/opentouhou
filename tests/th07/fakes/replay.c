@@ -41,8 +41,9 @@ void Replay_EndStage(void)
     }
 }
 
-void Replay_Save(const char *const path, const REPLAY_SAVE_INFO *const info)
+RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
 {
+    return OK;
 }
 
 void Replay_Discard(void)
@@ -55,9 +56,10 @@ void Replay_MarkEvent(const REPLAY_EVENT event)
     fake_Replay.event_count++;
 }
 
-void Replay_ResaveIfScoreChanged(void)
+RESULT Replay_ResaveIfScoreChanged(WRITER *const writer)
 {
     fake_Replay.resave_count++;
+    return OK;
 }
 
 void Replay_TakeLiveButtons(void)

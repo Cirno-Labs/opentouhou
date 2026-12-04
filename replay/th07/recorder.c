@@ -11,13 +11,10 @@
 #include "th07/session.h"
 #include "th07/settings.h"
 
-#include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/config.h"
-#include "core/io/file.h"
-#include "core/vfs.h"
-#include "shell/game/files.h"
+#include "core/io/writer.h"
 #include "stg/random.h"
 
 #include <stdio.h>
@@ -169,34 +166,19 @@ static bool M_HasEnded(void)
     return Scene_Get() == SCENE_SCORE_ENTRY;
 }
 
-// Saves the run at path. th07 writes a replay through Shell_GetUserFiles,
-// to a path under "replay/", so this mounts path's own directory as the
-// user files and moves the file it writes there to path itself. Drops the
-// score save that play queues first, since nothing mounts score.dat.
+// Saves the run at path. Drops the score save that play queues first,
+// since nothing mounts score.dat.
 static RESULT M_Save(
     const char *const path, const void *const inputs, const int32_t frames)
 {
     Saves_Free();
-    const char *const slash = strrchr(path, '/');
-    const char *const name = slash != nullptr ? slash + 1 : path;
-    char dir[1024];
-    snprintf(
-        dir, sizeof(dir), "%.*s", slash != nullptr ? (int)(slash - path) : 1,
-        slash != nullptr ? path : ".");
-    MUST(Vfs_MountDir(Shell_GetUserFiles(), "", dir, 0, true));
-    char *const vfs_path = Str_Format("replay/%s", name);
+    WRITER writer;
+    MUST(Writer_OpenFile(&writer, path));
     const REPLAY_SAVE_INFO info = { .name = "", .date = "01/01/01" };
-    Replay_Save(vfs_path, &info);
-    const RESULT written = Saves_Write();
-    char *const temp_path = Str_Format("%s/replay/%s", dir, name);
-    char *const temp_dir = Str_Format("%s/replay", dir);
-    const RESULT result =
-        IS_OK(written) ? File_Rename(temp_path, path) : written;
-    Result_Ignore(File_Remove(temp_dir));
-    Mem_Free(vfs_path);
-    Mem_Free(temp_path);
-    Mem_Free(temp_dir);
-    return result;
+    const RESULT result = Replay_Save(&writer, &info);
+    const RESULT closed = Writer_Close(&writer);
+    MUST(result);
+    return closed;
 }
 
 static void M_Stop(void)

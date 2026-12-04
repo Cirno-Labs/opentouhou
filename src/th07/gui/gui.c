@@ -13,6 +13,7 @@
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
@@ -23,9 +24,11 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
 #include "core/io/reader.h"
+#include "core/io/writer.h"
 #include "core/json.h"
 #include "core/vfs.h"
 #include "shell/game.h"
@@ -212,6 +215,23 @@ static void M_UpdateInterface(void)
     M_UpdatePopup(&m_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
 }
 
+// Writes the replay being played to path again if its score changed.
+static void M_ResaveReplay(const char *const path)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    const bool saved =
+        Result_Log(Replay_ResaveIfScoreChanged(&writer), LOG_LEVEL_WARNING);
+    size_t size;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    if (saved && size != 0) {
+        Saves_PutReplayFile(path, data, size);
+    } else if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+}
+
 static void M_NextScene(void)
 {
     GAME_MANAGER *const gm = &g_GameManager;
@@ -243,7 +263,7 @@ static void M_NextScene(void)
     } else {
         // Only a Phantasm replay is saved again, as in the original.
         if (g_Session->run.stage == STAGE_PHANTASM) {
-            Replay_ResaveIfScoreChanged();
+            M_ResaveReplay(gm->mode.replay_path);
         }
         Scene_Request(SCENE_TITLE_REPLAYS);
     }
