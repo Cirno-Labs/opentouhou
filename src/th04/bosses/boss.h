@@ -111,6 +111,12 @@ typedef struct {
     uint8_t padding;
 } BOSS_CROSS;
 
+typedef struct {
+    uint8_t unused[2];
+    MATH16_VECTOR position;
+    uint8_t padding[20];
+} BOSS_COLUMN;
+
 typedef enum {
     BOSS_BIT_FIRE_NONE,
     BOSS_BIT_FIRE_SPREAD = 0x3494,
@@ -175,6 +181,12 @@ typedef struct {
 } BOSS_YUUKA6;
 
 typedef struct {
+    int16_t wave_target;
+    uint8_t wave_amplitude;
+    uint8_t flash;
+} BOSS_GENGETSU;
+
+typedef struct {
     BOSS_STATE state;
     uint8_t extra[16];
     MATH16_VECTOR hit_radius;
@@ -184,6 +196,7 @@ typedef struct {
         BOSS_ORB orbs[33];
         BOSS_BIT bits[33];
         BOSS_CROSS crosses[33];
+        BOSS_COLUMN columns[33];
     };
     BOSS_ELLY elly;
     uint8_t kurumi_turn_toggle;
@@ -192,6 +205,8 @@ typedef struct {
     BOSS_MARISA marisa;
     BOSS_YUUKA5 yuuka5;
     BOSS_YUUKA6 yuuka6;
+    BOSS_GENGETSU gengetsu;
+    uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
 typedef struct {
@@ -239,6 +254,7 @@ extern const BOSS_STRATEGY g_BossReimu;
 extern const BOSS_STRATEGY g_BossMarisa;
 extern const BOSS_STRATEGY g_BossYuuka5;
 extern const BOSS_STRATEGY g_BossYuuka6;
+extern const BOSS_STRATEGY g_BossGengetsu;
 extern const BOSS *const g_Boss;
 
 // Loads the Stage 1..6 first 2048 mask bytes. Stages 1..5 also load a

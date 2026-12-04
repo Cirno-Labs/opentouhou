@@ -33,6 +33,8 @@ static_assert(sizeof(BOSS_RAY) == 26);
 static_assert(sizeof(BOSS_ORB) == 26);
 static_assert(sizeof(BOSS_BIT) == 26);
 static_assert(sizeof(BOSS_CROSS) == 26);
+static_assert(sizeof(BOSS_COLUMN) == 26);
+static_assert(offsetof(BOSS_COLUMN, position) == 2);
 static_assert(offsetof(BOSS_CROSS, velocity) == 10);
 static_assert(offsetof(BOSS_CROSS, age) == 14);
 static_assert(offsetof(BOSS_CROSS, filled_radius) == 16);

@@ -47,6 +47,7 @@ th04_lib = static_library(
   'bosses/marisa.c',
   'bosses/yuuka5.c',
   'bosses/yuuka6.c',
+  'bosses/gengetsu.c',
   'screens/title.c',
   'screens/logo.c',
   'screens/setup.c',
