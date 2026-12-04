@@ -15,11 +15,8 @@
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
-#include "core/gfx.h"
-#include "shell/game.h"
 #include "stg/chain.h"
 
-#include <stdio.h>
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
@@ -27,46 +24,29 @@
 #define M_VM_COUNT 0x7a
 #define M_DRAWN_VM_COUNT 0x62
 #define M_IDLE_FRAMES 720
-#define M_TITLE_MUSIC "bgm/th06_01.mid"
-#define M_MAPPING_COUNT (BUTTONS_ACTION_skip + 1)
 
 #define M_OPENING                                                              \
     (BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                   \
      | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end)
 
+// The options and the select run pushed over the title while it is in
+// M_STATE_PUSHED; M_STATE_LEAVE removes the title.
 typedef enum {
-    M_STATE_START = 0,
-    M_STATE_WAIT_FOR_KEY = 1,
-    M_STATE_TITLE_MENU = 2,
-    M_STATE_OPTIONS = 3,
-    M_STATE_QUIT = 4,
-    M_STATE_PAD_CONFIG = 5,
-    M_STATE_OPEN_SELECT = 6,
-    M_STATE_DIFFICULTY = 7,
-    M_STATE_CLOSE_SELECT = 8,
-    M_STATE_CHARACTER = 9,
-    M_STATE_SCORES = 10,
-    M_STATE_SHOT = 11,
-    M_STATE_OPEN_REPLAYS = 12,
-    M_STATE_REPLAYS = 13,
-    M_STATE_CLOSE_REPLAYS = 14,
-    M_STATE_REPLAY_STAGE = 15,
-    M_STATE_MUSIC_ROOM = 16,
-    M_STATE_PRACTICE_STAGE = 17,
+    M_STATE_START,
+    M_STATE_WAIT_FOR_KEY,
+    M_STATE_TITLE_MENU,
+    M_STATE_QUIT,
+    M_STATE_SCORES,
+    M_STATE_MUSIC_ROOM,
+    M_STATE_OPEN_SELECT,
+    M_STATE_CLOSE_SELECT,
+    M_STATE_OPEN_REPLAYS,
+    M_STATE_REPLAYS,
+    M_STATE_CLOSE_REPLAYS,
+    M_STATE_REPLAY_STAGE,
+    M_STATE_PUSHED,
+    M_STATE_LEAVE,
 } M_STATE;
-
-// Holds a pad button that a row of the pad button configuration shows.
-typedef struct {
-    bool bound;
-    INPUT_BINDING binding;
-} M_PAD_BUTTON;
-
-// Holds the rows of the pad button configuration, in the original's order,
-// which is also the order of the first actions of g_InputSchema: shoot,
-// bomb, focus, menu, up, down, left, right, skip.
-typedef struct {
-    M_PAD_BUTTON buttons[M_MAPPING_COUNT];
-} M_MAPPING;
 
 typedef struct {
     ANM_VM sprites[M_VM_COUNT];
@@ -74,46 +54,19 @@ typedef struct {
     int32_t replay_cursor;
     int32_t replay_count;
     M_STATE state;
+    // Holds the state that a popping scene asked for, or M_STATE_PUSHED.
+    M_STATE next_state;
     int32_t state_frames;
     int32_t idle_frames;
     uint32_t fade_from_color;
     uint32_t fade_to_color;
-    uint32_t selected_color;
-    uint32_t unselected_color;
     int32_t fade_frame;
     int32_t fade_in_frames;
     int32_t fade_out_frames;
-    M_MAPPING mapping;
-    // Holds the rows that the bindings had when the screen opened or when
-    // the defaults were chosen, and whether they were.
-    M_MAPPING committed;
-    bool reset_pad;
-    // Holds the window mode that the options show: 0 for fullscreen, 1 for
-    // windowed.
-    int32_t pending_windowed;
     SAVED_REPLAY replays[SAVED_REPLAY_COUNT];
     int32_t replay_scan;
     bool added;
 } M_MENU;
-
-// Names the gamepad buttons that the configuration assigns, in the order
-// of their codes, so that it shows each as a number, as the original shows
-// its pad's button numbers. The d-pad is left out: like the sticks and the
-// hats, it moves the cursor only, as the pad's directions do in the
-// original.
-static const char *const m_GamepadButtons[] = {
-    "south",
-    "east",
-    "west",
-    "north",
-    "left_shoulder",
-    "right_shoulder",
-    "back",
-    "start",
-    "guide",
-    "left_stick_press",
-    "right_stick_press",
-};
 
 static const STRING m_StageNames[7] = {
     STRING_MENU_STAGE_1,     STRING_MENU_STAGE_2, STRING_MENU_STAGE_3,
@@ -134,6 +87,12 @@ static const STRING m_DifficultyNames[5] = {
     STRING_MENU_DIFFICULTY_EXTRA,
 };
 
+static const M_STATE m_ReturnStates[] = {
+    [TITLE_RETURN_MENU] = M_STATE_TITLE_MENU,
+    [TITLE_RETURN_CLOSE] = M_STATE_CLOSE_SELECT,
+    [TITLE_RETURN_LEAVE] = M_STATE_LEAVE,
+};
+
 static M_MENU m_Menu;
 // Remembers that the first title played its music. The original plays it
 // on the first start only after its three-second wait.
@@ -142,10 +101,10 @@ static bool m_MusicStarted;
 // for SCENE_TITLE_REPLAYS.
 static bool m_OpenReplays;
 
-static void M_Interrupt(M_MENU *const menu, const int16_t interrupt)
+void Title_Interrupt(const int16_t interrupt)
 {
     for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        menu->sprites[i].pending_interrupt = interrupt;
+        m_Menu.sprites[i].pending_interrupt = interrupt;
     }
 }
 
@@ -155,194 +114,32 @@ static bool M_HasTexture(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->slot) != nullptr;
 }
 
-// Returns the window mode as the original's windowed setting: 0 for
-// fullscreen, 1 for windowed.
-static int32_t M_CurrentWindowed(void)
-{
-    return Shell_IsFullscreen() ? 0 : 1;
-}
-
-static int32_t M_Shot(void)
-{
-    return g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
-}
-
-// Returns the number of practice stages: the stages cleared, at most six,
-// and five on Easy, which ends at the fifth.
-static int32_t M_PracticeStages(void)
-{
-    const int32_t cleared = g_GameManager.records.clears[M_Shot()]
-                                .with_continues[g_GameManager.run.difficulty];
-    int32_t stages = cleared > 6 ? 6 : cleared;
-    if (g_GameManager.run.difficulty == DIFFICULTY_EASY && stages == 6) {
-        stages = 5;
-    }
-    return stages;
-}
-
-// Returns -1 when the cursor moved up, 1 when it moved down, else 0. Up
-// takes precedence over down.
-static int32_t M_MoveCursor(M_MENU *const menu, const int32_t count)
+// Up takes precedence over down.
+int32_t Title_MoveCursor(int32_t *const cursor, const int32_t count)
 {
     int32_t moved = 0;
     if (Buttons_Repeated(BUTTONS_MASK_up)) {
-        menu->cursor--;
+        (*cursor)--;
         moved = -1;
     } else if (Buttons_Repeated(BUTTONS_MASK_down)) {
-        menu->cursor++;
+        (*cursor)++;
         moved = 1;
     } else {
         return 0;
     }
     Sound_Queue(SOUND_SELECT);
-    if (menu->cursor < 0) {
-        menu->cursor = count - 1;
+    if (*cursor < 0) {
+        *cursor = count - 1;
     }
-    if (menu->cursor >= count) {
-        menu->cursor = 0;
+    if (*cursor >= count) {
+        *cursor = 0;
     }
     return moved;
 }
 
-// Returns the number that the configuration shows for a pad button, from
-// 0 to 99, or -1 for a binding that it cannot show.
-static int32_t M_PadNumber(const INPUT_BINDING binding)
-{
-    if (binding.device == INPUT_DEVICE_KEYBOARD || binding.count != 1) {
-        return -1;
-    }
-    char name[INPUT_BINDING_NAME_SIZE];
-    Input_BindingName(binding, name);
-    int32_t number;
-    char extra;
-    if (sscanf(name, "joy_button_%d%c", &number, &extra) == 1) {
-        return number <= 99 ? number : -1;
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(m_GamepadButtons); i++) {
-        if (strcmp(name, m_GamepadButtons[i]) == 0) {
-            return (int32_t)i;
-        }
-    }
-    return -1;
-}
-
-static bool M_SameButton(
-    const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
-{
-    return a->bound == b->bound
-        && (!a->bound
-            || (a->binding.device == b->binding.device
-                && a->binding.codes[0] == b->binding.codes[0]));
-}
-
-// Returns the first pad button of bindings that the configuration can show.
-static M_PAD_BUTTON M_FirstPadButton(
-    const INPUT_BINDING *const bindings, const size_t count)
-{
-    for (size_t i = 0; i < count; i++) {
-        if (M_PadNumber(bindings[i]) >= 0) {
-            return (M_PAD_BUTTON) { true, bindings[i] };
-        }
-    }
-    return (M_PAD_BUTTON) {};
-}
-
-static M_MAPPING M_CurrentMapping(void)
-{
-    M_MAPPING mapping = {};
-    for (size_t action = 0; action < M_MAPPING_COUNT; action++) {
-        INPUT_BINDING bindings[16];
-        size_t count =
-            Shell_GetBindings(action, bindings, ARRAY_SIZE(bindings));
-        if (count > ARRAY_SIZE(bindings)) {
-            count = ARRAY_SIZE(bindings);
-        }
-        mapping.buttons[action] = M_FirstPadButton(bindings, count);
-    }
-    return mapping;
-}
-
-// Returns the rows of the default bindings of g_InputSchema: the gamepad's
-// first button, or else the joystick's.
-static M_MAPPING M_DefaultMapping(void)
-{
-    M_MAPPING mapping = {};
-    for (size_t action = 0; action < M_MAPPING_COUNT; action++) {
-        const INPUT_ACTION *const entry = &g_InputSchema.actions[action];
-        INPUT_BINDING bindings[16];
-        size_t count = 0;
-        const INPUT_DEVICE devices[] = {
-            INPUT_DEVICE_GAMEPAD,
-            INPUT_DEVICE_JOYSTICK,
-        };
-        for (size_t d = 0; d < ARRAY_SIZE(devices); d++) {
-            const char *names = entry->defaults[devices[d]];
-            while (names != nullptr && *names != 0 && count < 16) {
-                const char *const end = strchr(names, ',');
-                const size_t length =
-                    end != nullptr ? (size_t)(end - names) : strlen(names);
-                char name[INPUT_BINDING_NAME_SIZE] = {};
-                memcpy(
-                    name, names,
-                    length < sizeof(name) - 1 ? length : sizeof(name) - 1);
-                if (Input_BindingFromName(name, &bindings[count])) {
-                    count++;
-                }
-                names = end != nullptr ? end + 1 : nullptr;
-            }
-        }
-        mapping.buttons[action] = M_FirstPadButton(bindings, count);
-    }
-    return mapping;
-}
-
-// Gives every row that shows button the replacement, as the original's
-// ReassignButton does. keep_shared spares the shoot and focus rows, which
-// may share a button.
-static void M_ReassignButton(
-    M_MENU *const menu, const M_PAD_BUTTON *const button,
-    const M_PAD_BUTTON replacement, const bool keep_shared)
-{
-    M_PAD_BUTTON *const buttons = menu->mapping.buttons;
-    for (int32_t i = 0; i < M_MAPPING_COUNT; i++) {
-        const bool shared =
-            i == BUTTONS_ACTION_shoot || i == BUTTONS_ACTION_focus;
-        if ((!keep_shared || !shared) && M_SameButton(&buttons[i], button)) {
-            buttons[i] = replacement;
-        }
-    }
-}
-
-// Asks shell/game for the bindings that make the rows true: the pad defaults
-// first when they were chosen, then each row that changed. Sets
-// g_Buttons.shared_focus by the shoot and focus rows.
-static void M_CommitMapping(const M_MENU *const menu)
-{
-    if (menu->reset_pad) {
-        Shell_RequestResetPadBindings();
-    }
-    for (size_t i = 0; i < M_MAPPING_COUNT; i++) {
-        const M_PAD_BUTTON *const before = &menu->committed.buttons[i];
-        const M_PAD_BUTTON *const after = &menu->mapping.buttons[i];
-        if (M_SameButton(before, after)) {
-            continue;
-        }
-        if (before->bound) {
-            Shell_RequestUnbind(i, before->binding);
-        }
-        if (after->bound) {
-            Shell_RequestBind(i, after->binding);
-        }
-    }
-    const M_PAD_BUTTON *const buttons = menu->mapping.buttons;
-    g_Buttons.shared_focus = buttons[BUTTONS_ACTION_shoot].bound
-        && M_SameButton(&buttons[BUTTONS_ACTION_shoot],
-                        &buttons[BUTTONS_ACTION_focus]);
-}
-
 // The highlights take the original's path for its default color add
 // emulation: precolored sprites in white instead of tints.
-static void M_HighlightEntry(
+void Title_HighlightEntry(
     ANM_VM *const vm, const int32_t index, const int32_t cursor,
     const uint32_t selected_color, const uint32_t color,
     const int32_t sprite_offset)
@@ -358,35 +155,12 @@ static void M_HighlightEntry(
     }
 }
 
-static void M_HighlightOption(
-    const M_MENU *const menu, ANM_VM *const vm, const int32_t row,
-    const int32_t value, const int32_t current)
-{
-    if (value != current) {
-        Anm_SetSprite(vm, vm->base_sprite);
-        vm->scale_x = 1.0f;
-        vm->scale_y = 1.0f;
-        vm->pos_offset = (VEC3) {};
-    } else {
-        Anm_SetSprite(
-            vm, vm->base_sprite + (vm->base_sprite < 0x122 ? 0x7a : 0x73));
-        vm->pos_offset = (VEC3) { -2.0f, -2.0f, 0.0f };
-    }
-    if (row != menu->cursor) {
-        vm->color = (vm->color & 0xffffff) | 0x80000000;
-    } else {
-        vm->color = (vm->color & 0xffffff) | 0xff000000;
-        vm->pos_offset =
-            Vec3_Add(vm->pos_offset, (VEC3) { -4.0f, -4.0f, 0.0f });
-    }
-}
-
-static void M_StartScripts(
-    M_MENU *const menu, const int32_t first_vm, const int32_t first_script,
-    const int32_t count, const bool colored)
+void Title_StartScripts(
+    const int32_t first_vm, const int32_t first_script, const int32_t count,
+    const bool colored)
 {
     for (int32_t i = 0; i < count; i++) {
-        ANM_VM *const vm = &menu->sprites[first_vm + i];
+        ANM_VM *const vm = &m_Menu.sprites[first_vm + i];
         Anm_StartScriptAtOrigin(vm, first_script + i);
         vm->shown = false;
         if (colored) {
@@ -410,27 +184,8 @@ static RESULT M_LoadTitleResources(M_MENU *const menu)
     MUST(Anm_Load(0x1a, "data/title04.anm", 0x122));
     MUST(Anm_Load(0x16, "data/title01s.anm", 0x17a));
     MUST(Anm_Load(0x17, "data/title04s.anm", 0x195));
-    M_StartScripts(menu, 0, 0x100, 0x50, false);
+    Title_StartScripts(0, 0x100, 0x50, false);
     return Anm_LoadSurface(0, "data/title/title00.jpg");
-}
-
-static RESULT M_LoadSelectResources(M_MENU *const menu)
-{
-    for (int32_t i = 0x15; i <= 0x1a; i++) {
-        Anm_Free(i);
-    }
-    MUST(Anm_LoadSurface(0, "data/title/select00.jpg"));
-    MUST(Anm_Load(0x1b, "data/select01.anm", 0x150));
-    MUST(Anm_Load(0x1c, "data/select02.anm", 0x153));
-    MUST(Anm_Load(0x1d, "data/select03.anm", 0x15a));
-    MUST(Anm_Load(0x1e, "data/select04.anm", 0x15c));
-    MUST(Anm_Load(0x1f, "data/select05.anm", 0x155));
-    MUST(Anm_Load(0x20, "data/slpl00a.anm", 0x156));
-    MUST(Anm_Load(0x21, "data/slpl00b.anm", 0x157));
-    MUST(Anm_Load(0x22, "data/slpl01a.anm", 0x158));
-    MUST(Anm_Load(0x23, "data/slpl01b.anm", 0x159));
-    M_StartScripts(menu, 0x50, 0x150, 0x10, true);
-    return OK;
 }
 
 static RESULT M_LoadReplayResources(M_MENU *const menu)
@@ -440,7 +195,7 @@ static RESULT M_LoadReplayResources(M_MENU *const menu)
     }
     MUST(Anm_LoadSurface(0, "data/title/select00.jpg"));
     MUST(Anm_Load(0x24, "data/replay00.anm", 0x160));
-    M_StartScripts(menu, 0x60, 0x160, 0x1a, true);
+    Title_StartScripts(0x60, 0x160, 0x1a, true);
     return OK;
 }
 
@@ -460,7 +215,7 @@ static CHAIN_STATUS M_StartTitle(M_MENU *const menu)
     }
     if (!m_MusicStarted) {
         m_MusicStarted = true;
-        Sound_PlayMusic(M_TITLE_MUSIC);
+        Sound_PlayMusic(TITLE_MUSIC);
     }
     for (int32_t i = 0; i < M_VM_COUNT; i++) {
         ANM_VM *const vm = &menu->sprites[i];
@@ -481,7 +236,7 @@ static bool M_WaitForKey(M_MENU *const menu)
     }
     menu->state_frames = 0;
     menu->state = M_STATE_TITLE_MENU;
-    M_Interrupt(menu, 2);
+    Title_Interrupt(2);
     menu->sprites[menu->cursor].color = COLOR_ARGB(0xff, 0xff, 0x00, 0x00);
     menu->sprites[menu->cursor].pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
     menu->fade_from_color = 0;
@@ -493,7 +248,7 @@ static bool M_WaitForKey(M_MENU *const menu)
 
 static void M_OpenScreen(M_MENU *const menu, const M_STATE state)
 {
-    M_Interrupt(menu, 4);
+    Title_Interrupt(4);
     menu->state = state;
     menu->state_frames = 0;
     menu->fade_from_color = COLOR_ARGB(0x40, 0x00, 0x00, 0x00);
@@ -501,6 +256,21 @@ static void M_OpenScreen(M_MENU *const menu, const M_STATE state)
     menu->fade_frame = 0;
     menu->fade_in_frames = 60;
     Sound_Queue(SOUND_OK);
+}
+
+static void M_Push(M_MENU *const menu, const SCENE scene)
+{
+    menu->state = M_STATE_PUSHED;
+    menu->next_state = M_STATE_PUSHED;
+    Scene_Push(scene);
+}
+
+// Fades the black of M_OpenScreen out over the frames it faded in.
+static void M_FadeOut(M_MENU *const menu)
+{
+    menu->fade_from_color = 0;
+    menu->fade_out_frames = menu->fade_in_frames;
+    menu->fade_in_frames = 0;
 }
 
 static void M_StartSelect(M_MENU *const menu, const bool practice)
@@ -517,12 +287,12 @@ static void M_StartSelect(M_MENU *const menu, const bool practice)
 
 static void M_UpdateTitleMenu(M_MENU *const menu)
 {
-    const int32_t moved = M_MoveCursor(menu, 8);
+    const int32_t moved = Title_MoveCursor(&menu->cursor, 8);
     if (menu->cursor == 1 && !GameManager_IsAnyExtraUnlocked()) {
         menu->cursor += moved;
     }
     for (int32_t i = 0; i < 8; i++) {
-        M_HighlightEntry(
+        Title_HighlightEntry(
             &menu->sprites[i], i, menu->cursor,
             COLOR_ARGB(0xff, 0xff, 0x00, 0x00),
             COLOR_ARGB(0x80, 0x30, 0x00, 0x00), 0x7a);
@@ -558,21 +328,20 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
         case 5:
             menu->state = M_STATE_MUSIC_ROOM;
             menu->state_frames = 0;
-            M_Interrupt(menu, 4);
+            Title_Interrupt(4);
             Sound_Queue(SOUND_OK);
             break;
         case 6:
-            menu->state = M_STATE_OPTIONS;
+            menu->state = M_STATE_PUSHED;
             menu->state_frames = 0;
-            M_Interrupt(menu, 3);
+            Title_Interrupt(3);
             menu->cursor = 0;
-            menu->pending_windowed = M_CurrentWindowed();
             Sound_Queue(SOUND_OK);
             break;
         case 7:
             menu->state = M_STATE_QUIT;
             menu->state_frames = 0;
-            M_Interrupt(menu, 4);
+            Title_Interrupt(4);
             Sound_Queue(SOUND_CANCEL);
             break;
         default:
@@ -582,12 +351,17 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
     if (Buttons_Pressed(BUTTONS_MASK_quit)) {
         menu->state = M_STATE_QUIT;
         menu->state_frames = 0;
-        M_Interrupt(menu, 4);
+        Title_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->cursor = 7;
         Sound_Queue(SOUND_CANCEL);
+    }
+    // The options open after quit and cancel, which may still change the
+    // state and the cursor.
+    if (menu->state == M_STATE_PUSHED) {
+        M_Push(menu, SCENE_OPTIONS);
     }
 }
 
@@ -601,465 +375,6 @@ static void M_StartDemo(void)
     gm->run.stage = 3;
     gm->run.difficulty = DIFFICULTY_LUNATIC;
     Scene_Request(SCENE_GAMEPLAY);
-}
-
-static void M_CycleSetting(
-    int32_t *const value, const int32_t count, const int32_t step)
-{
-    Sound_Queue(SOUND_SELECT);
-    *value += step;
-    if (*value < 0) {
-        *value = count - 1;
-    } else if (*value >= count) {
-        *value = 0;
-    }
-}
-
-static void M_ChangeOption(M_MENU *const menu, const int32_t step)
-{
-    int32_t sound = g_Settings.sound ? 1 : 0;
-    switch (menu->cursor) {
-    case 0:
-        M_CycleSetting(&g_Settings.lives, 5, step);
-        break;
-    case 1:
-        M_CycleSetting(&g_Settings.bombs, 4, step);
-        break;
-    case 2:
-        M_CycleSetting(&g_Settings.color, 2, step);
-        break;
-    case 3:
-        Sound_StopMusic();
-        M_CycleSetting(&g_Settings.music, 3, step);
-        Sound_PlayMusic(M_TITLE_MUSIC);
-        break;
-    case 4:
-        M_CycleSetting(&sound, 2, step);
-        g_Settings.sound = sound != 0;
-        break;
-    case 5:
-        M_CycleSetting(&menu->pending_windowed, 2, step);
-        break;
-    default:
-        break;
-    }
-}
-
-static void M_UpdateOptions(M_MENU *const menu)
-{
-    M_MoveCursor(menu, 9);
-    int32_t label = 8;
-    for (int32_t i = 0; i < 9; i++) {
-        if (i >= 5 && i <= 7) {
-            M_HighlightOption(
-                menu, &menu->sprites[i + 0x43], i, i, menu->cursor);
-        } else {
-            M_HighlightOption(
-                menu, &menu->sprites[label++], i, i, menu->cursor);
-        }
-    }
-    int32_t vm = label;
-    for (int32_t i = 0; i < 5; i++) {
-        M_HighlightOption(menu, &menu->sprites[vm++], 0, i, g_Settings.lives);
-    }
-    for (int32_t i = 0; i < 4; i++) {
-        M_HighlightOption(menu, &menu->sprites[vm++], 1, i, g_Settings.bombs);
-    }
-    for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(menu, &menu->sprites[vm++], 2, i, g_Settings.color);
-    }
-    for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(
-            menu, &menu->sprites[vm++], 4, i, g_Settings.sound ? 1 : 0);
-    }
-    for (int32_t i = 0; i < 3; i++) {
-        M_HighlightOption(
-            menu, &menu->sprites[0x4d + i], 3, i, g_Settings.music);
-    }
-    for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(
-            menu, &menu->sprites[0x4b + i], 5, i, menu->pending_windowed);
-    }
-    if (menu->state_frames < 0x20) {
-        return;
-    }
-    if (Buttons_Repeated(BUTTONS_MASK_left)) {
-        M_ChangeOption(menu, -1);
-    }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        menu->cursor = 8;
-        Sound_Queue(SOUND_CANCEL);
-    }
-    if (Buttons_Repeated(BUTTONS_MASK_right)) {
-        M_ChangeOption(menu, 1);
-    }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
-        return;
-    }
-    switch (menu->cursor) {
-    case 7:
-        menu->state = M_STATE_PAD_CONFIG;
-        menu->state_frames = 0;
-        M_Interrupt(menu, 5);
-        menu->cursor = 0;
-        Sound_Queue(SOUND_OK);
-        // The original also unbinds the pad's up and down while the screen
-        // is open, so that they move the cursor only.
-        menu->mapping = M_CurrentMapping();
-        menu->committed = menu->mapping;
-        menu->reset_pad = false;
-        break;
-    case 6:
-        Sound_StopMusic();
-        g_Settings.lives = 2;
-        g_Settings.bombs = 3;
-        g_Settings.music = SETTINGS_MUSIC_WAVE;
-        g_Settings.sound = true;
-        g_Settings.difficulty = DIFFICULTY_NORMAL;
-        Sound_PlayMusic(M_TITLE_MUSIC);
-        break;
-    case 8:
-        menu->state = M_STATE_TITLE_MENU;
-        menu->state_frames = 0;
-        M_Interrupt(menu, 2);
-        menu->cursor = 6;
-        Sound_Queue(SOUND_CANCEL);
-        // The original restarts to change the window mode. shell/game
-        // changes it after the tick instead.
-        if (menu->pending_windowed != M_CurrentWindowed()) {
-            Shell_RequestFullscreen(menu->pending_windowed == 0);
-        }
-        // The original restarts for a new color depth too.
-        Result_Log(
-            Gfx_SetScreen16Bit(g_Settings.color == SETTINGS_COLOR_16),
-            LOG_LEVEL_WARNING);
-        break;
-    default:
-        break;
-    }
-}
-
-static void M_UpdatePadConfig(M_MENU *const menu)
-{
-    M_MoveCursor(menu, 11);
-    int32_t vm = 0x22;
-    for (int32_t i = 0; i < 11; i++) {
-        M_HighlightEntry(
-            &menu->sprites[vm++], i, menu->cursor, menu->selected_color,
-            menu->unselected_color, 0x73);
-    }
-    for (int32_t i = 0; i < M_MAPPING_COUNT; i++) {
-        ANM_VM *const sprite = &menu->sprites[vm++];
-        sprite->visible = menu->mapping.buttons[i].bound;
-        if (sprite->visible) {
-            M_HighlightEntry(
-                sprite, i, menu->cursor, menu->selected_color,
-                menu->unselected_color, 0x73);
-        }
-    }
-    for (int32_t i = 0; i < M_MAPPING_COUNT * 2; i++) {
-        ANM_VM *const sprite = &menu->sprites[vm++];
-        const M_PAD_BUTTON *const button = &menu->mapping.buttons[i / 2];
-        sprite->visible = button->bound;
-        if (!sprite->visible) {
-            continue;
-        }
-        const int32_t number = M_PadNumber(button->binding);
-        Anm_SetSprite(sprite, (i % 2 == 0 ? number / 10 : number % 10) + 0x100);
-        sprite->base_sprite = sprite->sprite;
-        M_HighlightEntry(
-            sprite, i / 2, menu->cursor, menu->selected_color,
-            menu->unselected_color, 0x7a);
-    }
-    if (menu->state_frames < 0x20) {
-        return;
-    }
-    INPUT_BINDING pressed;
-    if (Shell_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
-        && menu->cursor < M_MAPPING_COUNT) {
-        Sound_Queue(SOUND_OK);
-        M_PAD_BUTTON *const row = &menu->mapping.buttons[menu->cursor];
-        const M_PAD_BUTTON button = { true, pressed };
-        M_ReassignButton(
-            menu, &button, *row,
-            menu->cursor == BUTTONS_ACTION_shoot
-                || menu->cursor == BUTTONS_ACTION_focus);
-        *row = button;
-    }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
-        return;
-    }
-    if (menu->cursor == 9) {
-        menu->mapping = M_DefaultMapping();
-        menu->committed = menu->mapping;
-        menu->reset_pad = true;
-    } else if (menu->cursor == 10) {
-        menu->state = M_STATE_OPTIONS;
-        menu->state_frames = 0;
-        M_Interrupt(menu, 3);
-        menu->cursor = 7;
-        Sound_Queue(SOUND_CANCEL);
-        M_CommitMapping(menu);
-    }
-}
-
-static void M_ClearOtherPair(
-    M_MENU *const menu, const int32_t first, const int32_t keep)
-{
-    for (int32_t i = 0; i < 2; i++) {
-        if (i != keep) {
-            menu->sprites[first + i * 2].pending_interrupt = 0;
-            menu->sprites[first + i * 2 + 1].pending_interrupt = 0;
-        }
-    }
-}
-
-static void M_OpenDifficulty(M_MENU *const menu)
-{
-    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
-        M_Interrupt(menu, 6);
-        menu->cursor = g_Settings.difficulty;
-    } else {
-        M_Interrupt(menu, 0x12);
-        menu->cursor = 0;
-    }
-}
-
-static void M_UpdateDifficulty(M_MENU *const menu)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    ANM_VM *const entries = &menu->sprites[0x51];
-    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
-        M_MoveCursor(menu, 4);
-        for (int32_t i = 0; i < 4; i++) {
-            if (i != menu->cursor) {
-                entries[i].color = COLOR_ARGB(0x60, 0xff, 0xff, 0xff);
-                entries[i].pos_offset = (VEC3) {};
-                entries[i].fade_time = 0;
-            } else {
-                entries[i].color = COLOR_WHITE;
-                entries[i].pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
-            }
-        }
-        entries[4].visible = false;
-    } else {
-        for (int32_t i = 0; i < 4; i++) {
-            entries[i].visible = false;
-        }
-        entries[4].color = COLOR_WHITE;
-        entries[4].pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
-    }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        menu->state = M_STATE_CLOSE_SELECT;
-        menu->state_frames = 0;
-        M_Interrupt(menu, 4);
-        Sound_Queue(SOUND_CANCEL);
-        if (gm->run.difficulty < DIFFICULTY_EXTRA) {
-            g_Settings.difficulty = menu->cursor;
-            menu->cursor = gm->mode.in_practice ? 2 : 0;
-        } else {
-            menu->cursor = 1;
-        }
-        return;
-    }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
-        return;
-    }
-    menu->state = M_STATE_CHARACTER;
-    menu->state_frames = 0;
-    M_Interrupt(menu, 7);
-    Sound_Queue(SOUND_OK);
-    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
-        menu->sprites[menu->cursor + 0x51].pending_interrupt = 8;
-        gm->run.difficulty = menu->cursor;
-        menu->cursor = gm->run.character;
-    } else {
-        menu->sprites[0x55].pending_interrupt = 8;
-        gm->run.difficulty = DIFFICULTY_EXTRA;
-        menu->cursor = GameManager_IsExtraUnlocked(gm->run.character, 0)
-                || GameManager_IsExtraUnlocked(gm->run.character, 1)
-            ? gm->run.character
-            : 1 - gm->run.character;
-    }
-    g_Settings.difficulty = gm->run.difficulty;
-    M_ClearOtherPair(menu, 0x56, menu->cursor);
-}
-
-static bool M_CharacterLocked(const int32_t character)
-{
-    return g_GameManager.run.difficulty == DIFFICULTY_EXTRA
-        && !GameManager_IsExtraUnlocked(character, 0)
-        && !GameManager_IsExtraUnlocked(character, 1);
-}
-
-static void M_ShowCharacters(
-    M_MENU *const menu, const int16_t chosen, const int16_t other)
-{
-    for (int32_t i = 0; i < 2; i++) {
-        const int16_t interrupt = i == menu->cursor ? chosen : other;
-        menu->sprites[0x56 + i * 2].pending_interrupt = interrupt;
-        menu->sprites[0x56 + i * 2 + 1].pending_interrupt = interrupt;
-    }
-}
-
-static void M_UpdateCharacter(M_MENU *const menu)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    if (menu->state_frames < 30) {
-        return;
-    }
-    // Left moves the cursor forward and right moves it back. A locked
-    // character on the left skips the check of right in that calc.
-    bool skip_right = false;
-    if (Buttons_Repeated(BUTTONS_MASK_left)) {
-        menu->cursor = (menu->cursor + 1) % 2;
-        if (M_CharacterLocked(menu->cursor)) {
-            menu->cursor = (menu->cursor + 1) % 2;
-            skip_right = true;
-        } else {
-            Sound_Queue(SOUND_SELECT);
-            M_ShowCharacters(menu, 9, 0xc);
-        }
-    }
-    if (!skip_right && Buttons_Repeated(BUTTONS_MASK_right)) {
-        menu->cursor = (menu->cursor + 1) % 2;
-        if (M_CharacterLocked(menu->cursor)) {
-            menu->cursor = (menu->cursor + 1) % 2;
-        } else {
-            Sound_Queue(SOUND_SELECT);
-            M_ShowCharacters(menu, 10, 0xb);
-        }
-    }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        menu->state = M_STATE_DIFFICULTY;
-        menu->state_frames = 0;
-        M_OpenDifficulty(menu);
-        Sound_Queue(SOUND_CANCEL);
-        return;
-    }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
-        return;
-    }
-    menu->state = M_STATE_SHOT;
-    menu->state_frames = 0;
-    M_Interrupt(menu, 0xd);
-    menu->sprites[gm->run.difficulty + 0x51].pending_interrupt = 0;
-    M_ClearOtherPair(menu, 0x56, menu->cursor);
-    M_ClearOtherPair(menu, 0x5c, menu->cursor);
-    gm->run.character = (uint8_t)menu->cursor;
-    if (gm->run.difficulty < DIFFICULTY_EXTRA
-        || GameManager_IsExtraUnlocked(gm->run.character, gm->run.shot_type)) {
-        menu->cursor = gm->run.shot_type;
-    } else {
-        menu->cursor = 1 - gm->run.shot_type;
-    }
-    Sound_Queue(SOUND_OK);
-}
-
-// Starts a game from the selects. The Extra stage and practice always
-// start with two lives and three bombs.
-static void M_StartGame(void)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->player.lives = (int8_t)g_Settings.lives;
-    gm->player.bombs = (int8_t)g_Settings.bombs;
-    if (gm->run.difficulty == DIFFICULTY_EXTRA || gm->mode.in_practice) {
-        gm->player.lives = 2;
-        gm->player.bombs = 3;
-    }
-    Scene_Request(SCENE_GAMEPLAY);
-    Sound_Queue(SOUND_OK);
-    gm->mode.in_replay = false;
-    Sound_StopMusic();
-}
-
-static void M_BackToSelects(M_MENU *const menu, const int16_t interrupt)
-{
-    M_Interrupt(menu, interrupt);
-    menu->sprites[g_GameManager.run.difficulty + 0x51].pending_interrupt = 0;
-    M_ClearOtherPair(menu, 0x56, g_GameManager.run.character);
-    M_ClearOtherPair(menu, 0x5c, g_GameManager.run.character);
-}
-
-static CHAIN_STATUS M_UpdateShot(M_MENU *const menu)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    M_MoveCursor(menu, 2);
-    if (gm->run.difficulty == DIFFICULTY_EXTRA
-        && !GameManager_IsExtraUnlocked(gm->run.character, menu->cursor)) {
-        menu->cursor = 1 - menu->cursor;
-    }
-    for (int32_t i = 0; i < 2; i++) {
-        menu->sprites[0x5c + i * 2 + 1].color_op = true;
-    }
-    for (int32_t i = 0; i < 2; i++) {
-        ANM_VM *const vm = &menu->sprites[gm->run.character * 2 + 0x5c + i];
-        vm->color_op = true;
-        vm->shown = true;
-        if (i != menu->cursor) {
-            vm->color = COLOR_ARGB(0xa0, 0xd0, 0xd0, 0xd0);
-            vm->pos_offset = (VEC3) {};
-        } else {
-            vm->color = COLOR_WHITE;
-            vm->pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
-        }
-    }
-    if (menu->state_frames < 30) {
-        return CHAIN_CONTINUE;
-    }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        menu->state = M_STATE_CHARACTER;
-        menu->state_frames = 0;
-        M_Interrupt(menu, 7);
-        M_ClearOtherPair(menu, 0x5c, gm->run.character);
-        menu->sprites[gm->run.difficulty + 0x51].pending_interrupt = 0;
-        Sound_Queue(SOUND_CANCEL);
-        gm->run.shot_type = (uint8_t)menu->cursor;
-        menu->cursor = gm->run.character;
-        M_ClearOtherPair(menu, 0x56, menu->cursor);
-        return CHAIN_CONTINUE;
-    }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
-        return CHAIN_CONTINUE;
-    }
-    gm->run.shot_type = (uint8_t)menu->cursor;
-    if (!gm->mode.in_practice) {
-        gm->run.stage = gm->run.difficulty < DIFFICULTY_EXTRA ? 0 : 6;
-        M_StartGame();
-        return CHAIN_REMOVE;
-    }
-    menu->state = M_STATE_PRACTICE_STAGE;
-    menu->state_frames = 0;
-    M_BackToSelects(menu, 0x13);
-    menu->cursor = gm->run.last_practice_stage;
-    if (menu->cursor >= M_PracticeStages()) {
-        menu->cursor = 0;
-    }
-    return CHAIN_CONTINUE;
-}
-
-static CHAIN_STATUS M_UpdatePracticeStage(M_MENU *const menu)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    M_MoveCursor(menu, M_PracticeStages());
-    if (menu->state_frames < 30) {
-        return CHAIN_CONTINUE;
-    }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        menu->state = M_STATE_SHOT;
-        menu->state_frames = 0;
-        M_BackToSelects(menu, 0xd);
-        menu->cursor = gm->run.shot_type;
-        Sound_Queue(SOUND_OK);
-        return CHAIN_CONTINUE;
-    }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
-        return CHAIN_CONTINUE;
-    }
-    gm->run.stage = menu->cursor;
-    gm->run.last_practice_stage = menu->cursor;
-    M_StartGame();
-    return CHAIN_REMOVE;
 }
 
 static bool M_StagePresent(const M_MENU *const menu, const int32_t index)
@@ -1076,11 +391,9 @@ static void M_CopyReplays(M_MENU *const menu)
 static void M_ListReplays(M_MENU *const menu)
 {
     M_CopyReplays(menu);
-    menu->fade_from_color = 0;
-    menu->fade_out_frames = menu->fade_in_frames;
-    menu->fade_in_frames = 0;
+    M_FadeOut(menu);
     menu->state = M_STATE_REPLAYS;
-    M_Interrupt(menu, 15);
+    Title_Interrupt(15);
     menu->cursor = 0;
 }
 
@@ -1099,7 +412,7 @@ static void M_UpdateReplays(M_MENU *const menu)
         return;
     }
     if (menu->replay_count != 0) {
-        M_MoveCursor(menu, menu->replay_count);
+        Title_MoveCursor(&menu->cursor, menu->replay_count);
         menu->replay_cursor = menu->cursor;
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
             menu->state = M_STATE_REPLAY_STAGE;
@@ -1126,7 +439,7 @@ static void M_UpdateReplays(M_MENU *const menu)
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_CLOSE_REPLAYS;
         menu->state_frames = 0;
-        M_Interrupt(menu, 4);
+        Title_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
         menu->cursor = 0;
     }
@@ -1160,7 +473,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
     if (menu->state_frames < 40) {
         return CHAIN_CONTINUE;
     }
-    const int32_t moved = M_MoveCursor(menu, 7);
+    const int32_t moved = Title_MoveCursor(&menu->cursor, 7);
     if (moved < 0) {
         while (!M_StagePresent(menu, menu->cursor)) {
             menu->cursor--;
@@ -1187,9 +500,9 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_REPLAYS;
         menu->state_frames = 0;
-        M_Interrupt(menu, 4);
+        Title_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
-        M_Interrupt(menu, 15);
+        Title_Interrupt(15);
         menu->cursor = menu->replay_cursor;
     }
     return CHAIN_CONTINUE;
@@ -1267,39 +580,28 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
     case M_STATE_REPLAY_STAGE:
         status = M_UpdateReplayStage(menu);
         break;
-    case M_STATE_OPTIONS:
-        M_UpdateOptions(menu);
-        break;
-    case M_STATE_PAD_CONFIG:
-        M_UpdatePadConfig(menu);
-        break;
     case M_STATE_OPEN_SELECT:
-        // The select opens at the 60th frame and keeps the frame count,
-        // so the next state's frame gates count from 60.
-        if (menu->state_frames == 60) {
-            const RESULT result = M_LoadSelectResources(menu);
-            if (!IS_OK(result)) {
-                return M_FailLoad(result);
-            }
-            menu->state = M_STATE_DIFFICULTY;
-            menu->fade_from_color = 0;
-            menu->fade_out_frames = menu->fade_in_frames;
-            menu->fade_in_frames = 0;
-            M_OpenDifficulty(menu);
+        // The select opens at the 60th frame, over a black screen.
+        if (menu->state_frames != 60) {
+            break;
         }
-        break;
-    case M_STATE_DIFFICULTY:
-        M_UpdateDifficulty(menu);
-        break;
-    case M_STATE_CHARACTER:
-        M_UpdateCharacter(menu);
-        break;
-    case M_STATE_SHOT:
-        status = M_UpdateShot(menu);
-        break;
-    case M_STATE_PRACTICE_STAGE:
-        status = M_UpdatePracticeStage(menu);
-        break;
+        M_FadeOut(menu);
+        M_Push(menu, SCENE_SELECT);
+        [[fallthrough]];
+    case M_STATE_PUSHED:
+        // A scene that popped in this calc asked for the state that runs
+        // from the next calc, or for leaving in this one.
+        if (menu->next_state == M_STATE_PUSHED) {
+            break;
+        }
+        menu->state = menu->next_state;
+        menu->state_frames = 0;
+        if (menu->state != M_STATE_LEAVE) {
+            break;
+        }
+        [[fallthrough]];
+    case M_STATE_LEAVE:
+        return CHAIN_REMOVE;
     case M_STATE_QUIT:
         status = M_Leave(menu->state_frames, SCENE_NONE);
         break;
@@ -1394,32 +696,6 @@ static void M_DrawReplays(const M_MENU *const menu)
     Ascii_SetHighlight(false);
 }
 
-static void M_DrawPracticeScores(const M_MENU *const menu)
-{
-    if (menu->state != M_STATE_PRACTICE_STAGE) {
-        return;
-    }
-    VEC3 pos = { 320.0f, 200.0f, 0.0f };
-    const uint32_t fade = menu->state_frames < 30
-        ? (uint32_t)(menu->state_frames * 255 / 30)
-        : 255;
-    const int32_t stages = M_PracticeStages();
-    for (int32_t i = 0; i < stages; i++) {
-        if (i == menu->cursor) {
-            Ascii_SetColor(fade << 24 | 0xc0f0f0);
-        } else {
-            Ascii_SetColor((fade >> 1) << 24 | 0x80c0c0);
-        }
-        Ascii_AddFormat(
-            pos, g_Strings[STRING_MENU_PRACTICE_SCORE], i + 1,
-            g_GameManager.records
-                .practice[M_Shot()][i][g_GameManager.run.difficulty]
-                .score);
-        pos.y += 24.0f;
-    }
-    Ascii_SetColor(COLOR_WHITE);
-}
-
 static void M_Draw(void)
 {
     M_MENU *const menu = &m_Menu;
@@ -1445,10 +721,10 @@ static void M_Draw(void)
             Anm_Draw(&vm, &draw);
         }
     }
-    if (menu->state >= M_STATE_REPLAYS && menu->state <= M_STATE_REPLAY_STAGE) {
+    if (menu->state == M_STATE_REPLAYS || menu->state == M_STATE_CLOSE_REPLAYS
+        || menu->state == M_STATE_REPLAY_STAGE) {
         M_DrawReplays(menu);
     }
-    M_DrawPracticeScores(menu);
 }
 
 // Opens the title menu, or with replays the replay menu.
@@ -1486,8 +762,6 @@ static RESULT M_Begin(const SCENE from, const bool replays)
         menu->cursor = 2;
     }
     gm->mode.in_practice = false;
-    menu->unselected_color = COLOR_ARGB(0x80, 0x00, 0x40, 0x00);
-    menu->selected_color = COLOR_ARGB(0xff, 0x00, 0x80, 0x00);
     menu->fade_from_color = 0;
     menu->fade_to_color = COLOR_ARGB(0x40, 0x00, 0x00, 0x00);
     menu->fade_frame = 0;
@@ -1495,7 +769,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     Saves_LoadTitleRecords(gm->records.clears, gm->records.practice);
     if (!gm->mode.in_demo) {
         if (m_MusicStarted) {
-            Sound_PlayMusic(M_TITLE_MUSIC);
+            Sound_PlayMusic(TITLE_MUSIC);
             ScreenEffect_FadeIn(120, 0xffffff);
         } else {
             if (from == SCENE_NONE) {
@@ -1557,4 +831,20 @@ bool Title_IsIdle(void)
         && (m_Menu.state == M_STATE_WAIT_FOR_KEY
             || m_Menu.state == M_STATE_TITLE_MENU
             || m_Menu.state == M_STATE_REPLAYS);
+}
+
+ANM_VM *Title_GetSprite(const int32_t index)
+{
+    return &m_Menu.sprites[index];
+}
+
+int32_t Title_GetCursor(void)
+{
+    return m_Menu.cursor;
+}
+
+void Title_Return(const TITLE_RETURN to, const int32_t cursor)
+{
+    m_Menu.next_state = m_ReturnStates[to];
+    m_Menu.cursor = cursor;
 }

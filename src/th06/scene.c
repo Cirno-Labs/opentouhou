@@ -5,8 +5,10 @@
 #include "th06/scenes/ending.h"
 #include "th06/scenes/gameplay.h"
 #include "th06/scenes/music_room.h"
+#include "th06/scenes/options.h"
 #include "th06/scenes/pause.h"
 #include "th06/scenes/scores.h"
+#include "th06/scenes/select.h"
 #include "th06/scenes/title.h"
 
 #include "core/base/log.h"
@@ -36,6 +38,8 @@ static const M_SCENE m_Scenes[SCENE_COUNT] = {
     [SCENE_MUSIC_ROOM] = { &g_SceneMusicRoom },
     [SCENE_ENDING] = { &g_SceneEnding },
     [SCENE_PAUSE] = { &g_ScenePause },
+    [SCENE_OPTIONS] = { &g_SceneOptions },
+    [SCENE_SELECT] = { &g_SceneSelect },
 };
 
 // Holds one switch that App::OnUpdate takes from a scene, or one push; the
@@ -86,6 +90,8 @@ static const M_EDGE m_Edges[] = {
     { SCENE_ENDING, SCENE_SCORE_ENTRY, M_KEEP_REPLAY },
     { SCENE_ENDING, SCENE_NONE, M_KEEP_REPLAY },
     { SCENE_GAMEPLAY, SCENE_PAUSE, M_PUSH },
+    { SCENE_TITLE, SCENE_OPTIONS, M_PUSH },
+    { SCENE_TITLE, SCENE_SELECT, M_PUSH },
 };
 
 // Holds a scene on the stack and the elements that run it.

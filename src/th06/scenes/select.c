@@ -1,0 +1,412 @@
+#include "th06/scenes/select.h"
+
+#include "th06/anm.h"
+#include "th06/ascii.h"
+#include "th06/buttons.h"
+#include "th06/game_manager.h"
+#include "th06/scenes/title.h"
+#include "th06/settings.h"
+#include "th06/sound.h"
+#include "th06/strings.h"
+
+#include "core/base/color.h"
+#include "stg/chain.h"
+
+#include <string.h>
+
+#define M_CALC_PRIORITY 1
+#define M_DRAW_PRIORITY 0
+
+typedef enum {
+    M_STATE_DIFFICULTY,
+    M_STATE_CHARACTER,
+    M_STATE_SHOT,
+    M_STATE_PRACTICE_STAGE,
+} M_STATE;
+
+typedef struct {
+    M_STATE state;
+    int32_t cursor;
+    int32_t frames;
+} M_SELECT;
+
+static M_SELECT m_Select;
+
+static int32_t M_Shot(void)
+{
+    return g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
+}
+
+// Returns the number of practice stages: the stages cleared, at most six,
+// and five on Easy, which ends at the fifth.
+static int32_t M_PracticeStages(void)
+{
+    const int32_t cleared = g_GameManager.records.clears[M_Shot()]
+                                .with_continues[g_GameManager.run.difficulty];
+    int32_t stages = cleared > 6 ? 6 : cleared;
+    if (g_GameManager.run.difficulty == DIFFICULTY_EASY && stages == 6) {
+        stages = 5;
+    }
+    return stages;
+}
+
+static RESULT M_LoadSelectResources(void)
+{
+    for (int32_t i = 0x15; i <= 0x1a; i++) {
+        Anm_Free(i);
+    }
+    MUST(Anm_LoadSurface(0, "data/title/select00.jpg"));
+    MUST(Anm_Load(0x1b, "data/select01.anm", 0x150));
+    MUST(Anm_Load(0x1c, "data/select02.anm", 0x153));
+    MUST(Anm_Load(0x1d, "data/select03.anm", 0x15a));
+    MUST(Anm_Load(0x1e, "data/select04.anm", 0x15c));
+    MUST(Anm_Load(0x1f, "data/select05.anm", 0x155));
+    MUST(Anm_Load(0x20, "data/slpl00a.anm", 0x156));
+    MUST(Anm_Load(0x21, "data/slpl00b.anm", 0x157));
+    MUST(Anm_Load(0x22, "data/slpl01a.anm", 0x158));
+    MUST(Anm_Load(0x23, "data/slpl01b.anm", 0x159));
+    Title_StartScripts(0x50, 0x150, 0x10, true);
+    return OK;
+}
+
+static void M_ClearOtherPair(const int32_t first, const int32_t keep)
+{
+    for (int32_t i = 0; i < 2; i++) {
+        if (i != keep) {
+            Title_GetSprite(first + i * 2)->pending_interrupt = 0;
+            Title_GetSprite(first + i * 2 + 1)->pending_interrupt = 0;
+        }
+    }
+}
+
+static void M_OpenDifficulty(M_SELECT *const select)
+{
+    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
+        Title_Interrupt(6);
+        select->cursor = g_Settings.difficulty;
+    } else {
+        Title_Interrupt(0x12);
+        select->cursor = 0;
+    }
+}
+
+static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    ANM_VM *const extra = Title_GetSprite(0x55);
+    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
+        Title_MoveCursor(&select->cursor, 4);
+        for (int32_t i = 0; i < 4; i++) {
+            ANM_VM *const entry = Title_GetSprite(0x51 + i);
+            if (i != select->cursor) {
+                entry->color = COLOR_ARGB(0x60, 0xff, 0xff, 0xff);
+                entry->pos_offset = (VEC3) {};
+                entry->fade_time = 0;
+            } else {
+                entry->color = COLOR_WHITE;
+                entry->pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
+            }
+        }
+        extra->visible = false;
+    } else {
+        for (int32_t i = 0; i < 4; i++) {
+            Title_GetSprite(0x51 + i)->visible = false;
+        }
+        extra->color = COLOR_WHITE;
+        extra->pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
+    }
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+        Title_Interrupt(4);
+        Sound_Queue(SOUND_CANCEL);
+        int32_t cursor = 1;
+        if (gm->run.difficulty < DIFFICULTY_EXTRA) {
+            g_Settings.difficulty = select->cursor;
+            cursor = gm->mode.in_practice ? 2 : 0;
+        }
+        Title_Return(TITLE_RETURN_CLOSE, cursor);
+        Scene_Pop();
+        return CHAIN_CONTINUE;
+    }
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+        return CHAIN_CONTINUE;
+    }
+    select->state = M_STATE_CHARACTER;
+    select->frames = 0;
+    Title_Interrupt(7);
+    Sound_Queue(SOUND_OK);
+    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
+        Title_GetSprite(select->cursor + 0x51)->pending_interrupt = 8;
+        gm->run.difficulty = select->cursor;
+        select->cursor = gm->run.character;
+    } else {
+        Title_GetSprite(0x55)->pending_interrupt = 8;
+        gm->run.difficulty = DIFFICULTY_EXTRA;
+        select->cursor = GameManager_IsExtraUnlocked(gm->run.character, 0)
+                || GameManager_IsExtraUnlocked(gm->run.character, 1)
+            ? gm->run.character
+            : 1 - gm->run.character;
+    }
+    g_Settings.difficulty = gm->run.difficulty;
+    M_ClearOtherPair(0x56, select->cursor);
+    return CHAIN_CONTINUE;
+}
+
+static bool M_CharacterLocked(const int32_t character)
+{
+    return g_GameManager.run.difficulty == DIFFICULTY_EXTRA
+        && !GameManager_IsExtraUnlocked(character, 0)
+        && !GameManager_IsExtraUnlocked(character, 1);
+}
+
+static void M_ShowCharacters(
+    M_SELECT *const select, const int16_t chosen, const int16_t other)
+{
+    for (int32_t i = 0; i < 2; i++) {
+        const int16_t interrupt = i == select->cursor ? chosen : other;
+        Title_GetSprite(0x56 + i * 2)->pending_interrupt = interrupt;
+        Title_GetSprite(0x56 + i * 2 + 1)->pending_interrupt = interrupt;
+    }
+}
+
+static void M_UpdateCharacter(M_SELECT *const select)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    if (select->frames < 30) {
+        return;
+    }
+    // Left moves the cursor forward and right moves it back. A locked
+    // character on the left skips the check of right in that calc.
+    bool skip_right = false;
+    if (Buttons_Repeated(BUTTONS_MASK_left)) {
+        select->cursor = (select->cursor + 1) % 2;
+        if (M_CharacterLocked(select->cursor)) {
+            select->cursor = (select->cursor + 1) % 2;
+            skip_right = true;
+        } else {
+            Sound_Queue(SOUND_SELECT);
+            M_ShowCharacters(select, 9, 0xc);
+        }
+    }
+    if (!skip_right && Buttons_Repeated(BUTTONS_MASK_right)) {
+        select->cursor = (select->cursor + 1) % 2;
+        if (M_CharacterLocked(select->cursor)) {
+            select->cursor = (select->cursor + 1) % 2;
+        } else {
+            Sound_Queue(SOUND_SELECT);
+            M_ShowCharacters(select, 10, 0xb);
+        }
+    }
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+        select->state = M_STATE_DIFFICULTY;
+        select->frames = 0;
+        M_OpenDifficulty(select);
+        Sound_Queue(SOUND_CANCEL);
+        return;
+    }
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+        return;
+    }
+    select->state = M_STATE_SHOT;
+    select->frames = 0;
+    Title_Interrupt(0xd);
+    Title_GetSprite(gm->run.difficulty + 0x51)->pending_interrupt = 0;
+    M_ClearOtherPair(0x56, select->cursor);
+    M_ClearOtherPair(0x5c, select->cursor);
+    gm->run.character = (uint8_t)select->cursor;
+    if (gm->run.difficulty < DIFFICULTY_EXTRA
+        || GameManager_IsExtraUnlocked(gm->run.character, gm->run.shot_type)) {
+        select->cursor = gm->run.shot_type;
+    } else {
+        select->cursor = 1 - gm->run.shot_type;
+    }
+    Sound_Queue(SOUND_OK);
+}
+
+// Starts a game from the selects and leaves the title. The Extra stage and
+// practice always start with two lives and three bombs.
+static CHAIN_STATUS M_StartGame(void)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    gm->player.lives = (int8_t)g_Settings.lives;
+    gm->player.bombs = (int8_t)g_Settings.bombs;
+    if (gm->run.difficulty == DIFFICULTY_EXTRA || gm->mode.in_practice) {
+        gm->player.lives = 2;
+        gm->player.bombs = 3;
+    }
+    Scene_Request(SCENE_GAMEPLAY);
+    Sound_Queue(SOUND_OK);
+    gm->mode.in_replay = false;
+    Sound_StopMusic();
+    Title_Return(TITLE_RETURN_LEAVE, 0);
+    Scene_Pop();
+    return CHAIN_CONTINUE;
+}
+
+static void M_BackToSelects(const int16_t interrupt)
+{
+    Title_Interrupt(interrupt);
+    Title_GetSprite(g_GameManager.run.difficulty + 0x51)->pending_interrupt = 0;
+    M_ClearOtherPair(0x56, g_GameManager.run.character);
+    M_ClearOtherPair(0x5c, g_GameManager.run.character);
+}
+
+static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    Title_MoveCursor(&select->cursor, 2);
+    if (gm->run.difficulty == DIFFICULTY_EXTRA
+        && !GameManager_IsExtraUnlocked(gm->run.character, select->cursor)) {
+        select->cursor = 1 - select->cursor;
+    }
+    for (int32_t i = 0; i < 2; i++) {
+        Title_GetSprite(0x5c + i * 2 + 1)->color_op = true;
+    }
+    for (int32_t i = 0; i < 2; i++) {
+        ANM_VM *const vm = Title_GetSprite(gm->run.character * 2 + 0x5c + i);
+        vm->color_op = true;
+        vm->shown = true;
+        if (i != select->cursor) {
+            vm->color = COLOR_ARGB(0xa0, 0xd0, 0xd0, 0xd0);
+            vm->pos_offset = (VEC3) {};
+        } else {
+            vm->color = COLOR_WHITE;
+            vm->pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
+        }
+    }
+    if (select->frames < 30) {
+        return CHAIN_CONTINUE;
+    }
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+        select->state = M_STATE_CHARACTER;
+        select->frames = 0;
+        Title_Interrupt(7);
+        M_ClearOtherPair(0x5c, gm->run.character);
+        Title_GetSprite(gm->run.difficulty + 0x51)->pending_interrupt = 0;
+        Sound_Queue(SOUND_CANCEL);
+        gm->run.shot_type = (uint8_t)select->cursor;
+        select->cursor = gm->run.character;
+        M_ClearOtherPair(0x56, select->cursor);
+        return CHAIN_CONTINUE;
+    }
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+        return CHAIN_CONTINUE;
+    }
+    gm->run.shot_type = (uint8_t)select->cursor;
+    if (!gm->mode.in_practice) {
+        gm->run.stage = gm->run.difficulty < DIFFICULTY_EXTRA ? 0 : 6;
+        return M_StartGame();
+    }
+    select->state = M_STATE_PRACTICE_STAGE;
+    select->frames = 0;
+    M_BackToSelects(0x13);
+    select->cursor = gm->run.last_practice_stage;
+    if (select->cursor >= M_PracticeStages()) {
+        select->cursor = 0;
+    }
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    Title_MoveCursor(&select->cursor, M_PracticeStages());
+    if (select->frames < 30) {
+        return CHAIN_CONTINUE;
+    }
+    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+        select->state = M_STATE_SHOT;
+        select->frames = 0;
+        M_BackToSelects(0xd);
+        select->cursor = gm->run.shot_type;
+        Sound_Queue(SOUND_OK);
+        return CHAIN_CONTINUE;
+    }
+    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+        return CHAIN_CONTINUE;
+    }
+    gm->run.stage = select->cursor;
+    gm->run.last_practice_stage = select->cursor;
+    return M_StartGame();
+}
+
+static void M_DrawPracticeScores(const M_SELECT *const select)
+{
+    if (select->state != M_STATE_PRACTICE_STAGE) {
+        return;
+    }
+    VEC3 pos = { 320.0f, 200.0f, 0.0f };
+    const uint32_t fade =
+        select->frames < 30 ? (uint32_t)(select->frames * 255 / 30) : 255;
+    const int32_t stages = M_PracticeStages();
+    for (int32_t i = 0; i < stages; i++) {
+        if (i == select->cursor) {
+            Ascii_SetColor(fade << 24 | 0xc0f0f0);
+        } else {
+            Ascii_SetColor((fade >> 1) << 24 | 0x80c0c0);
+        }
+        Ascii_AddFormat(
+            pos, g_Strings[STRING_MENU_PRACTICE_SCORE], i + 1,
+            g_GameManager.records
+                .practice[M_Shot()][i][g_GameManager.run.difficulty]
+                .score);
+        pos.y += 24.0f;
+    }
+    Ascii_SetColor(COLOR_WHITE);
+}
+
+static CHAIN_STATUS M_Update(void)
+{
+    M_SELECT *const select = &m_Select;
+    CHAIN_STATUS status = CHAIN_CONTINUE;
+    switch (select->state) {
+    case M_STATE_DIFFICULTY:
+        status = M_UpdateDifficulty(select);
+        break;
+    case M_STATE_CHARACTER:
+        M_UpdateCharacter(select);
+        break;
+    case M_STATE_SHOT:
+        status = M_UpdateShot(select);
+        break;
+    case M_STATE_PRACTICE_STAGE:
+        status = M_UpdatePracticeStage(select);
+        break;
+    }
+    select->frames++;
+    return status;
+}
+
+static void M_Draw(void)
+{
+    M_DrawPracticeScores(&m_Select);
+}
+
+// Loads the selects over the title screen and opens the difficulty
+// select, or after a failed load pops itself and the title, which quits,
+// as the original does.
+static RESULT M_Begin(const SCENE from)
+{
+    const RESULT result = M_LoadSelectResources();
+    if (!IS_OK(result)) {
+        Scene_Pop();
+        Scene_Pop();
+        return result;
+    }
+    memset(&m_Select, 0, sizeof(m_Select));
+    m_Select.state = M_STATE_DIFFICULTY;
+    M_OpenDifficulty(&m_Select);
+    return OK;
+}
+
+static void M_End(const SCENE to)
+{
+}
+
+const SCENE_STRATEGY g_SceneSelect = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};

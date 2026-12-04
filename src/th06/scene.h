@@ -21,6 +21,8 @@ typedef enum {
     SCENE_MUSIC_ROOM,
     SCENE_ENDING,
     SCENE_PAUSE,
+    SCENE_OPTIONS,
+    SCENE_SELECT,
     SCENE_COUNT,
 } SCENE;
 
