@@ -1,5 +1,7 @@
 #include "pc98/pmd/rhythm.h"
 
+#include "core/base/utils.h"
+
 #include <string.h>
 
 static void M_RhythmVolume(PMD_RHYTHM *const rhythm)
@@ -66,10 +68,7 @@ RESULT PmdRhythm_Command(
         } else if (p[0] == 248) {
             const int attenuation =
                 p[1] == 0 ? 0 : rhythm->volume_down + (int8_t)p[1];
-            rhythm->volume_down =
-                (uint8_t)(attenuation < 0         ? 0
-                              : attenuation > 255 ? 255
-                                                  : attenuation);
+            rhythm->volume_down = (uint8_t)CLAMP(attenuation, 0, 255);
         } else {
             return FAIL("Invalid PMD rhythm attenuation");
         }

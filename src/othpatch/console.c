@@ -67,8 +67,7 @@ static void M_FormatLine(
     const int32_t width, const double fraction, const char *const amount)
 {
     char cells[M_BAR_CELLS + 1];
-    const int32_t filled =
-        (int32_t)(MIN(MAX(fraction, 0.0), 1.0) * M_BAR_CELLS);
+    const int32_t filled = (int32_t)(CLAMP(fraction, 0.0, 1.0) * M_BAR_CELLS);
     for (int32_t i = 0; i < M_BAR_CELLS; i++) {
         cells[i] = i < filled ? '#' : '.';
     }

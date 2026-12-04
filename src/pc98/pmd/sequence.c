@@ -1,3 +1,4 @@
+#include "core/base/utils.h"
 #include "pc98/pmd/data.h"
 #include "pc98/pmd/driver.h"
 
@@ -68,7 +69,7 @@ static void M_Tempo(
     if (kind < 251 || kind == 254) {
         int value =
             kind < 251 ? kind : sequence->timer_b + (int8_t)parameters[1];
-        value = value < 0 ? 0 : value > 250 ? 250 : value;
+        value = CLAMP(value, 0, 250);
         sequence->timer_b = (uint8_t)value;
         const uint8_t divisor = (uint8_t)(0u - sequence->timer_b);
         sequence->tempo = divisor < 18
@@ -77,7 +78,7 @@ static void M_Tempo(
     } else {
         int value = kind == 255 ? parameters[1]
                                 : sequence->tempo + (int8_t)parameters[1];
-        value = value < 18 ? 18 : value > 255 ? 255 : value;
+        value = CLAMP(value, 18, 255);
         sequence->tempo = (uint8_t)value;
         sequence->timer_b =
             (uint8_t)(0u - (4396 / value) - ((4396 % value) >= 128));

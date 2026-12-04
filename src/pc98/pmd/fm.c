@@ -1,5 +1,6 @@
 #include "pc98/pmd/fm.h"
 
+#include "core/base/utils.h"
 #include "pc98/pmd/data.h"
 
 #include <string.h>
@@ -372,9 +373,7 @@ RESULT MusicFm_Command(
         } else {
             const int value = p[1] == 0 ? (fm->board != PMD_BOARD_26 ? 0 : 16)
                                         : fm->volume_down + (int8_t)p[1];
-            fm->volume_down = (uint8_t)(value < 0         ? 0
-                                            : value > 255 ? 255
-                                                          : value);
+            fm->volume_down = (uint8_t)CLAMP(value, 0, 255);
         }
         return OK;
     }

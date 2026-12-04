@@ -12,6 +12,7 @@
 #include "th02/shots.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -114,10 +115,10 @@ static void M_Move(const uint8_t back, const int16_t dx, const int16_t dy)
 {
     ASSERT(back < 2);
     int16_t y = Math16_Wrap(m_Player.position[back].y + dy);
-    y = y < 16 ? 16 : y > 344 ? 344 : y;
+    y = CLAMP(y, 16, 344);
     m_Player.current.y = m_Player.position[back].y = y;
     int16_t x = Math16_Wrap(m_Player.position[back].x + dx);
-    x = x >= 390 ? 390 : x <= 28 ? 28 : x;
+    x = CLAMP(x, 28, 390);
     m_Player.current.x = m_Player.position[back].x = x;
 }
 

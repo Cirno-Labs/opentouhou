@@ -1,5 +1,7 @@
 #include "pc98/pmd/ssg.h"
 
+#include "core/base/utils.h"
+
 #include <string.h>
 
 static uint8_t M_Rate(
@@ -457,9 +459,7 @@ void MusicSsg_Command(
             ssg->volume_down = p[1];
         } else {
             const int value = p[1] == 0 ? 0 : ssg->volume_down + (int8_t)p[1];
-            ssg->volume_down = (uint8_t)(value < 0         ? 0
-                                             : value > 255 ? 255
-                                                           : value);
+            ssg->volume_down = (uint8_t)CLAMP(value, 0, 255);
         }
     } else if (part >= 6 && part <= 8) {
         M_Command(ssg, &ssg->channels[part - 6], part - 6, mask, opcode, p);

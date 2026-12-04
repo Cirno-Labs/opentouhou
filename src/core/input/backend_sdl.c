@@ -1,5 +1,6 @@
 #include "core/base/assert.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/input/backend.h"
 #include "core/input/codes.h"
 
@@ -49,7 +50,7 @@ static float M_NormalizeAxis(const Sint16 value)
 {
     const float normalized =
         value < 0 ? (float)value / 32768.0f : (float)value / 32767.0f;
-    return normalized < -1.0f ? -1.0f : normalized > 1.0f ? 1.0f : normalized;
+    return CLAMP(normalized, -1.0f, 1.0f);
 }
 
 static void M_SetBit(

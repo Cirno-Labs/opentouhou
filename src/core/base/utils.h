@@ -19,3 +19,6 @@
 // twice.
 #define MIN(a_, b_) ((a_) <= (b_) ? (a_) : (b_))
 #define MAX(a_, b_) ((a_) >= (b_) ? (a_) : (b_))
+
+// Return x_ held within lo_ and hi_.
+#define CLAMP(x_, lo_, hi_) MIN(MAX((x_), (lo_)), (hi_))

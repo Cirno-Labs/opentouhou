@@ -1,5 +1,6 @@
 #include "core/image/jpeg.h"
 
+#include "core/base/utils.h"
 #include "core/image/codec.h"
 
 #include <jpeglib.h>
@@ -34,7 +35,7 @@ static void M_Quiet(j_common_ptr common)
 
 static uint8_t M_Clamp(const int32_t value)
 {
-    return value < 0 ? 0 : value > 255 ? 255 : (uint8_t)value;
+    return (uint8_t)CLAMP(value, 0, 255);
 }
 
 static void M_ConvertRow(
