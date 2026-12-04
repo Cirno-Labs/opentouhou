@@ -79,6 +79,10 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_BONUS, SCENE_GAME_OVER, SCENE_PUSH },
 };
 
+// Opens the continue menu at the start of the calc after a death sets the
+// flag, so that a stage clear in the frame of the death comes first and its
+// bonus is added once the menu closes. The push does nothing while the menu
+// is open.
 static void M_BeginCalc(void)
 {
     if (!g_GameManager.mode.calc_dropped) {
@@ -86,6 +90,9 @@ static void M_BeginCalc(void)
         Replay_TakeLiveButtons();
     } else {
         Buttons_Merge(g_Input, g_Settings.shoot_focuses);
+    }
+    if (g_GameManager.mode.in_continue_menu) {
+        Scene_Push(SCENE_GAME_OVER);
     }
 }
 

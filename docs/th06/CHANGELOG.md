@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed a stage clear on the frame of the last death, which lost its
+  bonus; the bonus is added as the continue menu closes, as in the
+  original.
 - Fixed effects drawn in the stage's distance, such as the squares that
   circle Rumia, which lacked the stage's fog that the original gives
   them.
