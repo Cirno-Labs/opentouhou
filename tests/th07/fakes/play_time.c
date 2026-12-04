@@ -6,22 +6,22 @@
 
 FAKE_PLAY_TIME fake_PlayTime;
 
-void PlayTime_AddRun(void)
+void PlayTime_AddRun(PLAY_CLOCK *const clock, PLAY_STATS_RECORD *const stats)
 {
     fake_PlayTime.run_adds++;
 }
 
-void PlayTime_Add(void)
+void PlayTime_Add(PLAY_CLOCK *const clock, PLAY_STATS_RECORD *const stats)
 {
     fake_PlayTime.adds++;
 }
 
-void PlayTime_Restart(void)
+void PlayTime_Restart(PLAY_CLOCK *const clock)
 {
     fake_PlayTime.restarts++;
 }
 
-void PlayTime_Stop(void)
+void PlayTime_Stop(PLAY_CLOCK *const clock)
 {
     fake_PlayTime.stops++;
 }

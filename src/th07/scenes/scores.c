@@ -948,9 +948,11 @@ static void M_RenderPlayStats(M_BOARD *const board)
     VEC3 pos = { 56.0f, 128.0f, 0.0f };
     ANM_VM *vm = &board->text_sprites[0];
     vm->pos = pos;
-    PlayTime_AddRun();
+    PlayTime_AddRun(
+        &g_GameManager.play_time, &g_GameManager.records.play_stats);
     M_RenderRunTime(board);
-    PlayTime_AddRun();
+    PlayTime_AddRun(
+        &g_GameManager.play_time, &g_GameManager.records.play_stats);
     board->shown_run_seconds = (uint8_t)stats->run_seconds;
     vm++;
     pos.y += 17.0f;
@@ -1033,7 +1035,8 @@ static bool M_UpdatePlayStats(M_BOARD *const board)
         break;
     case M_STATE_PLAY_STATS:
         if (board->frame % 60 == 0) {
-            PlayTime_AddRun();
+            PlayTime_AddRun(
+                &g_GameManager.play_time, &g_GameManager.records.play_stats);
             const uint32_t seconds =
                 g_GameManager.records.play_stats.run_seconds;
             if (seconds != board->shown_run_seconds) {

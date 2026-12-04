@@ -125,7 +125,7 @@ static void M_Continue(void)
         &gm->records.play_stats.counts[g_Session->run.difficulty].continues);
     M_CountUp(&gm->records.play_stats.counts[6].continues);
     Sound_ResumeMusic();
-    PlayTime_Restart();
+    PlayTime_Restart(&g_GameManager.play_time);
 }
 
 typedef enum {
@@ -158,7 +158,8 @@ static M_OPENING M_Open(M_MENU *const menu)
             menu->state = M_OPEN;
             return M_OPEN_WAIT;
         }
-        PlayTime_Add();
+        PlayTime_Add(
+            &g_GameManager.play_time, &g_GameManager.records.play_stats);
     }
     if (menu->state_frames > 8) {
         return M_OPEN_SHOWN;
@@ -243,7 +244,7 @@ static CHAIN_STATUS M_Update(void)
             M_Close(menu);
             Scene_Request(SCENE_SCORE_ENTRY);
             Session_ShowScore();
-            PlayTime_Restart();
+            PlayTime_Restart(&g_GameManager.play_time);
             Scene_Pop();
             return CHAIN_CONTINUE;
         }

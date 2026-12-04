@@ -134,7 +134,7 @@ static RESULT M_Added(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
     Session_UpdateShotIndex();
-    PlayTime_Restart();
+    PlayTime_Restart(&gm->play_time);
     GameTime_Resume();
     if (!g_Session->run.stage_cleared) {
         MUST(M_NewGame(gm));
@@ -215,9 +215,9 @@ static void M_Deleted(void *const arg)
     Gui_RemoveDraw();
     Replay_EndStage();
     if (!g_Session->run.in_replay) {
-        PlayTime_Add();
+        PlayTime_Add(&gm->play_time, &gm->records.play_stats);
     }
-    PlayTime_Stop();
+    PlayTime_Stop(&gm->play_time);
     gm->mode.playing = false;
     gm->mode.calc_dropped = false;
     gm->stage_frames = 0;
@@ -295,7 +295,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
             Sound_PauseMusic();
         }
         Sound_Queue(SOUND_PAUSE);
-        PlayTime_Add();
+        PlayTime_Add(&gm->play_time, &gm->records.play_stats);
     }
     Playfield_Update();
     if (M_DropsSlowPlayback(gm)) {
