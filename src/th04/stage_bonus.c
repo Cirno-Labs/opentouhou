@@ -132,6 +132,9 @@ static void M_Modify(
         M_Factor(assets, 19, 6, 4, points);
         break;
     }
+    if (session->stage == STAGE_EXTRA) {
+        return;
+    }
     switch (session->options.rank) {
     case 0:
         M_Factor(assets, 20, 7, 5, points);
@@ -269,7 +272,7 @@ void StageBonus_AwardAllClear(
     Text_PutText(6, 8, &assets->power, TEXT_WHITE);
     Text_PutText(6, 10, &assets->dream, TEXT_WHITE);
     Text_PutText(6, 12, &assets->graze, TEXT_WHITE);
-    const bool extra = session->options.rank == 4;
+    const bool extra = session->stage == STAGE_EXTRA;
     Text_PutText(6, 14, &assets->lives[extra ? 1 : 0], TEXT_WHITE);
     Text_PutText(6, 17, &assets->point, TEXT_WHITE);
     Text_PutText(6, 21, &assets->total, TEXT_WHITE);
