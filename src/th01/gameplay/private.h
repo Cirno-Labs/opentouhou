@@ -15,7 +15,6 @@
 typedef enum {
     GAMEPLAY_SEQUENCE_STAGE,
     GAMEPLAY_SEQUENCE_LIFE,
-    GAMEPLAY_SEQUENCE_EXIT,
     GAMEPLAY_SEQUENCE_END,
 } GAMEPLAY_SEQUENCE;
 
@@ -65,18 +64,11 @@ void GameplayLife_Begin(void);
 // Runs one step of the life and returns whether the tick goes on.
 bool GameplayLife_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
 
-// Enters the life exit, which waits one VSync first.
-void GameplayExit_Begin(void);
-
-// Runs one step of the life exit and returns whether the tick goes on.
-bool GameplayExit_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
-
 // Enters the next stage, or fades out to re-execute for a boss stage.
 void GameplayEnd_BeginNextStage(void);
 
-// Records the ending and the high score and enters the wait before it.
-void GameplayEnd_BeginVictory(void);
+// Fades out to the ending.
+void GameplayEnd_BeginEnding(void);
 
-// Runs one step of the end of the run or of the switch out, and returns
-// whether the tick goes on.
+// Runs one step of the fade out and returns whether the tick goes on.
 bool GameplayEnd_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);

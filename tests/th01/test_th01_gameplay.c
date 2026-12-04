@@ -4,7 +4,6 @@
 #include "th01/boss/boss.c"
 #include "th01/game_manager.c"
 #include "th01/gameplay/end.c"
-#include "th01/gameplay/exit.c"
 #include "th01/gameplay/life.c"
 #include "th01/gameplay/stage.c"
 #include "th01/hud.c"
@@ -126,28 +125,15 @@ static bool M_InLife(const GAMEPLAY_LIFE_PHASE phase)
         && m_LifePhase == phase;
 }
 
-static bool M_InExit(const GAMEPLAY_EXIT_PHASE phase)
+static bool M_InEnd(void)
 {
-    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_EXIT
-        && m_ExitPhase == phase;
-}
-
-static bool M_InEnd(const GAMEPLAY_END_PHASE phase)
-{
-    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_END
-        && m_EndPhase == phase;
+    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_END;
 }
 
 static void M_EnterLife(const GAMEPLAY_LIFE_PHASE phase)
 {
     g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = phase;
-}
-
-static void M_EnterExit(const GAMEPLAY_EXIT_PHASE phase)
-{
-    g_GameManager.sequence = GAMEPLAY_SEQUENCE_EXIT;
-    m_ExitPhase = phase;
 }
 
 // Renders a while and reports whether an effect sounded.
@@ -298,7 +284,7 @@ TEST(stage_clear_beats_miss_and_starts_real_bonus)
     g_Stage.time = 500;
     INPUT_SAMPLE raw = {};
     M_Tick(&raw, false, 1);
-    CHECK(M_InExit(GP_EXIT_WAIT));
+    CHECK(M_InLife(GP_LIFE_EXIT));
     M_Tick(&raw, true, 2);
     CHECK_EQ_INT(Scene_GetTop(), SCENE_BONUS);
     CHECK_EQ_INT(g_Session.stage_id, 1);
@@ -320,7 +306,7 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
     g_Session.route = SESSION_ROUTE_JIGOKU;
     INPUT_SAMPLE raw = {};
     M_Tick(&raw, false, 1);
-    CHECK(M_InEnd(GP_END_VICTORY_DELAY));
+    CHECK(M_InLife(GP_LIFE_VICTORY_DELAY));
     CHECK_EQ_INT(g_Session.score, 1000);
     CHECK_EQ_INT(g_Session.highest_score, 1000);
     CHECK_EQ_INT(g_Session.ending, SESSION_END_JIGOKU);
@@ -328,7 +314,7 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
         M_Tick(&raw, true, tick);
     }
     M_Tick(&raw, true, 121);
-    CHECK(M_InEnd(GP_END_SWITCH));
+    CHECK(M_InEnd());
     const int16_t count1 = g_VSync->count1;
     for (uint64_t tick = 122; tick < 137; tick++) {
         M_Tick(&raw, true, tick);
@@ -353,13 +339,13 @@ TEST(miss_clears_debug_damage_without_losing_active_boss_state)
         ->setup(f.assets->bosses[BOSS_SINGYOKU], &(BOSS_CONTEXT) {});
     BOSS_STATE *const boss = (*g_Boss);
     const BOSS_STATE state = *boss;
-    M_EnterExit(GP_EXIT_WAIT);
+    M_EnterLife(GP_LIFE_EXIT);
     VSyncIrq_BeginWait(&g_GameManager.wait);
     m_Player.is_hit = true;
     m_TestDamage = true;
     const INPUT_SAMPLE raw = {};
     M_Tick(&raw, true, 1);
-    CHECK(M_InExit(GP_EXIT_MISS));
+    CHECK(M_InLife(GP_LIFE_MISS));
     CHECK(!m_TestDamage);
     CHECK_EQ_INT(g_Session.lives, 3);
     CHECK((*g_Boss) == boss);
@@ -425,7 +411,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     bool entered_miss = false;
     for (int32_t i = 0; i < 1000; i++) {
         M_Tick(&raw, true, ++tick);
-        entered_miss |= M_InExit(GP_EXIT_MISS);
+        entered_miss |= M_InLife(GP_LIFE_MISS);
         if (entered_miss && M_InLife(GP_LIFE_ORB)) {
             break;
         }
@@ -452,7 +438,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
-    CHECK(M_InEnd(GP_END_SWITCH));
+    CHECK(M_InEnd());
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick(&raw, true, ++tick);
@@ -481,7 +467,7 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     for (int32_t i = 1; i <= 20 && confirmed == 0; i++) {
         const INPUT_SAMPLE raw = { .shot = i <= 8 || i > 10 };
         M_Tick(&raw, true, ++tick);
-        if (M_InEnd(GP_END_SWITCH)) {
+        if (M_InEnd()) {
             confirmed = i;
         }
     }
@@ -611,7 +597,7 @@ TEST(real_gameover_score_registration_precedes_continue)
         M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
         CHECK(M_InGameOver(M_CONTINUE_DELAY));
         M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
-        CHECK(M_InEnd(GP_END_SWITCH));
+        CHECK(M_InEnd());
         for (int32_t i = 0; i < 16; i++) {
             M_Tick(&(INPUT_SAMPLE) {}, true, ++tick);
         }
@@ -650,14 +636,14 @@ TEST(ending_seed_is_saved_after_the_life_exit_scroll_wait)
     FIXTURE f;
     M_Init(&f);
 
-    M_EnterExit(GP_EXIT_WAIT);
+    M_EnterLife(GP_LIFE_EXIT);
     g_Session.lives = 0;
     g_Session.frame_rand = 1234567;
     g_Session.exit_rand = 99;
     VSyncIrq_BeginWait(&g_GameManager.wait);
     M_Tick(&(INPUT_SAMPLE) {}, false, 1);
     CHECK_EQ_INT(g_Session.exit_rand, 99);
-    CHECK(M_InExit(GP_EXIT_WAIT));
+    CHECK(M_InLife(GP_LIFE_EXIT));
     M_Tick(&(INPUT_SAMPLE) {}, true, 2);
     CHECK_EQ_INT(g_Session.exit_rand, 1234567);
     CHECK(M_InGameOver(M_ANIMATION));

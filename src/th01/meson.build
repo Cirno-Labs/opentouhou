@@ -54,7 +54,6 @@ th01_lib = static_library(
   'gameplay_assets.c',
   'game_manager.c',
   'gameplay/end.c',
-  'gameplay/exit.c',
   'gameplay/life.c',
   'gameplay/stage.c',
   'video.c',
