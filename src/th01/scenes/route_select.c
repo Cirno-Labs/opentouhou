@@ -208,12 +208,6 @@ static ROUTE_SELECT_ASSETS M_Assets(void)
     };
 }
 
-static void M_Close(void)
-{
-    GameManager_EndRouteSelect();
-    Scene_Pop();
-}
-
 static RESULT M_Init(void)
 {
     memset(&m_Selection, 0, sizeof(m_Selection));
@@ -224,7 +218,7 @@ static RESULT M_Begin(const SCENE from)
 {
     const ROUTE_SELECT_ASSETS assets = M_Assets();
     if (M_Start(&assets, g_Tick->raw)) {
-        M_Close();
+        Scene_Pop();
     }
     return OK;
 }
@@ -233,7 +227,7 @@ static void M_Update(void)
 {
     const ROUTE_SELECT_ASSETS assets = M_Assets();
     if (M_Resume(&assets, g_Tick->raw)) {
-        M_Close();
+        Scene_Pop();
     }
 }
 

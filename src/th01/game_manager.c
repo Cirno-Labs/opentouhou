@@ -22,10 +22,26 @@
 GAME_MANAGER g_GameManager;
 const GAMEPLAY_ASSETS *g_GameplayAssets;
 
+// Runs one step of the sequence and returns whether the tick goes on.
+static bool M_StepSequence(
+    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
+{
+    switch (g_GameManager.sequence) {
+    case GAMEPLAY_SEQUENCE_STAGE:
+        return GameplayStage_Step(raw, host_tick);
+    case GAMEPLAY_SEQUENCE_LIFE:
+        return GameplayLife_Step(raw, host_tick);
+    case GAMEPLAY_SEQUENCE_EXIT:
+        return GameplayExit_Step(raw, host_tick);
+    case GAMEPLAY_SEQUENCE_END:
+        return GameplayEnd_Step(raw, host_tick);
+    }
+    return false;
+}
+
 static void M_Run(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    while (g_GameManager.step != nullptr
-           && g_GameManager.step(raw, host_tick)) {}
+    while (M_StepSequence(raw, host_tick)) {}
 }
 
 const PTN *GameManager_StageSprites(void)
@@ -67,23 +83,6 @@ bool GameManager_BossCall(
 {
     const BOSS_CONTEXT ctx = GameManager_BossContext(raw, host_tick);
     return call(GameManager_BossAssets(), &ctx);
-}
-
-void GameManager_Push(const SCENE scene)
-{
-    g_GameManager.step = nullptr;
-    Scene_Push(scene);
-}
-
-bool GameManager_PushRouteSelect(void)
-{
-    GameManager_Push(SCENE_ROUTE_SELECT);
-    return g_GameManager.step == nullptr;
-}
-
-void GameManager_EndRouteSelect(void)
-{
-    g_GameManager.step = GameplayLife_Step;
 }
 
 void GameManager_CopyPage(const int32_t from, const int32_t to)

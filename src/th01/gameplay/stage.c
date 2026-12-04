@@ -155,7 +155,7 @@ static void M_StageReady(void)
 
 void GameplayStage_Begin(void)
 {
-    g_GameManager.step = GameplayStage_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_STAGE;
     m_StagePhase = GP_STAGE_BEGIN;
 }
 

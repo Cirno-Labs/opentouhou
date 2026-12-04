@@ -11,13 +11,16 @@
 
 // Shares the state of th01/game_manager between the files of its sequences.
 
-// Runs one step of a sequence and returns whether the tick goes on.
-typedef bool GAME_MANAGER_STEP(const INPUT_SAMPLE *raw, uint64_t host_tick);
+// Names the sequence that gameplay runs.
+typedef enum {
+    GAMEPLAY_SEQUENCE_STAGE,
+    GAMEPLAY_SEQUENCE_LIFE,
+    GAMEPLAY_SEQUENCE_EXIT,
+    GAMEPLAY_SEQUENCE_END,
+} GAMEPLAY_SEQUENCE;
 
 typedef struct {
-    // The sequence that runs; nullptr while a pushed scene holds gameplay
-    // or once it switched away.
-    GAME_MANAGER_STEP *step;
+    GAMEPLAY_SEQUENCE sequence;
     VSYNC_WAIT wait;
     bool wait_for_shot;
     bool boss_stage;
@@ -49,9 +52,6 @@ bool GameManager_BossCall(
 
 // Copies video page from to video page to.
 void GameManager_CopyPage(int32_t from, int32_t to);
-
-// Holds gameplay under scene, pushed at once.
-void GameManager_Push(SCENE scene);
 
 // Enters the stage start at its first step.
 void GameplayStage_Begin(void);

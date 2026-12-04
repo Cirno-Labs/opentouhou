@@ -19,44 +19,47 @@ typedef enum {
 static GAMEPLAY_END_PHASE m_EndPhase;
 
 // Runs after game_switch_binary's black-out: REIIDEN again for a boss
-// stage or a Continue, or a switch to OP or FUUIN.
-static void (*m_Then)(void);
+// stage or a Continue, or a switch to OP or FUUIN. Returns whether
+// gameplay goes on.
+static bool (*m_Then)(void);
 
-static void M_BeginSwitch(void (*const then)(void))
+static void M_BeginSwitch(bool (*const then)(void))
 {
     m_Then = then;
     Palette_BeginFade(
         &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
     VSyncIrq_BeginWait(&g_GameManager.wait);
     VSyncIrq_Mask(true);
-    g_GameManager.step = GameplayEnd_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_END;
     m_EndPhase = GP_END_SWITCH;
 }
 
-static void M_RestartStage(void)
+static bool M_RestartStage(void)
 {
     GameManager_Reset();
     Sound_Load(11);
     Sound_Play();
+    return true;
 }
 
-static void M_RestartContinue(void)
+static bool M_RestartContinue(void)
 {
     Session_Continue(g_Pellets->speed, (int16_t)Extend_ResidentLives());
     GameManager_Reset();
     g_GameManager.bgm_started = true;
+    return true;
 }
 
-static void M_SwitchToTitle(void)
+static bool M_SwitchToTitle(void)
 {
-    g_GameManager.step = nullptr;
     Scene_Request(SCENE_TITLE);
+    return false;
 }
 
-static void M_SwitchToEnding(void)
+static bool M_SwitchToEnding(void)
 {
-    g_GameManager.step = nullptr;
     Scene_Request(SCENE_ENDING);
+    return false;
 }
 
 void GameManager_EndBonus(void)
@@ -96,7 +99,7 @@ void GameplayEnd_BeginVictory(void)
     if (g_Stage.score > g_Session.highest_score) {
         g_Session.highest_score = g_Stage.score;
     }
-    g_GameManager.step = GameplayEnd_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_END;
     m_EndPhase = GP_END_VICTORY_DELAY;
 }
 
@@ -116,10 +119,9 @@ bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
         if (g_GameManager.switch_fade.remaining > 0) {
             VSyncIrq_BeginWait(&g_GameManager.wait);
-        } else {
-            m_Then();
+            return true;
         }
-        return true;
+        return m_Then();
     }
     return true;
 }
