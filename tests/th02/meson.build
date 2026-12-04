@@ -33,14 +33,12 @@ th02_tests = [
   {'name': 'effects', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['playfield', 'random']},
   {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
   {'name': 'fonts', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib'], 'deps': ['sdl3_ttf', 'text_system', 'cc_libm']},
-  {'name': 'title', 'libs': ['core_io_lib'], 'fakes': ['audio']},
   {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
   {'name': 'music_fade', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep']},
   {'name': 'game_over', 'deps': ['pc98_dep'], 'main': true, 'fakes': ['game_manager', 'scene']},
   {'name': 'options', 'fakes': ['audio']},
   {'name': 'scores', 'libs': ['core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'scores'}},
   {'name': 'pause', 'main': true, 'fakes': ['game_manager', 'scene', 'stage']},
-  {'name': 'main_menu', 'libs': ['core_io_lib']},
   {'name': 'music_room', 'libs': ['core_io_lib'], 'deps': ['pc98_dep'], 'fakes': ['audio']},
   {'name': 'shot_select', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
   {'name': 'music_data', 'libs': ['core_vfs_lib', 'core_io_lib'], 'deps': ['pc98_dep'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'music_data'}},
@@ -66,7 +64,7 @@ th02_tests = [
   {'name': 'settings', 'libs': ['core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'settings'}},
   {'name': 'demo', 'libs': ['core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'demo'}},
   {'name': 'audio', 'sources': ['../audio_backend_fake.c'], 'libs': ['core_audio_lib', 'core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
-  {'name': 'opening', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['audio'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'opening'}},
+  {'name': 'title', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'title'}},
 ]
 
 foreach t : th02_tests
@@ -170,7 +168,7 @@ test(
     'fakes/fonts.c',
     'fakes/game_over.c',
     'fakes/game_manager.c',
-    'fakes/opening.c',
+    'fakes/title.c',
     'fakes/present.c',
     'fakes/saves.c',
     'fakes/score.c',

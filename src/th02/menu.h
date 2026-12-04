@@ -3,9 +3,17 @@
 // What the main menu and the options menu share: cursor movement and the
 // difficulty rank names.
 
+#include "th02/assets/pictures.h"
 #include "th02/display/text.h"
 
 #include "core/base/types.h"
+
+// Holds what the menus draw: the background, its palette and the gaiji.
+typedef struct {
+    PICTURE background;
+    GFX_COLOR palette[16];
+    const GAIJI *glyphs;
+} MENU_ASSETS;
 
 typedef struct {
     int8_t selection;

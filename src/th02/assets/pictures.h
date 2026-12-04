@@ -4,8 +4,21 @@
 // eye.pi, the ending's images and short color overlays, and the 4-bit
 // palettes that recolor the screen.
 
+#include "core/gfx/types.h"
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
+
+// Borrows 8-bit pixels of a loaded picture.
+typedef struct {
+    const uint8_t *pixels;
+    int16_t width;
+    int16_t height;
+} PICTURE_VIEW;
+
+typedef struct {
+    PICTURE_VIEW view;
+    GFX_COLOR palette[16];
+} PICTURE;
 
 typedef struct {
     PI_IMAGE image;
@@ -72,3 +85,7 @@ void Pictures_FreeBackdrop(STAGE_BACKDROP *backdrop);
 // included.
 RESULT Pictures_LoadEnding(
     VFS *files, const ALLOCATOR *allocator, ENDING_IMAGES *out);
+
+// Loads a PI picture of at most 640 by 400 pixels and even width.
+RESULT Pictures_LoadPicture(
+    VFS *files, const char *path, const ALLOCATOR *allocator, PICTURE *out);

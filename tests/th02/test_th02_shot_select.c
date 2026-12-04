@@ -33,10 +33,10 @@ static void M_Begin(FIXTURE *const fixture)
     memset(fixture->background, 3, sizeof(fixture->background));
     memset(fixture->portrait, 10, sizeof(fixture->portrait));
     fixture->assets.background.view =
-        (TITLE_FLASH_IMAGE) { fixture->background, 16, 2 };
+        (PICTURE_VIEW) { fixture->background, 16, 2 };
     for (size_t i = 0; i < 3; i++) {
         fixture->assets.portraits[i] =
-            (TITLE_FLASH_IMAGE) { fixture->portrait, 16, 2 };
+            (PICTURE_VIEW) { fixture->portrait, 16, 2 };
     }
     const bool cleared[3] = {};
     ShotSelect_Begin(&fixture->session, &fixture->assets, cleared);

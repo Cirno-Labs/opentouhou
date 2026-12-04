@@ -1,5 +1,7 @@
 #include "th02/screens/shot_select.h"
 
+#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/session.h"
 
 #include "core/base/assert.h"
@@ -72,7 +74,7 @@ static void M_PictureRender(
 {
     ASSERT(selection < 3);
     ASSERT(g_DrawGrcg->mode == 0);
-    const TITLE_FLASH_IMAGE *const image = &assets->portraits[selection];
+    const PICTURE_VIEW *const image = &assets->portraits[selection];
     Video_PutImage8(
         g_DrawClip, image->pixels, image->width, image->height, left, top);
 }
@@ -345,14 +347,16 @@ RESULT ShotSelect_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, SHOT_SELECT_ASSETS *const assets)
 {
-    MUST(Title_LoadImage(files, "tselect.pi", allocator, &assets->background));
+    MUST(Pictures_LoadPicture(
+        files, "tselect.pi", allocator, &assets->background));
     FAIL_IF(
         assets->background.view.width != VIDEO_WIDTH
             || assets->background.view.height != VIDEO_HEIGHT,
         "TSELECT.pi must be 640 by 400 pixels");
     for (size_t i = 0; i < ARRAY_SIZE(m_ShotSelectImages); i++) {
-        TITLE_IMAGE image;
-        MUST(Title_LoadImage(files, m_ShotSelectImages[i], allocator, &image));
+        PICTURE image;
+        MUST(Pictures_LoadPicture(
+            files, m_ShotSelectImages[i], allocator, &image));
         FAIL_IF(
             image.view.width != 192 || image.view.height != 144,
             "%s must be 192 by 144 pixels", m_ShotSelectImages[i]);

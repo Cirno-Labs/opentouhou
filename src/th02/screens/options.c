@@ -1,6 +1,7 @@
 #include "th02/screens/options.h"
 
 #include "th02/audio.h"
+#include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
 

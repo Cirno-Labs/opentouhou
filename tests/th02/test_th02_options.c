@@ -4,24 +4,30 @@
 #include "tests/th02/th02_video.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/screens/main_menu.h"
+#include "th02/screens/options.h"
 
 #include "core/base/arena.h"
 
 #include <string.h>
 
+static MENU_NAV m_Nav;
+static uint16_t m_Idle;
+static OPTIONS_CONTEXT m_Context;
+
+// Opens the options as the main menu does, with the cursor on OPTION.
 static void M_Begin(SESSION *const session, SETTINGS *const settings)
 {
     Fake_Reset();
-    MainMenu_Init();
-    MainMenu_Begin(session, settings, nullptr, nullptr, nullptr, false, 1);
-    MainMenu_Update(0);
-    for (int i = 0; i < 2; i++) {
-        MainMenu_Update(GAME_KEY_DOWN);
-        MainMenu_Update(0);
-    }
-    CHECK_EQ_INT(MainMenu_Update(GAME_KEY_SHOT).action, MAIN_MENU_OPTIONS);
-    CHECK(MainMenu_GetSample().in_options);
+    memset(&m_Nav, 0, sizeof(m_Nav));
+    m_Nav.in_option = true;
+    m_Idle = 0;
+    memset(&m_Context, 0, sizeof(m_Context));
+    m_Context.session = session;
+    m_Context.settings = settings;
+    m_Context.nav = &m_Nav;
+    m_Context.idle_frame = &m_Idle;
+    Options_Init();
+    Options_Begin(&m_Context);
 }
 
 static void M_Select(const int row)
@@ -42,7 +48,7 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     CHECK(events.wait_frame && !events.return_main);
     CHECK_EQ_INT(settings.difficulty, 1);
     Options_Update(GAME_KEY_CANCEL);
-    CHECK(MainMenu_GetSample().in_options);
+    CHECK(m_Nav.in_option);
     Options_Update(0);
     events = Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(settings.difficulty, 1);
@@ -98,21 +104,17 @@ TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
     Options_Update(0);
     const OPTIONS_EVENTS events = Options_Update(GAME_KEY_CANCEL);
     CHECK(events.wait_frame && events.return_main);
-    CHECK(!MainMenu_GetSample().in_options && !events.sample.ready);
-    CHECK_EQ_INT(MainMenu_GetSample().selection, 3);
+    CHECK(!m_Nav.in_option && !events.sample.ready);
+    CHECK_EQ_INT(m_Nav.selection, 3);
     CHECK_EQ_INT(session.frame, before + 2);
     CHECK(!Options_Update(GAME_KEY_CANCEL).wait_frame);
-    const MAIN_MENU_EVENTS menu_events = MainMenu_Update(GAME_KEY_CANCEL);
-    CHECK(menu_events.wait_frame && !menu_events.quit);
-    CHECK_EQ_INT(MainMenu_GetSample().idle_frame, 1);
-    CHECK_EQ_INT(session.frame, before + 3);
 }
 
 typedef struct {
     ARENA arena;
 
     GAIJI glyphs;
-    TITLE_ASSETS assets;
+    MENU_ASSETS assets;
     SESSION session;
     SETTINGS settings;
     OPTIONS_TEXT text[3];

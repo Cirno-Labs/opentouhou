@@ -1,5 +1,7 @@
 #include "th02/assets/pictures.h"
 
+#include "th02/display/video.h"
+
 #include <string.h>
 
 RESULT Pictures_LoadPi(
@@ -146,4 +148,20 @@ RESULT Pictures_LoadEnding(
         M_FreeEnding(out);
     }
     return result;
+}
+
+RESULT Pictures_LoadPicture(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    PICTURE *const out)
+{
+    PI_IMAGE image;
+    MUST(Pictures_LoadPi(files, path, VFS_STREAM, allocator, &image));
+    FAIL_IF(
+        image.width > VIDEO_WIDTH || image.height > VIDEO_HEIGHT
+            || (image.width & 1) != 0,
+        "Unsupported opening image dimensions: %s", path);
+    out->view = (PICTURE_VIEW) { image.pixels, (int16_t)image.width,
+                                 (int16_t)image.height };
+    memcpy(out->palette, image.palette, sizeof(out->palette));
+    return OK;
 }
