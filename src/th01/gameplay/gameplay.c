@@ -22,8 +22,7 @@
 GAMEPLAY g_Gameplay;
 const GAMEPLAY_ASSETS *g_GameplayAssets;
 
-static GAMEPLAY_REQUEST M_Run(
-    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
+static void M_Run(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     while (true) {
         bool next = false;
@@ -47,7 +46,7 @@ static GAMEPLAY_REQUEST M_Run(
             break;
         }
         if (!next) {
-            return g_Gameplay.request;
+            return;
         }
     }
 }
@@ -197,15 +196,6 @@ void Gameplay_Reset(void)
         &g_GameplayAssets->hud_font);
 }
 
-void Gameplay_ResumeAfterScore(
-    const INPUT_SAMPLE *const raw, const uint64_t host_tick)
-{
-    ASSERT(g_Gameplay.request == GAMEPLAY_REQUEST_SCORE);
-    g_Gameplay.request = GAMEPLAY_REQUEST_NONE;
-    GameplayEnd_BeginContinue();
-    M_Run(raw, host_tick);
-}
-
 void Gameplay_Begin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     Gameplay_Reset();
@@ -214,16 +204,22 @@ void Gameplay_Begin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     M_Run(raw, host_tick);
 }
 
-GAMEPLAY_REQUEST Gameplay_Tick(
+void Gameplay_Tick(
     const INPUT_SAMPLE *const raw, const bool reference_edge,
     const uint64_t host_tick)
 {
+    if (g_Gameplay.scoring) {
+        g_Gameplay.scoring = false;
+        GameplayEnd_BeginContinue();
+        M_Run(raw, host_tick);
+        return;
+    }
     if (reference_edge && GameplayEnd_Switching()) {
         VSyncIrq_PollEdge();
     } else if (reference_edge) {
         VSyncIrq_Edge();
     }
-    return M_Run(raw, host_tick);
+    M_Run(raw, host_tick);
 }
 
 void Gameplay_Close(void)

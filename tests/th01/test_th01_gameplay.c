@@ -135,7 +135,7 @@ TEST(ordinary_loop_consumes_real_input_and_suspends_after_motion)
 
     const size_t used = f.arena.used;
     INPUT_SAMPLE raw = { .right = true, .shot = true };
-    CHECK_EQ_INT(Gameplay_Tick(&raw, false, 1), GAMEPLAY_REQUEST_NONE);
+    Gameplay_Tick(&raw, false, 1);
     CHECK_EQ_INT(g_Session.frame_rand, 1);
     CHECK_EQ_INT(g_Stage.frame, 1);
     CHECK_EQ_INT(m_Orb.force_frame, 1);
@@ -254,17 +254,19 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
     CHECK_EQ_INT(g_Session.highest_score, 1000);
     CHECK_EQ_INT(g_Session.ending, SESSION_END_JIGOKU);
     for (uint64_t tick = 2; tick < 121; tick++) {
-        CHECK_EQ_INT(Gameplay_Tick(&raw, true, tick), GAMEPLAY_REQUEST_NONE);
+        Gameplay_Tick(&raw, true, tick);
     }
-    CHECK_EQ_INT(Gameplay_Tick(&raw, true, 121), GAMEPLAY_REQUEST_NONE);
+    Gameplay_Tick(&raw, true, 121);
     CHECK(M_InEnd(GP_END_SWITCH));
     const int16_t count1 = g_VSync->count1;
     for (uint64_t tick = 122; tick < 137; tick++) {
-        CHECK_EQ_INT(Gameplay_Tick(&raw, true, tick), GAMEPLAY_REQUEST_NONE);
+        Gameplay_Tick(&raw, true, tick);
     }
     CHECK_EQ_INT(g_VSync->count1, count1);
     CHECK_EQ_INT(g_Gameplay.switch_fade.remaining, 1);
-    CHECK_EQ_INT(Gameplay_Tick(&raw, true, 137), GAMEPLAY_REQUEST_ENDING);
+    Gameplay_Tick(&raw, true, 137);
+    CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_TERMINAL);
+    CHECK(!g_Gameplay.scoring);
     CHECK_EQ_INT(g_Gameplay.switch_fade.remaining, 0);
     CHECK_EQ_INT(m_Pellets.destroy_score_delta, 70);
     CHECK_EQ_INT(g_Stage.score, 1000);
@@ -287,7 +289,7 @@ TEST(miss_clears_debug_damage_without_losing_active_boss_state)
     m_Player.is_hit = true;
     m_TestDamage = true;
     const INPUT_SAMPLE raw = {};
-    CHECK_EQ_INT(Gameplay_Tick(&raw, true, 1), GAMEPLAY_REQUEST_NONE);
+    Gameplay_Tick(&raw, true, 1);
     CHECK(M_InExit(GP_EXIT_MISS));
     CHECK(!m_TestDamage);
     CHECK_EQ_INT(g_Session.lives, 3);
@@ -367,19 +369,15 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     m_Player.is_hit = true;
     M_EnterLife(GP_LIFE_FRAME_BEGIN);
     for (int32_t i = 0; i < 200; i++) {
-        if (Gameplay_Tick(&raw, true, ++tick) == GAMEPLAY_REQUEST_SCORE) {
+        Gameplay_Tick(&raw, true, ++tick);
+        if (g_Gameplay.scoring) {
             break;
         }
     }
-    CHECK_EQ_INT(g_Gameplay.request, GAMEPLAY_REQUEST_SCORE);
+    CHECK(g_Gameplay.scoring);
     CHECK_EQ_INT(g_Gameplay.sequence, GAMEPLAY_SEQUENCE_TERMINAL);
-    uint8_t before[VIDEO_PAGE_SIZE];
-    memcpy(before, g_Video.pages[0], sizeof(before));
-    for (int32_t i = 0; i < 5; i++) {
-        CHECK_EQ_INT(Gameplay_Tick(&raw, true, ++tick), GAMEPLAY_REQUEST_SCORE);
-    }
-    CHECK_EQ_INT(memcmp(before, g_Video.pages[0], sizeof(before)), 0);
-    Gameplay_ResumeAfterScore(&raw, tick);
+    Gameplay_Tick(&raw, false, tick);
+    CHECK(!g_Gameplay.scoring);
     CHECK(M_InEnd(GP_END_CONTINUE_DELAY));
     CHECK_EQ_INT(g_Session.continues_total, 1);
     CHECK_EQ_INT(g_Session.lives, 0);
@@ -391,7 +389,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     for (int32_t i = 0; i < 16; i++) {
         Gameplay_Tick(&raw, true, ++tick);
     }
-    CHECK_EQ_INT(g_Gameplay.request, GAMEPLAY_REQUEST_NONE);
+    CHECK(!g_Gameplay.scoring);
     CHECK(M_InStage(GP_STAGE_TITLE));
     CHECK_EQ_INT(g_Session.stage_id, 0);
     CHECK(g_StageObjects->cards == cards);
@@ -407,9 +405,9 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     M_Init(&f);
 
     g_Session.settings.fix_debouncing = fix;
-    g_Gameplay.request = GAMEPLAY_REQUEST_SCORE;
+    g_Gameplay.scoring = true;
     uint64_t tick = 0;
-    Gameplay_ResumeAfterScore(&(INPUT_SAMPLE) { .shot = true }, tick);
+    Gameplay_Tick(&(INPUT_SAMPLE) { .shot = true }, false, tick);
     int32_t confirmed = 0;
     for (int32_t i = 1; i <= 20 && confirmed == 0; i++) {
         const INPUT_SAMPLE raw = { .shot = i <= 8 || i > 10 };
@@ -492,10 +490,10 @@ TEST(real_gameover_score_registration_precedes_continue)
         g_Stage.score = 2345;
         m_Player.is_hit = true;
         uint64_t tick = 0;
-        while (tick < 1000 && g_Gameplay.request != GAMEPLAY_REQUEST_SCORE) {
+        while (tick < 1000 && !g_Gameplay.scoring) {
             Gameplay_Tick(&(INPUT_SAMPLE) {}, true, ++tick);
         }
-        CHECK_EQ_INT(g_Gameplay.request, GAMEPLAY_REQUEST_SCORE);
+        CHECK(g_Gameplay.scoring);
         VFS *const user_files = Vfs_Create(&g_HeapAllocator);
         SCORE_SAVES loaded;
         CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &loaded)));
@@ -536,7 +534,7 @@ TEST(real_gameover_score_registration_precedes_continue)
             m_Saves.tables[1].entries[0].route, route == 0 ? "魔" : "地");
         Score_SyncSession();
         CHECK_EQ_INT(g_Session.table_high_score, 2345);
-        Gameplay_ResumeAfterScore(&(INPUT_SAMPLE) {}, tick);
+        Gameplay_Tick(&(INPUT_SAMPLE) {}, false, tick);
         CHECK(M_InEnd(GP_END_CONTINUE_DELAY));
         CHECK_EQ_INT(g_Session.continues_total, 1);
         CHECK_EQ_INT(g_Session.highest_score, 5000);
@@ -548,7 +546,7 @@ TEST(real_gameover_score_registration_precedes_continue)
         for (int32_t i = 0; i < 16; i++) {
             Gameplay_Tick(&(INPUT_SAMPLE) {}, true, ++tick);
         }
-        CHECK_EQ_INT(g_Gameplay.request, GAMEPLAY_REQUEST_NONE);
+        CHECK(!g_Gameplay.scoring);
         CHECK(M_InStage(GP_STAGE_LABEL));
         CHECK_EQ_INT(g_Session.high_score, 2345);
         CHECK_EQ_INT(g_Session.highest_score, 5000);
