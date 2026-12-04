@@ -172,6 +172,7 @@ static void M_DrawBanners(void)
 {
     ANM_DRAW world = Playfield_GetDraw();
     world.interpolate = true;
+    world.depth_test = GFX_DEPTH_ALWAYS;
     ANM_DRAW screen = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
     screen.interpolate = true;
     if (g_Gui->banners.stage_name.shown) {
