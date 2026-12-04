@@ -1,4 +1,4 @@
-#include "th03/screens/results.h"
+#include "th03/results.h"
 
 #include "th03/display/draw.h"
 #include "th03/display/text.h"

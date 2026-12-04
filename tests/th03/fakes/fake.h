@@ -8,8 +8,8 @@
 // * 2 + part for dialogue, 30 + character for endings and 40 for the bonus.
 // Cutscene_Begin and Ending_Begin put the count they get in script.
 
+#include "th03/cutscene.h"
 #include "th03/gameplay.h"
-#include "th03/screens/cutscene.h"
 #include "th03/screens/ending.h"
 #include "th03/screens/game_over.h"
 #include "th03/screens/music_room.h"

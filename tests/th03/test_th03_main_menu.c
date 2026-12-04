@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "th03/input.h"
-#include "th03/screens/main_menu.h"
+#include "th03/main_menu.h"
 
 static MAIN_MENU_EVENTS M_Press(const uint16_t keys, SESSION *const session)
 {

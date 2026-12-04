@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/screens/cutscene.h"
+#include "th03/cutscene.h"
 
 #include "core/base/arena.h"
 #include "core/base/cp932.h"

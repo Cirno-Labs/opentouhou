@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "th03/audio.h"
+#include "th03/cutscene.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
-#include "th03/screens/cutscene.h"
 #include "th03/settings.h"
 
 #include "core/base/arena.h"

@@ -5,7 +5,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/screens/main_menu.h"
+#include "th03/main_menu.h"
 #include "th03/screens/title.h"
 
 #include "core/base/assert.h"

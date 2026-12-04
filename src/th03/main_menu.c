@@ -1,4 +1,4 @@
-#include "th03/screens/main_menu.h"
+#include "th03/main_menu.h"
 
 #include "th03/input.h"
 

@@ -1,4 +1,4 @@
-#include "th03/screens/cutscene.h"
+#include "th03/cutscene.h"
 
 #include "th03/assets/pictures.h"
 #include "th03/audio.h"

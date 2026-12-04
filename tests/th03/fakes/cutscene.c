@@ -1,4 +1,4 @@
-#include "th03/screens/cutscene.h"
+#include "th03/cutscene.h"
 
 #include "tests/th03/fakes/fake.h"
 
