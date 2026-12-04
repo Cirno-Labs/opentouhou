@@ -1,7 +1,6 @@
 #include "th07/game_manager.h"
 
 #include "th07/anm.h"
-#include "th07/ascii.h"
 #include "th07/bullet.h"
 #include "th07/buttons.h"
 #include "th07/ecl.h"
@@ -195,7 +194,6 @@ static RESULT M_Added(void *const arg)
         Saves_ResetFrames();
     }
     Session_OpenStage();
-    Ascii_Reset();
     gm->mode.calc_dropped = false;
     if (replay_failed) {
         Scene_Request(SCENE_TITLE);
@@ -221,7 +219,6 @@ static void M_Deleted(void *const arg)
     }
     PlayTime_Stop();
     gm->mode.playing = false;
-    Ascii_Reset();
     gm->mode.calc_dropped = false;
     gm->stage_frames = 0;
 }

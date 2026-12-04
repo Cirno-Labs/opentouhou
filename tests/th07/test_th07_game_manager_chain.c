@@ -1,7 +1,6 @@
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
-#include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/ecl.h"
 #include "th07/effect.h"
@@ -130,11 +129,6 @@ static void M_ReplayEndStage(void)
     M_Event('r');
 }
 
-static void M_AsciiInitialize(void)
-{
-    M_Event('A');
-}
-
 static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
 {
     M_Event(mode == REPLAY_PLAY ? 'R' : 'W');
@@ -216,7 +210,6 @@ static void M_Setup(void)
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.shot_type.bombs = 3.0f;
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
-    memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_EclFile, 0, sizeof(fake_EclFile));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
@@ -230,7 +223,6 @@ static void M_Setup(void)
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     memset(&fake_Sound, 0, sizeof(fake_Sound));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
-    fake_Ascii.on_initialize = M_AsciiInitialize;
     fake_Bullet.on_register = M_BulletRegister;
     fake_Bullet.on_remove = M_BulletRemove;
     fake_EclFile.on_load = M_EclLoad;
@@ -298,7 +290,7 @@ TEST(new_game_registers_in_original_order)
 {
     M_Setup();
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_STR(m_Events, "PDHSBELFGWMA");
+    CHECK_EQ_STR(m_Events, "PDHSBELFGWM");
     CHECK(GameTime_Step() == 1.0f);
     CHECK_EQ_INT(fake_PlayTime.restarts, 1);
     CHECK_EQ_INT(g_Session->run.stage, 1);
@@ -342,7 +334,7 @@ TEST(a_replay_takes_its_numbers_and_keeps_the_replay_seed)
     Session_SetLives(5.0f);
     Session_SetRank(3);
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_STR(m_Events, "PDHRSBELFGMA");
+    CHECK_EQ_STR(m_Events, "PDHRSBELFGM");
     CHECK_EQ_INT(m_PlayerGenerated, 62);
     CHECK(g_Session->player.lives == 5.0f);
     CHECK_EQ_INT(m_ReplayGenerated, 0);
@@ -504,7 +496,7 @@ TEST(a_next_stage_keeps_the_game)
     session.rank.sub = 50;
     Session_Restore(&session);
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_STR(m_Events, "PSBELFGWMA");
+    CHECK_EQ_STR(m_Events, "PSBELFGWM");
     CHECK_EQ_INT(m_StageGenerated, 0);
     CHECK_EQ_INT(g_Session->run.stage, 3);
     CHECK_EQ_INT(g_Session->score.shown, 4321);
@@ -522,7 +514,7 @@ TEST(stage_6_stops_the_music)
     Session_SetStageCleared(true);
     Session_SetStage(5);
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_STR(m_Events, "PSBELFGWmA");
+    CHECK_EQ_STR(m_Events, "PSBELFGWm");
 }
 
 TEST(a_stage_records_the_stages_cleared)
@@ -639,7 +631,7 @@ TEST(remove_caps_the_score_and_shows_it_in_full)
     session.score.shown = 10;
     Session_Restore(&session);
     GameManager_Remove();
-    CHECK_EQ_STR(m_Events, "msbpelfgrA");
+    CHECK_EQ_STR(m_Events, "msbpelfgr");
     CHECK_EQ_INT(g_Session->score.value, 999999999);
     CHECK_EQ_INT(g_Session->score.shown, 999999999);
     CHECK(!g_GameManager.mode.playing);
