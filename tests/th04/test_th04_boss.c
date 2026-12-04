@@ -78,13 +78,14 @@ static size_t m_GatherWrites;
 static size_t m_Trails;
 static size_t m_FullBackgrounds;
 static uint8_t m_IntroBytes[32 + 48 + 128];
-static uint8_t m_BackdropBytes[16 + 32768];
+static uint8_t m_BackdropBytes[16 + 384 * 192 / 2];
 static uint8_t m_MaskBytes[2051];
 static size_t m_IntroSize;
 static size_t m_BackdropSize;
 static size_t m_MaskSize;
 static STAGE m_LoadStage;
 static bool m_AlternateShort;
+static bool m_AlternateMaskShort;
 static size_t m_StageStops;
 static size_t m_MidbossClears;
 static size_t m_LaserUpdates;
@@ -820,7 +821,12 @@ static RESULT M_Open(
                 : m_BackdropSize,
             path);
     } else {
-        Reader_OpenBuffer(reader, m_MaskBytes, m_MaskSize, path);
+        Reader_OpenBuffer(
+            reader, m_MaskBytes,
+            m_AlternateMaskShort && strstr(path, "st06b.bb") != nullptr
+                ? 2047
+                : m_MaskSize,
+            path);
     }
     return OK;
 }
@@ -1514,4 +1520,139 @@ TEST(yuuka6_frees_the_old_backdrop_borrow_and_loads_only_masks)
         !Result_Ignore(Boss_Load(files, STAGE_SIX, &memory.allocator, &next)));
     CHECK_EQ_INT(memory.live_blocks, 0);
     Vfs_Destroy(files);
+}
+
+TEST(extra_loads_both_sisters_without_a_bmt_and_cleans_partial_failures)
+{
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(files, "main", &m_Source, 0);
+    TEST_ALLOCATOR memory;
+    TestAllocator_Init(&memory);
+    m_LoadStage = STAGE_EXTRA;
+    memset(m_BackdropBytes, 0, sizeof(m_BackdropBytes));
+    M_Word(m_BackdropBytes, 0, 384 * 192 / 8);
+    M_Word(m_BackdropBytes, 2, 384);
+    M_Word(m_BackdropBytes, 4, 192);
+    M_Word(m_BackdropBytes, 8, 12);
+    m_BackdropBytes[10] = 1;
+    memset(m_MaskBytes, 0xa5, sizeof(m_MaskBytes));
+    m_IntroSize = 0;
+    m_BackdropSize = sizeof(m_BackdropBytes);
+    m_MaskSize = sizeof(m_MaskBytes);
+    for (size_t failure = 0; failure < 3; failure++) {
+        m_AlternateShort = failure == 1;
+        m_AlternateMaskShort = failure == 2;
+        BOSS_ASSETS assets;
+        CHECK(
+            Result_Ignore(
+                Boss_Load(files, STAGE_EXTRA, &memory.allocator, &assets))
+            == (failure == 0));
+        if (failure == 0) {
+            CHECK(assets.intro.bytes == nullptr);
+            CHECK_EQ_INT(assets.backdrop.height, 192);
+            CHECK_EQ_INT(assets.alternate_backdrop.height, 192);
+            CHECK_EQ_INT(assets.alternate_masks.bytes[15][127], 0xa5);
+            CHECK_EQ_INT(memory.live_blocks, 2);
+        }
+        Boss_Free(&assets, &memory.allocator);
+        CHECK_EQ_INT(memory.live_blocks, 0);
+    }
+    m_AlternateShort = false;
+    m_AlternateMaskShort = false;
+    Vfs_Destroy(files);
+}
+
+TEST(mugetsu_sister_return_defers_the_update_and_retains_the_defeat_delay)
+{
+    M_Begin(STAGE_EXTRA, 4);
+    CHECK_EQ_INT(Boss_Activate(), BOSS_BACKGROUND_EXTRA);
+    m_Damage = 19;
+    BOSS_UPDATE out = {};
+    size_t frames = 0;
+    while (frames++ < 20000 && out.departure.event != TRANSITION_DIALOGUE) {
+        m_Input.bombing = Boss_GetPhase() >= 254;
+        out = M_Tick();
+        bool palette = false;
+        CHECK(Result_Ignore(
+            Boss_DrawForeground(m_Patterns, m_Input.frame, &palette)));
+    }
+    CHECK_EQ_INT(out.departure.event, TRANSITION_DIALOGUE);
+    CHECK(out.departure.set_tone && out.departure.add_graze);
+    CHECK_EQ_INT(out.departure.tone, 60);
+    CHECK_EQ_INT(m_LaserUpdates, 0);
+    CHECK_EQ_INT(m_LaserDraws, 0);
+    CHECK_EQ_INT(m_Slowdown, 2);
+    CHECK(m_BombDisabled);
+    const MATH16_VECTOR homing = m_Homing;
+    Boss_ResumeDeparture();
+    CHECK(!m_BombDisabled);
+    m_Input.bombing = false;
+    out = M_Tick();
+    CHECK(out.start_title);
+    CHECK_EQ_INT(out.bgm_title, 15);
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    CHECK_EQ_INT(m_MaxHp, 9400);
+    CHECK_EQ_INT(m_Slowdown, 2);
+    CHECK_EQ_INT(m_Homing.x, homing.x);
+    CHECK_EQ_INT(m_Homing.y, homing.y);
+    CHECK_EQ_INT(m_LaserUpdates, 0);
+    const size_t draws = m_Draws;
+    bool palette = false;
+    CHECK(Result_Ignore(
+        Boss_DrawForeground(m_Patterns, m_Input.frame, &palette)));
+    CHECK_EQ_INT(m_Draws, draws + 4);
+    CHECK_EQ_INT(m_LaserDraws, 1);
+    out = M_Tick();
+    CHECK(!out.start_title);
+    CHECK_EQ_INT(m_MaxHp, 18700);
+    CHECK_EQ_INT(m_LaserUpdates, 1);
+    while (frames++ < 40000 && out.departure.event != TRANSITION_DIALOGUE) {
+        out = M_Tick();
+        CHECK(Result_Ignore(
+            Boss_DrawForeground(m_Patterns, m_Input.frame, &palette)));
+    }
+    CHECK_EQ_INT(out.departure.event, TRANSITION_DIALOGUE);
+    CHECK_EQ_INT(g_Transition->route, DEPARTURE_EXTRA_FINAL);
+    Boss_ResumeDeparture();
+    out = M_Tick();
+    CHECK_EQ_INT(out.departure.event, TRANSITION_ALL_CLEAR);
+    CHECK(out.defeated);
+    CHECK(!out.departure.reset_homing);
+    while (g_Transition->departure_frame < 416) {
+        out = M_Tick();
+        CHECK_EQ_INT(out.departure.event, TRANSITION_CONTINUE);
+    }
+    out = M_Tick();
+    CHECK_EQ_INT(out.departure.event, TRANSITION_END_EXTRA);
+    M_End();
+}
+
+TEST(mugetsu_timeout_still_drops_items_and_preserves_teleport_sprite)
+{
+    M_Begin(STAGE_EXTRA, 4);
+    BOSS_FIGHT fight = {};
+    g_BossMugetsu.start_stage(&fight, 4);
+    fight.state.phase = 2;
+    fight.state.phase_frame = 50;
+    fight.state.sprite = 129;
+    fight.state.hp = 9400;
+    fight.state.end_hp = 3700;
+    fight.mugetsu.transition = BOSS_MUGETSU_TELEPORT;
+    fight.mugetsu.cycle = 36;
+    fight.timed_out = true;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossMugetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Items, 5);
+    CHECK_EQ_INT(fight.state.phase, 3);
+    CHECK(fight.timed_out);
+    fight.state.phase = 2;
+    fight.state.phase_frame = 65;
+    fight.state.sprite = 130;
+    fight.state.mode = 1;
+    fight.state.hp = 9400;
+    CHECK(Result_Ignore(g_BossMugetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.sprite, 130);
+    M_End();
 }

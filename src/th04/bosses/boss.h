@@ -186,6 +186,20 @@ typedef struct {
     uint8_t flash;
 } BOSS_GENGETSU;
 
+typedef enum {
+    BOSS_MUGETSU_FIRST,
+    BOSS_MUGETSU_TELEPORT,
+    BOSS_MUGETSU_LONG_TELEPORT,
+} BOSS_MUGETSU_TRANSITION;
+
+typedef struct {
+    MATH16_VECTOR anchor;
+    int16_t gather_offset;
+    BOSS_MUGETSU_TRANSITION transition;
+    uint8_t cycle;
+    uint8_t flash;
+} BOSS_MUGETSU;
+
 typedef struct {
     BOSS_STATE state;
     uint8_t extra[16];
@@ -206,6 +220,7 @@ typedef struct {
     BOSS_YUUKA5 yuuka5;
     BOSS_YUUKA6 yuuka6;
     BOSS_GENGETSU gengetsu;
+    BOSS_MUGETSU mugetsu;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
@@ -214,6 +229,7 @@ typedef struct {
     SPRITE_BANK backdrop;
     SPRITE_BANK alternate_backdrop;
     TRANSITION_MASKS masks;
+    TRANSITION_MASKS alternate_masks;
     STAGE stage;
 } BOSS_ASSETS;
 
@@ -228,6 +244,8 @@ typedef struct {
     TRANSITION_STEP departure;
     bool palette_changed;
     bool defeated;
+    bool start_title;
+    uint8_t bgm_title;
 } BOSS_UPDATE;
 
 typedef struct {
@@ -239,7 +257,7 @@ typedef struct {
     RESULT (*update)(
         BOSS_FIGHT *fight, const BOSS_INPUT *input, MATH16_VECTOR *homing,
         bool *player_hit, uint8_t *slowdown, BOSS_UPDATE *out);
-    // Both Yuuka cases use the owner's backdrop renderer and leave this null.
+    // Both Yuuka and Extra cases use the owner renderer and leave this null.
     RESULT (*draw_background)(BOSS_FIGHT *fight, BOSS_TILES *tiles);
     RESULT (*draw_foreground)(
         BOSS_FIGHT *fight, const PATTERN_IMAGE patterns[256], uint16_t frame,
@@ -255,9 +273,11 @@ extern const BOSS_STRATEGY g_BossMarisa;
 extern const BOSS_STRATEGY g_BossYuuka5;
 extern const BOSS_STRATEGY g_BossYuuka6;
 extern const BOSS_STRATEGY g_BossGengetsu;
+extern const BOSS_STRATEGY g_BossMugetsu;
 extern const BOSS *const g_Boss;
 
-// Loads the Stage 1..6 first 2048 mask bytes. Stages 1..5 also load a
+// Loads the Stage 1..6 first 2048 mask bytes. Extra loads both sisters'
+// masks and colors-only backdrops, without an intro bank. Stages 1..5 load a
 // colors-only backdrop, and Stages 1..4 also load an intro bank.
 // Stage 4 owns both opponent backdrops.
 // Allows trailing mask bytes. Retains the intro
@@ -284,7 +304,8 @@ void Boss_Reset(void);
 // Installs stage setup after Reset, borrowing assets until replacement or
 // End. Retains unspecified state. Stage 1 sets palette zero's R/G quietly.
 // Selects the opposite character on Stage 4. Requires matching assets,
-// rank 0..3 and a valid player character. Stage 6 accepts empty image banks
+// rank 0..3, or rank 4 for Extra, and a valid player character.
+// Stage 6 accepts empty image banks
 // and clears the previous backdrop borrow while retaining its fill callback.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank, CHARACTER player);
 
@@ -304,7 +325,9 @@ uint8_t Boss_GetPhase(void);
 // a nonterminating mode selection only after a rejected draw revisits
 // the initial random-ring cursor. Retains each draw/mode store and allows
 // a successful candidate on the final wrap.
-// Requires rank 0..3 for these ordinary-stage variants.
+// Requires rank 0..3 for ordinary stages, or rank 4 for Extra.
+// Returns the Gengetsu title after the suspended Mugetsu call, without an
+// update of the new controller. Its foreground is already selected.
 // Reports defeated only for BONUS and ALL_CLEAR departure events.
 // OR palette_changed into the pending palette-show latch.
 RESULT Boss_Update(
@@ -313,6 +336,8 @@ RESULT Boss_Update(
 
 // Resumes after the real dialogue or next-stage wait returns. The next
 // Update completes the suspended call before running another case prefix.
+// Mugetsu's dialogue return installs Gengetsu, retaining shared actors,
+// shield and case state; its first update waits until the next iteration.
 void Boss_ResumeDeparture(void);
 
 // Uses the selected renderer's code identity with current actor, assets

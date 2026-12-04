@@ -71,6 +71,7 @@ static struct {
     const BOSS_STRATEGY *strategy;
     const BOSS_ASSETS *assets;
     const SPRITE_BANK *backdrop;
+    const TRANSITION_MASKS *masks;
     void (*fill_backdrop)(uint8_t color);
     BOSS_BURST small[2];
     BOSS_BURST big;
@@ -80,6 +81,7 @@ static struct {
     bool failed;
     bool departing;
     bool suspended;
+    bool sister_return_pending;
 } m_Boss;
 
 const BOSS *const g_Boss = &m_Boss.view;
@@ -113,12 +115,51 @@ static const ITEM_KIND m_Drops[3][5] = {
     { ITEM_POINT, ITEM_POINT, ITEM_POINT, ITEM_POINT, ITEM_POINT },
 };
 
+static const char *const m_ExtraBackdrops[] = {
+    "main/ST06BK.CDG",
+    "main/ST06BK2.CDG",
+};
+
+static const char *const m_ExtraMasks[] = {
+    "main/ST06.BB",
+    "main/ST06B.BB",
+};
+
+static RESULT M_LoadExtra(
+    VFS *const files, const ALLOCATOR *const allocator, BOSS_ASSETS *const out)
+{
+    for (size_t i = 0; i < 2; i++) {
+        SPRITE_BANK *const bank =
+            i == 0 ? &out->backdrop : &out->alternate_backdrop;
+        READER reader;
+        MUST(Vfs_Open(files, m_ExtraBackdrops[i], VFS_STREAM, &reader));
+        RESULT result = Sprites_LoadCdg(&reader, allocator, bank);
+        Reader_Close(&reader);
+        MUST(result);
+        FAIL_IF(
+            bank->width != 384 || bank->height != 192 || bank->count != 1
+                || bank->layout != CDG_COLORS,
+            "Invalid Extra boss backdrop geometry or layout");
+        TRANSITION_MASKS *const masks =
+            i == 0 ? &out->masks : &out->alternate_masks;
+        MUST(Vfs_Open(files, m_ExtraMasks[i], VFS_STREAM, &reader));
+        Reader_ReadBytes(&reader, masks->bytes, sizeof(masks->bytes));
+        result = Reader_Result(&reader);
+        Reader_Close(&reader);
+        MUST(result);
+    }
+    return OK;
+}
+
 static RESULT M_Load(
     VFS *const files, const STAGE stage, const ALLOCATOR *const allocator,
     BOSS_ASSETS *const out)
 {
     READER reader;
     RESULT result;
+    if (stage == STAGE_EXTRA) {
+        return M_LoadExtra(files, allocator, out);
+    }
     if (stage == STAGE_SIX) {
         MUST(Vfs_Open(files, m_MaskPaths[stage], VFS_STREAM, &reader));
         Reader_ReadBytes(&reader, out->masks.bytes, sizeof(out->masks.bytes));
@@ -315,6 +356,11 @@ static RESULT M_DrawYuuka5Background(BOSS_TILES *const tiles)
     return OK;
 }
 
+static void M_FillExtraBackdrop(const uint8_t color)
+{
+    Draw_StageBoxFill(32, 208, 415, 383, color);
+}
+
 static RESULT M_DrawExtraBackground(BOSS_TILES *const tiles)
 {
     const BOSS_STATE *const state = &m_Boss.fight.state;
@@ -326,14 +372,14 @@ static RESULT M_DrawExtraBackground(BOSS_TILES *const tiles)
         if (cel < 8) {
             Background_DrawAll();
         } else {
-            Draw_StageBoxFill(32, 208, 415, 383, 1);
+            M_FillExtraBackdrop(1);
             Draw_OpaqueSprite(m_Boss.backdrop, 0, 32, 16);
         }
         FAIL_IF(cel >= 16, "Extra mask cursor outside owned bank");
-        Background_DrawMask(&m_Boss.assets->masks, cel);
+        Background_DrawMask(m_Boss.masks, cel);
     } else if (state->phase < 254) {
         Draw_OpaqueSprite(m_Boss.backdrop, 0, 32, 16);
-        Draw_StageBoxFill(32, 208, 415, 383, 1);
+        M_FillExtraBackdrop(1);
     } else {
         *tiles = state->phase == 254 || state->phase_frame <= 2
             ? BOSS_TILES_ALL
@@ -348,7 +394,7 @@ RESULT Boss_Load(
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(
-        stage < STAGE_ONE || stage > STAGE_SIX, "Unsupported boss stage %d",
+        stage < STAGE_ONE || stage > STAGE_EXTRA, "Unsupported boss stage %d",
         stage);
     const RESULT result = M_Load(files, stage, allocator, out);
     if (!IS_OK(result)) {
@@ -392,6 +438,7 @@ void Boss_Reset(void)
     m_Boss.active = false;
     m_Boss.departing = false;
     m_Boss.suspended = false;
+    m_Boss.sister_return_pending = false;
     state->phase = 0;
     state->mode = 0;
     state->phase_state = 0;
@@ -408,13 +455,17 @@ void Boss_StartStage(
     const BOSS_ASSETS *const assets, const uint8_t rank, const CHARACTER player)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage >= STAGE_ONE && assets->stage <= STAGE_SIX);
-    ASSERT(rank <= 3);
+    ASSERT(assets->stage >= STAGE_ONE && assets->stage <= STAGE_EXTRA);
+    ASSERT(assets->stage == STAGE_EXTRA ? rank == 4 : rank <= 3);
     ASSERT(assets->stage == STAGE_SIX || assets->backdrop.pixels != nullptr);
     ASSERT(player >= CHARACTER_REIMU && player < CHARACTER_COUNT);
     m_Boss.assets = assets;
+    m_Boss.masks = &assets->masks;
     m_Boss.backdrop = assets->stage == STAGE_SIX ? nullptr : &assets->backdrop;
-    if (assets->stage == STAGE_FOUR) {
+    if (assets->stage == STAGE_EXTRA) {
+        m_Boss.strategy = &g_BossMugetsu;
+        m_Boss.fill_backdrop = M_FillExtraBackdrop;
+    } else if (assets->stage == STAGE_FOUR) {
         m_Boss.strategy =
             player == CHARACTER_REIMU ? &g_BossMarisa : &g_BossReimu;
         if (player == CHARACTER_REIMU) {
@@ -438,6 +489,9 @@ BOSS_BACKGROUND Boss_Activate(void)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && m_Boss.strategy != nullptr);
     m_Boss.active = true;
+    if (m_Boss.assets->stage == STAGE_EXTRA) {
+        return BOSS_BACKGROUND_EXTRA;
+    }
     if (m_Boss.assets->stage == STAGE_FIVE) {
         return BOSS_BACKGROUND_YUUKA5;
     }
@@ -460,9 +514,18 @@ RESULT Boss_Update(
     bool *const player_hit, uint8_t *const slowdown, BOSS_UPDATE *const out)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed);
-    ASSERT(input->rank <= 3);
+    ASSERT(
+        m_Boss.assets == nullptr || m_Boss.assets->stage != STAGE_EXTRA
+            ? input->rank <= 3
+            : input->rank == 4);
     memset(out, 0, sizeof(*out));
     if (!m_Boss.active) {
+        return OK;
+    }
+    if (m_Boss.sister_return_pending) {
+        m_Boss.sister_return_pending = false;
+        out->start_title = true;
+        out->bgm_title = 15;
         return OK;
     }
     if (m_Boss.suspended) {
@@ -478,6 +541,22 @@ RESULT Boss_Update(
 void Boss_ResumeDeparture(void)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && m_Boss.suspended);
+    if (m_Boss.strategy == &g_BossMugetsu) {
+        Boss_Reset();
+        BOSS_FIGHT *const fight = &m_Boss.fight;
+        fight->extra[0] = 1;
+        fight->state.current = (MATH16_VECTOR) { 3072, 1536 };
+        fight->state.previous = fight->state.current;
+        fight->state.sprite = 128;
+        fight->hit_radius = (MATH16_VECTOR) { 384, 768 };
+        m_Boss.strategy = &g_BossGengetsu;
+        m_Boss.backdrop = &m_Boss.assets->alternate_backdrop;
+        m_Boss.masks = &m_Boss.assets->alternate_masks;
+        Player_SetBombDisabled(false);
+        m_Boss.active = true;
+        m_Boss.sister_return_pending = true;
+        return;
+    }
     Transition_ResumeDeparture();
 }
 
@@ -642,11 +721,26 @@ void Boss_UpdateDefeat(
         }
         return;
     }
+    if (m_Boss.strategy == &g_BossMugetsu) {
+        if (!m_Boss.departing) {
+            out->departure = (TRANSITION_STEP) {
+                .event = TRANSITION_DIALOGUE,
+                .tone = 60,
+                .set_tone = true,
+                .add_graze = true,
+            };
+            m_Boss.departing = true;
+            m_Boss.suspended = true;
+        }
+        return;
+    }
     if (!m_Boss.departing) {
         Transition_BeginDeparture(
-            m_Boss.assets->stage == STAGE_SIX //
-                ? DEPARTURE_FINAL
-                : DEPARTURE_ORDINARY);
+            m_Boss.assets->stage == STAGE_EXTRA //
+                ? DEPARTURE_EXTRA_FINAL
+                : m_Boss.assets->stage == STAGE_SIX //
+                    ? DEPARTURE_FINAL
+                    : DEPARTURE_ORDINARY);
         m_Boss.departing = true;
     }
     out->departure = Transition_UpdateDeparture();
