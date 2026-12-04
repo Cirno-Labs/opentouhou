@@ -2175,7 +2175,7 @@ static void M_UpdateHiddenByBomb(ENEMY *const enemy)
     if (!enemy->flags.boss || g_Session->run.stage < M_STAGE_EXTRA) {
         return;
     }
-    if (g_Player.bomb.running && g_Enemies->spell_card.state != ENEMY_SPELL_NONE
+    if (Player_IsBombing() && g_Enemies->spell_card.state != ENEMY_SPELL_NONE
         && g_Enemies->spell_card.index >= M_HIDDEN_SPELL_CARDS) {
         enemy->flags.hidden_by_bomb = true;
         enemy->bomb_hide_frames = 1;

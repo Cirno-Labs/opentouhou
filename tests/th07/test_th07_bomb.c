@@ -186,6 +186,17 @@ static void M_Reset(void)
     Sound_Reset();
 }
 
+// Hits an enemy at at, a point in damage box i, until the box has dealt
+// damage.
+static void M_HitBox(const int32_t i, const VEC3 at, const int32_t damage)
+{
+    CHECK(g_Bomb->damage_boxes[i].damage > 0);
+    while (g_Bomb->damage_boxes[i].damage_dealt < damage) {
+        int32_t hits;
+        Bomb_DamageEnemy(at, at, &hits);
+    }
+}
+
 // Sets the player of shot index shot up alive at the start position, past
 // its first update.
 static void M_SetUp(const char *const case_name, const uint8_t shot)
@@ -267,7 +278,7 @@ static void M_StartBomb(const bool focused)
 // Runs frames up to the one in which the bomb runs its frame `frame`.
 static void M_RunTo(const int32_t frame)
 {
-    while (g_Player.bomb.running && g_Player.bomb.timer.current <= frame) {
+    while (g_Bomb->running && g_Bomb->timer.current <= frame) {
         M_Frame();
     }
 }
@@ -281,11 +292,11 @@ static bool M_SameShake(
 }
 
 // Returns the clear area at x, y with radius, or nullptr.
-static const PLAYER_CLEAR_AREA *M_FindCircle(
+static const BOMB_CLEAR_AREA *M_FindCircle(
     const float x, const float y, const float radius)
 {
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[i];
+    for (int32_t i = 0; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[i];
         if (area->x == x && area->y == y && area->radius == radius) {
             return area;
         }
@@ -296,8 +307,8 @@ static const PLAYER_CLEAR_AREA *M_FindCircle(
 static int32_t M_CountAreas(void)
 {
     int32_t count = 0;
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[i];
+    for (int32_t i = 0; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[i];
         count += area->width != 0.0f || area->radius != 0.0f;
     }
     return count;
@@ -343,17 +354,17 @@ TEST(each_bomb_starts_with_its_name_items_drain_and_state_timer)
         const M_BOMB_CASE *const bomb = &m_Bombs[i];
         M_SetUp("start", bomb->shot);
         M_StartBomb(bomb->focused);
-        CHECK(g_Player.bomb.running);
+        CHECK(g_Bomb->running);
         CHECK_EQ_INT(fake_Gui.bomb_name_sprite, bomb->sprite);
         CHECK_EQ_STR(fake_Gui.bomb_name, bomb->name);
         CHECK_EQ_INT(fake_Item.collect_all_count, 1);
-        CHECK_EQ_INT(g_Player.bomb.duration, bomb->duration);
-        CHECK_EQ_INT(g_Player.bomb.drain, bomb->drain);
+        CHECK_EQ_INT(g_Bomb->duration, bomb->duration);
+        CHECK_EQ_INT(g_Bomb->drain, bomb->drain);
         CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
         CHECK_EQ_INT(g_Player.state.timer.current, bomb->state_frames - 1);
         CHECK(g_Player.move.speed_scale_x == bomb->speed_scale);
         CHECK(g_Player.move.speed_scale_y == bomb->speed_scale);
-        CHECK_EQ_INT(g_Player.bomb.timer.current, 1);
+        CHECK_EQ_INT(g_Bomb->timer.current, 1);
         M_TearDown();
     }
 }
@@ -376,10 +387,10 @@ TEST(each_bomb_ends_after_its_duration_and_restores_the_speed)
         M_SetUp("end", bomb->shot);
         M_StartBomb(bomb->focused);
         M_RunTo(bomb->duration - 1);
-        CHECK(g_Player.bomb.running);
+        CHECK(g_Bomb->running);
         CHECK_EQ_INT(fake_Gui.bomb_name_ends, 0);
         M_Frame();
-        CHECK(!g_Player.bomb.running);
+        CHECK(!g_Bomb->running);
         CHECK_EQ_INT(fake_Gui.bomb_name_ends, 1);
         CHECK(g_Player.move.speed_scale_x == 1.0f);
         CHECK(g_Player.move.speed_scale_y == 1.0f);
@@ -406,9 +417,30 @@ TEST(the_drain_divides_by_difficulty_and_duration_in_tens)
         session.cherry.value = 1000 + cases[i].cherry;
         Session_Restore(&session);
         M_StartBomb(false);
-        CHECK_EQ_INT(g_Player.bomb.drain, cases[i].drain);
+        CHECK_EQ_INT(g_Bomb->drain, cases[i].drain);
         M_TearDown();
     }
+}
+
+TEST(a_running_bomb_drains_the_cherry_on_the_frames_its_timer_ticks)
+{
+    M_SetUp("drain_frames", M_REIMU_A);
+    SESSION session = *g_Session;
+    session.cherry.value = 101000;
+    Session_Restore(&session);
+    M_StartBomb(false);
+    CHECK_EQ_INT(g_Session->cherry.value, 101000);
+    GameTime_SlowDown(0.5f);
+    int32_t ticks = 0;
+    for (int32_t i = 0; i < 4; i++) {
+        const int32_t cherry = g_Session->cherry.value;
+        const bool ticked = Timer_HasTicked(&g_Bomb->timer);
+        M_Frame();
+        CHECK_EQ_INT(g_Session->cherry.value, ticked ? cherry - 140 : cherry);
+        ticks += ticked ? 1 : 0;
+    }
+    CHECK(ticks > 0 && ticks < 4);
+    M_TearDown();
 }
 
 TEST(the_bomb_aura_becomes_a_shrinking_spell_circle)
@@ -442,13 +474,13 @@ TEST(the_orbs_fan_out_every_6_frames_mirrored_on_the_right)
         const float x = side == 0 ? 100.0f : M_START_X;
         M_StartBombAt(false, (VEC3) { x, M_START_Y, 0.0f });
         M_RunTo(11);
-        CHECK_EQ_INT(g_Player.bomb.parts[0].state, 0);
+        CHECK_EQ_INT(g_Bomb->parts[0].state, 0);
         M_RunTo(12);
-        CHECK_EQ_INT(g_Player.bomb.parts[0].state, 1);
-        CHECK_EQ_INT(g_Player.bomb.parts[1].state, 0);
+        CHECK_EQ_INT(g_Bomb->parts[0].state, 1);
+        CHECK_EQ_INT(g_Bomb->parts[1].state, 0);
         CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GUN);
         M_RunTo(18);
-        const PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[1];
+        const BOMB_PART *const orb = &g_Bomb->parts[1];
         const float sign = side == 0 ? 1.0f : -1.0f;
         const float angle = Angle_AddNormalize(
             (float)(int32_t)sign * MATH_TWO_PI / 8.0f - MATH_HALF_PI, 0.0f);
@@ -469,19 +501,17 @@ TEST(the_orbs_launch_into_12_parts_but_only_8_move)
     M_SetUp("reimu_a_twelve", M_REIMU_A);
     M_StartBomb(false);
     M_RunTo(77);
-    CHECK_EQ_INT(g_Player.bomb.parts[11].state, 0);
-    g_Player.damage_boxes[11].damage_dealt = 5;
+    CHECK_EQ_INT(g_Bomb->parts[11].state, 0);
     Sound_Reset();
     M_RunTo(78);
-    const PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[11];
+    const BOMB_PART *const orb = &g_Bomb->parts[11];
     CHECK_EQ_INT(orb->state, 1);
     CHECK_EQ_INT(orb->vms[0].script_index, 0x485);
-    CHECK_EQ_INT(g_Player.damage_boxes[11].damage_dealt, 0);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GUN);
     M_RunTo(84);
     CHECK(orb->pos.x == M_START_X && orb->pos.y == M_START_Y);
     CHECK(orb->speed == 15.0f);
-    CHECK_EQ_INT(g_Player.bomb.parts[12].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[12].state, 0);
     M_TearDown();
 }
 
@@ -490,9 +520,9 @@ TEST(a_flying_orb_carries_a_box_and_a_clear_circle)
     M_SetUp("reimu_a_box", M_REIMU_A);
     M_StartBomb(false);
     M_RunTo(12);
-    const VEC3 pos = g_Player.bomb.parts[0].pos;
+    const VEC3 pos = g_Bomb->parts[0].pos;
     M_Frame();
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     CHECK(box->pos.x == pos.x && box->pos.y == pos.y);
     CHECK(box->size.x == 48.0f && box->size.y == 48.0f);
     CHECK_EQ_INT(box->damage, 8);
@@ -505,7 +535,7 @@ TEST(a_bursting_orb_loses_its_400_box_to_the_flying_box)
     M_SetUp("reimu_a_burst", M_REIMU_A);
     M_StartBomb(false);
     M_RunTo(12);
-    PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[0];
+    const BOMB_PART *const orb = &g_Bomb->parts[0];
     while (orb->speed - 0.4f >= -10.0f) {
         M_Frame();
     }
@@ -517,10 +547,10 @@ TEST(a_bursting_orb_loses_its_400_box_to_the_flying_box)
     CHECK_EQ_INT(orb->state, 2);
     CHECK(orb->velocity.x == 0.0f && orb->velocity.y == 0.0f);
     CHECK(orb->pos.x == pos.x && orb->pos.y == pos.y);
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     CHECK(box->size.x == 48.0f);
     CHECK_EQ_INT(box->damage, 8);
-    const PLAYER_CLEAR_AREA *const burst = M_FindCircle(pos.x, pos.y, 64.0f);
+    const BOMB_CLEAR_AREA *const burst = M_FindCircle(pos.x, pos.y, 64.0f);
     CHECK(burst != nullptr);
     CHECK(burst->radius_growth == 4.2666669f);
     CHECK_EQ_INT(burst->frames_left, 30);
@@ -548,7 +578,7 @@ TEST(the_orbs_slow_at_the_game_speed)
     M_SetUp("reimu_a_speed", M_REIMU_A);
     M_StartBomb(false);
     M_RunTo(12);
-    const PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[0];
+    const BOMB_PART *const orb = &g_Bomb->parts[0];
     const float speed = orb->speed;
     const VEC3 pos = orb->pos;
     GameTime_SlowDown(0.5f);
@@ -558,10 +588,75 @@ TEST(the_orbs_slow_at_the_game_speed)
     M_TearDown();
 }
 
+// The damage boxes and clear areas
+
+TEST(a_damage_box_deals_its_damage_to_an_enemy_that_it_touches)
+{
+    M_SetUp("damage_box", M_MARISA_B);
+    M_StartBomb(true);
+    M_Frame();
+    const BOMB_DAMAGE_BOX box = g_Bomb->damage_boxes[0];
+    CHECK(box.size.x > 0.0f);
+    const VEC3 edge = { box.pos.x + box.size.x * 0.5f, box.pos.y, 0.0f };
+    const VEC3 past = { edge.x + 1.0f, box.pos.y, 0.0f };
+    int32_t hits;
+    CHECK_EQ_INT(Bomb_DamageEnemy(edge, past, &hits), box.damage);
+    CHECK_EQ_INT(hits, 1);
+    CHECK_EQ_INT(
+        g_Bomb->damage_boxes[0].damage_dealt, box.damage_dealt + box.damage);
+    CHECK_EQ_INT(Bomb_DamageEnemy(past, past, &hits), 0);
+    CHECK_EQ_INT(hits, 0);
+    Bomb_ClearAreas();
+    CHECK_EQ_INT(Bomb_DamageEnemy(box.pos, box.pos, &hits), 0);
+    CHECK_EQ_INT(hits, 0);
+    M_TearDown();
+}
+
+TEST(a_clear_circle_grows_and_is_freed_after_its_frames)
+{
+    M_SetUp("circle_frames", M_REIMU_A);
+    Bomb_AddClearCircle(
+        (VEC3) { 100.0f, 100.0f, 0.0f }, 10.0f, 2.0f, 2, ITEM_FULL_POWER);
+    const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[0];
+    Bomb_ClearAreas();
+    CHECK(area->radius == 12.0f);
+    Bomb_ClearAreas();
+    CHECK(area->radius == 14.0f);
+    Bomb_ClearAreas();
+    CHECK(area->radius == 0.0f);
+    Bomb_AddClearArea((VEC3) { 1.0f, 1.0f, 0.0f }, 4.0f, 4.0f, ITEM_POWER);
+    CHECK(area->width == 4.0f && area->item == ITEM_POWER);
+    Bomb_ClearAreas();
+    CHECK(area->width == 0.0f);
+    M_TearDown();
+}
+
+TEST(the_clear_areas_take_the_first_free_else_the_last)
+{
+    M_SetUp("clear_slots", M_REIMU_A);
+    const VEC3 pos = { 1.0f, 1.0f, 0.0f };
+    const BOMB_CLEAR_AREA *const areas = g_Bomb->clear_areas;
+    Bomb_AddClearArea(pos, 4.0f, 4.0f, ITEM_POWER);
+    CHECK(areas[0].width == 4.0f);
+    Bomb_AddClearCircle(pos, 4.0f, 0.0f, 9, ITEM_POWER);
+    CHECK(areas[1].radius == 4.0f);
+    Bomb_ClearAreas();
+    CHECK(areas[0].width == 0.0f && areas[1].radius == 4.0f);
+    Bomb_AddClearArea(pos, 5.0f, 5.0f, ITEM_POWER);
+    CHECK(areas[0].width == 5.0f);
+    for (int32_t i = 2; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        Bomb_AddClearArea(pos, 1.0f, 1.0f, ITEM_POWER);
+    }
+    Bomb_AddClearArea(pos, 6.0f, 6.0f, ITEM_POWER);
+    CHECK(areas[BOMB_CLEAR_AREA_COUNT - 1].width == 6.0f);
+    CHECK(areas[BOMB_CLEAR_AREA_COUNT - 2].width == 1.0f);
+    M_TearDown();
+}
+
 // Reimu A focused
 
 // Mirrors the steering of a homing orb to aim.
-static void M_Steer(PLAYER_BOMB_PART *const orb, const VEC3 aim)
+static void M_Steer(BOMB_PART *const orb, const VEC3 aim)
 {
     float x = aim.x - orb->pos.x;
     float y = aim.y - orb->pos.y;
@@ -588,24 +683,24 @@ TEST(a_homing_orb_launches_at_a_random_angle_into_parts_1_to_7)
     M_StartBomb(true);
     M_RunTo(79);
     for (int32_t i = 0; i < 8; i++) {
-        CHECK_EQ_INT(g_Player.bomb.parts[i].state, 0);
+        CHECK_EQ_INT(g_Bomb->parts[i].state, 0);
     }
     RANDOM rng = *g_Random;
     M_RunTo(80);
     const float angle = RandomReference_F32(&rng) * MATH_TWO_PI - MATH_PI;
     CHECK_EQ_INT(g_Random->generated, rng.generated);
-    PLAYER_BOMB_PART expected = { .homing_speed = 8.0f, .pos = g_Player.pos };
+    BOMB_PART expected = { .homing_speed = 8.0f, .pos = g_Player.pos };
     X87_SinCosScale(angle, 8.0f, &expected.velocity.x, &expected.velocity.y);
     M_Steer(&expected, g_Player.pos);
-    const PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[1];
+    const BOMB_PART *const orb = &g_Bomb->parts[1];
     CHECK_EQ_INT(orb->state, 1);
     CHECK(orb->homing_speed == expected.homing_speed);
     CHECK(orb->velocity.x == expected.velocity.x);
     CHECK(orb->velocity.y == expected.velocity.y);
     CHECK(orb->pos.x == expected.pos.x && orb->pos.y == expected.pos.y);
     M_RunTo(176);
-    CHECK_EQ_INT(g_Player.bomb.parts[0].state, 0);
-    CHECK_EQ_INT(g_Player.bomb.parts[7].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[0].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[7].state, 1);
     M_TearDown();
 }
 
@@ -617,11 +712,11 @@ TEST(a_homing_orb_relaunches_on_each_call_of_its_frame_below_full_speed)
     GameTime_SlowDown(0.5f);
     const int32_t generated = g_Random->generated;
     Bomb_Update();
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 80);
+    CHECK_EQ_INT(g_Bomb->timer.current, 80);
     const int32_t per_launch = g_Random->generated - generated;
     CHECK(per_launch > 0);
     Bomb_Update();
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 81);
+    CHECK_EQ_INT(g_Bomb->timer.current, 81);
     CHECK_EQ_INT(g_Random->generated - generated, 2 * per_launch);
     M_TearDown();
 }
@@ -631,20 +726,20 @@ TEST(a_homing_orb_bursts_after_100_damage_and_keeps_flying)
     M_SetUp("reimu_a_focused_burst", M_REIMU_A);
     M_StartBomb(true);
     M_RunTo(80);
-    const PLAYER_BOMB_PART *const orb = &g_Player.bomb.parts[1];
-    g_Player.damage_boxes[1].damage_dealt = 100;
+    const BOMB_PART *const orb = &g_Bomb->parts[1];
+    M_HitBox(1, g_Bomb->damage_boxes[1].pos, 100);
     fake_Effect.spawn_count = 0;
     M_Frame();
     CHECK_EQ_INT(orb->state, 2);
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[1];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[1];
     CHECK(box->size.x == 256.0f && box->size.y == 256.0f);
     CHECK_EQ_INT(box->damage, 400);
     const VEC3 velocity = orb->velocity;
     CHECK(velocity.x != 0.0f || velocity.y != 0.0f);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     bool found = false;
-    for (int32_t i = 0; i < PLAYER_CLEAR_AREA_COUNT; i++) {
-        const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[i];
+    for (int32_t i = 0; i < BOMB_CLEAR_AREA_COUNT; i++) {
+        const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[i];
         found |= area->radius == 32.0f && area->radius_growth == 6.6666665f
             && area->frames_left == 15;
     }
@@ -661,10 +756,10 @@ TEST(the_homing_orbs_burst_in_the_last_30_frames)
     M_SetUp("reimu_a_focused_last", M_REIMU_A);
     M_StartBomb(true);
     M_RunTo(269);
-    CHECK_EQ_INT(g_Player.bomb.parts[7].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[7].state, 1);
     M_RunTo(270);
     for (int32_t i = 1; i < 8; i++) {
-        CHECK_EQ_INT(g_Player.bomb.parts[i].state, 2);
+        CHECK_EQ_INT(g_Bomb->parts[i].state, 2);
     }
     M_TearDown();
 }
@@ -677,13 +772,13 @@ TEST(the_barriers_start_through_the_player)
     M_StartBombAt(false, (VEC3) { 100.0f, 300.0f, 0.0f });
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 60, 2, 6));
-    const PLAYER_BOMB_PART *const parts = g_Player.bomb.parts;
+    const BOMB_PART *const parts = g_Bomb->parts;
     CHECK(parts[0].pos.x == 100.0f && parts[0].pos.y == 224.0f);
     CHECK(parts[0].pos.z == 0.42f);
     CHECK(parts[1].pos.x == 192.0f && parts[1].pos.y == 300.0f);
     CHECK(parts[3].pos.z == 0.405f);
     CHECK_EQ_INT(parts[3].vms[0].script_index, 0x48c);
-    CHECK(g_Player.damage_boxes[0].size.x == 0.0f);
+    CHECK(g_Bomb->damage_boxes[0].size.x == 0.0f);
     M_TearDown();
 }
 
@@ -692,8 +787,8 @@ TEST(the_barriers_move_their_boxes_on_odd_frames_only)
     M_SetUp("reimu_b_odd", M_REIMU_B);
     M_StartBombAt(false, (VEC3) { 100.0f, 300.0f, 0.0f });
     M_Frame();
-    const PLAYER_CLEAR_AREA *const areas = g_Player.clear_areas;
-    const PLAYER_DAMAGE_BOX *const boxes = g_Player.damage_boxes;
+    const BOMB_CLEAR_AREA *const areas = g_Bomb->clear_areas;
+    const BOMB_DAMAGE_BOX *const boxes = g_Bomb->damage_boxes;
     CHECK(areas[0].x == 100.0f + M_OFFSET_X);
     CHECK(areas[0].y == 224.0f + M_OFFSET_Y);
     CHECK(areas[0].width == 62.0f && areas[0].height == 448.0f);
@@ -727,16 +822,15 @@ TEST(the_boundary_hits_on_every_frame_around_the_start)
 {
     M_SetUp("reimu_b_focused", M_REIMU_B);
     M_StartBombAt(true, (VEC3) { 100.0f, 300.0f, 0.0f });
-    const PLAYER_CLEAR_AREA *const circle =
-        M_FindCircle(100.0f, 300.0f, 192.0f);
+    const BOMB_CLEAR_AREA *const circle = M_FindCircle(100.0f, 300.0f, 192.0f);
     CHECK(circle != nullptr);
     CHECK(circle->radius_growth == 0.384f);
     CHECK_EQ_INT(circle->frames_left, 210);
-    CHECK_EQ_INT(g_Player.bomb.parts[0].vms[2].script_index, 0x48f);
+    CHECK_EQ_INT(g_Bomb->parts[0].vms[2].script_index, 0x48f);
     g_Player.pos.x = 50.0f;
     for (int32_t i = 0; i < 2; i++) {
         M_Frame();
-        const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+        const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
         CHECK(box->pos.x == 100.0f + M_OFFSET_X);
         CHECK(box->pos.y == 300.0f + M_OFFSET_Y);
         CHECK(box->size.x == 256.0f && box->size.y == 256.0f);
@@ -754,7 +848,7 @@ TEST(the_stars_go_out_in_eight_directions)
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 120, 4, 1));
     for (int32_t i = 0; i < 8; i++) {
-        const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[i];
+        const BOMB_PART *const star = &g_Bomb->parts[i];
         float vx;
         float vy;
         X87_SinCosScale((float)i * MATH_TWO_PI / 8.0f, 2.0f, &vx, &vy);
@@ -771,10 +865,10 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
     M_StartBomb(false);
     GameTime_SlowDown(0.5f);
     M_Frame();
-    const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[2];
+    const BOMB_PART *const star = &g_Bomb->parts[2];
     CHECK(star->pos.x == M_START_X + star->velocity.x * 0.5f);
     CHECK(star->pos.y == M_START_Y + star->velocity.y * 0.5f);
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[2];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[2];
     CHECK(box->pos.x == star->pos.x && box->pos.y == star->pos.y);
     CHECK(box->size.x == 128.0f && box->size.y == 128.0f);
     CHECK_EQ_INT(box->damage, 8);
@@ -783,7 +877,7 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
     CHECK(box->size.x == 0.0f);
     GameTime_Resume();
     M_Frame();
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 3);
+    CHECK_EQ_INT(g_Bomb->timer.current, 3);
     CHECK(box->size.x == 128.0f);
     M_Frame();
     CHECK(box->size.x == 0.0f);
@@ -801,12 +895,8 @@ static float M_MilkyWayAngle(RANDOM *const rng)
 TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
 {
     M_SetUp("marisa_a_focused_rng", M_MARISA_A);
-    g_Player.bomb.running = true;
-    g_Player.bomb.focused = true;
-    g_Player.bomb.duration = 999;
-    Timer_Set(&g_Player.bomb.timer, 0);
     RANDOM rng = *g_Random;
-    Bomb_Update();
+    Bomb_Start(true);
     const float angle = M_MilkyWayAngle(&rng);
     const float turn = M_MilkyWayAngle(&rng);
     CHECK_EQ_INT(g_Random->generated, rng.generated);
@@ -814,7 +904,7 @@ TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
     VEC3 acceleration = {};
     X87_SinCosScale(angle, -5.0f, &velocity.x, &velocity.y);
     X87_SinCosScale(turn, 0.24f, &acceleration.x, &acceleration.y);
-    const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[0];
+    const BOMB_PART *const star = &g_Bomb->parts[0];
     CHECK_EQ_INT(star->state, 1);
     CHECK(star->acceleration.x == acceleration.x);
     CHECK(star->acceleration.y == acceleration.y);
@@ -832,16 +922,16 @@ TEST(the_milky_way_launches_a_star_every_6_frames_up_to_24)
     M_SetUp("marisa_a_focused_launch", M_MARISA_A);
     M_StartBomb(true);
     M_RunTo(5);
-    CHECK_EQ_INT(g_Player.bomb.parts[1].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[1].state, 0);
     M_RunTo(6);
-    CHECK_EQ_INT(g_Player.bomb.parts[1].state, 1);
-    CHECK_EQ_INT(g_Player.bomb.parts[1].vms[0].script_index, 0x406);
+    CHECK_EQ_INT(g_Bomb->parts[1].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[1].vms[0].script_index, 0x406);
     M_RunTo(138);
-    CHECK_EQ_INT(g_Player.bomb.parts[23].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[23].state, 1);
     const int32_t generated = g_Random->generated;
     M_RunTo(144);
     CHECK_EQ_INT(g_Random->generated, generated);
-    CHECK_EQ_INT(g_Player.bomb.parts[24].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[24].state, 0);
     M_TearDown();
 }
 
@@ -849,21 +939,23 @@ TEST(a_milky_way_star_stops_hitting_after_80_damage_and_frees_off_the_top)
 {
     M_SetUp("marisa_a_focused_box", M_MARISA_A);
     M_StartBomb(true);
-    PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[0];
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    const BOMB_PART *const star = &g_Bomb->parts[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     M_Frame();
     CHECK(box->size.x == 128.0f);
     CHECK_EQ_INT(box->damage, 12);
     CHECK(box->pos.x == star->pos.x && box->pos.y == star->pos.y);
-    g_Player.damage_boxes[0].damage_dealt = 80;
+    M_HitBox(0, box->pos, 80);
     M_Frame();
     CHECK(box->size.x == 0.0f);
     CHECK(M_FindCircle(star->pos.x, star->pos.y, 96.0f) != nullptr);
-    star->pos.y = -250.0f;
-    star->velocity = (VEC3) { 0.0f, -10.0f, 0.0f };
-    M_Frame();
+    while (star->state != 0 && g_Bomb->running) {
+        CHECK(star->pos.y >= -256.0f);
+        M_Frame();
+    }
     CHECK_EQ_INT(star->state, 0);
-    CHECK(M_FindCircle(star->pos.x, -260.0f, 96.0f) != nullptr);
+    CHECK(star->pos.y < -256.0f);
+    CHECK(M_FindCircle(star->pos.x, star->pos.y, 96.0f) != nullptr);
     M_TearDown();
 }
 
@@ -876,7 +968,7 @@ TEST(the_lasers_turn_away_from_the_start_side_faster_over_time)
         const float x = side == 0 ? 100.0f : M_START_X;
         M_StartBombAt(false, (VEC3) { x, M_START_Y, 0.0f });
         CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SPARK);
-        const PLAYER_BOMB_PART *const laser = &g_Player.bomb.parts[1];
+        const BOMB_PART *const laser = &g_Bomb->parts[1];
         float angle = MATH_TWO_PI / 3.0f - MATH_HALF_PI;
         CHECK(laser->laser_angle == angle);
         CHECK_EQ_INT(laser->vms[0].script_index, 0x40d);
@@ -897,7 +989,7 @@ TEST(each_laser_carries_six_boxes_along_its_sprite)
     M_StartBomb(false);
     M_Frame();
     for (int32_t i = 0; i < 3; i++) {
-        const PLAYER_BOMB_PART *const laser = &g_Player.bomb.parts[i];
+        const BOMB_PART *const laser = &g_Bomb->parts[i];
         const float angle = laser->laser_angle;
         const float c = X87_Cos(angle);
         const float s = X87_Sin(angle);
@@ -907,8 +999,7 @@ TEST(each_laser_carries_six_boxes_along_its_sprite)
             laser->vms[0].pos.y == M_START_Y + s * M_SPRITE_SIZE * 1.0f / 2.0f);
         float len = 32.0f;
         for (int32_t k = 0; k < 6; k++) {
-            const PLAYER_DAMAGE_BOX *const box =
-                &g_Player.damage_boxes[i * 6 + k];
+            const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[i * 6 + k];
             CHECK(box->pos.x == M_START_X + c * len);
             CHECK(box->pos.y == M_START_Y + s * len);
             CHECK(box->size.x == 128.0f && box->size.y == 128.0f);
@@ -917,7 +1008,7 @@ TEST(each_laser_carries_six_boxes_along_its_sprite)
             len += M_SPRITE_SIZE * 1.0f / 5.0f;
         }
     }
-    CHECK(g_Player.damage_boxes[18].size.x == 0.0f);
+    CHECK(g_Bomb->damage_boxes[18].size.x == 0.0f);
     M_TearDown();
 }
 
@@ -941,13 +1032,13 @@ TEST(the_spark_sets_its_box_three_frames_in_four)
 {
     M_SetUp("marisa_b_focused_boxes", M_MARISA_B);
     M_StartBomb(true);
-    CHECK_EQ_INT(g_Player.bomb.parts[0].vms[3].script_index, 0x40b);
+    CHECK_EQ_INT(g_Bomb->parts[0].vms[3].script_index, 0x40b);
     M_Frame();
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     CHECK(box->pos.x == 192.0f && box->pos.y == M_START_Y / 2.0f);
     CHECK(box->size.x == 384.0f && box->size.y == M_START_Y);
     CHECK_EQ_INT(box->damage, 23);
-    const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[0];
+    const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[0];
     CHECK(area->x == 192.0f && area->y == M_START_Y / 2.0f);
     CHECK(area->width == 384.0f && area->height == M_START_Y);
     M_RunTo(3);
@@ -1000,7 +1091,7 @@ TEST(the_knives_start_with_the_knife_effect)
         && fake_Effect.spawns[0].pos.y == M_START_Y);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
     CHECK_EQ_INT(fake_Effect.spawns[0].color, COLOR_WHITE);
-    CHECK(g_Player.bomb.parts[0].effect == &fake_Effect.effects[0]);
+    CHECK(g_Bomb->parts[0].effect == &fake_Effect.effects[0]);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_0);
     M_TearDown();
 }
@@ -1011,18 +1102,18 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
     M_StartBomb(false);
     g_Player.pos.x = 100.0f;
     M_RunTo(59);
-    CHECK_EQ_INT(g_Player.bomb.parts[0].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[0].state, 0);
     RANDOM rng = *g_Random;
     M_RunTo(60);
     M_KNIFE expected[5];
     for (int32_t i = 0; i < 5; i++) {
         expected[i] = M_DrawKnife(&rng);
-        CHECK_EQ_INT(g_Player.bomb.parts[i].state, 1);
-        CHECK_EQ_INT(g_Player.bomb.parts[i].vms[0].script_index, 0x405 + i % 2);
+        CHECK_EQ_INT(g_Bomb->parts[i].state, 1);
+        CHECK_EQ_INT(g_Bomb->parts[i].vms[0].script_index, 0x405 + i % 2);
     }
     CHECK_EQ_INT(g_Random->generated, rng.generated);
-    CHECK_EQ_INT(g_Player.bomb.parts[5].state, 0);
-    PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
+    CHECK_EQ_INT(g_Bomb->parts[5].state, 0);
+    const BOMB_PART *const knife = &g_Bomb->parts[0];
     VEC3 velocity = {};
     X87_SinCosScale(expected[0].angle, 24.0f, &velocity.x, &velocity.y);
     CHECK(knife->angle == expected[0].angle);
@@ -1033,8 +1124,8 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
     CHECK(knife->pos.y == M_START_Y + velocity.y);
     const VEC3 pos = knife->pos;
     M_Frame();
-    CHECK_EQ_INT(g_Player.bomb.parts[9].state, 1);
-    CHECK_EQ_INT(g_Player.bomb.parts[10].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[9].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[10].state, 0);
     const float angle = Angle_AddNormalize(expected[0].angle, expected[0].turn);
     const float speed = expected[0].speed + expected[0].speed_step;
     X87_SinCosScale(angle, speed, &velocity.x, &velocity.y);
@@ -1042,7 +1133,7 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
     CHECK(knife->velocity.x == velocity.x && knife->velocity.y == velocity.y);
     CHECK(knife->pos.x == pos.x + velocity.x);
     CHECK(knife->pos.y == pos.y + velocity.y);
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     CHECK(box->pos.x == knife->pos.x && box->pos.y == knife->pos.y);
     CHECK(box->size.x == 24.0f && box->size.y == 24.0f);
     CHECK_EQ_INT(box->damage, 10);
@@ -1061,15 +1152,15 @@ TEST(the_knives_throw_turn_and_speed_up_on_each_call_below_full_speed)
     M_RunTo(59);
     GameTime_SlowDown(0.5f);
     Bomb_Update();
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 60);
-    const PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
+    CHECK_EQ_INT(g_Bomb->timer.current, 60);
+    const BOMB_PART *const knife = &g_Bomb->parts[0];
     const float angle = knife->angle;
     const float speed = knife->speed;
     const VEC3 pos = knife->pos;
-    CHECK_EQ_INT(g_Player.bomb.parts[5].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[5].state, 0);
     Bomb_Update();
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 61);
-    CHECK_EQ_INT(g_Player.bomb.parts[9].state, 1);
+    CHECK_EQ_INT(g_Bomb->timer.current, 61);
+    CHECK_EQ_INT(g_Bomb->parts[9].state, 1);
     CHECK(knife->angle == Angle_AddNormalize(angle, knife->acceleration.x));
     CHECK(knife->speed == speed + knife->speed_step);
     CHECK(knife->pos.x == pos.x + knife->velocity.x * 0.5f);
@@ -1080,10 +1171,10 @@ TEST(a_knife_stops_hitting_after_30_damage_and_frees_off_the_play_area)
 {
     M_SetUp("sakuya_a_hit", M_SAKUYA_A);
     M_StartBomb(false);
-    M_RunTo(60);
-    PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
-    PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
-    box->damage_dealt = 30;
+    M_RunTo(61);
+    const BOMB_PART *const knife = &g_Bomb->parts[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
+    M_HitBox(0, box->pos, 30);
     const VEC3 pos = knife->pos;
     const float speed = knife->speed;
     M_Frame();
@@ -1093,10 +1184,22 @@ TEST(a_knife_stops_hitting_after_30_damage_and_frees_off_the_play_area)
     CHECK(knife->pos.x == pos.x && knife->pos.y == pos.y);
     CHECK(knife->speed == speed + knife->speed_step);
     CHECK_EQ_INT(knife->state, 1);
-    knife->pos.x = -100.0f;
-    M_Frame();
-    CHECK_EQ_INT(knife->state, 0);
-    CHECK_EQ_INT(knife->vms[0].script_index, 0x460);
+    // A knife that was not hit flies on until it leaves the play area.
+    int32_t i = 1;
+    while (g_Bomb->damage_boxes[i].damage_dealt != 0) {
+        i++;
+    }
+    const BOMB_PART *const free_knife = &g_Bomb->parts[i];
+    const int32_t script = free_knife->vms[0].script_index;
+    while (free_knife->state != 0 && g_Bomb->running) {
+        CHECK(Playfield_IsInArea(
+            free_knife->pos.x, free_knife->pos.y, 64.0f, 64.0f));
+        M_Frame();
+    }
+    CHECK_EQ_INT(free_knife->state, 0);
+    CHECK(!Playfield_IsInArea(
+        free_knife->pos.x, free_knife->pos.y, 64.0f, 64.0f));
+    CHECK_EQ_INT(free_knife->vms[0].script_index, script);
     M_TearDown();
 }
 
@@ -1112,7 +1215,7 @@ TEST(the_doll_throws_two_knives_every_2_frames_from_frame_20)
     M_RunTo(20);
     for (int32_t k = 0; k < 2; k++) {
         const int32_t i = k * 48;
-        const PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[i];
+        const BOMB_PART *const knife = &g_Bomb->parts[i];
         const float speed = RandomReference_F32(&rng) * 1.0f + 0.5f;
         const float step = RandomReference_F32(&rng) * 0.1f + 0.03f;
         CHECK_EQ_INT(RandomReference_U16InRange(&rng, 1), 0);
@@ -1129,18 +1232,18 @@ TEST(the_doll_throws_two_knives_every_2_frames_from_frame_20)
         X87_SinCosScale(angle, speed + step, &velocity.x, &velocity.y);
         CHECK(knife->pos.x == M_START_X + out.x + velocity.x);
         CHECK(knife->pos.y == M_START_Y + out.y + velocity.y);
-        const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[i];
+        const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[i];
         CHECK(box->pos.x == knife->pos.x && box->size.x == 24.0f);
         CHECK_EQ_INT(box->damage, 22);
     }
     CHECK_EQ_INT(g_Random->generated, rng.generated);
-    CHECK_EQ_INT(g_Player.bomb.parts[1].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[1].state, 0);
     M_RunTo(22);
-    CHECK_EQ_INT(g_Player.bomb.parts[1].vms[0].script_index, 0x408);
-    CHECK_EQ_INT(g_Player.bomb.parts[49].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[1].vms[0].script_index, 0x408);
+    CHECK_EQ_INT(g_Bomb->parts[49].state, 1);
     M_RunTo(114);
-    CHECK_EQ_INT(g_Player.bomb.parts[47].state, 1);
-    CHECK_EQ_INT(g_Player.bomb.parts[95].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[47].state, 1);
+    CHECK_EQ_INT(g_Bomb->parts[95].state, 1);
     M_TearDown();
 }
 
@@ -1158,7 +1261,7 @@ TEST(the_doll_restarts_its_sound_and_shake_on_each_call)
     Sound_Reset();
     const int32_t generated = g_Random->generated;
     Bomb_Update();
-    CHECK_EQ_INT(g_Player.bomb.timer.current, 21);
+    CHECK_EQ_INT(g_Bomb->timer.current, 21);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
     CHECK_EQ_INT(g_Random->generated, generated);
@@ -1189,7 +1292,7 @@ TEST(a_doll_knife_spins_in_place_then_flies_at_the_target)
     M_SetUp("sakuya_a_focused_spin", M_SAKUYA_A);
     M_StartBomb(true);
     M_RunTo(48);
-    PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
+    const BOMB_PART *const knife = &g_Bomb->parts[0];
     CHECK_EQ_INT(knife->timer.current, 29);
     M_Frame();
     const VEC3 pos = knife->pos;
@@ -1221,9 +1324,12 @@ TEST(a_doll_knife_bursts_on_its_first_hit)
     M_SetUp("sakuya_a_focused_hit", M_SAKUYA_A);
     M_StartBomb(true);
     M_RunTo(20);
-    PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
-    PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
-    box->damage_dealt = 1;
+    const BOMB_PART *const knife = &g_Bomb->parts[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
+    // Hits the bottom edge of the box of knife 0, past that of knife 1.
+    const VEC3 edge = { box->pos.x, box->pos.y + 11.5f, 0.0f };
+    M_HitBox(0, edge, 1);
+    CHECK_EQ_INT(g_Bomb->damage_boxes[1].damage_dealt, 0);
     fake_Effect.spawn_count = 0;
     const VEC3 pos = knife->pos;
     M_Frame();
@@ -1268,7 +1374,7 @@ TEST(the_square_puts_four_sprites_in_the_corners_at_frame_30)
     M_SetUp("sakuya_b_corners", M_SAKUYA_B);
     M_StartBomb(false);
     M_RunTo(29);
-    CHECK_EQ_INT(g_Player.bomb.parts[0].state, 0);
+    CHECK_EQ_INT(g_Bomb->parts[0].state, 0);
     M_RunTo(30);
     static const VEC2 corners[] = {
         { 64.0f, 96.0f },
@@ -1277,7 +1383,7 @@ TEST(the_square_puts_four_sprites_in_the_corners_at_frame_30)
         { 320.0f, 352.0f },
     };
     for (int32_t i = 0; i < 4; i++) {
-        const PLAYER_BOMB_PART *const part = &g_Player.bomb.parts[i];
+        const BOMB_PART *const part = &g_Bomb->parts[i];
         CHECK_EQ_INT(part->state, 1);
         CHECK_EQ_INT(part->vms[0].script_index, 0x409 + i);
         CHECK(part->vms[0].pos.x == corners[i].x);
@@ -1291,7 +1397,7 @@ TEST(the_square_hits_the_play_area_on_multiples_of_4_from_frame_30)
 {
     M_SetUp("sakuya_b_box", M_SAKUYA_B);
     M_StartBomb(false);
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     M_RunTo(28);
     CHECK(box->size.x == 0.0f);
     M_RunTo(31);
@@ -1326,11 +1432,11 @@ TEST(the_square_clears_a_circle_of_800_as_it_ends)
     for (int32_t focused = 0; focused < 2; focused++) {
         M_SetUp("sakuya_b_end", M_SAKUYA_B);
         M_StartBomb(focused != 0);
-        M_RunTo(g_Player.bomb.duration - 1);
+        M_RunTo(g_Bomb->duration - 1);
         g_Player.pos.x = 100.0f;
         M_Frame();
-        CHECK(!g_Player.bomb.running);
-        const PLAYER_CLEAR_AREA *const area = &g_Player.clear_areas[0];
+        CHECK(!g_Bomb->running);
+        const BOMB_CLEAR_AREA *const area = &g_Bomb->clear_areas[0];
         CHECK(area->radius == 800.0f);
         if (focused == 0) {
             CHECK(area->x == 100.0f && area->y == M_START_Y);
@@ -1364,10 +1470,10 @@ TEST(the_private_square_hits_around_its_first_sprite_on_each_call)
 {
     M_SetUp("sakuya_b_focused_box", M_SAKUYA_B);
     M_StartBomb(true);
-    const PLAYER_BOMB_PART *const part = &g_Player.bomb.parts[0];
+    const BOMB_PART *const part = &g_Bomb->parts[0];
     CHECK_EQ_INT(part->vms[0].script_index, 0x40d);
-    CHECK_EQ_INT(g_Player.bomb.parts[1].vms[0].script_index, 0x40e);
-    const PLAYER_DAMAGE_BOX *const box = &g_Player.damage_boxes[0];
+    CHECK_EQ_INT(g_Bomb->parts[1].vms[0].script_index, 0x40e);
+    const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[0];
     CHECK(box->pos.x == M_START_X && box->pos.y == M_START_Y);
     CHECK(box->size.x == 160.0f && box->size.y == 160.0f);
     CHECK_EQ_INT(box->damage, 1);
@@ -1384,30 +1490,28 @@ TEST(the_private_square_pulls_its_sprites_back_to_the_player)
 {
     M_SetUp("sakuya_b_focused_pull", M_SAKUYA_B);
     M_StartBomb(true);
-    PLAYER_BOMB_PART *const part = &g_Player.bomb.parts[1];
+    const BOMB_PART *const part = &g_Bomb->parts[1];
     CHECK(part->pos.x == M_START_X && part->pos.y == M_START_Y);
     CHECK(part->acceleration.y == 0.0f);
     CHECK(part->trail[31].x == M_START_X);
-    part->velocity = (VEC3) { 1.0f, -2.0f, 0.0f };
-    part->pos = (VEC3) { 100.0f, 200.0f, 0.0f };
+    g_Player.pos.x = 100.0f;
+    g_Player.pos.y = 200.0f;
+    M_Frame();
+    const BOMB_PART before = *part;
+    CHECK(before.velocity.x != 0.0f && before.velocity.y != 0.0f);
     GameTime_SlowDown(0.5f);
     M_Frame();
     const VEC3 acceleration = Vec3_Scale(
-        Vec3_Scale(
-            Vec3_Sub(
-                (VEC3) { M_START_X, M_START_Y, 0.0f },
-                (VEC3) { 100.0f, 200.0f, 0.0f }),
-            1.0f / 1700.0f),
-        0.5f);
+        Vec3_Scale(Vec3_Sub(g_Player.pos, before.pos), 1.0f / 1700.0f), 0.5f);
     CHECK(part->acceleration.x == acceleration.x);
     CHECK(part->acceleration.y == acceleration.y);
     const VEC3 velocity =
-        Vec3_Add((VEC3) { 1.0f, -2.0f, 0.0f }, Vec3_Scale(acceleration, 0.5f));
+        Vec3_Add(before.velocity, Vec3_Scale(acceleration, 0.5f));
     CHECK(part->velocity.x == velocity.x && part->velocity.y == velocity.y);
-    CHECK(part->trail[0].x == 100.0f && part->trail[0].y == 200.0f);
-    CHECK(part->trail[1].x == M_START_X);
-    CHECK(part->pos.x == 100.0f + velocity.x * 0.5f);
-    CHECK(part->pos.y == 200.0f + velocity.y * 0.5f);
+    CHECK(part->trail[0].x == before.pos.x && part->trail[0].y == before.pos.y);
+    CHECK(part->trail[1].x == before.trail[0].x);
+    CHECK(part->pos.x == before.pos.x + velocity.x * 0.5f);
+    CHECK(part->pos.y == before.pos.y + velocity.y * 0.5f);
     M_TearDown();
 }
 
@@ -1429,7 +1533,7 @@ TEST(the_draw_tints_the_stage_over_the_first_and_last_60_frames)
         int32_t frame;
         uint32_t tint;
     } cases[] = {
-        { 0, COLOR_ARGB(0x80, 0x80, 0x80, 0x80) },
+        { 1, COLOR_ARGB(0x80, 0x7f, 0x7f, 0x7f) },
         { 30, COLOR_ARGB(0x80, 0x58, 0x58, 0x58) },
         { 59, COLOR_ARGB(0x80, 0x32, 0x32, 0x32) },
         { 60, COLOR_ARGB(0x80, 0x30, 0x30, 0x30) },
@@ -1441,7 +1545,8 @@ TEST(the_draw_tints_the_stage_over_the_first_and_last_60_frames)
     M_SetUp("draw_tint", M_SAKUYA_A);
     M_StartBomb(false);
     for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
-        g_Player.bomb.timer.current = cases[i].frame;
+        M_RunTo(cases[i].frame - 1);
+        CHECK_EQ_INT(g_Bomb->timer.current, cases[i].frame);
         fake_Stage.state.tint.keep = false;
         M_Draw();
         CHECK_EQ_INT(fake_Stage.tint, cases[i].tint);
@@ -1487,8 +1592,7 @@ TEST(the_orbs_draw_at_their_offsets_in_the_play_area)
         M_SetUp("draw_orbs", M_REIMU_A);
         M_StartBomb(focused != 0);
         M_RunTo(focused != 0 ? 80 : 12);
-        const PLAYER_BOMB_PART *const orb =
-            &g_Player.bomb.parts[focused != 0 ? 1 : 0];
+        const BOMB_PART *const orb = &g_Bomb->parts[focused != 0 ? 1 : 0];
         M_Draw();
         for (int32_t k = 0; k < 4; k++) {
             const ANM_VM *const vm = &orb->vms[k];
@@ -1505,7 +1609,7 @@ TEST(the_barriers_and_boundary_draw_at_their_offsets)
     M_SetUp("draw_barriers", M_REIMU_B);
     M_StartBombAt(false, (VEC3) { 100.0f, 300.0f, 0.0f });
     M_Draw();
-    const ANM_VM *vm = &g_Player.bomb.parts[1].vms[0];
+    const ANM_VM *vm = &g_Bomb->parts[1].vms[0];
     CHECK(vm->pos.x == 32.0f + 192.0f + M_OFFSET_X);
     CHECK(vm->pos.y == 16.0f + 300.0f + M_OFFSET_Y);
     CHECK(vm->pos.z == 0.0f);
@@ -1514,7 +1618,7 @@ TEST(the_barriers_and_boundary_draw_at_their_offsets)
     M_StartBombAt(true, (VEC3) { 100.0f, 300.0f, 0.0f });
     g_Player.pos.x = 50.0f;
     M_Draw();
-    vm = &g_Player.bomb.parts[0].vms[2];
+    vm = &g_Bomb->parts[0].vms[2];
     CHECK(vm->pos.x == 32.0f + 100.0f + M_OFFSET_X);
     CHECK(vm->pos.y == 16.0f + 300.0f + M_OFFSET_Y);
     M_TearDown();
@@ -1524,7 +1628,7 @@ TEST(a_star_draws_three_times_the_third_moved_twice)
 {
     M_SetUp("draw_stars", M_MARISA_A);
     M_StartBomb(false);
-    const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[1];
+    const BOMB_PART *const star = &g_Bomb->parts[1];
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 24);
     VEC3 pos = { 32.0f + star->pos.x, 16.0f + star->pos.y, 0.0f };
@@ -1550,7 +1654,7 @@ TEST(a_milky_way_star_draws_with_two_trail_positions)
     M_SetUp("draw_milky_way", M_MARISA_A);
     M_StartBomb(true);
     M_RunTo(8);
-    const PLAYER_BOMB_PART *const star = &g_Player.bomb.parts[0];
+    const BOMB_PART *const star = &g_Bomb->parts[0];
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 6);
     const ANM_VM *const vm = &star->vms[0];
@@ -1571,12 +1675,11 @@ TEST(the_beams_draw_along_their_angles_turned_a_quarter)
         g_Player.pos.x = 100.0f;
         M_Draw();
         const int32_t i = 2;
-        const ANM_VM *const vm = focused != 0 //
-            ? &g_Player.bomb.parts[0].vms[i]
-            : &g_Player.bomb.parts[i].vms[0];
+        const ANM_VM *const vm =
+            focused != 0 ? &g_Bomb->parts[0].vms[i] : &g_Bomb->parts[i].vms[0];
         const float angle = focused != 0
             ? 0.62831855f * (float)i / 3.0f - MATH_PI + 1.2566371f
-            : g_Player.bomb.parts[i].laser_angle;
+            : g_Bomb->parts[i].laser_angle;
         const float half = M_SPRITE_SIZE * vm->scale_y / 2.0f;
         CHECK(vm->pos.x == 32.0f + (100.0f + X87_Cos(angle) * half));
         CHECK(vm->pos.y == 16.0f + (M_START_Y + X87_Sin(angle) * half));
@@ -1593,7 +1696,7 @@ TEST(the_knives_draw_without_the_play_area_offset_unless_focused)
         M_StartBomb(focused != 0);
         M_RunTo(focused != 0 ? 20 : 60);
         M_Draw();
-        const PLAYER_BOMB_PART *const knife = &g_Player.bomb.parts[0];
+        const BOMB_PART *const knife = &g_Bomb->parts[0];
         const ANM_VM *const vm = &knife->vms[0];
         const float x = focused != 0 ? 32.0f + knife->pos.x : knife->pos.x;
         const float y = focused != 0 ? 16.0f + knife->pos.y : knife->pos.y;
@@ -1611,7 +1714,7 @@ TEST(the_squares_draw_in_the_play_area_and_move_back)
     M_RunTo(30);
     fake_Playfield.area.x = 0.7f;
     M_Draw();
-    const ANM_VM *const vm = &g_Player.bomb.parts[0].vms[0];
+    const ANM_VM *const vm = &g_Bomb->parts[0].vms[0];
     CHECK(vm->pos.x == (64.0f + 0.7f) - 0.7f);
     CHECK(vm->pos.x != 64.0f);
     CHECK(vm->pos.y == 96.0f && vm->pos.z == 0.0f);
@@ -1622,21 +1725,25 @@ TEST(a_private_square_draws_its_trail_fading_out)
 {
     M_SetUp("draw_private_square", M_SAKUYA_B);
     M_StartBomb(true);
-    PLAYER_BOMB_PART *const square = &g_Player.bomb.parts[0];
-    square->vms[0].color = COLOR_ARGB(0xc0, 0x10, 0x20, 0x30);
-    for (int32_t k = 0; k < 32; k++) {
-        square->trail[k] = (VEC3) { (float)k, 100.0f, 0.0f };
-    }
+    g_Player.pos.x = 100.0f;
+    g_Player.pos.y = 200.0f;
+    M_RunTo(40);
+    const BOMB_PART *const square = &g_Bomb->parts[0];
+    const ANM_VM *const vm = &square->vms[0];
+    const uint32_t color = vm->color;
+    const int32_t alpha = (int32_t)(color >> 24);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 18);
     for (int32_t j = 0; j < 9; j++) {
         const int32_t k = j * 4 - 1;
-        const int32_t alpha = j == 0 ? 0xc0 : 0xc0 - 0xc0 * k / 32;
-        CHECK_EQ_INT(GfxRecorder_Quad(j)->vertices[0].color.alpha, alpha);
+        CHECK_EQ_INT(
+            GfxRecorder_Quad(j)->vertices[0].color.alpha,
+            j == 0 ? alpha : alpha - alpha * k / 32);
         CHECK(GfxRecorder_QuadId(j) != GfxRecorder_QuadId(j + 1));
     }
-    const ANM_VM *const vm = &square->vms[0];
-    CHECK(vm->pos.x == 32.0f + 31.0f && vm->pos.y == 16.0f + 100.0f);
-    CHECK_EQ_INT(vm->color, COLOR_ARGB(0xc0, 0x10, 0x20, 0x30));
+    CHECK(square->trail[31].x != square->pos.x);
+    CHECK(vm->pos.x == 32.0f + square->trail[31].x);
+    CHECK(vm->pos.y == 16.0f + square->trail[31].y);
+    CHECK_EQ_INT(vm->color, color);
     M_TearDown();
 }

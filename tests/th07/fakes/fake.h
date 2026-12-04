@@ -6,6 +6,7 @@
 // before use. A hook, when set, runs inside the call it is named after.
 
 #include "th07/ascii.h"
+#include "th07/bomb.h"
 #include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
@@ -41,8 +42,27 @@ typedef struct {
 } FAKE_ASCII;
 
 typedef struct {
+    VEC3 pos;
+    float radius;
+    float growth;
+    int32_t frames;
+    ITEM_TYPE item;
+} FAKE_CLEAR_CIRCLE;
+
+typedef struct {
+    // Shown as g_Bomb. Bomb_Start sets running and focused, and Bomb_Reset
+    // clears running.
+    BOMB state;
+    int32_t reset_count;
+    int32_t start_count;
     int32_t update_count;
+    int32_t clear_count;
     int32_t draw_count;
+    // What Bomb_DamageEnemy returns.
+    int32_t damage;
+    int32_t hits;
+    FAKE_CLEAR_CIRCLE circles[FAKE_MAX_CALLS];
+    int32_t circle_count;
 } FAKE_BOMB;
 
 typedef struct {
@@ -186,8 +206,9 @@ typedef struct {
     float touch_x;
     int32_t border_starts;
     int32_t border_ends;
-    PLAYER_CLEAR_AREA clear_areas[FAKE_MAX_CALLS];
-    int32_t clear_area_count;
+    // What Player_IsBombing returns.
+    bool bombing;
+    int32_t bomb_aura_starts;
     RESULT (*on_register)(void);
     void (*on_remove)(void);
 } FAKE_PLAYER;

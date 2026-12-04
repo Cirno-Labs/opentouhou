@@ -73,35 +73,29 @@ void Player_EndBorder(void)
     fake_Player.border_ends++;
 }
 
-static PLAYER_CLEAR_AREA *M_AddClearArea(void)
+bool Player_IsBombing(void)
 {
-    const int32_t index = MIN(fake_Player.clear_area_count, FAKE_MAX_CALLS - 1);
-    fake_Player.clear_area_count++;
-    fake_Player.clear_areas[index] = (PLAYER_CLEAR_AREA) {};
-    return &fake_Player.clear_areas[index];
-}
-
-PLAYER_CLEAR_AREA *Player_AddClearArea(
-    const VEC3 pos, const float width, const float height, const ITEM_TYPE item)
-{
-    return M_AddClearArea();
-}
-
-PLAYER_CLEAR_AREA *Player_AddClearCircle(
-    const VEC3 pos, const float radius, const float growth,
-    const int32_t frames, const ITEM_TYPE item)
-{
-    return M_AddClearArea();
-}
-
-void Player_EndBomb(void)
-{
-    g_Player.bomb.running = false;
+    return fake_Player.bombing;
 }
 
 void Player_BecomeInvulnerable(void)
 {
     g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetInvulnerableFrames(const int32_t frames)
+{
+    Timer_Set(&g_Player.state.timer, frames);
+}
+
+void Player_StartBombAura(void)
+{
+    fake_Player.bomb_aura_starts++;
+}
+
+void Player_EndBombStart(void)
+{
+    g_Player.state.bomb_started = false;
 }
 
 void Player_SetSpeedScale(const float scale)

@@ -468,8 +468,7 @@ static int32_t M_SpellCardDamage(const int32_t hurt, const bool by_bomb)
 
 static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
 {
-    if ((enemy->flags.boss || !g_Player.move.focused)
-        && !g_Player.bomb.running) {
+    if ((enemy->flags.boss || !g_Player.move.focused) && !Player_IsBombing()) {
         int32_t points = M_CherryPoints(enemy, hurt);
         if (g_Session->run.shot_index == 0) {
             // Odd frames take 20 and 30 points down to 10 and 20.
@@ -814,7 +813,7 @@ static void M_UpdateEnemy(ENEMY *const enemy, const int32_t slot, bool *hit)
 {
     // A halted enemy flashes by the hit of the enemy updated before it.
     if (enemy->flags.halted_by_bomb
-        && (g_Player.bomb.running || g_Player.state.value != PLAYER_ALIVE)) {
+        && (Player_IsBombing() || g_Player.state.value != PLAYER_ALIVE)) {
         Timer_SubAt(&enemy->callbacks.timer, 1, GameTime_Step());
     } else {
         if (!M_RunScript(enemy)) {

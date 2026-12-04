@@ -1525,7 +1525,7 @@ static bool M_HiddenByBomb(const int32_t stage, const int32_t index)
     M_InitEnemy(&m_Enemy, 0);
     m_Enemy.flags.boss = true;
     Session_SetStage(stage);
-    g_Player.bomb.running = true;
+    fake_Player.bombing = true;
     Enemy_StartSpellCard(index, 0, 1);
     M_Frames(1);
     return m_Enemy.flags.hidden_by_bomb;
@@ -1541,7 +1541,7 @@ TEST(late_spell_cards_of_the_extra_stages_hide_the_boss_during_a_bomb)
     CHECK(!M_HiddenByBomb(6, 0x76));
     CHECK(!M_HiddenByBomb(7, 0x75));
     CHECK(M_HiddenByBomb(7, 0x76));
-    g_Player.bomb.running = false;
+    fake_Player.bombing = false;
     M_Frames(1);
     CHECK(m_Enemy.flags.hidden_by_bomb);
     CHECK_EQ_INT(m_Enemy.bomb_hide_frames, 0);
