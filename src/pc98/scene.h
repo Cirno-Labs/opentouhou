@@ -16,6 +16,8 @@ typedef enum SCENE SCENE;
 
 // Runs one scene.
 typedef struct SCENE_STRATEGY {
+    // Runs once at Scene_Init; nullptr when the scene has nothing to set up.
+    RESULT (*init)(void);
     RESULT (*begin)(SCENE from); // from: SCENE_NONE at start
     void (*update)(void); // draws as it updates
     void (*end)(SCENE next); // next: SCENE_NONE when popped
@@ -40,7 +42,7 @@ typedef struct {
     SCENE first;
 } SCENE_FLOW;
 
-// Begins flow's first scene.
+// Runs every scene's init in SCENE order, then begins flow's first scene.
 RESULT Scene_Init(const SCENE_FLOW *flow);
 
 // Updates the stack top first, then takes the request; returns false when

@@ -73,6 +73,12 @@ RESULT Scene_Init(const SCENE_FLOW *const flow)
     m_Flow = flow;
     m_Current = m_Requested = flow->first;
     m_Depth = 0;
+    for (int32_t scene = 0; scene < flow->scene_count; scene++) {
+        const SCENE_STRATEGY *const strategy = flow->scenes[scene];
+        if (strategy != nullptr && strategy->init != nullptr) {
+            MUST(strategy->init());
+        }
+    }
     return M_Begin(flow->first, SCENE_NONE);
 }
 

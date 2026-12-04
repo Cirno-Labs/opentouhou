@@ -16,12 +16,13 @@ enum SCENE : int32_t {
     SCENE_COUNT,
 };
 
-// Logs "+X" for a begin, "-X" for an end and "uX" for an update, X naming
-// the scene.
+// Logs "iX" for an init, "+X" for a begin, "-X" for an end and "uX" for an
+// update, X naming the scene.
 static char m_Log[64];
 static SCENE m_From;
 static SCENE m_Next;
 static SCENE m_UpdateRequest;
+static SCENE m_FailingInit = SCENE_NONE;
 
 static void M_Log(const char sign, const char name)
 {
@@ -31,7 +32,12 @@ static void M_Log(const char sign, const char name)
     m_Log[length + 2] = '\0';
 }
 
-#define M_SCENE(name_, letter_)                                                \
+#define M_SCENE(name_, letter_, scene_)                                        \
+    static RESULT M_Init##name_(void)                                          \
+    {                                                                          \
+        M_Log('i', letter_);                                                   \
+        return m_FailingInit == scene_ ? FAIL("init") : OK;                    \
+    }                                                                          \
     static RESULT M_Begin##name_(const SCENE from)                             \
     {                                                                          \
         M_Log('+', letter_);                                                   \
@@ -48,13 +54,14 @@ static void M_Log(const char sign, const char name)
         m_Next = next;                                                         \
     }                                                                          \
     static const SCENE_STRATEGY m_##name_ = {                                  \
+        .init = M_Init##name_,                                                 \
         .begin = M_Begin##name_,                                               \
         .update = M_Update##name_,                                             \
         .end = M_End##name_,                                                   \
     };
 
-M_SCENE(Menu, 'M')
-M_SCENE(Pause, 'U')
+M_SCENE(Menu, 'M', SCENE_MENU)
+M_SCENE(Pause, 'U', SCENE_PAUSE)
 
 static RESULT M_BeginPlay(const SCENE from)
 {
@@ -133,13 +140,23 @@ static void M_Play(void)
     m_Log[0] = '\0';
 }
 
-TEST(init_begins_the_first_scene)
+TEST(init_runs_the_inits_in_order_then_begins_the_first_scene)
 {
     m_Log[0] = '\0';
     CHECK(IS_OK(Scene_Init(&m_Flow)));
-    CHECK_EQ_STR(m_Log, "+M");
+    CHECK_EQ_STR(m_Log, "iMiU+M");
     CHECK_EQ_INT(m_From, SCENE_NONE);
     CHECK_EQ_INT(Scene_Get(), SCENE_MENU);
+}
+
+TEST(a_failing_init_stops_before_the_first_scene_begins)
+{
+    m_Log[0] = '\0';
+    m_FailingInit = SCENE_PAUSE;
+    const bool ok = IS_OK(Scene_Init(&m_Flow));
+    m_FailingInit = SCENE_NONE;
+    CHECK(!ok);
+    CHECK_EQ_STR(m_Log, "iMiU");
 }
 
 TEST(the_bottom_switches_after_the_ticks_updates)
