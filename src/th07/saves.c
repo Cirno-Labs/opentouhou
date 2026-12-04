@@ -670,8 +670,8 @@ static void M_WriteChunks(
         M_GAME_VERSION_SIZE);
     M_WriteHeader(writer, &version);
     Writer_WriteBytes(writer, "0100b\0\0", 8);
-    Writer_WriteU32(writer, TH07_EXE_SIZE);
-    Writer_WriteU32(writer, TH07_EXE_CHECKSUM);
+    Writer_WriteU32(writer, EXE_SIZE);
+    Writer_WriteU32(writer, EXE_CHECKSUM);
 }
 
 static void M_PutI32(uint8_t *const data, const int32_t at, const int32_t value)

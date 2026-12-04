@@ -667,8 +667,8 @@ static RESULT M_RecordAdded(void *const arg)
         // The original copies four bytes of "NO NAME".
         memcpy(file->name, "NO N", 4);
         memcpy(file->exe_version, "0100b", 6);
-        file->exe_size = TH07_EXE_SIZE;
-        file->exe_checksum = TH07_EXE_CHECKSUM;
+        file->exe_size = EXE_SIZE;
+        file->exe_checksum = EXE_CHECKSUM;
         M_BuildConfig(
             file->config, g_Session->run.start_lives,
             g_Session->run.score_disabled);
