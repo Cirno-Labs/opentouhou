@@ -231,9 +231,6 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
-    if (g_Tick->reference_edge) {
-        VSyncIrq_Edge();
-    }
     const ROUTE_SELECT_ASSETS assets = M_Assets();
     if (M_Resume(&assets, g_Tick->raw)) {
         M_Close();

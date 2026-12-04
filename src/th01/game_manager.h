@@ -21,11 +21,9 @@ void GameManager_Reset(void);
 // to its first wait; after the opening menu, call Session_Begin first.
 void GameManager_Begin(const INPUT_SAMPLE *input, uint64_t host_tick);
 
-// Advances one host tick with raw input and the reference VSync edge, which
-// a scene that popped in this tick has taken. A program switch first fades
-// to black over sixteen VSyncs, counters stopped.
-void GameManager_Update(
-    const INPUT_SAMPLE *input, bool reference_edge, uint64_t host_tick);
+// Advances one host tick with raw input. A program switch first fades to
+// black over sixteen VSyncs, counters stopped.
+void GameManager_Update(const INPUT_SAMPLE *input, uint64_t host_tick);
 
 // Returns the sprites of a boss stage or of an ordinary stage.
 const PTN *GameManager_StageSprites(void);

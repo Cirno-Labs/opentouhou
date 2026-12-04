@@ -28,6 +28,7 @@ static void M_BeginSwitch(void (*const then)(void))
     Palette_BeginFade(
         &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
     VSyncIrq_BeginWait(&g_GameManager.wait);
+    VSyncIrq_Mask(true);
     g_GameManager.step = GameplayEnd_Step;
     m_EndPhase = GP_END_SWITCH;
 }
@@ -97,12 +98,6 @@ void GameplayEnd_BeginVictory(void)
     }
     g_GameManager.step = GameplayEnd_Step;
     m_EndPhase = GP_END_VICTORY_DELAY;
-}
-
-bool GameplayEnd_Switching(void)
-{
-    return g_GameManager.step == GameplayEnd_Step
-        && m_EndPhase == GP_END_SWITCH;
 }
 
 bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)

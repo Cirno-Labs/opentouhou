@@ -44,7 +44,8 @@ static void M_Begin(
 
 static bool M_Tick(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
-    return Score_Tick(&raw, true);
+    VSyncIrq_Edge();
+    return Score_Tick(&raw);
 }
 
 TEST(gameover_fades_before_input_and_preserves_shared_counters)

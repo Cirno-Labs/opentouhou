@@ -3,6 +3,7 @@
 #include <string.h>
 
 static VSYNC_COUNTERS m_VSync;
+static bool m_Masked;
 const VSYNC_COUNTERS *const g_VSync = &m_VSync;
 
 static int16_t M_Increment(const int16_t value)
@@ -14,24 +15,28 @@ static int16_t M_Increment(const int16_t value)
 void VSyncIrq_Reset(void)
 {
     memset(&m_VSync, 0, sizeof(m_VSync));
+    m_Masked = false;
 }
 
 void VSyncIrq_Edge(void)
 {
-    m_VSync.count1 = M_Increment(m_VSync.count1);
-    m_VSync.count2 = M_Increment(m_VSync.count2);
+    if (!m_Masked) {
+        m_VSync.count1 = M_Increment(m_VSync.count1);
+        m_VSync.count2 = M_Increment(m_VSync.count2);
+    }
     m_VSync.edge++;
 }
 
-void VSyncIrq_PollEdge(void)
+void VSyncIrq_Mask(const bool masked)
 {
-    m_VSync.edge++;
+    m_Masked = masked;
 }
 
 void VSyncIrq_SwitchProgram(void)
 {
     m_VSync.count1 = 1;
     m_VSync.count2 = 1;
+    m_Masked = false;
 }
 
 void VSyncIrq_BeginWait(VSYNC_WAIT *const wait)

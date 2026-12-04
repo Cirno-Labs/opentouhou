@@ -20,6 +20,15 @@ const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
 static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 
+// Takes the edge as the program does before the scenes update.
+static bool M_TickAt(const INPUT_SAMPLE *const raw, const bool reference_edge)
+{
+    if (reference_edge) {
+        VSyncIrq_Edge();
+    }
+    return M_Tick(raw);
+}
+
 void Music_Play(const size_t song)
 {
     CHECK(song == 17 || song == 1);
@@ -186,19 +195,19 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
                     ? (bad != 0 ? 3202 : 6174)
                     : (bad != 0 ? 2910 : 5528));
             CHECK_EQ_INT(stage5_nuls, bad != 0 ? 0 : 2);
-            CHECK(!M_Tick(&(INPUT_SAMPLE) {}, false));
+            CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, false));
             CHECK_EQ_INT(g_Video.pages[0][100 * 640 + 160], 1);
             CHECK_EQ_INT(g_Video.pages[0][0], 0);
             CHECK_EQ_INT(g_Video.drawing_page, 0);
             CHECK_EQ_INT(f.audio[ENDING_AUDIO_IRIS], 1);
             const int32_t next = f.ending->next;
             for (int32_t i = 0; i < 100; i++) {
-                CHECK(!M_Tick(&(INPUT_SAMPLE) {}, false));
+                CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, false));
             }
             CHECK_EQ_INT(f.ending->next, next);
             bool done = false;
             for (int32_t i = 0; i < 12000 && !done; i++) {
-                done = M_Tick(&(INPUT_SAMPLE) { .ok = true }, true);
+                done = M_TickAt(&(INPUT_SAMPLE) { .ok = true }, true);
             }
             CHECK(done);
             CHECK_EQ_INT(f.audio[ENDING_AUDIO_FADE], 1);
@@ -222,13 +231,13 @@ TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
     M_Start();
     m_VSync.count1 = 300;
     m_VSync.count2 = g_VSync->count2;
-    CHECK(!M_Tick(&(INPUT_SAMPLE) {}, false));
+    CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, false));
     CHECK_EQ_INT(g_VSync->count1, 0);
     for (int32_t i = 0; i < 5; i++) {
-        CHECK(!M_Tick(&(INPUT_SAMPLE) {}, true));
+        CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, true));
     }
     CHECK_EQ_INT(g_VSync->count1, 5);
-    CHECK(!M_Tick(&(INPUT_SAMPLE) {}, true));
+    CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, true));
     CHECK_EQ_INT(g_VSync->count1, 0);
     f.ending->operations[0] =
         (ENDING_OPERATION) { .kind = END_WAIT, .value = 0 };
@@ -237,7 +246,7 @@ TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
     f.ending->waiting = false;
     m_VSync.count1 = 999;
     m_VSync.count2 = g_VSync->count2;
-    CHECK(M_Tick(&(INPUT_SAMPLE) {}, false));
+    CHECK(M_TickAt(&(INPUT_SAMPLE) {}, false));
     CHECK_EQ_INT(g_VSync->count1, 0);
     Arena_Free(&f.arena);
 }
@@ -250,11 +259,11 @@ TEST(results_confirmation_is_sensed_inside_its_first_wait)
     M_Start();
     f.ending->operations[0] = (ENDING_OPERATION) { .kind = END_INPUT };
     f.ending->count = 1;
-    CHECK(!M_Tick(&(INPUT_SAMPLE) { .ok = true }, false));
+    CHECK(!M_TickAt(&(INPUT_SAMPLE) { .ok = true }, false));
     CHECK_EQ_INT(f.ending->timeout, 1);
     CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK(!M_Tick(&(INPUT_SAMPLE) { .ok = true }, false));
-    CHECK(M_Tick(&(INPUT_SAMPLE) { .ok = true }, true));
+    CHECK(!M_TickAt(&(INPUT_SAMPLE) { .ok = true }, false));
+    CHECK(M_TickAt(&(INPUT_SAMPLE) { .ok = true }, true));
     CHECK_EQ_INT(g_VSync->count1, 1);
     Arena_Free(&f.arena);
 }

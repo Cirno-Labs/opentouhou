@@ -187,22 +187,11 @@ void GameManager_Begin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     Sound_Load(11);
     Sound_Play();
     M_Run(raw, host_tick);
-    g_GameManager.covered = g_GameManager.step == nullptr;
 }
 
-void GameManager_Update(
-    const INPUT_SAMPLE *const raw, const bool reference_edge,
-    const uint64_t host_tick)
+void GameManager_Update(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    if (reference_edge && !g_GameManager.covered) {
-        if (GameplayEnd_Switching()) {
-            VSyncIrq_PollEdge();
-        } else {
-            VSyncIrq_Edge();
-        }
-    }
     M_Run(raw, host_tick);
-    g_GameManager.covered = g_GameManager.step == nullptr;
 }
 
 void GameManager_Close(void)

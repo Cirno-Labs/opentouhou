@@ -247,7 +247,7 @@ void Score_Begin(
     m_Fixture.score_begins++;
 }
 
-bool Score_Tick(const INPUT_SAMPLE *input, bool reference_edge)
+bool Score_Tick(const INPUT_SAMPLE *input)
 {
     m_Fixture.score_ticks++;
     if (m_Fixture.finish_score) {
@@ -307,7 +307,7 @@ void Ending_BeginSwitch(void)
     m_Fixture.switch_begins++;
 }
 
-bool Ending_SwitchTick(bool reference_edge)
+bool Ending_SwitchTick(void)
 {
     return true;
 }

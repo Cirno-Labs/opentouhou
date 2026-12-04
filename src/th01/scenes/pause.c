@@ -145,9 +145,6 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
-    if (g_Tick->reference_edge) {
-        VSyncIrq_Edge();
-    }
     while (M_Step()) {}
 }
 
