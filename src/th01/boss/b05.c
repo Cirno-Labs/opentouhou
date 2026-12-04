@@ -214,8 +214,9 @@ static void M_FireMan(const B05_FIRE fire)
     if (fire == B05_FIRE_NONE) {
         return;
     }
-    m_B05.pattern_state = fire == B05_FIRE_DOWN ? Boss_Rank(48, 54, 60, 66)
-                                                : Boss_Rank(48, 64, 80, 96);
+    m_B05.pattern_state = fire == B05_FIRE_DOWN //
+        ? Boss_Rank(48, 54, 60, 66)
+        : Boss_Rank(48, 64, 80, 96);
     for (int32_t i = 0; i < 10; i++) {
         if (fire == B05_FIRE_DOWN) {
             const uint8_t angle = (uint8_t)(MasterRng_Next(&g_Rng) % 128);

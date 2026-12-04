@@ -198,10 +198,8 @@ TEST(score_popups_render_before_card_animation_and_clear_at_28)
         card->flip_frame = 15;
         memset(g_Video.pages[0], 4, VIDEO_PAGE_SIZE);
         Stage_UpdateCards(&state.sprites, &state.font);
-        const int16_t x = card->left
-            + (scores[i] > 10000      ? -8
-                   : scores[i] > 1000 ? 0
-                                      : 8);
+        const int32_t shift = scores[i] > 10000 ? -8 : scores[i] > 1000 ? 0 : 8;
+        const int16_t x = card->left + shift;
         CHECK_EQ_INT(Th01Test_Pixel(0, x, card->top + 8), 7);
         card->flip_frame = 28;
         Stage_UpdateCards(&state.sprites, &state.font);

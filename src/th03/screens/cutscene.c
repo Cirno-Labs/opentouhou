@@ -253,9 +253,9 @@ static RESULT M_LoadCommand(
         const uint8_t kind = Reader_ReadU8(reader);
         FAIL_IF(
             kind != 'i' && kind != 'o' && kind != 'm', "Invalid cutscene fade");
-        op->kind = kind == 'm' ? CUTSCENE_MUSIC_FADE
-            : kind == 'i'      ? CUTSCENE_BLACK_IN
-                               : CUTSCENE_BLACK_OUT;
+        op->kind = kind == 'm' //
+            ? CUTSCENE_MUSIC_FADE
+            : kind == 'i' ? CUTSCENE_BLACK_IN : CUTSCENE_BLACK_OUT;
         op->value = M_First(loader, 1);
         break;
     }

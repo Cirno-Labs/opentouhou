@@ -456,13 +456,11 @@ TEST(frame_and_rng_observations_ignore_repeated_polls_between_edges)
         FIXTURE fixture;
         M_Init(&fixture);
         for (uint16_t edge = 0; edge < 1100; edge++) {
-            const INPUT_FRAME input = { .players = {
-                                            GAME_KEY_SHOT
-                                                | (edge % 120 < 60
-                                                       ? GAME_KEY_LEFT
-                                                       : GAME_KEY_RIGHT),
-                                            GAME_KEY_SHOT,
-                                        } };
+            const uint16_t side =
+                edge % 120 < 60 ? GAME_KEY_LEFT : GAME_KEY_RIGHT;
+            const INPUT_FRAME input = {
+                .players = { GAME_KEY_SHOT | side, GAME_KEY_SHOT },
+            };
             M_Edge(&fixture, input);
             const uint8_t polls = run == 0 ? 0 : edge % 7;
             for (uint8_t poll = 0; poll < polls; poll++) {

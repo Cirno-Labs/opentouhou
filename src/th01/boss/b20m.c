@@ -840,8 +840,9 @@ static void M_Vertical(const B20M_ASSETS *const assets, const bool bottom)
             if (p->color[i] == 0) {
                 p->left[i] = M_Random(assets) % 640;
                 p->top[i] = bottom ? 397 : 0;
-                p->velocity[i] = bottom ? -(M_Random(assets) % 15) - 8
-                                        : (M_Random(assets) % 15) + 2;
+                p->velocity[i] = bottom //
+                    ? -(M_Random(assets) % 15) - 8
+                    : (M_Random(assets) % 15) + 2;
                 p->color[i] = 4;
                 break;
             }
@@ -1133,11 +1134,12 @@ static void M_Vortices(const B20M_ASSETS *const assets)
             }
         }
         for (int32_t i = 0; i < 2; i++) {
-            m_B20M.vortices.left[i] = Math16_Wrap(
-                m_B20M.vortices.left[i]
-                - (m_B20M.direction_second != m_B20M.direction_first
-                       ? 2 - m_B20M.direction_second * 4
-                       : 4 - m_B20M.direction_second * 8));
+            const int32_t second = m_B20M.direction_second;
+            const int32_t step = second != m_B20M.direction_first
+                ? 2 - second * 4
+                : 4 - second * 8;
+            m_B20M.vortices.left[i] =
+                Math16_Wrap(m_B20M.vortices.left[i] - step);
             M_VortexDraw(assets, i, true);
             m_B20M.vortices.previous_left[i] = m_B20M.vortices.left[i];
         }
@@ -1593,8 +1595,9 @@ static int16_t M_DebrisX(
     const B20M_RAYS *const r, const bool left, const int16_t offset,
     const int16_t movement)
 {
-    return left ? Math16_Wrap(r->x - 32 + offset - movement)
-                : Math16_Wrap(640 - offset - r->x + movement);
+    return left //
+        ? Math16_Wrap(r->x - 32 + offset - movement)
+        : Math16_Wrap(640 - offset - r->x + movement);
 }
 
 static void M_RaysDraw(
@@ -1997,8 +2000,9 @@ static void M_Leaves(const B20M_ASSETS *const assets, const int16_t interval)
             if (M_LeafVisible(p, i)) {
                 M_Mask(
                     assets, p->left[i] / 10, p->top[i] / 10,
-                    p->velocity_x[i] < 0 ? assets->leaf_left
-                                         : assets->leaf_right,
+                    p->velocity_x[i] < 0 //
+                        ? assets->leaf_left
+                        : assets->leaf_right,
                     7);
             }
             if (p->top[i] > 3680 && p->top[i] < 3920
@@ -2333,9 +2337,9 @@ static void M_PhaseNext(const B20M_ASSETS *const assets, const int8_t phase)
 
 static void M_PatternNext(const int16_t first, const int16_t last)
 {
-    m_B20M.pattern = last == 1   ? Math16_Wrap(1 - m_B20M.pattern)
-        : m_B20M.pattern == last ? first
-                                 : Math16_Wrap(m_B20M.pattern + 1);
+    m_B20M.pattern = last == 1 //
+        ? Math16_Wrap(1 - m_B20M.pattern)
+        : m_B20M.pattern == last ? first : Math16_Wrap(m_B20M.pattern + 1);
     m_B20M.patterns_done = Math16_Wrap(m_B20M.patterns_done + 1);
 }
 
@@ -2475,13 +2479,14 @@ static bool M_Tail(const B20M_ASSETS *const assets)
     const int8_t phase = m_B20M.call_phase;
     if (m_B20M.status.frame == 0) {
         M_PatternNext(
-            phase == B20M_PHASE_WAVY              ? 10
-                : phase == B20M_PHASE_SECOND_FORM ? 4
-                                                  : 0,
-            phase == B20M_PHASE_BIRDS || phase == B20M_PHASE_VERTICAL_BIRDS ? 2
-                : phase == B20M_PHASE_VERTICAL                              ? 1
-                : phase == B20M_PHASE_WAVY                                  ? 5
-                                           : 8);
+            phase == B20M_PHASE_WAVY //
+                ? 10
+                : phase == B20M_PHASE_SECOND_FORM ? 4 : 0,
+            phase == B20M_PHASE_BIRDS || phase == B20M_PHASE_VERTICAL_BIRDS //
+                ? 2
+                : phase == B20M_PHASE_VERTICAL //
+                    ? 1
+                    : phase == B20M_PHASE_WAVY ? 5 : 8);
     }
     M_Hit(assets);
     if (phase == B20M_PHASE_SECOND_FORM) {
@@ -2522,8 +2527,9 @@ static void M_AfterGust(const B20M_ASSETS *const assets)
     m_B20M.patterns_until_next = phase == B20M_PHASE_GUST_1
         ? 1 + M_Random(assets) % 5
         : phase == B20M_PHASE_GUST_2 ? 3 + M_Random(assets) % 4
-        : phase == B20M_PHASE_GUST_3 ? 2 + M_Random(assets) % 5
-                                     : 1 + M_Random(assets) % 6;
+        : phase == B20M_PHASE_GUST_3 //
+        ? 2 + M_Random(assets) % 5
+        : 1 + M_Random(assets) % 6;
 }
 
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
@@ -2557,10 +2563,11 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             return M_Tail(assets);
         }
         if (resume == B20M_RESUME_GUST_END) {
-            const int16_t image = m_B20M.call_phase == B20M_PHASE_GUST_1 ? 1
-                : m_B20M.call_phase == B20M_PHASE_GUST_2                 ? 2
-                : m_B20M.call_phase == B20M_PHASE_GUST_3                 ? 3
-                                                                         : 0;
+            const int16_t image = m_B20M.call_phase == B20M_PHASE_GUST_1 //
+                ? 1
+                : m_B20M.call_phase == B20M_PHASE_GUST_2 //
+                    ? 2
+                    : m_B20M.call_phase == B20M_PHASE_GUST_3 ? 3 : 0;
             M_GustFinish(assets, image);
             M_AfterGust(assets);
             return true;

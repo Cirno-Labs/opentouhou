@@ -46,15 +46,11 @@ TEST(all_nine_families_report_their_initial_damage_and_sound_contracts)
                 character == 2 || character == 4 ? 6 : -1);
             const uint8_t cursor = g_Random->cursor;
             const CHARGE_HIT hit = M_Hit(player, 0);
+            const uint8_t step = character == 6 ? 8 : hit.damage != 0 ? 2 : 0;
             CHECK_EQ_INT(hit.damage, damage[character]);
             CHECK_EQ_INT(hit.one_hit, character == 4);
             CHECK_EQ_INT(hit.sound, character == 8 ? 7 : -1);
-            CHECK_EQ_INT(
-                g_Random->cursor,
-                (uint8_t)(cursor
-                          + (character == 6        ? 8
-                                 : hit.damage != 0 ? 2
-                                                   : 0)));
+            CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + step));
         }
     }
 }

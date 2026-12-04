@@ -193,9 +193,9 @@ static void M_Track(
         BOSS_ENTITY *const e = &m_B10M.eyes[i];
         if ((flags & (1 << i)) != 0) {
             const int16_t center = Math16_Wrap(e->left + 32);
-            e->image = Math16_Wrap(center - g_Player->left) > 32 ? 4
-                : Math16_Wrap(g_Player->left - center) > 32      ? 5
-                                                                 : 3;
+            e->image = Math16_Wrap(center - g_Player->left) > 32 //
+                ? 4
+                : Math16_Wrap(g_Player->left - center) > 32 ? 5 : 3;
         }
     }
 }
@@ -359,10 +359,11 @@ static void M_Entrance(const B10M_ASSETS *const assets, const PTN *const miko)
         for (int32_t i = 0; i < 5; i++) {
             const int16_t delta = Math16_Wrap(m_B10M.status.frame - starts[i]);
             if (delta >= 0 && delta <= 60) {
-                m_B10M.eyes[i].image = delta < 20 ? 1
-                    : delta < 40                  ? 2
-                    : delta < 60                  ? 6
-                                                  : 3;
+                m_B10M.eyes[i].image = delta < 20 //
+                    ? 1
+                    : delta < 40 //
+                        ? 2
+                        : delta < 60 ? 6 : 3;
             }
         }
         if (m_B10M.status.frame == 100) {
@@ -377,9 +378,9 @@ static void M_Entrance(const B10M_ASSETS *const assets, const PTN *const miko)
         || m_B10M.status.frame == 280) {
         M_Image(
             31,
-            m_B10M.status.frame == 240       ? 2
-                : m_B10M.status.frame == 260 ? 1
-                                             : 0);
+            m_B10M.status.frame == 240 //
+                ? 2
+                : m_B10M.status.frame == 260 ? 1 : 0);
         if (m_B10M.status.frame == 240) {
             M_Active(31, false);
         }
@@ -430,13 +431,15 @@ static void M_Lateral(const B10M_ASSETS *const assets, const PTN *const miko)
         if (frame == times[i]) {
             M_Group(
                 assets, miko, 0,
-                i == 5 ? PELLET_GROUP_SINGLE_AIMED
-                       : PELLET_GROUP_TWO_WIDE_AIMED,
+                i == 5 //
+                    ? PELLET_GROUP_SINGLE_AIMED
+                    : PELLET_GROUP_TWO_WIDE_AIMED,
                 speeds[i], false);
             M_Group(
                 assets, miko, 1,
-                i == 5 ? PELLET_GROUP_SINGLE_AIMED
-                       : PELLET_GROUP_TWO_WIDE_AIMED,
+                i == 5 //
+                    ? PELLET_GROUP_SINGLE_AIMED
+                    : PELLET_GROUP_TWO_WIDE_AIMED,
                 speeds[i], false);
             break;
         }
@@ -638,8 +641,9 @@ static void M_Lasers(const B10M_ASSETS *const assets, const PTN *const miko)
     } else {
         m_B10M.eyes[4].image = m_B10M.pattern_state <= 256
             ? (iteration == 1 ? 5 : 4)
-            : m_B10M.pattern_state >= 384 ? (iteration == 1 ? 4 : 5)
-                                          : 3;
+            : m_B10M.pattern_state >= 384 //
+            ? (iteration == 1 ? 4 : 5)
+            : 3;
         M_Laser(assets, miko, iteration == 1, false);
         if (m_B10M.pattern_state >= 592) {
             M_Laser(assets, miko, iteration == 1, true);

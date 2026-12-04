@@ -112,9 +112,9 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
             for (int32_t variant = 0; variant < 3; variant++) {
                 CASE state;
                 M_Init(&state, starts[x], variant == 0 ? 1 : 4);
-                const int16_t extra_bombs = variant == 0 ? 1
-                    : variant == 1                       ? 1
-                                                         : 2;
+                const int16_t extra_bombs = variant == 0 //
+                    ? 1
+                    : variant == 1 ? 1 : 2;
                 g_Session.settings.difficulty = rank;
                 g_Session.lives = variant;
                 const ORB orb = m_Orb;

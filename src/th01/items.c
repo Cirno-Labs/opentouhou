@@ -100,9 +100,9 @@ static void M_Popup(
     ITEM *const item, const PTN *const sprites,
     const GAME_TEXT_FONT *const font, const bool bomb)
 {
-    const int16_t left = bomb ? item->left
-        : item->left > 600    ? 600
-                              : item->left;
+    const int16_t left = bomb //
+        ? item->left
+        : item->left > 600 ? 600 : item->left;
     // The point wrapper expands its nominal 40-pixel width to 48 pixels.
     Sprite_Restore16(left, item->top, bomb ? 32 : 48, 16);
     if (bomb && item->flag == ITEM_COLLECTED) {

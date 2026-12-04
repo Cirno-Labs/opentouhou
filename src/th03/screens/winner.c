@@ -144,9 +144,11 @@ void Winner_Begin(
     m_Winner.input_locked = session->options.fix_debouncing;
     m_Winner.character = (uint8_t)character;
     m_Winner.palette = (played[session->winner] - 1) & 1;
-    m_Winner.message = session->winner == 0 && session->stage == STAGE_7 ? 9
-        : session->winner == 0 && session->stage == STAGE_8              ? 10
-                                                            : (uint8_t)loser;
+    m_Winner.message = session->winner == 0 && session->stage == STAGE_7 //
+        ? 9
+        : session->winner == 0 && session->stage == STAGE_8 //
+            ? 10
+            : (uint8_t)loser;
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Video_AccessPage(1);

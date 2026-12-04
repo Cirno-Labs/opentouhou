@@ -135,9 +135,9 @@ BOMB_UPDATE Bomb_BeginUpdate(
         for (int32_t color = 0; color < 16; color++) {
             for (int32_t component = 0; component < 3; component++) {
                 const int8_t value = m_Bomb.white.colors[color][component];
-                m_Bomb.bright.colors[color][component] =
-                    (int8_t)(value > 10 ? (component == 2 ? 15 : 13)
-                                        : value + component);
+                const int32_t bright =
+                    value > 10 ? (component == 2 ? 15 : 13) : value + component;
+                m_Bomb.bright.colors[color][component] = (int8_t)bright;
             }
         }
         m_Bomb.tint_offset = -1;
@@ -187,10 +187,10 @@ BOMB_UPDATE Bomb_BeginUpdate(
         if (frame % 4 == 0) {
             PALETTE peak;
             for (int32_t color = 0; color < 16; color++) {
-                peak.colors[color][0] = peak.colors[color][1] =
-                    (int8_t)(color == 0 || color == 7 ? 15
-                                 : color == 15        ? 6
-                                                      : 13);
+                const int32_t level = color == 0 || color == 7 //
+                    ? 15
+                    : color == 15 ? 6 : 13;
+                peak.colors[color][0] = peak.colors[color][1] = (int8_t)level;
                 peak.colors[color][2] = 15;
             }
             Palette_Set(&g_Palette, &peak);

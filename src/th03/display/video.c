@@ -44,16 +44,18 @@ void Video_ScrollUp(const uint16_t line)
 
 void Video_Clear(void)
 {
-    const size_t size = m_Video.mode == VIDEO_200_LINES ? VIDEO_VISIBLE_SIZE / 2
-                                                        : VIDEO_VISIBLE_SIZE;
+    const size_t size = m_Video.mode == VIDEO_200_LINES //
+        ? VIDEO_VISIBLE_SIZE / 2
+        : VIDEO_VISIBLE_SIZE;
     memset(m_Pages[m_Video.drawing_page], 0, size);
 }
 
 void Video_CopyPage(const uint8_t destination)
 {
     Video_AccessPage(destination);
-    const size_t size = m_Video.mode == VIDEO_200_LINES ? VIDEO_VISIBLE_SIZE / 2
-                                                        : VIDEO_VISIBLE_SIZE;
+    const size_t size = m_Video.mode == VIDEO_200_LINES //
+        ? VIDEO_VISIBLE_SIZE / 2
+        : VIDEO_VISIBLE_SIZE;
     memcpy(
         m_Pages[m_Video.drawing_page], m_Pages[m_Video.drawing_page ^ 1], size);
 }

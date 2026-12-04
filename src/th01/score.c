@@ -85,10 +85,11 @@ static void M_Cell(const int32_t row, const int32_t column, char out[9])
     } else {
         strcpy(
             out,
-            column == 10       ? "SP"
-                : column == 15 ? "←"
-                : column == 16 ? "→"
-                               : "終");
+            column == 10 //
+                ? "SP"
+                : column == 15 //
+                    ? "←"
+                    : column == 16 ? "→" : "終");
     }
 }
 
@@ -407,9 +408,10 @@ bool Score_Tick(const INPUT_SAMPLE *const raw, const bool reference_edge)
             M_Initial();
             break;
         case SCORE_ENTRY_DELAY:
-            if (m_Registration.context == SCORE_ENDING
-                    ? (uint16_t)g_VSync->count1 < 4
-                    : !VSyncIrq_DelayReady(4)) {
+            const bool waiting = m_Registration.context == SCORE_ENDING
+                ? (uint16_t)g_VSync->count1 < 4
+                : !VSyncIrq_DelayReady(4);
+            if (waiting) {
                 return false;
             }
             m_Registration.inputs++;

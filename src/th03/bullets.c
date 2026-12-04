@@ -90,8 +90,9 @@ static bool M_Group(const int16_t index)
                 * ((index & 1) == 0 ? 1 : -1);
             done = index == 3;
         } else {
-            offset = index == 0 ? 0
-                                : (index < 3 ? 6 + width * 6 : 12 + width * 12)
+            offset = index == 0 //
+                ? 0
+                : (index < 3 ? 6 + width * 6 : 12 + width * 12)
                     * ((index & 1) != 0 ? 1 : -1);
             done = index == 4;
         }
@@ -100,11 +101,15 @@ static bool M_Group(const int16_t index)
         || (group >= BULLET_RING8 && group <= BULLET_RING32)
         || (group >= BULLET_RING2_AIMED && group <= BULLET_RING32_AIMED)) {
         const uint8_t count =
-            group == BULLET_RING2 || group == BULLET_RING2_AIMED     ? 2
-            : group == BULLET_RING4 || group == BULLET_RING4_AIMED   ? 4
-            : group == BULLET_RING8 || group == BULLET_RING8_AIMED   ? 8
-            : group == BULLET_RING16 || group == BULLET_RING16_AIMED ? 16
-                                                                     : 32;
+            group == BULLET_RING2 || group == BULLET_RING2_AIMED //
+            ? 2
+            : group == BULLET_RING4 || group == BULLET_RING4_AIMED //
+                ? 4
+                : group == BULLET_RING8 || group == BULLET_RING8_AIMED //
+                    ? 8
+                    : group == BULLET_RING16 || group == BULLET_RING16_AIMED
+                        ? 16
+                        : 32;
         offset = index * (256 / count);
         done = index >= count - 1;
         aimed = group >= BULLET_RING2_AIMED;
@@ -466,8 +471,9 @@ void Bullets_Update(const BULLET_INPUT *const input)
                 continue;
             }
         } else if (
-            bullet->player == 0 ? x >= bullet->target_origin_x
-                                : x <= bullet->target_origin_x) {
+            bullet->player == 0 //
+                ? x >= bullet->target_origin_x
+                : x <= bullet->target_origin_x) {
             bullet->state = BULLET_CLOUD;
             bullet->player ^= 1;
             bullet->center = (MATH16_VECTOR) { bullet->target_x, 32 };

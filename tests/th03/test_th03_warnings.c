@@ -138,8 +138,9 @@ TEST(
                 CHECK_EQ_INT(g_Text->cells[15][x + 23].attribute, TEXT_WHITE);
                 CHECK_EQ_INT(
                     g_Palette->colors[other][0],
-                    (frame & 1) == 0 && kind != 0 ? 120
-                                                  : fixture.palette[other].red);
+                    (frame & 1) == 0 && kind != 0 //
+                        ? 120
+                        : fixture.palette[other].red);
                 CHECK_EQ_INT(
                     g_Palette->colors[other][2],
                     (frame & 1) == 0 && kind != 2

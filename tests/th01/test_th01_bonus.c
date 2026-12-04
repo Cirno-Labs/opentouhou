@@ -40,8 +40,9 @@ TEST(rowshift_preserves_pixel_order_and_source)
             const int32_t inserted = (step + 1) * 32;
             for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
                 const int32_t old_x = y == 0 ? x + inserted : x - inserted;
-                const int32_t new_x = y == 0 ? x - VIDEO_WIDTH + inserted
-                                             : x + VIDEO_WIDTH - inserted;
+                const int32_t new_x = y == 0 //
+                    ? x - VIDEO_WIDTH + inserted
+                    : x + VIDEO_WIDTH - inserted;
                 const uint8_t expected = old_x >= 0 && old_x < VIDEO_WIDTH
                     ? (uint8_t)(old_x % 15)
                     : (uint8_t)(new_x / 32 % 16);

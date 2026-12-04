@@ -88,12 +88,8 @@ INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2])
         | (first->space ? GAME_KEY_SHOT : 0)
         | (first->cancel ? GAME_KEY_CANCEL : 0) | (first->ok ? GAME_KEY_OK : 0)
         | (first->q ? GAME_KEY_Q : 0);
-    return (INPUT_FRAME) {
-        .single = single,
-        .players = { p1,
-                     keypad | M_Pad(second)
-                         | (first->p2_shot || second->shot ? GAME_KEY_SHOT : 0)
-                         | (first->p2_bomb || second->bomb ? GAME_KEY_BOMB
-                                                           : 0) }
-    };
+    const uint16_t p2 = keypad | M_Pad(second)
+        | (first->p2_shot || second->shot ? GAME_KEY_SHOT : 0)
+        | (first->p2_bomb || second->bomb ? GAME_KEY_BOMB : 0);
+    return (INPUT_FRAME) { .single = single, .players = { p1, p2 } };
 }

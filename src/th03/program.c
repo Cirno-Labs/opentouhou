@@ -178,9 +178,11 @@ static void M_Selection(const bool story, const uint8_t versus_choice)
     Selection_Begin(
         &m_Program.selection, m_Program.opening.gaiji, session,
         &m_Program.clock,
-        story                                     ? SELECTION_STORY
-            : session->mode == SESSION_TWO_PLAYER ? SELECTION_TWO_PLAYER
-                                                  : SELECTION_VERSUS_CPU);
+        story //
+            ? SELECTION_STORY
+            : session->mode == SESSION_TWO_PLAYER //
+                ? SELECTION_TWO_PLAYER
+                : SELECTION_VERSUS_CPU);
     m_Program.scene = PROGRAM_SELECTION;
 }
 

@@ -803,9 +803,9 @@ static int16_t M_LasersAcross(
         m_B15M.circle_radius = Math16_Wrap(m_B15M.circle_radius + 8);
         M_Circle(
             assets, miko, x, y, m_B15M.circle_radius, 4,
-            m_B15M.status.frame < 100       ? 2
-                : m_B15M.status.frame < 110 ? 8
-                                            : 32,
+            m_B15M.status.frame < 100 //
+                ? 2
+                : m_B15M.status.frame < 110 ? 8 : 32,
             0, 255);
     } else if (m_B15M.status.frame == 120) {
         M_EraseCircle(assets, miko, x, y, m_B15M.circle_radius, 32);
@@ -1087,9 +1087,9 @@ static int16_t M_RandomRifts(
     } else if (m_B15M.status.frame >= 120 && m_B15M.status.frame < 200) {
         const int32_t i = M_Random(assets, miko) % 5;
         uint8_t angle = (uint8_t)(M_Random(assets, miko) % 21 + 54);
-        const uint8_t offset = (uint8_t)((M_Random(assets, miko) & 1)
-                                             ? m_B15M.status.frame - 120
-                                             : -(m_B15M.status.frame - 120));
+        const int32_t delta = m_B15M.status.frame - 120;
+        const uint8_t offset =
+            (uint8_t)((M_Random(assets, miko) & 1) ? delta : -delta);
         angle = (uint8_t)(angle * (offset / 2));
         M_Single(
             assets, miko, m_B15M.random_rifts.x[i], m_B15M.random_rifts.y[i],
@@ -1120,9 +1120,11 @@ static int16_t M_Phase3(
         m_B15M.phase3_pattern = M_Star(assets, miko);
         return id;
     }
-    m_B15M.phase3_pattern = id == 1 ? M_CurvedRings(assets, miko)
-        : id == 2                   ? M_SphereClusters(assets, miko)
-                                    : M_RandomRifts(assets, miko);
+    m_B15M.phase3_pattern = id == 1 //
+        ? M_CurvedRings(assets, miko)
+        : id == 2 //
+            ? M_SphereClusters(assets, miko)
+            : M_RandomRifts(assets, miko);
     return m_B15M.phase3_pattern;
 }
 

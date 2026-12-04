@@ -339,9 +339,9 @@ OPENING_EVENTS Opening_Update(
         case OPENING_BOX: {
             const int16_t x = m_Opening.box_left;
             const bool shrinking = m_Opening.box_target == M_BOX_RETURN;
-            const bool complete = shrinking          ? x < 280
-                : m_Opening.box_target == M_BOX_MAIN ? x >= 288
-                                                     : x >= 392;
+            const bool complete = shrinking //
+                ? x < 280
+                : m_Opening.box_target == M_BOX_MAIN ? x >= 288 : x >= 392;
             if (!complete) {
                 M_Column(shrinking ? x + 8 : x);
                 Draw_Pattern(&m_Opening.assets->window, 2, x, 256);
@@ -384,8 +384,9 @@ OPENING_EVENTS Opening_Update(
                 m_Opening.sampled = true;
                 if (menu.kind != m_Opening.drawn_kind) {
                     M_Box(
-                        menu.kind == MAIN_MENU_OPTIONS ? M_BOX_OPTIONS
-                                                       : M_BOX_RETURN);
+                        menu.kind == MAIN_MENU_OPTIONS //
+                            ? M_BOX_OPTIONS
+                            : M_BOX_RETURN);
                     break;
                 }
             }

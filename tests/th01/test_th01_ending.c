@@ -175,8 +175,9 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
             }
             CHECK_EQ_INT(
                 duration,
-                route == 1 ? (bad != 0 ? 3202 : 6174)
-                           : (bad != 0 ? 2910 : 5528));
+                route == 1 //
+                    ? (bad != 0 ? 3202 : 6174)
+                    : (bad != 0 ? 2910 : 5528));
             CHECK_EQ_INT(stage5_nuls, bad != 0 ? 0 : 2);
             CHECK(!Ending_Tick(&(INPUT_SAMPLE) {}, false));
             CHECK_EQ_INT(g_Video.pages[0][100 * 640 + 160], 1);

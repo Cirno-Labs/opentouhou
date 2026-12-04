@@ -813,17 +813,15 @@ static void M_Snakes(const B20J_ASSETS *const assets, const bool four)
             && m_B20J.status.frame > 240 - g_Session.settings.difficulty * 40
             && m_B20J.status.frame % 40 == 0) {
             uint8_t angle = M_Random(assets) % 12;
-            const int16_t x = m_B20J.status.frame % 120 == 0 ? 410
-                : m_B20J.status.frame % 120 == 40            ? 316
-                                                             : 312;
-            const int16_t y = m_B20J.status.frame % 120 == 0 ? 70
-                : m_B20J.status.frame % 120 == 40            ? 140
-                                                             : 188;
+            const int16_t x = m_B20J.status.frame % 120 == 0 //
+                ? 410
+                : m_B20J.status.frame % 120 == 40 ? 316 : 312;
+            const int16_t y = m_B20J.status.frame % 120 == 0 //
+                ? 70
+                : m_B20J.status.frame % 120 == 40 ? 140 : 188;
             for (int32_t i = 0; i < 10; i++) {
-                const int16_t speed = 40
-                    + (i % 4 == 1       ? 16
-                           : i % 4 == 3 ? 32
-                                        : 0);
+                const int32_t bonus = i % 4 == 1 ? 16 : i % 4 == 3 ? 32 : 0;
+                const int16_t speed = 40 + bonus;
                 M_Single(assets, x, y, 128 - angle, speed);
                 M_Single(assets, x, y, angle, speed);
                 angle += 12;
@@ -872,11 +870,10 @@ static void M_Rows(const B20J_ASSETS *const assets)
         M_Diamond(assets, m_B20J.row_left, m_B20J.row_top, 9);
     } else if (m_B20J.row_direction < 99) {
         M_Erase(assets, m_B20J.row_left, m_B20J.row_top);
-        m_B20J.row_left = Math16_Wrap(
-            m_B20J.row_left
-            + (m_B20J.row_direction == 0       ? 8
-                   : m_B20J.row_direction == 1 ? -8
-                                               : 0));
+        const int32_t step = m_B20J.row_direction == 0 //
+            ? 8
+            : m_B20J.row_direction == 1 ? -8 : 0;
+        m_B20J.row_left = Math16_Wrap(m_B20J.row_left + step);
         if (m_B20J.row_direction >= 2) {
             m_B20J.row_top = Math16_Wrap(m_B20J.row_top + 8);
             m_B20J.row_direction++;
@@ -1055,9 +1052,11 @@ static void M_Slash(const B20J_ASSETS *const assets, const int32_t pattern)
         m_B20J.direction_can_change = false;
         m_B20J.slash_left[pattern] = 410;
         m_B20J.slash_top[pattern] = 70;
-        m_B20J.pattern_state = pattern == 0 ? Boss_Rank(5, 3, 2, 1)
-            : pattern == 1                  ? Boss_Rank(32, 48, 64, 72)
-                                            : Boss_Rank(64, 80, 88, 96);
+        m_B20J.pattern_state = pattern == 0 //
+            ? Boss_Rank(5, 3, 2, 1)
+            : pattern == 1 //
+                ? Boss_Rank(32, 48, 64, 72)
+                : Boss_Rank(64, 80, 88, 96);
     }
     M_SlashAnimate(assets);
     if (m_B20J.status.frame < 100) {
@@ -1371,9 +1370,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     }
     m_B20J.status.frame = Math16_Wrap(m_B20J.status.frame + 1);
     m_B20J.hit.frame = Math16_Wrap(m_B20J.hit.frame + 1);
-    const int16_t direction = g_Player->left < 198 ? 1
-        : g_Player->left > 396                     ? 0
-                                                   : 2;
+    const int16_t direction = g_Player->left < 198 //
+        ? 1
+        : g_Player->left > 396 ? 0 : 2;
     M_Direction(assets, direction);
     if ((m_B20J.status.phase & 1) == 0) {
         if (m_B20J.status.frame == 50) {
@@ -1395,8 +1394,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             const int16_t count = m_B20J.status.phase == B20J_PHASE_PATTERNS_1
                 ? 3
                 : m_B20J.status.phase == B20J_PHASE_PATTERNS_2 ? 4
-                : m_B20J.status.phase == B20J_PHASE_PATTERNS_3 ? 3
-                                                               : 12;
+                : m_B20J.status.phase == B20J_PHASE_PATTERNS_3 //
+                ? 3
+                : 12;
             const int16_t retry =
                 m_B20J.status.phase >= B20J_PHASE_PATTERNS_3 ? 2 : count;
             m_B20J.pattern = M_Random(assets) % count;
@@ -1409,8 +1409,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     } else {
         const int16_t pattern = m_B20J.status.phase == B20J_PHASE_PATTERNS_2
             ? m_B20J.pattern + 3
-            : m_B20J.status.phase == B20J_PHASE_PATTERNS_3 ? m_B20J.pattern + 7
-                                                           : m_B20J.pattern;
+            : m_B20J.status.phase == B20J_PHASE_PATTERNS_3 //
+            ? m_B20J.pattern + 7
+            : m_B20J.pattern;
         M_Pattern(assets, pattern);
     }
     if (m_B20J.status.frame == 0) {
@@ -1426,12 +1427,14 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     } else if (!m_B20J.hit.invincible && m_B20J.pattern == 99) {
         const int16_t patterns = m_B20J.status.phase == B20J_PHASE_PATTERNS_1
             ? 7
-            : m_B20J.status.phase == B20J_PHASE_PATTERNS_2 ? 9
-                                                           : 6;
+            : m_B20J.status.phase == B20J_PHASE_PATTERNS_2 //
+            ? 9
+            : 6;
         const int16_t threshold = m_B20J.status.phase == B20J_PHASE_PATTERNS_1
             ? 16
-            : m_B20J.status.phase == B20J_PHASE_PATTERNS_2 ? 13
-                                                           : 10;
+            : m_B20J.status.phase == B20J_PHASE_PATTERNS_2 //
+            ? 13
+            : 10;
         if (m_B20J.patterns_done >= patterns || m_B20J.status.hp < threshold) {
             M_Next(assets, m_B20J.status.phase + 1);
         }

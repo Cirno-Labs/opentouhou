@@ -190,8 +190,9 @@ static bool M_OpeningEvents(
     if (events.action == OPENING_ACTION_START
         || events.action == OPENING_ACTION_CONTINUE) {
         Session_Begin(
-            events.action == OPENING_ACTION_START ? SESSION_START
-                                                  : SESSION_CONTINUE,
+            events.action == OPENING_ACTION_START //
+                ? SESSION_START
+                : SESSION_CONTINUE,
             &g_Settings, g_Opening->frame_rand);
         if (events.action == OPENING_ACTION_START) {
             Hook_Call(PROGRAM_EVENT_START, nullptr);
@@ -238,10 +239,10 @@ static bool M_Step(const INPUT_SAMPLE *const raw, const bool reference_edge)
     case MAIN_SCENE_ENDING:
         if (Ending_Tick(raw, reference_edge)) {
             const END_RESULT *const result = g_EndResult;
-            SCORE_ENTRY entry = { .stage = result->route == SESSION_END_MAKAI
-                                      ? SCORE_STAGE_MAKAI_CLEAR
-                                      : SCORE_STAGE_JIGOKU_CLEAR,
-                                  .route = "完" };
+            const int16_t stage = result->route == SESSION_END_MAKAI
+                ? SCORE_STAGE_MAKAI_CLEAR
+                : SCORE_STAGE_JIGOKU_CLEAR;
+            SCORE_ENTRY entry = { .stage = stage, .route = "完" };
             memcpy(&entry.score, &result->score, sizeof(entry.score));
             Score_Begin(&m_ScoreAssets, SCORE_ENDING, result->rank, &entry);
             m_Scene = MAIN_SCENE_ENDING_SCORE;
@@ -257,9 +258,9 @@ static bool M_Step(const INPUT_SAMPLE *const raw, const bool reference_edge)
                                   .stage = (int16_t)(g_Session.stage_id + 1) };
             strcpy(
                 entry.route,
-                g_Session.stage_id < 5                       ? "社"
-                    : g_Session.route == SESSION_ROUTE_MAKAI ? "魔"
-                                                             : "地");
+                g_Session.stage_id < 5 //
+                    ? "社"
+                    : g_Session.route == SESSION_ROUTE_MAKAI ? "魔" : "地");
             Score_Begin(
                 &m_ScoreAssets, SCORE_GAMEOVER, g_Session.settings.difficulty,
                 &entry);

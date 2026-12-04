@@ -193,10 +193,11 @@ TEST(caption_uses_played_pair_and_special_next_stage_messages)
                 &fixture.assets, &fixture.portraits, &fixture.session, played,
                 &fixture.clock);
             M_Advance(&fixture, 169);
-            const uint8_t message = winner == 0 && stage == 6 ? 9
-                : winner == 0 && stage == 7                   ? 10
-                : winner == 0                                 ? 2
-                                                              : 0;
+            const uint8_t message = winner == 0 && stage == 6 //
+                ? 9
+                : winner == 0 && stage == 7 //
+                    ? 10
+                    : winner == 0 ? 2 : 0;
             for (size_t row = 0; row < 11; row++) {
                 CHECK_EQ_INT(
                     g_Video->pages[0][(272 + row) * 640 + 80],

@@ -245,10 +245,11 @@ static void M_Draw(
     } else if (s->render_mode == 2) {
         Boss_Put(
             tick, extra,
-            s->render_frame >= 24       ? 256
-                : s->render_frame >= 16 ? 192
-                : s->render_frame >= 8  ? 128
-                                        : 64,
+            s->render_frame >= 24 //
+                ? 256
+                : s->render_frame >= 16 //
+                    ? 192
+                    : s->render_frame >= 8 ? 128 : 64,
             80, 64, 32, left + 32, top, -1, DRAW_REPLACE, 0xffff);
     }
 }

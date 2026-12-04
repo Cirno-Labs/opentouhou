@@ -118,8 +118,9 @@ static void M_PolygonInit(MUSIC_POLYGON *const polygon, const bool respawn)
 {
     polygon->x = MasterRng_Next(&m_Room.seed) % 640;
     polygon->y = respawn ? -1600 : MasterRng_Next(&m_Room.seed) % 6400;
-    polygon->velocity_x = respawn ? 8 - (MasterRng_Next(&m_Room.seed) & 15)
-                                  : 4 - (MasterRng_Next(&m_Room.seed) & 7);
+    polygon->velocity_x = respawn //
+        ? 8 - (MasterRng_Next(&m_Room.seed) & 15)
+        : 4 - (MasterRng_Next(&m_Room.seed) & 7);
     if (polygon->velocity_x == 0) {
         polygon->velocity_x = 1;
     }

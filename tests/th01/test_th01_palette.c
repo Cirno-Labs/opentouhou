@@ -45,8 +45,9 @@ static void M_CheckShown(const PALETTE *const colors)
 
 static int32_t M_Toned(const int32_t value, const int32_t tone)
 {
-    return tone <= 100 ? (value * tone + 99) / 100
-                       : (value * (200 - tone) + 15 * (tone - 100)) / 100;
+    return tone <= 100 //
+        ? (value * tone + 99) / 100
+        : (value * (200 - tone) + 15 * (tone - 100)) / 100;
 }
 
 TEST(initial_state_has_independent_saved_resource_and_displayed_colors)
@@ -269,10 +270,11 @@ TEST(saved_steps_preserve_direction_and_alias_contracts)
             const int32_t target = resource.colors[i][c];
             CHECK_EQ_INT(
                 state.saved.colors[i][c],
-                target > 8        ? 9
-                    : target > 7  ? 8
-                    : target == 7 ? 7
-                                  : 6);
+                target > 8 //
+                    ? 9
+                    : target > 7 //
+                        ? 8
+                        : target == 7 ? 7 : 6);
         }
     }
     const PALETTE saved = state.saved;

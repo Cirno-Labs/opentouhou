@@ -64,8 +64,9 @@ static void M_SetVelocityY(const uint32_t i, const int16_t value)
 
 static void M_Spawn(const PARTICLES_ORIGIN origin, const uint32_t i)
 {
-    uint8_t *const alive = i == PARTICLES_COUNT ? &m_Particles.velocity_base[0]
-                                                : &m_Particles.alive[i];
+    uint8_t *const alive = i == PARTICLES_COUNT //
+        ? &m_Particles.velocity_base[0]
+        : &m_Particles.alive[i];
     if (*alive != 0) {
         return;
     }

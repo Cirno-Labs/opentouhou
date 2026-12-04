@@ -464,9 +464,10 @@ TEST(story_loss_runs_winner_scores_and_game_over)
         CHECK(M_Tick(trace));
         CHECK_EQ_STR(
             trace,
-            resume != 0 ? "GameOver_Update StageIntro_Begin"
-                        : "GameOver_Update Selection_Init MusicRoom_Init "
-                          "Opening_Begin");
+            resume != 0 //
+                ? "GameOver_Update StageIntro_Begin"
+                : "GameOver_Update Selection_Init MusicRoom_Init "
+                  "Opening_Begin");
         CHECK_EQ_INT(
             M_View().program, resume != 0 ? PROGRAM_MAINL : PROGRAM_OPENING);
         M_End();
@@ -511,9 +512,9 @@ TEST(story_wins_prepare_the_next_background_or_play_each_dialogue)
         CHECK_EQ_INT(m_Session->stage, 7 + part);
         CHECK_EQ_INT(
             m_Session->paletted[1],
-            part < 0        ? 3
-                : part == 0 ? 15
-                            : 17);
+            part < 0 //
+                ? 3
+                : part == 0 ? 15 : 17);
         if (part == 1) {
             CHECK_EQ_STR(
                 trace,
@@ -533,8 +534,9 @@ TEST(story_wins_prepare_the_next_background_or_play_each_dialogue)
             CHECK(M_Tick(trace));
             CHECK_EQ_STR(
                 trace,
-                part < 0 ? "Winner_Update StageIntro_Begin"
-                         : "Winner_Update Cutscene_Begin Cutscene_Update");
+                part < 0 //
+                    ? "Winner_Update StageIntro_Begin"
+                    : "Winner_Update Cutscene_Begin Cutscene_Update");
             fake_Screens.winner.complete = false;
         }
         if (part >= 0) {

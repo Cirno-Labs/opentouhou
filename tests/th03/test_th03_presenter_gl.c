@@ -90,8 +90,9 @@ static GFX_COLOR M_Expected(const size_t x, const size_t y)
         return graphics;
     }
     if (x >= 632 && y >= 384) {
-        return g_Text->blink_frame >= 32 ? (GFX_COLOR) { 255, 0, 0, 255 }
-                                         : graphics;
+        return g_Text->blink_frame >= 32 //
+            ? (GFX_COLOR) { 255, 0, 0, 255 }
+            : graphics;
     }
     if (y < 16 || x < 16 || (x >= 304 && x < 336) || x >= 624) {
         return (GFX_COLOR) { 0, 0, 0, 255 };

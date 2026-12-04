@@ -558,11 +558,13 @@ static void M_Present(void)
         }
         return;
     }
-    const uint8_t target = m_Ending.staff == STAFF_INITIAL ? 4
-        : m_Ending.staff == STAFF_GALLERY                  ? 66
-        : m_Ending.staff == STAFF_ENTER
-        ? m_Segments[m_Ending.segment].enter_measure
-        : m_Segments[m_Ending.segment].leave_measure;
+    const uint8_t target = m_Ending.staff == STAFF_INITIAL //
+        ? 4
+        : m_Ending.staff == STAFF_GALLERY //
+            ? 66
+            : m_Ending.staff == STAFF_ENTER
+                ? m_Segments[m_Ending.segment].enter_measure
+                : m_Segments[m_Ending.segment].leave_measure;
     if (!M_Gate(target)) {
         return;
     }

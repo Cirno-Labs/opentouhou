@@ -254,13 +254,13 @@ static void M_Edit(const uint16_t keys)
             } else if (direction == 1) {
                 m_Scores.letter = (letter + 16) % 48;
             } else if (direction == 2) {
-                m_Scores.letter = letter % 16 == 0 ? letter + 14
-                    : letter == 30 || letter == 14 ? letter - 2
-                                                   : letter - 1;
+                m_Scores.letter = letter % 16 == 0 //
+                    ? letter + 14
+                    : letter == 30 || letter == 14 ? letter - 2 : letter - 1;
             } else {
-                m_Scores.letter = letter % 16 == 14 ? letter - 14
-                    : letter == 12 || letter == 28  ? letter + 2
-                                                    : letter + 1;
+                m_Scores.letter = letter % 16 == 14 //
+                    ? letter - 14
+                    : letter == 12 || letter == 28 ? letter + 2 : letter + 1;
             }
             redraw = true;
         }

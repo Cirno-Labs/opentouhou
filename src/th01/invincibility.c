@@ -84,10 +84,10 @@ void Invincibility_UpdateAndRender(
             state->frame[i] = (int16_t)(MasterRng_Next(&g_Rng) % 7 + 1);
         }
         if (state->top[i] >= 0 && state->top[i] < 632) {
+            const int32_t frame = state->frame[i];
             Invincibility_Put(
                 assets, state->left[i], state->top[i],
-                (int16_t)(state->frame[i] <= 4 ? state->frame[i] - 1
-                                               : 8 - state->frame[i]));
+                (int16_t)(frame <= 4 ? frame - 1 : 8 - frame));
         }
         state->frame[i]++;
     }

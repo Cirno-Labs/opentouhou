@@ -467,9 +467,9 @@ TEST(loss_runs_forty_eight_ticks_and_finishes_without_the_final_flash_or_shake)
         CHECK_EQ_INT(loss.palette_tone, i == 47 ? 100 : 100 + (i & 1) * 30);
         CHECK_EQ_INT(
             loss.foreground_shift,
-            i == 47                  ? 0
-                : ((48 - i) & 3) < 2 ? 6
-                                     : -6);
+            i == 47 //
+                ? 0
+                : ((48 - i) & 3) < 2 ? 6 : -6);
         shift = loss.foreground_shift;
     }
     CHECK(!Player_UpdateLoss(0, shift, 48).active);
