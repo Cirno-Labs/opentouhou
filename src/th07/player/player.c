@@ -738,7 +738,7 @@ static bool M_UpdateDying(void)
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (X87_Ftol(g_GameManager.player.lives) <= 0) {
         g_GameManager.mode.in_continue_menu = true;
-        Scene_Push(SCENE_PAUSE);
+        Scene_Push(SCENE_GAME_OVER);
         return false;
     }
     GameManager_AddLives(-1);

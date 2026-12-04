@@ -4,7 +4,7 @@
 
 // Runs a stage through th07/game_manager, keeping the game when it begins
 // again as the next stage and starting it again on a retry, with
-// th07/scenes/pause pushed over it.
+// th07/scenes/pause and th07/scenes/game_over pushed over it.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Begins gameplay again, as the next stage or as a retry.

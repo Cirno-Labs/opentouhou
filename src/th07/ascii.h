@@ -9,8 +9,8 @@
 
 // Runs the ASCII text queue, score popups, boss markers, the cherry summary
 // and the demo icon, and holds the setting of the menu backgrounds of
-// th07/scenes/pause. Records atlas glyphs and popups into the supplied
-// frame.
+// th07/scenes/pause and th07/scenes/game_over. Records atlas glyphs and
+// popups into the supplied frame.
 
 #define ASCII_STRING_COUNT 0x100
 #define ASCII_POPUP_COUNT 0x2d3
