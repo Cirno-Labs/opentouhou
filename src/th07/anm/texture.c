@@ -443,11 +443,15 @@ RESULT Anm_DoPendingCopy(void)
         "Invalid screen copy rectangle");
     IMAGE pixels;
     MUST(Gfx_ReadScreenRect(copy.source, &g_HeapAllocator, &pixels));
-    if (copy.source.width != copy.dest.width
-        || copy.source.height != copy.dest.height) {
+    const IMAGE_DEPTH depth = Anm_GetTextureDepth(copy.slot);
+    if (copy.dest.width <= pixels.width && copy.dest.height <= pixels.height) {
+        Image_DownsampleTriangleDithered(
+            &pixels, copy.dest.width, copy.dest.height, IMAGE_DEPTH_RGB8,
+            depth);
+    } else {
         Image_Resize(&pixels, copy.dest.width, copy.dest.height);
+        Image_QuantizeDithered(&pixels, depth);
     }
-    Image_QuantizeDithered(&pixels, Anm_GetTextureDepth(copy.slot));
     const RESULT result = Anm_UpdateTexture(copy.slot, copy.dest, &pixels);
     Image_Free(&pixels);
     return result;

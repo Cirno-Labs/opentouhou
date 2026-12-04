@@ -50,7 +50,8 @@ RESULT Anm_CopyTextureRect(
 bool Anm_SetPendingCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
 
 // Makes the copy that Anm_SetPendingCopy requested, if any: reads the
-// screen, scales it to dest with Image_Resize and updates the texture.
+// screen, shrinks it to dest with a dithered triangle filter, or enlarges it
+// with Image_Resize, and updates the texture.
 RESULT Anm_DoPendingCopy(void);
 
 RESULT Anm_LoadSurface(int32_t surface, const char *path);
