@@ -16,6 +16,7 @@
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/scores.h"
+#include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
 #include "th02/settings.h"
@@ -48,6 +49,8 @@ static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
         return &g_SceneMusicRoom;
     case SCENE_OPTIONS:
         return &g_SceneOptions;
+    case SCENE_SELECT:
+        return &g_SceneSelect;
     default:
         return &g_SceneTitle;
     }
@@ -200,10 +203,10 @@ static void M_Init(FIXTURE *const f)
     M_Switch(SCENE_TITLE, SCENE_NONE);
 }
 
-// Gives the shot select its images, so a start runs through it.
+// Gives the select its images.
 static void M_Shots(FIXTURE *const f)
 {
-    SHOT_SELECT_ASSETS *const shots = &g_Program.assets.title.shots;
+    SELECT_ASSETS *const shots = &g_Program.assets.select;
     shots->background.view = (PICTURE_VIEW) { f->pixels[0], 16, 2 };
     for (size_t i = 0; i < 3; i++) {
         shots->portraits[i] = shots->background.view;
@@ -668,7 +671,9 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Edge(GAME_KEY_DOWN);
     CHECK_EQ_INT(M_Sample().menu.selection, 1);
     M_Edge(0);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
+    CHECK(!M_Sample().in_menu);
+    CHECK_EQ_INT(Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_ITEM);
     Arena_Free(&f.arena);
 }
 

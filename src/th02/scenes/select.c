@@ -1,10 +1,19 @@
-#include "th02/screens/shot_select.h"
+#include "th02/scenes/select.h"
 
+#include "th02/assets/saves.h"
+#include "th02/audio.h"
+#include "th02/display/draw.h"
 #include "th02/display/palette.h"
+#include "th02/display/text.h"
 #include "th02/display/video.h"
+#include "th02/input.h"
+#include "th02/program.h"
 #include "th02/session.h"
+#include "th02/settings.h"
+#include "th02/wait.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 
 #include <string.h>
 
@@ -20,9 +29,23 @@ typedef enum {
     SHOT_SELECT_DONE,
 } SHOT_SELECT_PHASE;
 
+typedef enum {
+    SHOT_SELECT_INPUT,
+    SHOT_SELECT_FRAME,
+    SHOT_SELECT_FADE_OUT,
+    SHOT_SELECT_COMPLETE,
+} SHOT_SELECT_WAIT;
+
+// Names what the scene waits for between steps.
+typedef enum {
+    M_FADE_IN,
+    M_CHOOSE,
+    M_FADE_OUT,
+} M_STAGE;
+
 typedef struct {
     SESSION *session;
-    const SHOT_SELECT_ASSETS *assets;
+    const SELECT_ASSETS *assets;
     PALETTE_FADE fade;
     uint16_t keys;
     uint16_t input_locked;
@@ -30,6 +53,8 @@ typedef struct {
     int8_t selection;
     SHOT_SELECT_PHASE phase;
     bool right_animation;
+    M_STAGE stage;
+    WAIT wait;
 } SHOT_SELECT;
 
 static const int16_t m_Left[3] = { 16, 224, 432 };
@@ -57,7 +82,7 @@ static void M_Panel(
 }
 
 static void M_Header(
-    const SESSION *const session, const SHOT_SELECT_ASSETS *const assets)
+    const SESSION *const session, const SELECT_ASSETS *const assets)
 {
     M_Panel(128, 16, 512, 48, 12);
     M_Text(&assets->choose, 144, 24, 12);
@@ -69,7 +94,7 @@ static void M_Header(
 }
 
 static void M_PictureRender(
-    const SHOT_SELECT_ASSETS *const assets, const uint8_t selection,
+    const SELECT_ASSETS *const assets, const uint8_t selection,
     const int16_t left, const int16_t top)
 {
     ASSERT(selection < 3);
@@ -106,7 +131,7 @@ static void M_BackgroundRender(const uint8_t selection, const bool highlight)
 }
 
 static void M_DescriptionRender(
-    const SHOT_SELECT_ASSETS *const assets, const uint8_t selection,
+    const SELECT_ASSETS *const assets, const uint8_t selection,
     const uint8_t color)
 {
     ASSERT(color < 16);
@@ -122,7 +147,7 @@ static void M_DescriptionRender(
 }
 
 static void M_BeginRender(
-    SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
+    SESSION *const session, const SELECT_ASSETS *const assets,
     const bool cleared[3])
 {
     ASSERT(g_DrawGrcg->mode == 0);
@@ -155,48 +180,40 @@ static void M_BeginRender(
 
 static void M_Description(const uint8_t color)
 {
-    if (m_Select.assets != nullptr) {
-        ASSERT(!m_Select.fade.active);
-        M_DescriptionRender(m_Select.assets, m_Select.selection, color);
-    }
+    ASSERT(!m_Select.fade.active);
+    M_DescriptionRender(m_Select.assets, m_Select.selection, color);
 }
 
 static void M_Background(const bool highlight)
 {
-    if (m_Select.assets != nullptr) {
-        ASSERT(!m_Select.fade.active);
-        M_BackgroundRender(m_Select.selection, highlight);
-    }
+    ASSERT(!m_Select.fade.active);
+    M_BackgroundRender(m_Select.selection, highlight);
 }
 
 static void M_Picture(const bool offset)
 {
-    if (m_Select.assets != nullptr) {
-        ASSERT(!m_Select.fade.active);
-        M_PictureRender(
-            m_Select.assets, m_Select.selection,
-            m_Left[m_Select.selection] + (offset ? 8 : 0),
-            m_Top[m_Select.selection] + (offset ? 8 : 0));
-    }
+    ASSERT(!m_Select.fade.active);
+    M_PictureRender(
+        m_Select.assets, m_Select.selection,
+        m_Left[m_Select.selection] + (offset ? 8 : 0),
+        m_Top[m_Select.selection] + (offset ? 8 : 0));
 }
 
 static void M_Darken(const bool offset)
 {
-    if (m_Select.assets != nullptr) {
-        ASSERT(!m_Select.fade.active);
-        M_DarkenRender(
-            m_Left[m_Select.selection] + (offset ? 8 : 0),
-            m_Top[m_Select.selection] + (offset ? 8 : 0));
-    }
+    ASSERT(!m_Select.fade.active);
+    M_DarkenRender(
+        m_Left[m_Select.selection] + (offset ? 8 : 0),
+        m_Top[m_Select.selection] + (offset ? 8 : 0));
 }
 
-static SHOT_SELECT_EVENTS M_Frame(const SHOT_SELECT_PHASE next)
+static SHOT_SELECT_WAIT M_Frame(const SHOT_SELECT_PHASE next)
 {
     m_Select.phase = next;
-    return (SHOT_SELECT_EVENTS) { SHOT_SELECT_FRAME, 0 };
+    return SHOT_SELECT_FRAME;
 }
 
-static SHOT_SELECT_EVENTS M_Start(const bool right)
+static SHOT_SELECT_WAIT M_Start(const bool right)
 {
     m_Select.right_animation = right;
     if (right) {
@@ -207,33 +224,18 @@ static SHOT_SELECT_EVENTS M_Start(const bool right)
     return M_Frame(SHOT_SELECT_OLD_FIRST);
 }
 
-static SHOT_SELECT_EVENTS M_Finish(void)
+static SHOT_SELECT_WAIT M_Finish(void)
 {
     if ((m_Select.keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
         m_Select.session->shot_type = (uint8_t)m_Select.selection;
         m_Select.phase = SHOT_SELECT_DONE;
-        return (SHOT_SELECT_EVENTS) { SHOT_SELECT_FADE_OUT, 7 };
+        return SHOT_SELECT_FADE_OUT;
     }
     return M_Frame(SHOT_SELECT_TAIL);
 }
 
-void ShotSelect_Init(void)
-{
-    memset(&m_Select, 0, sizeof(m_Select));
-}
-
-void ShotSelect_Begin(
-    SESSION *const session, const SHOT_SELECT_ASSETS *const assets,
-    const bool cleared[3])
-{
-    ShotSelect_Init();
-    m_Select.session = session;
-    m_Select.assets = assets;
-    M_BeginRender(session, assets, cleared);
-    Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_IN, 2);
-}
-
-void ShotSelect_BeginInput(void)
+// Starts input on the middle choice after the black-in fade.
+static void M_BeginInput(void)
 {
     m_Select.keys = m_Select.input_locked = m_Select.input_delay = 0;
     m_Select.selection = 1;
@@ -241,7 +243,8 @@ void ShotSelect_BeginInput(void)
     m_Select.right_animation = false;
 }
 
-SHOT_SELECT_EVENTS ShotSelect_Update(const uint16_t keys)
+// Runs one loop for keys.
+static SHOT_SELECT_WAIT M_Choose(const uint16_t keys)
 {
     ASSERT(m_Select.selection >= 0 && m_Select.selection < 3);
     switch (m_Select.phase) {
@@ -302,23 +305,88 @@ SHOT_SELECT_EVENTS ShotSelect_Update(const uint16_t keys)
             m_Select.input_delay = 0;
         }
         m_Select.phase = SHOT_SELECT_READ;
-        return (SHOT_SELECT_EVENTS) { SHOT_SELECT_INPUT, 0 };
+        return SHOT_SELECT_INPUT;
     case SHOT_SELECT_DONE:
-        return (SHOT_SELECT_EVENTS) { SHOT_SELECT_COMPLETE, 0 };
+        return SHOT_SELECT_COMPLETE;
     }
     ASSERT(false);
-    return (SHOT_SELECT_EVENTS) { SHOT_SELECT_COMPLETE, 0 };
+    return SHOT_SELECT_COMPLETE;
 }
 
-void ShotSelect_BeginFadeOut(void)
+static void M_StartGame(void)
 {
-    Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_OUT, 1);
+    SESSION *const session = &g_Program.run.session;
+    Audio_FadeSong(15);
+    Hook_Call(PROGRAM_EVENT_START, session);
+    Scene_Request(
+        session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
 
-bool ShotSelect_FadeVSync(void)
+static void M_Step(const uint16_t keys)
 {
-    return Palette_FadeVSync(&m_Select.fade);
+    if (m_Select.stage != M_CHOOSE) {
+        if (!Palette_FadeVSync(&m_Select.fade)) {
+            Wait_Edge(&m_Select.wait);
+            return;
+        }
+        if (m_Select.stage == M_FADE_IN) {
+            M_BeginInput();
+            m_Select.stage = M_CHOOSE;
+        }
+    }
+    while (true) {
+        const SHOT_SELECT_WAIT wait = M_Choose(keys);
+        if (wait == SHOT_SELECT_FRAME) {
+            Wait_Delay(&m_Select.wait, 1);
+            return;
+        }
+        if (wait == SHOT_SELECT_FADE_OUT) {
+            Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_OUT, 1);
+            m_Select.stage = M_FADE_OUT;
+            Wait_Edge(&m_Select.wait);
+            return;
+        }
+        if (wait == SHOT_SELECT_COMPLETE) {
+            M_StartGame();
+            return;
+        }
+    }
 }
+
+// Draws the selection with the mode's clear flags and starts the
+// black-in fade.
+static RESULT M_Begin(SCENE)
+{
+    SESSION *const session = &g_Program.run.session;
+    Session_FinishStart(session, &g_Settings);
+    g_Program.run.save_settings = true;
+    Text_ConsoleClear(&g_Program.display.console);
+    HIGH_SCORE_CLEARS clears;
+    memset(&clears, 0, sizeof(clears));
+    Saves_GetClears(&g_Program.run.scores, &clears);
+    memset(&m_Select, 0, sizeof(m_Select));
+    m_Select.session = session;
+    m_Select.assets = &g_Program.assets.select;
+    M_BeginRender(
+        session, m_Select.assets,
+        session->stage == STAGE_EXTRA ? clears.extra : clears.game);
+    Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_IN, 2);
+    Wait_Edge(&m_Select.wait);
+    return OK;
+}
+
+static void M_Update(void)
+{
+    if (Wait_Ready(&m_Select.wait, nullptr, 0)) {
+        Wait_Cancel(&m_Select.wait);
+        M_Step(Input_Sense(g_Input));
+    }
+}
+
+const SCENE_STRATEGY g_SceneSelect = {
+    .begin = M_Begin,
+    .update = M_Update,
+};
 
 static const char *const m_ShotSelectImages[] = {
     "ts1.pi",
@@ -343,9 +411,9 @@ static const char *const m_Shots[] = {
     "  ☆☆ＣＬＥＡＲＥＤ☆☆  ",
 };
 
-RESULT ShotSelect_Load(
+RESULT Select_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
-    const ALLOCATOR *const allocator, SHOT_SELECT_ASSETS *const assets)
+    const ALLOCATOR *const allocator, SELECT_ASSETS *const assets)
 {
     MUST(Pictures_LoadPicture(
         files, "tselect.pi", allocator, &assets->background));

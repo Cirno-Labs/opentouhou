@@ -29,9 +29,7 @@ void Title_BeginProgram(void)
     Fake_Called("Title_BeginProgram");
 }
 
-RESULT Title_Load(
-    VFS *files, TEXT_FONT *font, const ALLOCATOR *allocator,
-    TITLE_ASSETS *assets)
+RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets)
 {
     Fake_Called("Title_Load");
     return Fake_GetReturn("Title_Load", 0) != 0

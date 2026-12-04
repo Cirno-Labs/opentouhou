@@ -1,14 +1,13 @@
 #pragma once
 
-// OP: the launcher logo, the title, the main menu with its options, the
-// shot select, and the start of a game or a demo.
+// OP: the launcher logo, the title, the main menu, and the start of a
+// demo.
 
 #include "th02/assets/fonts.h"
 #include "th02/assets/pictures.h"
 #include "th02/menu.h"
 #include "th02/scene.h"
 #include "th02/screens/scores.h"
-#include "th02/screens/shot_select.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
@@ -22,7 +21,6 @@ typedef struct {
     PICTURE background;
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
     SCORES_VIEW_ASSETS scores;
-    SHOT_SELECT_ASSETS shots;
 } TITLE_ASSETS;
 
 // Names a main menu item that hands over to the program.
@@ -67,9 +65,7 @@ void Title_BeginProgram(void);
 
 // Loads the title into an allocator group that outlives every scene;
 // failure leaves cleanup to the group.
-RESULT Title_Load(
-    VFS *files, TEXT_FONT *font, const ALLOCATOR *allocator,
-    TITLE_ASSETS *assets);
+RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets);
 
 // Runs OP: begin(SCENE_NONE) shows the launcher logo, a later begin
 // reenters without it, after a demo through the score view.
