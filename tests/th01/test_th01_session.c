@@ -26,7 +26,7 @@ TEST(start_clears_all_run_history_and_restores_credit)
     CHECK_EQ_INT(g_Session.ending, SESSION_END_NONE);
     CHECK_EQ_INT(g_Session.continues_total, 0);
     for (int32_t i = 0; i < SESSION_HISTORY_COUNT; i++) {
-        CHECK_EQ_INT(g_Session.continues_per_scene[i], 0);
+        CHECK_EQ_INT(g_Session.continues_per_group[i], 0);
         CHECK_EQ_INT(g_Session.bonus_per_stage[i], 0);
     }
     CHECK_EQ_INT(g_Session.settings.difficulty, DIFFICULTY_HARD);
@@ -44,8 +44,8 @@ TEST(continue_preserves_run_history_with_fresh_credit)
     g_Session.point_value = 6000;
     g_Session.pellet_speed = 19;
     memcpy(
-        g_Session.continues_per_scene, (uint16_t[]) { 1, 2, 3, 4 },
-        sizeof(g_Session.continues_per_scene));
+        g_Session.continues_per_group, (uint16_t[]) { 1, 2, 3, 4 },
+        sizeof(g_Session.continues_per_group));
     memcpy(
         g_Session.bonus_per_stage, (int32_t[]) { -1, 1000, 30000, 500000 },
         sizeof(g_Session.bonus_per_stage));
@@ -70,7 +70,7 @@ TEST(continue_preserves_run_history_with_fresh_credit)
     CHECK_EQ_INT(g_Session.bombs, 1);
     const int32_t bonus[] = { -1, 1000, 30000, 500000 };
     for (int32_t i = 0; i < SESSION_HISTORY_COUNT; i++) {
-        CHECK_EQ_INT(g_Session.continues_per_scene[i], i + 1);
+        CHECK_EQ_INT(g_Session.continues_per_group[i], i + 1);
         CHECK_EQ_INT(g_Session.bonus_per_stage[i], bonus[i]);
     }
 }
@@ -89,7 +89,7 @@ TEST(fresh_continue_and_all_route_scene_selections)
         for (int16_t stage = 0; stage < 20; stage++) {
             g_Session.stage_id = stage;
             const int32_t expected = stage < 5 ? 0 : stage / 5 * 2 - 1 + route;
-            CHECK_EQ_INT(Session_Scene(), expected);
+            CHECK_EQ_INT(Session_GetStageGroup(), expected);
         }
     }
 }

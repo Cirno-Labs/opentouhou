@@ -13,6 +13,6 @@ const void *Th01TestAssets_Kikuri(
     out->tears = (BOS) { 16, 16, 3, pixels, coverage };
     out->ripples = (PTN) { .count = 1, .pixels = pixels };
     out->background = image;
-    out->next_scene = assets->scenes[6];
+    out->next_group = assets->groups[6];
     return out;
 }

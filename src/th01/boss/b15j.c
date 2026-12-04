@@ -2,10 +2,10 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
-#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
+#include "th01/stage_group.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/master_rng.h"
@@ -20,7 +20,7 @@ typedef struct {
     PTN ripples;
     PI_IMAGE background;
     PALETTE palette;
-    SCENE_DATA next_scene;
+    STAGE_GROUP next_group;
 } B15J_ASSETS;
 
 typedef enum {
@@ -86,8 +86,8 @@ static RESULT M_ValidateAssets(const B15J_ASSETS *const a)
             || a->background.pixels == nullptr || !a->background.has_palette,
         "Invalid Kikuri background or ripples");
     FAIL_IF(
-        a->next_scene.id != 6 || a->next_scene.layouts.stages == nullptr,
-        "Missing Kikuri next scene");
+        a->next_group.id != 6 || a->next_group.layouts.stages == nullptr,
+        "Missing Kikuri next group");
     return OK;
 }
 
@@ -101,7 +101,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(vfs, "TAMASII2.BOS", a, &loaded.tears));
     MUST(M_LoadRipples(vfs, a, &loaded.ripples));
     MUST(Boss_LoadBackground(vfs, "BOSS4.GRP", a, &loaded.background));
-    MUST(Scene_Load(vfs, 6, a, &loaded.next_scene));
+    MUST(StageGroup_Load(vfs, 6, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
     Palette_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
@@ -649,7 +649,7 @@ static bool M_Death(const B15J_ASSETS *const assets, const PTN *const miko)
             &m_B15J.defeat, &m_B15J.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
-    Scene_Activate(&assets->next_scene);
+    StageGroup_Activate(&assets->next_group);
     m_B15J.defeating = false;
     m_B15J.finished = true;
     return true;

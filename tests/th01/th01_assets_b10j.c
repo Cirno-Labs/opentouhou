@@ -13,6 +13,6 @@ const void *Th01TestAssets_Mima(
     out->animation = (BOS) { 128, 64, 5, pixels, coverage };
     out->background = image;
     out->missiles = assets->stage;
-    out->next_scene = assets->scenes[4];
+    out->next_group = assets->groups[4];
     return out;
 }

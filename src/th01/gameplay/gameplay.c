@@ -81,8 +81,8 @@ BOSS_CONTEXT Gameplay_BossContext(
     *route = (ROUTE_SELECT_ASSETS) {
         .font = &a->route_font,
         .stage = Gameplay_StageSprites(),
-        .makai = &a->scenes[1],
-        .jigoku = &a->scenes[2],
+        .makai = &a->groups[1],
+        .jigoku = &a->groups[2],
     };
     return (BOSS_CONTEXT) {
         .miko = &a->miko,
@@ -163,7 +163,7 @@ void Gameplay_Reset(void)
     Particles_Reset();
     Bomb_Init();
     Miss_Init();
-    Scene_Init();
+    StageGroup_Init();
     Bonus_Init();
     Hud_Reset();
     HudHp_Reset();
@@ -187,7 +187,7 @@ void Gameplay_Reset(void)
     Rng_Seed(g_Session.frame_rand);
     g_Stage.flip_cycle = (uint8_t)(MasterRng_Next(&g_Rng) % 60);
     g_Gameplay.boss_stage = g_Session.stage_id % 5 == 4;
-    Scene_Activate(&g_GameplayAssets->scenes[Session_Scene()]);
+    StageGroup_Activate(&g_GameplayAssets->groups[Session_GetStageGroup()]);
     Video_SelectDrawingPage(0);
     Video_SelectVisiblePage(0);
     Video_SetScroll(0);

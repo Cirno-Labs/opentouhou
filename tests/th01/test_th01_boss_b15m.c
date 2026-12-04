@@ -11,11 +11,11 @@
 #include "th01/player.c"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.c"
 #include "th01/session.h"
 #include "th01/shootout_lasers.c"
 #include "th01/shots.h"
 #include "th01/sound.h"
+#include "th01/stage_group.c"
 #include "th01/vsync_irq.c"
 
 #include "core/base/arena.h"
@@ -85,8 +85,8 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(
-        Result_Ignore(Scene_LoadReader(&reader, 5, a, &f->assets.next_scene)));
+    CHECK(Result_Ignore(
+        StageGroup_LoadReader(&reader, 5, a, &f->assets.next_group)));
     Reader_Close(&reader);
     g_Session.frame_rand = 0x12345678;
 }
@@ -171,7 +171,7 @@ TEST(asset_validation_requires_all_live_banks_and_next_scene)
     bad.spheres.count = 5;
     CHECK(!Result_Ignore(M_ValidateAssets(&bad)));
     bad = f.assets;
-    bad.next_scene.id = 6;
+    bad.next_group.id = 6;
     CHECK(!Result_Ignore(M_ValidateAssets(&bad)));
     Arena_Free(&arena);
 }
@@ -421,8 +421,8 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
         CHECK_EQ_INT(g_Stage.score, 98000);
         CHECK(g_Stage.cleared);
         CHECK(m_Player.is_hit);
-        CHECK(m_Scene.active == &f.assets.next_scene);
-        CHECK_EQ_INT(m_Scene.active->id, 5);
+        CHECK(m_Group.active == &f.assets.next_group);
+        CHECK_EQ_INT(m_Group.active->id, 5);
         CHECK_EQ_INT(arena.used, used);
         const B15M done = m_B15M;
         CHECK(M_BossUpdate(&f.assets, &f.miko, tick));
@@ -479,7 +479,7 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
     CHECK_EQ_INT(m_B15M.status.hp, 0);
     CHECK(m_Player.is_hit);
     CHECK(!g_Stage.cleared);
-    CHECK(m_Scene.active == nullptr);
+    CHECK(m_Group.active == nullptr);
     CHECK_EQ_INT(g_Stage.score, 7000);
     CHECK_EQ_INT(g_Rng, rng);
     CHECK_EQ_INT(m_Missiles.slots[0].flag, MISSILE_FREE);
@@ -495,7 +495,7 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
     M_Run(&f, &tick);
     CHECK(m_B15M.finished);
     CHECK(g_Stage.cleared);
-    CHECK(m_Scene.active == &f.assets.next_scene);
+    CHECK(m_Group.active == &f.assets.next_group);
     CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
     CHECK_EQ_INT(g_Rng, rng);
     CHECK_EQ_INT(arena.used, used);

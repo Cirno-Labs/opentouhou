@@ -63,8 +63,8 @@
 // session before native gameplay begins. stage is the stage id from 0 (4
 // is SinGyoku's), route 0 for Makai and 1 for Jigoku, difficulty 0 for
 // Easy to 3 for Lunatic, continues the run's total, scene_continues those
-// of the start stage's scene, which the ending reads. boss_hp replaces the
-// HP that each boss's setup sets, right after the setup sets it; Sariel's
+// of the start stage's stage group, which the ending reads. boss_hp replaces
+// the HP that each boss's setup sets, right after the setup sets it; Sariel's
 // second form and Kikuri's timeout keep their own. stage_time replaces the
 // time that each stage's timer starts with, right after the stage sets it.
 #define TH01_START_FIELDS(X)                                                   \

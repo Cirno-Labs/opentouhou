@@ -79,10 +79,10 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     g_Session.exit_rand = 1234;
     g_Session.ending = SESSION_END_JIGOKU;
     g_Session.continues_total = -100;
-    g_Session.continues_per_scene[0] = 65535;
-    g_Session.continues_per_scene[1] = 32768;
-    g_Session.continues_per_scene[2] = 7;
-    g_Session.continues_per_scene[3] = 9;
+    g_Session.continues_per_group[0] = 65535;
+    g_Session.continues_per_group[1] = 32768;
+    g_Session.continues_per_group[2] = 7;
+    g_Session.continues_per_group[3] = 9;
     g_Session.stage_id = 19;
     g_Session.high_score = 888;
     g_Session.table_high_score = 999;
@@ -99,7 +99,7 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     CHECK_EQ_INT(g_Session.score, 0);
     CHECK_EQ_INT(g_Session.highest_score, 0);
     CHECK_EQ_INT(g_Session.continues_total, 0);
-    CHECK_EQ_INT(g_Session.continues_per_scene[1], 0);
+    CHECK_EQ_INT(g_Session.continues_per_group[1], 0);
     CHECK_EQ_INT(g_Session.ending, SESSION_END_JIGOKU);
     CHECK_EQ_INT(g_Session.stage_id, 19);
     Ending_Clear();
@@ -154,7 +154,7 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
             FIXTURE f;
             M_Init(&f);
             g_Session.ending = (SESSION_END)route;
-            g_Session.continues_per_scene[2] = (uint16_t)bad;
+            g_Session.continues_per_group[2] = (uint16_t)bad;
             g_Session.continues_total = 100;
             Ending_Begin();
             int32_t duration = 0;

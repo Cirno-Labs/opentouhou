@@ -8,11 +8,11 @@
 #include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/sound.h"
 #include "th01/sprite.h"
+#include "th01/stage_group.h"
 #include "th01/stage_objects.h"
 #include "th01/text.h"
 #include "th01/timer.h"
@@ -85,7 +85,7 @@ static void M_StageBackground(void)
     const PI_IMAGE *const background =
         boss != nullptr && boss->background != nullptr
         ? boss->background(Gameplay_BossAssets())
-        : &a->backgrounds[Session_Scene()];
+        : &a->backgrounds[Session_GetStageGroup()];
     Video_SelectDrawingPage(0);
     if (g_Stage.first_stage) {
         memcpy(g_Video.pages[0], background->pixels, VIDEO_PAGE_SIZE);
@@ -96,7 +96,7 @@ static void M_StageBackground(void)
         Gameplay_CopyPage(1, 0);
         Sprite_PtnPut(&a->miko, 0, -1, g_Player->left, PLAYER_TOP);
     }
-    Scene_BeginStage(
+    StageGroup_BeginStage(
         g_Session.stage_id, g_Stage.first_stage, Gameplay_StageSprites());
     m_StagePhase = GP_STAGE_OBJECT_ENTRANCE;
 }

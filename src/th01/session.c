@@ -26,7 +26,7 @@ void Session_Begin(
     g_Session.point_value = 0;
 }
 
-uint8_t Session_Scene(void)
+uint8_t Session_GetStageGroup(void)
 {
     return g_Session.stage_id < 5
         ? 0
@@ -45,8 +45,8 @@ void Session_CountContinue(void)
 {
     g_Session.continues_total =
         (int32_t)((uint32_t)g_Session.continues_total + 1);
-    const int16_t scene = g_Session.stage_id / 5;
-    g_Session.continues_per_scene[scene]++;
+    const int16_t group = g_Session.stage_id / 5;
+    g_Session.continues_per_group[group]++;
 }
 
 void Session_Continue(const int16_t pellet_speed, const int16_t lives)
@@ -62,8 +62,8 @@ void Session_ClearHistory(void)
     g_Session.highest_score = 0;
     g_Session.continues_total = 0;
     memset(
-        g_Session.continues_per_scene, 0,
-        sizeof(g_Session.continues_per_scene));
+        g_Session.continues_per_group, 0,
+        sizeof(g_Session.continues_per_group));
 }
 
 void Session_ClearProgress(void)

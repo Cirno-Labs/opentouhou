@@ -12,11 +12,11 @@
 #include "th01/player.c"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.c"
 #include "th01/session.h"
 #include "th01/shootout_lasers.c"
 #include "th01/shots.h"
 #include "th01/sound.h"
+#include "th01/stage_group.c"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -68,8 +68,8 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(
-        Result_Ignore(Scene_LoadReader(&reader, 3, a, &f->assets.next_scene)));
+    CHECK(Result_Ignore(
+        StageGroup_LoadReader(&reader, 3, a, &f->assets.next_group)));
     Reader_Close(&reader);
     for (int32_t color = 0; color < 16; color++) {
         for (int32_t component = 0; component < 3; component++) {
@@ -188,7 +188,7 @@ TEST(asset_validation_rejects_missing_live_storage)
     a.eyes.count = 6;
     CHECK(!Result_Ignore(M_ValidateAssets(&a)));
     a = f.assets;
-    a.next_scene.id = 2;
+    a.next_group.id = 2;
     CHECK(!Result_Ignore(M_ValidateAssets(&a)));
     a = f.assets;
     a.missiles.count = 4;
@@ -283,7 +283,7 @@ TEST(full_rank_fights_run_patterns_and_both_star_cycles)
         CHECK_EQ_INT(arena.used, used);
         CHECK(g_Rng != 0xb10a0000);
         CHECK(!m_B10M.finished);
-        CHECK(m_Scene.active == nullptr);
+        CHECK(m_Group.active == nullptr);
         Arena_Free(&arena);
     }
 }
@@ -357,7 +357,7 @@ TEST(defeat_suspends_prefix_and_activates_the_real_scene)
         CHECK(!M_BossUpdate(&f.assets, &f.miko));
         CHECK(m_B10M.defeating);
         CHECK(!g_Stage.cleared);
-        CHECK(m_Scene.active == nullptr);
+        CHECK(m_Group.active == nullptr);
         CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
         CHECK_EQ_INT(
             m_Missiles.slots[0].flag,
@@ -376,8 +376,8 @@ TEST(defeat_suspends_prefix_and_activates_the_real_scene)
         CHECK(m_B10M.finished);
         CHECK(g_Stage.cleared);
         CHECK(m_Player.is_hit);
-        CHECK(m_Scene.active == &f.assets.next_scene);
-        CHECK_EQ_INT(m_Scene.active->id, 3);
+        CHECK(m_Group.active == &f.assets.next_group);
+        CHECK_EQ_INT(m_Group.active->id, 3);
         CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
         CHECK_EQ_INT(arena.used, used);
         const B10M finished = m_B10M;

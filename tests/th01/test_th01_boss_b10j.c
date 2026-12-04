@@ -10,11 +10,11 @@
 #include "th01/player.c"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.c"
 #include "th01/session.h"
 #include "th01/shootout_lasers.c"
 #include "th01/shots.h"
 #include "th01/sound.h"
+#include "th01/stage_group.c"
 #include "th01/vsync_irq.c"
 
 #include "core/base/arena.h"
@@ -81,8 +81,8 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(
-        Result_Ignore(Scene_LoadReader(&reader, 4, a, &f->assets.next_scene)));
+    CHECK(Result_Ignore(
+        StageGroup_LoadReader(&reader, 4, a, &f->assets.next_group)));
     Reader_Close(&reader);
     for (int32_t color = 0; color < 16; color++) {
         for (int32_t component = 0; component < 3; component++) {
@@ -198,7 +198,7 @@ TEST(assets_require_both_banks_and_the_next_scene)
     f.assets.animation.count = 4;
     CHECK(!Result_Ignore(M_ValidateAssets(&f.assets)));
     f.assets.animation.count = 5;
-    f.assets.next_scene.id = 3;
+    f.assets.next_group.id = 3;
     CHECK(!Result_Ignore(M_ValidateAssets(&f.assets)));
     Arena_Free(&arena);
 }
@@ -310,7 +310,7 @@ TEST(all_ranks_complete_eight_patterns_without_allocating)
         CHECK_EQ_INT(loops, 2);
         CHECK_EQ_INT(m_B10J.status.hp, 6);
         CHECK(!m_B10J.finished);
-        CHECK(m_Scene.active == nullptr);
+        CHECK(m_Group.active == nullptr);
         CHECK_EQ_INT(arena.used, used);
         Arena_Free(&arena);
     }
@@ -358,8 +358,8 @@ TEST(real_orb_hits_gate_then_finish_the_fight)
     CHECK(m_B10J.finished);
     CHECK(g_Stage.cleared);
     CHECK(m_Player.is_hit);
-    CHECK(m_Scene.active == &f.assets.next_scene);
-    CHECK_EQ_INT(m_Scene.active->id, 4);
+    CHECK(m_Group.active == &f.assets.next_group);
+    CHECK_EQ_INT(m_Group.active->id, 4);
     const B10J finished = m_B10J;
     CHECK(M_BossUpdate(&f.assets, &f.miko));
     CHECK(memcmp(&m_B10J, &finished, sizeof(m_B10J)) == 0);
@@ -470,7 +470,7 @@ TEST(defeat_keeps_clouds_and_resets_only_five_lasers)
         CHECK(m_Lasers.slots[i].alive == (i >= 5));
     }
     CHECK(!g_Stage.cleared);
-    CHECK(m_Scene.active == nullptr);
+    CHECK(m_Group.active == nullptr);
     Arena_Free(&arena);
 }
 

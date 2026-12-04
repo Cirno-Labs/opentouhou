@@ -12,6 +12,6 @@ const void *Th01TestAssets_YuugenMagan(
     out->eyes = (BOS) { 64, 48, 7, pixels, coverage };
     out->background = image;
     out->missiles = assets->stage;
-    out->next_scene = assets->scenes[3];
+    out->next_group = assets->groups[3];
     return out;
 }

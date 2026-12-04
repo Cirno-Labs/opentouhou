@@ -16,6 +16,6 @@ const void *Th01TestAssets_Elis(
     out->star = pixels;
     out->background = image;
     out->missiles = assets->stage;
-    out->next_scene = assets->scenes[5];
+    out->next_group = assets->groups[5];
     return out;
 }

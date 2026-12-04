@@ -16,7 +16,7 @@ void Ending_Snapshot(END_RESULT *const result)
         .route = g_Session.ending,
     };
     for (int32_t i = 0; i < 4; i++) {
-        result->continues[i] = g_Session.continues_per_scene[i];
+        result->continues[i] = g_Session.continues_per_group[i];
         result->total += result->continues[i];
     }
     Session_ClearHistory();

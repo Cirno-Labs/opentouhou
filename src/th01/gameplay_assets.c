@@ -36,9 +36,9 @@ RESULT GameplayAssets_Load(
     GAMEPLAY_ASSETS *const out)
 {
     *out = (GAMEPLAY_ASSETS) {};
-    for (uint8_t i = 0; i < SCENE_COUNT; i++) {
-        MUST(Scene_Load(vfs, i, allocator, &out->scenes[i]));
-        M_LOAD(out->scenes[i].background, Pi_Load, &out->backgrounds[i]);
+    for (uint8_t i = 0; i < STAGE_GROUP_COUNT; i++) {
+        MUST(StageGroup_Load(vfs, i, allocator, &out->groups[i]));
+        M_LOAD(out->groups[i].background, Pi_Load, &out->backgrounds[i]);
     }
     M_LOAD("STG.PTN", Ptn_Load, &out->stage);
     M_LOAD("STG_B.PTN", Ptn_Load, &out->boss_stage);
@@ -86,8 +86,8 @@ RESULT GameplayAssets_Load(
     const ROUTE_SELECT_ASSETS route = {
         .font = &out->route_font,
         .stage = &out->stage,
-        .makai = &out->scenes[1],
-        .jigoku = &out->scenes[2],
+        .makai = &out->groups[1],
+        .jigoku = &out->groups[2],
     };
     MUST(RouteSelect_ValidateAssets(&route));
     MUST(Bonus_ValidateStageAssets(out->bonus, &out->bonus_font));

@@ -247,8 +247,8 @@ static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
         }
     }
     memset(
-        g_Session.continues_per_scene, 0,
-        sizeof(g_Session.continues_per_scene));
+        g_Session.continues_per_group, 0,
+        sizeof(g_Session.continues_per_group));
     g_Session.continues_total = 0;
     CHECK(Result_Ignore(Bonus_ValidateTotalAssets(&f->assets)));
 }
@@ -320,7 +320,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     CHECK_EQ_INT(g_Session.lives, 2);
     CHECK_EQ_INT(m_Hud.score_previous, 0);
     CHECK_EQ_INT(g_Session.bonus_per_stage[0], 0);
-    CHECK_EQ_INT(g_Session.continues_per_scene[0], 3);
+    CHECK_EQ_INT(g_Session.continues_per_group[0], 3);
     CHECK_EQ_INT(g_GameInput->bomb_frame, 123);
     const int16_t sum_digits[] = { 0, 9, 6, 0, 5, 0 };
     for (int32_t i = 0; i < 6; i++) {

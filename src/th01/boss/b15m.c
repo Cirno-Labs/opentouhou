@@ -3,12 +3,12 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
-#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shape.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
 #include "th01/sprite.h"
+#include "th01/stage_group.h"
 #include "th01/wait.h"
 #include "th01/wave.h"
 
@@ -28,7 +28,7 @@ typedef struct {
     PTN missiles;
     PI_IMAGE background;
     PALETTE palette;
-    SCENE_DATA next_scene;
+    STAGE_GROUP next_group;
     const uint8_t *star;
 } B15M_ASSETS;
 
@@ -170,8 +170,8 @@ static RESULT M_ValidateAssets(const B15M_ASSETS *const a)
         "Invalid Elis effects or background");
     MUST(Missiles_ValidateSprites(&a->missiles));
     FAIL_IF(
-        a->next_scene.id != 5 || a->next_scene.layouts.stages == nullptr,
-        "Missing Elis next scene");
+        a->next_group.id != 5 || a->next_group.layouts.stages == nullptr,
+        "Missing Elis next group");
     return OK;
 }
 
@@ -187,7 +187,7 @@ static RESULT M_LoadAssets(
     MUST(M_LoadGrc(vfs, a, &loaded.spheres));
     MUST(M_LoadMissiles(vfs, a, &loaded.missiles));
     MUST(Boss_LoadBackground(vfs, "BOSS5.GRP", a, &loaded.background));
-    MUST(Scene_Load(vfs, 5, a, &loaded.next_scene));
+    MUST(StageGroup_Load(vfs, 5, a, &loaded.next_group));
     MUST(M_LoadStar(vfs, a, &loaded.star));
     MUST(M_ValidateAssets(&loaded));
     Palette_Import(&loaded.palette, loaded.background.palette);
@@ -1583,7 +1583,7 @@ static bool M_Death(const B15M_ASSETS *const assets, const PTN *const miko)
             &m_B15M.defeat, &m_B15M.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
-    Scene_Activate(&assets->next_scene);
+    StageGroup_Activate(&assets->next_group);
     m_B15M.defeating = false;
     m_B15M.finished = true;
     return true;

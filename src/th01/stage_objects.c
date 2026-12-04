@@ -89,7 +89,7 @@ RESULT StageObjects_ValidateSprites(
 
 static void M_Instantiate(
     const STAGE_DATA *const data, const int16_t stage_id,
-    const bool first_in_scene, const ALLOCATOR *const allocator,
+    const bool first_in_group, const ALLOCATOR *const allocator,
     const PTN *const sprites)
 {
     const STAGE_OBJECTS previous = m_StageObjects;
@@ -176,8 +176,8 @@ static void M_Instantiate(
             }
         }
     }
-    m_StageObjects.entrance_done = first_in_scene;
-    if (first_in_scene) {
+    m_StageObjects.entrance_done = first_in_group;
+    if (first_in_group) {
         for (int32_t i = 0; i < m_StageObjects.card_count; i++) {
             const STAGE_CARD *const c = &m_StageObjects.cards[i];
             Sprite_PtnPut(
@@ -197,17 +197,17 @@ void StageObjects_Prepare(const ALLOCATOR *const allocator)
 
 void StageObjects_Init(
     const STAGE_DATA *const data, const int16_t stage_id,
-    const bool first_in_scene, const ALLOCATOR *const allocator,
+    const bool first_in_group, const ALLOCATOR *const allocator,
     const PTN *const sprites)
 {
-    M_Instantiate(data, stage_id, first_in_scene, allocator, sprites);
+    M_Instantiate(data, stage_id, first_in_group, allocator, sprites);
 }
 
 void StageObjects_InitPrepared(
     const STAGE_DATA *const data, const int16_t stage_id,
-    const bool first_in_scene, const PTN *const sprites)
+    const bool first_in_group, const PTN *const sprites)
 {
-    M_Instantiate(data, stage_id, first_in_scene, nullptr, sprites);
+    M_Instantiate(data, stage_id, first_in_group, nullptr, sprites);
 }
 
 bool StageObjects_ResumeEntrance(const PTN *const sprites)

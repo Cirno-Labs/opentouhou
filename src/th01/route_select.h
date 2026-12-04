@@ -2,15 +2,15 @@
 
 #include "th01/palette.h"
 #include "th01/player.h"
-#include "th01/scene.h"
+#include "th01/stage_group.h"
 #include "th01/text.h"
 #include "th01/vsync_irq.h"
 
 typedef struct {
     const GAME_TEXT_FONT *font;
     const PTN *stage;
-    const SCENE_DATA *makai;
-    const SCENE_DATA *jigoku;
+    const STAGE_GROUP *makai;
+    const STAGE_GROUP *jigoku;
 } ROUTE_SELECT_ASSETS;
 
 typedef enum {

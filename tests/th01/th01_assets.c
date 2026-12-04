@@ -83,8 +83,8 @@ GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
     f->assets.bonus_font = f->assets.hud_font;
     f->assets.route_font = f->assets.hud_font;
     for (int32_t i = 0; i < 7; i++) {
-        f->assets.scenes[i].id = i;
-        f->assets.scenes[i].layouts.stages = f->layouts;
+        f->assets.groups[i].id = i;
+        f->assets.groups[i].layouts.stages = f->layouts;
         f->assets.backgrounds[i].pixels = Allocator_AllocZ(a, VIDEO_PAGE_SIZE);
     }
     for (int32_t i = 0; i < 5; i++) {

@@ -497,7 +497,7 @@ bool Bonus_ResumeTotal(
             }
             GameInput_ResetGame();
             GameInput_HoldConfirm();
-            g_Session.continues_per_scene[m_Total.stage_number / 5 - 1] =
+            g_Session.continues_per_group[m_Total.stage_number / 5 - 1] =
                 (uint16_t)g_Session.continues_total;
             m_Total.phase = BONUS_TOTAL_CONFIRM;
             break;

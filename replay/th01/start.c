@@ -45,9 +45,9 @@ void Th01Start_Apply(const START_VALUE *const starts, const size_t count)
             break;
         }
     }
-    const size_t scene = (size_t)g_Session.stage_id / 5;
-    if (scene_set && scene < ARRAY_SIZE(g_Session.continues_per_scene)) {
-        g_Session.continues_per_scene[scene] = scene_continues;
+    const size_t group = (size_t)g_Session.stage_id / 5;
+    if (scene_set && group < ARRAY_SIZE(g_Session.continues_per_group)) {
+        g_Session.continues_per_group[group] = scene_continues;
     }
 }
 
