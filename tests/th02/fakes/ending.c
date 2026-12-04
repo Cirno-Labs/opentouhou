@@ -1,27 +1,13 @@
-#include "th02/screens/ending.h"
+#include "th02/scenes/ending.h"
 
 #include "tests/th02/fakes/fake.h"
+#include "th02/program.h"
 
 #include <string.h>
 
 void Ending_Init(void)
 {
     Fake_Called("Ending_Init");
-}
-
-void Ending_Begin(
-    const ENDING_ASSETS *assets, const SESSION *session, bool extra_unlocked)
-{
-    Fake_Called("Ending_Begin");
-}
-
-ENDING_EVENTS Ending_Update(
-    const INPUT_SAMPLE *input, bool music_active, uint16_t measure)
-{
-    Fake_Called("Ending_Update");
-    return (ENDING_EVENTS) {
-        .complete = Fake_GetReturn("Ending_Update", 0) != 0,
-    };
 }
 
 RESULT Ending_Load(
@@ -33,3 +19,24 @@ RESULT Ending_Load(
         ? FAIL("Ending_Load fake failure")
         : OK;
 }
+
+static RESULT M_Begin(const SCENE from)
+{
+    Fake_Called("Ending_Begin");
+    g_Program.run.ending_program = true;
+    return OK;
+}
+
+// Hands over to the score entry when the test returns 1 for Ending_Update.
+static void M_Update(void)
+{
+    Fake_Called("Ending_Update");
+    if (Fake_GetReturn("Ending_Update", 0) != 0) {
+        Scene_Request(SCENE_SCORE_ENTRY);
+    }
+}
+
+const SCENE_STRATEGY g_SceneEnding = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

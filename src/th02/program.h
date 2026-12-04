@@ -8,7 +8,7 @@
 #include "th02/assets/saves.h"
 #include "th02/assets/sprites.h"
 #include "th02/scene.h"
-#include "th02/screens/ending.h"
+#include "th02/scenes/ending.h"
 #include "th02/screens/opening.h"
 #include "th02/session.h"
 #include "th02/stage.h"

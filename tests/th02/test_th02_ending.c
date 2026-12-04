@@ -1,6 +1,8 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/saves.h"
+#include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/assets/pictures.h"
@@ -8,7 +10,8 @@
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
-#include "th02/screens/ending.h"
+#include "th02/program.h"
+#include "th02/scenes/ending.h"
 #include "th02/wait.h"
 
 #include "core/base/arena.h"
@@ -32,14 +35,26 @@ typedef struct {
     bool extra_unlocked;
 } ENDING_FIXTURE;
 
+// Counts the songs loaded and keeps the last, which outlive the fake log
+// that each update clears.
+static int m_Songs;
+static int64_t m_Song;
+
 static int M_Songs(void)
 {
-    return Fake_CallCount("Audio_LoadSong");
+    return m_Songs + Fake_CallCount("Audio_LoadSong");
+}
+
+static int64_t M_Song(void)
+{
+    return Fake_GetReturn("Audio_LoadSong:song", m_Song);
 }
 
 static void M_EndingInit(ENDING_FIXTURE *const f)
 {
     Fake_Reset();
+    m_Songs = 0;
+    m_Song = -1;
     TestPalette_Zero();
     Draw_ChargerInit();
     Text_InitRam();
@@ -49,7 +64,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     Video_Init(allocator);
     Draw_ClipReset();
     Palette_Init();
-    TestVSync_Set(0, 65500, 0);
+    TestVSync_Set(0, 0, 0);
     Patterns_Init(&f->assets.title, allocator);
     uint8_t title[16 * 32];
     memset(title, 7, sizeof(title));
@@ -90,9 +105,43 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     f->session.skill = 77;
 }
 
+// Begins the scene over the fixture; it restarts the VSync counters.
 static void M_EndingBegin(ENDING_FIXTURE *const f)
 {
-    Ending_Begin(&f->assets, &f->session, f->extra_unlocked);
+    g_Program.assets.ending = f->assets;
+    g_Program.run.session = f->session;
+    fake_Saves.clears.extra_unlocked = f->extra_unlocked;
+    CHECK(Result_Log(g_SceneEnding.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
+    CHECK(g_Program.run.ending_program);
+}
+
+typedef struct {
+    bool complete;
+} M_EVENTS;
+
+// Runs one update; the ending is complete once it requests the entry.
+static M_EVENTS M_Update(
+    const INPUT_SAMPLE *const input, const bool music_active,
+    const uint16_t measure)
+{
+    static INPUT_SAMPLE sample;
+    if (input != nullptr) {
+        sample = *input;
+    } else {
+        memset(&sample, 0, sizeof(sample));
+    }
+    Input_Latch(&sample);
+    m_Songs = M_Songs();
+    m_Song = M_Song();
+    Fake_Reset();
+    Fake_Return(Audio_IsMusicOn, music_active);
+    Fake_Return(Audio_GetSongMeasure, measure);
+    g_SceneEnding.update();
+    if (Fake_CallCount("Scene_Request") == 0) {
+        return (M_EVENTS) {};
+    }
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
+    return (M_EVENTS) { .complete = true };
 }
 
 // Fills images first..last with one value per picture quarter.
@@ -120,11 +169,11 @@ static size_t M_RunToVerdict(ENDING_FIXTURE *const f)
 {
     M_EndingBegin(f);
     INPUT_SAMPLE input = { .shot = true };
-    CHECK(!Ending_Update(&input, true, UINT16_MAX).complete);
+    CHECK(!M_Update(&input, true, UINT16_MAX).complete);
     for (size_t frame = 0; frame < 15000; frame++) {
         Wait_VSync();
         input.shot = frame % 8 >= 4;
-        CHECK(!Ending_Update(&input, true, UINT16_MAX).complete);
+        CHECK(!M_Update(&input, true, UINT16_MAX).complete);
         if (M_VerdictShown()) {
             return frame + 1;
         }
@@ -151,7 +200,7 @@ TEST(entry_retains_the_displayed_palette_through_the_initial_wait)
         const INPUT_SAMPLE input = {};
         for (unsigned i = 0; i < 99; i++) {
             Wait_VSync();
-            CHECK(!Ending_Update(&input, false, 0).complete);
+            CHECK(!M_Update(&input, false, 0).complete);
             CHECK(memcmp(displayed, g_Video->palette, sizeof(displayed)) == 0);
         }
         Arena_Free(&f.arena);
@@ -169,29 +218,29 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         const SESSION saved = f.session;
         M_EndingBegin(&f);
         INPUT_SAMPLE input = { .shot = true };
-        CHECK(!Ending_Update(&input, false, 0).complete);
+        CHECK(!M_Update(&input, false, 0).complete);
         for (size_t frame = 0; frame < 99; frame++) {
             Wait_VSync();
-            CHECK(!Ending_Update(&input, false, 0).complete);
+            CHECK(!M_Update(&input, false, 0).complete);
         }
         bool done = false;
         size_t frame;
         for (frame = 99; frame < 15000 && !done; frame++) {
             Wait_VSync();
             input.shot = frame % 8 >= 4;
-            done = Ending_Update(&input, route != 0, UINT16_MAX).complete;
+            done = M_Update(&input, route != 0, UINT16_MAX).complete;
         }
         CHECK(done);
         CHECK_EQ_INT(frame, ENDING_FRAMES[route]);
         CHECK_EQ_INT(M_Songs(), 2);
-        CHECK_EQ_INT(Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_ENDING);
-        CHECK_EQ_INT(g_WaitVSync->count2, (uint16_t)(65500 + frame));
+        CHECK_EQ_INT(M_Song(), MUSIC_ENDING);
+        CHECK_EQ_INT(g_WaitVSync->count2, frame);
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_Video->pages[0][0], 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Video->visible_page, 0);
-        CHECK(memcmp(&saved, &f.session, sizeof(saved)) == 0);
-        CHECK(Ending_Update(nullptr, false, 0).complete);
+        CHECK(memcmp(&saved, &g_Program.run.session, sizeof(saved)) == 0);
+        CHECK(M_Update(nullptr, false, 0).complete);
         Arena_Free(&f.arena);
     }
 }
@@ -208,24 +257,24 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     INPUT_SAMPLE input = { .shot = true };
     for (unsigned i = 0; i < 100; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&input, false, 0).complete);
+        CHECK(!M_Update(&input, false, 0).complete);
     }
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_ALL_CLEAR + 1);
-    CHECK(!Ending_Update(&input, false, 0).complete);
+    CHECK(!M_Update(&input, false, 0).complete);
     CHECK_EQ_INT(g_Palette->tone, 0);
     for (unsigned i = 0; i < 35; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&input, false, 0).complete);
+        CHECK(!M_Update(&input, false, 0).complete);
     }
     CHECK_EQ_INT(g_Palette->tone, 100);
     for (unsigned i = 0; i < 149; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&input, false, 0).complete);
+        CHECK(!M_Update(&input, false, 0).complete);
         CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_ALL_CLEAR + 1);
     }
     Wait_VSync();
-    CHECK(!Ending_Update(&input, false, 0).complete);
+    CHECK(!M_Update(&input, false, 0).complete);
     CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
     CHECK_EQ_INT(g_Video->pages[0][320], ENDING_IMAGE_ALL_CLEAR + 1);
     CHECK_EQ_INT(g_Video->pages[0][160 * 640], ENDING_IMAGE_ALL_CLEAR + 1);
@@ -233,16 +282,16 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
     input.shot = false;
     for (unsigned i = 0; i < 4; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&input, false, 0).complete);
+        CHECK(!M_Update(&input, false, 0).complete);
     }
     input.shot = true;
     for (unsigned i = 0; i < 2; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&input, false, 0).complete);
+        CHECK(!M_Update(&input, false, 0).complete);
     }
     for (unsigned i = 0; i < 86; i++) {
         Wait_VSync();
-        CHECK_EQ_INT(Ending_Update(&input, false, 0).complete, i == 85);
+        CHECK_EQ_INT(M_Update(&input, false, 0).complete, i == 85);
     }
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Video->pages[0][0], ENDING_IMAGE_EXTRA_CLEAR + 1);
@@ -262,7 +311,7 @@ TEST(extra_without_normal_clear_markers_skips_the_finish_pictures)
     const INPUT_SAMPLE input = {};
     for (unsigned i = 0; i < 100; i++) {
         Wait_VSync();
-        CHECK_EQ_INT(Ending_Update(&input, false, 0).complete, i == 99);
+        CHECK_EQ_INT(M_Update(&input, false, 0).complete, i == 99);
     }
     CHECK_EQ_INT(g_Video->pages[0][0], 0);
     Palette_SetTone(50);
@@ -282,18 +331,18 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
         const bool music = mode != 0;
         M_EndingBegin(&f);
         const INPUT_SAMPLE input = { .shot = true };
-        CHECK(!Ending_Update(&input, music, UINT16_MAX).complete);
+        CHECK(!M_Update(&input, music, UINT16_MAX).complete);
         size_t accepted = 0;
         size_t credits = 0;
         while (!M_VerdictShown() && accepted < 15000) {
             Wait_VSync();
             accepted++;
             credits += M_Songs() == 2;
-            CHECK(!Ending_Update(&input, music, UINT16_MAX).complete);
+            CHECK(!M_Update(&input, music, UINT16_MAX).complete);
             if (M_Songs() == 2 && !M_VerdictShown()) {
                 const uint16_t counter = g_WaitVSync->count1;
                 const VIDEO before = *g_Video;
-                CHECK(!Ending_Update(&input, !music, 0).complete);
+                CHECK(!M_Update(&input, !music, 0).complete);
                 CHECK(memcmp(&before, g_Video, sizeof(before)) == 0);
                 CHECK_EQ_INT(g_WaitVSync->count1, counter);
             }
@@ -301,7 +350,7 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
         CHECK(M_VerdictShown());
         CHECK_EQ_INT(accepted, music ? 2496 : 4080);
         CHECK_EQ_INT(credits, music ? 699 : 2283);
-        CHECK_EQ_INT(g_WaitVSync->count2, (uint16_t)(65500 + accepted));
+        CHECK_EQ_INT(g_WaitVSync->count2, accepted);
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(g_DrawGrcg->mode, 0);
         CHECK_EQ_INT(M_Songs(), 2);
@@ -309,7 +358,7 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
     }
 }
 
-TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
+TEST(both_stories_cover_all_shot_branches_with_fast_forward)
 {
     for (size_t route = 0; route < 2; route++) {
         for (uint8_t shot = 0; shot < 3; shot++) {
@@ -323,24 +372,24 @@ TEST(both_stories_cover_all_shot_branches_with_counter_wrap_and_fast_forward)
                 const SESSION before = f.session;
                 M_EndingBegin(&f);
                 const INPUT_SAMPLE input = { .shot = fast != 0 };
-                CHECK(!Ending_Update(&input, fast != 0, UINT16_MAX).complete);
+                CHECK(!M_Update(&input, fast != 0, UINT16_MAX).complete);
                 size_t accepted = 0;
                 for (size_t tick = 0; tick < 15000 && M_Songs() < 2; tick++) {
                     Wait_VSync();
                     accepted++;
-                    CHECK(
-                        !Ending_Update(&input, fast != 0, UINT16_MAX).complete);
+                    CHECK(!M_Update(&input, fast != 0, UINT16_MAX).complete);
                     if (M_Songs() < 2) {
-                        CHECK(!Ending_Update(&input, fast != 0, UINT16_MAX)
-                                   .complete);
+                        CHECK(
+                            !M_Update(&input, fast != 0, UINT16_MAX).complete);
                     }
                 }
                 elapsed[fast] = accepted;
-                CHECK_EQ_INT(g_WaitVSync->count2, (uint16_t)(65500 + accepted));
-                CHECK(memcmp(&f.session, &before, sizeof(before)) == 0);
+                CHECK_EQ_INT(g_WaitVSync->count2, accepted);
+                CHECK(
+                    memcmp(&g_Program.run.session, &before, sizeof(before))
+                    == 0);
                 CHECK_EQ_INT(M_Songs(), 2);
-                CHECK_EQ_INT(
-                    Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_ENDING);
+                CHECK_EQ_INT(M_Song(), MUSIC_ENDING);
                 CHECK_EQ_INT(g_Video->drawing_page, 0);
                 CHECK_EQ_INT(g_Video->visible_page, 0);
                 CHECK_EQ_INT(
@@ -385,15 +434,15 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     for (size_t tick = 0; tick < 1509 + 6; tick++) {
         Wait_VSync();
         accepted++;
-        CHECK(!Ending_Update(&none, false, 0).complete);
-        CHECK(!Ending_Update(&none, false, 0).complete);
+        CHECK(!M_Update(&none, false, 0).complete);
+        CHECK(!M_Update(&none, false, 0).complete);
     }
     bool done = false;
     for (size_t tick = 0; tick < 200 && !done; tick++) {
         Wait_VSync();
         accepted++;
-        done = Ending_Update(&ok, false, 0).complete;
-        CHECK_EQ_INT(Ending_Update(&ok, false, 0).complete, done);
+        done = M_Update(&ok, false, 0).complete;
+        CHECK_EQ_INT(M_Update(&ok, false, 0).complete, done);
     }
     CHECK(done);
     CHECK_EQ_INT(accepted, 1603);
@@ -403,8 +452,8 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK(memcmp(&session, &f->session, sizeof(session)) == 0);
-    CHECK(Ending_Update(nullptr, false, 0).complete);
+    CHECK(memcmp(&session, &g_Program.run.session, sizeof(session)) == 0);
+    CHECK(M_Update(nullptr, false, 0).complete);
     M_VerdictFree(f);
 }
 
@@ -416,28 +465,28 @@ TEST(
     INPUT_SAMPLE sample = { .shot = true };
     for (size_t i = 0; i < 1509; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&sample, false, 0).complete);
+        CHECK(!M_Update(&sample, false, 0).complete);
     }
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     for (size_t i = 0; i < 6; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&sample, false, 0).complete);
+        CHECK(!M_Update(&sample, false, 0).complete);
         CHECK_EQ_INT(g_WaitVSync->count1, i % 2 == 0 ? 1 : 0);
     }
     sample = (INPUT_SAMPLE) { .space = true, .up = true, .q = true };
     for (size_t i = 0; i < 12; i++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&sample, false, 0).complete);
+        CHECK(!M_Update(&sample, false, 0).complete);
     }
     sample.extra_group_0 = true;
     Wait_VSync();
-    CHECK(!Ending_Update(&sample, false, 0).complete);
+    CHECK(!M_Update(&sample, false, 0).complete);
     Wait_VSync();
-    CHECK(!Ending_Update(&sample, false, 0).complete);
+    CHECK(!M_Update(&sample, false, 0).complete);
     CHECK_EQ_INT(g_WaitVSync->count1, 2);
     for (size_t i = 0; i < 86; i++) {
         Wait_VSync();
-        CHECK_EQ_INT(Ending_Update(&sample, false, 0).complete, i == 85);
+        CHECK_EQ_INT(M_Update(&sample, false, 0).complete, i == 85);
     }
     CHECK_EQ_INT(g_WaitVSync->count1, 88);
     M_VerdictFree(f);
@@ -473,7 +522,7 @@ static ENDING_FIXTURE *M_VerdictRows(const int32_t score, const int16_t skill)
     const INPUT_SAMPLE none = {};
     for (size_t tick = 0; tick < 1509 + 6; tick++) {
         Wait_VSync();
-        CHECK(!Ending_Update(&none, false, 0).complete);
+        CHECK(!M_Update(&none, false, 0).complete);
     }
     return f;
 }

@@ -55,7 +55,7 @@ th02_tests = [
   {'name': 'enemies', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'random', 'score']},
   {'name': 'boss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['score']},
   {'name': 'game_manager', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true, 'fakes': ['audio', 'random', 'score', 'performance']},
-  {'name': 'ending', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['audio']},
+  {'name': 'ending', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'saves', 'scene']},
   {'name': 'stages', 'libs': ['core_io_lib']},
   {'name': 'bonus', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['bomb', 'effects', 'game_manager', 'items', 'performance', 'player', 'saves', 'scene', 'score', 'stage']},
   {'name': 'stage_assets', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
