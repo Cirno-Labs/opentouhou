@@ -214,8 +214,9 @@ void Shots_Update(
                 if (skip != 2) {
                     M_PutShot(
                         patterns, left, top,
-                        shot->sprite < 124 ? shot->age + 74
-                                           : m_BigHitSprites[shot->age],
+                        shot->sprite < 124 //
+                            ? shot->age + 74
+                            : m_BigHitSprites[shot->age],
                         shot->sprite < 124);
                 }
                 if ((frame & 3) == 0) {
@@ -275,9 +276,11 @@ static BODY_SHOT M_BodyA(const uint8_t i)
         shot.last = 3;
         shot.offset = i < 2 ? i * 16 : 8;
         if (i >= 2) {
-            shot.angle = level == 6 ? Random_RingU8And(31) + 0xb1
-                : i == 2            ? 0xb8
-                                    : 0xc8;
+            shot.angle = level == 6 //
+                ? Random_RingU8And(31) + 0xb1
+                : i == 2 //
+                    ? 0xb8
+                    : 0xc8;
         }
     } else if (level == 8) {
         shot.last = 4;
@@ -291,10 +294,13 @@ static BODY_SHOT M_BodyA(const uint8_t i)
             weapon->parameter[0] = 54;
         }
         if (i >= 2) {
-            shot.angle = i == 2 ? 0xb3
-                : i == 3        ? 0xcd
-                : i == 4        ? 0xc0 - weapon->spread
-                                : 0xc0 + weapon->spread;
+            shot.angle = i == 2 //
+                ? 0xb3
+                : i == 3 //
+                    ? 0xcd
+                    : i == 4 //
+                        ? 0xc0 - weapon->spread
+                        : 0xc0 + weapon->spread;
         }
     }
     return shot;
@@ -306,8 +312,9 @@ static BODY_SHOT M_BodyB(const uint8_t i)
     const uint8_t level = weapon->level;
     BODY_SHOT shot = { 8, 0xc0, 0, false };
     if (level == 1 || level == 2) {
-        shot.angle = level == 1 ? Random_RingU8And(3) + 0xbe
-                                : Random_RingU8And(7) + 0xbc;
+        shot.angle = level == 1 //
+            ? Random_RingU8And(3) + 0xbe
+            : Random_RingU8And(7) + 0xbc;
     } else if (level >= 3 && level <= 5) {
         shot.last = 1;
         shot.offset = i * 16;

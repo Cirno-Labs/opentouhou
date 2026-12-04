@@ -215,9 +215,9 @@ static ENDING_TEXT_EVENT M_StepText(
             return M_Input(text);
         }
         text->phase = ENDING_TEXT_REVEAL_WAIT;
-        return (ENDING_TEXT_EVENT) { ENDING_TEXT_DELAY,
-                                     fast ? text->frames_per_pair / 3
-                                          : text->frames_per_pair };
+        const uint16_t frames =
+            fast ? text->frames_per_pair / 3 : text->frames_per_pair;
+        return (ENDING_TEXT_EVENT) { ENDING_TEXT_DELAY, frames };
     }
     ASSERT(text->phase == ENDING_TEXT_HOLD && text->holds != 0);
     text->holds--;
@@ -728,8 +728,9 @@ static bool M_UpdateCredits(
                 M_DrawCredits(&m_Credits.assets->labels, ENDING_CREDIT_PROGRAM);
             } else if (m_Credits.image == 2 || m_Credits.image == 6) {
                 M_StageCredits(
-                    m_Credits.image == 2 ? ENDING_IMAGE_CREDITS_2
-                                         : ENDING_IMAGE_CREDITS_3,
+                    m_Credits.image == 2 //
+                        ? ENDING_IMAGE_CREDITS_2
+                        : ENDING_IMAGE_CREDITS_3,
                     false);
             }
             m_Credits.image++;
@@ -737,8 +738,9 @@ static bool M_UpdateCredits(
                 m_Credits.image == ARRAY_SIZE(m_Pictures)
                     ? 57
                     : m_Pictures[m_Credits.image].measure,
-                m_Credits.image == ARRAY_SIZE(m_Pictures) ? CREDITS_BLACK_OUT
-                                                          : CREDITS_PICTURE,
+                m_Credits.image == ARRAY_SIZE(m_Pictures) //
+                    ? CREDITS_BLACK_OUT
+                    : CREDITS_PICTURE,
                 music_active);
             return false;
 
@@ -892,11 +894,14 @@ static void M_Line(void)
     const uint8_t last = m_LastLine[m_Story.route][m_Story.shot];
     const uint8_t color =
         good ? m_GoodColors[m_Story.line] : m_BadColors[m_Story.line];
+    const uint16_t bad_speed = m_Story.line == last //
+        ? 9
+        : m_Story.line == last - 1 //
+            ? 12
+            : 6;
     const uint16_t speed = good
         ? (m_Story.line == last || m_Story.line == 69 ? 12 : 6)
-        : (m_Story.line == last           ? 9
-               : m_Story.line == last - 1 ? 12
-                                          : 6);
+        : bad_speed;
     const ENDING_TEXT_SCRIPT *const script =
         &m_Story.assets->story[m_Story.route];
     ASSERT(m_Story.line < script->count);
@@ -913,8 +918,9 @@ static void M_AfterLine(void)
         M_DelayStory(30, STORY_WHITE_OUT);
         return;
     }
-    m_Story.line = previous == 26 ? m_FirstBranch[m_Story.route][m_Story.shot]
-                                  : (uint8_t)(previous + 1);
+    m_Story.line = previous == 26 //
+        ? m_FirstBranch[m_Story.route][m_Story.shot]
+        : (uint8_t)(previous + 1);
     m_Story.phase = STORY_BEFORE_LINE;
     if (previous == 0) {
         M_DelayStory(20, STORY_INTRO_BLACK_OUT);
@@ -1020,8 +1026,9 @@ static bool M_UpdateStory(
                     m_Story.shot == SHOT_TYPE_MOBILITY ? 0 : m_Story.shot + 1);
             } else {
                 M_StageStory(
-                    m_Story.line == 16 ? ENDING_IMAGE_STORY_4
-                                       : ENDING_IMAGE_STORY_5);
+                    m_Story.line == 16 //
+                        ? ENDING_IMAGE_STORY_4
+                        : ENDING_IMAGE_STORY_5);
                 M_PictureStory(m_Story.line == 16 ? 0 : m_Story.shot);
             }
             M_FadeStory(PALETTE_BLACK_IN, 2, STORY_LINE_BEGIN);

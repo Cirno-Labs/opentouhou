@@ -278,10 +278,11 @@ static SHOT_SELECT_WAIT M_Choose(const uint16_t keys)
         return M_Frame(SHOT_SELECT_OLD_THIRD);
     case SHOT_SELECT_OLD_THIRD:
         M_Darken(true);
-        m_Select.selection = m_Select.right_animation
+        m_Select.selection = m_Select.right_animation //
             ? (int8_t)((m_Select.selection + 1) % 3)
-            : m_Select.selection == 0 ? 2
-                                      : m_Select.selection - 1;
+            : m_Select.selection == 0 //
+                ? 2
+                : m_Select.selection - 1;
         return M_Frame(SHOT_SELECT_NEW_COPY);
     case SHOT_SELECT_NEW_COPY:
         M_Background(true);

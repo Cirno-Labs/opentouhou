@@ -360,9 +360,11 @@ void Items_AddRandom(const int16_t left, const int16_t top)
 
 void Items_Drop(const int16_t left, const int16_t top)
 {
-    const int zone = g_Player->current.x <= 128 ? -1
-        : g_Player->current.x <= 256            ? 0
-                                                : 1;
+    const int zone = g_Player->current.x <= 128 //
+        ? -1
+        : g_Player->current.x <= 256 //
+            ? 0
+            : 1;
     const ENTITY_POINT position = { left, Math16_Wrap((uint16_t)top << 4) };
     size_t added = 0;
     bool big = true;

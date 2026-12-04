@@ -34,8 +34,7 @@ CHECKS = [
     ("check_definition_spacing", r"\.[ch]$", VENDOR),
     ("check_infinite_loop", r"\.[ch]$", VENDOR),
     ("check_void_cast", r"\.[ch]$", VENDOR),
-    # th02 gets its sweep once its scenes land.
-    ("check_ternary_wrap", r"\.[ch]$", r"^(src|tests)/th02/"),
+    ("check_ternary_wrap", r"\.[ch]$", None),
     ("check_module_exports", r"^src/th02/.*\.c$", None),
     ("check_fakes", r"^tests/th02/fakes/.*\.c$", None),
     ("check_test_includes", r"^(src|tests)/th0[23]/.*\.[ch]$", None),

@@ -150,8 +150,9 @@ TEST(split_horizontal_pan_reads_hidden_pixels_and_preserves_output_padding)
     memset(output, 0xcc, stride * VIDEO_HEIGHT);
     Video_Scanout(output, stride);
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
-        const size_t source = y < 300 ? (y + 100) * VIDEO_WIDTH + 16
-                                      : (y - 300) * VIDEO_WIDTH + 16;
+        const size_t source = y < 300 //
+            ? (y + 100) * VIDEO_WIDTH + 16
+            : (y - 300) * VIDEO_WIDTH + 16;
         for (size_t x = 0; x < VIDEO_WIDTH; x++) {
             CHECK_EQ_INT(output[y * stride + x], M_Index(source + x));
         }
@@ -338,9 +339,11 @@ TEST(rect_restore_skips_negative_row_offsets_and_keeps_plane_aliases)
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(
             g_Video->pages[0][i],
-            i < 8                          ? 15
-                : i >= VIDEO_PAGE_SIZE - 8 ? 6
-                                           : 9);
+            i < 8 //
+                ? 15
+                : i >= VIDEO_PAGE_SIZE - 8 //
+                    ? 6
+                    : 9);
     }
     TestVideo_Fill(0, 9);
     Video_RestoreRect16(0, -1, 16, 2);

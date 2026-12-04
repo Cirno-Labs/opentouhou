@@ -223,8 +223,9 @@ static void M_MidbossFire(
             Bullets_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 (uint8_t)(128 - stones->midboss_angle[i]),
-                rank != DIFFICULTY_EASY ? BULLET_FAN4_MEDIUM
-                                        : BULLET_FAN2_MEDIUM,
+                rank != DIFFICULTY_EASY //
+                    ? BULLET_FAN4_MEDIUM
+                    : BULLET_FAN2_MEDIUM,
                 40);
         }
     } else if (frame < 352) {
@@ -417,18 +418,23 @@ static void M_Hits(void)
         }
         stones->flash[i] = 1;
         stones->damage[i] = Math16_Wrap(stones->damage[i] + damage);
-        if (((i == STONE_NORTH)            ? 930
-                 : (i <= STONE_INNER_EAST) ? 140
-                                           : 120)
-            <= stones->damage[i]) {
+        const int16_t health = i == STONE_NORTH //
+            ? 930
+            : i <= STONE_INNER_EAST //
+                ? 140
+                : 120;
+        if (health <= stones->damage[i]) {
             stones->flag[i] = STONE_KILL;
             Score_AddPoints(30000);
             if (i <= STONE_OUTER_EAST) {
+                const int16_t item = i == 0 //
+                    ? ITEM_BOMB
+                    : i <= 2 //
+                        ? ITEM_BIG_POWER
+                        : ITEM_BOMB;
                 Items_Add(
                     (stones->position[i].x + 8), (stones->position[i].y + 12),
-                    ((i == 0)       ? ITEM_BOMB
-                         : (i <= 2) ? ITEM_BIG_POWER
-                                    : ITEM_BOMB));
+                    item);
                 Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
             } else {
                 Player_BeginInvincibility(BOSS_DEFEAT_INVINCIBILITY_FRAMES);
@@ -999,9 +1005,11 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
         stones->flag[i] = STONE_DORMANT;
         Boss_ResetDamage(
             &stones->damage[i],
-            i == STONE_NORTH            ? 930
-                : i <= STONE_INNER_EAST ? 140
-                                        : 120);
+            i == STONE_NORTH //
+                ? 930
+                : i <= STONE_INNER_EAST //
+                    ? 140
+                    : 120);
         stones->sprite[i] = 148;
         stones->flash[i] = 0;
     }

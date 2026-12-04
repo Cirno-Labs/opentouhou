@@ -117,10 +117,13 @@ uint8_t Hud_Put(
     const uint8_t level = Hud_DrawPower(power);
     Text_PutGaijiString(
         57, 22, Text_ToGaiji(m_Ranks[rank]).glyphs,
-        rank == DIFFICULTY_EASY         ? TRAM_GREEN
-            : rank == DIFFICULTY_NORMAL ? TRAM_CYAN
-            : rank == DIFFICULTY_HARD   ? TRAM_MAGENTA
-                                        : TRAM_RED);
+        rank == DIFFICULTY_EASY //
+            ? TRAM_GREEN
+            : rank == DIFFICULTY_NORMAL //
+                ? TRAM_CYAN
+                : rank == DIFFICULTY_HARD //
+                    ? TRAM_MAGENTA
+                    : TRAM_RED);
     return level;
 }
 

@@ -585,8 +585,9 @@ void Draw_PolygonFill(
         previous_right = right;
         right = M_Next(right, count, 1);
     } while (vertices[right].y < clip->top);
-    top = vertices[previous_left].y < clip->top ? clip->top
-                                                : vertices[previous_left].y;
+    top = vertices[previous_left].y < clip->top //
+        ? clip->top
+        : vertices[previous_left].y;
     EDGE a = M_ClipEdge(vertices[previous_left], vertices[left], top);
     EDGE b = M_ClipEdge(vertices[previous_right], vertices[right], top);
     for (int32_t segment = 0;; segment++) {

@@ -84,9 +84,11 @@ static void M_ClearSpawn(void)
 static void M_InitSpawn(const int8_t rank)
 {
     m_Spawn.rank = rank;
-    m_Spawn.speed_bias = rank == DIFFICULTY_EASY ? -10
-        : rank == DIFFICULTY_LUNATIC             ? 12
-                                                 : 0;
+    m_Spawn.speed_bias = rank == DIFFICULTY_EASY //
+        ? -10
+        : rank == DIFFICULTY_LUNATIC //
+            ? 12
+            : 0;
     m_Spawn.base_layers =
         rank == DIFFICULTY_HARD || rank == DIFFICULTY_LUNATIC ? 1 : 0;
     m_Spawn.layers = m_Spawn.base_layers;
@@ -186,10 +188,13 @@ static BULLET_DIRECTION M_Direction(
         case BULLET_RING8:
         case BULLET_RING16:
         case BULLET_RING32: {
-            const int count = pattern == BULLET_RING4 ? 4
-                : pattern == BULLET_RING8             ? 8
-                : pattern == BULLET_RING16            ? 16
-                                                      : 32;
+            const int count = pattern == BULLET_RING4 //
+                ? 4
+                : pattern == BULLET_RING8 //
+                    ? 8
+                    : pattern == BULLET_RING16 //
+                        ? 16
+                        : 32;
             offset = index * (256 / count);
             result.aimed = false;
             result.last = index >= count - 1;
@@ -222,16 +227,18 @@ static void M_Chase(
     BULLET *const bullet, const MATH16_VECTOR from, const MATH16_VECTOR target,
     const int16_t speed)
 {
-    bullet->velocity.x = Math16_Wrap(
-        (int32_t)bullet->velocity.x
-        + (from.x < target.x       ? speed
-               : from.x > target.x ? -speed
-                                   : 0));
-    bullet->velocity.y = Math16_Wrap(
-        (int32_t)bullet->velocity.y
-        + (from.y < target.y       ? speed
-               : from.y > target.y ? -speed
-                                   : 0));
+    const int32_t step_x = from.x < target.x //
+        ? speed
+        : from.x > target.x //
+            ? -speed
+            : 0;
+    bullet->velocity.x = Math16_Wrap((int32_t)bullet->velocity.x + step_x);
+    const int32_t step_y = from.y < target.y //
+        ? speed
+        : from.y > target.y //
+            ? -speed
+            : 0;
+    bullet->velocity.y = Math16_Wrap((int32_t)bullet->velocity.y + step_y);
 }
 
 static void M_Special(

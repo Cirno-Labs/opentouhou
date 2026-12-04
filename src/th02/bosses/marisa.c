@@ -1229,9 +1229,11 @@ static void M_Wander(BOSS_STATE *const boss)
     if (boss->phase_frame == 2) {
         marisa->move_x =
             ((marisa->position.x + 32) < g_Player->current.x) ? 1 : -1;
-        marisa->move_y = (marisa->position.y < 72) ? 1
-            : (marisa->position.y > 108)           ? -1
-                                         : (1 - (Random_RingU8() % 3));
+        marisa->move_y = (marisa->position.y < 72) //
+            ? 1
+            : (marisa->position.y > 108) //
+                ? -1
+                : (1 - (Random_RingU8() % 3));
     }
     if (boss->phase_frame < 50) {
         M_BossPosition(boss)->x += marisa->move_x;

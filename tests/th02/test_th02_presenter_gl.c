@@ -160,10 +160,13 @@ static uint16_t M_TestRow(
     const void *const context, const uint16_t code, const bool wide,
     const uint8_t y)
 {
-    return code == 'A' ? 0xaa00
-        : code == 'B'  ? 0x5500
-        : code == 'C'  ? 0xff00
-                       : 0;
+    return code == 'A' //
+        ? 0xaa00
+        : code == 'B' //
+            ? 0x5500
+            : code == 'C' //
+                ? 0xff00
+                : 0;
 }
 
 static void M_PutCell(

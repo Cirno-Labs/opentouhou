@@ -220,9 +220,11 @@ TEST(attribute_boxes_preserve_codes_and_other_cells)
     for (int cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
         const int x = cell % 80;
         const int y = cell / 80;
-        const uint16_t expected = cell == 1999       ? 0x8021
-            : x >= 4 && x <= 51 && y >= 1 && y <= 23 ? 0x0501
-                                                     : 0xa5a5;
+        const uint16_t expected = cell == 1999 //
+            ? 0x8021
+            : x >= 4 && x <= 51 && y >= 1 && y <= 23 //
+                ? 0x0501
+                : 0xa5a5;
         M_PutCell(cell, 0xa5a5, expected);
     }
     CHECK(M_Snapshot() == filled);
@@ -296,9 +298,11 @@ TEST(scanout_preserves_hidden_reverse_blink_and_cross_cell_lines)
     for (size_t x = 16; x < 32; x++) {
         CHECK_EQ_INT(
             pixels[15 * 640 + x],
-            x >= 20 && x < 24       ? 2
-                : x >= 24 && x < 28 ? 5
-                                    : 0);
+            x >= 20 && x < 24 //
+                ? 2
+                : x >= 24 && x < 28 //
+                    ? 5
+                    : 0);
     }
     Text_Scanout(&bank, &font, 0, true, pixels, 640);
     CHECK_EQ_INT(pixels[10], 4);

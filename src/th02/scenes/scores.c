@@ -228,8 +228,9 @@ static void M_Table(
         Text_PutNumber(26, y, 8, record->score, TRAM_WHITE, false);
         Text_PutGaiji(
             44, y,
-            record->stage == STAGE_ENDING ? GAIJI_ALL
-                                          : GAIJI_DIGIT_0 + record->stage,
+            record->stage == STAGE_ENDING //
+                ? GAIJI_ALL
+                : GAIJI_DIGIT_0 + record->stage,
             TRAM_WHITE);
         Text_PutText(
             48, y, &assets->shot_types[record->shot_type], UINT16_MAX,
@@ -377,9 +378,9 @@ static SCORES_ENTRY_EVENTS M_MenuBegin(
     m_Menu.input_locked = 1;
     m_Menu.phase =
         m_Menu.place < 0 ? SCORES_ENTRY_UNQUALIFIED : SCORES_ENTRY_READ;
-    return (SCORES_ENTRY_EVENTS) { m_Menu.place < 0 ? SCORES_ENTRY_WAIT_KEY
-                                                    : SCORES_ENTRY_INPUT,
-                                   false };
+    const SCORES_ENTRY_RESULT result =
+        m_Menu.place < 0 ? SCORES_ENTRY_WAIT_KEY : SCORES_ENTRY_INPUT;
+    return (SCORES_ENTRY_EVENTS) { result, false };
 }
 
 static SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
@@ -546,8 +547,9 @@ static SCORES_VIEW_EVENTS M_UpdateView(const uint16_t keys)
         const uint8_t drawing_page = m_Viewer.visible_page;
         m_Viewer.visible_page ^= 1;
         M_ViewFlip(drawing_page, m_Viewer.visible_page);
-        m_Viewer.phase = m_Viewer.frame > m_Viewer.duration ? SCORES_VIEW_EXIT
-                                                            : SCORES_VIEW_POLL;
+        m_Viewer.phase = m_Viewer.frame > m_Viewer.duration //
+            ? SCORES_VIEW_EXIT
+            : SCORES_VIEW_POLL;
     }
     if (m_Viewer.phase == SCORES_VIEW_POLL) {
         if (!m_Viewer.input_allowed && keys == 0) {

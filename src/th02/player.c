@@ -187,15 +187,17 @@ void Player_Control(const uint16_t keys)
     case GAME_KEY_UP | GAME_KEY_LEFT:
     case GAME_KEY_DOWN | GAME_KEY_LEFT:
         dx = -m_Player.diagonal_x;
-        dy = direction == (GAME_KEY_UP | GAME_KEY_LEFT) ? -m_Player.diagonal_y
-                                                        : m_Player.diagonal_y;
+        dy = direction == (GAME_KEY_UP | GAME_KEY_LEFT) //
+            ? -m_Player.diagonal_y
+            : m_Player.diagonal_y;
         m_Player.sprite = 2;
         break;
     case GAME_KEY_UP | GAME_KEY_RIGHT:
     case GAME_KEY_DOWN | GAME_KEY_RIGHT:
         dx = m_Player.diagonal_x;
-        dy = direction == (GAME_KEY_UP | GAME_KEY_RIGHT) ? -m_Player.diagonal_y
-                                                         : m_Player.diagonal_y;
+        dy = direction == (GAME_KEY_UP | GAME_KEY_RIGHT) //
+            ? -m_Player.diagonal_y
+            : m_Player.diagonal_y;
         m_Player.sprite = 3;
         break;
     default:
