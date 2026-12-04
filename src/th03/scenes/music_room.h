@@ -4,6 +4,7 @@
 
 #include "th03/assets/fonts.h"
 #include "th03/input.h"
+#include "th03/scene.h"
 #include "th03/wait.h"
 
 #include "core/vfs.h"
@@ -19,11 +20,6 @@ typedef struct {
     FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
 
-typedef struct {
-    bool sensed;
-    bool complete;
-} MUSIC_ROOM_EVENTS;
-
 // Loads Music Room pictures and resolves track names and comments at startup.
 RESULT MusicRoom_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
@@ -32,6 +28,6 @@ RESULT MusicRoom_Load(
 // Resets the selected track and animation when the opening starts again.
 void MusicRoom_Init(void);
 
-// Enters the room while retaining the last track and polygon motion.
-void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, WAIT_CLOCK *clock);
-MUSIC_ROOM_EVENTS MusicRoom_Update(const INPUT_FRAME *input);
+// Runs the room from the title, keeping the last track and polygon motion
+// between visits, then returns to the title.
+extern const SCENE_STRATEGY g_SceneMusicRoom;

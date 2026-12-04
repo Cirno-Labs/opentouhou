@@ -5,7 +5,8 @@
 #include "th03/assets/fonts.h"
 #include "th03/assets/sprites.h"
 #include "th03/input.h"
-#include "th03/screens/selection.h"
+#include "th03/scene.h"
+#include "th03/scenes/selection.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -18,22 +19,12 @@ typedef struct {
     FONTS_TEXT messages[9][11][3];
 } WINNER_ASSETS;
 
-typedef struct {
-    bool caption_ready;
-    bool sensed;
-    bool complete;
-} WINNER_EVENTS;
-
 // Loads winner logos, palettes and fixed-width message blocks.
 // Decodes external CP932 text into native text masks.
 RESULT Winner_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     WINNER_ASSETS *out);
 
-void Winner_Begin(
-    const WINNER_ASSETS *assets, const SELECTION_ASSETS *portraits,
-    const SESSION *session, const uint8_t played[2], WAIT_CLOCK *clock);
-
-// Returns caption_ready once before polling input; service it and resume
-// Update in the same poll.
-WINNER_EVENTS Winner_Update(const INPUT_FRAME *input);
+// Shows the played winner after a battle, then routes the story or ends
+// the match.
+extern const SCENE_STRATEGY g_SceneWinner;

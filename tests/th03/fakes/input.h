@@ -1,0 +1,14 @@
+#pragma once
+
+// A fake th03/input.c: g_Input reads fake_Input, and Input_Keep logs and
+// copies what it keeps into fake_Kept.
+
+#include "th03/input.h"
+
+typedef struct {
+    INPUT_FRAME frame;
+    bool interface_input;
+} FAKE_KEPT;
+
+extern INPUT_FRAME fake_Input;
+extern FAKE_KEPT fake_Kept;

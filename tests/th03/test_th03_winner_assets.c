@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/screens/winner.h"
+#include "th03/scenes/winner.h"
 
 #include "core/base/arena.h"
 

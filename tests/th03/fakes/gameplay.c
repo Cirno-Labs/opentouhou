@@ -23,15 +23,14 @@ RESULT Gameplay_Begin(
         : OK;
 }
 
-GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
+void Gameplay_Update(void)
 {
     Fake_Called("Gameplay_Update");
-    return fake_Screens.gameplay;
 }
 
 void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
 {
-    Fake_Called("Gameplay_Resume");
+    Fake_Called(quit ? "Gameplay_Resume(quit)" : "Gameplay_Resume");
 }
 
 void Gameplay_End(void)

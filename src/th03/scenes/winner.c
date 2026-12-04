@@ -1,4 +1,4 @@
-#include "th03/screens/winner.h"
+#include "th03/scenes/winner.h"
 
 #include "th03/assets/pictures.h"
 #include "th03/audio.h"
@@ -6,12 +6,20 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
+#include "th03/scenes/stage_intro.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 
 #include <stdio.h>
 #include <string.h>
+
+typedef struct {
+    bool caption_ready;
+    bool sensed;
+    bool complete;
+} M_EVENTS;
 
 typedef enum {
     WINNER_BLACK_IN,
@@ -128,7 +136,7 @@ static void M_Measure(
         &m_Winner.wait, m_Winner.clock, measure, Audio_IsMusicOn(), fallback);
 }
 
-void Winner_Begin(
+static void M_Start(
     const WINNER_ASSETS *const assets, const SELECTION_ASSETS *const portraits,
     const SESSION *const session, const uint8_t played[2],
     WAIT_CLOCK *const clock)
@@ -164,9 +172,9 @@ void Winner_Begin(
     M_Fade(WINNER_BLACK_IN, PALETTE_BLACK_IN, 2);
 }
 
-WINNER_EVENTS Winner_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    WINNER_EVENTS events = {};
+    M_EVENTS events = {};
     while (true) {
         switch (m_Winner.phase) {
         case WINNER_BLACK_IN:
@@ -266,3 +274,59 @@ WINNER_EVENTS Winner_Update(const INPUT_FRAME *const input)
         }
     }
 }
+
+// Returns the scene after the match; makes the next opponent player one.
+static SCENE M_Next(void)
+{
+    SESSION *const session = &g_Program.run.session;
+    if (!Session_ChooseNextOpponent(session)) {
+        return session->mode == SESSION_STORY ? SCENE_SCORES : SCENE_OPENING;
+    }
+    if (session->stage == STAGE_8 || session->stage == STAGE_9) {
+        return SCENE_DIALOGUE;
+    }
+    return session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_STAGE_INTRO;
+}
+
+static void M_Update(void)
+{
+    M_EVENTS events = M_Step(g_Input);
+    if (events.caption_ready) {
+        if (M_Next() == SCENE_STAGE_INTRO) {
+            StageIntro_DrawBackground(
+                &g_Program.assets.stage_intro, &g_Program.run.session);
+        }
+        events = M_Step(g_Input);
+    }
+    if (events.complete) {
+        Audio_StopSong();
+        Scene_Request(M_Next());
+    } else if (events.sensed) {
+        Input_Keep(g_Input, true);
+    }
+}
+
+// The final dialogue and the ending follow a battle without the winner.
+static RESULT M_Begin(const SCENE from)
+{
+    SESSION *const session = &g_Program.run.session;
+    const uint8_t played[2] = { session->paletted[0], session->paletted[1] };
+    Program_Enter(from);
+    Audio_ResetEffects();
+    const SCENE next = M_Next();
+    if (next == SCENE_ENDING
+        || (next == SCENE_DIALOGUE && session->stage == STAGE_9)) {
+        Scene_Request(next);
+        return OK;
+    }
+    Audio_LoadSong(MUSIC_WIN);
+    M_Start(
+        &g_Program.assets.winner, &g_Program.assets.selection, session, played,
+        &g_Program.run.clock);
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneWinner = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

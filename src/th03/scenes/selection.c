@@ -1,4 +1,4 @@
-#include "th03/screens/selection.h"
+#include "th03/scenes/selection.h"
 
 #include "th03/assets/pictures.h"
 #include "th03/audio.h"
@@ -6,12 +6,25 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
 
 #include <stdio.h>
 #include <string.h>
+
+typedef enum {
+    M_STORY,
+    M_VERSUS_CPU,
+    M_TWO_PLAYER,
+} M_KIND;
+
+typedef struct {
+    bool sensed;
+    bool complete;
+    bool cancelled;
+} M_EVENTS;
 
 typedef enum {
     SELECTION_LOAD_WAIT,
@@ -25,7 +38,7 @@ typedef enum {
 } SELECTION_PHASE;
 
 typedef struct {
-    SELECTION_KIND kind;
+    M_KIND kind;
     SELECTION_PHASE phase;
     uint8_t selected[2];
     bool confirmed[2];
@@ -153,7 +166,7 @@ static void M_Render(void)
         M_CurvePair(i, triangle, i <= half ? 5 : 1);
     }
     state->cycle = (uint8_t)(state->cycle + 2u);
-    const uint8_t players = state->kind == SELECTION_STORY ? 1 : 2;
+    const uint8_t players = state->kind == M_STORY ? 1 : 2;
     for (uint8_t player = 0; player < players; player++) {
         const int16_t left = player == 0 ? 32 : 416;
         const uint8_t character = state->selected[player];
@@ -182,15 +195,15 @@ static void M_Render(void)
         Draw_Pattern(&assets->names, i * 2 + 1, 320, 136 + i * 20);
     }
     M_Cursor(0);
-    if (state->kind == SELECTION_TWO_PLAYER
-        || (state->kind == SELECTION_VERSUS_CPU && state->confirmed[0])) {
+    if (state->kind == M_TWO_PLAYER
+        || (state->kind == M_VERSUS_CPU && state->confirmed[0])) {
         M_Cursor(1);
     }
 }
 
 static uint16_t M_Keys(void)
 {
-    return m_Selection.kind == SELECTION_TWO_PLAYER
+    return m_Selection.kind == M_TWO_PLAYER
         ? m_Selection.input.players[m_Selection.player]
         : m_Selection.input.single;
 }
@@ -271,11 +284,11 @@ void Selection_Init(void)
     memset(&m_Selection, 0, sizeof(m_Selection));
 }
 
-void Selection_Begin(
+static void M_Start(
     const SELECTION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    SESSION *const session, WAIT_CLOCK *const clock, const SELECTION_KIND kind)
+    SESSION *const session, WAIT_CLOCK *const clock, const M_KIND kind)
 {
-    ASSERT(kind >= SELECTION_STORY && kind <= SELECTION_TWO_PLAYER);
+    ASSERT(kind >= M_STORY && kind <= M_TWO_PLAYER);
     const uint8_t cycle = m_Selection.cycle;
     const bool locked[2] = { m_Selection.locked[0], m_Selection.locked[1] };
     Selection_Init();
@@ -295,7 +308,7 @@ void Selection_Begin(
         m_Selection.selected[i] = character < 0 ? 0 : (uint8_t)character;
         m_Selection.locked[i] |= session->options.fix_debouncing;
     }
-    if (kind == SELECTION_STORY) {
+    if (kind == M_STORY) {
         m_Selection.selected[0] = 0;
         m_Selection.confirmed[1] = true;
     }
@@ -311,14 +324,9 @@ void Selection_Begin(
     Wait_ResetFrame(clock);
 }
 
-SELECTION_KIND Selection_GetKind(void)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    return m_Selection.kind;
-}
-
-SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
-{
-    SELECTION_EVENTS events = {};
+    M_EVENTS events = {};
     SELECTION *const state = &m_Selection;
     while (true) {
         switch (state->phase) {
@@ -326,7 +334,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
             if (m_Selection.clock->count1 < 30) {
                 return events;
             }
-            if (state->kind == SELECTION_TWO_PLAYER) {
+            if (state->kind == M_TWO_PLAYER) {
                 Wait_ResetFrame(m_Selection.clock);
                 state->phase = SELECTION_PLAYER_WAIT;
                 return events;
@@ -334,8 +342,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
             state->phase = SELECTION_PLAYER_WAIT;
             break;
         case SELECTION_PLAYER_WAIT:
-            if (state->kind == SELECTION_TWO_PLAYER
-                && m_Selection.clock->count1 < 16) {
+            if (state->kind == M_TWO_PLAYER && m_Selection.clock->count1 < 16) {
                 return events;
             }
             state->phase = SELECTION_RENDER;
@@ -343,7 +350,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
         case SELECTION_RENDER:
             M_Render();
             m_Selection.input = *input;
-            if (state->kind != SELECTION_TWO_PLAYER) {
+            if (state->kind != M_TWO_PLAYER) {
                 m_Selection.input.single |= input->players[0];
             }
             events.sensed = true;
@@ -354,8 +361,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
             if (!M_UpdatePlayer()) {
                 return events;
             }
-            if (state->kind == SELECTION_TWO_PLAYER
-                && m_Selection.player == 0) {
+            if (state->kind == M_TWO_PLAYER && m_Selection.player == 0) {
                 m_Selection.player = 1;
                 break;
             }
@@ -368,7 +374,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
                 state->phase = SELECTION_CANCELLED;
                 break;
             }
-            if (state->kind == SELECTION_VERSUS_CPU && state->active_player == 0
+            if (state->kind == M_VERSUS_CPU && state->active_player == 0
                 && state->confirmed[0] && state->fade > 12) {
                 state->active_player = 1;
                 state->locked[1] |= state->session->options.fix_debouncing;
@@ -423,3 +429,40 @@ SELECTION_EVENTS Selection_Update(const INPUT_FRAME *const input)
         }
     }
 }
+
+static void M_Update(void)
+{
+    const bool interface_input = m_Selection.kind != M_TWO_PLAYER;
+    const M_EVENTS events = M_Step(g_Input);
+    if (events.complete) {
+        Scene_Request(SCENE_STAGE_INTRO);
+        return;
+    }
+    if (events.sensed) {
+        Input_Keep(g_Input, interface_input);
+    }
+    if (events.cancelled) {
+        Session_CancelVersus(&g_Program.run.session);
+        Scene_Request(SCENE_TITLE);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    SESSION *const session = &g_Program.run.session;
+    Program_Enter(from);
+    M_Start(
+        &g_Program.assets.selection, g_Program.assets.title.gaiji, session,
+        &g_Program.run.clock,
+        session->mode == SESSION_STORY //
+            ? M_STORY
+            : session->mode == SESSION_TWO_PLAYER //
+                ? M_TWO_PLAYER
+                : M_VERSUS_CPU);
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneSelection = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

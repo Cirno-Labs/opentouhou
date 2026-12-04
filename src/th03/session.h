@@ -49,14 +49,6 @@ typedef enum {
     SESSION_CPU_CPU = 0x82,
 } SESSION_MODE;
 
-typedef enum {
-    SESSION_NEXT_BATTLE,
-    SESSION_MATCH_OVER,
-    SESSION_DIALOGUE,
-    SESSION_FINAL_DIALOGUE,
-    SESSION_ENDING,
-} SESSION_ROUTE;
-
 typedef struct {
     SETTINGS options;
     uint8_t paletted[2];
@@ -95,10 +87,9 @@ RESULT Session_ChooseOpponents(SESSION *session);
 
 void Session_BeginDemo(SESSION *session);
 
-// Chooses the next story scene after the stage advances and makes the
-// next opponent player one. Returns SESSION_MATCH_OVER outside story
-// mode or after player zero loses.
-SESSION_ROUTE Session_NextScene(SESSION *session);
+// Makes the next story opponent player one after the stage advances;
+// returns false outside story mode or after player zero loses.
+bool Session_ChooseNextOpponent(SESSION *session);
 
 void Session_Reseed(SESSION *session, uint32_t seed);
 void Session_AdvanceSeed(SESSION *session);

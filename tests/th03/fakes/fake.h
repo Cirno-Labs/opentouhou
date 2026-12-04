@@ -1,40 +1,21 @@
 #pragma once
 
-// A shared call log and return-value table for the th03 screen fakes
-// (fakes/<screen>.c), and the events each fake screen's update returns.
-// A fake logs each call with Fake_Called; a test reads the log back with
-// Fake_CallCount/Fake_CallAt and sets fake_Screens before a tick. The
+// A shared call log and return-value table for the th03 fakes
+// (fakes/<module>.c), and what the fake cutscene returns. A fake logs
+// each call with Fake_Called; a test reads the log back with
+// Fake_CallCount/Fake_CallAt and sets fake_Screens before an update. The
 // fake cutscene scripts carry their place as their count: 100 + character
 // * 2 + part for dialogue, 30 + character for endings and 40 for the bonus.
-// Cutscene_Begin and Ending_Begin put the count they get in script.
+// Cutscene_Begin puts the count it gets in script.
 
 #include "th03/cutscene.h"
-#include "th03/gameplay.h"
-#include "th03/screens/ending.h"
-#include "th03/screens/game_over.h"
-#include "th03/screens/music_room.h"
-#include "th03/screens/opening.h"
-#include "th03/screens/scores.h"
-#include "th03/screens/selection.h"
-#include "th03/screens/stage_intro.h"
-#include "th03/screens/winner.h"
 
 #include <stdint.h>
 
 #define FAKE_MAX_CALLS 256
 
 typedef struct {
-    OPENING_EVENTS opening;
-    SELECTION_EVENTS selection;
-    SELECTION_KIND selection_kind;
-    STAGE_INTRO_EVENTS stage_intro;
-    GAMEPLAY_EVENTS gameplay;
-    WINNER_EVENTS winner;
-    SCORES_EVENTS scores;
-    GAME_OVER_EVENTS game_over;
     CUTSCENE_EVENTS cutscene;
-    ENDING_EVENTS ending;
-    MUSIC_ROOM_EVENTS music_room;
     int32_t script;
 } FAKE_SCREENS;
 

@@ -103,28 +103,20 @@ void Session_BeginDemo(SESSION *const session)
     memset(session->scores, 0, sizeof(session->scores));
 }
 
-SESSION_ROUTE Session_NextScene(SESSION *const session)
+bool Session_ChooseNextOpponent(SESSION *const session)
 {
     if (session->mode != SESSION_STORY || session->winner != 0) {
-        return SESSION_MATCH_OVER;
+        return false;
     }
     ASSERT(session->stage <= STAGE_ENDING);
     session->paletted[1] = session->stage == STAGE_ENDING
         ? session->opponent_tail
         : session->opponents[session->stage];
-    if (session->stage == STAGE_8) {
-        return SESSION_DIALOGUE;
-    }
-    if (session->stage == STAGE_9) {
-        return SESSION_FINAL_DIALOGUE;
-    }
-    if (session->stage == STAGE_ENDING) {
-        return SESSION_ENDING;
-    }
-    if (Session_GetCharacter(session->paletted[1]) >= CHARACTER_CHIYURI) {
+    if (session->stage < STAGE_8
+        && Session_GetCharacter(session->paletted[1]) >= CHARACTER_CHIYURI) {
         session->paletted[1] = 1;
     }
-    return SESSION_NEXT_BATTLE;
+    return true;
 }
 
 void Session_Reseed(SESSION *const session, const uint32_t seed)

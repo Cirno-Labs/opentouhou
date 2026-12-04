@@ -1,4 +1,4 @@
-#include "th03/screens/music_room.h"
+#include "th03/scenes/music_room.h"
 
 #include "th03/assets/pictures.h"
 #include "th03/audio.h"
@@ -6,11 +6,17 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
 
 #include "core/base/cp932.h"
 #include "pc98/zun/master_rng.h"
 
 #include <string.h>
+
+typedef struct {
+    bool sensed;
+    bool complete;
+} M_EVENTS;
 
 typedef struct {
     int16_t x;
@@ -229,7 +235,7 @@ void MusicRoom_Init(void)
     m_Room.seed = 1;
 }
 
-void MusicRoom_Begin(
+static void M_Start(
     const MUSIC_ROOM_ASSETS *const assets, WAIT_CLOCK *const clock)
 {
     m_Room.assets = assets;
@@ -263,9 +269,9 @@ void MusicRoom_Begin(
     Palette_Show();
 }
 
-MUSIC_ROOM_EVENTS MusicRoom_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    MUSIC_ROOM_EVENTS events = {};
+    M_EVENTS events = {};
     if (!Wait_Ready(&m_Room.wait, m_Room.clock, false, 0)) {
         return events;
     }
@@ -345,3 +351,27 @@ MUSIC_ROOM_EVENTS MusicRoom_Update(const INPUT_FRAME *const input)
         m_Room.phase = MUSIC_RELEASE;
     }
 }
+
+static void M_Update(void)
+{
+    const M_EVENTS events = M_Step(g_Input);
+    if (events.sensed) {
+        Input_Keep(g_Input, true);
+    }
+    if (events.complete) {
+        Scene_Request(SCENE_TITLE);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    Program_Enter(from);
+    M_Start(&g_Program.assets.music_room, &g_Program.run.clock);
+    M_Update();
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

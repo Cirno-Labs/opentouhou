@@ -17,9 +17,11 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/hud.h"
+#include "th03/input.h"
 #include "th03/player.h"
 #include "th03/random.h"
 #include "th03/results.h"
+#include "th03/scene.h"
 #include "th03/score.h"
 #include "th03/shots.h"
 #include "th03/target.h"
@@ -48,6 +50,17 @@ typedef enum {
     DEFEAT_BANNER,
 } DEFEAT;
 
+typedef enum {
+    M_RUNNING,
+    M_QUIT,
+    M_COMPLETE,
+} M_RESULT;
+
+typedef struct {
+    bool sensed;
+    bool paused;
+} M_EVENTS;
+
 typedef struct {
     SESSION *session;
     const GAMEPLAY_ASSETS *assets;
@@ -56,7 +69,7 @@ typedef struct {
     INPUT_FRAME input;
     GAMEPLAY_PHASE phase;
     GAMEPLAY_PHASE pause_resume;
-    GAMEPLAY_RESULT result;
+    M_RESULT result;
     DEFEAT defeat;
     uint32_t frame;
     uint16_t result_frame;
@@ -341,8 +354,7 @@ static INPUT_FRAME M_Input(const INPUT_FRAME raw)
     return result;
 }
 
-static void M_Update(
-    const INPUT_FRAME *const input, GAMEPLAY_EVENTS *const events)
+static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
 {
     Collision_Clear();
     Bullets_BeginUpdate();
@@ -457,7 +469,7 @@ static void M_Update(
     Audio_UpdateEffects();
 }
 
-static void M_Exit(const GAMEPLAY_RESULT result)
+static void M_Exit(const M_RESULT result)
 {
     Session_Reseed(m_Gameplay.session, m_Gameplay.frame);
     m_Gameplay.result = result;
@@ -538,7 +550,7 @@ static bool M_Draw(void)
             if (match || (story && m_Gameplay.session->lives == 0)) {
                 Score_Commit(
                     m_Gameplay.session, match ? m_Gameplay.session->winner : 0);
-                M_Exit(GAMEPLAY_COMPLETE);
+                M_Exit(M_COMPLETE);
             } else {
                 if (story) {
                     Session_LoseLife(m_Gameplay.session);
@@ -592,7 +604,7 @@ static void M_Advance(void)
     m_Gameplay.phase = GAMEPLAY_UPDATE;
 }
 
-static void M_Pause(const GAMEPLAY_PHASE resume, GAMEPLAY_EVENTS *const events)
+static void M_Pause(const GAMEPLAY_PHASE resume, M_EVENTS *const events)
 {
     m_Gameplay.pause_resume = resume;
     m_Gameplay.phase = GAMEPLAY_PAUSE;
@@ -659,14 +671,14 @@ RESULT Gameplay_Begin(
     return OK;
 }
 
-GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    GAMEPLAY_EVENTS events = {};
+    M_EVENTS events = {};
     while (true) {
         switch (m_Gameplay.phase) {
         case GAMEPLAY_UPDATE:
             if (m_Gameplay.quit_requested) {
-                M_Exit(GAMEPLAY_QUIT);
+                M_Exit(M_QUIT);
                 break;
             }
             M_Update(input, &events);
@@ -736,9 +748,23 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *const input)
         }
     }
 waiting:
-    events.result = m_Gameplay.result;
-    events.input = m_Gameplay.input;
     return events;
+}
+
+void Gameplay_Update(void)
+{
+    const M_EVENTS events = M_Step(g_Input);
+    if (m_Gameplay.result != M_RUNNING) {
+        Scene_Request(
+            m_Gameplay.result == M_COMPLETE ? SCENE_WINNER : SCENE_OPENING);
+        return;
+    }
+    if (events.sensed) {
+        Input_Keep(&m_Gameplay.input, false);
+    }
+    if (events.paused) {
+        Scene_Push(SCENE_PAUSE);
+    }
 }
 
 void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)

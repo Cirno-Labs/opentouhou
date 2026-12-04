@@ -11,66 +11,23 @@
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
-#include "th03/screens/ending.h"
-#include "th03/screens/game_over.h"
-#include "th03/screens/music_room.h"
-#include "th03/screens/opening.h"
-#include "th03/screens/pause.h"
-#include "th03/screens/scores.h"
-#include "th03/screens/selection.h"
-#include "th03/screens/stage_intro.h"
-#include "th03/screens/winner.h"
+#include "th03/scene.h"
 #include "th03/version.h"
 #include "th03/wait.h"
 
 #include "core/audio/device.h"
 #include "core/base/arena.h"
-#include "core/base/assert.h"
 #include "core/base/hook.h"
 #include "pc98/pmd/output.h"
 
 #include <string.h>
 
-typedef enum {
-    PROGRAM_TITLE_MENU,
-    PROGRAM_SELECTION,
-    PROGRAM_STAGE_INTRO,
-    PROGRAM_BATTLE,
-    PROGRAM_SCORES,
-    PROGRAM_WINNER,
-    PROGRAM_GAME_OVER,
-    PROGRAM_CUTSCENE,
-    PROGRAM_ENDING,
-    PROGRAM_BONUS,
-    PROGRAM_MUSIC_ROOM,
-} PROGRAM_SCENE;
-
 typedef struct {
-    SESSION session;
     PROGRAM_KIND program;
-    PROGRAM_SCENE scene;
-    INPUT_FRAME pause_input;
-    bool paused;
     bool initialized;
-    WAIT_CLOCK clock;
     bool started;
-    bool opening_started;
-    ARENA assets;
-    MUSIC_ASSETS music;
-    HIGH_SCORES scores;
     PMD *pmd;
     PMD_OUTPUT *audio;
-    TEXT_FONT font;
-    OPENING_ASSETS opening;
-    MUSIC_ROOM_ASSETS music_room;
-    SELECTION_ASSETS selection;
-    STAGE_INTRO_ASSETS stage_intro;
-    GAMEPLAY_ASSETS battle;
-    SCORES_ASSETS score_assets;
-    WINNER_ASSETS winner_assets;
-    GAME_OVER_ASSETS game_over;
-    CUTSCENE_ASSETS cutscenes;
-    ENDING_ASSETS ending;
 } PROGRAM;
 
 static const char *const m_DataFiles[] = {
@@ -78,11 +35,13 @@ static const char *const m_DataFiles[] = {
     DATA_BATTLE_ARCHIVE,
 };
 
+PROGRAM_SHARED g_Program;
 static PROGRAM m_Program;
 
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
+    memset(&g_Program, 0, sizeof(g_Program));
     Input_Reset();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
@@ -96,57 +55,59 @@ static RESULT M_Init(void)
         Saves_ImportSettings(
             Shell_GetFiles(), Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
-    Session_Init(&m_Program.session, &g_Settings);
+    Session_Init(&g_Program.run.session, &g_Settings);
     MUST(Saves_LoadScores(
-        Shell_GetFiles(), Shell_GetUserFiles(), &m_Program.scores));
-    m_Program.session.characters_unlocked =
-        Saves_CharactersUnlocked(&m_Program.scores);
-    Arena_Init(&m_Program.assets, "TH03 assets", 32 * 1024 * 1024);
+        Shell_GetFiles(), Shell_GetUserFiles(), &g_Program.run.scores));
+    g_Program.run.session.characters_unlocked =
+        Saves_CharactersUnlocked(&g_Program.run.scores);
+    Arena_Init(&g_Program.assets.arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
-        Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
-        &m_Program.music));
+        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.music));
     MUST(Pmd_Init(
-        m_Program.music.effects, PMD_BOARD_86, 0,
-        Arena_Allocator(&m_Program.assets), &m_Program.pmd));
+        g_Program.assets.music.effects, PMD_BOARD_86, 0,
+        Arena_Allocator(&g_Program.assets.arena), &m_Program.pmd));
     if (Audio_IsInitialized()) {
         Result_Log(
             PmdOutput_Create(
-                Arena_Allocator(&m_Program.assets), &m_Program.audio),
+                Arena_Allocator(&g_Program.assets.arena), &m_Program.audio),
             LOG_LEVEL_WARNING);
     }
     Audio_InitEffects(m_Program.pmd);
-    MUST(Fonts_Load(&m_Program.font));
-    MUST(Opening_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.opening));
+    MUST(Fonts_Load(&g_Program.assets.font));
+    MUST(Title_Load(
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.title));
     MUST(Selection_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Program.assets),
-        &m_Program.selection));
+        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.selection));
     MUST(StageIntro_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.stage_intro));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.stage_intro));
     MUST(Gameplay_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.battle));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.battle));
     MUST(Scores_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.score_assets));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.scores));
     MUST(Winner_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.winner_assets));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.winner));
     MUST(GameOver_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.game_over));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.game_over));
     MUST(Cutscene_Load(
-        Shell_GetFiles(), &m_Program.font, m_Program.opening.gaiji,
-        Arena_Allocator(&m_Program.assets), &m_Program.cutscenes));
+        Shell_GetFiles(), &g_Program.assets.font, g_Program.assets.title.gaiji,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.cutscenes));
     MUST(Ending_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.ending));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.ending));
     MUST(MusicRoom_Load(
-        Shell_GetFiles(), &m_Program.font, Arena_Allocator(&m_Program.assets),
-        &m_Program.music_room));
-    Video_Init(Arena_Allocator(&m_Program.assets));
+        Shell_GetFiles(), &g_Program.assets.font,
+        Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.music_room));
+    Video_Init(Arena_Allocator(&g_Program.assets.arena));
     Palette_Init();
     Palette_Show();
     Text_InitRam();
@@ -155,226 +116,46 @@ static RESULT M_Init(void)
     return OK;
 }
 
-static void M_Opening(void)
+static PROGRAM_KIND M_Kind(const SCENE scene)
 {
-    Opening_Begin(&m_Program.opening, &m_Program.session, &m_Program.clock);
-    m_Program.scene = PROGRAM_TITLE_MENU;
-    m_Program.opening_started = true;
-}
-
-static void M_Selection(const bool story, const uint8_t versus_choice)
-{
-    SESSION *const session = &m_Program.session;
-    if (story) {
-        Session_BeginStory(session);
-    } else {
-        ASSERT(Result_Ignore(Session_BeginVersus(session, versus_choice)));
+    if (scene == SCENE_NONE) {
+        return PROGRAM_STARTUP;
     }
-    Selection_Begin(
-        &m_Program.selection, m_Program.opening.gaiji, session,
-        &m_Program.clock,
-        story //
-            ? SELECTION_STORY
-            : session->mode == SESSION_TWO_PLAYER //
-                ? SELECTION_TWO_PLAYER
-                : SELECTION_VERSUS_CPU);
-    m_Program.scene = PROGRAM_SELECTION;
-}
-
-static void M_OpeningProcess(void)
-{
-    Selection_Init();
-    MusicRoom_Init();
-    Wait_BeginProgram(&m_Program.clock);
-    Input_Reset();
-    m_Program.opening_started = false;
-    m_Program.program = PROGRAM_OPENING;
-    if (m_Program.session.mode >= SESSION_VERSUS_CPU
-        && m_Program.session.demo == 0) {
-        M_Selection(false, m_Program.session.mode - SESSION_VERSUS_CPU);
-    } else {
-        M_Opening();
+    switch (scene) {
+    case SCENE_OPENING:
+    case SCENE_TITLE:
+    case SCENE_SELECTION:
+    case SCENE_MUSIC_ROOM:
+        return PROGRAM_OPENING;
+    case SCENE_BATTLE:
+    case SCENE_PAUSE:
+        return PROGRAM_MAIN;
+    default:
+        return PROGRAM_MAINL;
     }
 }
 
-static void M_StageIntro(const bool fresh)
+void Program_Enter(const SCENE from)
 {
-    SESSION *const session = &m_Program.session;
-    if (fresh) {
-        if (session->mode == SESSION_STORY) {
-            ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
-        } else {
-            memset(session->scores, 0, sizeof(session->scores));
-        }
-    }
-    if (m_Program.program != PROGRAM_MAINL) {
-        Wait_BeginProgram(&m_Program.clock);
+    const PROGRAM_KIND program = M_Kind(Scene_Get());
+    if (program != M_Kind(from)) {
+        Wait_BeginProgram(&g_Program.run.clock);
         Input_Reset();
     }
-    Audio_StopSong();
-    Shell_RequestSaveSettings();
-    StageIntro_Begin(
-        &m_Program.stage_intro, &m_Program.battle, &m_Program.selection,
-        session, &m_Program.clock);
-    m_Program.program = PROGRAM_MAINL;
-    m_Program.scene = PROGRAM_STAGE_INTRO;
+    m_Program.program = program;
 }
 
-static void M_Scores(const bool view)
+// OP.EXE runs its first screen in the tick it starts, so the opening hands
+// over before the tick's own scene update.
+static bool M_Start(void)
 {
-    Audio_StopSong();
-    Shell_RequestSaveSettings();
-    Session_ShowScores(&m_Program.session, view);
-    if (m_Program.program != PROGRAM_MAINL) {
-        Wait_BeginProgram(&m_Program.clock);
-        Input_Reset();
-    }
-    Scores_Begin(
-        &m_Program.score_assets, &m_Program.scores, &m_Program.session,
-        &m_Program.clock);
-    m_Program.program = PROGRAM_MAINL;
-    m_Program.scene = PROGRAM_SCORES;
-}
-
-static void M_Dialogue(const uint8_t part, const INPUT_FRAME *const input)
-{
-    const int32_t character =
-        Session_GetCharacter(m_Program.session.paletted[0]);
-    ASSERT(character >= 0 && part < 2);
-    Video_SetMode(VIDEO_400_LINES);
-    Video_AccessPage(0);
-    Video_ShowPage(0);
-    Video_Clear();
-    Text_Clear(TEXT_WHITE);
-    Cutscene_Begin(
-        &m_Program.cutscenes.dialogue[character][part], &m_Program.clock);
-    m_Program.scene = PROGRAM_CUTSCENE;
-    m_Program.program = PROGRAM_MAINL;
-    const CUTSCENE_EVENTS events = Cutscene_Update(input);
-    if (events.sensed) {
-        Input_Keep(input, true);
-    }
-    if (events.complete) {
-        M_StageIntro(false);
-    }
-}
-
-static void M_Ending(void)
-{
-    const int32_t character =
-        Session_GetCharacter(m_Program.session.paletted[0]);
-    ASSERT(character >= 0);
-    Ending_Begin(
-        &m_Program.ending, &m_Program.cutscenes.endings[character],
-        &m_Program.session, &m_Program.clock);
-    m_Program.scene = PROGRAM_ENDING;
-    m_Program.program = PROGRAM_MAINL;
-}
-
-static void M_Bonus(const INPUT_FRAME *const input)
-{
-    Video_AccessPage(1);
-    Video_Clear();
-    Video_AccessPage(0);
-    Video_Clear();
-    Video_ShowPage(0);
-    Cutscene_Begin(&m_Program.cutscenes.bonus, &m_Program.clock);
-    m_Program.scene = PROGRAM_BONUS;
-    const CUTSCENE_EVENTS events = Cutscene_Update(input);
-    if (events.sensed) {
-        Input_Keep(input, true);
-    }
-    if (events.complete) {
-        M_OpeningProcess();
-    }
-}
-
-static void M_AfterWinner(const INPUT_FRAME *const input)
-{
-    switch (Session_NextScene(&m_Program.session)) {
-    case SESSION_NEXT_BATTLE:
-        M_StageIntro(false);
-        break;
-    case SESSION_DIALOGUE:
-        M_Dialogue(0, input);
-        break;
-    case SESSION_FINAL_DIALOGUE:
-        M_Dialogue(1, input);
-        break;
-    case SESSION_MATCH_OVER:
-        if (m_Program.session.mode == SESSION_STORY) {
-            M_Scores(false);
-        } else {
-            M_OpeningProcess();
-        }
-        break;
-    case SESSION_ENDING:
-        M_Ending();
-        break;
-    }
-}
-
-static void M_PostMatch(const INPUT_FRAME *const input)
-{
-    const uint8_t played[2] = {
-        m_Program.session.paletted[0],
-        m_Program.session.paletted[1],
-    };
-    Wait_BeginProgram(&m_Program.clock);
-    Audio_ResetEffects();
-    Input_Reset();
-    const SESSION_ROUTE route = Session_NextScene(&m_Program.session);
-    if (route == SESSION_FINAL_DIALOGUE || route == SESSION_ENDING) {
-        M_AfterWinner(input);
-        return;
-    }
-    Audio_LoadSong(MUSIC_WIN);
-    Winner_Begin(
-        &m_Program.winner_assets, &m_Program.selection, &m_Program.session,
-        played, &m_Program.clock);
-    m_Program.program = PROGRAM_MAINL;
-    m_Program.scene = PROGRAM_WINNER;
-}
-
-// Runs the battle, or its pause, up to the next original wait.
-static GAMEPLAY_EVENTS M_Battle(const INPUT_FRAME *const frame)
-{
-    bool sensed = false;
-    if (m_Program.paused) {
-        const PAUSE_EVENTS pause = Pause_Update(frame);
-        if (pause.sensed) {
-            m_Program.pause_input = *frame;
-            sensed = true;
-        }
-        if (pause.result == PAUSE_WAIT) {
-            return (GAMEPLAY_EVENTS) {
-                .input = m_Program.pause_input,
-                .sensed = sensed,
-            };
-        }
-        m_Program.paused = false;
-        Gameplay_Resume(pause.result == PAUSE_QUIT, &m_Program.pause_input);
-    }
-    GAMEPLAY_EVENTS events = Gameplay_Update(frame);
-    events.sensed |= sensed;
-    if (events.paused) {
-        const SESSION *const session = &m_Program.session;
-        m_Program.paused = true;
-        m_Program.pause_input = events.input;
-        if (Pause_Begin(
-                session->cpu[0] && session->cpu[1], frame, &m_Program.clock)
-                .sensed) {
-            m_Program.pause_input = events.input = *frame;
-            events.sensed = true;
-        }
-    }
-    return events;
+    return Result_Log(Scene_Init(&g_SceneFlow), LOG_LEVEL_ERROR)
+        && Scene_Update();
 }
 
 static bool M_Tick(const void *const input)
 {
     Input_Sense(input);
-    const INPUT_FRAME frame = *g_Input;
     if (!m_Program.initialized) {
         return false;
     }
@@ -385,13 +166,14 @@ static bool M_Tick(const void *const input)
     }
     const uint64_t elapsed =
         samples[0].frame_microseconds - samples[0].origin_microseconds;
+    SESSION *const session = &g_Program.run.session;
     const bool first_tick = !m_Program.started;
     if (first_tick) {
-        Hook_Call(PROGRAM_EVENT_START, &m_Program.session);
+        Hook_Call(PROGRAM_EVENT_START, session);
         Audio_InitMusic(
-            m_Program.pmd, m_Program.audio, &m_Program.music,
-            m_Program.session.options.music == 1);
-        if (m_Program.session.options.music == 2) {
+            m_Program.pmd, m_Program.audio, &g_Program.assets.music,
+            session->options.music == 1);
+        if (session->options.music == 2) {
             LOG_WARNING("TH03 MIDI playback is unavailable");
         }
     }
@@ -399,197 +181,28 @@ static bool M_Tick(const void *const input)
         return false;
     }
     if (first_tick) {
-        M_OpeningProcess();
         m_Program.started = true;
+        if (!M_Start()) {
+            return false;
+        }
     }
-    if (Wait_HostTick(&m_Program.clock)) {
+    if (Wait_HostTick(&g_Program.run.clock)) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
-        Wait_VSync(&m_Program.clock);
+        Wait_VSync(&g_Program.run.clock);
         Text_AdvanceBlink();
     }
-    bool sensed = false;
-    bool quit = false;
-    bool save_scores = false;
-    INPUT_FRAME sensed_input = frame;
-    const bool interface_input = m_Program.scene != PROGRAM_BATTLE
-        && (m_Program.scene != PROGRAM_SELECTION
-            || Selection_GetKind() != SELECTION_TWO_PLAYER);
-    if (m_Program.scene == PROGRAM_MUSIC_ROOM) {
-        const MUSIC_ROOM_EVENTS events = MusicRoom_Update(&frame);
-        sensed = events.sensed;
-        if (events.complete) {
-            Opening_Return();
-            m_Program.scene = PROGRAM_TITLE_MENU;
-        }
-    } else if (m_Program.scene == PROGRAM_SCORES) {
-        const SCORES_EVENTS events = Scores_Update(&frame);
-        sensed = events.sensed;
-        save_scores = events.save_scores;
-        if (events.complete) {
-            m_Program.session.characters_unlocked =
-                Saves_CharactersUnlocked(&m_Program.scores);
-            if (m_Program.session.stage == STAGE_CLEAR
-                && m_Program.session.credits == 3
-                && m_Program.session.paletted[0] < 15) {
-                M_Bonus(&frame);
-            } else if (
-                m_Program.session.show_scores
-                || m_Program.session.stage == STAGE_CLEAR) {
-                M_OpeningProcess();
-            } else {
-                GameOver_Begin(
-                    &m_Program.game_over, &m_Program.session, &m_Program.clock);
-                m_Program.scene = PROGRAM_GAME_OVER;
-            }
-            sensed = false;
-        }
-    } else if (m_Program.scene == PROGRAM_ENDING) {
-        const ENDING_EVENTS events = Ending_Update(&frame);
-        sensed = events.sensed;
-        if (events.complete) {
-            Session_FinishStory(&m_Program.session);
-            M_Scores(false);
-            sensed = false;
-        }
-    } else if (
-        m_Program.scene == PROGRAM_CUTSCENE
-        || m_Program.scene == PROGRAM_BONUS) {
-        const CUTSCENE_EVENTS events = Cutscene_Update(&frame);
-        sensed = events.sensed;
-        if (events.complete) {
-            if (m_Program.scene == PROGRAM_BONUS) {
-                M_OpeningProcess();
-            } else {
-                M_StageIntro(false);
-            }
-            sensed = false;
-        }
-    } else if (m_Program.scene == PROGRAM_GAME_OVER) {
-        const GAME_OVER_EVENTS events = GameOver_Update(&frame);
-        sensed = events.sensed;
-        if (events.result != GAME_OVER_WAIT) {
-            if (events.result == GAME_OVER_RESUME) {
-                M_StageIntro(false);
-            } else {
-                M_OpeningProcess();
-            }
-            sensed = false;
-        }
-    } else if (m_Program.scene == PROGRAM_WINNER) {
-        WINNER_EVENTS events = Winner_Update(&frame);
-        if (events.caption_ready) {
-            if (Session_NextScene(&m_Program.session) == SESSION_NEXT_BATTLE) {
-                StageIntro_DrawBackground(
-                    &m_Program.stage_intro, &m_Program.session);
-            }
-            events = Winner_Update(&frame);
-        }
-        sensed = events.sensed;
-        if (events.complete) {
-            Audio_StopSong();
-            M_AfterWinner(&frame);
-            sensed = false;
-        }
-    } else if (m_Program.scene == PROGRAM_STAGE_INTRO) {
-        const STAGE_INTRO_EVENTS events = StageIntro_Update(&frame);
-        if (events.load_music) {
-            Audio_StopSong();
-            Audio_LoadSong(events.music);
-        }
-        if (events.clear_single) {
-            Input_ClearSingle();
-        }
-        sensed = events.sensed;
-        if (events.complete) {
-            m_Program.paused = false;
-            Pause_Init();
-            if (!Result_Log(
-                    Gameplay_Begin(
-                        &m_Program.session, &m_Program.battle,
-                        &m_Program.stage_intro.enemies[events.enemy],
-                        &m_Program.clock),
-                    LOG_LEVEL_ERROR)) {
-                return false;
-            }
-            m_Program.program = PROGRAM_MAIN;
-            m_Program.scene = PROGRAM_BATTLE;
-            Input_Reset();
-            const GAMEPLAY_EVENTS battle = M_Battle(&frame);
-            sensed = battle.sensed;
-            sensed_input = battle.input;
-        }
-    } else if (m_Program.scene == PROGRAM_BATTLE) {
-        const GAMEPLAY_EVENTS events = M_Battle(&frame);
-        sensed = events.sensed;
-        sensed_input = events.input;
-        if (events.result != GAMEPLAY_RUNNING) {
-            Audio_StopSong();
-            Gameplay_End();
-            if (events.result == GAMEPLAY_COMPLETE) {
-                Session_AdvanceStage(&m_Program.session);
-            }
-            if (events.result == GAMEPLAY_COMPLETE) {
-                M_PostMatch(&frame);
-            } else {
-                M_OpeningProcess();
-            }
-            sensed = false;
-        }
-    } else if (m_Program.scene == PROGRAM_SELECTION) {
-        const SELECTION_EVENTS events = Selection_Update(&frame);
-        sensed = events.sensed;
-        if (events.complete) {
-            M_StageIntro(true);
-            sensed = false;
-        } else if (events.cancelled) {
-            Session_CancelVersus(&m_Program.session);
-            if (m_Program.opening_started) {
-                Opening_Return();
-                m_Program.scene = PROGRAM_TITLE_MENU;
-            } else {
-                M_Opening();
-            }
-        }
-    } else {
-        int32_t music = m_Program.session.options.music;
-        const OPENING_EVENTS events = Opening_Update(&frame, true);
-        for (uint8_t i = 0; i < events.music_toggles; i++) {
-            music = music == 0 ? 1 : 0;
-            Audio_RestartMusic(music == 1);
-        }
-        sensed = events.sensed;
-        quit = events.quit;
-        if (events.action == OPENING_STORY || events.action == OPENING_VERSUS) {
-            M_Selection(events.action == OPENING_STORY, events.versus_choice);
-        } else if (events.action == OPENING_DEMO) {
-            M_StageIntro(false);
-            sensed = false;
-        } else if (events.action == OPENING_MUSIC) {
-            MusicRoom_Begin(&m_Program.music_room, &m_Program.clock);
-            m_Program.scene = PROGRAM_MUSIC_ROOM;
-            sensed |= MusicRoom_Update(&frame).sensed;
-        } else if (events.action == OPENING_SCORES) {
-            M_Scores(true);
-            sensed = false;
-        }
-    }
-    if (sensed) {
-        Input_Keep(
-            &sensed_input,
-            interface_input && m_Program.scene != PROGRAM_BATTLE);
-    }
-    g_Settings = m_Program.session.options;
-    if (quit) {
-        Shell_RequestSaveSettings();
-    }
+    const bool running = Scene_Update();
+    g_Settings = session->options;
     Present_Draw();
-    if (save_scores
-        && !Result_Log(
-            Saves_SaveScores(Shell_GetUserFiles(), &m_Program.scores),
-            LOG_LEVEL_ERROR)) {
-        return false;
+    if (g_Program.run.save_scores) {
+        g_Program.run.save_scores = false;
+        if (!Result_Log(
+                Saves_SaveScores(Shell_GetUserFiles(), &g_Program.run.scores),
+                LOG_LEVEL_ERROR)) {
+            return false;
+        }
     }
-    return !quit;
+    return running;
 }
 
 static void M_Shutdown(void)
@@ -599,9 +212,10 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     PmdOutput_Free(m_Program.audio);
     Present_Shutdown();
-    Fonts_Free(&m_Program.font);
-    Arena_Free(&m_Program.assets);
+    Fonts_Free(&g_Program.assets.font);
+    Arena_Free(&g_Program.assets.arena);
     memset(&m_Program, 0, sizeof(m_Program));
+    memset(&g_Program, 0, sizeof(g_Program));
     Input_Reset();
 }
 
@@ -610,21 +224,21 @@ void Program_GetView(PROGRAM_VIEW *const out)
     *out = (PROGRAM_VIEW) {
         .program = m_Program.program,
         .input = Input_GetKept(),
-        .options = m_Program.session.options,
-        .seed = m_Program.session.seed,
-        .mode = m_Program.session.mode,
+        .options = g_Program.run.session.options,
+        .seed = g_Program.run.session.seed,
+        .mode = g_Program.run.session.mode,
         .paletted = {
-            m_Program.session.paletted[0],
-            m_Program.session.paletted[1],
+            g_Program.run.session.paletted[0],
+            g_Program.run.session.paletted[1],
         },
-        .stage = m_Program.session.stage,
-        .lives = m_Program.session.lives,
-        .credits = m_Program.session.credits,
-        .winner = m_Program.session.winner,
-        .count1 = m_Program.clock.count1,
-        .count2 = m_Program.clock.count2,
+        .stage = g_Program.run.session.stage,
+        .lives = g_Program.run.session.lives,
+        .credits = g_Program.run.session.credits,
+        .winner = g_Program.run.session.winner,
+        .count1 = g_Program.run.clock.count1,
+        .count2 = g_Program.run.clock.count2,
     };
-    if (m_Program.scene == PROGRAM_BATTLE) {
+    if (m_Program.started && Scene_Get() == SCENE_BATTLE) {
         Gameplay_GetView(&out->battle);
     }
 }
