@@ -132,7 +132,7 @@ void Buttons_Update(const BUTTONS_SAMPLE *const input)
     g_Buttons.held.move_y = input->move_y;
 }
 
-void Buttons_ApplyReplay(const uint16_t replay_word)
+void Buttons_Play(const uint16_t replay_word)
 {
     g_Buttons.word =
         (g_Buttons.word & (uint16_t)~BUTTONS_MASK_recorded) | replay_word;

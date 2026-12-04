@@ -153,7 +153,7 @@ TEST(replay_uses_the_saved_previous_word_after_live_input)
     Buttons_Update(&live);
     CHECK_EQ_INT(g_Buttons.previous_word, 1);
     CHECK_EQ_INT(g_Buttons.held_frames, 0);
-    Buttons_ApplyReplay(1);
+    Buttons_Play(1);
     CHECK_EQ_INT(g_Buttons.previous_word, 1);
     CHECK_EQ_INT(g_Buttons.word, 9);
     CHECK(g_Buttons.pressed.menu);
@@ -169,7 +169,7 @@ TEST(replay_updates_the_repeat_counter_against_the_same_snapshot)
     Buttons_Update(&input);
     CHECK_EQ_INT(g_Buttons.held_frames, 32);
     CHECK(!g_Buttons.repeated.shoot);
-    Buttons_ApplyReplay(1);
+    Buttons_Play(1);
     CHECK_EQ_INT(g_Buttons.held_frames, 33);
     CHECK(g_Buttons.repeated.shoot);
     CHECK(!g_Buttons.pressed.shoot);

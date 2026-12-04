@@ -100,7 +100,7 @@ void Buttons_Update(const BUTTONS_SAMPLE *input);
 
 // Replaces the gameplay bits with replay_word and repeats the input
 // update against the previous word saved by Buttons_Update.
-void Buttons_ApplyReplay(uint16_t replay_word);
+void Buttons_Play(uint16_t replay_word);
 
 // Returns whether the masked word is nonzero and changed this calc.
 bool Buttons_Pressed(uint16_t mask);

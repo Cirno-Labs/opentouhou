@@ -383,7 +383,7 @@ static CHAIN_STATUS M_Play(void *const arg)
            && replay->frame >= stage->frames[replay->cursor + 1].frame) {
         replay->cursor++;
     }
-    Buttons_ApplyReplay(stage->frames[replay->cursor].buttons);
+    Buttons_Play(stage->frames[replay->cursor].buttons);
     replay->frame++;
     return CHAIN_CONTINUE;
 }
