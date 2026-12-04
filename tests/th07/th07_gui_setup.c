@@ -144,7 +144,7 @@ void GuiSetup_Start(const int32_t stage)
     memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     fake_Scene.scene = SCENE_GAMEPLAY;
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     M_ClearCalls();
     GameManager_Reset(&g_GameManager);
     g_GameManager.run.stage = stage;

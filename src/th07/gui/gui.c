@@ -116,7 +116,7 @@ static int32_t M_Wrap(const int64_t value)
 
 static bool M_KeepsInterface(void)
 {
-    return Scene_GetRequested() == SCENE_NEXT_STAGE;
+    return g_GameManager.mode.next_stage;
 }
 
 static GFX_RECT M_SpriteRect(const int32_t sprite)
@@ -280,10 +280,10 @@ static void M_NextScene(void)
     GAME_MANAGER *const gm = &g_GameManager;
     gm->score.shown = gm->score.value;
     if (gm->mode.in_practice) {
-        Scene_Request(SCENE_GAME_RESULT);
+        Scene_Request(SCENE_SCORE_ENTRY);
     } else if (gm->run.stage < STAGE_6) {
         if (gm->mode.in_replay && !Replay_HasStage(gm->run.stage + 1)) {
-            Scene_Request(SCENE_REPLAY_END);
+            Scene_Request(SCENE_TITLE_REPLAYS);
             return;
         }
         Anm_InitVm(&m_Gui.loading.caption);
@@ -299,14 +299,14 @@ static void M_NextScene(void)
         }
         gm->mode.game_cleared = true;
         Scene_Request(
-            gm->run.difficulty >= DIFFICULTY_EXTRA ? SCENE_GAME_RESULT
+            gm->run.difficulty >= DIFFICULTY_EXTRA ? SCENE_SCORE_ENTRY
                                                    : SCENE_ENDING);
     } else {
         // Only a Phantasm replay is saved again, as in the original.
         if (gm->run.stage == STAGE_PHANTASM) {
             Replay_ResaveIfScoreChanged();
         }
-        Scene_Request(SCENE_REPLAY_END);
+        Scene_Request(SCENE_TITLE_REPLAYS);
     }
 }
 

@@ -1,4 +1,4 @@
-#include "th07/screens/title.h"
+#include "th07/scenes/title.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
@@ -109,8 +109,8 @@ typedef struct {
     // Holds the previous button word of the calc that opened the splash.
     // The splash never updates it, as the original reads the buttons alone.
     uint16_t splash_previous;
-    CHAIN_ELEM calc;
-    CHAIN_ELEM draw;
+    // Holds the scene that the title began from.
+    SCENE from;
     bool added;
 } M_MENU;
 
@@ -423,7 +423,7 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
         M_InterruptHelp(menu, 2);
         return CHAIN_REMOVE;
     case 4:
-        Scene_Request(SCENE_SCORES);
+        Scene_Request(SCENE_SCORE_BROWSE);
         M_InterruptHelp(menu, 2);
         return CHAIN_REMOVE;
     case 6:
@@ -451,8 +451,8 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
 static CHAIN_STATUS M_EnterTitle(M_MENU *const menu)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    const SCENE previous = Scene_GetPrevious();
-    if (menu->prev_state == M_STATE_TITLE && previous != SCENE_SCORES) {
+    const SCENE previous = menu->from;
+    if (menu->prev_state == M_STATE_TITLE && previous != SCENE_SCORE_BROWSE) {
         Sound_PlayMusic(M_TITLE_MUSIC);
     }
     const M_STATE prev = menu->prev_state;
@@ -1441,6 +1441,30 @@ static void M_UpdateReplayStage(M_MENU *const menu)
     }
 }
 
+// Sets g_GameManager up to play the replay at path from stage, from 0 for
+// stage 1, and requests SCENE_GAMEPLAY. A Phantasm replay always starts at
+// stage 8. playback is the replay menu's choice: 0 normal, 1 slow, 2 fast.
+static RESULT M_SetUpReplay(
+    const REPLAY_SUMMARY *const summary, const char *const path,
+    const int32_t stage, const int32_t playback)
+{
+    GAME_MANAGER *const gm = &g_GameManager;
+    FAIL_IF(
+        strlen(path) >= sizeof(gm->mode.replay_path),
+        "replay path is too long");
+    gm->mode.in_replay = true;
+    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
+    gm->run.difficulty = summary->difficulty;
+    gm->run.character = summary->shot / 2;
+    gm->run.shot_type = summary->shot % 2;
+    gm->run.shot_index = summary->shot;
+    gm->run.stage = gm->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage;
+    Scene_Request(SCENE_GAMEPLAY);
+    gm->mode.replay_speed = (uint8_t)playback;
+    Sound_StopMusic();
+    return OK;
+}
+
 static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
 {
     if (M_MoveCursor(menu, 3) != 0) {
@@ -1449,7 +1473,7 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
     if (Buttons_Pressed(BUTTONS_MASK_ok)) {
         const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
         if (Result_Log(
-                Title_SetUpReplay(
+                M_SetUpReplay(
                     &replay->summary, replay->path, menu->replay_stage,
                     menu->cursor),
                 LOG_LEVEL_ERROR)) {
@@ -1571,9 +1595,9 @@ static CHAIN_STATUS M_RunState(M_MENU *const menu)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+static CHAIN_STATUS M_Update(void)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
     if (menu->splash) {
         return M_UpdateSplash(menu);
     }
@@ -1710,12 +1734,12 @@ static void M_DrawPracticeScores(const M_MENU *const menu)
     Ascii_SetHighlight(false);
 }
 
-static CHAIN_STATUS M_Draw(void *const arg)
+static void M_Draw(void)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
     if (menu->splash) {
         M_DrawSplash(menu);
-        return CHAIN_CONTINUE;
+        return;
     }
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
     if (menu->state == M_STATE_REPLAYS) {
@@ -1739,7 +1763,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
         const ANM_DRAW draw = M_ScreenDraw(M_VM_COUNT);
         Anm_DrawUnrotated(&menu->help_sprites[menu->help], &draw);
     }
-    return CHAIN_CONTINUE;
 }
 
 // Runs the part of the original's InitTitleScene after the Phantasm splash.
@@ -1747,14 +1770,14 @@ static RESULT M_FinishAdded(M_MENU *const menu)
 {
     GAME_MANAGER *const gm = &g_GameManager;
     menu->state = M_STATE_TITLE;
-    const SCENE previous = Scene_GetPrevious();
+    const SCENE previous = menu->from;
     switch (previous) {
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
-    case SCENE_GAME_RESULT:
+    case SCENE_SCORE_ENTRY:
         menu->cursor = gm->run.difficulty >= DIFFICULTY_EXTRA;
         break;
-    case SCENE_SCORES:
+    case SCENE_SCORE_BROWSE:
         menu->cursor = 4;
         break;
     case SCENE_MUSIC_ROOM:
@@ -1785,9 +1808,19 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     return OK;
 }
 
-static RESULT M_Added(void *const arg)
+static RESULT M_Begin(const SCENE from)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
+    *menu = (M_MENU) {};
+    for (int32_t i = 0; i < M_VM_COUNT; i++) {
+        Anm_ClearVm(&menu->sprites[i]);
+    }
+    for (int32_t i = 0; i < M_HELP_COUNT; i++) {
+        Anm_ClearVm(&menu->help_sprites[i]);
+    }
+    menu->help = -1;
+    menu->from = from;
+    g_GameManager.mode.paused = 0;
     GAME_MANAGER *const gm = &g_GameManager;
     GameTime_Resume();
     if (gm->mode.in_replay) {
@@ -1822,61 +1855,23 @@ static RESULT M_Added(void *const arg)
     return OK;
 }
 
-static void M_Deleted(void *const arg)
+static void M_End(const SCENE to)
 {
-    M_MENU *const menu = arg;
+    M_MENU *const menu = &m_Menu;
     for (int32_t i = 0x20; i <= 0x29; i++) {
         Anm_Free(i);
     }
     Anm_FreeSurface(0);
-    Chain_Remove(&menu->draw);
     menu->added = false;
+    // The original removes the game manager on this switch.
+    if (to == SCENE_ENDING) {
+        GameManager_Remove();
+    }
 }
 
 const char *Title_GetDemoPath(const int32_t index)
 {
     return m_DemoPaths[index];
-}
-
-RESULT Title_SetUp(const TITLE_MODE mode)
-{
-    M_MENU *const menu = &m_Menu;
-    *menu = (M_MENU) {};
-    for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        Anm_ClearVm(&menu->sprites[i]);
-    }
-    for (int32_t i = 0; i < M_HELP_COUNT; i++) {
-        Anm_ClearVm(&menu->help_sprites[i]);
-    }
-    menu->help = -1;
-    g_GameManager.mode.paused = 0;
-    Chain_InitElem(&menu->calc, M_Update, menu);
-    menu->calc.added = M_Added;
-    menu->calc.deleted = M_Deleted;
-    MUST(Chain_AddCalc(&menu->calc, M_CALC_PRIORITY));
-    Chain_InitElem(&menu->draw, M_Draw, menu);
-    return Chain_AddDraw(&menu->draw, M_DRAW_PRIORITY);
-}
-
-RESULT Title_SetUpReplay(
-    const REPLAY_SUMMARY *const summary, const char *const path,
-    const int32_t stage, const int32_t playback)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    FAIL_IF(
-        strlen(path) >= sizeof(gm->mode.replay_path),
-        "replay path is too long");
-    gm->mode.in_replay = true;
-    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
-    gm->run.difficulty = summary->difficulty;
-    gm->run.character = summary->shot / 2;
-    gm->run.shot_type = summary->shot % 2;
-    gm->run.shot_index = summary->shot;
-    gm->run.stage = gm->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage;
-    Scene_Request(SCENE_GAMEPLAY);
-    gm->mode.replay_speed = (uint8_t)playback;
-    Sound_StopMusic();
-    return OK;
 }
 
 bool Title_IsIdle(void)
@@ -1886,9 +1881,11 @@ bool Title_IsIdle(void)
             || m_Menu.state == M_STATE_REPLAYS);
 }
 
-void Title_Remove(void)
-{
-    if (m_Menu.added) {
-        Chain_Remove(&m_Menu.calc);
-    }
-}
+const SCENE_STRATEGY g_SceneTitle = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};

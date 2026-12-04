@@ -144,7 +144,7 @@ static void M_CountPlay(GAME_MANAGER *const gm)
     M_CountUp(&counts[6].plays[0]);
     M_CountUp(&counts[difficulty].plays[shot]);
     M_CountUp(&counts[6].plays[shot]);
-    if (Scene_GetRequested() == SCENE_RETRY) {
+    if (gm->mode.retry) {
         M_CountUp(&counts[difficulty].retries);
         M_CountUp(&counts[6].retries);
     }
@@ -221,7 +221,7 @@ static RESULT M_Added(void *const arg)
     gm->run.shot_index = (uint8_t)(gm->run.character * 2 + gm->run.shot_type);
     PlayTime_Restart();
     GameTime_Resume();
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!gm->mode.next_stage) {
         MUST(M_NewGame(gm));
     } else {
         gm->score.shown = gm->score.value;
@@ -280,7 +280,7 @@ static RESULT M_Added(void *const arg)
     }
     gm->mode.in_continue_menu = false;
     gm->mode.playing = true;
-    if (Scene_GetRequested() != SCENE_NEXT_STAGE) {
+    if (!gm->mode.next_stage) {
         Saves_ResetFrames();
     }
     gm->score.value = 0;
@@ -414,6 +414,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (!gm->mode.in_continue_menu && gm->mode.paused == 0 && !gm->mode.in_demo
         && !gm->mode.calc_dropped && Buttons_Pressed(BUTTONS_MASK_menu)) {
         gm->mode.paused = 1;
+        Scene_OpenChild();
         M_ResetPlayArea(gm);
         gm->mode.pause_requested = true;
         if (gm->run.stage != STAGE_6 || g_Gui->frames >= 300) {

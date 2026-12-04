@@ -1,6 +1,6 @@
 // Implements th07/game_manager.h without the gameplay: counts registers
-// and removes in fake_GameManager, with the scene requested at each, and
-// answers the unlock queries from it.
+// and removes in fake_GameManager, with mode.next_stage and mode.retry at
+// each, and answers the unlock queries from it.
 #include "th07/game_manager.h"
 
 #include "tests/th07/fakes/fake.h"
@@ -99,7 +99,8 @@ void GameManager_SubRank(const int32_t amount)
 RESULT GameManager_Register(void)
 {
     fake_GameManager.register_count++;
-    fake_GameManager.register_scene = Scene_GetRequested();
+    fake_GameManager.register_next_stage = g_GameManager.mode.next_stage;
+    fake_GameManager.register_retry = g_GameManager.mode.retry;
     return fake_GameManager.on_register != nullptr
         ? fake_GameManager.on_register()
         : OK;
@@ -108,7 +109,7 @@ RESULT GameManager_Register(void)
 void GameManager_Remove(void)
 {
     fake_GameManager.remove_count++;
-    fake_GameManager.remove_scene = Scene_GetRequested();
+    fake_GameManager.remove_next_stage = g_GameManager.mode.next_stage;
 }
 
 void GameManager_AddCherry(const int32_t amount)

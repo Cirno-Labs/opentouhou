@@ -7,7 +7,7 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/title.h"
+#include "th07/scenes/title.h"
 #include "th07/settings.h"
 
 #include "core/base/memory.h"
@@ -121,7 +121,6 @@ static RESULT M_Start(void)
     gm->run.difficulty = m_Starts[M_START_DIFFICULTY];
     gm->run.stage = m_Starts[M_START_STAGE];
     gm->mode.in_practice = true;
-    Title_Remove();
     Scene_Request(SCENE_GAMEPLAY);
     m_Lives = (int32_t)g_GameManager.player.lives;
     m_Setbacks = 0;
@@ -166,7 +165,7 @@ static RECORDER_SCORE M_Score(void)
 // clear and after the last life.
 static bool M_HasEnded(void)
 {
-    return Scene_Get() == SCENE_GAME_RESULT;
+    return Scene_Get() == SCENE_SCORE_ENTRY;
 }
 
 // Saves the run at path. th07 writes a replay through Shell_GetUserFiles,

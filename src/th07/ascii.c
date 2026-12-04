@@ -113,11 +113,6 @@ static CHAIN_STATUS M_Update(void *const arg)
                 popup->active = false;
             }
         }
-    } else if (g_GameManager.mode.paused != 0) {
-        Pause_Update(&text->pause_menu);
-    }
-    if (g_GameManager.mode.in_continue_menu) {
-        Pause_UpdateContinueMenu(&text->continue_menu);
     }
     M_RunScripts(text);
     if (g_GameManager.mode.in_demo) {
@@ -232,8 +227,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->strings[i].text = nullptr;
     }
     text->string_count = 0;
-    Pause_DrawPauseMenu(&text->pause_menu);
-    Pause_DrawContinueMenu(&text->continue_menu);
     if (text->demo_icon.script_index != 0) {
         ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
         draw.interpolate = true;
@@ -422,8 +415,6 @@ void Ascii_Reset(void)
     for (int32_t i = 0; i < ASCII_STRING_COUNT; i++) {
         text->strings[i] = (ASCII_STRING) {};
     }
-    text->pause_menu = (PAUSE_MENU) {};
-    text->continue_menu = (PAUSE_CONTINUE_MENU) {};
     for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
         text->popups[i] = (ASCII_POPUP) {};
     }

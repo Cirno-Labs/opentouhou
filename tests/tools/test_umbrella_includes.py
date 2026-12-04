@@ -24,7 +24,7 @@ FILES = {
     "src/core/base.h": '#include "core/base/arena.h"\n',
     "src/core/base/arena.h": "void *Arena_Alloc(ARENA *arena, size_t size);\n",
     "src/core/base/array.h": "void Array_Push(ARRAY *array, const void *item);\n",
-    "src/th07/screens/title.h": "RESULT Title_Register(void);\n",
+    "src/th07/scenes/title.h": "RESULT Title_Register(void);\n",
 }
 
 
@@ -60,7 +60,7 @@ class UmbrellaIncludesTest(unittest.TestCase):
         self.assertEqual(errors("src/th07/enemy.c", text), [])
 
     def test_a_directory_without_an_umbrella_is_not_split(self) -> None:
-        text = '#include "th07/screens/title.h"\n'
+        text = '#include "th07/scenes/title.h"\n'
         self.assertEqual(errors("src/th07/scene.c", text), [])
 
 

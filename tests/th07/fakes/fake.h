@@ -228,14 +228,11 @@ typedef struct {
 } FAKE_SAVES;
 
 typedef struct {
-    // What Scene_Get and Scene_GetRequested return.
+    // What Scene_Get returns.
     SCENE scene;
-    SCENE requested;
     int32_t request_count;
-    // The last scene requested; Scene_Request leaves requested as it is
-    // unless follow_requests is set.
     SCENE last_request;
-    bool follow_requests;
+    int32_t open_child_count;
 } FAKE_SCENE;
 
 typedef enum {
@@ -285,9 +282,10 @@ typedef struct {
 
 typedef struct {
     int32_t register_count;
-    SCENE register_scene;
+    bool register_next_stage;
+    bool register_retry;
     int32_t remove_count;
-    SCENE remove_scene;
+    bool remove_next_stage;
     // GameManager_Register returns what this returns, when set.
     RESULT (*on_register)(void);
     // What GameManager_IsExtraUnlocked and GameManager_IsPhantasmUnlocked

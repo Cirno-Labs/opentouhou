@@ -128,6 +128,8 @@ typedef struct {
         bool in_continue_menu;
         bool playing; // neither menu is open
         bool game_cleared;
+        bool next_stage; // a stage ends or begins as the next of the game
+        bool retry; // a stage ends or begins as a retry of the game
         bool in_practice;
         bool in_demo;
         bool in_replay;
@@ -234,7 +236,7 @@ void GameManager_SubRank(int32_t amount);
 
 // Adds the update element (priority 2) and draw element (priority 2).
 // Adding resets the game speed to 1, advances the stage number and
-// starts the stage. Outside SCENE_NEXT_STAGE, also initializes a new
+// starts the stage. Outside mode.next_stage, also initializes a new
 // game, with the random numbers that the original's checksum setup
 // draws. Returns failure when setup fails.
 RESULT GameManager_Register(void);

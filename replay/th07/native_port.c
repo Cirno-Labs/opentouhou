@@ -4,7 +4,7 @@
 #include "th07/game.h"
 #include "th07/main.h"
 #include "th07/scene.h"
-#include "th07/screens/title.h"
+#include "th07/scenes/title.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"

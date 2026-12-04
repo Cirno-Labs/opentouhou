@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
+#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/th07_anm_builder.h"
@@ -9,7 +10,7 @@
 #include "th07/buttons.h"
 #include "th07/files.h"
 #include "th07/scene.h"
-#include "th07/screens/music_room.h"
+#include "th07/scenes/music_room.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
 
@@ -34,7 +35,6 @@ static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static MUSIC_ROOM_TUNE m_Tunes[MUSIC_ROOM_TUNE_COUNT];
 static char *m_Directory;
 static BUTTONS_SAMPLE m_Input;
-static CHAIN_ELEM m_InputElem;
 
 static int32_t M_Parse(const char *const text)
 {
@@ -98,12 +98,6 @@ TEST(the_list_holds_32_tunes_and_cuts_long_fields)
     CHECK_EQ_INT(M_Parse(text), 32);
     CHECK_EQ_STR(m_Tunes[31].path, "31.mid");
     Mem_Free(text);
-}
-
-static CHAIN_STATUS M_InputUpdate(void *const arg)
-{
-    Buttons_Update(&m_Input, false);
-    return CHAIN_CONTINUE;
 }
 
 // Writes a script for id that shows sprite 0, white at interrupt 1 and
@@ -181,6 +175,7 @@ static void M_WriteData(const char *const case_name, const int32_t tunes)
         M_AddPlainScript(anm, i);
     }
     AnmBuilder_WriteFile(&builder, m_Directory, "data/text.anm");
+    AnmBuilder_WriteFile(&builder, m_Directory, "data/title01.anm");
 
     char *text = Str_Dup("");
     for (int32_t i = 0; i < tunes; i++) {
@@ -193,6 +188,14 @@ static void M_WriteData(const char *const case_name, const int32_t tunes)
     Mem_Free(text);
 }
 
+// Gives the pads no input: the driver reads them for shoot to focus.
+static void M_ClearPads(void)
+{
+    const BUTTONS_SAMPLE none = {};
+    FakeShell_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &none, sizeof(none));
+    FakeShell_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &none, sizeof(none));
+}
+
 static void M_Setup(const char *const case_name, const int32_t tunes)
 {
     M_WriteData(case_name, tunes);
@@ -203,11 +206,10 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
-    Scene_Request(SCENE_MUSIC_ROOM);
     Sound_Reset();
-    Chain_InitElem(&m_InputElem, M_InputUpdate, nullptr);
-    CHECK(Result_Log(Chain_AddCalc(&m_InputElem, 0), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(MusicRoom_Register(), LOG_LEVEL_ERROR));
+    M_ClearPads();
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    Scene_Request(SCENE_MUSIC_ROOM);
 }
 
 static void M_Teardown(void)
@@ -230,6 +232,7 @@ static void M_Tick(const BUTTONS_SAMPLE input)
     Chain_RunDraw();
     Gfx_EndTick();
     Ascii_Reset();
+    Buttons_Latch(&m_Input);
     Chain_RunCalc();
 }
 
@@ -311,8 +314,9 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
     M_Run(9);
     M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th07_00.wav"));
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_TITLE);
-    CHECK(g_Chain->calc.next == &m_InputElem && m_InputElem.next == nullptr);
+    CHECK(g_Chain->calc.next != nullptr && g_Chain->calc.next->next == nullptr);
+    M_Tick((BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
     M_Teardown();
 }
 

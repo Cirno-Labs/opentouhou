@@ -245,7 +245,6 @@ static void M_Setup(void)
     fake_Replay.on_end_stage = M_ReplayEndStage;
     fake_Saves.on_load_game_records = M_LoadGameRecords;
     fake_Saves.on_save_score = M_SaveScore;
-    fake_Scene.follow_requests = true;
     fake_Sound.on_queue = M_QueueSound;
     fake_Sound.on_play_music = M_PlayMusic;
     fake_Sound.on_stop_music = M_StopMusic;
@@ -256,7 +255,8 @@ static void M_Setup(void)
     g_GameManager.run.character = 1;
     g_GameManager.run.shot_type = 1;
     strcpy(g_GameManager.mode.replay_path, "replay/test.rpy");
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
+    g_GameManager.mode.retry = false;
     m_EventCount = 0;
     m_Events[0] = '\0';
     m_Fail = '\0';
@@ -355,7 +355,7 @@ TEST(a_failed_replay_returns_to_the_title)
     g_GameManager.mode.in_replay = true;
     m_ReplayFails = true;
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(fake_Scene.requested, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
 }
 
 TEST(new_game_sets_the_starting_counts)
@@ -452,7 +452,7 @@ TEST(a_practice_takes_its_high_score_and_counts_its_play)
 TEST(new_game_counts_the_play_retry_and_practice)
 {
     M_Setup();
-    fake_Scene.requested = SCENE_RETRY;
+    g_GameManager.mode.retry = true;
     g_GameManager.mode.in_practice = true;
     g_GameManager.records.play_stats.counts[6].plays[4] = 999999;
     CHECK(Result_Ignore(GameManager_Register()));
@@ -486,7 +486,7 @@ TEST(slow_mode_and_replays_count_no_play)
 TEST(a_next_stage_keeps_the_game)
 {
     M_Setup();
-    fake_Scene.requested = SCENE_NEXT_STAGE;
+    g_GameManager.mode.next_stage = true;
     g_GameManager.run.stage = 2;
     g_GameManager.score.value = 4321;
     g_GameManager.score.step = 9;
@@ -510,7 +510,7 @@ TEST(a_next_stage_keeps_the_game)
 TEST(stage_6_stops_the_music)
 {
     M_Setup();
-    fake_Scene.requested = SCENE_NEXT_STAGE;
+    g_GameManager.mode.next_stage = true;
     g_GameManager.run.stage = 5;
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PSBELFGWmA");
@@ -519,7 +519,7 @@ TEST(stage_6_stops_the_music)
 TEST(a_stage_records_the_stages_cleared)
 {
     M_Setup();
-    fake_Scene.requested = SCENE_NEXT_STAGE;
+    g_GameManager.mode.next_stage = true;
     g_GameManager.run.stage = 3;
     g_GameManager.stats.continues_used = 1;
     CHECK(Result_Ignore(GameManager_Register()));
@@ -637,6 +637,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     g_Buttons.word = 0x8;
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager.mode.paused, 1);
+    CHECK_EQ_INT(fake_Scene.open_child_count, 1);
     CHECK(g_GameManager.mode.pause_requested);
     CHECK(g_GameManager.play_area.x == 32.0f);
     CHECK(g_GameManager.camera.viewport.x == 32.0f);
@@ -653,7 +654,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
 TEST(stage_6_pauses_without_the_music_early)
 {
     M_Setup();
-    fake_Scene.requested = SCENE_NEXT_STAGE;
+    g_GameManager.mode.next_stage = true;
     g_GameManager.run.stage = 5;
     M_Start();
     fake_GuiState.frames = 299;
@@ -705,10 +706,10 @@ TEST(a_demo_fades_out_and_returns_by_its_index)
         CHECK(fake_Sound.music_fade == 3.0f);
         g_GameManager.mode.demo_frames = fades[index] + 118;
         Chain_RunCalc();
-        CHECK_EQ_INT(fake_Scene.requested, SCENE_GAMEPLAY);
+        CHECK_EQ_INT(fake_Scene.request_count, 0);
         CHECK_EQ_INT(m_AfterCalls, 2);
         Chain_RunCalc();
-        CHECK_EQ_INT(fake_Scene.requested, SCENE_TITLE);
+        CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
         CHECK_EQ_INT(m_AfterCalls, 2);
     }
 }
@@ -720,7 +721,7 @@ TEST(any_button_ends_a_demo)
     M_Start();
     g_Buttons.word = 0x100;
     Chain_RunCalc();
-    CHECK_EQ_INT(fake_Scene.requested, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
     CHECK_EQ_INT(g_GameManager.mode.demo_frames, 1);
 }
 
