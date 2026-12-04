@@ -91,7 +91,7 @@ TEST(rounded_corners_follow_original_integer_circle_rows)
     Draw_ChargerSetColor(7);
     Draw_RoundBoxFill(g_DrawClip, 16, 16, 32, 32, 8);
     const size_t inset[17] = {
-        6, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 3, 4, 6
+        6, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 3, 4, 6,
     };
     for (size_t y = 0; y < 48; y++) {
         for (size_t x = 0; x < 48; x++) {
@@ -149,7 +149,7 @@ TEST(lines_use_half_unit_rounding_in_both_directions)
 
     Draw_ChargerSetColor(5);
     const int16_t offsets[][2] = {
-        { 0, 0 }, { 1, 1 }, { 2, 1 }, { 3, 2 }, { 4, 2 }
+        { 0, 0 }, { 1, 1 }, { 2, 1 }, { 3, 2 }, { 4, 2 },
     };
     for (int axis = 0; axis < 2; axis++) {
         for (int direction = -1; direction <= 1; direction += 2) {
@@ -344,7 +344,10 @@ TEST(coarse_rejection_preserves_pages_and_the_vertex_list)
 
     Draw_ChargerSetColor(0);
     const MATH16_VECTOR vertices[] = {
-        { -120, 10 }, { -20, 40 }, { -20, 100 }, { -120, 130 }
+        { -120, 10 },
+        { -20, 40 },
+        { -20, 100 },
+        { -120, 130 },
     };
     MATH16_VECTOR before[4];
     memcpy(before, vertices, sizeof(before));

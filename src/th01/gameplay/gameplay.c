@@ -78,15 +78,19 @@ BOSS_CONTEXT Gameplay_BossContext(
     const uint64_t host_tick)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
-    *route = (ROUTE_SELECT_ASSETS) { .font = &a->route_font,
-                                     .stage = Gameplay_StageSprites(),
-                                     .makai = &a->scenes[1],
-                                     .jigoku = &a->scenes[2] };
-    return (BOSS_CONTEXT) { .miko = &a->miko,
-                            .stage = Gameplay_StageSprites(),
-                            .route = route,
-                            .raw = raw,
-                            .host_tick = host_tick };
+    *route = (ROUTE_SELECT_ASSETS) {
+        .font = &a->route_font,
+        .stage = Gameplay_StageSprites(),
+        .makai = &a->scenes[1],
+        .jigoku = &a->scenes[2],
+    };
+    return (BOSS_CONTEXT) {
+        .miko = &a->miko,
+        .stage = Gameplay_StageSprites(),
+        .route = route,
+        .raw = raw,
+        .host_tick = host_tick,
+    };
 }
 
 bool Gameplay_BossCall(
@@ -114,8 +118,10 @@ void Gameplay_Draw(
     const char *const text, const int32_t left, const int32_t top,
     const uint8_t color, const GAME_TEXT_WEIGHT weight, const bool clear)
 {
-    const GAME_TEXT_STYLE style = { .weight = weight,
-                                    .clear_background = clear };
+    const GAME_TEXT_STYLE style = {
+        .weight = weight,
+        .clear_background = clear,
+    };
     GameText_Draw(&g_GameplayAssets->menu_font, text, left, top, color, &style);
 }
 

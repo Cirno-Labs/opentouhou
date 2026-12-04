@@ -379,7 +379,7 @@ TEST(removal_rejects_directories_invalid_paths_and_read_only_sources)
     const char *const invalid[] = {
         "",           "sub",          "sub/score.dat",    ".",
         "..",         "../score.dat", "sub/../score.dat", "C:/score.dat",
-        "/score.dat", "\\score.dat"
+        "/score.dat", "\\score.dat",
     };
     for (size_t i = 0; i < ARRAY_SIZE(invalid); i++) {
         CHECK(!Result_Ignore(Vfs_Remove(vfs, invalid[i])));

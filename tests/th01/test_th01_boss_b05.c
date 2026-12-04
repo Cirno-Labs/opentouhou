@@ -84,7 +84,7 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
         glyphs[i].codepoint = 0xff01 + i;
     }
     const uint32_t others[] = {
-        0x3000, 0x9b54, 0x754c, 0x3078, 0x5730, 0x7344
+        0x3000, 0x9b54, 0x754c, 0x3078, 0x5730, 0x7344,
     };
     for (int32_t i = 0; i < 6; i++) {
         glyphs[90 + i].codepoint = others[i];

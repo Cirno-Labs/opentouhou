@@ -68,7 +68,9 @@ static void M_Init(FIXTURE *const fixture)
             (SPRITE_BANK) { 1, 1, 2, fixture->faces[character] };
         for (size_t palette = 0; palette < 2; palette++) {
             fixture->faces[character][palette] = (SPRITE_PIXEL) {
-                .color = character + palette + 1, .clear = true, .active = true
+                .color = character + palette + 1,
+                .clear = true,
+                .active = true,
             };
         }
         for (size_t message = 0; message < 11; message++) {

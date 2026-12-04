@@ -182,12 +182,16 @@ TEST(draws_are_read_only_for_every_charge_family)
     uint8_t *const before = Arena_Alloc(&arena, 128000);
     memset(normal_pixels, 1, 320 * 16);
     memset(extra_pixels, 1, 320 * 144);
-    const PI_IMAGE normal = { .width = 320,
-                              .height = 16,
-                              .pixels = normal_pixels };
-    const PI_IMAGE extra = { .width = 320,
-                             .height = 144,
-                             .pixels = extra_pixels };
+    const PI_IMAGE normal = {
+        .width = 320,
+        .height = 16,
+        .pixels = normal_pixels,
+    };
+    const PI_IMAGE extra = {
+        .width = 320,
+        .height = 144,
+        .pixels = extra_pixels,
+    };
     for (uint8_t character = 0; character < 9; character++) {
         M_Begin(character);
         Charge_Add(0, m_Center);

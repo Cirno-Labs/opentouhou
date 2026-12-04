@@ -185,9 +185,11 @@ RESULT Gameplay_Load(
 
 static PLAYFIELD_FRAME M_Frame(void)
 {
-    return (PLAYFIELD_FRAME) { { m_Gameplay.shift[0], m_Gameplay.shift[1] },
-                               m_Gameplay.result_frame,
-                               m_Gameplay.speed };
+    return (PLAYFIELD_FRAME) {
+        { m_Gameplay.shift[0], m_Gameplay.shift[1] },
+        m_Gameplay.result_frame,
+        m_Gameplay.speed,
+    };
 }
 
 static COMBAT_INPUT M_Combat(void)
@@ -196,8 +198,10 @@ static COMBAT_INPUT M_Combat(void)
         .frame = M_Frame(),
         .bullet_speed = m_Gameplay.bullet_speed,
         .bombs = { Bomb_IsActive(0), Bomb_IsActive(1) },
-        .damage_all = { m_Gameplay.damage_all[0] != 0,
-                        m_Gameplay.damage_all[1] != 0 },
+        .damage_all = {
+            m_Gameplay.damage_all[0] != 0,
+            m_Gameplay.damage_all[1] != 0,
+        },
         .banner = m_Gameplay.defeat == DEFEAT_BANNER,
     };
 }
@@ -206,8 +210,10 @@ static void M_Round(const bool retry)
 {
     SESSION *const session = m_Gameplay.session;
     const uint8_t rank = session->options.rank;
-    uint8_t levels[2] = { Gauge_GetLevels().players[0],
-                          Gauge_GetLevels().players[1] };
+    uint8_t levels[2] = {
+        Gauge_GetLevels().players[0],
+        Gauge_GetLevels().players[1],
+    };
     const int32_t bonus = rank == DIFFICULTY_HARD //
         ? 2
         : rank == DIFFICULTY_LUNATIC //
@@ -342,16 +348,19 @@ static void M_Update(
     Bullets_BeginUpdate();
     for (uint8_t p = 0; p < 2; p++) {
         const COMBAT_INPUT combat = M_Combat();
-        const EXTRA_INPUT extra = { .frame = combat.frame,
-                                    .bullet_speed = combat.bullet_speed,
-                                    .bombs = { combat.bombs[0],
-                                               combat.bombs[1] },
-                                    .banner = combat.banner,
-                                    .pattern = Gauge_GetExtraPattern(p) };
+        const EXTRA_INPUT extra = {
+            .frame = combat.frame,
+            .bullet_speed = combat.bullet_speed,
+            .bombs = { combat.bombs[0], combat.bombs[1] },
+            .banner = combat.banner,
+            .pattern = Gauge_GetExtraPattern(p),
+        };
         Extra_Update(p, &extra);
-        const BOSS_INPUT boss = { .combat = M_Combat(),
-                                  .palette = m_Gameplay.enemy->palette,
-                                  .frame = m_Gameplay.frame };
+        const BOSS_INPUT boss = {
+            .combat = M_Combat(),
+            .palette = m_Gameplay.enemy->palette,
+            .frame = m_Gameplay.frame,
+        };
         Boss_Update(p, &boss);
         Bomb_Update(p, m_Gameplay.enemy->palette);
     }
@@ -366,13 +375,17 @@ static void M_Update(
         .frame = M_Frame(),
         .base_speed = m_Gameplay.bullet_speed,
         .bombs = { Bomb_IsActive(0), Bomb_IsActive(1) },
-        .damage_all = { m_Gameplay.damage_all[0] != 0,
-                        m_Gameplay.damage_all[1] != 0 },
+        .damage_all = {
+            m_Gameplay.damage_all[0] != 0,
+            m_Gameplay.damage_all[1] != 0,
+        },
         .blocks_transfer = { Gauge_BlocksTransfer(0), Gauge_BlocksTransfer(1) },
     };
     Bullets_Update(&bullets);
-    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
-                                       Player_GetCenter(1) };
+    const MATH16_VECTOR centers[2] = {
+        Player_GetCenter(0),
+        Player_GetCenter(1),
+    };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT combat = M_Combat();
     Combat_HitEnemies(&combat);
@@ -456,21 +469,25 @@ static bool M_Draw(void)
     const GAMEPLAY_ASSETS *const assets = m_Gameplay.assets;
     for (uint8_t p = 0; p < 2; p++) {
         const uint8_t image = m_Gameplay.images[p];
-        const BOMB_IMAGES bomb = { &assets->shots[image][0],
-                                   &assets->shots[image][1],
-                                   &assets->bombs[image] };
+        const BOMB_IMAGES bomb = {
+            &assets->shots[image][0],
+            &assets->shots[image][1],
+            &assets->bombs[image],
+        };
         Bomb_Draw(p, &bomb, m_Gameplay.shift);
     }
     for (uint8_t p = 0; p < 2; p++) {
-        const BOSS_INPUT boss = { .combat = M_Combat(),
-                                  .palette = m_Gameplay.enemy->palette,
-                                  .frame = m_Gameplay.frame };
+        const BOSS_INPUT boss = {
+            .combat = M_Combat(),
+            .palette = m_Gameplay.enemy->palette,
+            .frame = m_Gameplay.frame,
+        };
         Boss_Draw(
             p, &assets->shots[m_Gameplay.images[p]][1], &assets->frame, &boss);
     }
     const PI_IMAGE *const normal[2] = {
         &assets->shots[m_Gameplay.images[0]][0],
-        &assets->shots[m_Gameplay.images[1]][0]
+        &assets->shots[m_Gameplay.images[1]][0],
     };
     Shots_Draw(normal, m_Gameplay.shift);
     Enemies_Draw(m_Gameplay.enemy, m_Gameplay.shift);
@@ -484,17 +501,21 @@ static bool M_Draw(void)
         Charge_Draw(
             p, normal[p], extra, m_Gameplay.result_frame, m_Gameplay.shift[p]);
     }
-    const BFNT *const players[2] = { &assets->players[m_Gameplay.images[0]],
-                                     &assets->players[m_Gameplay.images[1]] };
+    const BFNT *const players[2] = {
+        &assets->players[m_Gameplay.images[0]],
+        &assets->players[m_Gameplay.images[1]],
+    };
     Player_Draw(
         players, &assets->rings, m_Gameplay.enemy, m_Gameplay.shift,
         m_Gameplay.result_frame, m_Gameplay.page_back != 0);
     Effects_DrawBursts();
     const BULLET_IMAGES bullets = {
         .normal = { normal[0], normal[1] },
-        .extra = { &assets->shots[m_Gameplay.images[0]][1],
-                   &assets->shots[m_Gameplay.images[1]][1] },
-        .frame = &assets->frame
+        .extra = {
+            &assets->shots[m_Gameplay.images[0]][1],
+            &assets->shots[m_Gameplay.images[1]][1],
+        },
+        .frame = &assets->frame,
     };
     Bullets_Draw(&bullets, m_Gameplay.shift);
     if (m_Gameplay.defeat == DEFEAT_BANNER) {
@@ -533,7 +554,7 @@ static bool M_Draw(void)
     }
     const SPRITE_BANK *const portraits[2] = {
         &assets->portraits[m_Gameplay.images[0]],
-        &assets->portraits[m_Gameplay.images[1]]
+        &assets->portraits[m_Gameplay.images[1]],
     };
     Hud_DrawWarnings(portraits);
     Hud_DrawIntro(&assets->round);

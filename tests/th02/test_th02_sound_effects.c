@@ -144,8 +144,10 @@ TEST(measured_clock_requires_its_origin)
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Audio_InitMusic(sound.actual, nullptr, nullptr, true);
-    const INPUT_TIME_SAMPLE clock = { .key = INPUT_TIME_FRAME,
-                                      .microseconds = 1000000 };
+    const INPUT_TIME_SAMPLE clock = {
+        .key = INPUT_TIME_FRAME,
+        .microseconds = 1000000,
+    };
     Audio_Begin(&clock, 1);
     CHECK(Audio_Failed());
     CHECK(!Result_Ignore(Audio_TakeError()));

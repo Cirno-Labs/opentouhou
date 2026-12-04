@@ -274,7 +274,10 @@ RESULT Driver_Open(
 {
     DRIVER *const driver = Mem_Alloc(sizeof(*driver));
     *driver = (DRIVER) {
-        .port = port, .run = run, .backend = backend, .game = port->game
+        .port = port,
+        .run = run,
+        .backend = backend,
+        .game = port->game,
     };
     Arena_Init(&driver->arena, "harness driver", M_ARENA_SIZE);
     Array_Init(&driver->script.inputs, &g_HeapAllocator);

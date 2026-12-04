@@ -274,11 +274,13 @@ static void M_Snap(const B15M_ASSETS *const assets, const PTN *const miko)
 static void M_Background(const B15M_ASSETS *const assets, const PTN *const miko)
 {
     M_Sync();
-    const VIDEO_IMAGE image = { .pixels = m_B15M.background,
-                                .width = 128,
-                                .height = 96,
-                                .stride = 128,
-                                .key = -1 };
+    const VIDEO_IMAGE image = {
+        .pixels = m_B15M.background,
+        .width = 128,
+        .height = 96,
+        .stride = 128,
+        .key = -1,
+    };
     Video_Blit(
         &image, (GFX_RECT) { 0, 0, 128, 96 }, m_B15M.girl.left / 8 * 8,
         m_B15M.girl.top);
@@ -504,8 +506,12 @@ static void M_Hit(
         m_B15M.form == B15M_FORM_GIRL ? &m_B15M.girl : &m_B15M.bat;
     const uint8_t colors[] = { 3, 6, 8, 2 };
     const BOSS_SHOT_HITBOX box = form == B15M_FORM_GIRL
-        ? (BOSS_SHOT_HITBOX) { Math16_Wrap(m_B15M.girl.left + 32),
-                               Math16_Wrap(m_B15M.girl.top + 32), 64, 48 }
+        ? (BOSS_SHOT_HITBOX) {
+            Math16_Wrap(m_B15M.girl.left + 32),
+            Math16_Wrap(m_B15M.girl.top + 32),
+            64,
+            48,
+        }
         : (BOSS_SHOT_HITBOX) { m_B15M.bat.left, m_B15M.bat.left, 32, 32 };
     BossHit_UpdateAndRender(
         &m_B15M.hit, &m_B15M.status.hp, &m_B15M.boss_palette, colors, 4, 7000,
@@ -909,8 +915,10 @@ static void M_StarLines(
     const B15M_ASSETS *const assets, const PTN *const miko, const bool erase,
     const uint8_t color)
 {
-    const uint8_t pairs[6][2] = { { 192, 22 }, { 192, 106 }, { 22, 106 },
-                                  { 64, 150 }, { 64, 234 },  { 150, 234 } };
+    const uint8_t pairs[6][2] = {
+        { 192, 22 }, { 192, 106 }, { 22, 106 },
+        { 64, 150 }, { 64, 234 },  { 150, 234 },
+    };
     for (int32_t i = 0; i < 6; i++) {
         const int16_t x0 =
             Math16_PolarX(M_CenterX(B15M_FORM_GIRL), 128, pairs[i][0]);

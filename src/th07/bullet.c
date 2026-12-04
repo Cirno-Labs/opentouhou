@@ -1028,8 +1028,11 @@ static bool M_IsInTurnedBox(
 static VEC3 M_LaserMiddle(const LASER *const laser)
 {
     const float length = laser->end_offset - laser->start_offset;
-    return (VEC3) { length / 2.0f + laser->start_offset + laser->pos.x,
-                    laser->pos.y, 0.0f };
+    return (VEC3) {
+        length / 2.0f + laser->start_offset + laser->pos.x,
+        laser->pos.y,
+        0.0f,
+    };
 }
 
 // Sets command index of bullet and adds its flag to the flags. The
@@ -1272,15 +1275,19 @@ void Bullet_Spin(const int32_t which)
         if (g_Session->run.difficulty < 3) {
             M_SetCommand(
                 bullet, 0,
-                (BULLET_COMMAND) { .args = { 1.0f / 60.0f, angle },
-                                   .frames = 60,
-                                   .flag = BULLET_FLAG_CURVE });
+                (BULLET_COMMAND) {
+                    .args = { 1.0f / 60.0f, angle },
+                    .frames = 60,
+                    .flag = BULLET_FLAG_CURVE,
+                });
         } else {
             M_SetCommand(
                 bullet, 0,
-                (BULLET_COMMAND) { .args = { 1.0f / 190.0f, angle },
-                                   .frames = 240,
-                                   .flag = BULLET_FLAG_CURVE });
+                (BULLET_COMMAND) {
+                    .args = { 1.0f / 190.0f, angle },
+                    .frames = 240,
+                    .flag = BULLET_FLAG_CURVE,
+                });
         }
         bullet->pattern_state = 1;
     }
@@ -1294,8 +1301,11 @@ void Bullet_TurnAtLaserEdges(const int32_t frame)
         if (!laser->active || frame % 2 != li || laser->state >= LASER_ENDING) {
             continue;
         }
-        const VEC3 size = { laser->end_offset - laser->start_offset,
-                            laser->width, 0.0f };
+        const VEC3 size = {
+            laser->end_offset - laser->start_offset,
+            laser->width,
+            0.0f,
+        };
         const VEC3 middle = M_LaserMiddle(laser);
         float s;
         float c;
@@ -1337,8 +1347,11 @@ void Bullet_DeflectOffLasers(const int32_t frame)
             || laser->state >= LASER_ENDING) {
             continue;
         }
-        const VEC3 size = { laser->end_offset - laser->start_offset,
-                            laser->width * 1.5f, 0.0f };
+        const VEC3 size = {
+            laser->end_offset - laser->start_offset,
+            laser->width * 1.5f,
+            0.0f,
+        };
         const VEC3 middle = M_LaserMiddle(laser);
         float s;
         float c;
@@ -1425,10 +1438,13 @@ void Bullet_TurnBelow(const VEC3 pos)
             M_SetCommand(
                 bullet, 0,
                 (BULLET_COMMAND) {
-                    .args = { -bullet->speed / 180.0f,
-                              (i & 1) != 0 ? 0.05235988f : -0.05235988f },
+                    .args = {
+                        -bullet->speed / 180.0f,
+                        (i & 1) != 0 ? 0.05235988f : -0.05235988f,
+                    },
                     .frames = 160,
-                    .flag = BULLET_FLAG_CURVE });
+                    .flag = BULLET_FLAG_CURVE,
+                });
             bullet->pattern_state = 1;
         }
     }
@@ -1446,7 +1462,8 @@ void Bullet_AimTurned(void)
             (BULLET_COMMAND) {
                 .args = { 0.026666667f, Player_AngleFrom(bullet->pos) },
                 .frames = 90,
-                .flag = BULLET_FLAG_ACCELERATE });
+                .flag = BULLET_FLAG_ACCELERATE,
+            });
         bullet->commands[1].flag = 0;
         bullet->pattern_state = 2;
     }

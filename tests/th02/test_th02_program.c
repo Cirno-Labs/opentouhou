@@ -257,8 +257,10 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
 TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
 {
     for (unsigned extra = 0; extra < 2; extra++) {
-        START start = { .rank = extra != 0 ? SESSION_EXTRA_RANK : 1,
-                        .stage = extra != 0 ? 5 : 0 };
+        START start = {
+            .rank = extra != 0 ? SESSION_EXTRA_RANK : 1,
+            .stage = extra != 0 ? 5 : 0,
+        };
         M_Begin(&start);
         fake_Title.action = TITLE_MENU_START;
         const INPUT_SAMPLE input = {};

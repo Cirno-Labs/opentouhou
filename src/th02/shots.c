@@ -483,7 +483,7 @@ static void M_Emit(const uint8_t back)
             shot->position[back] = (ENTITY_POINT) {
                 Math16_FromPixel(
                     Math16_Wrap(g_Player->current.x + body.offset)),
-                Math16_FromPixel(Math16_Wrap(g_Player->current.y + 32))
+                Math16_FromPixel(Math16_Wrap(g_Player->current.y + 32)),
             };
             if (body.lift) {
                 shot->position[back].y =
@@ -508,10 +508,11 @@ static void M_Emit(const uint8_t back)
             const OPTION_SHOT option = strategy->option(level, i);
             shot->state = ENTITY_ACTIVE;
             shot->age = 1;
-            shot->position[back] =
-                (ENTITY_POINT) { Math16_FromPixel(Math16_Wrap(
-                                     g_Player->option[back].x + option.offset)),
-                                 Math16_FromPixel(g_Player->option[back].y) };
+            shot->position[back] = (ENTITY_POINT) {
+                Math16_FromPixel(
+                    Math16_Wrap(g_Player->option[back].x + option.offset)),
+                Math16_FromPixel(g_Player->option[back].y),
+            };
             shot->velocity = (ENTITY_POINT) { option.x, option.y };
             shot->sprite = m_Shots.weapon.parameter[1];
             shot->from_option = 1;

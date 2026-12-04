@@ -5,12 +5,14 @@
 
 TEST(sensing_keeps_contradictions_and_keypad_diagonal_flags)
 {
-    INPUT_SAMPLE sample = { .up = true,
-                            .down = true,
-                            .left = true,
-                            .right = true,
-                            .up_left = true,
-                            .down_right = true };
+    INPUT_SAMPLE sample = {
+        .up = true,
+        .down = true,
+        .left = true,
+        .right = true,
+        .up_left = true,
+        .down_right = true,
+    };
     CHECK_EQ_INT(Input_Sense(&sample), 0x900f);
     sample = (INPUT_SAMPLE) { .space = true, .q = true, .cancel = true };
     CHECK_EQ_INT(Input_Sense(&sample), 0x0150);
@@ -22,7 +24,10 @@ TEST(sensing_keeps_contradictions_and_keypad_diagonal_flags)
 TEST(wait_keys_preserve_the_original_narrow_group_selection)
 {
     INPUT_SAMPLE sample = {
-        .up = true, .down_left = true, .space = true, .q = true
+        .up = true,
+        .down_left = true,
+        .space = true,
+        .q = true,
     };
     CHECK(!Input_HasWaitKey(&sample));
     sample.extra_group_3 = true;
@@ -38,12 +43,14 @@ TEST(wait_keys_preserve_the_original_narrow_group_selection)
 
 TEST(logo_accepts_arrows_and_wait_groups_but_ignores_the_keypad)
 {
-    INPUT_SAMPLE sample = { .keypad_up = true,
-                            .keypad_down = true,
-                            .keypad_left = true,
-                            .keypad_right = true,
-                            .up_left = true,
-                            .down_right = true };
+    INPUT_SAMPLE sample = {
+        .keypad_up = true,
+        .keypad_down = true,
+        .keypad_left = true,
+        .keypad_right = true,
+        .up_left = true,
+        .down_right = true,
+    };
     CHECK_EQ_INT(Input_Sense(&sample), 0x900f);
     CHECK(!Input_HasLogoKey(&sample));
     CHECK(!Input_HasWaitKey(&sample));

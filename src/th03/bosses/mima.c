@@ -91,7 +91,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         const MATH16_VECTOR center = {
             Math16_Wrap((int32_t)(s->center.x) + 384),
-            Math16_Wrap((int32_t)(s->center.y) - 512)
+            Math16_Wrap((int32_t)(s->center.y) - 512),
         };
         if (boss->frame == 32 || boss->frame == 36 || boss->frame == 40) {
             Boss_AddEffect(tick, center, BOSS_CONVERGENCE);
@@ -142,8 +142,10 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetAngle(0);
             Bullets_SetOrigin(
                 other,
-                (MATH16_VECTOR) { Math16_Wrap((int32_t)(s->center.x) + 384),
-                                  Math16_Wrap((int32_t)(s->center.y) - 512) });
+                (MATH16_VECTOR) {
+                    Math16_Wrap((int32_t)(s->center.x) + 384),
+                    Math16_Wrap((int32_t)(s->center.y) - 512),
+                });
             Bullets_SetSpeed(88);
             Bullets_SetType(BULLET_STANDARD);
             Bullets_SetAnimated(false);
@@ -183,9 +185,10 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 {
     BOSS_STATE *const s = &boss->state;
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
     ++boss->frame;

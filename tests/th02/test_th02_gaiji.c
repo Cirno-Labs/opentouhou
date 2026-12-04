@@ -47,11 +47,13 @@ TEST(bfnt_registration_keeps_glyph_order_and_both_halves)
 TEST(invalid_fonts_preserve_the_previous_bank)
 {
     uint8_t pixels[65536] = {};
-    BFNT valid = { .width = 16,
-                   .height = 16,
-                   .count = 256,
-                   .bits_per_pixel = 1,
-                   .pixels = pixels };
+    BFNT valid = {
+        .width = 16,
+        .height = 16,
+        .count = 256,
+        .bits_per_pixel = 1,
+        .pixels = pixels,
+    };
     GAIJI bank;
     memset(&bank, 0xa5, sizeof(bank));
     const GAIJI saved = bank;

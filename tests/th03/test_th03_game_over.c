@@ -61,8 +61,10 @@ static void M_Assets(
     out->continuing.pixels = Allocator_AllocZ(allocator, 640 * 400);
     out->over.pixels = Allocator_AllocZ(allocator, 640 * 400);
     out->choices = (SPRITE_BANK) {
-        96, 41, 4,
-        Allocator_AllocZ(allocator, 96 * 41 * 4 * sizeof(SPRITE_PIXEL))
+        96,
+        41,
+        4,
+        Allocator_AllocZ(allocator, 96 * 41 * 4 * sizeof(SPRITE_PIXEL)),
     };
     for (size_t digit = 0; digit < 4; digit++) {
         out->digits[digit].advance = 8;

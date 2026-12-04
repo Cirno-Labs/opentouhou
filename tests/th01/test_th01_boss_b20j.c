@@ -46,12 +46,27 @@ static bool M_BossUpdate(const B20J_ASSETS *const assets)
 static void M_Assets(B20J_ASSETS *const a, ARENA *const arena)
 {
     *a = (B20J_ASSETS) {};
-    a->head = (BOS) { 80, 80, 3, Arena_AllocZ(arena, 80 * 80 * 3),
-                      Arena_AllocZ(arena, 80 * 80 * 3) };
-    a->face = (BOS) { 80, 32, 6, Arena_AllocZ(arena, 80 * 32 * 6),
-                      Arena_AllocZ(arena, 80 * 32 * 6) };
-    a->aim = (BOS) { 80, 32, 3, Arena_AllocZ(arena, 80 * 32 * 3),
-                     Arena_AllocZ(arena, 80 * 32 * 3) };
+    a->head = (BOS) {
+        80,
+        80,
+        3,
+        Arena_AllocZ(arena, 80 * 80 * 3),
+        Arena_AllocZ(arena, 80 * 80 * 3),
+    };
+    a->face = (BOS) {
+        80,
+        32,
+        6,
+        Arena_AllocZ(arena, 80 * 32 * 6),
+        Arena_AllocZ(arena, 80 * 32 * 6),
+    };
+    a->aim = (BOS) {
+        80,
+        32,
+        3,
+        Arena_AllocZ(arena, 80 * 32 * 3),
+        Arena_AllocZ(arena, 80 * 32 * 3),
+    };
     a->body.count = 16;
     uint8_t *const pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE);
     uint8_t *const coverage = Arena_AllocZ(arena, VIDEO_PAGE_SIZE);
@@ -59,11 +74,16 @@ static void M_Assets(B20J_ASSETS *const a, ARENA *const arena)
         a->body.images[i] =
             (GRX) { .stream_count = 1, .pixels = pixels, .coverage = coverage };
     }
-    PI_IMAGE *const images[] = { &a->scroll,    &a->upper,     &a->layers[0],
-                                 &a->layers[1], &a->layers[2], &a->layers[3] };
+    PI_IMAGE *const images[] = {
+        &a->scroll,    &a->upper,     &a->layers[0],
+        &a->layers[1], &a->layers[2], &a->layers[3],
+    };
     for (int32_t i = 0; i < 6; i++) {
         *images[i] = (PI_IMAGE) {
-            .width = 640, .height = 400, .has_palette = true, .pixels = pixels
+            .width = 640,
+            .height = 400,
+            .has_palette = true,
+            .pixels = pixels,
         };
     }
     a->diamond = pixels;
@@ -317,8 +337,10 @@ TEST(hit_tests_current_orb_at_inclusive_rectangle_edges)
 {
     ARENA arena;
     Arena_Init(&arena, "Konngara hit", 2 * 1024 * 1024);
-    const int16_t points[][2] = { { 288, 120 }, { 352, 160 }, { 287, 120 },
-                                  { 353, 160 }, { 288, 119 }, { 352, 161 } };
+    const int16_t points[][2] = {
+        { 288, 120 }, { 352, 160 }, { 287, 120 },
+        { 353, 160 }, { 288, 119 }, { 352, 161 },
+    };
     for (int32_t i = 0; i < 6; i++) {
         Arena_Reset(&arena);
         FIXTURE f;

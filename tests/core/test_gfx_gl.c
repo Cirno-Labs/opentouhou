@@ -123,8 +123,12 @@ static void M_CheckPixel(
 {
     const uint8_t *const actual =
         image->pixels + ((size_t)y * (size_t)image->width + (size_t)x) * 4;
-    const uint8_t wanted[4] = { expected.red, expected.green, expected.blue,
-                                expected.alpha };
+    const uint8_t wanted[4] = {
+        expected.red,
+        expected.green,
+        expected.blue,
+        expected.alpha,
+    };
     for (int i = 0; i < 4; i++) {
         if (abs((int)actual[i] - wanted[i]) > tolerance) {
             TEST_FAIL(
@@ -180,8 +184,10 @@ TEST(color_ops_modulate_or_add_and_alpha_multiplies)
     Gfx_BeginTick(BLACK);
     const GFX_STATE modulate = { .blend = GFX_BLEND_ALPHA };
     M_Rect(&modulate, texture, 0, 0, 4, SIZE, 0.5f, vertex, 1.0f);
-    const GFX_STATE add = { .blend = GFX_BLEND_ALPHA,
-                            .color_op = GFX_COLOR_ADD };
+    const GFX_STATE add = {
+        .blend = GFX_BLEND_ALPHA,
+        .color_op = GFX_COLOR_ADD,
+    };
     M_Rect(&add, texture, 4, 0, SIZE, SIZE, 0.5f, vertex, 1.0f);
     IMAGE image = M_Screen();
     M_CheckPixel(&image, 0, 0, (GFX_COLOR) { 64, 16, 0, 255 }, 2);
@@ -225,8 +231,10 @@ TEST(depth_less_equal_always_and_off)
 {
     REQUIRE_GL();
     Gfx_BeginTick(BLACK);
-    const GFX_STATE write = { .depth_test = GFX_DEPTH_ALWAYS,
-                              .depth_write = true };
+    const GFX_STATE write = {
+        .depth_test = GFX_DEPTH_ALWAYS,
+        .depth_write = true,
+    };
     M_Rect(&write, nullptr, 0, 0, SIZE, SIZE, 0.5f, RED, 1.0f);
     const GFX_STATE less_equal = { .depth_test = GFX_DEPTH_LESS_EQUAL };
     M_Rect(&less_equal, nullptr, 0, 0, 2, SIZE, 0.7f, GREEN, 1.0f);
@@ -263,7 +271,10 @@ TEST(fog_mixes_toward_its_color_by_view_depth)
     Gfx_BeginTick(BLACK);
     GFX_VIEW view = GfxView_Screen();
     view.fog = (GFX_FOG) {
-        .enabled = true, .begin = 0.0f, .end = 1.0f, .color = BLUE
+        .enabled = true,
+        .begin = 0.0f,
+        .end = 1.0f,
+        .color = BLUE,
     };
     Gfx_SetView(&view);
     M_Rect(&m_Opaque, nullptr, 0, 0, 4, SIZE, 0.0f, RED, 1.0f);
@@ -282,7 +293,10 @@ TEST(fog_is_clamped_after_interpolation)
     view.projection.m[2][2] = 0.0f;
     view.projection.m[3][2] = 0.5f;
     view.fog = (GFX_FOG) {
-        .enabled = true, .begin = 1.0f, .end = 2.0f, .color = BLUE
+        .enabled = true,
+        .begin = 1.0f,
+        .end = 2.0f,
+        .color = BLUE,
     };
     Gfx_SetView(&view);
     const GFX_VERTEX vertices[4] = {
@@ -303,8 +317,10 @@ TEST(persistent_screens_keep_color_and_clear_depth_in_both_presentations)
 {
     REQUIRE_GL();
     Gfx_BeginTick(BLACK);
-    const GFX_STATE state = { .depth_test = GFX_DEPTH_LESS_EQUAL,
-                              .depth_write = true };
+    const GFX_STATE state = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+    };
     M_Rect(&state, nullptr, 0, 0, SIZE, SIZE, 0.1f, RED, 1.0f);
     Gfx_EndTick();
     Gfx_SetPersistentScreen(true);
@@ -611,18 +627,24 @@ TEST(a_screen_rect_reads_mid_tick_and_drawing_goes_on)
 TEST(alpha_test_keeps_fractional_alpha_until_the_comparison)
 {
     REQUIRE_GL();
-    const GFX_COLOR texels[] = { { 255, 255, 255, 128 },
-                                 { 255, 255, 255, 146 } };
+    const GFX_COLOR texels[] = {
+        { 255, 255, 255, 128 },
+        { 255, 255, 255, 146 },
+    };
     GFX_TEXTURE *const texture = M_Texture(2, 1, texels);
     Gfx_BeginTick(BLACK);
-    const GFX_STATE tested = { .depth_test = GFX_DEPTH_LESS_EQUAL,
-                               .depth_write = true,
-                               .alpha_test = true };
+    const GFX_STATE tested = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+        .alpha_test = true,
+    };
     M_Rect(
         &tested, texture, 0, 0, SIZE, SIZE, 0.2f,
         (GFX_COLOR) { 255, 255, 255, 7 }, 1.0f);
-    const GFX_STATE behind = { .depth_test = GFX_DEPTH_LESS_EQUAL,
-                               .depth_write = true };
+    const GFX_STATE behind = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+    };
     M_Rect(&behind, nullptr, 0, 0, SIZE, SIZE, 0.6f, RED, 1.0f);
     IMAGE image = M_Screen();
     M_CheckPixel(&image, 1, 1, RED, 0);

@@ -14,13 +14,17 @@ static void M_Init(ARENA *const arena, OPENING_ASSETS *const assets)
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
     Video_Init(allocator);
     *assets = (OPENING_ASSETS) {};
-    PI_IMAGE *const images[] = { &assets->title, &assets->revealed,
-                                 &assets->window };
+    PI_IMAGE *const images[] = {
+        &assets->title,
+        &assets->revealed,
+        &assets->window,
+    };
     for (int32_t i = 0; i < 3; i++) {
-        *images[i] = (PI_IMAGE) { .width = VIDEO_WIDTH,
-                                  .height = VIDEO_HEIGHT,
-                                  .pixels = Allocator_Alloc(
-                                      allocator, VIDEO_PAGE_SIZE) };
+        *images[i] = (PI_IMAGE) {
+            .width = VIDEO_WIDTH,
+            .height = VIDEO_HEIGHT,
+            .pixels = Allocator_Alloc(allocator, VIDEO_PAGE_SIZE),
+        };
         memset(images[i]->pixels, i == 2 ? 15 : i + 1, VIDEO_PAGE_SIZE);
         images[i]->palette[1] = (GFX_COLOR) { 255, (uint8_t)(i * 17), 0, 255 };
     }

@@ -108,11 +108,13 @@ TEST(gaiji_masks_resolve_without_recoloring_and_reject_other_banks)
     pixels[255 * 256] = 1;
     pixels[255 * 256 + 15] = 1;
     pixels[255 * 256 + 255] = 1;
-    BFNT bank = { .width = 16,
-                  .height = 16,
-                  .count = 256,
-                  .bits_per_pixel = 1,
-                  .pixels = pixels };
+    BFNT bank = {
+        .width = 16,
+        .height = 16,
+        .count = 256,
+        .bits_per_pixel = 1,
+        .pixels = pixels,
+    };
     CHECK(Result_Ignore(Fonts_LoadGaiji(&bank, glyphs)));
     CHECK_EQ_INT(glyphs[255].rows[0], 0x8001);
     CHECK_EQ_INT(glyphs[255].rows[15], 1);

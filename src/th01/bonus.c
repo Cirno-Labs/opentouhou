@@ -64,7 +64,7 @@ static BONUS_TOTAL m_Total;
 static const char *const m_Labels[] = {
     "　　ＢＯＮＵＳ",         "   　Ｔｉｍｅ　", "Ｃｏｎｔｉｎｕｏｕｓ",
     "Ｂｏｍｂ＆Ｐｌａｙｅｒ", "　　ＳＴＡＧＥ",  "ＢＯＮＵＳ　Ｐｏｉｎｔ",
-    "Ｈｉｔ　Ｚ　Ｋｅｙ"
+    "Ｈｉｔ　Ｚ　Ｋｅｙ",
 };
 
 static const char m_Characters[] =
@@ -108,12 +108,14 @@ static void M_StageMetric(
     const GAME_TEXT_FONT *const font, const int16_t row, const int16_t value)
 {
     const int16_t v = (int16_t)M_Add(value, 6553);
-    const int16_t digits[] = { (int16_t)(v / 1000),
-                               (int16_t)(v % 1000 / 100),
-                               (int16_t)(v % 100 / 10),
-                               (int16_t)(v % 10),
-                               0,
-                               10 };
+    const int16_t digits[] = {
+        (int16_t)(v / 1000),
+        (int16_t)(v % 1000 / 100),
+        (int16_t)(v % 100 / 10),
+        (int16_t)(v % 10),
+        0,
+        10,
+    };
     char text[19];
     M_Digits(text, digits, 6);
     M_Text(font, text, 208, row, 7);
@@ -129,8 +131,10 @@ static void M_Confirm(void)
 static void M_StageCommit(const GAME_TEXT_FONT *const font)
 {
     char title[80] = "ＳＴＡＧＥ　";
-    const int16_t stage_digits[] = { (int16_t)(m_Bonus.run.stage_number / 10),
-                                     (int16_t)(m_Bonus.run.stage_number % 10) };
+    const int16_t stage_digits[] = {
+        (int16_t)(m_Bonus.run.stage_number / 10),
+        (int16_t)(m_Bonus.run.stage_number % 10),
+    };
     char number[7];
     M_Digits(number, stage_digits, 2);
     strcat(title, number);
@@ -154,12 +158,14 @@ static void M_StageCommit(const GAME_TEXT_FONT *const font)
         : (int32_t)((int64_t)bits - INT64_C(4294967296));
     const int16_t div = Math16_Wrap((int32_t)(bits / 10000));
     const int16_t remainder = Math16_Wrap((int32_t)(bits % 10000));
-    const int16_t digits[] = { (int16_t)(div / 10),
-                               (int16_t)(div % 10),
-                               (int16_t)(remainder / 1000),
-                               (int16_t)(remainder % 1000 / 100),
-                               (int16_t)(remainder % 100 / 10),
-                               0 };
+    const int16_t digits[] = {
+        (int16_t)(div / 10),
+        (int16_t)(div % 10),
+        (int16_t)(remainder / 1000),
+        (int16_t)(remainder % 1000 / 100),
+        (int16_t)(remainder % 100 / 10),
+        0,
+    };
     char text[19];
     M_Digits(text, digits, 6);
     M_Text(font, text, 192, 11, 7);
@@ -409,11 +415,13 @@ bool Bonus_ResumeTotal(
             if (!VSyncIrq_DelayReady(50)) {
                 return false;
             }
-            const VIDEO_IMAGE image = { .pixels = assets->background.pixels,
-                                        .width = VIDEO_WIDTH,
-                                        .height = VIDEO_HEIGHT,
-                                        .stride = VIDEO_WIDTH,
-                                        .key = -1 };
+            const VIDEO_IMAGE image = {
+                .pixels = assets->background.pixels,
+                .width = VIDEO_WIDTH,
+                .height = VIDEO_HEIGHT,
+                .stride = VIDEO_WIDTH,
+                .key = -1,
+            };
             Video_SelectDrawingPage(1);
             Video_Blit(
                 &image, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0);

@@ -131,9 +131,11 @@ RESULT SsgEffects_LoadTable(SSG_EFFECT_BANK *const out)
         first < 3 || first % 3 != 0 || first / 3 > SSG_EFFECT_LIMIT
             || first >= size,
         "Invalid SSG effect entry count");
-    SSG_EFFECT_BANK bank = { .bytes = m_Table,
-                             .size = size,
-                             .count = (uint8_t)(first / 3) };
+    SSG_EFFECT_BANK bank = {
+        .bytes = m_Table,
+        .size = size,
+        .count = (uint8_t)(first / 3),
+    };
     for (uint8_t i = 0; i < bank.count; i++) {
         bank.priorities[i] = m_Table[i * 3];
         bank.offsets[i] =

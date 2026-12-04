@@ -17,9 +17,11 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
 
     Draw_ChargerInit();
     uint8_t data[5] = { 0, 0x80, 0x40, 0, 0 };
-    const PATTERN pattern = { .size = 0x0101,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0101,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     TestVideo_Fill(0, 9);
     Draw_SpriteZoom(&pattern, 1, 1, 2);
     CHECK_EQ_INT(g_Video->pages[0][641], 1);
@@ -46,9 +48,11 @@ TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
 
     Draw_ChargerInit();
     uint8_t data[5] = { 0, 0x80, 0x40, 0, 0 };
-    const PATTERN pattern = { .size = 0x0101,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0101,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     TestVideo_Fill(0, 9);
     Draw_SpriteZoom(&pattern, 2, 2, 0);
     CHECK_EQ_INT(g_Video->pages[0][641], 2);
@@ -73,9 +77,11 @@ TEST(endpoint_overflow_and_empty_images_preserve_charger_and_page_rules)
 
     Draw_ChargerInit();
     uint8_t data[5] = { 0, 0x80, 0, 0, 0 };
-    const PATTERN pattern = { .size = 0x0101,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0101,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Video_AccessPage(1);
     Draw_SpriteZoom(&pattern, INT16_MAX, 0, 2);
     CHECK_EQ_INT(g_Video->pages[1][0], 1);

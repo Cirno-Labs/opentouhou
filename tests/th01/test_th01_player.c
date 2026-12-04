@@ -40,13 +40,21 @@ static void M_Case(CASE *const state)
     state->miko =
         (PTN) { .count = 32, .pixels = Allocator_Alloc(a, 32 * 1024) };
     memset(state->miko.pixels, PTN_TRANSPARENT, 32 * 1024);
-    state->miko_ac = (BOS) { 48, 48, 28, Allocator_AllocZ(a, 28 * 2304),
-                             Allocator_AllocZ(a, 28 * 2304) };
-    state->miko_ac2 = (BOS) { 48, 32, 6, Allocator_AllocZ(a, 6 * 1536),
-                              Allocator_AllocZ(a, 6 * 1536) };
-    state->sprites = (PLAYER_SPRITES) { .miko = &state->miko,
-                                        .miko_ac = &state->miko_ac,
-                                        .miko_ac2 = &state->miko_ac2 };
+    state->miko_ac = (BOS) {
+        48,
+        48,
+        28,
+        Allocator_AllocZ(a, 28 * 2304),
+        Allocator_AllocZ(a, 28 * 2304),
+    };
+    state->miko_ac2 = (BOS) {
+        48, 32, 6, Allocator_AllocZ(a, 6 * 1536), Allocator_AllocZ(a, 6 * 1536),
+    };
+    state->sprites = (PLAYER_SPRITES) {
+        .miko = &state->miko,
+        .miko_ac = &state->miko_ac,
+        .miko_ac2 = &state->miko_ac2,
+    };
     for (int32_t i = 0; i < 2; i++) {
         const int32_t count = i == 0 ? 8 : 1;
         state->bomb_assets.kuji[i] =

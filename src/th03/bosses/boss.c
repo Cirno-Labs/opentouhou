@@ -38,7 +38,7 @@ static void M_Explosion(
     const int16_t length = Math16_Wrap(m_Bosses.fight.frame * 8);
     const MATH16_VECTOR center = {
         Boss_GetScreenX(tick, m_Bosses.fight.state.center.x),
-        16 + Math16_ToPixel(m_Bosses.fight.state.center.y)
+        16 + Math16_ToPixel(m_Bosses.fight.state.center.y),
     };
     for (uint8_t i = 0; i < 16; i++) {
         const MATH16_VECTOR p =
@@ -70,8 +70,10 @@ static void M_Explosion(
 MATH16_VECTOR Boss_GetOrbitPoint(
     const MATH16_VECTOR center, const uint8_t angle, const int16_t length)
 {
-    return (MATH16_VECTOR) { Math16_PolarX(center.x, length, angle),
-                             Math16_PolarY(center.y, length, angle) };
+    return (MATH16_VECTOR) {
+        Math16_PolarX(center.x, length, angle),
+        Math16_PolarY(center.y, length, angle),
+    };
 }
 
 uint8_t Boss_GetAngle(const MATH16_VECTOR from, const MATH16_VECTOR to)
@@ -201,9 +203,12 @@ void Boss_Put(
     ASSERT(
         source_x >= 0 && source_y >= 0 && source_x + width <= image->width
         && source_y + height * 2 <= image->height);
-    const SPRITE_VIEW sprite = { image->pixels + source_y * image->width
-                                     + source_x,
-                                 width, height, image->width * 2 };
+    const SPRITE_VIEW sprite = {
+        image->pixels + source_y * image->width + source_x,
+        width,
+        height,
+        image->width * 2,
+    };
     const uint8_t other = tick->player ^ 1;
     const CLIP clip = { other * 320, 0, other * 320 + 319, 399 };
     Draw_BattleSprite(&sprite, &clip, left, top, monochrome, blend, mask);

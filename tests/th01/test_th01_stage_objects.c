@@ -88,7 +88,9 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
     CASE state;
     M_Init(&state);
     state.layouts[0].cells[0][3] = (STAGE_DATA_CELL) {
-        .card = true, .card_extra_hp = 2, .obstacle = STAGE_DATA_BUMPER
+        .card = true,
+        .card_extra_hp = 2,
+        .obstacle = STAGE_DATA_BUMPER,
     };
     state.layouts[0].cells[1][0].card = true;
     state.layouts[0].cells[0][1].obstacle = STAGE_DATA_PORTAL;

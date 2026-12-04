@@ -119,9 +119,11 @@ static void M_Fixture(void)
     REPLAY_STAGE second = first;
     second.score = 12345678;
     second.rng_seed = 0xabcd;
-    REPLAY_FILE file = { .shot = 3,
-                         .difficulty = 2,
-                         .stages = { [1] = &first, [2] = &second } };
+    REPLAY_FILE file = {
+        .shot = 3,
+        .difficulty = 2,
+        .stages = { [1] = &first, [2] = &second },
+    };
     const REPLAY_SAVE_INFO info = { "Test", "11/10/26", 60.0f, 60.0f };
     REPLAY_FORMAT_SAVE prepared;
     CHECK(Result_Ignore(Replay_Prepare(&info, &prepared)));

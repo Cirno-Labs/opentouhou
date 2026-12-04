@@ -99,7 +99,10 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
     fake_Score.delta = 7;
     fake_Score.lives = 4;
     const M_RUN run = {
-        .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
+        .rank = 1,
+        .point_items = 10,
+        .start_bombs = 3,
+        .start_lives = 3,
     };
     M_Grant(&run, false);
     CHECK_EQ_INT(fake_Stage.world.keys, GAME_KEY_UP);
@@ -220,7 +223,10 @@ TEST(bonus_rows_and_equation_keep_original_positions)
     BONUS_ASSETS *const assets = &g_Program.assets.gameplay.bonus;
     memset(assets, 0, sizeof(*assets));
     assets->labels[BONUS_EXTRA_TIME] = (TEXT_STRING) {
-        .text = "L", .characters = &character, .count = 1, .source_size = 1
+        .text = "L",
+        .characters = &character,
+        .count = 1,
+        .source_size = 1,
     };
     const M_RUN run = { .point_items = 123, .sigma_frames = 19990 };
     M_Grant(&run, true);
@@ -255,7 +261,10 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     fake_Score.value = 99999;
     fake_Score.lives = 5;
     const M_RUN run = {
-        .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
+        .rank = 1,
+        .point_items = 10,
+        .start_bombs = 3,
+        .start_lives = 3,
     };
     M_Grant(&run, false);
     CHECK_EQ_INT(fake_Score.value, 112499);
@@ -295,7 +304,10 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     TEST_SOUND sound;
     M_Init(&sound);
     const M_RUN run = {
-        .point_items = 2, .bombs_used = 5, .misses = 5, .sigma_frames = 20000
+        .point_items = 2,
+        .bombs_used = 5,
+        .misses = 5,
+        .sigma_frames = 20000,
     };
     const INPUT_SAMPLE held = { .shot = true };
     M_Begin(STAGE_EXTRA, &run, &held);

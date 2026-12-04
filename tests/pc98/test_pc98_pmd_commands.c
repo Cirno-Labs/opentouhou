@@ -172,9 +172,11 @@ TEST(an_ssg_track_can_attenuate_the_later_rhythm_part)
     uint8_t bytes[128] = { [27] = 0x80, [65] = 0xe8, [66] = 20, [67] = 0x80 };
     const uint8_t ssg[] = { 0xc0, 249, 2, 0x0f, 1, 0x80 };
     memcpy(bytes + 33, ssg, sizeof(ssg));
-    PMD_SONG song = { .bytes = bytes,
-                      .size = sizeof(bytes),
-                      .command_end = 120 };
+    PMD_SONG song = {
+        .bytes = bytes,
+        .size = sizeof(bytes),
+        .command_end = 120,
+    };
     for (uint8_t part = 0; part < PMD_TRACK_COUNT; part++) {
         song.tracks[part] = part == 6 ? 32 : part == 10 ? 64 : 26;
     }

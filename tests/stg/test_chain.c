@@ -94,9 +94,11 @@ static void M_Build(
         Hook_Subscribe(CHAIN_EVENT_CALC_END, M_CalcEnd, fixture)));
     for (int i = 0; i < count; i++) {
         ELEM *const arg = &fixture->args[i];
-        *arg = (ELEM) { .log = &fixture->log,
-                        .tag = specs[i].tag,
-                        .final = specs[i].status };
+        *arg = (ELEM) {
+            .log = &fixture->log,
+            .tag = specs[i].tag,
+            .final = specs[i].status,
+        };
         CHAIN_ELEM *const elem = &fixture->elems[i];
         Chain_InitElem(elem, M_Callback, arg);
         elem->deleted = M_Deleted;

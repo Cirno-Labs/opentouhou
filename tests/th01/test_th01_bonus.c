@@ -103,8 +103,10 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     StageTimer_Init();
     Video_Init(a);
     Hud_Init(a);
-    GAME_TEXT_GLYPH glyphs[96] = { { .codepoint = ' ', .width = 8 },
-                                   { .codepoint = 0x3000, .width = 16 } };
+    GAME_TEXT_GLYPH glyphs[96] = {
+        { .codepoint = ' ', .width = 8 },
+        { .codepoint = 0x3000, .width = 16 },
+    };
     for (uint32_t i = 0; i < 94; i++) {
         glyphs[i + 2].codepoint = 0xff01 + i;
         glyphs[i + 2].width = 16;
@@ -224,11 +226,12 @@ typedef struct {
 static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
 {
     M_Init(&f->common, a);
-    f->assets.background =
-        (PI_IMAGE) { .pixels = Allocator_Alloc(a, VIDEO_PAGE_SIZE),
-                     .width = VIDEO_WIDTH,
-                     .height = VIDEO_HEIGHT,
-                     .has_palette = true };
+    f->assets.background = (PI_IMAGE) {
+        .pixels = Allocator_Alloc(a, VIDEO_PAGE_SIZE),
+        .width = VIDEO_WIDTH,
+        .height = VIDEO_HEIGHT,
+        .has_palette = true,
+    };
     memset(f->assets.background.pixels, 14, VIDEO_PAGE_SIZE);
     memset(&f->assets.palette, 13, sizeof(PALETTE));
     f->assets.numerals =

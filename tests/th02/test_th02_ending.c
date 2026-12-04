@@ -535,8 +535,9 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
         CHECK_EQ_INT(g_Video->pages[0][128 * 640 + x], 0);
     }
     M_VerdictFree(f);
-    const int16_t skills[] = { INT16_MIN, 0,  9,  10, 69,  70,       76,
-                               77,        78, 80, 99, 100, INT16_MAX };
+    const int16_t skills[] = {
+        INT16_MIN, 0, 9, 10, 69, 70, 76, 77, 78, 80, 99, 100, INT16_MAX,
+    };
     const uint8_t choices[] = { 11, 11, 11, 10, 5, 4, 4, 3, 4, 2, 1, 0, 0 };
     for (size_t i = 0; i < ARRAY_SIZE(skills); i++) {
         f = M_VerdictRows(123400, skills[i]);
@@ -809,9 +810,10 @@ static FILE_ENTRY M_Image(const size_t id, const bool wrong_size)
                 ? 320
                 : 640;
     const uint16_t height = wrong_size ? 1 : id >= 10 ? 160 : 400;
-    PI_BUILDER image = { .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C',
-                                    '9', '8', 0, 0 },
-                         .size = 18 };
+    PI_BUILDER image = {
+        .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C', '9', '8', 0, 0 },
+        .size = 18,
+    };
     image.bytes[14] = (uint8_t)(width >> 8);
     image.bytes[15] = (uint8_t)width;
     image.bytes[16] = (uint8_t)(height >> 8);

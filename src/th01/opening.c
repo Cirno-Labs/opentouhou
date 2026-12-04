@@ -270,9 +270,11 @@ OPENING_EVENTS Opening_Init(const OPENING_ASSETS *const assets)
     Palette_Import(&m_Menu.palette.resource, assets->revealed.palette);
     Video_SelectDrawingPage(0);
     Palette_BeginFade(&m_Menu.fade, &m_Menu.palette, PALETTE_FADE_BLACK_IN);
-    return (OPENING_EVENTS) { .audio = OPENING_AUDIO_PLAY,
-                              .track = 0,
-                              .clear_key_buffer = true };
+    return (OPENING_EVENTS) {
+        .audio = OPENING_AUDIO_PLAY,
+        .track = 0,
+        .clear_key_buffer = true,
+    };
 }
 
 OPENING_EVENTS Opening_Tick(const INPUT_SAMPLE *const raw, const bool any_key)

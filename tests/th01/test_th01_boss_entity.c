@@ -61,7 +61,10 @@ TEST(orb_hit_uses_previous_position_and_inclusive_edges)
 TEST(movement_wraps_then_applies_both_clamp_edges)
 {
     BOSS_ENTITY entity = {
-        .previous_left = 7, .previous_top = 9, .image = 3, .lock_frame = 2
+        .previous_left = 7,
+        .previous_top = 9,
+        .image = 3,
+        .lock_frame = 2,
     };
     BossEntity_SetPosition(
         &entity, 32760, -32760, (BOSS_BOUNDS) { -30000, 30000, 100, -100 });

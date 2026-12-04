@@ -88,8 +88,10 @@ TEST(saves_both_resolutions_without_overwriting_and_flattens_alpha)
 TEST(saves_jpeg_and_reports_unavailable_user_directory)
 {
     char *const directory = TestDir_Prepare("screenshot_jpeg");
-    const SHELL_SETTINGS settings = { .screenshot_format = 1,
-                                      .screenshot_jpeg_quality = 90 };
+    const SHELL_SETTINGS settings = {
+        .screenshot_format = 1,
+        .screenshot_jpeg_quality = 90,
+    };
     CHECK_OK(Screenshot_Save(directory, "test", &settings));
     char *const screenshots =
         Path_Join(&g_HeapAllocator, directory, "screenshots");

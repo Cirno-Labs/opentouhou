@@ -24,7 +24,11 @@ void ScreenEffect_Shake(
     const int32_t duration, const int32_t from, const int32_t to)
 {
     M_Add((FAKE_SCREEN_CALL) {
-        .kind = FAKE_SHAKE, .duration = duration, .from = from, .to = to });
+        .kind = FAKE_SHAKE,
+        .duration = duration,
+        .from = from,
+        .to = to,
+    });
 }
 
 void ScreenEffect_FadeOut(const int32_t duration, const uint32_t color)
@@ -41,6 +45,10 @@ void ScreenEffect_FadeOutScreen(const int32_t duration, const uint32_t color)
 void ScreenEffect_Flash(
     const int32_t duration, const int32_t count, const uint32_t color)
 {
-    M_Add((FAKE_SCREEN_CALL) { FAKE_FLASH, duration, .count = count,
-                               .color = color });
+    M_Add((FAKE_SCREEN_CALL) {
+        FAKE_FLASH,
+        duration,
+        .count = count,
+        .color = color,
+    });
 }

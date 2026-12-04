@@ -22,11 +22,13 @@ static void M_Init(
     assets->title.height = assets->background.height = 400;
     assets->title.pixels = Arena_AllocZ(arena, VIDEO_VISIBLE_SIZE);
     assets->background.pixels = Arena_AllocZ(arena, VIDEO_VISIBLE_SIZE);
-    assets->window = (BFNT) { .width = 16,
-                              .height = 128,
-                              .count = 3,
-                              .bits_per_pixel = 4,
-                              .pixels = Arena_AllocZ(arena, 16 * 128 * 3) };
+    assets->window = (BFNT) {
+        .width = 16,
+        .height = 128,
+        .count = 3,
+        .bits_per_pixel = 4,
+        .pixels = Arena_AllocZ(arena, 16 * 128 * 3),
+    };
     for (size_t i = 0; i < 256; i++) {
         assets->gaiji[i].advance = 16;
         assets->gaiji[i].rows[0] = (uint16_t)(i << 8);

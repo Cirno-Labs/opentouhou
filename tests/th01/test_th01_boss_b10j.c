@@ -56,17 +56,28 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     Th01Test_ResetWorld();
     const ALLOCATOR *const a = Arena_Allocator(arena);
     Video_Init(a);
-    f->assets.still = (BOS) { 128, 160, 1, Arena_AllocZ(arena, 128 * 160),
-                              Arena_AllocZ(arena, 128 * 160) };
-    f->assets.animation = (BOS) { 128, 64, 5, Arena_AllocZ(arena, 128 * 64 * 5),
-                                  Arena_AllocZ(arena, 128 * 64 * 5) };
+    f->assets.still = (BOS) {
+        128,
+        160,
+        1,
+        Arena_AllocZ(arena, 128 * 160),
+        Arena_AllocZ(arena, 128 * 160),
+    };
+    f->assets.animation = (BOS) {
+        128,
+        64,
+        5,
+        Arena_AllocZ(arena, 128 * 64 * 5),
+        Arena_AllocZ(arena, 128 * 64 * 5),
+    };
     f->assets.missiles =
         (PTN) { .count = 5, .pixels = Arena_AllocZ(arena, 5 * 1024) };
-    f->assets.background =
-        (PI_IMAGE) { .width = 640,
-                     .height = 400,
-                     .has_palette = true,
-                     .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE) };
+    f->assets.background = (PI_IMAGE) {
+        .width = 640,
+        .height = 400,
+        .has_palette = true,
+        .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE),
+    };
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
@@ -224,11 +235,13 @@ TEST(entrance_preserves_prefix_and_requires_every_delay)
     M_SetupFixture(&f);
     m_VSync.count1 = 0;
     m_VSync.count2 = g_VSync->count2;
-    m_Missiles.slots[0] = (MISSILE) { .flag = MISSILE_MOVING,
-                                      .left = 200 * 16,
-                                      .top = 200 * 16,
-                                      .previous_left = -1,
-                                      .velocity = { 16, 0 } };
+    m_Missiles.slots[0] = (MISSILE) {
+        .flag = MISSILE_MOVING,
+        .left = 200 * 16,
+        .top = 200 * 16,
+        .previous_left = -1,
+        .velocity = { 16, 0 },
+    };
     const size_t used = arena.used;
     CHECK(!M_BossUpdate(&f.assets, &f.miko));
     CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
@@ -433,12 +446,14 @@ TEST(defeat_keeps_clouds_and_resets_only_five_lasers)
     m_B10J.pattern = 1;
     m_B10J.status.frame = 0;
     m_B10J.status.hp = 0;
-    m_Missiles.slots[0] = (MISSILE) { .flag = MISSILE_MOVING,
-                                      .left = 200 * 16,
-                                      .top = 200 * 16,
-                                      .previous_left = -1,
-                                      .previous_top = 88,
-                                      .velocity = { 16, 0 } };
+    m_Missiles.slots[0] = (MISSILE) {
+        .flag = MISSILE_MOVING,
+        .left = 200 * 16,
+        .top = 200 * 16,
+        .previous_left = -1,
+        .previous_top = 88,
+        .velocity = { 16, 0 },
+    };
     m_Pellets.slots[0] =
         (PELLET) { .moving = true, .left = 200 * 16, .top = 200 * 16 };
     m_Pellets.slots[1].cloud_frame = 10;

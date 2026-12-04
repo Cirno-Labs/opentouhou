@@ -14,7 +14,7 @@ static const int16_t m_Sine7[65] = {
     40,  43,  46,  48,  51,  54,  57,  60,  63,  65,  68,  71,  73,
     76,  78,  81,  83,  85,  88,  90,  92,  94,  96,  98,  100, 102,
     104, 106, 108, 109, 111, 112, 114, 115, 117, 118, 119, 120, 121,
-    122, 123, 124, 124, 125, 126, 126, 127, 127, 127, 127, 127, 127
+    122, 123, 124, 124, 125, 126, 126, 127, 127, 127, 127, 127, 127,
 };
 
 static int32_t M_Sine(const int32_t angle, const int16_t quarter[65])
@@ -122,7 +122,10 @@ static void M_Animate(
 void ZunLogo1_Init(ZUN_LOGO1 *const logo, uint8_t *const pages[2])
 {
     *logo = (ZUN_LOGO1) {
-        .random = 1, .period = 23, .star_phase = 64, .visible_page = 1
+        .random = 1,
+        .period = 23,
+        .star_phase = 64,
+        .visible_page = 1,
     };
     memset(pages[0], 0, M_WIDTH * M_HEIGHT);
     memset(pages[1], 0, M_WIDTH * M_HEIGHT);
@@ -192,7 +195,8 @@ void ZunLogo1_Palette(
         out[i] = (GFX_COLOR) {
             (uint8_t)(((color.red >> 4) * logo->tone / 100) * 17),
             (uint8_t)(((color.green >> 4) * logo->tone / 100) * 17),
-            (uint8_t)(((color.blue >> 4) * logo->tone / 100) * 17), 255
+            (uint8_t)(((color.blue >> 4) * logo->tone / 100) * 17),
+            255,
         };
     }
 }

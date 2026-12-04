@@ -254,8 +254,10 @@ static bool M_Step(const INPUT_SAMPLE *const raw, const bool reference_edge)
         if (request == GAMEPLAY_REQUEST_OPENING) {
             M_BeginOpening(true, raw);
         } else if (request == GAMEPLAY_REQUEST_SCORE) {
-            SCORE_ENTRY entry = { .score = (int32_t)g_Session.score,
-                                  .stage = (int16_t)(g_Session.stage_id + 1) };
+            SCORE_ENTRY entry = {
+                .score = (int32_t)g_Session.score,
+                .stage = (int16_t)(g_Session.stage_id + 1),
+            };
             strcpy(
                 entry.route,
                 g_Session.stage_id < 5 //

@@ -19,9 +19,11 @@ TEST(sprite_cleanup_controls_the_next_box_fill)
     Draw_ChargerInit();
 
     uint8_t data[10] = {};
-    const PATTERN pattern = { .size = 0x0102,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0102,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Draw_ChargerSetColor(7);
     Draw_Sprite(&pattern, 0, 0);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
@@ -53,9 +55,11 @@ TEST(rejected_rectangles_and_empty_tiny_sprites_preserve_the_charger)
     Draw_ChargerInit();
 
     uint8_t data[160] = {};
-    PATTERN pattern = { .size = 0x0210,
-                        .data = data,
-                        .storage_size = sizeof(data) };
+    PATTERN pattern = {
+        .size = 0x0210,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Draw_ChargerSetColor(1);
     Draw_ChargerSetPlanes(1);
     const GRCG before = *g_DrawGrcg;
@@ -211,9 +215,11 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
     Draw_ChargerInit();
 
     const uint16_t rows[16] = { 0x8000 };
-    const DRAW_TEXT_GLYPH glyphs[] = { { rows, false },
-                                       { rows, true },
-                                       { rows, false } };
+    const DRAW_TEXT_GLYPH glyphs[] = {
+        { rows, false },
+        { rows, true },
+        { rows, false },
+    };
     Draw_Text(glyphs, 3, 0, 0, (7 << 6) | 5);
     CHECK_EQ_INT(g_Video->pages[0][0], 5);
     CHECK_EQ_INT(g_Video->pages[0][15], 5);

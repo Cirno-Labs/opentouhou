@@ -41,8 +41,13 @@ enum {
     M_SITE_TILE_SOURCES,
 };
 
-static const char *const m_Programs[] = { "ZUN.COM", "OP.EXE", "MAIN.EXE",
-                                          "MAINE.EXE" };
+static const char *const m_Programs[] = {
+    "ZUN.COM",
+    "OP.EXE",
+    "MAIN.EXE",
+    "MAINE.EXE",
+};
+
 static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_VBLANK_END, 0, 0x058c, false, 0 },
     { 0, DOSBOX_SITE_VSYNC, 0, 0x0594, false, 1 },
@@ -471,10 +476,12 @@ static void M_FrameEnd(void *context)
 }
 
 static const DOSBOX_PORT m_Port = {
-    .port = { .game = &g_Th02Harness,
-              .sample = M_Sample,
-              .idle = M_Idle,
-              .seed = M_Seed },
+    .port = {
+        .game = &g_Th02Harness,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    },
     .programs = m_Programs,
     .program_count = ARRAY_SIZE(m_Programs),
     .sites = m_Sites,

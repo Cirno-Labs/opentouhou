@@ -422,11 +422,13 @@ RESULT Cutscene_Load(
     memset(out, 0, sizeof(*out));
     PICTURE_ARRAY pictures;
     Array_Init(&pictures, &g_HeapAllocator);
-    SCRIPT_LOADER loader = { .files = files,
-                             .font = font,
-                             .gaiji = gaiji,
-                             .allocator = allocator,
-                             .pictures = &pictures };
+    SCRIPT_LOADER loader = {
+        .files = files,
+        .font = font,
+        .gaiji = gaiji,
+        .allocator = allocator,
+        .pictures = &pictures,
+    };
     const RESULT result = M_LoadAll(&loader, out);
     Array_Free(&pictures);
     return result;
@@ -444,9 +446,11 @@ static void M_Snapshot(void)
 static void M_Restore(const uint8_t page)
 {
     Video_AccessPage(page);
-    const PI_IMAGE box = { .width = 480,
-                           .height = 64,
-                           .pixels = m_Cutscene.box };
+    const PI_IMAGE box = {
+        .width = 480,
+        .height = 64,
+        .pixels = m_Cutscene.box,
+    };
     Draw_Picture(&box, 80, 320, false);
 }
 

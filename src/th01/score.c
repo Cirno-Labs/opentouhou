@@ -100,9 +100,11 @@ static void M_TableText(
     const uint8_t color, const GAME_TEXT_WEIGHT weight, const bool reverse,
     const bool clear)
 {
-    const GAME_TEXT_STYLE style = { .weight = weight,
-                                    .reverse = reverse,
-                                    .clear_background = clear };
+    const GAME_TEXT_STYLE style = {
+        .weight = weight,
+        .reverse = reverse,
+        .clear_background = clear,
+    };
     GameText_Draw(&m_ScoreAssets->font, text, left, top, color, &style);
 }
 

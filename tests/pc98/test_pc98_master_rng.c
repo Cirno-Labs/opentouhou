@@ -4,13 +4,13 @@
 
 TEST(random_matches_the_fixed_sequence_and_wrapping_state)
 {
-    static const uint32_t states[] = { 0x015a4e36, 0x8082a52f, 0xaae684bc,
-                                       0x0442c2ed, 0xad889112, 0x9bcd84bb,
-                                       0x44bb74b8, 0x190f3a19, 0x59a4a52e,
-                                       0xf9963687, 0x232c6bf4, 0xb8deb185 };
+    static const uint32_t states[] = {
+        0x015a4e36, 0x8082a52f, 0xaae684bc, 0x0442c2ed, 0xad889112, 0x9bcd84bb,
+        0x44bb74b8, 0x190f3a19, 0x59a4a52e, 0xf9963687, 0x232c6bf4, 0xb8deb185,
+    };
     static const uint16_t values[] = {
         346,   130,  10982, 1090,  11656, 7117,
-        17595, 6415, 22948, 31126, 9004,  14558
+        17595, 6415, 22948, 31126, 9004,  14558,
     };
     uint32_t state = 1;
     for (size_t i = 0; i < sizeof(states) / sizeof(*states); i++) {

@@ -355,8 +355,10 @@ static RESULT M_LayoutSize(
 
 TEXT_STYLE TextStyle_Default(void)
 {
-    return (TEXT_STYLE) { .width_scale = 1.0f,
-                          .color = { 255, 255, 255, 255 } };
+    return (TEXT_STYLE) {
+        .width_scale = 1.0f,
+        .color = { 255, 255, 255, 255 },
+    };
 }
 
 RESULT Text_Measure(

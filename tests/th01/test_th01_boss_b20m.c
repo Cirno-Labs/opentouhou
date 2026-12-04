@@ -53,13 +53,17 @@ static void M_Assets(B20M_ASSETS *const a, ARENA *const arena)
     a->bird = (GRC) { 32, 32, 8, coverage };
     a->cross = (GRC) { 32, 32, 2, coverage };
     a->splash = (GRC) { 32, 32, 3, coverage };
-    PI_IMAGE *const images[] = { &a->lower,          &a->upper,
-                                 &a->backgrounds[0], &a->backgrounds[1],
-                                 &a->backgrounds[2], &a->backgrounds[3],
-                                 &a->backgrounds[4], &a->backgrounds[5] };
+    PI_IMAGE *const images[] = {
+        &a->lower,          &a->upper,          &a->backgrounds[0],
+        &a->backgrounds[1], &a->backgrounds[2], &a->backgrounds[3],
+        &a->backgrounds[4], &a->backgrounds[5],
+    };
     for (int32_t i = 0; i < 8; i++) {
         *images[i] = (PI_IMAGE) {
-            .width = 640, .height = 400, .has_palette = true, .pixels = pixels
+            .width = 640,
+            .height = 400,
+            .has_palette = true,
+            .pixels = pixels,
         };
     }
     a->star = pixels;

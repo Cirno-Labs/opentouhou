@@ -87,12 +87,16 @@ static void M_Assets(
     for (uint8_t i = 0; i < 18; i++) {
         out->players[i] = M_Patterns(allocator, 32, 32, 9);
         out->bombs[i] = (SPRITE_BANK) {
-            288, 184, 1,
-            Allocator_AllocZ(allocator, 288 * 184 * sizeof(SPRITE_PIXEL))
+            288,
+            184,
+            1,
+            Allocator_AllocZ(allocator, 288 * 184 * sizeof(SPRITE_PIXEL)),
         };
         out->portraits[i] = (SPRITE_BANK) {
-            288, 184, 1,
-            Allocator_AllocZ(allocator, 288 * 184 * sizeof(SPRITE_PIXEL))
+            288,
+            184,
+            1,
+            Allocator_AllocZ(allocator, 288 * 184 * sizeof(SPRITE_PIXEL)),
         };
     }
     out->loss = M_Patterns(allocator, 64, 32, 4);
@@ -157,8 +161,10 @@ static GAMEPLAY_EVENTS M_Run(const INPUT_FRAME *const input)
             sensed = true;
         }
         if (pause.result == PAUSE_WAIT) {
-            return (GAMEPLAY_EVENTS) { .input = m_PauseInput,
-                                       .sensed = sensed };
+            return (GAMEPLAY_EVENTS) {
+                .input = m_PauseInput,
+                .sensed = sensed,
+            };
         }
         m_Paused = false;
         Gameplay_Resume(pause.result == PAUSE_QUIT, &m_PauseInput);
@@ -225,8 +231,10 @@ TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    const INPUT_FRAME cancel = { .single = GAME_KEY_CANCEL,
-                                 .players = { GAME_KEY_RIGHT, 0 } };
+    const INPUT_FRAME cancel = {
+        .single = GAME_KEY_CANCEL,
+        .players = { GAME_KEY_RIGHT, 0 },
+    };
     const INPUT_FRAME none = {};
     M_Run(&cancel);
     CHECK_EQ_INT(m_PauseBeeps, 1);

@@ -5,7 +5,7 @@ static const int16_t m_Sine[65] = {
     80,  86,  92,  98,  104, 109, 115, 121, 126, 132, 137, 142, 147,
     152, 157, 162, 167, 172, 177, 181, 185, 190, 194, 198, 202, 206,
     209, 213, 216, 220, 223, 226, 229, 231, 234, 237, 239, 241, 243,
-    245, 247, 248, 250, 251, 252, 253, 254, 255, 255, 256, 256, 256
+    245, 247, 248, 250, 251, 252, 253, 254, 255, 255, 256, 256, 256,
 };
 
 static const uint8_t m_Atan[256] = {
@@ -22,7 +22,7 @@ static const uint8_t m_Atan[256] = {
     26, 26, 26, 26, 26, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 28, 28, 28, 28,
     28, 28, 28, 28, 28, 28, 28, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 30,
     30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 31, 31, 31, 31, 31, 31, 31, 31, 31,
-    31, 31, 31, 32, 32, 32, 32, 32, 32
+    31, 31, 31, 32, 32, 32, 32, 32, 32,
 };
 
 static int32_t M_DivideFloor(const int32_t value, const int32_t divisor)
@@ -110,8 +110,10 @@ uint8_t Math16_Angle(const int16_t y, const int16_t x)
 
 MATH16_VECTOR Math16_Vector(const int16_t length, const int32_t angle)
 {
-    return (MATH16_VECTOR) { Math16_PolarX(0, length, angle),
-                             Math16_PolarY(0, length, angle) };
+    return (MATH16_VECTOR) {
+        Math16_PolarX(0, length, angle),
+        Math16_PolarY(0, length, angle),
+    };
 }
 
 MATH16_VECTOR Math16_Aim(

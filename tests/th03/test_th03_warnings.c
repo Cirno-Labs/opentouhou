@@ -58,9 +58,11 @@ static void M_Init(FIXTURE *const fixture)
         SPRITE_PIXEL *const pixels =
             Arena_AllocZ(&fixture->arena, 288 * 184 * sizeof(*pixels));
         for (size_t i = 0; i < 288 * 184; i++) {
-            pixels[i] = (SPRITE_PIXEL) { .color = i % 288 < 16 ? 3 : 5 + p,
-                                         .clear = true,
-                                         .active = true };
+            pixels[i] = (SPRITE_PIXEL) {
+                .color = i % 288 < 16 ? 3 : 5 + p,
+                .clear = true,
+                .active = true,
+            };
         }
         fixture->portraits[p] = (SPRITE_BANK) { 288, 184, 1, pixels };
         fixture->banks[p] = &fixture->portraits[p];

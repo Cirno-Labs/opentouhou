@@ -219,8 +219,11 @@ static void M_Quad(
     const VEC2 corners[4] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
     for (int32_t i = 0; i < 4; i++) {
         vertices[i] = (GFX_VERTEX) {
-            .position = { x + corners[i].x * size, y + corners[i].y * size,
-                          0.5f },
+            .position = {
+                x + corners[i].x * size,
+                y + corners[i].y * size,
+                0.5f,
+            },
             .color = { 255, 255, 255, 255 },
             .uv = corners[i],
         };
@@ -365,8 +368,9 @@ TEST(a_clear_between_quads_blends_into_the_present)
     M_Draw4(&m_Alpha, nullptr, 4.0f, 2);
     Gfx_EndTick();
     M_Present(0.5f);
-    const EVENT expected[] = { EVENT_BEGIN_WINDOW, EVENT_DRAW, EVENT_CLEAR,
-                               EVENT_DRAW, EVENT_END };
+    const EVENT expected[] = {
+        EVENT_BEGIN_WINDOW, EVENT_DRAW, EVENT_CLEAR, EVENT_DRAW, EVENT_END,
+    };
     M_CheckEvents(expected, 5);
     M_Stop();
 }
@@ -479,8 +483,11 @@ static void M_DrawSprite(const GFX_MOTION *const motion, const uint64_t id)
         const float x = corners[i].x * motion->scale.x;
         const float y = corners[i].y * motion->scale.y;
         vertices[i] = (GFX_VERTEX) {
-            .position = { motion->center.x + x * cosine + y * sine,
-                          motion->center.y - x * sine + y * cosine, 0.5f },
+            .position = {
+                motion->center.x + x * cosine + y * sine,
+                motion->center.y - x * sine + y * cosine,
+                0.5f,
+            },
         };
     }
     Gfx_DrawSprite(&m_Alpha, nullptr, vertices, motion, id);
@@ -595,9 +602,11 @@ TEST(the_output_letterboxes_and_scales_by_whole_multiples)
     CHECK_EQ_INT(fit.rect.height, 96);
     M_CheckNear(fit.scale_x, 2.0f);
     M_CheckNear(fit.offset_x, 36.0f);
-    const GFX_OUTPUT odd = { .width = 160,
-                             .height = 120,
-                             .integer_scale = true };
+    const GFX_OUTPUT odd = {
+        .width = 160,
+        .height = 120,
+        .integer_scale = true,
+    };
     fit = GfxOutput_Fit(&odd, WIDTH, HEIGHT);
     CHECK_EQ_INT(fit.rect.width, 128);
     CHECK_EQ_INT(fit.rect.x, 16);
@@ -645,8 +654,13 @@ TEST(a_screen_rect_reads_after_the_quads_drawn_so_far)
     M_Draw4(&m_Alpha, nullptr, 8.0f, 0);
     Gfx_EndTick();
     M_CheckEvents(
-        (EVENT[]) { EVENT_BEGIN_SCREEN, EVENT_DRAW, EVENT_READ, EVENT_DRAW,
-                    EVENT_END },
+        (EVENT[]) {
+            EVENT_BEGIN_SCREEN,
+            EVENT_DRAW,
+            EVENT_READ,
+            EVENT_DRAW,
+            EVENT_END,
+        },
         5);
     CHECK_EQ_INT(image.width, 3);
     CHECK_EQ_INT(image.height, 2);

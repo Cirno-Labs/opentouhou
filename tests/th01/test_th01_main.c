@@ -113,12 +113,14 @@ bool Shell_GetKeyPress(INPUT_BINDING *key)
 RESULT Bfnt_Load(READER *reader, const ALLOCATOR *allocator, BFNT *out)
 {
     MUST(M_Asset());
-    *out = (BFNT) { .width = 64,
-                    .height = 16,
-                    .count = 16,
-                    .bits_per_pixel = 4,
-                    .has_palette = true,
-                    .pixels = Allocator_AllocZ(allocator, 64 * 16 * 16) };
+    *out = (BFNT) {
+        .width = 64,
+        .height = 16,
+        .count = 16,
+        .bits_per_pixel = 4,
+        .has_palette = true,
+        .pixels = Allocator_AllocZ(allocator, 64 * 16 * 16),
+    };
     return OK;
 }
 
@@ -200,9 +202,11 @@ OPENING_EVENTS Opening_Init(const OPENING_ASSETS *assets)
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.frame_rand = 1;
     m_Fixture.opening_begins++;
-    return (OPENING_EVENTS) { .audio = OPENING_AUDIO_PLAY,
-                              .track = 0,
-                              .clear_key_buffer = true };
+    return (OPENING_EVENTS) {
+        .audio = OPENING_AUDIO_PLAY,
+        .track = 0,
+        .clear_key_buffer = true,
+    };
 }
 
 OPENING_EVENTS Opening_Tick(const INPUT_SAMPLE *raw, bool any_key)

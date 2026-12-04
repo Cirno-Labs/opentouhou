@@ -155,10 +155,12 @@ static BULLET_DIRECTION M_Direction(
     const int16_t pattern, const int16_t index, const uint8_t angle,
     const int16_t speed)
 {
-    BULLET_DIRECTION result = { .speed = speed,
-                                .next_index = Math16_Wrap(index + 1),
-                                .angle = angle,
-                                .aimed = true };
+    BULLET_DIRECTION result = {
+        .speed = speed,
+        .next_index = Math16_Wrap(index + 1),
+        .angle = angle,
+        .aimed = true,
+    };
     int offset = 0;
     if (pattern >= BULLET_FAN2 && pattern <= BULLET_FAN5_WIDE_AIMED) {
         const int code = pattern - 1;
@@ -402,8 +404,10 @@ static void M_AddBullet(
             } else {
                 velocity = Math16_Vector(speed, angle);
             }
-            bullet->position[back] = (ENTITY_POINT) { Math16_FromPixel(left),
-                                                      Math16_FromPixel(top) };
+            bullet->position[back] = (ENTITY_POINT) {
+                Math16_FromPixel(left),
+                Math16_FromPixel(top),
+            };
             bullet->velocity = (ENTITY_POINT) { velocity.x, velocity.y };
             if (last) {
                 break;

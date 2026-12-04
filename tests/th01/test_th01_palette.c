@@ -55,24 +55,26 @@ TEST(initial_state_has_independent_saved_resource_and_displayed_colors)
     ARENA arena;
     PALETTE_STATE state;
     M_Init(&arena, &state);
-    static const PALETTE stock = { .colors = {
-                                       { 0, 0, 0 },
-                                       { 0, 0, 15 },
-                                       { 0, 15, 0 },
-                                       { 0, 15, 15 },
-                                       { 15, 0, 0 },
-                                       { 15, 0, 15 },
-                                       { 15, 15, 0 },
-                                       { 15, 15, 15 },
-                                       { 8, 8, 8 },
-                                       { 0, 0, 10 },
-                                       { 0, 10, 0 },
-                                       { 0, 10, 10 },
-                                       { 10, 0, 0 },
-                                       { 10, 0, 10 },
-                                       { 10, 10, 0 },
-                                       { 12, 12, 12 },
-                                   } };
+    static const PALETTE stock = {
+        .colors = {
+            { 0, 0, 0 },
+            { 0, 0, 15 },
+            { 0, 15, 0 },
+            { 0, 15, 15 },
+            { 15, 0, 0 },
+            { 15, 0, 15 },
+            { 15, 15, 0 },
+            { 15, 15, 15 },
+            { 8, 8, 8 },
+            { 0, 0, 10 },
+            { 0, 10, 0 },
+            { 0, 10, 10 },
+            { 10, 0, 0 },
+            { 10, 0, 10 },
+            { 10, 10, 0 },
+            { 12, 12, 12 },
+        },
+    };
     const PALETTE empty = {};
     CHECK(memcmp(&state.saved, &stock, sizeof(stock)) == 0);
     CHECK(memcmp(&state.resource, &empty, sizeof(empty)) == 0);

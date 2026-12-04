@@ -39,10 +39,12 @@ static RESULT M_Validate(const BOS *const sprites)
 
 static BOSS_METADATA M_Metadata(const BOS *const sprites, const uint8_t slot)
 {
-    return (BOSS_METADATA) { .width_bytes = (int16_t)(sprites->width / 8),
-                             .height = (int16_t)sprites->height,
-                             .count = (int16_t)sprites->count,
-                             .slot = slot };
+    return (BOSS_METADATA) {
+        .width_bytes = (int16_t)(sprites->width / 8),
+        .height = (int16_t)sprites->height,
+        .count = (int16_t)sprites->count,
+        .slot = slot,
+    };
 }
 
 static bool M_Location(

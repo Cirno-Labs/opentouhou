@@ -30,8 +30,10 @@ SESSION_EVENTS Session_BeginStart(const bool extra)
     Session_CancelStart();
     m_Start.extra = extra;
     m_Start.active = true;
-    return (SESSION_EVENTS) { .force_effect = SOUND_EFFECT_ITEM,
-                              .wait_frames = 20 };
+    return (SESSION_EVENTS) {
+        .force_effect = SOUND_EFFECT_ITEM,
+        .wait_frames = 20,
+    };
 }
 
 SESSION_EVENTS Session_FinishStart(

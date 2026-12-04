@@ -26,8 +26,9 @@ static void M_Bits(PICTURE *const picture, const char *text)
 
 static PICTURE M_Picture(const uint16_t width, const uint16_t height)
 {
-    PICTURE picture = { .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C',
-                                   '9', '8' } };
+    PICTURE picture = {
+        .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C', '9', '8' },
+    };
     picture.bytes[14] = width >> 8;
     picture.bytes[15] = (uint8_t)width;
     picture.bytes[16] = height >> 8;

@@ -61,8 +61,10 @@ static void M_PrepareInput(
     for (size_t i = 0; i < count; i++) {
         Array_Append(
             &native->clocks,
-            ((INPUT_TIME_SAMPLE) { .key = clocks[i].key,
-                                   .microseconds = clocks[i].microseconds }));
+            ((INPUT_TIME_SAMPLE) {
+                .key = clocks[i].key,
+                .microseconds = clocks[i].microseconds,
+            }));
     }
     raw->clocks = native->clocks.items;
     raw->clock_count = count;
@@ -175,11 +177,13 @@ int main(int argc, char **argv)
     TH02_NATIVE native = {};
     Array_Init(&native.clocks, &g_HeapAllocator);
     const NATIVE_PORT port = {
-        .port = { .game = &g_Th02Harness,
-                  .context = &native,
-                  .sample = M_Sample,
-                  .idle = M_Idle,
-                  .seed = M_Seed },
+        .port = {
+            .game = &g_Th02Harness,
+            .context = &native,
+            .sample = M_Sample,
+            .idle = M_Idle,
+            .seed = M_Seed,
+        },
         .game = &g_GameDesc,
         .configure = M_Configure,
         .prepare_input = M_PrepareInput,

@@ -504,13 +504,15 @@ TEST(real_gameover_score_registration_precedes_continue)
         memcpy(m_Saves.tables, loaded.tables, sizeof(loaded.tables));
         SCORE_ASSETS assets = {
             .gameover = { .pixels = f.assets->backgrounds[0].pixels },
-            .font = f.assets->menu_font
+            .font = f.assets->menu_font,
         };
         const uint64_t edge = g_VSync->edge;
         const int16_t count = g_VSync->count1;
-        const SCORE_ENTRY entry = { .score = (int32_t)g_Session.score,
-                                    .stage = (int16_t)(g_Session.stage_id + 1),
-                                    .route = "魔" };
+        const SCORE_ENTRY entry = {
+            .score = (int32_t)g_Session.score,
+            .stage = (int16_t)(g_Session.stage_id + 1),
+            .route = "魔",
+        };
         SCORE_ENTRY routed = entry;
         strcpy(routed.route, route == 0 ? "魔" : "地");
         const size_t used = f.arena.used;

@@ -604,7 +604,7 @@ RESULT MusicSeq_Step(PMD *const pmd)
     }
     static const uint8_t parts26[] = { 6, 7, 8, 0, 1, 2, 3, 4, 5, 10 };
     static const uint8_t parts6[] = {
-        6, 7, 8, 3, 4, 5, 0, 1, 2, 11, 12, 13, 10
+        6, 7, 8, 3, 4, 5, 0, 1, 2, 11, 12, 13, 10,
     };
     const uint8_t *const parts = pmd->board != PMD_BOARD_26 ? parts6 : parts26;
     const size_t part_count =

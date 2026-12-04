@@ -264,7 +264,11 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
     M_Register();
     GfxRecorder_Start();
     const ANM_SPRITE sprite = {
-        .slot = 0, .width = 8.0f, .height = 16.0f, .u1 = 1.0f, .v1 = 1.0f
+        .slot = 0,
+        .width = 8.0f,
+        .height = 16.0f,
+        .u1 = 1.0f,
+        .v1 = 1.0f,
     };
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
     M_UseSprite(&sprite);
@@ -288,7 +292,11 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     M_Register();
     GfxRecorder_Start();
     const ANM_SPRITE sprite = {
-        .slot = 0, .width = 8.0f, .height = 16.0f, .u1 = 1.0f, .v1 = 1.0f
+        .slot = 0,
+        .width = 8.0f,
+        .height = 16.0f,
+        .u1 = 1.0f,
+        .v1 = 1.0f,
     };
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
     M_UseSprite(&sprite);

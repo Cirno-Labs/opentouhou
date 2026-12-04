@@ -668,8 +668,10 @@ void Extra_Update(const uint8_t owner, const EXTRA_INPUT *const input)
                 if (e->frame < 100) {
                     Collision_MarkRectangle(
                         other,
-                        (MATH16_VECTOR) { e->center.x,
-                                          Math16_Wrap(bottom + height / 2) },
+                        (MATH16_VECTOR) {
+                            e->center.x,
+                            Math16_Wrap(bottom + height / 2),
+                        },
                         2, height / 32);
                 }
             } else if (e->state == 2) {
@@ -697,12 +699,13 @@ void Extra_Update(const uint8_t owner, const EXTRA_INPUT *const input)
                 memmove(history + 1, history, 6 * sizeof(*history));
                 if (e->radius <= 3328) {
                     const MATH16_VECTOR v = Math16_Vector(e->radius, e->angle);
-                    history[0] =
-                        (MATH16_VECTOR) { Math16_Wrap(e->center.x + v.x),
-                                          Math16_Wrap(e->center.y + v.y) };
+                    history[0] = (MATH16_VECTOR) {
+                        Math16_Wrap(e->center.x + v.x),
+                        Math16_Wrap(e->center.y + v.y),
+                    };
                     e->velocity = (MATH16_VECTOR) {
                         Math16_Wrap(history[0].x - history[1].x),
-                        Math16_Wrap(history[0].y - history[1].y)
+                        Math16_Wrap(history[0].y - history[1].y),
                     };
                     e->radius = Math16_Wrap(e->radius + 24);
                     e->angle += e->mode;
@@ -807,7 +810,9 @@ void Extra_Update(const uint8_t owner, const EXTRA_INPUT *const input)
                 Collision_MarkRectangle(
                     other,
                     (MATH16_VECTOR) {
-                        e->center.x, Math16_Wrap(e->center.y + e->radius * 4) },
+                        e->center.x,
+                        Math16_Wrap(e->center.y + e->radius * 4),
+                    },
                     8, e->radius / 4 + e->radius);
             } else if (e->state == 2) {
                 if (M_FlyUpdate(e, owner)) {
@@ -911,8 +916,12 @@ void Extra_Draw(
                 const int16_t x =
                     M_ScreenX(point.x, e->player, foreground_shift);
                 const int16_t y = Math16_ToPixel(point.y);
-                const CLIP trail_clip = { e->player * 320, 0,
-                                          e->player * 320 + 319, 399 };
+                const CLIP trail_clip = {
+                    e->player * 320,
+                    0,
+                    e->player * 320 + 319,
+                    399,
+                };
                 M_Sprite(extra, j * 16, 0, 32, 16, x - 16, y, &trail_clip);
             }
             break;

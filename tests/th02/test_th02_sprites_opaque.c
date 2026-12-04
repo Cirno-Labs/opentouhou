@@ -11,9 +11,11 @@ TEST(opaque_copies_ignore_coverage_round_x_and_overwrite_zero)
     Arena_Init(&arena, "opaque sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t data[10] = { 0, 0, 0x80, 0, 0x40, 0, 0x20, 0, 0x10, 0 };
-    const PATTERN pattern = { .size = 0x0102,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0102,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Video_AccessPage(1);
     TestVideo_Fill(1, 15);
     Draw_SpriteOpaque(&pattern, 7, 0);
@@ -36,9 +38,11 @@ TEST(hidden_rows_and_physical_plane_aliases_are_preserved)
     Arena_Init(&arena, "opaque sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t data[10] = { 0, 0, 0x80, 0x80, 0x40, 0x40, 0x20, 0x20, 0x10, 0x10 };
-    const PATTERN pattern = { .size = 0x0102,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0102,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Draw_SpriteOpaque(&pattern, 0, 400);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE], 1);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 1], 2);

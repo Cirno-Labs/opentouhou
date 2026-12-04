@@ -666,13 +666,15 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     Random_SetSeed(5);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
-    const ANM_SPRITE sprite = { .slot = 0,
-                                .width = 32.0f,
-                                .height = 16.0f,
-                                .u0 = 0.25f,
-                                .u1 = 0.375f,
-                                .v0 = 0.5f,
-                                .v1 = 0.625f };
+    const ANM_SPRITE sprite = {
+        .slot = 0,
+        .width = 32.0f,
+        .height = 16.0f,
+        .u0 = 0.25f,
+        .u1 = 0.375f,
+        .v0 = 0.5f,
+        .v1 = 0.625f,
+    };
     ANM_VM vm;
     Anm_ClearVm(&vm);
     Anm_InitVm(&vm);
