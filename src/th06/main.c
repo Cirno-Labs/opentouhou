@@ -16,6 +16,7 @@
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/gfx.h"
 #include "core/patch.h"
 #include "core/vfs.h"
 #include "shell/game.h"
@@ -79,6 +80,9 @@ static RESULT M_Init(void)
     Hook_Call(GAME_EVENT_START, &start);
     Random_SetSeed(start.rng_seed);
     g_Settings = start.settings;
+    Result_Log(
+        Gfx_SetScreen16Bit(g_Settings.color == SETTINGS_COLOR_16),
+        LOG_LEVEL_WARNING);
     Ascii_EnableBackgroundCapture(true);
     return OK;
 }

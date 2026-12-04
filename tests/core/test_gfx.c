@@ -25,6 +25,7 @@ typedef enum {
     EVENT_END,
     EVENT_BLIT,
     EVENT_READ,
+    EVENT_SET_16BIT,
 } EVENT;
 
 typedef struct {
@@ -44,6 +45,7 @@ typedef struct {
     // Makes a screen read return WIDTH x HEIGHT pixels whose red and green
     // are their x and y.
     bool readable;
+    bool screen_16bit;
 } RECORDING;
 
 static RECORDING m_Recording;
@@ -138,6 +140,13 @@ static void M_BlitScreen(const GFX_PASS_OUTPUT *const output)
     m_Recording.output = *output;
 }
 
+static RESULT M_SetScreen16Bit(const bool on)
+{
+    M_Record(EVENT_SET_16BIT, 0);
+    m_Recording.screen_16bit = on;
+    return OK;
+}
+
 static RESULT M_ReadPixels(
     const GFX_PASS pass, const ALLOCATOR *const allocator, IMAGE *const out)
 {
@@ -167,6 +176,7 @@ static const GFX_BACKEND m_RecordingBackend = {
     .end_pass = M_EndPass,
     .blit_screen = M_BlitScreen,
     .read_pixels = M_ReadPixels,
+    .set_screen_16bit = M_SetScreen16Bit,
 };
 
 static const GFX_STATE m_Alpha = { .blend = GFX_BLEND_ALPHA };
@@ -744,4 +754,36 @@ TEST(indexed_textures_support_the_null_backend)
     CHECK(Result_Log(Gfx_Present(false, 0.0f, &m_Output), LOG_LEVEL_ERROR));
     GfxTexture_Free(texture);
     GfxFrontend_Stop();
+}
+
+TEST(the_screen_depth_changes_between_ticks_and_clears_the_screen)
+{
+    CHECK(Result_Log(Gfx_SetScreen16Bit(true), LOG_LEVEL_ERROR));
+    M_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Gfx_EndTick();
+    CHECK_EQ_INT(m_Recording.events[0], EVENT_SET_16BIT);
+    CHECK(m_Recording.screen_16bit);
+
+    M_ClearEvents();
+    CHECK(Result_Log(Gfx_SetScreen16Bit(true), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(m_Recording.count, 0);
+
+    Gfx_BeginTick((GFX_COLOR) {});
+    CHECK(Result_Log(Gfx_SetScreen16Bit(false), LOG_LEVEL_ERROR));
+    Gfx_EndTick();
+    CHECK(m_Recording.screen_16bit);
+    M_ClearEvents();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Gfx_EndTick();
+    CHECK(!m_Recording.screen_16bit);
+    M_CheckEvents(
+        (EVENT[]) { EVENT_SET_16BIT, EVENT_BEGIN_SCREEN, EVENT_END }, 3);
+
+    CHECK(Result_Log(Gfx_SetScreen16Bit(true), LOG_LEVEL_ERROR));
+    M_ClearEvents();
+    CHECK(Result_Log(Gfx_Present(false, 0.0f, &m_Output), LOG_LEVEL_ERROR));
+    M_CheckEvents((EVENT[]) { EVENT_BEGIN_WINDOW, EVENT_END }, 2);
+    CHECK(Result_Log(Gfx_SetScreen16Bit(false), LOG_LEVEL_ERROR));
+    M_Stop();
 }

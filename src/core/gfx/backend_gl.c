@@ -69,6 +69,9 @@
        GLuint renderbuffer))                                                   \
     X(CheckFramebufferStatus, check_framebuffer_status, GLenum,                \
       (GLenum target))                                                         \
+    X(GetFramebufferAttachmentParameteriv,                                     \
+      get_framebuffer_attachment_parameteriv, void,                            \
+      (GLenum target, GLenum attachment, GLenum name, GLint * value))          \
     X(BlitFramebuffer, blit_framebuffer, void,                                 \
       (GLint sx0, GLint sy0, GLint sx1, GLint sy1, GLint dx0, GLint dy0,       \
        GLint dx1, GLint dy1, GLbitfield mask, GLenum filter))                  \
@@ -177,6 +180,7 @@ typedef struct {
     M_TARGET output;
     M_TARGET history;
     M_TARGET *target;
+    bool screen_16bit; // the screen and output targets are RGB565
     GFX_PASS pass;
     GFX_PASS_OUTPUT pass_output;
     uint32_t *indices;
@@ -292,15 +296,22 @@ static void M_FreeTarget(M_TARGET *const target)
 }
 
 static RESULT M_CreateTarget(
-    M_TARGET *const target, const int32_t width, const int32_t height)
+    M_TARGET *const target, const int32_t width, const int32_t height,
+    const bool rgb565)
 {
     const M_GL *const gl = &m_Backend.gl;
     M_FreeTarget(target);
     gl->gen_textures(1, &target->color);
     gl->bind_texture(GL_TEXTURE_2D, target->color);
-    gl->tex_image_2d(
-        GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
-        nullptr);
+    if (rgb565) {
+        gl->tex_image_2d(
+            GL_TEXTURE_2D, 0, GL_RGB565, width, height, 0, GL_RGB,
+            GL_UNSIGNED_SHORT_5_6_5, nullptr);
+    } else {
+        gl->tex_image_2d(
+            GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA,
+            GL_UNSIGNED_BYTE, nullptr);
+    }
     gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     gl->gen_renderbuffers(1, &target->depth);
@@ -314,14 +325,38 @@ static RESULT M_CreateTarget(
     gl->framebuffer_renderbuffer(
         GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, target->depth);
     const GLenum status = gl->check_framebuffer_status(GL_FRAMEBUFFER);
+    GLint red_bits = 0;
+    if (status == GL_FRAMEBUFFER_COMPLETE) {
+        gl->get_framebuffer_attachment_parameteriv(
+            GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+            GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &red_bits);
+    }
     gl->bind_framebuffer(GL_FRAMEBUFFER, 0);
     target->width = width;
     target->height = height;
-    if (status != GL_FRAMEBUFFER_COMPLETE) {
+    if (status != GL_FRAMEBUFFER_COMPLETE || (rgb565 && red_bits != 5)) {
         M_FreeTarget(target);
-        return FAIL("Cannot create a %dx%d render target", width, height);
+        return FAIL(
+            "Cannot create a %dx%d %s render target", width, height,
+            rgb565 ? "16-bit" : "32-bit");
     }
     return OK;
+}
+
+// Creates the screen or output target at the screen depth. Without 16-bit
+// support, warns once and turns the depth back to 32-bit.
+static RESULT M_CreateScreenTarget(
+    M_TARGET *const target, const int32_t width, const int32_t height)
+{
+    if (m_Backend.screen_16bit) {
+        const RESULT result = M_CreateTarget(target, width, height, true);
+        if (Result_Log(result, LOG_LEVEL_WARNING)) {
+            return OK;
+        }
+        LOG_WARNING("The screen stays in 32-bit color");
+        m_Backend.screen_16bit = false;
+    }
+    return M_CreateTarget(target, width, height, false);
 }
 
 static void M_ClearDepth(void)
@@ -367,7 +402,7 @@ static RESULT M_EnsureOutput(const int32_t width, const int32_t height)
         && m_Backend.output.height == height) {
         return OK;
     }
-    return M_CreateTarget(&m_Backend.output, width, height);
+    return M_CreateScreenTarget(&m_Backend.output, width, height);
 }
 
 // Copies the output target to the window. The targets are top-down and
@@ -609,7 +644,8 @@ static RESULT M_Init(
     gl->pixel_storei(GL_UNPACK_ALIGNMENT, 1);
     gl->pixel_storei(GL_PACK_ALIGNMENT, 1);
     gl->active_texture(GL_TEXTURE0);
-    return M_CreateTarget(&m_Backend.screen, width, height);
+    m_Backend.screen_16bit = false;
+    return M_CreateTarget(&m_Backend.screen, width, height, false);
 }
 
 static void M_Shutdown(void)
@@ -745,7 +781,7 @@ static void M_BeginPass(
         M_TARGET *const history = &m_Backend.history;
         if (history->framebuffer == 0
             && !Result_Log(
-                M_CreateTarget(history, target->width, target->height),
+                M_CreateTarget(history, target->width, target->height, false),
                 LOG_LEVEL_ERROR)) {
             m_Backend.target = nullptr;
             return;
@@ -915,6 +951,16 @@ static RESULT M_ReadPixels(
     return OK;
 }
 
+static RESULT M_SetScreen16Bit(const bool on)
+{
+    const int32_t width = m_Backend.screen.width;
+    const int32_t height = m_Backend.screen.height;
+    m_Backend.screen_16bit = on;
+    M_FreeTarget(&m_Backend.output);
+    M_FreeTarget(&m_Backend.history);
+    return M_CreateScreenTarget(&m_Backend.screen, width, height);
+}
+
 static const GFX_BACKEND m_GlBackend = {
     .init = M_Init,
     .shutdown = M_Shutdown,
@@ -930,6 +976,7 @@ static const GFX_BACKEND m_GlBackend = {
     .end_pass = M_EndPass,
     .blit_screen = M_BlitScreen,
     .read_pixels = M_ReadPixels,
+    .set_screen_16bit = M_SetScreen16Bit,
 };
 
 RESULT Gfx_Init(

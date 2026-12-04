@@ -5,6 +5,7 @@
 #define M_DIFFICULTY 1
 
 static const char *const m_MusicNames[] = { "off", "wave", "midi", nullptr };
+static const char *const m_ColorNames[] = { "32", "16", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(SETTINGS, "game", "lives", lives, M_LIVES, 0, 4),
@@ -12,6 +13,8 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(SETTINGS, "game", "difficulty", difficulty, M_DIFFICULTY, 0, 4),
     CONFIG_ENUM(
         SETTINGS, "game", "music", music, SETTINGS_MUSIC_WAVE, m_MusicNames),
+    CONFIG_ENUM(
+        SETTINGS, "game", "color", color, SETTINGS_COLOR_32, m_ColorNames),
     CONFIG_BOOL(SETTINGS, "game", "sound", sound, true),
     CONFIG_BOOL(SETTINGS, "game", "show_fps", show_fps, true),
 };
@@ -23,6 +26,7 @@ SETTINGS g_Settings = {
     .bombs = M_BOMBS,
     .difficulty = M_DIFFICULTY,
     .music = SETTINGS_MUSIC_WAVE,
+    .color = SETTINGS_COLOR_32,
     .sound = true,
     .show_fps = true,
 };
