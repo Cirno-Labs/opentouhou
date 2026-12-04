@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Builds a th07 MSG file byte for byte: the script count, the script
+// Builds a MSG file byte for byte: the script count, the script
 // offsets, then the scripts in order. Each instruction is its frame
 // (u16), its opcode (u8), its argument size (u8) and its arguments. Tests
 // use it instead of the game's data.

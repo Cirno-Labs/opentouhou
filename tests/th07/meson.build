@@ -10,7 +10,7 @@ th07_data = [
 ]
 th07_test_libs = [
   th07_lib, stg_scene_lib, stg_chain_lib, stg_angle_lib, stg_timer_lib, stg_pbg4_lib, stg_lzss_lib,
-  stg_script_diff_lib, core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib,
+  stg_script_diff_lib, stg_msg_lib, msg_builder_lib, core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib,
   core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib, core_gfx_lib,
   core_image_lib, test_fonts_lib,
 ]
@@ -47,7 +47,6 @@ th07_tests = {
     'th07/gui': {
       'sources': th07_data + th07_gui_fakes + [
         'th07_gui_setup.c',
-        'th07_msg_builder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -70,7 +69,6 @@ th07_tests = {
     'th07/gui_msg': {
       'sources': th07_data + th07_gui_fakes + [
         'th07_gui_setup.c',
-        'th07_msg_builder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -326,16 +324,4 @@ foreach name, t : th07_tests
     suite: 'unit',
   )
 endforeach
-
-test(
-  'th07/msg_builder',
-  executable(
-    'test_th07_msg_builder',
-    'test_th07_msg_builder.c',
-    'th07_msg_builder.c',
-    implicit_include_directories: false,
-    link_with: core_base_lib,
-  ),
-  suite: 'unit',
-)
 

@@ -32,6 +32,29 @@ test(
 )
 
 test(
+  'stg/msg',
+  executable(
+    'test_msg',
+    'test_msg.c',
+    implicit_include_directories: false,
+    link_with: [msg_builder_lib, stg_msg_lib, core_io_lib, core_base_lib],
+    dependencies: [sdl3],
+  ),
+  suite: 'unit',
+)
+
+test(
+  'stg/msg_builder',
+  executable(
+    'test_msg_builder',
+    'test_msg_builder.c',
+    implicit_include_directories: false,
+    link_with: [msg_builder_lib, core_base_lib],
+  ),
+  suite: 'unit',
+)
+
+test(
   'stg/translation',
   executable(
     'test_translation',

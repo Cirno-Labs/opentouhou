@@ -22,7 +22,6 @@ th06_lib = static_library(
   'game_manager.c',
   'gui/gui.c',
   'gui/draw.c',
-  'gui/msg.c',
   'gui/text_image.c',
   'item.c',
   'player/player.c',

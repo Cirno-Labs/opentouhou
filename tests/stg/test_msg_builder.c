@@ -1,5 +1,5 @@
+#include "tests/msg_builder.h"
 #include "tests/test.h"
-#include "tests/th07/th07_msg_builder.h"
 
 #include <string.h>
 

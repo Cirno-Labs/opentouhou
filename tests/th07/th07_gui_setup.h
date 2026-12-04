@@ -3,8 +3,8 @@
 // Sets up th07/gui for tests: its files on test sprites, the game state,
 // and the fakes of the modules it drives.
 
+#include "tests/msg_builder.h"
 #include "tests/th07/th07_anm_builder.h"
-#include "tests/th07/th07_msg_builder.h"
 #include "th07/scene.h"
 
 #include "core/base/result.h"

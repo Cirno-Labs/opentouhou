@@ -17,6 +17,13 @@ stg_lzss_lib = static_library(
   implicit_include_directories: false,
 )
 
+stg_msg_lib = static_library(
+  'stg_msg',
+  'msg.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
 stg_pbg3_lib = static_library(
   'stg_pbg3',
   'pbg3.c',
@@ -89,7 +96,7 @@ stg_wave_lib = static_library(
 
 stg_dep = declare_dependency(
   link_with: [
-    stg_angle_lib, stg_chain_lib, stg_lzss_lib, stg_note_lib,
+    stg_angle_lib, stg_chain_lib, stg_lzss_lib, stg_msg_lib, stg_note_lib,
     stg_pbg3_lib, stg_pbg4_lib, stg_random_lib, stg_replay_files_lib,
     stg_scene_lib, stg_script_diff_lib, stg_timer_lib, stg_translation_lib,
     stg_wave_lib,

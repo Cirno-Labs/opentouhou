@@ -1,32 +1,13 @@
 #pragma once
 
 #include "core/json/types.h"
+#include "stg/msg.h"
 
 #include <stddef.h>
 #include <stdint.h>
 
 // Applies thcrap's jdiff patches to the games' dialogue and ending
 // scripts.
-
-// Holds one parsed dialogue instruction of a MSG script (data/msg*.dat).
-// A game's own opcodes say which fields an instruction uses; removes_note
-// marks a line that ScriptDiff_ApplyMsg replaced, for the drawing code to hide
-// a shown translator note.
-
-typedef struct {
-    int32_t time;
-    uint8_t opcode;
-    int16_t who;
-    int16_t index;
-    int32_t value;
-    char *text; // the text of a line or nameplate instruction, in UTF-8
-    bool removes_note;
-} MSG_INSTR;
-
-typedef struct {
-    MSG_INSTR *instrs;
-    int32_t count;
-} MSG_SCRIPT;
 
 // Tells ScriptDiff_ApplyMsg a game's own dialogue format: the opcodes of a line
 // and a nameplate instruction, the number of lines a box can hold (past
