@@ -13,6 +13,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
+#include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/scores.h"
@@ -43,6 +44,8 @@ static const SCENE_STRATEGY *m_Top;
 static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
 {
     switch (scene) {
+    case SCENE_LOGO:
+        return &g_SceneLogo;
     case SCENE_SCORE_BROWSE:
         return &g_SceneScoreBrowse;
     case SCENE_MUSIC_ROOM:
@@ -99,7 +102,8 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
 }
 
 // Runs one update without a VSync and returns the scene it requested,
-// switching between the title, the score browse and the music room, and
+// switching from the logo and between the title, the score browse and the
+// music room, and
 // running a scene pushed over the title first, as the driver does.
 static SCENE M_Step(const uint16_t keys, const bool skip_logo)
 {
@@ -124,7 +128,10 @@ static SCENE M_Step(const uint16_t keys, const bool skip_logo)
         return M_STAY;
     }
     const SCENE request = fake_Scene.last_request;
-    if ((request == SCENE_SCORE_BROWSE || request == SCENE_MUSIC_ROOM)
+    if (request == SCENE_TITLE && m_Scene == &g_SceneLogo) {
+        M_Switch(SCENE_TITLE, SCENE_LOGO);
+    } else if (
+        (request == SCENE_SCORE_BROWSE || request == SCENE_MUSIC_ROOM)
         && m_Scene == &g_SceneTitle) {
         M_Switch(request, SCENE_TITLE);
     } else if (request == SCENE_TITLE && m_Scene == &g_SceneScoreBrowse) {
@@ -147,12 +154,17 @@ static TITLE_SAMPLE M_Sample(void)
     return Title_GetSample();
 }
 
+static bool M_InLogo(void)
+{
+    return m_Scene == &g_SceneLogo;
+}
+
 // Runs edges until the main menu takes input.
 static void M_Menu(void)
 {
     for (size_t i = 0; i < 1000 && !M_Sample().in_menu; i++) {
         Wait_VSync();
-        const SCENE request = M_Step(0, M_Sample().logo);
+        const SCENE request = M_Step(0, M_InLogo());
         CHECK(request != SCENE_NONE && request != SCENE_GAMEPLAY);
     }
     CHECK(M_Sample().in_menu);
@@ -183,8 +195,9 @@ static void M_Init(FIXTURE *const f)
     Session_Init(&g_Program.run.session);
     TestSaves_Defaults(&g_Program.run.scores);
     TITLE_ASSETS *const assets = &g_Program.assets.title;
-    assets->logo = (BFNT) { .width = 64, .height = 16, .count = 16 };
-    assets->logo.pixels = Allocator_AllocZ(allocator, 64 * 16 * 16);
+    BFNT *const logo = &g_Program.assets.logo;
+    *logo = (BFNT) { .width = 64, .height = 16, .count = 16 };
+    logo->pixels = Allocator_AllocZ(allocator, 64 * 16 * 16);
     const PICTURE image = { .view = { f->pixels[0], 16, 1 } };
     assets->menu.background = assets->background = image;
     for (size_t i = 0; i < TITLE_FLASH_COUNT; i++) {
@@ -200,7 +213,7 @@ static void M_Init(FIXTURE *const f)
     Title_Init();
     Options_Init();
     MusicRoom_Init();
-    M_Switch(SCENE_TITLE, SCENE_NONE);
+    M_Switch(SCENE_LOGO, SCENE_NONE);
 }
 
 // Gives the select its images.
@@ -224,7 +237,8 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         if (VSync_Advance(&clock)) {
             Wait_VSync();
         }
-        CHECK_EQ_INT(M_Step(0, false), M_STAY);
+        const SCENE request = M_Step(0, false);
+        CHECK(request == M_STAY || request == SCENE_TITLE);
     }
     CHECK_EQ_INT(ticks, 693);
     CHECK_EQ_INT(g_WaitVSync->edges, 651);
@@ -253,7 +267,7 @@ TEST(title_flashes_three_images_and_ends_on_the_menu_palette)
     for (size_t i = 0; i < 1000 && Fake_CallCount("Audio_ForceEffect") == 0;
          i++) {
         Wait_VSync();
-        M_Step(0, M_Sample().logo);
+        M_Step(0, M_InLogo());
     }
     for (size_t frame = 0; frame < 18; frame++) {
         CHECK_EQ_INT(g_Video->visible_page, 1 - frame % 2);
@@ -281,12 +295,12 @@ TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
     M_Init(&f);
     M_Step(0, true);
     M_Step(0, false);
-    CHECK(M_Sample().logo);
+    CHECK(M_InLogo());
     Wait_VSync();
     M_Step(0, true);
-    CHECK(M_Sample().logo);
+    CHECK(M_InLogo());
     M_Edge(0);
-    CHECK(M_Sample().logo);
+    CHECK(M_InLogo());
     M_Menu();
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
     CHECK(M_Sample().in_menu);
@@ -305,7 +319,7 @@ TEST(logo_skip_resets_the_visible_page_for_title)
     }
     Wait_VSync();
     M_Step(0, true);
-    CHECK(!M_Sample().logo);
+    CHECK(!M_InLogo());
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Arena_Free(&f.arena);
@@ -315,7 +329,7 @@ TEST(logo_palette_advances_before_the_next_wait)
 {
     FIXTURE f;
     M_Init(&f);
-    g_Program.assets.title.logo.palette[1] = (GFX_COLOR) { 255, 255, 255, 255 };
+    g_Program.assets.logo.palette[1] = (GFX_COLOR) { 255, 255, 255, 255 };
     for (size_t i = 0; i < 6; i++) {
         M_Edge(0);
     }
@@ -488,7 +502,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
                 Saves_RecordClear(&g_Program.run.scores, shot, false, 0), shot);
         }
         Title_Init();
-        M_Switch(SCENE_TITLE, SCENE_NONE);
+        M_Switch(SCENE_LOGO, SCENE_NONE);
         M_Menu();
         if (extra != 0) {
             M_Edge(GAME_KEY_DOWN);
@@ -533,7 +547,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
     }
 }
 
-TEST(program_return_skips_the_launcher_logo)
+TEST(program_return_resets_the_display_for_the_title)
 {
     FIXTURE f;
     M_Init(&f);
@@ -543,7 +557,6 @@ TEST(program_return_skips_the_launcher_logo)
     Video_AccessPage(1);
     Video_SetSplit(23, 15080, 8);
     M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
-    CHECK(!M_Sample().logo);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);

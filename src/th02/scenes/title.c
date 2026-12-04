@@ -13,7 +13,6 @@
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
-#include "pc98/zun/logo1.h"
 
 #include <string.h>
 
@@ -526,7 +525,6 @@ static TITLE_MENU_EVENTS M_MenuResume(const uint16_t keys)
 }
 
 typedef enum {
-    M_PHASE_LOGO,
     M_PHASE_TITLE,
     M_PHASE_MENU,
     M_PHASE_OPTIONS,
@@ -538,10 +536,8 @@ typedef enum {
 } M_PHASE;
 
 typedef struct {
-    ZUN_LOGO1 logo;
     WAIT wait;
     M_PHASE phase;
-    uint8_t logo_wait;
     bool quit_pending;
 } M_PROGRAM;
 
@@ -550,7 +546,6 @@ typedef struct {
     SESSION *session;
     SETTINGS *settings;
     TRAM_CONSOLE *console;
-    const BFNT *logo;
     const HIGH_SCORES *scores;
     uint8_t next_demo;
     uint8_t last_demo;
@@ -646,13 +641,13 @@ static TITLE_MENU_EVENTS M_Resume(const uint16_t keys)
     return M_MenuEvents(M_MenuResume(keys), keys);
 }
 
-static void M_LogoDraw(void)
+// Resets the VSync counters and shows page 0 unsplit, as OP begins.
+static void M_BeginDisplay(void)
 {
-    Video_TickLogo(&m_Opening.program.logo, m_Opening.logo->pixels);
-    GFX_COLOR palette[16];
-    ZunLogo1_Palette(&m_Opening.program.logo, m_Opening.logo->palette, palette);
-    Video_SetPalette(palette);
-    m_Opening.program.logo_wait = 2;
+    Wait_BeginProgram();
+    Video_SetSplit(400, 0, 0);
+    Video_ShowPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_EnterTitle(void)
@@ -664,16 +659,11 @@ static void M_EnterTitle(void)
     if (m_Opening.scores != nullptr) {
         Saves_GetClears(m_Opening.scores, &m_Opening.clears);
     }
-    Wait_BeginProgram();
-    Video_SetSplit(400, 0, 0);
-    Video_ShowPage(0);
-    Video_AccessPage(0);
     M_ScreenBegin(m_Opening.assets, m_Opening.last_demo);
     m_Opening.program.phase = M_PHASE_TITLE;
 }
 
-static TITLE_MENU_EVENTS M_Run(
-    const bool reference_edge, const uint16_t keys, const bool skip_logo)
+static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
 {
     if (m_Opening.program.phase == M_PHASE_DONE) {
         return (TITLE_MENU_EVENTS) { .quit = true };
@@ -688,18 +678,6 @@ static TITLE_MENU_EVENTS M_Run(
             M_Delay(1);
         }
         return (TITLE_MENU_EVENTS) {};
-    }
-    if (m_Opening.program.phase == M_PHASE_LOGO) {
-        if (!reference_edge || --m_Opening.program.logo_wait != 0) {
-            return (TITLE_MENU_EVENTS) {};
-        }
-        const bool running =
-            Video_TickLogo(&m_Opening.program.logo, m_Opening.logo->pixels);
-        if (running && !skip_logo) {
-            M_LogoDraw();
-            return (TITLE_MENU_EVENTS) {};
-        }
-        M_EnterTitle();
     }
     if (!M_WaitReady()) {
         return (TITLE_MENU_EVENTS) {};
@@ -732,7 +710,6 @@ static RESULT M_LoadAll(
     VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
-    MUST(Sprites_LoadLogo(files, allocator, &assets->logo));
     MUST(Sprites_LoadGaiji(files, VFS_STREAM, &assets->gaiji));
     MUST(M_LoadScreen(files, allocator, assets));
     return OK;
@@ -742,31 +719,9 @@ TITLE_SAMPLE Title_GetSample(void)
 {
     return (TITLE_SAMPLE) {
         .menu = M_MenuGetSample(),
-        .logo_frame = m_Opening.program.logo.frame,
-        .logo = m_Opening.program.phase == M_PHASE_LOGO,
         .in_menu = m_Opening.program.phase == M_PHASE_MENU
             || m_Opening.program.phase == M_PHASE_OPTIONS,
     };
-}
-
-static void M_BeginLogo(
-    const TITLE_ASSETS *const assets, SESSION *const session,
-    SETTINGS *const settings, const HIGH_SCORES *const scores,
-    TRAM_CONSOLE *const console, const uint8_t next_demo)
-{
-    memset(&m_Opening, 0, sizeof(m_Opening));
-    M_ScreenInit();
-    Session_CancelStart();
-    M_MenuInit();
-    m_Opening.assets = assets;
-    m_Opening.session = session;
-    m_Opening.settings = settings;
-    m_Opening.console = console;
-    m_Opening.logo = &assets->logo;
-    m_Opening.next_demo = next_demo;
-    m_Opening.scores = scores;
-    Video_BeginLogo(&m_Opening.program.logo);
-    M_LogoDraw();
 }
 
 static void M_BeginProgram(void)
@@ -799,10 +754,6 @@ RESULT Title_Load(
     return OK;
 }
 
-// Holds the reference VSyncs counted by the last update, which tell
-// whether this tick has one.
-static uint64_t m_Edges;
-
 // Starts the demo that the menu chose, then MAIN or MAINE.
 static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
 {
@@ -820,13 +771,13 @@ MENU_NAV *Title_GetNav(void)
     return &m_Menu.nav;
 }
 
-void Title_BeginProgram(void)
+void Title_ResetDisplay(void)
 {
     Palette_SetTone(0);
     Text_ConsoleClear(&g_Program.display.console);
     Draw_ClipReset();
     g_Program.display.gaiji = g_Program.assets.title.gaiji;
-    M_BeginProgram();
+    M_BeginDisplay();
 }
 
 // Acts on what the menu handed over.
@@ -852,36 +803,38 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
-    m_Edges = g_WaitVSync->edges;
     g_Program.run.ending_program = false;
-    if (from == SCENE_NONE) {
-        M_BeginLogo(
-            &g_Program.assets.title, &g_Program.run.session, &g_Settings,
-            &g_Program.run.scores, &g_Program.display.console, 1);
-    } else if (
-        from == SCENE_MUSIC_ROOM
+    m_Opening.assets = &g_Program.assets.title;
+    m_Opening.session = &g_Program.run.session;
+    m_Opening.settings = &g_Settings;
+    m_Opening.console = &g_Program.display.console;
+    m_Opening.scores = &g_Program.run.scores;
+    if (from == SCENE_MUSIC_ROOM
         || (from == SCENE_SCORE_BROWSE
             && m_Opening.program.phase == M_PHASE_SCORES)) {
         const TITLE_MENU_EVENTS menu = M_Resume(0);
         M_Handle(&menu);
     } else if (from == SCENE_SCORE_BROWSE) {
-        // After a demo, the browse began OP before it showed the scores.
+        // After a demo, the browse reset the display before the scores.
+        M_BeginProgram();
         Video_ShowPage(0);
         Video_AccessPage(0);
         M_RunScreen();
     } else {
-        Title_BeginProgram();
-        M_Run(false, Input_Sense(g_Input), Input_HasLogoKey(g_Input));
+        if (from == SCENE_LOGO) {
+            M_BeginDisplay();
+        } else {
+            Title_ResetDisplay();
+        }
+        M_BeginProgram();
+        M_Run(Input_Sense(g_Input));
     }
     return OK;
 }
 
 static void M_Update(void)
 {
-    const bool edge = g_WaitVSync->edges != m_Edges;
-    m_Edges = g_WaitVSync->edges;
-    const TITLE_MENU_EVENTS menu =
-        M_Run(edge, Input_Sense(g_Input), Input_HasLogoKey(g_Input));
+    const TITLE_MENU_EVENTS menu = M_Run(Input_Sense(g_Input));
     M_Handle(&menu);
 }
 

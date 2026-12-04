@@ -121,8 +121,8 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_buttons] = native->buttons;
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    if (view.scene != SCENE_TITLE && view.scene != SCENE_SCORE_BROWSE
-        && view.scene != SCENE_MUSIC_ROOM) {
+    if (view.scene != SCENE_LOGO && view.scene != SCENE_TITLE
+        && view.scene != SCENE_SCORE_BROWSE && view.scene != SCENE_MUSIC_ROOM) {
         row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
         if (view.ending_program) {
             row[TH02_COLUMN_count1] = g_WaitVSync->count1;
@@ -133,12 +133,12 @@ static void M_Sample(void *const context, uint32_t *const row)
         M_SampleVideo(view.ending_program, row);
         return;
     }
-    const TITLE_SAMPLE title = view.title;
-    if (title.logo) {
+    if (view.scene == SCENE_LOGO) {
         row[TH02_COLUMN_program] = 1;
-        row[TH02_COLUMN_logo_frame] = (uint32_t)title.logo_frame;
+        row[TH02_COLUMN_logo_frame] = (uint32_t)view.logo_frame;
         return;
     }
+    const TITLE_SAMPLE title = view.title;
     row[TH02_COLUMN_program] = 2;
     row[TH02_COLUMN_count1] = g_WaitVSync->count1;
     row[TH02_COLUMN_count2] = g_WaitVSync->count2;

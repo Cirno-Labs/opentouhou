@@ -29,6 +29,7 @@
 
 typedef struct {
     ARENA arena;
+    BFNT logo;
     TITLE_ASSETS title;
     OPTIONS_ASSETS options;
     MUSIC_ROOM_ASSETS music_room;
@@ -82,6 +83,7 @@ typedef struct {
     uint8_t stage;
     bool reduce_effects;
     bool ending_program;
+    int32_t logo_frame;
     TITLE_SAMPLE title;
     OPTIONS_SAMPLE options;
     int16_t boss_damage;

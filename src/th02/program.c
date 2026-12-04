@@ -22,6 +22,7 @@
 #include "th02/scenes/bonus.h"
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
+#include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
@@ -272,14 +273,12 @@ static bool M_Update(const void *const input)
         }
     }
     const bool text_shown = g_Program.display.text.visible;
-    const bool title = Scene_Get() == SCENE_TITLE;
     Input_Latch(raw);
     if (!Scene_Update()) {
         return false;
     }
     // The launcher hides text while its logo runs.
-    const bool text_visible = text_shown
-        && !(title && Scene_Get() == SCENE_TITLE && Title_GetSample().logo);
+    const bool text_visible = text_shown && Scene_Get() != SCENE_LOGO;
     Audio_End();
     if (Audio_Failed()) {
         return false;
@@ -400,6 +399,7 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .stage = g_Program.run.session.stage,
         .reduce_effects = g_Program.run.session.reduce_effects,
         .ending_program = g_Program.run.ending_program,
+        .logo_frame = Logo_GetFrame(),
         .title = Title_GetSample(),
         .options = Options_GetSample(),
         .boss_damage = Boss_GetDamage(),
