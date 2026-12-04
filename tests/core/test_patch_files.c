@@ -340,9 +340,8 @@ static RESULT M_AppendText(void *const user, READER *const reader)
     return OK;
 }
 
-static RESULT M_Refuse(void *const user, READER *const reader)
+static RESULT M_Refuse(void *const user, READER *const)
 {
-    (void)reader;
     int32_t *const visits = user;
     (*visits)++;
     return FAIL("refused");
