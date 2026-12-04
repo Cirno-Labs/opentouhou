@@ -13,6 +13,7 @@
 #include "th03/shots.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -122,8 +123,8 @@ static void M_Position(PLAYER *const player)
 {
     int16_t x = Math16_Wrap(player->center.x + m_Players.velocity.x);
     int16_t y = Math16_Wrap(player->center.y + m_Players.velocity.y);
-    x = x < 128 ? 128 : x > 4480 ? 4480 : x;
-    y = y < 384 ? 384 : y > 5632 ? 5632 : y;
+    x = CLAMP(x, 128, 4480);
+    y = CLAMP(y, 384, 5632);
     player->center = (MATH16_VECTOR) { x, y };
 }
 

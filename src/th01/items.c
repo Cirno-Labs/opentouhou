@@ -5,6 +5,7 @@
 #include "th01/shape.h"
 #include "th01/sound.h"
 
+#include "core/base/utils.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -50,7 +51,7 @@ static bool M_Visible(const ITEM *const item)
 static int16_t M_SecondLeft(const ITEM *const item)
 {
     const int32_t left = item->left - 16;
-    return left < 0 ? 0 : left > 576 ? 576 : (int16_t)left;
+    return (int16_t)CLAMP(left, 0, 576);
 }
 
 static void M_Text(

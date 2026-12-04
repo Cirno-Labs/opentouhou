@@ -7,6 +7,7 @@
 #include "th03/random.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -365,9 +366,7 @@ void Bullets_Add(
     }
     const uint8_t original_speed = spawn->speed;
     spawn->speed += base_speed;
-    spawn->speed = spawn->speed < 16 ? 16
-        : spawn->speed > 128         ? 128
-                                     : spawn->speed;
+    spawn->speed = CLAMP(spawn->speed, 16, 128);
     int16_t group_index = 0;
     for (size_t i = 0; i < ARRAY_SIZE(m_Bullets.slots); i++) {
         BULLET *const bullet = &m_Bullets.slots[i];
@@ -455,7 +454,7 @@ void Bullets_Update(const BULLET_INPUT *const input)
                 continue;
             }
             if (bullet->trail) {
-                x = x < -128 ? -128 : x > 4736 ? 4736 : x;
+                x = CLAMP(x, -128, 4736);
                 if (M_Trail(
                         &m_Bullets.trails[bullet->trail_index], true,
                         bullet->center.x, 4736)) {

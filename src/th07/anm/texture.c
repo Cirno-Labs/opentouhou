@@ -242,10 +242,10 @@ static RESULT M_PatchSprites(
         FAIL_IF(
             !isfinite(x) || !isfinite(y) || !isfinite(w) || !isfinite(h),
             "Invalid patch sprite rectangle");
-        const int32_t left = (int32_t)MIN(MAX(x, 0.0f), (float)width);
-        const int32_t top = (int32_t)MIN(MAX(y, 0.0f), (float)height);
-        const int32_t right = (int32_t)MIN(MAX(x + w, 0.0f), (float)width);
-        const int32_t bottom = (int32_t)MIN(MAX(y + h, 0.0f), (float)height);
+        const int32_t left = (int32_t)CLAMP(x, 0.0f, (float)width);
+        const int32_t top = (int32_t)CLAMP(y, 0.0f, (float)height);
+        const int32_t right = (int32_t)CLAMP(x + w, 0.0f, (float)width);
+        const int32_t bottom = (int32_t)CLAMP(y + h, 0.0f, (float)height);
         if (right > left && bottom > top) {
             M_PatchRegion(
                 texture, patch, left, top, right - left, bottom - top);

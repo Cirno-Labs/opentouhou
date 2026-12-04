@@ -3,6 +3,8 @@
 #include "tests/th02/th02_vsync.h"
 #include "th02/hud.h"
 
+#include "core/base/utils.h"
+
 #include <string.h>
 
 TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
@@ -23,7 +25,7 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
             expected = border;
             for (int x = 0; x < 24; x++) {
                 const int step = (int)frame - x / 2;
-                const unsigned cel = step < 0 ? 0 : step > 8 ? 8 : step;
+                const unsigned cel = CLAMP(step, 0, 8);
                 for (unsigned y = 1; y <= 23; y++) {
                     const uint16_t glyph = (leave != 0 ? 0xcf : 0xf1) + cel;
                     const uint16_t code = ((glyph - 128) << 8) | 0x57;

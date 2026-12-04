@@ -3,6 +3,7 @@
 #include "th02/assets/pictures.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -48,9 +49,7 @@ RESULT Palette_Recolor(READER *const reader)
 
 void Palette_Show(void)
 {
-    const int32_t tone = m_Palette.tone < 0 ? 0
-        : m_Palette.tone > 200              ? 200
-                                            : m_Palette.tone;
+    const int32_t tone = CLAMP(m_Palette.tone, 0, 200);
     const uint8_t invert = tone > 100 ? 15 : 0;
     const int32_t factor = tone > 100 ? 200 - tone : tone;
     for (uint8_t i = 0; i < 16; i++) {

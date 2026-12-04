@@ -1,6 +1,7 @@
 #include "th01/palette.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 
 PALETTE_STATE g_Palette;
 PALETTE g_StagePalette;
@@ -26,7 +27,7 @@ static const PALETTE m_Stock = { .colors = {
 
 static int32_t M_Clamp(const int32_t value, const int32_t maximum)
 {
-    return value < 0 ? 0 : value > maximum ? maximum : value;
+    return CLAMP(value, 0, maximum);
 }
 
 static void M_Show(const PALETTE *const colors)

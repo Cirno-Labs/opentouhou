@@ -2,6 +2,7 @@
 #include "th01/palette.h"
 
 #include "core/base/arena.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -94,7 +95,7 @@ TEST(saved_setters_clamp_while_hardware_only_writes_mask)
             M_CheckDac(i, value, value + 1, value + 2);
         }
         Palette_SetColor(&state, 0, value, 15 - value, value);
-        const int32_t expected = value < 0 ? 0 : value > 15 ? 15 : value;
+        const int32_t expected = CLAMP(value, 0, 15);
         const int32_t inverse = value < 0 ? 15 : value > 15 ? 0 : 15 - value;
         M_CheckDac(0, expected, inverse, expected);
         CHECK_EQ_INT(state.saved.colors[0][0], expected);
