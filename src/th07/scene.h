@@ -22,6 +22,8 @@ typedef enum {
     SCENE_ENDING,
     SCENE_RETRY,
     SCENE_PAUSE,
+    SCENE_OPTIONS,
+    SCENE_SELECT,
     SCENE_COUNT,
 } SCENE;
 
