@@ -1,4 +1,3 @@
-#include "th01/extend.h"
 #include "th01/gameplay/private.h"
 #include "th01/orb.h"
 #include "th01/palette.h"
@@ -44,7 +43,7 @@ static bool M_RestartStage(void)
 
 static bool M_RestartContinue(void)
 {
-    Session_Continue(g_Pellets->speed, (int16_t)Extend_ResidentLives());
+    Session_Continue(g_Pellets->speed);
     GameManager_Reset();
     g_GameManager.bgm_started = true;
     return true;

@@ -2,6 +2,7 @@
 
 #include "th01/boss/entity.h"
 #include "th01/boss/strategy.h"
+#include "th01/extend.h"
 #include "th01/gameplay/private.h"
 #include "th01/hud_hp.h"
 #include "th01/items.h"
@@ -165,8 +166,8 @@ void GameManager_Reset(void)
     Player_SetBombs(g_Session.bombs);
     Player_Center();
     Pellets_SetSpeed(g_Session.pellet_speed);
-    Extend_SyncResidentLives(g_Session.lives);
-    Extend_ResetNext(g_Session.score);
+    Session_StoreResidentLives();
+    Extend_Reset(g_Session.score);
     Rng_Seed(g_Session.frame_rand);
     g_Stage.flip_cycle = (uint8_t)(MasterRng_Next(&g_Rng) % 60);
     g_GameManager.boss_stage = g_Session.stage_id % 5 == 4;

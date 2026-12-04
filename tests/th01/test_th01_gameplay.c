@@ -448,7 +448,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     CHECK_EQ_INT(g_Session.continues_total, 1);
     CHECK_EQ_INT(g_Session.lives, 0);
-    CHECK_EQ_INT(Extend_ResidentLives(), 4);
+    CHECK_EQ_INT(g_Session.resident_lives, 4);
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);

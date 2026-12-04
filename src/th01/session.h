@@ -36,6 +36,8 @@ typedef struct {
     uint16_t point_value;
     int16_t stage_id;
     int16_t lives;
+    // The life count that survives a Continue or a program switch.
+    int8_t resident_lives;
     int16_t bombs;
     int16_t pellet_speed;
     uint8_t route;
@@ -63,9 +65,15 @@ void Session_Store(uint32_t score, int16_t bombs, int16_t pellet_speed);
 // Counts one Continue for the run and for the group of the stage.
 void Session_CountContinue(void);
 
-// Prepares the stage restart after Continue: clears the point value and
-// sets the pellet speed and the lives.
-void Session_Continue(int16_t pellet_speed, int16_t lives);
+// Stores the current lives as the resident lives.
+void Session_StoreResidentLives(void);
+
+// Sets the resident lives to the starting lives of the settings.
+void Session_ResetResidentLives(void);
+
+// Prepares the stage restart after Continue: clears the point value, sets
+// the pellet speed and restores the lives from the resident lives.
+void Session_Continue(int16_t pellet_speed);
 
 // Clears the score, the highest score and the Continue counts.
 void Session_ClearHistory(void);

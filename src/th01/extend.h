@@ -1,28 +1,11 @@
 #pragma once
 
-#include "th01/hud.h"
-#include "th01/pellets.h"
+#include "core/base/types.h"
 
-// Resets the next threshold to 1, as a fresh game starts.
-void Extend_Reset(void);
-
-// Reconstructs the next threshold from the signed resident score bits at
-// main-scene restart: signed division by 400000 plus one, wrapped to 16 bits.
-int16_t Extend_NextForScore(uint32_t resident_score);
-
-// Sets the next threshold from Extend_NextForScore(resident_score).
-void Extend_ResetNext(uint32_t resident_score);
-
-// Sets the life count that survives a Continue or a program switch.
-void Extend_SyncResidentLives(int32_t lives);
-
-// Returns the life count that survives a Continue or a program switch.
-int32_t Extend_ResidentLives(void);
-
-// Advances *next to its next threshold and reports whether score reached the
-// wrapped 32-bit product of the signed threshold index and 400000.
-bool Extend_Step(int16_t *next, uint32_t score);
+// Sets the next threshold from the score as the main scene restarts; a new
+// game passes 0, which gives the first threshold.
+void Extend_Reset(uint32_t score);
 
 // Awards a life, below the six-life cap, when the score passes the next
 // threshold, and raises the pellet speed.
-void Extend_UpdateAndRender(void);
+void Extend_Update(void);

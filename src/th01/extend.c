@@ -1,64 +1,45 @@
 #include "th01/extend.h"
 
+#include "th01/hud.h"
+#include "th01/pellets.h"
 #include "th01/session.h"
 #include "th01/sound.h"
 
 #include "pc98/zun/math16.h"
 
-// Holds the extend threshold index and the life count that survives a
-// Continue or a program switch.
-static struct {
-    int16_t next;
-    int8_t resident_lives;
-} m_Extend;
+// Holds the extend threshold index.
+static int16_t m_Next;
 
-void Extend_Reset(void)
+// Reconstructs the threshold from the signed resident score bits: signed
+// division by 400000 plus one, wrapped to 16 bits.
+void Extend_Reset(const uint32_t score)
 {
-    m_Extend.next = 1;
+    const int64_t signed_score =
+        score <= INT32_MAX ? score : (int64_t)score - INT64_C(4294967296);
+    m_Next = Math16_Wrap((int32_t)(signed_score / 400000 + 1));
 }
 
-int16_t Extend_NextForScore(const uint32_t resident_score)
+// Advances the threshold and reports whether the score reached the wrapped
+// 32-bit product of the signed threshold index and 400000.
+static bool M_Step(const uint32_t score)
 {
-    const int64_t score = resident_score <= INT32_MAX
-        ? resident_score
-        : (int64_t)resident_score - INT64_C(4294967296);
-    return Math16_Wrap((int32_t)(score / 400000 + 1));
-}
-
-void Extend_ResetNext(const uint32_t resident_score)
-{
-    m_Extend.next = Extend_NextForScore(resident_score);
-}
-
-void Extend_SyncResidentLives(const int32_t lives)
-{
-    m_Extend.resident_lives = (int8_t)lives;
-}
-
-int32_t Extend_ResidentLives(void)
-{
-    return m_Extend.resident_lives;
-}
-
-bool Extend_Step(int16_t *const next, const uint32_t score)
-{
-    const uint32_t threshold = (uint32_t)(int32_t)*next * UINT32_C(400000);
+    const uint32_t threshold = (uint32_t)(int32_t)m_Next * UINT32_C(400000);
     if (score < threshold) {
         return false;
     }
-    *next = Math16_Wrap(*next + 1);
+    m_Next = Math16_Wrap(m_Next + 1);
     return true;
 }
 
-void Extend_UpdateAndRender(void)
+void Extend_Update(void)
 {
-    if (!Extend_Step(&m_Extend.next, g_Stage.score)) {
+    if (!M_Step(g_Stage.score)) {
         return;
     }
     int16_t *const lives = &g_Session.lives;
     if (*lives < 6) {
         (*lives)++;
-        m_Extend.resident_lives = (int8_t)*lives;
+        Session_StoreResidentLives();
         Hud_LivesPut((int16_t)(*lives - 1));
         Sound_Effect(SOUND_EFFECT_ITEM);
         Pellets_SpeedRaise(1);

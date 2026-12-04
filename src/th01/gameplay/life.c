@@ -224,7 +224,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         return true;
     case GP_LIFE_AFTER_ORB:
-        Extend_UpdateAndRender();
+        Extend_Update();
         if (g_Stage.game_cleared) {
             GameplayEnd_BeginVictory();
         } else {
