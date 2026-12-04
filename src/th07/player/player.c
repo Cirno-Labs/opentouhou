@@ -1237,3 +1237,34 @@ PLAYER_CLEAR_AREA *Player_AddClearCircle(
     area->item = item;
     return area;
 }
+
+void Player_EndBomb(void)
+{
+    g_Player.bomb.running = false;
+}
+
+void Player_BecomeInvulnerable(void)
+{
+    g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetSpeedScale(const float scale)
+{
+    g_Player.move.speed_scale_y = scale;
+    g_Player.move.speed_scale_x = scale;
+}
+
+void Player_SetHomingTarget(const VEC3 pos)
+{
+    g_Player.homing_target = pos;
+}
+
+void Player_SetAimTarget(const VEC3 pos)
+{
+    g_Player.aim_target = pos;
+}
+
+void Player_MarkTargetFound(void)
+{
+    g_Player.target_found = true;
+}

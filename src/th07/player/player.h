@@ -257,6 +257,25 @@ void Player_StartBorder(void);
 // times the cherry, and makes the player invulnerable for 40 frames.
 void Player_EndBorder(void);
 
+// Marks the bomb as no longer running.
+void Player_EndBomb(void);
+
+// Puts the player in PLAYER_INVULNERABLE, as a bomb finishes.
+void Player_BecomeInvulnerable(void);
+
+// Scales the player's movement by scale on both axes, as a bomb slows it.
+void Player_SetSpeedScale(float scale);
+
+// Aims the homing shots at pos.
+void Player_SetHomingTarget(VEC3 pos);
+
+// Aims the aimed shots at pos.
+void Player_SetAimTarget(VEC3 pos);
+
+// Marks that a boss gave the targets this frame, which keeps the lower
+// enemies from taking them.
+void Player_MarkTargetFound(void);
+
 // Sets the first free clear area, else the last, to a width by height box
 // at pos that lasts until the next update, and returns it.
 PLAYER_CLEAR_AREA *Player_AddClearArea(

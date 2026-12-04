@@ -112,6 +112,23 @@ void Buttons_Play(const uint16_t word)
     M_StepRepeat(g_Buttons.previous_play_word == g_Buttons.play_word);
 }
 
+void Buttons_TakeLive(void)
+{
+    g_Buttons.previous_play_word = g_Buttons.play_word;
+    g_Buttons.play_word = g_Buttons.word;
+}
+
+void Buttons_HoldPlay(void)
+{
+    g_Buttons.previous_play_word = g_Buttons.play_word;
+}
+
+void Buttons_ClearPlay(void)
+{
+    g_Buttons.previous_play_word = 0;
+    g_Buttons.play_word = 0;
+}
+
 bool Buttons_Pressed(const uint16_t mask)
 {
     return (g_Buttons.word & mask) != 0

@@ -520,28 +520,28 @@ static void M_UpdateTargets(const ENEMY *const enemy)
         const VEC3 toward = Vec3_Sub(pos, g_Player.pos);
         const VEC3 homing = Vec3_Sub(g_Player.homing_target, g_Player.pos);
         if (!g_Player.target_found || fabsf(homing.x) > fabsf(toward.x)) {
-            g_Player.homing_target = pos;
+            Player_SetHomingTarget(pos);
         }
         if (g_Session->run.character == M_AIMING_CHARACTER) {
             const VEC3 aim = Vec3_Sub(g_Player.aim_target, g_Player.pos);
             if (M_InAimWindow(pos)
                 && (!g_Player.target_found || fabsf(aim.x) > fabsf(toward.x))) {
-                g_Player.aim_target = pos;
-                g_Player.target_found = true;
+                Player_SetAimTarget(pos);
+                Player_MarkTargetFound();
             }
         } else {
-            g_Player.target_found = true;
+            Player_MarkTargetFound();
         }
     }
     if (g_Player.target_found) {
         return;
     }
     if (g_Player.homing_target.y < pos.y) {
-        g_Player.homing_target = pos;
+        Player_SetHomingTarget(pos);
     }
     if (g_Session->run.character == M_AIMING_CHARACTER
         && g_Player.aim_target.y < M_AIM_NONE && M_InAimWindow(pos)) {
-        g_Player.aim_target = pos;
+        Player_SetAimTarget(pos);
     }
 }
 
