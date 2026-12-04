@@ -12,12 +12,12 @@
     BUTTON(shoot,        0x1,    "z",                                   "south",                        "joy_button_0")               \
     BUTTON(bomb,         0x2,    "x",                                   "east",                         "joy_button_1")               \
     BUTTON(focus,        0x4,    "left_shift, right_shift",             "west",                         "joy_button_2")               \
-    BUTTON(menu,         0x8,    "escape",                              "start",                        "joy_button_3")               \
+    BUTTON(menu,         0x8,    "escape",                              "start",                        "joy_button_4")               \
     BUTTON(up,           0x10,   "up, keypad_8, keypad_7, keypad_9",    "dpad_up, left_stick_up",       "joy_hat_up, joy_axis_1-")    \
     BUTTON(down,         0x20,   "down, keypad_2, keypad_1, keypad_3",  "dpad_down, left_stick_down",   "joy_hat_down, joy_axis_1+")  \
     BUTTON(left,         0x40,   "left, keypad_4, keypad_7, keypad_1",  "dpad_left, left_stick_left",   "joy_hat_left, joy_axis_0-")  \
     BUTTON(right,        0x80,   "right, keypad_6, keypad_9, keypad_3", "dpad_right, left_stick_right", "joy_hat_right, joy_axis_0+") \
-    BUTTON(skip,         0x100,  "left_ctrl, right_ctrl",               "north",                        "joy_button_4")               \
+    BUTTON(skip,         0x100,  "left_ctrl, right_ctrl",               "north",                        "joy_button_3")               \
     BUTTON(quit,         0x200,  "q",                                   nullptr,                        nullptr)                      \
     BUTTON(unlock_end,   0x400,  "s",                                   nullptr,                        nullptr)                      \
     BUTTON(unlock_start, 0x800,  "home",                                nullptr,                        nullptr)                      \
