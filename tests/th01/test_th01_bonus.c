@@ -122,7 +122,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     memset(g_Session.bonus_per_stage, 0, sizeof(g_Session.bonus_per_stage));
     CHECK(Result_Ignore(Bonus_ValidateStageAssets(&f->assets, &f->font)));
     memset(f->assets.box, 0xff, sizeof(f->assets.box));
-    Extend_Reset();
+    Extend_Reset(0);
 }
 
 TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)

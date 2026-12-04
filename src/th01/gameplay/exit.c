@@ -1,5 +1,4 @@
 #include "th01/boss.h"
-#include "th01/extend.h"
 #include "th01/gameplay/private.h"
 #include "th01/miss.h"
 #include "th01/player.h"
@@ -53,7 +52,7 @@ bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         Sound_Effect(SOUND_EFFECT_MISS);
         g_Session.lives--;
-        Extend_SyncResidentLives(g_Session.lives);
+        Session_StoreResidentLives();
         Miss_Begin(&g_GameplayAssets->miko, GameManager_StageSprites());
         m_ExitPhase = GP_EXIT_MISS;
         return true;

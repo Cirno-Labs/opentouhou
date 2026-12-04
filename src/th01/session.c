@@ -49,11 +49,21 @@ void Session_CountContinue(void)
     g_Session.continues_per_group[group]++;
 }
 
-void Session_Continue(const int16_t pellet_speed, const int16_t lives)
+void Session_StoreResidentLives(void)
+{
+    g_Session.resident_lives = (int8_t)g_Session.lives;
+}
+
+void Session_ResetResidentLives(void)
+{
+    g_Session.resident_lives = (int8_t)(g_Session.settings.lives_extra + 2);
+}
+
+void Session_Continue(const int16_t pellet_speed)
 {
     g_Session.point_value = 0;
     g_Session.pellet_speed = pellet_speed;
-    g_Session.lives = lives;
+    g_Session.lives = g_Session.resident_lives;
 }
 
 void Session_ClearHistory(void)

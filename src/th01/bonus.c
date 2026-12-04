@@ -1,5 +1,7 @@
 #include "th01/bonus.h"
 
+#include "th01/extend.h"
+#include "th01/pellets.h"
 #include "th01/session.h"
 #include "th01/sound.h"
 
@@ -170,7 +172,7 @@ static void M_StageCommit(const GAME_TEXT_FONT *const font)
     M_Digits(text, digits, 6);
     M_Text(font, text, 192, 11, 7);
     Hud_ScoreAndCombo();
-    Extend_UpdateAndRender();
+    Extend_Update();
     M_Confirm();
 }
 

@@ -81,7 +81,7 @@ static void M_BeginContinue(void)
     }
     g_Session.score = 0;
     // Restores the resident's lives; the live count stays until the re-exec.
-    Extend_SyncResidentLives(g_Session.settings.lives_extra + 2);
+    Session_ResetResidentLives();
     Pellets_SpeedLower(-2, -5);
     m_GameOver.continue_frame = 0;
     m_GameOver.locked = g_Session.settings.fix_debouncing;
@@ -195,7 +195,7 @@ static bool M_Step(void)
         Player_SetBombs(1);
         Shots_EraseAndReset();
         Pellets_EraseAndResetMoving();
-        Extend_Reset();
+        Extend_Reset(0);
         GameManager_SyncSession();
         m_GameOver.phase = M_SCORING;
         Scene_Push(SCENE_SCORE_ENTRY);
