@@ -4,6 +4,7 @@
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
 #include "th02/scenes/gameplay.h"
+#include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
@@ -14,6 +15,7 @@
 #include "core/base/utils.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_LOGO] = &g_SceneLogo,
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_SCORE_BROWSE] = &g_SceneScoreBrowse,
@@ -29,6 +31,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 
 // Lists every switch and push th02 allows.
 static const SCENE_TRANSITION m_Transitions[] = {
+    { SCENE_LOGO, SCENE_TITLE, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_GAMEPLAY, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_SCORE_BROWSE, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_MUSIC_ROOM, SCENE_SWITCH },
@@ -55,5 +58,5 @@ const SCENE_FLOW g_SceneFlow = {
     .scene_count = SCENE_COUNT,
     .transitions = m_Transitions,
     .transition_count = ARRAY_SIZE(m_Transitions),
-    .first = SCENE_TITLE,
+    .first = SCENE_LOGO,
 };

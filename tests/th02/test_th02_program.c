@@ -45,6 +45,8 @@ static void M_Begin(START *const start)
     Hook_Clear();
     CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Start, start)));
     CHECK(IS_OK(g_GameDesc.init()));
+    // The fake logo switches to the title on the first tick.
+    CHECK(g_GameDesc.tick(&(INPUT_SAMPLE) {}));
     Fake_Reset();
 }
 

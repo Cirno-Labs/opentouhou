@@ -1,7 +1,6 @@
 #pragma once
 
-// OP: the launcher logo, the title, the main menu, and the start of a
-// demo.
+// OP: the title, the main menu, and the start of a demo.
 
 #include "th02/assets/fonts.h"
 #include "th02/assets/pictures.h"
@@ -9,12 +8,10 @@
 #include "th02/scene.h"
 
 #include "core/vfs.h"
-#include "pc98/zun/bfnt.h"
 
 #define TITLE_FLASH_COUNT 3
 
 typedef struct {
-    BFNT logo;
     GAIJI gaiji;
     MENU_ASSETS menu;
     PICTURE background;
@@ -42,8 +39,6 @@ typedef struct {
 
 typedef struct {
     TITLE_MENU_SAMPLE menu;
-    int32_t logo_frame;
-    bool logo;
     bool in_menu;
 } TITLE_SAMPLE;
 
@@ -57,14 +52,14 @@ void Title_Init(void);
 // options pushed over it.
 MENU_NAV *Title_GetNav(void);
 
-// Begins OP again without the logo, at the title sequence; the score
-// browse calls it after a demo.
-void Title_BeginProgram(void);
+// Resets the display and the VSync counters as OP begins; the score browse
+// calls it after a demo.
+void Title_ResetDisplay(void);
 
 // Loads the title into an allocator group that outlives every scene;
 // failure leaves cleanup to the group.
 RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets);
 
-// Runs OP: begin(SCENE_NONE) shows the launcher logo, a later begin
-// reenters without it, after a demo through the score view.
+// Runs OP: begin(from) starts the title sequence, or resumes the menu
+// from the score browse or the music room.
 extern const SCENE_STRATEGY g_SceneTitle;

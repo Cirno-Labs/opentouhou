@@ -24,9 +24,9 @@ MENU_NAV *Title_GetNav(void)
     return &nav;
 }
 
-void Title_BeginProgram(void)
+void Title_ResetDisplay(void)
 {
-    Fake_Called("Title_BeginProgram");
+    Fake_Called("Title_ResetDisplay");
 }
 
 RESULT Title_Load(VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *assets)

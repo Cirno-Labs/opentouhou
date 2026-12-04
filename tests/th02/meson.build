@@ -170,6 +170,7 @@ test(
     'fakes/music_room.c',
     'fakes/options.c',
     'fakes/game_manager.c',
+    'fakes/logo.c',
     'fakes/select.c',
     'fakes/title.c',
     'fakes/present.c',
