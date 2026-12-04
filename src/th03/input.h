@@ -65,8 +65,23 @@ typedef struct {
 
 extern const INPUT_SCHEMA g_InputSchema;
 
-// Keeps the raw single/P1/P2 groups, contradictory direction bits and
-// dedicated diagonals. Interface input merges single with players[0];
-// key-vs-key input keeps the groups separate. Controller movement belongs
-// only to its player group.
-INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2]);
+// Holds the frame that the current tick runs with.
+extern const INPUT_FRAME *const g_Input;
+
+// Samples this tick's frame into g_Input. The frame keeps the raw
+// single/P1/P2 groups, contradictory direction bits and dedicated
+// diagonals. Controller movement belongs only to its player group.
+void Input_Sense(const INPUT_SAMPLE samples[2]);
+
+// Keeps frame as the input the original last read. Interface input merges
+// single with players[0]; key-vs-key input keeps the groups separate.
+void Input_Keep(const INPUT_FRAME *frame, bool interface_input);
+
+// Clears the kept input, as each original program starts with none.
+void Input_Reset(void);
+
+// Clears the kept single group.
+void Input_ClearSingle(void);
+
+// Returns the kept input.
+INPUT_FRAME Input_GetKept(void);

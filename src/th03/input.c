@@ -1,5 +1,7 @@
 #include "th03/input.h"
 
+#include <string.h>
+
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT_SAMPLE, up, "up", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, down, "down", nullptr, nullptr),
@@ -48,8 +50,12 @@ static const INPUT_CLOCK_FIELD m_Clocks[] = {
     INPUT_CLOCK(INPUT_SAMPLE, origin_microseconds, INPUT_CLOCK_HOST_ORIGIN),
 };
 
+static INPUT_FRAME m_Input;
+static INPUT_FRAME m_Kept;
+
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 2);
+const INPUT_FRAME *const g_Input = &m_Input;
 
 static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
 {
@@ -59,7 +65,7 @@ static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
         | (sample->pad_right ? GAME_KEY_RIGHT : 0);
 }
 
-INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2])
+void Input_Sense(const INPUT_SAMPLE samples[2])
 {
     const INPUT_SAMPLE *const first = &samples[0];
     const INPUT_SAMPLE *const second = &samples[1];
@@ -91,5 +97,30 @@ INPUT_FRAME Input_Sense(const INPUT_SAMPLE samples[2])
     const uint16_t p2 = keypad | M_Pad(second)
         | (first->p2_shot || second->shot ? GAME_KEY_SHOT : 0)
         | (first->p2_bomb || second->bomb ? GAME_KEY_BOMB : 0);
-    return (INPUT_FRAME) { .single = single, .players = { p1, p2 } };
+    m_Input.single = single;
+    m_Input.players[0] = p1;
+    m_Input.players[1] = p2;
+}
+
+void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
+{
+    m_Kept = *frame;
+    if (interface_input) {
+        m_Kept.single |= frame->players[0];
+    }
+}
+
+void Input_Reset(void)
+{
+    memset(&m_Kept, 0, sizeof(m_Kept));
+}
+
+void Input_ClearSingle(void)
+{
+    m_Kept.single = 0;
+}
+
+INPUT_FRAME Input_GetKept(void)
+{
+    return m_Kept;
 }
