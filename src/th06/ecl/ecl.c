@@ -2,6 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/bullet.h"
+#include "th06/ecl/handlers.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/gui.h"
@@ -34,12 +35,9 @@ typedef enum {
     M_OPERAND_VALUE = 3, // the operand itself
 } M_OPERAND;
 
-typedef enum {
-    M_STEP_NEXT,
-    M_STEP_JUMP,
-    M_STEP_RESTART, // after a call, a return or an interrupt
-    M_STEP_DELETE,
-} M_STEP;
+// Runs instr, the instruction at *pc of enemy. Sets *pc to the target of
+// a jump.
+typedef ECL_STEP (*M_HANDLER)(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 
 static const int32_t m_SpellCardBonuses[ECL_SPELL_CARD_COUNT] = {
     200000, 200000, 200000, 200000, 200000, 200000, 200000, 250000,
@@ -279,340 +277,10 @@ static void M_Set(ENEMY *const enemy, int32_t dst, void *const src)
     }
 }
 
-// Sets variable dst to a op b, as ints or as floats by the type of dst.
-static void M_Arith(
-    ENEMY *const enemy, const ECL_OP op, int32_t dst, void *const a,
-    void *const b)
-{
-    M_OPERAND type;
-    void *const ref = M_Resolve(enemy, &dst, &type);
-    if (type == M_OPERAND_INT) {
-        const int64_t x = M_Int(enemy, a);
-        const int64_t y = M_Int(enemy, b);
-        switch (op) {
-        case ECL_OP_ADD_INT:
-        case ECL_OP_ADD_FLOAT:
-            M_StoreInt(ref, M_Wrap(x + y));
-            break;
-        case ECL_OP_SUB_INT:
-        case ECL_OP_SUB_FLOAT:
-            M_StoreInt(ref, M_Wrap(x - y));
-            break;
-        case ECL_OP_MUL_INT:
-        case ECL_OP_MUL_FLOAT:
-            M_StoreInt(ref, M_Wrap(x * y));
-            break;
-        case ECL_OP_DIV_INT:
-        case ECL_OP_DIV_FLOAT:
-            ASSERT(y != 0 && (x != INT32_MIN || y != -1));
-            M_StoreInt(ref, (int32_t)(x / y));
-            break;
-        default:
-            ASSERT(y != 0 && (x != INT32_MIN || y != -1));
-            M_StoreInt(ref, (int32_t)(x % y));
-            break;
-        }
-    } else if (type == M_OPERAND_FLOAT) {
-        const float x = M_Float(enemy, a);
-        const float y = M_Float(enemy, b);
-        switch (op) {
-        case ECL_OP_ADD_INT:
-        case ECL_OP_ADD_FLOAT:
-            M_StoreFloat(ref, x + y);
-            break;
-        case ECL_OP_SUB_INT:
-        case ECL_OP_SUB_FLOAT:
-            M_StoreFloat(ref, x - y);
-            break;
-        case ECL_OP_MUL_INT:
-        case ECL_OP_MUL_FLOAT:
-            M_StoreFloat(ref, x * y);
-            break;
-        case ECL_OP_DIV_INT:
-        case ECL_OP_DIV_FLOAT:
-            M_StoreFloat(ref, x / y);
-            break;
-        default:
-            M_StoreFloat(ref, Math_Fmod(x, y));
-            break;
-        }
-    }
-}
-
-static void M_Angle(ENEMY *const enemy, ECL_INSTR *const instr)
-{
-    int32_t dst = instr->args[0];
-    M_OPERAND type;
-    void *const ref = M_Resolve(enemy, &dst, &type);
-    if (type == M_OPERAND_FLOAT) {
-        const float x1 = M_Float(enemy, &instr->args[1]);
-        const float y1 = M_Float(enemy, &instr->args[2]);
-        const float x2 = M_Float(enemy, &instr->args[3]);
-        const float y2 = M_Float(enemy, &instr->args[4]);
-        M_StoreFloat(ref, X87_Atan2(y2 - y1, x2 - x1));
-    }
-}
-
-static void M_MoveAngle(ENEMY *const enemy, ECL_INSTR *const instr)
-{
-    const int32_t duration = instr->args[0];
-    const float angle = M_Float(enemy, &instr->args[1]);
-    const float speed = M_ArgFloat(instr, 2);
-    enemy->move.delta.x = X87_Cos(angle) * speed * (float)duration / 2.0f;
-    enemy->move.delta.y = X87_Sin(angle) * speed * (float)duration / 2.0f;
-    enemy->move.delta.z = 0.0f;
-    enemy->move.start = enemy->move.pos;
-    enemy->move.duration = duration;
-    Timer_Set(&enemy->move.timer, enemy->move.duration);
-    enemy->flags.move = ENEMY_MOVE_TO;
-}
-
-static void M_MoveTo(ENEMY *const enemy, ECL_INSTR *const instr)
-{
-    const float x = M_Float(enemy, &instr->args[1]);
-    const float y = M_Float(enemy, &instr->args[2]);
-    const float z = M_Float(enemy, &instr->args[3]);
-    enemy->move.delta = Vec3_Sub((VEC3) { x, y, z }, enemy->move.pos);
-    enemy->move.start = enemy->move.pos;
-    enemy->move.duration = instr->args[0];
-    Timer_Set(&enemy->move.timer, enemy->move.duration);
-    enemy->flags.move = ENEMY_MOVE_TO;
-    enemy->move.velocity = (VEC3) {};
-}
-
-// Moves at the angle and speed of the enemy over a duration. The angle is
-// resolved as a float operand, so an angle that truncates to a variable
-// number reads that variable.
-static void M_MoveTime(ENEMY *const enemy, const ECL_INSTR *const instr)
-{
-    const int32_t duration = instr->args[0];
-    const float angle = M_Float(enemy, &enemy->move.angle);
-    const float speed = enemy->move.speed;
-    enemy->move.delta.x = X87_Cos(angle) * speed * (float)duration / 2.0f;
-    enemy->move.delta.y = X87_Sin(angle) * speed * (float)duration / 2.0f;
-    enemy->move.delta.z = 0.0f;
-    enemy->move.start = enemy->move.pos;
-    enemy->move.duration = duration;
-    Timer_Set(&enemy->move.timer, enemy->move.duration);
-    enemy->flags.move = ENEMY_MOVE_TO;
-}
-
-// Picks a random angle and turns it away from the edges of the bounds
-// that the enemy is near.
-static void M_RandomAngleInBounds(
-    ENEMY *const enemy, const ECL_INSTR *const instr)
-{
-    const float low = M_ArgFloat(instr, 0);
-    const float high = M_ArgFloat(instr, 1);
-    float angle = Random_F32InRange(high - low) + low;
-    if (enemy->move.bounds_min.x + 96.0f > enemy->move.pos.x) {
-        if (angle > MATH_HALF_PI) {
-            angle = MATH_PI - angle;
-        } else if (angle < -MATH_HALF_PI) {
-            angle = -MATH_PI - angle;
-        }
-    }
-    if (enemy->move.bounds_max.x - 96.0f < enemy->move.pos.x) {
-        if (angle < MATH_HALF_PI && angle >= 0.0f) {
-            angle = MATH_PI - angle;
-        } else if (angle > -MATH_HALF_PI && angle <= 0.0f) {
-            angle = -MATH_PI - angle;
-        }
-    }
-    if (enemy->move.bounds_min.y + 48.0f > enemy->move.pos.y && angle < 0.0f) {
-        angle = -angle;
-    }
-    if (enemy->move.bounds_max.y - 48.0f < enemy->move.pos.y && angle > 0.0f) {
-        angle = -angle;
-    }
-    enemy->move.angle = angle;
-}
-
-static void M_Fire(ENEMY *const enemy, ECL_INSTR *const instr)
-{
-    BULLET_SHOOTER *const shooter = &enemy->shots.shooter;
-    shooter->type = M_ArgShort(instr, 0);
-    shooter->aim = (BULLET_AIM)(instr->opcode - ECL_OP_FIRE_FIRST);
-    shooter->columns = (int16_t)M_Int(enemy, &instr->args[1]);
-    shooter->columns = (int16_t)(shooter->columns
-                                 + M_RankLerp(
-                                     enemy->shots.rank_columns_low,
-                                     enemy->shots.rank_columns_high));
-    if (shooter->columns <= 0) {
-        shooter->columns = 1;
-    }
-    shooter->rows = (int16_t)M_Int(enemy, &instr->args[2]);
-    shooter->rows =
-        (int16_t)(shooter->rows
-                  + M_RankLerp(
-                      enemy->shots.rank_rows_low, enemy->shots.rank_rows_high));
-    if (shooter->rows <= 0) {
-        shooter->rows = 1;
-    }
-    shooter->pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
-    shooter->angle1 = M_Float(enemy, &instr->args[5]);
-    shooter->angle1 = Angle_AddNormalize(shooter->angle1, 0.0f);
-    shooter->speed1 = M_Float(enemy, &instr->args[3]);
-    if (shooter->speed1 != 0.0f) {
-        shooter->speed1 += M_RankLerpFloat(
-            enemy->shots.rank_speed_low, enemy->shots.rank_speed_high);
-        if (shooter->speed1 < 0.3f) {
-            shooter->speed1 = 0.3f;
-        }
-    }
-    shooter->angle2 = M_Float(enemy, &instr->args[6]);
-    shooter->speed2 = M_Float(enemy, &instr->args[4]);
-    shooter->speed2 +=
-        M_RankLerpFloat(
-            enemy->shots.rank_speed_low, enemy->shots.rank_speed_high)
-        / 2.0f;
-    if (shooter->speed2 < 0.3f) {
-        shooter->speed2 = 0.3f;
-    }
-    shooter->flags = instr->args[7];
-    int32_t color = M_ArgShort(instr, 1);
-    shooter->color = (int16_t)M_Int(enemy, &color);
-    if (!enemy->flags.hold_fire) {
-        Bullet_FirePattern(shooter);
-    }
-}
-
-static void M_Laser(ENEMY *const enemy, ECL_INSTR *const instr)
-{
-    BULLET_SHOOTER *const shooter = &enemy->shots.laser_shooter;
-    shooter->pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
-    shooter->type = M_ArgShort(instr, 0);
-    shooter->color = M_ArgShort(instr, 1);
-    shooter->angle1 = M_Float(enemy, &instr->args[1]);
-    shooter->speed1 = M_Float(enemy, &instr->args[2]);
-    shooter->ex_floats[0] = M_Float(enemy, &instr->args[3]);
-    shooter->ex_floats[1] = M_Float(enemy, &instr->args[4]);
-    shooter->ex_floats[2] = M_Float(enemy, &instr->args[5]);
-    shooter->ex_floats[3] = M_ArgFloat(instr, 6);
-    shooter->ex_ints[0] = instr->args[7];
-    shooter->ex_ints[1] = instr->args[8];
-    shooter->ex_ints[2] = instr->args[9];
-    shooter->ex_ints[3] = instr->args[10];
-    shooter->laser_end_hit_frames = (uint32_t)instr->args[11];
-    shooter->flags = instr->args[12];
-    shooter->aim = instr->opcode == ECL_OP_LASER_AT_PLAYER
-        ? BULLET_AIM_FAN_AT_PLAYER
-        : BULLET_AIM_FAN;
-    ASSERT(
-        enemy->shots.laser_index >= 0
-        && enemy->shots.laser_index < ENEMY_LASER_COUNT);
-    enemy->shots.lasers[enemy->shots.laser_index] = Bullet_SpawnLaser(shooter);
-}
-
 static LASER *M_GetLaser(const ENEMY *const enemy, const int32_t index)
 {
     ASSERT(index >= 0 && index < ENEMY_LASER_COUNT);
     return enemy->shots.lasers[index];
-}
-
-static void M_StartSpellCard(ENEMY *const enemy, const ECL_INSTR *const instr)
-{
-    // The name is translated only where it is drawn. The record of the
-    // card keeps the ECL's name, because the score file checks its bytes.
-    Gui_ShowSpellCardName(
-        M_ArgShort(instr, 0),
-        Translation_GetSpellName(M_ArgShort(instr, 1), instr->text));
-    const int32_t index = M_ArgShort(instr, 1);
-    ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
-    Enemy_StartSpellCard(index, m_SpellCardBonuses[index]);
-    Bullet_ClearAllToItems();
-    Stage_StartSpellCard();
-    enemy->shots.rank_speed_low = -0.5f;
-    enemy->shots.rank_speed_high = 0.5f;
-    enemy->shots.rank_columns_low = 0;
-    enemy->shots.rank_columns_high = 0;
-    enemy->shots.rank_rows_low = 0;
-    enemy->shots.rank_rows_high = 0;
-    if (!g_Session->run.in_replay) {
-        Saves_AddSpellCardAttempt(
-            g_Enemies->spell_card.index, instr->text,
-            g_Enemies->spell_card.bonus);
-    }
-}
-
-static void M_EndSpellCard(void)
-{
-    if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
-        Gui_EndSpellCardName();
-        if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
-            Bullet_ClearAllWithBonus(0x3200, true);
-            if (g_Enemies->spell_card.capturable) {
-                const int32_t bonus = g_Enemies->spell_card.bonus
-                    + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
-                Gui_ShowSpellCardBonus(bonus);
-                Session_AddScore((uint32_t)bonus);
-                if (!g_Session->run.in_replay) {
-                    Saves_AddSpellCardCapture(
-                        g_Enemies->spell_card.index,
-                        g_Session->run.character * 2
-                            + g_Session->run.shot_type);
-                }
-                Session_AddSpellCardCapture();
-            }
-        }
-        Enemy_EndSpellCard();
-    }
-    Stage_EndSpellCard();
-}
-
-static void M_Spawn(ENEMY *const enemy, ECL_INSTR *const instr)
-{
-    VEC3 pos = M_ArgVec3(instr, 1);
-    pos.x = M_Float(enemy, &pos.x);
-    pos.y = M_Float(enemy, &pos.y);
-    pos.z = M_Float(enemy, &pos.z);
-    Enemy_Spawn(
-        instr->args[0], pos, M_ArgShort(instr, 8), M_ArgShort(instr, 9),
-        instr->args[5]);
-}
-
-static void M_SetBoss(ENEMY *const enemy, const int32_t index)
-{
-    if (index >= 0) {
-        ASSERT(index < ENEMY_BOSS_COUNT);
-        Enemy_AssignBoss(index, enemy);
-        Gui_ShowBoss();
-        enemy->flags.boss = true;
-        enemy->boss_index = (uint8_t)index;
-    } else {
-        Gui_HideBoss();
-        ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
-        Enemy_AssignBoss(enemy->boss_index, nullptr);
-        enemy->flags.boss = false;
-    }
-}
-
-static void M_AddOrbit(ENEMY *const enemy, const ECL_INSTR *const instr)
-{
-    ASSERT(
-        instr->args[0] >= 0
-        && instr->args[0] < (int32_t)ARRAY_SIZE(m_OrbitColors));
-    ASSERT(enemy->orbits.count >= 0 && enemy->orbits.count < ENEMY_ORBIT_COUNT);
-    EFFECT *const effect = Effect_Spawn(
-        EFFECT_ORBIT, enemy->move.pos, 1, m_OrbitColors[instr->args[0]]);
-    enemy->orbits.effects[enemy->orbits.count] = effect;
-    effect->axis = M_ArgVec3(instr, 1);
-    enemy->orbits.radius = M_ArgFloat(instr, 4);
-    enemy->orbits.count++;
-}
-
-static void M_DropItems(const ENEMY *const enemy, const int32_t count)
-{
-    for (int32_t i = 0; i < count; i++) {
-        VEC3 pos = enemy->move.pos;
-        pos.x += Random_F32InRange(144.0f) - 72.0f;
-        pos.y += Random_F32InRange(144.0f) - 72.0f;
-        if (g_Session->player.power < 0x80) {
-            Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
-        } else {
-            Item_Spawn(pos, ITEM_POINT, ITEM_FALLING);
-        }
-    }
 }
 
 // Runs pattern function func with arg, or with nullptr as the frame
@@ -680,497 +348,10 @@ static bool M_Compare(const ECL_OP op, const int32_t compare)
     }
 }
 
-static int32_t M_CompareInts(const int32_t x, const int32_t y)
+// Returns -1, 0 or 1 as x is less than, equal to or greater than y.
+static int32_t M_OrderInts(const int32_t x, const int32_t y)
 {
     return x == y ? 0 : (x < y ? -1 : 1);
-}
-
-// Runs instr, the instruction at *pc of enemy. Sets *pc to the target of
-// a jump.
-static M_STEP M_Step(
-    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
-{
-    ECL_STATE *const state = &enemy->script.state;
-    const ECL_OP op = (ECL_OP)instr->opcode;
-    switch (op) {
-    case ECL_OP_DELETE:
-        return M_STEP_DELETE;
-    case ECL_OP_LOOP: {
-        int32_t value = M_Wrap((int64_t)M_Int(enemy, &instr->args[2]) - 1);
-        M_Set(enemy, instr->args[2], &value);
-        if (value <= 0) {
-            return M_STEP_NEXT;
-        }
-        state->timer.current = instr->args[0];
-        *pc = instr->target;
-        return M_STEP_JUMP;
-    }
-    case ECL_OP_JUMP:
-        state->timer.current = instr->args[0];
-        *pc = instr->target;
-        return M_STEP_JUMP;
-    case ECL_OP_SET_INT:
-    case ECL_OP_SET_FLOAT:
-        M_Set(enemy, instr->args[0], &instr->args[1]);
-        break;
-    case ECL_OP_NORMALIZE_ANGLE: {
-        float angle = M_LoadFloat(M_Resolve(enemy, &instr->args[0], nullptr));
-        angle = Angle_AddNormalize(angle, 0.0f);
-        M_Set(enemy, instr->args[0], &angle);
-        break;
-    }
-    case ECL_OP_RANDOM_INT: {
-        const uint32_t range = (uint32_t)M_Int(enemy, &instr->args[1]);
-        int32_t value = (int32_t)Random_U32InRange(range);
-        M_Set(enemy, instr->args[0], &value);
-        break;
-    }
-    case ECL_OP_RANDOM_INT_FROM: {
-        const uint32_t range = (uint32_t)M_Int(enemy, &instr->args[1]);
-        const int32_t low = M_Int(enemy, &instr->args[2]);
-        int32_t value = (int32_t)Random_U32InRange(range);
-        value = M_Wrap((int64_t)value + low);
-        M_Set(enemy, instr->args[0], &value);
-        break;
-    }
-    case ECL_OP_RANDOM_FLOAT: {
-        const float range = M_Float(enemy, &instr->args[1]);
-        float value = Random_F32InRange(range);
-        M_Set(enemy, instr->args[0], &value);
-        break;
-    }
-    case ECL_OP_RANDOM_FLOAT_FROM: {
-        const float range = M_Float(enemy, &instr->args[1]);
-        const float low = M_Float(enemy, &instr->args[2]);
-        float value = Random_F32InRange(range);
-        value += low;
-        M_Set(enemy, instr->args[0], &value);
-        break;
-    }
-    case ECL_OP_GET_X:
-        M_Set(enemy, instr->args[0], &enemy->move.pos.x);
-        break;
-    case ECL_OP_GET_Y:
-        M_Set(enemy, instr->args[0], &enemy->move.pos.y);
-        break;
-    case ECL_OP_GET_Z:
-        M_Set(enemy, instr->args[0], &enemy->move.pos.z);
-        break;
-    case ECL_OP_ADD_INT:
-    case ECL_OP_SUB_INT:
-    case ECL_OP_MUL_INT:
-    case ECL_OP_DIV_INT:
-    case ECL_OP_MOD_INT:
-    case ECL_OP_ADD_FLOAT:
-    case ECL_OP_SUB_FLOAT:
-    case ECL_OP_MUL_FLOAT:
-    case ECL_OP_DIV_FLOAT:
-    case ECL_OP_MOD_FLOAT:
-        M_Arith(enemy, op, instr->args[0], &instr->args[1], &instr->args[2]);
-        break;
-    // Write the int bits of the operand whatever it names: a float, a
-    // read-only value, or the argument of the instruction itself.
-    case ECL_OP_INCREMENT:
-    case ECL_OP_DECREMENT: {
-        void *const ref = M_Resolve(enemy, &instr->args[0], nullptr);
-        const int64_t step = op == ECL_OP_INCREMENT ? 1 : -1;
-        M_StoreInt(ref, M_Wrap(M_LoadInt(ref) + step));
-        if (ref == &m_Difficulty) {
-            Session_SetDifficulty(m_Difficulty);
-        } else if (ref == &m_Rank) {
-            Session_SetRank(m_Rank);
-        }
-        break;
-    }
-    case ECL_OP_ANGLE:
-        M_Angle(enemy, instr);
-        break;
-    case ECL_OP_COMPARE_INT: {
-        const int32_t x = M_Int(enemy, &instr->args[0]);
-        const int32_t y = M_Int(enemy, &instr->args[1]);
-        state->compare = M_CompareInts(x, y);
-        break;
-    }
-    case ECL_OP_COMPARE_FLOAT: {
-        const float a = M_Float(enemy, &instr->args[0]);
-        const float b = M_Float(enemy, &instr->args[1]);
-        state->compare = a == b ? 0 : (a < b ? -1 : 1);
-        break;
-    }
-    case ECL_OP_JUMP_LESS:
-    case ECL_OP_JUMP_LESS_EQUAL:
-    case ECL_OP_JUMP_EQUAL:
-    case ECL_OP_JUMP_GREATER:
-    case ECL_OP_JUMP_GREATER_EQUAL:
-    case ECL_OP_JUMP_NOT_EQUAL:
-        if (!M_Compare(op, state->compare)) {
-            break;
-        }
-        state->timer.current = instr->args[0];
-        *pc = instr->target;
-        return M_STEP_JUMP;
-    case ECL_OP_CALL_LESS:
-    case ECL_OP_CALL_LESS_EQUAL:
-    case ECL_OP_CALL_EQUAL:
-    case ECL_OP_CALL_GREATER:
-    case ECL_OP_CALL_GREATER_EQUAL:
-    case ECL_OP_CALL_NOT_EQUAL:
-        if (!M_Compare(
-                op,
-                M_CompareInts(M_Int(enemy, &instr->args[3]), instr->args[4]))) {
-            break;
-        }
-        [[fallthrough]];
-    case ECL_OP_CALL:
-        M_Call(enemy, *pc + 1, (int16_t)instr->args[0], false);
-        state->int_vars[0] = instr->args[1];
-        state->float_vars[0] = M_ArgFloat(instr, 2);
-        return M_STEP_RESTART;
-    // Pops the stack also without a call stack, which then restores what
-    // an earlier call saved.
-    case ECL_OP_RETURN:
-        enemy->script.depth--;
-        *state = *M_StackSlot(enemy, enemy->script.depth);
-        return M_STEP_RESTART;
-    case ECL_OP_START_SCRIPT:
-        Anm_StartScript(&enemy->vm, instr->args[0] + M_FIRST_SCRIPT);
-        break;
-    case ECL_OP_START_SPRITE_SCRIPT:
-        ASSERT(instr->args[0] >= 0 && instr->args[0] < ENEMY_SPRITE_COUNT);
-        Anm_StartScript(
-            &enemy->vms[instr->args[0]], instr->args[1] + M_FIRST_SCRIPT);
-        break;
-    // Resolves each component in place, so a component that names a
-    // component of the position reads the value just copied into it.
-    case ECL_OP_SET_POS: {
-        const VEC3 previous = enemy->move.pos;
-        enemy->move.pos = M_ArgVec3(instr, 0);
-        enemy->move.pos.x = M_Float(enemy, &enemy->move.pos.x);
-        enemy->move.pos.y = M_Float(enemy, &enemy->move.pos.y);
-        enemy->move.pos.z = M_Float(enemy, &enemy->move.pos.z);
-        Enemy_ClampPos(enemy);
-        if (enemy->move.pos.x != previous.x || enemy->move.pos.y != previous.y
-            || enemy->move.pos.z != previous.z) {
-            Enemy_RenewPresentation(enemy);
-        }
-        break;
-    }
-    case ECL_OP_SET_VELOCITY:
-        enemy->move.velocity = M_ArgVec3(instr, 0);
-        enemy->move.velocity.x = M_Float(enemy, &enemy->move.velocity.x);
-        enemy->move.velocity.y = M_Float(enemy, &enemy->move.velocity.y);
-        enemy->move.velocity.z = M_Float(enemy, &enemy->move.velocity.z);
-        enemy->flags.move = ENEMY_MOVE_VELOCITY;
-        break;
-    case ECL_OP_SET_ANGLE_SPEED:
-        enemy->move.angle = M_Float(enemy, &instr->args[0]);
-        enemy->move.speed = M_Float(enemy, &instr->args[1]);
-        enemy->flags.move = ENEMY_MOVE_ANGLE;
-        break;
-    case ECL_OP_SET_ANGULAR_VELOCITY:
-        enemy->move.angular_velocity = M_Float(enemy, &instr->args[0]);
-        enemy->flags.move = ENEMY_MOVE_ANGLE;
-        break;
-    case ECL_OP_AIM_AT_PLAYER:
-        enemy->move.angle =
-            Player_AngleFrom(enemy->move.pos) + M_ArgFloat(instr, 0);
-        enemy->move.speed = M_Float(enemy, &instr->args[1]);
-        enemy->flags.move = ENEMY_MOVE_ANGLE;
-        break;
-    case ECL_OP_SET_SPEED:
-        enemy->move.speed = M_Float(enemy, &instr->args[0]);
-        enemy->flags.move = ENEMY_MOVE_ANGLE;
-        break;
-    case ECL_OP_SET_ACCELERATION:
-        enemy->move.acceleration = M_Float(enemy, &instr->args[0]);
-        enemy->flags.move = ENEMY_MOVE_ANGLE;
-        break;
-    case ECL_OP_SET_SHOT_EXTRAS:
-        for (int32_t i = 0; i < 4; i++) {
-            enemy->shots.shooter.ex_ints[i] = M_Int(enemy, &instr->args[i]);
-        }
-        for (int32_t i = 0; i < 4; i++) {
-            enemy->shots.shooter.ex_floats[i] =
-                M_Float(enemy, &instr->args[4 + i]);
-        }
-        break;
-    case ECL_OP_SET_DEATH_EFFECTS:
-        enemy->death.effect = M_ArgByte(instr, 0);
-        enemy->death.particle_color = M_ArgByte(instr, 1);
-        break;
-    case ECL_OP_SET_INTERVAL:
-        enemy->shots.interval = instr->args[0];
-        enemy->shots.interval +=
-            M_RankLerp(enemy->shots.interval / 5, -enemy->shots.interval / 5);
-        Timer_Set(&enemy->shots.timer, 0);
-        break;
-    case ECL_OP_SET_INTERVAL_RANDOM:
-        enemy->shots.interval = instr->args[0];
-        enemy->shots.interval +=
-            M_RankLerp(enemy->shots.interval / 5, -enemy->shots.interval / 5);
-        if (enemy->shots.interval != 0) {
-            Timer_Set(
-                &enemy->shots.timer,
-                (int32_t)Random_U32InRange((uint32_t)enemy->shots.interval));
-        }
-        break;
-    case ECL_OP_HOLD_FIRE:
-        enemy->flags.hold_fire = true;
-        break;
-    case ECL_OP_RELEASE_FIRE:
-        enemy->flags.hold_fire = false;
-        break;
-    case ECL_OP_FIRE_AGAIN:
-        enemy->shots.shooter.pos =
-            Vec3_Add(enemy->move.pos, enemy->shots.offset);
-        Bullet_FirePattern(&enemy->shots.shooter);
-        break;
-    case ECL_OP_SET_SHOT_OFFSET:
-        enemy->shots.offset.x = M_Float(enemy, &instr->args[0]);
-        enemy->shots.offset.y = M_Float(enemy, &instr->args[1]);
-        enemy->shots.offset.z = M_Float(enemy, &instr->args[2]);
-        break;
-    case ECL_OP_LASER:
-    case ECL_OP_LASER_AT_PLAYER:
-        M_Laser(enemy, instr);
-        break;
-    case ECL_OP_SET_LASER_INDEX:
-        enemy->shots.laser_index = M_Int(enemy, &instr->args[0]);
-        break;
-    case ECL_OP_TURN_LASER: {
-        LASER *const laser = M_GetLaser(enemy, instr->args[0]);
-        if (laser != nullptr) {
-            laser->angle = laser->angle + M_Float(enemy, &instr->args[1]);
-        }
-        break;
-    }
-    case ECL_OP_AIM_LASER: {
-        LASER *const laser = M_GetLaser(enemy, instr->args[0]);
-        if (laser != nullptr) {
-            laser->angle =
-                Player_AngleFrom(laser->pos) + M_Float(enemy, &instr->args[1]);
-        }
-        break;
-    }
-    case ECL_OP_MOVE_LASER: {
-        LASER *const laser = M_GetLaser(enemy, instr->args[0]);
-        if (laser != nullptr) {
-            laser->pos = Vec3_Add(enemy->move.pos, M_ArgVec3(instr, 1));
-        }
-        break;
-    }
-    case ECL_OP_TEST_LASER: {
-        const LASER *const laser = M_GetLaser(enemy, instr->args[0]);
-        state->compare = laser != nullptr && laser->active ? 0 : 1;
-        break;
-    }
-    case ECL_OP_END_LASER: {
-        LASER *const laser = M_GetLaser(enemy, instr->args[0]);
-        if (laser != nullptr && laser->active && laser->state < LASER_ENDING) {
-            laser->state = LASER_ENDING;
-            Timer_Set(&laser->timer, 0);
-        }
-        break;
-    }
-    case ECL_OP_FORGET_LASERS:
-        for (int32_t i = 0; i < ENEMY_LASER_COUNT; i++) {
-            enemy->shots.lasers[i] = nullptr;
-        }
-        break;
-    case ECL_OP_SET_BOSS:
-        M_SetBoss(enemy, instr->args[0]);
-        break;
-    case ECL_OP_ADD_ORBIT:
-        M_AddOrbit(enemy, instr);
-        break;
-    case ECL_OP_MOVE_ANGLE_OUT:
-    case ECL_OP_MOVE_ANGLE_OUT4:
-    case ECL_OP_MOVE_ANGLE_IN:
-    case ECL_OP_MOVE_ANGLE_IN4:
-        M_MoveAngle(enemy, instr);
-        enemy->flags.ease = (ENEMY_EASE)(op - ECL_OP_MOVE_ANGLE_OUT + 1);
-        break;
-    case ECL_OP_MOVE_TO_LINEAR:
-    case ECL_OP_MOVE_TO_OUT:
-    case ECL_OP_MOVE_TO_OUT4:
-    case ECL_OP_MOVE_TO_IN:
-    case ECL_OP_MOVE_TO_IN4:
-        M_MoveTo(enemy, instr);
-        enemy->flags.ease = (ENEMY_EASE)(op - ECL_OP_MOVE_TO_LINEAR);
-        break;
-    case ECL_OP_MOVE_TIME_OUT:
-    case ECL_OP_MOVE_TIME_OUT4:
-    case ECL_OP_MOVE_TIME_IN:
-    case ECL_OP_MOVE_TIME_IN4:
-        M_MoveTime(enemy, instr);
-        enemy->flags.ease = (ENEMY_EASE)(op - ECL_OP_MOVE_TIME_OUT + 1);
-        break;
-    case ECL_OP_SET_BOUNDS:
-        enemy->move.bounds_min =
-            (VEC2) { M_ArgFloat(instr, 0), M_ArgFloat(instr, 1) };
-        enemy->move.bounds_max =
-            (VEC2) { M_ArgFloat(instr, 2), M_ArgFloat(instr, 3) };
-        enemy->flags.clamp_pos = true;
-        break;
-    case ECL_OP_CLEAR_BOUNDS:
-        enemy->flags.clamp_pos = false;
-        break;
-    case ECL_OP_RANDOM_ANGLE: {
-        const float low = M_ArgFloat(instr, 0);
-        const float high = M_ArgFloat(instr, 1);
-        enemy->move.angle = Random_F32InRange(high - low) + low;
-        break;
-    }
-    case ECL_OP_RANDOM_ANGLE_IN_BOUNDS:
-        M_RandomAngleInBounds(enemy, instr);
-        break;
-    case ECL_OP_SET_TURNS:
-        enemy->turns.still = M_ArgShort(instr, 0);
-        enemy->turns.still_from_left = M_ArgShort(instr, 1);
-        enemy->turns.still_from_right = M_ArgShort(instr, 2);
-        enemy->turns.left = M_ArgShort(instr, 3);
-        enemy->turns.right = M_ArgShort(instr, 4);
-        enemy->flags.facing = ENEMY_FACING_UNSET;
-        break;
-    case ECL_OP_SET_HITBOX:
-        enemy->hitbox_size = M_ArgVec3(instr, 0);
-        break;
-    case ECL_OP_SET_CONTACT_DAMAGE:
-        enemy->flags.contact_damage = (instr->args[0] & 1) != 0;
-        break;
-    case ECL_OP_SET_TAKES_DAMAGE:
-        enemy->flags.takes_damage = (instr->args[0] & 1) != 0;
-        break;
-    case ECL_OP_PLAY_SOUND:
-        Sound_Queue(instr->args[0]);
-        break;
-    case ECL_OP_SET_DEATH:
-        enemy->flags.death = (ENEMY_DEATH)(instr->args[0] & 7);
-        break;
-    case ECL_OP_SET_DEATH_SUB:
-        enemy->script.death_sub = instr->args[0];
-        break;
-    case ECL_OP_SET_INTERRUPT:
-        ASSERT(instr->args[1] >= 0 && instr->args[1] < ENEMY_INTERRUPT_COUNT);
-        enemy->script.interrupts[instr->args[1]] = instr->args[0];
-        break;
-    case ECL_OP_INTERRUPT:
-        enemy->script.pending_interrupt = instr->args[0];
-        M_Interrupt(enemy, *pc);
-        return M_STEP_RESTART;
-    case ECL_OP_SET_LIFE:
-        enemy->max_life = instr->args[0];
-        enemy->life = enemy->max_life;
-        break;
-    case ECL_OP_START_SPELL_CARD:
-        M_StartSpellCard(enemy, instr);
-        break;
-    case ECL_OP_END_SPELL_CARD:
-        M_EndSpellCard();
-        break;
-    case ECL_OP_SET_CALLBACK_TIMER:
-        Timer_Set(&enemy->callbacks.timer, instr->args[0]);
-        break;
-    case ECL_OP_SET_LIFE_CALLBACK:
-        enemy->callbacks.life = instr->args[0];
-        break;
-    case ECL_OP_SET_LIFE_CALLBACK_SUB:
-        enemy->callbacks.life_sub = instr->args[0];
-        break;
-    case ECL_OP_SET_TIME_CALLBACK:
-        enemy->callbacks.time = instr->args[0];
-        Timer_Set(&enemy->callbacks.timer, 0);
-        break;
-    case ECL_OP_SET_TIME_CALLBACK_SUB:
-        enemy->callbacks.time_sub = instr->args[0];
-        break;
-    case ECL_OP_SET_SHOOTABLE:
-        enemy->flags.shootable = (instr->args[0] & 1) != 0;
-        break;
-    case ECL_OP_SPAWN_EFFECT:
-        Effect_Spawn(
-            (EFFECT_TYPE)instr->args[0], enemy->move.pos, instr->args[1],
-            (uint32_t)instr->args[2]);
-        break;
-    case ECL_OP_DROP_ITEMS:
-        M_DropItems(enemy, instr->args[0]);
-        break;
-    case ECL_OP_SET_ROTATE_SPRITE:
-        enemy->flags.rotate_sprite = (instr->args[0] & 1) != 0;
-        break;
-    case ECL_OP_CALL_FUNC:
-        M_RunPattern(enemy, (ECL_FUNC)instr->args[0], &instr->args[1]);
-        break;
-    case ECL_OP_SET_FRAME_FUNC:
-        state->frame_func =
-            instr->args[0] >= 0 ? (ECL_FUNC)instr->args[0] : ECL_FUNC_NONE;
-        break;
-    case ECL_OP_ADD_TIME:
-        state->timer.current = M_Wrap(
-            (int64_t)state->timer.current + M_Int(enemy, &instr->args[0]));
-        break;
-    case ECL_OP_DROP_ITEM:
-        Item_Spawn(enemy->move.pos, (ITEM_TYPE)instr->args[0], ITEM_FALLING);
-        break;
-    case ECL_OP_RESUME_STAGE:
-        Stage_Resume();
-        break;
-    case ECL_OP_SET_BOSS_LIVES:
-        Gui_ShowBossLives(instr->args[0]);
-        Session_AddProgressFrames(1800);
-        break;
-    case ECL_OP_SPAWN:
-        M_Spawn(enemy, instr);
-        break;
-    case ECL_OP_KILL_ALL:
-        Enemy_KillAll();
-        break;
-    case ECL_OP_INTERRUPT_SCRIPT:
-        enemy->vm.pending_interrupt = M_ArgShort(instr, 0);
-        break;
-    case ECL_OP_INTERRUPT_SPRITE_SCRIPT:
-        ASSERT(instr->args[0] >= 0 && instr->args[0] < ENEMY_SPRITE_COUNT);
-        enemy->vms[instr->args[0]].pending_interrupt = M_ArgShort(instr, 2);
-        break;
-    case ECL_OP_CLEAR_BULLETS:
-        Bullet_ClearAllToItems();
-        break;
-    case ECL_OP_SET_SHOT_SOUND:
-        if (instr->args[0] >= 0) {
-            enemy->shots.shooter.sound = instr->args[0];
-            enemy->shots.shooter.flags |= BULLET_FLAG_SOUND;
-        } else {
-            enemy->shots.shooter.flags &= ~BULLET_FLAG_SOUND;
-        }
-        break;
-    case ECL_OP_SET_NO_CALL_STACK:
-        enemy->flags.no_call_stack = (instr->args[0] & 1) != 0;
-        break;
-    case ECL_OP_SET_RANK_GROWTH:
-        enemy->shots.rank_speed_low = M_ArgFloat(instr, 0);
-        enemy->shots.rank_speed_high = M_ArgFloat(instr, 1);
-        enemy->shots.rank_columns_low = (int16_t)instr->args[2];
-        enemy->shots.rank_columns_high = (int16_t)instr->args[3];
-        enemy->shots.rank_rows_low = (int16_t)instr->args[4];
-        enemy->shots.rank_rows_high = (int16_t)instr->args[5];
-        break;
-    case ECL_OP_SET_HIDDEN:
-        enemy->flags.hidden = (instr->args[0] & 1) != 0;
-        break;
-    case ECL_OP_DEATH_SUB_ON_TIMER:
-        enemy->callbacks.time_sub = enemy->script.death_sub;
-        Timer_Set(&enemy->callbacks.timer, 0);
-        break;
-    case ECL_OP_SET_KEEP_SPELL_CARD:
-        enemy->flags.keep_spell_card = (instr->args[0] & 1) != 0;
-        break;
-    default:
-        if (op >= ECL_OP_FIRE_FIRST && op <= ECL_OP_FIRE_LAST) {
-            M_Fire(enemy, instr);
-        }
-        break;
-    }
-    return M_STEP_NEXT;
 }
 
 static void M_Move(ENEMY *const enemy)
@@ -1254,6 +435,1082 @@ static void M_Turn(ENEMY *const enemy)
     enemy->flags.facing = facing;
 }
 
+// Sets variable word 0 to word 1 op word 2, as ints or as floats by the
+// type of word 0.
+ECL_STEP Ecl_Arith(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const ECL_OP op = (ECL_OP)instr->opcode;
+    int32_t dst = instr->args[0];
+    void *const a = &instr->args[1];
+    void *const b = &instr->args[2];
+    M_OPERAND type;
+    void *const ref = M_Resolve(enemy, &dst, &type);
+    if (type == M_OPERAND_INT) {
+        const int64_t x = M_Int(enemy, a);
+        const int64_t y = M_Int(enemy, b);
+        switch (op) {
+        case ECL_OP_ADD_INT:
+        case ECL_OP_ADD_FLOAT:
+            M_StoreInt(ref, M_Wrap(x + y));
+            break;
+        case ECL_OP_SUB_INT:
+        case ECL_OP_SUB_FLOAT:
+            M_StoreInt(ref, M_Wrap(x - y));
+            break;
+        case ECL_OP_MUL_INT:
+        case ECL_OP_MUL_FLOAT:
+            M_StoreInt(ref, M_Wrap(x * y));
+            break;
+        case ECL_OP_DIV_INT:
+        case ECL_OP_DIV_FLOAT:
+            ASSERT(y != 0 && (x != INT32_MIN || y != -1));
+            M_StoreInt(ref, (int32_t)(x / y));
+            break;
+        default:
+            ASSERT(y != 0 && (x != INT32_MIN || y != -1));
+            M_StoreInt(ref, (int32_t)(x % y));
+            break;
+        }
+    } else if (type == M_OPERAND_FLOAT) {
+        const float x = M_Float(enemy, a);
+        const float y = M_Float(enemy, b);
+        switch (op) {
+        case ECL_OP_ADD_INT:
+        case ECL_OP_ADD_FLOAT:
+            M_StoreFloat(ref, x + y);
+            break;
+        case ECL_OP_SUB_INT:
+        case ECL_OP_SUB_FLOAT:
+            M_StoreFloat(ref, x - y);
+            break;
+        case ECL_OP_MUL_INT:
+        case ECL_OP_MUL_FLOAT:
+            M_StoreFloat(ref, x * y);
+            break;
+        case ECL_OP_DIV_INT:
+        case ECL_OP_DIV_FLOAT:
+            M_StoreFloat(ref, x / y);
+            break;
+        default:
+            M_StoreFloat(ref, Math_Fmod(x, y));
+            break;
+        }
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_Angle(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    int32_t dst = instr->args[0];
+    M_OPERAND type;
+    void *const ref = M_Resolve(enemy, &dst, &type);
+    if (type == M_OPERAND_FLOAT) {
+        const float x1 = M_Float(enemy, &instr->args[1]);
+        const float y1 = M_Float(enemy, &instr->args[2]);
+        const float x2 = M_Float(enemy, &instr->args[3]);
+        const float y2 = M_Float(enemy, &instr->args[4]);
+        M_StoreFloat(ref, X87_Atan2(y2 - y1, x2 - x1));
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_MoveAngle(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const int32_t duration = instr->args[0];
+    const float angle = M_Float(enemy, &instr->args[1]);
+    const float speed = M_ArgFloat(instr, 2);
+    enemy->move.delta.x = X87_Cos(angle) * speed * (float)duration / 2.0f;
+    enemy->move.delta.y = X87_Sin(angle) * speed * (float)duration / 2.0f;
+    enemy->move.delta.z = 0.0f;
+    enemy->move.start = enemy->move.pos;
+    enemy->move.duration = duration;
+    Timer_Set(&enemy->move.timer, enemy->move.duration);
+    enemy->flags.move = ENEMY_MOVE_TO;
+    enemy->flags.ease = (ENEMY_EASE)(instr->opcode - ECL_OP_MOVE_ANGLE_OUT + 1);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_MoveTo(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float x = M_Float(enemy, &instr->args[1]);
+    const float y = M_Float(enemy, &instr->args[2]);
+    const float z = M_Float(enemy, &instr->args[3]);
+    enemy->move.delta = Vec3_Sub((VEC3) { x, y, z }, enemy->move.pos);
+    enemy->move.start = enemy->move.pos;
+    enemy->move.duration = instr->args[0];
+    Timer_Set(&enemy->move.timer, enemy->move.duration);
+    enemy->flags.move = ENEMY_MOVE_TO;
+    enemy->move.velocity = (VEC3) {};
+    enemy->flags.ease = (ENEMY_EASE)(instr->opcode - ECL_OP_MOVE_TO_LINEAR);
+    return ECL_STEP_NEXT;
+}
+
+// Moves at the angle and speed of the enemy over a duration. The angle is
+// resolved as a float operand, so an angle that truncates to a variable
+// number reads that variable.
+ECL_STEP Ecl_MoveTime(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const int32_t duration = instr->args[0];
+    const float angle = M_Float(enemy, &enemy->move.angle);
+    const float speed = enemy->move.speed;
+    enemy->move.delta.x = X87_Cos(angle) * speed * (float)duration / 2.0f;
+    enemy->move.delta.y = X87_Sin(angle) * speed * (float)duration / 2.0f;
+    enemy->move.delta.z = 0.0f;
+    enemy->move.start = enemy->move.pos;
+    enemy->move.duration = duration;
+    Timer_Set(&enemy->move.timer, enemy->move.duration);
+    enemy->flags.move = ENEMY_MOVE_TO;
+    enemy->flags.ease = (ENEMY_EASE)(instr->opcode - ECL_OP_MOVE_TIME_OUT + 1);
+    return ECL_STEP_NEXT;
+}
+
+// Picks a random angle and turns it away from the edges of the bounds
+// that the enemy is near.
+ECL_STEP Ecl_RandomAngleInBounds(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float low = M_ArgFloat(instr, 0);
+    const float high = M_ArgFloat(instr, 1);
+    float angle = Random_F32InRange(high - low) + low;
+    if (enemy->move.bounds_min.x + 96.0f > enemy->move.pos.x) {
+        if (angle > MATH_HALF_PI) {
+            angle = MATH_PI - angle;
+        } else if (angle < -MATH_HALF_PI) {
+            angle = -MATH_PI - angle;
+        }
+    }
+    if (enemy->move.bounds_max.x - 96.0f < enemy->move.pos.x) {
+        if (angle < MATH_HALF_PI && angle >= 0.0f) {
+            angle = MATH_PI - angle;
+        } else if (angle > -MATH_HALF_PI && angle <= 0.0f) {
+            angle = -MATH_PI - angle;
+        }
+    }
+    if (enemy->move.bounds_min.y + 48.0f > enemy->move.pos.y && angle < 0.0f) {
+        angle = -angle;
+    }
+    if (enemy->move.bounds_max.y - 48.0f < enemy->move.pos.y && angle > 0.0f) {
+        angle = -angle;
+    }
+    enemy->move.angle = angle;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_Fire(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    BULLET_SHOOTER *const shooter = &enemy->shots.shooter;
+    shooter->type = M_ArgShort(instr, 0);
+    shooter->aim = (BULLET_AIM)(instr->opcode - ECL_OP_FIRE_FAN_AT_PLAYER);
+    shooter->columns = (int16_t)M_Int(enemy, &instr->args[1]);
+    shooter->columns = (int16_t)(shooter->columns
+                                 + M_RankLerp(
+                                     enemy->shots.rank_columns_low,
+                                     enemy->shots.rank_columns_high));
+    if (shooter->columns <= 0) {
+        shooter->columns = 1;
+    }
+    shooter->rows = (int16_t)M_Int(enemy, &instr->args[2]);
+    shooter->rows =
+        (int16_t)(shooter->rows
+                  + M_RankLerp(
+                      enemy->shots.rank_rows_low, enemy->shots.rank_rows_high));
+    if (shooter->rows <= 0) {
+        shooter->rows = 1;
+    }
+    shooter->pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
+    shooter->angle1 = M_Float(enemy, &instr->args[5]);
+    shooter->angle1 = Angle_AddNormalize(shooter->angle1, 0.0f);
+    shooter->speed1 = M_Float(enemy, &instr->args[3]);
+    if (shooter->speed1 != 0.0f) {
+        shooter->speed1 += M_RankLerpFloat(
+            enemy->shots.rank_speed_low, enemy->shots.rank_speed_high);
+        if (shooter->speed1 < 0.3f) {
+            shooter->speed1 = 0.3f;
+        }
+    }
+    shooter->angle2 = M_Float(enemy, &instr->args[6]);
+    shooter->speed2 = M_Float(enemy, &instr->args[4]);
+    shooter->speed2 +=
+        M_RankLerpFloat(
+            enemy->shots.rank_speed_low, enemy->shots.rank_speed_high)
+        / 2.0f;
+    if (shooter->speed2 < 0.3f) {
+        shooter->speed2 = 0.3f;
+    }
+    shooter->flags = instr->args[7];
+    int32_t color = M_ArgShort(instr, 1);
+    shooter->color = (int16_t)M_Int(enemy, &color);
+    if (!enemy->flags.hold_fire) {
+        Bullet_FirePattern(shooter);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SpawnLaser(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    BULLET_SHOOTER *const shooter = &enemy->shots.laser_shooter;
+    shooter->pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
+    shooter->type = M_ArgShort(instr, 0);
+    shooter->color = M_ArgShort(instr, 1);
+    shooter->angle1 = M_Float(enemy, &instr->args[1]);
+    shooter->speed1 = M_Float(enemy, &instr->args[2]);
+    shooter->ex_floats[0] = M_Float(enemy, &instr->args[3]);
+    shooter->ex_floats[1] = M_Float(enemy, &instr->args[4]);
+    shooter->ex_floats[2] = M_Float(enemy, &instr->args[5]);
+    shooter->ex_floats[3] = M_ArgFloat(instr, 6);
+    shooter->ex_ints[0] = instr->args[7];
+    shooter->ex_ints[1] = instr->args[8];
+    shooter->ex_ints[2] = instr->args[9];
+    shooter->ex_ints[3] = instr->args[10];
+    shooter->laser_end_hit_frames = (uint32_t)instr->args[11];
+    shooter->flags = instr->args[12];
+    shooter->aim = instr->opcode == ECL_OP_LASER_AT_PLAYER
+        ? BULLET_AIM_FAN_AT_PLAYER
+        : BULLET_AIM_FAN;
+    ASSERT(
+        enemy->shots.laser_index >= 0
+        && enemy->shots.laser_index < ENEMY_LASER_COUNT);
+    enemy->shots.lasers[enemy->shots.laser_index] = Bullet_SpawnLaser(shooter);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_StartSpellCard(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    // The name is translated only where it is drawn. The record of the
+    // card keeps the ECL's name, because the score file checks its bytes.
+    Gui_ShowSpellCardName(
+        M_ArgShort(instr, 0),
+        Translation_GetSpellName(M_ArgShort(instr, 1), instr->text));
+    const int32_t index = M_ArgShort(instr, 1);
+    ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
+    Enemy_StartSpellCard(index, m_SpellCardBonuses[index]);
+    Bullet_ClearAllToItems();
+    Stage_StartSpellCard();
+    enemy->shots.rank_speed_low = -0.5f;
+    enemy->shots.rank_speed_high = 0.5f;
+    enemy->shots.rank_columns_low = 0;
+    enemy->shots.rank_columns_high = 0;
+    enemy->shots.rank_rows_low = 0;
+    enemy->shots.rank_rows_high = 0;
+    if (!g_Session->run.in_replay) {
+        Saves_AddSpellCardAttempt(
+            g_Enemies->spell_card.index, instr->text,
+            g_Enemies->spell_card.bonus);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_EndSpellCard(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
+        Gui_EndSpellCardName();
+        if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
+            Bullet_ClearAllWithBonus(0x3200, true);
+            if (g_Enemies->spell_card.capturable) {
+                const int32_t bonus = g_Enemies->spell_card.bonus
+                    + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
+                Gui_ShowSpellCardBonus(bonus);
+                Session_AddScore((uint32_t)bonus);
+                if (!g_Session->run.in_replay) {
+                    Saves_AddSpellCardCapture(
+                        g_Enemies->spell_card.index,
+                        g_Session->run.character * 2
+                            + g_Session->run.shot_type);
+                }
+                Session_AddSpellCardCapture();
+            }
+        }
+        Enemy_EndSpellCard();
+    }
+    Stage_EndSpellCard();
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_Spawn(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    VEC3 pos = M_ArgVec3(instr, 1);
+    pos.x = M_Float(enemy, &pos.x);
+    pos.y = M_Float(enemy, &pos.y);
+    pos.z = M_Float(enemy, &pos.z);
+    Enemy_Spawn(
+        instr->args[0], pos, M_ArgShort(instr, 8), M_ArgShort(instr, 9),
+        instr->args[5]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetBoss(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const int32_t index = instr->args[0];
+    if (index >= 0) {
+        ASSERT(index < ENEMY_BOSS_COUNT);
+        Enemy_AssignBoss(index, enemy);
+        Gui_ShowBoss();
+        enemy->flags.boss = true;
+        enemy->boss_index = (uint8_t)index;
+    } else {
+        Gui_HideBoss();
+        ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
+        Enemy_AssignBoss(enemy->boss_index, nullptr);
+        enemy->flags.boss = false;
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_AddOrbit(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ASSERT(
+        instr->args[0] >= 0
+        && instr->args[0] < (int32_t)ARRAY_SIZE(m_OrbitColors));
+    ASSERT(enemy->orbits.count >= 0 && enemy->orbits.count < ENEMY_ORBIT_COUNT);
+    EFFECT *const effect = Effect_Spawn(
+        EFFECT_ORBIT, enemy->move.pos, 1, m_OrbitColors[instr->args[0]]);
+    enemy->orbits.effects[enemy->orbits.count] = effect;
+    effect->axis = M_ArgVec3(instr, 1);
+    enemy->orbits.radius = M_ArgFloat(instr, 4);
+    enemy->orbits.count++;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_DropItems(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const int32_t count = instr->args[0];
+    for (int32_t i = 0; i < count; i++) {
+        VEC3 pos = enemy->move.pos;
+        pos.x += Random_F32InRange(144.0f) - 72.0f;
+        pos.y += Random_F32InRange(144.0f) - 72.0f;
+        if (g_Session->player.power < 0x80) {
+            Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
+        } else {
+            Item_Spawn(pos, ITEM_POINT, ITEM_FALLING);
+        }
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_Nop(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    return ECL_STEP_NEXT;
+}
+
+// Jumps to the target of instr at the time in word 0.
+ECL_STEP Ecl_Jump(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->script.state.timer.current = instr->args[0];
+    *pc = instr->target;
+    return ECL_STEP_JUMP;
+}
+
+ECL_STEP Ecl_Delete(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    return ECL_STEP_DELETE;
+}
+
+ECL_STEP Ecl_Loop(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    int32_t value = M_Wrap((int64_t)M_Int(enemy, &instr->args[2]) - 1);
+    M_Set(enemy, instr->args[2], &value);
+    if (value <= 0) {
+        return ECL_STEP_NEXT;
+    }
+    return Ecl_Jump(enemy, instr, pc);
+}
+
+ECL_STEP Ecl_SetVar(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    M_Set(enemy, instr->args[0], &instr->args[1]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_NormalizeAngle(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    float angle = M_LoadFloat(M_Resolve(enemy, &instr->args[0], nullptr));
+    angle = Angle_AddNormalize(angle, 0.0f);
+    M_Set(enemy, instr->args[0], &angle);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_RandomInt(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const uint32_t range = (uint32_t)M_Int(enemy, &instr->args[1]);
+    int32_t value = (int32_t)Random_U32InRange(range);
+    M_Set(enemy, instr->args[0], &value);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_RandomIntFrom(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const uint32_t range = (uint32_t)M_Int(enemy, &instr->args[1]);
+    const int32_t low = M_Int(enemy, &instr->args[2]);
+    int32_t value = (int32_t)Random_U32InRange(range);
+    value = M_Wrap((int64_t)value + low);
+    M_Set(enemy, instr->args[0], &value);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_RandomFloat(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float range = M_Float(enemy, &instr->args[1]);
+    float value = Random_F32InRange(range);
+    M_Set(enemy, instr->args[0], &value);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_RandomFloatFrom(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float range = M_Float(enemy, &instr->args[1]);
+    const float low = M_Float(enemy, &instr->args[2]);
+    float value = Random_F32InRange(range);
+    value += low;
+    M_Set(enemy, instr->args[0], &value);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_GetX(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    M_Set(enemy, instr->args[0], &enemy->move.pos.x);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_GetY(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    M_Set(enemy, instr->args[0], &enemy->move.pos.y);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_GetZ(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    M_Set(enemy, instr->args[0], &enemy->move.pos.z);
+    return ECL_STEP_NEXT;
+}
+
+// Writes the int bits of the operand whatever it names: a float, a
+// read-only value, or the argument of the instruction itself.
+ECL_STEP Ecl_Increment(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const ECL_OP op = (ECL_OP)instr->opcode;
+    void *const ref = M_Resolve(enemy, &instr->args[0], nullptr);
+    const int64_t step = op == ECL_OP_INCREMENT ? 1 : -1;
+    M_StoreInt(ref, M_Wrap(M_LoadInt(ref) + step));
+    if (ref == &m_Difficulty) {
+        Session_SetDifficulty(m_Difficulty);
+    } else if (ref == &m_Rank) {
+        Session_SetRank(m_Rank);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_CompareInt(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    const int32_t x = M_Int(enemy, &instr->args[0]);
+    const int32_t y = M_Int(enemy, &instr->args[1]);
+    state->compare = M_OrderInts(x, y);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_CompareFloat(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    const float a = M_Float(enemy, &instr->args[0]);
+    const float b = M_Float(enemy, &instr->args[1]);
+    state->compare = a == b ? 0 : (a < b ? -1 : 1);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_JumpIf(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    const ECL_OP op = (ECL_OP)instr->opcode;
+    if (!M_Compare(op, state->compare)) {
+        return ECL_STEP_NEXT;
+    }
+    return Ecl_Jump(enemy, instr, pc);
+}
+
+ECL_STEP Ecl_CallSub(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    M_Call(enemy, *pc + 1, (int16_t)instr->args[0], false);
+    state->int_vars[0] = instr->args[1];
+    state->float_vars[0] = M_ArgFloat(instr, 2);
+    return ECL_STEP_RESTART;
+}
+
+ECL_STEP Ecl_CallIf(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const ECL_OP op = (ECL_OP)instr->opcode;
+    if (!M_Compare(
+            op, M_OrderInts(M_Int(enemy, &instr->args[3]), instr->args[4]))) {
+        return ECL_STEP_NEXT;
+    }
+    return Ecl_CallSub(enemy, instr, pc);
+}
+
+// Pops the stack also without a call stack, which then restores what
+// an earlier call saved.
+ECL_STEP Ecl_Return(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    enemy->script.depth--;
+    *state = *M_StackSlot(enemy, enemy->script.depth);
+    return ECL_STEP_RESTART;
+}
+
+ECL_STEP Ecl_StartScript(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Anm_StartScript(&enemy->vm, instr->args[0] + M_FIRST_SCRIPT);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_StartSpriteScript(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ASSERT(instr->args[0] >= 0 && instr->args[0] < ENEMY_SPRITE_COUNT);
+    Anm_StartScript(
+        &enemy->vms[instr->args[0]], instr->args[1] + M_FIRST_SCRIPT);
+    return ECL_STEP_NEXT;
+}
+
+// Resolves each component in place, so a component that names a
+// component of the position reads the value just copied into it.
+ECL_STEP Ecl_SetPos(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const VEC3 previous = enemy->move.pos;
+    enemy->move.pos = M_ArgVec3(instr, 0);
+    enemy->move.pos.x = M_Float(enemy, &enemy->move.pos.x);
+    enemy->move.pos.y = M_Float(enemy, &enemy->move.pos.y);
+    enemy->move.pos.z = M_Float(enemy, &enemy->move.pos.z);
+    Enemy_ClampPos(enemy);
+    if (enemy->move.pos.x != previous.x || enemy->move.pos.y != previous.y
+        || enemy->move.pos.z != previous.z) {
+        Enemy_RenewPresentation(enemy);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetVelocity(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.velocity = M_ArgVec3(instr, 0);
+    enemy->move.velocity.x = M_Float(enemy, &enemy->move.velocity.x);
+    enemy->move.velocity.y = M_Float(enemy, &enemy->move.velocity.y);
+    enemy->move.velocity.z = M_Float(enemy, &enemy->move.velocity.z);
+    enemy->flags.move = ENEMY_MOVE_VELOCITY;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetAngleSpeed(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.angle = M_Float(enemy, &instr->args[0]);
+    enemy->move.speed = M_Float(enemy, &instr->args[1]);
+    enemy->flags.move = ENEMY_MOVE_ANGLE;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetAngularVelocity(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.angular_velocity = M_Float(enemy, &instr->args[0]);
+    enemy->flags.move = ENEMY_MOVE_ANGLE;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_AimAtPlayer(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.angle =
+        Player_AngleFrom(enemy->move.pos) + M_ArgFloat(instr, 0);
+    enemy->move.speed = M_Float(enemy, &instr->args[1]);
+    enemy->flags.move = ENEMY_MOVE_ANGLE;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetSpeed(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.speed = M_Float(enemy, &instr->args[0]);
+    enemy->flags.move = ENEMY_MOVE_ANGLE;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetAcceleration(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.acceleration = M_Float(enemy, &instr->args[0]);
+    enemy->flags.move = ENEMY_MOVE_ANGLE;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetShotExtras(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    for (int32_t i = 0; i < 4; i++) {
+        enemy->shots.shooter.ex_ints[i] = M_Int(enemy, &instr->args[i]);
+    }
+    for (int32_t i = 0; i < 4; i++) {
+        enemy->shots.shooter.ex_floats[i] = M_Float(enemy, &instr->args[4 + i]);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetDeathEffects(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->death.effect = M_ArgByte(instr, 0);
+    enemy->death.particle_color = M_ArgByte(instr, 1);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetInterval(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->shots.interval = instr->args[0];
+    enemy->shots.interval +=
+        M_RankLerp(enemy->shots.interval / 5, -enemy->shots.interval / 5);
+    Timer_Set(&enemy->shots.timer, 0);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetIntervalRandom(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->shots.interval = instr->args[0];
+    enemy->shots.interval +=
+        M_RankLerp(enemy->shots.interval / 5, -enemy->shots.interval / 5);
+    if (enemy->shots.interval != 0) {
+        Timer_Set(
+            &enemy->shots.timer,
+            (int32_t)Random_U32InRange((uint32_t)enemy->shots.interval));
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_HoldFire(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.hold_fire = true;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_ReleaseFire(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.hold_fire = false;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_FireAgain(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->shots.shooter.pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
+    Bullet_FirePattern(&enemy->shots.shooter);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetShotOffset(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->shots.offset.x = M_Float(enemy, &instr->args[0]);
+    enemy->shots.offset.y = M_Float(enemy, &instr->args[1]);
+    enemy->shots.offset.z = M_Float(enemy, &instr->args[2]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetLaserIndex(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->shots.laser_index = M_Int(enemy, &instr->args[0]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_TurnLaser(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    LASER *const laser = M_GetLaser(enemy, instr->args[0]);
+    if (laser != nullptr) {
+        laser->angle = laser->angle + M_Float(enemy, &instr->args[1]);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_AimLaser(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    LASER *const laser = M_GetLaser(enemy, instr->args[0]);
+    if (laser != nullptr) {
+        laser->angle =
+            Player_AngleFrom(laser->pos) + M_Float(enemy, &instr->args[1]);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_MoveLaser(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    LASER *const laser = M_GetLaser(enemy, instr->args[0]);
+    if (laser != nullptr) {
+        laser->pos = Vec3_Add(enemy->move.pos, M_ArgVec3(instr, 1));
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_TestLaser(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    const LASER *const laser = M_GetLaser(enemy, instr->args[0]);
+    state->compare = laser != nullptr && laser->active ? 0 : 1;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_EndLaser(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    LASER *const laser = M_GetLaser(enemy, instr->args[0]);
+    if (laser != nullptr && laser->active && laser->state < LASER_ENDING) {
+        laser->state = LASER_ENDING;
+        Timer_Set(&laser->timer, 0);
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_ForgetLasers(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    for (int32_t i = 0; i < ENEMY_LASER_COUNT; i++) {
+        enemy->shots.lasers[i] = nullptr;
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetBounds(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->move.bounds_min =
+        (VEC2) { M_ArgFloat(instr, 0), M_ArgFloat(instr, 1) };
+    enemy->move.bounds_max =
+        (VEC2) { M_ArgFloat(instr, 2), M_ArgFloat(instr, 3) };
+    enemy->flags.clamp_pos = true;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_ClearBounds(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.clamp_pos = false;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_RandomAngle(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float low = M_ArgFloat(instr, 0);
+    const float high = M_ArgFloat(instr, 1);
+    enemy->move.angle = Random_F32InRange(high - low) + low;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetTurns(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->turns.still = M_ArgShort(instr, 0);
+    enemy->turns.still_from_left = M_ArgShort(instr, 1);
+    enemy->turns.still_from_right = M_ArgShort(instr, 2);
+    enemy->turns.left = M_ArgShort(instr, 3);
+    enemy->turns.right = M_ArgShort(instr, 4);
+    enemy->flags.facing = ENEMY_FACING_UNSET;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetHitbox(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->hitbox_size = M_ArgVec3(instr, 0);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetContactDamage(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.contact_damage = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetTakesDamage(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.takes_damage = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_PlaySound(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Sound_Queue(instr->args[0]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetDeath(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.death = (ENEMY_DEATH)(instr->args[0] & 7);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetDeathSub(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->script.death_sub = instr->args[0];
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetInterrupt(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ASSERT(instr->args[1] >= 0 && instr->args[1] < ENEMY_INTERRUPT_COUNT);
+    enemy->script.interrupts[instr->args[1]] = instr->args[0];
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_InterruptSub(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->script.pending_interrupt = instr->args[0];
+    M_Interrupt(enemy, *pc);
+    return ECL_STEP_RESTART;
+}
+
+ECL_STEP Ecl_SetLife(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->max_life = instr->args[0];
+    enemy->life = enemy->max_life;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetCallbackTimer(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Timer_Set(&enemy->callbacks.timer, instr->args[0]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetLifeCallback(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->callbacks.life = instr->args[0];
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetLifeCallbackSub(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->callbacks.life_sub = instr->args[0];
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetTimeCallback(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->callbacks.time = instr->args[0];
+    Timer_Set(&enemy->callbacks.timer, 0);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetTimeCallbackSub(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->callbacks.time_sub = instr->args[0];
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetShootable(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.shootable = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SpawnEffect(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Effect_Spawn(
+        (EFFECT_TYPE)instr->args[0], enemy->move.pos, instr->args[1],
+        (uint32_t)instr->args[2]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetRotateSprite(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.rotate_sprite = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_CallFunc(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    M_RunPattern(enemy, (ECL_FUNC)instr->args[0], &instr->args[1]);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetFrameFunc(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    state->frame_func =
+        instr->args[0] >= 0 ? (ECL_FUNC)instr->args[0] : ECL_FUNC_NONE;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_AddTime(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ECL_STATE *const state = &enemy->script.state;
+    state->timer.current =
+        M_Wrap((int64_t)state->timer.current + M_Int(enemy, &instr->args[0]));
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_DropItem(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Item_Spawn(enemy->move.pos, (ITEM_TYPE)instr->args[0], ITEM_FALLING);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_ResumeStage(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Stage_Resume();
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetBossLives(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Gui_ShowBossLives(instr->args[0]);
+    Session_AddProgressFrames(1800);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_KillAll(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Enemy_KillAll();
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_InterruptScript(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->vm.pending_interrupt = M_ArgShort(instr, 0);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_InterruptSpriteScript(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    ASSERT(instr->args[0] >= 0 && instr->args[0] < ENEMY_SPRITE_COUNT);
+    enemy->vms[instr->args[0]].pending_interrupt = M_ArgShort(instr, 2);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_ClearBullets(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    Bullet_ClearAllToItems();
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetShotSound(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    if (instr->args[0] >= 0) {
+        enemy->shots.shooter.sound = instr->args[0];
+        enemy->shots.shooter.flags |= BULLET_FLAG_SOUND;
+    } else {
+        enemy->shots.shooter.flags &= ~BULLET_FLAG_SOUND;
+    }
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetNoCallStack(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.no_call_stack = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetRankGrowth(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->shots.rank_speed_low = M_ArgFloat(instr, 0);
+    enemy->shots.rank_speed_high = M_ArgFloat(instr, 1);
+    enemy->shots.rank_columns_low = (int16_t)instr->args[2];
+    enemy->shots.rank_columns_high = (int16_t)instr->args[3];
+    enemy->shots.rank_rows_low = (int16_t)instr->args[4];
+    enemy->shots.rank_rows_high = (int16_t)instr->args[5];
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetHidden(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.hidden = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_DeathSubOnTimer(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->callbacks.time_sub = enemy->script.death_sub;
+    Timer_Set(&enemy->callbacks.timer, 0);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP Ecl_SetKeepSpellCard(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    enemy->flags.keep_spell_card = (instr->args[0] & 1) != 0;
+    return ECL_STEP_NEXT;
+}
+
+static const M_HANDLER m_Handlers[ECL_OP_COUNT] = {
+#define M_ENTRY(name, value, handler) [ECL_OP_##name] = Ecl_##handler,
+    ECL_OPS(M_ENTRY)
+#undef M_ENTRY
+};
+
 void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
 {
     ASSERT(Ecl_IsSub(sub));
@@ -1284,15 +1541,15 @@ restart:
             pc++;
             continue;
         }
-        switch (M_Step(enemy, instr, &pc)) {
-        case M_STEP_NEXT:
+        switch (m_Handlers[instr->opcode](enemy, instr, &pc)) {
+        case ECL_STEP_NEXT:
             pc++;
             break;
-        case M_STEP_JUMP:
+        case ECL_STEP_JUMP:
             break;
-        case M_STEP_RESTART:
+        case ECL_STEP_RESTART:
             goto restart;
-        case M_STEP_DELETE:
+        case ECL_STEP_DELETE:
             return ECL_RUN_DELETE;
         }
     }
