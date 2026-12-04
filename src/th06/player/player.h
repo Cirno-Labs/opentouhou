@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th06/anm.h"
+#include "th06/player/shot_type.h"
 #include "th06/player/shots.h"
 
 #include "core/base/result.h"
@@ -45,6 +46,8 @@ typedef struct {
     ANM_VM vm;
     ANM_VM option_vms[PLAYER_OPTION_COUNT];
     VEC3 pos;
+    // Holds the run's shot type, set when the player is created.
+    const SHOT_TYPE *shot_type;
 
     // Holds the boxes that enemy bullets and items test. The sizes are
     // half sizes: a box runs from pos - size to pos + size.

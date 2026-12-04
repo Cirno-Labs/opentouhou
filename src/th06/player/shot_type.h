@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th06/session.h"
+
 #include <stdint.h>
 
 // Holds th06's shot types, which the original compiles in: the speeds of
@@ -40,5 +42,5 @@ typedef struct {
     const SHOT_TABLE *tables; // SHOT_TABLE_COUNT of them
 } SHOT_TYPE;
 
-// Returns the shot type of the character and shot type of the run.
-const SHOT_TYPE *Player_GetShotType(void);
+// Holds the shot types by character * 2 + shot type.
+extern const SHOT_TYPE g_ShotTypes[CHARACTER_COUNT * SHOT_TYPE_COUNT];

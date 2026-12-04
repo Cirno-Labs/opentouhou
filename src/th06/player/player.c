@@ -513,12 +513,13 @@ static RESULT M_Added(void *const arg)
     player->options.pos[1].z = 0.49f;
     player->box.hitbox_size = (VEC3) { 1.25f, 1.25f, 5.0f };
     player->box.graze_size = (VEC3) { 12.0f, 12.0f, 5.0f };
-    const SHOT_TYPE *const shot_type = Player_GetShotType();
-    player->move.speed = shot_type->speed;
-    player->move.speed_focused = shot_type->speed_focused;
-    player->move.speed_diagonal = shot_type->speed / X87_Sqrt(2.0f);
+    player->shot_type =
+        &g_ShotTypes[g_Session->run.character * 2 + g_Session->run.shot_type];
+    player->move.speed = player->shot_type->speed;
+    player->move.speed_focused = player->shot_type->speed_focused;
+    player->move.speed_diagonal = player->shot_type->speed / X87_Sqrt(2.0f);
     player->move.speed_diagonal_focused =
-        shot_type->speed_focused / X87_Sqrt(2.0f);
+        player->shot_type->speed_focused / X87_Sqrt(2.0f);
     player->state.value = PLAYER_RESPAWNING;
     Timer_Set(&player->state.timer, 120);
     player->options.state = PLAYER_OPTIONS_NONE;
