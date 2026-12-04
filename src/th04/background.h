@@ -3,6 +3,7 @@
 #include "th04/assets/scripts.h"
 #include "th04/assets/sprites.h"
 #include "th04/session.h"
+#include "th04/shots.h"
 
 #include "pc98/zun/math16.h"
 
@@ -37,6 +38,22 @@ void Background_End(void);
 
 // Clears retained stage-effect state once at fresh MAIN entry, before Begin.
 void Background_ResetStageEffects(void);
+
+// Copies the mask color, Yuuka background state/fade and first 12 shapes
+// across the shot allocation boundary. Get before Player_Update and Set
+// after every return, including Game Over. Retains the other shapes and
+// background animation state. Applies throughout MAIN.
+void Background_GetShotTail(SHOT_TAIL_VALUES *tail);
+void Background_SetShotTail(const SHOT_TAIL_VALUES *tail);
+
+// Draws Yuuka's final-stage backdrop, advancing its retained animation.
+// Borrows masks and patterns for this call and ORs the palette-show fact.
+// Reports unowned patterns, masks, checkerboard descriptors or clip calls
+// at use, retaining earlier state and pixel changes. Requires only End
+// after failure. Begin/End retain the animation; ResetStageEffects clears it.
+RESULT Background_DrawYuuka6(
+    uint8_t boss_phase, int16_t boss_frame, const TRANSITION_MASKS *masks,
+    const PATTERN_IMAGE patterns[256], bool *palette_changed);
 
 // Runs the selected stage effect after Gather and before Bomb drawing.
 // Freezes stars during boss phases 1..253; scroll_active selects their origin.
