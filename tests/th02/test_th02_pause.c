@@ -1,30 +1,44 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/stage.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/screens/pause.h"
+#include "th02/program.h"
+#include "th02/scenes/pause.h"
 
 #include "core/base/arena.h"
 
 #include <string.h>
 
+typedef enum {
+    M_OPEN,
+    M_RESUMED,
+    M_QUIT,
+} M_OUTCOME;
+
 typedef struct {
     ARENA arena;
     TEXT_CHARACTER characters[5];
-    PAUSE_ASSETS assets;
 } FIXTURE;
+
+static INPUT_SAMPLE m_Sample;
 
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
+    Fake_Reset();
+    memset(&fake_Stage, 0, sizeof(fake_Stage));
+    PAUSE_ASSETS *const assets = &g_Program.assets.gameplay.pause;
     static const uint16_t codes[5] = { 'R', 'Q', '?', 'N', 'Y' };
     for (size_t i = 0; i < 5; i++) {
         fixture->characters[i] =
             (TEXT_CHARACTER) { .code = codes[i], .source_end = 1 };
-        fixture->assets.labels[i] = (TEXT_STRING) {
+        assets->labels[i] = (TEXT_STRING) {
             .text = "",
             .characters = &fixture->characters[i],
             .count = 1,
@@ -44,38 +58,84 @@ static void M_Init(FIXTURE *const fixture)
     Pause_Init();
 }
 
-static PAUSE_RESULT M_Poll(const uint16_t keys)
+static void M_Sense(const uint16_t keys)
 {
-    CHECK_EQ_INT(Pause_Update(UINT16_MAX).result, PAUSE_INPUT);
-    return Pause_Update(keys).result;
+    memset(&m_Sample, 0, sizeof(m_Sample));
+    m_Sample.up = (keys & GAME_KEY_UP) != 0;
+    m_Sample.down = (keys & GAME_KEY_DOWN) != 0;
+    m_Sample.left = (keys & GAME_KEY_LEFT) != 0;
+    m_Sample.shot = (keys & GAME_KEY_SHOT) != 0;
+    m_Sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
+    m_Sample.ok = (keys & GAME_KEY_OK) != 0;
+    Input_Latch(&m_Sample);
+}
+
+static M_OUTCOME M_Outcome(void)
+{
+    if (Fake_CallCount("Scene_Pop") == 0) {
+        return M_OPEN;
+    }
+    CHECK_EQ_INT(Fake_CallCount("GameManager_Resume"), 1);
+    return Fake_GetReturn("GameManager_Resume.quit", 0) != 0 ? M_QUIT
+                                                             : M_RESUMED;
+}
+
+// Opens the menu over the stage's keys; the first frame reads keys.
+static M_OUTCOME M_Open(const uint16_t keys)
+{
+    M_Sense(keys);
+    Fake_Reset();
+    CHECK(Result_Log(g_ScenePause.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
+    return M_Outcome();
+}
+
+// Runs one frame that reads keys.
+static M_OUTCOME M_Poll(const uint16_t keys)
+{
+    M_Sense(keys);
+    TestVSync_SetFrame(1);
+    g_ScenePause.update();
+    return M_Outcome();
+}
+
+TEST(pause_waits_for_a_vsync_before_its_next_frame)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    CHECK_EQ_INT(M_Open(0), M_OPEN);
+    M_Sense(GAME_KEY_CANCEL);
+    TestVSync_SetFrame(0);
+    g_ScenePause.update();
+    CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 'R');
+    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), M_OPEN);
+    CHECK_EQ_INT(M_Poll(0), M_RESUMED);
+    Arena_Free(&fixture.arena);
 }
 
 TEST(pause_draws_cached_labels_and_distinct_heading_and_blank_widths)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Pause_Begin(&fixture.assets, 0);
+    CHECK_EQ_INT(M_Open(0), M_OPEN);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 'R');
     CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 23), 0xe9);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 23), 'Q');
     CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 23), 0x61);
     CHECK_EQ_INT(g_Palette->tone, 70);
     CHECK_EQ_INT(g_Video->palette[15].red, 170);
-    CHECK_EQ_INT(Pause_Update(0).result, PAUSE_INPUT);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 18), 0x3957);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 30), 0x3757);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 34), 0x3657);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 38), 0xa5);
-    CHECK_EQ_INT(Pause_Update(0).result, PAUSE_FRAME);
     for (int frame = 1; frame < 50; frame++) {
-        CHECK_EQ_INT(M_Poll(0), PAUSE_FRAME);
+        CHECK_EQ_INT(M_Poll(0), M_OPEN);
     }
-    CHECK_EQ_INT(Pause_Update(0).result, PAUSE_INPUT);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), M_OPEN);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 38), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 39), 0xcf57);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 40), 0xa5);
-    CHECK_EQ_INT(Pause_Update(GAME_KEY_CANCEL).result, PAUSE_FRAME);
-    CHECK_EQ_INT(M_Poll(0), PAUSE_RESUME);
+    CHECK_EQ_INT(M_Poll(0), M_RESUMED);
+    CHECK_EQ_INT(Fake_GetReturn("GameManager_Resume.keys", -1), 0);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Video->palette[15].red, 255);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 0x4f57);
@@ -103,28 +163,26 @@ TEST(selection_persists_between_pauses_and_yes_precedes_cancel)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Pause_Begin(&fixture.assets, 0);
-    CHECK_EQ_INT(M_Poll(0), PAUSE_FRAME);
-    CHECK_EQ_INT(M_Poll(GAME_KEY_DOWN), PAUSE_FRAME);
+    CHECK_EQ_INT(M_Open(0), M_OPEN);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_DOWN), M_OPEN);
     CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 23), 0x61);
     CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 23), 0xe9);
-    CHECK_EQ_INT(M_Poll(0), PAUSE_FRAME);
-    CHECK_EQ_INT(M_Poll(GAME_KEY_OK), PAUSE_FRAME);
+    CHECK_EQ_INT(M_Poll(0), M_OPEN);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_OK), M_OPEN);
     CHECK_EQ_INT(TestTram_Code(14 * 80 + 17), '?');
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 17), 'N');
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 17), 'Y');
     CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 17), 0x61);
-    CHECK_EQ_INT(M_Poll(0), PAUSE_FRAME);
-    CHECK_EQ_INT(
-        M_Poll(GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_OK | GAME_KEY_CANCEL),
-        PAUSE_QUIT);
+    CHECK_EQ_INT(M_Poll(0), M_OPEN);
+    const uint16_t keys =
+        GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_OK | GAME_KEY_CANCEL;
+    CHECK_EQ_INT(M_Poll(keys), M_QUIT);
+    CHECK_EQ_INT(Fake_GetReturn("GameManager_Resume.keys", -1), keys);
     CHECK_EQ_INT(g_Palette->tone, 70);
-    CHECK_EQ_INT(Pause_Update(0).result, PAUSE_QUIT);
     TestTram_Fill(0xa5, 0xa5);
-    Pause_Begin(&fixture.assets, 0);
+    CHECK_EQ_INT(M_Open(0), M_OPEN);
     CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 23), 0xe9);
-    CHECK_EQ_INT(M_Poll(0), PAUSE_FRAME);
-    CHECK_EQ_INT(M_Poll(GAME_KEY_OK), PAUSE_FRAME);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_OK), M_OPEN);
     CHECK_EQ_INT(TestTram_Code(14 * 80 + 17), '?');
     Arena_Free(&fixture.arena);
 }
@@ -133,12 +191,11 @@ TEST(resume_waits_for_release_and_clears_the_prompt)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Pause_Begin(&fixture.assets, 0);
-    CHECK_EQ_INT(M_Poll(0), PAUSE_FRAME);
-    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), PAUSE_FRAME);
+    CHECK_EQ_INT(M_Open(0), M_OPEN);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), M_OPEN);
     CHECK_EQ_INT(g_Palette->tone, 70);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 'R');
-    CHECK_EQ_INT(M_Poll(0), PAUSE_RESUME);
+    CHECK_EQ_INT(M_Poll(0), M_RESUMED);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 23), 0x4f57);
@@ -146,33 +203,17 @@ TEST(resume_waits_for_release_and_clears_the_prompt)
     Arena_Free(&fixture.arena);
 }
 
-TEST(pause_returns_retained_keys_until_the_input_sample_and_after_completion)
+TEST(held_keys_must_be_released_before_the_menu_reads_them)
 {
-    Pause_Init();
-    Pause_Begin(nullptr, GAME_KEY_CANCEL);
-    PAUSE_EVENTS events = Pause_Update(GAME_KEY_UP);
-    CHECK_EQ_INT(events.result, PAUSE_INPUT);
-    CHECK_EQ_INT(events.keys, GAME_KEY_CANCEL);
-    events = Pause_Update(GAME_KEY_LEFT);
-    CHECK_EQ_INT(events.result, PAUSE_FRAME);
-    CHECK_EQ_INT(events.keys, GAME_KEY_LEFT);
-    events = Pause_Update(0);
-    CHECK_EQ_INT(events.result, PAUSE_INPUT);
-    CHECK_EQ_INT(events.keys, GAME_KEY_LEFT);
-    events = Pause_Update(0);
-    CHECK_EQ_INT(events.result, PAUSE_FRAME);
-    CHECK_EQ_INT(events.keys, 0);
-    CHECK_EQ_INT(Pause_Update(0).result, PAUSE_INPUT);
-    events = Pause_Update(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(events.result, PAUSE_FRAME);
-    CHECK_EQ_INT(events.keys, GAME_KEY_CANCEL);
-    CHECK_EQ_INT(Pause_Update(0).result, PAUSE_INPUT);
-    events = Pause_Update(0);
-    CHECK_EQ_INT(events.result, PAUSE_RESUME);
-    CHECK_EQ_INT(events.keys, 0);
-    events = Pause_Update(GAME_KEY_UP);
-    CHECK_EQ_INT(events.result, PAUSE_RESUME);
-    CHECK_EQ_INT(events.keys, 0);
+    FIXTURE fixture;
+    M_Init(&fixture);
+    fake_Stage.world.keys = GAME_KEY_CANCEL;
+    CHECK_EQ_INT(M_Open(GAME_KEY_CANCEL), M_OPEN);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), M_OPEN);
+    CHECK_EQ_INT(M_Poll(0), M_OPEN);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), M_OPEN);
+    CHECK_EQ_INT(M_Poll(0), M_RESUMED);
+    Arena_Free(&fixture.arena);
 }
 
 TEST(pause_labels_decode_the_built_in_text_and_free_cleanly)

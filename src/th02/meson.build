@@ -36,7 +36,6 @@ th02_lib = static_library(
   'screens/options.c',
   'screens/main_menu.c',
   'screens/music_room.c',
-  'screens/pause.c',
   'screens/scores.c',
   'screens/shot_select.c',
   'display/palette.c',

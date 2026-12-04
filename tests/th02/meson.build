@@ -39,7 +39,7 @@ th02_tests = [
   {'name': 'game_over', 'deps': ['pc98_dep'], 'main': true, 'fakes': ['game_manager', 'scene']},
   {'name': 'options', 'fakes': ['audio']},
   {'name': 'scores', 'libs': ['core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'scores'}},
-  {'name': 'pause'},
+  {'name': 'pause', 'main': true, 'fakes': ['game_manager', 'scene', 'stage']},
   {'name': 'main_menu', 'libs': ['core_io_lib']},
   {'name': 'music_room', 'libs': ['core_io_lib'], 'deps': ['pc98_dep'], 'fakes': ['audio']},
   {'name': 'shot_select', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
