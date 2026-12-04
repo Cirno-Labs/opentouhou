@@ -5,7 +5,6 @@
 #include "th01/game_manager.h"
 #include "th01/program.h"
 #include "th01/stage.h"
-#include "th01/vsync_irq.h"
 
 static bool m_Total;
 
@@ -32,9 +31,6 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     const GAMEPLAY_ASSETS *const a = &g_Assets->gameplay;
-    if (g_Tick->reference_edge) {
-        VSyncIrq_Edge();
-    }
     const bool done = m_Total
         ? Bonus_ResumeTotal(&a->total, g_Tick->raw, g_Tick->host_tick)
         : Bonus_Resume(a->bonus, &a->bonus_font, g_Tick->raw);

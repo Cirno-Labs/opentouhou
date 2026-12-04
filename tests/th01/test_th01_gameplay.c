@@ -54,7 +54,7 @@ static RESULT M_BeginNothing(const SCENE from)
 
 static void M_UpdateGameplay(void)
 {
-    GameManager_Update(g_Tick->raw, g_Tick->reference_edge, g_Tick->host_tick);
+    GameManager_Update(g_Tick->raw, g_Tick->host_tick);
 }
 
 // Score registration finishes in its first tick.
@@ -103,6 +103,9 @@ static void M_Tick(
     m_ProgramTick.raw = raw;
     m_ProgramTick.reference_edge = reference_edge;
     m_ProgramTick.host_tick = host_tick;
+    if (reference_edge) {
+        VSyncIrq_Edge();
+    }
     Scene_Update();
 }
 
@@ -582,14 +585,16 @@ TEST(real_gameover_score_registration_precedes_continue)
         for (int32_t i = 0; i < 16; i++) {
             Music_Update();
             tick++;
-            CHECK(!Score_Tick(&(INPUT_SAMPLE) {}, true));
+            VSyncIrq_Edge();
+            CHECK(!Score_Tick(&(INPUT_SAMPLE) {}));
         }
         CHECK_EQ_INT(g_VSync->edge, edge + 16);
         CHECK_EQ_INT(g_VSync->count1, count + 16);
         CHECK(g_GameManager.step == nullptr);
         CHECK_EQ_INT(g_Session.continues_total, 0);
         tick++;
-        CHECK(Score_Tick(&(INPUT_SAMPLE) { .ok = true }, true));
+        VSyncIrq_Edge();
+        CHECK(Score_Tick(&(INPUT_SAMPLE) { .ok = true }));
         CHECK(m_Saves.pending[1]);
         CHECK_EQ_INT(m_Saves.tables[1].entries[0].score, 2345);
         CHECK_EQ_INT(m_Saves.tables[1].entries[0].stage, 8);

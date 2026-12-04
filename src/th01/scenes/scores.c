@@ -54,13 +54,13 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     if (m_Switching) {
-        if (Ending_SwitchTick(g_Tick->reference_edge)) {
+        if (Ending_SwitchTick()) {
             Ending_Clear();
             Scene_Request(SCENE_TITLE);
         }
         return;
     }
-    if (!Score_Tick(g_Tick->raw, g_Tick->reference_edge)) {
+    if (!Score_Tick(g_Tick->raw)) {
         return;
     }
     Score_SyncSession();

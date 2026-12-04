@@ -16,16 +16,17 @@ typedef struct {
     uint64_t edge;
 } VSYNC_WAIT;
 
-// Zeroes both counters and the edge serial.
+// Zeroes both counters and the edge serial, and unmasks.
 void VSyncIrq_Reset(void);
 
 void VSyncIrq_Edge(void);
 
-// Advances only the edge serial, for a VSync while the program has masked
-// IRQ 2 (vsync_exit): the counters stop, and polls of the GDC still see it.
-void VSyncIrq_PollEdge(void);
+// While masked, an edge advances only the serial and the counters stop, as
+// the original masks IRQ 2 during the switch fade.
+void VSyncIrq_Mask(bool masked);
 
-// Starts a new program's counters at one, keeping the edge serial.
+// Starts a new program's counters at one and unmasks, keeping the edge
+// serial.
 // Delivers the interrupt the old program left latched, as the 8259 does.
 void VSyncIrq_SwitchProgram(void);
 

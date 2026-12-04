@@ -552,11 +552,8 @@ static void M_Start(void)
     M_Results();
 }
 
-static bool M_Tick(const INPUT_SAMPLE *const raw, const bool reference_edge)
+static bool M_Tick(const INPUT_SAMPLE *const raw)
 {
-    if (reference_edge) {
-        VSyncIrq_Edge();
-    }
     while (m_Ending.next < m_Ending.count) {
         const ENDING_OPERATION *const op = &m_Ending.operations[m_Ending.next];
         switch (op->kind) {
@@ -662,13 +659,11 @@ void Ending_BeginSwitch(void)
     Palette_BeginFade(
         &m_Ending.switch_fade, &m_Ending.palette, PALETTE_FADE_BLACK_OUT);
     VSyncIrq_BeginWait(&m_Ending.switch_wait);
+    VSyncIrq_Mask(true);
 }
 
-bool Ending_SwitchTick(const bool reference_edge)
+bool Ending_SwitchTick(void)
 {
-    if (reference_edge) {
-        VSyncIrq_PollEdge();
-    }
     if (!VSyncIrq_WaitReady(&m_Ending.switch_wait)) {
         return false;
     }
@@ -735,13 +730,13 @@ static RESULT M_Init(void)
 static RESULT M_Begin(const SCENE from)
 {
     M_Start();
-    M_Tick(g_Tick->raw, false);
+    M_Tick(g_Tick->raw);
     return OK;
 }
 
 static void M_Update(void)
 {
-    if (M_Tick(g_Tick->raw, g_Tick->reference_edge)) {
+    if (M_Tick(g_Tick->raw)) {
         Scene_Request(SCENE_SCORE_ENTRY);
     }
 }

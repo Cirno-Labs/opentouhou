@@ -18,8 +18,6 @@ typedef struct {
     // The sequence that runs; nullptr while a pushed scene holds gameplay
     // or once it switched away.
     GAME_MANAGER_STEP *step;
-    // Held as the last tick ended, so the scene popped since took the edge.
-    bool covered;
     VSYNC_WAIT wait;
     bool wait_for_shot;
     bool boss_stage;
@@ -75,9 +73,6 @@ bool GameplayExit_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
 
 // Records the ending and the high score and enters the wait before it.
 void GameplayEnd_BeginVictory(void);
-
-// Returns whether the palette blacks out for a program switch.
-bool GameplayEnd_Switching(void);
 
 // Runs one step of the end of the run or of the switch out, and returns
 // whether the tick goes on.

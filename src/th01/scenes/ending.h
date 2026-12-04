@@ -46,6 +46,6 @@ void Ending_BeginSwitch(void);
 
 // Advances the switch by one host tick. Returns true after the last step,
 // when the switch to OP follows at once.
-bool Ending_SwitchTick(bool reference_edge);
+bool Ending_SwitchTick(void);
 
 void Ending_Close(void);

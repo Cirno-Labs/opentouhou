@@ -158,6 +158,9 @@ static bool M_Tick(const void *const input)
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }
     Music_Update();
+    if (m_Tick.reference_edge) {
+        VSyncIrq_Edge();
+    }
     const bool running = Scene_Update();
     if (running) {
         Present_Frame(Scene_Get() == SCENE_GAMEPLAY);

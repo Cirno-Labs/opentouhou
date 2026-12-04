@@ -237,13 +237,11 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Enters Continue in the tick score registration pops, which took the edge.
+// Enters Continue in the tick score registration pops.
 static void M_Update(void)
 {
     if (m_GameOver.phase == M_SCORING) {
         M_BeginContinue();
-    } else if (g_Tick->reference_edge) {
-        VSyncIrq_Edge();
     }
     while (M_Step()) {}
 }
