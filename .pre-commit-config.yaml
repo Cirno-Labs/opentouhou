@@ -19,6 +19,13 @@ repos:
     additional_dependencies: [clang-format==22.1.8]
     files: (\.(c|h|md|txt)|(^|/)meson\.build)$
 
+  # Vendored code keeps its own licence files.
+  - id: check-paths
+    name: No stray files are committed
+    entry: tools/lint/check_paths
+    language: python
+    exclude: ^src/pc98/opna/vendor/
+
   - id: commit-msg
     name: Commit message has a module prefix, follows 50/72, no trailers
     entry: tools/lint/check_commit_msg
