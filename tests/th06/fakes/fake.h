@@ -5,6 +5,7 @@
 // its answers from here; a test clears the structs of the fakes it links
 // before use.
 
+#include "th06/bomb.h"
 #include "th06/bullet.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
@@ -37,12 +38,21 @@ typedef struct {
 } FAKE_ANM;
 
 typedef struct {
+    // Shown as g_Bomb. Bomb_Start sets running and Bomb_Reset clears it.
+    BOMB state;
+    int32_t reset_count;
+    int32_t start_count;
     int32_t update_count;
-    // g_Player's first bomb hit and clear area at the last Bomb_Update.
-    PLAYER_BOMB_HIT seen_hit;
-    PLAYER_CLEAR_AREA seen_area;
+    int32_t clear_count;
+    // The clear_count at the last Bomb_Start or Bomb_Update.
+    int32_t clear_count_at_update;
     // Bomb_Update makes the player invulnerable.
     bool invulnerable;
+    // What Bomb_DamageEnemy returns, and the last box it was given.
+    int32_t damage;
+    int32_t hits;
+    VEC3 damage_min;
+    VEC3 damage_max;
 } FAKE_BOMB;
 
 typedef struct {
@@ -177,6 +187,8 @@ typedef struct {
     int32_t damage;
     bool hit_by_bomb;
     int32_t damage_count;
+    // What Player_IsBombing returns.
+    bool bombing;
 } FAKE_PLAYER;
 
 typedef struct {

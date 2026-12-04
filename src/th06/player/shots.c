@@ -1,6 +1,7 @@
 #include "th06/player/shots.h"
 
 #include "th06/anm.h"
+#include "th06/bomb.h"
 #include "th06/effect.h"
 #include "th06/player/player.h"
 #include "th06/player/shot_type.h"
@@ -215,7 +216,7 @@ void Player_UpdateFiring(void)
     if (timer->current < 0) {
         return;
     }
-    const bool master_spark = g_Player.bomb.running
+    const bool master_spark = g_Bomb->running
         && g_Session->run.character == CHARACTER_MARISA
         && g_Session->run.shot_type == SHOT_TYPE_B;
     if (Timer_HasTicked(timer) && !master_spark) {
@@ -302,7 +303,6 @@ int32_t Player_CalcDamage(
     VEC3 enemy_min;
     VEC3 enemy_max;
     M_Box(pos, size, &enemy_min, &enemy_max);
-    *hit_by_bomb = false;
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
         PLAYER_BULLET *const bullet = &g_Player.shots.bullets[i];
         if (bullet->state == PLAYER_BULLET_FREE
@@ -316,7 +316,7 @@ int32_t Player_CalcDamage(
         if (!M_Overlap(min, max, enemy_min, enemy_max)) {
             continue;
         }
-        if (!g_Player.bomb.running) {
+        if (!g_Bomb->running) {
             damage += bullet->damage;
         } else {
             damage += bullet->damage / 3 != 0 ? bullet->damage / 3 : 1;
@@ -343,26 +343,14 @@ int32_t Player_CalcDamage(
             }
         }
     }
-    for (int32_t i = 0; i < PLAYER_BOMB_HIT_COUNT; i++) {
-        PLAYER_BOMB_HIT *const hit = &g_Player.bomb.hits[i];
-        if (hit->size.x <= 0.0f) {
-            continue;
-        }
-        VEC3 min;
-        VEC3 max;
-        M_Box(hit->pos, hit->size, &min, &max);
-        if (!M_Overlap(min, max, enemy_min, enemy_max)) {
-            continue;
-        }
-        damage += hit->damage;
-        hit->damage_dealt += hit->damage;
+    int32_t hits;
+    damage += Bomb_DamageEnemy(enemy_min, enemy_max, &hits);
+    for (int32_t i = 0; i < hits; i++) {
         g_Player.shots.hit_counter++;
         if (g_Player.shots.hit_counter % 4 == 0) {
             Effect_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
         }
-        if (g_Player.bomb.running) {
-            *hit_by_bomb = true;
-        }
     }
+    *hit_by_bomb = hits > 0 && g_Bomb->running;
     return damage;
 }

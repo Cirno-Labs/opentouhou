@@ -70,14 +70,25 @@ int32_t Player_CalcDamage(
     return fake_Player.damage;
 }
 
-void Player_EndBomb(void)
+bool Player_IsBombing(void)
 {
-    g_Player.bomb.running = false;
+    return fake_Player.bombing;
 }
 
 void Player_BecomeInvulnerable(void)
 {
     g_Player.state.value = PLAYER_INVULNERABLE;
+}
+
+void Player_SetInvulnerableFrames(const int32_t frames)
+{
+    Timer_Set(&g_Player.state.timer, frames);
+}
+
+void Player_SetSpeedScale(const float scale)
+{
+    g_Player.move.speed_scale_y = scale;
+    g_Player.move.speed_scale_x = scale;
 }
 
 void Player_SetHomingTarget(const VEC3 pos)

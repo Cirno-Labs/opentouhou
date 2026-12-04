@@ -358,7 +358,7 @@ static void M_SparksAndBombShield(ENEMY *const enemy, const int32_t *const arg)
         return;
     }
     M_SparkCircle(enemy, arg);
-    if (g_Player.bomb.running) {
+    if (Player_IsBombing()) {
         if (enemy->turns.left >= 0) {
             Anm_StartScript(&enemy->vm, 0x1a5);
             enemy->turns.left = -1;

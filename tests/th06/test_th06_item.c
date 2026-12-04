@@ -569,7 +569,7 @@ TEST(a_star_item_scores_100_in_a_bomb)
     SESSION session = *g_Session;
     session.player.graze = 100;
     Session_Restore(&session);
-    g_Player.bomb.running = true;
+    fake_Player.bombing = true;
     M_Collect(ITEM_STAR, 300.0f);
     CHECK_EQ_INT(g_Session->score.value, 100);
     M_Teardown();
