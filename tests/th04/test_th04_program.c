@@ -212,6 +212,7 @@ TEST(attract_demo_enters_main_with_its_recorded_stage)
         CHECK_EQ_INT(session.program, PROGRAM_MAIN);
         CHECK_EQ_INT(session.demo, 1);
         CHECK_EQ_INT(session.demo_stage, STAGE_FOUR);
+        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
         CHECK(!FakeFonts_IsLoaded());
@@ -263,30 +264,38 @@ TEST(selection_cancellation_returns_to_the_suspended_menu)
         CHECK(!FakeSelection_IsActive());
         CHECK(FakeOpening_GetSteps() > steps);
         CHECK_EQ_INT(FakeOpening_GetStep(steps).actions, GAME_KEY_OK);
+        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
         g_GameDesc.shutdown();
         NullShell_CloseFiles();
     }
 }
 
-TEST(selection_choice_enters_main_and_releases_opening)
+TEST(selection_choice_fades_music_before_entering_main)
 {
-    M_Reset();
-    CHECK(Result_Ignore(g_GameDesc.init()));
-    FakeOpening_SetAction(OPENING_GAME);
-    const INPUT_SAMPLE input = {};
-    CHECK(g_GameDesc.tick(&input));
-    FakeSelection_Complete(false);
-    CHECK(g_GameDesc.tick(&input));
-    CHECK(FakeGameplay_IsActive());
-    CHECK(!FakeOpening_IsActive());
-    CHECK(FakeGameplay_GetClock().active);
-    const SESSION session = FakeGameplay_GetSession();
-    CHECK_EQ_INT(session.program, PROGRAM_MAIN);
-    CHECK_EQ_INT(session.character, CHARACTER_MARISA);
-    CHECK_EQ_INT(session.shot, SHOT_B);
-    g_GameDesc.shutdown();
-    CHECK(!FakeSelection_IsActive());
-    NullShell_CloseFiles();
+    for (OPENING_ACTION action = OPENING_GAME; action <= OPENING_EXTRA;
+         action++) {
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        FakeOpening_SetAction(action);
+        const INPUT_SAMPLE input = {};
+        CHECK(g_GameDesc.tick(&input));
+        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
+        FakeSelection_Complete(false);
+        CHECK(g_GameDesc.tick(&input));
+        CHECK(FakeGameplay_IsActive());
+        CHECK(!FakeOpening_IsActive());
+        CHECK(FakeGameplay_GetClock().active);
+        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 10);
+        const SESSION session = FakeGameplay_GetSession();
+        CHECK_EQ_INT(session.program, PROGRAM_MAIN);
+        CHECK_EQ_INT(session.character, CHARACTER_MARISA);
+        CHECK_EQ_INT(session.shot, SHOT_B);
+        CHECK_EQ_INT(
+            session.stage, action == OPENING_EXTRA ? STAGE_EXTRA : STAGE_ONE);
+        g_GameDesc.shutdown();
+        CHECK(!FakeSelection_IsActive());
+        NullShell_CloseFiles();
+    }
 }
 
 TEST(selection_load_failure_releases_preloaded_opening_assets)

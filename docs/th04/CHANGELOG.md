@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Added the initial TH04 host with original data checks.
-- Added TH04 startup, title, options and character selection menus.
+- Added TH04 startup, title, options and character selection menus with
+  their music transitions.
 - Added TH04 score browsing and the music room.
 - Added the first three TH04 stages, dialogue and pause.
 - Added TH04 Game Over, Continue and score-name entry.

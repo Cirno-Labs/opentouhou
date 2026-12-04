@@ -280,6 +280,9 @@ static RESULT M_StartGameplay(const bool demo)
     const SHOT_TYPE shot = m_Program.session.shot;
     MusicRoom_EndProcess();
     m_Program.music_process_started = false;
+    if (!demo) {
+        Audio_FadeSong(10);
+    }
     Opening_End();
     m_Program.opening_started = false;
     Wait_End(&m_Program.clock);
