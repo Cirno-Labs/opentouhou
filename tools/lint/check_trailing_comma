@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Fail when a multi-line brace initializer lacks a trailing comma.
+
+Takes the paths of C files. An initializer whose braces sit on different
+lines ends its last element with a comma, so that clang-format keeps one
+element per line and a new element changes one line. A brace opens an
+initializer after `=`, after a cast `(TYPE)` that does not follow a name
+(a compound literal), or as an element of another initializer.
+Preprocessor lines are not code here: a macro's body is left alone, and
+an initializer with a directive inside, such as the #undef after an
+X-macro expansion, ends as its macros make it. A row of plain values
+that closes on the line of its last value, as clang-format packs a
+table's rows, needs no comma; neither does a table between
+`// clang-format off` and `// clang-format on`.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+# Comments and literals, which hold no braces.
+TEXT_RE = re.compile(
+    r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S
+)
+# A region that clang-format leaves alone, such as a table of compact rows.
+UNFORMATTED_RE = re.compile(
+    r"^[ \t]*// clang-format off$.*?(?:^[ \t]*// clang-format on$|\Z)", re.M | re.S
+)
+# A designator, which makes an initializer one field per line.
+DESIGNATOR_RE = re.compile(r"[{,]\s*\.\w")
+# A preprocessor line with its continuations.
+DIRECTIVE_RE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", re.M)
+MESSAGE = (
+    "end the last element of a multi-line initializer with a comma,"
+    " then run clang-format; keep a table of compact rows between"
+    " // clang-format off and // clang-format on instead"
+)
+TOKEN_RE = re.compile(r"\w+|\S")
+# What precedes the `(` of a cast that opens a compound literal.
+CAST_FOLLOWS = {"=", "return", "(", ",", "{", ":", "?"}
+
+
+def blank(match: re.Match[str]) -> str:
+    """Return a comment as spaces and a literal as its quotes around spaces,
+    keeping offsets and lines."""
+    text = match.group(0)
+    if text[0] in "\"'":
+        return text[0] + " " * (len(text) - 2) + text[-1]
+    return re.sub(r"[^\n]", " ", text)
+
+
+def opens_cast(tokens: list[tuple[str, int]], close: int) -> bool:
+    """Return whether the `)` at close ends a cast rather than a call or a
+    condition, from what precedes its `(`."""
+    depth = 0
+    for index in range(close, -1, -1):
+        token = tokens[index][0]
+        depth += token == ")"
+        depth -= token == "("
+        if depth == 0:
+            return index > 0 and tokens[index - 1][0] in CAST_FOLLOWS
+    return False
+
+
+def strip(text: str) -> tuple[str, list[int]]:
+    """Return text with its comments, literals and preprocessor lines
+    blanked, offsets kept, and the offsets of the preprocessor lines."""
+    code = TEXT_RE.sub(blank, text)
+    directives = [match.start() for match in DIRECTIVE_RE.finditer(code)]
+    code = DIRECTIVE_RE.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), code)
+    return code, directives
+
+
+def packed(code: str, start: int, end: int) -> bool:
+    """Return whether the initializer from start to end is a row of plain
+    values that clang-format packed, closing on the line of its last value."""
+    tail = code[code.rfind("\n", start, end) + 1 : end]
+    return bool(tail.replace("}", "").strip()) and not DESIGNATOR_RE.search(
+        code[start:end]
+    )
+
+
+def errors(text: str) -> list[int]:
+    """Return the offset of each `}` that closes a multi-line initializer
+    without a trailing comma."""
+    code, directives = strip(text)
+    unformatted = [match.span() for match in UNFORMATTED_RE.finditer(text)]
+    tokens = [(match.group(0), match.start()) for match in TOKEN_RE.finditer(code)]
+    # Whether each open brace is an initializer, and its offset.
+    braces: list[tuple[bool, int]] = []
+    found = []
+    for index, (token, offset) in enumerate(tokens):
+        previous = tokens[index - 1][0] if index else ""
+        if token == "{":
+            if previous in ("{", ","):
+                initializer = bool(braces) and braces[-1][0]
+            elif previous == ")":
+                initializer = opens_cast(tokens, index - 1)
+            else:
+                initializer = previous == "="
+            braces.append((initializer, offset))
+        elif token == "}" and braces:
+            initializer, start = braces.pop()
+            if (
+                initializer
+                and "\n" in code[start:offset]
+                and previous not in ("{", ",")
+                and not any(start < at < offset for at in directives)
+                and not packed(code, start, offset)
+                and not any(begin < offset < end for begin, end in unformatted)
+            ):
+                found.append(offset)
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    failed = False
+    for name in sys.argv[1:] if argv is None else argv:
+        text = Path(name).read_text(encoding="utf-8")
+        for offset in errors(text):
+            line = text.count("\n", 0, offset) + 1
+            print(f"{name}:{line}: {MESSAGE}")
+            failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
