@@ -52,3 +52,14 @@ test(
   ],
   suite: 'unit',
 )
+test(
+  'pc98/scene',
+  executable(
+    'test_pc98_scene',
+    'test_scene.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, pc98_scene_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+)

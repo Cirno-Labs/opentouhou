@@ -46,7 +46,8 @@ src/core/      every game: platform, rendering, audio, input, text,
 src/shell/     the frame that turns core into a program: folders, log
                file, fatal errors, and the main loop of the games
 src/stg/       what the shooting games share beyond core
-src/pc98/      PC-98 audio chips, music formats and driver playback
+src/pc98/      PC-98 audio chips, music formats, driver playback and
+               the scene stack
 src/thXX/      one directory per game
 src/othpatch/  the patch downloader and updater, a program on core and shell
 ```
@@ -150,6 +151,10 @@ that differ between games.
   a switch keeps or discards the replay being recorded. A request with
   no transition is ignored, as the originals ignore it.
 
+`pc98/scene` runs the PC-98 games the same way, with no draw, no
+priorities and no replay kinds: a scene draws as it updates, and a
+request switches the bottom once the tick's updates return.
+
 ## Simulation state and determinism
 
 These rules apply to every line of code `tick` reaches. How a game
@@ -210,6 +215,7 @@ shell/game    main loop, window, frame pacing, the GAME_DESC driver
 pc98/opna     YM2608 register, timer and sample synthesis
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
 pc98/pmd      PMD 4.8 songs, EFC effects and OPN driver playback
+pc98/scene    the scene stack of the PC-98 games
 pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
 pc98/zun      master.lib and ZUN code the games share: 16-bit math,
               random numbers, Pi images, BFNT sprites, PF archives,
