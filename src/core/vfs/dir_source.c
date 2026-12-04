@@ -223,8 +223,9 @@ static RESULT M_Open(
     const DIR_SOURCE *const dir = (const DIR_SOURCE *)source;
     const char *const disk = M_FindFile(dir, path);
     FAIL_IF(disk == nullptr, "%s: not found in %s", path, dir->name);
-    return mode == VFS_STREAM ? Reader_OpenFile(out, disk)
-                              : M_ReadWhole(disk, dir->allocator, out);
+    return mode == VFS_STREAM //
+        ? Reader_OpenFile(out, disk)
+        : M_ReadWhole(disk, dir->allocator, out);
 }
 
 static void M_List(
@@ -303,8 +304,9 @@ static RESULT M_Remove(VFS_SOURCE *const source, const char *const name)
         FILE_TYPE type;
         result = File_GetType(disk, &type);
         if (IS_OK(result)) {
-            result = type == FILE_TYPE_DIR ? FAIL("cannot remove a directory")
-                                           : File_Remove(disk);
+            result = type == FILE_TYPE_DIR //
+                ? FAIL("cannot remove a directory")
+                : File_Remove(disk);
         }
     }
     M_FreeText(allocator, disk);

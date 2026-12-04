@@ -476,9 +476,11 @@ TEST(streaming_rejects_wrong_sizes_and_releases_checkpoints)
         ZIP_BUILDER_ARCHIVE built = ZipBuilder_Build(&entry, 1);
         const size_t directory = built.size - 22 - 46 - strlen(entry.name);
         uint8_t *cursor = built.data + directory + (damage == 2 ? 20 : 24);
-        const uint32_t size = damage == 0 ? (uint32_t)entry.size - 1
-            : damage == 1 ? (uint32_t)entry.size + 1
-                          : (uint32_t)(directory - 30 - strlen(entry.name) - 1);
+        const uint32_t size = damage == 0 //
+            ? (uint32_t)entry.size - 1
+            : damage == 1 //
+                ? (uint32_t)entry.size + 1
+                : (uint32_t)(directory - 30 - strlen(entry.name) - 1);
         ZipBuilder_Put32(&cursor, size);
         TEST_ALLOCATOR allocator;
         TestAllocator_Init(&allocator);

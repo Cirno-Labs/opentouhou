@@ -281,8 +281,10 @@ static CONSOLE_FILE *M_FindFile(
 {
     for (int32_t i = 0; i < CONSOLE_FILE_LINES; i++) {
         const char *const held = patch->files[i].file;
-        if (file == nullptr ? held == nullptr
-                            : held != nullptr && strcmp(held, file) == 0) {
+        const bool same = file == nullptr
+            ? held == nullptr
+            : held != nullptr && strcmp(held, file) == 0;
+        if (same) {
             return &patch->files[i];
         }
     }

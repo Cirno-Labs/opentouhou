@@ -329,8 +329,9 @@ static bool M_ReadColumn(STATE_READER *const reader, const size_t column)
 static bool M_ReadChunk(STATE_READER *const reader)
 {
     const M_LAYOUT *const layout = &reader->layout;
-    reader->count = reader->left < STATE_CHUNK_ROWS ? (size_t)reader->left
-                                                    : STATE_CHUNK_ROWS;
+    reader->count = reader->left < STATE_CHUNK_ROWS //
+        ? (size_t)reader->left
+        : STATE_CHUNK_ROWS;
     reader->next = 0;
     memset(reader->rows, 0, reader->count * layout->width * sizeof(uint32_t));
     for (size_t i = 0; i < layout->stored_count; i++) {

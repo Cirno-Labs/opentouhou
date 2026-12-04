@@ -727,8 +727,9 @@ M_SetFilePointer(HANDLE handle, LONG distance, PLONG high, DWORD method)
 
 static DWORD WINAPI M_GetFileType(HANDLE handle)
 {
-    return M_FindMemory(handle) != nullptr ? FILE_TYPE_DISK
-                                           : m_RealGetFileType(handle);
+    return M_FindMemory(handle) != nullptr //
+        ? FILE_TYPE_DISK
+        : m_RealGetFileType(handle);
 }
 
 static BOOL WINAPI M_GetFileTime(

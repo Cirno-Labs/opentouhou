@@ -18,8 +18,9 @@ static char *M_Format(const INI *const ini, const char *const fmt, ...)
 static char *M_FormatKey(
     const INI *const ini, const char *const key, const char *const value)
 {
-    return value[0] == '\0' ? M_Format(ini, "%s =", key)
-                            : M_Format(ini, "%s = %s", key, value);
+    return value[0] == '\0' //
+        ? M_Format(ini, "%s =", key)
+        : M_Format(ini, "%s = %s", key, value);
 }
 
 static LINE M_MakeKeyLine(

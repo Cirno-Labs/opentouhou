@@ -434,8 +434,9 @@ RESULT Text_MeasureMarkup(
     M_LAYOUT layout;
     RESULT result = M_Layout(font, text, style, &layout);
     if (IS_OK(result)) {
-        result = layout.plain ? Text_Measure(font, text, style, width, height)
-                              : M_LayoutSize(&layout, style, width, height);
+        result = layout.plain //
+            ? Text_Measure(font, text, style, width, height)
+            : M_LayoutSize(&layout, style, width, height);
     }
     Array_Free(&layout.pieces);
     return result;

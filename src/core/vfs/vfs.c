@@ -54,10 +54,13 @@ static const VFS_MOUNT *M_Find(
     for (int32_t i = 0; i < vfs->mounts.count; i++) {
         const VFS_MOUNT *const mount = &vfs->mounts.items[i];
         const char *const below = VfsNormalize_Below(path, mount->mount_at);
-        if (below == nullptr
-            || (writing
-                    ? mount->source->funcs->write == nullptr
-                    : !mount->source->funcs->contains(mount->source, below))) {
+        if (below == nullptr) {
+            continue;
+        }
+        const bool missing = writing
+            ? mount->source->funcs->write == nullptr
+            : !mount->source->funcs->contains(mount->source, below);
+        if (missing) {
             continue;
         }
         if (best == nullptr || mount->priority >= best->priority) {

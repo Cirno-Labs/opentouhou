@@ -85,10 +85,11 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitiveUP(
     UINT vertices, UINT count, const void *indices, D3DFORMAT format,
     const void *data, UINT stride)
 {
-    return m_Direct3d.draw ? m_Direct3d.real_draw_indexed_primitive_up(
-                                 device, type, min_index, vertices, count,
-                                 indices, format, data, stride)
-                           : D3D_OK;
+    return m_Direct3d.draw //
+        ? m_Direct3d.real_draw_indexed_primitive_up(
+              device, type, min_index, vertices, count, indices, format, data,
+              stride)
+        : D3D_OK;
 }
 
 static bool M_Unprotect(void *const vtbl, const SIZE_T size, DWORD *const old)
