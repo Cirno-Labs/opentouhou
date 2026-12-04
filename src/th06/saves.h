@@ -306,9 +306,13 @@ void Saves_PutScoreFile(uint8_t *data, size_t size);
 // Returns numbered replay slot slot, from 0.
 const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
-// Replaces replay slot slot, from 0, with the size bytes of data, and
-// takes data, a block from g_HeapAllocator.
-void Saves_PutReplay(int32_t slot, uint8_t *data, size_t size);
+// Replaces the replay at path, the path of a numbered slot, with the size
+// bytes of data, and takes data, a block from g_HeapAllocator.
+void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
+
+// Returns the path of numbered replay slot slot, from 0. Mem_Free
+// releases it.
+char *Saves_GetSlotPath(int32_t slot);
 
 // Returns the date and the frame counts.
 const SAVES_CLOCK *Saves_GetClock(void);

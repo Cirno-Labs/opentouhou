@@ -180,7 +180,7 @@ TEST(put_replay_creates_the_replay_directory)
     size_t size;
     uint8_t *const data = M_ReplayBytes(&size);
     uint8_t *const copy = Mem_Dup(data, size);
-    Saves_PutReplay(14, data, size);
+    Saves_PutReplayFile("replay/th6_15.rpy", data, size);
     CHECK(Saves_GetSlot(14)->valid);
     CHECK_EQ_INT(Saves_GetSlot(14)->summary.score, 7654321);
     CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
@@ -215,7 +215,7 @@ TEST(a_failed_write_is_dropped)
     Saves_Load();
     size_t size;
     uint8_t *const replay = M_ReplayBytes(&size);
-    Saves_PutReplay(0, replay, size);
+    Saves_PutReplayFile("replay/th6_01.rpy", replay, size);
     const RESULT result = Saves_Write();
     CHECK(!IS_OK(result));
     Result_Ignore(result);
@@ -419,7 +419,7 @@ TEST(list_follows_a_saved_slot)
     CHECK_EQ_INT(Saves_ListReplays(list), 0);
     size_t size;
     uint8_t *const replay = M_ReplayBytes(&size);
-    Saves_PutReplay(4, replay, size);
+    Saves_PutReplayFile("replay/th6_05.rpy", replay, size);
     CHECK_EQ_INT(Saves_ListReplays(list), 1);
     CHECK_EQ_STR(list[0].label, "No.05");
     CHECK_EQ_STR(list[0].path, "replay/th6_05.rpy");
@@ -473,7 +473,7 @@ TEST(a_saved_slot_is_kept_for_playback)
     size_t size;
     uint8_t *const data = M_ReplayBytes(&size);
     uint8_t *const copy = Mem_Dup(data, size);
-    Saves_PutReplay(2, data, size);
+    Saves_PutReplayFile("replay/th6_03.rpy", data, size);
     size_t kept_size = 0;
     const uint8_t *const kept =
         ReplayFiles_Find("replay/th6_03.rpy", &kept_size);
