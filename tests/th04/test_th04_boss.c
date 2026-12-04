@@ -93,6 +93,20 @@ static LASER_TEMPLATE m_LaserTemplate;
 static bool m_LaserHit;
 static uint16_t m_ZoomImage;
 static const PATTERN_BANK *m_ZoomBank;
+static size_t m_WaveDraws;
+static int16_t m_WaveLength;
+static int8_t m_WaveAmplitude;
+static MATH16_VECTOR m_HitRadius;
+
+RESULT Draw_PackedWave(
+    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const int16_t length, const int8_t amplitude, uint16_t phase)
+{
+    m_WaveDraws++;
+    m_WaveLength = length;
+    m_WaveAmplitude = amplitude;
+    return OK;
+}
 
 void Stage_Stop(void)
 {
@@ -219,6 +233,11 @@ RESULT Bullets_Add(
     return OK;
 }
 
+void Bullets_AddGather(void)
+{
+    m_GatherWrites++;
+}
+
 void Bullets_AddGatherOnly(void)
 {
 }
@@ -256,6 +275,7 @@ uint16_t Shots_Hit(
     bool bombing, uint16_t frame)
 {
     m_Hits++;
+    m_HitRadius = radius;
     return against_boss ? m_Damage : m_OrdinaryDamage;
 }
 
@@ -1089,6 +1109,143 @@ TEST(extra_background_preserves_entrance_and_active_draw_order)
     CHECK(!palette);
     Boss_SetBombingBackground(BOSS_BACKGROUND_EXTRA);
     CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_EXTRA);
+    M_End();
+}
+
+TEST(gengetsu_wave_completion_uses_each_phases_original_selection_order)
+{
+    M_Begin(STAGE_FIVE, 2);
+    for (uint8_t phase = 2; phase <= 5; phase++) {
+        BOSS_FIGHT fight = {};
+        fight.state = (BOSS_STATE) {
+            .phase = phase,
+            .phase_frame = 64,
+            .mode = 255,
+            .phase_state = 4,
+            .hp = 20000,
+            .sprite = 128,
+            .current = { 3072, 1536 },
+        };
+        fight.gengetsu.wave_amplitude = 2;
+        BOSS_UPDATE out = {};
+        CHECK(Result_Ignore(g_BossGengetsu.update(
+            &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+        CHECK_EQ_INT(fight.state.mode, phase == 2 ? 1 : 0);
+        CHECK_EQ_INT(fight.state.phase_state, 5);
+        CHECK_EQ_INT(fight.state.phase_frame, 1);
+        CHECK_EQ_INT(fight.gengetsu.wave_amplitude, 0);
+    }
+    BOSS_FIGHT fight = {};
+    fight.state = (BOSS_STATE) {
+        .phase = 4,
+        .phase_frame = 81,
+        .mode = 1,
+        .hp = 20000,
+        .sprite = 130,
+    };
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.sprite, 130);
+    fight.state.phase_frame = 144;
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.sprite, 132);
+    M_End();
+}
+
+TEST(gengetsu_shield_discards_damage_and_wave_suppresses_contact)
+{
+    M_Begin(STAGE_FIVE, 2);
+    BOSS_FIGHT fight = {};
+    fight.state.sprite = 128;
+    fight.state.damage = 7;
+    fight.bomb_invincibility = 2;
+    m_Damage = 9;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_HitRadius.x, 768);
+    CHECK_EQ_INT(m_HitRadius.y, 768);
+    CHECK_EQ_INT(fight.state.damage, 7);
+    CHECK_EQ_INT(fight.state.hp, 18700);
+    CHECK_EQ_INT(m_Sounds[10], 1);
+    const size_t hits = m_Hits;
+    fight.gengetsu.wave_amplitude = 1;
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Hits, hits);
+    CHECK_EQ_INT(fight.state.phase_frame, 2);
+    M_End();
+}
+
+TEST(gengetsu_wave_pair_advances_angle_only_after_both_draws)
+{
+    M_Begin(STAGE_FIVE, 2);
+    BOSS_FIGHT fight = {};
+    fight.state.sprite = 128;
+    fight.state.phase = 2;
+    fight.state.angle = 252;
+    fight.gengetsu.wave_amplitude = 64;
+    m_WaveDraws = 0;
+    bool palette = false;
+    CHECK(Result_Ignore(
+        g_BossGengetsu.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_WaveDraws, 2);
+    CHECK_EQ_INT(m_WaveLength, 16);
+    CHECK_EQ_INT(m_WaveAmplitude, 64);
+    CHECK_EQ_INT(fight.state.angle, 0);
+    m_Patterns[129].bank = nullptr;
+    CHECK(!Result_Ignore(
+        g_BossGengetsu.draw_foreground(&fight, m_Patterns, 0, &palette)));
+    CHECK_EQ_INT(m_WaveDraws, 3);
+    CHECK_EQ_INT(fight.state.angle, 0);
+    M_End();
+}
+
+TEST(gengetsu_extended_attacks_and_timeout_keep_the_defeat_fact)
+{
+    M_Begin(STAGE_FIVE, 2);
+    BOSS_FIGHT fight = {};
+    fight.state.phase = 3;
+    fight.state.phase_frame = 81;
+    fight.state.sprite = 132;
+    fight.state.hp = 20000;
+    fight.state.current.y = 1536;
+    m_Input.frame = 1;
+    BOSS_UPDATE out = {};
+    for (size_t sample = 0; sample < 16; sample++) {
+        CHECK(Result_Ignore(g_BossGengetsu.update(
+            &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+        CHECK(g_Bullets->template.origin.y >= 1024);
+        CHECK(g_Bullets->template.origin.y < 1536);
+    }
+    m_Input.frame = 0;
+    m_Fires = 0;
+    fight.state = (BOSS_STATE) {
+        .phase = 8,
+        .phase_frame = 3000,
+        .hp = 20000,
+        .sprite = 128,
+        .current = { 3072, 1536 },
+    };
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Fires, 4);
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(m_Fires, 5);
+    fight.state.phase_frame = 4999;
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.phase, 9);
+    CHECK_EQ_INT(fight.state.phase_state, 0);
+    fight.state.phase_frame = 31;
+    CHECK(Result_Ignore(g_BossGengetsu.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.phase, 254);
+    CHECK_EQ_INT(m_Bullets.zap, 0);
+    CHECK_EQ_INT(m_Invincibility, 255);
     M_End();
 }
 
