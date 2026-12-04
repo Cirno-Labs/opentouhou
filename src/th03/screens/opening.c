@@ -341,7 +341,9 @@ OPENING_EVENTS Opening_Update(
             const bool shrinking = m_Opening.box_target == M_BOX_RETURN;
             const bool complete = shrinking //
                 ? x < 280
-                : m_Opening.box_target == M_BOX_MAIN ? x >= 288 : x >= 392;
+                : m_Opening.box_target == M_BOX_MAIN //
+                    ? x >= 288
+                    : x >= 392;
             if (!complete) {
                 M_Column(shrinking ? x + 8 : x);
                 Draw_Pattern(&m_Opening.assets->window, 2, x, 256);

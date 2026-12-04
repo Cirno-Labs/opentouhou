@@ -130,11 +130,11 @@ static void M_SelectStrike(const int8_t direction)
         direction == PLAYER_FACING_RIGHT ? GAME_INPUT_RIGHT : GAME_INPUT_LEFT;
     const int8_t other =
         direction == PLAYER_FACING_RIGHT ? GAME_INPUT_LEFT : GAME_INPUT_RIGHT;
-    const int32_t special = g_GameInput->horizontal == other
+    const int32_t special = g_GameInput->horizontal == other //
         ? PLAYER_SPECIAL_FLIPKICK_STATIONARY
         : g_GameInput->horizontal == same //
-        ? PLAYER_SPECIAL_SLIDEKICK
-        : PLAYER_SPECIAL_FLIPKICK_MOVING;
+            ? PLAYER_SPECIAL_SLIDEKICK
+            : PLAYER_SPECIAL_FLIPKICK_MOVING;
     m_Player.submode = special | direction;
 }
 
@@ -468,7 +468,9 @@ void Player_Reset(const int32_t difficulty)
         ? 15
         : difficulty == DIFFICULTY_HARD //
             ? 10
-            : difficulty == DIFFICULTY_LUNATIC ? 8 : 12;
+            : difficulty == DIFFICULTY_LUNATIC //
+                ? 8
+                : 12;
     m_Player.bombing = false;
     m_Player.combo_enabled = false;
     GameInput_Consume(GAME_INPUT_PRESS_BOMB);

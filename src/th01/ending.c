@@ -120,7 +120,9 @@ static void M_Type(
             ? 1
             : first < 0xe0 //
                 ? 2
-                : first < 0xf0 ? 3 : 4;
+                : first < 0xf0 //
+                    ? 3
+                    : 4;
         M_Text(p, x, top, 15, bytes);
         M_Wait(3);
         x += first < 0x80 ? 8 : 16;

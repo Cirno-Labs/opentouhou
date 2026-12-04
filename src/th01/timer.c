@@ -57,7 +57,9 @@ static void M_Rain(void)
             ? 4
             : frames < 400 //
                 ? 3
-                : frames < 500 ? 2 : 1;
+                : frames < 500 //
+                    ? 2
+                    : 1;
     if (m_Timer.hurry_cycle % frequency != 0) {
         return;
     }

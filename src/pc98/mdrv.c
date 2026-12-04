@@ -250,7 +250,9 @@ static M_VOICE *M_Voice(MDRV *const mdrv, const M_TRACK *const track)
     }
     const size_t slot = (track->channel & 0x80) != 0 //
         ? track->channel & 7
-        : (track->channel & 0x40) != 0 ? 7 + M_Channel(track) : 6;
+        : (track->channel & 0x40) != 0 //
+            ? 7 + M_Channel(track)
+            : 6;
     return &mdrv->music[slot];
 }
 
@@ -388,10 +390,14 @@ static void M_EnvelopeStage(
         ? pattern->attack
         : stage == 1 //
             ? pattern->decay
-            : stage == 2 ? pattern->sustain_rate : pattern->release;
+            : stage == 2 //
+                ? pattern->sustain_rate
+                : pattern->release;
     voice->envelope_target = stage == 0 //
         ? 255
-        : stage == 1 ? pattern->sustain : 0;
+        : stage == 1 //
+            ? pattern->sustain
+            : 0;
 }
 
 static void M_Envelope(
@@ -722,7 +728,9 @@ static void M_SetVolume(
     } else {
         voice->volume = opcode == 0xf4 //
             ? voice->volume + p[0]
-            : opcode == 0xf5 ? voice->volume - p[0] : p[0];
+            : opcode == 0xf5 //
+                ? voice->volume - p[0]
+                : p[0];
         if ((track->channel & 0x40) == 0) {
             M_Volume(mdrv, track, voice);
         }

@@ -216,7 +216,9 @@ TEST(ordinary_entrance_preserves_world_and_rank_fire)
                 ? 350
                 : rank == 1 //
                     ? 300
-                    : rank == 2 ? 200 : 130);
+                    : rank == 2 //
+                        ? 200
+                        : 130);
         int32_t count = 0;
         for (int32_t i = 0; i < PELLETS_COUNT; i++) {
             count += m_Pellets.slots[i].moving;

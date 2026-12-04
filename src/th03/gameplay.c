@@ -210,7 +210,9 @@ static void M_Round(const bool retry)
                           Gauge_GetLevels().players[1] };
     const int32_t bonus = rank == DIFFICULTY_HARD //
         ? 2
-        : rank == DIFFICULTY_LUNATIC ? 8 : 0;
+        : rank == DIFFICULTY_LUNATIC //
+            ? 8
+            : 0;
     uint8_t boss = rank == DIFFICULTY_EASY
         ? session->stage / 2 + m_Gameplay.round
         : session->stage + m_Gameplay.round * 2 + bonus;
@@ -223,7 +225,9 @@ static void M_Round(const bool retry)
     }
     m_Gameplay.bullet_speed = rank < DIFFICULTY_HARD //
         ? 0
-        : rank == DIFFICULTY_HARD ? 8 : 24;
+        : rank == DIFFICULTY_HARD //
+            ? 8
+            : 24;
     if (boss > 16) {
         boss = 16;
     }
@@ -231,7 +235,9 @@ static void M_Round(const bool retry)
         if (session->mode != SESSION_STORY) {
             levels[p] += rank == DIFFICULTY_EASY //
                 ? 1
-                : rank == DIFFICULTY_LUNATIC ? 4 : 2;
+                : rank == DIFFICULTY_LUNATIC //
+                    ? 4
+                    : 2;
         }
         if (levels[p] > 16) {
             levels[p] = 16;

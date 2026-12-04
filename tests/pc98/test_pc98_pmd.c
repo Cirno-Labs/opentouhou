@@ -144,7 +144,9 @@ static void M_ScoreTracks(
                 ? fm_offset
                 : i == score->ssg_part && score->ssg_size != 0 //
                     ? 192
-                    : i == 10 && score->drums ? 320 : 176;
+                    : i == 10 && score->drums //
+                        ? 320
+                        : 176;
         M_Word(song + 1 + i * 2, offset);
     }
     song[27] = 0x80;

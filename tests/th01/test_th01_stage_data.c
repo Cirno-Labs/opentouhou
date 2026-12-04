@@ -89,7 +89,9 @@ TEST(reads_five_records_without_ram_padding_and_keeps_the_boss_layout)
                     cell.obstacle,
                     first //
                         ? stage + 17
-                        : last ? stage + 1 : 0);
+                        : last //
+                            ? stage + 1
+                            : 0);
             }
         }
     }

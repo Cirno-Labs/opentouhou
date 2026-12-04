@@ -109,12 +109,13 @@ TEST(bar_boundaries_shared_block_and_ordered_release)
                 m_Orb.left = (int16_t)(96 + dx);
                 m_Orb.top = (int16_t)(128 + dy);
                 m_Orb.velocity_x = ORB_X_LEFT_4;
-                const bool collision = type == 0
+                const bool collision = type == 0 //
                     ? dx > -32 && dx < 32 && dy < 0 && dy >= -32
-                    : type == 1 ? dx > -32 && dx < 32 && dy > 0 && dy <= 32
-                    : type == 2 //
-                    ? dy > -32 && dy < 32 && dx >= -32 && dx <= 0
-                    : dy > -32 && dy < 32 && dx >= 0 && dx <= 32;
+                    : type == 1 //
+                        ? dx > -32 && dx < 32 && dy > 0 && dy <= 32
+                        : type == 2
+                            ? dy > -32 && dy < 32 && dx >= -32 && dx <= 0
+                            : dy > -32 && dy < 32 && dx >= 0 && dx <= 32;
                 Stage_UpdateObstacles(&state.sprites, false);
                 CHECK_EQ_INT(
                     m_StageObjects.obstacles[0].frame, collision ? 2 : 0);
@@ -256,7 +257,9 @@ TEST(portal_counts_destinations_rng_and_exact_keyframes)
                     g_Rng,
                     frame < 20 //
                         ? seed
-                        : frame < 40 ? selected_rng : expected);
+                        : frame < 40 //
+                            ? selected_rng
+                            : expected);
                 if (frame >= 20) {
                     CHECK_EQ_INT(
                         m_StageObjects.destination_left, destination * 64);

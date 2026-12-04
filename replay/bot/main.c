@@ -965,7 +965,9 @@ static RESULT M_RunSearch(M_SEARCH *const search, int32_t *const result)
     const bool minimize = search->args->minimize;
     const int32_t budget = search->args->budget > 0 //
         ? search->args->budget
-        : game->budget > 0 ? game->budget : M_DEFAULT_BUDGET;
+        : game->budget > 0 //
+            ? game->budget
+            : M_DEFAULT_BUDGET;
     while (search->goal < 0 && !search->nodes[0].exhausted
            && search->evaluated < budget) {
         MUST(minimize ? M_Descend(search) : M_Expand(search));

@@ -24,7 +24,9 @@ static void M_PrintLanguageLine(
         out, "  %-8s %s%s\n", code, title,
         in_use //
             ? " (in use)"
-            : installed ? " (installed)" : "");
+            : installed //
+                ? " (installed)"
+                : "");
 }
 
 static bool M_List(APP_CONTEXT *const run)

@@ -156,7 +156,9 @@ static void M_Volume(
         if ((channel->lfo_flags & 0x22) != 0) {
             volume = (modulated & 0x8000) != 0 //
                 ? 0
-                : modulated >= 16 ? 15 : (uint8_t)modulated;
+                : modulated >= 16 //
+                    ? 15
+                    : (uint8_t)modulated;
         }
     }
     PmdChip_Write(ssg->chip, (uint8_t)(8 + index), volume);

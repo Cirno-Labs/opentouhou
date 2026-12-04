@@ -514,7 +514,9 @@ TEST(story_wins_prepare_the_next_background_or_play_each_dialogue)
             m_Session->paletted[1],
             part < 0 //
                 ? 3
-                : part == 0 ? 15 : 17);
+                : part == 0 //
+                    ? 15
+                    : 17);
         if (part == 1) {
             CHECK_EQ_STR(
                 trace,

@@ -260,7 +260,9 @@ static bool M_Step(const INPUT_SAMPLE *const raw, const bool reference_edge)
                 entry.route,
                 g_Session.stage_id < 5 //
                     ? "社"
-                    : g_Session.route == SESSION_ROUTE_MAKAI ? "魔" : "地");
+                    : g_Session.route == SESSION_ROUTE_MAKAI //
+                        ? "魔"
+                        : "地");
             Score_Begin(
                 &m_ScoreAssets, SCORE_GAMEOVER, g_Session.settings.difficulty,
                 &entry);

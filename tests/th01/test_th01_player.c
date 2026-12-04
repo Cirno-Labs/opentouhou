@@ -250,7 +250,9 @@ TEST(all_special_attacks_use_source_duration_and_movement)
             ? 2
             : special < 4 //
                 ? 0
-                : special < 6 ? 6 : 0;
+                : special < 6 //
+                    ? 6
+                    : 0;
         for (int32_t frame = 0; frame <= duration; frame++) {
             M_Tick(&state);
             CHECK_EQ_INT(m_Player.left, 304 + speed * direction * (frame + 1));

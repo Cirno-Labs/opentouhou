@@ -117,7 +117,9 @@ static uint16_t M_Away(
     if (relative_y < -256) {
         direction = column == 1 || center.y >= 2048 //
             ? m_Dodge[pattern][column]
-            : column == 0 ? GAME_KEY_LEFT : GAME_KEY_RIGHT;
+            : column == 0 //
+                ? GAME_KEY_LEFT
+                : GAME_KEY_RIGHT;
     } else {
         direction = m_Dodge[pattern][(relative_y < 512 ? 3 : 6) + column];
     }
@@ -261,7 +263,9 @@ static uint16_t M_Control(
         ? 6
         : formation == 255 //
             ? 32
-            : formation == 254 ? 7 : 10;
+            : formation == 254 //
+                ? 7
+                : 10;
     if (input->result_frame % period == 0) {
         Player_SetShotRelease(player, 4);
         keys = GAME_KEY_SHOT;

@@ -105,7 +105,9 @@ static uint8_t M_Background(const SESSION *const session)
             ? 3
             : opponent == CHARACTER_YUMEMI //
                 ? 2
-                : session->stage == STAGE_7 ? 4 : 1;
+                : session->stage == STAGE_7 //
+                    ? 4
+                    : 1;
 }
 
 static void M_Text(

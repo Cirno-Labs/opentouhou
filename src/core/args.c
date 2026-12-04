@@ -224,7 +224,9 @@ static RESULT M_CheckOneOf(
             names + length, sizeof(names) - length, "%s%s",
             i == 0 //
                 ? ""
-                : i + 1 == count ? " or " : ", ",
+                : i + 1 == count //
+                    ? " or "
+                    : ", ",
             M_RuleLabel(parse->schema, rule->options[i]));
     }
     return Args_Fail(parse->schema, "give %s", names);

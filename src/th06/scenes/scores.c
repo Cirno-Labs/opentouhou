@@ -678,7 +678,9 @@ static void M_UpdateUnlock(M_BOARD *const board)
     }
     const uint16_t step = board->cheat_progress < 5 //
         ? 0x800
-        : board->cheat_progress < 7 ? 0x200 : 0x400;
+        : board->cheat_progress < 7 //
+            ? 0x200
+            : 0x400;
     if (Buttons_Pressed(step)) {
         board->cheat_progress++;
     } else if (

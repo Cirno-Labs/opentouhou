@@ -323,7 +323,9 @@ static void M_DrawHud(void)
             ? 0
             : g_Gui->boss.seconds >= 10 //
                 ? 1
-                : g_Gui->boss.seconds >= 5 ? 2 : 3;
+                : g_Gui->boss.seconds >= 5 //
+                    ? 2
+                    : 3;
         const uint32_t color = colors[level];
         Ascii_SetColor((m_Draw.boss_bar_alpha << 24) | color);
         const int32_t seconds =

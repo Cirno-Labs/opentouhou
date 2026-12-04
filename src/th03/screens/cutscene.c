@@ -255,7 +255,9 @@ static RESULT M_LoadCommand(
             kind != 'i' && kind != 'o' && kind != 'm', "Invalid cutscene fade");
         op->kind = kind == 'm' //
             ? CUTSCENE_MUSIC_FADE
-            : kind == 'i' ? CUTSCENE_BLACK_IN : CUTSCENE_BLACK_OUT;
+            : kind == 'i' //
+                ? CUTSCENE_BLACK_IN
+                : CUTSCENE_BLACK_OUT;
         op->value = M_First(loader, 1);
         break;
     }

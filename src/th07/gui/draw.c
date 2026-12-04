@@ -286,7 +286,9 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
         ? 0
         : seconds >= 10 //
             ? 1
-            : seconds >= 5 ? 2 : 3;
+            : seconds >= 5 //
+                ? 2
+                : 3;
     const uint32_t timer_color = timer_colors[level];
     Ascii_SetColor(alpha | timer_color);
     const int32_t shown_seconds = seconds > 99 ? 99 : seconds;

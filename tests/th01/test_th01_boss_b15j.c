@@ -404,7 +404,9 @@ TEST(late_rain_reuses_laser_speed_and_full_lasers_still_consume_rng)
                 ? 0
                 : rank == 1 //
                     ? 10
-                    : rank == 2 ? 16 : 20);
+                    : rank == 2 //
+                        ? 16
+                        : 20);
         CHECK_EQ_INT(m_Lasers.slots[0].age, 77);
         Arena_Free(&arena);
     }

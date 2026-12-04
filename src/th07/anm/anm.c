@@ -902,7 +902,9 @@ static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
     case M_OP_MOVE_OUT4: {
         const ANM_EASE ease = instr->opcode == M_OP_MOVE //
             ? ANM_EASE_LINEAR
-            : instr->opcode == M_OP_MOVE_OUT ? ANM_EASE_OUT2 : ANM_EASE_OUT4;
+            : instr->opcode == M_OP_MOVE_OUT //
+                ? ANM_EASE_OUT2
+                : ANM_EASE_OUT4;
         M_StartMove(vm, instr, 0);
         M_StartInterp(vm, ANM_INTERP_POS, M_Int(vm, instr, 3), ease);
         break;

@@ -39,7 +39,9 @@ static size_t M_Decode(
         ? 2
         : first >= 0xe0 && first <= 0xef //
             ? 3
-            : first >= 0xf0 && first <= 0xf4 ? 4 : 0;
+            : first >= 0xf0 && first <= 0xf4 //
+                ? 4
+                : 0;
     if (length == 0 || length > size) {
         return 0;
     }
