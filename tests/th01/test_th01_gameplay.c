@@ -133,19 +133,16 @@ static bool M_InGameOver(const M_PHASE phase)
 
 static bool M_InStage(const GAMEPLAY_STAGE_PHASE phase)
 {
-    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_STAGE
-        && m_StagePhase == phase;
+    return m_LifePhase == GP_LIFE_STAGE && m_StagePhase == phase;
 }
 
 static bool M_InLife(const GAMEPLAY_LIFE_PHASE phase)
 {
-    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_LIFE
-        && m_LifePhase == phase;
+    return m_LifePhase == phase;
 }
 
 static void M_EnterLife(const GAMEPLAY_LIFE_PHASE phase)
 {
-    g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = phase;
 }
 

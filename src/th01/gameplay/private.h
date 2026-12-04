@@ -9,16 +9,9 @@
 #include "th01/text.h"
 #include "th01/vsync_irq.h"
 
-// Shares the state of th01/game_manager between the files of its sequences.
-
-// Names the sequence that gameplay runs.
-typedef enum {
-    GAMEPLAY_SEQUENCE_STAGE,
-    GAMEPLAY_SEQUENCE_LIFE,
-} GAMEPLAY_SEQUENCE;
+// Shares the state of th01/game_manager between its files.
 
 typedef struct {
-    GAMEPLAY_SEQUENCE sequence;
     VSYNC_WAIT wait;
     bool wait_for_shot;
     bool boss_stage;
@@ -56,6 +49,9 @@ void GameplayStage_Begin(void);
 
 // Runs one step of the stage start and returns whether the tick goes on.
 bool GameplayStage_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
+
+// Enters the stage start, which the life steps run before the life begins.
+void GameplayLife_BeginStage(void);
 
 // Enters the life at its first step.
 void GameplayLife_Begin(void);
