@@ -608,7 +608,7 @@ TEST(reaching_full_power_in_a_spell_card_keeps_the_bullets)
 {
     M_Setup();
     Session_SetPower(125.0f);
-    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    Session_SetSpellCard(true);
     M_Collect(ITEM_BIG_POWER, 300.0f);
     CHECK(g_Session->player.power == 128.0f);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
@@ -911,7 +911,7 @@ TEST(a_full_power_item_fills_the_power)
 {
     M_Setup();
     Session_SetPower(20.0f);
-    fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
+    Session_SetSpellCard(true);
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);

@@ -474,3 +474,13 @@ void Session_MarkCleared(void)
 {
     m_Session.run.game_cleared = true;
 }
+
+void Session_SetBoss(const bool boss)
+{
+    m_Session.fight.boss = boss;
+}
+
+void Session_SetSpellCard(const bool spell_card)
+{
+    m_Session.fight.spell_card = spell_card;
+}

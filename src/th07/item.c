@@ -4,7 +4,6 @@
 #include "th07/ascii.h"
 #include "th07/bullet.h"
 #include "th07/effect.h"
-#include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -94,7 +93,7 @@ static void M_FillPower(const int32_t slot)
 {
     Session_SetPower((float)M_FULL_POWER);
     Session_DrawChecksumKeys();
-    if (g_Enemies->spell_card.state == ENEMY_SPELL_NONE) {
+    if (!g_Session->fight.spell_card) {
         Bullet_ClearAllToItems();
     }
     Gui_ShowFullPowerPopup();

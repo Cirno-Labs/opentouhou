@@ -440,11 +440,11 @@ TEST(fast_playback_restarts_the_chain_on_4_calcs_of_5_without_a_boss)
     CHECK_EQ_INT(m_Calcs, 4);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 9);
-    fake_Enemy.boss_active = true;
+    Session_SetBoss(true);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 10);
     g_GameManager.mode.replay_speed = 1;
-    fake_Enemy.boss_active = false;
+    Session_SetBoss(false);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 11);
     M_TearDown();

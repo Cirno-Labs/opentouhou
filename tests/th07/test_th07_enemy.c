@@ -679,13 +679,15 @@ TEST(bonus_clears_start_at_2000_even_above_the_maximum)
     M_TearDown();
 }
 
-TEST(a_boss_slot_makes_a_boss_active)
+TEST(a_boss_slot_marks_a_boss_in_the_session)
 {
     M_SetUp("boss_active");
-    CHECK(!Enemy_IsBossActive());
+    CHECK(!g_Session->fight.boss);
     static ENEMY boss;
     Enemy_AssignBoss(7, &boss);
-    CHECK(Enemy_IsBossActive());
+    CHECK(g_Session->fight.boss);
+    Enemy_AssignBoss(7, nullptr);
+    CHECK(!g_Session->fight.boss);
     M_TearDown();
 }
 
