@@ -146,11 +146,13 @@ TEST(picture_interlace_and_transparent_patterns_use_decoded_pixels)
     CHECK_EQ_INT(M_Pixel(11, 11), 6);
     CHECK_EQ_INT(M_Pixel(10, 12), 0);
     const uint8_t pattern[] = { 0, 12, 0, 13 };
-    const BFNT bank = { .width = 2,
-                        .height = 2,
-                        .count = 1,
-                        .bits_per_pixel = 4,
-                        .pixels = pattern };
+    const BFNT bank = {
+        .width = 2,
+        .height = 2,
+        .count = 1,
+        .bits_per_pixel = 4,
+        .pixels = pattern,
+    };
     Draw_Pattern(&bank, 0, 10, 10);
     CHECK_EQ_INT(M_Pixel(10, 10), 1);
     CHECK_EQ_INT(M_Pixel(11, 10), 12);
@@ -253,7 +255,10 @@ TEST(polygon_clips_and_preserves_other_color_bits)
     const CLIP screen = { 0, 0, 639, 399 };
     Draw_BoxFill(&screen, 0, 0, 639, 399, 10);
     const MATH16_VECTOR square[] = {
-        { -8, -8 }, { 12, -8 }, { 12, 12 }, { -8, 12 }
+        { -8, -8 },
+        { 12, -8 },
+        { 12, 12 },
+        { -8, 12 },
     };
     Draw_Polygon(square, 4, 1, DRAW_OR);
     for (int32_t y = 0; y < 400; y++) {
@@ -261,9 +266,11 @@ TEST(polygon_clips_and_preserves_other_color_bits)
             CHECK_EQ_INT(M_Pixel(x, y), x <= 12 && y <= 12 ? 11 : 10);
         }
     }
-    const MATH16_VECTOR triangle[] = { { 630, 390 },
-                                       { 650, 390 },
-                                       { 640, 410 } };
+    const MATH16_VECTOR triangle[] = {
+        { 630, 390 },
+        { 650, 390 },
+        { 640, 410 },
+    };
     Draw_Polygon(triangle, 3, 4, DRAW_REPLACE);
     CHECK_EQ_INT(M_Pixel(630, 390), 4);
     CHECK_EQ_INT(M_Pixel(639, 399), 4);

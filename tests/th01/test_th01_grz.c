@@ -326,7 +326,7 @@ TEST(rejects_invalid_container_counts_sizes_and_offsets)
     const GRZ_BUILDER valid = M_Container(&frame, 1);
     const size_t offsets[] = { 0, 4, 4, 8, 8, 72, 72, 72, 96, 100, 100, 112 };
     const uint32_t values[] = {
-        'X', 0, 17, 95, 0xffffffff, 95, 0x7fffffff, 0xffffffff, 'X', 0, 17, 16
+        'X', 0, 17, 95, 0xffffffff, 95, 0x7fffffff, 0xffffffff, 'X', 0, 17, 16,
     };
     ARENA arena;
     Arena_Init(&arena, "grz invalid", M_CAPACITY);

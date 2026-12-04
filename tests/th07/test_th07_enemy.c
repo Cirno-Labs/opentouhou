@@ -363,8 +363,10 @@ TEST(timeline_starts_dialogue_sets_power_and_interrupts_a_boss)
     ECL_TIMELINE_ENTRY timeline[] = {
         M_ENTRY(0, ECL_TIMELINE_START_MSG, 2),
         M_ENTRY(0, ECL_TIMELINE_SET_POWER, 64),
-        { .opcode = ECL_TIMELINE_INTERRUPT_BOSS,
-          .args.interrupt = { .boss = 1, .interrupt = 5 } },
+        {
+            .opcode = ECL_TIMELINE_INTERRUPT_BOSS,
+            .args.interrupt = { .boss = 1, .interrupt = 5 },
+        },
         M_ENTRY(0, ECL_TIMELINE_SPAWN_DEFAULT, 1),
         M_END,
     };

@@ -59,8 +59,8 @@ static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 PROGRAM_SHARED g_Program;
 static PROGRAM m_Program;
 static const char *const m_SceneNames[] = {
-    "",        "gameplay",   "Extra",        "high scores",
-    "options", "music room", "demo playback"
+    "",        "gameplay",   "Extra",         "high scores",
+    "options", "music room", "demo playback",
 };
 
 static RESULT M_LoadAssets(VFS *const files)
@@ -123,9 +123,10 @@ static void M_PrepareInput(void *const input)
     }
     INPUT_SAMPLE *const raw = input;
     if (raw->clock_count == 0) {
-        m_Program.live_clocks[0] =
-            (INPUT_TIME_SAMPLE) { .key = INPUT_TIME_FRAME,
-                                  .microseconds = Shell_GetWallClock() * 1000 };
+        m_Program.live_clocks[0] = (INPUT_TIME_SAMPLE) {
+            .key = INPUT_TIME_FRAME,
+            .microseconds = Shell_GetWallClock() * 1000,
+        };
         m_Program.live_clocks[1] = (INPUT_TIME_SAMPLE) {
             .key = INPUT_TIME_ORIGIN,
             .microseconds = m_Program.host_origin,

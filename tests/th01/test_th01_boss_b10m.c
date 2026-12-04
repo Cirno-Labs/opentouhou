@@ -50,15 +50,21 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     Th01Test_ResetWorld();
     const ALLOCATOR *const a = Arena_Allocator(arena);
     Video_Init(a);
-    f->assets.eyes = (BOS) { 64, 48, 7, Arena_AllocZ(arena, 64 * 48 * 7),
-                             Arena_AllocZ(arena, 64 * 48 * 7) };
+    f->assets.eyes = (BOS) {
+        64,
+        48,
+        7,
+        Arena_AllocZ(arena, 64 * 48 * 7),
+        Arena_AllocZ(arena, 64 * 48 * 7),
+    };
     f->assets.missiles =
         (PTN) { .count = 5, .pixels = Arena_AllocZ(arena, 5 * 1024) };
-    f->assets.background =
-        (PI_IMAGE) { .width = 640,
-                     .height = 400,
-                     .has_palette = true,
-                     .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE) };
+    f->assets.background = (PI_IMAGE) {
+        .width = 640,
+        .height = 400,
+        .has_palette = true,
+        .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE),
+    };
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
@@ -293,10 +299,12 @@ TEST(missile_variation_consumes_rng_with_a_full_pool)
     m_B10M.status.phase = B10M_PHASE_MISSILES;
     m_B10M.status.frame = 99;
     for (int32_t i = 0; i < MISSILES_COUNT; i++) {
-        m_Missiles.slots[i] = (MISSILE) { .left = 200 * 16,
-                                          .top = 200 * 16,
-                                          .previous_left = -1,
-                                          .flag = MISSILE_MOVING };
+        m_Missiles.slots[i] = (MISSILE) {
+            .left = 200 * 16,
+            .top = 200 * 16,
+            .previous_left = -1,
+            .flag = MISSILE_MOVING,
+        };
     }
     uint32_t expected = g_Rng;
     const int16_t variation = (int16_t)(MasterRng_Next(&expected) % 3);
@@ -334,11 +342,13 @@ TEST(defeat_suspends_prefix_and_activates_the_real_scene)
             m_B10M.pentagram.center.y = 420;
             m_B10M.status.frame = 3;
         }
-        m_Missiles.slots[0] = (MISSILE) { .flag = MISSILE_MOVING,
-                                          .left = 200 * 16,
-                                          .top = 200 * 16,
-                                          .previous_left = -1,
-                                          .velocity = { 16, 0 } };
+        m_Missiles.slots[0] = (MISSILE) {
+            .flag = MISSILE_MOVING,
+            .left = 200 * 16,
+            .top = 200 * 16,
+            .previous_left = -1,
+            .velocity = { 16, 0 },
+        };
         m_Pellets.slots[0] =
             (PELLET) { .moving = true, .left = 200 * 16, .top = 200 * 16 };
         m_Pellets.slots[1].cloud_frame = 10;

@@ -130,7 +130,10 @@ ANM_BUILDER_ANM *AnmBuilder_Add(
     ASSERT(b->count < ANM_BUILDER_MAX_ANMS);
     ANM_BUILDER_ANM *const anm = &b->anms[b->count++];
     *anm = (ANM_BUILDER_ANM) {
-        .width = width, .height = height, .version = 2, .name = name
+        .width = width,
+        .height = height,
+        .version = 2,
+        .name = name,
     };
     return anm;
 }

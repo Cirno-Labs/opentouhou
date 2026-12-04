@@ -87,8 +87,9 @@ static RESULT M_ReadDate(const char *const text, uint32_t *const out)
     const uint32_t month = date / 100 % 100;
     const uint32_t day = date % 100;
     FAIL_IF(year == 0 || month == 0 || month > 12, "bad date %s", text);
-    static const uint8_t days[] = { 31, 28, 31, 30, 31, 30,
-                                    31, 31, 30, 31, 30, 31 };
+    static const uint8_t days[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
+    };
     const bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     const uint32_t last = days[month - 1] + (month == 2 && leap ? 1u : 0u);
     FAIL_IF(day == 0 || day > last, "bad date %s", text);
@@ -499,7 +500,10 @@ void Script_RecordClock(
     Array_Insert(
         &script->clocks, i,
         ((SCRIPT_CLOCK) {
-            .frame = frame, .key = key, .microseconds = microseconds }));
+            .frame = frame,
+            .key = key,
+            .microseconds = microseconds,
+        }));
 }
 
 void Script_RecordDate(

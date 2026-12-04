@@ -133,9 +133,11 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                 }
             }
             Background_SetMode(mode == 0 ? TILE_IMAGES : TILE_DISABLED);
-            fake_Playfield = (PLAYFIELD_PAGES) { .back = 0,
-                                                 .front = 1,
-                                                 .scroll = lines[run] };
+            fake_Playfield = (PLAYFIELD_PAGES) {
+                .back = 0,
+                .front = 1,
+                .scroll = lines[run],
+            };
             for (unsigned page = 0; page < 2; page++) {
                 for (unsigned i = 0; i < VIDEO_PAGE_SIZE; i++) {
                     TestVideo_Set(

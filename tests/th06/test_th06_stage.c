@@ -352,7 +352,11 @@ TEST(stage_layers_record_current_fog_and_instance_geometry)
     const STAGE_INSTR script[] = { { -1, STAGE_OP_KEYFRAME, { 0, 0, 0 } } };
     CHECK(Result_Ignore(M_Setup("stage_draw_layer", script, 1, 0)));
     const ANM_SPRITE sprite = {
-        .slot = 4, .width = 4.0f, .height = 4.0f, .u1 = 1.0f, .v1 = 1.0f
+        .slot = 4,
+        .width = 4.0f,
+        .height = 4.0f,
+        .u1 = 1.0f,
+        .v1 = 1.0f,
     };
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
     ANM_VM *const vm = &g_Stage->data.sprites[0];

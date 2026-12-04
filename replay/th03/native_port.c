@@ -130,11 +130,13 @@ int main(int argc, char **argv)
 {
     TH03_NATIVE native = {};
     const NATIVE_PORT port = {
-        .port = { .game = &g_Th03Harness,
-                  .context = &native,
-                  .sample = M_Sample,
-                  .idle = M_Idle,
-                  .seed = M_Seed },
+        .port = {
+            .game = &g_Th03Harness,
+            .context = &native,
+            .sample = M_Sample,
+            .idle = M_Idle,
+            .seed = M_Seed,
+        },
         .game = &g_GameDesc,
         .configure = M_Configure,
         .prepare_input = M_PrepareInput,

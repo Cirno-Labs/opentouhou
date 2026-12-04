@@ -682,12 +682,18 @@ static void M_ResetRecords(void)
     }
     memset(&m_LastName, 0, sizeof(m_LastName));
     m_LastName.header = (SCORE_RECORD_HEADER) {
-        .magic = 0x4d4e534c, .size = 0x18, .size2 = 0x18, .version = 1
+        .magic = 0x4d4e534c,
+        .size = 0x18,
+        .size2 = 0x18,
+        .version = 1,
     };
     memcpy(m_LastName.name, "        ", 9);
     memset(&m_PlayStats, 0, sizeof(m_PlayStats));
     m_PlayStats.header = (SCORE_RECORD_HEADER) {
-        .magic = 0x54534c50, .size = 0x160, .size2 = 0x160, .version = 1
+        .magic = 0x54534c50,
+        .size = 0x160,
+        .size2 = 0x160,
+        .version = 1,
     };
 }
 

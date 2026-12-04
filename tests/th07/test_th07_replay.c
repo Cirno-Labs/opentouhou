@@ -412,7 +412,10 @@ TEST(rejects_short_and_inconsistent_sizes)
         size_t offset;
         uint32_t delta;
     } fields[] = {
-        { 0x10, 1 }, { 0x14, 1 }, { 0x18, 1 }, { 0x14, 0xffffffff }
+        { 0x10, 1 },
+        { 0x14, 1 },
+        { 0x18, 1 },
+        { 0x14, 0xffffffff },
     };
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
         changed = plain;
@@ -682,9 +685,11 @@ TEST(write_then_read_round_trips_every_field)
         { .buttons = 0x77, .events = 0x88 },
         { .buttons = 0x99, .events = 0xaa },
     };
-    REPLAY_STAGE stage7 = { .score = 654321,
-                            .frames = frames7,
-                            .frame_count = 2 };
+    REPLAY_STAGE stage7 = {
+        .score = 654321,
+        .frames = frames7,
+        .frame_count = 2,
+    };
     uint8_t fps1[2] = { 60, 61 };
     uint8_t fps7[3] = { 30, 31, 32 };
     REPLAY_FILE file = {

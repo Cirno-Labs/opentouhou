@@ -279,9 +279,11 @@ static void M_AddQuad(
     }
     Array_Append(
         &tick->quads,
-        ((M_QUAD) { .id = id,
-                    .has_motion = motion != nullptr,
-                    .motion = motion != nullptr ? *motion : (GFX_MOTION) {} }));
+        ((M_QUAD) {
+            .id = id,
+            .has_motion = motion != nullptr,
+            .motion = motion != nullptr ? *motion : (GFX_MOTION) {},
+        }));
     Array_AppendSlice(&tick->vertices, vertices, 4);
     GFX_BATCH *const last = tick->batches.count > m_Frontend.flushed
         ? &tick->batches.items[tick->batches.count - 1]
@@ -293,11 +295,13 @@ static void M_AddQuad(
     }
     Array_Append(
         &tick->batches,
-        ((GFX_BATCH) { .state = *state,
-                       .texture = texture,
-                       .view = m_Frontend.view,
-                       .first = first,
-                       .count = 4 }));
+        ((GFX_BATCH) {
+            .state = *state,
+            .texture = texture,
+            .view = m_Frontend.view,
+            .first = first,
+            .count = 4,
+        }));
 }
 
 static float M_Lerp(const float a, const float b, const float t)
@@ -675,7 +679,7 @@ GFX_VIEW GfxView_Screen(void)
         view.projection.m[3][1] = 1.0f;
         view.viewport = (VIEWPORT) {
             0.0f, 0.0f, (float)m_Frontend.width, (float)m_Frontend.height,
-            0.0f, 1.0f
+            0.0f, 1.0f,
         };
     }
     return view;
@@ -790,10 +794,12 @@ void Gfx_Clear(const uint32_t flags, const GFX_COLOR color)
     M_BuildPassViews(&tick->views);
     Array_Append(
         &tick->clears,
-        ((M_CLEAR) { .at_batch = tick->batches.count,
-                     .view = m_Frontend.view,
-                     .flags = flags,
-                     .color = color }));
+        ((M_CLEAR) {
+            .at_batch = tick->batches.count,
+            .view = m_Frontend.view,
+            .flags = flags,
+            .color = color,
+        }));
     m_Frontend.backend->clear(
         flags, color, &m_Frontend.pass_views.items[m_Frontend.view]);
 }

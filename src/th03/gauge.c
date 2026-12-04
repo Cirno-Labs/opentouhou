@@ -513,10 +513,12 @@ void Gauge_Update(
     const uint8_t bullet_speed, const GFX_COLOR palette[16])
 {
     ASSERT(player < 2);
-    const GAUGE_UPDATE update = { .frame = frame,
-                                  .palette = palette,
-                                  .bullet_speed = bullet_speed,
-                                  .player = player };
+    const GAUGE_UPDATE update = {
+        .frame = frame,
+        .palette = palette,
+        .bullet_speed = bullet_speed,
+        .player = player,
+    };
     if (m_Gauge.players[player].current != 0) {
         M_Pattern(&update, BULLET_PELLET);
     }
@@ -535,9 +537,11 @@ EXTRA_PATTERN Gauge_GetExtraPattern(const uint8_t player)
 GAUGE_BOSS Gauge_GetBoss(const uint8_t player)
 {
     ASSERT(player < 2);
-    return (GAUGE_BOSS) { m_Gauge.boss_launcher, m_Gauge.boss_level,
-                          m_Gauge.players[player].current
-                              == GAUGE_BOSS_ATTACK };
+    return (GAUGE_BOSS) {
+        m_Gauge.boss_launcher,
+        m_Gauge.boss_level,
+        m_Gauge.players[player].current == GAUGE_BOSS_ATTACK,
+    };
 }
 
 void Gauge_LaunchBoss(const uint8_t player)
@@ -591,15 +595,20 @@ bool Gauge_TakeWarningPortrait(const uint8_t player)
 
 GAUGE_LEVELS Gauge_GetLevels(void)
 {
-    return (
-        GAUGE_LEVELS) { { m_Gauge.players[0].level, m_Gauge.players[1].level },
-                        m_Gauge.boss_level };
+    return (GAUGE_LEVELS) {
+        { m_Gauge.players[0].level, m_Gauge.players[1].level },
+        m_Gauge.boss_level,
+    };
 }
 
 GAUGE_RECORD Gauge_GetRecord(const uint8_t player)
 {
     ASSERT(player < 2);
     const GAUGE_PLAYER *const state = &m_Gauge.players[player];
-    return (GAUGE_RECORD) { state->gauge_attacks, state->boss_attacks,
-                            state->boss_reversals, state->boss_panics };
+    return (GAUGE_RECORD) {
+        state->gauge_attacks,
+        state->boss_attacks,
+        state->boss_reversals,
+        state->boss_panics,
+    };
 }

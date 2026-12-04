@@ -86,12 +86,16 @@ TEST(page_wait_releases_held_input_and_times_out_before_redrawing)
 {
     const CUTSCENE_COMMAND commands[] = {
         { .kind = CUTSCENE_COLOR, .value = 4 },
-        { .kind = CUTSCENE_GLYPH,
-          .data.glyph = { .rows = { 0x8000 }, .advance = 16 } },
+        {
+            .kind = CUTSCENE_GLYPH,
+            .data.glyph = { .rows = { 0x8000 }, .advance = 16 },
+        },
         { .kind = CUTSCENE_PAGE, .value = 3 },
         { .kind = CUTSCENE_COLOR, .value = 10 },
-        { .kind = CUTSCENE_GLYPH,
-          .data.glyph = { .rows = { 0x8000 }, .advance = 16 } },
+        {
+            .kind = CUTSCENE_GLYPH,
+            .data.glyph = { .rows = { 0x8000 }, .advance = 16 },
+        },
         { .kind = CUTSCENE_END },
     };
     FIXTURE fixture;
@@ -118,8 +122,10 @@ TEST(cancel_skips_text_key_and_shake_waits_but_keeps_palette_fades)
 {
     const CUTSCENE_COMMAND commands[] = {
         { .kind = CUTSCENE_INTERVAL, .value = 9 },
-        { .kind = CUTSCENE_GLYPH,
-          .data.glyph = { .rows = { 0x8000 }, .advance = 16 } },
+        {
+            .kind = CUTSCENE_GLYPH,
+            .data.glyph = { .rows = { 0x8000 }, .advance = 16 },
+        },
         { .kind = CUTSCENE_KEY },
         { .kind = CUTSCENE_SHAKE, .value = 8 },
         { .kind = CUTSCENE_TONE, .value = 80 },
@@ -142,8 +148,10 @@ TEST(measure_wait_uses_music_or_fallback_without_changing_the_wrong_counter)
 {
     const CUTSCENE_COMMAND commands[] = {
         { .kind = CUTSCENE_MEASURE, .value = 2, .second = 6 },
-        { .kind = CUTSCENE_GLYPH,
-          .data.glyph = { .rows = { 0x8000 }, .advance = 16 } },
+        {
+            .kind = CUTSCENE_GLYPH,
+            .data.glyph = { .rows = { 0x8000 }, .advance = 16 },
+        },
         { .kind = CUTSCENE_END },
     };
     for (size_t music = 0; music < 2; music++) {
@@ -178,8 +186,10 @@ TEST(masked_quarters_keep_both_pages_and_the_text_background)
         { .kind = CUTSCENE_MASKED_QUARTER, .value = 2, .second = 2 },
         { .kind = CUTSCENE_INTERVAL, .value = 3 },
         { .kind = CUTSCENE_KEY },
-        { .kind = CUTSCENE_GLYPH,
-          .data.glyph = { .rows = { 0x8000 }, .advance = 16 } },
+        {
+            .kind = CUTSCENE_GLYPH,
+            .data.glyph = { .rows = { 0x8000 }, .advance = 16 },
+        },
         { .kind = CUTSCENE_END },
     };
     M_Begin(&fixture, commands, ARRAY_SIZE(commands));
@@ -271,9 +281,11 @@ TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
             const CUTSCENE_COMMAND commands[] = {
                 { .kind = CUTSCENE_PAGE },
                 { .kind = CUTSCENE_EFFECT, .value = 1 },
-                { .kind = kind == 0 ? CUTSCENE_WAIT_OK : CUTSCENE_MEASURE_OK,
-                  .value = 100,
-                  .second = 100 },
+                {
+                    .kind = kind == 0 ? CUTSCENE_WAIT_OK : CUTSCENE_MEASURE_OK,
+                    .value = 100,
+                    .second = 100,
+                },
                 { .kind = CUTSCENE_EFFECT, .value = 2 },
                 { .kind = CUTSCENE_END },
             };

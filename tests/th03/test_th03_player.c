@@ -117,10 +117,10 @@ static void M_CheckPose(
 TEST(all_characters_move_both_players_at_their_compiled_base_speeds)
 {
     static const int16_t right[] = {
-        160, 162, 160, 157, 161, 158, 162, 164, 164
+        160, 162, 160, 157, 161, 158, 162, 164, 164,
     };
     static const int16_t left[] = {
-        128, 126, 128, 131, 127, 130, 126, 124, 124
+        128, 126, 128, 131, 127, 130, 126, 124, 124,
     };
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);

@@ -22,9 +22,11 @@ static PI_IMAGE M_Picture(ARENA *const arena)
     Arena_Init(arena, "TH03 background test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Video_SetMode(VIDEO_200_LINES);
-    PI_IMAGE enemy = { .width = 640,
-                       .height = 192,
-                       .pixels = Arena_AllocZ(arena, 640 * 192) };
+    PI_IMAGE enemy = {
+        .width = 640,
+        .height = 192,
+        .pixels = Arena_AllocZ(arena, 640 * 192),
+    };
     enemy.pixels[496] = 8;
     enemy.pixels[512] = 9;
     enemy.pixels[2 * 640 + 496] = 5;
@@ -79,7 +81,7 @@ TEST(retry_keeps_the_pending_page_positions_and_periodic_rng_history)
         Background_Update(frame, frame);
     }
     static const uint16_t turns[] = {
-        1024, 1025, 2048, 3072, 3136, 4056, 4064
+        1024, 1025, 2048, 3072, 3136, 4056, 4064,
     };
     for (size_t i = 0; i < sizeof(turns) / sizeof(turns[0]); i++) {
         Background_Update(turns[i], turns[i]);

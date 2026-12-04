@@ -73,12 +73,13 @@ void HudHp_Decrement(const int16_t new_hp)
     if (new_hp < 0 || new_hp > HUD_HP_CAPACITY) {
         return;
     }
-    const VIDEO_IMAGE image = { .pixels =
-                                    m_Health.backgrounds + new_hp / 2 * 256,
-                                .width = 16,
-                                .height = 16,
-                                .stride = 16,
-                                .key = -1 };
+    const VIDEO_IMAGE image = {
+        .pixels = m_Health.backgrounds + new_hp / 2 * 256,
+        .width = 16,
+        .height = 16,
+        .stride = 16,
+        .key = -1,
+    };
     for (int32_t page = 1; page >= 0; page--) {
         Video_SelectDrawingPage(page);
         Video_Blit(

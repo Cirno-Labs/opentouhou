@@ -161,11 +161,14 @@ TEST(five_letters_fill_the_source_stage_band_only)
     ARENA arena;
     M_Init(&arena);
     Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_GREEN);
-    const GAME_TEXT_GLYPH glyph = { .codepoint = 'S',
-                                    .rows = { 0x8000 },
-                                    .width = 8 };
-    const GAME_TEXT_GLYPH *const letters[] = { &glyph, &glyph, &glyph, &glyph,
-                                               &glyph };
+    const GAME_TEXT_GLYPH glyph = {
+        .codepoint = 'S',
+        .rows = { 0x8000 },
+        .width = 8,
+    };
+    const GAME_TEXT_GLYPH *const letters[] = {
+        &glyph, &glyph, &glyph, &glyph, &glyph,
+    };
     Tram_PutLine16(letters, 5, TRAM_RED, TRAM_TRANSPARENT);
     CHECK_EQ_INT(M_Count(3), 5 * 16 * 16);
     for (int32_t letter = 0; letter < 5; letter++) {
@@ -187,9 +190,11 @@ TEST(two_digits_and_up_are_centered_without_clearing_lower_rows)
     ARENA arena;
     M_Init(&arena);
     Tram_Fill((GFX_RECT) { 0, 336, 640, 64 }, TRAM_WHITE);
-    const GAME_TEXT_GLYPH glyph = { .codepoint = '0',
-                                    .rows = { 0x8100 },
-                                    .width = 8 };
+    const GAME_TEXT_GLYPH glyph = {
+        .codepoint = '0',
+        .rows = { 0x8100 },
+        .width = 8,
+    };
     const GAME_TEXT_GLYPH *const digits[] = { &glyph, &glyph };
     Tram_PutLine16(digits, 2, TRAM_RED, TRAM_TRANSPARENT);
     CHECK_EQ_INT(M_Pixel(191, 80), 0);
@@ -255,9 +260,11 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
     Video_SetDac(2, 5, 6, 7);
     const VIDEO saved = g_Video;
     const size_t used = arena.used;
-    const GAME_TEXT_GLYPH glyph = { .codepoint = 0x6771,
-                                    .rows = { 0xffff },
-                                    .width = 16 };
+    const GAME_TEXT_GLYPH glyph = {
+        .codepoint = 0x6771,
+        .rows = { 0xffff },
+        .width = 16,
+    };
     Tram_PutKanji16Reverse(&glyph);
     Tram_SetVisible(false);
     Tram_Clear();

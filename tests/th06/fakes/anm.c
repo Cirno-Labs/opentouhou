@@ -29,7 +29,9 @@ RESULT Anm_Load(
 {
     if (fake_Anm.load_count < FAKE_MAX_CALLS) {
         fake_Anm.loads[fake_Anm.load_count++] = (FAKE_ANM_LOAD) {
-            .slot = slot, .path = path, .first_sprite = first_sprite
+            .slot = slot,
+            .path = path,
+            .first_sprite = first_sprite,
         };
     }
     return fake_Anm.fail_slot == slot ? FAIL("fake load failure") : OK;

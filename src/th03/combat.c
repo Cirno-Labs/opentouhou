@@ -199,20 +199,26 @@ static uint8_t M_QueryExplosions(
     const MATH16_VECTOR radius, const AGAINST against,
     const PLAYFIELD_FRAME *const frame)
 {
-    const MATH16_VECTOR left = { Math16_Wrap(center.x - radius.x),
-                                 Math16_Wrap(center.y - radius.y) };
-    const MATH16_VECTOR right = { Math16_Wrap(center.x + radius.x),
-                                  Math16_Wrap(center.y + radius.y) };
+    const MATH16_VECTOR left = {
+        Math16_Wrap(center.x - radius.x),
+        Math16_Wrap(center.y - radius.y),
+    };
+    const MATH16_VECTOR right = {
+        Math16_Wrap(center.x + radius.x),
+        Math16_Wrap(center.y + radius.y),
+    };
     uint8_t count = 0;
     m_Combat.last_hit = false;
     for (uint8_t i = 0; i < 40; i++) {
         const ENEMY_SLOT enemy = Enemies_GetSlot(i);
-        const EXPLOSION effect = { .center = enemy.center,
-                                   .state = enemy.state,
-                                   .age = enemy.age,
-                                   .size = enemy.size,
-                                   .player = enemy.player,
-                                   .chain = enemy.chain };
+        const EXPLOSION effect = {
+            .center = enemy.center,
+            .state = enemy.state,
+            .age = enemy.age,
+            .size = enemy.size,
+            .player = enemy.player,
+            .chain = enemy.chain,
+        };
         if (M_CheckExplosion(
                 effect, enemy.size / 16, against, player, left, right, frame)) {
             if (against == AGAINST_ENEMY) {
@@ -481,8 +487,10 @@ void Combat_HitFireballs(const COMBAT_INPUT *const input)
         const uint8_t type = fireball->type;
         const COMBAT_HIT hit = M_Hit(
             player,
-            (MATH16_VECTOR) { effect->center.x,
-                              Math16_Wrap(effect->center.y + 48) },
+            (MATH16_VECTOR) {
+                effect->center.x,
+                Math16_Wrap(effect->center.y + 48),
+            },
             (MATH16_VECTOR) { 192, 160 }, (AGAINST)type, true, input);
         if (hit.damage == 0) {
             continue;
@@ -549,14 +557,16 @@ void Combat_DrawFireballs(
             picture = enemy;
         } else if (effect->state == 1) {
             source = (MATH16_VECTOR) {
-                (fireball->type - 2) * 64 + ((effect->age & 7) <= 3 ? 32 : 0), 0
+                (fireball->type - 2) * 64 + ((effect->age & 7) <= 3 ? 32 : 0),
+                0,
             };
             size = 32;
             picture = frame;
         } else {
-            source = (MATH16_VECTOR) { (fireball->type - 2) * 32
-                                           + ((effect->age & 7) <= 3 ? 16 : 0),
-                                       32 };
+            source = (MATH16_VECTOR) {
+                (fireball->type - 2) * 32 + ((effect->age & 7) <= 3 ? 16 : 0),
+                32,
+            };
             size = 16;
             picture = frame;
         }

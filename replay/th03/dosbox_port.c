@@ -297,12 +297,14 @@ static void M_Sample(void *context, uint32_t *const row)
 }
 
 static const DOSBOX_PORT m_Port = {
-    .port = { .game = &g_Th03Harness,
-              .sample = M_Sample,
-              .idle = M_Idle,
-              .seed = M_Seed,
-              .files = &m_Launcher,
-              .file_count = 1 },
+    .port = {
+        .game = &g_Th03Harness,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+        .files = &m_Launcher,
+        .file_count = 1,
+    },
     .programs = m_Programs,
     .program_count = ARRAY_SIZE(m_Programs),
     .sites = m_Sites,

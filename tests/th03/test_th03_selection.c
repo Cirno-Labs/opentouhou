@@ -34,12 +34,13 @@ static void M_Init(FIXTURE *const fixture, const SELECTION_KIND kind)
     assets->stats = portrait;
     assets->extra = portrait;
     assets->extras = (SPRITE_BANK) { 32, 44, 9, pixels };
-    assets->names =
-        (BFNT) { .width = 64,
-                 .height = 16,
-                 .count = 18,
-                 .bits_per_pixel = 4,
-                 .pixels = Arena_AllocZ(&fixture->arena, 64 * 16 * 18) };
+    assets->names = (BFNT) {
+        .width = 64,
+        .height = 16,
+        .count = 18,
+        .bits_per_pixel = 4,
+        .pixels = Arena_AllocZ(&fixture->arena, 64 * 16 * 18),
+    };
     for (size_t i = 0; i < 256; i++) {
         fixture->gaiji[i].advance = 16;
     }
@@ -109,8 +110,12 @@ TEST(two_player_confirmation_buttons_run_four_serial_flashes)
 {
     FIXTURE fixture;
     M_Init(&fixture, SELECTION_TWO_PLAYER);
-    const INPUT_FRAME both = { .players = { GAME_KEY_SHOT | GAME_KEY_BOMB,
-                                            GAME_KEY_SHOT | GAME_KEY_BOMB } };
+    const INPUT_FRAME both = {
+        .players = {
+            GAME_KEY_SHOT | GAME_KEY_BOMB,
+            GAME_KEY_SHOT | GAME_KEY_BOMB,
+        },
+    };
     CHECK(!M_Edges(&fixture, 30, both).sensed);
     CHECK_EQ_INT(fixture.clock.count1, 0);
     CHECK(!M_Edges(&fixture, 15, both).sensed);
@@ -174,8 +179,9 @@ TEST(cancel_runs_after_confirmation_and_reentry_retains_process_state)
     M_Init(&fixture, SELECTION_STORY);
     M_Edges(
         &fixture, 30,
-        (INPUT_FRAME) { .single =
-                            GAME_KEY_DOWN | GAME_KEY_SHOT | GAME_KEY_CANCEL });
+        (INPUT_FRAME) {
+            .single = GAME_KEY_DOWN | GAME_KEY_SHOT | GAME_KEY_CANCEL,
+        });
     CHECK_EQ_INT(fixture.session.paletted[0], 3);
     uint8_t *const fresh = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE);

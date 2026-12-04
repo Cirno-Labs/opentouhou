@@ -83,10 +83,12 @@ RESULT GameplayAssets_Load(
     MUST(Items_ValidateAssets(&out->stage, &out->item_font));
     MUST(Shots_ValidateSprites(&out->stage));
     MUST(Shots_ValidateSprites(&out->boss_stage));
-    const ROUTE_SELECT_ASSETS route = { .font = &out->route_font,
-                                        .stage = &out->stage,
-                                        .makai = &out->scenes[1],
-                                        .jigoku = &out->scenes[2] };
+    const ROUTE_SELECT_ASSETS route = {
+        .font = &out->route_font,
+        .stage = &out->stage,
+        .makai = &out->scenes[1],
+        .jigoku = &out->scenes[2],
+    };
     MUST(RouteSelect_ValidateAssets(&route));
     MUST(Bonus_ValidateStageAssets(out->bonus, &out->bonus_font));
     return OK;

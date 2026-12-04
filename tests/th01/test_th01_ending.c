@@ -114,9 +114,10 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
 
 TEST(results_use_signed_scores_and_all_source_levels)
 {
-    const int32_t scores[] = { -1,      499999,  500000,  999999,
-                               1000000, 1499999, 1500000, 1999999,
-                               2000000, 2499999, 2500000 };
+    const int32_t scores[] = {
+        -1,      499999,  500000,  999999,  1000000, 1499999,
+        1500000, 1999999, 2000000, 2499999, 2500000,
+    };
     const int32_t expected[] = { 0, 0, 2, 2, 4, 4, 6, 6, 8, 8, 10 };
     for (int32_t i = 0; i < 11; i++) {
         END_RESULT r = { .total = 12, .rank = 1, .extra_lives = 2 };
@@ -129,10 +130,12 @@ TEST(results_use_signed_scores_and_all_source_levels)
     int32_t groups = 0;
     for (uint8_t rank = 0; rank < 4; rank++) {
         for (uint32_t total = 0; total <= 24; total++) {
-            END_RESULT r = { .rank = rank,
-                             .total = total,
-                             .random = total * 123456789u,
-                             .extra_lives = 0 };
+            END_RESULT r = {
+                .rank = rank,
+                .total = total,
+                .random = total * 123456789u,
+                .extra_lives = 0,
+            };
             Ending_CalculateTitle(&r);
             CHECK(r.level >= 0 && r.level < 6);
             CHECK(r.group >= 0 && r.group < 3);

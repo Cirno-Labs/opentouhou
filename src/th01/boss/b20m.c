@@ -312,10 +312,11 @@ static RESULT M_ValidateAssets(const B20M_ASSETS *const a)
                 || grcs[i]->height != 32 || grcs[i]->count != image_counts[i],
             "Invalid Sariel monochrome bank");
     }
-    const PI_IMAGE *const images[] = { &a->lower,          &a->upper,
-                                       &a->backgrounds[0], &a->backgrounds[1],
-                                       &a->backgrounds[2], &a->backgrounds[3],
-                                       &a->backgrounds[4], &a->backgrounds[5] };
+    const PI_IMAGE *const images[] = {
+        &a->lower,          &a->upper,          &a->backgrounds[0],
+        &a->backgrounds[1], &a->backgrounds[2], &a->backgrounds[3],
+        &a->backgrounds[4], &a->backgrounds[5],
+    };
     for (int32_t i = 0; i < 8; i++) {
         FAIL_IF(
             images[i]->pixels == nullptr || images[i]->width != 640
@@ -345,9 +346,10 @@ static RESULT M_LoadAssets(
     MUST(M_LoadGrc(vfs, "BOSS6GR4.GRC", a, &loaded.splash));
     MUST(Boss_LoadBackground(vfs, "BOSS6_L.GRP", a, &loaded.lower));
     MUST(Boss_LoadBackground(vfs, "BOSS6_H.GRP", a, &loaded.upper));
-    const char *const names[] = { "BOSS6_A1.GRP", "BOSS6_A2.GRP",
-                                  "BOSS6_A3.GRP", "BOSS6_A4.GRP",
-                                  "BOSS6_A5.GRP", "BOSS6_A6.GRP" };
+    const char *const names[] = {
+        "BOSS6_A1.GRP", "BOSS6_A2.GRP", "BOSS6_A3.GRP",
+        "BOSS6_A4.GRP", "BOSS6_A5.GRP", "BOSS6_A6.GRP",
+    };
     for (int32_t i = 0; i < 6; i++) {
         MUST(Boss_LoadBackground(vfs, names[i], a, &loaded.backgrounds[i]));
     }
@@ -424,11 +426,13 @@ static void M_Pi(
     const B20M_ASSETS *const assets, const PI_IMAGE *const image,
     const bool show)
 {
-    const VIDEO_IMAGE view = { .pixels = image->pixels,
-                               .width = image->width,
-                               .height = image->height,
-                               .stride = image->width,
-                               .key = -1 };
+    const VIDEO_IMAGE view = {
+        .pixels = image->pixels,
+        .width = image->width,
+        .height = image->height,
+        .stride = image->width,
+        .key = -1,
+    };
     Video_Blit(&view, (GFX_RECT) { 0, 0, image->width, image->height }, 0, 0);
     Palette_Import(&g_Palette.resource, image->palette);
     if (show) {
@@ -481,11 +485,13 @@ static void M_Snap(const B20M_ASSETS *const assets)
 
 static void M_WandPut(const B20M_ASSETS *const assets)
 {
-    const VIDEO_IMAGE v = { .pixels = m_B20M.wand_background,
-                            .width = 128,
-                            .height = 96,
-                            .stride = 128,
-                            .key = -1 };
+    const VIDEO_IMAGE v = {
+        .pixels = m_B20M.wand_background,
+        .width = 128,
+        .height = 96,
+        .stride = 128,
+        .key = -1,
+    };
     Video_Blit(
         &v, (GFX_RECT) { 0, 0, 128, 96 }, m_B20M.wand.left / 8 * 8,
         m_B20M.wand.top);
@@ -591,8 +597,12 @@ static void M_Grc(
     const B20M_ASSETS *const assets, const int16_t left, const int16_t top,
     const int16_t bank, const int16_t image, const uint8_t color)
 {
-    const GRC *const banks[] = { &assets->vortex, &assets->bird, &assets->cross,
-                                 &assets->splash };
+    const GRC *const banks[] = {
+        &assets->vortex,
+        &assets->bird,
+        &assets->cross,
+        &assets->splash,
+    };
     const GRC *const grc = banks[bank];
     if (image < 0 || image >= grc->count || left < -32 || left >= 640
         || top < -32 || top >= 400) {

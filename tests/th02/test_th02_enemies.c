@@ -49,16 +49,21 @@ static FIXTURE *M_New(void)
     TestSound_Init(&fixture->sound);
     Video_Init(Arena_Allocator(&fixture->arena));
     Draw_ClipReset();
-    fixture->data = (STAGE_DATA) { .formation_count = 2,
-                                   .script_count = 2,
-                                   .line_count = 2,
-                                   .declared_line_count = 2,
-                                   .formations = fixture->formations,
-                                   .scripts = fixture->scripts,
-                                   .lines = fixture->lines };
+    fixture->data = (STAGE_DATA) {
+        .formation_count = 2,
+        .script_count = 2,
+        .line_count = 2,
+        .declared_line_count = 2,
+        .formations = fixture->formations,
+        .scripts = fixture->scripts,
+        .lines = fixture->lines,
+    };
     for (size_t i = 0; i < 2; i++) {
         fixture->formations[i] = (STAGE_FORMATION) {
-            .pattern = 10, .hp = 10, .score = 100, .script = (uint8_t)i
+            .pattern = 10,
+            .hp = 10,
+            .score = 100,
+            .script = (uint8_t)i,
         };
         fixture->scripts[i].bytes[1] = 255;
         for (size_t j = 0; j < STAGE_DATA_COLUMNS; j++) {
@@ -67,10 +72,11 @@ static FIXTURE *M_New(void)
     }
     memset(fixture->pixels, 255, 256);
     for (size_t i = 0; i < 20; i++) {
-        fixture->patterns.entries[i] =
-            (PATTERN) { .size = 0x0420,
-                        .data = fixture->pixels,
-                        .storage_size = sizeof(fixture->pixels) };
+        fixture->patterns.entries[i] = (PATTERN) {
+            .size = 0x0420,
+            .data = fixture->pixels,
+            .storage_size = sizeof(fixture->pixels),
+        };
     }
     Player_Init();
     fake_Player.current = (ENTITY_POINT) { 300, 300 };

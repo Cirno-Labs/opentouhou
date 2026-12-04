@@ -24,9 +24,11 @@ TEST(ordered_records_replace_covered_pixels_and_allow_color_zero)
     data[2] = 0x80;
     data[34] = 0x80;
     data[36] = 0xc0;
-    const PATTERN pattern = { .size = 0x0210,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0210,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Video_AccessPage(1);
     Video_SetSplit(100, 123, 456);
     TestVideo_Fill(1, 9);
@@ -49,9 +51,11 @@ TEST(cursor_wrap_includes_horizontal_byte_carry)
     M_Init(&arena);
     uint8_t data[160] = { 0x80, 2 };
     memset(data + 2, 255, 32);
-    const PATTERN pattern = { .size = 0x0210,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0210,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     Draw_SpriteRollTiny(&pattern, 640, 384);
     CHECK_EQ_INT(g_Video->pages[0][385 * 640], 2);
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 15], 2);
@@ -72,9 +76,11 @@ TEST(empty_tiny_sprite_keeps_full_pages_and_state)
     ARENA arena;
     M_Init(&arena);
     uint8_t data[2] = {};
-    const PATTERN pattern = { .size = 0x0210,
-                              .data = data,
-                              .storage_size = sizeof(data) };
+    const PATTERN pattern = {
+        .size = 0x0210,
+        .data = data,
+        .storage_size = sizeof(data),
+    };
     TestVideo_Fill(0, 5);
     TestVideo_Fill(1, 9);
     Video_AccessPage(1);

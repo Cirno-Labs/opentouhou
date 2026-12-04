@@ -103,10 +103,12 @@ TEST(strict_collision_and_immediate_popup_with_bomb_cap)
 
 TEST(point_width_wrap_cap_and_live_popup_on_drop)
 {
-    static const uint16_t before[] = { 0,     9000,  10000, 49999, 50000, 55999,
-                                       56000, 59998, 59999, 60000, 65535 };
-    static const uint16_t after[] = { 1000, 10000, 20000, 59999, 65530, 463,
-                                      464,  4462,  59999, 65530, 65530 };
+    static const uint16_t before[] = {
+        0, 9000, 10000, 49999, 50000, 55999, 56000, 59998, 59999, 60000, 65535,
+    };
+    static const uint16_t after[] = {
+        1000, 10000, 20000, 59999, 65530, 463, 464, 4462, 59999, 65530, 65530,
+    };
     CASE c;
     M_Init(&c);
     for (size_t i = 0; i < sizeof(before) / sizeof(*before); i++) {
@@ -122,13 +124,18 @@ TEST(point_width_wrap_cap_and_live_popup_on_drop)
     Items_Reset();
     g_Session.point_value = 10000;
     m_Items.points[0] = (ITEM) {
-        .left = 100, .top = 398, .velocity_y = 2, .flag = ITEM_BOUNCE
+        .left = 100,
+        .top = 398,
+        .velocity_y = 2,
+        .flag = ITEM_BOUNCE,
     };
-    m_Items.points[1] = (ITEM) { .left = 200,
-                                 .top = 200,
-                                 .velocity_y = -2,
-                                 .flag = ITEM_COLLECTED_OVER_CAP,
-                                 .radius_or_time = 3 };
+    m_Items.points[1] = (ITEM) {
+        .left = 200,
+        .top = 200,
+        .velocity_y = -2,
+        .flag = ITEM_COLLECTED_OVER_CAP,
+        .radius_or_time = 3,
+    };
     Items_UpdateAndRender(&c.sprites, &c.font);
     CHECK_EQ_INT(g_Session.point_value, 0);
     CHECK_EQ_INT(m_Items.points[0].flag, ITEM_FREE);

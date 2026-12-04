@@ -82,7 +82,10 @@ TEST(changing_an_alias_reasserts_a_consumed_direction)
 {
     GameInput_Init();
     INPUT_SAMPLE raw = {
-        .up = true, .left = true, .down = true, .right = true
+        .up = true,
+        .left = true,
+        .down = true,
+        .right = true,
     };
     GameInput_SenseGame(&raw, false);
     CHECK(m_GameInput.up && m_GameInput.down);
@@ -251,7 +254,11 @@ TEST(menu_reset_keeps_held_history_and_other_flags)
 {
     GameInput_Init();
     INPUT_SAMPLE raw = {
-        .left = true, .shot = true, .ok = true, .up = true, .strike = true
+        .left = true,
+        .shot = true,
+        .ok = true,
+        .up = true,
+        .strike = true,
     };
     GameInput_SenseGame(&raw, false);
     GameInput_ResetMenu();
@@ -351,24 +358,30 @@ TEST(intro_ignores_modifier_and_lock_only_presses)
 {
     static const uint16_t codes[] = {
         0,    0x39, 0x47, 0x53, 0xe0, 0xe1,  0xe2,
-        0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0x100, 0x101
+        0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0x100, 0x101,
     };
     for (size_t i = 0; i < sizeof(codes) / sizeof(*codes); i++) {
         bool pending = false;
-        const INPUT_BINDING key = { .device = INPUT_DEVICE_KEYBOARD,
-                                    .count = 1,
-                                    .codes = { codes[i] } };
+        const INPUT_BINDING key = {
+            .device = INPUT_DEVICE_KEYBOARD,
+            .count = 1,
+            .codes = { codes[i] },
+        };
         GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
         CHECK(!pending);
     }
     bool pending = false;
-    INPUT_BINDING invalid = { .device = INPUT_DEVICE_GAMEPAD,
-                              .count = 1,
-                              .codes = { 4 } };
+    INPUT_BINDING invalid = {
+        .device = INPUT_DEVICE_GAMEPAD,
+        .count = 1,
+        .codes = { 4 },
+    };
     GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &invalid);
     CHECK(!pending);
-    invalid = (INPUT_BINDING) { .device = INPUT_DEVICE_KEYBOARD,
-                                .count = INPUT_CHORD_MAX + 1 };
+    invalid = (INPUT_BINDING) {
+        .device = INPUT_DEVICE_KEYBOARD,
+        .count = INPUT_CHORD_MAX + 1,
+    };
     GameInput_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &invalid);
     CHECK(!pending);
 }

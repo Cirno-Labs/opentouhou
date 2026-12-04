@@ -74,8 +74,11 @@ typedef struct {
     ENDING_ASSETS ending;
 } PROGRAM;
 
-static const char *const m_DataFiles[] = { DATA_OPENING_ARCHIVE,
-                                           DATA_BATTLE_ARCHIVE };
+static const char *const m_DataFiles[] = {
+    DATA_OPENING_ARCHIVE,
+    DATA_BATTLE_ARCHIVE,
+};
+
 static PROGRAM m_Program;
 
 static void M_Sense(const INPUT_FRAME *const input, const bool interface_input)
@@ -321,8 +324,10 @@ static void M_AfterWinner(const INPUT_FRAME *const input)
 
 static void M_PostMatch(const INPUT_FRAME *const input)
 {
-    const uint8_t played[2] = { m_Program.session.paletted[0],
-                                m_Program.session.paletted[1] };
+    const uint8_t played[2] = {
+        m_Program.session.paletted[0],
+        m_Program.session.paletted[1],
+    };
     Wait_BeginProgram(&m_Program.clock);
     Audio_ResetEffects();
     memset(&m_Program.input, 0, sizeof(m_Program.input));
@@ -350,8 +355,10 @@ static GAMEPLAY_EVENTS M_Battle(const INPUT_FRAME *const frame)
             sensed = true;
         }
         if (pause.result == PAUSE_WAIT) {
-            return (GAMEPLAY_EVENTS) { .input = m_Program.pause_input,
-                                       .sensed = sensed };
+            return (GAMEPLAY_EVENTS) {
+                .input = m_Program.pause_input,
+                .sensed = sensed,
+            };
         }
         m_Program.paused = false;
         Gameplay_Resume(pause.result == PAUSE_QUIT, &m_Program.pause_input);
@@ -612,8 +619,10 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .options = m_Program.session.options,
         .seed = m_Program.session.seed,
         .mode = m_Program.session.mode,
-        .paletted = { m_Program.session.paletted[0],
-                      m_Program.session.paletted[1] },
+        .paletted = {
+            m_Program.session.paletted[0],
+            m_Program.session.paletted[1],
+        },
         .stage = m_Program.session.stage,
         .lives = m_Program.session.lives,
         .credits = m_Program.session.credits,

@@ -77,8 +77,10 @@ static RESULT M_Characters(const char *const text, GLYPH_ARRAY *const glyphs)
         const size_t length =
             M_Decode(text + offset, size - offset, &codepoint);
         FAIL_IF(length == 0, "Invalid UTF-8 at text offset %zu", offset);
-        const GAME_TEXT_GLYPH glyph = { .codepoint = codepoint,
-                                        .width = M_Width(codepoint) };
+        const GAME_TEXT_GLYPH glyph = {
+            .codepoint = codepoint,
+            .width = M_Width(codepoint),
+        };
         Array_Append(glyphs, glyph);
         offset += length;
     }

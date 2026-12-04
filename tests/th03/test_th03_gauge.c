@@ -27,9 +27,11 @@ static void M_Begin(const uint8_t character, const uint8_t level)
     memset(&m_Frame, 0, sizeof(m_Frame));
     m_Frame.speed = 64;
     for (size_t i = 0; i < 16; i++) {
-        m_Colors[i] = (GFX_COLOR) { .red = (uint8_t)(i * 15 + 7),
-                                    .green = (uint8_t)(i * 15 + 12),
-                                    .blue = (uint8_t)(i * 15 + 17) };
+        m_Colors[i] = (GFX_COLOR) {
+            .red = (uint8_t)(i * 15 + 7),
+            .green = (uint8_t)(i * 15 + 12),
+            .blue = (uint8_t)(i * 15 + 17),
+        };
     }
     Palette_Init();
     Palette_Import(m_Colors);

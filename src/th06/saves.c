@@ -352,10 +352,12 @@ void Saves_LoadClears(
 {
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
         clears[i] = (CLEAR_RECORD) {
-            .header = { .magic = M_CLEAR_MAGIC,
-                        .size = M_CLEAR_SIZE,
-                        .size2 = M_CLEAR_SIZE,
-                        .version = M_VERSION },
+            .header = {
+                .magic = M_CLEAR_MAGIC,
+                .size = M_CLEAR_SIZE,
+                .size2 = M_CLEAR_SIZE,
+                .version = M_VERSION,
+            },
             .without_continues = { 1, 1, 1, 1, 1 },
             .with_continues = { 1, 1, 1, 1, 1 },
             .shot = (uint8_t)i,
@@ -396,10 +398,12 @@ void Saves_LoadPractice(
             for (int32_t difficulty = 0;
                  difficulty < SCORE_PRACTICE_DIFFICULTY_COUNT; difficulty++) {
                 practice[shot][stage][difficulty] = (PRACTICE_RECORD) {
-                    .header = { .magic = M_PRACTICE_MAGIC,
-                                .size = M_PRACTICE_SIZE,
-                                .size2 = M_PRACTICE_SIZE,
-                                .version = M_VERSION },
+                    .header = {
+                        .magic = M_PRACTICE_MAGIC,
+                        .size = M_PRACTICE_SIZE,
+                        .size2 = M_PRACTICE_SIZE,
+                        .version = M_VERSION,
+                    },
                     .shot = (uint8_t)shot,
                     .difficulty = (uint8_t)difficulty,
                     .stage = (uint8_t)stage,

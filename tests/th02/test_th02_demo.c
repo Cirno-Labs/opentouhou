@@ -15,8 +15,11 @@ static VFS *M_Files(const char *const name, const size_t size)
     bytes[1] = 0x12;
     bytes[sizeof(bytes) - 1] = 0x80;
     char *const directory = TestDir_Prepare(name);
-    static const char *const paths[] = { "demo1.rec", "demo2.rec",
-                                         "demo3.rec" };
+    static const char *const paths[] = {
+        "demo1.rec",
+        "demo2.rec",
+        "demo3.rec",
+    };
     for (size_t i = 0; i < 3; i++) {
         char *const path = TestDir_Join(directory, paths[i]);
         bytes[2] = (uint8_t)i;
@@ -53,7 +56,10 @@ TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
 {
     for (int i = 1; i <= 3; i++) {
         SESSION session = {
-            .demo_num = i, .rank = 1, .score = 987, .start_lives = 2
+            .demo_num = i,
+            .rank = 1,
+            .score = 987,
+            .start_lives = 2,
         };
         Session_ConfigureDemo(&session);
         CHECK_EQ_INT(session.stage, 4 - i);

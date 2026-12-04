@@ -309,8 +309,10 @@ TEST(a_language_code_matches_its_full_tag_then_its_language)
         { "zh_hk", "thpatch/lang_zh-hant" },
     };
     for (size_t i = 0; i < sizeof(codes) / sizeof(codes[0]); i++) {
-        const PATCH_CHOICE choice = { .enabled = true,
-                                      .language = codes[i][0] };
+        const PATCH_CHOICE choice = {
+            .enabled = true,
+            .language = codes[i][0],
+        };
         PATCH_SELECTION *const selection = M_Select(dir, &choice);
         CHECK(!Patch_IsLanguageMissing(selection));
         CHECK_EQ_INT(Patch_GetLoadCount(selection), 1);

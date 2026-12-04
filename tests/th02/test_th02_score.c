@@ -277,12 +277,14 @@ TEST(real_hud_and_sound_preserve_transfer_bonus_and_threshold_boundaries)
         { .value = 99999, .delta = 1, .lives = 5, .bombs = 2 },
         { .value = INT32_MAX, .delta = 1 },
         { .value = 200000, .delta = -1 },
-        { .value = 99999998,
-          .delta = 1,
-          .extends = 5,
-          .reset_unknown = 40000,
-          .lives = 3,
-          .bombs = 3 },
+        {
+            .value = 99999998,
+            .delta = 1,
+            .extends = 5,
+            .reset_unknown = 40000,
+            .lives = 3,
+            .bombs = 3,
+        },
         { .value = 17, .transferred = 123 },
     };
     uint64_t hash = UINT64_C(14695981039346656037);

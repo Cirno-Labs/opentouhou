@@ -211,10 +211,11 @@ static void M_Init(FIXTURE *const f)
     }
     assets->menu.glyphs = &assets->gaiji;
     for (size_t i = 0; i < 2; i++) {
-        g_Program.assets.scores.logo[i] =
-            (PATTERN) { .size = 0x0210,
-                        .data = Allocator_AllocZ(allocator, 160),
-                        .storage_size = 160 };
+        g_Program.assets.scores.logo[i] = (PATTERN) {
+            .size = 0x0210,
+            .data = Allocator_AllocZ(allocator, 160),
+            .storage_size = 160,
+        };
     }
     M_Switch(SCENE_LOGO, SCENE_NONE);
 }

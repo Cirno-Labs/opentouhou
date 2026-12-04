@@ -18,7 +18,10 @@ static void M_WriteSheet(const char *const path)
     // The rows from the top: the inverse of 0x10 0x08, 0x20 0x04, 0x40 0x02
     // and 0x80 0x01.
     const uint8_t rows[4][2] = {
-        { 0xef, 0xf7 }, { 0xdf, 0xfb }, { 0xbf, 0xfd }, { 0x7f, 0xfe }
+        { 0xef, 0xf7 },
+        { 0xdf, 0xfb },
+        { 0xbf, 0xfd },
+        { 0x7f, 0xfe },
     };
     for (int32_t y = 0; y < 4; y++) {
         memcpy(file + 62 + (3 - y) * 4, rows[y], 2);
@@ -38,7 +41,7 @@ TEST(cels_run_left_to_right_then_top_to_bottom)
     CHECK(IS_OK(SpriteSheet_Load(
         vfs, "sheet.bmp", 8, 2, &g_HeapAllocator, &cels, &size)));
     const uint8_t expected[] = {
-        0x10, 0x20, 0x08, 0x04, 0x40, 0x80, 0x02, 0x01
+        0x10, 0x20, 0x08, 0x04, 0x40, 0x80, 0x02, 0x01,
     };
     CHECK_EQ_INT(size, sizeof(expected));
     CHECK(memcmp(cels, expected, sizeof(expected)) == 0);

@@ -51,21 +51,37 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     Th01Test_ResetWorld();
     const ALLOCATOR *const a = Arena_Allocator(arena);
     Video_Init(a);
-    f->assets.girl = (BOS) { 128, 96, 6, Arena_AllocZ(arena, 128 * 96 * 6),
-                             Arena_AllocZ(arena, 128 * 96 * 6) };
-    f->assets.attack = (BOS) { 128, 96, 3, Arena_AllocZ(arena, 128 * 96 * 3),
-                               Arena_AllocZ(arena, 128 * 96 * 3) };
-    f->assets.bat = (BOS) { 48, 32, 3, Arena_AllocZ(arena, 48 * 32 * 3),
-                            Arena_AllocZ(arena, 48 * 32 * 3) };
+    f->assets.girl = (BOS) {
+        128,
+        96,
+        6,
+        Arena_AllocZ(arena, 128 * 96 * 6),
+        Arena_AllocZ(arena, 128 * 96 * 6),
+    };
+    f->assets.attack = (BOS) {
+        128,
+        96,
+        3,
+        Arena_AllocZ(arena, 128 * 96 * 3),
+        Arena_AllocZ(arena, 128 * 96 * 3),
+    };
+    f->assets.bat = (BOS) {
+        48,
+        32,
+        3,
+        Arena_AllocZ(arena, 48 * 32 * 3),
+        Arena_AllocZ(arena, 48 * 32 * 3),
+    };
     f->assets.spheres = (GRC) { 32, 32, 6, Arena_AllocZ(arena, 32 * 32 * 6) };
     f->assets.star = Arena_AllocZ(arena, 8);
     f->assets.missiles =
         (PTN) { .count = 5, .pixels = Arena_AllocZ(arena, 5 * 1024) };
-    f->assets.background =
-        (PI_IMAGE) { .width = 640,
-                     .height = 400,
-                     .has_palette = true,
-                     .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE) };
+    f->assets.background = (PI_IMAGE) {
+        .width = 640,
+        .height = 400,
+        .has_palette = true,
+        .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE),
+    };
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
@@ -214,11 +230,13 @@ TEST(entrance_waits_preserve_prefix_once_and_source_counter_history)
         g_BossElis.init();
         memset(m_B15M.background, 0, 128 * 96);
         M_BossSetup(&f.assets, &f.miko);
-        m_Missiles.slots[0] = (MISSILE) { .left = 200 * 16,
-                                          .top = 200 * 16,
-                                          .previous_left = -1,
-                                          .velocity = { 16, 0 },
-                                          .flag = MISSILE_MOVING };
+        m_Missiles.slots[0] = (MISSILE) {
+            .left = 200 * 16,
+            .top = 200 * 16,
+            .previous_left = -1,
+            .velocity = { 16, 0 },
+            .flag = MISSILE_MOVING,
+        };
         VSyncIrq_Reset();
         m_VSync.count1 = initial[i];
         m_VSync.count2 = 9;
@@ -435,11 +453,13 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
     m_Player.invincible = false;
     m_Orb.previous_left = m_B15M.girl.left + 48;
     m_Orb.previous_top = m_B15M.girl.top + 24;
-    m_Missiles.slots[0] = (MISSILE) { .left = 200 * 16,
-                                      .top = 200 * 16,
-                                      .previous_left = -1,
-                                      .velocity = { 16, 0 },
-                                      .flag = MISSILE_MOVING };
+    m_Missiles.slots[0] = (MISSILE) {
+        .left = 200 * 16,
+        .top = 200 * 16,
+        .previous_left = -1,
+        .velocity = { 16, 0 },
+        .flag = MISSILE_MOVING,
+    };
     m_Pellets.slots[1].cloud_frame = 10;
     for (int32_t i = 0; i < 10; i++) {
         m_Lasers.slots[i].alive = true;
@@ -565,10 +585,12 @@ TEST(full_missile_pool_still_consumes_pattern_randomness)
     m_B15M.hp_bar_filled = true;
     m_B15M.pattern_state = 15;
     for (int32_t i = 0; i < MISSILES_COUNT; i++) {
-        m_Missiles.slots[i] = (MISSILE) { .left = 200 * 16,
-                                          .top = 200 * 16,
-                                          .previous_left = -1,
-                                          .flag = MISSILE_MOVING };
+        m_Missiles.slots[i] = (MISSILE) {
+            .left = 200 * 16,
+            .top = 200 * 16,
+            .previous_left = -1,
+            .flag = MISSILE_MOVING,
+        };
     }
     VSyncIrq_Reset();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 0));

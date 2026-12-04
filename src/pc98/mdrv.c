@@ -1422,7 +1422,7 @@ static RESULT M_LoadSong(
         Reader_Skip(&reader, 1);
         uint8_t *const rows[] = {
             program->dt_mul, program->tl, program->ks_ar,
-            program->am_dr,  program->sr, program->sl_rr
+            program->am_dr,  program->sr, program->sl_rr,
         };
         for (size_t row = 0; row < 6; row++) {
             for (size_t op = 0; op < 4; op++) {

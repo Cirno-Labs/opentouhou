@@ -36,8 +36,9 @@ static const char m_HudCharacters[] =
     "abcdefghijklmnopqrstuvwxyz{|}~"
     "０１２３４５６７８９";
 static const char *const m_Ranks[] = { "EASY", "NORMAL", "HARD", "LUNATIC" };
-static const char *const m_Numerals[] = { "０", "１", "２", "３", "４",
-                                          "５", "６", "７", "８", "９" };
+static const char *const m_Numerals[] = {
+    "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
+};
 
 static void M_DrawText(
     const char *const text, const int32_t left, const int32_t top,
@@ -59,7 +60,11 @@ static void M_Put(
     const uint8_t *const pixels, const int32_t left, const int32_t top)
 {
     const VIDEO_IMAGE image = {
-        .pixels = pixels, .width = 16, .height = 16, .stride = 16, .key = -1
+        .pixels = pixels,
+        .width = 16,
+        .height = 16,
+        .stride = 16,
+        .key = -1,
     };
     Video_Blit(&image, (GFX_RECT) { 0, 0, 16, 16 }, left, top);
 }

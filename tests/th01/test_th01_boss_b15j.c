@@ -52,17 +52,28 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     Th01Test_ResetWorld();
     const ALLOCATOR *const a = Arena_Allocator(arena);
     Video_Init(a);
-    f->assets.souls = (BOS) { 32, 32, 3, Arena_AllocZ(arena, 32 * 32 * 3),
-                              Arena_AllocZ(arena, 32 * 32 * 3) };
-    f->assets.tears = (BOS) { 16, 16, 3, Arena_AllocZ(arena, 16 * 16 * 3),
-                              Arena_AllocZ(arena, 16 * 16 * 3) };
+    f->assets.souls = (BOS) {
+        32,
+        32,
+        3,
+        Arena_AllocZ(arena, 32 * 32 * 3),
+        Arena_AllocZ(arena, 32 * 32 * 3),
+    };
+    f->assets.tears = (BOS) {
+        16,
+        16,
+        3,
+        Arena_AllocZ(arena, 16 * 16 * 3),
+        Arena_AllocZ(arena, 16 * 16 * 3),
+    };
     f->assets.ripples =
         (PTN) { .count = 1, .pixels = Arena_AllocZ(arena, 1024) };
-    f->assets.background =
-        (PI_IMAGE) { .width = 640,
-                     .height = 400,
-                     .has_palette = true,
-                     .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE) };
+    f->assets.background = (PI_IMAGE) {
+        .width = 640,
+        .height = 400,
+        .has_palette = true,
+        .pixels = Arena_AllocZ(arena, VIDEO_PAGE_SIZE),
+    };
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);

@@ -38,9 +38,11 @@ static void M_Begin(const uint8_t character)
     m_SoundCount = 0;
     memset(m_Shifts, 0, sizeof(m_Shifts));
     for (size_t i = 0; i < 16; i++) {
-        m_Colors[i] = (GFX_COLOR) { .red = (uint8_t)(i * 15 + 7),
-                                    .green = (uint8_t)(i * 15 + 12),
-                                    .blue = (uint8_t)(i * 15 + 17) };
+        m_Colors[i] = (GFX_COLOR) {
+            .red = (uint8_t)(i * 15 + 7),
+            .green = (uint8_t)(i * 15 + 12),
+            .blue = (uint8_t)(i * 15 + 17),
+        };
     }
     Palette_Init();
     Palette_Import(m_Colors);
@@ -154,8 +156,10 @@ TEST(the_activation_draw_precedes_initialization_and_keeps_a_reused_frame)
 
 static bool M_Request(const uint8_t player, const int16_t shift)
 {
-    const PLAYER_INPUT input = { .palette_tone = 100,
-                                 .foreground_shift = shift };
+    const PLAYER_INPUT input = {
+        .palette_tone = 100,
+        .foreground_shift = shift,
+    };
     return Player_Update(player, GAME_KEY_BOMB, &m_Session, &input).damage_all;
 }
 

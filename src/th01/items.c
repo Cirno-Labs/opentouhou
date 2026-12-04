@@ -224,11 +224,13 @@ void Items_Add(const int16_t left, const int16_t top, const bool bomb)
     const int32_t count = bomb ? ITEMS_BOMB_COUNT : ITEMS_POINT_COUNT;
     for (int32_t i = 0; i < count; i++) {
         if (slots[i].flag == ITEM_FREE) {
-            slots[i] = (ITEM) { .left = left,
-                                .top = top,
-                                .velocity_y = 2,
-                                .flag = ITEM_SPLASH,
-                                .radius_or_time = 4 };
+            slots[i] = (ITEM) {
+                .left = left,
+                .top = top,
+                .velocity_y = 2,
+                .flag = ITEM_SPLASH,
+                .radius_or_time = 4,
+            };
             return;
         }
     }

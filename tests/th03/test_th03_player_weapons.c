@@ -112,9 +112,11 @@ static PLAYER_ACTION M_Tick(const uint16_t keys)
 {
     const GFX_COLOR palette[16] = {};
     Bomb_Update(0, palette);
-    const PLAYER_INPUT input = { .frame = m_Frame++,
-                                 .result_frame = 1,
-                                 .palette_tone = 100 };
+    const PLAYER_INPUT input = {
+        .frame = m_Frame++,
+        .result_frame = 1,
+        .palette_tone = 100,
+    };
     return Player_Update(0, keys, &m_Session, &input);
 }
 

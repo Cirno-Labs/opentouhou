@@ -489,7 +489,8 @@ const ECL_PATTERN g_EclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_SHOOT_FROM_LASERS] = { .run = M_ShootFromLasers },
     [ECL_FUNC_ARENA_CIRCLE_SHOTS] = { .run = M_ArenaCircleShots },
     [ECL_FUNC_SHOOT_ALONG_LASERS] = { .run = M_ShootAlongLasers },
-    [ECL_FUNC_BURST_AROUND_LARGE_BULLETS] = { .run =
-                                                  M_BurstAroundLargeBullets },
+    [ECL_FUNC_BURST_AROUND_LARGE_BULLETS] = {
+        .run = M_BurstAroundLargeBullets,
+    },
     [ECL_FUNC_FOLLOW_LIFE] = { .run = M_FollowLife },
 };

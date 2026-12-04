@@ -159,8 +159,9 @@ TEST(wall_reversal_uses_stored_velocity_and_keeps_overshoot)
 
 TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
 {
-    static const int16_t tops[] = { 272, 264, 256, 248, 241, 234,
-                                    227, 220, 213, 207, 201, 195 };
+    static const int16_t tops[] = {
+        272, 264, 256, 248, 241, 234, 227, 220, 213, 207, 201, 195,
+    };
     static const int16_t images[] = { 0, 0, 1, 1, 1, 2, 2, 2, 3, 0, 0, 0 };
     m_Orb = M_Orb();
     g_Rng = 1;
@@ -255,9 +256,11 @@ TEST(player_repulsion_keeps_center_rng_bug_and_enum_order)
 {
     m_Orb = M_Orb();
     g_Rng = 5;
-    ORB_PLAYER player = { .left = m_Orb.left,
-                          .top = m_Orb.top,
-                          .invincible = true };
+    ORB_PLAYER player = {
+        .left = m_Orb.left,
+        .top = m_Orb.top,
+        .invincible = true,
+    };
     CHECK(!Orb_PlayerHitTest(&player, 3));
     CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_4);
     CHECK(m_Orb.force == -12.0);
@@ -293,8 +296,10 @@ TEST(render_restores_current_sprite_mask_at_quantized_previous_position)
     Video_Init(&g_HeapAllocator);
     Video_SelectDrawingPage(1);
     Video_SelectVisiblePage(1);
-    PTN sprites = { .count = ORB_FIRST_IMAGE + ORB_IMAGE_COUNT,
-                    .pixels = pixels };
+    PTN sprites = {
+        .count = ORB_FIRST_IMAGE + ORB_IMAGE_COUNT,
+        .pixels = pixels,
+    };
     memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
     memset(pixels, PTN_TRANSPARENT, sizeof(pixels));
@@ -319,8 +324,10 @@ TEST(render_wall_overshoot_wraps_rows_within_visible_page)
     static uint8_t
         pixels[(ORB_FIRST_IMAGE + ORB_IMAGE_COUNT) * PTN_WIDTH * PTN_HEIGHT];
     Video_Init(&g_HeapAllocator);
-    PTN sprites = { .count = ORB_FIRST_IMAGE + ORB_IMAGE_COUNT,
-                    .pixels = pixels };
+    PTN sprites = {
+        .count = ORB_FIRST_IMAGE + ORB_IMAGE_COUNT,
+        .pixels = pixels,
+    };
     memset(g_Video.pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 9, VIDEO_PAGE_SIZE);
     memset(pixels, PTN_TRANSPARENT, sizeof(pixels));

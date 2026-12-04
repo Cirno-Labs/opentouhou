@@ -83,16 +83,20 @@ TEST(oblique_lines_preserve_rounding_and_unflushed_final_groups)
     const int32_t points[4][5][2] = {
         { { 100, 100 }, { 101, 100 }, { 102, 101 }, { 103, 101 } },
         { { 100, 102 }, { 101, 102 }, { 102, 101 }, { 103, 101 } },
-        { { 100, 100 },
-          { 100, 101 },
-          { 101, 102 },
-          { 101, 103 },
-          { 102, 104 } },
-        { { 100, 105 },
-          { 100, 104 },
-          { 101, 103 },
-          { 101, 102 },
-          { 102, 101 } },
+        {
+            { 100, 100 },
+            { 100, 101 },
+            { 101, 102 },
+            { 101, 103 },
+            { 102, 104 },
+        },
+        {
+            { 100, 105 },
+            { 100, 104 },
+            { 101, 103 },
+            { 101, 102 },
+            { 102, 101 },
+        },
     };
     for (int32_t octant = 0; octant < 8; octant++) {
         const int32_t index = octant % 4;
@@ -301,7 +305,10 @@ TEST(overlapping_copies_read_the_original_rectangle)
         .key = -1,
     };
     const int32_t destinations[4][2] = {
-        { 11, 11 }, { 9, 9 }, { 11, 10 }, { 9, 10 }
+        { 11, 11 },
+        { 9, 9 },
+        { 11, 10 },
+        { 9, 10 },
     };
     for (int32_t direction = 0; direction < 4; direction++) {
         Video_Clear(0);

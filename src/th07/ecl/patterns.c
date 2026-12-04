@@ -110,7 +110,8 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
             (BULLET_COMMAND) {
                 .args = { Random_F32InRange(0.005f) + 0.013f, MATH_HALF_PI },
                 .frames = 180,
-                .flag = BULLET_FLAG_ACCELERATE });
+                .flag = BULLET_FLAG_ACCELERATE,
+            });
         Bullet_FirePattern(&shooter);
         Bullet_Free(bullet);
     }
@@ -171,8 +172,10 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
         shooter.flags = BULLET_FLAG_SPAWN_1;
         Bullet_SetShooterCommand(
             &shooter, 0,
-            (BULLET_COMMAND) { .frames = 130,
-                               .flag = BULLET_FLAG_STAY_OUTSIDE });
+            (BULLET_COMMAND) {
+                .frames = 130,
+                .flag = BULLET_FLAG_STAY_OUTSIDE,
+            });
         // The flags below drop the command's flag again, except for arg 0
         // and on Lunatic, so that the command does not run.
         if (arg == 0) {
@@ -278,9 +281,11 @@ static void M_Burst(
         shooter->aim = BULLET_AIM_FAN;
         Bullet_SetShooterCommand(
             shooter, 0,
-            (BULLET_COMMAND) { .args = { Random_F32() * 0.008f + 0.01f, 0.0f },
-                               .frames = 100,
-                               .flag = BULLET_FLAG_CURVE });
+            (BULLET_COMMAND) {
+                .args = { Random_F32() * 0.008f + 0.01f, 0.0f },
+                .frames = 100,
+                .flag = BULLET_FLAG_CURVE,
+            });
         Bullet_FirePattern(shooter);
     }
 }
@@ -449,10 +454,12 @@ static void M_FireFromTall(
         if (variant != 0) {
             Bullet_SetShooterCommand(
                 &shooter, 0,
-                (BULLET_COMMAND) { .args = { 0.0f, turn_speed },
-                                   .frames = turn_frames,
-                                   .count = 1,
-                                   .flag = BULLET_FLAG_TURN_AT_PLAYER });
+                (BULLET_COMMAND) {
+                    .args = { 0.0f, turn_speed },
+                    .frames = turn_frames,
+                    .count = 1,
+                    .flag = BULLET_FLAG_TURN_AT_PLAYER,
+                });
         }
         Bullet_FirePattern(&shooter);
     }

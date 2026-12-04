@@ -7,7 +7,10 @@
 
 static const uint8_t m_Decisive[] = { 1, 0, 0, 2, 0, 3, 5, 4, 6 };
 static const uint8_t m_DemoPairings[4][2] = {
-    { 3, 1 }, { 5, 13 }, { 7, 11 }, { 9, 5 }
+    { 3, 1 },
+    { 5, 13 },
+    { 7, 11 },
+    { 9, 5 },
 };
 
 static const uint32_t m_DemoSeeds[] = { 600, 1000, 3200, 500 };

@@ -110,8 +110,12 @@ static void M_WriteEtama(const int32_t large_sprite, const int16_t type1_end)
         }
     }
     const int32_t spawn_2 = AnmBuilder_BeginScript(anm, 534 - M_SPRITE);
-    const uint32_t spawn_2_args[] = { M_SPRITE_16 - M_SPRITE, 0x80, 0x123456,
-                                      1 };
+    const uint32_t spawn_2_args[] = {
+        M_SPRITE_16 - M_SPRITE,
+        0x80,
+        0x123456,
+        1,
+    };
     AnmBuilder_Instr(anm, spawn_2, M_SPRITE_OP, 0, 0, &spawn_2_args[0], 1);
     AnmBuilder_Instr(anm, spawn_2, M_ALPHA_OP, 0, 0, &spawn_2_args[1], 1);
     AnmBuilder_Instr(anm, spawn_2, M_COLOR_OP, 0, 0, &spawn_2_args[2], 1);
@@ -2063,9 +2067,11 @@ TEST(the_setters_add_the_flag_and_a_bullet_starts_its_commands_over)
     still.color = 2;
     Bullet_SetShooterCommand(
         &still, 0,
-        (BULLET_COMMAND) { .args = { 0.0f, -999.0f },
-                           .frames = 1,
-                           .flag = BULLET_FLAG_ACCELERATE });
+        (BULLET_COMMAND) {
+            .args = { 0.0f, -999.0f },
+            .frames = 1,
+            .flag = BULLET_FLAG_ACCELERATE,
+        });
     const BULLET *const bullet = M_Fire(&still);
     M_Frames(2);
     CHECK_EQ_INT(bullet->running, 0);

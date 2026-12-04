@@ -478,12 +478,16 @@ TEST(public_percussion_plays_only_the_lowest_selected_effect)
         FIXTURE first;
         M_Init(&combined);
         M_Init(&first);
-        const SCORE a_score = { .fm_part = 0,
-                                .ssg_part = 6,
-                                .drums = masks[i][0] };
-        const SCORE b_score = { .fm_part = 0,
-                                .ssg_part = 6,
-                                .drums = masks[i][1] };
+        const SCORE a_score = {
+            .fm_part = 0,
+            .ssg_part = 6,
+            .drums = masks[i][0],
+        };
+        const SCORE b_score = {
+            .fm_part = 0,
+            .ssg_part = 6,
+            .drums = masks[i][1],
+        };
         M_Score(&combined, &a_score);
         M_Score(&first, &b_score);
         OPNA_FRAME a[8000];
@@ -891,12 +895,16 @@ TEST(public_effect_release_waits_for_the_next_music_note)
     M_InitEffect(&rest, 1);
     const uint8_t notes[] = { 0xff, 7, 0xf6, 0x40, 8, 0x80 };
     const uint8_t rests[] = { 0xff, 7, 0xf6, 0x0f, 8, 0x80 };
-    const SCORE music_score = { .fm = notes,
-                                .fm_size = sizeof(notes),
-                                .fm_part = 2 };
-    const SCORE rest_score = { .fm = rests,
-                               .fm_size = sizeof(rests),
-                               .fm_part = 2 };
+    const SCORE music_score = {
+        .fm = notes,
+        .fm_size = sizeof(notes),
+        .fm_part = 2,
+    };
+    const SCORE rest_score = {
+        .fm = rests,
+        .fm_size = sizeof(rests),
+        .fm_part = 2,
+    };
     M_Score(&music, &music_score);
     M_Score(&rest, &rest_score);
     Pmd_Effect(music.pmd, 0);
@@ -966,9 +974,11 @@ TEST(public_default_restore_uses_retained_work_after_the_bank_terminator)
         FIXTURE fixture;
         M_InitEffect(&fixture, 1);
         const uint8_t notes[] = { 0x0f, 8, 0x40, 16, 0x80 };
-        const SCORE score = { .fm = notes,
-                              .fm_size = sizeof(notes),
-                              .fm_part = 2 };
+        const SCORE score = {
+            .fm = notes,
+            .fm_size = sizeof(notes),
+            .fm_part = 2,
+        };
         M_Score(&fixture, &score);
         uint8_t resident[543] = {};
         for (size_t i = 0; i < 11; i++) {
@@ -1018,15 +1028,19 @@ TEST(public_inline_fm_effect_keeps_the_current_note_dispatch_branch)
     M_InitEffect(&actual, 4);
     M_InitEffect(&reference, 4);
     const uint8_t commands[] = {
-        0xff, 7, 0xd3, 1, 0xd3, 0, 0x40, 2, 0xc1, 0x80
+        0xff, 7, 0xd3, 1, 0xd3, 0, 0x40, 2, 0xc1, 0x80,
     };
     const uint8_t without_stop[] = { 0xff, 7, 0xd3, 1, 0x40, 2, 0xc1, 0x80 };
-    const SCORE score = { .fm = commands,
-                          .fm_size = sizeof(commands),
-                          .fm_part = 2 };
-    const SCORE reference_score = { .fm = without_stop,
-                                    .fm_size = sizeof(without_stop),
-                                    .fm_part = 2 };
+    const SCORE score = {
+        .fm = commands,
+        .fm_size = sizeof(commands),
+        .fm_part = 2,
+    };
+    const SCORE reference_score = {
+        .fm = without_stop,
+        .fm_size = sizeof(without_stop),
+        .fm_part = 2,
+    };
     M_Score(&actual, &score);
     M_Score(&reference, &reference_score);
     OPNA_FRAME a[8192];
@@ -1209,12 +1223,16 @@ TEST(public_inline_ssg_effect_keeps_the_current_note_dispatch_branch)
     M_Init(&reference);
     const uint8_t commands[] = { 0xd4, 11, 0xd4, 0, 0x40, 2, 0xc1, 0x80 };
     const uint8_t without_stop[] = { 0xd4, 11, 0x40, 2, 0xc1, 0x80 };
-    const SCORE score = { .ssg = commands,
-                          .ssg_size = sizeof(commands),
-                          .ssg_part = 8 };
-    const SCORE reference_score = { .ssg = without_stop,
-                                    .ssg_size = sizeof(without_stop),
-                                    .ssg_part = 8 };
+    const SCORE score = {
+        .ssg = commands,
+        .ssg_size = sizeof(commands),
+        .ssg_part = 8,
+    };
+    const SCORE reference_score = {
+        .ssg = without_stop,
+        .ssg_size = sizeof(without_stop),
+        .ssg_part = 8,
+    };
     M_Score(&actual, &score);
     M_Score(&reference, &reference_score);
     OPNA_FRAME a[8192];
@@ -1293,9 +1311,11 @@ TEST(board86_renders_each_of_the_six_physical_fm_voices)
         FIXTURE fixture;
         M_InitEffectStreamBoard(
             &fixture, effect, sizeof(effect), 200, PMD_BOARD_86);
-        const SCORE score = { .fm = music,
-                              .fm_size = sizeof(music),
-                              .fm_part = voice };
+        const SCORE score = {
+            .fm = music,
+            .fm_size = sizeof(music),
+            .fm_part = voice,
+        };
         M_Score(&fixture, &score);
         OPNA_FRAME frames[8192];
         Pmd_Render(fixture.pmd, frames, ARRAY_SIZE(frames));
@@ -1369,9 +1389,11 @@ TEST(public_loading_song_data_keeps_current_playback_running)
     M_Init(&control);
     M_Init(&loading);
     const uint8_t music[] = { 0xfd, 15, 0x40, 255, 0x80 };
-    const SCORE score = { .ssg = music,
-                          .ssg_size = sizeof(music),
-                          .ssg_part = 6 };
+    const SCORE score = {
+        .ssg = music,
+        .ssg_size = sizeof(music),
+        .ssg_part = 6,
+    };
     M_Score(&control, &score);
     M_Score(&loading, &score);
     Pmd_Render(control.pmd, nullptr, 2560);

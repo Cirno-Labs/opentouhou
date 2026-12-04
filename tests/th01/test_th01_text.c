@@ -334,9 +334,11 @@ TEST(background_and_underline_cover_the_measured_extent_only)
     ARENA arena;
     M_Init(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
-    const GAME_TEXT_STYLE style = { .spacing = 2,
-                                    .clear_background = true,
-                                    .underline = true };
+    const GAME_TEXT_STYLE style = {
+        .spacing = 2,
+        .clear_background = true,
+        .underline = true,
+    };
     GameText_Draw(&font, "Aあ", 10, 10, 10, &style);
     for (int32_t y = 10; y <= 27; y++) {
         for (int32_t x = 10; x < 36; x++) {
@@ -386,8 +388,10 @@ TEST(edge_clipping_is_safe_and_right_edge_requires_a_complete_cell)
         CHECK_EQ_INT(Th01Test_Pixel(0, x, 350), 3);
         CHECK_EQ_INT(Th01Test_Pixel(0, x, 370), 3);
     }
-    const GAME_TEXT_STYLE background = { .clear_background = true,
-                                         .underline = true };
+    const GAME_TEXT_STYLE background = {
+        .clear_background = true,
+        .underline = true,
+    };
     GameText_Draw(&font, "A", INT32_MAX, INT32_MAX, 1, &background);
     GameText_Draw(&font, "A", INT32_MIN, INT32_MIN, 1, &background);
     Arena_Free(&arena);

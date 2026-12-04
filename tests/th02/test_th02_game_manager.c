@@ -423,9 +423,10 @@ static FILE_ENTRY M_Backdrop(const bool wrong_size)
 {
     const uint16_t width = wrong_size ? 2 : 256;
     const uint16_t height = wrong_size ? 1 : 80;
-    PI_BUILDER image = { .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C',
-                                    '9', '8', 0, 0 },
-                         .size = 18 };
+    PI_BUILDER image = {
+        .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C', '9', '8', 0, 0 },
+        .size = 18,
+    };
     image.bytes[14] = (uint8_t)(width >> 8);
     image.bytes[15] = (uint8_t)width;
     image.bytes[16] = (uint8_t)(height >> 8);

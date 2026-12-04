@@ -68,7 +68,9 @@ TEST(bumpers_teleport_and_only_reverse_speed_four_even_on_reset)
                 M_Init(&state);
                 m_StageObjects.obstacle_count = 1;
                 m_StageObjects.obstacles[0] = (STAGE_OBSTACLE) {
-                    .left = 96, .top = 128, .type = STAGE_DATA_BUMPER
+                    .left = 96,
+                    .top = 128,
+                    .type = STAGE_DATA_BUMPER,
                 };
                 m_Orb.left = (int16_t)(96 + dx);
                 m_Orb.top = (int16_t)(128 + dy);
@@ -93,10 +95,12 @@ TEST(bumpers_teleport_and_only_reverse_speed_four_even_on_reset)
 
 TEST(bar_boundaries_shared_block_and_ordered_release)
 {
-    const STAGE_DATA_OBSTACLE types[] = { STAGE_DATA_BAR_TOP,
-                                          STAGE_DATA_BAR_BOTTOM,
-                                          STAGE_DATA_BAR_LEFT,
-                                          STAGE_DATA_BAR_RIGHT };
+    const STAGE_DATA_OBSTACLE types[] = {
+        STAGE_DATA_BAR_TOP,
+        STAGE_DATA_BAR_BOTTOM,
+        STAGE_DATA_BAR_LEFT,
+        STAGE_DATA_BAR_RIGHT,
+    };
     for (int32_t type = 0; type < 4; type++) {
         for (int32_t dx = -33; dx <= 33; dx++) {
             for (int32_t dy = -33; dy <= 33; dy++) {
@@ -104,7 +108,9 @@ TEST(bar_boundaries_shared_block_and_ordered_release)
                 M_Init(&state);
                 m_StageObjects.obstacle_count = 1;
                 m_StageObjects.obstacles[0] = (STAGE_OBSTACLE) {
-                    .left = 96, .top = 128, .type = types[type]
+                    .left = 96,
+                    .top = 128,
+                    .type = types[type],
                 };
                 m_Orb.left = (int16_t)(96 + dx);
                 m_Orb.top = (int16_t)(128 + dy);
@@ -132,7 +138,9 @@ TEST(bar_boundaries_shared_block_and_ordered_release)
     M_Init(&state);
     m_StageObjects.obstacle_count = 2;
     m_StageObjects.obstacles[0] = (STAGE_OBSTACLE) {
-        .left = 96, .top = 128, .type = STAGE_DATA_BAR_RIGHT
+        .left = 96,
+        .top = 128,
+        .type = STAGE_DATA_BAR_RIGHT,
     };
     m_StageObjects.obstacles[1] = m_StageObjects.obstacles[0];
     m_Orb.left = 100;

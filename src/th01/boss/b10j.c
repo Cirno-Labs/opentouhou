@@ -214,11 +214,13 @@ static void M_Snap(const B10J_ASSETS *const assets, const PTN *const miko)
 
 static void M_Erase(const B10J_ASSETS *const assets, const PTN *const miko)
 {
-    const VIDEO_IMAGE bg = { .pixels = m_B10J.background,
-                             .width = 128,
-                             .height = 160,
-                             .stride = 128,
-                             .key = -1 };
+    const VIDEO_IMAGE bg = {
+        .pixels = m_B10J.background,
+        .width = 128,
+        .height = 160,
+        .stride = 128,
+        .key = -1,
+    };
     Video_Blit(
         &bg, (GFX_RECT) { 0, 0, 128, 160 }, m_B10J.still.left,
         m_B10J.still.top);
@@ -449,8 +451,10 @@ static void M_AimedMissiles(
             m_B10J.target_left = g_Player->left;
         } else if (m_B10J.status.frame > 240) {
             const MATH16_VECTOR velocity = Math16_Aim(
-                (MATH16_VECTOR) { Math16_Wrap(m_B10J.still.left + 64),
-                                  Math16_Wrap(m_B10J.still.top + 80) },
+                (MATH16_VECTOR) {
+                    Math16_Wrap(m_B10J.still.left + 64),
+                    Math16_Wrap(m_B10J.still.top + 80),
+                },
                 (MATH16_VECTOR) { Math16_Wrap(m_B10J.target_left + 8), 384 },
                 m_B10J.pattern_state, 0);
             for (int32_t i = 0; i < 4; i++) {
@@ -829,8 +833,12 @@ static void M_Hit(const B10J_ASSETS *const assets, const PTN *const miko)
     BossHit_UpdateAndRender(
         &m_B10J.hit, &m_B10J.status.hp, &m_B10J.boss_palette, flash, 2, 5000,
         BossEntity_HitTestOrb(&m_B10J.still),
-        (BOSS_SHOT_HITBOX) { Math16_Wrap(m_B10J.still.left + 16),
-                             Math16_Wrap(m_B10J.still.top + 48), 96, 48 });
+        (BOSS_SHOT_HITBOX) {
+            Math16_Wrap(m_B10J.still.left + 16),
+            Math16_Wrap(m_B10J.still.top + 48),
+            96,
+            48,
+        });
 }
 
 static bool M_Entrance(const B10J_ASSETS *const assets, const PTN *const miko)

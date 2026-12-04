@@ -22,10 +22,12 @@ static void M_BossAssets(M_ASSETS *const f, const ALLOCATOR *const a)
         .assets = &f->assets,
         .pixels = pixels,
         .coverage = Allocator_AllocZ(a, VIDEO_PAGE_SIZE),
-        .image = { .width = VIDEO_WIDTH,
-                   .height = VIDEO_HEIGHT,
-                   .has_palette = true,
-                   .pixels = pixels },
+        .image = {
+            .width = VIDEO_WIDTH,
+            .height = VIDEO_HEIGHT,
+            .has_palette = true,
+            .pixels = pixels,
+        },
     };
     const void *(*const create[])(
         const ALLOCATOR *, const TH01_TEST_BOSS_BACKING *) = {
@@ -93,24 +95,30 @@ GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
     const uint8_t envelope[] = { 128, 64, 16, 96, 3, 7 };
     memcpy(f->effect_bytes + 112, envelope, sizeof(envelope));
     for (int32_t i = 0; i < 17; i++) {
-        f->effects[i] = (MDRV_EFFECT) { .channel_count = 1,
-                                        .base_channel = 0x40,
-                                        .stream_offsets = { 88 } };
+        f->effects[i] = (MDRV_EFFECT) {
+            .channel_count = 1,
+            .base_channel = 0x40,
+            .stream_offsets = { 88 },
+        };
     }
-    f->assets.effects = (MDRV_EFFECTS) { .bytes = f->effect_bytes,
-                                         .size = 118,
-                                         .ssg_offset = 112,
-                                         .ssg_count = 1,
-                                         .effects = f->effects,
-                                         .effect_count = 17 };
+    f->assets.effects = (MDRV_EFFECTS) {
+        .bytes = f->effect_bytes,
+        .size = 118,
+        .ssg_offset = 112,
+        .ssg_count = 1,
+        .effects = f->effects,
+        .effect_count = 17,
+    };
     memcpy(f->music_bytes, (const uint8_t[]) { 0x90, 255, 0xff }, 3);
     f->track = (MDRV_TRACK) { .channel = 0x80 };
     for (int32_t i = 0; i < GAMEPLAY_SONG_COUNT; i++) {
-        f->assets.songs[i] = (MDRV_MUSIC) { .bytes = f->music_bytes,
-                                            .size = 3,
-                                            .fm_offset = 3,
-                                            .tracks = &f->track,
-                                            .track_count = 1 };
+        f->assets.songs[i] = (MDRV_MUSIC) {
+            .bytes = f->music_bytes,
+            .size = 3,
+            .fm_offset = 3,
+            .tracks = &f->track,
+            .track_count = 1,
+        };
     }
     M_BossAssets(f, a);
     return &f->assets;

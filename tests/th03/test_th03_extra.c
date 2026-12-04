@@ -63,9 +63,11 @@ TEST(all_nine_families_reach_visible_attack_frames)
     const PI_IMAGE extra = { .width = 320, .height = 144, .pixels = pixels };
     uint8_t *const frame_pixels = Arena_Alloc(&arena, 640 * 48);
     memset(frame_pixels, 2, 640 * 48);
-    const PI_IMAGE frame = { .width = 640,
-                             .height = 48,
-                             .pixels = frame_pixels };
+    const PI_IMAGE frame = {
+        .width = 640,
+        .height = 48,
+        .pixels = frame_pixels,
+    };
     for (uint8_t c = 0; c < 9; c++) {
         for (uint8_t owner = 0; owner < 2; owner++) {
             M_Begin(c);
@@ -101,9 +103,11 @@ TEST(extra_appearance_clips_a_whole_column_at_the_screen_boundary)
     const PI_IMAGE extra = { .width = 320, .height = 144, .pixels = pixels };
     uint8_t *const frame_pixels = Arena_Alloc(&arena, 640 * 48);
     memset(frame_pixels, 2, 640 * 48);
-    const PI_IMAGE frame = { .width = 640,
-                             .height = 48,
-                             .pixels = frame_pixels };
+    const PI_IMAGE frame = {
+        .width = 640,
+        .height = 48,
+        .pixels = frame_pixels,
+    };
     M_Begin(CHARACTER_MARISA);
     Extra_AddSpecial(0, (MATH16_VECTOR) { 4464, 5888 }, 0, 0, &m_Input.frame);
     Extra_Draw(0, &normal, &extra, &frame, m_Input.frame.foreground_shift);
@@ -127,9 +131,11 @@ TEST(kotohime_beams_clip_whole_columns_at_both_screen_edges)
     const PI_IMAGE extra = { .width = 320, .height = 128, .pixels = pixels };
     uint8_t *const frame_pixels = Arena_Alloc(&arena, 640 * 48);
     memset(frame_pixels, 0, 640 * 48);
-    const PI_IMAGE frame = { .width = 640,
-                             .height = 48,
-                             .pixels = frame_pixels };
+    const PI_IMAGE frame = {
+        .width = 640,
+        .height = 48,
+        .pixels = frame_pixels,
+    };
     for (uint8_t owner = 0; owner < 2; owner++) {
         for (uint8_t special = 0; special < 2; special++) {
             M_Begin(CHARACTER_KOTOHIME);

@@ -172,9 +172,10 @@ static RESULT M_ValidateAssets(const B20J_ASSETS *const a)
                 || image->coverage == nullptr,
             "Invalid Konngara body image");
     }
-    const PI_IMAGE *const images[] = { &a->scroll,    &a->upper,
-                                       &a->layers[0], &a->layers[1],
-                                       &a->layers[2], &a->layers[3] };
+    const PI_IMAGE *const images[] = {
+        &a->scroll,    &a->upper,     &a->layers[0],
+        &a->layers[1], &a->layers[2], &a->layers[3],
+    };
     for (int32_t i = 0; i < 6; i++) {
         FAIL_IF(
             images[i]->pixels == nullptr || images[i]->width <= 0
@@ -199,8 +200,12 @@ static RESULT M_LoadAssets(
     MUST(M_LoadBody(vfs, a, &loaded.body));
     MUST(Boss_LoadBackground(vfs, "BOSS7_D1.GRP", a, &loaded.scroll));
     MUST(Boss_LoadBackground(vfs, "BOSS8_A1.GRP", a, &loaded.upper));
-    const char *const names[] = { "BOSS8_D1.GRP", "BOSS8_D2.GRP",
-                                  "BOSS8_D3.GRP", "BOSS8_D4.GRP" };
+    const char *const names[] = {
+        "BOSS8_D1.GRP",
+        "BOSS8_D2.GRP",
+        "BOSS8_D3.GRP",
+        "BOSS8_D4.GRP",
+    };
     for (int32_t i = 0; i < 4; i++) {
         MUST(Boss_LoadBackground(vfs, names[i], a, &loaded.layers[i]));
     }
@@ -245,11 +250,13 @@ static void M_Pi(
     const B20J_ASSETS *const assets, const PI_IMAGE *const image,
     const bool colorkey)
 {
-    const VIDEO_IMAGE view = { .pixels = image->pixels,
-                               .width = image->width,
-                               .height = image->height,
-                               .stride = image->width,
-                               .key = colorkey ? 15 : -1 };
+    const VIDEO_IMAGE view = {
+        .pixels = image->pixels,
+        .width = image->width,
+        .height = image->height,
+        .stride = image->width,
+        .key = colorkey ? 15 : -1,
+    };
     Video_Blit(&view, (GFX_RECT) { 0, 0, image->width, image->height }, 0, 0);
     Palette_Import(&g_Palette.resource, image->palette);
     if (!colorkey) {
@@ -260,13 +267,15 @@ static void M_Pi(
 static void M_Grx(const B20J_ASSETS *const assets, const int16_t image)
 {
     const GRX *const grx = &assets->body.images[image];
-    const VIDEO_IMAGE view = { .pixels = grx->pixels,
-                               .coverage = grx->coverage,
-                               .width = 640,
-                               .height = 400,
-                               .stride = 640,
-                               .coverage_stride = 640,
-                               .key = -1 };
+    const VIDEO_IMAGE view = {
+        .pixels = grx->pixels,
+        .coverage = grx->coverage,
+        .width = 640,
+        .height = 400,
+        .stride = 640,
+        .coverage_stride = 640,
+        .key = -1,
+    };
     Video_Blit(&view, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0);
 }
 
