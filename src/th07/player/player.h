@@ -16,8 +16,8 @@
 // (bomb.h) and the Supernatural Border. Tests its shots and bomb against
 // enemies, and enemy bullets and lasers against the player. The shot types
 // come from SHT files (shot_type.h). The movement, the shots and the timers
-// run at GameTime_Step. th07/game_manager fills the cherry plus that starts
-// the Border. The sprite scripts of the shots are part of the simulation: a
+// run at GameTime_Step. Player_AddCherry fills the cherry plus that starts the
+// Border. The sprite scripts of the shots are part of the simulation: a
 // shot ends with its script. Drawing comes with graphics.
 
 #define PLAYER_OPTION_COUNT 2
@@ -206,6 +206,14 @@ void Player_StartBorder(void);
 // Ends the Border: adds 10000 to the cherry and its maximum, scores 10
 // times the cherry, and makes the player invulnerable for 40 frames.
 void Player_EndBorder(void);
+
+// Adds amount to the cherry, up to its maximum. Outside the Supernatural
+// Border, a gain also fills the plus, and a plus that reaches 50000
+// starts the Border. A cherry that this fills shows the full popup.
+void Player_AddCherry(int32_t amount);
+
+// Player_AddCherry without the plus.
+void Player_AddCherryNoPlus(int32_t amount);
 
 // Returns whether the bomb runs.
 bool Player_IsBombing(void);

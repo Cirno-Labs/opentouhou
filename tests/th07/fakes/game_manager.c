@@ -60,11 +60,3 @@ void GameManager_Remove(void)
     fake_GameManager.remove_count++;
     fake_GameManager.remove_next_stage = g_Session->run.stage_cleared;
 }
-
-void GameManager_AddCherry(const int32_t amount)
-{
-}
-
-void GameManager_AddCherryNoPlus(const int32_t amount)
-{
-}
