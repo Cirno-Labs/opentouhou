@@ -53,7 +53,6 @@ th01_lib = static_library(
   'invincibility.c',
   'gameplay_assets.c',
   'game_manager.c',
-  'gameplay/end.c',
   'gameplay/life.c',
   'gameplay/stage.c',
   'video.c',
