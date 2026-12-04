@@ -7,7 +7,6 @@
 #include "th02/assets/pictures.h"
 #include "th02/menu.h"
 #include "th02/scene.h"
-#include "th02/screens/scores.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
@@ -20,7 +19,6 @@ typedef struct {
     MENU_ASSETS menu;
     PICTURE background;
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
-    SCORES_VIEW_ASSETS scores;
 } TITLE_ASSETS;
 
 // Names a main menu item that hands over to the program.

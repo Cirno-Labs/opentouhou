@@ -25,10 +25,10 @@
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
+#include "th02/scenes/scores.h"
 #include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
-#include "th02/screens/scores.h"
 #include "th02/session.h"
 #include "th02/stage.h"
 #include "th02/version.h"
@@ -75,6 +75,11 @@ static RESULT M_LoadAssets(VFS *const files)
     RESULT result = Title_Load(
         files, Arena_Allocator(&g_Program.assets.arena),
         &g_Program.assets.title);
+    if (IS_OK(result)) {
+        result = Scores_Load(
+            files, Arena_Allocator(&g_Program.assets.arena),
+            &g_Program.assets.scores);
+    }
     if (IS_OK(result)) {
         const FONTS_GLYPH_LOADER font =
             Fonts_GetGlyphLoader(&g_Program.display.font);
@@ -356,7 +361,6 @@ static void M_Shutdown(void)
     Title_Init();
     Bonus_Init();
     Ending_Init();
-    Scores_InitEntry();
     GameOver_Init();
     g_Program.run.save_scores = g_Program.run.save_settings = false;
     memset(&g_Program.assets.gameplay, 0, sizeof(g_Program.assets.gameplay));
@@ -372,6 +376,7 @@ static void M_Shutdown(void)
     memset(&g_Program.assets.ending, 0, sizeof(g_Program.assets.ending));
     memset(&g_Program.assets.options, 0, sizeof(g_Program.assets.options));
     memset(&g_Program.assets.select, 0, sizeof(g_Program.assets.select));
+    memset(&g_Program.assets.scores, 0, sizeof(g_Program.assets.scores));
     memset(
         &g_Program.assets.music_room, 0, sizeof(g_Program.assets.music_room));
 }

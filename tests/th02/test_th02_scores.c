@@ -1,106 +1,151 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/screens/scores.h"
+#include "th02/input.h"
+#include "th02/program.h"
+#include "th02/scenes/scores.h"
 #include "th02/wait.h"
 
 #include "core/base/utils.h"
 
 #include <string.h>
 
-typedef struct {
-    HIGH_SCORES scores;
-} FIXTURE;
+static INPUT_SAMPLE m_Input;
+static uint8_t m_Logo[160];
 
-static void M_BeginEntry(
-    FIXTURE *const f, const int32_t score, const bool ending,
-    const INPUT_SAMPLE *const input)
+static void M_Init(void)
 {
+    Fake_Reset();
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    memset(&m_Input, 0, sizeof(m_Input));
+    TestPalette_Zero();
     Text_InitRam();
-    memset(f, 0, sizeof(*f));
-    TestSaves_Defaults(&f->scores);
-    TestVSync_Set(0, 65530, 0);
-    const SCORES_RUN run = { .score = score,
-                             .stage = ending ? 127 : 2,
-                             .shot_type = 2,
-                             .year = 2026,
-                             .day = 22,
-                             .month = 11 };
-    Scores_BeginEntry(&f->scores.sections[1], &run, ending, input);
+    memset(&g_Program, 0, sizeof(g_Program));
+    memset(&g_Settings, 0, sizeof(g_Settings));
+    TestVideo_Init();
+    TestVideo_Fill(0, 7);
+    TestVideo_Fill(1, 7);
+    TestTram_Fill(0x5a, 0x5b);
+    Draw_ClipReset();
+    Draw_ChargerInit();
+    Palette_Init();
+    Palette_SetToneQuiet(50);
+    TestSaves_Defaults(&g_Program.run.scores);
+    SCORES_ASSETS *const assets = &g_Program.assets.scores;
+    for (int i = 0; i < 16; i++) {
+        assets->palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
+    }
+    for (int i = 0; i < 2; i++) {
+        assets->logo[i] =
+            (PATTERN) { .size = 0x0210, .data = m_Logo, .storage_size = 160 };
+    }
 }
 
-static SCORES_ENTRY_EVENTS M_Frame(const INPUT_SAMPLE *const input)
+// Runs one update, after a VSync if vsync; returns whether the scene
+// requested the next one.
+static bool M_Update(const SCENE_STRATEGY *const scene, const bool vsync)
 {
-    Wait_VSync();
-    return Scores_UpdateEntry(input);
+    if (vsync) {
+        Wait_VSync();
+    }
+    Input_Latch(&m_Input);
+    g_Program.run.save_scores = false;
+    const int requests = Fake_CallCount("Scene_Request");
+    scene->update();
+    return Fake_CallCount("Scene_Request") != requests;
+}
+
+// Runs VSync ticks until the scene requests the next one; returns how
+// many ran.
+static int M_Run(const SCENE_STRATEGY *const scene)
+{
+    int ticks = 1;
+    while (!M_Update(scene, true) && ticks < 40000) {
+        ticks++;
+    }
+    return ticks;
+}
+
+// Begins the name entry for a rank 1 run of score at stage 2 or in the
+// ending, dated 2026-11-22.
+static void M_BeginEntry(const int32_t score, const bool ending)
+{
+    M_Init();
+    TestVSync_Set(0, 65530, 0);
+    SESSION *const session = &g_Program.run.session;
+    session->score = score;
+    session->rank = 1;
+    session->stage = 1;
+    session->shot_type = 2;
+    m_Input.shot = true;
+    m_Input.date = 20261122;
+    Input_Latch(&m_Input);
+    CHECK(
+        IS_OK(g_SceneScoreEntry.begin(ending ? SCENE_ENDING : SCENE_GAMEPLAY)));
 }
 
 TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 {
     for (size_t ending = 0; ending < 2; ending++) {
-        FIXTURE f;
-        INPUT_SAMPLE input = { .shot = true };
-        M_BeginEntry(&f, 123456, ending != 0, &input);
-        HIGH_SCORE_RECORD *const record = &f.scores.sections[1].records[0];
+        M_BeginEntry(123456, ending != 0);
+        HIGH_SCORE_SECTION *const sections = g_Program.run.scores.sections;
+        HIGH_SCORE_RECORD *const record = &sections[1].records[0];
         CHECK_EQ_INT(record->score, 123456);
         CHECK_EQ_INT(record->stage, ending != 0 ? 127 : 2);
         CHECK_EQ_INT(record->year, 2026);
         CHECK_EQ_INT(record->month, 11);
         CHECK_EQ_INT(record->day, 22);
         CHECK_EQ_INT(record->shot_type, 2);
-        SCORES_ENTRY_EVENTS events = Scores_UpdateEntry(&input);
-        CHECK_EQ_INT(events.result, SCORES_ENTRY_FRAME);
-        CHECK_EQ_INT(Scores_UpdateEntry(&input).result, SCORES_ENTRY_FRAME);
-        input.shot = false;
-        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_FRAME);
-        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_FRAME);
-        input.shot = true;
-        events = M_Frame(&input);
-        CHECK_EQ_INT(events.result, SCORES_ENTRY_FRAME);
+        CHECK(!M_Update(&g_SceneScoreEntry, false));
+        m_Input.shot = false;
+        CHECK(!M_Update(&g_SceneScoreEntry, true));
+        CHECK(!M_Update(&g_SceneScoreEntry, true));
+        m_Input.shot = true;
+        CHECK(!M_Update(&g_SceneScoreEntry, true));
         CHECK_EQ_INT(record->name_glyphs[0], 0xaa);
-        input.shot = false;
-        M_Frame(&input);
-        M_Frame(&input);
-        input.cancel = true;
-        events = M_Frame(&input);
-        CHECK_EQ_INT(events.result, SCORES_ENTRY_COMPLETE);
-        CHECK(events.save_section);
+        m_Input.shot = false;
+        M_Update(&g_SceneScoreEntry, true);
+        M_Update(&g_SceneScoreEntry, true);
+        m_Input.cancel = true;
+        CHECK(M_Update(&g_SceneScoreEntry, true));
+        CHECK(g_Program.run.save_scores);
+        CHECK_EQ_INT(
+            fake_Scene.last_request,
+            ending != 0 ? SCENE_TITLE : SCENE_GAMEPLAY);
         CHECK_EQ_INT(g_WaitVSync->count2, 0);
-        CHECK(!Scores_UpdateEntry(nullptr).save_section);
-        CHECK_EQ_INT(Scores_UpdateEntry(nullptr).result, SCORES_ENTRY_COMPLETE);
-        CHECK_EQ_INT(f.scores.sections[0].records[0].score, 10000);
-        CHECK_EQ_INT(f.scores.sections[2].records[0].score, 10000);
+        CHECK_EQ_INT(sections[0].records[0].score, 10000);
+        CHECK_EQ_INT(sections[2].records[0].score, 10000);
+        TestVideo_Free();
     }
 }
 
 TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
 {
-    FIXTURE f;
-    INPUT_SAMPLE input = { .shot = true };
-    M_BeginEntry(&f, 999, false, &input);
-    const HIGH_SCORES saved = f.scores;
+    M_BeginEntry(999, false);
+    const HIGH_SCORES saved = g_Program.run.scores;
     for (size_t frame = 0; frame < 8; frame++) {
-        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_WAIT_KEY);
+        CHECK(!M_Update(&g_SceneScoreEntry, true));
     }
-    input.shot = false;
-    input.space = true;
+    m_Input.shot = false;
+    m_Input.space = true;
     for (size_t frame = 0; frame < 4; frame++) {
-        CHECK_EQ_INT(M_Frame(&input).result, SCORES_ENTRY_WAIT_KEY);
+        CHECK(!M_Update(&g_SceneScoreEntry, true));
     }
-    input.space = false;
-    input.shot = true;
+    m_Input.space = false;
+    m_Input.shot = true;
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
-        const SCORES_ENTRY_EVENTS events = M_Frame(&input);
-        CHECK(!events.save_section);
-        done = events.result == SCORES_ENTRY_COMPLETE;
+        done = M_Update(&g_SceneScoreEntry, true);
+        CHECK(!g_Program.run.save_scores);
     }
     CHECK(done);
-    CHECK(memcmp(&saved, &f.scores, sizeof(saved)) == 0);
-    CHECK(!Scores_UpdateEntry(nullptr).save_section);
+    CHECK(memcmp(&saved, &g_Program.run.scores, sizeof(saved)) == 0);
+    TestVideo_Free();
 }
 
 TEST(main_registration_score_uses_modulo_arithmetic_and_full_continue_word)
@@ -111,81 +156,57 @@ TEST(main_registration_score_uses_modulo_arithmetic_and_full_continue_word)
     CHECK_EQ_INT(Scores_GetMainScore(-1, UINT16_MAX), 65525);
 }
 
+// Begins the browse from the title's menu, for 2000 frames, with Shot
+// held if held.
+static void M_BeginView(const bool held)
+{
+    M_Init();
+    TestVSync_Set(0, 0, 0);
+    m_Input.shot = held;
+    Input_Latch(&m_Input);
+    CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
+}
+
 TEST(view_opening_key_must_be_released_before_a_later_press_exits)
 {
-    Scores_InitView();
-    Scores_BeginView(nullptr, nullptr, nullptr, 2000);
-    for (int frame = 1; frame <= 3; frame++) {
-        CHECK_EQ_INT(Scores_UpdateView(0x80).wait_frames, 1);
+    M_BeginView(true);
+    for (int frame = 0; frame < 3; frame++) {
+        CHECK(!M_Update(&g_SceneScoreBrowse, true));
     }
-    CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
-    const SCORES_VIEW_EVENTS events = Scores_UpdateView(0x1);
-    CHECK_EQ_INT(events.wait_frames, 20);
-    CHECK(!events.done);
-    CHECK(Scores_UpdateView(0xffff).done);
-    CHECK(Scores_UpdateView(0).done);
+    m_Input.shot = false;
+    CHECK(!M_Update(&g_SceneScoreBrowse, true));
+    m_Input.ok = true;
+    CHECK(!M_Update(&g_SceneScoreBrowse, true));
+    CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    TestVideo_Free();
 }
 
 TEST(view_timeout_runs_duration_plus_one_frames_before_the_final_hold)
 {
-    const uint16_t durations[] = { 0, 1, 2, 350, 2000, 32766 };
-    for (size_t i = 0; i < ARRAY_SIZE(durations); i++) {
-        Scores_BeginView(nullptr, nullptr, nullptr, durations[i]);
-        for (uint16_t frame = 1; frame <= durations[i] + 1; frame++) {
-            CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
-        }
-        CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 20);
-        CHECK(Scores_UpdateView(0).done);
-    }
+    M_BeginView(false);
+    CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 2000 + 1 + 20);
+    TestVideo_Free();
 }
 
-TEST(view_any_nonzero_gameplay_mask_exits_after_a_clear_poll)
+TEST(view_any_key_exits_after_a_clear_poll)
 {
-    for (uint16_t bit = 0; bit < 16; bit++) {
-        Scores_BeginView(nullptr, nullptr, nullptr, 2000);
-        CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
-        CHECK_EQ_INT(Scores_UpdateView((uint16_t)(1u << bit)).wait_frames, 20);
-        CHECK(Scores_UpdateView(0xffff).done);
+    bool *const keys[] = {
+        &m_Input.up,   &m_Input.down,   &m_Input.left, &m_Input.right,
+        &m_Input.shot, &m_Input.cancel, &m_Input.ok,   &m_Input.q,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(keys); i++) {
+        M_BeginView(false);
+        *keys[i] = true;
+        CHECK(!M_Update(&g_SceneScoreBrowse, true));
+        CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
+        TestVideo_Free();
     }
-}
-
-typedef struct {
-    HIGH_SCORES scores;
-    SETTINGS settings;
-    SCORES_VIEW_ASSETS assets;
-    uint8_t logo[160];
-} VIEW_FIXTURE;
-
-static void M_InitView(VIEW_FIXTURE *const fixture)
-{
-    TestPalette_Zero();
-    Text_InitRam();
-    memset(fixture, 0, sizeof(*fixture));
-    TestVideo_Init();
-    TestVideo_Fill(0, 7);
-    TestVideo_Fill(1, 7);
-    TestTram_Fill(0x5a, 0x5b);
-    Draw_ClipReset();
-    Draw_ChargerInit();
-    Palette_Init();
-    Palette_SetToneQuiet(50);
-    TestSaves_Defaults(&fixture->scores);
-    for (int i = 0; i < 16; i++) {
-        fixture->assets.palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
-    }
-    for (int i = 0; i < 2; i++) {
-        fixture->assets.logo[i] = (PATTERN) { .size = 0x0210,
-                                              .data = fixture->logo,
-                                              .storage_size = 160 };
-    }
-    Scores_InitView();
 }
 
 TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
 {
-    VIEW_FIXTURE fixture;
-    M_InitView(&fixture);
-    Scores_BeginView(&fixture.scores, &fixture.settings, &fixture.assets, 2000);
+    M_BeginView(false);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Palette->tone, 50);
@@ -197,21 +218,26 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
         for (size_t index = 0; index < VIDEO_PAGE_SIZE; index++) {
             const size_t x = index % VIDEO_WIDTH;
             const size_t y = index / VIDEO_WIDTH;
-            const uint8_t expected = index >= VIDEO_VISIBLE_SIZE           ? 7
-                : page == 1 && x >= 128 && x <= 512 && y >= 96 && y <= 304 ? 10
-                                                                           : 0;
+            const bool table = x >= 128 && x <= 512 && y >= 96 && y <= 304;
+            if (page == 0 && table && index < VIDEO_VISIBLE_SIZE) {
+                // The first frame's logos.
+                continue;
+            }
+            const uint8_t expected = index >= VIDEO_VISIBLE_SIZE ? 7
+                : table                                          ? 10
+                                                                 : 0;
             CHECK_EQ_INT(g_Video->pages[page][index], expected);
         }
     }
     CHECK_EQ_INT(TestTram_Code(2000), 0x5a);
     CHECK_EQ_INT(TestTram_Attribute(2000), 0x5b);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
-    CHECK_EQ_INT(Scores_UpdateView(0).wait_frames, 1);
+    CHECK(!M_Update(&g_SceneScoreBrowse, true));
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(Scores_UpdateView(1).wait_frames, 20);
-    CHECK(Scores_UpdateView(0).done);
+    m_Input.shot = true;
+    CHECK(!M_Update(&g_SceneScoreBrowse, true));
+    CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
     CHECK_EQ_INT(g_DrawClip->left, 0);
     CHECK_EQ_INT(g_DrawClip->right, 639);
     CHECK_EQ_INT(g_DrawClip->bottom, 399);
@@ -220,18 +246,19 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
 
 TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
 {
-    VIEW_FIXTURE fixture;
-    M_InitView(&fixture);
-    fixture.settings.difficulty = 2;
-    HIGH_SCORE_SECTION *const section = &fixture.scores.sections[2];
+    M_Init();
+    g_Settings.difficulty = 2;
+    HIGH_SCORE_SECTION *const section = &g_Program.run.scores.sections[2];
     section->records[0].score = 0;
     section->records[1].score = -1;
     section->records[2].stage = 127;
     section->records[0].year = 2026;
     section->records[0].month = 255;
     section->records[0].day = 31;
-    const HIGH_SCORES before = fixture.scores;
-    Scores_BeginView(&fixture.scores, &fixture.settings, &fixture.assets, 2000);
+    const HIGH_SCORES before = g_Program.run.scores;
+    TestVSync_Set(0, 0, 0);
+    Input_Latch(&m_Input);
+    CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
     for (size_t x = 26; x < 42; x++) {
         CHECK_EQ_INT(TestTram_Code(7 * 80 + x), 0x5a);
     }
@@ -246,6 +273,6 @@ TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
     CHECK_EQ_INT(TestTram_Code(7 * 80 + 65), '1');
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 8), 0x2157);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 10), 0x2057);
-    CHECK(memcmp(&before, &fixture.scores, sizeof(before)) == 0);
+    CHECK(memcmp(&before, &g_Program.run.scores, sizeof(before)) == 0);
     TestVideo_Free();
 }

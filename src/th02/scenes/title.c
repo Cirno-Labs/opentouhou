@@ -735,7 +735,6 @@ static RESULT M_LoadAll(
     MUST(Sprites_LoadLogo(files, allocator, &assets->logo));
     MUST(Sprites_LoadGaiji(files, VFS_STREAM, &assets->gaiji));
     MUST(M_LoadScreen(files, allocator, assets));
-    MUST(Scores_LoadView(files, allocator, &assets->scores));
     return OK;
 }
 
@@ -759,7 +758,6 @@ static void M_BeginLogo(
     M_ScreenInit();
     Session_CancelStart();
     M_MenuInit();
-    Scores_InitView();
     m_Opening.assets = assets;
     m_Opening.session = session;
     m_Opening.settings = settings;
@@ -776,7 +774,6 @@ static void M_BeginProgram(void)
     memset(&m_Opening.program, 0, sizeof(m_Opening.program));
     Session_CancelStart();
     M_MenuInit();
-    Scores_InitView();
     m_Opening.next_demo = (uint8_t)(m_Opening.session->demo_num % 3 + 1);
     M_EnterTitle();
 }
@@ -787,7 +784,6 @@ void Title_Init(void)
     M_ScreenInit();
     Session_CancelStart();
     M_MenuInit();
-    Scores_InitView();
 }
 
 RESULT Title_Load(

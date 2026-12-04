@@ -31,7 +31,6 @@ th02_lib = static_library(
   'input.c',
   'menu.c',
   'assets/tiles.c',
-  'screens/scores.c',
   'display/palette.c',
   'display/draw.c',
   'display/patterns.c',

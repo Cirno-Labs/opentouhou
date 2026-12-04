@@ -8,8 +8,8 @@
 #include "th02/performance.h"
 #include "th02/program.h"
 #include "th02/scenes/pause.h"
+#include "th02/scenes/scores.h"
 #include "th02/score.h"
-#include "th02/screens/scores.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 
