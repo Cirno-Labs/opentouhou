@@ -1,163 +1,174 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
+#include "tests/th02/th02_vsync.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/screens/options.h"
+#include "th02/program.h"
+#include "th02/scenes/options.h"
+#include "th02/scenes/title.h"
 
 #include "core/base/arena.h"
 
 #include <string.h>
 
-static MENU_NAV m_Nav;
-static uint16_t m_Idle;
-static OPTIONS_CONTEXT m_Context;
+typedef struct {
+    ARENA arena;
+    GAIJI glyphs;
+    TRAM_CONSOLE console;
+} FIXTURE;
 
-// Opens the options as the main menu does, with the cursor on OPTION.
-static void M_Begin(SESSION *const session, SETTINGS *const settings)
+static SESSION *const m_Session = &g_Program.run.session;
+
+// Opens the options as the main menu does, with the cursor on row.
+static void M_Init(
+    FIXTURE *const f, const int8_t row, const SETTINGS settings,
+    const SESSION session)
 {
     Fake_Reset();
-    memset(&m_Nav, 0, sizeof(m_Nav));
-    m_Nav.in_option = true;
-    m_Idle = 0;
-    memset(&m_Context, 0, sizeof(m_Context));
-    m_Context.session = session;
-    m_Context.settings = settings;
-    m_Context.nav = &m_Nav;
-    m_Context.idle_frame = &m_Idle;
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    TestVSync_Set(0, 0, 0);
+    Draw_ChargerInit();
+    Text_InitRam();
+    memset(f, 0, sizeof(*f));
+    memset(&g_Program, 0, sizeof(g_Program));
+    Arena_Init(&f->arena, "Options test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&f->arena));
+    TestVideo_Fill(0, 9);
+    TestVideo_Fill(1, 6);
+    TestTram_Fill(0x99, 0x99);
+    g_Settings = settings;
+    *m_Session = session;
+    g_Program.assets.title.menu.glyphs = &f->glyphs;
+    Text_ConsoleInit(&g_Program.display.console, 0x81);
+    g_Program.display.console.cursor_column = 31;
+    g_Program.display.console.cursor_row = 7;
+    *Title_GetNav() = (MENU_NAV) { .selection = row, .in_option = true };
     Options_Init();
-    Options_Begin(&m_Context);
+    CHECK(IS_OK(g_SceneOptions.begin(SCENE_TITLE)));
+}
+
+// Runs one frame after a VSync; returns whether the options popped.
+static bool M_Frame(const uint16_t keys)
+{
+    Wait_VSync();
+    static INPUT_SAMPLE sample;
+    memset(&sample, 0, sizeof(sample));
+    sample.up = (keys & GAME_KEY_UP) != 0;
+    sample.down = (keys & GAME_KEY_DOWN) != 0;
+    sample.left = (keys & GAME_KEY_LEFT) != 0;
+    sample.right = (keys & GAME_KEY_RIGHT) != 0;
+    sample.shot = (keys & GAME_KEY_SHOT) != 0;
+    sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
+    sample.ok = (keys & GAME_KEY_OK) != 0;
+    Input_Latch(&sample);
+    const int pops = Fake_CallCount("Scene_Pop");
+    g_SceneOptions.update();
+    return Fake_CallCount("Scene_Pop") != pops;
 }
 
 static void M_Select(const int row)
 {
     for (int i = 0; i < row; i++) {
-        Options_Update(GAME_KEY_DOWN);
-        Options_Update(0);
+        M_Frame(GAME_KEY_DOWN);
+        M_Frame(0);
     }
 }
 
+static const SETTINGS m_Settings = { 1, 1, 3, 2, false, true };
+
 TEST(option_gate_requires_release_and_does_not_reset_idle)
 {
-    SESSION session = {};
-    SETTINGS settings = { 1, 1, 3, 2, false, true };
-    M_Begin(&session, &settings);
-    const int32_t before = session.frame;
-    OPTIONS_EVENTS events = Options_Update(GAME_KEY_RIGHT);
-    CHECK(events.wait_frame && !events.return_main);
-    CHECK_EQ_INT(settings.difficulty, 1);
-    Options_Update(GAME_KEY_CANCEL);
-    CHECK(m_Nav.in_option);
-    Options_Update(0);
-    events = Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
-    CHECK_EQ_INT(settings.difficulty, 1);
-    CHECK_EQ_INT(session.frame, before + 4);
-    CHECK(!events.sample.input);
+    FIXTURE f;
+    M_Init(&f, 0, m_Settings, (SESSION) {});
+    const int32_t before = m_Session->frame;
+    CHECK(!M_Frame(GAME_KEY_RIGHT));
+    CHECK_EQ_INT(g_Settings.difficulty, 1);
+    M_Frame(GAME_KEY_CANCEL);
+    CHECK(Title_GetNav()->in_option);
+    M_Frame(0);
+    M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
+    CHECK_EQ_INT(g_Settings.difficulty, 1);
+    CHECK_EQ_INT(m_Session->frame, before + 4);
+    CHECK_EQ_INT(Title_GetNav()->idle_frame, 4);
+    CHECK(!Options_GetSample().input);
+    Arena_Free(&f.arena);
+}
+
+TEST(the_first_frame_waits_for_the_menu_frame)
+{
+    FIXTURE f;
+    M_Init(&f, 0, m_Settings, (SESSION) {});
+    g_SceneOptions.update();
+    CHECK(!Options_GetSample().ready);
+    M_Frame(0);
+    CHECK(Options_GetSample().ready);
+    Arena_Free(&f.arena);
 }
 
 TEST(music_changes_restart_the_music_in_both_directions)
 {
-    SESSION session = {};
-    SETTINGS settings = { 1, 1, 3, 2, false, true };
-    M_Begin(&session, &settings);
-    Options_Update(0);
+    FIXTURE f;
+    M_Init(&f, 0, m_Settings, (SESSION) {});
+    M_Frame(0);
     M_Select(1);
-    Options_Update(GAME_KEY_RIGHT | GAME_KEY_LEFT);
-    CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_FM);
+    M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
+    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_FM);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 2);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
-    settings.music = SETTINGS_MUSIC_MIDI;
-    Options_Update(0);
-    Options_Update(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_OFF);
+    g_Settings.music = SETTINGS_MUSIC_MIDI;
+    M_Frame(0);
+    M_Frame(GAME_KEY_RIGHT);
+    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_OFF);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 3);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 0);
+    Arena_Free(&f.arena);
 }
 
 TEST(reset_restores_defaults_and_the_resident_reset_marker)
 {
-    SESSION session = { .score = 1234, .reduce_effects = true, .unused_2 = -7 };
-    SETTINGS settings = { 3, 0, 0, 4, true, false };
-    M_Begin(&session, &settings);
-    Options_Update(0);
+    FIXTURE f;
+    M_Init(
+        &f, 0, (SETTINGS) { 3, 0, 0, 4, true, false },
+        (SESSION) { .score = 1234, .reduce_effects = true, .unused_2 = -7 });
+    M_Frame(0);
     M_Select(5);
-    Options_Update(GAME_KEY_SHOT);
-    CHECK_EQ_INT(settings.difficulty, 1);
-    CHECK_EQ_INT(settings.music, 1);
-    CHECK_EQ_INT(settings.bombs, 3);
-    CHECK_EQ_INT(settings.lives, 2);
-    CHECK(!settings.fix_bomb_transition_overread);
-    CHECK(!settings.reduce_effects && !session.reduce_effects);
-    CHECK_EQ_INT(session.unused_2, 1);
-    CHECK_EQ_INT(session.score, 1234);
+    M_Frame(GAME_KEY_SHOT);
+    CHECK_EQ_INT(g_Settings.difficulty, 1);
+    CHECK_EQ_INT(g_Settings.music, 1);
+    CHECK_EQ_INT(g_Settings.bombs, 3);
+    CHECK_EQ_INT(g_Settings.lives, 2);
+    CHECK(!g_Settings.fix_bomb_transition_overread);
+    CHECK(!g_Settings.reduce_effects && !m_Session->reduce_effects);
+    CHECK_EQ_INT(m_Session->unused_2, 1);
+    CHECK_EQ_INT(m_Session->score, 1234);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 1);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
+    Arena_Free(&f.arena);
 }
 
-TEST(cancel_returns_to_main_after_the_frame_and_requires_release_again)
+TEST(cancel_pops_after_the_frame_with_the_cursor_on_option)
 {
-    SESSION session = {};
-    SETTINGS settings = { 1, 1, 3, 2, false, true };
-    M_Begin(&session, &settings);
-    const int32_t before = session.frame;
-    Options_Update(0);
-    const OPTIONS_EVENTS events = Options_Update(GAME_KEY_CANCEL);
-    CHECK(events.wait_frame && events.return_main);
-    CHECK(!m_Nav.in_option && !events.sample.ready);
-    CHECK_EQ_INT(m_Nav.selection, 3);
-    CHECK_EQ_INT(session.frame, before + 2);
-    CHECK(!Options_Update(GAME_KEY_CANCEL).wait_frame);
-}
-
-typedef struct {
-    ARENA arena;
-
-    GAIJI glyphs;
-    MENU_ASSETS assets;
-    SESSION session;
-    SETTINGS settings;
-    OPTIONS_TEXT text[3];
-    TRAM_CONSOLE console;
-    MENU_NAV nav;
-    uint16_t idle_frame;
-    OPTIONS_CONTEXT context;
-} RENDER_FIXTURE;
-
-static void M_RenderInit(RENDER_FIXTURE *const f, const int8_t selection)
-{
-    Draw_ChargerInit();
-    Text_InitRam();
-    memset(f, 0, sizeof(*f));
-    Arena_Init(&f->arena, "Options renderer test", 1024 * 1024);
-    Video_Init(Arena_Allocator(&f->arena));
-    TestVideo_Fill(0, 9);
-    TestVideo_Fill(1, 6);
-    TestTram_Fill(0x99, 0x99);
-    f->settings = (SETTINGS) { 1, 1, 3, 2, false, true };
-    f->assets.glyphs = &f->glyphs;
-    Text_ConsoleInit(&f->console, 0x81);
-    f->console.cursor_column = 31;
-    f->console.cursor_row = 7;
-    f->nav = (MENU_NAV) { .selection = selection, .in_option = true };
-    f->context = (OPTIONS_CONTEXT) {
-        .session = &f->session,
-        .settings = &f->settings,
-        .assets = &f->assets,
-        .text = f->text,
-        .console = &f->console,
-        .clear_attribute = 5,
-        .nav = &f->nav,
-        .idle_frame = &f->idle_frame,
-    };
-    Options_Init();
-    Options_Begin(&f->context);
+    FIXTURE f;
+    M_Init(&f, 0, m_Settings, (SESSION) {});
+    const int32_t before = m_Session->frame;
+    CHECK(!M_Frame(0));
+    CHECK(M_Frame(GAME_KEY_CANCEL));
+    CHECK(!Title_GetNav()->in_option && !Options_GetSample().ready);
+    CHECK_EQ_INT(Title_GetNav()->selection, 3);
+    CHECK_EQ_INT(m_Session->frame, before + 2);
+    Arena_Free(&f.arena);
 }
 
 TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
 {
-    RENDER_FIXTURE f;
-    M_RenderInit(&f, 0);
+    FIXTURE f;
+    M_Init(&f, 0, m_Settings, (SESSION) {});
+    Text_ConsoleInit(&f.console, 0x81);
+    f.console.cursor_column = 31;
+    f.console.cursor_row = 7;
     f.console.cursor_visible = f.console.system_line_visible = false;
     Menu_Clear(&f.console, 5);
     CHECK_EQ_INT(f.console.cursor_column, 0);
@@ -171,19 +182,19 @@ TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
 
 TEST(option_values_restore_the_source_width_and_select_page_zero)
 {
-    RENDER_FIXTURE f;
-    M_RenderInit(&f, 2);
+    FIXTURE f;
+    M_Init(&f, 2, m_Settings, (SESSION) {});
     f.glyphs.rows[0xa3][0] = 0x8000;
     Video_AccessPage(1);
     Video_ShowPage(1);
-    CHECK(Options_Update(0).wait_frame);
+    CHECK(!M_Frame(0));
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(TestTram_Code(18 * 80 + 49), 0x2357);
     CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TRAM_WHITE);
     CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TRAM_YELLOW);
     TestVideo_Fill(1, 3);
-    Options_Update(GAME_KEY_DOWN);
+    M_Frame(GAME_KEY_DOWN);
     CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TRAM_YELLOW);
     CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TRAM_WHITE);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
@@ -202,10 +213,10 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
 
 TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
 {
-    RENDER_FIXTURE f;
-    M_RenderInit(&f, 1);
-    f.settings.music = SETTINGS_MUSIC_MIDI;
-    Options_Update(0);
+    FIXTURE f;
+    M_Init(&f, 1, m_Settings, (SESSION) {});
+    g_Settings.music = SETTINGS_MUSIC_MIDI;
+    M_Frame(0);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 42), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 44), 0x3657);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 50), 0x3757);
@@ -219,11 +230,11 @@ TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
 
 TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
 {
-    RENDER_FIXTURE f;
-    M_RenderInit(&f, 5);
+    FIXTURE f;
+    M_Init(&f, 5, m_Settings, (SESSION) {});
     Draw_ChargerSetColor(7);
     Draw_ChargerSetPlanes(1);
-    Options_Update(0);
+    M_Frame(0);
     CHECK_EQ_INT(TestTram_Code(21 * 80 + 35), 0x3b57);
     CHECK_EQ_INT(TestTram_Attribute(21 * 80 + 35), TRAM_WHITE);
     CHECK_EQ_INT(TestTram_Code(23 * 80 + 36), 0x3a57);

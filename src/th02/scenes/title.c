@@ -287,11 +287,8 @@ typedef struct {
     SESSION *session;
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
-    const OPTIONS_TEXT *option_text;
     TRAM_CONSOLE *console;
     uint8_t clear_attribute;
-    uint16_t idle_frame;
-    OPTIONS_SAMPLE options;
     uint8_t demo;
     bool initialized;
     bool input_allowed;
@@ -301,7 +298,6 @@ typedef struct {
 } TITLE_MENU;
 
 static TITLE_MENU m_Menu;
-static OPTIONS_CONTEXT m_OptionsContext;
 
 static const char m_Rank[] = "RANK";
 static const char *const m_Items[] = {
@@ -388,7 +384,7 @@ static TITLE_MENU_EVENTS M_MenuSuspend(const TITLE_MENU_ACTION action)
 static TITLE_MENU_EVENTS M_MenuFinish(TITLE_MENU_EVENTS events)
 {
     m_Menu.session->frame = (int32_t)((uint32_t)m_Menu.session->frame + 1u);
-    m_Menu.idle_frame = (uint16_t)(m_Menu.idle_frame + 1u);
+    m_Menu.nav.idle_frame = (uint16_t)(m_Menu.nav.idle_frame + 1u);
     events.wait_frame = true;
     events.quit = m_Menu.quit;
     return events;
@@ -403,10 +399,10 @@ static TITLE_MENU_EVENTS M_MenuTail(
         }
         if (keys != 0) {
             m_Menu.input_allowed = false;
-            m_Menu.idle_frame = 0;
+            m_Menu.nav.idle_frame = 0;
         }
     }
-    if (m_Menu.idle_frame > 640) {
+    if (m_Menu.nav.idle_frame > 640) {
         return M_MenuSuspend(TITLE_MENU_DEMO);
     }
     return M_MenuFinish(events);
@@ -416,56 +412,37 @@ static TITLE_MENU_SAMPLE M_MenuGetSample(void)
 {
     return (TITLE_MENU_SAMPLE) {
         .selection = m_Menu.nav.selection,
-        .idle_frame = m_Menu.idle_frame,
+        .idle_frame = m_Menu.nav.idle_frame,
         .in_options = m_Menu.nav.in_option,
         .main_ready = m_Menu.initialized,
         .main_input = m_Menu.input_allowed,
-        .options_ready = m_Menu.options.ready,
-        .options_input = m_Menu.options.input,
     };
 }
 
 static void M_MenuInit(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    Options_Init();
 }
 
 static void M_MenuBegin(
     SESSION *const session, SETTINGS *const settings,
-    const TITLE_ASSETS *const assets, const OPTIONS_TEXT *const option_text,
-    TRAM_CONSOLE *const console, const bool extra_unlocked, const uint8_t demo)
+    const TITLE_ASSETS *const assets, TRAM_CONSOLE *const console,
+    const bool extra_unlocked, const uint8_t demo)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
     m_Menu.session = session;
     m_Menu.settings = settings;
     m_Menu.assets = assets;
-    m_Menu.option_text = option_text;
     m_Menu.console = console;
     m_Menu.clear_attribute =
         console != nullptr ? console->attribute : TRAM_WHITE;
     m_Menu.nav.extra_unlocked = extra_unlocked;
     m_Menu.demo = demo;
-    memset(&m_OptionsContext, 0, sizeof(m_OptionsContext));
-    m_OptionsContext.session = m_Menu.session;
-    m_OptionsContext.settings = m_Menu.settings;
-    m_OptionsContext.assets = &m_Menu.assets->menu;
-    m_OptionsContext.text = m_Menu.option_text;
-    m_OptionsContext.console = m_Menu.console;
-    m_OptionsContext.clear_attribute = m_Menu.clear_attribute;
-    m_OptionsContext.nav = &m_Menu.nav;
-    m_OptionsContext.idle_frame = &m_Menu.idle_frame;
-    Options_Begin(&m_OptionsContext);
 }
 
 static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
 {
     TITLE_MENU_EVENTS events = { .quit = m_Menu.quit };
-    if (m_Menu.nav.in_option) {
-        const OPTIONS_EVENTS options_events = Options_Update(keys);
-        m_Menu.options = options_events.sample;
-        return (TITLE_MENU_EVENTS) { .wait_frame = options_events.wait_frame };
-    }
     if (m_Menu.suspended) {
         return events;
     }
@@ -477,7 +454,7 @@ static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
                 m_Menu.assets, m_Menu.settings, m_Menu.console,
                 m_Menu.clear_attribute);
         }
-        m_Menu.idle_frame = 0;
+        m_Menu.nav.idle_frame = 0;
         for (int8_t i = 0; i < 6; i++) {
             M_MenuPut(i, m_Menu.nav.selection == i ? TRAM_WHITE : TRAM_YELLOW);
         }
@@ -553,6 +530,7 @@ typedef enum {
     M_PHASE_LOGO,
     M_PHASE_TITLE,
     M_PHASE_MENU,
+    M_PHASE_OPTIONS,
     M_PHASE_SUSPENDED,
     M_PHASE_DONE,
     M_PHASE_SCORES,
@@ -687,8 +665,12 @@ static TITLE_MENU_EVENTS M_MenuEvents(
         m_Opening.program.phase = M_PHASE_MUSIC;
         return events;
     } else if (events.action == TITLE_MENU_OPTIONS) {
-        // M_MenuUpdate runs the options menu itself, so the program has
-        // nothing to dispatch.
+        if (!events.quit) {
+            // The options run pushed over the menu and wait out its frame.
+            m_Opening.program.phase = M_PHASE_OPTIONS;
+            return events;
+        }
+        // A Cancel on the same frame quits before the options open.
         events.action = TITLE_MENU_NONE;
     } else if (events.action != TITLE_MENU_NONE) {
         m_Opening.program.phase = M_PHASE_SUSPENDED;
@@ -748,6 +730,14 @@ static TITLE_MENU_EVENTS M_Run(
     if (m_Opening.program.phase == M_PHASE_SUSPENDED) {
         return (TITLE_MENU_EVENTS) {};
     }
+    if (m_Opening.program.phase == M_PHASE_OPTIONS) {
+        if (!m_Menu.nav.in_option) {
+            // The options popped: the menu waits out their last frame.
+            m_Opening.program.phase = M_PHASE_MENU;
+            M_Delay(1);
+        }
+        return (TITLE_MENU_EVENTS) {};
+    }
     if (m_Opening.program.phase == M_PHASE_LOGO) {
         if (!reference_edge || --m_Opening.program.logo_wait != 0) {
             return (TITLE_MENU_EVENTS) {};
@@ -796,8 +786,8 @@ static TITLE_MENU_EVENTS M_Run(
         }
         M_MenuBegin(
             m_Opening.session, m_Opening.settings, m_Opening.assets,
-            m_Opening.assets->reduction, m_Opening.console,
-            m_Opening.clears.extra_unlocked, m_Opening.next_demo);
+            m_Opening.console, m_Opening.clears.extra_unlocked,
+            m_Opening.next_demo);
         m_Opening.last_demo = 0;
         m_Opening.program.phase = M_PHASE_MENU;
     }
@@ -812,7 +802,6 @@ static RESULT M_LoadAll(
     MUST(Sprites_LoadGaiji(files, VFS_STREAM, &assets->gaiji));
     MUST(M_LoadScreen(files, allocator, assets));
     const FONTS_GLYPH_LOADER view = Fonts_GetGlyphLoader(font);
-    MUST(Options_Load(&view, allocator, assets->reduction));
     MUST(Scores_LoadView(files, allocator, &assets->scores));
     MUST(ShotSelect_Load(files, &view, allocator, &assets->shots));
     return OK;
@@ -824,7 +813,8 @@ TITLE_SAMPLE Title_GetSample(void)
         .menu = M_MenuGetSample(),
         .logo_frame = m_Opening.program.logo.frame,
         .logo = m_Opening.program.phase == M_PHASE_LOGO,
-        .in_menu = m_Opening.program.phase == M_PHASE_MENU,
+        .in_menu = m_Opening.program.phase == M_PHASE_MENU
+            || m_Opening.program.phase == M_PHASE_OPTIONS,
     };
 }
 
@@ -910,6 +900,11 @@ static void M_Start(const TITLE_MENU_EVENTS *const events)
         session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
 
+MENU_NAV *Title_GetNav(void)
+{
+    return &m_Menu.nav;
+}
+
 void Title_BeginProgram(void)
 {
     Palette_SetTone(0);
@@ -924,6 +919,8 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 {
     if (menu->quit) {
         Scene_Request(SCENE_NONE);
+    } else if (menu->action == TITLE_MENU_OPTIONS) {
+        Scene_Push(SCENE_OPTIONS);
     } else if (menu->action == TITLE_MENU_SCORES) {
         Scene_Request(SCENE_SCORE_BROWSE);
     } else if (

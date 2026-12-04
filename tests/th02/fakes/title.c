@@ -18,6 +18,12 @@ void Title_Init(void)
     Fake_Called("Title_Init");
 }
 
+MENU_NAV *Title_GetNav(void)
+{
+    static MENU_NAV nav;
+    return &nav;
+}
+
 void Title_BeginProgram(void)
 {
     Fake_Called("Title_BeginProgram");

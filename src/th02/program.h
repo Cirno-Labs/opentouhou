@@ -10,6 +10,7 @@
 #include "th02/scene.h"
 #include "th02/scenes/ending.h"
 #include "th02/scenes/music_room.h"
+#include "th02/scenes/options.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -27,6 +28,7 @@
 typedef struct {
     ARENA arena;
     TITLE_ASSETS title;
+    OPTIONS_ASSETS options;
     MUSIC_ROOM_ASSETS music_room;
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
@@ -77,6 +79,7 @@ typedef struct {
     bool reduce_effects;
     bool ending_program;
     TITLE_SAMPLE title;
+    OPTIONS_SAMPLE options;
     int16_t boss_damage;
 } PROGRAM_VIEW;
 

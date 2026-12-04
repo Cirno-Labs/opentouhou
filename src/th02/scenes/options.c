@@ -1,9 +1,16 @@
-#include "th02/screens/options.h"
+#include "th02/scenes/options.h"
 
 #include "th02/audio.h"
+#include "th02/display/draw.h"
 #include "th02/display/palette.h"
+#include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
+#include "th02/menu.h"
+#include "th02/program.h"
+#include "th02/scenes/title.h"
+#include "th02/settings.h"
+#include "th02/wait.h"
 
 #include "core/base/assert.h"
 
@@ -25,18 +32,20 @@ static const char *const m_Modes[] = {
 };
 
 typedef struct {
-    const OPTIONS_CONTEXT *context;
     bool initialized;
     bool input_allowed;
 } OPTIONS;
 
 static OPTIONS m_Options;
 
+// Holds the frame wait between steps.
+static WAIT m_Wait;
+
 static void M_TextShadow(
-    const OPTIONS_TEXT *const reduction, const size_t text, const int16_t x,
+    const FONTS_TEXT *const reduction, const size_t text, const int16_t x,
     const int16_t y)
 {
-    const OPTIONS_TEXT *const cached = &reduction[text];
+    const FONTS_TEXT *const cached = &reduction[text];
     Draw_Text(cached->glyphs, cached->count, x, y, 0);
 }
 
@@ -54,7 +63,7 @@ static void M_Value(
 }
 
 static void M_InitRender(
-    const GAIJI *const glyphs, const OPTIONS_TEXT text[3],
+    const GAIJI *const glyphs, const FONTS_TEXT text[3],
     TRAM_CONSOLE *const console, const uint8_t clear_attribute)
 {
     Menu_Clear(console, clear_attribute);
@@ -73,7 +82,7 @@ static void M_InitRender(
 
 static void M_PutRender(
     const SETTINGS *const settings, const GAIJI *const glyphs,
-    const OPTIONS_TEXT reduction[3], const int8_t selection,
+    const FONTS_TEXT reduction[3], const int8_t selection,
     const uint16_t attribute)
 {
     if (selection >= 0 && selection < 4) {
@@ -114,18 +123,14 @@ static void M_PutRender(
 
 static void M_Put(const int8_t selection, const uint16_t attribute)
 {
-    if (m_Options.context->assets != nullptr
-        && m_Options.context->text != nullptr) {
-        M_PutRender(
-            m_Options.context->settings, m_Options.context->assets->glyphs,
-            m_Options.context->text, selection, attribute);
-    }
+    M_PutRender(
+        &g_Settings, g_Program.assets.title.menu.glyphs,
+        g_Program.assets.options.reduction, selection, attribute);
 }
 
 static void M_Restart(void)
 {
-    Audio_RestartMusic(
-        m_Options.context->settings->music != SETTINGS_MUSIC_OFF);
+    Audio_RestartMusic(g_Settings.music != SETTINGS_MUSIC_OFF);
 }
 
 static int32_t M_Ring(
@@ -137,8 +142,9 @@ static int32_t M_Ring(
 
 static void M_Change(const int32_t direction)
 {
-    const int8_t selection = m_Options.context->nav->selection;
-    SETTINGS *const settings = m_Options.context->settings;
+    const int8_t selection = Title_GetNav()->selection;
+    SETTINGS *const settings = &g_Settings;
+    SESSION *const session = &g_Program.run.session;
     M_Put(selection, TRAM_YELLOW);
     switch (selection) {
     case 0:
@@ -155,9 +161,8 @@ static void M_Change(const int32_t direction)
         settings->bombs = M_Ring(settings->bombs, 3, direction);
         break;
     case 4:
-        m_Options.context->session->reduce_effects =
-            !m_Options.context->session->reduce_effects;
-        settings->reduce_effects = m_Options.context->session->reduce_effects;
+        session->reduce_effects = !session->reduce_effects;
+        settings->reduce_effects = session->reduce_effects;
         break;
     }
     M_Put(selection, TRAM_WHITE);
@@ -165,8 +170,8 @@ static void M_Change(const int32_t direction)
 
 static void M_Reset(void)
 {
-    SETTINGS *const settings = m_Options.context->settings;
-    SESSION *const session = m_Options.context->session;
+    SETTINGS *const settings = &g_Settings;
+    SESSION *const session = &g_Program.run.session;
     settings->difficulty = DIFFICULTY_NORMAL;
     settings->music = SETTINGS_MUSIC_FM;
     M_Restart();
@@ -180,47 +185,25 @@ static void M_Reset(void)
     }
 }
 
-static OPTIONS_EVENTS M_Report(OPTIONS_EVENTS events)
+// Ends the menu on Quit: the main menu resumes at its OPTION item.
+static void M_Quit(MENU_NAV *const nav)
 {
-    events.sample.ready = m_Options.initialized;
-    events.sample.input = m_Options.input_allowed;
-    return events;
-}
-
-static void M_Quit(void)
-{
-    m_Options.context->nav->selection = 3;
-    m_Options.context->nav->in_option = false;
+    nav->selection = 3;
+    nav->in_option = false;
     m_Options.initialized = false;
 }
 
-void Options_Init(void)
+// Runs one frame for keys; returns whether the menu quit.
+static bool M_Step(const uint16_t keys)
 {
-    memset(&m_Options, 0, sizeof(m_Options));
-}
-
-void Options_Begin(const OPTIONS_CONTEXT *const context)
-{
-    memset(&m_Options, 0, sizeof(m_Options));
-    m_Options.context = context;
-}
-
-OPTIONS_EVENTS Options_Update(const uint16_t keys)
-{
-    OPTIONS_EVENTS events = {};
-    MENU_NAV *const nav = m_Options.context->nav;
-    if (!nav->in_option) {
-        return M_Report(events);
-    }
+    MENU_NAV *const nav = Title_GetNav();
     if (!m_Options.initialized) {
         m_Options.initialized = true;
         m_Options.input_allowed = false;
-        if (m_Options.context->assets != nullptr
-            && m_Options.context->text != nullptr) {
-            M_InitRender(
-                m_Options.context->assets->glyphs, m_Options.context->text,
-                m_Options.context->console, m_Options.context->clear_attribute);
-        }
+        TRAM_CONSOLE *const console = &g_Program.display.console;
+        M_InitRender(
+            g_Program.assets.title.menu.glyphs,
+            g_Program.assets.options.reduction, console, console->attribute);
         for (int8_t i = 0; i < 7; i++) {
             M_Put(i, nav->selection == i ? TRAM_WHITE : TRAM_YELLOW);
         }
@@ -249,24 +232,61 @@ OPTIONS_EVENTS Options_Update(const uint16_t keys)
             if (nav->selection == 5) {
                 M_Reset();
             } else if (nav->selection == 6) {
-                M_Quit();
+                M_Quit(nav);
             }
         }
         if ((keys & GAME_KEY_CANCEL) != 0) {
-            M_Quit();
+            M_Quit(nav);
         }
         if (keys != 0) {
             m_Options.input_allowed = false;
         }
     }
-    m_Options.context->session->frame =
-        (int32_t)((uint32_t)m_Options.context->session->frame + 1u);
-    *m_Options.context->idle_frame =
-        (uint16_t)(*m_Options.context->idle_frame + 1u);
-    events.wait_frame = true;
-    events.return_main = !nav->in_option;
-    return M_Report(events);
+    SESSION *const session = &g_Program.run.session;
+    session->frame = (int32_t)((uint32_t)session->frame + 1u);
+    nav->idle_frame = (uint16_t)(nav->idle_frame + 1u);
+    return !nav->in_option;
 }
+
+void Options_Init(void)
+{
+    memset(&m_Options, 0, sizeof(m_Options));
+}
+
+OPTIONS_SAMPLE Options_GetSample(void)
+{
+    return (OPTIONS_SAMPLE) {
+        .ready = m_Options.initialized,
+        .input = m_Options.input_allowed,
+    };
+}
+
+// Waits out the main menu's frame first, as the menu ran the options
+// within its own loop.
+static RESULT M_Begin(SCENE)
+{
+    memset(&m_Wait, 0, sizeof(m_Wait));
+    Wait_Delay(&m_Wait, 1);
+    return OK;
+}
+
+static void M_Update(void)
+{
+    if (!Wait_Ready(&m_Wait, nullptr, 0)) {
+        return;
+    }
+    Wait_Cancel(&m_Wait);
+    if (M_Step(Input_Sense(g_Input))) {
+        Scene_Pop();
+    } else {
+        Wait_Delay(&m_Wait, 1);
+    }
+}
+
+const SCENE_STRATEGY g_SceneOptions = {
+    .begin = M_Begin,
+    .update = M_Update,
+};
 
 static const char *const m_Reduction[] = {
     "演出",
@@ -276,10 +296,11 @@ static const char *const m_Reduction[] = {
 
 RESULT Options_Load(
     const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
-    OPTIONS_TEXT out[3])
+    OPTIONS_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
-        MUST(Fonts_LoadText(font, m_Reduction[i], allocator, &out[i]));
+        MUST(Fonts_LoadText(
+            font, m_Reduction[i], allocator, &assets->reduction[i]));
     }
     return OK;
 }
