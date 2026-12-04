@@ -540,8 +540,9 @@ static bool M_UpdateLaser(LASER *const laser)
             M_FadeLaser(laser);
         } else {
             const int32_t fade_frames =
-                laser->start_frames > M_LASER_FADE_FRAMES ? M_LASER_FADE_FRAMES
-                                                          : laser->start_frames;
+                laser->start_frames > M_LASER_FADE_FRAMES //
+                ? M_LASER_FADE_FRAMES
+                : laser->start_frames;
             const float width =
                 laser->start_frames - fade_frames < laser->timer.current
                 ? (float)laser->timer.current * laser->width
@@ -787,8 +788,9 @@ static int32_t M_ClearAll(
             }
             Ascii_AddPopup(
                 bullet->pos, score,
-                score >= max_bonus ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
-                                   : COLOR_WHITE);
+                score >= max_bonus //
+                    ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
+                    : COLOR_WHITE);
             total += score;
             score += M_BONUS_STEP;
             if (score > max_bonus) {

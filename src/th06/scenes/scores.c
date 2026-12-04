@@ -676,9 +676,9 @@ static void M_UpdateUnlock(M_BOARD *const board)
         Sound_Queue(SOUND_EXTEND);
         return;
     }
-    const uint16_t step = board->cheat_progress < 5 ? 0x800
-        : board->cheat_progress < 7                 ? 0x200
-                                                    : 0x400;
+    const uint16_t step = board->cheat_progress < 5 //
+        ? 0x800
+        : board->cheat_progress < 7 ? 0x200 : 0x400;
     if (Buttons_Pressed(step)) {
         board->cheat_progress++;
     } else if (
@@ -1016,8 +1016,9 @@ static void M_DrawSlots(M_BOARD *const board)
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
         const VEC3 pos = board->sprites[M_SLOT_SPRITE + i].pos;
         Ascii_SetColor(
-            i == board->replay_slot ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
-                                    : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
+            i == board->replay_slot //
+                ? COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
+                : COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
         const SAVED_REPLAY *const slot = &board->slots[i];
         if (board->state == M_STATE_REPLAY_NAME) {
             Ascii_AddFormat(

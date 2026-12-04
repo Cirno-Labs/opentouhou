@@ -137,8 +137,9 @@ static void M_DrawStageClear(void)
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
     Ascii_AddString(
         cursor,
-        g_GameManager.run.stage < STAGE_6 ? "Stage Clear\n\n"
-                                          : "All Clear!\n\n");
+        g_GameManager.run.stage < STAGE_6 //
+            ? "Stage Clear\n\n"
+            : "All Clear!\n\n");
     cursor.y += 32.0f;
     Ascii_SetColor(COLOR_WHITE);
     Ascii_AddFormat(
@@ -182,8 +183,9 @@ static void M_DrawStageClear(void)
             || g_GameManager.run.start_lives == 4) {
             Ascii_AddString(
                 cursor,
-                g_GameManager.run.start_lives == 3 ? "Player Penalty * 0.5\n"
-                                                   : "Player Penalty * 0.2\n");
+                g_GameManager.run.start_lives == 3 //
+                    ? "Player Penalty * 0.5\n"
+                    : "Player Penalty * 0.2\n");
             cursor.y += 16.0f;
         }
     }
@@ -247,12 +249,10 @@ static void M_DrawBanners(void)
                 M_DrawStageLabel(pos, g_Strings[STRING_STAGE_LABEL]);
             } else if (!logo) {
                 pos.x = 136.0f;
-                M_DrawStageLabel(
-                    pos,
-                    g_Strings
-                        [g_GameManager.run.stage == STAGE_6
-                             ? STRING_STAGE_LABEL_FINAL
-                             : STRING_STAGE_LABEL_EXTRA]);
+                const STRING label = g_GameManager.run.stage == STAGE_6
+                    ? STRING_STAGE_LABEL_FINAL
+                    : STRING_STAGE_LABEL_EXTRA;
+                M_DrawStageLabel(pos, g_Strings[label]);
             }
         } else {
             pos.x = 136.0f;
@@ -319,11 +319,12 @@ static void M_DrawHud(void)
                                            COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
                                            COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
                                            COLOR_ARGB(0x00, 0xff, 0x40, 0x40) };
-        const uint32_t color = colors
-            [g_Gui->boss.seconds >= 20       ? 0
-                 : g_Gui->boss.seconds >= 10 ? 1
-                 : g_Gui->boss.seconds >= 5  ? 2
-                                             : 3];
+        const int32_t level = g_Gui->boss.seconds >= 20 //
+            ? 0
+            : g_Gui->boss.seconds >= 10 //
+                ? 1
+                : g_Gui->boss.seconds >= 5 ? 2 : 3;
+        const uint32_t color = colors[level];
         Ascii_SetColor((m_Draw.boss_bar_alpha << 24) | color);
         const int32_t seconds =
             g_Gui->boss.seconds > 99 ? 99 : g_Gui->boss.seconds;

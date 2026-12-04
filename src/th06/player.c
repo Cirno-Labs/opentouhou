@@ -677,8 +677,9 @@ static M_FIRE M_FireShot(
         return last ? M_FIRE_SKIPPED_LAST : M_FIRE_SKIPPED;
     }
     Anm_StartScript(&bullet->vm, shot->script);
-    bullet->pos = shot->option == 0 ? g_Player.pos
-                                    : g_Player.options.pos[shot->option - 1];
+    bullet->pos = shot->option == 0 //
+        ? g_Player.pos
+        : g_Player.options.pos[shot->option - 1];
     bullet->pos.x += shot->offset_x;
     bullet->pos.y += shot->offset_y;
     bullet->pos.z = 0.495f;
@@ -943,8 +944,9 @@ static void M_Move(void)
     g_Player.move.focused = focused;
     const float straight =
         focused ? g_Player.move.speed_focused : g_Player.move.speed;
-    const float diagonal = focused ? g_Player.move.speed_diagonal_focused
-                                   : g_Player.move.speed_diagonal;
+    const float diagonal = focused //
+        ? g_Player.move.speed_diagonal_focused
+        : g_Player.move.speed_diagonal;
     const float step = (held->up || held->down) && (held->left || held->right)
         ? diagonal
         : straight;

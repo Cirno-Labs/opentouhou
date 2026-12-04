@@ -523,6 +523,7 @@ static M_RUN M_RunInstrs(void)
     }
     while (true) {
         const MSG_INSTR *const instr = &script->instrs[m_Gui.msg.pc];
+        const bool boss = instr->who != 0;
         if (m_Gui.msg.timer.current < instr->time) {
             return M_RUN_WAITING;
         }
@@ -534,15 +535,13 @@ static M_RUN M_RunInstrs(void)
             Anm_StartScript(
                 &m_Gui.msg.portraits[instr->who],
                 instr->index
-                    + (instr->who != 0 ? M_BOSS_PORTRAIT_SCRIPT
-                                       : M_PLAYER_PORTRAIT));
+                    + (boss ? M_BOSS_PORTRAIT_SCRIPT : M_PLAYER_PORTRAIT));
             break;
         case M_OP_PORTRAIT_SPRITE:
             Anm_SetSprite(
                 &m_Gui.msg.portraits[instr->who],
                 instr->index
-                    + (instr->who != 0 ? M_BOSS_PORTRAIT_SPRITE
-                                       : M_PLAYER_PORTRAIT));
+                    + (boss ? M_BOSS_PORTRAIT_SPRITE : M_PLAYER_PORTRAIT));
             break;
         case M_OP_LINE:
             M_ShowLine(instr);

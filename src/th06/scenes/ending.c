@@ -675,15 +675,18 @@ static const char *M_ScriptPath(void)
     const GAME_MANAGER *const gm = &g_GameManager;
     if (gm->run.difficulty == DIFFICULTY_EASY
         || gm->stats.continues_used != 0) {
-        return gm->run.character == CHARACTER_REIMU ? "data/end00b.end"
-                                                    : "data/end10b.end";
+        return gm->run.character == CHARACTER_REIMU //
+            ? "data/end00b.end"
+            : "data/end10b.end";
     }
     if (gm->run.character == CHARACTER_REIMU) {
-        return gm->run.shot_type == SHOT_TYPE_A ? "data/end00.end"
-                                                : "data/end01.end";
+        return gm->run.shot_type == SHOT_TYPE_A //
+            ? "data/end00.end"
+            : "data/end01.end";
     }
-    return gm->run.shot_type == SHOT_TYPE_A ? "data/end10.end"
-                                            : "data/end11.end";
+    return gm->run.shot_type == SHOT_TYPE_A //
+        ? "data/end10.end"
+        : "data/end11.end";
 }
 
 static RESULT M_Begin(const SCENE from)
