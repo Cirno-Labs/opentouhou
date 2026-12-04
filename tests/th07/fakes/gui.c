@@ -104,11 +104,6 @@ void Gui_ShowBorderBonusPopup(const int32_t points)
     fake_Gui.border_bonus_popup = points;
 }
 
-bool Gui_StageClearCountsLivesAndBombs(void)
-{
-    return false;
-}
-
 void Gui_ShowBoss(void)
 {
     fake_GuiState.boss.present = true;

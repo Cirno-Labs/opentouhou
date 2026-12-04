@@ -90,72 +90,6 @@ static void M_DrawOffset(const ANM_VM *const vm, const ANM_DRAW *const draw)
     Anm_DrawUnrotated(&moved, draw);
 }
 
-static void M_DrawStageClear(void)
-{
-    if (g_Gui->stage_clear.state == GUI_STAGE_CLEAR_NONE) {
-        return;
-    }
-    const GAME_MANAGER *const gm = &g_GameManager;
-    VEC3 cursor = { 144.0f, 128.0f, 0.0f };
-    if (Translation_HasBaseTsa()) {
-        cursor.x = 200.0f - (float)strlen(g_Strings[STRING_CLEAR_STAGE]) * 8.0f;
-    }
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
-    const STRING title = gm->run.stage < STAGE_6 //
-        ? STRING_STAGE_CLEAR_TITLE
-        : STRING_ALL_CLEAR_TITLE;
-    Ascii_AddString(cursor, g_Strings[title]);
-    cursor.y += 32.0f;
-    Ascii_SetColor(COLOR_WHITE);
-    Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_STAGE], gm->run.stage * 1000000);
-    cursor.y += 16.0f;
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xff));
-    Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_POINT],
-        g_Gui->stage_clear.point_items * 50000);
-    cursor.y += 16.0f;
-    Ascii_SetColor(COLOR_ARGB(0xff, 0xd0, 0xd0, 0xff));
-    Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_GRAZE], g_Gui->stage_clear.graze * 500);
-    cursor.y += 16.0f;
-    Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_CHERRY], g_Gui->stage_clear.cherry * 10);
-    if (Gui_StageClearCountsLivesAndBombs()) {
-        cursor.y += 16.0f;
-        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x80));
-        Ascii_AddFormat(
-            cursor, g_Strings[STRING_CLEAR_PLAYER],
-            X87_Ftol(gm->player.lives) * 20000000);
-        cursor.y += 16.0f;
-        Ascii_AddFormat(
-            cursor, g_Strings[STRING_CLEAR_BOMB],
-            X87_Ftol(gm->player.bombs) * 4000000);
-    }
-    cursor.y += 32.0f;
-    static const STRING ranks[] = {
-        STRING_CLEAR_EASY,    STRING_CLEAR_NORMAL, STRING_CLEAR_HARD,
-        STRING_CLEAR_LUNATIC, STRING_CLEAR_EXTRA,  STRING_CLEAR_PHANTASM,
-    };
-    if (gm->run.difficulty >= 0 && gm->run.difficulty < DIFFICULTY_COUNT) {
-        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        Ascii_AddString(cursor, g_Strings[ranks[gm->run.difficulty]]);
-    }
-    cursor.y += 16.0f;
-    if (gm->run.difficulty < DIFFICULTY_EXTRA && !gm->mode.in_practice
-        && (gm->run.start_lives == 3 || gm->run.start_lives == 4)) {
-        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        const STRING penalty = gm->run.start_lives == 3
-            ? STRING_CLEAR_PENALTY_HALF
-            : STRING_CLEAR_PENALTY_FIFTH;
-        Ascii_AddString(cursor, g_Strings[penalty]);
-        cursor.y += 16.0f;
-    }
-    Ascii_SetColor(COLOR_WHITE);
-    Ascii_AddFormat(
-        cursor, g_Strings[STRING_CLEAR_TOTAL], g_Gui->stage_clear.total);
-}
-
 static void M_DrawMsg(void)
 {
     if (g_Gui->msg.script < 0
@@ -610,7 +544,6 @@ static void M_UpdateBossBar(void)
 CHAIN_STATUS Gui_Draw(void)
 {
     Anm_SetShake(0.0f, 0.0f);
-    M_DrawStageClear();
     M_DrawMsg();
     M_DrawBanners();
     M_DrawHud();

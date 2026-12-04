@@ -3,6 +3,7 @@
 #include "th07/buttons.h"
 #include "th07/game_manager.h"
 #include "th07/replay.h"
+#include "th07/scenes/bonus.h"
 #include "th07/scenes/ending.h"
 #include "th07/scenes/game_over.h"
 #include "th07/scenes/gameplay.h"
@@ -30,6 +31,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_BONUS] = &g_SceneBonus,
 };
 
 static const SCENE_TRANSITION m_Transitions[] = {
@@ -72,6 +74,9 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_TITLE, SCENE_OPTIONS, SCENE_PUSH },
     { SCENE_TITLE, SCENE_SELECT, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_GAME_OVER, SCENE_PUSH },
+    { SCENE_GAMEPLAY, SCENE_BONUS, SCENE_PUSH },
+    { SCENE_BONUS, SCENE_PAUSE, SCENE_PUSH },
+    { SCENE_BONUS, SCENE_GAME_OVER, SCENE_PUSH },
 };
 
 static void M_BeginCalc(void)

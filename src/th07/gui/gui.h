@@ -12,7 +12,7 @@
 // Runs the dialogue scripts (MSG) of a stage and the interface over the
 // play area. A dialogue holds the enemy timeline, stops the player from
 // shooting and bombing, ends the Border, collects the items, and ends the
-// stage: it adds the stage clear bonus and switches the scene. The
+// stage: it pushes the stage clear bonus and switches the scene. The
 // interface keeps the state of the boss bar, the banners, the popups and
 // the transition between stages that other modules show. Their sprite
 // scripts run in the update; the draw callback records graphics. Timers
@@ -25,12 +25,6 @@
 // Follows the script that ended the stage until the scene switches; the
 // dialogue counts as running then.
 #define GUI_MSG_TO_NEXT_STAGE -2
-
-typedef enum {
-    GUI_STAGE_CLEAR_NONE = 0,
-    GUI_STAGE_CLEAR_PENDING = 1, // the next update adds the bonus
-    GUI_STAGE_CLEAR_SHOWN = 2,
-} GUI_STAGE_CLEAR;
 
 typedef enum {
     GUI_NOTICE_NONE = 0,
@@ -107,14 +101,6 @@ typedef struct {
     } loading;
 
     struct {
-        GUI_STAGE_CLEAR state;
-        int32_t total; // in tens of points
-        int32_t point_items;
-        int32_t cherry;
-        int32_t graze;
-    } stage_clear;
-
-    struct {
         GUI_POPUP bonus; // the bonus of a boss's clear
         GUI_POPUP notice;
         GUI_NOTICE notice_kind;
@@ -185,11 +171,6 @@ void Gui_ShowFullPowerPopup(void);
 void Gui_ShowCherryFullPopup(int32_t cherry);
 void Gui_ShowBorderStartPopup(void);
 void Gui_ShowBorderBonusPopup(int32_t points);
-
-// Returns whether the stage clear bonus counts the lives and the bombs:
-// after stage 6, and after stage 6 itself outside practice and outside a
-// replay that does not hold stage 5.
-bool Gui_StageClearCountsLivesAndBombs(void);
 
 // Shows the boss bar for a new boss at full health.
 void Gui_ShowBoss(void);

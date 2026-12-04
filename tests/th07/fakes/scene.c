@@ -20,6 +20,7 @@ void Scene_Request(const SCENE scene)
 void Scene_Push(const SCENE scene)
 {
     fake_Scene.push_count++;
+    fake_Scene.last_push = scene;
 }
 
 void Scene_Pop(void)
