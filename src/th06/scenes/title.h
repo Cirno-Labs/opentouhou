@@ -46,7 +46,7 @@ int32_t Title_MoveCursor(int32_t *cursor, int32_t count);
 
 // Highlights vm, entry index, when it is at cursor, by sprite_offset and
 // the alpha of selected_color, and else by the alpha of color.
-void Title_HighlightEntry(
+void Title_Highlight(
     ANM_VM *vm, int32_t index, int32_t cursor, uint32_t selected_color,
     uint32_t color, int32_t sprite_offset);
 

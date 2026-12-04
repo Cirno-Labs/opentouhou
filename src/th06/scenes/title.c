@@ -139,7 +139,7 @@ int32_t Title_MoveCursor(int32_t *const cursor, const int32_t count)
 
 // The highlights take the original's path for its default color add
 // emulation: precolored sprites in white instead of tints.
-void Title_HighlightEntry(
+void Title_Highlight(
     ANM_VM *const vm, const int32_t index, const int32_t cursor,
     const uint32_t selected_color, const uint32_t color,
     const int32_t sprite_offset)
@@ -292,7 +292,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
         menu->cursor += moved;
     }
     for (int32_t i = 0; i < 8; i++) {
-        Title_HighlightEntry(
+        Title_Highlight(
             &menu->sprites[i], i, menu->cursor,
             COLOR_ARGB(0xff, 0xff, 0x00, 0x00),
             COLOR_ARGB(0x80, 0x30, 0x00, 0x00), 0x7a);
