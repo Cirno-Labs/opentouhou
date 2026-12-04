@@ -17,6 +17,8 @@ typedef enum SCENE SCENE;
 
 // Runs one scene; update returns CHAIN_REMOVE to end the bottom scene.
 typedef struct SCENE_STRATEGY {
+    // Runs once at Scene_Register; nullptr when there is nothing to set up.
+    RESULT (*init)(void);
     // from: the scene that ended or was popped back to
     RESULT (*begin)(SCENE from);
     CHAIN_STATUS (*update)(void);
@@ -62,7 +64,8 @@ typedef struct {
     bool drops_begin_requests;
 } SCENE_FLOW;
 
-// Adds the element that runs first in every calc for flow.
+// Runs every scene's init in SCENE order, then adds the element that runs
+// first in every calc for flow.
 RESULT Scene_Register(const SCENE_FLOW *flow);
 
 // Pushes scene over the top one at once, where a transition allows it.

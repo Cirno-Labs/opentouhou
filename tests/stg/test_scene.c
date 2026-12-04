@@ -18,8 +18,10 @@ enum SCENE : int32_t {
     SCENE_COUNT,
 };
 
-// Logs "+X" for each begin and "-X" for each end, X naming the scene.
+// Logs "iX" for each init, "+X" for each begin and "-X" for each end, X
+// naming the scene.
 static char m_Log[64];
+static SCENE m_FailingInit = SCENE_NONE;
 static SCENE m_From;
 static SCENE m_Next;
 static SCENE m_PlayRequest;
@@ -36,7 +38,12 @@ static void M_Log(const char sign, const char name)
     m_Log[length + 2] = '\0';
 }
 
-#define M_SCENE(name_, letter_)                                                \
+#define M_SCENE(name_, letter_, scene_)                                        \
+    static RESULT M_Init##name_(void)                                          \
+    {                                                                          \
+        M_Log('i', letter_);                                                   \
+        return m_FailingInit == scene_ ? FAIL("init") : OK;                    \
+    }                                                                          \
     static RESULT M_Begin##name_(const SCENE from)                             \
     {                                                                          \
         M_Log('+', letter_);                                                   \
@@ -49,8 +56,8 @@ static void M_Log(const char sign, const char name)
         m_Next = next;                                                         \
     }
 
-M_SCENE(Menu, 'M')
-M_SCENE(Pause, 'U')
+M_SCENE(Menu, 'M', SCENE_MENU)
+M_SCENE(Pause, 'U', SCENE_PAUSE)
 
 static RESULT M_BeginPlay(const SCENE from)
 {
@@ -82,6 +89,7 @@ static CHAIN_STATUS M_Update(void)
 }
 
 static const SCENE_STRATEGY m_Menu = {
+    .init = M_InitMenu,
     .begin = M_BeginMenu,
     .update = M_Update,
     .end = M_EndMenu,
@@ -98,6 +106,7 @@ static const SCENE_STRATEGY m_Play = {
 static const SCENE_STRATEGY m_Again = { .begin = M_BeginAgain };
 
 static const SCENE_STRATEGY m_Pause = {
+    .init = M_InitPause,
     .begin = M_BeginPause,
     .update = M_Update,
     .end = M_EndPause,
@@ -175,14 +184,27 @@ TEST(the_first_calc_enters_the_first_scene)
     m_Log[0] = '\0';
     m_Calcs = m_Switches = m_Updates = 0;
     CHECK(IS_OK(Scene_Register(&m_Game)));
+    CHECK_EQ_STR(m_Log, "iMiU");
     CHECK_EQ_INT(Scene_Get(), SCENE_NONE);
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
-    CHECK_EQ_STR(m_Log, "+M");
+    CHECK_EQ_STR(m_Log, "iMiU+M");
     CHECK_EQ_INT(m_From, SCENE_NONE);
     CHECK_EQ_INT(Scene_Get(), SCENE_MENU);
     CHECK_EQ_INT(m_Calcs, 1);
     CHECK_EQ_INT(m_Switches, 1);
     CHECK_EQ_INT(m_Updates, 1);
+    Chain_Shutdown();
+}
+
+TEST(a_failing_init_stops_before_any_scene_begins)
+{
+    Chain_Init();
+    m_Log[0] = '\0';
+    m_FailingInit = SCENE_PAUSE;
+    const bool ok = IS_OK(Scene_Register(&m_Game));
+    m_FailingInit = SCENE_NONE;
+    CHECK(!ok);
+    CHECK_EQ_STR(m_Log, "iMiU");
     Chain_Shutdown();
 }
 
