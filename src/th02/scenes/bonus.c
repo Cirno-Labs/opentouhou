@@ -1,10 +1,19 @@
-#include "th02/screens/bonus.h"
+#include "th02/scenes/bonus.h"
 
 #include "th02/audio.h"
+#include "th02/bomb.h"
+#include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
+#include "th02/effects.h"
+#include "th02/game_manager.h"
 #include "th02/hud.h"
+#include "th02/items.h"
+#include "th02/performance.h"
+#include "th02/player.h"
+#include "th02/program.h"
 #include "th02/score.h"
+#include "th02/stage.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -14,9 +23,21 @@
 static const char m_Title[] = "BONUS";
 
 typedef struct {
+    int8_t rank;
+    int16_t performance;
+    int16_t point_items;
+    uint8_t bombs_used;
+    uint8_t misses;
+    uint8_t start_bombs;
+    uint8_t start_lives;
+    uint32_t sigma_frames;
+} BONUS_RUN;
+
+typedef struct {
     WAIT wait;
-    bool complete;
     uint8_t waits;
+    bool leaving;
+    HUD_WIPE leave;
 } BONUS;
 
 static BONUS m_Bonus;
@@ -75,7 +96,6 @@ static void M_Row(
 
 static void M_Wait(const INPUT_SAMPLE *const input)
 {
-    m_Bonus.complete = false;
     Wait_Key(&m_Bonus.wait, input);
 }
 
@@ -84,9 +104,8 @@ void Bonus_Init(void)
     memset(&m_Bonus, 0, sizeof(m_Bonus));
 }
 
-// Awards the stage bonus with retail's signed wrap; keys holds Up, the
-// mask the release/press wait senses.
-static BONUS_RESULT M_Grant(
+// Awards the stage bonus with retail's signed wrap.
+static void M_Grant(
     const BONUS_ASSETS *const assets, const BONUS_RUN *const run,
     const bool extra)
 {
@@ -132,28 +151,92 @@ static BONUS_RESULT M_Grant(
     Audio_ResetEffects();
     Score_GrantBonus();
     Audio_UpdateEffects();
-    return (BONUS_RESULT) { sum, amount, GAME_KEY_UP };
 }
 
-BONUS_RESULT Bonus_Begin(
-    const BONUS_ASSETS *const assets, const BONUS_RUN *const run,
-    const bool extra, const uint8_t waits, const INPUT_SAMPLE *const input)
+static RESULT M_Begin(SCENE)
 {
-    ASSERT(waits != 0);
+    const SESSION *const session = &g_Program.run.session;
+    const BONUS_RUN run = {
+        .rank = session->rank,
+        .performance = g_Performance->value,
+        .point_items = g_Items->point_count,
+        .bombs_used = g_Bomb->stage_bombs,
+        .misses = g_PlayerMiss->stage_misses,
+        .start_bombs = session->start_bombs,
+        .start_lives = session->start_lives,
+        .sigma_frames = g_Stage->world.extra_boss_frames,
+    };
+    const bool extra = session->stage == STAGE_EXTRA;
     Bonus_Init();
-    m_Bonus.waits = waits;
-    const BONUS_RESULT result = M_Grant(assets, run, extra);
-    M_Wait(input);
-    return result;
+    m_Bonus.waits = session->stage < STAGE_3 || extra ? 2 : 1;
+    M_Grant(&g_Program.assets.gameplay.bonus, &run, extra);
+    M_Wait(g_Input);
+    // Up is the mask the release/press wait senses.
+    Stage_SetKeys(GAME_KEY_UP);
+    return OK;
 }
 
-BONUS_EVENTS Bonus_Update(const INPUT_SAMPLE *const input)
+// Records the Extra clear and pops with the ending as the next stage.
+static void M_EndExtra(SESSION *const session)
 {
-    if (!m_Bonus.complete) {
-        m_Bonus.complete = Wait_Ready(&m_Bonus.wait, input, 0);
-        if (m_Bonus.complete && --m_Bonus.waits != 0) {
-            M_Wait(input);
-        }
-    }
-    return (BONUS_EVENTS) { .complete = m_Bonus.complete };
+    const int8_t place = Saves_RecordClear(
+        &g_Program.run.scores, session->shot_type, true,
+        session->continues_used);
+    g_Program.run.save_scores = place >= 0;
+    Score_ClearDelta();
+    session->stage = STAGE_ENDING;
+    Scene_Pop();
 }
+
+// Begins the next stage once the leave wipe ends, then pops.
+static void M_Leave(void)
+{
+    if (!Hud_UpdateWipe(&m_Bonus.leave)) {
+        return;
+    }
+    PROGRAM_ASSETS *const assets = &g_Program.assets;
+    SESSION *const session = &g_Program.run.session;
+    Score_ClearDelta();
+    const uint8_t completed_stage = session->stage;
+    session->stage++;
+    if (completed_stage < STAGE_3) {
+        Effects_SetSparkDrift(0);
+    }
+    if (completed_stage == STAGE_1) {
+        Effects_StopLightning();
+    }
+    Audio_FadeSong(40);
+    Draw_ClipReset();
+    GameManager_BeginStage(
+        &assets->stages[session->stage],
+        &assets->stage_patterns[session->stage],
+        &assets->bombs[session->shot_type]);
+    Scene_Pop();
+}
+
+static void M_Update(void)
+{
+    if (m_Bonus.leaving) {
+        M_Leave();
+        return;
+    }
+    if (!Wait_Ready(&m_Bonus.wait, g_Input, 0)) {
+        return;
+    }
+    if (--m_Bonus.waits != 0) {
+        M_Wait(g_Input);
+        return;
+    }
+    SESSION *const session = &g_Program.run.session;
+    if (session->stage == STAGE_EXTRA) {
+        M_EndExtra(session);
+        return;
+    }
+    Hud_BeginWipe(&m_Bonus.leave, true);
+    m_Bonus.leaving = true;
+}
+
+const SCENE_STRATEGY g_SceneBonus = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

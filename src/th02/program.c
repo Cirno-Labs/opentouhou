@@ -13,16 +13,16 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/effects.h"
-#include "th02/gameplay.h"
+#include "th02/game_manager.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
+#include "th02/scenes/bonus.h"
+#include "th02/scenes/game_over.h"
 #include "th02/score.h"
-#include "th02/screens/bonus.h"
 #include "th02/screens/ending.h"
-#include "th02/screens/game_over.h"
 #include "th02/screens/opening.h"
 #include "th02/screens/options.h"
 #include "th02/screens/pause.h"
@@ -330,7 +330,7 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     m_Program.audio.pmd = nullptr;
     Arena_Free(&g_Program.assets.arena);
-    Gameplay_End();
+    GameManager_End();
     Pause_Init();
     Opening_End();
     Bonus_Init();

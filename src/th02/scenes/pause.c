@@ -1,6 +1,6 @@
 #include "th02/scenes/pause.h"
 
-#include "th02/gameplay.h"
+#include "th02/game_manager.h"
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/screens/pause.h"
@@ -18,7 +18,7 @@ static void M_Run(uint16_t pause_keys)
             return;
         }
         if (events.result != PAUSE_INPUT) {
-            Gameplay_Resume(events.result == PAUSE_QUIT, events.keys);
+            GameManager_Resume(events.result == PAUSE_QUIT, events.keys);
             Scene_Pop();
             return;
         }

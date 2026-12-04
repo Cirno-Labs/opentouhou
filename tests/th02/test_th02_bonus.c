@@ -1,5 +1,12 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/bomb.h"
+#include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/items.h"
+#include "tests/th02/fakes/performance.h"
+#include "tests/th02/fakes/player.h"
+#include "tests/th02/fakes/scene.h"
 #include "tests/th02/fakes/score.h"
+#include "tests/th02/fakes/stage.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram.h"
@@ -7,10 +14,27 @@
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/hud.h"
-#include "th02/screens/bonus.h"
+#include "th02/input.h"
+#include "th02/program.h"
+#include "th02/scenes/bonus.h"
 #include "th02/wait.h"
 
 #include <string.h>
+
+// What the scene reads from the session and the gameplay modules.
+typedef struct {
+    int8_t rank;
+    int16_t performance;
+    int16_t point_items;
+    uint8_t bombs_used;
+    uint8_t misses;
+    uint8_t start_bombs;
+    uint8_t start_lives;
+    uint32_t sigma_frames;
+} M_RUN;
+
+static SESSION *const m_Session = &g_Program.run.session;
+static const INPUT_SAMPLE m_Idle = {};
 
 // Reads back a number Text_PutNumber drew; skipped leading cells read as 0.
 static int32_t M_Number(
@@ -32,12 +56,37 @@ static int32_t M_Row(const BONUS_LABEL label)
     return M_Number(22, 6 + row * 2, 5);
 }
 
-static BONUS_RESULT M_Grant(
-    const BONUS_ASSETS *const assets, const BONUS_RUN *const run,
-    const bool extra)
+// Pushes the scene over gameplay at the end of stage, with run's counts.
+static void M_Begin(
+    const uint8_t stage, const M_RUN *const run,
+    const INPUT_SAMPLE *const input)
 {
-    const INPUT_SAMPLE input = {};
-    return Bonus_Begin(assets, run, extra, 1, &input);
+    Fake_Reset();
+    fake_Scene.last_request = SCENE_NONE;
+    m_Session->stage = stage;
+    m_Session->rank = run->rank;
+    m_Session->start_bombs = run->start_bombs;
+    m_Session->start_lives = run->start_lives;
+    fake_Performance.value = run->performance;
+    fake_Items.point_count = run->point_items;
+    fake_Bomb.stage_bombs = run->bombs_used;
+    fake_Miss.stage_misses = run->misses;
+    fake_Stage.world.extra_boss_frames = run->sigma_frames;
+    Input_Latch(input);
+    CHECK(IS_OK(g_SceneBonus.begin(SCENE_GAMEPLAY)));
+}
+
+static void M_Grant(const M_RUN *const run, const bool extra)
+{
+    M_Begin(extra ? STAGE_EXTRA : STAGE_1, run, &m_Idle);
+}
+
+// Runs one frame with input latched; true once the scene popped.
+static bool M_Update(const INPUT_SAMPLE *const input)
+{
+    Input_Latch(input);
+    g_SceneBonus.update();
+    return Fake_CallCount("Scene_Pop") != 0;
 }
 
 TEST(normal_bonus_draws_rows_and_awards_existing_delta)
@@ -49,15 +98,11 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
     fake_Score.value = 99999;
     fake_Score.delta = 7;
     fake_Score.lives = 4;
-    const BONUS_ASSETS assets = {};
-    const BONUS_RUN run = {
+    const M_RUN run = {
         .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
     };
-    const BONUS_RUN before = run;
-    const BONUS_RESULT result = M_Grant(&assets, &run, false);
-    CHECK_EQ_INT(result.sum, 1250);
-    CHECK_EQ_INT(result.amount, 12500);
-    CHECK_EQ_INT(result.keys, GAME_KEY_UP);
+    M_Grant(&run, false);
+    CHECK_EQ_INT(fake_Stage.world.keys, GAME_KEY_UP);
     CHECK_EQ_INT(fake_Score.delta, 12507);
     CHECK_EQ_INT(fake_Score.value, 112506);
     CHECK_EQ_INT(fake_Score.extends, 1);
@@ -71,7 +116,6 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
     CHECK_EQ_INT(M_Number(10, 18, 3), 10);
     CHECK_EQ_INT(M_Number(22, 18, 5), 12500);
     CHECK_EQ_INT(M_Number(38, 18, 6), 125000);
-    CHECK(memcmp(&run, &before, sizeof(run)) == 0);
     CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 62), 0x2257);
     CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 70), 0x0256);
     TestSound_Check(&sound, 8);
@@ -82,37 +126,37 @@ TEST(normal_bonus_wraps_word_rows_before_signed_division)
 {
     Text_InitRam();
     Score_Init();
-    const BONUS_ASSETS assets = {};
-    const BONUS_RUN run = { .rank = -128,
-                            .performance = INT16_MAX,
-                            .point_items = 1,
-                            .bombs_used = 131,
-                            .misses = 66,
-                            .start_bombs = 255,
-                            .start_lives = 255 };
-    const BONUS_RESULT result = M_Grant(&assets, &run, false);
+    const M_RUN run = {
+        .rank = -128,
+        .performance = INT16_MAX,
+        .point_items = 1,
+        .bombs_used = 131,
+        .misses = 66,
+        .start_bombs = 255,
+        .start_lives = 255,
+    };
+    M_Grant(&run, false);
     CHECK_EQ_INT(M_Row(BONUS_RANK), 6144);
     CHECK_EQ_INT(M_Row(BONUS_PERFORMANCE), 3000);
     CHECK_EQ_INT(M_Row(BONUS_BOMBS), 2536);
     CHECK_EQ_INT(M_Row(BONUS_MISSES), 2536);
     CHECK_EQ_INT(M_Row(BONUS_START_BOMBS), -4192);
     CHECK_EQ_INT(M_Row(BONUS_START_LIVES), 11144);
-    CHECK_EQ_INT(result.sum, 2115);
-    CHECK_EQ_INT(result.amount, 2115);
+    CHECK_EQ_INT(M_Number(22, 18, 5), 21150);
+    CHECK_EQ_INT(fake_Score.delta, 2115);
 }
 
 TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
 {
-    const BONUS_ASSETS assets = {};
-    BONUS_RUN run = { .point_items = 3 };
+    M_RUN run = { .point_items = 3 };
     const uint32_t frames[] = { 0, 19999, 20000, 20001, 65535, 65536 + 19999 };
     const int32_t amounts[] = { 21000, 15000, 15000, 15000, 21000, 15000 };
     for (size_t i = 0; i < sizeof(frames) / sizeof(*frames); i++) {
         Text_InitRam();
         Score_Init();
         run.sigma_frames = frames[i];
-        const BONUS_RESULT result = M_Grant(&assets, &run, true);
-        CHECK_EQ_INT(result.amount, amounts[i]);
+        M_Grant(&run, true);
+        CHECK_EQ_INT(fake_Score.delta, amounts[i]);
         CHECK_EQ_INT(M_Number(36, 18, 7), amounts[i] * 10);
         CHECK_EQ_INT(fake_Score.value, amounts[i]);
     }
@@ -125,13 +169,12 @@ TEST(bonus_keeps_pending_delta_and_transfer_for_repeated_awards)
     fake_Score.value = 100;
     fake_Score.delta = 10;
     fake_Score.transferred = 33;
-    const BONUS_ASSETS assets = {};
-    const BONUS_RUN run = {};
-    M_Grant(&assets, &run, true);
+    const M_RUN run = {};
+    M_Grant(&run, true);
     CHECK_EQ_INT(fake_Score.value, 110);
     CHECK_EQ_INT(fake_Score.delta, 10);
     CHECK_EQ_INT(fake_Score.transferred, 33);
-    M_Grant(&assets, &run, true);
+    M_Grant(&run, true);
     CHECK_EQ_INT(fake_Score.value, 120);
 }
 
@@ -174,12 +217,13 @@ TEST(bonus_rows_and_equation_keep_original_positions)
     Text_InitRam();
     Score_Init();
     const TEXT_CHARACTER character = { .code = 'L', .source_end = 1 };
-    BONUS_ASSETS assets = {};
-    assets.labels[BONUS_EXTRA_TIME] = (TEXT_STRING) {
+    BONUS_ASSETS *const assets = &g_Program.assets.gameplay.bonus;
+    memset(assets, 0, sizeof(*assets));
+    assets->labels[BONUS_EXTRA_TIME] = (TEXT_STRING) {
         .text = "L", .characters = &character, .count = 1, .source_size = 1
     };
-    const BONUS_RUN run = { .point_items = 123, .sigma_frames = 19990 };
-    M_Grant(&assets, &run, true);
+    const M_RUN run = { .point_items = 123, .sigma_frames = 19990 };
+    M_Grant(&run, true);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 8), 'L');
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 28), 0x2157);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 30), 0x2057);
@@ -188,10 +232,11 @@ TEST(bonus_rows_and_equation_keep_original_positions)
     CHECK_EQ_INT(M_Number(22, 18, 5), 50010);
     CHECK_EQ_INT(M_Number(36, 18, 7), 6151230);
     Text_InitRam();
-    const BONUS_RUN normal = { .point_items = 12 };
-    M_Grant(&assets, &normal, false);
+    const M_RUN normal = { .point_items = 12 };
+    M_Grant(&normal, false);
     CHECK_EQ_INT(M_Number(10, 18, 3), 12);
     CHECK_EQ_INT(M_Number(38, 18, 6), 190800);
+    memset(assets, 0, sizeof(*assets));
 }
 
 TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
@@ -203,17 +248,16 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
-    const BONUS_ASSETS assets = {};
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Audio_PlayEffect(SOUND_EFFECT_ITEM);
     Score_Init();
     fake_Score.value = 99999;
     fake_Score.lives = 5;
-    const BONUS_RUN run = {
+    const M_RUN run = {
         .rank = 1, .point_items = 10, .start_bombs = 3, .start_lives = 3
     };
-    M_Grant(&assets, &run, false);
+    M_Grant(&run, false);
     CHECK_EQ_INT(fake_Score.value, 112499);
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);
@@ -230,16 +274,10 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 24), 0x2b57);
 }
 
-typedef struct {
-    BONUS_ASSETS assets;
-    TEST_SOUND sound;
-} FIXTURE;
-
-static void M_Init(FIXTURE *const f)
+static void M_Init(TEST_SOUND *const sound)
 {
     TestPalette_Zero();
     TestVSync_Set(0, 0, 0);
-    memset(f, 0, sizeof(*f));
     Bonus_Init();
     Text_InitRam();
     Palette_Init();
@@ -248,103 +286,133 @@ static void M_Init(FIXTURE *const f)
     fake_Score.delta = 10;
     fake_Score.transferred = 17;
     fake_Score.lives = 4;
-    TestSound_Init(&f->sound);
+    TestSound_Init(sound);
     Audio_PlayEffect(SOUND_EFFECT_ITEM);
 }
 
 TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
 {
-    FIXTURE f;
-    M_Init(&f);
-    const BONUS_RUN run = {
-        .rank = 1, .point_items = 2, .start_bombs = 3, .start_lives = 2
+    TEST_SOUND sound;
+    M_Init(&sound);
+    const M_RUN run = {
+        .point_items = 2, .bombs_used = 5, .misses = 5, .sigma_frames = 20000
     };
     const INPUT_SAMPLE held = { .shot = true };
-    const BONUS_RESULT result = Bonus_Begin(&f.assets, &run, false, 2, &held);
-    CHECK_EQ_INT(result.amount, 2700);
-    CHECK_EQ_INT(result.keys, GAME_KEY_UP);
-    CHECK_EQ_INT(fake_Score.value, 102700);
-    CHECK_EQ_INT(fake_Score.delta, 2710);
+    M_Begin(STAGE_EXTRA, &run, &held);
+    CHECK_EQ_INT(fake_Stage.world.keys, GAME_KEY_UP);
+    CHECK_EQ_INT(fake_Score.value, 102000);
+    CHECK_EQ_INT(fake_Score.delta, 2010);
     CHECK_EQ_INT(fake_Score.transferred, 17);
     CHECK_EQ_INT(fake_Score.lives, 5);
-    TestSound_Check(&f.sound, 8);
+    TestSound_Check(&sound, 8);
     CHECK_EQ_INT(g_Palette->tone, 62);
     for (unsigned i = 0; i < 8; i++) {
-        CHECK(!Bonus_Update(&held).complete);
+        CHECK(!M_Update(&held));
     }
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&held).complete);
+        CHECK(!M_Update(&held));
     }
-    const INPUT_SAMPLE release = {};
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&release).complete);
+        CHECK(!M_Update(&m_Idle));
     }
     const INPUT_SAMPLE ignored = { .space = true, .right = true };
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&ignored).complete);
+        CHECK(!M_Update(&ignored));
     }
     Wait_VSync();
-    CHECK(!Bonus_Update(&held).complete);
+    CHECK(!M_Update(&held));
     Wait_VSync();
-    CHECK(!Bonus_Update(&held).complete);
-    CHECK(!Bonus_Update(&release).complete);
-    CHECK_EQ_INT(fake_Score.value, 102700);
-    CHECK_EQ_INT(fake_Score.delta, 2710);
-    CHECK_EQ_INT(fake_Score.transferred, 17);
-    TestSound_Check(&f.sound, -1);
+    CHECK(!M_Update(&held));
+    CHECK(!M_Update(&m_Idle));
+    CHECK_EQ_INT(fake_Score.value, 102000);
+    CHECK_EQ_INT(fake_Score.delta, 2010);
+    TestSound_Check(&sound, -1);
     CHECK_EQ_INT(g_Palette->tone, 62);
     for (unsigned i = 0; i < 6; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&held).complete);
+        CHECK(!M_Update(&held));
     }
     for (unsigned i = 0; i < 6; i++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&release).complete);
+        CHECK(!M_Update(&m_Idle));
     }
     Wait_VSync();
-    CHECK(!Bonus_Update(&held).complete);
+    CHECK(!M_Update(&held));
     Wait_VSync();
-    CHECK(Bonus_Update(&held).complete);
-    CHECK_EQ_INT(fake_Score.value, 102700);
-    CHECK_EQ_INT(fake_Score.delta, 2710);
+    CHECK(M_Update(&held));
+    CHECK_EQ_INT(m_Session->stage, STAGE_ENDING);
+    CHECK_EQ_INT(Fake_CallCount("Saves_RecordClear"), 1);
+    CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 0);
+    CHECK_EQ_INT(fake_Score.value, 102000);
+    CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(fake_Score.transferred, 17);
-    TestSound_Check(&f.sound, -1);
+    TestSound_Check(&sound, -1);
     const SCORE awarded = *g_Score;
     Bonus_Init();
     CHECK(memcmp(g_Score, &awarded, sizeof(awarded)) == 0);
-    TestSound_Check(&f.sound, -1);
-    TestSound_Free(&f.sound);
+    TestSound_Check(&sound, -1);
+    TestSound_Free(&sound);
 }
 
 TEST(extra_bonus_consumes_explicit_boss_duration_without_a_countdown)
 {
-    FIXTURE f;
-    M_Init(&f);
+    TEST_SOUND sound;
+    M_Init(&sound);
     fake_Score.value = fake_Score.delta = 0;
-    const BONUS_RUN run = { .point_items = 1, .sigma_frames = 1234 };
-    const INPUT_SAMPLE input = {};
-    const BONUS_RESULT result = Bonus_Begin(&f.assets, &run, true, 1, &input);
-    CHECK_EQ_INT(result.amount, 6876);
+    const M_RUN run = { .point_items = 1, .sigma_frames = 1234 };
+    M_Begin(STAGE_EXTRA, &run, &m_Idle);
     CHECK_EQ_INT(fake_Score.value, 6876);
     CHECK_EQ_INT(fake_Score.delta, 6876);
-    TestSound_Check(&f.sound, -1);
-    CHECK(!Bonus_Update(&input).complete);
+    TestSound_Check(&sound, -1);
+    CHECK(!M_Update(&m_Idle));
     CHECK_EQ_INT(fake_Score.value, 6876);
-    INPUT_SAMPLE press = { .shot = true };
-    for (unsigned frame = 0; frame < 4; frame++) {
+    TestSound_Free(&sound);
+}
+
+// Clears one release/press wait, then idles until the scene pops or 100
+// frames pass; true if it popped.
+static bool M_PressOnce(void)
+{
+    const INPUT_SAMPLE press = { .shot = true };
+    for (unsigned frame = 0; frame < 116; frame++) {
         Wait_VSync();
-        CHECK(!Bonus_Update(&input).complete);
+        const bool pressed = frame >= 8 && frame < 16;
+        if (M_Update(pressed ? &press : &m_Idle)) {
+            return true;
+        }
     }
-    bool complete = false;
-    for (unsigned frame = 0; frame < 4 && !complete; frame++) {
-        Wait_VSync();
-        complete = Bonus_Update(&press).complete;
-    }
-    CHECK(complete);
-    CHECK(Bonus_Update(nullptr).complete);
-    CHECK_EQ_INT(fake_Score.value, 6876);
-    TestSound_Free(&f.sound);
+    return false;
+}
+
+TEST(stage_bonus_wipes_out_then_begins_the_next_stage)
+{
+    TEST_SOUND sound;
+    M_Init(&sound);
+    const M_RUN run = { .point_items = 1 };
+    M_Begin(STAGE_2, &run, &m_Idle);
+    CHECK(!M_PressOnce());
+    CHECK(M_PressOnce());
+    CHECK_EQ_INT(Fake_CallCount("Scene_Pop"), 1);
+    CHECK_EQ_INT(m_Session->stage, STAGE_3);
+    CHECK_EQ_INT(fake_Score.delta, 0);
+    CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Effects_StopLightning"), 0);
+    CHECK_EQ_INT(Fake_CallCount("Saves_RecordClear"), 0);
+    TestSound_Free(&sound);
+}
+
+TEST(later_stages_wait_for_one_press)
+{
+    TEST_SOUND sound;
+    M_Init(&sound);
+    const M_RUN run = { .point_items = 1 };
+    M_Begin(STAGE_3, &run, &m_Idle);
+    CHECK(M_PressOnce());
+    CHECK_EQ_INT(m_Session->stage, STAGE_4);
+    CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 0);
+    TestSound_Free(&sound);
 }

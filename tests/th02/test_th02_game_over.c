@@ -1,98 +1,144 @@
 #include "tests/test.h"
+#include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/input.h"
-#include "th02/screens/game_over.h"
+#include "th02/program.h"
+#include "th02/scenes/game_over.h"
 #include "th02/wait.h"
 
 #include <string.h>
 
-typedef struct {
-    SESSION session;
-} FIXTURE;
+typedef enum {
+    M_WAIT,
+    M_NAME,
+    M_RESUME,
+    M_EXIT,
+} M_RESULT;
 
-static void M_Begin(FIXTURE *const f)
+static SESSION *const m_Session = &g_Program.run.session;
+
+static void M_Begin(void)
 {
     TestPalette_Zero();
     Text_InitRam();
-    memset(f, 0, sizeof(*f));
-    f->session.rank = 1;
+    Fake_Reset();
+    GameOver_Init();
+    memset(m_Session, 0, sizeof(*m_Session));
+    m_Session->rank = 1;
     Palette_SetToneQuiet(100);
     TestVSync_Set(0, 65520, 0);
-    GameOver_Begin(&f->session);
+    CHECK(IS_OK(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
 }
 
-static GAME_OVER_RESULT M_Frame(const uint16_t keys)
+static void M_Latch(const uint16_t keys)
+{
+    const INPUT_SAMPLE input = {
+        .up = (keys & GAME_KEY_UP) != 0,
+        .down = (keys & GAME_KEY_DOWN) != 0,
+        .shot = (keys & GAME_KEY_SHOT) != 0,
+        .bomb = (keys & GAME_KEY_BOMB) != 0,
+        .cancel = (keys & GAME_KEY_CANCEL) != 0,
+        .ok = (keys & GAME_KEY_OK) != 0,
+    };
+    Input_Latch(&input);
+    Fake_Reset();
+    fake_Scene.last_request = SCENE_NONE;
+}
+
+// Reads what the scene asked of the driver.
+static M_RESULT M_Result(void)
+{
+    if (fake_Scene.last_request == SCENE_SCORE_ENTRY) {
+        return M_NAME;
+    }
+    if (Fake_CallCount("Scene_Pop") != 0) {
+        return M_RESUME;
+    }
+    return fake_Scene.last_request == SCENE_TITLE ? M_EXIT : M_WAIT;
+}
+
+static M_RESULT M_Update(const uint16_t keys)
+{
+    M_Latch(keys);
+    g_SceneGameOver.update();
+    return M_Result();
+}
+
+static M_RESULT M_Frame(const uint16_t keys)
 {
     Wait_VSync();
-    return GameOver_Update(keys).result;
+    return M_Update(keys);
+}
+
+// Ends into the name entry and begins again from it, with keys held.
+static M_RESULT M_Resume(const uint16_t keys)
+{
+    g_SceneGameOver.end(SCENE_SCORE_ENTRY);
+    M_Latch(keys);
+    CHECK(IS_OK(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
+    return M_Result();
 }
 
 static void M_Register(void)
 {
     for (size_t frame = 0; frame < 124; frame++) {
-        CHECK_EQ_INT(M_Frame(0), GAME_OVER_WAIT);
+        CHECK_EQ_INT(M_Frame(0), M_WAIT);
     }
-    CHECK_EQ_INT(GameOver_Update(GAME_KEY_BOMB).result, GAME_OVER_NAME);
+    CHECK_EQ_INT(M_Update(GAME_KEY_BOMB), M_NAME);
 }
 
 TEST(overlays_and_animation_wait_before_accepting_held_input)
 {
-    FIXTURE f;
-    M_Begin(&f);
+    M_Begin();
     CHECK_EQ_INT(g_Palette->tone, 100);
     for (size_t frame = 0; frame < 124; frame++) {
-        CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT).result, GAME_OVER_WAIT);
+        CHECK_EQ_INT(M_Update(GAME_KEY_SHOT), M_WAIT);
         static TEST_TRAM saved;
         TestTram_Read(&saved);
-        CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT).result, GAME_OVER_WAIT);
+        CHECK_EQ_INT(M_Update(GAME_KEY_SHOT), M_WAIT);
         CHECK(TestTram_Equals(&saved));
-        const GAME_OVER_RESULT result = M_Frame(GAME_KEY_SHOT);
+        const M_RESULT result = M_Frame(GAME_KEY_SHOT);
         CHECK_EQ_INT(g_Palette->tone, frame < 41 ? 100 : 50);
-        CHECK_EQ_INT(result, frame == 123 ? GAME_OVER_NAME : GAME_OVER_WAIT);
+        CHECK_EQ_INT(result, frame == 123 ? M_NAME : M_WAIT);
     }
     CHECK_EQ_INT(g_WaitVSync->count2, 108);
-    CHECK_EQ_INT(GameOver_Update(0).result, GAME_OVER_NAME);
-    GameOver_Resume();
+    CHECK_EQ_INT(M_Update(0), M_NAME);
+    CHECK_EQ_INT(M_Resume(GAME_KEY_SHOT), M_WAIT);
     CHECK_EQ_INT(TestTram_Attribute(14 * 80 + 24), 0xe5);
     CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 25), 0xe1);
-    CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT).result, GAME_OVER_WAIT);
-    CHECK_EQ_INT(M_Frame(GAME_KEY_OK), GAME_OVER_WAIT);
-    CHECK_EQ_INT(M_Frame(0), GAME_OVER_WAIT);
-    CHECK_EQ_INT(M_Frame(GAME_KEY_OK), GAME_OVER_RESUME);
-    CHECK_EQ_INT(GameOver_Update(GAME_KEY_CANCEL).result, GAME_OVER_RESUME);
-    CHECK_EQ_INT(f.session.continues_used, 0);
+    CHECK_EQ_INT(M_Frame(GAME_KEY_OK), M_WAIT);
+    CHECK_EQ_INT(M_Frame(0), M_WAIT);
+    CHECK_EQ_INT(M_Frame(GAME_KEY_OK), M_RESUME);
+    CHECK_EQ_INT(Fake_CallCount("GameManager_EndCredit"), 1);
 }
 
 TEST(down_wins_over_up_and_cancel_wins_over_confirmation)
 {
     for (size_t cancel = 0; cancel < 2; cancel++) {
-        FIXTURE f;
-        M_Begin(&f);
+        M_Begin();
         M_Register();
-        GameOver_Resume();
-        CHECK_EQ_INT(GameOver_Update(0).result, GAME_OVER_WAIT);
-        CHECK_EQ_INT(M_Frame(GAME_KEY_UP | GAME_KEY_DOWN), GAME_OVER_WAIT);
+        CHECK_EQ_INT(M_Resume(0), M_WAIT);
+        CHECK_EQ_INT(M_Frame(GAME_KEY_UP | GAME_KEY_DOWN), M_WAIT);
         CHECK_EQ_INT(TestTram_Attribute(14 * 80 + 24), 0xe1);
         CHECK_EQ_INT(TestTram_Attribute(15 * 80 + 25), 0xe5);
         const uint16_t keys = cancel != 0
             ? GAME_KEY_UP | GAME_KEY_SHOT | GAME_KEY_CANCEL
             : GAME_KEY_OK;
-        CHECK_EQ_INT(M_Frame(keys), GAME_OVER_EXIT);
+        CHECK_EQ_INT(M_Frame(keys), M_EXIT);
     }
 }
 
 TEST(extra_and_three_used_credits_skip_the_prompt)
 {
     for (size_t extra = 0; extra < 2; extra++) {
-        FIXTURE f;
-        M_Begin(&f);
-        f.session.rank = extra != 0 ? SESSION_EXTRA_RANK : 1;
-        f.session.continues_used = extra != 0 ? 0 : 3;
+        M_Begin();
+        m_Session->rank = extra != 0 ? SESSION_EXTRA_RANK : 1;
+        m_Session->continues_used = extra != 0 ? 0 : 3;
         M_Register();
-        GameOver_Resume();
-        CHECK_EQ_INT(GameOver_Update(GAME_KEY_SHOT).result, GAME_OVER_EXIT);
+        CHECK_EQ_INT(M_Resume(GAME_KEY_SHOT), M_EXIT);
         CHECK_EQ_INT(g_Palette->tone, 50);
     }
 }

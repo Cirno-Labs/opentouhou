@@ -1,6 +1,8 @@
 #include "th02/scene.h"
 
+#include "th02/scenes/bonus.h"
 #include "th02/scenes/ending.h"
+#include "th02/scenes/game_over.h"
 #include "th02/scenes/gameplay.h"
 #include "th02/scenes/pause.h"
 #include "th02/scenes/scores.h"
@@ -14,6 +16,8 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_BONUS] = &g_SceneBonus,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
 };
 
 // Lists every switch and push th02 allows.
@@ -28,6 +32,8 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_SCORE_ENTRY, SCENE_TITLE, SCENE_SWITCH },
     { SCENE_ENDING, SCENE_SCORE_ENTRY, SCENE_SWITCH },
     { SCENE_GAMEPLAY, SCENE_PAUSE, SCENE_PUSH },
+    { SCENE_GAMEPLAY, SCENE_BONUS, SCENE_PUSH },
+    { SCENE_GAMEPLAY, SCENE_GAME_OVER, SCENE_PUSH },
 };
 
 const SCENE_FLOW g_SceneFlow = {

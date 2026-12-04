@@ -1,14 +1,26 @@
-#include "th02/screens/game_over.h"
+#include "th02/scenes/game_over.h"
 
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
+#include "th02/game_manager.h"
 #include "th02/hud.h"
 #include "th02/input.h"
+#include "th02/player.h"
+#include "th02/program.h"
+#include "th02/score.h"
+#include "th02/screens/scores.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
 
 #include <string.h>
+
+typedef enum {
+    GAME_OVER_WAIT,
+    GAME_OVER_NAME,
+    GAME_OVER_RESUME,
+    GAME_OVER_EXIT,
+} GAME_OVER_RESULT;
 
 typedef enum {
     GAME_OVER_ANIMATE,
@@ -78,7 +90,7 @@ void GameOver_Init(void)
     memset(&m_GameOver, 0, sizeof(m_GameOver));
 }
 
-void GameOver_Begin(const SESSION *const session)
+static void M_Start(const SESSION *const session)
 {
     GameOver_Init();
     m_GameOver.session = session;
@@ -87,7 +99,9 @@ void GameOver_Begin(const SESSION *const session)
     Hud_BeginWipe(&m_GameOver.wipe, true);
 }
 
-void GameOver_Resume(void)
+// Shows the continue prompt after registration, except in Extra or after
+// three credits.
+static void M_Resume(void)
 {
     ASSERT(m_GameOver.phase == GAME_OVER_REGISTER);
     Hud_WipePlayfield();
@@ -110,7 +124,7 @@ void GameOver_Resume(void)
     Wait_Cancel(&m_GameOver.wait);
 }
 
-static GAME_OVER_RESULT M_Update(const uint16_t keys)
+static GAME_OVER_RESULT M_Step(const uint16_t keys)
 {
     while (true) {
         switch (m_GameOver.phase) {
@@ -190,7 +204,51 @@ static GAME_OVER_RESULT M_Update(const uint16_t keys)
     }
 }
 
-GAME_OVER_EVENTS GameOver_Update(const uint16_t keys)
+static void M_Update(void)
 {
-    return (GAME_OVER_EVENTS) { .result = M_Update(keys) };
+    const GAME_OVER_RESULT result = M_Step(Input_Sense(g_Input));
+    if (result == GAME_OVER_NAME) {
+        Scene_Request(SCENE_SCORE_ENTRY);
+    } else if (result == GAME_OVER_RESUME) {
+        GameManager_EndCredit(true);
+        Scene_Pop();
+    } else if (result == GAME_OVER_EXIT) {
+        GameManager_EndCredit(false);
+        Scene_Request(SCENE_TITLE);
+    }
 }
+
+// Resumes at the continue prompt back from the name entry.
+static RESULT M_Begin(SCENE)
+{
+    g_Program.run.game_over = true;
+    if (m_GameOver.phase == GAME_OVER_REGISTER) {
+        M_Resume();
+        M_Update();
+        return OK;
+    }
+    SESSION *const session = &g_Program.run.session;
+    Score_Commit();
+    session->score =
+        Scores_GetMainScore(g_Score->value, session->continues_used);
+    session->lives = g_Score->lives;
+    session->bombs = g_Score->bombs;
+    session->start_power = (int8_t)g_Player->power;
+    M_Start(session);
+    return OK;
+}
+
+// Keeps the state for the return from the name entry.
+static void M_End(const SCENE next)
+{
+    g_Program.run.game_over = false;
+    if (next != SCENE_SCORE_ENTRY) {
+        GameOver_Init();
+    }
+}
+
+const SCENE_STRATEGY g_SceneGameOver = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+};

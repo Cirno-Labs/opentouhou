@@ -2,10 +2,11 @@
 # 'test_th02_<name>.c': extra sources, extra libs and deps (named as
 # variables, resolved below with get_variable), its suite env, whether it
 # needs the built-in sprite sheets, whether it wants the default program
-# fake (fakes/program.c + fakes/fake.c; 'program: false' omits it), and a
-# 'fakes' list of other module fakes it links (fakes/<name>.c). A fake is
-# a complete definition of its module's header, so on every linker here
-# it is never shadowed by th02_lib's real member (see
+# fake (fakes/program.c + fakes/fake.c; 'program: false' omits it),
+# whether it links th02_main_lib ('main: true': the program and scenes),
+# and a 'fakes' list of other module fakes it links (fakes/<name>.c). A
+# fake is a complete definition of its module's header, so on every linker
+# here it is never shadowed by th02_lib's real member (see
 # th02-step11-design-fable.md section 2).
 th02_tests = [
   {'name': 'input'},
@@ -35,7 +36,7 @@ th02_tests = [
   {'name': 'title', 'libs': ['core_io_lib'], 'fakes': ['audio']},
   {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
   {'name': 'music_fade', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['pc98_dep']},
-  {'name': 'game_over', 'deps': ['pc98_dep']},
+  {'name': 'game_over', 'deps': ['pc98_dep'], 'main': true, 'fakes': ['game_manager', 'scene']},
   {'name': 'options', 'fakes': ['audio']},
   {'name': 'scores', 'libs': ['core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'scores'}},
   {'name': 'pause'},
@@ -53,10 +54,10 @@ th02_tests = [
   {'name': 'pillars', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['player', 'playfield', 'random']},
   {'name': 'enemies', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'random', 'score']},
   {'name': 'boss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['score']},
-  {'name': 'gameplay', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true, 'fakes': ['audio', 'random', 'score', 'performance']},
+  {'name': 'game_manager', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true, 'fakes': ['audio', 'random', 'score', 'performance']},
   {'name': 'ending', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['audio']},
   {'name': 'stages', 'libs': ['core_io_lib']},
-  {'name': 'bonus', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['score']},
+  {'name': 'bonus', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['bomb', 'effects', 'game_manager', 'items', 'performance', 'player', 'saves', 'scene', 'score', 'stage']},
   {'name': 'stage_assets', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
   {'name': 'scripts', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep']},
   {'name': 'saves_format', 'libs': ['core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'saves_format'}},
@@ -80,7 +81,7 @@ foreach t : th02_tests
   foreach f : t.get('fakes', [])
     t_sources += ['fakes/' + f + '.c']
   endforeach
-  t_libs = [th02_lib]
+  t_libs = t.get('main', false) ? [th02_main_lib, th02_lib] : [th02_lib]
   foreach l : t.get('libs', [])
     t_libs += [get_variable(l)]
   endforeach
@@ -168,7 +169,7 @@ test(
     'fakes/ending.c',
     'fakes/fonts.c',
     'fakes/game_over.c',
-    'fakes/gameplay.c',
+    'fakes/game_manager.c',
     'fakes/opening.c',
     'fakes/present.c',
     'fakes/saves.c',
