@@ -246,10 +246,11 @@ TEST(all_special_attacks_use_source_duration_and_movement)
         m_Player.deflecting = true;
         const int32_t duration = special < 4 ? 28 : special < 6 ? 13 : 19;
         const int32_t direction = (special & 1) == 0 ? 1 : -1;
-        const int32_t speed = special < 2 ? 2
-            : special < 4                 ? 0
-            : special < 6                 ? 6
-                                          : 0;
+        const int32_t speed = special < 2 //
+            ? 2
+            : special < 4 //
+                ? 0
+                : special < 6 ? 6 : 0;
         for (int32_t frame = 0; frame <= duration; frame++) {
             M_Tick(&state);
             CHECK_EQ_INT(m_Player.left, 304 + speed * direction * (frame + 1));

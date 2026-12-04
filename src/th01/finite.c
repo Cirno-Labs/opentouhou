@@ -107,8 +107,9 @@ FINITE Finite_Add(FINITE a, FINITE b)
     const WIDE small = M_Right(
         (WIDE) { b.significand >> 61, b.significand << 3 },
         a.exponent - b.exponent);
-    const WIDE result = a.negative == b.negative ? M_Add(large, small)
-                                                 : M_Subtract(large, small);
+    const WIDE result = a.negative == b.negative //
+        ? M_Add(large, small)
+        : M_Subtract(large, small);
     return M_Round(
         result, a.exponent - 3, (result.hi | result.lo) != 0 && a.negative);
 }

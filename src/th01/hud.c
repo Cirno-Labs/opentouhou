@@ -5,6 +5,7 @@
 #include "th01/tram.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -42,8 +43,9 @@ static void M_DrawText(
     const char *const text, const int32_t left, const int32_t top,
     const uint8_t color, const bool maximum)
 {
-    const GAME_TEXT_STYLE style = { .weight = maximum ? GAME_TEXT_BOLD
-                                                      : GAME_TEXT_BLACK };
+    const GAME_TEXT_STYLE style = {
+        .weight = maximum ? GAME_TEXT_BOLD : GAME_TEXT_BLACK,
+    };
     GameText_Draw(m_Hud.font, text, left, top, color, &style);
 }
 
@@ -128,9 +130,8 @@ static void M_Resource(
     ASSERT(previous >= 0 && previous <= HUD_RESOURCE_CAPACITY);
     uint8_t *const bg = bomb ? m_Hud.bombs : m_Hud.lives;
     const int32_t row = bomb ? 16 : 0;
-    for (int32_t i = initial    ? 0
-             : count < previous ? count
-                                : previous;
+    const int32_t first = initial ? 0 : MIN(count, previous);
+    for (int32_t i = first;
          i < (initial || count >= previous ? count : previous); i++) {
         const int32_t left = 128 + (bomb ? i : i % 6) * 16;
         const int32_t top = bomb ? 16 : i / 6 * 16;

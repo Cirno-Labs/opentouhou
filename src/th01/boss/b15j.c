@@ -334,14 +334,16 @@ static void M_RipplePart(
     const B15J_ASSETS *const assets, const PTN *const miko, const int16_t left,
     const int16_t top, const int16_t frame)
 {
-    const int16_t dy = frame == 0 ? 0
-        : frame <= 5              ? 8 * (frame - 1)
-        : frame <= 9              ? 8 * (9 - frame)
-                                  : 0;
-    const int16_t quarter = frame == 0 ? 0
-        : frame <= 4                   ? 1
-        : frame <= 9                   ? 0
-                                       : 3;
+    const int16_t dy = frame == 0 //
+        ? 0
+        : frame <= 5 //
+            ? 8 * (frame - 1)
+            : frame <= 9 ? 8 * (9 - frame) : 0;
+    const int16_t quarter = frame == 0 //
+        ? 0
+        : frame <= 4 //
+            ? 1
+            : frame <= 9 ? 0 : 3;
     const int16_t y = Math16_Wrap(top - dy);
     Sprite_Restore16(left, y, 16, 16);
     Sprite_PtnPut(&assets->ripples, 0, quarter, left, y);

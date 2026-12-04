@@ -276,12 +276,11 @@ static void M_Line(
                 for (int32_t plane = 0; plane < 4; plane++) {
                     const uint16_t foreground =
                         M_SourceWord(sprites, image, source, plane);
+                    const uint16_t ink = shift == 0
+                        ? foreground
+                        : M_ShiftSigned(foreground, shift);
                     M_WriteWord(
-                        0, plane, address,
-                        (uint16_t)(background[plane]
-                                   | (shift == 0
-                                          ? foreground
-                                          : M_ShiftSigned(foreground, shift))));
+                        0, plane, address, (uint16_t)(background[plane] | ink));
                 }
             } else {
                 for (int32_t byte = 0; byte < 2; byte++) {

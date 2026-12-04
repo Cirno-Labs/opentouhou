@@ -104,8 +104,9 @@ TEST(positive_fades_wait_for_alignment_and_the_full_requested_edge_count)
             for (int edge = 1; edge <= final_edge; edge++) {
                 const bool complete = Palette_FadeVSync(&fade);
                 const int step = (edge - 1) / speeds[speed];
-                const int expected = step == 17 ? targets[kind]
-                                                : starts[kind]
+                const int expected = step == 17 //
+                    ? targets[kind]
+                    : starts[kind]
                         + (targets[kind] > starts[kind] ? 6 : -6) * step;
                 CHECK_EQ_INT(g_Palette->tone, expected);
                 CHECK_EQ_INT(complete, edge == final_edge);

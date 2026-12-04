@@ -177,13 +177,15 @@ void Effects_DrawBursts(void)
         if (burst->kind == BURST_FREE) {
             continue;
         }
-        const CLIP clip = burst->center.x < 320 ? (CLIP) { 16, 8, 303, 191 }
-                                                : (CLIP) { 336, 8, 623, 191 };
+        const CLIP clip = burst->center.x < 320 //
+            ? (CLIP) { 16, 8, 303, 191 }
+            : (CLIP) { 336, 8, 623, 191 };
         if (burst->kind == BURST_CIRCLE) {
             const MATH16_VECTOR center = {
                 burst->center.x,
-                burst->center.y >= 0 ? burst->center.y / 2
-                                     : (burst->center.y - 1) / 2,
+                burst->center.y >= 0 //
+                    ? burst->center.y / 2
+                    : (burst->center.y - 1) / 2,
             };
             Draw_Circle(&clip, center, burst->radius, 13);
         } else {

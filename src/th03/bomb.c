@@ -440,9 +440,11 @@ void Bomb_Draw(
     const int16_t left = player * 320 + 16;
     const CLIP field = { left, 8, left + 287, 191 };
     const CLIP screen = { 0, 0, 639, 199 };
-    if (character == CHARACTER_MIMA ? frame <= 80
-                                    : character != CHARACTER_KANA
-                && character != CHARACTER_YUMEMI && frame < 64) {
+    const bool flash = character == CHARACTER_MIMA //
+        ? frame <= 80
+        : character != CHARACTER_KANA && character != CHARACTER_YUMEMI
+            && frame < 64;
+    if (flash) {
         Draw_BoxFill(
             &field, field.left, field.top, field.right, field.bottom, player);
     }
@@ -489,9 +491,9 @@ void Bomb_Draw(
             const uint8_t triangles = frame > 32 ? 2 : 1;
             for (size_t triangle = 0; triangle < triangles; triangle++) {
                 MATH16_VECTOR points[3];
-                const int16_t radius = triangle != 0 ? 320 - frame * 3
-                    : frame < 32                     ? 224 - frame * 3
-                                                     : 128;
+                const int16_t radius = triangle != 0 //
+                    ? 320 - frame * 3
+                    : frame < 32 ? 224 - frame * 3 : 128;
                 for (size_t i = 0; i < 3; i++) {
                     const MATH16_VECTOR vector = Math16_Vector(
                         radius, m_YumemiTriangleAngles[triangle * 3 + i]);

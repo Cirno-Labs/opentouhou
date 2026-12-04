@@ -153,9 +153,9 @@ static bool M_CheckExplosion(
     }
     Score_Add(
         player,
-        against == AGAINST_PELLET     ? 1
-            : against == AGAINST_BLUE ? 40
-                                      : 80);
+        against == AGAINST_PELLET //
+            ? 1
+            : against == AGAINST_BLUE ? 40 : 80);
     const int16_t base = against == AGAINST_PELLET
         ? chain->hits * 2
         : (against == AGAINST_BLUE ? 100 : 444) + chain->hits * 16;
@@ -355,8 +355,10 @@ void Combat_UpdateFireballs(const bool bombs[2])
                 effect->player, (MATH16_VECTOR) { x, Math16_Wrap(y + 128) }, 8,
                 8);
         } else if (effect->state == 2) {
-            if (effect->player == 0 ? x >= fireball->target_origin_x
-                                    : x <= fireball->target_origin_x) {
+            const bool arrived = effect->player == 0
+                ? x >= fireball->target_origin_x
+                : x <= fireball->target_origin_x;
+            if (arrived) {
                 effect->center = (MATH16_VECTOR) { fireball->target_x, 0 };
                 fireball->velocity =
                     (MATH16_VECTOR) { 0, fireball->fall_speed };
@@ -535,9 +537,9 @@ void Combat_DrawFireballs(
         MATH16_VECTOR source;
         const PI_IMAGE *picture;
         if (effect->state >= 9) {
-            const uint8_t cel = effect->age < 12 ? 0
-                : effect->age < 32               ? 1 + ((effect->age / 4) & 1)
-                                                 : 3;
+            const uint8_t cel = effect->age < 12 //
+                ? 0
+                : effect->age < 32 ? 1 + ((effect->age / 4) & 1) : 3;
             source = m_FireballExplosions[cel];
             size = 64;
             picture = enemy;

@@ -99,11 +99,13 @@ static uint8_t M_Background(const SESSION *const session)
 {
     const int32_t opponent = Session_GetCharacter(session->paletted[1]);
     ASSERT(opponent >= 0);
-    return session->mode != SESSION_STORY ? 5
-        : opponent == CHARACTER_CHIYURI   ? 3
-        : opponent == CHARACTER_YUMEMI    ? 2
-        : session->stage == STAGE_7       ? 4
-                                          : 1;
+    return session->mode != SESSION_STORY //
+        ? 5
+        : opponent == CHARACTER_CHIYURI //
+            ? 3
+            : opponent == CHARACTER_YUMEMI //
+                ? 2
+                : session->stage == STAGE_7 ? 4 : 1;
 }
 
 static void M_Text(

@@ -107,10 +107,11 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
             fixture.session.paletted[1] = character * 2 + 1;
             fixture.session.stage = stage;
             M_Begin(&fixture);
-            const uint8_t expected = character == 7 ? 3
-                : character == 8                    ? 2
-                : stage == 6                        ? 4
-                                                    : 1;
+            const uint8_t expected = character == 7 //
+                ? 3
+                : character == 8 //
+                    ? 2
+                    : stage == 6 ? 4 : 1;
             CHECK_EQ_INT(g_Video->pages[1][0], expected + 2);
             CHECK_EQ_INT(
                 g_Video->pages[0][46 * 640 + 384],

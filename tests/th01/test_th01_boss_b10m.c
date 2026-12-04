@@ -212,10 +212,11 @@ TEST(ordinary_entrance_preserves_world_and_rank_fire)
         CHECK_EQ_INT(arena.used, used);
         CHECK_EQ_INT(
             m_B10M.pattern_interval,
-            rank == 0       ? 350
-                : rank == 1 ? 300
-                : rank == 2 ? 200
-                            : 130);
+            rank == 0 //
+                ? 350
+                : rank == 1 //
+                    ? 300
+                    : rank == 2 ? 200 : 130);
         int32_t count = 0;
         for (int32_t i = 0; i < PELLETS_COUNT; i++) {
             count += m_Pellets.slots[i].moving;

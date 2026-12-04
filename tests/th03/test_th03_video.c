@@ -35,8 +35,9 @@ TEST(clear_and_copy_preserve_storage_outside_the_selected_mode)
         ARENA arena;
         Arena_Init(&arena, "TH03 video test", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
-        const size_t size = mode == VIDEO_200_LINES ? VIDEO_VISIBLE_SIZE / 2
-                                                    : VIDEO_VISIBLE_SIZE;
+        const size_t size = mode == VIDEO_200_LINES //
+            ? VIDEO_VISIBLE_SIZE / 2
+            : VIDEO_VISIBLE_SIZE;
         Video_WritePixel(0, 0, 3);
         Video_WritePixel(size - 1, 0, 4);
         Video_WritePixel(size, 0, 5);

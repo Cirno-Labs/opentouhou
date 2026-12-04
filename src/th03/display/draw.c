@@ -72,12 +72,13 @@ static void M_Next(EDGE *const edge)
 
 static uint8_t M_Outcode(const MATH16_VECTOR point, const CLIP *const clip)
 {
-    return (point.x < clip->left        ? 1
-                : point.x > clip->right ? 2
-                                        : 0)
-        | (point.y < clip->top          ? 4
-               : point.y > clip->bottom ? 8
-                                        : 0);
+    const uint8_t horizontal = point.x < clip->left //
+        ? 1
+        : point.x > clip->right ? 2 : 0;
+    const uint8_t vertical = point.y < clip->top //
+        ? 4
+        : point.y > clip->bottom ? 8 : 0;
+    return horizontal | vertical;
 }
 
 static void M_Cut(

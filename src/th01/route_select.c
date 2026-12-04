@@ -163,8 +163,9 @@ bool RouteSelect_Resume(
             if (g_GameInput->shot || g_GameInput->ok) {
                 Sound_Effect(SOUND_EFFECT_CONFIRM);
                 Scene_Activate(
-                    m_Selection.selection == 0 ? assets->makai
-                                               : assets->jigoku);
+                    m_Selection.selection == 0 //
+                        ? assets->makai
+                        : assets->jigoku);
                 g_Session.route = m_Selection.selection;
                 g_Stage.cleared = true;
                 Player_Hit();

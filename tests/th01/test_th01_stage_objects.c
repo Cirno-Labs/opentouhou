@@ -219,8 +219,9 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
                 const STAGE_DATA_CELL cell = {
                     .card = (x + y + stage) % 3 == 0,
                     .card_extra_hp = (uint8_t)((x + stage) % 4),
-                    .obstacle = (x + y) % 5 == 0 ? STAGE_DATA_PORTAL
-                                                 : STAGE_DATA_OBSTACLE_NONE,
+                    .obstacle = (x + y) % 5 == 0 //
+                        ? STAGE_DATA_PORTAL
+                        : STAGE_DATA_OBSTACLE_NONE,
                 };
                 allocated.layouts[stage].cells[y][x] = cell;
                 prepared.layouts[stage].cells[y][x] = cell;

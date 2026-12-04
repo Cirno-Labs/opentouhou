@@ -130,9 +130,9 @@ static void M_Position(PLAYER *const player)
 
 static void M_Pose(PLAYER *const player)
 {
-    player->movement_cel = m_Players.velocity.x == 0 ? 0
-        : m_Players.velocity.x < 0                   ? 1
-                                                     : 2;
+    player->movement_cel = m_Players.velocity.x == 0 //
+        ? 0
+        : m_Players.velocity.x < 0 ? 1 : 2;
 }
 
 static int16_t M_Damage(
@@ -288,9 +288,9 @@ static void M_Hyper(const uint8_t index, const uint32_t frame)
     const bool slow = player->character == CHARACTER_MARISA
         || player->character == CHARACTER_RIKAKO;
     for (size_t i = 0; i < 4; i++) {
-        const int16_t adjustment = i < 2 ? (slow ? -16 : 32)
-            : slow ? (player->character == CHARACTER_MARISA ? -12 : -8)
-                   : 24;
+        const int16_t adjustment = i < 2 //
+            ? (slow ? -16 : 32)
+            : slow ? (player->character == CHARACTER_MARISA ? -12 : -8) : 24;
         player->speed[i] = (uint8_t)(player->speed[i] + adjustment);
     }
 }
@@ -312,9 +312,9 @@ static void M_AddShots(const uint8_t index)
     Audio_PlayEffect(1);
     Shots_Add(
         index, center,
-        player->shot_mode == 3       ? 4
-            : player->shot_mode == 2 ? 2
-                                     : 1);
+        player->shot_mode == 3 //
+            ? 4
+            : player->shot_mode == 2 ? 2 : 1);
 }
 
 bool Player_UseBomb(
@@ -691,10 +691,11 @@ void Player_Draw(
             ASSERT(
                 rings->width == 32 && rings->height == 16
                 && rings->count == 16);
-            const uint8_t level = player->gauge_charged < 1024 ? 0
-                : player->gauge_charged < 2048                 ? 4
-                : player->gauge_charged < 4080                 ? 8
-                                                               : 12;
+            const uint8_t level = player->gauge_charged < 1024 //
+                ? 0
+                : player->gauge_charged < 2048 //
+                    ? 4
+                    : player->gauge_charged < 4080 ? 8 : 12;
             Draw_Pattern(
                 rings, level + ((result_frame >> 2) & 3), left, top - 15);
         }

@@ -54,9 +54,9 @@ TEST(all_groups_have_source_counts_angles_and_rng)
         memset(&m_Pellets, 0, sizeof(m_Pellets));
         g_Rng = 1;
         Pellets_AddGroup(0, 300, 100, (PELLET_GROUP)group, 64);
-        const int32_t count = group == 1 || group == 12 || group >= 29 ? 1
-            : group < 12                                               ? 0
-                         : 2 + ((group - 13) % 8) / 2;
+        const int32_t count = group == 1 || group == 12 || group >= 29 //
+            ? 1
+            : group < 12 ? 0 : 2 + ((group - 13) % 8) / 2;
         CHECK_EQ_INT(m_Pellets.alive_count_excluding_clouds_after_reset, count);
         for (int32_t i = 0; i < 100; i++) {
             CHECK(m_Pellets.slots[i].moving == (i < count));

@@ -35,10 +35,11 @@ static size_t M_Decode(
         *value = M_Normalize(first);
         return 1;
     }
-    const size_t length = first >= 0xc2 && first <= 0xdf ? 2
-        : first >= 0xe0 && first <= 0xef                 ? 3
-        : first >= 0xf0 && first <= 0xf4                 ? 4
-                                                         : 0;
+    const size_t length = first >= 0xc2 && first <= 0xdf //
+        ? 2
+        : first >= 0xe0 && first <= 0xef //
+            ? 3
+            : first >= 0xf0 && first <= 0xf4 ? 4 : 0;
     if (length == 0 || length > size) {
         return 0;
     }

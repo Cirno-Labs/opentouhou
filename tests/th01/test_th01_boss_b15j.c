@@ -400,10 +400,11 @@ TEST(late_rain_reuses_laser_speed_and_full_lasers_still_consume_rng)
         CHECK_EQ_INT(m_B15J.pattern_state, 60 + rank * 4);
         CHECK_EQ_INT(
             m_B15J.random_range,
-            rank == 0       ? 0
-                : rank == 1 ? 10
-                : rank == 2 ? 16
-                            : 20);
+            rank == 0 //
+                ? 0
+                : rank == 1 //
+                    ? 10
+                    : rank == 2 ? 16 : 20);
         CHECK_EQ_INT(m_Lasers.slots[0].age, 77);
         Arena_Free(&arena);
     }
@@ -481,8 +482,9 @@ TEST(cloud_policy_is_preserved_when_rings_and_spreads_spawn)
         CHECK(M_BossUpdate(&f.assets, &f.miko, &f.stage));
         int32_t count = 0;
         for (int32_t i = 0; i < PELLETS_COUNT; i++) {
-            count += cloud != 0 ? m_Pellets.slots[i].cloud_frame == 1
-                                : m_Pellets.slots[i].moving;
+            count += cloud != 0 //
+                ? m_Pellets.slots[i].cloud_frame == 1
+                : m_Pellets.slots[i].moving;
         }
         CHECK_EQ_INT(count, 12);
         CHECK_EQ_INT(m_Pellets.spawn_with_cloud, cloud != 0);

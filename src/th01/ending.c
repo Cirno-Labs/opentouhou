@@ -116,10 +116,11 @@ static void M_Type(
             return;
         }
         const unsigned char first = (unsigned char)*p;
-        const int32_t bytes = first < 0x80 ? 1
-            : first < 0xe0                 ? 2
-            : first < 0xf0                 ? 3
-                                           : 4;
+        const int32_t bytes = first < 0x80 //
+            ? 1
+            : first < 0xe0 //
+                ? 2
+                : first < 0xf0 ? 3 : 4;
         M_Text(p, x, top, 15, bytes);
         M_Wait(3);
         x += first < 0x80 ? 8 : 16;
@@ -465,9 +466,10 @@ bool Ending_Tick(const INPUT_SAMPLE *const raw, const bool reference_edge)
                 glyph[op->value] = '\0';
                 text = glyph;
             }
-            const GAME_TEXT_STYLE style = { .weight = op->style == 18
-                                                ? GAME_TEXT_HEAVY
-                                                : GAME_TEXT_NORMAL };
+            const bool heavy = op->style == 18;
+            const GAME_TEXT_STYLE style = {
+                .weight = heavy ? GAME_TEXT_HEAVY : GAME_TEXT_NORMAL,
+            };
             GameText_Draw(
                 &m_Assets->font, text, op->left, op->top,
                 (uint8_t)(op->style & 15), &style);

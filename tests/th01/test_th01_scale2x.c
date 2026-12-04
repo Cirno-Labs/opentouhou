@@ -29,9 +29,9 @@ TEST(transparent_cells_and_byte_rounding)
         for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
             uint8_t expected = 9;
             if (x >= 8 && x < 40 && y >= 11 && y < 15) {
+                const int32_t column = (x - 8) / 2;
                 const uint8_t ink =
-                    (uint8_t)((y - 11) / 2 == 0 ? (x - 8) / 2
-                                                : 15 - (x - 8) / 2);
+                    (uint8_t)((y - 11) / 2 == 0 ? column : 15 - column);
                 if (ink != 0) {
                     expected = ink;
                 }

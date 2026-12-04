@@ -130,11 +130,12 @@ static void M_SelectStrike(const int8_t direction)
         direction == PLAYER_FACING_RIGHT ? GAME_INPUT_RIGHT : GAME_INPUT_LEFT;
     const int8_t other =
         direction == PLAYER_FACING_RIGHT ? GAME_INPUT_LEFT : GAME_INPUT_RIGHT;
-    m_Player.submode =
-        (g_GameInput->horizontal == other ? PLAYER_SPECIAL_FLIPKICK_STATIONARY
-             : g_GameInput->horizontal == same ? PLAYER_SPECIAL_SLIDEKICK
-                                               : PLAYER_SPECIAL_FLIPKICK_MOVING)
-        | direction;
+    const int32_t special = g_GameInput->horizontal == other
+        ? PLAYER_SPECIAL_FLIPKICK_STATIONARY
+        : g_GameInput->horizontal == same //
+        ? PLAYER_SPECIAL_SLIDEKICK
+        : PLAYER_SPECIAL_FLIPKICK_MOVING;
+    m_Player.submode = special | direction;
 }
 
 static void M_RegularMode(const PLAYER_SPRITES *const sprites)
@@ -176,8 +177,9 @@ static void M_RegularMode(const PLAYER_SPRITES *const sprites)
                 ? M_LEFT_CAST
                 : M_RIGHT_CAST;
         } else {
-            image = m_Player.submode == GAME_INPUT_RIGHT ? M_RIGHT_SHOOT
-                                                         : M_LEFT_SHOOT;
+            image = m_Player.submode == GAME_INPUT_RIGHT //
+                ? M_RIGHT_SHOOT
+                : M_LEFT_SHOOT;
         }
         M_Draw(sprites, M_PUT, image);
         m_Player.previous_ptn = image;
@@ -462,10 +464,11 @@ void Player_Reset(const int32_t difficulty)
     m_Player.sliding = false;
     m_Player.deflecting = false;
     m_Player.previous_ptn = M_LEFT_STILL;
-    m_Player.deflect_duration = difficulty == DIFFICULTY_EASY ? 15
-        : difficulty == DIFFICULTY_HARD                       ? 10
-        : difficulty == DIFFICULTY_LUNATIC                    ? 8
-                                                              : 12;
+    m_Player.deflect_duration = difficulty == DIFFICULTY_EASY //
+        ? 15
+        : difficulty == DIFFICULTY_HARD //
+            ? 10
+            : difficulty == DIFFICULTY_LUNATIC ? 8 : 12;
     m_Player.bombing = false;
     m_Player.combo_enabled = false;
     GameInput_Consume(GAME_INPUT_PRESS_BOMB);

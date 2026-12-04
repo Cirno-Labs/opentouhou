@@ -265,11 +265,13 @@ void Hud_DrawGauges(const PI_IMAGE *const enemy, const uint16_t result_frame)
     }
     for (uint8_t p = 0; p < 2; p++) {
         const int16_t charged = players[p].gauge_charged >> 4;
-        const uint8_t color = charged < 64 ? 15
-            : charged < 128                ? 10
-            : charged < 192                ? 8
-            : charged < 255                ? 6
-                                           : 12;
+        const uint8_t color = charged < 64 //
+            ? 15
+            : charged < 128 //
+                ? 10
+                : charged < 192 //
+                    ? 8
+                    : charged < 255 ? 6 : 12;
         M_GaugeBar(32 + p * 320, charged, color);
     }
 }
@@ -381,8 +383,9 @@ void Hud_UpdateIntro(void)
                 || particle->center.y < 0 || particle->center.y >= 0x1800) {
                 particle->active = 0;
             } else {
-                const int16_t turn = view->frame < 32 ? particle->turn_early
-                                                      : particle->turn_late;
+                const int16_t turn = view->frame < 32 //
+                    ? particle->turn_early
+                    : particle->turn_late;
                 particle->angle = (uint8_t)(particle->angle + (turn - 1) * 4);
             }
         }
@@ -521,9 +524,11 @@ void Hud_UpdateWarning(
             warning->frame++;
             uint8_t attribute = TEXT_BLACK;
             if ((warning->frame & 1) == 0) {
-                attribute = attack.attack == GAUGE_ATTACK_PELLET ? TEXT_CYAN
-                    : attack.attack == GAUGE_ATTACK_BULLET       ? TEXT_MAGENTA
-                                                                 : TEXT_RED;
+                attribute = attack.attack == GAUGE_ATTACK_PELLET //
+                    ? TEXT_CYAN
+                    : attack.attack == GAUGE_ATTACK_BULLET //
+                        ? TEXT_MAGENTA
+                        : TEXT_RED;
                 M_RestoreWarning(player, palette);
             } else {
                 const uint8_t red = attack.attack == GAUGE_ATTACK_PELLET

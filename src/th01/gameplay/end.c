@@ -227,10 +227,13 @@ bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         const int32_t frame = g_Gameplay.animation_frame;
         // Model the clipped-flag overread through the adjacent top and
         // left arrays. The caller's nonzero saved BP suppresses frame 15.
-        const bool restore = frame < 5 ? !g_Gameplay.gameover_clipped[frame]
-            : frame < 10               ? g_Gameplay.gameover_top[frame - 5] == 0
-            : frame < 15 ? g_Gameplay.gameover_left[frame - 10] == 0
-                         : false;
+        const bool restore = frame < 5 //
+            ? !g_Gameplay.gameover_clipped[frame]
+            : frame < 10 //
+                ? g_Gameplay.gameover_top[frame - 5] == 0
+                : frame < 15 //
+                    ? g_Gameplay.gameover_left[frame - 10] == 0
+                    : false;
         if (restore) {
             for (int32_t i = 0; i < 5; i++) {
                 Sprite_Restore16(
@@ -263,8 +266,9 @@ bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         g_Gameplay.animation_frame++;
         VSyncIrq_BeginWait(&g_Gameplay.wait);
-        m_EndPhase = g_Gameplay.animation_frame < 16 ? GP_END_GAMEOVER
-                                                     : GP_END_GAMEOVER_FINISH;
+        m_EndPhase = g_Gameplay.animation_frame < 16 //
+            ? GP_END_GAMEOVER
+            : GP_END_GAMEOVER_FINISH;
         return true;
     case GP_END_GAMEOVER_FINISH:
         if (!VSyncIrq_WaitReady(&g_Gameplay.wait)) {

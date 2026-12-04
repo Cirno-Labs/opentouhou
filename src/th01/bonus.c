@@ -149,8 +149,9 @@ static void M_StageCommit(const GAME_TEXT_FONT *const font)
     Stage_AddScore(m_Bonus.score_bonus);
     const uint32_t bits = m_Bonus.score_bonus;
     g_Session.bonus_per_stage[(m_Bonus.run.stage_number - 1) % 5] =
-        bits <= INT32_MAX ? (int32_t)bits
-                          : (int32_t)((int64_t)bits - INT64_C(4294967296));
+        bits <= INT32_MAX //
+        ? (int32_t)bits
+        : (int32_t)((int64_t)bits - INT64_C(4294967296));
     const int16_t div = Math16_Wrap((int32_t)(bits / 10000));
     const int16_t remainder = Math16_Wrap((int32_t)(bits % 10000));
     const int16_t digits[] = { (int16_t)(div / 10),

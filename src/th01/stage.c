@@ -25,9 +25,9 @@ static void M_ScorePopups(const GAME_TEXT_FONT *const font)
         }
         const int16_t popup_y =
             card->flip_frame >= 21 ? card->flip_frame - 20 : 0;
-        const int16_t offset = card->score > 10000 ? -8
-            : card->score > 1000                   ? 0
-                                                   : 8;
+        const int16_t offset = card->score > 10000 //
+            ? -8
+            : card->score > 1000 ? 0 : 8;
         if (popup_y != 0) {
             Sprite_Restore16(
                 card->left + offset, card->top + 8 - (popup_y - 1), 40, 16);
@@ -85,13 +85,12 @@ void Stage_HitTestCards(void)
                 && MasterRng_Next(&g_Rng) % 4 != 0
                 && card->flag == STAGE_CARD_ALIVE)) {
             card->flag = STAGE_CARD_FLIPPING;
+            const bool lunatic =
+                (DIFFICULTY)g_Session.settings.difficulty == DIFFICULTY_LUNATIC;
             card->score = (uint32_t)(g_Session.stage_id / 5 * 100 + 100)
                 + (uint32_t)(int32_t)Math16_Wrap(
                       (int32_t)game->combo * game->combo)
-                    * ((DIFFICULTY)g_Session.settings.difficulty
-                               == DIFFICULTY_LUNATIC
-                           ? 35u
-                           : 20u);
+                    * (lunatic ? 35u : 20u);
             if (card->score > 25600) {
                 card->score = 25600;
             }
@@ -139,13 +138,12 @@ void Stage_UpdateCards(
                 if ((DIFFICULTY)g_Session.settings.difficulty
                         == DIFFICULTY_LUNATIC
                     && card->flip_frame == 25) {
+                    const STAGE_PELLET_GROUP group = g_Session.stage_id + 1 < 10
+                        ? STAGE_PELLET_1_AIMED
+                        : STAGE_PELLET_1_RANDOM_NARROW_AIMED;
                     Pellets_AddGroup(
                         g_Session.settings.difficulty, card->left + 12,
-                        card->top + 12,
-                        (PELLET_GROUP)(g_Session.stage_id + 1 < 10
-                                           ? STAGE_PELLET_1_AIMED
-                                           : STAGE_PELLET_1_RANDOM_NARROW_AIMED),
-                        56);
+                        card->top + 12, (PELLET_GROUP)group, 56);
                 }
                 if (card->flip_frame >= 30) {
                     card->flag =

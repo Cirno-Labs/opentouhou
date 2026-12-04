@@ -115,10 +115,11 @@ static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     }
     for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
         const uint8_t glyph = Reader_ReadU8(&payload);
-        section.records[place].stage = glyph == 48 ? STAGE_CLEAR
+        section.records[place].stage = glyph == 48 //
+            ? STAGE_CLEAR
             : glyph >= M_DIGIT_ZERO && glyph <= M_DIGIT_ZERO + 9
-            ? glyph - M_DIGIT_ZERO
-            : UINT8_MAX;
+                ? glyph - M_DIGIT_ZERO
+                : UINT8_MAX;
     }
     Reader_ReadBytes(&payload, section.keys, sizeof(section.keys));
     const RESULT result = Reader_Result(&payload);

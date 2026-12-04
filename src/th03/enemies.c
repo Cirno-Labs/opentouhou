@@ -478,9 +478,9 @@ void Enemies_Draw(
         origin.x -= enemy->hp * enemy->size;
         uint8_t size = enemy->size;
         if (enemy->state >= 9) {
-            const uint8_t cel = enemy->age < 10 ? 0
-                : enemy->age < 32               ? 1 + ((enemy->age / 4) & 1)
-                                                : 3;
+            const uint8_t cel = enemy->age < 10 //
+                ? 0
+                : enemy->age < 32 ? 1 + ((enemy->age / 4) & 1) : 3;
             origin = m_DrawExplosions[enemy->size / 16 - 1][cel];
             size += 16;
         }

@@ -78,9 +78,11 @@ TEST(bumpers_teleport_and_only_reverse_speed_four_even_on_reset)
                 CHECK_EQ_INT(m_StageObjects.obstacles[0].frame, 0);
                 CHECK_EQ_INT(
                     m_Orb.velocity_x,
-                    speed == ORB_X_RIGHT_4 && dx < 0      ? ORB_X_LEFT_4
-                        : speed == ORB_X_LEFT_4 && dx > 0 ? ORB_X_RIGHT_4
-                                                          : speed);
+                    speed == ORB_X_RIGHT_4 && dx < 0 //
+                        ? ORB_X_LEFT_4
+                        : speed == ORB_X_LEFT_4 && dx > 0 //
+                            ? ORB_X_RIGHT_4
+                            : speed);
                 CHECK_EQ_INT(m_Orb.force_frame, 0);
                 CHECK(m_Orb.force == -1.56);
                 Arena_Free(&state.arena);
@@ -110,8 +112,9 @@ TEST(bar_boundaries_shared_block_and_ordered_release)
                 const bool collision = type == 0
                     ? dx > -32 && dx < 32 && dy < 0 && dy >= -32
                     : type == 1 ? dx > -32 && dx < 32 && dy > 0 && dy <= 32
-                    : type == 2 ? dy > -32 && dy < 32 && dx >= -32 && dx <= 0
-                                : dy > -32 && dy < 32 && dx >= 0 && dx <= 32;
+                    : type == 2 //
+                    ? dy > -32 && dy < 32 && dx >= -32 && dx <= 0
+                    : dy > -32 && dy < 32 && dx >= 0 && dx <= 32;
                 Stage_UpdateObstacles(&state.sprites, false);
                 CHECK_EQ_INT(
                     m_StageObjects.obstacles[0].frame, collision ? 2 : 0);
@@ -251,9 +254,9 @@ TEST(portal_counts_destinations_rng_and_exact_keyframes)
                 CHECK_EQ_INT(m_StageObjects.portal_active, frame < 60);
                 CHECK_EQ_INT(
                     g_Rng,
-                    frame < 20       ? seed
-                        : frame < 40 ? selected_rng
-                                     : expected);
+                    frame < 20 //
+                        ? seed
+                        : frame < 40 ? selected_rng : expected);
                 if (frame >= 20) {
                     CHECK_EQ_INT(
                         m_StageObjects.destination_left, destination * 64);

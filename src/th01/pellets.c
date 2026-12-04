@@ -20,12 +20,12 @@ void Pellets_Init(void)
 
 static int16_t M_Speed(const int32_t rank, int16_t speed)
 {
-    speed = Math16_Wrap(
-        speed
-        + (rank == DIFFICULTY_EASY         ? 0
-               : rank == DIFFICULTY_NORMAL ? 6
-               : rank == DIFFICULTY_HARD   ? 12
-                                           : 18));
+    const int32_t bonus = rank == DIFFICULTY_EASY //
+        ? 0
+        : rank == DIFFICULTY_NORMAL //
+            ? 6
+            : rank == DIFFICULTY_HARD ? 12 : 18;
+    speed = Math16_Wrap(speed + bonus);
     speed = Math16_Wrap(speed + Math16_Wrap(m_Pellets.speed * speed) / 40);
     return speed < 16 ? 16 : speed;
 }
@@ -248,15 +248,17 @@ void Pellets_AddGroup(
                 const int32_t spread = ((int32_t)group - 13) % 8;
                 count = 2 + spread / 2;
                 const bool wide = (spread & 1) == 0;
-                const int32_t step = !wide ? 4
-                    : count == 2           ? 12
-                    : count == 3           ? 9
-                                           : 8;
+                const int32_t step = !wide //
+                    ? 4
+                    : count == 2 //
+                        ? 12
+                        : count == 3 ? 9 : 8;
                 if (count == 2) {
                     angle = group_i == 0 ? step : -step;
                 } else if (count == 3 || count == 5) {
-                    angle = group_i == 0 ? 0
-                                         : ((group_i + 1) / 2) * step
+                    angle = group_i == 0 //
+                        ? 0
+                        : ((group_i + 1) / 2) * step
                             * ((group_i & 1) != 0 ? 1 : -1);
                 } else {
                     angle = ((group_i / 2) * 2 + 1) * step
@@ -361,9 +363,9 @@ void Pellets_UpdateAndRender(
                 if (p->decay_frame < 20) {
                     PelletAssets_Put(
                         assets, Math16_ToPixel(p->left), Math16_ToPixel(p->top),
-                        p->decay_frame == 0        ? 0
-                            : p->decay_frame <= 10 ? 1
-                                                   : 2);
+                        p->decay_frame == 0 //
+                            ? 0
+                            : p->decay_frame <= 10 ? 1 : 2);
                 }
             } else {
                 p->not_rendered = true;

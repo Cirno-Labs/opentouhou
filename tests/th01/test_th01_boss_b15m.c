@@ -538,8 +538,9 @@ TEST(circle_groups_keep_the_callers_cloud_policy)
         CHECK(M_BossUpdate(&f.assets, &f.miko, 0));
         int32_t count = 0;
         for (int32_t i = 0; i < PELLETS_COUNT; i++) {
-            count += cloud ? m_Pellets.slots[i].cloud_frame != 0
-                           : m_Pellets.slots[i].moving;
+            count += cloud //
+                ? m_Pellets.slots[i].cloud_frame != 0
+                : m_Pellets.slots[i].moving;
         }
         CHECK_EQ_INT(count, 23);
         CHECK_EQ_INT(m_Pellets.spawn_with_cloud, cloud != 0);

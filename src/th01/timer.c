@@ -51,11 +51,13 @@ static void M_Rain(void)
     m_Timer.frames_since_hurry++;
     m_Timer.hurry_cycle++;
     const uint16_t frames = m_Timer.frames_since_hurry;
-    const uint8_t frequency = frames < 200 ? 5
-        : frames < 300                     ? 4
-        : frames < 400                     ? 3
-        : frames < 500                     ? 2
-                                           : 1;
+    const uint8_t frequency = frames < 200 //
+        ? 5
+        : frames < 300 //
+            ? 4
+            : frames < 400 //
+                ? 3
+                : frames < 500 ? 2 : 1;
     if (m_Timer.hurry_cycle % frequency != 0) {
         return;
     }
