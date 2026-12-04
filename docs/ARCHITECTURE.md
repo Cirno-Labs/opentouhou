@@ -159,7 +159,10 @@ that differ between games.
 
 `pc98/scene` runs the PC-98 games the same way, with no draw, no
 priorities and no replay kinds: a scene draws as it updates, and a
-request switches the bottom once the tick's updates return.
+request switches the bottom once the tick's updates return. A flow
+with `top_only` updates only the top scene, and after a pop the scene
+it uncovers in the same tick, so a pushed scene holds the ones under
+it without them checking for it.
 
 ## Simulation state and determinism
 

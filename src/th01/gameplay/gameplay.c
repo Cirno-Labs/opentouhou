@@ -33,15 +33,13 @@ static void M_Run(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         case GAMEPLAY_SEQUENCE_LIFE:
             next = GameplayLife_Step(raw, host_tick);
             break;
-        case GAMEPLAY_SEQUENCE_PAUSE:
-            next = GameplayPause_Step(raw);
-            break;
         case GAMEPLAY_SEQUENCE_EXIT:
-            next = GameplayExit_Step(raw, host_tick);
+            next = GameplayExit_Step();
             break;
         case GAMEPLAY_SEQUENCE_END:
-            next = GameplayEnd_Step(raw, host_tick);
+            next = GameplayEnd_Step();
             break;
+        case GAMEPLAY_SEQUENCE_HELD:
         case GAMEPLAY_SEQUENCE_TERMINAL:
             break;
         }
@@ -99,6 +97,12 @@ bool Gameplay_BossCall(
     ROUTE_SELECT_ASSETS route;
     const BOSS_CONTEXT ctx = Gameplay_BossContext(&route, raw, host_tick);
     return call(Gameplay_BossAssets(), &ctx);
+}
+
+void Gameplay_Push(const SCENE scene)
+{
+    g_Gameplay.sequence = GAMEPLAY_SEQUENCE_HELD;
+    Scene_Push(scene);
 }
 
 void Gameplay_CopyPage(const int32_t from, const int32_t to)
@@ -202,24 +206,22 @@ void Gameplay_Begin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     Sound_Load(11);
     Sound_Play();
     M_Run(raw, host_tick);
+    g_Gameplay.covered = g_Gameplay.sequence == GAMEPLAY_SEQUENCE_HELD;
 }
 
 void Gameplay_Tick(
     const INPUT_SAMPLE *const raw, const bool reference_edge,
     const uint64_t host_tick)
 {
-    if (g_Gameplay.scoring) {
-        g_Gameplay.scoring = false;
-        GameplayEnd_BeginContinue();
-        M_Run(raw, host_tick);
-        return;
-    }
-    if (reference_edge && GameplayEnd_Switching()) {
-        VSyncIrq_PollEdge();
-    } else if (reference_edge) {
-        VSyncIrq_Edge();
+    if (reference_edge && !g_Gameplay.covered) {
+        if (GameplayEnd_Switching()) {
+            VSyncIrq_PollEdge();
+        } else {
+            VSyncIrq_Edge();
+        }
     }
     M_Run(raw, host_tick);
+    g_Gameplay.covered = g_Gameplay.sequence == GAMEPLAY_SEQUENCE_HELD;
 }
 
 void Gameplay_Close(void)

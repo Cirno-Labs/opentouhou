@@ -102,6 +102,7 @@ static const SCENE_FLOW m_Flow = {
     .transitions = m_Transitions,
     .transition_count = ARRAY_SIZE(m_Transitions),
     .first = SCENE_LOGO,
+    .top_only = true,
 };
 
 // Runs a reference VSync; returns false once the program quits.

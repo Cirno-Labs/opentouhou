@@ -258,10 +258,9 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Holds while the options run over it.
 static void M_Update(void)
 {
-    if (!g_Tick->reference_edge || Scene_GetTop() != SCENE_TITLE) {
+    if (!g_Tick->reference_edge) {
         return;
     }
     if (m_Title.phase == M_EXIT_FADE) {

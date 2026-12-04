@@ -23,6 +23,7 @@ static SCENE m_From;
 static SCENE m_Next;
 static SCENE m_UpdateRequest;
 static SCENE m_FailingInit = SCENE_NONE;
+static SCENE m_PopOnUpdate = SCENE_NONE;
 
 static void M_Log(const char sign, const char name)
 {
@@ -47,6 +48,9 @@ static void M_Log(const char sign, const char name)
     static void M_Update##name_(void)                                          \
     {                                                                          \
         M_Log('u', letter_);                                                   \
+        if (m_PopOnUpdate == scene_) {                                         \
+            Scene_Pop();                                                       \
+        }                                                                      \
     }                                                                          \
     static void M_End##name_(const SCENE next)                                 \
     {                                                                          \
@@ -123,21 +127,43 @@ static const SCENE_FLOW m_Flow = {
     .first = SCENE_MENU,
 };
 
+static const SCENE_FLOW m_TopOnlyFlow = {
+    .scenes = m_Scenes,
+    .scene_count = SCENE_COUNT,
+    .transitions = m_Transitions,
+    .transition_count = ARRAY_SIZE(m_Transitions),
+    .first = SCENE_MENU,
+    .top_only = true,
+};
+
+// Begins SCENE_MENU of flow and clears the log.
+static void M_SetupFlow(const SCENE_FLOW *const flow)
+{
+    m_UpdateRequest = SCENE_NONE;
+    m_PopOnUpdate = SCENE_NONE;
+    CHECK(IS_OK(Scene_Init(flow)));
+    m_Log[0] = '\0';
+}
+
 // Begins SCENE_MENU and clears the log.
 static void M_Setup(void)
 {
-    m_UpdateRequest = SCENE_NONE;
-    CHECK(IS_OK(Scene_Init(&m_Flow)));
+    M_SetupFlow(&m_Flow);
+}
+
+// Switches to SCENE_PLAY of flow and clears the log.
+static void M_PlayFlow(const SCENE_FLOW *const flow)
+{
+    M_SetupFlow(flow);
+    Scene_Request(SCENE_PLAY);
+    CHECK(Scene_Update());
     m_Log[0] = '\0';
 }
 
 // Switches to SCENE_PLAY and clears the log.
 static void M_Play(void)
 {
-    M_Setup();
-    Scene_Request(SCENE_PLAY);
-    CHECK(Scene_Update());
-    m_Log[0] = '\0';
+    M_PlayFlow(&m_Flow);
 }
 
 TEST(init_runs_the_inits_in_order_then_begins_the_first_scene)
@@ -245,4 +271,15 @@ TEST(a_request_for_none_quits)
     M_Setup();
     Scene_Request(SCENE_NONE);
     CHECK(!Scene_Update());
+}
+
+TEST(a_top_only_flow_holds_the_scene_under_a_push)
+{
+    M_PlayFlow(&m_TopOnlyFlow);
+    Scene_Push(SCENE_PAUSE);
+    CHECK(Scene_Update());
+    CHECK_EQ_STR(m_Log, "+UuU");
+    m_PopOnUpdate = SCENE_PAUSE;
+    CHECK(Scene_Update());
+    CHECK_EQ_STR(m_Log, "+UuUuU-UuP");
 }

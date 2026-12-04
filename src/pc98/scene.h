@@ -40,13 +40,15 @@ typedef struct {
     const SCENE_TRANSITION *transitions;
     size_t transition_count;
     SCENE first;
+    // Updates only the top scene, so a pushed scene holds the ones under it.
+    bool top_only;
 } SCENE_FLOW;
 
 // Runs every scene's init in SCENE order, then begins flow's first scene.
 RESULT Scene_Init(const SCENE_FLOW *flow);
 
-// Updates the stack top first, then takes the request; returns false when
-// the program quits.
+// Updates the stack top first, and after a pop the scene it uncovers, then
+// takes the request; returns false when the program quits.
 bool Scene_Update(void);
 
 // Pushes scene over the top one at once, where a transition allows it.
@@ -61,5 +63,5 @@ void Scene_Request(SCENE scene);
 // Returns the bottom scene.
 SCENE Scene_Get(void);
 
-// Returns the top scene, which a scene under it checks to hold.
+// Returns the top scene.
 SCENE Scene_GetTop(void);

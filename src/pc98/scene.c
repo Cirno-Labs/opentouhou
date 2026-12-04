@@ -85,6 +85,9 @@ RESULT Scene_Init(const SCENE_FLOW *const flow)
 bool Scene_Update(void)
 {
     for (int32_t i = m_Depth - 1; i >= 0; i--) {
+        if (m_Flow->top_only && i < m_Depth - 1) {
+            break;
+        }
         M_Strategy(m_Stack[i])->update();
     }
     if (m_Depth == 0) {
