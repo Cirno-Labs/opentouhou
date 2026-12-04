@@ -218,6 +218,22 @@ static void M_CommitMapping(const M_OPTIONS *const options)
                         &buttons[BUTTONS_ACTION_focus]);
 }
 
+// Returns the rows that the Default row sets: shot and focus on shot's
+// default button, bomb on its default, the rest unbound, as the original's
+// table { 0, 1, 0, -1, ... }.
+static M_MAPPING M_ResetMapping(void)
+{
+    const M_MAPPING defaults = M_DefaultMapping();
+    M_MAPPING mapping = {};
+    mapping.buttons[BUTTONS_ACTION_shoot] =
+        defaults.buttons[BUTTONS_ACTION_shoot];
+    mapping.buttons[BUTTONS_ACTION_bomb] =
+        defaults.buttons[BUTTONS_ACTION_bomb];
+    mapping.buttons[BUTTONS_ACTION_focus] =
+        defaults.buttons[BUTTONS_ACTION_shoot];
+    return mapping;
+}
+
 static void M_HighlightOption(
     const M_OPTIONS *const options, const int32_t sprite, const int32_t row,
     const int32_t value, const int32_t current)
@@ -424,8 +440,8 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         return;
     }
     if (options->cursor == 9) {
-        options->mapping = M_DefaultMapping();
-        options->committed = options->mapping;
+        options->committed = M_DefaultMapping();
+        options->mapping = M_ResetMapping();
         options->reset_pad = true;
     } else if (options->cursor == 10) {
         options->state = M_STATE_OPTIONS;

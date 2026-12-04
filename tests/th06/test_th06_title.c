@@ -676,7 +676,7 @@ TEST(the_dpad_moves_the_pad_config_cursor_and_binds_nothing)
     M_Teardown();
 }
 
-TEST(the_pad_defaults_reset_the_pad_before_the_rows)
+TEST(the_pad_defaults_set_the_original_table_after_a_pad_reset)
 {
     M_Setup("pad_defaults");
     M_SetUpApp();
@@ -687,8 +687,12 @@ TEST(the_pad_defaults_reset_the_pad_before_the_rows)
     M_Press(m_Shoot);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_FakeShell.request_count, 1);
+    CHECK_EQ_INT(g_FakeShell.request_count, 5);
     M_CheckRequest(0, 'r', 0, "");
+    M_CheckRequest(1, 'u', 2, "west");
+    M_CheckRequest(2, 'b', 2, "south");
+    M_CheckRequest(3, 'u', 3, "start");
+    M_CheckRequest(4, 'u', 8, "north");
     FakeShell_Reset();
     M_Teardown();
 }
