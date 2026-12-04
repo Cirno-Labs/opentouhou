@@ -16,21 +16,15 @@ typedef enum {
     GP_END_SWITCH,
 } GAMEPLAY_END_PHASE;
 
-// Names the program that game_switch_binary's black-out leads to: REIIDEN
-// again for a boss stage or a Continue, OP or FUUIN.
-typedef enum {
-    GAMEPLAY_SWITCH_STAGE,
-    GAMEPLAY_SWITCH_CONTINUE,
-    GAMEPLAY_SWITCH_OPENING,
-    GAMEPLAY_SWITCH_ENDING,
-} GAMEPLAY_SWITCH;
-
 static GAMEPLAY_END_PHASE m_EndPhase;
-static GAMEPLAY_SWITCH m_SwitchTo;
 
-static void M_BeginSwitch(const GAMEPLAY_SWITCH to)
+// Runs after game_switch_binary's black-out: REIIDEN again for a boss
+// stage or a Continue, or a switch to OP or FUUIN.
+static void (*m_Then)(void);
+
+static void M_BeginSwitch(void (*const then)(void))
 {
-    m_SwitchTo = to;
+    m_Then = then;
     Palette_BeginFade(
         &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
     VSyncIrq_BeginWait(&g_GameManager.wait);
@@ -38,28 +32,30 @@ static void M_BeginSwitch(const GAMEPLAY_SWITCH to)
     m_EndPhase = GP_END_SWITCH;
 }
 
-static void M_Switch(void)
+static void M_RestartStage(void)
 {
-    switch (m_SwitchTo) {
-    case GAMEPLAY_SWITCH_STAGE:
-        GameManager_Reset();
-        Sound_Load(11);
-        Sound_Play();
-        return;
-    case GAMEPLAY_SWITCH_CONTINUE:
-        Session_Continue(g_Pellets->speed, (int16_t)Extend_ResidentLives());
-        GameManager_Reset();
-        g_GameManager.bgm_started = true;
-        return;
-    case GAMEPLAY_SWITCH_OPENING:
-        g_GameManager.step = nullptr;
-        Scene_Request(SCENE_TITLE);
-        return;
-    case GAMEPLAY_SWITCH_ENDING:
-        g_GameManager.step = nullptr;
-        Scene_Request(SCENE_ENDING);
-        return;
-    }
+    GameManager_Reset();
+    Sound_Load(11);
+    Sound_Play();
+}
+
+static void M_RestartContinue(void)
+{
+    Session_Continue(g_Pellets->speed, (int16_t)Extend_ResidentLives());
+    GameManager_Reset();
+    g_GameManager.bgm_started = true;
+}
+
+static void M_SwitchToTitle(void)
+{
+    g_GameManager.step = nullptr;
+    Scene_Request(SCENE_TITLE);
+}
+
+static void M_SwitchToEnding(void)
+{
+    g_GameManager.step = nullptr;
+    Scene_Request(SCENE_ENDING);
 }
 
 void GameManager_EndBonus(void)
@@ -70,7 +66,7 @@ void GameManager_EndBonus(void)
     GameManager_SyncSession();
     if (g_Session.stage_id % 5 == 4 || g_Stage.boss != BOSS_NONE) {
         Sound_Fade();
-        M_BeginSwitch(GAMEPLAY_SWITCH_STAGE);
+        M_BeginSwitch(M_RestartStage);
     } else {
         Orb_LeavePortal();
         Video_SelectDrawingPage(1);
@@ -82,12 +78,12 @@ void GameManager_EndBonus(void)
 
 void GameManager_Continue(void)
 {
-    M_BeginSwitch(GAMEPLAY_SWITCH_CONTINUE);
+    M_BeginSwitch(M_RestartContinue);
 }
 
 void GameManager_Quit(void)
 {
-    M_BeginSwitch(GAMEPLAY_SWITCH_OPENING);
+    M_BeginSwitch(M_SwitchToTitle);
 }
 
 void GameplayEnd_BeginVictory(void)
@@ -116,7 +112,7 @@ bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         if (!VSyncIrq_DelayReady(120)) {
             return false;
         }
-        M_BeginSwitch(GAMEPLAY_SWITCH_ENDING);
+        M_BeginSwitch(M_SwitchToEnding);
         return true;
     case GP_END_SWITCH:
         if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
@@ -126,7 +122,7 @@ bool GameplayEnd_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         if (g_GameManager.switch_fade.remaining > 0) {
             VSyncIrq_BeginWait(&g_GameManager.wait);
         } else {
-            M_Switch();
+            m_Then();
         }
         return true;
     }
