@@ -1,10 +1,12 @@
 #pragma once
 
-// Holds animation and screen-effect timers during title initialization.
-void GameTime_Hold(void);
+// Holds the step by which timers advance per calculation: 1 at full
+// speed, 0 while title initialization holds them.
 
-// Restores one frame of timer advance per calculation.
+// Runs timers at full speed.
 void GameTime_Resume(void);
 
-// Returns zero while timers are held, otherwise one.
+// Runs timers at step per calculation.
+void GameTime_SlowDown(float step);
+
 float GameTime_Step(void);

@@ -1338,7 +1338,7 @@ TEST(title_initialization_runs_commands_without_advancing_animation)
         M_SetupFiles("title_initialization", "test.anm", &builder);
     M_Setup(directory);
     CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
-    GameTime_Hold();
+    GameTime_SlowDown(0.0f);
     ANM_VM vm;
     Anm_ClearVm(&vm);
     Anm_StartScript(&vm, 0);
@@ -1354,7 +1354,7 @@ TEST(title_initialization_runs_commands_without_advancing_animation)
     CHECK_EQ_INT(vm.color >> 24, 191);
     CHECK(vm.scale_x == 1.5f);
     CHECK(vm.scale_y == 2.0f);
-    GameTime_Hold();
+    GameTime_SlowDown(0.0f);
     ANM_VM stopped;
     Anm_ClearVm(&stopped);
     Anm_StartScript(&stopped, 1);

@@ -1,18 +1,18 @@
 #include "th06/game_time.h"
 
-static bool m_Held;
-
-void GameTime_Hold(void)
-{
-    m_Held = true;
-}
+static float m_Step = 1.0f;
 
 void GameTime_Resume(void)
 {
-    m_Held = false;
+    m_Step = 1.0f;
+}
+
+void GameTime_SlowDown(const float step)
+{
+    m_Step = step;
 }
 
 float GameTime_Step(void)
 {
-    return m_Held ? 0.0f : 1.0f;
+    return m_Step;
 }

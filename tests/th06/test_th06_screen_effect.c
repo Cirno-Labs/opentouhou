@@ -144,7 +144,7 @@ TEST(title_initialization_holds_the_first_fade_step)
 {
     M_Setup();
     GfxRecorder_Start();
-    GameTime_Hold();
+    GameTime_SlowDown(0.0f);
     ScreenEffect_FadeIn(4, 0xffffff);
     for (int frame = 0; frame < 3; frame++) {
         Chain_RunCalc();
