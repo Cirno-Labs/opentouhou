@@ -738,8 +738,7 @@ static CHAIN_STATUS M_Record(void *const arg)
         return CHAIN_CONTINUE;
     }
     if (!g_Settings.fix_input_lag) {
-        g_Buttons.previous_play_word = g_Buttons.play_word;
-        g_Buttons.play_word = g_Buttons.word;
+        Buttons_TakeLive();
     }
     if (g_Session->run.score_disabled) {
         return CHAIN_CONTINUE;
@@ -785,7 +784,7 @@ static CHAIN_STATUS M_Play(void *const arg)
         // VsyncPatch's original also reads the buttons while paused: take
         // the buttons held on resume as held the calc before.
         if (replay->early_events && (frame->events & REPLAY_EVENT_PAUSE) != 0) {
-            g_Buttons.previous_play_word = g_Buttons.play_word;
+            Buttons_HoldPlay();
         }
         replay->cursor++;
     } else {
@@ -1005,8 +1004,7 @@ void Replay_Free(REPLAY_FILE *const file)
 void Replay_TakeLiveButtons(void)
 {
     if (g_Settings.fix_input_lag && !g_Session->run.in_replay) {
-        g_Buttons.previous_play_word = g_Buttons.play_word;
-        g_Buttons.play_word = g_Buttons.word;
+        Buttons_TakeLive();
     }
 }
 
@@ -1015,8 +1013,7 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     FAIL_IF(
         mode != REPLAY_RECORD && mode != REPLAY_PLAY, "unknown replay mode %d",
         mode);
-    g_Buttons.previous_play_word = 0;
-    g_Buttons.play_word = 0;
+    Buttons_ClearPlay();
     if (m_Replay != nullptr) {
         if (mode == REPLAY_RECORD) {
             Result_Ignore(M_RecordAdded(m_Replay));

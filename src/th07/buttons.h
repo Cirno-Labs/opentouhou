@@ -98,6 +98,16 @@ void Buttons_Merge(const BUTTONS_SAMPLE *input, bool shoot_focuses);
 // Buttons_Update does on the live word, as replay playback does.
 void Buttons_Play(uint16_t word);
 
+// Moves the play word to the previous one and takes the live word as
+// the play word.
+void Buttons_TakeLive(void);
+
+// Takes the play word as held the calc before as well.
+void Buttons_HoldPlay(void);
+
+// Zeroes the play word and the previous one, as a replay starts.
+void Buttons_ClearPlay(void);
+
 // Returns whether the masked word is nonzero and changed this calc.
 bool Buttons_Pressed(uint16_t mask);
 
