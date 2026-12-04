@@ -16,13 +16,5 @@ typedef struct {
     FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
 
-// Loads op3.pi, the track choices and the comments from music.txt.
-RESULT MusicRoom_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    MUSIC_ROOM_ASSETS *assets);
-
-// Resets the playing track and the polygons, which outlive each visit.
-void MusicRoom_Init(void);
-
 // Runs the room over the title's menu, then begins the title again.
 extern const SCENE_STRATEGY g_SceneMusicRoom;

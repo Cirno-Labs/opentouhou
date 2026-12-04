@@ -15,8 +15,10 @@
 #include "th02/settings.h"
 #include "th02/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "shell/game/files.h"
 
 #include <string.h>
 
@@ -642,11 +644,6 @@ static void M_BrowseUpdate(void)
     }
 }
 
-const SCENE_STRATEGY g_SceneScoreBrowse = {
-    .begin = M_BrowseBegin,
-    .update = M_BrowseUpdate,
-};
-
 // Reads CP932 for text into a text RAM field, with the zero terminator
 // as part of the field when terminated.
 static RESULT M_LoadText(
@@ -675,7 +672,8 @@ static const char *const m_ShotTypes[] = {
     "攻撃",
 };
 
-RESULT Scores_Load(
+// Loads the score view's header sprites, op_h.rgb palette and text.
+static RESULT M_Load(
     VFS *const files, const ALLOCATOR *const allocator,
     SCORES_ASSETS *const assets)
 {
@@ -701,3 +699,16 @@ RESULT Scores_Load(
     }
     return OK;
 }
+
+static RESULT M_BrowseInit(void)
+{
+    return M_Load(
+        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.scores);
+}
+
+const SCENE_STRATEGY g_SceneScoreBrowse = {
+    .init = M_BrowseInit,
+    .begin = M_BrowseBegin,
+    .update = M_BrowseUpdate,
+};

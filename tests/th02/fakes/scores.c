@@ -13,13 +13,6 @@ int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues)
     return (int32_t)Fake_GetReturn("Scores_GetMainScore", 0);
 }
 
-RESULT Scores_Load(
-    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *assets)
-{
-    Fake_Called("Scores_Load");
-    return OK;
-}
-
 static void M_EntryUpdate(void)
 {
     Fake_Called("Scores_UpdateEntry");

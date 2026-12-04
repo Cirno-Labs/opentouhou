@@ -99,9 +99,10 @@ static void M_Wait(const INPUT_SAMPLE *const input)
     Wait_Key(&m_Bonus.wait, input);
 }
 
-void Bonus_Init(void)
+static RESULT M_Init(void)
 {
     memset(&m_Bonus, 0, sizeof(m_Bonus));
+    return OK;
 }
 
 // Awards the stage bonus with retail's signed wrap.
@@ -167,7 +168,7 @@ static RESULT M_Begin(SCENE)
         .sigma_frames = g_Stage->world.extra_boss_frames,
     };
     const bool extra = session->stage == STAGE_EXTRA;
-    Bonus_Init();
+    memset(&m_Bonus, 0, sizeof(m_Bonus));
     m_Bonus.waits = session->stage < STAGE_3 || extra ? 2 : 1;
     M_Grant(&g_Program.assets.gameplay.bonus, &run, extra);
     M_Wait(g_Input);
@@ -237,6 +238,7 @@ static void M_Update(void)
 }
 
 const SCENE_STRATEGY g_SceneBonus = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

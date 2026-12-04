@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/scene.h"
+#include "tests/th02/th02_init.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
@@ -72,6 +73,9 @@ static FIXTURE *M_Init(void)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
+    // Without files, the init clears the room and fails to load it.
+    TestInit_Begin();
+    CHECK(!Result_Ignore(g_SceneMusicRoom.init()));
     MUSIC_ROOM_ASSETS *const assets = &g_Program.assets.music_room;
     MENU_ASSETS *const menu = &g_Program.assets.title.menu;
     memset(assets, 0, sizeof(*assets));
@@ -95,12 +99,12 @@ static FIXTURE *M_Init(void)
         assets->comments[0][line].glyphs = &fixture->glyph;
         assets->comments[0][line].count = 1;
     }
-    MusicRoom_Init();
     return fixture;
 }
 
 static void M_Free(FIXTURE *const fixture)
 {
+    TestInit_End();
     TestVideo_Free();
     free(fixture);
 }

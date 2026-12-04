@@ -8,9 +8,11 @@
 #include "th02/session.h"
 #include "th02/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/sprite_sheet.h"
+#include "shell/game/files.h"
 
 #include <string.h>
 
@@ -1282,7 +1284,7 @@ static void M_FinishEnding(void)
     m_Ending.phase = ENDING_FINISH_IN;
 }
 
-void Ending_Init(void)
+static void M_Clear(void)
 {
     memset(&m_Ending, 0, sizeof(m_Ending));
     M_InitStory();
@@ -1301,7 +1303,7 @@ static void M_Open(
     ASSERT(
         g_DrawClip->left == 0 && g_DrawClip->top == 0
         && g_DrawClip->right == 639 && g_DrawClip->bottom == 399);
-    Ending_Init();
+    M_Clear();
     m_Ending.assets = assets;
     m_Ending.session = session;
     m_Ending.extra_unlocked = extra_unlocked;
@@ -1479,7 +1481,9 @@ static RESULT M_LoadAll(
     return Pictures_LoadEnding(files, allocator, &out->images);
 }
 
-RESULT Ending_Load(
+// Loads the ending; a failure leaves out cleared and the allocator group to
+// its owner.
+static RESULT M_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
@@ -1491,7 +1495,18 @@ RESULT Ending_Load(
     return result;
 }
 
+static RESULT M_Init(void)
+{
+    M_Clear();
+    const FONTS_GLYPH_LOADER font =
+        Fonts_GetGlyphLoader(&g_Program.display.font);
+    return M_Load(
+        Shell_GetFiles(), &font, Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.ending);
+}
+
 const SCENE_STRATEGY g_SceneEnding = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

@@ -4,11 +4,6 @@
 #include "th02/game_manager.h"
 #include "th02/program.h"
 
-void Bonus_Init(void)
-{
-    Fake_Called("Bonus_Init");
-}
-
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("Bonus_Begin");

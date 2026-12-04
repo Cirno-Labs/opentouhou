@@ -19,15 +19,8 @@
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
-#include "th02/scenes/bonus.h"
-#include "th02/scenes/ending.h"
-#include "th02/scenes/game_over.h"
 #include "th02/scenes/logo.h"
-#include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
-#include "th02/scenes/pause.h"
-#include "th02/scenes/scores.h"
-#include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
 #include "th02/session.h"
@@ -73,36 +66,9 @@ static const char *const m_SceneNames[] = {
 static RESULT M_LoadAssets(VFS *const files)
 {
     MUST(Data_LoadDemos(files, g_Program.assets.demos));
-    RESULT result = Title_Load(
+    RESULT result = Sprites_LoadGameplay(
         files, Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.title);
-    if (IS_OK(result)) {
-        result = Scores_Load(
-            files, Arena_Allocator(&g_Program.assets.arena),
-            &g_Program.assets.scores);
-    }
-    if (IS_OK(result)) {
-        const FONTS_GLYPH_LOADER font =
-            Fonts_GetGlyphLoader(&g_Program.display.font);
-        result = Options_Load(
-            &font, Arena_Allocator(&g_Program.assets.arena),
-            &g_Program.assets.options);
-        if (IS_OK(result)) {
-            result = MusicRoom_Load(
-                files, &font, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.music_room);
-        }
-        if (IS_OK(result)) {
-            result = Select_Load(
-                files, &font, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.select);
-        }
-    }
-    if (IS_OK(result)) {
-        result = Sprites_LoadGameplay(
-            files, Arena_Allocator(&g_Program.assets.arena),
-            &g_Program.assets.gameplay);
-    }
+        &g_Program.assets.gameplay);
     if (IS_OK(result)) {
         for (uint8_t shot = 0; IS_OK(result) && shot < SHOT_TYPE_COUNT;
              shot++) {
@@ -138,13 +104,6 @@ static RESULT M_LoadAssets(VFS *const files)
                     &g_Program.assets.gameplay.bosses.stages[stage]);
             }
         }
-    }
-    if (IS_OK(result)) {
-        const FONTS_GLYPH_LOADER font =
-            Fonts_GetGlyphLoader(&g_Program.display.font);
-        result = Ending_Load(
-            files, &font, Arena_Allocator(&g_Program.assets.arena),
-            &g_Program.assets.ending);
     }
     if (IS_OK(result)) {
         result = Data_LoadMusic(
@@ -198,7 +157,6 @@ static RESULT M_Init(void)
     g_Program.run.game_over = g_Program.run.ending_program = false;
     g_Program.run.save_scores = g_Program.run.save_settings = m_Program.failed =
         false;
-    Bonus_Init();
     m_Program.audio.pmd = nullptr;
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     m_Program.audio.output = nullptr;
@@ -232,9 +190,7 @@ static RESULT M_Init(void)
         m_Program.audio.pmd, m_Program.audio.output, &g_Program.assets.music,
         g_Settings.music != SETTINGS_MUSIC_OFF);
     g_Program.display.saved_gaiji = g_Program.display.gaiji;
-    g_Program.display.gaiji = g_Program.assets.title.gaiji;
     g_Program.display.font_saved = true;
-    g_Program.assets.title.menu.glyphs = &g_Program.display.gaiji;
     Video_Init(Arena_Allocator(&g_Program.assets.arena));
     Text_InitRam();
     Text_DisplayInit(&g_Program.display.text, 0);
@@ -248,8 +204,6 @@ static RESULT M_Init(void)
 
     Session_Init(&g_Program.run.session);
     g_Program.run.session.reduce_effects = g_Settings.reduce_effects;
-    Options_Init();
-    MusicRoom_Init();
     MUST(Scene_Init(&g_SceneFlow));
     MUST(Present_Init());
     m_Program.initialized = true;
@@ -356,11 +310,6 @@ static void M_Shutdown(void)
     m_Program.audio.pmd = nullptr;
     Arena_Free(&g_Program.assets.arena);
     GameManager_End();
-    Pause_Init();
-    Title_Init();
-    Bonus_Init();
-    Ending_Init();
-    GameOver_Init();
     g_Program.run.save_scores = g_Program.run.save_settings = false;
     memset(&g_Program.assets.gameplay, 0, sizeof(g_Program.assets.gameplay));
     memset(g_Program.assets.demos, 0, sizeof(g_Program.assets.demos));

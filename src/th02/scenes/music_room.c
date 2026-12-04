@@ -10,10 +10,12 @@
 #include "th02/program.h"
 #include "th02/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/types.h"
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
+#include "shell/game/files.h"
 
 #include <string.h>
 
@@ -413,11 +415,6 @@ static void M_Update(void)
     }
 }
 
-const SCENE_STRATEGY g_SceneMusicRoom = {
-    .begin = M_Begin,
-    .update = M_Update,
-};
-
 static const char *const m_MusicChoices[] = {
     "NO.1    東方封魔録　～浄土曼荼羅",
     "NO.2    　 博麗　～Eastern Wind ",
@@ -439,13 +436,15 @@ static const char *const m_MusicChoices[] = {
     "           　　Ｑｕｉｔ         ",
 };
 
-void MusicRoom_Init(void)
+// Resets the playing track and the polygons, which outlive each visit.
+static void M_Reset(void)
 {
     memset(&m_Room, 0, sizeof(m_Room));
     M_InitRender();
 }
 
-RESULT MusicRoom_Load(
+// Loads op3.pi, the track choices and the comments from music.txt.
+static RESULT M_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {
@@ -462,3 +461,19 @@ RESULT MusicRoom_Load(
         files, font, allocator, MUSIC_ROOM_TRACK_COUNT,
         MUSIC_ROOM_COMMENT_LINES, &assets->comments[0][0]);
 }
+
+static RESULT M_Init(void)
+{
+    M_Reset();
+    const FONTS_GLYPH_LOADER font =
+        Fonts_GetGlyphLoader(&g_Program.display.font);
+    return M_Load(
+        Shell_GetFiles(), &font, Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.music_room);
+}
+
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .init = M_Init,
+    .begin = M_Begin,
+    .update = M_Update,
+};

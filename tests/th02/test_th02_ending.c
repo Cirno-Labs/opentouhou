@@ -3,6 +3,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/saves.h"
 #include "tests/th02/fakes/scene.h"
+#include "tests/th02/th02_init.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/assets/pictures.h"
@@ -550,30 +551,14 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
     }
 }
 
-static RESULT M_FontFailure(
-    void *const context, const FONTS_CHARACTER *const character,
-    uint16_t rows[16])
+TEST(failed_init_clears_all_views_and_leaves_the_group_to_its_owner)
 {
-    (*(size_t *)context)++;
-    return FAIL("Synthetic font failure");
-}
-
-TEST(failed_cache_load_clears_all_views_and_leaves_the_group_to_its_owner)
-{
-    ARENA arena;
-    Arena_Init(&arena, "ending failure", 16384);
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    ENDING_ASSETS assets;
-    memset(&assets, 0xa5, sizeof(assets));
-    size_t calls = 0;
-    const FONTS_GLYPH_LOADER font = { M_FontFailure, &calls };
+    TestInit_Begin();
+    memset(&g_Program.assets.ending, 0xa5, sizeof(g_Program.assets.ending));
     const ENDING_ASSETS empty = {};
-    CHECK(!Result_Ignore(
-        Ending_Load(files, &font, Arena_Allocator(&arena), &assets)));
-    CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
-    CHECK_EQ_INT(calls, 1);
-    Vfs_Destroy(files);
-    Arena_Free(&arena);
+    CHECK(!Result_Ignore(g_SceneEnding.init()));
+    CHECK(memcmp(&g_Program.assets.ending, &empty, sizeof(empty)) == 0);
+    TestInit_End();
 }
 
 typedef struct {

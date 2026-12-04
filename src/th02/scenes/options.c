@@ -12,6 +12,7 @@
 #include "th02/settings.h"
 #include "th02/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 
 #include <string.h>
@@ -248,7 +249,7 @@ static bool M_Step(const uint16_t keys)
     return !nav->in_option;
 }
 
-void Options_Init(void)
+static void M_Clear(void)
 {
     memset(&m_Options, 0, sizeof(m_Options));
 }
@@ -283,18 +284,14 @@ static void M_Update(void)
     }
 }
 
-const SCENE_STRATEGY g_SceneOptions = {
-    .begin = M_Begin,
-    .update = M_Update,
-};
-
 static const char *const m_Reduction[] = {
     "演出",
     "　通常  ",
     "一部軽減",
 };
 
-RESULT Options_Load(
+// Loads the three reduce-effects labels.
+static RESULT M_Load(
     const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
     OPTIONS_ASSETS *const assets)
 {
@@ -304,3 +301,19 @@ RESULT Options_Load(
     }
     return OK;
 }
+
+static RESULT M_Init(void)
+{
+    M_Clear();
+    const FONTS_GLYPH_LOADER font =
+        Fonts_GetGlyphLoader(&g_Program.display.font);
+    return M_Load(
+        &font, Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.options);
+}
+
+const SCENE_STRATEGY g_SceneOptions = {
+    .init = M_Init,
+    .begin = M_Begin,
+    .update = M_Update,
+};

@@ -12,8 +12,10 @@
 #include "th02/settings.h"
 #include "th02/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "shell/game/files.h"
 
 #include <string.h>
 
@@ -383,11 +385,6 @@ static void M_Update(void)
     }
 }
 
-const SCENE_STRATEGY g_SceneSelect = {
-    .begin = M_Begin,
-    .update = M_Update,
-};
-
 static const char *const m_ShotSelectImages[] = {
     "ts1.pi",
     "ts2.pi",
@@ -411,7 +408,8 @@ static const char *const m_Shots[] = {
     "  ☆☆ＣＬＥＡＲＥＤ☆☆  ",
 };
 
-RESULT Select_Load(
+// Loads tselect.pi, the three portraits and the texts.
+static RESULT M_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, SELECT_ASSETS *const assets)
 {
@@ -450,3 +448,18 @@ RESULT Select_Load(
     }
     return OK;
 }
+
+static RESULT M_Init(void)
+{
+    const FONTS_GLYPH_LOADER font =
+        Fonts_GetGlyphLoader(&g_Program.display.font);
+    return M_Load(
+        Shell_GetFiles(), &font, Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.select);
+}
+
+const SCENE_STRATEGY g_SceneSelect = {
+    .init = M_Init,
+    .begin = M_Begin,
+    .update = M_Update,
+};

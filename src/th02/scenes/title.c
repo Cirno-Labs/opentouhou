@@ -11,8 +11,11 @@
 #include "th02/settings.h"
 #include "th02/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "core/vfs.h"
+#include "shell/game/files.h"
 
 #include <string.h>
 
@@ -733,15 +736,22 @@ static void M_BeginProgram(void)
     M_EnterTitle();
 }
 
-void Title_Init(void)
+static void M_Clear(void)
 {
     memset(&m_Opening, 0, sizeof(m_Opening));
     M_ScreenInit();
     Session_CancelStart();
     M_MenuInit();
+    m_Opening.assets = &g_Program.assets.title;
+    m_Opening.session = &g_Program.run.session;
+    m_Opening.settings = &g_Settings;
+    m_Opening.console = &g_Program.display.console;
+    m_Opening.scores = &g_Program.run.scores;
 }
 
-RESULT Title_Load(
+// Loads the title; a failure leaves assets cleared and the allocator group
+// to its owner.
+static RESULT M_Load(
     VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
@@ -750,7 +760,7 @@ RESULT Title_Load(
     memset(&staged, 0, sizeof(staged));
     MUST(M_LoadAll(files, allocator, &staged));
     *assets = staged;
-    assets->menu.glyphs = &assets->gaiji;
+    assets->menu.glyphs = &g_Program.display.gaiji;
     return OK;
 }
 
@@ -804,11 +814,6 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 static RESULT M_Begin(const SCENE from)
 {
     g_Program.run.ending_program = false;
-    m_Opening.assets = &g_Program.assets.title;
-    m_Opening.session = &g_Program.run.session;
-    m_Opening.settings = &g_Settings;
-    m_Opening.console = &g_Program.display.console;
-    m_Opening.scores = &g_Program.run.scores;
     if (from == SCENE_MUSIC_ROOM
         || (from == SCENE_SCORE_BROWSE
             && m_Opening.program.phase == M_PHASE_SCORES)) {
@@ -838,7 +843,18 @@ static void M_Update(void)
     M_Handle(&menu);
 }
 
+static RESULT M_Init(void)
+{
+    M_Clear();
+    MUST(M_Load(
+        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
+        &g_Program.assets.title));
+    g_Program.display.gaiji = g_Program.assets.title.gaiji;
+    return OK;
+}
+
 const SCENE_STRATEGY g_SceneTitle = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

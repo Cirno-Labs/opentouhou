@@ -16,11 +16,6 @@ typedef struct {
     FONTS_TEXT cleared;
 } SELECT_ASSETS;
 
-// Loads tselect.pi, the three portraits and the texts.
-RESULT Select_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    SELECT_ASSETS *assets);
-
 // Runs after the title's start sound and wait, and switches the title to
 // gameplay, or to the ending for a session at STAGE_ENDING.
 extern const SCENE_STRATEGY g_SceneSelect;

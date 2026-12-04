@@ -17,10 +17,6 @@ typedef struct {
     TEXT_STRING shot_types[3];
 } SCORES_ASSETS;
 
-// Loads the score view's header sprites, op_h.rgb palette and text.
-RESULT Scores_Load(
-    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *assets);
-
 // Returns internal_score * 10 + continues with 32-bit wrap; ending scores
 // are already in these units.
 int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues);

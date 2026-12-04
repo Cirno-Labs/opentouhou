@@ -16,13 +16,6 @@ typedef struct {
     bool input;
 } OPTIONS_SAMPLE;
 
-// Loads the three reduce-effects labels.
-RESULT Options_Load(
-    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    OPTIONS_ASSETS *assets);
-
-void Options_Init(void);
-
 // Returns the menu's ready and input gates as its last frame left them.
 OPTIONS_SAMPLE Options_GetSample(void);
 

@@ -25,7 +25,7 @@ static void M_Begin(void)
     TestPalette_Zero();
     Text_InitRam();
     Fake_Reset();
-    GameOver_Init();
+    CHECK(IS_OK(g_SceneGameOver.init()));
     memset(m_Session, 0, sizeof(*m_Session));
     m_Session->rank = 1;
     Palette_SetToneQuiet(100);

@@ -5,11 +5,6 @@
 #include "th02/game_manager.h"
 #include "th02/program.h"
 
-void GameOver_Init(void)
-{
-    Fake_Called("GameOver_Init");
-}
-
 // Set while the name entry runs, as the real scene keeps its state then.
 static bool m_Registering;
 
