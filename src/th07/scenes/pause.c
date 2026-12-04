@@ -382,7 +382,7 @@ static void M_DrawPause(M_PAUSE_MENU *const menu)
         return;
     }
     M_SetViewport();
-    ANM_DRAW draw = GameManager_PlayAreaDraw();
+    ANM_DRAW draw = GameManager_GetDrawContext();
     draw.part = M_PAUSE_VM_COUNT;
     if (g_AsciiText->capture_background && menu->state != M_PAUSE_OPEN) {
         ANM_VM background = menu->background;

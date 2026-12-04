@@ -874,7 +874,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     PLAYER *const player = &g_Player;
-    const ANM_DRAW draw = GameManager_PlayAreaDraw();
+    const ANM_DRAW draw = GameManager_GetDrawContext();
     Player_DrawShots(PLAYER_BULLET_FLYING, &draw);
     if (player->bomb.running) {
         Bomb_Draw(&draw);
@@ -912,7 +912,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
-    const ANM_DRAW draw = GameManager_PlayAreaDraw();
+    const ANM_DRAW draw = GameManager_GetDrawContext();
     Player_DrawShots(PLAYER_BULLET_HIT, &draw);
     return CHAIN_CONTINUE;
 }

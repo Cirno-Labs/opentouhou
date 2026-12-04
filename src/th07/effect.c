@@ -470,7 +470,7 @@ static void M_DrawInPlayArea(
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    const ANM_DRAW draw = GameManager_PlayAreaDraw();
+    const ANM_DRAW draw = GameManager_GetDrawContext();
     M_DrawInPlayArea(&m_Lists[M_LIST_PLAY_AREA], &draw);
     const M_DRAW_LIST *const projected = &m_Lists[M_LIST_PROJECTED];
     for (int32_t i = 0; i < projected->count; i++) {
@@ -678,7 +678,7 @@ void Effect_DrawPetals(void)
     if (g_Settings.effects_quality <= 1) {
         return;
     }
-    ANM_DRAW draw = GameManager_PlayAreaDraw();
+    ANM_DRAW draw = GameManager_GetDrawContext();
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     const M_DRAW_LIST *const list = &m_Lists[M_LIST_PETALS];
     for (int32_t i = 0; i < list->count; i++) {

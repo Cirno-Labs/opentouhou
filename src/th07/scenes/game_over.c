@@ -284,7 +284,7 @@ static void M_Draw(void)
     viewport->y = (float)(uint32_t)g_GameManager.play_area.y;
     viewport->width = (float)(uint32_t)g_GameManager.play_area.width;
     viewport->height = (float)(uint32_t)g_GameManager.play_area.height;
-    ANM_DRAW draw = GameManager_PlayAreaDraw();
+    ANM_DRAW draw = GameManager_GetDrawContext();
     draw.part = M_BACKGROUND_PART;
     if (g_AsciiText->capture_background
         && (menu->state != M_OPEN || menu->state_frames > 2)) {

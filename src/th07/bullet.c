@@ -825,7 +825,7 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    const ANM_DRAW draw = GameManager_PlayAreaDraw();
+    const ANM_DRAW draw = GameManager_GetDrawContext();
     for (int32_t i = 0; i < LASER_COUNT; i++) {
         LASER *const laser = &m_Bullets.lasers[i];
         if (laser->active) {

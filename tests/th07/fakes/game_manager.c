@@ -21,7 +21,7 @@ bool GameManager_IsInPlayArea(
     return false;
 }
 
-ANM_DRAW GameManager_PlayAreaDraw(void)
+ANM_DRAW GameManager_GetDrawContext(void)
 {
     return (ANM_DRAW) {};
 }

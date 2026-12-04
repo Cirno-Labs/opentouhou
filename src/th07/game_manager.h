@@ -191,7 +191,7 @@ bool GameManager_IsInPlayArea(float x, float y, float width, float height);
 
 // Returns a draw on the play area view clipped to the camera viewport,
 // blended between ticks.
-ANM_DRAW GameManager_PlayAreaDraw(void);
+ANM_DRAW GameManager_GetDrawContext(void);
 
 // Returns whether shot (character * 2 + shot type) opens the Extra stage:
 // a clear of Easy, Normal, Hard or Lunatic without continues.
