@@ -298,7 +298,7 @@ static void M_Resume(M_PAUSE_MENU *const menu)
     if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {
         Sound_ResumeMusic();
     }
-    PlayTime_Restart();
+    PlayTime_Restart(&g_GameManager.play_time);
 }
 
 static void M_Leave(M_PAUSE_MENU *const menu, const SCENE scene)
@@ -308,7 +308,7 @@ static void M_Leave(M_PAUSE_MENU *const menu, const SCENE scene)
     }
     M_ClosePause(menu);
     Scene_Request(scene);
-    PlayTime_Restart();
+    PlayTime_Restart(&g_GameManager.play_time);
 }
 
 static void M_UpdatePause(M_PAUSE_MENU *const menu)

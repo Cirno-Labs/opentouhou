@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th07/play_time.h"
 #include "th07/saves.h"
 
 #include "core/base/result.h"
@@ -48,12 +49,7 @@ typedef struct {
         bool phantasm_was_open;
     } records;
 
-    // Holds the wall clock milliseconds that play_time.h's functions last
-    // measured from, 0 while the play clock is stopped.
-    struct {
-        uint64_t run_tick;
-        uint64_t play_tick;
-    } play_time;
+    PLAY_CLOCK play_time;
 } GAME_MANAGER;
 
 extern GAME_MANAGER g_GameManager;

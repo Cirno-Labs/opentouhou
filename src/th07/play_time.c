@@ -1,7 +1,5 @@
 #include "th07/play_time.h"
 
-#include "th07/game_manager.h"
-
 #include "shell/game/requests.h"
 
 #include <stdint.h>
@@ -33,40 +31,36 @@ static void M_AddElapsed(
     }
 }
 
-void PlayTime_AddRun(void)
+void PlayTime_AddRun(PLAY_CLOCK *const clock, PLAY_STATS_RECORD *const stats)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     const uint64_t now = Shell_GetWallClock();
-    if (now < gm->play_time.run_tick) {
-        gm->play_time.run_tick = 0;
+    if (now < clock->run_tick) {
+        clock->run_tick = 0;
     }
-    PLAY_STATS_RECORD *const stats = &gm->records.play_stats;
     M_AddElapsed(
         &stats->run_hours, &stats->run_minutes, &stats->run_seconds,
-        &stats->run_milliseconds, now - gm->play_time.run_tick);
-    gm->play_time.run_tick = now;
+        &stats->run_milliseconds, now - clock->run_tick);
+    clock->run_tick = now;
 }
 
-void PlayTime_Add(void)
+void PlayTime_Add(PLAY_CLOCK *const clock, PLAY_STATS_RECORD *const stats)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     const uint64_t now = Shell_GetWallClock();
-    if (now < gm->play_time.play_tick) {
-        gm->play_time.play_tick = 0;
+    if (now < clock->play_tick) {
+        clock->play_tick = 0;
     }
-    PLAY_STATS_RECORD *const stats = &gm->records.play_stats;
     M_AddElapsed(
         &stats->play_hours, &stats->play_minutes, &stats->play_seconds,
-        &stats->play_milliseconds, now - gm->play_time.play_tick);
-    gm->play_time.play_tick = now;
+        &stats->play_milliseconds, now - clock->play_tick);
+    clock->play_tick = now;
 }
 
-void PlayTime_Restart(void)
+void PlayTime_Restart(PLAY_CLOCK *const clock)
 {
-    g_GameManager.play_time.play_tick = Shell_GetWallClock();
+    clock->play_tick = Shell_GetWallClock();
 }
 
-void PlayTime_Stop(void)
+void PlayTime_Stop(PLAY_CLOCK *const clock)
 {
-    g_GameManager.play_time.play_tick = 0;
+    clock->play_tick = 0;
 }
