@@ -34,42 +34,11 @@ typedef struct {
     int32_t count;
 } M_DRAW_LIST;
 
-static const int16_t m_Scripts[] = {
-    [EFFECT_EXPLOSION] = 0x2ab,
-    [EFFECT_EXPLOSION_SPIN] = 0x2ac,
-    [EFFECT_EXPLOSION_LARGE] = 0x2ad,
-    [EFFECT_BOMB_SPARK] = 0x2ae,
-    [EFFECT_PARTICLE + 0] = 0x2b3,
-    [EFFECT_PARTICLE + 1] = 0x2b4,
-    [EFFECT_PARTICLE + 2] = 0x2b5,
-    [EFFECT_PARTICLE + 3] = 0x2b6,
-    [EFFECT_PARTICLE + 4] = 0x2b7,
-    [EFFECT_PARTICLE + 5] = 0x2b8,
-    [EFFECT_PARTICLE + 6] = 0x2b9,
-    [EFFECT_PARTICLE + 7] = 0x2ba,
-    [EFFECT_SHOCKWAVE] = 0x2bb,
-    [EFFECT_ORBIT + 0] = 0x2bc,
-    [EFFECT_ORBIT + 1] = 0x2bc,
-    [EFFECT_ORBIT + 2] = 0x2bc,
-    [EFFECT_SPELL_BACKGROUND] = 0x2dc,
-    [EFFECT_CHARGE] = 0x2af,
-    [EFFECT_CHARGE_LONG] = 0x2b0,
-    [EFFECT_SPARK] = 0x2bd,
-    [EFFECT_PETAL] = 0x2bf,
-    [EFFECT_KNIFE_BOMB] = 0x2c3,
-    [EFFECT_BURST] = 0x2c0,
-    [EFFECT_AT_CAMERA] = 0x304,
-    [EFFECT_PLAYER_AURA] = 0x2c2,
-    [EFFECT_SPELL_CIRCLE] = 0x2da,
-    [EFFECT_PETAL_RISING] = 0x2bf,
-    [EFFECT_PETAL_SINKING] = 0x2bf,
-    [EFFECT_BORDER] = 0x2db,
-    [EFFECT_DIVERGE] = 0x2b2,
-    [EFFECT_PETAL_DRIFT] = 0x2bf,
-    [EFFECT_PETAL_FALLING] = 0x2bf,
-    [EFFECT_BURST + 10] = 0x2c1,
-    [EFFECT_CHARGE_ALT] = 0x2b1,
-};
+typedef struct {
+    int32_t script;
+    void (*init)(EFFECT *effect);
+    bool (*update)(EFFECT *effect);
+} M_TYPE;
 
 static EFFECT m_Effects[M_RUN_COUNT + 1];
 static int32_t m_Next;
@@ -242,61 +211,26 @@ static void M_InitPetalFalling(EFFECT *const effect)
     effect->acceleration = (VEC3) { 0.0f, 0.0f, -0.015f };
 }
 
-static void M_Init(EFFECT *const effect)
+static void M_InitOrbit(EFFECT *const effect)
 {
-    switch (effect->type) {
-    case EFFECT_BOMB_SPARK:
-        M_InitDriftFast(effect);
-        break;
-    case EFFECT_PARTICLE + 0:
-    case EFFECT_PARTICLE + 1:
-    case EFFECT_PARTICLE + 2:
-    case EFFECT_PARTICLE + 3:
-    case EFFECT_PARTICLE + 4:
-    case EFFECT_PARTICLE + 5:
-    case EFFECT_PARTICLE + 6:
-    case EFFECT_PARTICLE + 7:
-        M_InitDrift(effect);
-        break;
-    case EFFECT_ORBIT + 0:
-    case EFFECT_ORBIT + 1:
-    case EFFECT_ORBIT + 2:
-        effect->draw_list = 2;
-        break;
-    case EFFECT_CHARGE:
-    case EFFECT_CHARGE_LONG:
-    case EFFECT_DIVERGE:
-    case EFFECT_CHARGE_ALT:
-        M_InitConverge(effect);
-        break;
-    case EFFECT_BURST:
-    case EFFECT_BURST + 10:
-        M_InitDiverge(effect);
-        break;
-    case EFFECT_PETAL:
-        M_InitPetal(effect);
-        break;
-    case EFFECT_PETAL_RISING:
-        M_InitPetalCircling(effect, true);
-        break;
-    case EFFECT_PETAL_SINKING:
-        M_InitPetalCircling(effect, false);
-        break;
-    case EFFECT_PETAL_DRIFT:
-        M_InitPetalDrift(effect);
-        break;
-    case EFFECT_PETAL_FALLING:
-        M_InitPetalFalling(effect);
-        break;
-    default:
-        break;
-    }
+    effect->draw_list = 2;
 }
 
-static void M_Move(EFFECT *const effect)
+static void M_InitPetalRising(EFFECT *const effect)
+{
+    M_InitPetalCircling(effect, true);
+}
+
+static void M_InitPetalSinking(EFFECT *const effect)
+{
+    M_InitPetalCircling(effect, false);
+}
+
+static bool M_Move(EFFECT *const effect)
 {
     effect->pos = Vec3_Add(effect->pos, effect->step);
     effect->step = Vec3_Add(effect->step, effect->acceleration);
+    return true;
 }
 
 // Circles origin at radius about axis, at angle, flattened in z. Once
@@ -359,69 +293,91 @@ static bool M_Petal(EFFECT *const effect)
     return effect->pos.z < 0.0f;
 }
 
-// Returns false when the effect ends.
-static bool M_UpdateEffect(EFFECT *const effect)
+static bool M_ConvergeFast(EFFECT *const effect)
 {
-    const float time = Timer_AsFloat(&effect->timer);
-    switch (effect->type) {
-    case EFFECT_BOMB_SPARK:
-    case EFFECT_PARTICLE + 0:
-    case EFFECT_PARTICLE + 1:
-    case EFFECT_PARTICLE + 2:
-    case EFFECT_PARTICLE + 3:
-    case EFFECT_PARTICLE + 4:
-    case EFFECT_PARTICLE + 5:
-    case EFFECT_PARTICLE + 6:
-    case EFFECT_PARTICLE + 7:
-        M_Move(effect);
-        return true;
-    case EFFECT_ORBIT + 0:
-    case EFFECT_ORBIT + 1:
-    case EFFECT_ORBIT + 2:
-        return M_Orbit(effect);
-    case EFFECT_CHARGE:
-    case EFFECT_CHARGE_ALT:
-        M_Along(effect, 256.0f - time * 256.0f / 60.0f);
-        effect->pos.z = 0.0f;
-        return true;
-    case EFFECT_CHARGE_LONG:
-        M_Along(effect, 256.0f - time * 256.0f / 240.0f);
-        return true;
-    case EFFECT_DIVERGE:
-        M_Along(effect, time * 256.0f / 30.0f);
-        return true;
-    case EFFECT_BURST:
-    case EFFECT_BURST + 10: {
-        float f = time / 90.0f;
-        f = 1.0f - (1.0f - f) * (1.0f - f);
-        effect->pos = Vec3_Add(
-            Vec3_Scale(Vec3_Scale(effect->axis, f), 128.0f), effect->origin);
-        effect->pos.z = 0.0f;
-        return true;
-    }
-    case EFFECT_AT_CAMERA:
-        effect->true_pos =
-            Vec3_Add(g_Stage->camera.current.at, g_Stage->camera.current.eye);
-        effect->pos = effect->true_pos;
-        effect->pos.z = 0.0f;
-        effect->draw_list = 3;
-        return true;
-    case EFFECT_PLAYER_AURA:
-        if (effect->vm.script == nullptr || effect->vm.pc < 0) {
-            return false;
-        }
-        effect->pos = g_Player.pos;
-        return true;
-    case EFFECT_PETAL:
-    case EFFECT_PETAL_RISING:
-    case EFFECT_PETAL_SINKING:
-    case EFFECT_PETAL_DRIFT:
-    case EFFECT_PETAL_FALLING:
-        return M_Petal(effect);
-    default:
-        return true;
-    }
+    M_Along(effect, 256.0f - Timer_AsFloat(&effect->timer) * 256.0f / 60.0f);
+    effect->pos.z = 0.0f;
+    return true;
 }
+
+static bool M_ConvergeSlow(EFFECT *const effect)
+{
+    M_Along(effect, 256.0f - Timer_AsFloat(&effect->timer) * 256.0f / 240.0f);
+    return true;
+}
+
+static bool M_Diverge(EFFECT *const effect)
+{
+    M_Along(effect, Timer_AsFloat(&effect->timer) * 256.0f / 30.0f);
+    return true;
+}
+
+// Bursts out 128 along axis from origin over 90 frames, slowing down.
+static bool M_Burst(EFFECT *const effect)
+{
+    float f = Timer_AsFloat(&effect->timer) / 90.0f;
+    f = 1.0f - (1.0f - f) * (1.0f - f);
+    effect->pos = Vec3_Add(
+        Vec3_Scale(Vec3_Scale(effect->axis, f), 128.0f), effect->origin);
+    effect->pos.z = 0.0f;
+    return true;
+}
+
+static bool M_AtCamera(EFFECT *const effect)
+{
+    effect->true_pos =
+        Vec3_Add(g_Stage->camera.current.at, g_Stage->camera.current.eye);
+    effect->pos = effect->true_pos;
+    effect->pos.z = 0.0f;
+    effect->draw_list = 3;
+    return true;
+}
+
+static bool M_FollowPlayer(EFFECT *const effect)
+{
+    if (effect->vm.script == nullptr || effect->vm.pc < 0) {
+        return false;
+    }
+    effect->pos = g_Player.pos;
+    return true;
+}
+
+static const M_TYPE m_Types[] = {
+    [EFFECT_EXPLOSION] = { 0x2ab, nullptr, nullptr },
+    [EFFECT_EXPLOSION_SPIN] = { 0x2ac, nullptr, nullptr },
+    [EFFECT_EXPLOSION_LARGE] = { 0x2ad, nullptr, nullptr },
+    [EFFECT_BOMB_SPARK] = { 0x2ae, M_InitDriftFast, M_Move },
+    [EFFECT_PARTICLE + 0] = { 0x2b3, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 1] = { 0x2b4, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 2] = { 0x2b5, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 3] = { 0x2b6, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 4] = { 0x2b7, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 5] = { 0x2b8, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 6] = { 0x2b9, M_InitDrift, M_Move },
+    [EFFECT_PARTICLE + 7] = { 0x2ba, M_InitDrift, M_Move },
+    [EFFECT_SHOCKWAVE] = { 0x2bb, nullptr, nullptr },
+    [EFFECT_ORBIT + 0] = { 0x2bc, M_InitOrbit, M_Orbit },
+    [EFFECT_ORBIT + 1] = { 0x2bc, M_InitOrbit, M_Orbit },
+    [EFFECT_ORBIT + 2] = { 0x2bc, M_InitOrbit, M_Orbit },
+    [EFFECT_SPELL_BACKGROUND] = { 0x2dc, nullptr, nullptr },
+    [EFFECT_CHARGE] = { 0x2af, M_InitConverge, M_ConvergeFast },
+    [EFFECT_CHARGE_LONG] = { 0x2b0, M_InitConverge, M_ConvergeSlow },
+    [EFFECT_SPARK] = { 0x2bd, nullptr, nullptr },
+    [EFFECT_PETAL] = { 0x2bf, M_InitPetal, M_Petal },
+    [EFFECT_KNIFE_BOMB] = { 0x2c3, nullptr, nullptr },
+    [EFFECT_BURST] = { 0x2c0, M_InitDiverge, M_Burst },
+    [EFFECT_AT_CAMERA] = { 0x304, nullptr, M_AtCamera },
+    [EFFECT_PLAYER_AURA] = { 0x2c2, nullptr, M_FollowPlayer },
+    [EFFECT_SPELL_CIRCLE] = { 0x2da, nullptr, nullptr },
+    [EFFECT_PETAL_RISING] = { 0x2bf, M_InitPetalRising, M_Petal },
+    [EFFECT_PETAL_SINKING] = { 0x2bf, M_InitPetalSinking, M_Petal },
+    [EFFECT_BORDER] = { 0x2db, nullptr, nullptr },
+    [EFFECT_DIVERGE] = { 0x2b2, M_InitConverge, M_Diverge },
+    [EFFECT_PETAL_DRIFT] = { 0x2bf, M_InitPetalDrift, M_Petal },
+    [EFFECT_PETAL_FALLING] = { 0x2bf, M_InitPetalFalling, M_Petal },
+    [EFFECT_BURST + 10] = { 0x2c1, M_InitDiverge, M_Burst },
+    [EFFECT_CHARGE_ALT] = { 0x2b1, M_InitConverge, M_ConvergeFast },
+};
 
 static M_LIST M_ListOf(const EFFECT *const effect)
 {
@@ -446,7 +402,9 @@ static CHAIN_STATUS M_Update(void *const arg)
         if (!effect->active) {
             continue;
         }
-        if (!M_UpdateEffect(effect) || Anm_Step(&effect->vm)) {
+        const M_TYPE *const type = &m_Types[effect->type];
+        if ((type->update != nullptr && !type->update(effect))
+            || Anm_Step(&effect->vm)) {
             effect->active = false;
             continue;
         }
@@ -567,7 +525,7 @@ static void M_Start(
     effect->active = true;
     effect->type = (int8_t)type;
     effect->pos = pos;
-    Anm_StartScript(&effect->vm, m_Scripts[type]);
+    Anm_StartScript(&effect->vm, m_Types[type].script);
     if (z_write_off) {
         effect->vm.z_write_off = true;
     }
@@ -576,7 +534,9 @@ static void M_Start(
     effect->fade_out = false;
     effect->fade_frames = 0;
     effect->velocity = velocity;
-    M_Init(effect);
+    if (m_Types[type].init != nullptr) {
+        m_Types[type].init(effect);
+    }
 }
 
 static EFFECT *M_Spawn(
