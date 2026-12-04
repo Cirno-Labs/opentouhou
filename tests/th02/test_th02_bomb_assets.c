@@ -179,11 +179,15 @@ TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
         for (size_t i = 0; i < 24; i++) {
             CHECK_EQ_INT(
                 tail[i],
-                i < 8         ? slack[i]
-                    : i == 8  ? 1
-                    : i == 10 ? next & 0xff
-                    : i == 11 ? next >> 8
-                              : 0);
+                i < 8 //
+                    ? slack[i]
+                    : i == 8 //
+                        ? 1
+                        : i == 10 //
+                            ? next & 0xff
+                            : i == 11 //
+                                ? next >> 8
+                                : 0);
         }
         for (size_t i = 0; i < 16; i++) {
             CHECK_EQ_INT(tail[24 + i * 2], rows[i]);

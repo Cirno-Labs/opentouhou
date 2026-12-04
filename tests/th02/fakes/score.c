@@ -22,8 +22,10 @@ static int32_t M_Threshold(const uint16_t index)
     // The next two reads span the live extend index, reset value and the
     // first HUD divisor. Their word alignment differs from these C fields.
     const uint32_t reset = (uint32_t)fake_Score.reset_unknown;
-    return (int32_t)(index == 6 ? (reset << 16) | fake_Score.extends
-                                : (1000000u << 16) | (reset >> 16));
+    const uint32_t threshold = index == 6 //
+        ? (reset << 16) | fake_Score.extends
+        : (1000000u << 16) | (reset >> 16);
+    return (int32_t)threshold;
 }
 
 static void M_Render(const bool bombs)

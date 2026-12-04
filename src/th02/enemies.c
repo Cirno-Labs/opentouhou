@@ -172,9 +172,11 @@ static int16_t M_Script(
     case 0x22:
         M_Pellet(
             enemy, formation, g_PlayfieldPages->back,
-            command == 0x20       ? 0
-                : command == 0x21 ? PARAM(1)
-                                  : (uint8_t)enemy->loop_i);
+            command == 0x20 //
+                ? 0
+                : command == 0x21 //
+                    ? PARAM(1)
+                    : (uint8_t)enemy->loop_i);
         if (command == 0x22) {
             enemy->loop_i = Math16_Wrap(enemy->loop_i + PARAM(1));
         }

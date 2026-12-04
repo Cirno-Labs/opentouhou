@@ -91,8 +91,9 @@ static void M_InitPolygon(
 {
     polygon->x = MasterRng_Next(seed) % 640;
     polygon->y_subpixel = respawn ? -1600 : MasterRng_Next(seed) % 6400;
-    polygon->velocity_x = respawn ? 8 - (MasterRng_Next(seed) & 15)
-                                  : 4 - (MasterRng_Next(seed) & 7);
+    polygon->velocity_x = respawn //
+        ? 8 - (MasterRng_Next(seed) & 15)
+        : 4 - (MasterRng_Next(seed) & 7);
     if (polygon->velocity_x == 0) {
         polygon->velocity_x = 1;
     }

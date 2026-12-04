@@ -214,9 +214,11 @@ TEST(black_tiles_take_the_last_word_a_tile_copy_read)
             const bool tile = x >= 64 && x < 80 && y >= 32 && y < 48;
             CHECK_EQ_INT(
                 g_Video->pages[0][y * 640 + x],
-                !tile        ? 5
-                    : x < 72 ? 2
-                             : 13);
+                !tile //
+                    ? 5
+                    : x < 72 //
+                        ? 2
+                        : 13);
         }
     }
     for (size_t plane = 0; plane < 4; plane++) {

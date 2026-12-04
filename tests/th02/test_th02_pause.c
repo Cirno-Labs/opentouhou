@@ -76,8 +76,9 @@ static M_OUTCOME M_Outcome(void)
         return M_OPEN;
     }
     CHECK_EQ_INT(Fake_CallCount("GameManager_Resume"), 1);
-    return Fake_GetReturn("GameManager_Resume.quit", 0) != 0 ? M_QUIT
-                                                             : M_RESUMED;
+    return Fake_GetReturn("GameManager_Resume.quit", 0) != 0 //
+        ? M_QUIT
+        : M_RESUMED;
 }
 
 // Opens the menu over the stage's keys; the first frame reads keys.

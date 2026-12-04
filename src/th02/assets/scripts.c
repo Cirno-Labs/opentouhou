@@ -78,9 +78,11 @@ static TEXT_STRING *M_Field(BONUS_ASSETS *const assets, const size_t index)
     if (index < ARRAY_SIZE(assets->labels)) {
         return &assets->labels[index];
     }
-    return index == 10 ? &assets->point
-        : index == 11  ? &assets->times
-                       : &assets->equals;
+    return index == 10 //
+        ? &assets->point
+        : index == 11 //
+            ? &assets->times
+            : &assets->equals;
 }
 
 static const char *const m_Labels[] = {
@@ -503,10 +505,13 @@ static const char m_MusicBlank[] = "                          ";
 static TEXT_STRING *M_TitleField(
     STAGE_TITLE_ASSETS *const assets, const size_t index)
 {
-    return index < 6  ? &assets->stages[index]
-        : index < 18  ? &assets->music[index - 6]
-        : index == 18 ? &assets->blank
-                      : &assets->music_blank;
+    return index < 6 //
+        ? &assets->stages[index]
+        : index < 18 //
+            ? &assets->music[index - 6]
+            : index == 18 //
+                ? &assets->blank
+                : &assets->music_blank;
 }
 
 // Returns the CP932 byte length of text, which sets the half-width count

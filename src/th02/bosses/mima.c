@@ -1286,8 +1286,9 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,
-            assets->mima.patterns[MIMA_BANK_FIRST].next != 0 ? &assets->mima
-                                                             : nullptr,
+            assets->mima.patterns[MIMA_BANK_FIRST].next != 0 //
+                ? &assets->mima
+                : nullptr,
             MIMA_BANK_FIRST);
         M_Place(boss);
     }
@@ -1363,8 +1364,9 @@ static MIMA_TRANSITION M_BeginTransition(
         Bullets_RemoveAll();
     }
     M_DrawBody(boss, patterns);
-    return m_Mima.phase == MIMA_FORM ? MIMA_TRANSITION_FORM
-                                     : MIMA_TRANSITION_POST;
+    return m_Mima.phase == MIMA_FORM //
+        ? MIMA_TRANSITION_FORM
+        : MIMA_TRANSITION_POST;
 }
 
 static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
@@ -1491,11 +1493,12 @@ static void M_BeginScript(
     const BOSS_ASSETS *const assets, const uint16_t continues,
     const MIMA_SCRIPT script)
 {
-    ASSERT(
-        talk->runtime.box
-        == (script == MIMA_SCRIPT_PRE               ? 0
-                : script == MIMA_SCRIPT_FORM_DEFEAT ? 44
-                                                    : 53));
+    const uint8_t box = script == MIMA_SCRIPT_PRE //
+        ? 0
+        : script == MIMA_SCRIPT_FORM_DEFEAT //
+            ? 44
+            : 53;
+    ASSERT(talk->runtime.box == box);
     m_MimaTalk.continues = continues;
     m_MimaTalk.faces[0] = 6;
     m_MimaTalk.faces[1] = 105;
@@ -1704,8 +1707,9 @@ static BOSS_RESULT M_Transition(
     if (transition != MIMA_TRANSITION_WAIT) {
         M_BeginScript(
             talk, patterns, assets, session->continues_used,
-            transition == MIMA_TRANSITION_FORM ? MIMA_SCRIPT_FORM_DEFEAT
-                                               : MIMA_SCRIPT_POST);
+            transition == MIMA_TRANSITION_FORM //
+                ? MIMA_SCRIPT_FORM_DEFEAT
+                : MIMA_SCRIPT_POST);
     }
     const bool ready = M_RunScript(talk, boss, patterns, assets, input);
     Stage_SetKeys(talk->runtime.keys);

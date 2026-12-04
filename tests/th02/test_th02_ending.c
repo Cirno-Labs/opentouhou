@@ -801,10 +801,13 @@ static void M_Bits(PI_BUILDER *const image, const char *const bits)
 
 static FILE_ENTRY M_Image(const size_t id, const bool wrong_size)
 {
-    const uint16_t width = wrong_size ? 2
-        : id == 10                    ? 288
-        : id == 11                    ? 320
-                                      : 640;
+    const uint16_t width = wrong_size //
+        ? 2
+        : id == 10 //
+            ? 288
+            : id == 11 //
+                ? 320
+                : 640;
     const uint16_t height = wrong_size ? 1 : id >= 10 ? 160 : 400;
     PI_BUILDER image = { .bytes = { 'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P', 'C',
                                     '9', '8', 0, 0 },

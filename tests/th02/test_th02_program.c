@@ -146,11 +146,11 @@ TEST(save_and_audio_failures_stop_future_ticks)
         Fake_Return(Audio_Failed, audio != 0);
         CHECK(!M_Tick(&input, trace));
         CHECK(Program_Failed());
-        CHECK_EQ_STR(
-            trace,
-            audio == 0 ? "Ending_Update Scores_BeginEntry Scores_UpdateEntry "
-                         "Title_Begin Saves_SaveScores"
-                       : "");
+        const char *const expected = audio == 0
+            ? "Ending_Update Scores_BeginEntry Scores_UpdateEntry "
+              "Title_Begin Saves_SaveScores"
+            : "";
+        CHECK_EQ_STR(trace, expected);
         CHECK(!M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "");
         g_GameDesc.shutdown();

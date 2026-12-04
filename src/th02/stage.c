@@ -60,9 +60,11 @@ void Stage_Begin(
     m_Stage.world.midboss_row = m_MidbossRows[stage];
     Background_SetScrollRate(
         stage == STAGE_4 ? 2 : 1,
-        stage == STAGE_4 || stage == STAGE_5 ? 1
-            : stage == STAGE_EXTRA           ? 2
-                                             : 4);
+        stage == STAGE_4 || stage == STAGE_5 //
+            ? 1
+            : stage == STAGE_EXTRA //
+                ? 2
+                : 4);
     m_Stage.index = stage;
     m_Stage.reduce_effects = reduce_effects;
     Pillars_BeginStage(stage);

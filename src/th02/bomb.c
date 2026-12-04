@@ -383,10 +383,13 @@ static bool M_TypeB(
             Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
         }
         const int16_t frame = m_Bomb.frame;
-        const int16_t ring = frame <= 140 ? frame - 132
-            : frame <= 148                ? frame - 140
-            : frame <= 156                ? frame - 148
-                                          : frame - 156;
+        const int16_t ring = frame <= 140 //
+            ? frame - 132
+            : frame <= 148 //
+                ? frame - 140
+                : frame <= 156 //
+                    ? frame - 148
+                    : frame - 156;
         Draw_ChargerSetColor(14);
         M_BombCircle(
             assets, g_PlayfieldPages->scroll, Math16_Wrap(ring * 32),

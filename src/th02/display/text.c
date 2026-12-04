@@ -40,9 +40,11 @@ static uint8_t M_Gaiji(const char character)
         return (uint8_t)(GAIJI_DIGIT_0 + (character - '0'));
     }
     ASSERT(character >= 'A' && character <= 'Z');
-    const char letter = character == 'M' ? 'N'
-        : character == 'N'               ? 'M'
-                                         : character;
+    const char letter = character == 'M' //
+        ? 'N'
+        : character == 'N' //
+            ? 'M'
+            : character;
     return (uint8_t)(GAIJI_LETTER_A + (letter - 'A'));
 }
 

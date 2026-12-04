@@ -48,9 +48,11 @@ TEST(stage_flow_selects_rules_and_does_not_start_a_boss_early)
             CHECK_EQ_INT(g_Background->page_scroll.speed, stage == 3 ? 2 : 1);
             CHECK_EQ_INT(
                 g_Background->page_scroll.interval,
-                stage == 3 || stage == 4 ? 1
-                    : stage == 5         ? 2
-                                         : 4);
+                stage == 3 || stage == 4 //
+                    ? 1
+                    : stage == 5 //
+                        ? 2
+                        : 4);
             CHECK_EQ_INT(g_Stage->world.frame, 159);
             CHECK_EQ_INT(g_Background->page_scroll.rows, 123);
             CHECK_EQ_INT(g_Background->page_scroll.cycle, 7);

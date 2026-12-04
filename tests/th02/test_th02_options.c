@@ -210,10 +210,13 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
             i / 640 >= 292 && i / 640 < 324 && i % 640 >= 392 && i % 640 < 424;
         CHECK_EQ_INT(
             g_Video->pages[0][i],
-            i == 292 * 640 + 396 || i == 308 * 640 + 396 ? 0
-                : restored                               ? 3
-                : i < VIDEO_VISIBLE_SIZE                 ? 6
-                                                         : 9);
+            i == 292 * 640 + 396 || i == 308 * 640 + 396 //
+                ? 0
+                : restored //
+                    ? 3
+                    : i < VIDEO_VISIBLE_SIZE //
+                        ? 6
+                        : 9);
         CHECK_EQ_INT(g_Video->pages[1][i], 3);
     }
     M_Free(&f);

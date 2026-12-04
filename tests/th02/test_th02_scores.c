@@ -223,9 +223,11 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
                 // The first frame's logos.
                 continue;
             }
-            const uint8_t expected = index >= VIDEO_VISIBLE_SIZE ? 7
-                : table                                          ? 10
-                                                                 : 0;
+            const uint8_t expected = index >= VIDEO_VISIBLE_SIZE //
+                ? 7
+                : table //
+                    ? 10
+                    : 0;
             CHECK_EQ_INT(g_Video->pages[page][index], expected);
         }
     }
