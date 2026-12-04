@@ -131,16 +131,51 @@ static void M_Die(void)
     }
 }
 
+// Moves a slide in one frame on, setting the options' offset.
+static void M_SlideIn(float *const side_x, float *const side_y)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    Timer_Tick(timer);
+    float t = (float)timer->current / (float)M_OPTION_SLIDE_FRAMES;
+    *side_y = (1.0f - t) * 32.0f + -32.0f;
+    t = t * t;
+    *side_x = -16.0f * t + 24.0f;
+    if (timer->current >= M_OPTION_SLIDE_FRAMES) {
+        g_Player.options.state = PLAYER_OPTIONS_IN;
+    }
+}
+
+// Moves a slide out one frame on, setting the options' offset.
+static void M_SlideOut(float *const side_x, float *const side_y)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    Timer_Tick(timer);
+    float t = (float)timer->current / (float)M_OPTION_SLIDE_FRAMES;
+    *side_y = 32.0f * t + -32.0f;
+    t = t * t;
+    t = 1.0f - t;
+    *side_x = -16.0f * t + 24.0f;
+    if (timer->current >= M_OPTION_SLIDE_FRAMES) {
+        g_Player.options.state = PLAYER_OPTIONS_OUT;
+    }
+}
+
+// Turns a slide back to state, from where the other one was.
+static void M_TurnSlide(const PLAYER_OPTIONS state)
+{
+    TIMER *const timer = &g_Player.options.timer;
+    g_Player.options.state = state;
+    Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
+}
+
 // Moves the options with the player, and slides them in while focused
-// and out otherwise. A slide that turns back starts from where the other
-// one was.
+// and out otherwise.
 static void M_MoveOptions(void)
 {
     TIMER *const timer = &g_Player.options.timer;
     const bool focused = g_Player.move.focused;
     float side_x = 0.0f;
     float side_y = 0.0f;
-    float t;
     g_Player.options.pos[0] = g_Player.pos;
     g_Player.options.pos[1] = g_Player.pos;
     if (g_GameManager.player.power < M_OPTIONS_MIN_POWER) {
@@ -161,19 +196,10 @@ static void M_MoveOptions(void)
         g_Player.options.state = PLAYER_OPTIONS_SLIDING_IN;
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_IN:
-    slide_in:
-        Timer_Tick(timer);
-        t = (float)timer->current / (float)M_OPTION_SLIDE_FRAMES;
-        side_y = (1.0f - t) * 32.0f + -32.0f;
-        t = t * t;
-        side_x = -16.0f * t + 24.0f;
-        if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-            g_Player.options.state = PLAYER_OPTIONS_IN;
-        }
+        M_SlideIn(&side_x, &side_y);
         if (!focused) {
-            g_Player.options.state = PLAYER_OPTIONS_SLIDING_OUT;
-            Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
-            goto slide_out;
+            M_TurnSlide(PLAYER_OPTIONS_SLIDING_OUT);
+            M_SlideOut(&side_x, &side_y);
         }
         break;
     case PLAYER_OPTIONS_IN:
@@ -186,20 +212,10 @@ static void M_MoveOptions(void)
         g_Player.options.state = PLAYER_OPTIONS_SLIDING_OUT;
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_OUT:
-    slide_out:
-        Timer_Tick(timer);
-        t = (float)timer->current / (float)M_OPTION_SLIDE_FRAMES;
-        side_y = 32.0f * t + -32.0f;
-        t = t * t;
-        t = 1.0f - t;
-        side_x = -16.0f * t + 24.0f;
-        if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-            g_Player.options.state = PLAYER_OPTIONS_OUT;
-        }
+        M_SlideOut(&side_x, &side_y);
         if (focused) {
-            g_Player.options.state = PLAYER_OPTIONS_SLIDING_IN;
-            Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
-            goto slide_in;
+            M_TurnSlide(PLAYER_OPTIONS_SLIDING_IN);
+            M_SlideIn(&side_x, &side_y);
         }
         break;
     }
