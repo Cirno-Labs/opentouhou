@@ -42,9 +42,6 @@ th07_play_fakes = [
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
 shell_fake = files('../shell_fake.c') + shell_null_files
-# Every test links the real play time, which lives outside th07_lib, unless
-# it links the fake.
-play_time = files('../../src/th07/play_time.c')
 th07_tests = {
     'th07/buttons': {'deps': [test_deps]},
     'th07/gui': {
@@ -319,7 +316,6 @@ foreach name, t : th07_tests
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
       t.get('sources', []),
-      'fakes/play_time.c' in t.get('sources', []) ? [] : play_time,
       shell_fake,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,

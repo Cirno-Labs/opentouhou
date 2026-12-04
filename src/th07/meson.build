@@ -21,6 +21,7 @@ th07_lib = static_library(
   'gui/msg.c',
   'gui/text_image.c',
   'item.c',
+  'play_time.c',
   'player/player.c',
   'player/shot_type.c',
   'player/shots.c',
@@ -72,7 +73,6 @@ th07_main_lib = static_library(
 # searched.
 th07_sources = [files(
   'entry.c',
-  'play_time.c',
 )]
 if host_machine.system() == 'windows'
   th07_sources += import('windows').compile_resources(
