@@ -1,4 +1,5 @@
 #include "core/image.h"
+#include "core/image/codec.h"
 
 #include <string.h>
 
@@ -171,17 +172,12 @@ void Image_Quantize(IMAGE *const image, const IMAGE_DEPTH depth)
 
 void Image_QuantizeDithered(IMAGE *const image, const IMAGE_DEPTH depth)
 {
-    static const uint8_t ranks[4][4] = {
-        { 0, 8, 2, 10 },
-        { 12, 4, 14, 6 },
-        { 3, 11, 1, 9 },
-        { 15, 7, 13, 5 },
-    };
     for (int32_t y = 0; y < image->height; y++) {
         for (int32_t x = 0; x < image->width; x++) {
             uint8_t *const pixel =
                 image->pixels + ((size_t)y * image->width + x) * 4;
-            const uint32_t bias = (31u - 2u * ranks[y % 4][x % 4]) * 255u;
+            const uint32_t bias =
+                (31u - 2u * g_ImageDitherRanks[y % 4][x % 4]) * 255u;
             for (int32_t channel = 0; channel < 4; channel++) {
                 int32_t bits = 8;
                 switch (depth) {

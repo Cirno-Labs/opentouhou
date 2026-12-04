@@ -294,12 +294,12 @@ static RESULT M_CopyBackBuffer(const int32_t slot, const GFX_RECT rectangle)
     IMAGE pixels;
     MUST(Gfx_ReadScreenRect(rectangle, &g_HeapAllocator, &pixels));
     if (width <= pixels.width && height <= pixels.height) {
-        Image_DownsampleTriangle(
-            &pixels, width, height, IMAGE_DEPTH_RGB8, IMAGE_DEPTH_RGB8);
+        Image_DownsampleTriangleDithered(
+            &pixels, width, height, IMAGE_DEPTH_RGB8, M_Depth(texture->format));
     } else {
         Image_Resize(&pixels, width, height);
+        Image_QuantizeDithered(&pixels, M_Depth(texture->format));
     }
-    Image_QuantizeDithered(&pixels, M_Depth(texture->format));
     const RESULT result =
         Anm_UpdateTexture(slot, (GFX_RECT) { 0, 0, width, height }, &pixels);
     Image_Free(&pixels);
