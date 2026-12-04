@@ -138,11 +138,13 @@ static void M_ScoreTracks(
     uint8_t song[443] = {};
     const uint16_t fm_offset = duplicate_fm ? 96 : 32;
     for (size_t i = 0; i < 11; i++) {
-        const uint16_t offset = i == 0                     ? 26
-            : i == score->fm_part && score->fm_size != 0   ? fm_offset
-            : i == score->ssg_part && score->ssg_size != 0 ? 192
-            : i == 10 && score->drums                      ? 320
-                                                           : 176;
+        const uint16_t offset = i == 0 //
+            ? 26
+            : i == score->fm_part && score->fm_size != 0 //
+                ? fm_offset
+                : i == score->ssg_part && score->ssg_size != 0 //
+                    ? 192
+                    : i == 10 && score->drums ? 320 : 176;
         M_Word(song + 1 + i * 2, offset);
     }
     song[27] = 0x80;

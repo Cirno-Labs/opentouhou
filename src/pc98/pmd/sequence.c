@@ -76,8 +76,9 @@ static void M_Tempo(
             ? 255
             : (uint8_t)(4396 / divisor + ((4396 % divisor) >= 128));
     } else {
-        int value = kind == 255 ? parameters[1]
-                                : sequence->tempo + (int8_t)parameters[1];
+        int value = kind == 255 //
+            ? parameters[1]
+            : sequence->tempo + (int8_t)parameters[1];
         value = CLAMP(value, 18, 255);
         sequence->tempo = (uint8_t)value;
         sequence->timer_b =
@@ -164,8 +165,9 @@ static void M_VoiceCommand(
         if (part->mask == 0 && (pmd->deferred_masks & (1u << index)) == 0) {
             const uint8_t id = parameters[0];
             if (opcode == 0xd3) {
-                result = id == 0 ? MusicClock_StopEffect(pmd)
-                                 : MusicClock_PlayEffect(pmd, id);
+                result = id == 0 //
+                    ? MusicClock_StopEffect(pmd)
+                    : MusicClock_PlayEffect(pmd, id);
             } else if (id == 0) {
                 MusicClock_StopSsgEffect(pmd);
             } else {

@@ -19,8 +19,9 @@ static uint16_t M_Normalize(uint16_t frequency, uint16_t block)
     while (true) {
         if ((frequency & 0x8000) != 0 || frequency < 0x26a) {
             if (block < 0x800) {
-                return (frequency & 0x8000) != 0 || frequency < 8 ? 8
-                                                                  : frequency;
+                return (frequency & 0x8000) != 0 || frequency < 8 //
+                    ? 8
+                    : frequency;
             }
             block -= 0x800;
             frequency = (uint16_t)(frequency + 0x26a);
