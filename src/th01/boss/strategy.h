@@ -2,13 +2,12 @@
 
 #include "th01/boss.h"
 #include "th01/input.h"
-#include "th01/route_select.h"
+#include "th01/ptn.h"
 
 // The world state a boss borrows for one call.
 typedef struct {
     const PTN *miko;
     const PTN *stage;
-    const ROUTE_SELECT_ASSETS *route;
     const INPUT_SAMPLE *raw;
     uint64_t host_tick;
 } BOSS_CONTEXT;

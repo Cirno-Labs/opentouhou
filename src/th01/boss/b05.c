@@ -1,8 +1,8 @@
 #include "th01/boss/private.h"
+#include "th01/game_manager.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
-#include "th01/route_select.h"
 #include "th01/session.h"
 #include "th01/sound.h"
 #include "th01/sprite.h"
@@ -350,9 +350,8 @@ static bool M_Entrance(void)
     }
 }
 
-static bool M_Death(
-    const PTN *const miko, const ROUTE_SELECT_ASSETS *const route,
-    const INPUT_SAMPLE *const raw)
+// Runs again with B05_ROUTE only after route selection popped.
+static bool M_Death(const PTN *const miko)
 {
     if (m_B05.pending == B05_DEFEAT) {
         if (!BossDefeat_Resume(
@@ -360,11 +359,9 @@ static bool M_Death(
             return false;
         }
         m_B05.pending = B05_ROUTE;
-        if (!RouteSelect_Begin(route, raw)) {
+        if (GameManager_PushRouteSelect()) {
             return false;
         }
-    } else if (!RouteSelect_Resume(route, raw)) {
-        return false;
     }
     m_B05.pending = B05_FINISHED;
     return true;
@@ -410,7 +407,6 @@ static RESULT M_LoadAssets(
 static void M_Init(void)
 {
     memset(&m_B05, 0, sizeof(m_B05));
-    RouteSelect_Init();
 }
 
 static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
@@ -442,8 +438,6 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const PTN *const miko = ctx->miko;
-    const ROUTE_SELECT_ASSETS *const route = ctx->route;
-    const INPUT_SAMPLE *const raw = ctx->raw;
     if (m_B05.pending == B05_FINISHED) {
         return true;
     }
@@ -451,7 +445,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         return M_Entrance();
     }
     if (m_B05.pending == B05_DEFEAT || m_B05.pending == B05_ROUTE) {
-        return M_Death(miko, route, raw);
+        return M_Death(miko);
     }
     if (m_B05.status.phase == B05_PHASE_START) {
         m_B05.sphere.left = 272;
@@ -537,7 +531,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         Pellets_EraseAndResetMoving();
         BossDefeat_Begin(&m_B05.defeat, BOSS_DEFEAT_SINGYOKU);
         m_B05.pending = B05_DEFEAT;
-        return M_Death(miko, route, raw);
+        return M_Death(miko);
     }
     return true;
 }

@@ -7,6 +7,7 @@
 #include "th01/scenes/logo.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/pause.h"
+#include "th01/scenes/route_select.h"
 #include "th01/scenes/scores.h"
 #include "th01/scenes/title.h"
 
@@ -22,6 +23,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
     [SCENE_ENDING] = &g_SceneEnding,
+    [SCENE_ROUTE_SELECT] = &g_SceneRouteSelect,
 };
 
 // Lists every switch and push th01 allows.
@@ -35,6 +37,7 @@ static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_SCORE_ENTRY, SCENE_TITLE, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_OPTIONS, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_PAUSE, SCENE_PUSH },
+    { SCENE_GAMEPLAY, SCENE_ROUTE_SELECT, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_BONUS, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_GAME_OVER, SCENE_PUSH },
     { SCENE_GAME_OVER, SCENE_SCORE_ENTRY, SCENE_PUSH },

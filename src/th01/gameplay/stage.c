@@ -49,9 +49,7 @@ static void M_BossSetup(const uint64_t host_tick)
         Boss_Deselect();
         return;
     }
-    ROUTE_SELECT_ASSETS route;
-    const BOSS_CONTEXT ctx =
-        GameManager_BossContext(&route, nullptr, host_tick);
+    const BOSS_CONTEXT ctx = GameManager_BossContext(nullptr, host_tick);
     boss->setup(GameManager_BossAssets(), &ctx);
     if (boss->resume_setup == nullptr) {
         M_HookBossHp();

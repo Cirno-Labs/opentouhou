@@ -4,7 +4,7 @@
 #include "th01/bonus.h"
 #include "th01/hud.h"
 #include "th01/items.h"
-#include "th01/route_select.h"
+#include "th01/scenes/route_select.c"
 #include "th01/text.h"
 
 #include "core/base/arena.h"
@@ -162,7 +162,16 @@ static void M_CheckInked(const GAME_TEXT_FONT *const font)
     }
 }
 
-static void M_Init(ARENA *const arena)
+static PROGRAM_ASSETS m_ProgramAssets;
+const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
+static PROGRAM_TICK m_Tick;
+const PROGRAM_TICK *const g_Tick = &m_Tick;
+
+void GameManager_EndRouteSelect(void)
+{
+}
+
+static void M_Setup(ARENA *const arena)
 {
     Arena_Init(arena, "text test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
@@ -285,7 +294,7 @@ TEST(invalid_bitmap_records_leave_no_caller_allocations)
 TEST(measurement_uses_source_cells_and_excludes_the_final_gap)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     for (int32_t spacing = 0; spacing <= 7; spacing++) {
         CHECK_EQ_INT(M_Measure(&font, "AあＡｱ　", spacing), 64 + 4 * spacing);
@@ -298,7 +307,7 @@ TEST(measurement_uses_source_cells_and_excludes_the_final_gap)
 TEST(controls_map_to_halfwidth_space_and_unknown_scalars_keep_their_cells)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const GAME_TEXT_STYLE style = {};
     CHECK_EQ_INT(
@@ -321,7 +330,7 @@ TEST(controls_map_to_halfwidth_space_and_unknown_scalars_keep_their_cells)
 TEST(weights_clip_left_overflow_and_preserve_source_holes)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const uint16_t masks[] = { 0x4500, 0xcf00, 0xcb00, 0xdf00 };
     const uint16_t second[] = { 0x8100, 0x8300, 0x8300, 0x8700 };
@@ -340,7 +349,7 @@ TEST(weights_clip_left_overflow_and_preserve_source_holes)
 TEST(reverse_follows_weight_and_uses_the_full_or_half_cell_mask)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_BOLD, .reverse = true };
     GameText_Draw(&font, "Aあ", 10, 10, 26, &style);
@@ -353,7 +362,7 @@ TEST(reverse_follows_weight_and_uses_the_full_or_half_cell_mask)
 TEST(fullwidth_and_halfwidth_glyphs_advance_with_spacing)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const GAME_TEXT_STYLE style = { .spacing = 3 };
     GameText_Draw(&font, "AあｱＡ", 10, 10, 5, &style);
@@ -370,7 +379,7 @@ TEST(fullwidth_and_halfwidth_glyphs_advance_with_spacing)
 TEST(background_and_underline_cover_the_measured_extent_only)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const GAME_TEXT_STYLE style = {
         .spacing = 2,
@@ -399,7 +408,7 @@ TEST(background_and_underline_cover_the_measured_extent_only)
 TEST(underline_without_background_keeps_the_gap_and_uncovered_pixels)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const GAME_TEXT_STYLE style = { .underline = true };
     GameText_Draw(&font, "A", 10, 10, 5, &style);
@@ -413,7 +422,7 @@ TEST(underline_without_background_keeps_the_gap_and_uncovered_pixels)
 TEST(edge_clipping_is_safe_and_right_edge_requires_a_complete_cell)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
     const GAME_TEXT_STYLE style = {};
     GameText_Draw(&font, "A", -7, -1, 10, &style);
@@ -438,7 +447,7 @@ TEST(edge_clipping_is_safe_and_right_edge_requires_a_complete_cell)
 TEST(drawing_preserves_other_page_selectors_palette_and_cache)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     Video_SelectDrawingPage(1);
     Video_SelectVisiblePage(0);
     Video_Clear(4);
@@ -463,7 +472,7 @@ TEST(drawing_preserves_other_page_selectors_palette_and_cache)
 TEST(empty_text_is_a_noop_with_every_background_effect)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_FONT font = {};
     const GAME_TEXT_STYLE style = {
         .weight = GAME_TEXT_BLACK,
@@ -483,7 +492,7 @@ TEST(rom_cache_is_unique_and_survives_the_rom)
 {
     FONT_ROM *const rom = M_TestRom();
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     GAME_TEXT_FONT font;
     CHECK(IS_OK(
         GameText_Load(rom, "AあＡｱ　 A\n", Arena_Allocator(&arena), &font)));
@@ -561,7 +570,7 @@ TEST(rom_load_validation_does_not_allocate_from_the_caller)
 TEST(utf8_scalars_include_two_and_four_byte_characters)
 {
     ARENA arena;
-    M_Init(&arena);
+    M_Setup(&arena);
     const GAME_TEXT_GLYPH glyphs[] = {
         { .codepoint = 0xa3, .width = 16, .rows = { 0x8001 } },
         { .codepoint = 0x1f600, .width = 16, .rows = { 0x4002 } },
