@@ -551,6 +551,10 @@ static RESULT M_Boss(void)
     }
     m_Gameplay.palette_changed |= update.palette_changed;
     MUST(result);
+    if (update.start_title) {
+        m_Gameplay.background = GAMEPLAY_BG_BOSS;
+        Transition_StartBossTitle(update.bgm_title);
+    }
     const TRANSITION_STEP step = update.departure;
     if (step.set_tone) {
         Palette_SetToneQuiet(step.tone);
