@@ -78,7 +78,7 @@ static void M_Weaken(PLAYER_BULLET *const bullet)
 static M_FIRE M_FireShot(
     PLAYER_BULLET *const bullet, const int32_t index, const int32_t frame)
 {
-    const SHOT_TABLE *const levels = Player_GetShotType()->tables;
+    const SHOT_TABLE *const levels = g_Player.shot_type->tables;
     int32_t level = 0;
     while (level < SHOT_TABLE_COUNT - 1
            && g_Session->player.power >= levels[level].max_power) {

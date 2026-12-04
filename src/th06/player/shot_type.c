@@ -352,15 +352,9 @@ static const SHOT_TABLE m_ShotTables[][SHOT_TABLE_COUNT] = {
     },
 };
 
-static const SHOT_TYPE m_ShotTypes[] = {
+const SHOT_TYPE g_ShotTypes[CHARACTER_COUNT * SHOT_TYPE_COUNT] = {
     { 4.0f, 2.0f, m_ShotTables[0] },
     { 4.0f, 2.0f, m_ShotTables[1] },
     { 5.0f, 2.5f, m_ShotTables[2] },
     { 5.0f, 2.5f, m_ShotTables[3] },
 };
-
-const SHOT_TYPE *Player_GetShotType(void)
-{
-    return &m_ShotTypes
-        [g_Session->run.character * 2 + g_Session->run.shot_type];
-}
