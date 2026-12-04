@@ -40,6 +40,19 @@ void FakeGameplay_Request(const GAMEPLAY_EVENT event)
     m_Event = event;
 }
 
+void FakeGameplay_PrepareEnding(const END_SEQUENCE sequence, const int32_t rank)
+{
+    CHECK(m_Active);
+    m_Session->options.rank = rank;
+    if (sequence == END_SEQUENCE_EXTRA) {
+        m_Session->stage = m_Session->resource_stage = STAGE_EXTRA;
+        Session_PrepareExtra(m_Session);
+    } else {
+        Session_PrepareEnding(m_Session, sequence);
+    }
+    m_Event = GAMEPLAY_ENDING;
+}
+
 void FakeGameplay_FailLoad(const bool fail)
 {
     m_FailLoad = fail;
@@ -135,10 +148,16 @@ void Gameplay_ResumeDialogue(void)
     CHECK(m_Active && !m_Pausing);
     CHECK(
         m_Event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
-        || m_Event == GAMEPLAY_DIALOGUE_AFTER_BOSS);
+        || m_Event == GAMEPLAY_DIALOGUE_AFTER_BOSS
+        || m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING);
     m_DialogueResumes++;
     m_DialogueInput = *m_Input;
-    m_Event = GAMEPLAY_RUNNING;
+    if (m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
+        Session_PrepareEnding(m_Session, END_SEQUENCE_BAD);
+        m_Event = GAMEPLAY_ENDING;
+    } else {
+        m_Event = GAMEPLAY_RUNNING;
+    }
 }
 
 unsigned FakeGameplay_GetGameOverResumes(void)
