@@ -13,6 +13,7 @@ typedef enum {
     BOSS_BACKGROUND_KURUMI,
     BOSS_BACKGROUND_ELLY,
     BOSS_BACKGROUND_OPPONENT,
+    BOSS_BACKGROUND_YUUKA5,
 } BOSS_BACKGROUND;
 
 typedef enum {
@@ -22,6 +23,7 @@ typedef enum {
     BOSS_PATTERN_ROLL,
     BOSS_PATTERN_WHITE_ROLL,
     BOSS_PATTERN_TRAIL,
+    BOSS_PATTERN_ZOOM,
 } BOSS_PATTERN;
 
 typedef enum {
@@ -134,6 +136,14 @@ typedef struct {
 } BOSS_ELLY;
 
 typedef struct {
+    int16_t sweep_x;
+    uint8_t cloud_step;
+    uint8_t cloud_accumulator;
+    uint8_t palette_tone;
+    uint8_t move_state;
+} BOSS_YUUKA5;
+
+typedef struct {
     BOSS_STATE state;
     uint8_t extra[16];
     MATH16_VECTOR hit_radius;
@@ -148,6 +158,7 @@ typedef struct {
     uint8_t kurumi_unknown;
     BOSS_REIMU reimu;
     BOSS_MARISA marisa;
+    BOSS_YUUKA5 yuuka5;
 } BOSS_FIGHT;
 
 typedef struct {
@@ -180,6 +191,7 @@ typedef struct {
     RESULT (*update)(
         BOSS_FIGHT *fight, const BOSS_INPUT *input, MATH16_VECTOR *homing,
         bool *player_hit, uint8_t *slowdown, BOSS_UPDATE *out);
+    // Yuuka 5 uses the owner's backdrop renderer and leaves this null.
     RESULT (*draw_background)(BOSS_FIGHT *fight, BOSS_TILES *tiles);
     RESULT (*draw_foreground)(
         BOSS_FIGHT *fight, const PATTERN_IMAGE patterns[256], uint16_t frame,
@@ -192,10 +204,12 @@ extern const BOSS_STRATEGY g_BossKurumi;
 extern const BOSS_STRATEGY g_BossElly;
 extern const BOSS_STRATEGY g_BossReimu;
 extern const BOSS_STRATEGY g_BossMarisa;
+extern const BOSS_STRATEGY g_BossYuuka5;
 extern const BOSS *const g_Boss;
 
-// Loads the complete Stage 1..4 intro bank, colors-only backdrop and
-// first 2048 mask bytes. Stage 4 owns both opponent backdrops.
+// Loads the Stage 1..5 colors-only backdrop and
+// first 2048 mask bytes. Stages 1..4 also load an intro bank.
+// Stage 4 owns both opponent backdrops.
 // Allows trailing mask bytes. Retains the intro
 // palette without importing it. Game imports it at the original setup
 // load point, before StartStage's Stage 1 overrides. Leaves out empty on
@@ -226,6 +240,9 @@ void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank, CHARACTER player);
 // Enables update/foreground dispatch after pre-boss dialogue. Returns the
 // normal background identity without changing the desired bomb background.
 BOSS_BACKGROUND Boss_Activate(void);
+
+// Returns the retained phase throughout Begin..End, including pre-boss frames.
+uint8_t Boss_GetPhase(void);
 
 // Runs one update or finishes the suspended departure continuation without
 // rerunning the case prefix. Preserves incoming homing/hit/slowdown except

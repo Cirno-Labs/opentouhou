@@ -1,5 +1,6 @@
 #include "th04/background.h"
 
+#include "th04/display/draw.h"
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
@@ -19,6 +20,11 @@ static struct {
     uint8_t level;
     bool active;
 } m_Carpet;
+
+static struct {
+    const SPRITE_BANK *bank;
+    int16_t centers[3];
+} m_Stars;
 
 static const uint8_t m_CarpetImages[3][24] = {
     {
@@ -98,7 +104,8 @@ static bool M_Mask(
 
 RESULT Background_Begin(
     const STAGE stage, const STAGE_SCRIPT *const script,
-    const STAGE_MAP *const map, const TILE_IMAGES *const tiles)
+    const STAGE_MAP *const map, const TILE_IMAGES *const tiles,
+    const SPRITE_BANK *const stage_sprites)
 {
     Background_End();
     ASSERT(stage >= STAGE_ONE && stage <= STAGE_EXTRA);
@@ -120,6 +127,18 @@ RESULT Background_Begin(
                     "MAP references missing background tile");
             }
         }
+    }
+    if (stage == STAGE_FIVE) {
+        FAIL_IF(
+            stage_sprites == nullptr || stage_sprites->pixels == nullptr
+                || stage_sprites->width != 96 || stage_sprites->height != 80
+                || stage_sprites->count != 1
+                || stage_sprites->layout != CDG_COLORS,
+            "Invalid Stage 5 star bank");
+        m_Stars.bank = stage_sprites;
+        m_Stars.centers[0] = 5120;
+        m_Stars.centers[1] = 640;
+        m_Stars.centers[2] = 3040;
     }
     m_Stage = script;
     m_Map = map;
@@ -163,16 +182,44 @@ void Background_End(void)
     m_Map = nullptr;
     m_TileCount = 0;
     m_Carpet.active = false;
+    m_Stars.bank = nullptr;
 }
 
 void Background_ResetStageEffects(void)
 {
     ASSERT(m_Stage == nullptr);
     memset(&m_Carpet, 0, sizeof(m_Carpet));
+    memset(&m_Stars, 0, sizeof(m_Stars));
 }
 
-RESULT Background_DrawStage(const uint16_t frame)
+RESULT Background_DrawStage(
+    const uint16_t frame, const uint8_t boss_phase, const bool scroll_active)
 {
+    if (m_Stars.bank != nullptr) {
+        if (boss_phase >= 1 && boss_phase < 254) {
+            return OK;
+        }
+        for (size_t i = 0; i < 3; i++) {
+            m_Stars.centers[i] = Math16_Wrap(m_Stars.centers[i] + 64);
+            if (m_Stars.centers[i] >= 6400) {
+                m_Stars.centers[i] = Math16_Wrap(m_Stars.centers[i] - 6400);
+            }
+            int16_t top = Math16_ToPixel(Math16_Wrap(m_Stars.centers[i] - 384));
+            if (scroll_active) {
+                top = Math16_Wrap(top + m_Background.scroll_line);
+            }
+            if (top < 0) {
+                top = Math16_Wrap(top + 400);
+            } else if (top >= 400) {
+                top = Math16_Wrap(top - 400);
+            }
+            FAIL_IF(
+                top < 0 || top >= 400,
+                "Star destination outside physical page");
+            Draw_RollSpritePlane(m_Stars.bank, 0, 0, 3, 48 + i * 128, top);
+        }
+        return OK;
+    }
     if (!m_Carpet.active) {
         return OK;
     }
@@ -228,6 +275,21 @@ RESULT Background_DrawStage(const uint16_t frame)
         }
     }
     return OK;
+}
+
+void Background_InvalidateStage(void)
+{
+    if (m_Stars.bank == nullptr) {
+        return;
+    }
+    for (size_t i = 0; i < 3; i++) {
+        Background_Invalidate(
+            (MATH16_VECTOR) {
+                1024 + i * 2048,
+                Math16_Wrap(m_Stars.centers[i] - 64),
+            },
+            96, 80);
+    }
 }
 
 void Background_ReleaseStreams(void)

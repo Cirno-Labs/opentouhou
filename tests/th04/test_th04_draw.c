@@ -9,6 +9,8 @@ static const uint8_t m_LargeExpected[2][8] = {
     { 8, 8, 8, 8, 8, 2, 8, 9 },
 };
 
+static const uint8_t m_ZoomColors[5] = { 0, 0x80, 0x40, 0x20, 0 };
+
 static const MATH16_VECTOR m_Polygon[] = {
     { 10, 10 }, { 20, 10 }, { 20, 20 }, { 10, 20 }, { 10, 10 },
 };
@@ -733,6 +735,91 @@ TEST(packed_large_wraps_its_continuous_source_cursor_across_planes)
     CHECK_EQ_INT(M_Pixel(17, 99), 8);
     CHECK_EQ_INT(M_Pixel(15, 98), 0);
     CHECK_EQ_INT(M_Pixel(18, 99), 0);
+    Mem_Free(bytes);
+    Video_Shutdown();
+}
+
+TEST(stage_rectangles_and_vertical_lines_keep_word_clip_arithmetic)
+{
+    Video_Init(&g_HeapAllocator);
+    Draw_StageBoxFill(INT16_MIN, 16, 40, 18, 3);
+    CHECK_EQ_INT(M_Pixel(32, 16), 0);
+    Draw_StageVerticalLine(32, INT16_MIN, 32, 5);
+    CHECK_EQ_INT(M_Pixel(32, 16), 0);
+    Draw_StageBoxFill(40, 18, 32, 16, 3);
+    CHECK_EQ_INT(M_Pixel(32, 16), 3);
+    CHECK_EQ_INT(M_Pixel(40, 18), 3);
+    CHECK_EQ_INT(M_Pixel(31, 16), 0);
+    CHECK_EQ_INT(M_Pixel(41, 18), 0);
+    CHECK_EQ_INT(M_Pixel(32, 19), 0);
+    Draw_StageVerticalLine(415, 383, 380, 5);
+    CHECK_EQ_INT(M_Pixel(415, 380), 5);
+    CHECK_EQ_INT(M_Pixel(415, 383), 5);
+    CHECK_EQ_INT(M_Pixel(415, 384), 0);
+    CHECK_EQ_INT(M_Pixel(414, 380), 0);
+    Video_Shutdown();
+}
+
+TEST(packed_zoom_ignores_alpha_and_keeps_reversed_zero_zoom_stamps)
+{
+    const PATTERN_BANK bank = {
+        .width = 8,
+        .height = 1,
+        .count = 1,
+        .bytes = m_ZoomColors,
+    };
+    const CLIP screen = { 0, 0, 639, 399 };
+    Video_Init(&g_HeapAllocator);
+    Draw_BoxFill(&screen, 0, 0, 639, 399, 9);
+    Video_WritePixel(VIDEO_VISIBLE_SIZE + 5, 0, 9);
+    Video_AccessPage(1);
+    Video_WritePixel(16 * 640 + 32, 0, 7);
+    Video_AccessPage(0);
+    Draw_PackedZoomPattern(&bank, 0, 32, 16, 3);
+    CHECK_EQ_INT(M_Pixel(32, 16), 1);
+    CHECK_EQ_INT(M_Pixel(34, 18), 1);
+    CHECK_EQ_INT(M_Pixel(35, 16), 2);
+    CHECK_EQ_INT(M_Pixel(37, 18), 2);
+    CHECK_EQ_INT(M_Pixel(38, 16), 4);
+    CHECK_EQ_INT(M_Pixel(40, 18), 4);
+    CHECK_EQ_INT(M_Pixel(41, 16), 9);
+    CHECK_EQ_INT(M_Pixel(31, 16), 9);
+    CHECK_EQ_INT(M_Pixel(32, 19), 9);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 5], 9);
+    CHECK_EQ_INT(g_Video->pages[1][16 * 640 + 32], 7);
+    Video_Clear();
+    Draw_PackedZoomPattern(&bank, 0, 32, 16, 0);
+    CHECK_EQ_INT(M_Pixel(32, 16), 4);
+    CHECK_EQ_INT(M_Pixel(31, 16), 0);
+    CHECK_EQ_INT(M_Pixel(32, 15), 0);
+    CHECK_EQ_INT(M_Pixel(33, 16), 0);
+    CHECK_EQ_INT(M_Pixel(32, 17), 0);
+    Video_Clear();
+    Draw_PackedZoomPattern(&bank, 0, 32, 16, UINT16_MAX);
+    CHECK_EQ_INT(M_Pixel(32, 16), 1);
+    CHECK_EQ_INT(M_Pixel(31, 16), 0);
+    CHECK_EQ_INT(M_Pixel(32, 17), 0);
+    Video_Shutdown();
+}
+
+TEST(packed_zoom_wraps_raw_color_reads_into_the_owned_alpha_plane)
+{
+    Video_Init(&g_HeapAllocator);
+    const size_t stride = 255 * 52;
+    uint8_t *const bytes = Mem_AllocZ(stride * 5);
+    bytes[3] = 0x80;
+    const PATTERN_BANK bank = {
+        .width = 2040,
+        .height = 52,
+        .count = 1,
+        .bytes = bytes,
+    };
+    Draw_PackedZoomPattern(&bank, 0, 0, 16, 1);
+    CHECK_EQ_INT(M_Pixel(32, 65), 8);
+    CHECK_EQ_INT(M_Pixel(31, 65), 0);
+    CHECK_EQ_INT(M_Pixel(33, 65), 0);
+    CHECK_EQ_INT(M_Pixel(32, 64), 0);
+    CHECK_EQ_INT(M_Pixel(32, 66), 0);
     Mem_Free(bytes);
     Video_Shutdown();
 }

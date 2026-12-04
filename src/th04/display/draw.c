@@ -28,6 +28,7 @@ typedef struct {
 } POLYGON_EDGE;
 
 static const uint32_t m_PlaneBases[4] = { 0xa8000, 0xb0000, 0xb8000, 0xe0000 };
+static const CLIP m_StageClip = { 32, 16, 415, 383 };
 
 static const uint8_t m_LargeNibbles[16] = {
     0x00, 0x03, 0x0c, 0x0f, 0x30, 0x33, 0x3c, 0x3f,
@@ -63,6 +64,30 @@ static const uint16_t m_WaveEdges[16] = {
     0,      0x0080, 0x00c0, 0x00e0, 0x00f0, 0x00f8, 0x00fc, 0x00fe,
     0x00ff, 0x80ff, 0xc0ff, 0xe0ff, 0xf0ff, 0xf8ff, 0xfcff, 0xfeff,
 };
+
+static bool M_StageRange(
+    int16_t *const first, int16_t *const last, const int16_t origin,
+    const int16_t extent)
+{
+    if (*first > *last) {
+        const int16_t saved = *first;
+        *first = *last;
+        *last = saved;
+    }
+    int16_t lower = Math16_Wrap(*first - origin);
+    int16_t upper = Math16_Wrap(*last - origin);
+    if (upper < 0) {
+        return false;
+    }
+    lower = MAX(lower, 0);
+    upper = MIN(upper, extent);
+    if (Math16_Wrap(upper - lower) < 0) {
+        return false;
+    }
+    *first = Math16_Wrap(lower + origin);
+    *last = Math16_Wrap(upper + origin);
+    return true;
+}
 
 static uint8_t M_PolygonNext(
     const uint8_t start, const int8_t direction, const uint8_t count)
@@ -638,6 +663,24 @@ void Draw_BoxFill(
     }
 }
 
+void Draw_StageBoxFill(
+    int16_t left, int16_t top, int16_t right, int16_t bottom,
+    const uint8_t color)
+{
+    if (M_StageRange(&left, &right, 32, 383)
+        && M_StageRange(&top, &bottom, 16, 367)) {
+        Draw_BoxFill(&m_StageClip, left, top, right, bottom, color);
+    }
+}
+
+void Draw_StageVerticalLine(
+    const int16_t x, int16_t top, int16_t bottom, const uint8_t color)
+{
+    if (x >= 32 && x <= 415 && M_StageRange(&top, &bottom, 16, 367)) {
+        Draw_BoxFill(&m_StageClip, x, top, x, bottom, color);
+    }
+}
+
 void Draw_RoundBoxFill(
     const CLIP *const clip, int16_t left, int16_t top, int16_t right,
     int16_t bottom, uint16_t radius, const uint8_t color)
@@ -1123,6 +1166,49 @@ void Draw_PackedLargePattern(
         }
         state.enabled = (uint8_t)(1u << plane);
         state.color = state.enabled;
+    }
+}
+
+void Draw_PackedZoomPattern(
+    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint16_t zoom)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(bank->width >= 8 && bank->width <= 2040 && bank->width % 8 == 0);
+    ASSERT(bank->height > 0 && bank->height <= 255);
+    const size_t plane_size = (size_t)bank->width * bank->height / 8;
+    const SUPER state = {
+        .bytes = bank->bytes + image * plane_size * 5,
+        .size = plane_size * 5,
+    };
+    const uint16_t extent = (uint16_t)(zoom - 1);
+    uint16_t source = (uint16_t)plane_size;
+    int16_t y = top;
+    for (uint16_t row = 0; row < bank->height; row++) {
+        int16_t x = left;
+        for (uint16_t byte = 0; byte < bank->width / 8; byte++) {
+            uint8_t planes[4];
+            for (size_t plane = 0; plane < 4; plane++) {
+                planes[plane] = M_SourceByte(
+                    &state, (uint16_t)(source + plane * plane_size));
+            }
+            source++;
+            for (uint8_t bit = 0; bit < 8; bit++) {
+                uint8_t color = 0;
+                for (uint8_t plane = 0; plane < 4; plane++) {
+                    if ((planes[plane] & (0x80u >> bit)) != 0) {
+                        color |= (uint8_t)(1u << plane);
+                    }
+                }
+                if (color != 0) {
+                    Draw_StageBoxFill(
+                        x, y, Math16_Wrap(x + extent), Math16_Wrap(y + extent),
+                        color);
+                }
+                x = Math16_Wrap(x + zoom);
+            }
+        }
+        y = Math16_Wrap(y + zoom);
     }
 }
 
