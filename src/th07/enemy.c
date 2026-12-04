@@ -154,20 +154,6 @@ static void M_StartDeathSub(ENEMY *const enemy)
     enemy->script.death_sub = -1;
 }
 
-static void M_KillAll(void)
-{
-    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        ENEMY *const enemy = &m_Enemies.enemies[i];
-        if (!enemy->flags.active || enemy->flags.boss) {
-            continue;
-        }
-        enemy->life = 0;
-        if (!enemy->flags.shootable && enemy->script.death_sub >= 0) {
-            M_StartDeathSub(enemy);
-        }
-    }
-}
-
 static VEC3 M_RandomPos(VEC3 pos)
 {
     if (pos.x <= M_RANDOM_POS) {
@@ -322,7 +308,7 @@ static bool M_CheckLifeCallback(ENEMY *const enemy)
         enemy->callbacks.life[i] = -1;
         enemy->callbacks.time = -1;
         M_ResetScript(enemy);
-        M_KillAll();
+        Enemy_KillAll();
         return true;
     }
     return false;
@@ -372,7 +358,7 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
         lost -= lost % 10;
         Session_LoseCherry(lost);
     }
-    M_KillAll();
+    Enemy_KillAll();
     M_ResetScript(enemy);
     return true;
 }
@@ -1289,6 +1275,20 @@ static int32_t M_PopBonus(
         *bonus = max_bonus;
     }
     return popped;
+}
+
+void Enemy_KillAll(void)
+{
+    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
+        ENEMY *const enemy = &m_Enemies.enemies[i];
+        if (!enemy->flags.active || enemy->flags.boss) {
+            continue;
+        }
+        enemy->life = 0;
+        if (!enemy->flags.shootable && enemy->script.death_sub >= 0) {
+            M_StartDeathSub(enemy);
+        }
+    }
 }
 
 int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
