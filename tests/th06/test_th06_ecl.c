@@ -397,6 +397,21 @@ TEST(loading_fails_on_an_instruction_past_the_end)
     M_End();
 }
 
+TEST(loading_fails_on_an_opcode_the_game_does_not_have)
+{
+    static const int16_t opcodes[] = { -2, 136, 200 };
+    M_Begin("bad_opcode");
+    uint8_t bytes[ECL_BUILDER_MAX_SIZE];
+    for (size_t i = 0; i < ARRAY_SIZE(opcodes); i++) {
+        EclBuilder_Init(&m_Builder);
+        m_Sub = EclBuilder_BeginSub(&m_Builder);
+        M_INSTR(0, opcodes[i], 0);
+        const size_t size = EclBuilder_Build(&m_Builder, bytes, nullptr);
+        CHECK(M_LoadFails(bytes, size));
+    }
+    M_End();
+}
+
 TEST(loading_fails_on_a_jump_into_an_instruction)
 {
     M_Begin("bad_jump");
@@ -526,6 +541,19 @@ TEST(an_instruction_runs_on_its_frame)
     M_Frame();
     CHECK_EQ_INT(M_State()->int_vars[1], 7);
     CHECK_EQ_INT(M_State()->pc, 2);
+    M_End();
+}
+
+TEST(opcodes_0_and_127_do_nothing)
+{
+    M_Begin("nop");
+    M_INSTR(0, 0, 0);
+    M_INSTR(0, 127, 0);
+    M_INSTR(0, 4, M_IntVar(0), 7);
+    M_Load();
+    CHECK_EQ_INT(M_Frame(), ECL_RUN_CONTINUE);
+    CHECK_EQ_INT(M_State()->int_vars[0], 7);
+    CHECK_EQ_INT(M_State()->pc, 3);
     M_End();
 }
 

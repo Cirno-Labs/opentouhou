@@ -63,6 +63,18 @@ static RESULT M_ReadText(
     return result;
 }
 
+static bool M_IsOpcode(const int16_t opcode)
+{
+    switch (opcode) {
+#define M_CASE(name, value, handler) case ECL_OP_##name:
+        ECL_OPS(M_CASE)
+#undef M_CASE
+        return true;
+    default:
+        return false;
+    }
+}
+
 // Reads the instruction at the position into instr, and moves to the
 // next one.
 static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
@@ -82,6 +94,10 @@ static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
         Reader_Failed(reader) || size < M_INSTR_HEADER_SIZE
             || (size_t)size > Reader_Size(reader) - start,
         "the instruction at 0x%zx runs past the file", start);
+    FAIL_IF(
+        !M_IsOpcode(instr->opcode),
+        "the instruction at 0x%zx has opcode %d, which the game does not have",
+        start, instr->opcode);
     const int32_t words =
         MIN((size - M_INSTR_HEADER_SIZE) / 4, (int32_t)ECL_ARG_COUNT);
     for (int32_t i = 0; i < words; i++) {

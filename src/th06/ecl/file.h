@@ -39,136 +39,165 @@ typedef enum {
     ECL_FUNC_COUNT = 17,
 } ECL_FUNC;
 
+// Lists the opcodes: the name, the number and the handler of each,
+// which ecl/handlers.h declares as Ecl_<handler>. Opcodes 0 and 127 do
+// nothing. A file with an opcode that is not in this list fails the
+// load. LOOP decrements a counter and jumps while it is above 0. 67 to
+// 75 fire with each BULLET_AIM in order.
+// clang-format off
+#define ECL_OPS(X)                                               \
+    X(NOP,                         0,    Nop)                    \
+    X(DELETE,                      1,    Delete)                 \
+    X(JUMP,                        2,    Jump)                   \
+    X(LOOP,                        3,    Loop)                   \
+    X(SET_INT,                     4,    SetVar)                 \
+    X(SET_FLOAT,                   5,    SetVar)                 \
+    X(RANDOM_INT,                  6,    RandomInt)              \
+    X(RANDOM_INT_FROM,             7,    RandomIntFrom)          \
+    X(RANDOM_FLOAT,                8,    RandomFloat)            \
+    X(RANDOM_FLOAT_FROM,           9,    RandomFloatFrom)        \
+    X(GET_X,                       10,   GetX)                   \
+    X(GET_Y,                       11,   GetY)                   \
+    X(GET_Z,                       12,   GetZ)                   \
+    X(ADD_INT,                     13,   Arith)                  \
+    X(SUB_INT,                     14,   Arith)                  \
+    X(MUL_INT,                     15,   Arith)                  \
+    X(DIV_INT,                     16,   Arith)                  \
+    X(MOD_INT,                     17,   Arith)                  \
+    X(INCREMENT,                   18,   Increment)              \
+    X(DECREMENT,                   19,   Increment)              \
+    X(ADD_FLOAT,                   20,   Arith)                  \
+    X(SUB_FLOAT,                   21,   Arith)                  \
+    X(MUL_FLOAT,                   22,   Arith)                  \
+    X(DIV_FLOAT,                   23,   Arith)                  \
+    X(MOD_FLOAT,                   24,   Arith)                  \
+    X(ANGLE,                       25,   Angle)                  \
+    X(NORMALIZE_ANGLE,             26,   NormalizeAngle)         \
+    X(COMPARE_INT,                 27,   CompareInt)             \
+    X(COMPARE_FLOAT,               28,   CompareFloat)           \
+    X(JUMP_LESS,                   29,   JumpIf)                 \
+    X(JUMP_LESS_EQUAL,             30,   JumpIf)                 \
+    X(JUMP_EQUAL,                  31,   JumpIf)                 \
+    X(JUMP_GREATER,                32,   JumpIf)                 \
+    X(JUMP_GREATER_EQUAL,          33,   JumpIf)                 \
+    X(JUMP_NOT_EQUAL,              34,   JumpIf)                 \
+    X(CALL,                        35,   CallSub)                \
+    X(RETURN,                      36,   Return)                 \
+    X(CALL_LESS,                   37,   CallIf)                 \
+    X(CALL_LESS_EQUAL,             38,   CallIf)                 \
+    X(CALL_EQUAL,                  39,   CallIf)                 \
+    X(CALL_GREATER,                40,   CallIf)                 \
+    X(CALL_GREATER_EQUAL,          41,   CallIf)                 \
+    X(CALL_NOT_EQUAL,              42,   CallIf)                 \
+    X(SET_POS,                     43,   SetPos)                 \
+    X(SET_VELOCITY,                44,   SetVelocity)            \
+    X(SET_ANGLE_SPEED,             45,   SetAngleSpeed)          \
+    X(SET_ANGULAR_VELOCITY,        46,   SetAngularVelocity)     \
+    X(SET_SPEED,                   47,   SetSpeed)               \
+    X(SET_ACCELERATION,            48,   SetAcceleration)        \
+    X(RANDOM_ANGLE,                49,   RandomAngle)            \
+    X(RANDOM_ANGLE_IN_BOUNDS,      50,   RandomAngleInBounds)    \
+    X(AIM_AT_PLAYER,               51,   AimAtPlayer)            \
+    X(MOVE_ANGLE_OUT,              52,   MoveAngle)              \
+    X(MOVE_ANGLE_OUT4,             53,   MoveAngle)              \
+    X(MOVE_ANGLE_IN,               54,   MoveAngle)              \
+    X(MOVE_ANGLE_IN4,              55,   MoveAngle)              \
+    X(MOVE_TO_LINEAR,              56,   MoveTo)                 \
+    X(MOVE_TO_OUT,                 57,   MoveTo)                 \
+    X(MOVE_TO_OUT4,                58,   MoveTo)                 \
+    X(MOVE_TO_IN,                  59,   MoveTo)                 \
+    X(MOVE_TO_IN4,                 60,   MoveTo)                 \
+    X(MOVE_TIME_OUT,               61,   MoveTime)               \
+    X(MOVE_TIME_OUT4,              62,   MoveTime)               \
+    X(MOVE_TIME_IN,                63,   MoveTime)               \
+    X(MOVE_TIME_IN4,               64,   MoveTime)               \
+    X(SET_BOUNDS,                  65,   SetBounds)              \
+    X(CLEAR_BOUNDS,                66,   ClearBounds)            \
+    X(FIRE_FAN_AT_PLAYER,          67,   Fire)                   \
+    X(FIRE_FAN,                    68,   Fire)                   \
+    X(FIRE_RING_AT_PLAYER,         69,   Fire)                   \
+    X(FIRE_RING,                   70,   Fire)                   \
+    X(FIRE_RING_OFFSET_AT_PLAYER,  71,   Fire)                   \
+    X(FIRE_RING_OFFSET,            72,   Fire)                   \
+    X(FIRE_RANDOM_ANGLE,           73,   Fire)                   \
+    X(FIRE_RING_RANDOM_SPEED,      74,   Fire)                   \
+    X(FIRE_RANDOM,                 75,   Fire)                   \
+    X(SET_INTERVAL,                76,   SetInterval)            \
+    X(SET_INTERVAL_RANDOM,         77,   SetIntervalRandom)      \
+    X(HOLD_FIRE,                   78,   HoldFire)               \
+    X(RELEASE_FIRE,                79,   ReleaseFire)            \
+    X(FIRE_AGAIN,                  80,   FireAgain)              \
+    X(SET_SHOT_OFFSET,             81,   SetShotOffset)          \
+    X(SET_SHOT_EXTRAS,             82,   SetShotExtras)          \
+    X(CLEAR_BULLETS,               83,   ClearBullets)           \
+    X(SET_SHOT_SOUND,              84,   SetShotSound)           \
+    X(LASER,                       85,   SpawnLaser)             \
+    X(LASER_AT_PLAYER,             86,   SpawnLaser)             \
+    X(SET_LASER_INDEX,             87,   SetLaserIndex)          \
+    X(TURN_LASER,                  88,   TurnLaser)              \
+    X(AIM_LASER,                   89,   AimLaser)               \
+    X(MOVE_LASER,                  90,   MoveLaser)              \
+    X(TEST_LASER,                  91,   TestLaser)              \
+    X(END_LASER,                   92,   EndLaser)               \
+    X(START_SPELL_CARD,            93,   StartSpellCard)         \
+    X(END_SPELL_CARD,              94,   EndSpellCard)           \
+    X(SPAWN,                       95,   Spawn)                  \
+    X(KILL_ALL,                    96,   KillAll)                \
+    X(START_SCRIPT,                97,   StartScript)            \
+    X(SET_TURNS,                   98,   SetTurns)               \
+    X(START_SPRITE_SCRIPT,         99,   StartSpriteScript)      \
+    X(SET_DEATH_EFFECTS,           100,  SetDeathEffects)        \
+    X(SET_BOSS,                    101,  SetBoss)                \
+    X(ADD_ORBIT,                   102,  AddOrbit)               \
+    X(SET_HITBOX,                  103,  SetHitbox)              \
+    X(SET_CONTACT_DAMAGE,          104,  SetContactDamage)       \
+    X(SET_TAKES_DAMAGE,            105,  SetTakesDamage)         \
+    X(PLAY_SOUND,                  106,  PlaySound)              \
+    X(SET_DEATH,                   107,  SetDeath)               \
+    X(SET_DEATH_SUB,               108,  SetDeathSub)            \
+    X(SET_INTERRUPT,               109,  SetInterrupt)           \
+    X(INTERRUPT,                   110,  InterruptSub)           \
+    X(SET_LIFE,                    111,  SetLife)                \
+    X(SET_CALLBACK_TIMER,          112,  SetCallbackTimer)       \
+    X(SET_LIFE_CALLBACK,           113,  SetLifeCallback)        \
+    X(SET_LIFE_CALLBACK_SUB,       114,  SetLifeCallbackSub)     \
+    X(SET_TIME_CALLBACK,           115,  SetTimeCallback)        \
+    X(SET_TIME_CALLBACK_SUB,       116,  SetTimeCallbackSub)     \
+    X(SET_SHOOTABLE,               117,  SetShootable)           \
+    X(SPAWN_EFFECT,                118,  SpawnEffect)            \
+    X(DROP_ITEMS,                  119,  DropItems)              \
+    X(SET_ROTATE_SPRITE,           120,  SetRotateSprite)        \
+    X(CALL_FUNC,                   121,  CallFunc)               \
+    X(SET_FRAME_FUNC,              122,  SetFrameFunc)           \
+    X(ADD_TIME,                    123,  AddTime)                \
+    X(DROP_ITEM,                   124,  DropItem)               \
+    X(RESUME_STAGE,                125,  ResumeStage)            \
+    X(SET_BOSS_LIVES,              126,  SetBossLives)           \
+    X(NOP_127,                     127,  Nop)                    \
+    X(INTERRUPT_SCRIPT,            128,  InterruptScript)        \
+    X(INTERRUPT_SPRITE_SCRIPT,     129,  InterruptSpriteScript)  \
+    X(SET_NO_CALL_STACK,           130,  SetNoCallStack)         \
+    X(SET_RANK_GROWTH,             131,  SetRankGrowth)          \
+    X(SET_HIDDEN,                  132,  SetHidden)              \
+    X(DEATH_SUB_ON_TIMER,          133,  DeathSubOnTimer)        \
+    X(FORGET_LASERS,               134,  ForgetLasers)           \
+    X(SET_KEEP_SPELL_CARD,         135,  SetKeepSpellCard)
+// clang-format on
+
 // Selects what an instruction does.
-typedef enum {
-    ECL_OP_DELETE = 1,
-    ECL_OP_JUMP = 2,
-    ECL_OP_LOOP = 3, // decrements a counter and jumps while it is above 0
-    ECL_OP_SET_INT = 4,
-    ECL_OP_SET_FLOAT = 5,
-    ECL_OP_RANDOM_INT = 6,
-    ECL_OP_RANDOM_INT_FROM = 7,
-    ECL_OP_RANDOM_FLOAT = 8,
-    ECL_OP_RANDOM_FLOAT_FROM = 9,
-    ECL_OP_GET_X = 10,
-    ECL_OP_GET_Y = 11,
-    ECL_OP_GET_Z = 12,
-    ECL_OP_ADD_INT = 13,
-    ECL_OP_SUB_INT = 14,
-    ECL_OP_MUL_INT = 15,
-    ECL_OP_DIV_INT = 16,
-    ECL_OP_MOD_INT = 17,
-    ECL_OP_INCREMENT = 18,
-    ECL_OP_DECREMENT = 19,
-    ECL_OP_ADD_FLOAT = 20,
-    ECL_OP_SUB_FLOAT = 21,
-    ECL_OP_MUL_FLOAT = 22,
-    ECL_OP_DIV_FLOAT = 23,
-    ECL_OP_MOD_FLOAT = 24,
-    ECL_OP_ANGLE = 25,
-    ECL_OP_NORMALIZE_ANGLE = 26,
-    ECL_OP_COMPARE_INT = 27,
-    ECL_OP_COMPARE_FLOAT = 28,
-    ECL_OP_JUMP_LESS = 29,
-    ECL_OP_JUMP_LESS_EQUAL = 30,
-    ECL_OP_JUMP_EQUAL = 31,
-    ECL_OP_JUMP_GREATER = 32,
-    ECL_OP_JUMP_GREATER_EQUAL = 33,
-    ECL_OP_JUMP_NOT_EQUAL = 34,
-    ECL_OP_CALL = 35,
-    ECL_OP_RETURN = 36,
-    ECL_OP_CALL_LESS = 37,
-    ECL_OP_CALL_LESS_EQUAL = 38,
-    ECL_OP_CALL_EQUAL = 39,
-    ECL_OP_CALL_GREATER = 40,
-    ECL_OP_CALL_GREATER_EQUAL = 41,
-    ECL_OP_CALL_NOT_EQUAL = 42,
-    ECL_OP_SET_POS = 43,
-    ECL_OP_SET_VELOCITY = 44,
-    ECL_OP_SET_ANGLE_SPEED = 45,
-    ECL_OP_SET_ANGULAR_VELOCITY = 46,
-    ECL_OP_SET_SPEED = 47,
-    ECL_OP_SET_ACCELERATION = 48,
-    ECL_OP_RANDOM_ANGLE = 49,
-    ECL_OP_RANDOM_ANGLE_IN_BOUNDS = 50,
-    ECL_OP_AIM_AT_PLAYER = 51,
-    ECL_OP_MOVE_ANGLE_OUT = 52,
-    ECL_OP_MOVE_ANGLE_OUT4 = 53,
-    ECL_OP_MOVE_ANGLE_IN = 54,
-    ECL_OP_MOVE_ANGLE_IN4 = 55,
-    ECL_OP_MOVE_TO_LINEAR = 56,
-    ECL_OP_MOVE_TO_OUT = 57,
-    ECL_OP_MOVE_TO_OUT4 = 58,
-    ECL_OP_MOVE_TO_IN = 59,
-    ECL_OP_MOVE_TO_IN4 = 60,
-    ECL_OP_MOVE_TIME_OUT = 61,
-    ECL_OP_MOVE_TIME_OUT4 = 62,
-    ECL_OP_MOVE_TIME_IN = 63,
-    ECL_OP_MOVE_TIME_IN4 = 64,
-    ECL_OP_SET_BOUNDS = 65,
-    ECL_OP_CLEAR_BOUNDS = 66,
-    ECL_OP_FIRE_FIRST = 67, // to 75, one for each BULLET_AIM
-    ECL_OP_FIRE_LAST = 75,
-    ECL_OP_SET_INTERVAL = 76,
-    ECL_OP_SET_INTERVAL_RANDOM = 77,
-    ECL_OP_HOLD_FIRE = 78,
-    ECL_OP_RELEASE_FIRE = 79,
-    ECL_OP_FIRE_AGAIN = 80,
-    ECL_OP_SET_SHOT_OFFSET = 81,
-    ECL_OP_SET_SHOT_EXTRAS = 82,
-    ECL_OP_CLEAR_BULLETS = 83,
-    ECL_OP_SET_SHOT_SOUND = 84,
-    ECL_OP_LASER = 85,
-    ECL_OP_LASER_AT_PLAYER = 86,
-    ECL_OP_SET_LASER_INDEX = 87,
-    ECL_OP_TURN_LASER = 88,
-    ECL_OP_AIM_LASER = 89,
-    ECL_OP_MOVE_LASER = 90,
-    ECL_OP_TEST_LASER = 91,
-    ECL_OP_END_LASER = 92,
-    ECL_OP_START_SPELL_CARD = 93,
-    ECL_OP_END_SPELL_CARD = 94,
-    ECL_OP_SPAWN = 95,
-    ECL_OP_KILL_ALL = 96,
-    ECL_OP_START_SCRIPT = 97,
-    ECL_OP_SET_TURNS = 98,
-    ECL_OP_START_SPRITE_SCRIPT = 99,
-    ECL_OP_SET_DEATH_EFFECTS = 100,
-    ECL_OP_SET_BOSS = 101,
-    ECL_OP_ADD_ORBIT = 102,
-    ECL_OP_SET_HITBOX = 103,
-    ECL_OP_SET_CONTACT_DAMAGE = 104,
-    ECL_OP_SET_TAKES_DAMAGE = 105,
-    ECL_OP_PLAY_SOUND = 106,
-    ECL_OP_SET_DEATH = 107,
-    ECL_OP_SET_DEATH_SUB = 108,
-    ECL_OP_SET_INTERRUPT = 109,
-    ECL_OP_INTERRUPT = 110,
-    ECL_OP_SET_LIFE = 111,
-    ECL_OP_SET_CALLBACK_TIMER = 112,
-    ECL_OP_SET_LIFE_CALLBACK = 113,
-    ECL_OP_SET_LIFE_CALLBACK_SUB = 114,
-    ECL_OP_SET_TIME_CALLBACK = 115,
-    ECL_OP_SET_TIME_CALLBACK_SUB = 116,
-    ECL_OP_SET_SHOOTABLE = 117,
-    ECL_OP_SPAWN_EFFECT = 118,
-    ECL_OP_DROP_ITEMS = 119,
-    ECL_OP_SET_ROTATE_SPRITE = 120,
-    ECL_OP_CALL_FUNC = 121,
-    ECL_OP_SET_FRAME_FUNC = 122,
-    ECL_OP_ADD_TIME = 123,
-    ECL_OP_DROP_ITEM = 124,
-    ECL_OP_RESUME_STAGE = 125,
-    ECL_OP_SET_BOSS_LIVES = 126,
-    ECL_OP_INTERRUPT_SCRIPT = 128,
-    ECL_OP_INTERRUPT_SPRITE_SCRIPT = 129,
-    ECL_OP_SET_NO_CALL_STACK = 130,
-    ECL_OP_SET_RANK_GROWTH = 131,
-    ECL_OP_SET_HIDDEN = 132,
-    ECL_OP_DEATH_SUB_ON_TIMER = 133,
-    ECL_OP_FORGET_LASERS = 134,
-    ECL_OP_SET_KEEP_SPELL_CARD = 135,
-} ECL_OP;
+#define ECL_OP_ENUM(name, value, handler) ECL_OP_##name = value,
+typedef enum { ECL_OPS(ECL_OP_ENUM) } ECL_OP;
+#undef ECL_OP_ENUM
+
+// Holds one member per opcode, sized one past its number, so that the
+// size of the union is one past the highest opcode.
+#define ECL_OP_SIZE(name, value, handler) char name[value + 1];
+typedef union {
+    ECL_OPS(ECL_OP_SIZE)
+} ECL_OP_SIZES;
+#undef ECL_OP_SIZE
+
+enum { ECL_OP_COUNT = sizeof(ECL_OP_SIZES) };
 
 // Holds one parsed instruction. args holds the argument words as the file
 // stores them. Operands are resolved from them, and opcodes 18 and 19
@@ -237,10 +266,10 @@ typedef struct {
 } ECL_TIMELINE_ENTRY;
 
 // Loads the enemy script file of g_Session->run.stage. A file whose
-// subroutine table, timeline or instructions run past its end, that names
-// a subroutine it does not have, that jumps to a position that is not an
-// instruction, or whose spell card names are not CP932 text, fails the
-// load.
+// subroutine table, timeline or instructions run past its end, that has an
+// opcode that is not an ECL_OP, that names a subroutine it does not have,
+// that jumps to a position that is not an instruction, or whose spell card
+// names are not CP932 text, fails the load.
 RESULT Ecl_Load(void);
 
 // Frees the file loaded by Ecl_Load.
