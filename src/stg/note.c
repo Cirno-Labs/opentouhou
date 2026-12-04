@@ -517,7 +517,7 @@ void Note_Init(const PATCH_STACK *const patches)
         LOG_WARNING("tlnotes: font must be a font rule");
     }
     if (m_Settings.width > 0.0f && m_Settings.reference_width > 0.0f) {
-        // Anm_InitText has warned of a missing font.
+        // Opening the text font has warned of a missing font.
         m_Enabled = Result_Log(
             M_LoadFont(Json_GetString(font, nullptr)), LOG_LEVEL_INFO);
     }
