@@ -181,7 +181,8 @@ TEST(timeout_zeroes_award_before_modifiers_but_keeps_clear_side_effects)
 TEST(extra_all_clear_disables_extends_and_keeps_word_life_underflow)
 {
     M_Begin();
-    m_Session.options.rank = 4;
+    m_Session.stage = STAGE_EXTRA;
+    m_Session.options.rank = 1;
     m_Session.credit_lives = 3;
     m_Session.lives = 0;
     m_Score.digits[0] = 0;
@@ -195,6 +196,24 @@ TEST(extra_all_clear_disables_extends_and_keeps_word_life_underflow)
     M_CheckGaiji(14, 38, 0xa6, TEXT_WHITE);
     M_CheckGaiji(14, 46, 0xa6, TEXT_WHITE);
     M_End();
+}
+
+TEST(extra_all_clear_ignores_configured_difficulty)
+{
+    for (int8_t rank = 0; rank < 4; rank++) {
+        M_Begin();
+        m_Session.stage = STAGE_EXTRA;
+        m_Session.options.rank = rank;
+        m_Session.credit_lives = 3;
+        m_Session.lives = 2;
+        m_Score.digits[0] = 0;
+        Text_Clear(TEXT_BLUE);
+        StageBonus_AwardAllClear(&m_Assets, &m_Session, true);
+        CHECK_EQ_INT(m_Award, 50000);
+        CHECK_EQ_INT(g_Text->attributes[20][6], TEXT_BLUE);
+        CHECK_EQ_STR(m_Events, "PDS");
+        M_End();
+    }
 }
 
 TEST(invalid_font_leaves_all_bonus_assets_empty_and_freeable)
