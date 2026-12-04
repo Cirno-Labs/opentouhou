@@ -131,6 +131,9 @@ void Draw_PackedZoomPattern(
 // Paints one packed source plane in a color through the super kernel.
 // Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
 // requiring top -255..399 without normalizing negative rows.
+// Nonrolling draws retain unsigned WORD X/8, WORD row addresses and
+// physical plane aliases, including hidden page tails. Plane zero paints
+// raw alpha without reading color planes.
 // Uses the low four color bits.
 void Draw_PackedPatternMask(
     const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,

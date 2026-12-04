@@ -823,3 +823,70 @@ TEST(packed_zoom_wraps_raw_color_reads_into_the_owned_alpha_plane)
     Mem_Free(bytes);
     Video_Shutdown();
 }
+
+TEST(packed_mono_keeps_physical_aliases_and_ignores_color_planes)
+{
+    uint8_t bytes[320] = {};
+    memset(bytes + 32, 255, 128);
+    for (size_t y = 0; y < 16; y++) {
+        bytes[160 + y * 2] = 0x80;
+        bytes[161 + y * 2] = 0x01;
+    }
+    const PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 2,
+        .bytes = bytes,
+    };
+    Video_Init(&g_HeapAllocator);
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+        Video_WritePixel(i, 0, 4);
+    }
+    Video_WritePixel(VIDEO_VISIBLE_SIZE + 5, 0, 7);
+    Video_AccessPage(1);
+    Video_WritePixel(398 * 640 + 7, 0, 3);
+    Video_AccessPage(0);
+    Draw_PackedPatternMask(&bank, 0, 7, 398, 0, 15, false);
+    CHECK_EQ_INT(M_Pixel(7, 398), 4);
+    Draw_PackedPatternMask(&bank, 1, 7, 398, 0, 9, false);
+    CHECK_EQ_INT(M_Pixel(7, 398), 9);
+    CHECK_EQ_INT(M_Pixel(22, 399), 9);
+    CHECK_EQ_INT(M_Pixel(6, 398), 4);
+    CHECK_EQ_INT(M_Pixel(23, 399), 4);
+    CHECK_EQ_INT(M_Pixel(7, 0), 4);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 5], 7);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 7], 9);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 22], 9);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_PAGE_SIZE - 1], 4);
+    CHECK_EQ_INT(M_Pixel(263, 0), 9);
+    CHECK_EQ_INT(M_Pixel(278, 3), 9);
+    CHECK_EQ_INT(g_Video->pages[1][398 * 640 + 7], 3);
+    Video_Shutdown();
+}
+
+TEST(packed_mono_keeps_unsigned_x_and_wrapped_word_rows)
+{
+    uint8_t bytes[160] = {};
+    bytes[0] = 0x80;
+    bytes[1] = 0x01;
+    const PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 1,
+        .bytes = bytes,
+    };
+    Video_Init(&g_HeapAllocator);
+    Draw_PackedPatternMask(&bank, 0, -1, -100, 0, 2, false);
+    CHECK_EQ_INT(M_Pixel(255, 2), 2);
+    CHECK_EQ_INT(M_Pixel(270, 2), 2);
+    CHECK_EQ_INT(M_Pixel(254, 2), 0);
+    CHECK_EQ_INT(M_Pixel(271, 2), 0);
+    Draw_PackedPatternMask(&bank, 0, INT16_MIN, 0, 0, 5, false);
+    CHECK_EQ_INT(M_Pixel(128, 51), 5);
+    Draw_PackedPatternMask(&bank, 0, 0, -819, 0, 6, false);
+    CHECK_EQ_INT(M_Pixel(128, 0), 6);
+    Draw_PackedPatternMask(&bank, 0, -1, -100, 0, 0, false);
+    CHECK_EQ_INT(M_Pixel(255, 2), 0);
+    CHECK_EQ_INT(M_Pixel(270, 2), 0);
+    Video_Shutdown();
+}
