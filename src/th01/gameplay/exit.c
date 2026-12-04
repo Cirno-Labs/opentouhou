@@ -19,7 +19,7 @@ static GAMEPLAY_EXIT_PHASE m_ExitPhase;
 void GameplayExit_Begin(void)
 {
     VSyncIrq_BeginWait(&g_GameManager.wait);
-    g_GameManager.step = GameplayExit_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_EXIT;
     m_ExitPhase = GP_EXIT_WAIT;
 }
 
@@ -42,16 +42,18 @@ bool GameplayExit_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
                 g_Stage.first_stage = true;
             }
             g_Session.stage_id++;
-            GameManager_Push(SCENE_BONUS);
-        } else if (g_Session.lives <= 0) {
-            GameManager_Push(SCENE_GAME_OVER);
-        } else {
-            Sound_Effect(SOUND_EFFECT_MISS);
-            g_Session.lives--;
-            Extend_SyncResidentLives(g_Session.lives);
-            Miss_Begin(&g_GameplayAssets->miko, GameManager_StageSprites());
-            m_ExitPhase = GP_EXIT_MISS;
+            Scene_Push(SCENE_BONUS);
+            return false;
         }
+        if (g_Session.lives <= 0) {
+            Scene_Push(SCENE_GAME_OVER);
+            return false;
+        }
+        Sound_Effect(SOUND_EFFECT_MISS);
+        g_Session.lives--;
+        Extend_SyncResidentLives(g_Session.lives);
+        Miss_Begin(&g_GameplayAssets->miko, GameManager_StageSprites());
+        m_ExitPhase = GP_EXIT_MISS;
         return true;
     case GP_EXIT_MISS:
         if (!Miss_Resume(

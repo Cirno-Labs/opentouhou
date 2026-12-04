@@ -1,8 +1,8 @@
 #include "th01/boss/private.h"
-#include "th01/game_manager.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
+#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/sound.h"
 #include "th01/sprite.h"
@@ -359,9 +359,8 @@ static bool M_Death(const PTN *const miko)
             return false;
         }
         m_B05.pending = B05_ROUTE;
-        if (GameManager_PushRouteSelect()) {
-            return false;
-        }
+        Scene_Push(SCENE_ROUTE_SELECT);
+        return false;
     }
     m_B05.pending = B05_FINISHED;
     return true;

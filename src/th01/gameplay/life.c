@@ -119,13 +119,13 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 
 void GameplayLife_Begin(void)
 {
-    g_GameManager.step = GameplayLife_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = GP_LIFE_BEGIN;
 }
 
 void GameManager_Resume(void)
 {
-    g_GameManager.step = GameplayLife_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = GP_LIFE_AFTER_ORB;
 }
 
@@ -224,10 +224,10 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             return false;
         }
         if (g_GameInput->paused) {
-            GameManager_Push(SCENE_PAUSE);
-        } else {
-            m_LifePhase = GP_LIFE_AFTER_ORB;
+            Scene_Push(SCENE_PAUSE);
+            return false;
         }
+        m_LifePhase = GP_LIFE_AFTER_ORB;
         return true;
     case GP_LIFE_AFTER_ORB:
         Extend_UpdateAndRender();

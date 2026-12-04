@@ -167,10 +167,6 @@ const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
 static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 
-void GameManager_EndRouteSelect(void)
-{
-}
-
 static void M_Setup(ARENA *const arena)
 {
     Arena_Init(arena, "text test", 1024 * 1024);

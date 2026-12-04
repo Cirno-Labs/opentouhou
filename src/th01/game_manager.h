@@ -34,10 +34,6 @@ void GameManager_SyncSession(void);
 // Senses the game input and sets the player hit on the quit key.
 void GameManager_Sense(const INPUT_SAMPLE *raw);
 
-// Holds the boss defeat under route selection, pushed at once. Returns false
-// when the selection closed as it began.
-bool GameManager_PushRouteSelect(void);
-
 // Draws text in the menu font at left and top.
 void GameManager_Draw(
     const char *text, int32_t left, int32_t top, uint8_t color,
@@ -47,9 +43,6 @@ void GameManager_Draw(
 
 // Goes on with the life after the orb, as the pause menu closes.
 void GameManager_Resume(void);
-
-// Goes on with the boss defeat, as route selection closes.
-void GameManager_EndRouteSelect(void);
 
 // Goes on to the next stage, or re-executes for a boss stage.
 void GameManager_EndBonus(void);

@@ -31,11 +31,49 @@ static void M_BossSetup(const B05_ASSETS *const assets)
 
 static int32_t m_RoutePushes;
 
-bool GameManager_PushRouteSelect(void)
+static RESULT M_BeginNothing(const SCENE from)
+{
+    return OK;
+}
+
+// Counts route selection, which stays on top until the test pops it.
+static RESULT M_BeginRouteSelect(const SCENE from)
 {
     m_RoutePushes++;
-    return true;
+    return OK;
 }
+
+static void M_UpdateNothing(void)
+{
+}
+
+static const SCENE_STRATEGY m_Gameplay = {
+    .begin = M_BeginNothing,
+    .update = M_UpdateNothing,
+};
+
+static const SCENE_STRATEGY m_RouteSelect = {
+    .begin = M_BeginRouteSelect,
+    .update = M_UpdateNothing,
+};
+
+static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_GAMEPLAY] = &m_Gameplay,
+    [SCENE_ROUTE_SELECT] = &m_RouteSelect,
+};
+
+static const SCENE_TRANSITION m_Transitions[] = {
+    { SCENE_GAMEPLAY, SCENE_ROUTE_SELECT, SCENE_PUSH },
+};
+
+static const SCENE_FLOW m_Flow = {
+    .scenes = m_Scenes,
+    .scene_count = SCENE_COUNT,
+    .transitions = m_Transitions,
+    .transition_count = ARRAY_SIZE(m_Transitions),
+    .first = SCENE_GAMEPLAY,
+    .top_only = true,
+};
 
 static bool M_BossUpdate(const PTN *const miko, const INPUT_SAMPLE *const raw)
 {
@@ -312,6 +350,7 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);
         const uint32_t rng = g_Rng;
         const uint32_t frame_rand = g_Session.frame_rand;
+        CHECK(IS_OK(Scene_Init(&m_Flow)));
         m_RoutePushes = 0;
         for (int32_t edge = 0; edge < 1000 && m_RoutePushes == 0; edge++) {
             VSyncIrq_Edge();
@@ -319,6 +358,8 @@ TEST(real_hit_controller_pushes_route_selection)
         }
         CHECK_EQ_INT(m_RoutePushes, 1);
         CHECK_EQ_INT(m_B05.pending, B05_ROUTE);
+        CHECK_EQ_INT(Scene_GetTop(), SCENE_ROUTE_SELECT);
+        Scene_Pop();
         CHECK(M_BossUpdate(&f.miko, &raw));
         CHECK_EQ_INT(m_B05.pending, B05_FINISHED);
         CHECK_EQ_INT(m_RoutePushes, 1);

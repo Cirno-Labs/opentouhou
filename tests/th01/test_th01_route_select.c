@@ -27,10 +27,6 @@ const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
 static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 
-void GameManager_EndRouteSelect(void)
-{
-}
-
 static void M_Setup(FIXTURE *const f, ARENA *const arena)
 {
     *f = (FIXTURE) {};

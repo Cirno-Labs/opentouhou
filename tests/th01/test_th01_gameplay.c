@@ -116,33 +116,37 @@ static bool M_InGameOver(const M_PHASE phase)
 
 static bool M_InStage(const GAMEPLAY_STAGE_PHASE phase)
 {
-    return g_GameManager.step == GameplayStage_Step && m_StagePhase == phase;
+    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_STAGE
+        && m_StagePhase == phase;
 }
 
 static bool M_InLife(const GAMEPLAY_LIFE_PHASE phase)
 {
-    return g_GameManager.step == GameplayLife_Step && m_LifePhase == phase;
+    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_LIFE
+        && m_LifePhase == phase;
 }
 
 static bool M_InExit(const GAMEPLAY_EXIT_PHASE phase)
 {
-    return g_GameManager.step == GameplayExit_Step && m_ExitPhase == phase;
+    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_EXIT
+        && m_ExitPhase == phase;
 }
 
 static bool M_InEnd(const GAMEPLAY_END_PHASE phase)
 {
-    return g_GameManager.step == GameplayEnd_Step && m_EndPhase == phase;
+    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_END
+        && m_EndPhase == phase;
 }
 
 static void M_EnterLife(const GAMEPLAY_LIFE_PHASE phase)
 {
-    g_GameManager.step = GameplayLife_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_LIFE;
     m_LifePhase = phase;
 }
 
 static void M_EnterExit(const GAMEPLAY_EXIT_PHASE phase)
 {
-    g_GameManager.step = GameplayExit_Step;
+    g_GameManager.sequence = GAMEPLAY_SEQUENCE_EXIT;
     m_ExitPhase = phase;
 }
 
@@ -332,7 +336,6 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
     CHECK_EQ_INT(g_VSync->count1, count1);
     CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 1);
     M_Tick(&raw, true, 137);
-    CHECK(g_GameManager.step == nullptr);
     CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 0);
     CHECK_EQ_INT(m_Pellets.destroy_score_delta, 70);
     CHECK_EQ_INT(g_Stage.score, 1000);
@@ -441,7 +444,6 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
         }
     }
     CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
-    CHECK(g_GameManager.step == nullptr);
     M_Tick(&raw, false, tick);
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     CHECK_EQ_INT(g_Session.continues_total, 1);
@@ -470,7 +472,7 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     M_Init(&f);
 
     g_Session.settings.fix_debouncing = fix;
-    GameManager_Push(SCENE_GAME_OVER);
+    Scene_Push(SCENE_GAME_OVER);
     m_GameOver.phase = M_SCORING;
     Scene_Push(SCENE_SCORE_ENTRY);
     uint64_t tick = 0;
@@ -503,7 +505,7 @@ TEST(gameover_restores_defined_adjacent_array_values)
         M_Init(&f);
 
         f.arena.capacity = f.arena.used;
-        GameManager_Push(SCENE_GAME_OVER);
+        Scene_Push(SCENE_GAME_OVER);
         memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
         memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
         const int16_t frame = frames[test];
@@ -590,7 +592,6 @@ TEST(real_gameover_score_registration_precedes_continue)
         }
         CHECK_EQ_INT(g_VSync->edge, edge + 16);
         CHECK_EQ_INT(g_VSync->count1, count + 16);
-        CHECK(g_GameManager.step == nullptr);
         CHECK_EQ_INT(g_Session.continues_total, 0);
         tick++;
         VSyncIrq_Edge();
