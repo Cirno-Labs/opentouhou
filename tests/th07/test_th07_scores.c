@@ -86,7 +86,7 @@ static void M_ClearPads(void)
 static void M_RegisterScenes(void)
 {
     CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
-    Scene_Request(SCENE_BOOT);
+    Scene_Request(SCENE_NONE);
 }
 
 static void M_Setup(const char *const case_name)

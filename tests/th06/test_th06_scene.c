@@ -193,6 +193,28 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
     M_Teardown();
 }
 
+static RESULT M_RequestTitle(void)
+{
+    Scene_Request(SCENE_TITLE);
+    return OK;
+}
+
+TEST(a_next_stage_that_requests_the_title_reaches_it_in_one_calc)
+{
+    M_Setup("next_stage_title");
+    M_Tick(&m_NoInput);
+    Scene_Request(SCENE_GAMEPLAY);
+    M_Tick(&m_NoInput);
+    fake_GameManager.on_register = M_RequestTitle;
+    Scene_Request(SCENE_NEXT_STAGE);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK(M_TitleRuns());
+    CHECK_EQ_INT(fake_GameManager.register_count, 2);
+    CHECK_EQ_INT(fake_GameManager.remove_count, 2);
+    M_Teardown();
+}
+
 TEST(quit_ends_the_tick_with_false)
 {
     M_Setup("quit");
@@ -208,7 +230,7 @@ TEST(reset_starts_again_from_boot)
     M_Tick(&m_NoInput);
     Scene_Request(SCENE_RESET);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_BOOT);
+    CHECK_EQ_INT(Scene_Get(), SCENE_NONE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
     CHECK(M_TitleRuns());

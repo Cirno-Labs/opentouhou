@@ -5,13 +5,12 @@
 
 #include <stdint.h>
 
-// Names a scene, or a request that enters one. SCENE_NEXT_STAGE begins
-// gameplay again with the next stage, SCENE_RETRY begins it again from
-// stage 1, or from the stage being played in a practice and in Extra and
-// Phantasm, and SCENE_TITLE_REPLAYS begins the title after a replay.
+// Names a scene. SCENE_NEXT_STAGE, SCENE_RETRY and SCENE_TITLE_REPLAYS are
+// one-shot scenes that begin gameplay again as the next stage or as a
+// retry, and the title after a replay.
 typedef enum {
+    // Names the program before its first scene.
     SCENE_NONE = -1,
-    SCENE_BOOT = 0,
     SCENE_TITLE = 1,
     SCENE_GAMEPLAY,
     SCENE_NEXT_STAGE,
@@ -26,8 +25,8 @@ typedef enum {
     SCENE_COUNT,
 } SCENE;
 
-// Runs one scene: begin as it starts, update and draw at the two
-// priorities when it has them, and end with the scene requested next.
+// Runs one scene: begin from the scene before it, update and draw at the
+// two priorities and end with the scene requested next, when it has them.
 // update returns CHAIN_REMOVE to end the scene. child is the scene that
 // Scene_OpenChild opens over it.
 typedef struct SCENE_STRATEGY {
@@ -45,7 +44,8 @@ typedef struct SCENE_STRATEGY {
 // with the title.
 RESULT Scene_Register(void);
 
-// Requests a scene, which the next calc switches to.
+// Requests a scene, which the next calc switches to, or the same calc when
+// a scene requests it as it begins.
 void Scene_Request(SCENE scene);
 
 // Opens the child of the running scene at once, unless it is open.

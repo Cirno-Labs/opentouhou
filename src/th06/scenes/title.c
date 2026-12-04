@@ -138,6 +138,9 @@ static M_MENU m_Menu;
 // Remembers that the first title played its music. The original plays it
 // on the first start only after its three-second wait.
 static bool m_MusicStarted;
+// Makes the next title begin at its replay menu, as th06's original does
+// for SCENE_TITLE_REPLAYS.
+static bool m_OpenReplays;
 
 static void M_Interrupt(M_MENU *const menu, const int16_t interrupt)
 {
@@ -1490,7 +1493,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
             Sound_PlayMusic(M_TITLE_MUSIC);
             ScreenEffect_FadeIn(120, 0xffffff);
         } else {
-            if (from == SCENE_BOOT) {
+            if (from == SCENE_NONE) {
                 GameTime_Hold();
             }
             ScreenEffect_FadeIn(200, 0xffffff);
@@ -1518,12 +1521,16 @@ static void M_End(const SCENE to)
 
 static RESULT M_BeginMenu(const SCENE from)
 {
-    return M_Begin(from, false);
+    const bool replays = m_OpenReplays;
+    m_OpenReplays = false;
+    return M_Begin(from, replays);
 }
 
 static RESULT M_BeginReplays(const SCENE from)
 {
-    return M_Begin(from, true);
+    m_OpenReplays = true;
+    Scene_Request(SCENE_TITLE);
+    return OK;
 }
 
 const SCENE_STRATEGY g_SceneTitle = {
@@ -1537,11 +1544,6 @@ const SCENE_STRATEGY g_SceneTitle = {
 
 const SCENE_STRATEGY g_SceneTitleReplays = {
     .begin = M_BeginReplays,
-    .update = M_Update,
-    .draw = M_Draw,
-    .end = M_End,
-    .calc_priority = M_CALC_PRIORITY,
-    .draw_priority = M_DRAW_PRIORITY,
 };
 
 bool Title_IsIdle(void)

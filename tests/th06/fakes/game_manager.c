@@ -50,7 +50,9 @@ RESULT GameManager_Register(void)
 {
     fake_GameManager.register_count++;
     fake_GameManager.register_next_stage = g_GameManager.mode.next_stage;
-    return OK;
+    return fake_GameManager.on_register != nullptr
+        ? fake_GameManager.on_register()
+        : OK;
 }
 
 void GameManager_Remove(void)

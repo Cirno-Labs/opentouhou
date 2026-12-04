@@ -28,14 +28,17 @@
 // the first tick.
 #define TITLE_DEMO_COUNT 3
 
-// Runs the title at calc priority 3 and draw priority 0, for SCENE_TITLE
-// and SCENE_TITLE_REPLAYS alike: the title opens the replay menu after a
-// replay, and the title menu otherwise, as in the original.
+// Runs the title at calc priority 3 and draw priority 0. The title opens
+// the replay menu after a replay, and the title menu otherwise, as in the
+// original.
 //
 // The replay menu asks for a scan of the replay directory
 // (th07/saves.h) as it opens, which runs after that tick.
 // The menu shows the files of the previous scan until then.
 extern const SCENE_STRATEGY g_SceneTitle;
+
+// Begins the title after a replay.
+extern const SCENE_STRATEGY g_SceneTitleReplays;
 
 // Returns whether the title rests at the title menu, ready for input, or
 // at the replay menu.
