@@ -41,5 +41,9 @@ extern const SCENE_STRATEGY g_SceneTitle;
 // at the replay menu.
 bool Title_IsIdle(void);
 
+// Returns whether the title shows the Phantasm splash, which the original
+// runs inside the calc that adds the title.
+bool Title_IsSplashing(void);
+
 // Returns the path of demo replay index, from 0 below TITLE_DEMO_COUNT.
 const char *Title_GetDemoPath(int32_t index);

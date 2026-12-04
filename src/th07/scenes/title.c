@@ -1881,6 +1881,11 @@ bool Title_IsIdle(void)
             || m_Menu.state == M_STATE_REPLAYS);
 }
 
+bool Title_IsSplashing(void)
+{
+    return m_Menu.added && m_Menu.splash;
+}
+
 const SCENE_STRATEGY g_SceneTitle = {
     .begin = M_Begin,
     .update = M_Update,

@@ -26,8 +26,17 @@ static void M_Start(void *const arg, void *const data)
     start->settings.fix_input_lag = false;
 }
 
+static bool M_InFrameLoop(void *const context)
+{
+    return Scene_Get() == SCENE_TITLE && Title_IsSplashing();
+}
+
 static void M_CalcEnd(void *const arg, void *const data)
 {
+    if (M_InFrameLoop(nullptr)) {
+        // The original is still in the calc that adds the title.
+        return;
+    }
     DRIVER *const *const driver = arg;
     Driver_EndCalc(*driver);
 }
@@ -50,6 +59,7 @@ int main(int argc, char **argv)
         },
         .game = &g_GameDesc,
         .hook = M_Hook,
+        .in_frame_loop = M_InFrameLoop,
     };
     const HOOK_SUBSCRIPTION hooks[] = {
         { GAME_EVENT_START, M_Start, nullptr },

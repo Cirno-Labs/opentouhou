@@ -204,6 +204,13 @@ static RESULT M_Frame(M_NATIVE *const native)
         Gfx_EndTick();
     }
     FAIL_IF(!running, "the game quit at frame %u", native->frame);
+    while (native->port->in_frame_loop != nullptr
+           && native->port->in_frame_loop(native->port->port.context)) {
+        M_SetInput(native, 0);
+        FAIL_IF(
+            !native->port->game->tick(native->input),
+            "the game quit at frame %u", native->frame);
+    }
     IMAGE screen = {};
     const bool shot = Driver_WantsShot(native->driver);
     if (shot) {

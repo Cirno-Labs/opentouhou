@@ -806,7 +806,10 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     M_Setup("splash");
     g_GameManager.records.phantasm_was_open = false;
     M_SaveRecords(M_OpenPhantasm);
-    M_Run(900);
+    M_Run(899);
+    CHECK(Title_IsSplashing());
+    M_Tick(m_NoInput);
+    CHECK(!Title_IsSplashing());
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
@@ -815,6 +818,7 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     M_Setup("splash_open");
     M_SaveRecords(M_OpenPhantasm);
     M_Tick(m_NoInput);
+    CHECK(!Title_IsSplashing());
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     M_Teardown();
 }
