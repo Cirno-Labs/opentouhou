@@ -90,6 +90,9 @@ typedef struct {
     // Holds the window mode that the options show: 0 for fullscreen, 1 for
     // windowed.
     int32_t pending_windowed;
+    // Holds the Graphic row: 0 for 32Bits, 1 for 16Bits. The port keeps
+    // its color depth either way.
+    int32_t color_mode;
     SAVED_REPLAY replays[SAVED_REPLAY_COUNT];
     int32_t replay_scan;
     bool added;
@@ -621,6 +624,9 @@ static void M_ChangeOption(M_MENU *const menu, const int32_t step)
     case 1:
         M_CycleSetting(&g_Settings.bombs, 4, step);
         break;
+    case 2:
+        M_CycleSetting(&menu->color_mode, 2, step);
+        break;
     case 3:
         Sound_StopMusic();
         M_CycleSetting(&g_Settings.music, 3, step);
@@ -659,7 +665,7 @@ static void M_UpdateOptions(M_MENU *const menu)
         M_HighlightOption(menu, &menu->sprites[vm++], 1, i, g_Settings.bombs);
     }
     for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(menu, &menu->sprites[vm++], 2, i, 0);
+        M_HighlightOption(menu, &menu->sprites[vm++], 2, i, menu->color_mode);
     }
     for (int32_t i = 0; i < 2; i++) {
         M_HighlightOption(
