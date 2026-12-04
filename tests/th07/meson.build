@@ -95,7 +95,6 @@ th07_tests = {
         'fakes/gui_draw.c',
         'fakes/player.c',
         'fakes/player_shots.c',
-        'fakes/saves.c',
         'replay_lzss_literals.c',
       ],
     },

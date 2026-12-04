@@ -8,7 +8,6 @@
 #include "th07/gui.h"
 #include "th07/player.h"
 #include "th07/replay.h"
-#include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -59,15 +58,36 @@ static uint8_t m_Resaved[M_MAX_SIZE];
 static size_t m_ResavedSize;
 static int32_t m_Resaves;
 
-static void M_PutReplayFile(
-    const char *const path, uint8_t *const data, const size_t size)
+// Keeps what writer took as the last saved file, if anything.
+static void M_KeepSaved(WRITER *const writer, const RESULT result)
 {
-    CHECK_EQ_STR(path, M_PATH);
-    CHECK(size <= sizeof(m_Resaved));
-    memcpy(m_Resaved, data, size);
-    m_ResavedSize = size;
-    m_Resaves++;
-    Allocator_Free(&g_HeapAllocator, data, size);
+    CHECK(Result_Log(result, LOG_LEVEL_ERROR));
+    size_t size;
+    uint8_t *const data = Writer_TakeBuffer(writer, &size);
+    Result_Ignore(Writer_Close(writer));
+    if (size != 0) {
+        CHECK(size <= sizeof(m_Resaved));
+        memcpy(m_Resaved, data, size);
+        m_ResavedSize = size;
+        m_Resaves++;
+    }
+    if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+}
+
+static void M_Save(const REPLAY_SAVE_INFO *const info)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, M_PATH);
+    M_KeepSaved(&writer, Replay_Save(&writer, info));
+}
+
+static void M_Resave(void)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, M_PATH);
+    M_KeepSaved(&writer, Replay_ResaveIfScoreChanged(&writer));
 }
 
 static void M_PutU16(uint8_t *const b, const size_t at, const uint16_t value)
@@ -196,8 +216,6 @@ static void M_SetUp(const int32_t stage)
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
-    memset(&fake_Saves, 0, sizeof(fake_Saves));
-    fake_Saves.on_put_replay_file = M_PutReplayFile;
     m_Calcs = 0;
     m_SeenPlayWord = 0;
     m_Resaves = 0;
@@ -754,7 +772,7 @@ static void M_PlayAndResave(
     session.score.shown = 7770;
     Session_Restore(&session);
     *before = *g_Random;
-    Replay_ResaveIfScoreChanged();
+    M_Resave();
 }
 
 TEST(resave_writes_the_new_scores_with_three_new_keys)
@@ -800,7 +818,7 @@ TEST(resave_does_nothing_while_the_score_is_unchanged)
     M_Frames(&spec.slots[7], 0x10, 4);
     M_Play(&spec);
     const RANDOM rng = *g_Random;
-    Replay_ResaveIfScoreChanged();
+    M_Resave();
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK(Replay_HasStage(7));
@@ -875,7 +893,7 @@ TEST(save_writes_the_recording_with_its_name_and_three_new_keys)
     RandomReference_U16InRange(&rng, 128);
     RandomReference_U16InRange(&rng, 256);
     RandomReference_U16InRange(&rng, 256);
-    Replay_Save(M_PATH, &m_SaveInfo);
+    M_Save(&m_SaveInfo);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     CHECK_EQ_INT(m_Resaves, 1);
     READER reader;
@@ -910,7 +928,7 @@ TEST(save_writes_the_events_marked_in_each_calc)
     M_Calcs(1);
     m_EventToMark = REPLAY_EVENT_BOMB;
     M_Calcs(1);
-    Replay_Save(M_PATH, &m_SaveInfo);
+    M_Save(&m_SaveInfo);
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
     REPLAY_FILE *file = nullptr;
@@ -987,7 +1005,7 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
         live[i] = m_SeenPlayWord;
     }
     CHECK_EQ_INT(live[2], 0x3);
-    Replay_Save(M_PATH, &m_SaveInfo);
+    M_Save(&m_SaveInfo);
     CHECK_EQ_INT(m_Resaves, 1);
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
@@ -1016,7 +1034,7 @@ TEST(save_of_a_slow_mode_recording_or_a_playback_writes_nothing)
 {
     M_Record(3, true);
     const RANDOM rng = *g_Random;
-    Replay_Save(M_PATH, &m_SaveInfo);
+    M_Save(&m_SaveInfo);
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
     M_TearDown();
@@ -1024,7 +1042,7 @@ TEST(save_of_a_slow_mode_recording_or_a_playback_writes_nothing)
     M_SPEC spec = { .difficulty = 1 };
     M_Frames(&spec.slots[3], 0x10, 4);
     M_Play(&spec);
-    Replay_Save(M_PATH, &m_SaveInfo);
+    M_Save(&m_SaveInfo);
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(!Replay_HasStage(3));
     M_TearDown();
