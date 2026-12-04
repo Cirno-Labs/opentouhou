@@ -27,6 +27,11 @@ typedef struct {
     // Gives the port the driver before each tick, for the port to call
     // Driver_EndCalc after each calc of that tick.
     void (*hook)(void *context, DRIVER *driver);
+    // Optional. Returns true while the game runs something that the
+    // original runs as a loop inside one frame, such as th07's Phantasm
+    // splash. The harness keeps ticking the game in the same frame, with
+    // no input and no drawing, until it returns false.
+    bool (*in_frame_loop)(void *context);
 } NATIVE_PORT;
 
 // Runs the command line of Run_Parse and returns the exit status: 0 when
