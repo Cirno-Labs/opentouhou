@@ -9,6 +9,7 @@
 #include "th02/assets/sprites.h"
 #include "th02/scene.h"
 #include "th02/scenes/ending.h"
+#include "th02/scenes/music_room.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -26,6 +27,7 @@
 typedef struct {
     ARENA arena;
     TITLE_ASSETS title;
+    MUSIC_ROOM_ASSETS music_room;
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
     ENDING_ASSETS ending;

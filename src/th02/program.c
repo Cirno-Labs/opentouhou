@@ -22,6 +22,7 @@
 #include "th02/scenes/bonus.h"
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
+#include "th02/scenes/music_room.h"
 #include "th02/scenes/pause.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
@@ -73,6 +74,13 @@ static RESULT M_LoadAssets(VFS *const files)
     RESULT result = Title_Load(
         files, &g_Program.display.font,
         Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.title);
+    if (IS_OK(result)) {
+        const FONTS_GLYPH_LOADER font =
+            Fonts_GetGlyphLoader(&g_Program.display.font);
+        result = MusicRoom_Load(
+            files, &font, Arena_Allocator(&g_Program.assets.arena),
+            &g_Program.assets.music_room);
+    }
     if (IS_OK(result)) {
         result = Sprites_LoadGameplay(
             files, Arena_Allocator(&g_Program.assets.arena),
@@ -223,6 +231,7 @@ static RESULT M_Init(void)
 
     Session_Init(&g_Program.run.session);
     g_Program.run.session.reduce_effects = g_Settings.reduce_effects;
+    MusicRoom_Init();
     MUST(Scene_Init(&g_SceneFlow));
     MUST(Present_Init());
     m_Program.initialized = true;
@@ -349,6 +358,8 @@ static void M_Shutdown(void)
     memset(g_Program.assets.bomb_tail, 0, sizeof(g_Program.assets.bomb_tail));
     memset(g_Program.assets.bomb_slack, 0, sizeof(g_Program.assets.bomb_slack));
     memset(&g_Program.assets.ending, 0, sizeof(g_Program.assets.ending));
+    memset(
+        &g_Program.assets.music_room, 0, sizeof(g_Program.assets.music_room));
 }
 
 void Program_EnableLiveClock(void)

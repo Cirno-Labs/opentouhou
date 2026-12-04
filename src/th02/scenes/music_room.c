@@ -1,4 +1,4 @@
-#include "th02/screens/music_room.h"
+#include "th02/scenes/music_room.h"
 
 #include "th02/assets/scripts.h"
 #include "th02/audio.h"
@@ -6,6 +6,9 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
+#include "th02/menu.h"
+#include "th02/program.h"
+#include "th02/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/types.h"
@@ -15,6 +18,8 @@
 #include <string.h>
 
 #define MUSIC_POLYGON_COUNT 16
+#define M_BLUE_SIZE 32000
+#define M_COMMENT_BACKGROUND_SIZE 12800
 
 typedef struct {
     int16_t x;
@@ -32,8 +37,8 @@ typedef struct {
 } MUSIC_POLYGONS;
 
 typedef struct {
-    uint8_t blue[MUSIC_ROOM_BLUE_SIZE];
-    uint8_t comment[4][MUSIC_ROOM_COMMENT_BACKGROUND_SIZE];
+    uint8_t blue[M_BLUE_SIZE];
+    uint8_t comment[4][M_COMMENT_BACKGROUND_SIZE];
 } MUSIC_ROOM_BUFFERS;
 
 typedef struct {
@@ -54,6 +59,11 @@ typedef enum {
 } MUSIC_ROOM_PHASE;
 
 typedef struct {
+    bool wait_frame;
+    bool done;
+} M_EVENTS;
+
+typedef struct {
     uint8_t playing;
     MUSIC_ROOM_PHASE phase;
     uint16_t pending_keys;
@@ -62,6 +72,9 @@ typedef struct {
 } MUSIC_ROOM;
 
 static MUSIC_ROOM m_Room;
+
+// Holds the frame wait between steps.
+static WAIT m_Wait;
 
 static MUSIC_ROOM_RENDER_STATE m_Render;
 
@@ -144,7 +157,7 @@ static void M_Image(const PICTURE *const image)
 
 static void M_Blue(const bool capture)
 {
-    for (uint16_t offset = 0; offset < MUSIC_ROOM_BLUE_SIZE; offset++) {
+    for (uint16_t offset = 0; offset < M_BLUE_SIZE; offset++) {
         if (capture) {
             m_Render.buffers.blue[offset] =
                 Video_ReadPlaneByte(g_Video->drawing_page, 0, offset);
@@ -182,9 +195,6 @@ static void M_CommentBackground(const bool capture)
 
 static void M_Track(const uint8_t selection, const uint8_t color)
 {
-    if (m_Render.assets == nullptr) {
-        return;
-    }
     ASSERT(selection <= MUSIC_ROOM_QUIT);
     const FONTS_TEXT *const text = &m_Render.assets->choices[selection];
     Video_AccessPage(1 - m_Render.logical_page);
@@ -197,9 +207,6 @@ static void M_Track(const uint8_t selection, const uint8_t color)
 
 static void M_Comment(const uint8_t selection)
 {
-    if (m_Render.assets == nullptr) {
-        return;
-    }
     ASSERT(selection < MUSIC_ROOM_TRACK_COUNT);
     M_Blue(false);
     M_CommentBackground(false);
@@ -225,9 +232,6 @@ static void M_BeginRender(
 {
     m_Render.assets = assets;
     m_Render.menu = menu;
-    if (assets == nullptr) {
-        return;
-    }
     ASSERT(
         assets->background.view.width == VIDEO_WIDTH
         && assets->background.view.height == VIDEO_HEIGHT);
@@ -259,9 +263,6 @@ static void M_BeginRender(
 
 static void M_Frame(void)
 {
-    if (m_Render.assets == nullptr) {
-        return;
-    }
     M_Blue(false);
     Draw_ChargerSetColor(15);
     Draw_ChargerSetPlanes(1);
@@ -271,9 +272,6 @@ static void M_Frame(void)
 
 static void M_Flip(const uint8_t drawing_page, const uint8_t visible_page)
 {
-    if (m_Render.assets == nullptr) {
-        return;
-    }
     Video_ShowPage(visible_page);
     m_Render.logical_page = drawing_page;
     Video_AccessPage(drawing_page);
@@ -281,9 +279,6 @@ static void M_Flip(const uint8_t drawing_page, const uint8_t visible_page)
 
 static void M_End(void)
 {
-    if (m_Render.assets == nullptr) {
-        return;
-    }
     Video_ShowPage(0);
     Video_AccessPage(0);
     M_Clear();
@@ -295,13 +290,13 @@ static void M_End(void)
     Video_AccessPage(0);
 }
 
-static MUSIC_ROOM_EVENTS M_Animate(void)
+static M_EVENTS M_Animate(void)
 {
     M_Frame();
     const uint8_t visible_page = m_Room.next_visible_page;
     m_Room.next_visible_page ^= 1;
     M_Flip(m_Room.next_visible_page, visible_page);
-    return (MUSIC_ROOM_EVENTS) { .wait_frame = true };
+    return (M_EVENTS) { .wait_frame = true };
 }
 
 // Loads the song twice, both times for FM; retail loads it for MIDI,
@@ -316,35 +311,12 @@ static void M_Play(void)
     m_Room.playing = m_Room.selection;
 }
 
-void MusicRoom_Init(void)
-{
-    memset(&m_Room, 0, sizeof(m_Room));
-    M_InitRender();
-}
-
-void MusicRoom_Reset(void)
-{
-    const uint8_t playing = m_Room.playing;
-    memset(&m_Room, 0, sizeof(m_Room));
-    m_Room.playing = playing;
-}
-
-void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *const assets, const MENU_ASSETS *const menu)
-{
-    ASSERT(m_Room.playing < MUSIC_ROOM_TRACK_COUNT);
-    const uint8_t playing = m_Room.playing;
-    memset(&m_Room, 0, sizeof(m_Room));
-    m_Room.playing = playing;
-    m_Room.selection = m_Room.playing;
-    m_Room.next_visible_page = 1;
-    M_BeginRender(assets, menu, m_Room.selection);
-}
-
-MUSIC_ROOM_EVENTS MusicRoom_Update(const uint16_t keys)
+// Runs one frame for keys, which hold through the comments and the exit
+// release, as in retail.
+static M_EVENTS M_Step(const uint16_t keys)
 {
     if (m_Room.phase == MUSIC_ROOM_DONE) {
-        return (MUSIC_ROOM_EVENTS) { .done = true };
+        return (M_EVENTS) { .done = true };
     }
     if (m_Room.phase == MUSIC_ROOM_COMMENT) {
         M_Comment(m_Room.selection);
@@ -359,7 +331,7 @@ MUSIC_ROOM_EVENTS MusicRoom_Update(const uint16_t keys)
             }
             M_End();
             m_Room.phase = MUSIC_ROOM_DONE;
-            return (MUSIC_ROOM_EVENTS) { .done = true };
+            return (M_EVENTS) { .done = true };
         }
         if (m_Room.phase == MUSIC_ROOM_RELEASE) {
             if (keys != 0) {
@@ -407,6 +379,45 @@ MUSIC_ROOM_EVENTS MusicRoom_Update(const uint16_t keys)
     }
 }
 
+static void M_Run(void)
+{
+    const M_EVENTS events = M_Step(Input_Sense(g_Input));
+    if (events.done) {
+        Scene_Request(SCENE_TITLE);
+    } else if (events.wait_frame) {
+        Wait_Delay(&m_Wait, 1);
+    }
+}
+
+static RESULT M_Begin(SCENE)
+{
+    ASSERT(m_Room.playing < MUSIC_ROOM_TRACK_COUNT);
+    const uint8_t playing = m_Room.playing;
+    memset(&m_Room, 0, sizeof(m_Room));
+    memset(&m_Wait, 0, sizeof(m_Wait));
+    m_Room.playing = playing;
+    m_Room.selection = m_Room.playing;
+    m_Room.next_visible_page = 1;
+    M_BeginRender(
+        &g_Program.assets.music_room, &g_Program.assets.title.menu,
+        m_Room.selection);
+    M_Run();
+    return OK;
+}
+
+static void M_Update(void)
+{
+    if (Wait_Ready(&m_Wait, nullptr, 0)) {
+        Wait_Cancel(&m_Wait);
+        M_Run();
+    }
+}
+
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .begin = M_Begin,
+    .update = M_Update,
+};
+
 static const char *const m_MusicChoices[] = {
     "NO.1    東方封魔録　～浄土曼荼羅",
     "NO.2    　 博麗　～Eastern Wind ",
@@ -427,6 +438,12 @@ static const char *const m_MusicChoices[] = {
     "           　　                 ",
     "           　　Ｑｕｉｔ         ",
 };
+
+void MusicRoom_Init(void)
+{
+    memset(&m_Room, 0, sizeof(m_Room));
+    M_InitRender();
+}
 
 RESULT MusicRoom_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,

@@ -4,6 +4,7 @@
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
 #include "th02/scenes/gameplay.h"
+#include "th02/scenes/music_room.h"
 #include "th02/scenes/pause.h"
 #include "th02/scenes/scores.h"
 #include "th02/scenes/title.h"
@@ -14,6 +15,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_SCORE_BROWSE] = &g_SceneScoreBrowse,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_PAUSE] = &g_ScenePause,
@@ -25,12 +27,14 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 static const SCENE_TRANSITION m_Transitions[] = {
     { SCENE_TITLE, SCENE_GAMEPLAY, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_SCORE_BROWSE, SCENE_SWITCH },
+    { SCENE_TITLE, SCENE_MUSIC_ROOM, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_ENDING, SCENE_SWITCH },
     { SCENE_TITLE, SCENE_NONE, SCENE_SWITCH },
     { SCENE_GAMEPLAY, SCENE_TITLE, SCENE_SWITCH },
     { SCENE_GAMEPLAY, SCENE_SCORE_BROWSE, SCENE_SWITCH },
     { SCENE_GAMEPLAY, SCENE_SCORE_ENTRY, SCENE_SWITCH },
     { SCENE_SCORE_BROWSE, SCENE_TITLE, SCENE_SWITCH },
+    { SCENE_MUSIC_ROOM, SCENE_TITLE, SCENE_SWITCH },
     { SCENE_GAMEPLAY, SCENE_ENDING, SCENE_SWITCH },
     { SCENE_SCORE_ENTRY, SCENE_GAMEPLAY, SCENE_SWITCH },
     { SCENE_SCORE_ENTRY, SCENE_TITLE, SCENE_SWITCH },

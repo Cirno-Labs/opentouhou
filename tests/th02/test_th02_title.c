@@ -13,6 +13,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
+#include "th02/scenes/music_room.h"
 #include "th02/scenes/scores.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
@@ -38,7 +39,9 @@ static const SCENE_STRATEGY *m_Scene;
 // Begins scene, as the driver would switch to it from from.
 static void M_Switch(const SCENE scene, const SCENE from)
 {
-    m_Scene = scene == SCENE_SCORE_BROWSE ? &g_SceneScoreBrowse : &g_SceneTitle;
+    m_Scene = scene == SCENE_SCORE_BROWSE ? &g_SceneScoreBrowse
+        : scene == SCENE_MUSIC_ROOM       ? &g_SceneMusicRoom
+                                          : &g_SceneTitle;
     CHECK(IS_OK(m_Scene->begin(from)));
 }
 
@@ -77,7 +80,7 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
 }
 
 // Runs one update without a VSync and returns the scene it requested,
-// switching between the title and the score browse.
+// switching between the title, the score browse and the music room.
 static SCENE M_Step(const uint16_t keys, const bool skip_logo)
 {
     M_Sense(keys, skip_logo);
@@ -89,10 +92,13 @@ static SCENE M_Step(const uint16_t keys, const bool skip_logo)
         return M_STAY;
     }
     const SCENE request = fake_Scene.last_request;
-    if (request == SCENE_SCORE_BROWSE && m_Scene == &g_SceneTitle) {
-        M_Switch(SCENE_SCORE_BROWSE, SCENE_TITLE);
+    if ((request == SCENE_SCORE_BROWSE || request == SCENE_MUSIC_ROOM)
+        && m_Scene == &g_SceneTitle) {
+        M_Switch(request, SCENE_TITLE);
     } else if (request == SCENE_TITLE && m_Scene == &g_SceneScoreBrowse) {
         M_Switch(SCENE_TITLE, SCENE_SCORE_BROWSE);
+    } else if (request == SCENE_TITLE && m_Scene == &g_SceneMusicRoom) {
+        M_Switch(SCENE_TITLE, SCENE_MUSIC_ROOM);
     }
     return request;
 }
@@ -160,6 +166,7 @@ static void M_Init(FIXTURE *const f)
                         .storage_size = 160 };
     }
     Title_Init();
+    MusicRoom_Init();
     M_Switch(SCENE_TITLE, SCENE_NONE);
 }
 
@@ -384,7 +391,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Init(&f);
     uint8_t *const pixels =
         Allocator_AllocZ(Arena_Allocator(&f.arena), 640 * 400);
-    g_Program.assets.title.music.background.view =
+    g_Program.assets.music_room.background.view =
         (PICTURE_VIEW) { pixels, 640, 400 };
     g_Program.assets.title.menu.background.view =
         (PICTURE_VIEW) { pixels, 640, 400 };
@@ -396,7 +403,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     }
     CHECK_EQ_INT(M_Sample().menu.selection, 4);
     const int32_t before = g_Program.run.session.frame;
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_STR(M_Audio(), "");
     CHECK_EQ_INT(g_Program.run.session.frame, before);
@@ -411,12 +418,12 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Edge(GAME_KEY_CANCEL);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(g_Program.run.session.frame, before);
-    M_Edge(0);
+    CHECK_EQ_INT(M_Edge(0), SCENE_TITLE);
     CHECK(M_Sample().in_menu);
     CHECK_EQ_INT(g_Program.run.session.frame, before + 1);
     CHECK(!M_Sample().menu.main_ready);
     M_Edge(0);
-    M_Edge(GAME_KEY_OK);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
     Arena_Free(&f.arena);
