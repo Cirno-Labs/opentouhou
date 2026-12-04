@@ -621,20 +621,6 @@ static bool M_RunScreen(void)
     }
 }
 
-static TITLE_MENU_EVENTS M_Resume(uint16_t keys);
-
-static TITLE_MENU_EVENTS M_Music(const uint16_t keys)
-{
-    const MUSIC_ROOM_EVENTS events = MusicRoom_Update(keys);
-    if (events.done) {
-        return M_Resume(0);
-    }
-    if (events.wait_frame) {
-        M_Delay(1);
-    }
-    return (TITLE_MENU_EVENTS) {};
-}
-
 static void M_FadeWait(void)
 {
     Wait_Edge(&m_Opening.program.wait);
@@ -696,10 +682,10 @@ static TITLE_MENU_EVENTS M_MenuEvents(
         return events;
     } else if (
         events.action == TITLE_MENU_MUSIC
-        && m_Opening.assets->music.background.view.pixels != nullptr) {
+        && g_Program.assets.music_room.background.view.pixels != nullptr) {
+        // So does the music room.
         m_Opening.program.phase = M_PHASE_MUSIC;
-        MusicRoom_Begin(&m_Opening.assets->music, &m_Opening.assets->menu);
-        return M_Music(keys);
+        return events;
     } else if (events.action == TITLE_MENU_OPTIONS) {
         // M_MenuUpdate runs the options menu itself, so the program has
         // nothing to dispatch.
@@ -781,9 +767,6 @@ static TITLE_MENU_EVENTS M_Run(
         m_Opening.program.phase = M_PHASE_DONE;
         return (TITLE_MENU_EVENTS) { .quit = true };
     }
-    if (m_Opening.program.phase == M_PHASE_MUSIC) {
-        return M_Music(keys);
-    }
     if (m_Opening.program.phase == M_PHASE_START) {
         Session_FinishStart(m_Opening.session, m_Opening.settings);
         g_Program.run.save_settings = true;
@@ -831,7 +814,6 @@ static RESULT M_LoadAll(
     const FONTS_GLYPH_LOADER view = Fonts_GetGlyphLoader(font);
     MUST(Options_Load(&view, allocator, assets->reduction));
     MUST(Scores_LoadView(files, allocator, &assets->scores));
-    MUST(MusicRoom_Load(files, &view, allocator, &assets->music));
     MUST(ShotSelect_Load(files, &view, allocator, &assets->shots));
     return OK;
 }
@@ -857,7 +839,6 @@ static void M_BeginLogo(
     M_MenuInit();
     ShotSelect_Init();
     Scores_InitView();
-    MusicRoom_Init();
     m_Opening.assets = assets;
     m_Opening.session = session;
     m_Opening.settings = settings;
@@ -880,7 +861,6 @@ static void M_BeginProgram(void)
     M_MenuInit();
     ShotSelect_Init();
     Scores_InitView();
-    MusicRoom_Reset();
     m_Opening.next_demo = (uint8_t)(m_Opening.session->demo_num % 3 + 1);
     M_EnterTitle();
 }
@@ -893,7 +873,6 @@ void Title_Init(void)
     M_MenuInit();
     ShotSelect_Init();
     Scores_InitView();
-    MusicRoom_Init();
 }
 
 RESULT Title_Load(
@@ -948,6 +927,10 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
     } else if (menu->action == TITLE_MENU_SCORES) {
         Scene_Request(SCENE_SCORE_BROWSE);
     } else if (
+        menu->action == TITLE_MENU_MUSIC
+        && m_Opening.program.phase == M_PHASE_MUSIC) {
+        Scene_Request(SCENE_MUSIC_ROOM);
+    } else if (
         menu->action == TITLE_MENU_START || menu->action == TITLE_MENU_EXTRA
         || menu->action == TITLE_MENU_DEMO) {
         M_Start(menu);
@@ -966,8 +949,9 @@ static RESULT M_Begin(const SCENE from)
             &g_Program.assets.title, &g_Program.run.session, &g_Settings,
             &g_Program.run.scores, &g_Program.display.console, 1);
     } else if (
-        from == SCENE_SCORE_BROWSE
-        && m_Opening.program.phase == M_PHASE_SCORES) {
+        from == SCENE_MUSIC_ROOM
+        || (from == SCENE_SCORE_BROWSE
+            && m_Opening.program.phase == M_PHASE_SCORES)) {
         const TITLE_MENU_EVENTS menu = M_Resume(0);
         M_Handle(&menu);
     } else if (from == SCENE_SCORE_BROWSE) {

@@ -1,14 +1,12 @@
 #pragma once
 
 // OP: the launcher logo, the title, the main menu with its options, the
-// score view, the music room, the shot select, and the start of a game or
-// a demo.
+// shot select, and the start of a game or a demo.
 
 #include "th02/assets/fonts.h"
 #include "th02/assets/pictures.h"
 #include "th02/menu.h"
 #include "th02/scene.h"
-#include "th02/screens/music_room.h"
 #include "th02/screens/options.h"
 #include "th02/screens/scores.h"
 #include "th02/screens/shot_select.h"
@@ -26,7 +24,6 @@ typedef struct {
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
     OPTIONS_TEXT reduction[3];
     SCORES_VIEW_ASSETS scores;
-    MUSIC_ROOM_ASSETS music;
     SHOT_SELECT_ASSETS shots;
 } TITLE_ASSETS;
 
