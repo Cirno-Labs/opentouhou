@@ -7,6 +7,7 @@
 #include "th03/assets/saves.h"
 #include "th03/assets/sprites.h"
 #include "th03/input.h"
+#include "th03/scene.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -21,19 +22,12 @@ typedef struct {
     GFX_COLOR palette[16];
 } SCORES_ASSETS;
 
-typedef struct {
-    bool sensed;
-    bool save_scores;
-    bool complete;
-} SCORES_EVENTS;
-
 // Loads the score-table background, rank pictures and bitmap alphabet.
 // Character labels are resolved from authored Unicode while loading.
 RESULT Scores_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     SCORES_ASSETS *out);
 
-void Scores_Begin(
-    const SCORES_ASSETS *assets, HIGH_SCORES *scores, const SESSION *session,
-    WAIT_CLOCK *clock);
-SCORES_EVENTS Scores_Update(const INPUT_FRAME *input);
+// Shows the scores from the title, or enters a name after a story, then
+// moves on to the bonus, the continue prompt or the opening.
+extern const SCENE_STRATEGY g_SceneScores;

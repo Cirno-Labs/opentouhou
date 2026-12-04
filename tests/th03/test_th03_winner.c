@@ -1,9 +1,13 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/fake.h"
+#include "tests/th03/fakes/input.h"
+#include "tests/th03/fakes/program.h"
+#include "tests/th03/fakes/scene.h"
 #include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/screens/winner.h"
+#include "th03/scenes/winner.h"
 
 #include "core/base/arena.h"
 
@@ -11,10 +15,6 @@
 
 typedef struct {
     ARENA arena;
-    WINNER_ASSETS assets;
-    SELECTION_ASSETS portraits;
-    SESSION session;
-    WAIT_CLOCK clock;
     SPRITE_PIXEL logos[5];
     SPRITE_PIXEL final_logo;
     SPRITE_PIXEL faces[9][2];
@@ -40,9 +40,24 @@ void Audio_StartSong(void)
     m_Starts++;
 }
 
+void Audio_StopSong(void)
+{
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+    CHECK_EQ_INT(song, MUSIC_WIN);
+}
+
+void Audio_ResetEffects(void)
+{
+}
+
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
+    memset(&g_Program, 0, sizeof(g_Program));
+    Fake_Reset();
     m_Music = false;
     m_Measure = 0;
     m_Starts = 0;
@@ -50,8 +65,8 @@ static void M_Init(FIXTURE *const fixture)
     Video_Init(Arena_Allocator(&fixture->arena));
     Text_InitRam();
     Palette_Init();
-    fixture->assets.logo = (SPRITE_BANK) { 1, 1, 5, fixture->logos };
-    fixture->assets.final_logo =
+    g_Program.assets.winner.logo = (SPRITE_BANK) { 1, 1, 5, fixture->logos };
+    g_Program.assets.winner.final_logo =
         (SPRITE_BANK) { 1, 1, 1, &fixture->final_logo };
     for (size_t cel = 0; cel < 5; cel++) {
         fixture->logos[cel] =
@@ -64,7 +79,7 @@ static void M_Init(FIXTURE *const fixture)
         fixture->messages[message].rows[message] = 0x8000;
     }
     for (size_t character = 0; character < 9; character++) {
-        fixture->portraits.portraits[character] =
+        g_Program.assets.selection.portraits[character] =
             (SPRITE_BANK) { 1, 1, 2, fixture->faces[character] };
         for (size_t palette = 0; palette < 2; palette++) {
             fixture->faces[character][palette] = (SPRITE_PIXEL) {
@@ -75,36 +90,52 @@ static void M_Init(FIXTURE *const fixture)
         }
         for (size_t message = 0; message < 11; message++) {
             for (size_t line = 0; line < 3; line++) {
-                fixture->assets.messages[character][message][line] =
+                g_Program.assets.winner.messages[character][message][line] =
                     (FONTS_TEXT) { &fixture->messages[message], 1 };
             }
         }
     }
-    fixture->session.paletted[0] = 2;
-    fixture->session.paletted[1] = 5;
+    g_Program.run.session.paletted[0] = 2;
+    g_Program.run.session.paletted[1] = 5;
 }
 
-static WINNER_EVENTS M_Poll(const uint16_t keys)
+// Shows the winner of a battle.
+static void M_Begin(void)
 {
-    const INPUT_FRAME input = { .single = keys };
-    WINNER_EVENTS events = Winner_Update(&input);
-    if (events.caption_ready) {
-        events = Winner_Update(&input);
-        CHECK(!events.caption_ready);
-    }
-    return events;
+    CHECK(Result_Ignore(g_SceneWinner.begin(SCENE_BATTLE)));
 }
 
-static WINNER_EVENTS M_Edge(FIXTURE *const fixture, const uint16_t keys)
+// What one update did: the scene it requested, SCENE_NONE for none, and
+// whether it kept its input.
+typedef struct {
+    SCENE next;
+    bool sensed;
+} STEP;
+
+// Updates the scene with keys held.
+static STEP M_Poll(const uint16_t keys)
 {
-    Wait_VSync(&fixture->clock);
+    fake_Input = (INPUT_FRAME) { .single = keys };
+    Fake_Reset();
+    g_SceneWinner.update();
+    return (STEP) {
+        .next = Fake_CallCount("Scene_Request") > 0 //
+            ? fake_Scene.last_request
+            : SCENE_NONE,
+        .sensed = Fake_CallCount("Input_Keep") > 0,
+    };
+}
+
+static STEP M_Edge(const uint16_t keys)
+{
+    Wait_VSync(&g_Program.run.clock);
     return M_Poll(keys);
 }
 
-static void M_Advance(FIXTURE *const fixture, const uint16_t edge)
+static void M_Advance(const uint16_t edge)
 {
-    while (fixture->clock.edges < edge) {
-        CHECK(!M_Edge(fixture, 0).complete);
+    while (g_Program.run.clock.edges < edge) {
+        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
     }
 }
 
@@ -112,40 +143,38 @@ TEST(fallback_orders_logos_flash_caption_and_held_key_exit)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Winner_Begin(
-        &fixture.assets, &fixture.portraits, &fixture.session,
-        fixture.session.paletted, &fixture.clock);
+    M_Begin();
     CHECK_EQ_INT(m_Starts, 1);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK(!M_Poll(GAME_KEY_OK).sensed);
-    M_Advance(&fixture, 35);
+    M_Advance(35);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    M_Advance(&fixture, 50);
+    M_Advance(50);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
     for (size_t cel = 1; cel < 5; cel++) {
-        M_Advance(&fixture, 51 + (cel - 1) * 6);
+        M_Advance(51 + (cel - 1) * 6);
         CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], cel + 1);
     }
-    M_Advance(&fixture, 138);
+    M_Advance(138);
     CHECK_EQ_INT(g_Video->pages[0][64 * 640 + 224], 0);
-    M_Advance(&fixture, 139);
+    M_Advance(139);
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(g_Video->pages[0][64 * 640 + 224], 2);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 6);
-    M_Advance(&fixture, 161);
+    M_Advance(161);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    M_Advance(&fixture, 168);
+    M_Advance(168);
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 0);
-    CHECK(M_Edge(&fixture, GAME_KEY_OK).sensed);
+    CHECK(M_Edge(GAME_KEY_OK).sensed);
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 15);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK(!M_Poll(GAME_KEY_OK).complete);
-    M_Advance(&fixture, 186);
-    CHECK(M_Edge(&fixture, 0).complete);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_OK).next, SCENE_NONE);
+    M_Advance(186);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK(M_Poll(0).complete);
+    CHECK_EQ_INT(M_Poll(0).next, SCENE_OPENING);
     Arena_Free(&fixture.arena);
 }
 
@@ -154,15 +183,13 @@ TEST(music_measure_waits_resume_without_another_reference_edge)
     FIXTURE fixture;
     M_Init(&fixture);
     m_Music = true;
-    Winner_Begin(
-        &fixture.assets, &fixture.portraits, &fixture.session,
-        fixture.session.paletted, &fixture.clock);
-    M_Advance(&fixture, 100);
+    M_Begin();
+    M_Advance(100);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
     m_Measure = 6;
     M_Poll(0);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 2);
-    M_Advance(&fixture, 124);
+    M_Advance(124);
     CHECK_EQ_INT(g_Palette->tone, 100);
     m_Measure = 10;
     M_Poll(0);
@@ -170,14 +197,16 @@ TEST(music_measure_waits_resume_without_another_reference_edge)
     m_Measure = 11;
     M_Poll(0);
     CHECK_EQ_INT(g_Palette->tone, 200);
-    M_Advance(&fixture, 150);
+    M_Advance(150);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 15);
-    const INPUT_FRAME player = { .players = { GAME_KEY_BOMB, 0 } };
-    Wait_VSync(&fixture.clock);
-    CHECK(Winner_Update(&player).sensed);
-    M_Advance(&fixture, 168);
-    CHECK(M_Edge(&fixture, 0).complete);
+    Wait_VSync(&g_Program.run.clock);
+    Fake_Reset();
+    fake_Input = (INPUT_FRAME) { .players = { GAME_KEY_BOMB, 0 } };
+    g_SceneWinner.update();
+    CHECK_EQ_INT(Fake_CallCount("Input_Keep"), 1);
+    M_Advance(168);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
     Arena_Free(&fixture.arena);
 }
 
@@ -187,14 +216,10 @@ TEST(caption_uses_played_pair_and_special_next_stage_messages)
         for (uint8_t stage = 5; stage <= 7; stage++) {
             FIXTURE fixture;
             M_Init(&fixture);
-            fixture.session.winner = winner;
-            fixture.session.stage = stage;
-            const uint8_t played[2] = { 2, 5 };
-            fixture.session.paletted[1] = 17;
-            Winner_Begin(
-                &fixture.assets, &fixture.portraits, &fixture.session, played,
-                &fixture.clock);
-            M_Advance(&fixture, 169);
+            g_Program.run.session.winner = winner;
+            g_Program.run.session.stage = stage;
+            M_Begin();
+            M_Advance(169);
             const uint8_t message = winner == 0 && stage == 6 //
                 ? 9
                 : winner == 0 && stage == 7 //
@@ -214,29 +239,20 @@ TEST(caption_uses_played_pair_and_special_next_stage_messages)
     }
 }
 
-TEST(caption_event_precedes_input_and_resumes_on_the_same_poll_once)
+TEST(the_caption_and_the_first_input_share_one_update)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    Winner_Begin(
-        &fixture.assets, &fixture.portraits, &fixture.session,
-        fixture.session.paletted, &fixture.clock);
-    M_Advance(&fixture, 168);
-    Wait_VSync(&fixture.clock);
-    const INPUT_FRAME input = { .single = GAME_KEY_OK };
-    const WINNER_EVENTS caption = Winner_Update(&input);
-    CHECK(caption.caption_ready);
-    CHECK(!caption.sensed);
-    CHECK(!caption.complete);
-    CHECK_EQ_INT(g_Palette->tone, 100);
-    const WINNER_EVENTS sensed = Winner_Update(&input);
-    CHECK(!sensed.caption_ready);
-    CHECK(sensed.sensed);
+    M_Begin();
+    M_Advance(168);
+    const STEP caption = M_Edge(GAME_KEY_OK);
+    CHECK(caption.sensed);
+    CHECK_EQ_INT(caption.next, SCENE_NONE);
+    CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 15);
     for (size_t edge = 0; edge < 17; edge++) {
-        CHECK(!M_Edge(&fixture, 0).complete);
+        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
     }
-    CHECK(M_Edge(&fixture, 0).complete);
-    CHECK(!Winner_Update(&input).caption_ready);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
     Arena_Free(&fixture.arena);
 }
 
@@ -245,23 +261,69 @@ TEST(debouncing_ignores_the_battle_key_until_release_and_a_fresh_press)
     for (size_t fix = 0; fix < 2; fix++) {
         FIXTURE fixture;
         M_Init(&fixture);
-        fixture.session.options.fix_debouncing = fix != 0;
-        Winner_Begin(
-            &fixture.assets, &fixture.portraits, &fixture.session,
-            fixture.session.paletted, &fixture.clock);
+        g_Program.run.session.options.fix_debouncing = fix != 0;
+        M_Begin();
         bool complete = false;
         for (size_t edge = 0; edge < 250; edge++) {
-            complete |= M_Edge(&fixture, GAME_KEY_SHOT).complete;
+            complete |= M_Edge(GAME_KEY_SHOT).next != SCENE_NONE;
         }
         CHECK_EQ_INT(complete, fix == 0);
         if (fix != 0) {
-            CHECK(!M_Edge(&fixture, 0).complete);
-            CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
+            CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
+            CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT).next, SCENE_NONE);
             for (size_t edge = 0; edge < 18; edge++) {
-                complete |= M_Edge(&fixture, GAME_KEY_SHOT).complete;
+                complete |= M_Edge(GAME_KEY_SHOT).next != SCENE_NONE;
             }
             CHECK(complete);
         }
+        Arena_Free(&fixture.arena);
+    }
+}
+
+// Runs the winner screen to its end, pressing OK after the caption;
+// returns the scene it requests.
+static SCENE M_Finish(void)
+{
+    for (uint16_t edge = 0; edge < 400; edge++) {
+        const STEP step =
+            M_Edge(edge >= 170 && edge % 2 != 0 ? GAME_KEY_OK : 0);
+        if (step.next != SCENE_NONE) {
+            return step.next;
+        }
+    }
+    return SCENE_NONE;
+}
+
+TEST(a_story_moves_on_to_its_next_opponent_dialogue_or_ending)
+{
+    FIXTURE fixture;
+    SESSION *const session = &g_Program.run.session;
+    M_Init(&fixture);
+    session->mode = SESSION_STORY;
+    session->winner = 1;
+    session->stage = STAGE_4;
+    M_Begin();
+    CHECK_EQ_INT(M_Finish(), SCENE_SCORES);
+    Arena_Free(&fixture.arena);
+    M_Init(&fixture);
+    session->mode = SESSION_STORY;
+    session->stage = STAGE_8;
+    session->opponents[STAGE_8] = 15;
+    M_Begin();
+    CHECK_EQ_INT(session->paletted[1], 15);
+    CHECK_EQ_INT(M_Finish(), SCENE_DIALOGUE);
+    Arena_Free(&fixture.arena);
+    for (uint8_t stage = STAGE_9; stage <= STAGE_ENDING; stage++) {
+        M_Init(&fixture);
+        session->mode = SESSION_STORY;
+        session->stage = stage;
+        session->opponent_tail = 17;
+        M_Begin();
+        CHECK_EQ_INT(Fake_CallCount("Scene_Request"), 1);
+        CHECK_EQ_INT(
+            fake_Scene.last_request,
+            stage == STAGE_9 ? SCENE_DIALOGUE : SCENE_ENDING);
+        CHECK_EQ_INT(m_Starts, 0);
         Arena_Free(&fixture.arena);
     }
 }

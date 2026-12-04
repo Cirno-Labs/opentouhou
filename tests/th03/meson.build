@@ -1,6 +1,14 @@
+# The scenes, their loaders and the battle run against fake scene,
+# program and input modules.
+th03_scene_fakes = files(
+  'fakes/fake.c',
+  'fakes/scene.c',
+  'fakes/program.c',
+  'fakes/input.c',
+)
+
 foreach name : [
   'music_room',
-  'campaign',
   'ending',
   'cutscene',
   'game_over',
@@ -23,7 +31,7 @@ foreach name : [
   'draw',
   'main_menu',
   'title',
-  'opening',
+  'dialogue',
   'selection',
   'stage_intro',
   'hud',
@@ -50,10 +58,11 @@ foreach name : [
   'boss_patterns',
 ]
   extra_sources = []
-  if name == 'program' or name == 'campaign'
+  if name == 'program'
     extra_sources = [
       'fakes/fake.c',
-      'fakes/opening.c',
+      'fakes/scene.c',
+      'fakes/title.c',
       'fakes/selection.c',
       'fakes/stage_intro.c',
       'fakes/gameplay.c',
@@ -69,6 +78,27 @@ foreach name : [
       'fakes/fonts.c',
       'fakes/present.c',
     ] + files('../shell_fake.c') + shell_null_files
+  endif
+  if name in [
+    'dialogue',
+    'ending',
+    'game_over',
+    'gameplay',
+    'music_room',
+    'pause',
+    'scores',
+    'selection',
+    'stage_intro',
+    'title',
+    'winner',
+  ]
+    extra_sources += th03_scene_fakes
+  endif
+  if name in ['dialogue', 'pause']
+    extra_sources += [
+      'fakes/cutscene.c',
+      'fakes/gameplay.c',
+    ]
   endif
   if name in [
     'background',
@@ -92,7 +122,7 @@ foreach name : [
       link_with: [test_lib, th03_main_lib, th03_lib],
       dependencies: [pc98_dep, test_deps, sdl3],
     ),
-    timeout: name == 'campaign' ? 180 : 30,
+    timeout: 30,
     suite: 'unit',
   )
 endforeach
@@ -173,8 +203,9 @@ test(
   'th03/opening_assets',
   executable(
     'test_th03_opening_assets', 'test_th03_opening_assets.c',
+    th03_scene_fakes,
     implicit_include_directories: false,
-    link_with: [test_lib, th03_lib],
+    link_with: [test_lib, th03_main_lib, th03_lib],
     dependencies: [pc98_dep, test_deps, sdl3],
   ),
   suite: 'unit',
@@ -185,8 +216,9 @@ test(
   'th03/selection_assets',
   executable(
     'test_th03_selection_assets', 'test_th03_selection_assets.c',
+    th03_scene_fakes,
     implicit_include_directories: false,
-    link_with: [test_lib, th03_lib],
+    link_with: [test_lib, th03_main_lib, th03_lib],
     dependencies: [pc98_dep, test_deps, sdl3],
   ),
   suite: 'unit',
@@ -210,8 +242,9 @@ test(
   'th03/winner_assets',
   executable(
     'test_th03_winner_assets', 'test_th03_winner_assets.c',
+    th03_scene_fakes,
     implicit_include_directories: false,
-    link_with: [test_lib, th03_lib],
+    link_with: [test_lib, th03_main_lib, th03_lib],
     dependencies: [pc98_dep, test_deps, sdl3],
   ),
   suite: 'unit',
@@ -234,8 +267,9 @@ test(
   'th03/music_room_assets',
   executable(
     'test_th03_music_room_assets', 'test_th03_music_room_assets.c',
+    th03_scene_fakes,
     implicit_include_directories: false,
-    link_with: [test_lib, th03_lib],
+    link_with: [test_lib, th03_main_lib, th03_lib],
     dependencies: [pc98_dep, test_deps, sdl3],
   ),
   suite: 'unit',

@@ -1,16 +1,24 @@
-#include "th03/screens/scores.h"
+#include "th03/scenes/scores.h"
 
 #include "th03/assets/pictures.h"
+#include "th03/assets/saves.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
 
 #include "core/base/assert.h"
 
 #include <stdio.h>
 #include <string.h>
+
+typedef struct {
+    bool sensed;
+    bool save_scores;
+    bool complete;
+} M_EVENTS;
 
 typedef enum {
     SCORES_FADE_IN,
@@ -332,7 +340,7 @@ static void M_FinishName(void)
     M_Rows();
 }
 
-void Scores_Begin(
+static void M_Start(
     const SCORES_ASSETS *const assets, HIGH_SCORES *const scores,
     const SESSION *const session, WAIT_CLOCK *const clock)
 {
@@ -376,9 +384,9 @@ void Scores_Begin(
     Palette_BeginFade(&m_Scores.fade, PALETTE_BLACK_IN, 2);
 }
 
-SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    SCORES_EVENTS events = {};
+    M_EVENTS events = {};
     if (m_Scores.phase == SCORES_DONE) {
         events.complete = true;
         return events;
@@ -447,3 +455,47 @@ SCORES_EVENTS Scores_Update(const INPUT_FRAME *const input)
     }
     return events;
 }
+
+static SCENE M_Next(void)
+{
+    const SESSION *const session = &g_Program.run.session;
+    if (session->stage == STAGE_CLEAR && session->credits == 3
+        && session->paletted[0] < 15) {
+        return SCENE_BONUS;
+    }
+    if (session->show_scores || session->stage == STAGE_CLEAR) {
+        return SCENE_OPENING;
+    }
+    return SCENE_GAME_OVER;
+}
+
+static void M_Update(void)
+{
+    const M_EVENTS events = M_Step(g_Input);
+    g_Program.run.save_scores |= events.save_scores;
+    if (events.complete) {
+        g_Program.run.session.characters_unlocked =
+            Saves_CharactersUnlocked(&g_Program.run.scores);
+        Scene_Request(M_Next());
+    } else if (events.sensed) {
+        Input_Keep(g_Input, true);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    SESSION *const session = &g_Program.run.session;
+    Audio_StopSong();
+    Shell_RequestSaveSettings();
+    Session_ShowScores(session, from == SCENE_TITLE);
+    Program_Enter(from);
+    M_Start(
+        &g_Program.assets.scores, &g_Program.run.scores, session,
+        &g_Program.run.clock);
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneScores = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

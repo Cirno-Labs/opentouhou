@@ -1,8 +1,12 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/fake.h"
+#include "tests/th03/fakes/input.h"
+#include "tests/th03/fakes/program.h"
+#include "tests/th03/fakes/scene.h"
 #include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
-#include "th03/screens/game_over.h"
+#include "th03/scenes/game_over.h"
 
 #include "core/base/arena.h"
 
@@ -10,9 +14,6 @@
 
 typedef struct {
     ARENA arena;
-    GAME_OVER_ASSETS assets;
-    SESSION session;
-    WAIT_CLOCK clock;
 } FIXTURE;
 
 static bool m_Music;
@@ -74,49 +75,68 @@ static void M_Assets(
 static void M_Init(FIXTURE *const fixture, const uint8_t credits)
 {
     memset(fixture, 0, sizeof(*fixture));
+    memset(&g_Program, 0, sizeof(g_Program));
+    Fake_Reset();
     m_Music = false;
     m_Measure = m_Fades = m_Starts = m_Stops = 0;
     Arena_Init(&fixture->arena, "Game Over test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    M_Assets(allocator, &fixture->assets);
-    memset((uint8_t *)fixture->assets.continuing.pixels, 2, 640 * 400);
-    memset((uint8_t *)fixture->assets.over.pixels, 3, 640 * 400);
+    M_Assets(allocator, &g_Program.assets.game_over);
+    memset(
+        (uint8_t *)g_Program.assets.game_over.continuing.pixels, 2, 640 * 400);
+    memset((uint8_t *)g_Program.assets.game_over.over.pixels, 3, 640 * 400);
     SPRITE_PIXEL *const choices =
-        (SPRITE_PIXEL *)fixture->assets.choices.pixels;
+        (SPRITE_PIXEL *)g_Program.assets.game_over.choices.pixels;
     for (size_t cel = 0; cel < 4; cel++) {
         choices[cel * 96 * 41] =
             (SPRITE_PIXEL) { .color = 4 + cel, .clear = true, .active = true };
     }
     for (size_t digit = 0; digit < 4; digit++) {
-        fixture->assets.digits[digit].advance = 8;
-        fixture->assets.digits[digit].rows[digit] = 0x8000;
+        g_Program.assets.game_over.digits[digit].advance = 8;
+        g_Program.assets.game_over.digits[digit].rows[digit] = 0x8000;
     }
-    fixture->session.credits = credits;
-    fixture->session.stage = 4;
-    memset(fixture->session.scores, 7, sizeof(fixture->session.scores));
+    g_Program.run.session.credits = credits;
+    g_Program.run.session.stage = 4;
+    memset(
+        g_Program.run.session.scores, 7, sizeof(g_Program.run.session.scores));
     Video_Init(allocator);
     Palette_Init();
-    GameOver_Begin(&fixture->assets, &fixture->session, &fixture->clock);
-    CHECK_EQ_INT(fixture->session.scores[0][0], 0);
-    CHECK_EQ_INT(fixture->session.scores[1][7], 0);
+    CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_SCORES)));
+    CHECK_EQ_INT(g_Program.run.session.scores[0][0], 0);
+    CHECK_EQ_INT(g_Program.run.session.scores[1][7], 0);
 }
 
-static GAME_OVER_EVENTS M_Poll(const uint16_t keys)
+// What one update did: the scene it requested, SCENE_NONE for none, and
+// whether it kept its input.
+typedef struct {
+    SCENE next;
+    bool sensed;
+} STEP;
+
+// Updates the scene with keys held.
+static STEP M_Poll(const uint16_t keys)
 {
-    const INPUT_FRAME input = { .single = keys };
-    return GameOver_Update(&input);
+    fake_Input = (INPUT_FRAME) { .single = keys };
+    Fake_Reset();
+    g_SceneGameOver.update();
+    return (STEP) {
+        .next = Fake_CallCount("Scene_Request") > 0 //
+            ? fake_Scene.last_request
+            : SCENE_NONE,
+        .sensed = Fake_CallCount("Input_Keep") > 0,
+    };
 }
 
-static GAME_OVER_EVENTS M_Edge(FIXTURE *const fixture, const uint16_t keys)
+static STEP M_Edge(const uint16_t keys)
 {
-    Wait_VSync(&fixture->clock);
+    Wait_VSync(&g_Program.run.clock);
     return M_Poll(keys);
 }
 
-static void M_Advance(FIXTURE *const fixture, const uint64_t target)
+static void M_Advance(const uint64_t target)
 {
-    while (fixture->clock.edges < target) {
-        CHECK_EQ_INT(M_Edge(fixture, 0).result, GAME_OVER_WAIT);
+    while (g_Program.run.clock.edges < target) {
+        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
     }
 }
 
@@ -127,21 +147,21 @@ TEST(held_confirm_precedes_cancel_and_accepts_the_last_credit)
     CHECK_EQ_INT(g_Video->pages[0][272 * 640 + 192], 4);
     CHECK_EQ_INT(g_Video->pages[0][272 * 640 + 352], 7);
     for (size_t edge = 0; edge < 17; edge++) {
-        CHECK(!M_Edge(&fixture, GAME_KEY_OK | GAME_KEY_CANCEL).sensed);
+        CHECK(!M_Edge(GAME_KEY_OK | GAME_KEY_CANCEL).sensed);
     }
-    CHECK(M_Edge(&fixture, GAME_KEY_OK | GAME_KEY_CANCEL).sensed);
-    CHECK_EQ_INT(fixture.session.credits, 0);
+    CHECK(M_Edge(GAME_KEY_OK | GAME_KEY_CANCEL).sensed);
+    CHECK_EQ_INT(g_Program.run.session.credits, 0);
     CHECK_EQ_INT(m_Fades, 1);
     CHECK_EQ_INT(m_Starts, 0);
     CHECK_EQ_INT(g_Video->pages[0][371 * 640 + 576], 15);
-    M_Advance(&fixture, 35);
-    CHECK_EQ_INT(M_Edge(&fixture, 0).result, GAME_OVER_RESUME);
-    CHECK_EQ_INT(fixture.session.stage, 3);
-    CHECK_EQ_INT(fixture.session.lives, 2);
+    M_Advance(35);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(g_Program.run.session.stage, 3);
+    CHECK_EQ_INT(g_Program.run.session.lives, 2);
     CHECK_EQ_INT(g_Video->pages[0][0], 3);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(m_Stops, 1);
-    CHECK_EQ_INT(M_Poll(0).result, GAME_OVER_RESUME);
+    CHECK_EQ_INT(M_Poll(0).next, SCENE_STAGE_INTRO);
     Arena_Free(&fixture.arena);
 }
 
@@ -149,25 +169,25 @@ TEST(direction_locks_until_release_and_declining_restores_stage_and_lives)
 {
     FIXTURE fixture;
     M_Init(&fixture, 3);
-    M_Advance(&fixture, 18);
-    CHECK(M_Edge(&fixture, GAME_KEY_LEFT).sensed);
+    M_Advance(18);
+    CHECK(M_Edge(GAME_KEY_LEFT).sensed);
     CHECK_EQ_INT(g_Video->pages[0][272 * 640 + 192], 6);
     CHECK_EQ_INT(g_Video->pages[0][272 * 640 + 352], 5);
     M_Poll(0);
     M_Poll(GAME_KEY_RIGHT);
-    M_Edge(&fixture, GAME_KEY_RIGHT);
+    M_Edge(GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Video->pages[0][272 * 640 + 192], 6);
-    M_Edge(&fixture, 0);
-    M_Edge(&fixture, GAME_KEY_RIGHT);
+    M_Edge(0);
+    M_Edge(GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Video->pages[0][272 * 640 + 192], 4);
-    CHECK(M_Edge(&fixture, GAME_KEY_CANCEL).sensed);
-    M_Advance(&fixture, 41);
-    CHECK_EQ_INT(fixture.session.credits, 3);
-    CHECK_EQ_INT(fixture.session.stage, 3);
-    CHECK_EQ_INT(fixture.session.lives, 2);
+    CHECK(M_Edge(GAME_KEY_CANCEL).sensed);
+    M_Advance(41);
+    CHECK_EQ_INT(g_Program.run.session.credits, 3);
+    CHECK_EQ_INT(g_Program.run.session.stage, 3);
+    CHECK_EQ_INT(g_Program.run.session.lives, 2);
     CHECK_EQ_INT(m_Starts, 1);
-    M_Advance(&fixture, 140);
-    CHECK_EQ_INT(M_Edge(&fixture, GAME_KEY_OK).result, GAME_OVER_EXIT);
+    M_Advance(140);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_OPENING);
     CHECK_EQ_INT(m_Stops, 3);
     Arena_Free(&fixture.arena);
 }
@@ -179,13 +199,13 @@ TEST(no_credits_skips_choices_and_keeps_the_advanced_stage)
     CHECK_EQ_INT(g_Video->pages[0][0], 3);
     CHECK_EQ_INT(m_Starts, 1);
     for (size_t edge = 0; edge < 99; edge++) {
-        const GAME_OVER_EVENTS events = M_Edge(&fixture, GAME_KEY_OK);
+        const STEP events = M_Edge(GAME_KEY_OK);
         CHECK(!events.sensed);
-        CHECK_EQ_INT(events.result, GAME_OVER_WAIT);
+        CHECK_EQ_INT(events.next, SCENE_NONE);
     }
-    CHECK_EQ_INT(M_Edge(&fixture, GAME_KEY_OK).result, GAME_OVER_EXIT);
-    CHECK_EQ_INT(fixture.session.stage, 4);
-    CHECK_EQ_INT(fixture.session.lives, 0);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_OPENING);
+    CHECK_EQ_INT(g_Program.run.session.stage, 4);
+    CHECK_EQ_INT(g_Program.run.session.lives, 0);
     CHECK_EQ_INT(m_Fades, 0);
     Arena_Free(&fixture.arena);
 }
@@ -195,14 +215,14 @@ TEST(game_over_measure_wait_resumes_on_a_busy_poll)
     FIXTURE fixture;
     M_Init(&fixture, 0);
     m_Music = true;
-    M_Advance(&fixture, 18);
-    M_Advance(&fixture, 120);
+    M_Advance(18);
+    M_Advance(120);
     CHECK_EQ_INT(g_Palette->tone, 100);
     m_Measure = 3;
-    CHECK_EQ_INT(M_Poll(0).result, GAME_OVER_WAIT);
+    CHECK_EQ_INT(M_Poll(0).next, SCENE_NONE);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    M_Advance(&fixture, 137);
-    CHECK_EQ_INT(M_Edge(&fixture, 0).result, GAME_OVER_EXIT);
+    M_Advance(137);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
     Arena_Free(&fixture.arena);
 }
 
@@ -211,21 +231,21 @@ TEST(debouncing_keeps_credits_until_a_new_confirm_after_the_entry_fade)
     for (size_t fix = 0; fix < 2; fix++) {
         FIXTURE fixture;
         M_Init(&fixture, 3);
-        fixture.session.options.fix_debouncing = fix != 0;
-        GameOver_Begin(&fixture.assets, &fixture.session, &fixture.clock);
+        g_Program.run.session.options.fix_debouncing = fix != 0;
+        CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_SCORES)));
         for (size_t edge = 0; edge < 100; edge++) {
-            M_Edge(&fixture, GAME_KEY_SHOT);
+            M_Edge(GAME_KEY_SHOT);
         }
-        CHECK_EQ_INT(fixture.session.credits, fix != 0 ? 3 : 2);
+        CHECK_EQ_INT(g_Program.run.session.credits, fix != 0 ? 3 : 2);
         if (fix != 0) {
-            M_Edge(&fixture, 0);
-            M_Edge(&fixture, GAME_KEY_SHOT);
-            CHECK_EQ_INT(fixture.session.credits, 2);
+            M_Edge(0);
+            M_Edge(GAME_KEY_SHOT);
+            CHECK_EQ_INT(g_Program.run.session.credits, 2);
             for (size_t edge = 0; edge < 18; edge++) {
-                M_Edge(&fixture, GAME_KEY_SHOT);
+                M_Edge(GAME_KEY_SHOT);
             }
-            CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).result, GAME_OVER_RESUME);
-            CHECK_EQ_INT(fixture.session.credits, 2);
+            CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).next, SCENE_STAGE_INTRO);
+            CHECK_EQ_INT(g_Program.run.session.credits, 2);
         }
         Arena_Free(&fixture.arena);
     }

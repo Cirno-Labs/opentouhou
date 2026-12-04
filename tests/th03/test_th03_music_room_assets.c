@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "th03/assets/pictures.h"
-#include "th03/screens/music_room.h"
+#include "th03/scenes/music_room.h"
 
 #include "core/base/arena.h"
 

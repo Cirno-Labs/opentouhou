@@ -1,0 +1,40 @@
+#include "tests/th03/fakes/input.h"
+
+#include "tests/th03/fakes/fake.h"
+
+#include <string.h>
+
+INPUT_FRAME fake_Input;
+FAKE_KEPT fake_Kept;
+const INPUT_FRAME *const g_Input = &fake_Input;
+
+void Input_Sense(const INPUT_SAMPLE samples[2])
+{
+    Fake_Called("Input_Sense");
+}
+
+void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
+{
+    Fake_Called("Input_Keep");
+    fake_Kept = (FAKE_KEPT) {
+        .frame = *frame,
+        .interface_input = interface_input,
+    };
+}
+
+void Input_Reset(void)
+{
+    Fake_Called("Input_Reset");
+    memset(&fake_Kept, 0, sizeof(fake_Kept));
+}
+
+void Input_ClearSingle(void)
+{
+    Fake_Called("Input_ClearSingle");
+    fake_Kept.frame.single = 0;
+}
+
+INPUT_FRAME Input_GetKept(void)
+{
+    return fake_Kept.frame;
+}

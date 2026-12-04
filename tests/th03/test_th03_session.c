@@ -105,32 +105,26 @@ TEST(invalid_versus_choices_do_not_modify_state)
     CHECK_EQ_INT(Session_GetCharacter(19), -1);
 }
 
-TEST(post_match_routes_advance_only_the_story_winners_opponent)
+TEST(the_next_opponent_follows_only_a_story_win)
 {
     SESSION session = { .mode = SESSION_STORY, .opponent_tail = 42 };
     for (size_t stage = 0; stage < 9; stage++) {
         session.opponents[stage] = (uint8_t)(stage * 2 + 1);
     }
-    const SESSION_ROUTE routes[10] = {
-        SESSION_NEXT_BATTLE, SESSION_NEXT_BATTLE, SESSION_NEXT_BATTLE,
-        SESSION_NEXT_BATTLE, SESSION_NEXT_BATTLE, SESSION_NEXT_BATTLE,
-        SESSION_NEXT_BATTLE, SESSION_DIALOGUE,    SESSION_FINAL_DIALOGUE,
-        SESSION_ENDING,
-    };
     for (uint8_t stage = 0; stage <= 9; stage++) {
         session.stage = stage;
-        CHECK_EQ_INT(Session_NextScene(&session), routes[stage]);
+        CHECK(Session_ChooseNextOpponent(&session));
         CHECK_EQ_INT(session.paletted[1], stage == 9 ? 42 : stage * 2 + 1);
     }
     session.stage = 2;
     session.opponents[2] = 18;
-    CHECK_EQ_INT(Session_NextScene(&session), SESSION_NEXT_BATTLE);
+    CHECK(Session_ChooseNextOpponent(&session));
     CHECK_EQ_INT(session.paletted[1], 1);
     session.winner = 1;
-    CHECK_EQ_INT(Session_NextScene(&session), SESSION_MATCH_OVER);
+    CHECK(!Session_ChooseNextOpponent(&session));
     CHECK_EQ_INT(session.paletted[1], 1);
     session.winner = 0;
     session.mode = SESSION_TWO_PLAYER;
-    CHECK_EQ_INT(Session_NextScene(&session), SESSION_MATCH_OVER);
+    CHECK(!Session_ChooseNextOpponent(&session));
     CHECK_EQ_INT(session.paletted[1], 1);
 }

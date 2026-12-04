@@ -1,8 +1,13 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/fake.h"
+#include "tests/th03/fakes/input.h"
+#include "tests/th03/fakes/program.h"
+#include "tests/th03/fakes/scene.h"
+#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/screens/stage_intro.h"
+#include "th03/scenes/stage_intro.h"
 
 #include "core/base/arena.h"
 
@@ -10,12 +15,20 @@
 
 typedef struct {
     ARENA arena;
-    STAGE_INTRO_ASSETS assets;
-    GAMEPLAY_ASSETS battle;
-    SELECTION_ASSETS portraits;
-    SESSION session;
-    WAIT_CLOCK clock;
 } FIXTURE;
+
+static int m_Loads;
+static MUSIC_ID m_Song;
+
+void Audio_StopSong(void)
+{
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+    m_Loads++;
+    m_Song = song;
+}
 
 static PI_IMAGE M_Picture(
     ARENA *const arena, const int32_t width, const int32_t height,
@@ -30,22 +43,28 @@ static PI_IMAGE M_Picture(
 
 static void M_Init(FIXTURE *const fixture)
 {
+    memset(&g_Program, 0, sizeof(g_Program));
+    Fake_Reset();
+    m_Loads = 0;
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "TH03 stage intro test", 8 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init();
     Text_InitRam();
     for (size_t i = 0; i < 6; i++) {
-        fixture->assets.backgrounds[i] = M_Picture(
+        g_Program.assets.stage_intro.backgrounds[i] = M_Picture(
             &fixture->arena, 640, i == 0 ? 400 : 96, (uint8_t)(i + 2));
     }
-    fixture->battle.frame = M_Picture(&fixture->arena, 640, 48, 3);
+    g_Program.assets.battle.frame = M_Picture(&fixture->arena, 640, 48, 3);
     for (size_t i = 0; i < 5; i++) {
-        fixture->assets.enemies[i] = M_Picture(&fixture->arena, 640, 192, 4);
+        g_Program.assets.stage_intro.enemies[i] =
+            M_Picture(&fixture->arena, 640, 192, 4);
     }
     for (size_t i = 0; i < 18; i++) {
-        fixture->battle.shots[i][0] = M_Picture(&fixture->arena, 320, 16, 1);
-        fixture->battle.shots[i][1] = M_Picture(&fixture->arena, 320, 128, 2);
+        g_Program.assets.battle.shots[i][0] =
+            M_Picture(&fixture->arena, 320, 16, 1);
+        g_Program.assets.battle.shots[i][1] =
+            M_Picture(&fixture->arena, 320, 128, 2);
     }
     SPRITE_PIXEL *const pixels =
         Arena_AllocZ(&fixture->arena, 192 * 192 * 2 * sizeof(SPRITE_PIXEL));
@@ -53,7 +72,8 @@ static void M_Init(FIXTURE *const fixture)
     pixels[192 * 192] =
         (SPRITE_PIXEL) { .clear = true, .color = 11, .active = true };
     for (size_t i = 0; i < 9; i++) {
-        fixture->portraits.portraits[i] = (SPRITE_BANK) { 192, 192, 2, pixels };
+        g_Program.assets.selection.portraits[i] =
+            (SPRITE_BANK) { 192, 192, 2, pixels };
     }
     SPRITE_PIXEL *const numbers =
         Arena_AllocZ(&fixture->arena, 32 * 34 * 10 * sizeof(SPRITE_PIXEL));
@@ -61,40 +81,69 @@ static void M_Init(FIXTURE *const fixture)
         numbers[i * 32 * 34] =
             (SPRITE_PIXEL) { .clear = true, .color = 15 - i, .active = true };
     }
-    fixture->assets.numbers = (SPRITE_BANK) { 32, 34, 10, numbers };
+    g_Program.assets.stage_intro.numbers =
+        (SPRITE_BANK) { 32, 34, 10, numbers };
     TEXT_GLYPH *const glyph = Arena_AllocZ(&fixture->arena, sizeof(TEXT_GLYPH));
     glyph->advance = 8;
     glyph->rows[0] = 0x1000;
     for (size_t i = 0; i < 9; i++) {
-        fixture->assets.titles[i] = (FONTS_TEXT) { glyph, 1 };
-        fixture->assets.names[i] = (FONTS_TEXT) { glyph, 1 };
+        g_Program.assets.stage_intro.titles[i] = (FONTS_TEXT) { glyph, 1 };
+        g_Program.assets.stage_intro.names[i] = (FONTS_TEXT) { glyph, 1 };
     }
-    fixture->session.mode = SESSION_STORY;
-    fixture->session.paletted[0] = fixture->session.paletted[1] = 1;
+    g_Program.run.session.mode = SESSION_STORY;
+    g_Program.run.session.paletted[0] = g_Program.run.session.paletted[1] = 1;
 }
 
-static void M_Begin(FIXTURE *const fixture)
+// Introduces the next round after a winner screen.
+static void M_Begin(void)
 {
-    StageIntro_Begin(
-        &fixture->assets, &fixture->battle, &fixture->portraits,
-        &fixture->session, &fixture->clock);
+    CHECK(Result_Ignore(g_SceneStageIntro.begin(SCENE_WINNER)));
 }
 
-static STAGE_INTRO_EVENTS M_Edge(
-    FIXTURE *const fixture, const INPUT_FRAME input)
+// What one update did: the scene it requested, SCENE_NONE for none,
+// whether it kept its input, loaded music or cleared the single input.
+typedef struct {
+    SCENE next;
+    bool sensed;
+    bool load_music;
+    bool clear_single;
+} STEP;
+
+// Updates the intro with input held.
+static STEP M_Poll(const INPUT_FRAME input)
 {
-    Wait_VSync(&fixture->clock);
-    return StageIntro_Update(&input);
+    fake_Input = input;
+    Fake_Reset();
+    const int loads = m_Loads;
+    g_SceneStageIntro.update();
+    return (STEP) {
+        .next = Fake_CallCount("Scene_Request") > 0 //
+            ? fake_Scene.last_request
+            : SCENE_NONE,
+        .sensed = Fake_CallCount("Input_Keep") > 0,
+        .load_music = m_Loads > loads,
+        .clear_single = Fake_CallCount("Input_ClearSingle") > 0,
+    };
 }
 
-static STAGE_INTRO_EVENTS M_Edges(
-    FIXTURE *const fixture, const size_t count, const INPUT_FRAME input)
+static STEP M_Edge(const INPUT_FRAME input)
 {
-    STAGE_INTRO_EVENTS events = {};
+    Wait_VSync(&g_Program.run.clock);
+    return M_Poll(input);
+}
+
+// Runs count edges with input held; returns what the last one did and
+// whether any of them loaded music.
+static STEP M_Edges(const size_t count, const INPUT_FRAME input)
+{
+    STEP step = { .next = SCENE_NONE };
+    bool load_music = false;
     for (size_t i = 0; i < count; i++) {
-        events = M_Edge(fixture, input);
+        step = M_Edge(input);
+        load_music |= step.load_music;
     }
-    return events;
+    step.load_music = load_music;
+    return step;
 }
 
 TEST(background_priority_covers_all_opponents_and_special_stages)
@@ -104,9 +153,9 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
     static const uint8_t enemies[9] = { 0, 0, 1, 2, 1, 2, 0, 3, 4 };
     for (uint8_t character = 0; character < 9; character++) {
         for (uint8_t stage = 0; stage < 9; stage++) {
-            fixture.session.paletted[1] = character * 2 + 1;
-            fixture.session.stage = stage;
-            M_Begin(&fixture);
+            g_Program.run.session.paletted[1] = character * 2 + 1;
+            g_Program.run.session.stage = stage;
+            M_Begin();
             const uint8_t expected = character == 7 //
                 ? 3
                 : character == 8 //
@@ -118,16 +167,15 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
             CHECK_EQ_INT(
                 g_Video->pages[0][46 * 640 + 384],
                 expected == 1 ? 14 - stage : expected + 2);
-            const STAGE_INTRO_EVENTS events =
-                M_Edges(&fixture, 151, (INPUT_FRAME) {});
-            CHECK(events.complete);
-            CHECK_EQ_INT(events.enemy, enemies[character]);
+            const STEP events = M_Edges(151, (INPUT_FRAME) {});
+            CHECK_EQ_INT(events.next, SCENE_BATTLE);
+            CHECK_EQ_INT(StageIntro_GetEnemy(), enemies[character]);
         }
-        fixture.session.mode = SESSION_TWO_PLAYER;
-        M_Begin(&fixture);
+        g_Program.run.session.mode = SESSION_TWO_PLAYER;
+        M_Begin();
         CHECK_EQ_INT(g_Video->pages[1][0], 7);
         CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 7);
-        fixture.session.mode = SESSION_STORY;
+        g_Program.run.session.mode = SESSION_STORY;
     }
     Arena_Free(&fixture.arena);
 }
@@ -138,9 +186,9 @@ TEST(portrait_palettes_flip_right_without_changing_the_hidden_background)
     M_Init(&fixture);
     for (uint8_t first = 0; first < 2; first++) {
         for (uint8_t second = 0; second < 2; second++) {
-            fixture.session.paletted[0] = 1 + first;
-            fixture.session.paletted[1] = 17 + second;
-            M_Begin(&fixture);
+            g_Program.run.session.paletted[0] = 1 + first;
+            g_Program.run.session.paletted[1] = 17 + second;
+            M_Begin();
             CHECK_EQ_INT(g_Video->visible_page, 0);
             CHECK_EQ_INT(g_Video->drawing_page, 0);
             CHECK_EQ_INT(g_Video->pages[0][96 * 640 + 96], 10 + first);
@@ -157,21 +205,21 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    fixture.clock.count1 = 900;
-    fixture.clock.count2 = 1200;
-    fixture.session.stage = 6;
-    fixture.session.mode = SESSION_TWO_PLAYER;
-    M_Begin(&fixture);
-    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).load_music);
-    CHECK(!M_Edges(&fixture, 17, (INPUT_FRAME) {}).load_music);
-    CHECK_EQ_INT(fixture.clock.count1, 917);
-    const STAGE_INTRO_EVENTS events = M_Edge(&fixture, (INPUT_FRAME) {});
+    g_Program.run.clock.count1 = 900;
+    g_Program.run.clock.count2 = 1200;
+    g_Program.run.session.stage = 6;
+    g_Program.run.session.mode = SESSION_TWO_PLAYER;
+    M_Begin();
+    CHECK(!M_Poll((INPUT_FRAME) {}).load_music);
+    CHECK(!M_Edges(17, (INPUT_FRAME) {}).load_music);
+    CHECK_EQ_INT(g_Program.run.clock.count1, 917);
+    const STEP events = M_Edge((INPUT_FRAME) {});
     CHECK(events.load_music);
     CHECK(events.clear_single);
-    CHECK_EQ_INT(events.music, MUSIC_DECISIVE);
+    CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(fixture.clock.count1, 0);
-    CHECK_EQ_INT(fixture.clock.count2, 1218);
+    CHECK_EQ_INT(g_Program.run.clock.count1, 0);
+    CHECK_EQ_INT(g_Program.run.clock.count2, 1218);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->pages[1][0], 0);
@@ -182,8 +230,8 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
     CHECK_EQ_INT(g_Video->pages[1][272 * 640], 0);
     CHECK_EQ_INT(g_Video->pages[1][280 * 640], 3);
     CHECK_EQ_INT(g_Video->pages[1][304 * 640], 4);
-    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).load_music);
-    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).clear_single);
+    CHECK(!M_Poll((INPUT_FRAME) {}).load_music);
+    CHECK(!M_Poll((INPUT_FRAME) {}).clear_single);
     Arena_Free(&fixture.arena);
 }
 
@@ -191,27 +239,26 @@ TEST(held_interface_input_skips_only_at_33_and_preserves_the_battle_page)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    M_Begin(&fixture);
-    M_Edges(&fixture, 18, (INPUT_FRAME) {});
+    M_Begin();
+    M_Edges(18, (INPUT_FRAME) {});
     const INPUT_FRAME held = { .players = { GAME_KEY_SHOT, 0 } };
-    CHECK(!M_Edges(&fixture, 32, held).sensed);
+    CHECK(!M_Edges(32, held).sensed);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK(M_Edge(&fixture, held).sensed);
-    CHECK(
-        !StageIntro_Update(&(INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
-    M_Edges(&fixture, 18, (INPUT_FRAME) {});
-    CHECK(!StageIntro_Update(&(INPUT_FRAME) {}).complete);
+    CHECK(M_Edge(held).sensed);
+    CHECK(!M_Poll((INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
+    M_Edges(18, (INPUT_FRAME) {});
+    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_NONE);
     CHECK_EQ_INT(g_Video->pages[0][96 * 640 + 96], 0);
     CHECK_EQ_INT(g_Video->pages[1][304 * 640], 4);
     CHECK_EQ_INT(g_Palette->tone, 200);
-    CHECK(!M_Edges(&fixture, 17, (INPUT_FRAME) {}).complete);
-    CHECK(M_Edge(&fixture, (INPUT_FRAME) {}).complete);
-    CHECK_EQ_INT(fixture.clock.edges, 87);
+    CHECK_EQ_INT(M_Edges(17, (INPUT_FRAME) {}).next, SCENE_NONE);
+    CHECK_EQ_INT(M_Edge((INPUT_FRAME) {}).next, SCENE_BATTLE);
+    CHECK_EQ_INT(g_Program.run.clock.edges, 87);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0x50);
     CHECK_EQ_INT(g_Video->palette[0].green, 0x66);
     CHECK_EQ_INT(g_Text->cells[0][0].attribute, TEXT_BLACK | TEXT_REVERSE);
-    CHECK(StageIntro_Update(&(INPUT_FRAME) {}).complete);
+    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_BATTLE);
     Arena_Free(&fixture.arena);
 }
 
@@ -219,17 +266,16 @@ TEST(timeout_checks_96_before_exiting_at_97_without_an_input_scan)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    fixture.session.paletted[1] = 15;
-    M_Begin(&fixture);
-    const STAGE_INTRO_EVENTS music = M_Edges(&fixture, 18, (INPUT_FRAME) {});
-    CHECK_EQ_INT(music.music, MUSIC_CHIYURI);
-    CHECK(M_Edges(&fixture, 96, (INPUT_FRAME) {}).sensed);
+    g_Program.run.session.paletted[1] = 15;
+    M_Begin();
+    M_Edges(18, (INPUT_FRAME) {});
+    CHECK_EQ_INT(m_Song, MUSIC_CHIYURI);
+    CHECK(M_Edges(96, (INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK(!M_Edge(&fixture, (INPUT_FRAME) {}).sensed);
-    CHECK(
-        !StageIntro_Update(&(INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
-    CHECK(M_Edges(&fixture, 36, (INPUT_FRAME) {}).complete);
-    CHECK_EQ_INT(fixture.clock.edges, 151);
+    CHECK(!M_Edge((INPUT_FRAME) {}).sensed);
+    CHECK(!M_Poll((INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
+    CHECK_EQ_INT(M_Edges(36, (INPUT_FRAME) {}).next, SCENE_BATTLE);
+    CHECK_EQ_INT(g_Program.run.clock.edges, 151);
     Arena_Free(&fixture.arena);
 }
 
@@ -237,7 +283,7 @@ TEST(draws_bold_titles_names_and_the_one_based_stage_number)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    M_Begin(&fixture);
+    M_Begin();
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 14);
     CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 384], 3);
     for (size_t player = 0; player < 2; player++) {
@@ -248,11 +294,11 @@ TEST(draws_bold_titles_names_and_the_one_based_stage_number)
         CHECK_EQ_INT(g_Video->pages[0][308 * 640 + 131 + offset], 15);
         CHECK_EQ_INT(g_Video->pages[0][308 * 640 + 129 + offset], 2);
     }
-    fixture.session.stage = 1;
-    M_Begin(&fixture);
+    g_Program.run.session.stage = 1;
+    M_Begin();
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 13);
-    fixture.session.mode = SESSION_TWO_PLAYER;
-    M_Begin(&fixture);
+    g_Program.run.session.mode = SESSION_TWO_PLAYER;
+    M_Begin();
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 7);
     Arena_Free(&fixture.arena);
 }
@@ -261,31 +307,31 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    M_Begin(&fixture);
-    M_Edges(&fixture, 7, (INPUT_FRAME) {});
-    fixture.session.stage = 6;
-    fixture.session.paletted[1] = 17;
+    M_Begin();
+    M_Edges(7, (INPUT_FRAME) {});
+    g_Program.run.session.stage = 6;
+    g_Program.run.session.paletted[1] = 17;
     Video_AccessPage(0);
     Video_WritePixel(300 * 640 + 100, 0, 9);
     const PALETTE_STATE palette = *g_Palette;
-    const WAIT_CLOCK clock = fixture.clock;
+    const WAIT_CLOCK clock = g_Program.run.clock;
     uint8_t *const visible = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE);
-    StageIntro_DrawBackground(&fixture.assets, &fixture.session);
+    StageIntro_DrawBackground(
+        &g_Program.assets.stage_intro, &g_Program.run.session);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->pages[1][0], 4);
     CHECK_EQ_INT(g_Video->pages[1][300 * 640 + 100], 2);
     CHECK_EQ_INT(memcmp(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE), 0);
     CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
-    CHECK_EQ_INT(memcmp(&clock, &fixture.clock, sizeof(clock)), 0);
-    const STAGE_INTRO_EVENTS music = M_Edges(&fixture, 11, (INPUT_FRAME) {});
+    CHECK_EQ_INT(memcmp(&clock, &g_Program.run.clock, sizeof(clock)), 0);
+    const STEP music = M_Edges(11, (INPUT_FRAME) {});
     CHECK(music.load_music);
-    CHECK_EQ_INT(music.music, MUSIC_DECISIVE);
-    const STAGE_INTRO_EVENTS complete =
-        M_Edges(&fixture, 133, (INPUT_FRAME) {});
-    CHECK(complete.complete);
-    CHECK_EQ_INT(complete.enemy, 0);
-    CHECK_EQ_INT(fixture.clock.edges, 151);
+    CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
+    const STEP complete = M_Edges(133, (INPUT_FRAME) {});
+    CHECK_EQ_INT(complete.next, SCENE_BATTLE);
+    CHECK_EQ_INT(StageIntro_GetEnemy(), 0);
+    CHECK_EQ_INT(g_Program.run.clock.edges, 151);
     Arena_Free(&fixture.arena);
 }

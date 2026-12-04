@@ -9,7 +9,8 @@
 #include "th03/assets/sprites.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
-#include "th03/screens/selection.h"
+#include "th03/scene.h"
+#include "th03/scenes/selection.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -20,15 +21,6 @@ typedef struct {
     FONTS_TEXT titles[9];
     FONTS_TEXT names[9];
 } STAGE_INTRO_ASSETS;
-
-typedef struct {
-    MUSIC_ID music;
-    uint8_t enemy;
-    bool load_music;
-    bool clear_single;
-    bool sensed;
-    bool complete;
-} STAGE_INTRO_EVENTS;
 
 // Loads all stage-intro pictures and resolves readable character text.
 // Partial allocations remain owned by allocator on failure.
@@ -41,10 +33,9 @@ RESULT StageIntro_Load(
 void StageIntro_DrawBackground(
     const STAGE_INTRO_ASSETS *assets, const SESSION *session);
 
-void StageIntro_Begin(
-    const STAGE_INTRO_ASSETS *assets, const GAMEPLAY_ASSETS *battle,
-    const SELECTION_ASSETS *portraits, const SESSION *session,
-    WAIT_CLOCK *clock);
+// Returns the enemy artwork the last introduction chose.
+uint8_t StageIntro_GetEnemy(void);
 
-// Returns the enemy artwork index with completion.
-STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *input);
+// Introduces the next round, from a fresh selection, the title's demo or
+// a story step, then begins the battle.
+extern const SCENE_STRATEGY g_SceneStageIntro;

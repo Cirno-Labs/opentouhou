@@ -1,14 +1,25 @@
-#include "th03/screens/stage_intro.h"
+#include "th03/scenes/stage_intro.h"
 
+#include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
 
 #include "core/base/assert.h"
 
 #include <stdio.h>
 #include <string.h>
+
+typedef struct {
+    MUSIC_ID music;
+    uint8_t enemy;
+    bool load_music;
+    bool clear_single;
+    bool sensed;
+    bool complete;
+} M_EVENTS;
 
 typedef enum {
     STAGE_INTRO_BLACK_IN,
@@ -147,7 +158,7 @@ void StageIntro_DrawBackground(
     Draw_Picture(&assets->backgrounds[M_Background(session)], 0, 0, false);
 }
 
-void StageIntro_Begin(
+static void M_Start(
     const STAGE_INTRO_ASSETS *const assets, const GAMEPLAY_ASSETS *const battle,
     const SELECTION_ASSETS *const portraits, const SESSION *const session,
     WAIT_CLOCK *const clock)
@@ -193,11 +204,10 @@ void StageIntro_Begin(
     M_Fade(STAGE_INTRO_BLACK_IN, PALETTE_BLACK_IN);
 }
 
-STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    STAGE_INTRO_EVENTS events = {};
+    M_EVENTS events = {};
     if (m_Intro.phase == STAGE_INTRO_COMPLETE) {
-        events.enemy = m_Intro.enemy;
         events.complete = true;
         return events;
     }
@@ -241,7 +251,6 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
         Palette_Import(m_Intro.assets->enemies[m_Intro.enemy].palette);
         Palette_Show();
         m_Intro.phase = STAGE_INTRO_COMPLETE;
-        events.enemy = m_Intro.enemy;
         events.complete = true;
         break;
     case STAGE_INTRO_HOLD:
@@ -251,3 +260,49 @@ STAGE_INTRO_EVENTS StageIntro_Update(const INPUT_FRAME *const input)
     }
     return events;
 }
+
+static void M_Update(void)
+{
+    const M_EVENTS events = M_Step(g_Input);
+    if (events.load_music) {
+        Audio_StopSong();
+        Audio_LoadSong(events.music);
+    }
+    if (events.clear_single) {
+        Input_ClearSingle();
+    }
+    if (events.complete) {
+        Scene_Request(SCENE_BATTLE);
+    } else if (events.sensed) {
+        Input_Keep(g_Input, true);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    SESSION *const session = &g_Program.run.session;
+    if (from == SCENE_SELECTION) {
+        if (session->mode == SESSION_STORY) {
+            ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
+        } else {
+            memset(session->scores, 0, sizeof(session->scores));
+        }
+    }
+    Program_Enter(from);
+    Audio_StopSong();
+    Shell_RequestSaveSettings();
+    M_Start(
+        &g_Program.assets.stage_intro, &g_Program.assets.battle,
+        &g_Program.assets.selection, session, &g_Program.run.clock);
+    return OK;
+}
+
+uint8_t StageIntro_GetEnemy(void)
+{
+    return m_Intro.enemy;
+}
+
+const SCENE_STRATEGY g_SceneStageIntro = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

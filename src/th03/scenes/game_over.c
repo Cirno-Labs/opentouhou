@@ -1,14 +1,26 @@
-#include "th03/screens/game_over.h"
+#include "th03/scenes/game_over.h"
 
 #include "th03/assets/pictures.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
 
 #include "core/base/assert.h"
 
 #include <string.h>
+
+typedef enum {
+    M_WAIT,
+    M_RESUME,
+    M_EXIT,
+} M_RESULT;
+
+typedef struct {
+    bool sensed;
+    M_RESULT result;
+} M_EVENTS;
 
 typedef enum {
     GAME_OVER_CHOICE_IN,
@@ -28,7 +40,7 @@ typedef struct {
     PALETTE_FADE fade;
     uint64_t edge;
     GAME_OVER_PHASE phase;
-    GAME_OVER_RESULT result;
+    M_RESULT result;
     bool selected;
     bool held;
     bool confirm_locked;
@@ -107,7 +119,7 @@ static void M_Over(void)
     M_Fade(GAME_OVER_BLACK_IN, PALETTE_BLACK_IN);
 }
 
-void GameOver_Begin(
+static void M_Start(
     const GAME_OVER_ASSETS *const assets, SESSION *const session,
     WAIT_CLOCK *const clock)
 {
@@ -129,9 +141,9 @@ void GameOver_Begin(
     }
 }
 
-GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    GAME_OVER_EVENTS events = {};
+    M_EVENTS events = {};
     while (true) {
         switch (m_GameOver.phase) {
         case GAME_OVER_CHOICE_IN:
@@ -154,7 +166,7 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
                 Audio_StopSong();
                 Session_Continue(m_GameOver.session);
                 if (m_GameOver.selected) {
-                    m_GameOver.result = GAME_OVER_RESUME;
+                    m_GameOver.result = M_RESUME;
                     m_GameOver.phase = GAME_OVER_DONE;
                 } else {
                     M_Over();
@@ -168,7 +180,7 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
                 break;
             case GAME_OVER_BLACK_OUT:
                 Audio_StopSong();
-                m_GameOver.result = GAME_OVER_EXIT;
+                m_GameOver.result = M_EXIT;
                 m_GameOver.phase = GAME_OVER_DONE;
                 break;
             default:
@@ -220,3 +232,28 @@ GAME_OVER_EVENTS GameOver_Update(const INPUT_FRAME *const input)
         }
     }
 }
+
+static void M_Update(void)
+{
+    const M_EVENTS events = M_Step(g_Input);
+    if (events.result != M_WAIT) {
+        Scene_Request(
+            events.result == M_RESUME ? SCENE_STAGE_INTRO : SCENE_OPENING);
+    } else if (events.sensed) {
+        Input_Keep(g_Input, true);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    Program_Enter(from);
+    M_Start(
+        &g_Program.assets.game_over, &g_Program.run.session,
+        &g_Program.run.clock);
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneGameOver = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

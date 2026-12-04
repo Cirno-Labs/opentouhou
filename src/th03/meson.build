@@ -1,14 +1,8 @@
 th03_lib = static_library(
   'th03_lib',
-  'screens/music_room.c',
-  'screens/ending.c',
   'cutscene.c',
-  'screens/game_over.c',
-  'screens/scores.c',
-  'screens/winner.c',
   'gameplay.c',
   'results.c',
-  'screens/pause.c',
   'bosses/boss.c',
   'bosses/reimu.c',
   'bosses/mima.c',
@@ -37,12 +31,8 @@ th03_lib = static_library(
   'enemies.c',
   'background.c',
   'hud.c',
-  'screens/stage_intro.c',
-  'screens/selection.c',
   'assets/pictures.c',
   'main_menu.c',
-  'screens/title.c',
-  'screens/opening.c',
   'input.c',
   'random.c',
   'session.c',
@@ -61,6 +51,7 @@ th03_lib = static_library(
   'assets/saves.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_scene_lib],
 )
 
 th03_version = custom_target(
@@ -71,9 +62,25 @@ th03_version = custom_target(
 )
 
 th03_main_lib = static_library(
-  'th03_main', 'program.c', th03_version,
+  'th03_main',
+  'program.c',
+  'scene.c',
+  'scenes/battle.c',
+  'scenes/dialogue.c',
+  'scenes/ending.c',
+  'scenes/game_over.c',
+  'scenes/music_room.c',
+  'scenes/opening.c',
+  'scenes/pause.c',
+  'scenes/scores.c',
+  'scenes/selection.c',
+  'scenes/stage_intro.c',
+  'scenes/title.c',
+  'scenes/winner.c',
+  th03_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_scene_lib],
 )
 
 th03_sources = [files('entry.c')]

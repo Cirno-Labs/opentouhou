@@ -6,6 +6,7 @@
 #include "th03/assets/sprites.h"
 #include "th03/cutscene.h"
 #include "th03/input.h"
+#include "th03/scene.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -20,17 +21,10 @@ typedef struct {
     TEXT_GLYPH unit;
 } ENDING_ASSETS;
 
-typedef struct {
-    bool sensed;
-    bool complete;
-} ENDING_EVENTS;
-
 // Loads Staff Roll pictures, its palette and resolved verdict labels.
 RESULT Ending_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out);
 
-void Ending_Begin(
-    const ENDING_ASSETS *assets, const CUTSCENE_SCRIPT *story,
-    const SESSION *session, WAIT_CLOCK *clock);
-ENDING_EVENTS Ending_Update(const INPUT_FRAME *input);
+// Runs the cleared story's ending, then the name entry.
+extern const SCENE_STRATEGY g_SceneEnding;

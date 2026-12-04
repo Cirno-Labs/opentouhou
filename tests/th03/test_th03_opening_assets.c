@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/screens/opening.h"
-#include "th03/screens/stage_intro.h"
+#include "th03/scenes/stage_intro.h"
+#include "th03/scenes/title.h"
 
 #include "core/base/arena.h"
 #include "core/text/font_registry.h"
@@ -106,9 +106,9 @@ TEST(loads_generated_opening_assets_and_keeps_pixels_after_the_files_close)
     M_Font(&font);
     ARENA arena;
     Arena_Init(&arena, "opening asset test", 2 * 1024 * 1024);
-    OPENING_ASSETS assets;
+    TITLE_ASSETS assets;
     CHECK(Result_Ignore(
-        Opening_Load(files, &font, Arena_Allocator(&arena), &assets)));
+        Title_Load(files, &font, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(assets.title.width, 640);
     CHECK_EQ_INT(assets.background.height, 400);
@@ -142,9 +142,9 @@ TEST(rejects_incompatible_scene_geometry_and_missing_font_with_group_cleanup)
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
         Arena_Init(&arena, "invalid opening assets", 2 * 1024 * 1024);
-        OPENING_ASSETS assets;
+        TITLE_ASSETS assets;
         CHECK(!Result_Ignore(
-            Opening_Load(files, &font, Arena_Allocator(&arena), &assets)));
+            Title_Load(files, &font, Arena_Allocator(&arena), &assets)));
         CHECK_EQ_INT(assets.space.advance, 0);
         CHECK_EQ_INT(assets.gaiji[0].advance, 0);
         Vfs_Destroy(files);

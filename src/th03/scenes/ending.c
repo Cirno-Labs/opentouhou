@@ -1,4 +1,4 @@
-#include "th03/screens/ending.h"
+#include "th03/scenes/ending.h"
 
 #include "th03/assets/pictures.h"
 #include "th03/audio.h"
@@ -7,12 +7,18 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/program.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
+
+typedef struct {
+    bool sensed;
+    bool complete;
+} M_EVENTS;
 
 typedef enum {
     ENDING_WAIT,
@@ -592,7 +598,7 @@ static void M_Present(void)
     }
 }
 
-void Ending_Begin(
+static void M_Start(
     const ENDING_ASSETS *const assets, const CUTSCENE_SCRIPT *const story,
     const SESSION *const session, WAIT_CLOCK *const clock)
 {
@@ -610,9 +616,9 @@ void Ending_Begin(
     Wait_Delay(&m_Ending.wait, clock, 96);
 }
 
-ENDING_EVENTS Ending_Update(const INPUT_FRAME *const input)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    ENDING_EVENTS events = {};
+    M_EVENTS events = {};
     while (true) {
         switch (m_Ending.phase) {
         case ENDING_WAIT:
@@ -677,3 +683,32 @@ ENDING_EVENTS Ending_Update(const INPUT_FRAME *const input)
         }
     }
 }
+
+static void M_Update(void)
+{
+    const M_EVENTS events = M_Step(g_Input);
+    if (events.complete) {
+        Session_FinishStory(&g_Program.run.session);
+        Scene_Request(SCENE_SCORES);
+    } else if (events.sensed) {
+        Input_Keep(g_Input, true);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    const SESSION *const session = &g_Program.run.session;
+    const int32_t character = Session_GetCharacter(session->paletted[0]);
+    ASSERT(character >= 0);
+    M_Start(
+        &g_Program.assets.ending,
+        &g_Program.assets.cutscenes.endings[character], session,
+        &g_Program.run.clock);
+    Program_Enter(from);
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneEnding = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

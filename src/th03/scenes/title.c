@@ -1,14 +1,18 @@
-#include "th03/screens/opening.h"
+#include "th03/scenes/title.h"
 
 #include "th03/assets/pictures.h"
+#include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/input.h"
 #include "th03/main_menu.h"
-#include "th03/screens/title.h"
+#include "th03/program.h"
 
 #include "core/base/assert.h"
+#include "core/base/result.h"
+#include "shell/game.h"
 
 #include <string.h>
 
@@ -40,8 +44,25 @@ typedef enum {
     M_BOX_RETURN,
 } BOX_TARGET;
 
+typedef enum {
+    M_NONE,
+    M_STORY,
+    M_VERSUS,
+    M_MUSIC,
+    M_SCORES,
+    M_DEMO,
+} M_ACTION;
+
 typedef struct {
-    const OPENING_ASSETS *assets;
+    M_ACTION action;
+    uint8_t versus_choice;
+    uint8_t music_toggles;
+    bool quit;
+    bool sensed;
+} M_EVENTS;
+
+typedef struct {
+    const TITLE_ASSETS *assets;
     SESSION *session;
     WAIT_CLOCK *clock;
     WAIT wait;
@@ -110,11 +131,11 @@ static const char *const m_MusicModes[] = {
 };
 
 // clang-format off
-static const OPENING_ACTION m_MenuActions[] = {
-    [MAIN_MENU_STORY] = OPENING_STORY,
-    [MAIN_MENU_MUSIC] = OPENING_MUSIC,
-    [MAIN_MENU_SCORES] = OPENING_SCORES,
-    [MAIN_MENU_VS_START] = OPENING_VERSUS,
+static const M_ACTION m_MenuActions[] = {
+    [MAIN_MENU_STORY] = M_STORY,
+    [MAIN_MENU_MUSIC] = M_MUSIC,
+    [MAIN_MENU_SCORES] = M_SCORES,
+    [MAIN_MENU_VS_START] = M_VERSUS,
 };
 // clang-format on
 
@@ -140,9 +161,9 @@ static RESULT M_Bank(
     return result;
 }
 
-RESULT Opening_Load(
+RESULT Title_Load(
     VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
+    const ALLOCATOR *const allocator, TITLE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     MUST(M_Picture(files, "TL01.PI", allocator, &out->title));
@@ -157,6 +178,211 @@ RESULT Opening_Load(
     MUST(Fonts_LoadGaiji(&gaiji, out->gaiji));
     MUST(Fonts_LoadTramGlyph(font, U' ', &out->space));
     return OK;
+}
+
+typedef enum {
+    REVEAL_SHIFT,
+    REVEAL_BACKGROUND_FADE,
+    REVEAL_PAUSE,
+    REVEAL_FIRST_FLASH,
+    REVEAL_PICTURE_WHITE,
+    REVEAL_PICTURE_NORMAL,
+    REVEAL_SECOND_FLASH,
+    REVEAL_FAST_FADE,
+    REVEAL_COMPLETE,
+} REVEAL_PHASE;
+
+typedef struct {
+    const PI_IMAGE *title;
+    const PI_IMAGE *background;
+    WAIT_CLOCK *clock;
+    WAIT wait;
+    REVEAL_PHASE phase;
+    uint16_t step;
+    uint16_t brightness;
+    uint16_t shifts[2];
+    uint8_t page;
+} REVEAL;
+
+static REVEAL m_Reveal;
+static const CLIP m_RevealScreen = { 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1 };
+
+static void M_RevealWait(const uint16_t frames)
+{
+    Wait_Delay(&m_Reveal.wait, m_Reveal.clock, frames);
+}
+
+static void M_RevealPage(const uint8_t page, const uint16_t shift)
+{
+    Video_AccessPage(page);
+    Draw_BoxFill(&m_RevealScreen, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, 15);
+    Draw_Picture(m_Reveal.title, -(int16_t)shift, 0, false);
+}
+
+static void M_RevealBackground(const uint8_t page)
+{
+    Video_AccessPage(page);
+    Draw_Picture(m_Reveal.background, 0, 0, false);
+}
+
+static void M_RevealGray(const uint8_t index, const uint16_t value)
+{
+    Palette_SetColor(index, (uint8_t)value, (uint8_t)value, (uint8_t)value);
+    Palette_Show();
+}
+
+static void M_RevealFast(void)
+{
+    m_Reveal.phase = REVEAL_FAST_FADE;
+    Video_ShowPage(0);
+    M_RevealBackground(1);
+    M_RevealBackground(0);
+    Palette_Import(m_Reveal.background->palette);
+    Palette_SetTone(0);
+    m_Reveal.brightness = 4;
+    Audio_StartSong();
+}
+
+static void M_RevealBegin(
+    const PI_IMAGE *const title, const PI_IMAGE *const background,
+    SESSION *const session, WAIT_CLOCK *const clock)
+{
+    memset(&m_Reveal, 0, sizeof(m_Reveal));
+    m_Reveal.title = title;
+    m_Reveal.background = background;
+    m_Reveal.clock = clock;
+    Audio_StopSong();
+    Audio_LoadSong(MUSIC_OP);
+    Video_SetMode(VIDEO_400_LINES);
+    Text_Clear(TEXT_WHITE);
+    Palette_SetTone(0);
+    if (Session_FlipFastTitle(session)) {
+        M_RevealFast();
+    } else {
+        m_Reveal.shifts[0] = 2;
+        M_RevealPage(1, 0);
+        M_RevealPage(0, 2);
+        Palette_Import(title->palette);
+        M_RevealGray(15, 0);
+        M_RevealGray(11, 0);
+        Video_ShowPage(1);
+    }
+    M_RevealWait(1);
+}
+
+static void M_RevealReturn(
+    const PI_IMAGE *const title, const PI_IMAGE *const background,
+    WAIT_CLOCK *const clock)
+{
+    memset(&m_Reveal, 0, sizeof(m_Reveal));
+    m_Reveal.title = title;
+    m_Reveal.background = background;
+    m_Reveal.clock = clock;
+    Audio_StopSong();
+    Audio_LoadSong(MUSIC_OP);
+    Video_SetMode(VIDEO_400_LINES);
+    Text_Clear(TEXT_WHITE);
+    Palette_SetTone(0);
+    M_RevealFast();
+    M_RevealWait(1);
+}
+
+static bool M_RevealUpdate(void)
+{
+    if (m_Reveal.phase == REVEAL_COMPLETE) {
+        return true;
+    }
+    if (!Wait_Ready(&m_Reveal.wait, m_Reveal.clock, false, 0)) {
+        return false;
+    }
+    while (true) {
+        switch (m_Reveal.phase) {
+        case REVEAL_SHIFT:
+            M_RevealGray(15, m_Reveal.brightness);
+            if (m_Reveal.brightness <= 128) {
+                M_RevealGray(11, m_Reveal.brightness);
+            }
+            if (m_Reveal.brightness <= 100) {
+                Palette_SetTone((int16_t)m_Reveal.brightness);
+            }
+            m_Reveal.brightness += 2;
+            Video_ShowPage(m_Reveal.page);
+            m_Reveal.page ^= 1;
+            m_Reveal.shifts[m_Reveal.page] += 4;
+            M_RevealPage(m_Reveal.page, m_Reveal.shifts[m_Reveal.page]);
+            if (++m_Reveal.step < 72) {
+                M_RevealWait(1);
+                return false;
+            }
+            m_Reveal.phase = REVEAL_BACKGROUND_FADE;
+            break;
+        case REVEAL_BACKGROUND_FADE:
+            if (m_Reveal.brightness < 255) {
+                M_RevealGray(15, m_Reveal.brightness);
+                m_Reveal.brightness += 2;
+                M_RevealWait(1);
+                return false;
+            }
+            m_Reveal.phase = REVEAL_PAUSE;
+            m_Reveal.step = 0;
+            M_RevealWait(16);
+            return false;
+        case REVEAL_PAUSE:
+            m_Reveal.phase = REVEAL_FIRST_FLASH;
+            Palette_SetTone(200);
+            M_RevealWait(1);
+            return false;
+        case REVEAL_FIRST_FLASH:
+            m_Reveal.step++;
+            if (m_Reveal.step < 16) {
+                Palette_SetTone((m_Reveal.step & 1) != 0 ? 100 : 200);
+                M_RevealWait(1);
+                return false;
+            }
+            m_Reveal.phase = REVEAL_PICTURE_WHITE;
+            Palette_SetTone(200);
+            Audio_StartSong();
+            Video_ShowPage(0);
+            M_RevealBackground(0);
+            Palette_Import(m_Reveal.background->palette);
+            Palette_Show();
+            M_RevealWait(1);
+            return false;
+        case REVEAL_PICTURE_WHITE:
+            m_Reveal.phase = REVEAL_PICTURE_NORMAL;
+            Palette_SetTone(100);
+            M_RevealWait(1);
+            return false;
+        case REVEAL_PICTURE_NORMAL:
+            m_Reveal.phase = REVEAL_SECOND_FLASH;
+            m_Reveal.step = 0;
+            Palette_SetTone(200);
+            M_RevealWait(1);
+            return false;
+        case REVEAL_SECOND_FLASH:
+            m_Reveal.step++;
+            if (m_Reveal.step < 16) {
+                Palette_SetTone((m_Reveal.step & 1) != 0 ? 100 : 200);
+                M_RevealWait(1);
+                return false;
+            }
+            M_RevealBackground(1);
+            Video_AccessPage(0);
+            m_Reveal.phase = REVEAL_COMPLETE;
+            break;
+        case REVEAL_FAST_FADE:
+            if (m_Reveal.brightness <= 100) {
+                Palette_SetTone((int16_t)m_Reveal.brightness);
+                m_Reveal.brightness += 4;
+                M_RevealWait(1);
+                return false;
+            }
+            m_Reveal.phase = REVEAL_COMPLETE;
+            break;
+        case REVEAL_COMPLETE:
+            return true;
+        }
+    }
 }
 
 static void M_Wait(void)
@@ -275,20 +501,21 @@ static void M_FinishIteration(void)
     M_Wait();
 }
 
-void Opening_Begin(
-    const OPENING_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock)
+static void M_Start(void)
 {
+    const TITLE_ASSETS *const assets = &g_Program.assets.title;
+    SESSION *const session = &g_Program.run.session;
+    WAIT_CLOCK *const clock = &g_Program.run.clock;
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
     m_Opening.session = session;
     m_Opening.clock = clock;
     m_Opening.initial_main = true;
     MainMenu_Begin(MAIN_MENU_MAIN, 0, false);
-    Title_Begin(&assets->title, &assets->background, session, clock);
+    M_RevealBegin(&assets->title, &assets->background, session, clock);
 }
 
-void Opening_Return(void)
+static void M_Return(void)
 {
     m_Opening.phase = OPENING_TITLE;
     m_Opening.idle_frame = 0;
@@ -297,22 +524,21 @@ void Opening_Return(void)
     m_Opening.resumed_iteration = true;
     m_Opening.sampled = false;
     Wait_Cancel(&m_Opening.wait);
-    Title_BeginReturn(
+    M_RevealReturn(
         &m_Opening.assets->title, &m_Opening.assets->background,
         m_Opening.clock);
 }
 
-OPENING_EVENTS Opening_Update(
-    const INPUT_FRAME *const input, const bool music_available)
+static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
-    OPENING_EVENTS events = {};
+    M_EVENTS events = {};
     if (!Wait_Ready(&m_Opening.wait, m_Opening.clock, false, 0)) {
         return events;
     }
     while (true) {
         switch (m_Opening.phase) {
         case OPENING_TITLE:
-            if (!Title_Update()) {
+            if (!M_RevealUpdate()) {
                 return events;
             }
             m_Opening.phase = OPENING_IDLE;
@@ -397,8 +623,8 @@ OPENING_EVENTS Opening_Update(
                 M_Render();
             }
             Wait_Cancel(&m_Opening.wait);
-            const MAIN_MENU_EVENTS control = MainMenu_Update(
-                m_Opening.keys, m_Opening.session, music_available);
+            const MAIN_MENU_EVENTS control =
+                MainMenu_Update(m_Opening.keys, m_Opening.session, true);
             events.music_toggles += control.music_toggles;
             if (control.changed && !control.menu_changed) {
                 M_Render();
@@ -432,7 +658,7 @@ OPENING_EVENTS Opening_Update(
             m_Opening.edge = m_Opening.clock->edges;
             if (Palette_FadeVSync(&m_Opening.fade)) {
                 m_Opening.phase = OPENING_HANDOFF;
-                events.action = OPENING_DEMO;
+                events.action = M_DEMO;
             }
             return events;
         case OPENING_HANDOFF:
@@ -443,3 +669,51 @@ OPENING_EVENTS Opening_Update(
         }
     }
 }
+
+static void M_Run(void)
+{
+    SESSION *const session = &g_Program.run.session;
+    int32_t music = session->options.music;
+    const M_EVENTS events = M_Step(g_Input);
+    for (uint8_t i = 0; i < events.music_toggles; i++) {
+        music = music == 0 ? 1 : 0;
+        Audio_RestartMusic(music == 1);
+    }
+    if (events.sensed && events.action != M_DEMO && events.action != M_SCORES) {
+        Input_Keep(g_Input, true);
+    }
+    if (events.quit) {
+        Shell_RequestSaveSettings();
+        Scene_Request(SCENE_NONE);
+    } else if (events.action == M_STORY) {
+        Session_BeginStory(session);
+        Scene_Request(SCENE_SELECTION);
+    } else if (events.action == M_VERSUS) {
+        ASSERT(
+            Result_Ignore(Session_BeginVersus(session, events.versus_choice)));
+        Scene_Request(SCENE_SELECTION);
+    } else if (events.action == M_DEMO) {
+        Scene_Request(SCENE_STAGE_INTRO);
+    } else if (events.action == M_MUSIC) {
+        Scene_Request(SCENE_MUSIC_ROOM);
+    } else if (events.action == M_SCORES) {
+        Scene_Request(SCENE_SCORES);
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    Program_Enter(from);
+    if (g_Program.run.title_started) {
+        M_Return();
+    } else {
+        M_Start();
+        g_Program.run.title_started = true;
+    }
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneTitle = {
+    .begin = M_Begin,
+    .update = M_Run,
+};

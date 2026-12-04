@@ -26,12 +26,6 @@ typedef struct {
     FONTS_TEXT results[9];
 } GAMEPLAY_ASSETS;
 
-typedef enum {
-    GAMEPLAY_RUNNING,
-    GAMEPLAY_QUIT,
-    GAMEPLAY_COMPLETE,
-} GAMEPLAY_RESULT;
-
 typedef struct {
     uint32_t frame;
     uint16_t result_frame;
@@ -45,13 +39,6 @@ typedef struct {
     uint32_t scores[2];
 } GAMEPLAY_VIEW;
 
-typedef struct {
-    GAMEPLAY_RESULT result;
-    INPUT_FRAME input;
-    bool sensed;
-    bool paused;
-} GAMEPLAY_EVENTS;
-
 // Loads the battle banks for all eighteen palette selections. The
 // allocator keeps all storage, including partial loads.
 RESULT Gameplay_Load(
@@ -64,9 +51,9 @@ RESULT Gameplay_Begin(
     WAIT_CLOCK *clock);
 
 // Resumes all work up to the next original wait, including update-only
-// iterations. Stops at a pause request with `paused` set and holds until
-// Gameplay_Resume.
-GAMEPLAY_EVENTS Gameplay_Update(const INPUT_FRAME *input);
+// iterations, and keeps the input it reads. Pushes the pause and holds
+// until Gameplay_Resume; requests the winner or, on a quit, the opening.
+void Gameplay_Update(void);
 
 // Continues the iteration a pause interrupted, with the last input the
 // pause read. A quit finishes that iteration before exit.
