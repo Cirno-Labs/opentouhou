@@ -1,4 +1,4 @@
-#include "th07/screens/pause.h"
+#include "th07/scenes/pause.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
@@ -13,6 +13,8 @@
 #include "core/base/color.h"
 #include "core/gfx.h"
 #include "core/math/x87.h"
+
+#include <string.h>
 
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
 #define M_DIM COLOR_ARGB(0x80, 0x80, 0x80, 0x80)
@@ -37,6 +39,10 @@ static const VEC3 m_Raised = { -4.0f, -4.0f, 0.0f };
 #define M_CONTINUE_YES_SPRITE 2
 #define M_CONTINUE_COUNTER_SPRITE 4
 #define M_CONTINUE_SPRITE_COUNT 5
+#define M_PAUSE_VM_COUNT 10
+#define M_CONTINUE_VM_COUNT 6
+#define M_CALC_PRIORITY 1
+#define M_DRAW_PRIORITY 16
 
 typedef enum {
     M_PAUSE_OPEN = 0,
@@ -59,6 +65,23 @@ typedef enum {
     M_CONTINUE_CONTINUING = 3,
     M_CONTINUE_GIVING_UP = 4,
 } M_CONTINUE_STATE;
+
+typedef struct {
+    int32_t state;
+    int32_t state_frames;
+    ANM_VM sprites[M_PAUSE_VM_COUNT];
+    ANM_VM background;
+} M_PAUSE_MENU;
+
+typedef struct {
+    int32_t state;
+    int32_t state_frames;
+    ANM_VM sprites[M_CONTINUE_VM_COUNT];
+    ANM_VM background;
+} M_CONTINUE_MENU;
+
+static M_PAUSE_MENU m_Pause;
+static M_CONTINUE_MENU m_Continue;
 
 static void M_SetViewport(void)
 {
@@ -114,14 +137,14 @@ static bool M_StartBackground(ANM_VM *const background)
     return true;
 }
 
-static void M_ClosePause(PAUSE_MENU *const menu)
+static void M_ClosePause(M_PAUSE_MENU *const menu)
 {
     menu->state = 0;
     g_GameManager.mode.paused = 0;
-    M_Hide(menu->sprites, PAUSE_SPRITE_COUNT);
+    M_Hide(menu->sprites, M_PAUSE_VM_COUNT);
 }
 
-static void M_HighlightPauseLine(PAUSE_MENU *const menu, const int32_t line)
+static void M_HighlightPauseLine(M_PAUSE_MENU *const menu, const int32_t line)
 {
     for (int32_t i = 1; i < 4; i++) {
         menu->sprites[i].color = i == line ? M_PAUSE_HIGHLIGHT : M_PAUSE_DIM;
@@ -148,18 +171,18 @@ static void M_PlayMove(void)
     Sound_Queue(SOUND_PLAYER_SHOT);
 }
 
-static void M_StartClose(PAUSE_MENU *const menu, const M_PAUSE_STATE state)
+static void M_StartClose(M_PAUSE_MENU *const menu, const M_PAUSE_STATE state)
 {
     Sound_Queue(SOUND_OK);
     menu->state = state;
-    M_InterruptShown(menu->sprites, PAUSE_SPRITE_COUNT);
+    M_InterruptShown(menu->sprites, M_PAUSE_VM_COUNT);
     menu->state_frames = 0;
 }
 
 // Returns false when the background copy has to wait for the next calc.
-static bool M_OpenPause(PAUSE_MENU *const menu)
+static bool M_OpenPause(M_PAUSE_MENU *const menu)
 {
-    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < M_PAUSE_VM_COUNT; i++) {
         Anm_StartScript(&menu->sprites[i], i + 0xfe);
     }
     M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 1);
@@ -187,7 +210,7 @@ static bool M_OpenPause(PAUSE_MENU *const menu)
 
 // Moves the cursor to up_state on up and to down_state on down.
 static void M_MoveLine(
-    PAUSE_MENU *const menu, const M_PAUSE_STATE up_state,
+    M_PAUSE_MENU *const menu, const M_PAUSE_STATE up_state,
     const M_PAUSE_STATE down_state)
 {
     if (Buttons_Pressed(BUTTONS_MASK_up)) {
@@ -200,7 +223,7 @@ static void M_MoveLine(
     }
 }
 
-static void M_OnResume(PAUSE_MENU *const menu)
+static void M_OnResume(M_PAUSE_MENU *const menu)
 {
     M_HighlightPauseLine(menu, M_PAUSE_RESUME_LINE);
     if (menu->state_frames < 4) {
@@ -219,7 +242,7 @@ static void M_OnResume(PAUSE_MENU *const menu)
 }
 
 // Opens the question of confirm_state from the line chosen.
-static void M_Ask(PAUSE_MENU *const menu, const M_PAUSE_STATE confirm_state)
+static void M_Ask(M_PAUSE_MENU *const menu, const M_PAUSE_STATE confirm_state)
 {
     Sound_Queue(SOUND_OK);
     M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 2);
@@ -228,7 +251,7 @@ static void M_Ask(PAUSE_MENU *const menu, const M_PAUSE_STATE confirm_state)
     menu->state_frames = 0;
 }
 
-static void M_OnQuit(PAUSE_MENU *const menu)
+static void M_OnQuit(M_PAUSE_MENU *const menu)
 {
     M_HighlightPauseLine(menu, M_PAUSE_QUIT_LINE);
     if (menu->state_frames < 4) {
@@ -243,7 +266,7 @@ static void M_OnQuit(PAUSE_MENU *const menu)
     }
 }
 
-static void M_OnRetry(PAUSE_MENU *const menu)
+static void M_OnRetry(M_PAUSE_MENU *const menu)
 {
     M_HighlightPauseLine(menu, M_PAUSE_RETRY_LINE);
     if (menu->state_frames < 4) {
@@ -256,7 +279,7 @@ static void M_OnRetry(PAUSE_MENU *const menu)
 }
 
 // Runs yes of the question to quit, or to retry when retry is set.
-static void M_OnYes(PAUSE_MENU *const menu, const bool retry)
+static void M_OnYes(M_PAUSE_MENU *const menu, const bool retry)
 {
     M_HighlightConfirm(menu->sprites, M_PAUSE_YES_SPRITE, true);
     if (menu->state_frames < 4) {
@@ -276,7 +299,7 @@ static void M_OnYes(PAUSE_MENU *const menu, const bool retry)
 }
 
 // Runs no of the question to quit, or to retry when retry is set.
-static void M_OnNo(PAUSE_MENU *const menu, const bool retry)
+static void M_OnNo(M_PAUSE_MENU *const menu, const bool retry)
 {
     M_HighlightConfirm(menu->sprites, M_PAUSE_YES_SPRITE, false);
     if (menu->state_frames < 4) {
@@ -296,7 +319,7 @@ static void M_OnNo(PAUSE_MENU *const menu, const bool retry)
     }
 }
 
-static void M_Resume(PAUSE_MENU *const menu)
+static void M_Resume(M_PAUSE_MENU *const menu)
 {
     if (menu->state_frames < 20) {
         return;
@@ -308,7 +331,7 @@ static void M_Resume(PAUSE_MENU *const menu)
     PlayTime_Restart();
 }
 
-static void M_Leave(PAUSE_MENU *const menu, const SCENE scene)
+static void M_Leave(M_PAUSE_MENU *const menu, const SCENE scene)
 {
     if (menu->state_frames < 20) {
         return;
@@ -318,7 +341,7 @@ static void M_Leave(PAUSE_MENU *const menu, const SCENE scene)
     PlayTime_Restart();
 }
 
-void Pause_Update(PAUSE_MENU *const menu)
+static void M_UpdatePause(M_PAUSE_MENU *const menu)
 {
     if (Buttons_Pressed(BUTTONS_MASK_menu) && menu->state != M_PAUSE_RESUMING) {
         M_StartClose(menu, M_PAUSE_RESUMING);
@@ -367,7 +390,7 @@ void Pause_Update(PAUSE_MENU *const menu)
         M_Leave(menu, SCENE_RETRY);
         break;
     }
-    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < M_PAUSE_VM_COUNT; i++) {
         Anm_Step(&menu->sprites[i]);
     }
     if (g_AsciiText->capture_background) {
@@ -376,20 +399,20 @@ void Pause_Update(PAUSE_MENU *const menu)
     menu->state_frames++;
 }
 
-void Pause_DrawPauseMenu(PAUSE_MENU *const menu)
+static void M_DrawPause(M_PAUSE_MENU *const menu)
 {
     if (g_GameManager.mode.paused == 0) {
         return;
     }
     M_SetViewport();
     ANM_DRAW draw = GameManager_PlayAreaDraw();
-    draw.part = PAUSE_SPRITE_COUNT;
+    draw.part = M_PAUSE_VM_COUNT;
     if (g_AsciiText->capture_background && menu->state != M_PAUSE_OPEN) {
         ANM_VM background = menu->background;
         background.z_write_off = true;
         Anm_DrawUnrotated(&background, &draw);
     }
-    for (int32_t i = 0; i < PAUSE_SPRITE_COUNT; i++) {
+    for (int32_t i = 0; i < M_PAUSE_VM_COUNT; i++) {
         if (menu->sprites[i].shown) {
             draw.part = (uint32_t)i;
             Anm_DrawUnrotated(&menu->sprites[i], &draw);
@@ -450,7 +473,7 @@ typedef enum {
 // background copy has to wait for the next calc, M_OPEN_SHOWN once 8 calcs
 // have passed, and otherwise moves the cursor to no, which retail runs as
 // yes on that calc.
-static M_OPEN M_OpenContinue(PAUSE_CONTINUE_MENU *const menu)
+static M_OPEN M_OpenContinue(M_CONTINUE_MENU *const menu)
 {
     if (menu->state_frames == 0) {
         Sound_PauseMusic();
@@ -481,8 +504,7 @@ static M_OPEN M_OpenContinue(PAUSE_CONTINUE_MENU *const menu)
 }
 
 // Runs yes, which continues, or no when on_yes is false.
-static void M_OnContinueChoice(
-    PAUSE_CONTINUE_MENU *const menu, const bool on_yes)
+static void M_OnContinueChoice(M_CONTINUE_MENU *const menu, const bool on_yes)
 {
     M_HighlightConfirm(menu->sprites, M_CONTINUE_YES_SPRITE, on_yes);
     if (menu->state_frames < (on_yes ? 4 : 30)) {
@@ -504,26 +526,26 @@ static void M_OnContinueChoice(
     }
 }
 
-static void M_CloseContinue(PAUSE_CONTINUE_MENU *const menu)
+static void M_CloseContinue(M_CONTINUE_MENU *const menu)
 {
     menu->state = M_CONTINUE_OPEN;
     menu->state_frames = 0;
     g_GameManager.mode.in_continue_menu = false;
 }
 
-void Pause_UpdateContinueMenu(PAUSE_CONTINUE_MENU *const menu)
+static void M_UpdateContinue(M_CONTINUE_MENU *const menu)
 {
     if (g_GameManager.mode.in_practice) {
-        M_LeaveContinue(SCENE_GAME_RESULT);
+        M_LeaveContinue(SCENE_SCORE_ENTRY);
         return;
     }
     if (g_GameManager.mode.in_replay) {
-        M_LeaveContinue(SCENE_REPLAY_END);
+        M_LeaveContinue(SCENE_TITLE_REPLAYS);
         return;
     }
     if (g_GameManager.stats.continues_used >= g_GameManager.run.max_continues
         || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
-        M_LeaveContinue(SCENE_GAME_RESULT);
+        M_LeaveContinue(SCENE_SCORE_ENTRY);
         return;
     }
     switch (menu->state) {
@@ -546,7 +568,7 @@ void Pause_UpdateContinueMenu(PAUSE_CONTINUE_MENU *const menu)
     case M_CONTINUE_GIVING_UP:
         if (menu->state_frames >= 20) {
             M_CloseContinue(menu);
-            Scene_Request(SCENE_GAME_RESULT);
+            Scene_Request(SCENE_SCORE_ENTRY);
             M_Hide(menu->sprites, M_CONTINUE_SPRITE_COUNT);
             g_GameManager.score.shown = g_GameManager.score.value;
             PlayTime_Restart();
@@ -571,21 +593,21 @@ void Pause_UpdateContinueMenu(PAUSE_CONTINUE_MENU *const menu)
     menu->state_frames++;
 }
 
-void Pause_DrawContinueMenu(PAUSE_CONTINUE_MENU *const menu)
+static void M_DrawContinue(M_CONTINUE_MENU *const menu)
 {
     if (!g_GameManager.mode.in_continue_menu) {
         return;
     }
     M_SetViewport();
     ANM_DRAW draw = GameManager_PlayAreaDraw();
-    draw.part = PAUSE_CONTINUE_SPRITE_COUNT;
+    draw.part = M_CONTINUE_VM_COUNT;
     if (g_AsciiText->capture_background
         && (menu->state != M_CONTINUE_OPEN || menu->state_frames > 2)) {
         Anm_DrawUnrotated(&menu->background, &draw);
     }
     // Retail draws the counter here and again in the loop below.
     if (menu->state == M_CONTINUE_ON_YES || menu->state == M_CONTINUE_ON_NO) {
-        draw.part = PAUSE_CONTINUE_SPRITE_COUNT + 1;
+        draw.part = M_CONTINUE_VM_COUNT + 1;
         Anm_DrawUnrotated(&menu->sprites[M_CONTINUE_COUNTER_SPRITE], &draw);
     }
     for (int32_t i = 0; i < M_CONTINUE_SPRITE_COUNT; i++) {
@@ -594,4 +616,49 @@ void Pause_DrawContinueMenu(PAUSE_CONTINUE_MENU *const menu)
             Anm_DrawUnrotated(&menu->sprites[i], &draw);
         }
     }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    return OK;
+}
+
+// Runs the menus that are open, the pause menu first, and ends the scene
+// when neither is.
+static CHAIN_STATUS M_Update(void)
+{
+    if (g_GameManager.mode.paused != 0) {
+        M_UpdatePause(&m_Pause);
+    }
+    if (g_GameManager.mode.in_continue_menu) {
+        M_UpdateContinue(&m_Continue);
+    }
+    return g_GameManager.mode.paused != 0 || g_GameManager.mode.in_continue_menu
+        ? CHAIN_CONTINUE
+        : CHAIN_REMOVE;
+}
+
+static void M_Draw(void)
+{
+    M_DrawPause(&m_Pause);
+    M_DrawContinue(&m_Continue);
+}
+
+static void M_End(const SCENE to)
+{
+}
+
+const SCENE_STRATEGY g_ScenePause = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};
+
+void Pause_Reset(void)
+{
+    memset(&m_Pause, 0, sizeof(m_Pause));
+    memset(&m_Continue, 0, sizeof(m_Continue));
 }

@@ -85,7 +85,7 @@ static PLAYER_ELEMS m_Elems;
 
 static bool M_KeepsSprites(void)
 {
-    return Scene_GetRequested() == SCENE_NEXT_STAGE;
+    return g_GameManager.mode.next_stage;
 }
 
 static bool M_IsSakuyaB(void)
@@ -737,6 +737,7 @@ static bool M_UpdateDying(void)
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (X87_Ftol(g_GameManager.player.lives) <= 0) {
         g_GameManager.mode.in_continue_menu = true;
+        Scene_OpenChild();
         return false;
     }
     GameManager_AddLives(-1);

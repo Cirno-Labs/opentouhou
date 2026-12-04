@@ -140,7 +140,7 @@ static void M_Prepare(
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.clear_item = ITEM_STAR;
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
@@ -316,13 +316,13 @@ TEST(the_stage_scenes_keep_the_bullet_sprites)
     SDL_RemovePath(path);
     Mem_Free(path);
     for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(scenes); i++) {
-        fake_Scene.requested = scenes[i];
+        g_GameManager.mode.next_stage = scenes[i] == SCENE_NEXT_STAGE;
         Bullet_Remove();
         CHECK(Anm_GetScript(512) != nullptr);
         CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
         CHECK(g_Bullets->types[7].hitbox_size.x == 10.0f);
     }
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     Bullet_Remove();
     CHECK(Anm_GetScript(512) == nullptr);
     CHECK(!Result_Log(Bullet_Register(), LOG_LEVEL_DEBUG));

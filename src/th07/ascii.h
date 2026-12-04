@@ -1,16 +1,16 @@
 #pragma once
 
 #include "th07/anm.h"
-#include "th07/screens/pause.h"
 
 #include "core/base/result.h"
 #include "core/base/utils.h"
 
 #include <stdint.h>
 
-// Runs the ASCII text queue, score popups, boss markers, the cherry summary,
-// the demo icon, the pause menu and the continue menu. Records atlas glyphs,
-// popups and menu sprites into the supplied frame.
+// Runs the ASCII text queue, score popups, boss markers, the cherry summary
+// and the demo icon, and holds the setting of the menu backgrounds of
+// th07/scenes/pause. Records atlas glyphs and popups into the supplied
+// frame.
 
 #define ASCII_STRING_COUNT 0x100
 #define ASCII_POPUP_COUNT 0x2d3
@@ -62,8 +62,6 @@ typedef struct {
     int32_t glyph_width; // pixels at scale 1
     int32_t next_popup;
     int32_t next_popup2;
-    PAUSE_MENU pause_menu;
-    PAUSE_CONTINUE_MENU continue_menu;
     ANM_VM demo_icon;
     ASCII_POPUP popups[ASCII_POPUP_COUNT];
     // Enables the menu background scripts when framebuffer capture is

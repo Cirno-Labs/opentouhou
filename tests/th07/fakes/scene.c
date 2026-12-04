@@ -1,5 +1,5 @@
-// Implements th07/scene.h: answers the scenes from fake_Scene and records
-// the requests there.
+// Implements th07/scene.h: answers the scene from fake_Scene and records
+// the requests and the opened children there.
 #include "th07/scene.h"
 
 #include "tests/th07/fakes/fake.h"
@@ -15,22 +15,14 @@ void Scene_Request(const SCENE scene)
 {
     fake_Scene.request_count++;
     fake_Scene.last_request = scene;
-    if (fake_Scene.follow_requests) {
-        fake_Scene.requested = scene;
-    }
+}
+
+void Scene_OpenChild(void)
+{
+    fake_Scene.open_child_count++;
 }
 
 SCENE Scene_Get(void)
 {
     return fake_Scene.scene;
-}
-
-SCENE Scene_GetPrevious(void)
-{
-    return fake_Scene.scene;
-}
-
-SCENE Scene_GetRequested(void)
-{
-    return fake_Scene.requested;
 }

@@ -121,7 +121,7 @@ static void M_Reset(void)
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     fake_Gui.border_bonus_popup = -1;
     fake_Effect.on_spawn_reserved = M_StartReserved;
     for (int32_t i = 0; i < EFFECT_RESERVED_COUNT; i++) {
@@ -297,7 +297,7 @@ TEST(the_stage_scenes_keep_the_sprites)
     };
     for (size_t i = 0; i < ARRAY_SIZE(scenes); i++) {
         M_SetUp("keep", 0);
-        fake_Scene.requested = scenes[i];
+        g_GameManager.mode.next_stage = scenes[i] == SCENE_NEXT_STAGE;
         Player_Remove();
         CHECK(Anm_GetScript(0x400) != nullptr);
         CHECK(g_Player.shot_type.tables == nullptr);

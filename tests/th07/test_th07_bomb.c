@@ -176,7 +176,7 @@ static void M_Reset(void)
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     fake_Effect.on_spawn_reserved = M_StartAura;
     for (int32_t i = 0; i < EFFECT_RESERVED_COUNT; i++) {
         fake_Effect.reserved_types[i] = (EFFECT_TYPE)-1;

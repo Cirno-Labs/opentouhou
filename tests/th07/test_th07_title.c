@@ -14,7 +14,7 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/screens/title.h"
+#include "th07/scenes/title.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -302,9 +302,12 @@ static void M_ConfirmSelects(void)
     M_Tick(m_Shoot);
 }
 
+// Runs the calc that takes the title's request, and returns whether it
+// went to gameplay.
 static bool M_PlayRequested(void)
 {
-    return Scene_GetRequested() == SCENE_GAMEPLAY && !M_TitleAdded();
+    M_Tick(m_NoInput);
+    return Scene_Get() == SCENE_GAMEPLAY && !M_TitleAdded();
 }
 
 TEST(start_sets_up_a_game_from_the_selects)
@@ -312,8 +315,8 @@ TEST(start_sets_up_a_game_from_the_selects)
     M_Setup("start");
     M_OpenTitle();
     M_ConfirmSelects();
-    CHECK(M_PlayRequested());
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
+    CHECK(M_PlayRequested());
     CHECK_EQ_INT(g_GameManager.run.difficulty, 1);
     CHECK_EQ_INT(g_GameManager.run.character, 0);
     CHECK_EQ_INT(g_GameManager.run.shot_type, 0);
@@ -843,9 +846,8 @@ TEST(the_title_music_keeps_playing_back_from_the_scores)
     M_Run(9);
     M_PressTimes(m_Down, 3);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_SCORES);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORES);
+    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
     M_Run(21);
     M_Press(m_Bomb);
     M_Press(m_Bomb);
@@ -869,7 +871,7 @@ TEST(quit_leaves_sixty_calcs_after_the_choice)
     CHECK(M_TitleAdded());
     M_Run(1);
     CHECK(!M_TitleAdded());
-    CHECK_EQ_INT(Scene_GetRequested(), SCENE_QUIT);
+    CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_QUIT);
     M_Teardown();
 }
 

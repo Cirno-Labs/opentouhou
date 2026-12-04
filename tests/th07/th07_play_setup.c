@@ -118,7 +118,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     fake_Player.hit = PLAYER_CONTACT_NONE;
     fake_Player.graze = PLAYER_CONTACT_NONE;
-    fake_Scene.requested = SCENE_GAMEPLAY;
+    g_GameManager.mode.next_stage = false;
     GameTime_Resume();
     ASSERT(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
     ASSERT(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));

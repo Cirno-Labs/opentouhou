@@ -790,7 +790,7 @@ TEST(the_last_stages_count_the_lives_and_the_bombs)
 static void M_GoToNextStage(const char *const case_name, const SCENE scene)
 {
     M_SetUp(case_name, 1);
-    fake_Scene.requested = scene;
+    g_GameManager.mode.next_stage = scene == SCENE_NEXT_STAGE;
     Gui_Remove();
     g_GameManager.run.stage = 2;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -874,7 +874,7 @@ TEST(the_three_keep_scenes_keep_the_interface)
         }
         CHECK(moved);
         Gui_StartMsg(0);
-        fake_Scene.requested = scenes[i];
+        g_GameManager.mode.next_stage = scenes[i] == SCENE_NEXT_STAGE;
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) != nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) != nullptr);
@@ -897,14 +897,14 @@ TEST(the_three_keep_scenes_keep_the_interface)
 TEST(other_scenes_release_the_interface)
 {
     static const SCENE scenes[] = {
-        SCENE_GAME_RESULT,
+        SCENE_SCORE_ENTRY,
         SCENE_TITLE,
         SCENE_GAMEPLAY,
     };
     for (size_t i = 0; i < sizeof(scenes) / sizeof(scenes[0]); i++) {
         M_SetUp("release_scenes", 1);
         Gui_StartMsg(0);
-        fake_Scene.requested = scenes[i];
+        g_GameManager.mode.next_stage = scenes[i] == SCENE_NEXT_STAGE;
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) == nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) == nullptr);

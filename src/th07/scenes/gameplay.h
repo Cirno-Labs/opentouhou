@@ -1,0 +1,8 @@
+#pragma once
+
+#include "th07/scene.h"
+
+// Runs a stage through th07/game_manager, keeping the game when it begins
+// again as the next stage and starting it again on a retry, with
+// th07/scenes/pause as its child.
+extern const SCENE_STRATEGY g_SceneGameplay;

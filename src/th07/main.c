@@ -7,7 +7,7 @@
 #include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
-#include "th07/screens/title.h"
+#include "th07/scenes/title.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"

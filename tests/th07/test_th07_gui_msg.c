@@ -822,12 +822,12 @@ TEST(the_scene_instruction_picks_the_scene_by_mode)
         SCENE scene;
         bool cleared;
     } cases[] = {
-        { 3, 1, true, false, false, SCENE_GAME_RESULT, false },
-        { 3, 1, false, true, false, SCENE_REPLAY_END, false },
+        { 3, 1, true, false, false, SCENE_SCORE_ENTRY, false },
+        { 3, 1, false, true, false, SCENE_TITLE_REPLAYS, false },
         { 6, 1, false, false, false, SCENE_ENDING, true },
-        { 6, 1, false, true, false, SCENE_REPLAY_END, false },
-        { 7, 4, false, false, false, SCENE_GAME_RESULT, true },
-        { 8, 5, false, false, false, SCENE_GAME_RESULT, true },
+        { 6, 1, false, true, false, SCENE_TITLE_REPLAYS, false },
+        { 7, 4, false, false, false, SCENE_SCORE_ENTRY, true },
+        { 8, 5, false, false, false, SCENE_SCORE_ENTRY, true },
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         M_SetUpNextScene("by_mode", cases[i].stage, cases[i].difficulty);
@@ -850,7 +850,7 @@ TEST(a_replay_with_the_next_stage_goes_on)
     g_GameManager.mode.in_replay = true;
     fake_Replay.has_stage[3] = true;
     GuiSetup_Run(1);
-    CHECK(fake_Scene.last_request == SCENE_REPLAY_END);
+    CHECK(fake_Scene.last_request == SCENE_TITLE_REPLAYS);
     GuiSetup_TearDown();
     M_SetUpNextScene("replay_next", 3, 1);
     g_GameManager.mode.in_replay = true;
@@ -885,7 +885,7 @@ TEST(only_a_phantasm_replay_is_saved_again)
     g_GameManager.mode.in_replay = true;
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Replay.resave_count, 1);
-    CHECK(fake_Scene.last_request == SCENE_REPLAY_END);
+    CHECK(fake_Scene.last_request == SCENE_TITLE_REPLAYS);
     GuiSetup_TearDown();
     M_SetUpNextScene("no_resave", 7, 4);
     g_GameManager.mode.in_replay = true;
