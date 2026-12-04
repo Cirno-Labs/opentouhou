@@ -126,13 +126,6 @@ static void M_Animate(void)
     }
 }
 
-// Leaves to gameplay, which goes on in this tick.
-static void M_Leave(void (*const next)(void))
-{
-    next();
-    Scene_Pop();
-}
-
 static bool M_ContinueDelay(void)
 {
     if (!VSyncIrq_DelayReady(1)) {
@@ -142,13 +135,15 @@ static bool M_ContinueDelay(void)
     m_GameOver.locked &= confirm;
     if (confirm && !m_GameOver.locked) {
         if (m_GameOver.selection == 0) {
-            M_Leave(GameManager_Continue);
+            GameManager_Continue();
+            Scene_Pop();
             return false;
         }
         Player_ClearHit();
         GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
         Sound_Stop();
-        M_Leave(GameManager_Quit);
+        GameManager_Quit();
+        Scene_Pop();
         return false;
     }
     if (m_GameOver.continue_frame > 3000 || g_GameInput->paused) {
@@ -157,7 +152,8 @@ static bool M_ContinueDelay(void)
         if (m_GameOver.continue_frame > 3000) {
             Sound_Stop();
         }
-        M_Leave(GameManager_Quit);
+        GameManager_Quit();
+        Scene_Pop();
         return false;
     }
     if (g_GameInput->up) {
