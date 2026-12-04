@@ -689,11 +689,6 @@ static void M_Queue(char *const path, uint8_t *const data, const size_t size)
     *target = (M_PENDING) { path, data, size };
 }
 
-static char *M_ReplayPath(const int32_t slot)
-{
-    return Str_Format(M_REPLAY_DIR "/th6_%.2d.rpy", slot + 1);
-}
-
 // Reads the replay of size bytes of data into out, and keeps the bytes for
 // playback when the replay is valid.
 static void M_ReadReplay(
@@ -803,7 +798,7 @@ static void M_ScanReplays(void)
         }
     }
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
-        char *const name = M_ReplayPath(i);
+        char *const name = Saves_GetSlotPath(i);
         char label[8];
         M_SlotLabel(i, label);
         M_ReadFile(name, label, &m_Saves.slots[i]);
@@ -963,18 +958,37 @@ const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)
     return &m_Saves.slots[slot];
 }
 
-void Saves_PutReplay(const int32_t slot, uint8_t *const data, const size_t size)
+static int32_t M_FindSlot(const char *const path)
 {
+    for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
+        char *const slot_path = Saves_GetSlotPath(i);
+        const bool found = strcmp(slot_path, path) == 0;
+        Mem_Free(slot_path);
+        if (found) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void Saves_PutReplayFile(
+    const char *const path, uint8_t *const data, const size_t size)
+{
+    const int32_t slot = M_FindSlot(path);
+    ASSERT(slot >= 0);
     SAVED_REPLAY *const saved = &m_Saves.slots[slot];
     if (saved->valid) {
         ReplayFiles_Remove(saved->path);
     }
-    char *const name = M_ReplayPath(slot);
     char label[8];
     M_SlotLabel(slot, label);
-    M_ReadReplay(data, size, name, label, saved);
-    Mem_Free(name);
-    M_Queue(M_ReplayPath(slot), data, size);
+    M_ReadReplay(data, size, path, label, saved);
+    M_Queue(Str_Dup(path), data, size);
+}
+
+char *Saves_GetSlotPath(const int32_t slot)
+{
+    return Str_Format(M_REPLAY_DIR "/th6_%.2d.rpy", slot + 1);
 }
 
 const SAVES_CLOCK *Saves_GetClock(void)

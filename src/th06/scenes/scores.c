@@ -429,7 +429,9 @@ static void M_SaveReplay(M_BOARD *const board)
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
     if (saved && size != 0) {
-        Saves_PutReplay(board->replay_slot, data, size);
+        char *const path = Saves_GetSlotPath(board->replay_slot);
+        Saves_PutReplayFile(path, data, size);
+        Mem_Free(path);
     } else if (data != nullptr) {
         Allocator_Free(&g_HeapAllocator, data, size);
     }

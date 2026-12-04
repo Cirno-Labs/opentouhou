@@ -342,7 +342,9 @@ static void M_PutReplay(const int32_t slot, const int32_t first)
 {
     size_t size;
     uint8_t *const data = M_ReplayBytes(first, &size);
-    Saves_PutReplay(slot, data, size);
+    char *const path = Saves_GetSlotPath(slot);
+    Saves_PutReplayFile(path, data, size);
+    Mem_Free(path);
 }
 
 static void M_WriteReplay(const char *const name, const int32_t first)
