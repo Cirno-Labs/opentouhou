@@ -55,12 +55,13 @@ typedef struct {
     size_t transition_count;
     // The scene the first calc enters.
     SCENE first;
-    // th06/th07: Buttons_Update, then the continue menu after a death.
+    // Runs first in every calc, before any switch. It can push a scene.
     void (*begin_calc)(void);
-    // th06/th07: Buttons_Clear.
+    // Runs after the scene switches of a calc, when the calc switched.
     void (*end_switch)(void);
     void (*discard_replay)(void);
-    // th07's original drops a request made as gameplay begins again.
+    // Drops a request made as the second scene of a calc begins, so that
+    // a calc switches at most twice.
     bool drops_begin_requests;
 } SCENE_FLOW;
 

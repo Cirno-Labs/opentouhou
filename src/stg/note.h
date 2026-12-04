@@ -26,13 +26,13 @@
 // not show and the screen stays as it is. Notes change only what is drawn.
 
 // Reads the settings and opens the font, when nmlgc/base_tsa is in the
-// patch stack. Call after Translation_Init and Anm_InitText. A setting
-// that is not valid keeps its default, with a log line. The font opens as
-// Translation_OpenFont (stg/translation.h) opens the face of the
+// patch stack. Call after Translation_Init and after the text font opens.
+// A setting that is not valid keeps its default, with a log line. The font
+// opens as Translation_OpenFont (stg/translation.h) opens the face of the
 // font rule or of the translation. Without a font, notes do not show.
 void Note_Init(const PATCH_STACK *patches);
 
-// Releases the notes and the font. Call before Anm_ShutdownText.
+// Releases the notes and the font. Call before the text font closes.
 void Note_Shutdown(void);
 
 // Shows the translator note of text: from the first U+0014 to the next
