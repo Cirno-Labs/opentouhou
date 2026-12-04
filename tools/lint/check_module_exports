@@ -19,8 +19,9 @@ points of entry.c are called by SDL.
 
 The prefix is the file's stem in CamelCase (music_room.c: MusicRoom). An
 exported function is named <Prefix>_<Name>, and an exported variable
-g_<Prefix> or g_<Prefix><Name>. A short allowlist keeps a few variables'
-historical names (the game descriptor, the boss strategies).
+g_<Prefix> or g_<Prefix><Name>; a scene strategy, defined in scenes/, is
+g_Scene<Name> as in th06 and th07. A short allowlist keeps a few
+variables' historical names (the game descriptor, the boss strategies).
 """
 
 import re
@@ -68,11 +69,15 @@ VARIABLE_ALLOWLIST = {
 }
 
 
-def prefixed(name: str, prefix: str, function: bool, stem: str = "") -> bool:
+def prefixed(
+    name: str, prefix: str, function: bool, stem: str = "", scene: bool = False
+) -> bool:
     """Return whether an export's name carries the module prefix."""
     if function:
         return name.startswith(f"{prefix}_")
     if name in VARIABLE_ALLOWLIST.get(stem, set()):
+        return True
+    if scene and re.fullmatch(r"g_Scene[A-Z]\w*", name):
         return True
     return re.fullmatch(rf"g_{prefix}([A-Z]\w*)?", name) is not None
 
@@ -112,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 failed = True
             if export_name not in CALLED_BY_SDL and not prefixed(
-                export_name, prefix, function, path.stem
+                export_name, prefix, function, path.stem, path.parent.name == "scenes"
             ):
                 expected = f"{prefix}_" if function else f"g_{prefix}"
                 print(

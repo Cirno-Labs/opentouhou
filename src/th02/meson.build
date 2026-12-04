@@ -70,9 +70,16 @@ th02_version = custom_target(
 th02_main_lib = static_library(
   'th02_main',
   'program.c',
+  'scene.c',
+  'scenes/ending.c',
+  'scenes/gameplay.c',
+  'scenes/pause.c',
+  'scenes/scores.c',
+  'scenes/title.c',
   th02_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_scene_lib],
 )
 
 th02_sprites = [

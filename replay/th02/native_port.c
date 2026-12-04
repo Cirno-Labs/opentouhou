@@ -27,7 +27,7 @@ static bool M_Idle(void *context)
 {
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    if (view.scene != PROGRAM_SCENE_OPENING) {
+    if (view.scene != SCENE_TITLE) {
         return false;
     }
     const OPENING_SAMPLE opening = view.opening;
@@ -121,7 +121,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_buttons] = native->buttons;
     PROGRAM_VIEW view;
     Program_GetView(&view);
-    if (view.scene != PROGRAM_SCENE_OPENING) {
+    if (view.scene != SCENE_TITLE) {
         row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
         if (view.ending_program) {
             row[TH02_COLUMN_count1] = g_WaitVSync->count1;

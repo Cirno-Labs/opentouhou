@@ -1,10 +1,19 @@
 #pragma once
 
-// The program: its scene machine (opening, run, registration, game over,
-// bonus, ending) and the view a replay copies.
+// The program: init, assets, the tick around the scenes, and the view a
+// replay copies.
 
+#include "th02/assets/data.h"
+#include "th02/assets/fonts.h"
+#include "th02/assets/saves.h"
+#include "th02/assets/sprites.h"
+#include "th02/scene.h"
+#include "th02/screens/ending.h"
 #include "th02/screens/opening.h"
+#include "th02/session.h"
+#include "th02/stage.h"
 
+#include "core/base/arena.h"
 #include "shell/game.h"
 
 // Raised before each reference VSync; data is nullptr.
@@ -14,19 +23,53 @@
 // SESSION, which a subscriber may change.
 #define PROGRAM_EVENT_START "program/start"
 
-typedef enum {
-    PROGRAM_SCENE_OPENING,
-    PROGRAM_SCENE_GAMEPLAY,
-    PROGRAM_SCENE_ENDING,
-    PROGRAM_SCENE_REGISTRATION,
-    PROGRAM_SCENE_GAME_OVER,
-    PROGRAM_SCENE_BONUS,
-    PROGRAM_SCENE_STAGE_LEAVE,
-    PROGRAM_SCENE_ENDING_REGISTRATION,
-} PROGRAM_SCENE;
+typedef struct {
+    ARENA arena;
+    OPENING_ASSETS opening;
+    GAMEPLAY_ASSETS gameplay;
+    MUSIC_ASSETS music;
+    ENDING_ASSETS ending;
+    PATTERN_BANK stage_patterns[STAGE_COUNT];
+    STAGE_ASSETS stages[STAGE_COUNT];
+    BOMB_ASSETS bombs[3];
+    uint8_t bomb_tail[BOMB_TAIL_SIZE];
+    uint8_t bomb_slack[BOMB_TAIL_SLACK];
+    DEMO_RECORD demos[3];
+} PROGRAM_ASSETS;
 
 typedef struct {
-    PROGRAM_SCENE scene;
+    TRAM_DISPLAY text;
+    TRAM_CONSOLE console;
+    GAIJI gaiji;
+    GAIJI saved_gaiji;
+    bool font_saved;
+    TEXT_FONT font;
+} PROGRAM_DISPLAY;
+
+typedef struct {
+    SESSION session;
+    HIGH_SCORES scores;
+    // A menu action whose assets are not loaded, which fails the tick.
+    MAIN_MENU_ACTION request;
+    bool save_scores;
+    bool save_settings;
+    // The continue prompt is up.
+    bool game_over;
+    // MAINE runs: the ending and its name entry.
+    bool ending_program;
+} PROGRAM_RUN;
+
+// Holds what the scenes share.
+typedef struct {
+    PROGRAM_ASSETS assets;
+    PROGRAM_DISPLAY display;
+    PROGRAM_RUN run;
+} PROGRAM_SHARED;
+
+typedef struct {
+    SCENE scene;
+    // Gameplay runs a stage, its bonus or its leave wipe.
+    bool playing;
     int32_t frame;
     uint8_t stage;
     bool reduce_effects;
@@ -34,6 +77,8 @@ typedef struct {
     OPENING_SAMPLE opening;
     int16_t boss_damage;
 } PROGRAM_VIEW;
+
+extern PROGRAM_SHARED g_Program;
 
 // The game's description; VSync phase survives program handoffs.
 extern const GAME_DESC g_GameDesc;

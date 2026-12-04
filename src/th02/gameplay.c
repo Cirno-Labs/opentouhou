@@ -626,6 +626,11 @@ GAMEPLAY_EVENTS Gameplay_Update(const INPUT_SAMPLE *const input)
     };
 }
 
+bool Gameplay_IsPaused(void)
+{
+    return m_Gameplay.loop.wait == STAGE_PAUSED;
+}
+
 void Gameplay_Resume(const bool quit, const uint16_t keys)
 {
     ASSERT(m_Gameplay.loop.wait == STAGE_PAUSED);

@@ -44,6 +44,15 @@ class ModuleExportsTest(unittest.TestCase):
         self.assertTrue(MODULE.prefixed("g_BossMima", "Mima", False, "mima"))
         self.assertFalse(MODULE.prefixed("g_GameDesc", "Program", False, "rika"))
 
+    def test_scene_strategy_is_named_by_scene(self) -> None:
+        self.assertTrue(
+            MODULE.prefixed("g_SceneScoreEntry", "Scores", False, "scores", True)
+        )
+        self.assertFalse(
+            MODULE.prefixed("g_SceneScoreEntry", "Scores", False, "scores")
+        )
+        self.assertFalse(MODULE.prefixed("g_Scene", "Scores", False, "scores", True))
+
 
 if __name__ == "__main__":
     unittest.main()
