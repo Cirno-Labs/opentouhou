@@ -3,6 +3,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/scenes/game_over.h"
 #include "th06/session.h"
 
@@ -266,21 +267,20 @@ TEST(menu_draws_preserve_viewport_depth_and_copy_the_continue_digit)
 {
     ANM_VM *const sprites = M_OpenContinue();
     m_AsciiText.capture_background = false;
-    g_GameManager.play_area = (PLAY_RECT) { 32.75f, 16.25f, 383.5f, 447.5f };
-    g_GameManager.camera.viewport.min_z = 0.25f;
-    g_GameManager.camera.viewport.max_z = 0.75f;
+    Playfield_SetArea((PLAY_RECT) { 32.75f, 16.25f, 383.5f, 447.5f });
+    Playfield_SetFixedCamera();
     SESSION session = *g_Session;
     session.stats.continues_used = 2;
     Session_Restore(&session);
     sprites[1].pos.x = 100.0f;
     sprites[1].scale_x = 1.5f;
     g_SceneGameOver.draw();
-    CHECK(g_GameManager.camera.viewport.x == 32.0f);
-    CHECK(g_GameManager.camera.viewport.y == 16.0f);
-    CHECK(g_GameManager.camera.viewport.width == 383.0f);
-    CHECK(g_GameManager.camera.viewport.height == 447.0f);
-    CHECK(g_GameManager.camera.viewport.min_z == 0.25f);
-    CHECK(g_GameManager.camera.viewport.max_z == 0.75f);
+    CHECK(g_Playfield->viewport.x == 32.0f);
+    CHECK(g_Playfield->viewport.y == 16.0f);
+    CHECK(g_Playfield->viewport.width == 383.0f);
+    CHECK(g_Playfield->viewport.height == 447.0f);
+    CHECK(g_Playfield->viewport.min_z == 0.0f);
+    CHECK(g_Playfield->viewport.max_z == 0.5f);
     CHECK(sprites[4].pos.x == 112.0f);
     CHECK_EQ_INT(m_SetSprite, 0x1c);
 }

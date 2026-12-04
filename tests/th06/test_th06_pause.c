@@ -3,6 +3,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/scenes/pause.h"
 #include "th06/session.h"
 
@@ -228,10 +229,10 @@ TEST(pause_quit_confirmation_can_select_yes)
 TEST(pause_draw_truncates_the_play_area_into_the_viewport)
 {
     M_OpenPause();
-    g_GameManager.play_area = (PLAY_RECT) { 40.75f, 16.25f, 383.5f, 447.5f };
-    g_GameManager.camera.viewport.min_z = 0.25f;
+    Playfield_SetArea((PLAY_RECT) { 40.75f, 16.25f, 383.5f, 447.5f });
+    Playfield_SetFixedCamera();
     g_ScenePause.draw();
-    CHECK(g_GameManager.camera.viewport.x == 40.0f);
-    CHECK(g_GameManager.camera.viewport.width == 383.0f);
-    CHECK(g_GameManager.camera.viewport.min_z == 0.25f);
+    CHECK(g_Playfield->viewport.x == 40.0f);
+    CHECK(g_Playfield->viewport.width == 383.0f);
+    CHECK(g_Playfield->viewport.min_z == 0.0f);
 }

@@ -66,6 +66,7 @@ th06_tests = {
     'th06/anm': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR']},
     'th06/buttons': {'deps': [test_deps]},
     'th06/game_manager': {'deps': [test_deps]},
+    'th06/playfield': {'deps': [test_deps]},
     'th06/bomb': {
       'sources': th06_data + [
         'fakes/effect.c',

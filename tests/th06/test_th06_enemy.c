@@ -13,9 +13,11 @@
 #include "th06/enemy.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
@@ -151,7 +153,6 @@ static void M_LoadStage(const int32_t stage)
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
-    g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     SESSION session = *g_Session;
     session.rank.max = 99;
     Session_Restore(&session);
@@ -1342,7 +1343,7 @@ TEST(a_frozen_game_stops_only_the_callback_timer)
     M_INSTR(0, M_OP_SET_LIFE, 100);
     M_Load();
     ENEMY *const enemy = M_Spawn();
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     fake_Player.damage = 1;
     M_Frames(5);
     CHECK(enemy->move.pos.x == 105.0f);
@@ -1351,7 +1352,7 @@ TEST(a_frozen_game_stops_only_the_callback_timer)
     CHECK_EQ_INT(enemy->callbacks.timer.current, 0);
     CHECK_EQ_INT(enemy->callbacks.time, 2);
     CHECK_EQ_INT(g_Enemies->timeline.time.current, 5);
-    g_GameManager.mode.frozen = false;
+    GameTime_Freeze(false);
     M_Frame();
     CHECK_EQ_INT(enemy->callbacks.timer.current, 1);
     M_End();
@@ -1434,9 +1435,8 @@ TEST(enemy_draws_do_not_share_copied_template_identities)
     first->vm.scale_y = second->vm.scale_y = 1;
     first->vm.uv_scale_x = second->vm.uv_scale_x = 0.0625f;
     first->vm.uv_scale_y = second->vm.uv_scale_y = 0.0625f;
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();

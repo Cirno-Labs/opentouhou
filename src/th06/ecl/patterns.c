@@ -3,7 +3,7 @@
 #include "th06/ecl/ecl.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/session.h"
@@ -136,7 +136,7 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
     const int32_t mode = M_FuncArg(arg);
     if (mode < 2) {
         Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-        g_GameManager.mode.frozen = (int8_t)mode != 0;
+        GameTime_Freeze((int8_t)mode != 0);
     } else if (g_Session->run.difficulty <= DIFFICULTY_NORMAL) {
         Bullet_SendOffLarge(14, 2.3561945f, MATH_QUARTER_PI);
     } else {

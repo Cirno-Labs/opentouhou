@@ -2,10 +2,11 @@
 
 #include "th06/anm.h"
 #include "th06/ecl.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 
@@ -116,10 +117,10 @@ static void M_ResetRankGrowth(ENEMY *const enemy)
 static VEC3 M_RandomPos(VEC3 pos)
 {
     if (pos.x <= M_RANDOM_POS) {
-        pos.x = Random_F32InRange(g_GameManager.player_area.width);
+        pos.x = Random_F32InRange(g_Playfield->player_area.width);
     }
     if (pos.y <= M_RANDOM_POS) {
-        pos.y = Random_F32InRange(g_GameManager.player_area.height);
+        pos.y = Random_F32InRange(g_Playfield->player_area.height);
     }
     if (pos.z <= M_RANDOM_POS) {
         pos.z = Random_F32InRange(M_RANDOM_DEPTH);
@@ -465,7 +466,7 @@ static bool M_IsInPlayArea(const ENEMY *const enemy)
 {
     const ANM_SPRITE *const sprite = enemy->vm.sprite_data;
     ASSERT(sprite != nullptr);
-    return GameManager_IsInPlayArea(
+    return Playfield_IsInArea(
         enemy->move.pos.x, enemy->move.pos.y, sprite->width, sprite->height);
 }
 
@@ -515,7 +516,7 @@ static void M_UpdateEnemy(ENEMY *const enemy)
         M_UpdateHitFlash(enemy, life_before);
     }
     M_MoveOrbits(enemy);
-    if (!g_GameManager.mode.frozen) {
+    if (!GameTime_IsFrozen()) {
         Timer_Tick(&enemy->callbacks.timer);
     }
 }
@@ -557,7 +558,7 @@ static void M_PlaceExtraSprites(
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
         ENEMY *const enemy = &m_Enemies.enemies[i];

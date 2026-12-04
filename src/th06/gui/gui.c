@@ -6,6 +6,7 @@
 #include "th06/effect.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
 #include "th06/scene.h"
@@ -409,7 +410,7 @@ static void M_RunMsg(void)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    if (g_GameManager.mode.frozen) {
+    if (GameTime_IsFrozen()) {
         return CHAIN_CONTINUE;
     }
     M_UpdateInterface();

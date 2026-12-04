@@ -3,9 +3,11 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 
@@ -325,7 +327,7 @@ static void M_EndTurn(BULLET *const bullet)
 static void M_Bounce(BULLET *const bullet, const BULLET_FLAG flag)
 {
     const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
-    if (GameManager_IsInPlayArea(
+    if (Playfield_IsInArea(
             bullet->pos.x, bullet->pos.y, sprite->width, sprite->height)) {
         return;
     }
@@ -437,7 +439,7 @@ static bool M_Fly(BULLET *const bullet)
     }
     bullet->pos = Vec3_Add(bullet->pos, bullet->velocity);
     const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
-    if (!GameManager_IsInPlayArea(
+    if (!Playfield_IsInArea(
             bullet->pos.x, bullet->pos.y, sprite->width, sprite->height)) {
         if ((bullet->flags & turns) == 0 && bullet->out_of_bounds_frames == 0) {
             return false;
@@ -601,7 +603,7 @@ static bool M_UpdateLaser(LASER *const laser)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    if (g_GameManager.mode.frozen) {
+    if (GameTime_IsFrozen()) {
         return CHAIN_CONTINUE;
     }
     Item_Update();
@@ -646,7 +648,7 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
     draw.depth_test = GFX_DEPTH_ALWAYS;
     for (int32_t i = 0; i < LASER_COUNT; i++) {

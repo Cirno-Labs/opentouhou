@@ -8,6 +8,7 @@
 #include "th06/effect.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 
 #include "core/base/color.h"
@@ -183,9 +184,8 @@ TEST(effect_draws_identify_each_spawn_without_consuming_random_values)
         effect->vm.shown = true;
         effect->vm.visible = true;
     }
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     const uint32_t generated = g_Random->generated;

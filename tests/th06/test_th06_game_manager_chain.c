@@ -9,6 +9,7 @@
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -18,7 +19,6 @@
 #include "th06/stage.h"
 
 #include "core/base/color.h"
-#include "core/math/x87.h"
 #include "stg/random.h"
 
 #include <string.h>
@@ -112,11 +112,6 @@ RESULT Gui_RegisterDraw(void)
 void Stage_Remove(void)
 {
     M_Event('s');
-}
-
-GFX_FOG Stage_GetFog(const float begin, const float end)
-{
-    return (GFX_FOG) { .begin = begin, .end = end };
 }
 
 void Bullet_Remove(void)
@@ -404,13 +399,13 @@ TEST(pause_stops_later_calc_and_draw_changes_its_state)
     M_Setup();
     M_Start();
     g_Buttons.pressed.menu = true;
-    g_GameManager.play_area.x = 44.0f;
+    Playfield_SetArea((PLAY_RECT) { 44.0f, 16.0f, 384.0f, 448.0f });
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager.mode.paused, 1);
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_GameManager.stage_frames, 0);
     CHECK(!g_GameManager.mode.playing);
-    CHECK(g_GameManager.play_area.x == 32.0f);
+    CHECK(g_Playfield->area.x == 32.0f);
     Chain_RunDraw();
     CHECK_EQ_INT(g_GameManager.mode.paused, 2);
 }
@@ -526,26 +521,6 @@ TEST(demo_fades_then_returns_to_title_and_accepts_any_button)
     g_Buttons.word = 0x1000;
     Chain_RunCalc();
     CHECK_EQ_INT(m_Scene, SCENE_TITLE);
-}
-
-TEST(camera_uses_truncated_viewport_dimensions)
-{
-    M_Setup();
-    M_Start();
-    g_GameManager.play_area.width = 383.75f;
-    g_GameManager.play_area.height = 447.75f;
-    g_GameManager.camera.zoom = 1.0f;
-    Chain_RunCalc();
-    CHECK(g_GameManager.camera.viewport.width == 383.0f);
-    CHECK(g_GameManager.camera.viewport.height == 447.0f);
-    CHECK(
-        g_GameManager.camera.distance
-        == (447.0f / 2.0f) / X87_Tan(0.5235988f / 2.0f));
-    const MAT4 fixed = g_GameManager.camera.view;
-    g_GameManager.camera.offset_x = 10.0f;
-    g_GameManager.camera.zoom = 2.0f;
-    GameManager_SetUpFixedCamera(0.0f);
-    CHECK(memcmp(&fixed, &g_GameManager.camera.view, sizeof(fixed)) == 0);
 }
 
 TEST(demo_accepts_partial_release_of_the_whole_button_word)

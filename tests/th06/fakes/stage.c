@@ -16,11 +16,6 @@ void Stage_Remove(void)
 {
 }
 
-GFX_FOG Stage_GetFog(const float begin, const float end)
-{
-    return (GFX_FOG) { .begin = begin, .end = end };
-}
-
 void Stage_StartSpellCard(void)
 {
     fake_Stage.state.spell_card.state = 1;

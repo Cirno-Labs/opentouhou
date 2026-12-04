@@ -5,6 +5,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/settings.h"
@@ -34,7 +35,7 @@ static void M_Setup(void)
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Session_Reset();
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Ascii_EnableBackgroundCapture(false);
     fake_Anm = (FAKE_ANM) {};
@@ -230,7 +231,7 @@ TEST(draw_keeps_string_layout_and_popup_position_state)
     CHECK(g_AsciiText->glyph.pos.y == 52.0f);
     CHECK_EQ_INT(g_AsciiText->glyph.sprite, 'B' - 0x15);
     CHECK_EQ_INT(g_AsciiText->glyph.anchor, 3);
-    CHECK(g_GameManager.camera.viewport.width == 640.0f);
+    CHECK(g_Playfield->viewport.width == 640.0f);
 }
 
 TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
@@ -341,8 +342,8 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     const ANM_SPRITE sprite = { .slot = 0, .width = 8, .height = 8 };
     CHECK(IS_OK(Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
     M_UseSprite(&sprite);
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     Ascii_AddPopup((VEC3) { 20, 30, 0 }, 12, COLOR_WHITE);
     Ascii_AddPopup((VEC3) { 40, 30, 0 }, 12, COLOR_WHITE);
     Gfx_BeginTick((GFX_COLOR) {});

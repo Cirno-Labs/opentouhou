@@ -16,6 +16,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
@@ -131,7 +132,6 @@ static void M_Setup(
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);
     g_GameManager.mode.next_stage = false;
@@ -592,7 +592,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
     g_Player.bomb.duration = 300;
     g_Player.bomb.parts[0].state = 1;
     g_Player.bomb.parts[0].pos = (VEC3) { 40, 60, 0 };
-    g_GameManager.play_area = (PLAY_RECT) { 32, 16, 384, 448 };
+    Playfield_ResetArea();
     const int32_t counts[4] = { 5, 5, 25, 5 };
     const RANDOM before = *g_Random;
     for (int32_t shot = 0; shot < 4; shot++) {

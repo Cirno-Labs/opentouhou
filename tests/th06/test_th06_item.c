@@ -13,6 +13,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 
@@ -132,8 +133,8 @@ TEST(an_item_falls_out_at_sixteen_below_the_play_area)
 {
     M_Setup();
     const float y = 100.0f + -2.2f;
-    g_GameManager.play_area.height = y - 16.0f;
-    CHECK(g_GameManager.play_area.height + 16.0f == y);
+    Playfield_SetArea((PLAY_RECT) { 32.0f, 16.0f, 384.0f, y - 16.0f });
+    CHECK(g_Playfield->area.height + 16.0f == y);
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.graze_box_count, 0);
@@ -148,8 +149,9 @@ TEST(an_item_above_the_fall_out_line_stays)
 {
     M_Setup();
     const float y = 100.0f + -2.2f;
-    g_GameManager.play_area.height = nextafterf(y - 16.0f, 1000.0f);
-    CHECK(g_GameManager.play_area.height + 16.0f > y);
+    Playfield_SetArea(
+        (PLAY_RECT) { 32.0f, 16.0f, 384.0f, nextafterf(y - 16.0f, 1000.0f) });
+    CHECK(g_Playfield->area.height + 16.0f > y);
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.graze_box_count, 1);
@@ -681,7 +683,7 @@ TEST(an_item_steps_its_script_until_it_is_collected)
 TEST(item_drawing_keeps_positions_and_indicator_state_headlessly)
 {
     M_Setup();
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_ResetArea();
     Item_Spawn((VEC3) { 50.0f, -80.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70.0f, 120.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     const ITEM *const items = Item_GetSlots();

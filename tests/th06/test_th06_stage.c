@@ -6,6 +6,8 @@
 #include "th06/anm.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 #include "th06/stage.h"
 
@@ -245,7 +247,7 @@ TEST(camera_draws_after_the_stage_fog_from_1000_to_2000)
     Chain_RunCalc();
     CHECK_EQ_INT(
         g_Stage->fog.current.color, COLOR_ARGB(0xff, 0x80, 0x40, 0xc0));
-    const GFX_FOG fog = GameManager_GetDrawContext().view.fog;
+    const GFX_FOG fog = Playfield_GetDraw().view.fog;
     CHECK(fog.enabled);
     CHECK(fog.begin == 1000.0f);
     CHECK(fog.end == 2000.0f);
@@ -288,7 +290,7 @@ TEST(a_spell_card_background_fades_in_over_sixty_frames)
 TEST(a_frozen_game_only_tints_the_spell_card_background)
 {
     CHECK(Result_Log(M_Setup("frozen", m_Keyframes, 4, 0), LOG_LEVEL_ERROR));
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     Chain_RunCalc();
     Chain_RunCalc();
     CHECK_EQ_INT(g_Stage->script.time.current, 0);
@@ -329,27 +331,19 @@ TEST(drawing_restores_the_fixed_camera_and_foreground_depth)
 {
     CHECK(Result_Log(
         M_Setup("fixed_camera", m_Keyframes, 4, 0), LOG_LEVEL_ERROR));
-    g_GameManager.camera.viewport = (VIEWPORT) {
-        .width = 384.0f,
-        .height = 448.0f,
-        .min_z = 0.5f,
-        .max_z = 1.0f,
-    };
-    g_GameManager.camera.offset_x = 10.0f;
-    g_GameManager.camera.offset_y = 20.0f;
-    g_GameManager.camera.zoom = 2.0f;
-    GameManager_SetUpCamera(0.0f);
+    Playfield_SetCameraOffset((VEC3) { 10.0f, 20.0f, 2.0f });
+    Playfield_Update();
     Chain_RunDraw();
-    CHECK(g_GameManager.camera.viewport.min_z == 0.0f);
-    CHECK(g_GameManager.camera.viewport.max_z == 0.5f);
-    CHECK(g_GameManager.camera.view.m[0][0] == 1.0f);
-    CHECK(g_GameManager.camera.view.m[1][1] == 1.0f);
-    CHECK(g_GameManager.camera.view.m[2][2] == 1.0f);
-    CHECK(g_GameManager.camera.view.m[3][0] == -192.0f);
-    CHECK(g_GameManager.camera.view.m[3][1] == 224.0f);
-    CHECK(g_GameManager.camera.view.m[3][2] == g_GameManager.camera.distance);
-    CHECK(g_GameManager.camera.distance > 800.0f);
-    CHECK(g_GameManager.camera.distance < 900.0f);
+    const PLAYFIELD *const field = g_Playfield;
+    CHECK(field->viewport.min_z == 0.0f);
+    CHECK(field->viewport.max_z == 0.5f);
+    CHECK(field->camera.view.m[0][0] == 1.0f);
+    CHECK(field->camera.view.m[1][1] == 1.0f);
+    CHECK(field->camera.view.m[2][2] == 1.0f);
+    CHECK(field->camera.view.m[3][0] == -192.0f);
+    CHECK(field->camera.view.m[3][1] == 224.0f);
+    CHECK(field->camera.view.m[3][2] > 800.0f);
+    CHECK(field->camera.view.m[3][2] < 900.0f);
     M_Teardown();
 }
 
@@ -368,9 +362,8 @@ TEST(stage_layers_record_current_fog_and_instance_geometry)
     vm->color = COLOR_WHITE;
     vm->uv_scale_x = 1.0f;
     vm->uv_scale_y = 1.0f;
-    g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0.5f, 1.0f };
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -382,8 +375,8 @@ TEST(stage_layers_record_current_fog_and_instance_geometry)
     CHECK(fog->end == 500.0f);
     CHECK(vm->pos.x == 5.0f);
     CHECK(vm->scale_x == 4.0f);
-    CHECK(g_GameManager.camera.viewport.min_z == 0.0f);
-    CHECK(g_GameManager.camera.viewport.max_z == 0.5f);
+    CHECK(g_Playfield->viewport.min_z == 0.0f);
+    CHECK(g_Playfield->viewport.max_z == 0.5f);
     GfxRecorder_Stop();
     M_Teardown();
 }
@@ -402,9 +395,8 @@ TEST(repeated_stage_instances_keep_separate_draw_parts)
     vm->visible = true;
     vm->color = COLOR_WHITE;
     vm->uv_scale_x = vm->uv_scale_y = 1;
-    g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0.5f, 1 };
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();

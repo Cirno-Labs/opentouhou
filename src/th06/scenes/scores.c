@@ -4,6 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/playfield.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -811,8 +812,7 @@ static CHAIN_STATUS M_Update(void)
 static ANM_DRAW M_Draw(const uint32_t part)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view =
-        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_SCREEN);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_SCREEN);
     draw.interpolate = true;
     draw.part = part;
     return draw;
@@ -1090,11 +1090,7 @@ static void M_DrawStatistics(const M_BOARD *const board)
 static void M_DrawBoard(void)
 {
     M_BOARD *const board = &m_Board;
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = 0.0f;
-    viewport->y = 0.0f;
-    viewport->width = 640.0f;
-    viewport->height = 480.0f;
+    Playfield_SetViewport(true);
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         ANM_VM sprite = board->sprites[i];

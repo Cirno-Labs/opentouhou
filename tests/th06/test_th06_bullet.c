@@ -10,9 +10,11 @@
 #include "th06/bullet.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -1040,7 +1042,7 @@ TEST(a_frozen_game_stops_the_bullets_lasers_and_items)
     BULLET_SHOOTER laser_shooter = shooter;
     laser_shooter.ex_ints[1] = 10;
     LASER *const laser = Bullet_SpawnLaser(&laser_shooter);
-    g_GameManager.mode.frozen = true;
+    GameTime_Freeze(true);
     M_Frame();
     CHECK(bullet->pos.x == 100.0f);
     CHECK_EQ_INT(bullet->timer.current, 0);
@@ -1460,9 +1462,8 @@ TEST(bullet_draws_keep_distinct_lifetimes_when_pool_slots_are_reused)
 {
     M_Setup("bullet_presentation");
     CHECK(IS_OK(Anm_LoadEmptyTexture(6, 256, 256, ANM_TEXTURE_RGBA8)));
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameManager.camera.view = Mat4_Identity();
-    g_GameManager.camera.projection = Mat4_Identity();
+    Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
+    Playfield_Update();
     BULLET_SHOOTER leaving = M_Shooter(0, 0.0f, 10.0f);
     leaving.pos.x = 380.0f;
     const BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 10.0f);
