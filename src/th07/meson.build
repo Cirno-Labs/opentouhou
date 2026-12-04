@@ -33,6 +33,8 @@ th07_lib = static_library(
   'scenes/music_room.c',
   'scenes/pause.c',
   'scenes/scores.c',
+  'scenes/options.c',
+  'scenes/select.c',
   'scenes/title.c',
   'settings.c',
   'sound.c',

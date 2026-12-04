@@ -1,0 +1,521 @@
+#include "th07/scenes/options.h"
+
+#include "th07/anm.h"
+#include "th07/buttons.h"
+#include "th07/scenes/title.h"
+#include "th07/settings.h"
+#include "th07/sound.h"
+#include "th07/strings.h"
+
+#include "core/base/utils.h"
+#include "shell/game.h"
+#include "stg/chain.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#define M_CALC_PRIORITY 2
+#define M_MENU_IDLE_FRAMES 3600
+#define M_TITLE_MUSIC "bgm/th07_01.mid"
+#define M_KEY_ROW_COUNT 9
+
+typedef enum {
+    M_STATE_OPTIONS,
+    M_STATE_KEY_CONFIG,
+} M_STATE;
+
+// Names the steps of the states. Each state starts at M_SUB_ENTER.
+typedef enum {
+    M_SUB_ENTER,
+    M_SUB_MENU,
+} M_SUB_STATE;
+
+typedef struct {
+    bool bound;
+    INPUT_BINDING binding;
+} M_PAD_BUTTON;
+
+// Holds the rows of the pad button configuration, in the original's order:
+// shoot, bomb, focus, skip, menu, up, down, left, right.
+typedef struct {
+    M_PAD_BUTTON buttons[M_KEY_ROW_COUNT];
+} M_MAPPING;
+
+typedef struct {
+    M_STATE state;
+    M_SUB_STATE sub_state;
+    int32_t cursor;
+    int32_t prev_cursor;
+    int32_t input_lockout;
+    int32_t menu_idle_frames;
+    M_MAPPING mapping;
+    // Holds the rows that the bindings had when the screen opened or when
+    // the defaults were chosen, and whether they were.
+    M_MAPPING committed;
+    bool reset_pad;
+    // Holds the window mode that the options show: 0 for fullscreen, 1 for
+    // windowed.
+    int32_t pending_windowed;
+} M_OPTIONS;
+
+static const BUTTONS_ACTION m_KeyActions[M_KEY_ROW_COUNT] = {
+    BUTTONS_ACTION_shoot, BUTTONS_ACTION_bomb, BUTTONS_ACTION_focus,
+    BUTTONS_ACTION_skip,  BUTTONS_ACTION_menu, BUTTONS_ACTION_up,
+    BUTTONS_ACTION_down,  BUTTONS_ACTION_left, BUTTONS_ACTION_right,
+};
+
+// Names the gamepad buttons that the configuration assigns, in the order
+// of their codes, so that it shows each as a number, as the original shows
+// its pad's button numbers.
+static const char *const m_GamepadButtons[] = {
+    "south",
+    "east",
+    "west",
+    "north",
+    "left_shoulder",
+    "right_shoulder",
+    "back",
+    "start",
+    "guide",
+    "left_stick_press",
+    "right_stick_press",
+};
+
+static const STRING m_OptionsHelp[] = {
+    STRING_HELP_OPTION_PLAYER,      STRING_HELP_OPTION_GRAPHIC,
+    STRING_HELP_OPTION_BGM,         STRING_HELP_OPTION_SOUND,
+    STRING_HELP_OPTION_WINDOW_MODE, STRING_HELP_OPTION_SLOW_MODE,
+    STRING_HELP_OPTION_RESET,       STRING_HELP_OPTION_KEY_CONFIG,
+    STRING_HELP_OPTION_QUIT,
+};
+
+static const STRING m_KeyConfigHelp[] = {
+    STRING_HELP_KEY_SHOT,     STRING_HELP_KEY_BOMB,  STRING_HELP_KEY_SLOW,
+    STRING_HELP_KEY_SKIP,     STRING_HELP_KEY_PAUSE, STRING_HELP_KEY_UP,
+    STRING_HELP_KEY_DOWN,     STRING_HELP_KEY_LEFT,  STRING_HELP_KEY_RIGHT,
+    STRING_HELP_KEY_SHOTSLOW, STRING_HELP_KEY_RESET, STRING_HELP_KEY_QUIT,
+};
+
+static M_OPTIONS m_Options;
+
+static void M_SetState(M_OPTIONS *const options, const M_STATE state)
+{
+    options->state = state;
+    options->sub_state = M_SUB_ENTER;
+    options->input_lockout = 0;
+    options->menu_idle_frames = 0;
+}
+
+static CHAIN_STATUS M_Count(M_OPTIONS *const options)
+{
+    options->menu_idle_frames++;
+    options->input_lockout++;
+    return CHAIN_CONTINUE;
+}
+
+static void M_ShowHelp(M_OPTIONS *const options)
+{
+    if (options->prev_cursor != options->cursor) {
+        Title_ShowHelp(options->cursor);
+    }
+    options->prev_cursor = options->cursor;
+}
+
+static void M_CycleSetting(
+    int32_t *const value, const int32_t count, const int32_t step)
+{
+    *value += step;
+    if (*value < 0) {
+        *value = count - 1;
+    } else if (*value >= count) {
+        *value = 0;
+    }
+}
+
+static void M_ToggleSetting(bool *const value)
+{
+    *value = !*value;
+}
+
+// Changes the option at the cursor by step. Returns whether the row has a
+// choice.
+static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
+{
+    switch (options->cursor) {
+    case 0:
+        M_CycleSetting(&g_Settings.lives, 5, step);
+        return true;
+    case 1:
+        return true;
+    case 2:
+        Sound_StopMusic();
+        M_CycleSetting(&g_Settings.music, 3, step);
+        Sound_PlayMusic(M_TITLE_MUSIC);
+        return true;
+    case 3:
+        M_ToggleSetting(&g_Settings.sound);
+        return true;
+    case 4:
+        M_CycleSetting(&options->pending_windowed, 2, step);
+        return true;
+    case 5:
+        M_ToggleSetting(&g_Settings.slowdown);
+        return true;
+    default:
+        return false;
+    }
+}
+
+static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
+{
+    Title_Return(TITLE_RETURN_MENU, 6);
+    Sound_Queue(SOUND_CANCEL);
+    // The original restarts to change the window mode. shell/game changes
+    // it after the tick instead.
+    if (options->pending_windowed != (Shell_IsFullscreen() ? 0 : 1)) {
+        Shell_RequestFullscreen(options->pending_windowed == 0);
+    }
+    Scene_Pop();
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
+{
+    switch (options->sub_state) {
+    case M_SUB_ENTER:
+        if (options->input_lockout == 0) {
+            Title_Interrupt(3);
+            Title_Highlight(9, 9, options->cursor);
+            options->prev_cursor = -1;
+        }
+        options->sub_state = M_SUB_MENU;
+        Title_RenderHelp(m_OptionsHelp, ARRAY_SIZE(m_OptionsHelp));
+        [[fallthrough]];
+    case M_SUB_MENU:
+        if (Title_MoveCursor(&options->cursor, 9) != 0) {
+            Title_Highlight(9, 9, options->cursor);
+        }
+        M_ShowHelp(options);
+        Title_Highlight(0x12, 5, g_Settings.lives);
+        Title_SetSprite(Title_GetSprite(0x17), 0);
+        Title_SetSprite(Title_GetSprite(0x18), 1);
+        Title_Highlight(0x19, 3, g_Settings.music);
+        Title_Highlight(0x1c, 2, g_Settings.sound ? 1 : 0);
+        Title_Highlight(0x1e, 2, options->pending_windowed);
+        Title_Highlight(0x20, 2, g_Settings.slowdown ? 1 : 0);
+        if (options->input_lockout < 4) {
+            break;
+        }
+        if (Buttons_Repeated(BUTTONS_MASK_left)
+            && M_ChangeOption(options, -1)) {
+            Sound_Queue(SOUND_SELECT);
+        }
+        if (Buttons_Repeated(BUTTONS_MASK_right)
+            && M_ChangeOption(options, 1)) {
+            Sound_Queue(SOUND_SELECT);
+        }
+        if (g_Buttons.word != 0) {
+            options->menu_idle_frames = 0;
+        }
+        if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
+            return M_LeaveOptions(options);
+        }
+        if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+            switch (options->cursor) {
+            case 6:
+                g_Settings.lives = 2;
+                g_Settings.bombs = 3;
+                g_Settings.music = SETTINGS_MUSIC_WAVE;
+                g_Settings.sound = true;
+                g_Settings.slowdown = false;
+                Sound_Queue(SOUND_OK);
+                break;
+            case 7:
+                options->cursor = 0;
+                M_SetState(options, M_STATE_KEY_CONFIG);
+                Sound_Queue(SOUND_OK);
+                return CHAIN_CONTINUE;
+            case 8:
+                return M_LeaveOptions(options);
+            default:
+                break;
+            }
+        }
+        if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+            if (options->cursor == 8) {
+                return M_LeaveOptions(options);
+            }
+            Title_SetSprite(Title_GetSprite(options->cursor + 9), 1);
+            options->cursor = 8;
+            Title_SetSprite(Title_GetSprite(options->cursor + 9), 0);
+            Sound_Queue(SOUND_CANCEL);
+        }
+        break;
+    default:
+        break;
+    }
+    return M_Count(options);
+}
+
+// Returns the number that the configuration shows for a pad button, from
+// 0 to 99, or -1 for a binding that it cannot show.
+static int32_t M_PadNumber(const INPUT_BINDING binding)
+{
+    if (binding.device == INPUT_DEVICE_KEYBOARD || binding.count != 1) {
+        return -1;
+    }
+    char name[INPUT_BINDING_NAME_SIZE];
+    Input_BindingName(binding, name);
+    int32_t number;
+    char extra;
+    if (sscanf(name, "joy_button_%d%c", &number, &extra) == 1) {
+        return number <= 99 ? number : -1;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(m_GamepadButtons); i++) {
+        if (strcmp(name, m_GamepadButtons[i]) == 0) {
+            return (int32_t)i;
+        }
+    }
+    return -1;
+}
+
+static bool M_SameButton(
+    const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
+{
+    return a->bound == b->bound
+        && (!a->bound
+            || (a->binding.device == b->binding.device
+                && a->binding.codes[0] == b->binding.codes[0]));
+}
+
+static M_PAD_BUTTON M_FirstPadButton(
+    const INPUT_BINDING *const bindings, const size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (M_PadNumber(bindings[i]) >= 0) {
+            return (M_PAD_BUTTON) { true, bindings[i] };
+        }
+    }
+    return (M_PAD_BUTTON) {};
+}
+
+static M_MAPPING M_CurrentMapping(void)
+{
+    M_MAPPING mapping = {};
+    for (size_t row = 0; row < M_KEY_ROW_COUNT; row++) {
+        INPUT_BINDING bindings[16];
+        size_t count = Shell_GetBindings(
+            m_KeyActions[row], bindings, ARRAY_SIZE(bindings));
+        if (count > ARRAY_SIZE(bindings)) {
+            count = ARRAY_SIZE(bindings);
+        }
+        mapping.buttons[row] = M_FirstPadButton(bindings, count);
+    }
+    return mapping;
+}
+
+// Returns the rows of the default bindings of g_InputSchema: the gamepad's
+// first button, or else the joystick's.
+static M_MAPPING M_DefaultMapping(void)
+{
+    M_MAPPING mapping = {};
+    for (size_t row = 0; row < M_KEY_ROW_COUNT; row++) {
+        const INPUT_ACTION *const entry =
+            &g_InputSchema.actions[m_KeyActions[row]];
+        INPUT_BINDING bindings[16];
+        size_t count = 0;
+        const INPUT_DEVICE devices[] = {
+            INPUT_DEVICE_GAMEPAD,
+            INPUT_DEVICE_JOYSTICK,
+        };
+        for (size_t d = 0; d < ARRAY_SIZE(devices); d++) {
+            const char *names = entry->defaults[devices[d]];
+            while (names != nullptr && *names != 0 && count < 16) {
+                const char *const end = strchr(names, ',');
+                const size_t length =
+                    end != nullptr ? (size_t)(end - names) : strlen(names);
+                char name[INPUT_BINDING_NAME_SIZE] = {};
+                memcpy(
+                    name, names,
+                    length < sizeof(name) - 1 ? length : sizeof(name) - 1);
+                if (Input_BindingFromName(name, &bindings[count])) {
+                    count++;
+                }
+                names = end != nullptr ? end + 1 : nullptr;
+                while (names != nullptr && *names == ' ') {
+                    names++;
+                }
+            }
+        }
+        mapping.buttons[row] = M_FirstPadButton(bindings, count);
+    }
+    return mapping;
+}
+
+// Gives every row that shows button the replacement, as the original's
+// ReassignButton does. Unlike th06's, it spares no row.
+static void M_ReassignButton(
+    M_OPTIONS *const options, const M_PAD_BUTTON *const button,
+    const M_PAD_BUTTON replacement)
+{
+    for (int32_t i = 0; i < M_KEY_ROW_COUNT; i++) {
+        if (M_SameButton(&options->mapping.buttons[i], button)) {
+            options->mapping.buttons[i] = replacement;
+        }
+    }
+}
+
+// Asks shell/game for the bindings that make the rows true: the pad defaults
+// first when they were chosen, then each row that changed.
+static void M_CommitMapping(const M_OPTIONS *const options)
+{
+    if (options->reset_pad) {
+        Shell_RequestResetPadBindings();
+    }
+    for (size_t i = 0; i < M_KEY_ROW_COUNT; i++) {
+        const M_PAD_BUTTON *const before = &options->committed.buttons[i];
+        const M_PAD_BUTTON *const after = &options->mapping.buttons[i];
+        if (M_SameButton(before, after)) {
+            continue;
+        }
+        if (before->bound) {
+            Shell_RequestUnbind(m_KeyActions[i], before->binding);
+        }
+        if (after->bound) {
+            Shell_RequestBind(m_KeyActions[i], after->binding);
+        }
+    }
+}
+
+// Shows a row's button as two digits on vm and the sprite after it, or
+// hides both when the row has none.
+static void M_ShowButtonDigits(ANM_VM *const vm, const M_PAD_BUTTON *button)
+{
+    const int32_t number = button->bound ? M_PadNumber(button->binding) : -1;
+    if (number < 0) {
+        vm[0].visible = false;
+        vm[1].visible = false;
+        return;
+    }
+    Title_SetSprite(&vm[0], number / 10 * 2);
+    Title_SetSprite(&vm[1], number % 10 * 2);
+    vm[0].visible = true;
+    vm[1].visible = true;
+}
+
+static void M_ShowMapping(M_OPTIONS *const options)
+{
+    for (int32_t i = 0; i < M_KEY_ROW_COUNT; i++) {
+        M_ShowButtonDigits(
+            Title_GetSprite(0x2f + i * 2), &options->mapping.buttons[i]);
+    }
+}
+
+static CHAIN_STATUS M_LeaveKeyConfig(M_OPTIONS *const options)
+{
+    Sound_Queue(SOUND_CANCEL);
+    M_SetState(options, M_STATE_OPTIONS);
+    M_CommitMapping(options);
+    options->cursor = 7;
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
+{
+    switch (options->sub_state) {
+    case M_SUB_ENTER:
+        if (options->input_lockout == 0) {
+            Title_Interrupt(4);
+            Title_Highlight(0x23, 12, options->cursor);
+            // The original also unbinds the pad's up and down while the
+            // screen is open, so that they move the cursor only.
+            options->mapping = M_CurrentMapping();
+            options->committed = options->mapping;
+            options->reset_pad = false;
+            M_ShowMapping(options);
+            options->prev_cursor = -1;
+        }
+        options->sub_state = M_SUB_MENU;
+        Title_RenderHelp(m_KeyConfigHelp, ARRAY_SIZE(m_KeyConfigHelp));
+        [[fallthrough]];
+    case M_SUB_MENU: {
+        if (Title_MoveCursor(&options->cursor, 12) != 0) {
+            Title_Highlight(0x23, 12, options->cursor);
+        }
+        M_ShowHelp(options);
+        M_ShowMapping(options);
+        Title_Highlight(0x41, 2, g_Settings.shoot_focuses ? 1 : 0);
+        // shell/game reports a press once, as the original assigns a held
+        // button once.
+        INPUT_BINDING pressed;
+        if (Shell_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
+            && options->cursor < M_KEY_ROW_COUNT) {
+            M_PAD_BUTTON *const row =
+                &options->mapping.buttons[options->cursor];
+            const M_PAD_BUTTON button = { true, pressed };
+            M_ReassignButton(options, &button, *row);
+            *row = button;
+            Sound_Queue(SOUND_OK);
+        }
+        // Left and right in one calc toggle twice.
+        if (Buttons_Pressed(BUTTONS_MASK_left) && options->cursor == 9) {
+            M_ToggleSetting(&g_Settings.shoot_focuses);
+        }
+        if (Buttons_Pressed(BUTTONS_MASK_right) && options->cursor == 9) {
+            M_ToggleSetting(&g_Settings.shoot_focuses);
+        }
+        if (g_Buttons.word != 0) {
+            options->menu_idle_frames = 0;
+        }
+        if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
+            return M_LeaveKeyConfig(options);
+        }
+        if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+            if (options->cursor == 10) {
+                Sound_Queue(SOUND_OK);
+                options->mapping = M_DefaultMapping();
+                options->committed = options->mapping;
+                options->reset_pad = true;
+                g_Settings.shoot_focuses = true;
+            } else if (options->cursor == 11) {
+                return M_LeaveKeyConfig(options);
+            }
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return M_Count(options);
+}
+
+static CHAIN_STATUS M_Update(void)
+{
+    M_OPTIONS *const options = &m_Options;
+    switch (options->state) {
+    case M_STATE_OPTIONS:
+        return M_UpdateOptions(options);
+    case M_STATE_KEY_CONFIG:
+        return M_UpdateKeyConfig(options);
+    }
+    return CHAIN_CONTINUE;
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    memset(&m_Options, 0, sizeof(m_Options));
+    M_SetState(&m_Options, M_STATE_OPTIONS);
+    m_Options.pending_windowed = Shell_IsFullscreen() ? 0 : 1;
+    return OK;
+}
+
+static void M_End(const SCENE to)
+{
+}
+
+const SCENE_STRATEGY g_SceneOptions = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+};
