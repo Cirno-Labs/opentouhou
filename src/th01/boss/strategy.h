@@ -27,7 +27,7 @@ typedef struct {
     bool (*resume_entrance)(const void *assets, const BOSS_CONTEXT *ctx);
     // Runs one battle call; false suspends the owning world.
     bool (*update)(const void *assets, const BOSS_CONTEXT *ctx);
-    // The stage background, or nullptr for the scene's.
+    // The stage background, or nullptr for the stage group's.
     const PI_IMAGE *(*background)(const void *assets);
     // Runs when the stage objects have entered.
     void (*finish_entrance)(void);

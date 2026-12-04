@@ -103,7 +103,7 @@ RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)
         assets->makai->id != 1 || assets->jigoku->id != 2
             || assets->makai->layouts.stages == nullptr
             || assets->jigoku->layouts.stages == nullptr,
-        "Missing cached route scenes");
+        "Missing cached route groups");
     for (int32_t line = 0; line < 5; line++) {
         // Every static route label uses three-byte UTF-8 fullwidth scalars.
         for (const uint8_t *p = (const uint8_t *)m_Lines[line].text; *p != 0;
@@ -162,7 +162,7 @@ bool RouteSelect_Resume(
             m_Selection.holding_down = g_GameInput->down;
             if (g_GameInput->shot || g_GameInput->ok) {
                 Sound_Effect(SOUND_EFFECT_CONFIRM);
-                Scene_Activate(
+                StageGroup_Activate(
                     m_Selection.selection == 0 //
                         ? assets->makai
                         : assets->jigoku);

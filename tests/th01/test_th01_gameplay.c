@@ -19,12 +19,12 @@
 #include "th01/player.c"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.c"
 #include "th01/score.c"
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/sound.c"
+#include "th01/stage_group.c"
 #include "th01/timer.c"
 
 #include "core/audio.h"
@@ -119,7 +119,7 @@ static void M_Init(FIXTURE *const f)
     Gameplay_Reset();
     VSyncIrq_Reset();
     StageObjects_InitPrepared(
-        &f->assets->scenes[0].layouts, 0, true, &f->assets->stage);
+        &f->assets->groups[0].layouts, 0, true, &f->assets->stage);
     Orb_ResetFlight();
     g_Stage.time = 1000;
     M_EnterLife(GP_LIFE_FRAME_BEGIN);
@@ -732,7 +732,7 @@ TEST(reset_restores_prepared_defaults_without_rebuilding_storage)
     g_Stage.boss = BOSS_SINGYOKU;
     Gameplay_Reset();
     CHECK_EQ_INT(f.arena.used, used);
-    CHECK(m_Scene.active == &f.assets->scenes[Session_Scene()]);
+    CHECK(m_Group.active == &f.assets->groups[Session_GetStageGroup()]);
     CHECK(M_InStage(GP_STAGE_BEGIN));
     CHECK(g_Stage.first_stage && g_Gameplay.wait_for_shot);
     CHECK_EQ_INT(g_Stage.frame, 0);

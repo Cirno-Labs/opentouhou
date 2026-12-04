@@ -16,11 +16,11 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
+#include "th01/stage_group.h"
 #include "th01/stage_objects.h"
 
 #include <string.h>
@@ -46,7 +46,7 @@ static inline void Th01Test_ResetWorld(void)
     Particles_Reset();
     Bomb_Init();
     Miss_Init();
-    Scene_Init();
+    StageGroup_Init();
     Bonus_Init();
     Extend_Reset();
     Extend_SyncResidentLives(0);

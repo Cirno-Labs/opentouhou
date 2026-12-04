@@ -54,7 +54,7 @@ void StageObjects_Prepare(const ALLOCATOR *allocator);
 
 // Instantiates as Init does, in storage from Prepare, without allocating.
 void StageObjects_InitPrepared(
-    const STAGE_DATA *data, int16_t stage_id, bool first_in_scene,
+    const STAGE_DATA *data, int16_t stage_id, bool first_in_group,
     const PTN *sprites);
 
 // Validates immutable sprites before initialization. Ordinary layouts need
@@ -62,10 +62,10 @@ void StageObjects_InitPrepared(
 RESULT StageObjects_ValidateSprites(const PTN *sprites, int16_t stage_id);
 
 // Instantiates the stage's cards and obstacles, drawing them at once for
-// first_in_scene and otherwise starting the one-card-per-frame entrance.
+// first_in_group and otherwise starting the one-card-per-frame entrance.
 // Allocates from a stage-lifetime group; release it between stages.
 void StageObjects_Init(
-    const STAGE_DATA *data, int16_t stage_id, bool first_in_scene,
+    const STAGE_DATA *data, int16_t stage_id, bool first_in_group,
     const ALLOCATOR *allocator, const PTN *sprites);
 
 // Runs the entrance until the next frame delay; returns true when complete.

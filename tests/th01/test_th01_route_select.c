@@ -6,8 +6,8 @@
 #include "th01/player.h"
 #include "th01/rng.h"
 #include "th01/route_select.c"
-#include "th01/scene.c"
 #include "th01/shots.h"
+#include "th01/stage_group.c"
 #include "th01/vsync_irq.c"
 
 #include "core/base/arena.h"
@@ -18,7 +18,7 @@
 typedef struct {
     GAME_TEXT_FONT font;
     PTN stage;
-    SCENE_DATA cache[3];
+    STAGE_GROUP cache[3];
     ROUTE_SELECT_ASSETS assets;
 } FIXTURE;
 
@@ -62,11 +62,11 @@ static void M_Init(FIXTURE *const f, ARENA *const arena)
         bytes[22] = (uint8_t)(8 >> id);
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(Scene_LoadReader(
+        CHECK(Result_Ignore(StageGroup_LoadReader(
             &reader, id, Arena_Allocator(arena), &f->cache[id])));
         Reader_Close(&reader);
     }
-    Scene_Activate(&f->cache[0]);
+    StageGroup_Activate(&f->cache[0]);
     g_Session.route = 1;
     f->assets = (ROUTE_SELECT_ASSETS) {
         &f->font,
@@ -105,7 +105,7 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     CHECK_EQ_INT(g_Palette.saved.colors[3][0], 9);
     CHECK_EQ_INT(g_Palette.saved.colors[4][0], 0);
     CHECK_EQ_INT(g_Session.route, 1);
-    CHECK(m_Scene.active == &f.cache[0]);
+    CHECK(m_Group.active == &f.cache[0]);
     const ROUTE_SELECT frozen = m_Selection;
     CHECK(!RouteSelect_Resume(&f.assets, &raw));
     CHECK(memcmp(&frozen, &m_Selection, sizeof(frozen)) == 0);
@@ -116,8 +116,8 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     VSyncIrq_Edge();
     CHECK(RouteSelect_Resume(&f.assets, &raw));
     CHECK_EQ_INT(g_Session.route, 0);
-    CHECK(m_Scene.active == &f.cache[1]);
-    CHECK(m_Scene.active->layouts.stages[0].cells[0][1].card);
+    CHECK(m_Group.active == &f.cache[1]);
+    CHECK(m_Group.active->layouts.stages[0].cells[0][1].card);
     CHECK(g_Stage.cleared && g_Player->is_hit);
     CHECK(RouteSelect_Resume(&f.assets, &raw));
     Arena_Free(&arena);

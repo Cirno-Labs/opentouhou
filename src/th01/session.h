@@ -32,7 +32,7 @@ typedef struct {
     uint32_t high_score;
     int32_t continues_total;
     int32_t bonus_per_stage[SESSION_HISTORY_COUNT];
-    uint16_t continues_per_scene[SESSION_HISTORY_COUNT];
+    uint16_t continues_per_group[SESSION_HISTORY_COUNT];
     uint16_t point_value;
     int16_t stage_id;
     int16_t lives;
@@ -53,14 +53,14 @@ void Session_Init(void);
 void Session_Begin(
     SESSION_BEGIN begin, const SETTINGS *settings, uint32_t frame_rand);
 
-// Maps the current stage and route to one of seven cached graphics scenes.
+// Maps the current stage and route to one of seven cached stage groups.
 // Requires a normal stage ID in 0..19 and route in 0..1.
-uint8_t Session_Scene(void);
+uint8_t Session_GetStageGroup(void);
 
 // Stores the score, the bombs and the pellet speed of the run.
 void Session_Store(uint32_t score, int16_t bombs, int16_t pellet_speed);
 
-// Counts one Continue for the run and for the scene of the stage.
+// Counts one Continue for the run and for the group of the stage.
 void Session_CountContinue(void);
 
 // Prepares the stage restart after Continue: clears the point value and

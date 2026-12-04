@@ -11,10 +11,10 @@
 #include "th01/player.c"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.c"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/sound.h"
+#include "th01/stage_group.c"
 #include "th01/vsync_irq.c"
 
 #include "core/base/arena.h"
@@ -42,7 +42,7 @@ typedef struct {
     GAME_TEXT_FONT font;
     PTN stage;
     PTN miko;
-    SCENE_DATA cache[3];
+    STAGE_GROUP cache[3];
     ROUTE_SELECT_ASSETS route_assets;
 
 } FIXTURE;
@@ -109,10 +109,11 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
         bytes[22] = (uint8_t)(8 >> id);
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(Scene_LoadReader(&reader, id, a, &f->cache[id])));
+        CHECK(Result_Ignore(
+            StageGroup_LoadReader(&reader, id, a, &f->cache[id])));
         Reader_Close(&reader);
     }
-    Scene_Activate(&f->cache[0]);
+    StageGroup_Activate(&f->cache[0]);
     g_Session.route = 1;
     g_Session.lives = 3;
     g_Rng = 0xb0500000;
@@ -310,7 +311,7 @@ TEST(real_hit_controller_reaches_both_cached_routes)
         CHECK(!m_Pellets.slots[0].moving);
         CHECK(!m_Pellets.slots[1].moving);
         CHECK_EQ_INT(m_Pellets.slots[1].cloud_frame, 7);
-        CHECK_EQ_INT(m_Scene.active->id, 0);
+        CHECK_EQ_INT(m_Group.active->id, 0);
         CHECK(!g_Stage.cleared && !m_Player.is_hit);
         const B05 frozen = m_B05;
         CHECK(!M_BossUpdate(&f.miko, &f.route_assets, &raw));
@@ -325,7 +326,7 @@ TEST(real_hit_controller_reaches_both_cached_routes)
         }
         CHECK_EQ_INT(m_B05.pending, B05_FINISHED);
         CHECK_EQ_INT(g_Session.route, rank % 2);
-        CHECK(m_Scene.active == &f.cache[1 + rank % 2]);
+        CHECK(m_Group.active == &f.cache[1 + rank % 2]);
         CHECK(g_Stage.cleared && m_Player.is_hit);
         CHECK_EQ_INT(g_Rng, rng);
         CHECK_EQ_INT(g_Session.frame_rand, frame_rand);

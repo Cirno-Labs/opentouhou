@@ -143,7 +143,7 @@ foreach part : [
   'grf',
   'grz',
   'stage_data',
-  'scene',
+  'stage_group',
   'stage_objects',
   'stage',
   'stage_obstacles',

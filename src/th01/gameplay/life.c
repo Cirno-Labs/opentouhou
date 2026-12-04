@@ -66,7 +66,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     GameInput_DisableBomb(60);
     Stage_UpdateObstacles(Gameplay_StageSprites(), true);
     const BOSS_STRATEGY *const boss = Gameplay_Boss();
-    const int32_t song = boss != nullptr ? boss->song : Session_Scene();
+    const int32_t song = boss != nullptr ? boss->song : Session_GetStageGroup();
     if (!g_Gameplay.bgm_started && song >= 0) {
         Sound_Load((size_t)song);
         Sound_Play();

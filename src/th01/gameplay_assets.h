@@ -5,16 +5,16 @@
 #include "th01/boss.h"
 #include "th01/invincibility.h"
 #include "th01/pellets.h"
-#include "th01/scene.h"
 #include "th01/shootout_lasers.h"
+#include "th01/stage_group.h"
 
 #include "pc98/mdrv.h"
 
 #define GAMEPLAY_SONG_COUNT 18
 
 typedef struct {
-    SCENE_DATA scenes[SCENE_COUNT];
-    PI_IMAGE backgrounds[SCENE_COUNT];
+    STAGE_GROUP groups[STAGE_GROUP_COUNT];
+    PI_IMAGE backgrounds[STAGE_GROUP_COUNT];
     PTN stage;
     PTN boss_stage;
     PTN miko;
@@ -38,7 +38,7 @@ typedef struct {
     MDRV_EFFECTS effects;
 } GAMEPLAY_ASSETS;
 
-// Loads and validates every gameplay scene, boss and music before simulation.
+// Loads and validates every stage group, boss and music before simulation.
 // Retain the allocator group with the assets, also on failure.
 RESULT GameplayAssets_Load(
     VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,

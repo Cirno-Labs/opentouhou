@@ -3,12 +3,12 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
-#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shape.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
 #include "th01/sprite.h"
+#include "th01/stage_group.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/master_rng.h"
@@ -28,7 +28,7 @@ typedef struct {
     PTN missiles;
     PI_IMAGE background;
     PALETTE palette;
-    SCENE_DATA next_scene;
+    STAGE_GROUP next_group;
     B10J_PILLARS pillars;
 } B10J_ASSETS;
 
@@ -124,8 +124,8 @@ static RESULT M_ValidateAssets(const B10J_ASSETS *const a)
         "Invalid Mima background");
     MUST(Missiles_ValidateSprites(&a->missiles));
     FAIL_IF(
-        a->next_scene.id != 4 || a->next_scene.layouts.stages == nullptr,
-        "Missing Mima scene");
+        a->next_group.id != 4 || a->next_group.layouts.stages == nullptr,
+        "Missing Mima group");
     return OK;
 }
 
@@ -139,7 +139,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(vfs, "BOSS3_2.BOS", a, &loaded.animation));
     MUST(Boss_LoadBackground(vfs, "BOSS3.GRP", a, &loaded.background));
     MUST(M_LoadMissiles(vfs, a, &loaded.missiles));
-    MUST(Scene_Load(vfs, 4, a, &loaded.next_scene));
+    MUST(StageGroup_Load(vfs, 4, a, &loaded.next_group));
     MUST(M_LoadPillars(vfs, &loaded.pillars));
     MUST(M_ValidateAssets(&loaded));
     Palette_Import(&loaded.palette, loaded.background.palette);
@@ -872,7 +872,7 @@ static bool M_Death(const B10J_ASSETS *const assets, const PTN *const miko)
             &m_B10J.defeat, &m_B10J.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
-    Scene_Activate(&assets->next_scene);
+    StageGroup_Activate(&assets->next_group);
     m_B10J.defeating = false;
     m_B10J.finished = true;
     return true;

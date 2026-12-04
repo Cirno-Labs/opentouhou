@@ -11,11 +11,11 @@
 #include "th01/player.c"
 #include "th01/player.h"
 #include "th01/rng.h"
-#include "th01/scene.c"
 #include "th01/session.h"
 #include "th01/shootout_lasers.c"
 #include "th01/shots.h"
 #include "th01/sound.h"
+#include "th01/stage_group.c"
 #include "th01/vsync_irq.c"
 
 #include "core/base/arena.h"
@@ -77,8 +77,8 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
     uint8_t bytes[22 + 5 * 250] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(
-        Result_Ignore(Scene_LoadReader(&reader, 6, a, &f->assets.next_scene)));
+    CHECK(Result_Ignore(
+        StageGroup_LoadReader(&reader, 6, a, &f->assets.next_group)));
     Reader_Close(&reader);
 }
 
@@ -359,8 +359,8 @@ TEST(current_orb_hitbox_and_hp_gates_reach_real_defeat)
     CHECK_EQ_INT(g_Stage.score, 98000);
     CHECK(g_Stage.cleared);
     CHECK(m_Player.is_hit);
-    CHECK(m_Scene.active == &f.assets.next_scene);
-    CHECK_EQ_INT(m_Scene.active->id, 6);
+    CHECK(m_Group.active == &f.assets.next_group);
+    CHECK_EQ_INT(m_Group.active->id, 6);
     CHECK_EQ_INT(m_Pellets.slots[0].cloud_frame, 12);
     CHECK(m_Lasers.slots[4].alive);
     const B15J finished = m_B15J;
