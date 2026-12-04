@@ -11,9 +11,12 @@
 #include "th01/hud.c"
 #include "th01/hud_hp.c"
 #include "th01/music.c"
-#include "th01/opening.h"
 #include "th01/program.h"
+#include "th01/scenes/options.h"
+#include "th01/scenes/title.h"
 #include "th01/score.h"
+#include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/sound.c"
 
 #include "core/audio.h"
@@ -51,10 +54,10 @@ typedef struct {
     int flush_calls;
     int written;
     int opening_begins;
-    int opening_ticks;
     int score_begins, score_ticks, ending_begins, ending_ticks, ending_clears,
         switch_begins;
-    OPENING_ACTION action;
+    // The switch that the faked title requests on its next update.
+    SCENE title_request;
     SCORE_CONTEXT score_context;
     SCORE_ENTRY score_entry;
     SCORE_SAVES *saves;
@@ -64,8 +67,6 @@ typedef struct {
 
 static MAIN_FIXTURE m_Fixture;
 
-static OPENING m_Opening;
-const OPENING *const g_Opening = &m_Opening;
 static END_RESULT m_EndResult;
 const END_RESULT *const g_EndResult = &m_EndResult;
 
@@ -124,16 +125,22 @@ RESULT Bfnt_Load(READER *reader, const ALLOCATOR *allocator, BFNT *out)
     return OK;
 }
 
-RESULT Opening_MountArchive(VFS *vfs)
+RESULT Title_MountArchive(VFS *vfs)
 {
     return M_Asset();
 }
 
-RESULT Opening_LoadAssets(
+RESULT Title_LoadAssets(
     VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
-    OPENING_ASSETS *out)
+    TITLE_ASSETS *out)
 {
     return M_Asset();
+}
+
+RESULT Options_LoadAssets(
+    const FONT_ROM *rom, const ALLOCATOR *allocator, OPTIONS_ASSETS *out)
+{
+    return OK;
 }
 
 RESULT GameplayAssets_Load(
@@ -197,38 +204,36 @@ RESULT Ending_LoadAssets(
     return M_Asset();
 }
 
-OPENING_EVENTS Opening_Init(const OPENING_ASSETS *assets)
+static RESULT M_TitleBegin(const SCENE from)
 {
-    memset(&m_Opening, 0, sizeof(m_Opening));
-    m_Opening.frame_rand = 1;
     m_Fixture.opening_begins++;
-    return (OPENING_EVENTS) {
-        .audio = OPENING_AUDIO_PLAY,
-        .track = 0,
-        .clear_key_buffer = true,
-    };
+    return OK;
 }
 
-OPENING_EVENTS Opening_Tick(const INPUT_SAMPLE *raw, bool any_key)
+static void M_TitleUpdate(void)
 {
-    m_Fixture.opening_ticks++;
-    const OPENING_ACTION action = m_Fixture.action;
-    m_Fixture.action = OPENING_ACTION_NONE;
-    if (action == OPENING_ACTION_QUIT && m_Fixture.queue_on_quit) {
+    const SCENE request = m_Fixture.title_request;
+    m_Fixture.title_request = SCENE_TITLE;
+    if (request == SCENE_GAMEPLAY) {
+        Session_Begin(SESSION_START, &g_Settings, 1);
+        Score_SyncSession();
+    } else if (request == SCENE_NONE && m_Fixture.queue_on_quit) {
         m_Fixture.saves->pending[0] = true;
     }
-    return (OPENING_EVENTS) { .action = action };
+    if (request != SCENE_TITLE) {
+        Scene_Request(request);
+    }
 }
 
-void Opening_Close(void)
-{
-    memset(&m_Opening, 0, sizeof(m_Opening));
-}
+const SCENE_STRATEGY g_SceneTitle = {
+    .begin = M_TitleBegin,
+    .update = M_TitleUpdate,
+};
 
-void Opening_CountSwitchedVSync(void)
-{
-    m_Opening.count1 = 1;
-}
+const SCENE_STRATEGY g_SceneOptions = {
+    .begin = M_TitleBegin,
+    .update = M_TitleUpdate,
+};
 
 void Score_Close(void)
 {
@@ -337,6 +342,7 @@ void Gfx_DrawQuad(
 static void M_Reset(void)
 {
     memset(&m_Fixture, 0, sizeof(m_Fixture));
+    m_Fixture.title_request = SCENE_TITLE;
     FontRegistry_Reset(false);
     void *const rom = Mem_AllocZ(288768);
     FontRegistry_AddFile("FONT.ROM", "test", rom, 288768);
@@ -367,7 +373,7 @@ static void M_Opening(void)
 static void M_Play(void)
 {
     M_Opening();
-    m_Fixture.action = OPENING_ACTION_START;
+    m_Fixture.title_request = SCENE_GAMEPLAY;
     for (int i = 0; i < 4 && Scene_GetTop() != SCENE_GAMEPLAY; i++) {
         CHECK(M_Tick((INPUT_SAMPLE) {}));
     }
@@ -433,7 +439,7 @@ TEST(final_quit_tick_saves_before_returning_to_the_host)
         M_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
         M_Opening();
-        m_Fixture.action = OPENING_ACTION_QUIT;
+        m_Fixture.title_request = SCENE_NONE;
         m_Fixture.queue_on_quit = true;
         m_Fixture.fail_save = failure != 0;
         bool running = true;
@@ -541,7 +547,7 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     M_Play();
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
     CHECK(g_Stage.frame == 0);
-    CHECK_EQ_INT(g_Opening->frame_rand, 1);
+    CHECK_EQ_INT(g_Session.frame_rand, 1);
     Hook_Clear();
     M_Shutdown();
 }

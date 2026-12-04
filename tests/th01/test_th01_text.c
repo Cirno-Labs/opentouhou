@@ -4,7 +4,6 @@
 #include "th01/bonus.h"
 #include "th01/hud.h"
 #include "th01/items.h"
-#include "th01/opening_strings.h"
 #include "th01/route_select.h"
 #include "th01/text.h"
 
@@ -65,10 +64,49 @@ static const char m_BdfHalf[] =
     "ENDCHAR\n"
     "ENDFONT\n";
 
-// Characters that th01 draws besides those of the opening strings and the
-// HUD, item, bonus and route loaders: the pause and continue menus, the
-// ending and the score table.
+// Characters that th01 draws besides those of the HUD, item, bonus and
+// route loaders: the title and options menus, the pause and continue menus,
+// the ending and the score table.
 static const char *const m_Drawn[] = {
+    "th01/opening_strings.h",
+    "   ＳＴＡＲＴ   ",
+    "ＣＯＮＴＩＮＵＥ",
+    "　ＯＰＴＩＯＮ　",
+    "　　ＱＵＩＴ　　",
+    "　ＲＡＮＫ　 ",
+    " ＭＵＳＩＣ  ",
+    "ＰＬＡＹＥＲ ",
+    "Ｍ．ＴＥＳＴ ",
+    "　ＱＵＩＴ　 ",
+    "ＭＵＳＩＣ　Ｎｏ．",
+    "　　Ｑｕｉｔ      ",
+    " EASY ",
+    "NORMAL",
+    " HARD ",
+    "LUNATIC",
+    "  OFF ",
+    "  FM  ",
+    "   3  ",
+    "   4  ",
+    "   5  ",
+    "   6  ",
+    "   7  ",
+    " ＨＩＴ　ＫＥＹ",
+    "    A Sacret Lot",
+    "      風の神社     ",
+    "     永遠の巫女    ",
+    "  Highly Responsive",
+    "     東方怪奇談    ",
+    "  Oriental Magician",
+    "　  破邪の小太刀　 ",
+    " The Legend of KAGE",
+    "Positive and Negative",
+    "　　  天使伝説　　 ",
+    "　　　  魔鏡　　　 ",
+    "いざ倒れ逝くその時まで",
+    "　　死なばもろとも　　",
+    "　　  星幽剣士",
+    "　　　アイリス",
     "0123456789０１２３４５６７８９ "
     "STAGEHARRYUP東方★靈異伝ＰＡＵＳＥ再開終了本当にしちゃうの？　うそ"
     "ですぅはいっ●ｃｏｎｔｉｎｕｅＹｅｓＮｏ",
@@ -564,30 +602,6 @@ TEST(built_in_shinonome_inks_every_character_that_th01_draws)
     M_CheckInked(&font);
     CHECK(IS_OK(RouteSelect_LoadFont(rom, allocator, &font)));
     M_CheckInked(&font);
-    const char *const *const groups[] = {
-        g_OpeningMainMenuItems,  g_OpeningOptionMenuItems,
-        g_OpeningMusicMenuItems, g_OpeningRanks,
-        g_OpeningMusicModes,     g_OpeningLives,
-        g_OpeningTrackTitles,
-    };
-    const size_t counts[] = {
-        ARRAY_SIZE(g_OpeningMainMenuItems),
-        ARRAY_SIZE(g_OpeningOptionMenuItems),
-        ARRAY_SIZE(g_OpeningMusicMenuItems),
-        ARRAY_SIZE(g_OpeningRanks),
-        ARRAY_SIZE(g_OpeningMusicModes),
-        ARRAY_SIZE(g_OpeningLives),
-        ARRAY_SIZE(g_OpeningTrackTitles),
-    };
-    CHECK(IS_OK(GameText_Load(rom, g_OpeningPrompt, allocator, &font)));
-    M_CheckInked(&font);
-    for (size_t group = 0; group < ARRAY_SIZE(groups); group++) {
-        for (size_t i = 0; i < counts[group]; i++) {
-            CHECK(
-                IS_OK(GameText_Load(rom, groups[group][i], allocator, &font)));
-            M_CheckInked(&font);
-        }
-    }
     for (size_t i = 0; i < ARRAY_SIZE(m_Drawn); i++) {
         CHECK(IS_OK(GameText_Load(rom, m_Drawn[i], allocator, &font)));
         M_CheckInked(&font);

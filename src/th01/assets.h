@@ -2,14 +2,16 @@
 
 #include "th01/ending.h"
 #include "th01/gameplay_assets.h"
-#include "th01/opening.h"
+#include "th01/scenes/options.h"
+#include "th01/scenes/title.h"
 #include "th01/score.h"
 
 #include "pc98/zun/bfnt.h"
 
 typedef struct {
     BFNT logo;
-    OPENING_ASSETS opening;
+    TITLE_ASSETS title;
+    OPTIONS_ASSETS options;
     SCORE_ASSETS scores;
     ENDING_ASSETS ending;
     GAMEPLAY_ASSETS gameplay;
