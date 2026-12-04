@@ -496,7 +496,7 @@ bool GameManager_IsInPlayArea(
         && !(y + height / 2.0f < 0.0f) && !(y - height / 2.0f > 448.0f);
 }
 
-ANM_DRAW GameManager_PlayAreaDraw(void)
+ANM_DRAW GameManager_GetDrawContext(void)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view =

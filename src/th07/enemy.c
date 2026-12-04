@@ -1087,7 +1087,7 @@ static void M_DrawEnemy(ENEMY *const enemy, const ANM_DRAW *const draw)
 
 static void M_DrawLists(const int32_t first)
 {
-    ANM_DRAW draw = GameManager_PlayAreaDraw();
+    ANM_DRAW draw = GameManager_GetDrawContext();
     for (int32_t i = first; i < first + 2; i++) {
         for (ENEMY *enemy = m_Enemies.draw_lists[i]; enemy != nullptr;
              enemy = enemy->next_drawn) {

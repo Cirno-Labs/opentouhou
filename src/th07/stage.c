@@ -777,7 +777,7 @@ static void M_DrawProjected(
     }
     vm->pos = center;
     if (vm->pos.z >= 0.0f && vm->pos.z <= 1.0f) {
-        ANM_DRAW draw = GameManager_PlayAreaDraw();
+        ANM_DRAW draw = GameManager_GetDrawContext();
         draw.depth_test = GFX_DEPTH_LESS_EQUAL;
         draw.part = part;
         Anm_DrawNoRound(vm, &draw);
@@ -874,7 +874,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     }
     m_Stage.tint.color = COLOR_ARGB(0x00, 0x80, 0x80, 0x80);
     if (M_LayersShown()) {
-        const ANM_DRAW draw = GameManager_PlayAreaDraw();
+        const ANM_DRAW draw = GameManager_GetDrawContext();
         for (int32_t i = 0; i < 2; i++) {
             if (m_Stage.layers[i].sprite > 0) {
                 Anm_Draw(&m_Stage.layers[i], &draw);
@@ -916,7 +916,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         }
     }
     if (m_Stage.spell_card.state >= 1) {
-        ANM_DRAW draw = GameManager_PlayAreaDraw();
+        ANM_DRAW draw = GameManager_GetDrawContext();
         for (int32_t i = 0; i < m_Stage.spell_background.count; i++) {
             draw.part = (uint32_t)i;
             Anm_Draw(&m_Stage.spell_background.sprites[i], &draw);
