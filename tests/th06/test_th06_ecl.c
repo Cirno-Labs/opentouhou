@@ -16,6 +16,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 #include "th06/strings.h"
@@ -138,8 +139,9 @@ static void M_Begin(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
@@ -337,9 +339,9 @@ TEST(loading_reads_the_file_of_the_stage)
     Th06Data_WriteFile(m_Directory, "data/ecldata3.ecl", bytes, size);
     Th06Data_Unmount();
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    g_GameManager.run.stage = 3;
+    Session_SetStage(3);
     CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
-    g_GameManager.run.stage = 2;
+    Session_SetStage(2);
     CHECK(!Result_Log(Ecl_Load(), LOG_LEVEL_INFO));
     M_End();
 }
@@ -811,7 +813,7 @@ TEST(set_writes_variables_only)
     CHECK(M_State()->float_vars[0] == 2.5f);
     CHECK(M_State()->float_vars[1] == -10005.0f);
     CHECK(M_State()->float_vars[2] == 2.5f);
-    CHECK_EQ_INT(g_GameManager.run.difficulty, 1);
+    CHECK_EQ_INT(g_Session->run.difficulty, 1);
     M_End();
 }
 
@@ -889,14 +891,14 @@ TEST(the_destination_decides_between_int_and_float)
     M_INSTR(0, 24, M_FloatVar(3), M_FloatVarF(3), M_F(0.125f));
     M_INSTR(0, 20, M_U(-10014), 2, 3);
     M_Load();
-    g_GameManager.rank.value = 16;
+    Session_SetRank(16);
     M_Frame();
     CHECK(M_State()->float_vars[0] == 3.75f);
     CHECK_EQ_INT(M_State()->int_vars[0], 5);
     CHECK(M_State()->float_vars[1] == -2.5f);
     CHECK(M_State()->float_vars[2] == 6.0f);
     CHECK(M_State()->float_vars[3] == Math_Fmod(1.0f / 3.0f, 0.125f));
-    CHECK_EQ_INT(g_GameManager.rank.value, 16);
+    CHECK_EQ_INT(g_Session->rank.value, 16);
     M_End();
 }
 
@@ -911,10 +913,10 @@ TEST(increment_writes_the_int_bits_of_any_operand)
     M_Target(M_INSTR(1, 2, 0, 0), decrement);
     M_Load();
     M_State()->float_vars[0] = 1.0f;
-    g_GameManager.rank.value = 16;
+    Session_SetRank(16);
     M_Frame();
     CHECK_EQ_INT(M_FloatBits(M_State()->float_vars[0]), M_FloatBits(1.0f) + 1);
-    CHECK_EQ_INT(g_GameManager.rank.value, 15);
+    CHECK_EQ_INT(g_Session->rank.value, 15);
     CHECK_EQ_INT(M_State()->int_vars[0], 0);
     M_Frame();
     CHECK_EQ_INT(M_State()->int_vars[0], -1);
@@ -952,9 +954,9 @@ TEST(operands_read_the_game_state)
     M_INSTR(0, 4, M_IntVar(5), M_U(-10020));
     M_INSTR(0, 4, M_IntVar(6), M_U(-10017));
     M_Load();
-    g_GameManager.rank.value = 16;
-    g_GameManager.run.character = 1;
-    g_GameManager.run.shot_type = 1;
+    Session_SetRank(16);
+    Session_SetCharacter(1);
+    Session_SetShotType(1);
     g_Player.pos = (VEC3) { 13.0f, 14.0f, 0.5f };
     m_Enemy.move.pos = (VEC3) { 10.0f, 10.0f, 2.0f };
     m_Enemy.callbacks.timer.current = 33;
@@ -1203,7 +1205,7 @@ TEST(fire_sets_the_shooter_up_with_the_rank)
     M_Instr0(2, 79);
     M_Instr0(2, 80);
     M_Load();
-    g_GameManager.rank.value = 7;
+    Session_SetRank(7);
     M_State()->int_vars[0] = 7;
     m_Enemy.move.pos = (VEC3) { 100.0f, 50.0f, 0.0f };
     M_Frame();
@@ -1263,7 +1265,7 @@ TEST(timed_shots_fire_every_interval)
     CHECK_EQ_INT(fake_Bullet.fire_count, 1);
     // The rank shortens the interval, and opcode 77 starts it at random.
     M_InitEnemy(&m_Enemy, 1);
-    g_GameManager.rank.value = 32;
+    Session_SetRank(32);
     RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(m_Enemy.shots.interval, 16);
@@ -1396,7 +1398,7 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     CHECK_EQ_INT(card->attempts, 1);
     CHECK_EQ_STR(card->name, "Spell");
     CHECK_EQ_INT(card->bonus, 250000);
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     M_Frame();
     CHECK_EQ_INT(fake_Gui.spell_name_count, 2);
     CHECK_EQ_INT(card->attempts, 1);
@@ -1436,8 +1438,10 @@ TEST(a_captured_spell_card_scores_its_bonus)
     fake_Enemies.spell_card.bonus = 300000;
     fake_Enemies.spell_card.index = 20;
     fake_GuiState.boss.seconds = 25;
-    g_GameManager.score.value = 1000;
-    g_GameManager.run.character = 1;
+    SESSION session = *g_Session;
+    session.score.value = 1000;
+    Session_Restore(&session);
+    Session_SetCharacter(1);
     Stage_StartSpellCard();
     M_Frame();
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
@@ -1445,8 +1449,8 @@ TEST(a_captured_spell_card_scores_its_bonus)
     CHECK_EQ_INT(fake_Bullet.clear_max_bonus, 0x3200);
     CHECK(fake_Bullet.clear_to_items);
     CHECK_EQ_INT(fake_Gui.spell_bonus, 300000 + 300000 * 25 / 10);
-    CHECK_EQ_INT(g_GameManager.score.value, 1000 + 1050000);
-    CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
+    CHECK_EQ_INT(g_Session->score.value, 1000 + 1050000);
+    CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
     const SPELL_CARD_RECORD *const card =
         &g_GameManager.records.spell_cards[20];
     CHECK_EQ_INT(card->captures, 1);
@@ -1463,7 +1467,7 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     M_Load();
     fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
     fake_Enemies.spell_card.capturable = false;
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
@@ -1487,7 +1491,7 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     M_Frame();
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 1);
     CHECK_EQ_INT(g_GameManager.records.spell_cards[0].captures, 0);
-    CHECK_EQ_INT(g_GameManager.stats.spell_cards_captured, 1);
+    CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
     M_End();
 }
 
@@ -1674,7 +1678,7 @@ TEST(effects_and_items_drop_at_the_enemy)
     M_INSTR(1, 119, 1);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
-    g_GameManager.player.power = 0x10;
+    Session_SetPower(0x10);
     RANDOM expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Effect.spawns[0].type, 4);
@@ -1693,7 +1697,7 @@ TEST(effects_and_items_drop_at_the_enemy)
     }
     CHECK_EQ_INT(fake_Item.spawns[3].type, 5);
     CHECK(fake_Item.spawns[3].pos.x == 100.0f);
-    g_GameManager.player.power = 0x80;
+    Session_SetPower(0x80);
     M_Frame();
     CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_POINT);
     M_End();
@@ -1706,11 +1710,13 @@ TEST(the_stage_and_the_boss_bar_follow_the_script)
     M_INSTR(0, 126, 3);
     M_Instr0(0, 83);
     M_Load();
-    g_GameManager.run.progress_frames = 100;
+    SESSION session = *g_Session;
+    session.run.progress_frames = 100;
+    Session_Restore(&session);
     M_Frame();
     CHECK(g_Stage->script.resume);
     CHECK_EQ_INT(g_Gui->boss.lives, 3);
-    CHECK_EQ_INT(g_GameManager.run.progress_frames, 1900);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 1900);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     M_End();
 }
@@ -1863,8 +1869,8 @@ TEST(shot_type_values_fill_three_variables)
     M_Begin("shot_values");
     M_Call(ECL_FUNC_GET_SHOT_TYPE_VALUES, 0);
     M_Load();
-    g_GameManager.run.character = 1;
-    g_GameManager.run.shot_type = 0;
+    Session_SetCharacter(1);
+    Session_SetShotType(0);
     M_Frame();
     CHECK_EQ_INT(M_State()->int_vars[1], 1);
     CHECK_EQ_INT(M_State()->int_vars[2], 4);
@@ -1897,7 +1903,7 @@ TEST(freeze_or_send_off_sends_large_bullets_off)
     M_Call(ECL_FUNC_FREEZE_OR_SEND_OFF, 2);
     M_Load();
     for (int32_t difficulty = 0; difficulty < 4; difficulty += 3) {
-        g_GameManager.run.difficulty = difficulty;
+        Session_SetDifficulty(difficulty);
         M_InitEnemy(&m_Enemy, 0);
         M_Frame();
         CHECK_EQ_INT(fake_Bullet.send_off_max, difficulty <= 1 ? 14 : 52);
@@ -1934,7 +1940,7 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     g_Player.pos = (VEC3) { 150.0f, 300.0f, 0.0f };
-    g_GameManager.run.difficulty = 0;
+    Session_SetDifficulty(0);
     M_State()->int_vars[2] = 9;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.fire_count, 9);
@@ -1975,7 +1981,7 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
     CHECK_EQ_INT(fake_Bullet.fire_count, 18);
     CHECK(fake_Bullet.fired[17].angle1 == 0.0f);
     CHECK_EQ_INT(fake_Bullet.fired[17].columns, 1);
-    g_GameManager.run.difficulty = 2;
+    Session_SetDifficulty(2);
     for (int32_t i = 0; i < 9; i++) {
         M_Frame();
     }
@@ -2077,7 +2083,7 @@ TEST(two_ring_shots_fire_lasers_or_the_shooter)
     M_Call(ECL_FUNC_TWO_RING_SHOTS, 1);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 192.0f, 100.0f, 0.0f };
-    g_GameManager.run.difficulty = 0;
+    Session_SetDifficulty(0);
     RANDOM expected = *g_Random;
     M_Frame();
     VEC3 points[48];

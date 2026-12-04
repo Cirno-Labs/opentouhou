@@ -3,6 +3,7 @@
 #include "th06/anm.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
+#include "th06/session.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -573,7 +574,7 @@ static RESULT M_Added(void *const arg)
         { "data/stg6bg.anm", "data/stage6.std" },
         { "data/stg7bg.anm", "data/stage7.std" },
     };
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     FAIL_IF(stage < 0 || stage > 7, "no stage %d", stage);
     Timer_Set(&m_Stage.script.time, 0);
     m_Stage.script.index = 0;

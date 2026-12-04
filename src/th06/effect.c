@@ -2,6 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/game_manager.h"
+#include "th06/session.h"
 
 #include "core/math/common.h"
 #include "core/math/x87.h"
@@ -202,7 +203,7 @@ static RESULT M_Added(void *const arg)
         "data/eff04.anm", "data/eff05.anm", "data/eff05.anm", "data/eff04.anm",
     };
     M_Reset();
-    const int32_t stage = g_GameManager.run.stage;
+    const int32_t stage = g_Session->run.stage;
     if (stage < 0 || stage > 7) {
         return OK;
     }

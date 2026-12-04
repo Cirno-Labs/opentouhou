@@ -236,7 +236,7 @@ typedef struct {
     } args;
 } ECL_TIMELINE_ENTRY;
 
-// Loads the enemy script file of g_GameManager.run.stage. A file whose
+// Loads the enemy script file of g_Session->run.stage. A file whose
 // subroutine table, timeline or instructions run past its end, that names
 // a subroutine it does not have, that jumps to a position that is not an
 // instruction, or whose spell card names are not CP932 text, fails the

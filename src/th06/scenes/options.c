@@ -2,8 +2,8 @@
 
 #include "th06/anm.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/scenes/title.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 

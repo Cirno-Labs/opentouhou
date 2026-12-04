@@ -7,6 +7,7 @@
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/screen_effect.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
@@ -94,7 +95,7 @@ static const BOMB_STRATEGY m_Bombs[] = {
 static const BOMB_STRATEGY *M_Strategy(void)
 {
     const int32_t index =
-        g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
+        g_Session->run.character * 2 + g_Session->run.shot_type;
     ASSERT(index >= 0 && index < (int32_t)ARRAY_SIZE(m_Bombs));
     return &m_Bombs[index];
 }

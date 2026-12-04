@@ -84,7 +84,7 @@ extern const GUI *const g_Gui;
 
 // Adds the update element (priority 12); gui/draw.h adds the draw
 // element. Adding loads the portraits and the dialogue file of
-// g_GameManager.run.stage. Outside a next stage, it also resets g_Gui
+// g_Session->run.stage. Outside a next stage, it also resets g_Gui
 // and loads the interface, the loading screen and the portraits of the
 // character. In a next stage, it keeps them and lets the loading
 // screen leave. A dialogue file fails the add when a script runs past the

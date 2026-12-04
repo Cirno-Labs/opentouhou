@@ -6,6 +6,7 @@
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 
 #include "core/base/color.h"
@@ -32,6 +33,7 @@ static void M_Setup(void)
     Ascii_Reset();
     Chain_Init();
     memset(&g_GameManager, 0, sizeof(g_GameManager));
+    Session_Reset();
     g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Ascii_EnableBackgroundCapture(false);
@@ -48,7 +50,7 @@ static void M_Register(void)
 static CHAIN_STATUS M_AfterReplayDeath(void *const arg)
 {
     CHECK(!g_GameManager.mode.in_continue_menu);
-    CHECK_EQ_INT(g_GameManager.score.shown, 12345);
+    CHECK_EQ_INT(g_Session->score.shown, 12345);
     m_LaterCalls++;
     return CHAIN_CONTINUE;
 }
@@ -235,10 +237,12 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
 {
     M_Setup();
     M_Register();
-    g_GameManager.mode.in_replay = true;
+    Session_SetReplay(true);
     g_GameManager.mode.in_continue_menu = true;
-    g_GameManager.score.value = 12345;
-    g_GameManager.score.shown = 9000;
+    SESSION session = *g_Session;
+    session.score.value = 12345;
+    session.score.shown = 9000;
+    Session_Restore(&session);
     CHECK(Result_Ignore(Scene_Register(&g_SceneFlow)));
     Scene_Request(SCENE_GAMEPLAY);
     Chain_RunCalc();
@@ -247,7 +251,7 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
     CHECK(!g_GameManager.mode.in_continue_menu);
-    CHECK_EQ_INT(g_GameManager.score.shown, 12345);
+    CHECK_EQ_INT(g_Session->score.shown, 12345);
     CHECK_EQ_INT(m_LaterCalls, 1);
     Chain_RunCalc();
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);

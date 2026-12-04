@@ -5,6 +5,7 @@
 
 #include "tests/th06/fakes/fake.h"
 #include "th06/anm.h"
+#include "th06/session.h"
 
 GAME_MANAGER g_GameManager;
 FAKE_GAME_MANAGER fake_GameManager;
@@ -36,14 +37,6 @@ bool GameManager_IsAnyExtraUnlocked(void)
         || GameManager_IsExtraUnlocked(0, 1)
         || GameManager_IsExtraUnlocked(1, 0)
         || GameManager_IsExtraUnlocked(1, 1);
-}
-
-void GameManager_AddRank(const int32_t amount)
-{
-}
-
-void GameManager_SubRank(const int32_t amount)
-{
 }
 
 RESULT GameManager_Register(void)

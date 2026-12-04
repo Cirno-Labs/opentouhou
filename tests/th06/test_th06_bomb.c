@@ -18,6 +18,7 @@
 #include "th06/player.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/color.h"
@@ -129,9 +130,10 @@ static void M_Setup(
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
-    g_GameManager.run.character = character;
-    g_GameManager.run.shot_type = shot_type;
+    Session_SetCharacter(character);
+    Session_SetShotType(shot_type);
     g_GameManager.mode.next_stage = false;
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -148,7 +150,7 @@ static void M_Setup(
 
 static void M_StartBomb(void)
 {
-    g_GameManager.player.bombs = 3;
+    Session_SetBombs(3);
     g_Buttons.pressed.bomb = true;
     M_Frame();
     g_Buttons.pressed.bomb = false;
@@ -594,8 +596,8 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
     const int32_t counts[4] = { 5, 5, 25, 5 };
     const RANDOM before = *g_Random;
     for (int32_t shot = 0; shot < 4; shot++) {
-        g_GameManager.run.character = (uint8_t)(shot / 2);
-        g_GameManager.run.shot_type = (uint8_t)(shot % 2);
+        Session_SetCharacter((uint8_t)(shot / 2));
+        Session_SetShotType((uint8_t)(shot % 2));
         for (int32_t i = 0; i < PLAYER_BOMB_SPRITE_COUNT; i++) {
             Anm_InitVm(&g_Player.bomb.vms[i]);
             g_Player.bomb.vms[i].sprite_data = &sprite;

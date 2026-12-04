@@ -4,6 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/session.h"
 
 #include "core/base/color.h"
 
@@ -131,23 +132,14 @@ static void M_Leave(const SCENE request)
 {
     g_GameManager.mode.in_continue_menu = false;
     Scene_Request(request);
-    g_GameManager.score.shown = g_GameManager.score.value;
+    Session_ShowScore();
     Scene_Pop();
 }
 
 static void M_Continue(void)
 {
     g_GameManager.mode.in_continue_menu = false;
-    g_GameManager.stats.continues_used++;
-    g_GameManager.score.shown = g_GameManager.stats.continues_used;
-    g_GameManager.score.step = 0;
-    g_GameManager.score.value = g_GameManager.score.shown;
-    g_GameManager.player.lives = (int8_t)g_GameManager.run.start_lives;
-    g_GameManager.player.bombs = (int8_t)g_GameManager.run.start_bombs;
-    g_GameManager.player.graze = 0;
-    g_GameManager.player.point_items = 0;
-    g_GameManager.player.power = 0;
-    g_GameManager.score.next_extend = 0;
+    Session_Continue();
     Scene_Pop();
 }
 
@@ -160,19 +152,19 @@ static RESULT M_Begin(const SCENE from)
 static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
-    if (g_GameManager.mode.in_practice) {
+    if (g_Session->run.in_practice) {
         g_GameManager.mode.in_continue_menu = false;
-        g_GameManager.score.shown = g_GameManager.score.value;
+        Session_ShowScore();
         Scene_Request(SCENE_SCORE_ENTRY);
         Scene_Pop();
         return CHAIN_CONTINUE;
     }
-    if (g_GameManager.mode.in_replay) {
+    if (g_Session->run.in_replay) {
         M_Leave(SCENE_TITLE_REPLAYS);
         return CHAIN_CONTINUE;
     }
-    if (g_GameManager.stats.continues_used >= 3
-        || g_GameManager.run.difficulty >= DIFFICULTY_EXTRA) {
+    if (g_Session->stats.continues_used >= 3
+        || g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
         M_Leave(SCENE_SCORE_ENTRY);
         return CHAIN_CONTINUE;
     }
@@ -231,7 +223,7 @@ static void M_Draw(void)
         ANM_VM *const shown = &menu->sprites[M_COUNTER_SPRITE];
         *shown = menu->sprites[1];
         shown->pos.x += 8.0f * shown->scale_x;
-        Anm_SetSprite(shown, 0x1e - g_GameManager.stats.continues_used);
+        Anm_SetSprite(shown, 0x1e - g_Session->stats.continues_used);
         ANM_VM counter = *shown;
         counter.presentation_generation =
             menu->sprites[1].presentation_generation;

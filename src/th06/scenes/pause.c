@@ -4,6 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
+#include "th06/session.h"
 
 #include "core/base/color.h"
 

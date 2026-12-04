@@ -14,6 +14,7 @@
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/color.h"
@@ -125,6 +126,7 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     g_GameManager.mode.next_stage = false;
     memset(&g_Player, 0, sizeof(g_Player));
     fake_Gui = (FAKE_GUI) {};
@@ -1390,9 +1392,11 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
     for (int32_t i = 0; i < 2; i++) {
         M_Fire(&shooter);
     }
-    g_GameManager.score.value = 7;
+    SESSION session = *g_Session;
+    session.score.value = 7;
+    Session_Restore(&session);
     Bullet_ClearAllWithBonus(2015, false);
-    CHECK_EQ_INT(g_GameManager.score.value, 7 + 2000 + 2010 + 2015);
+    CHECK_EQ_INT(g_Session->score.value, 7 + 2000 + 2010 + 2015);
     CHECK_EQ_INT(fake_Gui.bonus_popup_count, 1);
     CHECK_EQ_INT(fake_Gui.bonus_popup, 2000 + 2010 + 2015);
     CHECK_EQ_INT(g_AsciiText->next_popup, 3);
@@ -1416,7 +1420,7 @@ TEST(clear_all_with_bonus_gives_the_first_bullet_2000_above_the_cap)
     M_Fire(&shooter);
     M_Fire(&shooter);
     Bullet_ClearAllWithBonus(1000, false);
-    CHECK_EQ_INT(g_GameManager.score.value, 2000 + 1000);
+    CHECK_EQ_INT(g_Session->score.value, 2000 + 1000);
     M_Teardown();
 }
 
@@ -1425,7 +1429,7 @@ TEST(clear_all_with_no_bullets_shows_no_bonus)
     M_Setup("bonus_none");
     M_ClearableLaser();
     Bullet_ClearAllWithBonus(2000, false);
-    CHECK_EQ_INT(g_GameManager.score.value, 0);
+    CHECK_EQ_INT(g_Session->score.value, 0);
     CHECK_EQ_INT(fake_Gui.bonus_popup_count, 0);
     M_Teardown();
 }

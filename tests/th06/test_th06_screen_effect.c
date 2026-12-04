@@ -4,6 +4,7 @@
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/screen_effect.h"
+#include "th06/session.h"
 
 #include "core/gfx/private.h"
 #include "stg/chain.h"
@@ -14,6 +15,7 @@ static void M_Setup(void)
     Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Session_Reset();
     Random_SetSeed(1234);
 }
 

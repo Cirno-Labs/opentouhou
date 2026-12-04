@@ -5,6 +5,7 @@
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/scenes/title.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
@@ -34,7 +35,7 @@ static M_SELECT m_Select;
 
 static int32_t M_Shot(void)
 {
-    return g_GameManager.run.character * 2 + g_GameManager.run.shot_type;
+    return g_Session->run.character * 2 + g_Session->run.shot_type;
 }
 
 // Returns the number of practice stages: the stages cleared, at most six,
@@ -42,9 +43,9 @@ static int32_t M_Shot(void)
 static int32_t M_PracticeStages(void)
 {
     const int32_t cleared = g_GameManager.records.clears[M_Shot()]
-                                .with_continues[g_GameManager.run.difficulty];
+                                .with_continues[g_Session->run.difficulty];
     int32_t stages = cleared > 6 ? 6 : cleared;
-    if (g_GameManager.run.difficulty == DIFFICULTY_EASY && stages == 6) {
+    if (g_Session->run.difficulty == DIFFICULTY_EASY && stages == 6) {
         stages = 5;
     }
     return stages;
@@ -81,7 +82,7 @@ static void M_ClearOtherPair(const int32_t first, const int32_t keep)
 
 static void M_OpenDifficulty(M_SELECT *const select)
 {
-    if (g_GameManager.run.difficulty < DIFFICULTY_EXTRA) {
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         Title_Interrupt(6);
         select->cursor = g_Settings.difficulty;
     } else {
@@ -92,9 +93,8 @@ static void M_OpenDifficulty(M_SELECT *const select)
 
 static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     ANM_VM *const extra = Title_GetSprite(0x55);
-    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         Title_MoveCursor(&select->cursor, 4);
         for (int32_t i = 0; i < 4; i++) {
             ANM_VM *const entry = Title_GetSprite(0x51 + i);
@@ -119,9 +119,9 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         Title_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
         int32_t cursor = 1;
-        if (gm->run.difficulty < DIFFICULTY_EXTRA) {
+        if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
             g_Settings.difficulty = select->cursor;
-            cursor = gm->mode.in_practice ? 2 : 0;
+            cursor = g_Session->run.in_practice ? 2 : 0;
         }
         Title_Return(TITLE_RETURN_CLOSE, cursor);
         Scene_Pop();
@@ -134,26 +134,27 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
     select->frames = 0;
     Title_Interrupt(7);
     Sound_Queue(SOUND_OK);
-    if (gm->run.difficulty < DIFFICULTY_EXTRA) {
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         Title_GetSprite(select->cursor + 0x51)->pending_interrupt = 8;
-        gm->run.difficulty = select->cursor;
-        select->cursor = gm->run.character;
+        Session_SetDifficulty(select->cursor);
+        select->cursor = g_Session->run.character;
     } else {
         Title_GetSprite(0x55)->pending_interrupt = 8;
-        gm->run.difficulty = DIFFICULTY_EXTRA;
-        select->cursor = GameManager_IsExtraUnlocked(gm->run.character, 0)
-                || GameManager_IsExtraUnlocked(gm->run.character, 1)
-            ? gm->run.character
-            : 1 - gm->run.character;
+        Session_SetDifficulty(DIFFICULTY_EXTRA);
+        select->cursor =
+            GameManager_IsExtraUnlocked(g_Session->run.character, 0)
+                || GameManager_IsExtraUnlocked(g_Session->run.character, 1)
+            ? g_Session->run.character
+            : 1 - g_Session->run.character;
     }
-    g_Settings.difficulty = gm->run.difficulty;
+    g_Settings.difficulty = g_Session->run.difficulty;
     M_ClearOtherPair(0x56, select->cursor);
     return CHAIN_CONTINUE;
 }
 
 static bool M_CharacterLocked(const int32_t character)
 {
-    return g_GameManager.run.difficulty == DIFFICULTY_EXTRA
+    return g_Session->run.difficulty == DIFFICULTY_EXTRA
         && !GameManager_IsExtraUnlocked(character, 0)
         && !GameManager_IsExtraUnlocked(character, 1);
 }
@@ -170,7 +171,6 @@ static void M_ShowCharacters(
 
 static void M_UpdateCharacter(M_SELECT *const select)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     if (select->frames < 30) {
         return;
     }
@@ -209,15 +209,16 @@ static void M_UpdateCharacter(M_SELECT *const select)
     select->state = M_STATE_SHOT;
     select->frames = 0;
     Title_Interrupt(0xd);
-    Title_GetSprite(gm->run.difficulty + 0x51)->pending_interrupt = 0;
+    Title_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
     M_ClearOtherPair(0x56, select->cursor);
     M_ClearOtherPair(0x5c, select->cursor);
-    gm->run.character = (uint8_t)select->cursor;
-    if (gm->run.difficulty < DIFFICULTY_EXTRA
-        || GameManager_IsExtraUnlocked(gm->run.character, gm->run.shot_type)) {
-        select->cursor = gm->run.shot_type;
+    Session_SetCharacter((uint8_t)select->cursor);
+    if (g_Session->run.difficulty < DIFFICULTY_EXTRA
+        || GameManager_IsExtraUnlocked(
+            g_Session->run.character, g_Session->run.shot_type)) {
+        select->cursor = g_Session->run.shot_type;
     } else {
-        select->cursor = 1 - gm->run.shot_type;
+        select->cursor = 1 - g_Session->run.shot_type;
     }
     Sound_Queue(SOUND_OK);
 }
@@ -226,16 +227,16 @@ static void M_UpdateCharacter(M_SELECT *const select)
 // practice always start with two lives and three bombs.
 static CHAIN_STATUS M_StartGame(void)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    gm->player.lives = (int8_t)g_Settings.lives;
-    gm->player.bombs = (int8_t)g_Settings.bombs;
-    if (gm->run.difficulty == DIFFICULTY_EXTRA || gm->mode.in_practice) {
-        gm->player.lives = 2;
-        gm->player.bombs = 3;
+    Session_SetLives((int8_t)g_Settings.lives);
+    Session_SetBombs((int8_t)g_Settings.bombs);
+    if (g_Session->run.difficulty == DIFFICULTY_EXTRA
+        || g_Session->run.in_practice) {
+        Session_SetLives(2);
+        Session_SetBombs(3);
     }
     Scene_Request(SCENE_GAMEPLAY);
     Sound_Queue(SOUND_OK);
-    gm->mode.in_replay = false;
+    Session_SetReplay(false);
     Sound_StopMusic();
     Title_Return(TITLE_RETURN_LEAVE, 0);
     Scene_Pop();
@@ -245,24 +246,25 @@ static CHAIN_STATUS M_StartGame(void)
 static void M_BackToSelects(const int16_t interrupt)
 {
     Title_Interrupt(interrupt);
-    Title_GetSprite(g_GameManager.run.difficulty + 0x51)->pending_interrupt = 0;
-    M_ClearOtherPair(0x56, g_GameManager.run.character);
-    M_ClearOtherPair(0x5c, g_GameManager.run.character);
+    Title_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
+    M_ClearOtherPair(0x56, g_Session->run.character);
+    M_ClearOtherPair(0x5c, g_Session->run.character);
 }
 
 static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Title_MoveCursor(&select->cursor, 2);
-    if (gm->run.difficulty == DIFFICULTY_EXTRA
-        && !GameManager_IsExtraUnlocked(gm->run.character, select->cursor)) {
+    if (g_Session->run.difficulty == DIFFICULTY_EXTRA
+        && !GameManager_IsExtraUnlocked(
+            g_Session->run.character, select->cursor)) {
         select->cursor = 1 - select->cursor;
     }
     for (int32_t i = 0; i < 2; i++) {
         Title_GetSprite(0x5c + i * 2 + 1)->color_op = true;
     }
     for (int32_t i = 0; i < 2; i++) {
-        ANM_VM *const vm = Title_GetSprite(gm->run.character * 2 + 0x5c + i);
+        ANM_VM *const vm =
+            Title_GetSprite(g_Session->run.character * 2 + 0x5c + i);
         vm->color_op = true;
         vm->shown = true;
         if (i != select->cursor) {
@@ -280,26 +282,27 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
         select->state = M_STATE_CHARACTER;
         select->frames = 0;
         Title_Interrupt(7);
-        M_ClearOtherPair(0x5c, gm->run.character);
-        Title_GetSprite(gm->run.difficulty + 0x51)->pending_interrupt = 0;
+        M_ClearOtherPair(0x5c, g_Session->run.character);
+        Title_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt =
+            0;
         Sound_Queue(SOUND_CANCEL);
-        gm->run.shot_type = (uint8_t)select->cursor;
-        select->cursor = gm->run.character;
+        Session_SetShotType((uint8_t)select->cursor);
+        select->cursor = g_Session->run.character;
         M_ClearOtherPair(0x56, select->cursor);
         return CHAIN_CONTINUE;
     }
     if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
-    gm->run.shot_type = (uint8_t)select->cursor;
-    if (!gm->mode.in_practice) {
-        gm->run.stage = gm->run.difficulty < DIFFICULTY_EXTRA ? 0 : 6;
+    Session_SetShotType((uint8_t)select->cursor);
+    if (!g_Session->run.in_practice) {
+        Session_SetStage(g_Session->run.difficulty < DIFFICULTY_EXTRA ? 0 : 6);
         return M_StartGame();
     }
     select->state = M_STATE_PRACTICE_STAGE;
     select->frames = 0;
     M_BackToSelects(0x13);
-    select->cursor = gm->run.last_practice_stage;
+    select->cursor = g_Session->run.last_practice_stage;
     if (select->cursor >= M_PracticeStages()) {
         select->cursor = 0;
     }
@@ -308,7 +311,6 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 
 static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Title_MoveCursor(&select->cursor, M_PracticeStages());
     if (select->frames < 30) {
         return CHAIN_CONTINUE;
@@ -317,15 +319,14 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
         select->state = M_STATE_SHOT;
         select->frames = 0;
         M_BackToSelects(0xd);
-        select->cursor = gm->run.shot_type;
+        select->cursor = g_Session->run.shot_type;
         Sound_Queue(SOUND_OK);
         return CHAIN_CONTINUE;
     }
     if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
-    gm->run.stage = select->cursor;
-    gm->run.last_practice_stage = select->cursor;
+    Session_SetPracticeStage(select->cursor);
     return M_StartGame();
 }
 
@@ -347,7 +348,7 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
         Ascii_AddFormat(
             pos, g_Strings[STRING_MENU_PRACTICE_SCORE], i + 1,
             g_GameManager.records
-                .practice[M_Shot()][i][g_GameManager.run.difficulty]
+                .practice[M_Shot()][i][g_Session->run.difficulty]
                 .score);
         pos.y += 24.0f;
     }

@@ -7,6 +7,7 @@
 #include "th06/game_manager.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/session.h"
 
 #include "core/base/utils.h"
 #include "stg/random.h"
@@ -131,19 +132,19 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
         | (uint32_t)game->mode.in_continue_menu << 16
         | (uint32_t)(uint8_t)game->mode.frozen << 24;
     row[TH06_COLUMN_buttons] = g_Buttons.word;
-    row[TH06_COLUMN_stage] = (uint32_t)game->run.stage;
-    row[TH06_COLUMN_stage_frames] = (uint32_t)game->run.stage_frames;
+    row[TH06_COLUMN_stage] = (uint32_t)g_Session->run.stage;
+    row[TH06_COLUMN_stage_frames] = (uint32_t)game->stage_frames;
     row[TH06_COLUMN_flags] = flags;
-    row[TH06_COLUMN_score] = game->score.value;
-    row[TH06_COLUMN_gui_score] = game->score.shown;
-    row[TH06_COLUMN_lives] = (uint32_t)game->player.lives;
-    row[TH06_COLUMN_bombs] = (uint32_t)game->player.bombs;
-    row[TH06_COLUMN_power] = game->player.power;
-    row[TH06_COLUMN_graze] = (uint32_t)game->player.graze;
-    row[TH06_COLUMN_point_items] = game->player.point_items;
-    row[TH06_COLUMN_rank] = (uint32_t)game->rank.value;
-    row[TH06_COLUMN_sub_rank] = (uint32_t)game->rank.sub;
-    row[TH06_COLUMN_next_extend] = (uint8_t)game->score.next_extend;
+    row[TH06_COLUMN_score] = g_Session->score.value;
+    row[TH06_COLUMN_gui_score] = g_Session->score.shown;
+    row[TH06_COLUMN_lives] = (uint32_t)g_Session->player.lives;
+    row[TH06_COLUMN_bombs] = (uint32_t)g_Session->player.bombs;
+    row[TH06_COLUMN_power] = g_Session->player.power;
+    row[TH06_COLUMN_graze] = (uint32_t)g_Session->player.graze;
+    row[TH06_COLUMN_point_items] = g_Session->player.point_items;
+    row[TH06_COLUMN_rank] = (uint32_t)g_Session->rank.value;
+    row[TH06_COLUMN_sub_rank] = (uint32_t)g_Session->rank.sub;
+    row[TH06_COLUMN_next_extend] = (uint8_t)g_Session->score.next_extend;
     row[TH06_COLUMN_rng_seed] = g_Random->seed;
     row[TH06_COLUMN_rng_generated] = (uint32_t)g_Random->generated;
 
@@ -177,7 +178,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     uint32_t item_count;
     row[TH06_COLUMN_item_hash] = M_HashItems(items, &item_count);
     row[TH06_COLUMN_item_count] = item_count;
-    row[TH06_COLUMN_difficulty] = (uint32_t)game->run.difficulty;
-    row[TH06_COLUMN_character] = game->run.character;
-    row[TH06_COLUMN_shot_type] = game->run.shot_type;
+    row[TH06_COLUMN_difficulty] = (uint32_t)g_Session->run.difficulty;
+    row[TH06_COLUMN_character] = g_Session->run.character;
+    row[TH06_COLUMN_shot_type] = g_Session->run.shot_type;
 }

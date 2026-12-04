@@ -13,6 +13,7 @@
 #include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
 #include "th06/strings.h"
@@ -282,8 +283,9 @@ static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = stage;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(stage);
+    Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
     g_GameManager.mode.next_stage = false;
@@ -321,8 +323,9 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
     g_GameManager.mode.next_stage = false;
@@ -774,11 +777,13 @@ static SCENE M_NextScene(
     const int32_t stage, const int32_t difficulty, const bool practice,
     const bool replay)
 {
-    g_GameManager.run.stage = stage;
-    g_GameManager.run.difficulty = difficulty;
-    g_GameManager.mode.in_practice = practice;
-    g_GameManager.mode.in_replay = replay;
-    g_GameManager.mode.game_cleared = false;
+    Session_SetStage(stage);
+    Session_SetDifficulty(difficulty);
+    Session_SetPractice(practice);
+    Session_SetReplay(replay);
+    SESSION session = *g_Session;
+    session.run.game_cleared = false;
+    Session_Restore(&session);
     Scene_Request(SCENE_GAMEPLAY);
     Gui_StartMsg(0);
     M_Run(1);
@@ -790,19 +795,21 @@ TEST(the_scene_instruction_picks_the_next_scene)
 {
     M_Op(M_Script(), 0, 11);
     M_Setup("scene");
-    g_GameManager.score.value = 5000;
+    SESSION session = *g_Session;
+    session.score.value = 5000;
+    Session_Restore(&session);
     CHECK_EQ_INT(M_NextScene(1, 1, false, false), SCENE_NEXT_STAGE);
-    CHECK_EQ_INT(g_GameManager.score.shown, 5000);
+    CHECK_EQ_INT(g_Session->score.shown, 5000);
     CHECK_EQ_INT(M_NextScene(5, 1, false, false), SCENE_NEXT_STAGE);
     CHECK_EQ_INT(M_NextScene(5, 0, false, false), SCENE_ENDING);
     CHECK_EQ_INT(M_NextScene(6, 2, false, false), SCENE_ENDING);
     CHECK_EQ_INT(M_NextScene(6, 2, false, true), SCENE_TITLE_REPLAYS);
     CHECK_EQ_INT(M_NextScene(1, 1, true, false), SCENE_SCORE_ENTRY);
-    CHECK(!g_GameManager.mode.game_cleared);
+    CHECK(!g_Session->run.game_cleared);
     CHECK_EQ_INT(M_NextScene(7, 4, false, false), SCENE_SCORE_ENTRY);
-    CHECK(g_GameManager.mode.game_cleared);
+    CHECK(g_Session->run.game_cleared);
     CHECK_EQ_INT(M_NextScene(7, 4, false, true), SCENE_TITLE_REPLAYS);
-    CHECK(!g_GameManager.mode.game_cleared);
+    CHECK(!g_Session->run.game_cleared);
     M_Teardown();
 }
 
@@ -812,14 +819,16 @@ TEST(the_stage_clear_instruction_starts_the_loading_screen)
     M_Op(script, 0, 9);
     M_Op(script, 0, 10);
     M_Setup("stage_clear");
-    g_GameManager.score.next_extend = 2;
+    SESSION session = *g_Session;
+    session.score.next_extend = 2;
+    Session_Restore(&session);
     m_Pushed = SCENE_NONE;
     Gui_StartMsg(0);
     M_Run(1);
     CHECK_EQ_INT(m_Pushed, SCENE_BONUS);
     CHECK(g_Gui->loading.script == Anm_GetScript(0x619));
     CHECK(g_Gui->loading.sprite >= 0);
-    CHECK_EQ_INT(g_GameManager.score.next_extend, 2);
+    CHECK_EQ_INT(g_Session->score.next_extend, 2);
     M_Teardown();
 }
 
@@ -829,11 +838,13 @@ TEST(the_last_stage_clear_ends_the_extends)
     M_Op(script, 0, 9);
     M_Op(script, 0, 10);
     M_Setup("last_clear");
-    g_GameManager.run.stage = 6;
-    g_GameManager.score.next_extend = 2;
+    Session_SetStage(6);
+    SESSION session = *g_Session;
+    session.score.next_extend = 2;
+    Session_Restore(&session);
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(g_GameManager.score.next_extend, -1);
+    CHECK_EQ_INT(g_Session->score.next_extend, -1);
     CHECK_EQ_INT(g_Gui->loading.sprite, -1);
     M_Teardown();
 }
@@ -1013,7 +1024,7 @@ TEST(the_boss_timer_queues_its_sound_when_it_changes_below_10)
 TEST(drawing_leaves_the_frame_sprites_where_they_were_drawn_last)
 {
     M_Setup("draw_frame");
-    g_GameManager.player.power = 127;
+    Session_SetPower(127);
     Chain_RunDraw();
     CHECK(g_GuiDraw->sprites[6].pos.x == 608.0f);
     CHECK(g_GuiDraw->sprites[6].pos.y == 448.0f);
@@ -1023,7 +1034,7 @@ TEST(drawing_leaves_the_frame_sprites_where_they_were_drawn_last)
     CHECK(g_GuiDraw->sprites[0x16].pos.x == 0.0f);
     CHECK(g_GuiDraw->sprites[0x16].pos.y == 464.0f);
     CHECK(g_GuiDraw->sprites[0x12].pos.x == 0.0f);
-    g_GameManager.player.power = 128;
+    Session_SetPower(128);
     Chain_RunDraw();
     CHECK(g_GuiDraw->sprites[0x12].pos.x == 496.0f);
     CHECK(g_GuiDraw->sprites[0x12].pos.y == 186.0f);
@@ -1337,8 +1348,9 @@ static void M_SetupTextImages(
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = stage;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(stage);
+    Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     fake_Stage.state.data.name = name;
     fake_Stage.state.data.song_names[0] = song;
@@ -1620,8 +1632,10 @@ TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
     M_Run(61);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
     g_GameManager.camera.viewport = (VIEWPORT) { 32, 16, 384, 448, 0, 0.5f };
-    g_GameManager.score.shown = 123456;
-    g_GameManager.player.power = 16;
+    SESSION session = *g_Session;
+    session.score.shown = 123456;
+    Session_Restore(&session);
+    Session_SetPower(16);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -1877,8 +1891,9 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Ascii_Reset();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
-    g_GameManager.run.stage = 1;
-    g_GameManager.run.difficulty = 1;
+    Session_Reset();
+    Session_SetStage(1);
+    Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     Scene_Request(SCENE_GAMEPLAY);
     g_GameManager.mode.next_stage = false;

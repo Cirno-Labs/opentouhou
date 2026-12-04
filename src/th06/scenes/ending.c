@@ -6,6 +6,7 @@
 #include "th06/files.h"
 #include "th06/game_manager.h"
 #include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/sound.h"
 
 #include "core/base/arena.h"
@@ -672,19 +673,18 @@ static void M_Draw(void)
 
 static const char *M_ScriptPath(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
-    if (gm->run.difficulty == DIFFICULTY_EASY
-        || gm->stats.continues_used != 0) {
-        return gm->run.character == CHARACTER_REIMU //
+    if (g_Session->run.difficulty == DIFFICULTY_EASY
+        || g_Session->stats.continues_used != 0) {
+        return g_Session->run.character == CHARACTER_REIMU //
             ? "data/end00b.end"
             : "data/end10b.end";
     }
-    if (gm->run.character == CHARACTER_REIMU) {
-        return gm->run.shot_type == SHOT_TYPE_A //
+    if (g_Session->run.character == CHARACTER_REIMU) {
+        return g_Session->run.shot_type == SHOT_TYPE_A //
             ? "data/end00.end"
             : "data/end01.end";
     }
-    return gm->run.shot_type == SHOT_TYPE_A //
+    return g_Session->run.shot_type == SHOT_TYPE_A //
         ? "data/end10.end"
         : "data/end11.end";
 }
@@ -697,16 +697,17 @@ static RESULT M_Begin(const SCENE from)
     Timer_Set(&ending->line_timer, 0);
     Timer_Set(&ending->timer, 0);
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->mode.game_cleared = true;
+    Session_MarkCleared();
     Ascii_HideFrameRate(true);
     MUST(Anm_Load(0x2c, "data/staff01.anm", 0x600));
     MUST(Anm_Load(0x2d, "data/staff02.anm", 0x607));
     MUST(Anm_Load(0x2e, "data/staff03.anm", 0x60e));
     CLEAR_RECORD *const clear =
-        &gm->records.clears[gm->run.character * 2 + gm->run.shot_type];
-    const int32_t difficulty = gm->run.difficulty;
+        &gm->records
+             .clears[g_Session->run.character * 2 + g_Session->run.shot_type];
+    const int32_t difficulty = g_Session->run.difficulty;
     ending->can_skip = false;
-    if (gm->stats.continues_used == 0) {
+    if (g_Session->stats.continues_used == 0) {
         if (clear->without_continues[difficulty] == M_CLEAR) {
             ending->can_skip = true;
         }
