@@ -72,6 +72,9 @@ typedef struct {
     bool headless;
     // Draws only the game's draw_frames frames before each screenshot.
     bool fast;
+    // Lets a native run open the system's fonts, such as MS Gothic, as
+    // the original does, in place of the built-in ones alone.
+    bool system_fonts;
     // Makes a capture record the buttons that a person holds in place of
     // playing a script, until the game quits. A live run is not headless.
     bool live;

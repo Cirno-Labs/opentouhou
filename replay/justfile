@@ -86,7 +86,7 @@ retail game data script shots="" out="":
     native=(--headless)
     if [ -n {{quote(shots)}} ]; then
         "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend retail --out "$dir/retail" --shots {{quote(shots)}}
-        native=(--shots {{quote(shots)}} --against "$dir/retail")
+        native=(--shots {{quote(shots)}} --against "$dir/retail" --system-fonts)
     fi
     status=0
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --program "$program" --out "$dir/native" "${native[@]}" || status=$?

@@ -20,6 +20,7 @@ typedef struct {
     const char *against_dir;
     bool headless;
     bool fast;
+    bool system_fonts;
     bool live;
     bool pinned_clock;
 } M_ARGS;
@@ -55,6 +56,9 @@ static const ARG_OPTION m_Options[] = {
     ARG_FLAG_OF(
         M_ARGS, "--fast", fast,
         "draw only the frames just before each screenshot"),
+    ARG_FLAG_OF(
+        M_ARGS, "--system-fonts", system_fonts,
+        "a native replay also opens the system's installed fonts"),
     ARG_FLAG_OF(M_ARGS, "--live", live, "a capture records a person's play"),
     ARG_FLAG_OF(
         M_ARGS, "--pinned-clock", pinned_clock,
@@ -158,6 +162,7 @@ RESULT Run_Parse(
         .against_dir = args.against_dir,
         .headless = args.headless,
         .fast = args.fast,
+        .system_fonts = args.system_fonts,
         .live = args.live,
         .pinned_clock = args.pinned_clock,
     };

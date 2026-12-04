@@ -165,7 +165,7 @@ static RESULT M_Start(M_NATIVE *const native)
         Shell_GetFiles(), run->game_dir,
         port->game->data_file_count > 0 ? port->game->data_files[0] : nullptr));
     MUST(ShellBuiltin_Mount(Shell_GetFiles()));
-    MUST(ShellFonts_Reset(false));
+    MUST(ShellFonts_Reset(run->system_fonts));
     Driver_MountStaged(native->driver, Shell_GetFiles());
     Driver_MountStaged(native->driver, Shell_GetUserFiles());
     MUST(Driver_MountWork(native->driver, Shell_GetUserFiles()));
