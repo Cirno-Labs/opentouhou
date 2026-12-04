@@ -58,7 +58,7 @@ bool Bullet_IsLarge(const BULLET *const bullet)
         && bullet->sprites.flying.sprite_data->height >= 30.0f;
 }
 
-void Bullet_FreezeAll(const int32_t mode)
+void Bullet_StopAll(const int32_t mode)
 {
     fake_Bullet.freeze_count++;
     fake_Bullet.freeze_mode = mode;

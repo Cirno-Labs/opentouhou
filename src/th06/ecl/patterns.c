@@ -51,7 +51,7 @@ static void M_FreezeBullets(ENEMY *const enemy, const int32_t *const arg)
 {
     const int32_t choice = M_FuncArg(arg);
     Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    Bullet_FreezeAll(choice);
+    Bullet_StopAll(choice);
 }
 
 static void M_ShootFromRandomPoint(ENEMY *const enemy, const int32_t *const arg)
