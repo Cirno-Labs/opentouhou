@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed effects drawn in the stage's distance, such as the squares that
+  circle Rumia, which lacked the stage's fog that the original gives
+  them.
 - Fixed the game behind the pause and continue menus, which is blurred
   as in the original.
 - Fixed the default joystick buttons of pause and skip, which were

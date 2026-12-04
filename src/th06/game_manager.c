@@ -423,6 +423,8 @@ ANM_DRAW GameManager_GetDrawContext(void)
         .view = g_GameManager.camera.view,
         .projection = g_GameManager.camera.projection,
         .viewport = g_GameManager.camera.viewport,
+        // The stage leaves this fog on for everything drawn after it.
+        .fog = Stage_GetFog(1000.0f, 2000.0f),
         .id = ANM_VIEW_CAMERA,
     };
     return draw;

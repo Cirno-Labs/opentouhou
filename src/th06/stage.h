@@ -3,6 +3,7 @@
 #include "th06/anm.h"
 
 #include "core/base/result.h"
+#include "core/gfx/types.h"
 #include "core/math/vec.h"
 #include "stg/timer.h"
 
@@ -126,6 +127,9 @@ RESULT Stage_Register(void);
 
 // Removes the three elements and releases the stage's files.
 void Stage_Remove(void);
+
+// Returns the stage's fog color from view depth begin to end.
+GFX_FOG Stage_GetFog(float begin, float end);
 
 // Fades in the spell card background.
 void Stage_StartSpellCard(void);

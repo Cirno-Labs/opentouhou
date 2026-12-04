@@ -109,6 +109,11 @@ void Stage_Remove(void)
     M_Event('s');
 }
 
+GFX_FOG Stage_GetFog(const float begin, const float end)
+{
+    return (GFX_FOG) { .begin = begin, .end = end };
+}
+
 void Bullet_Remove(void)
 {
     M_Event('b');

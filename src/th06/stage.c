@@ -452,18 +452,24 @@ static bool M_ObjectVisible(
     return false;
 }
 
+GFX_FOG Stage_GetFog(const float begin, const float end)
+{
+    const uint32_t color = m_Stage.fog.current.color;
+    return (GFX_FOG) {
+        .enabled = true,
+        .begin = begin,
+        .end = end,
+        .color = { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
+                   (uint8_t)color, (uint8_t)(color >> 24) },
+    };
+}
+
 static void M_DrawLayer(const int32_t layer)
 {
     ANM_DRAW draw = GameManager_GetDrawContext();
     draw.interpolate = true;
     draw.view.fog =
-        (GFX_FOG) { .enabled = true,
-                    .begin = m_Stage.fog.current.near,
-                    .end = m_Stage.fog.current.far,
-                    .color = { (uint8_t)(m_Stage.fog.current.color >> 16),
-                               (uint8_t)(m_Stage.fog.current.color >> 8),
-                               (uint8_t)m_Stage.fog.current.color,
-                               (uint8_t)(m_Stage.fog.current.color >> 24) } };
+        Stage_GetFog(m_Stage.fog.current.near, m_Stage.fog.current.far);
     draw.view.id = ANM_VIEW_STAGE;
     for (int32_t i = 0; i < m_Stage.data.instance_count; i++) {
         const STAGE_INSTANCE *const instance = &m_Stage.data.instances[i];

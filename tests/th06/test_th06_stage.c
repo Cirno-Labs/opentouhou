@@ -227,6 +227,32 @@ TEST(the_fog_fades_to_the_new_fog)
     M_Teardown();
 }
 
+TEST(camera_draws_after_the_stage_fog_from_1000_to_2000)
+{
+    const STAGE_INSTR script[] = {
+        { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { 0,
+          STAGE_OP_FOG,
+          { M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)), 100.0f,
+            300.0f } },
+        { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { -1, -1, { 0.0f, 0.0f, 0.0f } },
+    };
+    CHECK(Result_Log(M_Setup("camera_fog", script, 4, 0), LOG_LEVEL_ERROR));
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(
+        g_Stage->fog.current.color, COLOR_ARGB(0xff, 0x80, 0x40, 0xc0));
+    const GFX_FOG fog = GameManager_GetDrawContext().view.fog;
+    CHECK(fog.enabled);
+    CHECK(fog.begin == 1000.0f);
+    CHECK(fog.end == 2000.0f);
+    CHECK_EQ_INT(fog.color.red, 0x80);
+    CHECK_EQ_INT(fog.color.green, 0x40);
+    CHECK_EQ_INT(fog.color.blue, 0xc0);
+    M_Teardown();
+}
+
 TEST(objects_stop_animating_when_their_scripts_end)
 {
     CHECK(Result_Log(M_Setup("objects", m_Keyframes, 4, 0), LOG_LEVEL_ERROR));
