@@ -8,6 +8,7 @@
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/orb.h"
+#include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/rng.h"
@@ -16,6 +17,7 @@
 #include "th01/sound.h"
 #include "th01/sprite.h"
 #include "th01/stage.h"
+#include "th01/stage_objects.h"
 #include "th01/timer.h"
 #include "th01/video.h"
 #include "th01/vsync_irq.h"
@@ -36,10 +38,14 @@ typedef enum {
     GP_LIFE_MISS,
     GP_LIFE_BONUS,
     GP_LIFE_VICTORY_DELAY,
+    GP_LIFE_BLACK_OUT,
 } GAMEPLAY_LIFE_PHASE;
 
 static GAMEPLAY_LIFE_PHASE m_LifePhase;
 static GAMEPLAY_LIFE_PHASE m_AfterPlayer;
+
+// Names the scene that the black-out requests as it ends.
+static SCENE m_BlackOutScene;
 
 static PLAYER_SPRITES M_PlayerSprites(void)
 {
@@ -122,6 +128,35 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
             &g_GameManager.player_bomb, &sprites, result == BOMB_UPDATE_DONE);
     }
     m_LifePhase = after;
+}
+
+// Begins game_switch_binary's black-out, after which the next scene starts.
+static void M_BeginBlackOut(const SCENE scene)
+{
+    m_BlackOutScene = scene;
+    Palette_BeginFade(
+        &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
+    VSyncIrq_BeginWait(&g_GameManager.wait);
+    VSyncIrq_Mask(true);
+    m_LifePhase = GP_LIFE_BLACK_OUT;
+}
+
+static void M_BeginNextStage(void)
+{
+    if (g_Pellets->speed < 0) {
+        Pellets_SetSpeed(0);
+    }
+    GameManager_SyncSession();
+    if (g_Session.stage_id % 5 == 4 || g_Stage.boss != BOSS_NONE) {
+        Sound_Fade();
+        M_BeginBlackOut(SCENE_NEXT_STAGE);
+    } else {
+        Orb_LeavePortal();
+        Video_SelectDrawingPage(1);
+        StageObjects_PutAllBackgrounds();
+        Video_SelectDrawingPage(0);
+        GameplayStage_Begin();
+    }
 }
 
 static void M_RecordVictory(void)
@@ -302,14 +337,35 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         m_LifePhase = GP_LIFE_BEGIN;
         return true;
     case GP_LIFE_BONUS:
-        GameplayEnd_BeginNextStage();
+        M_BeginNextStage();
         return true;
     case GP_LIFE_VICTORY_DELAY:
         if (!VSyncIrq_DelayReady(120)) {
             return false;
         }
-        GameplayEnd_BeginEnding();
+        M_BeginBlackOut(SCENE_ENDING);
         return true;
+    case GP_LIFE_BLACK_OUT:
+        if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
+            return false;
+        }
+        Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
+        if (g_GameManager.switch_fade.remaining > 0) {
+            VSyncIrq_BeginWait(&g_GameManager.wait);
+            return true;
+        }
+        Scene_Request(m_BlackOutScene);
+        return false;
     }
     return true;
+}
+
+void GameManager_Continue(void)
+{
+    M_BeginBlackOut(SCENE_CONTINUE);
+}
+
+void GameManager_Quit(void)
+{
+    M_BeginBlackOut(SCENE_TITLE);
 }

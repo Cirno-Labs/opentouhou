@@ -3,7 +3,6 @@
 #include "tests/th01/th01_world.h"
 #include "th01/boss/boss.c"
 #include "th01/game_manager.c"
-#include "th01/gameplay/end.c"
 #include "th01/gameplay/life.c"
 #include "th01/gameplay/stage.c"
 #include "th01/hud.c"
@@ -19,6 +18,7 @@
 #include "th01/rng.h"
 #include "th01/scenes/bonus.h"
 #include "th01/scenes/game_over.c"
+#include "th01/scenes/gameplay.h"
 #include "th01/scenes/pause.h"
 #include "th01/score.c"
 #include "th01/score.h"
@@ -51,9 +51,21 @@ static RESULT M_BeginNothing(const SCENE from)
     return OK;
 }
 
+// Leaves the fixture's gameplay as it is at the start, and begins it as
+// th01 does after a switch.
+static RESULT M_BeginGameplay(const SCENE from)
+{
+    return from == SCENE_NONE ? OK : g_SceneGameplay.begin(from);
+}
+
 static void M_UpdateGameplay(void)
 {
     GameManager_Update(g_Tick->raw, g_Tick->host_tick);
+}
+
+static void M_EndGameplay(const SCENE next)
+{
+    g_SceneGameplay.end(next);
 }
 
 // Score registration finishes in its first tick.
@@ -63,8 +75,9 @@ static void M_UpdateScoreEntry(void)
 }
 
 static const SCENE_STRATEGY m_Gameplay = {
-    .begin = M_BeginNothing,
+    .begin = M_BeginGameplay,
     .update = M_UpdateGameplay,
+    .end = M_EndGameplay,
 };
 
 static const SCENE_STRATEGY m_ScoreEntry = {
@@ -73,12 +86,17 @@ static const SCENE_STRATEGY m_ScoreEntry = {
 };
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_GAMEPLAY] = &m_Gameplay,      [SCENE_PAUSE] = &g_ScenePause,
-    [SCENE_BONUS] = &g_SceneBonus,       [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_GAMEPLAY] = &m_Gameplay,
+    [SCENE_CONTINUE] = &g_SceneGameplayAgain,
+    [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_BONUS] = &g_SceneBonus,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_SCORE_ENTRY] = &m_ScoreEntry,
 };
 
 static const SCENE_TRANSITION m_Transitions[] = {
+    { SCENE_GAMEPLAY, SCENE_CONTINUE, SCENE_SWITCH },
+    { SCENE_CONTINUE, SCENE_GAMEPLAY, SCENE_SWITCH },
     { SCENE_GAMEPLAY, SCENE_PAUSE, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_BONUS, SCENE_PUSH },
     { SCENE_GAMEPLAY, SCENE_GAME_OVER, SCENE_PUSH },
@@ -123,11 +141,6 @@ static bool M_InLife(const GAMEPLAY_LIFE_PHASE phase)
 {
     return g_GameManager.sequence == GAMEPLAY_SEQUENCE_LIFE
         && m_LifePhase == phase;
-}
-
-static bool M_InEnd(void)
-{
-    return g_GameManager.sequence == GAMEPLAY_SEQUENCE_END;
 }
 
 static void M_EnterLife(const GAMEPLAY_LIFE_PHASE phase)
@@ -314,7 +327,7 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
         M_Tick(&raw, true, tick);
     }
     M_Tick(&raw, true, 121);
-    CHECK(M_InEnd());
+    CHECK(M_InLife(GP_LIFE_BLACK_OUT));
     const int16_t count1 = g_VSync->count1;
     for (uint64_t tick = 122; tick < 137; tick++) {
         M_Tick(&raw, true, tick);
@@ -438,7 +451,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
-    CHECK(M_InEnd());
+    CHECK(M_InLife(GP_LIFE_BLACK_OUT));
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick(&raw, true, ++tick);
@@ -467,7 +480,7 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     for (int32_t i = 1; i <= 20 && confirmed == 0; i++) {
         const INPUT_SAMPLE raw = { .shot = i <= 8 || i > 10 };
         M_Tick(&raw, true, ++tick);
-        if (M_InEnd()) {
+        if (M_InLife(GP_LIFE_BLACK_OUT)) {
             confirmed = i;
         }
     }
@@ -597,7 +610,7 @@ TEST(real_gameover_score_registration_precedes_continue)
         M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
         CHECK(M_InGameOver(M_CONTINUE_DELAY));
         M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
-        CHECK(M_InEnd());
+        CHECK(M_InLife(GP_LIFE_BLACK_OUT));
         for (int32_t i = 0; i < 16; i++) {
             M_Tick(&(INPUT_SAMPLE) {}, true, ++tick);
         }

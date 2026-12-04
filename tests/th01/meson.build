@@ -156,6 +156,7 @@ foreach part : [
       part == 'gameplay' ? [
         '../audio_backend_fake.c',
         '../../src/th01/scenes/bonus.c',
+        '../../src/th01/scenes/gameplay.c',
         '../../src/th01/scenes/pause.c',
         'th01_assets.c',
       ] + th01_boss_fixtures : [],

@@ -15,7 +15,6 @@
 typedef enum {
     GAMEPLAY_SEQUENCE_STAGE,
     GAMEPLAY_SEQUENCE_LIFE,
-    GAMEPLAY_SEQUENCE_END,
 } GAMEPLAY_SEQUENCE;
 
 typedef struct {
@@ -63,12 +62,3 @@ void GameplayLife_Begin(void);
 
 // Runs one step of the life and returns whether the tick goes on.
 bool GameplayLife_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);
-
-// Enters the next stage, or fades out to re-execute for a boss stage.
-void GameplayEnd_BeginNextStage(void);
-
-// Fades out to the ending.
-void GameplayEnd_BeginEnding(void);
-
-// Runs one step of the fade out and returns whether the tick goes on.
-bool GameplayEnd_Step(const INPUT_SAMPLE *raw, uint64_t host_tick);

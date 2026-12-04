@@ -32,8 +32,6 @@ static bool M_StepSequence(
         return GameplayStage_Step(raw, host_tick);
     case GAMEPLAY_SEQUENCE_LIFE:
         return GameplayLife_Step(raw, host_tick);
-    case GAMEPLAY_SEQUENCE_END:
-        return GameplayEnd_Step(raw, host_tick);
     }
     return false;
 }
@@ -179,11 +177,17 @@ void GameManager_Reset(void)
         &g_GameplayAssets->hud_font);
 }
 
-void GameManager_Begin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
+void GameManager_Begin(
+    const bool keep_music, const INPUT_SAMPLE *const raw,
+    const uint64_t host_tick)
 {
     GameManager_Reset();
-    Sound_Load(11);
-    Sound_Play();
+    if (keep_music) {
+        g_GameManager.bgm_started = true;
+    } else {
+        Sound_Load(11);
+        Sound_Play();
+    }
     M_Run(raw, host_tick);
 }
 

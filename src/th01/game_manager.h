@@ -1,8 +1,8 @@
 #pragma once
 
 // Runs the stages of a run: stage starts, lives, misses, the victory and
-// the fade out to another program, Continue and boss stages restarting
-// within it; pushes pause, route selection, bonus and Game Over over itself.
+// the fade out before each scene switch; pushes pause, route selection, bonus
+// and Game Over over itself.
 
 #include "th01/gameplay_assets.h"
 #include "th01/input.h"
@@ -18,8 +18,10 @@ void GameManager_Init(
 void GameManager_Reset(void);
 
 // Enters gameplay with the session's current credit and runs the stage start
-// to its first wait; after the opening menu, call Session_Begin first.
-void GameManager_Begin(const INPUT_SAMPLE *input, uint64_t host_tick);
+// to its first wait; after the opening menu, call Session_Begin first. With
+// keep_music, the music of the previous run plays on, as after a Continue.
+void GameManager_Begin(
+    bool keep_music, const INPUT_SAMPLE *input, uint64_t host_tick);
 
 // Advances one host tick with raw input. A program switch first fades to
 // black over sixteen VSyncs, counters stopped.
@@ -39,10 +41,10 @@ void GameManager_Draw(
     const char *text, int32_t left, int32_t top, uint8_t color,
     GAME_TEXT_WEIGHT weight, bool clear);
 
-// Fades out and restarts the run with a new credit.
+// Fades out and requests SCENE_CONTINUE.
 void GameManager_Continue(void);
 
-// Fades out to the opening.
+// Fades out and requests SCENE_TITLE.
 void GameManager_Quit(void);
 
 void GameManager_Close(void);
