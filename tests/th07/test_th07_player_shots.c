@@ -8,6 +8,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 
@@ -105,8 +106,9 @@ static void M_SetUp(void)
     }
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Session_Reset();
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
+    Playfield_ResetArea();
+    Playfield_Update();
+    Playfield_SetViewport(true);
     GameTime_Resume();
     memset(&g_Player, 0, sizeof(g_Player));
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
@@ -946,8 +948,7 @@ TEST(flying_shots_draw_turned_in_the_play_area_with_their_trail)
     }
     bullet->trail[3].x = -999.0f;
     ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view =
-        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
     Gfx_BeginTick((GFX_COLOR) {});
     Player_DrawShots(PLAYER_BULLET_HIT, &draw);
     Gfx_EndTick();

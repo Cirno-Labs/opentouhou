@@ -2,10 +2,10 @@
 
 #include "th07/anm.h"
 #include "th07/effect.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 
@@ -429,8 +429,8 @@ static void M_DrawTrail(PLAYER_BULLET *const bullet, const ANM_DRAW *const draw)
             (uint8_t)(alpha - alpha * i / bullet->trail_length);
         bullet->vm.color =
             (bullet->vm.color & 0x00ffffffu) | ((uint32_t)faded << 24);
-        bullet->vm.pos.x += g_GameManager.play_area.x;
-        bullet->vm.pos.y += g_GameManager.play_area.y;
+        bullet->vm.pos.x += g_Playfield->area.x;
+        bullet->vm.pos.y += g_Playfield->area.y;
         part.part = (uint32_t)i + 1;
         Anm_Draw(&bullet->vm, &part);
     }
@@ -556,7 +556,7 @@ void Player_UpdateShots(void)
         bullet->pos.y += GameTime_Step() * bullet->velocity.y;
         // A shot freed here still runs its script and timer this frame.
         if (!M_IsLaser(bullet->kind)
-            && !GameManager_IsInPlayArea(
+            && !Playfield_IsInArea(
                 bullet->pos.x, bullet->pos.y, bullet->vm.sprite_data->width,
                 bullet->vm.sprite_data->height)) {
             bullet->state = PLAYER_BULLET_FREE;
@@ -581,8 +581,8 @@ void Player_DrawShots(
                 Angle_AddNormalize(bullet->angle, MATH_HALF_PI);
             bullet->vm.rotation_changed = true;
         }
-        bullet->vm.pos.x = g_GameManager.play_area.x + bullet->pos.x;
-        bullet->vm.pos.y = g_GameManager.play_area.y + bullet->pos.y;
+        bullet->vm.pos.x = g_Playfield->area.x + bullet->pos.x;
+        bullet->vm.pos.y = g_Playfield->area.y + bullet->pos.y;
         bullet->vm.pos.z = 0.4f;
         Anm_Draw(&bullet->vm, draw);
         if (state == PLAYER_BULLET_FLYING

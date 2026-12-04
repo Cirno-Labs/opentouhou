@@ -17,6 +17,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
 #include "th07/screen_effect.h"
@@ -213,7 +214,6 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     Session_SetCharacter(shot / 2);
     Session_SetShotType(shot % 2);
     Session_SetShotIndex(shot);
@@ -1609,7 +1609,7 @@ TEST(the_squares_draw_in_the_play_area_and_move_back)
     M_SetUp("draw_squares", M_SAKUYA_B);
     M_StartBomb(false);
     M_RunTo(30);
-    g_GameManager.play_area.x = 0.7f;
+    fake_Playfield.area.x = 0.7f;
     M_Draw();
     const ANM_VM *const vm = &g_Player.bomb.parts[0].vms[0];
     CHECK(vm->pos.x == (64.0f + 0.7f) - 0.7f);

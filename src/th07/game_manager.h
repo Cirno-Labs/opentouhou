@@ -1,10 +1,8 @@
 #pragma once
 
-#include "th07/anm.h"
 #include "th07/saves.h"
 
 #include "core/base/result.h"
-#include "core/math/vec.h"
 
 #include <stdint.h>
 
@@ -12,14 +10,6 @@
 // playback and slow mode drop, and drives the session's score counting
 // each frame. Unported modules have explicit stand-ins. The depth clear
 // and the loading screen come with their presentation modules.
-
-// A rectangle in play-area pixels.
-typedef struct {
-    float x;
-    float y;
-    float width;
-    float height;
-} PLAY_RECT;
 
 // Holds the state of the game being played.
 typedef struct {
@@ -65,31 +55,14 @@ typedef struct {
         uint64_t run_tick;
         uint64_t play_tick;
     } play_time;
-
-    // The play area moves while ScreenEffect_Shake runs; the pause puts
-    // it back.
-    PLAY_RECT play_area;
-    PLAY_RECT player_area; // where the player may move
-
-    struct {
-        VIEWPORT viewport;
-    } camera;
 } GAME_MANAGER;
 
 extern GAME_MANAGER g_GameManager;
 
-// Sets gm up as the game starts: zeroed, with the play area at 32, 16,
-// 384 x 448, the last demo at 2, Phantasm open last time and the replay
-// frame rate at 60.
+// Sets gm up as the game starts: zeroed, with the playfield reset, the
+// last demo at 2, Phantasm open last time and the replay frame rate at
+// 60.
 void GameManager_Reset(GAME_MANAGER *gm);
-
-// Returns whether a box centered at x, y lies at least partly inside a
-// 384 x 448 play area. The original ignores the size of play_area.
-bool GameManager_IsInPlayArea(float x, float y, float width, float height);
-
-// Returns a draw on the play area view clipped to the camera viewport,
-// blended between ticks.
-ANM_DRAW GameManager_GetDrawContext(void);
 
 // Returns whether shot (character * 2 + shot type) opens the Extra stage:
 // a clear of Easy, Normal, Hard or Lunatic without continues.

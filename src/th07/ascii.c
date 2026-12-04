@@ -4,6 +4,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -48,25 +49,14 @@ static void M_AddPopup(
     popup->color = color;
     Timer_Set(&popup->timer, 0);
     popup->pos = pos;
-    popup->pos.x += g_GameManager.play_area.x;
-    popup->pos.y += g_GameManager.play_area.y;
-}
-
-static void M_SetViewport(const bool in_arena)
-{
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = in_arena ? (float)(uint32_t)g_GameManager.play_area.x : 0.0f;
-    viewport->y = in_arena ? (float)(uint32_t)g_GameManager.play_area.y : 0.0f;
-    viewport->width =
-        in_arena ? (float)(uint32_t)g_GameManager.play_area.width : 640.0f;
-    viewport->height =
-        in_arena ? (float)(uint32_t)g_GameManager.play_area.height : 480.0f;
+    popup->pos.x += g_Playfield->area.x;
+    popup->pos.y += g_Playfield->area.y;
 }
 
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view = Anm_GetScreenView(g_GameManager.camera.viewport, view);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, view);
     return draw;
 }
 
@@ -166,7 +156,7 @@ static void M_DrawStrings(ASCII_TEXT *const text)
         const float advance = (float)text->glyph_width * string->scale_y;
         if (clipped != string->in_arena) {
             clipped = string->in_arena;
-            M_SetViewport(clipped);
+            Playfield_SetViewport(!clipped);
         }
         const ANM_DRAW draw =
             M_ScreenDraw(clipped ? ANM_VIEW_PLAY_AREA : ANM_VIEW_HUD);

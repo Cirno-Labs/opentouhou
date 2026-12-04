@@ -2,9 +2,9 @@
 
 #include "th07/anm.h"
 #include "th07/effect.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 
 #include "core/base/color.h"
@@ -673,7 +673,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static GFX_VIEW M_FixedView(void)
 {
-    const VIEWPORT *const viewport = &g_GameManager.camera.viewport;
+    const VIEWPORT *const viewport = &g_Playfield->viewport;
     const float mid_x = viewport->width / 2.0f;
     const float half_height = viewport->height / 2.0f;
     const float aspect = viewport->width / viewport->height;
@@ -694,7 +694,7 @@ static GFX_VIEW M_FixedView(void)
 static GFX_VIEW M_StageView(void)
 {
     STAGE_CAMERA *const camera = &m_Stage.camera.current;
-    const VIEWPORT *const viewport = &g_GameManager.camera.viewport;
+    const VIEWPORT *const viewport = &g_Playfield->viewport;
     const VEC3 at = Vec3_Add(camera->at, camera->eye);
     const GFX_VIEW view = {
         .view = Mat4_LookAtLH(camera->eye, at, camera->up),
@@ -778,7 +778,7 @@ static void M_DrawProjected(
     }
     vm->pos = center;
     if (vm->pos.z >= 0.0f && vm->pos.z <= 1.0f) {
-        ANM_DRAW draw = GameManager_GetDrawContext();
+        ANM_DRAW draw = Playfield_GetDraw();
         draw.depth_test = GFX_DEPTH_LESS_EQUAL;
         draw.part = part;
         Anm_DrawNoRound(vm, &draw);
@@ -875,7 +875,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     }
     m_Stage.tint.color = COLOR_ARGB(0x00, 0x80, 0x80, 0x80);
     if (M_LayersShown()) {
-        const ANM_DRAW draw = GameManager_GetDrawContext();
+        const ANM_DRAW draw = Playfield_GetDraw();
         for (int32_t i = 0; i < 2; i++) {
             if (m_Stage.layers[i].sprite > 0) {
                 Anm_Draw(&m_Stage.layers[i], &draw);
@@ -883,7 +883,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         }
     }
     GFX_VIEW view =
-        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
+        Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
     Gfx_SetView(&view);
     Gfx_Clear(
         m_Stage.clear_color != 0 //
@@ -917,7 +917,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         }
     }
     if (m_Stage.spell_card.state >= 1) {
-        ANM_DRAW draw = GameManager_GetDrawContext();
+        ANM_DRAW draw = Playfield_GetDraw();
         for (int32_t i = 0; i < m_Stage.spell_background.count; i++) {
             draw.part = (uint32_t)i;
             Anm_Draw(&m_Stage.spell_background.sprites[i], &draw);

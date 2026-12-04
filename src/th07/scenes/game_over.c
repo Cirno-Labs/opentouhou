@@ -6,6 +6,7 @@
 #include "th07/game_manager.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 
@@ -269,12 +270,8 @@ static CHAIN_STATUS M_Update(void)
 static void M_Draw(void)
 {
     M_MENU *const menu = &m_Menu;
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = (float)(uint32_t)g_GameManager.play_area.x;
-    viewport->y = (float)(uint32_t)g_GameManager.play_area.y;
-    viewport->width = (float)(uint32_t)g_GameManager.play_area.width;
-    viewport->height = (float)(uint32_t)g_GameManager.play_area.height;
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    Playfield_SetViewport(false);
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.part = M_BACKGROUND_PART;
     if (g_AsciiText->capture_background
         && (menu->state != M_OPEN || menu->state_frames > 2)) {

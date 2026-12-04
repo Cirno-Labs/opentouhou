@@ -1,9 +1,9 @@
 #include "th07/effect.h"
 
 #include "th07/anm.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
@@ -463,15 +463,15 @@ static void M_DrawInPlayArea(
     for (int32_t i = 0; i < list->count; i++) {
         EFFECT *const effect = list->effects[i];
         effect->vm.pos = effect->pos;
-        effect->vm.pos.x = g_GameManager.play_area.x + effect->vm.pos.x;
-        effect->vm.pos.y = g_GameManager.play_area.y + effect->vm.pos.y;
+        effect->vm.pos.x = g_Playfield->area.x + effect->vm.pos.x;
+        effect->vm.pos.y = g_Playfield->area.y + effect->vm.pos.y;
         Anm_Draw(&effect->vm, draw);
     }
 }
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    const ANM_DRAW draw = GameManager_GetDrawContext();
+    const ANM_DRAW draw = Playfield_GetDraw();
     M_DrawInPlayArea(&m_Lists[M_LIST_PLAY_AREA], &draw);
     const M_DRAW_LIST *const projected = &m_Lists[M_LIST_PROJECTED];
     for (int32_t i = 0; i < projected->count; i++) {
@@ -679,7 +679,7 @@ void Effect_DrawPetals(void)
     if (g_Settings.effects_quality <= 1) {
         return;
     }
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     const M_DRAW_LIST *const list = &m_Lists[M_LIST_PETALS];
     for (int32_t i = 0; i < list->count; i++) {

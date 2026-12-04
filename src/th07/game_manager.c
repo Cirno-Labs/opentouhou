@@ -11,6 +11,7 @@
 #include "th07/gui.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -59,11 +60,6 @@ static void M_CountUp(int32_t *const count)
     if (*count < M_COUNT_MAX) {
         *count = *count + 1;
     }
-}
-
-static void M_ResetPlayArea(GAME_MANAGER *const gm)
-{
-    gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
 }
 
 // Saves score.dat, then reads the high score and the records of the game
@@ -119,8 +115,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
         Session_DrawChecksumKeys();
         Session_SetBombs((float)X87_Ftol(g_Player.shot_type.bombs));
     }
-    M_ResetPlayArea(gm);
-    gm->player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
+    Playfield_ResetArea();
     Session_SetPower(0.0f);
     Session_DrawChecksumKeys();
     Session_ResetScore();
@@ -297,7 +292,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         && Buttons_Pressed(BUTTONS_MASK_menu)) {
         gm->mode.paused = 1;
         Scene_Push(SCENE_PAUSE);
-        M_ResetPlayArea(gm);
+        Playfield_ResetArea();
         gm->mode.pause_requested = true;
         if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {
             Sound_PauseMusic();
@@ -305,14 +300,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         Sound_Queue(SOUND_PAUSE);
         PlayTime_Add();
     }
-    gm->camera.viewport = (VIEWPORT) {
-        .x = (float)(uint32_t)gm->play_area.x,
-        .y = (float)(uint32_t)gm->play_area.y,
-        .width = (float)(uint32_t)gm->play_area.width,
-        .height = (float)(uint32_t)gm->play_area.height,
-        .min_z = 0.0f,
-        .max_z = 1.0f,
-    };
+    Playfield_Update();
     if (M_DropsSlowPlayback(gm)) {
         return CHAIN_STOP;
     }
@@ -353,27 +341,10 @@ static void M_ShowFull(const int32_t previous)
 void GameManager_Reset(GAME_MANAGER *const gm)
 {
     memset(gm, 0, sizeof(*gm));
-    gm->play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_Reset();
     gm->mode.demo_index = 2;
     gm->mode.replay_fps = 60;
     gm->records.phantasm_was_open = true;
-}
-
-bool GameManager_IsInPlayArea(
-    const float x, const float y, const float width, const float height)
-{
-    // Negated comparisons keep a NaN coordinate inside, as in the original.
-    return !(x + width / 2.0f < 0.0f) && !(x - width / 2.0f > 384.0f)
-        && !(y + height / 2.0f < 0.0f) && !(y - height / 2.0f > 448.0f);
-}
-
-ANM_DRAW GameManager_GetDrawContext(void)
-{
-    ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view =
-        Anm_GetScreenView(g_GameManager.camera.viewport, ANM_VIEW_PLAY_AREA);
-    draw.interpolate = true;
-    return draw;
 }
 
 bool GameManager_IsExtraUnlocked(const int32_t shot)

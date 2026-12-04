@@ -12,6 +12,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player/shots.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
 #include "th07/session.h"
@@ -540,7 +541,7 @@ static void M_HandleInput(void)
     player->pos.x += player->move.delta_x;
     player->pos.y += delta_y;
 
-    const PLAY_RECT *const area = &g_GameManager.player_area;
+    const PLAY_RECT *const area = &g_Playfield->player_area;
     if (player->pos.x < area->x) {
         player->pos.x = area->x;
     } else if (area->x + area->width < player->pos.x) {
@@ -743,8 +744,8 @@ static bool M_UpdateDying(void)
         return false;
     }
     player->state.value = PLAYER_RESPAWNING;
-    player->pos.x = g_GameManager.play_area.width / 2.0f;
-    player->pos.y = g_GameManager.play_area.height - 64.0f;
+    player->pos.x = g_Playfield->area.width / 2.0f;
+    player->pos.y = g_Playfield->area.height - 64.0f;
     player->pos.z = 0.2f;
     Timer_Set(&player->state.timer, 0);
     player->vm.scale_x = 3.0f;
@@ -888,15 +889,15 @@ static CHAIN_STATUS M_Update(void *const arg)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     PLAYER *const player = &g_Player;
-    const ANM_DRAW draw = GameManager_GetDrawContext();
+    const ANM_DRAW draw = Playfield_GetDraw();
     Player_DrawShots(PLAYER_BULLET_FLYING, &draw);
     if (player->bomb.running) {
         Bomb_Draw(&draw);
     }
     if (!g_GameManager.mode.in_continue_menu) {
         player->vm.pos = (VEC3) {
-            g_GameManager.play_area.x + player->pos.x,
-            g_GameManager.play_area.y + player->pos.y,
+            g_Playfield->area.x + player->pos.x,
+            g_Playfield->area.y + player->pos.y,
             0.0f,
         };
         Anm_DrawUnrotated(&player->vm, &draw);
@@ -906,8 +907,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
                 || player->state.value == PLAYER_INVULNERABLE)) {
             for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
                 player->option_vms[i].pos = (VEC3) {
-                    g_GameManager.play_area.x + player->options.pos[i].x,
-                    g_GameManager.play_area.y + player->options.pos[i].y,
+                    g_Playfield->area.x + player->options.pos[i].x,
+                    g_Playfield->area.y + player->options.pos[i].y,
                     0.0f,
                 };
             }
@@ -926,7 +927,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
-    const ANM_DRAW draw = GameManager_GetDrawContext();
+    const ANM_DRAW draw = Playfield_GetDraw();
     Player_DrawShots(PLAYER_BULLET_HIT, &draw);
     return CHAIN_CONTINUE;
 }
@@ -958,8 +959,8 @@ static RESULT M_Added(void *const arg)
         MUST(Anm_Load(M_ANM_SLOT, sprites[character], M_FIRST_SPRITE));
     }
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
-    player->pos.x = g_GameManager.play_area.width / 2.0f;
-    player->pos.y = g_GameManager.play_area.height - 64.0f;
+    player->pos.x = g_Playfield->area.width / 2.0f;
+    player->pos.y = g_Playfield->area.height - 64.0f;
     player->pos.z = 0.49f;
     player->options.pos[0].z = 0.49f;
     player->options.pos[1].z = 0.49f;

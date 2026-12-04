@@ -11,6 +11,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/stage.h"
@@ -129,7 +130,8 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     }
     Chain_Init();
     Session_SetStage(stage);
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
+    Playfield_Update();
+    Playfield_SetViewport(true);
     SESSION session = *g_Session;
     session.cherry.max = 100;
     Session_Restore(&session);
@@ -414,7 +416,7 @@ TEST(play_area_lists_draw_offset_with_additive_ones_last)
 {
     M_Setup("lists", 9);
     Anm_SetScriptEntry(0x2ab, &m_Add);
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_ResetArea();
     EFFECT *const add =
         Effect_Spawn(EFFECT_EXPLOSION, m_Origin, 1, COLOR_WHITE);
     EFFECT *const normal = Effect_Spawn(

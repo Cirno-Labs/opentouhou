@@ -6,6 +6,7 @@
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/play_time.h"
+#include "th07/playfield.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -60,15 +61,6 @@ typedef struct {
 } M_PAUSE_MENU;
 
 static M_PAUSE_MENU m_Pause;
-
-static void M_SetViewport(void)
-{
-    VIEWPORT *const viewport = &g_GameManager.camera.viewport;
-    viewport->x = (float)(uint32_t)g_GameManager.play_area.x;
-    viewport->y = (float)(uint32_t)g_GameManager.play_area.y;
-    viewport->width = (float)(uint32_t)g_GameManager.play_area.width;
-    viewport->height = (float)(uint32_t)g_GameManager.play_area.height;
-}
 
 static void M_Interrupt(
     ANM_VM *const sprites, const int32_t first, const int32_t end,
@@ -382,8 +374,8 @@ static void M_DrawPause(M_PAUSE_MENU *const menu)
     if (g_GameManager.mode.paused == 0) {
         return;
     }
-    M_SetViewport();
-    ANM_DRAW draw = GameManager_GetDrawContext();
+    Playfield_SetViewport(false);
+    ANM_DRAW draw = Playfield_GetDraw();
     draw.part = M_PAUSE_VM_COUNT;
     if (g_AsciiText->capture_background && menu->state != M_PAUSE_OPEN) {
         ANM_VM background = menu->background;

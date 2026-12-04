@@ -9,6 +9,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -395,7 +396,7 @@ static bool M_Move(ITEM *const item)
 {
     item->pos =
         Vec3_Add(item->pos, Vec3_Scale(item->velocity, GameTime_Step()));
-    if (g_GameManager.play_area.height + 16.0f <= item->pos.y) {
+    if (g_Playfield->area.height + 16.0f <= item->pos.y) {
         item->active = false;
         Session_SubRank(3);
         return false;
@@ -552,11 +553,10 @@ void Item_Draw(void)
         if (!item->drawn) {
             continue;
         }
-        item->vm.pos =
-            (VEC3) { g_GameManager.play_area.x + item->pos.x,
-                     g_GameManager.play_area.y + item->pos.y, 0.01f };
+        item->vm.pos = (VEC3) { g_Playfield->area.x + item->pos.x,
+                                g_Playfield->area.y + item->pos.y, 0.01f };
         if (item->pos.y < -8.0f) {
-            item->vm.pos.y = 8.0f + g_GameManager.play_area.y;
+            item->vm.pos.y = 8.0f + g_Playfield->area.y;
             if (item->on_screen) {
                 Anm_SetSprite(&item->vm, item->type + M_FIRST_MARKER);
                 item->on_screen = false;

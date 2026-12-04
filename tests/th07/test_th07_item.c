@@ -15,6 +15,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -192,12 +193,12 @@ TEST(an_item_falls_out_at_sixteen_below_the_play_area)
 {
     M_Setup();
     const float y = 100.0f + -2.2f;
-    g_GameManager.play_area.height = y - 16.0f;
+    fake_Playfield.area.height = y - 16.0f;
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.collect_box_count, 0);
     CHECK(!Item_GetSlots()[0].active);
-    g_GameManager.play_area.height = nextafterf(y - 16.0f, 1000.0f);
+    fake_Playfield.area.height = nextafterf(y - 16.0f, 1000.0f);
     Item_Spawn((VEC3) { 10.0f, 100.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.collect_box_count, 1);
@@ -1141,7 +1142,7 @@ TEST(the_update_leaves_the_items_to_draw)
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK(items[0].drawn && !items[1].drawn && items[2].drawn);
-    g_GameManager.play_area.height = 0.0f;
+    fake_Playfield.area.height = 0.0f;
     M_Frame();
     CHECK(!items[0].drawn && !items[2].drawn);
     M_Teardown();
@@ -1150,7 +1151,7 @@ TEST(the_update_leaves_the_items_to_draw)
 TEST(item_drawing_keeps_positions_and_indicator_state_headlessly)
 {
     M_Setup();
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_ResetArea();
     Item_Spawn((VEC3) { 50.0f, -80.0f + 2.2f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70.0f, 120.0f + 2.2f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     Item_Spawn((VEC3) { 90.0f, 120.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);

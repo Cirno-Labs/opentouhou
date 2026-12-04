@@ -17,6 +17,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
 #include "th07/session.h"
@@ -164,7 +165,6 @@ static void M_SetUpFiles(
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    g_GameManager.player_area = (PLAY_RECT) { 8.0f, 16.0f, 368.0f, 416.0f };
     Session_SetCharacter(shot / 2);
     Session_SetShotType(shot % 2);
     Session_SetShotIndex(shot);
@@ -1248,7 +1248,7 @@ TEST(the_end_of_the_border_awards_even_while_pending)
 TEST(the_draw_places_the_player_and_runs_the_bomb_draw)
 {
     M_SetUpAlive("draw", 0);
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_ResetArea();
     Chain_RunDraw();
     CHECK(g_Player.vm.pos.x == 32.0f + M_START_X);
     CHECK(g_Player.option_vms[0].pos.y == 16.0f + M_START_Y);

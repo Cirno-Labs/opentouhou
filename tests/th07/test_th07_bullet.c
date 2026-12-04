@@ -12,6 +12,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/scene.h"
 #include "th07/sound.h"
 
@@ -1685,8 +1686,9 @@ static void M_StartDraw(void)
     if (Anm_GetTexture(M_SLOT) == nullptr) {
         CHECK(IS_OK(Anm_LoadEmptyTexture(M_SLOT, 256, 256, ANM_TEXTURE_RGBA8)));
     }
-    g_GameManager.camera.viewport = (VIEWPORT) { 0, 0, 640, 480, 0, 1 };
-    g_GameManager.play_area = (PLAY_RECT) { 32.0f, 16.0f, 384.0f, 448.0f };
+    Playfield_ResetArea();
+    Playfield_Update();
+    Playfield_SetViewport(true);
 }
 
 static void M_DrawFrame(void)

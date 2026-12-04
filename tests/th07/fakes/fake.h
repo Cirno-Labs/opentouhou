@@ -12,6 +12,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
 #include "th07/stage.h"
@@ -322,6 +323,7 @@ extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_PLAYER_SHOTS fake_PlayerShots;
 extern FAKE_PLAY_TIME fake_PlayTime;
+extern PLAYFIELD fake_Playfield;
 extern FAKE_REPLAY fake_Replay;
 extern FAKE_SAVES fake_Saves;
 extern FAKE_SCENE fake_Scene;

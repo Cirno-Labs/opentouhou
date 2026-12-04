@@ -3,8 +3,8 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/gui/gui.h"
+#include "th07/playfield.h"
 #include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -50,7 +50,7 @@ static GFX_COLOR M_DrawColor(const uint32_t color)
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view = Anm_GetScreenView(g_GameManager.camera.viewport, view);
+    draw.view = Anm_GetScreenView(g_Playfield->viewport, view);
     draw.depth_test = GFX_DEPTH_ALWAYS;
     return draw;
 }
@@ -106,7 +106,7 @@ static void M_DrawMsg(void)
     Anm_DrawUnrotated(&g_Gui->msg.portraits[0], &draw);
     // Only the boss's portrait moves by its offset.
     M_DrawOffset(&g_Gui->msg.portraits[1], &draw);
-    const float x = g_GameManager.play_area.x;
+    const float x = g_Playfield->area.x;
     M_Gradient(
         x + 16.0f, 384.0f, x + 384.0f - 16.0f, 384.0f + height, 0.0f,
         COLOR_ARGB(0xd0, 0x00, 0x00, 0x00), COLOR_ARGB(0xd0, 0x00, 0x00, 0x00),
@@ -323,10 +323,7 @@ static void M_DrawScore(
 
 static void M_DrawHud(void)
 {
-    g_GameManager.camera.viewport.x = 0.0f;
-    g_GameManager.camera.viewport.y = 0.0f;
-    g_GameManager.camera.viewport.width = 640.0f;
-    g_GameManager.camera.viewport.height = 480.0f;
+    Playfield_SetViewport(true);
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
     for (float y = 0.0f; y < 464.0f; y += 32.0f) {
         M_HudSprite(M_FRAME_SIDE, 0.0f, y, M_FRAME_Z, &draw);

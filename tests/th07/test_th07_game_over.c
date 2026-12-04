@@ -8,6 +8,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/scene.h"
 #include "th07/scenes/game_over.h"
 #include "th07/sound.h"
@@ -83,7 +84,7 @@ static void M_Setup(void)
     Session_SetMaxContinues(3);
     Session_SetStage(1);
     // The sprites sit at the origin, which a full-screen area keeps in view.
-    g_GameManager.play_area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
+    fake_Playfield.area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
 }
 
 static void M_Teardown(void)
