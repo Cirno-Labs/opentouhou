@@ -14,6 +14,7 @@ touches before you make it.
 - `docs/TH07.md`: how th07 is structured and maps onto the design.
 - `docs/BUILDING.md`: building, packaging, checks, tests.
 - `docs/REPLAY.md`: the replay harness, its backends and its cases.
+- `docs/glossary.md`: the names of the concepts that games share.
 
 The layer rules and the determinism rules in `docs/ARCHITECTURE.md`
 bind every change; simulation code in particular must follow "Simulation
@@ -135,6 +136,8 @@ Rules:
 
 ## Names
 
+- Names follow `docs/glossary.md`. A new term that more than one game
+  needs goes into the glossary before code uses it.
 - Function names contain a verb. Getters use `Get`:
   `Boss_GetDamage`, `Fonts_GetGlyphLoader`.
 - Use one word for one concept. If the type is `GAME_OVER_RESULT`, the
@@ -159,8 +162,9 @@ Rules:
 ## State and data
 
 - A module owns its state. Other modules change it only by calling
-  the module. They might only read it through a read-only view,
-  `const X *const g_X`, when they have a good reason to.
+  the module. They read it, when they have a good reason to, only
+  through a singleton view, `extern const T *const g_Name;` in the
+  module's header, never through a getter that copies it.
 - Each type has one owning module. Decide the owner once and keep it
   there.
 - Tables are `static const` at file scope, not inside functions.
@@ -227,6 +231,7 @@ inside that job changes:
 - `docs/BUILDING.md`: building, packaging, checks and tests.
 - `docs/REPLAY.md`: how the replay harness drives games and what a
   case holds.
+- `docs/glossary.md`: the name of each concept that games share.
 - `docs/<program>/CHANGELOG.md`: the changes that players notice.
 - `README.md`: what the project is, its status, and where to get it.
 - `tools/packaging/<game>/o<game>_readme.txt`: what a player of the package

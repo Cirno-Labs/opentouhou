@@ -1,0 +1,57 @@
+# Glossary
+
+This document names the concepts that more than one game has. Code,
+comments and documents use these names. Each entry gives the name in
+bold and says what it is.
+
+The word "record" names no concept here. It is easy to read as a high
+score, so names avoid it.
+
+## Terms
+
+- **Character**: a playable person, such as Reimu or Marisa. A letter
+  of text is a glyph, never a character.
+- **Chunk**: one section of a score file, with a header that gives its
+  kind and size. The th02 and th03 files have one chunk per high score
+  list.
+- **Clear marker**: the value in a high score list chunk that tells
+  whether the game was cleared on that difficulty.
+- **Clears**: the stages that one shot has cleared on each difficulty,
+  without and with continues, with 99 for the whole game. Some games
+  keep only one flag per shot for the main game and one for Extra.
+- **Difficulty**: the level that the player picks before a run: Easy,
+  Normal, Hard, Lunatic, and Extra or Phantasm for the bonus stages.
+- **Glyph**: one drawn letter or symbol of text, such as a font image
+  or a gaiji. The number that selects it is its character code.
+- **High score**: one entry of a high score list: the name, the score,
+  the stage reached and what the game keeps beside them, such as the
+  shot or the date.
+- **High score list**: the ten best high scores of one difficulty, or of
+  one difficulty and one shot, best first.
+- **High scores**: all the high score lists of a game.
+- **Last name**: the name that the player entered last, which the name
+  entry shows first.
+- **Play stats**: how long the game has run and has been played, and the
+  play counts by difficulty and shot.
+- **Practice score**: the best score of one shot on one stage and
+  difficulty in stage practice.
+- **Progress**: what a score file holds besides the high scores: the
+  clears, the spell card history, the practice scores, the last name and
+  the play stats.
+- **Rank**: the hidden value that makes enemies fire more as a run goes
+  well, within limits that the difficulty sets.
+- **Run**: one game played, from the start or a continue to the game
+  over or the ending.
+- **Scene**: one part of a program that the scene driver runs, such as
+  the title, gameplay, the pause menu or the ending.
+- **Score file**: the file that holds the high scores and the progress
+  of a game, such as `score.dat`.
+- **Session**: the state of the run being played: the score, the lives,
+  the bombs, the power, the rank and the choices that started the run.
+- **Shot**: the pair of a character and a shot type, as the player picks
+  it.
+- **Shot type**: one of the weapon sets of a character.
+- **Spell card history**: for one spell card, how often it was met and
+  captured and the best bonus, in total or by shot.
+- **View**: a read-only global through which a module shows state that
+  it owns, `extern const T *const g_Name;`.
