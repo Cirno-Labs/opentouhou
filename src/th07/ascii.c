@@ -474,6 +474,11 @@ void Ascii_HideFrameRate(const bool hide)
     m_AsciiText.hide_frame_rate = hide;
 }
 
+void Ascii_EnableBackgroundCapture(const bool enabled)
+{
+    m_AsciiText.capture_background = enabled;
+}
+
 void Ascii_MoveBossMarker(const int32_t index, const VEC3 pos)
 {
     m_AsciiText.boss_markers[index].pos = pos;
