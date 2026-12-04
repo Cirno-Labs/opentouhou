@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_world.h"
-#include "th01/ending.h"
 #include "th01/game_manager.c"
 #include "th01/gameplay/end.c"
 #include "th01/gameplay/exit.c"
@@ -11,6 +10,7 @@
 #include "th01/hud_hp.c"
 #include "th01/music.c"
 #include "th01/program.h"
+#include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/score.h"
@@ -256,30 +256,46 @@ bool Score_Tick(const INPUT_SAMPLE *input, bool reference_edge)
     return m_Fixture.finish_score;
 }
 
-void Ending_Init(const ENDING_ASSETS *assets)
-{
-    memset(&m_EndResult, 0, sizeof(m_EndResult));
-}
-
 void Ending_Close(void)
 {
     memset(&m_EndResult, 0, sizeof(m_EndResult));
 }
 
-void Ending_Begin(void)
+static RESULT M_EndingInit(void)
+{
+    memset(&m_EndResult, 0, sizeof(m_EndResult));
+    return OK;
+}
+
+static bool M_EndingTick(void)
+{
+    m_Fixture.ending_ticks++;
+    return m_Fixture.finish_ending;
+}
+
+static RESULT M_EndingBegin(const SCENE from)
 {
     m_Fixture.ending_begins++;
     memset(&m_EndResult, 0, sizeof(m_EndResult));
     m_EndResult.route = SESSION_END_MAKAI;
     m_EndResult.score = 12345;
     m_EndResult.rank = 1;
+    M_EndingTick();
+    return OK;
 }
 
-bool Ending_Tick(const INPUT_SAMPLE *input, bool reference_edge)
+static void M_EndingUpdate(void)
 {
-    m_Fixture.ending_ticks++;
-    return m_Fixture.finish_ending;
+    if (M_EndingTick()) {
+        Scene_Request(SCENE_SCORE_ENTRY);
+    }
 }
+
+const SCENE_STRATEGY g_SceneEnding = {
+    .init = M_EndingInit,
+    .begin = M_EndingBegin,
+    .update = M_EndingUpdate,
+};
 
 void Ending_Clear(void)
 {

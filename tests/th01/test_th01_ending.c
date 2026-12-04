@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "th01/ending.c"
 #include "th01/music.h"
+#include "th01/scenes/ending.c"
 #include "th01/session.h"
 #include "th01/vsync_irq.c"
 
@@ -10,12 +10,15 @@
 
 typedef struct {
     ARENA arena;
-    ENDING_ASSETS assets;
     ENDING *ending;
     int32_t audio[4];
 } FIXTURE;
 
 static FIXTURE *m_Fixture;
+static PROGRAM_ASSETS m_ProgramAssets;
+const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
+static PROGRAM_TICK m_Tick;
+const PROGRAM_TICK *const g_Tick = &m_Tick;
 
 void Music_Play(const size_t song)
 {
@@ -38,7 +41,7 @@ void Music_Effect(const int16_t number)
     CHECK(false);
 }
 
-static void M_Init(FIXTURE *const f)
+static void M_Setup(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     m_Fixture = f;
@@ -54,12 +57,13 @@ static void M_Init(FIXTURE *const f)
         }
     }
     for (int32_t i = 0; i < ENDING_SHEET_COUNT; i++) {
-        f->assets.sheets[i].pixels = pixels;
+        m_ProgramAssets.ending.sheets[i].pixels = pixels;
         for (int32_t c = 0; c < 16; c++) {
-            f->assets.sheets[i].palette[c] = (GFX_COLOR) { 255, 170, 85, 255 };
+            m_ProgramAssets.ending.sheets[i].palette[c] =
+                (GFX_COLOR) { 255, 170, 85, 255 };
         }
     }
-    Ending_Init(&f->assets);
+    CHECK(Result_Ignore(M_Init()));
     f->ending = &m_Ending;
     f->arena.capacity = f->arena.used;
     Session_Init();
@@ -90,7 +94,7 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     g_Session.settings.lives_extra = 4;
     g_Session.lives = 7;
     END_RESULT r;
-    Ending_Snapshot(&r);
+    M_Snapshot(&r);
     CHECK_EQ_INT(r.score, 0xffffffff);
     CHECK_EQ_INT(r.highest_score, 0x80000000);
     CHECK_EQ_INT(r.random, 1234);
@@ -122,7 +126,7 @@ TEST(results_use_signed_scores_and_all_source_levels)
     for (int32_t i = 0; i < 11; i++) {
         END_RESULT r = { .total = 12, .rank = 1, .extra_lives = 2 };
         memcpy(&r.score, &scores[i], 4);
-        Ending_CalculateTitle(&r);
+        M_CalculateTitle(&r);
         CHECK_EQ_INT(r.skill, expected[i] + 10);
         CHECK_EQ_INT(r.random, 1);
     }
@@ -136,7 +140,7 @@ TEST(results_use_signed_scores_and_all_source_levels)
                 .random = total * 123456789u,
                 .extra_lives = 0,
             };
-            Ending_CalculateTitle(&r);
+            M_CalculateTitle(&r);
             CHECK(r.level >= 0 && r.level < 6);
             CHECK(r.group >= 0 && r.group < 3);
             levels |= 1 << r.level;
@@ -152,11 +156,11 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
     for (int32_t route = 1; route <= 2; route++) {
         for (int32_t bad = 0; bad < 2; bad++) {
             FIXTURE f;
-            M_Init(&f);
+            M_Setup(&f);
             g_Session.ending = (SESSION_END)route;
             g_Session.continues_per_group[2] = (uint16_t)bad;
             g_Session.continues_total = 100;
-            Ending_Begin();
+            M_Start();
             int32_t duration = 0;
             int32_t stage5_nuls = 0;
             int32_t story_end = 0;
@@ -182,19 +186,19 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
                     ? (bad != 0 ? 3202 : 6174)
                     : (bad != 0 ? 2910 : 5528));
             CHECK_EQ_INT(stage5_nuls, bad != 0 ? 0 : 2);
-            CHECK(!Ending_Tick(&(INPUT_SAMPLE) {}, false));
+            CHECK(!M_Tick(&(INPUT_SAMPLE) {}, false));
             CHECK_EQ_INT(g_Video.pages[0][100 * 640 + 160], 1);
             CHECK_EQ_INT(g_Video.pages[0][0], 0);
             CHECK_EQ_INT(g_Video.drawing_page, 0);
             CHECK_EQ_INT(f.audio[ENDING_AUDIO_IRIS], 1);
             const int32_t next = f.ending->next;
             for (int32_t i = 0; i < 100; i++) {
-                CHECK(!Ending_Tick(&(INPUT_SAMPLE) {}, false));
+                CHECK(!M_Tick(&(INPUT_SAMPLE) {}, false));
             }
             CHECK_EQ_INT(f.ending->next, next);
             bool done = false;
             for (int32_t i = 0; i < 12000 && !done; i++) {
-                done = Ending_Tick(&(INPUT_SAMPLE) { .ok = true }, true);
+                done = M_Tick(&(INPUT_SAMPLE) { .ok = true }, true);
             }
             CHECK(done);
             CHECK_EQ_INT(f.audio[ENDING_AUDIO_FADE], 1);
@@ -213,18 +217,18 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
 TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
 {
     FIXTURE f;
-    M_Init(&f);
+    M_Setup(&f);
     g_Session.ending = SESSION_END_MAKAI;
-    Ending_Begin();
+    M_Start();
     m_VSync.count1 = 300;
     m_VSync.count2 = g_VSync->count2;
-    CHECK(!Ending_Tick(&(INPUT_SAMPLE) {}, false));
+    CHECK(!M_Tick(&(INPUT_SAMPLE) {}, false));
     CHECK_EQ_INT(g_VSync->count1, 0);
     for (int32_t i = 0; i < 5; i++) {
-        CHECK(!Ending_Tick(&(INPUT_SAMPLE) {}, true));
+        CHECK(!M_Tick(&(INPUT_SAMPLE) {}, true));
     }
     CHECK_EQ_INT(g_VSync->count1, 5);
-    CHECK(!Ending_Tick(&(INPUT_SAMPLE) {}, true));
+    CHECK(!M_Tick(&(INPUT_SAMPLE) {}, true));
     CHECK_EQ_INT(g_VSync->count1, 0);
     f.ending->operations[0] =
         (ENDING_OPERATION) { .kind = END_WAIT, .value = 0 };
@@ -233,7 +237,7 @@ TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
     f.ending->waiting = false;
     m_VSync.count1 = 999;
     m_VSync.count2 = g_VSync->count2;
-    CHECK(Ending_Tick(&(INPUT_SAMPLE) {}, false));
+    CHECK(M_Tick(&(INPUT_SAMPLE) {}, false));
     CHECK_EQ_INT(g_VSync->count1, 0);
     Arena_Free(&f.arena);
 }
@@ -241,16 +245,16 @@ TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
 TEST(results_confirmation_is_sensed_inside_its_first_wait)
 {
     FIXTURE f;
-    M_Init(&f);
+    M_Setup(&f);
     g_Session.ending = SESSION_END_MAKAI;
-    Ending_Begin();
+    M_Start();
     f.ending->operations[0] = (ENDING_OPERATION) { .kind = END_INPUT };
     f.ending->count = 1;
-    CHECK(!Ending_Tick(&(INPUT_SAMPLE) { .ok = true }, false));
+    CHECK(!M_Tick(&(INPUT_SAMPLE) { .ok = true }, false));
     CHECK_EQ_INT(f.ending->timeout, 1);
     CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK(!Ending_Tick(&(INPUT_SAMPLE) { .ok = true }, false));
-    CHECK(Ending_Tick(&(INPUT_SAMPLE) { .ok = true }, true));
+    CHECK(!M_Tick(&(INPUT_SAMPLE) { .ok = true }, false));
+    CHECK(M_Tick(&(INPUT_SAMPLE) { .ok = true }, true));
     CHECK_EQ_INT(g_VSync->count1, 1);
     Arena_Free(&f.arena);
 }

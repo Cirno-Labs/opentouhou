@@ -2,12 +2,12 @@
 
 #include "replay/harness/state.h"
 #include "th01/boss.h"
-#include "th01/ending.h"
 #include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/program.h"
 #include "th01/rng.h"
+#include "th01/scenes/ending.h"
 #include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th01/ending.h"
 #include "th01/gameplay_assets.h"
+#include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/score.h"
