@@ -757,11 +757,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_PLAYER;
             break;
         case GAMEPLAY_PLAYER: {
-            m_Gameplay.tail.mask_color = g_Background->mask_color;
+            Background_GetShotTail(&m_Gameplay.tail);
             const bool was_bombing = g_Bomb->active;
             const PLAYER_UPDATE update = Player_Update(
                 *m_Gameplay.input, m_Gameplay.homing, &m_Gameplay.tail);
-            Background_SetMaskColor(m_Gameplay.tail.mask_color);
+            Background_SetShotTail(&m_Gameplay.tail);
             m_Gameplay.palette_changed |= update.palette_changed;
             if (!was_bombing && g_Bomb->active) {
                 m_Gameplay.bomb_background = g_Boss->bombing_background;

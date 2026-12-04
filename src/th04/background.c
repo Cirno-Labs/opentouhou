@@ -1,12 +1,26 @@
 #include "th04/background.h"
 
 #include "th04/display/draw.h"
+#include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/random.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 
 #include <string.h>
+
+typedef enum {
+    YUUKA_CLIP_NONE,
+    YUUKA_CLIP_WRAP,
+    YUUKA_CLIP_CENTER,
+} YUUKA_CLIP;
+
+typedef struct {
+    MATH16_VECTOR position;
+    uint8_t angle;
+    uint8_t speed;
+} YUUKA_SHAPE;
 
 static BACKGROUND m_Background;
 static const STAGE_SCRIPT *m_Stage;
@@ -25,6 +39,21 @@ static struct {
     const SPRITE_BANK *bank;
     int16_t centers[3];
 } m_Stars;
+
+static struct {
+    YUUKA_SHAPE shapes[57];
+    uint16_t pattern;
+    uint16_t flyout_speed;
+    uint8_t state;
+    uint8_t fade;
+    uint8_t palette_latch;
+    YUUKA_CLIP clip;
+    uint16_t segment;
+    uint16_t bottom;
+    uint16_t top;
+    uint8_t dark_x;
+    uint8_t passes;
+} m_Yuuka6;
 
 static const uint8_t m_CarpetImages[3][24] = {
     {
@@ -100,6 +129,275 @@ static bool M_Mask(
 {
     return (masks->bytes[cel][row * 4 + column / 8] & (0x80u >> (column & 7)))
         != 0;
+}
+
+static void M_CheckerStore(
+    const uint16_t segment, const uint16_t offset, const uint8_t color)
+{
+    const uint32_t address = (uint32_t)segment * 16 + offset;
+    for (size_t byte = 0; byte < 4; byte++) {
+        const uint32_t pixel = ((address + byte) & 32767) * 8;
+        for (size_t bit = 0; bit < 8; bit++) {
+            Video_WritePixel(pixel + bit, 0, color);
+        }
+    }
+}
+
+static RESULT M_DrawCheckerboard(void)
+{
+    FAIL_IF(
+        m_Yuuka6.segment < 0xa850 || m_Yuuka6.segment > 0xaf6c,
+        "Checkerboard segment outside owned graphics range");
+    uint8_t remaining = m_Yuuka6.passes;
+    uint8_t color = 0;
+    uint8_t x = m_Yuuka6.dark_x;
+    do {
+        uint16_t segment = m_Yuuka6.segment;
+        uint16_t offset = (uint16_t)(x + m_Yuuka6.bottom);
+        while (true) {
+            do {
+                for (size_t column = 0; column < 6; column++) {
+                    M_CheckerStore(segment, offset, color);
+                    offset = (uint16_t)(offset + 8);
+                }
+                offset = (uint16_t)(offset - 128);
+            } while (Math16_Wrap(offset) >= 0);
+            x ^= 12;
+            segment = (uint16_t)(segment - 160);
+            if (Math16_Wrap(segment) > Math16_Wrap(0xa850)) {
+                offset = (uint16_t)(x + 2480);
+                continue;
+            }
+            if (segment == 0xa7b0) {
+                break;
+            }
+            segment = 0xa850;
+            offset = (uint16_t)(x + m_Yuuka6.top);
+        }
+        remaining--;
+        color = 1;
+        x = m_Yuuka6.dark_x ^ 12;
+    } while (remaining != 0);
+    m_Yuuka6.segment = (uint16_t)(m_Yuuka6.segment - 20);
+    m_Yuuka6.bottom = (uint16_t)(m_Yuuka6.bottom + 320);
+    if (Math16_Wrap(m_Yuuka6.segment) < Math16_Wrap(0xaee0)) {
+        m_Yuuka6.segment = 0xaf6c;
+        m_Yuuka6.bottom = 320;
+        m_Yuuka6.dark_x ^= 12;
+    }
+    m_Yuuka6.top = (uint16_t)(m_Yuuka6.top - 320);
+    if (Math16_Wrap(m_Yuuka6.top) < 0) {
+        m_Yuuka6.top = 2480;
+    }
+    return OK;
+}
+
+static RESULT M_ClipYuukaShape(YUUKA_SHAPE *const shape)
+{
+    MATH16_VECTOR *const p = &shape->position;
+    if (m_Yuuka6.clip == YUUKA_CLIP_CENTER) {
+        shape->speed++;
+        if (p->x <= -128 || p->x >= 6272 || p->y <= -128 || p->y >= 6144) {
+            p->x = 3072;
+            p->y = 2944;
+            shape->speed = (uint8_t)m_Yuuka6.flyout_speed;
+        }
+    } else if (m_Yuuka6.clip == YUUKA_CLIP_WRAP) {
+        if (p->x <= -128) {
+            p->x = Math16_Wrap(p->x + 6400);
+        } else if (p->x >= 6272) {
+            p->x = Math16_Wrap(p->x - 6400);
+        }
+        if (p->y <= -128) {
+            p->y = Math16_Wrap(p->y + 6272);
+        } else if (p->y >= 6144) {
+            p->y = Math16_Wrap(p->y - 6272);
+        }
+    } else {
+        return FAIL("Yuuka background clip is not initialized");
+    }
+    return OK;
+}
+
+static void M_SetYuukaMotion(const uint8_t angle, const uint8_t speed)
+{
+    for (size_t i = 0; i < 56; i++) {
+        m_Yuuka6.shapes[i].angle = angle;
+        m_Yuuka6.shapes[i].speed = speed;
+    }
+}
+
+static RESULT M_PointYuukaOutward(const uint8_t speed)
+{
+    for (size_t i = 0; i < 56; i++) {
+        YUUKA_SHAPE *const shape = &m_Yuuka6.shapes[i];
+        MUST(Math16_CalculateAngle(
+            Math16_Wrap(shape->position.y - 3072),
+            Math16_Wrap(shape->position.x - 3200), &shape->angle));
+        shape->speed = speed;
+    }
+    return OK;
+}
+
+static void M_ScatterYuukaShapes(const bool diagonal, const uint8_t speed)
+{
+    for (size_t i = 0; i < 56; i++) {
+        YUUKA_SHAPE *const shape = &m_Yuuka6.shapes[i];
+        shape->position.x = (int16_t)(Random_NextRing() % 6144);
+        shape->position.y = (int16_t)(Random_NextRing() % 5888);
+        shape->angle = diagonal ? (uint8_t)((Random_NextRing() & 15) - 72) : 64;
+        shape->speed = speed;
+    }
+}
+
+static void M_ToggleYuukaState(void)
+{
+    m_Yuuka6.state += (m_Yuuka6.state & 1) != 0 ? -1 : 1;
+}
+
+static RESULT M_DrawYuukaParticles(
+    const uint8_t phase, const PATTERN_IMAGE patterns[256],
+    bool *const palette_changed)
+{
+    if (m_Yuuka6.fade == 0) {
+        if (m_Yuuka6.state == 0 || m_Yuuka6.state == 8
+            || m_Yuuka6.state == 12) {
+            m_Yuuka6.clip = YUUKA_CLIP_WRAP;
+        } else if (m_Yuuka6.state == 6 || m_Yuuka6.state == 10) {
+            m_Yuuka6.clip = YUUKA_CLIP_CENTER;
+        }
+    }
+    const uint8_t fade =
+        m_Yuuka6.fade < 128 ? m_Yuuka6.fade : 255 - m_Yuuka6.fade;
+    const uint8_t color = m_Yuuka6.state < 16 ? 8 : 9;
+    if (m_Yuuka6.state < 16) {
+        const uint8_t red =
+            (m_Yuuka6.state & 1) != 0 ? fade : g_Palette->colors[0][0];
+        const uint8_t blue = (m_Yuuka6.state & 1) != 0 ? fade : fade * 3 / 2;
+        Palette_SetColor(0, red, g_Palette->colors[0][1], blue);
+    } else if (m_Yuuka6.palette_latch == 0) {
+        Palette_SetColor(0, 0, 0, (uint8_t)(fade * 3 / 2));
+        if (fade >= 127) {
+            m_Yuuka6.palette_latch = 1;
+        }
+    }
+    *palette_changed = true;
+    if (m_Yuuka6.state <= 3) {
+        if (phase > 2) {
+            m_Yuuka6.fade++;
+            if (m_Yuuka6.fade >= 254) {
+                m_Yuuka6.pattern = 120;
+                m_Yuuka6.state = 4;
+                M_SetYuukaMotion(64, 64);
+                m_Yuuka6.fade = 255;
+                m_Yuuka6.flyout_speed = 64;
+            }
+        } else if (m_Yuuka6.fade == 255) {
+            m_Yuuka6.pattern++;
+            m_Yuuka6.state++;
+            if (m_Yuuka6.state >= 4) {
+                m_Yuuka6.state = 0;
+                m_Yuuka6.pattern = 120;
+            }
+            for (size_t i = 0; i < 56; i++) {
+                m_Yuuka6.shapes[i].angle =
+                    (uint8_t)(128 - m_Yuuka6.shapes[i].angle);
+            }
+        }
+    } else if (m_Yuuka6.state <= 5) {
+        if (phase > 4) {
+            m_Yuuka6.fade++;
+            if (m_Yuuka6.fade >= 254) {
+                m_Yuuka6.pattern = 120;
+                m_Yuuka6.state = 6;
+                MUST(M_PointYuukaOutward(16));
+                m_Yuuka6.flyout_speed = 16;
+                m_Yuuka6.fade = 255;
+            }
+        } else if (m_Yuuka6.fade == 255) {
+            M_ToggleYuukaState();
+        }
+    } else if (
+        m_Yuuka6.state == 6 || m_Yuuka6.state == 7 || m_Yuuka6.state == 10
+        || m_Yuuka6.state == 11) {
+        if (phase == 7 || phase == 8 || phase == 11 || phase == 12) {
+            m_Yuuka6.fade++;
+            if (m_Yuuka6.fade >= 254) {
+                m_Yuuka6.pattern = 120;
+                m_Yuuka6.state = m_Yuuka6.state < 10 ? 8 : 12;
+                M_ScatterYuukaShapes(true, 72);
+                m_Yuuka6.flyout_speed = 64;
+                m_Yuuka6.fade = 255;
+            }
+        } else if (m_Yuuka6.fade == 255) {
+            M_ToggleYuukaState();
+        }
+    } else if (
+        m_Yuuka6.state == 8 || m_Yuuka6.state == 9 || m_Yuuka6.state == 12
+        || m_Yuuka6.state == 13) {
+        if (phase == 9 || phase == 10 || phase >= 13) {
+            m_Yuuka6.fade++;
+            if (m_Yuuka6.fade >= 254) {
+                m_Yuuka6.pattern = 120;
+                m_Yuuka6.state = m_Yuuka6.state < 12 ? 10 : 14;
+                MUST(M_PointYuukaOutward(m_Yuuka6.state == 14 ? 64 : 16));
+                m_Yuuka6.flyout_speed = 64;
+                m_Yuuka6.fade = 255;
+            }
+        } else if (m_Yuuka6.fade == 255) {
+            M_ToggleYuukaState();
+        }
+    } else if (m_Yuuka6.state <= 15) {
+        for (size_t i = 0; i < 56; i++) {
+            m_Yuuka6.shapes[i].angle += m_Yuuka6.state == 14 ? 2 : -2;
+        }
+        if (phase >= 15) {
+            m_Yuuka6.fade++;
+            if (m_Yuuka6.fade >= 254) {
+                m_Yuuka6.pattern = 124;
+                m_Yuuka6.state = 16;
+                m_Yuuka6.fade = 255;
+                M_ScatterYuukaShapes(false, 192);
+                m_Yuuka6.flyout_speed = 192;
+            }
+        } else if (m_Yuuka6.fade == 255) {
+            M_ToggleYuukaState();
+        }
+    } else if (m_Yuuka6.state == 16 && phase >= 254) {
+        m_Yuuka6.pattern = 125;
+        m_Yuuka6.state = 17;
+        m_Yuuka6.fade = 255;
+        M_SetYuukaMotion(64, 16);
+        m_Yuuka6.flyout_speed = 16;
+    }
+    m_Yuuka6.fade++;
+    for (size_t i = 0; i < 56; i++) {
+        YUUKA_SHAPE *const shape = &m_Yuuka6.shapes[i];
+        const MATH16_VECTOR velocity =
+            Math16_Vector(shape->speed, shape->angle);
+        shape->position.x = Math16_Wrap(shape->position.x + velocity.x);
+        shape->position.y = Math16_Wrap(shape->position.y + velocity.y);
+        MUST(M_ClipYuukaShape(shape));
+    }
+    for (size_t i = 0; i < 56; i++) {
+        const uint16_t pattern =
+            (uint16_t)(m_Yuuka6.pattern + (m_Yuuka6.state >= 17 ? i % 3 : 0));
+        FAIL_IF(
+            patterns == nullptr || pattern >= 256,
+            "Unowned Yuuka particle pattern");
+        const PATTERN_IMAGE *const image = &patterns[pattern];
+        FAIL_IF(
+            image->bank == nullptr || image->bank->bytes == nullptr
+                || image->image >= image->bank->count
+                || image->bank->width != 16 || image->bank->height != 16,
+            "Invalid Yuuka particle pattern %u", pattern);
+        Draw_PackedPatternMask(
+            image->bank, image->image,
+            Math16_Wrap(Math16_ToPixel(m_Yuuka6.shapes[i].position.x) + 24),
+            Math16_Wrap(Math16_ToPixel(m_Yuuka6.shapes[i].position.y) + 8), 0,
+            color, false);
+    }
+    return OK;
 }
 
 RESULT Background_Begin(
@@ -190,6 +488,77 @@ void Background_ResetStageEffects(void)
     ASSERT(m_Stage == nullptr);
     memset(&m_Carpet, 0, sizeof(m_Carpet));
     memset(&m_Stars, 0, sizeof(m_Stars));
+    memset(&m_Yuuka6, 0, sizeof(m_Yuuka6));
+    m_Yuuka6.segment = 0xaf30;
+    m_Yuuka6.bottom = 0x04b0;
+    m_Yuuka6.top = 0x09b0;
+    m_Yuuka6.dark_x = 4;
+    m_Yuuka6.passes = 2;
+}
+
+void Background_GetShotTail(SHOT_TAIL_VALUES *const tail)
+{
+    tail->mask_color = m_Background.mask_color;
+    tail->background_state = m_Yuuka6.state;
+    tail->background_fade = m_Yuuka6.fade;
+    for (size_t i = 0; i < ARRAY_SIZE(tail->shapes); i++) {
+        tail->shapes[i].position = m_Yuuka6.shapes[i].position;
+        tail->shapes[i].angle = m_Yuuka6.shapes[i].angle;
+        tail->shapes[i].speed = m_Yuuka6.shapes[i].speed;
+    }
+}
+
+void Background_SetShotTail(const SHOT_TAIL_VALUES *const tail)
+{
+    m_Background.mask_color = tail->mask_color;
+    m_Yuuka6.state = tail->background_state;
+    m_Yuuka6.fade = tail->background_fade;
+    for (size_t i = 0; i < ARRAY_SIZE(tail->shapes); i++) {
+        m_Yuuka6.shapes[i].position = tail->shapes[i].position;
+        m_Yuuka6.shapes[i].angle = tail->shapes[i].angle;
+        m_Yuuka6.shapes[i].speed = tail->shapes[i].speed;
+    }
+}
+
+RESULT Background_DrawYuuka6(
+    const uint8_t boss_phase, const int16_t boss_frame,
+    const TRANSITION_MASKS *const masks, const PATTERN_IMAGE patterns[256],
+    bool *const palette_changed)
+{
+    if (boss_phase == 0) {
+        Draw_StageBoxFill(32, 16, 415, 383, 1);
+        if (boss_frame != 2) {
+            return OK;
+        }
+        for (size_t i = 0; i < 56; i++) {
+            m_Yuuka6.shapes[i].position.x = (int16_t)(Random_NextRing() % 6144);
+            m_Yuuka6.shapes[i].position.y = (int16_t)(Random_NextRing() % 5888);
+            m_Yuuka6.shapes[i].angle = 96;
+            m_Yuuka6.shapes[i].speed = 16;
+        }
+        m_Yuuka6.flyout_speed = 16;
+        m_Yuuka6.pattern = 120;
+        m_Yuuka6.state = 0;
+        m_Yuuka6.fade = 0;
+        return OK;
+    }
+    if (boss_phase == 1) {
+        const uint8_t cel = (uint8_t)(boss_frame / 4);
+        if (cel < 8) {
+            Draw_StageBoxFill(32, 16, 415, 383, 1);
+        } else {
+            MUST(M_DrawCheckerboard());
+        }
+        FAIL_IF(masks == nullptr || cel >= 16, "Unowned Yuuka entrance mask");
+        Background_DrawMask(masks, cel);
+        return OK;
+    }
+    if (boss_phase < 254) {
+        MUST(M_DrawCheckerboard());
+    } else {
+        Draw_StageBoxFill(32, 16, 415, 383, 1);
+    }
+    return M_DrawYuukaParticles(boss_phase, patterns, palette_changed);
 }
 
 RESULT Background_DrawStage(

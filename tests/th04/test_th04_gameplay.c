@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "th04/audio.h"
+#include "th04/background.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -307,5 +308,73 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
     Gameplay_ResumeGameOver();
     CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Player->position.y, 368 * 16);
+    M_End();
+}
+
+TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
+{
+    M_Init();
+    m_Session.shot = SHOT_B;
+    CHECK(Result_Ignore(
+        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+    const INPUT_SAMPLE pause = { .cancel = true };
+    GAMEPLAY_EVENTS events = M_Update(&pause);
+    for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
+        M_Edge();
+        events = M_Update(&pause);
+    }
+    CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
+    m_Input.actions = 0;
+    Gameplay_ResumePause(false);
+    SHOT_TAIL_VALUES tail = {
+        .mask_color = 7,
+        .background_state = 17,
+        .background_fade = 255,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(tail.shapes); i++) {
+        tail.shapes[i].position = (MATH16_VECTOR) { 0x1200, 0x2345 };
+        tail.shapes[i].angle = 0x56;
+        tail.shapes[i].speed = 0x78;
+    }
+    Background_SetShotTail(&tail);
+    const MATH16_VECTOR absent = { -15984, -15984 };
+    unsigned fired = 0;
+    for (unsigned frame = 0; frame < 500 && fired < 67; frame++) {
+        fired += Shots_UpdateFire(
+            true, g_Player->position, g_Player->position, absent, &tail);
+    }
+    CHECK_EQ_INT(fired, 67);
+    Background_SetShotTail(&tail);
+    Shots_SetPower(128);
+    Shots_RefreshLevel();
+    const INPUT_SAMPLE shot = { .shot = true };
+    for (size_t i = 0; i < 30 && tail.background_state != 8; i++) {
+        M_Edge();
+        CHECK_EQ_INT(M_Update(&shot).event, GAMEPLAY_RUNNING);
+        Background_GetShotTail(&tail);
+    }
+    CHECK_EQ_INT(tail.mask_color, 218);
+    CHECK_EQ_INT(tail.background_state, 8);
+    CHECK_EQ_INT(tail.background_fade, 255);
+    CHECK_EQ_INT(tail.shapes[0].position.x, 1);
+    CHECK_EQ_INT(tail.shapes[11].speed, 0x78);
+    tail.background_state = 12;
+    tail.background_fade = 17;
+    tail.shapes[0].position = (MATH16_VECTOR) { 1234, 3456 };
+    Background_SetShotTail(&tail);
+    Player_SetInvincibility(0);
+    Player_MarkHit();
+    Session_SetResources(&m_Session, 1, 0);
+    const INPUT_SAMPLE released = {};
+    for (size_t i = 0; i < 100 && events.event != GAMEPLAY_GAME_OVER; i++) {
+        M_Edge();
+        events = M_Update(&released);
+    }
+    CHECK_EQ_INT(events.event, GAMEPLAY_GAME_OVER);
+    Background_GetShotTail(&tail);
+    CHECK_EQ_INT(tail.background_state, 12);
+    CHECK_EQ_INT(tail.background_fade, 17);
+    CHECK_EQ_INT(tail.shapes[0].position.x, 1234);
+    CHECK_EQ_INT(tail.shapes[0].position.y, 3456);
     M_End();
 }
