@@ -1,15 +1,19 @@
 #include "tests/test.h"
+#include "tests/th01/fakes/fake.h"
+#include "tests/th01/fakes/program.h"
+#include "tests/th01/fakes/scene.h"
 #include "tests/th01/th01_session.h"
+#include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
-#include "th01/input.c"
+#include "th01/input.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
 #include "th01/rng.h"
-#include "th01/scenes/route_select.c"
-#include "th01/stage_group.c"
-#include "th01/wait.c"
+#include "th01/scenes/route_select.h"
+#include "th01/stage_group.h"
+#include "th01/stage_objects.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -23,15 +27,10 @@ typedef struct {
     ROUTE_SELECT_ASSETS assets;
 } FIXTURE;
 
-static PROGRAM_ASSETS m_ProgramAssets;
-const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
-
-static PROGRAM_TICK m_Tick;
-const PROGRAM_TICK *const g_Tick = &m_Tick;
-
 static void M_Setup(FIXTURE *const f, ARENA *const arena)
 {
     *f = (FIXTURE) {};
+    Fake_Reset();
     Th01Test_ResetWorld();
     GameInput_Init();
     Video_Init(Arena_Allocator(arena));
@@ -82,6 +81,45 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         &f->cache[2],
     };
     CHECK(Result_Ignore(RouteSelect_ValidateAssets(&f->assets)));
+    GAMEPLAY_ASSETS *const gameplay = &fake_Assets.gameplay;
+    gameplay->route_font = f->font;
+    gameplay->boss_stage = f->stage;
+    gameplay->groups[1] = f->cache[1];
+    gameplay->groups[2] = f->cache[2];
+    StageObjects_Prepare(Arena_Allocator(arena));
+}
+
+// Begins the scene over gameplay with raw held; returns whether it closed.
+static bool M_Start(const INPUT_SAMPLE *const raw)
+{
+    fake_Tick.raw = raw;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
+    CHECK(Result_Ignore(g_SceneRouteSelect.begin(SCENE_GAMEPLAY)));
+    return fake_Scene.event == SCENE_EVENT_DONE;
+}
+
+// Runs one update of the scene with raw held; returns whether it closed.
+static bool M_Resume(const INPUT_SAMPLE *const raw)
+{
+    fake_Tick.raw = raw;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
+    g_SceneRouteSelect.update();
+    return fake_Scene.event == SCENE_EVENT_DONE;
+}
+
+// Returns the highlighted route, read from the label colors.
+static uint8_t M_Selection(void)
+{
+    return g_Palette.saved.colors[1][0] == 15 ? 0 : 1;
+}
+
+// Returns the id of the active stage group, read from the card its first
+// stage places (each test group puts one at id * 32).
+static int16_t M_ActiveGroup(const FIXTURE *const f)
+{
+    StageGroup_BeginStage(0, true, &f->stage);
+    CHECK_EQ_INT(g_StageObjects->card_count, 1);
+    return g_StageObjects->cards[0].left / 32;
 }
 
 static bool M_Poll(FIXTURE *const f, const INPUT_SAMPLE raw)
@@ -89,7 +127,7 @@ static bool M_Poll(FIXTURE *const f, const INPUT_SAMPLE raw)
     for (int32_t i = 0; i < 5; i++) {
         Wait_VSync();
     }
-    return M_Resume(&f->assets, &raw);
+    return M_Resume(&raw);
 }
 
 TEST(held_confirmation_waits_then_activates_real_cached_scene)
@@ -98,12 +136,21 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     Arena_Init(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
-    m_GameInput.shot = m_GameInput.ok = m_GameInput.bomb = true;
-    m_GameInput.bomb_frame = 72;
+    const INPUT_SAMPLE held = {
+        .left = true,
+        .right = true,
+        .shot = true,
+        .ok = true,
+    };
+    GameInput_SenseGame(&held, false);
+    CHECK(g_GameInput->shot && g_GameInput->ok && g_GameInput->bomb);
+    for (int32_t i = 0; i < 72; i++) {
+        GameInput_AdvanceBombFrame();
+    }
     Wait_BeginApplication();
-    CHECK(Result_Ignore(M_Init()));
+    CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = { .shot = true };
-    CHECK(!M_Start(&f.assets, &raw));
+    CHECK(!M_Start(&raw));
     CHECK(!g_GameInput->shot && !g_GameInput->ok && !g_GameInput->bomb);
     CHECK_EQ_INT(g_GameInput->bomb_frame, 72);
     CHECK_EQ_INT(g_Video->pages[0][250 * VIDEO_WIDTH + 128], 7);
@@ -112,21 +159,19 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     CHECK_EQ_INT(g_Palette.saved.colors[3][0], 9);
     CHECK_EQ_INT(g_Palette.saved.colors[4][0], 0);
     CHECK_EQ_INT(g_Session->route, 1);
-    CHECK(m_Group.active == &f.cache[0]);
-    const ROUTE_SELECT frozen = m_Selection;
-    CHECK(!M_Resume(&f.assets, &raw));
-    CHECK(memcmp(&frozen, &m_Selection, sizeof(frozen)) == 0);
+    CHECK(!M_Resume(&raw));
+    CHECK_EQ_INT(M_Selection(), 0);
+    CHECK_EQ_INT(g_Session->route, 1);
     for (int32_t i = 0; i < 49; i++) {
         Wait_VSync();
     }
-    CHECK(!M_Resume(&f.assets, &raw));
+    CHECK(!M_Resume(&raw));
     Wait_VSync();
-    CHECK(M_Resume(&f.assets, &raw));
+    CHECK(M_Resume(&raw));
     CHECK_EQ_INT(g_Session->route, 0);
-    CHECK(m_Group.active == &f.cache[1]);
-    CHECK(m_Group.active->layouts.stages[0].cells[0][1].card);
     CHECK(g_Stage->cleared && g_Player->is_hit);
-    CHECK(M_Resume(&f.assets, &raw));
+    CHECK(M_Resume(&raw));
+    CHECK_EQ_INT(M_ActiveGroup(&f), 1);
     Arena_Free(&arena);
 }
 
@@ -137,22 +182,21 @@ TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
     FIXTURE f;
     M_Setup(&f, &arena);
     Wait_BeginApplication();
-    m_VSync.count1 = 50;
-    m_VSync.count2 = g_WaitVSync->count2;
-    CHECK(Result_Ignore(M_Init()));
+    Th01Test_SetVSync(50, g_WaitVSync->count2);
+    CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE both = { .up = true, .down = true };
-    CHECK(!M_Start(&f.assets, &both));
-    CHECK_EQ_INT(m_Selection.selection, 1);
+    CHECK(!M_Start(&both));
+    CHECK_EQ_INT(M_Selection(), 1);
     CHECK_EQ_INT(g_Video->pages[0][250 * VIDEO_WIDTH + 128], 4);
     CHECK_EQ_INT(g_Video->pages[0][300 * VIDEO_WIDTH + 128], 7);
     CHECK_EQ_INT(g_Palette.saved.colors[1][0], 9);
     CHECK_EQ_INT(g_Palette.saved.colors[3][0], 15);
     CHECK(!M_Poll(&f, both));
-    CHECK_EQ_INT(m_Selection.selection, 1);
+    CHECK_EQ_INT(M_Selection(), 1);
     CHECK(!M_Poll(&f, (INPUT_SAMPLE) { .down = true }));
-    CHECK_EQ_INT(m_Selection.selection, 1);
+    CHECK_EQ_INT(M_Selection(), 1);
     CHECK(!M_Poll(&f, both));
-    CHECK_EQ_INT(m_Selection.selection, 0);
+    CHECK_EQ_INT(M_Selection(), 0);
     CHECK(M_Poll(&f, (INPUT_SAMPLE) { .up = true, .down = true, .ok = true }));
     CHECK_EQ_INT(g_Session->route, 0);
     Arena_Free(&arena);
@@ -165,9 +209,9 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     FIXTURE f;
     M_Setup(&f, &arena);
     Wait_BeginApplication();
-    CHECK(Result_Ignore(M_Init()));
+    CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = {};
-    CHECK(!M_Start(&f.assets, &raw));
+    CHECK(!M_Start(&raw));
     const GAME_TEXT_GLYPH *const r = GameText_Find(&f.font, 0xff32);
     for (int32_t y = 0; y < 32; y++) {
         for (int32_t x = 0; x < 32; x++) {
@@ -197,11 +241,10 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     bad.font = &missing;
     CHECK(!Result_Ignore(RouteSelect_ValidateAssets(&bad)));
     Wait_BeginApplication();
-    m_VSync.count1 = 50;
-    m_VSync.count2 = g_WaitVSync->count2;
-    CHECK(Result_Ignore(M_Init()));
+    Th01Test_SetVSync(50, g_WaitVSync->count2);
+    CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE pause = { .cancel = true };
-    CHECK(!M_Start(&f.assets, &pause));
+    CHECK(!M_Start(&pause));
     CHECK(g_GameInput->paused);
     CHECK(M_Poll(&f, (INPUT_SAMPLE) { .shot = true, .ok = true }));
     CHECK(g_Stage->cleared && g_Player->is_hit);
