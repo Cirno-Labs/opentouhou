@@ -26,6 +26,7 @@
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/sound.c"
+#include "th01/stage.c"
 #include "th01/stage_group.c"
 #include "th01/timer.c"
 
@@ -191,10 +192,9 @@ static void M_Init(FIXTURE *const f)
     StageObjects_InitPrepared(
         &f->assets->groups[0].layouts, 0, true, &f->assets->stage);
     Orb_ResetFlight();
-    g_Stage.time = 1000;
+    m_Timer.time = 1000;
     M_EnterLife(GP_LIFE_FRAME_BEGIN);
-    g_Stage.timer_initialized = true;
-    g_Stage.first_stage = false;
+    Stage_StartFrames();
     g_GameManager.invincibility.frame[0] = 255;
 }
 
@@ -207,7 +207,7 @@ TEST(ordinary_loop_consumes_real_input_and_suspends_after_motion)
     INPUT_SAMPLE raw = { .right = true, .shot = true };
     M_Tick(&raw, false, 1);
     CHECK_EQ_INT(g_Session->frame_rand, 1);
-    CHECK_EQ_INT(g_Stage.frame, 1);
+    CHECK_EQ_INT(g_Stage->frame, 1);
     CHECK_EQ_INT(m_Orb.force_frame, 1);
     CHECK_EQ_INT(m_Player.left, 308);
     CHECK_EQ_INT(m_Orb.left, 596);
@@ -221,7 +221,7 @@ TEST(ordinary_loop_consumes_real_input_and_suspends_after_motion)
     CHECK_EQ_INT(g_Rng, rng);
     M_Tick(&raw, true, 3);
     CHECK_EQ_INT(g_Session->frame_rand, 2);
-    CHECK_EQ_INT(g_Stage.frame, 2);
+    CHECK_EQ_INT(g_Stage->frame, 2);
     CHECK_EQ_INT(m_Orb.force_frame, 2);
     M_Tick(&raw, true, 4);
     CHECK(g_Shots->slots[0].moving);
@@ -236,20 +236,20 @@ TEST(hurry_wait_freezes_the_remaining_iteration_prefix)
     M_Init(&f);
 
     TestSession_Edit()->frame_rand = 3;
-    g_Stage.time = 2;
+    m_Timer.time = 2;
     m_Player.invincibility_time = 2;
     INPUT_SAMPLE raw = {};
     M_Tick(&raw, false, 1);
     CHECK(M_InLife(GP_LIFE_TIMER));
-    CHECK_EQ_INT(m_Timer.phase, TIMER_WAIT_HURRY);
-    CHECK_EQ_INT(g_Stage.frame, 1);
+    CHECK_EQ_INT(m_Timer.phase, STAGE_TIMER_WAIT_HURRY);
+    CHECK_EQ_INT(g_Stage->frame, 1);
     CHECK_EQ_INT(m_Player.invincibility_time, 1);
     CHECK_EQ_INT(m_Orb.left, 600);
     const uint32_t rng = g_Rng;
     const PLAYER player = m_Player;
     for (uint64_t i = 2; i < 12; i++) {
         M_Tick(&raw, false, i);
-        CHECK_EQ_INT(g_Stage.frame, 1);
+        CHECK_EQ_INT(g_Stage->frame, 1);
         CHECK_EQ_INT(g_Session->frame_rand, 4);
         CHECK_EQ_INT(g_Rng, rng);
         CHECK_EQ_INT(memcmp(&player, &m_Player, sizeof(player)), 0);
@@ -264,19 +264,19 @@ TEST(real_shot_boundary_advances_player_before_timer_and_rng_seed)
 
     M_EnterLife(GP_LIFE_WAIT_SHOT);
     g_GameManager.wait_for_shot = true;
-    g_Stage.timer_initialized = false;
+    Stage_EndLife();
     GameInput_Init();
     TestSession_Edit()->frame_rand = 42;
     INPUT_SAMPLE raw = { .shot = true, .left = true };
     M_Tick(&raw, false, 1);
     CHECK(M_InLife(GP_LIFE_WAIT_SHOT_DELAY));
     CHECK_EQ_INT(m_Player.left, 300);
-    CHECK(!g_Stage.timer_initialized);
+    CHECK(!g_Stage->timer_initialized);
     CHECK_EQ_INT(g_Session->frame_rand, 42);
     M_Tick(&raw, true, 2);
-    CHECK(g_Stage.timer_initialized);
+    CHECK(g_Stage->timer_initialized);
     CHECK(!g_GameManager.wait_for_shot);
-    CHECK_EQ_INT(g_Stage.frame, 1);
+    CHECK_EQ_INT(g_Stage->frame, 1);
     CHECK_EQ_INT(g_Session->frame_rand, 43);
     CHECK_EQ_INT(m_Player.bomb_frame, 2);
     Arena_Free(&f.arena);
@@ -291,9 +291,9 @@ TEST(stage_clear_beats_miss_and_starts_real_bonus)
     f.assets->bonus = &stage;
     M_EnterLife(GP_LIFE_FRAME_BEGIN);
     m_Player.is_hit = true;
-    g_Stage.cleared = true;
+    Stage_Clear();
     TestSession_Edit()->lives = 0;
-    g_Stage.time = 500;
+    m_Timer.time = 500;
     INPUT_SAMPLE raw = {};
     M_Tick(&raw, false, 1);
     CHECK(M_InLife(GP_LIFE_EXIT));
@@ -312,8 +312,8 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
     M_Init(&f);
 
     M_EnterLife(GP_LIFE_AFTER_ORB);
-    g_Stage.game_cleared = true;
-    g_Stage.score = 1000;
+    Stage_FinishGame();
+    Stage_BeginRun(1000, g_Stage->flip_cycle);
     m_Pellets.destroy_score_delta = 70;
     TestSession_Edit()->route = SESSION_ROUTE_JIGOKU;
     INPUT_SAMPLE raw = {};
@@ -336,7 +336,7 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
     M_Tick(&raw, true, 137);
     CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 0);
     CHECK_EQ_INT(m_Pellets.destroy_score_delta, 70);
-    CHECK_EQ_INT(g_Stage.score, 1000);
+    CHECK_EQ_INT(g_Stage->score, 1000);
     Arena_Free(&f.arena);
 }
 
@@ -346,7 +346,7 @@ TEST(miss_clears_debug_damage_without_losing_active_boss_state)
     M_Init(&f);
     TestSession_Edit()->stage_id = 4;
     g_GameManager.boss_stage = true;
-    g_Stage.boss = BOSS_SINGYOKU;
+    Stage_Enter(BOSS_SINGYOKU);
     BossStrategy_Get(BOSS_SINGYOKU)
         ->setup(f.assets->bosses[BOSS_SINGYOKU], &(BOSS_CONTEXT) {});
     BOSS_STATE *const boss = (*g_Boss);
@@ -383,11 +383,11 @@ TEST(real_card_consumer_runs_bonus_and_reuses_stage_storage)
         m_Orb.top = g_StageObjects->cards[0].top;
         Stage_HitTestCards();
         CHECK_EQ_INT(g_StageObjects->cards[0].flag, STAGE_CARD_FLIPPING);
-        CHECK(g_Stage.score > 0);
+        CHECK(g_Stage->score > 0);
         for (int32_t i = 0; i < 30; i++) {
             Stage_UpdateCards(&f.assets->stage, &f.assets->hud_font);
         }
-        CHECK(g_Stage.cleared);
+        CHECK(g_Stage->cleared);
         CHECK(m_Player.is_hit);
         bool entered_bonus = false;
         for (int32_t i = 0; i < 1000; i++) {
@@ -404,7 +404,7 @@ TEST(real_card_consumer_runs_bonus_and_reuses_stage_storage)
         CHECK(g_StageObjects->cards == cards);
         CHECK(g_StageObjects->obstacles == obstacles);
         CHECK_EQ_INT(g_StageObjects->card_count, 1);
-        CHECK(!g_Stage.cleared);
+        CHECK(!g_Stage->cleared);
         CHECK_EQ_INT(m_Miss.phase, MISS_DONE);
     }
     Arena_Free(&f.arena);
@@ -553,7 +553,7 @@ TEST(real_gameover_score_registration_precedes_continue)
         TestSession_Edit()->table_high_score = 3000;
         TestSession_Edit()->high_score = 4000;
         TestSession_Edit()->highest_score = 5000;
-        g_Stage.score = 2345;
+        Stage_BeginRun(2345, g_Stage->flip_cycle);
         m_Player.is_hit = true;
         uint64_t tick = 0;
         while (tick < 1000 && Scene_GetTop() != SCENE_SCORE_ENTRY) {
@@ -633,7 +633,7 @@ TEST(live_hud_high_score_is_distinct_from_run_history)
     GameManager_Reset();
     CHECK_EQ_INT(g_Session->high_score, 1000);
     CHECK_EQ_INT(g_Session->highest_score, 42);
-    g_Stage.score = 0x80000000;
+    Stage_BeginRun(0x80000000, g_Stage->flip_cycle);
     Hud_ScoreAndCombo();
     CHECK_EQ_INT(g_Session->high_score, 0x80000000);
     CHECK_EQ_INT(g_Session->highest_score, 42);
@@ -792,16 +792,16 @@ TEST(reset_restores_prepared_defaults_without_rebuilding_storage)
         ->setup(f.assets->bosses[BOSS_SINGYOKU], &(BOSS_CONTEXT) {});
     CHECK((*g_Boss) != nullptr);
     memset(&g_GameManager, 0xa5, sizeof(g_GameManager));
-    g_Stage.frame = UINT32_MAX;
-    g_Stage.boss = BOSS_SINGYOKU;
+    m_Stage.frame = UINT32_MAX;
+    Stage_Enter(BOSS_SINGYOKU);
     GameManager_Reset();
     CHECK_EQ_INT(f.arena.used, used);
     CHECK(m_Group.active == &f.assets->groups[Session_GetStageGroup()]);
     CHECK(M_InStage(GP_STAGE_BEGIN));
-    CHECK(g_Stage.first_stage && g_GameManager.wait_for_shot);
-    CHECK_EQ_INT(g_Stage.frame, 0);
+    CHECK(g_Stage->first_stage && g_GameManager.wait_for_shot);
+    CHECK_EQ_INT(g_Stage->frame, 0);
     CHECK((*g_Boss) == nullptr);
-    CHECK_EQ_INT(g_Stage.boss, BOSS_NONE);
+    CHECK_EQ_INT(g_Stage->boss, BOSS_NONE);
     CHECK_EQ_INT(g_WaitVSync->edges, 0);
     CHECK_EQ_INT(m_Player.left, 304);
     CHECK_EQ_INT(m_Hud.score_previous, 0);

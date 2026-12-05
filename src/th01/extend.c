@@ -33,7 +33,7 @@ static bool M_Step(const uint32_t score)
 
 void Extend_Update(void)
 {
-    if (!M_Step(g_Stage.score)) {
+    if (!M_Step(g_Stage->score)) {
         return;
     }
     if (g_Session->lives < 6) {

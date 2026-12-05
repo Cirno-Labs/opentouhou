@@ -36,17 +36,18 @@ const PTN *GameManager_StageSprites(void)
 
 void GameManager_SyncSession(void)
 {
-    Session_Store(g_Stage.score, g_Player->remaining_bombs, g_Pellets->speed);
+    Session_Store(g_Stage->score, g_Player->remaining_bombs, g_Pellets->speed);
 }
 
 const BOSS_STRATEGY *GameManager_Boss(void)
 {
-    return g_Stage.boss == BOSS_NONE ? nullptr : BossStrategy_Get(g_Stage.boss);
+    const BOSS boss = g_Stage->boss;
+    return boss == BOSS_NONE ? nullptr : BossStrategy_Get(boss);
 }
 
 const void *GameManager_BossAssets(void)
 {
-    return g_GameplayAssets->bosses[g_Stage.boss];
+    return g_GameplayAssets->bosses[g_Stage->boss];
 }
 
 BOSS_CONTEXT GameManager_BossContext(
@@ -144,14 +145,13 @@ void GameManager_Reset(void)
         BossStrategy_Get(boss)->init();
     }
     Session_ShowTableHighScore();
-    g_Stage.score = g_Session->score;
     Player_SetBombs(g_Session->bombs);
     Player_Center();
     Pellets_SetSpeed(g_Session->pellet_speed);
     Session_StoreResidentLives();
     Extend_Reset(g_Session->score);
     Rng_Seed(g_Session->frame_rand);
-    g_Stage.flip_cycle = (uint8_t)(MasterRng_Next(&g_Rng) % 60);
+    Stage_BeginRun(g_Session->score, (uint8_t)(MasterRng_Next(&g_Rng) % 60));
     g_GameManager.boss_stage = g_Session->stage_id % 5 == 4;
     StageGroup_Activate(&g_GameplayAssets->groups[Session_GetStageGroup()]);
     Video_SelectDrawingPage(0);

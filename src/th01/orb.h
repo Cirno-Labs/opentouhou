@@ -114,9 +114,9 @@ void Orb_ReflectY(void);
 void Orb_MoveX(ORB_VELOCITY_X requested);
 int16_t Orb_Image(void);
 
-// Moves, rotates and bounces the Orb unless it is in a portal.
-// Resets card_combo on a bottom bounce.
-void Orb_AdvanceMotion(int16_t *card_combo);
+// Moves, rotates and bounces the Orb unless it is in a portal. Returns
+// whether it bounced off the bottom, which breaks the card combo.
+bool Orb_AdvanceMotion(void);
 
 // Returns whether contact kills the player, and repels it on near contact,
 // even while invincible; repel_friction sets the repulsion force.

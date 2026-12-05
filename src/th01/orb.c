@@ -142,10 +142,10 @@ int16_t Orb_Image(void)
     return (int16_t)(m_Orb.rotation_frame / ORB_FRAMES_PER_IMAGE);
 }
 
-void Orb_AdvanceMotion(int16_t *const card_combo)
+bool Orb_AdvanceMotion(void)
 {
     if (m_Orb.in_portal) {
-        return;
+        return false;
     }
     Orb_MoveX(m_Orb.velocity_x);
     m_Orb.top = Math16_Wrap(m_Orb.top + Orb_UpdateVelocityY());
@@ -162,15 +162,17 @@ void Orb_AdvanceMotion(int16_t *const card_combo)
     if (m_Orb.rotation_frame < 0) {
         m_Orb.rotation_frame = (ORB_IMAGE_COUNT - 1) * ORB_FRAMES_PER_IMAGE;
     }
+    bool bottom = false;
     if (m_Orb.top > ORB_BOUNDS_MAX_Y) {
         Orb_NewForce(ORB_FORCE_SURFACE, 0.78);
         m_Orb.top = ORB_BOUNDS_MAX_Y;
-        *card_combo = 0;
+        bottom = true;
     }
     if (m_Orb.top < ORB_BOUNDS_MIN_Y) {
         Orb_NewForce(ORB_FORCE_TOP, 0.0);
         m_Orb.top = ORB_BOUNDS_MIN_Y;
     }
+    return bottom;
 }
 
 bool Orb_PlayerHitTest(

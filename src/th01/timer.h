@@ -6,6 +6,22 @@
 // time, which a subscriber may change.
 #define TIMER_EVENT_STAGE_START "timer/stage_start"
 
+typedef enum {
+    STAGE_TIMER_IDLE,
+    STAGE_TIMER_WAIT_HURRY,
+    STAGE_TIMER_WAIT_UP,
+} STAGE_TIMER_PHASE;
+
+// The stage time and the hurry state after it runs out.
+typedef struct {
+    uint16_t time;
+    uint16_t frames_since_hurry;
+    uint8_t hurry_cycle;
+    STAGE_TIMER_PHASE phase;
+} STAGE_TIMER;
+
+extern const STAGE_TIMER *const g_StageTimer;
+
 // Clears the stage time and hurry history for a new gameplay run.
 void StageTimer_Init(void);
 
