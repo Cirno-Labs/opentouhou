@@ -8,6 +8,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/bomb.h"
+#include "th07/bullet.h"
 #include "th07/buttons.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
@@ -35,6 +36,23 @@
 
 #include <SDL3/SDL.h>
 #include <string.h>
+
+// Runs the player and applies its result as the game manager does.
+static CHAIN_STATUS M_CalcPlayer(void *const arg)
+{
+    const PLAYER_RESULT result = Player_UpdateState();
+    if (result.collect_items) {
+        Item_CollectAll();
+    }
+    if (result.drop_items) {
+        Item_DropDeathItems(result.drop_pos, result.last_life);
+    }
+    if (result.clear_bullets) {
+        Bullet_ClearAll();
+    }
+    Player_UpdateMove();
+    return CHAIN_CONTINUE;
+}
 
 #define M_FAN_ANGLE 0.22439948f
 #define M_START_X 192.0f
@@ -188,7 +206,7 @@ static void M_SetUpFiles(
 static void M_SetUp(const char *const case_name, const uint8_t shot)
 {
     M_SetUpFiles(case_name, shot, false);
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(M_CalcPlayer), LOG_LEVEL_ERROR));
 }
 
 static void M_TearDown(void)
@@ -282,7 +300,7 @@ TEST(register_reads_the_shot_type_and_places_the_player_respawning)
 TEST(register_fails_without_the_focused_shot_type)
 {
     M_SetUpFiles("no_focused", 0, true);
-    CHECK(!Result_Ignore(Player_Register()));
+    CHECK(!Result_Ignore(Player_Register(M_CalcPlayer)));
     M_TearDown();
 }
 
@@ -320,7 +338,7 @@ TEST(a_full_plus_leaves_the_border_pending_on_register)
     SESSION session = *g_Session;
     session.cherry.plus = 1000 + 60000;
     Session_Restore(&session);
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(M_CalcPlayer), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(g_Session->cherry.plus, 1000 + 50000);
     CHECK(g_Player.border_state == PLAYER_BORDER_PENDING);
     M_TearDown();
@@ -1017,21 +1035,18 @@ TEST(the_life_goes_when_the_window_closes)
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     g_Player.pos = M_At(50.0f, 60.0f);
     M_Frames(7);
-    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(fake_Item.death_drop_count, 0);
     M_Frame();
     CHECK(fake_Replay.events == (REPLAY_EVENT_HIT | REPLAY_EVENT_DEATH));
     CHECK(g_Session->stats.deaths == 1.0f);
     CHECK(g_Session->player.power == 24.0f);
     CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
     CHECK(!g_Enemies->spell_card.capturable);
-    CHECK_EQ_INT(fake_Item.spawn_count, 6);
-    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
-    CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_THROWN);
-    CHECK_EQ_INT(fake_Item.spawns[5].type, ITEM_POWER);
-    CHECK(fake_Item.spawns[5].pos.x == 50.0f);
+    CHECK_EQ_INT(fake_Item.death_drop_count, 1);
+    CHECK(!fake_Item.death_drop_last_life);
+    CHECK(fake_Item.death_drop_pos.x == 50.0f);
     // A quarter of 12345 is 3086, rounded down to 3080.
     CHECK_EQ_INT(g_Session->cherry.value, 1000 + 12345 - 3080);
-    CHECK_EQ_INT(fake_Item.drop_pulled_count, 1);
     CHECK_EQ_INT(g_Session->rank.value, 4);
     M_TearDown();
 }
@@ -1070,11 +1085,10 @@ TEST(the_last_life_drops_full_power_items)
     const int32_t cherry = g_Session->cherry.value;
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(8);
-    CHECK_EQ_INT(fake_Item.spawn_count, 5);
-    CHECK_EQ_INT(fake_Item.spawns[4].type, ITEM_FULL_POWER);
+    CHECK_EQ_INT(fake_Item.death_drop_count, 1);
+    CHECK(fake_Item.death_drop_last_life);
     CHECK(g_Session->player.power == 0.0f);
     CHECK_EQ_INT(g_Session->cherry.value, cherry);
-    CHECK_EQ_INT(fake_Item.drop_pulled_count, 0);
     M_TearDown();
 }
 

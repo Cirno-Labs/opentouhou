@@ -2,14 +2,12 @@
 
 #include "th06/anm.h"
 #include "th06/bomb.h"
-#include "th06/bullet.h"
 #include "th06/buttons.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
-#include "th06/item.h"
 #include "th06/player/shot_type.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
@@ -318,24 +316,19 @@ static void M_StartBomb(void)
     Session_SubRank(200);
 }
 
-static void M_DropItems(void)
+static void M_DropItems(PLAYER_RESULT *const result)
 {
-    const VEC3 pos = g_Player.pos;
     Session_SetPowerItemCombo(0);
+    result->drop_items = true;
+    result->drop_pos = g_Player.pos;
+    result->last_life = g_Session->player.lives <= 0;
     if (g_Session->player.lives > 0) {
-        Item_Spawn(pos, ITEM_BIG_POWER, ITEM_THROWN);
-        for (int32_t i = 0; i < 5; i++) {
-            Item_Spawn(pos, ITEM_POWER, ITEM_THROWN);
-        }
         if (g_Session->player.power <= 16) {
             Session_SetPower(0);
         } else {
             Session_SetPower((uint16_t)(g_Session->player.power - 16));
         }
     } else {
-        for (int32_t i = 0; i < 5; i++) {
-            Item_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
-        }
         Session_SetPower(0);
         Session_EndExtends();
     }
@@ -370,13 +363,13 @@ static void M_UpdateRespawning(void)
 // Waits out the bomb window, which drops the items when it closes, then
 // shrinks the player away. At the end, it starts the respawn at once, or
 // opens the continue menu without starting it when no life is left.
-static void M_UpdateDying(void)
+static void M_UpdateDying(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &g_Player;
     if (player->state.bomb_window != 0) {
         player->state.bomb_window--;
         if (player->state.bomb_window == 0) {
-            M_DropItems();
+            M_DropItems(result);
         }
         return;
     }
@@ -433,11 +426,12 @@ static void M_UpdateInvulnerable(void)
     }
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+PLAYER_RESULT Player_UpdateState(void)
 {
     PLAYER *const player = &g_Player;
+    PLAYER_RESULT result = {};
     if (GameTime_IsFrozen()) {
-        return CHAIN_CONTINUE;
+        return result;
     }
     Bomb_ClearAreas();
     if (g_Bomb->running) {
@@ -448,18 +442,27 @@ static CHAIN_STATUS M_Update(void *const arg)
         M_StartBomb();
     }
     if (player->state.value == PLAYER_DYING) {
-        M_UpdateDying();
+        M_UpdateDying(&result);
     } else if (player->state.value == PLAYER_RESPAWNING) {
         M_UpdateRespawning();
     }
     if (player->state.respawn_clear_frames != 0) {
         player->state.respawn_clear_frames--;
-        Bullet_ClearAll();
+        result.clear_bullets = true;
     }
     if (player->state.value == PLAYER_INVULNERABLE) {
         M_UpdateInvulnerable();
     } else {
         Timer_Tick(&player->state.timer);
+    }
+    return result;
+}
+
+void Player_UpdateMove(void)
+{
+    PLAYER *const player = &g_Player;
+    if (GameTime_IsFrozen()) {
+        return;
     }
     if (!M_IsDyingOrRespawning()) {
         M_Move();
@@ -472,7 +475,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     player->homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     Player_UpdateFiring();
-    return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_Draw(void *const arg)
@@ -563,12 +565,12 @@ static void M_Deleted(void *const arg)
     }
 }
 
-RESULT Player_Register(void)
+RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
     memset(&g_Player, 0, sizeof(g_Player));
     Bomb_Reset();
     Timer_Set(&g_Player.state.timer, 0);
-    Chain_InitElem(&m_CalcElem, M_Update, nullptr);
+    Chain_InitElem(&m_CalcElem, calc, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));

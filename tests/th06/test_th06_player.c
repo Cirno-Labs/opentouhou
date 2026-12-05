@@ -32,6 +32,20 @@
 #include <math.h>
 #include <string.h>
 
+// Runs the player and applies its result as the game manager does.
+static CHAIN_STATUS M_CalcPlayer(void *const arg)
+{
+    const PLAYER_RESULT result = Player_UpdateState();
+    if (result.drop_items) {
+        Item_DropDeathItems(result.drop_pos, result.last_life);
+    }
+    if (result.clear_bullets) {
+        Bullet_ClearAll();
+    }
+    Player_UpdateMove();
+    return CHAIN_CONTINUE;
+}
+
 #define M_START_X 192.0f
 #define M_START_Y 384.0f
 #define M_SCRIPT_SHOT 0x440
@@ -131,7 +145,7 @@ static void M_Setup(
     fake_Bullet = (FAKE_BULLET) {};
     fake_Effect = (FAKE_EFFECT) {};
     fake_Item = (FAKE_ITEM) {};
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(M_CalcPlayer), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -253,7 +267,7 @@ TEST(next_stage_keeps_the_sprites)
     Player_Remove();
     CHECK(Anm_GetScript(0x400) != nullptr);
     Anm_Free(5);
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(M_CalcPlayer), LOG_LEVEL_ERROR));
     CHECK(Anm_GetScript(0x400) == nullptr);
     M_Teardown();
 }
@@ -1140,7 +1154,7 @@ TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
     M_Frame();
     M_SetButton(BUTTONS_MASK_bomb, false);
     M_Frames(40);
-    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(fake_Item.death_drop_count, 0);
     CHECK_EQ_INT(g_Session->player.lives, 2);
     M_Teardown();
 }
@@ -1153,17 +1167,13 @@ TEST(the_items_drop_when_the_window_closes)
     Session_SetPowerItemCombo(5);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(5);
-    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(fake_Item.death_drop_count, 0);
     M_Frame();
-    CHECK_EQ_INT(fake_Item.spawn_count, 6);
-    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
-    for (int32_t i = 1; i < 6; i++) {
-        CHECK_EQ_INT(fake_Item.spawns[i].type, ITEM_POWER);
-    }
-    CHECK_EQ_INT(fake_Item.spawns[5].state, ITEM_THROWN);
+    CHECK_EQ_INT(fake_Item.death_drop_count, 1);
+    CHECK(!fake_Item.death_drop_last_life);
     CHECK(
-        fake_Item.spawns[0].pos.x == M_START_X
-        && fake_Item.spawns[0].pos.y == M_START_Y);
+        fake_Item.death_drop_pos.x == M_START_X
+        && fake_Item.death_drop_pos.y == M_START_Y);
     CHECK_EQ_INT(g_Session->player.power, 4);
     CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
     CHECK_EQ_INT(g_Session->rank.value, 4);
@@ -1190,10 +1200,8 @@ TEST(the_last_death_drops_full_power_and_ends_the_extends)
     Session_Restore(&session);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(6);
-    CHECK_EQ_INT(fake_Item.spawn_count, 5);
-    for (int32_t i = 0; i < 5; i++) {
-        CHECK_EQ_INT(fake_Item.spawns[i].type, ITEM_FULL_POWER);
-    }
+    CHECK_EQ_INT(fake_Item.death_drop_count, 1);
+    CHECK(fake_Item.death_drop_last_life);
     CHECK_EQ_INT(g_Session->player.power, 0);
     CHECK_EQ_INT(g_Session->score.next_extend, -1);
     M_Teardown();

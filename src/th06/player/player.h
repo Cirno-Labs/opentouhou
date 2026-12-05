@@ -6,6 +6,7 @@
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
+#include "stg/chain.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -112,13 +113,35 @@ typedef struct {
     VEC3 homing_target;
 } PLAYER;
 
+// Holds what the player asks of the bullets and items in the current
+// frame.
+typedef struct {
+    // Clears every bullet, in each of the 90 frames after a respawn.
+    bool clear_bullets;
+    // Drops the items of a death at drop_pos, as the bomb window closes.
+    bool drop_items;
+    bool last_life; // with no life left, which drops full power items
+    VEC3 drop_pos;
+} PLAYER_RESULT;
+
 extern PLAYER g_Player;
 
-// Adds the update element (priority 7) and the draw elements (priorities
-// 5 and 7), and resets g_Player. Adding loads the sprites of the
-// character, except in a next stage, which keeps them. It then places
-// the player at the bottom of the play area, respawning.
-RESULT Player_Register(void);
+// Adds the update element (priority 7), which runs calc, and the draw
+// elements (priorities 5 and 7), and resets g_Player. calc runs
+// Player_UpdateState, applies its result and runs Player_UpdateMove. Adding
+// loads the sprites of the character, except in a next stage, which keeps them.
+// It then places the player at the bottom of the play area, respawning.
+RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
+
+// Runs the first step of the player update, unless game time is frozen: the
+// bomb, the death and respawn, and the state timers. Returns what the player
+// asks of the bullets and items in this frame, to apply before
+// Player_UpdateMove.
+PLAYER_RESULT Player_UpdateState(void);
+
+// Runs the second step of the player update, unless game time is frozen: moves
+// the player by the input, then moves its shots and fires.
+void Player_UpdateMove(void);
 
 // Removes the three elements. Releases the sprites of the character,
 // except in a next stage.

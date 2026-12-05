@@ -7,6 +7,7 @@
 #include "th06/enemy.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
+#include "th06/item.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
@@ -41,6 +42,21 @@ static void M_NewGame(void)
     Session_ResetRank();
 }
 
+// Runs the player in its slot of the update chain, and applies what it
+// asks of the bullets and items between its two steps.
+static CHAIN_STATUS M_CalcPlayer(void *const arg)
+{
+    const PLAYER_RESULT result = Player_UpdateState();
+    if (result.drop_items) {
+        Item_DropDeathItems(result.drop_pos, result.last_life);
+    }
+    if (result.clear_bullets) {
+        Bullet_ClearAll();
+    }
+    Player_UpdateMove();
+    return CHAIN_CONTINUE;
+}
+
 static RESULT M_Added(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
@@ -60,7 +76,7 @@ static RESULT M_Added(void *const arg)
     Random_ResetGenerated();
     Session_SetRngSeed(g_Random->seed);
     MUST(Stage_Register(), "stage background");
-    MUST(Player_Register(), "player");
+    MUST(Player_Register(M_CalcPlayer), "player");
     MUST(Bullet_Register(), "bullets");
     MUST(Enemy_Register(), "enemies");
     MUST(Enemy_Load(), "enemy scripts");

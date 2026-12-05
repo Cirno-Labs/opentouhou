@@ -3,14 +3,12 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/bomb.h"
-#include "th07/bullet.h"
 #include "th07/buttons.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/item.h"
 #include "th07/player/shots.h"
 #include "th07/playfield.h"
 #include "th07/replay.h"
@@ -656,7 +654,7 @@ static void M_StartBomb(void)
 
 // Ends the Border on the bomb button, starts a pending one, and runs or
 // starts a bomb.
-static void M_UpdateBomb(void)
+static void M_UpdateBomb(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &g_Player;
     const bool bomb_held = Buttons_FromWord(g_Buttons->play_word).bomb;
@@ -664,7 +662,7 @@ static void M_UpdateBomb(void)
         && bomb_held) {
         M_BreakBorder();
         player->state.bomb_started = false;
-        Item_CollectAll();
+        result->collect_items = true;
         return;
     }
     if (player->border_state == PLAYER_BORDER_PENDING) {
@@ -686,20 +684,18 @@ static void M_UpdateBomb(void)
     }
 }
 
-static void M_DropItems(void)
+static void M_DropItems(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &g_Player;
-    const VEC3 pos = player->pos;
+    result->drop_items = true;
+    result->drop_pos = player->pos;
+    result->last_life = X87_Ftol(g_Session->player.lives) <= 0;
     if (X87_Ftol(g_Session->player.lives) > 0) {
         if (X87_Ftol(g_Session->player.power) <= 16) {
             Session_SetPower(0.0f);
             Session_DrawChecksumKeys();
         } else {
             Session_AddPower(-16);
-        }
-        Item_Spawn(pos, ITEM_BIG_POWER, ITEM_THROWN);
-        for (int32_t i = 0; i < 5; i++) {
-            Item_Spawn(pos, ITEM_POWER, ITEM_THROWN);
         }
         int32_t loss =
             X87_Ftol((float)M_Cherry() * player->shot_type.death_cherry_share);
@@ -710,13 +706,9 @@ static void M_DropItems(void)
         }
         loss -= loss % 10;
         Session_LoseCherry(loss);
-        Item_DropPulled();
     } else {
         Session_SetPower(0.0f);
         Session_DrawChecksumKeys();
-        for (int32_t i = 0; i < 5; i++) {
-            Item_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
-        }
     }
 }
 
@@ -750,7 +742,7 @@ static void M_UpdateRespawning(void)
 // life when it closes, then shrinks the player away. Returns whether the
 // respawn starts in the same frame: false when no life is left, which
 // opens the continue menu.
-static bool M_UpdateDying(void)
+static bool M_UpdateDying(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &g_Player;
     if (player->state.bomb_window != 0) {
@@ -764,7 +756,7 @@ static bool M_UpdateDying(void)
             Session_SetPowerItemCombo(0);
             Enemy_FailSpellCard();
             Session_AddDeaths(1);
-            M_DropItems();
+            M_DropItems(result);
             Session_SubRank(1600);
         }
         return false;
@@ -861,12 +853,12 @@ static void M_UpdateInBorder(void)
     }
 }
 
-static void M_UpdateState(void)
+static void M_UpdateState(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &g_Player;
     if (player->state.respawn_clear_frames != 0) {
         player->state.respawn_clear_frames--;
-        Bullet_ClearAll();
+        result->clear_bullets = true;
     }
     if (player->state.value == PLAYER_INVULNERABLE) {
         M_UpdateInvulnerable();
@@ -897,19 +889,26 @@ static void M_ResetTargets(void)
     }
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+PLAYER_RESULT Player_UpdateState(void)
 {
     PLAYER *const player = &g_Player;
+    PLAYER_RESULT result = {};
     M_UpdateAreas();
-    M_UpdateBomb();
+    M_UpdateBomb(&result);
     if (player->state.value == PLAYER_DYING) {
-        if (M_UpdateDying()) {
+        if (M_UpdateDying(&result)) {
             M_UpdateRespawning();
         }
     } else if (player->state.value == PLAYER_RESPAWNING) {
         M_UpdateRespawning();
     }
-    M_UpdateState();
+    M_UpdateState(&result);
+    return result;
+}
+
+void Player_UpdateMove(void)
+{
+    PLAYER *const player = &g_Player;
     if (!M_IsDyingOrRespawning()) {
         M_HandleInput();
     }
@@ -921,7 +920,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     Player_UpdateShots();
     Player_UpdateFiring();
     M_ResetTargets();
-    return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_Draw(void *const arg)
@@ -1045,12 +1043,12 @@ static void M_ShowFull(const int32_t previous)
     }
 }
 
-RESULT Player_Register(void)
+RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
     memset(&g_Player, 0, sizeof(g_Player));
     Bomb_Reset();
     Timer_Set(&g_Player.state.timer, 0);
-    Chain_InitElem(&m_Elems.calc, M_Update, nullptr);
+    Chain_InitElem(&m_Elems.calc, calc, nullptr);
     m_Elems.calc.added = M_Added;
     m_Elems.calc.deleted = M_Deleted;
     MUST(Chain_AddCalc(&m_Elems.calc, M_CALC_PRIORITY));

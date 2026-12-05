@@ -51,3 +51,10 @@ void Item_Draw(void)
         fake_Item.on_draw();
     }
 }
+
+void Item_DropDeathItems(const VEC3 pos, const bool last_life)
+{
+    fake_Item.death_drop_count++;
+    fake_Item.death_drop_pos = pos;
+    fake_Item.death_drop_last_life = last_life;
+}

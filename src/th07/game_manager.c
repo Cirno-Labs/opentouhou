@@ -7,6 +7,7 @@
 #include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/item.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -37,6 +38,24 @@ const GAME_MANAGER *const g_GameManager = &m_GameManager;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
+// Runs the player in its slot of the update chain, and applies what it
+// asks of the bullets and items between its two steps.
+static CHAIN_STATUS M_CalcPlayer(void *const arg)
+{
+    const PLAYER_RESULT result = Player_UpdateState();
+    if (result.collect_items) {
+        Item_CollectAll();
+    }
+    if (result.drop_items) {
+        Item_DropDeathItems(result.drop_pos, result.last_life);
+    }
+    if (result.clear_bullets) {
+        Bullet_ClearAll();
+    }
+    Player_UpdateMove();
+    return CHAIN_CONTINUE;
+}
+
 static RESULT M_NewGame(GAME_MANAGER *const gm)
 {
     // The original allocates a block of random size, then fills its
@@ -48,7 +67,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
     }
     Session_StartGame(
         cherry_offset, (uint8_t)g_Settings->lives, g_Settings->slowdown);
-    MUST(Player_Register(), "player");
+    MUST(Player_Register(M_CalcPlayer), "player");
     if (!g_Session->run.in_replay) {
         Session_SetLives((float)g_Session->run.start_lives);
         Session_DrawChecksumKeys();
@@ -80,7 +99,7 @@ static RESULT M_Added(void *const arg)
     if (!g_Session->run.stage_cleared) {
         MUST(M_NewGame(gm));
     } else {
-        MUST(Player_Register(), "player");
+        MUST(Player_Register(M_CalcPlayer), "player");
     }
     Session_StartStage();
     gm->mode.pause = GAME_MANAGER_PAUSE_NONE;
