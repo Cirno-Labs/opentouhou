@@ -187,7 +187,7 @@ void Saves_GetClears(
     }
 }
 
-int8_t Saves_RecordClear(
+int8_t Saves_MarkClear(
     HIGH_SCORES *const scores, const uint8_t shot_type, const bool extra,
     const uint16_t continues_used)
 {

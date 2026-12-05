@@ -164,35 +164,6 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
     NullShell_CloseFiles();
 }
 
-TEST(invalid_scores_fail_before_the_program_can_tick_and_allow_retry)
-{
-    fake_ScoresFailure = true;
-    CHECK(!Result_Ignore(M_InitReference()));
-    INPUT_SAMPLE samples[2] = {};
-    CHECK(!g_GameDesc.tick(samples));
-    g_GameDesc.shutdown();
-    fake_ScoresFailure = false;
-    CHECK(Result_Ignore(M_InitReference()));
-    g_GameDesc.shutdown();
-    NullShell_CloseFiles();
-}
-
-TEST(unlocks_are_loaded_into_the_resident_session)
-{
-    Hook_Clear();
-    CHECK(
-        Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Capture, nullptr)));
-    fake_CharactersUnlocked = true;
-    CHECK(Result_Ignore(M_InitReference()));
-    INPUT_SAMPLE input[2] = {};
-    CHECK(g_GameDesc.tick(input));
-    CHECK(m_Session->characters_unlocked);
-    g_GameDesc.shutdown();
-    fake_CharactersUnlocked = false;
-    Hook_Clear();
-    NullShell_CloseFiles();
-}
-
 TEST(original_settings_are_imported_before_the_resident_session_begins)
 {
     const SETTINGS saved = g_Settings;

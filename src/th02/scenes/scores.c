@@ -105,6 +105,11 @@ typedef struct {
 } SCORES_VIEWER;
 
 static SCORES_VIEWER m_Viewer;
+static HIGH_SCORES m_Scores;
+// The high scores changed since they were last written.
+static bool m_SavePending;
+
+const HIGH_SCORES *const g_Scores = &m_Scores;
 
 static const char m_Title[] = "HI SCORE";
 static const char m_NameHeader[] = "NAME";
@@ -581,7 +586,7 @@ static void M_EntryUpdate(void)
 {
     const SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_Input);
     if (events.save_section) {
-        g_Program.run.save_scores = true;
+        m_SavePending = true;
     }
     if (events.result == SCORES_ENTRY_COMPLETE) {
         Scene_Request(m_Ending ? SCENE_TITLE : SCENE_GAMEPLAY);
@@ -605,8 +610,7 @@ static RESULT M_EntryBegin(const SCENE from)
         .day = (uint8_t)(date % 100),
         .month = (uint8_t)(date / 100 % 100),
     };
-    M_BeginEntry(
-        &g_Program.run.scores.sections[session->rank], &run, m_Ending, g_Input);
+    M_BeginEntry(&m_Scores.sections[session->rank], &run, m_Ending, g_Input);
     M_EntryUpdate();
     return OK;
 }
@@ -634,9 +638,7 @@ static RESULT M_BrowseBegin(const SCENE from)
         Title_BeginProgram();
         Palette_SetTone(100);
     }
-    M_BeginView(
-        &g_Program.run.scores, &g_Settings, &g_Assets->scores,
-        demo ? 350 : 2000);
+    M_BeginView(&m_Scores, &g_Settings, &g_Assets->scores, demo ? 350 : 2000);
     M_BrowseStep();
     return OK;
 }
@@ -704,7 +706,33 @@ RESULT Scores_LoadAssets(
     return OK;
 }
 
+// Loads the high scores once for both scenes.
+static RESULT M_BrowseInit(void)
+{
+    m_SavePending = false;
+    return Saves_LoadScores(Shell_GetFiles(), Shell_GetUserFiles(), &m_Scores);
+}
+
 const SCENE_STRATEGY g_SceneScoreBrowse = {
+    .init = M_BrowseInit,
     .begin = M_BrowseBegin,
     .update = M_BrowseUpdate,
 };
+
+int8_t Scores_MarkClear(
+    const uint8_t shot_type, const bool extra, const uint16_t continues_used)
+{
+    const int8_t place =
+        Saves_MarkClear(&m_Scores, shot_type, extra, continues_used);
+    m_SavePending |= place >= 0;
+    return place;
+}
+
+RESULT Scores_FlushSaves(void)
+{
+    if (!m_SavePending) {
+        return OK;
+    }
+    m_SavePending = false;
+    return Saves_SaveScores(Shell_GetUserFiles(), &m_Scores);
+}

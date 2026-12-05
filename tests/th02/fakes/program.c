@@ -4,12 +4,14 @@
 #include "tests/th02/fakes/program.h"
 
 #include "shell/game/files.h"
+#include "shell/game/requests.h"
 
 #include <string.h>
 
 PROGRAM_SHARED g_Program;
 
 VFS *fake_ProgramFiles;
+VFS *fake_ProgramUserFiles;
 PROGRAM_ASSETS fake_Assets;
 ARENA fake_ProgramArena;
 TEXT_FONT fake_ProgramFont;
@@ -18,6 +20,16 @@ const PROGRAM_ASSETS *const g_Assets = &fake_Assets;
 VFS *Shell_GetFiles(void)
 {
     return fake_ProgramFiles;
+}
+
+VFS *Shell_GetUserFiles(void)
+{
+    return fake_ProgramUserFiles;
+}
+
+void Shell_RequestSaveSettings(void)
+{
+    Fake_Called("Shell_RequestSaveSettings");
 }
 
 static RESULT M_Init(void)

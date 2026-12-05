@@ -357,7 +357,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     Wait_VSync();
     CHECK(M_Update(&held));
     CHECK_EQ_INT(m_Session->stage, STAGE_ENDING);
-    CHECK_EQ_INT(Fake_CallCount("Saves_RecordClear"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Saves_MarkClear"), 1);
     CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 0);
     CHECK_EQ_INT(fake_Score.value, 102000);
     CHECK_EQ_INT(fake_Score.delta, 0);
@@ -414,7 +414,7 @@ TEST(stage_bonus_wipes_out_then_begins_the_next_stage)
     CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 1);
     CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 1);
     CHECK_EQ_INT(Fake_CallCount("Effects_StopLightning"), 0);
-    CHECK_EQ_INT(Fake_CallCount("Saves_RecordClear"), 0);
+    CHECK_EQ_INT(Fake_CallCount("Saves_MarkClear"), 0);
     TestSound_Free(&sound);
 }
 

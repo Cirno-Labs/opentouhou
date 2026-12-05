@@ -43,9 +43,9 @@ typedef struct {
 // sections 0..2, and Extra clears are bits 0..2 of section 3.
 void Saves_GetClears(const HIGH_SCORES *scores, HIGH_SCORE_CLEARS *out);
 
-// Records a clear and returns its section index, or -1 for a normal clear
-// with continues.
-int8_t Saves_RecordClear(
+// Marks a clear in the scores' clear markers and returns its section index,
+// or -1 for a normal clear with continues, which marks nothing.
+int8_t Saves_MarkClear(
     HIGH_SCORES *scores, uint8_t shot_type, bool extra,
     uint16_t continues_used);
 

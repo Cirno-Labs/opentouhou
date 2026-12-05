@@ -17,6 +17,7 @@
 #include "core/base/assert.h"
 #include "core/base/hook.h"
 #include "shell/game/files.h"
+#include "shell/game/requests.h"
 
 #include <string.h>
 
@@ -363,11 +364,11 @@ static RESULT M_Begin(SCENE)
 {
     SESSION *const session = &g_Program.run.session;
     Session_FinishStart(session, &g_Settings);
-    g_Program.run.save_settings = true;
+    Shell_RequestSaveSettings();
     Text_ConsoleClear(&g_Program.display.console);
     HIGH_SCORE_CLEARS clears;
     memset(&clears, 0, sizeof(clears));
-    Saves_GetClears(&g_Program.run.scores, &clears);
+    Saves_GetClears(g_Scores, &clears);
     memset(&m_Select, 0, sizeof(m_Select));
     m_Select.session = session;
     m_Select.assets = &g_Assets->select;

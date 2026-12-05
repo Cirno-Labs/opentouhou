@@ -29,10 +29,6 @@ typedef enum {
 
 typedef struct {
     SESSION session;
-    HIGH_SCORES scores;
-    // The title began since the opening process; a return resumes its menu.
-    bool title_started;
-    bool save_scores;
 } PROGRAM_RUN;
 
 // Holds what the scenes share.

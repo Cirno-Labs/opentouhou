@@ -489,7 +489,7 @@ void GameManager_Init(const FONTS_TRAM_LOADER *const font)
 
 void GameManager_Begin(
     SESSION *const session, const GAMEPLAY_ASSETS *const assets,
-    const DEMO_RECORD *const demo, const int32_t highest_record,
+    const DEMO_RECORD *const demo, const int32_t high_score,
     const bool fix_bomb_transition_overread)
 {
     const bool demo_run = session->demo_num != 0;
@@ -520,7 +520,7 @@ void GameManager_Begin(
             session->continues_used >= 9 ? 9 : session->continues_used;
         Items_BeginSession(session->stage);
     }
-    Score_InitHighest(highest_record);
+    Score_InitHighest(high_score);
     Score_BeginSession(score_value, entry.lives, entry.bombs);
     Performance_Init(entry.rank);
     if (session->demo_num != 0) {

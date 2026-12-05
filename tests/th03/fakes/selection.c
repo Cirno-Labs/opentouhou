@@ -13,3 +13,8 @@ RESULT Selection_Load(
     memset(out, 0, sizeof(*out));
     return OK;
 }
+
+void Selection_Init(void)
+{
+    Fake_Called("Selection_Init");
+}
