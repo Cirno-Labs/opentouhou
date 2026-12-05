@@ -136,7 +136,8 @@ static void M_Setup(const char *const case_name)
     GameManager_Reset();
     Session_Reset();
     Progress_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     FakeShell_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
         M_SetDevice((INPUT_DEVICE)device, &m_NoInput);
@@ -218,7 +219,6 @@ static CHAIN_STATUS M_WarmupCalc(void *const arg)
 {
     M_WARMUP *const warmup = arg;
     warmup->calcs++;
-    CHECK(g_Input->shoot);
     return warmup->calcs == warmup->stop_at ? warmup->status : CHAIN_CONTINUE;
 }
 
@@ -243,6 +243,9 @@ TEST(warmup_updates_thirty_times_without_drawing)
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
     CHECK_EQ_INT(warmup.calcs, 30);
     CHECK_EQ_INT(warmup.draws, 0);
+    // Warmup latches its input for the scene's calc to read.
+    Buttons_Update(false);
+    CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
     CHECK_EQ_INT(Game_Warmup(&m_Shoot), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(warmup.calcs, 30);
     CHECK(M_Tick(&m_Shoot));
@@ -533,12 +536,12 @@ TEST(a_switch_clears_the_buttons)
     M_Tick(&m_NoInput);
 
     M_Tick(&m_Shoot);
-    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) != 0);
+    CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
 
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&m_Shoot);
-    CHECK((g_Buttons.word & BUTTONS_MASK_shoot) == 0);
-    CHECK_EQ_INT(g_Buttons.word, 0);
+    CHECK((g_Buttons->word & BUTTONS_MASK_shoot) == 0);
+    CHECK_EQ_INT(g_Buttons->word, 0);
     M_Teardown();
 }
 
@@ -549,8 +552,8 @@ TEST(a_dropped_calc_merges_the_next_buttons)
     M_Tick(&m_Shoot);
     fake_GameManager.state.mode.calc_dropped = true;
     M_Tick(&m_Bomb);
-    CHECK_EQ_INT(g_Buttons.word, 0x3);
-    CHECK_EQ_INT(g_Buttons.previous_word, 0);
+    CHECK_EQ_INT(g_Buttons->word, 0x3);
+    CHECK_EQ_INT(g_Buttons->previous_word, 0);
     M_Teardown();
 }
 
@@ -561,16 +564,17 @@ TEST(the_shoot_focuses_setting_reaches_the_buttons)
     for (int32_t calc = 0; calc < 10; calc++) {
         M_Tick(&m_Shoot);
     }
-    CHECK((g_Buttons.word & BUTTONS_MASK_focus) != 0);
+    CHECK((g_Buttons->word & BUTTONS_MASK_focus) != 0);
     M_Teardown();
 
     M_Setup("no_focus");
     g_Settings.shoot_focuses = false;
     M_SetDevice(INPUT_DEVICE_GAMEPAD, &m_Shoot);
+    const int32_t count = g_Buttons->shot_held_frames;
     for (int32_t calc = 0; calc < 10; calc++) {
         M_Tick(&m_Shoot);
     }
-    CHECK((g_Buttons.word & BUTTONS_MASK_focus) == 0);
-    CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
+    CHECK((g_Buttons->word & BUTTONS_MASK_focus) == 0);
+    CHECK_EQ_INT(g_Buttons->shot_held_frames, count);
     M_Teardown();
 }

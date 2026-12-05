@@ -171,13 +171,13 @@ static void M_PlaySong(const int32_t song)
 
 static bool M_SkipHeld(void)
 {
-    return m_Gui.msg.skippable && Buttons_FromWord(g_Buttons.play_word).skip;
+    return m_Gui.msg.skippable && Buttons_FromWord(g_Buttons->play_word).skip;
 }
 
 static bool M_ShootPressed(void)
 {
-    return Buttons_FromWord(g_Buttons.play_word).shoot
-        && !Buttons_FromWord(g_Buttons.previous_play_word).shoot;
+    return Buttons_FromWord(g_Buttons->play_word).shoot
+        && !Buttons_FromWord(g_Buttons->previous_play_word).shoot;
 }
 
 static void M_UpdatePopup(

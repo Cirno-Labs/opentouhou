@@ -153,7 +153,8 @@ void GuiSetup_Start(const int32_t stage)
     Session_Reset();
     Session_SetStage(stage);
     Session_SetDifficulty(1);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage.state, 0, sizeof(fake_Stage.state));
     memset(&fake_Bullets, 0, sizeof(fake_Bullets));
@@ -201,8 +202,7 @@ void GuiSetup_Run(const int32_t frames)
 
 void GuiSetup_Press(const uint16_t word)
 {
-    g_Buttons.previous_play_word = g_Buttons.play_word;
-    g_Buttons.play_word = word;
+    Buttons_Play(word);
 }
 
 void GuiSetup_StartMsg(const int32_t index)

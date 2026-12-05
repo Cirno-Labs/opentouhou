@@ -114,7 +114,8 @@ static void M_Setup(const char *const case_name)
     Saves_SetDate("12/24");
     Saves_ResetFrames();
     Random_SetSeed(0x1357);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     memset(&m_Input, 0, sizeof(m_Input));
     memset(m_Sounds, 0, sizeof(m_Sounds));
     fake_GuiState.msg.script = -1;

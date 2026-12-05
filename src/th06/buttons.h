@@ -82,13 +82,11 @@ typedef struct {
 } BUTTONS;
 
 // Holds the buttons of the current calc.
-extern BUTTONS g_Buttons;
-// Holds the input that the current tick runs with.
-extern const BUTTONS_SAMPLE *const g_Input;
+extern const BUTTONS *const g_Buttons;
 
 // Stores the sample the shell read for this tick, from Game_Tick. The
-// scene's calc later reads it through g_Input and turns it into held and
-// pressed buttons with Buttons_Update.
+// scene's calc later turns it into held and pressed buttons with
+// Buttons_Update.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
 // Sets shared_focus from the bindings that Shell_GetBindings gives.
@@ -99,7 +97,7 @@ void Buttons_SetSharedFocus(bool shared);
 
 // Reads input into the word of this calc, with the focus of shared_focus
 // from Shell_GetDeviceInput.
-void Buttons_Update(const BUTTONS_SAMPLE *input);
+void Buttons_Update(void);
 
 // Replaces the gameplay bits with replay_word and repeats the input
 // update against the previous word saved by Buttons_Update.

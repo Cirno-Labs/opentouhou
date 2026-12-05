@@ -42,6 +42,16 @@
 
 static char *m_Directory;
 
+// Holds or releases the buttons of mask, as a calc reads them.
+static void M_SetButton(const uint16_t mask, const bool down)
+{
+    const uint16_t word =
+        down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update();
+}
+
 static uint32_t M_Bits(const float value)
 {
     uint32_t bits;
@@ -135,7 +145,7 @@ static void M_Setup(
     Session_SetShotType(shot_type);
     Session_SetStageCleared(false);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     Sound_Reset();
     fake_Effect = (FAKE_EFFECT) {};
     fake_Gui = (FAKE_GUI) {};
@@ -150,9 +160,9 @@ static void M_Setup(
 static void M_StartBomb(void)
 {
     Session_SetBombs(3);
-    g_Buttons.pressed.bomb = true;
+    M_SetButton(BUTTONS_MASK_bomb, true);
     M_Frame();
-    g_Buttons.pressed.bomb = false;
+    M_SetButton(BUTTONS_MASK_bomb, false);
 }
 
 static void M_Teardown(void)
@@ -571,7 +581,7 @@ TEST(the_beam_bomb_slows_the_player)
     CHECK_EQ_INT(g_Bomb->vms[3].script_index, 0x40b);
     CHECK(g_Player.move.speed_scale_x == 0.3f);
     CHECK(g_Player.move.speed_scale_y == 0.3f);
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     CHECK(g_Player.pos.x == M_START_X + 5.0f * 0.3f);
     M_Teardown();

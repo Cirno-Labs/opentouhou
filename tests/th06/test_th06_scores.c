@@ -91,7 +91,7 @@ static void M_Start(void)
     Session_Reset();
     Saves_Load();
     Random_SetSeed(0x1357);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(m_Sounds, 0, sizeof(m_Sounds));

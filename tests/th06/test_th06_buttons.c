@@ -12,6 +12,25 @@ typedef struct {
     uint16_t bit;
 } BIT_CASE;
 
+// Starts a test from cleared buttons without a shared focus binding, which
+// Buttons_Clear keeps.
+static void M_Clear(void)
+{
+    Buttons_Clear();
+    Buttons_SetSharedFocus(false);
+}
+
+// Holds the buttons of word for count calcs in a row, so that held_frames
+// ends at count - 1.
+static void M_HoldFor(const uint16_t word, const int32_t count)
+{
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    for (int32_t i = 0; i < count; i++) {
+        Buttons_Latch(&held);
+        Buttons_Update();
+    }
+}
+
 TEST(word_round_trips_each_bit)
 {
     static const BIT_CASE cases[] = {
@@ -71,141 +90,153 @@ TEST(from_word_leaves_the_stick_at_zero)
 
 TEST(update_reports_pressed_on_the_first_calc_down)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_Clear();
     BUTTONS_SAMPLE input = {};
     input.shoot = true;
-    Buttons_Update(&input);
-    CHECK(g_Buttons.held.shoot);
-    CHECK(g_Buttons.pressed.shoot);
-    CHECK(g_Buttons.repeated.shoot);
-    CHECK_EQ_INT(g_Buttons.held_frames, 0);
+    Buttons_Latch(&input);
+    Buttons_Update();
+    CHECK(g_Buttons->held.shoot);
+    CHECK(g_Buttons->pressed.shoot);
+    CHECK(g_Buttons->repeated.shoot);
+    CHECK_EQ_INT(g_Buttons->held_frames, 0);
 
-    Buttons_Update(&input);
-    CHECK(g_Buttons.held.shoot);
-    CHECK(!g_Buttons.pressed.shoot);
-    CHECK_EQ_INT(g_Buttons.held_frames, 1);
+    Buttons_Latch(&input);
+    Buttons_Update();
+    CHECK(g_Buttons->held.shoot);
+    CHECK(!g_Buttons->pressed.shoot);
+    CHECK_EQ_INT(g_Buttons->held_frames, 1);
 }
 
 TEST(update_releases_and_presses_again)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_Clear();
     BUTTONS_SAMPLE down = {};
     down.shoot = true;
     const BUTTONS_SAMPLE up = {};
-    Buttons_Update(&down);
-    Buttons_Update(&up);
-    CHECK(!g_Buttons.held.shoot);
-    CHECK(!g_Buttons.pressed.shoot);
-    Buttons_Update(&down);
-    CHECK(g_Buttons.pressed.shoot);
+    Buttons_Latch(&down);
+    Buttons_Update();
+    Buttons_Latch(&up);
+    Buttons_Update();
+    CHECK(!g_Buttons->held.shoot);
+    CHECK(!g_Buttons->pressed.shoot);
+    Buttons_Latch(&down);
+    Buttons_Update();
+    CHECK(g_Buttons->pressed.shoot);
 }
 
 TEST(update_repeats_every_8_calcs_once_held_30)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_Clear();
     BUTTONS_SAMPLE input = {};
     input.shoot = true;
     for (int calc = 0; calc <= 73; calc++) {
-        Buttons_Update(&input);
+        Buttons_Latch(&input);
+        Buttons_Update();
         const bool should_repeat = calc == 0 || calc == 33 || calc == 41
             || calc == 49 || calc == 57 || calc == 65 || calc == 73;
-        CHECK_EQ_INT(g_Buttons.repeated.shoot, should_repeat);
+        CHECK_EQ_INT(g_Buttons->repeated.shoot, should_repeat);
     }
-    CHECK_EQ_INT(g_Buttons.held_frames, 33);
+    CHECK_EQ_INT(g_Buttons->held_frames, 33);
 }
 
 TEST(update_caps_held_frames_at_30_once_repeating)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_Clear();
     BUTTONS_SAMPLE input = {};
     input.shoot = true;
     for (int calc = 0; calc < 60; calc++) {
-        Buttons_Update(&input);
+        Buttons_Latch(&input);
+        Buttons_Update();
     }
-    CHECK(g_Buttons.held_frames >= 30);
-    CHECK(g_Buttons.held_frames <= 38);
+    CHECK(g_Buttons->held_frames >= 30);
+    CHECK(g_Buttons->held_frames <= 38);
 }
 
 TEST(clear_keeps_held_frames_and_counts_as_pressed_next)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_Clear();
     BUTTONS_SAMPLE input = {};
     input.shoot = true;
     for (int calc = 0; calc < 5; calc++) {
-        Buttons_Update(&input);
+        Buttons_Latch(&input);
+        Buttons_Update();
     }
-    const int32_t held_frames = g_Buttons.held_frames;
+    const int32_t held_frames = g_Buttons->held_frames;
     Buttons_Clear();
-    CHECK_EQ_INT(g_Buttons.held_frames, held_frames);
-    CHECK(!g_Buttons.held.shoot);
-    CHECK_EQ_INT(g_Buttons.word, 0);
+    CHECK_EQ_INT(g_Buttons->held_frames, held_frames);
+    CHECK(!g_Buttons->held.shoot);
+    CHECK_EQ_INT(g_Buttons->word, 0);
 
-    Buttons_Update(&input);
-    CHECK(g_Buttons.pressed.shoot);
+    Buttons_Latch(&input);
+    Buttons_Update();
+    CHECK(g_Buttons->pressed.shoot);
 }
 
 TEST(replay_uses_the_saved_previous_word_after_live_input)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.word = 1;
-    g_Buttons.held_frames = 31;
+    M_Clear();
+    M_HoldFor(1, 32);
     const BUTTONS_SAMPLE live = { .menu = true };
-    Buttons_Update(&live);
-    CHECK_EQ_INT(g_Buttons.previous_word, 1);
-    CHECK_EQ_INT(g_Buttons.held_frames, 0);
+    Buttons_Latch(&live);
+    Buttons_Update();
+    CHECK_EQ_INT(g_Buttons->previous_word, 1);
+    CHECK_EQ_INT(g_Buttons->held_frames, 0);
     Buttons_Play(1);
-    CHECK_EQ_INT(g_Buttons.previous_word, 1);
-    CHECK_EQ_INT(g_Buttons.word, 9);
-    CHECK(g_Buttons.pressed.menu);
-    CHECK(!g_Buttons.pressed.shoot);
+    CHECK_EQ_INT(g_Buttons->previous_word, 1);
+    CHECK_EQ_INT(g_Buttons->word, 9);
+    CHECK(g_Buttons->pressed.menu);
+    CHECK(!g_Buttons->pressed.shoot);
 }
 
 TEST(replay_updates_the_repeat_counter_against_the_same_snapshot)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.word = 1;
-    g_Buttons.held_frames = 31;
+    M_Clear();
+    M_HoldFor(1, 32);
     const BUTTONS_SAMPLE input = { .shoot = true };
-    Buttons_Update(&input);
-    CHECK_EQ_INT(g_Buttons.held_frames, 32);
-    CHECK(!g_Buttons.repeated.shoot);
+    Buttons_Latch(&input);
+    Buttons_Update();
+    CHECK_EQ_INT(g_Buttons->held_frames, 32);
+    CHECK(!g_Buttons->repeated.shoot);
     Buttons_Play(1);
-    CHECK_EQ_INT(g_Buttons.held_frames, 33);
-    CHECK(g_Buttons.repeated.shoot);
-    CHECK(!g_Buttons.pressed.shoot);
+    CHECK_EQ_INT(g_Buttons->held_frames, 33);
+    CHECK(g_Buttons->repeated.shoot);
+    CHECK(!g_Buttons->pressed.shoot);
 }
 
 TEST(masked_press_counts_partial_release_while_another_bit_stays_down)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.word = 3;
+    M_Clear();
+    M_HoldFor(3, 1);
     const BUTTONS_SAMPLE input = { .shoot = true };
-    Buttons_Update(&input);
+    Buttons_Latch(&input);
+    Buttons_Update();
     CHECK(Buttons_Pressed(3));
     CHECK(!Buttons_Pressed(1));
     CHECK(!Buttons_Pressed(2));
-    CHECK(!g_Buttons.pressed.shoot);
+    CHECK(!g_Buttons->pressed.shoot);
     Buttons_Clear();
-    CHECK_EQ_INT(g_Buttons.previous_word, 0);
+    CHECK_EQ_INT(g_Buttons->previous_word, 0);
 }
 
 TEST(pressed_or_repeated_counts_a_partial_release)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.word = 0x1001;
+    M_Clear();
+    M_HoldFor(0x1001, 1);
     const BUTTONS_SAMPLE input = { .confirm = true };
-    Buttons_Update(&input);
+    Buttons_Latch(&input);
+    Buttons_Update();
     CHECK(Buttons_Repeated(0x1001));
     CHECK(!Buttons_Repeated(0x1000));
 }
 
 TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
 {
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_Clear();
     const BUTTONS_SAMPLE input = { .up = true };
     int32_t count = 0;
     for (int calc = 0; calc <= 33; calc++) {
-        Buttons_Update(&input);
+        Buttons_Latch(&input);
+        Buttons_Update();
         if (Buttons_Repeated(0x10)) {
             count++;
         }
@@ -232,7 +263,28 @@ static void M_HoldPadShoot(const bool held)
 {
     M_SetDevice(INPUT_DEVICE_GAMEPAD, (BUTTONS_SAMPLE) { .shoot = held });
     const BUTTONS_SAMPLE input = { .shoot = held, .focus = held };
-    Buttons_Update(&input);
+    Buttons_Latch(&input);
+    Buttons_Update();
+}
+
+// Counts the pad's shoot as held for frames calcs in a row, from none.
+static void M_HoldPadShootFor(const int32_t frames)
+{
+    M_HoldPadShoot(false);
+    M_HoldPadShoot(false);
+    for (int32_t i = 0; i < frames; i++) {
+        M_HoldPadShoot(true);
+    }
+    M_SetDevice(INPUT_DEVICE_GAMEPAD, (BUTTONS_SAMPLE) {});
+}
+
+// Clears the buttons, the shared focus and the shoot count.
+static void M_ResetButtons(void)
+{
+    Buttons_SetSharedFocus(true);
+    M_HoldPadShootFor(0);
+    Buttons_SetSharedFocus(false);
+    Buttons_Clear();
 }
 
 static void M_Bind(const size_t action, const char *const name)
@@ -245,83 +297,85 @@ static void M_Bind(const size_t action, const char *const name)
 TEST(shared_pad_shoot_focuses_from_the_8th_calc)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
+    M_ResetButtons();
+    Buttons_SetSharedFocus(true);
     for (int calc = 1; calc <= 7; calc++) {
         M_HoldPadShoot(true);
-        CHECK(g_Buttons.held.shoot);
-        CHECK(!g_Buttons.held.focus);
+        CHECK(g_Buttons->held.shoot);
+        CHECK(!g_Buttons->held.focus);
     }
     M_HoldPadShoot(true);
-    CHECK(g_Buttons.held.focus);
+    CHECK(g_Buttons->held.focus);
 }
 
 TEST(shared_pad_shoot_counts_up_to_16)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
+    M_ResetButtons();
+    Buttons_SetSharedFocus(true);
     for (int calc = 0; calc < 20; calc++) {
         M_HoldPadShoot(true);
     }
-    CHECK_EQ_INT(g_Buttons.shot_held_frames, 16);
+    CHECK_EQ_INT(g_Buttons->shot_held_frames, 16);
 }
 
 TEST(shared_pad_release_above_8_takes_8_off_without_focus)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
-    g_Buttons.shot_held_frames = 16;
+    M_ResetButtons();
+    Buttons_SetSharedFocus(true);
+    M_HoldPadShootFor(16);
     M_HoldPadShoot(false);
-    CHECK(!g_Buttons.held.focus);
-    CHECK_EQ_INT(g_Buttons.shot_held_frames, 8);
+    CHECK(!g_Buttons->held.focus);
+    CHECK_EQ_INT(g_Buttons->shot_held_frames, 8);
     M_HoldPadShoot(false);
-    CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
+    CHECK_EQ_INT(g_Buttons->shot_held_frames, 0);
 }
 
 TEST(shared_pad_quick_repress_focuses_at_once)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
-    g_Buttons.shot_held_frames = 16;
+    M_ResetButtons();
+    Buttons_SetSharedFocus(true);
+    M_HoldPadShootFor(16);
     M_HoldPadShoot(false);
     M_HoldPadShoot(true);
-    CHECK(g_Buttons.held.focus);
-    CHECK_EQ_INT(g_Buttons.shot_held_frames, 9);
+    CHECK(g_Buttons->held.focus);
+    CHECK_EQ_INT(g_Buttons->shot_held_frames, 9);
 }
 
 TEST(shared_joystick_shoot_counts_like_the_gamepad)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
-    g_Buttons.shot_held_frames = 7;
+    M_ResetButtons();
+    Buttons_SetSharedFocus(true);
+    M_HoldPadShootFor(7);
     M_SetDevice(INPUT_DEVICE_JOYSTICK, (BUTTONS_SAMPLE) { .shoot = true });
     const BUTTONS_SAMPLE input = { .shoot = true, .focus = true };
-    Buttons_Update(&input);
-    CHECK(g_Buttons.held.focus);
+    Buttons_Latch(&input);
+    Buttons_Update();
+    CHECK(g_Buttons->held.focus);
 }
 
 TEST(shared_keyboard_focus_is_immediate)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
+    M_ResetButtons();
+    Buttons_SetSharedFocus(true);
     M_SetDevice(INPUT_DEVICE_KEYBOARD, (BUTTONS_SAMPLE) { .focus = true });
     const BUTTONS_SAMPLE input = { .focus = true };
-    Buttons_Update(&input);
-    CHECK(g_Buttons.held.focus);
+    Buttons_Latch(&input);
+    Buttons_Update();
+    CHECK(g_Buttons->held.focus);
 }
 
 TEST(unshared_focus_is_the_inputs)
 {
     M_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    M_ResetButtons();
     M_HoldPadShoot(true);
-    CHECK(g_Buttons.held.focus);
-    CHECK_EQ_INT(g_Buttons.shot_held_frames, 0);
+    CHECK(g_Buttons->held.focus);
+    CHECK_EQ_INT(g_Buttons->shot_held_frames, 0);
 }
 
 TEST(read_shared_focus_finds_a_pad_binding_of_shoot_and_focus)
@@ -330,12 +384,12 @@ TEST(read_shared_focus_finds_a_pad_binding_of_shoot_and_focus)
     M_Bind(BUTTONS_ACTION_shoot, "z");
     M_Bind(BUTTONS_ACTION_shoot, "joy_button_3");
     M_Bind(BUTTONS_ACTION_focus, "z");
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_Buttons.shared_focus = true;
+    Buttons_Clear();
+    Buttons_SetSharedFocus(true);
     Buttons_ReadSharedFocus();
-    CHECK(!g_Buttons.shared_focus);
+    CHECK(!g_Buttons->shared_focus);
     M_Bind(BUTTONS_ACTION_focus, "joy_button_3");
     Buttons_ReadSharedFocus();
-    CHECK(g_Buttons.shared_focus);
+    CHECK(g_Buttons->shared_focus);
     FakeShell_Reset();
 }

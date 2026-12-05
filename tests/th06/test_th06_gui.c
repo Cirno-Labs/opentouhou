@@ -70,6 +70,16 @@ void Scene_Pop(void)
 {
 }
 
+// Holds or releases the buttons of mask, as a calc reads them.
+static void M_SetButton(const uint16_t mask, const bool down)
+{
+    const uint16_t word =
+        down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update();
+}
+
 static void M_Instr(
     M_SCRIPT *const script, const uint16_t time, const uint8_t opcode,
     const void *const args, const uint8_t size)
@@ -287,7 +297,7 @@ static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
     Session_Reset();
     Session_SetStage(stage);
     Session_SetDifficulty(1);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     Scene_Request(SCENE_GAMEPLAY);
     Session_SetStageCleared(false);
     m_ScriptCount = 0;
@@ -327,7 +337,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     Scene_Request(SCENE_GAMEPLAY);
     Session_SetStageCleared(false);
     m_ScriptCount = 0;
@@ -546,8 +556,7 @@ TEST(the_shoot_button_ends_a_wait_after_8_frames)
     M_Op(script, 0, 10);
     M_Setup("shoot");
     Gui_StartMsg(0);
-    g_Buttons.held.shoot = true;
-    g_Buttons.pressed.shoot = true;
+    M_SetButton(BUTTONS_MASK_shoot, true);
     M_Run(8);
     CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
     M_Run(1);
@@ -563,7 +572,8 @@ TEST(a_held_shoot_button_does_not_end_a_wait)
     M_Op(script, 0, 10);
     M_Setup("held_shoot");
     Gui_StartMsg(0);
-    g_Buttons.held.shoot = true;
+    M_SetButton(BUTTONS_MASK_shoot, true);
+    M_SetButton(BUTTONS_MASK_shoot, true);
     M_Run(20);
     CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
     CHECK_EQ_INT(g_Gui->msg.wait_frames, 20);
@@ -578,7 +588,7 @@ TEST(skip_ends_a_wait)
     M_Op(script, 0, 10);
     M_Setup("skip_wait");
     Gui_StartMsg(0);
-    g_Buttons.held.skip = true;
+    M_SetButton(BUTTONS_MASK_skip, true);
     M_Run(1);
     CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
     M_Teardown();
@@ -591,7 +601,7 @@ TEST(skip_moves_the_timer_to_the_next_instruction)
     M_Op(script, 200, 0);
     M_Setup("skip_timer");
     Gui_StartMsg(0);
-    g_Buttons.held.skip = true;
+    M_SetButton(BUTTONS_MASK_skip, true);
     M_Run(1);
     CHECK_EQ_INT(g_Gui->msg.timeline_release, 1);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 101);
@@ -607,7 +617,7 @@ TEST(skip_opens_the_box_at_once)
     Gui_StartMsg(0);
     M_Run(1);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 0);
-    g_Buttons.held.skip = true;
+    M_SetButton(BUTTONS_MASK_skip, true);
     M_Run(1);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
     M_Run(1);
@@ -624,7 +634,7 @@ TEST(an_unskippable_script_ignores_skip)
     M_Op(script, 0, 10);
     M_Setup("unskippable");
     Gui_StartMsg(0);
-    g_Buttons.held.skip = true;
+    M_SetButton(BUTTONS_MASK_skip, true);
     M_Run(3);
     CHECK(!Gui_IsMsgSkippable());
     CHECK_EQ_INT(g_Gui->msg.timeline_release, 0);
@@ -1353,7 +1363,7 @@ static void M_SetupTextImages(
     Session_Reset();
     Session_SetStage(stage);
     Session_SetDifficulty(1);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     fake_Stage.state.data.name = name;
     fake_Stage.state.data.song_names[0] = song;
     fake_Stage.state.data.song_names[1] = song;
@@ -1593,7 +1603,7 @@ TEST(a_frozen_game_stops_the_interface)
     Gui_StartMsg(0);
     Gui_ShowBonusPopup(5);
     Gui_ShowBoss();
-    g_Buttons.held.skip = true;
+    M_SetButton(BUTTONS_MASK_skip, true);
     GameTime_Freeze(true);
     M_Run(3);
     CHECK_EQ_INT(g_Gui->popups.bonus.timer.current, 0);
@@ -1897,7 +1907,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     Scene_Request(SCENE_GAMEPLAY);
     Session_SetStageCleared(false);
     m_ScriptCount = 0;

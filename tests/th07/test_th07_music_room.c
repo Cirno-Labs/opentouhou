@@ -204,7 +204,8 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
     M_ClearPads();

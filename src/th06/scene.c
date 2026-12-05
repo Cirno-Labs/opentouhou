@@ -80,7 +80,7 @@ static const SCENE_TRANSITION m_Transitions[] = {
 // is open.
 static void M_BeginCalc(void)
 {
-    Buttons_Update(g_Input);
+    Buttons_Update();
     if (g_GameManager->mode.in_continue_menu) {
         Scene_Push(SCENE_GAME_OVER);
     }

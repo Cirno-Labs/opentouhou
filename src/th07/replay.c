@@ -753,7 +753,7 @@ static CHAIN_STATUS M_Record(void *const arg)
         stage->frames, &replay->capacities[slot], replay->cursor + 1,
         sizeof(REPLAY_FRAME));
     stage->frames[replay->cursor] =
-        (REPLAY_FRAME) { g_Buttons.word, replay->events };
+        (REPLAY_FRAME) { g_Buttons->word, replay->events };
     stage->frame_count = replay->cursor + 1;
     if (replay->frame % M_FPS_FRAMES == 0) {
         // Each sample also writes the byte after it, which the next

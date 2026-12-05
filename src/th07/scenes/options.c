@@ -214,7 +214,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
             && M_ChangeOption(options, 1)) {
             Sound_Queue(SOUND_SELECT);
         }
-        if (g_Buttons.word != 0) {
+        if (g_Buttons->word != 0) {
             options->menu_idle_frames = 0;
         }
         if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
@@ -464,7 +464,7 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         if (Buttons_Pressed(BUTTONS_MASK_right) && options->cursor == 9) {
             M_ToggleSetting(&g_Settings.shoot_focuses);
         }
-        if (g_Buttons.word != 0) {
+        if (g_Buttons->word != 0) {
             options->menu_idle_frames = 0;
         }
         if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {

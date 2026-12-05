@@ -35,7 +35,7 @@ static void M_Setup(void)
     GameManager_Reset();
     Session_Reset();
     Playfield_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     Ascii_EnableBackgroundCapture(false);
     fake_Anm = (FAKE_ANM) {};
     M_UseSprite(&(const ANM_SPRITE) { .slot = -1 });

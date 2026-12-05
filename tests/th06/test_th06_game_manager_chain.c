@@ -43,6 +43,16 @@ static int32_t m_AfterCalls;
 static int32_t m_FrameResets;
 static CHAIN_ELEM m_AfterElem;
 
+// Holds or releases the buttons of mask, as a calc reads them.
+static void M_SetButton(const uint16_t mask, const bool down)
+{
+    const uint16_t word =
+        down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update();
+}
+
 static void M_Event(const char event)
 {
     m_Events[m_EventCount++] = event;
@@ -234,7 +244,7 @@ static void M_Setup(void)
     GameManager_Reset();
     Session_Reset();
     Random_SetSeed(1234);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     Session_SetDifficulty(1);
     Session_SetLives(3);
     Session_SetBombs(2);
@@ -415,7 +425,7 @@ TEST(pause_stops_later_calc_and_draw_changes_its_state)
 {
     M_Setup();
     M_Start();
-    g_Buttons.pressed.menu = true;
+    M_SetButton(BUTTONS_MASK_menu, true);
     Playfield_SetArea((PLAY_RECT) { 44.0f, 16.0f, 384.0f, 448.0f });
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPENING);
@@ -541,7 +551,7 @@ TEST(demo_fades_then_returns_to_title_and_accepts_any_button)
     Chain_RunCalc();
     CHECK_EQ_INT(m_Scene, SCENE_TITLE);
     m_Scene = SCENE_GAMEPLAY;
-    g_Buttons.word = 0x1000;
+    M_SetButton(BUTTONS_MASK_confirm, true);
     Chain_RunCalc();
     CHECK_EQ_INT(m_Scene, SCENE_TITLE);
 }
@@ -551,8 +561,8 @@ TEST(demo_accepts_partial_release_of_the_whole_button_word)
     M_Setup();
     Session_SetDemo(true);
     M_Start();
-    g_Buttons.word = 1;
-    g_Buttons.previous_word = 3;
+    M_SetButton(BUTTONS_MASK_shoot | BUTTONS_MASK_bomb, true);
+    M_SetButton(BUTTONS_MASK_bomb, false);
     Chain_RunCalc();
     CHECK_EQ_INT(m_Scene, SCENE_TITLE);
 }

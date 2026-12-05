@@ -205,7 +205,7 @@ static void M_UpdateInterface(void)
 
 static bool M_SkipHeld(void)
 {
-    return m_Gui.msg.skippable && g_Buttons.held.skip;
+    return m_Gui.msg.skippable && g_Buttons->held.skip;
 }
 
 static void M_NextScene(void)
@@ -257,7 +257,7 @@ static void M_ShowLine(const MSG_INSTR *const instr)
 static bool M_Waits(const MSG_INSTR *const instr)
 {
     if (M_SkipHeld()
-        || (g_Buttons.pressed.shoot
+        || (g_Buttons->pressed.shoot
             && m_Gui.msg.wait_frames >= M_SHOOT_WAIT_FRAMES)) {
         return false;
     }

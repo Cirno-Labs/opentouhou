@@ -146,7 +146,8 @@ static void M_Setup(const char *const case_name)
     Session_Reset();
     Progress_Reset();
     Session_SetDifficulty(1);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Music[0] = '\0';
     m_Fade = 0.0f;

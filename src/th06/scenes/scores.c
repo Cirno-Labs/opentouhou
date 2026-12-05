@@ -663,7 +663,7 @@ static void M_ReturnToMenu(M_BOARD *const board, int32_t *const saved)
 // held. The next calc applies it.
 static void M_UpdateUnlock(M_BOARD *const board)
 {
-    if ((g_Buttons.word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
+    if ((g_Buttons->word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
         board->cheat_progress = 0;
         return;
     }

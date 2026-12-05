@@ -121,7 +121,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         }
     }
     if (!gm->mode.in_continue_menu && gm->mode.pause == GAME_MANAGER_PAUSE_NONE
-        && !g_Session->run.in_demo && g_Buttons.pressed.menu) {
+        && !g_Session->run.in_demo && g_Buttons->pressed.menu) {
         gm->mode.pause = GAME_MANAGER_PAUSE_OPENING;
         Scene_Push(SCENE_PAUSE);
         Playfield_ResetArea();

@@ -59,6 +59,14 @@ static size_t m_ResavedSize;
 static int32_t m_Resaves;
 
 // Keeps what writer took as the last saved file, if anything.
+// Holds the buttons of word and releases the others, as a calc reads them.
+static void M_HoldButtons(const uint16_t word)
+{
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update(false);
+}
+
 static void M_KeepSaved(WRITER *const writer, const RESULT result)
 {
     CHECK(Result_Log(result, LOG_LEVEL_ERROR));
@@ -194,7 +202,7 @@ static void M_Frames(M_SLOT *const slot, const uint16_t first, int32_t count)
 static CHAIN_STATUS M_Observe(void *const arg)
 {
     m_Calcs++;
-    m_SeenPlayWord = g_Buttons.play_word;
+    m_SeenPlayWord = g_Buttons->play_word;
     return CHAIN_CONTINUE;
 }
 
@@ -221,7 +229,8 @@ static void M_SetUp(const int32_t stage)
     m_Resaves = 0;
     g_Settings.fix_replay_desync = false;
     g_Settings.fix_input_lag = false;
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     GameManager_Reset();
     Replay_Reset();
     Session_Reset();
@@ -275,13 +284,13 @@ TEST(playback_starts_on_the_leading_empty_frame)
     M_SPEC spec = {};
     M_Frames(&spec.slots[1], 0x40, 4);
     M_Play(&spec);
-    g_Buttons.word = 0x1008;
+    M_HoldButtons(0x1008);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x40);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x40);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x41);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0x40);
-    CHECK_EQ_INT(g_Buttons.word, 0x1008);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x41);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0x40);
+    CHECK_EQ_INT(g_Buttons->word, 0x1008);
     M_TearDown();
 }
 
@@ -294,8 +303,8 @@ TEST(a_pause_marker_keeps_the_shoot_edge_from_the_recorded_frames)
     spec.slots[1].events[1] = REPLAY_EVENT_PAUSE;
     M_Play(&spec);
     M_Calcs(2);
-    CHECK_EQ_INT(g_Buttons.play_word, 1);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 1);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0);
     M_TearDown();
 }
 
@@ -329,8 +338,8 @@ static uint16_t M_PreviousOnResume(const bool fix, const bool early)
     spec.slots[1].events[5] = REPLAY_EVENT_PAUSE;
     M_Play(&spec);
     M_Calcs(6);
-    CHECK_EQ_INT(g_Buttons.play_word, 1);
-    const uint16_t previous = g_Buttons.previous_play_word;
+    CHECK_EQ_INT(g_Buttons->play_word, 1);
+    const uint16_t previous = g_Buttons->previous_play_word;
     M_TearDown();
     return previous;
 }
@@ -358,7 +367,7 @@ TEST(playback_steps_key_repeat_on_the_play_word)
     int32_t repeats = 0;
     for (int32_t calc = 0; calc < 40; calc++) {
         M_Calcs(1);
-        if (g_Buttons.repeat) {
+        if (g_Buttons->repeat) {
             repeats++;
             CHECK_EQ_INT(calc, 33);
         }
@@ -399,14 +408,14 @@ TEST(playback_waits_while_not_playing_and_in_slow_mode)
     M_Play(&spec);
     fake_GameManager.state.mode.playing = false;
     M_Calcs(5);
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
     fake_GameManager.state.mode.playing = true;
     Session_SetScoreDisabled(true);
     M_Calcs(5);
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
     Session_SetScoreDisabled(false);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x40);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x40);
     M_TearDown();
 }
 
@@ -575,8 +584,8 @@ static uint16_t M_PreviousOnResumeAfterEnding(const int32_t calcs)
     Session_SetStage(2);
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
     M_Calcs(3);
-    CHECK_EQ_INT(g_Buttons.play_word, 1);
-    const uint16_t previous = g_Buttons.previous_play_word;
+    CHECK_EQ_INT(g_Buttons->play_word, 1);
+    const uint16_t previous = g_Buttons->previous_play_word;
     M_TearDown();
     return previous;
 }
@@ -595,7 +604,7 @@ TEST(phantasm_plays_slot_7)
     M_Play(&spec);
     CHECK_EQ_INT(g_Random->seed, 0xab07);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x70);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x70);
     M_TearDown();
 }
 
@@ -632,13 +641,13 @@ TEST(next_stage_restores_its_slot_and_starts_its_frames_again)
     M_Play(&spec);
     M_Calcs(3);
     Session_SetStage(2);
-    g_Buttons.play_word = 0x12;
+    Buttons_Play(0x12);
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
     CHECK_EQ_INT(g_Random->seed, 0xab02);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x20);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x20);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0);
     M_TearDown();
 }
 
@@ -655,13 +664,13 @@ TEST(playback_past_the_last_frame_plays_no_buttons_and_logs_once)
     }
     Log_SetFile(log);
     M_Calcs(2);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x41);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x41);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0x41);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0x41);
     M_Calcs(5);
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
-    CHECK_EQ_INT(g_Buttons.held_frames, 5);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
+    CHECK_EQ_INT(g_Buttons->held_frames, 5);
     Log_SetFile(nullptr);
     rewind(log);
     int32_t lines = 0;
@@ -697,39 +706,39 @@ TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
     Session_SetReplay(false);
     M_Observer(8);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
-    g_Buttons.word = 0x11;
+    M_HoldButtons(0x11);
     M_Calcs(1);
     CHECK_EQ_INT(m_SeenPlayWord, 0);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x11);
-    g_Buttons.word = 0x13;
+    CHECK_EQ_INT(g_Buttons->play_word, 0x11);
+    M_HoldButtons(0x13);
     M_Calcs(1);
     CHECK_EQ_INT(m_SeenPlayWord, 0x11);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x13);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0x11);
-    CHECK_EQ_INT(g_Buttons.held_frames, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x13);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0x11);
+    CHECK_EQ_INT(g_Buttons->held_frames, 0);
     fake_GameManager.state.mode.playing = false;
-    g_Buttons.word = 0x8;
+    M_HoldButtons(0x8);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x13);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x13);
     fake_GameManager.state.mode.playing = true;
     Session_SetScoreDisabled(true);
     M_Calcs(1);
-    CHECK_EQ_INT(g_Buttons.play_word, 0x8);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x8);
     M_TearDown();
 }
 
 TEST(registering_clears_the_play_words)
 {
     M_SetUp(1);
-    g_Buttons.play_word = 5;
-    g_Buttons.previous_play_word = 6;
+    Buttons_Play(6);
+    Buttons_Play(5);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0);
-    g_Buttons.play_word = 5;
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0);
+    Buttons_Play(5);
     Session_SetStage(2);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
     Replay_EndStage();
     M_TearDown();
 }
@@ -857,7 +866,7 @@ static void M_Record(const int32_t count, const bool slow_mode)
     session.run.start_lives = (uint8_t)g_Settings.lives;
     Session_Restore(&session);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
-    g_Buttons.word = 0x3;
+    M_HoldButtons(0x3);
     M_Calcs(count);
     session = *g_Session;
     session.score.value = 4444;
@@ -968,18 +977,18 @@ TEST(the_input_lag_fix_defaults_off_and_can_be_enabled)
 TEST(the_input_lag_fix_takes_the_live_buttons_outside_playback)
 {
     M_SetUp(1);
-    g_Buttons.word = 0x11;
+    M_HoldButtons(0x11);
     Replay_TakeLiveButtons();
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
     g_Settings.fix_input_lag = true;
     Replay_TakeLiveButtons();
-    CHECK_EQ_INT(g_Buttons.play_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0);
     Session_SetReplay(false);
     Replay_TakeLiveButtons();
-    g_Buttons.word = 0x13;
+    M_HoldButtons(0x13);
     Replay_TakeLiveButtons();
-    CHECK_EQ_INT(g_Buttons.play_word, 0x13);
-    CHECK_EQ_INT(g_Buttons.previous_play_word, 0x11);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x13);
+    CHECK_EQ_INT(g_Buttons->previous_play_word, 0x11);
     M_TearDown();
 }
 
@@ -987,8 +996,8 @@ TEST(the_input_lag_fix_takes_the_live_buttons_outside_playback)
 // starts one at priority 8.
 static CHAIN_STATUS M_BombOnPress(void *const arg)
 {
-    if (Buttons_FromWord(g_Buttons.play_word).bomb
-        && !Buttons_FromWord(g_Buttons.previous_play_word).bomb) {
+    if (Buttons_FromWord(g_Buttons->play_word).bomb
+        && !Buttons_FromWord(g_Buttons->previous_play_word).bomb) {
         Replay_MarkEvent(REPLAY_EVENT_BOMB);
     }
     return M_Observe(arg);
@@ -1010,7 +1019,7 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     M_Calcs(1);
     for (size_t i = 1; i < ARRAY_SIZE(words); i++) {
-        g_Buttons.word = words[i];
+        M_HoldButtons(words[i]);
         Replay_TakeLiveButtons();
         M_Calcs(1);
         live[i] = m_SeenPlayWord;
@@ -1030,7 +1039,8 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
     Replay_Free(file);
     ReplayFiles_Add(M_PATH, Mem_Dup(m_Resaved, m_ResavedSize), m_ResavedSize);
     Session_SetReplay(true);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
     M_Calcs(1);
     CHECK_EQ_INT(m_SeenPlayWord, 0);

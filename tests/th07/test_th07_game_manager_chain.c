@@ -39,6 +39,14 @@ static uint16_t m_ReplaySeed;
 static int32_t m_AfterCalls;
 static CHAIN_ELEM m_AfterElem;
 
+// Holds the buttons of word and releases the others, as a calc reads them.
+static void M_HoldButtons(const uint16_t word)
+{
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update(false);
+}
+
 static void M_Event(const char event)
 {
     m_Events[m_EventCount++] = event;
@@ -205,7 +213,8 @@ static void M_Setup(void)
     Progress_Reset();
     Session_Reset();
     Random_SetSeed(1234);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     GameTime_SlowDown(0.5f);
     memset(&g_Settings, 0, sizeof(g_Settings));
     g_Settings.lives = 3;
@@ -644,7 +653,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     M_Setup();
     M_Start();
     fake_Playfield.area.x = 40.0f;
-    g_Buttons.word = 0x8;
+    M_HoldButtons(0x8);
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPENING);
     CHECK_EQ_INT(fake_Scene.push_count, 1);
@@ -668,7 +677,7 @@ TEST(stage_6_pauses_without_the_music_early)
     Session_SetStage(5);
     M_Start();
     fake_GuiState.frames = 299;
-    g_Buttons.word = 0x8;
+    M_HoldButtons(0x8);
     Chain_RunCalc();
     CHECK_EQ_STR(m_Events, "Q");
 }
@@ -683,7 +692,7 @@ TEST(no_pause_in_a_demo_menu_or_dropped_calc)
         Chain_RunCalc();
     }
     CHECK(g_GameManager->mode.calc_dropped);
-    g_Buttons.word = 0x8;
+    M_HoldButtons(0x8);
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
     CHECK(!g_GameManager->mode.calc_dropped);
@@ -736,7 +745,7 @@ TEST(any_button_ends_a_demo)
     M_Setup();
     Session_SetDemo(true);
     M_Start();
-    g_Buttons.word = 0x100;
+    M_HoldButtons(0x100);
     Chain_RunCalc();
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
     CHECK_EQ_INT(g_GameManager->mode.demo_frames, 1);

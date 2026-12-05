@@ -15,10 +15,11 @@ static const INPUT_ACTION m_Actions[] = {
 
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
-BUTTONS g_Buttons;
+
+static BUTTONS m_Buttons;
+const BUTTONS *const g_Buttons = &m_Buttons;
 
 static BUTTONS_SAMPLE m_Input;
-const BUTTONS_SAMPLE *const g_Input = &m_Input;
 
 uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
 {
@@ -55,7 +56,7 @@ static uint16_t M_Read(
         Shell_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
         Shell_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
         const bool shoot = gamepad.shoot || joystick.shoot;
-        int32_t *const frames = &g_Buttons.shot_held_frames;
+        int32_t *const frames = &m_Buttons.shot_held_frames;
         bool focus = false;
         if (shoot) {
             *frames = MIN(*frames + 1, 20);
@@ -73,19 +74,19 @@ static uint16_t M_Read(
 
 static void M_StepRepeat(const bool same)
 {
-    g_Buttons.repeat = false;
+    m_Buttons.repeat = false;
     if (same) {
-        if (g_Buttons.held_frames >= 30) {
-            if (g_Buttons.held_frames % 8 == 0) {
-                g_Buttons.repeat = true;
+        if (m_Buttons.held_frames >= 30) {
+            if (m_Buttons.held_frames % 8 == 0) {
+                m_Buttons.repeat = true;
             }
-            if (g_Buttons.held_frames >= 38) {
-                g_Buttons.held_frames = 30;
+            if (m_Buttons.held_frames >= 38) {
+                m_Buttons.held_frames = 30;
             }
         }
-        g_Buttons.held_frames++;
+        m_Buttons.held_frames++;
     } else {
-        g_Buttons.held_frames = 0;
+        m_Buttons.held_frames = 0;
     }
 }
 
@@ -94,57 +95,57 @@ void Buttons_Latch(const BUTTONS_SAMPLE *const input)
     m_Input = *input;
 }
 
-void Buttons_Update(const BUTTONS_SAMPLE *const input, const bool shoot_focuses)
+void Buttons_Update(const bool shoot_focuses)
 {
-    g_Buttons.previous_word = g_Buttons.word;
-    g_Buttons.word = M_Read(input, shoot_focuses);
-    M_StepRepeat(g_Buttons.previous_word == g_Buttons.word);
+    m_Buttons.previous_word = m_Buttons.word;
+    m_Buttons.word = M_Read(&m_Input, shoot_focuses);
+    M_StepRepeat(m_Buttons.previous_word == m_Buttons.word);
 }
 
-void Buttons_Merge(const BUTTONS_SAMPLE *const input, const bool shoot_focuses)
+void Buttons_Merge(const bool shoot_focuses)
 {
-    g_Buttons.word |= M_Read(input, shoot_focuses);
+    m_Buttons.word |= M_Read(&m_Input, shoot_focuses);
 }
 
 void Buttons_Play(const uint16_t word)
 {
-    g_Buttons.previous_play_word = g_Buttons.play_word;
-    g_Buttons.play_word = word;
-    M_StepRepeat(g_Buttons.previous_play_word == g_Buttons.play_word);
+    m_Buttons.previous_play_word = m_Buttons.play_word;
+    m_Buttons.play_word = word;
+    M_StepRepeat(m_Buttons.previous_play_word == m_Buttons.play_word);
 }
 
 void Buttons_TakeLive(void)
 {
-    g_Buttons.previous_play_word = g_Buttons.play_word;
-    g_Buttons.play_word = g_Buttons.word;
+    m_Buttons.previous_play_word = m_Buttons.play_word;
+    m_Buttons.play_word = m_Buttons.word;
 }
 
 void Buttons_HoldPlay(void)
 {
-    g_Buttons.previous_play_word = g_Buttons.play_word;
+    m_Buttons.previous_play_word = m_Buttons.play_word;
 }
 
 void Buttons_ClearPlay(void)
 {
-    g_Buttons.previous_play_word = 0;
-    g_Buttons.play_word = 0;
+    m_Buttons.previous_play_word = 0;
+    m_Buttons.play_word = 0;
 }
 
 bool Buttons_Pressed(const uint16_t mask)
 {
-    return (g_Buttons.word & mask) != 0
-        && (g_Buttons.word & mask) != (g_Buttons.previous_word & mask);
+    return (m_Buttons.word & mask) != 0
+        && (m_Buttons.word & mask) != (m_Buttons.previous_word & mask);
 }
 
 bool Buttons_Repeated(const uint16_t mask)
 {
     return Buttons_Pressed(mask)
-        || ((g_Buttons.word & mask) != 0 && g_Buttons.repeat);
+        || ((m_Buttons.word & mask) != 0 && m_Buttons.repeat);
 }
 
 void Buttons_Clear(void)
 {
-    g_Buttons.word = 0;
-    g_Buttons.previous_word = 0;
-    g_Buttons.repeat = false;
+    m_Buttons.word = 0;
+    m_Buttons.previous_word = 0;
+    m_Buttons.repeat = false;
 }
