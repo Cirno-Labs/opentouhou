@@ -665,14 +665,6 @@ static RESULT M_LoadAll(
     return OK;
 }
 
-TITLE_SAMPLE Title_GetSample(void)
-{
-    return (TITLE_SAMPLE) {
-        .in_menu = m_Opening.program.phase == M_PHASE_MENU
-            || m_Opening.program.phase == M_PHASE_OPTIONS,
-    };
-}
-
 static void M_BeginProgram(void)
 {
     memset(&m_Opening.program, 0, sizeof(m_Opening.program));

@@ -7,12 +7,6 @@
 
 FAKE_TITLE fake_Title;
 
-TITLE_SAMPLE Title_GetSample(void)
-{
-    Fake_Called("Title_GetSample");
-    return (TITLE_SAMPLE) {};
-}
-
 void Title_BeginProgram(void)
 {
     Fake_Called("Title_BeginProgram");

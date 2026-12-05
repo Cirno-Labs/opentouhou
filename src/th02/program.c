@@ -356,7 +356,6 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .stage = g_Session->stage,
         .reduce_effects = g_Session->reduce_effects,
         .program = m_Program.program,
-        .title = Title_GetSample(),
         .boss_damage = Boss_GetDamage(),
     };
 }
