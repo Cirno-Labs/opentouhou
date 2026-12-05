@@ -1274,7 +1274,7 @@ void Bullet_Spin(const int32_t which)
         }
         bullet->speed = 0.3f;
         memset(bullet->commands, 0, sizeof(bullet->commands));
-        if (g_Session->run.difficulty < 3) {
+        if (g_Session->run.difficulty < DIFFICULTY_LUNATIC) {
             M_SetCommand(
                 bullet, 0,
                 (BULLET_COMMAND) {
@@ -1369,7 +1369,7 @@ void Bullet_DeflectOffLasers(const int32_t frame)
                     bullet->pos, middle, size, laser->pos, s, c)) {
                 continue;
             }
-            if (g_Session->run.difficulty < 2) {
+            if (g_Session->run.difficulty < DIFFICULTY_HARD) {
                 bullet->speed *= Random_F32() * 0.3f + 0.7f;
             } else {
                 bullet->speed *= Random_F32() * 0.4f + 0.8f;
@@ -1390,7 +1390,8 @@ void Bullet_DeflectOffLasers(const int32_t frame)
             X87_SinCosScale(
                 bullet->angle, bullet->speed, &bullet->velocity.x,
                 &bullet->velocity.y);
-            bullet->pattern_state = g_Session->run.difficulty < 2 ? -1 : li + 1;
+            bullet->pattern_state =
+                g_Session->run.difficulty < DIFFICULTY_HARD ? -1 : li + 1;
         }
     }
 }

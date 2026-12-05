@@ -55,17 +55,17 @@ static void M_AddBonus(void)
         bonus += X87_Ftol(g_Session->player.bombs) * 400000;
     }
     switch (g_Session->run.difficulty) {
-    case 0:
+    case DIFFICULTY_EASY:
         bonus /= 2;
         break;
-    case 2:
+    case DIFFICULTY_HARD:
         bonus = M_Wrap((int64_t)bonus * 12) / 10;
         break;
-    case 3:
+    case DIFFICULTY_LUNATIC:
         bonus = M_Wrap((int64_t)bonus * 15) / 10;
         break;
-    case 4:
-    case 5:
+    case DIFFICULTY_EXTRA:
+    case DIFFICULTY_PHANTASM:
         bonus = M_Wrap((int64_t)bonus * 2);
         break;
     default:
