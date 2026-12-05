@@ -9,6 +9,7 @@
 #include "tests/th02/th02_vsync.h"
 #include "th02/game_manager.h"
 #include "th02/program.h"
+#include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/hook.h"
@@ -70,11 +71,10 @@ static bool M_Tick(const INPUT_SAMPLE *const input, char trace[256])
     return running;
 }
 
-static PROGRAM_VIEW M_View(void)
+// Returns whether gameplay runs a stage, its bonus or its leave wipe.
+static bool M_Playing(void)
 {
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    return view;
+    return Scene_Get() == SCENE_GAMEPLAY && Scene_GetTop() != SCENE_GAME_OVER;
 }
 
 static const char m_StartEnding[] = "Title_Update on_start Ending_Begin";
@@ -89,13 +89,13 @@ TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, m_StartEnding);
     CHECK(!Program_Failed());
-    CHECK_EQ_INT(M_View().scene, SCENE_ENDING);
-    CHECK_EQ_INT(M_View().program, PROGRAM_ENDING);
-    CHECK_EQ_INT(M_View().stage, 127);
+    CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
+    CHECK_EQ_INT(g_Session->stage, 127);
     fake_Title.action = TITLE_MENU_NONE;
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Ending_Update");
-    CHECK_EQ_INT(M_View().scene, SCENE_ENDING);
+    CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
     g_GameDesc.shutdown();
 }
 
@@ -114,17 +114,17 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     fake_Scores.complete = false;
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Ending_Update Scores_BeginEntry Scores_UpdateEntry");
-    CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(M_View().program, PROGRAM_ENDING);
+    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
     Fake_Reset();
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry");
-    CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);
     fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry Title_Begin Saves_SaveScores");
-    CHECK_EQ_INT(M_View().scene, SCENE_TITLE);
-    CHECK(M_View().program != PROGRAM_ENDING);
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK(*g_ProgramKind != PROGRAM_ENDING);
     CHECK(!Program_Failed());
     g_GameDesc.shutdown();
 }
@@ -185,23 +185,23 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
             trace,
             "Title_Update on_start GameManager_Begin "
             "GameManager_BeginStage");
-        CHECK(M_View().playing);
-        CHECK_EQ_INT(M_View().stage, 2);
+        CHECK(M_Playing());
+        CHECK_EQ_INT(g_Session->stage, 2);
         fake_Title.action = TITLE_MENU_NONE;
         Fake_Reset();
         Fake_Return(GameManager_Update, GAME_MANAGER_GAME_OVER);
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "GameManager_Update GameOver_Begin");
-        CHECK_EQ_INT(M_View().scene, SCENE_GAMEPLAY);
-        CHECK(!M_View().playing);
+        CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+        CHECK(!M_Playing());
         Fake_Reset();
         Fake_Return(GameOver_Update, FAKE_GAME_OVER_NAME);
         fake_Scores.complete = false;
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace, "GameOver_Update Scores_BeginEntry Scores_UpdateEntry");
-        CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
-        CHECK(M_View().program != PROGRAM_ENDING);
+        CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);
+        CHECK(*g_ProgramKind != PROGRAM_ENDING);
         Fake_Reset();
         fake_Scores.complete = true;
         Fake_Return(
@@ -215,8 +215,7 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
             "GameManager_EndCredit",
         };
         CHECK_EQ_STR(trace, traces[resume != 0]);
-        CHECK_EQ_INT(
-            M_View().scene, resume != 0 ? SCENE_GAMEPLAY : SCENE_TITLE);
+        CHECK_EQ_INT(Scene_Get(), resume != 0 ? SCENE_GAMEPLAY : SCENE_TITLE);
         CHECK(!Program_Failed());
         g_GameDesc.shutdown();
     }
@@ -269,7 +268,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         Fake_Return(GameManager_Update, GAME_MANAGER_CLEAR);
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "GameManager_Update Bonus_Begin");
-        CHECK(M_View().playing);
+        CHECK(M_Playing());
         Fake_Reset();
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(trace, "Bonus_Update");
@@ -284,12 +283,12 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
                 trace,
                 "Bonus_Update Scores_GetMainScore Ending_Begin "
                 "Saves_SaveScores");
-            CHECK_EQ_INT(M_View().scene, SCENE_ENDING);
-            CHECK_EQ_INT(M_View().stage, 127);
+            CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
+            CHECK_EQ_INT(g_Session->stage, 127);
         } else {
             CHECK_EQ_STR(trace, "Bonus_Update GameManager_BeginStage");
-            CHECK(M_View().playing);
-            CHECK_EQ_INT(M_View().stage, 1);
+            CHECK(M_Playing());
+            CHECK_EQ_INT(g_Session->stage, 1);
             Fake_Reset();
             CHECK(M_Tick(&input, trace));
             CHECK_EQ_STR(trace, "GameManager_Update");

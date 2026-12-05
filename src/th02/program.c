@@ -68,6 +68,8 @@ static PROGRAM m_Program;
 static ARENA m_Arena;
 static PROGRAM_ASSETS m_Assets;
 
+const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
+
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
 static RESULT M_LoadSceneAssets(VFS *const files)
@@ -344,20 +346,6 @@ void Program_Enter(const SCENE from)
         Wait_BeginProgram();
     }
     m_Program.program = program;
-}
-
-void Program_GetView(PROGRAM_VIEW *const out)
-{
-    *out = (PROGRAM_VIEW) {
-        .scene = Scene_Get(),
-        .playing =
-            Scene_Get() == SCENE_GAMEPLAY && Scene_GetTop() != SCENE_GAME_OVER,
-        .frame = g_Session->frame,
-        .stage = g_Session->stage,
-        .reduce_effects = g_Session->reduce_effects,
-        .program = m_Program.program,
-        .boss_damage = Boss_GetDamage(),
-    };
 }
 
 const GAME_DESC g_GameDesc = {
