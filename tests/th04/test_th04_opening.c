@@ -395,14 +395,31 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     }
     CHECK_EQ_INT(f.session.seed, 640);
     const OPENING_EVENTS demo = M_Tick(&f, GAME_KEY_CANCEL);
-    CHECK_EQ_INT(demo.action, OPENING_DEMO);
+    CHECK_EQ_INT(demo.action, OPENING_NONE);
     CHECK(!demo.quit);
+    CHECK_EQ_INT(f.session.program, PROGRAM_OPENING);
+    CHECK_EQ_INT(f.session.demo, 1);
+    CHECK(f.session.demo_prepared);
+    CHECK_EQ_INT(f.session.demo_stage, STAGE_FOUR);
+    CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(f.session.seed, 640);
     CHECK_EQ_INT(f.clock.count1, 1);
     CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
     CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session.seed, 640);
-    Session_BeginNormal(&f.session, CHARACTER_REIMU, SHOT_A);
+    for (unsigned edge = 0; edge < 17; edge++) {
+        CHECK_EQ_INT(M_Tick(&f, GAME_KEY_SHOT).action, OPENING_NONE);
+        CHECK_EQ_INT(f.session.program, PROGRAM_OPENING);
+        CHECK_EQ_INT(f.session.seed, 640);
+        CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    }
+    CHECK_EQ_INT(g_Palette->tone, 4);
+    CHECK_EQ_INT(M_Tick(&f, GAME_KEY_SHOT).action, OPENING_DEMO);
+    CHECK_EQ_INT(g_Palette->tone, 0);
+    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
+    CHECK_EQ_INT(m_AudioEnds, 0);
+    Session_BeginDemo(&f.session);
     Opening_End();
     CHECK_EQ_INT(f.session.program, PROGRAM_MAIN);
     M_End(&f);

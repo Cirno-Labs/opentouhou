@@ -18,6 +18,7 @@ typedef enum {
     OPENING_MENU,
     OPENING_WAIT,
     OPENING_FOREIGN,
+    OPENING_DEMO_FADE,
     OPENING_DEMO_HANDOFF,
     OPENING_EXIT,
     OPENING_FAILED,
@@ -29,6 +30,7 @@ static struct {
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
+    PALETTE_FADE demo_fade;
     OPENING_PHASE phase;
     int16_t idle;
     bool audio_started;
@@ -108,9 +110,10 @@ static RESULT M_Menu(void)
         return OK;
     }
     if (events.main_iteration && m_Opening.idle >= 640) {
-        m_Opening.phase = OPENING_DEMO_HANDOFF;
         Session_PrepareDemo(m_Opening.session);
-        Scene_Request(SCENE_GAMEPLAY);
+        Palette_BeginFade(
+            &m_Opening.demo_fade, m_Opening.clock, PALETTE_BLACK_OUT, 1);
+        m_Opening.phase = OPENING_DEMO_FADE;
         return OK;
     }
     m_Opening.idle = m_Opening.input->actions == 0
@@ -187,6 +190,12 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MainMenu_Return(m_Opening.input->actions);
             m_Opening.returned = false;
             return M_Menu();
+        case OPENING_DEMO_FADE:
+            if (Palette_UpdateFade(&m_Opening.demo_fade, m_Opening.clock)) {
+                m_Opening.phase = OPENING_DEMO_HANDOFF;
+                Scene_Notify(SCENE_EVENT_START);
+            }
+            return OK;
         case OPENING_DEMO_HANDOFF:
             return OK;
         case OPENING_EXIT:
