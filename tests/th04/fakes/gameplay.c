@@ -244,3 +244,9 @@ void Pause_End(void)
     CHECK(m_Pausing);
     m_Pausing = false;
 }
+
+void Gameplay_GetView(GAMEPLAY_VIEW *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->active = m_Active;
+}

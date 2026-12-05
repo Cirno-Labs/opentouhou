@@ -11,6 +11,9 @@ int main(int argc, char **argv)
         "IMGMOUNT D C:\\" DOSBOX_IMAGE_FILE " -t hdd -fs fat -o cow",
         "D:",
         "CD \\TOUHOU\\GENSO",
+        "ZUN -I",
+        "ZUN -S",
+        "PMD /M8 /V0 /E2 /K",
         "OP.EXE",
     };
     const DOSBOX_PROGRAM program = {
@@ -19,6 +22,7 @@ int main(int argc, char **argv)
         .commands = commands,
         .command_count = ARRAY_SIZE(commands),
         .library = "th04dosbox.so",
+        .font = "th04-font.bmp",
     };
     return Dosbox_Launch(&program, argc, argv);
 }

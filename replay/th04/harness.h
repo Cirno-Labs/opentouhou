@@ -1,21 +1,7 @@
 #pragma once
 
-// Compares controlled OP input and IRAND calls, not natural OP scene flow.
-// The original profile runs the attested OP from a read-only HDI with RAM
-// copy-on-write. Its unpacked main entry is replaced only in guest memory
-// by an authored loop calling original VSYNC_START, frame_delay(1), input
-// reset/sense and IRAND. Original counter waits admit one invocation per
-// physical edge. The native profile runs the same primitives on its own
-// wait clock, without starting the production game scenes.
-// Shift is supplied in BIOS modifier state at 053Ah before the original
-// input call; it is separate from the key bitmap. Keyboard firmware and
-// typematic delivery are not part of this controlled input profile.
-//
-// Both use phase zero, first physical edge on host tick two. A row describes
-// the preceding completed calls; the first row holds the initialized latch
-// and probe result zero. Return values are preserved in probe-owned storage.
-// This profile establishes neither resident handoffs, natural startup,
-// gameplay, graphics nor CPU/IRQ latency. Screenshots are not comparable.
+// Records the real OP, MAIN and MAINE lifetimes with original input polls
+// and resident VSync cadence. Keeps original game files read-only.
 
 #include "replay/harness/game.h"
 #include "replay/th04/fields.h"
@@ -40,5 +26,8 @@ enum { TH04_CALC_FIELDS(M_COLUMN) TH04_COLUMN_COUNT };
     X(ok, 0x1000u)                                                             \
     X(q, 0x2000u)                                                              \
     X(focus, 0x4000u)
+
+#define TH04_CLOCK_FRAME 1
+#define TH04_CLOCK_ORIGIN 2
 
 extern const HARNESS_GAME g_Th04Harness;

@@ -388,6 +388,15 @@ if build_games
         link_depends: dosbox_export,
         dependencies: dosbox_deps + [pc98_dep],
       )
+      th04_dosbox_font = custom_target(
+        'th04_dosbox_font',
+        input: files(
+          'src/shell/builtin/fonts/shnmk16.bdf',
+          'src/shell/builtin/fonts/shnm8x16r.bdf',
+        ),
+        output: 'th04-font.bmp',
+        command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],
+      )
       executable(
         'th04dosbox',
         'replay/dosbox/launch.c',
@@ -395,6 +404,7 @@ if build_games
         implicit_include_directories: false,
         link_with: [harness_lib],
         dependencies: dosbox_deps,
+        link_depends: th04_dosbox_font,
       )
       shared_library(
         'th04dosbox', 'replay/th04/dosbox_port.c',

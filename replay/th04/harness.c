@@ -12,7 +12,7 @@ static const COLUMN m_Columns[] = { TH04_CALC_FIELDS(M_COLUMN) };
 
 const HARNESS_GAME g_Th04Harness = {
     .id = "th04",
-    .version = "jp-op-primitives-1",
+    .version = "jp-game-2",
     .frame_rate = 60.0,
     .width = 640,
     .height = 400,

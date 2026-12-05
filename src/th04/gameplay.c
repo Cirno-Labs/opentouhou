@@ -1108,3 +1108,30 @@ void Gameplay_End(void)
     }
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
 }
+
+void Gameplay_GetView(GAMEPLAY_VIEW *const out)
+{
+    memset(out, 0, sizeof(*out));
+    if (!m_Gameplay.begun) {
+        return;
+    }
+    out->active = true;
+    out->actors_active = m_Gameplay.actors_started;
+    out->frame = m_Gameplay.frame;
+    out->std_frames = m_Gameplay.std_frames;
+    out->total_frames = m_Gameplay.total_frames;
+    out->slow_frames = m_Gameplay.slow_frames;
+    out->rank = m_Gameplay.rank;
+    out->slowdown = m_Gameplay.slowdown;
+    out->scroll_active = m_Gameplay.scroll_active;
+    if (m_Gameplay.score_started) {
+        out->score = *g_Score;
+    }
+    if (m_Gameplay.actors_started) {
+        out->player = *g_Player;
+        out->shot_power = *g_ShotPower;
+        out->boss_phase = Boss_GetPhase();
+        out->midboss_active = g_Midboss->active;
+        out->bomb_active = g_Bomb->active;
+    }
+}

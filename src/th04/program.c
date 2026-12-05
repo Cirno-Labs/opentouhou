@@ -42,7 +42,6 @@ static const char *const m_DataFiles[] = {
 PROGRAM_SHARED g_Program;
 
 static struct {
-    uint64_t host_ticks;
     uint64_t serviced_time;
     bool initialized;
     bool session_initialized;
@@ -271,9 +270,12 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
     if (*quit) {
         return OK;
     }
-    m_Program.host_ticks++;
-    const uint64_t endpoint = m_Program.host_ticks / 60 * UINT64_C(1000000000)
-        + m_Program.host_ticks % 60 * UINT64_C(1000000000) / 60;
+    FAIL_IF(
+        sample->frame_microseconds < sample->origin_microseconds,
+        "TH04 audio clock precedes its origin");
+    const uint64_t elapsed =
+        sample->frame_microseconds - sample->origin_microseconds;
+    const uint64_t endpoint = elapsed * 1000;
     uint64_t deadline = Audio_GetNextServiceTime();
     while (deadline < endpoint) {
         FAIL_IF(
@@ -308,6 +310,21 @@ static bool M_Tick(const void *const input)
     }
     Present_Draw();
     return !quit;
+}
+
+void Program_GetView(PROGRAM_VIEW *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->initialized = m_Program.initialized;
+    if (!m_Program.initialized) {
+        return;
+    }
+    out->session = g_Program.run.session;
+    out->input = g_Program.run.input;
+    out->count1 = g_Program.run.clock.count1;
+    out->count2 = g_Program.run.clock.count2;
+    out->random = *g_Random;
+    Gameplay_GetView(&out->gameplay);
 }
 
 const GAME_DESC g_GameDesc = {

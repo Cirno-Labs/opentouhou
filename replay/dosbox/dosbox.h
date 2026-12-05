@@ -80,6 +80,9 @@ typedef enum {
     // wait or a delay, so that the loop reads the input of the frame that
     // it starts in.
     DOSBOX_SITE_POLL,
+    // The conditional jump of a device wait loop. Rechecks the device after
+    // each interrupt and ends frames as their deadlines pass.
+    DOSBOX_SITE_EVENT,
     // The entry of a timed delay. Halts for the port's delay_time of
     // emulated time, ending each frame whose end it passes, then returns
     // from the call. A delay that follows another with no wait between them

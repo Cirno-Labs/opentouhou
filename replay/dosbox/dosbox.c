@@ -407,6 +407,25 @@ static void M_Wait(const bool until_vsync, const int32_t index)
     }
 }
 
+static void M_WaitEvent(const int32_t index)
+{
+    m_Dosbox.delay_chained = false;
+    const uint64_t deadline = M_Deadline();
+    if (m_Dosbox.host->now() >= deadline) {
+        m_Dosbox.polling = -1;
+        if (M_EndFrame()) {
+            M_BeginFrame();
+        }
+        return;
+    }
+    if (m_Dosbox.polling != index) {
+        m_Dosbox.polling = index;
+        return;
+    }
+    m_Dosbox.polling = -1;
+    m_Dosbox.host->halt(deadline);
+}
+
 static void M_Return(const bool far)
 {
     DOSBOX_REGS regs;
@@ -589,6 +608,9 @@ static void M_OnSite(void *const context, const uint32_t address)
         return;
     case DOSBOX_SITE_POLL:
         M_Wait(false, index);
+        return;
+    case DOSBOX_SITE_EVENT:
+        M_WaitEvent(index);
         return;
     case DOSBOX_SITE_VBLANK_END:
         m_Dosbox.host->clear_vblank();

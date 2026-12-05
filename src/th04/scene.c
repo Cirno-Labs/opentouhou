@@ -447,10 +447,10 @@ static void M_VerdictUpdate(void)
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else {
         Audio_FadeSong(4);
-        const SCENE next = session->end_sequence == END_SEQUENCE_BAD
-            ? SCENE_REGISTRATION_DELAY
-            : SCENE_OPENING;
-        Scene_Request(next);
+        Scene_Notify(
+            session->end_sequence == END_SEQUENCE_BAD
+                ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
+                : SCENE_EVENT_RETURN_OPENING);
     }
 }
 
