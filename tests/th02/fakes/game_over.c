@@ -3,7 +3,6 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/game_over.h"
 #include "th02/game_manager.h"
-#include "th02/program.h"
 
 // Set while the name entry runs, as the real scene keeps its state then.
 static bool m_Registering;
@@ -33,7 +32,6 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("GameOver_Begin");
-    g_Program.run.game_over = true;
     if (m_Registering) {
         m_Registering = false;
         M_Update();
@@ -43,7 +41,6 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_End(const SCENE next)
 {
-    g_Program.run.game_over = false;
     m_Registering = next == SCENE_SCORE_ENTRY;
 }
 
