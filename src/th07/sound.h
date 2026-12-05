@@ -162,7 +162,7 @@ void Sound_PauseMusic(void);
 void Sound_ResumeMusic(void);
 
 // Asks for the music to fade out over seconds and then stop. The seconds
-// stretch by 1 / GameTime_Step while the game runs slow, and are cut to
+// stretch by 1 / GameTime_GetSpeed while the game runs slow, and are cut to
 // whole seconds. After Sound_StopMusic in the same tick, does nothing.
 void Sound_FadeOutMusic(float seconds);
 

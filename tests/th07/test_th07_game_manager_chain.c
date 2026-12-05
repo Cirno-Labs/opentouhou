@@ -294,7 +294,7 @@ TEST(new_game_registers_in_original_order)
     M_Setup();
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PDHSBELFGWM");
-    CHECK(GameTime_Step() == 1.0f);
+    CHECK(GameTime_GetSpeed() == 1.0f);
     CHECK_EQ_INT(fake_GameTimer.starts, 1);
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);

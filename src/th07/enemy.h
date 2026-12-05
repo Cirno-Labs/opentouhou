@@ -16,8 +16,8 @@
 // the bomb of the player, kills them, drops their items and keeps the
 // state of the spell card. The sprite of an enemy is part of the
 // simulation: its size decides when the enemy is on screen. Timers,
-// movement and hit tests run at GameTime_Step. Also runs the trails, the two
-// draw layers, and the homing and aim targets of the player.
+// movement and hit tests run at GameTime_GetSpeed. Also runs the trails, the
+// two draw layers, and the homing and aim targets of the player.
 
 #define ENEMY_COUNT 0x1e0
 #define ENEMY_SPRITE_COUNT 2

@@ -1,21 +1,21 @@
 #include "th06/game_time.h"
 
-static float m_Step = 1.0f;
+static float m_Speed = 1.0f;
 static bool m_Frozen;
 
 void GameTime_Resume(void)
 {
-    m_Step = 1.0f;
+    m_Speed = 1.0f;
 }
 
-void GameTime_SlowDown(const float step)
+void GameTime_SlowDown(const float speed)
 {
-    m_Step = step;
+    m_Speed = speed;
 }
 
-float GameTime_Step(void)
+float GameTime_GetSpeed(void)
 {
-    return m_Step;
+    return m_Speed;
 }
 
 void GameTime_Freeze(const bool frozen)

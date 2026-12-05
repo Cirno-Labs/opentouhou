@@ -423,8 +423,8 @@ void Sound_FadeOutMusic(const float seconds)
         return;
     }
     float duration = seconds;
-    if (GameTime_Step() != 0.0f && GameTime_Step() <= 1.0f) {
-        duration = seconds / GameTime_Step();
+    if (GameTime_GetSpeed() != 0.0f && GameTime_GetSpeed() <= 1.0f) {
+        duration = seconds / GameTime_GetSpeed();
     }
     m_SoundEvents.fade_out = true;
     m_SoundEvents.fade_seconds = X87_Ftol(duration);

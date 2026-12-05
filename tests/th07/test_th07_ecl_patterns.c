@@ -717,7 +717,7 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
     const int16_t sprite = fading->sprites.flying.sprite;
     M_Run(ECL_FUNC_SLOW_DOWN, 3);
     const float speed = 1.0f / 3.0f;
-    CHECK(GameTime_Step() == speed);
+    CHECK(GameTime_GetSpeed() == speed);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[0].pending_interrupt, 2);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[1].pending_interrupt, 2);
     CHECK(slow->velocity.x == 3.0f * speed);
@@ -727,7 +727,7 @@ TEST(slow_down_and_end_slow_down_scale_the_bullets)
     CHECK_EQ_INT(fading->sprites.flying.sprite, sprite);
     CHECK(freed->velocity.x == 1.0f);
     M_Run(ECL_FUNC_END_SLOW_DOWN, 1);
-    CHECK(GameTime_Step() == 1.0f);
+    CHECK(GameTime_GetSpeed() == 1.0f);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[0].pending_interrupt, 1);
     CHECK_EQ_INT(g_Stage->spell_background.sprites[1].pending_interrupt, 1);
     const float back = 1.0f / speed;

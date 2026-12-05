@@ -1800,21 +1800,21 @@ TEST(patterns_run_once_or_each_frame_with_word_1)
     M_INSTR(1, 1, 122, 0, M_NONE, 0);
     M_Start();
     M_Frames(1);
-    CHECK(GameTime_Step() == 0.25f);
+    CHECK(GameTime_GetSpeed() == 0.25f);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func, ECL_FUNC_NONE);
     M_InitEnemy(&m_Enemy, 1);
     GameTime_Resume();
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func, ECL_FUNC_SLOW_DOWN);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func_arg, 2);
-    CHECK(GameTime_Step() == 0.5f);
+    CHECK(GameTime_GetSpeed() == 0.5f);
     GameTime_Resume();
     M_Frames(1);
-    CHECK(GameTime_Step() == 0.5f);
+    CHECK(GameTime_GetSpeed() == 0.5f);
     GameTime_Resume();
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.script.state.frame_func, ECL_FUNC_NONE);
-    CHECK(GameTime_Step() == 1.0f);
+    CHECK(GameTime_GetSpeed() == 1.0f);
     M_TearDown();
 }
 

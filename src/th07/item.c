@@ -393,14 +393,14 @@ static void M_Pull(ITEM *const item)
 static bool M_Move(ITEM *const item)
 {
     item->pos =
-        Vec3_Add(item->pos, Vec3_Scale(item->velocity, GameTime_Step()));
+        Vec3_Add(item->pos, Vec3_Scale(item->velocity, GameTime_GetSpeed()));
     if (g_Playfield->area.height + 16.0f <= item->pos.y) {
         item->active = false;
         Session_SubRank(3);
         return false;
     }
     if (item->velocity.y < M_MAX_FALL_SPEED) {
-        item->velocity.y += M_GRAVITY * GameTime_Step();
+        item->velocity.y += M_GRAVITY * GameTime_GetSpeed();
     } else {
         item->velocity.y = M_MAX_FALL_SPEED;
     }
@@ -469,7 +469,7 @@ void Item_Update(void)
             collected = true;
             continue;
         }
-        Timer_TickAt(&item->timer, GameTime_Step());
+        Timer_TickAt(&item->timer, GameTime_GetSpeed());
         Anm_Step(&item->vm);
         item->drawn = true;
     }

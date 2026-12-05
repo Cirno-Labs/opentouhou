@@ -16,8 +16,8 @@
 // (bomb.h) and the Supernatural Border. Tests its shots and bomb against
 // enemies, and enemy bullets and lasers against the player. The shot types
 // come from SHT files (shot_type.h). The movement, the shots and the timers
-// run at GameTime_Step. Player_AddCherry fills the cherry plus that starts the
-// Border. The sprite scripts of the shots are part of the simulation: a
+// run at GameTime_GetSpeed. Player_AddCherry fills the cherry plus that starts
+// the Border. The sprite scripts of the shots are part of the simulation: a
 // shot ends with its script. Drawing comes with graphics.
 
 #define PLAYER_OPTION_COUNT 2

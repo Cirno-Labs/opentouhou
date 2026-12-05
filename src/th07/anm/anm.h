@@ -206,7 +206,7 @@ void Anm_StartScript(ANM_VM *vm, int32_t script);
 // font_width and font_height to 15.
 void Anm_StartScriptAtOrigin(ANM_VM *vm, int32_t script);
 
-// Runs vm's script for one frame at GameTime_Step. Returns true once the
+// Runs vm's script for one frame at GameTime_GetSpeed. Returns true once the
 // script has ended.
 bool Anm_Step(ANM_VM *vm);
 
