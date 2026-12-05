@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Compare the screenshots of the original game and the port, case by case.
+
+A grid is a directory with one directory per case, named after the case
+file. run replays cases under tools/harness (docs/REPLAY.md) and writes
+each run's screenshots into GRID/CASE/retail or GRID/CASE/native, and its
+log into GRID/CASE.SIDE.log. A native run compares its screenshots with
+the retail run's, when the grid has one: the harness then writes
+GRID/CASE/native/shots.tsv and an image of each pair that differs. Run
+the retail side first.
+
+diff reads every shots.tsv of a grid and writes the summary file: the
+counts of each case and every pair that differs. Pairs whose three images
+are the same files fold into one, with each place where they appear.
+
+browse writes a page from browser.html and the summary file: the list of
+differing pairs, worst first, with the retail, native and difference
+images side by side. Open it in a browser from the machine that holds the
+grid; it reads the images from the grid.
+
+The exit status is 0 on success, 1 when a run fails or a grid holds no
+compared case, and 2 on a usage error.
+"""
+
+import argparse
+import hashlib
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from configparser import ConfigParser
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+TEMPLATE = Path(__file__).resolve().parent / "browser.html"
+SUMMARY = "pairs.json"
+SIDES = ("retail", "native")
+
+# Cases shorter than SHORT_FRAMES take a screenshot every frame; longer
+# ones every LONG_STEP frames, which keeps a grid of menu cases small.
+SHORT_FRAMES = 300
+LONG_STEP = 10
+
+
+def case_frames(case: Path) -> int:
+    """Returns the frame count of a case's manifest."""
+    manifest = ConfigParser(inline_comment_prefixes=(";", "#"))
+    with zipfile.ZipFile(case) as archive:
+        manifest.read_string(archive.read("case.ini").decode())
+    return manifest.getint("case", "frames")
+
+
+def shot_spec(frames: int) -> str:
+    return "every:1" if frames < SHORT_FRAMES else f"every:{LONG_STEP}"
+
+
+def find_cases(paths: list[Path]) -> list[Path]:
+    """Returns the case files that paths name, directories expanded."""
+    cases = []
+    for path in paths:
+        if path.is_dir():
+            cases += sorted(path.glob("*.othtc"))
+        else:
+            cases.append(path)
+    return cases
+
+
+def replay_argv(args: argparse.Namespace, case: Path) -> list[str]:
+    """Returns the harness command line of one case's run."""
+    out = args.grid / case.stem / args.side
+    argv = [
+        sys.executable,
+        str(args.harness),
+        "replay",
+        str(case),
+        "--data",
+        str(args.data),
+        "--out",
+        str(out),
+        "--shots",
+        args.shots or shot_spec(case_frames(case)),
+    ]
+    if args.side == "retail":
+        argv += ["--backend", "retail"]
+    if args.program is not None:
+        argv += ["--program", str(args.program)]
+    if args.side == "native":
+        retail = args.grid / case.stem / "retail"
+        if (retail / "shots").is_dir():
+            argv += ["--against", str(retail)]
+        if args.system_fonts:
+            argv.append("--system-fonts")
+    return argv
+
+
+def run_case(args: argparse.Namespace, case: Path) -> tuple[str, int | None]:
+    """Replays one case and returns its name and the harness's exit status,
+    None on a timeout. Replaces the side's earlier output and removes the
+    files that the game wrote."""
+    out = args.grid / case.stem / args.side
+    if out.exists():
+        shutil.rmtree(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    log = args.grid / f"{case.stem}.{args.side}.log"
+    with open(log, "w") as stream:
+        try:
+            status = subprocess.run(
+                replay_argv(args, case),
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                timeout=args.timeout,
+            ).returncode
+        except subprocess.TimeoutExpired:
+            status = None
+    shutil.rmtree(out / "work", ignore_errors=True)
+    return case.stem, status
+
+
+def run(args: argparse.Namespace) -> int:
+    cases = find_cases(args.cases)
+    if not cases:
+        print("no case files", file=sys.stderr)
+        return 1
+    args.grid.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(args.jobs) as pool:
+        results = list(pool.map(lambda case: run_case(args, case), cases))
+    # The harness returns 1 when a state row or a screenshot differs, which
+    # a comparison of two programs expects.
+    failed = [(name, status) for name, status in results if status not in (0, 1)]
+    for name, status in failed:
+        reason = "timed out" if status is None else f"exit status {status}"
+        print(f"FAIL {name}: {reason}, see {args.grid / name}.{args.side}.log")
+    print(f"{len(cases)} cases, {len(failed)} failed")
+    return 1 if failed else 0
+
+
+def ranges(frames: list[int]) -> str:
+    """Writes frames as "a-b, c": runs of a common step joined."""
+    out = []
+    i = 0
+    while i < len(frames):
+        j = i
+        step = frames[i + 1] - frames[i] if i + 1 < len(frames) else 0
+        while j + 1 < len(frames) and frames[j + 1] - frames[j] == step:
+            j += 1
+        out.append(f"{frames[i]}-{frames[j]}" if j > i else f"{frames[i]}")
+        i = j + 1
+    return ", ".join(out)
+
+
+def digest(grid: Path, case: str, frame: int) -> str:
+    """Returns the hash of a pair's retail, native and difference images."""
+    h = hashlib.sha1()
+    for side in ("retail/shots", "native/shots", "native/delta"):
+        h.update((grid / case / side / f"{frame:06d}.png").read_bytes())
+    return h.hexdigest()
+
+
+def collapse(grid: Path, pairs: list[dict]) -> list[dict]:
+    """Folds every pair whose three images match an earlier pair's into
+    that one: "n" counts them and "at" lists each case's frames."""
+    pairs = sorted(pairs, key=lambda p: (p["c"], p["f"]))
+    first = {}
+    for p in pairs:
+        d = digest(grid, p["c"], p["f"])
+        if d not in first:
+            first[d] = dict(p, n=0, at={})
+        q = first[d]
+        q["n"] += 1
+        q["at"].setdefault(p["c"], []).append(p["f"])
+    out = list(first.values())
+    for p in out:
+        p["at"] = [[c, ranges(fs)] for c, fs in p["at"].items()]
+    return sorted(out, key=lambda p: -p["px"])
+
+
+def read_grid(grid: Path) -> tuple[dict, list[dict]]:
+    """Returns the counts of each compared case and its differing pairs."""
+    cases = {}
+    pairs = []
+    for tsv in sorted(grid.glob("*/native/shots.tsv")):
+        case = tsv.parent.parent.name
+        counts = {"frames": 0, "differ": 0, "missing": 0}
+        for line in tsv.read_text().splitlines()[1:]:
+            frame, pixels, max_delta = line.split("\t")[:3]
+            counts["frames"] += 1
+            if int(pixels) < 0:
+                counts["missing"] += 1
+            elif int(pixels) > 0:
+                counts["differ"] += 1
+                pairs.append(
+                    {
+                        "c": case,
+                        "f": int(frame),
+                        "px": int(pixels),
+                        "max": int(max_delta),
+                    }
+                )
+        cases[case] = counts
+    return cases, pairs
+
+
+def diff(args: argparse.Namespace) -> int:
+    cases, pairs = read_grid(args.grid)
+    if not cases:
+        print(f"{args.grid}: no */native/shots.tsv", file=sys.stderr)
+        return 1
+    folded = collapse(args.grid, pairs)
+    out = args.out or args.grid / SUMMARY
+    out.write_text(json.dumps({"cases": cases, "pairs": folded}, indent=1) + "\n")
+    uncompared = sorted(
+        p.parent.parent.name
+        for p in args.grid.glob("*/native/shots")
+        if p.parent.parent.name not in cases
+    )
+    for name in uncompared:
+        print(f"not compared: {name}")
+    same = sum(1 for c in cases.values() if not c["differ"] and not c["missing"])
+    missing = sum(c["missing"] for c in cases.values())
+    print(
+        f"{len(cases)} cases, {same} the same; {len(pairs)} pairs differ,"
+        f" {len(folded)} distinct; {missing} pairs miss a side"
+    )
+    return 0
+
+
+def page(pairs: list[dict], title: str, base: str) -> str:
+    """Returns the page of browser.html for pairs, whose images it reads
+    from base, the grid's path relative to the page."""
+
+    def script(value: object) -> str:
+        return json.dumps(value).replace("</", "<\\/")
+
+    text = TEMPLATE.read_text()
+    text = text.replace("__TITLE__", html.escape(title))
+    text = text.replace("__BASE__", script(base))
+    return text.replace("__PAIRS__", script(pairs))
+
+
+def browse(args: argparse.Namespace) -> int:
+    summary = args.summary or args.grid / SUMMARY
+    if not summary.is_file():
+        print(f"{summary}: no summary file, run diff first", file=sys.stderr)
+        return 1
+    pairs = json.loads(summary.read_text())["pairs"]
+    out = args.out or args.grid / "index.html"
+    base = os.path.relpath(args.grid.resolve(), out.resolve().parent)
+    base = "" if base == "." else Path(base).as_posix() + "/"
+    out.write_text(page(pairs, args.title, base))
+    print(f"{out}: {len(pairs)} pairs")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    verbs = parser.add_subparsers(dest="verb", required=True)
+
+    run_parser = verbs.add_parser("run", help="replay cases into a grid")
+    run_parser.add_argument("grid", type=Path, help="the grid directory")
+    run_parser.add_argument(
+        "cases", type=Path, nargs="+", help="case files or directories of them"
+    )
+    run_parser.add_argument("--side", choices=SIDES, required=True)
+    run_parser.add_argument(
+        "--data", type=Path, required=True, help="the game's directory"
+    )
+    run_parser.add_argument(
+        "--program", type=Path, help="the backend program, if not the build's"
+    )
+    run_parser.add_argument(
+        "--shots",
+        help=f"the frames to screenshot; by default every frame of a case"
+        f" under {SHORT_FRAMES} frames, else every {LONG_STEP}th",
+    )
+    run_parser.add_argument(
+        "--system-fonts",
+        action="store_true",
+        help="a native run also opens the system's fonts, such as MS Gothic",
+    )
+    run_parser.add_argument(
+        "--jobs", type=int, default=1, help="the cases that run at once"
+    )
+    run_parser.add_argument(
+        "--timeout", type=float, default=1500, help="the seconds a run may take"
+    )
+    run_parser.add_argument(
+        "--harness",
+        type=Path,
+        default=TOOLS_DIR / "harness",
+        help=argparse.SUPPRESS,
+    )
+    run_parser.set_defaults(run=run)
+
+    diff_parser = verbs.add_parser("diff", help="write a grid's summary file")
+    diff_parser.add_argument("grid", type=Path, help="the grid directory")
+    diff_parser.add_argument(
+        "--out", type=Path, help=f"the summary file, by default GRID/{SUMMARY}"
+    )
+    diff_parser.set_defaults(run=diff)
+
+    browse_parser = verbs.add_parser("browse", help="write a grid's page")
+    browse_parser.add_argument("grid", type=Path, help="the grid directory")
+    browse_parser.add_argument(
+        "--summary", type=Path, help=f"the summary file, by default GRID/{SUMMARY}"
+    )
+    browse_parser.add_argument(
+        "--out", type=Path, help="the page, by default GRID/index.html"
+    )
+    browse_parser.add_argument("--title", default="screen grid", help="the page title")
+    browse_parser.set_defaults(run=browse)
+
+    args = parser.parse_args(argv)
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
