@@ -90,11 +90,8 @@ static const SCENE_STRATEGY m_ScoreEntry = {
 };
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_GAMEPLAY] = &m_Gameplay,
-    [SCENE_CONTINUE] = &g_SceneGameplayAgain,
-    [SCENE_PAUSE] = &g_ScenePause,
-    [SCENE_BONUS] = &g_SceneBonus,
-    [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_GAMEPLAY] = &m_Gameplay,      [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_BONUS] = &g_SceneBonus,       [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_SCORE_ENTRY] = &m_ScoreEntry,
 };
 
@@ -102,10 +99,6 @@ static const SCENE_EDGE m_GameplayEdges[] = {
     { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
     { .on = SCENE_EVENT_STAGE_CLEAR, .push = SCENE_BONUS },
     { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
-    { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_CONTINUE },
-};
-
-static const SCENE_EDGE m_ContinueEdges[] = {
     { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_GAMEPLAY },
 };
 
@@ -125,7 +118,6 @@ static const SCENE_EDGE m_DoneEdges[] = {
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = { m_GameplayEdges, ARRAY_SIZE(m_GameplayEdges) },
-    [SCENE_CONTINUE] = { m_ContinueEdges, ARRAY_SIZE(m_ContinueEdges) },
     [SCENE_PAUSE] = { m_PauseEdges, ARRAY_SIZE(m_PauseEdges) },
     [SCENE_BONUS] = { m_DoneEdges, ARRAY_SIZE(m_DoneEdges) },
     [SCENE_GAME_OVER] = { m_GameOverEdges, ARRAY_SIZE(m_GameOverEdges) },
