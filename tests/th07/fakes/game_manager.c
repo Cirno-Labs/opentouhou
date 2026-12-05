@@ -50,19 +50,16 @@ void GameManager_ClosePause(void)
     fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
 }
 
-RESULT GameManager_SetReplay(const char *const path)
+void GameManager_SetReplay(const char *const path)
 {
     const size_t size = strlen(path) + 1;
-    FAIL_IF(
-        size > sizeof(fake_GameManager.state.mode.replay_path),
-        "replay path is too long");
+    CHECK(size <= sizeof(fake_GameManager.state.mode.replay_path));
     memcpy(fake_GameManager.state.mode.replay_path, path, size);
-    return OK;
 }
 
 void GameManager_StartDemo(const char *const path, const int32_t fade_frame)
 {
-    CHECK(IS_OK(GameManager_SetReplay(path)));
+    GameManager_SetReplay(path);
     fake_GameManager.state.mode.demo_frames = 0;
     fake_GameManager.state.mode.demo_fade_frame = fade_frame;
 }

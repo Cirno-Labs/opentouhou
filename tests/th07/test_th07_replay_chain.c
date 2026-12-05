@@ -768,7 +768,7 @@ static void M_PlayAndResave(
     M_Frames(&spec.slots[slot], 0x10, 4);
     M_Play(&spec);
     M_Calcs(2);
-    CHECK(Result_Log(GameManager_SetReplay(M_PATH), LOG_LEVEL_ERROR));
+    GameManager_SetReplay(M_PATH);
     SESSION session = *g_Session;
     session.score.value = 7777;
     session.score.shown = 7770;

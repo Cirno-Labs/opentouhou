@@ -122,7 +122,8 @@ static RESULT M_Start(void)
     Session_SetDifficulty(m_Starts[M_START_DIFFICULTY]);
     Session_SetStage(m_Starts[M_START_STAGE]);
     Session_SetPractice(true);
-    Scene_Notify(SCENE_EVENT_START);
+    const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
     return OK;

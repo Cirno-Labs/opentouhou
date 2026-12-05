@@ -115,7 +115,8 @@ static RESULT M_Start(void)
     Session_SetPractice(true);
     Session_SetLives(2);
     Session_SetBombs(3);
-    Scene_Notify(SCENE_EVENT_START);
+    const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     m_Lives = g_Session->player.lives;
     m_Setbacks = 0;
     return OK;

@@ -14,6 +14,7 @@
 #include "th07/sound.h"
 #include "th07/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -243,6 +244,18 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
     return CHAIN_REMOVE;
 }
 
+// Copies path into start. Returns false when it is too long.
+static bool M_SetReplayPath(
+    SCENE_EVENT_START_ARGS *const start, const char *const path)
+{
+    const size_t size = strlen(path) + 1;
+    if (size > sizeof(start->replay_path)) {
+        return false;
+    }
+    memcpy(start->replay_path, path, size);
+    return true;
+}
+
 static bool M_StartDemo(M_MENU *const menu)
 {
     m_DemoIndex = (m_DemoIndex + 1) % TITLE_DEMO_COUNT;
@@ -260,9 +273,12 @@ static bool M_StartDemo(M_MENU *const menu)
         menu->idle_frames = 0;
         return false;
     }
-    Session_SetReplay(true);
-    Session_SetDemo(true);
-    GameManager_StartDemo(path, m_DemoFadeFrames[m_DemoIndex]);
+    SCENE_EVENT_START_ARGS start = {
+        .kind = SCENE_EVENT_START_DEMO,
+        .demo_fade_frame = m_DemoFadeFrames[m_DemoIndex],
+    };
+    const bool fits = M_SetReplayPath(&start, path);
+    ASSERT(fits);
     Session_SetDifficulty(file->difficulty);
     Session_SetCharacter(file->shot / 2);
     Session_SetShotType(file->shot % 2);
@@ -273,7 +289,7 @@ static bool M_StartDemo(M_MENU *const menu)
     }
     Session_SetStage(slot - 1);
     Replay_Free(file);
-    Scene_Notify(SCENE_EVENT_START);
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Replay_SetSpeed(REPLAY_SPEED_NORMAL);
     return true;
 }
@@ -564,22 +580,22 @@ static void M_UpdateReplayStage(M_MENU *const menu)
     }
 }
 
-// Sets the game manager up to play the replay at path from stage, from 0 for
+// Sets the session up to play the replay at path from stage, from 0 for
 // stage 1, and notifies SCENE_EVENT_START. A Phantasm replay always starts at
 // stage 8. speed is the replay menu's choice.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage, const REPLAY_SPEED speed)
 {
-    MUST(GameManager_SetReplay(path));
-    Session_SetReplay(true);
+    SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_REPLAY };
+    FAIL_IF(!M_SetReplayPath(&start, path), "replay path is too long");
     Session_SetDifficulty(summary->difficulty);
     Session_SetCharacter(summary->shot / 2);
     Session_SetShotType(summary->shot % 2);
     Session_SetShotIndex(summary->shot);
     Session_SetStage(
         g_Session->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage);
-    Scene_Notify(SCENE_EVENT_START);
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Replay_SetSpeed(speed);
     Sound_StopMusic();
     return OK;

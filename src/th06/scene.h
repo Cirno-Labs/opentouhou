@@ -4,6 +4,8 @@
 #include "shell/scene.h"
 #include "stg/scene_strategy.h"
 
+#include <stdint.h>
+
 // Names a scene.
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
@@ -30,7 +32,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,
-    SCENE_EVENT_START, // a game, a replay or a demo; the session says which
+    SCENE_EVENT_START, // carries a SCENE_EVENT_START_ARGS
     SCENE_EVENT_PAUSE,
     SCENE_EVENT_RESUME_GAME, // the pause closes and the run goes on
     SCENE_EVENT_ABORT_GAME, // the player abandons the run
@@ -41,6 +43,22 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_GAME_CLEAR,
     SCENE_EVENT_ENTER_SCORE,
 };
+
+// Names how a run is played.
+typedef enum : int32_t {
+    SCENE_EVENT_START_GAME,
+    SCENE_EVENT_START_REPLAY,
+    SCENE_EVENT_START_DEMO,
+} SCENE_EVENT_START_KIND;
+
+// Says how gameplay starts a run; the payload of SCENE_EVENT_START.
+typedef struct {
+    SCENE_EVENT_START_KIND kind;
+    // The replay a replay or a demo plays.
+    char replay_path[0x200];
+    // The calc on which a demo fades out.
+    int32_t demo_fade_frame;
+} SCENE_EVENT_START_ARGS;
 
 extern const SCENE_FLOW g_SceneFlow;
 
