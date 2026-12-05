@@ -1,4 +1,5 @@
-#include "th07/ecl/handlers.h"
+#include "th07/ecl/vars.h"
+
 #include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/player.h"

@@ -2,21 +2,8 @@
 
 #include "th07/ecl/ecl.h"
 
-// Declares the handlers of the opcodes and the helpers that the files of
-// ecl/ share. Only the files of ecl/ include it.
-
-// Tells the runner where the script goes after an instruction.
-typedef enum {
-    ECL_STEP_NEXT,
-    ECL_STEP_JUMP,
-    ECL_STEP_RESTART, // after a call, a return or an interrupt
-    ECL_STEP_DELETE,
-} ECL_STEP;
-
-#define ECL_HANDLER_DECLARE(name, value, handler)                              \
-    ECL_STEP Ecl_##handler(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
-ECL_OPS(ECL_HANDLER_DECLARE)
-#undef ECL_HANDLER_DECLARE
+// Reads the operands, arguments and variables of enemy scripts, and
+// holds the helpers that several opcode handlers share.
 
 // Returns value wrapped to 32 bits.
 int32_t Ecl_WrapInt(int64_t value);
@@ -59,13 +46,3 @@ float Ecl_ApplyEase(int32_t ease, float t);
 
 // Copies the shared variables 10037 to 10044 into vars.
 void Ecl_CopySharedVars(ECL_VARS *vars);
-
-// Gives the bonus of each bullet that a cleared spell card turns into an
-// item.
-#define ECL_CLEAR_BONUS 8000
-
-// Ticks the bonus of the running spell card while enemy is boss 0.
-void Ecl_UpdateSpellCardBonus(ENEMY *enemy);
-
-// Numbers the first ANM script of the enemy sprites.
-#define ECL_FIRST_SCRIPT 0x900
