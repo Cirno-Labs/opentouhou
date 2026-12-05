@@ -2,6 +2,7 @@
 
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/gameplay.h"
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
@@ -84,7 +85,7 @@ static RESULT M_Init(void)
     MUST(StageIntro_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.stage_intro));
-    MUST(Gameplay_Load(
+    MUST(GameplayAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.battle));
     MUST(Scores_Load(

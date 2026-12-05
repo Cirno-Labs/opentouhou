@@ -2,29 +2,11 @@
 
 // Runs a battle and its round retries, resuming at each original wait.
 
-#include "th03/assets/loaders/fonts.h"
-#include "th03/assets/loaders/scripts.h"
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/gameplay.h"
 #include "th03/input.h"
 #include "th03/player.h"
 #include "th03/session.h"
 #include "th03/wait.h"
-
-#include "core/vfs.h"
-
-typedef struct {
-    PI_IMAGE frame;
-    PI_IMAGE shots[18][2];
-    BFNT players[18];
-    SPRITE_BANK bombs[18];
-    SPRITE_BANK portraits[18];
-    BFNT loss;
-    BFNT round;
-    BFNT rings;
-    TEXT_GLYPH gaiji[256];
-    FORMATIONS formations;
-    FONTS_TEXT results[9];
-} GAMEPLAY_ASSETS;
 
 typedef struct {
     uint32_t frame;
@@ -38,12 +20,6 @@ typedef struct {
     PLAYER_HUD players[2];
     uint32_t scores[2];
 } GAMEPLAY_VIEW;
-
-// Loads the battle banks for all eighteen palette selections. The
-// allocator keeps all storage, including partial loads.
-RESULT Gameplay_Load(
-    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    GAMEPLAY_ASSETS *out);
 
 // Starts a battle that uses the assets and the session until it ends.
 RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy);

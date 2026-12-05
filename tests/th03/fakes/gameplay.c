@@ -4,11 +4,11 @@
 
 #include <string.h>
 
-RESULT Gameplay_Load(
+RESULT GameplayAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
 {
-    Fake_Called("Gameplay_Load");
+    Fake_Called("GameplayAssets_Load");
     memset(out, 0, sizeof(*out));
     return OK;
 }
