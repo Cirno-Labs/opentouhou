@@ -7,17 +7,10 @@
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bomb.h"
-#include "th06/bullet.h"
-#include "th06/buttons.h"
 #include "th06/effect.h"
-#include "th06/enemy.h"
-#include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/item.h"
-#include "th06/player.h"
 #include "th06/playfield.h"
-#include "th06/scene.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -25,7 +18,6 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
-#include "stg/chain.h"
 #include "stg/random.h"
 
 #include <SDL3/SDL.h>
@@ -37,20 +29,15 @@
 #define M_OFFSET_X 10.0f
 #define M_OFFSET_Y 20.0f
 
-// The test runs the bombs through the real player update, with the fakes of
-// the modules around it.
+// The test runs the bombs as the player update does, with the fakes of the
+// modules around them.
 
 static char *m_Directory;
-
-// Holds or releases the buttons of mask, as a calc reads them.
-static void M_SetButton(const uint16_t mask, const bool down)
-{
-    const uint16_t word =
-        down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
-    Buttons_Latch(&held);
-    Buttons_Update();
-}
+static const VEC3 m_StartPos = { M_START_X, M_START_Y, 0.49f };
+static const VEC3 m_NoTarget = { -999.0f, -999.0f, 0.0f };
+static VEC3 m_Pos;
+static VEC3 m_Target;
+static BOMB_RESULT m_Result; // of the last Bomb_Start or Bomb_Update
 
 static uint32_t M_Bits(const float value)
 {
@@ -119,11 +106,14 @@ static void M_WriteAnm(const char *const name)
 
 static void M_Frame(void)
 {
-    Chain_RunCalc();
+    Bomb_ClearAreas();
+    if (g_Bomb->running) {
+        m_Result = Bomb_Update(m_Pos, m_Target);
+    }
 }
 
-// Sets the player up alive at the start position of the shot type, and
-// starts the bomb.
+// Sets the bomb of the shot type up, with the player at the start
+// position and no homing target.
 static void M_Setup(
     const char *const case_name, const uint8_t character,
     const uint8_t shot_type)
@@ -138,36 +128,33 @@ static void M_Setup(
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
-    Chain_Init();
-    GameManager_Reset();
+    CHECK(Result_Log(
+        Anm_Load(
+            5, character == 0 ? "data/player00.anm" : "data/player01.anm",
+            0x400),
+        LOG_LEVEL_ERROR));
     Session_Reset();
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);
     Session_SetStageCleared(false);
-    memset(&fake_Enemies, 0, sizeof(fake_Enemies));
-    Buttons_Clear();
     Sound_Reset();
     fake_Effect = (FAKE_EFFECT) {};
     fake_Gui = (FAKE_GUI) {};
     fake_Item = (FAKE_ITEM) {};
     fake_ScreenEffect = (FAKE_SCREEN_EFFECT) {};
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
-    M_Frame();
-    g_Player.state.value = PLAYER_ALIVE;
-    fake_Effect.spawn_count = 0;
+    Bomb_Reset();
+    m_Pos = m_StartPos;
+    m_Target = m_NoTarget;
 }
 
 static void M_StartBomb(void)
 {
-    Session_SetBombs(3);
-    M_SetButton(BUTTONS_MASK_bomb, true);
-    M_Frame();
-    M_SetButton(BUTTONS_MASK_bomb, false);
+    Bomb_ClearAreas();
+    m_Result = Bomb_Start(m_Pos, m_Target);
 }
 
 static void M_Teardown(void)
 {
-    Chain_Shutdown();
     Anm_Shutdown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);
@@ -232,8 +219,8 @@ TEST(the_orbs_bomb_starts_with_its_name_and_a_clear_area)
     CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a1);
     CHECK_EQ_STR(fake_Gui.bomb_name, "霊符「夢想封印」");
     CHECK_EQ_INT(g_Bomb->duration, 300);
-    CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
-    CHECK_EQ_INT(g_Player.state.timer.current, 359);
+    CHECK(m_Result.invulnerable);
+    CHECK_EQ_INT(m_Result.invulnerable_frames, 360);
     CHECK_EQ_INT(fake_Item.collect_all_count, 1);
     CHECK_EQ_INT(fake_Effect.spawn_count, 1);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
@@ -290,14 +277,14 @@ TEST(an_orb_launches_at_a_random_angle_and_steers_at_once)
     BOMB_PART expected = {
         .state = 1,
         .speed = 4.0f,
-        .pos = g_Player.pos,
+        .pos = m_Pos,
         .velocity = {
             X87_Cos(angle) * 4.0f,
             X87_Sin(angle) * 4.0f,
             0.0f,
         },
     };
-    M_Steer(&expected, g_Player.pos);
+    M_Steer(&expected, m_Pos);
     const BOMB_PART *const orb = &g_Bomb->parts[1];
     CHECK(orb->speed == expected.speed);
     CHECK(orb->velocity.x == expected.velocity.x);
@@ -316,7 +303,7 @@ TEST(an_orb_homes_to_the_target_and_carries_its_boxes)
     BOMB_PART expected = g_Bomb->parts[1];
     const VEC3 start = expected.pos;
     const VEC3 target = { 100.0f, 100.0f, 0.0f };
-    g_Player.homing_target = target;
+    m_Target = target;
     M_Frame();
     M_Steer(&expected, target);
     const BOMB_PART *const orb = &g_Bomb->parts[1];
@@ -441,8 +428,7 @@ TEST(the_orbs_bomb_ends_after_300_frames)
     M_Frame();
     CHECK(!g_Bomb->running);
     CHECK_EQ_INT(fake_Gui.bomb_name_ends, 1);
-    CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
-    CHECK_EQ_INT(g_Player.state.timer.current, 59);
+    CHECK(!m_Result.invulnerable);
     M_Teardown();
 }
 
@@ -451,12 +437,13 @@ TEST(the_orbs_bomb_ends_after_300_frames)
 TEST(the_pillars_bomb_starts_through_the_player)
 {
     M_Setup("reimu_b_start", 0, 1);
-    g_Player.pos = (VEC3) { 100.0f, 300.0f, 0.49f };
+    m_Pos.x = 100.0f;
+    m_Pos.y = 300.0f;
     M_StartBomb();
     CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a3);
     CHECK_EQ_STR(fake_Gui.bomb_name, "夢符「封魔陣」");
     CHECK_EQ_INT(g_Bomb->duration, 140);
-    CHECK_EQ_INT(g_Player.state.timer.current, 199);
+    CHECK_EQ_INT(m_Result.invulnerable_frames, 200);
     CHECK_EQ_INT(fake_Item.collect_all_count, 1);
     CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
     CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 60, 2, 6));
@@ -485,7 +472,8 @@ TEST(the_bombs_of_reimu_b_and_marisa_queue_their_sounds_as_they_start)
 TEST(the_pillars_set_their_boxes_on_odd_frames)
 {
     M_Setup("reimu_b_odd", 0, 1);
-    g_Player.pos = (VEC3) { 100.0f, 300.0f, 0.49f };
+    m_Pos.x = 100.0f;
+    m_Pos.y = 300.0f;
     M_StartBomb();
     M_Frame();
     const BOMB_CLEAR_AREA *const areas = g_Bomb->clear_areas;
@@ -531,7 +519,7 @@ TEST(the_stars_bomb_sends_eight_stars_out)
     CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a3);
     CHECK_EQ_STR(fake_Gui.bomb_name, "魔符「スターダストレヴァリエ」");
     CHECK_EQ_INT(g_Bomb->duration, 250);
-    CHECK_EQ_INT(g_Player.state.timer.current, 299);
+    CHECK_EQ_INT(m_Result.invulnerable_frames, 300);
     CHECK_EQ_INT(fake_ScreenEffect.shake_count, 1);
     CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 120, 4, 1));
     for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
@@ -576,14 +564,13 @@ TEST(the_beam_bomb_slows_the_player)
     CHECK_EQ_INT(fake_Gui.bomb_name_sprite, 0x4a1);
     CHECK_EQ_STR(fake_Gui.bomb_name, "恋符「マスタースパーク」");
     CHECK_EQ_INT(g_Bomb->duration, 300);
-    CHECK_EQ_INT(g_Player.state.timer.current, 359);
+    CHECK_EQ_INT(m_Result.invulnerable_frames, 360);
     CHECK_EQ_INT(g_Bomb->vms[0].script_index, 0x408);
     CHECK_EQ_INT(g_Bomb->vms[3].script_index, 0x40b);
-    CHECK(g_Player.move.speed_scale_x == 0.3f);
-    CHECK(g_Player.move.speed_scale_y == 0.3f);
-    M_SetButton(BUTTONS_MASK_right, true);
+    CHECK(m_Result.speed_scale == 0.3f);
     M_Frame();
-    CHECK(g_Player.pos.x == M_START_X + 5.0f * 0.3f);
+    CHECK(m_Result.speed_scale == 0.3f);
+    CHECK(m_Result.invulnerable);
     M_Teardown();
 }
 
@@ -626,12 +613,11 @@ TEST(the_end_of_the_beam_restores_the_speed)
     M_Setup("marisa_b_end", 1, 1);
     M_StartBomb();
     M_RunTo(299);
-    CHECK(g_Player.move.speed_scale_x == 0.3f);
     M_Frame();
     CHECK(!g_Bomb->running);
     CHECK_EQ_INT(fake_Gui.bomb_name_ends, 1);
-    CHECK(g_Player.move.speed_scale_x == 1.0f);
-    CHECK(g_Player.move.speed_scale_y == 1.0f);
+    CHECK(m_Result.speed_scale == 1.0f);
+    CHECK(!m_Result.invulnerable);
     M_Teardown();
 }
 
@@ -651,7 +637,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
         GfxRecorder_Start();
         RANDOM before = *g_Random;
         Gfx_BeginTick((GFX_COLOR) {});
-        Bomb_Draw(g_Player.pos);
+        Bomb_Draw(m_Pos);
         Gfx_EndTick();
         CHECK_EQ_INT(g_Random->seed, before.seed);
         CHECK_EQ_INT(g_Random->generated, before.generated);
@@ -671,7 +657,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
         M_Frame();
         before = *g_Random;
         Gfx_BeginTick((GFX_COLOR) {});
-        Bomb_Draw(g_Player.pos);
+        Bomb_Draw(m_Pos);
         Gfx_EndTick();
         CHECK_EQ_INT(g_Random->seed, before.seed);
         CHECK_EQ_INT(g_Random->generated, before.generated);

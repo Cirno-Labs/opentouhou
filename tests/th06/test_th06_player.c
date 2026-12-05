@@ -1103,6 +1103,30 @@ TEST(the_update_clears_the_bomb_areas_before_the_bomb_runs)
 
 // Death
 
+TEST(the_player_applies_what_the_bomb_does_to_it)
+{
+    M_SetupAlive("bomb_result", 1, 1);
+    Session_SetBombs(3);
+    fake_Bomb.result = (BOMB_RESULT) {
+        .invulnerable = true,
+        .invulnerable_frames = 360,
+        .speed_scale = 0.3f,
+    };
+    M_SetButton(BUTTONS_MASK_bomb, true);
+    M_Frame();
+    M_SetButton(BUTTONS_MASK_bomb, false);
+    CHECK_EQ_INT(fake_Bomb.start_count, 1);
+    CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
+    CHECK_EQ_INT(g_Player.state.timer.current, 359);
+    CHECK(g_Player.move.speed_scale_x == 0.3f);
+    CHECK(g_Player.move.speed_scale_y == 0.3f);
+    fake_Bomb.result = (BOMB_RESULT) { .speed_scale = 1.0f };
+    M_Frame();
+    CHECK(g_Player.move.speed_scale_x == 1.0f);
+    CHECK(g_Player.move.speed_scale_y == 1.0f);
+    M_Teardown();
+}
+
 TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
 {
     M_SetupAlive("deathbomb", 0, 0);
