@@ -3,6 +3,20 @@
 #include "th04/screens/opening.h"
 
 typedef enum {
+    OPENING_NONE,
+    OPENING_GAME,
+    OPENING_EXTRA,
+    OPENING_SCORES,
+    OPENING_MUSIC,
+    OPENING_DEMO,
+} OPENING_ACTION;
+
+typedef struct {
+    OPENING_ACTION action;
+    bool quit;
+} OPENING_EVENTS;
+
+typedef enum {
     FAKE_OPENING_OK,
     FAKE_OPENING_LOAD,
     FAKE_OPENING_BEGIN,

@@ -4,6 +4,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "th04/audio.h"
 #include "th04/saves.h"
+#include "th04/scene.h"
 #include "th04/screens/pause.h"
 
 static SESSION *m_Session;
@@ -114,15 +115,41 @@ RESULT Gameplay_Begin(
     return OK;
 }
 
-RESULT Gameplay_Update(const INPUT_SAMPLE *sample, GAMEPLAY_EVENTS *const out)
+RESULT Gameplay_Update(const INPUT_SAMPLE *sample)
 {
     CHECK(m_Active && !m_Pausing);
-    memset(out, 0, sizeof(*out));
-    out->event = m_Event;
-    out->stage = m_Session->stage;
-    out->statistics.frames = 123;
-    out->statistics.score[2] = 4;
+    switch (m_Event) {
+    case GAMEPLAY_RUNNING:
+        break;
+    case GAMEPLAY_PAUSE:
+        Scene_Notify(SCENE_EVENT_PAUSE);
+        break;
+    case GAMEPLAY_GAME_OVER:
+        Scene_Notify(SCENE_EVENT_OPEN_GAME_OVER);
+        break;
+    case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
+    case GAMEPLAY_DIALOGUE_AFTER_BOSS:
+        Scene_Notify(SCENE_EVENT_OPEN_DIALOGUE);
+        break;
+    case GAMEPLAY_DIALOGUE_BAD_ENDING:
+        Scene_Notify(SCENE_EVENT_OPEN_DIALOGUE_BAD);
+        break;
+    case GAMEPLAY_ENDING:
+        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+        break;
+    case GAMEPLAY_RETURN_OPENING:
+        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+        break;
+    }
     return OK;
+}
+
+void Gameplay_GetStatistics(RUN_STATISTICS *const out)
+{
+    CHECK(m_Active);
+    memset(out, 0, sizeof(*out));
+    out->frames = 123;
+    out->score[2] = 4;
 }
 
 void Gameplay_ResumePause(const bool quit)

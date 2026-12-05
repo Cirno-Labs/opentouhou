@@ -41,23 +41,6 @@ typedef struct {
     DEMO_DATA demos[4];
 } GAMEPLAY_ASSETS;
 
-typedef enum {
-    GAMEPLAY_RUNNING,
-    GAMEPLAY_PAUSE,
-    GAMEPLAY_GAME_OVER,
-    GAMEPLAY_DIALOGUE_BEFORE_BOSS,
-    GAMEPLAY_DIALOGUE_AFTER_BOSS,
-    GAMEPLAY_DIALOGUE_BAD_ENDING,
-    GAMEPLAY_ENDING,
-    GAMEPLAY_RETURN_OPENING,
-} GAMEPLAY_EVENT;
-
-typedef struct {
-    GAMEPLAY_EVENT event;
-    STAGE stage;
-    RUN_STATISTICS statistics;
-} GAMEPLAY_EVENTS;
-
 // Preloads immutable MAIN resources for both characters, all seven stages,
 // all rank-selected eyes and four recorded demo banks.
 // Retains raw palette metadata and borrows font until Free. Performs no
@@ -85,11 +68,13 @@ RESULT Gameplay_Begin(
 
 // Drains ready work through the next original wait or scene request.
 // Samples input only at source requests, preserves whole-frame actor and
-// late-draw order, and performs no asset I/O. Scene requests remain pending
-// until their matching Resume operation. A failed update retains preceding
-// effects and permits only End. Statistics are valid on GAME_OVER and
-// RETURN_OPENING and ENDING, before MAIN replacement ends its owners.
-RESULT Gameplay_Update(const INPUT_SAMPLE *sample, GAMEPLAY_EVENTS *out);
+// late-draw order, and performs no asset I/O. Pushes suspended calls and
+// requests process replacements through the scene stack. A failed update
+// retains preceding effects and permits only End.
+RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
+
+// Copies the current run's statistics before MAIN ends.
+void Gameplay_GetStatistics(RUN_STATISTICS *out);
 
 // Resumes after Pause using the shared latch left by that screen. Quit
 // finishes the suspended iteration before emitting RETURN_OPENING.
