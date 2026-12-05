@@ -11,6 +11,7 @@
 #include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -27,9 +28,6 @@
 
 #include <string.h>
 
-#define M_SHOT_COUNT 6
-#define M_PHANTASM_CAPTURES 60
-
 GAME_MANAGER g_GameManager;
 
 #define M_CALC_PRIORITY 2
@@ -42,38 +40,10 @@ static const int32_t m_DemoFadeFrames[] = { 8100, 7020, 4620 };
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
-static int32_t M_SpellCardsCaptured(void)
-{
-    int32_t count = 0;
-    for (size_t i = 0; i < ARRAY_SIZE(g_GameManager.records.spell_cards); i++) {
-        if (g_GameManager.records.spell_cards[i].captures[SCORE_ALL_SHOTS]
-            > 0) {
-            count++;
-        }
-    }
-    return count;
-}
-
 static void M_CountUp(int32_t *const count)
 {
     if (*count < M_COUNT_MAX) {
         *count = *count + 1;
-    }
-}
-
-// Saves score.dat, then reads the high score and the records of the game
-// from it. A practice takes its high score from the practice scores.
-static void M_LoadScoreFile(GAME_MANAGER *const gm)
-{
-    Saves_SaveScore();
-    Saves_LoadGameRecords();
-    if (g_Session->run.in_practice) {
-        PRACTICE_RECORD *const practice =
-            &gm->records
-                 .practice[g_Session->run.shot_index][g_Session->run.stage]
-                          [g_Session->run.difficulty];
-        Session_SetHighScore(practice->score, 0);
-        practice->play_count++;
     }
 }
 
@@ -118,7 +88,8 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
     Session_SetPower(0.0f);
     Session_DrawChecksumKeys();
     Session_ResetScore();
-    M_LoadScoreFile(gm);
+    Progress_Save();
+    Progress_LoadGameProgress();
     Session_ResetRank();
     Session_ResetStats();
     Session_SetUpCherry();
@@ -143,20 +114,7 @@ static RESULT M_Added(void *const arg)
     }
     Session_StartStage();
     gm->mode.paused = 0;
-    if (!g_Session->run.in_replay) {
-        uint8_t *const no_continues =
-            gm->records.clears[g_Session->run.shot_index].no_continues;
-        uint8_t *const with_continues =
-            gm->records.clears[g_Session->run.shot_index].with_continues;
-        const int32_t difficulty = g_Session->run.difficulty;
-        if (g_Session->stats.continues_used == 0
-            && no_continues[difficulty] < g_Session->run.stage - 1) {
-            no_continues[difficulty] = (uint8_t)(g_Session->run.stage - 1);
-        }
-        if (with_continues[difficulty] < g_Session->run.stage - 1) {
-            with_continues[difficulty] = (uint8_t)(g_Session->run.stage - 1);
-        }
-    }
+    Progress_MarkStageReached();
     if (g_Session->run.in_practice && g_Session->run.stage != STAGE_1) {
         Session_SetPower(128.0f);
         Session_DrawChecksumKeys();
@@ -332,53 +290,7 @@ void GameManager_Reset(GAME_MANAGER *const gm)
     Playfield_Reset();
     gm->mode.demo_index = 2;
     gm->mode.replay_fps = 60;
-    gm->records.phantasm_was_open = true;
-}
-
-bool GameManager_IsExtraUnlocked(const int32_t shot)
-{
-    const uint8_t *const cleared =
-        g_GameManager.records.clears[shot].no_continues;
-    return cleared[0] == 99 || cleared[1] == 99 || cleared[2] == 99
-        || cleared[3] == 99;
-}
-
-bool GameManager_IsAnyExtraUnlocked(void)
-{
-    for (int32_t shot = 0; shot < M_SHOT_COUNT; shot++) {
-        if (GameManager_IsExtraUnlocked(shot)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool GameManager_IsPhantasmUnlocked(const int32_t shot)
-{
-    uint8_t *const cleared = g_GameManager.records.clears[shot].no_continues;
-    if (M_SpellCardsCaptured() >= M_PHANTASM_CAPTURES && cleared[4] == 99) {
-        cleared[5] = 99;
-    }
-    return cleared[5] == 99;
-}
-
-bool GameManager_IsAnyPhantasmUnlocked(void)
-{
-    if (M_SpellCardsCaptured() >= M_PHANTASM_CAPTURES) {
-        for (int32_t shot = 0; shot < M_SHOT_COUNT; shot++) {
-            uint8_t *const cleared =
-                g_GameManager.records.clears[shot].no_continues;
-            if (cleared[4] == 99) {
-                cleared[5] = 99;
-            }
-        }
-    }
-    for (int32_t shot = 0; shot < M_SHOT_COUNT; shot++) {
-        if (g_GameManager.records.clears[shot].no_continues[5] == 99) {
-            return true;
-        }
-    }
-    return false;
+    gm->mode.phantasm_was_open = true;
 }
 
 RESULT GameManager_Register(void)

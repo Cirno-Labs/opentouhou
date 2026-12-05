@@ -5,7 +5,6 @@
 #include "th07/session.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
@@ -40,7 +39,6 @@
 #define M_GAME_VERSION_SIZE 0x1c
 #define M_PRACTICE_COUNT                                                       \
     (SCORE_SHOT_COUNT * SCORE_STAGE_COUNT * SCORE_PRACTICE_DIFFICULTY_COUNT)
-#define M_MAX_COUNT 9999
 #define M_SCORE_PATH "score.dat"
 #define M_REPLAY_DIR "replay"
 #define M_PENDING_COUNT 2
@@ -71,9 +69,6 @@ typedef struct {
     int32_t scan;
     bool scan_requested;
 } M_SAVES;
-
-// Holds the high score lists that Saves_SaveScore writes.
-static SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 
 static M_SAVES m_Saves;
 static bool m_RefusesReplays;
@@ -734,137 +729,6 @@ void Saves_WriteScoreFile(
     Allocator_Free(&g_HeapAllocator, data, (size_t)size);
 }
 
-static SPELL_CARD_RECORD *M_Card(const int32_t index)
-{
-    ASSERT(index >= 0 && index < SPELL_CARD_COUNT);
-    return &g_GameManager.records.spell_cards[index];
-}
-
-static void M_StoreName(SPELL_CARD_RECORD *const card, const char *const name)
-{
-    char *bytes;
-    if (!Result_Ignore(Cp932_Encode(name, strlen(name), &bytes))) {
-        bytes = Str_Dup("");
-    }
-    size_t length = strlen(bytes);
-    if (length > sizeof(card->name) - 1) {
-        length = sizeof(card->name) - 1;
-    }
-    memcpy(card->name, bytes, length);
-    card->name[length] = 0;
-    Mem_Free(bytes);
-}
-
-// Returns the sum of the name bytes up to the NUL.
-static uint32_t M_NameSum(const SPELL_CARD_RECORD *const card)
-{
-    uint32_t sum = 0;
-    for (size_t i = 0; i < sizeof(card->name) && card->name[i] != 0; i++) {
-        sum += card->name[i];
-    }
-    return sum;
-}
-
-static uint32_t M_CountSum(const SPELL_CARD_RECORD *const card)
-{
-    uint32_t sum = 0;
-    for (int32_t i = 0; i < 7; i++) {
-        sum += card->captures[i] + card->attempts[i] + card->max_bonus[i];
-    }
-    return sum;
-}
-
-// Clears the counts when the checksum does not match the name and counts.
-static void M_Check(SPELL_CARD_RECORD *const card)
-{
-    if (card->checksum != (uint8_t)(M_NameSum(card) + M_CountSum(card))) {
-        memset(card->captures, 0, sizeof(card->captures));
-        memset(card->attempts, 0, sizeof(card->attempts));
-        memset(card->max_bonus, 0, sizeof(card->max_bonus));
-    }
-}
-
-static void M_Seal(SPELL_CARD_RECORD *const card)
-{
-    card->checksum = (uint8_t)(M_NameSum(card) + M_CountSum(card));
-}
-
-static void M_CountUp(uint16_t *const count)
-{
-    if (*count < M_MAX_COUNT) {
-        (*count)++;
-    }
-}
-
-void Saves_AddSpellCardAttempt(const int32_t index, const char *const name)
-{
-    SPELL_CARD_RECORD *const card = M_Card(index);
-    M_StoreName(card, name);
-    M_Check(card);
-    M_CountUp(&card->attempts[g_Session->run.shot_index]);
-    M_CountUp(&card->attempts[SCORE_ALL_SHOTS]);
-    M_Seal(card);
-}
-
-void Saves_AddSpellCardCapture(const int32_t index, const int32_t bonus)
-{
-    SPELL_CARD_RECORD *const card = M_Card(index);
-    M_Check(card);
-    const int32_t shot = g_Session->run.shot_index;
-    const int32_t slots[] = { shot, SCORE_ALL_SHOTS };
-    for (int32_t i = 0; i < 2; i++) {
-        // The original compares the bonus as unsigned.
-        if (card->max_bonus[slots[i]] < (uint32_t)bonus) {
-            card->max_bonus[slots[i]] = (uint32_t)bonus;
-        }
-    }
-    M_CountUp(&card->captures[shot]);
-    M_CountUp(&card->captures[SCORE_ALL_SHOTS]);
-    M_Seal(card);
-}
-
-void Saves_GetSpellCardRecord(
-    const int32_t index, int32_t *const captures, int32_t *const attempts)
-{
-    const SPELL_CARD_RECORD *const card = M_Card(index);
-    *captures = card->captures[g_Session->run.shot_index];
-    *attempts = card->attempts[g_Session->run.shot_index];
-}
-
-void Saves_LoadGameRecords(void)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    memset(gm->records.spell_cards, 0, sizeof(gm->records.spell_cards));
-    for (int32_t i = 0; i < SPELL_CARD_COUNT; i++) {
-        SPELL_CARD_RECORD *const card = &gm->records.spell_cards[i];
-        card->header.magic = SPELL_CARD_MAGIC;
-        card->header.size = M_SPELL_CARD_SIZE;
-        card->header.size2 = M_SPELL_CARD_SIZE;
-        card->header.version = 1;
-        card->index = (uint16_t)i;
-    }
-    const SCORE_FILE *const file = Saves_GetScoreFile();
-    uint8_t high_continues = g_Session->score.high_continues;
-    const uint32_t high = Saves_GetHighScore(
-        file, g_Session->run.shot_index, g_Session->run.difficulty,
-        &high_continues);
-    Session_SetHighScore(high, high_continues);
-    Saves_LoadSpellCards(file, gm->records.spell_cards);
-    Saves_LoadClears(file, gm->records.clears);
-    Saves_LoadPractice(file, gm->records.practice);
-    memcpy(
-        gm->records.saved_spell_cards, gm->records.spell_cards,
-        sizeof(gm->records.saved_spell_cards));
-}
-
-void Saves_LoadTitleRecords(void)
-{
-    const SCORE_FILE *const file = Saves_GetScoreFile();
-    Saves_LoadClears(file, g_GameManager.records.clears);
-    Saves_LoadPractice(file, g_GameManager.records.practice);
-    Saves_LoadSpellCards(file, g_GameManager.records.spell_cards);
-}
-
 void Saves_LoadPlayStats(void)
 {
     PLAY_STATS_RECORD *const stats = &g_GameManager.records.play_stats;
@@ -903,40 +767,18 @@ bool Saves_LoadLastName(LAST_NAME_RECORD *const name)
 
 void Saves_SaveScoreLists(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const LAST_NAME_RECORD *const last_name)
+    const SCORE_RECORDS *const records)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    const SCORE_RECORDS records = {
-        .spell_cards = gm->records.spell_cards,
-        .clears = gm->records.clears,
-        .practice = gm->records.practice,
-        .last_name = last_name,
-        .play_stats = &gm->records.play_stats,
-    };
     const uint8_t key = (uint8_t)Random_U16InRange(256);
     const uint8_t random = (uint8_t)Random_U16InRange(256);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     Saves_WriteScoreFile(
-        &writer, Saves_GetScoreFile(), lists, &records, key, random);
+        &writer, Saves_GetScoreFile(), lists, records, key, random);
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
     Saves_PutScoreFile(data, size);
-}
-
-void Saves_SaveScore(void)
-{
-    GAME_MANAGER *const gm = &g_GameManager;
-    const SCORE_FILE *const file = Saves_GetScoreFile();
-    Saves_LoadScoreLists(m_Lists);
-    LAST_NAME_RECORD last_name;
-    Saves_LoadLastName(&last_name);
-    Saves_LoadSpellCards(file, gm->records.spell_cards);
-    Saves_LoadClears(file, gm->records.clears);
-    GameManager_IsAnyPhantasmUnlocked();
-    Saves_LoadPractice(file, gm->records.practice);
-    Saves_SaveScoreLists(m_Lists, &last_name);
 }
 
 static void M_FreePending(M_PENDING *const pending)

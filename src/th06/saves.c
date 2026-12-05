@@ -30,7 +30,6 @@
 #define M_PRACTICE_SIZE 0x14
 #define M_PRACTICE_COUNT                                                       \
     (SCORE_SHOT_COUNT * SCORE_STAGE_COUNT * SCORE_PRACTICE_DIFFICULTY_COUNT)
-#define M_MAX_ATTEMPTS 9999
 #define M_SCORE_PATH "score.dat"
 #define M_REPLAY_DIR "replay"
 #define M_PENDING_COUNT 2
@@ -577,89 +576,6 @@ void Saves_WriteScoreFile(
     }
     Writer_WriteBytes(writer, data, size);
     Allocator_Free(&g_HeapAllocator, data, size);
-}
-
-static SPELL_CARD_RECORD *M_Card(const int32_t index)
-{
-    ASSERT(index >= 0 && index < SPELL_CARD_COUNT);
-    return &g_GameManager.records.spell_cards[index];
-}
-
-static void M_StoreName(SPELL_CARD_RECORD *const card, const char *const name)
-{
-    char *bytes;
-    if (!Result_Ignore(Cp932_Encode(name, strlen(name), &bytes))) {
-        bytes = Str_Dup("");
-    }
-    size_t length = strlen(bytes);
-    if (length > sizeof(card->name_bytes) - 1) {
-        length = sizeof(card->name_bytes) - 1;
-    }
-    memcpy(card->name_bytes, bytes, length);
-    card->name_bytes[length] = 0;
-    Mem_Free(bytes);
-    char *decoded;
-    if (Result_Ignore(
-            Cp932_Decode((const char *)card->name_bytes, length, &decoded))) {
-        memcpy(card->name, decoded, strlen(decoded) + 1);
-        Mem_Free(decoded);
-    } else {
-        card->name[0] = '\0';
-    }
-}
-
-void Saves_AddSpellCardAttempt(
-    const int32_t index, const char *const name, const int32_t bonus)
-{
-    SPELL_CARD_RECORD *const card = M_Card(index);
-    M_StoreName(card, name);
-    uint8_t sum = 0;
-    for (size_t i = 0; card->name_bytes[i] != 0; i++) {
-        sum = (uint8_t)(sum + card->name_bytes[i]);
-    }
-    if (card->checksum != sum) {
-        card->captures = 0;
-        card->attempts = 0;
-        card->checksum = sum;
-    }
-    card->bonus = bonus;
-    if (card->attempts < M_MAX_ATTEMPTS) {
-        card->attempts++;
-    }
-}
-
-void Saves_AddSpellCardCapture(const int32_t index, const int32_t shot_type)
-{
-    SPELL_CARD_RECORD *const card = M_Card(index);
-    card->captures++;
-    for (int32_t i = 4; i > 0; i--) {
-        card->history[i] = card->history[i - 1];
-    }
-    card->history[0] = (uint8_t)shot_type;
-}
-
-void Saves_LoadGameRecords(
-    uint32_t *const high_score, SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT],
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT],
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT],
-    const int32_t shot, const int32_t difficulty)
-{
-    const SCORE_FILE *const file = Saves_GetScoreFile();
-    *high_score = Saves_GetHighScore(file, shot, difficulty);
-    Saves_LoadSpellCards(file, spell_cards);
-    Saves_LoadClears(file, clears);
-    Saves_LoadPractice(file, practice);
-}
-
-void Saves_LoadTitleRecords(
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT],
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT])
-{
-    const SCORE_FILE *const file = Saves_GetScoreFile();
-    Saves_LoadClears(file, clears);
-    Saves_LoadPractice(file, practice);
 }
 
 static void M_FreePending(M_PENDING *const pending)

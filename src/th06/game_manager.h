@@ -1,7 +1,5 @@
 #pragma once
 
-#include "th06/saves.h"
-
 #include "core/base/result.h"
 
 #include <stdint.h>
@@ -21,25 +19,12 @@ typedef struct {
         char replay_path[0x200];
     } mode;
 
-    struct {
-        SPELL_CARD_RECORD spell_cards[64];
-        CLEAR_RECORD clears[4];
-        PRACTICE_RECORD practice[4][6][4];
-    } records;
 } GAME_MANAGER;
 
 extern GAME_MANAGER g_GameManager;
 
 // Sets gm up for a new game: zeroed, unfrozen, with the playfield reset.
 void GameManager_Reset(GAME_MANAGER *gm);
-
-// Returns whether shot of character opens the Extra stage: a clear of
-// Normal, Hard or Lunatic without continues. A clear of Easy and a clear
-// with continues do not count.
-bool GameManager_IsExtraUnlocked(int32_t character, int32_t shot);
-
-// Returns whether any shot of any character opens the Extra stage.
-bool GameManager_IsAnyExtraUnlocked(void);
 
 // Adds the update element (priority 4) and draw element (priority 2).
 // Resets the stage frame count, advances the stage number and starts

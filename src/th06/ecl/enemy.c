@@ -3,6 +3,7 @@
 #include "th06/bullet.h"
 #include "th06/ecl/handlers.h"
 #include "th06/gui.h"
+#include "th06/progress.h"
 #include "th06/saves.h"
 #include "th06/session.h"
 #include "th06/stage.h"
@@ -41,11 +42,8 @@ ECL_STEP Ecl_StartSpellCard(
     enemy->shots.rank_columns_high = 0;
     enemy->shots.rank_rows_low = 0;
     enemy->shots.rank_rows_high = 0;
-    if (!g_Session->run.in_replay) {
-        Saves_AddSpellCardAttempt(
-            g_Enemies->spell_card.index, instr->text,
-            g_Enemies->spell_card.bonus);
-    }
+    Progress_AddSpellCardAttempt(
+        g_Enemies->spell_card.index, instr->text, g_Enemies->spell_card.bonus);
     return ECL_STEP_NEXT;
 }
 
@@ -61,12 +59,9 @@ ECL_STEP Ecl_EndSpellCard(
                     + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
                 Session_AddScore((uint32_t)bonus);
-                if (!g_Session->run.in_replay) {
-                    Saves_AddSpellCardCapture(
-                        g_Enemies->spell_card.index,
-                        g_Session->run.character * 2
-                            + g_Session->run.shot_type);
-                }
+                Progress_AddSpellCardCapture(
+                    g_Enemies->spell_card.index,
+                    g_Session->run.character * 2 + g_Session->run.shot_type);
                 Session_AddSpellCardCapture();
             }
         }

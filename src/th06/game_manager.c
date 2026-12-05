@@ -10,6 +10,7 @@
 #include "th06/gui.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
+#include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -18,7 +19,6 @@
 #include "th06/sound.h"
 #include "th06/stage.h"
 
-#include "core/io/reader.h"
 #include "stg/random.h"
 
 #include <string.h>
@@ -27,61 +27,15 @@ GAME_MANAGER g_GameManager;
 
 #define M_CALC_PRIORITY 4
 #define M_DRAW_PRIORITY 2
-#define M_SPELL_CARD_COUNT 64
-#define M_SPELL_CARD_BYTES 64
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
-static void M_InitSpellCard(SPELL_CARD_RECORD *const card, const uint16_t index)
-{
-    uint8_t bytes[M_SPELL_CARD_BYTES];
-    for (int32_t i = 0; i < M_SPELL_CARD_BYTES; i += 2) {
-        const uint16_t value = Random_U16();
-        bytes[i] = (uint8_t)value;
-        bytes[i + 1] = (uint8_t)(value >> 8);
-    }
-    READER reader;
-    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    Reader_Skip(&reader, 9);
-    Reader_ReadBytes(
-        &reader, card->header.reserved, sizeof(card->header.reserved));
-    card->bonus = Reader_ReadI32(&reader);
-    Reader_Skip(&reader, 2);
-    card->checksum = Reader_ReadU8(&reader);
-    Reader_ReadBytes(&reader, card->history, sizeof(card->history));
-    Reader_ReadBytes(&reader, card->name_bytes, sizeof(card->name_bytes));
-    card->name[0] = '\0';
-    card->header.magic = 0x4b544143;
-    card->header.size = M_SPELL_CARD_BYTES;
-    card->header.size2 = M_SPELL_CARD_BYTES;
-    card->header.version = 0x10;
-    card->index = index;
-    card->attempts = 0;
-    card->captures = 0;
-}
-
 static void M_NewGame(void)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Playfield_ResetArea();
     Session_StartGame();
-    for (uint16_t i = 0; i < M_SPELL_CARD_COUNT; i++) {
-        M_InitSpellCard(&gm->records.spell_cards[i], i);
-    }
-    const int32_t shot =
-        g_Session->run.character * 2 + g_Session->run.shot_type;
-    uint32_t high = g_Session->score.high;
-    Saves_LoadGameRecords(
-        &high, gm->records.spell_cards, gm->records.clears,
-        gm->records.practice, shot, g_Session->run.difficulty);
-    Session_SetHighScore(high);
-    if (g_Session->run.in_practice) {
-        Session_SetHighScore(
-            gm->records
-                .practice[shot][g_Session->run.stage][g_Session->run.difficulty]
-                .score);
-    }
+    Progress_LoadGameProgress();
     Session_ResetRank();
 }
 
@@ -93,22 +47,7 @@ static RESULT M_Added(void *const arg)
     }
     Session_StartStage();
     gm->mode.paused = 0;
-    if (!g_Session->run.in_replay) {
-        CLEAR_RECORD *const clear =
-            &gm->records.clears
-                 [g_Session->run.character * 2 + g_Session->run.shot_type];
-        if (g_Session->stats.continues_used == 0
-            && clear->without_continues[g_Session->run.difficulty]
-                < g_Session->run.stage - 1) {
-            clear->without_continues[g_Session->run.difficulty] =
-                (uint8_t)(g_Session->run.stage - 1);
-        }
-        if (clear->with_continues[g_Session->run.difficulty]
-            < g_Session->run.stage - 1) {
-            clear->with_continues[g_Session->run.difficulty] =
-                (uint8_t)(g_Session->run.stage - 1);
-        }
-    }
+    Progress_MarkStageReached();
     bool replay_failed = false;
     if (g_Session->run.in_replay) {
         replay_failed = !Result_Log(
@@ -209,23 +148,6 @@ void GameManager_Reset(GAME_MANAGER *const gm)
     memset(gm, 0, sizeof(*gm));
     GameTime_Freeze(false);
     Playfield_Reset();
-}
-
-bool GameManager_IsExtraUnlocked(const int32_t character, const int32_t shot)
-{
-    const CLEAR_RECORD *const clear =
-        &g_GameManager.records.clears[character * 2 + shot];
-    return clear->without_continues[1] == 99
-        || clear->without_continues[2] == 99
-        || clear->without_continues[3] == 99;
-}
-
-bool GameManager_IsAnyExtraUnlocked(void)
-{
-    return GameManager_IsExtraUnlocked(0, 0)
-        || GameManager_IsExtraUnlocked(0, 1)
-        || GameManager_IsExtraUnlocked(1, 0)
-        || GameManager_IsExtraUnlocked(1, 1);
 }
 
 RESULT GameManager_Register(void)

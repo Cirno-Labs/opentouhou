@@ -39,6 +39,7 @@ th06_tests = {
     'th06/replay': {'deps': [test_deps]},
     'th06/replay_format': {'deps': [test_deps]},
     'th06/game_manager_chain': {'deps': [test_deps]},
+    'th06/progress': {},
     'th06/saves': {'env': ['TEST_DIR']},
     'th06/settings': {},
     'th06/scenes/scores': {

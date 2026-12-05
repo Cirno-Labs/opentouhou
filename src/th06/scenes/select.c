@@ -3,7 +3,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
+#include "th06/progress.h"
 #include "th06/scenes/title.h"
 #include "th06/session.h"
 #include "th06/settings.h"
@@ -42,8 +42,8 @@ static int32_t M_Shot(void)
 // and five on Easy, which ends at the fifth.
 static int32_t M_PracticeStages(void)
 {
-    const int32_t cleared = g_GameManager.records.clears[M_Shot()]
-                                .with_continues[g_Session->run.difficulty];
+    const int32_t cleared =
+        g_Progress->clears[M_Shot()].with_continues[g_Session->run.difficulty];
     int32_t stages = cleared > 6 ? 6 : cleared;
     if (g_Session->run.difficulty == DIFFICULTY_EASY && stages == 6) {
         stages = 5;
@@ -141,9 +141,8 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
     } else {
         Title_GetSprite(0x55)->pending_interrupt = 8;
         Session_SetDifficulty(DIFFICULTY_EXTRA);
-        select->cursor =
-            GameManager_IsExtraUnlocked(g_Session->run.character, 0)
-                || GameManager_IsExtraUnlocked(g_Session->run.character, 1)
+        select->cursor = Progress_IsExtraUnlocked(g_Session->run.character * 2)
+                || Progress_IsExtraUnlocked(g_Session->run.character * 2 + 1)
             ? g_Session->run.character
             : 1 - g_Session->run.character;
     }
@@ -155,8 +154,8 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
 static bool M_CharacterLocked(const int32_t character)
 {
     return g_Session->run.difficulty == DIFFICULTY_EXTRA
-        && !GameManager_IsExtraUnlocked(character, 0)
-        && !GameManager_IsExtraUnlocked(character, 1);
+        && !Progress_IsExtraUnlocked(character * 2)
+        && !Progress_IsExtraUnlocked(character * 2 + 1);
 }
 
 static void M_ShowCharacters(
@@ -214,8 +213,8 @@ static void M_UpdateCharacter(M_SELECT *const select)
     M_ClearOtherPair(0x5c, select->cursor);
     Session_SetCharacter((uint8_t)select->cursor);
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA
-        || GameManager_IsExtraUnlocked(
-            g_Session->run.character, g_Session->run.shot_type)) {
+        || Progress_IsExtraUnlocked(
+            g_Session->run.character * 2 + g_Session->run.shot_type)) {
         select->cursor = g_Session->run.shot_type;
     } else {
         select->cursor = 1 - g_Session->run.shot_type;
@@ -255,8 +254,8 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 {
     Title_MoveCursor(&select->cursor, 2);
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA
-        && !GameManager_IsExtraUnlocked(
-            g_Session->run.character, select->cursor)) {
+        && !Progress_IsExtraUnlocked(
+            g_Session->run.character * 2 + select->cursor)) {
         select->cursor = 1 - select->cursor;
     }
     for (int32_t i = 0; i < 2; i++) {
@@ -347,9 +346,7 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
         }
         Ascii_AddFormat(
             pos, g_Strings[STRING_MENU_PRACTICE_SCORE], i + 1,
-            g_GameManager.records
-                .practice[M_Shot()][i][g_Session->run.difficulty]
-                .score);
+            g_Progress->practice[M_Shot()][i][g_Session->run.difficulty].score);
         pos.y += 24.0f;
     }
     Ascii_SetColor(COLOR_WHITE);

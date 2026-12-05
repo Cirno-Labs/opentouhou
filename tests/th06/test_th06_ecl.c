@@ -17,6 +17,7 @@
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/progress.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
@@ -140,6 +141,7 @@ static void M_Begin(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
@@ -1423,7 +1425,7 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     CHECK(m_Enemy.shots.rank_speed_low == -0.5f);
     CHECK(m_Enemy.shots.rank_speed_high == 0.5f);
     CHECK_EQ_INT(m_Enemy.shots.rank_columns_high, 0);
-    const SPELL_CARD_RECORD *const card = &g_GameManager.records.spell_cards[9];
+    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[9];
     CHECK_EQ_INT(card->attempts, 1);
     CHECK_EQ_STR(card->name, "Spell");
     CHECK_EQ_INT(card->bonus, 250000);
@@ -1450,7 +1452,7 @@ TEST(a_translated_spell_card_name_is_shown_but_not_recorded)
     M_Load();
     M_Frame();
     CHECK_EQ_STR(fake_Gui.spell_name, "Moon Sign");
-    CHECK_EQ_STR(g_GameManager.records.spell_cards[9].name, "Spell");
+    CHECK_EQ_STR(g_Progress->spell_cards[9].name, "Spell");
     Translation_Shutdown();
     Patch_CloseStack(stack);
     Mem_Free(patches);
@@ -1480,8 +1482,7 @@ TEST(a_captured_spell_card_scores_its_bonus)
     CHECK_EQ_INT(fake_Gui.spell_bonus, 300000 + 300000 * 25 / 10);
     CHECK_EQ_INT(g_Session->score.value, 1000 + 1050000);
     CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
-    const SPELL_CARD_RECORD *const card =
-        &g_GameManager.records.spell_cards[20];
+    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[20];
     CHECK_EQ_INT(card->captures, 1);
     CHECK_EQ_INT(card->history[0], 2);
     CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
@@ -1519,7 +1520,7 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     fake_Enemies.spell_card.capturable = true;
     M_Frame();
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 1);
-    CHECK_EQ_INT(g_GameManager.records.spell_cards[0].captures, 0);
+    CHECK_EQ_INT(g_Progress->spell_cards[0].captures, 0);
     CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
     M_End();
 }

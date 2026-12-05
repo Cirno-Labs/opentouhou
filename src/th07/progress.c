@@ -1,0 +1,316 @@
+#include "th07/progress.h"
+
+#include "th07/game_manager.h"
+#include "th07/session.h"
+
+#include "core/base/assert.h"
+#include "core/base/cp932.h"
+#include "core/base/memory.h"
+#include "core/base/string.h"
+
+#include <string.h>
+
+#define M_CLEAR 99
+#define M_MAX_COUNT 9999
+#define M_SPELL_CARD_SIZE 0x78
+#define M_PHANTASM_CAPTURES 60
+
+static PROGRESS m_Progress;
+const PROGRESS *const g_Progress = &m_Progress;
+
+// Holds the spell cards as the game started.
+static SPELL_CARD_RECORD m_SavedSpellCards[SPELL_CARD_COUNT];
+// Holds the high score lists that Progress_Save writes.
+static SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+
+static SPELL_CARD_RECORD *M_Card(const int32_t index)
+{
+    ASSERT(index >= 0 && index < SPELL_CARD_COUNT);
+    return &m_Progress.spell_cards[index];
+}
+
+static void M_StoreName(SPELL_CARD_RECORD *const card, const char *const name)
+{
+    char *bytes;
+    if (!Result_Ignore(Cp932_Encode(name, strlen(name), &bytes))) {
+        bytes = Str_Dup("");
+    }
+    size_t length = strlen(bytes);
+    if (length > sizeof(card->name) - 1) {
+        length = sizeof(card->name) - 1;
+    }
+    memcpy(card->name, bytes, length);
+    card->name[length] = 0;
+    Mem_Free(bytes);
+}
+
+// Returns the sum of the name bytes up to the NUL.
+static uint32_t M_NameSum(const SPELL_CARD_RECORD *const card)
+{
+    uint32_t sum = 0;
+    for (size_t i = 0; i < sizeof(card->name) && card->name[i] != 0; i++) {
+        sum += card->name[i];
+    }
+    return sum;
+}
+
+static uint32_t M_CountSum(const SPELL_CARD_RECORD *const card)
+{
+    uint32_t sum = 0;
+    for (int32_t i = 0; i < 7; i++) {
+        sum += card->captures[i] + card->attempts[i] + card->max_bonus[i];
+    }
+    return sum;
+}
+
+// Clears the counts when the checksum does not match the name and counts.
+static void M_Check(SPELL_CARD_RECORD *const card)
+{
+    if (card->checksum != (uint8_t)(M_NameSum(card) + M_CountSum(card))) {
+        memset(card->captures, 0, sizeof(card->captures));
+        memset(card->attempts, 0, sizeof(card->attempts));
+        memset(card->max_bonus, 0, sizeof(card->max_bonus));
+    }
+}
+
+static void M_Seal(SPELL_CARD_RECORD *const card)
+{
+    card->checksum = (uint8_t)(M_NameSum(card) + M_CountSum(card));
+}
+
+static void M_CountUp(uint16_t *const count)
+{
+    if (*count < M_MAX_COUNT) {
+        (*count)++;
+    }
+}
+
+static int32_t M_SpellCardsCaptured(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < SPELL_CARD_COUNT; i++) {
+        if (m_Progress.spell_cards[i].captures[SCORE_ALL_SHOTS] > 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
+void Progress_Reset(void)
+{
+    memset(&m_Progress, 0, sizeof(m_Progress));
+    memset(m_SavedSpellCards, 0, sizeof(m_SavedSpellCards));
+}
+
+void Progress_LoadTitleProgress(void)
+{
+    const SCORE_FILE *const file = Saves_GetScoreFile();
+    Saves_LoadClears(file, m_Progress.clears);
+    Saves_LoadPractice(file, m_Progress.practice);
+    Saves_LoadSpellCards(file, m_Progress.spell_cards);
+}
+
+void Progress_LoadGameProgress(void)
+{
+    memset(m_Progress.spell_cards, 0, sizeof(m_Progress.spell_cards));
+    for (int32_t i = 0; i < SPELL_CARD_COUNT; i++) {
+        SPELL_CARD_RECORD *const card = &m_Progress.spell_cards[i];
+        card->header.magic = SPELL_CARD_MAGIC;
+        card->header.size = M_SPELL_CARD_SIZE;
+        card->header.size2 = M_SPELL_CARD_SIZE;
+        card->header.version = 1;
+        card->index = (uint16_t)i;
+    }
+    const SCORE_FILE *const file = Saves_GetScoreFile();
+    const int32_t shot = g_Session->run.shot_index;
+    const int32_t difficulty = g_Session->run.difficulty;
+    uint8_t high_continues = g_Session->score.high_continues;
+    const uint32_t high =
+        Saves_GetHighScore(file, shot, difficulty, &high_continues);
+    Session_SetHighScore(high, high_continues);
+    Saves_LoadSpellCards(file, m_Progress.spell_cards);
+    Saves_LoadClears(file, m_Progress.clears);
+    Saves_LoadPractice(file, m_Progress.practice);
+    memcpy(
+        m_SavedSpellCards, m_Progress.spell_cards, sizeof(m_SavedSpellCards));
+    if (g_Session->run.in_practice) {
+        PRACTICE_RECORD *const practice =
+            &m_Progress.practice[shot][g_Session->run.stage][difficulty];
+        Session_SetHighScore(practice->score, 0);
+        practice->play_count++;
+    }
+}
+
+void Progress_Load(void)
+{
+    const SCORE_FILE *const file = Saves_GetScoreFile();
+    Saves_LoadSpellCards(file, m_Progress.spell_cards);
+    Saves_LoadClears(file, m_Progress.clears);
+    Progress_UnlockPhantasm();
+    Saves_LoadPractice(file, m_Progress.practice);
+}
+
+void Progress_Save(void)
+{
+    Saves_LoadScoreLists(m_Lists);
+    LAST_NAME_RECORD last_name;
+    Saves_LoadLastName(&last_name);
+    Progress_Load();
+    Progress_SaveScoreLists(m_Lists, &last_name);
+}
+
+void Progress_SaveScoreLists(
+    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const LAST_NAME_RECORD *const last_name)
+{
+    const SCORE_RECORDS records = {
+        .spell_cards = m_Progress.spell_cards,
+        .clears = m_Progress.clears,
+        .practice = m_Progress.practice,
+        .last_name = last_name,
+        .play_stats = &g_GameManager.records.play_stats,
+    };
+    Saves_SaveScoreLists(lists, &records);
+}
+
+bool Progress_MarkCleared(
+    const int32_t shot, const int32_t difficulty, const bool continued)
+{
+    CLEAR_RECORD *const clear = &m_Progress.clears[shot];
+    if (difficulty >= DIFFICULTY_EXTRA) {
+        const bool was_cleared = clear->no_continues[difficulty] == M_CLEAR;
+        clear->no_continues[difficulty] = M_CLEAR;
+        return was_cleared;
+    }
+    bool was_cleared;
+    if (continued) {
+        was_cleared = clear->with_continues[difficulty] == M_CLEAR;
+    } else {
+        was_cleared = clear->no_continues[difficulty] == M_CLEAR;
+        clear->no_continues[difficulty] = M_CLEAR;
+    }
+    clear->with_continues[difficulty] = M_CLEAR;
+    return was_cleared;
+}
+
+void Progress_MarkStageReached(void)
+{
+    if (g_Session->run.in_replay) {
+        return;
+    }
+    CLEAR_RECORD *const clear = &m_Progress.clears[g_Session->run.shot_index];
+    const int32_t difficulty = g_Session->run.difficulty;
+    const int32_t reached = g_Session->run.stage - 1;
+    if (g_Session->stats.continues_used == 0
+        && clear->no_continues[difficulty] < reached) {
+        clear->no_continues[difficulty] = (uint8_t)reached;
+    }
+    if (clear->with_continues[difficulty] < reached) {
+        clear->with_continues[difficulty] = (uint8_t)reached;
+    }
+}
+
+void Progress_ClearAllStages(void)
+{
+    for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+        CLEAR_RECORD *const clear = &m_Progress.clears[shot];
+        memset(clear->no_continues, M_CLEAR, sizeof(clear->no_continues));
+        memset(clear->with_continues, M_CLEAR, sizeof(clear->with_continues));
+    }
+}
+
+void Progress_KeepPracticeScore(
+    const int32_t shot, const int32_t stage, const int32_t difficulty,
+    const uint32_t score)
+{
+    PRACTICE_RECORD *const practice =
+        &m_Progress.practice[shot][stage][difficulty];
+    if (practice->score < score) {
+        practice->score = score;
+    }
+}
+
+void Progress_AddSpellCardAttempt(const int32_t index, const char *const name)
+{
+    if (g_Session->run.in_replay) {
+        return;
+    }
+    SPELL_CARD_RECORD *const card = M_Card(index);
+    M_StoreName(card, name);
+    M_Check(card);
+    M_CountUp(&card->attempts[g_Session->run.shot_index]);
+    M_CountUp(&card->attempts[SCORE_ALL_SHOTS]);
+    M_Seal(card);
+}
+
+void Progress_AddSpellCardCapture(const int32_t index, const int32_t bonus)
+{
+    if (g_Session->run.in_replay) {
+        return;
+    }
+    SPELL_CARD_RECORD *const card = M_Card(index);
+    M_Check(card);
+    const int32_t shot = g_Session->run.shot_index;
+    const int32_t slots[] = { shot, SCORE_ALL_SHOTS };
+    for (int32_t i = 0; i < 2; i++) {
+        // The original compares the bonus as unsigned.
+        if (card->max_bonus[slots[i]] < (uint32_t)bonus) {
+            card->max_bonus[slots[i]] = (uint32_t)bonus;
+        }
+    }
+    M_CountUp(&card->captures[shot]);
+    M_CountUp(&card->captures[SCORE_ALL_SHOTS]);
+    M_Seal(card);
+}
+
+void Progress_RestoreSpellCards(void)
+{
+    memcpy(
+        m_Progress.spell_cards, m_SavedSpellCards,
+        sizeof(m_Progress.spell_cards));
+}
+
+void Progress_UnlockPhantasm(void)
+{
+    if (M_SpellCardsCaptured() < M_PHANTASM_CAPTURES) {
+        return;
+    }
+    for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+        uint8_t *const cleared = m_Progress.clears[shot].no_continues;
+        if (cleared[DIFFICULTY_EXTRA] == M_CLEAR) {
+            cleared[DIFFICULTY_PHANTASM] = M_CLEAR;
+        }
+    }
+}
+
+bool Progress_IsExtraUnlocked(const int32_t shot)
+{
+    const uint8_t *const cleared = m_Progress.clears[shot].no_continues;
+    return cleared[0] == M_CLEAR || cleared[1] == M_CLEAR
+        || cleared[2] == M_CLEAR || cleared[3] == M_CLEAR;
+}
+
+bool Progress_IsAnyExtraUnlocked(void)
+{
+    for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+        if (Progress_IsExtraUnlocked(shot)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Progress_IsPhantasmUnlocked(const int32_t shot)
+{
+    return m_Progress.clears[shot].no_continues[DIFFICULTY_PHANTASM] == M_CLEAR;
+}
+
+bool Progress_IsAnyPhantasmUnlocked(void)
+{
+    for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+        if (Progress_IsPhantasmUnlocked(shot)) {
+            return true;
+        }
+    }
+    return false;
+}

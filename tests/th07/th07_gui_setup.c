@@ -12,6 +12,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/progress.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 #include "th07/stage.h"
@@ -148,6 +149,7 @@ void GuiSetup_Start(const int32_t stage)
     Session_SetStageCleared(false);
     M_ClearCalls();
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     Session_SetStage(stage);
     Session_SetDifficulty(1);

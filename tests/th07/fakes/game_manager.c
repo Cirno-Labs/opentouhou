@@ -1,6 +1,6 @@
 // Implements th07/game_manager.h without the gameplay: counts registers
 // and removes in fake_GameManager, with run.stage_cleared and mode.retry at
-// each, and answers the unlock queries from it.
+// each.
 #include "th07/game_manager.h"
 
 #include "tests/th07/fakes/fake.h"
@@ -13,36 +13,6 @@ FAKE_GAME_MANAGER fake_GameManager;
 void GameManager_Reset(GAME_MANAGER *const gm)
 {
     *gm = (GAME_MANAGER) {};
-}
-
-bool GameManager_IsExtraUnlocked(const int32_t shot)
-{
-    return fake_GameManager.extra_unlocked[shot];
-}
-
-bool GameManager_IsAnyExtraUnlocked(void)
-{
-    for (int32_t shot = 0; shot < 6; shot++) {
-        if (fake_GameManager.extra_unlocked[shot]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool GameManager_IsPhantasmUnlocked(const int32_t shot)
-{
-    return fake_GameManager.phantasm_unlocked[shot];
-}
-
-bool GameManager_IsAnyPhantasmUnlocked(void)
-{
-    for (int32_t shot = 0; shot < 6; shot++) {
-        if (fake_GameManager.phantasm_unlocked[shot]) {
-            return true;
-        }
-    }
-    return false;
 }
 
 RESULT GameManager_Register(void)

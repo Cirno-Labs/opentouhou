@@ -11,6 +11,7 @@
 #include "th06/files.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -253,7 +254,7 @@ TEST(extra_start_needs_a_clear_and_starts_with_two_lives)
     g_Settings.lives = 4;
     g_Settings.bombs = 0;
     M_OpenTitleMenu();
-    g_GameManager.records.clears[1].without_continues[2] = 99;
+    Progress_MarkCleared(1, 2, false);
     M_Press(m_Down);
     M_Press(m_Shoot);
     M_Run(60);
@@ -278,7 +279,7 @@ TEST(practice_starts_at_a_cleared_stage)
     M_Setup("practice");
     g_Settings.lives = 0;
     M_OpenTitleMenu();
-    g_GameManager.records.clears[0].with_continues[0] = 6;
+    Progress_MarkCleared(0, 0, true);
     M_Press(m_Down);
     M_Press(m_Shoot);
     M_Run(60);

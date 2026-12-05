@@ -32,21 +32,13 @@ typedef struct {
         uint32_t drop_frames; // counts the calcs of slow playback and slow mode
         bool replay_fps_warning;
         int16_t replay_fps; // the frame rate that slow playback follows
+        bool phantasm_was_open; // when the title last came up
     } mode;
 
-    // Holds the records of score.dat that the game keeps during play.
+    // Holds the play statistics of score.dat that the game keeps during
+    // play.
     struct {
-        CLEAR_RECORD clears[SCORE_SHOT_COUNT];
-        // By shot_index, stage and difficulty.
-        PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                                [SCORE_PRACTICE_DIFFICULTY_COUNT];
-        SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT];
-        // Holds spell_cards as the game started; the result screen puts
-        // them back when the game records no score.
-        SPELL_CARD_RECORD saved_spell_cards[SPELL_CARD_COUNT];
         PLAY_STATS_RECORD play_stats;
-        // Phantasm was open when the title last came up.
-        bool phantasm_was_open;
     } records;
 
     PLAY_CLOCK play_time;
@@ -58,22 +50,6 @@ extern GAME_MANAGER g_GameManager;
 // last demo at 2, Phantasm open last time and the replay frame rate at
 // 60.
 void GameManager_Reset(GAME_MANAGER *gm);
-
-// Returns whether shot (character * 2 + shot type) opens the Extra stage:
-// a clear of Easy, Normal, Hard or Lunatic without continues.
-bool GameManager_IsExtraUnlocked(int32_t shot);
-
-// Returns whether any shot opens the Extra stage.
-bool GameManager_IsAnyExtraUnlocked(void);
-
-// Returns whether shot opens the Phantasm stage. With 60 spell cards
-// captured, first marks Phantasm cleared for shot if it cleared Extra, as
-// the original does.
-bool GameManager_IsPhantasmUnlocked(int32_t shot);
-
-// Returns whether any shot opens the Phantasm stage, marking the clears
-// as GameManager_IsPhantasmUnlocked does for every shot.
-bool GameManager_IsAnyPhantasmUnlocked(void);
 
 // Adds the update element (priority 2) and draw element (priority 2).
 // Adding resets the game speed to 1, advances the stage number and

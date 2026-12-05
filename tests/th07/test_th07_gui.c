@@ -13,6 +13,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -503,14 +504,23 @@ TEST(the_spell_card_name_places_its_portrait_by_width)
     M_TearDown();
 }
 
+static void M_AddAttempts(const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Progress_AddSpellCardAttempt(g_Enemies->spell_card.index, "Moon Sign");
+    }
+}
+
 TEST(the_spell_score_draws_its_digits_by_sprite_data)
 {
     M_SetUp("spell_score", 1);
     Gui_ShowSpellCardName(-1, "Moon Sign");
     GuiSetup_Run(1);
     CHECK(g_Gui->banners.spell_name.shown);
-    fake_Saves.captures = 12;
-    fake_Saves.attempts = 5;
+    M_AddAttempts(5);
+    for (int32_t i = 0; i < 12; i++) {
+        Progress_AddSpellCardCapture(g_Enemies->spell_card.index, 0);
+    }
     CHECK(g_GuiDraw->spell_score_bar.pos.x == 200.0f);
     const ANM_VM *const digit = &g_GuiDraw->spell_score_digit;
     const int32_t sprite = digit->sprite;
@@ -529,7 +539,7 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 6);
     CHECK_EQ_INT(digit->sprite, sprite);
     // A count of 99 or more shows 99.
-    fake_Saves.attempts = 150;
+    M_AddAttempts(145);
     M_Draw();
     CHECK(digit->sprite_data == Anm_GetSpriteEntry(M_SCORE_DIGIT_SPRITE + 9));
     CHECK_EQ_INT(GfxRecorder_QuadCount(), without + 7);

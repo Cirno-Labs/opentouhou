@@ -5,6 +5,7 @@
 #include "th07/ecl/handlers.h"
 #include "th07/effect.h"
 #include "th07/gui.h"
+#include "th07/progress.h"
 #include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -80,9 +81,7 @@ ECL_STEP Ecl_StartSpellCard(
     vm->scale_to = (VEC2) { M_SPELL_CIRCLE_SCALE, M_SPELL_CIRCLE_SCALE };
     circle->pos = enemy->move.pos;
     enemy->flags.spell_circle_detached = false;
-    if (!g_Session->run.in_replay) {
-        Saves_AddSpellCardAttempt(g_Enemies->spell_card.index, instr->text);
-    }
+    Progress_AddSpellCardAttempt(g_Enemies->spell_card.index, instr->text);
     return ECL_STEP_NEXT;
 }
 
@@ -103,10 +102,8 @@ ECL_STEP Ecl_EndSpellCard(
                     + g_Enemies->spell_card.graze_bonus;
                 Gui_ShowSpellCardBonus(bonus);
                 Session_AddScore(bonus);
-                if (!g_Session->run.in_replay) {
-                    Saves_AddSpellCardCapture(
-                        g_Enemies->spell_card.index, bonus);
-                }
+                Progress_AddSpellCardCapture(
+                    g_Enemies->spell_card.index, bonus);
                 Session_AddSpellCardCapture();
             }
         }

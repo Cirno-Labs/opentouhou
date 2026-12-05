@@ -5,6 +5,7 @@
 #include "th07/enemy.h"
 #include "th07/gui/gui.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -173,11 +174,10 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
         digit->pos.x += 7.0f;
         score %= divisor;
     }
-    int32_t captures;
-    int32_t attempts;
-    Saves_GetSpellCardRecord(g_Enemies->spell_card.index, &captures, &attempts);
-    M_DrawCount(digit, 36.0f, captures, draw);
-    M_DrawCount(digit, 14.0f, attempts, draw);
+    const SPELL_CARD_RECORD *const card =
+        &g_Progress->spell_cards[g_Enemies->spell_card.index];
+    M_DrawCount(digit, 36.0f, card->captures[g_Session->run.shot_index], draw);
+    M_DrawCount(digit, 14.0f, card->attempts[g_Session->run.shot_index], draw);
 }
 
 static void M_DrawBossBar(const ANM_DRAW *const draw)

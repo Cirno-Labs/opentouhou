@@ -3,8 +3,8 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/playfield.h"
+#include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -668,14 +668,7 @@ static void M_UpdateUnlock(M_BOARD *const board)
         return;
     }
     if (board->cheat_progress >= 10) {
-        for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            for (int32_t k = 0; k < 5; k++) {
-                g_GameManager.records.clears[shot].without_continues[k] =
-                    M_CLEAR_STAGE;
-                g_GameManager.records.clears[shot].with_continues[k] =
-                    M_CLEAR_STAGE;
-            }
-        }
+        Progress_ClearAllStages();
         board->cheat_progress = 0;
         Sound_Queue(SOUND_EXTEND);
         return;
@@ -722,8 +715,7 @@ static void M_UpdateSpellCards(M_BOARD *const board)
             if (i >= SPELL_CARD_COUNT) {
                 break;
             }
-            const SPELL_CARD_RECORD *const card =
-                &g_GameManager.records.spell_cards[i];
+            const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[i];
             // Hides the translator note, as base_tsa's hook of the spell
             // card name does for each card that shows its name.
             if (card->attempts != 0) {
@@ -943,7 +935,7 @@ static void M_DrawSpellCards(M_BOARD *const board, VEC3 pos)
         }
         if (index >= 0) {
             const SPELL_CARD_RECORD *const card =
-                &g_GameManager.records.spell_cards[index];
+                &g_Progress->spell_cards[index];
             ANM_VM *const text = &board->text_sprites[i];
             text->pos = pos;
             if (card->attempts == 0) {
@@ -1150,7 +1142,6 @@ static RESULT M_LoadGraphics(M_BOARD *const board)
 static RESULT M_Begin(const bool entry)
 {
     M_BOARD *const board = &m_Board;
-    GAME_MANAGER *const gm = &g_GameManager;
     *board = (M_BOARD) { .cursor = 1 };
     if (entry) {
         board->state =
@@ -1174,9 +1165,7 @@ static RESULT M_Begin(const bool entry)
     }
     if (board->state != M_STATE_NAME_ENTRY
         && board->state != M_STATE_PRACTICE) {
-        Saves_LoadSpellCards(file, gm->records.spell_cards);
-        Saves_LoadClears(file, gm->records.clears);
-        Saves_LoadPractice(file, gm->records.practice);
+        Progress_Load();
     }
     if (board->state == M_STATE_PRACTICE) {
         const int32_t shot =
@@ -1187,24 +1176,20 @@ static RESULT M_Begin(const bool entry)
                 || g_Session->run.difficulty >= SCORE_PRACTICE_DIFFICULTY_COUNT,
             "no practice score for stage %d, difficulty %d",
             g_Session->run.stage, g_Session->run.difficulty);
-        PRACTICE_RECORD *const record =
-            &gm->records.practice[shot][stage][g_Session->run.difficulty];
-        if (record->score < g_Session->score.value) {
-            record->score = g_Session->score.value;
-        }
+        Progress_KeepPracticeScore(
+            shot, stage, g_Session->run.difficulty, g_Session->score.value);
     }
     return OK;
 }
 
 static void M_SaveScoreFile(const M_BOARD *const board)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     const uint8_t key = (uint8_t)Random_U16InRange(256);
     const uint8_t random = (uint8_t)Random_U16InRange(256);
     const SCORE_RECORDS records = {
-        .spell_cards = gm->records.spell_cards,
-        .clears = gm->records.clears,
-        .practice = gm->records.practice,
+        .spell_cards = g_Progress->spell_cards,
+        .clears = g_Progress->clears,
+        .practice = g_Progress->practice,
     };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);

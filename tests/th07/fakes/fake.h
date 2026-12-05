@@ -233,17 +233,10 @@ typedef struct {
 } FAKE_REPLAY;
 
 typedef struct {
-    int32_t attempt_count;
-    int32_t attempt_index;
-    char attempt_name[64];
-    int32_t capture_count;
-    int32_t capture_index;
-    int32_t capture_bonus;
-    // What Saves_GetSpellCardRecord answers.
-    int32_t captures;
-    int32_t attempts;
-    void (*on_load_game_records)(void);
-    void (*on_save_score)(void);
+    // Saves_LoadScoreLists runs this.
+    void (*on_load_score_lists)(void);
+    // Saves_GetHighScore answers this, when set.
+    uint32_t (*on_get_high_score)(uint8_t *continues);
     // Saves_PutReplayFile runs this, which then owns the data.
     void (*on_put_replay_file)(const char *path, uint8_t *data, size_t size);
 } FAKE_SAVES;
@@ -311,10 +304,6 @@ typedef struct {
     bool remove_next_stage;
     // GameManager_Register returns what this returns, when set.
     RESULT (*on_register)(void);
-    // What GameManager_IsExtraUnlocked and GameManager_IsPhantasmUnlocked
-    // answer for each shot.
-    bool extra_unlocked[6];
-    bool phantasm_unlocked[6];
 } FAKE_GAME_MANAGER;
 
 typedef struct {

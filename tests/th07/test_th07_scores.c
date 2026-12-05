@@ -15,6 +15,7 @@
 #include "th07/gui.h"
 #include "th07/play_time.h"
 #include "th07/player.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -197,7 +198,6 @@ static void M_LoadSaved(SCORE_LIST *const list, const int32_t shot)
 
 static void M_StartGame(const uint32_t score)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Session_SetCharacter(1);
     Session_SetShotType(0);
     Session_SetShotIndex(2);
@@ -208,9 +208,7 @@ static void M_StartGame(const uint32_t score)
     session.score.value = score;
     session.score.shown = score;
     Session_Restore(&session);
-    const SCORE_FILE empty = {};
-    Saves_LoadClears(&empty, gm->records.clears);
-    Saves_LoadPractice(&empty, gm->records.practice);
+    Progress_Reset();
 }
 
 // Waits through the statistics to the replay prompt.
@@ -298,7 +296,7 @@ TEST(the_unlock_sequence_on_hard_marks_every_stage_cleared)
     };
     const BUTTONS_SAMPLE focus = { .focus = true };
     for (int32_t i = 0; i < 10; i++) {
-        CHECK(g_GameManager.records.clears[3].no_continues[5] != 99);
+        CHECK(g_Progress->clears[3].no_continues[5] != 99);
         m_Input = steps[i];
         M_Tick();
         m_Input = focus;
@@ -306,10 +304,8 @@ TEST(the_unlock_sequence_on_hard_marks_every_stage_cleared)
     }
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
         for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
-            CHECK_EQ_INT(
-                g_GameManager.records.clears[shot].no_continues[d], 99);
-            CHECK_EQ_INT(
-                g_GameManager.records.clears[shot].with_continues[d], 99);
+            CHECK_EQ_INT(g_Progress->clears[shot].no_continues[d], 99);
+            CHECK_EQ_INT(g_Progress->clears[shot].with_continues[d], 99);
         }
     }
     CHECK_EQ_INT(m_Sounds[SOUND_EXTEND], 1);
@@ -404,11 +400,11 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
 {
     M_Setup("replayed");
     M_StartGame(5000000);
+    Progress_AddSpellCardAttempt(3, "X");
     Session_SetReplay(true);
-    g_GameManager.records.spell_cards[3].attempts[6] = 7;
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick();
-    CHECK_EQ_INT(g_GameManager.records.spell_cards[3].attempts[6], 0);
+    CHECK_EQ_INT(g_Progress->spell_cards[3].attempts[6], 0);
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
@@ -543,12 +539,12 @@ TEST(practice_records_a_better_score_and_opens_the_replay_prompt)
     Session_SetPractice(true);
     Session_SetStage(2);
     Session_SetDifficulty(1);
-    g_GameManager.records.practice[2][1][1].score = 4000000;
-    g_GameManager.records.practice[2][1][2].score = 10;
+    Progress_KeepPracticeScore(2, 1, 1, 4000000);
+    Progress_KeepPracticeScore(2, 1, 2, 10);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick();
-    CHECK_EQ_INT(g_GameManager.records.practice[2][1][1].score, 5000000);
-    CHECK_EQ_INT(g_GameManager.records.practice[2][1][2].score, 10);
+    CHECK_EQ_INT(g_Progress->practice[2][1][1].score, 5000000);
+    CHECK_EQ_INT(g_Progress->practice[2][1][2].score, 10);
     M_Run(80);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
@@ -562,10 +558,10 @@ TEST(practice_keeps_a_better_stored_score)
     M_StartGame(5000000);
     Session_SetPractice(true);
     Session_SetStage(2);
-    g_GameManager.records.practice[2][1][2].score = 6000000;
+    Progress_KeepPracticeScore(2, 1, 2, 6000000);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick();
-    CHECK_EQ_INT(g_GameManager.records.practice[2][1][2].score, 6000000);
+    CHECK_EQ_INT(g_Progress->practice[2][1][2].score, 6000000);
     M_Teardown();
 }
 

@@ -4,6 +4,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -106,6 +107,7 @@ static RESULT M_Start(void)
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     m_Started = true;
     MUST(Game_Init());

@@ -73,6 +73,7 @@ th07_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
+    'th07/progress': {},
     'th07/saves': {'sources': ['replay_lzss_literals.c'], 'env': ['TEST_DIR']},
     'th07/scenes/scores': {
       'part': 'th07_scores',
