@@ -2,12 +2,12 @@
 
 #include "th07/anm.h"
 #include "th07/effect.h"
-#include "th07/item.h"
 #include "th07/player/shot_type.h"
 #include "th07/player/shots.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
+#include "stg/chain.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
@@ -106,9 +106,9 @@ typedef struct {
     } state;
 
     PLAYER_BORDER border_state;
-    // Holds the item of the clear area that the last hit test touched. The
-    // hit tests set it to ITEM_STAR first.
-    ITEM_TYPE clear_item;
+    // Holds the ITEM_TYPE of the clear area that the last hit test touched.
+    // The hit tests set it to ITEM_STAR first.
+    int32_t clear_item;
 
     struct {
         PLAYER_OPTIONS state;
@@ -154,16 +154,39 @@ typedef struct {
     SHOT_TYPE shot_type_focused;
 } PLAYER;
 
+// Holds what the player asks of the bullets and items in the current
+// frame.
+typedef struct {
+    // Clears every bullet, in each of the 60 frames after a respawn.
+    bool clear_bullets;
+    // Collects every item, as the bomb button breaks the Border.
+    bool collect_items;
+    // Drops the items of a death at drop_pos, as the bomb window closes.
+    bool drop_items;
+    bool last_life; // with no life left, which drops full power items
+    VEC3 drop_pos;
+} PLAYER_RESULT;
+
 extern PLAYER g_Player;
 
-// Adds the update element (priority 8) and the draw elements (priorities
-// 6 and 8), and resets g_Player. Adding loads both shot types of
-// g_Session->run.shot_index, and fails when one does not load. It loads
-// the sprites of the character, except in SCENE_NEXT_STAGE,
+// Adds the update element (priority 8), which runs calc, and the draw
+// elements (priorities 6 and 8), and resets g_Player. calc runs
+// Player_UpdateState, applies its result and runs Player_UpdateMove. Adding
+// loads both shot types of g_Session->run.shot_index, and fails when one does
+// not load. It loads the sprites of the character, except in SCENE_NEXT_STAGE,
 // which keeps them. It then
 // places the player at the bottom of the play area, respawning, which
 // starts the Border when the cherry plus is full.
-RESULT Player_Register(void);
+RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
+
+// Runs the first step of the player update: the bomb, the
+// death and respawn, and the state timers. Returns what the player asks of
+// the bullets and items in this frame, to apply before Player_UpdateMove.
+PLAYER_RESULT Player_UpdateState(void);
+
+// Runs the second step of the player update: moves the player by
+// the input, then moves its shots and fires.
+void Player_UpdateMove(void);
 
 // Removes the three elements and releases the shot types. Releases the
 // sprites of the character, except in the scenes that keep them.

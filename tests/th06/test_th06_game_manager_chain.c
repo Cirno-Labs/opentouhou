@@ -6,6 +6,7 @@
 #include "th06/enemy.h"
 #include "th06/game_manager.h"
 #include "th06/gui.h"
+#include "th06/item.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
@@ -83,7 +84,7 @@ RESULT Stage_Register(void)
     return M_Register('S');
 }
 
-RESULT Player_Register(void)
+RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
     return M_Register('P');
 }
@@ -131,6 +132,23 @@ void Bullet_Remove(void)
 void Player_Remove(void)
 {
     M_Event('p');
+}
+
+PLAYER_RESULT Player_UpdateState(void)
+{
+    return (PLAYER_RESULT) {};
+}
+
+void Player_UpdateMove(void)
+{
+}
+
+void Item_DropDeathItems(const VEC3 pos, const bool last_life)
+{
+}
+
+void Bullet_ClearAll(void)
+{
 }
 
 void Enemy_Remove(void)

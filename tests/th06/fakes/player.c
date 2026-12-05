@@ -7,9 +7,18 @@
 PLAYER g_Player;
 FAKE_PLAYER fake_Player;
 
-RESULT Player_Register(void)
+RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
     return OK;
+}
+
+PLAYER_RESULT Player_UpdateState(void)
+{
+    return (PLAYER_RESULT) {};
+}
+
+void Player_UpdateMove(void)
+{
 }
 
 void Player_Remove(void)

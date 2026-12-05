@@ -156,6 +156,9 @@ typedef struct {
     FAKE_ITEM_SPAWN spawns[FAKE_MAX_CALLS];
     int32_t spawn_count;
     int32_t collect_all_count;
+    int32_t death_drop_count;
+    VEC3 death_drop_pos;
+    bool death_drop_last_life;
 } FAKE_ITEM;
 
 typedef struct {

@@ -428,6 +428,33 @@ TEST(drop_pulled_lets_homing_items_fall_from_a_slow_rise)
     M_Teardown();
 }
 
+TEST(a_death_drops_a_big_power_item_and_five_power_items)
+{
+    M_Setup();
+    Item_DropDeathItems((VEC3) { 10.0f, 20.0f, 0.0f }, false);
+    const ITEM *const items = Item_GetSlots();
+    CHECK_EQ_INT(items[0].type, ITEM_BIG_POWER);
+    for (int32_t i = 1; i < 6; i++) {
+        CHECK_EQ_INT(items[i].type, ITEM_POWER);
+    }
+    CHECK_EQ_INT(items[5].state, ITEM_THROWN);
+    CHECK(items[0].pos.x == 10.0f && items[0].pos.y == 20.0f);
+    CHECK(!items[6].active);
+    M_Teardown();
+}
+
+TEST(the_last_death_drops_five_full_power_items)
+{
+    M_Setup();
+    Item_DropDeathItems((VEC3) { 10.0f, 20.0f, 0.0f }, true);
+    const ITEM *const items = Item_GetSlots();
+    for (int32_t i = 0; i < 5; i++) {
+        CHECK_EQ_INT(items[i].type, ITEM_FULL_POWER);
+    }
+    CHECK(!items[5].active);
+    M_Teardown();
+}
+
 TEST(a_full_pool_drops_nothing)
 {
     M_Setup();

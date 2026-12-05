@@ -542,6 +542,21 @@ void Item_DropPulled(void)
     }
 }
 
+void Item_DropDeathItems(const VEC3 pos, const bool last_life)
+{
+    if (!last_life) {
+        Item_Spawn(pos, ITEM_BIG_POWER, ITEM_THROWN);
+        for (int32_t i = 0; i < 5; i++) {
+            Item_Spawn(pos, ITEM_POWER, ITEM_THROWN);
+        }
+        Item_DropPulled();
+    } else {
+        for (int32_t i = 0; i < 5; i++) {
+            Item_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
+        }
+    }
+}
+
 void Item_Draw(void)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();

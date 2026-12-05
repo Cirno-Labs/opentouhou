@@ -60,6 +60,10 @@ void Item_Update(void);
 // the last used. Does nothing when no slot is free.
 void Item_Spawn(VEC3 pos, ITEM_TYPE type, ITEM_STATE state);
 
+// Drops the items of a death at pos, thrown: a big power item and five
+// power items, or five full power items when last_life is set.
+void Item_DropDeathItems(VEC3 pos, bool last_life);
+
 // Makes every item fly to the player.
 void Item_CollectAll(void);
 
