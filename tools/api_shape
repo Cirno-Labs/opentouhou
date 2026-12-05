@@ -1,0 +1,902 @@
+#!/usr/bin/env python3
+"""Compare the shape of each public symbol across the games.
+
+Reads every header under src/thNN, src/pc98 and src/stg (leaving out
+vendored code) and collects what each one declares at file scope:
+functions, extern objects, typedefs, struct, union and enum types, and
+macros. Symbols with the same name form one row, whatever directory
+declares them: Session_Init in th01, th02 and th03 is one row, and so
+is SESSION. The columns are the games, then pc98 and stg.
+
+Each row says where the symbol is present and whether its shape is the
+same everywhere: for a function the return type and each parameter's
+type and name, for an object its type, for a struct or union its fields
+and their types, for an enum its values, for a macro its parameters and
+body. Shapes are compared token by token, so whitespace does not count.
+A row that differs says how against its first shape: the return type,
+the parameter count, types or only names, only const, the fields or
+values present, changed or reordered, or the kind of symbol.
+
+The text output groups the rows by module, the first word of the name
+(Session for Session_Init, g_Session and SESSION_MODE), under a header
+of the place columns. Each distinct shape of a row gets a letter, A for
+the first, and each column shows the letter of its place or · when the
+place lacks the symbol: "A A B · ·" means the first two places agree and
+the third differs. A row that differs then prints one line per letter
+with its places and its declaration, the tokens unlike A's painted red;
+for a struct, union or enum only the members that are not alike in
+every shape are printed. Lines wrap at the terminal width. A summary
+closes the output: the symbols, how many are shared, identical or
+different, and per pair of places how many names both have and how many
+of those are identical. --summary prints only that. --color paints the
+text: green for a row that is the same everywhere, yellow for one that
+differs, red for the differing tokens and dim for absent places; auto
+paints when stdout is a terminal and NO_COLOR is unset.
+
+Near-misses are pairs of rows that no directory has both of and that
+look like the same job under two names. Each name is split into lower
+case words at underscores and capitals, with a leading g_ (and the
+Scene of a g_Scene<Name> strategy) dropped. Two names are a near-miss
+when their first word, the module, is the same and the difflib
+SequenceMatcher ratio of their joined words is at least 0.8, and the
+pair is the best match of at least one of the two names. An extern
+object whose struct type has function pointer fields, such as a scene
+strategy, also stands for one name per field: g_SceneScores with an
+init field is compared as "scores init", so it meets Scores_Init.
+
+Headers are read the way tools/lint reads C: comments are stripped and
+the text is cut into declarations at the semicolons and braces of file
+scope, with no preprocessor or compiler involved. Conditional blocks
+are read as if every branch were taken.
+"""
+
+import argparse
+import difflib
+import itertools
+import json
+import os
+import re
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SHARED_PLACES = ("pc98", "stg")
+NEAR_MISS_RATIO = 0.8
+
+TOKEN_RE = re.compile(
+    r'"(?:\\.|[^"\\])*"'
+    r"|'(?:\\.|[^'\\])*'"
+    r"|[A-Za-z_]\w*"
+    r"|\d[\w.]*"
+    r"|\.\.\.|->|<<|>>|<=|>=|==|!=|&&|\|\||##"
+    r"|\S"
+)
+IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+WORD_RE = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
+QUALIFIERS = {"const", "volatile", "struct", "union", "enum", "extern", "static"}
+BASE_TYPES = set(
+    "void char short int long float double signed unsigned bool _Bool".split()
+)
+NOT_SYMBOLS = {"static_assert", "_Static_assert"}
+BINARY_OPS = set("= << >> | ^ + / % ? : == != <= >= && || < >".split())
+
+Tokens = tuple[str, ...]
+
+
+@dataclass
+class Symbol:
+    """One declaration of a name in one place."""
+
+    name: str
+    kind: str
+    place: str
+    path: str
+    # The shape that is compared, and the members for structs and enums
+    # as (name, tokens) pairs.
+    shape: tuple = ()
+    members: tuple[tuple[str, Tokens], ...] = ()
+    text: str = ""
+    # The function pointer fields of the struct type of an object.
+    hooks: tuple[str, ...] = field(default=())
+
+
+def is_ident(token: str) -> bool:
+    return IDENT_RE.fullmatch(token) is not None
+
+
+def strip_comments(text: str) -> str:
+    """Remove // and /* */ comments, keeping strings and line breaks."""
+    out = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c in "\"'":
+            end = i + 1
+            while end < len(text) and text[end] != c and text[end] != "\n":
+                end += 2 if text[end] == "\\" else 1
+            out.append(text[i : end + 1])
+            i = end + 1
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = len(text) if end < 0 else end + 2
+            out.append("\n" * text.count("\n", i, end))
+            i = end
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def tokenize(text: str) -> list[str]:
+    return TOKEN_RE.findall(text)
+
+
+def join(tokens) -> str:
+    """Print tokens as C with the usual spacing."""
+    return "".join(spaced(tokens))
+
+
+def spaced(tokens) -> list[str]:
+    """Return each token with the space that C's usual spacing puts before
+    it."""
+    out: list[str] = []
+    prev = ""
+    tokens = list(tokens)
+    for index, token in enumerate(tokens):
+        nxt = tokens[index + 1] if index + 1 < len(tokens) else ""
+        if not out:
+            space = False
+        elif token in {"{", "}"} or prev in {"{", "}", ";", ","}:
+            space = True
+        elif token in {",", ";", ")", "]"} or prev in {"(", "[", "*", "!"}:
+            space = False
+        elif token == "(":
+            space = (is_ident(prev) and nxt == "*") or prev in BINARY_OPS
+        elif token == "*":
+            space = is_ident(prev) or prev == ")"
+        elif token in BINARY_OPS or prev in BINARY_OPS:
+            space = True
+        elif token == "[" or {prev, token} & {".", "->", "##"}:
+            space = False
+        else:
+            space = is_ident(prev) or prev[-1:].isalnum() or prev in {")", "]"}
+        out.append((" " if space else "") + token)
+        prev = token
+    return out
+
+
+def matching(tokens: list[str], start: int) -> int:
+    """Return the index of the bracket closing the one at start."""
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    stack = []
+    for index in range(start, len(tokens)):
+        if tokens[index] in pairs:
+            stack.append(pairs[tokens[index]])
+        elif stack and tokens[index] == stack[-1]:
+            stack.pop()
+            if not stack:
+                return index
+    return len(tokens) - 1
+
+
+def split_top(tokens: list[str], separator: str) -> list[list[str]]:
+    """Split tokens at the separator outside any brackets."""
+    parts: list[list[str]] = [[]]
+    depth = 0
+    for token in tokens:
+        if token in "([{":
+            depth += 1
+        elif token in ")]}":
+            depth -= 1
+        if token == separator and depth == 0:
+            parts.append([])
+        else:
+            parts[-1].append(token)
+    return [part for part in parts if part]
+
+
+def declarator_name(tokens: list[str]) -> int | None:
+    """Return the index of the name a declaration declares, or None for a
+    type alone (an unnamed parameter)."""
+    for index in range(len(tokens) - 2):
+        if tokens[index] == "(" and tokens[index + 1] == "*":
+            rest = index + 2
+            while rest < len(tokens) and tokens[rest] == "const":
+                rest += 1
+            if rest < len(tokens) and is_ident(tokens[rest]):
+                return rest
+    end = len(tokens)
+    depth = 0
+    for index, token in enumerate(tokens):
+        if token in "({":
+            depth += 1
+        elif token in ")}":
+            depth -= 1
+        elif depth == 0 and token in {"[", ":", "="}:
+            end = index
+            break
+    for index in range(end - 1, -1, -1):
+        token = tokens[index]
+        if not is_ident(token) or token in QUALIFIERS:
+            continue
+        if token in BASE_TYPES:
+            return None
+        before = [t for t in tokens[:index] if t not in QUALIFIERS]
+        if before and before[-1] != "{" and before[-1] != "(":
+            return index
+        return None
+    return None
+
+
+def parse_members(kind: str, body: list[str]) -> list[tuple[str, Tokens]]:
+    """Return the (name, tokens) of each field or enum value of a body."""
+    if kind == "enum":
+        found = []
+        for part in split_top(body, ","):
+            found.append((part[0], tuple(part)))
+        return found
+    found = []
+    for part in split_top(body, ";"):
+        if "{" in part and part[0] in {"struct", "union"}:
+            close = matching(part, part.index("{"))
+            after = part[close + 1 :]
+            if not after:
+                inner = parse_members(part[0], part[part.index("{") + 1 : close])
+                found.extend(inner)
+                continue
+            found.append((after[0], tuple(part)))
+            continue
+        index = declarator_name(part)
+        name = part[index] if index is not None else join(part)
+        found.append((name, tuple(part)))
+    return found
+
+
+def declarations(text: str) -> tuple[list[list[str]], list[str]]:
+    """Cut a header into its file scope declarations and #define lines."""
+    text = strip_comments(text.replace("\\\n", " "))
+    code = []
+    defines = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            directive = stripped[1:].lstrip()
+            if directive.startswith("define"):
+                defines.append(directive[len("define") :].strip())
+            code.append("")
+        else:
+            code.append(line)
+    tokens = tokenize("\n".join(code))
+    decls: list[list[str]] = []
+    current: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token in "({[":
+            close = matching(tokens, index)
+            current.extend(tokens[index : close + 1])
+            is_body = (
+                token == "{"
+                and current[:1] != ["typedef"]
+                and len(current) > 1
+                and current[-(close - index) - 2] == ")"
+            )
+            index = close + 1
+            if is_body:
+                decls.append(current)
+                current = []
+            continue
+        if token == ";":
+            if current:
+                decls.append(current)
+            current = []
+        else:
+            current.append(token)
+        index += 1
+    if current:
+        decls.append(current)
+    return decls, defines
+
+
+def parse_define(line: str, place: str, path: str) -> Symbol | None:
+    match = re.match(r"([A-Za-z_]\w*)(\([^)]*\))?\s*(.*)", line)
+    if not match:
+        return None
+    name, params, body = match.groups()
+    params_tokens = tuple(tokenize(params or ""))
+    body_tokens = tuple(tokenize(body))
+    text = f"#define {name}{join(params_tokens)} {join(body_tokens)}".rstrip()
+    return Symbol(name, "macro", place, path, (params_tokens, body_tokens), (), text)
+
+
+def parse_function(tokens: list[str], place: str, path: str) -> Symbol | None:
+    while tokens and tokens[0] in {"extern", "static", "inline"}:
+        tokens = tokens[1:]
+    for index, token in enumerate(tokens):
+        if token == "(" and index > 0 and is_ident(tokens[index - 1]):
+            break
+    else:
+        return None
+    name = tokens[index - 1]
+    if name in NOT_SYMBOLS:
+        return None
+    ret = tuple(tokens[: index - 1])
+    close = matching(tokens, index)
+    params = tuple(tuple(p) for p in split_top(tokens[index + 1 : close], ","))
+    if params == (("void",),):
+        params = ()
+    shown = ", ".join(join(p) for p in params) or "void"
+    text = f"{join(ret)} {name}({shown})"
+    return Symbol(name, "function", place, path, (ret, params), (), text)
+
+
+def parse_declaration(tokens: list[str], place: str, path: str) -> Symbol | None:
+    """Return the symbol one file scope declaration declares, if any."""
+    if not tokens:
+        return None
+    if tokens[0] == "typedef":
+        rest = tokens[1:]
+        if "{" in rest and rest[0] in {"struct", "union", "enum"}:
+            open_ = rest.index("{")
+            close = matching(rest, open_)
+            after = [t for t in rest[close + 1 :] if is_ident(t)]
+            if not after:
+                return None
+            return compound(rest[0], after[0], rest[open_ + 1 : close], place, path)
+        index = declarator_name(rest)
+        if index is None:
+            return None
+        shape = tuple(rest[:index] + ["@"] + rest[index + 1 :])
+        text = "typedef " + join(rest)
+        return Symbol(rest[index], "typedef", place, path, (shape,), (), text)
+    if tokens[0] in {"struct", "union", "enum"}:
+        if "{" not in tokens or not is_ident(tokens[1]):
+            return None
+        open_ = tokens.index("{")
+        close = matching(tokens, open_)
+        return compound(tokens[0], tokens[1], tokens[open_ + 1 : close], place, path)
+    plain = [t for t in tokens if t != "extern"]
+    if "(" in plain:
+        call = plain.index("(")
+        if (
+            call > 0
+            and is_ident(plain[call - 1])
+            and plain[call + 1 : call + 2] != ["*"]
+            and "=" not in plain[:call]
+        ):
+            return parse_function(tokens, place, path)
+    index = declarator_name(plain)
+    if index is None:
+        return None
+    name = plain[index]
+    if name in NOT_SYMBOLS:
+        return None
+    shape = tuple(plain[:index] + ["@"] + plain[index + 1 :])
+    text = "extern " + join(plain)
+    return Symbol(name, "object", place, path, (shape,), (), text)
+
+
+def compound(
+    kind: str, name: str, body: list[str], place: str, path: str
+) -> Symbol | None:
+    members = tuple(parse_members(kind, body))
+    if kind == "enum":
+        lines = [join(tokens) + "," for _, tokens in members]
+    else:
+        lines = [join(tokens) + ";" for _, tokens in members]
+    text = f"{kind} {name} {{ {' '.join(lines)} }}"
+    return Symbol(name, kind, place, path, (members,), members, text)
+
+
+def place_of(path: Path, root: Path) -> str | None:
+    parts = path.relative_to(root / "src").parts
+    if "vendor" in parts or len(parts) < 2:
+        return None
+    if re.fullmatch(r"th\d\d", parts[0]) or parts[0] in SHARED_PLACES:
+        return parts[0]
+    return None
+
+
+def collect(root: Path) -> tuple[list[str], dict[str, dict[str, Symbol]]]:
+    """Return the columns and, for each name, its symbol in each place."""
+    rows: dict[str, dict[str, Symbol]] = {}
+    places = set()
+    for path in sorted((root / "src").rglob("*.h")):
+        place = place_of(path, root)
+        if place is None:
+            continue
+        places.add(place)
+        rel = path.relative_to(root).as_posix()
+        decls, defines = declarations(path.read_text(encoding="utf-8"))
+        found = [parse_declaration(d, place, rel) for d in decls]
+        found += [parse_define(line, place, rel) for line in defines]
+        for symbol in found:
+            if symbol is not None:
+                rows.setdefault(symbol.name, {}).setdefault(place, symbol)
+    games = sorted(p for p in places if p not in SHARED_PLACES)
+    columns = games + [p for p in SHARED_PLACES if p in places]
+    add_hooks(rows)
+    return columns, rows
+
+
+def add_hooks(rows: dict[str, dict[str, Symbol]]) -> None:
+    """Note the function pointer fields of each object's struct type."""
+    for by_place in rows.values():
+        for symbol in by_place.values():
+            if symbol.kind != "object":
+                continue
+            names = [t for t in symbol.shape[0] if is_ident(t) and t != "const"]
+            if not names or names[0] not in rows:
+                continue
+            types = rows[names[0]]
+            struct = types.get(symbol.place) or next(iter(types.values()))
+            if struct.kind != "struct":
+                continue
+            symbol.hooks = tuple(
+                name
+                for name, tokens in struct.members
+                if "(" in tokens and "*" in tokens[tokens.index("(") :][:2]
+            )
+
+
+def without_const(tokens) -> tuple:
+    if isinstance(tokens, str):
+        return tokens
+    return tuple(without_const(t) for t in tokens if t != "const")
+
+
+def param_types(params: tuple[Tokens, ...]) -> tuple[Tokens, ...]:
+    found = []
+    for param in params:
+        index = declarator_name(list(param))
+        found.append(
+            param if index is None else param[:index] + ("@",) + param[index + 1 :]
+        )
+    return tuple(found)
+
+
+def how_differs(a: Symbol, b: Symbol) -> list[str]:
+    """Say how two shapes of one name differ."""
+    if a.kind != b.kind:
+        return [f"kind ({a.kind} / {b.kind})"]
+    if without_const(a.shape) == without_const(b.shape):
+        return ["const only"]
+    if a.kind == "function":
+        found = []
+        if a.shape[0] != b.shape[0]:
+            found.append("return type")
+        pa, pb = a.shape[1], b.shape[1]
+        if len(pa) != len(pb):
+            found.append("parameter count")
+        elif param_types(pa) != param_types(pb):
+            found.append("parameter types")
+        elif pa != pb:
+            found.append("parameter names only")
+        return found
+    if a.kind in {"struct", "union", "enum"}:
+        what = "values" if a.kind == "enum" else "fields"
+        ma, mb = dict(a.members), dict(b.members)
+        found = []
+        only_a = [n for n in ma if n not in mb]
+        only_b = [n for n in mb if n not in ma]
+        if only_a or only_b:
+            found.append(f"{what} present")
+        changed = [n for n in ma if n in mb and ma[n] != mb[n]]
+        if changed:
+            found.append(f"{what} changed")
+        common_a = [n for n in ma if n in mb]
+        common_b = [n for n in mb if n in ma]
+        if common_a != common_b:
+            found.append(f"{what} order")
+        return found or ["layout"]
+    if a.kind == "macro":
+        if a.shape[0] != b.shape[0]:
+            return ["macro parameters"]
+        return ["macro body"]
+    return ["type"]
+
+
+@dataclass
+class Row:
+    name: str
+    kind: str
+    present: list[str]
+    variants: list[tuple[list[str], Symbol]]
+    differences: list[str]
+
+    @property
+    def same(self) -> bool:
+        return len(self.variants) == 1
+
+
+def build_rows(columns: list[str], rows: dict[str, dict[str, Symbol]]) -> list[Row]:
+    found = []
+    for name in sorted(rows, key=str.lower):
+        by_place = rows[name]
+        present = [c for c in columns if c in by_place]
+        variants: list[tuple[list[str], Symbol]] = []
+        for place in present:
+            symbol = by_place[place]
+            for places, other in variants:
+                if other.kind == symbol.kind and other.shape == symbol.shape:
+                    places.append(place)
+                    break
+            else:
+                variants.append(([place], symbol))
+        differences: list[str] = []
+        first = variants[0][1]
+        for _, symbol in variants[1:]:
+            for item in how_differs(first, symbol):
+                if item not in differences:
+                    differences.append(item)
+        kinds = sorted({s.kind for _, s in variants})
+        found.append(Row(name, "/".join(kinds), present, variants, differences))
+    return found
+
+
+def words(name: str) -> list[str]:
+    """Split a name into lower case words, without g_ or a strategy's
+    Scene."""
+    if name.startswith("g_"):
+        name = name[2:]
+        if name.startswith("Scene") and name[5:6].isupper():
+            name = name[5:]
+    found = []
+    for part in name.split("_"):
+        found += [w.lower() for w in WORD_RE.findall(part)]
+    return found
+
+
+def kind_group(kind: str) -> str:
+    if kind == "function":
+        return "call"
+    if kind in {"struct", "union", "enum", "typedef"}:
+        return "type"
+    return kind
+
+
+def near_misses(rows: list[Row]) -> list[dict]:
+    """Find pairs of rows that no place has both of and whose names are
+    close; see the module docstring for the measure."""
+    entries = []
+    for row in rows:
+        symbol = row.variants[0][1]
+        group = kind_group(symbol.kind)
+        entries.append((row.name, group, set(row.present), words(row.name)))
+        for _, variant in row.variants:
+            for hook in variant.hooks:
+                label = f"{row.name}.{hook}"
+                entries.append(
+                    (label, "call", set(row.present), words(row.name) + words(hook))
+                )
+    by_module: dict[tuple[str, str], list] = {}
+    for entry in entries:
+        if entry[3]:
+            by_module.setdefault((entry[1], entry[3][0]), []).append(entry)
+    pairs = []
+    found = []
+    for group in by_module.values():
+        for i, a in enumerate(group):
+            for b in group[i + 1 :]:
+                if a[2] & b[2] or ("." in a[0] and "." in b[0]):
+                    continue
+                ratio = difflib.SequenceMatcher(
+                    None, " ".join(a[3]), " ".join(b[3])
+                ).ratio()
+                if ratio >= NEAR_MISS_RATIO:
+                    pairs.append((round(ratio, 2), a, b))
+    best: dict[str, float] = {}
+    for ratio, a, b in pairs:
+        for entry in (a, b):
+            best[entry[0]] = max(best.get(entry[0], 0.0), ratio)
+    for ratio, a, b in pairs:
+        if ratio < best[a[0]] and ratio < best[b[0]]:
+            continue
+        found.append(
+            {
+                "a": a[0],
+                "a_present": sorted(a[2]),
+                "b": b[0],
+                "b_present": sorted(b[2]),
+                "ratio": ratio,
+            }
+        )
+    found.sort(key=lambda m: (-m["ratio"], m["a"].lower(), m["b"].lower()))
+    return found
+
+
+def matches_prefix(name: str, prefixes: list[str]) -> bool:
+    if not prefixes:
+        return True
+
+    def plain(text: str) -> str:
+        text = text[2:] if text.startswith("g_") else text
+        return text.replace("_", "").lower()
+
+    return any(plain(name).startswith(plain(p)) for p in prefixes)
+
+
+class Paint:
+    """Wraps text in ANSI colors, or leaves it plain."""
+
+    CODES = {"green": "32", "yellow": "33", "red": "31", "dim": "2", "bold": "1"}
+
+    def __init__(self, on: bool) -> None:
+        self.on = on
+
+    def __call__(self, text: str, color: str) -> str:
+        if not self.on or not text:
+            return text
+        return f"\033[{self.CODES[color]}m{text}\033[0m"
+
+
+def letter(index: int) -> str:
+    return chr(ord("A") + index)
+
+
+def wrap(pieces: list[tuple[str, str]], start: int, indent: int, width: int) -> str:
+    """Join (visible, printed) pieces, breaking at the space before a
+    piece that would pass the width; a continuation line starts at the
+    indent."""
+    out = ""
+    column = start
+    for visible, printed in pieces:
+        breakable = visible.startswith(" ") and column > indent
+        if breakable and column + len(visible) > width:
+            out += "\n" + " " * indent
+            column = indent
+            stripped = visible.lstrip(" ")
+            printed = printed[len(visible) - len(stripped) :]
+            visible = stripped
+        out += printed
+        column += len(visible)
+    return out
+
+
+def highlight(
+    tokens: list[str], base: list[str] | None, paint: Paint
+) -> list[tuple[str, str]]:
+    """Return the spaced tokens as pieces, painting red those that are not
+    in base; with no base, nothing is painted."""
+    pieces = spaced(tokens)
+    odd = set()
+    if base is not None:
+        matcher = difflib.SequenceMatcher(None, base, tokens, autojunk=False)
+        for tag, _, _, j1, j2 in matcher.get_opcodes():
+            if tag != "equal":
+                odd.update(range(j1, j2))
+    found = []
+    for index, piece in enumerate(pieces):
+        word = piece.lstrip(" ")
+        lead = piece[: len(piece) - len(word)]
+        printed = lead + paint(word, "red") if index in odd else piece
+        found.append((piece, printed))
+    return found
+
+
+def variant_pieces(row: Row, paint: Paint) -> list[list[tuple[str, str]]]:
+    """Return what to print for each variant of a row that differs: the
+    whole declaration, or for a struct, union or enum the members that
+    are not alike in every variant, each painted against variant A."""
+    symbols = [s for _, s in row.variants]
+    if any(s.kind not in {"struct", "union", "enum"} for s in symbols):
+        texts = [tokenize(s.text) for s in symbols]
+        return [
+            highlight(t, None if i == 0 else texts[0], paint)
+            for i, t in enumerate(texts)
+        ]
+    end = "," if symbols[0].kind == "enum" else ";"
+    maps = [dict(s.members) for s in symbols]
+    alike = {n for n in maps[0] if all(m.get(n) == maps[0][n] for m in maps)}
+    found = []
+    for index, members in enumerate(maps):
+        pieces: list[tuple[str, str]] = []
+        for name, tokens in members.items():
+            if name in alike:
+                continue
+            base = None
+            if index > 0:
+                base = list(maps[0][name]) + [end] if name in maps[0] else []
+            member = highlight(list(tokens) + [end], base, paint)
+            if pieces:
+                member[0] = (" " + member[0][0], " " + member[0][1])
+            pieces += member
+        if not pieces:
+            text = "(same members, other order)"
+            pieces = [(text, paint(text, "dim"))]
+        found.append(pieces)
+    return found
+
+
+def module_of(name: str) -> str:
+    found = words(name)
+    return found[0].capitalize() if found else name
+
+
+def print_legend(paint: Paint, width: int) -> None:
+    colors = {"green": "green", "yellow": "yellow", "red": "red"}
+    text = (
+        "Legend: each letter is one shape, so places with the same letter "
+        "declare the symbol alike; · absent; green same everywhere; yellow "
+        "differs; red tokens unlike variant A; differs: says what changes "
+        "against A."
+    )
+    pieces = []
+    for index, word in enumerate(text.split(" ")):
+        lead = " " if index else ""
+        printed = paint(word, colors[word]) if word in colors else word
+        pieces.append((lead + word, lead + printed))
+    print(wrap(pieces, 0, 0, width))
+
+
+def print_row(row: Row, columns, name_width: int, col_width: int, paint, width) -> None:
+    color = "green" if row.same else "yellow"
+    letters = {}
+    for index, (places, _) in enumerate(row.variants):
+        for place in places:
+            letters[place] = letter(index)
+    grid = "".join(
+        paint(f"{letters[c]:<{col_width}}", color)
+        if c in letters
+        else paint(f"{'·':<{col_width}}", "dim")
+        for c in columns
+    )
+    if len(row.present) == 1:
+        status = ""
+    elif row.same:
+        status = paint("same", "green")
+    else:
+        status = paint("differs", "yellow") + ": " + ", ".join(row.differences)
+    print(
+        f"  {row.name:<{name_width}}{grid}{paint(row.kind, 'dim')}  {status}".rstrip()
+    )
+    if row.same:
+        return
+    places_width = max(len(" ".join(p)) for p, _ in row.variants)
+    indent = 4 + 1 + 2 + places_width + 3
+    for index, ((places, _), pieces) in enumerate(
+        zip(row.variants, variant_pieces(row, paint), strict=True)
+    ):
+        head = (
+            f"    {paint(letter(index), color)}  {' '.join(places):<{places_width}}   "
+        )
+        print(head + wrap(pieces, indent, indent, width))
+
+
+def summary(columns, rows: list[Row], misses: list[dict]) -> list[str]:
+    shared = [r for r in rows if len(r.present) > 1]
+    same = sum(r.same for r in shared)
+    lines = [
+        f"Summary: {len(rows)} symbols, {len(shared)} in more than one place: "
+        f"{same} identical, {len(shared) - same} differ; "
+        f"{len(misses)} near-misses.",
+        "Per pair, names in both / identical in both:",
+    ]
+    pairs = []
+    for a, b in itertools.combinations(columns, 2):
+        both = [r for r in rows if a in r.present and b in r.present]
+        if not both:
+            continue
+        alike = sum(
+            any(a in places and b in places for places, _ in r.variants) for r in both
+        )
+        pairs.append(f"{a}-{b} {len(both)}/{alike}")
+    for start in range(0, len(pairs), 5):
+        lines.append(
+            "  " + "   ".join(f"{p:<18}" for p in pairs[start : start + 5]).rstrip()
+        )
+    return lines
+
+
+def print_text(
+    columns, rows: list[Row], misses: list[dict], paint: Paint, width: int
+) -> None:
+    print_legend(paint, width)
+    name_width = max((len(r.name) for r in rows), default=0) + 2
+    col_width = max(len(c) for c in columns) + 1 if columns else 5
+    groups: dict[str, list[Row]] = {}
+    for row in rows:
+        groups.setdefault(module_of(row.name), []).append(row)
+    for module in sorted(groups, key=str.lower):
+        print()
+        header = "".join(f"{c:<{col_width}}" for c in columns).rstrip()
+        print(f"{paint(f'{module:<{name_width + 2}}', 'bold')}{paint(header, 'dim')}")
+        for row in sorted(groups[module], key=lambda r: r.name.lower()):
+            print_row(row, columns, name_width, col_width, paint, width)
+    if misses:
+        print()
+        print(
+            paint("Near-misses (same module, close names, never in one place):", "bold")
+        )
+        for m in misses:
+            ratio = paint(format(m["ratio"], ".2f"), "dim")
+            a = f"{m['a']} ({' '.join(m['a_present'])})"
+            b = f"{m['b']} ({' '.join(m['b_present'])})"
+            print(f"  {ratio}  {a}  ~  {b}")
+    print()
+    for line in summary(columns, rows, misses):
+        print(line)
+
+
+def to_json(columns, rows: list[Row], misses: list[dict]) -> str:
+    return json.dumps(
+        {
+            "columns": columns,
+            "rows": [
+                {
+                    "name": r.name,
+                    "kind": r.kind,
+                    "present": r.present,
+                    "same": r.same,
+                    "differences": r.differences,
+                    "variants": [
+                        {"present": places, "path": s.path, "text": s.text}
+                        for places, s in r.variants
+                    ],
+                }
+                for r in rows
+            ],
+            "near_misses": misses,
+        },
+        indent=1,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--root", type=Path, default=ROOT, help="the repository")
+    parser.add_argument("--json", action="store_true", help="print JSON")
+    parser.add_argument(
+        "--prefix",
+        action="append",
+        default=[],
+        help="only names of this module (Session: Session_Init, g_Session, "
+        "SESSION_MODE); can repeat",
+    )
+    parser.add_argument(
+        "--diff",
+        action="store_true",
+        help="only symbols in more than one place whose shapes differ",
+    )
+    parser.add_argument(
+        "--no-near", action="store_true", help="leave out the near-misses"
+    )
+    parser.add_argument("--summary", action="store_true", help="print only the summary")
+    parser.add_argument(
+        "--color",
+        choices=("auto", "always", "never"),
+        default="auto",
+        help="paint the text; auto: when stdout is a terminal and NO_COLOR is unset",
+    )
+    args = parser.parse_args(argv)
+    columns, symbols = collect(args.root)
+    rows = [
+        r for r in build_rows(columns, symbols) if matches_prefix(r.name, args.prefix)
+    ]
+    misses = [] if args.no_near else near_misses(rows)
+    if args.diff:
+        rows = [r for r in rows if not r.same]
+    if args.json:
+        print(to_json(columns, rows, misses))
+    elif args.summary:
+        print("\n".join(summary(columns, rows, misses)))
+    else:
+        color = args.color == "always" or (
+            args.color == "auto"
+            and sys.stdout.isatty()
+            and "NO_COLOR" not in os.environ
+        )
+        width = shutil.get_terminal_size((120, 24)).columns
+        print_text(columns, rows, misses, Paint(color), width)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
