@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th01/assets/loaders/ptn.h"
 #include "th01/boss.h"
 #include "th01/input.h"
-#include "th01/ptn.h"
 
 // The world state a boss borrows for one call.
 typedef struct {

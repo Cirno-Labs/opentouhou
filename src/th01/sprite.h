@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th01/bos.h"
-#include "th01/ptn.h"
+#include "th01/assets/loaders/bos.h"
+#include "th01/assets/loaders/ptn.h"
 #include "th01/video.h"
 
 // Draws a full PTN image (quarter -1) or quarter 0..3 in reading order,

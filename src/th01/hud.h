@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/grf.h"
+#include "th01/assets/loaders/grf.h"
 #include "th01/stage.h"
 
 // Caches fullwidth numerals and separate ASCII stage, rank and timer glyphs

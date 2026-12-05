@@ -1,4 +1,4 @@
-#include "th01/ptn.h"
+#include "th01/assets/loaders/ptn.h"
 
 #include <string.h>
 

@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/grz.h"
+#include "th01/assets/loaders/grz.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"

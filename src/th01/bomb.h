@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/grc.h"
+#include "th01/assets/loaders/grc.h"
 #include "th01/palette.h"
 #include "th01/player.h"
 #include "th01/wait.h"

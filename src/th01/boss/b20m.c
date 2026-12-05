@@ -1,7 +1,7 @@
+#include "th01/assets/loaders/grc.h"
 #include "th01/boss/private.h"
 #include "th01/finite.h"
 #include "th01/gameplay.h"
-#include "th01/grc.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
 #include "th01/session.h"
