@@ -2,19 +2,16 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/hud.c"
-#include "th01/items.c"
-#include "th01/orb.c"
+#include "th01/hud.h"
+#include "th01/items.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/player/player.c"
 #include "th01/player/shots.h"
 #include "th01/rng.h"
 #include "th01/session.h"
-#include "th01/stage.c"
 #include "th01/stage.h"
-#include "th01/stage_objects.c"
+#include "th01/stage_objects.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/master_rng.h"
@@ -26,16 +23,12 @@ typedef struct {
     ARENA arena;
     PTN sprites;
     GAME_TEXT_FONT font;
+    STAGE_DATA_STAGE layouts[5];
 } CASE;
 
-static int32_t M_Items(const ITEM *const items, const int32_t count)
-{
-    int32_t used = 0;
-    for (int32_t i = 0; i < count; i++) {
-        used += items[i].flag != ITEM_FREE;
-    }
-    return used;
-}
+// Which item each image's first pixel stands for.
+#define BOMB_PIXEL (32 % 15)
+#define POINT_PIXEL (33 % 15)
 
 static int32_t M_Pellets(void)
 {
@@ -46,13 +39,19 @@ static int32_t M_Pellets(void)
     return moving;
 }
 
+// Puts the stage's one card back, alive, in the prepared storage.
+static void M_Reload(CASE *const state)
+{
+    const STAGE_DATA data = { .stages = state->layouts };
+    StageObjects_InitPrepared(&data, 0, true, &state->sprites);
+}
+
 static void M_Init(CASE *const state, const uint8_t hp)
 {
     *state = (CASE) {};
     Th01Test_ResetWorld();
-    memset(&m_Orb, 0, sizeof(m_Orb));
-    m_Orb.left = 96;
-    m_Orb.top = 128;
+    Orb_Teleport(96, 128);
+    Player_MoveTo(500);
     g_Rng = 1;
     Arena_Init(&state->arena, "stage", 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
@@ -62,12 +61,10 @@ static void M_Init(CASE *const state, const uint8_t hp)
     for (int32_t i = 0; i < 34; i++) {
         state->sprites.pixels[i * 1024] = i % 15;
     }
-    STAGE_DATA_STAGE layouts[5] = {};
-    layouts[0].cells[2][3] =
+    state->layouts[0].cells[2][3] =
         (STAGE_DATA_CELL) { .card = true, .card_extra_hp = hp };
-    STAGE_DATA data = { .stages = layouts };
-    StageObjects_Init(
-        &data, 0, true, Arena_Allocator(&state->arena), &state->sprites);
+    StageObjects_Prepare(Arena_Allocator(&state->arena));
+    M_Reload(state);
     GAME_TEXT_GLYPH digits[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         digits[i].codepoint = (uint32_t)('0' + i);
@@ -82,6 +79,30 @@ static void M_Init(CASE *const state, const uint8_t hp)
     TestSession_Edit()->settings.difficulty = DIFFICULTY_NORMAL;
 }
 
+// Raises the combo by count, flipping a fresh card each time, and puts
+// the card back alive.
+static void M_Combo(CASE *const state, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Stage_HitTestCards();
+        M_Reload(state);
+    }
+}
+
+// Runs the items out of their splash and returns the first pixel of
+// the one at the card, on an otherwise blank page: BOMB_PIXEL,
+// POINT_PIXEL or 0.
+static int32_t M_Item(CASE *const state)
+{
+    for (int32_t i = 0; i < 11; i++) {
+        Items_UpdateAndRender(&state->sprites, &state->font);
+    }
+    memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
+    Video_SelectDrawingPage(0);
+    Items_Render(&state->sprites);
+    return Th01Test_Pixel(0, 96, 128);
+}
+
 TEST(card_scores_caps_widths_and_synchronous_order)
 {
     const int16_t combos[] = { 0, 1, 26, 27, 100, 181, 182, 256, 32767 };
@@ -89,10 +110,12 @@ TEST(card_scores_caps_widths_and_synchronous_order)
         for (int32_t variant = 0; variant < 9; variant++) {
             CASE state;
             M_Init(&state, 0);
-            m_Stage.combo = combos[variant];
+            M_Combo(&state, combos[variant]);
+            Items_Init();
+            Stage_BeginRun(0, 0);
             TestSession_Edit()->stage_id = 19;
             TestSession_Edit()->settings.difficulty = rank;
-            const ORB orb = m_Orb;
+            const ORB orb = *g_Orb;
             const uint32_t rng = g_Rng;
             Stage_HitTestCards();
             const uint32_t square = (uint32_t)(int32_t)Math16_Wrap(
@@ -105,12 +128,11 @@ TEST(card_scores_caps_widths_and_synchronous_order)
             CHECK_EQ_INT(g_Stage->combo, Math16_Wrap(combos[variant] + 1));
             CHECK_EQ_INT(
                 g_Stage->maximum_combo,
-                combos[variant] == 32767 ? 0 : combos[variant] + 1);
-            CHECK_EQ_INT(m_StageObjects.cards[0].flag, STAGE_CARD_FLIPPING);
-            CHECK(memcmp(&orb, &m_Orb, sizeof(ORB)) == 0);
+                combos[variant] == 32767 ? 32767 : combos[variant] + 1);
+            CHECK_EQ_INT(g_StageObjects->cards[0].flag, STAGE_CARD_FLIPPING);
+            CHECK(memcmp(&orb, g_Orb, sizeof(ORB)) == 0);
             CHECK_EQ_INT(g_Rng, rng);
-            CHECK_EQ_INT(m_Hud.score_previous, expected);
-            CHECK_EQ_INT(M_Items(m_Items.points, ITEMS_POINT_COUNT), 1);
+            CHECK_EQ_INT(M_Item(&state), POINT_PIXEL);
             Arena_Free(&state.arena);
         }
     }
@@ -122,7 +144,9 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
         for (int32_t damaging = 0; damaging < 2; damaging++) {
             CASE state;
             M_Init(&state, 0);
-            m_Player.bomb_damaging = damaging;
+            if (damaging) {
+                Player_StartBombDamage();
+            }
             Stage_BeginRun(g_Stage->score, (uint8_t)cycle);
             const uint32_t rng = g_Rng;
             Stage_HitTestCards();
@@ -130,12 +154,13 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
             const bool drop = cycle % 10 == 0;
             const bool reset = drop && next >= 140;
             CHECK_EQ_INT(g_Stage->flip_cycle, reset ? 1 : next);
-            CHECK_EQ_INT(
-                M_Items(m_Items.bombs, ITEMS_BOMB_COUNT), reset && !damaging);
-            CHECK_EQ_INT(
-                M_Items(m_Items.points, ITEMS_POINT_COUNT),
-                drop && (!reset || damaging));
             CHECK_EQ_INT(g_Rng, rng);
+            const int32_t item = !drop //
+                ? 0
+                : reset && !damaging //
+                    ? BOMB_PIXEL
+                    : POINT_PIXEL;
+            CHECK_EQ_INT(M_Item(&state), item);
             Arena_Free(&state.arena);
         }
     }
@@ -143,9 +168,19 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
         for (uint32_t seed = 1; seed < 12; seed++) {
             CASE state;
             M_Init(&state, 0);
-            m_StageObjects.cards[0].flag = flag;
-            m_Player.bomb_damaging = true;
-            m_Orb.left = 500;
+            // The orb flips the card (FLIPPING), or runs it out (REMOVED).
+            if (flag != STAGE_CARD_ALIVE) {
+                Stage_HitTestCards();
+                Stage_BreakCombo();
+            }
+            if (flag == STAGE_CARD_REMOVED) {
+                for (int32_t frame = 0; frame < 30; frame++) {
+                    Stage_UpdateCards(&state.sprites, &state.font);
+                }
+            }
+            CHECK_EQ_INT(g_StageObjects->cards[0].flag, flag);
+            Player_StartBombDamage();
+            Orb_Teleport(500, g_Orb->top);
             g_Rng = seed;
             uint32_t expected = seed;
             const bool selected = MasterRng_Next(&expected) % 4 != 0;
@@ -172,13 +207,13 @@ TEST(card_hp_frames_revenge_and_stage_exit)
                     Stage_UpdateCards(&state.sprites, &state.font);
                     CHECK_EQ_INT(M_Pellets(), flip + (frame >= 24));
                     CHECK_EQ_INT(
-                        m_StageObjects.cards[0].flip_frame,
+                        g_StageObjects->cards[0].flip_frame,
                         frame == 29 ? 0 : frame + 1);
                     CHECK_EQ_INT(
-                        m_StageObjects.cards[0].hp,
+                        g_StageObjects->cards[0].hp,
                         hp - flip - (frame == 29 && hp > flip));
                     CHECK_EQ_INT(g_Stage->cleared, flip == hp && frame == 29);
-                    CHECK_EQ_INT(m_Player.is_hit, g_Stage->cleared);
+                    CHECK_EQ_INT(g_Player->is_hit, g_Stage->cleared);
                     CHECK_EQ_INT(state.arena.used, used);
                 }
             }
@@ -192,21 +227,32 @@ TEST(score_popups_render_before_card_animation_and_clear_at_28)
     CASE state;
     M_Init(&state, 0);
     CHECK(IS_OK(Stage_ValidateScoreFont(&state.font)));
-    const uint32_t scores[] = { 100, 1000, 1001, 10000, 10001, 25600 };
+    // Combos for 100 (shift 8), 820 (8), 1080 (0), 9780 (0), 10680 (-8)
+    // and the cap 25600 (-8) at stage 0, Normal.
+    const int16_t combos[] = { 0, 6, 7, 22, 23, 36 };
+    const uint32_t scores[] = { 100, 820, 1080, 9780, 10680, 25600 };
     for (int32_t i = 0; i < 6; i++) {
-        STAGE_CARD *const card = &m_StageObjects.cards[0];
-        card->flag = STAGE_CARD_ALIVE;
-        card->score = scores[i];
-        card->flip_frame = 15;
+        Stage_BreakCombo();
+        M_Combo(&state, combos[i]);
+        Stage_HitTestCards();
+        const STAGE_CARD *const card = &g_StageObjects->cards[0];
+        CHECK_EQ_INT(card->score, scores[i]);
+        for (int32_t frame = 0; frame < 15; frame++) {
+            Stage_UpdateCards(&state.sprites, &state.font);
+        }
+        CHECK_EQ_INT(card->flip_frame, 15);
         memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
         Stage_UpdateCards(&state.sprites, &state.font);
         const int32_t shift = scores[i] > 10000 ? -8 : scores[i] > 1000 ? 0 : 8;
         const int16_t x = card->left + shift;
         CHECK_EQ_INT(Th01Test_Pixel(0, x, card->top + 8), 7);
-        card->flip_frame = 28;
+        while (card->flip_frame < 28) {
+            Stage_UpdateCards(&state.sprites, &state.font);
+        }
         Stage_UpdateCards(&state.sprites, &state.font);
         CHECK_EQ_INT(card->score, 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
+        M_Reload(&state);
     }
     Arena_Free(&state.arena);
 }
@@ -218,13 +264,12 @@ TEST(card_contact_bounds_and_portal_do_not_change_orb)
         for (int32_t x = 0; x < 5; x++) {
             CASE state;
             M_Init(&state, 0);
-            m_Orb.left += deltas[x];
-            m_Orb.top += deltas[y];
-            m_Orb.in_portal = true;
-            const ORB orb = m_Orb;
+            Orb_Teleport((int16_t)(96 + deltas[x]), (int16_t)(128 + deltas[y]));
+            Orb_EnterPortal();
+            const ORB orb = *g_Orb;
             Stage_HitTestCards();
             CHECK_EQ_INT(g_Stage->combo, x > 0 && x < 4 && y > 0 && y < 4);
-            CHECK(memcmp(&orb, &m_Orb, sizeof(ORB)) == 0);
+            CHECK(memcmp(&orb, g_Orb, sizeof(ORB)) == 0);
             Arena_Free(&state.arena);
         }
     }
@@ -234,10 +279,13 @@ TEST(card_animation_overwrites_the_preceding_popup)
 {
     CASE state;
     M_Init(&state, 0);
-    STAGE_CARD *const card = &m_StageObjects.cards[0];
-    card->flag = STAGE_CARD_FLIPPING;
-    card->flip_frame = 18;
-    card->score = 1000;
+    const STAGE_CARD *const card = &g_StageObjects->cards[0];
+    Stage_HitTestCards();
+    for (int32_t frame = 0; frame < 18; frame++) {
+        Stage_UpdateCards(&state.sprites, &state.font);
+    }
+    CHECK_EQ_INT(card->flip_frame, 18);
+    CHECK_EQ_INT(card->score, 100);
     memset(state.sprites.pixels + 20 * 1024, 3, 1024);
     Stage_UpdateCards(&state.sprites, &state.font);
     CHECK_EQ_INT(Th01Test_Pixel(0, 104, 136), 3);
