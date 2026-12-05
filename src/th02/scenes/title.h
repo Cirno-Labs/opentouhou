@@ -47,9 +47,9 @@ TITLE_SAMPLE Title_GetSample(void);
 // options pushed over it.
 MENU_NAV *Title_GetNav(void);
 
-// Resets the display and the VSync counters as OP begins; the score browse
-// calls it after a demo.
-void Title_ResetDisplay(void);
+// Begins OP as it starts again: resets the display, the VSync counters
+// and the title's state; the score browse calls it after a demo.
+void Title_BeginProgram(void);
 
 // Runs OP: begin(from) starts the title sequence, or resumes the menu
 // from the score browse or the music room.

@@ -781,13 +781,14 @@ MENU_NAV *Title_GetNav(void)
     return &m_Menu.nav;
 }
 
-void Title_ResetDisplay(void)
+void Title_BeginProgram(void)
 {
     Palette_SetTone(0);
     Text_ConsoleClear(&g_Program.display.console);
     Draw_ClipReset();
     g_Program.display.gaiji = g_Program.assets.title.gaiji;
     M_BeginDisplay();
+    M_BeginProgram();
 }
 
 // Acts on what the menu handed over.
@@ -820,18 +821,17 @@ static RESULT M_Begin(const SCENE from)
         const TITLE_MENU_EVENTS menu = M_Resume(0);
         M_Handle(&menu);
     } else if (from == SCENE_SCORE_BROWSE) {
-        // After a demo, the browse reset the display before the scores.
-        M_BeginProgram();
+        // After a demo, the browse began OP before it showed the scores.
         Video_ShowPage(0);
         Video_AccessPage(0);
         M_RunScreen();
     } else {
         if (from == SCENE_LOGO) {
             M_BeginDisplay();
+            M_BeginProgram();
         } else {
-            Title_ResetDisplay();
+            Title_BeginProgram();
         }
-        M_BeginProgram();
         M_Run(Input_Sense(g_Input));
     }
     return OK;
