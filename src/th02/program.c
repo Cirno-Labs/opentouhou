@@ -57,6 +57,7 @@ typedef struct {
 static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 
 PROGRAM_SHARED g_Program;
+
 static PROGRAM m_Program;
 static const char *const m_SceneNames[] = {
     "",        "gameplay",   "Extra",         "high scores",

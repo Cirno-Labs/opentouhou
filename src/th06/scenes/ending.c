@@ -650,8 +650,12 @@ static void M_Draw(void)
     M_ENDING *const ending = &m_Ending;
     Anm_CopySurfaceRectToBackBuffer(
         0, 0, 0,
-        (GFX_RECT) { (int32_t)ending->scroll_x, (int32_t)ending->scroll_y, 640,
-                     480 });
+        (GFX_RECT) {
+            (int32_t)ending->scroll_x,
+            (int32_t)ending->scroll_y,
+            640,
+            480,
+        });
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         const ANM_VM *const vm = &ending->sprites[i];
         if (vm->script_index != 0) {

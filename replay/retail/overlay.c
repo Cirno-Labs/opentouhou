@@ -797,30 +797,63 @@ RESULT Overlay_Install(
         uintptr_t hook;
         uintptr_t *real_slot;
     } table[] = {
-        { "CreateFileA", (uintptr_t)M_CreateFileA,
-          (uintptr_t *)&m_RealCreateFileA },
-        { "CreateDirectoryA", (uintptr_t)M_CreateDirectoryA,
-          (uintptr_t *)&m_RealCreateDirectoryA },
-        { "DeleteFileA", (uintptr_t)M_DeleteFileA,
-          (uintptr_t *)&m_RealDeleteFileA },
-        { "FindFirstFileA", (uintptr_t)M_FindFirstFileA,
-          (uintptr_t *)&m_RealFindFirstFileA },
-        { "FindNextFileA", (uintptr_t)M_FindNextFileA,
-          (uintptr_t *)&m_RealFindNextFileA },
+        {
+            "CreateFileA",
+            (uintptr_t)M_CreateFileA,
+            (uintptr_t *)&m_RealCreateFileA,
+        },
+        {
+            "CreateDirectoryA",
+            (uintptr_t)M_CreateDirectoryA,
+            (uintptr_t *)&m_RealCreateDirectoryA,
+        },
+        {
+            "DeleteFileA",
+            (uintptr_t)M_DeleteFileA,
+            (uintptr_t *)&m_RealDeleteFileA,
+        },
+        {
+            "FindFirstFileA",
+            (uintptr_t)M_FindFirstFileA,
+            (uintptr_t *)&m_RealFindFirstFileA,
+        },
+        {
+            "FindNextFileA",
+            (uintptr_t)M_FindNextFileA,
+            (uintptr_t *)&m_RealFindNextFileA,
+        },
         { "FindClose", (uintptr_t)M_FindClose, (uintptr_t *)&m_RealFindClose },
-        { "SetCurrentDirectoryA", (uintptr_t)M_SetCurrentDirectoryA,
-          (uintptr_t *)&m_RealSetCurrentDirectoryA },
-        { "GetCurrentDirectoryA", (uintptr_t)M_GetCurrentDirectoryA,
-          (uintptr_t *)&m_RealGetCurrentDirectoryA },
+        {
+            "SetCurrentDirectoryA",
+            (uintptr_t)M_SetCurrentDirectoryA,
+            (uintptr_t *)&m_RealSetCurrentDirectoryA,
+        },
+        {
+            "GetCurrentDirectoryA",
+            (uintptr_t)M_GetCurrentDirectoryA,
+            (uintptr_t *)&m_RealGetCurrentDirectoryA,
+        },
         { "ReadFile", (uintptr_t)M_ReadFile, (uintptr_t *)&m_RealReadFile },
-        { "GetFileSize", (uintptr_t)M_GetFileSize,
-          (uintptr_t *)&m_RealGetFileSize },
-        { "SetFilePointer", (uintptr_t)M_SetFilePointer,
-          (uintptr_t *)&m_RealSetFilePointer },
-        { "GetFileType", (uintptr_t)M_GetFileType,
-          (uintptr_t *)&m_RealGetFileType },
-        { "CloseHandle", (uintptr_t)M_CloseHandle,
-          (uintptr_t *)&m_RealCloseHandle },
+        {
+            "GetFileSize",
+            (uintptr_t)M_GetFileSize,
+            (uintptr_t *)&m_RealGetFileSize,
+        },
+        {
+            "SetFilePointer",
+            (uintptr_t)M_SetFilePointer,
+            (uintptr_t *)&m_RealSetFilePointer,
+        },
+        {
+            "GetFileType",
+            (uintptr_t)M_GetFileType,
+            (uintptr_t *)&m_RealGetFileType,
+        },
+        {
+            "CloseHandle",
+            (uintptr_t)M_CloseHandle,
+            (uintptr_t *)&m_RealCloseHandle,
+        },
     };
 
     for (size_t i = 0; i < ARRAYSIZE(table); i++) {

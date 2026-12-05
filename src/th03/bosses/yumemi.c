@@ -141,7 +141,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                     other,
                     (MATH16_VECTOR) {
                         Math16_Wrap(s->center.x + m_CardinalOffsetsX[i]),
-                        Math16_Wrap(s->center.y + m_CardinalOffsetsY[i]) });
+                        Math16_Wrap(s->center.y + m_CardinalOffsetsY[i]),
+                    });
                 Boss_AddBullets(tick);
             }
         }
@@ -210,13 +211,16 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     BOSS_STATE *const s = &boss->state;
     Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     ++boss->frame;
-    m_Yumemi.origin = (MATH16_VECTOR) { Math16_Wrap(s->center.x + 144),
-                                        Math16_Wrap(s->center.y - 384) };
+    m_Yumemi.origin = (MATH16_VECTOR) {
+        Math16_Wrap(s->center.x + 144),
+        Math16_Wrap(s->center.y - 384),
+    };
     switch (s->mode) {
     case BOSS_ENTERING:
         if (boss->frame == 24 || boss->frame == 72) {
@@ -310,13 +314,17 @@ static void M_Draw(
     if (s->effect_radius != 0 || s->render_frame != 0) {
         const uint8_t other = tick->player ^ 1;
         const CLIP clip = { 16 + other * 320, 8, 303 + other * 320, 191 };
-        const MATH16_VECTOR origin = { Boss_GetScreenX(tick, m_Yumemi.origin.x),
-                                       8 + M_Physical(m_Yumemi.origin.y) };
+        const MATH16_VECTOR origin = {
+            Boss_GetScreenX(tick, m_Yumemi.origin.x),
+            8 + M_Physical(m_Yumemi.origin.y),
+        };
         if (s->render_frame == 0) {
             Draw_Circle(&clip, origin, s->effect_radius, 10);
         } else {
-            const MATH16_VECTOR to = { Boss_GetScreenX(tick, s->scratch.x),
-                                       8 + M_Physical(s->scratch.y) };
+            const MATH16_VECTOR to = {
+                Boss_GetScreenX(tick, s->scratch.x),
+                8 + M_Physical(s->scratch.y),
+            };
             Draw_Line(&clip, origin, to, 10);
         }
     }

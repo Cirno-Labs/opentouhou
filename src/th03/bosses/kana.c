@@ -186,9 +186,10 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     BOSS_STATE *const s = &boss->state;
     Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     ++boss->frame;
     switch (s->mode) {

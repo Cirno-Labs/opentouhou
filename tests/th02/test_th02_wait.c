@@ -61,8 +61,9 @@ TEST(delay_discards_old_count_on_entry_and_retains_count_on_completion)
 
 TEST(delay_comparison_keeps_unsigned_thresholds)
 {
-    static const uint16_t thresholds[] = { 0,     1,     2,     255,  256,
-                                           32767, 32768, 65534, 65535 };
+    static const uint16_t thresholds[] = {
+        0, 1, 2, 255, 256, 32767, 32768, 65534, 65535,
+    };
     TestVSync_Set(0, 0, 0);
     WAIT delay;
     for (size_t i = 0; i < ARRAY_SIZE(thresholds); i++) {

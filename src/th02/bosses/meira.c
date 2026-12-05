@@ -835,8 +835,10 @@ static BOSS_RESULT M_Update(
     const uint8_t rank = (uint8_t)fight->session->rank;
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const ENTITY_POINT position = *M_Position(boss);
-    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(position.x + 40),
-                                     Math16_Wrap(position.y + 40) });
+    Shots_SetTarget((ENTITY_POINT) {
+        Math16_Wrap(position.x + 40),
+        Math16_Wrap(position.y + 40),
+    });
     if (boss->defeated != 0) {
         if (M_Defeat(boss, patterns)) {
             return BOSS_FINISHED;

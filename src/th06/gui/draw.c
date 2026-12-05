@@ -45,8 +45,12 @@ const GUI_DRAW *const g_GuiDraw = &m_Draw;
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
-    return (GFX_COLOR) { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                         (uint8_t)color, (uint8_t)(color >> 24) };
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
 }
 
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
@@ -253,10 +257,12 @@ static void M_DrawHud(void)
         Anm_DrawUnrotated(health, &draw);
         Ascii_SetColor((m_Draw.boss_bar_alpha << 24) | 0xffff80u);
         Ascii_AddFormat((VEC3) { 80, 16, 0 }, "%d", g_Gui->boss.lives);
-        static const uint32_t colors[] = { COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
-                                           COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
-                                           COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
-                                           COLOR_ARGB(0x00, 0xff, 0x40, 0x40) };
+        static const uint32_t colors[] = {
+            COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
+            COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
+            COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
+            COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
+        };
         const int32_t level = g_Gui->boss.seconds >= 20 //
             ? 0
             : g_Gui->boss.seconds >= 10 //

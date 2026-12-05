@@ -484,10 +484,18 @@ static void M_SetRects(
         && texture->width > 0 && texture->height > 0;
     for (int32_t i = 0; i < batch->count; i += 4) {
         const GFX_VERTEX *const quad = &vertices[i];
-        const float u[4] = { quad[0].uv.x, quad[1].uv.x, quad[2].uv.x,
-                             quad[3].uv.x };
-        const float v[4] = { quad[0].uv.y, quad[1].uv.y, quad[2].uv.y,
-                             quad[3].uv.y };
+        const float u[4] = {
+            quad[0].uv.x,
+            quad[1].uv.x,
+            quad[2].uv.x,
+            quad[3].uv.x,
+        };
+        const float v[4] = {
+            quad[0].uv.y,
+            quad[1].uv.y,
+            quad[2].uv.y,
+            quad[3].uv.y,
+        };
         float rect[4];
         if (!clamp || !M_SpanTexels(u, texture->width, &rect[0], &rect[2])
             || !M_SpanTexels(v, texture->height, &rect[1], &rect[3])) {

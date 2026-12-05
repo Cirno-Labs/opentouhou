@@ -12,8 +12,9 @@
 static enum AVCodecID M_DetectCodec(
     const uint8_t *const data, const size_t size)
 {
-    static const uint8_t PNG_MAGIC[] = { 0x89, 'P',  'N',  'G',
-                                         '\r', '\n', 0x1a, '\n' };
+    static const uint8_t PNG_MAGIC[] = {
+        0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n',
+    };
     if (size >= sizeof(PNG_MAGIC)
         && memcmp(data, PNG_MAGIC, sizeof(PNG_MAGIC)) == 0) {
         return AV_CODEC_ID_PNG;

@@ -9,8 +9,10 @@
 #define M_BOMBS 1
 #define M_LIVES_EXTRA 2
 
-static const char *const m_DifficultyNames[] = { "easy", "normal", "hard",
-                                                 "lunatic", nullptr };
+static const char *const m_DifficultyNames[] = {
+    "easy", "normal", "hard", "lunatic", nullptr,
+};
+
 static const char *const m_MusicNames[] = { "off", "fm", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {

@@ -88,17 +88,17 @@ static const int32_t m_StageFaceFirstSprites[M_STAGE_FACE_COUNT] = {
 };
 
 // Holds the files of stages 1 to 6, then those of every other stage.
+// clang-format off
 static const M_STAGE_FILES m_StageFiles[] = {
     { { "data/face03a.anm", "data/face03b.anm" }, "data/msg1.dat" },
     { { "data/face05a.anm" }, "data/msg2.dat" },
     { { "data/face06a.anm", "data/face06b.anm" }, "data/msg3.dat" },
     { { "data/face08a.anm", "data/face08b.anm" }, "data/msg4.dat" },
     { { "data/face09a.anm", "data/face09b.anm" }, "data/msg5.dat" },
-    { { "data/face09b.anm", "data/face10a.anm", "data/face10b.anm" },
-      "data/msg6.dat" },
-    { { "data/face08a.anm", "data/face12a.anm", "data/face12b.anm" },
-      "data/msg7.dat" },
+    { { "data/face09b.anm", "data/face10a.anm", "data/face10b.anm" }, "data/msg6.dat" },
+    { { "data/face08a.anm", "data/face12a.anm", "data/face12b.anm" }, "data/msg7.dat" },
 };
+// clang-format on
 
 static const MSG_LIMITS m_MsgLimits = {
     .last_op = MSG_OP_SKIPPABLE,

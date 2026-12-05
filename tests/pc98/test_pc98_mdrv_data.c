@@ -201,8 +201,9 @@ TEST(rejects_bad_music_versions_channels_metadata_and_bank_ranges)
 {
     const DATA_BUILDER valid = M_Music();
     const size_t positions[] = { 0, 1, 2, 8, 8, 8, 8, 34, 55, 53, 52, 37 };
-    const uint8_t values[] = { 1,    2, 255, 0x86, 0x43, 0xc0,
-                               0x11, 1, 0,   0x20, 0,    0 };
+    const uint8_t values[] = {
+        1, 2, 255, 0x86, 0x43, 0xc0, 0x11, 1, 0, 0x20, 0, 0,
+    };
     ARENA arena;
     Arena_Init(&arena, "invalid music", 65536);
     for (size_t i = 0; i < sizeof(values); i++) {
@@ -334,8 +335,9 @@ TEST(rejects_effect_pointer_overlaps_and_out_of_range_streams)
 {
     const DATA_BUILDER valid = M_Effects();
     const size_t fields[] = { 4, 4, 4, 18, 18, 18, 22, 22, 24, 24, 24, 24 };
-    const uint16_t offsets[] = { 23, 37, 51, 23, 37, 65535,
-                                 25, 24, 27, 32, 38, 65535 };
+    const uint16_t offsets[] = {
+        23, 37, 51, 23, 37, 65535, 25, 24, 27, 32, 38, 65535,
+    };
     ARENA arena;
     Arena_Init(&arena, "effect overlap", 65536);
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {

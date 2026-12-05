@@ -177,7 +177,7 @@ TEST(enemy_target_skips_unspawned_and_outside_enemies_then_prefers_index_zero)
             .count = 3,
             .scripts = { { first, sizeof(first) },
                          { outside, sizeof(outside) },
-                         { last, sizeof(last) } },
+                         { last, sizeof(last) }, },
         };
     }
     M_Begin(1000);

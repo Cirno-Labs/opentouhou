@@ -311,8 +311,15 @@ TEST(public_pcm_covers_commands_modulation_and_voice_arbitration)
         { nullptr, ssg_glide, 0, sizeof(ssg_glide), 0, 6, false },
         { fm_timers, nullptr, sizeof(fm_timers), 0, 0, 6, false },
         { fm_loops, nullptr, sizeof(fm_loops), 0, 0, 6, false },
-        { fm_shared, ssg_normal, sizeof(fm_shared), sizeof(ssg_normal), 2, 8,
-          true },
+        {
+            fm_shared,
+            ssg_normal,
+            sizeof(fm_shared),
+            sizeof(ssg_normal),
+            2,
+            8,
+            true,
+        },
     };
     const uint64_t expected[] = {
         UINT64_C(7983417024268878111),  UINT64_C(9815664088493484195),
@@ -470,9 +477,11 @@ TEST(public_effect_releases_the_shared_fm_voice_back_to_music)
 
 TEST(public_percussion_plays_only_the_lowest_selected_effect)
 {
-    const uint16_t masks[][2] = { { 0x21, 1 },
-                                  { 0x2001, 1 },
-                                  { 0x2080, 0x80 } };
+    const uint16_t masks[][2] = {
+        { 0x21, 1 },
+        { 0x2001, 1 },
+        { 0x2080, 0x80 },
+    };
     for (size_t i = 0; i < ARRAY_SIZE(masks); i++) {
         FIXTURE combined;
         FIXTURE first;
@@ -673,12 +682,30 @@ TEST(public_driver_reports_fatal_stream_voice_and_effect_errors)
         uint8_t effect_id;
         bool effect;
     } cases[] = {
-        { empty_repeat, sizeof(empty_repeat), "PMD dispatch limit exceeded", 0,
-          0, false },
-        { missing_voice, sizeof(missing_voice), "Missing PMD instrument 99", 0,
-          0, false },
-        { voice_before_loop, sizeof(voice_before_loop),
-          "Missing PMD instrument 99", 0, 0, false },
+        {
+            empty_repeat,
+            sizeof(empty_repeat),
+            "PMD dispatch limit exceeded",
+            0,
+            0,
+            false,
+        },
+        {
+            missing_voice,
+            sizeof(missing_voice),
+            "Missing PMD instrument 99",
+            0,
+            0,
+            false,
+        },
+        {
+            voice_before_loop,
+            sizeof(voice_before_loop),
+            "Missing PMD instrument 99",
+            0,
+            0,
+            false,
+        },
         { valid, sizeof(valid), "Missing EFC instrument 99", 99, 0, true },
         { valid, sizeof(valid), "Invalid PMD effect request", 0, 127, true },
     };
@@ -1277,8 +1304,10 @@ TEST(public_effect_ties_glides_gates_and_modulation_keep_pcm)
                 || frames[frame].fm_rhythm[1] != 0;
         }
         CHECK(audible);
-        const uint64_t expected[] = { UINT64_C(541676128557234787),
-                                      UINT64_C(13604679219586899901) };
+        const uint64_t expected[] = {
+            UINT64_C(541676128557234787),
+            UINT64_C(13604679219586899901),
+        };
         CHECK(M_PcmHash(frames, ARRAY_SIZE(frames)) == expected[i]);
         Arena_Free(&fixture.arena);
     }
@@ -1363,8 +1392,9 @@ TEST(board86_effect_borrows_fm6_without_interrupting_fm3)
 TEST(board86_direct_rhythm_commands_set_level_and_pan)
 {
     const uint8_t effect[] = { 0x80 };
-    const uint8_t music[] = { 0xe8, 63, 0xea, 0x3f, 0xe9, 0x22,
-                              0xeb, 1,  0x0f, 255,  0x80 };
+    const uint8_t music[] = {
+        0xe8, 63, 0xea, 0x3f, 0xe9, 0x22, 0xeb, 1, 0x0f, 255, 0x80,
+    };
     FIXTURE fixture;
     M_InitEffectStreamBoard(
         &fixture, effect, sizeof(effect), 200, PMD_BOARD_86);

@@ -5,7 +5,6 @@
 #include <string.h>
 
 static MENU m_Menu;
-
 const MENU *const g_Menu = &m_Menu;
 
 void Menu_Reset(const int32_t music_mode)

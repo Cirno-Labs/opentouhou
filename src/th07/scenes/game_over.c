@@ -83,8 +83,12 @@ static bool M_StartBackground(ANM_VM *const background)
     if (sprite != nullptr) {
         // Retail passes the sprite's height as the width and its width as
         // the height.
-        dest = (GFX_RECT) { (int32_t)sprite->x0, (int32_t)sprite->y0,
-                            (int32_t)sprite->height, (int32_t)sprite->width };
+        dest = (GFX_RECT) {
+            (int32_t)sprite->x0,
+            (int32_t)sprite->y0,
+            (int32_t)sprite->height,
+            (int32_t)sprite->width,
+        };
     }
     if (Gfx_IsStarted()
         && !Anm_SetPendingCopy(4, (GFX_RECT) { 32, 16, 384, 448 }, dest)) {

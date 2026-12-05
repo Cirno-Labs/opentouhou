@@ -292,8 +292,9 @@ TEST(streamed_entries_seek_slice_and_interleave)
         pattern[i] = (uint8_t)(i * 7 + (i >> 13));
     }
     for (int deflate = 0; deflate < 2; deflate++) {
-        const ZIP_BUILDER_ENTRY entry = { "music", pattern, size, 0,
-                                          deflate != 0 };
+        const ZIP_BUILDER_ENTRY entry = {
+            "music", pattern, size, 0, deflate != 0,
+        };
         M_CASE test;
         M_Open(&test, &entry, 1);
         READER first = M_Stream(&test, "music");
@@ -302,9 +303,9 @@ TEST(streamed_entries_seek_slice_and_interleave)
         CHECK(Result_Log(
             source->funcs->open(source, "music", VFS_STREAM, &second),
             LOG_LEVEL_ERROR));
-        const size_t offsets[] = { 0,          5 * 1024 * 1024,
-                                   23,         4 * 1024 * 1024 - 10,
-                                   size - 128, 0 };
+        const size_t offsets[] = {
+            0, 5 * 1024 * 1024, 23, 4 * 1024 * 1024 - 10, size - 128, 0,
+        };
         for (size_t i = 0; i < sizeof(offsets) / sizeof(*offsets); i++) {
             uint8_t bytes[128];
             Reader_Seek(&first, offsets[i]);
@@ -333,8 +334,9 @@ TEST(streamed_entries_seek_slice_and_interleave)
 TEST(streaming_checks_crc_and_local_header)
 {
     for (int deflate = 0; deflate < 2; deflate++) {
-        const ZIP_BUILDER_ENTRY entry = { "file", M_TEXT, strlen(M_TEXT), 0,
-                                          deflate != 0 };
+        const ZIP_BUILDER_ENTRY entry = {
+            "file", M_TEXT, strlen(M_TEXT), 0, deflate != 0,
+        };
         for (int damage = 0; damage < 3; damage++) {
             M_CASE test;
             M_Open(&test, &entry, 1);
@@ -471,8 +473,9 @@ TEST(retail_sized_music_streams_without_a_whole_entry_allocation)
 TEST(streaming_rejects_wrong_sizes_and_releases_checkpoints)
 {
     for (int damage = 0; damage < 3; damage++) {
-        const ZIP_BUILDER_ENTRY entry = { "music", M_TEXT, strlen(M_TEXT), 0,
-                                          true };
+        const ZIP_BUILDER_ENTRY entry = {
+            "music", M_TEXT, strlen(M_TEXT), 0, true,
+        };
         ZIP_BUILDER_ARCHIVE built = ZipBuilder_Build(&entry, 1);
         const size_t directory = built.size - 22 - 46 - strlen(entry.name);
         uint8_t *cursor = built.data + directory + (damage == 2 ? 20 : 24);
@@ -575,8 +578,9 @@ TEST(file_backed_streams_keep_independent_positions)
 TEST(streams_keep_the_archive_alive_after_its_source_closes)
 {
     for (int deflate = 0; deflate < 2; deflate++) {
-        const ZIP_BUILDER_ENTRY entry = { "file", M_TEXT, strlen(M_TEXT), 0,
-                                          deflate != 0 };
+        const ZIP_BUILDER_ENTRY entry = {
+            "file", M_TEXT, strlen(M_TEXT), 0, deflate != 0,
+        };
         ZIP_BUILDER_ARCHIVE built = ZipBuilder_Build(&entry, 1);
         TEST_ALLOCATOR allocator;
         TestAllocator_Init(&allocator);
@@ -633,8 +637,9 @@ TEST(reopening_a_stream_reuses_verification_and_checkpoints)
     const size_t size = 5 * 1024 * 1024;
     uint8_t *const text = Mem_AllocZ(size);
     for (int deflate = 0; deflate < 2; deflate++) {
-        const ZIP_BUILDER_ENTRY entry = { "music", text, size, 0,
-                                          deflate != 0 };
+        const ZIP_BUILDER_ENTRY entry = {
+            "music", text, size, 0, deflate != 0,
+        };
         ZIP_BUILDER_ARCHIVE built = ZipBuilder_Build(&entry, 1);
         M_COUNTED_SOURCE counted = { .data = built.data };
         READER input;

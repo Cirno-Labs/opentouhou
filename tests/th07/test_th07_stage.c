@@ -367,10 +367,15 @@ TEST(the_fog_fades_to_the_new_fog)
     const STAGE_INSTR script[] = {
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { 0, STAGE_OP_FOG_FADE, { M_Bits(4), 0.0f, 0.0f } },
-        { 0,
-          STAGE_OP_FOG,
-          { M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)), 100.0f,
-            300.0f } },
+        {
+            0,
+            STAGE_OP_FOG,
+            {
+                M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)),
+                100.0f,
+                300.0f,
+            },
+        },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
     CHECK(Result_Log(M_Setup("fog", script, 4, 0), LOG_LEVEL_ERROR));
@@ -391,10 +396,15 @@ TEST(the_fog_fade_runs_on_the_game_speed)
     const STAGE_INSTR script[] = {
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { 0, STAGE_OP_FOG_FADE, { M_Bits(4), 0.0f, 0.0f } },
-        { 0,
-          STAGE_OP_FOG,
-          { M_Bits((int32_t)COLOR_ARGB(0xff, 0x00, 0x00, 0x00)), 100.0f,
-            300.0f } },
+        {
+            0,
+            STAGE_OP_FOG,
+            {
+                M_Bits((int32_t)COLOR_ARGB(0xff, 0x00, 0x00, 0x00)),
+                100.0f,
+                300.0f,
+            },
+        },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
     CHECK(Result_Log(M_Setup("fog_speed", script, 4, 0), LOG_LEVEL_ERROR));
@@ -661,9 +671,11 @@ TEST(projected_sprites_fade_into_the_fog_by_hand)
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { 0, STAGE_OP_EYE, { 9.0f, 0.0f, -200.0f } },
         { 0, STAGE_OP_AT, { 0.0f, 0.0f, 1.0f } },
-        { 0,
-          STAGE_OP_FOG,
-          { M_Bits((int32_t)COLOR_ARGB(0xff, 0, 0, 0)), 0.0f, 400.0f } },
+        {
+            0,
+            STAGE_OP_FOG,
+            { M_Bits((int32_t)COLOR_ARGB(0xff, 0, 0, 0)), 0.0f, 400.0f },
+        },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
     };
     CHECK(Result_Log(M_Setup("projected", script, 5, 0), LOG_LEVEL_ERROR));

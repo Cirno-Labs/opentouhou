@@ -30,12 +30,16 @@ static WIDE M_Right(const WIDE value, const int32_t shift)
         const int32_t high_shift = shift - 64;
         const uint64_t lost =
             high_shift == 0 ? 0 : value.hi << (64 - high_shift);
-        return (WIDE) { 0,
-                        (value.hi >> high_shift) | ((lost | value.lo) != 0) };
+        return (WIDE) {
+            0,
+            (value.hi >> high_shift) | ((lost | value.lo) != 0),
+        };
     }
-    return (WIDE) { value.hi >> shift,
-                    (value.lo >> shift) | (value.hi << (64 - shift))
-                        | ((value.lo << (64 - shift)) != 0) };
+    return (WIDE) {
+        value.hi >> shift,
+        (value.lo >> shift) | (value.hi << (64 - shift))
+            | ((value.lo << (64 - shift)) != 0),
+    };
 }
 
 static FINITE M_Round(WIDE value, int32_t exponent, const bool negative)

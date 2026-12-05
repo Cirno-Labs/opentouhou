@@ -221,8 +221,10 @@ TEST(othpatch_without_a_version_is_left_alone)
 
 TEST(othpatch_installs_from_its_own_release)
 {
-    const INSTALL_PLATFORM *const platforms[] = { &g_InstallLinux,
-                                                  &g_InstallWindows };
+    const INSTALL_PLATFORM *const platforms[] = {
+        &g_InstallLinux,
+        &g_InstallWindows,
+    };
     for (size_t i = 0; i < ARRAY_SIZE(platforms); i++) {
         M_CASE test;
         M_Prepare(&test, "othpatch_release");

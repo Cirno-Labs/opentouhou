@@ -10,8 +10,9 @@
 SCORE fake_Score;
 const SCORE *const g_Score = &fake_Score;
 
-static const int32_t m_Thresholds[] = { 100000, 200000, 300000,
-                                        500000, 800000, 99999999 };
+static const int32_t m_Thresholds[] = {
+    100000, 200000, 300000, 500000, 800000, 99999999,
+};
 
 static int32_t M_Threshold(const uint16_t index)
 {

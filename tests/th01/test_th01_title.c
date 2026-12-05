@@ -20,6 +20,7 @@ typedef struct {
 static M_FIXTURE m_Fixture;
 static PROGRAM_ASSETS m_Assets;
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
+
 static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 

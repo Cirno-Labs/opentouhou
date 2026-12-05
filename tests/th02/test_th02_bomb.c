@@ -180,9 +180,11 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
             } else {
                 CHECK_EQ_INT(ticks, expected_ticks);
             }
-            const uint64_t pcm[] = { UINT64_C(10798969055977867667),
-                                     UINT64_C(8096685574658686219),
-                                     UINT64_C(15346402011301579193) };
+            const uint64_t pcm[] = {
+                UINT64_C(10798969055977867667),
+                UINT64_C(8096685574658686219),
+                UINT64_C(15346402011301579193),
+            };
             M_Free(&fixture, pcm[type]);
         }
     }

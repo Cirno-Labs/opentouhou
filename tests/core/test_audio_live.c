@@ -100,8 +100,11 @@ static void M_WaitMixes(MIX_CHECK *const check, const unsigned target)
 TEST(create_checks_initialization_groups_and_capacity)
 {
     AUDIO_LIVE *input = nullptr;
-    AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS,
-                             AUDIO_GROUP_INTERFACE };
+    AUDIO_GROUP groups[] = {
+        AUDIO_GROUP_MUSIC,
+        AUDIO_GROUP_EFFECTS,
+        AUDIO_GROUP_INTERFACE,
+    };
     CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, &input)));
     CHECK(input == nullptr);
     CHECK(!Result_Ignore(AudioLive_Submit(nullptr, nullptr, 0)));
@@ -157,8 +160,11 @@ TEST(submit_copies_samples_and_group_descriptors)
 TEST(three_buses_stay_synchronized_through_pause_and_mute)
 {
     M_CheckResult(Audio_Init());
-    const AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS,
-                                   AUDIO_GROUP_INTERFACE };
+    const AUDIO_GROUP groups[] = {
+        AUDIO_GROUP_MUSIC,
+        AUDIO_GROUP_EFFECTS,
+        AUDIO_GROUP_INTERFACE,
+    };
     AUDIO_LIVE *input = nullptr;
     M_CheckResult(AudioLive_Create(groups, 3, 4, &input));
     const float music[] = { 1, 1, 2, 2, 3, 3, 4, 4 };
@@ -193,10 +199,14 @@ TEST(ring_wrap_preserves_order_and_drops_oldest_frames_together)
 {
     M_CheckResult(Audio_Init());
     AUDIO_LIVE *const input = M_Create(4);
-    const float music[] = { 1, 0, 2, 0, 3, 0, 4,  0, 5,  0, 6,  0,
-                            7, 0, 8, 0, 9, 0, 10, 0, 11, 0, 12, 0 };
-    const float effects[] = { 0, 11, 0, 12, 0, 13, 0, 14, 0, 15, 0, 16,
-                              0, 17, 0, 18, 0, 19, 0, 20, 0, 21, 0, 22 };
+    const float music[] = {
+        1, 0, 2, 0, 3, 0, 4,  0, 5,  0, 6,  0,
+        7, 0, 8, 0, 9, 0, 10, 0, 11, 0, 12, 0,
+    };
+    const float effects[] = {
+        0, 11, 0, 12, 0, 13, 0, 14, 0, 15, 0, 16,
+        0, 17, 0, 18, 0, 19, 0, 20, 0, 21, 0, 22,
+    };
     M_Submit(input, music, effects, 3);
     float out[8];
     M_Mix(out, 2);

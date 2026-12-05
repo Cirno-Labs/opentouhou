@@ -147,9 +147,12 @@ TEST(resource_import_quantizes_channels_and_ignores_alpha)
     for (int32_t value = 0; value < 256; value++) {
         GFX_COLOR source[16];
         for (int32_t i = 0; i < 16; i++) {
-            source[i] =
-                (GFX_COLOR) { (uint8_t)value, (uint8_t)(255 - value),
-                              (uint8_t)((value + 17) % 256), (uint8_t)i };
+            source[i] = (GFX_COLOR) {
+                (uint8_t)value,
+                (uint8_t)(255 - value),
+                (uint8_t)((value + 17) % 256),
+                (uint8_t)i,
+            };
         }
         Palette_Import(&colors, source);
         for (int32_t i = 0; i < 16; i++) {

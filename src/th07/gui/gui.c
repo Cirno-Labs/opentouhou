@@ -127,8 +127,12 @@ static GFX_RECT M_SpriteRect(const int32_t sprite)
     const ANM_SPRITE *const data = Anm_GetSpriteEntry(sprite);
     const int32_t left = (int32_t)data->x0;
     const int32_t top = (int32_t)data->y0;
-    return (GFX_RECT) { left, top, (int32_t)data->x1 - left,
-                        (int32_t)data->y1 - top };
+    return (GFX_RECT) {
+        left,
+        top,
+        (int32_t)data->x1 - left,
+        (int32_t)data->y1 - top,
+    };
 }
 
 // Copies the art of sprite in the second texture of front.anm to where
@@ -152,8 +156,12 @@ static void M_RequestSnapshot(void)
     ASSERT(sprite != nullptr);
     Anm_SetPendingCopy(
         M_SNAPSHOT_TEXTURE_SLOT, (GFX_RECT) { 32, 16, 384, 448 },
-        (GFX_RECT) { (int32_t)sprite->x0, (int32_t)sprite->y0,
-                     (int32_t)sprite->width, (int32_t)sprite->height });
+        (GFX_RECT) {
+            (int32_t)sprite->x0,
+            (int32_t)sprite->y0,
+            (int32_t)sprite->width,
+            (int32_t)sprite->height,
+        });
 }
 
 static void M_PlaySong(const int32_t song)

@@ -242,17 +242,19 @@ TEST(rle_does_not_read_a_neighboring_entry_or_leak_failed_output)
 TEST(invalid_directories_release_all_allocations)
 {
     const size_t offsets[] = { 0, 1, 3, 3, 3, 3, 3, 3, 16, 20, 24 };
-    const uint32_t values[] = { 1,
-                                1,
-                                0,
-                                0xff,
-                                (uint8_t)~'/',
-                                (uint8_t)~'\\',
-                                (uint8_t)~':',
-                                (uint8_t)~'.',
-                                4096,
-                                4096,
-                                0 };
+    const uint32_t values[] = {
+        1,
+        1,
+        0,
+        0xff,
+        (uint8_t)~'/',
+        (uint8_t)~'\\',
+        (uint8_t)~':',
+        (uint8_t)~'.',
+        4096,
+        4096,
+        0,
+    };
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         uint8_t bytes[M_ARCHIVE_SIZE] = {};
         M_Entry(
@@ -575,9 +577,11 @@ TEST(th03_bad_directories_fail_and_release_owned_allocations)
 
 TEST(th03_truncated_or_excess_rle_is_rejected_on_open)
 {
-    const uint8_t payloads[3][3] = { { 'A', 'A', 0 },
-                                     { 'A', 'A', 5 },
-                                     { 'A', 'A', 0 } };
+    const uint8_t payloads[3][3] = {
+        { 'A', 'A', 0 },
+        { 'A', 'A', 5 },
+        { 'A', 'A', 0 },
+    };
     const uint16_t lengths[] = { 2, 3, 3 };
     for (size_t i = 0; i < 3; i++) {
         uint8_t bytes[128];

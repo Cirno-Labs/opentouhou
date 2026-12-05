@@ -658,10 +658,14 @@ CHARGE_HIT Charge_Hit(
     const int16_t foreground_shift)
 {
     ASSERT(player < 2);
-    const MATH16_VECTOR left = { Math16_Wrap(center.x - radius.x),
-                                 Math16_Wrap(center.y - radius.y) };
-    const MATH16_VECTOR right = { Math16_Wrap(center.x + radius.x),
-                                  Math16_Wrap(center.y + radius.y) };
+    const MATH16_VECTOR left = {
+        Math16_Wrap(center.x - radius.x),
+        Math16_Wrap(center.y - radius.y),
+    };
+    const MATH16_VECTOR right = {
+        Math16_Wrap(center.x + radius.x),
+        Math16_Wrap(center.y + radius.y),
+    };
     CHARGE_HIT hit = { .sound = -1 };
     switch (m_Charge.characters[player]) {
     case CHARACTER_REIMU:

@@ -95,8 +95,10 @@ static void M_WriteSht(const char *const name)
         .bomb_window = 8,
         // The boxes, the item reach, the share of the cherry that a death
         // takes, the item line and the speeds.
-        .floats = { 3.0f, 24.0f, 8.0f, 32.0f, 0.25f, 128.0f, 4.0f, 2.0f,
-                    2.828427f, 1.4142135f },
+        .floats = {
+            3.0f, 24.0f, 8.0f, 32.0f, 0.25f, 128.0f, 4.0f, 2.0f,
+            2.828427f, 1.4142135f,
+        },
         .table_count = 1,
         .tables = &table,
     };

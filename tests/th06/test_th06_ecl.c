@@ -255,8 +255,13 @@ TEST(loading_parses_the_timeline)
     M_INSTR(0, 4, M_IntVar(0), 1);
     EclBuilder_Entry(
         &m_Builder, 10, 0, ECL_TIMELINE_SPAWN, 28,
-        (const uint32_t[]) { M_F(1.5f), M_F(-990.0f), M_F(2.0f), 0x00030064,
-                             1000 });
+        (const uint32_t[]) {
+            M_F(1.5f),
+            M_F(-990.0f),
+            M_F(2.0f),
+            0x00030064,
+            1000,
+        });
     EclBuilder_Entry(
         &m_Builder, 20, 0, ECL_TIMELINE_INTERRUPT_BOSS, 16,
         (const uint32_t[]) { 2, 5, 0, 0, 0 });
@@ -295,8 +300,13 @@ TEST(timeline_entries_hold_only_the_arguments_of_their_size)
         (const uint32_t[]) { 1, 3, 0, 0, 0 });
     EclBuilder_Entry(
         &m_Builder, 7, 0, ECL_TIMELINE_SPAWN_MIRRORED, 28,
-        (const uint32_t[]) { M_F(4.0f), M_F(5.0f), M_F(6.0f), 0x00020009,
-                             300 });
+        (const uint32_t[]) {
+            M_F(4.0f),
+            M_F(5.0f),
+            M_F(6.0f),
+            0x00020009,
+            300,
+        });
     EclBuilder_Entry(
         &m_Builder, 8, 2, ECL_TIMELINE_WAIT_BOSS, 8,
         (const uint32_t[]) { 0, 0, 0, 0, 0 });

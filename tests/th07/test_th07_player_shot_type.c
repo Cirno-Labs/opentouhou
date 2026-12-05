@@ -46,8 +46,10 @@ static TH07_SHT M_Sht(void)
     return (TH07_SHT) {
         .bombs = 3.0f,
         .bomb_window = 15,
-        .floats = { 2.0f, 41.0f, 8.0f, 32.0f, 0.5f, 128.0f, 4.0f, 2.0f,
-                    2.828427f, 1.4142135f },
+        .floats = {
+            2.0f, 41.0f, 8.0f, 32.0f, 0.5f, 128.0f, 4.0f, 2.0f,
+            2.828427f, 1.4142135f,
+        },
         .table_count = 2,
         .tables = m_Tables,
     };

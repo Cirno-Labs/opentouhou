@@ -390,9 +390,10 @@ static void M_DotAdd(const int16_t left, const int16_t top, const uint8_t angle)
         if (dot->flag == ENTITY_FREE) {
             dot->flag = ENTITY_ACTIVE;
             dot->angle = angle;
-            dot->position[0] = dot->position[1] =
-                (ENTITY_POINT) { Math16_FromPixel(left),
-                                 Math16_FromPixel(top) };
+            dot->position[0] = dot->position[1] = (ENTITY_POINT) {
+                Math16_FromPixel(left),
+                Math16_FromPixel(top),
+            };
             dot->size = 1;
             dot->speed = 24;
             break;
@@ -1266,8 +1267,10 @@ static void M_MidbossUpdate(
     const uint8_t rank)
 {
     MARISA *const marisa = &m_Marisa;
-    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(marisa->position.x + 24),
-                                     Math16_Wrap(marisa->position.y + 24) });
+    Shots_SetTarget((ENTITY_POINT) {
+        Math16_Wrap(marisa->position.x + 24),
+        Math16_Wrap(marisa->position.y + 24),
+    });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->phase_frame == 1) {
         boss->position[0].x = marisa->direction == 0 ? 64 : 320;
@@ -1439,8 +1442,10 @@ static BOSS_RESULT M_Update(
         marisa->bit_state_sum += marisa->bit_state[i];
     }
     if (marisa->bit_state_sum == 8) {
-        Shots_SetTarget((ENTITY_POINT) { marisa->position.x + 40,
-                                         marisa->position.y + 40 });
+        Shots_SetTarget((ENTITY_POINT) {
+            marisa->position.x + 40,
+            marisa->position.y + 40,
+        });
     } else {
         Shots_SetTarget((ENTITY_POINT) { -1, -1 });
     }

@@ -51,11 +51,12 @@ static const INPUT_CLOCK_FIELD m_Clocks[] = {
 };
 
 static INPUT_FRAME m_Input;
+const INPUT_FRAME *const g_Input = &m_Input;
+
 static INPUT_FRAME m_Kept;
 
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 2);
-const INPUT_FRAME *const g_Input = &m_Input;
 
 static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
 {

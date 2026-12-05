@@ -205,9 +205,11 @@ static void M_WriteShot(void)
     }
     fprintf(file, "P6\n640 400\n255\n");
     for (size_t i = 0; i < 640 * 400; i++) {
-        const uint8_t rgb[3] = { (uint8_t)(m_Pixels[i] >> 16),
-                                 (uint8_t)(m_Pixels[i] >> 8),
-                                 (uint8_t)m_Pixels[i] };
+        const uint8_t rgb[3] = {
+            (uint8_t)(m_Pixels[i] >> 16),
+            (uint8_t)(m_Pixels[i] >> 8),
+            (uint8_t)m_Pixels[i],
+        };
         fwrite(rgb, 1, 3, file);
     }
     fclose(file);

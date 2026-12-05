@@ -504,8 +504,10 @@ void Enemies_Update(
                 continue;
             }
             if (top < 360 && top > target_top) {
-                Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(left + 8),
-                                                 Math16_Wrap(top + 8) });
+                Shots_SetTarget((ENTITY_POINT) {
+                    Math16_Wrap(left + 8),
+                    Math16_Wrap(top + 8),
+                });
                 target_top = top;
             }
             const int16_t damage =

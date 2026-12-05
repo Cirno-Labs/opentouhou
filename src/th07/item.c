@@ -551,8 +551,11 @@ void Item_Draw(void)
         if (!item->drawn) {
             continue;
         }
-        item->vm.pos = (VEC3) { g_Playfield->area.x + item->pos.x,
-                                g_Playfield->area.y + item->pos.y, 0.01f };
+        item->vm.pos = (VEC3) {
+            g_Playfield->area.x + item->pos.x,
+            g_Playfield->area.y + item->pos.y,
+            0.01f,
+        };
         if (item->pos.y < -8.0f) {
             item->vm.pos.y = 8.0f + g_Playfield->area.y;
             if (item->on_screen) {

@@ -110,7 +110,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 other,
                 (MATH16_VECTOR) {
                     Math16_Wrap(s->center.x + m_CrossBulletOffsetsX[i]),
-                    Math16_Wrap(s->center.y + m_CrossBulletOffsetsY[i]) });
+                    Math16_Wrap(s->center.y + m_CrossBulletOffsetsY[i]),
+                });
             if (i != 0) {
                 Bullets_AdvanceAngle(64);
             }
@@ -207,9 +208,10 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     BOSS_STATE *const s = &boss->state;
     const uint8_t other = tick->player ^ 1;
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     Bullets_SetAnimated(false);
     Bullets_SetPlayer((uint8_t)(other));
@@ -229,7 +231,8 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                     tick,
                     (MATH16_VECTOR) {
                         Math16_Wrap(s->center.x + m_ConvergenceOffsetsX[i]),
-                        Math16_Wrap(s->center.y + m_ConvergenceOffsetsY[i]) },
+                        Math16_Wrap(s->center.y + m_ConvergenceOffsetsY[i]),
+                    },
                     BOSS_CONVERGENCE);
             }
             break;

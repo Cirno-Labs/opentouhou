@@ -8,10 +8,8 @@ initializer after `=`, after a cast `(TYPE)` that does not follow a name
 (a compound literal), or as an element of another initializer.
 Preprocessor lines are not code here: a macro's body is left alone, and
 an initializer with a directive inside, such as the #undef after an
-X-macro expansion, ends as its macros make it. A row of plain values
-that closes on the line of its last value, as clang-format packs a
-table's rows, needs no comma; neither does a table between
-`// clang-format off` and `// clang-format on`.
+X-macro expansion, ends as its macros make it. A table between
+`// clang-format off` and `// clang-format on` needs no comma.
 """
 
 import re
@@ -26,8 +24,6 @@ TEXT_RE = re.compile(
 UNFORMATTED_RE = re.compile(
     r"^[ \t]*// clang-format off$.*?(?:^[ \t]*// clang-format on$|\Z)", re.M | re.S
 )
-# A designator, which makes an initializer one field per line.
-DESIGNATOR_RE = re.compile(r"[{,]\s*\.\w")
 # A preprocessor line with its continuations.
 DIRECTIVE_RE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", re.M)
 MESSAGE = (
@@ -71,15 +67,6 @@ def strip(text: str) -> tuple[str, list[int]]:
     return code, directives
 
 
-def packed(code: str, start: int, end: int) -> bool:
-    """Return whether the initializer from start to end is a row of plain
-    values that clang-format packed, closing on the line of its last value."""
-    tail = code[code.rfind("\n", start, end) + 1 : end]
-    return bool(tail.replace("}", "").strip()) and not DESIGNATOR_RE.search(
-        code[start:end]
-    )
-
-
 def errors(text: str) -> list[int]:
     """Return the offset of each `}` that closes a multi-line initializer
     without a trailing comma."""
@@ -106,7 +93,6 @@ def errors(text: str) -> list[int]:
                 and "\n" in code[start:offset]
                 and previous not in ("{", ",")
                 and not any(start < at < offset for at in directives)
-                and not packed(code, start, offset)
                 and not any(begin < offset < end for begin, end in unformatted)
             ):
                 found.append(offset)

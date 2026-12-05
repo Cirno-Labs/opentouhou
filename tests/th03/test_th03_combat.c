@@ -55,8 +55,10 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     CHECK(Result_Ignore(Enemies_Begin(&m_Formations)));
     Enemies_BeginRound(false);
     Enemies_UpdateFormations(0, false);
-    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
-                                       Player_GetCenter(1) };
+    const MATH16_VECTOR centers[2] = {
+        Player_GetCenter(0),
+        Player_GetCenter(1),
+    };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT hit_input = { .damage_all = { true, false } };
     Combat_HitEnemies(&hit_input);
@@ -90,8 +92,10 @@ static MATH16_VECTOR M_Respawn(const uint8_t health)
     CHECK(Result_Ignore(Enemies_Begin(&m_Formations)));
     Enemies_BeginRound(true);
     Enemies_UpdateFormations(0, false);
-    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
-                                       Player_GetCenter(1) };
+    const MATH16_VECTOR centers[2] = {
+        Player_GetCenter(0),
+        Player_GetCenter(1),
+    };
     Enemies_UpdateScripts(centers);
     CHECK_EQ_INT(Enemies_GetSlot(0).state, 1);
     return Enemies_GetSlot(0).center;
@@ -233,8 +237,10 @@ TEST(explosion_collision_runs_only_on_four_tick_boundaries)
 {
     const MATH16_VECTOR center = M_Begin();
     CHECK(Combat_CheckPellet(0, center, &m_Frame));
-    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
-                                       Player_GetCenter(1) };
+    const MATH16_VECTOR centers[2] = {
+        Player_GetCenter(0),
+        Player_GetCenter(1),
+    };
     for (size_t i = 0; i < 3; i++) {
         Enemies_UpdateScripts(centers);
         CHECK(!Combat_CheckPellet(0, center, &m_Frame));
@@ -248,8 +254,10 @@ TEST(explosion_collision_runs_only_on_four_tick_boundaries)
 TEST(enemy_explosions_expire_after_thirty_six_updates_without_running_scripts)
 {
     const MATH16_VECTOR center = M_Begin();
-    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
-                                       Player_GetCenter(1) };
+    const MATH16_VECTOR centers[2] = {
+        Player_GetCenter(0),
+        Player_GetCenter(1),
+    };
     for (size_t i = 0; i < 35; i++) {
         Enemies_UpdateScripts(centers);
     }

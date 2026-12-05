@@ -243,8 +243,12 @@ static void M_Backspace(void)
 
 static void M_Edit(const uint16_t keys)
 {
-    const uint16_t directions[] = { GAME_KEY_UP, GAME_KEY_DOWN, GAME_KEY_LEFT,
-                                    GAME_KEY_RIGHT };
+    const uint16_t directions[] = {
+        GAME_KEY_UP,
+        GAME_KEY_DOWN,
+        GAME_KEY_LEFT,
+        GAME_KEY_RIGHT,
+    };
     bool redraw = m_Scores.name_first;
     m_Scores.name_first = false;
     for (size_t direction = 0; direction < 4; direction++) {

@@ -15,6 +15,7 @@ typedef struct {
 
 static STAGE_OBJECTS m_StageObjects;
 const STAGE_OBJECTS *const g_StageObjects = &m_StageObjects;
+
 static STAGE_OBJECT_STORAGE m_Storage;
 
 static const uint8_t m_CardAnimation[5][5] = {

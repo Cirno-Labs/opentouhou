@@ -113,9 +113,10 @@ TEST(monochrome_masks_read_most_significant_bits_first)
     if (loaded) {
         CHECK_EQ_INT(sprites.bits_per_pixel, 1);
         CHECK(!sprites.has_palette);
-        const uint8_t expected[] = { 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
-                                     1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1,
-                                     1, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
+        const uint8_t expected[] = {
+            1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0,
+            1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+        };
         CHECK(memcmp(sprites.pixels, expected, sizeof(expected)) == 0);
     }
     Arena_Free(&arena);

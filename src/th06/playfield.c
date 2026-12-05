@@ -23,8 +23,11 @@ static void M_SetCamera(const VEC3 *const offset)
     const VEC3 at = offset != nullptr
         ? (VEC3) { mid_x + offset->x, -half_height + offset->y, 0.0f }
         : (VEC3) { mid_x, -half_height, 0.0f };
-    const VEC3 from = { mid_x, -half_height,
-                        offset != nullptr ? -distance * offset->z : -distance };
+    const VEC3 from = {
+        mid_x,
+        -half_height,
+        offset != nullptr ? -distance * offset->z : -distance,
+    };
     m_Playfield.camera.view = Mat4_LookAtLH(from, at, up);
     m_Playfield.camera.projection =
         Mat4_PerspectiveFovLH(M_FOV, aspect, 100.0f, 10000.0f);

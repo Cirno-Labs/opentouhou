@@ -297,8 +297,10 @@ static const TRACK m_Tracks[] = {
 TEST(queue_holds_five_sounds_in_order)
 {
     Sound_Reset();
-    const int32_t sounds[] = { SOUND_GRAZE,  SOUND_ITEM,  SOUND_DAMAGE,
-                               SOUND_BORDER, SOUND_PAUSE, SOUND_EXTEND };
+    const int32_t sounds[] = {
+        SOUND_GRAZE,  SOUND_ITEM,  SOUND_DAMAGE,
+        SOUND_BORDER, SOUND_PAUSE, SOUND_EXTEND,
+    };
     for (size_t i = 0; i < ARRAY_SIZE(sounds); i++) {
         Sound_Queue(sounds[i]);
     }
@@ -633,8 +635,9 @@ TEST(a_track_that_cannot_be_played_leaves_silence)
     };
     char *const directory = M_Prepare("bad_tracks", -1, 64, tracks, 5);
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
-    const char *const paths[] = { "end0.mid", "odd.mid", "past.mid",
-                                  "mono8.mid", "late.mid" };
+    const char *const paths[] = {
+        "end0.mid", "odd.mid", "past.mid", "mono8.mid", "late.mid",
+    };
     for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
         Sound_PlayMusic(paths[i]);
         for (int32_t tick = 0; tick < 10; tick++) {

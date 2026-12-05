@@ -576,8 +576,10 @@ TEST(series_start_scripts_in_turn_and_step_vms_skips_negative_scripts)
 {
     M_Setup();
     const ANM_INSTR first[] = { INSTR(3, 0, 0, I(100)), INSTR(-1, 1, 0, I(0)) };
-    const ANM_INSTR second[] = { INSTR(3, 0, 0, I(101)),
-                                 INSTR(-1, 1, 0, I(0)) };
+    const ANM_INSTR second[] = {
+        INSTR(3, 0, 0, I(101)),
+        INSTR(-1, 1, 0, I(0)),
+    };
     ANM_INSTR instrs[4];
     memcpy(instrs, first, sizeof(first));
     memcpy(instrs + 2, second, sizeof(second));

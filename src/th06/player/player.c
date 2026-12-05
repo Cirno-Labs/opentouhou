@@ -464,8 +464,11 @@ static CHAIN_STATUS M_Draw(void *const arg)
     PLAYER *const player = &g_Player;
     ANM_DRAW draw = Playfield_GetScreenDraw();
     draw.interpolate = true;
-    player->vm.pos = (VEC3) { g_Playfield->area.x + player->pos.x,
-                              g_Playfield->area.y + player->pos.y, 0.49f };
+    player->vm.pos = (VEC3) {
+        g_Playfield->area.x + player->pos.x,
+        g_Playfield->area.y + player->pos.y,
+        0.49f,
+    };
     if (!g_GameManager->mode.in_continue_menu) {
         Anm_DrawUnrotated(&player->vm, &draw);
         if (player->options.state != PLAYER_OPTIONS_NONE

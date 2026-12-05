@@ -47,8 +47,12 @@ static GFX_COLOR M_Color(const ANM_VM *const vm)
         }
         color = modulated;
     }
-    return (GFX_COLOR) { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                         (uint8_t)color, (uint8_t)(color >> 24) };
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
 }
 
 static bool M_Visible(const ANM_VM *const vm)
@@ -218,8 +222,11 @@ static MAT4 M_World(ANM_VM *const vm)
         vm->draw_matrix.m[0][0] *= vm->scale_x;
         vm->draw_matrix.m[1][1] *= vm->scale_y;
         vm->scale_changed = false;
-        const float angles[3] = { vm->rotation.x, vm->rotation.y,
-                                  vm->rotation.z };
+        const float angles[3] = {
+            vm->rotation.x,
+            vm->rotation.y,
+            vm->rotation.z,
+        };
         for (int32_t axis = 0; axis < 3; axis++) {
             if (angles[axis] != 0.0f) {
                 const MAT4 rotation = M_Rotation(axis, angles[axis]);
@@ -284,8 +291,12 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
     const float y0 = (float)rect.y;
     const float x1 = (float)(rect.x + rect.width);
     const float y1 = (float)(rect.y + rect.height);
-    const GFX_COLOR rgba = { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                             (uint8_t)color, (uint8_t)(color >> 24) };
+    const GFX_COLOR rgba = {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
     const GFX_VERTEX vertices[4] = {
         { { x0, y0, 0.0f }, rgba, {} },
         { { x1, y0, 0.0f }, rgba, {} },
@@ -467,8 +478,12 @@ void Anm_DrawStrip(
             const ANM_STRIP_VERTEX *const from = &vertices[i + corners[c]];
             quad[c] = (GFX_VERTEX) {
                 { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
-                { (uint8_t)(from->color >> 16), (uint8_t)(from->color >> 8),
-                  (uint8_t)from->color, (uint8_t)(from->color >> 24) },
+                {
+                    (uint8_t)(from->color >> 16),
+                    (uint8_t)(from->color >> 8),
+                    (uint8_t)from->color,
+                    (uint8_t)(from->color >> 24),
+                },
                 from->uv,
             };
         }

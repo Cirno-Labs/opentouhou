@@ -160,8 +160,11 @@ RESULT Pictures_LoadPicture(
         image.width > VIDEO_WIDTH || image.height > VIDEO_HEIGHT
             || (image.width & 1) != 0,
         "Unsupported opening image dimensions: %s", path);
-    out->view = (PICTURE_VIEW) { image.pixels, (int16_t)image.width,
-                                 (int16_t)image.height };
+    out->view = (PICTURE_VIEW) {
+        image.pixels,
+        (int16_t)image.width,
+        (int16_t)image.height,
+    };
     memcpy(out->palette, image.palette, sizeof(out->palette));
     return OK;
 }

@@ -614,22 +614,30 @@ void Hud_UpdateTransition(void)
         v[2].x += 18;
         v[3].y += 23;
         for (int16_t side = 0; side <= 320; side += 320) {
-            const MATH16_VECTOR right[3] = { { side + 303, 8 },
-                                             { side + 303, 191 },
-                                             { side + v[0].x, v[0].y / 2 } };
-            const MATH16_VECTOR left[3] = { { side + 16, 8 },
-                                            { side + 16, 191 },
-                                            { side + v[2].x, v[2].y / 2 } };
+            const MATH16_VECTOR right[3] = {
+                { side + 303, 8 },
+                { side + 303, 191 },
+                { side + v[0].x, v[0].y / 2 },
+            };
+            const MATH16_VECTOR left[3] = {
+                { side + 16, 8 },
+                { side + 16, 191 },
+                { side + v[2].x, v[2].y / 2 },
+            };
             Draw_StippledTriangle(&clip, right, 2, true);
             Draw_StippledTriangle(&clip, left, 2, true);
         }
         for (int16_t side = 0; side <= 320; side += 320) {
-            const MATH16_VECTOR bottom[3] = { { side + 16, 191 },
-                                              { side + 303, 191 },
-                                              { side + v[1].x, v[1].y / 2 } };
-            const MATH16_VECTOR top[3] = { { side + 16, 8 },
-                                           { side + 303, 8 },
-                                           { side + v[3].x, v[3].y / 2 } };
+            const MATH16_VECTOR bottom[3] = {
+                { side + 16, 191 },
+                { side + 303, 191 },
+                { side + v[1].x, v[1].y / 2 },
+            };
+            const MATH16_VECTOR top[3] = {
+                { side + 16, 8 },
+                { side + 303, 8 },
+                { side + v[3].x, v[3].y / 2 },
+            };
             Draw_StippledTriangle(&clip, bottom, 2, false);
             Draw_StippledTriangle(&clip, top, 2, false);
         }
@@ -639,18 +647,26 @@ void Hud_UpdateTransition(void)
         v[2].y -= 23;
         v[3].x += 18;
         for (int16_t side = 0; side <= 320; side += 320) {
-            const MATH16_VECTOR bottom[3] = { { side + 16, 191 },
-                                              { side + 303, 191 },
-                                              { side + v[0].x, v[0].y / 2 } };
-            const MATH16_VECTOR left[3] = { { side + 16, 8 },
-                                            { side + 16, 191 },
-                                            { side + v[1].x, v[1].y / 2 } };
-            const MATH16_VECTOR top[3] = { { side + 16, 8 },
-                                           { side + 303, 8 },
-                                           { side + v[2].x, v[2].y / 2 } };
-            const MATH16_VECTOR right[3] = { { side + 303, 8 },
-                                             { side + 303, 191 },
-                                             { side + v[3].x, v[3].y / 2 } };
+            const MATH16_VECTOR bottom[3] = {
+                { side + 16, 191 },
+                { side + 303, 191 },
+                { side + v[0].x, v[0].y / 2 },
+            };
+            const MATH16_VECTOR left[3] = {
+                { side + 16, 8 },
+                { side + 16, 191 },
+                { side + v[1].x, v[1].y / 2 },
+            };
+            const MATH16_VECTOR top[3] = {
+                { side + 16, 8 },
+                { side + 303, 8 },
+                { side + v[2].x, v[2].y / 2 },
+            };
+            const MATH16_VECTOR right[3] = {
+                { side + 303, 8 },
+                { side + 303, 191 },
+                { side + v[3].x, v[3].y / 2 },
+            };
             Draw_Triangle(&clip, bottom, 2);
             Draw_Triangle(&clip, left, 2);
             Draw_Triangle(&clip, top, 2);

@@ -54,9 +54,11 @@ static ECL_RUN M_RunEnemy(ENEMY *const enemy)
 {
     if (m_SpawnCount < FAKE_MAX_CALLS) {
         const int32_t start = MIN(fake_Ecl.start_count, FAKE_MAX_CALLS) - 1;
-        m_Spawns[m_SpawnCount] =
-            (M_SPAWN_CALL) { fake_Ecl.starts[start], enemy->script.state.vars,
-                             enemy->move.pos };
+        m_Spawns[m_SpawnCount] = (M_SPAWN_CALL) {
+            fake_Ecl.starts[start],
+            enemy->script.state.vars,
+            enemy->move.pos,
+        };
     }
     m_SpawnCount++;
     return ECL_RUN_CONTINUE;

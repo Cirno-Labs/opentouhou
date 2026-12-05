@@ -6,6 +6,7 @@
 
 static BOSS_STATE *m_Boss;
 BOSS_STATE *const *const g_Boss = &m_Boss;
+
 static bool m_TestDamage;
 const bool *const g_TestDamage = &m_TestDamage;
 

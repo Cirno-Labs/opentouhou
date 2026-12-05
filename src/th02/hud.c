@@ -86,17 +86,38 @@ static const char *const m_Ranks[] = {
     "EASY   ", "NORMAL ", "HARD   ", "LUNATIC", "EXTRA  ",
 };
 
-static const uint8_t m_Score[] = { GAIJI_SCORE_LABEL, GAIJI_SCORE_LABEL + 1,
-                                   GAIJI_SCORE_LABEL + 2, 0 };
-static const uint8_t m_Highest[] = { GAIJI_HI_LABEL, GAIJI_SCORE_LABEL,
-                                     GAIJI_SCORE_LABEL + 1,
-                                     GAIJI_SCORE_LABEL + 2, 0 };
-static const uint8_t m_Lives[] = { GAIJI_LIVES_LABEL, GAIJI_LIVES_LABEL + 1,
-                                   0 };
-static const uint8_t m_Bombs[] = { GAIJI_BOMBS_LABEL, GAIJI_BOMBS_LABEL + 1,
-                                   0 };
-static const uint8_t m_Power[] = { GAIJI_POWER_LABEL, GAIJI_POWER_LABEL + 1,
-                                   0 };
+static const uint8_t m_Score[] = {
+    GAIJI_SCORE_LABEL,
+    GAIJI_SCORE_LABEL + 1,
+    GAIJI_SCORE_LABEL + 2,
+    0,
+};
+
+static const uint8_t m_Highest[] = {
+    GAIJI_HI_LABEL,
+    GAIJI_SCORE_LABEL,
+    GAIJI_SCORE_LABEL + 1,
+    GAIJI_SCORE_LABEL + 2,
+    0,
+};
+
+static const uint8_t m_Lives[] = {
+    GAIJI_LIVES_LABEL,
+    GAIJI_LIVES_LABEL + 1,
+    0,
+};
+
+static const uint8_t m_Bombs[] = {
+    GAIJI_BOMBS_LABEL,
+    GAIJI_BOMBS_LABEL + 1,
+    0,
+};
+
+static const uint8_t m_Power[] = {
+    GAIJI_POWER_LABEL,
+    GAIJI_POWER_LABEL + 1,
+    0,
+};
 
 uint8_t Hud_Put(
     const SCORE *const score, const uint16_t continues, const uint8_t rank,

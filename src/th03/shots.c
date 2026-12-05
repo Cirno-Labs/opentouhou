@@ -102,10 +102,14 @@ uint8_t Shots_Hit(
     const MATH16_VECTOR radius, const int16_t foreground_shift)
 {
     ASSERT(player < 2);
-    const MATH16_VECTOR top_left = { Math16_Wrap(center.x - radius.x),
-                                     Math16_Wrap(center.y - radius.y) };
-    const MATH16_VECTOR bottom_right = { Math16_Wrap(center.x + radius.x),
-                                         Math16_Wrap(center.y + radius.y) };
+    const MATH16_VECTOR top_left = {
+        Math16_Wrap(center.x - radius.x),
+        Math16_Wrap(center.y - radius.y),
+    };
+    const MATH16_VECTOR bottom_right = {
+        Math16_Wrap(center.x + radius.x),
+        Math16_Wrap(center.y + radius.y),
+    };
     uint8_t damage = 0;
     for (size_t i = 0; i < 32; i++) {
         SHOT *const shot = &m_Shots[i];

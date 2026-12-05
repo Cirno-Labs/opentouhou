@@ -5,8 +5,9 @@
 
 #include <string.h>
 
-static const uint8_t m_Carriers[8] = { 0x80, 0x80, 0x80, 0x80,
-                                       0xa0, 0xe0, 0xe0, 0xf0 };
+static const uint8_t m_Carriers[8] = {
+    0x80, 0x80, 0x80, 0x80, 0xa0, 0xe0, 0xe0, 0xf0,
+};
 
 static bool M_Ready(const PMD_PART *const channel, const uint8_t index)
 {

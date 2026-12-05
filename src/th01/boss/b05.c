@@ -368,8 +368,11 @@ static bool M_Death(const PTN *const miko)
 
 static RESULT M_ValidateAssets(const B05_ASSETS *const assets)
 {
-    const BOS *const banks[] = { &assets->sphere, &assets->flash,
-                                 &assets->person };
+    const BOS *const banks[] = {
+        &assets->sphere,
+        &assets->flash,
+        &assets->person,
+    };
     const int32_t minimum[] = { 8, 3, 5 };
     for (int32_t i = 0; i < 3; i++) {
         FAIL_IF(

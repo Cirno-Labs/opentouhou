@@ -83,6 +83,8 @@ typedef struct {
 } OPENING;
 
 static OPENING m_Opening;
+
+// clang-format off
 static const LABEL m_Labels[] = {
     { "Start", { { 0x30, 3, false } } },
     { "VS Start", { { 0x33, 6, false } } },
@@ -96,15 +98,14 @@ static const LABEL m_Labels[] = {
     { "Normal", { { 0x74, 4, false } } },
     { "Hard", { { 0x78, 3, false } } },
     { "Lunatic", { { 0x7b, 4, false } } },
-    { "  off   ",
-      { { 0xcf, 2, true }, { 0x5a, 2, false }, { 0xcf, 3, true } } },
-    { " FM(86)  ",
-      { { 0xcf, 1, true }, { 0x4f, 4, false }, { 0xcf, 2, true } } },
+    { "  off   ", { { 0xcf, 2, true }, { 0x5a, 2, false }, { 0xcf, 3, true } } },
+    { " FM(86)  ", { { 0xcf, 1, true }, { 0x4f, 4, false }, { 0xcf, 2, true } } },
     { "MIDI(SC-88)", { { 0x53, 7, false } } },
     { "1P vs CPU", { { 0x88, 4, false }, { 0x8c, 4, false } } },
     { "1P vs 2P", { { 0x88, 4, false }, { 0x96, 4, false } } },
     { "CPU vs CPU", { { 0x92, 4, false }, { 0x8c, 4, false } } },
 };
+// clang-format on
 
 // clang-format off
 static const char *const m_MainItems[] = {

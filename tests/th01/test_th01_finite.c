@@ -12,14 +12,16 @@ static uint64_t M_Bits(const double value)
 
 TEST(binary64_round_trip_includes_signed_zero_and_subnormals)
 {
-    static const double values[] = { 0.0,
-                                     -0.0,
-                                     1.0,
-                                     -16.0,
-                                     0x1p-1074,
-                                     0x1.fffffffffffffp-1023,
-                                     0x1.fffffffffffffp40,
-                                     -0x1p-80 };
+    static const double values[] = {
+        0.0,
+        -0.0,
+        1.0,
+        -16.0,
+        0x1p-1074,
+        0x1.fffffffffffffp-1023,
+        0x1.fffffffffffffp40,
+        -0x1p-80,
+    };
     for (size_t i = 0; i < sizeof(values) / sizeof(*values); i++) {
         CHECK(
             M_Bits(Finite_ToDouble(Finite_FromDouble(values[i])))

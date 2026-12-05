@@ -132,10 +132,11 @@ static void M_Copy(
             glyphs[i] = (DRAW_TEXT_GLYPH) { &rows[i * 16], cached[i].wide };
         }
     }
-    *out =
-        (FONTS_TEXT) { { text, characters, cells->count, cells->source_size },
-                       glyphs,
-                       cells->count };
+    *out = (FONTS_TEXT) {
+        { text, characters, cells->count, cells->source_size },
+        glyphs,
+        cells->count,
+    };
 }
 
 RESULT Fonts_Load(TEXT_FONT *const font)

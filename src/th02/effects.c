@@ -98,8 +98,10 @@ void Effects_AddSparks(
     if (top >= 400) {
         top -= 400;
     }
-    const ENTITY_POINT position = { Math16_FromPixel(left),
-                                    Math16_FromPixel((int16_t)top) };
+    const ENTITY_POINT position = {
+        Math16_FromPixel(left),
+        Math16_FromPixel((int16_t)top),
+    };
     uint16_t slot = m_Sparks.next;
     for (int32_t i = 0; i < count; i++) {
         SPARK *const spark = &m_Sparks.slots[slot];
