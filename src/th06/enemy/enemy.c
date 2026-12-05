@@ -203,7 +203,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
 // count as progress then.
 static void M_RunTimeline(void)
 {
-    const ECL_TIMELINE_ENTRY *const timeline = Ecl_GetTimeline();
+    const ECL_TIMELINE_ENTRY *const timeline = EnemyEcl_GetTimeline();
     TIMER *const time = &m_Enemies.timeline.time;
     if (!Gui_IsMsgRunning()) {
         const int32_t period =
@@ -265,7 +265,7 @@ static void M_CheckLifeCallback(ENEMY *const enemy)
         return;
     }
     enemy->life = enemy->callbacks.life;
-    Ecl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.life_sub);
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.life_sub);
     enemy->callbacks.life = -1;
     enemy->callbacks.time_sub = enemy->script.death_sub;
     M_ResetRankGrowth(enemy);
@@ -286,7 +286,7 @@ static void M_CheckTimeCallback(ENEMY *const enemy)
         enemy->life = enemy->callbacks.life;
         enemy->callbacks.life = -1;
     }
-    Ecl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.time_sub);
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.time_sub);
     enemy->callbacks.time = -1;
     enemy->callbacks.time_sub = enemy->script.death_sub;
     Timer_Set(&enemy->callbacks.timer, 0);
@@ -428,7 +428,8 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
     if (enemy->script.death_sub >= 0) {
         M_ResetRankGrowth(enemy);
         enemy->script.depth = 0;
-        Ecl_StartSub(&enemy->script.state, (int16_t)enemy->script.death_sub);
+        EnemyEcl_StartSub(
+            &enemy->script.state, (int16_t)enemy->script.death_sub);
         enemy->script.death_sub = -1;
     }
 }
@@ -489,7 +490,7 @@ static void M_UpdateEnemy(ENEMY *const enemy)
     if (enemy->callbacks.time >= 0) {
         M_CheckTimeCallback(enemy);
     }
-    if (Ecl_RunEnemy(enemy) == ECL_RUN_DELETE) {
+    if (EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
         enemy->flags.active = false;
         M_Despawn(enemy);
         return;
@@ -617,12 +618,12 @@ void Enemy_Remove(void)
 
 RESULT Enemy_Load(void)
 {
-    return Ecl_Load();
+    return EnemyEcl_Load();
 }
 
 void Enemy_Free(void)
 {
-    Ecl_Free();
+    EnemyEcl_Free();
 }
 
 ENEMY *Enemy_Spawn(
@@ -640,8 +641,8 @@ ENEMY *Enemy_Spawn(
             enemy->life = life;
         }
         enemy->move.pos = pos;
-        Ecl_StartSub(&enemy->script.state, (int16_t)sub);
-        Ecl_RunEnemy(enemy);
+        EnemyEcl_StartSub(&enemy->script.state, (int16_t)sub);
+        EnemyEcl_RunEnemy(enemy);
         enemy->color = enemy->vm.color;
         enemy->death.item = (int8_t)item;
         if (life >= 0) {
@@ -703,7 +704,7 @@ void Enemy_KillAll(void)
         }
         enemy->life = 0;
         if (!enemy->flags.shootable && enemy->script.death_sub >= 0) {
-            Ecl_StartSub(
+            EnemyEcl_StartSub(
                 &enemy->script.state, (int16_t)enemy->script.death_sub);
             enemy->script.death_sub = -1;
         }

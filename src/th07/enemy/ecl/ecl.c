@@ -43,7 +43,7 @@ static void M_Interrupt(ENEMY *const enemy, const int32_t next)
     }
     const int32_t index = enemy->script.pending_interrupt;
     ASSERT(index >= 0 && index < ENEMY_INTERRUPT_COUNT);
-    Ecl_StartSub(state, (int16_t)enemy->script.interrupts[index]);
+    EnemyEcl_StartSub(state, (int16_t)enemy->script.interrupts[index]);
     if (enemy->script.depth < M_MAX_DEPTH) {
         enemy->script.depth++;
     }
@@ -57,8 +57,8 @@ static void M_Call(ENEMY *const enemy, const int32_t next, const int16_t sub)
     if (!enemy->flags.no_call_stack) {
         *M_StackSlot(enemy, enemy->script.depth) = *state;
     }
-    Ecl_StartSub(state, sub);
-    Ecl_CopySharedVars(&state->vars);
+    EnemyEcl_StartSub(state, sub);
+    EnemyEcl_CopySharedVars(&state->vars);
     if (!enemy->flags.no_call_stack && enemy->script.depth < M_MAX_DEPTH) {
         enemy->script.depth++;
     }
@@ -79,7 +79,7 @@ static bool M_StartPeriodic(ENEMY *const enemy)
     Timer_Set(&enemy->script.periodic.timer, 0);
     *M_StackSlot(enemy, enemy->script.depth) = *state;
     state->vars = enemy->script.periodic.vars;
-    Ecl_StartSub(state, (int16_t)enemy->script.periodic.sub);
+    EnemyEcl_StartSub(state, (int16_t)enemy->script.periodic.sub);
     if (enemy->script.depth < M_MAX_DEPTH) {
         enemy->script.depth++;
     }
@@ -172,7 +172,7 @@ static void M_Move(ENEMY *const enemy)
         if (t < 0.0f) {
             t = 0.0f;
         }
-        t = Ecl_ApplyEase(enemy->flags.ease, t);
+        t = EnemyEcl_ApplyEase(enemy->flags.ease, t);
         enemy->move.velocity = Vec3_Sub(
             Vec3_Add(Vec3_Scale(enemy->move.delta, t), enemy->move.start),
             enemy->move.pos);
@@ -242,63 +242,67 @@ static void M_UpdateHiddenByBomb(ENEMY *const enemy)
     }
 }
 
-ECL_STEP Ecl_Nop(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Nop(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Delete(
+ECL_STEP EnemyEcl_Delete(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     return ECL_STEP_DELETE;
 }
 
-ECL_STEP Ecl_Wait(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Wait(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
-    Timer_Set(&state->wait, Ecl_GetIntArg(enemy, instr, 0));
+    Timer_Set(&state->wait, EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Loop(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Loop(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The count of a constant operand lives in the instruction.
-    const int32_t count = *Ecl_GetIntVar(enemy, instr, 2);
-    Ecl_SetIntArg(enemy, instr, 2, Ecl_WrapInt((int64_t)count - 1));
-    if (Ecl_GetIntArg(enemy, instr, 2) <= 0) {
+    const int32_t count = *EnemyEcl_GetIntVar(enemy, instr, 2);
+    EnemyEcl_SetIntArg(enemy, instr, 2, EnemyEcl_WrapInt((int64_t)count - 1));
+    if (EnemyEcl_GetIntArg(enemy, instr, 2) <= 0) {
         return ECL_STEP_NEXT;
     }
     return M_JumpAt(enemy, instr, instr->args[0].i, pc);
 }
 
-ECL_STEP Ecl_Jump(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Jump(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     return M_JumpAt(enemy, instr, instr->args[0].i, pc);
 }
 
-ECL_STEP Ecl_JumpIfInt(
+ECL_STEP EnemyEcl_JumpIfInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t a = Ecl_GetIntArg(enemy, instr, 0);
-    const int32_t b = Ecl_GetIntArg(enemy, instr, 1);
+    const int32_t a = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const int32_t b = EnemyEcl_GetIntArg(enemy, instr, 1);
     if (!M_CompareInts(instr->opcode, a, b)) {
         return ECL_STEP_NEXT;
     }
     return M_JumpAt(enemy, instr, instr->args[2].i, pc);
 }
 
-ECL_STEP Ecl_JumpIfFloat(
+ECL_STEP EnemyEcl_JumpIfFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const float a = Ecl_GetFloatArg(enemy, instr, 0);
-    const float b = Ecl_GetFloatArg(enemy, instr, 1);
+    const float a = EnemyEcl_GetFloatArg(enemy, instr, 0);
+    const float b = EnemyEcl_GetFloatArg(enemy, instr, 1);
     if (!M_CompareFloats(instr->opcode, a, b)) {
         return ECL_STEP_NEXT;
     }
     return M_JumpAt(enemy, instr, instr->args[2].i, pc);
 }
 
-ECL_STEP Ecl_CallSub(
+ECL_STEP EnemyEcl_CallSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_Call(enemy, *pc + 1, (int16_t)instr->args[0].i);
@@ -307,7 +311,7 @@ ECL_STEP Ecl_CallSub(
 
 // Returns from a call or an interrupt. The depth goes down also without a
 // call stack.
-ECL_STEP Ecl_Return(
+ECL_STEP EnemyEcl_Return(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -320,37 +324,38 @@ ECL_STEP Ecl_Return(
     return ECL_STEP_RESTART;
 }
 
-ECL_STEP Ecl_InterruptSub(
+ECL_STEP EnemyEcl_InterruptSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->script.pending_interrupt = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->script.pending_interrupt = EnemyEcl_GetIntArg(enemy, instr, 0);
     M_Interrupt(enemy, *pc + 1);
     return ECL_STEP_RESTART;
 }
 
-ECL_STEP Ecl_AddTime(
+ECL_STEP EnemyEcl_AddTime(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
     Timer_AddAt(
-        &state->timer, Ecl_GetIntArg(enemy, instr, 0), GameTime_GetSpeed());
+        &state->timer, EnemyEcl_GetIntArg(enemy, instr, 0),
+        GameTime_GetSpeed());
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_CallFunc(
+ECL_STEP EnemyEcl_CallFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t func = Ecl_GetIntArg(enemy, instr, 0);
+    const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
     ASSERT(func >= 0 && func < ECL_FUNC_COUNT);
-    g_EclPatterns[func].run(enemy, instr->args[1].i);
+    g_EnemyEclPatterns[func].run(enemy, instr->args[1].i);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetFrameFunc(
+ECL_STEP EnemyEcl_SetFrameFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    if (Ecl_GetIntArg(enemy, instr, 0) >= 0) {
-        const int32_t func = Ecl_GetIntArg(enemy, instr, 0);
+    if (EnemyEcl_GetIntArg(enemy, instr, 0) >= 0) {
+        const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
         ASSERT(func < ECL_FUNC_COUNT);
         enemy->script.state.frame_func = (ECL_FUNC)func;
         enemy->script.state.frame_func_arg = instr->args[1].i;
@@ -361,21 +366,21 @@ ECL_STEP Ecl_SetFrameFunc(
 }
 
 static const M_HANDLER m_Handlers[ECL_OP_COUNT] = {
-#define M_ENTRY(name, value, handler) [ECL_OP_##name] = Ecl_##handler,
+#define M_ENTRY(name, value, handler) [ECL_OP_##name] = EnemyEcl_##handler,
     ECL_OPS(M_ENTRY)
 #undef M_ENTRY
 };
 
-void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
+void EnemyEcl_StartSub(ECL_STATE *const state, const int16_t sub)
 {
-    ASSERT(Ecl_IsSub(sub));
+    ASSERT(EnemyEcl_IsSub(sub));
     state->pc = 0;
     Timer_Set(&state->timer, 0);
     Timer_Set(&state->wait, 0);
     state->sub = sub;
 }
 
-ECL_RUN Ecl_RunEnemy(ENEMY *const enemy)
+ECL_RUN EnemyEcl_RunEnemy(ENEMY *const enemy)
 {
     ECL_STATE *const state = &enemy->script.state;
     const uint32_t difficulty = 1u
@@ -398,7 +403,7 @@ restart:
             Timer_SubAt(&state->timer, 1, GameTime_GetSpeed());
             break;
         }
-        ECL_INSTR *const instr = Ecl_GetInstr(state->sub, pc);
+        ECL_INSTR *const instr = EnemyEcl_GetInstr(state->sub, pc);
         if (state->timer.current != instr->time) {
             break;
         }
@@ -434,13 +439,14 @@ restart:
             M_Turn(enemy);
         }
         if (state->frame_func != ECL_FUNC_NONE) {
-            g_EclPatterns[state->frame_func].run(enemy, state->frame_func_arg);
+            g_EnemyEclPatterns[state->frame_func].run(
+                enemy, state->frame_func_arg);
         }
-        Ecl_RunInterps(enemy);
+        EnemyEcl_RunInterps(enemy);
     }
     state->pc = pc;
     Timer_TickAt(&state->timer, GameTime_GetSpeed());
-    Ecl_UpdateSpellCardBonus(enemy);
+    EnemyEcl_UpdateSpellCardBonus(enemy);
     M_UpdateHiddenByBomb(enemy);
     return ECL_RUN_CONTINUE;
 }

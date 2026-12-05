@@ -473,7 +473,7 @@ static void M_FollowLife(ENEMY *const enemy, const int32_t *const arg)
     }
 }
 
-const ECL_PATTERN g_EclPatterns[ECL_FUNC_COUNT] = {
+const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_FREEZE_BULLETS] = { .run = M_FreezeBullets },
     [ECL_FUNC_SHOOT_FROM_RANDOM_POINT] = { .run = M_ShootFromRandomPoint },
     [ECL_FUNC_STAR_PATTERN] = { .run = M_StarPattern },

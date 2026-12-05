@@ -172,7 +172,7 @@ static RESULT M_ParseSub(
 // names a subroutine of the file.
 static bool M_IsSubOrNone(const int32_t value)
 {
-    return value < 0 || Ecl_IsSub((int16_t)value);
+    return value < 0 || EnemyEcl_IsSub((int16_t)value);
 }
 
 static RESULT M_CheckSubs(void)
@@ -190,7 +190,7 @@ static RESULT M_CheckSubs(void)
             case ECL_OP_CALL_GREATER_EQUAL:
             case ECL_OP_CALL_NOT_EQUAL:
             case ECL_OP_SPAWN:
-                valid = Ecl_IsSub((int16_t)instr->args[0]);
+                valid = EnemyEcl_IsSub((int16_t)instr->args[0]);
                 break;
             case ECL_OP_SET_DEATH_SUB:
             case ECL_OP_SET_INTERRUPT:
@@ -248,7 +248,7 @@ static RESULT M_ReadTimelineEntry(
     FAIL_IF(
         entry->opcode >= ECL_TIMELINE_SPAWN
             && entry->opcode <= ECL_TIMELINE_SPAWN_RANDOM_MIRRORED_DEFAULT
-            && !Ecl_IsSub(entry->arg),
+            && !EnemyEcl_IsSub(entry->arg),
         "the timeline entry at 0x%zx spawns subroutine %d", start, entry->arg);
     Reader_Seek(reader, start + (size_t)size);
     return OK;
@@ -294,22 +294,22 @@ static RESULT M_Parse(READER *const reader)
     return M_ParseTimeline(reader, (size_t)timeline);
 }
 
-ECL_INSTR *Ecl_GetInstr(const int16_t sub, const int32_t pc)
+ECL_INSTR *EnemyEcl_GetInstr(const int16_t sub, const int32_t pc)
 {
-    ASSERT(Ecl_IsSub(sub));
+    ASSERT(EnemyEcl_IsSub(sub));
     const ECL_SUB *const s = &m_Subs[sub];
     ASSERT(pc >= 0 && pc < s->count);
     return &s->instrs[pc];
 }
 
-bool Ecl_IsSub(const int32_t sub)
+bool EnemyEcl_IsSub(const int32_t sub)
 {
     return sub >= 0 && sub < m_SubCount;
 }
 
-RESULT Ecl_Load(void)
+RESULT EnemyEcl_Load(void)
 {
-    Ecl_Free();
+    EnemyEcl_Free();
     const int32_t stage = g_Session->run.stage;
     ASSERT(stage >= 0 && stage < (int32_t)ARRAY_SIZE(m_Paths));
     const char *const path = m_Paths[stage];
@@ -318,19 +318,19 @@ RESULT Ecl_Load(void)
     const RESULT result = M_Parse(&reader);
     Reader_Close(&reader);
     if (!IS_OK(result)) {
-        Ecl_Free();
+        EnemyEcl_Free();
     }
     return Result_Prefix(result, "%s", path);
 }
 
-void Ecl_Free(void)
+void EnemyEcl_Free(void)
 {
     M_FreeSubs();
     Mem_Free(m_Timeline);
     m_Timeline = nullptr;
 }
 
-const ECL_TIMELINE_ENTRY *Ecl_GetTimeline(void)
+const ECL_TIMELINE_ENTRY *EnemyEcl_GetTimeline(void)
 {
     ASSERT(m_Timeline != nullptr);
     return m_Timeline;

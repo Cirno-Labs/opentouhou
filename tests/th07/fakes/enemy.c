@@ -27,7 +27,9 @@ void Enemy_Remove(void)
 
 RESULT Enemy_Load(void)
 {
-    return fake_Enemy.on_load != nullptr ? fake_Enemy.on_load() : Ecl_Load();
+    return fake_Enemy.on_load != nullptr //
+        ? fake_Enemy.on_load()
+        : EnemyEcl_Load();
 }
 
 void Enemy_Free(void)
@@ -35,7 +37,7 @@ void Enemy_Free(void)
     if (fake_Enemy.on_free != nullptr) {
         fake_Enemy.on_free();
     } else {
-        Ecl_Free();
+        EnemyEcl_Free();
     }
 }
 

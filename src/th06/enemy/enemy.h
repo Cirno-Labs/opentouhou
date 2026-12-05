@@ -291,7 +291,7 @@ RESULT Enemy_Register(void);
 // Removes both elements and releases the enemy sprites.
 void Enemy_Remove(void);
 
-// Loads the enemy script file of the stage (Ecl_Load).
+// Loads the enemy script file of the stage (EnemyEcl_Load).
 RESULT Enemy_Load(void);
 
 // Frees the file loaded by Enemy_Load.

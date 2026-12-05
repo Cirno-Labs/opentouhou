@@ -152,7 +152,7 @@ static void M_ClearCallbacks(ENEMY *const enemy)
 
 static void M_StartDeathSub(ENEMY *const enemy)
 {
-    Ecl_StartSub(&enemy->script.state, (int16_t)enemy->script.death_sub);
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)enemy->script.death_sub);
     enemy->script.death_sub = -1;
 }
 
@@ -242,7 +242,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
 // so the entry runs again on the next frame.
 static void M_RunTimeline(const int32_t index)
 {
-    const ECL_TIMELINE_ENTRY *const timeline = Ecl_GetTimeline(index);
+    const ECL_TIMELINE_ENTRY *const timeline = EnemyEcl_GetTimeline(index);
     TIMER *const time = &m_Enemies.timelines[index].time;
     while (true) {
         const ECL_TIMELINE_ENTRY *const entry =
@@ -305,7 +305,7 @@ static bool M_CheckLifeCallback(ENEMY *const enemy)
             continue;
         }
         enemy->life = life;
-        Ecl_StartSub(
+        EnemyEcl_StartSub(
             &enemy->script.state, (int16_t)enemy->callbacks.life_sub[i]);
         enemy->callbacks.life[i] = -1;
         enemy->callbacks.time = -1;
@@ -338,7 +338,7 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
         enemy->life = best;
         enemy->callbacks.life[best_index] = -1;
     }
-    Ecl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.time_sub);
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.time_sub);
     enemy->callbacks.time = -1;
     enemy->callbacks.time_sub = enemy->script.death_sub;
     Timer_Set(&enemy->callbacks.timer, 0);
@@ -748,7 +748,7 @@ static void M_MoveTrail(ENEMY *const enemy)
 static bool M_RunScript(ENEMY *const enemy)
 {
     do {
-        if (Ecl_RunEnemy(enemy) == ECL_RUN_DELETE) {
+        if (EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
             enemy->flags.active = false;
             M_Despawn(enemy);
             return false;
@@ -849,7 +849,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     for (int32_t i = 0; i < ENEMY_DRAW_LIST_COUNT; i++) {
         m_Enemies.draw_lists[i] = nullptr;
     }
-    const int32_t timelines = Ecl_GetTimelineCount();
+    const int32_t timelines = EnemyEcl_GetTimelineCount();
     ASSERT(timelines <= ECL_TIMELINE_COUNT);
     for (int32_t i = 0; i < timelines; i++) {
         M_RunTimeline(i);
@@ -1154,12 +1154,12 @@ void Enemy_Remove(void)
 
 RESULT Enemy_Load(void)
 {
-    return Ecl_Load();
+    return EnemyEcl_Load();
 }
 
 void Enemy_Free(void)
 {
-    Ecl_Free();
+    EnemyEcl_Free();
 }
 
 static ENEMY *M_FreeSlot(void)
@@ -1183,11 +1183,11 @@ static ENEMY *M_Spawn(
         enemy->life = life;
     }
     enemy->move.pos = pos;
-    Ecl_StartSub(&enemy->script.state, (int16_t)sub);
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)sub);
     if (vars != nullptr) {
         enemy->script.state.vars = *vars;
     }
-    if (Ecl_RunEnemy(enemy) == ECL_RUN_DELETE) {
+    if (EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
         enemy->flags.active = false;
         return nullptr;
     }

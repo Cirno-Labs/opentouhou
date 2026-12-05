@@ -12,7 +12,7 @@
 #define ECL_SPELL_CARD_COUNT 0x40
 
 // Lists the opcodes: the name, the number and the handler of each,
-// which ecl/ecl.h declares as Ecl_<handler>. Opcodes 0 and 127 do
+// which ecl/ecl.h declares as EnemyEcl_<handler>. Opcodes 0 and 127 do
 // nothing. A file with an opcode that is not in this list fails the
 // load. LOOP decrements a counter and jumps while it is above 0. 67 to
 // 75 fire with each BULLET_AIM in order.
@@ -242,16 +242,16 @@ typedef struct {
 // opcode that is not an ECL_OP, that names a subroutine it does not have,
 // that jumps to a position that is not an instruction, or whose spell card
 // names are not CP932 text, fails the load.
-RESULT Ecl_Load(void);
+RESULT EnemyEcl_Load(void);
 
-// Frees the file loaded by Ecl_Load.
-void Ecl_Free(void);
+// Frees the file loaded by EnemyEcl_Load.
+void EnemyEcl_Free(void);
 
 // Returns the timeline of the loaded file.
-const ECL_TIMELINE_ENTRY *Ecl_GetTimeline(void);
+const ECL_TIMELINE_ENTRY *EnemyEcl_GetTimeline(void);
 
 // Returns instruction pc of subroutine sub of the loaded file.
-ECL_INSTR *Ecl_GetInstr(int16_t sub, int32_t pc);
+ECL_INSTR *EnemyEcl_GetInstr(int16_t sub, int32_t pc);
 
 // Returns whether sub names a subroutine of the loaded file.
-bool Ecl_IsSub(int32_t sub);
+bool EnemyEcl_IsSub(int32_t sub);

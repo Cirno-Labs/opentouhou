@@ -48,18 +48,18 @@ static void M_SetBossMarker(const int32_t index, const int16_t interrupt)
     }
 }
 
-ECL_STEP Ecl_StartSpellCard(
+ECL_STEP EnemyEcl_StartSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The name is translated only where it is drawn. The spell card
     // history keeps the ECL's name, because the score file checks its
     // bytes.
     Gui_ShowSpellCardName(
-        Ecl_GetArgShort(instr, 0),
-        Translation_GetSpellName(Ecl_GetArgShort(instr, 1), instr->text));
+        EnemyEcl_GetArgShort(instr, 0),
+        Translation_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
     Bullet_ClearAllToItems();
     Stage_StartSpellCard();
-    const uint16_t index = (uint16_t)Ecl_GetArgShort(instr, 1);
+    const uint16_t index = (uint16_t)EnemyEcl_GetArgShort(instr, 1);
     const int32_t seconds = enemy->callbacks.time / 60 + 10;
     ASSERT(seconds != 0);
     Enemy_StartSpellCard(index, m_SpellCardBonuses[index], seconds);
@@ -84,7 +84,7 @@ ECL_STEP Ecl_StartSpellCard(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_EndSpellCard(
+ECL_STEP EnemyEcl_EndSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
@@ -121,16 +121,16 @@ ECL_STEP Ecl_EndSpellCard(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetBoss(
+ECL_STEP EnemyEcl_SetBoss(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    if (Ecl_GetIntArg(enemy, instr, 0) >= 0) {
-        const int32_t index = Ecl_GetIntArg(enemy, instr, 0);
+    if (EnemyEcl_GetIntArg(enemy, instr, 0) >= 0) {
+        const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
         ASSERT(index < ENEMY_BOSS_COUNT);
         Enemy_AssignBoss(index, enemy);
         Gui_ShowBoss();
         enemy->flags.boss = true;
-        enemy->boss_index = (uint8_t)Ecl_GetIntArg(enemy, instr, 0);
+        enemy->boss_index = (uint8_t)EnemyEcl_GetIntArg(enemy, instr, 0);
         M_SetBossMarker(enemy->boss_index, 1);
     } else {
         if (enemy->boss_index < M_BAR_BOSSES) {
@@ -145,10 +145,10 @@ ECL_STEP Ecl_SetBoss(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetLife(
+ECL_STEP EnemyEcl_SetLife(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->max_life = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->max_life = EnemyEcl_GetIntArg(enemy, instr, 0);
     enemy->life = enemy->max_life;
     if (enemy->boss_index == 0 && enemy->flags.boss) {
         Gui_ClearBossSections();
@@ -156,141 +156,141 @@ ECL_STEP Ecl_SetLife(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetBossSection(
+ECL_STEP EnemyEcl_SetBossSection(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t index = Ecl_GetIntArg(enemy, instr, 0);
+    const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
     ASSERT(index >= 0 && index < GUI_BOSS_SECTION_COUNT);
     // The two fractions evaluate in the order of the decompilation.
     const float end =
-        (float)Ecl_GetIntArg(enemy, instr, 1) / (float)enemy->max_life;
+        (float)EnemyEcl_GetIntArg(enemy, instr, 1) / (float)enemy->max_life;
     const float start =
-        (float)Ecl_GetIntArg(enemy, instr, 2) / (float)enemy->max_life;
-    Gui_ShowBossSection(index, end, start, Ecl_GetIntArg(enemy, instr, 3));
+        (float)EnemyEcl_GetIntArg(enemy, instr, 2) / (float)enemy->max_life;
+    Gui_ShowBossSection(index, end, start, EnemyEcl_GetIntArg(enemy, instr, 3));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetBossLives(
+ECL_STEP EnemyEcl_SetBossLives(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Gui_ShowBossLives(Ecl_GetIntArg(enemy, instr, 0));
+    Gui_ShowBossLives(EnemyEcl_GetIntArg(enemy, instr, 0));
     Session_AddProgressFrames(1800);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetKeepSpellCard(
+ECL_STEP EnemyEcl_SetKeepSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.keep_spell_card = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_ReadUnused(
+ECL_STEP EnemyEcl_ReadUnused(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The original keeps it where nothing reads it.
-    Ecl_GetIntArg(enemy, instr, 0);
+    EnemyEcl_GetIntArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetSpellCircle(
+ECL_STEP EnemyEcl_SetSpellCircle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.spell_circle_detached =
-        (Ecl_GetIntArg(enemy, instr, 0) & 1) != 0;
+        (EnemyEcl_GetIntArg(enemy, instr, 0) & 1) != 0;
     if (!enemy->flags.spell_circle_detached) {
         EFFECT *const circle = enemy->orbits.effects[ENEMY_SPELL_CIRCLE];
         ASSERT(circle != nullptr);
-        circle->pos.x = Ecl_GetFloatArg(enemy, instr, 1);
-        circle->pos.y = Ecl_GetFloatArg(enemy, instr, 2);
-        circle->pos.z = Ecl_GetFloatArg(enemy, instr, 3);
+        circle->pos.x = EnemyEcl_GetFloatArg(enemy, instr, 1);
+        circle->pos.y = EnemyEcl_GetFloatArg(enemy, instr, 2);
+        circle->pos.z = EnemyEcl_GetFloatArg(enemy, instr, 3);
     }
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetDeathEffects(
+ECL_STEP EnemyEcl_SetDeathEffects(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->death.effect = (int8_t)Ecl_GetArgByte(instr, 0);
-    enemy->death.particle_color = Ecl_GetArgByte(instr, 1);
+    enemy->death.effect = (int8_t)EnemyEcl_GetArgByte(instr, 0);
+    enemy->death.particle_color = EnemyEcl_GetArgByte(instr, 1);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetHitbox(
+ECL_STEP EnemyEcl_SetHitbox(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->hitbox_size.x = Ecl_GetFloatArg(enemy, instr, 0);
-    enemy->hitbox_size.y = Ecl_GetFloatArg(enemy, instr, 1);
-    enemy->hitbox_size.z = Ecl_GetFloatArg(enemy, instr, 2);
+    enemy->hitbox_size.x = EnemyEcl_GetFloatArg(enemy, instr, 0);
+    enemy->hitbox_size.y = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    enemy->hitbox_size.z = EnemyEcl_GetFloatArg(enemy, instr, 2);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetExtraHitbox(
+ECL_STEP EnemyEcl_SetExtraHitbox(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->extra_hitbox_size.x = Ecl_GetFloatArg(enemy, instr, 0);
-    enemy->extra_hitbox_size.y = Ecl_GetFloatArg(enemy, instr, 1);
-    enemy->extra_hitbox_size.z = Ecl_GetFloatArg(enemy, instr, 2);
+    enemy->extra_hitbox_size.x = EnemyEcl_GetFloatArg(enemy, instr, 0);
+    enemy->extra_hitbox_size.y = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    enemy->extra_hitbox_size.z = EnemyEcl_GetFloatArg(enemy, instr, 2);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetContactDamage(
+ECL_STEP EnemyEcl_SetContactDamage(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.contact_damage = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetTakesDamage(
+ECL_STEP EnemyEcl_SetTakesDamage(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.takes_damage = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetHitByShots(
+ECL_STEP EnemyEcl_SetHitByShots(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.hit_by_shots = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetDeath(
+ECL_STEP EnemyEcl_SetDeath(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.death = (ENEMY_DEATH)(instr->args[0].i & 7);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetShootable(
+ECL_STEP EnemyEcl_SetShootable(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.shootable = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetRotateSprite(
+ECL_STEP EnemyEcl_SetRotateSprite(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.rotate_sprite = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetNoCallStack(
+ECL_STEP EnemyEcl_SetNoCallStack(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.no_call_stack = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetHidden(
+ECL_STEP EnemyEcl_SetHidden(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.hidden = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetGrazeable(
+ECL_STEP EnemyEcl_SetGrazeable(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.grazeable = (instr->args[0].i & 1) != 0;
@@ -298,96 +298,97 @@ ECL_STEP Ecl_SetGrazeable(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetStaysOffScreen(
+ECL_STEP EnemyEcl_SetStaysOffScreen(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.stays_off_screen = (instr->args[0].i & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetHaltedByBomb(
+ECL_STEP EnemyEcl_SetHaltedByBomb(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->flags.halted_by_bomb = (Ecl_GetIntArg(enemy, instr, 0) & 1) != 0;
+    enemy->flags.halted_by_bomb =
+        (EnemyEcl_GetIntArg(enemy, instr, 0) & 1) != 0;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetDeathSub(
+ECL_STEP EnemyEcl_SetDeathSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->script.death_sub = Ecl_GetArgByte(instr, 0);
-    ASSERT(Ecl_IsSub(enemy->script.death_sub));
+    enemy->script.death_sub = EnemyEcl_GetArgByte(instr, 0);
+    ASSERT(EnemyEcl_IsSub(enemy->script.death_sub));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetInterrupt(
+ECL_STEP EnemyEcl_SetInterrupt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t index = Ecl_GetIntArg(enemy, instr, 1);
+    const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 1);
     ASSERT(index >= 0 && index < ENEMY_INTERRUPT_COUNT);
-    enemy->script.interrupts[index] = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->script.interrupts[index] = EnemyEcl_GetIntArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_InterruptBoss(
+ECL_STEP EnemyEcl_InterruptBoss(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    ENEMY *const boss = Ecl_GetBoss(Ecl_GetIntArg(enemy, instr, 0));
+    ENEMY *const boss = EnemyEcl_GetBoss(EnemyEcl_GetIntArg(enemy, instr, 0));
     if (boss != nullptr) {
-        Ecl_GetBoss(Ecl_GetIntArg(enemy, instr, 0))->script.pending_interrupt =
-            Ecl_GetIntArg(enemy, instr, 1);
+        EnemyEcl_GetBoss(EnemyEcl_GetIntArg(enemy, instr, 0))
+            ->script.pending_interrupt = EnemyEcl_GetIntArg(enemy, instr, 1);
     }
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetCallbackTimer(
+ECL_STEP EnemyEcl_SetCallbackTimer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Timer_Set(&enemy->callbacks.timer, Ecl_GetIntArg(enemy, instr, 0));
+    Timer_Set(&enemy->callbacks.timer, EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetLifeCallback(
+ECL_STEP EnemyEcl_SetLifeCallback(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->callbacks.life[0] = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->callbacks.life[0] = EnemyEcl_GetIntArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetLifeCallbackSub(
+ECL_STEP EnemyEcl_SetLifeCallbackSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->callbacks.life_sub[0] = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->callbacks.life_sub[0] = EnemyEcl_GetIntArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetLifeCallbackAt(
+ECL_STEP EnemyEcl_SetLifeCallbackAt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t index = Ecl_GetIntArg(enemy, instr, 0);
+    const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
     ASSERT(index >= 0 && index < ENEMY_LIFE_CALLBACK_COUNT);
-    enemy->callbacks.life[index] = Ecl_GetIntArg(enemy, instr, 1);
-    enemy->callbacks.life_sub[Ecl_GetIntArg(enemy, instr, 0)] =
-        Ecl_GetIntArg(enemy, instr, 2);
+    enemy->callbacks.life[index] = EnemyEcl_GetIntArg(enemy, instr, 1);
+    enemy->callbacks.life_sub[EnemyEcl_GetIntArg(enemy, instr, 0)] =
+        EnemyEcl_GetIntArg(enemy, instr, 2);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetTimeCallback(
+ECL_STEP EnemyEcl_SetTimeCallback(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->callbacks.time = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->callbacks.time = EnemyEcl_GetIntArg(enemy, instr, 0);
     Timer_Set(&enemy->callbacks.timer, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetTimeCallbackSub(
+ECL_STEP EnemyEcl_SetTimeCallbackSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->callbacks.time_sub = Ecl_GetIntArg(enemy, instr, 0);
+    enemy->callbacks.time_sub = EnemyEcl_GetIntArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_DeathSubOnTimer(
+ECL_STEP EnemyEcl_DeathSubOnTimer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->callbacks.time_sub = enemy->script.death_sub;
@@ -395,24 +396,25 @@ ECL_STEP Ecl_DeathSubOnTimer(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetInvulnerable(
+ECL_STEP EnemyEcl_SetInvulnerable(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Timer_Set(&enemy->invulnerable_timer, Ecl_GetIntArg(enemy, instr, 0));
+    Timer_Set(&enemy->invulnerable_timer, EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetPeriodicCall(
+ECL_STEP EnemyEcl_SetPeriodicCall(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Timer_Set(&enemy->script.periodic.interval, Ecl_GetIntArg(enemy, instr, 0));
-    enemy->script.periodic.sub = Ecl_GetIntArg(enemy, instr, 1);
+    Timer_Set(
+        &enemy->script.periodic.interval, EnemyEcl_GetIntArg(enemy, instr, 0));
+    enemy->script.periodic.sub = EnemyEcl_GetIntArg(enemy, instr, 1);
     Timer_Set(&enemy->script.periodic.timer, 0);
     enemy->script.periodic.vars = enemy->script.state.vars;
     return ECL_STEP_NEXT;
 }
 
-void Ecl_UpdateSpellCardBonus(ENEMY *const enemy)
+void EnemyEcl_UpdateSpellCardBonus(ENEMY *const enemy)
 {
     if (!enemy->flags.boss || enemy->boss_index != 0
         || g_Enemies->spell_card.state == ENEMY_SPELL_NONE

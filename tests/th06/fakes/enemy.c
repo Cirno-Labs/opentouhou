@@ -20,12 +20,12 @@ void Enemy_Remove(void)
 
 RESULT Enemy_Load(void)
 {
-    return Ecl_Load();
+    return EnemyEcl_Load();
 }
 
 void Enemy_Free(void)
 {
-    Ecl_Free();
+    EnemyEcl_Free();
 }
 
 ENEMY *Enemy_Spawn(

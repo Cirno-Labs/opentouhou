@@ -5,21 +5,21 @@
 
 FAKE_ECL_FILE fake_EclFile;
 
-RESULT Ecl_Load(void)
+RESULT EnemyEcl_Load(void)
 {
     return OK;
 }
 
-void Ecl_Free(void)
+void EnemyEcl_Free(void)
 {
 }
 
-int32_t Ecl_GetTimelineCount(void)
+int32_t EnemyEcl_GetTimelineCount(void)
 {
     return fake_EclFile.timeline_count;
 }
 
-const ECL_TIMELINE_ENTRY *Ecl_GetTimeline(const int32_t index)
+const ECL_TIMELINE_ENTRY *EnemyEcl_GetTimeline(const int32_t index)
 {
     static const ECL_TIMELINE_ENTRY end = { .time = -1 };
     return index < fake_EclFile.timeline_count //

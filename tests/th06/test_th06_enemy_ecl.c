@@ -165,7 +165,7 @@ static void M_Begin(const char *const case_name)
 
 static void M_End(void)
 {
-    Ecl_Free();
+    EnemyEcl_Free();
     Anm_Shutdown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);
@@ -196,7 +196,7 @@ static void M_InitEnemy(ENEMY *const enemy, const int16_t sub)
     enemy->script.state.frame_func = ECL_FUNC_NONE;
     enemy->turns.left = -1;
     enemy->life = 100;
-    Ecl_StartSub(&enemy->script.state, sub);
+    EnemyEcl_StartSub(&enemy->script.state, sub);
 }
 
 // Builds the file, loads it and starts m_Enemy at subroutine 0.
@@ -205,13 +205,13 @@ static void M_Load(void)
     static uint8_t bytes[ECL_BUILDER_MAX_SIZE];
     const size_t size = EclBuilder_Build(&m_Builder, bytes, nullptr);
     M_WriteFile(bytes, size);
-    CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
     M_InitEnemy(&m_Enemy, 0);
 }
 
 static ECL_RUN M_Frame(void)
 {
-    return Ecl_RunEnemy(&m_Enemy);
+    return EnemyEcl_RunEnemy(&m_Enemy);
 }
 
 static ECL_STATE *M_State(void)
@@ -237,7 +237,7 @@ static BULLET *M_AddBullet(
 static bool M_LoadFails(const uint8_t *const bytes, const size_t size)
 {
     M_WriteFile(bytes, size);
-    return !Result_Log(Ecl_Load(), LOG_LEVEL_INFO);
+    return !Result_Log(EnemyEcl_Load(), LOG_LEVEL_INFO);
 }
 
 static void M_PutU32(uint8_t *const out, const uint32_t value)
@@ -270,7 +270,7 @@ TEST(loading_parses_the_timeline)
         &m_Builder, 30, 4, ECL_TIMELINE_START_MSG, 8,
         (const uint32_t[]) { 0, 0, 0, 0, 0 });
     M_Load();
-    const ECL_TIMELINE_ENTRY *const timeline = Ecl_GetTimeline();
+    const ECL_TIMELINE_ENTRY *const timeline = EnemyEcl_GetTimeline();
     CHECK_EQ_INT(timeline[0].time, 10);
     CHECK_EQ_INT(timeline[0].opcode, ECL_TIMELINE_SPAWN);
     CHECK_EQ_INT(timeline[0].arg, 0);
@@ -318,8 +318,8 @@ TEST(timeline_entries_hold_only_the_arguments_of_their_size)
     CHECK(bytes[size - 4] == 0xff && bytes[size - 3] == 0xff);
     CHECK(bytes[size - 2] == 4 && bytes[size - 1] == 0);
     M_WriteFile(bytes, size);
-    CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
-    const ECL_TIMELINE_ENTRY *const entries = Ecl_GetTimeline();
+    CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
+    const ECL_TIMELINE_ENTRY *const entries = EnemyEcl_GetTimeline();
     // The bytes after an 8-byte entry belong to the next one.
     CHECK_EQ_INT(entries[0].opcode, ECL_TIMELINE_WAIT_MSG);
     CHECK_EQ_INT(entries[0].arg, 7);
@@ -338,8 +338,8 @@ TEST(timeline_entries_hold_only_the_arguments_of_their_size)
     CHECK(entries[4].time < 0);
     // The terminator needs only its time in the file.
     M_WriteFile(bytes, size - 2);
-    CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
-    CHECK(Ecl_GetTimeline()[4].time < 0);
+    CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
+    CHECK(EnemyEcl_GetTimeline()[4].time < 0);
     CHECK(M_LoadFails(bytes, size - 3));
     M_End();
 }
@@ -354,9 +354,9 @@ TEST(loading_reads_the_file_of_the_stage)
     Th06Data_Unmount();
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Session_SetStage(3);
-    CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
     Session_SetStage(2);
-    CHECK(!Result_Log(Ecl_Load(), LOG_LEVEL_INFO));
+    CHECK(!Result_Log(EnemyEcl_Load(), LOG_LEVEL_INFO));
     M_End();
 }
 

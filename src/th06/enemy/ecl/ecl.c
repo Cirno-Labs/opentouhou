@@ -39,7 +39,7 @@ static void M_RunPattern(
     if (func < 0 || func >= ECL_FUNC_COUNT) {
         LOG_FATAL("pattern function %d does not exist", func);
     }
-    g_EclPatterns[func].run(enemy, arg);
+    g_EnemyEclPatterns[func].run(enemy, arg);
 }
 
 // Saves the state at next, when the enemy keeps a call stack, and starts
@@ -55,7 +55,7 @@ static void M_Call(
     if (!enemy->flags.no_call_stack) {
         *M_StackSlot(enemy, enemy->script.depth) = *state;
     }
-    Ecl_StartSub(state, sub);
+    EnemyEcl_StartSub(state, sub);
     if ((is_interrupt || !enemy->flags.no_call_stack)
         && enemy->script.depth < M_MAX_DEPTH) {
         enemy->script.depth++;
@@ -183,57 +183,60 @@ static void M_Turn(ENEMY *const enemy)
     enemy->flags.facing = facing;
 }
 
-ECL_STEP Ecl_Nop(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Nop(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     return ECL_STEP_NEXT;
 }
 
 // Jumps to the target of instr at the time in word 0.
-ECL_STEP Ecl_Jump(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Jump(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->script.state.timer.current = instr->args[0];
     *pc = instr->target;
     return ECL_STEP_JUMP;
 }
 
-ECL_STEP Ecl_Delete(
+ECL_STEP EnemyEcl_Delete(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     return ECL_STEP_DELETE;
 }
 
-ECL_STEP Ecl_Loop(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+ECL_STEP EnemyEcl_Loop(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    int32_t value =
-        Ecl_WrapInt((int64_t)Ecl_GetIntOperand(enemy, &instr->args[2]) - 1);
-    Ecl_StoreVar(enemy, instr->args[2], &value);
+    int32_t value = EnemyEcl_WrapInt(
+        (int64_t)EnemyEcl_GetIntOperand(enemy, &instr->args[2]) - 1);
+    EnemyEcl_StoreVar(enemy, instr->args[2], &value);
     if (value <= 0) {
         return ECL_STEP_NEXT;
     }
-    return Ecl_Jump(enemy, instr, pc);
+    return EnemyEcl_Jump(enemy, instr, pc);
 }
 
-ECL_STEP Ecl_CompareInt(
+ECL_STEP EnemyEcl_CompareInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
-    const int32_t x = Ecl_GetIntOperand(enemy, &instr->args[0]);
-    const int32_t y = Ecl_GetIntOperand(enemy, &instr->args[1]);
+    const int32_t x = EnemyEcl_GetIntOperand(enemy, &instr->args[0]);
+    const int32_t y = EnemyEcl_GetIntOperand(enemy, &instr->args[1]);
     state->compare = M_OrderInts(x, y);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_CompareFloat(
+ECL_STEP EnemyEcl_CompareFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
-    const float a = Ecl_GetFloatOperand(enemy, &instr->args[0]);
-    const float b = Ecl_GetFloatOperand(enemy, &instr->args[1]);
+    const float a = EnemyEcl_GetFloatOperand(enemy, &instr->args[0]);
+    const float b = EnemyEcl_GetFloatOperand(enemy, &instr->args[1]);
     state->compare = a == b ? 0 : (a < b ? -1 : 1);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_JumpIf(
+ECL_STEP EnemyEcl_JumpIf(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -241,35 +244,36 @@ ECL_STEP Ecl_JumpIf(
     if (!M_Compare(op, state->compare)) {
         return ECL_STEP_NEXT;
     }
-    return Ecl_Jump(enemy, instr, pc);
+    return EnemyEcl_Jump(enemy, instr, pc);
 }
 
-ECL_STEP Ecl_CallSub(
+ECL_STEP EnemyEcl_CallSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
     M_Call(enemy, *pc + 1, (int16_t)instr->args[0], false);
     state->int_vars[0] = instr->args[1];
-    state->float_vars[0] = Ecl_GetArgFloat(instr, 2);
+    state->float_vars[0] = EnemyEcl_GetArgFloat(instr, 2);
     return ECL_STEP_RESTART;
 }
 
-ECL_STEP Ecl_CallIf(
+ECL_STEP EnemyEcl_CallIf(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const ECL_OP op = (ECL_OP)instr->opcode;
     if (!M_Compare(
             op,
             M_OrderInts(
-                Ecl_GetIntOperand(enemy, &instr->args[3]), instr->args[4]))) {
+                EnemyEcl_GetIntOperand(enemy, &instr->args[3]),
+                instr->args[4]))) {
         return ECL_STEP_NEXT;
     }
-    return Ecl_CallSub(enemy, instr, pc);
+    return EnemyEcl_CallSub(enemy, instr, pc);
 }
 
 // Pops the stack also without a call stack, which then restores what
 // an earlier call saved.
-ECL_STEP Ecl_Return(
+ECL_STEP EnemyEcl_Return(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -278,7 +282,7 @@ ECL_STEP Ecl_Return(
     return ECL_STEP_RESTART;
 }
 
-ECL_STEP Ecl_InterruptSub(
+ECL_STEP EnemyEcl_InterruptSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->script.pending_interrupt = instr->args[0];
@@ -286,14 +290,14 @@ ECL_STEP Ecl_InterruptSub(
     return ECL_STEP_RESTART;
 }
 
-ECL_STEP Ecl_CallFunc(
+ECL_STEP EnemyEcl_CallFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_RunPattern(enemy, (ECL_FUNC)instr->args[0], &instr->args[1]);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetFrameFunc(
+ECL_STEP EnemyEcl_SetFrameFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -302,31 +306,31 @@ ECL_STEP Ecl_SetFrameFunc(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_AddTime(
+ECL_STEP EnemyEcl_AddTime(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     ECL_STATE *const state = &enemy->script.state;
-    state->timer.current = Ecl_WrapInt(
+    state->timer.current = EnemyEcl_WrapInt(
         (int64_t)state->timer.current
-        + Ecl_GetIntOperand(enemy, &instr->args[0]));
+        + EnemyEcl_GetIntOperand(enemy, &instr->args[0]));
     return ECL_STEP_NEXT;
 }
 
 static const M_HANDLER m_Handlers[ECL_OP_COUNT] = {
-#define M_ENTRY(name, value, handler) [ECL_OP_##name] = Ecl_##handler,
+#define M_ENTRY(name, value, handler) [ECL_OP_##name] = EnemyEcl_##handler,
     ECL_OPS(M_ENTRY)
 #undef M_ENTRY
 };
 
-void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
+void EnemyEcl_StartSub(ECL_STATE *const state, const int16_t sub)
 {
-    ASSERT(Ecl_IsSub(sub));
+    ASSERT(EnemyEcl_IsSub(sub));
     state->pc = 0;
     Timer_Set(&state->timer, 0);
     state->sub = sub;
 }
 
-ECL_RUN Ecl_RunEnemy(ENEMY *const enemy)
+ECL_RUN EnemyEcl_RunEnemy(ENEMY *const enemy)
 {
     ECL_STATE *const state = &enemy->script.state;
     int32_t pc;
@@ -337,7 +341,7 @@ restart:
         goto restart;
     }
     while (true) {
-        ECL_INSTR *const instr = Ecl_GetInstr(state->sub, pc);
+        ECL_INSTR *const instr = EnemyEcl_GetInstr(state->sub, pc);
         if (state->timer.current != instr->time) {
             break;
         }
