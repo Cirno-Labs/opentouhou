@@ -67,6 +67,19 @@ void Menu_Begin(
 // frame. Each update ends by adding one to the idle frame.
 MENU_EVENTS Menu_Update(uint16_t keys);
 
+// Suspends the shown page in the frame of its update, as if the update had
+// stopped before it took the keys and counted the frame: the idle frame
+// and the gate go back to their values from before that step. The page,
+// the selection and the gates stay, and updates change nothing until
+// Menu_Resume.
+void Menu_Suspend(void);
+
+// Resumes the suspended page. The next update carries on the suspended
+// one: it takes the keys of the resume frame whatever the gate, reports
+// cancel and counts the frame, but moves and chooses nothing. The update
+// after it draws the page again with its gate closed.
+void Menu_Resume(void);
+
 // Ends the shown page. The selection, the idle frame and the gates keep
 // their values.
 void Menu_End(void);
