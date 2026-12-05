@@ -1,15 +1,3 @@
-# Controlled primitive profile: rows describe the preceding physical edge.
-# No title, gameplay or graphics parity is claimed.
-frames 300
+frames 600
 backend clock pinned
 input 0 none
-input 20 up_right+shot+focus
-input 21 down_left+bomb
-input 22 none
-input 60 up+down+left+right
-input 75 none
-input 100 up_left+down_right+q+space
-input 115 none
-input 160 cancel+ok
-input 161 focus
-input 162 none

@@ -1,35 +1,16 @@
 #include "replay/harness/native.h"
 #include "replay/th04/harness.h"
 #include "th04/hooks.h"
-#include "th04/input.h"
 #include "th04/program.h"
-#include "th04/random.h"
-#include "th04/wait.h"
+
+#include "core/hash/crc32.h"
 
 #include <string.h>
 
 typedef struct {
     DRIVER *driver;
-    WAIT_CLOCK clock;
-    INPUT_FRAME result;
-    uint16_t random;
+    uint32_t buttons;
 } TH04_NATIVE;
-
-static TH04_NATIVE *m_Native;
-
-static RESULT M_Init(void)
-{
-    Wait_Init(&m_Native->clock);
-    Wait_Begin(&m_Native->clock, 0);
-    memset(&m_Native->result, 0, sizeof(m_Native->result));
-    m_Native->random = 0;
-    return OK;
-}
-
-static void M_Shutdown(void)
-{
-    Wait_End(&m_Native->clock);
-}
 
 static bool M_Idle(void *context)
 {
@@ -38,21 +19,100 @@ static bool M_Idle(void *context)
 
 static void M_Seed(void *context)
 {
-    Random_Reset();
 }
 
 static void M_Sample(void *const context, uint32_t *const row)
 {
     const TH04_NATIVE *const native = context;
-    row[TH04_COLUMN_actions] = native->result.actions;
-    row[TH04_COLUMN_focus] = native->result.focus;
-    row[TH04_COLUMN_random_result] = native->random;
+    PROGRAM_VIEW view;
+    Program_GetView(&view);
+    const uint8_t *const score =
+        view.gameplay.active ? view.gameplay.score.digits : view.session.score;
+    memset(row, 0, TH04_COLUMN_COUNT * sizeof(*row));
+    row[TH04_COLUMN_buttons] = native->buttons;
+    row[TH04_COLUMN_program] = view.session.program;
+    row[TH04_COLUMN_count1] = view.count1;
+    row[TH04_COLUMN_count2] = view.count2;
+    row[TH04_COLUMN_actions] = view.input.actions;
+    row[TH04_COLUMN_focus] = view.input.focus;
+    row[TH04_COLUMN_menu_seed] = view.session.seed;
+    row[TH04_COLUMN_random_seed] = view.random.seed;
+    row[TH04_COLUMN_random_ring_crc] =
+        Crc32_Compute(view.random.ring, sizeof(view.random.ring));
+    row[TH04_COLUMN_random_cursor] = view.random.cursor;
+    row[TH04_COLUMN_rank] = (uint32_t)view.session.options.rank;
+    row[TH04_COLUMN_music] = (uint32_t)view.session.options.bgm;
+    row[TH04_COLUMN_effects] = (uint32_t)view.session.options.sound_effects;
+    row[TH04_COLUMN_turbo] = view.session.options.turbo;
+    row[TH04_COLUMN_character] = view.session.character;
+    row[TH04_COLUMN_shot] = view.session.shot;
+    row[TH04_COLUMN_stage] = view.session.stage;
+    row[TH04_COLUMN_resource_stage] = view.session.resource_stage;
+    row[TH04_COLUMN_lives] = view.session.lives;
+    row[TH04_COLUMN_bombs] = view.session.bombs;
+    row[TH04_COLUMN_graze] = view.session.graze;
+    row[TH04_COLUMN_misses] = view.session.misses;
+    row[TH04_COLUMN_bombs_used] = view.session.bombs_used;
+    row[TH04_COLUMN_demo] = view.session.demo;
+    row[TH04_COLUMN_end_sequence] = view.session.end_sequence;
+    row[TH04_COLUMN_ending_type] =
+        view.session.end_sequence == END_SEQUENCE_GOOD
+            || view.session.end_sequence == END_SEQUENCE_BAD
+        ? view.session.ending_type
+        : 0;
+    row[TH04_COLUMN_logo_shown] = view.session.logo_shown;
+    row[TH04_COLUMN_gameplay_active] = view.gameplay.active;
+    row[TH04_COLUMN_actors_active] = view.gameplay.actors_active;
+    row[TH04_COLUMN_frame] = view.gameplay.frame;
+    row[TH04_COLUMN_std_frames] = view.gameplay.std_frames;
+    row[TH04_COLUMN_total_frames] = view.gameplay.total_frames;
+    row[TH04_COLUMN_slow_frames] = view.gameplay.slow_frames;
+    row[TH04_COLUMN_gameplay_rank] = view.gameplay.rank;
+    row[TH04_COLUMN_slowdown] = view.gameplay.slowdown;
+    row[TH04_COLUMN_scroll_active] = view.gameplay.scroll_active;
+    row[TH04_COLUMN_player_x] = (uint16_t)view.gameplay.player.position.x;
+    row[TH04_COLUMN_player_y] = (uint16_t)view.gameplay.player.position.y;
+    row[TH04_COLUMN_options_x] = (uint16_t)view.gameplay.player.options.x;
+    row[TH04_COLUMN_options_y] = (uint16_t)view.gameplay.player.options.y;
+    row[TH04_COLUMN_hit] = view.gameplay.player.hit;
+    row[TH04_COLUMN_miss_time] = view.gameplay.player.miss_time;
+    row[TH04_COLUMN_invincibility] = view.gameplay.player.invincibility;
+    row[TH04_COLUMN_power] = view.gameplay.shot_power.power;
+    row[TH04_COLUMN_shot_level] = view.gameplay.shot_power.level;
+    row[TH04_COLUMN_overflow] = view.gameplay.shot_power.overflow;
+    row[TH04_COLUMN_boss_phase] = view.gameplay.boss_phase;
+    row[TH04_COLUMN_midboss_active] = view.gameplay.midboss_active;
+    row[TH04_COLUMN_bomb_active] = view.gameplay.bomb_active;
+    row[TH04_COLUMN_score0] = score[0];
+    row[TH04_COLUMN_score1] = score[1];
+    row[TH04_COLUMN_score2] = score[2];
+    row[TH04_COLUMN_score3] = score[3];
+    row[TH04_COLUMN_score4] = score[4];
+    row[TH04_COLUMN_score5] = score[5];
+    row[TH04_COLUMN_score6] = score[6];
+    row[TH04_COLUMN_score7] = score[7];
 }
 
 static void M_VSync(void *const context)
 {
-    TH04_NATIVE *const native = context;
+    const TH04_NATIVE *const native = context;
     Driver_EndCalc(native->driver);
+}
+
+static void M_PrepareInput(
+    void *const context, DRIVER *const driver, void *const input)
+{
+    TH04_NATIVE *const native = context;
+    native->buttons = Driver_Buttons(driver, 0);
+    INPUT_SAMPLE *const sample = input;
+    uint64_t time = Shell_GetWallClock() * 1000;
+    Driver_RecordClock(driver, TH04_CLOCK_FRAME, time);
+    Driver_Clock(driver, TH04_CLOCK_FRAME, &time);
+    sample->frame_microseconds = time;
+    time = 0;
+    Driver_RecordClock(driver, TH04_CLOCK_ORIGIN, time);
+    Driver_Clock(driver, TH04_CLOCK_ORIGIN, &time);
+    sample->origin_microseconds = time;
 }
 
 static void M_Hook(void *const context, DRIVER *const driver)
@@ -62,25 +122,9 @@ static void M_Hook(void *const context, DRIVER *const driver)
     Hooks_Set((HOOKS) { .on_vsync = M_VSync, .arg = native });
 }
 
-static bool M_Tick(const void *const input)
-{
-    if (Wait_HostTick(&m_Native->clock)) {
-        Hooks_CallOnVSync();
-        Wait_VSync(&m_Native->clock);
-        Input_Reset(&m_Native->result, input);
-        m_Native->random = Random_Next();
-    }
-    return true;
-}
-
 int main(int argc, char **argv)
 {
     TH04_NATIVE native = {};
-    m_Native = &native;
-    GAME_DESC game = g_GameDesc;
-    game.init = M_Init;
-    game.tick = M_Tick;
-    game.shutdown = M_Shutdown;
     const NATIVE_PORT port = {
         .port = {
             .game = &g_Th04Harness,
@@ -89,11 +133,11 @@ int main(int argc, char **argv)
             .idle = M_Idle,
             .seed = M_Seed,
         },
-        .game = &game,
+        .game = &g_GameDesc,
+        .prepare_input = M_PrepareInput,
         .hook = M_Hook,
     };
     const int result = Native_Main(&port, argc, argv);
     Hooks_Set((HOOKS) {});
-    m_Native = nullptr;
     return result;
 }

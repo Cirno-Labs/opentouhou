@@ -7,6 +7,8 @@
 #include "th04/bosses/boss.h"
 #include "th04/hud.h"
 #include "th04/input.h"
+#include "th04/player.h"
+#include "th04/score.h"
 #include "th04/session.h"
 #include "th04/stage_bonus.h"
 #include "th04/transition.h"
@@ -40,6 +42,24 @@ typedef struct {
     TILE_IMAGES marisa_stage_one_tiles;
     DEMO_DATA demos[4];
 } GAMEPLAY_ASSETS;
+
+typedef struct {
+    bool active;
+    bool actors_active;
+    uint16_t frame;
+    uint16_t std_frames;
+    uint32_t total_frames;
+    uint32_t slow_frames;
+    uint8_t rank;
+    uint8_t slowdown;
+    bool scroll_active;
+    PLAYER player;
+    SCORE score;
+    SHOT_POWER shot_power;
+    uint8_t boss_phase;
+    bool midboss_active;
+    bool bomb_active;
+} GAMEPLAY_VIEW;
 
 // Preloads immutable MAIN resources for both characters, all seven stages,
 // all rank-selected eyes and four recorded demo banks.
@@ -108,3 +128,6 @@ const PATTERN_IMAGE *Gameplay_GetPatterns(void);
 // program or ending the resident audio driver. Discards pending score delta.
 // Disables the owned MAIN IRQ without clearing its clock storage or epoch.
 void Gameplay_End(void);
+
+// Copies live MAIN state for replay; clears inactive portions.
+void Gameplay_GetView(GAMEPLAY_VIEW *out);
