@@ -128,15 +128,15 @@ static bool M_Advance(void *context)
 
 static void M_OnLoad(void *context, const char *const name, const uint16_t psp)
 {
-    if (strcmp(name, "PMD.COM") == 0) {
+    if (strcmp(name, "PMD86.COM") == 0) {
         m_PmdBase = (uint32_t)psp * 16;
-        Dosbox_ObserveSite(m_PmdBase + 0x3dee);
+        Dosbox_ObserveSite(m_PmdBase + 0x5409);
     }
 }
 
 static void M_ObserveSite(void *context, const uint32_t address)
 {
-    if (m_PmdBase != 0 && address == m_PmdBase + 0x3dee) {
+    if (m_PmdBase != 0 && address == m_PmdBase + 0x5409) {
         const DOSBOX_REGS regs = Dosbox_Regs();
         if (regs.dx == 0x18a && regs.ax == 0x273f) {
             Dosbox_PinClock();

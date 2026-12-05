@@ -21,7 +21,7 @@ int main(int argc, char **argv)
          "D:\\TOUHOU\\GENSO\\GENSOU.SCR"),
         "ZUN -I",
         "ZUN -S",
-        "PMD /M8 /V0 /E2 /K",
+        "PMD86 /M8 /V0 /E2 /K",
         "OP.EXE",
     };
     const DOSBOX_PROGRAM program = {
