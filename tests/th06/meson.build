@@ -129,7 +129,7 @@ th06_tests = {
       'env': ['TEST_DIR'],
     },
     'th06/stage': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
-    'th06/ecl': {
+    'th06/enemy_ecl': {
       'sources': [
         'anm_builder.c',
         'ecl_builder.c',

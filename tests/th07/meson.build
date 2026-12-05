@@ -115,9 +115,9 @@ th07_tests = {
     'th07/game_manager_chain': {
       'sources': [
         'fakes/bullet.c',
-        'fakes/ecl_file.c',
         'fakes/effect.c',
         'fakes/enemy.c',
+        'fakes/enemy_ecl_file.c',
         'fakes/game_timer.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
@@ -255,9 +255,9 @@ th07_tests = {
       'sources': th07_data + [
         'fakes/ascii.c',
         'fakes/bullet.c',
-        'fakes/ecl.c',
-        'fakes/ecl_file.c',
         'fakes/effect.c',
+        'fakes/enemy_ecl.c',
+        'fakes/enemy_ecl_file.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
         'fakes/item.c',
@@ -269,17 +269,17 @@ th07_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th07/ecl': {
+    'th07/enemy_ecl': {
       'sources': th07_data + th07_play_fakes + [
         'th07_ecl_builder.c',
         'th07_play_setup.c',
       ],
       'env': ['TEST_DIR'],
     },
-    'th07/ecl_patterns': {
+    'th07/enemy_ecl_patterns': {
       'sources': th07_data + th07_play_fakes + [
-        'fakes/ecl.c',
-        'fakes/ecl_file.c',
+        'fakes/enemy_ecl.c',
+        'fakes/enemy_ecl_file.c',
         'th07_play_setup.c',
       ],
       'env': ['TEST_DIR'],

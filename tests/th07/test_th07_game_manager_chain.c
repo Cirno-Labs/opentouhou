@@ -2,7 +2,6 @@
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/buttons.h"
-#include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game_manager.h"
@@ -82,7 +81,7 @@ static RESULT M_EnemyRegister(void)
     return M_Register('E');
 }
 
-static RESULT M_EclLoad(void)
+static RESULT M_EnemyLoad(void)
 {
     return M_Register('L');
 }
@@ -117,7 +116,7 @@ static void M_EnemyRemove(void)
     M_Event('e');
 }
 
-static void M_EclFree(void)
+static void M_EnemyFree(void)
 {
     M_Event('l');
 }
@@ -236,12 +235,12 @@ static void M_Setup(void)
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     fake_Bullet.on_register = M_BulletRegister;
     fake_Bullet.on_remove = M_BulletRemove;
-    fake_EclFile.on_load = M_EclLoad;
-    fake_EclFile.on_free = M_EclFree;
     fake_Effect.on_register = M_EffectRegister;
     fake_Effect.on_remove = M_EffectRemove;
     fake_Enemy.on_register = M_EnemyRegister;
     fake_Enemy.on_remove = M_EnemyRemove;
+    fake_Enemy.on_load = M_EnemyLoad;
+    fake_Enemy.on_free = M_EnemyFree;
     fake_Gui.on_register = M_GuiRegister;
     fake_Gui.on_remove = M_GuiRemove;
     fake_Player.on_register = M_PlayerRegister;

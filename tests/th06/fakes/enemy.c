@@ -3,6 +3,7 @@
 #include "th06/enemy.h"
 
 #include "tests/th06/fakes/fake.h"
+#include "th06/enemy/ecl/file.h"
 
 ENEMY_MANAGER fake_Enemies;
 const ENEMY_MANAGER *const g_Enemies = &fake_Enemies;
@@ -15,6 +16,16 @@ RESULT Enemy_Register(void)
 
 void Enemy_Remove(void)
 {
+}
+
+RESULT Enemy_Load(void)
+{
+    return Ecl_Load();
+}
+
+void Enemy_Free(void)
+{
+    Ecl_Free();
 }
 
 ENEMY *Enemy_Spawn(

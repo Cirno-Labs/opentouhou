@@ -7,9 +7,10 @@
 
 #include "th07/ascii.h"
 #include "th07/bomb.h"
-#include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
+#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/file.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/item.h"
@@ -87,8 +88,6 @@ typedef struct {
     // What Ecl_GetTimeline returns for each index, and how many there are.
     const ECL_TIMELINE_ENTRY *timelines[ECL_TIMELINE_COUNT];
     int32_t timeline_count;
-    RESULT (*on_load)(void);
-    void (*on_free)(void);
 } FAKE_ECL_FILE;
 
 typedef struct {
@@ -129,6 +128,8 @@ typedef struct {
     int32_t clear_start;
     RESULT (*on_register)(void);
     void (*on_remove)(void);
+    RESULT (*on_load)(void);
+    void (*on_free)(void);
 } FAKE_ENEMY;
 
 typedef struct {
