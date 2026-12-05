@@ -166,8 +166,7 @@ static RESULT M_Init(void)
     g_Program.display.font_saved = false;
     m_Program.initialized = false;
     g_Program.run.game_over = g_Program.run.ending_program = false;
-    g_Program.run.save_scores = g_Program.run.save_settings = m_Program.failed =
-        false;
+    m_Program.failed = false;
     m_Program.audio.pmd = nullptr;
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     m_Program.audio.output = nullptr;
@@ -176,7 +175,6 @@ static RESULT M_Init(void)
     Arena_Init(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
     MUST(Data_MountArchive(files));
-    MUST(Saves_LoadScores(files, Shell_GetUserFiles(), &g_Program.run.scores));
     Result_Log(
         Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
@@ -262,17 +260,7 @@ static bool M_FinishTick(void)
     if (!m_Program.initialized) {
         return true;
     }
-    bool success = true;
-    if (g_Program.run.save_scores) {
-        g_Program.run.save_scores = false;
-        success = Result_Log(
-            Saves_SaveScores(Shell_GetUserFiles(), &g_Program.run.scores),
-            LOG_LEVEL_ERROR);
-    }
-    if (g_Program.run.save_settings) {
-        g_Program.run.save_settings = false;
-        Shell_RequestSaveSettings();
-    }
+    bool success = Result_Log(Scores_FlushSaves(), LOG_LEVEL_ERROR);
     if (Audio_Failed()) {
         const RESULT error = Audio_TakeError();
         Result_Log(error, LOG_LEVEL_ERROR);
@@ -315,7 +303,6 @@ static void M_Shutdown(void)
     m_Program.audio.pmd = nullptr;
     Arena_Free(&m_Arena);
     GameManager_End();
-    g_Program.run.save_scores = g_Program.run.save_settings = false;
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 

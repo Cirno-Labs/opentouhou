@@ -17,6 +17,7 @@
 #include "core/base/utils.h"
 #include "core/vfs.h"
 #include "shell/game/files.h"
+#include "shell/game/requests.h"
 
 #include <string.h>
 
@@ -745,7 +746,7 @@ static void M_Clear(void)
     m_Opening.session = &g_Program.run.session;
     m_Opening.settings = &g_Settings;
     m_Opening.console = &g_Program.display.console;
-    m_Opening.scores = &g_Program.run.scores;
+    m_Opening.scores = g_Scores;
 }
 
 RESULT Title_LoadAssets(
@@ -767,7 +768,7 @@ static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
     SESSION *const session = &g_Program.run.session;
     Session_BeginDemo(session, &g_Settings, events->demo);
     Session_ConfigureDemo(session);
-    g_Program.run.save_settings = true;
+    Shell_RequestSaveSettings();
     m_Opening.last_demo = events->demo;
     Scene_Request(
         session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);

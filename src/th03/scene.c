@@ -5,7 +5,6 @@
 #include "th03/scenes/ending.h"
 #include "th03/scenes/game_over.h"
 #include "th03/scenes/music_room.h"
-#include "th03/scenes/opening.h"
 #include "th03/scenes/pause.h"
 #include "th03/scenes/scores.h"
 #include "th03/scenes/selection.h"

@@ -54,16 +54,16 @@ TEST(normal_clears_require_no_continues_and_unlock_extra_after_all_shots)
     TestSaves_Defaults(&scores);
     const HIGH_SCORES before = scores;
     for (uint8_t shot = 0; shot < 3; shot++) {
-        CHECK_EQ_INT(Saves_RecordClear(&scores, shot, false, 1), -1);
-        CHECK_EQ_INT(Saves_RecordClear(&scores, shot, false, UINT16_MAX), -1);
+        CHECK_EQ_INT(Saves_MarkClear(&scores, shot, false, 1), -1);
+        CHECK_EQ_INT(Saves_MarkClear(&scores, shot, false, UINT16_MAX), -1);
     }
     CHECK(memcmp(&scores, &before, sizeof(scores)) == 0);
     const int16_t markers[] = { 318, 118, 218 };
     for (uint8_t shot = 0; shot < 3; shot++) {
         scores.sections[shot].cleared = -1;
-        CHECK_EQ_INT(Saves_RecordClear(&scores, shot, false, 0), shot);
+        CHECK_EQ_INT(Saves_MarkClear(&scores, shot, false, 0), shot);
         CHECK_EQ_INT(scores.sections[shot].cleared, markers[shot]);
-        CHECK_EQ_INT(Saves_RecordClear(&scores, shot, false, 0), shot);
+        CHECK_EQ_INT(Saves_MarkClear(&scores, shot, false, 0), shot);
         HIGH_SCORE_CLEARS clears;
         Saves_GetClears(&scores, &clears);
         CHECK(clears.game[shot]);
@@ -88,13 +88,13 @@ TEST(extra_clear_keeps_unrelated_bits_and_round_trips_through_score_codec)
     scores.sections[3].cleared = (int16_t)0xa5f8;
     const HIGH_SCORES before = scores;
     for (uint8_t shot = 0; shot < 3; shot++) {
-        CHECK_EQ_INT(Saves_RecordClear(&scores, shot, true, UINT16_MAX), 3);
+        CHECK_EQ_INT(Saves_MarkClear(&scores, shot, true, UINT16_MAX), 3);
         CHECK_EQ_INT(
             (uint16_t)scores.sections[3].cleared,
             0xa5f8 | ((1u << (shot + 1)) - 1));
     }
     const HIGH_SCORES completed = scores;
-    CHECK_EQ_INT(Saves_RecordClear(&scores, 2, true, 0), 3);
+    CHECK_EQ_INT(Saves_MarkClear(&scores, 2, true, 0), 3);
     CHECK(memcmp(&scores, &completed, sizeof(scores)) == 0);
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(&scores, &clears);

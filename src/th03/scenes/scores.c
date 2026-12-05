@@ -9,8 +9,10 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/program.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
+#include "shell/game/files.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -49,6 +51,11 @@ static struct {
     bool name_first;
     bool fade_music;
 } m_Scores;
+
+static HIGH_SCORES m_HighScores;
+static bool m_SavePending;
+
+const HIGH_SCORES *const g_Scores = &m_HighScores;
 
 static const char m_Alphabet[] =
     "ABCDEFGHIJKLM   NOPQRSTUVWXYZ   0123456789.,!?";
@@ -459,6 +466,15 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     return events;
 }
 
+RESULT Scores_FlushSaves(void)
+{
+    if (!m_SavePending) {
+        return OK;
+    }
+    m_SavePending = false;
+    return Saves_SaveScores(Shell_GetUserFiles(), &m_HighScores);
+}
+
 static SCENE M_Next(void)
 {
     const SESSION *const session = &g_Program.run.session;
@@ -475,10 +491,11 @@ static SCENE M_Next(void)
 static void M_Update(void)
 {
     const M_EVENTS events = M_Step(g_Input);
-    g_Program.run.save_scores |= events.save_scores;
+    m_SavePending |= events.save_scores;
     if (events.complete) {
-        g_Program.run.session.characters_unlocked =
-            Saves_CharactersUnlocked(&g_Program.run.scores);
+        if (Saves_CharactersUnlocked(&m_HighScores)) {
+            Session_UnlockCharacters(&g_Program.run.session);
+        }
         Scene_Request(M_Next());
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
@@ -492,11 +509,24 @@ static RESULT M_Begin(const SCENE from)
     Shell_RequestSaveSettings();
     Session_ShowScores(session, from == SCENE_TITLE);
     Program_Enter(from);
-    M_Start(&g_Assets->scores, &g_Program.run.scores, session);
+    M_Start(&g_Assets->scores, &m_HighScores, session);
+    return OK;
+}
+
+// Loads the high scores and the character unlock they hold.
+static RESULT M_Init(void)
+{
+    m_SavePending = false;
+    MUST(Saves_LoadScores(
+        Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores));
+    if (Saves_CharactersUnlocked(&m_HighScores)) {
+        Session_UnlockCharacters(&g_Program.run.session);
+    }
     return OK;
 }
 
 const SCENE_STRATEGY g_SceneScores = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

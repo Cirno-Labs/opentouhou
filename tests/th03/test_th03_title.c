@@ -51,6 +51,7 @@ static void M_InitReveal(ARENA *const arena)
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
+    CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
     m_AudioCount = 0;
     Arena_Init(arena, "TH03 title test", 2 * 1024 * 1024);
@@ -179,6 +180,7 @@ static void M_Init(ARENA *const arena)
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
+    CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
     SESSION *const session = &g_Program.run.session;
     Arena_Init(arena, "TH03 opening test", 2 * 1024 * 1024);

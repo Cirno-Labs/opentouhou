@@ -3,6 +3,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "th02/game_manager.h"
 #include "th02/program.h"
+#include "th02/scenes/scores.h"
 
 static RESULT M_Begin(const SCENE from)
 {
@@ -20,7 +21,7 @@ static void M_Update(void)
     }
     SESSION *const session = &g_Program.run.session;
     if (session->stage == STAGE_EXTRA) {
-        g_Program.run.save_scores = true;
+        Scores_MarkClear(session->shot_type, true, 0);
         session->stage = STAGE_ENDING;
     } else {
         session->stage++;

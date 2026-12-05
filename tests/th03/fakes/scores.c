@@ -1,8 +1,18 @@
 #include "th03/scenes/scores.h"
 
 #include "tests/th03/fakes/fake.h"
+#include "th03/assets/loaders/saves.h"
 
 #include <string.h>
+
+static HIGH_SCORES m_Scores;
+
+const HIGH_SCORES *const g_Scores = &m_Scores;
+
+RESULT Scores_FlushSaves(void)
+{
+    return OK;
+}
 
 RESULT Scores_Load(
     VFS *const files, const TEXT_FONT *const font,

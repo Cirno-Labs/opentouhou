@@ -70,7 +70,6 @@ th03_main_lib = static_library(
   'scenes/ending.c',
   'scenes/game_over.c',
   'scenes/music_room.c',
-  'scenes/opening.c',
   'scenes/pause.c',
   'scenes/scores.c',
   'scenes/selection.c',

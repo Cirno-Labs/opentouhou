@@ -8,6 +8,25 @@
 FAKE_SCORES fake_Scores;
 
 static bool m_Ending;
+static HIGH_SCORES m_Scores;
+static bool m_SavePending;
+
+const HIGH_SCORES *const g_Scores = &m_Scores;
+
+int8_t Scores_MarkClear(uint8_t shot_type, bool extra, uint16_t continues_used)
+{
+    m_SavePending = true;
+    return 0;
+}
+
+RESULT Scores_FlushSaves(void)
+{
+    if (!m_SavePending) {
+        return OK;
+    }
+    m_SavePending = false;
+    return Saves_SaveScores(nullptr, &m_Scores);
+}
 
 int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues)
 {
@@ -21,7 +40,7 @@ static void M_EntryUpdate(void)
     if (!fake_Scores.complete) {
         return;
     }
-    g_Program.run.save_scores |= fake_Scores.save_section;
+    m_SavePending |= fake_Scores.save_section;
     fake_Scores.save_section = false;
     Scene_Request(m_Ending ? SCENE_TITLE : SCENE_GAMEPLAY);
 }

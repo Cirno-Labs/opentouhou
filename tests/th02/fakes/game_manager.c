@@ -15,7 +15,7 @@ void GameManager_Init(const FONTS_TRAM_LOADER *font)
 
 void GameManager_Begin(
     SESSION *session, const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo,
-    int32_t highest_record, bool fix_bomb_transition_overread)
+    int32_t high_score, bool fix_bomb_transition_overread)
 {
     Fake_Called("GameManager_Begin");
     m_Paused = false;

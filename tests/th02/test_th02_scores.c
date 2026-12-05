@@ -18,6 +18,8 @@
 
 static INPUT_SAMPLE m_Input;
 static uint8_t m_Logo[160];
+// The last update wrote the high scores.
+static bool m_Saved;
 
 static void M_Init(void)
 {
@@ -36,7 +38,10 @@ static void M_Init(void)
     Draw_ChargerInit();
     Palette_Init();
     Palette_SetToneQuiet(50);
-    TestSaves_Defaults(&g_Program.run.scores);
+    if (fake_ProgramUserFiles == nullptr) {
+        fake_ProgramUserFiles = TestSaves_Mount("scores-user");
+    }
+    TestSaves_InitScores(nullptr);
     SCORES_ASSETS *const assets = &fake_Assets.scores;
     for (int i = 0; i < 16; i++) {
         assets->palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
@@ -55,9 +60,13 @@ static bool M_Update(const SCENE_STRATEGY *const scene, const bool vsync)
         Wait_VSync();
     }
     Input_Latch(&m_Input);
-    g_Program.run.save_scores = false;
     const int requests = Fake_CallCount("Scene_Request");
     scene->update();
+    CHECK(IS_OK(Scores_FlushSaves()));
+    m_Saved = Vfs_Exists(fake_ProgramUserFiles, "HUUHI.DAT");
+    if (m_Saved) {
+        CHECK(IS_OK(Vfs_Remove(fake_ProgramUserFiles, "HUUHI.DAT")));
+    }
     return Fake_CallCount("Scene_Request") != requests;
 }
 
@@ -94,8 +103,8 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 {
     for (size_t ending = 0; ending < 2; ending++) {
         M_BeginEntry(123456, ending != 0);
-        HIGH_SCORE_SECTION *const sections = g_Program.run.scores.sections;
-        HIGH_SCORE_RECORD *const record = &sections[1].records[0];
+        const HIGH_SCORE_SECTION *const sections = g_Scores->sections;
+        const HIGH_SCORE_RECORD *const record = &sections[1].records[0];
         CHECK_EQ_INT(record->score, 123456);
         CHECK_EQ_INT(record->stage, ending != 0 ? 127 : 2);
         CHECK_EQ_INT(record->year, 2026);
@@ -114,7 +123,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         M_Update(&g_SceneScoreEntry, true);
         m_Input.cancel = true;
         CHECK(M_Update(&g_SceneScoreEntry, true));
-        CHECK(g_Program.run.save_scores);
+        CHECK(m_Saved);
         CHECK_EQ_INT(
             fake_Scene.last_request,
             ending != 0 ? SCENE_TITLE : SCENE_GAMEPLAY);
@@ -128,7 +137,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
 {
     M_BeginEntry(999, false);
-    const HIGH_SCORES saved = g_Program.run.scores;
+    const HIGH_SCORES saved = *g_Scores;
     for (size_t frame = 0; frame < 8; frame++) {
         CHECK(!M_Update(&g_SceneScoreEntry, true));
     }
@@ -142,10 +151,10 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
         done = M_Update(&g_SceneScoreEntry, true);
-        CHECK(!g_Program.run.save_scores);
+        CHECK(!m_Saved);
     }
     CHECK(done);
-    CHECK(memcmp(&saved, &g_Program.run.scores, sizeof(saved)) == 0);
+    CHECK(memcmp(&saved, g_Scores, sizeof(saved)) == 0);
     TestVideo_Free();
 }
 
@@ -251,14 +260,16 @@ TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
 {
     M_Init();
     g_Settings.difficulty = 2;
-    HIGH_SCORE_SECTION *const section = &g_Program.run.scores.sections[2];
+    HIGH_SCORES scores = *g_Scores;
+    HIGH_SCORE_SECTION *const section = &scores.sections[2];
     section->records[0].score = 0;
     section->records[1].score = -1;
     section->records[2].stage = 127;
     section->records[0].year = 2026;
     section->records[0].month = 255;
     section->records[0].day = 31;
-    const HIGH_SCORES before = g_Program.run.scores;
+    TestSaves_InitScores(&scores);
+    const HIGH_SCORES before = *g_Scores;
     TestVSync_Set(0, 0, 0);
     Input_Latch(&m_Input);
     CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
@@ -276,6 +287,6 @@ TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
     CHECK_EQ_INT(TestTram_Code(7 * 80 + 65), '1');
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 8), 0x2157);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 10), 0x2057);
-    CHECK(memcmp(&before, &g_Program.run.scores, sizeof(before)) == 0);
+    CHECK(memcmp(&before, g_Scores, sizeof(before)) == 0);
     TestVideo_Free();
 }

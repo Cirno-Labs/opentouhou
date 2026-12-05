@@ -65,10 +65,6 @@ static RESULT M_Init(void)
             Shell_GetFiles(), Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
     Session_Init(&g_Program.run.session, &g_Settings);
-    MUST(Saves_LoadScores(
-        Shell_GetFiles(), Shell_GetUserFiles(), &g_Program.run.scores));
-    g_Program.run.session.characters_unlocked =
-        Saves_CharactersUnlocked(&g_Program.run.scores);
     Arena_Init(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
@@ -197,13 +193,8 @@ static bool M_Tick(const void *const input)
     const bool running = Scene_Update();
     g_Settings = session->options;
     Present_Draw();
-    if (g_Program.run.save_scores) {
-        g_Program.run.save_scores = false;
-        if (!Result_Log(
-                Saves_SaveScores(Shell_GetUserFiles(), &g_Program.run.scores),
-                LOG_LEVEL_ERROR)) {
-            return false;
-        }
+    if (!Result_Log(Scores_FlushSaves(), LOG_LEVEL_ERROR)) {
+        return false;
     }
     return running;
 }

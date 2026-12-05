@@ -5,7 +5,9 @@
 
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th02/fakes/program.h"
 #include "th02/assets/loaders/saves.h"
+#include "th02/scenes/scores.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -58,4 +60,26 @@ static inline uint8_t *TestSaves_Encode(
     Reader_Close(&reader);
     Vfs_Destroy(user);
     return bytes;
+}
+
+// Loads scores into the scores scene through its init, as the user's
+// HUUHI.DAT, or the factory tables when scores is nullptr.
+static inline void TestSaves_InitScores(const HIGH_SCORES *const scores)
+{
+    VFS *const files = fake_ProgramFiles;
+    VFS *const user_files = fake_ProgramUserFiles;
+    fake_ProgramFiles = TestSaves_Mount("saves-original");
+    fake_ProgramUserFiles = TestSaves_Mount("saves-user");
+    if (scores != nullptr) {
+        size_t size;
+        uint8_t *const bytes = TestSaves_Encode(scores, &size);
+        CHECK(Result_Ignore(
+            Vfs_Write(fake_ProgramUserFiles, "HUUHI.DAT", bytes, size)));
+        Mem_Free(bytes);
+    }
+    CHECK(Result_Ignore(g_SceneScoreBrowse.init()));
+    Vfs_Destroy(fake_ProgramUserFiles);
+    Vfs_Destroy(fake_ProgramFiles);
+    fake_ProgramFiles = files;
+    fake_ProgramUserFiles = user_files;
 }

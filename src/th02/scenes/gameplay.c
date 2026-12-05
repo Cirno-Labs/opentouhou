@@ -33,7 +33,7 @@ static void M_Start(void)
     GameManager_Begin(
         session, &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
-        g_Program.run.scores.sections[session->rank].records[0].score,
+        g_Scores->sections[session->rank].records[0].score,
         g_Settings.fix_bomb_transition_overread);
     GameManager_BeginStage(
         &assets->stages[session->stage],
@@ -49,11 +49,8 @@ static void M_Ending(const bool extra)
     if (!extra) {
         Palette_SetTone(0);
         if (session->continues_used == 0) {
-            g_Program.run.save_scores =
-                Saves_RecordClear(
-                    &g_Program.run.scores, session->shot_type, false,
-                    session->continues_used)
-                >= 0;
+            Scores_MarkClear(
+                session->shot_type, false, session->continues_used);
         }
     } else {
         Score_Commit();

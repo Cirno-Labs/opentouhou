@@ -124,6 +124,9 @@ void Session_ToggleMusic(SESSION *session);
 // 255, which no run reaches.
 void Session_ShowScores(SESSION *session, bool view);
 
+// Makes Chiyuri and Yumemi selectable.
+void Session_UnlockCharacters(SESSION *session);
+
 void Session_AdvanceStage(SESSION *session);
 
 // Marks the story as finished by setting stage 99.

@@ -100,6 +100,12 @@ foreach name : [
       'fakes/gameplay.c',
     ]
   endif
+  if name == 'title'
+    extra_sources += [
+      'fakes/music_room.c',
+      'fakes/selection.c',
+    ]
+  endif
   if name in [
     'background',
     'enemies',
@@ -124,6 +130,7 @@ foreach name : [
     ),
     timeout: 30,
     suite: 'unit',
+    env: name == 'scores' ? {'TEST_DIR': tests_tmp / 'th03' / 'scores'} : {},
   )
 endforeach
 

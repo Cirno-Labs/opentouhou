@@ -191,6 +191,11 @@ void Session_ShowScores(SESSION *const session, const bool view)
     }
 }
 
+void Session_UnlockCharacters(SESSION *const session)
+{
+    session->characters_unlocked = true;
+}
+
 void Session_AdvanceStage(SESSION *const session)
 {
     session->stage++;

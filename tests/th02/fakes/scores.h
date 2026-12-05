@@ -1,7 +1,7 @@
 #pragma once
 
 // A fake th02/scenes/scores.c: the score entry completes when the test
-// sets fake_Scores.complete.
+// sets fake_Scores.complete, and every recorded clear queues a save.
 
 #include "th02/scenes/scores.h"
 

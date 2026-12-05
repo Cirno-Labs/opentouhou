@@ -30,9 +30,6 @@ typedef struct {
 
 typedef struct {
     SESSION session;
-    HIGH_SCORES scores;
-    bool save_scores;
-    bool save_settings;
     // The continue prompt is up.
     bool game_over;
     // MAINE runs: the ending and its name entry.

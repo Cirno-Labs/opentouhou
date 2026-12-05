@@ -12,3 +12,8 @@ RESULT MusicRoom_Load(
     memset(out, 0, sizeof(*out));
     return OK;
 }
+
+void MusicRoom_Init(void)
+{
+    Fake_Called("MusicRoom_Init");
+}

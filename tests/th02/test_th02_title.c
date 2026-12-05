@@ -118,13 +118,13 @@ static SCENE M_Step(const uint16_t keys, const bool skip_logo)
         m_Top = nullptr;
     }
     const int pushes = Fake_CallCount("Scene_Push");
+    const int saves = Fake_CallCount("Shell_RequestSaveSettings");
     m_Scene->update();
     if (Fake_CallCount("Scene_Push") != pushes) {
         m_Top = M_Strategy(fake_Scene.last_push);
         CHECK(IS_OK(m_Top->begin(SCENE_TITLE)));
     }
-    m_Saves += g_Program.run.save_settings;
-    g_Program.run.save_settings = false;
+    m_Saves += Fake_CallCount("Shell_RequestSaveSettings") - saves;
     if (Fake_CallCount("Scene_Request") == requests) {
         return M_STAY;
     }
@@ -194,7 +194,7 @@ static void M_Init(FIXTURE *const f)
     g_Settings.bombs = 3;
     g_Settings.lives = 2;
     Session_Init(&g_Program.run.session);
-    TestSaves_Defaults(&g_Program.run.scores);
+    TestSaves_InitScores(nullptr);
     TestInit_Begin();
     CHECK(IS_OK(g_SceneTitle.init()));
     CHECK(IS_OK(g_SceneOptions.init()));
@@ -492,8 +492,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         M_Shots(&f);
         SESSION *const session = &g_Program.run.session;
         for (uint8_t shot = 0; shot < 3; shot++) {
-            CHECK_EQ_INT(
-                Saves_RecordClear(&g_Program.run.scores, shot, false, 0), shot);
+            CHECK_EQ_INT(Scores_MarkClear(shot, false, 0), shot);
         }
         M_Switch(SCENE_LOGO, SCENE_NONE);
         M_Menu();
@@ -659,15 +658,14 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
 {
     FIXTURE f;
     M_Init(&f);
-    HIGH_SCORES *const scores = &g_Program.run.scores;
-    CHECK_EQ_INT(Saves_RecordClear(scores, 0, false, 0), 0);
-    CHECK_EQ_INT(Saves_RecordClear(scores, 1, false, 0), 1);
-    CHECK_EQ_INT(Saves_RecordClear(scores, 2, false, 1), -1);
+    CHECK_EQ_INT(Scores_MarkClear(0, false, 0), 0);
+    CHECK_EQ_INT(Scores_MarkClear(1, false, 0), 1);
+    CHECK_EQ_INT(Scores_MarkClear(2, false, 1), -1);
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
     CHECK_EQ_INT(M_Sample().menu.selection, 2);
-    CHECK_EQ_INT(Saves_RecordClear(scores, 2, false, 0), 2);
+    CHECK_EQ_INT(Scores_MarkClear(2, false, 0), 2);
     M_Edge(0);
     M_Edge(GAME_KEY_UP);
     CHECK_EQ_INT(M_Sample().menu.selection, 0);
