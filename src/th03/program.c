@@ -41,6 +41,8 @@ static ARENA m_Arena;
 static TEXT_FONT m_Font;
 static PROGRAM_ASSETS m_Assets;
 
+const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
+
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
 static RESULT M_Init(void)
@@ -208,30 +210,6 @@ static void M_Shutdown(void)
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
     Input_Reset();
-}
-
-void Program_GetView(PROGRAM_VIEW *const out)
-{
-    *out = (PROGRAM_VIEW) {
-        .program = m_Program.program,
-        .input = Input_GetKept(),
-        .options = g_Session->options,
-        .seed = g_Session->seed,
-        .mode = g_Session->mode,
-        .paletted = {
-            g_Session->paletted[0],
-            g_Session->paletted[1],
-        },
-        .stage = g_Session->stage,
-        .lives = g_Session->lives,
-        .credits = g_Session->credits,
-        .winner = g_Session->winner,
-        .count1 = g_WaitVSync->count1,
-        .count2 = g_WaitVSync->count2,
-    };
-    if (m_Program.started && Scene_Get() == SCENE_BATTLE) {
-        Gameplay_GetView(&out->battle);
-    }
 }
 
 const GAME_DESC g_GameDesc = {

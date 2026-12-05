@@ -1,7 +1,7 @@
 #pragma once
 
-// The program: init, assets, the tick around the scenes, and the view a
-// replay copies.
+// The program: init, assets, the tick around the scenes, and the original
+// program a replay records.
 
 #include "th03/assets/loaders/saves.h"
 #include "th03/gameplay.h"
@@ -23,26 +23,11 @@ typedef enum {
     PROGRAM_MAIN,
 } PROGRAM_KIND;
 
-typedef struct {
-    PROGRAM_KIND program;
-    INPUT_FRAME input;
-    GAMEPLAY_VIEW battle;
-    SETTINGS options;
-    uint32_t seed;
-    SESSION_MODE mode;
-    uint8_t paletted[2];
-    uint8_t stage;
-    uint8_t lives;
-    uint8_t credits;
-    uint8_t winner;
-    uint16_t count1;
-    uint16_t count2;
-} PROGRAM_VIEW;
+// The program that runs now, which Program_Enter sets.
+extern const PROGRAM_KIND *const g_ProgramKind;
 
 extern const GAME_DESC g_GameDesc;
 
 // Starts the original program the current scene runs in when it differs
 // from from's: resets the clock and the kept input.
 void Program_Enter(SCENE from);
-
-void Program_GetView(PROGRAM_VIEW *out);

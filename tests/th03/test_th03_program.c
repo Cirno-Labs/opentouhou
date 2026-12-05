@@ -46,13 +46,11 @@ static void M_Start(void *const context, void *const data)
 
 static void M_VSync(void *const context, void *const data)
 {
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    CHECK_EQ_INT(view.count2, m_Edges);
+    CHECK_EQ_INT(g_WaitVSync->count2, m_Edges);
     CHECK_EQ_INT(g_Text->blink_frame, m_Edges & 127);
-    CHECK_EQ_INT(view.seed, 0x12345678);
-    CHECK_EQ_INT(view.input.players[0], 0);
-    CHECK_EQ_INT(view.input.players[1], 0);
+    CHECK_EQ_INT(g_Session->seed, 0x12345678);
+    CHECK_EQ_INT(Input_GetKept().players[0], 0);
+    CHECK_EQ_INT(Input_GetKept().players[1], 0);
     m_Edges++;
 }
 
@@ -225,11 +223,9 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     Program_Enter(SCENE_TITLE);
     fake_Scene.scene = SCENE_TITLE;
     Program_Enter(SCENE_NONE);
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    CHECK_EQ_INT(view.program, PROGRAM_OPENING);
-    CHECK_EQ_INT(view.count2, 0);
-    CHECK_EQ_INT(view.input.single, 0);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
+    CHECK_EQ_INT(g_WaitVSync->count2, 0);
+    CHECK_EQ_INT(Input_GetKept().single, 0);
     for (size_t i = 0; i < 60; i++) {
         samples[0].frame_microseconds += 16667;
         CHECK(g_GameDesc.tick(samples));
@@ -237,20 +233,17 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     Input_Keep(g_Input, true);
     fake_Scene.scene = SCENE_MUSIC_ROOM;
     Program_Enter(SCENE_TITLE);
-    Program_GetView(&view);
-    CHECK_EQ_INT(view.program, PROGRAM_OPENING);
-    CHECK(view.count2 != 0);
-    CHECK(view.input.single != 0);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
+    CHECK(g_WaitVSync->count2 != 0);
+    CHECK(Input_GetKept().single != 0);
     fake_Scene.scene = SCENE_STAGE_INTRO;
     Program_Enter(SCENE_SELECTION);
-    Program_GetView(&view);
-    CHECK_EQ_INT(view.program, PROGRAM_MAINL);
-    CHECK_EQ_INT(view.count2, 0);
-    CHECK_EQ_INT(view.input.single, 0);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAINL);
+    CHECK_EQ_INT(g_WaitVSync->count2, 0);
+    CHECK_EQ_INT(Input_GetKept().single, 0);
     fake_Scene.scene = SCENE_BATTLE;
     Program_Enter(SCENE_STAGE_INTRO);
-    Program_GetView(&view);
-    CHECK_EQ_INT(view.program, PROGRAM_MAIN);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
     fake_Scene.scene = SCENE_STAGE_INTRO;
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
