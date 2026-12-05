@@ -11,6 +11,8 @@ int main(int argc, char **argv)
         "IMGMOUNT D C:\\" DOSBOX_IMAGE_FILE " -t hdd -fs fat -o cow",
         "D:",
         "CD \\TOUHOU\\GENSO",
+        ("IF EXIST C:\\MIKO.CFG COPY /B /Y C:\\MIKO.CFG "
+         "D:\\TOUHOU\\GENSO\\MIKO.CFG"),
         "ZUN -I",
         "ZUN -S",
         "PMD /M8 /V0 /E2 /K",
