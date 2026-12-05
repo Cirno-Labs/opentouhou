@@ -1,8 +1,8 @@
 #include "th02/scenes/scores.h"
 
-#include "th02/assets/pictures.h"
-#include "th02/assets/saves.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/pictures.h"
+#include "th02/assets/loaders/saves.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"

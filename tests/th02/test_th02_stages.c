@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/assets/stages.h"
+#include "th02/assets/loaders/stages.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"

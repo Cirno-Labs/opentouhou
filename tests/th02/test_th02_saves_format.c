@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_saves.h"
-#include "th02/assets/saves.h"
+#include "th02/assets/loaders/saves.h"
 
 #include "core/base/memory.h"
 

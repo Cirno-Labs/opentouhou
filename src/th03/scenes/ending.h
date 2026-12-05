@@ -2,8 +2,8 @@
 
 // Runs the character ending, Staff Roll and verdict before registration.
 
-#include "th03/assets/fonts.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/cutscene.h"
 #include "th03/input.h"
 #include "th03/scene.h"

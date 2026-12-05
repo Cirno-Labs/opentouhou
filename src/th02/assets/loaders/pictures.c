@@ -1,4 +1,4 @@
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/pictures.h"
 
 #include "th02/display/video.h"
 

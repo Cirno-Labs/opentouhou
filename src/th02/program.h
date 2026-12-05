@@ -3,10 +3,10 @@
 // The program: init, assets, the tick around the scenes, and the view a
 // replay copies.
 
-#include "th02/assets/data.h"
-#include "th02/assets/fonts.h"
-#include "th02/assets/saves.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/data.h"
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/saves.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/scene.h"
 #include "th02/scenes/ending.h"
 #include "th02/scenes/music_room.h"

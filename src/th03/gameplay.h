@@ -2,9 +2,9 @@
 
 // Runs a battle and its round retries, resuming at each original wait.
 
-#include "th03/assets/fonts.h"
-#include "th03/assets/scripts.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/scripts.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/input.h"
 #include "th03/player.h"
 #include "th03/session.h"

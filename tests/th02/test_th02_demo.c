@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th02/assets/data.h"
+#include "th02/assets/loaders/data.h"
 #include "th02/session.h"
 
 #include "core/base/memory.h"

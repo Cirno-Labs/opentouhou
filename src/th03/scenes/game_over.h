@@ -3,8 +3,8 @@
 // Clears both scores, offers remaining credits and shows Game Over on exit.
 // A nonzero-credit choice restores lives and steps back the advanced stage.
 
-#include "th03/assets/fonts.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/session.h"

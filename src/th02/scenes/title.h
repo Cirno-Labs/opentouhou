@@ -2,8 +2,8 @@
 
 // OP: the title, the main menu, and the start of a demo.
 
-#include "th02/assets/fonts.h"
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/pictures.h"
 #include "th02/menu.h"
 #include "th02/scene.h"
 

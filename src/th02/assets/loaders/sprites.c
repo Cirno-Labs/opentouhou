@@ -1,4 +1,4 @@
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 
 #include "th02/session.h"
 

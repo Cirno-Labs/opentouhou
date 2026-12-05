@@ -1,4 +1,4 @@
-#include "th03/assets/scripts.h"
+#include "th03/assets/loaders/scripts.h"
 
 #include <string.h>
 

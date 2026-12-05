@@ -2,7 +2,7 @@
 
 // Runs Music Room input, comments, page flips and polygon motion.
 
-#include "th03/assets/fonts.h"
+#include "th03/assets/loaders/fonts.h"
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/wait.h"

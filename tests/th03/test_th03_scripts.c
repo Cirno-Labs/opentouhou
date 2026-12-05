@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th03/assets/scripts.h"
+#include "th03/assets/loaders/scripts.h"
 
 TEST(formations_keep_order_and_owned_script_spans_after_reader_closes)
 {

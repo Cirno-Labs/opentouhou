@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/dialogue.h"
 #include "th02/display/palette.h"
 #include "th02/display/patterns.h"

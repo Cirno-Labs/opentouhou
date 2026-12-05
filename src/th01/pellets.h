@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/pellet_assets.h"
+#include "th01/assets/loaders/pellet_assets.h"
 #include "th01/player.h"
 
 #include "pc98/zun/math16.h"

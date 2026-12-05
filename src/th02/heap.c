@@ -1,6 +1,6 @@
 #include "th02/heap.h"
 
-#include "th02/assets/data.h"
+#include "th02/assets/loaders/data.h"
 #include "th02/display/video.h"
 
 #include "core/base/assert.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th03/assets/data.h"
+#include "th03/assets/loaders/data.h"
 
 #include "core/io/reader.h"
 

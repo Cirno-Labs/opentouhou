@@ -3,8 +3,8 @@
 // Runs character selection, serial confirmation fades and page flips.
 // Input locks and the curve cycle persist until the opening process resets.
 
-#include "th03/assets/fonts.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/session.h"

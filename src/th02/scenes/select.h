@@ -3,8 +3,8 @@
 // The shot type selection pushed over the title, which begins the new
 // game's session from the options and then starts the game.
 
-#include "th02/assets/fonts.h"
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/pictures.h"
 #include "th02/scene.h"
 
 typedef struct {

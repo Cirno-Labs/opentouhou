@@ -4,8 +4,8 @@
 // masks: the pause menu's five lines, the bonus labels, the dialogue boxes
 // and portraits, both baked into MAIN.EXE and read from the data folder.
 
-#include "th02/assets/fonts.h"
-#include "th02/assets/tiles.h"
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/tiles.h"
 #include "th02/display/text.h"
 #include "th02/session.h"
 

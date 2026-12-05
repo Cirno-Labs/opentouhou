@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/assets/scripts.h"
+#include "th02/assets/loaders/scripts.h"
 #include "th02/display/patterns.h"
 #include "th02/input.h"
 #include "th02/wait.h"

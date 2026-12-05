@@ -3,8 +3,8 @@
 // Plays predecoded dialogue and ending commands through native display owners.
 // Reuses loaded assets and resumes waits on the supplied reference clock.
 
-#include "th03/assets/data.h"
-#include "th03/assets/fonts.h"
+#include "th03/assets/loaders/data.h"
+#include "th03/assets/loaders/fonts.h"
 #include "th03/input.h"
 #include "th03/wait.h"
 

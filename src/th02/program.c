@@ -1,9 +1,9 @@
 #include "th02/program.h"
 
-#include "th02/assets/data.h"
-#include "th02/assets/fonts.h"
-#include "th02/assets/saves.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/data.h"
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/saves.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
 #include "th02/bosses/boss.h"

@@ -1,4 +1,4 @@
-#include "th03/assets/data.h"
+#include "th03/assets/loaders/data.h"
 
 #include "core/base/string.h"
 #include "pc98/zun/pf.h"

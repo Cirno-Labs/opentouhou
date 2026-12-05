@@ -3,7 +3,7 @@
 // The options menu pushed over the title's main menu: difficulty, music,
 // lives, bombs and the effects toggle.
 
-#include "th02/assets/fonts.h"
+#include "th02/assets/loaders/fonts.h"
 #include "th02/scene.h"
 
 typedef struct {

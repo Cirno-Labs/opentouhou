@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/pictures.h"
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 

@@ -3,10 +3,10 @@
 // Shows the round introduction and prepares the hidden battle page.
 // Session routing supplies both selected characters before Begin.
 
-#include "th03/assets/data.h"
-#include "th03/assets/fonts.h"
-#include "th03/assets/pictures.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/data.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/pictures.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/scene.h"

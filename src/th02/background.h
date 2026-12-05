@@ -4,8 +4,8 @@
 // covered and need redrawing, the strip scrolling in from the map, the
 // files they come from, and the stage's page scroll and its eye backdrop.
 
-#include "th02/assets/pictures.h"
-#include "th02/assets/tiles.h"
+#include "th02/assets/loaders/pictures.h"
+#include "th02/assets/loaders/tiles.h"
 #include "th02/playfield.h"
 
 #define TILE_COLUMNS 24

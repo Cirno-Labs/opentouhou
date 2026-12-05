@@ -1,6 +1,6 @@
 #include "th02/scenes/select.h"
 
-#include "th02/assets/saves.h"
+#include "th02/assets/loaders/saves.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"

@@ -3,9 +3,9 @@
 // Shows the selected rank's scores and qualifying name entry with fades.
 // The program keeps the assets and saves the scores on a save event.
 
-#include "th03/assets/fonts.h"
-#include "th03/assets/saves.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/saves.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/session.h"

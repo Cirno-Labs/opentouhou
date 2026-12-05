@@ -1,8 +1,8 @@
 #include "th03/program.h"
 
-#include "th03/assets/data.h"
-#include "th03/assets/fonts.h"
-#include "th03/assets/saves.h"
+#include "th03/assets/loaders/data.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/saves.h"
 #include "th03/audio.h"
 #include "th03/cutscene.h"
 #include "th03/display/palette.h"

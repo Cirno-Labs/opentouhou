@@ -1,4 +1,4 @@
-#include "th02/assets/scripts.h"
+#include "th02/assets/loaders/scripts.h"
 
 #include "tests/th02/fakes/fake.h"
 

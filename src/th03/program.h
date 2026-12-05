@@ -3,7 +3,7 @@
 // The program: init, assets, the tick around the scenes, and the view a
 // replay copies.
 
-#include "th03/assets/saves.h"
+#include "th03/assets/loaders/saves.h"
 #include "th03/audio.h"
 #include "th03/cutscene.h"
 #include "th03/gameplay.h"

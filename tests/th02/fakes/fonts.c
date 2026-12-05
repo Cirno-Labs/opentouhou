@@ -1,4 +1,4 @@
-#include "th02/assets/fonts.h"
+#include "th02/assets/loaders/fonts.h"
 
 #include "tests/th02/fakes/fake.h"
 

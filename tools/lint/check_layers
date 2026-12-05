@@ -43,9 +43,9 @@ LAYERS = {
     "src/th01": [*PC98_GAME, "th01/"],
     "src/th02": [*PC98_GAME, "th02/"],
     "src/th03": [*PC98_GAME, "th03/"],
-    "src/th03/assets": [*PC98_GAME, r"th03/(?!scenes/)"],
+    "src/th03/assets/loaders": [*PC98_GAME, r"th03/(?!scenes/)"],
     # The loaders sit below the screens that show what they load.
-    "src/th02/assets": [*PC98_GAME, r"th02/(?!screens/)"],
+    "src/th02/assets/loaders": [*PC98_GAME, r"th02/(?!screens/)"],
     "src/th06": [*GAME, "th06/"],
     "src/th07": [*GAME, "th07/"],
     "replay/harness": [*SHELL, "replay/harness/"],

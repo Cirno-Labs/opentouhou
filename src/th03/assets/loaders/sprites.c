@@ -1,4 +1,4 @@
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/sprites.h"
 
 #include <string.h>
 

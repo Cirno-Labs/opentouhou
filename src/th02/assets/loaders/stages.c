@@ -1,6 +1,6 @@
-#include "th02/assets/stages.h"
+#include "th02/assets/loaders/stages.h"
 
-#include "th02/assets/tiles.h"
+#include "th02/assets/loaders/tiles.h"
 #include "th02/settings.h"
 
 #include <string.h>

@@ -1,4 +1,4 @@
-#include "th02/assets/scripts.h"
+#include "th02/assets/loaders/scripts.h"
 
 #include "th02/display/text.h"
 #include "th02/session.h"
