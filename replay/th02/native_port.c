@@ -26,12 +26,8 @@ typedef struct {
 
 static bool M_Idle(void *context)
 {
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    if (view.scene != SCENE_TITLE) {
-        return false;
-    }
-    return view.title.in_menu && g_Menu->page != MENU_PAGE_OPTIONS;
+    return Scene_Get() == SCENE_TITLE && g_Menu->page == MENU_PAGE_MAIN
+        && !g_Menu->suspended;
 }
 
 static void M_Seed(void *context)

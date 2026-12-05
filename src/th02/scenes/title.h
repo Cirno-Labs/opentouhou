@@ -32,17 +32,10 @@ typedef enum {
     TITLE_MENU_DEMO,
 } TITLE_MENU_ACTION;
 
-typedef struct {
-    bool in_menu;
-} TITLE_SAMPLE;
-
 // Loads the title; a failure leaves assets cleared and the allocator group
 // to its owner.
 RESULT Title_LoadAssets(
     VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *out);
-
-// Returns the state that Program_GetView reports.
-TITLE_SAMPLE Title_GetSample(void);
 
 // Begins OP as it starts again: resets the display and the title's
 // state; the score browse calls it after a demo.

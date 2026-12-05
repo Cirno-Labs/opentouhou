@@ -28,6 +28,8 @@ typedef struct {
 
 typedef struct {
     MENU_PAGE page;
+    // The page waits for Menu_Resume.
+    bool suspended;
     int8_t selection;
     // Counts the updates since the last key that a page took.
     uint16_t idle_frame;

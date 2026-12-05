@@ -13,7 +13,6 @@ static uint8_t m_Skip;
 static bool m_KeepIdle;
 // The gate that the page's first update sets.
 static bool m_Allowed;
-static bool m_Suspended;
 static bool m_Resumed;
 // The gate and idle frame from before the last update took its keys.
 static bool m_UntakenAllowed;
@@ -43,7 +42,7 @@ void Menu_Begin(
     m_Skip = skip;
     m_KeepIdle = page == MENU_PAGE_OPTIONS;
     m_Allowed = input_allowed;
-    m_Suspended = false;
+    m_Menu.suspended = false;
     m_Resumed = false;
 }
 
@@ -65,7 +64,7 @@ MENU_EVENTS Menu_Update(const uint16_t keys)
 {
     ASSERT(m_Menu.page != MENU_PAGE_NONE);
     MENU_EVENTS events = { .moved_from = -1, .chosen = -1 };
-    if (m_Suspended) {
+    if (m_Menu.suspended) {
         return events;
     }
     MENU_GATE *const gate = &m_Menu.gates[m_Menu.page];
@@ -119,16 +118,16 @@ MENU_EVENTS Menu_Update(const uint16_t keys)
 
 void Menu_Suspend(void)
 {
-    ASSERT(m_Menu.page != MENU_PAGE_NONE && !m_Suspended);
+    ASSERT(m_Menu.page != MENU_PAGE_NONE && !m_Menu.suspended);
     m_Menu.gates[m_Menu.page].input_allowed = m_UntakenAllowed;
     m_Menu.idle_frame = m_UntakenIdle;
-    m_Suspended = true;
+    m_Menu.suspended = true;
 }
 
 void Menu_Resume(void)
 {
-    ASSERT(m_Suspended);
-    m_Suspended = false;
+    ASSERT(m_Menu.suspended);
+    m_Menu.suspended = false;
     m_Resumed = true;
     m_Allowed = false;
 }
@@ -136,6 +135,5 @@ void Menu_Resume(void)
 void Menu_End(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    m_Suspended = false;
     m_Resumed = false;
 }
