@@ -19,20 +19,50 @@ typedef struct {
     ARENA arena;
     PTN sprites;
     STAGE_DATA_STAGE layouts[5];
-    VIDEO saved_video;
+    // The video module's pages and display state while the case is idle.
+    uint8_t *saved_pages;
+    int32_t saved_drawing_page;
+    int32_t saved_visible_page;
+    GFX_COLOR saved_palette[16];
+    int16_t saved_scroll_top;
     VSYNC_COUNTERS saved_vsync;
     STAGE_OBJECTS saved_objects;
 } CASE;
 
 static CASE *m_Active;
 
+static void M_SaveVideo(CASE *const state)
+{
+    memcpy(state->saved_pages, g_Video->pages[0], VIDEO_PAGE_SIZE);
+    memcpy(
+        state->saved_pages + VIDEO_PAGE_SIZE, g_Video->pages[1],
+        VIDEO_PAGE_SIZE);
+    state->saved_drawing_page = g_Video->drawing_page;
+    state->saved_visible_page = g_Video->visible_page;
+    memcpy(state->saved_palette, g_Video->palette, sizeof(g_Video->palette));
+    state->saved_scroll_top = g_Video->scroll_top;
+}
+
+static void M_LoadVideo(const CASE *const state)
+{
+    memcpy(g_Video->pages[0], state->saved_pages, VIDEO_PAGE_SIZE);
+    memcpy(
+        g_Video->pages[1], state->saved_pages + VIDEO_PAGE_SIZE,
+        VIDEO_PAGE_SIZE);
+    Video_SelectDrawingPage(state->saved_drawing_page);
+    Video_SelectVisiblePage(state->saved_visible_page);
+    Video_SetPalette(state->saved_palette);
+    Video_SetScroll(state->saved_scroll_top);
+}
+
 static void M_Init(CASE *const state)
 {
     *state = (CASE) {};
     Th01Test_ResetWorld();
     g_Rng = 1;
-    Arena_Init(&state->arena, "stage objects", 2 * 1024 * 1024);
+    Arena_Init(&state->arena, "stage objects", 3 * 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
+    state->saved_pages = Arena_Alloc(&state->arena, 2 * VIDEO_PAGE_SIZE);
     state->sprites =
         (PTN) { .count = 34, .pixels = Arena_Alloc(&state->arena, 34 * 1024) };
     memset(state->sprites.pixels, PTN_TRANSPARENT, 34 * 1024);
@@ -40,21 +70,21 @@ static void M_Init(CASE *const state)
         state->sprites.pixels[image * 1024] = image % 15;
     }
     for (int32_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        g_Video.pages[0][i] = 14;
-        g_Video.pages[1][i] = i % 13;
+        g_Video->pages[0][i] = 14;
+        g_Video->pages[1][i] = i % 13;
     }
-    state->saved_video = g_Video;
+    M_SaveVideo(state);
 }
 
 // Switches the video and VSync module state between two cases.
 static void M_Use(CASE *const state)
 {
     if (m_Active != nullptr) {
-        m_Active->saved_video = g_Video;
+        M_SaveVideo(m_Active);
         m_Active->saved_vsync = *g_WaitVSync;
         m_Active->saved_objects = m_StageObjects;
     }
-    g_Video = state->saved_video;
+    M_LoadVideo(state);
     m_VSync = state->saved_vsync;
     m_StageObjects = state->saved_objects;
     m_Active = state;
@@ -106,7 +136,7 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
     CHECK_EQ_INT(m_StageObjects.cards[1].top, 96);
     CHECK_EQ_INT(m_StageObjects.obstacles[0].left, 32);
     CHECK_EQ_INT(m_StageObjects.obstacles[1].left, 96);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 96, 64), 11);
     CHECK_EQ_INT(Th01Test_Pixel(0, 97, 64), 14);
     for (int32_t slot = 0; slot < 4; slot++) {
@@ -130,7 +160,7 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
     CHECK_EQ_INT(Th01Test_Pixel(1, 96, 64), (64 * 640 + 96) % 13);
     StageObjects_CopyToBackground();
     CHECK_EQ_INT(Th01Test_Pixel(1, 96, 64), 11);
-    CHECK_EQ_INT(g_Video.drawing_page, 0);
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(state.arena.used, used);
     Arena_Free(&state.arena);
 }
@@ -288,13 +318,11 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
         M_Use(&prepared);
         CHECK(StageObjects_ResumeEntrance(&prepared.sprites));
         CHECK_EQ_INT(
-            memcmp(
-                allocated.saved_video.pages[0], g_Video.pages[0],
-                VIDEO_PAGE_SIZE),
+            memcmp(allocated.saved_pages, g_Video->pages[0], VIDEO_PAGE_SIZE),
             0);
         CHECK_EQ_INT(
             memcmp(
-                allocated.saved_video.pages[1], g_Video.pages[1],
+                allocated.saved_pages + VIDEO_PAGE_SIZE, g_Video->pages[1],
                 VIDEO_PAGE_SIZE),
             0);
     }

@@ -71,7 +71,7 @@ bool GameManager_BossCall(
 
 void GameManager_CopyPage(const int32_t from, const int32_t to)
 {
-    memcpy(g_Video.pages[to], g_Video.pages[from], VIDEO_PAGE_SIZE);
+    memcpy(g_Video->pages[to], g_Video->pages[from], VIDEO_PAGE_SIZE);
 }
 
 void GameManager_Sense(const INPUT_SAMPLE *const raw)

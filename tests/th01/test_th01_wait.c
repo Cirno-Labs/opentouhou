@@ -111,10 +111,10 @@ TEST(scroll_always_arms_and_sets_scroll_on_the_next_edge)
     CHECK(!Wait_Idle(&wait));
     CHECK(!Wait_Ready(&wait, 0));
     Wait_VSync();
-    g_Video.scroll_top = 0;
+    Video_SetScroll(0);
     CHECK(Wait_Ready(&wait, 0));
     CHECK(Wait_Idle(&wait));
-    CHECK_EQ_INT(g_Video.scroll_top, 37);
+    CHECK_EQ_INT(g_Video->scroll_top, 37);
 }
 
 TEST(ticks_waits_the_given_host_ticks)
