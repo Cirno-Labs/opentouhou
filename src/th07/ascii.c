@@ -99,8 +99,8 @@ static CHAIN_STATUS M_Update(void *const arg)
             if (!popup->active) {
                 continue;
             }
-            popup->pos.y -= 0.5f * GameTime_Step();
-            Timer_TickAt(&popup->timer, GameTime_Step());
+            popup->pos.y -= 0.5f * GameTime_GetSpeed();
+            Timer_TickAt(&popup->timer, GameTime_GetSpeed());
             if (popup->timer.current > 60) {
                 popup->active = false;
             }

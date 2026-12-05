@@ -72,7 +72,7 @@ static CHAIN_STATUS M_Fade(M_EFFECT *const effect, const bool in)
     if (effect->timer.current >= effect->duration) {
         return CHAIN_REMOVE;
     }
-    Timer_TickAt(&effect->timer, GameTime_Step());
+    Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
 }
 
@@ -106,7 +106,7 @@ static CHAIN_STATUS M_Flash(void *const arg)
     }
     // Ticks after the restart too, so each flash after the first starts
     // a frame in.
-    Timer_TickAt(&effect->timer, GameTime_Step());
+    Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
 }
 
@@ -128,7 +128,7 @@ static CHAIN_STATUS M_Shake(void *const arg)
     if (g_GameManager->stage_frames <= 1) {
         return CHAIN_REMOVE;
     }
-    Timer_TickAt(&effect->timer, GameTime_Step());
+    Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     // Ends without clearing the offset; the HUD's draw clears it.
     if (effect->timer.current >= effect->duration) {
         return CHAIN_REMOVE;

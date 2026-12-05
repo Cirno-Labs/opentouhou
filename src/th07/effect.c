@@ -77,8 +77,9 @@ static void M_InitDrift(EFFECT *const effect)
     effect->step.y = (Random_F32() * 256.0f - 128.0f) / 12.0f;
     effect->step.z = 0.0f;
     effect->acceleration = M_Div(M_Neg(effect->step), 19.0f);
-    effect->step = Vec3_Scale(effect->step, GameTime_Step());
-    effect->acceleration = Vec3_Scale(effect->acceleration, GameTime_Step());
+    effect->step = Vec3_Scale(effect->step, GameTime_GetSpeed());
+    effect->acceleration =
+        Vec3_Scale(effect->acceleration, GameTime_GetSpeed());
 }
 
 static void M_InitDriftFast(EFFECT *const effect)
@@ -87,8 +88,9 @@ static void M_InitDriftFast(EFFECT *const effect)
     effect->step.y = (Random_F32() * 256.0f - 128.0f) * 4.0f / 33.0f;
     effect->step.z = 0.0f;
     effect->acceleration = M_Div(M_Neg(effect->step), 20.0f);
-    effect->step = Vec3_Scale(effect->step, GameTime_Step());
-    effect->acceleration = Vec3_Scale(effect->acceleration, GameTime_Step());
+    effect->step = Vec3_Scale(effect->step, GameTime_GetSpeed());
+    effect->acceleration =
+        Vec3_Scale(effect->acceleration, GameTime_GetSpeed());
 }
 
 static void M_InitConverge(EFFECT *const effect)
@@ -147,8 +149,9 @@ static void M_InitPetal(EFFECT *const effect)
     effect->step.z = Random_F32() * 0.1f + 0.03f + effect->velocity.z;
     effect->acceleration.x = Random_F32() * 0.0002f - 0.0001f;
     effect->acceleration.y = Random_F32() * 0.0002f - 0.0001f;
-    effect->step = Vec3_Scale(effect->step, GameTime_Step());
-    effect->acceleration = Vec3_Scale(effect->acceleration, GameTime_Step());
+    effect->step = Vec3_Scale(effect->step, GameTime_GetSpeed());
+    effect->acceleration =
+        Vec3_Scale(effect->acceleration, GameTime_GetSpeed());
     effect->draw_list = 1;
     effect->vm.rotation.z = M_RandomAngle();
     effect->vm.rotation.x = Random_F32() * 0.031415928f - 0.015707964f;
@@ -167,7 +170,7 @@ static void M_InitPetalCircling(EFFECT *const effect, const bool rising)
     effect->step.z =
         rising ? Random_F32() * 0.1f + 0.09f : -(Random_F32() * 0.2f) - 0.06f;
     effect->true_pos = Vec3_Add(effect->true_pos, M_CameraCenter());
-    effect->step = Vec3_Scale(effect->step, GameTime_Step());
+    effect->step = Vec3_Scale(effect->step, GameTime_GetSpeed());
     effect->draw_list = 1;
     M_RollPetalSpin(effect);
     if (rising) {
@@ -203,7 +206,7 @@ static void M_InitPetalFalling(EFFECT *const effect)
     effect->step.y = Random_F32() * 0.06f - 0.03f + effect->velocity.y;
     effect->step.z = -(Random_F32() * 0.1f) + effect->velocity.z;
     effect->true_pos = Vec3_Add(effect->true_pos, M_CameraCenter());
-    effect->step = Vec3_Scale(effect->step, GameTime_Step());
+    effect->step = Vec3_Scale(effect->step, GameTime_GetSpeed());
     effect->draw_list = 1;
     M_RollPetalSpin(effect);
     M_SetPetalSprite(effect);
@@ -408,7 +411,7 @@ static CHAIN_STATUS M_Update(void *const arg)
             effect->active = false;
             continue;
         }
-        Timer_TickAt(&effect->timer, GameTime_Step());
+        Timer_TickAt(&effect->timer, GameTime_GetSpeed());
         M_DRAW_LIST *const list = &m_Lists[M_ListOf(effect)];
         list->effects[list->count++] = effect;
     }

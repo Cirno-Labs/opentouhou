@@ -71,7 +71,7 @@ static CHAIN_STATUS M_Fade(M_EFFECT *const effect, const bool in)
     if (effect->timer.current >= effect->duration) {
         return CHAIN_REMOVE;
     }
-    Timer_TickAt(&effect->timer, GameTime_Step());
+    Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
 }
 
@@ -92,7 +92,7 @@ static CHAIN_STATUS M_Shake(void *const arg)
         Playfield_ResetArea();
         return CHAIN_CONTINUE;
     }
-    Timer_TickAt(&effect->timer, GameTime_Step());
+    Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     if (effect->timer.current >= effect->duration) {
         Playfield_ResetArea();
         return CHAIN_REMOVE;

@@ -12,7 +12,7 @@
 // Runs the twelve bombs, one per shot type unfocused and focused. Each
 // bomb moves its parts, sets the damage boxes and clear areas that act
 // this frame, keeps the player invulnerable and ends after its duration.
-// Parts move and timers run at GameTime_Step. The clear areas also hold
+// Parts move and timers run at GameTime_GetSpeed. The clear areas also hold
 // those of a Border break.
 
 #define BOMB_PART_COUNT 0x80

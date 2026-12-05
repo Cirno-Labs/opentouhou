@@ -297,7 +297,7 @@ static void M_TurnOptions(const PLAYER_OPTIONS state)
 static void M_SlideIn(float *const side_x, float *const side_y)
 {
     TIMER *const timer = &g_Player.options.timer;
-    Timer_TickAt(timer, GameTime_Step());
+    Timer_TickAt(timer, GameTime_GetSpeed());
     float t = M_SlideT(timer);
     *side_y = (1.0f - t) * 32.0f + -32.0f;
     t = t * t;
@@ -311,7 +311,7 @@ static void M_SlideIn(float *const side_x, float *const side_y)
 static void M_SlideOut(float *const side_x, float *const side_y)
 {
     TIMER *const timer = &g_Player.options.timer;
-    Timer_TickAt(timer, GameTime_Step());
+    Timer_TickAt(timer, GameTime_GetSpeed());
     float t = M_SlideT(timer);
     *side_y = 32.0f * t + -32.0f;
     t = t * t;
@@ -404,7 +404,7 @@ static void M_FanAt(const float t)
 static void M_Fan(const bool spreading)
 {
     TIMER *const timer = &g_Player.options.timer;
-    Timer_TickAt(timer, GameTime_Step());
+    Timer_TickAt(timer, GameTime_GetSpeed());
     const float t = M_SlideT(timer);
     M_FanAt(spreading ? t : 1.0f - t);
     if (timer->current >= M_OPTION_SLIDE_FRAMES) {
@@ -482,8 +482,8 @@ static void M_Aim(void)
         }
     } else if (fabsf(*angle - -MATH_HALF_PI) > M_AIM_SNAP) {
         *angle += *angle < -MATH_HALF_PI //
-            ? M_AIM_RETURN * GameTime_Step()
-            : -M_AIM_RETURN * GameTime_Step();
+            ? M_AIM_RETURN * GameTime_GetSpeed()
+            : -M_AIM_RETURN * GameTime_GetSpeed();
     } else {
         *angle = -MATH_HALF_PI;
     }
@@ -536,8 +536,9 @@ static void M_HandleInput(void)
     }
     M_Turn(dx);
     player->move.last_x = dx;
-    player->move.delta_x = dx * player->move.speed_scale_x * GameTime_Step();
-    const float delta_y = dy * player->move.speed_scale_y * GameTime_Step();
+    player->move.delta_x =
+        dx * player->move.speed_scale_x * GameTime_GetSpeed();
+    const float delta_y = dy * player->move.speed_scale_y * GameTime_GetSpeed();
     player->pos.x += player->move.delta_x;
     player->pos.y += delta_y;
 
@@ -770,7 +771,7 @@ static void M_UpdateInvulnerable(void)
     if (player->effects.bomb_aura != nullptr) {
         player->effects.bomb_aura->pos = player->pos;
     }
-    Timer_SubAt(&player->state.timer, 1, GameTime_Step());
+    Timer_SubAt(&player->state.timer, 1, GameTime_GetSpeed());
     if (player->state.timer.current <= 0) {
         M_EndEffect(&player->effects.bomb_aura);
         player->state.value = PLAYER_ALIVE;
@@ -797,7 +798,7 @@ static void M_UpdateInBorder(void)
         plus = 0;
     }
     Session_SetBorder(plus);
-    Timer_SubAt(&player->state.timer, 1, GameTime_Step());
+    Timer_SubAt(&player->state.timer, 1, GameTime_GetSpeed());
     if (player->state.timer.current <= 0) {
         player->vm.color = COLOR_WHITE;
         Player_EndBorder();
@@ -818,7 +819,7 @@ static void M_UpdateState(void)
     } else if (player->state.value == PLAYER_IN_BORDER) {
         M_UpdateInBorder();
     } else {
-        Timer_TickAt(&player->state.timer, GameTime_Step());
+        Timer_TickAt(&player->state.timer, GameTime_GetSpeed());
     }
 }
 

@@ -245,7 +245,7 @@ static void M_RunCommands(BULLET *const bullet)
             bullet->accelerate.frames = command->frames;
             M_SetVelocity(
                 &bullet->accelerate.accel, angle,
-                GameTime_Step() * command->args[0]);
+                GameTime_GetSpeed() * command->args[0]);
             if (bullet->next_command != 0) {
                 M_PlaySound(bullet);
             }
@@ -317,7 +317,7 @@ static bool M_Spawn(
     bullet->pos = shooter->pos;
     bullet->pos.z = 0.1f;
     // Takes the angle before it is normalized.
-    M_SetVelocity(&bullet->velocity, angle, speed * GameTime_Step());
+    M_SetVelocity(&bullet->velocity, angle, speed * GameTime_GetSpeed());
     bullet->color = shooter->color;
     bullet->pattern_state = 0;
     M_CopySprite(&bullet->sprites.flying, &type->flying);
@@ -372,11 +372,11 @@ static void M_StartFast(BULLET *const bullet)
             5.0f - Timer_AsFloat(&bullet->start_fast.timer) * 5.0f / 16.0f;
         M_SetVelocity(
             &bullet->velocity, bullet->angle,
-            (extra + bullet->speed) * GameTime_Step());
+            (extra + bullet->speed) * GameTime_GetSpeed());
     } else {
         bullet->running ^= BULLET_FLAG_START_FAST;
     }
-    Timer_TickAt(&bullet->start_fast.timer, GameTime_Step());
+    Timer_TickAt(&bullet->start_fast.timer, GameTime_GetSpeed());
 }
 
 static void M_Accelerate(BULLET *const bullet)
@@ -386,13 +386,13 @@ static void M_Accelerate(BULLET *const bullet)
     } else {
         bullet->velocity = Vec3_Add(
             bullet->velocity,
-            Vec3_Scale(bullet->accelerate.accel, GameTime_Step()));
+            Vec3_Scale(bullet->accelerate.accel, GameTime_GetSpeed()));
         if (fabsf(bullet->velocity.x) > 0.0001f
             || fabsf(bullet->velocity.y) > 0.0001f) {
             bullet->angle = X87_Atan2(bullet->velocity.y, bullet->velocity.x);
         }
     }
-    Timer_TickAt(&bullet->accelerate.timer, GameTime_Step());
+    Timer_TickAt(&bullet->accelerate.timer, GameTime_GetSpeed());
 }
 
 static void M_Curve(BULLET *const bullet)
@@ -401,12 +401,14 @@ static void M_Curve(BULLET *const bullet)
         bullet->running &= (uint16_t)~BULLET_FLAG_CURVE;
     } else {
         bullet->angle = Angle_AddNormalize(
-            bullet->angle, GameTime_Step() * bullet->curve.angle);
-        bullet->speed = GameTime_Step() * bullet->curve.speed + bullet->speed;
+            bullet->angle, GameTime_GetSpeed() * bullet->curve.angle);
+        bullet->speed =
+            GameTime_GetSpeed() * bullet->curve.speed + bullet->speed;
         M_SetVelocity(
-            &bullet->velocity, bullet->angle, GameTime_Step() * bullet->speed);
+            &bullet->velocity, bullet->angle,
+            GameTime_GetSpeed() * bullet->speed);
     }
-    Timer_TickAt(&bullet->curve.timer, GameTime_Step());
+    Timer_TickAt(&bullet->curve.timer, GameTime_GetSpeed());
 }
 
 // Runs the turn of flag. The turns share their state, so each running
@@ -440,8 +442,9 @@ static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
             - Timer_AsFloat(&bullet->turn.timer) * bullet->speed
                 / (float)bullet->turn.frames;
     }
-    M_SetVelocity(&bullet->velocity, bullet->angle, speed * GameTime_Step());
-    Timer_TickAt(&bullet->turn.timer, GameTime_Step());
+    M_SetVelocity(
+        &bullet->velocity, bullet->angle, speed * GameTime_GetSpeed());
+    Timer_TickAt(&bullet->turn.timer, GameTime_GetSpeed());
 }
 
 static void M_Bounce(BULLET *const bullet)
@@ -463,7 +466,7 @@ static void M_Bounce(BULLET *const bullet)
     }
     bullet->speed = bullet->bounce.speed;
     M_SetVelocity(
-        &bullet->velocity, bullet->angle, bullet->speed * GameTime_Step());
+        &bullet->velocity, bullet->angle, bullet->speed * GameTime_GetSpeed());
     bullet->bounce.count++;
     if (bullet->bounce.count >= bullet->bounce.max) {
         bullet->running &=
@@ -584,7 +587,7 @@ static bool M_UpdateBullet(BULLET *const bullet)
     case BULLET_SPAWNING_2:
     case BULLET_SPAWNING_3: {
         const int32_t i = bullet->state - BULLET_SPAWNING_1;
-        Timer_SubAt(&bullet->graze_timer, 1, GameTime_Step());
+        Timer_SubAt(&bullet->graze_timer, 1, GameTime_GetSpeed());
         bullet->pos =
             Vec3_Add(bullet->pos, M_Div(bullet->velocity, spawn_divisors[i]));
         if (!Anm_Step(&bullet->sprites.spawning[i])) {
@@ -630,7 +633,7 @@ static void M_FadeLaser(LASER *const laser)
 // rest of its frame.
 static bool M_UpdateLaser(LASER *const laser)
 {
-    laser->end_offset = GameTime_Step() * laser->speed + laser->end_offset;
+    laser->end_offset = GameTime_GetSpeed() * laser->speed + laser->end_offset;
     if (laser->end_offset - laser->start_offset > laser->max_length) {
         laser->start_offset = laser->end_offset - laser->max_length;
     }
@@ -739,8 +742,8 @@ static CHAIN_STATUS M_Update(void *const arg)
             M_Free(bullet);
             continue;
         }
-        Timer_TickAt(&bullet->timer, GameTime_Step());
-        Timer_TickAt(&bullet->graze_timer, GameTime_Step());
+        Timer_TickAt(&bullet->timer, GameTime_GetSpeed());
+        Timer_TickAt(&bullet->graze_timer, GameTime_GetSpeed());
         BULLET **const list = &m_Bullets.draw_lists[bullet->sprites.size_class];
         bullet->next_drawn = *list;
         *list = bullet;
@@ -750,7 +753,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         if (!laser->active || !M_UpdateLaser(laser)) {
             continue;
         }
-        Timer_TickAt(&laser->timer, GameTime_Step());
+        Timer_TickAt(&laser->timer, GameTime_GetSpeed());
         Anm_Step(&laser->beam);
     }
     if (m_Bullets.clear_frames != 0) {
@@ -1330,7 +1333,7 @@ void Bullet_TurnAtLaserEdges(const int32_t frame)
             bullet->angle = Angle_AddNormalize(
                 laser->angle, along >= 0.0f ? MATH_HALF_PI : -MATH_HALF_PI);
             X87_SinCosScale(
-                bullet->angle, GameTime_Step() * bullet->speed,
+                bullet->angle, GameTime_GetSpeed() * bullet->speed,
                 &bullet->velocity.x, &bullet->velocity.y);
             bullet->pattern_state = 10;
             M_SetLaserTurnSprites(bullet);
@@ -1399,7 +1402,7 @@ void Bullet_SlowDown(void)
         if (bullet->state == BULLET_FREE) {
             continue;
         }
-        bullet->velocity = Vec3_Scale(bullet->velocity, GameTime_Step());
+        bullet->velocity = Vec3_Scale(bullet->velocity, GameTime_GetSpeed());
         ANM_VM *const vm = &bullet->sprites.flying;
         vm->base_sprite = vm->sprite;
         if (vm->sprite >= M_SLOW_FIRST_SPRITE && vm->sprite <= M_SLOW_SPRITE) {
@@ -1410,7 +1413,7 @@ void Bullet_SlowDown(void)
 
 void Bullet_EndSlowDown(void)
 {
-    const float scale = 1.0f / GameTime_Step();
+    const float scale = 1.0f / GameTime_GetSpeed();
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE) {

@@ -186,7 +186,7 @@ static void M_UpdatePopup(
     if (popup->timer.current >= frames) {
         popup->shown = false;
     }
-    Timer_TickAt(&popup->timer, GameTime_Step());
+    Timer_TickAt(&popup->timer, GameTime_GetSpeed());
 }
 
 static void M_UpdateInterface(void)
@@ -469,7 +469,7 @@ static void M_RunMsg(void)
     case M_RUN_ENDED:
         return;
     case M_RUN_WAITING:
-        Timer_TickAt(&m_Gui.msg.timer, GameTime_Step());
+        Timer_TickAt(&m_Gui.msg.timer, GameTime_GetSpeed());
         break;
     case M_RUN_HALTED:
         break;

@@ -347,11 +347,11 @@ void Bullet_TurnAtLaserEdges(int32_t frame);
 // off along the normal of the laser, at a random fraction of their speed.
 void Bullet_DeflectOffLasers(int32_t frame);
 
-// Scales the velocity of every bullet by GameTime_Step and swaps the slow
+// Scales the velocity of every bullet by GameTime_GetSpeed and swaps the slow
 // sprite in.
 void Bullet_SlowDown(void);
 
-// Undoes Bullet_SlowDown at the current GameTime_Step.
+// Undoes Bullet_SlowDown at the current GameTime_GetSpeed.
 void Bullet_EndSlowDown(void);
 
 // Starts the bullets below pos within 16 pixels across, above y 352,

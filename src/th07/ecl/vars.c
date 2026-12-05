@@ -563,7 +563,7 @@ void Ecl_RunInterps(ENEMY *const enemy)
         if (!interp->active) {
             continue;
         }
-        Timer_TickAt(&interp->timer, GameTime_Step());
+        Timer_TickAt(&interp->timer, GameTime_GetSpeed());
         if (interp->timer.current >= interp->duration) {
             Timer_Set(&interp->timer, interp->duration);
         }
