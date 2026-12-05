@@ -132,17 +132,23 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Opening.phase) {
         case OPENING_SETUP: {
             const SETUP_EVENTS setup = Setup_Update(sample);
+            SETTINGS settings = m_Opening.session->options;
+            if (setup.bgm_committed) {
+                settings.bgm = setup.bgm;
+            }
+            if (setup.sound_effects_committed) {
+                settings.sound_effects = setup.sound_effects;
+            }
+            if (setup.complete) {
+                settings.rank = 1;
+                settings.setup_complete = true;
+            }
+            Session_ApplyOptions(m_Opening.session, &settings);
+            g_Settings = settings;
             if (!setup.complete) {
                 return OK;
             }
             Setup_End();
-            SETTINGS settings = m_Opening.session->options;
-            settings.rank = 1;
-            settings.bgm = setup.bgm;
-            settings.sound_effects = setup.sound_effects;
-            settings.setup_complete = true;
-            Session_ApplyOptions(m_Opening.session, &settings);
-            g_Settings = settings;
             MUST(M_StartSound());
             break;
         }

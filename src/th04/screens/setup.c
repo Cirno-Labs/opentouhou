@@ -89,6 +89,8 @@ static struct {
     uint8_t row;
     int32_t bgm;
     int32_t sound_effects;
+    bool bgm_committed;
+    bool sound_effects_committed;
 } m_Setup;
 
 static void M_Restore(
@@ -366,10 +368,12 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
                 M_Roll(&m_Choice);
             } else if (m_Setup.submenu == 0) {
                 m_Setup.bgm = m_Setup.selection;
+                m_Setup.bgm_committed = true;
                 m_Setup.phase = SETUP_BETWEEN;
                 Wait_Delay(&m_Setup.wait, m_Setup.clock, 1);
             } else {
                 m_Setup.sound_effects = m_Setup.selection;
+                m_Setup.sound_effects_committed = true;
                 m_Setup.phase = SETUP_FADE_OUT;
                 Palette_BeginFade(
                     &m_Setup.fade, m_Setup.clock, PALETTE_BLACK_OUT, 1);
@@ -386,6 +390,8 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
     }
     return (SETUP_EVENTS) {
         .complete = m_Setup.phase == SETUP_COMPLETE,
+        .bgm_committed = m_Setup.bgm_committed,
+        .sound_effects_committed = m_Setup.sound_effects_committed,
         .bgm = m_Setup.bgm,
         .sound_effects = m_Setup.sound_effects,
     };

@@ -17,6 +17,8 @@ typedef struct {
 
 typedef struct {
     bool complete;
+    bool bgm_committed;
+    bool sound_effects_committed;
     int32_t bgm;
     int32_t sound_effects;
 } SETUP_EVENTS;
@@ -33,7 +35,8 @@ void Setup_Begin(
     const SETUP_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input);
 
 // Samples release and press on opposite sides of one counted wait.
-// Returns both selected modes after the windows close and the fade ends.
-// The parent applies settings after complete; this screen changes none.
+// Commits each mode when its choice window closes. Retains commit flags
+// until End. Reports complete after the final fade; the parent applies
+// the committed settings.
 SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *sample);
 void Setup_End(void);
