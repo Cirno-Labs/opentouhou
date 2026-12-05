@@ -16,6 +16,14 @@ static bool M_Check(const RESULT result)
     return IS_OK(result);
 }
 
+// Each original executable has fresh key_det/shiftkey BSS. Pushed calls
+// share this latch; only a process replacement clears it before startup.
+static void M_ClearInput(void)
+{
+    g_Program.run.input.actions = 0;
+    g_Program.run.input.focus = false;
+}
+
 static void M_ClearVideo(void)
 {
     Video_ScrollUp(0);
@@ -43,6 +51,7 @@ static void M_OpeningUpdate(void)
 
 static RESULT M_OpeningBegin(const SCENE from)
 {
+    M_ClearInput();
     if (from != SCENE_NONE) {
         if (g_Program.run.gameplay_started) {
             M_EndMain();
@@ -184,6 +193,7 @@ static void M_GameplayUpdate(void)
 
 static RESULT M_GameplayBegin(const SCENE from)
 {
+    M_ClearInput();
     SESSION *const session = &g_Program.run.session;
     if (session->demo_prepared) {
         Session_BeginDemo(session);
@@ -314,6 +324,7 @@ static RESULT M_MainFadeBegin(const SCENE from)
 static RESULT M_MaineBegin(const SCENE from)
 {
     M_EndMain();
+    M_ClearInput();
     M_ClearVideo();
     Text_Clear(0);
     Session_EndGameplay(
