@@ -42,7 +42,7 @@ typedef struct {
 // Holds the backend program's command line:
 //
 //     PROGRAM capture CASE --data DIR --out DIR (--script FILE | --live)
-//         [--file FILE=PATH]... [--note TEXT] [--headless]
+//         [--file FILE=PATH]... [--note TEXT] [--headless | --shots FRAMES]
 //         [--pinned-clock]
 //     PROGRAM replay CASE --data DIR --out DIR [--shots FRAMES]
 //         [--against DIR] [--headless | --fast] [--pinned-clock]

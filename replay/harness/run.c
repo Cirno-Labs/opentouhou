@@ -46,7 +46,7 @@ static const ARG_OPTION m_Options[] = {
     ARG_STRING_OF(M_ARGS, "--note", note, "<text>", "a capture's note"),
     ARG_STRING_OF(
         M_ARGS, "--shots", shots, "<frames>",
-        "a replay's screenshot frames, such as 21345 or 0,100,every:300, or "
+        "screenshot frames, such as 21345 or 0,100,every:300, or "
         "@file with such frames"),
     ARG_STRING_OF(
         M_ARGS, "--against", against_dir, "<dir>",
@@ -171,8 +171,8 @@ RESULT Run_Parse(
         if (run.script == nullptr && !run.live) {
             return Args_Fail(&schema, "a capture takes --script or --live");
         }
-        if (args.shots != nullptr || run.against_dir != nullptr || run.fast) {
-            return Args_Fail(&schema, "a capture takes no screenshots");
+        if (run.against_dir != nullptr || run.fast) {
+            return Args_Fail(&schema, "a capture takes no --against or --fast");
         }
         MUST(M_ParseFiles(&schema, &args.files, arena, &run));
     } else if (strcmp(args.role, "replay") == 0) {

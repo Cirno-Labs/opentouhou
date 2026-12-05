@@ -2,7 +2,8 @@
 """Capture and replay games under the replay harness (docs/REPLAY.md).
 
 capture runs a game with an input script, or with a person's play, and
-writes a new case file. replay runs a case, compares every state row with
+writes a new case file. With --shots and --out it also saves screenshots
+outside the case. replay runs a case, compares every state row with
 the case's, writes the screenshots that --shots selects as PNG files and,
 with --against, compares them with an earlier run's. --headless draws
 nothing, and --fast draws only the frames just before each screenshot.
@@ -21,6 +22,7 @@ case.
 
 import argparse
 import configparser
+import contextlib
 import io
 import os
 import platform
@@ -120,8 +122,8 @@ def mounts(args: argparse.Namespace, out: Path) -> list[str]:
     else:
         add(args.case)
         add(args.against)
-        if args.shots is not None and args.shots.startswith("@"):
-            add(Path(args.shots[1:]))
+    if args.shots is not None and args.shots.startswith("@"):
+        add(Path(args.shots[1:]))
     options = []
     for directory, writable in sorted(paths.items()):
         mode = "" if writable else ":ro"
@@ -194,8 +196,14 @@ def file_argv(args: argparse.Namespace, spec: str) -> list[str]:
 
 def capture(args: argparse.Namespace) -> int:
     args.case.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="harness-capture-") as out:
+    output = (
+        contextlib.nullcontext(args.out)
+        if args.out is not None
+        else tempfile.TemporaryDirectory(prefix="harness-capture-")
+    )
+    with output as out:
         argv = common_argv(args, "capture", Path(out))
+        argv += shots_argv(args)
         if args.live:
             argv.append("--live")
         if args.script is not None:
@@ -205,6 +213,15 @@ def capture(args: argparse.Namespace) -> int:
         if args.note is not None:
             argv += ["--note", args.note]
         return start(args, args.game, argv, Path(out))
+
+
+def shots_argv(args: argparse.Namespace) -> list[str]:
+    if args.shots is None:
+        return []
+    shots = args.shots
+    if shots.startswith("@"):
+        shots = "@" + program_path(args, Path(shots[1:]))
+    return ["--shots", shots]
 
 
 def read_manifest(case: Path) -> configparser.ConfigParser:
@@ -221,11 +238,7 @@ def replay(args: argparse.Namespace) -> int:
         argv.append("--fast")
     if args.system_fonts:
         argv.append("--system-fonts")
-    if args.shots is not None:
-        shots = args.shots
-        if shots.startswith("@"):
-            shots = "@" + program_path(args, Path(shots[1:]))
-        argv += ["--shots", shots]
+    argv += shots_argv(args)
     if args.against is not None:
         argv += ["--against", program_path(args, args.against)]
     return start(args, game, argv, args.out)
@@ -412,6 +425,10 @@ def main(argv: list[str] | None = None) -> int:
         help="stage FILE at PATH among the game's files from frame 0 on",
     )
     capture_parser.add_argument("--note")
+    capture_parser.add_argument("--out", type=Path, help="keep the run's output here")
+    capture_parser.add_argument(
+        "--shots", help="the frames to screenshot; requires --out"
+    )
     capture_parser.set_defaults(run=capture)
 
     replay_parser = verbs.add_parser("replay", help="run a case and compare")
@@ -464,6 +481,8 @@ def main(argv: list[str] | None = None) -> int:
     rows_parser.set_defaults(run=rows)
 
     args = parser.parse_args(argv)
+    if args.verb == "capture" and args.shots is not None and args.out is None:
+        parser.error("capture --shots requires --out to keep the screenshots")
     backend = getattr(args, "backend", None)
     if getattr(args, "window", False) and backend != "retail":
         parser.error("--window shows a retail run only")
