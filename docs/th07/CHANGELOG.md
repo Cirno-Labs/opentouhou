@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed a faint tint left on the last frame of color fades.
 - Fixed the game behind the pause and continue menus, which is blurred
   and dimmed as in the original.
 - Fixed a stage clear on the frame of the last death, which lost its

@@ -73,7 +73,8 @@ static void M_Gradient(
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(
-        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA }, nullptr, vertices, 0);
+        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
+        vertices, 0);
 }
 
 // Returns the width of a dialogue line: the width of the sprite that the

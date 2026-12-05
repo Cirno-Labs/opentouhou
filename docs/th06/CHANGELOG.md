@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed a faint tint left on the last frame of color fades.
 - Fixed a stage clear on the frame of the last death, which lost its
   bonus; the bonus is added as the continue menu closes, as in the
   original.
