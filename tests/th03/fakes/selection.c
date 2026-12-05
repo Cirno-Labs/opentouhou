@@ -18,3 +18,19 @@ void Selection_Init(void)
 {
     Fake_Called("Selection_Init");
 }
+
+static RESULT M_Begin(const SCENE from)
+{
+    Fake_Called("Selection_Begin");
+    return OK;
+}
+
+static void M_Update(void)
+{
+    Fake_Called("Selection_Update");
+}
+
+const SCENE_STRATEGY g_SceneSelection = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

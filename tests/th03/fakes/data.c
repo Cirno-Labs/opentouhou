@@ -22,3 +22,9 @@ RESULT Data_LoadMusic(
     FAIL_IF(fake_MusicFailure, "Invalid PMD song");
     return TestSound_Load(allocator, out);
 }
+
+RESULT Data_FindMusic(const char *const path, MUSIC_ID *const out)
+{
+    *out = 0;
+    return OK;
+}
