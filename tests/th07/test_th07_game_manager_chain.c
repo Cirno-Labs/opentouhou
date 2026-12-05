@@ -35,6 +35,7 @@ static int32_t m_StageGenerated;
 static uint16_t m_StageSeed;
 static int32_t m_ReplayGenerated;
 static uint16_t m_ReplaySeed;
+static char m_EventAtItemReset; // the last event before Item_Reset
 static int32_t m_AfterCalls;
 static CHAIN_ELEM m_AfterElem;
 
@@ -74,6 +75,46 @@ static RESULT M_StageRegister(void)
 static RESULT M_BulletRegister(void)
 {
     return M_Register('B');
+}
+
+static void M_ItemReset(void)
+{
+    m_EventAtItemReset = m_EventCount > 0 ? m_Events[m_EventCount - 1] : '\0';
+}
+
+static void M_ItemUpdate(void)
+{
+    M_Event('i');
+}
+
+static void M_ItemSpawnDrops(void)
+{
+    M_Event('n');
+}
+
+static void M_ItemDraw(void)
+{
+    M_Event('y');
+}
+
+static void M_BulletUpdate(void)
+{
+    M_Event('u');
+}
+
+static void M_BulletClearToItems(void)
+{
+    M_Event('c');
+}
+
+static void M_BulletDrawLasers(void)
+{
+    M_Event('z');
+}
+
+static void M_BulletDrawBullets(void)
+{
+    M_Event('x');
 }
 
 static RESULT M_EnemyRegister(void)
@@ -221,6 +262,8 @@ static void M_Setup(void)
     g_Player.shot_type.bombs = 3.0f;
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    m_EventAtItemReset = '\0';
     memset(&fake_EclFile, 0, sizeof(fake_EclFile));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));
@@ -235,6 +278,7 @@ static void M_Setup(void)
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     fake_Bullet.on_register = M_BulletRegister;
     fake_Bullet.on_remove = M_BulletRemove;
+    fake_Item.on_reset = M_ItemReset;
     fake_Effect.on_register = M_EffectRegister;
     fake_Effect.on_remove = M_EffectRemove;
     fake_Enemy.on_register = M_EnemyRegister;
@@ -307,6 +351,33 @@ TEST(new_game_registers_in_original_order)
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);
     CHECK(g_GameManager->mode.playing);
+}
+
+TEST(registering_removes_the_items_after_the_bullets)
+{
+    M_Setup();
+    M_Start();
+    CHECK_EQ_INT(m_EventAtItemReset, 'B');
+}
+
+TEST(the_bullet_slot_runs_the_item_clears_then_the_bullets)
+{
+    M_Setup();
+    M_Start();
+    fake_Item.on_update = M_ItemUpdate;
+    fake_Item.on_spawn_drops = M_ItemSpawnDrops;
+    fake_Item.on_draw = M_ItemDraw;
+    fake_Bullet.on_update = M_BulletUpdate;
+    fake_Bullet.on_clear_to_items = M_BulletClearToItems;
+    fake_Bullet.on_draw_lasers = M_BulletDrawLasers;
+    fake_Bullet.on_draw_bullets = M_BulletDrawBullets;
+    fake_Item.clears_to_ask = 2;
+    fake_Bullet.calc(nullptr);
+    CHECK_EQ_STR(m_Events, "icnicniun");
+    m_EventCount = 0;
+    m_Events[0] = '\0';
+    fake_Bullet.draw(nullptr);
+    CHECK_EQ_STR(m_Events, "zyx");
 }
 
 TEST(new_game_takes_the_checksum_numbers_in_order)

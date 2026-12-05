@@ -56,6 +56,28 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Runs the items and the bullets in the bullets' slot of the update
+// chain, clearing the bullets whenever the items ask for it.
+static CHAIN_STATUS M_CalcBullets(void *const arg)
+{
+    while (Item_Update().clear_bullets) {
+        const BULLET_DROPS drops = Bullet_ClearAllToItems();
+        Item_SpawnDrops(drops.drops, drops.count);
+    }
+    const BULLET_DROPS drops = Bullet_Update();
+    Item_SpawnDrops(drops.drops, drops.count);
+    return CHAIN_CONTINUE;
+}
+
+// Draws the items between the lasers and the bullets.
+static CHAIN_STATUS M_DrawBullets(void *const arg)
+{
+    Bullet_DrawLasers();
+    Item_Draw();
+    Bullet_DrawBullets();
+    return CHAIN_CONTINUE;
+}
+
 static RESULT M_NewGame(GAME_MANAGER *const gm)
 {
     // The original allocates a block of random size, then fills its
@@ -121,7 +143,8 @@ static RESULT M_Added(void *const arg)
     }
     Session_SetRngSeed(g_Random->seed);
     MUST(Stage_Register(), "stage background");
-    MUST(Bullet_Register(), "bullets");
+    MUST(Bullet_Register(M_CalcBullets, M_DrawBullets), "bullets");
+    Item_Reset();
     MUST(Enemy_Register(), "enemies");
     MUST(Enemy_Load(), "enemy scripts");
     MUST(Effect_Register(), "effects");

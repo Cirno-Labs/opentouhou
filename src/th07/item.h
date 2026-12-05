@@ -13,9 +13,9 @@
 // which changes the score, the power, the cherry, the bombs, the lives and the
 // rank; point items also win extends. The player pulls items in during the
 // Border, and above its shot type's item line at full power or in Extra and
-// Phantasm. The bullet update runs the items, so the items have no chain
-// elements of their own. The item state is module state. Drawing comes
-// with graphics.
+// Phantasm. The game manager runs the items in the chain slots of the
+// bullets, so the items have no chain elements of their own. The item
+// state is module state. Drawing comes with graphics.
 
 typedef enum {
     ITEM_FALLING = 0,

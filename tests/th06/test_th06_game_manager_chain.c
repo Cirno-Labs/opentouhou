@@ -5,6 +5,7 @@
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -42,6 +43,10 @@ static uint32_t m_FadeColor;
 static int32_t m_AfterCalls;
 static int32_t m_FrameResets;
 static CHAIN_ELEM m_AfterElem;
+static CHAIN_STATUS (*m_BulletCalc)(void *arg);
+static CHAIN_STATUS (*m_BulletDraw)(void *arg);
+static int32_t m_ItemClears; // the item updates left that ask for a clear
+static char m_EventAtItemReset; // the last event before Item_Reset
 
 // Holds or releases the buttons of mask, as a calc reads them.
 static void M_SetButton(const uint16_t mask, const bool down)
@@ -89,9 +94,58 @@ RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
     return M_Register('P');
 }
 
-RESULT Bullet_Register(void)
+RESULT Bullet_Register(
+    CHAIN_STATUS (*const calc)(void *arg),
+    CHAIN_STATUS (*const draw)(void *arg))
 {
+    m_BulletCalc = calc;
+    m_BulletDraw = draw;
     return M_Register('B');
+}
+
+BULLET_DROPS Bullet_Update(void)
+{
+    M_Event('u');
+    return (BULLET_DROPS) {};
+}
+
+BULLET_DROPS Bullet_ClearAllToItems(void)
+{
+    M_Event('c');
+    return (BULLET_DROPS) {};
+}
+
+void Bullet_DrawLasers(void)
+{
+    M_Event('z');
+}
+
+void Bullet_DrawBullets(void)
+{
+    M_Event('x');
+}
+
+void Item_Reset(void)
+{
+    m_EventAtItemReset = m_EventCount > 0 ? m_Events[m_EventCount - 1] : '\0';
+}
+
+ITEM_RESULT Item_Update(void)
+{
+    M_Event('i');
+    const bool clear = m_ItemClears > 0;
+    m_ItemClears--;
+    return (ITEM_RESULT) { .clear_bullets = clear };
+}
+
+void Item_SpawnDrops(const ITEM_DROP *const drops, const int32_t count)
+{
+    M_Event('n');
+}
+
+void Item_Draw(void)
+{
+    M_Event('y');
 }
 
 RESULT Enemy_Register(void)
@@ -276,6 +330,8 @@ static void M_Setup(void)
     m_FadeColor = COLOR_WHITE;
     m_AfterCalls = 0;
     m_FrameResets = 0;
+    m_ItemClears = 0;
+    m_EventAtItemReset = '\0';
     m_Stage.data.song_paths[0] = m_SongPath;
     Sound_Reset();
 }
@@ -436,6 +492,40 @@ TEST(practice_uses_preincrement_score_index_and_stage_power)
     CHECK_EQ_INT(g_Session->score.high, 555);
     CHECK_EQ_INT(g_Session->player.power, 64);
     CHECK_EQ_INT(g_Session->run.stage, 2);
+}
+
+TEST(the_bullet_slot_runs_the_item_clears_then_the_bullets)
+{
+    M_Setup();
+    M_Start();
+    m_EventCount = 0;
+    m_ItemClears = 2;
+    m_BulletCalc(nullptr);
+    CHECK_EQ_STR(m_Events, "icnicniun");
+    m_EventCount = 0;
+    m_Events[0] = '\0';
+    m_BulletDraw(nullptr);
+    CHECK_EQ_STR(m_Events, "zyx");
+}
+
+TEST(a_frozen_game_stops_the_bullets_lasers_and_items)
+{
+    M_Setup();
+    M_Start();
+    m_EventCount = 0;
+    m_Events[0] = '\0';
+    m_ItemClears = 1;
+    GameTime_Freeze(true);
+    m_BulletCalc(nullptr);
+    CHECK_EQ_STR(m_Events, "");
+    GameTime_Freeze(false);
+}
+
+TEST(registering_removes_the_items_after_the_bullets)
+{
+    M_Setup();
+    M_Start();
+    CHECK_EQ_INT(m_EventAtItemReset, 'B');
 }
 
 TEST(pause_stops_later_calc_and_draw_changes_its_state)

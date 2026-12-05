@@ -10,7 +10,6 @@
 #include "th06/bullet.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
-#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -112,6 +111,21 @@ static void M_WriteEtama4(const int32_t flying_sprite)
         64);
 }
 
+// Runs the bullets and spawns their drops, as the game manager does.
+static CHAIN_STATUS M_Calc(void *const arg)
+{
+    const BULLET_DROPS drops = Bullet_Update();
+    Item_SpawnDrops(drops.drops, drops.count);
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_Draw(void *const arg)
+{
+    Bullet_DrawLasers();
+    Bullet_DrawBullets();
+    return CHAIN_CONTINUE;
+}
+
 static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -138,7 +152,8 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
 static void M_Setup(const char *const case_name)
 {
     M_Prepare(case_name, 0);
-    CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
+    Item_Reset();
 }
 
 static void M_Teardown(void)
@@ -250,32 +265,30 @@ TEST(the_next_stage_keeps_the_bullet_sprites)
     char *const path = TestDir_Join(m_Directory, "data/etama3.anm");
     SDL_RemovePath(path);
     Mem_Free(path);
-    CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
     const BULLET_SHOOTER shooter = M_Shooter(7, 0.0f, 1.0f);
     CHECK(M_Fire(&shooter)->sprites.hitbox_size.x == 11.0f);
     Session_SetStageCleared(false);
     Bullet_Remove();
     CHECK(Anm_GetScript(512) == nullptr);
-    CHECK(!Result_Log(Bullet_Register(), LOG_LEVEL_DEBUG));
+    CHECK(!Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_DEBUG));
     M_Teardown();
 }
 
 TEST(a_bullet_script_without_a_sprite_fails_the_register)
 {
     M_Prepare("no_sprite", -1);
-    CHECK(!Result_Log(Bullet_Register(), LOG_LEVEL_DEBUG));
+    CHECK(!Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_DEBUG));
     M_Teardown();
 }
 
-TEST(registering_removes_every_item_and_bullet)
+TEST(registering_removes_every_bullet)
 {
     M_Setup("register_reset");
     const BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 1.0f);
     M_Fire(&shooter);
-    Item_Spawn((VEC3) { 10.0f, 10.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Bullet_Remove();
-    CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(M_CountItems(), 0);
+    CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_CountBullets(), 0);
     CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     M_Teardown();
@@ -1020,33 +1033,6 @@ TEST(a_hit_in_a_clear_area_fades_the_bullet_into_a_star)
     M_Frame();
     CHECK(bullet->state == BULLET_FADING);
     CHECK_EQ_INT(M_CountItems(), 1);
-    M_Teardown();
-}
-
-TEST(the_update_runs_the_items_first)
-{
-    M_Setup("items");
-    Item_Spawn((VEC3) { 10.0f, 10.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
-    M_Frame();
-    CHECK_EQ_INT(fake_Player.graze_box_count, 1);
-    M_Teardown();
-}
-
-TEST(a_frozen_game_stops_the_bullets_lasers_and_items)
-{
-    M_Setup("frozen");
-    const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
-    const BULLET *const bullet = M_Fire(&shooter);
-    Item_Spawn((VEC3) { 10.0f, 10.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
-    BULLET_SHOOTER laser_shooter = shooter;
-    laser_shooter.ex_ints[1] = 10;
-    LASER *const laser = Bullet_SpawnLaser(&laser_shooter);
-    GameTime_Freeze(true);
-    M_Frame();
-    CHECK(bullet->pos.x == 100.0f);
-    CHECK_EQ_INT(bullet->timer.current, 0);
-    CHECK(laser->end_offset == 0.0f);
-    CHECK_EQ_INT(fake_Player.graze_box_count, 0);
     M_Teardown();
 }
 

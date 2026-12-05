@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/game_time.h"
-#include "th07/item.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/session.h"
@@ -743,50 +742,6 @@ static bool M_UpdateLaser(LASER *const laser)
     return true;
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
-{
-    while (Item_Update().clear_bullets) {
-        const BULLET_DROPS drops = Bullet_ClearAllToItems();
-        Item_SpawnDrops(drops.drops, drops.count);
-    }
-    m_DropCount = 0;
-    m_Bullets.count = 0;
-    for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
-        m_Bullets.draw_lists[i] = nullptr;
-    }
-    // Walks bullet 0 first, then the rest from the last down.
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet =
-            &m_Bullets.bullets[i == 0 ? 0 : BULLET_COUNT - i];
-        if (bullet->state == BULLET_FREE) {
-            continue;
-        }
-        m_Bullets.count++;
-        if (!M_UpdateBullet(bullet)) {
-            M_Free(bullet);
-            continue;
-        }
-        Timer_TickAt(&bullet->timer, GameTime_GetSpeed());
-        Timer_TickAt(&bullet->graze_timer, GameTime_GetSpeed());
-        BULLET **const list = &m_Bullets.draw_lists[bullet->sprites.size_class];
-        bullet->next_drawn = *list;
-        *list = bullet;
-    }
-    for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &m_Bullets.lasers[i];
-        if (!laser->active || !M_UpdateLaser(laser)) {
-            continue;
-        }
-        Timer_TickAt(&laser->timer, GameTime_GetSpeed());
-        Anm_Step(&laser->beam);
-    }
-    if (m_Bullets.clear_frames != 0) {
-        m_Bullets.clear_frames--;
-    }
-    Item_SpawnDrops(m_Drops, m_DropCount);
-    return CHAIN_CONTINUE;
-}
-
 // Draws the glow at the start of laser, with sine and cosine of its angle.
 static void M_DrawOrigin(
     LASER *const laser, const float sine, const float cosine,
@@ -849,25 +804,6 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
         vm->rotation_changed = true;
     }
     Anm_Draw(vm, draw);
-}
-
-static CHAIN_STATUS M_Draw(void *const arg)
-{
-    const ANM_DRAW draw = Playfield_GetDraw();
-    for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &m_Bullets.lasers[i];
-        if (laser->active) {
-            M_DrawLaser(laser, &draw);
-        }
-    }
-    Item_Draw();
-    for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
-        for (BULLET *bullet = m_Bullets.draw_lists[i]; bullet != nullptr;
-             bullet = bullet->next_drawn) {
-            M_DrawBullet(bullet, &draw);
-        }
-    }
-    return CHAIN_CONTINUE;
 }
 
 static void M_SetHitbox(BULLET_SPRITES *const type, const int32_t script)
@@ -938,7 +874,6 @@ static RESULT M_Added(void *const arg)
             "bullet script %d shows no sprite", scripts[M_SCRIPT_FLYING]);
         M_SetHitbox(type, scripts[M_SCRIPT_FLYING]);
     }
-    Item_Reset();
     return OK;
 }
 
@@ -1074,14 +1009,16 @@ static void M_SetCommand(
     bullet->next_command = 0;
 }
 
-RESULT Bullet_Register(void)
+RESULT Bullet_Register(
+    CHAIN_STATUS (*const calc)(void *arg),
+    CHAIN_STATUS (*const draw)(void *arg))
 {
     M_Reset();
-    Chain_InitElem(&m_CalcElem, M_Update, nullptr);
+    Chain_InitElem(&m_CalcElem, calc, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
+    Chain_InitElem(&m_DrawElem, draw, nullptr);
     return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
 }
 
@@ -1090,6 +1027,67 @@ void Bullet_Remove(void)
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
     memset(&m_Bullets, 0, sizeof(m_Bullets));
+}
+
+BULLET_DROPS Bullet_Update(void)
+{
+    m_DropCount = 0;
+    m_Bullets.count = 0;
+    for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
+        m_Bullets.draw_lists[i] = nullptr;
+    }
+    // Walks bullet 0 first, then the rest from the last down.
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet =
+            &m_Bullets.bullets[i == 0 ? 0 : BULLET_COUNT - i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        m_Bullets.count++;
+        if (!M_UpdateBullet(bullet)) {
+            M_Free(bullet);
+            continue;
+        }
+        Timer_TickAt(&bullet->timer, GameTime_GetSpeed());
+        Timer_TickAt(&bullet->graze_timer, GameTime_GetSpeed());
+        BULLET **const list = &m_Bullets.draw_lists[bullet->sprites.size_class];
+        bullet->next_drawn = *list;
+        *list = bullet;
+    }
+    for (int32_t i = 0; i < LASER_COUNT; i++) {
+        LASER *const laser = &m_Bullets.lasers[i];
+        if (!laser->active || !M_UpdateLaser(laser)) {
+            continue;
+        }
+        Timer_TickAt(&laser->timer, GameTime_GetSpeed());
+        Anm_Step(&laser->beam);
+    }
+    if (m_Bullets.clear_frames != 0) {
+        m_Bullets.clear_frames--;
+    }
+    return M_GetDrops();
+}
+
+void Bullet_DrawLasers(void)
+{
+    const ANM_DRAW draw = Playfield_GetDraw();
+    for (int32_t i = 0; i < LASER_COUNT; i++) {
+        LASER *const laser = &m_Bullets.lasers[i];
+        if (laser->active) {
+            M_DrawLaser(laser, &draw);
+        }
+    }
+}
+
+void Bullet_DrawBullets(void)
+{
+    const ANM_DRAW draw = Playfield_GetDraw();
+    for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
+        for (BULLET *bullet = m_Bullets.draw_lists[i]; bullet != nullptr;
+             bullet = bullet->next_drawn) {
+            M_DrawBullet(bullet, &draw);
+        }
+    }
 }
 
 void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)

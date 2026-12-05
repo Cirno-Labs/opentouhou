@@ -13,6 +13,7 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/item.h"
 #include "th07/player.h"
 #include "th07/progress.h"
 #include "th07/session.h"
@@ -89,6 +90,21 @@ static void M_WriteOneSprite(const char *const name)
     AnmBuilder_WriteFile(&builder, m_Directory, name);
 }
 
+// Runs the bullets and spawns their drops, as the game manager does.
+static CHAIN_STATUS M_CalcBullets(void *const arg)
+{
+    const BULLET_DROPS drops = Bullet_Update();
+    Item_SpawnDrops(drops.drops, drops.count);
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_DrawBullets(void *const arg)
+{
+    Bullet_DrawLasers();
+    Bullet_DrawBullets();
+    return CHAIN_CONTINUE;
+}
+
 const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -124,7 +140,8 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     fake_Player.graze = PLAYER_CONTACT_NONE;
     Session_SetStageCleared(false);
     GameTime_Resume();
-    ASSERT(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
+    ASSERT(Result_Log(
+        Bullet_Register(M_CalcBullets, M_DrawBullets), LOG_LEVEL_ERROR));
     ASSERT(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));
     ASSERT(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));
     for (int32_t i = 0x2ab; i <= 0x304; i++) {
