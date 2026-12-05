@@ -276,6 +276,20 @@ TEST(scores_return_uses_returned_cancel_and_leaves_restoration_to_scores)
     M_End(&f);
 }
 
+TEST(option_redraw_erases_the_first_row_of_the_following_label)
+{
+    FIXTURE f;
+    M_Begin(&f, false);
+    M_Options();
+    CHECK_EQ_INT(M_Pixel(320, 272), 1);
+    M_Press(GAME_KEY_DOWN);
+    M_Press(GAME_KEY_DOWN);
+    CHECK_EQ_INT(M_Pixel(320, 272), 6);
+    M_Press(GAME_KEY_DOWN);
+    CHECK_EQ_INT(M_Pixel(320, 272), 8);
+    M_End(&f);
+}
+
 TEST(option_wraps_confirm_priority_deferred_effects_and_reset)
 {
     FIXTURE f;
