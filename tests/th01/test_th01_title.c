@@ -351,6 +351,7 @@ static uint32_t M_HeldStarts(const bool fix)
     g_Settings.fix_debouncing = fix;
     M_Options();
     M_Music();
+    const int base = m_Fixture.plays;
     for (int32_t i = 0; i < 5; i++) {
         M_Tick((INPUT_SAMPLE) { .shot = true });
     }
@@ -359,7 +360,7 @@ static uint32_t M_HeldStarts(const bool fix)
     M_Tick((INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(m_Fixture.plays, plays + 1);
     M_Tick((INPUT_SAMPLE) { .ok = true });
-    const uint32_t starts = g_Menu->track_starts;
+    const uint32_t starts = (uint32_t)(m_Fixture.plays - base);
     Arena_Free(&arena);
     return starts;
 }

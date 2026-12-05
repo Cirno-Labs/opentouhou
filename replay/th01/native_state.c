@@ -3,6 +3,7 @@
 #include "replay/harness/state.h"
 #include "th01/boss.h"
 #include "th01/menu.h"
+#include "th01/music.h"
 #include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
@@ -158,17 +159,22 @@ static void M_Gameplay(uint32_t *const row)
 
 void Th01Native_Sample(void *const context, uint32_t *const row)
 {
-    const TH01_NATIVE *const native = context;
+    TH01_NATIVE *const native = context;
     memset(row, 0, TH01_COLUMN_COUNT * sizeof(*row));
     row[TH01_COLUMN_buttons] = native->buttons;
     const int32_t program = M_Program();
     row[TH01_COLUMN_program] = (uint32_t)program;
+    if (program == 2 && !native->in_opening) {
+        native->opening_plays = g_Music->play_count;
+    }
+    native->in_opening = program == 2;
     if (program == 2) {
         row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_Menu->count1);
         row[TH01_COLUMN_frame_rand] = g_Menu->frame_rand;
         row[TH01_COLUMN_rng] = g_Menu->random;
         row[TH01_COLUMN_track] = (uint32_t)g_Menu->track;
-        row[TH01_COLUMN_track_starts] = g_Menu->track_starts;
+        row[TH01_COLUMN_track_starts] =
+            g_Music->play_count - native->opening_plays;
     } else if (program == 4) {
         const END_RESULT *const result = g_EndResult;
         row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);

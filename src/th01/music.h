@@ -2,6 +2,15 @@
 
 #include "th01/audio.h"
 
+typedef struct {
+    // The song that Music_Play started last.
+    size_t song;
+    // Counts the calls of Music_Play since the program began.
+    uint32_t play_count;
+} MUSIC;
+
+extern const MUSIC *const g_Music;
+
 // Borrows loaded songs and effects through the allocator group's lifetime.
 RESULT Music_Init(
     const ALLOCATOR *allocator, const MDRV_MUSIC *songs, size_t song_count,

@@ -12,7 +12,6 @@ typedef struct {
     MENU_INPUT input;
     uint32_t random;
     uint32_t frame_rand;
-    uint32_t track_starts;
     int32_t count1;
     int32_t track;
     int32_t selection;
@@ -75,8 +74,5 @@ bool Menu_PressRight(int32_t page);
 bool Menu_LatchConfirm(bool confirm);
 
 void Menu_SetTrack(int32_t track);
-
-// Counts a music test track start.
-void Menu_CountTrackStart(void);
 
 void Menu_SetMusicMode(int32_t music_mode);

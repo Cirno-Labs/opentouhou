@@ -232,7 +232,6 @@ static void M_Menu(void)
         if (confirm && menu->selection == 0
             && !(g_Settings.fix_debouncing && locked)) {
             M_Play(menu->track);
-            Menu_CountTrackStart();
         }
     }
     Program_ClearIntro();
