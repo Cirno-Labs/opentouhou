@@ -10,12 +10,27 @@ BULLET_MANAGER fake_Bullets;
 const BULLET_MANAGER *const g_Bullets = &fake_Bullets;
 FAKE_BULLET fake_Bullet;
 
-RESULT Bullet_Register(void)
+RESULT Bullet_Register(
+    CHAIN_STATUS (*const calc)(void *arg),
+    CHAIN_STATUS (*const draw)(void *arg))
 {
     return OK;
 }
 
 void Bullet_Remove(void)
+{
+}
+
+BULLET_DROPS Bullet_Update(void)
+{
+    return (BULLET_DROPS) {};
+}
+
+void Bullet_DrawLasers(void)
+{
+}
+
+void Bullet_DrawBullets(void)
 {
 }
 

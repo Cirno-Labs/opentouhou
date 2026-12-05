@@ -80,8 +80,15 @@ typedef struct {
     int32_t bonus;
     int32_t count;
     int32_t stop_count;
+    // Hold the callbacks of the chain slots that Bullet_Register takes.
+    CHAIN_STATUS (*calc)(void *arg);
+    CHAIN_STATUS (*draw)(void *arg);
     RESULT (*on_register)(void);
     void (*on_remove)(void);
+    void (*on_update)(void);
+    void (*on_clear_to_items)(void);
+    void (*on_draw_lasers)(void);
+    void (*on_draw_bullets)(void);
 } FAKE_BULLET;
 
 typedef struct {
@@ -168,14 +175,15 @@ typedef struct {
 typedef struct {
     FAKE_ITEM_SPAWN spawns[FAKE_MAX_CALLS];
     int32_t spawn_count;
-    int32_t reset_count;
-    int32_t update_count;
     int32_t collect_all_count;
     int32_t death_drop_count;
     VEC3 death_drop_pos;
     bool death_drop_last_life;
     int32_t drop_pulled_count;
+    int32_t clears_to_ask; // the next Item_Update calls that ask for a clear
+    void (*on_reset)(void);
     void (*on_update)(void);
+    void (*on_spawn_drops)(void);
     void (*on_draw)(void);
 } FAKE_ITEM;
 

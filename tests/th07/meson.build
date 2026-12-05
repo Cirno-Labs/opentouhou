@@ -121,6 +121,7 @@ th07_tests = {
         'fakes/game_timer.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
+        'fakes/item.c',
         'fakes/player.c',
         'fakes/player_shots.c',
         'fakes/playfield.c',

@@ -5,16 +5,18 @@
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
+#include "stg/chain.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
 
 // Runs the enemy bullets and lasers: fires the patterns of enemy scripts,
 // moves and turns the bullets, and tests both against the player
-// (player.h). Each update runs the items first (item.h). The sprite
-// scripts of a bullet are part of the simulation: its size comes from its
-// sprite, and its spawn and fade states end with their scripts. Drawing
-// records sprites with a separate presentation lifetime for each spawn.
+// (player.h). Cleared bullets leave items as drops for the caller to
+// spawn (item_drop.h). The sprite scripts of a bullet are part of the
+// simulation: its size comes from its sprite, and its spawn and fade
+// states end with their scripts. Drawing records sprites with a separate
+// presentation lifetime for each spawn.
 
 #define BULLET_COUNT 0x280
 #define LASER_COUNT 0x40
@@ -207,15 +209,28 @@ typedef struct [[nodiscard]] {
 
 extern const BULLET_MANAGER *const g_Bullets;
 
-// Adds the update element (priority 11) and the draw element (priority
-// 9), and resets g_Bullets. Adding loads the bullet sprites, except in
-// a next stage, which keeps them. It then sets the bullet types up
-// from the sprites and removes every item.
-RESULT Bullet_Register(void);
+// Adds the update element (priority 11), which runs calc, and the draw
+// element (priority 9), which runs draw, and resets g_Bullets. calc runs
+// the items, the bullet clears they ask for and Bullet_Update; draw runs
+// Bullet_DrawLasers, the items and Bullet_DrawBullets. Adding loads the
+// bullet sprites, except in a next stage, which keeps them. It then sets
+// the bullet types up from the sprites.
+RESULT Bullet_Register(
+    CHAIN_STATUS (*calc)(void *arg), CHAIN_STATUS (*draw)(void *arg));
 
 // Removes both elements. Releases the bullet sprites, except in
 // a next stage.
 void Bullet_Remove(void);
+
+// Moves the bullets and lasers and tests them against the player. Returns
+// the star items of the bullets that the player cleared.
+BULLET_DROPS Bullet_Update(void);
+
+// Records the active lasers.
+void Bullet_DrawLasers(void);
+
+// Records the bullets, from the largest to the smallest.
+void Bullet_DrawBullets(void);
 
 // Fires the pattern of shooter into free bullets, aimed at the player in
 // the modes that aim. Stops at the first bullet that finds no free slot.

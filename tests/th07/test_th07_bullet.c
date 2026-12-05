@@ -49,17 +49,23 @@
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
-static int32_t m_CountAtItemUpdate;
 
-static void M_ItemUpdate(void)
+// Runs the bullets and spawns their drops, as the game manager does.
+static CHAIN_STATUS M_Calc(void *const arg)
 {
-    m_CountAtItemUpdate = g_Bullets->count;
+    const BULLET_DROPS drops = Bullet_Update();
+    Item_SpawnDrops(drops.drops, drops.count);
+    return CHAIN_CONTINUE;
 }
 
-// Draws an untextured quad, which marks where the items are drawn.
-static void M_ItemDraw(void)
+// Draws an untextured quad between the lasers and the bullets, which
+// marks where the game manager draws the items.
+static CHAIN_STATUS M_Draw(void *const arg)
 {
+    Bullet_DrawLasers();
     Anm_DrawRect((GFX_RECT) { 0, 0, 1, 1 }, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+    Bullet_DrawBullets();
+    return CHAIN_CONTINUE;
 }
 
 static void M_AddScript(
@@ -155,8 +161,6 @@ static void M_Prepare(
     memset(&fake_Sound, 0, sizeof(fake_Sound));
     fake_Player.graze = PLAYER_CONTACT_NONE;
     fake_Player.hit = PLAYER_CONTACT_NONE;
-    fake_Item.on_update = M_ItemUpdate;
-    fake_Item.on_draw = M_ItemDraw;
 }
 
 // Is M_Setup, with the flying script of type 1 ending at type1_end.
@@ -164,7 +168,7 @@ static void M_SetupType1End(
     const char *const case_name, const int16_t type1_end)
 {
     M_Prepare(case_name, M_SPRITE_64, type1_end);
-    CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
     // Stands in for the laser origins, which lie past the test sprites.
     for (int32_t i = 0; i < 5; i++) {
         Anm_SetSpriteEntry(
@@ -325,27 +329,26 @@ TEST(the_stage_scenes_keep_the_bullet_sprites)
         Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
         Bullet_Remove();
         CHECK(Anm_GetScript(512) != nullptr);
-        CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
+        CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
         CHECK(g_Bullets->types[7].hitbox_size.x == 10.0f);
     }
     Session_SetStageCleared(false);
     Bullet_Remove();
     CHECK(Anm_GetScript(512) == nullptr);
-    CHECK(!Result_Log(Bullet_Register(), LOG_LEVEL_DEBUG));
+    CHECK(!Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_DEBUG));
     M_Teardown();
 }
 
 TEST(a_bullet_script_without_a_sprite_fails_the_register)
 {
     M_Prepare("no_sprite", -1, 1000);
-    CHECK(!Result_Log(Bullet_Register(), LOG_LEVEL_DEBUG));
+    CHECK(!Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_DEBUG));
     M_Teardown();
 }
 
-TEST(registering_resets_the_bullets_and_removes_every_item)
+TEST(registering_resets_the_bullets)
 {
     M_Setup("register_reset");
-    CHECK_EQ_INT(fake_Item.reset_count, 1);
     CHECK_EQ_INT(g_Bullets->clear_item, ITEM_STAR);
     M_FireStill();
     Bullet_ClearToBossStars();
@@ -353,8 +356,7 @@ TEST(registering_resets_the_bullets_and_removes_every_item)
     CHECK_EQ_INT(g_Bullets->clear_item, ITEM_BOSS_STAR);
     CHECK(g_Bullets->clear_frames != 0);
     Bullet_Remove();
-    CHECK(Result_Log(Bullet_Register(), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(fake_Item.reset_count, 2);
+    CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_CountBullets(), 0);
     CHECK_EQ_INT(g_Bullets->next_bullet, 0);
     CHECK_EQ_INT(g_Bullets->clear_frames, 0);
@@ -828,21 +830,6 @@ TEST(zeroing_a_bullet_after_the_update_cuts_its_draw_list)
     CHECK(g_Bullets->draw_lists[3] == &g_Bullets->bullets[5]);
     CHECK(g_Bullets->bullets[5].state == BULLET_FREE);
     CHECK(g_Bullets->bullets[5].next_drawn == nullptr);
-    M_Teardown();
-}
-
-TEST(the_update_runs_the_items_first)
-{
-    M_Setup("items_first");
-    M_FireStill();
-    M_FireStill();
-    M_Frame();
-    CHECK_EQ_INT(fake_Item.update_count, 1);
-    CHECK_EQ_INT(m_CountAtItemUpdate, 0);
-    M_Frame();
-    CHECK_EQ_INT(fake_Item.update_count, 2);
-    CHECK_EQ_INT(m_CountAtItemUpdate, 2);
-    CHECK_EQ_INT(Bullet_Count(), 2);
     M_Teardown();
 }
 

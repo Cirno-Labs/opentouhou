@@ -5,16 +5,18 @@
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
+#include "stg/chain.h"
 #include "stg/timer.h"
 
 #include <stdint.h>
 
 // Runs the enemy bullets and lasers: fires the patterns of enemy scripts,
 // moves and turns the bullets, and tests both against the player
-// (player.h). Each update runs the items first (item.h). The sprite
-// scripts of a bullet are part of the simulation: its size comes from its
-// sprite, and its spawn and fade states end with their scripts. Drawing
-// records sprites with a separate presentation lifetime for each spawn.
+// (player.h). Cleared bullets leave items as drops for the caller to
+// spawn (item_drop.h). The sprite scripts of a bullet are part of the
+// simulation: its size comes from its sprite, and its spawn and fade
+// states end with their scripts. Drawing records sprites with a separate
+// presentation lifetime for each spawn.
 // Each update walks bullet 0 first, then the rest from the last down.
 // Bullets are drawn by size class, each class in the reverse of that walk.
 
@@ -279,15 +281,28 @@ typedef struct [[nodiscard]] {
 
 extern const BULLET_MANAGER *const g_Bullets;
 
-// Adds the update element (priority 12) and the draw element (priority
-// 10), and resets g_Bullets. Adding loads the bullet sprites, except in
-// SCENE_NEXT_STAGE, which keeps them. It then sets the bullet types up from the
-// sprites and removes every item.
-RESULT Bullet_Register(void);
+// Adds the update element (priority 12), which runs calc, and the draw
+// element (priority 10), which runs draw, and resets g_Bullets. calc runs
+// the items, the bullet clears they ask for and Bullet_Update; draw runs
+// Bullet_DrawLasers, the items and Bullet_DrawBullets. Adding loads the
+// bullet sprites, except in SCENE_NEXT_STAGE, which keeps them. It then
+// sets the bullet types up from the sprites.
+RESULT Bullet_Register(
+    CHAIN_STATUS (*calc)(void *arg), CHAIN_STATUS (*draw)(void *arg));
 
 // Removes both elements and zeroes g_Bullets. Releases the bullet
 // sprites, except in the scenes that keep them.
 void Bullet_Remove(void);
+
+// Moves the bullets and lasers and tests them against the player. Returns
+// the clear items of the bullets that the player cleared.
+BULLET_DROPS Bullet_Update(void);
+
+// Records the active lasers.
+void Bullet_DrawLasers(void);
+
+// Records the bullets by size class.
+void Bullet_DrawBullets(void);
 
 // Fires the pattern of shooter into free bullets, aimed at the player in
 // the modes that aim. Stops at the first bullet that finds no free slot,

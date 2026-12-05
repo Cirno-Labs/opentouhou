@@ -13,8 +13,12 @@ FAKE_BULLET fake_Bullet;
 
 static LASER m_Laser;
 
-RESULT Bullet_Register(void)
+RESULT Bullet_Register(
+    CHAIN_STATUS (*const calc)(void *arg),
+    CHAIN_STATUS (*const draw)(void *arg))
 {
+    fake_Bullet.calc = calc;
+    fake_Bullet.draw = draw;
     return fake_Bullet.on_register != nullptr ? fake_Bullet.on_register() : OK;
 }
 
@@ -22,6 +26,28 @@ void Bullet_Remove(void)
 {
     if (fake_Bullet.on_remove != nullptr) {
         fake_Bullet.on_remove();
+    }
+}
+
+BULLET_DROPS Bullet_Update(void)
+{
+    if (fake_Bullet.on_update != nullptr) {
+        fake_Bullet.on_update();
+    }
+    return (BULLET_DROPS) {};
+}
+
+void Bullet_DrawLasers(void)
+{
+    if (fake_Bullet.on_draw_lasers != nullptr) {
+        fake_Bullet.on_draw_lasers();
+    }
+}
+
+void Bullet_DrawBullets(void)
+{
+    if (fake_Bullet.on_draw_bullets != nullptr) {
+        fake_Bullet.on_draw_bullets();
     }
 }
 
@@ -48,6 +74,9 @@ void Bullet_ClearAllAndKeptLasers(void)
 BULLET_DROPS Bullet_ClearAllToItems(void)
 {
     fake_Bullet.clear_to_items_count++;
+    if (fake_Bullet.on_clear_to_items != nullptr) {
+        fake_Bullet.on_clear_to_items();
+    }
     return (BULLET_DROPS) {};
 }
 

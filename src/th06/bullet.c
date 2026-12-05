@@ -2,9 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
-#include "th06/game_time.h"
 #include "th06/gui.h"
-#include "th06/item.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
@@ -619,39 +617,6 @@ static bool M_UpdateLaser(LASER *const laser)
     return true;
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
-{
-    if (GameTime_IsFrozen()) {
-        return CHAIN_CONTINUE;
-    }
-    while (Item_Update().clear_bullets) {
-        const BULLET_DROPS drops = Bullet_ClearAllToItems();
-        Item_SpawnDrops(drops.drops, drops.count);
-    }
-    m_DropCount = 0;
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        BULLET *const bullet = &m_Bullets.bullets[i];
-        if (bullet->state == BULLET_FREE) {
-            continue;
-        }
-        if (!M_UpdateBullet(bullet)) {
-            *bullet = (BULLET) {};
-            continue;
-        }
-        Timer_Tick(&bullet->timer);
-    }
-    for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &m_Bullets.lasers[i];
-        if (!laser->active || !M_UpdateLaser(laser)) {
-            continue;
-        }
-        Timer_Tick(&laser->timer);
-        Anm_Step(&laser->beam);
-    }
-    Item_SpawnDrops(m_Drops, m_DropCount);
-    return CHAIN_CONTINUE;
-}
-
 static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
 {
     ANM_VM *vm = &bullet->sprites.flying;
@@ -669,64 +634,12 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
     Anm_Draw3DRounded(vm, draw);
 }
 
-static CHAIN_STATUS M_Draw(void *const arg)
+static ANM_DRAW M_GetDraw(void)
 {
     ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
     draw.depth_test = GFX_DEPTH_ALWAYS;
-    for (int32_t i = 0; i < LASER_COUNT; i++) {
-        LASER *const laser = &m_Bullets.lasers[i];
-        if (!laser->active) {
-            continue;
-        }
-        float sine;
-        float cosine;
-        X87_SinCos(laser->angle, &sine, &cosine);
-        const float length = (laser->end_offset - laser->start_offset) / 2.0f
-            + laser->start_offset;
-        laser->beam.pos = (VEC3) {
-            cosine * length + laser->pos.x,
-            sine * length + laser->pos.y,
-            0.0f,
-        };
-        Anm_Draw3D(&laser->beam, &draw);
-        if (laser->start_offset < 16.0f || laser->speed == 0.0f) {
-            laser->origin.pos = (VEC3) {
-                cosine * laser->start_offset + laser->pos.x,
-                sine * laser->start_offset + laser->pos.y,
-                0.0f,
-            };
-            laser->origin.color = (laser->beam.color & 0xffffffu) | 0xff000000u;
-            laser->origin.color_op = true;
-            laser->origin.scale_x =
-                laser->width / 10.0f * ((16.0f - laser->start_offset) / 16.0f);
-            laser->origin.scale_y = laser->origin.scale_x;
-            if (laser->origin.scale_y < 0.0f) {
-                laser->origin.scale_x = laser->width / 10.0f;
-                laser->origin.scale_y = laser->origin.scale_x;
-            }
-            Anm_Draw3D(&laser->origin, &draw);
-        }
-    }
-    Item_Draw();
-    for (int32_t pass = 0; pass < 4; pass++) {
-        for (int32_t i = 0; i < BULLET_COUNT; i++) {
-            BULLET *const bullet = &m_Bullets.bullets[i];
-            const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
-            if (bullet->state == BULLET_FREE || sprite == nullptr) {
-                continue;
-            }
-            const int16_t script = bullet->sprites.flying.script_index;
-            const bool special = script == 0x201 || script == 0x203;
-            if ((pass == 0 && sprite->height > 16.0f)
-                || (pass == 1 && sprite->height == 16.0f && special)
-                || (pass == 2 && sprite->height == 16.0f && !special)
-                || (pass == 3 && sprite->height == 8.0f)) {
-                M_DrawBullet(bullet, &draw);
-            }
-        }
-    }
-    return CHAIN_CONTINUE;
+    return draw;
 }
 
 static void M_SetHitbox(BULLET_SPRITES *const type, const int32_t script)
@@ -787,7 +700,6 @@ static RESULT M_Added(void *const arg)
             "bullet script %d shows no sprite", scripts[M_SCRIPT_FLYING]);
         M_SetHitbox(type, scripts[M_SCRIPT_FLYING]);
     }
-    Item_Reset();
     return OK;
 }
 
@@ -902,18 +814,20 @@ static void M_StartStopped(BULLET *const bullet)
     bullet->change.frames = 120;
 }
 
-RESULT Bullet_Register(void)
+RESULT Bullet_Register(
+    CHAIN_STATUS (*const calc)(void *arg),
+    CHAIN_STATUS (*const draw)(void *arg))
 {
     memset(&m_Bullets, 0, sizeof(m_Bullets));
     for (int32_t i = 0; i < BULLET_TYPE_COUNT; i++) {
         m_Types[i] = (BULLET_SPRITES) {};
     }
     memset(&m_SpareLaser, 0, sizeof(m_SpareLaser));
-    Chain_InitElem(&m_CalcElem, M_Update, nullptr);
+    Chain_InitElem(&m_CalcElem, calc, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
+    Chain_InitElem(&m_DrawElem, draw, nullptr);
     return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
 }
 
@@ -921,6 +835,92 @@ void Bullet_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
+}
+
+BULLET_DROPS Bullet_Update(void)
+{
+    m_DropCount = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        if (!M_UpdateBullet(bullet)) {
+            *bullet = (BULLET) {};
+            continue;
+        }
+        Timer_Tick(&bullet->timer);
+    }
+    for (int32_t i = 0; i < LASER_COUNT; i++) {
+        LASER *const laser = &m_Bullets.lasers[i];
+        if (!laser->active || !M_UpdateLaser(laser)) {
+            continue;
+        }
+        Timer_Tick(&laser->timer);
+        Anm_Step(&laser->beam);
+    }
+    return M_GetDrops();
+}
+
+void Bullet_DrawLasers(void)
+{
+    const ANM_DRAW draw = M_GetDraw();
+    for (int32_t i = 0; i < LASER_COUNT; i++) {
+        LASER *const laser = &m_Bullets.lasers[i];
+        if (!laser->active) {
+            continue;
+        }
+        float sine;
+        float cosine;
+        X87_SinCos(laser->angle, &sine, &cosine);
+        const float length = (laser->end_offset - laser->start_offset) / 2.0f
+            + laser->start_offset;
+        laser->beam.pos = (VEC3) {
+            cosine * length + laser->pos.x,
+            sine * length + laser->pos.y,
+            0.0f,
+        };
+        Anm_Draw3D(&laser->beam, &draw);
+        if (laser->start_offset < 16.0f || laser->speed == 0.0f) {
+            laser->origin.pos = (VEC3) {
+                cosine * laser->start_offset + laser->pos.x,
+                sine * laser->start_offset + laser->pos.y,
+                0.0f,
+            };
+            laser->origin.color = (laser->beam.color & 0xffffffu) | 0xff000000u;
+            laser->origin.color_op = true;
+            laser->origin.scale_x =
+                laser->width / 10.0f * ((16.0f - laser->start_offset) / 16.0f);
+            laser->origin.scale_y = laser->origin.scale_x;
+            if (laser->origin.scale_y < 0.0f) {
+                laser->origin.scale_x = laser->width / 10.0f;
+                laser->origin.scale_y = laser->origin.scale_x;
+            }
+            Anm_Draw3D(&laser->origin, &draw);
+        }
+    }
+}
+
+void Bullet_DrawBullets(void)
+{
+    const ANM_DRAW draw = M_GetDraw();
+    for (int32_t pass = 0; pass < 4; pass++) {
+        for (int32_t i = 0; i < BULLET_COUNT; i++) {
+            BULLET *const bullet = &m_Bullets.bullets[i];
+            const ANM_SPRITE *const sprite = bullet->sprites.flying.sprite_data;
+            if (bullet->state == BULLET_FREE || sprite == nullptr) {
+                continue;
+            }
+            const int16_t script = bullet->sprites.flying.script_index;
+            const bool special = script == 0x201 || script == 0x203;
+            if ((pass == 0 && sprite->height > 16.0f)
+                || (pass == 1 && sprite->height == 16.0f && special)
+                || (pass == 2 && sprite->height == 16.0f && !special)
+                || (pass == 3 && sprite->height == 8.0f)) {
+                M_DrawBullet(bullet, &draw);
+            }
+        }
+    }
 }
 
 void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
