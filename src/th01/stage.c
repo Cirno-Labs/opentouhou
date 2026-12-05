@@ -1,6 +1,6 @@
 #include "th01/stage.h"
 
-#include "th01/boss.h"
+#include "th01/bosses/boss.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/pellets.h"

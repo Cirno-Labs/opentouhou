@@ -1,5 +1,10 @@
-#include "th01/boss/private.h"
+#include "th01/bosses/defeat.h"
+
+#include "th01/bosses/boss.h"
+#include "th01/display/palette.h"
+#include "th01/player.h"
 #include "th01/stage.h"
+#include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"

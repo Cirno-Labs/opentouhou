@@ -4,7 +4,7 @@
 // ends a run.
 
 #include "th01/assets/loaders/gameplay.h"
-#include "th01/boss/strategy.h"
+#include "th01/bosses/strategy.h"
 #include "th01/display/palette.h"
 #include "th01/display/text.h"
 #include "th01/input.h"

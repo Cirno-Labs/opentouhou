@@ -12,13 +12,13 @@ test(
   suite: 'unit',
 )
 th01_boss_fixtures = files(
-  'th01_assets_b05.c',
-  'th01_assets_b10j.c',
-  'th01_assets_b10m.c',
-  'th01_assets_b15j.c',
-  'th01_assets_b15m.c',
-  'th01_assets_b20j.c',
-  'th01_assets_b20m.c',
+  'th01_assets_singyoku.c',
+  'th01_assets_mima.c',
+  'th01_assets_yuugen_magan.c',
+  'th01_assets_kikuri.c',
+  'th01_assets_elis.c',
+  'th01_assets_konngara.c',
+  'th01_assets_sariel.c',
 )
 test(
   'th01/program',
@@ -90,13 +90,13 @@ test(
 )
 foreach part : [
   'bos',
-  'boss_b05',
-  'boss_b10m',
-  'boss_b10j',
-  'boss_b15j',
-  'boss_b15m',
-  'boss_b20j',
-  'boss_b20m',
+  'singyoku',
+  'yuugen_magan',
+  'mima',
+  'kikuri',
+  'elis',
+  'konngara',
+  'sariel',
   'boss_entity',
   'boss_render',
   'boss_hit',

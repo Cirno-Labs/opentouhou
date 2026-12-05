@@ -6,7 +6,7 @@
 // the stage time belongs to timer.c (g_StageTimer).
 
 #include "th01/assets/loaders/pellet_assets.h"
-#include "th01/boss.h"
+#include "th01/bosses/boss.h"
 #include "th01/display/text.h"
 #include "th01/player.h"
 #include "th01/shots.h"

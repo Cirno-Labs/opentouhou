@@ -1,4 +1,4 @@
-#include "th01/boss/boss.h"
+#include "th01/bosses/boss.h"
 
 #include "th01/session.h"
 

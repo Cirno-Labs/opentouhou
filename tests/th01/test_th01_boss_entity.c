@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "th01/boss/entity.c"
-#include "th01/boss/entity.h"
+#include "th01/bosses/entity.c"
+#include "th01/bosses/entity.h"
 #include "th01/orb.c"
 
 #include <string.h>
