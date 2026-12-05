@@ -8,14 +8,14 @@ TEST(raw_palette_quiet_tone_and_shown_dac_are_independent)
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[8][0], 119);
     Palette_Show();
-    CHECK_EQ_INT(g_Video->palette[8].red, 117);
+    CHECK_EQ_INT(g_Video->palette[8].red, 119);
     const GFX_COLOR before = g_Video->palette[1];
     Palette_SetColor(1, 0x7f, 0xff, 0);
     Palette_SetToneQuiet(50);
     CHECK(memcmp(&before, &g_Video->palette[1], sizeof(before)) == 0);
     Palette_Show();
-    CHECK_EQ_INT(g_Video->palette[1].red, 48);
-    CHECK_EQ_INT(g_Video->palette[1].green, 117);
+    CHECK_EQ_INT(g_Video->palette[1].red, 51);
+    CHECK_EQ_INT(g_Video->palette[1].green, 119);
     CHECK_EQ_INT(g_Video->palette[1].blue, 0);
     CHECK_EQ_INT(g_Palette->colors[1][0], 0x7f);
     Palette_SetTone(-32768);
@@ -29,9 +29,9 @@ TEST(raw_palette_quiet_tone_and_shown_dac_are_independent)
     Palette_Import(colors);
     Palette_SetTone(100);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0x13);
-    CHECK_EQ_INT(g_Video->palette[0].red, 16);
+    CHECK_EQ_INT(g_Video->palette[0].red, 17);
     CHECK_EQ_INT(g_Video->palette[0].green, 170);
-    CHECK_EQ_INT(g_Video->palette[0].blue, 239);
+    CHECK_EQ_INT(g_Video->palette[0].blue, 238);
     CHECK_EQ_INT(g_Video->palette[0].alpha, 255);
     Video_Shutdown();
 }

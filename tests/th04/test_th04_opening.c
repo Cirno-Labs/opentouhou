@@ -307,7 +307,7 @@ TEST(title_to_menu_retains_raw_ranking_palette_without_publishing_it)
         CHECK_EQ_INT(m_MenuLoads, demo == 0 ? 1 : 0);
         CHECK_EQ_INT(m_Starts, demo == 0 ? 1 : 0);
         CHECK_EQ_INT(g_Palette->colors[1][0], 77);
-        CHECK_EQ_INT(g_Video->palette[1].red, 16);
+        CHECK_EQ_INT(g_Video->palette[1].red, 17);
         CHECK_EQ_INT(g_Text->attributes[0][0], TEXT_WHITE);
         const uint32_t seed = f.session.seed;
         const INPUT_FRAME latch = f.input;

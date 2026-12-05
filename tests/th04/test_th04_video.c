@@ -135,10 +135,10 @@ TEST(rectangle_overlap_and_cross_page_copy)
     Video_Shutdown();
 }
 
-TEST(dac_uses_six_bit_expansion)
+TEST(dac_expands_four_bit_channels)
 {
     static const uint8_t expected[16] = {
-        0, 16, 32, 48, 69, 85, 101, 117, 138, 154, 170, 186, 207, 223, 239, 255,
+        0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255,
     };
     Video_Init(&g_HeapAllocator);
     for (uint8_t i = 0; i < 16; i++) {
