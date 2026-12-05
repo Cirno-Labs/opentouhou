@@ -77,12 +77,12 @@ void Stage_SetMidbossActive(bool active);
 void Stage_AdvanceFrame(void);
 
 // Moves from SCROLL to ENTER once the scroll reaches the end of the map:
-// sets progression 1, stops stage 3's weather and blacks
-// out color 0 on stage 2.
-void Stage_EnterBoss(void);
+// sets progression 1 and blacks out color 0 on stage 2. Returns whether
+// it moved.
+bool Stage_EnterBoss(void);
 
-// Moves from ENTER to FIGHT once the boss is in: removes the enemies,
-// stops their updates and stops tile cycling.
+// Moves from ENTER to FIGHT once the boss is in: removes the enemies and
+// stops tile cycling.
 void Stage_FightBoss(void);
 
 // Sets the progression from the boss result, or zero outside the fight.
@@ -94,16 +94,6 @@ void Stage_LeaveBoss(void);
 
 // Moves from LEAVE to DONE once the defeat dialogue ends.
 void Stage_ClearBoss(void);
-
-// Invalidates enemies while stage scrolling or entrance dialogue is active.
-void Stage_InvalidateEnemies(void);
-
-// Updates the stage effects at their selected position before tile drawing.
-void Stage_UpdateEffects(void);
-
-// Updates enemies while stage scrolling or entrance dialogue is active.
-void Stage_UpdateEnemies(
-    const STAGE_DATA *data, const PATTERN_BANK *patterns, uint8_t rank);
 
 // Shows a blinking gaiji label instead of a stage banner in demos.
 void Stage_RevealTitle(void);

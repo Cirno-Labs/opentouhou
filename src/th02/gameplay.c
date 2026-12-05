@@ -72,6 +72,12 @@ typedef struct {
     STAGE_EVENT wait;
 } STAGE_LOOP;
 
+// Says which steps of the stage frame run.
+typedef struct {
+    bool enemy_updates; // until the boss fight
+    bool after_tile_effect; // the weather; stage 4's stops at its boss
+} STAGE_FLOW;
+
 typedef struct {
     const GAMEPLAY_ASSETS *source_assets;
     const STAGE_ASSETS *stage;
@@ -79,6 +85,7 @@ typedef struct {
     bool fix_bomb_transition_overread;
     GAMEPLAY_ASSETS assets;
     STAGE_LOOP loop;
+    STAGE_FLOW flow;
     DEMO demo;
     bool demo_fading;
     WAIT wait;
@@ -170,7 +177,9 @@ static STAGE_EVENT M_BeginTick(void)
             Boss_HasMidboss(session->stage)
             && Boss_InvalidateMidboss(session->stage));
     }
-    Stage_InvalidateEnemies();
+    if (m_Gameplay.flow.enemy_updates) {
+        Enemies_Invalidate();
+    }
     Player_Invalidate(session->reduce_effects);
     Bullets_Invalidate();
     Pillars_Invalidate(g_Stage->world.frame);
@@ -186,7 +195,12 @@ static STAGE_EVENT M_BeginTick(void)
     }
     Effects_InvalidateWeather();
     Background_RepaintDirty();
-    Stage_UpdateEffects();
+    if (m_Gameplay.flow.after_tile_effect) {
+        uint8_t slowdown = g_Stage->world.slowdown;
+        Effects_UpdateWeather(
+            g_Stage->index, g_Stage->reduce_effects, &slowdown);
+        Stage_SetSlowdown(slowdown);
+    }
     Draw_ChargerDisable();
     if ((uint16_t)g_Stage->world.midboss_row
         == g_Background->page_scroll.rows) {
@@ -209,9 +223,12 @@ static STAGE_EVENT M_Control(void)
         m_Gameplay.bomb, &slowdown, session->reduce_effects,
         m_Gameplay.bomb_tail, m_Gameplay.fix_bomb_transition_overread);
     Stage_SetSlowdown(slowdown);
-    Stage_UpdateEnemies(
-        &m_Gameplay.stage->data, &m_Gameplay.assets.patterns,
-        (uint8_t)session->rank);
+    if (m_Gameplay.flow.enemy_updates) {
+        Enemies_Update(
+            g_Background->page_scroll.moved, &m_Gameplay.stage->data,
+            &m_Gameplay.assets.patterns, g_Stage->world.frame,
+            (uint8_t)session->rank, 1);
+    }
     m_Gameplay.loop.phase = STAGE_TICK_BOSS;
     return STAGE_RUNNING;
 }
@@ -281,12 +298,15 @@ static STAGE_EVENT M_EnterBoss(void)
         .patterns = &m_Gameplay.assets.patterns,
         .assets = &m_Gameplay.assets.bosses,
     };
-    Stage_EnterBoss();
+    if (Stage_EnterBoss() && g_Stage->index == STAGE_4) {
+        m_Gameplay.flow.after_tile_effect = false;
+    }
     if (g_Stage->phase == STAGE_PHASE_ENTER) {
         if (!Boss_BeginFight(&fight, &m_Gameplay.dialogue_input)) {
             return m_Gameplay.loop.wait = STAGE_EXTERNAL;
         }
         Stage_FightBoss();
+        m_Gameplay.flow.enemy_updates = false;
         Stage_BeginBossTitle();
     }
     Session_AdvanceFrame();
@@ -434,6 +454,9 @@ static void M_BeginStage(
     Stage_Begin(
         &m_Gameplay.assets.titles, session->stage, session->demo_num != 0,
         session->reduce_effects);
+    m_Gameplay.flow.enemy_updates = true;
+    m_Gameplay.flow.after_tile_effect = session->stage < STAGE_4
+        || (session->stage == STAGE_4 && !session->reduce_effects);
     Background_BeginStage(
         &stage->background.map, stage->data.map, stage->data.map_count,
         &stage->background.tiles);
