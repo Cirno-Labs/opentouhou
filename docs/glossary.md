@@ -21,6 +21,8 @@ score, so names avoid it.
   keep only one flag per shot for the main game and one for Extra.
 - **Difficulty**: the level that the player picks before a run: Easy,
   Normal, Hard, Lunatic, and Extra or Phantasm for the bonus stages.
+- **Gate**: the state of one menu page: whether it is drawn, and whether
+  it takes input, which it does only after all keys are released.
 - **Glyph**: one drawn letter or symbol of text, such as a font image
   or a gaiji. The number that selects it is its character code.
 - **High score**: one entry of a high score list: the name, the score,
@@ -29,8 +31,16 @@ score, so names avoid it.
 - **High score list**: the ten best high scores of one difficulty, or of
   one difficulty and one shot, best first.
 - **High scores**: all the high score lists of a game.
+- **Idle frame**: the frames since the last key in a menu. When enough
+  pass, the title starts a demo.
 - **Last name**: the name that the player entered last, which the name
   entry shows first.
+- **Menu**: the list of rows on the title that the player moves the
+  selection over and picks from. One page of it shows at a time.
+- **Menu page**: one list of rows of the menu, such as the main page or
+  the options.
+- **Opening**: the scene that starts the title program anew, such as
+  after a demo or a match, and then hands over to the title.
 - **Play stats**: how long the game has run and has been played, and the
   play counts by difficulty and shot.
 - **Practice score**: the best score of one shot on one stage and
@@ -46,6 +56,7 @@ score, so names avoid it.
   the title, gameplay, the pause menu or the ending.
 - **Score file**: the file that holds the high scores and the progress
   of a game, such as `score.dat`.
+- **Selection**: the row of a menu page that the cursor is on.
 - **Session**: the state of the run being played: the score, the lives,
   the bombs, the power, the rank and the choices that started the run.
 - **Shot**: the pair of a character and a shot type, as the player picks
