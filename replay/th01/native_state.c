@@ -2,7 +2,6 @@
 
 #include "replay/harness/state.h"
 #include "th01/boss.h"
-#include "th01/menu.h"
 #include "th01/music.h"
 #include "th01/palette.h"
 #include "th01/pellets.h"
@@ -170,9 +169,9 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     }
     native->in_opening = program == 2;
     if (program == 2) {
-        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_Menu->count1);
-        row[TH01_COLUMN_frame_rand] = g_Menu->frame_rand;
-        row[TH01_COLUMN_rng] = g_Menu->random;
+        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);
+        row[TH01_COLUMN_frame_rand] = g_Session->frame_rand;
+        row[TH01_COLUMN_rng] = g_Rng;
         row[TH01_COLUMN_track] = (uint32_t)*g_MusicTestTrack;
         row[TH01_COLUMN_track_starts] =
             g_Music->play_count - native->opening_plays;

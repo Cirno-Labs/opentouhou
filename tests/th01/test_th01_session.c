@@ -13,7 +13,8 @@ TEST(start_clears_all_run_history_and_restores_credit)
         .bombs = 3,
         .lives_extra = 2,
     };
-    Session_Begin(SESSION_START, &settings, 0xfffffff0);
+    Session_Reseed(0xfffffff0);
+    Session_Begin(SESSION_START, &settings);
     CHECK_EQ_INT(g_Session->score, 0);
     CHECK_EQ_INT(g_Session->highest_score, 0);
     CHECK_EQ_INT(g_Session->frame_rand, 0xfffffff0);
@@ -57,7 +58,8 @@ TEST(continue_preserves_run_history_with_fresh_credit)
         .bombs = 1,
         .lives_extra = 4,
     };
-    Session_Begin(SESSION_CONTINUE, &settings, 42);
+    Session_Reseed(42);
+    Session_Begin(SESSION_CONTINUE, &settings);
     CHECK_EQ_INT(g_Session->score, 0);
     CHECK_EQ_INT(g_Session->highest_score, 654321);
     CHECK_EQ_INT(g_Session->frame_rand, 42);
@@ -81,7 +83,8 @@ TEST(fresh_continue_and_all_route_scene_selections)
 {
     Session_Init();
     const SETTINGS settings = { .bombs = 2, .lives_extra = 2 };
-    Session_Begin(SESSION_CONTINUE, &settings, 0);
+    Session_Reseed(0);
+    Session_Begin(SESSION_CONTINUE, &settings);
     CHECK_EQ_INT(g_Session->route, SESSION_ROUTE_MAKAI);
     CHECK_EQ_INT(g_Session->stage_id, 0);
     CHECK_EQ_INT(g_Session->continues_total, 0);

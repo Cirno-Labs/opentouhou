@@ -12,10 +12,9 @@ void Session_Init(void)
     memset(&m_Session, 0, sizeof(m_Session));
 }
 
-void Session_Begin(
-    const SESSION_BEGIN begin, const SETTINGS *const settings,
-    const uint32_t frame_rand)
+void Session_Begin(const SESSION_BEGIN begin, const SETTINGS *const settings)
 {
+    const uint32_t frame_rand = m_Session.frame_rand;
     if (begin == SESSION_START) {
         memset(&m_Session, 0, sizeof(m_Session));
     }
@@ -100,6 +99,11 @@ void Session_Announce(void)
 void Session_ChooseRoute(const uint8_t route)
 {
     m_Session.route = route;
+}
+
+void Session_Reseed(const uint32_t seed)
+{
+    m_Session.frame_rand = seed;
 }
 
 void Session_AdvanceFrame(void)

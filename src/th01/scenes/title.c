@@ -5,13 +5,16 @@
 #include "th01/music.h"
 #include "th01/palette.h"
 #include "th01/program.h"
+#include "th01/rng.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/sound.h"
+#include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "pc98/zun/master_rng.h"
 #include "pc98/zun/pf.h"
 
 #include <string.h>
@@ -133,7 +136,7 @@ static void M_Lines(void)
     for (int32_t i = 0; i < 2; i++) {
         int32_t y;
         do {
-            y = Menu_NextRandom() % VIDEO_HEIGHT;
+            y = MasterRng_Next(&g_Rng) % VIDEO_HEIGHT;
         } while (m_Title.drawn_rows[y]);
         m_Title.drawn_rows[y] = true;
         m_Title.line_y[i] = y;
@@ -149,6 +152,7 @@ static void M_Window(void)
     Palette_Import(&m_Title.palette.resource, g_Assets->title.window.palette);
     Video_Copy(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
     m_Title.phase = M_MAIN;
+    Rng_Seed(g_Session->frame_rand);
     Menu_EnterMain();
 }
 
@@ -177,7 +181,7 @@ static void M_MainMenu(void)
         Music_Fade();
         return;
     }
-    Menu_AdvanceFrame();
+    Session_AdvanceFrame();
     Program_ClearIntro();
     // Cancel wins over the options.
     if (g_Menu->input.cancel || (confirm && g_Menu->selection == 3)) {
@@ -189,11 +193,12 @@ static void M_MainMenu(void)
 
 static void M_ExitFade(void)
 {
+    Wait_ResetFrame();
     Palette_FadeStep(&m_Title.fade, &m_Title.palette);
     if (m_Title.fade.remaining != 0) {
         return;
     }
-    Session_Begin(m_Title.exit_kind, &g_Settings, g_Menu->frame_rand);
+    Session_Begin(m_Title.exit_kind, &g_Settings);
     if (m_Title.exit_kind == SESSION_START) {
         Session_Announce();
     }
@@ -203,8 +208,7 @@ static void M_ExitFade(void)
 
 static void M_Prompt(void)
 {
-    if (g_Menu->count1 != 0) {
-        Menu_ClearVsync();
+    if (Wait_DelayReady(1)) {
         if (m_Title.prompt_frame % 70 < 50) {
             M_Text(m_Prompt, 244, M_Top(1), 15, GAME_TEXT_BOLD);
         } else {
@@ -220,7 +224,9 @@ static RESULT M_Begin(const SCENE from)
     memset(&m_Title, 0, sizeof(m_Title));
     Video_SetScroll(0);
     m_Title.phase = M_FADE;
-    Menu_Reset(g_Settings.music);
+    Menu_Reset();
+    Session_Reseed(0);
+    Rng_Seed(1);
     Options_Init();
     Palette_Init(&m_Title.palette);
     Video_SelectDrawingPage(1);
@@ -239,8 +245,10 @@ static RESULT M_Begin(const SCENE from)
     Music_Play(M_THEME_SONG);
     // OP starts after a program switch, unless the logo ran first: count
     // the VSync that the switch latched.
-    if (from != SCENE_LOGO) {
-        Menu_CountVsync();
+    if (from == SCENE_LOGO) {
+        Wait_ResetFrame();
+    } else {
+        Wait_BeginProgram();
     }
     return OK;
 }
@@ -254,7 +262,6 @@ static void M_Update(void)
         M_ExitFade();
         return;
     }
-    Menu_CountVsync();
     switch (m_Title.phase) {
     case M_FADE: {
         const bool stepped = Palette_FadeStep(&m_Title.fade, &m_Title.palette);
@@ -265,14 +272,13 @@ static void M_Update(void)
         return;
     }
     case M_HOLD:
-        if (g_Menu->count1 >= 100) {
-            Menu_ClearVsync();
+        if (Wait_DelayReady(100)) {
             m_Title.phase = M_LINES;
             M_Lines();
         }
         return;
     case M_LINES:
-        Menu_ClearVsync();
+        Wait_ResetFrame();
         if (m_Title.line_count < 100) {
             M_Lines();
             return;
@@ -290,7 +296,7 @@ static void M_Update(void)
     default:
         break;
     }
-    Menu_ClearVsync();
+    Wait_ResetFrame();
     M_MainMenu();
 }
 
