@@ -1,13 +1,13 @@
 #include "th01/scenes/gameplay.h"
 
-#include "th01/game_manager.h"
+#include "th01/gameplay.h"
 #include "th01/pellets.h"
 #include "th01/program.h"
 #include "th01/session.h"
 
 static RESULT M_Begin(const SCENE from)
 {
-    GameManager_Begin(
+    Gameplay_Begin(
         g_SceneStack->event == SCENE_EVENT_CONTINUE, g_Tick->raw,
         g_Tick->host_tick);
     return OK;
@@ -15,7 +15,7 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
-    GameManager_Update(g_Tick->raw, g_Tick->host_tick);
+    Gameplay_Update(g_Tick->raw, g_Tick->host_tick);
 }
 
 static void M_End(const SCENE next)

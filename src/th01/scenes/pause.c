@@ -1,6 +1,6 @@
 #include "th01/scenes/pause.h"
 
-#include "th01/game_manager.h"
+#include "th01/gameplay.h"
 #include "th01/input.h"
 #include "th01/palette.h"
 #include "th01/player.h"
@@ -22,13 +22,13 @@ static struct {
 
 static void M_Draw(const bool quit)
 {
-    GameManager_Draw(
+    Gameplay_Draw(
         quit ? "本当に終了しちゃうの？" : "ＰＡＵＳＥ", quit ? 224 : 272, 128,
         7, GAME_TEXT_BLACK, false);
-    GameManager_Draw(
+    Gameplay_Draw(
         quit ? "　うそですぅ　　はいっ" : "　再開　　終了", quit ? 224 : 256,
         144, 7, GAME_TEXT_BLACK, false);
-    GameManager_Draw("●", quit ? 224 : 256, 144, 7, GAME_TEXT_NORMAL, false);
+    Gameplay_Draw("●", quit ? 224 : 256, 144, 7, GAME_TEXT_NORMAL, false);
     m_Pause.selection = 0;
     GameInput_ResetMenu();
     m_Pause.waiting = false;
@@ -44,8 +44,8 @@ static void M_Resume(void)
 
 static void M_Quit(void)
 {
-    GameManager_SyncSession();
-    GameManager_Quit();
+    Gameplay_SyncSession();
+    Gameplay_Quit();
     Scene_Notify(SCENE_EVENT_ABORT_GAME);
 }
 
@@ -57,7 +57,7 @@ static bool M_Poll(const bool quit)
         }
         m_Pause.waiting = false;
         if (g_GameInput->paused) {
-            GameManager_Sense(g_Tick->raw);
+            Gameplay_Sense(g_Tick->raw);
             if (g_Player->is_hit) {
                 M_Quit();
                 return false;
@@ -70,7 +70,7 @@ static bool M_Poll(const bool quit)
                     g_GameInput->horizontal == GAME_INPUT_RIGHT;
                 Sprite_Restore16(
                     (int16_t)(select_second ? left : second), 144, 16, 16);
-                GameManager_Draw(
+                Gameplay_Draw(
                     "●", select_second ? second : left, 144, 7,
                     GAME_TEXT_NORMAL, false);
                 m_Pause.selection = select_second;

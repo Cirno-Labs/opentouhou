@@ -1,7 +1,7 @@
 #include "th01/scenes/route_select.h"
 
 #include "th01/assets/state.h"
-#include "th01/game_manager.h"
+#include "th01/gameplay.h"
 #include "th01/program.h"
 #include "th01/scale2x.h"
 #include "th01/session.h"
