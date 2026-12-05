@@ -896,6 +896,54 @@ TEST(the_bomb_button_starts_a_bomb)
     M_TearDown();
 }
 
+TEST(the_player_applies_what_the_bomb_does_to_it)
+{
+    M_SetUpAlive("bomb_result", 0);
+    fake_Bomb.result = (BOMB_RESULT) {
+        .invulnerable = true,
+        .invulnerable_frames = 200,
+        .speed_scale = 0.4f,
+    };
+    M_Hold(M_BOMB);
+    M_Frame();
+    CHECK_EQ_INT(g_Player.state.value, PLAYER_INVULNERABLE);
+    CHECK_EQ_INT(g_Player.state.timer.current, 199);
+    CHECK(g_Player.move.speed_scale_x == 0.4f);
+    CHECK(g_Player.move.speed_scale_y == 0.4f);
+    CHECK(!g_Player.state.bomb_started);
+    fake_Bomb.result =
+        (BOMB_RESULT) { .speed_scale = 1.0f, .flat_star_score = true };
+    M_Frame();
+    CHECK(g_Player.move.speed_scale_x == 1.0f);
+    CHECK(g_Player.move.speed_scale_y == 1.0f);
+    CHECK(g_Player.state.bomb_started);
+    M_TearDown();
+}
+
+TEST(the_bomb_aura_becomes_a_shrinking_spell_circle)
+{
+    M_SetUpAlive("aura", 0);
+    EFFECT old = { .active = true };
+    g_Player.effects.bomb_aura = &old;
+    fake_Bomb.result.invulnerable_frames = 200;
+    M_Hold(M_BOMB);
+    M_Frame();
+    CHECK(!old.active);
+    CHECK_EQ_INT(fake_Effect.reserved_types[0], EFFECT_SPELL_CIRCLE);
+    CHECK(g_Player.effects.bomb_aura == &fake_Effect.reserved[0]);
+    const ANM_VM *const vm = &fake_Effect.reserved[0].vm;
+    CHECK_EQ_INT(vm->interp_time[ANM_INTERP_SCALE].current, 0);
+    CHECK_EQ_INT(vm->interp_length[ANM_INTERP_SCALE], 200);
+    CHECK_EQ_INT(vm->interp_ease[ANM_INTERP_SCALE], ANM_EASE_LINEAR);
+    CHECK(vm->scale_from.x == vm->scale_x);
+    CHECK(vm->scale_from.y == vm->scale_y);
+    CHECK(vm->scale_to.x == 0.0625f && vm->scale_to.y == 0.0625f);
+    CHECK_EQ_INT(vm->int_vars[0], 200);
+    CHECK(vm->rotation_speed.z == -0.5f);
+    CHECK_EQ_INT(vm->color, COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
+    M_TearDown();
+}
+
 TEST(the_update_clears_the_bomb_areas_before_the_bomb_runs)
 {
     M_SetUpAlive("bomb_clear", 0);
