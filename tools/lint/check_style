@@ -38,7 +38,7 @@ CHECKS = [
     ("check_trailing_comma", r"\.[ch]$", VENDOR),
     ("check_game_names", r"^src/th\d\d/.*\.[ch]$", None),
     ("check_module_exports", r"^src/th02/.*\.c$", None),
-    ("check_fakes", r"^tests/th0[23]/fakes/.*\.c$", None),
+    ("check_fakes", r"^tests/th0[123]/fakes/.*\.c$", None),
     ("check_test_includes", r"^(src|tests)/th0[23]/.*\.[ch]$", None),
     ("check_view_casts", r"^tests/th02/.*\.c$", None),
     ("check_raw_color", r"^(src/th0[67]/|tests/(test_)?th0[67]).*\.[ch]$", None),
