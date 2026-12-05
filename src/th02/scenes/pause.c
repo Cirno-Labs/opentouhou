@@ -3,7 +3,7 @@
 #include "th02/assets/state.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/stage.h"
@@ -171,7 +171,7 @@ static void M_Run(uint16_t pause_keys)
             return;
         }
         if (result != PAUSE_INPUT) {
-            GameManager_Resume(result == PAUSE_QUIT, m_Pause.keys);
+            Gameplay_Resume(result == PAUSE_QUIT, m_Pause.keys);
             Scene_Notify(
                 result == PAUSE_QUIT //
                     ? SCENE_EVENT_ABORT_GAME

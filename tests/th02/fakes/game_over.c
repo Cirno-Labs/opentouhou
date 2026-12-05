@@ -2,7 +2,7 @@
 
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/game_over.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 
 // Set while the name entry runs, as the real scene keeps its state then.
 static bool m_Registering;
@@ -16,11 +16,11 @@ static void M_Update(void)
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
         break;
     case FAKE_GAME_OVER_RESUME:
-        GameManager_EndCredit(true);
+        Gameplay_EndCredit(true);
         Scene_Notify(SCENE_EVENT_DONE);
         break;
     case FAKE_GAME_OVER_EXIT:
-        GameManager_EndCredit(false);
+        Gameplay_EndCredit(false);
         Scene_Notify(SCENE_EVENT_ABORT_GAME);
         break;
     default:

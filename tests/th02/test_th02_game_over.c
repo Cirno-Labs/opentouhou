@@ -110,7 +110,7 @@ TEST(overlays_and_animation_wait_before_accepting_held_input)
     CHECK_EQ_INT(M_Frame(GAME_KEY_OK), M_WAIT);
     CHECK_EQ_INT(M_Frame(0), M_WAIT);
     CHECK_EQ_INT(M_Frame(GAME_KEY_OK), M_RESUME);
-    CHECK_EQ_INT(Fake_CallCount("GameManager_EndCredit"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Gameplay_EndCredit"), 1);
 }
 
 TEST(down_wins_over_up_and_cancel_wins_over_confirmation)

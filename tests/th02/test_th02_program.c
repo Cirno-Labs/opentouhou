@@ -8,7 +8,7 @@
 #include "tests/th02/fakes/scores.h"
 #include "tests/th02/fakes/title.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/program.h"
 #include "th02/session.h"
 #include "th02/wait.h"
@@ -184,15 +184,15 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace,
-            "Title_Update on_start GameManager_Begin "
-            "GameManager_BeginStage");
+            "Title_Update on_start Gameplay_Begin "
+            "Gameplay_BeginStage");
         CHECK(M_Playing());
         CHECK_EQ_INT(g_Session->stage, 2);
         fake_Title.action = TITLE_MENU_NONE;
         Fake_Reset();
-        Fake_Return(GameManager_Update, GAME_MANAGER_GAME_OVER);
+        Fake_Return(Gameplay_Update, GAMEPLAY_GAME_OVER);
         CHECK(M_Tick(&input, trace));
-        CHECK_EQ_STR(trace, "GameManager_Update GameOver_Begin");
+        CHECK_EQ_STR(trace, "Gameplay_Update GameOver_Begin");
         CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
         CHECK(!M_Playing());
         Fake_Reset();
@@ -211,9 +211,9 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         CHECK(M_Tick(&input, trace));
         static const char *const traces[] = {
             "Scores_UpdateEntry GameOver_Begin GameOver_Update "
-            "GameManager_EndCredit Title_Begin",
+            "Gameplay_EndCredit Title_Begin",
             "Scores_UpdateEntry GameOver_Begin GameOver_Update "
-            "GameManager_EndCredit",
+            "Gameplay_EndCredit",
         };
         CHECK_EQ_STR(trace, traces[resume != 0]);
         CHECK_EQ_INT(
@@ -233,12 +233,12 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
     CHECK(M_Tick(&input, trace));
     fake_Title.action = TITLE_MENU_NONE;
     Fake_Reset();
-    Fake_SetReturn("GameManager_Update.paused", 1);
-    Fake_SetReturn("GameManager_Update.keys", GAME_KEY_CANCEL);
+    Fake_SetReturn("Gameplay_Update.paused", 1);
+    Fake_SetReturn("Gameplay_Update.keys", GAME_KEY_CANCEL);
     TestVSync_SetFrame(100);
     input.cancel = true;
     CHECK(M_Tick(&input, trace));
-    CHECK_EQ_STR(trace, "GameManager_Update");
+    CHECK_EQ_STR(trace, "Gameplay_Update");
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     input.cancel = false;
     CHECK(M_Tick(&input, trace));
@@ -247,8 +247,7 @@ TEST(pause_entry_reads_input_before_its_first_frame_delay)
         input.cancel = i == 1;
         Wait_VSync();
         CHECK(M_Tick(&input, trace));
-        CHECK_EQ_STR(
-            trace, i < 2 ? "" : "GameManager_Resume GameManager_Update");
+        CHECK_EQ_STR(trace, i < 2 ? "" : "Gameplay_Resume Gameplay_Update");
     }
     g_GameDesc.shutdown();
 }
@@ -267,9 +266,9 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         CHECK(M_Tick(&input, trace));
         fake_Title.action = TITLE_MENU_NONE;
         Fake_Reset();
-        Fake_Return(GameManager_Update, GAME_MANAGER_CLEAR);
+        Fake_Return(Gameplay_Update, GAMEPLAY_CLEAR);
         CHECK(M_Tick(&input, trace));
-        CHECK_EQ_STR(trace, "GameManager_Update Bonus_Begin");
+        CHECK_EQ_STR(trace, "Gameplay_Update Bonus_Begin");
         CHECK(M_Playing());
         Fake_Reset();
         CHECK(M_Tick(&input, trace));
@@ -277,7 +276,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         Fake_Reset();
         Fake_Return(Bonus_Update, 1);
         if (extra != 0) {
-            Fake_Return(GameManager_GetResult, GAME_MANAGER_ENDING);
+            Fake_Return(Gameplay_GetResult, GAMEPLAY_ENDING);
         }
         CHECK(M_Tick(&input, trace));
         if (extra != 0) {
@@ -288,12 +287,12 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
             CHECK_EQ_INT(SceneTest_Bottom(), SCENE_ENDING);
             CHECK_EQ_INT(g_Session->stage, 127);
         } else {
-            CHECK_EQ_STR(trace, "Bonus_Update GameManager_BeginStage");
+            CHECK_EQ_STR(trace, "Bonus_Update Gameplay_BeginStage");
             CHECK(M_Playing());
             CHECK_EQ_INT(g_Session->stage, 1);
             Fake_Reset();
             CHECK(M_Tick(&input, trace));
-            CHECK_EQ_STR(trace, "GameManager_Update");
+            CHECK_EQ_STR(trace, "Gameplay_Update");
         }
         CHECK(!Program_Failed());
         g_GameDesc.shutdown();

@@ -1,7 +1,7 @@
 #include "th02/scenes/bonus.h"
 
 #include "tests/th02/fakes/fake.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/program.h"
 #include "th02/scenes/scores.h"
 
@@ -24,7 +24,7 @@ static void M_Update(void)
         Session_FinishStory();
     } else {
         Session_AdvanceStage();
-        GameManager_BeginStage(nullptr, nullptr, nullptr);
+        Gameplay_BeginStage(nullptr, nullptr, nullptr);
     }
     Scene_Notify(SCENE_EVENT_DONE);
 }

@@ -14,7 +14,7 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/effects.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/items.h"
@@ -190,7 +190,7 @@ static RESULT M_Init(void)
     MUST(M_LoadAssets(files));
     const FONTS_TRAM_LOADER tram_font =
         Fonts_GetTramLoader(&m_Program.display.font);
-    GameManager_Init(&tram_font);
+    Gameplay_Init(&tram_font);
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
     MUST(Pmd_Init(
@@ -306,7 +306,7 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     m_Program.audio.pmd = nullptr;
     Arena_Free(&m_Arena);
-    GameManager_End();
+    Gameplay_End();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 

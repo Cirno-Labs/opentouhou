@@ -15,7 +15,7 @@ th02_lib = static_library(
   'wait.c',
   'assets/loaders/stages.c',
   'stage.c',
-  'game_manager.c',
+  'gameplay.c',
   'heap.c',
   'effects.c',
   'bullets.c',

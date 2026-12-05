@@ -76,10 +76,8 @@ static M_OUTCOME M_Outcome(void)
     if (Fake_CallCount("Scene_Notify") == 0) {
         return M_OPEN;
     }
-    CHECK_EQ_INT(Fake_CallCount("GameManager_Resume"), 1);
-    return Fake_GetReturn("GameManager_Resume.quit", 0) != 0 //
-        ? M_QUIT
-        : M_RESUMED;
+    CHECK_EQ_INT(Fake_CallCount("Gameplay_Resume"), 1);
+    return Fake_GetReturn("Gameplay_Resume.quit", 0) != 0 ? M_QUIT : M_RESUMED;
 }
 
 // Opens the menu over the stage's keys; the first frame reads keys.
@@ -137,7 +135,7 @@ TEST(pause_draws_cached_labels_and_distinct_heading_and_blank_widths)
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 39), 0xcf57);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 40), 0xa5);
     CHECK_EQ_INT(M_Poll(0), M_RESUMED);
-    CHECK_EQ_INT(Fake_GetReturn("GameManager_Resume.keys", -1), 0);
+    CHECK_EQ_INT(Fake_GetReturn("Gameplay_Resume.keys", -1), 0);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Video->palette[15].red, 255);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 0x4f57);
@@ -179,7 +177,7 @@ TEST(selection_persists_between_pauses_and_yes_precedes_cancel)
     const uint16_t keys =
         GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_OK | GAME_KEY_CANCEL;
     CHECK_EQ_INT(M_Poll(keys), M_QUIT);
-    CHECK_EQ_INT(Fake_GetReturn("GameManager_Resume.keys", -1), keys);
+    CHECK_EQ_INT(Fake_GetReturn("Gameplay_Resume.keys", -1), keys);
     CHECK_EQ_INT(g_Palette->tone, 70);
     TestTram_Fill(0xa5, 0xa5);
     CHECK_EQ_INT(M_Open(0), M_OPEN);
