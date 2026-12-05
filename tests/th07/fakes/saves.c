@@ -102,10 +102,6 @@ void Saves_RefuseReplays(const bool refuse)
 {
 }
 
-void Saves_LoadPlayStats(void)
-{
-}
-
 RESULT Saves_ReadScoreFile(READER *const reader, SCORE_FILE *const out)
 {
     memset(out, 0, sizeof(*out));

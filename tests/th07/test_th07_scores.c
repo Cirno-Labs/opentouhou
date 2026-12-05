@@ -13,7 +13,6 @@
 #include "th07/files.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
-#include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -111,7 +110,7 @@ static void M_Setup(const char *const case_name)
     GameManager_Reset(&g_GameManager);
     Session_Reset();
     Saves_Load();
-    Saves_LoadPlayStats();
+    Progress_LoadPlayStats();
     Saves_SetDate("12/24");
     Saves_ResetFrames();
     Random_SetSeed(0x1357);
@@ -119,7 +118,7 @@ static void M_Setup(const char *const case_name)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(m_Sounds, 0, sizeof(m_Sounds));
     fake_GuiState.msg.script = -1;
-    fake_PlayTime = (FAKE_PLAY_TIME) {};
+    fake_GameTimer = (FAKE_GAME_TIMER) {};
     M_ClearPads();
     M_RegisterScenes();
 }
@@ -209,6 +208,7 @@ static void M_StartGame(const uint32_t score)
     session.score.shown = score;
     Session_Restore(&session);
     Progress_Reset();
+    Progress_LoadPlayStats();
 }
 
 // Waits through the statistics to the replay prompt.
@@ -264,16 +264,16 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
     M_PressTimes((BUTTONS_SAMPLE) { .down = true }, 5);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(2);
-    CHECK_EQ_INT(fake_PlayTime.run_adds, 2);
+    CHECK_EQ_INT(fake_GameTimer.measures, 2);
     M_Run(100);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    CHECK_EQ_INT(fake_PlayTime.run_adds, 3);
+    CHECK_EQ_INT(fake_GameTimer.measures, 3);
     M_Run(45);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
-    CHECK_EQ_INT(fake_PlayTime.run_adds, 3);
+    CHECK_EQ_INT(fake_GameTimer.measures, 3);
     M_Teardown();
 }
 

@@ -82,7 +82,7 @@ static RESULT M_Init(void)
     GameManager_Reset(&g_GameManager);
     Progress_Reset();
     Session_Reset();
-    Saves_LoadPlayStats();
+    Progress_LoadPlayStats();
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the

@@ -3,8 +3,8 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
+#include "th07/game.h"
 #include "th07/game_manager.h"
-#include "th07/play_time.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -921,7 +921,7 @@ static void M_RenderStatRow(
 
 static void M_RenderRunTime(M_BOARD *const board)
 {
-    const PLAY_STATS_RECORD *const stats = &g_GameManager.records.play_stats;
+    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
     Result_Log(
         Anm_RenderText(
             &board->text_sprites[0], 0xffffff, 0,
@@ -932,16 +932,14 @@ static void M_RenderRunTime(M_BOARD *const board)
 
 static void M_RenderPlayStats(M_BOARD *const board)
 {
-    PLAY_STATS_RECORD *const stats = &g_GameManager.records.play_stats;
+    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
     const PLAY_COUNTS *const counts = stats->counts;
     VEC3 pos = { 56.0f, 128.0f, 0.0f };
     ANM_VM *vm = &board->text_sprites[0];
     vm->pos = pos;
-    PlayTime_AddRun(
-        &g_GameManager.play_time, &g_GameManager.records.play_stats);
+    Game_AddRunTime();
     M_RenderRunTime(board);
-    PlayTime_AddRun(
-        &g_GameManager.play_time, &g_GameManager.records.play_stats);
+    Game_AddRunTime();
     board->shown_run_seconds = (uint8_t)stats->run_seconds;
     vm++;
     pos.y += 17.0f;
@@ -973,9 +971,7 @@ static void M_RenderPlayStats(M_BOARD *const board)
         }
         M_RenderCounts(vm, g_Strings[m_ShotNames[i]], plays);
     }
-    stats->counts[6].clears = counts[0].clears + counts[1].clears
-        + counts[2].clears + counts[3].clears + counts[4].clears
-        + counts[5].clears;
+    Progress_SumClears();
     static const STRING labels[4] = {
         STRING_STATS_CLEAR_COUNT_LABEL,
         STRING_STATS_CONTINUE_LABEL,
@@ -1024,10 +1020,8 @@ static bool M_UpdatePlayStats(M_BOARD *const board)
         break;
     case M_STATE_PLAY_STATS:
         if (board->frame % 60 == 0) {
-            PlayTime_AddRun(
-                &g_GameManager.play_time, &g_GameManager.records.play_stats);
-            const uint32_t seconds =
-                g_GameManager.records.play_stats.run_seconds;
+            Game_AddRunTime();
+            const uint32_t seconds = g_Progress->play_stats.run_seconds;
             if (seconds != board->shown_run_seconds) {
                 M_RenderRunTime(board);
                 board->shown_run_seconds = (uint8_t)seconds;

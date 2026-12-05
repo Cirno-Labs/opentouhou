@@ -729,17 +729,6 @@ void Saves_WriteScoreFile(
     Allocator_Free(&g_HeapAllocator, data, (size_t)size);
 }
 
-void Saves_LoadPlayStats(void)
-{
-    PLAY_STATS_RECORD *const stats = &g_GameManager.records.play_stats;
-    memset(stats, 0, sizeof(*stats));
-    stats->header.magic = M_PLAY_STATS_MAGIC;
-    stats->header.size = M_PLAY_STATS_SIZE;
-    stats->header.size2 = stats->header.size;
-    stats->header.version = 1;
-    Saves_CopyPlayStats(Saves_GetScoreFile(), stats);
-}
-
 void Saves_LoadScoreLists(
     SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
 {

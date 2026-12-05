@@ -1,4 +1,5 @@
 #include "tests/random_reference.h"
+#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/replay_lzss_literals.h"
@@ -121,7 +122,7 @@ static void M_SetUp(const char *const user_dir)
     Random_SetSeed(0x1234);
     CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, user_dir)));
     Saves_Load();
-    Saves_LoadPlayStats();
+    Progress_LoadPlayStats();
 }
 
 static void M_TearDown(void)
@@ -144,6 +145,16 @@ static char *M_OpenWithScore(const char *const name, const uint32_t score)
     return directory;
 }
 
+// Adds played time up to hours, from fewer, as the wall clock moves.
+static void M_SetPlayHours(const uint32_t hours)
+{
+    g_FakeShell.wall_clock = 0;
+    Progress_StartPlayTime();
+    g_FakeShell.wall_clock =
+        (uint64_t)(hours - g_Progress->play_stats.play_hours) * 3600000;
+    Progress_AddPlayTime();
+}
+
 TEST(open_reads_the_game_records_of_the_score_file)
 {
     char *const directory = M_OpenWithScore("open", 4000000);
@@ -151,7 +162,7 @@ TEST(open_reads_the_game_records_of_the_score_file)
     CHECK_EQ_INT(g_Session->score.high, 4000000);
     CHECK_EQ_INT(g_Session->score.high_continues, 3);
     CHECK_EQ_INT(g_Progress->clears[1].with_continues[2], 4);
-    CHECK_EQ_INT(g_GameManager.records.play_stats.play_hours, 11);
+    CHECK_EQ_INT(g_Progress->play_stats.play_hours, 11);
     M_TearDown();
     Mem_Free(directory);
 }
@@ -164,7 +175,7 @@ TEST(open_treats_an_invalid_score_file_as_empty)
     M_SetUp(directory);
     Progress_LoadGameProgress();
     CHECK_EQ_INT(g_Session->score.high, SCORE_DEFAULT_HIGH_SCORE);
-    CHECK_EQ_INT(g_GameManager.records.play_stats.header.size, 0x160);
+    CHECK_EQ_INT(g_Progress->play_stats.header.size, 0x160);
     M_TearDown();
     Mem_Free(path);
     Mem_Free(directory);
@@ -189,7 +200,7 @@ TEST(save_score_reloads_the_records_and_keeps_the_play_stats)
     char *const directory = M_OpenWithScore("reload", 4000000);
     Progress_MarkCleared(1, 2, true);
     Progress_KeepPracticeScore(0, 0, 0, 99);
-    g_GameManager.records.play_stats.play_hours = 12;
+    M_SetPlayHours(12);
     Progress_Save();
     CHECK_EQ_INT(g_Progress->clears[1].with_continues[2], 4);
     CHECK_EQ_INT(g_Progress->practice[0][0][0].score, 0);
@@ -197,9 +208,9 @@ TEST(save_score_reloads_the_records_and_keeps_the_play_stats)
     CHECK_EQ_INT(
         Saves_GetHighScore(Saves_GetScoreFile(), 2, 2, &high_continues),
         4000000);
-    g_GameManager.records.play_stats.play_hours = 0;
-    Saves_LoadPlayStats();
-    CHECK_EQ_INT(g_GameManager.records.play_stats.play_hours, 12);
+    Progress_Reset();
+    Progress_LoadPlayStats();
+    CHECK_EQ_INT(g_Progress->play_stats.play_hours, 12);
     M_TearDown();
     Mem_Free(directory);
 }
@@ -209,14 +220,14 @@ TEST(a_saved_score_file_is_written_after_the_tick)
     char *const directory = TestDir_Prepare("write");
     char *const path = TestDir_Join(directory, "score.dat");
     M_SetUp(directory);
-    g_GameManager.records.play_stats.play_hours = 3;
+    M_SetPlayHours(3);
     Progress_Save();
     CHECK(!File_Exists(path));
     CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
     CHECK(File_Exists(path));
     M_TearDown();
     M_SetUp(directory);
-    CHECK_EQ_INT(g_GameManager.records.play_stats.play_hours, 3);
+    CHECK_EQ_INT(g_Progress->play_stats.play_hours, 3);
     M_TearDown();
     Mem_Free(path);
     Mem_Free(directory);
@@ -225,14 +236,14 @@ TEST(a_saved_score_file_is_written_after_the_tick)
 TEST(saves_without_a_user_directory_stay_in_memory_and_fail_to_write)
 {
     M_SetUp(nullptr);
-    g_GameManager.records.play_stats.play_hours = 5;
+    M_SetPlayHours(5);
     Progress_Save();
     const RESULT result = Saves_Write();
     CHECK(!IS_OK(result));
     Result_Ignore(result);
-    g_GameManager.records.play_stats.play_hours = 0;
-    Saves_LoadPlayStats();
-    CHECK_EQ_INT(g_GameManager.records.play_stats.play_hours, 5);
+    Progress_Reset();
+    Progress_LoadPlayStats();
+    CHECK_EQ_INT(g_Progress->play_stats.play_hours, 5);
     M_TearDown();
 }
 

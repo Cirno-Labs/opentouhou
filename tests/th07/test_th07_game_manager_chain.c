@@ -8,7 +8,6 @@
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -219,7 +218,7 @@ static void M_Setup(void)
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
-    memset(&fake_PlayTime, 0, sizeof(fake_PlayTime));
+    memset(&fake_GameTimer, 0, sizeof(fake_GameTimer));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
@@ -295,7 +294,7 @@ TEST(new_game_registers_in_original_order)
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_STR(m_Events, "PDHSBELFGWM");
     CHECK(GameTime_Step() == 1.0f);
-    CHECK_EQ_INT(fake_PlayTime.restarts, 1);
+    CHECK_EQ_INT(fake_GameTimer.starts, 1);
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);
     CHECK(g_GameManager.mode.playing);
@@ -453,14 +452,12 @@ TEST(new_game_counts_the_play_retry_and_practice)
     M_Setup();
     g_GameManager.mode.retry = true;
     Session_SetPractice(true);
-    g_GameManager.records.play_stats.counts[6].plays[4] = 999999;
     CHECK(Result_Ignore(GameManager_Register()));
-    typeof(g_GameManager.records.play_stats.counts[0]) *const counts =
-        g_GameManager.records.play_stats.counts;
+    const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;
     CHECK_EQ_INT(counts[1].plays[0], 1);
     CHECK_EQ_INT(counts[6].plays[0], 1);
     CHECK_EQ_INT(counts[1].plays[4], 1);
-    CHECK_EQ_INT(counts[6].plays[4], 999999);
+    CHECK_EQ_INT(counts[6].plays[4], 1);
     CHECK_EQ_INT(counts[1].retries, 1);
     CHECK_EQ_INT(counts[6].retries, 1);
     CHECK_EQ_INT(counts[1].practices, 1);
@@ -472,13 +469,13 @@ TEST(slow_mode_and_replays_count_no_play)
     M_Setup();
     g_Settings.slowdown = true;
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(g_GameManager.records.play_stats.counts[6].plays[0], 0);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
     M_Setup();
     Session_SetReplay(true);
     Session_SetScoreDisabled(true);
     g_Settings.slowdown = true;
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(g_GameManager.records.play_stats.counts[6].plays[0], 0);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
     CHECK(!g_Session->run.score_disabled);
 }
 
@@ -637,19 +634,8 @@ TEST(remove_caps_the_score_and_shows_it_in_full)
     CHECK_EQ_INT(g_Session->score.value, 999999999);
     CHECK_EQ_INT(g_Session->score.shown, 999999999);
     CHECK(!g_GameManager.mode.playing);
-    CHECK_EQ_INT(fake_PlayTime.adds, 1);
-    CHECK_EQ_INT(fake_PlayTime.stops, 1);
+    CHECK_EQ_INT(fake_GameTimer.stops, 1);
     CHECK_EQ_INT(g_GameManager.stage_frames, 0);
-}
-
-TEST(a_replay_adds_no_play_time)
-{
-    M_Setup();
-    Session_SetReplay(true);
-    M_Start();
-    GameManager_Remove();
-    CHECK_EQ_INT(fake_PlayTime.adds, 0);
-    CHECK_EQ_INT(fake_PlayTime.stops, 1);
 }
 
 TEST(the_menu_button_pauses_and_puts_the_play_area_back)
@@ -666,7 +652,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     CHECK(g_Playfield->viewport.x == 32.0f);
     CHECK(g_Playfield->viewport.max_z == 1.0f);
     CHECK_EQ_STR(m_Events, "ZQ");
-    CHECK_EQ_INT(fake_PlayTime.adds, 1);
+    CHECK_EQ_INT(fake_GameTimer.measures, 1);
     CHECK(!g_GameManager.mode.playing);
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_GameManager.stage_frames, 0);

@@ -921,9 +921,9 @@ static RESULT M_Begin(const SCENE from)
         Session_SetReplay(false);
     }
     Progress_LoadTitleProgress();
-    if (gm->records.play_stats.play_hours < 7) {
+    if (g_Progress->play_stats.play_hours < 7) {
         Session_SetMaxContinues(3);
-    } else if (gm->records.play_stats.play_hours < 14) {
+    } else if (g_Progress->play_stats.play_hours < 14) {
         Session_SetMaxContinues(4);
     } else {
         Session_SetMaxContinues(5);

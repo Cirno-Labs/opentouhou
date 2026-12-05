@@ -9,6 +9,7 @@
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/scenes/game_over.h"
 #include "th07/sound.h"
@@ -51,6 +52,7 @@ static void M_Setup(void)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Session_Reset();
+    Progress_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     FakeShell_Reset();
@@ -185,7 +187,7 @@ TEST(game_over_opens_on_give_up_after_a_frame_of_continue)
     Session_Restore(&session);
     M_Open();
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_PAUSE_MUSIC);
-    CHECK_EQ_INT(g_GameManager.records.play_stats.play_seconds, 5);
+    CHECK_EQ_INT(g_Progress->play_stats.play_seconds, 5);
     // The counter shows first, then the five sprites.
     CHECK_EQ_INT(M_Draw(), 6);
     for (int32_t i = 1; i < 6; i++) {
@@ -222,7 +224,11 @@ TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
     CHECK(!g_GameManager.mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->score.shown, 99);
-    CHECK_EQ_INT(g_GameManager.play_time.play_tick, 5000);
+    // The play clock restarted at 5000.
+    const uint32_t played = g_Progress->play_stats.play_seconds;
+    g_FakeShell.wall_clock = 6000;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(g_Progress->play_stats.play_seconds, played + 1);
     M_Teardown();
 }
 
@@ -249,7 +255,6 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
     session.cherry.offset = 321;
     session.cherry.value = 40000;
     Session_Restore(&session);
-    gm->records.play_stats.counts[6].continues = 999999;
     g_Player.shot_type.bombs = 3.0f;
     M_Open();
     for (int32_t i = 0; i < 30; i++) {
@@ -279,11 +284,11 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
     CHECK_EQ_INT(g_Session->player.extends, 0);
     CHECK_EQ_INT(g_Session->player.next_extend_items, 50);
     CHECK_EQ_INT(g_Session->cherry.value, 321);
-    CHECK_EQ_INT(gm->records.play_stats.counts[2].plays[0], 1);
-    CHECK_EQ_INT(gm->records.play_stats.counts[2].plays[4], 1);
-    CHECK_EQ_INT(gm->records.play_stats.counts[6].plays[4], 1);
-    CHECK_EQ_INT(gm->records.play_stats.counts[2].continues, 1);
-    CHECK_EQ_INT(gm->records.play_stats.counts[6].continues, 999999);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[2].plays[0], 1);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[2].plays[4], 1);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[4], 1);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[2].continues, 1);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[6].continues, 1);
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     M_Teardown();
