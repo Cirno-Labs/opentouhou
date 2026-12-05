@@ -26,6 +26,11 @@ thNN"); without one there is none.
 2. Survey each part of the area and the shared code it uses, and the
    reference game if one is given. Use grep, wc and head; do not dump
    whole large files.
+3. Compare the exported names mechanically: `python3 tools/api_shape
+   --color=never --summary` for the counts per pair of games, then
+   `--diff --prefix <Module>` for the modules that matter. A row whose
+   shape differs between games of one family without a game reason, or
+   a near-miss (one job under two names), is a departure.
 
 Score each part from 1 to 10 against the written rules, on these
 criteria, then give an overall score per part (10 = nothing a reviewer
@@ -51,8 +56,10 @@ common shape, the module names, file layout and exported names that
 most of its games use for the same job. Then score each game from 1 to
 10 on how close it sits to that shape. Name the outliers, each with its
 three biggest departures; an outlier does not lower the others' scores.
+Base the score on the api_shape counts as well as on your survey.
 
-Report: a score table, the common shape per family in a few lines, then
+Report: a score table, the common shape per family in a few lines, the
+api_shape names-in-both/identical counts for each pair in a family, then
 for each score under 8 the three biggest concrete reasons with file
 paths. Keep it under 60 lines plus 15 per part beyond three. Do not
 spawn subagents.
