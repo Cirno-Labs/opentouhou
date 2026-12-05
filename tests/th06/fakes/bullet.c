@@ -40,16 +40,19 @@ void Bullet_ClearAll(void)
     fake_Bullet.clear_count++;
 }
 
-void Bullet_ClearAllToItems(void)
+BULLET_DROPS Bullet_ClearAllToItems(void)
 {
     fake_Bullet.clear_to_items_count++;
+    return (BULLET_DROPS) {};
 }
 
-void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
+BULLET_DROPS Bullet_ClearAllWithBonus(
+    const int32_t max_bonus, const bool to_items)
 {
     fake_Bullet.clear_with_bonus_count++;
     fake_Bullet.clear_max_bonus = max_bonus;
     fake_Bullet.clear_to_items = to_items;
+    return (BULLET_DROPS) {};
 }
 
 bool Bullet_IsLarge(const BULLET *const bullet)

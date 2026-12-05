@@ -94,7 +94,8 @@ static void M_FillPower(const int32_t slot)
     Session_SetPower((float)M_FULL_POWER);
     Session_DrawChecksumKeys();
     if (!g_Session->fight.spell_card) {
-        Bullet_ClearAllToItems();
+        const BULLET_DROPS drops = Bullet_ClearAllToItems();
+        Item_SpawnDrops(drops.drops, drops.count);
     }
     Gui_ShowFullPowerPopup();
     M_ConvertPowerItems(slot);
@@ -252,7 +253,8 @@ static void M_CollectFullPower(const ITEM *const item, const int32_t slot)
 {
     // Clears the bullets even during a spell card, unlike a power item.
     if (M_Power() < M_FULL_POWER) {
-        Bullet_ClearAllToItems();
+        const BULLET_DROPS drops = Bullet_ClearAllToItems();
+        Item_SpawnDrops(drops.drops, drops.count);
         Gui_ShowFullPowerPopup();
         Sound_Queue(SOUND_POWER_UP);
         Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
@@ -517,6 +519,13 @@ void Item_Spawn(const VEC3 pos, ITEM_TYPE type, const ITEM_STATE state)
         item->full_value = false;
         item->on_screen = true;
         return;
+    }
+}
+
+void Item_SpawnDrops(const ITEM_DROP *const drops, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Item_Spawn(drops[i].pos, drops[i].type, ITEM_HOMING);
     }
 }
 

@@ -412,7 +412,9 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
         M_DropItem(enemy, by_bomb);
         if (enemy->flags.boss
             && m_Enemies.spell_card.state == ENEMY_SPELL_NONE) {
-            Bullet_ClearAllWithBonus(M_BOSS_CLEAR_BONUS, false);
+            const BULLET_DROPS drops =
+                Bullet_ClearAllWithBonus(M_BOSS_CLEAR_BONUS, false);
+            Item_SpawnDrops(drops.drops, drops.count);
         }
         enemy->life = 0;
         break;

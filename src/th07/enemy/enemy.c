@@ -626,7 +626,10 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
         M_DropItem(enemy, by_bomb);
         if (enemy->flags.boss
             && m_Enemies.spell_card.state == ENEMY_SPELL_NONE) {
-            int32_t bonus = Bullet_ClearAllWithBonus(M_BOSS_CLEAR_BONUS, true);
+            int32_t bonus;
+            const BULLET_DROPS drops =
+                Bullet_ClearAllWithBonus(M_BOSS_CLEAR_BONUS, true, &bonus);
+            Item_SpawnDrops(drops.drops, drops.count);
             bonus = Enemy_ClearForBonus(M_BOSS_CLEAR_BONUS, bonus);
             if (bonus != 0) {
                 Session_AddScore(bonus);

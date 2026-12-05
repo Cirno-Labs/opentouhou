@@ -2,6 +2,7 @@
 #include "th06/enemy/ecl/vars.h"
 #include "th06/enemy/enemy.h"
 #include "th06/gui.h"
+#include "th06/item.h"
 #include "th06/progress.h"
 #include "th06/saves.h"
 #include "th06/session.h"
@@ -33,7 +34,8 @@ ECL_STEP EnemyEcl_StartSpellCard(
     const int32_t index = EnemyEcl_GetArgShort(instr, 1);
     ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
     Enemy_StartSpellCard(index, m_SpellCardBonuses[index]);
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
+    Item_SpawnDrops(drops.drops, drops.count);
     Stage_StartSpellCard();
     enemy->shots.rank_speed_low = -0.5f;
     enemy->shots.rank_speed_high = 0.5f;
@@ -52,7 +54,8 @@ ECL_STEP EnemyEcl_EndSpellCard(
     if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
         Gui_EndSpellCardName();
         if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
-            Bullet_ClearAllWithBonus(0x3200, true);
+            const BULLET_DROPS drops = Bullet_ClearAllWithBonus(0x3200, true);
+            Item_SpawnDrops(drops.drops, drops.count);
             if (g_Enemies->spell_card.capturable) {
                 const int32_t bonus = g_Enemies->spell_card.bonus
                     + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;

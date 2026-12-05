@@ -45,20 +45,24 @@ void Bullet_ClearAllAndKeptLasers(void)
     fake_Bullet.clear_and_kept_lasers_count++;
 }
 
-void Bullet_ClearAllToItems(void)
+BULLET_DROPS Bullet_ClearAllToItems(void)
 {
     fake_Bullet.clear_to_items_count++;
+    return (BULLET_DROPS) {};
 }
 
-int32_t Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
+BULLET_DROPS Bullet_ClearAllWithBonus(
+    const int32_t max_bonus, const bool to_items, int32_t *const total)
 {
     fake_Bullet.clear_with_bonus_count++;
     fake_Bullet.clear_max_bonus = max_bonus;
-    return fake_Bullet.bonus;
+    *total = fake_Bullet.bonus;
+    return (BULLET_DROPS) {};
 }
 
-void Bullet_ClearCircleToItems(const VEC3 pos, const float radius)
+BULLET_DROPS Bullet_ClearCircleToItems(const VEC3 pos, const float radius)
 {
+    return (BULLET_DROPS) {};
 }
 
 void Bullet_StopAll(void)

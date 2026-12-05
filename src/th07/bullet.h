@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th07/anm.h"
-#include "th07/item.h"
+#include "th07/item_drop.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -269,6 +269,14 @@ typedef struct {
     ITEM_TYPE clear_item;
 } BULLET_MANAGER;
 
+// Holds the items that a call leaves, in the order the bullets cleared,
+// for Item_SpawnDrops. The drops stay valid until the next call into the
+// bullets.
+typedef struct [[nodiscard]] {
+    const ITEM_DROP *drops;
+    int32_t count;
+} BULLET_DROPS;
+
 extern const BULLET_MANAGER *const g_Bullets;
 
 // Adds the update element (priority 12) and the draw element (priority
@@ -300,22 +308,24 @@ void Bullet_ClearAll(void);
 // Is like Bullet_ClearAll, but every laser ends.
 void Bullet_ClearAllAndKeptLasers(void);
 
-// Turns every bullet that is not fading into a clear item that flies to
-// the player. Ends every laser without LASER_FLAG_RESIST_CLEAR, and drops
-// a clear item every 32 pixels along each that was not ending yet.
-void Bullet_ClearAllToItems(void);
+// Turns every bullet that is not fading into a clear item. Ends every
+// laser without LASER_FLAG_RESIST_CLEAR, and drops a clear item every 32
+// pixels along each that was not ending yet. Returns the clear items.
+BULLET_DROPS Bullet_ClearAllToItems(void);
 
 // Makes every bullet fade out and every laser end. Each bullet, fading
 // ones too, drops a clear item and scores a bonus shown as a popup: 2000
 // for the first, then 20 more for each next one, capped at max_bonus
 // from the second one on. With to_items, each laser that was not ending
 // yet drops a clear item at its position and every 32 pixels along it.
-// Returns the total, which the caller adds to the score.
-int32_t Bullet_ClearAllWithBonus(int32_t max_bonus, bool to_items);
+// Writes the total, which the caller adds to the score, to total. Returns
+// the clear items.
+BULLET_DROPS Bullet_ClearAllWithBonus(
+    int32_t max_bonus, bool to_items, int32_t *total);
 
 // Turns every bullet within radius of pos that is not fading into an
-// ITEM_STAR that flies to the player.
-void Bullet_ClearCircleToItems(VEC3 pos, float radius);
+// ITEM_STAR. Returns the star items.
+BULLET_DROPS Bullet_ClearCircleToItems(VEC3 pos, float radius);
 
 // Stops every bullet where it is and turns it to color 0. Its behaviors
 // keep running.

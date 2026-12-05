@@ -4,6 +4,7 @@
 #include "th07/enemy/ecl/vars.h"
 #include "th07/enemy/enemy.h"
 #include "th07/gui.h"
+#include "th07/item.h"
 #include "th07/progress.h"
 #include "th07/saves.h"
 #include "th07/session.h"
@@ -57,7 +58,8 @@ ECL_STEP EnemyEcl_StartSpellCard(
     Gui_ShowSpellCardName(
         EnemyEcl_GetArgShort(instr, 0),
         Translation_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
+    Item_SpawnDrops(drops.drops, drops.count);
     Stage_StartSpellCard();
     const uint16_t index = (uint16_t)EnemyEcl_GetArgShort(instr, 1);
     const int32_t seconds = enemy->callbacks.time / 60 + 10;
@@ -90,7 +92,10 @@ ECL_STEP EnemyEcl_EndSpellCard(
     if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
         Gui_EndSpellCardName();
         if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
-            int32_t bonus = Bullet_ClearAllWithBonus(ECL_CLEAR_BONUS, true);
+            int32_t bonus;
+            const BULLET_DROPS drops =
+                Bullet_ClearAllWithBonus(ECL_CLEAR_BONUS, true, &bonus);
+            Item_SpawnDrops(drops.drops, drops.count);
             bonus = Enemy_ClearForBonus(ECL_CLEAR_BONUS, bonus);
             if (bonus != 0) {
                 Session_AddScore(bonus);
