@@ -22,7 +22,6 @@
 
 #include "core/base/memory.h"
 #include "core/base/utils.h"
-#include "core/gfx/private.h"
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"

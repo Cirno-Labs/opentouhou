@@ -11,7 +11,6 @@
 #include "th06/settings.h"
 
 #include "core/base/color.h"
-#include "core/gfx/private.h"
 #include "stg/chain.h"
 
 #include <limits.h>

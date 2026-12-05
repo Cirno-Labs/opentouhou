@@ -13,7 +13,6 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
-#include "core/gfx/private.h"
 #include "stg/chain.h"
 
 #include <SDL3/SDL.h>
