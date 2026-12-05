@@ -47,7 +47,9 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH04_COLUMN_character] = view.session.character;
     row[TH04_COLUMN_shot] = view.session.shot;
     row[TH04_COLUMN_stage] = view.session.stage;
-    row[TH04_COLUMN_resource_stage] = view.session.resource_stage;
+    row[TH04_COLUMN_resource_stage] = view.session.stage_character >= '0'
+        ? view.session.stage_character - '0'
+        : 0;
     row[TH04_COLUMN_lives] = view.session.lives;
     row[TH04_COLUMN_bombs] = view.session.bombs;
     row[TH04_COLUMN_graze] = view.session.graze;
