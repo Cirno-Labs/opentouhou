@@ -2,7 +2,6 @@
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/bullet.h"
 #include "th07/effect.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
@@ -52,6 +51,14 @@ static const int32_t m_PowerLevels[] = {
 
 static ITEM m_Items[ITEM_COUNT];
 static int32_t m_Next;
+// Holds the slot of the item that asked for a bullet clear while
+// m_ClearAsked is set. The item stays active until the update goes on
+// after the clear, so that the clear's items cannot take its slot.
+static bool m_ClearAsked;
+static int32_t m_ClearSlot;
+// Hold the state of the whole update, across a clear.
+static int32_t m_Amount;
+static bool m_Collected;
 
 static int32_t M_Power(void)
 {
@@ -87,21 +94,19 @@ static void M_ConvertPowerItems(const int32_t except)
     }
 }
 
-// Fills the power: clears the bullets outside a spell card, and turns the
-// power items but the one in slot into cherry items.
-static void M_FillPower(const int32_t slot)
+// Fills the power and turns the power items but the one in slot into
+// cherry items. Returns whether the bullets clear: outside a spell card.
+static bool M_FillPower(const int32_t slot)
 {
     Session_SetPower((float)M_FULL_POWER);
     Session_DrawChecksumKeys();
-    if (!g_Session->fight.spell_card) {
-        const BULLET_DROPS drops = Bullet_ClearAllToItems();
-        Item_SpawnDrops(drops.drops, drops.count);
-    }
     Gui_ShowFullPowerPopup();
     M_ConvertPowerItems(slot);
+    return !g_Session->fight.spell_card;
 }
 
-static void M_AddPower(
+// Returns whether the bullets clear as the power fills.
+static bool M_AddPower(
     const ITEM *const item, const int32_t slot, const int32_t amount)
 {
     int32_t level = 0;
@@ -110,8 +115,9 @@ static void M_AddPower(
     }
     const int32_t previous_level = level;
     Session_AddPower(amount);
+    bool clear = false;
     if (M_Power() >= M_FULL_POWER) {
-        M_FillPower(slot);
+        clear = M_FillPower(slot);
     }
     Session_AddScore(10);
     while (M_Power() >= m_PowerLevels[level]) {
@@ -123,6 +129,7 @@ static void M_AddPower(
     } else {
         Ascii_AddPopup(item->pos, 10, COLOR_WHITE);
     }
+    return clear;
 }
 
 // Adds one to power_item_combo, up to the last bonus, and returns its
@@ -138,9 +145,10 @@ static int32_t M_AddCombo(void)
     return m_PowerItemBonus[g_Session->player.power_item_combo];
 }
 
-static void M_CollectPower(
+static bool M_CollectPower(
     const ITEM *const item, const int32_t slot, int32_t *const amount)
 {
+    bool clear = false;
     if (M_Power() >= M_FULL_POWER) {
         *amount = M_AddCombo();
         Session_AddScore(*amount);
@@ -148,22 +156,23 @@ static void M_CollectPower(
             item->pos, *amount, *amount >= 12800 ? M_YELLOW : COLOR_WHITE);
     } else {
         Session_SetPowerItemCombo(0);
-        M_AddPower(item, slot, 1);
+        clear = M_AddPower(item, slot, 1);
     }
     Session_AddRank(1);
+    return clear;
 }
 
 // Shows amount at full power without scoring it: the original shows a
 // value it never sets there.
-static void M_CollectBigPower(
+static bool M_CollectBigPower(
     const ITEM *const item, const int32_t slot, const int32_t amount)
 {
     if (M_Power() >= M_FULL_POWER) {
         Ascii_AddPopup(
             item->pos, amount, amount >= 1000 ? M_YELLOW : COLOR_WHITE);
-    } else {
-        M_AddPower(item, slot, 8);
+        return false;
     }
+    return M_AddPower(item, slot, 8);
 }
 
 // Returns the score of a point item at its height: full above the item
@@ -249,12 +258,12 @@ static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
     }
 }
 
-static void M_CollectFullPower(const ITEM *const item, const int32_t slot)
+// Returns whether the bullets clear: even during a spell card, unlike for
+// a power item.
+static bool M_CollectFullPower(const ITEM *const item, const int32_t slot)
 {
-    // Clears the bullets even during a spell card, unlike a power item.
-    if (M_Power() < M_FULL_POWER) {
-        const BULLET_DROPS drops = Bullet_ClearAllToItems();
-        Item_SpawnDrops(drops.drops, drops.count);
+    const bool clear = M_Power() < M_FULL_POWER;
+    if (clear) {
         Gui_ShowFullPowerPopup();
         Sound_Queue(SOUND_POWER_UP);
         Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
@@ -264,6 +273,7 @@ static void M_CollectFullPower(const ITEM *const item, const int32_t slot)
     Session_DrawChecksumKeys();
     Session_AddScore(1000);
     Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
+    return clear;
 }
 
 static int32_t M_GrazeValue(void)
@@ -320,18 +330,20 @@ static void M_CollectBossStar(const ITEM *const item, int32_t *const amount)
 
 // Collects the item in slot. amount holds the last amount that a collect
 // of this update set, as the original keeps it across items.
-static void M_Collect(
+// Returns whether item filled the power in a way that clears the bullets.
+static bool M_Collect(
     const ITEM *const item, const int32_t slot, int32_t *const amount)
 {
+    bool clear = false;
     switch (item->type) {
     case ITEM_POWER:
-        M_CollectPower(item, slot, amount);
+        clear = M_CollectPower(item, slot, amount);
         break;
     case ITEM_POINT:
         M_CollectPoint(item, amount);
         break;
     case ITEM_BIG_POWER:
-        M_CollectBigPower(item, slot, *amount);
+        clear = M_CollectBigPower(item, slot, *amount);
         break;
     case ITEM_BOMB:
         if (X87_Ftol(g_Session->player.bombs) < M_MAX_BOMBS) {
@@ -340,7 +352,7 @@ static void M_Collect(
         Session_AddRank(5);
         break;
     case ITEM_FULL_POWER:
-        M_CollectFullPower(item, slot);
+        clear = M_CollectFullPower(item, slot);
         break;
     case ITEM_LIFE:
         M_AddLifeOrBomb();
@@ -361,6 +373,7 @@ static void M_Collect(
     default:
         break;
     }
+    return clear;
 }
 
 static bool M_IsPulled(const ITEM *const item)
@@ -450,15 +463,25 @@ void Item_Reset(void)
         m_Items[i] = (ITEM) {};
     }
     m_Next = 0;
+    m_ClearAsked = false;
+    m_Amount = 0;
+    m_Collected = false;
 }
 
-void Item_Update(void)
+ITEM_RESULT Item_Update(void)
 {
     const float collect = g_Player.shot_type.item_collect_size;
     const VEC3 size = { collect, collect, 16.0f };
-    int32_t amount = 0;
-    bool collected = false;
-    for (int32_t i = 0; i < ITEM_COUNT; i++) {
+    int32_t first = 0;
+    if (m_ClearAsked) {
+        m_Items[m_ClearSlot].active = false;
+        first = m_ClearSlot + 1;
+        m_ClearAsked = false;
+    } else {
+        m_Amount = 0;
+        m_Collected = false;
+    }
+    for (int32_t i = first; i < ITEM_COUNT; i++) {
         ITEM *const item = &m_Items[i];
         item->drawn = false;
         if (!item->active || !M_Update(item)) {
@@ -466,18 +489,23 @@ void Item_Update(void)
         }
         if (Player_TouchesCollectBox(item->pos, size)) {
             Replay_MarkEvent(REPLAY_EVENT_ITEM);
-            M_Collect(item, i, &amount);
+            m_Collected = true;
+            if (M_Collect(item, i, &m_Amount)) {
+                m_ClearAsked = true;
+                m_ClearSlot = i;
+                return (ITEM_RESULT) { .clear_bullets = true };
+            }
             item->active = false;
-            collected = true;
             continue;
         }
         Timer_TickAt(&item->timer, GameTime_GetSpeed());
         Anm_Step(&item->vm);
         item->drawn = true;
     }
-    if (collected) {
+    if (m_Collected) {
         Sound_Queue(SOUND_ITEM);
     }
+    return (ITEM_RESULT) {};
 }
 
 void Item_Spawn(const VEC3 pos, ITEM_TYPE type, const ITEM_STATE state)

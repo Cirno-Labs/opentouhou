@@ -745,7 +745,10 @@ static bool M_UpdateLaser(LASER *const laser)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    Item_Update();
+    while (Item_Update().clear_bullets) {
+        const BULLET_DROPS drops = Bullet_ClearAllToItems();
+        Item_SpawnDrops(drops.drops, drops.count);
+    }
     m_DropCount = 0;
     m_Bullets.count = 0;
     for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {

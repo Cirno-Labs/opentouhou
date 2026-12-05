@@ -32,6 +32,7 @@
 #define M_NO_TOUCH -1.0f
 
 static char *m_Directory;
+static int32_t m_ClearCount; // the bullet clears that the items asked for
 
 static void M_Setup(void)
 {
@@ -46,7 +47,7 @@ static void M_Setup(void)
     Session_Restore(&session);
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.pos.y = 400.0f;
-    fake_Bullet = (FAKE_BULLET) {};
+    m_ClearCount = 0;
     fake_Gui = (FAKE_GUI) {};
     fake_Player = (FAKE_PLAYER) {};
     fake_Player.touch_x = M_NO_TOUCH;
@@ -62,7 +63,9 @@ static void M_Teardown(void)
 static void M_Frame(void)
 {
     fake_Player.graze_box_count = 0;
-    Item_Update();
+    while (Item_Update().clear_bullets) {
+        m_ClearCount++;
+    }
     for (int32_t i = 0; i < MIN(fake_Player.graze_box_count, ITEM_COUNT); i++) {
         const VEC3 size = fake_Player.graze_box_size[i];
         CHECK(size.x == 16.0f && size.y == 16.0f && size.z == 16.0f);
@@ -394,10 +397,30 @@ TEST(a_power_item_below_full_power_adds_one_power)
     CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
     CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(g_Session->rank.sub, 1);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(m_ClearCount, 0);
     CHECK_EQ_INT(g_AsciiText->next_popup, 1);
     CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 0);
     CHECK_EQ_INT(g_AsciiText->popups[0].digits[1], 1);
+    M_Teardown();
+}
+
+TEST(the_update_stops_after_the_item_that_fills_the_power)
+{
+    M_Setup();
+    Session_SetPower(127);
+    Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
+    Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
+    fake_Player.touch_x = M_TOUCH_X;
+    fake_Player.graze_box_count = 0;
+    const ITEM *const items = Item_GetSlots();
+    CHECK(Item_Update().clear_bullets);
+    CHECK_EQ_INT(fake_Player.graze_box_count, 1);
+    CHECK(items[0].active);
+    CHECK(items[1].active);
+    CHECK(!Item_Update().clear_bullets);
+    CHECK_EQ_INT(fake_Player.graze_box_count, 2);
+    CHECK(!items[0].active);
+    CHECK(!items[1].active);
     M_Teardown();
 }
 
@@ -407,7 +430,7 @@ TEST(reaching_full_power_clears_the_bullets)
     Session_SetPower(127);
     M_Collect(ITEM_POWER, 300.0f);
     CHECK_EQ_INT(g_Session->player.power, 128);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(g_AsciiText->popups[0].digit_count, 1);
@@ -426,7 +449,7 @@ TEST(a_power_item_at_full_power_scores_by_the_combo)
     CHECK_EQ_INT(g_Session->player.power_item_combo, 1);
     CHECK_EQ_INT(g_Session->score.value, 20);
     CHECK_EQ_INT(g_Session->rank.sub, 1);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(m_ClearCount, 0);
     M_Teardown();
 }
 
@@ -462,7 +485,7 @@ TEST(a_big_power_item_keeps_the_combo_and_the_rank)
     CHECK_EQ_INT(g_Session->player.power_item_combo, 5);
     CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(g_Session->rank.sub, 0);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(m_ClearCount, 0);
     M_Teardown();
 }
 
@@ -472,7 +495,7 @@ TEST(a_big_power_item_stops_at_full_power)
     Session_SetPower(125);
     M_Collect(ITEM_BIG_POWER, 300.0f);
     CHECK_EQ_INT(g_Session->player.power, 128);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     M_Teardown();
 }
@@ -563,14 +586,14 @@ TEST(a_full_power_item_fills_the_power)
     M_Collect(ITEM_FULL_POWER, 300.0f);
     CHECK_EQ_INT(g_Session->player.power, 128);
     CHECK_EQ_INT(g_Session->score.value, 1000);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK_EQ_INT(g_AsciiText->next_popup, 2);
     CHECK_EQ_INT(g_AsciiText->popups[0].digits[0], 10);
     CHECK_EQ_INT(g_AsciiText->popups[1].digit_count, 4);
     M_Collect(ITEM_FULL_POWER, 300.0f);
     CHECK_EQ_INT(g_Session->score.value, 2000);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(g_Session->rank.sub, 0);
     M_Teardown();
 }

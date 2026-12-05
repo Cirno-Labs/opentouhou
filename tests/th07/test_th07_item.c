@@ -39,6 +39,7 @@
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
+static int32_t m_ClearCount; // the bullet clears that the items asked for
 
 static void M_Setup(void)
 {
@@ -67,7 +68,7 @@ static void M_Setup(void)
     g_Player.shot_type.item_collect_size = M_COLLECT_SIZE;
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
-    memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    m_ClearCount = 0;
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
@@ -87,7 +88,9 @@ static void M_Teardown(void)
 static void M_Frame(void)
 {
     fake_Player.collect_box_count = 0;
-    Item_Update();
+    while (Item_Update().clear_bullets) {
+        m_ClearCount++;
+    }
     const int32_t count = MIN(fake_Player.collect_box_count, ITEM_COUNT);
     for (int32_t i = 0; i < count; i++) {
         const VEC3 size = fake_Player.collect_boxes[i].size;
@@ -273,6 +276,26 @@ TEST(a_thrown_item_flies_by_the_fraction_of_its_timer)
     CHECK(
         fake_Player.collect_boxes[0].pos.y
         == t * target.y + 300.0f * (1.0f - t));
+    M_Teardown();
+}
+
+TEST(the_update_stops_after_the_item_that_fills_the_power)
+{
+    M_Setup();
+    Session_SetPower(127.0f);
+    Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
+    Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
+    fake_Player.touch_x = M_TOUCH_X;
+    fake_Player.collect_box_count = 0;
+    const ITEM *const items = Item_GetSlots();
+    CHECK(Item_Update().clear_bullets);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 1);
+    CHECK(items[0].active);
+    CHECK(items[1].active);
+    CHECK(!Item_Update().clear_bullets);
+    CHECK_EQ_INT(fake_Player.collect_box_count, 2);
+    CHECK(!items[0].active);
+    CHECK(!items[1].active);
     M_Teardown();
 }
 
@@ -571,7 +594,7 @@ TEST(a_power_item_below_full_power_adds_one_power)
     CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
     CHECK_EQ_INT(g_Session->score.value, 1);
     CHECK_EQ_INT(g_Session->rank.sub, 1);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(m_ClearCount, 0);
     CHECK_EQ_INT(fake_Ascii.popup_count, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, 10);
     CHECK_EQ_INT(fake_Ascii.popups[0].color, COLOR_WHITE);
@@ -605,7 +628,7 @@ TEST(reaching_full_power_clears_the_bullets_and_converts_the_others)
     M_Frame();
     CHECK(g_Session->player.power == 128.0f);
     M_CheckDraws(before, 2);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK_EQ_INT(g_Session->score.value, 1);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
@@ -637,7 +660,7 @@ TEST(reaching_full_power_in_a_spell_card_keeps_the_bullets)
     Session_SetSpellCard(true);
     M_Collect(ITEM_BIG_POWER, 300.0f);
     CHECK(g_Session->player.power == 128.0f);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 0);
+    CHECK_EQ_INT(m_ClearCount, 0);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     M_Teardown();
 }
@@ -946,7 +969,7 @@ TEST(a_full_power_item_fills_the_power)
     CHECK(g_Session->player.power == 128.0f);
     M_CheckDraws(before, 1);
     CHECK_EQ_INT(g_Session->score.value, 100);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
     CHECK(M_IsQueued(SOUND_POWER_UP));
     CHECK_EQ_INT(fake_Ascii.popup_count, 2);
@@ -959,7 +982,7 @@ TEST(a_full_power_item_fills_the_power)
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);
     M_CollectAtTouch();
     CHECK_EQ_INT(g_Session->score.value, 200);
-    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(m_ClearCount, 1);
     CHECK(!M_IsQueued(SOUND_POWER_UP));
     CHECK_EQ_INT(g_Session->rank.sub, 0);
     M_Teardown();

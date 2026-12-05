@@ -42,6 +42,13 @@ typedef struct {
     bool drawn; // left by the last Item_Update for Item_Draw
 } ITEM;
 
+// Holds what an item update asks of the bullets.
+typedef struct {
+    // Asks for every bullet to turn into a clear item before the update goes
+    // on. The update stopped after the item that filled the power.
+    bool clear_bullets;
+} ITEM_RESULT;
+
 // Returns the ITEM_COUNT slots in slot order. The view stays valid for
 // the life of the module and reflects later updates.
 const ITEM *Item_GetSlots(void);
@@ -49,8 +56,9 @@ const ITEM *Item_GetSlots(void);
 // Removes every item.
 void Item_Reset(void);
 
-// Moves the items and collects those that touch the collect box.
-void Item_Update(void);
+// Moves the items and collects those that touch the collect box, from the
+// first item, or from the item after the one that asked for a clear.
+ITEM_RESULT Item_Update(void);
 
 // Drops an item of type at pos in the first free slot from the one after
 // the last used; at full power, power and big power items drop as

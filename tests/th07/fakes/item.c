@@ -20,12 +20,13 @@ void Item_Reset(void)
     fake_Item.reset_count++;
 }
 
-void Item_Update(void)
+ITEM_RESULT Item_Update(void)
 {
     fake_Item.update_count++;
     if (fake_Item.on_update != nullptr) {
         fake_Item.on_update();
     }
+    return (ITEM_RESULT) {};
 }
 
 void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)

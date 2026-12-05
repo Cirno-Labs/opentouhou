@@ -624,7 +624,10 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (GameTime_IsFrozen()) {
         return CHAIN_CONTINUE;
     }
-    Item_Update();
+    while (Item_Update().clear_bullets) {
+        const BULLET_DROPS drops = Bullet_ClearAllToItems();
+        Item_SpawnDrops(drops.drops, drops.count);
+    }
     m_DropCount = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.bullets[i];
