@@ -116,6 +116,9 @@ Rules:
   its parts, which carry the declarations; other modules may include a
   part's header directly (`core/math/vec.h`). A directory of separate
   modules (`scenes/`, `bosses/`) has no umbrella header.
+- A directory inside a split module is a part of it with a compound
+  prefix (`enemy/ecl/` exports `EnemyEcl_*`); the umbrella header need
+  not include its headers.
 - Each module uses one prefix: its own name. `background.h` exports
   `Background_*`, not `BackgroundScroll_*`.
 - Do not write the same module twice for different bosses, effects

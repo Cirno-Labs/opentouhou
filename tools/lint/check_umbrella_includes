@@ -8,6 +8,11 @@ directory is a split module when that header exists and every function its
 headers declare carries the directory's prefix (anm/ declares only Anm_*); a
 directory of separate modules, such as core/base/ or screens/, declares
 several prefixes and is not checked.
+
+A directory nested in a split module is a part of it whose prefix adds the
+directory's name (enemy/ecl/ declares EnemyEcl_*). Its headers are reached
+from outside only through the module's header, which need not include them.
+Tests may include any part's header.
 """
 
 import functools
@@ -19,35 +24,60 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 DECLARED = re.compile(r"^\w[\w\s\*]*?\b([A-Z][A-Za-z0-9]*)_[A-Za-z0-9]+\s*\(", re.M)
 
 
-def prefix(directory: str) -> str:
-    """Return the prefix a module named after directory exports."""
-    name = directory.rsplit("/", 1)[-1]
-    return "".join(part.capitalize() for part in name.split("_"))
+def prefix(*names: str) -> str:
+    """Return the prefix of a module or part named after the directories
+    names, outermost first."""
+    words = (word for name in names for word in name.split("_"))
+    return "".join(word.capitalize() for word in words)
+
+
+def declared(header: pathlib.Path) -> set[str]:
+    """Return the prefixes of the functions that header declares."""
+    return set(DECLARED.findall(header.read_text(encoding="utf-8")))
 
 
 @functools.cache
 def is_split(directory: str) -> bool:
-    """Return whether src/directory is one module split for size."""
+    """Return whether src/directory is one module split for size, its
+    nested directories parts with their compound prefixes."""
     root = pathlib.Path("src", directory)
     if not root.is_dir() or not root.with_suffix(".h").is_file():
         return False
+    own = prefix(root.name)
     prefixes = set()
     for header in root.glob("*.h"):
-        prefixes |= set(DECLARED.findall(header.read_text(encoding="utf-8")))
-    return prefixes == {prefix(directory)}
+        prefixes |= declared(header)
+    for header in root.glob("*/**/*.h"):
+        nested = header.parent.relative_to(root).parts
+        if not declared(header) <= {prefix(root.name, *nested)}:
+            return False
+    return prefixes == {own}
+
+
+def owner(directory: str) -> str | None:
+    """Return the split module that holds directory, or None."""
+    parts = directory.split("/")
+    for end in range(1, len(parts) + 1):
+        candidate = "/".join(parts[:end])
+        if is_split(candidate):
+            return candidate
+    return None
 
 
 def errors(path: str, lines: list[str]) -> list[tuple[int, str]]:
     """Return the line indices and directories of the includes in path that
     reach into a split directory from outside it."""
     found = []
+    if path.startswith("tests/"):
+        return found
     for index, line in enumerate(lines):
         match = INCLUDE.match(line)
         if not match or "/" not in match.group(1):
             continue
-        directory = match.group(1).rsplit("/", 1)[0]
-        inside = path.startswith((f"src/{directory}/", f"src/{directory}.h"))
-        if not inside and is_split(directory):
+        directory = owner(match.group(1).rsplit("/", 1)[0])
+        if directory is None:
+            continue
+        if not path.startswith((f"src/{directory}/", f"src/{directory}.h")):
             found.append((index, directory))
     return found
 
