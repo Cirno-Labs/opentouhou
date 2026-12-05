@@ -7,7 +7,6 @@
 #include "th06/screen_effect.h"
 #include "th06/session.h"
 
-#include "core/gfx/private.h"
 #include "stg/chain.h"
 #include "stg/random.h"
 

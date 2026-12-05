@@ -23,7 +23,6 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
-#include "core/gfx/private.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"

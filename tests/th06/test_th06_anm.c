@@ -13,7 +13,6 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
-#include "core/gfx/private.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
 #include "core/patch.h"

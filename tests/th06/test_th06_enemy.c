@@ -25,7 +25,6 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
-#include "core/gfx/private.h"
 #include "core/math/vec.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
