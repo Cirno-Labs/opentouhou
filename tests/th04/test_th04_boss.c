@@ -277,7 +277,8 @@ uint16_t Shots_Hit(
 {
     m_Hits++;
     m_HitRadius = radius;
-    return against_boss ? m_Damage : m_OrdinaryDamage;
+    const uint16_t bomb_damage = bombing && (frame & 3) == 0 ? 5 : 0;
+    return against_boss ? m_Damage : m_OrdinaryDamage + bomb_damage;
 }
 
 void Hud_UpdateHp(const int16_t current, const int16_t maximum)
@@ -1321,6 +1322,43 @@ TEST(yuuka6_body_mirror_and_cross_use_their_own_damage_widths)
     CHECK_EQ_INT(fight.crosses[0].hp, 744);
     CHECK_EQ_INT(m_Sounds[4], 2);
     CHECK_EQ_INT(m_Hits, 3);
+    M_End();
+}
+
+TEST(yuuka6_bomb_damage_reaches_mirror_and_cross_on_four_frame_ticks)
+{
+    M_Begin(STAGE_SIX, 1);
+    BOSS_FIGHT fight = {};
+    g_BossYuuka6.start_stage(&fight, 1);
+    fight.state.phase = 8;
+    fight.state.phase_frame = 65;
+    fight.state.hp = 1000;
+    fight.state.end_hp = 0;
+    fight.yuuka6.mirror_state = 2;
+    fight.crosses[0].flag = 1;
+    fight.crosses[0].center = (MATH16_VECTOR) { 2000, 2000 };
+    fight.crosses[0].age = 56;
+    fight.crosses[0].hp = 100;
+    m_Input.bombing = true;
+    m_Input.frame = 3;
+    BOSS_UPDATE out = {};
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.hp, 1000);
+    CHECK_EQ_INT(fight.crosses[0].hp, 100);
+    m_Input.frame = 4;
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.hp, 995);
+    CHECK_EQ_INT(fight.yuuka6.mirror_damage, 5);
+    CHECK_EQ_INT(fight.crosses[0].hp, 95);
+    CHECK_EQ_INT(fight.crosses[0].damage, 5);
+    m_Input.bombing = false;
+    m_Input.frame = 8;
+    CHECK(Result_Ignore(g_BossYuuka6.update(
+        &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(fight.state.hp, 995);
+    CHECK_EQ_INT(fight.crosses[0].hp, 95);
     M_End();
 }
 

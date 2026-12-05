@@ -450,7 +450,7 @@ static RESULT M_UpdateEntities(
             cross->angle += (uint8_t)(aim - cross->angle) < 128 ? 1 : -1;
         }
         cross->damage = Math16_Wrap(Shots_Hit(
-            cross->center, (MATH16_VECTOR) { 192, 192 }, false, false,
+            cross->center, (MATH16_VECTOR) { 192, 192 }, false, input->bombing,
             input->frame));
         if (cross->damage != 0) {
             Audio_PlayEffect(4);
@@ -973,8 +973,8 @@ static bool M_MirrorHit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
         return false;
     }
     fight->yuuka6.mirror_damage = (uint8_t)Shots_Hit(
-        fight->yuuka6.mirror, (MATH16_VECTOR) { 384, 768 }, false, false,
-        input->frame);
+        fight->yuuka6.mirror, (MATH16_VECTOR) { 384, 768 }, false,
+        input->bombing, input->frame);
     if (fight->yuuka6.mirror_damage != 0) {
         Audio_PlayEffect(4);
     }
