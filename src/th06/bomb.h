@@ -45,6 +45,17 @@ typedef struct {
     float height;
 } BOMB_CLEAR_AREA;
 
+// Holds what the bomb asks of the player in the current frame. The same
+// values hold from the start of the bomb, except that invulnerable ends
+// and speed_scale returns to 1 in the frame that the bomb stops.
+typedef struct {
+    bool invulnerable;
+    // Sets the invulnerable timer of the player as the bomb starts. The
+    // timer runs on after the bomb stops.
+    int32_t invulnerable_frames;
+    float speed_scale; // of the movement
+} BOMB_RESULT;
+
 typedef struct {
     bool running;
     int32_t duration;
@@ -64,14 +75,15 @@ void Bomb_Reset(void);
 
 // Starts the bomb of the shot type and runs its first frame, as
 // Bomb_Update does.
-void Bomb_Start(VEC3 player_pos, VEC3 target);
+BOMB_RESULT Bomb_Start(VEC3 player_pos, VEC3 target);
 
 // Runs the bomb of the shot type for a frame while it runs, with the
 // player at player_pos and the homing target at target, whose x is -100
 // or less when there is none. On its first frame, the bomb shows its name
 // with Gui_ShowBombName, collects every item and sets its duration. When
-// the duration is over, it ends the name and stops.
-void Bomb_Update(VEC3 player_pos, VEC3 target);
+// the duration is over, it ends the name and stops. Returns what the bomb
+// asks of the player in this frame.
+BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Clears the sizes of the damage boxes and clear areas. A bomb that sets
 // the size of a clear area without its place reuses the place of the

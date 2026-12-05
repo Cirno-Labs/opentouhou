@@ -3,7 +3,8 @@
 #include "th06/bomb.h"
 
 #include "tests/th06/fakes/fake.h"
-#include "th06/player.h"
+
+#include <string.h>
 
 FAKE_BOMB fake_Bomb;
 const BOMB *const g_Bomb = &fake_Bomb.state;
@@ -12,27 +13,28 @@ static void M_Update(void)
 {
     fake_Bomb.update_count++;
     fake_Bomb.clear_count_at_update = fake_Bomb.clear_count;
-    if (fake_Bomb.invulnerable) {
-        g_Player.state.value = PLAYER_INVULNERABLE;
-    }
 }
 
 void Bomb_Reset(void)
 {
     fake_Bomb.reset_count++;
     fake_Bomb.state.running = false;
+    memset(&fake_Bomb.result, 0, sizeof(fake_Bomb.result));
+    fake_Bomb.result.speed_scale = 1.0f;
 }
 
-void Bomb_Start(const VEC3 player_pos, const VEC3 target)
+BOMB_RESULT Bomb_Start(const VEC3 player_pos, const VEC3 target)
 {
     fake_Bomb.start_count++;
     fake_Bomb.state.running = true;
     M_Update();
+    return fake_Bomb.result;
 }
 
-void Bomb_Update(const VEC3 player_pos, const VEC3 target)
+BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
     M_Update();
+    return fake_Bomb.result;
 }
 
 void Bomb_ClearAreas(void)

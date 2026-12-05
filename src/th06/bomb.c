@@ -4,7 +4,6 @@
 #include "th06/effect.h"
 #include "th06/gui.h"
 #include "th06/item.h"
-#include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
@@ -62,6 +61,9 @@ const BOMB *const g_Bomb = &m_Bomb;
 // Bomb_Update or Bomb_Draw got.
 static VEC3 m_PlayerPos;
 static VEC3 m_Target;
+// Holds what the running bomb asks of the player, from its start.
+static int32_t m_InvulnerableFrames;
+static float m_SpeedScale;
 
 static void M_ReimuA(void);
 static void M_ReimuB(void);
@@ -145,7 +147,6 @@ static bool M_SetsBoxes(const int32_t every)
 
 static void M_Finish(void)
 {
-    Player_BecomeInvulnerable();
     Timer_Tick(M_Timer());
 }
 
@@ -234,7 +235,7 @@ static void M_ReimuA(void)
     if (M_Starts()) {
         M_ShowName();
         m_Bomb.duration = 300;
-        Player_SetInvulnerableFrames(360);
+        m_InvulnerableFrames = 360;
         for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
             m_Bomb.parts[i].state = 0;
         }
@@ -254,7 +255,6 @@ static void M_ReimuA(void)
             M_LaunchOrb(i);
         }
     }
-    Player_BecomeInvulnerable();
     for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
         BOMB_PART *const orb = &m_Bomb.parts[i];
         if (orb->state == 0) {
@@ -292,7 +292,7 @@ static void M_ReimuB(void)
         Item_CollectAll();
         M_ShowName();
         m_Bomb.duration = 140;
-        Player_SetInvulnerableFrames(200);
+        m_InvulnerableFrames = 200;
         for (int32_t i = 0; i < M_PILLAR_COUNT; i++) {
             Anm_StartScriptAtOrigin(&m_Bomb.vms[i], i + M_PILLAR_FIRST_SCRIPT);
         }
@@ -341,7 +341,7 @@ static void M_MarisaA(void)
         Item_CollectAll();
         M_ShowName();
         m_Bomb.duration = 250;
-        Player_SetInvulnerableFrames(300);
+        m_InvulnerableFrames = 300;
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
             BOMB_PART *const star = &m_Bomb.parts[i];
             Anm_StartScriptAtOrigin(
@@ -382,20 +382,20 @@ static void M_MarisaA(void)
 static void M_MarisaB(void)
 {
     if (M_Ends()) {
-        Player_SetSpeedScale(1.0f);
+        m_SpeedScale = 1.0f;
         return;
     }
     if (M_Starts()) {
         Item_CollectAll();
         M_ShowName();
         m_Bomb.duration = 300;
-        Player_SetInvulnerableFrames(360);
+        m_InvulnerableFrames = 360;
         for (int32_t i = 0; i < M_BEAM_SPRITES; i++) {
             Anm_StartScriptAtOrigin(&m_Bomb.vms[i], i + M_BEAM_FIRST_SCRIPT);
             m_Bomb.parts[i].pos = m_PlayerPos;
         }
         Sound_Queue(SOUND_SPARK);
-        Player_SetSpeedScale(M_BEAM_SPEED_SCALE);
+        m_SpeedScale = M_BEAM_SPEED_SCALE;
     } else {
         if (M_Timer()->current == M_SHAKE_WARMUP_FRAMES) {
             ScreenEffect_Shake(60, 1, 7);
@@ -526,26 +526,45 @@ static void M_DrawMarisaB(const ANM_DRAW *const draw)
     }
 }
 
+static void M_ResetResult(void)
+{
+    m_InvulnerableFrames = 0;
+    m_SpeedScale = 1.0f;
+}
+
+static BOMB_RESULT M_Result(void)
+{
+    return (BOMB_RESULT) {
+        .invulnerable = m_Bomb.running,
+        .invulnerable_frames = m_InvulnerableFrames,
+        .speed_scale = m_SpeedScale,
+    };
+}
+
 void Bomb_Reset(void)
 {
     memset(&m_Bomb, 0, sizeof(m_Bomb));
+    M_ResetResult();
 }
 
-void Bomb_Start(const VEC3 player_pos, const VEC3 target)
+BOMB_RESULT Bomb_Start(const VEC3 player_pos, const VEC3 target)
 {
+    M_ResetResult();
     m_PlayerPos = player_pos;
     m_Target = target;
     m_Bomb.running = true;
     Timer_Set(&m_Bomb.timer, 0);
     m_Bomb.duration = 999;
     M_Strategy()->update();
+    return M_Result();
 }
 
-void Bomb_Update(const VEC3 player_pos, const VEC3 target)
+BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
     m_PlayerPos = player_pos;
     m_Target = target;
     M_Strategy()->update();
+    return M_Result();
 }
 
 void Bomb_ClearAreas(void)

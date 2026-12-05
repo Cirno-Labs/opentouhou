@@ -297,10 +297,23 @@ static void M_Move(void)
     }
 }
 
+// Applies what the bomb asks of the player in the current frame.
+static void M_ApplyBomb(const BOMB_RESULT result)
+{
+    PLAYER *const player = &g_Player;
+    player->move.speed_scale_y = result.speed_scale;
+    player->move.speed_scale_x = result.speed_scale;
+    if (result.invulnerable) {
+        player->state.value = PLAYER_INVULNERABLE;
+    }
+}
+
 static void M_StartBomb(void)
 {
     Session_AddBombsUsed(1);
-    Bomb_Start(g_Player.pos, g_Player.homing_target);
+    const BOMB_RESULT result = Bomb_Start(g_Player.pos, g_Player.homing_target);
+    Timer_Set(&g_Player.state.timer, result.invulnerable_frames);
+    M_ApplyBomb(result);
     Enemy_BombSpellCard();
     Session_SubRank(200);
 }
@@ -428,7 +441,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     Bomb_ClearAreas();
     if (g_Bomb->running) {
-        Bomb_Update(player->pos, player->homing_target);
+        M_ApplyBomb(Bomb_Update(player->pos, player->homing_target));
     } else if (
         !Gui_IsMsgRunning() && player->state.bomb_window != 0
         && g_Session->player.bombs > 0 && g_Buttons->pressed.bomb) {
@@ -681,22 +694,6 @@ bool Player_TouchesGrazeBox(const VEC3 pos, const VEC3 size)
 bool Player_IsBombing(void)
 {
     return g_Bomb->running;
-}
-
-void Player_BecomeInvulnerable(void)
-{
-    g_Player.state.value = PLAYER_INVULNERABLE;
-}
-
-void Player_SetInvulnerableFrames(const int32_t frames)
-{
-    Timer_Set(&g_Player.state.timer, frames);
-}
-
-void Player_SetSpeedScale(const float scale)
-{
-    g_Player.move.speed_scale_y = scale;
-    g_Player.move.speed_scale_x = scale;
 }
 
 void Player_SetHomingTarget(const VEC3 pos)

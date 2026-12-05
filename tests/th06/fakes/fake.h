@@ -41,14 +41,15 @@ typedef struct {
 typedef struct {
     // Shown as g_Bomb. Bomb_Start sets running and Bomb_Reset clears it.
     BOMB state;
+    // What Bomb_Start and Bomb_Update return. Bomb_Reset sets it to keep
+    // the speed scale at 1.
+    BOMB_RESULT result;
     int32_t reset_count;
     int32_t start_count;
     int32_t update_count;
     int32_t clear_count;
     // The clear_count at the last Bomb_Start or Bomb_Update.
     int32_t clear_count_at_update;
-    // Bomb_Update makes the player invulnerable.
-    bool invulnerable;
     // What Bomb_DamageEnemy returns, and the last box it was given.
     int32_t damage;
     int32_t hits;

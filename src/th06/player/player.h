@@ -156,14 +156,5 @@ bool Player_TouchesGrazeBox(VEC3 pos, VEC3 size);
 // Returns whether the bomb runs.
 bool Player_IsBombing(void);
 
-// Puts the player in PLAYER_INVULNERABLE, as a bomb finishes.
-void Player_BecomeInvulnerable(void);
-
-// Keeps the player invulnerable for frames frames, as a bomb starts.
-void Player_SetInvulnerableFrames(int32_t frames);
-
-// Scales the player's movement by scale on both axes, as a bomb slows it.
-void Player_SetSpeedScale(float scale);
-
 // Aims the homing shots at pos.
 void Player_SetHomingTarget(VEC3 pos);
