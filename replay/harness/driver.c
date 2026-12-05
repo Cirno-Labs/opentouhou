@@ -259,7 +259,8 @@ static RESULT M_Open(DRIVER *const driver)
     }
     MUST(M_ResolveBackendOptions(driver));
     MUST(File_MakeDir(run->out_dir));
-    if (run->role == RUN_REPLAY) {
+    if (run->role == RUN_REPLAY || run->shots.every != 0
+        || run->shots.frames.count > 0) {
         char *const shots = M_Join(&driver->arena, run->out_dir, "shots");
         MUST(File_MakeDir(shots));
     }
@@ -415,9 +416,6 @@ static uint32_t M_NextShot(const DRIVER *const driver, const uint32_t frame)
 {
     const SHOTS *const shots = &driver->run->shots;
     uint32_t next = UINT32_MAX;
-    if (driver->run->role != RUN_REPLAY) {
-        return next;
-    }
     if (shots->every != 0) {
         const uint64_t multiple =
             ((uint64_t)frame + shots->every - 1) / shots->every * shots->every;

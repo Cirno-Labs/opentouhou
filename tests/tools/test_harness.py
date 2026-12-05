@@ -52,6 +52,31 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(command[command.index("--script") + 1], str(script))
         self.assertEqual(command[command.index("--file") + 1], f"{rpy}=replay/a.rpy")
 
+    def test_a_capture_keeps_selected_screenshots_in_its_output(self) -> None:
+        program = self.dir / "th04native"
+        program.touch()
+        script = self.dir / "inputs.txt"
+        script.write_text("frames 1\n")
+        shots = self.dir / "frames.txt"
+        shots.write_text("0\n")
+        out = self.dir / "screenshots"
+        argv = ["capture", "th04", str(self.dir / "c.othtc")]
+        argv += ["--data", str(self.dir), "--script", str(script)]
+        argv += ["--out", str(out), "--shots", "@" + str(shots)]
+        argv += ["--program", str(program)]
+        with mock.patch.object(harness.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            self.assertEqual(harness.main(argv), 0)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--out") + 1], str(out))
+        self.assertEqual(command[command.index("--shots") + 1], "@" + str(shots))
+
+    def test_capture_screenshots_require_a_persistent_output(self) -> None:
+        argv = ["capture", "th04", str(self.dir / "c.othtc")]
+        argv += ["--data", str(self.dir), "--shots", "0"]
+        with self.assertRaises(SystemExit):
+            harness.main(argv)
+
     def test_a_dosbox_run_starts_a_container_with_its_paths(self) -> None:
         commands = []
 

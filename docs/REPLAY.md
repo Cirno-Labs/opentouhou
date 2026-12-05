@@ -16,7 +16,9 @@ programs that the tool starts.
 
 A capture can stage files among the game's, such as a replay in a replay
 slot, and the case keeps them, so every replay starts from the same
-files. A replay with screenshots draws nothing after its last one. A
+files. A capture with `--shots FRAMES --out DIR` also saves screenshots
+in `DIR/shots/` during recording. Screenshots stay outside the case.
+A replay with screenshots draws nothing after its last one. A
 fast replay draws only the frames just before each screenshot, and has
 the game repaint its whole screen as they start, so its screenshots are
 close to a full run's, not exact.

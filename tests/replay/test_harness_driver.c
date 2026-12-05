@@ -274,6 +274,9 @@ TEST(a_capture_replays_to_a_match)
         .file_count = 2,
         .note = "test",
     };
+    Array_Init(&capture.shots.frames, &g_HeapAllocator);
+    Array_Append(&capture.shots.frames, 1u);
+    capture.shots.every = 4;
     CHECK(!M_Run(&port, &capture));
     char *const inputs = M_ReadEntry(case_path, "inputs.txt");
     CHECK_EQ_STR(inputs, "input 2 shoot\ninput 5 none\nfps 3 60\n");
@@ -293,6 +296,7 @@ TEST(a_capture_replays_to_a_match)
         .game_dir = root,
         .case_path = case_path,
         .out_dir = replay_dir,
+        .against_dir = capture_dir,
     };
     Array_Init(&replay.shots.frames, &g_HeapAllocator);
     Array_Append(&replay.shots.frames, 1u);
@@ -301,9 +305,12 @@ TEST(a_capture_replays_to_a_match)
     char *const report = M_ReadText(replay_dir, "report.ini");
     CHECK(report != nullptr && strstr(report, "[difference]") == nullptr);
     CHECK(report != nullptr && strstr(report, "shots = 3") != nullptr);
+    CHECK(
+        report != nullptr && strstr(report, "different_shots = 0") != nullptr);
     char *const shot = TestDir_Join(replay_dir, "shots/000004.png");
     CHECK(File_Exists(shot));
 
+    replay.against_dir = nullptr;
     game.bias = 1;
     CHECK(M_Run(&port, &replay));
     Mem_Free(report);
@@ -326,6 +333,7 @@ TEST(a_capture_replays_to_a_match)
         "bullets = expected 00000000, actual 00000001\n");
 
     Array_Free(&replay.shots.frames);
+    Array_Free(&capture.shots.frames);
     Mem_Free(different);
     Mem_Free(score);
     Mem_Free(shot);
@@ -627,16 +635,16 @@ TEST(a_command_line_must_fit_its_role)
         "test",  "capture", "/c",     "--data",     "/g",
         "--out", "/o",      "--live", "--headless", nullptr,
     };
-    char *capture_shots[] = {
-        "test", "capture", "/c",      "--data", "/g",    "--out",
-        "/o",   "--live",  "--shots", "1",      nullptr,
+    char *capture_fast[] = {
+        "test",  "capture", "/c",     "--data", "/g",
+        "--out", "/o",      "--live", "--fast", nullptr,
     };
     char *bad_file[] = {
         "test", "capture", "/c",     "--data", "/g",    "--out",
         "/o",   "--live",  "--file", "x",      nullptr,
     };
     char **const lines[] = {
-        missing, no_script, live_replay, headless_live, capture_shots, bad_file,
+        missing, no_script, live_replay, headless_live, capture_fast, bad_file,
     };
     for (size_t i = 0; i < ARRAY_SIZE(lines); i++) {
         ARENA arena;
