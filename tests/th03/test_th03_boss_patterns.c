@@ -1,33 +1,26 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/extra.h"
 #include "tests/th03/fakes/random.h"
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/effects.h"
-#include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/shots.h"
 
+#include <string.h>
+
 static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
-static MATH16_VECTOR m_Positions[16];
-static size_t m_Count;
 
-void Extra_Add(
-    const uint8_t owner, const MATH16_VECTOR center,
-    const PLAYFIELD_FRAME *const frame)
+// Checks that player 0 owns every special attack added.
+static void M_CheckOwners(void)
 {
-}
-
-void Extra_AddSpecial(
-    const uint8_t owner, const MATH16_VECTOR center, const uint8_t angle,
-    const uint8_t mode, const PLAYFIELD_FRAME *const frame)
-{
-    CHECK_EQ_INT(owner, 0);
-    CHECK(m_Count < ARRAY_SIZE(m_Positions));
-    m_Positions[m_Count++] = center;
+    for (size_t i = 0; i < fake_Extra.special_count; i++) {
+        CHECK_EQ_INT(fake_Extra.specials[i].owner, 0);
+    }
 }
 
 static void M_Tick(void)
@@ -64,7 +57,7 @@ static void M_Begin(const uint8_t choice)
     fake_Random.ring[1] = choice;
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.palette = m_Colors;
-    m_Count = 0;
+    memset(&fake_Extra, 0, sizeof(fake_Extra));
     CHECK(Gauge_CheckCombo(0, 5120));
     Gauge_ActivatePending(0);
     M_Advance(180);
@@ -76,19 +69,20 @@ static void M_CheckColumns(
 {
     M_Begin(choice);
     M_Advance(63);
-    CHECK_EQ_INT(m_Count, 0);
+    CHECK_EQ_INT(fake_Extra.special_count, 0);
     M_Tick();
-    CHECK_EQ_INT(m_Count, 2);
-    CHECK_EQ_INT(m_Positions[0].x, first_left);
-    CHECK_EQ_INT(m_Positions[1].x, first_right);
-    CHECK_EQ_INT(m_Positions[0].y, 5888);
-    CHECK_EQ_INT(m_Positions[1].y, 5888);
+    CHECK_EQ_INT(fake_Extra.special_count, 2);
+    CHECK_EQ_INT(fake_Extra.specials[0].center.x, first_left);
+    CHECK_EQ_INT(fake_Extra.specials[1].center.x, first_right);
+    CHECK_EQ_INT(fake_Extra.specials[0].center.y, 5888);
+    CHECK_EQ_INT(fake_Extra.specials[1].center.y, 5888);
     M_Advance(15);
-    CHECK_EQ_INT(m_Count, 2);
+    CHECK_EQ_INT(fake_Extra.special_count, 2);
     M_Tick();
-    CHECK_EQ_INT(m_Count, 4);
-    CHECK_EQ_INT(m_Positions[2].x, second_left);
-    CHECK_EQ_INT(m_Positions[3].x, second_right);
+    CHECK_EQ_INT(fake_Extra.special_count, 4);
+    CHECK_EQ_INT(fake_Extra.specials[2].center.x, second_left);
+    CHECK_EQ_INT(fake_Extra.specials[3].center.x, second_right);
+    M_CheckOwners();
 }
 
 TEST(marisa_narrow_columns_start_at_frame_64_and_wait_16_ticks_between_pairs)

@@ -1,80 +1,18 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/audio.h"
+#include "tests/th03/fakes/charge.h"
+#include "tests/th03/fakes/gauge.h"
+#include "tests/th03/fakes/shots.h"
 #include "th03/bomb.h"
-#include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/effects.h"
-#include "th03/gauge.h"
 #include "th03/input.h"
 #include "th03/player.h"
 #include "th03/random.h"
-#include "th03/shots.h"
 
-static uint8_t m_Character;
+#include <string.h>
+
 static uint32_t m_Frame;
-static size_t m_ShotCount;
-static uint8_t m_Pairs;
-static size_t m_ChargeCount;
-static size_t m_HyperCount;
-static size_t m_HyperEnds;
-static size_t m_GaugeCount;
-static uint16_t m_ReleasedCharge;
-static uint16_t m_Available;
-
-void Shots_Add(
-    const uint8_t player, const MATH16_VECTOR center, const uint8_t pairs)
-{
-    m_ShotCount++;
-    m_Pairs = pairs;
-}
-
-CHARGE_RESULT Charge_Add(const uint8_t player, const MATH16_VECTOR center)
-{
-    m_ChargeCount++;
-    return (CHARGE_RESULT) { .sound = 6 };
-}
-
-CHARGE_RESULT Charge_AddHyper(const uint8_t player, const MATH16_VECTOR center)
-{
-    m_HyperCount++;
-    return (CHARGE_RESULT) { .sound = -1, .stop_shooting = m_Character == 2 };
-}
-
-CHARGE_RESULT Charge_Update(
-    const uint8_t player, const MATH16_VECTOR center,
-    const MATH16_VECTOR *const boss)
-{
-    return (CHARGE_RESULT) { .sound = -1 };
-}
-
-void Charge_EndHyper(const uint8_t player)
-{
-    m_HyperEnds++;
-}
-
-uint8_t Shots_Hit(
-    const uint8_t player, const MATH16_VECTOR center,
-    const MATH16_VECTOR radius, const int16_t foreground_shift)
-{
-    return 0;
-}
-
-CHARGE_HIT Charge_Hit(
-    const uint8_t player, const MATH16_VECTOR center,
-    const MATH16_VECTOR radius, const uint16_t result_frame,
-    const int16_t foreground_shift)
-{
-    return (CHARGE_HIT) { .sound = -1 };
-}
-
-uint16_t Gauge_ReleaseCharge(
-    const uint8_t player, const uint16_t charged, const uint16_t available)
-{
-    m_GaugeCount++;
-    m_ReleasedCharge = charged;
-    m_Available = available;
-    return 1024;
-}
 
 static void M_Begin(const uint8_t character)
 {
@@ -88,13 +26,14 @@ static void M_Begin(const uint8_t character)
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Session_Init(&(const SETTINGS) {});
     CHECK(Result_Ignore(Session_BeginVersus(1)));
-    m_Character = character;
     m_Frame = 0;
-    m_ShotCount = 0;
-    m_ChargeCount = 0;
-    m_HyperCount = 0;
-    m_HyperEnds = 0;
-    m_GaugeCount = 0;
+    memset(&fake_Shots, 0, sizeof(fake_Shots));
+    memset(&fake_Charge, 0, sizeof(fake_Charge));
+    fake_Charge.add = (CHARGE_RESULT) { .sound = 6 };
+    fake_Charge.add_hyper =
+        (CHARGE_RESULT) { .sound = -1, .stop_shooting = character == 2 };
+    memset(&fake_Gauge, 0, sizeof(fake_Gauge));
+    fake_Gauge.released = 1024;
     FakeAudio_Reset();
 }
 
@@ -152,12 +91,12 @@ TEST(held_shot_releases_charge_and_posts_neighbor_sounds_in_order)
     M_Advance(8, 0);
     M_Advance(40, GAME_KEY_SHOT);
     M_Advance(3, 0);
-    CHECK_EQ_INT(m_ChargeCount, 0);
+    CHECK_EQ_INT(fake_Charge.adds, 0);
     CHECK(M_Tick(0).suppress_collision);
-    CHECK_EQ_INT(m_ChargeCount, 1);
-    CHECK_EQ_INT(m_GaugeCount, 0);
-    CHECK_EQ_INT(m_ShotCount, 1);
-    CHECK_EQ_INT(m_Pairs, 1);
+    CHECK_EQ_INT(fake_Charge.adds, 1);
+    CHECK_EQ_INT(fake_Gauge.releases, 0);
+    CHECK_EQ_INT(fake_Shots.adds, 1);
+    CHECK_EQ_INT(fake_Shots.pairs, 1);
     CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 3);
     CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), 1);
     CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 1), 9);
@@ -170,12 +109,12 @@ TEST(full_charge_fires_after_128_ready_ticks_and_routes_the_saved_charge)
     M_FillGauge();
     M_Advance(8, 0);
     M_Advance(256, GAME_KEY_SHOT);
-    CHECK_EQ_INT(m_ChargeCount, 0);
+    CHECK_EQ_INT(fake_Charge.adds, 0);
     CHECK(M_Tick(GAME_KEY_SHOT).suppress_collision);
-    CHECK_EQ_INT(m_ChargeCount, 1);
-    CHECK_EQ_INT(m_GaugeCount, 1);
-    CHECK_EQ_INT(m_ReleasedCharge, 4080);
-    CHECK_EQ_INT(m_Available, 4080);
+    CHECK_EQ_INT(fake_Charge.adds, 1);
+    CHECK_EQ_INT(fake_Gauge.releases, 1);
+    CHECK_EQ_INT(fake_Gauge.charged, 4080);
+    CHECK_EQ_INT(fake_Gauge.available, 4080);
 }
 
 TEST(hyper_entry_and_end_keep_their_delays_and_effective_movement_speeds)
@@ -189,7 +128,7 @@ TEST(hyper_entry_and_end_keep_their_delays_and_effective_movement_speeds)
         const PLAYER_ACTION hyper = M_Tick(GAME_KEY_BOMB);
         CHECK(hyper.damage_all);
         CHECK(!hyper.spent_bomb);
-        CHECK_EQ_INT(m_HyperCount, 0);
+        CHECK_EQ_INT(fake_Charge.hypers, 0);
         const int16_t start = Player_GetCenter(0).x;
         M_Tick(GAME_KEY_RIGHT);
         CHECK_EQ_INT(Player_GetCenter(0).x - start, base[c]);
@@ -198,11 +137,11 @@ TEST(hyper_entry_and_end_keep_their_delays_and_effective_movement_speeds)
         const int16_t adjustment = c == 3 ? 0 : c == 2 || c == 6 ? -16 : 32;
         CHECK_EQ_INT(Player_GetCenter(0).x - next, base[c] + adjustment);
         M_Advance(508, 0);
-        CHECK_EQ_INT(m_HyperEnds, 0);
+        CHECK_EQ_INT(fake_Charge.hyper_ends, 0);
         M_Tick(0);
-        CHECK_EQ_INT(m_HyperEnds, 1);
+        CHECK_EQ_INT(fake_Charge.hyper_ends, 1);
         M_Tick(0);
-        CHECK_EQ_INT(m_HyperEnds, 1);
+        CHECK_EQ_INT(fake_Charge.hyper_ends, 1);
     }
 }
 
@@ -215,10 +154,10 @@ TEST(round_retry_restores_hyper_standby_without_ending_retained_charge)
     CHECK(M_Tick(GAME_KEY_BOMB).damage_all);
     M_Tick(0);
     M_Tick(0);
-    CHECK_EQ_INT(m_HyperCount, 1);
+    CHECK_EQ_INT(fake_Charge.hypers, 1);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
     M_Tick(0);
-    CHECK_EQ_INT(m_HyperEnds, 0);
+    CHECK_EQ_INT(fake_Charge.hyper_ends, 0);
     const int16_t start = Player_GetCenter(0).x;
     M_Tick(GAME_KEY_RIGHT);
     CHECK_EQ_INT(Player_GetCenter(0).x - start, 72);
@@ -248,7 +187,7 @@ TEST(cpu_keeps_incoming_actions_when_its_cadence_does_not_override_them)
     M_HurtToThree();
     CHECK(Result_Ignore(Session_BeginVersus(2)));
     M_Tick(GAME_KEY_SHOT);
-    CHECK_EQ_INT(m_ShotCount, 1);
+    CHECK_EQ_INT(fake_Shots.adds, 1);
     M_Tick(GAME_KEY_SHOT);
     CHECK_EQ_INT(Player_GetHud(0).gauge_charged, 32);
 }
@@ -267,5 +206,5 @@ TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
     CHECK(Result_Ignore(Session_BeginVersus(2)));
     CHECK(Player_IsProtected(0));
     M_Tick(0);
-    CHECK_EQ_INT(m_HyperCount, 0);
+    CHECK_EQ_INT(fake_Charge.hypers, 0);
 }
