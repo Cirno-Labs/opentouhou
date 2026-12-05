@@ -90,7 +90,7 @@ static const SCENE_FLOW m_Flow = {
 RESULT Scene_Register(void)
 {
     MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
-    Scene_Init(&m_Flow);
+    Scene_Init(&m_Flow, &g_HeapAllocator);
     return Scene_Apply() != SCENE_APPLY_QUIT
         ? OK
         : FAIL("the first scene failed to begin");

@@ -14,7 +14,7 @@ static inline void SceneTest_StartAt(
     static SCENE_FLOW copy;
     copy = *flow;
     copy.first = first;
-    Scene_Init(&copy);
+    Scene_Init(&copy, &g_HeapAllocator);
 }
 
 // Notifies the event of the first row of scene's edges that matches.

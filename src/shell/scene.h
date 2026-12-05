@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/base/utils.h"
 
@@ -8,6 +9,9 @@
 
 // Runs a game as a stack of scenes. A scene says what happened; the
 // game's edges say where that leads. An event with no edge is ignored.
+// An event may carry a payload for the scene it opens: the driver copies
+// it, shows the copy to that scene's begin and frees it as the begin
+// returns.
 
 // Completed by each game's scene.h. Scenes count from 1.
 enum SCENE : int32_t;
@@ -74,17 +78,26 @@ typedef struct {
     int32_t depth;
     // The event that begins or ends a scene; valid in its begin and end.
     SCENE_EVENT event;
+    // The payload of that event, nullptr when it has none; valid in the
+    // begin of the scene it opens.
+    const void *payload;
+    size_t payload_size;
 } SCENE_STACK;
 
 extern const SCENE_STACK *const g_SceneStack;
 
-// Empties the stack and asks for flow's first scene.
-void Scene_Init(const SCENE_FLOW *flow);
+// Empties the stack and asks for flow's first scene. The payloads are
+// copied into memory from allocator.
+void Scene_Init(const SCENE_FLOW *flow, const ALLOCATOR *allocator);
 
 // Tells the driver that event happened. A push or a pop is looked up in
 // the top scene's edges and applies at once. A switch is looked up in the
 // bottom scene's edges and waits for Scene_Apply; the last one wins.
 void Scene_Notify(SCENE_EVENT event);
+
+// Scene_Notify with size bytes of payload for the scene that event opens.
+// The payload is kept only when the edge opens a scene.
+void Scene_NotifyWith(SCENE_EVENT event, const void *payload, size_t size);
 
 // Applies the switch that waits, then up to two more that the scenes
 // ask for as they begin. Quits when a scene fails to begin or when the

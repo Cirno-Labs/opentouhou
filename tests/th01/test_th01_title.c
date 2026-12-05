@@ -183,7 +183,7 @@ static void M_Init(ARENA *const arena)
     memset(&g_Settings, 0, sizeof(g_Settings));
     g_Settings.difficulty = 1;
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
-    Scene_Init(&m_Flow);
+    Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     m_Tick.reference_edge = false;
     CHECK(M_UpdateScenes());

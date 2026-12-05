@@ -204,7 +204,7 @@ static void M_Init(FIXTURE *const f)
     Wait_BeginApplication();
     GameManager_Init(a, f->assets);
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
-    Scene_Init(&m_Flow);
+    Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK(m_Hud.numbers != nullptr);
     CHECK(Result_Log(

@@ -70,9 +70,15 @@ static RESULT M_Register(const char event)
     return m_Fail == event ? FAIL("test setup failure") : OK;
 }
 
-void Scene_Notify(const SCENE_EVENT event)
+void Scene_NotifyWith(
+    const SCENE_EVENT event, const void *const payload, const size_t size)
 {
     m_Event = event;
+}
+
+void Scene_Notify(const SCENE_EVENT event)
+{
+    Scene_NotifyWith(event, nullptr, 0);
 }
 
 RESULT Stage_Register(void)

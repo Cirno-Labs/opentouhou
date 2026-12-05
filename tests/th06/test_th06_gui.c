@@ -55,9 +55,15 @@ static M_SCRIPT m_Scripts[M_MAX_SCRIPTS];
 static int32_t m_ScriptCount;
 
 // Keeps the event that the gui notifies; no scene runs.
-void Scene_Notify(const SCENE_EVENT event)
+void Scene_NotifyWith(
+    const SCENE_EVENT event, const void *const payload, const size_t size)
 {
     m_Event = event;
+}
+
+void Scene_Notify(const SCENE_EVENT event)
+{
+    Scene_NotifyWith(event, nullptr, 0);
 }
 
 // Holds or releases the buttons of mask, as a calc reads them.

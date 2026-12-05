@@ -117,7 +117,7 @@ const SCENE_FLOW g_SceneFlow = {
 RESULT Scene_Register(void)
 {
     MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
-    Scene_Init(&g_SceneFlow);
+    Scene_Init(&g_SceneFlow, &g_HeapAllocator);
     m_Started = false;
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     return Chain_AddCalc(&m_Elem, 0);

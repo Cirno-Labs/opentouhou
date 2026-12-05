@@ -23,10 +23,12 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
 
 int main(void)
 {
-    Scene_Init(&(SCENE_FLOW) {
-        .edges = m_Edges,
-        .scene_count = SCENE_COUNT,
-        .first = SCENE_ONLY,
-    });
+    Scene_Init(
+        &(SCENE_FLOW) {
+            .edges = m_Edges,
+            .scene_count = SCENE_COUNT,
+            .first = SCENE_ONLY,
+        },
+        &g_HeapAllocator);
     return EXIT_SUCCESS;
 }
