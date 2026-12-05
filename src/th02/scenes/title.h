@@ -4,7 +4,7 @@
 
 #include "th02/assets/loaders/fonts.h"
 #include "th02/assets/loaders/pictures.h"
-#include "th02/menu.h"
+#include "th02/display/text.h"
 #include "th02/scene.h"
 
 #include "core/vfs.h"
@@ -13,7 +13,10 @@
 
 typedef struct {
     GAIJI gaiji;
-    MENU_ASSETS menu;
+    // What the menus draw: their background, its palette and the gaiji.
+    PICTURE menu_background;
+    GFX_COLOR menu_palette[16];
+    const GAIJI *glyphs;
     PICTURE background;
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
 } TITLE_ASSETS;
@@ -30,15 +33,6 @@ typedef enum {
 } TITLE_MENU_ACTION;
 
 typedef struct {
-    int8_t selection;
-    uint16_t idle_frame;
-    bool in_options;
-    bool main_ready;
-    bool main_input;
-} TITLE_MENU_SAMPLE;
-
-typedef struct {
-    TITLE_MENU_SAMPLE menu;
     bool in_menu;
 } TITLE_SAMPLE;
 
@@ -49,10 +43,6 @@ RESULT Title_LoadAssets(
 
 // Returns the state that Program_GetView reports.
 TITLE_SAMPLE Title_GetSample(void);
-
-// Returns the cursor and idle counter that the main menu shares with the
-// options pushed over it.
-MENU_NAV *Title_GetNav(void);
 
 // Begins OP as it starts again: resets the display and the title's
 // state; the score browse calls it after a demo.

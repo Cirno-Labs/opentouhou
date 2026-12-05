@@ -5,6 +5,8 @@
 
 #include "core/base/assert.h"
 
+#include <string.h>
+
 static MENU m_Menu;
 static int8_t m_Count;
 static uint8_t m_Skip;
@@ -138,7 +140,7 @@ void Menu_Resume(void)
 
 void Menu_End(void)
 {
-    m_Menu.page = MENU_PAGE_NONE;
+    memset(&m_Menu, 0, sizeof(m_Menu));
     m_Suspended = false;
     m_Resumed = false;
 }

@@ -21,11 +21,13 @@ void Scene_Push(const SCENE scene)
 {
     Fake_Called("Scene_Push");
     fake_Scene.last_push = scene;
+    fake_Scene.pushed = true;
 }
 
 void Scene_Pop(void)
 {
     Fake_Called("Scene_Pop");
+    fake_Scene.pushed = false;
 }
 
 void Scene_Request(const SCENE scene)
@@ -38,4 +40,10 @@ SCENE Scene_Get(void)
 {
     Fake_Called("Scene_Get");
     return fake_Scene.scene;
+}
+
+SCENE Scene_GetTop(void)
+{
+    Fake_Called("Scene_GetTop");
+    return fake_Scene.pushed ? fake_Scene.last_push : fake_Scene.scene;
 }

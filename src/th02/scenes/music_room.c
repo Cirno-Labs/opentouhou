@@ -7,7 +7,6 @@
 #include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/wait.h"
 
@@ -46,7 +45,7 @@ typedef struct {
 
 typedef struct {
     const MUSIC_ROOM_ASSETS *assets;
-    const MENU_ASSETS *menu;
+    const TITLE_ASSETS *title;
     MUSIC_ROOM_BUFFERS buffers;
     MUSIC_POLYGONS polygons;
     uint32_t seed;
@@ -232,17 +231,17 @@ static void M_InitRender(void)
 }
 
 static void M_BeginRender(
-    const MUSIC_ROOM_ASSETS *const assets, const MENU_ASSETS *const menu,
+    const MUSIC_ROOM_ASSETS *const assets, const TITLE_ASSETS *const title,
     const uint8_t selection)
 {
     m_Render.assets = assets;
-    m_Render.menu = menu;
+    m_Render.title = title;
     ASSERT(
         assets->background.view.width == VIDEO_WIDTH
         && assets->background.view.height == VIDEO_HEIGHT);
     ASSERT(
-        menu->background.view.width == VIDEO_WIDTH
-        && menu->background.view.height == VIDEO_HEIGHT);
+        title->menu_background.view.width == VIDEO_WIDTH
+        && title->menu_background.view.height == VIDEO_HEIGHT);
     ASSERT(selection < MUSIC_ROOM_TRACK_COUNT);
     m_Render.logical_page = 1;
     Palette_SetTone(0);
@@ -288,8 +287,8 @@ static void M_End(void)
     Video_AccessPage(0);
     M_Clear();
     Video_AccessPage(1);
-    M_Image(&m_Render.menu->background);
-    Palette_Import(m_Render.menu->palette);
+    M_Image(&m_Render.title->menu_background);
+    Palette_Import(m_Render.title->menu_palette);
     Palette_Show();
     Video_CopyPage(0);
     Video_AccessPage(0);
@@ -403,8 +402,7 @@ static RESULT M_Begin(SCENE)
     m_Room.playing = playing;
     m_Room.selection = m_Room.playing;
     m_Room.next_visible_page = 1;
-    M_BeginRender(
-        &g_Assets->music_room, &g_Assets->title.menu, m_Room.selection);
+    M_BeginRender(&g_Assets->music_room, &g_Assets->title, m_Room.selection);
     M_Run();
     return OK;
 }

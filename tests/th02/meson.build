@@ -42,6 +42,7 @@ th02_tests = [
   {'name': 'music_room', 'libs': ['core_io_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene']},
   {'name': 'select', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'scene']},
   {'name': 'music_data', 'libs': ['core_vfs_lib', 'core_io_lib'], 'deps': ['pc98_dep'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'music_data'}},
+  {'name': 'menu'},
   {'name': 'wait', 'deps': ['pc98_dep']},
   {'name': 'gaiji', 'libs': ['core_io_lib']},
   {'name': 'palette', 'libs': ['core_io_lib']},

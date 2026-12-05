@@ -13,12 +13,6 @@ TITLE_SAMPLE Title_GetSample(void)
     return (TITLE_SAMPLE) {};
 }
 
-MENU_NAV *Title_GetNav(void)
-{
-    static MENU_NAV nav;
-    return &nav;
-}
-
 void Title_BeginProgram(void)
 {
     Fake_Called("Title_BeginProgram");
