@@ -1,4 +1,4 @@
-#include "th01/shots.h"
+#include "th01/player/shots.h"
 
 #include "th01/display/sprite.h"
 #include "th01/sound.h"

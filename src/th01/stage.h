@@ -9,7 +9,7 @@
 #include "th01/bosses/boss.h"
 #include "th01/display/text.h"
 #include "th01/player.h"
-#include "th01/shots.h"
+#include "th01/player/shots.h"
 #include "th01/stage_objects.h"
 
 typedef enum {

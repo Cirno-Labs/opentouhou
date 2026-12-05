@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "th01/orb.c"
+#include "th01/player/shots.c"
+#include "th01/player/shots.h"
 #include "th01/rng.h"
-#include "th01/shots.c"
-#include "th01/shots.h"
 
 #include "core/base/memory.h"
 

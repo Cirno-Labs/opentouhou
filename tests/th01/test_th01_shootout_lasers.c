@@ -2,7 +2,7 @@
 #include "tests/th01/th01_sprites.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/player.c"
+#include "th01/player/player.c"
 #include "th01/shootout_lasers.c"
 #include "th01/shootout_lasers.h"
 
