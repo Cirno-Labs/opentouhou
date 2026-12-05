@@ -2,13 +2,11 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/hud.c"
-#include "th01/items.c"
+#include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/player/player.c"
 #include "th01/player/shots.h"
 #include "th01/rng.h"
 #include "th01/session.h"
@@ -48,58 +46,80 @@ static void M_Init(CASE *const c)
     Hud_Load(nullptr, &c->sprites, &c->font);
 }
 
+// Runs count updates.
+static void M_Update(CASE *const c, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Items_UpdateAndRender(&c->sprites, &c->font);
+    }
+}
+
+// Reports whether the next update leaves the drawing page unchanged.
+static bool M_UpdateIsIdle(CASE *const c)
+{
+    static uint8_t before[VIDEO_PAGE_SIZE];
+    memcpy(before, g_Video->pages[0], VIDEO_PAGE_SIZE);
+    M_Update(c, 1);
+    return memcmp(before, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0;
+}
+
 TEST(pool_splash_fall_bounce_and_reset_boundaries)
 {
     CASE c;
     M_Init(&c);
+    Player_MoveTo(400);
     for (int32_t i = 0; i < 5; i++) {
         Items_Add((int16_t)(100 + i), 366, true);
     }
-    CHECK_EQ_INT(m_Items.bombs[3].left, 103);
-    for (int32_t i = 0; i < 11; i++) {
-        Items_UpdateAndRender(&c.sprites, &c.font);
-    }
-    CHECK_EQ_INT(m_Items.bombs[0].flag, ITEM_FALL);
-    CHECK_EQ_INT(m_Items.bombs[0].top, 366);
+    M_Update(&c, 11);
     CHECK_EQ_INT(Th01Test_Pixel(0, 100, 366), 0);
-    Items_UpdateAndRender(&c.sprites, &c.font);
-    CHECK_EQ_INT(m_Items.bombs[0].flag, ITEM_BOUNCE);
-    CHECK_EQ_INT(m_Items.bombs[0].top, 360);
-    CHECK_EQ_INT(m_Items.bombs[0].velocity_y, -7);
+    M_Update(&c, 1);
+    CHECK_EQ_INT(Th01Test_Pixel(0, 100, 359), 0);
+    CHECK_EQ_INT(Th01Test_Pixel(0, 100, 360), 5);
     Items_Reset();
-    CHECK_EQ_INT(m_Items.bombs[0].flag, ITEM_FREE);
-    CHECK_EQ_INT(m_Items.bombs[0].top, 360);
-    CHECK_EQ_INT(m_Items.bombs[0].velocity_y, -7);
+    CHECK(M_UpdateIsIdle(&c));
     Items_Add(200, 123, true);
-    CHECK_EQ_INT(m_Items.bombs[0].left, 200);
+    CHECK(!M_UpdateIsIdle(&c));
     Arena_Free(&c.arena);
 }
 
 TEST(strict_collision_and_immediate_popup_with_bomb_cap)
 {
-    CASE c;
-    M_Init(&c);
-    m_Player.left = 100;
-    m_Player.remaining_bombs = 4;
-    m_Items.bombs[0] = (ITEM) { .left = 76, .top = 345, .flag = ITEM_FALL };
-    m_Items.bombs[1] = (ITEM) { .left = 100, .top = 344, .flag = ITEM_FALL };
-    m_Items.bombs[2] = (ITEM) { .left = 123, .top = 1000, .flag = ITEM_FALL };
-    m_Items.bombs[3] = (ITEM) { .left = 100, .top = 345, .flag = ITEM_BOUNCE };
-    Items_UpdateAndRender(&c.sprites, &c.font);
-    CHECK_EQ_INT(m_Items.bombs[0].flag, ITEM_FALL);
-    CHECK_EQ_INT(m_Items.bombs[1].flag, ITEM_FALL);
-    CHECK_EQ_INT(m_Items.bombs[2].flag, ITEM_COLLECTED);
-    CHECK_EQ_INT(m_Items.bombs[2].top, 366);
-    CHECK_EQ_INT(m_Items.bombs[2].radius_or_time, 15);
-    CHECK_EQ_INT(m_Items.bombs[3].flag, ITEM_COLLECTED_OVER_CAP);
-    CHECK_EQ_INT(m_Player.remaining_bombs, 5);
-    CHECK_EQ_INT(g_Stage->score, 10000);
-    CHECK_EQ_INT(m_Hud.score_previous, 10000);
-    for (int32_t i = 0; i < 15; i++) {
-        Items_UpdateAndRender(&c.sprites, &c.font);
+    static const struct {
+        int16_t left;
+        int16_t top;
+        int32_t updates;
+        int16_t bombs;
+        bool collected;
+    } cases[] = {
+        { 76, 343, 12, 4, false },
+        { 100, 342, 12, 4, false },
+        { 123, 366, 29, 4, true },
+        { 100, 366, 14, 5, true },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        CASE c;
+        M_Init(&c);
+        Player_MoveTo(400);
+        Player_SetBombs(cases[i].bombs);
+        Items_Add(cases[i].left, cases[i].top, true);
+        M_Update(&c, cases[i].updates);
+        Player_MoveTo(100);
+        const uint32_t score = g_Stage->score;
+        M_Update(&c, 1);
+        const bool over_cap = cases[i].collected && cases[i].bombs == 5;
+        CHECK_EQ_INT(
+            g_Player->remaining_bombs,
+            cases[i].bombs + (cases[i].collected && !over_cap ? 1 : 0));
+        CHECK_EQ_INT(g_Stage->score, score + (over_cap ? 10000 : 0));
+        if (cases[i].collected && !over_cap) {
+            // Clamps the top to 368, then the popup rises by 2.
+            CHECK_EQ_INT(Th01Test_Pixel(0, 123 + 1, 366), 7);
+            M_Update(&c, 15);
+            CHECK(M_UpdateIsIdle(&c));
+        }
+        Arena_Free(&c.arena);
     }
-    CHECK_EQ_INT(m_Items.bombs[2].flag, ITEM_FREE);
-    Arena_Free(&c.arena);
 }
 
 TEST(point_width_wrap_cap_and_live_popup_on_drop)
@@ -115,33 +135,27 @@ TEST(point_width_wrap_cap_and_live_popup_on_drop)
     for (size_t i = 0; i < sizeof(before) / sizeof(*before); i++) {
         Items_Reset();
         TestSession_Edit()->point_value = before[i];
-        m_Items.points[0] = (ITEM) { .left = 0, .top = 345, .flag = ITEM_FALL };
+        Items_Add(0, 343, false);
+        M_Update(&c, 12);
+        CHECK_EQ_INT(g_Session->point_value, before[i]);
         const uint32_t score = g_Stage->score;
-        Items_UpdateAndRender(&c.sprites, &c.font);
+        M_Update(&c, 1);
         CHECK_EQ_INT(g_Session->point_value, after[i]);
         CHECK_EQ_INT(g_Stage->score, score + after[i]);
-        CHECK_EQ_INT(m_Hud.score_previous, g_Stage->score);
     }
     Items_Reset();
     TestSession_Edit()->point_value = 10000;
-    m_Items.points[0] = (ITEM) {
-        .left = 100,
-        .top = 398,
-        .velocity_y = 2,
-        .flag = ITEM_BOUNCE,
-    };
-    m_Items.points[1] = (ITEM) {
-        .left = 200,
-        .top = 200,
-        .velocity_y = -2,
-        .flag = ITEM_COLLECTED_OVER_CAP,
-        .radius_or_time = 3,
-    };
-    Items_UpdateAndRender(&c.sprites, &c.font);
+    Player_MoveTo(300);
+    Items_Add(100, 366, false);
+    M_Update(&c, 7);
+    Items_Add(300, 366, false);
+    for (int32_t update = 8; update < 32; update++) {
+        M_Update(&c, 1);
+        CHECK(g_Session->point_value != 0);
+    }
+    M_Update(&c, 1);
     CHECK_EQ_INT(g_Session->point_value, 0);
-    CHECK_EQ_INT(m_Items.points[0].flag, ITEM_FREE);
-    CHECK_EQ_INT(m_Items.points[1].radius_or_time, 2);
-    CHECK_EQ_INT(Th01Test_Pixel(0, 200 + 4 * 8 + 2, 198), 7);
-    CHECK_EQ_INT(Th01Test_Pixel(0, 200 + 4 * 8 + 3, 198), 0);
+    CHECK_EQ_INT(Th01Test_Pixel(0, 300 + 4 * 8 + 2, 338), 7);
+    CHECK_EQ_INT(Th01Test_Pixel(0, 300 + 4 * 8 + 3, 338), 0);
     Arena_Free(&c.arena);
 }
