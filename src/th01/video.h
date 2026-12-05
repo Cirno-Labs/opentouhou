@@ -17,7 +17,9 @@ typedef struct {
     int16_t scroll_top;
 } VIDEO;
 
-extern VIDEO g_Video;
+// The video state. The pixels behind pages stay writable: they are the
+// framebuffer that the drawing code writes.
+extern const VIDEO *const g_Video;
 
 // Views row-major indices 0 through 15, with optional per-pixel coverage
 // (zero skips) and a transparent key index (-1 for none).
@@ -42,6 +44,11 @@ typedef struct {
 
 // Allocates zeroed pages and selects page 0 with an opaque black DAC.
 void Video_Init(const ALLOCATOR *allocator);
+
+// Clears the state. The pages stay with the allocator that Video_Init
+// took.
+void Video_Close(void);
+
 void Video_SelectDrawingPage(int32_t page);
 void Video_SelectVisiblePage(int32_t page);
 
@@ -94,7 +101,7 @@ void Video_Read(int32_t page, GFX_RECT source, uint8_t *pixels, int32_t stride);
 void Video_SetDac(int32_t index, int32_t red, int32_t green, int32_t blue);
 
 // Sets the DAC from the upper four bits of each channel, ignoring alpha.
-// palette may alias g_Video.palette.
+// palette may alias g_Video->palette.
 void Video_SetPalette(const GFX_COLOR palette[16]);
 
 // Sets the display row origin modulo 400: presentation shows row

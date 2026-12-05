@@ -504,8 +504,8 @@ TEST(gameover_restores_defined_adjacent_array_values)
 
         f.arena.capacity = f.arena.used;
         Scene_Push(SCENE_GAME_OVER);
-        memset(g_Video.pages[0], 9, VIDEO_PAGE_SIZE);
-        memset(g_Video.pages[1], 3, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
+        memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
         const int16_t frame = frames[test];
         const int16_t left = lefts[test];
         m_GameOver.left[0] = m_GameOver.left[1] = left - frame * 8;
@@ -520,7 +520,7 @@ TEST(gameover_restores_defined_adjacent_array_values)
         Wait_BeginEdge(&m_GameOver.wait);
         M_Tick(&(INPUT_SAMPLE) {}, true, 1);
         CHECK_EQ_INT(
-            g_Video.pages[0][PLAYER_TOP * VIDEO_WIDTH + left + frame * 8], 3);
+            g_Video->pages[0][PLAYER_TOP * VIDEO_WIDTH + left + frame * 8], 3);
         Arena_Free(&f.arena);
     }
 }
@@ -537,7 +537,7 @@ TEST(gameover_redraws_orb_before_copying_the_miss_frame)
     M_Tick(&(INPUT_SAMPLE) {}, false, 1);
     M_Tick(&(INPUT_SAMPLE) {}, true, 2);
     CHECK(M_InGameOver(M_ANIMATION));
-    CHECK_EQ_INT(g_Video.pages[1][m_Orb.top * VIDEO_WIDTH + m_Orb.left], 6);
+    CHECK_EQ_INT(g_Video->pages[1][m_Orb.top * VIDEO_WIDTH + m_Orb.left], 6);
     Arena_Free(&f.arena);
 }
 
@@ -659,7 +659,7 @@ TEST(ending_seed_is_saved_after_the_life_exit_scroll_wait)
     M_Tick(&(INPUT_SAMPLE) {}, true, 2);
     CHECK_EQ_INT(g_Session->exit_rand, 1234567);
     CHECK(M_InGameOver(M_ANIMATION));
-    CHECK_EQ_INT(g_Video.scroll_top, 0);
+    CHECK_EQ_INT(g_Video->scroll_top, 0);
     Arena_Free(&f.arena);
 }
 

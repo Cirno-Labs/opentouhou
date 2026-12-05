@@ -46,7 +46,7 @@ static struct {
 
 static void M_CopyPage(const int32_t from, const int32_t to)
 {
-    memcpy(g_Video.pages[to], g_Video.pages[from], VIDEO_PAGE_SIZE);
+    memcpy(g_Video->pages[to], g_Video->pages[from], VIDEO_PAGE_SIZE);
 }
 
 static void M_Menu(void)

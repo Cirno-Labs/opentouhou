@@ -181,7 +181,7 @@ static void M_Shutdown(void)
     Ending_Close();
     GameManager_Close();
     Arena_Free(&m_Arena);
-    memset(&g_Video, 0, sizeof(g_Video));
+    Video_Close();
     Score_Close();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }

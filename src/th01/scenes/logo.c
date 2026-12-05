@@ -16,7 +16,7 @@ static void M_ShowPages(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    ZunLogo1_Init(&m_Logo, g_Video.pages);
+    ZunLogo1_Init(&m_Logo, g_Video->pages);
     M_ShowPages();
     return OK;
 }
@@ -31,7 +31,7 @@ static void M_Update(void)
         return;
     }
     const bool running =
-        ZunLogo1_Tick(&m_Logo, g_Video.pages, g_Assets->logo.pixels);
+        ZunLogo1_Tick(&m_Logo, g_Video->pages, g_Assets->logo.pixels);
     M_ShowPages();
     if (!running) {
         Scene_Request(SCENE_TITLE);

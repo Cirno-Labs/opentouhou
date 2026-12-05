@@ -87,7 +87,7 @@ static void M_StageBackground(void)
         : &a->backgrounds[Session_GetStageGroup()];
     Video_SelectDrawingPage(0);
     if (g_Stage.first_stage) {
-        memcpy(g_Video.pages[0], background->pixels, VIDEO_PAGE_SIZE);
+        memcpy(g_Video->pages[0], background->pixels, VIDEO_PAGE_SIZE);
         Palette_Import(&g_StagePalette, background->palette);
         Palette_Set(&g_Palette, &g_StagePalette);
         GameManager_CopyPage(0, 1);
