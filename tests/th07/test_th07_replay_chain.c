@@ -223,6 +223,7 @@ static void M_SetUp(const int32_t stage)
     g_Settings.fix_input_lag = false;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     GameManager_Reset(&g_GameManager);
+    Replay_Reset();
     Session_Reset();
     Session_SetStage(stage);
     g_GameManager.mode.playing = true;
@@ -375,18 +376,18 @@ TEST(every_30th_calc_restores_the_rate_of_the_next_byte)
     memcpy(spec.slots[1].fps, fps, sizeof(fps));
     spec.slots[1].fps_count = 4;
     M_Play(&spec);
-    g_GameManager.mode.replay_fps = 55;
     M_Calcs(1);
-    CHECK_EQ_INT(g_GameManager.mode.replay_fps, 40);
-    g_GameManager.mode.replay_fps = 55;
+    CHECK_EQ_INT(g_ReplayPlayback->fps, 40);
+    CHECK(!g_ReplayPlayback->fps_warning);
     M_Calcs(29);
-    CHECK_EQ_INT(g_GameManager.mode.replay_fps, 55);
+    CHECK_EQ_INT(g_ReplayPlayback->fps, 40);
     M_Calcs(1);
-    CHECK_EQ_INT(g_GameManager.mode.replay_fps, 30);
+    CHECK_EQ_INT(g_ReplayPlayback->fps, 30);
+    CHECK(g_ReplayPlayback->fps_warning);
     M_Calcs(30);
-    CHECK_EQ_INT(g_GameManager.mode.replay_fps, 25);
+    CHECK_EQ_INT(g_ReplayPlayback->fps, 25);
     M_Calcs(30);
-    CHECK_EQ_INT(g_GameManager.mode.replay_fps, 25);
+    CHECK_EQ_INT(g_ReplayPlayback->fps, 25);
     M_TearDown();
 }
 
@@ -435,7 +436,7 @@ TEST(fast_playback_restarts_the_chain_on_4_calcs_of_5_without_a_boss)
     M_Frames(&spec.slots[1], 0, 20);
     M_Observer(10);
     M_Play(&spec);
-    g_GameManager.mode.replay_speed = 2;
+    Replay_SetSpeed(REPLAY_SPEED_FAST);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 4);
     M_Calcs(1);
@@ -443,7 +444,7 @@ TEST(fast_playback_restarts_the_chain_on_4_calcs_of_5_without_a_boss)
     Session_SetBoss(true);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 10);
-    g_GameManager.mode.replay_speed = 1;
+    Replay_SetSpeed(REPLAY_SPEED_SLOW);
     Session_SetBoss(false);
     M_Calcs(1);
     CHECK_EQ_INT(m_Calcs, 11);
@@ -717,20 +718,6 @@ TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
     M_TearDown();
 }
 
-TEST(recording_marks_and_clears_a_pause_request_at_6)
-{
-    M_SetUp(1);
-    Session_SetReplay(false);
-    CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
-    g_GameManager.mode.pause_requested = true;
-    g_GameManager.mode.playing = false;
-    Random_U16();
-    M_Calcs(1);
-    CHECK(!g_GameManager.mode.pause_requested);
-    CHECK_EQ_INT(g_Random->generated, 0);
-    M_TearDown();
-}
-
 TEST(registering_clears_the_play_words)
 {
     M_SetUp(1);
@@ -937,6 +924,32 @@ TEST(save_writes_the_events_marked_in_each_calc)
     const REPLAY_STAGE *const stage = file->stages[2];
     CHECK_EQ_INT(stage->frames[1].events, REPLAY_EVENT_HIT);
     CHECK_EQ_INT(stage->frames[2].events, REPLAY_EVENT_BOMB);
+    Replay_Free(file);
+    M_TearDown();
+}
+
+TEST(recording_marks_a_pause_in_the_next_calc_only)
+{
+    M_SetUp(2);
+    Session_SetReplay(false);
+    SESSION session = *g_Session;
+    session.run.start_lives = (uint8_t)g_Settings.lives;
+    Session_Restore(&session);
+    CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
+    Replay_MarkPause();
+    Random_U16();
+    M_Calcs(1);
+    CHECK_EQ_INT(g_Random->generated, 0);
+    M_Calcs(1);
+    M_Save(&m_SaveInfo);
+    READER reader;
+    Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
+    REPLAY_FILE *file = nullptr;
+    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    Reader_Close(&reader);
+    const REPLAY_STAGE *const stage = file->stages[2];
+    CHECK_EQ_INT(stage->frames[1].events, REPLAY_EVENT_PAUSE);
+    CHECK_EQ_INT(stage->frames[2].events, 0);
     Replay_Free(file);
     M_TearDown();
 }

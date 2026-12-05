@@ -1,10 +1,13 @@
 // Implements th07/replay.h: records the marked events in fake_Replay,
-// answers which stages it holds from there and reads or writes no file.
+// answers which stages it holds and shows its playback from there, and
+// reads or writes no file.
 #include "th07/replay.h"
 
 #include "tests/th07/fakes/fake.h"
 
 FAKE_REPLAY fake_Replay;
+
+const REPLAY_PLAYBACK *const g_ReplayPlayback = &fake_Replay.playback;
 
 RESULT Replay_Read(READER *const reader, REPLAY_FILE **const out)
 {
@@ -64,6 +67,21 @@ RESULT Replay_ResaveIfScoreChanged(WRITER *const writer)
 
 void Replay_TakeLiveButtons(void)
 {
+}
+
+void Replay_MarkPause(void)
+{
+    fake_Replay.pause_marks++;
+}
+
+void Replay_Reset(void)
+{
+    fake_Replay.playback = (REPLAY_PLAYBACK) { .fps = 60 };
+}
+
+void Replay_SetSpeed(const REPLAY_SPEED speed)
+{
+    fake_Replay.playback.speed = speed;
 }
 
 bool Replay_HasStage(const int32_t stage)

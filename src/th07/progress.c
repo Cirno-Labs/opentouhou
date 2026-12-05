@@ -323,7 +323,7 @@ void Progress_RestoreSpellCards(void)
         sizeof(m_Progress.spell_cards));
 }
 
-void Progress_CountPlay(const bool retry)
+void Progress_CountPlay(void)
 {
     if (g_Session->run.in_replay) {
         return;
@@ -335,7 +335,7 @@ void Progress_CountPlay(const bool retry)
     M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].plays[0]);
     M_CountPlayUp(&counts[difficulty].plays[shot]);
     M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].plays[shot]);
-    if (retry) {
+    if (g_Session->run.retried) {
         M_CountPlayUp(&counts[difficulty].retries);
         M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].retries);
     }

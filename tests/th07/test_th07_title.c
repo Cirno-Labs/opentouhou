@@ -188,8 +188,7 @@ static void M_Setup(const char *const case_name)
     Session_Reset();
     memset(&fake_GameManager, 0, sizeof(fake_GameManager));
     Progress_Reset();
-    g_GameManager.mode.demo_index = 2;
-    g_GameManager.mode.phantasm_was_open = true;
+    Replay_Reset();
     FakeShell_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
         FakeShell_SetDeviceInput(
@@ -257,6 +256,17 @@ static void M_Press(const BUTTONS_SAMPLE input)
 {
     M_Tick(input);
     M_Tick(m_NoInput);
+}
+
+// Brings the title up once with Phantasm closed, then switches to
+// gameplay.
+static void M_LeaveTitleWithPhantasmClosed(void)
+{
+    M_Tick(m_NoInput);
+    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    Scene_Request(SCENE_GAMEPLAY);
+    M_Tick(m_NoInput);
+    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
 }
 
 static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
@@ -522,7 +532,7 @@ TEST(the_replay_menu_starts_a_stage_with_the_playback_choice)
     M_Press(m_Shoot);
     CHECK(M_PlayRequested());
     CHECK(g_Session->run.in_replay);
-    CHECK_EQ_INT(g_GameManager.mode.replay_speed, 2);
+    CHECK_EQ_INT(g_ReplayPlayback->speed, REPLAY_SPEED_FAST);
     CHECK_EQ_INT(g_Session->run.stage, 3);
     CHECK_EQ_INT(g_Session->run.difficulty, 2);
     CHECK_EQ_INT(g_Session->run.character, 1);
@@ -542,7 +552,7 @@ TEST(the_replay_menu_starts_at_the_first_stage_and_skips_missing_ones)
     M_Press(m_Shoot);
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_Session->run.stage, 2);
-    CHECK_EQ_INT(g_GameManager.mode.replay_speed, 0);
+    CHECK_EQ_INT(g_ReplayPlayback->speed, REPLAY_SPEED_NORMAL);
     M_Teardown();
     M_Setup("replay_stage_up");
     M_WriteReplay("replay/th7_01.rpy", 0, 0, 1 << 3 | 1 << 6);
@@ -553,7 +563,7 @@ TEST(the_replay_menu_starts_at_the_first_stage_and_skips_missing_ones)
     M_Press(m_Up);
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_Session->run.stage, 5);
-    CHECK_EQ_INT(g_GameManager.mode.replay_speed, 2);
+    CHECK_EQ_INT(g_ReplayPlayback->speed, REPLAY_SPEED_FAST);
     M_Teardown();
 }
 
@@ -778,7 +788,6 @@ TEST(the_demo_starts_after_nine_hundred_idle_calcs_and_cycles)
         CHECK(M_TitleAdded());
         M_Tick(m_NoInput);
         CHECK(M_PlayRequested());
-        CHECK_EQ_INT(g_GameManager.mode.demo_index, round % 3);
         CHECK(g_Session->run.in_demo);
         CHECK(g_Session->run.in_replay);
         CHECK_EQ_INT(g_Session->run.stage, stages[round]);
@@ -801,21 +810,22 @@ TEST(input_holds_the_demo_off_and_a_missing_demo_waits_again)
     CHECK(M_TitleAdded());
     M_Run(1);
     CHECK(M_TitleAdded());
-    CHECK_EQ_INT(g_GameManager.mode.demo_index, 0);
+    CHECK_EQ_STR(g_GameManager.mode.replay_path, Title_GetDemoPath(0));
     M_KeepDemo(1, 0, 0, 1 << 1);
     M_Run(M_IDLE_TEST_FRAMES - 1);
     CHECK(M_TitleAdded());
     M_Run(1);
     CHECK(M_PlayRequested());
-    CHECK_EQ_INT(g_GameManager.mode.demo_index, 1);
+    CHECK_EQ_STR(g_GameManager.mode.replay_path, Title_GetDemoPath(1));
     M_Teardown();
 }
 
 TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
 {
     M_Setup("splash");
-    g_GameManager.mode.phantasm_was_open = false;
+    M_LeaveTitleWithPhantasmClosed();
     M_SaveRecords(M_OpenPhantasm);
+    Scene_Request(SCENE_TITLE);
     M_Run(899);
     CHECK(Title_IsSplashing());
     M_Tick(m_NoInput);
@@ -823,7 +833,6 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
-    CHECK(g_GameManager.mode.phantasm_was_open);
     M_Teardown();
     M_Setup("splash_open");
     M_SaveRecords(M_OpenPhantasm);
@@ -836,8 +845,9 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
 TEST(a_held_key_cuts_the_splash_short_at_the_120th_calc)
 {
     M_Setup("splash_skip");
-    g_GameManager.mode.phantasm_was_open = false;
+    M_LeaveTitleWithPhantasmClosed();
     M_SaveRecords(M_OpenPhantasm);
+    Scene_Request(SCENE_TITLE);
     for (int32_t i = 0; i < 120; i++) {
         M_Tick(m_Bomb);
     }

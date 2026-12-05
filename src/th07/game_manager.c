@@ -32,9 +32,6 @@ GAME_MANAGER g_GameManager;
 #define M_CALC_PRIORITY 2
 #define M_DRAW_PRIORITY 2
 
-// By demo_index, the calc on which a demo fades out.
-static const int32_t m_DemoFadeFrames[] = { 8100, 7020, 4620 };
-
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
@@ -67,7 +64,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
     if (g_Session->run.in_replay) {
         Session_SetScoreDisabled(false);
     } else if (!g_Session->run.score_disabled) {
-        Progress_CountPlay(gm->mode.retry);
+        Progress_CountPlay();
     }
     return OK;
 }
@@ -153,12 +150,12 @@ static void M_Deleted(void *const arg)
 // recorded at.
 static bool M_DropsSlowPlayback(GAME_MANAGER *const gm)
 {
-    if (!g_Session->run.in_replay || gm->mode.replay_speed != 1
-        || Gui_IsMsgRunning()) {
+    if (!g_Session->run.in_replay
+        || g_ReplayPlayback->speed != REPLAY_SPEED_SLOW || Gui_IsMsgRunning()) {
         return false;
     }
     gm->mode.drop_frames++;
-    const int16_t fps = gm->mode.replay_fps;
+    const int16_t fps = g_ReplayPlayback->fps;
     const uint32_t frames = gm->mode.drop_frames;
     return (fps < 20 && frames % 3 != 0)
         || (fps >= 20 && fps < 30 && frames % 2 != 0)
@@ -173,10 +170,7 @@ static bool M_RunDemo(GAME_MANAGER *const gm)
         Scene_Request(SCENE_TITLE);
     }
     gm->mode.demo_frames++;
-    if (gm->mode.demo_index >= ARRAY_SIZE(m_DemoFadeFrames)) {
-        return false;
-    }
-    const int32_t fade = m_DemoFadeFrames[gm->mode.demo_index];
+    const int32_t fade = gm->mode.demo_fade_frame;
     if (gm->mode.demo_frames == fade) {
         ScreenEffect_FadeOut(120, 0);
         Sound_FadeOutMusic(3.0f);
@@ -216,7 +210,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         gm->mode.paused = 1;
         Scene_Push(SCENE_PAUSE);
         Playfield_ResetArea();
-        gm->mode.pause_requested = true;
+        Replay_MarkPause();
         if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {
             Sound_PauseMusic();
         }
@@ -258,9 +252,6 @@ void GameManager_Reset(GAME_MANAGER *const gm)
 {
     memset(gm, 0, sizeof(*gm));
     Playfield_Reset();
-    gm->mode.demo_index = 2;
-    gm->mode.replay_fps = 60;
-    gm->mode.phantasm_was_open = true;
 }
 
 RESULT GameManager_Register(void)

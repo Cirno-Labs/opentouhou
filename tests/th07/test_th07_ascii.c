@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
@@ -464,7 +465,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     M_Setup("frame_rate");
     Session_SetReplay(true);
     g_GameManager.mode.playing = true;
-    g_GameManager.mode.replay_fps = 42;
+    fake_Replay.playback.fps = 42;
     Ascii_SetFrameRate(59.5f);
     Ascii_Reset();
     Ascii_SetColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
@@ -481,7 +482,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     CHECK(g_AsciiText->scale_x == 2.0f);
     CHECK(g_AsciiText->highlight && g_AsciiText->in_arena);
     Gfx_BeginTick((GFX_COLOR) {});
-    g_GameManager.mode.replay_fps_warning = true;
+    fake_Replay.playback.fps_warning = true;
     M_Draw();
     CHECK_EQ_INT(M_Color(8), COLOR_ARGB(0xff, 0xff, 0x40, 0x40));
     g_Settings.show_fps = false;
@@ -504,6 +505,6 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
     g_Settings.show_fps = false;
     Session_SetReplay(false);
-    g_GameManager.mode.replay_fps_warning = false;
+    fake_Replay.playback.fps_warning = false;
     M_Teardown();
 }

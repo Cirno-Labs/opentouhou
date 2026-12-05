@@ -11,7 +11,7 @@ static RESULT M_Begin(const SCENE from)
 {
     if (from != SCENE_GAMEPLAY) {
         Session_SetStageCleared(false);
-        g_GameManager.mode.retry = false;
+        Session_SetRetried(false);
     }
     Pause_Reset();
     GameOver_Reset();
@@ -24,15 +24,14 @@ static RESULT M_Begin(const SCENE from)
 // being played in a practice and in Extra and Phantasm.
 static void M_End(const SCENE to)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Session_SetStageCleared(to == SCENE_NEXT_STAGE);
-    gm->mode.retry = to == SCENE_RETRY;
+    Session_SetRetried(to == SCENE_RETRY);
     if (to == SCENE_ENDING) {
         Progress_CountClear();
     }
     GameManager_Remove();
     Ascii_Reset();
-    if (gm->mode.retry) {
+    if (g_Session->run.retried) {
         if (!g_Session->run.in_practice
             && g_Session->run.difficulty < DIFFICULTY_EXTRA) {
             Session_SetStage(0);

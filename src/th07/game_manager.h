@@ -19,28 +19,20 @@ typedef struct {
         uint8_t paused; // 0, 1 while the pause menu opens, 2 while it is open
         bool in_continue_menu; // open, or opens at the start of the next calc
         bool playing; // neither menu is open
-        bool retry; // a stage ends or begins as a retry of the game
         int32_t demo_frames;
-        uint8_t demo_index; // the demo replay played last, from 0 to 2
-        uint8_t replay_speed; // 0 normal, 1 slow, 2 fast
+        int32_t demo_fade_frame; // the calc on which the demo fades out
         char replay_path[0x200];
-        bool pause_requested; // the replay marks a pause in the next frame
         // Set on a calc that slow mode drops. The next calc adds its
         // buttons to those of the dropped calc.
         bool calc_dropped;
         uint32_t drop_frames; // counts the calcs of slow playback and slow mode
-        bool replay_fps_warning;
-        int16_t replay_fps; // the frame rate that slow playback follows
-        bool phantasm_was_open; // when the title last came up
     } mode;
 
 } GAME_MANAGER;
 
 extern GAME_MANAGER g_GameManager;
 
-// Sets gm up as the game starts: zeroed, with the playfield reset, the
-// last demo at 2, Phantasm open last time and the replay frame rate at
-// 60.
+// Sets gm up as the game starts: zeroed, with the playfield reset.
 void GameManager_Reset(GAME_MANAGER *gm);
 
 // Adds the update element (priority 2) and draw element (priority 2).

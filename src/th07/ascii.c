@@ -5,6 +5,7 @@
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
+#include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -201,7 +202,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->in_arena = false;
         Ascii_AddString((VEC3) { 512.0f, 464.0f, 0.0f }, text->frame_rate);
         if (g_Session->run.in_replay && g_GameManager.mode.playing) {
-            text->color = g_GameManager.mode.replay_fps_warning
+            text->color = g_ReplayPlayback->fps_warning
                 ? COLOR_ARGB(0xff, 0xff, 0x40, 0x40)
                 : COLOR_ARGB(0xff, 0xff, 0xff, 0xd0);
             Ascii_AddString((VEC3) { 384.0f, 448.0f, 0.0f }, text->replay_rate);
@@ -434,7 +435,7 @@ void Ascii_SetFrameRate(const float rate)
         (double)rate);
     snprintf(
         m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
-        (int)g_GameManager.mode.replay_fps);
+        (int)g_ReplayPlayback->fps);
 }
 
 void Ascii_SetColor(const uint32_t color)

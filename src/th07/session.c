@@ -470,6 +470,11 @@ void Session_SetStageCleared(const bool cleared)
     m_Session.run.stage_cleared = cleared;
 }
 
+void Session_SetRetried(const bool retried)
+{
+    m_Session.run.retried = retried;
+}
+
 void Session_MarkCleared(void)
 {
     m_Session.run.game_cleared = true;

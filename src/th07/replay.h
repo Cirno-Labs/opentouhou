@@ -120,6 +120,23 @@ typedef struct {
     float slowdown; // percent
 } REPLAY_SAVE_INFO;
 
+// Names the playback speeds of the replay menu.
+typedef enum {
+    REPLAY_SPEED_NORMAL,
+    REPLAY_SPEED_SLOW,
+    REPLAY_SPEED_FAST,
+} REPLAY_SPEED;
+
+// Holds how a replay plays back. Slow playback drops calcs to follow the
+// frame rate that the replay was recorded at.
+typedef struct {
+    REPLAY_SPEED speed;
+    int16_t fps; // the recorded frame rate, kept from replay to replay
+    bool fps_warning; // the recorded frame rate is marked as too low
+} REPLAY_PLAYBACK;
+
+extern const REPLAY_PLAYBACK *const g_ReplayPlayback;
+
 // Reads, decrypts, decompresses and validates an original-format replay.
 // Allocates *out on success; leaves it nullptr on failure. Rejects a replay
 // recorded with scores disabled, as the original does, but keeps the
@@ -163,6 +180,15 @@ void Replay_Discard(void);
 
 // Marks event in the calc being recorded. Does nothing without a recording.
 void Replay_MarkEvent(REPLAY_EVENT event);
+
+// Marks a pause event in the next calc that is recorded.
+void Replay_MarkPause(void);
+
+// Sets playback to normal speed at 60 fps, as the game starts.
+void Replay_Reset(void);
+
+// Sets the speed of the next playback.
+void Replay_SetSpeed(REPLAY_SPEED speed);
 
 // Writes the replay being played again to writer when the score differs
 // from the one it holds: with the score set at the end of the current slot

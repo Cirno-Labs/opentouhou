@@ -83,6 +83,10 @@ typedef struct {
 } M_REPLAY;
 
 static M_REPLAY *m_Replay;
+static REPLAY_PLAYBACK m_Playback;
+static bool m_PauseMarked; // the next calc marks a pause event
+
+const REPLAY_PLAYBACK *const g_ReplayPlayback = &m_Playback;
 
 static RESULT M_Decrypt(uint8_t *const bytes, const size_t size)
 {
@@ -718,10 +722,10 @@ static CHAIN_STATUS M_Mark(void *const arg)
     M_REPLAY *const replay = arg;
     replay->events = 0;
     Random_ResetGenerated();
-    if (g_GameManager.mode.pause_requested) {
+    if (m_PauseMarked) {
         replay->events |= REPLAY_EVENT_PAUSE;
     }
-    g_GameManager.mode.pause_requested = false;
+    m_PauseMarked = false;
     return CHAIN_CONTINUE;
 }
 
@@ -797,9 +801,8 @@ static CHAIN_STATUS M_Play(void *const arg)
     // calcs later. Past the last byte the rate stays.
     if (replay->frame % M_FPS_FRAMES == 0) {
         if (replay->fps_cursor + 1 < file->fps_counts[slot]) {
-            g_GameManager.mode.replay_fps =
-                file->fps[slot][replay->fps_cursor + 1] & 0x7f;
-            g_GameManager.mode.replay_fps_warning =
+            m_Playback.fps = file->fps[slot][replay->fps_cursor + 1] & 0x7f;
+            m_Playback.fps_warning =
                 (file->fps[slot][replay->fps_cursor + 1] & 0x80) != 0;
         }
         replay->fps_cursor++;
@@ -817,7 +820,7 @@ static CHAIN_STATUS M_Restart(void *const arg)
     if (Gui_IsMsgRunning() && Gui_IsMsgSkippable() && replay->frame % 3 != 2) {
         return CHAIN_RESTART;
     }
-    if (g_GameManager.mode.replay_speed == 2 && !g_Session->fight.boss
+    if (m_Playback.speed == REPLAY_SPEED_FAST && !g_Session->fight.boss
         && replay->frame % 5 != 4) {
         return CHAIN_RESTART;
     }
@@ -1079,6 +1082,23 @@ void Replay_MarkEvent(const REPLAY_EVENT event)
     if (m_Replay != nullptr && m_Replay->mode == REPLAY_RECORD) {
         m_Replay->events |= (uint16_t)event;
     }
+}
+
+void Replay_MarkPause(void)
+{
+    m_PauseMarked = true;
+}
+
+void Replay_Reset(void)
+{
+    memset(&m_Playback, 0, sizeof(m_Playback));
+    m_Playback.fps = 60;
+    m_PauseMarked = false;
+}
+
+void Replay_SetSpeed(const REPLAY_SPEED speed)
+{
+    m_Playback.speed = speed;
 }
 
 bool Replay_HasStage(const int32_t stage)

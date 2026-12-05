@@ -98,7 +98,7 @@ void Progress_UnlockPhantasm(void);
 
 // Counts a play of the session's shot and difficulty, outside replays,
 // and a retry and a practice when the game is one, each up to 999999.
-void Progress_CountPlay(bool retry);
+void Progress_CountPlay(void);
 
 // Counts a continue of the session's shot and difficulty, outside replays,
 // as a play and as a continue, each up to 999999.

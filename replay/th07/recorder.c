@@ -108,6 +108,7 @@ static RESULT M_Start(void)
     Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
     Progress_Reset();
+    Replay_Reset();
     Session_Reset();
     m_Started = true;
     MUST(Game_Init());
