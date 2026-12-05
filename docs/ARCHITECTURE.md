@@ -147,9 +147,8 @@ no edge is ignored, as the originals ignore it.
 - A switch replaces every open scene at the start of the next update,
   where the originals switch, and is looked up in the edges of the bottom
   scene. A scene learns why it begins or ends from the event: gameplay
-  begins again as the next stage or as a retry, and the title opens its
-  replay menu after a replay. th01 still runs its next stage and
-  continue as one-shot scenes that notify again as they begin.
+  begins again as the next stage, after a continue or as a retry, and
+  the title opens its replay menu after a replay.
 - What a scene does as it begins or ends, such as throwing away the
   replay being recorded, is code in that scene. Each scene is a
   `SCENE_STRATEGY` of init, begin, update, draw and end, which

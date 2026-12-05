@@ -16,8 +16,6 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
-    [SCENE_NEXT_STAGE] = &g_SceneGameplayAgain,
-    [SCENE_CONTINUE] = &g_SceneGameplayAgain,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_BONUS] = &g_SceneBonus,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
@@ -39,14 +37,10 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_ROUTE_SELECT, .push = SCENE_ROUTE_SELECT },
         { .on = SCENE_EVENT_STAGE_CLEAR, .push = SCENE_BONUS },
         { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
-        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_NEXT_STAGE },
-        { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_CONTINUE },
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE }),
-    [SCENE_NEXT_STAGE] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY }),
-    [SCENE_CONTINUE] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_GAMEPLAY }),
     [SCENE_PAUSE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
         { .on = SCENE_EVENT_ABORT_GAME, .pop = true }),
