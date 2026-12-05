@@ -2,7 +2,7 @@
 
 // Owns result statistics and the draw-paced winner bonus.
 
-#include "th03/assets/fonts.h"
+#include "th03/assets/loaders/fonts.h"
 #include "th03/session.h"
 
 // Resets the results for a new battle; round retries keep the snapshot.

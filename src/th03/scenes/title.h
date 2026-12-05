@@ -2,7 +2,7 @@
 
 // The title reveal and the menu boxes with OP's input and seed call order.
 
-#include "th03/assets/fonts.h"
+#include "th03/assets/loaders/fonts.h"
 #include "th03/scene.h"
 
 #include "core/vfs.h"

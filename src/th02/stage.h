@@ -6,9 +6,9 @@
 // bosses set the world fields through the setters. Its tile and sprite
 // assets and its eye backdrop belong to background.c and assets/sprites.c.
 
-#include "th02/assets/scripts.h"
-#include "th02/assets/sprites.h"
-#include "th02/assets/stages.h"
+#include "th02/assets/loaders/scripts.h"
+#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/stages.h"
 
 typedef struct {
     uint32_t frame;

@@ -1,6 +1,6 @@
 #include "th03/scenes/winner.h"
 
-#include "th03/assets/pictures.h"
+#include "th03/assets/loaders/pictures.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"

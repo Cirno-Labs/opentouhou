@@ -4,7 +4,7 @@
 // song changes, fades and huuma.efc effect priorities. Effects are named
 // by their game events; shared sounds list the other events.
 
-#include "th02/assets/data.h"
+#include "th02/assets/loaders/data.h"
 #include "th02/input.h"
 
 #include "pc98/pmd.h"

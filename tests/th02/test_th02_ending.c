@@ -6,7 +6,7 @@
 #include "tests/th02/th02_init.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/pictures.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"

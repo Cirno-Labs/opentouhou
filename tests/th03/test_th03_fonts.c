@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th03/assets/fonts.h"
+#include "th03/assets/loaders/fonts.h"
 
 #include "core/base/memory.h"
 #include "core/text/font_registry.h"

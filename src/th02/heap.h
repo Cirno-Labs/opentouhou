@@ -3,7 +3,7 @@
 // The original's DOS heap during gameplay, by size only: every allocation
 // retail makes, so that a page copy fails where retail's would.
 
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 
 #include "core/base/result.h"
 

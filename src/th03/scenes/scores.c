@@ -1,7 +1,7 @@
 #include "th03/scenes/scores.h"
 
-#include "th03/assets/pictures.h"
-#include "th03/assets/saves.h"
+#include "th03/assets/loaders/pictures.h"
+#include "th03/assets/loaders/saves.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"

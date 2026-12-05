@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

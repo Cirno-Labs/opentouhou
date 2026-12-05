@@ -1,4 +1,4 @@
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bosses/boss.h"

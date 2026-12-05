@@ -1,11 +1,11 @@
 #pragma once
 
-// Runs th02/assets/saves.c's score codec through Saves_SaveScores and
+// Runs th02/assets/loaders/saves.c's score codec through Saves_SaveScores and
 // Saves_LoadScores over a test directory, for tests of HUUHI.DAT.
 
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th02/assets/saves.h"
+#include "th02/assets/loaders/saves.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"

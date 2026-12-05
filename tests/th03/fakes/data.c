@@ -1,7 +1,7 @@
 #include "tests/th03/fakes/data.h"
 
 #include "tests/th03/sound.h"
-#include "th03/assets/data.h"
+#include "th03/assets/loaders/data.h"
 
 #include <string.h>
 

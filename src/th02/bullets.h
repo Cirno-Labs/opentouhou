@@ -3,7 +3,7 @@
 // The enemies' and bosses' bullets: pellets and sprites, their motion and
 // spawn patterns.
 
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/display/patterns.h"
 #include "th02/playfield.h"
 

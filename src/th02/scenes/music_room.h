@@ -2,8 +2,8 @@
 
 // The Music Room: the track list, its comments and the drifting polygons.
 
-#include "th02/assets/fonts.h"
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/pictures.h"
 #include "th02/scene.h"
 
 #define MUSIC_ROOM_TRACK_COUNT 15

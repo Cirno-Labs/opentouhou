@@ -4,7 +4,7 @@
 // Script updates use player centers from before the current tick's
 // player movement.
 
-#include "th03/assets/scripts.h"
+#include "th03/assets/loaders/scripts.h"
 
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"

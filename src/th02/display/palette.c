@@ -1,6 +1,6 @@
 #include "th02/display/palette.h"
 
-#include "th02/assets/pictures.h"
+#include "th02/assets/loaders/pictures.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"

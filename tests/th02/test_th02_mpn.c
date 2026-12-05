@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/assets/tiles.h"
+#include "th02/assets/loaders/tiles.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

@@ -1,6 +1,6 @@
 #include "tests/th03/fakes/saves.h"
 
-#include "th03/assets/saves.h"
+#include "th03/assets/loaders/saves.h"
 
 #include <string.h>
 

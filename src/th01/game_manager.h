@@ -4,7 +4,7 @@
 // the fade out before each scene switch; pushes pause, route selection, bonus
 // and Game Over over itself.
 
-#include "th01/gameplay_assets.h"
+#include "th01/assets/loaders/gameplay.h"
 #include "th01/input.h"
 #include "th01/session.h"
 #include "th01/text.h"

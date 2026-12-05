@@ -8,7 +8,7 @@
 #include "tests/th02/th02_sprites.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"

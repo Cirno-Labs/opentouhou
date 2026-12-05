@@ -1,4 +1,4 @@
-#include "th02/assets/fonts.h"
+#include "th02/assets/loaders/fonts.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"

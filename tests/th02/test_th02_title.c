@@ -7,7 +7,7 @@
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/assets/saves.h"
+#include "th02/assets/loaders/saves.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"

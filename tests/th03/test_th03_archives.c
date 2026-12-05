@@ -2,7 +2,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/zip_builder.h"
-#include "th03/assets/data.h"
+#include "th03/assets/loaders/data.h"
 
 #include "core/io/file.h"
 #include "core/io/writer.h"

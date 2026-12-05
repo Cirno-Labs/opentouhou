@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_sprites.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/sprites.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"

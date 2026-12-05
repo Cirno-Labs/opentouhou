@@ -2,8 +2,8 @@
 
 // Shows the played winner and caption, then waits for any held input.
 
-#include "th03/assets/fonts.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/sprites.h"
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/scenes/selection.h"

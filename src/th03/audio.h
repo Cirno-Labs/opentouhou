@@ -3,7 +3,7 @@
 // Plays scene music and sound effects by priority over the PMD driver.
 // Native music uses FM; effects remain available while music is off.
 
-#include "th03/assets/data.h"
+#include "th03/assets/loaders/data.h"
 
 #include "pc98/pmd.h"
 #include "pc98/pmd/output.h"

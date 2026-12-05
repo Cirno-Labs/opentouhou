@@ -1,4 +1,4 @@
-#include "th03/assets/pictures.h"
+#include "th03/assets/loaders/pictures.h"
 
 #include <string.h>
 

@@ -3,8 +3,8 @@
 // The play loop: running a stage from entry to its boss, demo playback
 // and continues.
 
-#include "th02/assets/data.h"
-#include "th02/assets/sprites.h"
+#include "th02/assets/loaders/data.h"
+#include "th02/assets/loaders/sprites.h"
 #include "th02/input.h"
 #include "th02/session.h"
 

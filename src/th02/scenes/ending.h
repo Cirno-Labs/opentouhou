@@ -3,8 +3,8 @@
 // The game-clear ending: story scene, credits and verdict, run in
 // sequence, then the score entry.
 
-#include "th02/assets/pictures.h"
-#include "th02/assets/scripts.h"
+#include "th02/assets/loaders/pictures.h"
+#include "th02/assets/loaders/scripts.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/patterns.h"

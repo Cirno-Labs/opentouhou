@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th03/assets/sprites.h"
+#include "th03/assets/loaders/sprites.h"
 
 TEST(cdg_decodes_bottom_up_planes_and_zero_count_means_one_image)
 {

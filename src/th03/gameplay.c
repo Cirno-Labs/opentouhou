@@ -1,6 +1,6 @@
 #include "th03/gameplay.h"
 
-#include "th03/assets/pictures.h"
+#include "th03/assets/loaders/pictures.h"
 #include "th03/audio.h"
 #include "th03/background.h"
 #include "th03/bomb.h"

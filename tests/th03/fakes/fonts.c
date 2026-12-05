@@ -1,4 +1,4 @@
-#include "th03/assets/fonts.h"
+#include "th03/assets/loaders/fonts.h"
 
 RESULT Fonts_Load(TEXT_FONT *const font)
 {

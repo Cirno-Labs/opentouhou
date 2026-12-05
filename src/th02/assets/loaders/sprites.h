@@ -3,10 +3,10 @@
 // Pattern banks loaded from BFNT and raw sprite sheets, by descriptor set:
 // gameplay, each stage, each boss, bombs, and the opening and ending titles.
 
-#include "th02/assets/pictures.h"
-#include "th02/assets/scripts.h"
-#include "th02/assets/stages.h"
-#include "th02/assets/tiles.h"
+#include "th02/assets/loaders/pictures.h"
+#include "th02/assets/loaders/scripts.h"
+#include "th02/assets/loaders/stages.h"
+#include "th02/assets/loaders/tiles.h"
 #include "th02/display/patterns.h"
 #include "th02/display/text.h"
 #include "th02/session.h"

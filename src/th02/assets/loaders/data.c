@@ -1,4 +1,4 @@
-#include "th02/assets/data.h"
+#include "th02/assets/loaders/data.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/pf.h"
