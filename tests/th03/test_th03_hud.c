@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/random.h"
-#include "th03/audio.h"
 #include "th03/display/video.h"
 #include "th03/hud.h"
 
@@ -34,18 +33,6 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     fake_Random.cursor = 255;
     Hud_Init();
     Hud_BeginRound(mode, 3);
-}
-
-void Audio_PlayEffect(const int16_t sound)
-{
-}
-
-void Audio_ResetEffects(void)
-{
-}
-
-void Audio_UpdateEffects(void)
-{
 }
 
 static void M_Banner(FIXTURE *const fixture)

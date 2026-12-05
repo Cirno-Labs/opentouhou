@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "th03/audio.h"
 #include "th03/bomb.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
@@ -21,18 +20,6 @@ typedef struct {
     TEXT_GLYPH gaiji[256];
     PI_IMAGE enemy;
 } FIXTURE;
-
-void Audio_PlayEffect(const int16_t sound)
-{
-}
-
-void Audio_ResetEffects(void)
-{
-}
-
-void Audio_UpdateEffects(void)
-{
-}
 
 static void M_Init(FIXTURE *const fixture)
 {

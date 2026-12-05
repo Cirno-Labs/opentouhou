@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th03/audio.h"
+#include "tests/th03/fakes/audio.h"
 #include "th03/bomb.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
@@ -12,14 +12,6 @@
 
 static GFX_COLOR m_Colors[16];
 static int16_t m_Shifts[2];
-static uint8_t m_Sounds[512];
-static size_t m_SoundCount;
-
-void Audio_PlayEffect(const int16_t id)
-{
-    CHECK(id >= 0 && m_SoundCount < ARRAY_SIZE(m_Sounds));
-    m_Sounds[m_SoundCount++] = (uint8_t)id;
-}
 
 static void M_Begin(const uint8_t character)
 {
@@ -33,7 +25,7 @@ static void M_Begin(const uint8_t character)
     Random_Fill();
     const SETTINGS settings = {};
     Session_Init(&settings);
-    m_SoundCount = 0;
+    FakeAudio_Reset();
     memset(m_Shifts, 0, sizeof(m_Shifts));
     for (size_t i = 0; i < 16; i++) {
         m_Colors[i] = (GFX_COLOR) {
@@ -80,8 +72,11 @@ TEST(all_nine_bombs_expire_on_update_180_and_restore_their_field_color)
             M_Begin(c);
             Bomb_Activate(p);
             M_Advance(p, 1);
-            CHECK_EQ_INT(m_SoundCount, 1);
-            CHECK_EQ_INT(m_Sounds[0], c == 3 ? 17 : 18);
+            CHECK_EQ_INT(
+                FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 1);
+            CHECK_EQ_INT(
+                FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0),
+                c == 3 ? 17 : 18);
             M_Advance(p, 178);
             CHECK(Bomb_IsActive(p));
             Palette_SetColor(p, 120, 0, 120);
@@ -148,7 +143,7 @@ TEST(the_activation_draw_precedes_initialization_and_keeps_a_reused_frame)
     M_Advance(0, 1);
     Bomb_Draw(0, &images, m_Shifts);
     CHECK_EQ_INT(g_Random->cursor, 4);
-    CHECK_EQ_INT(m_SoundCount, 2);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 2);
     Arena_Free(&arena);
 }
 
@@ -180,7 +175,11 @@ TEST(bomb_and_hyper_requests_preserve_stock_guards_and_skill_penalties)
             Player_AddGauge(p, 255);
         }
         CHECK(M_Request(p, 6));
-        CHECK_EQ_INT(m_Sounds[m_SoundCount - 1], 7);
+        CHECK_EQ_INT(
+            FakeAudio_GetValue(
+                FAKE_AUDIO_PLAY_EFFECT,
+                FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY) - 1),
+            7);
         CHECK(!M_Request(p, 0));
         CHECK_EQ_INT(g_Session->skill, p == 0 ? 67 : 70);
         CHECK(!Bomb_IsActive(p));
@@ -213,12 +212,4 @@ TEST(player_round_entry_does_not_reset_the_independent_bomb_controller)
     CHECK(Bomb_IsActive(0));
     M_Advance(0, 1);
     CHECK(!Bomb_IsActive(0));
-}
-
-void Audio_ResetEffects(void)
-{
-}
-
-void Audio_UpdateEffects(void)
-{
 }

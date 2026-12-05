@@ -1,36 +1,18 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/scenes/pause.h"
 
 #include <string.h>
 
-static int16_t m_Events[16];
-static size_t m_Count;
-
-void Audio_ResetEffects(void)
-{
-    m_Events[m_Count++] = -1;
-}
-
-void Audio_PlayEffect(const int16_t sound)
-{
-    m_Events[m_Count++] = sound;
-}
-
-void Audio_UpdateEffects(void)
-{
-    m_Events[m_Count++] = -2;
-}
-
 static void M_Init(void)
 {
-    m_Count = 0;
     Fake_Reset();
+    FakeAudio_Reset();
     Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
@@ -66,6 +48,17 @@ static const char *M_Poll(const uint16_t keys)
     return Fake_CallAt(Fake_CallTotal() - 2);
 }
 
+// Checks that the audio calls from at on play one beep: reset the
+// effects, pick the beep, then update.
+static void M_CheckBeep(const size_t at)
+{
+    CHECK_EQ_INT(fake_Audio.count, at + 3);
+    CHECK_EQ_INT(fake_Audio.calls[at].kind, FAKE_AUDIO_RESET_EFFECTS);
+    CHECK_EQ_INT(fake_Audio.calls[at + 1].kind, FAKE_AUDIO_PLAY_EFFECT);
+    CHECK_EQ_INT(fake_Audio.calls[at + 1].value, 21);
+    CHECK_EQ_INT(fake_Audio.calls[at + 2].kind, FAKE_AUDIO_UPDATE_EFFECTS);
+}
+
 static const char *M_Edge(const uint16_t keys)
 {
     Wait_VSync();
@@ -76,16 +69,13 @@ TEST(quit_waits_for_all_keys_to_release_and_wins_over_resume)
 {
     M_Init();
     CHECK(M_Begin(false, GAME_KEY_CANCEL | GAME_KEY_Q));
-    CHECK_EQ_INT(m_Count, 3);
-    CHECK_EQ_INT(m_Events[0], -1);
-    CHECK_EQ_INT(m_Events[1], 21);
-    CHECK_EQ_INT(m_Events[2], -2);
+    M_CheckBeep(0);
     CHECK_EQ_INT(g_Palette->tone, 150);
     CHECK_EQ_STR(M_Poll(0), "");
     CHECK_EQ_STR(M_Edge(GAME_KEY_SHOT), "");
     CHECK_EQ_STR(M_Edge(0), "");
     CHECK_EQ_STR(M_Edge(GAME_KEY_Q | GAME_KEY_CANCEL), "Gameplay_Resume(quit)");
-    CHECK_EQ_INT(m_Count, 3);
+    CHECK_EQ_INT(fake_Audio.count, 3);
     CHECK_EQ_INT(g_Palette->tone, 150);
 }
 
@@ -96,14 +86,11 @@ TEST(resume_waits_an_edge_after_release_then_flushes_one_exit_beep)
     CHECK_EQ_STR(M_Edge(GAME_KEY_CANCEL), "");
     CHECK_EQ_STR(M_Edge(GAME_KEY_SHOT), "");
     CHECK_EQ_STR(M_Edge(0), "");
-    CHECK_EQ_INT(m_Count, 3);
+    CHECK_EQ_INT(fake_Audio.count, 3);
     CHECK_EQ_STR(M_Edge(GAME_KEY_Q), "Gameplay_Resume");
-    CHECK_EQ_INT(m_Count, 6);
-    CHECK_EQ_INT(m_Events[3], -1);
-    CHECK_EQ_INT(m_Events[4], 21);
-    CHECK_EQ_INT(m_Events[5], -2);
+    M_CheckBeep(3);
     CHECK_EQ_STR(M_Edge(GAME_KEY_CANCEL), "Gameplay_Resume");
-    CHECK_EQ_INT(m_Count, 6);
+    CHECK_EQ_INT(fake_Audio.count, 6);
     CHECK_EQ_INT(g_Palette->tone, 150);
 }
 
@@ -122,5 +109,5 @@ TEST(cpu_quit_shows_all_eighteen_existing_fade_steps_without_beeping)
         CHECK_EQ_INT(g_Palette->tone, tone);
         CHECK_EQ_INT(g_Video->palette[15].red, (10 * tone / 100) * 17);
     }
-    CHECK_EQ_INT(m_Count, 0);
+    CHECK_EQ_INT(fake_Audio.count, 0);
 }

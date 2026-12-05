@@ -1,9 +1,9 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -21,36 +21,12 @@ typedef struct {
     TEXT_GLYPH messages[11];
 } FIXTURE;
 
-static bool m_Music;
-static uint16_t m_Measure;
-static uint32_t m_Starts;
-
-bool Audio_IsMusicOn(void)
+// Checks that every song loaded is the winner's.
+static void M_CheckSongs(void)
 {
-    return m_Music;
-}
-
-uint16_t Audio_GetSongMeasure(void)
-{
-    return m_Measure;
-}
-
-void Audio_StartSong(void)
-{
-    m_Starts++;
-}
-
-void Audio_StopSong(void)
-{
-}
-
-void Audio_LoadSong(const MUSIC_ID song)
-{
-    CHECK_EQ_INT(song, MUSIC_WIN);
-}
-
-void Audio_ResetEffects(void)
-{
+    CHECK_EQ_INT(
+        FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, MUSIC_WIN),
+        FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, FAKE_AUDIO_ANY));
 }
 
 static void M_Init(FIXTURE *const fixture)
@@ -60,9 +36,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
-    m_Music = false;
-    m_Measure = 0;
-    m_Starts = 0;
+    FakeAudio_Reset();
     Arena_Init(&fixture->arena, "Winner test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Text_InitRam();
@@ -122,6 +96,7 @@ static void M_Story(const uint8_t stage, const uint8_t winner)
 static void M_Begin(void)
 {
     CHECK(Result_Ignore(g_SceneWinner.begin(SCENE_BATTLE)));
+    M_CheckSongs();
 }
 
 // What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none, and
@@ -137,6 +112,7 @@ static STEP M_Poll(const uint16_t keys)
     fake_Input = (INPUT_FRAME) { .single = keys };
     Fake_Reset();
     g_SceneWinner.update();
+    M_CheckSongs();
     return (STEP) {
         .next = Fake_CallCount("Scene_Notify") > 0 //
             ? fake_Scene.event
@@ -163,7 +139,7 @@ TEST(fallback_orders_logos_flash_caption_and_held_key_exit)
     FIXTURE fixture;
     M_Init(&fixture);
     M_Begin();
-    CHECK_EQ_INT(m_Starts, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY), 1);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK(!M_Poll(GAME_KEY_OK).sensed);
@@ -201,19 +177,19 @@ TEST(music_measure_waits_resume_without_another_reference_edge)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    m_Music = true;
+    fake_Audio.music_on = true;
     M_Begin();
     M_Advance(100);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 1);
-    m_Measure = 6;
+    fake_Audio.song_measure = 6;
     M_Poll(0);
     CHECK_EQ_INT(g_Video->pages[0][300 * 640 + 352], 2);
     M_Advance(124);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    m_Measure = 10;
+    fake_Audio.song_measure = 10;
     M_Poll(0);
     CHECK_EQ_INT(g_Palette->tone, 200);
-    m_Measure = 11;
+    fake_Audio.song_measure = 11;
     M_Poll(0);
     CHECK_EQ_INT(g_Palette->tone, 200);
     M_Advance(150);
@@ -223,6 +199,7 @@ TEST(music_measure_waits_resume_without_another_reference_edge)
     Fake_Reset();
     fake_Input = (INPUT_FRAME) { .players = { GAME_KEY_BOMB, 0 } };
     g_SceneWinner.update();
+    M_CheckSongs();
     CHECK_EQ_INT(Fake_CallCount("Input_Keep"), 1);
     M_Advance(168);
     CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
@@ -340,7 +317,7 @@ TEST(a_story_moves_on_to_its_next_opponent_dialogue_or_ending)
             stage == STAGE_9 //
                 ? SCENE_EVENT_OPEN_DIALOGUE
                 : SCENE_EVENT_GAME_CLEAR);
-        CHECK_EQ_INT(m_Starts, 0);
+        CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY), 0);
         Arena_Free(&fixture.arena);
     }
 }

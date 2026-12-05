@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th03/audio.h"
+#include "tests/th03/fakes/audio.h"
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"
@@ -19,22 +19,8 @@
 
 static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
-static size_t m_SoundCount;
-static uint8_t m_LastSound;
 static PI_IMAGE m_Extra;
 static PI_IMAGE m_Frame;
-
-void Audio_PlayEffect(const int16_t sound)
-{
-    if (sound >= 0) {
-        m_SoundCount++;
-        m_LastSound = (uint8_t)sound;
-    }
-}
-
-void Audio_ResetEffects(void)
-{
-}
 
 static void M_Begin(const uint8_t character)
 {
@@ -73,7 +59,7 @@ static void M_Begin(const uint8_t character)
     m_Input.combat.bullet_speed = 8;
     Palette_Init();
     Palette_Import(m_Colors);
-    m_SoundCount = 0;
+    FakeAudio_Reset();
 }
 
 static void M_Images(ARENA *const arena)
@@ -124,8 +110,9 @@ TEST(all_nine_launches_consume_the_request_and_publish_the_opponents_target)
             CHECK(target != nullptr);
             CHECK_EQ_INT(target->x, 2304);
             CHECK_EQ_INT(target->y, 3328);
-            CHECK_EQ_INT(m_SoundCount, 1);
-            CHECK_EQ_INT(m_LastSound, 18);
+            CHECK_EQ_INT(
+                FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 1);
+            CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), 18);
         }
     }
 }
@@ -164,11 +151,13 @@ TEST(round_retry_clears_visibility_without_starting_a_new_fight)
     Boss_BeginRound();
     CHECK(Boss_GetTarget(0) == nullptr && Boss_GetTarget(1) == nullptr);
     const uint8_t cursor = g_Random->cursor;
-    const size_t sounds = m_SoundCount;
+    const size_t sounds =
+        FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY);
     M_Update(0);
     M_Update(1);
     CHECK_EQ_INT(g_Random->cursor, cursor);
-    CHECK_EQ_INT(m_SoundCount, sounds);
+    CHECK_EQ_INT(
+        FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), sounds);
     CHECK_EQ_INT(Gauge_GetBoss(0).launcher, 255);
 }
 
@@ -279,8 +268,4 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
     CHECK_EQ_INT(after.state, before.state);
     CHECK_EQ_INT(after.age, before.age);
     CHECK(Boss_GetTarget(1) != nullptr);
-}
-
-void Audio_UpdateEffects(void)
-{
 }

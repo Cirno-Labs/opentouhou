@@ -1,10 +1,10 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -19,9 +19,6 @@ typedef struct {
     ARENA arena;
 } FIXTURE;
 
-static uint8_t m_Events[16];
-static size_t m_EventCount;
-static bool m_Faded;
 static VFS *m_OriginalFiles;
 static char *m_ScoresPath;
 static HIGH_SCORES m_Table;
@@ -45,33 +42,6 @@ static void M_LoadScores(void)
     CHECK(Result_Ignore(Saves_SaveScores(fake_ProgramUserFiles, &m_Table)));
     fake_ProgramFiles = m_OriginalFiles;
     CHECK(Result_Ignore(g_SceneScores.init()));
-}
-
-void Audio_LoadSong(const MUSIC_ID song)
-{
-    CHECK_EQ_INT(song, MUSIC_SCORE);
-    m_Events[m_EventCount++] = 0;
-}
-
-void Audio_StartSong(void)
-{
-    m_Events[m_EventCount++] = 1;
-}
-
-void Audio_StopSong(void)
-{
-    m_Events[m_EventCount++] = 2;
-}
-
-void Audio_FadeSong(const uint8_t speed)
-{
-    CHECK_EQ_INT(speed, 16);
-    m_Events[m_EventCount++] = 3;
-}
-
-bool Audio_IsSongFaded(void)
-{
-    return m_Faded;
 }
 
 static void M_Assets(const ALLOCATOR *const allocator, SCORES_ASSETS *const out)
@@ -137,8 +107,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
-    m_EventCount = 0;
-    m_Faded = false;
+    FakeAudio_Reset();
     Arena_Init(&fixture->arena, "TH03 scores test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     M_Assets(allocator, &fake_Assets.scores);
@@ -187,14 +156,31 @@ typedef struct {
     bool save_scores;
 } STEP;
 
+// Checks that every song loaded is the scores' and every fade runs at
+// speed 16.
+static void M_CheckSongs(void)
+{
+    CHECK_EQ_INT(
+        FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, MUSIC_SCORE),
+        FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, FAKE_AUDIO_ANY));
+    CHECK_EQ_INT(
+        FakeAudio_Count(FAKE_AUDIO_FADE_SONG, 16),
+        FakeAudio_Count(FAKE_AUDIO_FADE_SONG, FAKE_AUDIO_ANY));
+}
+
 // Enters the scores from from, after the music stops; the event log
 // starts after that stop.
 static void M_Begin(const SCENE from)
 {
     CHECK(Result_Ignore(g_SceneScores.begin(from)));
-    CHECK_EQ_INT(m_EventCount >= 1 ? m_Events[0] : -1, 2);
+    M_CheckSongs();
+    CHECK(fake_Audio.count >= 1);
+    CHECK_EQ_INT(fake_Audio.calls[0].kind, FAKE_AUDIO_STOP_SONG);
     CHECK_EQ_INT(Fake_CallCount("Shell_RequestSaveSettings"), 1);
-    memmove(m_Events, m_Events + 1, --m_EventCount);
+    fake_Audio.count--;
+    memmove(
+        fake_Audio.calls, fake_Audio.calls + 1,
+        fake_Audio.count * sizeof(fake_Audio.calls[0]));
 }
 
 // Updates the scores with keys held.
@@ -204,6 +190,7 @@ static STEP M_Poll(const uint16_t keys)
     Fake_Reset();
     Result_Ignore(File_Remove(m_ScoresPath));
     g_SceneScores.update();
+    M_CheckSongs();
     CHECK(Result_Ignore(Scores_FlushSaves()));
     return (STEP) {
         .next = Fake_CallCount("Scene_Notify") > 0 //
@@ -263,9 +250,9 @@ TEST(rows_draw_readable_names_numbers_and_labels_over_the_clean_back_page)
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    CHECK_EQ_INT(m_EventCount, 2);
-    CHECK_EQ_INT(m_Events[0], 0);
-    CHECK_EQ_INT(m_Events[1], 1);
+    CHECK_EQ_INT(fake_Audio.count, 2);
+    CHECK_EQ_INT(fake_Audio.calls[0].kind, FAKE_AUDIO_LOAD_SONG);
+    CHECK_EQ_INT(fake_Audio.calls[1].kind, FAKE_AUDIO_START_SONG);
     CHECK_EQ_INT(g_Video->pages[0][104 * 640 + 24], 4);
     CHECK_EQ_INT(g_Video->pages[0][104 * 640 + 72], 1);
     CHECK_EQ_INT(g_Video->pages[0][104 * 640 + 96], 13);
@@ -291,11 +278,11 @@ TEST(held_entry_key_requires_release_then_press_and_saves_once_after_fade)
     for (size_t edge = 0; edge < 35; edge++) {
         CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT).next, FAKE_SCENE_NO_EVENT);
     }
-    CHECK_EQ_INT(m_EventCount, 2);
+    CHECK_EQ_INT(fake_Audio.count, 2);
     CHECK(M_Edge(0).sensed);
     CHECK(M_Edge(GAME_KEY_CANCEL).sensed);
-    CHECK_EQ_INT(m_EventCount, 3);
-    CHECK_EQ_INT(m_Events[2], 3);
+    CHECK_EQ_INT(fake_Audio.count, 3);
+    CHECK_EQ_INT(fake_Audio.calls[2].kind, FAKE_AUDIO_FADE_SONG);
     for (size_t edge = 0; edge < 34; edge++) {
         CHECK(!M_Edge(0).save_scores);
     }
@@ -307,11 +294,11 @@ TEST(held_entry_key_requires_release_then_press_and_saves_once_after_fade)
     CHECK_EQ_INT(g_Scores->sections[0].reserved, 0x10);
     CHECK_EQ_INT(g_Session->seed, 0x12345678);
     CHECK(!M_Poll(GAME_KEY_SHOT).save_scores);
-    m_Faded = true;
+    fake_Audio.song_faded = true;
     CHECK(M_Poll(GAME_KEY_SHOT).next != FAKE_SCENE_NO_EVENT);
-    CHECK_EQ_INT(m_Events[3], 2);
+    CHECK_EQ_INT(fake_Audio.calls[3].kind, FAKE_AUDIO_STOP_SONG);
     CHECK(M_Poll(GAME_KEY_SHOT).next != FAKE_SCENE_NO_EVENT);
-    CHECK_EQ_INT(m_EventCount, 4);
+    CHECK_EQ_INT(fake_Audio.count, 4);
     Arena_Free(&fixture.arena);
 }
 
@@ -331,7 +318,7 @@ TEST(existing_credits_skip_the_music_fade_and_all_ranks_keep_their_clear_state)
     const STEP events = M_Edge(0);
     CHECK(events.save_scores);
     CHECK(events.next != FAKE_SCENE_NO_EVENT);
-    CHECK_EQ_INT(m_EventCount, 2);
+    CHECK_EQ_INT(fake_Audio.count, 2);
     for (size_t rank = 0; rank < 4; rank++) {
         CHECK_EQ_INT(g_Scores->sections[rank].cleared, 18);
         CHECK_EQ_INT(g_Scores->sections[rank].keys[0], rank == 2 ? 0x5e : 0);
@@ -568,7 +555,7 @@ TEST(debouncing_does_not_enter_a_name_letter_with_the_previous_scene_key)
 static SCENE_EVENT M_Finish(const SCENE from)
 {
     M_Begin(from);
-    m_Faded = true;
+    fake_Audio.song_faded = true;
     for (size_t edge = 0; edge < 200; edge++) {
         const STEP step = M_Edge(edge == 35 ? GAME_KEY_OK : 0);
         if (step.next != FAKE_SCENE_NO_EVENT) {

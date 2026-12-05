@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th03/audio.h"
+#include "tests/th03/fakes/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/gauge.h"
@@ -16,24 +16,6 @@ typedef struct {
     SPRITE_BANK portraits[2];
     const SPRITE_BANK *banks[2];
 } FIXTURE;
-
-static int16_t m_Events[32];
-static size_t m_Count;
-
-void Audio_ResetEffects(void)
-{
-    m_Events[m_Count++] = -1;
-}
-
-void Audio_PlayEffect(const int16_t sound)
-{
-    m_Events[m_Count++] = sound;
-}
-
-void Audio_UpdateEffects(void)
-{
-    m_Events[m_Count++] = -2;
-}
 
 static void M_Init(FIXTURE *const fixture)
 {
@@ -73,7 +55,7 @@ static void M_Init(FIXTURE *const fixture)
     Gauge_BeginRound(levels, 15);
     Hud_Init();
     Hud_BeginRound(SESSION_STORY, 0);
-    m_Count = 0;
+    FakeAudio_Reset();
 }
 
 static void M_Flash(FIXTURE *const fixture)
@@ -103,10 +85,11 @@ TEST(simultaneous_portraits_require_actual_draws_and_one_shared_flash)
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 303], 5);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 336], 6);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 623], 3);
-    CHECK_EQ_INT(m_Count, 3);
-    CHECK_EQ_INT(m_Events[0], -1);
-    CHECK_EQ_INT(m_Events[1], 19);
-    CHECK_EQ_INT(m_Events[2], -2);
+    CHECK_EQ_INT(fake_Audio.count, 3);
+    CHECK_EQ_INT(fake_Audio.calls[0].kind, FAKE_AUDIO_RESET_EFFECTS);
+    CHECK_EQ_INT(fake_Audio.calls[1].kind, FAKE_AUDIO_PLAY_EFFECT);
+    CHECK_EQ_INT(fake_Audio.calls[1].value, 19);
+    CHECK_EQ_INT(fake_Audio.calls[2].kind, FAKE_AUDIO_UPDATE_EFFECTS);
     CHECK_EQ_INT(g_Text->cells[11][44].rows[0], 80);
     CHECK_EQ_INT(g_Text->cells[11][4].rows[0], 80);
     CHECK(!Gauge_GetWarning(0).active);

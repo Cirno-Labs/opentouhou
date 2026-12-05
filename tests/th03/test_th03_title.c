@@ -1,9 +1,9 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -14,35 +14,33 @@
 
 #include <string.h>
 
-static uint8_t m_Audio[4];
-static size_t m_AudioCount;
-
-static void M_Audio(const uint8_t call)
+// Returns how many song commands (stop, load, start) were sent; checks
+// that every song loaded is the title's.
+static size_t M_SongCommands(void)
 {
-    if (m_AudioCount < ARRAY_SIZE(m_Audio)) {
-        m_Audio[m_AudioCount] = call;
+    CHECK_EQ_INT(
+        FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, MUSIC_OP),
+        FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, FAKE_AUDIO_ANY));
+    return FakeAudio_Count(FAKE_AUDIO_STOP_SONG, FAKE_AUDIO_ANY)
+        + FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, FAKE_AUDIO_ANY)
+        + FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY);
+}
+
+// Returns the nth song command sent, or -1 past the last.
+static int M_SongCommand(size_t n)
+{
+    for (size_t i = 0; i < fake_Audio.count; i++) {
+        const FAKE_AUDIO_KIND kind = fake_Audio.calls[i].kind;
+        if (kind != FAKE_AUDIO_STOP_SONG && kind != FAKE_AUDIO_LOAD_SONG
+            && kind != FAKE_AUDIO_START_SONG) {
+            continue;
+        }
+        if (n == 0) {
+            return (int)kind;
+        }
+        n--;
     }
-    m_AudioCount++;
-}
-
-void Audio_RestartMusic(const bool on)
-{
-}
-
-void Audio_StopSong(void)
-{
-    M_Audio(0);
-}
-
-void Audio_LoadSong(const MUSIC_ID song)
-{
-    CHECK_EQ_INT(song, MUSIC_OP);
-    M_Audio(1);
-}
-
-void Audio_StartSong(void)
-{
-    M_Audio(2);
+    return -1;
 }
 
 static void M_InitReveal(ARENA *const arena)
@@ -53,7 +51,7 @@ static void M_InitReveal(ARENA *const arena)
     Wait_BeginApplication();
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
-    m_AudioCount = 0;
+    FakeAudio_Reset();
     Arena_Init(arena, "TH03 title test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Palette_Init();
@@ -87,9 +85,9 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     Video_SetMode(VIDEO_200_LINES);
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
-    CHECK_EQ_INT(m_AudioCount, 2);
-    CHECK_EQ_INT(m_Audio[0], 0);
-    CHECK_EQ_INT(m_Audio[1], 1);
+    CHECK_EQ_INT(M_SongCommands(), 2);
+    CHECK_EQ_INT(M_SongCommand(0), FAKE_AUDIO_STOP_SONG);
+    CHECK_EQ_INT(M_SongCommand(1), FAKE_AUDIO_LOAD_SONG);
     CHECK(session->fast_title);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->pages[0][158], 11);
@@ -98,7 +96,7 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     for (int edge = 1; edge <= 178; edge++) {
         Wait_VSync();
         const bool complete = M_Revealed();
-        CHECK_EQ_INT(m_AudioCount, edge < 160 ? 2 : 3);
+        CHECK_EQ_INT(M_SongCommands(), edge < 160 ? 2 : 3);
         CHECK_EQ_INT(complete, edge == 178);
         if (edge == 1) {
             CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -121,8 +119,8 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
     const VIDEO before = *g_Video;
     CHECK(!M_Revealed());
     CHECK(memcmp(&before, g_Video, sizeof(before)) == 0);
-    CHECK_EQ_INT(m_Audio[2], 2);
-    CHECK_EQ_INT(m_AudioCount, 3);
+    CHECK_EQ_INT(M_SongCommand(2), FAKE_AUDIO_START_SONG);
+    CHECK_EQ_INT(M_SongCommands(), 3);
     Arena_Free(&arena);
 }
 
@@ -135,10 +133,10 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
     Video_SetMode(VIDEO_200_LINES);
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
-    CHECK_EQ_INT(m_AudioCount, 3);
-    CHECK_EQ_INT(m_Audio[0], 0);
-    CHECK_EQ_INT(m_Audio[1], 1);
-    CHECK_EQ_INT(m_Audio[2], 2);
+    CHECK_EQ_INT(M_SongCommands(), 3);
+    CHECK_EQ_INT(M_SongCommand(0), FAKE_AUDIO_STOP_SONG);
+    CHECK_EQ_INT(M_SongCommand(1), FAKE_AUDIO_LOAD_SONG);
+    CHECK_EQ_INT(M_SongCommand(2), FAKE_AUDIO_START_SONG);
     CHECK(!session->fast_title);
     CHECK_EQ_INT(g_Palette->tone, 0);
     for (int edge = 1; edge <= 26; edge++) {
@@ -147,7 +145,7 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
         CHECK_EQ_INT(g_Palette->tone, edge < 25 ? edge * 4 : 100);
     }
     CHECK(!M_Revealed());
-    CHECK_EQ_INT(m_AudioCount, 3);
+    CHECK_EQ_INT(M_SongCommands(), 3);
     CHECK_EQ_INT(session->seed, 1);
     Arena_Free(&arena);
 }

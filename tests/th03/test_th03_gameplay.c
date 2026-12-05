@@ -1,9 +1,9 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/audio.h"
 #include "th03/collision.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
@@ -33,29 +33,7 @@ typedef struct {
     INPUT_FRAME input;
 } STEP;
 
-static uint8_t m_PauseBeeps;
-static uint8_t m_WarningBeeps;
-static uint8_t m_MusicStarts;
 static bool m_Paused;
-
-void Audio_StartSong(void)
-{
-    m_MusicStarts++;
-}
-
-void Audio_PlayEffect(const int16_t sound)
-{
-    m_PauseBeeps += sound == 21;
-    m_WarningBeeps += sound == 19;
-}
-
-void Audio_ResetEffects(void)
-{
-}
-
-void Audio_UpdateEffects(void)
-{
-}
 
 static PI_IMAGE M_Picture(
     const ALLOCATOR *const allocator, const int32_t width, const int32_t height,
@@ -122,7 +100,7 @@ static void M_Assets(
 
 static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
 {
-    m_MusicStarts = 0;
+    FakeAudio_Reset();
     memset(fixture, 0, sizeof(*fixture));
     Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
@@ -149,8 +127,8 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     Pause_Init();
     CHECK(Result_Ignore(Gameplay_Begin(&fake_Assets.battle, &fixture->enemy)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
-    CHECK_EQ_INT(m_MusicStarts, 1);
-    m_PauseBeeps = m_WarningBeeps = 0;
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY), 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 0);
 }
 
 static void M_Init(FIXTURE *const fixture)
@@ -237,7 +215,7 @@ TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
     };
     const INPUT_FRAME none = {};
     M_Run(&cancel);
-    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 1);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     M_Edge(cancel);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
@@ -246,7 +224,7 @@ TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
     const STEP events =
         M_Edge((INPUT_FRAME) { .single = GAME_KEY_Q | GAME_KEY_CANCEL });
     CHECK_EQ_INT(events.next, SCENE_EVENT_ABORT_GAME);
-    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 1);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     CHECK_EQ_INT(g_Session->seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
@@ -264,14 +242,14 @@ TEST(warning_flash_freezes_all_controls_for_twenty_seven_real_edges)
     M_Run(&right);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     M_Edge(right);
-    CHECK_EQ_INT(m_WarningBeeps, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 19), 1);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2432);
     for (uint8_t flash = 0; flash < 27; flash++) {
         M_Edge(right);
         CHECK_EQ_INT(g_Palette->tone, 100 + (flash & 1) * 50);
         CHECK_EQ_INT(Player_GetCenter(0).x, flash < 26 ? 2432 : 2496);
     }
-    CHECK_EQ_INT(m_WarningBeeps, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 19), 1);
     M_Close(&fixture);
 }
 
@@ -284,17 +262,17 @@ TEST(resuming_inside_a_warning_waits_a_new_edge_before_showing_the_next_tone)
     M_Run(&none);
     M_Edge(none);
     M_Edge((INPUT_FRAME) { .single = GAME_KEY_CANCEL });
-    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 1);
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_Edge(none);
     M_Edge((INPUT_FRAME) { .single = GAME_KEY_CANCEL });
     M_Edge(none);
     M_Edge((INPUT_FRAME) { .single = GAME_KEY_CANCEL });
-    CHECK_EQ_INT(m_PauseBeeps, 2);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 2);
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_Edge(none);
     CHECK_EQ_INT(g_Palette->tone, 150);
-    CHECK_EQ_INT(m_PauseBeeps, 2);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 2);
     M_Close(&fixture);
 }
 
@@ -315,7 +293,7 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
             edge < 17 ? FAKE_SCENE_NO_EVENT : SCENE_EVENT_ABORT_GAME);
         CHECK_EQ_INT(g_Palette->tone, edge < 17 ? 100 - edge * 6 : 0);
     }
-    CHECK_EQ_INT(m_PauseBeeps, 0);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 0);
     M_Close(&fixture);
 }
 
@@ -339,7 +317,7 @@ TEST(quitting_inside_a_warning_finishes_all_flash_edges_before_exit)
             events.next, i < 25 ? FAKE_SCENE_NO_EVENT : SCENE_EVENT_ABORT_GAME);
         CHECK_EQ_INT(Player_GetCenter(0).x, center);
     }
-    CHECK_EQ_INT(m_PauseBeeps, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 1);
     CHECK_EQ_INT(g_Session->seed, 2);
     M_Close(&fixture);
 }
@@ -371,7 +349,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         m_Paused = false;
         CHECK(
             Result_Ignore(Gameplay_Begin(&fake_Assets.battle, &fixture.enemy)));
-        CHECK_EQ_INT(m_MusicStarts, 2);
+        CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY), 2);
         const INPUT_FRAME none = {};
         if (warmup != 0) {
             M_Edge(none);
@@ -382,7 +360,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
             CHECK_EQ_INT(M_Edge(none).next, FAKE_SCENE_NO_EVENT);
         }
         CHECK_EQ_INT(g_Session->lives, 1);
-        CHECK_EQ_INT(m_MusicStarts, 2);
+        CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY), 2);
         CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
         CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
         CHECK_EQ_INT(Player_GetCenter(0).x, 2304);
@@ -546,7 +524,7 @@ TEST(attract_pairings_accept_exit_input_without_controlling_cpu_players)
                 }
             }
             CHECK_EQ_INT(events.next, SCENE_EVENT_DONE);
-            CHECK_EQ_INT(m_PauseBeeps, 0);
+            CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 0);
             CHECK_EQ_INT(g_Session->demo, demo);
             GAMEPLAY_VIEW view;
             Gameplay_GetView(&view);

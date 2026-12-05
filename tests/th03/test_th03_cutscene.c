@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th03/audio.h"
+#include "tests/th03/fakes/audio.h"
 #include "th03/cutscene.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
@@ -14,43 +14,15 @@ typedef struct {
     CUTSCENE_SCRIPT script;
 } FIXTURE;
 
-static bool m_Music;
-static uint16_t m_Measure;
-static uint32_t m_Sounds;
-
-bool Audio_IsMusicOn(void)
+// Returns the music and effect commands sent since M_Begin; a switch
+// counts as its stop, load and start.
+static size_t M_Sounds(void)
 {
-    return m_Music;
-}
-
-uint16_t Audio_GetSongMeasure(void)
-{
-    return m_Measure;
-}
-
-void Audio_StartSong(void)
-{
-    m_Sounds++;
-}
-
-void Audio_StopSong(void)
-{
-    m_Sounds++;
-}
-
-void Audio_SwitchSong(const MUSIC_ID id)
-{
-    m_Sounds += 3;
-}
-
-void Audio_FadeSong(const uint8_t speed)
-{
-    m_Sounds++;
-}
-
-void Audio_PlayEffectNow(const uint8_t id)
-{
-    m_Sounds++;
+    return FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY)
+        + FakeAudio_Count(FAKE_AUDIO_STOP_SONG, FAKE_AUDIO_ANY)
+        + 3 * FakeAudio_Count(FAKE_AUDIO_SWITCH_SONG, FAKE_AUDIO_ANY)
+        + FakeAudio_Count(FAKE_AUDIO_FADE_SONG, FAKE_AUDIO_ANY)
+        + FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT_NOW, FAKE_AUDIO_ANY);
 }
 
 static void M_Begin(
@@ -59,9 +31,7 @@ static void M_Begin(
 {
     memset(fixture, 0, sizeof(*fixture));
     Wait_BeginApplication();
-    m_Music = false;
-    m_Measure = 0;
-    m_Sounds = 0;
+    FakeAudio_Reset();
     g_Settings.fix_debouncing = false;
     Arena_Init(&fixture->arena, "Cutscene test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -157,7 +127,7 @@ TEST(measure_wait_uses_music_or_fallback_without_changing_the_wrong_counter)
     for (size_t music = 0; music < 2; music++) {
         FIXTURE fixture;
         M_Begin(&fixture, commands, ARRAY_SIZE(commands));
-        m_Music = music != 0;
+        fake_Audio.music_on = music != 0;
         for (size_t edge = 0; edge < 17; edge++) {
             Wait_VSync();
         }
@@ -168,7 +138,7 @@ TEST(measure_wait_uses_music_or_fallback_without_changing_the_wrong_counter)
         }
         CHECK_EQ_INT(g_Video->pages[0][320 * 640 + 80], 0);
         if (music != 0) {
-            m_Measure = 2;
+            fake_Audio.song_measure = 2;
             M_Poll(0);
         } else {
             M_Edge(&fixture, 0);
@@ -251,25 +221,25 @@ TEST(debouncing_consumes_one_confirmation_per_dialogue_wait)
             M_Begin(&fixture, commands, ARRAY_SIZE(commands));
             g_Settings.fix_debouncing = fix != 0;
             Cutscene_Begin(&fixture.script);
-            m_Music = kind != 0;
+            fake_Audio.music_on = kind != 0;
             CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).complete, fix == 0);
-            CHECK_EQ_INT(m_Sounds, fix != 0 ? 0 : 2);
+            CHECK_EQ_INT(M_Sounds(), fix != 0 ? 0 : 2);
             if (fix != 0) {
                 for (size_t edge = 0; edge < 10; edge++) {
                     CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
                 }
-                CHECK_EQ_INT(m_Sounds, 0);
+                CHECK_EQ_INT(M_Sounds(), 0);
                 M_Edge(&fixture, 0);
                 CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
-                CHECK_EQ_INT(m_Sounds, 1);
+                CHECK_EQ_INT(M_Sounds(), 1);
                 CHECK(!M_Poll(GAME_KEY_SHOT).complete);
                 for (size_t edge = 0; edge < 10; edge++) {
                     CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
                 }
-                CHECK_EQ_INT(m_Sounds, 1);
+                CHECK_EQ_INT(M_Sounds(), 1);
                 M_Edge(&fixture, 0);
                 CHECK(M_Edge(&fixture, GAME_KEY_SHOT).complete);
-                CHECK_EQ_INT(m_Sounds, 2);
+                CHECK_EQ_INT(M_Sounds(), 2);
             }
             Arena_Free(&fixture.arena);
         }
@@ -297,18 +267,18 @@ TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
             M_Begin(&fixture, commands, ARRAY_SIZE(commands));
             g_Settings.fix_debouncing = fix != 0;
             Cutscene_Begin(&fixture.script);
-            m_Music = kind != 0;
+            fake_Audio.music_on = kind != 0;
             CHECK(!M_Poll(0).complete);
             CHECK_EQ_INT(M_Edge(&fixture, GAME_KEY_SHOT).complete, fix == 0);
-            CHECK_EQ_INT(m_Sounds, fix != 0 ? 1 : 2);
+            CHECK_EQ_INT(M_Sounds(), fix != 0 ? 1 : 2);
             if (fix != 0) {
                 for (size_t edge = 0; edge < 10; edge++) {
                     CHECK(!M_Edge(&fixture, GAME_KEY_SHOT).complete);
                 }
-                CHECK_EQ_INT(m_Sounds, 1);
+                CHECK_EQ_INT(M_Sounds(), 1);
                 M_Edge(&fixture, 0);
                 CHECK(M_Edge(&fixture, GAME_KEY_SHOT).complete);
-                CHECK_EQ_INT(m_Sounds, 2);
+                CHECK_EQ_INT(M_Sounds(), 2);
             }
             Arena_Free(&fixture.arena);
         }
