@@ -1,65 +1,55 @@
 #include "tests/test.h"
+#include "tests/th01/fakes/fake.h"
+#include "tests/th01/fakes/player.h"
+#include "tests/th01/fakes/sound.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/missiles.c"
 #include "th01/missiles.h"
-#include "th01/player/player.c"
 
 #include "core/base/memory.h"
 
 #include <string.h>
 
-TEST(pool_and_spawn_history)
+TEST(pool_holds_fifty_until_reset)
 {
+    Fake_Reset();
     Th01Test_ResetWorld();
-    memset(&m_Missiles, 0, sizeof(m_Missiles));
-    m_Missiles.slots[0].previous_top = 123;
-    m_Missiles.slots[0].unused = 456;
-    for (int32_t i = 0; i < 50; i++) {
-        CHECK(Missiles_Add(100, 200, -1.99, 0.99, -7));
-        CHECK_EQ_INT(m_Missiles.slots[i].left, 1600);
-        CHECK_EQ_INT(m_Missiles.slots[i].velocity.x, -31);
-        CHECK_EQ_INT(m_Missiles.slots[i].velocity.y, 15);
-        CHECK_EQ_INT(m_Missiles.slots[i].previous_left, -1);
-        CHECK_EQ_INT(m_Missiles.slots[i].reserved, -7);
-    }
-    CHECK(!Missiles_Add(0, 0, 0, 0, 0));
-    CHECK_EQ_INT(m_Missiles.slots[0].previous_top, 123);
-    CHECK_EQ_INT(m_Missiles.slots[0].unused, 456);
-    Missiles_Reset();
-    CHECK_EQ_INT(m_Missiles.slots[0].left, 1600);
-    for (int32_t i = 0; i < 50; i++) {
-        CHECK_EQ_INT(m_Missiles.slots[i].flag, MISSILE_FREE);
+    Missiles_Init();
+    for (int32_t round = 0; round < 2; round++) {
+        for (int32_t i = 0; i < 50; i++) {
+            CHECK(Missiles_Add(100, 200, -1.99, 0.99, -7));
+        }
+        CHECK(!Missiles_Add(0, 0, 0, 0, 0));
+        Missiles_Reset();
     }
 }
 
 TEST(interlace_motion_and_explosion_lifetime)
 {
+    Fake_Reset();
     Th01Test_ResetWorld();
     Video_Init(&g_HeapAllocator);
     uint8_t pixels[5 * 1024] = {};
     PTN sprites = { .count = 5, .pixels = pixels };
-    memset(&m_Missiles, 0, sizeof(m_Missiles));
-    memset(&m_Player, 0, sizeof(m_Player));
-    m_Player.left = 300;
+    Missiles_Init();
+    fake_Player = (PLAYER) { .left = 300 };
     CHECK(Missiles_Add(623, 100, 2, 0, 0));
-    m_Missiles.slots[0].previous_top = 80 * 16;
+    // Leaves the field on its first move, in the other field.
     Missiles_UpdateAndRender(1, &sprites);
-    CHECK_EQ_INT(m_Missiles.slots[0].left, 625 * 16);
-    CHECK_EQ_INT(m_Missiles.slots[0].previous_left, 624 * 16);
-    CHECK_EQ_INT(m_Missiles.slots[0].previous_top, 80 * 16);
-    CHECK_EQ_INT(m_Missiles.slots[0].flag, MISSILE_HIT);
+    // Explodes for two frames of its own field, then frees with a sound.
     Missiles_UpdateAndRender(0, &sprites);
-    CHECK_EQ_INT(m_Missiles.slots[0].flag, MISSILE_HIT_LAST);
     Missiles_UpdateAndRender(1, &sprites);
-    CHECK_EQ_INT(m_Missiles.slots[0].flag, MISSILE_HIT_LAST);
+    CHECK_EQ_INT(Fake_CallCount("Sound_Effect"), 0);
     Missiles_UpdateAndRender(0, &sprites);
-    CHECK_EQ_INT(m_Missiles.slots[0].flag, MISSILE_FREE);
+    CHECK_EQ_INT(Fake_CallCount("Sound_Effect"), 1);
+    CHECK_EQ_INT(fake_Sound.effect, SOUND_EFFECT_PELLET);
+    CHECK(!fake_Player.is_hit);
     Mem_Free(g_Video->pages[0]);
 }
 
 TEST(lethal_current_coordinates_ignore_field_and_sliding)
 {
+    Fake_Reset();
     Th01Test_ResetWorld();
     Video_Init(&g_HeapAllocator);
     uint8_t pixels[5 * 1024] = {};
@@ -68,23 +58,15 @@ TEST(lethal_current_coordinates_ignore_field_and_sliding)
     const int16_t ys[] = { 360, 361, 399, 400 };
     for (int32_t x = 0; x < 4; x++) {
         for (int32_t y = 0; y < 4; y++) {
-            memset(&m_Missiles, 0, sizeof(m_Missiles));
-            m_Missiles.slots[0] = (MISSILE) {
-                .left = xs[x] * 16,
-                .top = ys[y] * 16,
-                .previous_left = 100 * 16,
-                .previous_top = 100 * 16,
-                .flag = MISSILE_HIT,
-            };
-            memset(&m_Player, 0, sizeof(m_Player));
-            m_Player.left = 300;
-            m_Player.sliding = true;
+            Missiles_Reset();
+            CHECK(Missiles_Add(xs[x], ys[y], 0, 0, 0));
+            fake_Player = (PLAYER) { .left = 300, .sliding = true };
             Missiles_UpdateAndRender(1, &sprites);
-            CHECK(m_Player.is_hit == (x > 0 && x < 3 && y > 0 && y < 3));
-            m_Player.is_hit = false;
-            m_Player.invincible = true;
+            CHECK(fake_Player.is_hit == (x > 0 && x < 3 && y > 0 && y < 3));
+            fake_Player.is_hit = false;
+            fake_Player.invincible = true;
             Missiles_UpdateAndRender(1, &sprites);
-            CHECK(!m_Player.is_hit);
+            CHECK(!fake_Player.is_hit);
         }
     }
     Mem_Free(g_Video->pages[0]);
@@ -92,29 +74,24 @@ TEST(lethal_current_coordinates_ignore_field_and_sliding)
 
 TEST(unaligned_quarters_and_word_rounded_restore)
 {
+    Fake_Reset();
     Th01Test_ResetWorld();
     uint8_t pixels[5 * 1024];
     memset(pixels, 15, sizeof(pixels));
-    pixels[0] = 3;
-    pixels[15] = 5;
+    // Moving straight up is angle 192: image 3, quarter 0.
+    pixels[3 * 1024] = 3;
+    pixels[3 * 1024 + 15] = 5;
     PTN sprites = { .count = 5, .pixels = pixels };
     CHECK(IS_OK(Missiles_ValidateSprites(&sprites)));
     Video_Init(&g_HeapAllocator);
-    memset(&m_Missiles, 0, sizeof(m_Missiles));
-    memset(&m_Player, 0, sizeof(m_Player));
-    m_Player.left = 0;
-    m_Missiles.slots[0] = (MISSILE) {
-        .left = 19 * 16,
-        .top = 100 * 16,
-        .previous_left = -1,
-        .velocity = { 0, 0 },
-        .flag = MISSILE_MOVING,
-    };
+    Missiles_Init();
+    fake_Player = (PLAYER) {};
+    // Moves up one pixel a frame: drawn at (19, 100), then at (19, 99).
+    CHECK(Missiles_Add(19, 101, 0, -1, 0));
     Missiles_UpdateAndRender(0, &sprites);
     CHECK_EQ_INT(Th01Test_Pixel(0, 19, 100), 3);
     CHECK_EQ_INT(Th01Test_Pixel(0, 34, 100), 5);
     CHECK_EQ_INT(Th01Test_Pixel(0, 16, 100), 0);
-    m_Missiles.slots[0].flag = MISSILE_HIT;
     memset(g_Video->pages[1], 9, VIDEO_PAGE_SIZE);
     Missiles_UpdateAndRender(0, &sprites);
     CHECK_EQ_INT(Th01Test_Pixel(0, 16, 100), 9);

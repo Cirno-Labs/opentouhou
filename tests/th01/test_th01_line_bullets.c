@@ -1,7 +1,8 @@
 #include "tests/test.h"
+#include "tests/th01/fakes/fake.h"
+#include "tests/th01/fakes/player.h"
 #include "tests/th01/th01_video.h"
 #include "th01/line_bullets.h"
-#include "th01/player/player.c"
 
 #include "core/base/memory.h"
 
@@ -9,35 +10,37 @@
 
 TEST(endpoint_hit_test_uses_supplied_unclipped_coordinates)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     const int16_t xs[] = { 300, 301, 331, 332 };
     const int16_t ys[] = { 384, 385, 400, 900 };
     for (int32_t x = 0; x < 4; x++) {
         for (int32_t y = 0; y < 4; y++) {
-            memset(&m_Player, 0, sizeof(m_Player));
-            m_Player.left = 300;
-            m_Player.sliding = true;
+            fake_Player = (PLAYER) {};
+            fake_Player.left = 300;
+            fake_Player.sliding = true;
             LineBullets_PutPatternedAndHitTest(100, 100, xs[x], ys[y], 7, 0);
-            CHECK(m_Player.is_hit == (x > 0 && x < 3 && y > 0));
-            m_Player.is_hit = false;
-            m_Player.invincible = true;
+            CHECK(fake_Player.is_hit == (x > 0 && x < 3 && y > 0));
+            fake_Player.is_hit = false;
+            fake_Player.invincible = true;
             LineBullets_PutAndHitTest(100, 100, xs[x], ys[y], 7);
-            CHECK(!m_Player.is_hit);
+            CHECK(!fake_Player.is_hit);
         }
     }
-    memset(&m_Player, 0, sizeof(m_Player));
-    m_Player.left = 300;
+    fake_Player = (PLAYER) {};
+    fake_Player.left = 300;
     LineBullets_PutAndHitTest(310, 390, 500, 390, 7);
-    CHECK(!m_Player.is_hit);
+    CHECK(!fake_Player.is_hit);
     LineBullets_PutAndHitTest(310, 390, 310, 100, 7);
-    CHECK(!m_Player.is_hit);
+    CHECK(!fake_Player.is_hit);
     LineBullets_Erase(100, 100, 310, 400);
-    CHECK(!m_Player.is_hit);
+    CHECK(!fake_Player.is_hit);
     Mem_Free(g_Video->pages[0]);
 }
 
 TEST(pattern_is_horizontal_mask_and_axis_paths_differ)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     Video_LinePatterned(3, 10, 3, 12, 5, 0xe0);
     for (int32_t y = 10; y <= 12; y++) {
@@ -57,6 +60,7 @@ TEST(pattern_is_horizontal_mask_and_axis_paths_differ)
 
 TEST(oblique_pattern_omits_final_cache_group)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     Video_LinePatterned(0, 0, 2, 1, 4, 0xe0);
     for (int32_t x = 0; x < 8; x++) {
@@ -68,6 +72,7 @@ TEST(oblique_pattern_omits_final_cache_group)
 
 TEST(raw_restore_uses_neighbor_bytes_and_one_past_cursor)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
     LineBullets_Erase(16, 10, 32, 10);
@@ -90,6 +95,7 @@ TEST(raw_restore_uses_neighbor_bytes_and_one_past_cursor)
 
 TEST(segment_crossing_extension_restores_only_mapped_planes)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     Video_Clear(1);
     memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
@@ -105,6 +111,7 @@ TEST(segment_crossing_extension_restores_only_mapped_planes)
 
 TEST(mask_writes_wrap_planar_addresses_and_keep_page_selection)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     Video_SelectDrawingPage(1);
     Video_LinePatterned(0, 410, 1, 410, 6, 0);
@@ -119,6 +126,7 @@ TEST(mask_writes_wrap_planar_addresses_and_keep_page_selection)
 
 TEST(raw_reset_coordinates_wrap_before_clipping)
 {
+    Fake_Reset();
     Video_Init(&g_HeapAllocator);
     memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
     Video_SelectDrawingPage(1);
