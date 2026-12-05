@@ -1,27 +1,44 @@
 #include "tests/test.h"
 #include "th01/display/video.h"
-#include "th01/wait.c"
 #include "th01/wait.h"
 
 #include <string.h>
 
-TEST(raw_wait_requires_next_edge_and_delay_reuses_it)
+// Counts VSyncs until the frame counter reads count1.
+static void M_SetCount1(const uint16_t count1)
+{
+    Wait_ResetFrame();
+    for (uint32_t i = 0; i < count1; i++) {
+        Wait_VSync();
+    }
+}
+
+// Counts VSyncs from a fresh application until the counters read count1
+// and count2; count2 must not be below count1.
+static void M_SetCounts(const uint16_t count1, const uint16_t count2)
 {
     Wait_BeginApplication();
-    m_VSync.count1 = 37;
-    m_VSync.count2 = 65516;
+    for (uint32_t i = 0; i < (uint32_t)(count2 - count1); i++) {
+        Wait_VSync();
+    }
+    M_SetCount1(count1);
+}
+
+TEST(raw_wait_requires_next_edge_and_delay_reuses_it)
+{
+    M_SetCounts(37, 65516);
     VSYNC_WAIT wait;
     Wait_BeginEdge(&wait);
     CHECK(!Wait_EdgeReady(&wait));
     CHECK(!Wait_EdgeReady(&wait));
-    CHECK_EQ_INT(m_VSync.count1, 37);
+    CHECK_EQ_INT(g_WaitVSync->count1, 37);
     Wait_VSync();
     CHECK(Wait_EdgeReady(&wait));
-    CHECK_EQ_INT(m_VSync.count1, 38);
-    CHECK_EQ_INT(m_VSync.count2, 65517);
+    CHECK_EQ_INT(g_WaitVSync->count1, 38);
+    CHECK_EQ_INT(g_WaitVSync->count2, 65517);
     CHECK(Wait_DelayReady(1));
-    CHECK_EQ_INT(m_VSync.count1, 0);
-    CHECK_EQ_INT(m_VSync.count2, 65517);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 65517);
     CHECK(!Wait_DelayReady(1));
     Wait_BeginEdge(&wait);
     CHECK(!Wait_EdgeReady(&wait));
@@ -32,40 +49,36 @@ TEST(raw_wait_requires_next_edge_and_delay_reuses_it)
 
 TEST(delay_resets_on_exit_and_wraps_at_sixteen_bits)
 {
-    Wait_BeginApplication();
-    m_VSync.count1 = 1;
-    m_VSync.count2 = 32767;
+    M_SetCounts(1, 32767);
     CHECK(!Wait_DelayReady(2));
-    CHECK_EQ_INT(m_VSync.count1, 1);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
     Wait_VSync();
-    CHECK_EQ_INT(m_VSync.count2, 32768);
+    CHECK_EQ_INT(g_WaitVSync->count2, 32768);
     CHECK(Wait_DelayReady(2));
-    CHECK_EQ_INT(m_VSync.count1, 0);
-    m_VSync.count1 = 32767;
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    M_SetCount1(32767);
     Wait_VSync();
-    CHECK_EQ_INT(m_VSync.count1, 32768);
+    CHECK_EQ_INT(g_WaitVSync->count1, 32768);
     CHECK(Wait_DelayReady(32768));
-    m_VSync.count1 = 65535;
+    M_SetCount1(65535);
     CHECK(Wait_DelayReady(65535));
-    m_VSync.count1 = 65535;
+    M_SetCount1(65535);
     Wait_VSync();
-    CHECK_EQ_INT(m_VSync.count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK(!Wait_DelayReady(65535));
-    m_VSync.count1 = 19;
+    M_SetCount1(19);
     CHECK(Wait_DelayReady(0));
-    CHECK_EQ_INT(m_VSync.count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
 }
 
 TEST(program_switch_counts_the_latched_vsync)
 {
-    Wait_BeginApplication();
-    m_VSync.count1 = 37;
-    m_VSync.count2 = 65516;
-    m_VSync.edges = 5;
+    M_SetCounts(37, 65516);
+    const uint64_t edges = g_WaitVSync->edges;
     Wait_BeginProgram();
-    CHECK_EQ_INT(m_VSync.count1, 1);
-    CHECK_EQ_INT(m_VSync.count2, 1);
-    CHECK_EQ_INT((int32_t)m_VSync.edges, 5);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
+    CHECK_EQ_INT(g_WaitVSync->count2, 1);
+    CHECK(g_WaitVSync->edges == edges);
     CHECK(Wait_DelayReady(1));
 }
 

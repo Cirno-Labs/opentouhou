@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/th01/th01_world.h"
-#include "th01/stage_group.c"
 #include "th01/stage_group.h"
 
 #include "core/base/arena.h"
@@ -59,8 +58,7 @@ TEST(cached_activation_borrows_independent_layouts)
     for (size_t i = 0; i < sizeof(ids); i++) {
         const uint8_t id = ids[i];
         StageGroup_Activate(&cache[id]);
-        CHECK(m_Group.active == &cache[id]);
-        CHECK_EQ_INT(m_Group.active->background[2], '0' + id);
+        CHECK_EQ_INT(cache[id].background[2], '0' + id);
         StageGroup_BeginStage(0, true, &sprites);
         CHECK_EQ_INT(g_StageObjects->card_count, 1);
         CHECK_EQ_INT(g_StageObjects->cards[0].left, id * 32);
