@@ -6,6 +6,7 @@
 #include "th07/game_manager.h"
 #include "th07/play_time.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -383,13 +384,10 @@ static void M_StartNameEntry(M_BOARD *const board)
 
 static void M_UpdateNameEntry(M_BOARD *const board)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     if (M_RecordsNoScore()) {
         board->state = M_STATE_STATISTICS;
         board->frame = 0;
-        memcpy(
-            gm->records.spell_cards, gm->records.saved_spell_cards,
-            sizeof(gm->records.spell_cards));
+        Progress_RestoreSpellCards();
         return;
     }
     if (board->frame == 0) {
@@ -668,7 +666,7 @@ static bool M_HighlightMenu(M_BOARD *const board)
             sprite->pos_offset = (VEC3) {};
         }
     }
-    if (GameManager_IsAnyPhantasmUnlocked()) {
+    if (Progress_IsAnyPhantasmUnlocked()) {
         return true;
     }
     board->sprites[M_PHANTASM_ITEM].visible = false;
@@ -711,8 +709,7 @@ static void M_OpenList(
 static void M_UpdateMenu(M_BOARD *const board)
 {
     const int32_t step = M_MoveVertical(&board->cursor, M_MENU_ITEM_COUNT);
-    if (board->cursor == M_PHANTASM_ITEM
-        && !GameManager_IsAnyPhantasmUnlocked()) {
+    if (board->cursor == M_PHANTASM_ITEM && !Progress_IsAnyPhantasmUnlocked()) {
         board->cursor += step;
     }
     M_HighlightMenu(board);
@@ -771,14 +768,7 @@ static void M_UpdateUnlock(M_BOARD *const board)
         return;
     }
     if (board->unlock_progress >= 10) {
-        for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            for (int32_t k = 0; k < SCORE_DIFFICULTY_COUNT; k++) {
-                g_GameManager.records.clears[shot].no_continues[k] =
-                    M_CLEAR_STAGE;
-                g_GameManager.records.clears[shot].with_continues[k] =
-                    M_CLEAR_STAGE;
-            }
-        }
+        Progress_ClearAllStages();
         board->unlock_progress = 0;
         Sound_Queue(SOUND_EXTEND);
         return;
@@ -822,8 +812,7 @@ static void M_RenderSpellCards(M_BOARD *const board)
         if (i >= SPELL_CARD_COUNT) {
             break;
         }
-        const SPELL_CARD_RECORD *const card =
-            &g_GameManager.records.spell_cards[i];
+        const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[i];
         ANM_VM *const vm = &board->text_sprites[i % M_SPELL_PAGE_SIZE];
         if (card->attempts[SCORE_ALL_SHOTS] == 0) {
             Result_Log(
@@ -895,7 +884,7 @@ static void M_RenderCounts(
 {
     char text[160];
     int32_t length = snprintf(text, sizeof(text), "%s", label);
-    const bool phantasm = GameManager_IsAnyPhantasmUnlocked();
+    const bool phantasm = Progress_IsAnyPhantasmUnlocked();
     for (int32_t d = 0; d < PLAY_STATS_DIFFICULTY_COUNT; d++) {
         if (d != 5 || phantasm) {
             length += snprintf(
@@ -915,7 +904,7 @@ static void M_RenderStatRow(
     ANM_VM *const vm, const char *const row, const char *const row_phantasm,
     const int32_t counts[PLAY_STATS_DIFFICULTY_COUNT])
 {
-    if (GameManager_IsAnyPhantasmUnlocked()) {
+    if (Progress_IsAnyPhantasmUnlocked()) {
         Result_Log(
             Anm_RenderText(
                 vm, 0xffffff, 0, row_phantasm, counts[0], counts[1], counts[2],
@@ -968,7 +957,7 @@ static void M_RenderPlayStats(M_BOARD *const board)
     Result_Log(
         Anm_RenderText(
             vm, 0xffffff, 0, "%s",
-            GameManager_IsAnyPhantasmUnlocked()
+            Progress_IsAnyPhantasmUnlocked()
                 ? g_Strings[STRING_STATS_PLAY_COUNT_HEADER_PHANTASM]
                 : g_Strings[STRING_STATS_PLAY_COUNT_HEADER]),
         LOG_LEVEL_WARNING);
@@ -1236,7 +1225,7 @@ static void M_DrawSpellCards(M_BOARD *const board, VEC3 pos)
         }
         if (index >= 0) {
             const SPELL_CARD_RECORD *const card =
-                &g_GameManager.records.spell_cards[index];
+                &g_Progress->spell_cards[index];
             ANM_VM *const divider = &board->divider;
             divider->pos = (VEC3) { pos.x + 320.0f, pos.y + 16.0f, pos.z };
             divider->scale_x = 2.375f;
@@ -1472,8 +1461,7 @@ static void M_CountCaptures(M_BOARD *const board)
     for (int32_t i = 0; i < M_SPELL_SHOT_COUNT; i++) {
         board->captured_counts[i] = 0;
         for (int32_t j = 0; j < SPELL_CARD_COUNT; j++) {
-            const SPELL_CARD_RECORD *const card =
-                &g_GameManager.records.spell_cards[j];
+            const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[j];
             if (card->header.magic == SPELL_CARD_MAGIC
                 && card->header.version == 1 && card->captures[i] != 0) {
                 board->captured_counts[i]++;
@@ -1485,14 +1473,13 @@ static void M_CountCaptures(M_BOARD *const board)
 static RESULT M_Begin(const bool entry)
 {
     M_BOARD *const board = &m_Board;
-    GAME_MANAGER *const gm = &g_GameManager;
     memset(board, 0, sizeof(*board));
     board->cursor = 1;
     if (entry) {
         board->state =
             g_Session->run.in_practice ? M_STATE_PRACTICE : M_STATE_NAME_ENTRY;
     }
-    GameManager_IsAnyPhantasmUnlocked();
+    Progress_UnlockPhantasm();
     MUST(M_LoadGraphics(board));
     board->saved_cursor = 0;
     board->score_loaded = true;
@@ -1500,11 +1487,7 @@ static RESULT M_Begin(const bool entry)
     board->name_entry_at_end = Saves_LoadLastName(&board->last_name);
     if (board->state != M_STATE_NAME_ENTRY
         && board->state != M_STATE_PRACTICE) {
-        const SCORE_FILE *const file = Saves_GetScoreFile();
-        Saves_LoadSpellCards(file, gm->records.spell_cards);
-        Saves_LoadClears(file, gm->records.clears);
-        GameManager_IsAnyPhantasmUnlocked();
-        Saves_LoadPractice(file, gm->records.practice);
+        Progress_Load();
     }
     if (board->state == M_STATE_PRACTICE) {
         const int32_t stage = g_Session->run.stage - 1;
@@ -1513,12 +1496,9 @@ static RESULT M_Begin(const bool entry)
                 || g_Session->run.difficulty >= SCORE_PRACTICE_DIFFICULTY_COUNT,
             "no practice score for stage %d, difficulty %d",
             g_Session->run.stage, g_Session->run.difficulty);
-        PRACTICE_RECORD *const record =
-            &gm->records.practice[g_Session->run.shot_index][stage]
-                                 [g_Session->run.difficulty];
-        if (record->score < g_Session->score.value) {
-            record->score = g_Session->score.value;
-        }
+        Progress_KeepPracticeScore(
+            g_Session->run.shot_index, stage, g_Session->run.difficulty,
+            g_Session->score.value);
         board->state = M_STATE_REPLAY_PROMPT;
         M_CopyName(
             board->name, sizeof(board->name), board->last_name.name,
@@ -1535,7 +1515,7 @@ static void M_End(const SCENE to)
 {
     M_BOARD *const board = &m_Board;
     if (board->score_loaded) {
-        Saves_SaveScoreLists(board->scores, &board->last_name);
+        Progress_SaveScoreLists(board->scores, &board->last_name);
     }
     board->score_loaded = false;
     for (int32_t slot = M_ANM_SLOT; slot < M_ANM_SLOT + 4; slot++) {

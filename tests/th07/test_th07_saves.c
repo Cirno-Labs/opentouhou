@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/th07/replay_lzss_literals.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/session.h"
@@ -113,6 +114,7 @@ static bool M_FileEquals(
 static void M_SetUp(const char *const user_dir)
 {
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     Session_SetShotIndex(2);
     Session_SetDifficulty(2);
@@ -142,18 +144,13 @@ static char *M_OpenWithScore(const char *const name, const uint32_t score)
     return directory;
 }
 
-static SPELL_CARD_RECORD *M_Card(const int32_t index)
-{
-    return &g_GameManager.records.spell_cards[index];
-}
-
 TEST(open_reads_the_game_records_of_the_score_file)
 {
     char *const directory = M_OpenWithScore("open", 4000000);
-    Saves_LoadGameRecords();
+    Progress_LoadGameProgress();
     CHECK_EQ_INT(g_Session->score.high, 4000000);
     CHECK_EQ_INT(g_Session->score.high_continues, 3);
-    CHECK_EQ_INT(g_GameManager.records.clears[1].with_continues[2], 4);
+    CHECK_EQ_INT(g_Progress->clears[1].with_continues[2], 4);
     CHECK_EQ_INT(g_GameManager.records.play_stats.play_hours, 11);
     M_TearDown();
     Mem_Free(directory);
@@ -165,7 +162,7 @@ TEST(open_treats_an_invalid_score_file_as_empty)
     char *const path = TestDir_Join(directory, "score.dat");
     TestDir_Write(path, "not a score file at all, too short?", 36);
     M_SetUp(directory);
-    Saves_LoadGameRecords();
+    Progress_LoadGameProgress();
     CHECK_EQ_INT(g_Session->score.high, SCORE_DEFAULT_HIGH_SCORE);
     CHECK_EQ_INT(g_GameManager.records.play_stats.header.size, 0x160);
     M_TearDown();
@@ -179,7 +176,7 @@ TEST(save_score_draws_the_key_and_random_byte)
     RANDOM expected = *g_Random;
     const uint8_t key = (uint8_t)RandomReference_U16InRange(&expected, 256);
     const uint8_t random = (uint8_t)RandomReference_U16InRange(&expected, 256);
-    Saves_SaveScore();
+    Progress_Save();
     CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     const SCORE_FILE *const file = Saves_GetScoreFile();
     CHECK_EQ_INT(file->data[1], key);
@@ -190,12 +187,12 @@ TEST(save_score_draws_the_key_and_random_byte)
 TEST(save_score_reloads_the_records_and_keeps_the_play_stats)
 {
     char *const directory = M_OpenWithScore("reload", 4000000);
-    g_GameManager.records.clears[1].with_continues[2] = 6;
-    g_GameManager.records.practice[0][0][0].score = 99;
+    Progress_MarkCleared(1, 2, true);
+    Progress_KeepPracticeScore(0, 0, 0, 99);
     g_GameManager.records.play_stats.play_hours = 12;
-    Saves_SaveScore();
-    CHECK_EQ_INT(g_GameManager.records.clears[1].with_continues[2], 4);
-    CHECK_EQ_INT(g_GameManager.records.practice[0][0][0].score, 0);
+    Progress_Save();
+    CHECK_EQ_INT(g_Progress->clears[1].with_continues[2], 4);
+    CHECK_EQ_INT(g_Progress->practice[0][0][0].score, 0);
     uint8_t high_continues = 0;
     CHECK_EQ_INT(
         Saves_GetHighScore(Saves_GetScoreFile(), 2, 2, &high_continues),
@@ -213,7 +210,7 @@ TEST(a_saved_score_file_is_written_after_the_tick)
     char *const path = TestDir_Join(directory, "score.dat");
     M_SetUp(directory);
     g_GameManager.records.play_stats.play_hours = 3;
-    Saves_SaveScore();
+    Progress_Save();
     CHECK(!File_Exists(path));
     CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
     CHECK(File_Exists(path));
@@ -229,7 +226,7 @@ TEST(saves_without_a_user_directory_stay_in_memory_and_fail_to_write)
 {
     M_SetUp(nullptr);
     g_GameManager.records.play_stats.play_hours = 5;
-    Saves_SaveScore();
+    Progress_Save();
     const RESULT result = Saves_Write();
     CHECK(!IS_OK(result));
     Result_Ignore(result);
@@ -342,114 +339,6 @@ TEST(the_clock_counts_frames_only_while_playing)
     Saves_ResetFrames();
     CHECK(clock->expected_frames == 0.0f);
     CHECK(clock->achieved_frames == 0.0f);
-    M_TearDown();
-}
-
-TEST(attempt_stores_the_name_and_counts_for_the_shot_and_every_shot)
-{
-    M_SetUp(nullptr);
-    Saves_LoadGameRecords();
-    SPELL_CARD_RECORD *const card = M_Card(7);
-    memset(card->name, 0xcc, sizeof(card->name));
-    Saves_AddSpellCardAttempt(7, "AB");
-    CHECK_EQ_STR((const char *)card->name, "AB");
-    CHECK_EQ_INT(card->name[3], 0xcc);
-    CHECK_EQ_INT(card->attempts[2], 1);
-    CHECK_EQ_INT(card->attempts[SCORE_ALL_SHOTS], 1);
-    CHECK_EQ_INT(card->checksum, (uint8_t)('A' + 'B' + 2));
-    Saves_AddSpellCardAttempt(7, "AB");
-    CHECK_EQ_INT(card->attempts[2], 2);
-    int32_t captures;
-    int32_t attempts;
-    Saves_GetSpellCardRecord(7, &captures, &attempts);
-    CHECK_EQ_INT(captures, 0);
-    CHECK_EQ_INT(attempts, 2);
-    M_TearDown();
-}
-
-TEST(attempt_resets_the_counts_when_the_checksum_does_not_match)
-{
-    M_SetUp(nullptr);
-    Saves_LoadGameRecords();
-    SPELL_CARD_RECORD *const card = M_Card(3);
-    card->attempts[0] = 40;
-    card->captures[6] = 20;
-    card->max_bonus[1] = 1000;
-    card->checksum = 0;
-    Saves_AddSpellCardAttempt(3, "X");
-    CHECK_EQ_INT(card->attempts[0], 0);
-    CHECK_EQ_INT(card->captures[6], 0);
-    CHECK_EQ_INT(card->max_bonus[1], 0);
-    CHECK_EQ_INT(card->attempts[6], 1);
-    M_TearDown();
-}
-
-TEST(counts_stop_at_9999)
-{
-    M_SetUp(nullptr);
-    Saves_LoadGameRecords();
-    SPELL_CARD_RECORD *const card = M_Card(0);
-    Saves_AddSpellCardAttempt(0, "A");
-    card->attempts[2] = 9999;
-    card->captures[6] = 9999;
-    card->checksum = (uint8_t)(card->checksum + 9998 + 9999);
-    Saves_AddSpellCardAttempt(0, "A");
-    Saves_AddSpellCardCapture(0, 10);
-    CHECK_EQ_INT(card->attempts[2], 9999);
-    CHECK_EQ_INT(card->attempts[6], 2);
-    CHECK_EQ_INT(card->captures[6], 9999);
-    CHECK_EQ_INT(card->captures[2], 1);
-    M_TearDown();
-}
-
-TEST(capture_keeps_the_best_bonus_compared_unsigned)
-{
-    M_SetUp(nullptr);
-    Saves_LoadGameRecords();
-    SPELL_CARD_RECORD *const card = M_Card(9);
-    Saves_AddSpellCardCapture(9, 500);
-    Saves_AddSpellCardCapture(9, 300);
-    CHECK_EQ_INT(card->max_bonus[2], 500);
-    CHECK_EQ_INT(card->max_bonus[SCORE_ALL_SHOTS], 500);
-    Saves_AddSpellCardCapture(9, -1);
-    CHECK_EQ_INT(card->max_bonus[2], 0xffffffff);
-    CHECK_EQ_INT(card->captures[2], 3);
-    M_TearDown();
-}
-
-TEST(load_game_records_empties_the_spell_cards)
-{
-    M_SetUp(nullptr);
-    M_Card(5)->captures[6] = 7;
-    Saves_LoadGameRecords();
-    CHECK_EQ_INT(M_Card(5)->captures[6], 0);
-    CHECK_EQ_INT(M_Card(5)->header.magic, SPELL_CARD_MAGIC);
-    CHECK_EQ_INT(M_Card(5)->header.size, 0x78);
-    CHECK_EQ_INT(M_Card(5)->index, 5);
-    M_TearDown();
-}
-
-TEST(load_game_records_keeps_a_copy_of_the_spell_cards)
-{
-    M_SetUp(nullptr);
-    Saves_LoadGameRecords();
-    const GAME_MANAGER *const gm = &g_GameManager;
-    CHECK(
-        memcmp(
-            gm->records.saved_spell_cards, gm->records.spell_cards,
-            sizeof(gm->records.spell_cards))
-        == 0);
-    M_TearDown();
-}
-
-TEST(load_title_records_keeps_the_spell_cards)
-{
-    M_SetUp(nullptr);
-    M_Card(5)->captures[6] = 7;
-    g_GameManager.records.clears[0].no_continues[0] = 9;
-    Saves_LoadTitleRecords();
-    CHECK_EQ_INT(M_Card(5)->captures[6], 7);
-    CHECK_EQ_INT(g_GameManager.records.clears[0].no_continues[0], 1);
     M_TearDown();
 }
 

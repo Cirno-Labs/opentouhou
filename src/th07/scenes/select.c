@@ -3,7 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/scenes/title.h"
 #include "th07/session.h"
@@ -134,11 +134,11 @@ static bool M_CharacterOpen(const int32_t character)
 {
     switch (g_Settings.difficulty) {
     case 4:
-        return GameManager_IsExtraUnlocked(character * 2)
-            || GameManager_IsExtraUnlocked(character * 2 + 1);
+        return Progress_IsExtraUnlocked(character * 2)
+            || Progress_IsExtraUnlocked(character * 2 + 1);
     case 5:
-        return GameManager_IsPhantasmUnlocked(character * 2)
-            || GameManager_IsPhantasmUnlocked(character * 2 + 1);
+        return Progress_IsPhantasmUnlocked(character * 2)
+            || Progress_IsPhantasmUnlocked(character * 2 + 1);
     default:
         return true;
     }
@@ -149,9 +149,9 @@ static bool M_ShotOpen(const int32_t shot)
     const int32_t index = g_Session->run.character * 2 + shot;
     switch (g_Settings.difficulty) {
     case 4:
-        return GameManager_IsExtraUnlocked(index);
+        return Progress_IsExtraUnlocked(index);
     case 5:
-        return GameManager_IsPhantasmUnlocked(index);
+        return Progress_IsPhantasmUnlocked(index);
     default:
         return true;
     }
@@ -219,7 +219,7 @@ static void M_MarkDifficulty(M_SELECT *const select)
     const int32_t difficulty = g_Settings.difficulty;
     if (difficulty < DIFFICULTY_EXTRA) {
         Title_GetSprite(difficulty + 0x43)->pending_interrupt = 9;
-    } else if (!GameManager_IsAnyPhantasmUnlocked()) {
+    } else if (!Progress_IsAnyPhantasmUnlocked()) {
         Title_GetSprite(0xa1)->pending_interrupt = 9;
     } else {
         Title_GetSprite(difficulty + 0x9e)->pending_interrupt = 9;
@@ -258,7 +258,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             select->cursor = g_Settings.difficulty;
             if (!extra) {
                 Title_Interrupt(7);
-            } else if (!GameManager_IsAnyPhantasmUnlocked()) {
+            } else if (!Progress_IsAnyPhantasmUnlocked()) {
                 Title_Interrupt(12);
                 select->cursor = 4;
             } else {
@@ -289,7 +289,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         break;
     case M_SUB_MENU: {
         const int32_t count =
-            !extra ? 4 : (GameManager_IsAnyPhantasmUnlocked() ? 2 : 1);
+            !extra ? 4 : (Progress_IsAnyPhantasmUnlocked() ? 2 : 1);
         if (Title_MoveCursor(&select->cursor, count) != 0
             && (!extra || count == 2)) {
             M_HighlightDifficulty(select);
@@ -479,11 +479,10 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 
 static int32_t M_PracticeStages(void)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     const int32_t shot =
         g_Session->run.character * 2 + g_Session->run.shot_type;
     int32_t count =
-        gm->records.clears[shot].with_continues[g_Settings.difficulty];
+        g_Progress->clears[shot].with_continues[g_Settings.difficulty];
     if (count >= 99) {
         count = 6;
     }
@@ -536,7 +535,6 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
 
 static void M_DrawPracticeScores(const M_SELECT *const select)
 {
-    const GAME_MANAGER *const gm = &g_GameManager;
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetHighlight(false);
     VEC3 pos = Title_GetSprite(0x83)->pos;
@@ -545,7 +543,7 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
     const int32_t shot =
         g_Session->run.character * 2 + g_Session->run.shot_type;
     const int32_t difficulty = g_Settings.difficulty;
-    const int32_t cleared = gm->records.clears[shot].with_continues[difficulty];
+    const int32_t cleared = g_Progress->clears[shot].with_continues[difficulty];
     for (int32_t i = 0; i < 6; i++) {
         Ascii_SetHighlight(i == select->cursor);
         if (i == select->cursor) {
@@ -558,8 +556,8 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
         Ascii_AddFormat(
             pos, g_Strings[STRING_PRACTICE_SCORE],
             g_Strings[m_PracticeStageNames[i]],
-            (int32_t)gm->records.practice[shot][i][difficulty].score,
-            (int32_t)gm->records.practice[shot][i][difficulty].play_count);
+            (int32_t)g_Progress->practice[shot][i][difficulty].score,
+            (int32_t)g_Progress->practice[shot][i][difficulty].play_count);
         pos.y += 16.0f;
     }
     Ascii_SetColor(COLOR_WHITE);

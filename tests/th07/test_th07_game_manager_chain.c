@@ -11,6 +11,7 @@
 #include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -143,15 +144,16 @@ static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
     return m_ReplayFails ? FAIL("test replay failure") : OK;
 }
 
-static void M_SaveScore(void)
+static void M_LoadScoreLists(void)
 {
     M_Event('D');
 }
 
-static void M_LoadGameRecords(void)
+static uint32_t M_GetHighScore(uint8_t *const continues)
 {
     M_Event('H');
-    Session_SetHighScore(1234567, 2);
+    *continues = 2;
+    return 1234567;
 }
 
 static void M_QueueSound(const int32_t sound)
@@ -201,6 +203,7 @@ static void M_Setup(void)
     Chain_Shutdown();
     Chain_Init();
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     Random_SetSeed(1234);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -237,8 +240,8 @@ static void M_Setup(void)
     fake_Player.on_remove = M_PlayerRemove;
     fake_Replay.on_register = M_ReplayRegister;
     fake_Replay.on_end_stage = M_ReplayEndStage;
-    fake_Saves.on_load_game_records = M_LoadGameRecords;
-    fake_Saves.on_save_score = M_SaveScore;
+    fake_Saves.on_load_score_lists = M_LoadScoreLists;
+    fake_Saves.on_get_high_score = M_GetHighScore;
     fake_Sound.on_queue = M_QueueSound;
     fake_Sound.on_play_music = M_PlayMusic;
     fake_Sound.on_stop_music = M_StopMusic;
@@ -438,12 +441,11 @@ TEST(a_practice_takes_its_high_score_and_counts_its_play)
     Session_SetPractice(true);
     Session_SetDifficulty(3);
     Session_SetStage(4);
-    g_GameManager.records.practice[3][4][3].score = 7654;
-    g_GameManager.records.practice[3][4][3].play_count = 9;
+    Progress_KeepPracticeScore(3, 4, 3, 7654);
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_INT(g_Session->score.high, 7654);
     CHECK_EQ_INT(g_Session->score.high_continues, 0);
-    CHECK_EQ_INT(g_GameManager.records.practice[3][4][3].play_count, 10);
+    CHECK_EQ_INT(g_Progress->practice[3][4][3].play_count, 1);
 }
 
 TEST(new_game_counts_the_play_retry_and_practice)
@@ -526,18 +528,18 @@ TEST(a_stage_records_the_stages_cleared)
     session.stats.continues_used = 1;
     Session_Restore(&session);
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[1], 0);
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[1], 3);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[1], 0);
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[1], 3);
     GameManager_Remove();
     session = *g_Session;
     session.stats.continues_used = 0;
     Session_Restore(&session);
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[1], 4);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[1], 4);
     GameManager_Remove();
     Session_SetReplay(true);
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[1], 4);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[1], 4);
 }
 
 TEST(a_failed_setup_fails_the_register)

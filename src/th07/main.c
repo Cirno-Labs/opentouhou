@@ -6,6 +6,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scenes/title.h"
@@ -79,6 +80,7 @@ static RESULT M_Init(void)
     Saves_Load();
     M_KeepDemos();
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     Saves_LoadPlayStats();
     m_GameInitialized = true;
@@ -117,7 +119,7 @@ static void M_Shutdown(void)
 {
     if (m_GameInitialized) {
         // The original saves score.dat as it exits.
-        Saves_SaveScore();
+        Progress_Save();
         Game_Shutdown();
         m_GameInitialized = false;
     }

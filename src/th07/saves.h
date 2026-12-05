@@ -31,8 +31,7 @@
 // of range for its records. A record that reaches past the data also ends
 // a scan, where the original reads out of bounds.
 
-// Updates, loads and saves the score records that g_GameManager.records
-// keeps during a game.
+// th07/progress keeps the records of score.dat during a game.
 
 #define SAVED_REPLAY_SLOT_COUNT 15
 #define SAVED_REPLAY_USER_COUNT 45
@@ -339,44 +338,9 @@ void Saves_WriteScoreFile(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *records, uint8_t key, uint8_t random);
 
-// Starts an attempt at spell card index by g_Session->run.shot_index,
-// outside replays: stores the CP932 name as the original's strcpy does,
-// and resets the counts when the record's checksum does not match. Then
-// counts the attempt for the shot and for every shot, up to 9999. A name
-// that does not fit the record is cut at 48 bytes, where the original
-// overflows.
-void Saves_AddSpellCardAttempt(int32_t index, const char *name);
-
-// Counts a capture of spell card index with bonus by
-// g_Session->run.shot_index, outside replays, for the shot and for every
-// shot: the best bonus and the captures, up to 9999.
-void Saves_AddSpellCardCapture(int32_t index, int32_t bonus);
-
-// Returns the captures and the attempts of spell card index by
-// g_Session->run.shot_index.
-void Saves_GetSpellCardRecord(
-    int32_t index, int32_t *captures, int32_t *attempts);
-
-// Loads the records of score.dat as a new game starts: empties the spell
-// cards, then loads the high score of the shot and difficulty and its
-// continues, the spell cards that the file has, the clears and the
-// practice scores. Keeps a copy of the spell cards in saved_spell_cards.
-void Saves_LoadGameRecords(void);
-
-// Loads the clears, the practice scores and the spell cards of score.dat,
-// as the title does when it starts.
-void Saves_LoadTitleRecords(void);
-
 // Loads the play statistics of score.dat, or empty ones, as the game does
 // when it starts.
 void Saves_LoadPlayStats(void);
-
-// Saves score.dat as the result screen does when a game starts and when
-// the game ends: loads the clears, the practice scores and the spell cards
-// from it again, then writes them back with its high scores, its last name
-// and the play statistics. Draws the file's key and random byte from the
-// gameplay RNG.
-void Saves_SaveScore(void);
 
 // Returns score.dat as the simulation last saved it, or as it was read.
 const SCORE_FILE *Saves_GetScoreFile(void);
@@ -402,8 +366,8 @@ void Saves_LoadScoreLists(
 // over it. Returns whether score.dat has one.
 bool Saves_LoadLastName(LAST_NAME_RECORD *name);
 
-// Saves score.dat from lists, last_name and the records of g_GameManager.
-// Draws the file's key and random byte from the gameplay RNG.
+// Saves score.dat from lists and records. Draws the file's key and random
+// byte from the gameplay RNG.
 void Saves_SaveScoreLists(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const LAST_NAME_RECORD *last_name);
+    const SCORE_RECORDS *records);

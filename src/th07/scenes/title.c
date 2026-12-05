@@ -5,6 +5,7 @@
 #include "th07/buttons.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -309,7 +310,7 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
         M_OpenSelect(menu);
         return CHAIN_CONTINUE;
     case 1:
-        if (GameManager_IsAnyExtraUnlocked()) {
+        if (Progress_IsAnyExtraUnlocked()) {
             Session_SetPractice(false);
             M_OpenSelect(menu);
             return CHAIN_CONTINUE;
@@ -392,7 +393,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
 {
     const int32_t moved = Title_MoveCursor(&menu->cursor, 8);
     if (moved != 0) {
-        while (!GameManager_IsAnyExtraUnlocked() && menu->cursor == 1) {
+        while (!Progress_IsAnyExtraUnlocked() && menu->cursor == 1) {
             menu->cursor += moved;
         }
         Title_Highlight(1, 8, menu->cursor);
@@ -919,7 +920,7 @@ static RESULT M_Begin(const SCENE from)
     if (g_Session->run.in_demo) {
         Session_SetReplay(false);
     }
-    Saves_LoadTitleRecords();
+    Progress_LoadTitleProgress();
     if (gm->records.play_stats.play_hours < 7) {
         Session_SetMaxContinues(3);
     } else if (gm->records.play_stats.play_hours < 14) {
@@ -927,9 +928,10 @@ static RESULT M_Begin(const SCENE from)
     } else {
         Session_SetMaxContinues(5);
     }
-    const bool open = GameManager_IsAnyPhantasmUnlocked();
-    if (!gm->records.phantasm_was_open && open) {
-        gm->records.phantasm_was_open = open;
+    Progress_UnlockPhantasm();
+    const bool open = Progress_IsAnyPhantasmUnlocked();
+    if (!gm->mode.phantasm_was_open && open) {
+        gm->mode.phantasm_was_open = open;
         Result_Log(
             Anm_LoadSurface(0, "data/title/phantasm.jpg"), LOG_LEVEL_WARNING);
         menu->splash = true;
@@ -938,7 +940,7 @@ static RESULT M_Begin(const SCENE from)
         menu->added = true;
         return OK;
     }
-    gm->records.phantasm_was_open = open;
+    gm->mode.phantasm_was_open = open;
     MUST(M_FinishAdded(menu));
     menu->added = true;
     return OK;

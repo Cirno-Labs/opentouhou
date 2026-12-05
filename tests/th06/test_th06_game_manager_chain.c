@@ -9,6 +9,7 @@
 #include "th06/gui.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
+#include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -168,23 +169,45 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     return m_ReplayFailed ? FAIL("test replay failure") : OK;
 }
 
-void Saves_LoadGameRecords(
-    uint32_t *const high_score, SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT],
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT],
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT],
-    const int32_t shot, const int32_t difficulty)
+const SCORE_FILE *Saves_GetScoreFile(void)
+{
+    return nullptr;
+}
+
+uint32_t Saves_GetHighScore(
+    const SCORE_FILE *const file, const int32_t shot, const int32_t difficulty)
 {
     M_Event('D');
     m_LoadGenerated = g_Random->generated;
-    *high_score = 1234567;
-    for (int32_t i = 0; i < 4; i++) {
-        for (int32_t j = 0; j < 5; j++) {
-            clears[i].without_continues[j] = 1;
-            clears[i].with_continues[j] = 1;
+    return 1234567;
+}
+
+void Saves_LoadSpellCards(
+    const SCORE_FILE *const file, SPELL_CARD_RECORD cards[SPELL_CARD_COUNT])
+{
+}
+
+void Saves_LoadClears(
+    const SCORE_FILE *const file, CLEAR_RECORD clears[SCORE_SHOT_COUNT])
+{
+    for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
+        memset(clears[i].without_continues, 1, 5);
+        memset(clears[i].with_continues, 1, 5);
+    }
+}
+
+void Saves_LoadPractice(
+    const SCORE_FILE *const file,
+    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                            [SCORE_PRACTICE_DIFFICULTY_COUNT])
+{
+    for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
+        for (int32_t j = 0; j < SCORE_STAGE_COUNT; j++) {
+            for (int32_t k = 0; k < SCORE_PRACTICE_DIFFICULTY_COUNT; k++) {
+                practice[i][j][k].score = 555;
+            }
         }
     }
-    practice[shot][g_Session->run.stage][difficulty].score = 555;
 }
 
 void Saves_ResetFrames(void)
@@ -261,7 +284,7 @@ TEST(new_game_initializes_records_and_registers_in_original_order)
     CHECK_EQ_INT(g_Session->rank.value, 16);
     CHECK_EQ_INT(g_Session->rank.min, 10);
     CHECK_EQ_INT(g_Session->rank.max, 32);
-    const SPELL_CARD_RECORD *const card = &g_GameManager.records.spell_cards[0];
+    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[0];
     CHECK_EQ_INT(card->header.magic, 0x4b544143);
     CHECK_EQ_INT(card->header.reserved[0], random_values[4] >> 8);
     CHECK_EQ_INT(
@@ -274,7 +297,7 @@ TEST(new_game_initializes_records_and_registers_in_original_order)
     CHECK_EQ_INT(card->name[0], 0);
     CHECK_EQ_INT(card->attempts, 0);
     CHECK_EQ_INT(card->captures, 0);
-    CHECK_EQ_INT(g_GameManager.records.spell_cards[63].index, 63);
+    CHECK_EQ_INT(g_Progress->spell_cards[63].index, 63);
 }
 
 TEST(new_game_resets_the_frame_counts)

@@ -13,6 +13,7 @@
 #include "th06/buttons.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
+#include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -188,9 +189,7 @@ static void M_StartGame(const uint32_t score)
     session.score.value = score;
     session.score.shown = score;
     Session_Restore(&session);
-    const SCORE_FILE empty = {};
-    Saves_LoadClears(&empty, g_GameManager.records.clears);
-    Saves_LoadPractice(&empty, g_GameManager.records.practice);
+    Progress_LoadTitleProgress();
 }
 
 // Waits through the statistics and leaves from the replay prompt.
@@ -214,13 +213,12 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     SESSION session = *g_Session;
     session.score.value = 777;
     Session_Restore(&session);
-    const SCORE_FILE empty = {};
-    Saves_LoadPractice(&empty, g_GameManager.records.practice);
-    g_GameManager.records.practice[2][2][1].score = 500;
+    Progress_LoadTitleProgress();
+    Progress_KeepPracticeScore(2, 2, 1, 500);
     const RANDOM expected = M_After(2);
     M_Begin(SCENE_SCORE_ENTRY);
     CHECK(Anm_GetScript(0x100) == nullptr);
-    CHECK_EQ_INT(g_GameManager.records.practice[2][2][1].score, 777);
+    CHECK_EQ_INT(g_Progress->practice[2][2][1].score, 777);
     CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Tick();
     CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
@@ -238,24 +236,24 @@ TEST(practice_keeps_a_better_stored_score)
     SESSION session = *g_Session;
     session.score.value = 400;
     Session_Restore(&session);
-    g_GameManager.records.practice[0][0][0].score = 500;
+    Progress_KeepPracticeScore(0, 0, 0, 500);
     M_Begin(SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(g_GameManager.records.practice[0][0][0].score, 500);
+    CHECK_EQ_INT(g_Progress->practice[0][0][0].score, 500);
     M_Teardown();
 }
 
 TEST(the_browser_loads_the_records_and_a_game_keeps_its_own)
 {
     M_Setup("records");
-    g_GameManager.records.clears[2].with_continues[3] = 7;
+    Progress_MarkCleared(2, 3, true);
     M_Begin(SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 7);
+    CHECK_EQ_INT(g_Progress->clears[2].with_continues[3], 99);
     Chain_Shutdown();
     Chain_Init();
     CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
     Saves_Load();
     M_Begin(SCENE_SCORE_BROWSE);
-    CHECK_EQ_INT(g_GameManager.records.clears[2].with_continues[3], 1);
+    CHECK_EQ_INT(g_Progress->clears[2].with_continues[3], 1);
     M_Teardown();
 }
 
@@ -479,12 +477,12 @@ TEST(the_unlock_sequence_marks_every_game_cleared)
         m_Input = keys[i];
         M_Tick();
     }
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[4], 1);
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[4], 1);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.focus = true;
     M_Tick();
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[4], 99);
-    CHECK_EQ_INT(g_GameManager.records.clears[0].without_continues[0], 99);
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[4], 99);
+    CHECK_EQ_INT(g_Progress->clears[0].without_continues[0], 99);
     CHECK_EQ_INT(m_Sounds[SOUND_EXTEND], 1);
     M_Teardown();
 }
@@ -512,7 +510,7 @@ TEST(a_wrong_key_restarts_the_unlock_sequence)
         M_Tick();
     }
     M_Tick();
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[4], 1);
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[4], 1);
     M_Teardown();
 }
 
@@ -587,7 +585,7 @@ TEST(the_unlock_sequence_needs_focus_or_skip_held)
         });
     }
     M_Tick();
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[4], 1);
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[4], 1);
     M_Teardown();
 }
 

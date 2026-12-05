@@ -11,6 +11,7 @@
 #include "th07/buttons.h"
 #include "th07/files.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -186,8 +187,9 @@ static void M_Setup(const char *const case_name)
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Session_Reset();
     memset(&fake_GameManager, 0, sizeof(fake_GameManager));
+    Progress_Reset();
     g_GameManager.mode.demo_index = 2;
-    g_GameManager.records.phantasm_was_open = true;
+    g_GameManager.mode.phantasm_was_open = true;
     FakeShell_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
         FakeShell_SetDeviceInput(
@@ -213,13 +215,13 @@ static void M_SaveRecords(void (*const set)(void))
 {
     static SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     M_OpenSaves();
-    Saves_LoadTitleRecords();
+    Progress_LoadTitleProgress();
     Saves_LoadPlayStats();
     set();
     Saves_LoadScoreLists(lists);
     LAST_NAME_RECORD last_name;
     Saves_LoadLastName(&last_name);
-    Saves_SaveScoreLists(lists, &last_name);
+    Progress_SaveScoreLists(lists, &last_name);
 }
 
 static void M_Teardown(void)
@@ -390,7 +392,7 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
 {
     M_Setup("extra");
     M_OpenTitle();
-    fake_GameManager.extra_unlocked[3] = true;
+    Progress_MarkCleared(3, 0, false);
     M_Press(m_Down);
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
@@ -404,8 +406,8 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
 
 static void M_OpenPhantasm(void)
 {
-    fake_GameManager.extra_unlocked[4] = true;
-    fake_GameManager.phantasm_unlocked[4] = true;
+    Progress_MarkCleared(4, 0, false);
+    Progress_MarkCleared(4, 5, false);
 }
 
 TEST(phantasm_opens_with_sixty_cards_and_starts_at_stage_eight)
@@ -434,7 +436,13 @@ TEST(practice_lists_the_cleared_stages)
 {
     M_Setup("practice");
     M_OpenTitle();
-    g_GameManager.records.clears[0].with_continues[0] = 3;
+    // Shot 0 reaches stage 4 on Easy.
+    const SESSION session = *g_Session;
+    Session_SetShotIndex(0);
+    Session_SetDifficulty(0);
+    Session_SetStage(4);
+    Progress_MarkStageReached();
+    Session_Restore(&session);
     M_Press(m_Down);
     M_Press(m_Shoot);
     M_Run(30);
@@ -458,7 +466,7 @@ TEST(a_whole_clear_opens_six_practice_stages)
 {
     M_Setup("practice_all");
     M_OpenTitle();
-    g_GameManager.records.clears[0].with_continues[1] = 99;
+    Progress_MarkCleared(0, 1, true);
     M_Press(m_Down);
     M_ConfirmSelects();
     M_Run(30);
@@ -471,7 +479,7 @@ TEST(a_whole_clear_opens_six_practice_stages)
 
 static void M_SetNormalClears(void)
 {
-    g_GameManager.records.clears[0].with_continues[1] = 6;
+    Progress_MarkCleared(0, 1, true);
 }
 
 TEST(the_title_goes_back_to_the_practice_stage_after_a_practice)
@@ -806,7 +814,7 @@ TEST(input_holds_the_demo_off_and_a_missing_demo_waits_again)
 TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
 {
     M_Setup("splash");
-    g_GameManager.records.phantasm_was_open = false;
+    g_GameManager.mode.phantasm_was_open = false;
     M_SaveRecords(M_OpenPhantasm);
     M_Run(899);
     CHECK(Title_IsSplashing());
@@ -815,7 +823,7 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
-    CHECK(g_GameManager.records.phantasm_was_open);
+    CHECK(g_GameManager.mode.phantasm_was_open);
     M_Teardown();
     M_Setup("splash_open");
     M_SaveRecords(M_OpenPhantasm);
@@ -828,7 +836,7 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
 TEST(a_held_key_cuts_the_splash_short_at_the_120th_calc)
 {
     M_Setup("splash_skip");
-    g_GameManager.records.phantasm_was_open = false;
+    g_GameManager.mode.phantasm_was_open = false;
     M_SaveRecords(M_OpenPhantasm);
     for (int32_t i = 0; i < 120; i++) {
         M_Tick(m_Bomb);

@@ -12,6 +12,7 @@
 #include "th07/gui/text_image.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -250,7 +251,8 @@ static void M_NextScene(void)
         m_Gui.msg.script = GUI_MSG_TO_NEXT_STAGE;
     } else if (!g_Session->run.in_replay) {
         if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
-            gm->records.clears[g_Session->run.shot_index].no_continues[4] = 99;
+            Progress_MarkCleared(
+                g_Session->run.shot_index, DIFFICULTY_EXTRA, false);
         }
         if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
             gm->records.play_stats.counts[g_Session->run.difficulty].clears++;

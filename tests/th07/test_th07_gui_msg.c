@@ -9,6 +9,7 @@
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -615,12 +616,12 @@ TEST(clearing_extra_and_phantasm_counts_the_clear)
 {
     M_SetUpNextScene("extra", 7, 4);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[4], 99);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[4], 99);
     CHECK_EQ_INT(g_GameManager.records.play_stats.counts[4].clears, 1);
     GuiSetup_TearDown();
     M_SetUpNextScene("phantasm", 8, 5);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[4], 0);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[4], 0);
     CHECK_EQ_INT(g_GameManager.records.play_stats.counts[5].clears, 1);
     GuiSetup_TearDown();
     M_SetUpNextScene("ending", 6, 3);

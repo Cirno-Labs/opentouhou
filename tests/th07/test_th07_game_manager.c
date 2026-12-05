@@ -22,13 +22,6 @@ static void M_Setup(void)
     memset(&fake_Player, 0, sizeof(fake_Player));
 }
 
-static void M_SetCaptures(const int32_t count)
-{
-    for (int32_t i = 0; i < count; i++) {
-        g_GameManager.records.spell_cards[i].captures[SCORE_ALL_SHOTS] = 1;
-    }
-}
-
 TEST(create_zeroes_and_sets_the_starting_values)
 {
     Session_SetLives(3.0f);
@@ -39,64 +32,7 @@ TEST(create_zeroes_and_sets_the_starting_values)
     CHECK(g_Playfield->area.x == 32.0f);
     CHECK_EQ_INT(g_GameManager.mode.demo_index, 2);
     CHECK_EQ_INT(g_GameManager.mode.replay_fps, 60);
-    CHECK(g_GameManager.records.phantasm_was_open);
-}
-
-TEST(extra_opens_with_a_main_clear_without_continues)
-{
-    for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
-        M_Setup();
-        g_GameManager.records.clears[3].no_continues[difficulty] = 99;
-        CHECK(GameManager_IsExtraUnlocked(3));
-        CHECK(!GameManager_IsExtraUnlocked(2));
-        CHECK(GameManager_IsAnyExtraUnlocked());
-    }
-    M_Setup();
-    g_GameManager.records.clears[3].no_continues[4] = 99;
-    g_GameManager.records.clears[3].with_continues[2] = 99;
-    g_GameManager.records.clears[3].no_continues[1] = 6;
-    CHECK(!GameManager_IsExtraUnlocked(3));
-    CHECK(!GameManager_IsAnyExtraUnlocked());
-}
-
-TEST(any_shot_checks_all_six_shots)
-{
-    M_Setup();
-    g_GameManager.records.clears[5].no_continues[0] = 99;
-    CHECK(GameManager_IsAnyExtraUnlocked());
-}
-
-TEST(phantasm_opens_for_an_extra_clear_with_60_captures)
-{
-    M_Setup();
-    g_GameManager.records.clears[1].no_continues[4] = 99;
-    M_SetCaptures(59);
-    CHECK(!GameManager_IsPhantasmUnlocked(1));
-    CHECK_EQ_INT(g_GameManager.records.clears[1].no_continues[5], 0);
-    M_SetCaptures(60);
-    CHECK(!GameManager_IsPhantasmUnlocked(0));
-    CHECK(GameManager_IsPhantasmUnlocked(1));
-    CHECK_EQ_INT(g_GameManager.records.clears[1].no_continues[5], 99);
-    for (int32_t i = 0; i < 60; i++) {
-        g_GameManager.records.spell_cards[i].captures[SCORE_ALL_SHOTS] = 0;
-    }
-    CHECK(GameManager_IsPhantasmUnlocked(1));
-}
-
-TEST(phantasm_open_marks_every_shot_that_cleared_extra)
-{
-    M_Setup();
-    g_GameManager.records.clears[2].no_continues[4] = 99;
-    g_GameManager.records.clears[4].no_continues[4] = 99;
-    CHECK(!GameManager_IsAnyPhantasmUnlocked());
-    M_SetCaptures(60);
-    CHECK(GameManager_IsAnyPhantasmUnlocked());
-    CHECK_EQ_INT(g_GameManager.records.clears[2].no_continues[5], 99);
-    CHECK_EQ_INT(g_GameManager.records.clears[4].no_continues[5], 99);
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[5], 0);
-    M_Setup();
-    g_GameManager.records.clears[5].no_continues[5] = 99;
-    CHECK(GameManager_IsAnyPhantasmUnlocked());
+    CHECK(g_GameManager.mode.phantasm_was_open);
 }
 
 TEST(score_counts_tens_and_drops_the_remainder)

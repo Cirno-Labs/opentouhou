@@ -14,6 +14,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/progress.h"
 #include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -1443,9 +1444,9 @@ TEST(spell_card_start_sets_the_card_and_its_circle_up)
     CHECK_EQ_INT(circle->type, EFFECT_SPELL_CIRCLE);
     CHECK_EQ_INT(circle->vm.interp_length[ANM_INTERP_SCALE], 420);
     CHECK(circle->vm.scale_to.x == 0.125f && circle->vm.scale_to.y == 0.125f);
-    CHECK_EQ_INT(fake_Saves.attempt_count, 1);
-    CHECK_EQ_INT(fake_Saves.attempt_index, 0);
-    CHECK_EQ_STR(fake_Saves.attempt_name, "abc");
+    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[0];
+    CHECK_EQ_INT(card->attempts[SCORE_ALL_SHOTS], 1);
+    CHECK_EQ_STR((const char *)card->name, "abc");
     M_TearDown();
 }
 
@@ -1457,7 +1458,7 @@ TEST(spell_card_start_in_a_replay_records_no_attempt)
     Session_SetReplay(true);
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
-    CHECK_EQ_INT(fake_Saves.attempt_count, 0);
+    CHECK_EQ_INT(g_Progress->spell_cards[0].attempts[SCORE_ALL_SHOTS], 0);
     M_TearDown();
 }
 
@@ -1510,8 +1511,9 @@ TEST(spell_card_end_captures_the_card)
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus, 2000500);
-    CHECK_EQ_INT(fake_Saves.capture_count, 1);
-    CHECK_EQ_INT(fake_Saves.capture_bonus, 2000500);
+    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[0];
+    CHECK_EQ_INT(card->captures[SCORE_ALL_SHOTS], 1);
+    CHECK_EQ_INT(card->max_bonus[SCORE_ALL_SHOTS], 2000500);
     CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
     CHECK_EQ_INT(g_Session->score.value - score, 2000500 / 10);
     CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
@@ -1540,7 +1542,7 @@ TEST(spell_card_end_without_a_capture_shows_no_bonus)
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
-    CHECK_EQ_INT(fake_Saves.capture_count, 0);
+    CHECK_EQ_INT(g_Progress->spell_cards[0].captures[SCORE_ALL_SHOTS], 0);
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
     M_TearDown();

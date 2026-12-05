@@ -5,6 +5,7 @@
 #include "th06/buttons.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/progress.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/screen_effect.h"
@@ -289,7 +290,7 @@ static void M_StartSelect(M_MENU *const menu, const bool practice)
 static void M_UpdateTitleMenu(M_MENU *const menu)
 {
     const int32_t moved = Title_MoveCursor(&menu->cursor, 8);
-    if (menu->cursor == 1 && !GameManager_IsAnyExtraUnlocked()) {
+    if (menu->cursor == 1 && !Progress_IsAnyExtraUnlocked()) {
         menu->cursor += moved;
     }
     for (int32_t i = 0; i < 8; i++) {
@@ -307,7 +308,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
             M_StartSelect(menu, false);
             break;
         case 1:
-            if (GameManager_IsAnyExtraUnlocked()) {
+            if (Progress_IsAnyExtraUnlocked()) {
                 M_OpenScreen(menu, M_STATE_OPEN_SELECT);
                 Session_SetPractice(false);
                 Session_SetDifficulty(DIFFICULTY_EXTRA);
@@ -767,7 +768,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     menu->fade_to_color = COLOR_ARGB(0x40, 0x00, 0x00, 0x00);
     menu->fade_frame = 0;
     menu->fade_in_frames = 0;
-    Saves_LoadTitleRecords(gm->records.clears, gm->records.practice);
+    Progress_LoadTitleProgress();
     if (!g_Session->run.in_demo) {
         if (m_MusicStarted) {
             Sound_PlayMusic(TITLE_MUSIC);

@@ -1,6 +1,6 @@
-// Implements th07/saves.h: records the spell card calls in fake_Saves,
-// answers the spell card record from there, hands replay files to
-// fake_Saves.on_put_replay_file and keeps no saves.
+// Implements th07/saves.h: reads empty score files, runs the hooks of
+// fake_Saves, hands replay files to fake_Saves.on_put_replay_file and
+// keeps no saves.
 #include "th07/saves.h"
 
 #include "tests/th07/fakes/fake.h"
@@ -102,47 +102,8 @@ void Saves_RefuseReplays(const bool refuse)
 {
 }
 
-void Saves_AddSpellCardAttempt(const int32_t index, const char *const name)
-{
-    fake_Saves.attempt_count++;
-    fake_Saves.attempt_index = index;
-    SDL_strlcpy(fake_Saves.attempt_name, name, sizeof(fake_Saves.attempt_name));
-}
-
-void Saves_AddSpellCardCapture(const int32_t index, const int32_t bonus)
-{
-    fake_Saves.capture_count++;
-    fake_Saves.capture_index = index;
-    fake_Saves.capture_bonus = bonus;
-}
-
-void Saves_GetSpellCardRecord(
-    const int32_t index, int32_t *const captures, int32_t *const attempts)
-{
-    *captures = fake_Saves.captures;
-    *attempts = fake_Saves.attempts;
-}
-
-void Saves_LoadGameRecords(void)
-{
-    if (fake_Saves.on_load_game_records != nullptr) {
-        fake_Saves.on_load_game_records();
-    }
-}
-
-void Saves_LoadTitleRecords(void)
-{
-}
-
 void Saves_LoadPlayStats(void)
 {
-}
-
-void Saves_SaveScore(void)
-{
-    if (fake_Saves.on_save_score != nullptr) {
-        fake_Saves.on_save_score();
-    }
 }
 
 RESULT Saves_ReadScoreFile(READER *const reader, SCORE_FILE *const out)
@@ -176,6 +137,9 @@ uint32_t Saves_GetHighScore(
     uint8_t *const continues)
 {
     *continues = 0;
+    if (fake_Saves.on_get_high_score != nullptr) {
+        return fake_Saves.on_get_high_score(continues);
+    }
     return SCORE_DEFAULT_HIGH_SCORE;
 }
 
@@ -217,6 +181,9 @@ void Saves_WriteScoreFile(
 void Saves_LoadScoreLists(
     SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
 {
+    if (fake_Saves.on_load_score_lists != nullptr) {
+        fake_Saves.on_load_score_lists();
+    }
 }
 
 bool Saves_LoadLastName(LAST_NAME_RECORD *const name)
@@ -226,6 +193,6 @@ bool Saves_LoadLastName(LAST_NAME_RECORD *const name)
 
 void Saves_SaveScoreLists(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const LAST_NAME_RECORD *const last_name)
+    const SCORE_RECORDS *const records)
 {
 }

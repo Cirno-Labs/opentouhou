@@ -33,6 +33,7 @@ th06_lib = static_library(
   'player/shot_type.c',
   'player/shots.c',
   'playfield.c',
+  'progress.c',
   'replay.c',
   'saves.c',
   'scene.c',

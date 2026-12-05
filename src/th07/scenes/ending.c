@@ -4,7 +4,7 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -256,8 +256,7 @@ static bool M_AnyClear(void)
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
         for (int32_t difficulty = 0; difficulty < DIFFICULTY_EXTRA;
              difficulty++) {
-            const CLEAR_RECORD *const clear =
-                &g_GameManager.records.clears[shot];
+            const CLEAR_RECORD *const clear = &g_Progress->clears[shot];
             if (clear->no_continues[difficulty] == M_CLEAR
                 || clear->with_continues[difficulty] == M_CLEAR) {
                 return true;
@@ -597,22 +596,12 @@ static RESULT M_Begin(const SCENE from)
     *ending = (M_ENDING) { .line_delay = 8 };
     Timer_Set(&ending->line_timer, 0);
     Timer_Set(&ending->timer, 0);
-    GAME_MANAGER *const gm = &g_GameManager;
     Session_MarkCleared();
     Ascii_HideFrameRate(true);
     MUST(Anm_Load(0x31, "data/staff01.anm", M_FIRST_STAFF));
-    CLEAR_RECORD *const clear = &gm->records.clears[g_Session->run.shot_index];
-    const int32_t difficulty = g_Session->run.difficulty;
-    ending->can_skip = false;
-    if (g_Session->stats.continues_used == 0) {
-        if (clear->no_continues[difficulty] == M_CLEAR) {
-            ending->can_skip = true;
-        }
-        clear->no_continues[difficulty] = M_CLEAR;
-    } else if (clear->with_continues[difficulty] == M_CLEAR) {
-        ending->can_skip = true;
-    }
-    clear->with_continues[difficulty] = M_CLEAR;
+    ending->can_skip = Progress_MarkCleared(
+        g_Session->run.shot_index, g_Session->run.difficulty,
+        g_Session->stats.continues_used != 0);
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         Anm_StartScriptAtOrigin(&ending->sprites[i], i + M_FIRST_TEXT_SCRIPT);
         ending->sprites[i].pos =

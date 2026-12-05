@@ -10,6 +10,7 @@
 #include "th07/buttons.h"
 #include "th07/files.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/scenes/ending.h"
 #include "th07/session.h"
@@ -143,12 +144,7 @@ static void M_Setup(const char *const case_name)
     Chain_Init();
     GameManager_Reset(&g_GameManager);
     Session_Reset();
-    for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
-        for (int32_t j = 0; j < 6; j++) {
-            g_GameManager.records.clears[i].no_continues[j] = 1;
-            g_GameManager.records.clears[i].with_continues[j] = 1;
-        }
-    }
+    Progress_Reset();
     Session_SetDifficulty(1);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     memset(&m_Input, 0, sizeof(m_Input));
@@ -250,8 +246,8 @@ TEST(the_clear_records_c_with_and_without_continues)
         "0\0\r\n@z\r\n");
     M_BeginEnding();
     CHECK(g_AsciiText->hide_frame_rate);
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[2], 'c');
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[2], 'c');
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[2], 'c');
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[2], 'c');
     Chain_Shutdown();
     CHECK(!g_AsciiText->hide_frame_rate);
     Chain_Init();
@@ -261,8 +257,8 @@ TEST(the_clear_records_c_with_and_without_continues)
     Session_Restore(&session);
     Session_SetDifficulty(3);
     M_BeginEnding();
-    CHECK_EQ_INT(g_GameManager.records.clears[3].no_continues[3], 1);
-    CHECK_EQ_INT(g_GameManager.records.clears[3].with_continues[3], 'c');
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[3], 0);
+    CHECK_EQ_INT(g_Progress->clears[3].with_continues[3], 'c');
     M_Teardown();
 }
 

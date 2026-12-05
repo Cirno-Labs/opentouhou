@@ -4,6 +4,7 @@
 #include "th06/files.h"
 #include "th06/game.h"
 #include "th06/game_manager.h"
+#include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/scene.h"
 #include "th06/scenes/title.h"
@@ -99,6 +100,7 @@ static RESULT M_Start(void)
     MUST(Files_Mount());
     Random_SetSeed(0);
     GameManager_Reset(&g_GameManager);
+    Progress_Reset();
     Session_Reset();
     m_Started = true;
     MUST(Game_Init());

@@ -31,9 +31,6 @@
 // the data, also ends a scan, where the original reads out of bounds or
 // never ends.
 
-// Updates and loads the score records that g_GameManager keeps during a
-// game. The result screen saves them to score.dat.
-
 #define SAVED_REPLAY_SLOT_COUNT 15
 #define SAVED_REPLAY_USER_COUNT 45
 #define SAVED_REPLAY_COUNT (SAVED_REPLAY_SLOT_COUNT + SAVED_REPLAY_USER_COUNT)
@@ -267,34 +264,6 @@ void Saves_WriteScoreFile(
     WRITER *writer, const SCORE_FILE *previous,
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *records, uint8_t key, uint8_t random);
-
-// Starts an attempt at spell card index, outside replays: stores the CP932
-// name as the original's strcpy does, and resets the attempts and captures
-// when the byte sum of the name differs from the stored one. Then stores
-// bonus and counts the attempt, up to 9999. A name that does not fit the
-// record is cut at 35 bytes, where the original overflows.
-void Saves_AddSpellCardAttempt(int32_t index, const char *name, int32_t bonus);
-
-// Counts a capture of spell card index by shot_type, outside replays, and
-// puts shot_type first in its history.
-void Saves_AddSpellCardCapture(int32_t index, int32_t shot_type);
-
-// Loads the clear records and the practice scores of score.dat, as the
-// title does when it starts.
-void Saves_LoadTitleRecords(
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT],
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT]);
-
-// Loads the records of score.dat at the start of a game: the high score of
-// shot and difficulty, the spell cards that the file has, the clears and
-// the practice scores.
-void Saves_LoadGameRecords(
-    uint32_t *high_score, SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT],
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT],
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT],
-    int32_t shot, int32_t difficulty);
 
 // Returns score.dat as the simulation last saved it, or as it was read.
 const SCORE_FILE *Saves_GetScoreFile(void);

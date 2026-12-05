@@ -4,7 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
+#include "th06/progress.h"
 #include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -354,8 +354,7 @@ static bool M_AnyClear(void)
     for (int32_t shot = 0; shot < 4; shot++) {
         for (int32_t difficulty = 0; difficulty < DIFFICULTY_EXTRA;
              difficulty++) {
-            const CLEAR_RECORD *const clear =
-                &g_GameManager.records.clears[shot];
+            const CLEAR_RECORD *const clear = &g_Progress->clears[shot];
             if (clear->without_continues[difficulty] == M_CLEAR
                 || clear->with_continues[difficulty] == M_CLEAR) {
                 return true;
@@ -696,26 +695,14 @@ static RESULT M_Begin(const SCENE from)
     *ending = (M_ENDING) { .line_delay = 8 };
     Timer_Set(&ending->line_timer, 0);
     Timer_Set(&ending->timer, 0);
-    GAME_MANAGER *const gm = &g_GameManager;
     Session_MarkCleared();
     Ascii_HideFrameRate(true);
     MUST(Anm_Load(0x2c, "data/staff01.anm", 0x600));
     MUST(Anm_Load(0x2d, "data/staff02.anm", 0x607));
     MUST(Anm_Load(0x2e, "data/staff03.anm", 0x60e));
-    CLEAR_RECORD *const clear =
-        &gm->records
-             .clears[g_Session->run.character * 2 + g_Session->run.shot_type];
-    const int32_t difficulty = g_Session->run.difficulty;
-    ending->can_skip = false;
-    if (g_Session->stats.continues_used == 0) {
-        if (clear->without_continues[difficulty] == M_CLEAR) {
-            ending->can_skip = true;
-        }
-        clear->without_continues[difficulty] = M_CLEAR;
-    } else if (clear->with_continues[difficulty] == M_CLEAR) {
-        ending->can_skip = true;
-    }
-    clear->with_continues[difficulty] = M_CLEAR;
+    ending->can_skip = Progress_MarkCleared(
+        g_Session->run.character * 2 + g_Session->run.shot_type,
+        g_Session->run.difficulty, g_Session->stats.continues_used != 0);
     return M_Load(ending, M_ScriptPath());
 }
 
