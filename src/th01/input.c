@@ -257,30 +257,17 @@ void GameInput_OpenBombWindow(void)
     m_GameInput.bomb_frame = GAME_INPUT_BOMB_WINDOW;
 }
 
-int32_t GameInput_SenseMenu(
-    MENU_INPUT *const state, const INPUT_SAMPLE *const raw,
-    const MENU_INPUT_KIND kind, const int32_t choice_count, int32_t selection)
+uint16_t GameInput_SenseMenu(const INPUT_SAMPLE *const raw)
 {
-    ASSERT(kind == MENU_INPUT_MAIN || kind == MENU_INPUT_OPTIONS);
-    ASSERT(choice_count > 0 && selection >= 0 && selection < choice_count);
-    const bool up = raw->up || raw->keypad_up;
-    const bool down = raw->down || raw->keypad_down;
-    if (up && !state->previous_up[kind]) {
-        selection = selection == 0 ? choice_count - 1 : selection - 1;
-    }
-    state->previous_up[kind] = up;
-    if (down && !state->previous_down[kind]) {
-        selection = selection == choice_count - 1 ? 0 : selection + 1;
-    }
-    state->previous_down[kind] = down;
-    if (kind == MENU_INPUT_OPTIONS) {
-        state->left = raw->left || raw->keypad_left;
-        state->right = raw->right || raw->keypad_right;
-    }
-    state->ok = raw->ok;
-    state->shot = raw->shot;
-    state->cancel = raw->cancel;
-    return selection;
+    uint16_t keys = 0;
+    keys |= raw->up || raw->keypad_up ? GAME_KEY_UP : 0;
+    keys |= raw->down || raw->keypad_down ? GAME_KEY_DOWN : 0;
+    keys |= raw->left || raw->keypad_left ? GAME_KEY_LEFT : 0;
+    keys |= raw->right || raw->keypad_right ? GAME_KEY_RIGHT : 0;
+    keys |= raw->shot ? GAME_KEY_SHOT : 0;
+    keys |= raw->cancel ? GAME_KEY_CANCEL : 0;
+    keys |= raw->ok ? GAME_KEY_OK : 0;
+    return keys;
 }
 
 void GameInput_LatchIntro(
